@@ -13143,6 +13143,11 @@ function EzikTasbihSection({ onClose, onOpenLog }) {
             })}
           </div>
         ) : null}
+        {/* SECTIONS FIX 09-2: the list may hold several picks, so a tick does not close it; a press here does,
+            under the list, without going back up to the control. */}
+        {pickerOpen ? (
+          <button type="button" className="ezhome-focus" onClick={() => setPickerOpen(false)} style={s.ezwidAct}>{ezT('x.u46')}</button>
+        ) : null}
       </EzShellGroup>
       <EzShellGroup title={ezT('tasbih.counter.title')}>
         {/* EVERY CHOSEN TEXT, STACKED ABOVE THE DIAL, VERBATIM -- and in the none state NOTHING is
@@ -15229,6 +15234,7 @@ function LessonsBrowsePane({ backRef }) {
               style={s.lsnItem}
             >
               <span style={s.lsnItemTitle}>{row.title}</span>
+              <span style={s.lsnItemExt}>{ezT('lessons.external')} {'↗'}</span>
             </a>
           ))}
         </section>
@@ -15463,6 +15469,7 @@ function LessonsSection({ onHome }) {
             >
               <span style={s.lsnItemTitle}>{row.title}</span>
               {row.scholar ? <span style={s.lsnItemScholar}>{row.scholar}</span> : null}
+              <span style={s.lsnItemExt}>{ezT('lessons.external')} {'↗'}</span>
             </a>
           ))}
         </section>
@@ -16131,8 +16138,13 @@ function ezikArticlePaint(src, a, b, name) {
 }
 
 /** The rendered body. Paragraphs, two levels of sub-heading, two kinds of list, emphasis, links, colours. */
-function EzikArticleBody({ body }) {
-  const blocks = ezikArticleBlocks(body);
+// SECTIONS FIX 14-3: the letters of a line with its vowel marks, tatweel, punctuation and spacing set aside.
+function ezikArtBare(t) { return String(t == null ? '' : t).normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[^\u0621-\u064A0-9A-Za-z]+/g, ''); }
+function EzikArticleBody({ body, title }) {
+  let blocks = ezikArticleBlocks(body);
+  // SECTIONS FIX 14-3: a body whose first block repeats the heading above it (the same words, vowelled) starts
+  // after it. Only an exact repeat once marks and punctuation are set aside is dropped; nothing else moves.
+  if (title && blocks.length && blocks[0] && typeof blocks[0].text === 'string' && ezikArtBare(blocks[0].text) === ezikArtBare(title) && ezikArtBare(title)) blocks = blocks.slice(1);
   if (blocks.length === 0) return null;
   return (
     <div style={s.artBody}>
@@ -16300,7 +16312,7 @@ function EzikArticlesSection({ section, title, onHome }) {
           {ezikArticleDate(opened.publishedAt)
             ? <div style={s.artReadDate}>{ezikArticleDate(opened.publishedAt)}</div> : null}
           {qa ? <div style={s.artFieldLabel}>{ezT('articles.answerLabel')}</div> : null}
-          <EzikArticleBody body={opened.body} />
+          <EzikArticleBody body={opened.body} title={opened.title} />
         </article>
       </EzShell>
     );
@@ -20033,11 +20045,15 @@ function IstanaAdhkarBrowse({ scrollMem, onBack, cats, list, query, setQuery, se
           in the memorizer, whose parent is an ordinary block. `none` is `0 0 auto`: no growth, no
           shrink, and the flex base size falls back to the height already declared here. Nothing
           about the value, the option order or the stored record moves. */}
+      {/* SECTIONS FIX 08-3: the picker sits inside the page margins under a visible name. */}
+      <label style={s.eziaDailyRow}>
+        <span style={s.eziaDailyLabel}>{DW_ADHKAR_LABEL}</span>
       <select value={dailyCat || ''} onChange={(e) => onDailyCat(e.target.value)}
-        aria-label={DW_ADHKAR_LABEL} style={{ ...s.memAyahSelect, flex: 'none' }}>
+        aria-label={DW_ADHKAR_LABEL} style={{ ...s.memAyahSelect, flex: 'none', width: '100%' }}>
         <option value="">{DW_NONE}</option>
         {(cats || []).map((c) => <option key={c.id} value={c.id}>{adhkarTitleShown(c.title)}</option>)}
       </select>
+      </label>
       <div style={s.eziaScroll} ref={scrollMem ? ez110ScrollRef : undefined}
         onScroll={scrollMem ? (e) => { scrollMem.current = e.currentTarget.scrollTop; } : undefined}>
         <div className="ezia-wrap">
@@ -38603,7 +38619,7 @@ function PrayerSheet({ onClose, onOpenCompass }) {
 function CompassSheet({ onClose }) {
   const [loc, setLoc] = useState(readQiblaLoc);
   return (
-    <EzShell title={''} onBack={onClose} backLabel={QIBLA_BACK}>
+    <EzShell title={QIBLA_TITLE} onBack={onClose} backLabel={QIBLA_BACK}>
       <QiblaPanel loc={loc} onLoc={setLoc} full />
     </EzShell>
   );
@@ -40515,7 +40531,7 @@ function SettingsSheet({ theme, onTheme, onBack, onOpenControl, a11y, onA11y, on
         <EzShellGroup title={A_CONTROL} grp="parents">
           <button type="button" onClick={onOpenControl} style={s.settingsNavBtn} aria-label={A_CONTROL}>
             <span>{A_CONTROL}</span>
-            <span style={s.settingsNavChev} aria-hidden="true">{'\u2039'}</span>
+            <span style={s.settingsNavChev} aria-hidden="true">{EZ110_ROW_GO}</span>
           </button>
         </EzShellGroup>
         {/* D89 -- change the unlock PIN. Rendered ONLY with a founder token in hand. */}
@@ -46934,8 +46950,9 @@ const s = {
   sunanPhase: { display: 'flex', flexDirection: 'column', gap: 8 },
   sunanPhaseBtn: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 44, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--a3-line)', background: 'var(--a3-surface)', color: 'var(--a3-ink)', fontFamily: 'inherit', textAlign: 'start', cursor: 'pointer' },
   sunanPhaseName: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.8, overflowWrap: 'anywhere' },
-  sunanPhaseCount: { fontSize: 12.5, color: 'var(--a3-muted)' },
-  sunanPhaseArrow: { fontSize: 13, color: 'var(--a3-muted)' },
+  // SECTIONS FIX 05-1: the count is a badge, set apart from the arrow, so a seven is not read as a second arrow
+  sunanPhaseCount: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 26, height: 24, padding: '0 8px', borderRadius: 999, background: 'var(--a3-ice)', border: '1px solid var(--a3-line)', fontSize: 12.5, fontWeight: 700, lineHeight: 1, color: 'var(--a3-ink)' },
+  sunanPhaseArrow: { fontSize: 13, color: 'var(--a3-muted)', marginInlineStart: 6 },
   sunanCards: { display: 'flex', flexDirection: 'column', gap: 8 },
   sunanCard: { display: 'flex', flexDirection: 'column', gap: 6, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--a3-line)', background: 'var(--a3-surface)' },
   sunanCardTitle: { fontSize: 15, fontWeight: 700, lineHeight: 1.8, color: 'var(--a3-ink)', margin: 0, overflowWrap: 'anywhere' },
@@ -47058,6 +47075,7 @@ const s = {
   lsnList: { display: 'flex', flexDirection: 'column', gap: 8 },
   lsnItem: { display: 'flex', flexDirection: 'column', gap: 3, minHeight: 44, justifyContent: 'center', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--a3-line)', background: 'var(--a3-surface)', color: 'var(--a3-ink)', textDecoration: 'none' },
   lsnItemTitle: { fontSize: 15, fontWeight: 500, lineHeight: 1.7, overflowWrap: 'anywhere' },
+  lsnItemExt: { fontSize: 12, fontWeight: 600, color: 'var(--a3-muted)' },   // SECTIONS FIX 12-2
   lsnItemScholar: { fontSize: 13, color: 'var(--a3-muted)' },
   // ITEM 24-C. The browse pane. The same rule the section above it keeps: every colour is an
   // existing --a3-* token, the set EzShell puts in scope through .ezhome, so the pane adds no
@@ -47311,6 +47329,8 @@ const s = {
   memRowReveal: { flexShrink: 0, fontSize: 11, fontWeight: 600, color: 'var(--red)', background: 'var(--red-soft)', borderRadius: 8, padding: '2px 8px', whiteSpace: 'nowrap' },
   memStartBar: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', background: 'var(--white)', borderTop: '1px solid var(--line)' },
   memStartLabel: { fontSize: 14, fontWeight: 600, color: 'var(--ink)', whiteSpace: 'nowrap' },
+  eziaDailyRow: { display: 'flex', flexDirection: 'column', gap: 4, margin: '8px 16px 4px', flex: 'none' },
+  eziaDailyLabel: { fontSize: 12.5, fontWeight: 700, color: 'var(--a3-muted)' },
   memAyahSelect: { flex: 1, height: 40, borderRadius: 12, border: '2px solid var(--line)', background: 'var(--page)', color: 'var(--ink)', fontFamily: 'var(--ez-ui-font)', fontSize: 15, padding: '0 10px' },
   memStartBtn: { height: 40, padding: '0 22px', borderRadius: 12, background: 'linear-gradient(135deg, var(--red) 0%, var(--red-deep) 100%)', color: 'var(--on-accent)', border: 'none', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 15, fontWeight: 700 },
   memSubBar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 16px', background: 'var(--red-soft)', borderBottom: '1px solid var(--line)' },

@@ -58,7 +58,7 @@ html[data-ez110] .ez110-pcard-city {
   border: 0; border-radius: 999px; background: rgba(255,255,255,.14); color: #FFFFFF; font: inherit;
   font-size: calc(13.5px * var(--ez-fs, 1)); font-weight: 600; cursor: pointer;
 }
-html[data-ez110] .ez110-pcard-cityname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ez110] .ez110-pcard-cityname { overflow-wrap: anywhere; white-space: normal; }   /* SECTIONS FIX 17-6: the place wraps, it is never cut */
 html[data-ez110] .ez110-pcard-refresh {
   width: 44px; height: 44px; border: 0; border-radius: 14px; background: rgba(255,255,255,.14); color: #FFFFFF;
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
@@ -91,6 +91,9 @@ html[data-ez110] .ez110-pdate-mid { position: relative; flex: 1; min-width: 0; t
 html[data-ez110] .ez110-pdate-h { font-family: var(--ez110-font-head); font-size: calc(18px * var(--ez-fs, 1)); font-weight: 700; color: var(--vt-ink); line-height: 1.3; }
 html[data-ez110] .ez110-pdate-g { font-size: calc(12.5px * var(--ez-fs, 1)); color: var(--vt-muted); }
 html[data-ez110] .ez110-pdate-pick { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* SECTIONS FIX 02-5: the date field is transparent over the date, so its own focus ring is invisible; the date it covers
+   carries the ring while the field has keyboard focus */
+html[data-ez110] .ez110-pdate-mid:has(.ez110-pdate-pick:focus-visible) { outline: 3px solid var(--vt-focus); outline-offset: 2px; border-radius: 12px; }
 html[data-ez110] .ez110-pdate-back { display: flex; justify-content: center; margin-top: 2px; }
 html[data-ez110] .ez110-pdate-back .ez110-pcard-pill { align-self: center; }
 html[data-ez110] .ez110-plist { display: flex; flex-direction: column; margin-top: 10px; border-radius: 18px; overflow: hidden; border: 1px solid var(--vt-line); background: var(--vt-surface); }
@@ -229,7 +232,7 @@ html[data-ez110] .ez110-prayer-open {
 }
 html[data-ez110] .ez110-prayer-headcol { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 html[data-ez110] .ez110-prayer-datecol { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-inline-end: 46px; }
-html[data-ez110] .ez110-prayer-city { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12.5px * var(--ez-fs, 1)); font-weight: 500; color: var(--ez110-prayer-sub, rgba(255,255,255,.94)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48vw; }
+html[data-ez110] .ez110-prayer-city { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12.5px * var(--ez-fs, 1)); font-weight: 500; color: var(--ez110-prayer-sub, rgba(255,255,255,.94)); white-space: normal; overflow-wrap: anywhere; max-width: 100%; }   /* SECTIONS FIX 17-6 / 21-3: wraps, never cut */
 html[data-ez110] .ez110-prayer-pin { display: inline-flex; }
 html[data-ez110] .ez110-prayer-greg { font-size: calc(11.5px * var(--ez-fs, 1)); color: var(--ez110-prayer-sub, rgba(255,255,255,.8)); white-space: nowrap; }
 html[data-ez110] .ez110-prayer-qibla {
@@ -240,3 +243,17 @@ html[data-ez110="c"] .ez110-prayer-qibla, html[data-ez110="d"] .ez110-prayer-qib
 html[data-ez110] .ez110-prayer-cell.is-on .ez110-prayer-dot { background: #1E8E5A; border-color: #1E8E5A; box-shadow: none; }
 html[data-ez110] .ez110-prayer-cell.is-late .ez110-prayer-dot { background: #C48A27; border-color: #C48A27; box-shadow: none; }
 html[data-ez110] .ez110-prayer-cell.is-cur .ez110-prayer-dot { border-style: dashed; }
+
+/* SECTIONS FIX 02-4 / 03-1 (28 Nov 2026) -- the brief's fixed navy is a FOREGROUND only on a light surface. On the dark page
+   every place it is drawn as ink (a glyph, a stroke, a ring) takes the identity's own light accent ink instead; the places
+   where navy is a BACKGROUND under white text keep it. */
+html[data-ez110][data-theme="dark"] .ez110-prow-bell.is-on,
+html[data-ez110][data-theme="dark"] .ez110-pdoor svg,
+html[data-ez110][data-theme="dark"] .ez110-conv-out { color: var(--vt-accent-ink); }
+html[data-ez110][data-theme="dark"] .ez110-qibla-letter.is-n,
+html[data-ez110][data-theme="dark"] .ez110-qibla-kaaba { fill: var(--vt-accent-ink); }
+html[data-ez110][data-theme="dark"] .ez110-qibla-hub { fill: var(--vt-surface); stroke: var(--vt-accent-ink); }
+html[data-ez110][data-theme="dark"] .ez110-qibla-head:not([data-ezik-heading-untrusted]) { fill: var(--vt-accent-ink); }
+html[data-ez110][data-theme="dark"] .ez110-qibla-head[data-ezik-heading-untrusted] { stroke: var(--vt-accent-ink); }
+html[data-ez110][data-theme="dark"] .ez110-cal-cell.is-sel { box-shadow: 0 0 0 2px var(--vt-accent-ink) inset; }
+html[data-ez110][data-theme="dark"] .ez110-plog-dot.is-cur .ez110-plog-circle { border-color: var(--vt-accent-ink); }
