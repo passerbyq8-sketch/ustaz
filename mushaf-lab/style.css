@@ -68,6 +68,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .top .lbl.s { flex: 1 1 auto; text-align: end; }
 
 main { position: fixed; left: 0; right: 0; top: var(--sat); bottom: var(--sab); overflow: hidden; }
+/* item 38 addendum 3: the strip under the page, over the system navigation's inset (--sab), reads as part of the page
+   while one page fills the reading area (app.js, markFill): the printed paper's own colour (254 measured on the pages)
+   through the page's own filter, so it matches the page as drawn in light and in night mode. The page and the bars stay
+   clear of the inset; a spread or a narrower page keeps the desk. */
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: var(--sab); background: #FEFEFE; filter: var(--page-filter); pointer-events: none; display: none; }
+body.pagefill::after { display: block; }
 /* the page track: three slots [next | current | previous] (the next page lies to the left); the script moves it with the finger */
 .spread { position: absolute; left: 0; top: 0; bottom: 0; width: 300%; display: flex; flex-direction: row; direction: ltr;
   transform: translate3d(calc(-100% / 3), 0, 0); will-change: transform; touch-action: none; }

@@ -154,14 +154,21 @@
   // Inside Ezik's frame this page is an iframe, where env(safe-area-inset-*) is always 0, so the bars sat
   // under Android's three navigation buttons. Ezik's own document (same origin) sees the real insets:
   // measure them there and hand them to the bars and the page area as --sat / --sab.
+  // ITEM 38 ADDENDUM 3 -- THE STORE APP'S STATUS BAR WAS COUNTED TWICE. The store app already places its web view
+  // below the status bar (its SafeAreaView keeps the top edge), yet Android's web view still reports the status bar's
+  // height as the top inset, and adding it here drew an empty band as tall as the status bar above the page. Inside the
+  // store app (its bridge, window.ReactNativeWebView, sits on Ezik's window; only read here) the top inset is 0, so the
+  // page starts at the web view's top. Its bottom inset is real (the view reaches under the system navigation) and stays.
+  // A browser tab, an installed web app and the lab on its own have no bridge: nothing changes for them.
   function syncInsets() {
     if (!EMBED) return;
     let t = 0, b = 0;
     try {
-      const pd = window.parent.document, el = pd.createElement('div');
+      const pw = window.parent, pd = pw.document, el = pd.createElement('div');
       el.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
-      pd.body.appendChild(el); const cs = window.parent.getComputedStyle(el);
+      pd.body.appendChild(el); const cs = pw.getComputedStyle(el);
       t = parseFloat(cs.paddingTop) || 0; b = parseFloat(cs.paddingBottom) || 0; el.remove();
+      if (pw.ReactNativeWebView) t = 0;
     } catch (e) {}
     document.documentElement.style.setProperty('--sat', t + 'px'); document.documentElement.style.setProperty('--sab', b + 'px');
   }
@@ -186,7 +193,17 @@
       }
       stages.forEach(fitStage);
     }
+    markFill();
     syncViews(false);
+  }
+  // ITEM 38 ADDENDUM 3 -- THE STRIP BELOW THE PAGE. The page and the bars stay clear of the system navigation (--sab),
+  // and the strip between the page and the screen's bottom edge reads as part of the page (style.css, body.pagefill)
+  // only while one page fills the reading area, edge to edge, in the current slot. A spread, or a page narrower than
+  // the area, keeps its desk-coloured gutters and the desk below.
+  function markFill() {
+    const box = $('main'), st = slots ? slots[1].querySelectorAll('.stage') : [];
+    const on = !!box && st.length === 1 && st[0].offsetWidth >= box.clientWidth - 1 && st[0].offsetHeight >= box.clientHeight - 1;
+    document.body.classList.toggle('pagefill', on);
   }
   // ITEM 38 B/D -- THE VIEW of the current slot: a zoom k (item 38 D) and a pan tx/ty, one transform on the slot's
   // wrapper (.zw), so the slot still clips the page. The pan is clamped so that no gap opens at an edge: the page
