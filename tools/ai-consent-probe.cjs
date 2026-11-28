@@ -659,7 +659,11 @@ async function partB() {
   const c2 = buildContext({ seed: { child_profile: PROFILE(30), [CONSENT_KEY]: declined() }, mount: true });
   await tick(120);
   const d2 = driver(c2.window);
-  await d2.click(d2.byText(S.OPEN_ADHKAR));
+  // SECTIONS FIX 17-1: a declined reader who comes back lands on home (the locked notice was shown once,
+  // when they declined, above), and opens the adhkar from its home tile.
+  ok('a declined reader who comes back lands on home, not on the locked notice',
+    d2.all('[data-ez110-tile]').length > 0 && d2.text().indexOf(S.LOCAL_BODY) === -1);
+  await d2.click(d2.all('[data-ez110-tile="adhkar"] button')[0]);
   await tick(200);
   ok('the adhkar open and render', driver(c2.window).text().trim().length > 0);
   eq('...with no AI request', c2.aiNet().map((r) => r.url), []);

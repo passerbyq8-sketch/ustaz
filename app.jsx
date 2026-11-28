@@ -15754,6 +15754,12 @@ function ezikResumeScreen() {
   if (EZIK_RESUME_SCREENS[id]) return EZIK_RESUME_SCREENS[id];
   return 'home';   // a layer: whoever owns it opens it on its own first render
 }
+// SECTIONS FIX 17-1: a reader who DECLINED the AI consent has the locked notice for a chat, so a boot that would land
+// on the chat lands on home instead, and home stands as the root of the history (the boot replaces, never pushes), so
+// a back press from it does not lead to the notice. A reader who has not answered yet still meets the consent on the chat.
+function ezikDeclinedBootHome() {
+  try { return ezikResumeScreen() === 'chat' && aiConsentStatus() === EZ_AI_CONSENT_DECLINED; } catch (e) { return false; }
+}
 
 // ============================================================
 // BATCH B, ITEM 1 -- WHICH SECTION *THIS BOOT* RESTORED, AND IT IS SPENT ONCE
@@ -21099,8 +21105,8 @@ function ezikBackTarget(cur, sheetOrigin) {
   // Home is the root of the feature sections. Leaving home is the platform-level exit the app
   // has always had -- the entry underneath home is the chat the app booted into -- so this line
   // preserves that behaviour and invents no loop.
-  // SECTIONS FIX 17-1: without the AI consent the chat is the locked notice, so home is the root and has no parent.
-  if (cur === 'home') { try { if (aiConsentStatus() !== EZ_AI_CONSENT_GRANTED) return null; } catch (e) {} return 'chat'; }
+  // SECTIONS FIX 17-1: once the AI consent is declined the chat is the locked notice, so home is the root and has no parent.
+  if (cur === 'home') { try { if (aiConsentStatus() === EZ_AI_CONSENT_DECLINED) return null; } catch (e) {} return 'chat'; }
   // A sheet returns to the screen that opened it, and to home when nothing valid was recorded.
   // S90: الإعدادات is itself an opener now -- the التحكم row opens the PIN gate from inside it --
   // so it joins the openers a sheet may be sent back to. A sheet is never sent back to itself.
@@ -22893,10 +22899,7 @@ function App() {
         // BATCH B, ITEM 1: the boot names the section it is restoring, so that section --
         // and only it -- can tell a reload apart from an ordinary walk-in.
         ezikResumeMarkEntered(ezikReadResume());
-        // SECTIONS FIX 17-1 (28 Nov 2026): for a reader who has not granted the AI consent the chat is the locked
-        // local-mode notice, so the app opens on the menu instead, and the menu stands as the root of the history
-        // (replaced, not pushed): a back press from it does not lead to the notice. A restored section opens as before.
-        { const first = ezikResumeScreen(); if (first === 'chat' && aiConsentStatus() !== EZ_AI_CONSENT_GRANTED) { histReplaceRef.current = true; setScreen('home'); } else setScreen(first); }   // D85: a returning profile also lands on the chat
+        setScreen(ezikResumeScreen()); if (ezikDeclinedBootHome()) { histReplaceRef.current = true; setScreen('home'); }   // D85: a returning profile also lands on the chat
         if (bootIntent.kind === 'thread') openSavedChat(bootIntent.thread);   // ORDER-108D D2: the one conversation the library's note names
       } else {
         setScreen('onboarding');

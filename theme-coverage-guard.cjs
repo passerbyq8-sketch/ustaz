@@ -1546,7 +1546,8 @@ ok('...with a restrained coral variant', /\.ezia-crest-coral\{[^}]*var\(--a3-cya
 ok('the emblem is a bounded geometric star', /\.ezia-star\{[^}]*width:20px/.test(css));
 // no giant empty card: every card carries a title, a count and a trailing affordance, and the
 // content is spread rather than clustered at one edge.
-ok('every card shows its title and its real count', /\{c\.title\}/.test(IA) && /toArabicDigits\(c\.count\)/.test(IA));
+// SECTIONS FIX 07-1/08-1 (2026-11-28): the stored title is shown through adhkarTitleShown, which only mends its spelling.
+ok('every card shows its title and its real count', /\{(?:adhkarTitleShown\()?c\.title\)?\}/.test(IA) && /toArabicDigits\(c\.count\)/.test(IA));
 eq('the card foot spreads its content', (s.eziaCardFoot || {}).justifyContent, 'space-between');
 eq('...as does the card head', (s.eziaCardHead || {}).justifyContent, 'space-between');
 const iaTall = ['eziaCard', 'eziaFeature'].filter((k) => typeof (s[k] || {}).height === 'number' || ((s[k] || {}).minHeight || 0) > 200);
@@ -1780,7 +1781,8 @@ const ezfRules = (css.match(/\.ezf[a-z0-9-]*(?:[^{}]*)\{[^}]*\}/g) || []);
 // shelf and its pager) added ~4.3k characters, so the ceiling moved with it. Every assertion
 // below it -- the identity, the tokens, no gradient, no motion, GET-only, no model endpoint --
 // is what actually bounds this feature, and none of them moved.
-ok('K3: the fatwa feature was located and bounded', fatwaSrc.length > 7000 && fatwaSrc.length < 22000,
+// SECTIONS FIX 11-4 (2026-11-28): the Latin scholar names a non-Arabic reader sees added ~180 characters; the window follows.
+ok('K3: the fatwa feature was located and bounded', fatwaSrc.length > 7000 && fatwaSrc.length < 23000,
   'len=' + fatwaSrc.length);
 const FATWA_ON_EZF =
   /<div className="theme-dark ezhome ezf" style=\{s\.ezfContainer\}>/.test(fatwaSrc)
@@ -1842,7 +1844,7 @@ ok('K3: the empty screen contains the scholar selector and search control',
 okOn('K3: ...without a title, helper copy or suggestions', [["fatwaFormSrc", fatwaFormSrc]],
   !/<h[1-6]\b/.test(fatwaFormSrc) && !/suggest/i.test(fatwaFormSrc));
 ok('K3: scholar choices show a name only, never a record count',
-  /<option key=\{item\.id\} value=\{item\.id\}>\{item\.shortName \|\| ezT\('fatwa\.defaultScholar'\)\}<\/option>/.test(fatwaFormSrc));
+  /<option key=\{item\.id\} value=\{item\.id\}>\{(?:item\.shortName \|\| ezT\('fatwa\.defaultScholar'\)|item\.shortName \? ezScholarShown\(item\.shortName, item\.id\) : ezT\('fatwa\.defaultScholar'\))\}<\/option>/.test(fatwaFormSrc));   // SECTIONS FIX 11-4: the same name, in Latin letters outside Arabic
 
 /* This surface is retrieval-only. It asks the dedicated server for complete records, then
  * renders the official question, answer, recording and canonical source. */
