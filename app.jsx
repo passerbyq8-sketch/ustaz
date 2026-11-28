@@ -2464,6 +2464,11 @@ const EZ_I18N = {
     'display.digits': '\u0627\u0644\u0623\u0631\u0642\u0627\u0645',
     'display.latn': '\u063A\u0631\u0628\u064A\u0651\u0629 (4:39)',
     'display.arab': '\u0647\u0646\u062F\u064A\u0651\u0629 (\u0664:\u0663\u0669)',
+    'display.auto': '\u062d\u0633\u0628 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0639\u0627\u0645\u0629',
+    'tasbih.log.note': '\u064a\u062d\u0641\u0638 \u0647\u0630\u0627 \u0627\u0644\u0633\u062c\u0644\u0651 \u0627\u0644\u0623\u064a\u0627\u0645\u064e \u0627\u0644\u062a\u064a \u0633\u0628\u0651\u062d\u062a\u064e \u0641\u064a\u0647\u0627 \u0641\u0642\u0637\u060c \u0628\u0644\u0627 \u0627\u0644\u0630\u0643\u0631 \u0648\u0644\u0627 \u0627\u0644\u0639\u062f\u062f.',
+    'lessons.external': '\u064a\u0641\u062a\u062d \u0641\u064a \u0645\u0648\u0642\u0639 \u062e\u0627\u0631\u062c\u064a',
+    'articles.offlineCopy': '\u0628\u0644\u0627 \u0627\u062a\u0635\u0627\u0644: \u0647\u0630\u0647 \u0622\u062e\u0631 \u0646\u0633\u062e\u0629 \u0645\u062d\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u062c\u0647\u0627\u0632\u0643.',
+    'articles.arabicOnly': '\u0645\u062a\u0627\u062d \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u0641\u0642\u0637.',
     'display.clock': '\u0627\u0644\u0633\u0627\u0639\u0629',
     'display.h12': '12 \u0633\u0627\u0639\u0629',
     'display.h24': '24 \u0633\u0627\u0639\u0629',
@@ -4472,6 +4477,11 @@ const EZ_I18N = {
     'display.digits': 'Numerals',
     'display.latn': 'Western (4:39)',
     'display.arab': 'Arabic-Indic (\u0664:\u0663\u0669)',
+    'display.auto': 'As in the app settings',
+    'tasbih.log.note': 'This log keeps only the days you used the tasbih, not the dhikr or the count.',
+    'lessons.external': 'Opens an outside site',
+    'articles.offlineCopy': 'Offline: this is the last copy saved on your device.',
+    'articles.arabicOnly': 'Available in Arabic only.',
     'display.clock': 'Clock',
     'display.h12': '12-hour',
     'display.h24': '24-hour',
@@ -11626,8 +11636,10 @@ function Ez110PrayerSettingsSheet({ onClose, loc, onLoc, day, onDay, qibla, back
       <EzShellGroup title={ezT('display.group')}>
         <div style={s.a11yGroupLabel}>{ezT('display.digits')}</div>
         <div className="ez-hit" style={s.prayerOptRow} role="radiogroup" aria-label={ezT('display.digits')}>
-          {seg('digits', 'latn', prefs.digits, ezT('display.latn'), (v) => ({ digits: v }))}
-          {seg('digits', 'arab', prefs.digits, ezT('display.arab'), (v) => ({ digits: v }))}
+          {/* SECTIONS FIX 17-4: the third choice, and the default -- the section follows the app's own digits */}
+          {seg('digits', 'auto', prefs.digitsOwn ? prefs.digits : 'auto', ezT('display.auto'), (v) => ({ digits: v }))}
+          {seg('digits', 'latn', prefs.digitsOwn ? prefs.digits : 'auto', ezT('display.latn'), (v) => ({ digits: v }))}
+          {seg('digits', 'arab', prefs.digitsOwn ? prefs.digits : 'auto', ezT('display.arab'), (v) => ({ digits: v }))}
         </div>
         <div style={s.a11yGroupLabel}>{ezT('display.clock')}</div>
         <div className="ez-hit" style={s.prayerOptRow} role="radiogroup" aria-label={ezT('display.clock')}>
@@ -12798,6 +12810,9 @@ const TASBIH_LOG_KEY = 'ezik_tasbih_log_v1';
 const TASBIH_TARGET_MIN = 1;
 const TASBIH_TARGET_MAX = 999;
 const TASBIH_TARGET_DEFAULT = 33;
+// SECTIONS FIX 09-3 (28 Nov 2026): the target field is drawn in the reader's digits, so what it hands back is
+// read in any of the three digit systems.
+function tasbihLatinDigits(v) { return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)); }
 // The log is a list of DAYS and nothing else -- no count, no dhikr, no time. It is capped so that
 // a device used every day for a lifetime cannot grow an unbounded record, and the cap drops the
 // OLDEST days, because a log that refuses to record today is a log that has stopped working.
@@ -13170,8 +13185,8 @@ function EzikTasbihSection({ onClose, onOpenLog }) {
             <button type="button" className="ezhome-focus" onClick={() => setTargetNum(target - 1)}
               disabled={target <= TASBIH_TARGET_MIN}
               aria-label={ezT('tasbih.target.down')} style={s.ezwidAct}>{DW_REMOVE_GLYPH}</button>
-            <input type="number" inputMode="numeric" min={TASBIH_TARGET_MIN} max={TASBIH_TARGET_MAX}
-              value={String(target)} onChange={(e) => setTargetNum(parseInt(e.target.value, 10))}
+            <input type="text" inputMode="numeric"
+              value={toArabicDigits(target)} onChange={(e) => setTargetNum(parseInt(tasbihLatinDigits(e.target.value), 10))}
               aria-label={ezT('tasbih.target.aria')} style={s.ezTasbihTargetInput} />
             <button type="button" className="ezhome-focus" onClick={() => setTargetNum(target + 1)}
               disabled={target >= TASBIH_TARGET_MAX}
@@ -13462,6 +13477,7 @@ const EZC_AR_DIGITS = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0
 function ezcParse(raw) {
   if (raw == null) return null;
   let t = String(raw).replace(/[\u0660-\u0669]/g, (c) => String(EZC_AR_DIGITS.indexOf(c)));
+  t = t.replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/\u066B/g, '.');   // SECTIONS FIX 16-2: Persian digits and the Arabic decimal separator
   t = t.replace(/,/g, '.').replace(/\s+/g, '');
   if (t === '') return null;
   const m = /^(\d*)(?:\.(\d*))?$/.exec(t);
@@ -13493,7 +13509,9 @@ function ezcWeightText(r) {
 // THE READER'S OWN NUMERALS. A QUANTITY is drawn in the numerals of the interface language; a
 // CITATION is not -- a volume and a page are a reference, and each dictionary writes them out in
 // its own digits rather than having them converted here.
-function ezcNum(x) { return ezNum(x); }
+// SECTIONS FIX 16-2 (28 Nov 2026): a number drawn in Arabic-Indic or Persian digits takes the Arabic decimal
+// separator (U+066B), as the memoriser writes it; Latin digits keep the point. ezcParse reads both back.
+function ezcNum(x) { const t = ezNum(x); return /[\u0660-\u0669\u06F0-\u06F9]/.test(t) ? t.replace(/\./g, '\u066B') : t; }
 function ezcMoney(r) { const t = ezcText(r); return t == null ? null : ezcNum(t); }
 // Book and page, composed the same way every time, from the one book key and one page-range key.
 function ezcSrcText(cite) { return ezT('calc.src.line', { book: ezT('calc.src.book'), ref: ezT(cite) }); }
@@ -13587,7 +13605,7 @@ function EzikCalcField({ name, label, unit, value, onChange, plain }) {
   return (
     <label style={s.ezCalcField}>
       <span style={s.ezCalcFieldLabel}>{head}</span>
-      <input type="text" inputMode={plain ? 'text' : 'decimal'} value={value}
+      <input type="text" inputMode={plain ? 'text' : 'decimal'} value={plain ? value : ezcNum(value)}
         onChange={(e) => onChange(e.target.value)} aria-label={head}
         data-ezik-calc-field={name} style={s.ezCalcInput} />
     </label>
@@ -17001,7 +17019,7 @@ function EzikSunanCard({ row }) {
         </button>
         {/* THE CITATION IS ON THE CARD AT ALL TIMES, beside the control that owns the matn it
             belongs to, so a reader who never opens the matn still sees where the row is from. */}
-        <span style={s.sunanCite}>{row.citation}</span>
+        <span style={s.sunanCite}>{ezNum(row.citation)}</span>
       </div>
       {matnOpen ? (
         <div style={s.sunanMatnWrap}>
@@ -17644,7 +17662,7 @@ function EzikDimaSection({ onBack }) {
     if (!item) return '';
     const ref = item.verified || {};
     if (Number.isInteger(ref.surah) && Number.isInteger(ref.ayah)) return ezT('dima.quran') + '·' + dayNum(ref.surah) + ':' + dayNum(ref.ayah);
-    if (ref.book && ref.ref) return ref.book + ' · ' + dimaRefShown(item);
+    if (ref.book && ref.ref) return ref.book + ' · ' + dayNum(dimaRefShown(item));   // SECTIONS FIX 01-4: the reader's digits
     return item.src || '';
   };
   const header = <header className="dimaHeader">
@@ -31991,6 +32009,7 @@ function readPrayerPrefs() {
   out.pre = prayerAlertRead(rec.pre);
   out.per = prayerPerRead(rec.per);
   if (rec.digits === 'arab' || rec.digits === 'latn') out.digits = rec.digits;
+  out.digitsOwn = rec.digitsOwn === true || rec.digits === 'arab';
   if (rec.clock === 24 || rec.clock === 12) out.clock = rec.clock;
   if (rec.src === 'manual' || rec.src === 'auto') out.src = rec.src;
   out.dev = prayerDevRead(rec.dev);
@@ -32009,14 +32028,15 @@ function writePrayerPrefs(next) {
   const cur = readPrayerPrefs();
   if (!next || typeof next !== 'object') return cur;
   const rec = { method: cur.method, asr: cur.asr, off: cur.off, adhanSound: cur.adhanSound, iq: cur.iq, pre: cur.pre,
-    per: cur.per, digits: cur.digits, clock: cur.clock, src: cur.src, dev: cur.dev };
+    per: cur.per, digits: cur.digits, digitsOwn: cur.digitsOwn === true, clock: cur.clock, src: cur.src, dev: cur.dev };
   if (next.iq && typeof next.iq === 'object') rec.iq = prayerAlertMerge(cur.iq, next.iq);
   if (next.pre && typeof next.pre === 'object') rec.pre = prayerAlertMerge(cur.pre, next.pre);
   if (next.per && typeof next.per === 'object') rec.per = prayerPerMerge(cur.per, next.per);
   if (typeof next.method === 'string' && prayerMethodIds().indexOf(next.method) !== -1) rec.method = next.method;
   if (next.asr === 'hanafi' || next.asr === 'standard') rec.asr = next.asr;
   if (typeof next.adhanSound === 'boolean') rec.adhanSound = next.adhanSound;
-  if (next.digits === 'arab' || next.digits === 'latn') rec.digits = next.digits;
+  // SECTIONS FIX 17-4: a digits choice made here is the section's own; 'auto' hands it back to the general setting.
+  if (next.digits === 'arab' || next.digits === 'latn') { rec.digits = next.digits; rec.digitsOwn = true; } else if (next.digits === 'auto') { rec.digits = 'latn'; rec.digitsOwn = false; }
   if (next.clock === 24 || next.clock === 12) rec.clock = next.clock;
   if (next.src === 'manual' || next.src === 'auto') rec.src = next.src;
   if (next.dev === null) rec.dev = null;
@@ -32340,12 +32360,19 @@ function PrayerAlertsControl() {
 // preferences. prayerClock and prayerClockL are untouched (gates lang and prayerfeatures lift them alone); these wrap
 // them, and in a sandbox that lifts one of these alone the choice reads as the default.
 const PRAYER_AR_DIGITS = '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+// SECTIONS FIX 17-4 / 21-2 (28 Nov 2026) -- ONE DIGIT SYSTEM PER SCREEN. The section's digits FOLLOW the
+// app's own \u00ab\u0634\u0643\u0644 \u0627\u0644\u0623\u0631\u0642\u0627\u0645\u00bb (the language table's digits column, which ez110ApplyDigits rewrites from the
+// general setting) unless the reader chose the section's own in its settings (prefs.digitsOwn). A stored
+// 'arab' was always a choice (the default was 'latn'), so it counts as one. In a sandbox that lifts this
+// alone the language table is absent and the stored value is used, exactly as before.
 function prayerDigits(str) {
   const sv = String(str == null ? '' : str);
   let d = 'latn';
-  try { d = readPrayerPrefs().digits; } catch (e) { d = 'latn'; }
+  try { const p = readPrayerPrefs(); d = p.digits; if (p.digitsOwn !== true) { try { d = ezLangEntry(EZ_LANG).digits === 'latn' ? 'latn' : 'lang'; } catch (e) {} } } catch (e) { d = 'latn'; }
   if (d === 'arab') return sv.replace(/[0-9]/g, (c) => PRAYER_AR_DIGITS[c]);
-  return sv.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
+  const latin = sv.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
+  if (d === 'lang') { try { return ezNum(latin); } catch (e) {} }
+  return latin;
 }
 function prayerClockUi(mins) {
   if (typeof mins !== 'number' || !isFinite(mins)) return String.fromCharCode(0x2014);
@@ -32362,7 +32389,7 @@ function prayerClockUi(mins) {
 function prayerDegUi(b) {
   if (typeof b !== 'number' || !isFinite(b)) return qiblaDegreeText(b);
   let arab = false;
-  try { arab = readPrayerPrefs().digits === 'arab'; } catch (e) { arab = false; }
+  try { const p = readPrayerPrefs(); arab = p.digits === 'arab'; if (p.digitsOwn !== true) { try { arab = ezLangEntry(EZ_LANG).digits !== 'latn'; } catch (e) {} } } catch (e) { arab = false; }
   return arab ? qiblaDegreeText(b) : b.toFixed(1);
 }
 // D33: the visible legend names every numeric field; the accessible name reads its value.
@@ -37256,7 +37283,10 @@ function ezikWidgetDhikr(id, item) {
 // O3-R1: optional v1 extension; old shell normalizers ignore it and retain their default.
 function ezikWidgetNumeralSet() {
   try {
-    const digits = readPrayerPrefs().digits;
+    const p = readPrayerPrefs();
+    let digits = p.digits;
+    // SECTIONS FIX 17-4: an unchosen section follows the app's own digits (see prayerDigits).
+    if (p.digitsOwn !== true) { try { digits = ezLangEntry(EZ_LANG).digits === 'latn' ? 'latn' : 'arab'; } catch (e) {} }
     return digits === 'latn' ? 'western' : digits === 'arab' ? 'arabic-indic' : null;
   } catch (e) { return null; }
 }
@@ -38855,13 +38885,14 @@ function prayerBackupCheck(text) {
   if (K.prefs !== undefined) {
     const p = K.prefs;
     if (!prayerPlainObject(p)) return { ok: false, why: 'prefs' };
-    const fields = ['method', 'asr', 'off', 'adhanSound', 'iq', 'pre', 'per', 'digits', 'clock', 'src'];
+    const fields = ['method', 'asr', 'off', 'adhanSound', 'iq', 'pre', 'per', 'digits', 'digitsOwn', 'clock', 'src'];
     for (const name of Object.keys(p)) if (fields.indexOf(name) === -1) return { ok: false, why: 'prefs.' + name };
     if (p.method !== undefined && (typeof p.method !== 'string' || prayerMethodIds().indexOf(p.method) === -1)) return { ok: false, why: 'prefs.method' };
     if (p.asr !== undefined && p.asr !== 'standard' && p.asr !== 'hanafi') return { ok: false, why: 'prefs.asr' };
     if (p.adhanSound !== undefined && typeof p.adhanSound !== 'boolean') return { ok: false, why: 'prefs.adhanSound' };
     // PRAYER REBUILD (29 October 2026): the four new settings, each within its pair
     if (p.digits !== undefined && p.digits !== 'latn' && p.digits !== 'arab') return { ok: false, why: 'prefs.digits' };
+    if (p.digitsOwn !== undefined && typeof p.digitsOwn !== 'boolean') return { ok: false, why: 'prefs.digitsOwn' };
     if (p.clock !== undefined && p.clock !== 12 && p.clock !== 24) return { ok: false, why: 'prefs.clock' };
     if (p.src !== undefined && p.src !== 'auto' && p.src !== 'manual') return { ok: false, why: 'prefs.src' };
     if (p.per !== undefined) {
