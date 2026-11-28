@@ -136,28 +136,56 @@
   // ------------------------------------------------------------------ pages
   const isSpread = () => S.spread && window.innerWidth >= 900 && window.innerWidth > window.innerHeight;
   const FILL_Q = '(orientation: portrait) and (max-width: 700px)';   // same rule as Ezik's reader: a phone held upright fills the screen
-  const pageAspect = (st) => st._aspect || (S.mode === 'vector' ? 382.68 / 547.09 : (+st.dataset.p < 3 ? 851 / 1368 : 747 / 1229));
+  // ITEM 38 -- THE FRAME IS OFF (the printed pages 3..604). The page shows only the inside of the printed frame.
+  // Measured on all 602 framed images: the frame's inner edge is at x 54/693, y 107/1135 on the 747-wide pages and
+  // one pixel further left on the 746-wide ones, so this window, one pixel inside both, holds no pixel of the frame on
+  // any page; the page's own white band inside the frame is the margin that keeps every letter off the screen edge.
+  // Pages 1 and 2 keep their pages as they are, and the vector pages carry no frame (only the outer labels): neither
+  // is cropped. The window is in the image's own pixels; style.css (.stage.crop) moves the image, the mark layer
+  // and the text layer by the same amounts, so a mark or a selected word stays over its word.
+  const CROP = { l: 55, t: 108, r: 691, b: 1134 };
+  const isCropped = (st) => S.mode !== 'vector' && +st.dataset.p >= 3;
+  function setCrop(st, nw, nh) {
+    const W = nw || 747, H = nh || 1229, v = st.style;
+    v.setProperty('--cl', String(CROP.l / W)); v.setProperty('--ct', String(CROP.t / H));
+    v.setProperty('--cw', String((CROP.r - CROP.l) / W)); v.setProperty('--ch', String((CROP.b - CROP.t) / H));
+  }
+  const pageAspect = (st) => (isCropped(st) ? (CROP.r - CROP.l) / (CROP.b - CROP.t) : st._aspect || (S.mode === 'vector' ? 382.68 / 547.09 : (+st.dataset.p < 3 ? 851 / 1368 : 747 / 1229)));
   // Inside Ezik's frame this page is an iframe, where env(safe-area-inset-*) is always 0, so the bars sat
   // under Android's three navigation buttons. Ezik's own document (same origin) sees the real insets:
   // measure them there and hand them to the bars and the page area as --sat / --sab.
+  // ITEM 38 ADDENDUM 3 -- THE STORE APP'S STATUS BAR WAS COUNTED TWICE. The store app already places its web view
+  // below the status bar (its SafeAreaView keeps the top edge), yet Android's web view still reports the status bar's
+  // height as the top inset, and adding it here drew an empty band as tall as the status bar above the page. Inside the
+  // store app (its bridge, window.ReactNativeWebView, sits on Ezik's window; only read here) the top inset is 0, so the
+  // page starts at the web view's top. Its bottom inset is real (the view reaches under the system navigation) and stays.
+  // A browser tab, an installed web app and the lab on its own have no bridge: nothing changes for them.
   function syncInsets() {
     if (!EMBED) return;
     let t = 0, b = 0;
     try {
-      const pd = window.parent.document, el = pd.createElement('div');
+      const pw = window.parent, pd = pw.document, el = pd.createElement('div');
       el.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
-      pd.body.appendChild(el); const cs = window.parent.getComputedStyle(el);
+      pd.body.appendChild(el); const cs = pw.getComputedStyle(el);
       t = parseFloat(cs.paddingTop) || 0; b = parseFloat(cs.paddingBottom) || 0; el.remove();
+      if (pw.ReactNativeWebView) t = 0;
     } catch (e) {}
     document.documentElement.style.setProperty('--sat', t + 'px'); document.documentElement.style.setProperty('--sab', b + 'px');
   }
+  // ITEM 38 B -- BALANCED ON EVERY SCREEN, for the cropped pages. Held upright, at any width, the page fills the
+  // reading area exactly as a phone's always has. Held sideways with one page, it takes the full width at its own
+  // proportions and pans up and down inside its slot (the view below), opening at its top. Two pages side by side
+  // fill the height. Pages 1 and 2 and the vector pages keep the rule they had (FILL_Q).
   function sizeStages() {
     const box = $('main'); const W = (box && box.clientWidth) || window.innerWidth, H = (box && box.clientHeight) || window.innerHeight;
     const groups = slots ? slots.map((sl) => Array.from(sl.querySelectorAll('.stage'))) : [Array.from(document.querySelectorAll('.stage'))];
     for (const stages of groups) {
       if (!stages.length) continue;
       let fill = false; try { fill = stages.length === 1 && window.matchMedia(FILL_Q).matches; } catch (e) {}
-      if (fill) stages.forEach((st) => { st.style.width = W + 'px'; st.style.height = H + 'px'; });
+      const one = stages.length === 1 && isCropped(stages[0]);
+      if (one && H >= W) fill = true;
+      if (one && W > H) stages.forEach((st) => { st.style.width = W + 'px'; st.style.height = Math.round(W / pageAspect(st)) + 'px'; });
+      else if (fill) stages.forEach((st) => { st.style.width = W + 'px'; st.style.height = H + 'px'; });
       else {
         const gap = stages.length > 1 ? 10 : 0; const sumA = stages.reduce((t, st) => t + pageAspect(st), 0);
         const h = Math.max(1, Math.floor(Math.min(H, (W - gap) / sumA)));
@@ -165,6 +193,59 @@
       }
       stages.forEach(fitStage);
     }
+    markFill();
+    syncViews(false);
+  }
+  // ITEM 38 ADDENDUM 3 -- THE STRIP BELOW THE PAGE. The page and the bars stay clear of the system navigation (--sab),
+  // and the strip between the page and the screen's bottom edge reads as part of the page (style.css, body.pagefill)
+  // only while one page fills the reading area, edge to edge, in the current slot. A spread, or a page narrower than
+  // the area, keeps its desk-coloured gutters and the desk below.
+  function markFill() {
+    const box = $('main'), st = slots ? slots[1].querySelectorAll('.stage') : [];
+    const on = !!box && st.length === 1 && st[0].offsetWidth >= box.clientWidth - 1 && st[0].offsetHeight >= box.clientHeight - 1;
+    document.body.classList.toggle('pagefill', on);
+  }
+  // ITEM 38 B/D -- THE VIEW of the current slot: a zoom k (item 38 D) and a pan tx/ty, one transform on the slot's
+  // wrapper (.zw), so the slot still clips the page. The pan is clamped so that no gap opens at an edge: the page
+  // moves only as far as it overflows its slot (the old reader's mushafClampPan, Session 75/E). At k = 1 only a page
+  // taller than its slot moves (sideways, one page), and every page opens at its top; the neighbours wait at theirs.
+  let view = { k: 1, tx: 0, ty: 0 };
+  function clampView(sl, v) {
+    const z = sl && sl.firstElementChild; if (!z) return { k: 1, tx: 0, ty: 0 };
+    const mx = Math.max(0, ((z.offsetWidth || 0) * v.k - (sl.clientWidth || 0)) / 2), my = Math.max(0, ((z.offsetHeight || 0) * v.k - (sl.clientHeight || 0)) / 2);
+    return { k: v.k, tx: Math.min(mx, Math.max(-mx, v.tx)), ty: Math.min(my, Math.max(-my, v.ty)) };
+  }
+  function applyView(sl, v) { const z = sl && sl.firstElementChild; if (z) z.style.transform = (v.k === 1 && !v.tx && !v.ty) ? '' : 'translate(' + Math.round(v.tx * 100) / 100 + 'px, ' + Math.round(v.ty * 100) / 100 + 'px) scale(' + Math.round(v.k * 1000) / 1000 + ')'; }
+  const TOP = { k: 1, tx: 0, ty: Infinity };
+  function setView(v) { if (!slots) return; view = clampView(slots[1], v); applyView(slots[1], view); }
+  function syncViews(reset) { if (!slots) return; if (reset) stopGlide(); slots.forEach((sl, i) => { if (i !== 1) applyView(sl, clampView(sl, TOP)); }); setView(reset ? TOP : view); }
+  // the page has room to move: it is zoomed, or it is taller than its slot
+  const canPan = () => !!slots && (view.k > 1 || clampView(slots[1], TOP).ty > 0);
+  // ITEM 38 D -- THE ZOOM, 1x to 3x, local to the reader (the app's viewport lock is not touched). The point at
+  // (x, y) on the screen stays under the fingers (or the cursor) while the page grows or shrinks around it. Close
+  // enough to 1x is 1x, and at 1x the page turns again.
+  const ZOOM_MAX = 3;
+  function zoomAt(k, x, y, base) {
+    if (!slots) return;
+    const b = base || { k: view.k, tx: view.tx, ty: view.ty, x, y };
+    const r = slots[1].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let nk = Math.min(ZOOM_MAX, Math.max(1, k)); if (nk < 1.02) nk = 1;
+    const px = (b.x - cx - b.tx) / b.k, py = (b.y - cy - b.ty) / b.k;   // the page point under the fingers when it began
+    setView({ k: nk, tx: x - cx - nk * px, ty: y - cy - nk * py });
+  }
+  // a pan let go while moving glides on a little, slowing, and stops at an edge
+  let glide = 0;
+  function stopGlide() { if (glide) { cancelAnimationFrame(glide); glide = 0; } }
+  function glideFrom(vx, vy) {
+    stopGlide(); if (Math.abs(vx) + Math.abs(vy) < 0.1) return;
+    let last = 0;
+    const step = (t) => {
+      const dt = last ? Math.min(32, t - last) : 16; last = t;
+      const before = view; setView({ k: view.k, tx: view.tx + vx * dt, ty: view.ty + vy * dt });
+      const f = Math.pow(0.94, dt / 16); vx *= f; vy *= f;
+      glide = (Math.abs(vx) + Math.abs(vy) < 0.02 || (before.tx === view.tx && before.ty === view.ty)) ? 0 : requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
   }
   // the bars float over the page; one short tap hides or shows all of them
   let chromeAuto = false;
@@ -193,16 +274,21 @@
   function makeStage(p) {
     const st = document.createElement('div');
       st.className = 'stage' + (S.mode === 'vector' ? ' vector' : '') + (p < 3 ? ' list-only' : ''); st.dataset.p = p;
+      if (isCropped(st)) { st.classList.add('crop'); setCrop(st); }
       const im = document.createElement('img'); im.alt = 'صفحة ' + ar(p); im.decoding = 'async'; im.draggable = false;
       im.src = S.mode === 'vector' ? SVG(p) : IMG(p);
-      im.addEventListener('load', () => { if (im.naturalWidth && im.naturalHeight) st._aspect = im.naturalWidth / im.naturalHeight; sizeStages(); }); im.addEventListener('error', () => { im.alt = ''; im.style.visibility = 'hidden'; if (st.querySelector('.ph')) return; const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = 'تعذّر تحميل صورة الصفحة'; st.appendChild(ph); });
+      im.addEventListener('load', () => { if (im.naturalWidth && im.naturalHeight) { st._aspect = im.naturalWidth / im.naturalHeight; if (isCropped(st)) setCrop(st, im.naturalWidth, im.naturalHeight); } sizeStages(); }); im.addEventListener('error', () => { im.alt = ''; im.style.visibility = 'hidden'; if (st.querySelector('.ph')) return; const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = 'تعذّر تحميل صورة الصفحة'; st.appendChild(ph); });
       const layer = document.createElement('div'); layer.className = 'layer';
       const tl = document.createElement('div'); tl.className = 'tl';
       st.append(im, layer, tl);
       if (p >= 3) loadGeo(p).then((g) => { if (g && st.isConnected) { buildTextLayer(st, g); drawMarks(st); } });
     return st;
   }
-  function fillSlot(sl, anchor) { sl.textContent = ''; sl.dataset.anchor = anchor || ''; if (anchor) visiblePages(anchor).forEach((p) => sl.appendChild(makeStage(p))); }
+  function fillSlot(sl, anchor) {
+    sl.textContent = ''; sl.dataset.anchor = anchor || ''; if (!anchor) return;
+    const z = document.createElement('div'); z.className = 'zw'; sl.appendChild(z);   // item 38: the view moves this wrapper
+    visiblePages(anchor).forEach((p) => z.appendChild(makeStage(p)));
+  }
   function setTrack(dx, animate) {
     const sp = $('spread');
     sp.style.transition = animate ? 'transform .28s cubic-bezier(.2,.7,.2,1)' : 'none';
@@ -212,11 +298,27 @@
     const sp = $('spread'); sp.textContent = '';
     slots = [0, 1, 2].map(() => { const d = document.createElement('div'); d.className = 'slot'; sp.appendChild(d); return d; });
     fillSlot(slots[1], cur); fillSlot(slots[0], neighborAnchor(cur, 1)); fillSlot(slots[2], neighborAnchor(cur, -1));
-    setTrack(0, false); sizeStages(); updateHeader();
+    setTrack(0, false); sizeStages(); syncViews(true); updateHeader();
   }
   function updateHeader() {
     $('navPage').textContent = ar(cur);
     updatePageBookmark();
+    updateBarLabels();
+  }
+  // ITEM 38 -- WHAT THE FRAME CARRIED, NOW ON THE BARS. The juz, the surah and the page number are shown only while
+  // the bars are (one tap), never over the reading: the juz after the back button, the surah (of the page's first
+  // ayah) before the bookmark, the page number in a pill above the bottom bar. A spread names its right-hand page's
+  // juz and surah and both page numbers. A non-Arabic interface gets the index sheet's own forms («الجزء ٣»,
+  // «٣. سورة …»), which lab-i18n.js already renders in that language; in Arabic the juz is an ordinal.
+  const JUZ_ORD = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+  const juzOrdinal = (j) => (j <= 10 ? JUZ_ORD[j - 1] : j < 20 ? (j === 11 ? 'الحادي' : JUZ_ORD[j - 11]) + ' عشر'
+    : j === 20 ? 'العشرون' : j < 30 ? (j === 21 ? 'الحادي' : JUZ_ORD[j - 21]) + ' والعشرون' : 'الثلاثون');
+  function updateBarLabels() {
+    const pages = visiblePages(cur), p = pages[0], j = juzOf(p), s = surahOfPage(p);
+    const arUi = !document.documentElement.hasAttribute('data-ez-lab-lang');   // lab-i18n.js marks a translated frame
+    $('barJuz').textContent = 'الجزء ' + (arUi ? juzOrdinal(j) : ar(j));
+    $('barSura').textContent = (arUi ? '' : ar(s) + '. ') + 'سورة ' + surahName(s);
+    $('pageNum').textContent = pages.map(ar).join(' - ');
   }
   let settling = false;
   function turn(dir, byHand) {
@@ -236,7 +338,7 @@
     cur = target; notePage(); const sp = $('spread');
     if (dir > 0) { const r = slots[2]; sp.insertBefore(r, slots[0]); slots = [r, slots[0], slots[1]]; fillSlot(r, neighborAnchor(cur, 1)); }
     else { const r = slots[0]; sp.appendChild(r); slots = [slots[1], slots[2], r]; fillSlot(r, neighborAnchor(cur, -1)); }
-    setTrack(0, false); sizeStages(); updateHeader(); redrawMarks(); prefetchAround();
+    setTrack(0, false); sizeStages(); syncViews(true); updateHeader(); redrawMarks(); prefetchAround();
   }
   function itemBox(g, it, ln) {
     if (S.mode !== 'vector') return { l: it.l, w: it.w, t: ln.top, h: ln.h };
@@ -259,7 +361,8 @@
     tl.appendChild(frag); fitStage(st);
   }
   function fitStage(st) {
-    const W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
+    const box = st.querySelector('.tl') || st;   // item 38: the text layer is the whole page, larger than a cropped stage
+    const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
     const spans = st.querySelectorAll('.tl span'); const n = spans.length; const nat = new Array(n);
     for (let i = 0; i < n; i++) { const s = spans[i]; const h = H * parseFloat(s.dataset.h) / 100; s.style.transform = 'none'; s.style.fontSize = (h * 0.62) + 'px'; s.style.lineHeight = h + 'px'; s.style.height = h + 'px'; }
     for (let i = 0; i < n; i++) nat[i] = spans[i].getBoundingClientRect().width || 1;
@@ -295,7 +398,7 @@
     const hit = document.elementFromPoint(cx, cy);
     if (hit && hit.dataset && hit.dataset.a && st.contains(hit)) return hit.dataset.a;
     const g = st._g; if (!g) return null;
-    const r = st.getBoundingClientRect(); if (!r.width || !r.height) return null;
+    const r = (st.querySelector('.tl') || st).getBoundingClientRect(); if (!r.width || !r.height) return null;   // item 38: the whole page's box
     const px = (cx - r.left) / r.width * 100, py = (cy - r.top) / r.height * 100;
     let best = null, bd = Infinity;
     for (const ln of g.lines) for (const it of ln.items) {
@@ -1278,27 +1381,39 @@
       if (document.body.classList.contains('selmode') || settling) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (window.visualViewport && window.visualViewport.scale > 1.05) return;
-      cancelPress();
+      if (e.pointerType !== 'mouse') {   // item 38 D: every finger is counted; the second one starts a pinch
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size >= 2) { startPinch(); return; }
+      }
+      cancelPress(); stopGlide();
       const st = e.target.closest('.stage');
-      const pr = { x: e.clientX, y: e.clientY, st, fired: false, drag: false, moved: false, lx: e.clientX, lt: Date.now(), vx: 0, id: e.pointerId };
+      const pr = { x: e.clientX, y: e.clientY, st, fired: false, drag: false, moved: false, pan: false, lx: e.clientX, ly: e.clientY, lt: Date.now(), vx: 0, vy: 0, id: e.pointerId, v0: view };
       pr.timer = setTimeout(() => { if (press === pr && !pr.drag && !pr.moved && st) { pr.fired = true; holdNoSelect(); openFromPress(st, pr.x, pr.y); } }, 450);
       press = pr;
     });
     sp.addEventListener('pointermove', (e) => {
-      const pr = press; if (!pr || pr.fired) return;
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch) { movePinch(); return; }
+      const pr = press; if (!pr || pr.fired || e.pointerId !== pr.id) return;
       const dx = e.clientX - pr.x, dy = e.clientY - pr.y;
-      if (!pr.drag) {
-        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { pr.drag = true; clearTimeout(pr.timer); try { sp.setPointerCapture(pr.id); } catch (err) {} }
-        else if (Math.hypot(dx, dy) > 12) { pr.moved = true; clearTimeout(pr.timer); }
+      if (!pr.drag && !pr.pan) {
+        if (view.k > 1 && Math.hypot(dx, dy) > 8) { pr.pan = true; pr.moved = true; clearTimeout(pr.timer); try { sp.setPointerCapture(pr.id); } catch (err) {} }   // item 38 D: zoomed, one finger pans
+        else if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { pr.drag = true; clearTimeout(pr.timer); try { sp.setPointerCapture(pr.id); } catch (err) {} }
+        else if (Math.hypot(dx, dy) > 12) {
+          pr.moved = true; clearTimeout(pr.timer);
+          if (canPan()) { pr.pan = true; try { sp.setPointerCapture(pr.id); } catch (err) {} }   // item 38: a page with room moves with the finger
+        }
       }
+      const now = Date.now(); if (now > pr.lt) { pr.vx = (e.clientX - pr.lx) / (now - pr.lt); pr.vy = (e.clientY - pr.ly) / (now - pr.lt); pr.lx = e.clientX; pr.ly = e.clientY; pr.lt = now; }
+      if (pr.pan) { setView({ k: view.k, tx: pr.v0.tx + dx, ty: pr.v0.ty + dy }); return; }
       if (pr.drag) {
-        const now = Date.now(); if (now > pr.lt) { pr.vx = (e.clientX - pr.lx) / (now - pr.lt); pr.lx = e.clientX; pr.lt = now; }
         let d = dx; if ((d > 0 && !neighborAnchor(cur, 1)) || (d < 0 && !neighborAnchor(cur, -1))) d *= 0.25;
         setTrack(d, false);
       }
     });
     const endPress = (e, cancelled) => {
-      const pr = press; if (!pr) return; press = null; clearTimeout(pr.timer);
+      const pr = press; if (!pr || (e && e.pointerId !== undefined && e.pointerId !== pr.id)) return; press = null; clearTimeout(pr.timer);
+      if (pr.pan) { if (!cancelled && Date.now() - pr.lt < 80) glideFrom(pr.vx, pr.vy); return; }   // a pan never taps and never turns
       if (pr.drag) {
         const dx = cancelled ? 0 : e.clientX - pr.x; const W = ($('main') && $('main').clientWidth) || window.innerWidth;
         const dir = (dx > W * 0.2 || (pr.vx > 0.45 && dx > 20)) ? 1 : ((dx < -W * 0.2 || (pr.vx < -0.45 && dx < -20)) ? -1 : 0);
@@ -1309,8 +1424,28 @@
       if (rangeStart && pr.st) { openFromPress(pr.st, e.clientX, e.clientY); return; }
       toggleChrome();
     };
-    sp.addEventListener('pointerup', (e) => endPress(e, false));
-    sp.addEventListener('pointercancel', (e) => endPress(e, true));
+    const lift = (e, cancelled) => {
+      fingers.delete(e.pointerId);
+      if (pinch) { if (fingers.size < 2) pinch = null; return; }
+      endPress(e, cancelled);
+    };
+    sp.addEventListener('pointerup', (e) => lift(e, false));
+    sp.addEventListener('pointercancel', (e) => lift(e, true));
+    // ITEM 38 D -- THE PINCH. Two fingers zoom the page between 1x and 3x around the point between them, and move it
+    // as they move. A press, a long press or a page drag under way is dropped (a drag springs back at once), so a
+    // pinch never turns a page, opens a menu or hides the bars.
+    const fingers = new Map(); let pinch = null;
+    const two = () => { const v = Array.from(fingers.values()); return { x: (v[0].x + v[1].x) / 2, y: (v[0].y + v[1].y) / 2, d: Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) || 1 }; };
+    function startPinch() {
+      const pr = press; if (pr) { clearTimeout(pr.timer); press = null; if (pr.drag) setTrack(0, false); }
+      stopGlide(); if (settling) return;
+      const m = two(); pinch = { d0: m.d, base: { k: view.k, tx: view.tx, ty: view.ty, x: m.x, y: m.y } };
+      fingers.forEach((v, id) => { try { sp.setPointerCapture(id); } catch (err) {} });
+    }
+    function movePinch() { if (fingers.size < 2) return; const m = two(); zoomAt(pinch.base.k * m.d / pinch.d0, m.x, m.y, pinch.base); }
+    // iOS ignores the app's viewport lock: its own pinch is cancelled here, inside the reader's document only
+    ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+    sp.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
     sp.addEventListener('contextmenu', (e) => { if (!document.body.classList.contains('selmode')) e.preventDefault(); });
     $('selDone').onclick = endSelMode;
     document.addEventListener('copy', (e) => {
@@ -1319,7 +1454,12 @@
       if (!a || !a.closest || !a.closest('.tl')) return;
       const t = String(s1).replace(/\s+/g, ' ').trim(); if (t && e.clipboardData) { e.clipboardData.setData('text/plain', t); e.preventDefault(); }
     });
-    let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const n = slots && slots[1] ? slots[1].querySelectorAll('.stage').length : 0; syncInsets(); if (n !== visiblePages(cur).length) render(); else sizeStages(); }, 150); });
+    // item 38: a wheel (or a trackpad's two fingers) moves a page that has room, as a finger does
+    $('main').addEventListener('wheel', (e) => {
+      if (e.ctrlKey) { e.preventDefault(); stopGlide(); zoomAt(view.k * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); return; }   // item 38 D
+      if (!canPan()) return; e.preventDefault(); stopGlide(); setView({ k: view.k, tx: view.tx - e.deltaX, ty: view.ty - e.deltaY }); }, { passive: false });
+    let rt = 0, wasLand = window.innerWidth > window.innerHeight;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const n = slots && slots[1] ? slots[1].querySelectorAll('.stage').length : 0; syncInsets(); const land = window.innerWidth > window.innerHeight; if (n !== visiblePages(cur).length) render(); else { sizeStages(); if (land !== wasLand) syncViews(true); } wasLand = land; }, 150); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeStages);
     window.addEventListener('hashchange', () => route(false));
   }

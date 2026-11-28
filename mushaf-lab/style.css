@@ -62,13 +62,26 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
 .top svg { width: 24px; height: 24px; }
 #pageBookmarkBtn { margin-inline-start: auto; }
 #pageBookmarkBtn[aria-pressed="true"] svg { fill: currentColor; }
+/* item 38: the juz after the back button, the surah before the bookmark; both go with the bars */
+.top .lbl { align-self: center; min-width: 0; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .lbl:empty { display: none; }
+.top .lbl.s { flex: 1 1 auto; text-align: end; }
 
 main { position: fixed; left: 0; right: 0; top: var(--sat); bottom: var(--sab); overflow: hidden; }
+/* item 38 addendum 3: the strip under the page, over the system navigation's inset (--sab), reads as part of the page
+   while one page fills the reading area (app.js, markFill): the printed paper's own colour (254 measured on the pages)
+   through the page's own filter, so it matches the page as drawn in light and in night mode. The page and the bars stay
+   clear of the inset; a spread or a narrower page keeps the desk. */
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: var(--sab); background: #FEFEFE; filter: var(--page-filter); pointer-events: none; display: none; }
+body.pagefill::after { display: block; }
 /* the page track: three slots [next | current | previous] (the next page lies to the left); the script moves it with the finger */
 .spread { position: absolute; left: 0; top: 0; bottom: 0; width: 300%; display: flex; flex-direction: row; direction: ltr;
-  transform: translate3d(calc(-100% / 3), 0, 0); will-change: transform; touch-action: pan-y pinch-zoom; }
+  transform: translate3d(calc(-100% / 3), 0, 0); will-change: transform; touch-action: none; }
 .slot { flex: 0 0 calc(100% / 3); height: 100%; display: flex; direction: rtl; gap: 10px; align-items: center; justify-content: center; overflow: hidden; }
-.stage { position: relative; flex: none; background: var(--surface); touch-action: pan-y pinch-zoom; -webkit-tap-highlight-color: transparent; }
+/* item 38: the slot's pages sit in one wrapper, which the reader's own pan and zoom move (app.js, the view); the
+   browser pans and zooms nothing here (touch-action: none), so a pinch cannot zoom the whole app */
+.zw { flex: none; display: flex; direction: rtl; gap: 10px; align-items: center; justify-content: center; transform-origin: 50% 50%; }
+.stage { position: relative; flex: none; background: var(--surface); touch-action: none; -webkit-tap-highlight-color: transparent; }
 .stage img { display: block; width: 100%; height: 100%; object-fit: fill; filter: var(--page-filter); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
 .stage.vector img { background: #FFFFFF; }
 .stage .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
@@ -79,6 +92,12 @@ main { position: fixed; left: 0; right: 0; top: var(--sat); bottom: var(--sab); 
 .layer .pl { background: var(--play); }
 .layer .rg { background: var(--hl); outline: 1px dashed var(--accent); }
 .tl { position: absolute; inset: 0; -webkit-touch-callout: none; }
+/* item 38: the frame is off. The stage is the window inside the printed frame; the image, the mark layer and the
+   text layer are enlarged and shifted together (--cl/--ct/--cw/--ch, set per page by app.js), so every mark and
+   every selectable word stays over its word. */
+.stage.crop { overflow: hidden; }
+.stage.crop > img, .stage.crop > .layer, .stage.crop > .tl { position: absolute; right: auto; bottom: auto;
+  width: calc(100% / var(--cw)); height: calc(100% / var(--ch)); left: calc(-100% * var(--cl) / var(--cw)); top: calc(-100% * var(--ct) / var(--ch)); }
 .tafsir .editnote { font-size: .78em; color: var(--muted); margin-inline: .25em; }
 body.pressopen * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body.selmode .tl { -webkit-touch-callout: default; }
@@ -95,6 +114,11 @@ body.selmode .tl span { pointer-events: auto; cursor: text; user-select: text; -
 .nav button { min-height: 48px; border: 0; background: transparent; border-radius: 10px; font-size: 13px; color: var(--muted); display: grid; place-items: center; gap: 2px; }
 .nav button b { font-size: 15px; color: var(--ink); font-weight: 600; }
 .nav button:active { background: var(--raise); }
+/* item 38: the page number, bottom-centre above the bar; shown and hidden with the bars */
+.pgnum { position: fixed; left: 50%; bottom: calc(72px + var(--sab)); transform: translateX(-50%); z-index: 6; direction: rtl; white-space: nowrap;
+  min-width: 44px; text-align: center; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 14px; font-size: 15px; font-weight: 600; pointer-events: none; transition: opacity .2s ease; }
+.pgnum:empty { display: none; }
 
 .player { position: fixed; left: 8px; right: 8px; bottom: calc(66px + var(--sab)); z-index: 7; max-width: 640px; margin: 0 auto;
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
@@ -165,3 +189,4 @@ body.immersive .top { transform: translateY(-110%); opacity: 0; pointer-events: 
 body.immersive .nav { transform: translateY(110%); opacity: 0; pointer-events: none; }
 body.immersive .player { transform: translateY(180%); opacity: 0; pointer-events: none; }
 body.immersive .hint { display: none; }
+body.immersive .pgnum { opacity: 0; }
