@@ -108,8 +108,10 @@ html[data-ez110] .ez110-tile-wrap.is-drag { z-index: 3; }
 html[data-ez110] .ez110-tile-wrap.is-drag .ez110-icon-box { transform: scale(1.08); box-shadow: var(--ez110-shadow-bar); animation: none; }
 html[data-ez110] .ez110-tile-wrap.is-edit .ez110-tile { touch-action: none; cursor: grab; }
 html[data-ez110] .ez110-move { display: flex; gap: 4px; margin-top: 4px; }
+/* SECTIONS FIX 17-7: the arrows sit on one line under every tile, whatever the length of its name */
+html[data-ez110] .ez110-tile-wrap.is-edit .ez110-move { margin-top: auto; padding-top: 4px; }
 html[data-ez110] .ez110-move-btn {
-  width: 44px; height: 32px; border-radius: 16px; border: 1px solid var(--vt-line);
+  width: 44px; height: 44px; border-radius: 16px; border: 1px solid var(--vt-line);
   background: var(--vt-surface); color: var(--vt-accent-ink); display: flex; align-items: center; justify-content: center;
   padding: 0; cursor: pointer;
 }

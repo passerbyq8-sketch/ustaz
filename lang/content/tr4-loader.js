@@ -206,7 +206,7 @@
         var title = item && item.kind === 'title';
         if (!title && !control) {
           var button = add('button', options.text('tr4.showArabic') || 'الأصل العربي', 'tr4-toggle');
-          button.type = 'button'; button.setAttribute('aria-pressed', 'false'); button.style.cssText = 'display:block;font-size:.72em;background:none;border:0;padding:2px 0;color:inherit;opacity:.7;text-decoration:underline;cursor:pointer';
+          button.type = 'button'; button.setAttribute('aria-pressed', 'false'); button.style.cssText = 'display:flex;align-items:center;min-height:44px;min-width:44px;font-size:.72em;background:none;border:0;padding:0 2px;color:inherit;opacity:.7;text-decoration:underline;cursor:pointer';
           parent.insertBefore(button, span.nextSibling);
           button.addEventListener('click', function () {
             var arabic = button.getAttribute('aria-pressed') !== 'true';

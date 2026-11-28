@@ -17684,7 +17684,7 @@ function EzikDimaSection({ onBack }) {
     <DimaScene plants={plants} todayCount={dropCount} instant={instantPlant} data={data} />
     <h1>{data.ui.notifyTitle}</h1><p>{data.ui.notifyDaily}</p>
     <div className="dimaNotifyRow"><div><strong>{store.notify.on ? data.ui.notifyOn : data.ui.notifyOff}</strong><small>{data.ui.notifyTimeNote}</small></div>
-      <button type="button" role="switch" aria-checked={store.notify.on ? 'true' : 'false'} className={'dimaSwitch' + (store.notify.on ? ' is-on' : '')} onClick={() => setNotify(!store.notify.on)} aria-label={store.notify.on ? data.ui.notifyOff : data.ui.notifyOn}><span /></button>
+      <button type="button" role="switch" aria-checked={store.notify.on ? 'true' : 'false'} className={'dimaSwitch' + (store.notify.on ? ' is-on' : '')} onClick={() => setNotify(!store.notify.on)} aria-label={data.ui.notifyTitle}><span /></button>
     </div>
     <h2>{data.ui.notifyTime}</h2><div className="dimaSlotGrid">
       {DIMA_SLOTS.map((slot) => <button type="button" key={slot} className={'dimaSlot' + (store.notify.slot === slot ? ' is-selected' : '')} aria-pressed={store.notify.slot === slot ? 'true' : 'false'} disabled={!store.notify.on} onClick={() => setSlot(slot)}>{data.notifications.slots[slot]}</button>)}
@@ -45895,9 +45895,9 @@ const s = {
   prayerName: { fontSize: 15, lineHeight: 1.7, color: 'var(--ink)' },
   prayerTime: { fontSize: 16, lineHeight: 1.7, fontWeight: 700, color: 'var(--ink)' },
   prayerOptRow: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '2px 0 4px' },
-  prayerOpt: { background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 10px', fontSize: 13, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' },
+  prayerOpt: { minHeight: 44, background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 10px', fontSize: 13, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' },
   prayerStep: { display: 'inline-flex', alignItems: 'center', gap: 8 },
-  prayerStepBtn: { background: 'none', border: '1px solid var(--line)', borderRadius: 8, padding: '2px 10px', fontSize: 15, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' },
+  prayerStepBtn: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, background: 'none', border: '1px solid var(--line)', borderRadius: 8, padding: '2px 10px', fontSize: 15, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' },
   prayerOffVal: { minWidth: 28, textAlign: 'center', fontSize: 14, color: 'var(--muted)' },
   // ITEM 108-أ: the qibla panel. Type and one dial, every colour a token.
   qiblaDeg: { fontSize: 26, lineHeight: 1.4, fontWeight: 700, color: 'var(--ink)' },
@@ -45922,11 +45922,11 @@ const s = {
     overflowX: 'auto' },
   remRow: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 },
   remSlotLabel: { flexShrink: 0, minWidth: 92, fontSize: 12.5, color: 'var(--muted)' },
-  remTime: { flex: 1, minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--tint)', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 15, direction: 'ltr', textAlign: 'center' },
+  remTime: { flex: '0 0 auto', width: 112, minWidth: 104, minHeight: 44, boxSizing: 'border-box', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--tint)', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 15, direction: 'ltr', textAlign: 'center' },
   remCount: { flexShrink: 0, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '10px 14px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--tint)', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer' },
   remCountOff: { opacity: 0.45, cursor: 'default' },
   qiblaPlace: { marginTop: 10, fontSize: 14, lineHeight: 1.7, color: 'var(--ink)' },
-  qiblaBtn: { marginTop: 8, alignSelf: 'flex-start', background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '8px 14px', fontSize: 14, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' },
+  qiblaBtn: { marginTop: 8, alignSelf: 'flex-start', minHeight: 44, background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '8px 14px', fontSize: 14, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' },
   // ITEM 109: the Hijri line under the name, and the live preview in Settings. Type only —
   // no box, no surface, no border, so the masthead's shape is untouched to the pixel.
   ezistHijri: { marginTop: 6, fontSize: 13, lineHeight: 1.6, color: 'var(--a3-muted)', fontWeight: 500 },
@@ -45991,7 +45991,7 @@ const s = {
   aicProvider: { fontWeight: 800, color: 'var(--a3-ink)', direction: 'ltr', unicodeBidi: 'isolate' },
   aicGuardian: { fontSize: 14.5, fontWeight: 700, color: 'var(--a3-ink)', lineHeight: 1.9, border: '1px solid var(--a3-line)', borderRadius: 12, padding: '10px 12px', margin: '14px 0 4px' },
   aicLinks: { display: 'flex', flexWrap: 'wrap', gap: 14, margin: '14px 0 6px' },
-  aicLink: { fontSize: 14.5, fontWeight: 700, color: 'var(--a3-ink)', textDecoration: 'underline' },
+  aicLink: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, minWidth: 44, padding: '0 4px', fontSize: 14.5, fontWeight: 700, color: 'var(--a3-ink)', textDecoration: 'underline' },
   aicVersion: { fontSize: 13, color: 'var(--a3-muted)', lineHeight: 1.8, direction: 'rtl' },
   // The version identifier itself, isolated LTR. Without this the neutral hyphens let the digit
   // groups reorder inside the RTL paragraph and "2026-08-06-1" is displayed as "1-06-08-2026".
@@ -47340,7 +47340,7 @@ const s = {
   mem86Tab: { flex: '1 0 auto', minHeight: 44, padding: '0 14px', borderRadius: 12, background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 700 },
   mem86TabOn: { background: 'var(--accent-fill)', color: 'var(--on-accent)', borderColor: 'var(--accent-fill)' },
   mem86SegRow: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '6px 0' },
-  mem86Chip: { minHeight: 44, padding: '0 12px', borderRadius: 12, background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 13.5, fontWeight: 600 },
+  mem86Chip: { minHeight: 44, minWidth: 44, padding: '0 12px', borderRadius: 12, background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 13.5, fontWeight: 600 },
   mem86ChipOn: { background: 'var(--accent-fill)', color: 'var(--on-accent)', borderColor: 'var(--accent-fill)' },
   mem86SwitchRow: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, width: '100%', padding: '0 4px', background: 'transparent', color: 'var(--ink)', border: 'none', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 600, textAlign: 'start' },
   mem86SwitchBox: { width: 24, height: 24, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 6, border: '2px solid var(--line)', background: 'var(--white)', color: 'var(--ink)', fontSize: 14 },
