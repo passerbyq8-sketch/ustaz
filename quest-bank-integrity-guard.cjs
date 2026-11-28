@@ -2106,7 +2106,8 @@ const SEALED = {
   // 2026-11-28 ITEM 38 ADDENDUM 1 (side/mushaf38): the Part C rebuild moved app.js 2715707 -> 2719641 bytes; node tools/core-bytes.cjs --write: CORE_BYTES 3936697 -> 3940631; the prose number and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE stays ezik-v150. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 2 (side/mushaf38, ship prep): reserved ezik-v151 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v150 -> ezik-v151; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged (core-bytes MATCH 3940631). THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 3 (side/mushaf38, the empty band above the page in the store app): only the mushaf-lab ?v= pair moved, 8 -> 9; CACHE stays ezik-v151 (the session sets the release cache); CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
-  'sw.js': 'dbac74217c7ffc3e8dec94f44aa1fe9b32ead3c8fa03b0ccd0cf5ddc3508efef',
+  // 2026-11-28 ITEM 38 ADDENDUM 4 (side/mushaf38, ship of the top-band fix): reserved ezik-v152 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v151 -> ezik-v152; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
+  'sw.js': 'd54bcde9b1c04d62e90b73cf2ffa677dd38d7b1c456d75dbd307e72f0c2c5437',
 };
 
 // ---------------------------------------------------------------------------
