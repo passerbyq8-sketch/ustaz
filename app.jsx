@@ -483,6 +483,14 @@ function ezTr4Load() {
   });
   return ezTr4Script;
 }
+// SECTIONS FIX 02-3: the section files each display language has under /lang/content/<code>/sections/ (labels.json is
+// added by the loader itself). Kept equal to the folder by gate i18nui.
+const TR4_SECTION_FILES = {
+  am: ['adhkar', 'arbaeen', 'asmaa', 'ayah-tafsir', 'dima', 'home', 'memorize', 'sunan-day', 'tasbih', 'yahimmak'],
+  en: ['adhkar', 'arbaeen', 'asmaa', 'ayah-tafsir', 'dima', 'home', 'sunan-day', 'tasbih', 'yahimmak'],
+  fa: ['adhkar', 'arbaeen', 'asmaa', 'ayah-tafsir', 'compass', 'dima', 'home', 'memorize', 'prayer', 'qibla', 'sunan-day', 'tasbih', 'wirdi', 'yahimmak'],
+  om: ['adhkar', 'arbaeen', 'asmaa', 'ayah-tafsir', 'dima', 'home', 'qibla', 'sunan-day', 'tasbih', 'yahimmak'],
+};
 function useTr4Section(name) {
   const lang = useEzLang();
   useEffect(() => {
@@ -491,7 +499,10 @@ function useTr4Section(name) {
     ezTr4Load().then((layer) => {
       if (!layer || gone) return;
       layer.configure({ direction: (code) => EZ_LANG_DIR[code] || 'ltr', text: ezT });
-      off = layer.mount(document.getElementById('root'), lang, name.split(' '));
+      // SECTIONS FIX 02-3 / 03-3 / 04-3 / 07-4: only the section files this language has are asked for (the rest
+      // answered 404). An empty list still mounts: the loader adds the language's labels file on its own.
+      const have = TR4_SECTION_FILES[lang];
+      off = layer.mount(document.getElementById('root'), lang, name.split(' ').filter((n) => n === 'dima' || !have || have.indexOf(n) !== -1));
     });
     return () => { gone = true; if (off) off(); };
   }, [name, lang]);
@@ -2573,7 +2584,7 @@ const EZ_I18N = {
     'tour.worship.text': "Adhkar, prayer times, qibla and Wird help organize daily worship.",
     'tour.mushaf.title': "Mushaf",
     'tour.mushaf.text': "Read the Quran and move easily between surahs and pages.",
-    'tour.hifz.title': "Memorizer",
+    'tour.hifz.title': "Memoriser",
     'tour.hifz.text': "An aid for memorization and revision, step by step.",
     'tour.kunuz.title': "Treasures of knowledge",
     'tour.kunuz.text': "Learn through quizzes and knowledge games with family and friends.",
@@ -2838,7 +2849,7 @@ const EZ_I18N = {
     'x.593': 'One moment...',
     'x.594': 'Ezik is speaking...',
     'x.595': 'Ezik is speaking...',
-    'x.596': 'The Memorizer',
+    'x.596': 'Memoriser',
     'x.597': 'Choose a surah to start memorizing',
     'x.598': 'Start from ayah',
     'x.599': 'Start',
@@ -4260,7 +4271,7 @@ const EZ_I18N = {
     'ez110.set.womenRule': 'Your answer here is what decides the women\u2019s corner on your home: it is shown for \u201Cfemale\u201D, and not shown for \u201Cmale\u201D. Change your answer and save it, and it comes back, or it goes, at once.',
     'ez110.acts.tashkeelOn': 'Diacritics: on',
     'ez110.acts.tashkeelOff': 'Diacritics: off',
-    'mem86.tabs': 'Memorizer sections',
+    'mem86.tabs': 'Memoriser sections',
     'mem86.tab.learn': 'Memorize',
     'mem86.tab.progress': 'My progress',
     'mem86.range.empty': 'No ayat yet',
@@ -7788,7 +7799,7 @@ function EzikShareChooser({ onClose }) {
             existing common.copied / common.copyFailed -- the same two the reply's share button
             says -- so nothing new is worded here. */}
         {flash ? <p role="status" style={s.shareChooserNote}>{flash === 'copied' ? EZIK_SHARE_COPIED : EZIK_SHARE_FAIL}</p> : null}
-        <p style={s.shareChooserCredit}>{ezT('share.appleCredit')}</p>
+        <p style={s.shareChooserCredit} dir="ltr" lang="en">{ezT('share.appleCredit')}</p>
       </div>
     </div>
   );
@@ -15222,7 +15233,7 @@ function LessonsBrowsePane({ backRef }) {
           {rows.map((row, i) => (
             <button key={i} type="button" className="ezhome-focus" style={s.lsbRow}
               onClick={() => { setScholar(row.scholar); setSeries(''); setPageNo(1); setLevel(EZIK_BROWSE_SERIES); }}>
-              <span style={s.lsnItemTitle}>{row.scholar}</span>
+              <span style={s.lsnItemTitle}>{ezScholarShown(row.scholar)}</span>
               <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: ezikBrowseNum(row.count) })}</span>
             </button>
           ))}
@@ -15490,7 +15501,7 @@ function LessonsSection({ onHome }) {
               style={s.lsnItem}
             >
               <span style={s.lsnItemTitle}>{row.title}</span>
-              {row.scholar ? <span style={s.lsnItemScholar}>{row.scholar}</span> : null}
+              {row.scholar ? <span style={s.lsnItemScholar}>{ezScholarShown(row.scholar)}</span> : null}
               <span style={s.lsnItemExt}>{ezT('lessons.external')} {'↗'}</span>
             </a>
           ))}
@@ -16191,7 +16202,7 @@ function EzikArticleBody({ body, title }) {
   if (title && blocks.length && blocks[0] && typeof blocks[0].text === 'string' && ezikArtBare(blocks[0].text) === ezikArtBare(title) && ezikArtBare(title)) blocks = blocks.slice(1);
   if (blocks.length === 0) return null;
   return (
-    <div style={s.artBody}>
+    <div style={s.artBody} dir="rtl" lang="ar">
       {blocks.map((b, i) => {
         if (b.t === 'h2') return <div key={i} style={s.artH2}>{ezikArticleInline(b.text)}</div>;
         if (b.t === 'h3') return <div key={i} style={s.artH3}>{ezikArticleInline(b.text)}</div>;
@@ -16219,6 +16230,8 @@ function ezikArticleDate(iso) {
     const ms = d.getTime();
     if (!Number.isFinite(ms)) return '';
     const pad = (n) => (n < 10 ? '0' + n : String(n));
+    // SECTIONS FIX 14-2: outside Arabic the date is written the reader's language's own way.
+    if (EZ_LANG !== 'ar') { try { return ezNum(new Intl.DateTimeFormat(ezLangEntry(EZ_LANG).locale || EZ_LANG, { year: 'numeric', month: 'long', day: 'numeric' }).format(d)); } catch (e) {} }
     const plain = d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate());
     return ezNum(plain);
   } catch (e) { return ''; }
@@ -16234,7 +16247,7 @@ function EzikArticleRow({ row, onOpen }) {
   const date = ezikArticleDate(row.publishedAt);
   return (
     <button type="button" className="ezhome-focus" style={s.artRow} onClick={onOpen}>
-      <span style={s.artRowTitle}>{row.title}</span>
+      <span style={s.artRowTitle} dir="rtl" lang="ar">{row.title}</span>
       <span style={s.artRowMeta}>
         {qa ? <span style={s.artQaMark}>{ezT('articles.qaMark')}</span> : null}
         {date ? <span style={s.artRowDate}>{date}</span> : null}
@@ -16357,8 +16370,9 @@ function EzikArticlesSection({ section, title, onHome }) {
     return (
       <EzShell title={title} onBack={ezikGoBack} backLabel={ezT('articles.backToList')}>
         <article style={s.artRead} aria-label={ezT('articles.readAria')}>
+          {EZ_LANG === 'ar' ? null : <div style={s.ezistCardSub}>{ezT('articles.arabicOnly')}</div>}{/* SECTIONS FIX 14-2 */}
           {qa ? <div style={s.artFieldLabel}>{ezT('articles.questionLabel')}</div> : null}
-          <h2 style={s.artReadTitle}>{opened.title}</h2>
+          <h2 style={s.artReadTitle} dir="rtl" lang="ar">{opened.title}</h2>
           {ezikArticleDate(opened.publishedAt)
             ? <div style={s.artReadDate}>{ezikArticleDate(opened.publishedAt)}</div> : null}
           {qa ? <div style={s.artFieldLabel}>{ezT('articles.answerLabel')}</div> : null}
@@ -16422,6 +16436,7 @@ function EzikArticlesSection({ section, title, onHome }) {
       {/* STATE 4 of 4: the section has published writing in it. Newest first -- and that order is
           the STORE'S, read off a sorted index, never re-sorted here. */}
       {state === EZIK_ART_DONE && rows.length > 0 && offlineCopy ? <div style={s.ezistCardSub} role="status">{ezT('articles.offlineCopy')}</div> : null}
+      {state === EZIK_ART_DONE && rows.length > 0 && EZ_LANG !== 'ar' ? <div style={s.ezistCardSub}>{ezT('articles.arabicOnly')}</div> : null}{/* SECTIONS FIX 14-2: the pieces are written in Arabic and are shown as written */}
       {state === EZIK_ART_DONE && rows.length > 0 ? (
         <section style={s.artList} aria-label={ezT('articles.listAria')}>
           {rows.map((row) => (
@@ -17882,7 +17897,9 @@ function yahimmakShuffle(arr, seedText) {
 }
 const YH_TAGS = { 7: 'rukn', 8: 'wajib', 10: 'sunna' };
 const yhTag = (n) => ezT('yahimmak.tag.' + YH_TAGS[n]);
-const yhFrom = (L) => ezT('yahimmak.from', { ord: L.ordinal, title: L.title });
+// SECTIONS FIX 10-1: an ordinal WORD is Arabic data (al-thani); outside Arabic the lesson's own number is used instead.
+const yhOrd = (L) => (L && EZ_LANG !== 'ar' && Number.isInteger(L.n) ? ezNum(L.n) : (L ? L.ordinal : ''));
+const yhFrom = (L) => ezT('yahimmak.from', { ord: yhOrd(L), title: L.title });
 // The questions of the day's challenge and of «صنّفها», one shape: a prompt, the thing asked about,
 // the choices, the right one, and the lesson it came from.
 function yahimmakDailyPool(P) {
@@ -18225,7 +18242,7 @@ function YhShort({ L, P, onText }) {
     <div style={s.yhShort}>
       <div style={s.yhKicker}>{ezT('yahimmak.short')}</div>
       <div style={s.yhShortText}>{L.summary.text}</div>
-      <div style={s.yhSubLine}>{ezT(verb ? 'yahimmak.refBook' : 'yahimmak.ref', { book: P.book.title, ord: L.ordinal })}</div>
+      <div style={s.yhSubLine}>{ezT(verb ? 'yahimmak.refBook' : 'yahimmak.ref', { book: P.book.title, ord: yhOrd(L) })}</div>
       <button type="button" className="ezhome-focus" style={s.yhGhost} onClick={onText}><YhIcon k="doc" size={17} />{ezT('yahimmak.fromBook')}</button>
     </div>
   );
@@ -18336,7 +18353,7 @@ function YhLesson({ L, P, next, onDone, go, onText }) {
         </div>
         {next ? (
           <button type="button" className="ezhome-focus" style={s.yhRowCard} onClick={() => go.lesson(next.n)}>
-            <span style={s.yhCol0}><span style={s.yhKicker}>{ezT('yahimmak.nextLesson', { ord: next.ordinal })}</span><span style={s.yhItemText}>{next.title}</span></span>
+            <span style={s.yhCol0}><span style={s.yhKicker}>{ezT('yahimmak.nextLesson', { ord: yhOrd(next) })}</span><span style={s.yhItemText}>{next.title}</span></span>
             <YhIcon k="go" size={18} />
           </button>
         ) : null}
@@ -18348,7 +18365,7 @@ function YhLesson({ L, P, next, onDone, go, onText }) {
   return (
     <div style={s.yhStack}>
       <div style={s.yhBars}>{L.cards.concat([null]).map((x, k) => <span key={k} style={{ ...s.yhBarSeg, ...(k <= step ? s.yhBarSegOn : null) }} />)}</div>
-      <div style={s.yhRowBetween}><span style={s.yhKicker}>{ezT('yahimmak.lessonOrd', { ord: L.ordinal })} · {L.title}</span>
+      <div style={s.yhRowBetween}><span style={s.yhKicker}>{ezT('yahimmak.lessonOrd', { ord: yhOrd(L) })} · {L.title}</span>
         <span style={s.yhSubLine}>{ezT('yahimmak.stepOf', { n: toArabicDigits(step + 1), m: toArabicDigits(n + 1) })}</span></div>
       <h2 style={s.yhH2}>{card ? card.title : ezT('yahimmak.quiz')}</h2>
       {Card ? <Card key={card.id} c={card} go={go} /> : null}
@@ -18458,7 +18475,7 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
               const isDone = done.indexOf(x.n) >= 0, isCur = current === x;
               return (
                 <button key={x.n} type="button" className="ezhome-focus" style={s.yhLessonRow} onClick={() => setSheet({ kind: 'pv', n: x.n })}
-                  aria-label={ezT('yahimmak.lessonOrd', { ord: x.ordinal }) + ': ' + x.title + (isDone ? ' (' + ezT('yahimmak.doneMark') + ')' : '')}>
+                  aria-label={ezT('yahimmak.lessonOrd', { ord: yhOrd(x) }) + ': ' + x.title + (isDone ? ' (' + ezT('yahimmak.doneMark') + ')' : '')}>
                   <span style={{ ...s.yhCircle, ...(isDone ? s.yhCircleDone : isCur ? s.yhCircleCur : null) }}>{isDone ? <YhIcon k="check" size={16} /> : toArabicDigits(x.n)}</span>
                   <span style={s.yhCol0}><span style={s.yhItemText}>{x.title}</span><span style={s.yhSubLine}>{x.how}</span></span>
                   {isCur ? <span style={s.yhPillOn}>{ezT('yahimmak.resume')}</span> : null}
@@ -18503,7 +18520,7 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
       ) : null}
       {pv ? (
         <YhSheet onClose={back}>
-          <div style={s.yhKicker}>{ezT('yahimmak.lessonOrd', { ord: pv.ordinal })}</div>
+          <div style={s.yhKicker}>{ezT('yahimmak.lessonOrd', { ord: yhOrd(pv) })}</div>
           <h2 style={s.yhH2}>{pv.title}</h2>
           {pv.summary ? <div style={s.yhShort}><div style={s.yhKicker}>{ezT(pv.summary.kind === 'verbatim' ? 'yahimmak.fromBook' : 'yahimmak.short')}</div>
             <div style={s.yhShortText}>{pv.summary.text}</div></div> : null}
@@ -18624,7 +18641,7 @@ function EzikFatwaResult({ fatwa, favPk }) {
       <header className="ezf-card-head">
         <h2 className="ezf-title">{ezikCleanTitle(fatwa.title)}</h2>
         <div className="ezf-meta">
-          <span className="ezf-tag">{scholar.shortName || scholar.name || ezT('fatwa.defaultScholar')}</span>
+          <span className="ezf-tag">{(scholar.shortName || scholar.name) ? ezScholarShown(scholar.shortName || scholar.name, scholar.id) : ezT('fatwa.defaultScholar')}</span>
           <span>{isTranscript
             ? ezT('fatwa.transcriptTag')
             : (audio.available ? ezT('fatwa.audioAvailable') : ezT('fatwa.textOnly'))}</span>
@@ -18920,7 +18937,7 @@ function FatwaScreen({ onBack, favPk }) {
                 value={scholar} onChange={selectScholar}>
                 <option value={EZIK_FATWA_ALL}>{ezT('fatwa.allScholars')}</option>
                 {scholars.map((item) => (
-                  <option key={item.id} value={item.id}>{item.shortName || ezT('fatwa.defaultScholar')}</option>
+                  <option key={item.id} value={item.id}>{item.shortName ? ezScholarShown(item.shortName, item.id) : ezT('fatwa.defaultScholar')}</option>
                 ))}
               </select>
             </label>
@@ -18950,7 +18967,7 @@ function FatwaScreen({ onBack, favPk }) {
             <section className="ezf-list" aria-label={ezT('fatwa.browseAria')}>
               {browsing.map((fatwa) => {
                 const isOpen = openUid === fatwa.uid;
-                const named = (fatwa.scholar && (fatwa.scholar.shortName || fatwa.scholar.name)) || '';
+                const named = ezScholarShown((fatwa.scholar && (fatwa.scholar.shortName || fatwa.scholar.name)) || '', fatwa.scholar && fatwa.scholar.id);   // SECTIONS FIX 11-4
                 return (
                   <React.Fragment key={fatwa.uid}>
                     <button type="button" aria-expanded={isOpen}
@@ -20028,7 +20045,7 @@ function IstanaAdhkarCard({ c, st, i, onOpen }) {
         <span style={s.eziaStanding}>
           {st.total > 0 && st.done > 0 ? (toArabicDigits(st.done) + ' / ' + toArabicDigits(st.total)) : ''}
         </span>
-        <span style={s.eziaGo} aria-hidden="true">{st.full ? A2_ICON_CHECK : EZH_ICON_GO}</span>
+        <span className={st.full ? undefined : 'ezia-go'} style={s.eziaGo} aria-hidden="true">{st.full ? A2_ICON_CHECK : EZH_ICON_GO}</span>
       </span>
     </button>
   );
@@ -20051,7 +20068,7 @@ function IstanaAdhkarFeature({ c, st, onOpen }) {
         <span style={s.eziaStanding}>
           {st.total > 0 && st.done > 0 ? (toArabicDigits(st.done) + ' / ' + toArabicDigits(st.total)) : A2_SOURCE}
         </span>
-        <span style={s.eziaGo} aria-hidden="true">{st.full ? A2_ICON_CHECK : EZH_ICON_GO}</span>
+        <span className={st.full ? undefined : 'ezia-go'} style={s.eziaGo} aria-hidden="true">{st.full ? A2_ICON_CHECK : EZH_ICON_GO}</span>
       </span>
     </button>
   );
@@ -29492,6 +29509,106 @@ const EZIK_SOURCES_SECTIONS = [
     ],
   },
 ];
+// SECTIONS FIX 18-1 / 11-4 / 12-3 (28 Nov 2026) -- NAMES IN LATIN LETTERS. Outside the Arabic-script languages a
+// scholar's name, a book's title and a source's name are written in Latin letters: a transliteration, or for a
+// book the title as it is known in English -- never a translation of what anyone said. The Arabic list above stays
+// the only list in Arabic, Persian, Urdu, Pashto and Kurdish; this one mirrors it entry for entry.
+// The lesson service's scholars, by the name it sends (the same thirty the sources list names).
+const EZ_LESSON_SCHOLARS_LATIN = {
+  'عثمان بن محمد الخميس': 'Uthman ibn Muhammad al-Khamis',
+  'محمد بن محمد المختار الشنقيطي': 'Muhammad ibn Muhammad al-Mukhtar al-Shinqiti',
+  'خالد بن عبدالله المصلح': 'Khalid ibn Abd Allah al-Muslih',
+  'عبدالعزيز بن عبدالله بن باز': 'Abd al-Aziz ibn Abd Allah ibn Baz',
+  'عبدالرحمن بن ناصر البراك': 'Abd al-Rahman ibn Nasir al-Barrak',
+  'عبدالعزيز بن عبدالله الراجحي': 'Abd al-Aziz ibn Abd Allah al-Rajhi',
+  'سعد بن ناصر الشثري': 'Saad ibn Nasir al-Shathri',
+  'محمد صالح المنجد': 'Muhammad Salih al-Munajjid',
+  'محمد بن صالح العثيمين': 'Muhammad ibn Salih al-Uthaymin',
+  'خالد بن عثمان السبت': 'Khalid ibn Uthman al-Sabt',
+  'عبدالمحسن بن حمد العباد': 'Abd al-Muhsin ibn Hamad al-Abbad',
+  'صالح بن محمد اللحيدان': 'Salih ibn Muhammad al-Luhaydan',
+  'سعد بن تركي الخثلان': 'Saad ibn Turki al-Khathlan',
+  'مشهور بن حسن آل سلمان': 'Mashhur ibn Hasan Al Salman',
+  'محمد الحمود النجدي': 'Muhammad al-Hamud al-Najdi',
+  'مطلق بن جاسر الجاسر': 'Mutlaq ibn Jasir al-Jasir',
+  'عبدالسلام بن محمد الشويعر': 'Abd al-Salam ibn Muhammad al-Shuwayir',
+  'محمد ناصر الدين الألباني': 'Muhammad Nasir al-Din al-Albani',
+  'مساعد بن سليمان الطيار': 'Musaid ibn Sulayman al-Tayyar',
+  'عبدالعزيز بن مرزوق الطريفي': 'Abd al-Aziz ibn Marzuq al-Tarifi',
+  'وليد بن راشد السعيدان': 'Walid ibn Rashid al-Saidan',
+  'يوسف بن محمد الغفيص': 'Yusuf ibn Muhammad al-Ghufays',
+  'عبدالله بن عبدالرحمن بن جبرين': 'Abd Allah ibn Abd al-Rahman ibn Jibrin',
+  'عبدالله بن صالح الفوزان': 'Abd Allah ibn Salih al-Fawzan',
+  'صالح بن عبدالعزيز آل الشيخ': 'Salih ibn Abd al-Aziz Al al-Shaykh',
+  'سليمان بن عبدالله الماجد': 'Sulayman ibn Abd Allah al-Majid',
+  'سليمان بن سليم الله الرحيلي': 'Sulayman ibn Salimullah al-Ruhayli',
+  'عبدالرزاق بن عبدالمحسن البدر': 'Abd al-Razzaq ibn Abd al-Muhsin al-Badr',
+  'عبدالكريم بن عبدالله الخضير': 'Abd al-Karim ibn Abd Allah al-Khudayr',
+  'مصطفى بن العدوي': 'Mustafa ibn al-Adawi',
+};
+const EZIK_SOURCES_SECTIONS_LATIN = [
+  { k: 'sources.quran', lines: ['The Mushaf in the narration of Hafs from Asim'] },
+  { k: 'sources.tilawa', lines: ['everyayah.com'] },
+  { k: 'sources.adhkar', lines: ['Hisn al-Muslim (Fortress of the Muslim)'] },
+  { k: 'sources.fiqh', lines: ['The Kuwaiti Encyclopedia of Islamic Jurisprudence'] },
+  { k: 'module.arbaeen', lines: ['The Forty Hadith of al-Nawawi — alnawawiforty.com',
+    'Audio of the explanation: the channel of Shaykh Muhammad ibn Salih al-Uthaymin — youtube.com/@ALUthaymeen'] },
+  { k: 'sources.asmaa', lines: ['Al-Qawaid al-Muthla by Ibn Uthaymin · with the explanation of Shaykh Abd al-Razzaq al-Badr'] },
+  { k: 'sources.fatwa', lines: [
+    'Shaykh Abd al-Aziz ibn Abd Allah ibn Baz — binbaz.org.sa',
+    'Shaykh Muhammad ibn Salih al-Uthaymin — binothaimeen.net',
+    'Shaykh Sulayman ibn Abd Allah al-Majid — salmajed.com',
+    'Shaykh Abd al-Rahman al-Barrak — sh-albarrak.com',
+    'Shaykh Mashhur ibn Hasan Al Salman — meshhoor.com',
+    'Shaykh Mutlaq al-Jasir — youtube.com/@dr-mutlaq',
+    'Shaykh Saad al-Khathlan — saadalkhathlan.com',
+    'Shaykh Muhammad Ali Ferkous — ferkous.app',
+    'Shaykh Mustafa al-Adawi — mostafaaladwy.com',
+    'Shaykh Muhammad Salih al-Munajjid — islamqa.info',
+    'Shaykh Khalid al-Muslih — almosleh.com',
+    'Shaykh Uthman al-Khamis — othmanalkhamees.com',
+    'Shaykh Muhammad ibn Hamad al-Hamud al-Najdi — al-athary.net',
+    'The Fatwa Department — Kuwait Ministry of Awqaf — eftaa.awqaf.gov.kw',
+    'Shaykh Abd al-Aziz Al al-Shaykh — the Grand Mufti — af.org.sa',
+    'Shaykh Salih al-Fawzan — af.org.sa',
+    'Shaykh Abd al-Karim al-Khudayr — af.org.sa',
+    'Shaykh Abd al-Aziz al-Rajhi — shrajhi.com.sa',
+    'Shaykh Abd Allah ibn Jibrin — fatwn.ibn-jebreen.com',
+    'Shaykh al-Albani — from the scholars\' discs',
+    'Shaykh Salih Al al-Shaykh — from the scholars\' discs',
+    'Shaykh Walid al-Saidan — from the scholars\' discs',
+    'Shaykh Muhammad al-Mukhtar al-Shinqiti — from the scholars\' discs',
+    'Shaykh Abd al-Salam al-Shuwayir — from the scholars\' discs',
+    'Shaykh Saad al-Shathri — from the scholars\' discs',
+    'Shaykh Abd al-Aziz al-Tarifi — from the scholars\' discs',
+    'Shaykh Abd Allah al-Fawzan — from the scholars\' discs',
+    'Shaykh Khalid al-Sabt — from the scholars\' discs',
+    'Shaykh Sulayman al-Ruhayli — from the scholars\' discs',
+    'Fatwas of the Permanent Committee — from the scholars\' discs',
+  ] },
+  { k: 'sources.lessons', lines: Object.keys(EZ_LESSON_SCHOLARS_LATIN).map((k) => EZ_LESSON_SCHOLARS_LATIN[k]) },
+];
+// The fatwa service's scholars, by their service id (the short form the screen shows).
+const EZ_SCHOLAR_LATIN_ID = {
+  binbaz: 'Ibn Baz', albarrak: 'Abd al-Rahman al-Barrak', meshhoor: 'Mashhur Al Salman', alkhathlan: 'Saad al-Khathlan',
+  aladawy: 'Mustafa al-Adawi', almosleh: 'Khalid al-Muslih', almufti: 'The Mufti Al al-Shaykh', othmanalkhamees: 'Uthman al-Khamis',
+  alathary: 'Muhammad al-Hamud al-Najdi', shrajhi: 'Abd al-Aziz al-Rajhi', kuwait_eftaa: 'Kuwait Fatwa Department',
+  alkhudair: 'Abd al-Karim al-Khudayr', alfawzan: 'Salih al-Fawzan', ibnjebreen: 'Ibn Jibrin', ferkous: 'Ferkous',
+  salmajed: 'Sulayman al-Majid', binothaimeen: 'Ibn Uthaymin', almunajjid: 'Muhammad Salih al-Munajjid', aljasser: 'Mutlaq al-Jasir',
+  'mohammad-alalbani': 'Al-Albani', 'salih-alalsheikh': 'Salih Al al-Shaykh', 'walid-alsaeedan': 'Walid al-Saidan',
+  'mohammad-alshinqiti': 'Muhammad al-Mukhtar al-Shinqiti', 'abdulsalam-al-shuwayer': 'Abd al-Salam al-Shuwayir',
+  'saad-alshathri': 'Saad al-Shathri', 'abdulaziz-altarifi': 'Abd al-Aziz al-Tarifi', 'abdullah-alfuzan': 'Abd Allah al-Fawzan',
+  'khaled-alsabt': 'Khalid al-Sabt', 'sulaiman-alruhaily': 'Sulayman al-Ruhayli', lajna: 'The Permanent Committee',
+};
+// A reader of a Latin-script (or any non-Arabic-script) interface sees the Latin form; everyone else the Arabic.
+function ezNamesLatin() { try { return ezLangEntry(EZ_LANG).script !== 'arab'; } catch (e) { return false; } }
+function ezikSourcesSections() { return ezNamesLatin() ? EZIK_SOURCES_SECTIONS_LATIN : EZIK_SOURCES_SECTIONS; }
+function ezScholarShown(name, id) {
+  if (!ezNamesLatin()) return name;
+  if (id && EZ_SCHOLAR_LATIN_ID[id]) return EZ_SCHOLAR_LATIN_ID[id];
+  const k = String(name == null ? '' : name).replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim();
+  return EZ_LESSON_SCHOLARS_LATIN[k] || name;
+}
 // The seal the owner wrote, and the last line on the panel. Arabic only and out of the
 // dictionary for the same reason the four paragraphs above are: it is his own sentence.
 let EZIK_SOURCES_SEAL = ezT('c.EZIK_SOURCES_SEAL');
@@ -29528,7 +29645,7 @@ function EzikAboutSheet({ onBack }) {
       {ez.id ? (
         <section style={s.asmaaRead} aria-label={ezT('menu.sourcesAria')} className="ez110-about-sources">
           <h2 className="ez110-h" style={{ margin: '18px 0 6px' }}>{ezT('menu.sources')}</h2>
-          {EZIK_SOURCES_SECTIONS.map((sec) => (
+          {ezikSourcesSections().map((sec) => (
             <div key={sec.k} style={s.ezikSrcGroup}>
               <h3 style={s.ezikSrcHead}>{ezT(sec.k)}</h3>
               {sec.lines.map((line, i) => <p key={i} style={s.ezikSrcLine}>{line}</p>)}
@@ -29607,7 +29724,7 @@ function EzikSourcesSheet({ onBack }) {
   return (
     <EzShell title={ezT('menu.sources')} onBack={onBack} backLabel={ezT('common.back')}>
       <section style={s.asmaaRead} aria-label={ezT('menu.sourcesAria')}>
-        {EZIK_SOURCES_SECTIONS.map((sec) => (
+        {ezikSourcesSections().map((sec) => (
           <div key={sec.k} style={s.ezikSrcGroup}>
             <h2 style={s.ezikSrcHead}>{ezT(sec.k)}</h2>
             {sec.lines.map((line, i) => <p key={i} style={s.ezikSrcLine}>{line}</p>)}
@@ -31802,7 +31919,7 @@ function EzShell({ title, onBack, backLabel, lead, actions, children }) {
         <div className="ezsh-nav-inner">
           <div className="ezsh-nav-side">
             {onBack ? (
-              <button type="button" className="ezhome-focus" onClick={onBack} style={EZ_LANG_DIR[EZ_LANG] === 'ltr' ? { ...s.ezshNavBtn, transform: 'scaleX(-1)' } : s.ezshNavBtn}
+              <button type="button" className="ezhome-focus" onClick={onBack} style={s.ezshNavBtn}
                 aria-label={backLabel}>{A2_ICON_BACK}</button>
             ) : null}
             {lead || null}
@@ -46137,7 +46254,7 @@ const s = {
   ezqMastTitle: { fontSize: 17, fontWeight: 800, color: 'var(--a3-ink)', lineHeight: 1.6 },
   ezqMastPick: { marginTop: 6, fontSize: 14, fontWeight: 700, color: 'var(--a3-blue)' },
   ezqMastHint: { marginTop: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--a3-muted)' },
-  ezqCard: { display: 'flex', flexDirection: 'column', gap: 4, width: '100%', minHeight: 96, padding: '26px 10px 10px', borderRadius: 14, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  ezqCard: { display: 'flex', flexDirection: 'column', gap: 4, width: '100%', minHeight: 96, padding: '26px 10px 10px', borderRadius: 14, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   ezqCardOn: { border: '1px solid var(--a3-blue)', background: 'var(--a3-ice)' },
   ezqCardTop: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   ezqNum: { minWidth: 26, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px', borderRadius: 999, background: 'var(--a3-ice)', color: 'var(--a3-blue)', fontSize: 12, fontWeight: 800 },
@@ -46183,7 +46300,7 @@ const s = {
   eziaNavBtnOn: { background: 'var(--a3-ice)', border: '1px solid var(--a3-line)', color: 'var(--a3-blue)' },
   eziaRingBox: { position: 'relative', width: 76, height: 76, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
   eziaRingNums: { position: 'absolute', fontSize: 14, fontWeight: 800, color: 'var(--a3-ink)', fontFamily: 'var(--ez-ui-font)' },
-  eziaMastText: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, textAlign: 'right' },
+  eziaMastText: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, textAlign: 'start' },
   eziaMastTitle: { fontSize: 19, fontWeight: 800, color: 'var(--a3-ink)' },
   eziaMastHint: { fontSize: 12.5, fontWeight: 600, color: 'var(--a3-muted)' },
   // ITEM 43-أ. The chain row and the goal chooser. Every colour is a token this screen already
@@ -46198,7 +46315,7 @@ const s = {
   eziaGoalChipOn: { background: 'var(--a3-blue)', color: 'var(--a3-on-blue)', border: '1px solid var(--a3-blue)' },
   eziaSecTitle: { flexShrink: 0, fontSize: 13, fontWeight: 800, color: 'var(--a3-blue)', fontFamily: 'var(--ez-ui-font)' },
   // the catalogue card: a crest, an emblem row, the title, then the standing and the chevron.
-  eziaCard: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 8, width: '100%', minHeight: 132, padding: '32px 12px 12px', borderRadius: 16, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  eziaCard: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 8, width: '100%', minHeight: 132, padding: '32px 12px 12px', borderRadius: 16, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   eziaCardDone: { background: 'var(--a3-ice)' },
   eziaCardHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   eziaEmblem: { width: 34, height: 34, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, background: 'var(--a3-ice)', color: 'var(--a3-blue)' },
@@ -46210,7 +46327,7 @@ const s = {
   eziaStanding: { minWidth: 0, fontSize: 12, fontWeight: 700, color: 'var(--a3-muted)' },
   eziaGo: { flexShrink: 0, display: 'inline-flex', color: 'var(--a3-muted)' },
   // the featured card: the same parts, an arch crest and more room.
-  eziaFeature: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 10, width: '100%', minHeight: 148, padding: '16px 14px 14px', borderRadius: '44px 44px 16px 16px', background: 'var(--a3-ice)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  eziaFeature: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 10, width: '100%', minHeight: 148, padding: '16px 14px 14px', borderRadius: '44px 44px 16px 16px', background: 'var(--a3-ice)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   eziaFeatureTop: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   eziaFeatureTitle: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 800, lineHeight: 1.6, color: 'var(--a3-ink)' },
   // the reader shell
@@ -46299,7 +46416,7 @@ const s = {
   // The prompt chip keeps its 44px tap target -- a strip is not a reason to shrink a thing a
   // thumb has to hit -- and loses the 14px that pushed it away from the line above it, because
   // there is no line above it any more.
-  ezistPrompt: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 0, padding: '6px 12px', borderRadius: 999, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', color: 'var(--a3-ink)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', textAlign: 'right', maxWidth: '100%', flexShrink: 0 },
+  ezistPrompt: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 0, padding: '6px 12px', borderRadius: 999, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', color: 'var(--a3-ink)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', textAlign: 'start', maxWidth: '100%', flexShrink: 0 },
   // ITEM 97 -- THE FLOOR THAT STOPS THE PILL SHIVERING. Only the DAY line is given it, so the
   // morning and evening pills keep s.ezistPrompt byte for byte. Measured on the real button in
   // the real face (700 13px Noto Naskh Arabic), at 430x932 dpr 2, the button is:
@@ -46314,10 +46431,10 @@ const s = {
   ezistPromptIcon: { display: 'inline-flex', flexShrink: 0, color: 'var(--a3-blue)' },
   ezistPromptText: { minWidth: 0, fontSize: 13, fontWeight: 700, color: 'var(--a3-ink)', lineHeight: 1.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   // the chat entry: a surface panel with one bounded accent affordance, never a filled slab.
-  ezistAsk: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, width: '100%', minHeight: 76, padding: '14px 16px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  ezistAsk: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, width: '100%', minHeight: 76, padding: '14px 16px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   ezistAskGo: { width: 46, height: 46, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, background: 'var(--a3-blue)', color: 'var(--a3-on-blue)' },
   // the five module cards. One base, four id-specific accents, one wide feature.
-  ezistCard: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 84, padding: '14px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  ezistCard: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 84, padding: '14px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   ezistCard_adhkar: { borderTop: '3px solid var(--a3-cyan)' },
   ezistCard_memorize: { borderRight: '3px solid var(--a3-blue)' },
   ezistCard_treasure: { background: 'var(--a3-ice)' },
@@ -46327,7 +46444,7 @@ const s = {
   // '16px 18px' and 14 -- so the mushaf section carried 2px more air above and below its content
   // than its four neighbours, which is the gap the owner reported. minHeight and the arched
   // radius are SIZE and IDENTITY, not spacing, and are deliberately left as they were.
-  ezistFeature: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 104, padding: '14px', borderRadius: '40px 40px 18px 18px', background: 'var(--a3-ice)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  ezistFeature: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 104, padding: '14px', borderRadius: '40px 40px 18px 18px', background: 'var(--a3-ice)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   ezistCardTitle: { fontSize: 15.5, fontWeight: 800, color: 'var(--a3-ink)' },
   // ITEM 05-E1: THE NAME, AND IT IS ONE STYLE FOR ALL TEN TILES. The mushaf must look identical
   // to its nine neighbours, so it cannot keep a larger title than they have; ezistFeatureTitle
@@ -46347,7 +46464,7 @@ const s = {
   // panel's own ground, border and radius so the home's rhythm is unchanged, and adds only what
   // makes a row pressable. It carries no className, so nothing written for .ezist-quran can
   // reach it: the daily verse is still the one element on the screen with that class.
-  ezwidEnter: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', padding: '16px 18px 18px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  ezwidEnter: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', padding: '16px 18px 18px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   ezistMeta: { flexShrink: 0, padding: '5px 10px', borderRadius: 999, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', color: 'var(--a3-blue)', fontSize: 12.5, fontWeight: 800 },
   // the featured Quran panel. The marks sit in the head row, never over the text.
   ezistQuran: { padding: '16px 18px 18px', borderRadius: 18, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', boxShadow: 'var(--a3-shadow)' },
@@ -46421,7 +46538,7 @@ const s = {
   ezTasbihPickMark: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'transform 140ms ease' },
   ezTasbihPickMarkOn: { transform: 'rotate(180deg)' },
   ezTasbihList: { display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 'min(46vh, 360px)', overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 0' },
-  ezTasbihRow: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '6px 10px', borderRadius: 12, border: '1px solid var(--a3-line)', background: 'var(--a3-surface)', color: 'var(--a3-ink)', cursor: 'pointer', boxSizing: 'border-box' },
+  ezTasbihRow: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, padding: '6px 10px', borderRadius: 12, border: '1px solid var(--a3-line)', background: 'var(--a3-surface)', color: 'var(--a3-ink)', cursor: 'pointer', boxSizing: 'border-box' },
   // THE INK IS --a3-blue AND NOT --a3-navy, and that is a repair rather than a taste. navy on ice
   // is the DIAL's pairing, where it sits on a light gradient; on this flat ice surface it measures
   // 1.10:1 in light and 1.18:1 in dark -- gate themecoverage caught it. --a3-blue on ice is the
@@ -46491,7 +46608,7 @@ const s = {
   adhkarTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: 800, color: 'var(--ink)' },
   adhkarScroll: { flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '16px 16px 24px', boxSizing: 'border-box' },
   adhkarList: { display: 'flex', flexDirection: 'column', gap: 10 },
-  adhkarRow: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 'var(--radius-card)', background: 'var(--white)', border: '1px solid var(--line)', cursor: 'pointer', width: '100%', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  adhkarRow: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 'var(--radius-card)', background: 'var(--white)', border: '1px solid var(--line)', cursor: 'pointer', width: '100%', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   adhkarRowTitle: { flex: 1, fontSize: 16, fontWeight: 700, color: 'var(--ink)' },
   adhkarCount: { minWidth: 28, height: 24, padding: '0 8px', borderRadius: 999, background: 'var(--red-soft)', color: 'var(--red)', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   adhkarEmpty: { textAlign: 'center', color: 'var(--muted)', fontSize: 15, padding: '32px 0' },
@@ -46515,7 +46632,7 @@ const s = {
   // home indicator instead of sitting under it. Same env() fallback to 0.
   adhkar2Scroll: { flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '16px 16px calc(28px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' },
   adhkar2List: { display: 'flex', flexDirection: 'column', gap: 10 },
-  adhkar2Row: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 18, background: 'var(--white)', border: '1px solid var(--line)', boxShadow: '0 2px 10px rgba(18,50,122,0.05)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  adhkar2Row: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '13px 14px', borderRadius: 18, background: 'var(--white)', border: '1px solid var(--line)', boxShadow: '0 2px 10px rgba(18,50,122,0.05)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   adhkar2RowIcon: { width: 42, height: 42, flexShrink: 0, borderRadius: 13, background: 'var(--red-soft)', color: 'var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   adhkar2RowTitle: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.55, color: 'var(--ink)' },
   adhkar2Count: { minWidth: 30, height: 26, flexShrink: 0, padding: '0 9px', borderRadius: 999, background: 'var(--tint)', color: 'var(--accent-ink)', fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
@@ -46555,12 +46672,12 @@ const s = {
   adhkar2Section: { marginBottom: 14 },
   adhkar2SectionTitle: { fontSize: 13, fontWeight: 800, color: 'var(--muted)', marginBottom: 8 },
   adhkar2Chips: { display: 'flex', flexWrap: 'wrap', gap: 8 },
-  adhkar2Chip: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, maxWidth: '100%', padding: '0 14px', borderRadius: 999, background: 'var(--white)', border: '1px solid var(--line)', color: 'var(--ink)', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 700, cursor: 'pointer', textAlign: 'right' },
+  adhkar2Chip: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, maxWidth: '100%', padding: '0 14px', borderRadius: 999, background: 'var(--white)', border: '1px solid var(--line)', color: 'var(--ink)', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 700, cursor: 'pointer', textAlign: 'start' },
   adhkar2ChipTitle: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   adhkar2ChipNum: { minWidth: 22, height: 22, flexShrink: 0, padding: '0 7px', borderRadius: 999, background: 'var(--tint)', color: 'var(--accent-ink)', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' },
   // The grid TILE. The grid itself is the .adhkar2-grid class in <style> (a media query cannot
   // live in an inline style); the tile is the cell that class lays out.
-  adhkar2Tile: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, minHeight: 116, padding: '13px 13px', borderRadius: 18, background: 'var(--white)', border: '1px solid var(--line)', boxShadow: '0 2px 10px rgba(18,50,122,0.05)', cursor: 'pointer', textAlign: 'right', fontFamily: 'var(--ez-ui-font)' },
+  adhkar2Tile: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, minHeight: 116, padding: '13px 13px', borderRadius: 18, background: 'var(--white)', border: '1px solid var(--line)', boxShadow: '0 2px 10px rgba(18,50,122,0.05)', cursor: 'pointer', textAlign: 'start', fontFamily: 'var(--ez-ui-font)' },
   adhkar2TileTop: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   adhkar2TileIcon: { width: 38, height: 38, flexShrink: 0, borderRadius: 12, background: 'var(--red-soft)', color: 'var(--red)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   adhkar2TileTitle: { fontSize: 14.5, fontWeight: 700, lineHeight: 1.55, color: 'var(--ink)' },
@@ -46694,14 +46811,14 @@ const s = {
   // The search box in the drawer, and the favourites screen. Both draw on --white over --page,
   // the same pair every other sheet in the app uses.
   drawerSearchWrap: { padding: '2px 2px 8px' },
-  drawerSearch: { width: '100%', minHeight: 40, padding: '9px 12px', background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 14.5, fontFamily: 'inherit', textAlign: 'right', outline: 'none' },
+  drawerSearch: { width: '100%', minHeight: 40, padding: '9px 12px', background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 14.5, fontFamily: 'inherit', textAlign: 'start', outline: 'none' },
   drawerEmpty: { padding: '10px 12px', fontSize: 13, color: 'var(--muted)' },
   // A RESULT IS A BLOCK, not a one-line row. It carries a title, a snippet and a date, and the
   // shared drawerChatRow (a centred flex line with a fixed 44px floor) let those three collide:
   // the date of one result printed over the title of the next. Explicit line heights and a
   // separator between rows are the fix; both were missing, not merely tight.
   drawerResultRow: { borderBottom: '1px solid var(--line)' },
-  drawerResultBtn: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3, width: '100%', minWidth: 0, padding: '10px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, color: 'var(--ink)', textAlign: 'right' },
+  drawerResultBtn: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3, width: '100%', minWidth: 0, padding: '10px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, color: 'var(--ink)', textAlign: 'start' },
   drawerResultTitle: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%', fontWeight: 600, lineHeight: 1.5 },
   drawerResultDate: { fontSize: 11.5, lineHeight: 1.5, color: 'var(--muted)' },
   drawerSnippet: { display: 'block', fontSize: 12, lineHeight: 1.6, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' },
@@ -46727,13 +46844,13 @@ const s = {
   // and an inline style cannot answer a media query. The two keys are gone rather than left
   // behind: a panel nobody can spread cannot quietly become a full-screen slab again.
   drawerTop: { display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minHeight: 0, overflowY: 'auto' },
-  drawerItem: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 44, padding: '12px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15.5, color: 'var(--a3-ink)', textAlign: 'right' },
+  drawerItem: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 44, padding: '12px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15.5, color: 'var(--a3-ink)', textAlign: 'start' },
   // S92: the saved-conversation rows. Every colour is an EXISTING variable -- --ink, --muted,
   // --line, --tint, --red -- so both palettes already answer for them and no theme value is
   // added, changed or overridden by any of this.
   drawerSectionLabel: { padding: '14px 12px 6px', fontSize: 12, color: 'var(--muted)', borderTop: '1px solid var(--line)', marginTop: 6 },
   drawerChatRow: { display: 'flex', alignItems: 'center', gap: 2, borderRadius: 12, minHeight: 44 },
-  drawerChatOpen: { display: 'flex', alignItems: 'center', gap: 7, flex: 1, minWidth: 0, padding: '11px 10px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, color: 'var(--ink)', textAlign: 'right' },
+  drawerChatOpen: { display: 'flex', alignItems: 'center', gap: 7, flex: 1, minWidth: 0, padding: '11px 10px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14.5, color: 'var(--ink)', textAlign: 'start' },
   drawerChatTitle: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 },
   drawerChatIcon: { width: 32, height: 32, flexShrink: 0, borderRadius: 10, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   drawerConfirmText: { flex: 1, minWidth: 0, padding: '0 8px', fontSize: 13, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
@@ -46746,7 +46863,7 @@ const s = {
   // note over the footer for why flex:1 needs a real row under it.
   drawerPinned: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2, paddingTop: 10, borderTop: '1px solid var(--line)' },
   drawerPinnedRow: { display: 'flex', alignItems: 'center', gap: 8 },
-  drawerProfile: { display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, padding: '10px 10px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', textAlign: 'right' },
+  drawerProfile: { display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, padding: '10px 10px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', textAlign: 'start' },
   drawerAvatar: { width: 32, height: 32, flexShrink: 0, borderRadius: '50%', background: 'var(--accent-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   drawerProfileName: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   // ITEM 92. The share button at the far end of the pinned row. `marginInlineStart:'auto'` is
@@ -46787,7 +46904,7 @@ const s = {
   // S90 -- the التحكم row. Every value here is one the settings card above already uses: the same
   // surface variable, the same border variable, the same radius token and the same padding. No
   // colour, token or spacing is introduced, so both themes render it as they render that card.
-  settingsNavBtn: { width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12, background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 'var(--radius-card)', padding: '14px 16px', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer', textAlign: 'right' },
+  settingsNavBtn: { width: '100%', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12, background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 'var(--radius-card)', padding: '14px 16px', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, cursor: 'pointer', textAlign: 'start' },
   settingsNavChev: { fontSize: 18, lineHeight: 1, color: 'var(--muted)' },
   // ===== S99 — سهولة الاستخدام. Every value is a token; every tappable row is at least 44px on
   // its short side, which is the target size the rest of the settings screen already uses. =====
@@ -46795,7 +46912,7 @@ const s = {
   // The three size options share themeOpt's shape so the card reads as one family, but carry
   // their own key: themeOpt is the theme control's and must not drift with this one.
   a11yOpt: { flex: 1, minWidth: 0, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 8px', borderRadius: 14, border: '1px solid var(--line)', background: 'var(--tint)', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, cursor: 'pointer' },
-  a11ySwitchRow: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 56, marginTop: 12, padding: '10px 2px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'right', color: 'var(--ink)' },
+  a11ySwitchRow: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 56, marginTop: 12, padding: '10px 2px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'start', color: 'var(--ink)' },
   a11ySwitchText: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 },
   a11ySwitchTitle: { fontSize: 15, fontWeight: 600, color: 'var(--ink)' },
   a11ySwitchHint: { fontSize: 12.5, lineHeight: 1.6, color: 'var(--muted)' },
@@ -47088,7 +47205,7 @@ const s = {
   yhShortText: { fontSize: 16, fontWeight: 600, lineHeight: 1.9, color: 'var(--a3-ink)', overflowWrap: 'anywhere' },
   yhScrim: { position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' },
   yhScrimBtn: { position: 'absolute', inset: 0, width: '100%', height: '100%', padding: 0, border: 0, background: 'var(--a3-ink)', opacity: 0.42, cursor: 'pointer' },
-  yhSheet: { position: 'relative', maxHeight: '86%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px 22px', background: 'var(--a3-surface)', color: 'var(--a3-ink)', borderRadius: '24px 24px 0 0', boxShadow: 'var(--a3-lift)', direction: 'rtl' },
+  yhSheet: { position: 'relative', maxHeight: '86%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px 22px', background: 'var(--a3-surface)', color: 'var(--a3-ink)', borderRadius: '24px 24px 0 0', boxShadow: 'var(--a3-lift)' },   // SECTIONS FIX 10-1: the sheet takes the page's direction
   yhPage: { display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 8, borderTop: '1px solid var(--a3-line)' },
   yhPageText: { margin: 0, fontSize: 16, lineHeight: 2.1, color: 'var(--a3-ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
   yhBars: { display: 'flex', gap: 5 },
@@ -47380,7 +47497,7 @@ const s = {
   memHeading: { fontSize: 16, fontWeight: 700, color: 'var(--ink)', textAlign: 'center', padding: '14px 16px 6px' },
   memLoading: { fontSize: 14, color: 'var(--muted)', textAlign: 'center', padding: 8 },
   memList: { flex: 1, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8, padding: '8px 14px 16px', alignContent: 'start' },
-  memRow: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '8px 10px', borderRadius: 14, background: 'var(--white)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', textAlign: 'right' },
+  memRow: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '8px 10px', borderRadius: 14, background: 'var(--white)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', textAlign: 'start' },
   memRowActive: { background: 'var(--red)', borderColor: 'var(--red)' },
   memRowNum: { flexShrink: 0, minWidth: 32, height: 32, borderRadius: 10, background: 'var(--red-soft)', color: 'var(--red)', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' },
   memRowNameWrap: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, overflow: 'hidden' },
@@ -47416,8 +47533,8 @@ const s = {
   memRevealBtn: { flex: 1, height: 50, borderRadius: 14, background: 'linear-gradient(135deg, var(--red) 0%, var(--red-deep) 100%)', color: 'var(--on-accent)', border: 'none', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 17, fontWeight: 700 },
   memListenBtn: { height: 50, padding: '0 16px', borderRadius: 14, background: 'var(--tint)', color: 'var(--red)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 600 },
   // Item 86 (memorizer): the tabs, «تقدّمي», the range builder. Tokens only; 44px targets.
-  mem86Tabs: { display: 'flex', gap: 6, margin: '10px 0 12px', overflowX: 'auto' },
-  mem86Tab: { flex: '1 0 auto', minHeight: 44, padding: '0 14px', borderRadius: 12, background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 700 },
+  mem86Tabs: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '10px 0 12px' },   // SECTIONS FIX 04-1: the tabs wrap, never scroll
+  mem86Tab: { flex: '1 1 auto', minHeight: 44, padding: '0 14px', borderRadius: 12, background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 14, fontWeight: 700 },
   mem86TabOn: { background: 'var(--accent-fill)', color: 'var(--on-accent)', borderColor: 'var(--accent-fill)' },
   mem86SegRow: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '6px 0' },
   mem86Chip: { minHeight: 44, minWidth: 44, padding: '0 12px', borderRadius: 12, background: 'var(--white)', color: 'var(--ink)', border: '1px solid var(--line)', cursor: 'pointer', fontFamily: 'var(--ez-ui-font)', fontSize: 13.5, fontWeight: 600 },

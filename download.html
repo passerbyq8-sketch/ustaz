@@ -56,7 +56,10 @@
   .badge img{height:40px;width:auto;display:block;margin:0 auto}
   .credit{color:var(--muted);font-size:13px;line-height:1.7;margin:20px 0 0}
   .home{display:inline-block;margin:20px 0 0;color:var(--royal)}
+  /* SECTIONS FIX 22-2: the reader's own Ezik theme -- dark when the app is dark (the script below sets it). */
+  :root[data-theme="dark"]{--ink:#E8ECF4;--royal:#9DBBFF;--muted:#A7B1C2;--line:#24324D;--paper:#111A2B;--wash:#0B1220;color-scheme:dark}
 </style>
+<script>/* SECTIONS FIX 22-2: the app's theme, and outside the Arabic-script languages the English half first. */(function(){try{var d=document.documentElement;var t=localStorage.getItem('murabbi_theme_v1');if(t==='dark')d.setAttribute('data-theme','dark');var l=localStorage.getItem(['ezik','ui','lang','v1'].join('_'));if(l&&['ar','fa','ur','ps','ku'].indexOf(l)<0){document.addEventListener('DOMContentLoaded',function(){var en=document.getElementById('english');if(!en||!en.parentNode)return;var p=en.parentNode;p.insertBefore(en,p.firstChild);en.style.marginTop='0';var j=document.querySelector('a.jump[href="#english"]');if(j)j.style.display='none';d.setAttribute('lang','en');});}}catch(e){}})();</script>
 </head>
 <body>
 <main>

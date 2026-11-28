@@ -71,6 +71,7 @@
   var records = new WeakMap(), done = new WeakMap();
   function clearRecord(r) {
     if (r.node.isConnected && r.node.nodeValue === r.shown) r.node.nodeValue = r.ar;
+    if (r.dirSet && r.dirSet.getAttribute('dir') === 'rtl') r.dirSet.removeAttribute('dir');
     r.extra.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
   }
   function restore(root) {
@@ -191,6 +192,9 @@
       if (parent.tagName === 'OPTION') { if (!item || !item.tr) return; r.shown = item.tr; n.nodeValue = item.tr; seen.add(n); list.push(r); return; }
       var control = parent.closest ? parent.closest('button,a,[role="button"],label,summary') : null;
       if (item && (SACRED[item.kind] || (data.dima && parent.closest && parent.closest('[data-tr4-preserve-ar]')))) {
+        /* SECTIONS FIX 05-3: the Arabic that stays on screen is laid out right to left whatever the page's direction,
+           so its punctuation stays where it was written; the translation lines below carry their own direction. */
+        if (parent.nodeType === 1 && !parent.hasAttribute('dir')) { parent.setAttribute('dir', 'rtl'); r.dirSet = parent; }
         var by = credit(item, data.dima), note = item.footnotes, src = data.dima ? sourceInfo(item) : item.src;
         if (note) add('span', Array.isArray(note) ? note.join('\n') : String(note), 'tr4-foot').style.cssText = 'display:block;font-size:.8em;white-space:pre-line';
         if (by) {

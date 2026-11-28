@@ -1922,6 +1922,25 @@ function partKd6() {
   ok('...and the language picker\'s rule (.ezlang-wrap) stands at the top level, under no media query', at > 0 && depth === 0, 'at ' + at + ' depth ' + depth);
 }
 
+/* ===================== TR4 section files (sections fix 02-3, 28 Nov 2026) ===== */
+// The display layer asked every language for every section file and the missing ones answered 404. app.jsx now names,
+// per language, the section files that exist; this keeps that table equal to the folders it describes.
+function partTr4Files() {
+  console.log('\n--- TR4: the per-language section table matches lang/content/<code>/sections ---');
+  const src = fs.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
+  const at = src.indexOf('const TR4_SECTION_FILES = {');
+  const body = at < 0 ? '' : src.slice(at, src.indexOf('};', at));
+  const table = {};
+  for (const m of body.matchAll(/^\s*([a-z]{2}): \[([^\]]*)\],?$/gm)) table[m[1]] = (m[2].match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1)).sort();
+  const disk = {};
+  for (const code of ['am', 'en', 'fa', 'om']) {
+    const dir = path.join(REPO, 'lang', 'content', code, 'sections');
+    disk[code] = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.json$/.test(f) && f !== 'labels.json').map((f) => f.replace(/\.json$/, '')).sort() : [];
+  }
+  eq('the table names the four display languages', Object.keys(table).sort().join(','), 'am,en,fa,om');
+  eq('...and for each one exactly the section files on disk', JSON.stringify(table), JSON.stringify({ am: disk.am, en: disk.en, fa: disk.fa, om: disk.om }));
+}
+
 /* ===================== main ============================================== */
 (async function main() {
   console.log('=== i18n-ui-guard (S116) — ' + htmlFile + ' ===');
@@ -1935,6 +1954,7 @@ function partKd6() {
   await partWorshipFailure();
   partF();
   partKd6();
+  partTr4Files();
   await partN();
   console.log('');
   // The skipped count is stated on its own and never folded into the total. A run that could not

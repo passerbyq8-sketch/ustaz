@@ -106,6 +106,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .sbox select{height:46px;border-radius:14px;border:1px solid var(--vt-line);background:var(--vt-surface);padding:0 8px;font-size:15px;flex:none;max-width:40%}
 .sbox .search{flex:1;min-width:0}
 .sbox .ask{flex:none;height:46px;border-radius:14px;padding:0 12px;background:var(--vt-surface2);color:var(--vt-accent-ink);font-size:14px;white-space:nowrap}
+/* SECTIONS FIX 13-1: in a left-to-right interface the reading surface and the Arabic names keep their own direction, and the back arrow points left */
+[dir="ltr"] .rd-view,[dir="ltr"] .rd-measure,[dir="ltr"] .toc,[dir="ltr"] .snip,[dir="ltr"] .nrec q{direction:rtl}
+[dir="ltr"] .item b,[dir="ltr"] .item span,[dir="ltr"] .top h1,[dir="ltr"] .card h2{unicode-bidi:plaintext;text-align:start}
+html[lang="en"] .ibtn[aria-label="Back"]{transform:scaleX(-1)}
 /* SECTIONS FIX 13-4: on a phone the search and filter fields take a whole line, so their hint is never cut */
 @media (max-width:560px){.tools{flex-wrap:wrap}.tools input{flex:1 1 100%}.tools select{flex:1 1 auto}.sbox{flex-wrap:wrap}.sbox .search{flex:1 1 100%;order:-1}.sbox select{flex:1 1 auto;max-width:none}}
 .sscope{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
@@ -301,6 +305,128 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   "card_only_reader": ["هذا الكتاب متاح كبطاقة فقط", "إذا فُتح القارئ لكتاب بطاقة"],
   "end_of_book": ["نهاية الكتاب", "بعد آخر صفحة"],
   "start_of_book": ["بداية الكتاب", "قبل أول صفحة"]
+}
+</script>
+<!-- SECTIONS FIX 13-1 (28 Nov 2026): the same keys in English, read when the reader's Ezik language is not an Arabic-script one. -->
+<script id="ezlib-strings-en" type="application/json">
+{
+ "app_title": "Library",
+ "home_hero": "Library",
+ "home_hero_sub": "The sections of the Shamela library, and our books in each",
+ "search_ph": "Search by book title",
+ "search_none": "No book has this title",
+ "continue": "Continue reading",
+ "sections": "Sections",
+ "books_n": "{n} books",
+ "my_notes": "My notes",
+ "back": "Back",
+ "filter_ph": "Filter the books here",
+ "sort_title": "Sort: title",
+ "sort_author": "Sort: author",
+ "sort_death": "Sort: year of death",
+ "loading": "Loading\u2026",
+ "load_error": "Could not reach the library. Please try again.",
+ "book_not_found": "This book is not in the library.",
+ "retry": "Try again",
+ "no_books": "No books",
+ "died": "d. {y} AH",
+ "f_title": "Book",
+ "f_author": "Author",
+ "f_death": "Year of death",
+ "f_editor": "Editor",
+ "f_publisher": "Publisher",
+ "f_edition": "Edition",
+ "f_pages": "Pages",
+ "f_vols": "Volumes",
+ "f_numbering": "Page numbers",
+ "num_print": "As in the printed edition",
+ "num_auto": "Automatic numbering",
+ "num_unknown": "Not stated on the card",
+ "num_none": "No card for this book",
+ "hijri_suffix": "{y} AH",
+ "unknown": "Unknown",
+ "read": "Read",
+ "continue_btn": "Continue reading",
+ "card_only_note": "This release shows the book's card only. You can ask Ezik about it in the chat, and it will quote from it with the source.",
+ "toc": "Contents",
+ "toc_empty": "This book has no contents list",
+ "page_short": "p. {p}",
+ "mark_print": "vol. {v} \u00b7 p. {p}",
+ "mark_print_nov": "p. {p}",
+ "mark_auto": "automatic \u00b7 {p}",
+ "mark_unknown": "page {p} (numbering not confirmed)",
+ "mark_seq": "position {s}",
+ "page_of": "{i} / {n}",
+ "pages_of": "{a}\u2013{b} / {n}",
+ "mark_cont": "continued {m}",
+ "two_pages": "Two pages",
+ "search_btn": "Search",
+ "search_title": "Search",
+ "smode_label": "Search type",
+ "smode_text": "Words in the books",
+ "smode_title": "Book title",
+ "smode_author": "Author",
+ "sph_text": "Search for words in the books",
+ "sph_author": "Search by author",
+ "scope_all": "The whole library",
+ "scope_section": "This section",
+ "scope_book": "This book",
+ "none_text": "No results for these words",
+ "none_author": "No author has this name",
+ "s_refused": "These words are too common; add a more precise word.",
+ "s_total": "{n} results",
+ "s_window": "Showing the best {n} results",
+ "s_more": "More",
+ "s_all_authors": "All authors",
+ "ask_ezik": "Ask Ezik",
+ "ask_note": "This button works inside the Ezik app.",
+ "hl_clear": "Hide the search highlight",
+ "contents": "Contents",
+ "settings": "Display",
+ "jump": "Go to",
+ "notes_tab": "My notes",
+ "vol": "Volume",
+ "page": "Page",
+ "go": "Go",
+ "jump_not_found": "This page was not found",
+ "jump_near": "Moved to the nearest page after it",
+ "jump_auto_note": "This book's page numbers are automatic, not the printed ones",
+ "font_size": "Text size",
+ "line_spacing": "Line spacing",
+ "ls_tight": "Tight",
+ "ls_normal": "Normal",
+ "ls_wide": "Wide",
+ "mode": "Mode",
+ "mode_day": "Day",
+ "mode_night": "Night",
+ "mode_sepia": "Sepia",
+ "mode_follow": "As in Ezik",
+ "smaller": "Smaller",
+ "larger": "Larger",
+ "bookmark": "Bookmark",
+ "bookmark_added": "Bookmark added to this page",
+ "bookmark_removed": "Bookmark removed",
+ "hl_color": "Highlight",
+ "add_note": "Note",
+ "cancel": "Cancel",
+ "save": "Save",
+ "delete": "Delete",
+ "edit": "Edit",
+ "open": "Open",
+ "note_ph": "Write your note",
+ "note_title": "Note",
+ "notes_empty": "No notes yet. Select text in the reader to highlight it or comment on it.",
+ "t_highlight": "Highlight",
+ "t_note": "Note",
+ "t_bookmark": "Bookmark",
+ "all_books": "All books",
+ "this_book": "This book",
+ "confirm_delete": "Delete this entry?",
+ "saved": "Saved",
+ "sel_one_page": "Only the part of the selection on one page was saved",
+ "card_only_reader": "This book is available as a card only",
+ "end_of_book": "End of the book",
+ "start_of_book": "Start of the book"
 }
 </script>
 
@@ -761,8 +887,16 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   var C = window.EzLibCore;
   var S = {};
   try { var raw = JSON.parse(document.getElementById('ezlib-strings').textContent); for (var k in raw) S[k] = raw[k][0]; } catch (e) {}
+  // SECTIONS FIX 13-1 (28 Nov 2026): the reader's Ezik language. Outside the Arabic-script languages the page reads the
+  // English table, runs left to right and writes Western digits; book text, titles and the reading surface stay as printed.
+  var LANG = 'ar';
+  try { var lv = localStorage.getItem(['ezik', 'ui', 'lang', 'v1'].join('_')); if (lv && ['ar', 'fa', 'ur', 'ps', 'ku'].indexOf(lv) < 0) LANG = 'en'; } catch (e) {}
+  if (LANG === 'en') {
+    try { var en = JSON.parse(document.getElementById('ezlib-strings-en').textContent); for (var k2 in en) if (typeof en[k2] === 'string' && en[k2]) S[k2] = en[k2]; } catch (e) {}
+    document.documentElement.setAttribute('lang', 'en'); document.documentElement.setAttribute('dir', 'ltr');
+  }
   function T(k, v) { return C.fmt(S[k] || k, v); }
-  function D(n) { return C.toArabicDigits(n); }
+  function D(n) { return LANG === 'en' ? C.asciiDigits(n) : C.toArabicDigits(n); }
   // Device check J13: a book title loses the stray marks around it, at display only.
   // SECTIONS FIX 13-5 (28 Nov 2026): a section or book title as SHOWN. The names come from the library
   // service (which the answer path also reads), so they are corrected at display only: presentation
@@ -774,6 +908,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   var FORMS = { books: ['\u0643\u062A\u0627\u0628 \u0648\u0627\u062D\u062F', '\u0643\u062A\u0627\u0628\u0627\u0646', '{n} \u0643\u062A\u0628', '{n} \u0643\u062A\u0627\u0628\u064B\u0627', '{n} \u0643\u062A\u0627\u0628'],
     s_total: ['\u0646\u062A\u064A\u062C\u0629 \u0648\u0627\u062D\u062F\u0629', '\u0646\u062A\u064A\u062C\u062A\u0627\u0646', '{n} \u0646\u062A\u0627\u0626\u062C', '{n} \u0646\u062A\u064A\u062C\u0629\u064B', '{n} \u0646\u062A\u064A\u062C\u0629'] };
   function TN(kind, n) {
+    if (LANG === 'en') { var en1 = Number(n) === 1; return C.fmt(kind === 'books' ? (en1 ? '{n} book' : '{n} books') : (en1 ? '{n} result' : '{n} results'), { n: D(Number(n) || 0) }); }
     var f = FORMS[kind], v = Number(n) || 0, h = v % 100;
     var s = v === 1 ? f[0] : v === 2 ? f[1] : (h >= 3 && h <= 10) ? f[2] : (h >= 11 && h <= 99) ? f[3] : f[4];
     return C.fmt(s, { n: D(v) });

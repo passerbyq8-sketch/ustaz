@@ -552,7 +552,7 @@ html[data-ez110] .ezsh-nav-inner { justify-content: flex-start; }
 html[data-ez110] .ezsh-nav-inner > .ezsh-nav-side:not(.is-end) { display: contents; }
 html[data-ez110] .ezsh-nav-inner > .ezsh-nav-side:not(.is-end) > :first-child { order: 0; }
 html[data-ez110] .ezsh-nav-inner > .ezsh-brand { order: 1; flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
-html[data-ez110] .ezsh-nav-inner > .ezsh-brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ez110] .ezsh-nav-inner > .ezsh-brand > span:last-child { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }   /* SECTIONS FIX 06-2: a long title takes two lines instead of being cut */
 html[data-ez110] .ezsh-nav-inner > .ezsh-nav-side:not(.is-end) > :not(:first-child) { order: 2; }
 html[data-ez110] .ezsh-nav-inner > .ezsh-nav-side.is-end { order: 3; flex: 0 0 auto; }
 /* the adhkar / Forty heads (ezia-nav: back, brand, end control): the title follows the back, the control stays last */
