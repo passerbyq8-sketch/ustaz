@@ -809,7 +809,7 @@ const EZ_I18N = {
     'x.611': 'تلقين يدوي',
     'x.612': 'استماع وترديد',
     'x.613': 'أعد الآية',
-    'x.614': 'سمِّعني',
+    'x.614': 'سمعلي',
     'x.615': 'هذا تمرينٌ يعينك على الحفظ، والتسميع الحقيقيّ يكون عند شيخك أو والديك.',
     'x.616': 'ابدأ التسميع',
     'x.617': 'أحسنت، تابِع حفظك.',
@@ -2362,7 +2362,7 @@ const EZ_I18N = {
     'mem86.weak.l1': 'خفيف',
     'mem86.weak.clear': 'امسح سجلّ الكلمة {n}',
     'mem86.tab.plan': 'خطّتي',
-    'mem86.tab.recite': 'سمِّعني',
+    'mem86.tab.recite': 'سمعلي',
     'mem86.tab.listen': 'استماع وترديد',
     'mem86.plan.today': 'اليوم',
     'mem86.plan.none': 'لا خطط بعد. أنشئ خطّة لترى نصيب كل يوم.',
@@ -12680,7 +12680,7 @@ function EzikWirdPicker({ items, onAdd, onClose }) {
           const has = wirdListHas(list, sec, r.id);
           return (
             <div key={sec + '|' + r.id} style={s.ezwidPanelRow}>
-              <span style={s.ezwidPanelName}>{r.label}</span>
+              <span style={s.ezwidPanelName}>{wirdPickerShown(sec, r.label)}</span>
               <span className="ez-hit" style={s.ezwidPanelActs}>
                 {has ? <span style={s.ezwidNote}>{DW_PICK_ADDED}</span> : null}
                 <button type="button" onClick={() => onAdd(sec, r.id, r.label)}
@@ -12739,10 +12739,10 @@ function EzikWirdSection({ v, onClose }) {
         {items.map((it) => (
           <div key={it.k + '|' + it.id}>
             <div style={s.ezwidPanelRow}>
-              <span style={s.ezwidPanelName}>{it.label}</span>
+              <span style={s.ezwidPanelName}>{adhkarTitleShown(it.label)}</span>
               <span className="ez-hit" style={s.ezwidPanelActs}>
                 <button type="button" onClick={() => v.onWirdRemove(it.k, it.id)}
-                  aria-label={DW_REMOVE_LABEL + ' ' + it.label}
+                  aria-label={DW_REMOVE_LABEL + ' ' + adhkarTitleShown(it.label)}
                   className="ezhome-focus" style={s.ezwidAct}>{DW_REMOVE_GLYPH}</button>
               </span>
             </div>
@@ -17109,6 +17109,18 @@ function EzikSunanSection({ onBack }) {
 
 const DIMA_KEY = 'ezik_dima_v1';
 const DIMA_URL = '/dima/dima-v1.json';
+// SECTIONS FIX 01-1 (28 Nov 2026): a reference the base file carries wrongly, corrected where it is
+// drawn. dima-v1.json is sealed by its SHA-256 in sw.js, the manifest, the five packs and three
+// guards, so the file itself stays byte-for-byte; the one wrong number is replaced at the one place
+// a reference is printed (sourceLabel). Keyed by the item id AND the stored number, so a corrected
+// base file (or any other item) prints exactly what it stores. l01 «كلمتان خفيفتان على اللسان» is
+// Sahih al-Bukhari 6406 (6405 is «من قال سبحان الله وبحمده في يوم مائة مرة», item l05).
+const DIMA_REF_ERRATA = { l01: { from: '6405', to: '6406' } };
+function dimaRefShown(item) {
+  const ref = (item && item.verified) || {};
+  const fix = item && DIMA_REF_ERRATA[item.id];
+  return fix && String(ref.ref) === fix.from ? fix.to : ref.ref;
+}
 const DIMA_SLOTS = ['fajr30', 'duha', 'asr', 'isha'];
 let __dimaData = null;
 let __dimaPromise = null;
@@ -17632,7 +17644,7 @@ function EzikDimaSection({ onBack }) {
     if (!item) return '';
     const ref = item.verified || {};
     if (Number.isInteger(ref.surah) && Number.isInteger(ref.ayah)) return ezT('dima.quran') + '·' + dayNum(ref.surah) + ':' + dayNum(ref.ayah);
-    if (ref.book && ref.ref) return ref.book + ' · ' + ref.ref;
+    if (ref.book && ref.ref) return ref.book + ' · ' + dimaRefShown(item);
     return item.src || '';
   };
   const header = <header className="dimaHeader">
@@ -19011,6 +19023,23 @@ const adhkarNormAr = (str) => String(str || '')
   .replace(/ؤ/g, 'و')
   .replace(/ئ/g, 'ي')
   .replace(/ة/g, 'ه');
+// SECTIONS FIX 07-1 / 08-2 (28 Nov 2026) -- THE TITLE AS SHOWN. The stored titles of adhkar.json carry
+// copy defects from the PDF they were taken from: presentation-form letters (the title of "majlis"),
+// a damma sitting on the space before "lubs" and before "ghulib", "mtrla" for "manzilan", the
+// word "al-aadhan" (ears) for "al-adhan" (the call to prayer), and a conjunction waw cut off from
+// its word. adhkar.json is read by the answer path (lib/frozen-text.js, lib/repeated-matn.js) and
+// is golden-pinned, so the file stays byte-for-byte and the owner corrects it there; the title is
+// corrected where it is SHOWN. Titles only: no dhikr text passes through this function, and every
+// rule below is a form whose right spelling is certain. NFKC folds the presentation forms.
+function adhkarTitleShown(t) {
+  let s = String(t == null ? '' : t);
+  try { s = s.normalize('NFKC'); } catch (e) {}
+  return s
+    .replace(/\u0627\u0644\u0622\u0630\u0627\u0646/g, '\u0627\u0644\u0623\u0630\u0627\u0646')
+    .replace(/(^|\s)([\u064b-\u0652])\s*([\u0621-\u064a])/g, '$1$3$2')
+    .replace(/\u0645\u062a\u0631\u0644\u0627(?=\s|$)/g, '\u0645\u0646\u0632\u0644\u064b\u0627')
+    .replace(/(^|\s)\u0648\s+(?=[\u0621-\u064a])/g, '$1\u0648');
+}
 
 // ============================================================
 // ADHKAR UI V2 -- DEVICE-LOCAL STATE. Three keys, and everything true of them is true of all
@@ -19606,7 +19635,7 @@ function AdhkarScreenV1({ onBack }) {
         <div style={s.adhkarHeader}>
           {/* S91: the layer owns a history entry, so its back is the same pop the device makes. */}
           <button onClick={ezikGoBack} style={s.adhkarBackBtn}>رجوع</button>
-          <div style={s.adhkarTitle}>{selected.title}</div>
+          <div style={s.adhkarTitle}>{adhkarTitleShown(selected.title)}</div>
         </div>
         <div style={s.adhkarScroll}>
           <DhikrCard catId={selected.id} />
@@ -19631,7 +19660,7 @@ function AdhkarScreenV1({ onBack }) {
           <div style={s.adhkarList}>
             {list.map((c) => (
               <button key={c.id} onClick={() => setSelected(c)} style={s.adhkarRow}>
-                <div style={s.adhkarRowTitle}>{c.title}</div>
+                <div style={s.adhkarRowTitle}>{adhkarTitleShown(c.title)}</div>
                 <span style={s.adhkarCount}>{c.count}</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--nav-off)', flexShrink: 0 }}><path d="M15 18l-6-6 6-6" /></svg>
               </button>
@@ -19913,7 +19942,7 @@ function IstanaAdhkarCard({ c, st, i, onOpen }) {
         </span>
         <span style={s.eziaCount}>{toArabicDigits(c.count)}</span>
       </span>
-      <span style={s.eziaCardTitle}>{c.title}</span>
+      <span style={s.eziaCardTitle}>{adhkarTitleShown(c.title)}</span>
       <span style={s.eziaCardFoot}>
         <span style={s.eziaStanding}>
           {st.total > 0 && st.done > 0 ? (toArabicDigits(st.done) + ' / ' + toArabicDigits(st.total)) : ''}
@@ -19936,7 +19965,7 @@ function IstanaAdhkarFeature({ c, st, onOpen }) {
         </span>
         <span style={s.eziaCount}>{toArabicDigits(c.count)}</span>
       </span>
-      <span style={s.eziaFeatureTitle}>{c.title}</span>
+      <span style={s.eziaFeatureTitle}>{adhkarTitleShown(c.title)}</span>
       <span style={s.eziaCardFoot}>
         <span style={s.eziaStanding}>
           {st.total > 0 && st.done > 0 ? (toArabicDigits(st.done) + ' / ' + toArabicDigits(st.total)) : A2_SOURCE}
@@ -19989,7 +20018,7 @@ function IstanaAdhkarBrowse({ scrollMem, onBack, cats, list, query, setQuery, se
       <select value={dailyCat || ''} onChange={(e) => onDailyCat(e.target.value)}
         aria-label={DW_ADHKAR_LABEL} style={{ ...s.memAyahSelect, flex: 'none' }}>
         <option value="">{DW_NONE}</option>
-        {(cats || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+        {(cats || []).map((c) => <option key={c.id} value={c.id}>{adhkarTitleShown(c.title)}</option>)}
       </select>
       <div style={s.eziaScroll} ref={scrollMem ? ez110ScrollRef : undefined}
         onScroll={scrollMem ? (e) => { scrollMem.current = e.currentTarget.scrollTop; } : undefined}>
@@ -20115,7 +20144,7 @@ function IstanaAdhkarReader(v) {
             <span className="ezia-brand-arch" aria-hidden="true" />
             <span style={s.eziaReadStack}>
               <span style={s.eziaReadSection}>{ezT('module.adhkar')}</span>
-              <span style={s.eziaReadTitle}>{v.cat.title}</span>
+              <span style={s.eziaReadTitle}>{adhkarTitleShown(v.cat.title)}</span>
             </span>
           </span>
           <button type="button" className="adhkar2-focus" onClick={v.onFav}
@@ -20131,7 +20160,7 @@ function IstanaAdhkarReader(v) {
           length -- so this line cannot state a number the counter disagrees with, and it is
           drawn only when there is a real list for it to be a fraction of. */}
       {v.groups && items !== null && len > 0 && (
-        <div style={s.eziaGroupBar} role="progressbar" aria-label={v.cat.title}
+        <div style={s.eziaGroupBar} role="progressbar" aria-label={adhkarTitleShown(v.cat.title)}
           aria-valuemin={0} aria-valuemax={len} aria-valuenow={v.catDone}>
           <span style={s.eziaGroupTrack} aria-hidden="true">
             <span style={{ ...s.eziaGroupFill, width: Math.round((v.catDone / len) * 100) + '%' }} />
@@ -20169,7 +20198,7 @@ function IstanaAdhkarReader(v) {
                 <div className="ezia-read-panel">{A3GPanelBody(v, d, len)}</div>
               )}
               {/* the position rail, a bounded row under the panel rather than a screen edge. */}
-              <div style={s.eziaRail} role="progressbar" aria-label={v.cat.title}
+              <div style={s.eziaRail} role="progressbar" aria-label={adhkarTitleShown(v.cat.title)}
                 aria-valuemin={1} aria-valuemax={len} aria-valuenow={v.idx + 1}>
                 {win.map((i) => {
                   const doneHere = adhkarCountOf(v.prog, v.cat.id, i) >= adhkarTarget(items[i]);
@@ -40817,7 +40846,7 @@ const MEM = {
   ADNAN_STOP: 'إيقاف',
   ADNAN_REPEAT: 'أعد الآية',
   ADNAN_AYAH_LABEL: 'آية',
-  MODE_RECITE: 'سمِّعني',
+  MODE_RECITE: 'سمعلي',
   RECITE_HINT: 'هذا تمرينٌ يعينك على الحفظ، والتسميع الحقيقيّ يكون عند شيخك أو والديك.',
   RECITE_START: 'ابدأ التسميع',
   RECITE_STOP: 'إيقاف',
@@ -43720,6 +43749,14 @@ function wirdPickerLessonsRows() {
 // and both are called ONLY when the picker has been opened ON THAT SECTION -- never on the home
 // render. There is no probe on the home screen, no warm on boot and no prefetch anywhere in
 // this file, and this feature does not become the first one.
+// SECTIONS FIX 07-1 (28 Nov 2026): inside the picker the page title already names the section, so a row
+// is drawn without its section prefix. The label handed to onAdd keeps the prefix: the wird card mixes
+// sections and needs it there.
+function wirdPickerShown(sec, label) {
+  const p = sec === 'adhkar' ? DW_LINE_ADHKAR : sec === 'asmaa' ? DW_LINE_ASMAA : sec === 'lessons' ? DW_LINE_LESSONS : '';
+  const t = String(label == null ? '' : label);
+  return p && t.indexOf(p + ' ') === 0 ? adhkarTitleShown(t.slice(p.length + 1)) : t;
+}
 function wirdPickerAdhkarRows() {
   return loadAdhkar().then((db) => {
     const cats = (db && Array.isArray(db.categories)) ? db.categories : [];
@@ -43727,7 +43764,7 @@ function wirdPickerAdhkarRows() {
     for (const c of cats) {
       if (!c || c.id === null || c.id === undefined) continue;
       const t = (typeof c.title === 'string' && c.title) ? c.title : String(c.id);
-      out.push({ id: String(c.id), label: DW_LINE_ADHKAR + ' ' + t });
+      out.push({ id: String(c.id), label: DW_LINE_ADHKAR + ' ' + adhkarTitleShown(t) });
     }
     return out;
   });

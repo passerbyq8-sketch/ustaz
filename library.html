@@ -762,7 +762,12 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   function T(k, v) { return C.fmt(S[k] || k, v); }
   function D(n) { return C.toArabicDigits(n); }
   // Device check J13: a book title loses the stray marks around it, at display only.
-  function BT(t) { var s = String(t == null ? '' : t), o = s.replace(/^[\s_#!*]+|[\s_#*]+$/g, ''); return D(o || s); }
+  // SECTIONS FIX 13-5 (28 Nov 2026): a section or book title as SHOWN. The names come from the library
+  // service (which the answer path also reads), so they are corrected at display only: presentation
+  // forms folded (NFKC) and the misspelt \u00ab\u0627\u0644\u0633\u0624\u0644\u0627\u062a\u00bb written as \u00ab\u0627\u0644\u0633\u0624\u0627\u0644\u0627\u062a\u00bb. Nothing else is touched.
+  function NM(t) { var s = String(t == null ? '' : t); try { s = s.normalize('NFKC'); } catch (e) {} return s.replace(/\u0627\u0644\u0633\u0624\u0644\u0627\u062a/g, '\u0627\u0644\u0633\u0624\u0627\u0644\u0627\u062a'); }
+  function BT(t) { var s = NM(t), o = s.replace(/^[\s_#!*]+|[\s_#*]+$/g, ''); return D(o || s); }
+  function CN(t) { return D(NM(t)); }
   // THE ONE COUNTED NOUN (device check J10): the Arabic form follows the number.
   var FORMS = { books: ['\u0643\u062A\u0627\u0628 \u0648\u0627\u062D\u062F', '\u0643\u062A\u0627\u0628\u0627\u0646', '{n} \u0643\u062A\u0628', '{n} \u0643\u062A\u0627\u0628\u064B\u0627', '{n} \u0643\u062A\u0627\u0628'],
     s_total: ['\u0646\u062A\u064A\u062C\u0629 \u0648\u0627\u062D\u062F\u0629', '\u0646\u062A\u064A\u062C\u062A\u0627\u0646', '{n} \u0646\u062A\u0627\u0626\u062C', '{n} \u0646\u062A\u064A\u062C\u0629\u064B', '{n} \u0646\u062A\u064A\u062C\u0629'] };
@@ -986,7 +991,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
         grid.innerHTML = '';
         j.categories.forEach(function (c) {
           grid.appendChild(el('button', { class: 'cat' + (c.ours ? '' : ' empty'), on: { click: function () { go('#/cat/' + c.id); } } },
-            [el('b', { text: D(c.name) }), el('span', { text: TN('books', c.ours) })]));
+            [el('b', { text: CN(c.name) }), el('span', { text: TN('books', c.ours) })]));
         });
       }).catch(function () { errorView(grid, load); });
     }
@@ -1154,7 +1159,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
     function loadPage(offset) {
       return api('categories/' + id + '/books?offset=' + offset + '&limit=100').then(function (j) {
         if (dead) return;
-        title.textContent = D(j.category.name); document.title = D(j.category.name) + ' - ' + T('app_title');
+        title.textContent = CN(j.category.name); document.title = CN(j.category.name) + ' - ' + T('app_title');
         all = all.concat(C.prepBooks(j.books));
         refresh();
         if (offset + j.books.length < j.total && j.books.length) return loadPage(offset + j.books.length);

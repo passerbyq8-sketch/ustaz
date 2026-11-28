@@ -1020,7 +1020,7 @@ const MEM = {
   TILE: 'memorize',                 // data-ezik-home-module on the memorizer tile
   START_BTN: 'ابدأ',
   RECITE_START: 'ابدأ التسميع',
-  MODE_RECITE: 'سمِّعني',
+  MODE_RECITE: 'سمعلي',
   NO_CONSENT: 'التسميع الصوتي غير مفعّل لأن مشاركة الصوت مع خدمات التعرف على الكلام لم تتم الموافقة عليها.',
 };
 
