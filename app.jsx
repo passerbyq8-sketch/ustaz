@@ -12812,6 +12812,24 @@ const TASBIH_TARGET_MAX = 999;
 const TASBIH_TARGET_DEFAULT = 33;
 // SECTIONS FIX 09-3 (28 Nov 2026): the target field is drawn in the reader's digits, so what it hands back is
 // read in any of the three digit systems.
+// SECTIONS FIX 09-1 (28 Nov 2026): the count, the target and its switch outlive the screen, so a reader who opens the
+// log or steps out to the menu comes back to the number left there. They are kept with the selection they were counted
+// against; another selection, or the start-again press, begins at zero as before. Device-only, like the selection.
+const TASBIH_COUNT_KEY = 'ezik_tasbih_count_v1';
+function tasbihCountRead(ids) {
+  const blank = { count: 0, target: TASBIH_TARGET_DEFAULT, targetOpen: false };
+  try {
+    const r = JSON.parse(localStorage.getItem(TASBIH_COUNT_KEY) || 'null');
+    if (!r || typeof r !== 'object' || r.ids !== (ids || []).join(',')) return blank;
+    const target = Number.isInteger(r.target) && r.target >= TASBIH_TARGET_MIN && r.target <= TASBIH_TARGET_MAX ? r.target : TASBIH_TARGET_DEFAULT;
+    const count = Number.isInteger(r.count) && r.count >= 0 && r.count < 10000000 ? r.count : 0;
+    const open = r.targetOpen === true;
+    return { count: open ? Math.min(count, target) : count, target: target, targetOpen: open };
+  } catch (e) { return blank; }
+}
+function tasbihCountWrite(ids, count, target, targetOpen) {
+  try { localStorage.setItem(TASBIH_COUNT_KEY, JSON.stringify({ ids: (ids || []).join(','), count: count, target: target, targetOpen: !!targetOpen })); } catch (e) {}
+}
 function tasbihLatinDigits(v) { return String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06F0)); }
 // The log is a list of DAYS and nothing else -- no count, no dhikr, no time. It is capped so that
 // a device used every day for a lifetime cannot grow an unbounded record, and the cap drops the
@@ -13046,10 +13064,13 @@ function EzikTasbihSection({ onClose, onOpenLog }) {
   // zero whenever the selection changes, because a number counted against one selection does not
   // belong to another.
   const [ids, setIds] = useState(() => readTasbihSession().ids);
-  const [count, setCount] = useState(0);
+  // SECTIONS FIX 09-1: the count, the target and its switch come back as they were left (tasbihCountRead).
+  const [saved0] = useState(() => tasbihCountRead(readTasbihSession().ids));
+  const [count, setCount] = useState(saved0.count);
   // THE TARGET IS SHUT UNTIL THE READER OPENS IT, and while it is shut there is NO CEILING at all.
-  const [targetOpen, setTargetOpen] = useState(false);
-  const [target, setTarget] = useState(TASBIH_TARGET_DEFAULT);
+  const [targetOpen, setTargetOpen] = useState(saved0.targetOpen);
+  const [target, setTarget] = useState(saved0.target);
+  useEffect(() => { tasbihCountWrite(ids, count, target, targetOpen); }, [ids, count, target, targetOpen]);
   // The press. Movement only -- it changes no count and reads no store.
   const [pressed, setPressed] = useState(false);
   // R3 -- THE PICKER IS COLLAPSED ON EVERY MOUNT. The owner tried the open list and ruled it wrong
@@ -13222,6 +13243,7 @@ function EzikTasbihLog({ onClose }) {
     <EzShell title={ezT('tasbih.log.title')} onBack={onClose} backLabel={ezT('tasbih.log.back')}>
       <EzShellGroup title={ezT('tasbih.log.title')}>
         {days.length === 0 ? <div style={s.ezistCardSub}>{ezT('tasbih.log.empty')}</div> : null}
+        <div style={s.ezistCardSub}>{ezT('tasbih.log.note')}</div>{/* SECTIONS FIX 09-1: what a row of this log is */}
         {days.map((d) => (
           <div key={d} style={s.ezwidPanelRow}>
             <span style={s.ezwidPanelName}>{toArabicDigits(d)}</span>
@@ -15933,6 +15955,28 @@ function ezikArticleRows(items) {
 // is nothing here" when the network died is a lie the application would be telling on its own
 // behalf. `ok:false` covers a status other than 200, an unreadable body, a cut connection and the
 // timeout alike; the server's own error text never reaches this screen and could not be printed.
+// SECTIONS FIX 14-1 / 15-1 (28 Nov 2026): the last list (with its pieces) that arrived for a section is kept on the
+// device, so a reader with no network still reads what was already fetched -- and the section says it is that copy.
+// The worker never stores /api/ answers, so this is the client's own copy. One key, every section under it, capped.
+const EZIK_ART_CACHE_KEY = 'ezik_articles_cache_v1';
+const EZIK_ART_CACHE_MAX = 400000;
+function ezikArtCacheRead(section) {
+  try {
+    const all = JSON.parse(localStorage.getItem(EZIK_ART_CACHE_KEY) || 'null');
+    const rows = all && typeof all === 'object' && !Array.isArray(all) ? all[section] : null;
+    return Array.isArray(rows) ? rows.filter((r) => r && typeof r === 'object' && typeof r.slug === 'string' && typeof r.title === 'string') : [];
+  } catch (e) { return []; }
+}
+function ezikArtCacheWrite(section, rows) {
+  try {
+    let all = null;
+    try { all = JSON.parse(localStorage.getItem(EZIK_ART_CACHE_KEY) || 'null'); } catch (e) { all = null; }
+    if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
+    all[section] = Array.isArray(rows) ? rows : [];
+    const text = JSON.stringify(all);
+    if (text.length <= EZIK_ART_CACHE_MAX) localStorage.setItem(EZIK_ART_CACHE_KEY, text);
+  } catch (e) {}
+}
 async function ezikArticlesFetchList(section, signal) {
   try {
     const url = EZIK_ART_LIST_ROUTE + '?section=' + encodeURIComponent(section)
@@ -16213,6 +16257,7 @@ function EzikArticlesSection({ section, title, onHome }) {
   const [grant, setGrant] = useState(null);
   const listAbortRef = useRef(null);
   const grantAbortRef = useRef(null);
+  const [offlineCopy, setOfflineCopy] = useState(false);   // SECTIONS FIX 14-1: the list on screen is the kept copy
 
   const load = () => {
     if (listAbortRef.current) { try { listAbortRef.current.abort(); } catch (e) {} }
@@ -16226,11 +16271,16 @@ function EzikArticlesSection({ section, title, onHome }) {
       listAbortRef.current = null;
       // DEFECT 5 + 6 (item 88): the reason chooses the sentence, and nothing else does.
       if (!outcome.ok) {
+        // SECTIONS FIX 14-1: a failed load shows the kept copy when there is one, and says so; it is not marked seen.
+        const kept = ezikArtCacheRead(section);
+        if (kept.length) { setRows(kept); setOfflineCopy(true); setState(EZIK_ART_DONE); return; }
         setRows([]);
         setState(outcome.why === 'throttled' ? EZIK_ART_THROTTLED : EZIK_ART_FAILED);
         return;
       }
       setRows(outcome.rows);
+      setOfflineCopy(false);
+      ezikArtCacheWrite(section, outcome.rows);
       setState(EZIK_ART_DONE);
       // F5: OPENING THE SECTION MARKS IT SEEN, and it is marked from the page the reader is
       // actually looking at rather than from a second request. A FAILED load never reaches this
@@ -16371,6 +16421,7 @@ function EzikArticlesSection({ section, title, onHome }) {
 
       {/* STATE 4 of 4: the section has published writing in it. Newest first -- and that order is
           the STORE'S, read off a sorted index, never re-sorted here. */}
+      {state === EZIK_ART_DONE && rows.length > 0 && offlineCopy ? <div style={s.ezistCardSub} role="status">{ezT('articles.offlineCopy')}</div> : null}
       {state === EZIK_ART_DONE && rows.length > 0 ? (
         <section style={s.artList} aria-label={ezT('articles.listAria')}>
           {rows.map((row) => (
@@ -19046,7 +19097,7 @@ const A2_STOP   = 'إيقاف';
 const a2Repeat = (n) => 'تُقال ' + toArabicDigits(n) + ' مرّات';
 // A module-level COPY of the V1 search normaliser, so V2 filters identically without reaching
 // into V1's closure and without V1 changing. Same replacements, same order, same result.
-const adhkarNormAr = (str) => String(str || '')
+const adhkarNormAr = (str) => String(str || '').normalize('NFKC')   // SECTIONS FIX 08-1: presentation-form letters fold first
   .replace(/[ؐ-ًؚ-ٰٟ]/g, '')
   .replace(/[أإآ]/g, 'ا')
   .replace(/ى/g, 'ي')
@@ -19645,7 +19696,7 @@ function AdhkarScreenV1({ onBack }) {
     loadAdhkar().then((db) => { if (alive) setCats(db.categories || []); }).catch(() => { if (alive) setCats([]); });
     return () => { alive = false; };
   }, []);
-  const normAr = (s) => String(s || '')
+  const normAr = (s) => String(s || '').normalize('NFKC')   // SECTIONS FIX 08-1
     .replace(/[\u0610-\u061A\u064B-\u065F\u0670]/g, '')
     .replace(/[\u0623\u0625\u0622]/g, '\u0627')
     .replace(/\u0649/g, '\u064A')
@@ -21031,7 +21082,8 @@ function ezikBackTarget(cur, sheetOrigin) {
   // Home is the root of the feature sections. Leaving home is the platform-level exit the app
   // has always had -- the entry underneath home is the chat the app booted into -- so this line
   // preserves that behaviour and invents no loop.
-  if (cur === 'home') return 'chat';
+  // SECTIONS FIX 17-1: without the AI consent the chat is the locked notice, so home is the root and has no parent.
+  if (cur === 'home') { try { if (aiConsentStatus() !== EZ_AI_CONSENT_GRANTED) return null; } catch (e) {} return 'chat'; }
   // A sheet returns to the screen that opened it, and to home when nothing valid was recorded.
   // S90: الإعدادات is itself an opener now -- the التحكم row opens the PIN gate from inside it --
   // so it joins the openers a sheet may be sent back to. A sheet is never sent back to itself.
@@ -21814,6 +21866,7 @@ let ezTourSeenMemory = false;
 function ezTourSeen() {
   try { return ezTourSeenMemory || window.localStorage.getItem(EZ_TOUR_SEEN) === '1'; } catch (_) { return ezTourSeenMemory; }
 }
+function ezTourNoConsent() { try { return aiConsentStatus() !== EZ_AI_CONSENT_GRANTED; } catch (_) { return false; } }
 function ezTourMarkSeen() {
   ezTourSeenMemory = true;
   try { window.localStorage.setItem(EZ_TOUR_SEEN, '1'); } catch (_) {}
@@ -21844,7 +21897,8 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
   const boot = useRef(null), origin = useRef('chat'), focus = useRef(null);
   const scroll = useRef(null), restoring = useRef(false);
   if (!boot.current) boot.current = { held: ezTourBootHeld(), previous: screen, left: false };
-  const close = () => { ezTourMarkSeen(); restoring.current = true; setTour(null); setScreen(origin.current); setTimeout(() => { try { focus.current?.focus({ preventScroll: true }); } catch (_) {} }, 0); };
+  // SECTIONS FIX 17-2: closing never lands a reader without the AI consent on the locked notice.
+  const close = () => { ezTourMarkSeen(); restoring.current = true; setTour(null); setScreen(origin.current === 'chat' && ezTourNoConsent() ? 'home' : origin.current); setTimeout(() => { try { focus.current?.focus({ preventScroll: true }); } catch (_) {} }, 0); };
   const open = () => {
     origin.current = screen; focus.current = document.activeElement;
     scroll.current = chat.area.current?.scrollTop ?? null;
@@ -21861,7 +21915,8 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     b.previous = screen;
     if (tour || !entering) return;
       const auth = EZIK_AUTH_PROOF_CLIENT?.state();
-      const blocked = ezikBackLayers.length > 0 || auth?.busy || auth?.pending ||
+      // SECTIONS FIX 17-2: without the AI consent the chat is the locked notice, which draws no tour, so the offer does not open.
+      const blocked = ezTourNoConsent() || ezikBackLayers.length > 0 || auth?.busy || auth?.pending ||
         document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], [data-panel-unavailable]');
       const active = b.deferred || chat.input.trim().length > 0 || chat.pin.current;
       if (ezTourCanAuto(screen, b.held, ezTourSeen(), blocked || active)) open();
@@ -22821,7 +22876,10 @@ function App() {
         // BATCH B, ITEM 1: the boot names the section it is restoring, so that section --
         // and only it -- can tell a reload apart from an ordinary walk-in.
         ezikResumeMarkEntered(ezikReadResume());
-        setScreen(ezikResumeScreen());   // D85: a returning profile also lands on the chat
+        // SECTIONS FIX 17-1 (28 Nov 2026): for a reader who has not granted the AI consent the chat is the locked
+        // local-mode notice, so the app opens on the menu instead, and the menu stands as the root of the history
+        // (replaced, not pushed): a back press from it does not lead to the notice. A restored section opens as before.
+        { const first = ezikResumeScreen(); if (first === 'chat' && aiConsentStatus() !== EZ_AI_CONSENT_GRANTED) { histReplaceRef.current = true; setScreen('home'); } else setScreen(first); }   // D85: a returning profile also lands on the chat
         if (bootIntent.kind === 'thread') openSavedChat(bootIntent.thread);   // ORDER-108D D2: the one conversation the library's note names
       } else {
         setScreen('onboarding');
@@ -25931,6 +25989,8 @@ function App() {
       // tools/delete-truth-measure.cjs say in full what each one is and why it goes.
       try { localStorage.removeItem(TASBIH_SESSION_KEY); } catch (e) {}
       try { localStorage.removeItem(TASBIH_LOG_KEY); } catch (e) {}
+      try { localStorage.removeItem(TASBIH_COUNT_KEY); } catch (e) {}   // SECTIONS FIX 09-1: the kept count goes with them
+      try { localStorage.removeItem(EZIK_ART_CACHE_KEY); } catch (e) {}   // SECTIONS FIX 14-1: and the kept articles
       // ITEM 96 -- THE DAY'S GOLD PRICE, on exactly the terms the two keys above go on. It holds
       // a calendar day, four prices a government published and the date line that came with
       // them, so it is not a record of the reader in the way a tasbih count is -- and it goes

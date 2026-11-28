@@ -35,7 +35,9 @@ import { EZIK_USER_AGENT } from '../lib/user-agent.js';
 
 // The one URL, written once. It is echoed back in the success body so that whoever reads the
 // response can go and check the number against the page it came from.
-export const GOLD_URL = 'https://www.moci.gov.kw/ar/nthm-lasaar/gold/';
+// SECTIONS FIX 16-1 (28 Nov 2026): the ministry moved its site under /MociSite/; the old address answers 404 (measured
+// 28 Nov 2026), and the day's prices are now drawn as cards (gold-card) with the date in a pill (gold-pill), no table.
+export const GOLD_URL = 'https://www.moci.gov.kw/MociSite/gold-prices/index.html';
 // Eight seconds, as the build order specifies. The ministry answered in well under one during
 // every measurement of this work; the budget is for the day it does not.
 export const GOLD_TIMEOUT_MS = 8000;
@@ -72,7 +74,7 @@ function goldText(fragment) {
 export function parseGoldPage(html) {
   const src = String(html || '');
   const table = /<table[^>]*id=["']gold_price["'][^>]*>([\s\S]*?)<\/table>/i.exec(src);
-  if (!table) return { ok: false, reason: 'table_missing' };
+  if (!table) return parseGoldCards(src);
   // The date the MINISTRY printed, raw. It is never parsed into a date object, never reformatted
   // and never replaced by a date this code computed: the line under the field has to be able to
   // say "the ministry last updated this on ..." and mean it, including on a day when the
@@ -104,6 +106,41 @@ export function parseGoldPage(html) {
     if (!Object.prototype.hasOwnProperty.call(prices, k)) return { ok: false, reason: 'karat_missing' };
   }
   return { ok: true, updated_text: updated, prices: prices };
+}
+
+/**
+ * SECTIONS FIX 16-1 -- THE PAGE AS THE MINISTRY DRAWS IT SINCE ITS MOVE: one card per karat, the karat in
+ * .gold-card__k and the price in .gold-card__v, and the day in the .gold-pill line. The same rules as the table:
+ * the label decides the karat, the price is kept character for character, and a partial parse is a failure.
+ * @param {string} src the ministry page
+ * @returns {{ok:true, updated_text:string, prices:Object}|{ok:false, reason:string}}
+ */
+export function parseGoldCards(src) {
+  const cards = String(src || '').split(/<div[^>]*class=["'][^"']*\bgold-card\b[^"']*["'][^>]*>/i).slice(1);
+  if (!cards.length) return { ok: false, reason: 'table_missing' };
+  const pill = /<p[^>]*class=["'][^"']*\bgold-pill\b[^"']*["'][^>]*>([\s\S]*?)<\/p>/i.exec(src);
+  if (!pill) return { ok: false, reason: 'date_missing' };
+  const updated = goldText(pill[1]);
+  if (!updated) return { ok: false, reason: 'date_missing' };
+  const prices = {};
+  for (const card of cards) {
+    const label = /class=["'][^"']*\bgold-card__k\b[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(card);
+    const value = /class=["'][^"']*\bgold-card__v\b[^"']*["'][^>]*>([\s\S]*?)<\//i.exec(card);
+    if (!label || !value) continue;
+    const digits = /[0-9]+/.exec(goldText(label[1]));
+    if (!digits || GOLD_KARATS.indexOf(digits[0]) === -1) continue;
+    if (Object.prototype.hasOwnProperty.call(prices, digits[0])) continue;
+    const cell = goldText(value[1]).split(' ')[0];
+    if (!PLAIN_DECIMAL.test(cell)) return { ok: false, reason: 'bad_price' };
+    prices[digits[0]] = cell;
+  }
+  for (const k of GOLD_KARATS) {
+    if (!Object.prototype.hasOwnProperty.call(prices, k)) return { ok: false, reason: 'karat_missing' };
+  }
+  // The pill reads "prices of <weekday> dd/mm/yyyy"; the calculator's line already says "last updated:", so what is kept
+  // is the date exactly as printed (the whole line when no date is in it).
+  const day = /[0-9]{1,2}\/[0-9]{1,2}\/[0-9]{4}/.exec(updated);
+  return { ok: true, updated_text: day ? day[0] : updated, prices: prices };
 }
 
 /**

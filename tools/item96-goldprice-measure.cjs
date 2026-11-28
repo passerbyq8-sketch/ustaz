@@ -301,7 +301,8 @@ const UPDATED = 'سبتمبر 11, 2026, 8:05 ص';
     // THE TIMEOUT IS EIGHT SECONDS, AS THE ORDER SPECIFIES, and it is read off the shipped
     // constant rather than off a comment about it.
     eq('the declared timeout is 8 seconds', API.GOLD_TIMEOUT_MS, 8000);
-    eq('the URL is the one the order names', API.GOLD_URL, 'https://www.moci.gov.kw/ar/nthm-lasaar/gold/');
+    // SECTIONS FIX 16-1 (28 Nov 2026): the ministry moved the page; the old address answers 404.
+    eq('the URL is the one the order names', API.GOLD_URL, 'https://www.moci.gov.kw/MociSite/gold-prices/index.html');
   }
 
   /* ===================== D. THE RESPONSE CONTRACT ===================== */

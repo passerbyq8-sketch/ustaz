@@ -471,6 +471,12 @@ const MUST_GO_ALREADY = [
   // device key is wiped by "delete all my data".
   { c: 'TASBIH_SESSION_KEY' },
   { c: 'TASBIH_LOG_KEY' },
+  // SECTIONS FIX 09-1 (28 Nov 2026) -- the tasbih's kept count, target and target switch, on the pair's own reasoning:
+  // a record of one reader, named by delete.html in neither language, erased by the button and asserted to stay erased.
+  { c: 'TASBIH_COUNT_KEY' },
+  // SECTIONS FIX 14-1 -- the last fetched articles kept on the device for reading without a network. Public pieces, but
+  // the copy is this device's, and every device key is wiped by "delete all my data" (the owner's standing rule).
+  { c: 'EZIK_ART_CACHE_KEY' },
   // ITEM 96 -- THE DAY'S GOLD PRICE. It is entered HERE, beside the tasbih pair and on their
   // reasoning: delete.html names it in neither language, so a MUST_GO_NEW entry would have had
   // to cite a clause that does not exist, and what makes an entry lawful in this list is that

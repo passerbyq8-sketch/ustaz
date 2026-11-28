@@ -1903,6 +1903,25 @@ async function partN() {
     LIVE.size === 0, 'contexts still live at the end: ' + LIVE.size);
 }
 
+/* ===================== known defect 6 (sections fix, 28 Nov 2026) ========= */
+// An unclosed @media (max-height:700px) in index.html (near line 1791) put every rule after it -- the language
+// picker's own CSS among them -- under that query, so the first-run language card and the Settings language list
+// were drawn as bare browser buttons on any screen taller than 700px. Every <style> block closes what it opens, and
+// the picker's rule stands at the top level, under no query.
+function partKd6() {
+  console.log('\n--- known defect 6: index.html style blocks close every brace ---');
+  const src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+  const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '');
+  const blocks = [...src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => bare(m[1]));
+  const bad = blocks.map((css, i) => { let d = 0, min = 0; for (const ch of css) { if (ch === '{') d++; else if (ch === '}') { d--; if (d < min) min = d; } } return (d !== 0 || min < 0) ? i + ':' + d : ''; }).filter(Boolean);
+  eq('every <style> block of index.html closes every brace it opens', bad.join(' '), '');
+  const first = blocks[0] || '';
+  const at = first.indexOf('.ezlang-wrap{');
+  let depth = 0;
+  for (const ch of first.slice(0, at < 0 ? 0 : at)) { if (ch === '{') depth++; else if (ch === '}') depth--; }
+  ok('...and the language picker\'s rule (.ezlang-wrap) stands at the top level, under no media query', at > 0 && depth === 0, 'at ' + at + ' depth ' + depth);
+}
+
 /* ===================== main ============================================== */
 (async function main() {
   console.log('=== i18n-ui-guard (S116) — ' + htmlFile + ' ===');
@@ -1915,6 +1934,7 @@ async function partN() {
   await partE();
   await partWorshipFailure();
   partF();
+  partKd6();
   await partN();
   console.log('');
   // The skipped count is stated on its own and never folded into the total. A run that could not
