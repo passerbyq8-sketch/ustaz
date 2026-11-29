@@ -116,7 +116,7 @@ const SEALED = {
   // appended (EA0F7962, 5412585 bytes, 11036 rows, 10819 live).
   'quest-data/kunuz-bank-3147.js': '28a209a0c869bd925844cf2ab7e5f7d41a0f03bebf7c8335a0c38033ca362522',
   'quran-uthmani.json': 'd4fd1a1507f70a4261789eaec8380750cd0f65f4d641f6df2ef6334b18c6877b',
-  'adhkar.json': '0381ad80b750fdcf31ec28a9d7adc137aebadad4675e5a82b9805b9c8c6b77f0',
+  'adhkar.json': '73d41deddfbb835bca99ceef484776ab9982d1213a8b11160e5d2d6b95ef1b28',
   'mushaf-layout.json': 'ea9223ef7f18b5d933ce1c87cbebabc5d78f1ec0e8ac9714260f9dee6d571351',
   // D09: these two are sealed on LF BYTES. They were sealed on this machine's CRLF
   // working copy (manifest 549 b / sw 5044 b) while git stored LF (533 b / 4944 b), so
@@ -2107,7 +2107,7 @@ const SEALED = {
   // 2026-11-28 ITEM 38 ADDENDUM 2 (side/mushaf38, ship prep): reserved ezik-v151 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v150 -> ezik-v151; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged (core-bytes MATCH 3940631). THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 3 (side/mushaf38, the empty band above the page in the store app): only the mushaf-lab ?v= pair moved, 8 -> 9; CACHE stays ezik-v151 (the session sets the release cache); CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 4 (side/mushaf38, ship of the top-band fix): reserved ezik-v152 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v151 -> ezik-v152; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
-  'sw.js': '0b5e35696291edc804b81dd5d7663dc35268837808dc7d0588c01221f4151f25',
+  'sw.js': '84abf6717d870ed640bf4f9a125190daa3838c73ad358e947ece22a521329370',
 };
 
 // ---------------------------------------------------------------------------
@@ -3317,7 +3317,7 @@ async function compare(bankPath) {
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
-      { n: 177374, of: 'adhkar.json' },
+      { n: 177310, of: 'adhkar.json' },
       // The owner's split of category 27, precached beside adhkar.json since the ship round.
       { n: 7182, of: 'adhkar-split-27.json' },
       // ITEM 2. The two corpora that joined CORE on 2026-09-13 -- the forty and the daily verse's
