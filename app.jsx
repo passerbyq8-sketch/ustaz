@@ -17229,11 +17229,42 @@ const DIMA_URL = '/dima/dima-v1.json';
 // a reference is printed (sourceLabel). Keyed by the item id AND the stored number, so a corrected
 // base file (or any other item) prints exactly what it stores. l01 «كلمتان خفيفتان على اللسان» is
 // Sahih al-Bukhari 6406 (6405 is «من قال سبحان الله وبحمده في يوم مائة مرة», item l05).
-const DIMA_REF_ERRATA = { l01: { from: '6405', to: '6406' } };
+// SECTIONS FIX7 D7 (29 Nov 2026): the base file itself was corrected in sections fix6 (17 references, each verified),
+// so on fresh data every line of the table is a no-op. What still holds an old number is a day ALREADY SHOWN on a
+// device: its frozen record keeps the whole item (presented[day].snapshot), old number included, and
+// dimaResolveForDate returns it as stored. So the table names all 17 -- each by its ENTRY and its OLD value together,
+// never by the value alone: l05 keeps its 6405, and day 8's jawarih keeps its 54 (another book). A lisan item carries
+// its own id. An item of the base file's days carries none, so dimaEntryNamed gives it the name the packs give theirs,
+// <dayId>.<slot> (dimaPackValid) -- for this table only; the stored snapshot is not written. The closing line is drawn
+// from the live file and prints no number: its entry stands for the day one is printed there.
+const DIMA_REF_ERRATA = {
+  l01: { from: '6405', to: '6406' },
+  l03: { from: '406', to: '408' },
+  l06: { from: '3292', to: '3293' },
+  l08: { from: '2136', to: '2137' },
+  'dima.regular.003.qalb': { from: '14', to: '15' },
+  'dima.regular.003.jawarih': { from: '5985', to: '5986' },
+  'dima.regular.004.jawarih': { from: '1415', to: '1417' },
+  'dima.regular.005.qalb': { from: '2732', to: '2733' },
+  'dima.regular.011.qalb': { from: '7403', to: '7405' },
+  'dima.regular.024.jawarih': { from: '1917', to: '1918' },
+  'dima.regular.026.jawarih': { from: '5016', to: '5017' },
+  'dima.regular.027.qalb': { from: '2754', to: '2755' },
+  'dima.regular.028.jawarih': { from: '54', to: '56' },
+  'dima.regular.030.qalb': { from: '6463', to: '6464' },
+  'dima.regular.030.jawarih': { from: '1969', to: '1970' },
+  lf: { from: '406', to: '408' },
+  'dima.closing': { from: '6463', to: '6464' },
+};
 function dimaRefShown(item) {
   const ref = (item && item.verified) || {};
   const fix = item && DIMA_REF_ERRATA[item.id];
   return fix && String(ref.ref) === fix.from ? fix.to : ref.ref;
+}
+function dimaEntryNamed(record, item) {
+  if (!item || item.id || !record || record.packId !== 'dima-regular-001' || typeof record.dayId !== 'string' || !record.snapshot) return item;
+  const slot = record.snapshot.qalb === item ? 'qalb' : record.snapshot.jawarih === item ? 'jawarih' : '';
+  return slot ? Object.assign({}, item, { id: record.dayId + '.' + slot }) : item;
 }
 const DIMA_SLOTS = ['fajr30', 'duha', 'asr', 'isha'];
 let __dimaData = null;
@@ -17758,7 +17789,7 @@ function EzikDimaSection({ onBack }) {
     if (!item) return '';
     const ref = item.verified || {};
     if (Number.isInteger(ref.surah) && Number.isInteger(ref.ayah)) return ezT('dima.quran') + '·' + dayNum(ref.surah) + ':' + dayNum(ref.ayah);
-    if (ref.book && ref.ref) return ref.book + ' · ' + dayNum(dimaRefShown(item));   // SECTIONS FIX 01-4: the reader's digits
+    if (ref.book && ref.ref) return ref.book + ' · ' + dayNum(dimaRefShown(dimaEntryNamed(resolved, item)));   // SECTIONS FIX 01-4: the reader's digits; FIX7 D7: the entry named for the errata
     return item.src || '';
   };
   const header = <header className="dimaHeader">

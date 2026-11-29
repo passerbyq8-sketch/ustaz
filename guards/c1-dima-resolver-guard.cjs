@@ -11,6 +11,55 @@ function fixture(code=core){const disk=new Map();let failWrite=false,failRead=fa
  window:{dispatchEvent:()=>{}},CustomEvent:class{},data:clone(data)};
  const context=vm.createContext(scope);vm.runInContext(code+'\n'+calendar,context);const read=s=>vm.runInContext(s,context);read('__dimaData = data;');
  return {scope,disk,read,context,failWrite:v=>failWrite=v,failRead:v=>failRead=v};}
+// SECTIONS FIX7 D7 -- A DAY ALREADY SHOWN KEEPS ITS WHOLE ITEM in presented[day].snapshot, old reference included. The 17
+// references corrected in dima-v1.json (sections fix6 C6) are named in DIMA_REF_ERRATA by ENTRY and OLD value together, so a
+// stored snapshot that still holds the old number shows the corrected one -- and nothing else moves: l05 keeps its 6405, day
+// 8's jawarih keeps its 54 (another book), an old number sitting in another entry is shown as stored, and fresh data reads
+// exactly as stored. Driven through the label's own path: the day's record (dimaResolveForDate), the entry named
+// (dimaEntryNamed), the reference shown (dimaRefShown).
+const FIX7=[['lisan.0','6405','6406'],['lisan.2','406','408'],['lisan.5','3292','3293'],['lisan.7','2136','2137'],['days.2.qalb','14','15'],['days.2.jawarih','5985','5986'],['days.3.jawarih','1415','1417'],['days.4.qalb','2732','2733'],['days.10.qalb','7403','7405'],['days.23.jawarih','1917','1918'],['days.25.jawarih','5016','5017'],['days.26.qalb','2754','2755'],['days.27.jawarih','54','56'],['days.29.qalb','6463','6464'],['days.29.jawarih','1969','1970'],['overrides.friday.lisan','406','408'],['closing','6463','6464']];
+// the mutant of these scenes: the table matched by the VALUE alone
+const byValue7=core.replace('const fix = item && DIMA_REF_ERRATA[item.id];','const fix = item && Object.values(DIMA_REF_ERRATA).find(function (x) { return x.from === String(ref.ref); });');
+async function errata7(code){let n=0;const f=fixture(code);const get=async p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
+ f.read('hijriForCivilDay = () => ({y:1448,m:2,d:20,by:"fixture",offset:0});');
+ const MON=new Date(2026,0,5,12),FRI=new Date(2026,0,9,12);assert.equal(MON.getDay(),1);assert.equal(FRI.getDay(),5);
+ const legacy=f.read('dimaLegacyCatalog(data)');
+ // the record of day `index` on `date`; with `old`, that day was ALREADY SHOWN and its frozen snapshot holds the old number
+ const at=(cat,date,index,slot,old)=>{f.scope.cat=cat;f.scope.date=date;f.scope.state={startDate:f.read('dimaDateKey(dimaDateAdd(date, 1 - '+index+'))'),log:{},notify:{on:false,slot:'duha'},notifySeen:true,presented:{}};
+  if(old!==undefined){const rec=clone(f.read('dimaResolveForDate(state,date,cat)'));rec.snapshot[slot].verified.ref=old;f.scope.state.presented[rec.civilDate]=rec;}
+  const r=f.read('dimaResolveForDate(state,date,cat)');f.scope.r=r;f.scope.item=r.snapshot[slot];
+  return {record:r,item:r.snapshot[slot],stored:(r.snapshot[slot].verified||{}).ref,shown:f.read('dimaRefShown(dimaEntryNamed(r, item))'),named:f.read('dimaEntryNamed(r, item)')};};
+ const where=p=>{let m;if((m=/^lisan\.(\d+)$/.exec(p)))return [MON,+m[1]+1,'lisan'];if((m=/^days\.(\d+)\.(qalb|jawarih)$/.exec(p)))return [MON,+m[1]+1,m[2]];if(p==='overrides.friday.lisan')return [FRI,1,'lisan'];return null;};
+ assert.equal(FIX7.length,17);assert.equal(Object.keys(f.read('DIMA_REF_ERRATA')).length,17);n++;
+ for(const [p,old,now] of FIX7){const w=where(p);
+  if(!w){ // the closing: drawn from the live file, never part of a snapshot, and the page prints its `src`, which holds no number
+   assert.equal(p,'closing');assert.equal(data.closing.verified.ref,now);
+   f.scope.c=Object.assign(clone(data.closing),{id:'dima.closing'});assert.equal(f.read('dimaRefShown(c)'),now);                 // as stored
+   f.scope.c.verified.ref=old;assert.equal(f.read('dimaRefShown(c)'),now);                                                     // an old copy, named: the corrected number
+   delete f.scope.c.id;assert.equal(f.read('dimaRefShown(c)'),old);                                                            // not named: never by the value alone
+   assert(source.includes('{data.closing.text}<small>{data.closing.src}</small>'));assert(!/[0-9\u0660-\u0669]/.test(data.closing.src));
+   assert(!('closing' in at(legacy,MON,30,'qalb').record.snapshot));n++;continue;}
+  const fresh=at(legacy,w[0],w[1],w[2]);assert.equal(fresh.stored,now);assert.equal(fresh.shown,now);                          // fresh data: shown as stored
+  const was=at(legacy,w[0],w[1],w[2],old);assert.equal(was.stored,old);assert.equal(was.shown,now);                            // an old snapshot: the corrected number
+  assert.equal(was.item.verified.ref,old);                                                                                   // ...and the stored snapshot itself is not written
+  if(p==='overrides.friday.lisan'){assert.equal(was.record.packId,'dima-friday-001');assert.equal(was.item.id,'lf');}
+  else if(w[2]==='lisan')assert.equal(was.item.id,'l'+String(w[1]).padStart(2,'0'));
+  else{assert(!('id' in was.item));assert.equal(was.named.id,'dima.regular.'+String(w[1]).padStart(3,'0')+'.'+w[2]);}
+  n++;}
+ // l05 keeps its 6405 -- the same book and the same number l01 held wrongly
+ const l05=at(legacy,MON,5,'lisan');assert.equal(l05.item.id,'l05');assert.equal(l05.stored,'6405');assert.equal(l05.shown,'6405');n++;
+ // day 8's jawarih keeps its 54: the old number of day 28's jawarih, in another book, in another entry
+ const d8=at(legacy,MON,8,'jawarih');assert.equal(d8.stored,'54');assert.equal(d8.shown,'54');assert.notEqual(d8.item.verified.book,data.days[27].jawarih.verified.book);n++;
+ // never by the value alone: one entry's old number sitting in ANOTHER entry's snapshot is shown as stored
+ assert.equal(at(legacy,MON,7,'qalb','14').shown,'14');assert.equal(at(legacy,MON,3,'jawarih','14').shown,'14');assert.equal(at(legacy,MON,6,'lisan','406').shown,'406');n++;
+ // fresh data, every place of every day of the base file and of Friday: shown exactly as stored
+ let seen=0;for(let i=1;i<=30;i++)for(const slot of ['lisan','qalb','jawarih']){const x=at(legacy,MON,i,slot);if(x.stored!==undefined){assert.equal(x.shown,x.stored);seen++;}}
+ for(const slot of ['lisan','qalb','jawarih']){const x=at(legacy,FRI,1,slot);if(x.stored!==undefined){assert.equal(x.shown,x.stored);seen++;}}
+ assert(seen>=45);n++;
+ // an item that carries its own id (a pack day) is handed on as it is
+ const real=await f.read('dimaBuildCatalog')(data,manifest,get);assert.equal(real.regular.length,90);
+ const pack=at(real,MON,33,'qalb');assert.equal(pack.record.legacy,false);assert.equal(pack.item.id,'dima.regular.033.qalb');assert.equal(pack.named,pack.item);assert.equal(pack.shown,pack.stored);n++;
+ return n;}
 async function verify(code){let n=0;const f=fixture(code);const get=async p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
  const real90=await f.read('dimaBuildCatalog')(data,manifest,get);assert.equal(real90.regular.length,90);n++;
  f.scope.real90=real90;f.scope.date=new Date(2026,0,5,12);f.read('hijriForCivilDay = () => ({y:1448,m:2,d:20,by:"fixture",offset:0});');
@@ -51,7 +100,8 @@ async function verify(code){let n=0;const f=fixture(code);const get=async p=>JSO
  const dates=fixture(code);for(const off of [-2,0,2]){dates.disk.set('ezik_hijri_offset_v1',String(off));const h=dates.read('hijriForCivilDay(2026,3,18,readHijriOffset())');assert.equal(h.offset,off);assert.equal(h.by,'islamic-umalqura');n++;}
  dates.scope.Intl={};assert.equal(dates.read('hijriForCivilDay(2026,3,18,0).by'),'tabular-civil-IIa');n++;
  assert.equal(dates.read('dimaIndexForDate("2026-03-07",new Date(2026,2,9,12))'),3);assert.equal(dates.read('dimaIndexForDate("2026-10-31",new Date(2026,10,2,12))'),3);assert.equal(dates.read('dimaDateKey(dimaCivilDate(new Date("2026-11-05T02:00:00Z")))'),'2026-11-04');assert.equal(dates.read('dimaValidDayKey("2026-02-30")'),false);n++;
+ n+=await errata7(code);
  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'dima/dima-v1.json'))).digest('hex'),'371433227a7679dcd5a90dbb2fe93fffc0e9ac2d1e7093a3dbefe3bafae5cf48');return n;
 }
 const mutant=core.replace('if (dimaPresentationValid(frozen, key)) return frozen;','if (false) return frozen;');assert.notEqual(mutant,core);
-(async()=>{if(process.argv.includes('--mutant')){await verify(mutant);return;}const n=await verify(core);await assert.rejects(()=>verify(mutant),assert.AssertionError);console.log('PASS B10 resolver: '+n+' cases; 30/60/90 days, seasons, Friday, frozen snapshots, v1/v2 migration, offline/storage faults, UTC civil progress, prayer timezone and shared Hijri calendar.');})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{if(process.argv.includes('--mutant')){await verify(mutant);return;}const n=await verify(core);await assert.rejects(()=>verify(mutant),assert.AssertionError);assert.notEqual(byValue7,core);await assert.rejects(()=>errata7(byValue7),assert.AssertionError);console.log('PASS B10 resolver: '+n+' cases; 30/60/90 days, seasons, Friday, frozen snapshots, v1/v2 migration, offline/storage faults, UTC civil progress, prayer timezone and shared Hijri calendar.');})().catch(e=>{console.error(e);process.exitCode=1;});

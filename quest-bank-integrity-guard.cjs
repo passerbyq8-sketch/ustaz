@@ -2107,7 +2107,7 @@ const SEALED = {
   // 2026-11-28 ITEM 38 ADDENDUM 2 (side/mushaf38, ship prep): reserved ezik-v151 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v150 -> ezik-v151; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged (core-bytes MATCH 3940631). THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 3 (side/mushaf38, the empty band above the page in the store app): only the mushaf-lab ?v= pair moved, 8 -> 9; CACHE stays ezik-v151 (the session sets the release cache); CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 4 (side/mushaf38, ship of the top-band fix): reserved ezik-v152 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v151 -> ezik-v152; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
-  'sw.js': '84abf6717d870ed640bf4f9a125190daa3838c73ad358e947ece22a521329370',
+  'sw.js': '4cd8c0c0ad4c4e61d31a23ae1397cbb190798840b612b0153032f8d8a41d9c07',
 };
 
 // ---------------------------------------------------------------------------
@@ -3313,7 +3313,7 @@ async function compare(bankPath) {
       { n: 10584, of: 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 2754823, of: 'app.js' },
+      { n: 2756802, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
