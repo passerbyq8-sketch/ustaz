@@ -443,7 +443,8 @@ eq('the feature adds no new `screen` value',
 // reference rather than a quantity.
 console.log('\n=== D. THE SAME NUMBERS, IN ARABIC ===');
 eq('the battery ran in English', grab('ezLangGet()'), 'en');
-const toAr = (w) => w.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+// SECTIONS FIX 16-2 (the owner, 28 Nov 2026): an Arabic-Indic figure carries the Arabic decimal separator U+066B, as the memoriser writes it.
+const toAr = (w) => w.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace(/\./g, '\u066B');
 flush('function(){ ezLangSet("ar"); }');
 render();
 eq('...and the interface is now Arabic', grab('ezLangGet()'), 'ar');
