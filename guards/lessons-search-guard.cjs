@@ -1094,7 +1094,10 @@ const mentionsToken = (value) => serialize(value).includes(FIXTURE_TOKEN);
     (browseCode.match(/[؀-ۿ]+/g) || []).length + ' run(s)');
   const BROWSE_TECHNICAL = ['', '/api/lessons-browse', 'scholars', 'series', 'lessons',
     'loading', 'ready', 'failed', 'ar', 'string', 'object', 'number', 'POST', 'Content-Type',
-    'application/json', '0.2s', '0.4s'];
+    'application/json', '0.2s', '0.4s',
+    // SECTIONS FIX 12-2 (28 Nov 2026): the outside-link arrow glyph drawn after the dictionary word lessons.external
+    // -- a mark, not a word, so it is named here rather than put into every dictionary.
+    '↗'];
   const BROWSE_ATTRS = ['button', 'status', 'polite', 'alert', 'ezhome-focus', '_blank',
     'noopener noreferrer'];
   const literalsIn = (code, quote) => [...new Set(
