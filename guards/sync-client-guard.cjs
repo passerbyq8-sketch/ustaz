@@ -16,6 +16,9 @@
 //   C  closed switch: the engine sends nothing beyond one status question, writes nothing
 //   N  sections fix4: an answer that arrives after more taps never lowers a count (adhkar, tasbih log, zero, new day,
 //      flush); a pull is still written as it comes (the delete-all pin)
+//   S  sections fix5: an own answer never undoes a change made while it was on its way (kv, note, a counter's text
+//      leaf, the adhkar chain, a khatmah mark, the prayer method, reading preferences, favourites, a conversation's pin
+//      and its deletion by hand, a memorizer preference); a record not changed after sending takes the answer (pin)
 //
 // Usage: node guards/sync-client-guard.cjs        Exit 0 when every case holds.
 'use strict';
@@ -673,6 +676,151 @@ async function main() {
     await wb.api.cycle(); await settle();
     const held8 = (await pullAll(Wk.session))[AP];
     check('N8 PIN (unchanged on purpose): after a delete-all on device A, device B that changed nothing takes the account\'s 1 and pushes no 50 back', wiped === true && b50 === 50 && count(wb) === 1 && !pushedIds(wb, from).includes(AP) && held8 && held8.val.n['adhkar_sabah:16'] === 1, JSON.stringify({ wiped, b50, b: count(wb), sent: pushedIds(wb, from), held: held8 && held8.val }));
+  }
+
+  // ---------------------------------------------------------------- SECTIONS FIX5 C5: an own answer never undoes a newer change
+  // The answer to a push is what the server merged from what the device SENT. A record the reader changed after it was
+  // sent is newer than that answer: the answer used to be written over it and sealed as agreed, so the change never left
+  // the device (a setting or a place, a library note, a prayer mark, the adhkar chain, a khatmah mark, ...). Each scene
+  // below changes one record to A, lets the cycle send A, changes it to B while the answer is held back (the hook runs
+  // after the server merged and before the device reads the answer), then reads the device and, a cycle later, the account.
+  // S1  a kv: position (the last mushaf page) changed while its push is on its way survives the answer
+  // S2  ...and the next cycle sends it: the account holds the newer page
+  // S3  a library note (note:) changed while its push is on its way survives the answer
+  // S4  ...and the next cycle sends it: the account holds the newer text
+  // S5  a prayer mark (a counter's text leaf) changed on -> late while its push is on its way stays late
+  // S6  ...and the next cycle sends it: the account holds late
+  // S7  the adhkar chain: today credited while yesterday's chain is on its way stays credited (one day, not two)
+  // S8  ...and the next cycle sends it: the account holds today and run 6
+  // S9  PIN (holds before the fix too): a record NOT changed after it was sent takes the answer exactly -- a setting sent
+  //     again with its old time loses to another device's newer value, and this device then holds that value
+  // S10 a khatmah mark moved while its push is on its way keeps the new place here and in the account
+  // S11 the prayer method (kv:prayer_calc) changed while its push is on its way survives, and goes up
+  // S12 the reading preferences (kv:reading_prefs) changed while their push is on its way survive, and go up
+  // S13 a favourite added while the favourites' push is on its way stays, and goes up
+  // S14 a conversation pinned while its push is on its way stays pinned, and goes up
+  // S15 a conversation deleted by hand while its push is on its way stays deleted, and its tombstone goes up
+  // S16 a memorizer preference (ctr:mem.prefs) changed while its push is on its way survives, and goes up
+  {
+    const Sk = await acct('67', 's@example.com');
+    const PROFILES = { name: '', age: 30, gender: null, birthYear: 1996, pid: 'pid-sent', createdAt: 's' };
+    const pullAll = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-sent-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const onPushAnswer = (d, hook) => { const real = d.window.fetch; d.window.fetch = async (url, init) => { const r = await real(url, init); const b = init && init.body ? JSON.parse(init.body) : {}; if (b.action === 'push' && hook) { const h = hook; hook = null; h(b); } return r; }; return () => { d.window.fetch = real; }; };
+    const run = (d, js) => vm.runInContext(js, d.ctx);
+    const pushedIds = (d, from) => d.requests.slice(from).filter((r) => r.action === 'push').reduce((a, r) => a.concat(r.ids), []);
+    // A to the device, a cycle that sends A, B while the answer is held back; then the answer lands.
+    const inFlight = async (d, toA, toB) => { toA(); let carried = null; const undo = onPushAnswer(d, (b) => { carried = (b.changes || []).map((c) => c.id); toB(); }); await d.api.cycle(); await settle(); undo(); return carried || []; };
+    const nextCycle = async (d) => { const from = d.requests.length; await d.api.cycle(); await settle(); return { sent: pushedIds(d, from), held: await pullAll(Sk.session) }; };
+    const msgs = (t) => JSON.stringify([{ role: 'user', content: t, timestamp: '2026-11-29T08:00:00.000Z' }, { role: 'assistant', content: 'reply ' + t, timestamp: '2026-11-29T08:00:05.000Z' }]);
+    let ds = makeDevice({ child_profile: JSON.stringify(PROFILES), ezik_auth_session_v1: Sk.json,
+      ezik_chats_v1: JSON.stringify([{ id: 's14', pk: 'pid-sent', title: 'pin me', pinned: false, at: 5 }, { id: 's15', pk: 'pid-sent', title: 'delete me', pinned: false, at: 6 }]),
+      ezik_chat_v1_s14: msgs('one'), ezik_chat_v1_s15: msgs('two') }, 'device-sent-1111');
+    await ds.api.cycle(); await settle();                                   // the first agreement: everything is up
+    const notes = () => ds.idb._dbs['ezik-library-v1'];
+
+    // S1, S2 -- kv:
+    const c1 = await inFlight(ds, () => run(ds, 'writeMushafLastPage(10, 2)'), () => run(ds, 'writeMushafLastPage(11, 2)'));
+    const kv1 = ds.local._data.mushaf_last_page_v1;
+    check('S1 a kv: position changed while its push is on its way survives the answer (sent page 10, turned to 11 meanwhile)', c1.includes('kv:mushaf_last_page_v1') && kv1 === JSON.stringify({ p: 11, s: 2 }), JSON.stringify({ carried: c1.includes('kv:mushaf_last_page_v1'), now: kv1 }));
+    const n2 = await nextCycle(ds);
+    check('S2 ...and the next cycle sends it: the account holds page 11', n2.sent.includes('kv:mushaf_last_page_v1') && n2.held['kv:mushaf_last_page_v1'] && n2.held['kv:mushaf_last_page_v1'].val === JSON.stringify({ p: 11, s: 2 }), JSON.stringify({ sent: n2.sent, held: n2.held['kv:mushaf_last_page_v1'] && n2.held['kv:mushaf_last_page_v1'].val }));
+
+    // S3, S4 -- note:
+    const c3 = await inFlight(ds, () => notes().set('s3-note', { id: 's3-note', book_id: 'FC-000001', text: 'note A', seq: 1 }), () => notes().set('s3-note', { id: 's3-note', book_id: 'FC-000001', text: 'note B', seq: 2 }));
+    await settle();
+    const nt3 = notes().get('s3-note');
+    check('S3 a library note changed while its push is on its way survives the answer', c3.includes('note:s3-note') && nt3 && nt3.text === 'note B', JSON.stringify({ carried: c3.includes('note:s3-note'), now: nt3 && nt3.text }));
+    const n4 = await nextCycle(ds);
+    check('S4 ...and the next cycle sends it: the account holds the newer text', n4.sent.includes('note:s3-note') && n4.held['note:s3-note'] && n4.held['note:s3-note'].val.text === 'note B', JSON.stringify({ sent: n4.sent, held: n4.held['note:s3-note'] && n4.held['note:s3-note'].val }));
+
+    // S5, S6 -- a counter's text leaf
+    const T = run(ds, 'tasbihDayKey()'), Y = run(ds, 'adhkarPrevDayKey(tasbihDayKey())');
+    const c5 = await inFlight(ds, () => run(ds, 'markPrayerLog(' + JSON.stringify(T) + ', "fajr", "on")'), () => run(ds, 'markPrayerLog(' + JSON.stringify(T) + ', "fajr", "late")'));
+    const pl5 = JSON.parse(ds.local._data.ezik_prayer_log_v1 || '{}')[T];
+    check('S5 a prayer mark changed on -> late while its push is on its way stays late', c5.includes('ctr:ezik_prayer_log_v1') && pl5 && pl5.fajr === 'late', JSON.stringify({ carried: c5.includes('ctr:ezik_prayer_log_v1'), now: pl5 }));
+    const n6 = await nextCycle(ds);
+    const h6 = n6.held['ctr:ezik_prayer_log_v1'];
+    check('S6 ...and the next cycle sends it: the account holds late', n6.sent.includes('ctr:ezik_prayer_log_v1') && h6 && h6.val[T] && h6.val[T].fajr === 'late', JSON.stringify({ sent: n6.sent, held: h6 && h6.val[T] }));
+
+    // S7, S8 -- the adhkar chain
+    const c7 = await inFlight(ds, () => ds.local.setItem('ezik_adhkar_streak_v1', JSON.stringify({ goal: 3, last: Y, run: 5 })), () => run(ds, 'markAdhkarDayMet(100)'));
+    const sk7 = run(ds, 'JSON.stringify(readAdhkarStreak())');
+    check('S7 the adhkar chain: today credited while yesterday\'s chain is on its way stays credited, once (run 6)', c7.includes('ctr:ezik_adhkar_streak_v1') && sk7 === JSON.stringify({ goal: 3, last: T, run: 6 }), JSON.stringify({ carried: c7.includes('ctr:ezik_adhkar_streak_v1'), now: sk7 }));
+    const n8 = await nextCycle(ds);                                       // no new completion in between: the sync alone
+    const h8 = n8.held['ctr:ezik_adhkar_streak_v1'];
+    check('S8 ...and the next cycle sends it: the account holds today and run 6', n8.sent.includes('ctr:ezik_adhkar_streak_v1') && h8 && h8.val.last === T && h8.val.run === 6 && run(ds, 'readAdhkarStreak().run') === 6, JSON.stringify({ sent: n8.sent, held: h8 && h8.val, here: run(ds, 'JSON.stringify(readAdhkarStreak())') }));
+
+    // S10 -- a khatmah mark (a stamp and a text in one slot)
+    const KH = (pg, s, a) => JSON.stringify({ 'pid-sent': { p: [], c: 0, m: [{ p: pg, s, l: '' }, null], t: {}, x: {}, r: 0, mk: { 0: { a, v: pg + '|' + s + '|' } } } });
+    const a10 = Date.now();
+    const c10 = await inFlight(ds, () => ds.local.setItem('ezik_khatmah_v1', KH(50, 2, a10)), () => ds.local.setItem('ezik_khatmah_v1', KH(60, 3, a10 + 5)));
+    const mk10 = (JSON.parse(ds.local._data.ezik_khatmah_v1)['pid-sent'].mk || {})['0'];
+    const n10 = await nextCycle(ds);
+    const h10 = n10.held['ctr:ezik_khatmah_v1'];
+    const hm10 = h10 && h10.val['pid-sent'] && h10.val['pid-sent'].mk && h10.val['pid-sent'].mk['0'];
+    check('S10 a khatmah mark moved while its push is on its way keeps the new place, here and in the account', c10.includes('ctr:ezik_khatmah_v1') && mk10 && mk10.v === '60|3|' && mk10.a === a10 + 5 && hm10 && hm10.v === '60|3|', JSON.stringify({ here: mk10, held: hm10 }));
+
+    // S11 -- the prayer method
+    const c11 = await inFlight(ds, () => ds.local.setItem('ezik_prayer_prefs_v1', JSON.stringify({ method: 'kuwait', asr: 'standard', off: {} })), () => ds.local.setItem('ezik_prayer_prefs_v1', JSON.stringify({ method: 'mwl', asr: 'standard', off: {} })));
+    const pr11 = JSON.parse(ds.local._data.ezik_prayer_prefs_v1).method;
+    const n11 = await nextCycle(ds);
+    check('S11 the prayer method changed while its push is on its way survives, and the next cycle sends it', c11.includes('kv:prayer_calc') && pr11 === 'mwl' && n11.held['kv:prayer_calc'] && n11.held['kv:prayer_calc'].val.method === 'mwl', JSON.stringify({ here: pr11, held: n11.held['kv:prayer_calc'] && n11.held['kv:prayer_calc'].val }));
+
+    // S12 -- the reading preferences
+    const c12 = await inFlight(ds, () => ds.local.setItem('ezik_reading_prefs_v1', JSON.stringify({ 'pid-sent': { fontSize: 'large' } })), () => ds.local.setItem('ezik_reading_prefs_v1', JSON.stringify({ 'pid-sent': { fontSize: 'xlarge' } })));
+    const rp12 = (JSON.parse(ds.local._data.ezik_reading_prefs_v1)['pid-sent'] || {}).fontSize;
+    const n12 = await nextCycle(ds);
+    check('S12 the reading preferences changed while their push is on its way survive, and the next cycle sends them', c12.includes('kv:reading_prefs') && rp12 === 'xlarge' && n12.held['kv:reading_prefs'] && n12.held['kv:reading_prefs'].val.fontSize === 'xlarge', JSON.stringify({ here: rp12, held: n12.held['kv:reading_prefs'] && n12.held['kv:reading_prefs'].val }));
+
+    // S13 -- the favourites
+    const F1 = { id: 'pid-sent-f1', pk: 'pid-sent', text: 'reply one', at: 1 }, F2 = { id: 'pid-sent-f2', pk: 'pid-sent', text: 'reply two', at: 2 };
+    const c13 = await inFlight(ds, () => ds.local.setItem('ezik_favorite_replies_v1', JSON.stringify([F1])), () => ds.local.setItem('ezik_favorite_replies_v1', JSON.stringify([F2, F1])));
+    const fv13 = JSON.parse(ds.local._data.ezik_favorite_replies_v1).map((r) => r.id).join(',');
+    const n13 = await nextCycle(ds);
+    const hf13 = n13.held['kv:favorites'];
+    check('S13 a favourite added while the favourites\' push is on its way stays, and the next cycle sends it', c13.includes('kv:favorites') && fv13 === 'pid-sent-f2,pid-sent-f1' && hf13 && Array.isArray(hf13.val) && hf13.val.length === 2, JSON.stringify({ here: fv13, held: hf13 && hf13.val && hf13.val.map((r) => r.id) }));
+
+    // S14 -- a conversation pinned
+    const c14 = await inFlight(ds, () => ds.local.setItem('ezik_chat_v1_s14', msgs('one more')), () => run(ds, 'ezikToggleChatPin("s14")'));
+    const row14 = JSON.parse(ds.local._data.ezik_chats_v1).find((r) => r.id === 's14');
+    const n14 = await nextCycle(ds);
+    const h14 = n14.held['chat:s14'];
+    check('S14 a conversation pinned while its push is on its way stays pinned, and the next cycle sends it', c14.includes('chat:s14') && row14 && row14.pinned === true && h14 && h14.val.pinned === true, JSON.stringify({ here: row14, held: h14 && { pinned: h14.val.pinned } }));
+
+    // S15 -- a conversation deleted by hand
+    const c15 = await inFlight(ds, () => ds.local.setItem('ezik_chat_v1_s15', msgs('two more')), () => ds.api.del('s15'));
+    const gone15 = !('ezik_chat_v1_s15' in ds.local._data) && !JSON.parse(ds.local._data.ezik_chats_v1).some((r) => r.id === 's15');
+    const n15 = await nextCycle(ds);
+    const h15 = n15.held['chat:s15'];
+    check('S15 a conversation deleted by hand while its push is on its way stays deleted, and its tombstone goes up', c15.includes('chat:s15') && gone15 && h15 && h15.del === true && !('ezik_chat_v1_s15' in ds.local._data), JSON.stringify({ goneAfterAnswer: gone15, held: h15 && { del: h15.del }, backNow: 'ezik_chat_v1_s15' in ds.local._data }));
+
+    // S16 -- a memorizer preference
+    const c16 = await inFlight(ds, () => ds.local.setItem('ezik_mem_prefs_v1', JSON.stringify({ mode: 'a' })), () => ds.local.setItem('ezik_mem_prefs_v1', JSON.stringify({ mode: 'b' })));
+    const mp16 = JSON.parse(ds.local._data.ezik_mem_prefs_v1).mode;
+    const n16 = await nextCycle(ds);
+    check('S16 a memorizer preference changed while its push is on its way survives, and the next cycle sends it', c16.includes('ctr:mem.prefs') && mp16 === 'b' && n16.held['ctr:mem.prefs'] && n16.held['ctr:mem.prefs'].val.mode === 'b', JSON.stringify({ here: mp16, held: n16.held['ctr:mem.prefs'] && n16.held['ctr:mem.prefs'].val }));
+
+    // S9 -- PIN: a record not changed after it was sent takes the answer (two devices)
+    const Pk = await acct('68', 'p@example.com');
+    let px = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILES, { pid: 'pid-pin-x' })), ezik_auth_session_v1: Pk.json }, 'device-pin-1111');
+    run(px, 'writeAdhkarPlace("adhkar_masa", 1)');
+    await px.api.cycle(); await settle();                                  // agreed: 1
+    run(px, 'writeAdhkarPlace("adhkar_masa", 2)');
+    const realX = px.window.fetch;
+    px.window.fetch = async (url, init) => { const b = init && init.body ? JSON.parse(init.body) : {}; if (b.action === 'push') return { ok: false, status: 503, json: async () => ({ ok: false, error: 'sync-unavailable' }) }; return realX(url, init); };
+    const failed9 = await px.api.cycle(); await settle();                 // the push never arrives: 2 stays pending with its time
+    px.window.fetch = realX;
+    await new Promise((r) => setTimeout(r, 5));
+    let py = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILES, { pid: 'pid-pin-y' })), ezik_auth_session_v1: Pk.json }, 'device-pin-2222');
+    await py.api.cycle(); await settle();
+    run(py, 'writeAdhkarPlace("adhkar_masa", 7)');                         // another device, later
+    await py.api.cycle(); await settle();                                  // the account holds 7
+    px = reopen(px, 'device-pin-1111');
+    const sentX = []; const undo9 = onPushAnswer(px, (b) => { for (const c of b.changes || []) if (c.id === 'kv:adhkar_place_v1') sentX.push(c.rec.val); });
+    await px.api.cycle(); await settle(); undo9();                         // sends 2 with its OLD time; the answer is 7
+    const here9 = px.local._data.adhkar_place_v1;
+    const held9 = (await pullAll(Pk.session))['kv:adhkar_place_v1'];
+    check('S9 PIN (holds before the fix too): a record not changed after it was sent takes the answer exactly (sent 2 with its old time, the account and this device hold the other device\'s 7)', failed9 === 'push-failed' && sentX.length === 1 && sentX[0] === JSON.stringify({ adhkar_masa: 2 }) && here9 === JSON.stringify({ adhkar_masa: 7 }) && held9 && held9.val === JSON.stringify({ adhkar_masa: 7 }), JSON.stringify({ failed9, sentX, here9, held: held9 && held9.val }));
   }
 
   say('=== sync-client-guard: items 24 + 58, application ===');
