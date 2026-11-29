@@ -1876,6 +1876,26 @@
 .dimaHomeText.is-complete .dimaHomeDoneBadge{height:auto;min-height:24px;white-space:normal;padding-block:4px;overflow-wrap:anywhere}
 .dimaHomeDoneBadge svg{flex-shrink:0}
 .dimaHomeMeet{min-width:0;overflow-wrap:anywhere}
+/* SECTIONS FIX step 3 / 17-3: a SHORT LANDSCAPE screen (a phone on its side). Measured before: the banner was 54% of a
+   390px screen (58+72+74 = 204px, the item 5-a rows above) and it sits OUTSIDE the home's scroll box (a 100dvh flex column
+   whose middle child alone scrolls), so the position:static of step 1 changed nothing and the first tile began at 395px.
+   Here, and only here: the whole home is one scroll (the bar stays at the foot), the banner is one band (the greeting
+   band, then the brand, the drops and the action on one row beside the garden), and the prayer card sits beside the tiles. */
+@media (orientation:landscape) and (max-height:520px){
+.ezhome.ez110-home{overflow-y:auto}
+.ezhome.ez110-home>.ezist-nav+div{flex:0 0 auto!important;min-height:0!important;overflow:visible!important}
+html[data-ez110] .ezhome.ez110-home>.ez110-nav{position:sticky;bottom:0}
+.ezist-nav[data-dima-home-banner="true"] .dimaHomeBanner{min-height:0;padding:54px 16px 28px}
+.ezist-nav[data-dima-home-banner="true"] .dimaHomeText{margin-left:184px}
+.ezist-nav[data-dima-home-banner="true"] .dimaHomeText:not(.is-complete){flex-direction:row;align-items:center;gap:6px 14px}
+.ezist-nav[data-dima-home-banner="true"] .dimaHomeText:not(.is-complete) .dimaHomeProgressRow{flex:1 1 auto;width:auto;margin-top:0}
+.ezist-nav[data-dima-home-banner="true"] .dimaHomeText.is-complete{grid-template-columns:auto auto minmax(0,1fr)}
+.ezist-nav[data-dima-home-banner="true"] .dimaHomeText.is-complete .dimaHomeMeet{grid-column:auto}
+html[data-ez110] .ezhome.ez110-home .ezist-wrap.ez110-wrap:has(>.ez110-prayer){display:grid;grid-template-columns:minmax(340px,2fr) minmax(0,3fr);align-items:start;align-content:start}
+html[data-ez110] .ezhome.ez110-home .ezist-wrap.ez110-wrap:has(>.ez110-prayer)>*{grid-column:2}
+html[data-ez110] .ezhome.ez110-home .ezist-wrap.ez110-wrap:has(>.ez110-prayer)>.ez110-prayer{grid-column:1;grid-row:1/span 3}
+html[data-ez110] .ezhome.ez110-home .ezist-wrap.ez110-wrap:has(>.ez110-prayer)>.ez110-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+}
 </style>
 <style id="dima-scene-layout">
 /* Item 5-a: a wrapping caption row is outside the cloud and plant artwork. */
