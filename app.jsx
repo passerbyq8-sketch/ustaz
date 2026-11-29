@@ -13413,16 +13413,18 @@ function useEzikGoldPrice(open) {
 // drawn with, already measured for contrast -- because this line is the same KIND of thing: a
 // statement of where a number on the screen came from.
 //
-// THE DATE IS THE MINISTRY'S, PRINTED AS THE MINISTRY PRINTED IT. It is never reformatted, never
-// converted to the interface's numerals and never replaced by today's date. The word "today"
-// does not appear in either sentence in either language, and it must not: the ministry updates
-// when it updates, and a line claiming otherwise would be this app speaking for them.
+// THE DATE IS THE MINISTRY'S. It is never reformatted and never replaced by today's date. The word
+// "today" does not appear in either sentence in either language, and it must not: the ministry
+// updates when it updates, and a line claiming otherwise would be this app speaking for them.
+// SECTIONS FIX step 3 R (29 Nov 2026, the owner's 16-2 rule): its DIGITS are drawn in the reader's
+// digit system like every other number on this screen (ezcDigits); the characters between them,
+// their order and the date they spell are the ministry's, unchanged.
 function EzikGoldLine({ gold }) {
   const g = gold || { state: 'idle', prices: null, updatedText: '' };
   if (g.state === 'ok') {
     return (
       <div style={s.ezCalcSrc} data-ezik-gold-line="source">
-        {ezT('calc.gold.source', { date: g.updatedText })}
+        {ezT('calc.gold.source', { date: ezcDigits(g.updatedText) })}
       </div>
     );
   }
@@ -13446,7 +13448,7 @@ function EzikGoldKarat({ value, onPick }) {
           <button key={r.k} type="button" className="ezhome-focus" data-ezik-gold-karat={r.k}
             onClick={() => onPick(r.k)} aria-pressed={value === r.k ? 'true' : 'false'}
             style={value === r.k ? { ...s.ezCalcMode, ...s.ezCalcModeOn } : s.ezCalcMode}>
-            {ezT(r.name)}
+            {ezcDigits(ezT(r.name))}
           </button>
         ))}
       </div>
@@ -13550,6 +13552,8 @@ function ezcWeightText(r) {
 // SECTIONS FIX 16-2 (28 Nov 2026): a number drawn in Arabic-Indic or Persian digits takes the Arabic decimal
 // separator (U+066B), as the memoriser writes it; Latin digits keep the point. ezcParse reads both back.
 function ezcNum(x) { const t = ezNum(x); return /[\u0660-\u0669\u06F0-\u06F9]/.test(t) ? t.replace(/\./g, '\u066B') : t; }
+// SECTIONS FIX step 3 R: the digits of a text this screen did not write (the ministry's date line, a karat's name) in the reader's digit system, either way.
+function ezcDigits(t) { return ezDigitsOut(ezNum(String(t == null ? '' : t))); }
 function ezcMoney(r) { const t = ezcText(r); return t == null ? null : ezcNum(t); }
 // Book and page, composed the same way every time, from the one book key and one page-range key.
 function ezcSrcText(cite) { return ezT('calc.src.line', { book: ezT('calc.src.book'), ref: ezT(cite) }); }
