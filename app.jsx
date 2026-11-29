@@ -35258,18 +35258,55 @@ function EzikProfileConflict() {
   </section>;
 }
 let ezikSyncApplying = false;
-function ezikSyncApply(id, rec) {
-  ezikSyncApplying = true;
-  try { return ezikSyncApplyNow(id, rec); } finally { ezikSyncApplying = false; }
+// SECTIONS FIX4 W (29 Nov 2026): AN ANSWER NEVER LOWERS A COUNT THE DEVICE HOLDS. The server answers a push with what
+// it merged from what the device SENT, and the taps made while that answer was on its way are newer. So the answer
+// to THIS device's own push (a cycle push or a page-hide flush: ezikSyncTake passes `own`) is merged into the
+// device's copy by the server's own counter rule (lib/sync/merge.js mergeRecord, kind ctr): two different days (d),
+// the newer day stands alone; otherwise the larger number wins leaf by leaf, objects merge key by key, arrays join
+// without duplicates, and any other leaf (a text) keeps the server's answer, as the plain write did. Built answer
+// first, so a copy holding nothing beyond the answer is written back byte for byte the answer.
+function ezikSyncCtrMerge(device, answer) {
+  const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const day = (v) => (obj(v) && typeof v.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.d) ? v.d : '');
+  if (day(device) && day(answer) && day(device) !== day(answer)) return day(device) > day(answer) ? device : answer;
+  const max = (a, b) => {
+    if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+    if (obj(a) && obj(b)) {
+      const out = {};
+      // Even __proto__ is an ordinary own data key here, as on the server.
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) Object.defineProperty(out, k, { value: !Object.hasOwn(a, k) ? b[k] : !Object.hasOwn(b, k) ? a[k] : max(a[k], b[k]), enumerable: true, writable: true, configurable: true });
+      return out;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const seen = new Set(), out = [];
+      for (const v of a.concat(b)) { const s = JSON.stringify(v); if (!seen.has(s)) { seen.add(s); out.push(v); } }
+      return out;
+    }
+    return a === undefined ? b : a;
+  };
+  return max(answer, device);
 }
-function ezikSyncApplyNow(id, rec) {
+function ezikSyncApply(id, rec, own) {
+  ezikSyncApplying = true;
+  try { return ezikSyncApplyNow(id, rec, own); } finally { ezikSyncApplying = false; }
+}
+function ezikSyncApplyNow(id, rec, own) {
   const progressApplied = ezikSyncProgressApply(id, rec);
   if (progressApplied !== null) return progressApplied;
   const del = !rec || rec.del === true;
   const val = rec ? rec.val : null;
   const set = (k, v) => { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   if (id.indexOf('kv:') === 0 && ezikSyncKv().indexOf(id.slice(3)) !== -1) { set(id.slice(3), del || val == null ? null : String(val)); ezikSyncSettingsRefresh(id.slice(3)); return; }
-  if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) { set(id.slice(4), del ? null : JSON.stringify(val)); return; }
+  // SECTIONS FIX4 W: a PULL is still written as it comes -- it reaches only a copy this device has not changed since the
+  // last agreement, and after «delete all my data» on another device the account restarts lower ON PURPOSE. The adhkar
+  // chain (goal, last, run) is one tuple and keeps the plain write: a run from one side and a day from the other would
+  // credit a day twice; it heals at the next completion (markAdhkarDayMet).
+  if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) {
+    let next = val;
+    if (!del && own && id.slice(4) !== ADHKAR_STREAK_KEY) { let held; try { held = ezikSyncJson(localStorage.getItem(id.slice(4))); } catch (e) {} next = ezikSyncCtrMerge(held, val); }
+    set(id.slice(4), del ? null : JSON.stringify(next));
+    return;
+  }
   const pid = ezikSyncLocalPid();
   if (id === 'kv:profile') {
     if (del || !val) return;
@@ -35598,7 +35635,7 @@ function ezikSyncTake(st, results, touched) {
     if (!res || !res.rec) continue;
     const latest = ezikSyncReadState().pend[res.id];
     if (latest?.explicit && latest.u > (Number(res.rec.u) || 0)) { st.pend[res.id] = latest; continue; }
-    if (ezikSyncApply(res.id, res.rec) === false) { (st.deferred ||= {})[res.id] = res.rec; continue; }
+    if (ezikSyncApply(res.id, res.rec, true) === false) { (st.deferred ||= {})[res.id] = res.rec; continue; }
     touched[res.id] = res.rec;
     delete st.pend[res.id];
     if (st.gone) delete st.gone[res.id];
@@ -35609,6 +35646,9 @@ function ezikSyncSeal(st, touched, after) {
   for (const id of Object.keys(touched)) {
     const t = touched[id];
     if (!t || t.del || (id.indexOf('chat:') === 0 && !(id in after))) delete st.shadow[id];
+    // SECTIONS FIX4 W: a COUNTER is sealed with the SERVER's value. Whatever the device holds beyond it -- taps the merge
+    // in ezikSyncApplyNow kept, or taps made after the write -- then stays changed and goes up on the next cycle.
+    else if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) st.shadow[id] = ezikSyncHash(JSON.stringify(t.val));
     else st.shadow[id] = ezikSyncHash(JSON.stringify(id in after ? after[id] : t.val));
   }
 }
