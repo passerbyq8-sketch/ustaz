@@ -17273,7 +17273,7 @@ function dimaPackValid(pack, entry, seasonal) {
   if (!dimaObject(pack) || pack.schema !== 'ezik-dima-pack/1' || pack.language !== 'ar' || pack.audience !== 'all-ages' ||
       pack.id !== (seasonal ? entry.packId : entry.id) || !Number.isInteger(pack.version) || pack.version < 1 || pack.version !== entry.version ||
       pack.kind !== (seasonal ? 'seasonal' : 'regular') || !dimaObject(pack.sourceBase) || pack.sourceBase.path !== 'dima/dima-v1.json' ||
-      pack.sourceBase.sha256 !== '93eae353c596799d82a7df576fc2632102f86198f7290c3f3c092d67a70cb8a6' ||
+      pack.sourceBase.sha256 !== '371433227a7679dcd5a90dbb2fe93fffc0e9ac2d1e7093a3dbefe3bafae5cf48' ||
       !Array.isArray(pack.days) || pack.days.length !== entry.lastDay - entry.firstDay + 1) return false;
   if (seasonal) {
     if (!pack.season || pack.season.id !== entry.id || pack.season.hijriMonth !== entry.hijriMonth ||
@@ -17294,7 +17294,7 @@ function dimaPackValid(pack, entry, seasonal) {
 }
 function dimaManifestValid(manifest) {
   return manifest && manifest.schema === 'ezik-dima-manifest/1' && Number.isInteger(manifest.version) && manifest.version > 0 &&
-    manifest.legacy?.path === DIMA_URL && manifest.legacy.sha256 === '93eae353c596799d82a7df576fc2632102f86198f7290c3f3c092d67a70cb8a6' &&
+    manifest.legacy?.path === DIMA_URL && manifest.legacy.sha256 === '371433227a7679dcd5a90dbb2fe93fffc0e9ac2d1e7093a3dbefe3bafae5cf48' &&
     Array.isArray(manifest.regular) && manifest.regular[0]?.id === 'dima-regular-001' && manifest.regular[0].legacy === true &&
     manifest.regular[0].firstDay === 1 && manifest.regular[0].lastDay === 30 && Array.isArray(manifest.seasonal);
 }

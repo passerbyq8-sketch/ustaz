@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),z=require('zlib'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..');
 const languages=['fr','ur','id','ha','sw','zh','de','hi','ps','uz'];
-const BASE='93eae353c596799d82a7df576fc2632102f86198f7290c3f3c092d67a70cb8a6';
+const BASE='371433227a7679dcd5a90dbb2fe93fffc0e9ac2d1e7093a3dbefe3bafae5cf48';
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const norm=s=>s.normalize('NFC').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF]/g,'').replace(/\s+/g,' ').trim();
 const hid=s=>'h:'+crypto.createHash('sha1').update(norm(s),'utf8').digest('hex').slice(0,12);
