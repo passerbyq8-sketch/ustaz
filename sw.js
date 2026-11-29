@@ -143,7 +143,7 @@ const CORE = [
 
 // The measured cost of CORE, byte for byte, at the commit that cut this constant:
 //   /  (index.html) 193566 + app.js 2752404 + icon-watermark.png 368386
-//   + adhkar.json 177392 + vendor/react-dom.umd.js 131835 + sunan-day.json 84759
+//   + adhkar.json 177374 + vendor/react-dom.umd.js 131835 + sunan-day.json 84759
 //   + arbaeen.json 47288 + daily-tafsir.json 23984 + icon-512.png 12893
 //   + vendor/react.umd.js 10751 + adhkar-split-27.json 7182 + icon-maskable-512.png 5938
 //   + icon-192.png 5053 + manifest.json 533
@@ -167,7 +167,7 @@ const CORE = [
 // constant, that table, and the sw.js digest in quest-bank-integrity-guard.cjs in the SAME
 // commit -- item 89-b is the worked example. CACHE is untouched by all of it: the store name is
 // a ship decision and the merge round owns the bump.
-const CORE_BYTES = 3976428;
+const CORE_BYTES = 3976410;
 // The safe margin: half again as much as CORE measures. The Cache API stores request and
 // response headers beside every body, a gzipped transfer is stored decompressed, and a constant
 // re-cut by hand always trails the files it describes by some amount.
@@ -912,7 +912,7 @@ self.addEventListener('fetch', (event) => {
   // refreshed. Acceptable because every ship bumps it, and because a file that cannot change
   // without breaking a seal has nothing to refresh to.
   //
-  // The other three data files keep revalidating and are NOT touched: adhkar.json (177392) and
+  // The other three data files keep revalidating and are NOT touched: adhkar.json (177374) and
   // worship-display.json (18132) change without ceremony, and manifest.json is 533 bytes.
   // quest-bank-integrity-guard.cjs B11 asserts BOTH halves -- one background fetch for these
   // three, zero for the two below -- so the exclusion cannot quietly widen to swallow adhkar.

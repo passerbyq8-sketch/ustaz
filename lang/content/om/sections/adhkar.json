@@ -255,9 +255,9 @@
       ]
     },
     {
-      "id": "h:9e4f4b20f049",
+      "id": "h:72fc6f8e9a17",
       "kind": "title",
-      "ar": "أذكار الآذان",
+      "ar": "أذكار الأذان",
       "translit": "",
       "tr": "Zikrii (yaadannoo Rabbii) azaanaa",
       "tag": "machine",
@@ -277,7 +277,7 @@
     {
       "id": "h:cfee0c0a8673",
       "kind": "title",
-      "ar": "دعاء ُلبْس الثوب",
+      "ar": "دعاء لُبْس الثوب",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) yeroo uffata uffatanii",
       "tag": "machine",
@@ -297,7 +297,7 @@
     {
       "id": "h:cb79ca3703c3",
       "kind": "title",
-      "ar": "دعاء ُلبْس الثوب الجديد",
+      "ar": "دعاء لُبْس الثوب الجديد",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) yeroo uffata haaraa uffatanii",
       "tag": "machine",
@@ -595,9 +595,9 @@
       ]
     },
     {
-      "id": "h:e47b79f13521",
+      "id": "h:057353cebba8",
       "kind": "title",
-      "ar": "دعاء الفزع في النوم و من بُلِيَ بالوحشة",
+      "ar": "دعاء الفزع في النوم ومن بُلِيَ بالوحشة",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) sodaa hirribaa fi nama kophaa ta'uun sodaatu",
       "tag": "machine",
@@ -715,9 +715,9 @@
       ]
     },
     {
-      "id": "h:29637cb07f7f",
+      "id": "h:cc6d3cb50fc5",
       "kind": "title",
-      "ar": "دعاء لقاء العدو و ذي السلطان",
+      "ar": "دعاء لقاء العدو وذي السلطان",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) yeroo diina ykn abbaa aangoo qunnaman",
       "tag": "machine",
@@ -835,9 +835,9 @@
       ]
     },
     {
-      "id": "h:8aec094e2fea",
+      "id": "h:5434589cd5ae",
       "kind": "title",
-      "ar": "دعاء الوسوسة في الصلاة و القراءة",
+      "ar": "دعاء الوسوسة في الصلاة والقراءة",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) waswaasa salaataa fi qaraatii",
       "tag": "machine",
@@ -895,9 +895,9 @@
       ]
     },
     {
-      "id": "h:95765f57ec0e",
+      "id": "h:4b4664f4f8d5",
       "kind": "title",
-      "ar": "دعاء طرد الشيطان و وساوسه",
+      "ar": "دعاء طرد الشيطان ووساوسه",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) sheyxaanaa fi waswaasa isaa fageessuu",
       "tag": "machine",
@@ -917,7 +917,7 @@
     {
       "id": "h:4e278cabbd7d",
       "kind": "title",
-      "ar": "الدعاء حينما يقع ما لا يرضاه أو ُ غلب على أمره",
+      "ar": "الدعاء حينما يقع ما لا يرضاه أو غُلب على أمره",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) yeroo waan hin jaallanne mudatu ykn dhimmi isa mo'u",
       "tag": "machine",
@@ -935,9 +935,9 @@
       ]
     },
     {
-      "id": "h:b11dfd362ee6",
+      "id": "h:8cd2409b2d3e",
       "kind": "title",
-      "ar": "ﺗﻬنئة المولود له وجوابه",
+      "ar": "تهنئة المولود له وجوابه",
       "translit": "",
       "tr": "Nama daa'imni dhalateef gammachiisuu fi deebii isaa",
       "tag": "machine",
@@ -1595,9 +1595,9 @@
       ]
     },
     {
-      "id": "h:8db01b56fe02",
+      "id": "h:743c0b903543",
       "kind": "title",
-      "ar": "دعاء المتزوج و شراء الدابة",
+      "ar": "دعاء المتزوج وشراء الدابة",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) nama fuudhee fi yeroo horii geejjibaa bitanii",
       "tag": "machine",
@@ -1675,9 +1675,9 @@
       ]
     },
     {
-      "id": "h:8ee2908bfab3",
+      "id": "h:f774f54396ce",
       "kind": "title",
-      "ar": "ما يقال في اﻟﻤﺠلس",
+      "ar": "ما يقال في المجلس",
       "translit": "",
       "tr": "Waan taa'icha keessatti jedhamu",
       "tag": "machine",
@@ -1695,9 +1695,9 @@
       ]
     },
     {
-      "id": "h:28e18a304163",
+      "id": "h:8e18f7c03711",
       "kind": "title",
-      "ar": "كفارة اﻟﻤﺠلس",
+      "ar": "كفارة المجلس",
       "translit": "",
       "tr": "Kaffaarata taa'ichaa",
       "tag": "machine",
@@ -2035,9 +2035,9 @@
       ]
     },
     {
-      "id": "h:375d44b85239",
+      "id": "h:df27c64b5245",
       "kind": "title",
-      "ar": "التكبير و التسبيح في سير السفر",
+      "ar": "التكبير والتسبيح في سير السفر",
       "translit": "",
       "tr": "Imala keessatti yeroo deeman takbiiraa fi tasbiih (Rabbiin hanqina irraa qulqulleessuu) gochuu",
       "tag": "machine",
@@ -2075,9 +2075,9 @@
       ]
     },
     {
-      "id": "h:5a3a1f8bfb8b",
+      "id": "h:dde5c7a2c0b4",
       "kind": "title",
-      "ar": "الدعاء إذا نزل مترلا في سفر أو غيره",
+      "ar": "الدعاء إذا نزل منزلًا في سفر أو غيره",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) yeroo imala keessatti ykn imalaan ala bakka tokko qubatan",
       "tag": "machine",
@@ -2135,9 +2135,9 @@
       ]
     },
     {
-      "id": "h:8ac6a5293a5f",
+      "id": "h:afb6e70edf6e",
       "kind": "title",
-      "ar": "فضل الصلاة على النبي صلى الله عليه و سلم",
+      "ar": "فضل الصلاة على النبي صلى الله عليه وسلم",
       "translit": "",
       "tr": "Sadarkaa Nabiyyii irratti salawaata buusuu",
       "tag": "machine",
@@ -2197,7 +2197,7 @@
     {
       "id": "h:8da0b63412ea",
       "kind": "title",
-      "ar": "الدُّعاءُ عِنْدَ سَمَاعِ صِياحِ الدِّيكِ ونَهِيقِ الْحِمَارِ",
+      "ar": "الدُّعاءُ عِنْدَ سَمَاعِ صِياحِ الدِّيكِ ونَهِيقِ الْحِمَارِ",
       "translit": "",
       "tr": "Du'aa'ii (Rabbii kadhachuu) yeroo lukkuun iyyuu fi harreen iyyaa dhaga'an",
       "tag": "machine",
@@ -2575,9 +2575,9 @@
       ]
     },
     {
-      "id": "h:913b92c161cc",
+      "id": "h:edd0559724ad",
       "kind": "title",
-      "ar": "الاستغفار و التوبة",
+      "ar": "الاستغفار والتوبة",
       "translit": "",
       "tr": "Istighfaaraa fi tawbaa (cubbuu irraa gara Rabbiitti deebi'uu)",
       "tag": "machine",
@@ -2595,9 +2595,9 @@
       ]
     },
     {
-      "id": "h:02e39a732df1",
+      "id": "h:5dfc1d1ff930",
       "kind": "title",
-      "ar": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+      "ar": "فضل التسبيح والتحميد، والتهليل، والتكبير",
       "translit": "",
       "tr": "Sadarkaa tasbiih (Rabbiin hanqina irraa qulqulleessuu), tahmiid (Rabbiin faarsuu), tahliil (laa ilaaha illallaah jechuu) fi takbiiraa",
       "tag": "machine",

@@ -76,19 +76,19 @@
     },
     {
       "id": 15,
-      "title": "أذكار الآذان",
+      "title": "أذكار الأذان",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_016.mp3",
       "count": 5
     },
     {
       "id": 2,
-      "title": "دعاء ُلبْس الثوب",
+      "title": "دعاء لُبْس الثوب",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_003.mp3",
       "count": 1
     },
     {
       "id": 3,
-      "title": "دعاء ُلبْس الثوب الجديد",
+      "title": "دعاء لُبْس الثوب الجديد",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_004.mp3",
       "count": 1
     },
@@ -178,7 +178,7 @@
     },
     {
       "id": 30,
-      "title": "دعاء الفزع في النوم و من بُلِيَ بالوحشة",
+      "title": "دعاء الفزع في النوم ومن بُلِيَ بالوحشة",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_031.mp3",
       "count": 1
     },
@@ -214,7 +214,7 @@
     },
     {
       "id": 36,
-      "title": "دعاء لقاء العدو و ذي السلطان",
+      "title": "دعاء لقاء العدو وذي السلطان",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_037.mp3",
       "count": 3
     },
@@ -250,7 +250,7 @@
     },
     {
       "id": 42,
-      "title": "دعاء الوسوسة في الصلاة و القراءة",
+      "title": "دعاء الوسوسة في الصلاة والقراءة",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_043.mp3",
       "count": 1
     },
@@ -268,19 +268,19 @@
     },
     {
       "id": 45,
-      "title": "دعاء طرد الشيطان و وساوسه",
+      "title": "دعاء طرد الشيطان ووساوسه",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_046.mp3",
       "count": 3
     },
     {
       "id": 46,
-      "title": "الدعاء حينما يقع ما لا يرضاه أو ُ غلب على أمره",
+      "title": "الدعاء حينما يقع ما لا يرضاه أو غُلب على أمره",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_047.mp3",
       "count": 1
     },
     {
       "id": 47,
-      "title": "ﺗﻬنئة المولود له وجوابه",
+      "title": "تهنئة المولود له وجوابه",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_048.mp3",
       "count": 1
     },
@@ -478,7 +478,7 @@
     },
     {
       "id": 80,
-      "title": "دعاء المتزوج و شراء الدابة",
+      "title": "دعاء المتزوج وشراء الدابة",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_081.mp3",
       "count": 1
     },
@@ -502,13 +502,13 @@
     },
     {
       "id": 84,
-      "title": "ما يقال في اﻟﻤﺠلس",
+      "title": "ما يقال في المجلس",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_085.mp3",
       "count": 1
     },
     {
       "id": 85,
-      "title": "كفارة اﻟﻤﺠلس",
+      "title": "كفارة المجلس",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_086.mp3",
       "count": 1
     },
@@ -610,7 +610,7 @@
     },
     {
       "id": 102,
-      "title": "التكبير و التسبيح في سير السفر",
+      "title": "التكبير والتسبيح في سير السفر",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_103.mp3",
       "count": 1
     },
@@ -622,7 +622,7 @@
     },
     {
       "id": 104,
-      "title": "الدعاء إذا نزل مترلا في سفر أو غيره",
+      "title": "الدعاء إذا نزل منزلًا في سفر أو غيره",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_105.mp3",
       "count": 1
     },
@@ -640,7 +640,7 @@
     },
     {
       "id": 107,
-      "title": "فضل الصلاة على النبي صلى الله عليه و سلم",
+      "title": "فضل الصلاة على النبي صلى الله عليه وسلم",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_108.mp3",
       "count": 5
     },
@@ -658,7 +658,7 @@
     },
     {
       "id": 110,
-      "title": "الدُّعاءُ عِنْدَ سَمَاعِ صِياحِ الدِّيكِ ونَهِيقِ الْحِمَارِ",
+      "title": "الدُّعاءُ عِنْدَ سَمَاعِ صِياحِ الدِّيكِ ونَهِيقِ الْحِمَارِ",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_111.mp3",
       "count": 1
     },
@@ -772,13 +772,13 @@
     },
     {
       "id": 129,
-      "title": "الاستغفار و التوبة",
+      "title": "الاستغفار والتوبة",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_130.mp3",
       "count": 6
     },
     {
       "id": 130,
-      "title": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+      "title": "فضل التسبيح والتحميد، والتهليل، والتكبير",
       "audio": "https://www.hisnmuslim.com/audio/ar/ar_7esn_AlMoslem_by_Doors_131.mp3",
       "count": 12
     },
