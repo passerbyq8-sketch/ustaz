@@ -1929,9 +1929,11 @@ function partTr4Files() {
   console.log('\n--- TR4: the per-language section table matches lang/content/<code>/sections ---');
   const src = fs.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
   const at = src.indexOf('const TR4_SECTION_FILES = {');
-  const body = at < 0 ? '' : src.slice(at, src.indexOf('};', at));
+  // Named tableSrc, not body: guards/vacuous-assertion-guard.cjs keys an emptyable region by its NAME across the
+  // file, so a conditional-empty `body` here made the unrelated `body` checks of partN read as vacuous.
+  const tableSrc = at < 0 ? '' : src.slice(at, src.indexOf('};', at));
   const table = {};
-  for (const m of body.matchAll(/^\s*([a-z]{2}): \[([^\]]*)\],?$/gm)) table[m[1]] = (m[2].match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1)).sort();
+  for (const m of tableSrc.matchAll(/^\s*([a-z]{2}): \[([^\]]*)\],?$/gm)) table[m[1]] = (m[2].match(/'([^']+)'/g) || []).map((x) => x.slice(1, -1)).sort();
   const disk = {};
   for (const code of ['am', 'en', 'fa', 'om']) {
     const dir = path.join(REPO, 'lang', 'content', code, 'sections');

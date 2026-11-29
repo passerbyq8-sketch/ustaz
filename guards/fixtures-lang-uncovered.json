@@ -2003,6 +2003,21 @@
    "text": "الجهراء",
    "cat": "migration-data",
    "reason": "Old/new canonical place names are migration data, not UI copy."
+  },
+  {
+   "text": "الأذان",
+   "cat": "surah-map-or-normaliser",
+   "reason": "Replacement of adhkarTitleShown (SECTIONS FIX 07-1 / 08-2, 28 Nov 2026): corrects a copy defect of a stored adhkar title at display; title data, not UI copy."
+  },
+  {
+   "text": "منزلًا",
+   "cat": "surah-map-or-normaliser",
+   "reason": "Replacement of adhkarTitleShown (SECTIONS FIX 07-1 / 08-2, 28 Nov 2026): corrects a copy defect of a stored adhkar title at display; title data, not UI copy."
+  },
+  {
+   "text": "$1و",
+   "cat": "surah-map-or-normaliser",
+   "reason": "Replacement of adhkarTitleShown (SECTIONS FIX 07-1 / 08-2, 28 Nov 2026): corrects a copy defect of a stored adhkar title at display; title data, not UI copy."
   }
  ]
 }

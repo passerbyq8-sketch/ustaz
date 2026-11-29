@@ -19130,7 +19130,7 @@ const adhkarNormAr = (str) => String(str || '').normalize('NFKC')   // SECTIONS 
 // SECTIONS FIX 07-1 / 08-2 (28 Nov 2026) -- THE TITLE AS SHOWN. The stored titles of adhkar.json carry
 // copy defects from the PDF they were taken from: presentation-form letters (the title of "majlis"),
 // a damma sitting on the space before "lubs" and before "ghulib", "mtrla" for "manzilan", the
-// word "al-aadhan" (ears) for "al-adhan" (the call to prayer), and a conjunction waw cut off from
+// word "al-aadhan" (ears) for "al-athan" (the call to prayer), and a conjunction waw cut off from
 // its word. adhkar.json is read by the answer path (lib/frozen-text.js, lib/repeated-matn.js) and
 // is golden-pinned, so the file stays byte-for-byte and the owner corrects it there; the title is
 // corrected where it is SHOWN. Titles only: no dhikr text passes through this function, and every
@@ -22006,7 +22006,7 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
   const scroll = useRef(null), restoring = useRef(false);
   if (!boot.current) boot.current = { held: ezTourBootHeld(), previous: screen, left: false };
   // SECTIONS FIX 17-2: closing never lands a reader without the AI consent on the locked notice.
-  const close = () => { ezTourMarkSeen(); restoring.current = true; setTour(null); setScreen(origin.current === 'chat' && ezTourNoConsent() ? 'home' : origin.current); setTimeout(() => { try { focus.current?.focus({ preventScroll: true }); } catch (_) {} }, 0); };
+  const close = () => { ezTourMarkSeen(); restoring.current = true; setTour(null); if (origin.current === 'chat' && ezTourNoConsent()) origin.current = 'home'; setScreen(origin.current); setTimeout(() => { try { focus.current?.focus({ preventScroll: true }); } catch (_) {} }, 0); };
   const open = () => {
     origin.current = screen; focus.current = document.activeElement;
     scroll.current = chat.area.current?.scrollTop ?? null;

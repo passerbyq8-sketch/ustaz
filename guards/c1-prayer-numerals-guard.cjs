@@ -19,7 +19,9 @@ function verify(code) {
   }
   return checks;
 }
-const mutant = digits.replace("d = readPrayerPrefs().digits", "d = 'latn'");
+// SECTIONS FIX 17-4 (28 Nov 2026): the stored choice is now read as `const p = readPrayerPrefs(); d = p.digits;` (so
+// the unchosen section can follow the app's digits); the forced-Western mutant moves to that read.
+const mutant = digits.replace("d = p.digits;", "d = 'latn';");
 assert.notEqual(mutant, digits);
 if (process.argv.includes('--mutant')) verify(mutant);
 else {

@@ -573,8 +573,10 @@ ok('H2: ...the same two numbers the client\'s own chooser uses',
     && SRC.indexOf('const EZIK_BADGE_CLEAR = 10;') !== -1);
 // APPLE'S CREDIT LINE, verbatim, and it is the client's own share.appleCredit string -- the same
 // literal section C pins in both dictionary halves, so there is one wording and not two.
+// SECTIONS FIX (28 Nov 2026): the line is English inside a right-to-left page, so it carries dir="ltr" lang="en"
+// (its full stop otherwise drew at the wrong end); the wording itself is unchanged.
 ok('H2: Apple\'s credit line is on the page, verbatim -- the client\'s own share.appleCredit',
-  DL_HTML.indexOf('<p class="credit">' + CREDIT + '</p>') !== -1
+  DL_HTML.indexOf('<p class="credit" dir="ltr" lang="en">' + CREDIT + '</p>') !== -1
     && AR.indexOf("'share.appleCredit': '" + CREDIT + "',") !== -1);
 ok('H2: ...and Google is given no credit line, because Google\'s badge guideline asks for none',
   DL_HTML.indexOf('credit') !== -1

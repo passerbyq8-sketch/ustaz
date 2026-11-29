@@ -649,9 +649,11 @@ const mentionsToken = (value) => serialize(value).includes(FIXTURE_TOKEN);
     .map((m) => m[1]))].sort();
   check('the screen reads exactly title, scholar_id and url off a hit -- no fourth',
     screenProps.join(',') === 'scholar_id,title,url', screenProps.join(','));
+  // SECTIONS FIX 11-4 (28 Nov 2026): the scholar is drawn through ezScholarShown, which keeps the Arabic name in the
+  // Arabic-script languages and writes it in Latin letters elsewhere -- still the scholar field, under the title.
   check('the three are all drawn: the title, the scholar under it, the url as the href',
     /style=\{s\.lsnItemTitle\}>\{row\.title\}/.test(screenCode)
-    && /style=\{s\.lsnItemScholar\}>\{row\.scholar\}/.test(screenCode)
+    && /style=\{s\.lsnItemScholar\}>\{(?:row\.scholar|ezScholarShown\(row\.scholar\))\}/.test(screenCode)
     && /href=\{row\.url\}/.test(screenCode));
   check('the link leaves the app safely: target _blank with rel noopener noreferrer',
     screenCode.indexOf('target="_blank"') !== -1

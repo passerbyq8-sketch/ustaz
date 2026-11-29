@@ -664,7 +664,9 @@ SCENES.next = async () => {
   t('the next prayer is named', c.q('[data-ezik-next="name"]').textContent, c.read("ezT('widget.prayer.' + '" + st.next.key + "')"));
   const first = countdownSecs(c.q('[data-ezik-next="count"]').textContent);
   // PRAYER REBUILD (29 October 2026): the section writes Western digits by default (panel 6), Arabic-Indic by choice
-  ok('the countdown is hh:mm:ss in the section\'s digits (Western by default)', first !== null && /^\d\d:\d\d:\d\d$/.test(c.q('[data-ezik-next="count"]').textContent));
+  // SECTIONS FIX 17-4 / 21-2 (28 Nov 2026, the owner's order: one digit system per screen): with no choice of its own
+  // the section follows the app's digits, so this Arabic screen counts down in Arabic-Indic; a chosen Western stays.
+  ok('the countdown is hh:mm:ss in the section\'s digits (unchosen: the app\'s own, Arabic-Indic in Arabic)', first !== null && /^[٠-٩]{2}:[٠-٩]{2}:[٠-٩]{2}$/.test(c.q('[data-ezik-next="count"]').textContent));
   const marked = c.qa('[data-ezik-current="1"]');
   t('exactly the current prayer is marked', marked.map((e) => e.getAttribute('data-ezik-prayer')), clock.current ? [clock.current] : []);
   ok('...and it says so in words and for assistive tech', marked.length === 0 || (marked[0].getAttribute('aria-current') === 'true' && marked[0].textContent.indexOf(c.read("ezT('panel.now')")) >= 0));
@@ -838,15 +840,21 @@ SCENES['card-digits'] = async () => {
     check(five, next, left, hijri, greg);
     t(name + ': nothing threw', c.caught(), null);
   };
-  await run('Western digits (the shipped default)', {}, (five, next, left, hijri, greg) => {
+  // SECTIONS FIX 17-4 / 21-2 (28 Nov 2026, the owner's order: one digit system per screen): Western is a CHOICE made
+  // in the section (digitsOwn), and a section with no choice follows the app's digits -- Arabic-Indic in Arabic.
+  await run('Western digits (chosen in the section)', { digits: 'latn', digitsOwn: true }, (five, next, left, hijri, greg) => {
     ok('Western: every card time is Western digits only (the shape 4:39)', five.every((s) => LATN.test(s) && !ARAB.test(s)) && LATN.test(next) && !ARAB.test(next), five.join(' ') + ' | ' + next);
     ok('Western: the countdown, the Hijri and the Gregorian day carry no Arabic-Indic digit', !ARAB.test(left) && !ARAB.test(hijri) && !ARAB.test(greg) && LATN.test(hijri) && LATN.test(greg), [left, hijri, greg].join(' | '));
+  });
+  await run('no choice: the app\'s own digits (Arabic-Indic in Arabic)', {}, (five, next, left, hijri, greg) => {
+    ok('unchosen: every card time is in the app\'s digits, Arabic-Indic here', five.every((s) => ARAB.test(s) && !LATN.test(s)) && ARAB.test(next) && !LATN.test(next), five.join(' ') + ' | ' + next);
+    ok('unchosen: the countdown, the Hijri and the Gregorian day carry no Western digit', !LATN.test(left) && !LATN.test(hijri) && !LATN.test(greg) && ARAB.test(hijri) && ARAB.test(greg), [left, hijri, greg].join(' | '));
   });
   await run('Arabic-Indic digits (chosen)', { digits: 'arab' }, (five, next, left, hijri, greg) => {
     ok('Arabic-Indic: every card time is Arabic-Indic digits only (the shape ٤:٣٩)', five.every((s) => ARAB.test(s) && !LATN.test(s)) && ARAB.test(next) && !LATN.test(next), five.join(' ') + ' | ' + next);
     ok('Arabic-Indic: the countdown, the Hijri and the Gregorian day carry no Western digit', !LATN.test(left) && !LATN.test(hijri) && !LATN.test(greg) && ARAB.test(hijri) && ARAB.test(greg), [left, hijri, greg].join(' | '));
   });
-  await run('the 24-hour clock', { clock: 24 }, (five, next) => {
+  await run('the 24-hour clock', { clock: 24, digits: 'latn', digitsOwn: true }, (five, next) => {
     ok('24-hour: every card time is hh:mm with no half-day mark (the shape 17:05)', five.every((s) => H24.test(s)) && H24.test(next), five.join(' ') + ' | ' + next);
   });
 };

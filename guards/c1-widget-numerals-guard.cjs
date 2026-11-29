@@ -14,5 +14,6 @@ async function verify(body){let checks=0;
  }
  return checks;
 }
-const mutant=code.replace("const digits = readPrayerPrefs().digits", "const digits = 'arab'");assert.notEqual(mutant,code);
+// SECTIONS FIX 17-4 (28 Nov 2026): the choice is read as `const p = readPrayerPrefs(); let digits = p.digits;` now; the forced mutant follows it.
+const mutant=code.replace("let digits = p.digits;", "let digits = 'arab';");assert.notEqual(mutant,code);
 (async()=>{if(process.argv.includes('--mutant'))await verify(mutant);else{const n=await verify(code);await assert.rejects(()=>verify(mutant),assert.AssertionError);console.log('PASS O3-R1: '+n+' real payload cases; locale-independent enum, absent/invalid/error omission, next-day/30-day preservation and old-v1 shape.');}})().catch(e=>{console.error(e);process.exitCode=1;});
