@@ -22,6 +22,9 @@
 //   V  sections fix5 F5: the tasbih log keeps and reads its NEWEST 400 days, after a sync answer and a pull of 401
 //   Z  sections fix5 G5: the adhkar chain merges as one unit -- the most recently set goal wins, last and run travel as a
 //      pair, and no day is counted twice
+//   M  sections fix6 D6: a memorizer plan that goes back to its start stays there
+//   D  sections fix7 E7: a deleted memorizer plan or saved range leaves a mark, stays deleted on every device, and the
+//      later of a delete and a change made elsewhere wins
 //
 // Usage: node guards/sync-client-guard.cjs        Exit 0 when every case holds.
 'use strict';
@@ -1051,6 +1054,185 @@ async function main() {
     const sourceM = fs.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
     check('M6 the plan form moves an EXISTING plan back through mem86PlanBack when another range is picked, and stamps no era on a new plan or an edit that keeps the range',
       /onDone\(initial && src \? mem86PlanBack\(next\) : next\)/.test(sourceM) && /const mem86PlanBack = \(p\) => \(\{ \.\.\.p, pos: 0, era: /.test(sourceM), 'the save line of Mem86PlanForm');
+  }
+
+  // ---------------------------------------------------------------- SECTIONS FIX7 E7: a deleted memorizer plan or saved range stays deleted
+  // Each plan and each saved range is its own record in the account (ctr:mem.plans.<hash of its id>, ctr:mem.ranges.<...>),
+  // merged item by item by a rule this fix does not touch (lib/sync/trialfix-progress.js): the record with the NEWER stamp
+  // gives the item its fields, and an item only one side holds is kept. A delete used to take the item out of the device's
+  // list and send nothing, so the account kept it and every other device -- and this one after a fresh sign-in -- got it
+  // back. A delete now leaves a MARK in the list ({ id, del: <when> }), the readers skip a marked item, and the mark travels
+  // like any other change of that record.
+  // D1  a deleted plan: gone here, a mark in the account, and a device that signs in afterwards does not get it back
+  // D2  a deleted saved range: the same; and its mark is kept as stored by a later write of the list, not sent again
+  // D3  a device that already held the plan loses it on its next cycle; its other plan keeps its progress
+  // D4  PIN, holds before and after (the merge rule): deleted here, CHANGED LATER on a device that had not heard -- the later
+  //     change wins and the plan is back on both
+  // D5  the same rule, the other order: changed there FIRST, deleted here LATER -- the delete wins on both
+  // D6  a plan's mark is kept as stored across later writes of the list and is not sent again; it carries no range and no
+  //     name (a page still on an older bundle drops it instead of drawing it)
+  // D7  the two delete buttons go through mem86PlansDelete and mem86RangesDelete (source pin)
+  {
+    const pullAllD = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-d-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const runD = (d, js) => vm.runInContext(js, d.ctx);
+    const PROFILED = { name: '', age: 30, gender: null, birthYear: 1996, pid: 'pid-d', createdAt: 'd' };
+    // a small mushaf for the page: surah 112 has 4 ayat and surah 2 has 20
+    const QURAN_D = '__quranData = (function () { var o = {}; for (var a = 1; a <= 4; a++) o["112:" + a] = "x"; for (var b = 1; b <= 20; b++) o["2:" + b] = "y"; return o; })(); __mem86Counts = null; 1';
+    const devD = (sess, pid, id) => { const d = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILED, { pid })), ezik_auth_session_v1: sess }, id); runD(d, QURAN_D); return d; };
+    const againD = (d, id) => { const n = reopen(d, id); runD(n, QURAN_D); return n; };
+    const plansD = (d) => JSON.parse(runD(d, 'JSON.stringify(mem86PlansRead().map(function (p) { return { id: p.id, pos: p.pos, cycle: p.cycle, amt: p.amt }; }))'));
+    const rangesD = (d) => JSON.parse(runD(d, 'JSON.stringify(mem86RangesRead().map(function (r) { return { id: r.id, name: r.name }; }))'));
+    const hasD = (list, id) => list.some((x) => x.id === id);
+    const addPlanD = (d, id, segs) => runD(d, 'mem86PlansWrite(mem86PlansRead().concat([{ id: ' + JSON.stringify(id) + ', name: ' + JSON.stringify(id) + ', kind: "new", segs: ' + JSON.stringify(segs) + ', rev: false, unit: "ayat", amt: 1, sched: "daily", days: [], until: "", adapt: false, pos: 0, cycle: 0, created: mem86Day(), arch: false, log: {} }])); 1');
+    const addRangeD = (d, id, segs) => runD(d, 'mem86RangesWrite(mem86RangesRead().concat([{ id: ' + JSON.stringify(id) + ', name: ' + JSON.stringify(id) + ', segs: ' + JSON.stringify(segs) + ' }])); 1');
+    // what the two delete buttons do: the delete function where the tree has one, the old "filter and write" where it has not
+    const dropPlanD = (d, id) => runD(d, 'typeof mem86PlansDelete === "function" ? mem86PlansDelete(' + JSON.stringify(id) + ') : mem86PlansWrite(mem86PlansRead().filter(function (p) { return p.id !== ' + JSON.stringify(id) + '; })); 1');
+    const dropRangeD = (d, id) => runD(d, 'typeof mem86RangesDelete === "function" ? mem86RangesDelete(' + JSON.stringify(id) + ') : mem86RangesWrite(mem86RangesRead().filter(function (r) { return r.id !== ' + JSON.stringify(id) + '; })); 1');
+    const amtD = (d, id, n) => runD(d, 'mem86PlansWrite(mem86PlansRead().map(function (p) { return p.id === ' + JSON.stringify(id) + ' ? Object.assign({}, p, { amt: ' + n + ' }) : p; })); 1');
+    const creditD = (d, ayat) => runD(d, 'mem86PlansCredit(mem86Day(), "new", ' + JSON.stringify(ayat) + ', 0, false); 1');
+    const storedD = (d, key, id) => { const x = JSON.parse(d.local.getItem('ezik_mem_' + key + '_v1') || '[]').find((p) => p && p.id === id); return x ? JSON.stringify(x) : null; };
+    const recIdD = (d, key, id) => 'ctr:mem.' + key + '.' + runD(d, 'ezikSyncHash(' + JSON.stringify(id) + ')');
+    const pushedD = (d, from) => d.requests.slice(from).filter((r) => r.action === 'push').reduce((a, r) => a.concat(r.ids), []);
+    const heldD = async (session, key, id) => { const all = await pullAllD(session); for (const k of Object.keys(all)) { const v = all[k] && all[k].val; if (k.indexOf('ctr:mem.' + key + '.') === 0 && Array.isArray(v) && v[0] && v[0].id === id) return { recDel: all[k].del === true, item: v[0] }; } return null; };
+    const markedD = (x) => !!x && typeof x.del === 'number' && x.del > 0;
+    const pauseD = () => new Promise((r) => setTimeout(r, 5));
+
+    // D1 -- a deleted plan
+    const D1k = await acct('91', 'd1@example.com');
+    let da = devD(D1k.json, 'pid-da', 'device-del-1111');
+    addPlanD(da, 'd1keep', [[2, 1, 2, 20]]); addPlanD(da, 'd1gone', [[112, 1, 112, 4]]);
+    await da.api.cycle(); await settle();                                   // the account holds both plans
+    const d1HeldBefore = await heldD(D1k.session, 'plans', 'd1gone');
+    await pauseD();
+    dropPlanD(da, 'd1gone');                                                // the list's delete
+    const d1Here = plansD(da);
+    const d1From = da.requests.length;
+    await da.api.cycle(); await settle();
+    const d1Sent = pushedD(da, d1From), d1RecId = recIdD(da, 'plans', 'd1gone');
+    const d1AfterAnswer = plansD(da);
+    const d1Held = await heldD(D1k.session, 'plans', 'd1gone');
+    await pauseD();
+    let db = devD(D1k.json, 'pid-db', 'device-del-2222');                   // signs in afterwards: nothing on it
+    await db.api.cycle(); await settle();
+    const d1Fresh = plansD(db);
+    da = againD(da, 'device-del-1111');
+    await da.api.cycle(); await settle();
+    const d1Again = plansD(da);
+    check('D1 a deleted plan is gone here, a mark in the account, and a device that signs in afterwards does not get it back (its other plan arrives)',
+      d1HeldBefore && !markedD(d1HeldBefore.item) && !hasD(d1Here, 'd1gone') && hasD(d1Here, 'd1keep') && d1Sent.indexOf(d1RecId) !== -1 && !hasD(d1AfterAnswer, 'd1gone')
+        && d1Held && markedD(d1Held.item) && d1Held.recDel === false && !hasD(d1Fresh, 'd1gone') && hasD(d1Fresh, 'd1keep') && !hasD(d1Again, 'd1gone') && hasD(d1Again, 'd1keep'),
+      JSON.stringify({ here: d1Here.map((p) => p.id), sentItsRecord: d1Sent.indexOf(d1RecId) !== -1, sentInTheDeleteCycle: d1Sent.length, afterAnswer: d1AfterAnswer.map((p) => p.id), accountItemKeys: d1Held && Object.keys(d1Held.item), accountMarked: !!(d1Held && markedD(d1Held.item)), freshDevice: d1Fresh.map((p) => p.id), firstDeviceAgain: d1Again.map((p) => p.id) }));
+
+    // D2 -- a deleted saved range
+    const D2k = await acct('92', 'd2@example.com');
+    let dc = devD(D2k.json, 'pid-dc', 'device-rng-1111');
+    addRangeD(dc, 'd2keep', [[2, 1, 2, 20]]); addRangeD(dc, 'd2gone', [[112, 1, 112, 4]]);
+    await dc.api.cycle(); await settle();                                   // the account holds both ranges
+    await pauseD();
+    dropRangeD(dc, 'd2gone');
+    const d2Here = rangesD(dc);
+    const d2From = dc.requests.length;
+    await dc.api.cycle(); await settle();
+    const d2Sent = pushedD(dc, d2From), d2RecId = recIdD(dc, 'ranges', 'd2gone');
+    const d2Held = await heldD(D2k.session, 'ranges', 'd2gone');
+    const d2Stored0 = storedD(dc, 'ranges', 'd2gone');
+    await pauseD();
+    addRangeD(dc, 'd2more', [[2, 1, 2, 5]]);                                // a later write of the list
+    const d2Stored1 = storedD(dc, 'ranges', 'd2gone');
+    const d2From2 = dc.requests.length;
+    await dc.api.cycle(); await settle();
+    const d2Sent2 = pushedD(dc, d2From2);
+    await pauseD();
+    let de = devD(D2k.json, 'pid-de', 'device-rng-2222');                   // signs in afterwards
+    await de.api.cycle(); await settle();
+    const d2Fresh = rangesD(de);
+    check('D2 a deleted saved range is gone here, a mark in the account, kept as stored by a later write and not sent again, and a device that signs in afterwards does not get it back',
+      !hasD(d2Here, 'd2gone') && hasD(d2Here, 'd2keep') && d2Sent.indexOf(d2RecId) !== -1 && d2Held && markedD(d2Held.item) && d2Held.recDel === false
+        && d2Stored0 && d2Stored0 === d2Stored1 && d2Sent2.length >= 1 && d2Sent2.indexOf(d2RecId) === -1 && !hasD(d2Fresh, 'd2gone') && hasD(d2Fresh, 'd2keep') && hasD(d2Fresh, 'd2more'),
+      JSON.stringify({ here: d2Here.map((r) => r.id), sentItsRecord: d2Sent.indexOf(d2RecId) !== -1, accountMarked: !!(d2Held && markedD(d2Held.item)), storedSame: d2Stored0 !== null && d2Stored0 === d2Stored1, sentAgain: d2Sent2.indexOf(d2RecId) !== -1, freshDevice: d2Fresh.map((r) => r.id) }));
+
+    // D3 -- a device that already held the plan
+    const D3k = await acct('93', 'd3@example.com');
+    let df = devD(D3k.json, 'pid-df', 'device-held-1111');
+    addPlanD(df, 'd3keep', [[2, 1, 2, 20]]); addPlanD(df, 'd3gone', [[112, 1, 112, 4]]);
+    creditD(df, [[2, 1], [2, 2], [2, 3]]);                                  // the plan that stays is at 3 of 20
+    await df.api.cycle(); await settle();
+    await pauseD();
+    let dg = devD(D3k.json, 'pid-dg', 'device-held-2222');
+    await dg.api.cycle(); await settle();                                   // the second device holds both plans
+    const d3Before = plansD(dg);
+    df = againD(df, 'device-held-1111');
+    dropPlanD(df, 'd3gone');
+    await df.api.cycle(); await settle();
+    dg = againD(dg, 'device-held-2222');
+    await dg.api.cycle(); await settle();
+    const d3After = plansD(dg);
+    check('D3 a device that already held the plan loses it on its next cycle; its other plan keeps its progress (3 of 20)',
+      hasD(d3Before, 'd3gone') && hasD(d3Before, 'd3keep') && !hasD(d3After, 'd3gone') && (d3After.find((p) => p.id === 'd3keep') || {}).pos === 3,
+      JSON.stringify({ before: d3Before, after: d3After }));
+
+    // D4 -- PIN: deleted here, changed LATER there
+    const D4k = await acct('94', 'd4@example.com');
+    let dh = devD(D4k.json, 'pid-dh', 'device-late-1111');
+    addPlanD(dh, 'd4plan', [[2, 1, 2, 20]]);
+    await dh.api.cycle(); await settle();
+    await pauseD();
+    let di = devD(D4k.json, 'pid-di', 'device-late-2222');
+    await di.api.cycle(); await settle();                                   // the second device holds the plan
+    dh = againD(dh, 'device-late-1111');
+    dropPlanD(dh, 'd4plan');                                                // the first device deletes it
+    await dh.api.cycle(); await settle();
+    await pauseD();
+    di = againD(di, 'device-late-2222');
+    amtD(di, 'd4plan', 3);                                                  // the second, which has not heard, changes it LATER
+    await di.api.cycle(); await settle();
+    const d4Second = plansD(di);
+    dh = againD(dh, 'device-late-1111');
+    await dh.api.cycle(); await settle();
+    const d4First = plansD(dh), d4Held = await heldD(D4k.session, 'plans', 'd4plan');
+    check('D4 PIN the merge rule: deleted here, changed LATER on a device that had not heard -- the later change wins and the plan is back on both, with the change',
+      (d4Second.find((p) => p.id === 'd4plan') || {}).amt === 3 && (d4First.find((p) => p.id === 'd4plan') || {}).amt === 3 && d4Held && !markedD(d4Held.item) && d4Held.item.amt === 3,
+      JSON.stringify({ changedLater: d4Second, deletedFirst: d4First, accountMarked: !!(d4Held && markedD(d4Held.item)) }));
+
+    // D5 -- changed there FIRST, deleted here LATER
+    const D5k = await acct('95', 'd5@example.com');
+    let dj = devD(D5k.json, 'pid-dj', 'device-last-1111');
+    addPlanD(dj, 'd5plan', [[2, 1, 2, 20]]);
+    await dj.api.cycle(); await settle();
+    await pauseD();
+    let dk = devD(D5k.json, 'pid-dk', 'device-last-2222');
+    await dk.api.cycle(); await settle();                                   // the second device holds the plan
+    amtD(dk, 'd5plan', 3);                                                  // ...and changes it FIRST
+    await dk.api.cycle(); await settle();                                   // the account holds the change
+    await pauseD();
+    dj = againD(dj, 'device-last-1111');
+    dropPlanD(dj, 'd5plan');                                                // the first device, which has not heard, deletes it LATER
+    await dj.api.cycle(); await settle();
+    const d5First = plansD(dj), d5Held = await heldD(D5k.session, 'plans', 'd5plan');
+    dk = againD(dk, 'device-last-2222');
+    await dk.api.cycle(); await settle();
+    const d5Second = plansD(dk);
+    check('D5 the merge rule, the other order: changed there FIRST, deleted here LATER -- the delete wins on both devices and in the account',
+      !hasD(d5First, 'd5plan') && d5Held && markedD(d5Held.item) && !hasD(d5Second, 'd5plan'),
+      JSON.stringify({ deletedLater: d5First, changedFirst: d5Second, accountMarked: !!(d5Held && markedD(d5Held.item)) }));
+
+    // D6 -- the plan's mark across later writes
+    da = againD(da, 'device-del-1111');
+    await da.api.cycle(); await settle();
+    const d6Stored0 = storedD(da, 'plans', 'd1gone');
+    creditD(da, [[2, 1], [2, 2]]);                                          // a later write of the list: the plan that stays goes on
+    const d6Stored1 = storedD(da, 'plans', 'd1gone');
+    const d6From = da.requests.length;
+    await da.api.cycle(); await settle();
+    const d6Sent = pushedD(da, d6From), d6Mark = d6Stored0 ? JSON.parse(d6Stored0) : null;
+    check('D6 a plan\'s mark is kept as stored across a later write of the list and is not sent again; it carries no range and no name',
+      d6Mark && markedD(d6Mark) && d6Stored0 === d6Stored1 && !('segs' in d6Mark) && !('name' in d6Mark) && d6Sent.length >= 1 && d6Sent.indexOf(d1RecId) === -1 && (plansD(da).find((p) => p.id === 'd1keep') || {}).pos === 2,
+      JSON.stringify({ markKeys: d6Mark && Object.keys(d6Mark), storedSame: d6Stored0 !== null && d6Stored0 === d6Stored1, sent: d6Sent.length, sentAgain: d6Sent.indexOf(d1RecId) !== -1, plans: plansD(da) }));
+
+    // D7 -- the two buttons
+    const sourceD = fs.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
+    check('D7 the plan list\'s and the range list\'s delete buttons go through mem86PlansDelete and mem86RangesDelete, and no button filters an item out of its list',
+      /setPlans\(mem86PlansDelete\(p\.id\)\)/.test(sourceD) && /const got = mem86RangesDelete\(r\.id\);/.test(sourceD) && !/put\(plans\.filter\(\(x\) => x\.id !== p\.id\)\)/.test(sourceD) && !/put\(list\.filter\(\(x\) => x\.id !== r\.id\)\)/.test(sourceD), 'the two delete buttons of Mem86Plans and Mem86Ranges');
   }
 
   say('=== sync-client-guard: items 24 + 58, application ===');

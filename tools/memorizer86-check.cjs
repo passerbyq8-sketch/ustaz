@@ -62,11 +62,11 @@ const lift = (names) => {
 lift(['normalizeForRecite', 'tokenizeForRecite', 'JUZ_FIRST_AYAH']);
 lift([
   'MEM86_HELD_KEY', 'MEM86_RANGES_KEY', 'MEM86_WORDS_KEY', 'MEM86_TESTS_KEY', 'MEM86_RUN_KEY', 'MEM86_PLANS_KEY',
-  'MEM86_DAYS_KEY', 'MEM86_PREFS_KEY', 'MEM86_CAP', 'MEM86_WORDS_MAX', 'mem86Bytes', 'mem86Load', 'mem86Store', 'mem86Int', 'mem86Obj',
+  'MEM86_DAYS_KEY', 'MEM86_PREFS_KEY', 'MEM86_CAP', 'MEM86_WORDS_MAX', 'mem86Bytes', 'mem86Load', 'mem86Store', 'mem86Int', 'mem86Obj', 'MEM86_GONE_MAX', 'mem86Gone', 'mem86GoneKept',
   'mem86Counts', 'mem86Offsets', 'mem86G', 'mem86SA', 'mem86Ref', 'mem86SegsClean', 'mem86SegsList', 'mem86SegsSize',
   'mem86SurahSegs', 'mem86JuzSegs', 'mem86PageIndex', 'mem86PageSegs', 'mem86StarterSegs',
   'mem86HeldRead', 'mem86HeldSegs', 'mem86HeldCount', 'mem86HeldTotal', 'mem86HeldHas', 'mem86HeldSet',
-  'mem86RangesRead', 'mem86RangesWrite', 'mem86Move', 'mem86Now', 'mem86WordsRead', 'mem86WordScore', 'mem86WordLevel', 'mem86WordsLog',
+  'mem86RangesRead', 'mem86RangesWrite', 'mem86RangesDelete', 'mem86Move', 'mem86Now', 'mem86WordsRead', 'mem86WordScore', 'mem86WordLevel', 'mem86WordsLog',
   'mem86Day', 'mem86DayShift', 'mem86DaysRead', 'mem86DaysAdd', 'mem86DayActive', 'mem86Streak', 'MEM86_PREF_DEFAULT', 'mem86PrefsRead', 'mem86PrefsWrite',
 ]);
 const X = sandbox;
@@ -242,6 +242,13 @@ ok(rl.length === 2 && rl[0].id === 'a', 'saved ranges keep valid entries only');
 rl = X.mem86RangesWrite(X.mem86Move(rl, 0, 1));
 ok(rl[0].id === 'b' && rl[1].id === 'a', 'up/down reorders and the order is stored');
 ok(eq(X.mem86Move(rl, 0, -1), rl), 'moving the first entry up changes nothing');
+// SECTIONS FIX7 E7: a deleted range leaves the list and leaves its mark in the store; a later write keeps the mark as stored
+const rawRange = (id) => JSON.stringify((JSON.parse(store.get('ezik_mem_ranges_v1') || '[]')).find((x) => x && x.id === id) || null);
+rl = X.mem86RangesDelete('a');
+const rangeMark = rawRange('a');
+ok(rl.length === 1 && rl[0].id === 'b' && /"del":\d+\}$/.test(rangeMark) && JSON.parse(rangeMark).name === 'one', 'a deleted range leaves the list and leaves its mark in the store');
+rl = X.mem86RangesWrite(X.mem86Move(rl.concat([{ id: 'd', name: 'four', segs: [[2, 1, 2, 5]] }]), 0, 1));
+ok(rl.length === 2 && rl[0].id === 'd' && rl[1].id === 'b' && rawRange('a') === rangeMark, 'a later write of the list keeps the mark exactly as stored, and the reader still skips it');
 
 // the word log
 reset();
@@ -305,7 +312,7 @@ reset();
 let fakeNow = Date.UTC(2026, 9, 11, 9, 0, 0);
 const RealDate = Date;
 sandbox.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fakeNow])); } static now() { return fakeNow; } };
-lift(['mem86Clock', 'mem86Rest', 'mem86Ping', 'mem86Credit'].concat(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'MEM86_POS_BASE', 'mem86PlanSplit', 'mem86PlanBack', 'mem86PlanStoredPos', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86MinuteOfDay', 'mem86PlansCredit'].filter((n) => TOP.has(n))));
+lift(['mem86Clock', 'mem86Rest', 'mem86Ping', 'mem86Credit'].concat(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'MEM86_POS_BASE', 'mem86PlanSplit', 'mem86PlanBack', 'mem86PlanStoredPos', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlansDelete', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86MinuteOfDay', 'mem86PlansCredit'].filter((n) => TOP.has(n))));
 X.mem86Ping(); fakeNow += 20000; X.mem86Ping(); fakeNow += 20000; X.mem86Ping();
 fakeNow += 120000; X.mem86Ping(); fakeNow += 10000; X.mem86Ping(); X.mem86Rest();
 const dd = X.mem86DaysRead();
@@ -424,7 +431,7 @@ ok(memScreen.length > 0 && /mem86WeakStyle\(prefs\.weak && u\.k, mem86Ref\(selec
 
 /* ------------------------------------------------------------------ phase 6 */
 section('phase 6 -- plans, sessions, the streak, off-app sessions');
-lift(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'MEM86_POS_BASE', 'mem86PlanSplit', 'mem86PlanBack', 'mem86PlanStoredPos', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86PlanStatus', 'mem86MinuteOfDay', 'mem86PlansCredit', 'mem86OffApp']);
+lift(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'MEM86_POS_BASE', 'mem86PlanSplit', 'mem86PlanBack', 'mem86PlanStoredPos', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlansDelete', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86PlanStatus', 'mem86MinuteOfDay', 'mem86PlansCredit', 'mem86OffApp']);
 lift(['mem86Credit']);
 X.__mem86PageOf = null;
 const pidx = X.mem86PageIndex(LAYOUT);
@@ -453,6 +460,15 @@ ok(X.mem86PlanStatus({ ...pl[0], sched: 'any' }, '2026-10-05', T, {}) === '', '.
 X.mem86PlansWrite([{ ...base, id: 'r1', kind: 'review', segs: [[113, 1, 113, 5]], pos: 4 }]);
 pl = X.mem86PlansCredit(T, 'review', [[113, 5]], 0, false);
 ok(pl[0].pos === 0 && pl[0].cycle === 1, 'a review plan that covers its range starts a new round');
+// SECTIONS FIX7 E7: a deleted plan leaves { id, del } in the store; a later write keeps it as stored; an unknown id writes nothing
+const rawPlan = (id) => JSON.stringify((JSON.parse(store.get('ezik_mem_plans_v1') || '[]')).find((x) => x && x.id === id) || null);
+X.mem86PlansWrite([{ ...base, id: 'k1' }, { ...base, id: 'g1' }]);
+pl = X.mem86PlansDelete('g1');
+const planMark = rawPlan('g1');
+ok(pl.length === 1 && pl[0].id === 'k1' && /^\{"id":"g1","del":\d+\}$/.test(planMark), 'a deleted plan leaves the list and leaves { id, del } in the store: no range, no name');
+pl = X.mem86PlansCredit(T, 'new', [[112, 1]], 0, false);
+ok(pl.length === 1 && pl[0].pos === 1 && rawPlan('g1') === planMark, 'a later write of the list keeps the mark exactly as stored, and the reader still skips it');
+ok(X.mem86PlansDelete('nope').length === 1 && JSON.parse(store.get('ezik_mem_plans_v1')).length === 2 && rawPlan('g1') === planMark, 'deleting an id the list does not hold writes nothing');
 // the streak and the off-app session
 reset();
 X.mem86DaysAdd('2026-10-09', { r: 3 });

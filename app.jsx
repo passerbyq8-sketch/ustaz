@@ -41372,6 +41372,30 @@ const mem86Store = (key, val) => {
 };
 const mem86Int = (v, lo, hi) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi) ? v : null;
 const mem86Obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+// SECTIONS FIX7 E7 (29 Nov 2026) -- A DELETED PLAN OR SAVED RANGE LEAVES A MARK. Each plan and each saved range is its own
+// record in the account, merged item by item by a rule this does not touch (lib/sync/trialfix-progress.js and its copy
+// below): the record with the NEWER stamp gives the item its fields, and an item only one side holds is kept. Taking an
+// item out of the list therefore deleted nothing -- the device sent nothing, the account kept the item, and the next pull
+// (the echo of the device's own earlier push), a fresh sign-in or another device brought it back. MEASURED on 54583f98
+// with the local fake sync. A delete now leaves { id, del: <when> } in the stored list. The readers skip a marked item;
+// the writers carry the stored marks on exactly as stored, so a mark is sent once, as the change of its record it is, and
+// not again; and the same merge rule decides between a delete and a change made on another device: the later of the two
+// wins (a change made after the delete brings the item back, with the change). A plan's mark holds no range and no name,
+// so a page still on an older bundle drops it instead of drawing it; a range's mark keeps the range and its name (the
+// account's merge gives the segments back to a mark anyway, and an older page then shows the range it knew, not a
+// nameless one). The marks are bounded: the newest MEM86_GONE_MAX of a list, and when a key's ceiling is reached the
+// oldest marks leave this device first -- the account keeps its copy. A finished test has no delete, and no mark.
+const MEM86_GONE_MAX = 40;
+const mem86Gone = (x) => mem86Obj(x) && typeof x.id === 'string' && !!x.id && x.id.length <= 24 && typeof x.del === 'number' && x.del > 0;
+// the marks to store beside `live`: those the key already holds, as stored, then `add` -- never one whose item is live again
+const mem86GoneKept = (key, live, add) => {
+  const stored = mem86Load(key);
+  const out = [];
+  for (const x of (Array.isArray(stored) ? stored : []).concat(add || [])) {
+    if (mem86Gone(x) && !live.some((y) => y.id === x.id) && !out.some((y) => y.id === x.id)) out.push(x);
+  }
+  return out.sort((a, b) => a.del - b.del).slice(-MEM86_GONE_MAX);
+};
 
 // ---------- the mushaf's shape, from the mushaf data itself ----------
 let __mem86Counts = null;
@@ -41532,6 +41556,7 @@ const mem86RangesRead = () => {
   if (!Array.isArray(v)) return [];
   const out = [];
   for (const r of v) {
+    if (mem86Gone(r)) continue;   // E7: a deleted range
     if (!mem86Obj(r) || typeof r.id !== 'string' || !r.id || r.id.length > 24) continue;
     const name = typeof r.name === 'string' ? r.name.slice(0, 60) : '';
     const segs = counts ? mem86SegsClean(r.segs, counts) : (Array.isArray(r.segs) ? r.segs : []);
@@ -41541,7 +41566,18 @@ const mem86RangesRead = () => {
   }
   return out;
 };
-const mem86RangesWrite = (list) => { mem86Store(MEM86_RANGES_KEY, (list || []).slice(0, 40)); return mem86RangesRead(); };
+const mem86RangesWrite = (list, gone) => {
+  const live = (list || []).slice(0, 40);
+  const marks = mem86GoneKept(MEM86_RANGES_KEY, live, gone);   // E7
+  while (!mem86Store(MEM86_RANGES_KEY, live.concat(marks)) && marks.length) marks.shift();   // over the ceiling: the oldest marks go first
+  return mem86RangesRead();
+};
+// E7: the list's delete -- the range leaves the list and its mark stays in the store
+const mem86RangesDelete = (id) => {
+  const list = mem86RangesRead();
+  const hit = list.find((r) => r.id === id);
+  return hit ? mem86RangesWrite(list.filter((r) => r.id !== id), [{ ...hit, del: Date.now() }]) : list;
+};
 const mem86NewId = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
 const mem86Move = (list, i, d) => {
   const j = i + d;
@@ -41821,7 +41857,7 @@ const Mem86Ranges = ({ counts, held }) => {
           <button type="button" style={s.mem86Icon} aria-label={ezT('mem86.up')} onClick={() => put(mem86Move(list, i, -1))} disabled={i === 0}>▲</button>
           <button type="button" style={s.mem86Icon} aria-label={ezT('mem86.down')} onClick={() => put(mem86Move(list, i, 1))} disabled={i === list.length - 1}>▼</button>
           <button type="button" style={s.mem86BtnQuiet} onClick={() => setEditing(r)}>{ezT('mem86.edit')}</button>
-          <button type="button" style={s.mem86BtnQuiet} onClick={() => put(list.filter((x) => x.id !== r.id))}>{ezT('mem86.delete')}</button>
+          <button type="button" style={s.mem86BtnQuiet} onClick={() => { const got = mem86RangesDelete(r.id); setFailed(got.some((x) => x.id === r.id)); setList(got); }}>{ezT('mem86.delete')}</button>
         </div>
       ))}
       {failed && <div style={s.mem86Note}>{ezT('mem86.saveFailed')}</div>}
@@ -42491,6 +42527,7 @@ const mem86PlansRead = () => {
   const isDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const out = [];
   for (const p of v) {
+    if (mem86Gone(p)) continue;   // E7: a deleted plan
     if (!mem86Obj(p) || typeof p.id !== 'string' || !p.id || p.id.length > 24) continue;
     const segs = mem86SegsClean(p.segs, counts);
     if (!segs.length) continue;
@@ -42513,15 +42550,22 @@ const mem86PlansRead = () => {
   }
   return out;
 };
-const mem86PlansWrite = (list) => {
+const mem86PlansWrite = (list, gone) => {
   // D6: the stored form -- the era folded into `pos`, and no field of its own
   const l = (list || []).slice(0, 20).map((p) => { const q = { ...p, pos: mem86PlanStoredPos(p), log: { ...p.log } }; delete q.era; return q; });
-  while (!mem86Store(MEM86_PLANS_KEY, l)) {   // over the ceiling: the oldest session days go first
+  const marks = mem86GoneKept(MEM86_PLANS_KEY, l, gone);   // E7
+  while (!mem86Store(MEM86_PLANS_KEY, l.concat(marks))) {   // over the ceiling: the oldest marks go first, then the oldest session days
+    if (marks.length) { marks.shift(); continue; }
     let cut = false;
     for (const p of l) { const ks = Object.keys(p.log).sort(); if (ks.length > 30) { delete p.log[ks[0]]; cut = true; } }
     if (!cut) break;
   }
   return mem86PlansRead();
+};
+// E7: the list's delete -- the plan leaves the list and { id, del } stays in the store (no range, no name)
+const mem86PlansDelete = (id) => {
+  const list = mem86PlansRead();
+  return list.some((p) => p.id === id) ? mem86PlansWrite(list.filter((p) => p.id !== id), [{ id, del: Date.now() }]) : list;
 };
 // the plan's ayat in its order; reversed means surah by surah from the last surah back, each surah read forward
 const mem86PlanAyat = (p, counts) => {
@@ -42787,7 +42831,7 @@ const Mem86Plans = ({ counts, held, ranges, onOpen }) => {
                   put(next);
                   if (p.arch && !next.some((x) => x.arch)) setShowArch(false);
                 }}>{ezT(p.arch ? 'mem86.plan.unarchive' : 'mem86.plan.archive')}</button>
-                <button type="button" style={s.mem86BtnQuiet} onClick={() => put(plans.filter((x) => x.id !== p.id))}>{ezT('mem86.delete')}</button>
+                <button type="button" style={s.mem86BtnQuiet} onClick={() => setPlans(mem86PlansDelete(p.id))}>{ezT('mem86.delete')}</button>
               </div>
             </div>
           );
