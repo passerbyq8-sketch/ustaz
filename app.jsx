@@ -35265,16 +35265,26 @@ let ezikSyncApplying = false;
 // the newer day stands alone; otherwise the larger number wins leaf by leaf, objects merge key by key, arrays join
 // without duplicates, and any other leaf (a text) keeps the server's answer, as the plain write did. Built answer
 // first, so a copy holding nothing beyond the answer is written back byte for byte the answer.
-function ezikSyncCtrMerge(device, answer) {
+// SECTIONS FIX5 B5 (29 Nov 2026): a third argument, `sent` (what this device sent of the record), is given only when the
+// device changed the record AFTER sending it (ezikSyncTake). Then a text leaf the device changed since `sent` -- or added
+// since -- keeps the device's value instead of the answer's: the next push carries it with a newer time, and the server's
+// own rule (a text leaf follows the newer record) lands it there too. Numbers still take the larger, as before.
+function ezikSyncCtrMerge(device, answer, sent) {
   const obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const day = (v) => (obj(v) && typeof v.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.d) ? v.d : '');
   if (day(device) && day(answer) && day(device) !== day(answer)) return day(device) > day(answer) ? device : answer;
-  const max = (a, b) => {
+  const after = arguments.length > 2;
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  // a: the answer's leaf, b: the device's, s: what was sent at this place (sk: the sent record had this place).
+  const max = (a, b, s, sk) => {
     if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
     if (obj(a) && obj(b)) {
       const out = {};
       // Even __proto__ is an ordinary own data key here, as on the server.
-      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) Object.defineProperty(out, k, { value: !Object.hasOwn(a, k) ? b[k] : !Object.hasOwn(b, k) ? a[k] : max(a[k], b[k]), enumerable: true, writable: true, configurable: true });
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        const sk2 = !!sk && obj(s) && Object.hasOwn(s, k);
+        Object.defineProperty(out, k, { value: !Object.hasOwn(a, k) ? b[k] : !Object.hasOwn(b, k) ? a[k] : max(a[k], b[k], sk2 ? s[k] : undefined, sk2), enumerable: true, writable: true, configurable: true });
+      }
       return out;
     }
     if (Array.isArray(a) && Array.isArray(b)) {
@@ -35282,15 +35292,18 @@ function ezikSyncCtrMerge(device, answer) {
       for (const v of a.concat(b)) { const s = JSON.stringify(v); if (!seen.has(s)) { seen.add(s); out.push(v); } }
       return out;
     }
-    return a === undefined ? b : a;
+    if (a === undefined) return b;
+    if (after && b !== undefined && !(sk && same(b, s))) return b;   // SECTIONS FIX5 B5: changed here after sending
+    return a;
   };
-  return max(answer, device);
+  return max(answer, device, sent, after);
 }
-function ezikSyncApply(id, rec, own) {
+function ezikSyncApply(id, rec, own, changed) {
   ezikSyncApplying = true;
-  try { return ezikSyncApplyNow(id, rec, own); } finally { ezikSyncApplying = false; }
+  try { return ezikSyncApplyNow(id, rec, own, changed); } finally { ezikSyncApplying = false; }
 }
-function ezikSyncApplyNow(id, rec, own) {
+// `changed` ({ sent }) only for an own answer to a record this device changed after sending it (ezikSyncTake).
+function ezikSyncApplyNow(id, rec, own, changed) {
   const progressApplied = ezikSyncProgressApply(id, rec);
   if (progressApplied !== null) return progressApplied;
   const del = !rec || rec.del === true;
@@ -35303,7 +35316,7 @@ function ezikSyncApplyNow(id, rec, own) {
   // credit a day twice; it heals at the next completion (markAdhkarDayMet).
   if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) {
     let next = val;
-    if (!del && own && id.slice(4) !== ADHKAR_STREAK_KEY) { let held; try { held = ezikSyncJson(localStorage.getItem(id.slice(4))); } catch (e) {} next = ezikSyncCtrMerge(held, val); }
+    if (!del && own && id.slice(4) !== ADHKAR_STREAK_KEY) { let held; try { held = ezikSyncJson(localStorage.getItem(id.slice(4))); } catch (e) {} next = changed ? ezikSyncCtrMerge(held, val, changed.sent) : ezikSyncCtrMerge(held, val); }
     set(id.slice(4), del ? null : JSON.stringify(next));
     return;
   }
@@ -35520,7 +35533,11 @@ function ezikSyncCycle() {
         if (readAuthSession()?.session !== held.session) return 'account-changed';
         if (!r.ok && r.status === 413) continue;
         if (!r.ok) { ezikSyncWriteState(st); return 'push-failed'; }
-        ezikSyncTake(st, r.data.results, touched);
+        // SECTIONS FIX5 B5: the library's notes are read again first, so a note changed while this answer was on its
+        // way is seen as changed (the cache still holds what was sent).
+        await ezikSyncLibCollect();
+        if (readAuthSession()?.session !== held.session) return 'account-changed';
+        ezikSyncTake(st, r.data.results, touched, batch);
       }
       // 3. THE SHADOW is a hash of what the device holds AFTER the writes, so a value the server
       //    reshaped (a conversation as text) is not pushed again on the next cycle. The cursor is
@@ -35626,7 +35643,22 @@ function ezikSyncBatches(changes, cap) {
   return out;
 }
 /** The server's merged answers: written here, and no longer pending. */
-function ezikSyncTake(st, results, touched) {
+// SECTIONS FIX5 B5 (29 Nov 2026): AN OWN ANSWER NEVER WRITES OVER A RECORD THE DEVICE CHANGED AFTER SENDING IT. `sent` is
+// the push this answer is for (the cycle's batch, or the flush's). What the device holds is read ONCE, before any answer is
+// written, and a record whose value here is no longer the value sent was changed while the answer was on its way: it is
+// not written, it is sealed with the SERVER's value (ezikSyncSeal), so it stays changed and goes in the next cycle with a
+// newer time. A counter is still merged (larger wins), and a text leaf changed after sending keeps the device's value
+// (ezikSyncCtrMerge); the adhkar chain keeps the device's whole tuple. A conversation the reader deleted by hand while
+// the answer was on its way stays deleted, its mark kept, so its tombstone goes next. Unchanged: a record not changed
+// after sending takes the answer exactly as before; a tombstone answer is final, as on the server; a record the device
+// no longer holds at all takes the answer (a pull would bring it back anyway). The eight explicit settings and the Dima
+// epoch keep their own, timed form of this rule (the line just below, first and unchanged); the profile and Dima merge
+// the device's own copy by their own rules and keep them.
+function ezikSyncTake(st, results, touched, sent) {
+  const sentOf = {};
+  for (const c of sent || []) if (c && typeof c.id === 'string' && c.rec) sentOf[c.id] = c.rec;
+  const here = sent ? Object.assign(ezikSyncCollect(), ezikSyncLibSnapshot()) : null;
+  const byHand = sent ? (ezikSyncReadState().gone || {}) : {};
   for (const res of results || []) {
     if (res?.refused) {
       ezikSyncRecordErrors[res.id] = res.refused;
@@ -35635,6 +35667,21 @@ function ezikSyncTake(st, results, touched) {
     if (!res || !res.rec) continue;
     const latest = ezikSyncReadState().pend[res.id];
     if (latest?.explicit && latest.u > (Number(res.rec.u) || 0)) { st.pend[res.id] = latest; continue; }
+    const s = sentOf[res.id];
+    if (here && s && !s.del && !res.rec.del && !latest?.explicit && res.id !== 'kv:profile' && res.id !== 'kv:dima_epoch' && res.id.indexOf('ctr:dima.') !== 0) {
+      const has = Object.prototype.hasOwnProperty.call(here, res.id);
+      const changed = has ? ezikSyncHash(JSON.stringify(here[res.id])) !== ezikSyncHash(JSON.stringify(s.val))
+        : res.id.indexOf('chat:') === 0 && !!byHand[ezikSyncChatBase(res.id) || res.id];
+      if (changed) {
+        const ctr = res.id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(res.id.slice(4)) !== -1 && res.id.slice(4) !== ADHKAR_STREAK_KEY;
+        if (ctr && has) {
+          if (ezikSyncApply(res.id, res.rec, true, { sent: s.val }) === false) { (st.deferred ||= {})[res.id] = res.rec; continue; }
+          touched[res.id] = res.rec;
+        } else if (has) touched[res.id] = Object.assign({}, res.rec, { kept: true });
+        delete st.pend[res.id];
+        continue;
+      }
+    }
     if (ezikSyncApply(res.id, res.rec, true) === false) { (st.deferred ||= {})[res.id] = res.rec; continue; }
     touched[res.id] = res.rec;
     delete st.pend[res.id];
@@ -35648,7 +35695,8 @@ function ezikSyncSeal(st, touched, after) {
     if (!t || t.del || (id.indexOf('chat:') === 0 && !(id in after))) delete st.shadow[id];
     // SECTIONS FIX4 W: a COUNTER is sealed with the SERVER's value. Whatever the device holds beyond it -- taps the merge
     // in ezikSyncApplyNow kept, or taps made after the write -- then stays changed and goes up on the next cycle.
-    else if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) st.shadow[id] = ezikSyncHash(JSON.stringify(t.val));
+    // SECTIONS FIX5 B5: so is a record ezikSyncTake KEPT (changed here after it was sent): it stays changed.
+    else if (t.kept || (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1)) st.shadow[id] = ezikSyncHash(JSON.stringify(t.val));
     else st.shadow[id] = ezikSyncHash(JSON.stringify(id in after ? after[id] : t.val));
   }
 }
@@ -35744,7 +35792,7 @@ function ezikSyncFlush() {
       const done = () => { for (const c of batch) if (ezikSyncInFlight[c.id] === sig(c)) delete ezikSyncInFlight[c.id]; };
       try {
         fetch(EZIK_SYNC_PATH, { method: 'POST', headers, keepalive, body: JSON.stringify({ action: 'push', session: held.session, changes: batch }) })
-          .then((r) => r.json().then((d) => { done(); if (readAuthSession()?.session !== held.session) return; if (r.ok && d && d.ok) ezikSyncFlushTaken(d.results); else if (ezikSyncSessionDead(r.status, d)) ezikSyncQuietSignOut(); }))
+          .then((r) => r.json().then((d) => { done(); if (readAuthSession()?.session !== held.session) return; if (r.ok && d && d.ok) ezikSyncFlushTaken(d.results, batch, held.session); else if (ezikSyncSessionDead(r.status, d)) ezikSyncQuietSignOut(); }))
           .catch(done);
       } catch (e) { done(); }
     };
@@ -35760,12 +35808,17 @@ function ezikSyncFlush() {
     return changes.length;
   } catch (e) { return 0; }
 }
-function ezikSyncFlushTaken(results) {
-  const st = ezikSyncReadState();
-  const touched = {};
-  ezikSyncTake(st, results, touched);
-  ezikSyncSeal(st, touched, Object.assign(ezikSyncCollect(), ezikSyncLibSnapshot()));
-  ezikSyncWriteState(st);
+// SECTIONS FIX5 B5: the flush sent what it read (the notes from the cache), so the notes are read again before its
+// answer is taken, and the answer is taken against the push it answers (`sent`), for the same session only.
+function ezikSyncFlushTaken(results, sent, session) {
+  return ezikSyncLibCollect().then(() => {
+    if (session && readAuthSession()?.session !== session) return;
+    const st = ezikSyncReadState();
+    const touched = {};
+    ezikSyncTake(st, results, touched, sent);
+    ezikSyncSeal(st, touched, Object.assign(ezikSyncCollect(), ezikSyncLibSnapshot()));
+    ezikSyncWriteState(st);
+  });
 }
 
 // ============================================================
