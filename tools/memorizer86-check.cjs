@@ -305,7 +305,7 @@ reset();
 let fakeNow = Date.UTC(2026, 9, 11, 9, 0, 0);
 const RealDate = Date;
 sandbox.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [fakeNow])); } static now() { return fakeNow; } };
-lift(['mem86Clock', 'mem86Rest', 'mem86Ping', 'mem86Credit'].concat(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86MinuteOfDay', 'mem86PlansCredit'].filter((n) => TOP.has(n))));
+lift(['mem86Clock', 'mem86Rest', 'mem86Ping', 'mem86Credit'].concat(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'MEM86_POS_BASE', 'mem86PlanSplit', 'mem86PlanBack', 'mem86PlanStoredPos', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86MinuteOfDay', 'mem86PlansCredit'].filter((n) => TOP.has(n))));
 X.mem86Ping(); fakeNow += 20000; X.mem86Ping(); fakeNow += 20000; X.mem86Ping();
 fakeNow += 120000; X.mem86Ping(); fakeNow += 10000; X.mem86Ping(); X.mem86Rest();
 const dd = X.mem86DaysRead();
@@ -424,7 +424,7 @@ ok(memScreen.length > 0 && /mem86WeakStyle\(prefs\.weak && u\.k, mem86Ref\(selec
 
 /* ------------------------------------------------------------------ phase 6 */
 section('phase 6 -- plans, sessions, the streak, off-app sessions');
-lift(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86PlanStatus', 'mem86MinuteOfDay', 'mem86PlansCredit', 'mem86OffApp']);
+lift(['MEM86_PLAN_UNITS', 'MEM86_PLAN_SCHED', 'MEM86_POS_BASE', 'mem86PlanSplit', 'mem86PlanBack', 'mem86PlanStoredPos', 'mem86PlansRead', 'mem86PlansWrite', 'mem86PlanAyat', 'mem86Weekday', 'mem86PlanDue', 'mem86PlanTarget', 'mem86PlanPortion', 'mem86PlanStatus', 'mem86MinuteOfDay', 'mem86PlansCredit', 'mem86OffApp']);
 lift(['mem86Credit']);
 X.__mem86PageOf = null;
 const pidx = X.mem86PageIndex(LAYOUT);

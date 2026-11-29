@@ -42429,6 +42429,30 @@ const Mem86WeakKey = ({ on, onFlip }) => (
 // ---------- «خطّتي»: plans, their sessions, the streak, and sessions held away from the app ----------
 const MEM86_PLAN_UNITS = ['ayat', 'pages', 'mins', 'any'];
 const MEM86_PLAN_SCHED = ['daily', 'days', 'until', 'any'];
+// SECTIONS FIX6 D6 (29 Nov 2026) -- A PLAN'S POSITION THAT MAY GO BACK, AND STAY BACK. Two things move a plan back to
+// the start: a review plan that has covered its range begins its next round (mem86PlansCredit), and a plan edited to
+// another range begins that range (Mem86PlanForm). The account merges a plan's `pos` by "the larger wins"
+// (lib/sync/trialfix-progress.js, unchanged, and its copy above), so a plain 0 lost to the old position the moment the
+// answer to the device's own push came back: a review plan sat at 3 of 4 for ever and every single ayah counted as a
+// whole round, and an edited plan read "complete" before it had begun. MEASURED on e010ed1c with the local fake sync.
+// So the STORED `pos` carries the time of the last move back in front of the position, in the one number the account
+// already orders by size:
+//     stored pos = era * 10000 + position        era = the second the plan last went back (0: it never has)
+// "The larger wins" now reads time first: a move back made later beats every position of an earlier era, and inside
+// one era the further position wins exactly as before. A plan that never went back has era 0 and is stored byte for
+// byte as it always was, so nothing changes for it on any device, old bundle or new. In memory a plan carries
+// { pos, era } apart; only mem86PlansRead and mem86PlansWrite know the stored form. A page still on the old bundle
+// reads a stored pos above 6236 as 0 -- a plan that has gone back since the update shows no progress there until the
+// page reloads; it loses nothing (its own smaller number never wins the merge).
+const MEM86_POS_BASE = 10000;
+const mem86PlanSplit = (v) => {
+  const n = (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0) ? v : 0;
+  const pos = n % MEM86_POS_BASE;
+  return { pos: pos <= 6236 ? pos : 0, era: Math.floor(n / MEM86_POS_BASE) };
+};
+// the plan moved back to its start, now: an era later than any it has had, so the move wins the merge
+const mem86PlanBack = (p) => ({ ...p, pos: 0, era: Math.max(Math.floor(Date.now() / 1000), (mem86Int(p.era, 0, 9e11) || 0) + 1) });
+const mem86PlanStoredPos = (p) => (mem86Int(p.era, 0, 9e11) || 0) * MEM86_POS_BASE + (mem86Int(p.pos, 0, 6236) || 0);
 const mem86PlansRead = () => {
   const v = mem86Load(MEM86_PLANS_KEY);
   const counts = mem86Counts();
@@ -42451,7 +42475,7 @@ const mem86PlansRead = () => {
       unit: MEM86_PLAN_UNITS.indexOf(p.unit) !== -1 ? p.unit : 'ayat', amt: mem86Int(p.amt, 1, 999) || 5,
       sched: MEM86_PLAN_SCHED.indexOf(p.sched) !== -1 ? p.sched : 'daily',
       days: Array.isArray(p.days) ? p.days.filter((x) => mem86Int(x, 0, 6) !== null).slice(0, 7) : [],
-      until: isDay(p.until) ? p.until : '', adapt: !!p.adapt, pos: mem86Int(p.pos, 0, 6236) || 0, cycle: mem86Int(p.cycle, 0, 9999) || 0,
+      until: isDay(p.until) ? p.until : '', adapt: !!p.adapt, pos: mem86PlanSplit(p.pos).pos, era: mem86PlanSplit(p.pos).era, cycle: mem86Int(p.cycle, 0, 9999) || 0,
       created: isDay(p.created) ? p.created : mem86Day(), arch: !!p.arch, log,
     });
     if (out.length >= 20) break;
@@ -42459,7 +42483,8 @@ const mem86PlansRead = () => {
   return out;
 };
 const mem86PlansWrite = (list) => {
-  const l = (list || []).slice(0, 20).map((p) => ({ ...p, log: { ...p.log } }));
+  // D6: the stored form -- the era folded into `pos`, and no field of its own
+  const l = (list || []).slice(0, 20).map((p) => { const q = { ...p, pos: mem86PlanStoredPos(p), log: { ...p.log } }; delete q.era; return q; });
   while (!mem86Store(MEM86_PLANS_KEY, l)) {   // over the ceiling: the oldest session days go first
     let cut = false;
     for (const p of l) { const ks = Object.keys(p.log).sort(); if (ks.length > 30) { delete p.log[ks[0]]; cut = true; } }
@@ -42538,7 +42563,7 @@ const mem86PlansCredit = (day, kind, ayat, mins, off) => {
     e[0] = Math.min(99999, e[0] + hit); e[1] = Math.min(99999, e[1] + (mins || 0)); e[2] = mem86MinuteOfDay(); if (off) e[3] = 1;
     p.log[day] = e;
     p.pos += hit;
-    if (p.pos >= list.length) { if (p.kind === 'review') { p.pos = 0; p.cycle++; } else p.pos = list.length; }
+    if (p.pos >= list.length) { if (p.kind === 'review') { p.era = mem86PlanBack(p).era; p.pos = 0; p.cycle++; } else p.pos = list.length; }   // D6: the new round is a move back that must win the merge
     changed = true;
   }
   return changed ? mem86PlansWrite(plans) : plans;
@@ -42618,7 +42643,7 @@ const Mem86PlanForm = ({ counts, held, ranges, initial, onDone, onCancel }) => {
       ) : null}
       <div style={s.mem86Row}>
         <button type="button" style={s.mem86BtnMain} disabled={!segs.length || (p.sched === 'days' && !p.days.length) || (p.sched === 'until' && !p.until)}
-          onClick={() => onDone({ ...p, segs, name: p.name.trim() || autoName, pos: src ? 0 : p.pos })}>{ezT('mem86.save')}</button>
+          onClick={() => { const next = { ...p, segs, name: p.name.trim() || autoName }; onDone(initial && src ? mem86PlanBack(next) : next); }}>{ezT('mem86.save')}</button>
         <button type="button" style={s.mem86BtnQuiet} onClick={onCancel}>{ezT('mem86.cancel')}</button>
       </div>
     </div>

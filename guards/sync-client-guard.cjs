@@ -929,6 +929,130 @@ async function main() {
     check('Z3 no day is counted twice: yesterday\'s chain pushed after today\'s, then today credited again on both devices -- run 6 everywhere, not 7', zdNow.last === TZ && zdNow.run === 6 && zeNow.last === TZ && zeNow.run === 6 && heldZ3 && JSON.parse(heldZ3).run === 6 && JSON.parse(heldZ3).last === TZ, JSON.stringify({ d: zdNow, e: zeNow, account: heldZ3 }));
   }
 
+  // ---------------------------------------------------------------- SECTIONS FIX6 D6: a memorizer plan that goes back to its start, and stays there
+  // The account merges a plan's `pos` by "the larger wins" (lib/sync/trialfix-progress.js, unchanged). Two things in the
+  // interface move a plan back to 0: a review plan that has covered its range (mem86PlansCredit), and a plan edited to
+  // another range (Mem86PlanForm). Each is driven here through the real route and the real merge.
+  // M1  a review plan that finishes its range starts its next round at 0 and STAYS there after its own sync answer,
+  //     and the next ayah is ayah 1 of round 2 (not a whole round of its own); a second device reads the same
+  // M2  a plan edited to another range starts that range at 0 and stays there; a second device reads the same
+  // M3  a device that still holds the old position and pushes it AFTER the move back does not bring the old position home
+  // M4  PIN, holds before and after: with no move back, the further position still wins between two devices
+  // M5  PIN, holds before and after: a plan that never went back is stored as it always was (the plain pos, no era field)
+  // M6  the form's save line moves an EXISTING plan back through mem86PlanBack when another range is picked; a new plan gets no era (source pin)
+  {
+    const pullAllM = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-m-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const runM = (d, js) => vm.runInContext(js, d.ctx);
+    const PROFILEM = { name: '', age: 30, gender: null, birthYear: 1996, pid: 'pid-m', createdAt: 'm' };
+    // a small mushaf for the page: surah 112 has 4 ayat and surah 2 has 20 -- all the plan arithmetic needs
+    const QURAN_M = '__quranData = (function () { var o = {}; for (var a = 1; a <= 4; a++) o["112:" + a] = "x"; for (var b = 1; b <= 20; b++) o["2:" + b] = "y"; return o; })(); __mem86Counts = null; 1';
+    const devM = (sess, pid, id) => { const d = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEM, { pid })), ezik_auth_session_v1: sess }, id); runM(d, QURAN_M); return d; };
+    const againM = (d, id) => { const n = reopen(d, id); runM(n, QURAN_M); return n; };
+    const planM = (d, id) => JSON.parse(runM(d, 'JSON.stringify(mem86PlansRead().map(function (p) { return { id: p.id, pos: p.pos, cycle: p.cycle, total: mem86PlanAyat(p, mem86Counts()).length, amt: p.amt }; }))')).find((p) => p.id === id) || null;
+    const storedM = (d, id) => (JSON.parse(d.local.getItem('ezik_mem_plans_v1') || '[]').find((p) => p && p.id === id)) || null;
+    const addM = (d, id, kind, segs) => runM(d, 'mem86PlansWrite(mem86PlansRead().concat([{ id: ' + JSON.stringify(id) + ', name: ' + JSON.stringify(id) + ', kind: ' + JSON.stringify(kind) + ', segs: ' + JSON.stringify(segs) + ', rev: false, unit: "ayat", amt: 1, sched: "daily", days: [], until: "", adapt: false, pos: 0, cycle: 0, created: mem86Day(), arch: false, log: {} }])); 1');
+    const creditM = (d, kind, ayat) => runM(d, 'mem86PlansCredit(mem86Day(), ' + JSON.stringify(kind) + ', ' + JSON.stringify(ayat) + ', 0, false); 1');
+    // what the form's save does when a range is picked: the plan with its new range, moved back to the start
+    const editRangeM = (d, id, segs) => runM(d, 'mem86PlansWrite(mem86PlansRead().map(function (p) { if (p.id !== ' + JSON.stringify(id) + ') return p; var next = Object.assign({}, p, { segs: ' + JSON.stringify(segs) + ' }); return typeof mem86PlanBack === "function" ? mem86PlanBack(next) : Object.assign(next, { pos: 0 }); })); 1');
+    const pause = () => new Promise((r) => setTimeout(r, 5));
+    const heldM = async (session, id) => { const all = await pullAllM(session); for (const k of Object.keys(all)) { const v = all[k] && all[k].val; if (k.indexOf('ctr:mem.plans.') === 0 && Array.isArray(v) && v[0] && v[0].id === id) return v[0]; } return null; };
+
+    // M1 -- a review plan turns over
+    const M1k = await acct('81', 'm1@example.com');
+    let ma = devM(M1k.json, 'pid-ma', 'device-plan-1111');
+    addM(ma, 'm1rev', 'review', [[112, 1, 112, 4]]);
+    await ma.api.cycle(); await settle();
+    creditM(ma, 'review', [[112, 1], [112, 2], [112, 3]]);
+    await ma.api.cycle(); await settle();                                   // the account holds 3 of 4
+    const m1Before = planM(ma, 'm1rev');
+    creditM(ma, 'review', [[112, 4]]);                                      // the fourth ayah: the round is over
+    const m1Moved = planM(ma, 'm1rev');
+    await ma.api.cycle(); await settle();                                   // the answer to this device's own push
+    const m1After = planM(ma, 'm1rev');
+    creditM(ma, 'review', [[112, 1]]);                                      // one ayah of the next round
+    await ma.api.cycle(); await settle();
+    const m1Next = planM(ma, 'm1rev');
+    await pause();
+    let mb = devM(M1k.json, 'pid-mb', 'device-plan-2222');                  // a second device, nothing on it
+    await mb.api.cycle(); await settle();
+    const m1Other = planM(mb, 'm1rev');
+    check('M1 a review plan that finishes its range starts round 2 at 0 and stays there after its own answer; the next ayah is ayah 1 of round 2; a second device reads the same',
+      m1Before && m1Before.pos === 3 && m1Before.cycle === 0 && m1Moved.pos === 0 && m1Moved.cycle === 1 && m1After.pos === 0 && m1After.cycle === 1 && m1Next.pos === 1 && m1Next.cycle === 1 && m1Other && m1Other.pos === 1 && m1Other.cycle === 1,
+      JSON.stringify({ before: m1Before, moved: m1Moved, afterAnswer: m1After, nextAyah: m1Next, otherDevice: m1Other }));
+
+    // M2 -- a plan edited to another range
+    const M2k = await acct('82', 'm2@example.com');
+    let mc = devM(M2k.json, 'pid-mc', 'device-edit-1111');
+    addM(mc, 'm2new', 'new', [[2, 1, 2, 20]]);
+    await mc.api.cycle(); await settle();
+    creditM(mc, 'new', [[2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [2, 7], [2, 8], [2, 9], [2, 10]]);
+    await mc.api.cycle(); await settle();                                   // the account holds 10 of 20
+    const m2Before = planM(mc, 'm2new');
+    editRangeM(mc, 'm2new', [[112, 1, 112, 4]]);                            // another range: 4 ayat, from the start
+    const m2Moved = planM(mc, 'm2new');
+    await mc.api.cycle(); await settle();
+    const m2After = planM(mc, 'm2new');
+    await pause();
+    let md = devM(M2k.json, 'pid-md', 'device-edit-2222');
+    await md.api.cycle(); await settle();
+    const m2Other = planM(md, 'm2new');
+    check('M2 a plan edited to another range starts it at 0 and stays there after its own answer (0 of 4, not "complete"); a second device reads the same',
+      m2Before && m2Before.pos === 10 && m2Before.total === 20 && m2Moved.pos === 0 && m2Moved.total === 4 && m2After.pos === 0 && m2After.total === 4 && m2Other && m2Other.pos === 0 && m2Other.total === 4,
+      JSON.stringify({ before: m2Before, moved: m2Moved, afterAnswer: m2After, otherDevice: m2Other }));
+
+    // M3 -- a device with the old position pushes after the move back
+    const M3k = await acct('83', 'm3@example.com');
+    let me = devM(M3k.json, 'pid-me', 'device-stale-1111');
+    addM(me, 'm3rev', 'review', [[112, 1, 112, 4]]);
+    creditM(me, 'review', [[112, 1], [112, 2], [112, 3]]);
+    await me.api.cycle(); await settle();                                   // the account: 3 of 4
+    await pause();
+    let mf = devM(M3k.json, 'pid-mf', 'device-stale-2222');
+    await mf.api.cycle(); await settle();                                   // device F holds 3 of 4 too
+    const m3F0 = planM(mf, 'm3rev');
+    me = againM(me, 'device-stale-1111');
+    creditM(me, 'review', [[112, 4]]);                                      // device E finishes the round: 0, round 2
+    await me.api.cycle(); await settle();
+    const m3E = planM(me, 'm3rev');
+    mf = againM(mf, 'device-stale-2222');
+    runM(mf, 'mem86PlansWrite(mem86PlansRead().map(function (p) { return p.id === "m3rev" ? Object.assign({}, p, { amt: 2 }) : p; })); 1');   // F, still at 3 of 4, changes the plan's amount...
+    await mf.api.cycle(); await settle();                                   // ...and pushes it AFTER E's move back
+    const m3F = planM(mf, 'm3rev');
+    me = againM(me, 'device-stale-1111');
+    await me.api.cycle(); await settle();
+    const m3E2 = planM(me, 'm3rev');
+    check('M3 a device still holding the old position that pushes after the move back does not bring the old position home: round 2 at 0 on both devices',
+      m3F0 && m3F0.pos === 3 && m3E.pos === 0 && m3E.cycle === 1 && m3F && m3F.pos === 0 && m3F.cycle === 1 && m3E2.pos === 0 && m3E2.cycle === 1,
+      JSON.stringify({ staleBefore: m3F0, movedBack: m3E, staleAfterItsPush: m3F, firstDeviceAgain: m3E2 }));
+
+    // M4 -- PIN: with no move back, the further position wins as before
+    const M4k = await acct('84', 'm4@example.com');
+    let mg = devM(M4k.json, 'pid-mg', 'device-fwd-1111');
+    addM(mg, 'm4new', 'new', [[2, 1, 2, 20]]);
+    creditM(mg, 'new', [[2, 1], [2, 2], [2, 3], [2, 4], [2, 5]]);
+    await mg.api.cycle(); await settle();                                   // the account: 5 of 20
+    await pause();
+    let mh = devM(M4k.json, 'pid-mh', 'device-fwd-2222');
+    await mh.api.cycle(); await settle();
+    creditM(mh, 'new', [[2, 6], [2, 7]]);                                   // device H goes on to 7
+    await mh.api.cycle(); await settle();
+    mg = againM(mg, 'device-fwd-1111');
+    await mg.api.cycle(); await settle();
+    const m4G = planM(mg, 'm4new'), m4H = planM(mh, 'm4new'), m4Held = await heldM(M4k.session, 'm4new');
+    check('M4 PIN with no move back the further position still wins between two devices (7 on both, 7 in the account)',
+      m4G && m4G.pos === 7 && m4H && m4H.pos === 7 && m4Held && m4Held.pos === 7, JSON.stringify({ first: m4G, second: m4H, account: m4Held && { pos: m4Held.pos, cycle: m4Held.cycle } }));
+
+    // M5 -- PIN: a plan that never went back is stored as it always was
+    const m5Stored = storedM(mg, 'm4new');
+    check('M5 PIN a plan that never went back is stored as it always was: the plain position in `pos`, no era field, here and in the account',
+      m5Stored && m5Stored.pos === 7 && !('era' in m5Stored) && m4Held && m4Held.pos === 7 && !('era' in m4Held), JSON.stringify({ stored: m5Stored && { pos: m5Stored.pos, keys: Object.keys(m5Stored) }, account: m4Held && { pos: m4Held.pos, keys: Object.keys(m4Held) } }));
+
+    // M6 -- the form
+    const sourceM = fs.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
+    check('M6 the plan form moves an EXISTING plan back through mem86PlanBack when another range is picked, and stamps no era on a new plan or an edit that keeps the range',
+      /onDone\(initial && src \? mem86PlanBack\(next\) : next\)/.test(sourceM) && /const mem86PlanBack = \(p\) => \(\{ \.\.\.p, pos: 0, era: /.test(sourceM), 'the save line of Mem86PlanForm');
+  }
+
   say('=== sync-client-guard: items 24 + 58, application ===');
   for (const r of results) say((r.ok ? '[PASS] ' : '[FAIL] ') + r.name + (r.ok ? '' : '  -- ' + r.detail));
   say('=== ' + (results.length - failed) + '/' + results.length + ' cases hold ===');
