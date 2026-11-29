@@ -19,6 +19,7 @@
 //   S  sections fix5: an own answer never undoes a change made while it was on its way (kv, note, a counter's text
 //      leaf, the adhkar chain, a khatmah mark, the prayer method, reading preferences, favourites, a conversation's pin
 //      and its deletion by hand, a memorizer preference); a record not changed after sending takes the answer (pin)
+//   V  sections fix5 F5: the tasbih log keeps and reads its NEWEST 400 days, after a sync answer and a pull of 401
 //
 // Usage: node guards/sync-client-guard.cjs        Exit 0 when every case holds.
 'use strict';
@@ -821,6 +822,43 @@ async function main() {
     const here9 = px.local._data.adhkar_place_v1;
     const held9 = (await pullAll(Pk.session))['kv:adhkar_place_v1'];
     check('S9 PIN (holds before the fix too): a record not changed after it was sent takes the answer exactly (sent 2 with its old time, the account and this device hold the other device\'s 7)', failed9 === 'push-failed' && sentX.length === 1 && sentX[0] === JSON.stringify({ adhkar_masa: 2 }) && here9 === JSON.stringify({ adhkar_masa: 7 }) && held9 && held9.val === JSON.stringify({ adhkar_masa: 7 }), JSON.stringify({ failed9, sentX, here9, held: held9 && held9.val }));
+  }
+
+  // ---------------------------------------------------------------- SECTIONS FIX5 F5: the tasbih log after 400 days
+  // V1  a log of 400 days ending yesterday, then today's tasbih, through a sync answer that joins 401 days: today is read,
+  //     and the device keeps the NEWEST 400 (oldest first, today last)
+  // V2  ...a second tasbih today writes nothing, and the next cycle sends nothing for the log (no loop); the account holds today
+  // V3  another device that pulls the account's 401 days keeps and reads the newest 400, today among them
+  {
+    const pullAllV = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-vz-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const runV = (d, js) => vm.runInContext(js, d.ctx);
+    const pushedV = (d, from) => d.requests.slice(from).filter((r) => r.action === 'push').reduce((a, r) => a.concat(r.ids), []);
+    const PROFILEV = { name: '', age: 30, gender: null, birthYear: 1996, pid: 'pid-v', createdAt: 'v' };
+    const TL = 'ctr:ezik_tasbih_log_v1';
+
+    // V -- the tasbih log
+    const Vk = await acct('69', 'v@example.com');
+    let dv = makeDevice({ child_profile: JSON.stringify(PROFILEV), ezik_auth_session_v1: Vk.json }, 'device-log-1111');
+    const TV = runV(dv, 'tasbihDayKey()');
+    const days400 = []; { let k = runV(dv, 'adhkarPrevDayKey(tasbihDayKey())'); for (let i = 0; i < 400; i++) { days400.unshift(k); k = runV(dv, 'adhkarPrevDayKey(' + JSON.stringify(k) + ')'); } }
+    dv.local.setItem('ezik_tasbih_log_v1', JSON.stringify({ dates: days400 }));
+    await dv.api.cycle(); await settle();                                   // the account holds the 400 days ending yesterday
+    runV(dv, 'markTasbihDay()');                                            // today's first tasbih
+    await dv.api.cycle(); await settle();                                   // the server joins: 401 days, and answers
+    const read1 = runV(dv, 'readTasbihLog().dates'), kept1 = JSON.parse(dv.local._data.ezik_tasbih_log_v1).dates;
+    check('V1 after a sync answer of 401 days, today is read and the device keeps the newest 400 (today last)', read1.length === 400 && read1.includes(TV) && kept1.length === 400 && kept1[399] === TV && kept1[0] === days400[1] && !kept1.includes(days400[0]), JSON.stringify({ readN: read1.length, readsToday: read1.includes(TV), keptN: kept1.length, keptLastIsToday: kept1[kept1.length - 1] === TV }));
+    const before2 = dv.local._data.ezik_tasbih_log_v1;
+    runV(dv, 'markTasbihDay()');                                            // another tasbih today
+    const same2 = dv.local._data.ezik_tasbih_log_v1 === before2;
+    let fromV = dv.requests.length;
+    await dv.api.cycle(); await settle();
+    const heldV = (await pullAllV(Vk.session))[TL];
+    check('V2 ...a second tasbih today writes nothing, the next cycle sends nothing for the log, and the account holds today', same2 && !pushedV(dv, fromV).includes(TL) && heldV && heldV.val.dates.includes(TV), JSON.stringify({ unchanged: same2, sent: pushedV(dv, fromV).includes(TL), accountN: heldV && heldV.val.dates.length }));
+    let dv2 = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEV, { pid: 'pid-v2' })), ezik_auth_session_v1: Vk.json }, 'device-log-2222');
+    await dv2.api.cycle(); await settle();
+    const read3 = runV(dv2, 'readTasbihLog().dates'), kept3 = JSON.parse(dv2.local._data.ezik_tasbih_log_v1 || '{"dates":[]}').dates;
+    check('V3 another device that pulls the account\'s 401 days keeps and reads the newest 400, today among them', heldV && heldV.val.dates.length === 401 && read3.length === 400 && read3.includes(TV) && kept3.length === 400 && kept3[399] === TV, JSON.stringify({ accountN: heldV && heldV.val.dates.length, readN: read3.length, readsToday: read3.includes(TV), keptN: kept3.length }));
+
   }
 
   say('=== sync-client-guard: items 24 + 58, application ===');

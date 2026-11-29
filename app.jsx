@@ -12984,14 +12984,23 @@ function readTasbihLog() {
   let o = null;
   try { o = JSON.parse(raw); } catch (e) { return empty; }
   if (!o || typeof o !== 'object' || Array.isArray(o) || !Array.isArray(o.dates)) return empty;
+  return { dates: tasbihLogNewest(o.dates) };
+}
+// SECTIONS FIX5 F5 (29 Nov 2026): THE NEWEST 400 DAYS, IN DAY ORDER. The account JOINS the two lists of a sync (arrays
+// join, lib/sync/merge.js), so a record may hold more than 400 days, the oldest first, and the reader used to keep the
+// FIRST 400 -- after about 400 days of use today stopped being read, and every tasbih wrote and sent the log again.
+// The days are now sorted, kept once each, and cut to the NEWEST 400 wherever the log is read or written: here, in
+// markTasbihDay, and when a sync writes it (ezikSyncApplyNow), whose seal (ezikSyncSeal) uses the same cut.
+function tasbihLogNewest(dates) {
+  const seen = new Set();
   const out = [];
-  for (const d of o.dates) {
-    if (typeof d !== 'string' || !TASBIH_DAY_RE.test(d)) continue;
-    if (out.indexOf(d) !== -1) continue;
+  for (const d of Array.isArray(dates) ? dates : []) {
+    if (typeof d !== 'string' || !TASBIH_DAY_RE.test(d) || seen.has(d)) continue;
+    seen.add(d);
     out.push(d);
-    if (out.length >= TASBIH_LOG_MAX) break;
   }
-  return { dates: out };
+  out.sort();
+  return out.length > TASBIH_LOG_MAX ? out.slice(out.length - TASBIH_LOG_MAX) : out;
 }
 // THE ONLY WRITER OF THE LOG, and it writes AT MOST ONE DAY EVER. A day already recorded writes
 // nothing at all, so a reader who counts a thousand times today has one line for today, and a
@@ -13000,8 +13009,7 @@ function markTasbihDay() {
   const rec = readTasbihLog();
   const today = tasbihDayKey();
   if (rec.dates.indexOf(today) !== -1) return rec;
-  const dates = rec.dates.concat([today]);
-  while (dates.length > TASBIH_LOG_MAX) dates.shift();
+  const dates = tasbihLogNewest(rec.dates.concat([today]));   // SECTIONS FIX5 F5: the newest 400, the oldest dropped
   try { localStorage.setItem(TASBIH_LOG_KEY, JSON.stringify({ dates: dates })); } catch (e) { return readTasbihLog(); }
   return readTasbihLog();
 }
@@ -35298,6 +35306,13 @@ function ezikSyncCtrMerge(device, answer, sent) {
   };
   return max(answer, device, sent, after);
 }
+// SECTIONS FIX5 F5: the one counter this device keeps shorter than the account holds it -- the tasbih log, cut to its
+// newest 400 days (tasbihLogNewest) whenever a sync writes it, pull or answer alike. The seal (ezikSyncSeal) hashes the
+// server's value through the same cut, so a log the account holds longer is not sent again for that.
+function ezikSyncCtrShape(id, v) {
+  if (id !== 'ctr:' + TASBIH_LOG_KEY || !v || typeof v !== 'object' || Array.isArray(v) || !Array.isArray(v.dates)) return v;
+  return Object.assign({}, v, { dates: tasbihLogNewest(v.dates) });
+}
 function ezikSyncApply(id, rec, own, changed) {
   ezikSyncApplying = true;
   try { return ezikSyncApplyNow(id, rec, own, changed); } finally { ezikSyncApplying = false; }
@@ -35317,7 +35332,7 @@ function ezikSyncApplyNow(id, rec, own, changed) {
   if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) {
     let next = val;
     if (!del && own && id.slice(4) !== ADHKAR_STREAK_KEY) { let held; try { held = ezikSyncJson(localStorage.getItem(id.slice(4))); } catch (e) {} next = changed ? ezikSyncCtrMerge(held, val, changed.sent) : ezikSyncCtrMerge(held, val); }
-    set(id.slice(4), del ? null : JSON.stringify(next));
+    set(id.slice(4), del ? null : JSON.stringify(ezikSyncCtrShape(id, next)));
     return;
   }
   const pid = ezikSyncLocalPid();
@@ -35696,7 +35711,7 @@ function ezikSyncSeal(st, touched, after) {
     // SECTIONS FIX4 W: a COUNTER is sealed with the SERVER's value. Whatever the device holds beyond it -- taps the merge
     // in ezikSyncApplyNow kept, or taps made after the write -- then stays changed and goes up on the next cycle.
     // SECTIONS FIX5 B5: so is a record ezikSyncTake KEPT (changed here after it was sent): it stays changed.
-    else if (t.kept || (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1)) st.shadow[id] = ezikSyncHash(JSON.stringify(t.val));
+    else if (t.kept || (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1)) st.shadow[id] = ezikSyncHash(JSON.stringify(ezikSyncCtrShape(id, t.val)));
     else st.shadow[id] = ezikSyncHash(JSON.stringify(id in after ? after[id] : t.val));
   }
 }
