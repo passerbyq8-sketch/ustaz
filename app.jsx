@@ -19415,7 +19415,23 @@ function readAdhkarStreak() {
     ? o.goal : ADHKAR_DAILY_GOAL;
   const last = (typeof o.last === 'string' && o.last.length === 10 && adhkarPrevDayKey(o.last)) ? o.last : '';
   const run = (last && Number.isInteger(o.run) && o.run > 0) ? o.run : 0;
-  return { goal: goal, last: last, run: run };
+  const out = { goal: goal, last: last, run: run };
+  // SECTIONS FIX5 G5 (29 Nov 2026): THE CHAIN TRAVELS AS TWO UNITS, AND THE SERVER IS NOT TOUCHED. The account merges a
+  // counter leaf by leaf, the larger number winning (lib/sync/merge.js), so a smaller goal never survived a sync and,
+  // after a break, the old larger run came back beside the new last day (and a day could be credited twice). Two
+  // numbers now carry the record's two units, and "the larger wins" on each IS the rule for it:
+  //   gg = (the time the goal was set, ms) * 100 + goal       -> the most recently SET goal wins
+  //   lr = (the last credited day as YYYYMMDD) * 100000 + run -> the newer last day wins with its own run; the same
+  //                                                              day, the larger run
+  // so the server's merge, this device's (ezikSyncCtrMerge) and this reader agree, with nothing changed in lib/. goal,
+  // last and run are still written beside them; a record without a valid gg (or lr) is read from them, as before.
+  if (Number.isSafeInteger(o.gg) && o.gg > 0 && o.gg % 100 >= ADHKAR_GOAL_MIN && o.gg % 100 <= ADHKAR_GOAL_MAX) { out.goal = o.gg % 100; out.gg = o.gg; }
+  if (Number.isSafeInteger(o.lr) && o.lr > 0 && o.lr % 100000 > 0) {
+    const ds = String(Math.floor(o.lr / 100000));
+    const key = ds.length === 8 ? ds.slice(0, 4) + '-' + ds.slice(4, 6) + '-' + ds.slice(6, 8) : '';
+    if (adhkarPrevDayKey(key)) { out.last = key; out.run = o.lr % 100000; }
+  }
+  return out;
 }
 // THE RUN AS OF A GIVEN DAY. A chain whose last credited day is today, or yesterday, is still
 // standing -- yesterday's, because today's dhikr has simply not been done YET and a day is not
@@ -19435,7 +19451,10 @@ function adhkarRunAsOf(rec, today) {
 function writeAdhkarGoal(n) {
   const rec = readAdhkarStreak();
   if (!Number.isInteger(n) || n < ADHKAR_GOAL_MIN || n > ADHKAR_GOAL_MAX) return rec;
-  const next = { goal: n, last: rec.last, run: rec.run };
+  // SECTIONS FIX5 G5: the goal goes with the time it was set (gg), never earlier than the one it replaces here.
+  const at = Math.max(Date.now(), Math.floor((rec.gg || 0) / 100) + 1);
+  const next = { goal: n, last: rec.last, run: rec.run, gg: at * 100 + n };
+  if (rec.last && rec.run > 0) next.lr = Number(rec.last.slice(0, 4) + rec.last.slice(5, 7) + rec.last.slice(8, 10)) * 100000 + Math.min(rec.run, 99999);
   try { localStorage.setItem(ADHKAR_STREAK_KEY, JSON.stringify(next)); } catch (e) {}
   return next;
 }
@@ -19449,7 +19468,9 @@ function markAdhkarDayMet(done) {
   const today = adhkarDayKey();
   if (rec.last === today) return rec;
   const run = (rec.run > 0 && rec.last === adhkarPrevDayKey(today)) ? rec.run + 1 : 1;
-  const next = { goal: rec.goal, last: today, run: run };
+  // SECTIONS FIX5 G5: the day and its run as one number (lr), and the goal's own time (gg) kept as it was.
+  const next = { goal: rec.goal, last: today, run: run, lr: Number(today.slice(0, 4) + today.slice(5, 7) + today.slice(8, 10)) * 100000 + Math.min(run, 99999) };
+  if (rec.gg) next.gg = rec.gg;
   try { localStorage.setItem(ADHKAR_STREAK_KEY, JSON.stringify(next)); } catch (e) {}
   return next;
 }
@@ -35326,12 +35347,13 @@ function ezikSyncApplyNow(id, rec, own, changed) {
   const set = (k, v) => { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   if (id.indexOf('kv:') === 0 && ezikSyncKv().indexOf(id.slice(3)) !== -1) { set(id.slice(3), del || val == null ? null : String(val)); ezikSyncSettingsRefresh(id.slice(3)); return; }
   // SECTIONS FIX4 W: a PULL is still written as it comes -- it reaches only a copy this device has not changed since the
-  // last agreement, and after «delete all my data» on another device the account restarts lower ON PURPOSE. The adhkar
-  // chain (goal, last, run) is one tuple and keeps the plain write: a run from one side and a day from the other would
-  // credit a day twice; it heals at the next completion (markAdhkarDayMet).
+  // last agreement, and after «delete all my data» on another device the account restarts lower ON PURPOSE.
+  // SECTIONS FIX5 G5: the adhkar chain no longer keeps a plain write of its own. Its two units travel as two numbers
+  // (gg, lr -- readAdhkarStreak), so the merge below, the larger number winning, is the chain's own rule, the same one
+  // the server applies; the old leaves (goal, last, run) may mix, and no reader takes them while gg and lr are there.
   if (id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(id.slice(4)) !== -1) {
     let next = val;
-    if (!del && own && id.slice(4) !== ADHKAR_STREAK_KEY) { let held; try { held = ezikSyncJson(localStorage.getItem(id.slice(4))); } catch (e) {} next = changed ? ezikSyncCtrMerge(held, val, changed.sent) : ezikSyncCtrMerge(held, val); }
+    if (!del && own) { let held; try { held = ezikSyncJson(localStorage.getItem(id.slice(4))); } catch (e) {} next = changed ? ezikSyncCtrMerge(held, val, changed.sent) : ezikSyncCtrMerge(held, val); }
     set(id.slice(4), del ? null : JSON.stringify(ezikSyncCtrShape(id, next)));
     return;
   }
@@ -35663,7 +35685,7 @@ function ezikSyncBatches(changes, cap) {
 // written, and a record whose value here is no longer the value sent was changed while the answer was on its way: it is
 // not written, it is sealed with the SERVER's value (ezikSyncSeal), so it stays changed and goes in the next cycle with a
 // newer time. A counter is still merged (larger wins), and a text leaf changed after sending keeps the device's value
-// (ezikSyncCtrMerge); the adhkar chain keeps the device's whole tuple. A conversation the reader deleted by hand while
+// (ezikSyncCtrMerge) -- the adhkar chain too, since G5. A conversation the reader deleted by hand while
 // the answer was on its way stays deleted, its mark kept, so its tombstone goes next. Unchanged: a record not changed
 // after sending takes the answer exactly as before; a tombstone answer is final, as on the server; a record the device
 // no longer holds at all takes the answer (a pull would bring it back anyway). The eight explicit settings and the Dima
@@ -35688,7 +35710,7 @@ function ezikSyncTake(st, results, touched, sent) {
       const changed = has ? ezikSyncHash(JSON.stringify(here[res.id])) !== ezikSyncHash(JSON.stringify(s.val))
         : res.id.indexOf('chat:') === 0 && !!byHand[ezikSyncChatBase(res.id) || res.id];
       if (changed) {
-        const ctr = res.id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(res.id.slice(4)) !== -1 && res.id.slice(4) !== ADHKAR_STREAK_KEY;
+        const ctr = res.id.indexOf('ctr:') === 0 && ezikSyncCtr().indexOf(res.id.slice(4)) !== -1;
         if (ctr && has) {
           if (ezikSyncApply(res.id, res.rec, true, { sent: s.val }) === false) { (st.deferred ||= {})[res.id] = res.rec; continue; }
           touched[res.id] = res.rec;

@@ -20,6 +20,8 @@
 //      leaf, the adhkar chain, a khatmah mark, the prayer method, reading preferences, favourites, a conversation's pin
 //      and its deletion by hand, a memorizer preference); a record not changed after sending takes the answer (pin)
 //   V  sections fix5 F5: the tasbih log keeps and reads its NEWEST 400 days, after a sync answer and a pull of 401
+//   Z  sections fix5 G5: the adhkar chain merges as one unit -- the most recently set goal wins, last and run travel as a
+//      pair, and no day is counted twice
 //
 // Usage: node guards/sync-client-guard.cjs        Exit 0 when every case holds.
 'use strict';
@@ -859,6 +861,72 @@ async function main() {
     const read3 = runV(dv2, 'readTasbihLog().dates'), kept3 = JSON.parse(dv2.local._data.ezik_tasbih_log_v1 || '{"dates":[]}').dates;
     check('V3 another device that pulls the account\'s 401 days keeps and reads the newest 400, today among them', heldV && heldV.val.dates.length === 401 && read3.length === 400 && read3.includes(TV) && kept3.length === 400 && kept3[399] === TV, JSON.stringify({ accountN: heldV && heldV.val.dates.length, readN: read3.length, readsToday: read3.includes(TV), keptN: kept3.length }));
 
+  }
+
+  // ---------------------------------------------------------------- SECTIONS FIX5 G5: the adhkar chain as one unit (the goal and its time, last and run as a pair)
+  // Z1  a SMALLER goal set later on another device survives the sync: both devices and the account read 3, not 12
+  // Z2  after a break the chain starts again at 1, here and in the account: the old run 30 does not come back beside today
+  // Z3  no day is counted twice: a device still holding yesterday's chain pushes it after another device credited today;
+  //     the account and both devices read today with run 6, and crediting today again changes nothing (not 7)
+  {
+    const pullAllV = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-vz-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const runV = (d, js) => vm.runInContext(js, d.ctx);
+    const pushedV = (d, from) => d.requests.slice(from).filter((r) => r.action === 'push').reduce((a, r) => a.concat(r.ids), []);
+    const PROFILEV = { name: '', age: 30, gender: null, birthYear: 1996, pid: 'pid-v', createdAt: 'v' };
+    const SK = 'ctr:ezik_adhkar_streak_v1';
+
+    // Z -- the adhkar chain
+    const streak = (d) => runV(d, 'JSON.stringify(readAdhkarStreak())');
+    const readHeld = async (session, d) => { const h = (await pullAllV(session))[SK]; if (!h) return null; const box = {}; box.ezik_adhkar_streak_v1 = JSON.stringify(h.val); const ls = { getItem: (k) => (k in box ? box[k] : null), setItem() {}, removeItem() {} }; const real = d.window.localStorage; d.window.localStorage = ls; try { return runV(d, 'JSON.stringify(readAdhkarStreak())'); } finally { d.window.localStorage = real; } };
+    const Z1k = await acct('70', 'z1@example.com');
+    let za = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEV, { pid: 'pid-za' })), ezik_auth_session_v1: Z1k.json }, 'device-goal-1111');
+    const TZ = runV(za, 'adhkarDayKey()'), YZ = runV(za, 'adhkarPrevDayKey(adhkarDayKey())');
+    runV(za, 'writeAdhkarGoal(12)');
+    await za.api.cycle(); await settle();                                   // the account: goal 12
+    await new Promise((r) => setTimeout(r, 5));
+    let zb = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEV, { pid: 'pid-zb' })), ezik_auth_session_v1: Z1k.json }, 'device-goal-2222');
+    await zb.api.cycle(); await settle();                                   // device B takes 12
+    const b12 = JSON.parse(streak(zb)).goal;
+    runV(zb, 'writeAdhkarGoal(3)');                                         // later, a SMALLER goal on device B
+    await zb.api.cycle(); await settle();
+    const zbNow = JSON.parse(streak(zb)).goal;
+    za = reopen(za, 'device-goal-1111');
+    await za.api.cycle(); await settle();
+    const zaNow = JSON.parse(streak(za)).goal;
+    const heldZ1 = await readHeld(Z1k.session, za);
+    check('Z1 a smaller goal set later on another device survives the sync: both devices and the account read 3, not 12', b12 === 12 && zbNow === 3 && zaNow === 3 && heldZ1 && JSON.parse(heldZ1).goal === 3, JSON.stringify({ b12, zbNow, zaNow, account: heldZ1 }));
+
+    const Z2k = await acct('71', 'z2@example.com');
+    let zc = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEV, { pid: 'pid-zc' })), ezik_auth_session_v1: Z2k.json }, 'device-break-1111');
+    let D10 = TZ; for (let i = 0; i < 10; i++) D10 = runV(zc, 'adhkarPrevDayKey(' + JSON.stringify(D10) + ')');
+    zc.local.setItem('ezik_adhkar_streak_v1', JSON.stringify({ goal: 3, last: D10, run: 30 }));   // a long chain, ten days ago
+    await zc.api.cycle(); await settle();                                   // the account holds it
+    runV(zc, 'markAdhkarDayMet(100)');                                      // the goal met today, after the break
+    await zc.api.cycle(); await settle();
+    const zcNow = JSON.parse(streak(zc));
+    const heldZ2 = await readHeld(Z2k.session, zc);
+    check('Z2 after a break the chain starts again at 1, here and in the account (the old run 30 does not come back)', zcNow.last === TZ && zcNow.run === 1 && heldZ2 && JSON.parse(heldZ2).last === TZ && JSON.parse(heldZ2).run === 1, JSON.stringify({ here: zcNow, account: heldZ2 }));
+
+    const Z3k = await acct('72', 'z3@example.com');
+    let zd = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEV, { pid: 'pid-zd' })), ezik_auth_session_v1: Z3k.json }, 'device-twice-1111');
+    zd.local.setItem('ezik_adhkar_streak_v1', JSON.stringify({ goal: 3, last: YZ, run: 5 }));
+    await zd.api.cycle(); await settle();                                   // the account: yesterday, 5
+    let ze = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEV, { pid: 'pid-ze' })), ezik_auth_session_v1: Z3k.json }, 'device-twice-2222');
+    await ze.api.cycle(); await settle();
+    runV(ze, 'markAdhkarDayMet(100)');                                      // device E credits today: 6
+    await ze.api.cycle(); await settle();
+    zd = reopen(zd, 'device-twice-1111');
+    runV(zd, 'writeAdhkarGoal(4)');                                         // device D, still on yesterday's chain, changes its goal
+    await zd.api.cycle(); await settle();                                   // ...and pushes it AFTER E's today
+    runV(zd, 'markAdhkarDayMet(100)');                                      // D's own completion today
+    const zdNow = JSON.parse(streak(zd));
+    await zd.api.cycle(); await settle();
+    ze = reopen(ze, 'device-twice-2222');
+    await ze.api.cycle(); await settle();
+    runV(ze, 'markAdhkarDayMet(100)');
+    const zeNow = JSON.parse(streak(ze));
+    const heldZ3 = await readHeld(Z3k.session, ze);
+    check('Z3 no day is counted twice: yesterday\'s chain pushed after today\'s, then today credited again on both devices -- run 6 everywhere, not 7', zdNow.last === TZ && zdNow.run === 6 && zeNow.last === TZ && zeNow.run === 6 && heldZ3 && JSON.parse(heldZ3).run === 6 && JSON.parse(heldZ3).last === TZ, JSON.stringify({ d: zdNow, e: zeNow, account: heldZ3 }));
   }
 
   say('=== sync-client-guard: items 24 + 58, application ===');

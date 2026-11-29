@@ -8,7 +8,8 @@
 // ONE SECTION PER DECISION (order section T1, and section 6 "local on the server"):
 //   E  encryption   no plain text in the store, nor in any log line
 //   I  isolation    one account never reaches another's space
-//   C  conflict     conversations join, counters take the larger, settings the last, a deletion stays
+//   C  conflict     conversations join, counters take the larger, settings the last, a deletion stays; the adhkar
+//                   chain, as the app writes and reads it, merges as one unit (sections fix5 G5, C4h-C4j)
 //   D  deletion     wipe empties and keeps the account; account delete erases everything
 //   X  export       the file holds everything synced, conversations included, nothing device-only
 //   L  link         two identities, one space, merged by the same rules
@@ -200,6 +201,51 @@ async function main() {
     check('C4e the page array still joins, the undo stamp wins', jv.p.includes(320) && jv.x[320] === 20 && live(jv, 320) === false, JSON.stringify(jv));
     check('C4f a page marked after its undo is live again, a page with no stamps is live', live({ t: { 5: 30 }, x: { 5: 20 } }, 5) === true && live({}, 5) === true);
     check('C4g a new khatmah retires the old pages', live({ r: 40, t: { 5: 30 } }, 5) === false && live({ r: 40 }, 5) === false && live({ r: 40, t: { 5: 50 } }, 5) === true);
+    // SECTIONS FIX5 G5: THE ADHKAR CHAIN AS ONE UNIT, on the server's own counter rule (unchanged). The records are written
+    // by the app's own writers and read back by the app's own reader (lifted from app.jsx); the server merges them.
+    // C4h the most recently SET goal wins, whichever arrives last; an old record without the time loses to one that has it
+    // C4i after a break the new chain (today, 1) wins over the old longer one: the old run does not come back beside today
+    // C4j last and run travel as a pair: yesterday's chain arriving AFTER today's leaves today's; the same day takes the
+    //     larger run; and crediting today again after the merge counts nothing twice
+    {
+      const liftFn = (name) => { const i = appSrc.indexOf('\nfunction ' + name + '('); if (i < 0) return ''; let d = 0, j = appSrc.indexOf('{', i); for (let k = j; k < appSrc.length; k++) { if (appSrc[k] === '{') d++; else if (appSrc[k] === '}') { d--; if (!d) return appSrc.slice(i + 1, k + 1); } } return ''; };
+      const liftConst = (name) => (appSrc.match(new RegExp('^const ' + name + ' = [^;]*;', 'm')) || [''])[0];
+      const chainSrc = ['ADHKAR_STREAK_KEY', 'ADHKAR_DAILY_GOAL', 'ADHKAR_GOAL_MIN', 'ADHKAR_GOAL_MAX'].map(liftConst).join('\n') + '\n' + ['adhkarDayKey', 'adhkarPrevDayKey', 'readAdhkarStreak', 'writeAdhkarGoal', 'markAdhkarDayMet'].map(liftFn).join('\n');
+      const app = (val) => { const box = {}; if (val !== undefined) box.ezik_adhkar_streak_v1 = JSON.stringify(val); const ls = { getItem: (k) => (k in box ? box[k] : null), setItem: (k, v) => { box[k] = String(v); } }; const f = new Function('localStorage', chainSrc + '\nreturn { readAdhkarStreak, writeAdhkarGoal, markAdhkarDayMet, adhkarDayKey, adhkarPrevDayKey };')(ls); f.raw = () => (box.ezik_adhkar_streak_v1 ? JSON.parse(box.ezik_adhkar_streak_v1) : undefined); return f; };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const B0 = app();
+      const T = B0.adhkarDayKey(), Y = B0.adhkarPrevDayKey(T);
+      let D10 = T; for (let i = 0; i < 10; i++) D10 = B0.adhkarPrevDayKey(D10);
+      const merged = async (changes, dev) => { const rr = await push(changes, dev); return rr.body.results[0].rec.val; };
+      // C4h -- the goal
+      const ga = app(); ga.writeAdhkarGoal(12); const recA = ga.raw();
+      await wait(5);
+      const gb = app(); gb.writeAdhkarGoal(3); const recB = gb.raw();
+      await merged([{ id: 'ctr:streak_probe_h1', rec: rec(10, recA) }]);
+      const h1 = await merged([{ id: 'ctr:streak_probe_h1', rec: rec(20, recB) }], 'device-bbbb2222');
+      await merged([{ id: 'ctr:streak_probe_h2', rec: rec(20, recB) }], 'device-bbbb2222');
+      const h2 = await merged([{ id: 'ctr:streak_probe_h2', rec: rec(30, recA) }]);           // the OLDER setting arrives last
+      await merged([{ id: 'ctr:streak_probe_h3', rec: rec(10, { goal: 12, last: '', run: 0 }) }]);   // a record from before the set time
+      const h3 = await merged([{ id: 'ctr:streak_probe_h3', rec: rec(20, recB) }], 'device-bbbb2222');
+      const goalOf = (v) => app(v).readAdhkarStreak().goal;
+      check('C4h the adhkar chain: the most recently SET goal wins whichever arrives last, and beats an old record without the time (3, not 12)', goalOf(h1) === 3 && goalOf(h2) === 3 && goalOf(h3) === 3, JSON.stringify({ h1: goalOf(h1), h2: goalOf(h2), h3: goalOf(h3) }));
+      // C4i -- a break
+      const gc = app({ goal: 3, last: D10, run: 30 }); const old30 = gc.raw();
+      gc.markAdhkarDayMet(100); const new1 = gc.raw();
+      await merged([{ id: 'ctr:streak_probe_i', rec: rec(10, old30) }]);
+      const i1 = app(await merged([{ id: 'ctr:streak_probe_i', rec: rec(20, new1) }], 'device-bbbb2222')).readAdhkarStreak();
+      check('C4i the adhkar chain: after a break the new chain (today, 1) wins; the old run 30 does not come back beside today', i1.last === T && i1.run === 1, JSON.stringify(i1));
+      // C4j -- the pair
+      const gy = app({ goal: 3, last: Y, run: 5 }); gy.writeAdhkarGoal(3); const recY = gy.raw();   // yesterday's chain, written again
+      const gt = app({ goal: 3, last: Y, run: 5 }); gt.markAdhkarDayMet(100); const recT = gt.raw();
+      await merged([{ id: 'ctr:streak_probe_j1', rec: rec(10, recT) }], 'device-bbbb2222');
+      const j1 = await merged([{ id: 'ctr:streak_probe_j1', rec: rec(20, recY) }]);          // yesterday's chain arrives AFTER today's
+      const after = app(j1); const r1 = after.readAdhkarStreak(); after.markAdhkarDayMet(100); const r2 = after.readAdhkarStreak();
+      const gs = app({ goal: 3, last: Y, run: 3 }); gs.markAdhkarDayMet(100); const recT4 = gs.raw();   // the same day, a shorter chain
+      await merged([{ id: 'ctr:streak_probe_j2', rec: rec(10, recT) }]);
+      const j2 = app(await merged([{ id: 'ctr:streak_probe_j2', rec: rec(20, recT4) }], 'device-bbbb2222')).readAdhkarStreak();
+      check('C4j the adhkar chain: last and run travel as a pair -- yesterday\'s chain arriving after today\'s leaves (today, 6), the same day keeps the larger run, and crediting today again stays 6, not 7', r1.last === T && r1.run === 6 && r2.last === T && r2.run === 6 && j2.last === T && j2.run === 6, JSON.stringify({ r1, r2, j2 }));
+    }
     await push([{ id: 'kv:ezik_visual_theme_v2', rec: rec(50, '"dark"') }]);
     r = await push([{ id: 'kv:ezik_visual_theme_v2', rec: rec(40, '"light"') }], 'device-bbbb2222');
     check('C5 settings: the LAST change wins -- an older write does not replace a newer one', r.body.results[0].rec.val === '"dark"');
