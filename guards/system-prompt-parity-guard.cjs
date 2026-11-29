@@ -96,12 +96,18 @@ const AI_CONSENT_VERSION = (read('lib/ai-consent.js').match(/AI_CONSENT_VERSION\
 // allowance to call the reader by name inside the answer became its prohibition. Each removed name became the fixed
 // placeholder «(الاسْم)», so the delta follows each sample's name length: +158 for the samples with a four-letter name,
 // +166 for those with a three-letter one (evidence/e2-prompt-remeasure.txt in the session folder).
+// RE-MEASURED 2026-11-29 (SECTIONS FIX7 C7; the lead chat's ruling on step 6's open item, the order's named exception for
+// lib/system-prompt.js). The dhikr index inside the prompt -- the 132 lines "<id> = <title>", lines 673-804 -- took the 18
+// corrected category titles of adhkar.json (sections fix6 B6: a conjunction waw joined to its word, a stray damma on its
+// letter, presentation forms as NFKC, "al-aadhan" as "al-adhan", "mtrla" as "manzilan"). 18 lines of the file and nothing
+// else. Every sample shrank by EXACTLY 11 characters -- one region, five samples, one delta (step7/c7-prompt-remeasure.txt
+// in the session folder).
 const PINNED = [
-  { age: 7,  gender: 'male',   mode: 'chat', name: 'خالد', len: 57911, sha: '1eec87b023452fbff29a1ce2703cf3e7d4157849603bd0943149fa8d12cb4bc3' },
-  { age: 15, gender: 'female', mode: 'chat', name: 'هند',  len: 56414, sha: '406f3917bbbca1e24fd72b2bf943b092bd5cea36c64f3a86f655db5692d8fe06' },
-  { age: 30, gender: 'male',   mode: 'chat', name: 'خالد', len: 56180, sha: 'f269cc65868a524c4c05c4cbb3c83a3d8cb303af6a8aa2a66d8c5f67f2cba8c3' },
-  { age: 7,  gender: 'male',   mode: 'call', name: 'خالد', len: 71136, sha: '0b2302987be1f857adf0605ff618c5f653bb24295e87bd8d015c185890b6036c' },
-  { age: 30, gender: 'female', mode: 'call', name: 'هند',  len: 69456, sha: 'd94073998f2ef20f654300e6750cd0ba506af8b953311bbccd23e5ba789eb222' },
+  { age: 7,  gender: 'male',   mode: 'chat', name: 'خالد', len: 57900, sha: 'e5de244fe6b8451f5af44d058b5170acca28ac99945be0cb426430b93aafe1e1' },
+  { age: 15, gender: 'female', mode: 'chat', name: 'هند',  len: 56403, sha: '02f99bcccf343d6176b774e87c1d1b33d125615942a3bc40fbd6986a81740dda' },
+  { age: 30, gender: 'male',   mode: 'chat', name: 'خالد', len: 56169, sha: '74df41b6468749878bff01f627ffeeb18c480b4acaedabf591255458a53b88d5' },
+  { age: 7,  gender: 'male',   mode: 'call', name: 'خالد', len: 71125, sha: '333be3d66294bb21f62739ee9bb510273a2ce97c114736f80e909e8b3667c641' },
+  { age: 30, gender: 'female', mode: 'call', name: 'هند',  len: 69445, sha: '551f6bde741cbe72af2d9307b28056d085c5d6eff1817206d30ba4c53ec17fd0' },
 ];
 
 (async function main() {
