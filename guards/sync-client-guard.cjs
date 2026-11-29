@@ -14,6 +14,8 @@
 //   W  delete-all: the server copy is wiped too; item 142: the mushaf downloads store goes
 //   B  library (phase 3): a note and the reading position travel; a deleted note does not return
 //   C  closed switch: the engine sends nothing beyond one status question, writes nothing
+//   N  sections fix4: an answer that arrives after more taps never lowers a count (adhkar, tasbih log, zero, new day,
+//      flush); a pull is still written as it comes (the delete-all pin)
 //
 // Usage: node guards/sync-client-guard.cjs        Exit 0 when every case holds.
 'use strict';
@@ -558,6 +560,119 @@ async function main() {
     d6.window.sessionStorage.setItem('ezik_sync_link_v1', 'x'.repeat(43));
     const lk = await d6.api.finishLink(R3k.session); await settle();
     check('R3 401 sync-other-session-invalid signs nobody out', lk === 'link-failed' && 'ezik_auth_session_v1' in d6.local._data, String(lk));
+  }
+
+  // ---------------------------------------------------------------- SECTIONS FIX4 X: an answer never lowers a count
+  // The owner's phone: a x100 dhikr counted at speed fell from the nineties to the sixties. The answer to a push is
+  // what the server merged from what the device SENT; the taps made while it was on its way are newer, and the
+  // answer used to be written over them. Each scene below holds the answer back while the device keeps counting
+  // (the hook runs after the server merged and before the device reads the answer).
+  // N1  a push answer that arrives after more taps does not lower the adhkar count
+  // N2  ...and the next cycle sends the higher value: the account holds it
+  // N3  the tasbih log (TASBIH_LOG_KEY): a day marked while the answer was on its way stays
+  // N4  ...and the next cycle sends it: the account holds today
+  // N5  a deliberate zero while the answer was on its way still goes through: 0 here, the round up in the account,
+  //     and the new round's taps are what another device reads
+  // N6  a new day while yesterday's answer is on its way: today's count stands, here and in the account
+  // N7  a page-hide flush answer that arrives after more taps does not lower the count either, and the rest goes up
+  // N8  PIN, unchanged on purpose (holds before the fix too): a PULL is written as it comes, so after «حذف كل بياناتي»
+  //     on device A, device B -- which changed nothing -- takes what the account now holds and pushes nothing back
+  {
+    const Nk = await acct('61', 'n@example.com');
+    const PROFILEN = { name: '', age: 30, gender: null, birthYear: 1996, pid: 'pid-count', createdAt: 'n' };
+    const pullAll = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-count-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const onPushAnswer = (d, hook) => { const real = d.window.fetch; d.window.fetch = async (url, init) => { const r = await real(url, init); const b = init && init.body ? JSON.parse(init.body) : {}; if (b.action === 'push' && hook) { const h = hook; hook = null; h(b); } return r; }; return () => { d.window.fetch = real; }; };
+    const run = (d, js) => vm.runInContext(js, d.ctx);
+    const tap = (d, n) => { for (let i = 0; i < n; i++) run(d, 'bumpAdhkarCount("adhkar_sabah", 16, 100)'); };
+    const count = (d) => run(d, 'adhkarCountOf(readAdhkarProgress(), "adhkar_sabah", 16)');
+    const pushedIds = (d, from) => d.requests.slice(from).filter((r) => r.action === 'push').reduce((a, r) => a.concat(r.ids), []);
+    const AP = 'ctr:adhkar_daily_progress_v1', TL = 'ctr:ezik_tasbih_log_v1';
+
+    let dn = makeDevice({ child_profile: JSON.stringify(PROFILEN), ezik_auth_session_v1: Nk.json }, 'device-count-1111');
+    tap(dn, 20);
+    await dn.api.cycle(); await settle();                                   // the account holds 20
+    tap(dn, 10);                                                            // 30, changed here
+    let sent1 = null;
+    let undo = onPushAnswer(dn, (b) => { const c = (b.changes || []).find((x) => x.id === AP); sent1 = c ? c.rec.val.n['adhkar_sabah:16'] : null; tap(dn, 5); });
+    await dn.api.cycle(); await settle(); undo();
+    check('N1 a push answer that arrives after more taps does not lower the count (sent 30, tapped to 35 meanwhile)', sent1 === 30 && count(dn) === 35, JSON.stringify({ sent1, now: count(dn) }));
+    let from = dn.requests.length;
+    await dn.api.cycle(); await settle();
+    const held2 = (await pullAll(Nk.session))[AP];
+    check('N2 ...and the next cycle sends the higher value: the account holds 35', pushedIds(dn, from).includes(AP) && held2 && held2.val.n['adhkar_sabah:16'] === 35, JSON.stringify({ sent: pushedIds(dn, from), held: held2 && held2.val }));
+
+    const T0 = run(dn, 'tasbihDayKey()'), D1 = run(dn, 'adhkarPrevDayKey(tasbihDayKey())'), D2 = run(dn, 'adhkarPrevDayKey(adhkarPrevDayKey(tasbihDayKey()))');
+    dn.local.setItem('ezik_tasbih_log_v1', JSON.stringify({ dates: [D2] }));
+    await dn.api.cycle(); await settle();                                   // the account holds [D2]
+    dn.local.setItem('ezik_tasbih_log_v1', JSON.stringify({ dates: [D2, D1] }));   // yesterday's sitting, changed here
+    undo = onPushAnswer(dn, () => { run(dn, 'markTasbihDay()'); });         // today's first tasbih while the answer is on its way
+    await dn.api.cycle(); await settle(); undo();
+    const log3 = run(dn, 'readTasbihLog().dates.join(",")').split(',');
+    check('N3 the tasbih log: a day marked while the answer was on its way stays on the device', log3.includes(T0) && log3.includes(D1) && log3.includes(D2), log3.length + ' days, today ' + log3.includes(T0));
+    from = dn.requests.length;
+    await dn.api.cycle(); await settle();
+    const held4 = (await pullAll(Nk.session))[TL];
+    check('N4 ...and the next cycle sends it: the account holds today', pushedIds(dn, from).includes(TL) && held4 && held4.val.dates.includes(T0) && held4.val.dates.includes(D1), JSON.stringify({ sent: pushedIds(dn, from), n: held4 && held4.val.dates.length }));
+
+    tap(dn, 5);                                                             // 40, changed here
+    undo = onPushAnswer(dn, () => { run(dn, 'zeroAdhkarCount("adhkar_sabah", 16)'); });   // the reader zeroes it while the answer (40) is on its way
+    await dn.api.cycle(); await settle(); undo();
+    const zeroHere = count(dn);
+    await dn.api.cycle(); await settle();                                   // the new round goes up
+    tap(dn, 3);                                                             // the new round's first taps
+    await dn.api.cycle(); await settle();
+    const held5 = (await pullAll(Nk.session))[AP];
+    let dn2 = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEN, { pid: 'pid-count-2' })), ezik_auth_session_v1: Nk.json }, 'device-count-2222');
+    await dn2.api.cycle(); await settle();
+    check('N5 a deliberate zero while the answer was on its way goes through: 0 here, the round up in the account, and another device reads the new round (3)', zeroHere === 0 && held5 && held5.val.g && held5.val.g['adhkar_sabah:16'] === 1 && held5.val.n['adhkar_sabah:16~1'] === 3 && count(dn2) === 3, JSON.stringify({ zeroHere, held: held5 && held5.val, other: count(dn2) }));
+
+    const Dk = await acct('63', 'd@example.com');
+    let dd = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEN, { pid: 'pid-day' })), ezik_auth_session_v1: Dk.json }, 'device-day-1111');
+    const T6 = run(dd, 'adhkarDayKey()'), Y6 = run(dd, 'adhkarPrevDayKey(adhkarDayKey())');
+    dd.local.setItem('adhkar_daily_progress_v1', JSON.stringify({ d: Y6, n: { 'adhkar_sabah:16': 60 } }));
+    await dd.api.cycle(); await settle();                                   // the account holds yesterday's 60
+    dd.local.setItem('adhkar_daily_progress_v1', JSON.stringify({ d: Y6, n: { 'adhkar_sabah:16': 61 } }));   // yesterday's last tap, changed here
+    undo = onPushAnswer(dd, () => { tap(dd, 1); });                         // midnight passed: today's first tap while yesterday's answer is on its way
+    await dd.api.cycle(); await settle(); undo();
+    const local6 = JSON.parse(dd.local._data.adhkar_daily_progress_v1);
+    await dd.api.cycle(); await settle();
+    const held6 = (await pullAll(Dk.session))[AP];
+    check('N6 a new day while yesterday\'s answer is on its way: today\'s count stands here and in the account, and yesterday\'s 61 does not come back', local6.d === T6 && count(dd) === 1 && held6 && held6.val.d === T6 && held6.val.n['adhkar_sabah:16'] === 1, JSON.stringify({ local6, held: held6 && held6.val }));
+
+    dn = reopen(dn, 'device-count-1111');
+    await dn.api.cycle(); await settle();                                   // nothing new; the switch is known open on this page
+    const c7 = count(dn);
+    tap(dn, 4);                                                             // changed here
+    undo = onPushAnswer(dn, () => { tap(dn, 2); });                         // the reader is back and counting before the flush's answer lands
+    const nFlush = dn.api.flush();
+    await new Promise((r) => setTimeout(r, 200)); undo();
+    const keep7 = dn.requests.filter((r) => r.action === 'push' && r.keepalive).length;
+    const now7 = count(dn);
+    from = dn.requests.length;
+    await dn.api.cycle(); await settle();
+    const held7 = (await pullAll(Nk.session))[AP];
+    check('N7 a flush answer that arrives after more taps does not lower the count, and the next cycle sends the rest', nFlush >= 1 && keep7 >= 1 && now7 === c7 + 6 && pushedIds(dn, from).includes(AP) && held7 && held7.val.n['adhkar_sabah:16~1'] === c7 + 6, JSON.stringify({ nFlush, keep7, c7, now7, held: held7 && held7.val.n }));
+
+    const Wk = await acct('62', 'w@example.com');
+    let wa = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEN, { pid: 'pid-wipe-a' })), ezik_auth_session_v1: Wk.json }, 'device-wipe-1111');
+    tap(wa, 50);
+    await wa.api.cycle(); await settle();                                   // the account holds 50
+    let wb = makeDevice({ child_profile: JSON.stringify(Object.assign({}, PROFILEN, { pid: 'pid-wipe-b' })), ezik_auth_session_v1: Wk.json }, 'device-wipe-2222');
+    await wb.api.cycle(); await settle();                                   // B takes 50 and changes nothing after
+    const b50 = count(wb);
+    wa = reopen(wa, 'device-wipe-1111');
+    await wa.api.cycle(); await settle();
+    const wiped = await wa.api.wipeServer();                                // the server half of «حذف كل بياناتي»
+    const keepA = ['child_profile', 'ezik_auth_session_v1', 'mrb_device_v1'];
+    for (const k of Object.keys(wa.local._data)) if (!keepA.includes(k)) delete wa.local._data[k];   // the device half: A empties itself
+    wa = reopen(wa, 'device-wipe-1111');
+    tap(wa, 1);
+    await wa.api.cycle(); await settle();                                   // the account starts again at 1
+    wb = reopen(wb, 'device-wipe-2222');
+    from = wb.requests.length;
+    await wb.api.cycle(); await settle();
+    const held8 = (await pullAll(Wk.session))[AP];
+    check('N8 PIN (unchanged on purpose): after a delete-all on device A, device B that changed nothing takes the account\'s 1 and pushes no 50 back', wiped === true && b50 === 50 && count(wb) === 1 && !pushedIds(wb, from).includes(AP) && held8 && held8.val.n['adhkar_sabah:16'] === 1, JSON.stringify({ wiped, b50, b: count(wb), sent: pushedIds(wb, from), held: held8 && held8.val }));
   }
 
   say('=== sync-client-guard: items 24 + 58, application ===');
