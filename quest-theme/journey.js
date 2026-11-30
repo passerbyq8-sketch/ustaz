@@ -1666,6 +1666,10 @@
     render(); global.KunuzThemeBoot?.mounted();
     if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     if (global.KunuzThemeBoot?.status === 'fallback') return;
+    // F6+: the inline reveal() removes only the first boot shell; when mounted() ran before the parser
+    // inserted the page's static shell, that one stayed over the page. Remove every leftover once revealed.
+    const clearBootShells = () => { if (document.documentElement.classList.contains('kunuz-theme-pending')) return false; document.querySelectorAll('.kunuz-theme-shell').forEach(el => el.remove()); return true; };
+    if (!clearBootShells()) { const shellWatch = new MutationObserver(() => { if (clearBootShells()) shellWatch.disconnect(); }); shellWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }
     const resumeWarOnReload = game === 'harb' && entryHistory?.kunuzWarRoom === String(savedWarRoom()?.code) && global.performance.getEntriesByType('navigation')[0]?.type === 'reload';
     document.querySelectorAll('#qvis').forEach(el => { el.id = 'legacy-qvis'; });
     if (game === 'hub') {
