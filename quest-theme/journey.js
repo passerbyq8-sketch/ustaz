@@ -1710,7 +1710,9 @@
       else await loadKunuzLocal();
       if (!global.DATA || !global.KZV) throw new Error('ملفات المغامرة غير متاحة. افتحوا الصفحة متصلين مرة لتكتمل الملفات المحلية.');
       await global.KZV.ready;
-      if (game === 'hanna' || game === 'harb') await loadRoomCategories().catch(() => {});
+      // If the room catalog cannot be fetched, the room picker falls back to the generated ids of
+      // room-categories.js (the room sync source) instead of an empty list.
+      if (game === 'hanna' || game === 'harb') await loadRoomCategories().catch(() => { roomCategoryIds.clear(); for (const id of global.KunuzRoomCategoryIds || []) roomCategoryIds.add(id); });
       warmLocalAssets().catch(() => {});
       if (global.LEVELS_EXPERIMENT !== false) await new Promise(resolve => { let tries = 0; const timer = setInterval(() => { if (global.KUNUZ_LEVELS || ++tries >= 80) { clearInterval(timer); resolve(); } }, 25); });
       const availableCategories = Model.categories();
