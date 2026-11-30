@@ -302,6 +302,9 @@
     for (const key of Object.keys(M.settings)) if (typeof draft.settings[key] === typeof M.settings[key]) M.settings[key] = draft.settings[key];
     return true;
   }
+  // S2 (owner item 7): the next button carries the number of chosen categories (0-9 for an Arabic reader). The label keeps
+  // its own text node, so a translated reader still gets the table's word.
+  const chosenCount = () => '<span class="j-count"> · ' + ar(M.cats.length) + '</span>';
   function categories() {
     const roomBank = usesRoomBank();
     const all = Model.categories().filter(c => (c.count === null || c.count > 0) && (!roomBank || roomCategorySupported(c.index)));
@@ -316,7 +319,7 @@
       (M.error ? '<div class="j-error" role="alert">' + esc(M.error) + '</div>' : '') +
       section(all.filter(c => c.index < 53), 'من كنوز المعرفة') + section(all.filter(c => c.index >= 53), 'فئات إضافية') +
       '<p class="j-note" role="status">' + (M.cats.length >= 6 ? 'وصلتم للحد الأعلى؛ أزيلوا اختيارًا لتختاروا فئة أخرى.' : M.cats.length < 3 ? 'اختاروا ثلاث فئات على الأقل للمتابعة.' : 'فئاتكم جاهزة؛ تقدرون تتابعون.') + '</p>' +
-      '<div class="j-actions">' + button('التالي', 'next-setup', 'j-btn', M.cats.length < 3 ? 'disabled' : '') + '</div>';
+      '<div class="j-actions">' + button('التالي' + chosenCount(), 'next-setup', 'j-btn', M.cats.length < 3 ? 'disabled' : '') + '</div>';
   }
   function savedWarRoom() {
     if (game !== 'harb') return null;
@@ -514,7 +517,7 @@
     const section = (list, title) => '<h2 class="j-divider">' + title + '</h2><div class="j-category-picker">' + list.map(c => button('<span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(c.index) + '</span></span></span><b>' + esc(c.name) + '</b><small>' + (M.cats.includes(c.index) ? '✓ تم الاختيار' : 'اختيار الفئة') + '</small>', 'cat', 'j-cat-pick', 'data-cat="' + c.index + '" aria-pressed="' + M.cats.includes(c.index) + '"')).join('') + '</div>';
     return '<h1 class="j-heading">اختاروا فئات مغامرتكم</h1><p class="j-lead">اختاروا فئة واحدة أو أكثر، أو كل الفئات.</p><div class="j-actions">' + button('كل الفئات', 'quiz-all', 'j-secondary', 'aria-pressed="' + (M.cats.length === all.length) + '"') + button('إلغاء الكل', 'quiz-clear', 'j-secondary') + '</div>' +
       section(all.filter(c => c.index < 53), 'من كنوز المعرفة') + section(all.filter(c => c.index >= 53), 'فئات إضافية') +
-      '<div class="j-actions">' + button('التالي', 'next-setup', 'j-btn', 'aria-describedby="j-quiz-categories-help"' + (!M.cats.length ? ' disabled' : '')) + '</div><p id="j-quiz-categories-help" class="j-note j-quiz-category-help" role="status">' + (!M.cats.length ? 'اختاروا فئة واحدة على الأقل للمتابعة.' : 'فئاتكم جاهزة؛ تقدرون تتابعون.') + '</p>';
+      '<div class="j-actions">' + button('التالي' + chosenCount(), 'next-setup', 'j-btn', 'aria-describedby="j-quiz-categories-help"' + (!M.cats.length ? ' disabled' : '')) + '</div><p id="j-quiz-categories-help" class="j-note j-quiz-category-help" role="status">' + (!M.cats.length ? 'اختاروا فئة واحدة على الأقل للمتابعة.' : 'فئاتكم جاهزة؛ تقدرون تتابعون.') + '</p>';
   }
   function quizQuestion() {
     const q = M.question, completed = played();

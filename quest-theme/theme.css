@@ -88,6 +88,10 @@
 .ezik-treasure-theme .j-game-text .j-tag{order:3;align-self:flex-start;margin-top:5px;background:transparent;box-shadow:none;padding:0;color:#3f6388;font-size:13px;font-weight:600}
 .ezik-treasure-theme .j-game-cta{order:4;align-self:flex-start;margin-top:6px;padding:4px 12px 6px;background:#1e56a0;color:#fff;font:700 15px/1.4 var(--k-display);box-shadow:0 2px 0 #16324f}
 .ezik-treasure-theme .j-game-go{flex:none;width:22px;height:22px;color:#1e56a0}
+/* S2 (owner item 7): on the categories screen the next row stays pinned at the bottom of the screen. The app clips
+   instead of hiding its overflow there, so it is no scroll container and the row can stick to the page. */
+.ezik-treasure-theme .journey-app[data-stage=categories]{overflow:clip}
+.ezik-treasure-theme .journey-app[data-stage=categories] .j-actions:has([data-action=next-setup]){position:sticky;bottom:0;z-index:2;margin-inline:-16px;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:#fbf8f1;box-shadow:0 -1px 0 rgba(30,86,160,.2)}
 /* E (owner item 3; F6/S7): a tapped entry is pressed and shows the album loading seal at once (journey.js sets .j-going). */
 .ezik-treasure-theme .j-game-row.j-going{position:relative;background:#dceef9}
 .ezik-treasure-theme .j-game-row.j-going .j-mount{transform:translateY(1px) rotate(0deg)}
