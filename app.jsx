@@ -11234,7 +11234,7 @@ function Ez110Nav({ active, edit, bar, slotSel, onSlot }) {
   const tabs = [
     { k: 'chat', label: ezT('ez110.nav.ezik'), go: () => ez110Go('chat') },
     { k: 'home', label: ezT('ez110.nav.menu'), go: () => ez110Go('home') },
-  ].concat(ids.map((id, i) => ({ k: id, slot: i, label: ez110BarName(id), go: () => ez110Go(EZ110_BAR_ROUTE[id] || id) })));
+  ].concat(ids.map((id, i) => ({ k: id, slot: i, label: ez110BarName(id), go: () => ez110Go(EZ110_BAR_ROUTE[id] || id), locked: ezPanelAvailability(panel, id).state === 'locked' })));
   return (
     <nav className={'ez110-nav' + (edit ? ' is-edit' : '')} aria-label={ezT('ez110.nav.aria')}>
       {tabs.map((t) => (edit && t.slot !== undefined ? (
@@ -11247,7 +11247,7 @@ function Ez110Nav({ active, edit, bar, slotSel, onSlot }) {
       ) : (
         <button key={t.k} type="button" className={'ez110-tab' + (active === t.k ? ' is-on' : '')} disabled={edit ? true : undefined}
           data-ezik-tour-entry={t.k} aria-current={active === t.k ? 'page' : undefined} onClick={active === t.k || edit ? undefined : t.go}>
-          <span className="ez110-tab-pill">{ez110BarIcon(t.k)}</span>
+          <span className="ez110-tab-pill" style={t.locked ? EZ_LOCK_HOST : undefined}>{ez110BarIcon(t.k)}{t.locked ? <EzLockMark at="pill" /> : null}</span>
           <span className="ez110-tab-label">{t.label}</span>
         </button>
       )))}
@@ -11395,6 +11395,7 @@ function Ez110Tile({ m, edit, onMove, idx, count, dragging, onPointerDown, onPic
         <span className="ez110-icon-box" aria-hidden="true">{m.icon}</span>
         <span className="ez110-tile-label">{m.label}</span>
         {m.fresh && !edit ? <span className="ez110-fresh" aria-hidden="true" /> : null}
+        {m.panelState === 'locked' && !edit ? <EzLockMark at="tile" /> : null}
       </button>
       {edit ? (
         <span className="ez110-move">
@@ -12458,7 +12459,7 @@ function EzistModuleCard({ m }) {
          does changed. */
       onClickCapture={() => { try { if (window.logSection) window.logSection(m.id); } catch (_) {} }}
       onClick={() => { ezikWriteResume(m.id); if (m.onClick) m.onClick(); }} data-ezik-home-module={m.id}
-      style={feature ? s.ezistFeature : { ...s.ezistCard, ...(s['ezistCard_' + m.id] || null) }}>
+      style={{ ...(feature ? s.ezistFeature : { ...s.ezistCard, ...(s['ezistCard_' + m.id] || null) }), ...(m.panelState === 'locked' ? EZ_LOCK_HOST : null) }}>
       <span style={s.ezistTileName}>{m.label}</span>
       {/* ITEM 7 / F4. A MARK, NOT A COUNT (F6) -- one dot, in the token the active-design row
           already uses, beside whatever the card was already ending with rather than instead of
@@ -12466,6 +12467,7 @@ function EzistModuleCard({ m }) {
           reader who cannot see it, and this is the one piece of information on the card that is
           not already spelt out in the title beside it. */}
       {m.fresh ? <span style={s.ezistCardNew} role="img" aria-label={ezT('articles.freshMark')} /> : null}
+      {m.panelState === 'locked' ? <EzLockMark at="card" /> : null}
     </button>
   );
 }
@@ -12905,6 +12907,14 @@ const TASBIH_ICON_UNLOCK = (
     <path d="M8 11V7a4 4 0 0 1 7.6-1.8" />
   </svg>
 );
+// ROW 44-4 (owner decision 4 of 11 Nov): a section the panel LOCKS carries a small lock on its tile and on its slot in the
+// bar -- no words; the reason shows when it is pressed (onPanelDenied, unchanged). The glyph is the lock above, decorative
+// (aria-hidden), in the corner the «fresh» dot leaves free. EZ_LOCK_HOST is what a host without a position needs.
+const EZ_LOCK_HOST = { position: 'relative' };
+const EZ_LOCK_AT = { tile: { top: 2, insetInlineStart: '18%' }, pill: { top: -3, insetInlineStart: -2 }, card: { top: 8, insetInlineStart: 10 } };
+function EzLockMark({ at }) {
+  return <span className="ez-lock-mark" data-ez-lock="1" aria-hidden="true" style={{ position: 'absolute', lineHeight: 0, pointerEvents: 'none', ...EZ_LOCK_AT[at] }}>{TASBIH_ICON_LOCK}</span>;
+}
 const TASBIH_DAY_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 // R2 -- THE LOG MARK, AND IT IS A HISTORY MARK NOW. The owner asked for a circle with a curved
 // arrow around a clock -- the shape every interface uses for "what happened before" -- instead of
