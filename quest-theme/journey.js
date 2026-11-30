@@ -1230,6 +1230,13 @@
   }
   function installWarRoomLook() {
     if (M.warRoomLook) return; M.warRoomLook = true;
+    // F2a: the legacy War engine writes every room number (code, timers, counts, results, share texts) through
+    // its own global ar(), resolved at call time. For an Arabic reader it is replaced here at runtime, so the
+    // room shows 0-9 while quest-harb.html stays untouched; a translated reader keeps the engine's digits.
+    if (westernDigits) {
+      global.ar = n => String(n);
+      const joinCode = global.$('joinCode'); if (joinCode) joinCode.placeholder = ar(joinCode.placeholder);
+    }
     const paint = global.paint, lobby = global.drawLobby, show = global.show;
     const roomEnd = global.$('roomEnd'), roomEndHome = roomEnd.parentNode;
     function syncRoomEnd(view = global.RM.view) {
