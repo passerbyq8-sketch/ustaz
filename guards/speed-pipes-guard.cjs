@@ -1330,6 +1330,10 @@ function libraryPlain(markup) {
       ok('8Wk idle is exactly "no answer, no draft, no file being read"', M.ezikUpdateIsIdle({ loading: false, draft: false, attaching: 0 }) === true
         && M.ezikUpdateIsIdle({ loading: true, draft: false, attaching: 0 }) === false && M.ezikUpdateIsIdle({ loading: false, draft: true, attaching: 0 }) === false
         && M.ezikUpdateIsIdle({ loading: false, draft: false, attaching: 1 }) === false && M.ezikUpdateIsIdle(null) === false);
+      // UI-LIB 44-5: an editor holding input the reader has not saved (Settings' fields among them) keeps the page busy too
+      ok('8Wk2 an editor with unsaved input keeps the page busy (forms), and Settings raises it',
+        M.ezikUpdateIsIdle({ loading: false, draft: false, attaching: 0, forms: 1 }) === false && M.ezikUpdateIsIdle({ loading: false, draft: false, attaching: 0, forms: 0 }) === true
+        && /\n  useEzikUnsavedForm\(!!\(pfDirty\.current\.name \|\| pfDirty\.current\.gender \|\| pfDirty\.current\.year\) \|\| pin1 !== '' \|\| pin2 !== ''\);/.test(appSrcU));
       { let release; const p = new Promise((res) => { release = res; });
         const tracked = M.ezikTrackAttach(p);
         const mid = M.EZIK_UPDATE_BUSY.attaching;

@@ -2174,7 +2174,9 @@ const SW_CORE = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png',
   '/fonts/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2DHV20Lg.woff2',
   '/fonts/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2GHV0.woff2',
   '/fonts/Iura6YBj_oCad4k1nzGBCw.woff2', '/fonts/Iurf6YBj_oCad4k1l8KiHrFpiQ.woff2',
-  '/fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2', '/fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2'];
+  '/fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2', '/fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2',
+  // UI-LIB 44-5: the three item-110 stylesheets app.js links at boot, so an update reload never fetches them again.
+  '/ez110/ez110.css', '/ez110/ez110-safe.css', '/ez110/ez110-fix.css'];
 // The files CORE names on disk, in the same order. B12 re-derives their byte sum and refuses a
 // CORE_BYTES constant that has fallen below it.
 const SW_CORE_FILES = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
@@ -2185,7 +2187,8 @@ const SW_CORE_FILES = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.
   'fonts/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2GHV0.woff2',
   // ITEM 74. The four Latin faces of Tajawal: the English interface is read offline from the cache.
   'fonts/Iura6YBj_oCad4k1nzGBCw.woff2', 'fonts/Iurf6YBj_oCad4k1l8KiHrFpiQ.woff2',
-  'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2', 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2'];
+  'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2', 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2',
+  'ez110/ez110.css', 'ez110/ez110-safe.css', 'ez110/ez110-fix.css'];
 const SW_SEALED_DATA = ['/quran-uthmani.json', '/mushaf-layout.json'];
 // ITEM 33. The store the 604 printed page scans live in, and the ceiling on it. Written out
 // here rather than read back out of sw.js for the same reason SW_CORE and SW_REPORT_TAG are:

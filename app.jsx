@@ -112,11 +112,13 @@ function EzPanelControls() {
       const data = await response.json(); if (!response.ok || !data.ok) throw Error(data.error || 'settings'); return data.document;
     } finally { clearTimeout(timer); }
   };
-  const load = async () => { setOpened(true); setBusy(true); setError(''); setNotice(''); try { setDoc(await request('read')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
-  const save = async () => { setBusy(true); setError(''); setNotice(''); try { const next = await request('save', doc); setDoc(next); if (window.EzikPanel) window.EzikPanel.accept(next);
+  const load = async () => { setOpened(true); setBusy(true); setError(''); setNotice(''); try { setDoc(await request('read')); setUnsaved(false); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); setError(''); setNotice(''); try { const next = await request('save', doc); setDoc(next); setUnsaved(false); if (window.EzikPanel) window.EzikPanel.accept(next);
     if (next && next.campaign && String(next.campaign.text || '').trim() && next.campaign.enabled === false) setNotice(ezT('panel.campaignSavedOff')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
   const labels = { asmaa: EZH_ASMAA, articles: EZH_ARTICLES, memorize: EZH_MEMORIZE, adhkar: EZH_ADHKAR, 'sunan-day': EZH_SUNAN, arbaeen: EZH_ARBAEEN, mushaf: EZH_MUSHAF, treasure: EZH_TREASURE, yahimmak: EZH_YAHIMMAK, dima: EZH_DIMA, fatwa: EZH_FATWA, lessons: EZH_LESSONS, library: EZH_LIBRARY, prayer: EZH_PRAYER, women: EZH_WOMEN };
-  const changeDoc = next => { setNotice(''); setDoc(next); };
+  const [unsaved, setUnsaved] = useState(false);
+  useEzikUnsavedForm(unsaved);   // UI-LIB 44-5
+  const changeDoc = next => { setNotice(''); setUnsaved(true); setDoc(next); };
   const edit = (id, field, value) => changeDoc(prev => ({ ...prev, sections: { ...prev.sections, [id]: { ...ezPanelAvailability(prev, id), [field]: value } } }));
   return <section className="ezcp-card" data-panel-settings="1">
     <button type="button" className="ezcp-act" onClick={opened ? () => setOpened(false) : load}>{ezT('settings.title')}</button>
@@ -16525,6 +16527,7 @@ function EzikArticleWriter({ section, grant, onBack, onChanged }) {
   const [mine, setMine] = useState([]);
   const [mineState, setMineState] = useState(EZIK_ART_IDLE);
   const [pendingDelete, setPendingDelete] = useState(null);
+  useEzikUnsavedForm(title.trim() !== '' || body.trim() !== '');   // UI-LIB 44-5: a piece being written
   const abortRef = useRef(null);
   const aliveRef = useRef(true);
   const bodyRef = useRef(null);
@@ -28633,6 +28636,7 @@ function ReportModal({ onClose, onSubmit }) {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('idle'); // idle | sending | ok | rate | fail
+  useEzikUnsavedForm(note.trim() !== '' && status !== 'ok');   // UI-LIB 44-5: a report note not sent
   const REASON_OPTIONS = [
     { key: 'wrong_info', label: 'معلومةٌ خاطئة' },
     { key: 'wrong_ruling', label: 'حكمٌ شرعيٌّ خاطئ' },
@@ -30018,6 +30022,7 @@ function EzikFeedbackSheet({ onBack, onSignIn, onSeen }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(false);
+  useEzikUnsavedForm(!done && (text.trim() !== '' || contact.trim() !== ''));   // UI-LIB 44-5: feedback not sent
   // DECISION ج١٢ -- the sender's own half, in THIS panel and not in a row of its own. 'mine' is
   // what this account sent inside the route's window, each with its answer when it has one.
   const [mine, setMine] = useState([]);
@@ -31116,6 +31121,7 @@ function EzikInboxSheet({ onBack, onRead, onCount }) {
   const [open, setOpen] = useState(null);
   useEzikBackLayer(!!open, () => setOpen(null));
   const [reply, setReply] = useState('');
+  useEzikUnsavedForm(reply.trim() !== '');   // UI-LIB 44-5: a reply not sent
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
@@ -36477,9 +36483,20 @@ const EZIK_UPDATE_RECHECK_MS = 10 * 60 * 1000;
 const EZIK_UPDATE_MIN_GAP_MS = 60 * 1000;
 const EZIK_UPDATE_STAMP = 'ezik-update-reloaded-at';
 // What "busy" means, mirrored from App each render and by the attach tracker; never stored, never sent.
-const EZIK_UPDATE_BUSY = { loading: false, draft: false, attaching: 0 };
+// UI-LIB 44-5: `forms` counts the editors that hold input the reader has not saved (Settings' fields and the other
+// editors below); an update waits for them exactly as it waits for an unsent draft.
+const EZIK_UPDATE_BUSY = { loading: false, draft: false, attaching: 0, forms: 0 };
 function ezikUpdateIsIdle(b) {
-  return !!b && !b.loading && !b.draft && !(b.attaching > 0);
+  return !!b && !b.loading && !b.draft && !(b.attaching > 0) && !(b.forms > 0);
+}
+// UI-LIB 44-5: raised while `unsaved` is true, lowered when it turns false (saved) or the editor leaves the screen.
+function useEzikUnsavedForm(unsaved) {
+  const on = !!unsaved;
+  useEffect(() => {
+    if (!on) return undefined;
+    EZIK_UPDATE_BUSY.forms += 1;
+    return () => { EZIK_UPDATE_BUSY.forms = Math.max(0, EZIK_UPDATE_BUSY.forms - 1); };
+  }, [on]);
 }
 // A file being read or decoded is busy until it settles, however it settles.
 function ezikTrackAttach(promise) {
@@ -39456,6 +39473,7 @@ function PrayerBackup({ onRestored }) {
   useEzLang();
   const [out, setOut] = useState('');
   const [inp, setInp] = useState('');
+  useEzikUnsavedForm(inp.trim() !== '');   // UI-LIB 44-5: a pasted backup not restored
   const [said, setSaid] = useState('');
   const make = () => {
     const text = prayerBackupText();
@@ -40676,6 +40694,8 @@ function SettingsSheet({ theme, onTheme, onBack, onOpenControl, a11y, onA11y, on
   const [pin1, setPin1] = useState('');
   const [pin2, setPin2] = useState('');
   const [pinMsg, setPinMsg] = useState('');
+  // UI-LIB 44-5: a name, gender or year changed and not saved, or a PIN typed, holds an update reload back.
+  useEzikUnsavedForm(!!(pfDirty.current.name || pfDirty.current.gender || pfDirty.current.year) || pin1 !== '' || pin2 !== '');
   const [pinBusy, setPinBusy] = useState(false);
   const savePin = async () => {
     if (pinBusy) return;

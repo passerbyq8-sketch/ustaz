@@ -122,6 +122,12 @@ const CORE = [
   '/fonts/Iurf6YBj_oCad4k1l8KiHrFpiQ.woff2',
   '/fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2',
   '/fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2',
+  // UI-LIB 44-5. The three item-110 stylesheets app.js links at boot (EZ110_CSS, EZ110_SAFE_CSS, EZ110_FIX_CSS). The
+  // document is hidden until the first of them answers, so after an update reload they must come from this store,
+  // not the network: a reader met a broken look for a moment while they were fetched again.
+  '/ez110/ez110.css',
+  '/ez110/ez110-safe.css',
+  '/ez110/ez110-fix.css',
 ];
 
 // ---------------------------------------------------------------------------
@@ -167,7 +173,7 @@ const CORE = [
 // constant, that table, and the sw.js digest in quest-bank-integrity-guard.cjs in the SAME
 // commit -- item 89-b is the worked example. CACHE is untouched by all of it: the store name is
 // a ship decision and the merge round owns the bump.
-const CORE_BYTES = 3983858;
+const CORE_BYTES = 4115339;
 // The safe margin: half again as much as CORE measures. The Cache API stores request and
 // response headers beside every body, a gzipped transfer is stored decompressed, and a constant
 // re-cut by hand always trails the files it describes by some amount.
