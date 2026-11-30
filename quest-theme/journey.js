@@ -528,6 +528,11 @@
     const correct = M.slots.filter(slot => slot.by >= 0).length;
     return '<section class="j-results j-quiz-results"><div class="j-envelope"><div class="j-envelope-in"><div class="j-result-icon"><span class="j-perf j-perf-sm"><span class="j-face">' + Icons.icon('medal') + '</span></span></div><h2>نتيجتك</h2><p class="j-quiz-score">' + ar(correct) + ' من ' + ar(M.slots.length) + '</p></div></div><div class="j-actions">' + button('العب مرة ثانية', 'quiz-again') + '<a class="j-secondary" href="/quest.html">رجوع</a></div></section>';
   }
+  function pointToBet() {
+    const group = app.querySelector('.j-hanna-confidence'); if (!group) return;
+    group.classList.remove('j-pulse'); void group.offsetWidth; group.classList.add('j-pulse');
+    group.querySelector('button')?.focus();
+  }
   function hannaQuestion() {
     const q = M.question, data = questionText(q), value = M.slots[q.slotIndex].pts;
     const navigation = button('رجوع للقائمة', 'back', 'j-secondary j-hanna-back');
@@ -537,7 +542,7 @@
       const a = q.submissions[i];
       return '<div class="j-verdict' + (a?.correct === false ? ' j-no' : !a || a.correct === null ? ' j-none' : '') + '"><b>' + esc(t.n) + '</b> · ' + (!a ? 'لم يثبّت جوابًا' : a.correct === null ? 'الحكم لكم على جوابكم' : a.correct ? '✓ صحيح · ' + score(a.delta, true) : 'خطأ · ' + score(a.delta, true)) + (a && a.correct === null ? '<div class="j-actions">' + button('صح', 'hanna-judge', 'j-btn j-teal', 'data-team="' + i + '" data-right="true"') + button('خطأ', 'hanna-judge', 'j-secondary', 'data-team="' + i + '" data-right="false"') + '</div>' : '') + '</div>';
     }).join('') + '</div>' + explanation(q) + '<div class="j-actions">' + button('التالي', 'question-next', 'j-btn j-teal', Object.values(q.submissions).some(a => a.correct === null) ? 'disabled' : '') + '</div>';
-    else content = '<div class="j-hanna-responders">' + M.teams.map((t, i) => button(esc(t.n) + (q.submissions[i] ? ' ✓' : ''), 'hanna-team', 'j-secondary', 'data-team="' + i + '" aria-pressed="' + (q.activeTeam === i) + '"' + (q.submissions[i] ? ' disabled' : ''))).join('') + '</div><p class="j-hanna-prompt">جواب «' + esc(M.teams[q.activeTeam].n) + '» · ثبّتوا بالسر قبل الكشف.</p><div class="j-hanna-confidence" role="group" aria-label="الثقة بالجواب">' + ['safe', 'bold'].map(mode => button('<b>' + (mode === 'bold' ? 'حنّا لها' : 'أتوقّع') + '</b><small>صح: ' + score(Model.hannaDelta(mode, true, value), true) + ' · خطأ: ' + score(Model.hannaDelta(mode, false, value), true) + '</small>', 'confidence', 'j-secondary', 'data-mode="' + mode + '" aria-pressed="' + (q.confidence === mode) + '"')).join('') + '</div>' + answers(q) + timerMarkup(q) + '<div class="j-actions">' + optionsButton(q) + (!shownOptions(q) ? button('ثبّتنا جوابنا بصوت عالٍ', 'hanna-manual', 'j-btn j-teal', q.confidence ? '' : 'disabled') : '') + '</div>';
+    else content = '<div class="j-hanna-responders">' + M.teams.map((t, i) => button(esc(t.n) + (q.submissions[i] ? ' ✓' : ''), 'hanna-team', 'j-secondary', 'data-team="' + i + '" aria-pressed="' + (q.activeTeam === i) + '"' + (q.submissions[i] ? ' disabled' : ''))).join('') + '</div><p class="j-hanna-prompt">جواب «' + esc(M.teams[q.activeTeam].n) + '» · ثبّتوا بالسر قبل الكشف.</p><p class="j-hanna-hint">اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.</p><div class="j-hanna-confidence" role="group" aria-label="الثقة بالجواب">' + ['safe', 'bold'].map(mode => button('<b>' + (mode === 'bold' ? 'حنّا لها' : 'أتوقّع') + '</b><small>صح: ' + score(Model.hannaDelta(mode, true, value), true) + ' · خطأ: ' + score(Model.hannaDelta(mode, false, value), true) + '</small>', 'confidence', 'j-secondary', 'data-mode="' + mode + '" aria-pressed="' + (q.confidence === mode) + '"')).join('') + '</div>' + answers(q) + timerMarkup(q) + '<div class="j-actions">' + optionsButton(q) + (!shownOptions(q) ? button('ثبّتنا جوابنا بصوت عالٍ', 'hanna-manual', 'j-btn j-teal', q.confidence ? '' : 'disabled') : '') + '</div>';
     return '<section class="j-hanna-screen">' + navigation + '<div class="j-paper j-hanna-sheet">' + meta(q) + '<h2 translate="no">' + esc(data[3]) + '</h2><div id="qvis" hidden></div>' + content + '</div></section>';
   }
   function diveView() {
@@ -1481,6 +1486,9 @@
   app.addEventListener('click', event => {
     const island = event.target.closest('[data-island]'), el = event.target.closest('[data-action]'), gameEntry = event.target.closest('[data-game-entry]');
     M.audioUnlocked = true;
+    // S4 (owner item 7): a tap on a dim option before a bet is chosen points to the two bet buttons. The dim options are
+    // disabled buttons without pointer events (theme.css), so the tap lands on their row.
+    if (!island && !el && game === 'hanna' && M.question && !M.question.beat && !M.question.confidence && event.target.closest('.j-hanna-sheet .j-answer-row')) { pointToBet(); return; }
     if (!island && !el && !gameEntry) return;
     if (gameEntry) event.preventDefault();
     if (el?.disabled) return;

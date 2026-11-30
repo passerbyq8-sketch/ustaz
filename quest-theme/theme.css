@@ -88,6 +88,13 @@
 .ezik-treasure-theme .j-game-text .j-tag{order:3;align-self:flex-start;margin-top:5px;background:transparent;box-shadow:none;padding:0;color:#3f6388;font-size:13px;font-weight:600}
 .ezik-treasure-theme .j-game-cta{order:4;align-self:flex-start;margin-top:6px;padding:4px 12px 6px;background:#1e56a0;color:#fff;font:700 15px/1.4 var(--k-display);box-shadow:0 2px 0 #16324f}
 .ezik-treasure-theme .j-game-go{flex:none;width:22px;height:22px;color:#1e56a0}
+/* S4 (owner item 7): the line under the Hanna prompt, and a short pulse on the bet buttons when a dim option is tapped
+   before a bet (journey.js); the dim options pass the tap to their row. No pulse under reduced motion; focus still moves. */
+.ezik-treasure-theme .j-hanna-hint{margin:4px 0 10px;color:#3f6388;font-size:15px;line-height:1.6}
+.ezik-treasure-theme .journey-app[data-game=hanna] .j-hanna-sheet .j-answer:disabled{pointer-events:none}
+.ezik-treasure-theme .j-hanna-confidence.j-pulse{animation:j-bet-pulse .45s ease-out 2}
+@keyframes j-bet-pulse{0%{box-shadow:0 0 0 0 rgba(30,86,160,.55)}100%{box-shadow:0 0 0 12px rgba(30,86,160,0)}}
+@media (prefers-reduced-motion:reduce){.ezik-treasure-theme .j-hanna-confidence.j-pulse{animation:none}}
 /* S2 (owner item 7): on the categories screen the next row stays pinned at the bottom of the screen. The app clips
    instead of hiding its overflow there, so it is no scroll container and the row can stick to the page. */
 .ezik-treasure-theme .journey-app[data-stage=categories]{overflow:clip}
