@@ -23,7 +23,7 @@ let tests = 0;
 function check(name, fn) { fn(); tests++; console.log('PASS J' + tests + ' ' + name); }
 check('every playable bank/pack category gets its own card and fixed balanced reservation', () => {
   const eligible = model.categories().filter(c => c.count >= 6);
-  assert.equal(eligible.length, 70);
+  assert.equal(eligible.length, 72); // 2026-12-01 (45-4): 70 -> 72, the two packs joined the bank.
   const all = new Set();
   for (const cat of eligible) {
     const pool = model.pool([cat.index], () => false, () => .33);
@@ -34,7 +34,7 @@ check('every playable bank/pack category gets its own card and fixed balanced re
       if (available >= 2) assert.equal(pool.slots.filter(s => s.actual === level).length >= 2, true);
     }
   }
-  assert.equal(all.size, 70 * 6);
+  assert.equal(all.size, 72 * 6);
 });
 check('unseen questions precede oldest-seen replay; exhausted categories restart and held rows stay excluded', () => {
   const first = model.pool([0, 1, 2], () => false, () => .4), seen = new Set(first.indices);
@@ -85,7 +85,7 @@ check('Hanna provisional point table has exactly the authorized values', () => {
 });
 check('every category has a unique inanimate SVG, with no shared gradient identifiers', () => {
   const slugs = [...model.categories().map(c => c.slug), 'landmark-draw', 'occasions-calendar'];
-  assert.equal(slugs.length, 72); // Includes the defined drawings for main's disabled packs.
+  assert.equal(slugs.length, 74); // Includes the defined drawings for main's disabled packs (2026-12-01: 72 categories + 2).
   const icons = slugs.map(slug => context.KunuzIcons.category(slug));
   const ids = icons.flatMap(s => [...s.matchAll(/id="([^"]*)"/g)].map(m => m[1])); assert.equal(new Set(ids).size, ids.length);
   const normalized = icons.map(s => s.replace(/<defs>[\s\S]*?<\/defs>/g,'').replace(/(?:g|p)\d+/g,'gradient'));
@@ -141,7 +141,7 @@ check('all first-paint bootstraps and font preloads are identical; Hanna CSP aut
     const html = read(file).replace(/\r\n/g,'\n'), code = html.match(/<script>([\s\S]*?)<\/script>/)[1]; scripts.push(code);
     const theme = html.search(/quest-theme\/theme\.css\?v=[a-z0-9-]+/);
     assert.ok(theme >= 0 && theme < html.indexOf('<body>'));
-    assert.equal((html.match(/as="font" type="font\/ttf" crossorigin/g) || []).length, 2);
+    assert.equal((html.match(/as="font" type="font\/woff2" crossorigin/g) || []).length, 4); // 2026-12-01 (45-4): the album's four self-hosted woff2 preloads.
     assert.match(code, /setTimeout\(fallback, 4000\)/); assert.match(code,/img\.decode\(\)/);
     assert.match(code, /console\.warn/); assert.match(code, /clearTimeout\(timer\)/);
     assert.match(code, /getPropertyValue\('--journey-gold'\)/);
@@ -156,7 +156,9 @@ check('all first-paint bootstraps and font preloads are identical; Hanna CSP aut
   assert.doesNotMatch(read('quest-theme/journey.js') + read('quest-sw.js'), /createObjectURL|revokeObjectURL/);
 });
 check('Hanna room screens share one versioned app module', () => {
-  const version = '20261026-iaproom1', rootModule = read('hanna-laha/assets/index-iap-v1.js');
+  // 2026-12-01 (45-4): the version is read from the module that pins it, so the next bump cannot rot this check.
+  const rootModule = read('hanna-laha/assets/index-iap-v1.js'), pinned = new Set([...rootModule.matchAll(/-iap-v1\.js\?v=([a-z0-9-]+)/g)].map(m => m[1]));
+  assert.equal(pinned.size, 1, 'one chunk version in index-iap-v1.js'); const version = [...pinned][0]; assert.match(version, /^\d{8}-[a-z0-9-]+$/);
   const chunks = ['SetupScreen-iap-v1', 'JoinScreen-iap-v1', 'PhoneScreen-iap-v1', 'TerminalNotice-iap-v1', 'HostRoomScreen-iap-v1'];
   for (const chunk of chunks) {
     const source = read(`hanna-laha/assets/${chunk}.js`);
