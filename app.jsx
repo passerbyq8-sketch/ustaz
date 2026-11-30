@@ -11425,8 +11425,12 @@ function ez110OrderApply(ids, order) {
 // THE MENU OF «ب». v is the very object EzikIstanaHome receives.
 // AMEND-01: the top of the menu is fixed by the design -- greeting, then the next prayer -- so the
 // in-app widget panel (ezik_home_widgets_v1) is not read here; the dark menu still draws it.
+// ROW 44-6: the ids of the stored order, read fresh -- one function, so the listener below subscribes once.
+function ez110ReadHomeOrderIds() { return readHomeOrder().order; }
 function Ez110Home(v) {
-  const [order, setOrder] = useState(() => readHomeOrder().order);
+  const [order, setOrder] = useState(ez110ReadHomeOrderIds);
+  // ROW 44-6: an order pulled after sign-in reaches the tiles at once, exactly as the bar below follows its own key.
+  useEzikSyncedValue('ezik:settings:applied', setOrder, ez110ReadHomeOrderIds);
   const builtMods = ezHomeModules(v);
   const duo = ezHomeDuoCards(v);
   const opener = (id) => (duo.find((c) => c.id === id) || {}).onOpen;
@@ -11468,10 +11472,14 @@ function Ez110Home(v) {
     // the slots: the stored array as it stands, or (none stored) the dark menu's built order then the cards. Only the
     // slots of the tiles drawn NOW take the new sequence; every other id (the bar's two, the prayer, a section the
     // gender filter hides) keeps its own slot, so the dark menu finds all its sections where they were.
-    const base = order.length ? order.slice() : builtMods.map((m) => m.id).concat(extra.map((m) => m.id));
+    // ROW 44-6: the order in the store AT THE PRESS (a pull may have replaced it since this screen opened), never a copy
+    // read earlier -- so «تم» cannot write a guest's order over the account's.
+    const stored = readHomeOrder().order;
+    const base = stored.length ? stored.slice() : builtMods.map((m) => m.id).concat(extra.map((m) => m.id));
     ids.forEach((id) => { if (base.indexOf(id) < 0) base.push(id); });
     const rec = writeHomeOrder(ids.join(',') === seqFor(nb).join(',') ? [] : ez110OrderMerge(base, ids, ids));
-    setBar(ez110WriteBar(nb));
+    // ROW 44-6: the bar is written only when it changed; otherwise the stored bar stands as it is on every device.
+    setBar(nb.join(',') === ez110ReadBar().join(',') ? ez110ReadBar() : ez110WriteBar(nb));
     setOrder(rec.order); leave();
   };
   // «الترتيب الافتراضي» returns the grid AND the bar
@@ -40585,6 +40593,7 @@ function SettingsSheet({ theme, onTheme, onBack, onOpenControl, a11y, onA11y, on
   // disagree. The three shapes the arrange panel's layer is made of came with it from Home
   // unchanged: the state, the registration below, and the ezikHistBack() toggle further down.
   const [homeOrder, setHomeOrder] = useState(readHomeOrder);
+  useEzikSyncedValue('ezik:settings:applied', setHomeOrder, readHomeOrder);   // ROW 44-6: a pulled order reaches this list too
   const [widgets, setWidgets] = useState(readHomeWidgets);
   const [arrangeOpen, setArrangeOpen] = useState(false);
   useEzikBackLayer(arrangeOpen, () => setArrangeOpen(false));
