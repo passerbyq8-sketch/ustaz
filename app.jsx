@@ -25440,6 +25440,20 @@ function App() {
     // and the title; the save after the reply then rewrites the SAME conversation, because
     // chatIdRef already carries the id this call set.
     saveMessages(updated);
+    // ROW 44-11 (UI-LIB): the conversation this question was filed under and whose it is, taken NOW -- leaving the chat,
+    // «محادثة جديدة» or opening another conversation moves chatIdRef before this request settles. When the request is
+    // abandoned on an abort exit below, that conversation is filed with the notice a dropped connection files, so it is
+    // never a question with no answer in the menu. Not when a newer question in the SAME conversation owns it (its own
+    // saves file it), and never into a conversation deleted meanwhile.
+    const sentChatId = chatIdRef.current, sentPk = ezikProfileKey(profileRef.current);
+    const fileAbandoned = () => {
+      if (!PERSIST_CONVERSATION || !sentChatId) return;
+      const here = chatIdRef.current === sentChatId;
+      if (here && abortRef.current !== controller) return;
+      if (!ezikReadChatIndex().some((r) => r.id === sentChatId)) return;
+      const filed = [...updated, { role: 'assistant', content: getFriendlyError('network', profile?.gender), timestamp: new Date().toISOString() }];
+      if (here) { setMessages(filed); saveMessages(filed); } else { ezikSaveChat(sentChatId, filed, sentPk); refreshChatList(); }
+    };
     if (!repeat) { setInput(''); setPendingFile(null); }
     setIsLoading(true);
     setStreamingText('');
@@ -25485,11 +25499,12 @@ function App() {
         // but ONLY if this controller still owns the UI; if a newer send took over, leave it.
         // The partial reply is discarded (the assistant message is only pushed below on success).
         if (abortRef.current === controller) { clearSearchingHint(); setIsLoading(false); setStreamingText(null); }
+        fileAbandoned();   // ROW 44-11
         return;
       }
       reply = getFriendlyError('network', profile?.gender);
     }
-    if (abortRef.current !== controller) return; // a newer request owns the UI — leave its state alone
+    if (abortRef.current !== controller) { fileAbandoned(); return; } // a newer request owns the UI — leave its state alone (ROW 44-11: file the notice)
     clearSearchingHint();
     // ITEM 102-أ: let the queue finish typing the tail before the preview is retired. The
     // ownership token is deliberately still held while this waits -- `abortRef` is nulled BELOW,
