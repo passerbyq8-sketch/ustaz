@@ -154,18 +154,19 @@ async function verify(label, setup, expectedApplicable, expectedModeLookups, exp
     userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)', bridge: true, iapHandler: true, session: null, modeError: false, mode: 'all',
   }, false, 1, 0, 'sign-in');
 
+  // 45-7 (2026-12-01): in free mode the hub sends no iap.prices probe; only the shell's presence is checked (0 probes).
   await verify('free mode shows the listed owner entry on iOS with a native purchase bridge', {
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', bridge: true, iapHandler: true, modeError: false, mode: 'free', purchaseEntry: true,
-  }, true, 1, 1);
+  }, true, 1, 0);
   await verify('free mode hides the entry from another signed-in iOS account', {
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', bridge: true, iapHandler: true, modeError: false, mode: 'free', purchaseEntry: false,
-  }, false, 1, 1);
+  }, false, 1, 0);
   await verify('free mode shows the server-listed owner entry on Android with a native purchase bridge', {
     userAgent: 'Mozilla/5.0 (Linux; Android 15)', bridge: true, iapHandler: true, modeError: false, mode: 'free', purchaseEntry: true,
-  }, true, 1, 1);
+  }, true, 1, 0);
   await verify('free mode hides the entry from another signed-in Android account', {
     userAgent: 'Mozilla/5.0 (Linux; Android 15)', bridge: true, iapHandler: true, modeError: false, mode: 'free', purchaseEntry: false,
-  }, false, 1, 1);
+  }, false, 1, 0);
   const freeVisitor = makeHomeEntry({ userAgent: 'Mozilla/5.0 (Linux; Android 15)', bridge: true, iapHandler: true, session: null, modeError: false, mode: 'free', purchaseEntry: true });
   await freeVisitor.run();
   assert.equal(freeVisitor.updates.at(-1).applicable, false, 'free visitor never sees entry');

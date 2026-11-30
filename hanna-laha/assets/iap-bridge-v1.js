@@ -1313,7 +1313,8 @@
         return;
       }
       onUpdate(null, false);
-      if (!await hasNativePurchaseBridge()) return;
+      // 45-7 (2026-12-01): while free, only check that a native shell is present; send it nothing (no iap.prices probe).
+      if (!window.ReactNativeWebView || typeof window.ReactNativeWebView.postMessage !== 'function') return;
       var freeBalance;
       try { freeBalance = await getBalance(freeSession); } catch (e) { freeBalance = { ok: false }; }
       if (freeBalance.ok && freeBalance.data && typeof freeBalance.data.purchaseEntry === 'boolean') {
