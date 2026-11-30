@@ -107,7 +107,7 @@
   const app = document.createElement('div'); app.className = 'journey-app'; app.dataset.game = game;
   document.body.classList.add('ezik-treasure-theme'); document.body.append(app);
   const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.content = '#3a78be';
-  const OFFLINE_VERSION = '20261130-album-2';
+  const OFFLINE_VERSION = '20261201-uilib-1';
   const THEME_VERSION = OFFLINE_VERSION;
   const IAP_HOST_RESUME_KEY = 'kunuz_iap_host_resume_v1';
   const IAP_EXPIRED_NOTICE_KEY = 'kunuz_iap_expired_notice_v1';
@@ -160,7 +160,7 @@
       if ((hasRooms || game === 'test') && M.offlineReady) {
         // These two entry pages version their new screens independently. Cache
         // them after the first worker takes control, including a first visit.
-        const screenAssets = ['theme.css?v=20261130-album-2', 'journey.js?v=20261130-album-2', 'model.js?v=20261113-kfx-1', 'room-features.js?v=20261130-album-2', 'icons.js?v=20261130-album-1', 'assets/kufam-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/kufam-latin-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-latin-wght-normal.woff2?v=20261130-album-1'];
+        const screenAssets = ['theme.css?v=20261201-uilib-1', 'journey.js?v=20261201-uilib-1', 'model.js?v=20261113-kfx-1', 'room-features.js?v=20261130-album-2', 'icons.js?v=20261130-album-1', 'assets/kufam-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/kufam-latin-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-latin-wght-normal.woff2?v=20261130-album-1'];
         if (game === 'board') screenAssets.push('board-rooms.js?v=20261130-album-1');
         if (navigator.serviceWorker.controller) await Promise.all(screenAssets.map(async file => {
           const response = await fetch('/quest-theme/' + file);

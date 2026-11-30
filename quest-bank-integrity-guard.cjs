@@ -2107,7 +2107,8 @@ const SEALED = {
   // 2026-11-28 ITEM 38 ADDENDUM 2 (side/mushaf38, ship prep): reserved ezik-v151 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v150 -> ezik-v151; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged (core-bytes MATCH 3940631). THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 3 (side/mushaf38, the empty band above the page in the store app): only the mushaf-lab ?v= pair moved, 8 -> 9; CACHE stays ezik-v151 (the session sets the release cache); CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-11-28 ITEM 38 ADDENDUM 4 (side/mushaf38, ship of the top-band fix): reserved ezik-v152 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v151 -> ezik-v152; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
-  'sw.js': 'cdf776ffc58cedf9bfa4213101589bbfb9d564cded4ace0202a1bc6e9766b230',
+  // 2026-12-01 UI-LIB (side/ui-lib-20261201, rows 43-2, 44-5 and the release): reserved ezik-v154 (NOTE-FROM-UI-LIB-2026-11-30). The mushaf-lab ?v= pair moved 9 -> 10 (43-2); CORE gained the three ez110 sheets (44-5), so SW_CORE, SW_CORE_FILES, the byte table and SW_PROSE name them; CACHE and app_version move ezik-v153 -> ezik-v154; app.js 2769559 bytes; node tools/core-bytes.cjs --write: CORE_BYTES 4118415. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
+  'sw.js': '00238717f21f26e977ee644064a5979167c5408ff3c0e4661f4fb86600f0763f',
 };
 
 // ---------------------------------------------------------------------------
@@ -3314,9 +3315,13 @@ async function compare(bankPath) {
       { n: 9900, of: 'fonts/Iurf6YBj_oCad4k1l8KiHrFpiQ.woff2' },
       { n: 9996, of: 'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2' },
       { n: 10584, of: 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2' },
+      // UI-LIB 44-5. The three item-110 stylesheets CORE now names, stated in the worker's byte table and re-derived here.
+      { n: 118371, of: 'ez110/ez110.css' },
+      { n: 4698, of: 'ez110/ez110-safe.css' },
+      { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 2759916, of: 'app.js' },
+      { n: 2769559, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
