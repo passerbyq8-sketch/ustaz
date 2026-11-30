@@ -17,6 +17,9 @@
   let current = null, visualKey = '', visualNode = null, loading = null, controls = null, scores = null, activeSocket = null, features = null, nothingToManage = false;
   function mount(node) {
     const journey = document.querySelector('.journey-app');
+    // S8 (owner decision 6, 2026-11-30): in the Hanna room the room code and its start button come right under the
+    // header, so the score and admin cards go after the room (#root), outside React's tree. The War room keeps them above.
+    if (document.body.classList.contains('journey-room') && journey?.dataset.game === 'hanna' && document.getElementById('root')) { document.body.append(node); return; }
     (document.body.classList.contains('journey-room') ? journey || document.body : journey?.querySelector('main') || document.getElementById('root')?.parentNode || document.body).append(node);
   }
   function paintControls() {

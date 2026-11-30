@@ -811,6 +811,16 @@
       history.go(-rewind);
     } else location.replace(target);
   }
+  function leaveHannaRoomClosed() {
+    // F12 (owner decision 4): leaving a Hanna room with back -> yes ends the room on the server for everyone first,
+    // through the KunuzHannaRoomExit path the room's own home exit uses (the host sends close and waits for
+    // ROOM_CLOSED, at most 1.2 s, then disconnects), and only then goes back to settings. Elsewhere, and for a
+    // joined phone (no exit path), the leave is as before.
+    const close = game === 'hanna' && M.stage === 'room' ? global.KunuzHannaRoomExit?.() : null;
+    if (!close || typeof close.then !== 'function') { leaveRoomToSettings(); return; }
+    let left = false; const leave = () => { if (!left && M.stage === 'room') { left = true; leaveRoomToSettings(); } };
+    Promise.resolve(close).then(leave, leave);
+  }
   function returnToRoomHubNotice(message) {
     M.roomClosedNotice = message || global.RMERR.ROOM_CLOSED; M.error = ''; M.dialog = null; M.resumingRoom = false;
     document.body.classList.remove('journey-room');
@@ -824,7 +834,7 @@
     if (game === 'test') {
       history.back(); return;
     }
-    if (M.stage === 'room') { askDialog('تطلعون من الغرفة وترجعون للإعدادات؟', leaveRoomToSettings, () => {}, { yes: 'نعم، نطلع', no: 'لا، نبقى' }); return; }
+    if (M.stage === 'room') { askDialog('تطلعون من الغرفة وترجعون للإعدادات؟', leaveHannaRoomClosed, () => {}, { yes: 'نعم، نطلع', no: 'لا، نبقى' }); return; }
     if (M.question && ['board', 'test', 'hanna'].includes(game)) {
       if (M.question.settled) returnBoard();
       else askDialog(game === 'hanna' && M.question.answerRevealed ? 'تتركون التحكيم المتبقي وترجعون للوحة؟' : 'ترجعون للوحة وتتركون السؤال بلا نقاط؟', abandonQuestion);
@@ -1632,7 +1642,7 @@
     event.preventDefault(); event.stopImmediatePropagation(); M.audioUnlocked = true; sound('tap');
     if (hannaExit && M.roomFromEntry && /\/join\/?$/.test(location.pathname)) { history.back(); return; }
     const close = warExit && target.id === 'roomEnd' ? target.onclick : null;
-    askDialog(close && global.RM.host ? 'تغلقون الغرفة وترجعون للإعدادات؟' : 'تطلعون من الغرفة وترجعون للإعدادات؟', () => { const hostClose = close && global.RM.host; if (close) { const result = close.call(target); if (hostClose && result && typeof result.then === 'function') { result.then(ack => { if (!ack) returnToRoomHubNotice(global.RMERR.ROOM_CLOSED); }, () => returnToRoomHubNotice(global.RMERR.ROOM_CLOSED)); return; } } leaveRoomToSettings(); }, () => {}, { yes: close && global.RM.host ? 'نعم، نغلق' : 'نعم، نطلع', no: 'لا، نبقى' });
+    askDialog(close && global.RM.host ? 'تغلقون الغرفة وترجعون للإعدادات؟' : 'تطلعون من الغرفة وترجعون للإعدادات؟', () => { const hostClose = close && global.RM.host; if (close) { const result = close.call(target); if (hostClose && result && typeof result.then === 'function') { result.then(ack => { if (!ack) returnToRoomHubNotice(global.RMERR.ROOM_CLOSED); }, () => returnToRoomHubNotice(global.RMERR.ROOM_CLOSED)); return; } } leaveHannaRoomClosed(); }, () => {}, { yes: close && global.RM.host ? 'نعم، نغلق' : 'نعم، نطلع', no: 'لا، نبقى' });
   }, true);
   document.addEventListener('click', event => {
     if (M.stage === 'room' && event.target.closest('#root button')) { M.audioUnlocked = true; sound('tap'); }

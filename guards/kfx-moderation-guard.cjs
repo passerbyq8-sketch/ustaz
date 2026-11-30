@@ -22,11 +22,12 @@ ws.receive({t:'snapshot',snapshot:{teams:[{name:'First',score:-50}]}});
 // Album decision 1 (owner, 2026-11-28): an Arabic reader sees the score in digits 123.
 assert.ok(document.querySelector('[data-kfx-scores]').textContent.includes('50'),'guests immediately see deducted lobby scores');
 assert.equal(document.querySelectorAll('[data-kfx-scores] button').length,0,'guest scores grant no controls');
-const journey=document.createElement('div');journey.className='journey-app';journey.innerHTML='<main class="j-content"></main>';document.body.append(journey);document.body.classList.add('journey-room');
+const journey=document.createElement('div');journey.className='journey-app';journey.dataset.game='hanna';journey.innerHTML='<main class="j-content"></main>';document.body.append(journey);document.body.classList.add('journey-room');
 // Fix batch F8 (2026-11-30): a host with no member and nothing to deduct gets no card holding only its title.
 ws.receive({t:'kfxState',host:true,members:[],deduct:false}); assert.ok(!document.querySelector('[data-kfx-controls]'),'a host with nothing to manage gets no empty controls card');
 ws.receive({t:'kfxState',host:true,members:[{id:'opaque',name:'Guest'}],deduct:true});
-assert.equal(document.querySelector('[data-kfx-controls]').parentNode,journey,'native room controls must sit outside hidden Journey main');
+// Owner decision 6 (fix batch S8, 2026-11-30): in the Hanna room the admin card sits after the room (#root), below the code and start button.
+{const kids=[...document.body.children],card=document.querySelector('[data-kfx-controls]');assert.ok(card.parentNode===document.body&&kids.indexOf(card)>kids.indexOf(document.getElementById('root')),'Hanna room controls must sit after the room, outside Journey and outside React root');}
 const buttons=[...document.querySelectorAll('[data-kfx-controls] button')]; assert.equal(buttons.length,2);
 buttons[0].onclick();assert.equal(confirmed,'تطرد هذا اللاعب؟');assert.deepEqual(ws.sent.at(-1),{t:'kfxKick',target:'opaque'});
 buttons[1].onclick();assert.deepEqual(ws.sent.at(-1),{t:'kfxDeduct',slot:0,amount:50});
