@@ -14,7 +14,7 @@
     }
     return nativeFetch(input, init);
   };
-  let current = null, visualKey = '', visualNode = null, loading = null, controls = null, scores = null, activeSocket = null, features = null;
+  let current = null, visualKey = '', visualNode = null, loading = null, controls = null, scores = null, activeSocket = null, features = null, nothingToManage = false;
   function mount(node) {
     const journey = document.querySelector('.journey-app');
     (document.body.classList.contains('journey-room') ? journey || document.body : journey?.querySelector('main') || document.getElementById('root')?.parentNode || document.body).append(node);
@@ -42,6 +42,10 @@
       const amount = Number(input.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
       if (Number.isSafeInteger(amount) && amount > 0 && amount <= 1000000) activeSocket.send(JSON.stringify({ t: 'kfxDeduct', slot, amount }));
     });
+    // F8: no member and nothing to deduct yet: mount no card that holds only its title. The flag keeps
+    // the body observer below from repainting for a card that is absent on purpose.
+    nothingToManage = controls.childElementCount === 1;
+    if (nothingToManage) { controls = null; return; }
     // Native Hanna/Harb hide Journey's main area while keeping its header visible.
     mount(controls);
   }
@@ -97,6 +101,6 @@
     }
   }
   global.WebSocket = RoomSocket;
-  function observe() { new MutationObserver(() => { paintVisual(); if (features?.host && !controls?.isConnected || scores && !scores.isConnected) paintControls(); }).observe(document.body, { childList: true, subtree: true }); }
+  function observe() { new MutationObserver(() => { paintVisual(); if (features?.host && !nothingToManage && !controls?.isConnected || scores && !scores.isConnected) paintControls(); }).observe(document.body, { childList: true, subtree: true }); }
   if (document.body) observe(); else document.addEventListener('DOMContentLoaded', observe, { once: true });
 })(window);

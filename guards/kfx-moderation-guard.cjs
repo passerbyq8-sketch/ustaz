@@ -23,6 +23,8 @@ ws.receive({t:'snapshot',snapshot:{teams:[{name:'First',score:-50}]}});
 assert.ok(document.querySelector('[data-kfx-scores]').textContent.includes('50'),'guests immediately see deducted lobby scores');
 assert.equal(document.querySelectorAll('[data-kfx-scores] button').length,0,'guest scores grant no controls');
 const journey=document.createElement('div');journey.className='journey-app';journey.innerHTML='<main class="j-content"></main>';document.body.append(journey);document.body.classList.add('journey-room');
+// Fix batch F8 (2026-11-30): a host with no member and nothing to deduct gets no card holding only its title.
+ws.receive({t:'kfxState',host:true,members:[],deduct:false}); assert.ok(!document.querySelector('[data-kfx-controls]'),'a host with nothing to manage gets no empty controls card');
 ws.receive({t:'kfxState',host:true,members:[{id:'opaque',name:'Guest'}],deduct:true});
 assert.equal(document.querySelector('[data-kfx-controls]').parentNode,journey,'native room controls must sit outside hidden Journey main');
 const buttons=[...document.querySelectorAll('[data-kfx-controls] button')]; assert.equal(buttons.length,2);
