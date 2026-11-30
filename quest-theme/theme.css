@@ -263,6 +263,8 @@
 .ezik-treasure-theme.journey-room .btn:not(.solid){background:#fff;color:#1e56a0;border-color:#1e56a0}
 .ezik-treasure-theme.journey-room #root{min-height:calc(100svh - 80px);width:100%}
 .ezik-treasure-theme.journey-room #root [class*=_topBar_]{background:#fff;color:#16324f;position:relative;top:auto;z-index:auto;border-color:rgba(30,86,160,.25)}
+/* Part C: for an Arabic reader (journey.js sets .j-latn-digits) the room's step markers count 1 2 3, like every other number. */
+.ezik-treasure-theme.j-latn-digits #root [class*=_steps_],.ezik-treasure-theme.j-latn-digits #root [class*=_how_] ol{list-style-type:decimal}
 .ezik-treasure-theme.journey-room #root [class*=_button_]:not([class*=_ghost_]),.ezik-treasure-theme.journey-room #root [class*=_submit_]{background:#1e56a0;color:#fff;border:0;border-bottom:2px solid #16324f;border-radius:0;box-shadow:none;font-family:var(--k-display);font-weight:700}
 .ezik-treasure-theme.journey-room #root [class*=_ghost_],.ezik-treasure-theme.journey-room #root [class*=_wayBack_]{background:#fff;color:#1e56a0;border-color:#1e56a0;border-radius:0;font-family:var(--k-display)}
 .ezik-treasure-theme.journey-room #root input,.ezik-treasure-theme.journey-room #root textarea,.ezik-treasure-theme.journey-room #root select{background:#fff;color:#16324f;border-color:rgba(30,86,160,.45);border-radius:0;font-family:var(--k-display)}

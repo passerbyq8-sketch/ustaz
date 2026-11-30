@@ -1641,6 +1641,40 @@
   motionPreference.addEventListener('change', () => { cancelVisuals(); if (!document.hidden) render(); });
   global.addEventListener('pagehide', event => { clearTimer(); stopSounds(); cancelVisuals(); if (!event.persisted) Motion?.dispose(); });
   global.addEventListener('pageshow', event => { if (event.persisted) { render(); if (game === 'test' && M.stage !== 'test-question') return; if (game === 'test' && M.question?.settled && M.running) scheduleQuizNext(M.question); else if (M.question && !M.question.settled && !M.question.answerRevealed && !M.question.beat && !M.question.photoPending) startTimer(); } });
+  // Part C (owner item 2, 2026-11-30): for an Arabic reader, digits 123 in the UI chrome of the Hanna room
+  // and of the sign-in, trial, balance and purchase dialogs, whose writers (the Hanna bundle and
+  // iap-bridge-v1.js) never pass through ar(). One MutationObserver rewrites text nodes only, and only
+  // inside the allowed containers below. Bank text (question, options, verse, explanation, category names)
+  // is never inside them, and is skipped again if it ever were. A translated reader keeps its numerals.
+  const LATIN_CHROME = ['#root header[class*=_topBar_]', '#root [class*=_codeCard_]', '#root .num', '#root [class*=_secs_]', '#root [class*=_ring_]',
+    '#root [class*=_rank_]', '#root [class*=_score_]', '#root [class*=_teamScore_]', '#root [class*=_delta_]', '#root [class*=_total_]', '#root [class*=_points_]',
+    '#root [class*=_reveals_]', '#root [data-testid=reveals-left]', '#root [data-testid=panel-reveals-left]', '#root [data-testid=pager]', '.ezik-iap-backdrop'].join(',');
+  const LATIN_NEVER = '.bank-text,[data-testid=question-prompt],[data-testid=question-verse],[class*=_quran_],[class*=_verse_],[class*=_fact_],[class*=_name_],#root [lang],input,textarea';
+  const latinDigits = s => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/(\d)٫(?=\d)/g, '$1.').replace(/(\d)٬(?=\d)/g, '$1,');
+  function latinChromeText(node) {
+    const parent = node.parentElement;
+    if (!parent || !/[٠-٩]/.test(node.nodeValue) || !parent.closest(LATIN_CHROME) || parent.closest(LATIN_NEVER)) return;
+    const value = latinDigits(node.nodeValue); if (value !== node.nodeValue) node.nodeValue = value;
+  }
+  function latinChromeTree(el) {
+    for (const target of el.closest(LATIN_CHROME) ? [el] : el.querySelectorAll(LATIN_CHROME)) {
+      const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) latinChromeText(node);
+    }
+  }
+  if (westernDigits) {
+    // The lobby's step numbers are list markers (list-style-type:arabic-indic), not text: theme.css keys on this class.
+    document.body.classList.add('j-latn-digits');
+    latinChromeTree(document.body);
+    new MutationObserver(records => {
+      for (const record of records) {
+        const el = record.target.nodeType === 3 ? record.target.parentElement : record.target;
+        if (!el?.closest('#root,.ezik-iap-backdrop') && ![...record.addedNodes].some(n => n.nodeType === 1 && n.matches('.ezik-iap-backdrop'))) continue;
+        if (record.type === 'characterData') latinChromeText(record.target);
+        else for (const node of record.addedNodes) { if (node.nodeType === 3) latinChromeText(node); else if (node.nodeType === 1) latinChromeTree(node); }
+      }
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
   global.KunuzJourney = Object.freeze({ get state() { return M; }, get boardRooms() { return boardRooms?.diagnostics || null; }, get diagnostics() { return { bankStamp: typeof global.seenStamp === 'function' ? global.seenStamp() : '', offlineReady: M.offlineReady, excluded: M.excluded, fallback: M.fallback, categories: game === 'hub' ? [] : Model.categories().map(c => ({ name: c.name, total: c.count })) }; } });
   function loadLocalScript(src) {
     return new Promise((resolve, reject) => {
