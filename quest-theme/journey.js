@@ -554,6 +554,9 @@
       (q?.hint ? '<p class="j-war-message">النوخذة يقول: جوابكم يبدأ بحرف «' + esc(q.hint) + '».</p>' : '') +
       '<div class="j-actions">' + (q?.settled ? button(s.lost ? 'النتيجة' : 'واصل الغوص ↓', 'dive-next', 'j-btn j-teal') : '') + button('اخرج بحصيلتك', 'dive-bank', 'j-secondary', !s.pearls || s.lost || s.ending ? 'disabled' : '') + '</div>';
   }
+  // S9b (owner item 7): the island's spoken flag count in Arabic number agreement for an Arabic reader (N in 0-9);
+  // a translated reader keeps the label it had.
+  const flagsSpoken = n => !westernDigits ? ar(n) + ' رايات' : n === 0 ? 'بلا رايات' : n === 1 ? 'راية واحدة' : n === 2 ? 'رايتان' : n <= 10 ? ar(n) + ' رايات' : ar(n) + ' راية';
   function islandMap() {
     const w = M.g;
     const slots = global.SLOTS.map((slot, i) => ({ ...slot, x: [95, 300, 505][i % 3], y: [50, 185, 320, 455][Math.floor(i / 3)] }));
@@ -562,7 +565,7 @@
         const owner = w.own[i], t = M.teams[owner], name = catName(w.slotCat[i]);
         const words = name.split(' '); let lines = ['']; words.forEach(word => { const last = lines.length - 1; if ((lines[last] + ' ' + word).length > 16 && lines[last]) lines.push(word); else lines[last] += (lines[last] ? ' ' : '') + word; });
         const selected = w.base === i || w.tgt === i, dead = global.WarEngine.isDead(w, i);
-        return '<g class="j-map-island" data-island="' + i + '" role="button" tabindex="0" aria-label="' + esc(name) + '، ' + esc(t.n) + '، ' + ar(w.ban[i]) + ' رايات' + (dead ? '، خامدة' : '') + '"><path d="M' + (p.x - p.r) + ' ' + (p.y + 6) + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="none" stroke="#1e56a0" stroke-opacity=".35" stroke-width="1.5"/><path class="j-island-shore" d="M' + (p.x - p.r) + ' ' + p.y + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="#fff" stroke="#1e56a0" stroke-width="2.5"/><ellipse cx="' + p.x + '" cy="' + (p.y - 8) + '" rx="' + (p.r - 11) + '" ry="' + (p.r * .45) + '" fill="#dceef9" stroke="#1e56a0" stroke-width="1.2"/>' +
+        return '<g class="j-map-island" data-island="' + i + '" role="button" tabindex="0" aria-label="' + esc(name) + '، ' + esc(t.n) + '، ' + flagsSpoken(w.ban[i]) + (dead ? '، خامدة' : '') + '"><path d="M' + (p.x - p.r) + ' ' + (p.y + 6) + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="none" stroke="#1e56a0" stroke-opacity=".35" stroke-width="1.5"/><path class="j-island-shore" d="M' + (p.x - p.r) + ' ' + p.y + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="#fff" stroke="#1e56a0" stroke-width="2.5"/><ellipse cx="' + p.x + '" cy="' + (p.y - 8) + '" rx="' + (p.r - 11) + '" ry="' + (p.r * .45) + '" fill="#dceef9" stroke="#1e56a0" stroke-width="1.2"/>' +
           (selected ? '<rect x="' + (p.x - 43) + '" y="' + (p.y - 48) + '" width="86" height="81" fill="none" stroke="#16324f" stroke-width="3" stroke-dasharray="6 4"/>' : '') + '<rect class="j-island-marker" x="' + (p.x - 33) + '" y="' + (p.y - 40) + '" width="66" height="62" rx="4" fill="' + t.c + '" opacity="' + (dead ? '.4' : '1') + '"/>' +
           '<g class="j-map-mark" transform="translate(' + (p.x - 14) + ' ' + (p.y - 30) + ') scale(.28)" color="#fff" fill="none" stroke="#fff">' + sym(t.symbol).replace(/<svg[^>]*>|<\/svg>/g, '') + '</g><text class="j-map-flag" x="' + p.x + '" y="' + (p.y + 13) + '">' + ar(w.ban[i]) + '</text>' + lines.map((line, li) => '<text class="j-map-label" x="' + p.x + '" y="' + (p.y + 57 + li * 23) + '">' + esc(line) + '</text>').join('') + '</g>';
       }).join('') + '</svg>';
