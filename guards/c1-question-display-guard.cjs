@@ -13,9 +13,12 @@ const lbody=parser.parse(legacyScript,{sourceType:'script'}).program.body;
 const lfn=name=>{const n=lbody.find(n=>n.type==='FunctionDeclaration'&&n.id.name===name);assert(n,name);return legacyScript.slice(n.start,n.end);};
 function verify(jhelpers){
  for(const lang of langs){
-  const base=lang.digits==='arab-indic'?0x660:lang.digits==='arab-ext'?0x6f0:lang.digits==='beng'?0x9e6:0x30;
-  const expected=n=>String(n).replace(/[0-9]/g,d=>String.fromCharCode(base+Number(d)));
+  const appBase=lang.digits==='arab-indic'?0x660:lang.digits==='arab-ext'?0x6f0:lang.digits==='beng'?0x9e6:0x30;
   for(const [kind,code]of [['journey',jhelpers],['legacy',helpers(legacy)]]){
+   // Album decision 1 (owner, 2026-11-28): digits 123 for the Arabic reader of the Journey; every other
+   // language, and the legacy renderer, keep the app's declared numerals.
+   const base=kind==='journey'&&lang.code==='ar'?0x30:appBase;
+   const expected=n=>String(n).replace(/[0-9]/g,d=>String.fromCharCode(base+Number(d)));
    const {document}=parseHTML('<html><body><div id="opts"></div><div id="act"></div><p id="prog"></p></body></html>');
    const values=['Choice one','Choice two','Choice three','Choice four','Choice five','Choice six'],data=[0,0,0,'Question?',values,2],q={index:0,slotIndex:6,showTeams:new Set(),selected:null,answerRevealed:false,burned:new Set()};
    const scope={document,window:{KunuzUIText:t=>t},localStorage:{getItem:()=>lang.code},M:{settings:{options:'shown'},question:q,slots:Array.from({length:12})},global:{DATA:{qs:[data]}},game:'test',played:()=>6,esc:s=>String(s),catName:()=>'',button:(text,act,cls,attrs)=>'<button '+attrs+'>'+text+'</button>',

@@ -476,7 +476,7 @@ function checkB8(pageText) {
   // KUNUZ-LEVELS-POETRY (2026-10-19, C): the deferred shared loader requests the optional levels file after setup mounts;
   // kunuzlevels L4/L5 check its switch and single source entry.
   // Visual engine: four fixed same-origin assets; kunuzvisual checks their loaders and switch.
-  if (srcs.join(',') !== '/quest-theme/motion-kit.js?v=20261022-roomsfix2,/quest-theme/icons.js?v=20261026-kfix6,/quest-theme/model.js?v=20261113-kfx-1,/iap-pending.js?v=20261023-iapf,/hanna-laha/assets/iap-bridge-v1.js?v=20261108-trialfix-1,/quest-theme/board-rooms.js?v=20261108-trialfix-1,/quest-theme/room-features.js?v=20261113-kfx-1,/quest-theme/journey.js?v=20261113-kfx-1,/usage.js') f.push('scripts loaded: ' + srcs.join(','));
+  if (srcs.join(',') !== '/quest-theme/motion-kit.js?v=20261022-roomsfix2,/quest-theme/icons.js?v=20261130-album-1,/quest-theme/model.js?v=20261113-kfx-1,/iap-pending.js?v=20261023-iapf,/hanna-laha/assets/iap-bridge-v1.js?v=20261108-trialfix-1,/quest-theme/board-rooms.js?v=20261130-album-1,/quest-theme/room-features.js?v=20261130-album-1,/quest-theme/journey.js?v=20261130-album-1,/usage.js') f.push('scripts loaded: ' + srcs.join(','));
   { const mod = fs.readFileSync(path.join(REPO, 'quest-levels.js'), 'utf8'); bad.forEach((re) => { if (re.test(mod.replace('s.src="/quest-data/kunuz-levels-3147.js";', ''))) f.push('the levels module reaches out: ' + re); });
     if ((mod.match(/\.src="([^"]*)"/g) || []).join() !== '.src="/quest-data/kunuz-levels-3147.js"') f.push('the levels module loads something else than its file'); }
   if (!/<html lang="ar" dir="rtl">/.test(pageText)) f.push('not declared Arabic right to left');
@@ -524,14 +524,14 @@ function checkB10(pageText) {
   const has = (re, m) => { if (!re.test(css)) f.push(m); };
   has(/\.j-board-grid\{display:grid;grid-template-columns:minmax\(0,1fr\)/, 'one board column on phones');
   has(/@media\(min-width:620px\).*\.j-board-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'two board columns on wide screens');
-  has(/\.j-board-category\{[^}]*grid-template-columns:64px minmax\(0,1fr\) 64px[^}]*direction:ltr/, 'two point columns around the category');
+  has(/\.j-board-category\{[^}]*grid-template-columns:46px minmax\(0,1fr\) 46px[^}]*direction:ltr/, 'two point columns around the category');
   has(/\.j-category-middle\{direction:rtl/, 'the name right to left');
   has(/\.j-point\.j-used\{[^}]*opacity:[^}]*dashed/, 'played tiles dimmed and marked');
-  has(/\.journey-app\[data-game=board\]\{background:radial-gradient\(ellipse at 50% 0,#69534a,#272b37 70%\)/, 'the reference board gradient');
+  has(/\.journey-app\[data-game=board\]\{background:#fbf8f1 var\(--k-grid\)/, 'the album paper under the board');
   has(/\.ezik-treasure-theme\{[^}]*overflow-x:hidden/, 'no horizontal scroll');
   has(/\.j-point\{min-height:44px;min-width:44px/, 'point tiles at least 44 by 44');
   has(/\.j-btn\{min-height:52px/, 'primary touch targets');
-  if (!pageText.includes('href="/quest-theme/theme.css?v=20261108-trialfix-1"')) f.push('scoped theme stylesheet not loaded');
+  if (!pageText.includes('href="/quest-theme/theme.css?v=20261130-album-1"')) f.push('scoped theme stylesheet not loaded');
   return { f, info: 'rules ok=' + (f.length ? 0 : 1) };
 }
 
@@ -548,7 +548,7 @@ run('B6', 'no repeat: games and Ghaws dives on one record until small categories
 run('B7', 'no number about the questions on any screen', checkB7, SRC);
 run('B8', 'gameplay stays local; approved anonymous usage helper; Arabic; the way back; the entity rule; one name; no level; the card', checkB8, PAGE_TEXT);
 run('B9', 'icons: stroke drawings, one per group and a general one', checkB9, SRC);
-run('B10', 'scoped reference gradient, phone/wide grid, two point columns, 44px tiles', checkB10, PAGE_TEXT);
+run('B10', 'scoped album paper, phone/wide grid, two point columns, 44px tiles', checkB10, PAGE_TEXT);
 
 // ---------- B11: the gate bites ----------
 {

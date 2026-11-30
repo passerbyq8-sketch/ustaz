@@ -1,6 +1,6 @@
 {
   "version": "20261108-trialfix-1",
-  "previousVersion": "20261107-c1item33-1",
+  "previousVersion": "20261113-kfx-1",
   "base": "157c88c253a0e22324a87992408ca01fdc5fa6e8",
   "files": [
     "hanna-laha/assets/HostRoomScreen-Ca5Vojfm.js",
@@ -206,15 +206,18 @@
       "20261107-c1item33-1"
     ],
     "quest-theme/theme.css": [
+      "20261108-trialfix-1",
       "20261028-kfix1"
     ],
     "quest-theme/journey.js": [
+      "20261113-kfx-1",
       "20261107-c1item33-1"
     ],
     "hanna-laha/assets/iap-bridge-v1.js": [
       "20261107-c1item33-1"
     ],
     "quest-theme/board-rooms.js": [
+      "20261108-trialfix-1",
       "20261107-c1item33-1"
     ],
     "quest-theme/model.js": [
@@ -224,14 +227,17 @@
       "20261022-roomsfix2"
     ],
     "quest-theme/room-features.js": [
+      "20261113-kfx-1",
       "20261022-roomsfix2"
     ]
   },
-  "shellVersion": "20261113-kfx-1",
+  "shellVersion": "20261130-album-1",
   "versions": {
-    "quest-theme/journey.js": "20261113-kfx-1",
+    "quest-theme/journey.js": "20261130-album-1",
     "quest-theme/model.js": "20261113-kfx-1",
     "quest-theme/room-categories.js": "20261113-kfx-1",
-    "quest-theme/room-features.js": "20261113-kfx-1"
+    "quest-theme/room-features.js": "20261130-album-1",
+    "quest-theme/theme.css": "20261130-album-1",
+    "quest-theme/board-rooms.js": "20261130-album-1"
   }
 }

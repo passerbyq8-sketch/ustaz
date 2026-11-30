@@ -2,14 +2,18 @@
    Ezik's existing worker sweeps other CacheStorage stores. A separate asset-only
    IndexedDB database keeps Kunuz offline without changing that worker or its data. */
 'use strict';
-const VERSION = '20261113-kfx-1';
+const VERSION = '20261130-album-1';
 const DATABASE_PREFIX = 'kunuz-treasure-assets-';
 const DATABASE = DATABASE_PREFIX + VERSION;
 const CRITICAL_ASSETS = {
   '/quest-theme/assets/regular.ttf': '02609c5ef845ef511676c8badb24d1fc8b4aed3dc3b9d8bbdab22c14431b7c16',
   '/quest-theme/assets/bold.ttf': '05616a64c5dca137a327b30b1fe7f4fcd1e16892a332e1665b49d52038858044',
   '/quest-theme/assets/ocean-clean.webp': '015aa29cf529d899ac8ecf478288247ef5f8257c480c53b4a0f8570dc4a17eb5',
-  '/quest-theme/assets/islands.webp': '6785069f0c9107df16bac923b9195185789497abfb300fd7400fbb8b3dfe4171'
+  '/quest-theme/assets/islands.webp': '6785069f0c9107df16bac923b9195185789497abfb300fd7400fbb8b3dfe4171',
+  '/quest-theme/assets/kufam-arabic-wght-normal.woff2': '70d76d8da8205c1028add3cd34c4aa92b215061e8c46358fb2b37a1e7b0c68dd',
+  '/quest-theme/assets/kufam-latin-wght-normal.woff2': '7073ba7cb202cf6f68a2f207ccc5b9791b6d304169acdfe1c5f206210c3729eb',
+  '/quest-theme/assets/markazi-text-arabic-wght-normal.woff2': '5e875d6141dfb250334d127d3ac6ea8d412e301f3265474e80d1cffe4fe4da13',
+  '/quest-theme/assets/markazi-text-latin-wght-normal.woff2': 'd2bf11fc30d9789ea87bf1b46e776adc3099700d19096a3caadc1ad292d10268'
 };
 const SHELL = [
   '/hanna-laha/assets/HostRoomScreen-iap-v1.js',
@@ -32,6 +36,7 @@ const SHELL = [
   '/quest-theme/board-rooms.js', '/quest-theme/room-categories.js',
   '/iap-pending.js', '/hanna-laha/assets/iap-bridge-v1.js', '/hanna-laha/assets/iap-bridge-v1.css',
   '/quest-theme/assets/regular.ttf', '/quest-theme/assets/bold.ttf',
+  '/quest-theme/assets/kufam-arabic-wght-normal.woff2', '/quest-theme/assets/kufam-latin-wght-normal.woff2', '/quest-theme/assets/markazi-text-arabic-wght-normal.woff2', '/quest-theme/assets/markazi-text-latin-wght-normal.woff2',
   '/quest-theme/assets/ocean-clean.webp', '/quest-theme/assets/islands.webp', '/quest-theme/assets/hero.png',
   '/quest-theme/audio/tap.wav', '/quest-theme/audio/success.wav', '/quest-theme/audio/swoosh.wav',
   '/quest-theme/audio/water-transition.wav', '/quest-theme/audio/bubble.wav'
@@ -67,7 +72,7 @@ async function readAsset(path) {
   });
   if (!stored || !await validAsset(path, stored.body)) return null;
   const headers = new Headers(stored.headers);
-  if (CRITICAL_ASSETS[path.split('?')[0]]) headers.set('Content-Type', path.split('?')[0].endsWith('.ttf') ? 'font/ttf' : 'image/webp');
+  if (CRITICAL_ASSETS[path.split('?')[0]]) headers.set('Content-Type', path.split('?')[0].endsWith('.ttf') ? 'font/ttf' : path.split('?')[0].endsWith('.woff2') ? 'font/woff2' : 'image/webp');
   return new Response(stored.body, { status: stored.status, headers });
 }
 async function validAsset(path, body) {

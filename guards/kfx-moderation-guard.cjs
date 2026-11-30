@@ -19,7 +19,8 @@ assert.equal(document.querySelector('[data-kfx-controls]'),null,'old servers exp
 ws.receive({t:'snapshot',snapshot:{teams:[{name:'First',score:0}]}});
 ws.receive({t:'kfxState',host:false,members:[],deduct:false}); assert.equal(document.querySelector('[data-kfx-controls]'),null);
 ws.receive({t:'snapshot',snapshot:{teams:[{name:'First',score:-50}]}});
-assert.ok(document.querySelector('[data-kfx-scores]').textContent.includes('٥٠'),'guests immediately see deducted lobby scores');
+// Album decision 1 (owner, 2026-11-28): an Arabic reader sees the score in digits 123.
+assert.ok(document.querySelector('[data-kfx-scores]').textContent.includes('50'),'guests immediately see deducted lobby scores');
 assert.equal(document.querySelectorAll('[data-kfx-scores] button').length,0,'guest scores grant no controls');
 const journey=document.createElement('div');journey.className='journey-app';journey.innerHTML='<main class="j-content"></main>';document.body.append(journey);document.body.classList.add('journey-room');
 ws.receive({t:'kfxState',host:true,members:[{id:'opaque',name:'Guest'}],deduct:true});
