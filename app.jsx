@@ -35010,6 +35010,11 @@ function mergeDima(a, b) {
     // ORDER T4 (D13-C2): a snapshot that names the exact snapshot it replaced (by snapshotId) retires that one, on its own day only.
     const replaced = new Set(values.map(v => v.replaces).filter(r => typeof r === 'string'));
     if (replaced.size) { const kept = values.filter(v => !replaced.has(snapshotId(v))); if (kept.length) values = kept; }
+    // UI-LIB 44-8: two snapshots equal apart from `replaces` are one snapshot (a day re-frozen as the same copy). The one
+    // that carries `replaces` is kept (the first in the stable order when both do), so a hidden duplicate cannot build up.
+    const bare = v => { const c = { ...v }; delete c.replaces; return stable(c); }, byBare = new Map();
+    for (const v of values) { const k = bare(v), had = byBare.get(k); if (!had || (typeof had.replaces !== 'string' && typeof v.replaces === 'string')) byBare.set(k, v); }
+    values = values.filter(v => byBare.get(bare(v)) === v);
     if (values.length) out.presented[day] = values[0];
     // Preserve every conflicting frozen snapshot for review, including completed days.
     if (values.length > 1) out.conflicts[day] = values.slice(1);
@@ -35044,7 +35049,10 @@ function mergeMemorizer(key, a, b, newer) {
       }
       map.set(id, key === 'ranges' && previous ? { ...v, segs: unionIntervals([...(previous.segs || []), ...(v.segs || [])].filter(s => Array.isArray(s) && s.length === 4).map(s => [s[0]*1000+s[1],s[2]*1000+s[3]])).map(([a,b]) => [Math.floor(a/1000),a%1000,Math.floor(b/1000),b%1000]) } : v);
     }
-    return [...map.entries()].sort(([a],[b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([,v]) => v);
+    // UI-LIB 44-9: saved ranges follow the reader's order, their `ord` (written on every write of the list); a range
+    // without one follows, by id. Tests and plans keep their id order.
+    const ord = v => (key === 'ranges' && Number.isFinite(v.ord) ? v.ord : Infinity);
+    return [...map.entries()].sort(([a, x], [b, y]) => (ord(x) - ord(y)) || (a < b ? -1 : a > b ? 1 : 0)).map(([,v]) => v);
   }
   if (key === 'run') {
     const values = v => !v ? [] : Array.isArray(v.runs) ? v.runs : (v.id || v.seed) ? [v] : [];
@@ -41645,13 +41653,15 @@ const mem86RangesRead = () => {
     const name = typeof r.name === 'string' ? r.name.slice(0, 60) : '';
     const segs = counts ? mem86SegsClean(r.segs, counts) : (Array.isArray(r.segs) ? r.segs : []);
     if (!segs.length) continue;
-    out.push({ id: r.id, name, segs });
+    out.push(Number.isFinite(r.ord) ? { id: r.id, name, segs, ord: r.ord } : { id: r.id, name, segs });   // UI-LIB 44-9: the order is kept
     if (out.length >= 40) break;
   }
   return out;
 };
 const mem86RangesWrite = (list, gone) => {
-  const live = (list || []).slice(0, 40);
+  // UI-LIB 44-9: every write of the list (an add, an edit, a delete, a move) stores each range's place as `ord`, which
+  // the account's merge sorts by -- so the reader's order survives a sync instead of falling back to the ids' order.
+  const live = (list || []).slice(0, 40).map((r, k) => ({ ...r, ord: k }));
   const marks = mem86GoneKept(MEM86_RANGES_KEY, live, gone);   // E7
   while (!mem86Store(MEM86_RANGES_KEY, live.concat(marks)) && marks.length) marks.shift();   // over the ceiling: the oldest marks go first
   return mem86RangesRead();
@@ -41668,7 +41678,7 @@ const mem86Move = (list, i, d) => {
   if (i < 0 || j < 0 || i >= list.length || j >= list.length) return list;
   const out = list.slice();
   const t = out[i]; out[i] = out[j]; out[j] = t;
-  return out;
+  return out.map((r, k) => ({ ...r, ord: k }));   // UI-LIB 44-9: the new places, as `ord`
 };
 
 // ---------- the word log ----------
