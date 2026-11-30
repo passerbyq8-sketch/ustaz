@@ -102,6 +102,17 @@ test('discovery/anonymous-and-random-probes', async source => {
 test('discovery/untrusted-origin', async source => {
   const env = environment({ source }); assert.throws(() => env.context.KunuzOnline.create({ game: 'board', origin: 'https://other.example' })); assert.equal(env.calls.length, 0);
 });
+// 46-4 (2026-12-01): the trial worker is trusted on an Ezik unique preview host only; refused on the live hosts and a branch alias.
+test('discovery/preview-trial-origin', async source => {
+  const TRIAL = 'https://hanna-laha-trial.hl-worker.workers.dev';
+  const at = host => { const env = environment({ source }); env.context.location = { href: 'https://' + host + '/quest-harb.html', origin: 'https://' + host, pathname: '/quest-harb.html', search: '', hostname: host }; return env; };
+  for (const host of ['ustaz-1659f1jdq-musaed-s-projects1.vercel.app', 'ustaz-abcdefghi-musaed-s-projects1.vercel.app']) {
+    const env = at(host); assert.doesNotThrow(() => env.context.KunuzOnline.create({ game: 'harb', origin: TRIAL }), host);
+  }
+  for (const host of ['ezik.app', 'www.ezik.app', 'almurabbi.app', 'ustaz-git-side-hanna-laha-20261007-musaed-s-projects1.vercel.app']) {
+    const env = at(host); assert.throws(() => env.context.KunuzOnline.create({ game: 'harb', origin: TRIAL }), host); assert.equal(env.calls.length, 0);
+  }
+});
 test('discovery/body-total-deadline', async source => {
   const env = environment({ source }); let cancelled = false, signal;
   env.context.fetch = async (url, options) => {

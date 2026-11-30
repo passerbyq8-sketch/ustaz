@@ -10,6 +10,7 @@
       const local = ['localhost', '127.0.0.1', '[::1]'];
       if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
       if (url.origin === 'https://hanna-laha.hl-worker.workers.dev') return url.origin;
+      if (url.origin === 'https://hanna-laha-trial.hl-worker.workers.dev' && /^ustaz-[a-z0-9]{9}-musaed-s-projects1\.vercel\.app$/.test(page.hostname)) return url.origin; // 46-4: previews only
       if (local.includes(page.hostname) && local.includes(url.hostname) && ['http:', 'https:'].includes(url.protocol)) return url.origin;
     } catch (_) {}
     return null;

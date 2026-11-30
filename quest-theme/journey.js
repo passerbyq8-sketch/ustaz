@@ -3,6 +3,7 @@
   'use strict';
   // UI-LIB 43-1: the store app's shell pads the top edge itself; theme.css reads --kz-safe-t as 0 under this class.
   if (global.ReactNativeWebView) document.documentElement.classList.add('kz-store-app');
+  usePreviewRooms();
   if (global.KunuzThemeBoot?.status === 'fallback') { registerKunuzScopes(); return; }
   // Head scripts are ready before the large bank download. Mount as soon as
   // the parser creates the body, while leaving legacy markup/scripts in place.
@@ -139,6 +140,16 @@
       const timeout = setTimeout(finish, 5000);
       navigator.serviceWorker.addEventListener('controllerchange', changed);
     });
+  }
+  // 46-4 (2026-12-01): on an Ezik unique preview only (the worker's EZIK_PREVIEW pattern, tested on this page's own
+  // host), the rooms talk to the trial worker. ezik.app, www.ezik.app, almurabbi.app and branch aliases never match,
+  // so there every origin stays as it was. Hoisted: called at the top of the IIFE, before the board rooms attach.
+  function previewTrialOrigin() {
+    return /^ustaz-[a-z0-9]{9}-musaed-s-projects1\.vercel\.app$/.test(location.hostname) ? 'https://hanna-laha-trial.hl-worker.workers.dev' : '';
+  }
+  function usePreviewRooms() {
+    const trial = previewTrialOrigin();
+    if (trial) { global.KUNUZ_ROOM_API_ORIGIN = trial; global.KUNUZ_BOARD_API_ORIGIN = trial; }
   }
   // 45-1 (2026-12-01): the 4 s fallback page still registers the Kunuz worker for both scopes, so a later
   // offline visit has the shell. Hoisted, and reads only navigator/location (callable before anything is set up).
@@ -1783,6 +1794,8 @@
     // Mount before parser-blocking legacy bank/engine scripts. They stay hidden.
     render(); global.KunuzThemeBoot?.mounted();
     if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    // 46-4: the War engine declares WAR_HOST in its own inline script and reads it at connect time; on a preview only.
+    if (game === 'harb' && previewTrialOrigin()) global.WAR_HOST = previewTrialOrigin();
     if (global.KunuzThemeBoot?.status === 'fallback') { registerKunuzScopes(); return; }
     // F6+: the inline reveal() removes only the first boot shell; when mounted() ran before the parser
     // inserted the page's static shell, that one stayed over the page. Remove every leftover once revealed.
