@@ -1288,7 +1288,7 @@
       if (roomEnd.parentNode !== parent) parent.append(roomEnd);
       if (activeHost) roomEnd.textContent = 'إغلاق الغرفة';
     }
-    global.show = function (id) { show(id); syncRoomEnd(id); };
+    global.show = function (id) { show(id); syncRoomEnd(id); if (id !== 'win') document.getElementById('kunuz-spent')?.remove(); };
     const roomWhy = global.roomWhy, roomMessage = global.rmMsg;
     global.rmMsg = function (message) {
       roomMessage(message);
@@ -1297,6 +1297,16 @@
         M.resumingRoom = false;
       } else if (message.t === 'error' && !global.RM.on && ['ROOM_CLOSED', 'NOT_FOUND', 'BAD_TOKEN', 'OUTDATED', 'TOO_MANY', 'ROOM_FULL', 'STARTED'].includes(message.code)) {
         returnToRoomHubNotice(global.RMERR[message.code] || global.RMERR.ROOM_CLOSED);
+      } else if (message.t === 'error' && message.code === 'CATEGORY_SPENT') {
+        // 46 (2026-12-01): a new war refused because a chosen category has no unused question left in this room.
+        // The owner's sentence with the category's name (the id itself when the bank does not know it), drawn where
+        // the engine draws room status, and also under the end screen's buttons, where the host pressed it.
+        const name = global.DATA?.cats?.find(c => c[0] === message.cat)?.[1] || String(message.cat || '');
+        const text = 'خلصت أسئلة فئة ' + name + '، اختاروا فئات ثانية';
+        global.stat(esc(text), true);
+        let line = document.getElementById('kunuz-spent');
+        if (!line) { line = document.createElement('p'); line.id = 'kunuz-spent'; line.className = 'kzr-msg bad'; line.setAttribute('role', 'status'); global.$('rematch')?.parentNode?.after(line); }
+        line.textContent = text;
       } else if (M.resumingRoom && message.t === 'error' && !global.RM.on) {
         M.resumingRoom = false; M.error = global.RMERR[message.code] || 'تعذّر الرجوع إلى الغرفة.';
         document.body.classList.remove('journey-room');

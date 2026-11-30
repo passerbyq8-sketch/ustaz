@@ -401,6 +401,10 @@
     [
       "رمز QR لدخول الغرفة {code}",
       "QR code to enter room {code}"
+    ],
+    [
+      "خلصت أسئلة فئة {name}، اختاروا فئات ثانية",
+      "The questions of the category {name} have run out. Choose other categories."
     ]
   ]
 }

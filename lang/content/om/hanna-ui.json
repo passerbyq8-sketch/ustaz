@@ -401,6 +401,10 @@
     [
       "رمز QR لدخول الغرفة {code}",
       "Koodii QR kutaa {code} seenuuf"
+    ],
+    [
+      "خلصت أسئلة فئة {name}، اختاروا فئات ثانية",
+      "Gaaffiileen ramaddii {name} dhumaniiru. Ramaddiiwwan biroo filadhaa."
     ]
   ]
 }
