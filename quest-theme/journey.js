@@ -3,7 +3,7 @@
   'use strict';
   // UI-LIB 43-1: the store app's shell pads the top edge itself; theme.css reads --kz-safe-t as 0 under this class.
   if (global.ReactNativeWebView) document.documentElement.classList.add('kz-store-app');
-  if (global.KunuzThemeBoot?.status === 'fallback') return;
+  if (global.KunuzThemeBoot?.status === 'fallback') { registerKunuzScopes(); return; }
   // Head scripts are ready before the large bank download. Mount as soon as
   // the parser creates the body, while leaving legacy markup/scripts in place.
   if (!document.body) {
@@ -139,6 +139,12 @@
       const timeout = setTimeout(finish, 5000);
       navigator.serviceWorker.addEventListener('controllerchange', changed);
     });
+  }
+  // 45-1 (2026-12-01): the 4 s fallback page still registers the Kunuz worker for both scopes, so a later
+  // offline visit has the shell. Hoisted, and reads only navigator/location (callable before anything is set up).
+  function registerKunuzScopes() {
+    if (!('serviceWorker' in navigator)) return;
+    for (const scope of ['/quest', '/hanna-laha/']) navigator.serviceWorker.register('/quest-sw.js', { scope, updateViaCache: 'none' }).catch(() => {});
   }
   async function prepareOffline() {
     if (!('serviceWorker' in navigator)) return;
@@ -1754,7 +1760,7 @@
     // Mount before parser-blocking legacy bank/engine scripts. They stay hidden.
     render(); global.KunuzThemeBoot?.mounted();
     if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
-    if (global.KunuzThemeBoot?.status === 'fallback') return;
+    if (global.KunuzThemeBoot?.status === 'fallback') { registerKunuzScopes(); return; }
     // F6+: the inline reveal() removes only the first boot shell; when mounted() ran before the parser
     // inserted the page's static shell, that one stayed over the page. Remove every leftover once revealed.
     const clearBootShells = () => { if (document.documentElement.classList.contains('kunuz-theme-pending')) return false; document.querySelectorAll('.kunuz-theme-shell').forEach(el => el.remove()); return true; };
