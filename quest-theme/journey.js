@@ -687,7 +687,8 @@
     if (M.question?.photoPrepareFallback) clearTimeout(M.question.photoPrepareFallback);
     if (M.question) { M.question.photoTimerFallback = null; M.question.photoPrepareFallback = null; }
   }
-  function scheduleQuizNext(q, delay = 900) {
+  // S3 (owner item 7): the verdict and the right answer stay at least 3 s before the next question.
+  function scheduleQuizNext(q, delay = 3000) {
     M.quizAdvance = setTimeout(() => {
       M.quizAdvance = null;
       if (M.question !== q || !q.settled || !M.running || M.stage !== 'test-question') return;
