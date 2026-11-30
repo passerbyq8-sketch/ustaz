@@ -90,7 +90,7 @@ function EzPanelHealth() {
   </section>;
 }
 function EzPanelControls() {
-  const [opened, setOpened] = useState(false), [doc, setDoc] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [opened, setOpened] = useState(false), [doc, setDoc] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const request = async (action, document) => {
     const held = readAuthSession(); if (!held) throw Error('session');
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
@@ -99,18 +99,21 @@ function EzPanelControls() {
       const data = await response.json(); if (!response.ok || !data.ok) throw Error(data.error || 'settings'); return data.document;
     } finally { clearTimeout(timer); }
   };
-  const load = async () => { setOpened(true); setBusy(true); setError(''); try { setDoc(await request('read')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
-  const save = async () => { setBusy(true); setError(''); try { const next = await request('save', doc); setDoc(next); if (window.EzikPanel) window.EzikPanel.accept(next); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
+  const load = async () => { setOpened(true); setBusy(true); setError(''); setNotice(''); try { setDoc(await request('read')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); setError(''); setNotice(''); try { const next = await request('save', doc); setDoc(next); if (window.EzikPanel) window.EzikPanel.accept(next);
+    if (next && next.campaign && String(next.campaign.text || '').trim() && next.campaign.enabled === false) setNotice(ezT('panel.campaignSavedOff')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
   const labels = { asmaa: EZH_ASMAA, articles: EZH_ARTICLES, memorize: EZH_MEMORIZE, adhkar: EZH_ADHKAR, 'sunan-day': EZH_SUNAN, arbaeen: EZH_ARBAEEN, mushaf: EZH_MUSHAF, treasure: EZH_TREASURE, yahimmak: EZH_YAHIMMAK, dima: EZH_DIMA, fatwa: EZH_FATWA, lessons: EZH_LESSONS, library: EZH_LIBRARY, prayer: EZH_PRAYER, women: EZH_WOMEN };
-  const edit = (id, field, value) => setDoc(prev => ({ ...prev, sections: { ...prev.sections, [id]: { ...ezPanelAvailability(prev, id), [field]: value } } }));
+  const changeDoc = next => { setNotice(''); setDoc(next); };
+  const edit = (id, field, value) => changeDoc(prev => ({ ...prev, sections: { ...prev.sections, [id]: { ...ezPanelAvailability(prev, id), [field]: value } } }));
   return <section className="ezcp-card" data-panel-settings="1">
     <button type="button" className="ezcp-act" onClick={opened ? () => setOpened(false) : load}>{ezT('settings.title')}</button>
     {error ? <p role="alert">{error}</p> : null}
+    {notice ? <p role="status">{notice}</p> : null}
     {opened && doc ? <div>{Object.keys(labels).map(id => <fieldset key={id} data-panel-section={id} disabled={busy}>
       <legend>{labels[id]}</legend><label>{ezT('settings.title')}<select value={ezPanelAvailability(doc,id).state} onChange={e => edit(id,'state',e.target.value)}>
         {[['visible', ezT('panel.state.visible')], ['hidden', ezT('panel.state.hidden')], ['locked', ezT('panel.state.locked')]].map(([state, label]) => <option key={state} value={state}>{label}</option>)}
       </select></label><label>{ezT('inbox.reportNote')}<input maxLength={160} value={ezPanelAvailability(doc,id).reason} onChange={e => edit(id,'reason',e.target.value)} /></label>
-    </fieldset>)}<EzPanelCampaignEditor document={doc} onChange={setDoc} busy={busy} /><button type="button" className="ezcp-act" disabled={busy} onClick={save}>{ezT('common.save')}</button><button type="button" className="ezcp-act" disabled={busy} onClick={load}>{ezT('panel.refresh')}</button></div> : null}
+    </fieldset>)}<EzPanelCampaignEditor document={doc} onChange={changeDoc} busy={busy} /><button type="button" className="ezcp-act" disabled={busy} onClick={save}>{ezT('common.save')}</button><button type="button" className="ezcp-act" disabled={busy} onClick={load}>{ezT('panel.refresh')}</button></div> : null}
   </section>;
 }
 
@@ -565,6 +568,7 @@ const EZ_I18N = {
     'panel.campaignStart': "البداية (بالتوقيت المحلي)",
     'panel.campaignEnd': "النهاية (بالتوقيت المحلي)",
     'panel.campaignNew': "رسالة جديدة",
+    'panel.campaignSavedOff': "حُفِظت الرسالة وهي مطفأة، فلن تظهر لأحد. لإظهارها علِّمْ «مُشغَّل» ثم احفظ.",
     'panel.state.visible': "متاح",
     'panel.state.hidden': "مخفي",
     'panel.state.locked': "مقفل",
@@ -2612,6 +2616,7 @@ const EZ_I18N = {
     'panel.campaignStart': "Starts (local time)",
     'panel.campaignEnd': "Ends (local time)",
     'panel.campaignNew': "New message",
+    'panel.campaignSavedOff': "The message was saved switched off, so it will not show to anyone. To show it, tick “On”, then save.",
     'panel.state.visible': "Visible",
     'panel.state.hidden': "Hidden",
     'panel.state.locked': "Locked",
