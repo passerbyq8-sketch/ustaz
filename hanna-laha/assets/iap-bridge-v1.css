@@ -1,27 +1,31 @@
+/* Kunuz album: sign-in, trial, purchase and room-recovery dialogs share one stamp-album frame.
+   Explicit album colours, so a dialog reads the same over the hub, a game or a room. */
 .ezik-iap-backdrop {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
   display: grid;
   place-items: center;
-  padding: max(var(--sp-3, 12px), env(safe-area-inset-top)) max(var(--sp-3, 12px), env(safe-area-inset-right)) max(var(--sp-3, 12px), env(safe-area-inset-bottom)) max(var(--sp-3, 12px), env(safe-area-inset-left));
-  background: var(--overlay, var(--journey-home));
-  color: var(--ink, currentColor);
-  font-family: var(--f-body, inherit);
+  padding-block: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
+  padding-inline: max(18px, env(safe-area-inset-left), env(safe-area-inset-right));
+  background: rgba(22, 50, 79, .58);
+  color: #16324f;
+  font-family: var(--k-text, KunuzMarkazi, KunuzKufam, KunuzPlex, Arial, sans-serif);
 }
 
 .ezik-iap-card {
-  width: min(620px, 100%);
+  width: min(560px, 100%);
   max-height: min(88svh, 800px);
   overflow: auto;
-  padding: var(--sp-4, 16px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card, 16px);
-  background: var(--page, var(--journey-ink, currentColor));
-  color: var(--ink, var(--journey-paper, currentColor));
-  box-shadow: var(--shadow, var(--shadow-soft, none));
-  font-size: var(--fs-md, 16px);
-  line-height: 1.7;
+  padding: 28px 26px 26px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #16324f;
+  box-shadow: inset 0 0 0 7px #fff, inset 0 0 0 8.5px #1e56a0, inset 0 0 0 12px #fff, inset 0 0 0 13px rgba(30, 86, 160, .45), 0 18px 40px rgba(8, 28, 58, .35);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.6;
 }
 
 .ezik-iap-header,
@@ -30,71 +34,88 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-2);
+  gap: 10px;
 }
 
-.ezik-iap-header { margin-bottom: var(--sp-3, 12px); }
-.ezik-iap-header h2 { margin: 0; font-family: var(--f-display, inherit); font-size: var(--fs-xl, 24px); }
-.ezik-iap-copy { margin: 0 0 var(--sp-3, 12px); color: var(--muted, var(--journey-muted, currentColor)); }
-.ezik-iap-balance { margin: 0 0 var(--sp-3, 12px); padding: var(--sp-2, 8px) var(--sp-3, 12px); border: 1px solid var(--line-2, var(--line)); border-radius: var(--radius-btn, 12px); background: var(--tint, var(--sea1)); color: var(--ink, var(--journey-paper, currentColor)); font-weight: 700; }
-.ezik-iap-error { margin: var(--sp-3, 12px) 0 0; color: var(--bad, var(--journey-gold)); }
-.ezik-iap-note { margin: var(--sp-3, 12px) 0 0; color: var(--muted, var(--journey-muted, currentColor)); }
+.ezik-iap-header { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(30, 86, 160, .25); }
+.ezik-iap-header h2 { margin: 0; font-family: var(--k-display, KunuzKufam, KunuzMarkazi, Arial, sans-serif); font-size: 22px; font-weight: 800; line-height: 1.45; color: #16324f; }
+.ezik-iap-copy { margin: 0 0 12px; color: #2c4a69; }
+.ezik-iap-balance { margin: 0 0 12px; padding: 8px 12px; background: #eef6fc; color: #16324f; box-shadow: inset 0 0 0 1px rgba(30, 86, 160, .3); font-family: var(--k-display, KunuzKufam, Arial, sans-serif); font-weight: 700; }
+.ezik-iap-error { margin: 12px 0 0; color: #b23a27; font-weight: 600; }
+.ezik-iap-note { margin: 12px 0 0; color: #3f6388; }
+.ezik-iap-content > p { margin: 0 0 12px; }
 
 .ezik-iap-row {
   display: grid;
-  gap: var(--sp-2, 8px);
-  margin: var(--sp-3, 12px) 0;
-  padding: var(--sp-3, 12px);
-  border: 1px solid var(--line-2, var(--line));
-  border-radius: var(--radius-card, 16px);
-  background: var(--bg, var(--journey-home));
+  gap: 8px;
+  margin: 12px 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(30, 86, 160, .32), 0 3px 8px rgba(22, 50, 79, .06);
 }
 
-.ezik-iap-row h3 { margin: 0; font-size: var(--fs-lg, 18px); }
-.ezik-iap-price { margin: 0; color: var(--muted, var(--journey-muted, currentColor)); }
-.ezik-iap-field { display: grid; gap: var(--sp-1, 4px); }
+.ezik-iap-row h3 { margin: 0; font-family: var(--k-display, KunuzKufam, Arial, sans-serif); font-size: 18px; font-weight: 700; }
+.ezik-iap-price { margin: 0; color: #3f6388; }
+.ezik-iap-field { display: grid; gap: 4px; font-family: var(--k-display, KunuzKufam, Arial, sans-serif); font-size: 15px; font-weight: 700; }
 .ezik-iap-field input {
   width: 100%;
-  min-height: 46px;
-  padding: var(--sp-2, 8px);
-  border: 1px solid var(--line-2, var(--line));
-  border-radius: var(--radius-btn, 12px);
-  background: var(--page, var(--journey-ink, currentColor));
-  color: var(--ink, var(--journey-paper, currentColor));
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #16324f;
+  box-shadow: inset 0 0 0 1px rgba(30, 86, 160, .32), inset 0 -2px 0 rgba(30, 86, 160, .18);
   font: inherit;
 }
 
 .ezik-iap-button {
-  min-height: 46px;
-  padding: var(--sp-2, 8px) var(--sp-3, 12px);
-  border: 1px solid var(--brand, var(--journey-gold));
-  border-radius: var(--radius-btn, 12px);
-  background: var(--brand, var(--journey-gold));
-  color: var(--page, var(--journey-ink, currentColor));
-  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 0;
+  background: #1e56a0;
+  color: #fff;
+  box-shadow: 0 2px 0 #16324f;
+  font-family: var(--k-display, KunuzKufam, Arial, sans-serif);
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
+.ezik-iap-button:hover:not(:disabled) { background: #16324f; color: #fff; }
+.ezik-iap-button:focus-visible { outline: 3px solid #16324f; outline-offset: 2px; }
+
 .ezik-iap-button-secondary {
-  border-color: var(--line-2, var(--line));
-  background: var(--tint, var(--sea1));
-  color: var(--ink, var(--journey-paper, currentColor));
+  background: #fff;
+  color: #1e56a0;
+  box-shadow: inset 0 0 0 1.5px #1e56a0;
 }
 
+.ezik-iap-button-secondary:hover:not(:disabled) { background: #eef6fc; color: #1e56a0; }
+.ezik-iap-header .ezik-iap-button-secondary { flex: none; min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.ezik-iap-content > .ezik-iap-button { width: 100%; margin-top: 10px; }
 .ezik-iap-button:disabled { cursor: default; opacity: .55; }
-.ezik-iap-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2, 8px); }
-.ezik-iap-choice { min-width: 0; display: grid; align-content: center; gap: var(--sp-1, 4px); white-space: normal; text-align: center; }
+.ezik-iap-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ezik-iap-choice { min-width: 0; display: grid; align-content: center; gap: 4px; white-space: normal; text-align: center; }
 .ezik-iap-choice-title { display: block; }
-.ezik-iap-choice-detail { display: block; color: var(--muted, var(--journey-muted, currentColor)); font-size: var(--fs-sm, 14px); }
-.ezik-iap-actions { margin-top: var(--sp-3, 12px); }
+.ezik-iap-choice-detail { display: block; color: inherit; font-size: 14px; font-weight: 600; opacity: .9; }
+.ezik-iap-actions { margin-top: 12px; }
 .ezik-iap-actions > * { flex: 1; }
-.ezik-iap-total { font-weight: 700; }
-.ezik-iap-status { min-height: 1.7em; white-space: pre-line; }
-.ezik-iap-store-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2, 8px); margin: var(--sp-3, 12px) 0; }
+.ezik-iap-total { font-family: var(--k-display, KunuzKufam, Arial, sans-serif); font-weight: 700; }
+.ezik-iap-status { min-height: 1.6em; white-space: pre-line; }
+.ezik-iap-store-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
 .ezik-iap-store-button { display: grid; place-items: center; text-align: center; text-decoration: none; }
 
 @media (max-width: 420px) {
-  .ezik-iap-card { padding: var(--sp-3, 12px); }
+  .ezik-iap-card { padding: 24px 20px 22px; }
   .ezik-iap-row-head { align-items: flex-start; flex-direction: column; }
 }
