@@ -26,7 +26,7 @@
     if (current?.teams?.some(team => typeof team.score === 'number')) {
       scores = document.createElement('section'); scores.className = 'j-form-card'; scores.dataset.kfxScores = 'true';
       scores.setAttribute('aria-label', 'النقاط'); scores.setAttribute('aria-live', 'polite');
-      for (const team of current.teams) { const row = document.createElement('p'); row.textContent = (team.name || team.n || '') + ' · ' + Number(team.score || 0).toLocaleString('ar-KW'); scores.append(row); }
+      for (const team of current.teams) { const row = document.createElement('p'); row.textContent = (team.name || team.n || '') + ' · ' + (global.KunuzQuestLang ? Number(team.score || 0).toLocaleString('ar-KW') : String(Number(team.score || 0))); scores.append(row); }
       mount(scores);
     }
     if (!features.host) return;
@@ -57,7 +57,7 @@
       if (!global.DATA) global.DATA = { cats: [], qs: [] };
       await script('/quest-theme/history.js?v=20261113-kfx-1');
       await script('/quest-visual.js?v=20261113-kfx-1');
-      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/quest-visual.css?v=20261102-tr4'; document.head.append(css);
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/quest-visual.css?v=20261130-album-1'; document.head.append(css);
       return global.KZV;
     })();
     return loading;

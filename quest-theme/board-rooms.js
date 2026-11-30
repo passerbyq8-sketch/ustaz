@@ -159,8 +159,8 @@
     async function create() {
       if (S.busy) return;
       const roomCode = digits(M.settings.roomCode), seconds = h.time();
-      if (roomCode && !/^\d{4,6}$/.test(roomCode)) { M.error = 'رقم الغرفة من ٤ إلى ٦ خانات.'; h.render(); return; }
-      if (!Number.isInteger(seconds * 1000) || seconds < 0 || seconds > 3600 || !Number.isInteger(M.settings.reveals) || M.settings.reveals < 0 || M.settings.reveals > 99) { M.error = 'وقت الغرفة من صفر إلى ٣٦٠٠ ثانية، ورصيد الخيارات من صفر إلى ٩٩.'; h.render(); return; }
+      if (roomCode && !/^\d{4,6}$/.test(roomCode)) { M.error = ar('رقم الغرفة من ٤ إلى ٦ خانات.'); h.render(); return; }
+      if (!Number.isInteger(seconds * 1000) || seconds < 0 || seconds > 3600 || !Number.isInteger(M.settings.reveals) || M.settings.reveals < 0 || M.settings.reveals > 99) { M.error = ar('وقت الغرفة من صفر إلى ٣٦٠٠ ثانية، ورصيد الخيارات من صفر إلى ٩٩.'); h.render(); return; }
       try { await loadCatalog(); } catch (_) { M.error = errors.SERVER; h.render(); return; }
       if (M.cats.some(index => !supportsCategory(index))) { M.error = errors.BANK_MISMATCH; h.render(); return; }
       M.history ||= Model.history(); M.history.read();
@@ -182,7 +182,7 @@
       return false;
     }
     function card() {
-      return '<section class="j-form-card j-board-room-card"><h2>الغرفة</h2><label class="j-field" for="j-board-room-number">رقم الغرفة</label><input id="j-board-room-number" class="j-input" data-board-number inputmode="numeric" dir="ltr" maxlength="6" value="' + esc(M.settings.roomCode) + '" aria-describedby="j-board-room-number-help"><p id="j-board-room-number-help" class="j-note">اختاروا رقمًا من ٤ إلى ٦ خانات، أو اطلبوا رقمًا عشوائيًا.</p><div class="j-actions">' + button('رقم عشوائي', 'br-random', 'j-secondary') + '</div></section>';
+      return '<section class="j-form-card j-board-room-card"><h2>الغرفة</h2><label class="j-field" for="j-board-room-number">رقم الغرفة</label><input id="j-board-room-number" class="j-input" data-board-number inputmode="numeric" dir="ltr" maxlength="6" value="' + esc(M.settings.roomCode) + ar('" aria-describedby="j-board-room-number-help"><p id="j-board-room-number-help" class="j-note">اختاروا رقمًا من ٤ إلى ٦ خانات، أو اطلبوا رقمًا عشوائيًا.</p><div class="j-actions">') + button('رقم عشوائي', 'br-random', 'j-secondary') + '</div></section>';
     }
     const link = () => location.origin + '/quest-board.html?board=' + S.session.code;
     function roomHeading() {
@@ -201,7 +201,7 @@
     function phoneQuestion(s) {
       const q = s.question, row = global.DATA.qs[q.index], mine = q.submissions.find(a => a.team === s.self.slot);
       let content = '<span class="j-tag">' + esc(global.DATA.cats[row[0]][1]) + ' · ' + ar(s.slots[q.slot].pts) + ' نقطة</span><h2>' + esc(row[3]) + '</h2><div id="qvis" hidden></div>';
-      if (q.shown) content += '<div class="j-answers">' + row[4].map((answer, i) => button('<span data-choice="' + i + '">' + esc(answer) + '</span>', 'br-answer-pick', 'j-answer' + (q.revealed && i === row[5] ? ' j-correct' : S.answer === i || mine?.pos === i ? ' j-picked' : ''), 'data-answer="' + i + '"' + (!s.canAnswer ? ' disabled' : ''))).join('') + '</div>';
+      if (q.shown) content += '<div class="j-answers">' + row[4].map((answer, i) => button('<span data-choice="' + i + '">' + esc(answer) + '</span>' + (h.letter ? '<span class="j-letter">' + h.letter(i) + '</span>' : ''), 'br-answer-pick', 'j-answer' + (q.revealed && i === row[5] ? ' j-correct' : S.answer === i || mine?.pos === i ? ' j-picked' : ''), 'data-answer="' + i + '"' + (!s.canAnswer ? ' disabled' : ''))).join('') + '</div>';
       else if (s.canAnswer) content += '<label class="j-field" for="j-board-free-answer">جواب فريقكم</label><input id="j-board-free-answer" class="j-input" data-board-answer maxlength="160" value="' + esc(S.text) + '">';
       if (s.canAnswer) content += '<div class="j-actions">' + button('تثبيت الإجابة', 'br-answer-lock', 'j-btn', (q.shown ? S.answer === null : !S.text.trim()) ? 'disabled' : '') + (s.canShowOptions ? button('أظهر الخيارات', 'br-show-options', 'j-secondary') : '') + '</div>';
       if (mine) content += '<p class="j-note" role="status">ثبتّوا جوابكم؛ ننتظر التحكيم.</p>';

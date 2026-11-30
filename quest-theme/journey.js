@@ -1721,7 +1721,7 @@
       if (M.stage === 'settings' && M.cats.length < (game === 'test' ? 1 : 3)) { M.stage = 'categories'; M.step = 1; }
       M.ready = true;
       if (game === 'board') {
-        boardRooms = global.KunuzBoardRooms.attach({ state: M, app, render, esc, ar, button, digits: roomDigits, colors, sym, time, paintTime, askDialog, boardView, boardQuestion, teamBar, timerMarkup });
+        boardRooms = global.KunuzBoardRooms.attach({ state: M, app, render, esc, ar, letter: kzChoiceLetter, button, digits: roomDigits, colors, sym, time, paintTime, askDialog, boardView, boardQuestion, teamBar, timerMarkup });
         if (!M.joinOnly && M.stage === 'room-entry' && !M.pendingStartupAction && boardRooms.resume()) return;
       }
       if (resumeWarOnReload) { await enterRoom(true, false, true); return; }
