@@ -364,7 +364,10 @@
     "أ": "A",
     "ب": "B",
     "ج": "C",
-    "د": "D"
+    "د": "D",
+    "ألعاب كنوز المعرفة مجانية للجميع. سجّل الدخول لتبدأ اللعب.": "Taphoonni Kunuuz Al-Ma'rifah hundaaf bilisaa dha. Taphachuu jalqabuuf seenaa.",
+    "ألعاب كنوز المعرفة مجانية للجميع، ويلزم تسجيل الدخول إلى حساب عزك قبل اللعب.": "Taphoonni Kunuuz Al-Ma'rifah hundaaf bilisaa dha, taphachuu dura immoo akaawuntii Ezik keessanitti seenuun barbaachisaa dha.",
+    "سجّل الدخول، ثم ارجع إلى هذه الصفحة للمتابعة.": "Seenaa, achi booda itti fufuuf gara fuula kanaatti deebi'aa."
   },
   "patterns": [
     [

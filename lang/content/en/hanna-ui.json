@@ -364,7 +364,10 @@
     "أ": "A",
     "ب": "B",
     "ج": "C",
-    "د": "D"
+    "د": "D",
+    "ألعاب كنوز المعرفة مجانية للجميع. سجّل الدخول لتبدأ اللعب.": "Treasures of Knowledge games are free for everyone. Sign in to start playing.",
+    "ألعاب كنوز المعرفة مجانية للجميع، ويلزم تسجيل الدخول إلى حساب عزك قبل اللعب.": "Treasures of Knowledge games are free for everyone, and you need to sign in to your Ezik account before playing.",
+    "سجّل الدخول، ثم ارجع إلى هذه الصفحة للمتابعة.": "Sign in, then come back to this page to continue."
   },
   "patterns": [
     [
