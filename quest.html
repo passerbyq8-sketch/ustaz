@@ -77,9 +77,9 @@
 html,body{margin:0;padding:0}
 body{color:var(--ink);font-family:var(--hd);font-size:16px;line-height:1.75;min-height:100vh;
   background:linear-gradient(180deg,#fff 0%,var(--sea0) 40%,var(--sea1) 100%)}
-.wrap{position:relative;max-width:620px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 16px 44px}
+.wrap{position:relative;max-width:620px;margin:0 auto;padding:max(8px,var(--kz-safe-t,env(safe-area-inset-top))) 16px 44px}
 /* the way home is a small house icon on the start side of the title's row; its touch target stays 44x44 */
-.top{position:absolute;top:max(8px,env(safe-area-inset-top));inset-inline-start:12px;margin:0}
+.top{position:absolute;top:max(8px,var(--kz-safe-t,env(safe-area-inset-top)));inset-inline-start:12px;margin:0}
 .home{display:flex;align-items:center;justify-content:center;width:44px;height:44px;
   border-radius:12px;color:var(--azraq);text-decoration:none}
 .home svg{width:26px;height:26px;display:block}

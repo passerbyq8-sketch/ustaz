@@ -2635,7 +2635,10 @@ function ez110Choosable(){return EZ110_IDS.filter(id=>ez110PartLit(id)||EZ110_OV
 function ez110FixLit(){return ez110PartLit('fix')||!!(EZ110_OVERRIDE&&EZ110_OVERRIDE.fix);}function ez110ReadDigits(){try{const v=localStorage.getItem(EZ110_DIGITS_KEY);return v==='arab'||v==='latn'?v:'auto';}catch(e){return'auto';}}// Adds one stylesheet once. Only a lit path ever calls this.
 function ez110LinkCss(href,onDone){try{if(document.querySelector('link[data-ez110-css="'+href+'"]')){if(onDone)onDone();return;}const l=document.createElement('link');l.rel='stylesheet';l.href=href;l.setAttribute('data-ez110-css',href);if(onDone){l.onload=onDone;l.onerror=onDone;}document.head.appendChild(l);}catch(e){if(onDone)onDone();}}// Applies the lit parts to <html>. Called once at load and again when the owner changes a choice.
 // With nothing lit it returns before touching the document.
-function ez110Apply(){const id=ez110ReadIdentity();const safe=ez110SafeLit();const fix=ez110FixLit();if(!id&&!safe&&!fix&&!EZ110_OWNER)return;try{const d=document.documentElement;if(safe){d.setAttribute('data-ez110-safe','1');const m=document.querySelector('meta[name="viewport"]');if(m&&!/viewport-fit=cover/.test(m.getAttribute('content')||''))m.setAttribute('content',(m.getAttribute('content')||'')+', viewport-fit=cover');ez110LinkCss(EZ110_SAFE_CSS);}if(fix){d.setAttribute('data-ez110-fix','1');ez110LinkCss(EZ110_FIX_CSS);// the served pages of this tab (library.html) read part fix from this one-shot tab slot; written only lit
+function ez110Apply(){const id=ez110ReadIdentity();const safe=ez110SafeLit();const fix=ez110FixLit();if(!id&&!safe&&!fix&&!EZ110_OWNER)return;try{const d=document.documentElement;if(safe){d.setAttribute('data-ez110-safe','1');// UI-LIB 43-1: in the store app the shell's SafeAreaView already pads the top edge (murabbi-shell App.js, SafeAreaView edges={['top']}), so the
+// page must not add the inset again: --ez-safe-t is 0 under this mark (ez110-safe.css), as the mushaf reader's own
+// top is (mushaf-lab/app.js syncInsets). window.ReactNativeWebView is the store app's only sign.
+if(window.ReactNativeWebView)d.setAttribute('data-ez-store-app','1');const m=document.querySelector('meta[name="viewport"]');if(m&&!/viewport-fit=cover/.test(m.getAttribute('content')||''))m.setAttribute('content',(m.getAttribute('content')||'')+', viewport-fit=cover');ez110LinkCss(EZ110_SAFE_CSS);}if(fix){d.setAttribute('data-ez110-fix','1');ez110LinkCss(EZ110_FIX_CSS);// the served pages of this tab (library.html) read part fix from this one-shot tab slot; written only lit
 try{window.sessionStorage.setItem('ezik_110_fix_v1','1');}catch(e){}}if(id){if(!d.getAttribute('data-ez110')){// First paint of a lit identity: hold the page until its stylesheet answers (or 1.5 s),
 // so the owner never watches the old design flash. Nobody else ever reaches this line.
 d.style.visibility='hidden';const show=()=>{d.style.visibility='';};setTimeout(show,1500);ez110LinkCss(EZ110_CSS,show);}d.setAttribute('data-ez110',id);// weak devices get the designed solid fallback instead of blur and halos (DESIGN-SYSTEM 8)
@@ -8445,7 +8448,7 @@ const EZ_CP_CSS=`
 position:relative;display:flex;flex-direction:column;height:100dvh;overflow:hidden;color:#F4EDE0;background:radial-gradient(120% 40% at 85% -8%,rgba(214,178,94,.16),rgba(214,178,94,0) 60%),#0C181B}
 .ezcp .ezub{--ub-up:#7FDCC8;--ub-down:#F0A35E}
 .ezcp button,.ezcp a{font-family:inherit}
-.ezcp-head{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;flex-shrink:0}
+.ezcp-head{display:flex;align-items:center;gap:8px;padding:calc(var(--ez-safe-t, env(safe-area-inset-top,0px)) + 12px) 16px 10px;flex-shrink:0}
 .ezcp-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .ezcp-title span{font-size:12px;color:#9FB1AE}
 .ezcp-title h1{margin:0;font-family:'Amiri',serif;font-weight:700;font-size:23px;line-height:1.25;color:#F4EDE0;overflow-wrap:anywhere}
@@ -11416,7 +11419,7 @@ if(mq.addEventListener)mq.addEventListener('change',on);else if(mq.addListener)m
 // viewport-fit=cover and must not be touched from here, so today these insets resolve to
 // 0px and the layout viewport is already inside the notch and the home indicator. The
 // declaration is written anyway so the page stays clear of them the day that meta changes.
-const MADINA_SAFE_PAD='env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)';// Latency, not bytes: transfer is 0.01-0.05s and time-to-first-byte is ~0.30s, so the win
+const MADINA_SAFE_PAD='var(--ez-safe-t, env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)';// Latency, not bytes: transfer is 0.01-0.05s and time-to-first-byte is ~0.30s, so the win
 // is a warm connection and a page already in cache. Two Image objects, next and previous,
 // nothing more -- no cache API, no service worker, no waterfall. Fired ONLY from the current
 // sheet's onLoad, and the `warm` latch means a page's neighbours are prefetched once, not on
@@ -11915,7 +11918,7 @@ const contSt=MADINA_IMG_ON?{...s.memContainer,position:'relative'}:s.memContaine
 // property and whose paint is istana. The image branch is untouched: it is not drawn from
 // either object any more (S110 gave it .ezmr-rail), and this const survives only because the
 // rollback bar is still an in-flow flex child and must stay one.
-const headSt=MADINA_IMG_ON?{...s.memHeader,position:'absolute',top:0,left:0,right:0,zIndex:4,paddingTop:'calc(14px + env(safe-area-inset-top, 0px))',paddingLeft:'calc(18px + env(safe-area-inset-left, 0px))',paddingRight:'calc(18px + env(safe-area-inset-right, 0px))'}:s.memHeaderFb;// 75/E -- the whole of the zoom, and it lives on one element inside the page container. scale
+const headSt=MADINA_IMG_ON?{...s.memHeader,position:'absolute',top:0,left:0,right:0,zIndex:4,paddingTop:'calc(14px + var(--ez-safe-t, env(safe-area-inset-top, 0px)))',paddingLeft:'calc(18px + env(safe-area-inset-left, 0px))',paddingRight:'calc(18px + env(safe-area-inset-right, 0px))'}:s.memHeaderFb;// 75/E -- the whole of the zoom, and it lives on one element inside the page container. scale
 // is rightmost so it applies FIRST, which leaves the pan in unscaled pixels and keeps the
 // clamp arithmetic in a single unit. At fit this is null, so the style carries no transform
 // key at all and the element is exactly what it was before the first zoom.
@@ -12470,7 +12473,7 @@ adhkar2Counter:{display:'flex',flexDirection:'column',alignItems:'center',justif
 // rather than on the page wash.
 // The compact white top row, shared by all four screens. It is a surface, a hairline and
 // line icons -- no band, no gradient, no pattern.
-a3Bar:{flexShrink:0,display:'flex',alignItems:'center',gap:8,padding:'calc(6px + env(safe-area-inset-top, 0px)) 10px 6px',background:'var(--a3-surface)',borderBottom:'1px solid var(--a3-line)'},a3BarBtn:{width:44,height:44,flexShrink:0,display:'inline-flex',alignItems:'center',justifyContent:'center',padding:0,borderRadius:14,background:'var(--a3-surface)',border:'1px solid var(--a3-line)',color:'var(--a3-ink)',cursor:'pointer'},a3BarBtnOn:{background:'var(--a3-soft)',border:'1px solid var(--a3-blue)',color:'var(--a3-blue)'},// The category title is content and may run long: it wraps rather than being truncated.
+a3Bar:{flexShrink:0,display:'flex',alignItems:'center',gap:8,padding:'calc(6px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) 10px 6px',background:'var(--a3-surface)',borderBottom:'1px solid var(--a3-line)'},a3BarBtn:{width:44,height:44,flexShrink:0,display:'inline-flex',alignItems:'center',justifyContent:'center',padding:0,borderRadius:14,background:'var(--a3-surface)',border:'1px solid var(--a3-line)',color:'var(--a3-ink)',cursor:'pointer'},a3BarBtnOn:{background:'var(--a3-soft)',border:'1px solid var(--a3-blue)',color:'var(--a3-blue)'},// The category title is content and may run long: it wraps rather than being truncated.
 a3SearchRow:{flexShrink:0,display:'flex',alignItems:'center',gap:9,height:46,margin:'10px 12px 0',padding:'0 14px',borderRadius:999,background:'var(--a3-surface)',border:'1px solid var(--a3-line)',boxShadow:'var(--a3-shadow)'},a3SearchIcon:{display:'flex',flexShrink:0,color:'var(--a3-muted)'},a3SearchInput:{flex:1,minWidth:0,padding:0,border:'none',background:'transparent',outline:'none',fontFamily:'var(--ez-ui-font)',fontSize:15.5,color:'var(--a3-ink)',direction:'rtl'},// DESKTOP: the column stops widening, so a journey path and a deck keep a phone's reading
 // measure on a large display instead of stretching across it.
 a3Empty:{flex:1,width:'100%',textAlign:'center',color:'var(--a3-muted)',fontSize:15,padding:'32px 0'},// The daily ring. One stroked circle over one track circle; the digits inside are the real

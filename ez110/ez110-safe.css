@@ -20,6 +20,9 @@ html[data-ez110-safe] {
   --ez-safe-l: max(env(safe-area-inset-left, 0px), var(--ez-shell-inset-l, 0px), 0px);
   --ez-safe-r: max(env(safe-area-inset-right, 0px), var(--ez-shell-inset-r, 0px), 0px);
 }
+/* UI-LIB 43-1: in the store app (window.ReactNativeWebView; ez110Apply marks <html>) the shell's SafeAreaView already
+   pads the TOP edge, so the page adds nothing there -- every rail, the drawer and the tip read --ez-safe-t. */
+html[data-ez110-safe][data-ez-store-app] { --ez-safe-t: 0px; }
 
 /* ---- TOP: the sticky navigation rails (their base rule already pads env(top); now the family) ---- */
 html[data-ez110-safe] .ezist-nav,

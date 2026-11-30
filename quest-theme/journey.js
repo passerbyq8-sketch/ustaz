@@ -1,6 +1,8 @@
 /* Treasure Journey: event-driven Kunuz screens. No film timeline controls game state. */
 (function mountJourney(global) {
   'use strict';
+  // UI-LIB 43-1: the store app's shell pads the top edge itself; theme.css reads --kz-safe-t as 0 under this class.
+  if (global.ReactNativeWebView) document.documentElement.classList.add('kz-store-app');
   if (global.KunuzThemeBoot?.status === 'fallback') return;
   // Head scripts are ready before the large bank download. Mount as soon as
   // the parser creates the body, while leaving legacy markup/scripts in place.

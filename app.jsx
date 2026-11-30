@@ -10934,6 +10934,10 @@ function ez110Apply() {
     const d = document.documentElement;
     if (safe) {
       d.setAttribute('data-ez110-safe', '1');
+      // UI-LIB 43-1: in the store app the shell's SafeAreaView already pads the top edge (murabbi-shell App.js, SafeAreaView edges={['top']}), so the
+      // page must not add the inset again: --ez-safe-t is 0 under this mark (ez110-safe.css), as the mushaf reader's own
+      // top is (mushaf-lab/app.js syncInsets). window.ReactNativeWebView is the store app's only sign.
+      if (window.ReactNativeWebView) d.setAttribute('data-ez-store-app', '1');
       const m = document.querySelector('meta[name="viewport"]');
       if (m && !/viewport-fit=cover/.test(m.getAttribute('content') || '')) m.setAttribute('content', (m.getAttribute('content') || '') + ', viewport-fit=cover');
       ez110LinkCss(EZ110_SAFE_CSS);
@@ -30776,7 +30780,7 @@ const EZ_CP_CSS = `
 position:relative;display:flex;flex-direction:column;height:100dvh;overflow:hidden;color:#F4EDE0;background:radial-gradient(120% 40% at 85% -8%,rgba(214,178,94,.16),rgba(214,178,94,0) 60%),#0C181B}
 .ezcp .ezub{--ub-up:#7FDCC8;--ub-down:#F0A35E}
 .ezcp button,.ezcp a{font-family:inherit}
-.ezcp-head{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 10px;flex-shrink:0}
+.ezcp-head{display:flex;align-items:center;gap:8px;padding:calc(var(--ez-safe-t, env(safe-area-inset-top,0px)) + 12px) 16px 10px;flex-shrink:0}
 .ezcp-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .ezcp-title span{font-size:12px;color:#9FB1AE}
 .ezcp-title h1{margin:0;font-family:'Amiri',serif;font-weight:700;font-size:23px;line-height:1.25;color:#F4EDE0;overflow-wrap:anywhere}
@@ -43654,7 +43658,7 @@ function useMadinaFill() {
 // viewport-fit=cover and must not be touched from here, so today these insets resolve to
 // 0px and the layout viewport is already inside the notch and the home indicator. The
 // declaration is written anyway so the page stays clear of them the day that meta changes.
-const MADINA_SAFE_PAD = 'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)';
+const MADINA_SAFE_PAD = 'var(--ez-safe-t, env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)';
 
 // Latency, not bytes: transfer is 0.01-0.05s and time-to-first-byte is ~0.30s, so the win
 // is a warm connection and a page already in cache. Two Image objects, next and previous,
@@ -45100,7 +45104,7 @@ function PagedMushaf({ startSurah, startPage, onExit }) {
   // rollback bar is still an in-flow flex child and must stay one.
   const headSt = MADINA_IMG_ON
     ? { ...s.memHeader, position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4,
-        paddingTop: 'calc(14px + env(safe-area-inset-top, 0px))',
+        paddingTop: 'calc(14px + var(--ez-safe-t, env(safe-area-inset-top, 0px)))',
         paddingLeft: 'calc(18px + env(safe-area-inset-left, 0px))',
         paddingRight: 'calc(18px + env(safe-area-inset-right, 0px))' }
     : s.memHeaderFb;
@@ -47078,7 +47082,7 @@ const s = {
   // rather than on the page wash.
   // The compact white top row, shared by all four screens. It is a surface, a hairline and
   // line icons -- no band, no gradient, no pattern.
-  a3Bar: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: 'calc(6px + env(safe-area-inset-top, 0px)) 10px 6px', background: 'var(--a3-surface)', borderBottom: '1px solid var(--a3-line)' },
+  a3Bar: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: 'calc(6px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) 10px 6px', background: 'var(--a3-surface)', borderBottom: '1px solid var(--a3-line)' },
   a3BarBtn: { width: 44, height: 44, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, borderRadius: 14, background: 'var(--a3-surface)', border: '1px solid var(--a3-line)', color: 'var(--a3-ink)', cursor: 'pointer' },
   a3BarBtnOn: { background: 'var(--a3-soft)', border: '1px solid var(--a3-blue)', color: 'var(--a3-blue)' },
   // The category title is content and may run long: it wraps rather than being truncated.
