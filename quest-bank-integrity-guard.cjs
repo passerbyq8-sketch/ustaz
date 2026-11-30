@@ -114,7 +114,10 @@ const SEALED = {
   // of JavaScript, no newline, so no line-ending conversion can move it; pinned -text anyway.
   // and again 2026-10-19 (KUNUZ-LEVELS-POETRY, B): 217 poets' private-life questions retired in place and 101 verse questions
   // appended (EA0F7962, 5412585 bytes, 11036 rows, 10819 live).
-  'quest-data/kunuz-bank-3147.js': '28a209a0c869bd925844cf2ab7e5f7d41a0f03bebf7c8335a0c38033ca362522',
+  // and again 2026-12-01 (KUNUZ-WORKER build A, row E10 / item 45-8, the owner's exception): the stems of tabarak-0014 and
+  // gemini2-juz-tabarak-002 reworded so they no longer print the answer; options, answer, explanation, source, level and id
+  // unchanged (58143EC3, 5416587 bytes, 11036 rows, 10423 live).
+  'quest-data/kunuz-bank-3147.js': '58143ec36ce093e3fc0d2e51b9c2bc37bc01f311c6469f29f0acc62585a54aba',
   'quran-uthmani.json': 'd4fd1a1507f70a4261789eaec8380750cd0f65f4d641f6df2ef6334b18c6877b',
   'adhkar.json': '73d41deddfbb835bca99ceef484776ab9982d1213a8b11160e5d2d6b95ef1b28',
   'mushaf-layout.json': 'ea9223ef7f18b5d933ce1c87cbebabc5d78f1ec0e8ac9714260f9dee6d571351',

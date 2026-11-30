@@ -173,6 +173,44 @@
       "oldId": "h:2979572cdd22",
       "newId": "h:3177e7c9bb99",
       "translations": []
+    },
+    {
+      "case": "item45_8_tabarak-0014",
+      "file": "quest-data/kunuz-bank-3147.js",
+      "pointer": "record[3] (the question)",
+      "old": "ما هي السورة التي بدأت بنداء الله لنبيه ﷺ وهو متغطٍ بثيابه: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾؟",
+      "new": "ما السورة التي افتُتحت بنداء الله لنبيه ﷺ يأمره فيه أن يقوم الليل إلا قليلًا ويرتّل القرآن ترتيلًا؟",
+      "oldId": "h:704e56212087",
+      "newId": "h:5115684123cd",
+      "translations": [
+        "lang/content/am/core.json",
+        "lang/content/am/room-text.json",
+        "lang/content/en/core.json",
+        "lang/content/en/room-text.json",
+        "lang/content/fa/core.json",
+        "lang/content/fa/room-text.json",
+        "lang/content/om/core.json",
+        "lang/content/om/room-text.json"
+      ]
+    },
+    {
+      "case": "item45_8_gemini2-juz-tabarak-002",
+      "file": "quest-data/kunuz-bank-3147.js",
+      "pointer": "record[3] (the question)",
+      "old": "ما هي السورة التي تبدأ بنداء للنبي ﷺ: (يَا أَيُّهَا الْمُدَّثِّرُ)؟",
+      "new": "ما السورة التي افتُتحت بنداء الله لنبيه ﷺ يأمره فيه أن يقوم فيُنذر ويكبّر ربه ويطهّر ثيابه؟",
+      "oldId": "h:8aaa4fb5d6ce",
+      "newId": "h:b30702cfb131",
+      "translations": [
+        "lang/content/am/core.json",
+        "lang/content/am/room-text.json",
+        "lang/content/en/core.json",
+        "lang/content/en/room-text.json",
+        "lang/content/fa/core.json",
+        "lang/content/fa/room-text.json",
+        "lang/content/om/core.json",
+        "lang/content/om/room-text.json"
+      ]
     }
   ],
   "patches": [
@@ -2012,6 +2050,268 @@
       ],
       "old": "قواعد التجويد على رواية حفص عن عاصم، عبد العزيز القارئ، ص 16 — https://shamela.ws/book/11301/9",
       "new": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع، الشاطبي، أبو محمد، 1/93-94 (FC-000263:0064:002; 1173) ؛ إبراز المعاني من حرز الأماني، المقدسي، أبو شامة، 1/755 (FC-000276:0081:029)",
+      "remove": false
+    },
+    {
+      "file": "quest-data/kunuz-bank-3147.js",
+      "path": [
+        "qs",
+        266,
+        3
+      ],
+      "old": "ما هي السورة التي بدأت بنداء الله لنبيه ﷺ وهو متغطٍ بثيابه: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾؟",
+      "new": "ما السورة التي افتُتحت بنداء الله لنبيه ﷺ يأمره فيه أن يقوم الليل إلا قليلًا ويرتّل القرآن ترتيلًا؟",
+      "remove": false
+    },
+    {
+      "file": "lang/content/am/core.json",
+      "path": [
+        "items",
+        "tabarak-0014",
+        0
+      ],
+      "old": "ነቢዩ፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ በልብሳቸው ተከናንበው ሳሉ በአላህ ጥሪ የጀመረው ሱራ የትኛው ነው፦ يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ [1. አንተ ተከናናቢው ሆይ::]?",
+      "new": "አላህ ነቢዩን፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ ከጥቂቱ በስተቀር ሌሊቱን እንዲቆሙና ቁርኣንን በጥንቃቄ እንዲያነብቡ በሚያዝበት ጥሪ የተከፈተው ሱራ የትኛው ነው?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/am/room-text.json",
+      "path": [
+        "keys",
+        "h:704e56212087"
+      ],
+      "old": "ነቢዩ፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ በልብሳቸው ተከናንበው ሳሉ በአላህ ጥሪ የጀመረው ሱራ የትኛው ነው፦ يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ [1. አንተ ተከናናቢው ሆይ::]?",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/am/room-text.json",
+      "path": [
+        "keys",
+        "h:5115684123cd"
+      ],
+      "new": "አላህ ነቢዩን፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ ከጥቂቱ በስተቀር ሌሊቱን እንዲቆሙና ቁርኣንን በጥንቃቄ እንዲያነብቡ በሚያዝበት ጥሪ የተከፈተው ሱራ የትኛው ነው?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/en/core.json",
+      "path": [
+        "items",
+        "tabarak-0014",
+        0
+      ],
+      "old": "Which surah begins with Allah addressing His Prophet, peace and blessings be upon him, while he is wrapped in his clothes: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾ [O you who wraps himself [in clothing],[1778]]?",
+      "new": "Which surah opens with Allah calling His Prophet ﷺ, commanding him to pray at night except a little, and to recite the Quran slowly and distinctly?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/en/room-text.json",
+      "path": [
+        "keys",
+        "h:704e56212087"
+      ],
+      "old": "Which surah begins with Allah addressing His Prophet, peace and blessings be upon him, while he is wrapped in his clothes: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾ [O you who wraps himself [in clothing],[1778]]?",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/en/room-text.json",
+      "path": [
+        "keys",
+        "h:5115684123cd"
+      ],
+      "new": "Which surah opens with Allah calling His Prophet ﷺ, commanding him to pray at night except a little, and to recite the Quran slowly and distinctly?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/fa/core.json",
+      "path": [
+        "items",
+        "tabarak-0014",
+        0
+      ],
+      "old": "کدام سوره با خطاب الله به پیامبرش ﷺ هنگامی که خود را در جامه پیچیده بود آغاز شده است: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾ [ای جامه‌به‌خودپیچیده،]؟",
+      "new": "کدام سوره با ندای الله به پیامبرش ﷺ آغاز شد که در آن به او فرمان می‌دهد شب را جز اندکی به نماز برخیزد و قرآن را با ترتیل بخواند؟",
+      "remove": false
+    },
+    {
+      "file": "lang/content/fa/room-text.json",
+      "path": [
+        "keys",
+        "h:704e56212087"
+      ],
+      "old": "کدام سوره با خطاب الله به پیامبرش ﷺ هنگامی که خود را در جامه پیچیده بود آغاز شده است: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾ [ای جامه‌به‌خودپیچیده،]؟",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/fa/room-text.json",
+      "path": [
+        "keys",
+        "h:5115684123cd"
+      ],
+      "new": "کدام سوره با ندای الله به پیامبرش ﷺ آغاز شد که در آن به او فرمان می‌دهد شب را جز اندکی به نماز برخیزد و قرآن را با ترتیل بخواند؟",
+      "remove": false
+    },
+    {
+      "file": "lang/content/om/core.json",
+      "path": [
+        "items",
+        "tabarak-0014",
+        0
+      ],
+      "old": "Suuraan waamicha Rabbiin Nabiyyii Isaa uffata isaatiin of haguugutti godheen jalqabdu kami: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾ [Ati Yaa mammarataa!]?",
+      "new": "Suuraan waamicha Rabbiin Nabiyyii Isaatiif godhe, kan halkan xiqqoo malee akka dhaabbatuu fi Qur'aana suuta tartiibaan akka dubbisu isa ajajuun jalqabdu kami?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/om/room-text.json",
+      "path": [
+        "keys",
+        "h:704e56212087"
+      ],
+      "old": "Suuraan waamicha Rabbiin Nabiyyii Isaa uffata isaatiin of haguugutti godheen jalqabdu kami: ﴿يَـٰٓأَيُّهَا ٱلْمُزَّمِّلُ﴾ [Ati Yaa mammarataa!]?",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/om/room-text.json",
+      "path": [
+        "keys",
+        "h:5115684123cd"
+      ],
+      "new": "Suuraan waamicha Rabbiin Nabiyyii Isaatiif godhe, kan halkan xiqqoo malee akka dhaabbatuu fi Qur'aana suuta tartiibaan akka dubbisu isa ajajuun jalqabdu kami?",
+      "remove": false
+    },
+    {
+      "file": "quest-data/kunuz-bank-3147.js",
+      "path": [
+        "qs",
+        258,
+        3
+      ],
+      "old": "ما هي السورة التي تبدأ بنداء للنبي ﷺ: (يَا أَيُّهَا الْمُدَّثِّرُ)؟",
+      "new": "ما السورة التي افتُتحت بنداء الله لنبيه ﷺ يأمره فيه أن يقوم فيُنذر ويكبّر ربه ويطهّر ثيابه؟",
+      "remove": false
+    },
+    {
+      "file": "lang/content/am/core.json",
+      "path": [
+        "items",
+        "gemini2-juz-tabarak-002",
+        0
+      ],
+      "old": "ነቢዩን፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ በዚህ ጥሪ የሚጀምረው ሱራ የትኛው ነው፦ يَا أَيُّهَا الْمُدَّثِّرُ [1. አንተ (ልብስ) ደራቢው ሆይ!]?",
+      "new": "አላህ ነቢዩን፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ ተነሥተው እንዲያስጠነቅቁ፣ ጌታቸውን እንዲያልቁና ልብሳቸውን እንዲያጠሩ በሚያዝበት ጥሪ የተከፈተው ሱራ የትኛው ነው?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/am/room-text.json",
+      "path": [
+        "keys",
+        "h:8aaa4fb5d6ce"
+      ],
+      "old": "ነቢዩን፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ በዚህ ጥሪ የሚጀምረው ሱራ የትኛው ነው፦ يَا أَيُّهَا الْمُدَّثِّرُ [1. አንተ (ልብስ) ደራቢው ሆይ!]?",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/am/room-text.json",
+      "path": [
+        "keys",
+        "h:b30702cfb131"
+      ],
+      "new": "አላህ ነቢዩን፣ የአላህ እዝነትና ሰላም በእርሳቸው ላይ ይሁን፣ ተነሥተው እንዲያስጠነቅቁ፣ ጌታቸውን እንዲያልቁና ልብሳቸውን እንዲያጠሩ በሚያዝበት ጥሪ የተከፈተው ሱራ የትኛው ነው?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/en/core.json",
+      "path": [
+        "items",
+        "gemini2-juz-tabarak-002",
+        0
+      ],
+      "old": "Which surah begins by addressing the Prophet, peace and blessings be upon him: (يَا أَيُّهَا الْمُدَّثِّرُ) [O you who covers himself [with a garment],[1788]]?",
+      "new": "Which surah opens with Allah calling His Prophet ﷺ, commanding him to arise and warn, to magnify his Lord, and to purify his garments?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/en/room-text.json",
+      "path": [
+        "keys",
+        "h:8aaa4fb5d6ce"
+      ],
+      "old": "Which surah begins by addressing the Prophet, peace and blessings be upon him: (يَا أَيُّهَا الْمُدَّثِّرُ) [O you who covers himself [with a garment],[1788]]?",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/en/room-text.json",
+      "path": [
+        "keys",
+        "h:b30702cfb131"
+      ],
+      "new": "Which surah opens with Allah calling His Prophet ﷺ, commanding him to arise and warn, to magnify his Lord, and to purify his garments?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/fa/core.json",
+      "path": [
+        "items",
+        "gemini2-juz-tabarak-002",
+        0
+      ],
+      "old": "کدام سوره با خطاب به پیامبر ﷺ ﴿يَا أَيُّهَا الْمُدَّثِّرُ﴾ [ای جامه‌برسرکشیده،] آغاز می‌شود؟",
+      "new": "کدام سوره با ندای الله به پیامبرش ﷺ آغاز شد که در آن به او فرمان می‌دهد برخیزد و هشدار دهد و پروردگارش را بزرگ بدارد و جامه‌اش را پاکیزه کند؟",
+      "remove": false
+    },
+    {
+      "file": "lang/content/fa/room-text.json",
+      "path": [
+        "keys",
+        "h:8aaa4fb5d6ce"
+      ],
+      "old": "کدام سوره با خطاب به پیامبر ﷺ ﴿يَا أَيُّهَا الْمُدَّثِّرُ﴾ [ای جامه‌برسرکشیده،] آغاز می‌شود؟",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/fa/room-text.json",
+      "path": [
+        "keys",
+        "h:b30702cfb131"
+      ],
+      "new": "کدام سوره با ندای الله به پیامبرش ﷺ آغاز شد که در آن به او فرمان می‌دهد برخیزد و هشدار دهد و پروردگارش را بزرگ بدارد و جامه‌اش را پاکیزه کند؟",
+      "remove": false
+    },
+    {
+      "file": "lang/content/om/core.json",
+      "path": [
+        "items",
+        "gemini2-juz-tabarak-002",
+        0
+      ],
+      "old": "Suuraan waamicha Nabiyyii kanaan jalqabdu kami: (يَا أَيُّهَا الْمُدَّثِّرُ) [Yaa mammarataa!]?",
+      "new": "Suuraan waamicha Rabbiin Nabiyyii Isaatiif godhe, kan akka ka'ee akeekachiisu, Gooftaa isaa guddisu fi uffata isaa qulqulleessu isa ajajuun jalqabdu kami?",
+      "remove": false
+    },
+    {
+      "file": "lang/content/om/room-text.json",
+      "path": [
+        "keys",
+        "h:8aaa4fb5d6ce"
+      ],
+      "old": "Suuraan waamicha Nabiyyii kanaan jalqabdu kami: (يَا أَيُّهَا الْمُدَّثِّرُ) [Yaa mammarataa!]?",
+      "new": null,
+      "remove": true
+    },
+    {
+      "file": "lang/content/om/room-text.json",
+      "path": [
+        "keys",
+        "h:b30702cfb131"
+      ],
+      "new": "Suuraan waamicha Rabbiin Nabiyyii Isaatiif godhe, kan akka ka'ee akeekachiisu, Gooftaa isaa guddisu fi uffata isaa qulqulleessu isa ajajuun jalqabdu kami?",
       "remove": false
     }
   ]

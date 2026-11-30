@@ -10,7 +10,7 @@ const {isDeepStrictEqual} = require('node:util');
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_INPUT = path.resolve(ROOT, '../quest-review/kunuz-new-2026-10-19');
 const INPUT_SHA256 = 'f8a00ebf4c221db20244d1df6b9c44c1686bca869433a0deba30138d66af3124';
-const BANK_SHA256 = '28a209a0c869bd925844cf2ab7e5f7d41a0f03bebf7c8335a0c38033ca362522';
+const BANK_SHA256 = '58143ec36ce093e3fc0d2e51b9c2bc37bc01f311c6469f29f0acc62585a54aba';
 const geoContext = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'quest-data/kunuz-geo-index.js'), 'utf8'), geoContext);
 const GEO = geoContext.KUNUZ_GEO_INDEX;

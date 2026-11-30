@@ -27,7 +27,7 @@ vm.runInContext(fs.readFileSync(path.join(ROOT, 'quest-data/kunuz-bank-3147.js')
 const bank = box.DATA.qs, sha8 = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'quest-data/kunuz-bank-3147.js'))).digest('hex').slice(0, 8);
 // Historical translation branches are pinned to the original bank; only the approved
 // correction layer connects them to this measured current bank.
-require('assert/strict').equal(sha8, '28a209a0', 'current corrected bank');
+require('assert/strict').equal(sha8, '58143ec3', 'current corrected bank');
 const rows = new Map(bank.map((q) => [q[8], q]));
 const manifest = fs.readFileSync(path.join(ROOT, 'quest-data/kunuz-packs-manifest.js'), 'utf8');
 const report = {};
