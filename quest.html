@@ -38,31 +38,33 @@
       root.classList.remove('ezik-treasure-theme', 'kunuz-theme-pending');
       document.querySelector('.kunuz-theme-shell')?.remove();
     };
-    Promise.all([document.fonts.load('400 16px KunuzPlex'), document.fonts.load('700 16px KunuzPlex')].concat(Array.from(document.querySelectorAll('.journey-app img'), function (img) { return img.decode(); }))).then(reveal, reveal);
+    Promise.all([document.fonts.load('500 17px KunuzMarkazi', 'ك1'), document.fonts.load('800 18px KunuzKufam', 'ك1')].concat(Array.from(document.querySelectorAll('.journey-app img'), function (img) { return img.decode(); }))).then(reveal, reveal);
   } };
   timer = setTimeout(fallback, 4000);
 })();
 </script>
 <style data-kunuz-first-paint>
-.ezik-treasure-theme.kunuz-theme-pending{background:#082c38}
-.ezik-treasure-theme.kunuz-theme-pending body{margin:0!important;background:#082c38!important}
+.ezik-treasure-theme.kunuz-theme-pending{background:#fbf8f1}
+.ezik-treasure-theme.kunuz-theme-pending body{margin:0!important;background:#fbf8f1!important}
 .ezik-treasure-theme.kunuz-theme-pending body> :not(.kunuz-theme-shell):not(script):not(style):not(link){display:none!important}
-.ezik-treasure-theme.kunuz-theme-pending .kunuz-theme-shell{position:fixed;inset:0;z-index:2147483647;display:grid!important;place-items:center;background:radial-gradient(ellipse at 20% 0,#146874,transparent 65%),#082c38}
-.ezik-treasure-theme.kunuz-theme-pending .kunuz-theme-spinner{width:30px;height:30px;border:3px solid #b2d4d94d;border-top-color:#ffd36a;border-radius:50%;animation:kunuz-boot-loading .85s linear infinite}
+.ezik-treasure-theme.kunuz-theme-pending .kunuz-theme-shell{position:fixed;inset:0;z-index:2147483647;display:grid!important;place-items:center;background:#fbf8f1}
+.ezik-treasure-theme.kunuz-theme-pending .kunuz-theme-spinner{width:44px;height:44px;border:3px dashed #1e56a0;border-radius:50%;box-shadow:inset 0 0 0 6px #fbf8f1,inset 0 0 0 7px #1e56a0;animation:kunuz-boot-loading 1.6s linear infinite}
 @keyframes kunuz-boot-loading{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ezik-treasure-theme.kunuz-theme-pending .kunuz-theme-spinner{animation:none}}
 </style>
-<link rel="stylesheet" href="/quest-theme/theme.css?v=20261108-trialfix-1">
+<link rel="stylesheet" href="/quest-theme/theme.css?v=20261130-album-1">
 <link rel="stylesheet" href="/hanna-laha/assets/iap-bridge-v1.css?v=20261023-iapf">
-<link rel="preload" href="/quest-theme/assets/regular.ttf?v=20261020-flash4" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="/quest-theme/assets/bold.ttf?v=20261020-flash4" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/quest-theme/assets/kufam-arabic-wght-normal.woff2?v=20261130-album-1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/quest-theme/assets/kufam-latin-wght-normal.woff2?v=20261130-album-1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/quest-theme/assets/markazi-text-arabic-wght-normal.woff2?v=20261130-album-1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/quest-theme/assets/markazi-text-latin-wght-normal.woff2?v=20261130-album-1" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/quest-theme/motion-kit.js?v=20261022-roomsfix2" as="script">
-<link rel="preload" href="/quest-theme/icons.js?v=20261026-kfix6" as="script">
+<link rel="preload" href="/quest-theme/icons.js?v=20261130-album-1" as="script">
 <link rel="preload" href="/quest-theme/model.js?v=20261113-kfx-1" as="script">
 <link rel="preload" href="/quest-theme/journey.js?v=20261113-kfx-1" as="script">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#082c38">
+<meta name="theme-color" content="#3a78be">
 <title>عزك — كنوز المعرفة</title>
 <style>
 :root{
@@ -97,7 +99,7 @@ body{color:var(--ink);font-family:var(--hd);font-size:16px;line-height:1.75;min-
 </style>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script src="/quest-theme/motion-kit.js?v=20261022-roomsfix2"></script>
-<script src="/quest-theme/icons.js?v=20261026-kfix6"></script>
+<script src="/quest-theme/icons.js?v=20261130-album-1"></script>
 <script src="/quest-theme/model.js?v=20261113-kfx-1"></script>
 <script src="/iap-pending.js?v=20261023-iapf"></script>
 <script src="/hanna-laha/assets/iap-bridge-v1.js?v=20261108-trialfix-1"></script>

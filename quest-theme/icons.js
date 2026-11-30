@@ -1,28 +1,48 @@
-/* Icons from the supplied Treasure Journey reference; distinct gradient IDs per render. */
+/* Album icons for Kunuz: engraved line drawings in one blue ink, no gradients, no beings with a soul.
+   UI icons are 24-unit strokes; team symbols are postmark outlines; category and game emblems are
+   100-unit engravings whose ink, paper and line weights come from theme.css (.kz-em). */
 (function(global){
-const paths={
- compass:`<circle cx="50" cy="51" r="38" fill="#6044a2"/><circle cx="50" cy="47" r="38" fill="url(#g)" stroke="#fff1c3" stroke-width="3"/><circle cx="50" cy="47" r="28" fill="#6059a5" stroke="#fff1c3" stroke-width="2"/><path d="M65 28L56 56L34 68L43 39Z" fill="#fff1d4"/><path d="M65 28L56 56L43 39Z" fill="#f48d6c"/><circle cx="50" cy="47" r="5" fill="#ffcf6d"/>`,
- cards:`<rect x="21" y="23" width="52" height="66" rx="13" transform="rotate(-16 40 50)" fill="#7c3d43" stroke="#faab81" stroke-width="3"/><rect x="32" y="10" width="52" height="70" rx="13" transform="rotate(10 60 40)" fill="url(#g)" stroke="#fff1c3" stroke-width="3"/><path d="M44 31H70M44 44H64M44 57H59" stroke="#a76e43" stroke-width="5" stroke-linecap="round"/>`,
- bolt:`<path d="M53 9L22 56H45L40 92L81 40H56L65 9Z" fill="#9b6225" transform="translate(0 5)"/><path d="M53 9L22 56H45L40 92L81 40H56L65 9Z" fill="url(#g)" stroke="#fff2bb" stroke-width="3"/>`,
- medal:`<path d="M24 52L20 94L46 77L65 94L72 51Z" fill="#39aaab"/><circle cx="48" cy="40" r="32" fill="url(#g)" stroke="#fff0bd" stroke-width="3"/><path d="M48 20L54 32L68 34L58 44L60 58L48 51L35 58L38 44L28 34L42 32Z" fill="#b27b31"/>`,
- map:`<path d="M12 25L37 15L65 26L89 16V77L64 88L37 77L12 88Z" fill="#84d9ca" stroke="currentColor" stroke-width="5"/><path d="M37 15V77M65 26V88" stroke="#278c90" stroke-width="3"/><path d="M27 55Q54 30 76 59" stroke="#fff4c7" stroke-width="4" stroke-dasharray="6 6" fill="none"/>`,
- home:`<path d="M13 46L50 14L87 46V87H60V61H40V87H15Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>`,
- planet:`<circle cx="50" cy="49" r="30" fill="url(#p)"/><ellipse cx="50" cy="50" rx="47" ry="12" transform="rotate(-25 50 50)" fill="none" stroke="#ffeab4" stroke-width="6"/><circle cx="39" cy="35" r="7" fill="#e6846d"/><circle cx="60" cy="53" r="8" fill="#c9615c"/><circle cx="51" cy="67" r="4" fill="#efb29b"/>`,
- book:`<path d="M12 22Q33 14 50 26Q68 14 88 22V79Q66 70 50 82Q32 70 12 79Z" fill="#fff1bd" stroke="#e3bb65" stroke-width="4"/><path d="M50 26V82M23 36H39M62 36H78M23 49H39M62 49H78" stroke="#9b8054" stroke-width="3"/>`,
- flask:`<path d="M35 12H65M40 14V43L17 78Q12 90 28 90H73Q88 90 81 78L59 43V14" fill="none" stroke="#b8ffe9" stroke-width="7" stroke-linecap="round"/><path d="M30 61H70L82 82Q83 86 73 86H28Q18 86 21 81Z" fill="#58d3ba"/><circle cx="49" cy="70" r="5" fill="#eeffe2"/>`,
- wave:`<path d="M8 62Q30 80 45 54Q62 14 83 36Q64 30 65 48Q74 60 92 54Q89 82 58 84Q30 88 8 73Z" fill="#a7f3ed" stroke="#d8fff6" stroke-width="3"/>`,
- sun:`<circle cx="50" cy="50" r="24" fill="#ffe9a7"/><path d="M50 5V16M50 84V95M5 50H16M84 50H95M18 18L26 26M74 74L82 82M18 82L26 74M74 26L82 18" stroke="#ffe9a7" stroke-width="7" stroke-linecap="round"/>`
-};let uid=0;function icon(k){let id=++uid;return `<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none"><defs><linearGradient id="kunuz-icon-g${id}" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff4bd"/><stop offset=".55" stop-color="#ffcd73"/><stop offset="1" stop-color="#dba044"/></linearGradient><linearGradient id="kunuz-icon-p${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd1ac"/><stop offset=".6" stop-color="#ed956f"/><stop offset="1" stop-color="#a64a61"/></linearGradient></defs>${(paths[k]||paths.compass).replaceAll('url(#g)',`url(#kunuz-icon-g${id})`).replaceAll('url(#p)',`url(#kunuz-icon-p${id})`)}</svg>`}
-
-const shapes = [
- '<path d="M50 4 95 50 50 96 5 50Z"/>',
- '<path d="M50 5 96 91H4Z"/>',
- '<circle cx="50" cy="50" r="42"/>',
- '<rect x="9" y="9" width="82" height="82" rx="8"/>',
- '<path d="m50 3 14 30 33 5-24 23 6 34-29-16-29 16 6-34L3 38l33-5Z"/>',
- '<path d="M35 4h30v31h31v30H65v31H35V65H4V35h31Z"/>'
+const ui={
+ compass:'<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z"/><circle cx="12" cy="12" r="1"/>',
+ cards:'<rect x="4.2" y="6.6" width="9.6" height="13" rx="1" transform="rotate(-8 9 13)"/><rect x="10" y="4.5" width="9.8" height="13.2" rx="1"/><path d="M12.8 8.6h4.2M12.8 11.2h3"/>',
+ bolt:'<path d="M13.2 3 6 13.2h5.1L10.2 21l7.3-10.4h-5.2L13.2 3Z"/>',
+ medal:'<circle cx="12" cy="9" r="5.6"/><path d="M8.9 13.8 7.2 21l4.8-2.4 4.8 2.4-1.7-7.2"/><path d="m12 6.3.9 1.8 2 .3-1.5 1.4.4 2-1.8-.9-1.8.9.4-2-1.5-1.4 2-.3Z"/>',
+ map:'<path d="M3.5 6.6 9 4.6l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z"/><path d="M9 4.6v13M15 6.6v13"/>',
+ home:'<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10.2 19v-5h3.6v5"/>',
+ planet:'<circle cx="12" cy="12" r="5.4"/><ellipse cx="12" cy="12" rx="10" ry="3.2" transform="rotate(-20 12 12)"/>',
+ book:'<path d="M3.5 5.6q4.2-1.6 8.5 1 4.3-2.6 8.5-1v13q-4.2-1.6-8.5 1-4.3-2.6-8.5-1Z"/><path d="M12 6.6v13"/>',
+ flask:'<path d="M9 3.5h6M10 4v6l-5 8.5q-1 2 1.2 2h11.6q2.2 0 1.2-2L14 10V4"/><path d="M7.4 15h9.2"/>',
+ wave:'<path d="M3 9q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 14q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 19q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0"/>',
+ sun:'<circle cx="12" cy="12" r="4.4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+ back:'<path d="M15 5 8 12l7 7"/>',
+ go:'<path d="m9 5 7 7-7 7"/>',
+ sound:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4Z"/><path d="M15.5 9q2.5 3 0 6M18 7q4.5 5 0 10"/>',
+ muted:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4Z"/><path d="m15.5 9.5 5 5m0-5-5 5"/>',
+ close:'<path d="m6.5 6.5 11 11m0-11-11 11"/>'
+};
+const game={
+ "board": "<polygon class=\"kz-k\" points=\"20,16 28,9 84,9 76,16\"/><polygon class=\"kz-k\" points=\"76,16 84,9 84,82 76,89\"/><path class=\"kz-t\" d=\"M79 14V85M81.6 12V83\"/><rect class=\"kz-k\" x=\"20\" y=\"16\" width=\"56\" height=\"73\" rx=\"1.5\"/><rect class=\"kz-k\" x=\"24\" y=\"20\" width=\"22\" height=\"20\"/><rect class=\"kz-k\" x=\"50\" y=\"20\" width=\"22\" height=\"20\"/><rect class=\"kz-k\" x=\"24\" y=\"44\" width=\"22\" height=\"20\"/><rect class=\"kz-k\" x=\"50\" y=\"44\" width=\"22\" height=\"20\"/><rect class=\"kz-k\" x=\"24\" y=\"68\" width=\"22\" height=\"17\"/><rect class=\"kz-k\" x=\"50\" y=\"68\" width=\"22\" height=\"17\"/><path class=\"kz-t\" d=\"M30 25h10v5H30zM56 25h10v5H56zM30 49h10v5H30zM56 49h10v5H56zM30 72h10v4.5H30zM56 72h10v4.5H56z\"/><circle class=\"kz-f\" cx=\"35\" cy=\"35\" r=\"1.8\"/><circle class=\"kz-f\" cx=\"61\" cy=\"35\" r=\"1.8\"/><circle class=\"kz-f\" cx=\"35\" cy=\"59\" r=\"1.8\"/><circle class=\"kz-f\" cx=\"61\" cy=\"59\" r=\"1.8\"/><circle class=\"kz-f\" cx=\"35\" cy=\"80.5\" r=\"1.8\"/><circle class=\"kz-f\" cx=\"61\" cy=\"80.5\" r=\"1.8\"/><path class=\"kz-t\" d=\"M14 93H90\"/>",
+ "hanna": "<path class=\"kz-s kz-s3\" d=\"M66 42Q84 45 82 60Q80 72 69 77\"/><path class=\"kz-k\" d=\"M33 58Q22 54 16 41L12 32L16.5 31L20.5 39.5Q26 49.5 34.5 52Z\"/><path class=\"kz-k\" d=\"M42 30L44 44Q30 52 30 68Q30 86 50 86Q70 86 70 68Q70 52 56 44L58 30Z\"/><rect class=\"kz-k\" x=\"34\" y=\"86\" width=\"32\" height=\"4.5\" rx=\"1.5\"/><rect class=\"kz-k\" x=\"38\" y=\"26\" width=\"24\" height=\"4.5\" rx=\"1.5\"/><path class=\"kz-k\" d=\"M41 26Q41 16 50 16Q59 16 59 26Z\"/><path class=\"kz-k\" d=\"M50 5L53 16H47Z\"/><path class=\"kz-t\" d=\"M44.6 38H55.4M32.4 62H67.6M31 70H69M59.5 52Q65.5 61 64 80M63 55Q67.5 63 66.5 77\"/>",
+ "test": "<polygon class=\"kz-k\" points=\"63.2,57.6 88.8,83.2 83.2,88.8 57.6,63.2\"/><path class=\"kz-t\" d=\"M72.8 67.2L67.2 72.8M78.8 73.2L73.2 78.8M84.8 79.2L79.2 84.8\"/><circle class=\"kz-k\" cx=\"42\" cy=\"42\" r=\"26\"/><circle class=\"kz-s\" cx=\"42\" cy=\"42\" r=\"21\"/><path class=\"kz-s\" d=\"M28 32H28.6A2.4 2.4 0 0 0 33.4 32H35.6A2.4 2.4 0 0 0 40.4 32H42.6A2.4 2.4 0 0 0 47.4 32H48V33.6A2.4 2.4 0 0 0 48 38.4V40.6A2.4 2.4 0 0 0 48 45.4V47.6A2.4 2.4 0 0 0 48 52.4V56\"/><path class=\"kz-t\" d=\"M30 38H44M30 42H44M30 46H44M30 50H44M30 54H44\"/>",
+ "ghaws": "<path class=\"kz-k\" d=\"M16 58Q20 26 50 22Q80 26 84 58Q50 48 16 58Z\"/><path class=\"kz-t\" d=\"M26 51Q30 35 46 27M38 47Q40 35 48 26M62 47Q60 35 52 26M74 51Q70 35 54 27M50 46V24\"/><path class=\"kz-k\" d=\"M14 62Q18 86 50 88Q82 86 86 62Q50 72 14 62Z\"/><path class=\"kz-t\" d=\"M24 67Q30 80 44 86M36 70Q40 80 48 87M64 70Q60 80 52 87M76 67Q70 80 56 86\"/><circle class=\"kz-k\" cx=\"50\" cy=\"63\" r=\"10\"/><path class=\"kz-t\" d=\"M55.5 56A9 9 0 0 1 56.5 70.5M58 58.5A7.5 7.5 0 0 1 58 68\"/>",
+ "harb": "<path class=\"kz-s\" d=\"M62 62V18\"/><path class=\"kz-k\" d=\"M62 18L88 25L62 32Z\"/><path class=\"kz-t\" d=\"M65 22.5L80 25\"/><path class=\"kz-s\" d=\"M33 64Q36 50 31 37\"/><path class=\"kz-s\" d=\"M31 37Q21 32 14 39M31 37Q24 27 17 26M31 37Q35 27 44 25M31 37Q42 33 48 40\"/><path class=\"kz-k\" d=\"M10 78Q28 58 50 60Q72 58 90 78Z\"/><path class=\"kz-t\" d=\"M22 72Q38 65 52 67M30 76Q46 70 66 72M60 66Q70 68 78 73\"/><path class=\"kz-s\" d=\"M2 84Q8 81 14 84T26 84T38 84T50 84T62 84T74 84T86 84T98 84\"/><path class=\"kz-t\" d=\"M10 90Q16 87 22 90T34 90T46 90T58 90T70 90T82 90T94 90\"/>"
+};
+const dirx=new Set(['back','go']);
+function icon(k){
+ if(k&&k.startsWith('game:')){const art=game[k.slice(5)]||game.board;return '<svg viewBox="0 0 100 100" width="100%" height="100%" class="kz-em" aria-hidden="true">'+art+'</svg>';}
+ return '<svg viewBox="0 0 24 24" width="100%" height="100%" class="kz-ico'+(dirx.has(k)?' kz-dirx':'')+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ui[k]||ui.compass)+'</svg>';
+}
+// Six team postmarks in the old shape order (diamond, triangle, circle, square, star, cross), drawn as
+// a dashed cancellation outline around a thin inner line, in the 100-unit box the island map scales.
+const marks = [
+ ['<path d="M50 5 95 50 50 95 5 50Z"/>','<path d="M50 18 82 50 50 82 18 50Z"/>'],
+ ['<path d="M50 6 96 88H4Z"/>','<path d="M50 25 80 78H20Z"/>'],
+ ['<circle cx="50" cy="50" r="43"/>','<circle cx="50" cy="50" r="33"/>'],
+ ['<rect x="8" y="8" width="84" height="84" rx="18"/>','<rect x="18" y="18" width="64" height="64" rx="12"/>'],
+ ['<path d="m50 4 13.5 29.5 32 3.6-23.9 21.7 6.8 31.6L50 74.2 21.6 90.4l6.8-31.6L4.5 37.1l32-3.6Z"/>','<path d="m50 22 8.6 18.6 20.2 2.3-15.1 13.7 4.3 19.9L50 66.3 32 76.5l4.3-19.9-15.1-13.7 20.2-2.3Z"/>'],
+ ['<path d="M34 5h32v29h29v32H66v29H34V66H5V34h29Z"/>','<path d="M43 15h14v28h28v14H57v28H43V57H15V43h28Z"/>']
 ];
-function symbol(i) { return '<svg viewBox="0 0 100 100" aria-hidden="true">' + shapes[i % shapes.length] + '</svg>'; }
+function symbol(i) { const m = marks[((i % marks.length) + marks.length) % marks.length]; return '<svg viewBox="0 0 100 100" class="kz-mark" aria-hidden="true"><g class="kz-pm">' + m[0] + '</g><g class="kz-pm2">' + m[1] + '</g></svg>'; }
 // Every category has a different main silhouette tied to its meaning. Objects,
 // buildings and abstract marks only: no people, animals, faces or plants.
 const categoryArt = {
@@ -82,7 +102,7 @@ const categoryArt = {
  'map-quiz': '<path d="m10 26 25-10 29 11 26-11v61L64 88 35 77 10 88ZM35 16v61M64 27v61"/><path d="M65 43q0 13-15 26-15-13-15-26a15 15 0 0 1 30 0Z"/><circle cx="50" cy="43" r="5"/>',
  'emoji-quiz': '<path d="M12 16h76v57H49L29 90V73H12Z"/><path d="m33 28 8 13-8 13-8-13ZM57 32h18v18H57ZM33 62h40"/>',
  'landmark-draw': '<path d="M15 84V32h15v52M70 84V32h15v52M10 32l13-19 12 19M65 32l13-19 12 19M30 62q20-28 40 0M10 84h80M38 72h24M10 9v12M10 9h12M90 9H78M90 9v12"/>',
- silhouette: '<path d="M58 69 31 42a18 18 0 1 1 14-14l27 27-5 5 9 9-9 9-9-9Z" fill="#143b45"/><circle cx="26" cy="23" r="6"/><path d="m43 86 32-5 17 7-32 5Z" fill="#dba044"/>',
+ silhouette: '<path d="M58 69 31 42a18 18 0 1 1 14-14l27 27-5 5 9 9-9 9-9-9Z" class="kz-f"/><circle cx="26" cy="23" r="6"/><path d="m43 86 32-5 17 7-32 5Z" class="kz-f2"/>',
  'pattern-iq': '<rect x="12" y="12" width="25" height="25" rx="3"/><circle cx="70" cy="24" r="14"/><path d="m24 53 15 30H9ZM55 57h30v30H55ZM45 17v66M13 46h72"/>',
  'kuwait-places': '<path d="M27 90V20M59 90V13M81 90V37M10 90h81M22 15l5-9 5 9M54 8l5-7 5 7"/><circle cx="27" cy="48" r="13"/><circle cx="59" cy="36" r="15"/><circle cx="59" cy="65" r="9"/>',
  'gulf-cuisine': '<path d="M39 29h25v12q12 17 9 34-10 17-37 8-10-6-6-24L14 35l-7 5 20 32M64 35q27-9 22 13T73 66M40 29l12-15 11 15M45 12h12M48 8h6"/><path d="M6 77h13v14H6Z"/>',
@@ -93,18 +113,19 @@ const categoryArt = {
  'physics-chemistry': '<path d="M18 13h24M24 13v27L9 70q-5 10 7 10h29q11 0 6-10L36 40V13M16 60h29M55 30h12V15h20v15M55 30v37h32V54M63 67v18M78 67v18M59 85h23"/><path d="m76 35-9 11h9l-3 10 12-14h-9Z"/>',
  etiquette: '<path d="M8 69h84M14 75h72l-8 11H22ZM25 62V27h23v35ZM23 27h28M55 62V16h19v30q16-1 15 8t-15 8M55 28h19M58 10h14"/>',
  'gulf-history': '<path d="M12 85V41h20v44M68 85V41h20v44M32 85V56h36v29M9 41v-9h8v9h9v-9h8v9M66 41v-9h8v9h9v-9h8v9M43 85V70h14v15M50 56V13h25l-8 8 8 8H50"/>',
- 'historical-events': '<image href="/quest-theme/assets/tile-historical-events.svg?v=20261026-kfix6" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>',
- 'landmark-photos': '<image href="/quest-theme/assets/tile-landmark-photos.svg?v=20261026-kfix6" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>',
+ 'historical-events': '<circle cx="50" cy="36" r="21"/><path d="M50 23v14l10 6M10 76h80"/><circle cx="24" cy="76" r="7"/><circle cx="50" cy="76" r="7"/><circle cx="76" cy="76" r="7"/>',
+ 'landmark-photos': '<path d="M6 88 32 46l13 17 17-25 32 50Z"/><path d="M37 88V73a13 13 0 0 1 26 0v15"/><circle cx="77" cy="20" r="8"/><path d="M14 88h72"/>',
  'fmt-proverb-cloze': '<path d="M12 22h76v24H12ZM12 59h27v24H12ZM49 59h39v24H49M22 33h45M22 71h8M60 71h16M74 53v-3"/><path d="m46 48 4 7 4-7"/>',
  'fmt-missing-letter': '<rect x="8" y="27" width="23" height="42" rx="3"/><rect x="69" y="27" width="23" height="42" rx="3"/><path d="M40 27h20M40 69h20M40 35v8m20-8v8M40 53v8m20-8v8M15 40h9M76 55h9M42 87l5-13h9l5 13Z"/>',
  'fmt-scramble': '<path d="m12 22 23-8 8 23-23 8ZM64 14l23 8-8 23-23-8ZM20 59h24v24H20ZM60 60l24-6 6 24-24 6ZM14 50q30 11 70-2M74 42l10 6-7 9"/>',
  'fmt-connection': '<rect x="8" y="10" width="28" height="23" rx="4"/><rect x="64" y="10" width="28" height="23" rx="4"/><rect x="36" y="69" width="28" height="23" rx="4"/><path d="m23 33 20 20M77 33 57 53M50 58v11M16 20h12M72 20h12M43 80h14"/><circle cx="50" cy="52" r="10"/>',
  'fmt-sequence': '<path d="M10 87V69h22V49h22V29h22V11h14M10 87h80M17 58l12-13 18-5 20-23M57 17h10v10"/>'
 };
-for (const [slug, art] of Object.entries(categoryArt)) paths['category:' + slug] = '<g stroke="#fff1c3" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="url(#g)">' + art + '</g>';
+const fallbackArt = '<rect x="18" y="14" width="64" height="72" rx="3"/><path d="M28 30h44M28 44h44M28 58h30"/><circle cx="66" cy="70" r="8"/>';
+// A slug without a drawing (a pack added later) gets the plain album emblem instead of an error.
 function category(slug) {
- if (!Object.hasOwn(categoryArt, slug)) throw new Error('Missing category icon: ' + slug);
- return icon('category:' + slug);
+ const art = Object.hasOwn(categoryArt, slug) ? categoryArt[slug] : fallbackArt;
+ return '<svg viewBox="0 0 100 100" width="100%" height="100%" class="kz-em" aria-hidden="true"><g class="kz-k">' + art + '</g></svg>';
 }
 global.KunuzIcons = Object.freeze({ icon, symbol, category });
 
