@@ -1,5 +1,6 @@
-/* Scoped to a visual question; empty-manifest pages keep their measured layout. */
-.kzv{--kv-ink:#123b55;--kv-bg:#edf6fc;--kv-land:#fff;--kv-line:#557589;--kv-hit:#176591;color:var(--kv-ink);background:var(--kv-bg);border-radius:12px;height:112px;max-width:100%;margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden;flex:none;box-sizing:border-box}
+/* Scoped to a visual question; empty-manifest pages keep their measured layout.
+   Album look (2026-11-30): every visual sits in the engraved double frame of the stamp album. */
+.kzv{--kv-ink:#16324f;--kv-bg:#f3f8fc;--kv-land:#ffffff;--kv-line:#5a7a99;--kv-hit:#1e56a0;color:var(--kv-ink);background:var(--kv-bg);border-radius:0;box-shadow:inset 0 0 0 1.5px #1e56a0,inset 0 0 0 5px var(--kv-bg),inset 0 0 0 6px rgba(30,86,160,.35);height:112px;max-width:100%;margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden;flex:none;box-sizing:border-box}
 .kzv[hidden]{display:none}
 .kzv>svg{display:block;width:100%;height:100%;max-width:100%}
 .kzv-svg>svg{width:160px;fill:none;stroke:currentColor;stroke-width:2}
@@ -17,13 +18,13 @@
 .kzv-photo-frame img{display:block;width:100%;height:100%;object-fit:contain;opacity:0;transition:none}
 .kzv-mask{position:absolute;background:#123b55;border:1px solid #edf6fc;box-sizing:border-box}
 .kzv-revealed .kzv-mask{visibility:hidden}
-.kzv-question .kzv-choice{min-width:44px;min-height:48px;display:flex;align-items:center;justify-content:center;padding:2px 8px;color:#123b55;background:#fff}
+.kzv-question .kzv-choice{min-width:44px;min-height:48px;display:flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:0;box-shadow:inset 0 0 0 1px rgba(30,86,160,.35);color:#123b55;background:#fff}
 .kzv-choice svg,.kzv-choice-button svg{width:56px;height:48px;display:block;flex:none}
-.kzv-choice-button{font:inherit;display:flex;align-items:center;justify-content:center;width:100%;min-width:44px;min-height:48px;background:inherit;color:inherit;border:0;border-radius:8px;cursor:pointer}
+.kzv-choice-button{font:inherit;display:flex;align-items:center;justify-content:center;width:100%;min-width:44px;min-height:48px;background:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 .kzv-choice-button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
-.kzv-question .kzv-choice:focus-visible,.kzv-choice-button:focus-visible{outline:3px solid #176591;outline-offset:2px}
-.kzv-question .kzv-choice.right{color:#064e47;background:#e3f5f2}
-.kzv-question .kzv-choice.wrong{color:#7a2335;background:#fbecee}
+.kzv-question .kzv-choice:focus-visible,.kzv-choice-button:focus-visible{outline:3px solid #1e56a0;outline-offset:2px}
+.kzv-question .kzv-choice.right{color:#1f5c40;background:#e6f3ec;box-shadow:inset 0 0 0 2px #2e7a55}
+.kzv-question .kzv-choice.wrong{color:#9a2f1f;background:#fbecea;box-shadow:inset 0 0 0 2px #c8432e}
 .kzv-question .panel .kzv-choice::before,.kzv-question #ops .kzv-choice .mk{display:none}
 .kzv-question #opts,.kzv-question #ops{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .kzv-question #ops .islet{display:none}
