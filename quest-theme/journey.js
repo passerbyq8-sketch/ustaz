@@ -1466,7 +1466,8 @@
     else if (action === 'hanna-judge') judgeHanna(+el.dataset.team, el.dataset.right === 'true');
     else if (action === 'shell') openDiveShell(+el.dataset.cat);
     else if (action === 'dive-next') diveContinue();
-    else if (action === 'dive-bank') diveBank();
+    // S5 (owner item 7): leaving the dive with the haul asks first; only yes banks.
+    else if (action === 'dive-bank') askDialog('تطلعون بحصيلتكم؟', diveBank, () => {}, { yes: 'نعم، نطلع', no: 'لا، نكمل' });
     else if (action === 'dive-begin') startDive();
     else if (action === 'dive-light' && q && global.S.tools.light && shownOptions(q) && !q.settled) { const data = questionText(q); global.S.tools.light = false; Model.shuffle(data[4].map((_, i) => i).filter(i => i !== data[5])).slice(0, Math.min(2, data[4].length - 2)).forEach(i => q.burned.add(i)); render(); }
     else if (action === 'dive-hint' && q && global.S.tools.nokh && !global.nokhBlind() && !q.settled) { global.S.tools.nokh = false; q.hint = global.nokhChar(questionText(q)); render(); }
