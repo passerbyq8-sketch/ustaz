@@ -1057,7 +1057,10 @@
     M.running = false; clearTimer();
     const rank = game === 'board' ? global.BE.rank(M.g) : game === 'test' ? global.TE.rank(M.g) : Model.rank(M.teams);
     M.result = { title: rank.winners.length > 1 ? 'تعادل بين ' + rank.winners.map(i => '«' + M.teams[i].n + '»').join(' و') : 'الفائز «' + M.teams[rank.winners[0]].n + '»', rows: rank.order.map(i => ({ index: i, score: M.teams[i].score })) };
-    setStage('results', 4, game === 'test'); sound('success');
+    // F4: the quiz result replaces the finished question's history entry instead of pushing over it, so
+    // Android back from the result goes to the quiz setup like the header back button. The entry keeps
+    // its depth (step 3): resetQuiz() rewinds by history.state.step.
+    setStage('results', 4); if (game === 'test') history.replaceState({ journey: true, step: 3, quiz: true, stage: 'results' }, ''); sound('success');
   }
   function hannaLock(manual, advance = true) {
     const q = M.question; if (!q || q.beat || !q.confidence || !manual && q.selected === null || q.submissions[q.activeTeam]) return;
