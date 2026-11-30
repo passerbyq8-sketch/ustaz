@@ -463,10 +463,12 @@
     if (!q.answerRevealed) return '';
     return '<div class="j-explanation" data-explanation></div>';
   }
+  // S1 (owner item 7): the timer and the reveal / award row form one footer (.j-q-foot) that theme.css pins to the bottom
+  // of the sheet; the note (a room's team answers in board rooms) and the explanation stay above it, in the sheet.
   function boardQuestion() {
     const q = M.question;
-    return '<div class="j-modal" role="dialog" aria-modal="true" aria-label="سؤال الفئة"><div class="j-modal-frame">' + header() + '<div class="j-paper" data-motion="board">' + (q.slotIndex !== undefined ? '<div class="j-q-stamp" data-tier="' + Math.max(1, Math.min(3, Math.round(M.slots[q.slotIndex].pts / 200))) + '" aria-hidden="true"><span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(questionText(q)[0]) + '<b>' + ar(M.slots[q.slotIndex].pts) + '</b></span></span></span></div>' : '') + meta(q) + '<h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + answers(q, true) + timerMarkup(q) + '<p class="j-muted">تشاوروا… والقرار لكم</p>' +
-      (q.answerRevealed ? explanation(q) + '<div class="j-actions">' + M.teams.map((t, i) => button(sym(t.symbol) + esc(t.n), 'award', 'j-btn j-teal', 'data-team="' + i + '" data-team-color="' + i + '"')).join('') + button('ولا أحد', 'award', 'j-secondary', 'data-team="-1"') + '</div>' : '<div class="j-actions">' + optionsButton(q) + button('إظهار الإجابة', 'reveal-answer', 'j-btn j-teal') + '</div>') + '</div></div></div>';
+    return '<div class="j-modal" role="dialog" aria-modal="true" aria-label="سؤال الفئة"><div class="j-modal-frame">' + header() + '<div class="j-paper" data-motion="board">' + (q.slotIndex !== undefined ? '<div class="j-q-stamp" data-tier="' + Math.max(1, Math.min(3, Math.round(M.slots[q.slotIndex].pts / 200))) + '" aria-hidden="true"><span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(questionText(q)[0]) + '<b>' + ar(M.slots[q.slotIndex].pts) + '</b></span></span></span></div>' : '') + meta(q) + '<h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + answers(q, true) + '<p class="j-muted">تشاوروا… والقرار لكم</p>' +
+      (q.answerRevealed ? explanation(q) : '') + '<div class="j-q-foot">' + timerMarkup(q) + (q.answerRevealed ? '<div class="j-actions">' + M.teams.map((t, i) => button(sym(t.symbol) + esc(t.n), 'award', 'j-btn j-teal', 'data-team="' + i + '" data-team-color="' + i + '"')).join('') + button('ولا أحد', 'award', 'j-secondary', 'data-team="-1"') + '</div>' : '<div class="j-actions">' + optionsButton(q) + button('إظهار الإجابة', 'reveal-answer', 'j-btn j-teal') + '</div>') + '</div></div></div></div>';
   }
   function quizStart() {
     return '<section class="j-quiz-setup"><h1 class="j-heading">جهّزوا الاختبار</h1><p class="j-lead">اختاروا الوقت وعدد الأسئلة وطريقة الإجابة.</p>' +

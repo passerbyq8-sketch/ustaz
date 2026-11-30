@@ -211,6 +211,11 @@
 .ezik-treasure-theme .j-timer{height:8px;background:#d4e6f4;overflow:hidden;margin:16px 0 6px}
 .ezik-treasure-theme .j-timer>i{display:block;height:100%;width:100%;background:#1e56a0;transition:width .1s linear}
 .ezik-treasure-theme .j-timer-text{font:700 14px/1.5 var(--k-display);color:#3f6388;text-align:end;min-height:21px}
+/* S1 (owner item 7): on a long board question the timer and the reveal / award row stay pinned at the bottom of the
+   question sheet, on the paper; at the end of the sheet they rest below the last option. Not while a photo prepares. */
+.ezik-treasure-theme .journey-app[data-stage=board-question] .j-q-foot{position:sticky;bottom:0;z-index:1;margin-inline:-12px;padding:2px 12px 0;background:#fff;box-shadow:0 -1px 0 rgba(30,86,160,.2)}
+.ezik-treasure-theme .journey-app[data-stage=board-question] .j-q-foot .j-actions{margin-top:10px}
+.ezik-treasure-theme .journey-app.kzv-photo-preparing .j-q-foot{position:static}
 .ezik-treasure-theme .j-verdict{display:block;width:fit-content;max-width:100%;margin:16px auto;padding:6px 16px 8px;color:#2e7a55;background:rgba(255,255,255,.7);font:800 20px/1.4 var(--k-display);text-align:center;border:3px double #2e7a55;outline:1.5px solid #2e7a55;outline-offset:3px;transform:rotate(-3deg);animation:kz-thump .26s cubic-bezier(.3,1.4,.5,1) both}
 .ezik-treasure-theme .j-verdict.j-no{color:#c8432e;border:4px double #c8432e;outline:0;transform:rotate(3deg)}
 /* F5: a team with no locked answer, or one awaiting judgement, gets the muted ink, never the right-answer green. */
