@@ -32,16 +32,22 @@
   const entryHistory = hasRooms ? history.state : null;
   const names = { hub: 'كنوز المعرفة', ghaws: 'الغوص', harb: 'حرب الجزر', test: 'اختبر معلوماتك', board: 'تحدّي الفئات', hanna: 'حنّا لها' };
   const limits = { ghaws: [1, 6], harb: [2, 4], test: [1, 4], board: [2, 4], hanna: [2, 10] };
-  const colors = ['#2482a4', '#cb785e', '#7b66c7', '#25856c', '#aa791e', '#b34b81', '#397889', '#88633e', '#555aa0', '#718047', '#a54347', '#715b89'];
+  // Album inks, one per team in the old hue order (the room colour names below map by index): each
+  // reads at 4.5:1 or more on white, and none is the right green #2e7a55 or the wrong red #c8432e.
+  const colors = ['#1e56a0', '#8e4b12', '#7b4ba3', '#0f6e6e', '#8a5d00', '#9b2f5e', '#00607a', '#6b4f2a', '#2a3f8f', '#5b6316', '#434b57', '#7a3e78'];
   const defaults = ['الموج', 'الشروق', 'الأفق', 'المدى', 'النور', 'الندى', 'الذهب', 'الفضة', 'السحاب', 'الواحة', 'المرسى', 'الشاطئ'];
   // Shipped Hanna LIMITS accepts 4–6 ASCII digits; its automatic draw is 4 digits.
   const roomCodeLimits = { min: 4, max: 6, random: 4 };
   const roomDigits = value => String(value).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, '');
   const catColors = ['#2a8e84', '#628c6b', '#437e9f', '#98714d', '#8c6f9d', '#b46c54'];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ar = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  // Album decision 1 (2026-11-28): an Arabic reader sees Western digits 123 in every Kunuz UI number,
+  // including Arabic-Indic digits written in a UI string. A translated UI (its table matches the
+  // Arabic-Indic text) keeps its language's numerals exactly as before. Bank text never passes here.
+  const westernDigits = !global.KunuzQuestLang;
+  const ar = n => westernDigits ? String(n).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))) : String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   // D3 QUESTION DISPLAY START: the app's declared numerals; bank text and scores are untouched.
-  var KZ_QUESTION_NUMERALS = {"ar":"arab","en":"latn","fa":"arabext","fr":"latn","id":"latn","ur":"latn","bn":"beng","tr":"latn","ha":"latn","ms":"latn","sw":"latn","ru":"latn","zh":"latn","es":"latn","pt":"latn","de":"latn","hi":"latn","so":"latn","ps":"arabext","ku":"arab","uz":"latn","am":"latn","ta":"latn","om":"latn"};
+  var KZ_QUESTION_NUMERALS = {"ar":"latn","en":"latn","fa":"arabext","fr":"latn","id":"latn","ur":"latn","bn":"beng","tr":"latn","ha":"latn","ms":"latn","sw":"latn","ru":"latn","zh":"latn","es":"latn","pt":"latn","de":"latn","hi":"latn","so":"latn","ps":"arabext","ku":"arab","uz":"latn","am":"latn","ta":"latn","om":"latn"};
   function kzQuestionLanguage() {
     var lang = 'ar';
     try { lang = localStorage.getItem(['ezik', 'ui', 'lang', 'v1'].join('_')) || document.documentElement.getAttribute('lang') || 'ar'; } catch (_) {}
@@ -98,7 +104,7 @@
   try { M.muted = localStorage.getItem('kunuz_journey_muted_v1') === '1'; } catch (_) {}
   const app = document.createElement('div'); app.className = 'journey-app'; app.dataset.game = game;
   document.body.classList.add('ezik-treasure-theme'); document.body.append(app);
-  const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.content = '#082c38';
+  const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.content = '#3a78be';
   const OFFLINE_VERSION = '20261113-kfx-1';
   const THEME_VERSION = OFFLINE_VERSION;
   const IAP_HOST_RESUME_KEY = 'kunuz_iap_host_resume_v1';
@@ -152,8 +158,8 @@
       if ((hasRooms || game === 'test') && M.offlineReady) {
         // These two entry pages version their new screens independently. Cache
         // them after the first worker takes control, including a first visit.
-        const screenAssets = ['theme.css?v=20261108-trialfix-1', 'journey.js?v=20261113-kfx-1', 'model.js?v=20261113-kfx-1', 'room-features.js?v=20261113-kfx-1', 'assets/regular.ttf?v=20261020-flash4', 'assets/bold.ttf?v=20261020-flash4'];
-        if (game === 'board') screenAssets.push('board-rooms.js?v=20261108-trialfix-1');
+        const screenAssets = ['theme.css?v=20261130-album-1', 'journey.js?v=20261130-album-1', 'model.js?v=20261113-kfx-1', 'room-features.js?v=20261130-album-1', 'icons.js?v=20261130-album-1', 'assets/kufam-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/kufam-latin-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-latin-wght-normal.woff2?v=20261130-album-1'];
+        if (game === 'board') screenAssets.push('board-rooms.js?v=20261130-album-1');
         if (navigator.serviceWorker.controller) await Promise.all(screenAssets.map(async file => {
           const response = await fetch('/quest-theme/' + file);
           if (!response.ok) throw new Error('Screen cache unavailable');
@@ -174,13 +180,14 @@
       if (global.KUNUZ_GEO) return resolve();
       const script = document.createElement('script'); script.src = '/quest-data/kunuz-geo.js'; script.onload = resolve; script.onerror = resolve; document.head.append(script);
     });
-    const sources = new Set([themeAsset('assets/ocean-clean.webp'), themeAsset('assets/islands.webp')]);
+    // The album draws its stamps and maps in code; no photograph is warmed for the screens.
+    const sources = new Set();
     const images = [...sources].map(src => new Promise(resolve => { const img = new Image(); warmedImages.push(img); img.onload = resolve; img.onerror = resolve; img.src = src; }));
     for (const name of ['tap', 'success', 'swoosh', 'water-transition', 'bubble']) {
       const audio = new Audio('/quest-theme/audio/' + name + '.wav'); audio.preload = 'auto'; audio.volume = .18; audio.load(); soundCache.set(name, audio);
     }
     if (global.KunuzQuestLang) fetch('/quest-i18n/' + global.KunuzQuestLang + '.js?v=' + OFFLINE_VERSION).catch(() => {});
-    await Promise.all([geometry, ...images, document.fonts.load('400 16px KunuzPlex'), document.fonts.load('700 16px KunuzPlex')]);
+    await Promise.all([geometry, ...images, document.fonts.load('500 17px KunuzMarkazi', 'ك1'), document.fonts.load('800 18px KunuzKufam', 'ك1')]);
   }
   function sound(name) {
     if (M.muted || !M.audioUnlocked || !['tap', 'success', 'swoosh', 'water-transition', 'bubble'].includes(name)) return;
@@ -197,8 +204,8 @@
     return '<div class="j-chips">' + items.map(([value, label]) => button(esc(label), 'setting', 'j-chip', 'data-field="' + field + '" data-value="' + esc(value) + '" aria-pressed="' + (String(current) === String(value)) + '"')).join('') + '</div>';
   }
   function header() {
-    const audioIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/>' + (M.muted ? '<path d="m17 9 5 6m0-6-5 6"/>' : '<path d="M17 8q5 4 0 8M16 11q2 1 0 2"/>') + '</svg>';
-    return '<header class="j-header">' + (game !== 'hub' ? button('›', 'back', 'j-icon-btn j-back', 'aria-label="رجوع"') : '') + (game === 'hub' ? '<div class="j-brand">عزك<small>كنوز المعرفة</small></div>' : '<h1>' + names[game] + '</h1>') + (M.running && game !== 'test' && game !== 'hanna' ? '<span class="j-counter" aria-label="تقدم اللعب">' + ar(played()) + ' من ' + ar(M.slots.length || M.pool.length) + '</span>' : '') + button(audioIcon, 'mute', 'j-icon-btn', 'aria-label="' + (M.muted ? 'تشغيل الصوت' : 'كتم الصوت') + '" aria-pressed="' + !M.muted + '"') + button(Icons.icon('home'), 'home', 'j-icon-btn', 'aria-label="الرئيسية"') + '</header>';
+    const audioIcon = Icons.icon(M.muted ? 'muted' : 'sound');
+    return '<header class="j-header">' + (game !== 'hub' ? button(Icons.icon('back'), 'back', 'j-icon-btn j-back', 'aria-label="رجوع"') : '') + (game === 'hub' ? '<div class="j-brand">عزك<small>كنوز المعرفة</small></div>' : '<h1>' + names[game] + '</h1>') + (M.running && game !== 'test' && game !== 'hanna' ? '<span class="j-counter" aria-label="تقدم اللعب">' + ar(played()) + ' من ' + ar(M.slots.length || M.pool.length) + '</span>' : '') + button(audioIcon, 'mute', 'j-icon-btn', 'aria-label="' + (M.muted ? 'تشغيل الصوت' : 'كتم الصوت') + '" aria-pressed="' + !M.muted + '"') + button(Icons.icon('home'), 'home', 'j-icon-btn', 'aria-label="الرئيسية"') + '</header>';
   }
   function stepper() {
     if (!M.step || M.stage === 'results' || M.stage === 'room-code' || game === 'test' || game === 'hanna' && M.running) return '';
@@ -218,17 +225,16 @@
     }
     if (notice.kind === 'signin-required') copy = 'ألعاب كنوز المعرفة مجانية للجميع. سجّل الدخول لتبدأ اللعب.';
     if (!copy) return '';
-    return '<aside class="j-form-card j-iap-notice" role="status"><p class="j-note">' + esc(copy) + '</p><div class="j-actions">' + button('إخفاء', 'dismiss-home-notice', 'j-secondary') + '</div></aside>';
+    return '<aside class="j-form-card j-iap-notice" role="status"><p class="j-note">' + esc(ar(copy)) + '</p><div class="j-actions">' + button('إخفاء', 'dismiss-home-notice', 'j-secondary') + '</div></aside>';
   }
   function home() {
     return '<div class="j-home-heading"><h1>وين مغامرتك اليوم؟</h1>' + button('اشتر لعبة', 'iap-purchase', 'j-btn j-home-buy') + '<p>العب، تعلّم… واكتشف كنزك القادم.</p></div>' + (M.roomClosedNotice ? '<p class="j-error" role="alert">' + esc(M.roomClosedNotice) + '</p>' : '') + homeNoticeMarkup() +
-      '<a class="j-featured" href="/quest-ghaws.html" data-game-entry="ghaws" data-game-path="/quest-ghaws.html"><img src="/quest-theme/assets/ocean-clean.webp?v=20261021-room1" alt="مشهد البحر وصندوق الكنوز"><div class="j-info"><span class="j-tag">رحلة في الأعماق</span><h2>الغوص</h2><p>كل إجابة… تنزلك أعمق.</p><span class="j-btn">ابدأ الغوص ←</span></div></a>' +
-      '<div class="j-games">' + [
+      '<div class="j-games"><a class="j-game-row j-featured" href="/quest-ghaws.html" data-game-entry="ghaws" data-game-path="/quest-ghaws.html"><span class="j-mount"><span class="j-perf" role="img" aria-label="مشهد البحر وصندوق الكنوز"><span class="j-face">' + Icons.icon('game:ghaws') + '</span></span></span><span class="j-game-text"><span class="j-tag">رحلة في الأعماق</span><h2>الغوص</h2><p>كل إجابة… تنزلك أعمق.</p><span class="j-game-cta">ابدأ الغوص ←</span></span></a>' + [
         ['harb', '/quest-harb.html', 'مع الربع', 'افتحوا الجزر بمعرفتكم', 'map'],
-        ['test', '/quest-test.html', 'فردي أو فرق', 'تحدٍّ جديد في كل سؤال', 'compass'],
+        ['test', '/quest-test.html', 'فردي', 'تحدٍّ جديد في كل سؤال', 'compass'],
         ['board', '/quest-board.html', 'تحدّي الفرق', 'اختاروا الفئة والنقاط', 'cards'],
         ['hanna', '/hanna-laha/', 'حماس الجمعة', 'تتوقّع… ولا قدّها؟', 'bolt']
-      ].map(([kind, url, tag, line, icon]) => '<a class="j-game-card j-card-' + (kind === 'harb' ? 'island' : kind) + '" href="' + url + '" data-game-entry="' + kind + '" data-game-path="' + url + '">' + (kind === 'harb' ? '<img src="/quest-theme/assets/islands.webp?v=20261021-room1" alt="خريطة جزر الكنوز">' : Icons.icon(icon)) + '<span class="j-tag">' + tag + '</span><h2>' + names[kind] + '</h2><p>' + line + '</p></a>').join('') + '</div>';
+      ].map(([kind, url, tag, line]) => '<a class="j-game-row j-game-' + kind + '" href="' + url + '" data-game-entry="' + kind + '" data-game-path="' + url + '"><span class="j-mount"><span class="j-perf"' + (kind === 'harb' ? ' role="img" aria-label="خريطة جزر الكنوز"' : '') + '><span class="j-face">' + Icons.icon('game:' + kind) + '</span></span></span><span class="j-game-text"><span class="j-tag">' + tag + '</span><h2>' + names[kind] + '</h2><p>' + line + '</p></span><span class="j-game-go">' + Icons.icon('go') + '</span></a>').join('') + '</div>';
   }
   function setHomeNotice(notice, purchaseApplicable) {
     const becameApplicable = purchaseApplicable === true && !M.homePurchasesApplicable;
@@ -302,7 +308,7 @@
     function section(list, title) {
       return '<h2 class="j-divider">' + title + '</h2><div class="j-category-picker">' + list.map(c => {
         const selected = M.cats.includes(c.index), disabled = !selected && M.cats.length >= 6;
-        return button(catIcon(c.index) + '<b>' + esc(c.name) + '</b><small>' + (selected ? '✓ تم الاختيار' : disabled ? 'وصلتم للحد الأعلى' : 'اختيار الفئة') + '</small>', 'cat', 'j-cat-pick', 'data-cat="' + c.index + '" aria-pressed="' + selected + '"' + (disabled ? ' disabled' : ''));
+        return button('<span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(c.index) + '</span></span></span><b>' + esc(c.name) + '</b><small>' + (selected ? '✓ تم الاختيار' : disabled ? 'وصلتم للحد الأعلى' : 'اختيار الفئة') + '</small>', 'cat', 'j-cat-pick', 'data-cat="' + c.index + '" aria-pressed="' + selected + '"' + (disabled ? ' disabled' : ''));
       }).join('') + '</div>';
     }
     return '<h1 class="j-heading">اختاروا فئات مغامرتكم</h1>' +
@@ -348,13 +354,13 @@
   function submitJoin() {
     if (game === 'board') {
       const code = roomDigits(M.joinDraft);
-      if (!code) M.joinError = 'اكتب رقم الغرفة'; else if (!/^\d{4,6}$/.test(code)) M.joinError = 'رقم الغرفة من ٤ إلى ٦ خانات';
+      if (!code) M.joinError = 'اكتب رقم الغرفة'; else if (!/^\d{4,6}$/.test(code)) M.joinError = ar('رقم الغرفة من ٤ إلى ٦ خانات');
       else { M.joinError = ''; boardRooms.join(code); return; }
       render(); return;
     }
     const code = roomDigits(M.joinDraft);
     if (!code) M.joinError = 'اكتب رقم الغرفة';
-    else if (!/^\d{6}$/.test(code)) M.joinError = 'رقم الغرفة ٦ خانات';
+    else if (!/^\d{6}$/.test(code)) M.joinError = ar('رقم الغرفة ٦ خانات');
     else { M.joinDraft = code; enterRoom(true); return; }
     render();
   }
@@ -371,7 +377,7 @@
       (s.options === 'hidden' ? '<label class="j-field" for="j-reveals">كم مرة تقدر كل فرقة تظهر الخيارات</label><input id="j-reveals" class="j-input" type="number" min="0" step="1" data-input="reveals" value="' + (Number.isFinite(s.reveals) ? s.reveals : '') + '">' : '') +
       '<label class="j-field">الوقت</label>' + chips([[15, ar(15)], [30, ar(30)], [45, ar(45)], [60, ar(60)], ['custom', 'مخصص'], [0, 'بلا وقت']], s.custom ? 'custom' : s.time, 'time') +
       (s.custom ? '<label class="j-field" for="j-time">الوقت بالثواني</label><input id="j-time" class="j-input" type="number" min="0" step="any" data-input="customTime" value="' + (Number.isFinite(s.customTime) ? s.customTime : '') + '">' : '') +
-      '<label class="j-field">الصعوبة <span class="j-tag j-gold">تجريبي</span></label>' + chips(difficulty, s.difficulty, 'difficulty') + (game === 'board' ? '<p class="j-note">حسب النقاط: ٢٠٠ سهل · ٤٠٠ متوسط · ٦٠٠ صعب</p>' : '') +
+      '<label class="j-field">الصعوبة <span class="j-tag j-gold">تجريبي</span></label>' + chips(difficulty, s.difficulty, 'difficulty') + (game === 'board' ? ar('<p class="j-note">حسب النقاط: ٢٠٠ سهل · ٤٠٠ متوسط · ٦٠٠ صعب</p>') : '') +
       (game === 'ghaws' ? '<label class="j-field">حد العمق</label>' + chips([5, 7, 10, 15, 20, 30].map(n => [n, ar(n)]), s.cap, 'cap') : '') +
       (game === 'harb' ? '<label class="j-field">رصيد توزيع الرايات بحسب جزر الفريق</label>' + chips([[1, ar(1)], [2, ar(2)], [3, ar(3)], ['custom', 'مخصص']], s.customFlags ? 'custom' : s.flags, 'flags') + (s.customFlags ? '<label class="j-field" for="j-flags">رصيد الرايات لكل فريق</label><input id="j-flags" class="j-input" data-input="customFlagsValue" type="number" min="2" max="60" value="' + (Number.isFinite(s.customFlagsValue) ? s.customFlagsValue : '') + '">' : '') + '<p class="j-note">لكل جزيرة راية حارس، وتوزعون رصيدكم كيف ما تبون.</p><label class="j-field" for="j-shots">أسئلة الهجوم</label><input id="j-shots" class="j-input" data-input="shots" type="number" min="1" max="10" value="' + (Number.isFinite(s.shots) ? s.shots : '') + '"><label class="j-field">شرط الفوز</label>' + chips([[2, 'بحران'], [9, 'الأرخبيل كله']], s.win, 'win') : '') +
       '</section>' +
@@ -415,12 +421,12 @@
     if (game === 'hanna') return hannaCategories();
     return teamBar() + '<div class="j-board-title"><h2>اختاروا فئتكم… والنقاط</h2><p>دور «' + esc(M.teams[actor()].n) + '»</p></div><div class="j-board-grid">' + M.cats.map((c, p) => {
       const slots = M.slots.map((s, i) => ({ s, i })).filter(x => x.s.cat === c);
-      const col = start => '<div class="j-point-col">' + slots.slice(start, start + 3).map(({ s, i }) => button(s.used ? (Array.isArray(s.by) ? s.by.map(t => sym(M.teams[t].symbol)).join('') || '—' : s.by >= 0 ? sym(M.teams[s.by].symbol) : '—') : ar(s.pts), 'tile', 'j-point' + (s.used ? ' j-used' : ''), 'data-slot="' + i + '" aria-label="' + esc(catName(c)) + '، ' + ar(s.pts) + (s.used ? '، لُعبت' : ' نقطة') + '"' + (s.used ? ' disabled' : ''))).join('') + '</div>';
-      return '<section class="j-board-category" data-category-color="' + p + '">' + col(0) + '<div class="j-category-middle">' + catIcon(c) + '<h3>' + esc(catName(c)) + '</h3></div>' + col(3) + '</section>';
+      const col = start => '<div class="j-point-col">' + slots.slice(start, start + 3).map(({ s, i }) => button('<span class="j-perf j-perf-sm"><span class="j-face">' + (s.used ? (Array.isArray(s.by) ? s.by.map(t => '<span data-team-color="' + t + '">' + sym(M.teams[t].symbol) + '</span>').join('') || '—' : s.by >= 0 ? '<span data-team-color="' + s.by + '">' + sym(M.teams[s.by].symbol) + '</span>' : '—') : ar(s.pts)) + '</span></span>', 'tile', 'j-point' + (s.used ? ' j-used' : '') + (M.freshSlot === i ? ' j-fresh' : ''), 'data-slot="' + i + '" data-tier="' + Math.max(1, Math.min(3, Math.round(s.pts / 200))) + '" aria-label="' + esc(catName(c)) + '، ' + ar(s.pts) + (s.used ? '، لُعبت' : ' نقطة') + '"' + (s.used ? ' disabled' : ''))).join('') + '</div>';
+      return '<section class="j-board-category" data-category-color="' + p + '">' + col(0) + '<div class="j-category-middle"><span class="j-vignette">' + catIcon(c) + '</span><h3>' + esc(catName(c)) + '</h3></div>' + col(3) + '</section>';
     }).join('') + '</div><div class="j-actions">' + button('الفرق والإعدادات', 'leave', 'j-secondary') + '</div>';
   }
   function hannaCategories() {
-    return '<section class="j-hanna-list">' + (M.error ? '<p class="j-error" role="alert">' + esc(M.error) + '</p>' : '') + '<h2>اختاروا الفئة</h2><div class="j-category-picker">' + M.cats.map(c => button(catIcon(c) + '<b>' + esc(catName(c)) + '</b>', 'hanna-category', 'j-cat-pick', 'data-cat="' + c + '"')).join('') + '</div>' + teamBar() + '<div class="j-actions">' + button('إنهاء الجولة', 'hanna-finish', 'j-secondary') + '</div></section>';
+    return '<section class="j-hanna-list">' + (M.error ? '<p class="j-error" role="alert">' + esc(M.error) + '</p>' : '') + '<h2>اختاروا الفئة</h2><div class="j-category-picker">' + M.cats.map(c => button('<span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(c) + '</span></span></span><b>' + esc(catName(c)) + '</b>', 'hanna-category', 'j-cat-pick', 'data-cat="' + c + '"')).join('') + '</div>' + teamBar() + '<div class="j-actions">' + button('إنهاء الجولة', 'hanna-finish', 'j-secondary') + '</div></section>';
   }
   function openHannaCategory(cat) {
     let index = M.slots.findIndex(slot => slot.cat === cat && !slot.used);
@@ -459,7 +465,7 @@
   }
   function boardQuestion() {
     const q = M.question;
-    return '<div class="j-modal" role="dialog" aria-modal="true" aria-label="سؤال الفئة"><div class="j-modal-frame">' + header() + '<div class="j-paper" data-motion="board">' + meta(q) + '<h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + answers(q, true) + timerMarkup(q) + '<p class="j-muted">تشاوروا… والقرار لكم</p>' +
+    return '<div class="j-modal" role="dialog" aria-modal="true" aria-label="سؤال الفئة"><div class="j-modal-frame">' + header() + '<div class="j-paper" data-motion="board">' + (q.slotIndex !== undefined ? '<div class="j-q-stamp" data-tier="' + Math.max(1, Math.min(3, Math.round(M.slots[q.slotIndex].pts / 200))) + '" aria-hidden="true"><span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(questionText(q)[0]) + '<b>' + ar(M.slots[q.slotIndex].pts) + '</b></span></span></span></div>' : '') + meta(q) + '<h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + answers(q, true) + timerMarkup(q) + '<p class="j-muted">تشاوروا… والقرار لكم</p>' +
       (q.answerRevealed ? explanation(q) + '<div class="j-actions">' + M.teams.map((t, i) => button(sym(t.symbol) + esc(t.n), 'award', 'j-btn j-teal', 'data-team="' + i + '" data-team-color="' + i + '"')).join('') + button('ولا أحد', 'award', 'j-secondary', 'data-team="-1"') + '</div>' : '<div class="j-actions">' + optionsButton(q) + button('إظهار الإجابة', 'reveal-answer', 'j-btn j-teal') + '</div>') + '</div></div></div>';
   }
   function quizStart() {
@@ -478,11 +484,11 @@
   }
   function quizAvailable() { return quizCatalog().filter(c => M.cats.includes(c.index)).reduce((n, c) => n + c.count, 0); }
   function quizCountError() { return M.quizCustomCount && !/^0*[1-9]\d*$/.test(M.quizCountDraft) ? 'اكتب عددًا أو اختر واحدًا' : ''; }
-  function quizTimeError() { return M.settings.custom && (!/^\d+$/.test(M.quizTimeDraft) || +M.quizTimeDraft < 1 || +M.quizTimeDraft > 3600) ? 'اكتب وقتًا من ١ إلى ٣٦٠٠ ثانية' : ''; }
+  function quizTimeError() { return M.settings.custom && (!/^\d+$/.test(M.quizTimeDraft) || +M.quizTimeDraft < 1 || +M.quizTimeDraft > 3600) ? ar('اكتب وقتًا من ١ إلى ٣٦٠٠ ثانية') : ''; }
   function quizCountNote() { return !M.ready ? '' : M.quizCustomCount && !quizCountError() && +M.quizCountDraft > quizAvailable() ? 'العدد المختار أكبر من المتاح؛ ستلعب بالأسئلة المتاحة.' : ''; }
   function quizNumberField(kind, label, value) {
     const error = kind === 'count' ? quizCountError() : quizTimeError();
-    return '<div class="j-quiz-custom"><label class="j-field" for="j-quiz-' + kind + '">' + label + '</label><input id="j-quiz-' + kind + '" class="j-input" data-quiz-number="' + kind + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" value="' + esc(value) + '" aria-invalid="' + !!error + '" aria-describedby="j-quiz-' + kind + '-help"><p id="j-quiz-' + kind + '-help" class="' + (error ? 'j-error' : 'j-note') + '" role="status">' + (error || (kind === 'count' ? quizCountNote() : 'من ١ إلى ٣٦٠٠ ثانية')) + '</p></div>';
+    return '<div class="j-quiz-custom"><label class="j-field" for="j-quiz-' + kind + '">' + label + '</label><input id="j-quiz-' + kind + '" class="j-input" data-quiz-number="' + kind + '" inputmode="numeric" pattern="[0-9]*" autocomplete="off" dir="ltr" value="' + esc(value) + '" aria-invalid="' + !!error + '" aria-describedby="j-quiz-' + kind + '-help"><p id="j-quiz-' + kind + '-help" class="' + (error ? 'j-error' : 'j-note') + '" role="status">' + (error || (kind === 'count' ? quizCountNote() : ar('من ١ إلى ٣٦٠٠ ثانية'))) + '</p></div>';
   }
   function updateQuizFields() {
     if (M.quizCustomCount && !quizCountError()) M.quizCount = Math.min(Number(M.quizCountDraft), quizAvailable());
@@ -492,7 +498,7 @@
     for (const kind of ['count', 'time']) {
       const error = kind === 'count' ? quizCountError() : quizTimeError(), input = app.querySelector('[data-quiz-number="' + kind + '"]'), help = app.querySelector('#j-quiz-' + kind + '-help');
       input?.setAttribute('aria-invalid', String(!!error));
-      if (help) { help.className = error ? 'j-error' : 'j-note'; help.textContent = error || (kind === 'count' ? quizCountNote() : 'من ١ إلى ٣٦٠٠ ثانية'); }
+      if (help) { help.className = error ? 'j-error' : 'j-note'; help.textContent = error || (kind === 'count' ? quizCountNote() : ar('من ١ إلى ٣٦٠٠ ثانية')); }
     }
     saveQuizDraft();
   }
@@ -503,7 +509,7 @@
   }
   function quizCategories() {
     const all = quizCatalog();
-    const section = (list, title) => '<h2 class="j-divider">' + title + '</h2><div class="j-category-picker">' + list.map(c => button(catIcon(c.index) + '<b>' + esc(c.name) + '</b><small>' + (M.cats.includes(c.index) ? '✓ تم الاختيار' : 'اختيار الفئة') + '</small>', 'cat', 'j-cat-pick', 'data-cat="' + c.index + '" aria-pressed="' + M.cats.includes(c.index) + '"')).join('') + '</div>';
+    const section = (list, title) => '<h2 class="j-divider">' + title + '</h2><div class="j-category-picker">' + list.map(c => button('<span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(c.index) + '</span></span></span><b>' + esc(c.name) + '</b><small>' + (M.cats.includes(c.index) ? '✓ تم الاختيار' : 'اختيار الفئة') + '</small>', 'cat', 'j-cat-pick', 'data-cat="' + c.index + '" aria-pressed="' + M.cats.includes(c.index) + '"')).join('') + '</div>';
     return '<h1 class="j-heading">اختاروا فئات مغامرتكم</h1><p class="j-lead">اختاروا فئة واحدة أو أكثر، أو كل الفئات.</p><div class="j-actions">' + button('كل الفئات', 'quiz-all', 'j-secondary', 'aria-pressed="' + (M.cats.length === all.length) + '"') + button('إلغاء الكل', 'quiz-clear', 'j-secondary') + '</div>' +
       section(all.filter(c => c.index < 53), 'من كنوز المعرفة') + section(all.filter(c => c.index >= 53), 'فئات إضافية') +
       '<div class="j-actions">' + button('التالي', 'next-setup', 'j-btn', 'aria-describedby="j-quiz-categories-help"' + (!M.cats.length ? ' disabled' : '')) + '</div><p id="j-quiz-categories-help" class="j-note j-quiz-category-help" role="status">' + (!M.cats.length ? 'اختاروا فئة واحدة على الأقل للمتابعة.' : 'فئاتكم جاهزة؛ تقدرون تتابعون.') + '</p>';
@@ -511,11 +517,11 @@
   function quizQuestion() {
     const q = M.question, completed = played();
     const response = M.settings.options === 'shown' ? answers(q) : q.answerRevealed ? '<p class="j-quiz-self-answer"><span data-choice="' + questionText(q)[5] + '">' + esc(questionText(q)[4][questionText(q)[5]]) + '</span></p>' + (!q.settled ? '<div class="j-actions">' + button('عرفتها', 'judge-yes') + button('ما عرفتها', 'judge-no', 'j-secondary') + '</div>' : '') : '<div class="j-actions">' + button('أظهر الجواب', 'reveal-answer') + '</div>';
-    return '<section class="j-quiz-screen"><p class="j-quiz-position" translate="no">' + esc(kzQuestionCount(q.slotIndex + 1, M.slots.length)) + '</p><div class="j-quiz-progress" role="progressbar" aria-label="الأسئلة المكتملة" aria-valuemin="0" aria-valuemax="' + M.slots.length + '" aria-valuenow="' + completed + '"><i style="width:' + completed / M.slots.length * 100 + '%"></i></div><div class="j-paper j-quiz-question"><span class="j-tag">' + esc(catName(questionText(q)[0])) + '</span><h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + response + (q.duration ? timerMarkup(q) : '') + '<p class="j-quiz-feedback" role="status">' + (q.settled ? q.correct ? '✓ صحيح!' : 'خطأ · الجواب الصحيح: <span translate="no">' + esc(questionText(q)[4][questionText(q)[5]]) + '</span>' : '') + '</p></div></section>';
+    return '<section class="j-quiz-screen"><p class="j-quiz-position" translate="no">' + esc(kzQuestionCount(q.slotIndex + 1, M.slots.length)) + '</p><div class="j-quiz-progress" role="progressbar" aria-label="الأسئلة المكتملة" aria-valuemin="0" aria-valuemax="' + M.slots.length + '" aria-valuenow="' + completed + '"><i style="width:' + completed / M.slots.length * 100 + '%"></i></div><div class="j-paper j-quiz-question"><span class="j-tag">' + esc(catName(questionText(q)[0])) + '</span><h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + response + (q.duration ? timerMarkup(q) : '') + '<p class="j-quiz-feedback' + (q.settled ? q.correct ? ' j-yes' : ' j-no' : '') + '" role="status">' + (q.settled ? q.correct ? '✓ صحيح!' : 'خطأ · الجواب الصحيح: <span translate="no">' + esc(questionText(q)[4][questionText(q)[5]]) + '</span>' : '') + '</p></div></section>';
   }
   function quizResults() {
     const correct = M.slots.filter(slot => slot.by >= 0).length;
-    return '<section class="j-results j-quiz-results"><div class="j-result-icon">' + Icons.icon('medal') + '</div><h2>نتيجتك</h2><p class="j-quiz-score">' + ar(correct) + ' من ' + ar(M.slots.length) + '</p><div class="j-actions">' + button('العب مرة ثانية', 'quiz-again') + '<a class="j-secondary" href="/quest.html">رجوع</a></div></section>';
+    return '<section class="j-results j-quiz-results"><div class="j-envelope"><div class="j-envelope-in"><div class="j-result-icon"><span class="j-perf j-perf-sm"><span class="j-face">' + Icons.icon('medal') + '</span></span></div><h2>نتيجتك</h2><p class="j-quiz-score">' + ar(correct) + ' من ' + ar(M.slots.length) + '</p></div></div><div class="j-actions">' + button('العب مرة ثانية', 'quiz-again') + '<a class="j-secondary" href="/quest.html">رجوع</a></div></section>';
   }
   function hannaQuestion() {
     const q = M.question, data = questionText(q), value = M.slots[q.slotIndex].pts;
@@ -531,9 +537,9 @@
   }
   function diveView() {
     const s = global.S, q = M.question;
-    return '<div class="j-sea"><div class="j-depth-stats"><div><small>عمق المغامرة</small><b>' + ar(s.depth) + ' <small>قامة</small></b><span class="j-tag">' + esc(M.teams[s.pi || 0].n) + '</span></div><div class="j-haul"><small>حصيلة الرحلة</small><b class="j-gold" data-haul>' + score(s.pearls) + '</b><small>لؤلؤة</small></div></div><div class="j-depth-track" role="progressbar" aria-label="عمق المغامرة" aria-valuemin="0" aria-valuemax="' + s.cap + '" aria-valuenow="' + s.depth + '" style="--depth-progress:' + Math.max(0, Math.min(100, s.depth / Math.max(1, s.cap) * 100)) + '%"><i class="j-depth-start"></i><i class="j-depth-current"></i></div><div class="j-bubbles">' + Array.from({ length: 12 }, (_, i) => '<i data-bubble="' + i + '"></i>').join('') + '</div><div class="j-pearl" data-pearl></div></div>' +
+    return '<div class="j-sea"><div class="j-depth-stats"><div><small>عمق المغامرة</small><b>' + ar(s.depth) + ' <small>قامة</small></b><span class="j-tag">' + esc(M.teams[s.pi || 0].n) + '</span></div><div class="j-haul"><small>حصيلة الرحلة</small><b class="j-gold" data-haul>' + score(s.pearls) + '</b><small>لؤلؤة</small></div></div><div class="j-depth-track" role="progressbar" aria-label="عمق المغامرة" aria-valuemin="0" aria-valuemax="' + s.cap + '" aria-valuenow="' + s.depth + '">' + Array.from({ length: Math.max(1, s.cap) }, (_, i) => '<span class="j-perf j-perf-sm' + (i < s.depth ? ' j-depth-done' : i === s.depth ? ' j-depth-now' : '') + '"><i></i></span>').join('') + '</div></div>' +
       (q ? '<section class="j-paper j-dive-panel">' + meta(q) + '<h2 translate="no">' + esc(questionText(q)[3]) + '</h2><div id="qvis" hidden></div>' + answers(q) + timerMarkup(q) +
-        (q.settled ? '<div class="j-reward" data-motion="reward">' + (q.correct ? '✓ إجابة صحيحة! ' + score(q.reward, true) : s.lost ? q.timedOut ? 'نفد النفَس' : 'انقطعت الشبكة' : 'أنقذكم السيب') + '</div>' + explanation(q) : '<div class="j-actions">' + optionsButton(q) + (!shownOptions(q) && !q.answerRevealed ? button('أظهر الجواب', 'reveal-answer', 'j-btn j-teal') : '') + (q.answerRevealed ? button('صح', 'judge-yes', 'j-btn j-teal') + button('خطأ', 'judge-no', 'j-secondary') : '') + '</div>') + '</section>' : '<h2 class="j-heading">اختاروا صدفتكم</h2><div class="j-shells">' + (s.shells || []).map(c => button(catIcon(c) + '<span>' + esc(catName(c)) + '</span>', 'shell', '', 'data-cat="' + c + '"')).join('') + '</div>') +
+        (q.settled ? '<div class="j-reward' + (q.correct ? '' : ' j-no') + '" data-motion="reward">' + (q.correct ? '✓ إجابة صحيحة! ' + score(q.reward, true) : s.lost ? q.timedOut ? 'نفد النفَس' : 'انقطعت الشبكة' : 'أنقذكم السيب') + '</div>' + explanation(q) : '<div class="j-actions">' + optionsButton(q) + (!shownOptions(q) && !q.answerRevealed ? button('أظهر الجواب', 'reveal-answer', 'j-btn j-teal') : '') + (q.answerRevealed ? button('صح', 'judge-yes', 'j-btn j-teal') + button('خطأ', 'judge-no', 'j-secondary') : '') + '</div>') + '</section>' : '<section class="j-sea j-shell-sea"><h2 class="j-heading">اختاروا صدفتكم</h2><div class="j-shells">' + (s.shells || []).map(c => button('<span class="j-mount"><span class="j-perf"><span class="j-face">' + catIcon(c) + '</span></span></span><span>' + esc(catName(c)) + '</span>', 'shell', 'j-shell', 'data-cat="' + c + '"')).join('') + '</div></section>') +
       '<div class="j-tools">' + button('النور · استبعاد خيارات', 'dive-light', '', !s.tools.light || !q || q.settled || !shownOptions(q) ? 'disabled' : '') + button('النوخذة · تلميح', 'dive-hint', '', !s.tools.nokh || !q || q.settled || global.nokhBlind() ? 'disabled' : '') + '<span class="j-tag">' + (s.tools.seeb ? 'السيب جاهز للإنقاذ' : 'استُعمل السيب') + '</span></div>' +
       (q?.hint ? '<p class="j-war-message">النوخذة يقول: جوابكم يبدأ بحرف «' + esc(q.hint) + '».</p>' : '') +
       '<div class="j-actions">' + (q?.settled ? button(s.lost ? 'النتيجة' : 'واصل الغوص ↓', 'dive-next', 'j-btn j-teal') : '') + button('اخرج بحصيلتك', 'dive-bank', 'j-secondary', !s.pearls || s.lost || s.ending ? 'disabled' : '') + '</div>';
@@ -541,14 +547,14 @@
   function islandMap() {
     const w = M.g;
     const slots = global.SLOTS.map((slot, i) => ({ ...slot, x: [95, 300, 505][i % 3], y: [50, 185, 320, 455][Math.floor(i / 3)] }));
-    return '<svg class="j-island-map" viewBox="0 0 600 540" role="group" aria-label="أرخبيل الجزر"><defs><linearGradient id="journey-sand" x2="0" y2="1"><stop stop-color="#fff1bd"/><stop offset="1" stop-color="#d8b878"/></linearGradient><linearGradient id="journey-green" x2="0" y2="1"><stop stop-color="#a5e2a2"/><stop offset="1" stop-color="#4eb893"/></linearGradient><filter id="journey-marker-shadow"><feDropShadow dx="0" dy="6" stdDeviation="1" flood-color="#075365"/></filter></defs><g fill="none" stroke="#a4ede64a" stroke-width="2">' + Array.from({ length: 13 }, (_, i) => '<path d="M' + (i * 71 % 510) + ' ' + (35 + i * 39) + 'q30-12 60 0t60 0"/>').join('') + '</g><g fill="none" stroke="#fff3a979" stroke-width="4" stroke-dasharray="9 9">' + global.WarEngine.LINKS.map(([a, b]) => '<path' + (w.base === a && w.tgt === b || w.base === b && w.tgt === a ? ' class="j-route-active"' : '') + ' d="M' + slots[a].x + ' ' + slots[a].y + 'Q300 ' + (slots[a].y + slots[b].y) / 2 + ' ' + slots[b].x + ' ' + slots[b].y + '"/>').join('') + '</g>' +
+    return '<svg class="j-island-map" viewBox="0 0 600 540" role="group" aria-label="أرخبيل الجزر"><g fill="none" stroke="#1e56a0" stroke-opacity=".22" stroke-width="2">' + Array.from({ length: 13 }, (_, i) => '<path d="M' + (i * 71 % 510) + ' ' + (35 + i * 39) + 'q30-12 60 0t60 0"/>').join('') + '</g><g fill="none" stroke="#1e56a0" stroke-opacity=".55" stroke-width="3" stroke-dasharray="6 6">' + global.WarEngine.LINKS.map(([a, b]) => '<path' + (w.base === a && w.tgt === b || w.base === b && w.tgt === a ? ' class="j-route-active"' : '') + ' d="M' + slots[a].x + ' ' + slots[a].y + 'Q300 ' + (slots[a].y + slots[b].y) / 2 + ' ' + slots[b].x + ' ' + slots[b].y + '"/>').join('') + '</g>' +
       slots.map((p, i) => {
         const owner = w.own[i], t = M.teams[owner], name = catName(w.slotCat[i]);
         const words = name.split(' '); let lines = ['']; words.forEach(word => { const last = lines.length - 1; if ((lines[last] + ' ' + word).length > 16 && lines[last]) lines.push(word); else lines[last] += (lines[last] ? ' ' : '') + word; });
         const selected = w.base === i || w.tgt === i, dead = global.WarEngine.isDead(w, i);
-        return '<g class="j-map-island" data-island="' + i + '" role="button" tabindex="0" aria-label="' + esc(name) + '، ' + esc(t.n) + '، ' + ar(w.ban[i]) + ' رايات' + (dead ? '، خامدة' : '') + '"><ellipse cx="' + p.x + '" cy="' + (p.y + 15) + '" rx="' + (p.r + 9) + '" ry="' + (p.r * .62) + '" fill="#0a526f66"/><path d="M' + (p.x - p.r) + ' ' + p.y + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="url(#journey-sand)" stroke="#ffedc9" stroke-width="4"/><ellipse cx="' + p.x + '" cy="' + (p.y - 8) + '" rx="' + (p.r - 11) + '" ry="' + (p.r * .45) + '" fill="url(#journey-green)"/>' +
-          (selected ? '<rect x="' + (p.x - 43) + '" y="' + (p.y - 48) + '" width="86" height="81" rx="25" fill="#fff8bd55"/>' : '') + '<rect class="j-island-marker" x="' + (p.x - 33) + '" y="' + (p.y - 40) + '" width="66" height="62" rx="21" fill="' + t.c + '" opacity="' + (dead ? '.4' : '1') + '"/>' +
-          '<g transform="translate(' + (p.x - 14) + ' ' + (p.y - 30) + ') scale(.28)" fill="#fff" stroke="#fff">' + sym(t.symbol).replace(/<svg[^>]*>|<\/svg>/g, '') + '</g><text class="j-map-flag" x="' + p.x + '" y="' + (p.y + 13) + '">' + ar(w.ban[i]) + '</text>' + lines.map((line, li) => '<text class="j-map-label" x="' + p.x + '" y="' + (p.y + 57 + li * 23) + '">' + esc(line) + '</text>').join('') + '</g>';
+        return '<g class="j-map-island" data-island="' + i + '" role="button" tabindex="0" aria-label="' + esc(name) + '، ' + esc(t.n) + '، ' + ar(w.ban[i]) + ' رايات' + (dead ? '، خامدة' : '') + '"><path d="M' + (p.x - p.r) + ' ' + (p.y + 6) + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="none" stroke="#1e56a0" stroke-opacity=".35" stroke-width="1.5"/><path class="j-island-shore" d="M' + (p.x - p.r) + ' ' + p.y + 'q-7-43 34-49t65 6q37 18 14 48t-65 29q-48 7-48-34Z" fill="#fff" stroke="#1e56a0" stroke-width="2.5"/><ellipse cx="' + p.x + '" cy="' + (p.y - 8) + '" rx="' + (p.r - 11) + '" ry="' + (p.r * .45) + '" fill="#dceef9" stroke="#1e56a0" stroke-width="1.2"/>' +
+          (selected ? '<rect x="' + (p.x - 43) + '" y="' + (p.y - 48) + '" width="86" height="81" fill="none" stroke="#16324f" stroke-width="3" stroke-dasharray="6 4"/>' : '') + '<rect class="j-island-marker" x="' + (p.x - 33) + '" y="' + (p.y - 40) + '" width="66" height="62" rx="4" fill="' + t.c + '" opacity="' + (dead ? '.4' : '1') + '"/>' +
+          '<g class="j-map-mark" transform="translate(' + (p.x - 14) + ' ' + (p.y - 30) + ') scale(.28)" color="#fff" fill="none" stroke="#fff">' + sym(t.symbol).replace(/<svg[^>]*>|<\/svg>/g, '') + '</g><text class="j-map-flag" x="' + p.x + '" y="' + (p.y + 13) + '">' + ar(w.ban[i]) + '</text>' + lines.map((line, li) => '<text class="j-map-label" x="' + p.x + '" y="' + (p.y + 57 + li * 23) + '">' + esc(line) + '</text>').join('') + '</g>';
       }).join('') + '</svg>';
   }
   function warView() {
@@ -568,7 +574,7 @@
   function results() {
     if (game === 'test') return quizResults();
     const r = M.result, rows = r?.rows || [];
-    return '<section class="j-results"><div class="j-result-icon">' + Icons.icon('medal') + '</div><span class="j-tag">ختام المغامرة</span><h2>' + esc(r?.title || 'انتهت اللعبة') + '</h2>' + (r?.note ? '<p class="j-muted">' + esc(r.note) + '</p>' : '') + '<table class="j-rank"><thead><tr><th>الفريق</th><th>' + (game === 'harb' ? 'الجزر' : game === 'ghaws' ? 'اللؤلؤ' : 'النقاط') + '</th>' + (game === 'harb' ? '<th>الرايات</th>' : '') + '</tr></thead><tbody>' + rows.map(row => '<tr data-team-color="' + row.index + '"><td>' + sym(M.teams[row.index].symbol) + '<bdi>' + esc(M.teams[row.index].n) + '</bdi></td><td>' + score(row.score) + '</td>' + (game === 'harb' ? '<td>' + score(row.flags) + '</td>' : '') + '</tr>').join('') + '</tbody></table><div class="j-actions">' + button(game === 'hanna' ? 'لعبة جديدة' : 'مغامرة جديدة', 'again') + '<a class="j-secondary" href="/quest.html">كنوز المعرفة</a></div></section>';
+    return '<section class="j-results"><div class="j-envelope"><div class="j-envelope-in"><div class="j-result-icon"><span class="j-perf j-perf-sm"><span class="j-face">' + Icons.icon('medal') + '</span></span></div><span class="j-tag">ختام المغامرة</span><h2>' + esc(r?.title || 'انتهت اللعبة') + '</h2>' + (r?.note ? '<p class="j-muted">' + esc(r.note) + '</p>' : '') + '</div></div><table class="j-rank"><thead><tr><th>الفريق</th><th>' + (game === 'harb' ? 'الجزر' : game === 'ghaws' ? 'اللؤلؤ' : 'النقاط') + '</th>' + (game === 'harb' ? '<th>الرايات</th>' : '') + '</tr></thead><tbody>' + rows.map(row => '<tr data-team-color="' + row.index + '"><td>' + sym(M.teams[row.index].symbol) + '<bdi>' + esc(M.teams[row.index].n) + '</bdi></td><td>' + score(row.score) + '</td>' + (game === 'harb' ? '<td>' + score(row.flags) + '</td>' : '') + '</tr>').join('') + '</tbody></table><div class="j-actions">' + button(game === 'hanna' ? 'لعبة جديدة' : 'مغامرة جديدة', 'again') + '<a class="j-secondary" href="/quest.html">كنوز المعرفة</a></div></section>';
   }
   function dialog() {
     if (!M.dialog) return '';
@@ -587,7 +593,7 @@
       'war-pass': () => teamBar() + '<div class="j-results"><h2>دور المدافع «' + esc(M.teams[M.pendingWarAsk.pi].n) + '»</h2><p class="j-muted">سلّموا الجهاز للمدافع قبل إظهار السؤال.</p><div class="j-actions">' + button('جاهزين للدفاع', 'war-defend', 'j-btn j-teal') + '</div></div>',
       error: () => '<div class="j-error" role="alert">' + esc(M.error || 'تعذّر تجهيز المغامرة') + '</div><div class="j-actions">' + button('حاولوا مرة ثانية', 'reload') + '</div>', room: () => '' };
     app.dataset.stage = M.stage;
-    app.innerHTML = (M.stage === 'board-question' ? '' : M.stage === 'room-code' ? '<header class="j-header">' + button('›', 'back', 'j-icon-btn j-back', 'aria-label="رجوع"') + '<h1>إنشاء غرفة</h1></header>' : header()) + stepper() + '<main class="j-content" id="journey-main">' + (screens[M.stage] || screens.error)() + '</main>' + (M.stage === 'board-question' ? boardQuestion() : '') + dialog();
+    app.innerHTML = (M.stage === 'board-question' ? '' : M.stage === 'room-code' ? '<header class="j-header">' + button(Icons.icon('back'), 'back', 'j-icon-btn j-back', 'aria-label="رجوع"') + '<h1>إنشاء غرفة</h1></header>' : header()) + stepper() + '<main class="j-content" id="journey-main">' + (screens[M.stage] || screens.error)() + '</main>' + (M.stage === 'board-question' ? boardQuestion() : '') + dialog();
     if (M.question?.photoPrepareStarted !== null && M.question?.photoPrepareStarted !== undefined && !M.question.photoPreparing && M.question.photoQuestionShownAt === null) M.question.photoQuestionShownAt = performance.now();
     app.classList.toggle('kzv-photo-preparing', !!M.question?.photoPreparing);
     if (M.question?.photoPreparing) {
@@ -598,7 +604,7 @@
       }
       app.querySelectorAll('.j-tools,.j-actions').forEach(el => { el.inert = true; el.setAttribute('aria-hidden', 'true'); });
     }
-    app.querySelectorAll('[data-color]').forEach(el => { el.style.backgroundColor = el.dataset.color; });
+    app.querySelectorAll('[data-color]').forEach(el => { el.style.setProperty('--team-color', el.dataset.color); });
     app.querySelectorAll('[data-team-color]').forEach(el => { el.style.setProperty('--team-color', M.teams[+el.dataset.teamColor]?.c || colors[0]); });
     app.querySelectorAll('[data-category-color]').forEach(el => { el.style.setProperty('--c', catColors[+el.dataset.categoryColor % catColors.length]); });
     app.querySelectorAll('[data-bubble]').forEach(el => { const i = +el.dataset.bubble, n = 6 + i % 6 * 2; el.style.left = (i * 79 + 7) % 95 + '%'; el.style.bottom = 10 + i * 43 % 220 + 'px'; el.style.width = n + 'px'; el.style.height = n + 'px'; });
@@ -638,16 +644,16 @@
     if (changed && Motion) {
       activeScreenMotion?.cancel();
       activeScreenMotion = Motion.enterScreen(app.querySelector('main'));
-      if (M.stage === 'hub') Motion.staggerCards(app.querySelectorAll('.j-game-card'));
+      if (M.stage === 'hub') Motion.staggerCards(app.querySelectorAll('.j-game-row'));
       if (M.stage === 'categories') Motion.staggerCards(Array.from(app.querySelectorAll('.j-cat-pick')).slice(0, 8));
     }
     if (Motion && !M.dialog && motionChanged) app.querySelectorAll('[data-motion]').forEach(el => {
       const kind = el.dataset.motion;
       Motion.enterScreen(el, kind === 'board' ? { duration: .4, opacityDuration: .4, distance: 30, initialScale: .9 } : kind === 'island' ? { duration: .5, opacityDuration: .5, distance: 80, initialScale: 1 } : kind === 'hanna' ? { duration: .5, opacityDuration: .5, distance: 45, initialScale: .95 } : { duration: .5, opacityDuration: .5, distance: 18, initialScale: 1 });
     });
-    if (Motion && !M.dialog && M.stage === 'hub') app.querySelectorAll('.j-game-card>svg').forEach((el, i) => Motion.float(el, { amplitude: 3, frequency: 1.5, phase: i, rotation: 3, rotationFrequency: 1 }));
     animateBubbles();
     M.lastStage = M.stage; M.lastMotion = motionKey;
+    if (M.stage === 'board') M.freshSlot = null;
     const questionKey = M.stage + ':' + (M.question?.index ?? '') + ':' + !!M.question?.settled + ':' + !!M.question?.answerRevealed;
     if (changed) window.scrollTo(0, 0);
     const sheet = app.querySelector('.j-island-sheet,.j-quiz-paper,.j-dive-panel');
@@ -1016,10 +1022,10 @@
     render();
     if (game === 'test') scheduleQuizNext(q);
     if (correct) {
-      sound('success'); Motion?.celebrate(app);
+      sound('success');
       if (game === 'ghaws') {
         const haul = app.querySelector('[data-haul]'), pearl = app.querySelector('[data-pearl]');
-        if (haul) Motion?.countUp(haul, global.S.pearls - q.reward, global.S.pearls, { duration: 1.2, arabicDigits: true });
+        if (haul) Motion?.countUp(haul, global.S.pearls - q.reward, global.S.pearls, { duration: 1.2, arabicDigits: !westernDigits });
         if (pearl && !Motion?.reducedMotion) { M.pearlAnimation = pearl.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-70px)' }], { duration: 1200, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards' }); M.pearlAnimation.finished.catch(() => {}); }
       }
     }
@@ -1027,6 +1033,7 @@
   function award(team) {
     const q = M.question; if (!q || q.settled || !q.answerRevealed) return;
     q.settled = true; if (!global.BE.award(M.g, team)) return;
+    M.freshSlot = team >= 0 ? q.slotIndex : null;
     if (team >= 0) sound('success'); returnBoard();
   }
   function abandonQuestion() {
@@ -1064,7 +1071,7 @@
     const q = M.question; if (!q || q.beat !== 'confidence' || q.scored) return;
     q.beat = 'answer'; q.answerRevealed = true; q.scored = true;
     for (const [index, answer] of Object.entries(q.submissions)) if (answer.correct !== null) { answer.delta = Model.hannaDelta(answer.confidence, answer.correct, M.slots[q.slotIndex].pts); M.teams[+index].score += answer.delta; }
-    settleHannaTile(); render(); if (Object.values(q.submissions).some(a => a.correct)) { sound('success'); Motion?.celebrate(app); }
+    settleHannaTile(); render(); if (Object.values(q.submissions).some(a => a.correct)) { sound('success'); }
   }
   function settleHannaTile() {
     const q = M.question, slot = M.slots[q.slotIndex];
@@ -1190,7 +1197,7 @@
     if (event.t === 'result') {
       clearTimer(); M.question = null; M.warResult = event;
       M.g.busy = false; setStage('war-result', 3);
-      if (event.kind === 'fall') { sound('success'); Motion?.celebrate(app); }
+      if (event.kind === 'fall') { sound('success'); }
       return;
     }
     if (event.t === 'turnEnd') { M.g.busy = false; warStep(global.WarEngine.endTurn(M.g, poolLeft())); return; }
@@ -1256,7 +1263,7 @@
         marker.dataset.owner = owner;
         const color = global.RM.snap?.teams[owner]?.color;
         const fill = global.PAL[color]?.[0] || colors[owner];
-        marker.innerHTML = '<rect x="-24" y="-21" width="48" height="42" rx="14" fill="' + fill + '" stroke="#fff0b7" stroke-width="2"/><g transform="translate(-15 -15) scale(.3)" fill="#fff" stroke="#fff">' + sym(owner).replace(/<svg[^>]*>|<\/svg>/g, '') + '</g>';
+        marker.innerHTML = '<rect x="-24" y="-21" width="48" height="42" rx="4" fill="' + fill + '" stroke="#fff" stroke-width="2"/><g transform="translate(-15 -15) scale(.3)" color="#fff" fill="none" stroke="#fff">' + sym(owner).replace(/<svg[^>]*>|<\/svg>/g, '') + '</g>';
       }
       const turn = global.$('tbWho');
       if (turn && !turn.querySelector('.j-native-symbol')) turn.insertAdjacentHTML('afterbegin', '<span class="j-native-symbol">' + sym(global.G.turn || 0) + '</span>');
@@ -1464,7 +1471,6 @@
       else global.ezikIapCheckGameAccess(gameId, () => { location.href = destination; }, destination);
     } else onAction(el.dataset.action, el);
     if (game === 'test') saveQuizDraft();
-    if (Motion) { const rect = app.getBoundingClientRect(); Motion.tapRipple(app, { x: event.clientX - rect.left, y: event.clientY - rect.top }); }
   });
   app.addEventListener('keydown', event => {
     if (event.key === 'Enter' && event.target.hasAttribute('data-join-draft')) { event.preventDefault(); submitJoin(); }
