@@ -1235,6 +1235,58 @@ async function main() {
       /setPlans\(mem86PlansDelete\(p\.id\)\)/.test(sourceD) && /const got = mem86RangesDelete\(r\.id\);/.test(sourceD) && !/put\(plans\.filter\(\(x\) => x\.id !== p\.id\)\)/.test(sourceD) && !/put\(list\.filter\(\(x\) => x\.id !== r\.id\)\)/.test(sourceD), 'the two delete buttons of Mem86Plans and Mem86Ranges');
   }
 
+  // ---------------- UI-LIB 44-7: nothing leaves before the first pull; a failed cycle is tried again
+  {
+    const Gk = await acct('4471', 'g7@example.com');
+    const PROFILEG = (pid) => JSON.stringify({ name: '', age: 30, gender: null, birthYear: 1996, pid, createdAt: 'g' });
+    const pullG = async (session) => { const r = { statusCode: 0, body: null, setHeader() {}, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } }; await ROUTE.default({ method: 'POST', headers: { 'x-murabbi-device': 'device-g7-0000' }, body: { action: 'pull', session, cursor: 0 } }, r); const out = {}; for (const c of (r.body && r.body.changes) || []) out[c.id] = c.rec; return out; };
+    const armed = (d) => vm.runInContext('ezikSyncNext !== null', d.ctx);
+    const disarm = (d) => vm.runInContext('if (ezikSyncNext) { clearTimeout(ezikSyncNext); ezikSyncNext = null; }', d.ctx);
+    let ga = makeDevice({ child_profile: PROFILEG('pid-g7-a'), ezik_auth_session_v1: Gk.json, ezik_visual_theme_v2: 'night' }, 'device-g7-1111');
+    await ga.api.cycle(); await settle();                                   // the account holds 'night'
+    disarm(ga);
+    // G1: a guest on another device, with its own value, signs in; the page goes away before this account's first pull
+    let gb = makeDevice({ child_profile: PROFILEG('pid-g7-b'), ezik_auth_session_v1: Gk.json, ezik_visual_theme_v2: 'g7-guest-theme' }, 'device-g7-2222');
+    await gb.api.status(); await settle();                                  // the switch is known open on this page
+    const fromG1 = gb.requests.length;
+    const nG1 = gb.api.flush(); await settle();
+    const pushedG1 = gb.requests.slice(fromG1).filter((r) => r.action === 'push').length;
+    const heldG1 = (await pullG(Gk.session))['kv:ezik_visual_theme_v2'];
+    check('U7a UI-LIB 44-7: before this session has completed a pull, the page-away flush sends nothing, and the account keeps its own value',
+      nG1 === 0 && pushedG1 === 0 && heldG1 && heldG1.val === 'night', JSON.stringify({ nG1, pushedG1, held: heldG1 && heldG1.val }));
+    // G1b: after the pull, the flush sends a later change again
+    await gb.api.cycle(); await settle();
+    disarm(gb);
+    const adopted = gb.local._data.ezik_visual_theme_v2;
+    gb.local.setItem('ezik_visual_theme_v2', 'g7-after-pull');
+    const fromG1b = gb.requests.length;
+    const nG1b = gb.api.flush(); await settle();
+    const heldG1b = (await pullG(Gk.session))['kv:ezik_visual_theme_v2'];
+    check('U7b ...after the pull the device holds the account\'s value, and a change made after it leaves on the flush',
+      adopted === 'night' && nG1b >= 1 && gb.requests.slice(fromG1b).some((r) => r.action === 'push') && heldG1b && heldG1b.val === 'g7-after-pull',
+      JSON.stringify({ adopted, nG1b, held: heldG1b && heldG1b.val }));
+    // G2: a failed pull and a failed push each arm the next cycle; a signed-out reader's device holds no timer
+    const realFetch = gb.window.fetch;
+    const failOn = (action) => { gb.window.fetch = async (u, init) => { const b = init && init.body ? JSON.parse(init.body) : {}; if (String(u) === '/api/sync' && b.action === action) return { ok: false, status: 503, json: async () => ({ ok: false }) }; return realFetch(u, init); }; };
+    disarm(gb); failOn('pull');
+    const outPull = await gb.api.cycle(); await settle();
+    const armedPull = armed(gb); disarm(gb);
+    gb.local.setItem('ezik_visual_theme_v2', 'g7-push-fails');
+    failOn('push');
+    const outPush = await gb.api.cycle(); await settle();
+    const armedPush = armed(gb); disarm(gb);
+    gb.window.fetch = realFetch;
+    const outOk = await gb.api.cycle(); await settle();
+    const armedOk = armed(gb); disarm(gb);
+    const heldG2 = (await pullG(Gk.session))['kv:ezik_visual_theme_v2'];
+    check('U7c UI-LIB 44-7: a failed pull and a failed push each arm the next cycle (the 120 s wake-up), and the next cycle sends what failed',
+      outPull === 'pull-failed' && armedPull === true && outPush === 'push-failed' && armedPush === true && outOk === 'ok' && armedOk === true && heldG2 && heldG2.val === 'g7-push-fails',
+      JSON.stringify({ outPull, armedPull, outPush, armedPush, outOk, armedOk, held: heldG2 && heldG2.val }));
+    const gc = makeDevice({ child_profile: PROFILEG('pid-g7-c') }, 'device-g7-3333');
+    const outGuest = await gc.api.cycle(); await settle();
+    check('U7d ...and a guest\'s device (no session) arms nothing', outGuest === 'signed-out' && armed(gc) === false, JSON.stringify({ outGuest, armed: armed(gc) }));
+  }
+
   say('=== sync-client-guard: items 24 + 58, application ===');
   for (const r of results) say((r.ok ? '[PASS] ' : '[FAIL] ') + r.name + (r.ok ? '' : '  -- ' + r.detail));
   say('=== ' + (results.length - failed) + '/' + results.length + ' cases hold ===');

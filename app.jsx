@@ -35601,7 +35601,10 @@ function ezikSyncCycle() {
       let local = Object.assign(ezikSyncCollect(), ezikSyncLibSnapshot());
       const p = await ezikSyncCall({ action: 'pull', session: held.session, cursor: st.cursor });
       if (readAuthSession()?.session !== held.session) return 'account-changed';
-      if (!p.ok) return 'pull-failed';
+      // UI-LIB 44-7: a failed pull is tried again at the next wake-up (the reader is still signed in: checked just above).
+      if (!p.ok) { ezikSyncArmNext(); return 'pull-failed'; }
+      // UI-LIB 44-7: this session has completed a pull, so the page-away flush may send from now on (ezikSyncFlush).
+      st.pulled = held.session;
       st.deferred = st.deferred || {};
       local = Object.assign(ezikSyncCollect(), ezikSyncLibSnapshot());
       const latestPending = ezikSyncReadState();
@@ -35647,7 +35650,7 @@ function ezikSyncCycle() {
         const r = await ezikSyncCall({ action: 'push', session: held.session, changes: batch });
         if (readAuthSession()?.session !== held.session) return 'account-changed';
         if (!r.ok && r.status === 413) continue;
-        if (!r.ok) { ezikSyncWriteState(st); return 'push-failed'; }
+        if (!r.ok) { ezikSyncWriteState(st); ezikSyncArmNext(); return 'push-failed'; }   // UI-LIB 44-7: tried again
         // SECTIONS FIX5 B5: the library's notes are read again first, so a note changed while this answer was on its
         // way is seen as changed (the cache still holds what was sent).
         await ezikSyncLibCollect();
@@ -35669,6 +35672,7 @@ function ezikSyncCycle() {
       ezikSyncArmNext();
       return 'ok';
     } catch (e) {
+      try { if (readAuthSession()) ezikSyncArmNext(); } catch (_) {}   // UI-LIB 44-7: tried again while signed in
       return 'error';
     }
   })();
@@ -35894,6 +35898,9 @@ function ezikSyncFlush() {
     if (!held) return 0;
     if (ezikSyncSoonTimer) { clearTimeout(ezikSyncSoonTimer); ezikSyncSoonTimer = null; }
     const st = ezikSyncReadState();
+    // UI-LIB 44-7: nothing leaves before this session's first completed pull -- a guest who signs in and closes the app
+    // at once would otherwise send every local value over the account's. What is unsent stays changed for the next cycle.
+    if (st.acct !== held.session || st.pulled !== held.session) return 0;
     if (st.acct !== held.session) { st.pend = st.acct ? {} : Object.fromEntries(Object.entries(st.pend).filter(([,p]) => p.explicit)); st.acct = held.session; st.cursor = 0; st.shadow = {}; st.deferred = {}; }
     const local = Object.assign(ezikSyncCollect(), ezikSyncLibSnapshot());
     const all = ezikSyncDirty(st, local, Date.now(), null);
