@@ -88,6 +88,12 @@
 .ezik-treasure-theme .j-game-text .j-tag{order:3;align-self:flex-start;margin-top:5px;background:transparent;box-shadow:none;padding:0;color:#3f6388;font-size:13px;font-weight:600}
 .ezik-treasure-theme .j-game-cta{order:4;align-self:flex-start;margin-top:6px;padding:4px 12px 6px;background:#1e56a0;color:#fff;font:700 15px/1.4 var(--k-display);box-shadow:0 2px 0 #16324f}
 .ezik-treasure-theme .j-game-go{flex:none;width:22px;height:22px;color:#1e56a0}
+/* E (owner item 3; F6/S7): a tapped entry is pressed and shows the album loading seal at once (journey.js sets .j-going). */
+.ezik-treasure-theme .j-game-row.j-going{position:relative;background:#dceef9}
+.ezik-treasure-theme .j-game-row.j-going .j-mount{transform:translateY(1px) rotate(0deg)}
+.ezik-treasure-theme .j-game-row.j-going .j-game-go{visibility:hidden}
+.ezik-treasure-theme .j-game-row.j-going::after{content:'';position:absolute;inset-inline-end:10px;inset-block-start:calc(50% - 16px);width:32px;height:32px;box-sizing:border-box;border:3px dashed #1e56a0;border-radius:50%;box-shadow:inset 0 0 0 5px #dceef9,inset 0 0 0 6px #1e56a0;animation:kunuz-theme-loading 1.6s linear infinite}
+@media (prefers-reduced-motion:reduce){.ezik-treasure-theme .j-game-row.j-going::after{animation:none}}
 .ezik-treasure-theme .j-featured .j-perf{width:92px;height:110px}
 .ezik-treasure-theme .j-featured .j-face>svg{width:72px;height:72px}
 .ezik-treasure-theme .j-stepper{display:flex;gap:14px;align-items:flex-end;justify-content:center;flex-wrap:wrap;padding:12px 8px 6px;font:700 13px/1.5 var(--k-display);color:#5a7391}

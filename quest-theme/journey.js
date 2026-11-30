@@ -1492,6 +1492,20 @@
     } else onAction(el.dataset.action, el);
     if (game === 'test') saveQuizDraft();
   });
+  // E (owner item 3; F6/S7): on the hub the tapped game entry shows the loading seal and a busy state at once, before the
+  // account check and the navigation. The IAP bridge's capture listener on document takes every hub game link and stops
+  // the click, so this listener on window (capture runs first there) only marks the row and lets the click go on. Kept
+  // out of home() (the IAP tests lift it); cleared when the row is re-rendered, when a sign-in or trial dialog opens
+  // instead, or after 8 s.
+  if (game === 'hub') global.addEventListener('click', event => {
+    const entry = event.target?.closest?.('[data-game-entry]');
+    if (!entry || !app.contains(entry) || entry.classList.contains('j-going')) return;
+    entry.classList.add('j-going'); entry.setAttribute('aria-busy', 'true');
+    const since = performance.now(), going = setInterval(() => {
+      if (entry.isConnected && !document.querySelector('.ezik-iap-backdrop:not(.hidden)') && performance.now() - since < 8000) return;
+      clearInterval(going); entry.classList.remove('j-going'); entry.removeAttribute('aria-busy');
+    }, 200);
+  }, true);
   app.addEventListener('keydown', event => {
     if (event.key === 'Enter' && event.target.hasAttribute('data-join-draft')) { event.preventDefault(); submitJoin(); }
     const island = event.target.closest('[data-island]');
