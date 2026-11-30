@@ -207,6 +207,8 @@
 .ezik-treasure-theme .j-timer-text{font:700 14px/1.5 var(--k-display);color:#3f6388;text-align:end;min-height:21px}
 .ezik-treasure-theme .j-verdict{display:block;width:fit-content;max-width:100%;margin:16px auto;padding:6px 16px 8px;color:#2e7a55;background:rgba(255,255,255,.7);font:800 20px/1.4 var(--k-display);text-align:center;border:3px double #2e7a55;outline:1.5px solid #2e7a55;outline-offset:3px;transform:rotate(-3deg);animation:kz-thump .26s cubic-bezier(.3,1.4,.5,1) both}
 .ezik-treasure-theme .j-verdict.j-no{color:#c8432e;border:4px double #c8432e;outline:0;transform:rotate(3deg)}
+/* F5: a team with no locked answer, or one awaiting judgement, gets the muted ink, never the right-answer green. */
+.ezik-treasure-theme .j-verdict.j-none{color:#3f6388;border-color:rgba(30,86,160,.45);outline:0}
 .ezik-treasure-theme .j-explanation{font:500 18px/1.75 var(--k-text);overflow-wrap:anywhere;margin:16px 0;color:#2c4a69}
 .ezik-treasure-theme .j-explanation .src{display:block;font:600 13px/1.6 var(--k-display);color:#3f6388;margin-top:8px}
 .ezik-treasure-theme .j-progress{display:flex;gap:4px;direction:ltr;margin:9px 0 22px}
