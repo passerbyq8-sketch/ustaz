@@ -17,18 +17,29 @@ function EzPanelUnavailable({ policy, onBack }) {
     <section data-panel-unavailable="1" role="status"><p dir="auto">{policy.reason || ezT('panel.unavailable')}</p><button type="button" onClick={onBack}>{ezT('common.back')}</button></section>
   </EzShell>;
 }
-function EzPanelCampaign({ profile, document }) {
+function EzPanelCampaign({ profile, document, screen }) {
   // Campaigns alone require a disclosed year; the rest of the app retains its adult default.
   profile = { ...profile, age: profile?.birthYearProvided === true ? profile?.age : undefined };
-  const [shown, setShown] = useState(null), dialog = useRef(null);
+  const [shown, setShown] = useState(null), dialog = useRef(null), screenRef = useRef(screen);
+  screenRef.current = screen;
   const eligible = !!(window.EzikPanelPolicy && window.EzikPanelPolicy.campaignEligible(document, profile?.age, Date.now()));
   const active = !!(shown && eligible && shown.id === document.campaign?.id);
-  useEzikBackLayer(active, () => setShown(null));
+  // ROW 44-2: the reader DISMISSES the message (Close, Escape, the device's back) -- that, and nothing earlier, writes the
+  // per-device receipt, so a message cut off by a reload or by the app closing comes back until it is dismissed.
+  const dismiss = () => { if (shown && window.EzikPanel && window.EzikPanel.dismissCampaign) window.EzikPanel.dismissCampaign(shown.id); setShown(null); };
+  useEzikBackLayer(active, dismiss);
+  // ROW 44-2: Close presses the layer's own history entry (the ezikHistBack() idiom), so the back after it does what it did
+  // before the message opened; with no entry of ours on the stack it closes directly.
+  const close = () => { if (!ezikHistBack()) dismiss(); };
   useEffect(() => {
     let alive = true;
     const attempt = () => {
       if (!window.EzikPanel || !window.EzikPanel.claimCampaign) return;
-      window.EzikPanel.claimCampaign(profile?.age, () => alive && !window.document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], .ezc-drawer-ov, [data-tour-active]'))
+      // ROW 44-1 (owner decision 2): on the chat and the menu only -- never over a start screen, a dialog, the drawer or the
+      // tour -- and not while an answer is coming or the reader has something in the composer.
+      window.EzikPanel.claimCampaign(profile?.age, () => alive && (screenRef.current === 'chat' || screenRef.current === 'home')
+        && !EZIK_UPDATE_BUSY.loading && !EZIK_UPDATE_BUSY.draft
+        && !window.document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], .ezc-drawer-ov, [data-tour-active]'))
         .then(campaign => { if (alive && campaign) setShown(campaign); });
       setShown(value => value && window.EzikPanelPolicy.campaignEligible(document, profile?.age, Date.now()) ? value : null);
     };
@@ -44,10 +55,12 @@ function EzPanelCampaign({ profile, document }) {
     return () => { try { if (previous && previous.focus) previous.focus(); } catch (_) {} };
   }, [active]);
   if (!active) return null;
-  return <dialog ref={dialog} data-panel-campaign={shown.id} aria-labelledby="ez-panel-message-title" onCancel={() => setShown(null)}
-    style={{ maxWidth: 'min(90vw, 480px)', padding: 24, borderRadius: 18, background: 'var(--surface)', color: 'var(--ink)' }}>
+  // ROW 44-2: the box's own className scopes the app's surface tokens (.ezhome defines --a3-surface in every theme and
+  // nothing else), so the background resolves on the menu, where App draws it outside any .ezhome, as on the chat.
+  return <dialog ref={dialog} className="ezhome" data-panel-campaign={shown.id} aria-labelledby="ez-panel-message-title" onCancel={(e) => { e.preventDefault(); close(); }}
+    style={{ maxWidth: 'min(90vw, 480px)', padding: 24, borderRadius: 18, background: 'var(--a3-surface)', color: 'var(--ink)' }}>
     <h2 id="ez-panel-message-title">{ezT('panel.campaign')}</h2><p dir="auto" style={{ whiteSpace: 'pre-wrap' }}>{shown.text}</p>
-    <button type="button" autoFocus onClick={() => setShown(null)}>{ezT('common.close')}</button>
+    <button type="button" autoFocus onClick={close}>{ezT('common.close')}</button>
   </dialog>;
 }
 function EzPanelCampaignEditor({ document, onChange, busy }) {
@@ -11560,7 +11573,6 @@ function Ez110Home(v) {
   const shelf = <div className="ez110-grid">{items}</div>;
   return (
     <div className="theme-dark ezhome ez110-home" style={s.ezistContainer}>
-      {v.campaign}
       <EzistTopNav onOpenMenu={v.onOpenMenu} onOpenDima={v.onOpenDima} name={v.name} />
       <div style={s.ezistScroll}>
         <div className="ezist-wrap ez110-wrap">
@@ -12596,7 +12608,6 @@ function EzikIstanaHome(v) {
   const mods = v.modules || [];   // the owner's one array, mapped once, in its own order
   return (
     <div className="theme-dark ezhome" style={s.ezistContainer}>
-      {v.campaign}
       {/* S101-home-istana */}
       <EzistTopNav onOpenMenu={v.onOpenMenu} onOpenDima={v.onOpenDima} name={v.name} />
       <div style={s.ezistScroll}>
@@ -14852,7 +14863,8 @@ function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, 
   // array is put into the props object -- and with nothing stored the overlay hands back the
   // built array itself, so the default shelf is byte for byte the shelf that was here before.
   view.panel = panel; view.onPanelDenied = setPanelDenied;
-  const home = { ...view, campaign: <EzPanelCampaign profile={profile} document={panel} />, modules: ezHomeOrderApply(ezHomeModules(view), readHomeOrder().order) };
+  // ROW 44-1: the message is drawn by App (the chat and the menu), no longer by the home view.
+  const home = { ...view, modules: ezHomeOrderApply(ezHomeModules(view), readHomeOrder().order) };
   // S102 -- ONE DESIGN. The journey/deck presentation system is gone from the file, not
   // hidden behind a flag: its two home components, its three shared parts, its key, its
   // reader, its writer, its hook, its event and its Settings control were all removed in the
@@ -26743,6 +26755,7 @@ function App() {
   if (screen === 'home') return (
     <>
       {introTour.node}<EzikProfileConflict />
+      <EzPanelCampaign profile={profile} document={panel} screen={screen} />
       <Home profile={profile} onOpenMenu={openDrawer} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} key={homeEpoch} />
       {ezikDrawer()}
     </>
@@ -26852,6 +26865,7 @@ function App() {
   return (
     <div className="theme-dark ezhome ezc" style={s.chatContainer}>
       {introTour.node}<EzikProfileConflict />
+      <EzPanelCampaign profile={profile} document={panel} screen={screen} />
       {/* THE WATERMARK. One element, behind everything, reachable by nothing: aria-hidden so no
           reader is told about it, pointer-events:none so no tap can land on it, and z-index:-1
           inside this root's stacking context so it paints over the page colour and under every

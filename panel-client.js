@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   if (!root || !root.EzikPanelPolicy) return;
-  var P = root.EzikPanelPolicy, current = P.defaults(), busy = false, last = 0;
+  var P = root.EzikPanelPolicy, current = P.defaults(), busy = false, last = 0, PROBE = 'ezik_panel_probe_v1';
   try { current = P.validate(JSON.parse(root.localStorage.getItem(P.cacheKey))) || current; } catch (_) {}
   function accept(raw) {
     var next = P.validate(raw);
@@ -30,13 +30,20 @@
         if (!canShow() || !P.campaignEligible(current, age, Date.now())) return null;
         var seenKey = 'ezik_panel_seen_v1:' + current.campaign.id;
         if (root.localStorage.getItem(seenKey)) return null;
-        root.localStorage.setItem(seenKey, '1');
-        if (root.localStorage.getItem(seenKey) !== '1') return null;
-        return current.campaign;
+        // UI-LIB 44-2: the receipt is written at dismissal (dismissCampaign), not here, so a message cut off by a reload
+        // or by the app closing comes back. Storage that could not keep that receipt still omits the message: probe it.
+        root.localStorage.setItem(PROBE, '1');
+        var kept = root.localStorage.getItem(PROBE) === '1';
+        root.localStorage.removeItem(PROBE);
+        return kept ? current.campaign : null;
       } catch (_) { return null; }
     }).catch(function () { return null; });
   }
-  root.EzikPanel = Object.freeze({ read: function () { return current; }, accept: accept, refresh: refresh, claimCampaign: claimCampaign });
+  // UI-LIB 44-2: the per-device receipt, written when the reader dismisses the message (Close, Escape, the device's back).
+  function dismissCampaign(id) {
+    try { if (typeof id === 'string' && id) root.localStorage.setItem('ezik_panel_seen_v1:' + id, '1'); } catch (_) {}
+  }
+  root.EzikPanel = Object.freeze({ read: function () { return current; }, accept: accept, refresh: refresh, claimCampaign: claimCampaign, dismissCampaign: dismissCampaign });
   // The shared bundle already loads on standalone pages. This is a presentation
   // policy; existing server authorization and spend checks remain authoritative.
   var hidden = new Map(), overlay = null;
