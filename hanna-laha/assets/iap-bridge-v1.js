@@ -496,6 +496,25 @@
     return null;
   }
 
+  // 45-2 F4 (2026-12-01): the purchase checks (status, balance) stop waiting after 4 s. An AbortController with a
+  // timer cancels the request; the race also ends the wait where AbortController is missing. Rejects 'iap-check-timeout'.
+  var IAP_CHECK_DEADLINE_MS = 4000;
+  function fetchJsonWithDeadline(url, options, ms) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer;
+    var expired = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        reject(new Error('iap-check-timeout'));
+        if (controller) controller.abort();
+      }, ms);
+    });
+    var request = fetch(url, controller ? Object.assign({}, options, { signal: controller.signal }) : options)
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) { return { response: response, data: data }; });
+      });
+    return Promise.race([request, expired]).finally(function () { clearTimeout(timer); });
+  }
+
   async function getEnforcementState() {
     // Keep the last public mode and account-scoped entry decision for offline home rendering.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -506,12 +525,21 @@
     if (cachedEnforcementMode && Date.now() - cachedEnforcementAt < 30000) {
       return { mode: cachedEnforcementMode, signin: cachedSignInRule };
     }
-    var response = await fetch('../api/iap-status', {
-      method: 'GET',
-      credentials: 'same-origin',
-      cache: 'default',
-    });
-    var data = await response.json().catch(function () { return {}; });
+    var answer;
+    try {
+      answer = await fetchJsonWithDeadline('../api/iap-status', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'default',
+      }, IAP_CHECK_DEADLINE_MS);
+    } catch (e) {
+      // 45-2 F4: no answer within the deadline is treated as offline is above: the last verified mode, else throw.
+      if (!e || e.message !== 'iap-check-timeout') throw e;
+      var verifiedLate = readVerifiedMode();
+      if (verifiedLate) return verifiedLate;
+      throw new Error('iap-status-unavailable');
+    }
+    var response = answer.response, data = answer.data;
     if (!response.ok || !['off', 'test', 'all', 'free'].includes(data.mode)) {
       throw new Error('iap-status-unavailable');
     }
@@ -541,13 +569,14 @@
   }
 
   async function getBalance(session) {
-    var response = await fetch('../api/iap-balance', {
+    // 45-2 F4: a balance with no answer within the deadline throws; every caller already turns that into its failure line.
+    var answer = await fetchJsonWithDeadline('../api/iap-balance', {
       method: 'GET',
       credentials: 'same-origin',
       cache: 'no-store',
       headers: { 'x-ezik-session': session },
-    });
-    var data = await response.json().catch(function () { return {}; });
+    }, IAP_CHECK_DEADLINE_MS);
+    var response = answer.response, data = answer.data;
     if (!response.ok) return { ok: false, status: response.status, data: data };
     if (typeof data.appUserId !== 'string') return { ok: false, status: 503, data: {} };
     rememberEntryDecision(session, data);

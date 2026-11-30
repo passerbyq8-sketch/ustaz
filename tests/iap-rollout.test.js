@@ -476,6 +476,79 @@ test('all five sign-in strings render without outer guillemets', async () => {
   assertUnwrapped(notice, 'home notice');
 });
 
+// 45-2 F4 (2026-12-01): a purchase check that never answers stops waiting after 4 s.
+async function runHungPurchaseCheck({ statusBody = null, verified = null, session = '' }) {
+  const source = await readFile(new URL('../hanna-laha/assets/iap-bridge-v1.js', import.meta.url), 'utf8');
+  const { document } = parseHTML('<html><body></body></html>');
+  const windowListeners = new Map();
+  const window = {
+    location: { pathname: '/quest-ghaws.html', search: '', hash: '', href: '' },
+    addEventListener(type, fn) { const set = windowListeners.get(type) || new Set(); set.add(fn); windowListeners.set(type, set); },
+    removeEventListener(type, fn) { windowListeners.get(type)?.delete(fn); },
+    dispatchEvent(event) { for (const fn of windowListeners.get(event.type) || []) fn(event); },
+  };
+  const initialStorage = {};
+  if (session) initialStorage.ezik_auth_session_v1 = JSON.stringify({ session });
+  if (verified) initialStorage.ezik_iap_verified_mode_v1 = JSON.stringify({ schema: 1, verifiedAt: Date.now(), ...verified });
+  const localStorage = memoryStorage(initialStorage);
+  const sessionStorage = memoryStorage();
+  const calls = [];
+  const noop = () => {};
+  document.readyState = 'complete';
+  document.visibilityState = 'visible';
+  const originalCreateElement = document.createElement.bind(document);
+  document.createElement = (tag) => {
+    const element = originalCreateElement(tag);
+    if (typeof element.focus !== 'function') element.focus = noop;
+    return element;
+  };
+  const never = new Promise(() => {});
+  const fetch = async (url, options) => {
+    calls.push(String(url));
+    if (String(url).endsWith('/api/iap-status')) {
+      if (!statusBody) return never;
+      return { ok: true, status: 200, json: async () => statusBody };
+    }
+    if (String(url).endsWith('/api/iap-balance')) return never;
+    throw new Error('unexpected-fetch');
+  };
+  trackIapLifecycle(window, document);
+  const AbortControllerSeen = [];
+  class RecordingAbortController extends AbortController {
+    abort() { AbortControllerSeen.push('abort'); return super.abort(); }
+  }
+  vm.runInNewContext(source, { window, document, localStorage, sessionStorage, fetch, navigator: { onLine: true }, setTimeout, clearTimeout, AbortController: RecordingAbortController });
+  let allowed = 0;
+  const started = Date.now();
+  await window.ezikIapCheckGameAccess('ghaws', () => { allowed += 1; }, '/quest-ghaws.html');
+  const elapsed = Date.now() - started;
+  const dialog = document.querySelector('[role="dialog"]');
+  return { calls, allowed, elapsed, aborts: AbortControllerSeen.length, dialogCopy: dialog?.querySelector('.ezik-iap-copy')?.textContent || '', dialog };
+}
+
+test('F4: an unanswered status check falls back to the verified mode after 4 s; an unanswered balance shows the balance line', async () => {
+  const balanceLine = "تعذّر التحقق من رصيد الحساب الآن. حاول مرة أخرى.";
+  const status = await runHungPurchaseCheck({ verified: { mode: 'free', signin: 'none' } });
+  assert.deepEqual(status.calls, ['../api/iap-status']);
+  assert.equal(status.allowed, 1, 'the last verified free mode lets the game continue');
+  assert.equal(status.dialog, null);
+  assert.ok(status.elapsed >= 3900 && status.elapsed < 6000, 'status deadline ' + status.elapsed + ' ms');
+  assert.equal(status.aborts, 1, 'the status request is aborted');
+
+  const noVerified = await runHungPurchaseCheck({});
+  assert.deepEqual(noVerified.calls, ['../api/iap-status']);
+  assert.equal(noVerified.allowed, 0, 'no verified mode: the status throws and the caller asks for sign-in as for mode all');
+  assert.ok(noVerified.dialog, 'sign-in dialog');
+  assert.ok(noVerified.elapsed >= 3900 && noVerified.elapsed < 6000, 'status deadline ' + noVerified.elapsed + ' ms');
+
+  const balance = await runHungPurchaseCheck({ statusBody: { mode: 'all' }, session: 's'.repeat(32) });
+  assert.deepEqual(balance.calls, ['../api/iap-status', '../api/iap-balance']);
+  assert.equal(balance.allowed, 0);
+  assert.equal(balance.dialogCopy, balanceLine, 'the existing balance failure line');
+  assert.ok(balance.elapsed >= 3900 && balance.elapsed < 6000, 'balance deadline ' + balance.elapsed + ' ms');
+  assert.equal(balance.aborts, 1, 'the balance request is aborted');
+});
+
 test('web owner skips sign-in and choice UI when off or when their balance is unenforced', async () => {
   const off = await runIapBridge('off');
   assert.equal(off.starts, 1);
