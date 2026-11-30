@@ -928,6 +928,7 @@
       else if (b.dataset.act === 'last') { closeSheet(); goPage(store.get('last', 3)); }
     });
     const pg = pageAyat[cur][0]; if (pg) $('goS').value = pg.split(':')[0];
+    const goMax = () => { const n = T.nAyah[+$('goS').value - 1]; if (n) $('goA').max = String(n); }; goMax(); $('goS').addEventListener('change', goMax);
   }
 
   // ------------------------------------------------------------------ search (simplified spelling first, then the Uthmani text)
