@@ -1421,7 +1421,8 @@
     else if (action === 'quiz-count' && game === 'test' && M.stage === 'settings' && quizCounts().includes(+el.dataset.count)) { M.quizCustomCount = false; M.quizCount = +el.dataset.count; render(); }
     else if (action === 'quiz-options' && game === 'test' && M.stage === 'settings') { M.settings.options = M.settings.options === 'shown' ? 'hidden' : 'shown'; render(); }
     else if (action === 'hanna-category' && game === 'hanna') openHannaCategory(+el.dataset.cat);
-    else if (action === 'hanna-finish' && game === 'hanna' && M.running && !M.question) askDialog('تنهون الجولة وتعرضون النتائج؟', finishBoard);
+    // S9a (owner item 7): the round-end question answers with «end» / «continue», the labels the War finish dialog uses.
+    else if (action === 'hanna-finish' && game === 'hanna' && M.running && !M.question) askDialog('تنهون الجولة وتعرضون النتائج؟', finishBoard, () => {}, { yes: 'نعم، ننهي', no: 'لا، نكمل' });
     else if (action === 'quiz-all' && game === 'test' && M.stage === 'categories') { M.cats = quizCatalog().map(c => c.index); render(); }
     else if (action === 'quiz-clear' && game === 'test' && M.stage === 'categories') { M.cats = []; render(); }
     else if (action === 'quiz-start' && game === 'test') { if (M.ready) beginQuiz(); else M.pendingStartupAction = 'quiz-start'; }
