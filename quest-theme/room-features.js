@@ -69,8 +69,43 @@
     })();
     return loading;
   }
+  // 45-3 (2026-12-01): a pattern question's options are drawn cells in both rooms. Each shown option is matched by
+  // its text to the question's own cells (KZV.cellName). War: the engine's #ops .opt .tx through KZV.choice. Hanna:
+  // a non-React cell inside each option and React's .bank-text span hidden (way (a)). Each option is named by its
+  // cell; the buttons and their answers (pos) are untouched. Idempotent, so the body observer cannot loop.
+  function paintOptions(q) {
+    const v = q?.visual?.kind === 'pattern' && Array.isArray(q.visual.opts) ? q.visual : null;
+    if (!v) {
+      document.querySelectorAll('#root [data-kfx-cell]').forEach(cell => { const text = cell.previousElementSibling; if (text?.classList.contains('bank-text')) text.hidden = false; cell.remove(); });
+      return;
+    }
+    const KZV = global.KZV;
+    if (!KZV) { renderer().then(kzv => { if (kzv) paintOptions(current?.question || current?.game?.fight?.q); }).catch(() => {}); return; }
+    const shim = { kzPack: { vis: v } }, cellOf = text => v.opts.findIndex(c => KZV.cellName(c) === text.trim());
+    document.querySelectorAll('#ops .opt .tx').forEach(tx => {
+      if (tx.classList.contains('kzv-choice')) return;
+      const j = cellOf(tx.textContent);
+      if (j < 0 || !KZV.choice(tx, shim, j)) return;
+      tx.closest('.opt')?.setAttribute('aria-label', KZV.cellName(v.opts[j]));
+    });
+    document.querySelectorAll('#root [class*=_option_] > .bank-text').forEach(text => {
+      const option = text.parentElement, j = cellOf(text.textContent);
+      let cell = text.nextElementSibling?.matches('[data-kfx-cell]') ? text.nextElementSibling : null;
+      if (j < 0) { if (cell) cell.remove(); text.hidden = false; return; }
+      const name = KZV.cellName(v.opts[j]);
+      if (!cell || cell.dataset.kfxCell !== String(j)) {
+        if (cell) cell.remove();
+        cell = document.createElement('span'); cell.dataset.kfxCell = String(j);
+        if (!KZV.choice(cell, shim, j)) return;
+        text.after(cell);
+      }
+      if (!text.hidden) text.hidden = true;
+      if (option.getAttribute('aria-label') !== name) option.setAttribute('aria-label', name);
+    });
+  }
   function paintVisual() {
     const q = current?.question || current?.game?.fight?.q;
+    paintOptions(q);
     const anchor = document.querySelector('[data-testid="question-prompt"]') || document.getElementById('qtext');
     if (!q?.visual || !anchor || anchor.closest('[hidden],.hidden')) { if (visualNode) visualNode.remove(); visualNode = null; visualKey = ''; return; }
     const key = JSON.stringify(q.visual);
@@ -104,6 +139,7 @@
     }
   }
   global.WebSocket = RoomSocket;
-  function observe() { new MutationObserver(() => { paintVisual(); if (features?.host && !nothingToManage && !controls?.isConnected || scores && !scores.isConnected) paintControls(); }).observe(document.body, { childList: true, subtree: true }); }
+  // characterData too (45-3): React can change an option's text in place, which adds no node.
+  function observe() { new MutationObserver(() => { paintVisual(); if (features?.host && !nothingToManage && !controls?.isConnected || scores && !scores.isConnected) paintControls(); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }
   if (document.body) observe(); else document.addEventListener('DOMContentLoaded', observe, { once: true });
 })(window);
