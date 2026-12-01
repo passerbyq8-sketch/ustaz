@@ -2708,7 +2708,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل ظليم — https://shamela.ws/book/7028/576"
       ],
-      "level": 2,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -5096,7 +5096,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل كهل — https://shamela.ws/book/7028/802"
       ],
-      "level": 2,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -5230,7 +5230,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل عكر — https://shamela.ws/book/7028/617"
       ],
-      "level": 2,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -6423,7 +6423,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل خاطر — https://shamela.ws/book/7028/243"
       ],
-      "level": 2,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -7727,7 +7727,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل خردة — https://shamela.ws/book/7028/225"
       ],
-      "level": 1,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -7749,7 +7749,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل فصيلة — https://shamela.ws/book/7028/690"
       ],
-      "level": 2,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -8882,7 +8882,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل الحول — https://shamela.ws/book/7028/209"
       ],
-      "level": 1,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -10202,7 +10202,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل الحسب — https://shamela.ws/book/7028/171"
       ],
-      "level": 1,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -10268,7 +10268,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل السير — https://shamela.ws/book/7028/467"
       ],
-      "level": 1,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
@@ -10598,7 +10598,7 @@ KZV.register({
         "Arramooz: قائمة الكلمات العربية المفتوحة؛ Taha Zerrouki وMohamed Kebdani — https://raw.githubusercontent.com/linuxscout/arramooz/master/data/arabicdictionary.sqlite",
         "المعجم الوسيط، مجمع اللغة العربية بالقاهرة؛ مدخل الأدنى — https://shamela.ws/book/7028/299"
       ],
-      "level": 1,
+      "level": 3,
       "status": "approved",
       "flags": []
     },
