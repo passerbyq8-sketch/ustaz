@@ -29,7 +29,8 @@
     if (current?.teams?.some(team => typeof team.score === 'number')) {
       scores = document.createElement('section'); scores.className = 'j-form-card'; scores.dataset.kfxScores = 'true';
       scores.setAttribute('aria-label', 'النقاط'); scores.setAttribute('aria-live', 'polite');
-      for (const team of current.teams) { const row = document.createElement('p'); row.textContent = (team.name || team.n || '') + ' · ' + (global.KunuzQuestLang ? Number(team.score || 0).toLocaleString('ar-KW') : String(Number(team.score || 0))); scores.append(row); }
+      // Owner decision 11 (2026-12-01): 0-9 for every reader (a translated reader had ar-KW digits here).
+      for (const team of current.teams) { const row = document.createElement('p'); row.textContent = (team.name || team.n || '') + ' · ' + String(Number(team.score || 0)); scores.append(row); }
       mount(scores);
     }
     if (!features.host) return;

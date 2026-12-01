@@ -45,12 +45,16 @@
   const catColors = ['#2a8e84', '#628c6b', '#437e9f', '#98714d', '#8c6f9d', '#b46c54'];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Album decision 1 (2026-11-28): an Arabic reader sees Western digits 123 in every Kunuz UI number,
-  // including Arabic-Indic digits written in a UI string. A translated UI (its table matches the
-  // Arabic-Indic text) keeps its language's numerals exactly as before. Bank text never passes here.
-  const westernDigits = !global.KunuzQuestLang;
-  const ar = n => westernDigits ? String(n).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))) : String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  // including Arabic-Indic digits written in a UI string. Owner decision 11 (2026-12-01): every translated reader
+  // too, Persian digits included (toLatinDigits); bank text never passes here. ar() still hands a translated
+  // reader's localizer the Arabic-Indic text its tables match (exact keys hold those digits, e.g. :383, :389), and
+  // the room converter below (latinChrome*) then writes 0-9 after the localizer has written that reader's words.
+  const arabicReader = !global.KunuzQuestLang;
+  const toLatinDigits = s => String(s).replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0));
+  const ar = n => arabicReader ? String(n).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))) : String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   // D3 QUESTION DISPLAY START: the app's declared numerals; bank text and scores are untouched.
-  var KZ_QUESTION_NUMERALS = {"ar":"latn","en":"latn","fa":"arabext","fr":"latn","id":"latn","ur":"latn","bn":"beng","tr":"latn","ha":"latn","ms":"latn","sw":"latn","ru":"latn","zh":"latn","es":"latn","pt":"latn","de":"latn","hi":"latn","so":"latn","ps":"arabext","ku":"arab","uz":"latn","am":"latn","ta":"latn","om":"latn"};
+  // Owner decision 11 (2026-12-01): the Journey writes 0-9 for every reader (was: fa/ps arabext, ku arab, bn beng).
+  var KZ_QUESTION_NUMERALS = {"ar":"latn","en":"latn","fa":"latn","fr":"latn","id":"latn","ur":"latn","bn":"latn","tr":"latn","ha":"latn","ms":"latn","sw":"latn","ru":"latn","zh":"latn","es":"latn","pt":"latn","de":"latn","hi":"latn","so":"latn","ps":"latn","ku":"latn","uz":"latn","am":"latn","ta":"latn","om":"latn"};
   function kzQuestionLanguage() {
     var lang = 'ar';
     try { lang = localStorage.getItem(['ezik', 'ui', 'lang', 'v1'].join('_')) || document.documentElement.getAttribute('lang') || 'ar'; } catch (_) {}
@@ -575,7 +579,7 @@
   }
   // S9b (owner item 7): the island's spoken flag count in Arabic number agreement for an Arabic reader (N in 0-9);
   // a translated reader keeps the label it had.
-  const flagsSpoken = n => !westernDigits ? ar(n) + ' رايات' : n === 0 ? 'بلا رايات' : n === 1 ? 'راية واحدة' : n === 2 ? 'رايتان' : n <= 10 ? ar(n) + ' رايات' : ar(n) + ' راية';
+  const flagsSpoken = n => !arabicReader ? ar(n) + ' رايات' : n === 0 ? 'بلا رايات' : n === 1 ? 'راية واحدة' : n === 2 ? 'رايتان' : n <= 10 ? ar(n) + ' رايات' : ar(n) + ' راية';
   function islandMap() {
     const w = M.g;
     const slots = global.SLOTS.map((slot, i) => ({ ...slot, x: [95, 300, 505][i % 3], y: [50, 185, 320, 455][Math.floor(i / 3)] }));
@@ -1068,7 +1072,7 @@
       sound('success');
       if (game === 'ghaws') {
         const haul = app.querySelector('[data-haul]'), pearl = app.querySelector('[data-pearl]');
-        if (haul) Motion?.countUp(haul, global.S.pearls - q.reward, global.S.pearls, { duration: 1.2, arabicDigits: !westernDigits });
+        if (haul) Motion?.countUp(haul, global.S.pearls - q.reward, global.S.pearls, { duration: 1.2, arabicDigits: false }); // decision 11: 0-9 for every reader
         if (pearl && !Motion?.reducedMotion) { M.pearlAnimation = pearl.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-70px)' }], { duration: 1200, easing: 'cubic-bezier(.333333,1,.666667,1)', fill: 'forwards' }); M.pearlAnimation.finished.catch(() => {}); }
       }
     }
@@ -1274,11 +1278,11 @@
   function installWarRoomLook() {
     if (M.warRoomLook) return; M.warRoomLook = true;
     // F2a: the legacy War engine writes every room number (code, timers, counts, results, share texts) through
-    // its own global ar(), resolved at call time. For an Arabic reader it is replaced here at runtime, so the
-    // room shows 0-9 while quest-harb.html stays untouched; a translated reader keeps the engine's digits.
-    if (westernDigits) {
+    // its own global ar(), resolved at call time. It is replaced here at runtime, so the room shows 0-9 while
+    // quest-harb.html stays untouched. Owner decision 11 (2026-12-01): for every reader (was: the Arabic reader only).
+    {
       global.ar = n => String(n);
-      const joinCode = global.$('joinCode'); if (joinCode) joinCode.placeholder = ar(joinCode.placeholder);
+      const joinCode = global.$('joinCode'); if (joinCode) joinCode.placeholder = toLatinDigits(joinCode.placeholder);
     }
     const paint = global.paint, lobby = global.drawLobby, show = global.show;
     const roomEnd = global.$('roomEnd'), roomEndHome = roomEnd.parentNode;
@@ -1717,16 +1721,18 @@
   // and of the sign-in, trial, balance and purchase dialogs, whose writers (the Hanna bundle and
   // iap-bridge-v1.js) never pass through ar(). One MutationObserver rewrites text nodes only, and only
   // inside the allowed containers below. Bank text (question, options, verse, explanation, category names)
-  // is never inside them, and is skipped again if it ever were. A translated reader keeps its numerals.
+  // is never inside them, and is skipped again if it ever were. Owner decision 11 (2026-12-01): every reader, with
+  // the same containers and exclusions; Persian digits too. For a translated reader it runs one microtask after
+  // each change, so the localizer (quest-i18n, whose exact keys hold Arabic-Indic digits) has written first.
   const LATIN_CHROME = ['#root header[class*=_topBar_]', '#root [class*=_codeCard_]', '#root .num', '#root [class*=_secs_]', '#root [class*=_ring_]',
     '#root [class*=_rank_]', '#root [class*=_score_]', '#root [class*=_teamScore_]', '#root [class*=_delta_]', '#root [class*=_total_]', '#root [class*=_points_]',
     '#root [class*=_reveals_]', '#root [data-testid=reveals-left]', '#root [data-testid=panel-reveals-left]', '#root [data-testid=pager]', '.ezik-iap-backdrop',
     '#root [class*=_no_]'].join(','); // 45-5: the match and order pickers' visible position numbers
   const LATIN_NEVER = '.bank-text,[data-testid=question-prompt],[data-testid=question-verse],[class*=_quran_],[class*=_verse_],[class*=_fact_],[class*=_name_],#root [lang],input,textarea';
-  const latinDigits = s => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)).replace(/(\d)٫(?=\d)/g, '$1.').replace(/(\d)٬(?=\d)/g, '$1,');
+  const latinDigits = s => toLatinDigits(s).replace(/(\d)٫(?=\d)/g, '$1.').replace(/(\d)٬(?=\d)/g, '$1,');
   function latinChromeText(node) {
     const parent = node.parentElement;
-    if (!parent || !/[٠-٩]/.test(node.nodeValue) || !parent.closest(LATIN_CHROME) || parent.closest(LATIN_NEVER)) return;
+    if (!parent || !/[٠-٩۰-۹]/.test(node.nodeValue) || !parent.closest(LATIN_CHROME) || parent.closest(LATIN_NEVER)) return;
     const value = latinDigits(node.nodeValue); if (value !== node.nodeValue) node.nodeValue = value;
   }
   function latinChromeTree(el) {
@@ -1743,7 +1749,7 @@
     if (!el.closest('#root,.ezik-iap-backdrop') || el.closest(LATIN_NEVER)) return;
     for (const name of ['aria-label', 'title']) {
       const value = el.getAttribute(name);
-      if (!value || !/[٠-٩]/.test(value)) continue;
+      if (!value || !/[٠-٩۰-۹]/.test(value)) continue;
       const own = [...el.querySelectorAll('.bank-text')].map(n => n.textContent).filter(t => t && value.includes(t));
       const keep = own.length ? own : [...document.querySelectorAll('#root .bank-text')].map(n => n.textContent).filter(t => t && value.includes(t));
       let parts = [value];
@@ -1756,19 +1762,25 @@
     if (el.hasAttribute('aria-label') || el.hasAttribute('title')) latinChromeLabel(el);
     el.querySelectorAll('[aria-label],[title]').forEach(latinChromeLabel);
   }
-  if (westernDigits) {
-    // The lobby's step numbers are list markers (list-style-type:arabic-indic), not text: theme.css keys on this class.
-    document.body.classList.add('j-latn-digits');
-    latinChromeTree(document.body);
-    new MutationObserver(records => {
-      for (const record of records) {
-        const el = record.target.nodeType === 3 ? record.target.parentElement : record.target;
-        if (!el?.closest('#root,.ezik-iap-backdrop') && ![...record.addedNodes].some(n => n.nodeType === 1 && n.matches('.ezik-iap-backdrop'))) continue;
-        if (record.type === 'characterData') latinChromeText(record.target);
-        else if (record.type === 'attributes') latinChromeLabel(record.target);
-        else for (const node of record.addedNodes) { if (node.nodeType === 3) latinChromeText(node); else if (node.nodeType === 1) latinChromeTree(node); }
-      }
-    }).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'title'] });
+  {
+    // Every reader (decision 11). An Arabic reader: at once, as before. A translated reader: from DOMContentLoaded (the
+    // localizer starts there first), and each pass one microtask later, after the localizer's observer has run.
+    const pass = arabicReader ? f => f() : f => queueMicrotask(f);
+    const startLatinChrome = () => {
+      // The lobby's step numbers are list markers (list-style-type:arabic-indic), not text: theme.css keys on this class.
+      document.body.classList.add('j-latn-digits');
+      pass(() => latinChromeTree(document.body));
+      new MutationObserver(records => pass(() => {
+        for (const record of records) {
+          const el = record.target.nodeType === 3 ? record.target.parentElement : record.target;
+          if (!el?.closest('#root,.ezik-iap-backdrop') && ![...record.addedNodes].some(n => n.nodeType === 1 && n.matches('.ezik-iap-backdrop'))) continue;
+          if (record.type === 'characterData') latinChromeText(record.target);
+          else if (record.type === 'attributes') latinChromeLabel(record.target);
+          else for (const node of record.addedNodes) { if (node.nodeType === 3) latinChromeText(node); else if (node.nodeType === 1) latinChromeTree(node); }
+        }
+      })).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['aria-label', 'title'] });
+    };
+    if (arabicReader || document.readyState !== 'loading') startLatinChrome(); else document.addEventListener('DOMContentLoaded', startLatinChrome, { once: true });
   }
   global.KunuzJourney = Object.freeze({ get state() { return M; }, get boardRooms() { return boardRooms?.diagnostics || null; }, get diagnostics() { return { bankStamp: typeof global.seenStamp === 'function' ? global.seenStamp() : '', offlineReady: M.offlineReady, excluded: M.excluded, fallback: M.fallback, categories: game === 'hub' ? [] : Model.categories().map(c => ({ name: c.name, total: c.count })) }; } });
   function loadLocalScript(src) {
