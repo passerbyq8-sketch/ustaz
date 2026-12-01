@@ -54,7 +54,8 @@
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   // SHAPES: [id, Arabic shape, where] in the order they are tried; {Q} {P} {S} {R} {C} {I} a count, {N} a number, {X} a name or a category, {L} the tied names
   var SHAPES = [["chQatk","المختار: {Q} في الهجوم الواحد"],["chQ","المختار: {Q}"],["chS","المختار: {S}"],["chR","المختار: {R} لكلّ فريق"],["cntQ","{Q}"],["cntP","{P}"],["cntS","{S}"],["cntR","{R}"],["cntC","{C}"],["cntI","{I}"],["orI","{I} أو {I}"],["range","من {N} إلى {N}"],["player","لاعب {N}"],["diver","غوّاص {N}"],["chosenC","اخترتَ {C}"],["needC","بقي {C} على الأقل"],["badge","اخترتَ {N}"],["remove","إزالة {X}"],["turn","الغوّاص {N} من {N}"],["breath","النفَس {S}"],["bank","اطلع بالحصيلة — {N}"],["hint","النوخذة يقول: جوابك يبدأ بحرف «{X}»."],["shipHaul","حصيلة السفينة {P}"],["fromLevel","من القامة {N}"],["shareLevel","القامة {N} · {P}"],["deal","يوزّع {R} على جزره"],["dealMine","دورك — وزّع {R} على جزرك"],["left","— بقي {R}"],["avail","— المتاح {R}"],["leftComma","، بقي {R}"],["defKeeps","، وبقي للمدافع {R}."],["takeDbl","إصابة مزدوجة لا تُصدّ — أخذ {X} راية إلى"],["takeDef","أخطأ المدافع — أخذ {X} راية إلى"],["fallDbl","— إصابة مزدوجة لا تُصدّ — أخذ {X} آخر راية فيها."],["fallDef","— أخطأ المدافع — أخذ {X} آخر راية فيها."],["loseX","رُدَّ هجوم {X} — انتقلت راية من"],["meHost","{X} (أنت) · المضيف",".lname"],["me","{X} (أنت)",".lname"],["host","{X} · المضيف",".lname"],["whoAway","دور {X} — جهازه غائب، سيُتخطّى دوره","#tbWho"],["whoSkip","سيُتخطّى دور {X} إن لم يتحرك","#tbWho"],["whoTurn","دور {X}","#tbWho"],["watchers","يشاهد الآن: {N}"],["backRoom","العودة إلى الغرفة رقم {N}"],["tie","تعادل بين {L}","#winName"]];
-  var PATTERNS = SHAPES.map(function (s) {
+  // (2026-12-01) its own name: the generated hanna-ui table above is PATTERNS, and one var shadowed the other
+  var SHAPE_PATTERNS = SHAPES.map(function (s) {
     var types = [], src = s[1].split(/(\{[A-Z]\})/).map(function (p) {
       var t = /^\{([A-Z])\}$/.exec(p); if (!t) return esc(p); types.push(t[1]);
       if (CNT[t[1]]) { var c = CNT[t[1]]; return '(' + c[1] + '|' + c[2] + '|' + D + ' (?:' + c[3] + '))'; }
@@ -73,8 +74,8 @@
   function tr0(t, el) {
     if (Object.prototype.hasOwnProperty.call(T, t)) return T[t];
     if (LX.G && Object.prototype.hasOwnProperty.call(LX.G, t) && at(el, '.kzc-gn,.kzc-gb')) return LX.G[t];
-    for (var i = 0; i < PATTERNS.length; i++) {
-      var p = PATTERNS[i], m = p.re.exec(t); if (!m || !at(el, p.where)) continue;
+    for (var i = 0; i < SHAPE_PATTERNS.length; i++) {
+      var p = SHAPE_PATTERNS[i], m = p.re.exec(t); if (!m || !at(el, p.where)) continue;
       var out = LX.P[p.id];
       for (var j = 0; j < p.types.length; j++) {
         var ty = p.types[j], v = m[j + 1];
