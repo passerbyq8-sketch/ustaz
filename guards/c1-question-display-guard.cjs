@@ -49,19 +49,19 @@ function roomDigits(src,lang,persian){
  const bank='سورة '+I('3'),room='الغرفة ';
  const {document,window}=parseHTML('<html><body><div id="root"><header class="h_topBar_1"><span id="t">'+room+I('1234')+'</span></header>'+
   '<button id="l" aria-label="'+room+I('1234')+'"></button><button id="o" aria-label="X: '+bank+'"><span class="bank-text">'+bank+'</span></button>'+
-  '<div class="s_score_1" id="s"><span class="n_name_1">'+I('3')+'</span> '+I('5')+'</div><p id="f">'+I('7')+'</p>'+
+  '<div class="s_score_1" id="s"><span class="n_name_1">'+I('3')+'</span> '+I('5')+'</div><p id="f">'+I('7')+'</p><p data-testid="setup-summary" id="u">'+I('6')+' · '+room+I('60')+'</p>'+
   (persian?'<button id="p" aria-label="QR '+F('1234')+'"></button><div class="c_codeCard_2" id="c">'+F('48')+'</div>':'')+'</div></body></html>');
  const scope={document,global:lang==='ar'?{}:{KunuzQuestLang:lang},NodeFilter:{SHOW_TEXT:4},MutationObserver:window.MutationObserver,queueMicrotask,String};
  vm.runInNewContext(decl+'\n'+src.slice(a,b),scope);
- return new Promise(r=>setImmediate(r)).then(()=>{const $=id=>document.getElementById(id);return {cls:document.body.classList.contains('j-latn-digits'),t:$('t').textContent,l:$('l').getAttribute('aria-label'),o:$('o').getAttribute('aria-label'),s:$('s').textContent,f:$('f').textContent,
-  p:persian?$('p').getAttribute('aria-label'):null,c:persian?$('c').textContent:null,want:{t:room+'1234',l:room+'1234',o:'X: '+bank,s:I('3')+' 5',f:I('7'),p:'QR 1234',c:'48'}};});
+ return new Promise(r=>setImmediate(r)).then(()=>{const $=id=>document.getElementById(id);return {cls:document.body.classList.contains('j-latn-digits'),t:$('t').textContent,l:$('l').getAttribute('aria-label'),o:$('o').getAttribute('aria-label'),s:$('s').textContent,f:$('f').textContent,u:$('u').textContent,
+  p:persian?$('p').getAttribute('aria-label'):null,c:persian?$('c').textContent:null,want:{t:room+'1234',l:room+'1234',o:'X: '+bank,s:I('3')+' 5',f:I('7'),u:'6 · '+room+'60',p:'QR 1234',c:'48'}};});
 }
 function journeyStatements(src){return parser.parse(src,{sourceType:'script'}).program.body[0].expression.callee.body.body;}
 async function verifyRooms(src){
  for(const [lang,persian] of [['ar',false],['en',true],['fa',true]]){
   const r=await roomDigits(src,lang,persian);
   assert.ok(r.cls,lang+' list markers 1 2 3');assert.equal(r.t,r.want.t,lang+' room chrome text');assert.equal(r.l,r.want.l,lang+' room label');
-  assert.equal(r.o,r.want.o,lang+' a label quoting bank text keeps it');assert.equal(r.s,r.want.s,lang+' a score converts, a name inside it is kept');assert.equal(r.f,r.want.f,lang+' text outside the room containers is kept');
+  assert.equal(r.o,r.want.o,lang+' a label quoting bank text keeps it');assert.equal(r.s,r.want.s,lang+' a score converts, a name inside it is kept');assert.equal(r.f,r.want.f,lang+' text outside the room containers is kept');assert.equal(r.u,r.want.u,lang+' the setup summary line');
   if(persian){assert.equal(r.p,r.want.p,lang+' Persian digits in a label');assert.equal(r.c,r.want.c,lang+' Persian digits in the code card');}
  }
 }

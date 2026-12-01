@@ -1727,7 +1727,8 @@
   const LATIN_CHROME = ['#root header[class*=_topBar_]', '#root [class*=_codeCard_]', '#root .num', '#root [class*=_secs_]', '#root [class*=_ring_]',
     '#root [class*=_rank_]', '#root [class*=_score_]', '#root [class*=_teamScore_]', '#root [class*=_delta_]', '#root [class*=_total_]', '#root [class*=_points_]',
     '#root [class*=_reveals_]', '#root [data-testid=reveals-left]', '#root [data-testid=panel-reveals-left]', '#root [data-testid=pager]', '.ezik-iap-backdrop',
-    '#root [class*=_no_]'].join(','); // 45-5: the match and order pickers' visible position numbers
+    '#root [class*=_no_]', // 45-5: the match and order pickers' visible position numbers
+    '#root [data-testid=setup-summary]'].join(','); // decision 11 (2026-12-01): the setup screen's summary line
   const LATIN_NEVER = '.bank-text,[data-testid=question-prompt],[data-testid=question-verse],[class*=_quran_],[class*=_verse_],[class*=_fact_],[class*=_name_],#root [lang],input,textarea';
   const latinDigits = s => toLatinDigits(s).replace(/(\d)٫(?=\d)/g, '$1.').replace(/(\d)٬(?=\d)/g, '$1,');
   function latinChromeText(node) {
