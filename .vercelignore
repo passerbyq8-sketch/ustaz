@@ -120,3 +120,23 @@ data/transfer-fixtures/*.html
 /markdown-guard.cjs
 /referral-guard.cjs
 /tests/*.test.js
+
+# Kunuz server exposure audit (2026-10-23): measured local guards, CI, and fixtures.
+/.github/workflows/fatwa-drift-watch.yml
+/attribution-guard.cjs
+/brave-query-guard.cjs
+/chat-history-guard.cjs
+/classifier-guard.cjs
+/data/source-liveness.json
+/data/transfer-fixtures/manifest.json
+/fixtures/fatwa-authority-eighteen.json
+/fixtures/riba-family-two-records.json
+/gates.json
+/ledger-contract-guard.cjs
+/ledger-seam-guard.cjs
+/quest-bank-integrity-guard.cjs
+/recon-audit.cjs
+/runtime-gate.cjs
+/smart-retrieval-guard.cjs
+/source-registry-guard.cjs
+/theme-coverage-guard.cjs
