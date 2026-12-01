@@ -29,7 +29,8 @@ function excludedBy(file) {
 const excluded = (file) => excludedBy(file).length > 0;
 
 // The middleware matcher is read as Vercel reads it (path-to-regexp, case-insensitive), cut to literal
-// paths and unnamed groups whose inner groups are non-capturing; any other syntax is refused.
+// paths and unnamed groups whose inner groups are non-capturing (a backslash escapes the next character);
+// any other syntax is refused.
 function matcherRegex(source) {
   let out = '';
   for (let i = 0; i < source.length;) {
@@ -37,6 +38,7 @@ function matcherRegex(source) {
       assert.notEqual(source[i + 1], '?', 'a matcher group cannot start with ?: ' + source);
       let depth = 1, j = i + 1, body = '';
       for (; j < source.length && depth; j++) {
+        if (source[j] === '\\') { body += source[j] + source[j + 1]; j++; continue; }
         if (source[j] === '(') { depth++; assert.equal(source[j + 1], '?', 'capturing group inside a group: ' + source); }
         if (source[j] === ')') depth--;
         if (depth) body += source[j];
@@ -90,7 +92,13 @@ test('item 42: the middleware runs on the default runtime, answers 404 no-store,
   const caught = (p) => config.matcher.some((m) => matcherRegex(m).test(p));
   for (const p of ['/lib/ratelimit.js', '/lib/ai-consent.js', '/lib/iap/store.js', '/lib/auth/oidc.js',
     '/lib/data/fiqh-articles.bin', '/.gitattributes', '/middleware.ts']) assert.ok(caught(p), 'not caught: ' + p);
-  for (const p of ['/lib/v1/x', '/lib/v1/books/FC-003532/pages', '/', '/index.html', '/quest.html',
+  // The /lib/v1/ exception never hands over a dot segment or an encoded separator that a server could resolve
+  // back into a lib file.
+  for (const p of ['/lib/v1/../ratelimit.js', '/lib/v1/%2e%2e/ratelimit.js', '/lib/v1/%2E%2E/ratelimit.js',
+    '/lib/v1/..%2fratelimit.js', '/lib/v1/%2e%2e%2Fratelimit.js', '/lib/v1/x/..%5cratelimit.js', '/lib/v1/..\\ratelimit.js',
+    '/lib/v1%2f..%2fratelimit.js', '/lib//ratelimit.js', '/lib/./ratelimit.js']) assert.ok(caught(p), 'not caught: ' + p);
+  for (const p of ['/lib/v1/x', '/lib/v1/books/FC-003532/pages', '/lib/v1/books/FC-003532/locate',
+    '/lib/v1/categories/12/books', '/lib/v1/books/FC-003532.json', '/', '/index.html', '/quest.html',
     '/library.html', '/config/app-version.json', '/api/tts', '/app.js', '/sw.js', '/quest-sw.js',
     '/hanna-laha/index.html', '/libx/ratelimit.js']) assert.ok(!caught(p), 'caught: ' + p);
   const res = MIDDLEWARE.default(new Request('https://ezik.app/lib/ratelimit.js'));
