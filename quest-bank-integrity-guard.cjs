@@ -2112,7 +2112,8 @@ const SEALED = {
   // 2026-11-28 ITEM 38 ADDENDUM 4 (side/mushaf38, ship of the top-band fix): reserved ezik-v152 (NOTE-FROM-MUSHAF38-2026-11-28). CACHE in sw.js and app_version in config/app-version.json move ezik-v151 -> ezik-v152; app.js rebuilt by npm run build:app, only EZIK_APP_VERSION moved, 2719641 bytes before and after; CORE unchanged. THIS digest is re-cut LAST, at CR = 0 (sw.js 65569 bytes).
   // 2026-12-01 UI-LIB (side/ui-lib-20261201, rows 43-2, 44-5 and the release): reserved ezik-v154 (NOTE-FROM-UI-LIB-2026-11-30). The mushaf-lab ?v= pair moved 9 -> 10 (43-2); CORE gained the three ez110 sheets (44-5), so SW_CORE, SW_CORE_FILES, the byte table and SW_PROSE name them; CACHE and app_version move ezik-v153 -> ezik-v154; app.js 2769559 bytes; node tools/core-bytes.cjs --write: CORE_BYTES 4118415. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
   // 2026-12-01 KUNUZ-WORKER part B (side/kunuz-worker-20261201, row B4, the release): reserved ezik-v155 (NOTE-FROM-KUNUZ-WORKER-2026-11-30). Only CACHE moved in sw.js, ezik-v154 -> ezik-v155, with app_version in config/app-version.json; the same length, so the byte table, CORE and CORE_BYTES are unchanged. app.js (EZIK_APP_VERSION) is not rebuilt in this order (a file it forbids): node tools/build-app.cjs is the one step left, and it moves only that line. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
-  'sw.js': '946a9de40ad39bbbb0bde040fe7360601eb2c0036106f2d085b866a180498ecd',
+  // 2026-12-01 UI-REST 52 (side/ui-rest-20261201, the menu list scrolls down only): app.js rebuilt 2769559 -> 2769960 bytes; node tools/core-bytes.cjs --write: CORE_BYTES 4118415 -> 4118816; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE stays ezik-v155. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
+  'sw.js': 'b39345ec7ff17d98684e21990c23be533ea37a1d1bdc05264fa1f3b0d7f50dd7',
 };
 
 // ---------------------------------------------------------------------------
@@ -3325,7 +3326,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 2769559, of: 'app.js' },
+      { n: 2769960, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
