@@ -494,7 +494,8 @@ async function runHungPurchaseCheck({ statusBody = null, verified = null, sessio
   const sessionStorage = memoryStorage();
   const calls = [];
   const noop = () => {};
-  document.readyState = 'complete';
+  // As the other helpers: the page's own entry guard waits for DOMContentLoaded, so only the call below checks.
+  document.readyState = 'loading';
   document.visibilityState = 'visible';
   const originalCreateElement = document.createElement.bind(document);
   document.createElement = (tag) => {
