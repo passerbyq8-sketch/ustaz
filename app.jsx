@@ -47259,7 +47259,11 @@ const s = {
   // has to CHANGE SHAPE at a desk -- an inset, bounded card instead of an edge-to-edge sheet --
   // and an inline style cannot answer a media query. The two keys are gone rather than left
   // behind: a panel nobody can spread cannot quietly become a full-screen slab again.
-  drawerTop: { display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minHeight: 0, overflowY: 'auto' },
+  // UI-REST 52: the list scrolls DOWN only. Each row's delete button is 32px wide with a 34px tap
+  // area (.ezc-row button::before), so that area sticks out 1px past the list's edge; with only
+  // overflowY set, the other axis computes to auto and that 1px drew a horizontal scrollbar. The
+  // list already clipped the 1px (a scroll container clips both axes), so no tap area changes.
+  drawerTop: { display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' },
   drawerItem: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 44, padding: '12px', background: 'none', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15.5, color: 'var(--a3-ink)', textAlign: 'start' },
   // S92: the saved-conversation rows. Every colour is an EXISTING variable -- --ink, --muted,
   // --line, --tint, --red -- so both palettes already answer for them and no theme value is
