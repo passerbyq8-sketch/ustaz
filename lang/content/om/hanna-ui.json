@@ -367,9 +367,16 @@
     "د": "D",
     "ألعاب كنوز المعرفة مجانية للجميع. سجّل الدخول لتبدأ اللعب.": "Taphoonni Kunuuz Al-Ma'rifah hundaaf bilisaa dha. Taphachuu jalqabuuf seenaa.",
     "ألعاب كنوز المعرفة مجانية للجميع، ويلزم تسجيل الدخول إلى حساب عزك قبل اللعب.": "Taphoonni Kunuuz Al-Ma'rifah hundaaf bilisaa dha, taphachuu dura immoo akaawuntii Ezik keessanitti seenuun barbaachisaa dha.",
-    "سجّل الدخول، ثم ارجع إلى هذه الصفحة للمتابعة.": "Seenaa, achi booda itti fufuuf gara fuula kanaatti deebi'aa."
+    "سجّل الدخول، ثم ارجع إلى هذه الصفحة للمتابعة.": "Seenaa, achi booda itti fufuuf gara fuula kanaatti deebi'aa.",
+    "أسئلة لكل مجال": "gaaffii damee tokkoof",
+    "سؤال لكل مجال": "gaaffii damee tokkoof",
+    "الرمز": "Koodii"
   },
   "patterns": [
+    [
+      "{n} أسئلة لكل مجال",
+      "{n} gaaffii damee tokkoof"
+    ],
     [
       "{percat} · الفرق {teams} · الوقت {time} · {mode}",
       "{percat} · Gareewwan {teams} · Yeroo {time} · {mode}"
