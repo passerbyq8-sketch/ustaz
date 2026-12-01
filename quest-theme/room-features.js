@@ -43,7 +43,7 @@
     });
     if (features.deduct) for (const [slot, team] of (current?.teams || []).entries()) add('خصم نقاط — ' + (team.name || team.n || ''), () => {
       const input = global.prompt('كم نقطة تخصم؟'); if (input === null) return;
-      const amount = Number(input.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+      const amount = Number(input.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0))); // Arabic-Indic and Persian digits typed
       if (Number.isSafeInteger(amount) && amount > 0 && amount <= 1000000) activeSocket.send(JSON.stringify({ t: 'kfxDeduct', slot, amount }));
     });
     // F8: no member and nothing to deduct yet: mount no card that holds only its title. The flag keeps
