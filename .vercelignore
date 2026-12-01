@@ -122,13 +122,19 @@ data/transfer-fixtures/*.html
 /tests/*.test.js
 
 # Kunuz server exposure audit (2026-10-23): measured local guards, CI, and fixtures.
+# KUNUZ-WORKER A2 (2026-12-01, S1 / item 42): + /data/mushaf-hafs-map.json, /data/prayer-ojeiri-kw-*.csv,
+# /fixtures/ and /tests/ (measure 2 M9). git grep: no file under api/ or lib/, no page, app.js, sw.js,
+# quest-sw.js or vercel.json reads them at run time; only guards and tests read them from disk.
 /.github/workflows/fatwa-drift-watch.yml
 /attribution-guard.cjs
 /brave-query-guard.cjs
 /chat-history-guard.cjs
 /classifier-guard.cjs
+/data/mushaf-hafs-map.json
+/data/prayer-ojeiri-kw-*.csv
 /data/source-liveness.json
 /data/transfer-fixtures/manifest.json
+/fixtures/
 /fixtures/fatwa-authority-eighteen.json
 /fixtures/riba-family-two-records.json
 /gates.json
@@ -139,4 +145,5 @@ data/transfer-fixtures/*.html
 /runtime-gate.cjs
 /smart-retrieval-guard.cjs
 /source-registry-guard.cjs
+/tests/
 /theme-coverage-guard.cjs
