@@ -30,7 +30,7 @@
   // row's own templates (P), count nouns (N, one/other or the Russian one/few/many), group headings (G), list joiner (and) and sentence joiner (sep). A number is read in
   // either digit system and written in the row's digits (Persian and Bengali their own, every other row Latin). Nothing else is rewritten: the questions, their choices,
   // the names of the categories and the names people type are the bank and the players' and stay as they are.
-  var LX = LOC[code] || LOC.en, DIG = code === 'fa' ? '۰۱۲۳۴۵۶۷۸۹' : code === 'bn' ? '০১২৩৪৫৬৭৮৯' : '';
+  var LX = LOC[code] || LOC.en, DIG = ''; // owner decision 11 (2026-12-01): 0-9 for every row, Persian and Bengali included (was: their own digits)
   function W(d) { return String(d).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x660); }); }
   function L(d) { var s = W(d); return DIG ? s.replace(/[0-9]/g, function (c) { return DIG.charAt(+c); }) : s; }
   function put(t, k, v) { return String(t).split(k).join(v); }
