@@ -3073,6 +3073,12 @@ eq('N30: ...and the chat is one of them', INDEX_SCREENS.chat.shell, 'istana');
     if (/#[0-9a-fA-F]{3,8}\b/.test(v) || /\brgba?\(/.test(v)) litInKeys.push(k + '.' + p + '=' + v);
   }
   eq('N33: ...and not one of them carries a hardcoded colour', litInKeys, []);
+  // UI-REST 52 (2026-12-01): the menu's conversation list scrolls DOWN only. The 34px tap area of
+  // the 32px delete button sticks out 1px past the list; with overflowY alone the other axis
+  // computes to auto and drew a horizontal scrollbar at 1366, 1280, 1440, 1920 and 390.
+  ok('N33: the menu list scrolls down only, never sideways',
+    s.drawerTop && s.drawerTop.overflowY === 'auto' && s.drawerTop.overflowX === 'hidden',
+    'drawerTop = ' + JSON.stringify(s.drawerTop));
   // THE DOCK IS IN FLOW. That -- not a computed padding -- is what keeps the last reply visible:
   // a dock that consumes its own height cannot be over anything.
   ok('N33: the composer dock is in flow and floats over nothing',
