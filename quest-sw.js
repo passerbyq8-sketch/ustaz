@@ -34,7 +34,7 @@ const SHELL = [
   '/quest-theme/history.js', '/quest-theme/journey.js', '/quest-theme/motion-kit.js',
   '/quest-theme/room-features.js',
   '/quest-theme/board-rooms.js', '/quest-theme/room-categories.js',
-  '/iap-pending.js', '/hanna-laha/assets/iap-bridge-v1.js', '/hanna-laha/assets/iap-bridge-v1.css',
+  '/iap-pending.js', '/usage.js', '/hanna-laha/assets/iap-bridge-v1.js', '/hanna-laha/assets/iap-bridge-v1.css',
   '/quest-theme/assets/regular.ttf', '/quest-theme/assets/bold.ttf',
   '/quest-theme/assets/kufam-arabic-wght-normal.woff2', '/quest-theme/assets/kufam-latin-wght-normal.woff2', '/quest-theme/assets/markazi-text-arabic-wght-normal.woff2', '/quest-theme/assets/markazi-text-latin-wght-normal.woff2',
   '/quest-theme/assets/ocean-clean.webp', '/quest-theme/assets/islands.webp', '/quest-theme/assets/hero.png',
@@ -156,22 +156,36 @@ self.addEventListener('fetch', event => {
     // offline. Versioned immutable assets may use this release's local copy.
     const cached = html || request.cache === 'reload' ? null : await readAsset(key).catch(() => null);
     if (cached) return cached;
-    try {
-      const response = await fetch(html ? new Request(request, { cache: 'no-store' }) : request);
-      if (html && response.status >= 500) {
-        const offline = await readAsset(key).catch(() => null); if (offline) return offline;
+    const network = (async () => {
+      try {
+        const response = await fetch(html ? new Request(request, { cache: 'no-store' }) : request);
+        if (html && response.status >= 500) {
+          const offline = await readAsset(key).catch(() => null); if (offline) return offline;
+        }
+        if (response.status === 200 && new URL(response.url).origin === self.location.origin) await writeAsset(key, response.clone()).catch(() => {});
+        return response;
+      } catch (_) {
+        const cached = await readAsset(key).catch(() => null); if (cached) return cached;
+        // Pages can keep a stable asset URL across releases. The current release's
+        // validated precache is also usable when that older query is offline.
+        if (!html) {
+          const current = await readAsset(assetPath(url.pathname)).catch(() => null);
+          if (current) return current;
+        }
+        return Response.error();
       }
-      if (response.status === 200 && new URL(response.url).origin === self.location.origin) await writeAsset(key, response.clone()).catch(() => {});
-      return response;
-    } catch (_) {
-      const cached = await readAsset(key).catch(() => null); if (cached) return cached;
-      // Pages can keep a stable asset URL across releases. The current release's
-      // validated precache is also usable when that older query is offline.
-      if (!html) {
-        const current = await readAsset(assetPath(url.pathname)).catch(() => null);
-        if (current) return current;
-      }
-      return Response.error();
-    }
+    })();
+    if (!html) return network;
+    // 45-2 F5 (2026-12-01): a page answers within 3 s. The network still wins whenever it answers in time; when
+    // the 3 s pass first and this release holds a copy, the copy answers and the fetch keeps running (waitUntil)
+    // to refresh the store. With no copy, the page keeps waiting for the network as before.
+    const late = {}; let timer;
+    const first = await Promise.race([network, new Promise(resolve => { timer = setTimeout(resolve, 3000, late); })]);
+    clearTimeout(timer);
+    if (first !== late) return first;
+    const stored = await readAsset(key).catch(() => null);
+    if (!stored) return network;
+    event.waitUntil(network);
+    return stored;
   })());
 });

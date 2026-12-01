@@ -180,8 +180,8 @@ async function workerProof() {
       }) }; return tx;
     }
   };
-  let offline = false;
-  const worker = { URL, Request, Response, Headers, Set, Promise, Uint8Array, crypto: crypto.webcrypto,
+  let offline = false, htmlBody = '<html>v2</html>', delayMs = 0;
+  const worker = { URL, Request, Response, Headers, Set, Promise, Uint8Array, crypto: crypto.webcrypto, setTimeout, clearTimeout,
     self: { location:{origin:'https://preview.example'}, navigator:{onLine:false}, addEventListener:(name,fn)=>{handlers[name]=fn}, clients:{claim:async()=>{}} },
     importScripts:()=>{},
     indexedDB: {
@@ -193,7 +193,8 @@ async function workerProof() {
     fetch:async request=>{
       fetched.push({url:request.url,cache:request.cache}); if (offline) throw new Error('offline');
       const filename = new URL(request.url).pathname;
-      const body = filename.endsWith('.html') ? '<html>v2</html>' : fs.readFileSync(path.join(root,filename));
+      if (delayMs && filename.endsWith('.html')) await new Promise(resolve => setTimeout(resolve, delayMs));
+      const body = filename.endsWith('.html') ? htmlBody : fs.readFileSync(path.join(root,filename));
       const response = new Response(body, { headers:{'content-type':filename.endsWith('.ttf')?'font/ttf':'text/html'} });
       Object.defineProperty(response,'url',{value:request.url}); return response;
     }
@@ -208,7 +209,20 @@ async function workerProof() {
   offline = true;
   assert.equal(await (await fetchPage('https://preview.example/quest.html')).text(),'<html>v2</html>');
   offline = false;
-  const key = '/quest-theme/assets/regular.ttf?v=' + version;
+  // 45-2 F5 (2026-12-01): a network slower than 3 s with a stored copy gives the stored copy at 3 s, and the fetch is
+  // kept alive (waitUntil) to refresh the store; a network that answers within 3 s still wins.
+  htmlBody = '<html>v3</html>'; delayMs = 4500;
+  let slow, kept; const slowStart = Date.now();
+  handlers.fetch({request:new Request('https://preview.example/quest.html'),respondWith:p=>{slow=p},waitUntil:p=>{kept=p}});
+  assert.equal(await (await slow).text(),'<html>v2</html>');
+  const slowMs = Date.now() - slowStart; assert.ok(slowMs >= 2900 && slowMs < 4000, 'stored copy answered after ' + slowMs + ' ms');
+  assert.ok(kept, 'the slow fetch is kept alive with waitUntil');
+  assert.equal(await (await kept).text(),'<html>v3</html>');
+  assert.equal(new TextDecoder().decode(stored.get('/quest.html').body),'<html>v3</html>');
+  htmlBody = '<html>v4</html>'; delayMs = 300;
+  assert.equal(await (await fetchPage('https://preview.example/quest.html')).text(),'<html>v4</html>');
+  htmlBody = '<html>v2</html>'; delayMs = 0;
+  const key ='/quest-theme/assets/regular.ttf?v=' + version;
   stored.set(key,{body:encode('broken font'),status:200,headers:[['content-type','text/html']]});
   const font = await fetchPage('https://preview.example' + key);
   assert.equal(crypto.createHash('sha256').update(Buffer.from(await font.arrayBuffer())).digest('hex'),integrity['/quest-theme/assets/regular.ttf']);
@@ -221,4 +235,4 @@ async function workerProof() {
   let activation; handlers.activate({waitUntil:p=>{activation=p}}); await activation;
   assert.deepEqual(deleted,['kunuz-treasure-old','kunuz-treasure-assets-20261020-v1']);
 }
-workerProof().then(() => { tests++; console.log('PASS J'+tests+' network-first update, offline latest HTML, versioned verified font recovery and Kunuz-only cleanup'); console.log('SUMMARY '+tests+'/'+tests+' pass'); }).catch(error => { console.error(error.stack); process.exitCode = 1; });
+workerProof().then(() => { tests++; console.log('PASS J'+tests+' network-first update, offline latest HTML, the stored page at 3 s on a slow network, versioned verified font recovery and Kunuz-only cleanup'); console.log('SUMMARY '+tests+'/'+tests+' pass'); }).catch(error => { console.error(error.stack); process.exitCode = 1; });
