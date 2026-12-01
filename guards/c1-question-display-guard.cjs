@@ -50,11 +50,16 @@ function roomDigits(src,lang,persian){
  const {document,window}=parseHTML('<html><body><div id="root"><header class="h_topBar_1"><span id="t">'+room+I('1234')+'</span></header>'+
   '<button id="l" aria-label="'+room+I('1234')+'"></button><button id="o" aria-label="X: '+bank+'"><span class="bank-text">'+bank+'</span></button>'+
   '<div class="s_score_1" id="s"><span class="n_name_1">'+I('3')+'</span> '+I('5')+'</div><p id="f">'+I('7')+'</p><p data-testid="setup-summary" id="u">'+I('6')+' · '+room+I('60')+'</p>'+
+  '<div class="h_intro_1"><div class="h_stack_1"><p class="h_kicker_1" id="ik">'+bank+'</p><p class="h_big_1" id="ib">'+room+I('2')+'</p><p class="h_sub_1" id="io">'+room+(persian?F:I)('6')+'</p></div></div>'+
+  '<div class="h_intro_1"><div class="h_stack_1"><p class="h_kicker_1">!</p><p class="h_big_1">'+room+'</p><p class="h_sub_1" id="in">'+room+I('3')+'</p><p class="h_sub_1">'+room+'</p></div></div>'+
+  '<div class="h_intro_1 h_double_1"><div class="h_stack_1"><p class="h_kicker_1">'+bank+'</p><p class="h_big_1">'+room+'</p><p class="h_sub_1">'+room+'</p><div class="h_pills_1"><span class="b_badge_1" id="ip">'+room+'\u2066+'+I('2')+'\u2069</span></div></div></div>'+
+  '<div data-testid="phone-game" data-phase="intro"><section class="x_big_1"><p class="x_bigTitle_1" id="pt">'+room+I('2')+'</p><p class="x_sub_1" id="ps">'+room+(persian?F:I)('6')+'\u060c '+bank+'</p></section></div>'+
   (persian?'<button id="p" aria-label="QR '+F('1234')+'"></button><div class="c_codeCard_2" id="c">'+F('48')+'</div>':'')+'</div></body></html>');
  const scope={document,global:lang==='ar'?{}:{KunuzQuestLang:lang},NodeFilter:{SHOW_TEXT:4},MutationObserver:window.MutationObserver,queueMicrotask,String};
  vm.runInNewContext(decl+'\n'+src.slice(a,b),scope);
  return new Promise(r=>setImmediate(r)).then(()=>{const $=id=>document.getElementById(id);return {cls:document.body.classList.contains('j-latn-digits'),t:$('t').textContent,l:$('l').getAttribute('aria-label'),o:$('o').getAttribute('aria-label'),s:$('s').textContent,f:$('f').textContent,u:$('u').textContent,
-  p:persian?$('p').getAttribute('aria-label'):null,c:persian?$('c').textContent:null,want:{t:room+'1234',l:room+'1234',o:'X: '+bank,s:I('3')+' 5',f:I('7'),u:'6 · '+room+'60',p:'QR 1234',c:'48'}};});
+  ik:$('ik').textContent,ib:$('ib').textContent,io:$('io').textContent,in:$('in').textContent,ip:$('ip').textContent,pt:$('pt').textContent,ps:$('ps').textContent,
+  p:persian?$('p').getAttribute('aria-label'):null,c:persian?$('c').textContent:null,want:{t:room+'1234',l:room+'1234',o:'X: '+bank,s:I('3')+' 5',f:I('7'),u:'6 · '+room+'60',p:'QR 1234',c:'48',ik:bank,ib:room+'2',io:room+'6',in:room+I('3'),ip:room+'\u2066+2\u2069',pt:room+'2',ps:room+'6\u060c '+bank}};});
 }
 function journeyStatements(src){return parser.parse(src,{sourceType:'script'}).program.body[0].expression.callee.body.body;}
 async function verifyRooms(src){
@@ -62,6 +67,9 @@ async function verifyRooms(src){
   const r=await roomDigits(src,lang,persian);
   assert.ok(r.cls,lang+' list markers 1 2 3');assert.equal(r.t,r.want.t,lang+' room chrome text');assert.equal(r.l,r.want.l,lang+' room label');
   assert.equal(r.o,r.want.o,lang+' a label quoting bank text keeps it');assert.equal(r.s,r.want.s,lang+' a score converts, a name inside it is kept');assert.equal(r.f,r.want.f,lang+' text outside the room containers is kept');assert.equal(r.u,r.want.u,lang+' the setup summary line');
+  assert.equal(r.ib,r.want.ib,lang+' the host round intro: the round number');assert.equal(r.io,r.want.io,lang+' the host round intro line (of N)');assert.equal(r.ip,r.want.ip,lang+' a double-points pill');
+  assert.equal(r.ik,r.want.ik,lang+' the intro category name is kept');assert.equal(r.in,r.want.in,lang+' the tie-break names line is kept');
+  assert.equal(r.pt,r.want.pt,lang+' the phone intro: the round number');assert.equal(r.ps,r.want.ps,lang+' the phone intro sub line: of N in 0-9, the category name kept');
   if(persian){assert.equal(r.p,r.want.p,lang+' Persian digits in a label');assert.equal(r.c,r.want.c,lang+' Persian digits in the code card');}
  }
 }
@@ -69,6 +77,9 @@ const code=helpers(journey),mutant=code.replace("var set = KZ_QUESTION_NUMERALS[
 if(process.argv.includes('--mutant'))verify(mutant);
 else{verify(code);assert.notEqual(mutant,code);assert.throws(()=>verify(mutant));const letters=code.replace("lang === 'ar' || lang === 'fa' ?",'true ?');assert.notEqual(letters,code);assert.throws(()=>verify(letters));
  const narrow=journey.replace("if (arabicReader || document.readyState !== 'loading') startLatinChrome();","if (arabicReader) startLatinChrome();");assert.notEqual(narrow,journey);
- verifyRooms(journey).then(()=>verifyRooms(narrow).then(()=>{throw new Error('the Arabic-reader-only room converter mutant survived');},e=>{if(/mutant survived/.test(e.message))throw e;})).then(()=>{
-  console.log('PASS D3: both actual question/answer renderers in 24 languages; the Journey writes 0-9 for every reader, the legacy renderer the app numeral systems; A-F except unchanged Arabic/Persian; bank text preserved; forced-Arabic numeral/letter mutations rejected. Room digits (decision 11): English and Persian readers get 0-9 in labels, Arabic unchanged, bank text kept; the Arabic-only mutant rejected.');
+ const whole=journey.replace('parent.closest(LATIN_HEAD_ONLY) ? latinHead(node.nodeValue) : latinDigits(node.nodeValue)','latinDigits(node.nodeValue)');assert.notEqual(whole,journey);
+ const names=journey.replace("'#root [class*=_intro_] [class*=_sub_]:last-child'","'#root [class*=_intro_] [class*=_sub_]'");assert.notEqual(names,journey);
+ const rejects=(m,what)=>verifyRooms(m).then(()=>{throw new Error(what+' mutant survived');},e=>{if(/mutant survived/.test(e.message))throw e;});
+ verifyRooms(journey).then(()=>rejects(narrow,'the Arabic-reader-only room converter')).then(()=>rejects(whole,'the whole phone intro line')).then(()=>rejects(names,'the tie-break names line')).then(()=>{
+  console.log('PASS D3: both actual question/answer renderers in 24 languages; the Journey writes 0-9 for every reader, the legacy renderer the app numeral systems; A-F except unchanged Arabic/Persian; bank text preserved; forced-Arabic numeral/letter mutations rejected. Room digits (decision 11): English and Persian readers get 0-9 in labels, Arabic unchanged, bank text kept; the Hanna round intro (host and phone) and the double-points pills in 0-9 for every reader, the category name and team names kept (part D); the Arabic-only, whole-intro-line and names-line mutants rejected.');
  }).catch(e=>{console.error('FAIL '+e.message);process.exitCode=1;});}
