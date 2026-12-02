@@ -496,6 +496,57 @@ async function checkQ9(J) {
     ['typing keeps the line that asks for a text', "if (s.msg === SUGGEST.empty && s.text.trim()) { s.msg = ''; el.closest('.j-suggest')?.querySelector('[role=alert]')?.remove(); }", ''],
   ]) { n9++; if (J9.split(from).length !== 2 || !(await checkQ9(J9.replace(from, to))).length) missed9.push(label); }
   report('Q9', 'board results: the suggestions button for ar and en readers; the POST (stubbed) holds exactly type, text, session, appv', q9.concat(missed9.map((m) => 'MUTANT SURVIVED: ' + m)), 'readers=2 answers=5 mutants=' + n9);
+  // ---------- Q10: lang-voice 57-b (2026-12-02), a board category name never breaks inside a word ----------
+  // Measured on live: "Religion" cut as "Religio|n" at 1366 and 390. Every rule for the board name keeps words whole, and the
+  // fitter (journey.js) shrinks a name whose longest word is wider than its column, after each render and each resize.
+  {
+    const css10 = read('quest-theme/theme.css'), js10 = read('quest-theme/journey.js');
+    const check10 = (C, J) => {
+      const f = [], rules = [...C.matchAll(/\.j-category-middle h3\{([^}]*)\}/g)].map((m) => m[1]);
+      if (!rules.length) f.push('the board name rule is gone');
+      if (rules.some((r) => /overflow-wrap:anywhere|word-break:break-(all|word)|hyphens:auto/.test(r))) f.push('a board name may break inside a word');
+      if (!rules.some((r) => /overflow-wrap:normal/.test(r))) f.push('no board name rule keeps words whole');
+      if (J.indexOf('function fitBoardNames() {') < 0) f.push('the name fitter is gone');
+      if (J.indexOf("if (app.querySelector('.j-board-category')) scheduleBoardFit();") < 0) f.push('a render does not fit the board names');
+      if (J.indexOf("global.addEventListener('resize', scheduleBoardFit);") < 0) f.push('a resize does not fit the board names');
+      if (J.indexOf('size = Math.max(floor, ') < 0 || J.indexOf(', floor = 8;') < 0) f.push('the fitter has no floor');
+      return f;
+    };
+    const f10 = check10(css10, js10), missed10 = []; let n10 = 0;
+    for (const [label, C, J] of [
+      ['anywhere back', css10.replace('color:#16324f;overflow-wrap:normal;word-break:normal}', 'color:#16324f;overflow-wrap:anywhere}'), js10],
+      ['a wide-screen rule breaks words', css10.replace('.ezik-treasure-theme .j-category-middle h3{font-size:15px}', '.ezik-treasure-theme .j-category-middle h3{font-size:15px;word-break:break-all}'), js10],
+      ['render does not fit', css10, js10.replace("if (app.querySelector('.j-board-category')) scheduleBoardFit();", '')],
+      ['resize does not fit', css10, js10.replace("global.addEventListener('resize', scheduleBoardFit);", '')],
+    ]) { n10++; if ((C === css10 && J === js10) || !check10(C, J).length) missed10.push(label); }
+    report('Q10', 'a board category name never breaks inside a word: every rule keeps words whole and the fitter runs on render and resize', f10.concat(missed10.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n10);
+  }
+  // ---------- Q11: lang-voice 57-a (2026-12-02), a pack question translated in solo is translated in a room too ----------
+  // room-text.json (am en fa om) is exactly what tools/tr4-room-text.cjs builds from the core keys, the packs and the room
+  // bank: so a pack changed without its room text, or a hand edit, is caught here. No room text is empty.
+  {
+    const RT = require('../tools/tr4-room-text.cjs');
+    const built = await RT.build(), langs11 = Object.keys(built.out);
+    const files11 = {}; langs11.forEach((l) => { files11[l] = read('lang/content/' + l + '/room-text.json'); });
+    const check11 = (F) => {
+      const f = [];
+      for (const l of langs11) {
+        if (F[l] !== built.out[l]) f.push(l + '/room-text.json is not what tools/tr4-room-text.cjs builds: run it');
+        let keys = {}; try { keys = JSON.parse(F[l]).keys || {}; } catch (_) { f.push(l + '/room-text.json does not parse'); }
+        if (Object.values(keys).some((v) => typeof v !== 'string' || !v.trim())) f.push(l + ' has an empty room text');
+        if (!(built.report[l].packQuestions > 0)) f.push(l + ' has no pack question in rooms');
+      }
+      return f;
+    };
+    const f11 = check11(files11), missed11 = []; let n11 = 0;
+    const edit = (l, fn) => { const o = JSON.parse(files11[l]); fn(o.keys); return Object.assign({}, files11, { [l]: JSON.stringify(o) + '\n' }); };
+    for (const [label, F] of [
+      ['a pack key dropped', edit('en', (k) => { delete k[Object.keys(k).pop()]; })],
+      ['a room text emptied', edit('fa', (k) => { k[Object.keys(k)[0]] = ' '; })],
+      ['the file of before (core only)', edit('om', (k) => { Object.keys(k).slice(built.report.om.coreKeys).forEach((x) => { delete k[x]; }); })],
+    ]) { n11++; if (!check11(F).length) missed11.push(label); }
+    report('Q11', 'a pack question that solo play shows translated is translated in a room too (room-text = tools/tr4-room-text.cjs)', f11.concat(missed11.map((m) => 'MUTANT SURVIVED: ' + m)), langs11.map((l) => l + '=' + built.report[l].packQuestions).join(' ') + ' pack questions; mutants=' + n11);
+  }
   const bad = results.filter((r) => !r.ok);
   console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));
   process.exit(bad.length ? 1 : 0);
