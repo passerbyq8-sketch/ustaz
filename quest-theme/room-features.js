@@ -64,8 +64,8 @@
       // Direct Hanna join routes have no local Journey bank. Initialize only the shared visual renderer.
       if (!global.DATA) global.DATA = { cats: [], qs: [] };
       await script('/quest-theme/history.js?v=20261113-kfx-1');
-      await script('/quest-visual.js?v=20261113-kfx-1');
-      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/quest-visual.css?v=20261130-album-1'; document.head.append(css);
+      await script('/quest-visual.js?v=20261202-kr-1');
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/quest-visual.css?v=20261202-kr-1'; document.head.append(css);
       return global.KZV;
     })();
     return loading;

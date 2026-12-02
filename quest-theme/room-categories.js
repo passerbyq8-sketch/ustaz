@@ -71,5 +71,6 @@ window.KunuzRoomCategoryIds = Object.freeze([
   "fmt-connection",
   "fmt-sequence",
   "historical-events",
-  "landmark-photos"
+  "landmark-photos",
+  "object-pixel"
 ]);
