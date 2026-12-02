@@ -99,8 +99,11 @@ async function build() {
       ((solo[slug].tr && solo[slug].tr.cats) || []).forEach((c) => { if (c && c.id && typeof c.name === 'string' && c.name.trim()) names[c.id] = clean(c.name); });
       for (const c of p.cats) if (names[c.id] && typeof c.name === 'string' && c.name) { add(c.name, names[c.id]); r.packCategories++; }
     }
-    r.keys = Object.keys(keys).length;
-    out[lang] = JSON.stringify({ schema: 'ezik-tr4/1', lang, keys }) + '\n';
+    // The approved item 33 corrections last, as every content builder does (tools/item33-corrections.cjs): its re-keyed
+    // room entries go to the end of the file, so the gates' assertCurrent finds the file already corrected.
+    const data = require('./item33-corrections.cjs').apply('lang/content/' + lang + '/room-text.json', { schema: 'ezik-tr4/1', lang, keys });
+    r.keys = Object.keys(data.keys).length;
+    out[lang] = JSON.stringify(data) + '\n';
   }
   return { out, report };
 }

@@ -1,6 +1,6 @@
 {
   "version": "20261108-trialfix-1",
-  "previousVersion": "20261202-kr-1",
+  "previousVersion": "20261201-kw-1",
   "base": "157c88c253a0e22324a87992408ca01fdc5fa6e8",
   "files": [
     "hanna-laha/assets/HostRoomScreen-Ca5Vojfm.js",
@@ -243,7 +243,7 @@
       "20261022-roomsfix2"
     ]
   },
-  "shellVersion": "20261202-lv-1",
+  "shellVersion": "20261202-kr-1",
   "versions": {
     "quest-theme/journey.js": "20261202-kr-1",
     "quest-theme/model.js": "20261113-kfx-1",
