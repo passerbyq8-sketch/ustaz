@@ -840,6 +840,8 @@
   }
   function openSuggest() { M.suggest = { text: '', busy: false, msg: '' }; M.suggestNote = ''; render(); app.querySelector('[data-suggest-text]')?.focus(); }
   function closeSuggest() { if (!M.suggest || M.suggest.busy) return; M.suggest = null; render(); app.querySelector('[data-action=suggest-open]')?.focus(); }
+  // 55: typing clears the line that asked for a text (only that line); nothing is redrawn, so the caret stays where it is.
+  function suggestTyped(el) { const s = M.suggest; if (!s) return; s.text = el.value.slice(0, SUGGEST_CAP); if (s.msg === SUGGEST.empty && s.text.trim()) { s.msg = ''; el.closest('.j-suggest')?.querySelector('[role=alert]')?.remove(); } }
   async function sendSuggestion() {
     const s = M.suggest; if (!s || s.busy) return;
     const body = String(s.text || '').trim();
@@ -1624,7 +1626,7 @@
   });
   app.addEventListener('input', event => {
     const el = event.target;
-    if (el.hasAttribute('data-suggest-text')) { if (M.suggest) M.suggest.text = el.value.slice(0, SUGGEST_CAP); return; }
+    if (el.hasAttribute('data-suggest-text')) { suggestTyped(el); return; }
     if (game === 'board' && boardRooms?.input(el)) return;
     if (game === 'test' && el.dataset.quizNumber) {
       el.value = roomDigits(el.value);

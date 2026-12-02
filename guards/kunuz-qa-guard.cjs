@@ -417,15 +417,15 @@ report('Q7', 'the no-question-number scans read every attribute a screen reader 
 // for an Arabic and for an English reader (and the en table translates it), no other game shows it; the sheet sends exactly
 // the four fields of Ezik's own form (type, text, session, appv) to /api/feedback with the device header, nothing without a
 // session or a text; 200, 401, 429, another status and a network failure are each told as what they are. fetch is a stub:
-// no request leaves this guard. Three mutants (a fifth field, the button gone, 429 told as a failure) must be caught.
+// no request leaves this guard. Four mutants (a fifth field, the button gone, 429 told as a failure, typing keeps the line asking for a text) must be caught.
 async function checkQ9(J) {
   const f = [];
   const parser = require('@babel/parser'), { parseHTML } = require('linkedom');
   let body; try { body = parser.parse(J, { sourceType: 'script' }).program.body[0].expression.callee.body.body; } catch (e) { return ['journey.js does not parse: ' + e.message]; }
   const pick = (name) => { const n = body.find((x) => (x.type === 'FunctionDeclaration' && x.id && x.id.name === name) || (x.type === 'VariableDeclaration' && x.declarations.some((d) => d.id && d.id.name === name))); return n ? J.slice(n.start, n.end) : null; };
-  const names = ['esc', 'button', 'SUGGEST', 'SUGGEST_CAP', 'uiText', 'suggestButton', 'suggestSheet', 'suggestSession', 'suggestDevice', 'openSuggest', 'closeSuggest', 'sendSuggestion', 'results'];
+  const names = ['esc', 'button', 'SUGGEST', 'SUGGEST_CAP', 'uiText', 'suggestButton', 'suggestSheet', 'suggestSession', 'suggestDevice', 'openSuggest', 'closeSuggest', 'suggestTyped', 'sendSuggestion', 'results'];
   const missing = names.filter((n) => !pick(n)); if (missing.length) return ['missing in journey.js: ' + missing.join(', ')];
-  const code = names.map(pick).join('\n') + '\nglobalThis.__S = SUGGEST; globalThis.__send = sendSuggestion; globalThis.__results = results; globalThis.__sheet = suggestSheet;';
+  const code = names.map(pick).join('\n') + '\nglobalThis.__S = SUGGEST; globalThis.__send = sendSuggestion; globalThis.__results = results; globalThis.__sheet = suggestSheet; globalThis.__typed = suggestTyped;';
   const ver = (/const OFFLINE_VERSION = '([^']+)'/.exec(J) || [])[1] || '';
   const make = (arabicReader, store, game) => {
     const calls = [];
@@ -475,6 +475,9 @@ async function checkQ9(J) {
   c = await run('x'.repeat(1300)); if (!c.calls[0] || JSON.parse(c.calls[0].init.body).text.length !== 1200) f.push('a long text is not cut at 1200');
   c = await run('hi', { store: store(null, 'dev-12345678') }); if (c.calls.length || c.M.suggest.msg !== c.__S.signin) f.push('no session: something was sent, or no sign-in line');
   c = await run('   '); if (c.calls.length || c.M.suggest.msg !== c.__S.empty) f.push('an empty text was sent, or no line asks for one');
+  // typing after that line clears it (and removes it from the sheet); another line (sign-in) stays until the next send
+  { let removed = 0; c.__typed({ value: 'abc', closest: () => ({ querySelector: () => ({ remove() { removed++; } }) }) }); if (c.M.suggest.msg !== '' || removed !== 1 || c.M.suggest.text !== 'abc') f.push('typing does not clear the line that asks for a text'); }
+  c = await run('hi', { store: store(null, 'dev-12345678') }); c.__typed({ value: 'more', closest: () => null }); if (c.M.suggest.msg !== c.__S.signin) f.push('typing cleared the sign-in line');
   c = await run('hi', { store: store('s-1', null) }); if (!c.calls[0] || !/^[A-Za-z0-9_-]{8,64}$/.test(c.calls[0].init.headers['x-murabbi-device'] || '')) f.push('no device id: none was made for the header');
   for (const [label, answer, want] of [['401', () => Promise.resolve({ status: 401, ok: false }), 'signin'], ['429', () => Promise.resolve({ status: 429, ok: false }), 'capped'], ['500', () => Promise.resolve({ status: 500, ok: false }), 'failed'], ['a network failure', () => Promise.reject(new Error('offline')), 'failed']]) {
     c = await run('hi', { answer }); if (!c.M.suggest || c.M.suggest.msg !== c.__S[want] || c.M.suggestNote) f.push(label + ' is not told as ' + want);
@@ -490,6 +493,7 @@ async function checkQ9(J) {
     ['a fifth field in the body', "appv: 'kunuz-' + OFFLINE_VERSION })", "appv: 'kunuz-' + OFFLINE_VERSION, score: 1 })"],
     ['the button gone from the results', "' + suggestButton() + '", "' + '"],
     ['429 told as a failure', 'else if (res && res.status === 429) s.msg = SUGGEST.capped;', ''],
+    ['typing keeps the line that asks for a text', "if (s.msg === SUGGEST.empty && s.text.trim()) { s.msg = ''; el.closest('.j-suggest')?.querySelector('[role=alert]')?.remove(); }", ''],
   ]) { n9++; if (J9.split(from).length !== 2 || !(await checkQ9(J9.replace(from, to))).length) missed9.push(label); }
   report('Q9', 'board results: the suggestions button for ar and en readers; the POST (stubbed) holds exactly type, text, session, appv', q9.concat(missed9.map((m) => 'MUTANT SURVIVED: ' + m)), 'readers=2 answers=5 mutants=' + n9);
   const bad = results.filter((r) => !r.ok);
