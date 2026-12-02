@@ -623,6 +623,35 @@ async function checkQ9(J) {
     ]) { n12++; if (S === src12 || !check12(S).length) missed12.push(label); }
     report('Q12', 'the 19 machine-translated tables: every English key, own script and 0-9, letters A-D, Hanna patterns kept', f12.concat(missed12.map((m) => 'MUTANT SURVIVED: ' + m)), 'languages=' + TABLES.length + ' mutants=' + n12);
   }
+  // ---------- Q13: lang-voice 57-d (2026-12-02, the owner's decision), Hanna Laha in every language of the game tables ----------
+  // The locked model.js loads the table of am om en fa on the Hanna page; the inline loader right after it loads the table of
+  // each of the 19 (tools/tr4-quest-i18n.cjs TABLES) from the same fixed address, and the page's CSP admits it by its hash.
+  {
+    const { TABLES: T13 } = require('../tools/tr4-quest-i18n.cjs');
+    const src13 = read('hanna-laha/index.html');
+    const check13 = (h) => {
+      const f = [], model = h.indexOf('<script src="../quest-theme/model.js?v='), o = '<script id="kz-hanna-langs">', a = h.indexOf(o);
+      if (a < 0) return ['the Hanna language loader is gone'];
+      if (model < 0 || model > a || /<script/.test(h.slice(h.indexOf('</script>', model) + 9, a).replace(/<!--[\s\S]*?-->/g, ''))) f.push('the loader does not come right after model.js');
+      const b = h.indexOf('</script>', a + o.length), body = h.slice(a + o.length, b);
+      const list = ((/' ([a-z ]+) '\.indexOf\(' ' \+ code \+ ' '\)/.exec(body) || [])[1] || '').split(' ').sort().join(' ');
+      if (list !== T13.slice().sort().join(' ')) f.push('the loader list is not the 19 languages of the tables');
+      if (body.indexOf("/quest-i18n/' + code + '.js?v=20261102-tr4\"") < 0) f.push('the loader does not use the fixed table address');
+      if (body.indexOf('if (window.KunuzQuestLang ||') < 0) f.push('the loader may load a table twice');
+      const csp = (/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(h) || [])[1] || '';
+      const sha = "'sha256-" + require('node:crypto').createHash('sha256').update(body).digest('base64') + "'";
+      if (!csp.split(';').some((d) => d.trim().startsWith('script-src ') && d.includes(sha))) f.push('the page CSP blocks the loader');
+      return f;
+    };
+    const f13 = check13(src13), missed13 = []; let n13 = 0;
+    for (const [label, H] of [
+      ['a language dropped', src13.replace(' ta uz ku ps so ', ' ta uz ps so ')],
+      ['another address', src13.replace("/quest-i18n/' + code + '.js?v=20261102-tr4\"", "/quest-i18n/' + code + '.js\"")],
+      ['loads twice', src13.replace('if (window.KunuzQuestLang ||', 'if (')],
+      ['the loader removed', src13.replace('<script id="kz-hanna-langs">', '<script>')],
+    ]) { n13++; if (H === src13 || !check13(H).length) missed13.push(label); }
+    report('Q13', 'Hanna Laha loads the game table of each of the 19 languages, after model.js, from the fixed address, admitted by the CSP', f13.concat(missed13.map((m) => 'MUTANT SURVIVED: ' + m)), 'languages=' + T13.length + ' mutants=' + n13);
+  }
   const bad = results.filter((r) => !r.ok);
   console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));
   process.exit(bad.length ? 1 : 0);
