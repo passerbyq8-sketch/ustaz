@@ -82,6 +82,19 @@
 <script src="../quest-theme/motion-kit.js?v=20261022-roomsfix2"></script>
 <script src="../quest-theme/icons.js?v=20261202-kr-1"></script>
 <script src="../quest-theme/model.js?v=20261113-kfx-1"></script>
+<!-- Item 57-d (lang-voice, 2026-12-02; the owner's decision): Hanna Laha in every language of the game tables. The locked
+     quest-theme/model.js loads the table of am om en fa on this page; this loads the table of the other 19 the same way (the
+     same file at the same fixed address, written in the head), so model.js and every token stay as they are. -->
+<script id="kz-hanna-langs">
+(function () {
+  'use strict';
+  var code = '';
+  try { code = localStorage.getItem(['ezik', 'ui', 'lang', 'v1'].join('_')) || ''; } catch (_) {}
+  if (window.KunuzQuestLang || ' ta uz ku ps so hi de pt es zh ru sw ms ha tr bn ur id fr '.indexOf(' ' + code + ' ') < 0) return;
+  window.KunuzQuestLang = code;
+  document.write('<script src="/quest-i18n/' + code + '.js?v=20261102-tr4"><\/script>');
+})();
+</script>
 <script src="../quest-theme/room-categories.js?v=20261202-kr-1"></script>
 <script src="../quest-theme/room-features.js?v=20261202-kr-1"></script>
 <script src="../quest-theme/journey.js?v=20261202-kr-1"></script>
