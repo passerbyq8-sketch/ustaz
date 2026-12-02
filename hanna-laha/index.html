@@ -63,7 +63,7 @@
 <link rel="preload" href="../quest-theme/model.js?v=20261113-kfx-1" as="script">
 <link rel="preload" href="../quest-theme/journey.js?v=20261202-kr-1" as="script">
 <link rel="stylesheet" href="/hanna-laha/assets/iap-bridge-v1.css?v=20261130-album-1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HyNK6Iia2IUbgXaZQnjmqUFJsVqViWO57GELBMUUKA0=' 'sha256-KHZBQCJT+7/21zmaByD9dUIyZoMX0EI0XCJiXjNDPKE=' 'sha256-Lblt+SLspDpHJLlM3Axt7ADoEx+3um9V7nbBakAS9T4='; style-src 'self' 'sha256-mc+6AFSItYK+2Zi2mAzs12BEE7eXXGp+qIxomBlPklk=' 'sha256-2R/jZdUZKhWZMNs5pzGHAAtvQ/q8Y6N+WpBqtxpaGEY='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://hanna-laha.hl-worker.workers.dev wss://hanna-laha.hl-worker.workers.dev; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HyNK6Iia2IUbgXaZQnjmqUFJsVqViWO57GELBMUUKA0=' 'sha256-aqLIgLsRSfO0F0UGPHrRIzxBKSV9kkVanFdkI3+Bygk=' 'sha256-Lblt+SLspDpHJLlM3Axt7ADoEx+3um9V7nbBakAS9T4='; style-src 'self' 'sha256-mc+6AFSItYK+2Zi2mAzs12BEE7eXXGp+qIxomBlPklk=' 'sha256-i4sqq76eioM0sS1nXUuKCeHnm+JEC8VKz8oFH77Oxhw='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://hanna-laha.hl-worker.workers.dev wss://hanna-laha.hl-worker.workers.dev; base-uri 'self'; form-action 'self'" />
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#3a78be" />
@@ -107,8 +107,10 @@
      Kept in the two pages that show the board (quest-board.html, hanna-laha/index.html) so that the shared theme.css and
      journey.js, which quest-harb.html also loads under its own tokens, stay byte for byte as they are. The rule keeps words
      whole; the fitter shrinks a name whose longest word is wider than its column (floor 8px), then lets it use the column
-     gaps (floor 7px), after every board render, resize and font load. -->
-<style id="kz-board-name-fit">body.ezik-treasure-theme .j-board-category .j-category-middle h3{overflow-wrap:normal;word-break:normal}</style>
+     gaps (floor 7px), after every board render, resize and font load. Hanna Laha's own board lists the categories as
+     picture tiles (.j-hanna-list .j-cat-pick, theme.css overflow-wrap:anywhere): the same rule and the same fitter keep
+     their names whole, the tile being the column (floor 8px). -->
+<style id="kz-board-name-fit">body.ezik-treasure-theme .j-board-category .j-category-middle h3{overflow-wrap:normal;word-break:normal}body.ezik-treasure-theme .j-hanna-list .j-cat-pick b{overflow-wrap:normal;word-break:normal;max-width:100%}</style>
 <script id="kz-board-name-fit-js">
 (function () {
   'use strict';
@@ -130,6 +132,16 @@
       const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
       if (name.scrollWidth > room + .5 && gap > 0) { name.style.marginInline = -gap + 'px'; room += 2 * gap; floor = 7; shrink(); }
     });
+    document.querySelectorAll('.j-hanna-list .j-cat-pick b').forEach((name) => {
+      name.style.fontSize = '';
+      const box = name.parentElement, boxStyle = getComputedStyle(box);
+      const room = box.clientWidth - (parseFloat(boxStyle.paddingLeft) || 0) - (parseFloat(boxStyle.paddingRight) || 0);
+      let size = parseFloat(getComputedStyle(name).fontSize);
+      for (let step = 0; step < 12 && room > 0 && name.scrollWidth > room + .5 && size > 8; step++) {
+        size = Math.max(8, Math.min(size - .5, Math.floor(size * room / name.scrollWidth * 2) / 2));
+        name.style.fontSize = size + 'px';
+      }
+    });
   }
   function scheduleBoardFit() { if (!frame) frame = requestAnimationFrame(fitBoardNames); }
   addEventListener('resize', scheduleBoardFit);
@@ -137,7 +149,7 @@
     if (document.fonts.ready) document.fonts.ready.then(scheduleBoardFit, () => {});
     if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', scheduleBoardFit);
   }
-  new MutationObserver(() => { if (document.querySelector('.j-board-category')) scheduleBoardFit(); })
+  new MutationObserver(() => { if (document.querySelector('.j-board-category')) scheduleBoardFit(); if (document.querySelector('.j-hanna-list .j-cat-pick')) scheduleBoardFit(); })
     .observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>

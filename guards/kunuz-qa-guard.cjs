@@ -518,6 +518,13 @@ async function checkQ9(J) {
         if (h.indexOf('.observe(document.documentElement, { childList: true, subtree: true });') < 0 || h.indexOf("if (document.querySelector('.j-board-category')) scheduleBoardFit();") < 0) f.push(p + ': a board render does not fit the names');
         if (h.indexOf("addEventListener('resize', scheduleBoardFit);") < 0) f.push(p + ': a resize does not fit the names');
         if (h.indexOf('size = Math.max(floor, ') < 0 || h.indexOf(', floor = 8;') < 0) f.push(p + ': the fitter has no floor');
+        if (p === 'hanna-laha/index.html') {
+          // Hanna Laha's own board lists the categories as picture tiles, whose names theme.css lets break anywhere; measured
+          // 2026-12-02: 1 to 21 names cut inside a word in en, om, fa, ta, so, de, ku, pt, uz. The same rule and fitter cover them.
+          if (!/body\.ezik-treasure-theme \.j-hanna-list \.j-cat-pick b\{[^}]*overflow-wrap:normal/.test(rule)) f.push(p + ': no rule keeps a Hanna board tile name whole');
+          if (h.indexOf("document.querySelectorAll('.j-hanna-list .j-cat-pick b').forEach(") < 0) f.push(p + ': the fitter does not fit the Hanna board tiles');
+          if (h.indexOf("if (document.querySelector('.j-hanna-list .j-cat-pick')) scheduleBoardFit();") < 0) f.push(p + ': a Hanna board render does not fit the tile names');
+        }
         // A page with a CSP meta (hanna-laha/index.html) must allow both inline parts by their sha256, or they never run.
         const csp = (/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(h) || [])[1];
         if (csp) for (const [tag, id] of [['style', 'kz-board-name-fit'], ['script', 'kz-board-name-fit-js']]) {
@@ -530,6 +537,14 @@ async function checkQ9(J) {
     };
     const f10 = check10(src10), missed10 = []; let n10 = 0;
     const with10 = (p, a, b) => Object.assign({}, src10, { [p]: src10[p].replace(a, b) });
+    // The same change with the page CSP kept in step, so that only the check meant for it can catch it.
+    const sha10 = (s) => "'sha256-" + require('node:crypto').createHash('sha256').update(s).digest('base64') + "'";
+    const inner10 = (h, tag, id) => { const o = '<' + tag + ' id="' + id + '">', a = h.indexOf(o); return h.slice(a + o.length, h.indexOf('</' + tag + '>', a + o.length)); };
+    const withCsp10 = (p, a, b) => {
+      const P = with10(p, a, b); let h = P[p];
+      for (const [tag, id] of [['style', 'kz-board-name-fit'], ['script', 'kz-board-name-fit-js']]) h = h.split(sha10(inner10(src10[p], tag, id))).join(sha10(inner10(h, tag, id)));
+      P[p] = h; return P;
+    };
     for (const [label, P] of [
       ['anywhere back on the board', with10('quest-board.html', 'overflow-wrap:normal;word-break:normal}', 'overflow-wrap:anywhere}')],
       ['the rule weaker than theme.css', with10('hanna-laha/index.html', 'body.ezik-treasure-theme .j-board-category .j-category-middle h3{', '.j-category-middle h3{')],
@@ -537,6 +552,9 @@ async function checkQ9(J) {
       ['a resize does not fit', with10('quest-board.html', "addEventListener('resize', scheduleBoardFit);", '')],
       ['the board page block removed', with10('quest-board.html', '<style id="kz-board-name-fit">', '<style>')],
       ['the Hanna fitter changed, its CSP hash not', with10('hanna-laha/index.html', '  let frame = 0;', '  let frame = 0; ')],
+      ['anywhere back on the Hanna tiles', withCsp10('hanna-laha/index.html', '.j-cat-pick b{overflow-wrap:normal;word-break:normal;', '.j-cat-pick b{overflow-wrap:anywhere;')],
+      ['the fitter skips the Hanna tiles', withCsp10('hanna-laha/index.html', ".j-hanna-list .j-cat-pick b').forEach(", ".j-hanna-list .j-cat-pick i').forEach(")],
+      ['a Hanna tile render does not fit', withCsp10('hanna-laha/index.html', " if (document.querySelector('.j-hanna-list .j-cat-pick')) scheduleBoardFit();", '')],
     ]) { n10++; if (pages10.every((p) => P[p] === src10[p]) || !check10(P).length) missed10.push(label); }
     report('Q10', 'a board category name never breaks inside a word: both board pages keep words whole and fit the names on render and resize', f10.concat(missed10.map((m) => 'MUTANT SURVIVED: ' + m)), 'pages=' + pages10.length + ' mutants=' + n10);
   }
