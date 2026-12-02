@@ -63,7 +63,7 @@
 <link rel="preload" href="../quest-theme/model.js?v=20261113-kfx-1" as="script">
 <link rel="preload" href="../quest-theme/journey.js?v=20261202-kr-1" as="script">
 <link rel="stylesheet" href="/hanna-laha/assets/iap-bridge-v1.css?v=20261130-album-1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HyNK6Iia2IUbgXaZQnjmqUFJsVqViWO57GELBMUUKA0=' 'sha256-aqLIgLsRSfO0F0UGPHrRIzxBKSV9kkVanFdkI3+Bygk=' 'sha256-Lblt+SLspDpHJLlM3Axt7ADoEx+3um9V7nbBakAS9T4='; style-src 'self' 'sha256-mc+6AFSItYK+2Zi2mAzs12BEE7eXXGp+qIxomBlPklk=' 'sha256-i4sqq76eioM0sS1nXUuKCeHnm+JEC8VKz8oFH77Oxhw='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://hanna-laha.hl-worker.workers.dev wss://hanna-laha.hl-worker.workers.dev; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HyNK6Iia2IUbgXaZQnjmqUFJsVqViWO57GELBMUUKA0=' 'sha256-aqLIgLsRSfO0F0UGPHrRIzxBKSV9kkVanFdkI3+Bygk=' 'sha256-Bz9HwZie4s1ji3g/hTpfDwqIN+5w4h7sft82AHuf6Oo='; style-src 'self' 'sha256-mc+6AFSItYK+2Zi2mAzs12BEE7eXXGp+qIxomBlPklk=' 'sha256-i4sqq76eioM0sS1nXUuKCeHnm+JEC8VKz8oFH77Oxhw='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://hanna-laha.hl-worker.workers.dev wss://hanna-laha.hl-worker.workers.dev; base-uri 'self'; form-action 'self'" />
     <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#3a78be" />
@@ -84,7 +84,9 @@
 <script src="../quest-theme/model.js?v=20261113-kfx-1"></script>
 <!-- Item 57-d (lang-voice, 2026-12-02; the owner's decision): Hanna Laha in every language of the game tables. The locked
      quest-theme/model.js loads the table of am om en fa on this page; this loads the table of the other 19 the same way (the
-     same file at the same fixed address, written in the head), so model.js and every token stay as they are. -->
+     same file at the same fixed address, written in the head), so model.js and every token stay as they are. The address is
+     relative like every shared script of this page: <base href="/hanna-laha/"> makes it /quest-i18n/<lang>.js on every route,
+     and guards/hanna-laha-in-ezik-guard.cjs (H4) keeps root-absolute URLs out of this folder. -->
 <script id="kz-hanna-langs">
 (function () {
   'use strict';
@@ -92,7 +94,7 @@
   try { code = localStorage.getItem(['ezik', 'ui', 'lang', 'v1'].join('_')) || ''; } catch (_) {}
   if (window.KunuzQuestLang || ' ta uz ku ps so hi de pt es zh ru sw ms ha tr bn ur id fr '.indexOf(' ' + code + ' ') < 0) return;
   window.KunuzQuestLang = code;
-  document.write('<script src="/quest-i18n/' + code + '.js?v=20261102-tr4"><\/script>');
+  document.write('<script src="../quest-i18n/' + code + '.js?v=20261102-tr4"><\/script>');
 })();
 </script>
 <script src="../quest-theme/room-categories.js?v=20261202-kr-1"></script>

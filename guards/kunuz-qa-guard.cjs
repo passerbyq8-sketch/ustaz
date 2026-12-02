@@ -644,6 +644,7 @@ async function checkQ9(J) {
   // ---------- Q13: lang-voice 57-d (2026-12-02, the owner's decision), Hanna Laha in every language of the game tables ----------
   // The locked model.js loads the table of am om en fa on the Hanna page; the inline loader right after it loads the table of
   // each of the 19 (tools/tr4-quest-i18n.cjs TABLES) from the same fixed address, and the page's CSP admits it by its hash.
+  // The address is written relative ("../quest-i18n/", resolved by <base href="/hanna-laha/">) as hanna-laha-in-ezik H4 wants.
   {
     const { TABLES: T13 } = require('../tools/tr4-quest-i18n.cjs');
     const src13 = read('hanna-laha/index.html');
@@ -654,7 +655,7 @@ async function checkQ9(J) {
       const b = h.indexOf('</script>', a + o.length), body = h.slice(a + o.length, b);
       const list = ((/' ([a-z ]+) '\.indexOf\(' ' \+ code \+ ' '\)/.exec(body) || [])[1] || '').split(' ').sort().join(' ');
       if (list !== T13.slice().sort().join(' ')) f.push('the loader list is not the 19 languages of the tables');
-      if (body.indexOf("/quest-i18n/' + code + '.js?v=20261102-tr4\"") < 0) f.push('the loader does not use the fixed table address');
+      if (body.indexOf("src=\"../quest-i18n/' + code + '.js?v=20261102-tr4\"") < 0 || h.indexOf('<base href="/hanna-laha/" />') < 0) f.push('the loader does not use the fixed table address');
       if (body.indexOf('if (window.KunuzQuestLang ||') < 0) f.push('the loader may load a table twice');
       const csp = (/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(h) || [])[1] || '';
       const sha = "'sha256-" + require('node:crypto').createHash('sha256').update(body).digest('base64') + "'";
@@ -665,6 +666,7 @@ async function checkQ9(J) {
     for (const [label, H] of [
       ['a language dropped', src13.replace(' ta uz ku ps so ', ' ta uz ps so ')],
       ['another address', src13.replace("/quest-i18n/' + code + '.js?v=20261102-tr4\"", "/quest-i18n/' + code + '.js\"")],
+      ['a root-absolute address', src13.replace("src=\"../quest-i18n/' + code", "src=\"/quest-i18n/' + code")],
       ['loads twice', src13.replace('if (window.KunuzQuestLang ||', 'if (')],
       ['the loader removed', src13.replace('<script id="kz-hanna-langs">', '<script>')],
     ]) { n13++; if (H === src13 || !check13(H).length) missed13.push(label); }
