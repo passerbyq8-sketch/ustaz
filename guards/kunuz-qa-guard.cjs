@@ -518,6 +518,13 @@ async function checkQ9(J) {
         if (h.indexOf('.observe(document.documentElement, { childList: true, subtree: true });') < 0 || h.indexOf("if (document.querySelector('.j-board-category')) scheduleBoardFit();") < 0) f.push(p + ': a board render does not fit the names');
         if (h.indexOf("addEventListener('resize', scheduleBoardFit);") < 0) f.push(p + ': a resize does not fit the names');
         if (h.indexOf('size = Math.max(floor, ') < 0 || h.indexOf(', floor = 8;') < 0) f.push(p + ': the fitter has no floor');
+        // A page with a CSP meta (hanna-laha/index.html) must allow both inline parts by their sha256, or they never run.
+        const csp = (/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(h) || [])[1];
+        if (csp) for (const [tag, id] of [['style', 'kz-board-name-fit'], ['script', 'kz-board-name-fit-js']]) {
+          const o = '<' + tag + ' id="' + id + '">', a = h.indexOf(o), b = h.indexOf('</' + tag + '>', a + o.length);
+          const sha = "'sha256-" + require('node:crypto').createHash('sha256').update(h.slice(a + o.length, b)).digest('base64') + "'";
+          if (a < 0 || !csp.split(';').some((d) => d.trim().startsWith(tag + '-src ') && d.includes(sha))) f.push(p + ': the page CSP blocks the ' + tag + ' of the fix');
+        }
       }
       return f;
     };
@@ -529,6 +536,7 @@ async function checkQ9(J) {
       ['a Hanna render does not fit', with10('hanna-laha/index.html', "if (document.querySelector('.j-board-category')) scheduleBoardFit();", '')],
       ['a resize does not fit', with10('quest-board.html', "addEventListener('resize', scheduleBoardFit);", '')],
       ['the board page block removed', with10('quest-board.html', '<style id="kz-board-name-fit">', '<style>')],
+      ['the Hanna fitter changed, its CSP hash not', with10('hanna-laha/index.html', '  let frame = 0;', '  let frame = 0; ')],
     ]) { n10++; if (pages10.every((p) => P[p] === src10[p]) || !check10(P).length) missed10.push(label); }
     report('Q10', 'a board category name never breaks inside a word: both board pages keep words whole and fit the names on render and resize', f10.concat(missed10.map((m) => 'MUTANT SURVIVED: ' + m)), 'pages=' + pages10.length + ' mutants=' + n10);
   }
