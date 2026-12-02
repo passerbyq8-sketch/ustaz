@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "tr",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Kaldır",
+    "التالي": "Sonraki",
+    "برتقالي": "Turuncu",
+    "بنفسجي": "Mor",
+    "وردي": "Pembe",
+    "السؤال": "Soru",
+    "تأكيد": "Onayla",
+    "خطأ": "Yanlış",
+    "النتيجة": "Sonuç",
+    "الشروق": "Gün doğumu",
+    "عزك": "Ezik",
+    "إخفاء": "Gizle",
+    "متوسطة": "Orta",
+    "الإعدادات": "Ayarlar",
+    "الوقت": "Süre",
+    "مخصص": "Özel",
+    "الأرخبيل كله": "Tüm takımada",
+    "حفظ": "Kaydet",
+    "بلا حد": "Sınırsız",
+    "نتيجتك": "Sonucunuz",
+    "صح": "Doğru",
+    "الصلاة": "Namaz",
+    "أسماء الله الحسنى": "Esmâü’l-Hüsnâ",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Önce «Tahmin ediyorum» ya da «Hanna Laha» seçeneğini, sonra cevabı seçin.",
+    "تطلعون بحصيلتكم؟": "Kazancınızla çıkıyor musunuz?"
+  }
+}

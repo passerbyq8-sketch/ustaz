@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "so",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Ka saar",
+    "التالي": "Kan xiga",
+    "برتقالي": "Liimi",
+    "بنفسجي": "Guduud-buluug",
+    "وردي": "Casaan-khafiif",
+    "السؤال": "Su'aasha",
+    "تأكيد": "Xaqiiji",
+    "خطأ": "Khalad",
+    "النتيجة": "Natiijada",
+    "الشروق": "Qorrax-soobaxa",
+    "عزك": "Ezik",
+    "إخفاء": "Qari",
+    "متوسطة": "Dhexdhexaad",
+    "الإعدادات": "Dejinta",
+    "الوقت": "Waqtiga",
+    "مخصص": "Mid gaar ah",
+    "الأرخبيل كله": "Jasiiradaha oo dhan",
+    "حفظ": "Keydi",
+    "بلا حد": "Xad la'aan",
+    "نتيجتك": "Natiijadaada",
+    "صح": "Sax",
+    "الصلاة": "Salaadda",
+    "أسماء الله الحسنى": "Magacyada wanaagsan ee Alle",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Marka hore doorta «Waan qiyaasayaa» ama «Hanna Laha», kadibna jawaabta.",
+    "تطلعون بحصيلتكم؟": "Ma kor ula soo baxaysaan ururintiinna?"
+  }
+}

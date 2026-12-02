@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "sw",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Ondoa",
+    "التالي": "Inayofuata",
+    "برتقالي": "Chungwa",
+    "بنفسجي": "Zambarau",
+    "وردي": "Waridi",
+    "السؤال": "Swali",
+    "تأكيد": "Thibitisha",
+    "خطأ": "Si kweli",
+    "النتيجة": "Matokeo",
+    "الشروق": "Macheo",
+    "عزك": "Ezik",
+    "إخفاء": "Ficha",
+    "متوسطة": "Wastani",
+    "الإعدادات": "Mipangilio",
+    "الوقت": "Muda",
+    "مخصص": "Maalum",
+    "الأرخبيل كله": "Funguvisiwa lote",
+    "حفظ": "Hifadhi",
+    "بلا حد": "Bila kikomo",
+    "نتيجتك": "Matokeo yako",
+    "صح": "Kweli",
+    "الصلاة": "Swala",
+    "أسماء الله الحسنى": "Majina Mazuri ya Allah",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Chagueni «Nakisia» au «Hanna Laha» kwanza, kisha jibu.",
+    "تطلعون بحصيلتكم؟": "Mtoke na mavuno yenu?"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "es",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Quitar",
+    "التالي": "Siguiente",
+    "برتقالي": "Naranja",
+    "بنفسجي": "Violeta",
+    "وردي": "Rosa",
+    "السؤال": "La pregunta",
+    "تأكيد": "Confirmar",
+    "خطأ": "Falso",
+    "النتيجة": "Resultado",
+    "الشروق": "Amanecer",
+    "عزك": "Ezik",
+    "إخفاء": "Ocultar",
+    "متوسطة": "Media",
+    "الإعدادات": "Ajustes",
+    "الوقت": "Tiempo",
+    "مخصص": "Personalizado",
+    "الأرخبيل كله": "Todo el archipiélago",
+    "حفظ": "Guardar",
+    "بلا حد": "Sin límite",
+    "نتيجتك": "Tu resultado",
+    "صح": "Verdadero",
+    "الصلاة": "La oración",
+    "أسماء الله الحسنى": "Los nombres más bellos de Allah",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Elijan primero «Yo predigo» o «Hanna Laha», y luego la respuesta.",
+    "تطلعون بحصيلتكم؟": "¿Suben con su botín?"
+  }
+}

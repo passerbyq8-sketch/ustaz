@@ -558,6 +558,63 @@ async function checkQ9(J) {
     ]) { n11++; if (!check11(F).length) missed11.push(label); }
     report('Q11', 'a pack question that solo play shows translated is translated in a room too (room-text = tools/tr4-room-text.cjs)', f11.concat(missed11.map((m) => 'MUTANT SURVIVED: ' + m)), langs11.map((l) => l + '=' + built.report[l].packQuestions).join(' ') + ' pack questions; mutants=' + n11);
   }
+  // ---------- Q12: lang-voice 57-c (2026-12-02), the display and Hanna tables of the 19 machine-translated languages ----------
+  // For each of them, the table a reader gets (the base row with its display line over it) holds every key English holds, no
+  // value is empty where English has a text (the two Harb lead words the English base row leaves empty on purpose aside), every value is in the language's own script (Sorani all Arabic script, Russian and
+  // Uzbek Cyrillic, Hindi Devanagari, Bengali and Tamil their own, Chinese Han; a Latin-script language holds no Arabic or
+  // Cyrillic letter) with digits 0-9, the option letters are A B C D, and the Hanna patterns are English's, placeholders kept.
+  {
+    const { TABLES } = require('../tools/tr4-quest-i18n.cjs');
+    const cp12 = (a, b) => '[' + String.fromCodePoint(a) + '-' + String.fromCodePoint(b) + ']';
+    const ARAB12 = new RegExp(cp12(0x600, 0x6ff)), CYR12 = new RegExp(cp12(0x400, 0x4ff));
+    const OWN12 = { ku: ARAB12, ur: ARAB12, ps: ARAB12, ru: CYR12, uz: CYR12, hi: new RegExp(cp12(0x900, 0x97f)), bn: new RegExp(cp12(0x980, 0x9ff)), ta: new RegExp(cp12(0xb80, 0xbff)), zh: new RegExp(cp12(0x3400, 0x9fff)) };
+    const DIG12 = new RegExp([[0x660, 0x669], [0x6f0, 0x6f9], [0x966, 0x96f], [0x9e6, 0x9ef], [0xbe6, 0xbef]].map(([a, b]) => cp12(a, b)).join('|'));
+    const NOT_SORANI = new RegExp('[' + String.fromCodePoint(0x643, 0x64a, 0x629) + ']');
+    const KEEP12 = { zh: /Ezik|Hanna|Laha|QR|iPhone|Android|WhatsApp|JavaScript/g, ru: /Ezik|QR|iPhone|Android|WhatsApp|JavaScript/g, uz: /Ezik|QR|iPhone|Android|WhatsApp|JavaScript/g };
+    const LETTERS12 = [0x623, 0x628, 0x62c, 0x62f].map((c) => String.fromCodePoint(c));
+    const tok12 = (s) => (String(s).match(/\{[A-Za-z0-9_]+\}/g) || []).sort().join('|');
+    const inScript = (L, v) => {
+      if (DIG12.test(v)) return false;
+      if (/^[A-D]$/.test(v) || !/[^\s\d\p{P}\p{S}]/u.test(v)) return true;
+      if (!OWN12[L]) return !ARAB12.test(v) && !CYR12.test(v);
+      const rest = L === 'ku' ? v : v.replace(KEEP12[L] || /QR|iPhone|Android|WhatsApp|JavaScript/g, '');
+      const bare = rest.replace(/\{[A-Za-z0-9_]+\}/g, '');
+      if (/[A-Za-z]/.test(bare)) return false;
+      if (!/\p{L}/u.test(bare)) return true;
+      if (!OWN12[L].test(v)) return false;
+      if (L !== 'ku' && L !== 'ur' && L !== 'ps' && ARAB12.test(v)) return false;
+      return !(L === 'ku' && NOT_SORANI.test(v));
+    };
+    const check12 = (SRC) => {
+      const f = [], lines = SRC.split('\n');
+      const grab = (re) => { const l = lines.find((x) => re.test(x)); return l ? JSON.parse(re.exec(l)[1]) : null; };
+      const base = grab(/^\s*var STRINGS = (\{.*\});/), pats = grab(/^\s*var PATTERNS = (\{.*\});/) || {};
+      const lineOf = (L) => grab(new RegExp('^\\s*STRINGS\\.' + L + ' = Object\\.assign\\(STRINGS\\.' + L + ' \\|\\| \\{\\}, (\\{.*\\})\\);'));
+      const enAll = Object.assign({}, base.en, lineOf('en'));
+      for (const L of TABLES) {
+        const line = lineOf(L); if (!line) { f.push(L + ' has no display line'); continue; }
+        const all = Object.assign({}, base[L], line), keys = Object.keys(enAll);
+        const miss = keys.filter((k) => !Object.prototype.hasOwnProperty.call(all, k)); if (miss.length) f.push(L + ' lacks ' + miss.length + ' keys English holds');
+        const empty = keys.filter((k) => base.en[k] !== '' && enAll[k] && typeof all[k] === 'string' && !all[k].trim()); if (empty.length) f.push(L + ' has ' + empty.length + ' empty values where English has a text');
+        const bad = Object.values(all).filter((v) => typeof v === 'string' && v.trim() && !inScript(L, v)); if (bad.length) f.push(L + ' has ' + bad.length + ' values out of its script or with digits other than 0-9');
+        LETTERS12.forEach((k, i) => { if (Object.prototype.hasOwnProperty.call(enAll, k) && all[k] !== 'ABCD'[i]) f.push(L + ' option letter ' + 'ABCD'[i] + ' is not Latin'); });
+        const p = pats[L] || [], pe = pats.en || [];
+        if (p.length !== pe.length || p.some((x, i) => x[0] !== pe[i][0] || tok12(x[1]) !== tok12(x[0]) || !String(x[1]).trim())) f.push(L + ' Hanna patterns differ from English or lose a placeholder');
+      }
+      return f;
+    };
+    const src12 = read('quest-i18n.js'), f12 = check12(src12), missed12 = []; let n12 = 0;
+    const editLine = (L, fn) => src12.split('\n').map((l) => { const m = new RegExp('^(\\s*STRINGS\\.' + L + ' = Object\\.assign\\(STRINGS\\.' + L + ' \\|\\| \\{\\}, )(\\{.*\\})(\\);)$').exec(l); if (!m) return l; const o = JSON.parse(m[2]); fn(o); return m[1] + JSON.stringify(o) + m[3]; }).join('\n');
+    for (const [label, S] of [
+      ['a German key dropped', editLine('de', (o) => { delete o[Object.keys(o)[0]]; })],
+      ['Latin letters in a Sorani value', editLine('ku', (o) => { const k = Object.keys(o)[0]; o[k] = o[k] + ' Ezik'; })],
+      ['an Arabic-Indic digit in Russian', editLine('ru', (o) => { const k = Object.keys(o)[0]; o[k] = o[k] + ' ' + String.fromCodePoint(0x663); })],
+      ['a Latin-script Uzbek value', editLine('uz', (o) => { o[Object.keys(o)[0]] = 'Savollar'; })],
+      ['option letter A written in Bengali', editLine('bn', (o) => { if (Object.prototype.hasOwnProperty.call(o, LETTERS12[0])) o[LETTERS12[0]] = String.fromCodePoint(0x985); })],
+      ['a Chinese pattern loses its placeholder', src12.replace(/("zh":\[\[[^\]]*?",")([^"]*?)\{n\}/, '$1$2')],
+    ]) { n12++; if (S === src12 || !check12(S).length) missed12.push(label); }
+    report('Q12', 'the 19 machine-translated tables: every English key, own script and 0-9, letters A-D, Hanna patterns kept', f12.concat(missed12.map((m) => 'MUTANT SURVIVED: ' + m)), 'languages=' + TABLES.length + ' mutants=' + n12);
+  }
   const bad = results.filter((r) => !r.ok);
   console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));
   process.exit(bad.length ? 1 : 0);

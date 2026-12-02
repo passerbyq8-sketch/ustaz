@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "id",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Hapus",
+    "التالي": "Berikutnya",
+    "برتقالي": "Oranye",
+    "بنفسجي": "Ungu",
+    "وردي": "Merah muda",
+    "السؤال": "Pertanyaan",
+    "تأكيد": "Konfirmasi",
+    "خطأ": "Salah",
+    "النتيجة": "Hasil",
+    "الشروق": "Matahari Terbit",
+    "عزك": "Ezik",
+    "إخفاء": "Sembunyikan",
+    "متوسطة": "Sedang",
+    "الإعدادات": "Pengaturan",
+    "الوقت": "Waktu",
+    "مخصص": "Khusus",
+    "الأرخبيل كله": "Seluruh kepulauan",
+    "حفظ": "Simpan",
+    "بلا حد": "Tanpa batas",
+    "نتيجتك": "Hasilmu",
+    "صح": "Benar",
+    "الصلاة": "Salat",
+    "أسماء الله الحسنى": "Asmaul Husna",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Pilih «Aku menebak» atau «Hanna Laha» dulu, baru jawabannya.",
+    "تطلعون بحصيلتكم؟": "Naik dengan hasil tangkapan kalian?"
+  }
+}

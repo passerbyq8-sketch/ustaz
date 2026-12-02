@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "ha",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Cire",
+    "التالي": "Na gaba",
+    "برتقالي": "Lemu",
+    "بنفسجي": "Shunayya",
+    "وردي": "Hoda",
+    "السؤال": "Tambaya",
+    "تأكيد": "Tabbatar",
+    "خطأ": "Kuskure",
+    "النتيجة": "Sakamako",
+    "الشروق": "Fitowar rana",
+    "عزك": "Ezik",
+    "إخفاء": "Ɓoye",
+    "متوسطة": "Matsakaici",
+    "الإعدادات": "Saituna",
+    "الوقت": "Lokaci",
+    "مخصص": "Na musamman",
+    "الأرخبيل كله": "Dukan tsibirai",
+    "حفظ": "Adana",
+    "بلا حد": "Babu iyaka",
+    "نتيجتك": "Sakamakonka",
+    "صح": "Daidai",
+    "الصلاة": "Sallah",
+    "أسماء الله الحسنى": "Sunayen Allah Kyawawa",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Ku zaɓi «Ina hasashe» ko «Hanna Laha» da farko, sannan amsa.",
+    "تطلعون بحصيلتكم؟": "Ku hau da abin da kuka tara?"
+  }
+}

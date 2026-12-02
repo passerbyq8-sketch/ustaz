@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "fr",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Retirer",
+    "التالي": "Suivant",
+    "برتقالي": "Orange",
+    "بنفسجي": "Violet",
+    "وردي": "Rose",
+    "السؤال": "Question",
+    "تأكيد": "Confirmer",
+    "خطأ": "Faux",
+    "النتيجة": "Résultat",
+    "الشروق": "Le Lever du soleil",
+    "عزك": "Ezik",
+    "إخفاء": "Masquer",
+    "متوسطة": "Moyen",
+    "الإعدادات": "Réglages",
+    "الوقت": "Temps",
+    "مخصص": "Personnalisé",
+    "الأرخبيل كله": "L’archipel entier",
+    "حفظ": "Enregistrer",
+    "بلا حد": "Sans limite",
+    "نتيجتك": "Ton résultat",
+    "صح": "Vrai",
+    "الصلاة": "La prière",
+    "أسماء الله الحسنى": "Les plus beaux noms d’Allah",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Choisissez d’abord « Je prédis » ou « Hanna Laha », ensuite la réponse.",
+    "تطلعون بحصيلتكم؟": "Remonter avec votre prise ?"
+  }
+}

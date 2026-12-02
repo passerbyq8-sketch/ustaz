@@ -1,0 +1,33 @@
+{
+  "schema": "ezik-tr4/1",
+  "lang": "de",
+  "agent": "lang-voice-57c",
+  "tag": "machine",
+  "keys": {
+    "إزالة": "Entfernen",
+    "التالي": "Weiter",
+    "برتقالي": "Orange",
+    "بنفسجي": "Violett",
+    "وردي": "Rosa",
+    "السؤال": "Frage",
+    "تأكيد": "Bestätigen",
+    "خطأ": "Falsch",
+    "النتيجة": "Ergebnis",
+    "الشروق": "Der Sonnenaufgang",
+    "عزك": "Ezik",
+    "إخفاء": "Ausblenden",
+    "متوسطة": "Mittel",
+    "الإعدادات": "Einstellungen",
+    "الوقت": "Zeit",
+    "مخصص": "Benutzerdefiniert",
+    "الأرخبيل كله": "Das ganze Archipel",
+    "حفظ": "Speichern",
+    "بلا حد": "Unbegrenzt",
+    "نتيجتك": "Dein Ergebnis",
+    "صح": "Richtig",
+    "الصلاة": "Das Gebet",
+    "أسماء الله الحسنى": "Die schönsten Namen Allahs",
+    "اختاروا «أتوقّع» أو «حنّا لها» أول، بعدها الجواب.": "Wählt zuerst «Ich tippe» oder «Hanna Laha», dann die Antwort.",
+    "تطلعون بحصيلتكم؟": "Mit eurer Beute auftauchen?"
+  }
+}
