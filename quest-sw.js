@@ -29,7 +29,7 @@ const SHELL = [
   '/hanna-laha/index.html', '/hanna-laha/', '/hanna-laha/favicon.svg', '/icon.svg',
   '/quest-data/kunuz-bank-3147.js', '/quest-data/kunuz-levels-3147.js', '/quest-data/kunuz-geo-index.js',
   '/quest-data/kunuz-geo.js', '/quest-data/kunuz-packs-manifest.js',
-  '/quest-visual.js', '/quest-visual.css', '/quest-levels.js',
+  '/quest-visual.js', '/quest-visual.css', '/quest-visual-viewer.js', '/quest-levels.js',
   '/quest-theme/theme.css', '/quest-theme/model.js', '/quest-theme/icons.js',
   '/quest-theme/history.js', '/quest-theme/journey.js', '/quest-theme/motion-kit.js',
   '/quest-theme/room-features.js',

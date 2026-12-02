@@ -1701,6 +1701,8 @@
   global.visualViewport?.addEventListener('scroll', keepFocusedInputVisible);
   global.addEventListener('orientationchange', keepFocusedInputVisible);
   global.addEventListener('popstate', event => {
+    // 56 part 2: the photo viewer's own history entry: back closes the viewer only (it may already have taken the event).
+    if (global.KZV?.viewerBack?.(event)) return;
     if (game === 'board' && boardRooms?.active && M.stage === 'board-room') {
       event.stopImmediatePropagation(); history.pushState({ journey: true, rooms: true, step: 3 }, '', M.boardRoomUrl); boardRooms.handle('back', app); return;
     }

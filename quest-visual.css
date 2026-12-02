@@ -22,6 +22,26 @@
 .kzv-pixel canvas{display:block;width:100%;height:100%;object-fit:contain}
 .kzv:not(.kzv-revealed) .kzv-pixel canvas{image-rendering:pixelated}
 .kzv-credit{margin:6px 0 0;font-size:12px;line-height:1.45;text-align:center;overflow-wrap:anywhere;color:#5a7a99}
+/* Kunuz rest 56 part 2: the enlarge control on a pixel photo and the fullscreen viewer, in the album's look (paper, the
+   engraved double frame, the blue outline buttons of its dialogs); not the branch's dark teal. */
+.kzv-pixel-host{position:relative}
+.kzv-enlarge{position:absolute;inset-inline-end:8px;bottom:8px;z-index:1;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:0;color:#1e56a0;background:#fff;box-shadow:inset 0 0 0 1.5px #1e56a0,0 2px 6px rgba(8,28,58,.25);cursor:zoom-in}
+.kzv-pixel-host:not(.kzv-painted) .kzv-enlarge{visibility:hidden}
+.kzv-enlarge svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
+.kzv-enlarge:hover{background:#eef6fc}
+.kzv-enlarge:focus-visible{outline:3px solid #1e56a0;outline-offset:2px}
+.kzv-view-open{overflow:hidden!important;overscroll-behavior:none}
+.kzv-view{position:fixed;inset:0;z-index:2147483000;background:rgba(22,50,79,.94);display:flex;align-items:center;justify-content:center;overscroll-behavior:contain;touch-action:none}
+.kzv-view-stage{position:absolute;inset:max(80px,calc(env(safe-area-inset-top) + 72px)) 14px max(24px,calc(env(safe-area-inset-bottom) + 16px));display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fbf8f1;box-shadow:inset 0 0 0 1.5px #1e56a0,inset 0 0 0 5px #fff,inset 0 0 0 6px rgba(30,86,160,.45);outline:7px solid #fff}
+.kzv-view .kzv-view-stage .kzv.kzv-view-content{width:100%;height:100%;max-width:none;max-height:none;min-height:0;margin:0;padding:12px;box-sizing:border-box;border-radius:0;flex:none;background:transparent;box-shadow:none;overflow:visible;cursor:grab;touch-action:none;will-change:transform;transform-origin:center;user-select:none;-webkit-user-select:none}
+.kzv-view .kzv-view-stage .kzv.kzv-view-content:active{cursor:grabbing}
+.kzv-view-content .kzv-photo-frame{width:100%;height:100%;max-width:100%}
+.kzv-view-content .kzv-photo-frame img,.kzv-view-content canvas{width:100%;height:100%;object-fit:contain}
+.kzv-view-ease{transition:transform .18s ease-out}
+.kzv-view-close{position:absolute;top:max(16px,calc(env(safe-area-inset-top) + 12px));inset-inline-end:14px;min-width:96px;min-height:48px;padding:9px 18px;border:0;border-radius:0;color:#1e56a0;background:#fff;font:700 16px/1.45 var(--k-display,inherit);box-shadow:inset 0 0 0 1.5px #1e56a0;cursor:pointer}
+.kzv-view-close:hover{background:#eef6fc}
+.kzv-view-close:focus-visible{outline:3px solid #ffd36a;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.kzv-view-ease{transition:none}}
 .kzv-question .kzv-choice{min-width:44px;min-height:48px;display:flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:0;box-shadow:inset 0 0 0 1px rgba(30,86,160,.35);color:#123b55;background:#fff}
 .kzv-choice svg,.kzv-choice-button svg{width:56px;height:48px;display:block;flex:none}
 .kzv-choice-button{font:inherit;display:flex;align-items:center;justify-content:center;width:100%;min-width:44px;min-height:48px;background:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}

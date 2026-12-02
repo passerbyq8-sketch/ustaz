@@ -256,6 +256,50 @@ async function pixels(source=mod){
   noErrors(w);
   return 'files=94 cap<160000 languages=4 rejected='+rejects.length+' canvas before, credit after the answer; blocks 20/14/9 by level, clear after the reveal';
 }
+// Kunuz rest 56 part 2 (owner decision 7): the fullscreen viewer. Only a pixel photo carries the enlarge control, a real
+// button whose word comes from the reader's tables (the host is then a labelled group); a landmark photo keeps its image
+// role and gets no control. The control opens the viewer on its photo; an open viewer follows the same pixel photo drawn
+// again and closes with any other question; the module hands a back event to the viewer.
+async function viewerHooks(source=mod){
+  const body=read('quest-data/kunuz-pack-object-pixel.js'),pack=JSON.parse(body.slice(body.indexOf('(')+1,body.lastIndexOf(')')));
+  const w=await open('quest-test.html',{moduleText:source,pack}),K=w.ctx.KZV;
+  const q=w.ctx.DATA.qs.find(r=>r.kzPack&&r.kzPack.vis&&r.kzPack.vis.effect==='pixel');assert.ok(q,'no pixel row registered');
+  const ENLARGE=String.fromCharCode(1578,1603,1576,1610,1585,32,1575,1604,1589,1608,1585,1577);
+  w.ctx.KunuzUIText=t=>t===ENLARGE?'Enlarge photo':t;
+  const made=[],Base=w.ctx.Image;w.ctx.Image=class extends Base{constructor(){super();made.push(this)}set src(u){this.setAttribute('src',u);this.complete=false;this.naturalWidth=0;this.naturalHeight=0}get src(){return this.getAttribute('src')||''}};
+  K.show(q,()=>{});w.advance(50);
+  let host=w.$('qvis'),buttons=host.querySelectorAll('button');
+  assert.ok(!host.classList.contains('kzv-painted'),'the control showed before the photo was drawn');
+  const im=made.filter(i=>i.src.endsWith(q.kzPack.vis.src)).pop();assert.ok(im,'the photo was never requested');im.complete=true;im.naturalWidth=1000;im.naturalHeight=800;im.onload();w.advance(100);
+  assert.ok(host.classList.contains('kzv-painted'),'the control stayed hidden after the photo was drawn');w.ctx.Image=Base;
+  assert.ok(read('quest-visual.css').includes('.kzv-pixel-host:not(.kzv-painted) .kzv-enlarge{visibility:hidden}'),'the control is not hidden before the paint');
+  assert.equal(buttons.length,1,'one enlarge control on the pixel photo');assert.equal(buttons[0].className,'kzv-enlarge');
+  assert.equal(buttons[0].getAttribute('aria-label'),'Enlarge photo','the control word through the tables');assert.equal(host.getAttribute('role'),'group');
+  const landmark=q.slice();landmark.kzPack=Object.assign({},q.kzPack,{vis:{kind:'photo',src:'quest-img/landmarks/landmark-photos-0001.webp'}});
+  K.show(landmark,()=>{});w.advance(50);host=w.$('qvis');
+  assert.ok(!host.querySelector('.kzv-enlarge'),'a landmark photo got the control');assert.equal(host.getAttribute('role'),'img','the landmark photo lost its image role');
+  const calls=[];let opened=false;
+  w.ctx.KZVViewer={isOpen:()=>opened,open:h=>{calls.push(h===w.$('qvis')?'open':'open-other');opened=true},close:()=>{calls.push('close');opened=false},retarget:h=>calls.push(h===w.$('qvis')?'retarget':'retarget-other'),consumeBack:e=>{calls.push('back');return !!e}};
+  K.show(q,()=>{});w.advance(50);w.$('qvis').querySelector('.kzv-enlarge').onclick({stopPropagation(){}});for(let i=0;i<4;i++)await Promise.resolve();
+  assert.deepEqual(calls,['open'],'the control opens the viewer on its photo');calls.length=0;
+  K.show(q,()=>{});w.advance(50);assert.deepEqual(calls,['retarget'],'the same pixel photo drawn again: the viewer follows it');calls.length=0;
+  K.show(landmark,()=>{});w.advance(50);assert.deepEqual(calls,['close'],'another question: the viewer closes');calls.length=0;opened=true;
+  K.show(null);assert.deepEqual(calls,['close'],'no question: the viewer closes');calls.length=0;
+  assert.equal(K.viewerBack({type:'popstate'}),true);assert.deepEqual(calls,['back'],'the back event goes to the viewer');
+  delete w.ctx.KZVViewer;
+  // A room draws each question into its own node under one row id: a new photo starts in blocks, and reveal() works there.
+  const makeEl=w.doc.createElement.bind(w.doc),drawn=[];
+  w.doc.createElement=t=>{const e=makeEl(t);if(String(t).toLowerCase()==='canvas'){const c={canvas:e,calls:[],imageSmoothingEnabled:true,clearRect(){},drawImage(...a){this.calls.push({n:a.length,smooth:this.imageSmoothingEnabled})}};drawn.push(c);e.getContext=()=>c}return e};
+  const room=makeEl('div');w.$('qvis').parentNode.appendChild(room);
+  const roomRow=vis=>{const r=[0,0,1,'p',[],0,'','','room-visual'];r.kzPack={vis};return r};
+  const r1=roomRow(q.kzPack.vis);K.show(r1,undefined,undefined,room);w.advance(50);K.reveal(r1);w.advance(1000);
+  assert.ok(room.classList.contains('kzv-revealed'),'the room photo was not revealed');assert.ok(w.$('kzvPhotoCredit'),'no credit after a room reveal');
+  const other=pack.qs.find(x=>x.vis.src!==q.kzPack.vis.src).vis,r2=roomRow(other);drawn.length=0;K.show(r2,undefined,undefined,room);w.advance(100);
+  const page=drawn.find(c=>c.canvas===room.querySelector('canvas')),first=page&&page.calls[0];
+  assert.ok(first&&first.n===9&&first.smooth===false,'the next room photo was drawn clear before its answer');assert.ok(!w.$('kzvPhotoCredit'),'the credit stayed for the next room photo');
+  noErrors(w);
+  return 'one control on the pixel photo, shown once it is drawn, none on a landmark; open, follow, close, back; room photos start in blocks and reveal in place';
+}
 module.exports={invalidVisuals};
 if(require.main===module)(async()=>{
   await test('V1 six visual kinds, three of each, complete games in all four engines',async()=>{for(const page of games)console.log('  '+page+' '+JSON.stringify(await play(page)));return '72 visual questions'});
@@ -271,6 +315,7 @@ if(require.main===module)(async()=>{
   await test('V11 contrast, touch targets, focus and reserved layout',appearance);
   await test('V12 photo observer cleanup on question changes',observers);
   await test('V14 pixel photos: files, licences, translations, the canvas before and the credit after the answer, the timer after the draw',pixels);
+  await test('V15 the photo viewer: the enlarge control on a pixel photo only, its word, and the viewer hooks',viewerHooks);
   await test('V9 mutations are each rejected by the behavioral assertions',async()=>{
     const mutants=[
       ['SVG bypass','if(v.kind==="svg")return !!sanitizeSvg(v.svg);','if(v.kind==="svg")return true;',security],
@@ -288,7 +333,13 @@ if(require.main===module)(async()=>{
       ['pixel path without its effect','v.effect==="pixel"&&v.mask===undefined&&','v.mask===undefined&&',pixels],
       ['clear photo in the page','frame.appendChild(canvas);host.appendChild(frame);','frame.appendChild(canvas);host.appendChild(frame);frame.appendChild(photoImage(v,true));',pixels],
       ['timer before the photo','img.onload=paint;img.onerror=fail;fit();if(img.complete&&img.naturalWidth)paint();','img.onload=paint;img.onerror=fail;fit();if(typeof onPaint==="function")onPaint();if(img.complete&&img.naturalWidth)paint();',pixels],
-      ['pixel levels','PIXEL_BLOCKS=[0,20,14,9]','PIXEL_BLOCKS=[0,9,14,20]',pixels]
+      ['pixel levels','PIXEL_BLOCKS=[0,20,14,9]','PIXEL_BLOCKS=[0,9,14,20]',pixels],
+      ['no enlarge control','enlarge(host)};host.appendChild(zoom);','enlarge(host)};',viewerHooks],
+      ['viewer kept on another question','))window.KZVViewer.close();','))0;',viewerHooks],
+      ['enlarge word not translated','zoom.setAttribute("aria-label",uiWord(ENLARGE_LABEL))','zoom.setAttribute("aria-label",ENLARGE_LABEL)',viewerHooks],
+      ['room photo keeps the last reveal','&&pixelState.src===v.src?pixelState','?pixelState',viewerHooks],
+      ['control before the photo','painted=true;host.classList.add("kzv-painted");','painted=true;',viewerHooks],
+      ['room reveal looks for #qvis','var ph=pixelState&&pixelState.host||document.getElementById("qvis");','var ph=document.getElementById("qvis");',viewerHooks]
     ];let caught=0;for(const [name,from,to,check] of mutants){assert.equal(mod.split(from).length,2,'mutation seam '+name);try{await check(mod.replace(from,to))}catch(e){caught++;continue}throw Error('survived: '+name)}
     assert.throws(()=>geography(read('quest-data/kunuz-geo.js')+'\n// Israel'));assert.throws(()=>appearance(read('quest-visual.css').replace('color:#123b55;background:#fff','color:#ffffff;background:#ffffff')));assert.throws(()=>appearance(read('quest-visual.css').replace('--kv-shadow-bg,#edf6fc','--kv-shadow-bg,#101010')));return 'caught='+caught+'/'+mutants.length+' plus geography, option contrast and shadow contrast mutations';
   });

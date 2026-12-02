@@ -11,6 +11,12 @@ var KZV=(function(){
   // clear photo (at once with reduced motion) and only then puts the credit line under it.
   var PIXEL_BLOCKS=[0,20,14,9],PIXEL_SRC=/^quest-img\/objects\/object-pixel-\d{4}\.webp$/,PIXEL_LABEL="الصورة",pixelState=null;
   function uiWord(s){var t=typeof window!=="undefined"&&typeof window.KunuzUIText==="function"?window.KunuzUIText(s):s;return typeof t==="string"&&t.trim()?t:s}
+  // 56 part 2: the fullscreen viewer, loaded on first use from beside this script with its release token.
+  var ENLARGE_LABEL="تكبير الصورة",viewerPromise=null,SELF_VERSION=(function(){try{var s=document.currentScript,m=s&&/[?&]v=([^&#]+)/.exec(s.src||"");return m?m[1]:""}catch(e){return ""}})();
+  function loadViewer(){if(viewerPromise)return viewerPromise;viewerPromise=new Promise(function(resolve){if(window.KZVViewer){resolve(true);return}var script=document.createElement("script");script.src="/quest-visual-viewer.js"+(SELF_VERSION?"?v="+encodeURIComponent(SELF_VERSION):"");script.async=true;script.onload=function(){resolve(!!window.KZVViewer)};script.onerror=function(){viewerPromise=null;resolve(false)};document.head.appendChild(script)});return viewerPromise}
+  function viewerOpen(){return !!(window.KZVViewer&&window.KZVViewer.isOpen&&window.KZVViewer.isOpen())}
+  function enlarge(host){loadViewer().then(function(ok){if(ok&&!host.hidden&&host.isConnected!==false&&active)window.KZVViewer.open(host)})}
+  function viewerBack(e){return !!(window.KZVViewer&&window.KZVViewer.consumeBack(e))}
   var SHAPES=["circle","square","triangle","diamond","pentagon","hexagon","star","cross"];
   var SHAPE_NAMES=["دائرة","مربع","مثلث","معين","خماسي","سداسي","نجمة","صليب هندسي"];
   var TURNS=["بلا تدوير","مدار ثمن دورة","مدار ربع دورة","مدار ثلاثة أثمان دورة","مدار نصف دورة","مدار خمسة أثمان دورة","مدار ثلاثة أرباع دورة","مدار سبعة أثمان دورة"];
@@ -245,6 +251,8 @@ var KZV=(function(){
     var oldCredit=document.getElementById("kzvPhotoCredit");if(oldCredit)oldCredit.remove();if(pixelState&&pixelState.raf){cancelAnimationFrame(pixelState.raf);pixelState.raf=0}
     if(photoObserver){photoObserver.disconnect();photoObserver=null}
     if(!target&&(typeof RM!=="undefined"&&RM.on||typeof G!=="undefined"&&G&&G.roomCfg))q=null;
+    // 56 part 2: an open viewer closes with its question; the same pixel photo drawn again keeps it open (pixel() follows).
+    if(viewerOpen()&&!(q&&active&&q[8]===active[8]&&q.kzPack&&q.kzPack.vis&&q.kzPack.vis.effect==="pixel"&&active.kzPack&&active.kzPack.vis&&active.kzPack.vis.src===q.kzPack.vis.src))window.KZVViewer.close();
     var render=++renderSerial;active=q;host.textContent="";host.hidden=true;host.className="kzv";
     document.body.classList.remove("kzv-question");
     var v=q&&q.kzPack&&q.kzPack.vis;if(!v||v.effect!=="pixel")pixelState=null;if(!v)return;
@@ -274,24 +282,32 @@ var KZV=(function(){
   function pixel(host,q,v,render,onPaint,onError){
     var frame=document.createElement("div");frame.className="kzv-photo-frame kzv-pixel";frame.setAttribute("aria-hidden","true");
     var canvas=document.createElement("canvas");frame.appendChild(canvas);host.appendChild(frame);
+    // 56 part 2: the enlarge control (a real button, so the host is a labelled group rather than an image).
+    host.setAttribute("role","group");host.classList.add("kzv-pixel-host");
+    var zoom=document.createElement("button");zoom.type="button";zoom.className="kzv-enlarge";zoom.setAttribute("aria-label",uiWord(ENLARGE_LABEL));zoom.setAttribute("title",uiWord(ENLARGE_LABEL));
+    var icon=svgEl("svg",{viewBox:"0 0 24 24","aria-hidden":"true",focusable:"false"});icon.appendChild(svgEl("path",{d:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"}));zoom.appendChild(icon);
+    zoom.onclick=function(e){if(e&&e.stopPropagation)e.stopPropagation();enlarge(host)};host.appendChild(zoom);
     var img=photoImage(v,true);if(!img){if(typeof onError==="function")onError();return}
-    var st=pixelState&&pixelState.id===q[8]?pixelState:{id:q[8],revealed:false,raf:0};
-    st.img=img;st.canvas=canvas;st.from=PIXEL_BLOCKS[q.kzPack.level]||PIXEL_BLOCKS[1];st.live=function(){return render===renderSerial&&active===q};pixelState=st;
+    var st=pixelState&&pixelState.id===q[8]&&pixelState.src===v.src?pixelState:{id:q[8],src:v.src,revealed:false,raf:0};
+    st.img=img;st.canvas=canvas;st.host=host;st.from=PIXEL_BLOCKS[q.kzPack.level]||PIXEL_BLOCKS[1];st.live=function(){return render===renderSerial&&active===q};pixelState=st;
     var painted=false;
     function fit(){if(!st.live()||!host.clientWidth||!img.naturalWidth||!img.naturalHeight)return;var ratio=img.naturalWidth/img.naturalHeight,paper=host.closest(".j-paper"),scale=paper&&paper.offsetWidth?paper.getBoundingClientRect().width/paper.offsetWidth:host.getBoundingClientRect().width/host.clientWidth,viewportHeight=window.visualViewport&&window.visualViewport.height||document.documentElement.clientHeight||window.innerHeight,maxHeight=Math.max(1,viewportHeight*.449/(scale>0?scale:1)),width=host.clientWidth,height=Math.min(width/ratio,maxHeight);if(frame.style.width!==width+"px")frame.style.width=width+"px";if(!(Math.abs((parseFloat(frame.style.height)||0)-height)<.5))frame.style.height=height+"px"}
     function fail(){if(!st.live())return;if(typeof onError==="function"){var callback=onError;onError=null;callback()}}
-    function paint(){if(painted||!st.live()||!img.naturalWidth)return;fit();drawPixel(st,st.revealed?0:st.from);requestAnimationFrame(function(){if(!st.live())return;requestAnimationFrame(function(){if(painted||!st.live())return;painted=true;onError=null;if(typeof onPaint==="function"){var callback=onPaint;onPaint=null;callback()}})})}
+    function paint(){if(painted||!st.live()||!img.naturalWidth)return;fit();drawPixel(st,st.revealed?0:st.from);requestAnimationFrame(function(){if(!st.live())return;requestAnimationFrame(function(){if(painted||!st.live())return;painted=true;host.classList.add("kzv-painted");onError=null;if(typeof onPaint==="function"){var callback=onPaint;onPaint=null;callback()}})})}
     img.onload=paint;img.onerror=fail;fit();if(img.complete&&img.naturalWidth)paint();else if(img.complete)fail();
     if(typeof ResizeObserver!=="undefined"){photoObserver=new ResizeObserver(fit);photoObserver.observe(host)}
+    if(viewerOpen())window.KZVViewer.retarget(host);
   }
   function drawPixel(st,blocks){
     var img=st.img,c=st.canvas,w=img.naturalWidth,h=img.naturalHeight,ctx=w&&h&&typeof c.getContext==="function"?c.getContext("2d"):null;if(!ctx)return;
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-    if(!blocks||blocks>=w){ctx.imageSmoothingEnabled=true;ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);return}
+    if(!blocks||blocks>=w){ctx.imageSmoothingEnabled=true;ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);changed(st);return}
     var tw=Math.max(1,Math.round(blocks)),th=Math.max(1,Math.round(blocks*h/w)),tiny=document.createElement("canvas");tiny.width=tw;tiny.height=th;
     var tc=tiny.getContext("2d");if(!tc)return;tc.imageSmoothingEnabled=true;if("imageSmoothingQuality" in tc)tc.imageSmoothingQuality="high";tc.drawImage(img,0,0,tw,th);
-    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,w,h);ctx.drawImage(tiny,0,0,tw,th,0,0,w,h);
+    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,w,h);ctx.drawImage(tiny,0,0,tw,th,0,0,w,h);changed(st);
   }
+  // An open viewer copies the canvas again when it is redrawn (the reveal).
+  function changed(st){var h=st.host;if(h&&typeof h.dispatchEvent==="function"&&typeof Event==="function")try{h.dispatchEvent(new Event("kzvvisualchange"))}catch(e){}}
   function revealPixel(host,q){
     var st=pixelState,v=q.kzPack.vis;
     if(st&&st.id===q[8]&&st.canvas&&st.live()){
@@ -310,7 +326,7 @@ var KZV=(function(){
     var license=document.createElement("bdi");license.setAttribute("translate","no");license.textContent=v.credit.license;
     p.append(label,": ",author," \u2014 ",license);host.parentNode.insertBefore(p,host.nextSibling);
   }
-  function reveal(q){if(active!==q)return;var host=document.getElementById("qvis");if(!host)return;host.classList.add("kzv-revealed");if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.effect==="pixel"){revealPixel(host,q);return}if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.kind==="photo")host.setAttribute("aria-label","لوحة منطقة بعد رفع الغطاء")}
+  function reveal(q){if(active!==q)return;if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.effect==="pixel"){var ph=pixelState&&pixelState.host||document.getElementById("qvis");if(!ph)return;ph.classList.add("kzv-revealed");revealPixel(ph,q);return}var host=document.getElementById("qvis");if(!host)return;host.classList.add("kzv-revealed");if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.kind==="photo")host.setAttribute("aria-label","لوحة منطقة بعد رفع الغطاء")}
   function choice(node,q,j){
     var v=q&&q.kzPack&&q.kzPack.vis;if(!v||v.kind!=="pattern"||!v.opts)return false;
     node.textContent="";node.classList.add("kzv-choice");var target=node;
@@ -336,7 +352,7 @@ var KZV=(function(){
       }catch(e){}
     }
   }
-  var api={register:register,stamp:stamp,validateVisual:validVis,sanitizeSvg:sanitizeSvg,show:show,prefetch:prefetch,reveal:reveal,choice:choice,explain:explain,level:function(i){var p=pack(i);return p?p.level:0},isPack:function(i){return !!pack(i)},cellName:cellName};
+  var api={register:register,stamp:stamp,validateVisual:validVis,sanitizeSvg:sanitizeSvg,show:show,prefetch:prefetch,reveal:reveal,choice:choice,explain:explain,level:function(i){var p=pack(i);return p?p.level:0},isPack:function(i){return !!pack(i)},cellName:cellName,viewerBack:viewerBack};
   // Defer until the global KZV exists; classic scripts below may start loading levels.
   api.ready=Promise.resolve().then(boot);
   return api;
