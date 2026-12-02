@@ -76,5 +76,9 @@ var KUNUZ_PACKS=[
   {
     "slug": "landmark-photos",
     "src": "quest-data/kunuz-pack-landmark-photos.js"
+  },
+  {
+    "slug": "object-pixel",
+    "src": "quest-data/kunuz-pack-object-pixel.js"
   }
 ];

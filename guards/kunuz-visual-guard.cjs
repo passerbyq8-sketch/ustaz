@@ -159,18 +159,18 @@ async function new20(){
   const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
   const cv=require('../tools/kunuz-new20-convert.cjs');
   const manifest=new Function(read('quest-data/kunuz-packs-manifest.js')+';return KUNUZ_PACKS')();
-  assert.deepEqual(manifest.map(p=>p.slug),cv.GROUPS.map(g=>g[0]).filter(s=>!['fmt-odd-one','landmark-draw','occasions-calendar'].includes(s)).concat(['historical-events','landmark-photos']));
+  assert.deepEqual(manifest.map(p=>p.slug),cv.GROUPS.map(g=>g[0]).filter(s=>!['fmt-odd-one','landmark-draw','occasions-calendar'].includes(s)).concat(['historical-events','landmark-photos','object-pixel']));
   const packs=manifest.map(entry=>{assert.equal(entry.src,cv.packPath(entry.slug));const body=read(entry.src);const pack=cv.parsePack(body);assert.equal(pack.slug,entry.slug);return {pack,body}});
   const held=packs.flatMap(p=>p.pack.qs).filter(q=>q.status==='held');
   assert.equal(held.length,Object.keys(QUALITY_PACK_HELD).length,'named pack hold count');
   for(const q of held)assert.equal(crypto.createHash('sha256').update(JSON.stringify(q)).digest('hex'),QUALITY_PACK_HELD[q.id],q.id+': held content changed');
   for(const {pack} of packs)for(const q of pack.qs)if(q.status==='approved')assert.ok(!Object.hasOwn(QUALITY_PACK_HELD,q.id),q.id+': held row became live');
-  const checked=await cv.validatePacks(packs);assert.equal(checked.questions,5636);assert.equal(checked.liveQuestions,5555);
+  const checked=await cv.validatePacks(packs);assert.equal(checked.questions,5730);assert.equal(checked.liveQuestions,5649);
   const bodies=Object.fromEntries(packs.map(p=>['/'+cv.packPath(p.pack.slug),p.body]));
   for(const page of games){
     const w=await open(page,{manifest,bodies});
-    assert.equal(w.ctx.DATA.qs.length,bank.qs.length+5555,page+' real manifest load');
-    assert.equal(w.requests.filter(p=>/kunuz-pack-/.test(p)).length,19);
+    assert.equal(w.ctx.DATA.qs.length,bank.qs.length+5649,page+' real manifest load');
+    assert.equal(w.requests.filter(p=>/kunuz-pack-/.test(p)).length,20);
     assert.ok(w.ctx.KZC_GROUPS.some(g=>g[0]==='بصريات وألغاز'));
     noErrors(w);
   }
@@ -202,6 +202,60 @@ async function new20(){
   }finally{fs.unlinkSync(photo);fs.rmdirSync(signs);fs.rmdirSync(path.dirname(signs));fs.rmdirSync(temp)}
   return 'all NEW20 packs load in four games; hold rules, local assets and deterministic conversion';
 }
+// Kunuz rest 56 (owner decision 7, 2026-12-02): the pixel photos. 94 local WebP files under 160,000 B, each with its
+// licence row and sha256, four translation packs in 0-9; the engine takes the pixel path only with effect "pixel" and a
+// credit; the page holds a canvas, never the clear photo, before the answer; the timer callback waits for the photo; the
+// credit line exists only after the reveal and goes with the next question.
+async function pixels(source=mod){
+  const fs=require('node:fs'),path=require('node:path'),ROOT=path.join(__dirname,'..');
+  const body=read('quest-data/kunuz-pack-object-pixel.js'),pack=JSON.parse(/^KZV\.register\(([\s\S]*)\);\s*$/.exec(body)[1]);
+  const lic=JSON.parse(read('quest-data/object-pixel-licenses.json'));
+  assert.equal(pack.qs.length,94);
+  assert.deepEqual(lic.map(l=>l.id),pack.qs.map(q=>q.id));
+  assert.equal(fs.readdirSync(path.join(ROOT,'quest-img/objects')).length,94);
+  pack.qs.forEach((q,i)=>{
+    const l=lic[i],buf=fs.readFileSync(path.join(ROOT,q.vis.src));
+    assert.equal(q.vis.src,'quest-img/objects/object-pixel-'+String(i+1).padStart(4,'0')+'.webp');assert.equal(l.file,q.vis.src);assert.equal(q.vis.effect,'pixel');
+    assert.ok(buf.length<160000,q.id+': over 160,000 B');assert.equal(buf.toString('ascii',0,4)+buf.toString('ascii',8,12),'RIFFWEBP',q.id+': not WebP');
+    assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),l.sha256,q.id+': sha256');assert.equal(l.bytes,buf.length);
+    assert.equal(q.vis.credit.author,l.author);assert.equal(q.vis.credit.license,l.license);
+  });
+  for(const lang of ['am','en','fa','om']){const t=JSON.parse(read('lang/content/'+lang+'/packs/kunuz-pack-object-pixel.json'));assert.equal(t.stamp,pack.stamp);assert.deepEqual(t.qs.map(q=>q.id),pack.qs.map(q=>q.id));assert.ok(!/[\u0660-\u0669\u06f0-\u06f9]/.test(JSON.stringify(t)),lang+': a digit outside 0-9')}
+  const w=await open('quest-test.html',{moduleText:source,pack}),V=x=>w.ctx.KZV.validateVisual(clone(x),{}),real=pack.qs[0].vis;
+  assert.equal(V(real),true,'the real pixel visual');
+  const rejects=[{...real,effect:undefined},{...real,effect:'blur'},{...real,mask:{x:0,y:0,w:10,h:10}},{...real,credit:undefined},{...real,credit:{author:' ',license:'CC0'}},{...real,credit:{author:'A',license:''}},{...real,src:'quest-img/objects/../x.webp'},{...real,src:'quest-img/landmarks/landmark-photos-0001.webp'}];
+  rejects.forEach(x=>assert.equal(V(x),false,'accepted '+JSON.stringify(x).slice(0,90)));
+  const q=w.ctx.DATA.qs.find(r=>r.kzPack&&r.kzPack.vis&&r.kzPack.vis.effect==='pixel');assert.ok(q,'no pixel row registered');
+  const made=[],Base=w.ctx.Image;
+  w.ctx.Image=class extends Base{constructor(){super();made.push(this)}set src(u){this.setAttribute('src',u);this.complete=false;this.naturalWidth=0;this.naturalHeight=0}get src(){return this.getAttribute('src')||''}};
+  let painted=0;w.ctx.KZV.show(q,()=>painted++);w.advance(200);
+  const host=w.$('qvis');assert.ok(host.querySelector('canvas'),'no pixel canvas');assert.ok(!host.querySelector('img'),'the clear photo is in the page before the answer');
+  assert.equal(painted,0,'the timer callback came before the photo drew');
+  assert.ok(!w.$('kzvPhotoCredit'),'a credit before the answer');assert.ok(!w.doc.documentElement.textContent.includes(q.kzPack.vis.credit.author),'the author is in the page before the answer');
+  const img=made.find(i=>/object-pixel-\d{4}\.webp$/.test(i.src));assert.ok(img,'the photo was never requested');
+  img.complete=true;img.naturalWidth=900;img.naturalHeight=1200;img.onload();w.advance(100);
+  assert.equal(painted,1,'the timer callback did not come once the photo drew');
+  w.ctx.KZV.reveal(q);w.advance(1000);
+  const credit=w.$('kzvPhotoCredit'),LABEL=String.fromCharCode(0x627,0x644,0x635,0x648,0x631,0x629);assert.ok(credit,'no credit after the answer');
+  assert.equal(credit.textContent,LABEL+': '+q.kzPack.vis.credit.author+' \u2014 '+q.kzPack.vis.credit.license);
+  w.ctx.KZV.show(null);assert.ok(!w.$('kzvPhotoCredit'),'the credit stayed for the next question');
+  const BLOCKS={1:20,2:14,3:9},makeEl=w.doc.createElement.bind(w.doc),drawn=[];
+  w.doc.createElement=t=>{const e=makeEl(t);if(String(t).toLowerCase()==='canvas'){const c={canvas:e,calls:[],imageSmoothingEnabled:true,clearRect(){},drawImage(...a){this.calls.push({n:a.length,src:a[0],smooth:this.imageSmoothingEnabled})}};drawn.push(c);e.getContext=()=>c}return e};
+  for(const level of [1,2,3]){
+    const r=w.ctx.DATA.qs.find(x=>x.kzPack&&x.kzPack.vis&&x.kzPack.vis.effect==='pixel'&&x.kzPack.level===level);assert.ok(r,'no pixel row at level '+level);
+    drawn.length=0;w.ctx.KZV.show(r,()=>{});w.advance(50);
+    const im=made.filter(i=>i.src.endsWith(r.kzPack.vis.src)).pop();if(im&&!im.complete){im.complete=true;im.naturalWidth=1000;im.naturalHeight=800;im.onload()}w.advance(100);
+    const page=w.$('qvis').querySelector('canvas'),main=drawn.find(c=>c.canvas===page),tiny=drawn.find(c=>c.canvas!==page&&c.calls.length);
+    assert.ok(main&&main.calls.length,'level '+level+': the page canvas was not drawn');assert.ok(tiny,'level '+level+': no reduced draw');
+    assert.equal(Number(tiny.canvas.width),BLOCKS[level],'level '+level+': blocks across');
+    const last=main.calls[main.calls.length-1];assert.ok(last.n===9&&last.src===tiny.canvas&&last.smooth===false,'level '+level+': the blocks are not drawn back unsmoothed');
+    w.ctx.KZV.reveal(r);w.advance(1000);
+    const fin=main.calls[main.calls.length-1];assert.ok(fin.n===5&&fin.src!==tiny.canvas&&fin.smooth===true,'level '+level+': not the clear photo after the reveal');
+  }
+  w.ctx.KZV.show(null);
+  noErrors(w);
+  return 'files=94 cap<160000 languages=4 rejected='+rejects.length+' canvas before, credit after the answer; blocks 20/14/9 by level, clear after the reveal';
+}
 module.exports={invalidVisuals};
 if(require.main===module)(async()=>{
   await test('V1 six visual kinds, three of each, complete games in all four engines',async()=>{for(const page of games)console.log('  '+page+' '+JSON.stringify(await play(page)));return '72 visual questions'});
@@ -216,6 +270,7 @@ if(require.main===module)(async()=>{
   await test('V10 pack levels with early and late loading',levels);
   await test('V11 contrast, touch targets, focus and reserved layout',appearance);
   await test('V12 photo observer cleanup on question changes',observers);
+  await test('V14 pixel photos: files, licences, translations, the canvas before and the credit after the answer, the timer after the draw',pixels);
   await test('V9 mutations are each rejected by the behavioral assertions',async()=>{
     const mutants=[
       ['SVG bypass','if(v.kind==="svg")return !!sanitizeSvg(v.svg);','if(v.kind==="svg")return true;',security],
@@ -228,7 +283,12 @@ if(require.main===module)(async()=>{
       ['pack repeat memory','return pack(i)?has(i):oldHas(i)','return pack(i)?false:oldHas(i)',histories],
       ['disabled loader','if(!PACKS_ENABLED||typeof KUNUZ_PACKS','if(typeof KUNUZ_PACKS',off],
       ['room categories','if(typeof G!=="undefined"&&G&&G.roomCfg)return groups.map','if(false)return groups.map',rooms],
-      ['photo observer leak','if(photoObserver){photoObserver.disconnect();photoObserver=null}','if(photoObserver){photoObserver=null}',observers]
+      ['photo observer leak','if(photoObserver){photoObserver.disconnect();photoObserver=null}','if(photoObserver){photoObserver=null}',observers],
+      ['pixel credit before the answer','      pixel(host,q,v,render,onPaint,onError);\n','      pixel(host,q,v,render,onPaint,onError);credit(host,v);\n',pixels],
+      ['pixel path without its effect','v.effect==="pixel"&&v.mask===undefined&&','v.mask===undefined&&',pixels],
+      ['clear photo in the page','frame.appendChild(canvas);host.appendChild(frame);','frame.appendChild(canvas);host.appendChild(frame);frame.appendChild(photoImage(v,true));',pixels],
+      ['timer before the photo','img.onload=paint;img.onerror=fail;fit();if(img.complete&&img.naturalWidth)paint();','img.onload=paint;img.onerror=fail;fit();if(typeof onPaint==="function")onPaint();if(img.complete&&img.naturalWidth)paint();',pixels],
+      ['pixel levels','PIXEL_BLOCKS=[0,20,14,9]','PIXEL_BLOCKS=[0,9,14,20]',pixels]
     ];let caught=0;for(const [name,from,to,check] of mutants){assert.equal(mod.split(from).length,2,'mutation seam '+name);try{await check(mod.replace(from,to))}catch(e){caught++;continue}throw Error('survived: '+name)}
     assert.throws(()=>geography(read('quest-data/kunuz-geo.js')+'\n// Israel'));assert.throws(()=>appearance(read('quest-visual.css').replace('color:#123b55;background:#fff','color:#ffffff;background:#ffffff')));assert.throws(()=>appearance(read('quest-visual.css').replace('--kv-shadow-bg,#edf6fc','--kv-shadow-bg,#101010')));return 'caught='+caught+'/'+mutants.length+' plus geography, option contrast and shadow contrast mutations';
   });

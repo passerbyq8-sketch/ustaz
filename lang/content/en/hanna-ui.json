@@ -380,7 +380,8 @@
     "سجّل دخولك مرة ثانية": "Sign in again",
     "ما قدرنا نرسل، جرّب بعدين": "We couldn't send it, try later",
     "خلصت اقتراحات اليوم، والحد نفسه يشمل نموذج الاقتراحات في عزك. جرّب بكرة": "Today's suggestions are used up; the same limit covers the suggestions form in Ezik. Try tomorrow.",
-    "شكرًا، وصلنا اقتراحك": "Thank you, we got your suggestion"
+    "شكرًا، وصلنا اقتراحك": "Thank you, we got your suggestion",
+    "الصورة": "Photo"
   },
   "patterns": [
     [

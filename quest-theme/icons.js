@@ -115,6 +115,7 @@ const categoryArt = {
  'gulf-history': '<path d="M12 85V41h20v44M68 85V41h20v44M32 85V56h36v29M9 41v-9h8v9h9v-9h8v9M66 41v-9h8v9h9v-9h8v9M43 85V70h14v15M50 56V13h25l-8 8 8 8H50"/>',
  'historical-events': '<circle cx="50" cy="36" r="21"/><path d="M50 23v14l10 6M10 76h80"/><circle cx="24" cy="76" r="7"/><circle cx="50" cy="76" r="7"/><circle cx="76" cy="76" r="7"/>',
  'landmark-photos': '<path d="M6 88 32 46l13 17 17-25 32 50Z"/><path d="M37 88V73a13 13 0 0 1 26 0v15"/><circle cx="77" cy="20" r="8"/><path d="M14 88h72"/>',
+ 'object-pixel': '<rect x="10" y="12" width="80" height="76" rx="4"/><path d="M24 76V62h10V48h10V36h12v12h10v14h10v14ZM24 76h52M44 48h12"/><path d="M64 22h8v8h-8ZM76 22h6v8h-6ZM64 34h8"/>',
  'fmt-proverb-cloze': '<path d="M12 22h76v24H12ZM12 59h27v24H12ZM49 59h39v24H49M22 33h45M22 71h8M60 71h16M74 53v-3"/><path d="m46 48 4 7 4-7"/>',
  'fmt-missing-letter': '<rect x="8" y="27" width="23" height="42" rx="3"/><rect x="69" y="27" width="23" height="42" rx="3"/><path d="M40 27h20M40 69h20M40 35v8m20-8v8M40 53v8m20-8v8M15 40h9M76 55h9M42 87l5-13h9l5 13Z"/>',
  'fmt-scramble': '<path d="m12 22 23-8 8 23-23 8ZM64 14l23 8-8 23-23-8ZM20 59h24v24H20ZM60 60l24-6 6 24-24 6ZM14 50q30 11 70-2M74 42l10 6-7 9"/>',

@@ -6,6 +6,11 @@ var KZV=(function(){
   var NS="http://www.w3.org/2000/svg",baseN=DATA.qs.length,baseC=DATA.cats.length;
   var installed=false,slugs=Object.create(null),ids=Object.create(null),historyIds=Object.create(null),volatile=false;
   var HISTORY="kunuz_pack_seen_v1",active=null,serial=0,renderSerial=0,geoPromise=null,photoObserver=null,photoCache=new Map(),photoQueue=[],photoQueueKeys=new Set(),photoQueueBusy=false;
+  // Kunuz rest 56 (owner decision 7, 2026-12-02): pixel photos. The photo is decoded off the page and drawn into a canvas
+  // PIXEL_BLOCKS[level] blocks across, so the clear picture is never in the DOM before the answer. The reveal eases to the
+  // clear photo (at once with reduced motion) and only then puts the credit line under it.
+  var PIXEL_BLOCKS=[0,20,14,9],PIXEL_SRC=/^quest-img\/objects\/object-pixel-\d{4}\.webp$/,PIXEL_LABEL="الصورة",pixelState=null;
+  function uiWord(s){var t=typeof window!=="undefined"&&typeof window.KunuzUIText==="function"?window.KunuzUIText(s):s;return typeof t==="string"&&t.trim()?t:s}
   var SHAPES=["circle","square","triangle","diamond","pentagon","hexagon","star","cross"];
   var SHAPE_NAMES=["دائرة","مربع","مثلث","معين","خماسي","سداسي","نجمة","صليب هندسي"];
   var TURNS=["بلا تدوير","مدار ثمن دورة","مدار ربع دورة","مدار ثلاثة أثمان دورة","مدار نصف دورة","مدار خمسة أثمان دورة","مدار ثلاثة أرباع دورة","مدار سبعة أثمان دورة"];
@@ -85,6 +90,8 @@ var KZV=(function(){
     if(v.kind==="silhouette")return emoji(v.emoji,1);
     if(v.kind==="pattern")return Array.isArray(v.seq)&&v.seq.length===4&&v.seq.every(cell)&&Array.isArray(v.opts)&&v.opts.length===4&&v.opts.every(cell);
     if(v.kind==="photo"){
+      if(typeof v.src==="string"&&PIXEL_SRC.test(v.src))return !!(v.effect==="pixel"&&v.mask===undefined&&object(v.credit)&&text(v.credit.author,200)&&v.credit.author.trim()&&text(v.credit.license,60)&&v.credit.license.trim());
+      if(v.effect!==undefined)return false;
       if(!/^(?:quest-data\/signs\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp|quest-img\/landmarks\/landmark-photos-\d{4}\.webp)$/.test(v.src))return false;
       if(v.mask===undefined)return true;
       var m=v.mask;return object(m)&&[m.x,m.y,m.w,m.h].every(function(n){return typeof n==="number"&&isFinite(n)})&&m.x>=0&&m.y>=0&&m.w>0&&m.h>0&&m.x+m.w<=100&&m.y+m.h<=100;
@@ -190,7 +197,7 @@ var KZV=(function(){
     data.neutral.forEach(function(d){svg.appendChild(svgEl("path",{d:d,class:"kzv-neutral","fill-rule":"evenodd","vector-effect":"non-scaling-stroke"}))});return svg;
   }
   function photoUrl(v){
-    if(!v||v.kind!=="photo"||typeof v.src!=="string"||!/^(?:quest-data\/signs\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp|quest-img\/landmarks\/landmark-photos-\d{4}\.webp)$/.test(v.src))return null;
+    if(!v||v.kind!=="photo"||typeof v.src!=="string"||!/^(?:quest-data\/signs\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp|quest-img\/landmarks\/landmark-photos-\d{4}\.webp|quest-img\/objects\/object-pixel-\d{4}\.webp)$/.test(v.src))return null;
     return "/"+v.src;
   }
   function photoImage(v,high){
@@ -235,21 +242,24 @@ var KZV=(function(){
   }
   function show(q,onPaint,onError,target){
     var host=target||document.getElementById("qvis");if(!host)return;
+    var oldCredit=document.getElementById("kzvPhotoCredit");if(oldCredit)oldCredit.remove();if(pixelState&&pixelState.raf){cancelAnimationFrame(pixelState.raf);pixelState.raf=0}
     if(photoObserver){photoObserver.disconnect();photoObserver=null}
     if(!target&&(typeof RM!=="undefined"&&RM.on||typeof G!=="undefined"&&G&&G.roomCfg))q=null;
     var render=++renderSerial;active=q;host.textContent="";host.hidden=true;host.className="kzv";
     document.body.classList.remove("kzv-question");
-    var v=q&&q.kzPack&&q.kzPack.vis;if(!v)return;
+    var v=q&&q.kzPack&&q.kzPack.vis;if(!v||v.effect!=="pixel")pixelState=null;if(!v)return;
     host.hidden=false;host.classList.add("kzv-"+v.kind);document.body.classList.add("kzv-question");
     host.setAttribute("role","img");
     var labels={map:"خريطة فيها بلد مظلل",svg:"رسم خطي لمعلم",emoji:v.basis?v.basis.join("، "):"رموز لأشياء",silhouette:"ظل شيء",pattern:"تسلسل أشكال وخانة مفقودة",photo:"لوحة منطقة فيها اسم محجوب"};
-    host.setAttribute("aria-label",labels[v.kind]);
+    host.setAttribute("aria-label",v.effect==="pixel"?uiWord(PIXEL_LABEL):labels[v.kind]);
     if(v.kind==="map")loadGeo().then(function(data){if(render!==renderSerial)return;if(data)host.appendChild(map(v,data));else host.textContent="تعذّر عرض الخريطة"});
     else if(v.kind==="svg")host.appendChild(sanitizeSvg(v.svg));
     else if(v.kind==="emoji"||v.kind==="silhouette"){var e=document.createElement("span");e.className="kzv-emoji";e.setAttribute("aria-hidden","true");e.textContent=v.seq||v.emoji;host.appendChild(e)}
     else if(v.kind==="pattern"){
       v.seq.forEach(function(c){var e=document.createElement("span");e.appendChild(shape(c));host.appendChild(e)});
       var missing=document.createElement("span");missing.textContent="؟";missing.setAttribute("aria-hidden","true");host.appendChild(missing);
+    }else if(v.kind==="photo"&&v.effect==="pixel"){
+      pixel(host,q,v,render,onPaint,onError);
     }else if(v.kind==="photo"){
       var frame=document.createElement("div");frame.className="kzv-photo-frame";frame.setAttribute("aria-hidden","true");
       var img=photoImage(v,true);if(!img){if(typeof onError==="function")onError();return}img.alt="";img.draggable=false;
@@ -261,7 +271,46 @@ var KZV=(function(){
       if(typeof ResizeObserver!=="undefined"){photoObserver=new ResizeObserver(fit);photoObserver.observe(host)}
     }
   }
-  function reveal(q){if(active!==q)return;var host=document.getElementById("qvis");if(!host)return;host.classList.add("kzv-revealed");if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.kind==="photo")host.setAttribute("aria-label","لوحة منطقة بعد رفع الغطاء")}
+  function pixel(host,q,v,render,onPaint,onError){
+    var frame=document.createElement("div");frame.className="kzv-photo-frame kzv-pixel";frame.setAttribute("aria-hidden","true");
+    var canvas=document.createElement("canvas");frame.appendChild(canvas);host.appendChild(frame);
+    var img=photoImage(v,true);if(!img){if(typeof onError==="function")onError();return}
+    var st=pixelState&&pixelState.id===q[8]?pixelState:{id:q[8],revealed:false,raf:0};
+    st.img=img;st.canvas=canvas;st.from=PIXEL_BLOCKS[q.kzPack.level]||PIXEL_BLOCKS[1];st.live=function(){return render===renderSerial&&active===q};pixelState=st;
+    var painted=false;
+    function fit(){if(!st.live()||!host.clientWidth||!img.naturalWidth||!img.naturalHeight)return;var ratio=img.naturalWidth/img.naturalHeight,paper=host.closest(".j-paper"),scale=paper&&paper.clientHeight?paper.getBoundingClientRect().height/paper.clientHeight:host.getBoundingClientRect().width/host.clientWidth,viewportHeight=window.visualViewport&&window.visualViewport.height||document.documentElement.clientHeight||window.innerHeight,maxHeight=Math.max(1,viewportHeight*.449/(scale>0?scale:1)),width=host.clientWidth;frame.style.width=width+"px";frame.style.height=Math.min(width/ratio,maxHeight)+"px"}
+    function fail(){if(!st.live())return;if(typeof onError==="function"){var callback=onError;onError=null;callback()}}
+    function paint(){if(painted||!st.live()||!img.naturalWidth)return;fit();drawPixel(st,st.revealed?0:st.from);requestAnimationFrame(function(){if(!st.live())return;requestAnimationFrame(function(){if(painted||!st.live())return;painted=true;onError=null;if(typeof onPaint==="function"){var callback=onPaint;onPaint=null;callback()}})})}
+    img.onload=paint;img.onerror=fail;fit();if(img.complete&&img.naturalWidth)paint();else if(img.complete)fail();
+    if(typeof ResizeObserver!=="undefined"){photoObserver=new ResizeObserver(fit);photoObserver.observe(host)}
+  }
+  function drawPixel(st,blocks){
+    var img=st.img,c=st.canvas,w=img.naturalWidth,h=img.naturalHeight,ctx=w&&h&&typeof c.getContext==="function"?c.getContext("2d"):null;if(!ctx)return;
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    if(!blocks||blocks>=w){ctx.imageSmoothingEnabled=true;ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);return}
+    var tw=Math.max(1,Math.round(blocks)),th=Math.max(1,Math.round(blocks*h/w)),tiny=document.createElement("canvas");tiny.width=tw;tiny.height=th;
+    var tc=tiny.getContext("2d");if(!tc)return;tc.imageSmoothingEnabled=true;if("imageSmoothingQuality" in tc)tc.imageSmoothingQuality="high";tc.drawImage(img,0,0,tw,th);
+    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,w,h);ctx.drawImage(tiny,0,0,tw,th,0,0,w,h);
+  }
+  function revealPixel(host,q){
+    var st=pixelState,v=q.kzPack.vis;
+    if(st&&st.id===q[8]&&st.canvas&&st.live()){
+      if(st.raf){cancelAnimationFrame(st.raf);st.raf=0}
+      var w=st.img.naturalWidth,reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if(st.revealed||reduce||!w){st.revealed=true;drawPixel(st,0)}
+      else{st.revealed=true;var begin=performance.now(),from=st.from,step=function(now){st.raf=0;if(pixelState!==st||!st.live())return;var t=Math.min(1,(now-begin)/620);drawPixel(st,t>=1?0:from*Math.pow(w/from,t));if(t<1)st.raf=requestAnimationFrame(step)};st.raf=requestAnimationFrame(step)}
+    }
+    host.setAttribute("aria-label",uiWord(PIXEL_LABEL));credit(host,v);
+  }
+  function credit(host,v){
+    var old=document.getElementById("kzvPhotoCredit");if(old)old.remove();if(!object(v.credit)||!host.parentNode)return;
+    var p=document.createElement("p");p.id="kzvPhotoCredit";p.className="kzv-credit j-muted";
+    var label=document.createElement("span");label.textContent=uiWord(PIXEL_LABEL);
+    var author=document.createElement("bdi");author.setAttribute("translate","no");author.textContent=v.credit.author;
+    var license=document.createElement("bdi");license.setAttribute("translate","no");license.textContent=v.credit.license;
+    p.append(label,": ",author," \u2014 ",license);host.parentNode.insertBefore(p,host.nextSibling);
+  }
+  function reveal(q){if(active!==q)return;var host=document.getElementById("qvis");if(!host)return;host.classList.add("kzv-revealed");if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.effect==="pixel"){revealPixel(host,q);return}if(q.kzPack&&q.kzPack.vis&&q.kzPack.vis.kind==="photo")host.setAttribute("aria-label","لوحة منطقة بعد رفع الغطاء")}
   function choice(node,q,j){
     var v=q&&q.kzPack&&q.kzPack.vis;if(!v||v.kind!=="pattern"||!v.opts)return false;
     node.textContent="";node.classList.add("kzv-choice");var target=node;
