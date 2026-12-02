@@ -119,6 +119,37 @@ report('Q1', 'every QA fix is in its page and no fixed defect is back', q1, 'def
   report('Q1b', 'an Arabic reader loads no game table and each other language loads its own cut', f, 'languages=' + codes.length);
 }
 
+// ---------- Q1c: the question translations write 0-9 (owner decision 13, 2026-12-01; Kunuz rest 54-A) ----------
+// Every value of the translated question layer (core items: question, options, explanation; room-text values; pack q,
+// choices, why) in am, en, fa and om holds no Arabic-Indic (U+0660-0669) or Persian (U+06F0-06F9) digit. Keys, ids and
+// stamps are hashes or ids and are not read. A digit put back in one value is caught (the check bites).
+function checkQ1c(readJson) {
+  const f = []; let values = 0, files = 0;
+  const BAD = /[٠-٩۰-۹]/;
+  const see = (file, where, s) => { values++; if (typeof s === 'string' && BAD.test(s)) f.push(file + ' ' + where + ' holds a digit outside 0-9'); };
+  for (const l of ['am', 'en', 'fa', 'om']) {
+    const base = 'lang/content/' + l + '/';
+    const list = ['core.json', 'room-text.json'].concat(fs.readdirSync(path.join(REPO, base, 'packs')).filter((x) => x.endsWith('.json')).map((x) => 'packs/' + x));
+    for (const rel of list) {
+      if (!fs.existsSync(path.join(REPO, base, rel))) continue;
+      const j = readJson(base + rel); files++;
+      if (j.items) for (const id of Object.keys(j.items)) { const r = j.items[id]; see(base + rel, id + ' q', r[0]); (r[1] || []).forEach((c, i) => see(base + rel, id + ' c' + i, c)); see(base + rel, id + ' why', r[2]); }
+      if (j.keys) for (const k of Object.keys(j.keys)) see(base + rel, k, j.keys[k]);
+      if (j.qs) for (const q of j.qs) { see(base + rel, q.id + ' q', q.q); (q.choices || []).forEach((c, i) => see(base + rel, q.id + ' c' + i, c)); see(base + rel, q.id + ' why', q.why); }
+    }
+  }
+  return { f, values, files };
+}
+{
+  const cache = {}; const readJson = (rel) => (cache[rel] = cache[rel] || JSON.parse(read(rel)));
+  const r = checkQ1c(readJson);
+  // the check bites: one digit put back in a pack option and in a core question
+  const mut = (rel, edit) => checkQ1c((x) => { const j = JSON.parse(JSON.stringify(readJson(x))); if (x === rel) edit(j); return j; }).f.length;
+  if (!mut('lang/content/en/packs/kunuz-pack-historical-events.json', (j) => { j.qs[0].choices[0] = j.qs[0].choices[0] + String.fromCharCode(0x661); })) r.f.push('MUTANT SURVIVED: a pack option with U+0661');
+  if (!mut('lang/content/fa/core.json', (j) => { const k = Object.keys(j.items)[0]; j.items[k][0] = String.fromCharCode(0x6f2) + j.items[k][0]; })) r.f.push('MUTANT SURVIVED: a core question with U+06F2');
+  report('Q1c', 'the question translations (core, room-text, packs; am en fa om) write 0-9', r.f, 'files=' + r.files + ' values=' + r.values + ' mutants=2');
+}
+
 // ---------- Q2: the board's double tap, run as it ships ----------
 const G_SRC = fs.readFileSync(path.join(__dirname, 'kunuz-sim', 'world.cjs'), 'utf8');
 const wa = G_SRC.indexOf('// ---------- world ----------'), wb = G_SRC.indexOf('// ---------- synthetic bank');
