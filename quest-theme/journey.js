@@ -94,7 +94,10 @@
   const categoryMeta = c => Model.catalog()[c] || { slug: '', name: '' };
   const catIcon = c => Icons.category(categoryMeta(c).slug, c);
   const catName = c => categoryMeta(c).name;
-  const teamNew = i => ({ n: defaults[i], c: colors[i], symbol: i, score: 0, shows: 2 });
+  // Kunuz rest 54-B F4 (owner, 2026-12-02): a translated reader gets the default team names from his own table when the
+  // teams are created (the localizer's exact entry, e.g. "The Wave"); a name a player typed is never translated.
+  const defaultName = i => { if (arabicReader || typeof global.KunuzUIText !== 'function') return defaults[i]; const t = global.KunuzUIText(defaults[i]); return typeof t === 'string' && t.trim() ? t : defaults[i]; };
+  const teamNew = i => ({ n: defaultName(i), c: colors[i], symbol: i, score: 0, shows: 2 });
   const M = {
     game, ready: false, step: game === 'hub' ? 0 : 1, stage: game === 'hub' ? 'hub' : 'loading', cats: [], teams: [],
     settings: { options: 'shown', reveals: 2, time: 30, customTime: 25, custom: false, difficulty: game === 'board' ? 'points' : 'mixed', cap: 10, shots: 1, flags: 2, customFlags: false, customFlagsValue: 12, win: 2, room: false, roomCode: '' },
@@ -321,7 +324,7 @@
       || !Array.isArray(draft.teams) || draft.teams.length < limits[game][0] || draft.teams.length > limits[game][1]
       || !draft.settings || typeof draft.settings !== 'object') return false;
     M.cats = draft.cats.slice();
-    M.teams = draft.teams.map((t, i) => ({ ...teamNew(i), n: String(t.n || defaults[i]), c: colors.includes(t.c) ? t.c : colors[i], symbol: Number.isInteger(t.symbol) ? t.symbol % 6 : i }));
+    M.teams = draft.teams.map((t, i) => ({ ...teamNew(i), n: String(t.n || defaultName(i)), c: colors.includes(t.c) ? t.c : colors[i], symbol: Number.isInteger(t.symbol) ? t.symbol % 6 : i }));
     for (const key of Object.keys(M.settings)) if (typeof draft.settings[key] === typeof M.settings[key]) M.settings[key] = draft.settings[key];
     return true;
   }
@@ -993,7 +996,7 @@
     if (game === 'hanna') M.slots = M.cats.flatMap(cat => M.slots.filter(slot => slot.cat === cat).sort((a, b) => a.pts - b.pts));
     if ((game === 'hanna' || game === 'test') && !M.slots.length) { M.error = 'لا توجد أسئلة متاحة حاليًا.'; render(); return false; }
     M.used = new Set(); M.question = null; M.questionHistory = false; M.result = null;
-    M.teams.forEach((t, i) => { t.n = t.n.trim() || defaults[i]; t.shows = s.reveals; t.score = 0; t.p = 0; t.d = 0; });
+    M.teams.forEach((t, i) => { t.n = t.n.trim() || defaultName(i); t.shows = s.reveals; t.score = 0; t.p = 0; t.d = 0; });
     const symbols = M.teams.map(t => t.symbol);
     if (s.difficulty === 'mixed') {
       for (const c of M.cats) { const slots = M.slots.filter(slot => slot.cat === c), indices = Model.shuffle(slots.map(slot => slot.index)); slots.forEach((slot, i) => { slot.index = indices[i]; slot.actual = Model.level(slot.index); }); }
@@ -1388,7 +1391,7 @@
       try { localStorage.setItem('hl-ezik.sound', 'false'); } catch (_) {}
       if (!join) {
         const roomColors = ['blue','orange','purple','green','gold','pink','teal','brown','navy','olive','red','maroon'];
-        const setup = { teams: M.teams.map((t, i) => ({ name: t.n.trim() || defaults[i], color: roomColors[colors.indexOf(t.c)] || roomColors[i] })), perCat: 6, timeSec: time(), categories: M.cats.map(c => global.DATA.cats[c][0]), mode: M.settings.options === 'hidden' ? 'free' : 'options', reveals: M.settings.reveals, difficulty: M.settings.difficulty, roomCode: M.settings.roomCode };
+        const setup = { teams: M.teams.map((t, i) => ({ name: t.n.trim() || defaultName(i), color: roomColors[colors.indexOf(t.c)] || roomColors[i] })), perCat: 6, timeSec: time(), categories: M.cats.map(c => global.DATA.cats[c][0]), mode: M.settings.options === 'hidden' ? 'free' : 'options', reveals: M.settings.reveals, difficulty: M.settings.difficulty, roomCode: M.settings.roomCode };
         // These are the existing room UI's own setup preferences, not account data.
         try { localStorage.setItem('hl-ezik.setup', JSON.stringify(setup)); localStorage.setItem('hl-ezik.sound', 'false'); } catch (_) {}
       }
@@ -1733,8 +1736,22 @@
     // the names line is not the last one, so team names are never reached; the category name above is not included) and
     // the last round's double-points pills. Phone: the intro card (round number; "of N" + the category name, see below).
     '#root [class*=_intro_] [class*=_big_]', '#root [class*=_intro_] [class*=_sub_]:last-child', '#root [class*=_intro_] [class*=_pills_]',
-    '#root [data-testid=phone-game][data-phase=intro] section[class*=_big_]'].join(',');
-  const LATIN_NEVER = '.bank-text,[data-testid=question-prompt],[data-testid=question-verse],[class*=_quran_],[class*=_verse_],[class*=_fact_],[class*=_name_],#root [lang],input,textarea';
+    '#root [data-testid=phone-game][data-phase=intro] section[class*=_big_]',
+    // Kunuz rest 54-B F1 (decision 11, 2026-12-02): every kicker (the round intro's kicker is the category name, bank text:
+    // kept by LATIN_NEVER), the phone's final line (rank and points), and for a translated reader the Journey itself.
+    '#root [class*=_kicker_]', '#root [data-testid=phone-game][data-phase=final] section[class*=_big_] [class*=_sub_]'].concat(arabicReader ? [] : ['.journey-app']).join(',');
+  const LATIN_NEVER = '.bank-text,[data-testid=question-prompt],[data-testid=question-verse],[class*=_quran_],[class*=_verse_],[class*=_fact_],[class*=_name_],#root [lang],input,textarea' +
+    // 54-B F1: the round intro's kicker (the category name); in the Journey the question, its options, letters, explanation
+    // and photo, any text marked translate=no (the question, the answer quoted), and a name in a bare bdi.
+    ',#root [class*=_intro_] [class*=_kicker_],.journey-app [translate=no],.journey-app [data-choice],.journey-app [data-explanation],.journey-app #qvis,.journey-app #legacy-qvis,.journey-app .j-letter,.journey-app .j-question-text,.journey-app bdi:not([dir])';
+  // 54-B F1: in the Journey a team name a player typed is kept as typed inside a converted text or label.
+  const LATIN_ROOTS = '#root,.ezik-iap-backdrop' + (arabicReader ? '' : ',.journey-app');
+  const journeyNames = el => !arabicReader && el.closest('.journey-app') ? (global.KunuzUIPlayerNames?.() || []).filter(Boolean).map(String) : [];
+  const keepParts = (value, keep, convert) => {
+    let parts = [value];
+    for (const text of keep.filter(t => t && value.includes(t)).sort((a, b) => b.length - a.length)) parts = parts.flatMap(p => typeof p !== 'string' ? [p] : p.split(text).flatMap((piece, i) => i ? [{ text }, piece] : [piece]));
+    return parts.map(p => typeof p === 'string' ? convert(p) : p.text).join('');
+  };
   const latinDigits = s => toLatinDigits(s).replace(/(\d)٫(?=\d)/g, '$1.').replace(/(\d)٬(?=\d)/g, '$1,');
   // The phone's intro sub line is one text: "of N" (or "double points!") + the bundle's list separator "، " + the category
   // name (bank text). Only the part before the first separator is converted; the category name is kept as it is.
@@ -1743,7 +1760,8 @@
   function latinChromeText(node) {
     const parent = node.parentElement;
     if (!parent || !/[٠-٩۰-۹]/.test(node.nodeValue) || !parent.closest(LATIN_CHROME) || parent.closest(LATIN_NEVER)) return;
-    const value = parent.closest(LATIN_HEAD_ONLY) ? latinHead(node.nodeValue) : latinDigits(node.nodeValue); if (value !== node.nodeValue) node.nodeValue = value;
+    const keep = journeyNames(parent).filter(t => node.nodeValue.includes(t)); // 54-B F1: a typed team name is kept as typed
+    const value = keep.length ? keepParts(node.nodeValue, keep, latinDigits) : parent.closest(LATIN_HEAD_ONLY) ? latinHead(node.nodeValue) : latinDigits(node.nodeValue); if (value !== node.nodeValue) node.nodeValue = value;
   }
   function latinChromeTree(el) {
     for (const target of el.closest(LATIN_CHROME) ? [el] : el.querySelectorAll(LATIN_CHROME)) {
@@ -1756,15 +1774,13 @@
   // Anywhere under #root or .ezik-iap-backdrop, never under LATIN_NEVER; a bank text the label quotes (an option
   // inside a picker button) is kept byte for byte and only the rest of the label is converted.
   function latinChromeLabel(el) {
-    if (!el.closest('#root,.ezik-iap-backdrop') || el.closest(LATIN_NEVER)) return;
+    if (!el.closest(LATIN_ROOTS) || el.closest(LATIN_NEVER)) return;
     for (const name of ['aria-label', 'title']) {
       const value = el.getAttribute(name);
       if (!value || !/[٠-٩۰-۹]/.test(value)) continue;
       const own = [...el.querySelectorAll('.bank-text')].map(n => n.textContent).filter(t => t && value.includes(t));
       const keep = own.length ? own : [...document.querySelectorAll('#root .bank-text')].map(n => n.textContent).filter(t => t && value.includes(t));
-      let parts = [value];
-      for (const text of keep.sort((a, b) => b.length - a.length)) parts = parts.flatMap(p => typeof p !== 'string' ? [p] : p.split(text).flatMap((piece, i) => i ? [{ text }, piece] : [piece]));
-      const next = parts.map(p => typeof p === 'string' ? latinDigits(p) : p.text).join('');
+      const next = keepParts(value, keep.concat(journeyNames(el)), latinDigits);
       if (next !== value) el.setAttribute(name, next);
     }
   }
@@ -1783,7 +1799,7 @@
       new MutationObserver(records => pass(() => {
         for (const record of records) {
           const el = record.target.nodeType === 3 ? record.target.parentElement : record.target;
-          if (!el?.closest('#root,.ezik-iap-backdrop') && ![...record.addedNodes].some(n => n.nodeType === 1 && n.matches('.ezik-iap-backdrop'))) continue;
+          if (!el?.closest(LATIN_ROOTS) && ![...record.addedNodes].some(n => n.nodeType === 1 && n.matches('.ezik-iap-backdrop'))) continue;
           if (record.type === 'characterData') latinChromeText(record.target);
           else if (record.type === 'attributes') latinChromeLabel(record.target);
           else for (const node of record.addedNodes) { if (node.nodeType === 3) latinChromeText(node); else if (node.nodeType === 1) latinChromeTree(node); }

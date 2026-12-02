@@ -375,6 +375,58 @@
   },
   "patterns": [
     [
+      "الجولة {n} من {total}",
+      "Round {n} of {total}"
+    ],
+    [
+      "الجولة {n}",
+      "Round {n}"
+    ],
+    [
+      "بين {a} و{b}",
+      "Between {a} and {b}"
+    ],
+    [
+      "بين {names}",
+      "Between {names}"
+    ],
+    [
+      "اخترتوا {n} مجالات",
+      "You picked {n} categories"
+    ],
+    [
+      "اخترتوا {n} مجال",
+      "You picked {n} categories"
+    ],
+    [
+      "اخترتوا {n}",
+      "{n} picked"
+    ],
+    [
+      "مركزكم: {rank}",
+      "Your place: {rank}"
+    ],
+    [
+      "ترتيبكم: {rank}",
+      "Your rank: {rank}"
+    ],
+    [
+      "الطرف {n}: {text}",
+      "Side {n}: {text}"
+    ],
+    [
+      "المقابل {n}: {text}",
+      "Pair {n}: {text}"
+    ],
+    [
+      "تغيير لون ورمز {name}",
+      "Change the color and symbol of {name}"
+    ],
+    [
+      "اسم الفريق {n}",
+      "Team name {n}"
+    ],
+    [
       "{n} أسئلة لكل مجال",
       "{n} questions per category"
     ],

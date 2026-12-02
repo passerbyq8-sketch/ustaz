@@ -375,6 +375,58 @@
   },
   "patterns": [
     [
+      "الجولة {n} من {total}",
+      "Marsaa {n} {total} keessaa"
+    ],
+    [
+      "الجولة {n}",
+      "Marsaa {n}"
+    ],
+    [
+      "بين {a} و{b}",
+      "{a} fi {b} gidduu"
+    ],
+    [
+      "بين {names}",
+      "{names} gidduu"
+    ],
+    [
+      "اخترتوا {n} مجالات",
+      "Damee {n} filattaniirtu"
+    ],
+    [
+      "اخترتوا {n} مجال",
+      "Damee {n} filattaniirtu"
+    ],
+    [
+      "اخترتوا {n}",
+      "{n} filatame"
+    ],
+    [
+      "مركزكم: {rank}",
+      "Sadarkaa keessanii: {rank}"
+    ],
+    [
+      "ترتيبكم: {rank}",
+      "Sadarkaa keessanii: {rank}"
+    ],
+    [
+      "الطرف {n}: {text}",
+      "Gama {n}: {text}"
+    ],
+    [
+      "المقابل {n}: {text}",
+      "Deebii {n}: {text}"
+    ],
+    [
+      "تغيير لون ورمز {name}",
+      "Halluu fi mallattoo {name} jijjiiraa"
+    ],
+    [
+      "اسم الفريق {n}",
+      "Maqaa garee {n}"
+    ],
+    [
       "{n} أسئلة لكل مجال",
       "{n} gaaffii damee tokkoof"
     ],
