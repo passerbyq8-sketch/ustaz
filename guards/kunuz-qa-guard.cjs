@@ -497,29 +497,40 @@ async function checkQ9(J) {
   ]) { n9++; if (J9.split(from).length !== 2 || !(await checkQ9(J9.replace(from, to))).length) missed9.push(label); }
   report('Q9', 'board results: the suggestions button for ar and en readers; the POST (stubbed) holds exactly type, text, session, appv', q9.concat(missed9.map((m) => 'MUTANT SURVIVED: ' + m)), 'readers=2 answers=5 mutants=' + n9);
   // ---------- Q10: lang-voice 57-b (2026-12-02), a board category name never breaks inside a word ----------
-  // Measured on live: "Religion" cut as "Religio|n" at 1366 and 390. Every rule for the board name keeps words whole, and the
-  // fitter (journey.js) shrinks a name whose longest word is wider than its column, after each render and each resize.
+  // Measured on live: "Religion" cut as "Religio|n" at 1366 and 390. The two pages that show the board (quest-board.html,
+  // hanna-laha/index.html) carry the fix inline, so the shared theme.css and journey.js that quest-harb.html loads under
+  // its own tokens stay byte for byte as they are: a rule after theme.css, stronger than its overflow-wrap:anywhere, that
+  // keeps words whole, and a fitter that shrinks a name whose longest word is wider than its column, after every board
+  // render (an observer), resize and font load.
   {
-    const css10 = read('quest-theme/theme.css'), js10 = read('quest-theme/journey.js');
-    const check10 = (C, J) => {
-      const f = [], rules = [...C.matchAll(/\.j-category-middle h3\{([^}]*)\}/g)].map((m) => m[1]);
-      if (!rules.length) f.push('the board name rule is gone');
-      if (rules.some((r) => /overflow-wrap:anywhere|word-break:break-(all|word)|hyphens:auto/.test(r))) f.push('a board name may break inside a word');
-      if (!rules.some((r) => /overflow-wrap:normal/.test(r))) f.push('no board name rule keeps words whole');
-      if (J.indexOf('function fitBoardNames() {') < 0) f.push('the name fitter is gone');
-      if (J.indexOf("if (app.querySelector('.j-board-category')) scheduleBoardFit();") < 0) f.push('a render does not fit the board names');
-      if (J.indexOf("global.addEventListener('resize', scheduleBoardFit);") < 0) f.push('a resize does not fit the board names');
-      if (J.indexOf('size = Math.max(floor, ') < 0 || J.indexOf(', floor = 8;') < 0) f.push('the fitter has no floor');
+    const pages10 = ['quest-board.html', 'hanna-laha/index.html'], src10 = {};
+    pages10.forEach((p) => { src10[p] = read(p); });
+    const check10 = (P) => {
+      const f = [];
+      for (const p of pages10) {
+        const h = P[p], at = h.indexOf('<style id="kz-board-name-fit">'), head = h.indexOf('</head>'), theme = h.indexOf('theme.css?v=');
+        if (at < 0 || at > head) { f.push(p + ': the board name rule is gone'); continue; }
+        if (theme < 0 || theme > at) f.push(p + ': the board name rule does not come after theme.css');
+        const rule = (/<style id="kz-board-name-fit">([^<]*)<\/style>/.exec(h) || [])[1] || '';
+        if (!/body\.ezik-treasure-theme \.j-board-category \.j-category-middle h3\{[^}]*overflow-wrap:normal/.test(rule)) f.push(p + ': no rule keeps a board name whole');
+        if (/overflow-wrap:anywhere|word-break:break-(all|word)|hyphens:auto/.test(rule)) f.push(p + ': a board name may break inside a word');
+        if (h.indexOf('function fitBoardNames() {') < 0) f.push(p + ': the name fitter is gone');
+        if (h.indexOf('.observe(document.documentElement, { childList: true, subtree: true });') < 0 || h.indexOf("if (document.querySelector('.j-board-category')) scheduleBoardFit();") < 0) f.push(p + ': a board render does not fit the names');
+        if (h.indexOf("addEventListener('resize', scheduleBoardFit);") < 0) f.push(p + ': a resize does not fit the names');
+        if (h.indexOf('size = Math.max(floor, ') < 0 || h.indexOf(', floor = 8;') < 0) f.push(p + ': the fitter has no floor');
+      }
       return f;
     };
-    const f10 = check10(css10, js10), missed10 = []; let n10 = 0;
-    for (const [label, C, J] of [
-      ['anywhere back', css10.replace('color:#16324f;overflow-wrap:normal;word-break:normal}', 'color:#16324f;overflow-wrap:anywhere}'), js10],
-      ['a wide-screen rule breaks words', css10.replace('.ezik-treasure-theme .j-category-middle h3{font-size:15px}', '.ezik-treasure-theme .j-category-middle h3{font-size:15px;word-break:break-all}'), js10],
-      ['render does not fit', css10, js10.replace("if (app.querySelector('.j-board-category')) scheduleBoardFit();", '')],
-      ['resize does not fit', css10, js10.replace("global.addEventListener('resize', scheduleBoardFit);", '')],
-    ]) { n10++; if ((C === css10 && J === js10) || !check10(C, J).length) missed10.push(label); }
-    report('Q10', 'a board category name never breaks inside a word: every rule keeps words whole and the fitter runs on render and resize', f10.concat(missed10.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n10);
+    const f10 = check10(src10), missed10 = []; let n10 = 0;
+    const with10 = (p, a, b) => Object.assign({}, src10, { [p]: src10[p].replace(a, b) });
+    for (const [label, P] of [
+      ['anywhere back on the board', with10('quest-board.html', 'overflow-wrap:normal;word-break:normal}', 'overflow-wrap:anywhere}')],
+      ['the rule weaker than theme.css', with10('hanna-laha/index.html', 'body.ezik-treasure-theme .j-board-category .j-category-middle h3{', '.j-category-middle h3{')],
+      ['a Hanna render does not fit', with10('hanna-laha/index.html', "if (document.querySelector('.j-board-category')) scheduleBoardFit();", '')],
+      ['a resize does not fit', with10('quest-board.html', "addEventListener('resize', scheduleBoardFit);", '')],
+      ['the board page block removed', with10('quest-board.html', '<style id="kz-board-name-fit">', '<style>')],
+    ]) { n10++; if (pages10.every((p) => P[p] === src10[p]) || !check10(P).length) missed10.push(label); }
+    report('Q10', 'a board category name never breaks inside a word: both board pages keep words whole and fit the names on render and resize', f10.concat(missed10.map((m) => 'MUTANT SURVIVED: ' + m)), 'pages=' + pages10.length + ' mutants=' + n10);
   }
   // ---------- Q11: lang-voice 57-a (2026-12-02), a pack question translated in solo is translated in a room too ----------
   // room-text.json (am en fa om) is exactly what tools/tr4-room-text.cjs builds from the core keys, the packs and the room

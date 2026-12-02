@@ -619,34 +619,6 @@
     if (!M.dialog) return '';
     return '<div class="j-modal j-dialog" role="dialog" aria-modal="true" aria-label="' + esc(M.dialog.text) + '"><div class="j-paper"><h2>' + esc(M.dialog.text) + '</h2><div class="j-actions">' + button(esc(M.dialog.labels.yes), 'dialog-yes', 'j-btn j-teal') + button(esc(M.dialog.labels.no), 'dialog-no', 'j-secondary') + '</div></div></div>';
   }
-  // Item 57-b (lang-voice, 2026-12-02): a category name on the board never breaks inside a word, in any language.
-  // theme.css no longer lets a word wrap anywhere; when a name's longest word is wider than its column, the name's
-  // font shrinks just enough for it to fit, down to 8px. A word still too wide at 8px (a narrow phone) may also use
-  // the gaps beside its column, down to 7px; it never reaches the point tiles. It runs one frame after a render
-  // (after the translator has written), when the window changes size and when the fonts arrive.
-  let boardFitFrame = 0;
-  function fitBoardNames() {
-    boardFitFrame = 0;
-    app.querySelectorAll('.j-board-category .j-category-middle h3').forEach(name => {
-      name.style.fontSize = ''; name.style.marginInline = '';
-      const box = name.parentElement, boxStyle = getComputedStyle(box);
-      let room = box.clientWidth - (parseFloat(boxStyle.paddingLeft) || 0) - (parseFloat(boxStyle.paddingRight) || 0), floor = 8;
-      let size = parseFloat(getComputedStyle(name).fontSize);
-      const shrink = () => {
-        for (let step = 0; step < 12 && room > 0 && name.scrollWidth > room + .5 && size > floor; step++) {
-          size = Math.max(floor, Math.min(size - .5, Math.floor(size * room / name.scrollWidth * 2) / 2));
-          name.style.fontSize = size + 'px';
-        }
-      };
-      shrink();
-      const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
-      if (name.scrollWidth > room + .5 && gap > 0) { name.style.marginInline = -gap + 'px'; room += 2 * gap; floor = 7; shrink(); }
-    });
-  }
-  function scheduleBoardFit() { if (!boardFitFrame) boardFitFrame = requestAnimationFrame(fitBoardNames); }
-  global.addEventListener('resize', scheduleBoardFit);
-  document.fonts?.ready?.then(scheduleBoardFit, () => {});
-  document.fonts?.addEventListener?.('loadingdone', scheduleBoardFit);
   function render() {
     const focus = document.activeElement?.getAttribute('data-team-name');
     const scrollBeforeRender = window.scrollY;
@@ -739,7 +711,6 @@
     } else M.lastQuestionLayout = null;
     if (focus !== null && focus !== undefined) app.querySelector('[data-team-name="' + focus + '"]')?.focus();
     paintTime();
-    if (app.querySelector('.j-board-category')) scheduleBoardFit();
     if (game === 'hub' && global.KunuzThemeBoot?.status === 'mounted') global.KunuzThemeBoot.mounted();
   }
   function time() { return M.settings.custom ? M.settings.customTime : M.settings.time; }

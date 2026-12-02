@@ -90,6 +90,44 @@
 <link rel="stylesheet" href="/hanna-laha/assets/kfix-mobile-ui.css?v=20261025-kfix4" />
 <script src="/hanna-laha/assets/kfix-mobile-ui.js?v=20261025-kfix5" defer></script>
 <script src="/usage.js"></script>
+<!-- Item 57-b (lang-voice, 2026-12-02): a category name on the board never breaks inside a word, in any language.
+     Kept in the two pages that show the board (quest-board.html, hanna-laha/index.html) so that the shared theme.css and
+     journey.js, which quest-harb.html also loads under its own tokens, stay byte for byte as they are. The rule keeps words
+     whole; the fitter shrinks a name whose longest word is wider than its column (floor 8px), then lets it use the column
+     gaps (floor 7px), after every board render, resize and font load. -->
+<style id="kz-board-name-fit">body.ezik-treasure-theme .j-board-category .j-category-middle h3{overflow-wrap:normal;word-break:normal}</style>
+<script id="kz-board-name-fit-js">
+(function () {
+  'use strict';
+  let frame = 0;
+  function fitBoardNames() {
+    frame = 0;
+    document.querySelectorAll('.j-board-category .j-category-middle h3').forEach((name) => {
+      name.style.fontSize = ''; name.style.marginInline = '';
+      const box = name.parentElement, boxStyle = getComputedStyle(box);
+      let room = box.clientWidth - (parseFloat(boxStyle.paddingLeft) || 0) - (parseFloat(boxStyle.paddingRight) || 0), floor = 8;
+      let size = parseFloat(getComputedStyle(name).fontSize);
+      const shrink = () => {
+        for (let step = 0; step < 12 && room > 0 && name.scrollWidth > room + .5 && size > floor; step++) {
+          size = Math.max(floor, Math.min(size - .5, Math.floor(size * room / name.scrollWidth * 2) / 2));
+          name.style.fontSize = size + 'px';
+        }
+      };
+      shrink();
+      const gap = parseFloat(getComputedStyle(box.parentElement).columnGap) || 0;
+      if (name.scrollWidth > room + .5 && gap > 0) { name.style.marginInline = -gap + 'px'; room += 2 * gap; floor = 7; shrink(); }
+    });
+  }
+  function scheduleBoardFit() { if (!frame) frame = requestAnimationFrame(fitBoardNames); }
+  addEventListener('resize', scheduleBoardFit);
+  if (document.fonts) {
+    if (document.fonts.ready) document.fonts.ready.then(scheduleBoardFit, () => {});
+    if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', scheduleBoardFit);
+  }
+  new MutationObserver(() => { if (document.querySelector('.j-board-category')) scheduleBoardFit(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 </head>
   <body>
 <div class="kunuz-theme-shell" role="status" aria-label="نجهّز مغامرتكم"><span class="kunuz-theme-spinner" aria-hidden="true"></span></div>
