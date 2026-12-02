@@ -371,7 +371,16 @@
     "أسئلة لكل مجال": "questions per category",
     "سؤال لكل مجال": "questions per category",
     "الرمز": "Code",
-    "حر": "Free"
+    "حر": "Free",
+    "مقترحات": "Suggestions",
+    "إرسال": "Send",
+    "اكتب اقتراحك هنا": "Write your suggestion here",
+    "يوصل اقتراحك لفريق عزك ولا يظهر للاعبين": "Your suggestion goes to the Ezik team and is never shown to players",
+    "اكتب اقتراحك أول": "Write your suggestion first",
+    "سجّل دخولك مرة ثانية": "Sign in again",
+    "ما قدرنا نرسل، جرّب بعدين": "We couldn't send it, try later",
+    "خلصت اقتراحات اليوم، والحد نفسه يشمل نموذج الاقتراحات في عزك. جرّب بكرة": "Today's suggestions are used up; the same limit covers the suggestions form in Ezik. Try tomorrow.",
+    "شكرًا، وصلنا اقتراحك": "Thank you, we got your suggestion"
   },
   "patterns": [
     [

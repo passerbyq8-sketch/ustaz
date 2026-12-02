@@ -371,7 +371,16 @@
     "أسئلة لكل مجال": "gaaffii damee tokkoof",
     "سؤال لكل مجال": "gaaffii damee tokkoof",
     "الرمز": "Koodii",
-    "حر": "Bilisaa"
+    "حر": "Bilisaa",
+    "مقترحات": "Yaada",
+    "إرسال": "Ergi",
+    "اكتب اقتراحك هنا": "Yaada keessan as barreessaa",
+    "يوصل اقتراحك لفريق عزك ولا يظهر للاعبين": "Yaadni keessan garee Ezik bira ga'a; taphattootaaf hin mul'atu",
+    "اكتب اقتراحك أول": "Dura yaada keessan barreessaa",
+    "سجّل دخولك مرة ثانية": "Irra deebi'aa seenaa",
+    "ما قدرنا نرسل، جرّب بعدين": "Erguu hin dandeenye, booda yaalaa",
+    "خلصت اقتراحات اليوم، والحد نفسه يشمل نموذج الاقتراحات في عزك. جرّب بكرة": "Yaadni har'aa dhumateera; daangaan kun unka yaadaa Ezik keessaas ni ilaallata. Boru yaalaa.",
+    "شكرًا، وصلنا اقتراحك": "Galatoomaa, yaadni keessan nu ga'eera"
   },
   "patterns": [
     [

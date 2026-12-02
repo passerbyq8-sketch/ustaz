@@ -17,6 +17,9 @@
 //   Q6 Hanna Laha as shipped in hanna-laha/: no aria string carries a question count; the disc reads available / spent
 //   Q7 the no-question-number scans of kunuztest, kunuzboard and kunuznorepeat read every attribute a screen reader speaks
 //   Q8 each of these fixes taken back is caught
+// Kunuz rest 55 (owner decision 8, 2026-12-02):
+//   Q9 the board results show the suggestions button for an Arabic and an English reader; the sheet POSTs (stubbed) exactly
+//      type, text, session and appv to /api/feedback, with the device header; each answer is told as what it is
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const { VER, El, Txt, parseInto } = require('./kunuz-sim/dom.cjs');
@@ -409,6 +412,87 @@ report('Q7', 'the no-question-number scans read every attribute a screen reader 
   report('Q8', 'the four decisions bite: each fix taken back is caught', missed.map((m) => 'MUTANT SURVIVED: ' + m), 'mutants=' + n + ' missed=' + missed.length);
 }
 
-const bad = results.filter((r) => !r.ok);
-console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));
-process.exit(bad.length ? 1 : 0);
+// ---------- Q9: Kunuz rest 55, the suggestions on the board's results (owner decision 8, 2026-12-02) ----------
+// journey.js's own functions (parsed out with @babel/parser) run in a vm: the results screen of the board shows the button
+// for an Arabic and for an English reader (and the en table translates it), no other game shows it; the sheet sends exactly
+// the four fields of Ezik's own form (type, text, session, appv) to /api/feedback with the device header, nothing without a
+// session or a text; 200, 401, 429, another status and a network failure are each told as what they are. fetch is a stub:
+// no request leaves this guard. Three mutants (a fifth field, the button gone, 429 told as a failure) must be caught.
+async function checkQ9(J) {
+  const f = [];
+  const parser = require('@babel/parser'), { parseHTML } = require('linkedom');
+  let body; try { body = parser.parse(J, { sourceType: 'script' }).program.body[0].expression.callee.body.body; } catch (e) { return ['journey.js does not parse: ' + e.message]; }
+  const pick = (name) => { const n = body.find((x) => (x.type === 'FunctionDeclaration' && x.id && x.id.name === name) || (x.type === 'VariableDeclaration' && x.declarations.some((d) => d.id && d.id.name === name))); return n ? J.slice(n.start, n.end) : null; };
+  const names = ['esc', 'button', 'SUGGEST', 'SUGGEST_CAP', 'uiText', 'suggestButton', 'suggestSheet', 'suggestSession', 'suggestDevice', 'openSuggest', 'closeSuggest', 'sendSuggestion', 'results'];
+  const missing = names.filter((n) => !pick(n)); if (missing.length) return ['missing in journey.js: ' + missing.join(', ')];
+  const code = names.map(pick).join('\n') + '\nglobalThis.__S = SUGGEST; globalThis.__send = sendSuggestion; globalThis.__results = results; globalThis.__sheet = suggestSheet;';
+  const ver = (/const OFFLINE_VERSION = '([^']+)'/.exec(J) || [])[1] || '';
+  const make = (arabicReader, store, game) => {
+    const calls = [];
+    const ctx = { game: game || 'board', arabicReader, OFFLINE_VERSION: ver, calls, localStorage: store, JSON, String, Math, Date, Object, Promise,
+      M: { stage: 'results', result: { title: 'R', rows: [{ index: 0, score: 0 }] }, teams: [{ n: 'A', symbol: 0 }], suggest: null, suggestNote: '' },
+      Icons: { icon: () => '' }, sym: () => '', ar: String, score: String, quizResults: () => '', render: () => {}, app: { querySelector: () => null },
+      global: { KunuzUIText: (t) => 'tr(' + t + ')', crypto: { randomUUID: () => '11111111-2222-3333-4444-555555555555' } } };
+    ctx.answer = () => Promise.resolve({ status: 200, ok: true });
+    ctx.global.fetch = (url, init) => { calls.push({ url, init }); return ctx.answer(); };
+    vm.createContext(ctx); vm.runInContext(code, ctx); return ctx;
+  };
+  const store = (session, device) => { const m = Store(); if (session !== null) m.setItem('ezik_auth_session_v1', JSON.stringify({ session })); if (device) m.setItem('mrb_device_v1', device); return m; };
+  // the button, both readers
+  for (const reader of [true, false]) {
+    const c = make(reader, store('s-123', 'dev-12345678')); const S = c.__S;
+    const dom = parseHTML('<html><body>' + c.__results() + '</body></html>').document;
+    const b = dom.querySelector('.j-actions [data-action=suggest-open]');
+    if (!b) { f.push('no suggestions button on the board results (' + (reader ? 'ar' : 'en') + ' reader)'); continue; }
+    if (b.textContent !== S.title || !/j-secondary/.test(b.getAttribute('class') || '')) f.push('the button is not the outline button with its title');
+    if (!dom.querySelector('.j-actions [data-action=again]') || !dom.querySelector('.j-actions a[href="/quest.html"]')) f.push('the button is not beside the two results buttons');
+    c.M.suggest = { text: '', busy: false, msg: '' };
+    const sheet = parseHTML('<html><body>' + c.__sheet() + '</body></html>').document, ta = sheet.querySelector('textarea[data-suggest-text]');
+    if (!ta || ta.getAttribute('maxlength') !== '1200' || !sheet.querySelector('[data-action=suggest-send]') || !sheet.querySelector('[data-action=suggest-cancel]')) f.push('the sheet lacks its text box (max 1200), send or cancel');
+    else if (ta.getAttribute('placeholder') !== (reader ? S.placeholder : 'tr(' + S.placeholder + ')')) f.push('the text box placeholder is not the reader\'s own (' + (reader ? 'ar' : 'en') + ')');
+  }
+  for (const g of ['harb', 'ghaws', 'hanna']) { const c = make(true, store('s', 'dev-12345678'), g); if (/suggest-open/.test(c.__results())) f.push('the button shows on the ' + g + ' results'); }
+  const S = make(true, store('s', 'd')).__S;
+  const en = JSON.parse(read('lang/content/en/hanna-ui.json')).keys[S.title];
+  if (en !== 'Suggestions' || !read('quest-i18n/en.js').includes(JSON.stringify(S.title) + ':' + JSON.stringify('Suggestions'))) f.push('the en table does not translate the button (hanna-ui and quest-i18n/en.js)');
+  // the request
+  const run = async (text, opts = {}) => {
+    const c = make(true, opts.store || store('s-123', 'dev-12345678'));
+    if (opts.answer) c.answer = opts.answer;
+    c.M.suggest = { text, busy: false, msg: '' }; await c.__send(); return c;
+  };
+  let c = await run('  hello  ');
+  if (c.calls.length !== 1) f.push('one send made ' + c.calls.length + ' requests');
+  else {
+    const { url, init } = c.calls[0], b = JSON.parse(init.body);
+    if (url !== '/api/feedback' || init.method !== 'POST') f.push('not a POST to /api/feedback');
+    if (Object.keys(b).sort().join(',') !== 'appv,session,text,type') f.push('the body holds ' + Object.keys(b).sort().join(',') + ', not exactly appv,session,text,type');
+    if (b.type !== 'suggestion' || b.text !== 'hello' || b.session !== 's-123') f.push('type, text or session is not as typed and held');
+    if (b.appv !== 'kunuz-' + ver || !/^[A-Za-z0-9._-]{1,40}$/.test(b.appv)) f.push('appv is not kunuz- and the Kunuz token, or fails the route\'s rule: ' + b.appv);
+    if (init.headers['x-murabbi-device'] !== 'dev-12345678' || init.headers['Content-Type'] !== 'application/json') f.push('the device header or the content type is wrong');
+    if (c.M.suggest !== null || c.M.suggestNote !== c.__S.thanks) f.push('200 did not thank and close');
+  }
+  c = await run('x'.repeat(1300)); if (!c.calls[0] || JSON.parse(c.calls[0].init.body).text.length !== 1200) f.push('a long text is not cut at 1200');
+  c = await run('hi', { store: store(null, 'dev-12345678') }); if (c.calls.length || c.M.suggest.msg !== c.__S.signin) f.push('no session: something was sent, or no sign-in line');
+  c = await run('   '); if (c.calls.length || c.M.suggest.msg !== c.__S.empty) f.push('an empty text was sent, or no line asks for one');
+  c = await run('hi', { store: store('s-1', null) }); if (!c.calls[0] || !/^[A-Za-z0-9_-]{8,64}$/.test(c.calls[0].init.headers['x-murabbi-device'] || '')) f.push('no device id: none was made for the header');
+  for (const [label, answer, want] of [['401', () => Promise.resolve({ status: 401, ok: false }), 'signin'], ['429', () => Promise.resolve({ status: 429, ok: false }), 'capped'], ['500', () => Promise.resolve({ status: 500, ok: false }), 'failed'], ['a network failure', () => Promise.reject(new Error('offline')), 'failed']]) {
+    c = await run('hi', { answer }); if (!c.M.suggest || c.M.suggest.msg !== c.__S[want] || c.M.suggestNote) f.push(label + ' is not told as ' + want);
+  }
+  return f;
+}
+
+(async () => {
+  const J9 = read('quest-theme/journey.js');
+  const q9 = await checkQ9(J9);
+  let n9 = 0; const missed9 = [];
+  for (const [label, from, to] of [
+    ['a fifth field in the body', "appv: 'kunuz-' + OFFLINE_VERSION })", "appv: 'kunuz-' + OFFLINE_VERSION, score: 1 })"],
+    ['the button gone from the results', "' + suggestButton() + '", "' + '"],
+    ['429 told as a failure', 'else if (res && res.status === 429) s.msg = SUGGEST.capped;', ''],
+  ]) { n9++; if (J9.split(from).length !== 2 || !(await checkQ9(J9.replace(from, to))).length) missed9.push(label); }
+  report('Q9', 'board results: the suggestions button for ar and en readers; the POST (stubbed) holds exactly type, text, session, appv', q9.concat(missed9.map((m) => 'MUTANT SURVIVED: ' + m)), 'readers=2 answers=5 mutants=' + n9);
+  const bad = results.filter((r) => !r.ok);
+  console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));
+  process.exit(bad.length ? 1 : 0);
+})();

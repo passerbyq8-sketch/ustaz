@@ -613,7 +613,7 @@
   function results() {
     if (game === 'test') return quizResults();
     const r = M.result, rows = r?.rows || [];
-    return '<section class="j-results"><div class="j-envelope"><div class="j-envelope-in"><div class="j-result-icon"><span class="j-perf j-perf-sm"><span class="j-face">' + Icons.icon('medal') + '</span></span></div><span class="j-tag">ختام المغامرة</span><h2>' + esc(r?.title || 'انتهت اللعبة') + '</h2>' + (r?.note ? '<p class="j-muted">' + esc(r.note) + '</p>' : '') + '</div></div><table class="j-rank"><thead><tr><th>الفريق</th><th>' + (game === 'harb' ? 'الجزر' : game === 'ghaws' ? 'اللؤلؤ' : 'النقاط') + '</th>' + (game === 'harb' ? '<th>الرايات</th>' : '') + '</tr></thead><tbody>' + rows.map(row => '<tr data-team-color="' + row.index + '"><td>' + sym(M.teams[row.index].symbol) + '<bdi>' + esc(M.teams[row.index].n) + '</bdi></td><td>' + score(row.score) + '</td>' + (game === 'harb' ? '<td>' + score(row.flags) + '</td>' : '') + '</tr>').join('') + '</tbody></table><div class="j-actions">' + button(game === 'hanna' ? 'لعبة جديدة' : 'مغامرة جديدة', 'again') + '<a class="j-secondary" href="/quest.html">كنوز المعرفة</a></div></section>';
+    return '<section class="j-results"><div class="j-envelope"><div class="j-envelope-in"><div class="j-result-icon"><span class="j-perf j-perf-sm"><span class="j-face">' + Icons.icon('medal') + '</span></span></div><span class="j-tag">ختام المغامرة</span><h2>' + esc(r?.title || 'انتهت اللعبة') + '</h2>' + (r?.note ? '<p class="j-muted">' + esc(r.note) + '</p>' : '') + '</div></div><table class="j-rank"><thead><tr><th>الفريق</th><th>' + (game === 'harb' ? 'الجزر' : game === 'ghaws' ? 'اللؤلؤ' : 'النقاط') + '</th>' + (game === 'harb' ? '<th>الرايات</th>' : '') + '</tr></thead><tbody>' + rows.map(row => '<tr data-team-color="' + row.index + '"><td>' + sym(M.teams[row.index].symbol) + '<bdi>' + esc(M.teams[row.index].n) + '</bdi></td><td>' + score(row.score) + '</td>' + (game === 'harb' ? '<td>' + score(row.flags) + '</td>' : '') + '</tr>').join('') + '</tbody></table><div class="j-actions">' + button(game === 'hanna' ? 'لعبة جديدة' : 'مغامرة جديدة', 'again') + '<a class="j-secondary" href="/quest.html">كنوز المعرفة</a>' + suggestButton() + '</div>' + (M.suggestNote && game === 'board' ? '<p class="j-muted" role="status">' + esc(M.suggestNote) + '</p>' : '') + '</section>';
   }
   function dialog() {
     if (!M.dialog) return '';
@@ -632,7 +632,7 @@
       'war-pass': () => teamBar() + '<div class="j-results"><h2>دور المدافع «' + esc(M.teams[M.pendingWarAsk.pi].n) + '»</h2><p class="j-muted">سلّموا الجهاز للمدافع قبل إظهار السؤال.</p><div class="j-actions">' + button('جاهزين للدفاع', 'war-defend', 'j-btn j-teal') + '</div></div>',
       error: () => '<div class="j-error" role="alert">' + esc(M.error || 'تعذّر تجهيز المغامرة') + '</div><div class="j-actions">' + button('حاولوا مرة ثانية', 'reload') + '</div>', room: () => '' };
     app.dataset.stage = M.stage;
-    app.innerHTML = (M.stage === 'board-question' ? '' : M.stage === 'room-code' ? '<header class="j-header">' + button(Icons.icon('back'), 'back', 'j-icon-btn j-back', 'aria-label="رجوع"') + '<h1>إنشاء غرفة</h1></header>' : header()) + stepper() + '<main class="j-content" id="journey-main">' + (screens[M.stage] || screens.error)() + '</main>' + (M.stage === 'board-question' ? boardQuestion() : '') + dialog();
+    app.innerHTML = (M.stage === 'board-question' ? '' : M.stage === 'room-code' ? '<header class="j-header">' + button(Icons.icon('back'), 'back', 'j-icon-btn j-back', 'aria-label="رجوع"') + '<h1>إنشاء غرفة</h1></header>' : header()) + stepper() + '<main class="j-content" id="journey-main">' + (screens[M.stage] || screens.error)() + '</main>' + (M.stage === 'board-question' ? boardQuestion() : '') + dialog() + suggestSheet();
     if (M.question?.photoPrepareStarted !== null && M.question?.photoPrepareStarted !== undefined && !M.question.photoPreparing && M.question.photoQuestionShownAt === null) M.question.photoQuestionShownAt = performance.now();
     app.classList.toggle('kzv-photo-preparing', !!M.question?.photoPreparing);
     if (M.question?.photoPreparing) {
@@ -810,6 +810,57 @@
     if (M.question && M.question.photoTimerStarted) { const pause = performance.now() - dialog.at; M.question.deadline += pause; M.question.started += pause; }
     if (confirmed) dialog.yes(); else { dialog.no(); render(); }
   }
+  // Kunuz rest 55 (owner decision 8, 2026-12-02): مقترحات on the board's results. A small sheet like the leave dialog takes a
+  // free-text suggestion (never shown to players) and sends it to /api/feedback exactly as Ezik's own suggestions form does
+  // (app.jsx send()): the body holds type, text, session and appv and nothing else (never a question, an answer or a score),
+  // the device id travels as the x-murabbi-device header, appv is kunuz- and the Kunuz token. No session held: nothing is sent
+  // and the reader is asked to sign in. 401, 429 (the day's limit, shared with Ezik's own form) and any other failure are told
+  // as what they are; thanks only on success. The textarea's own labels are set here for a translated reader (the localizer
+  // never touches a textarea).
+  const SUGGEST = { title: 'مقترحات', send: 'إرسال', cancel: 'إلغاء', placeholder: 'اكتب اقتراحك هنا',
+    note: 'يوصل اقتراحك لفريق عزك ولا يظهر للاعبين', empty: 'اكتب اقتراحك أول', signin: 'سجّل دخولك مرة ثانية',
+    failed: 'ما قدرنا نرسل، جرّب بعدين', capped: 'خلصت اقتراحات اليوم، والحد نفسه يشمل نموذج الاقتراحات في عزك. جرّب بكرة', thanks: 'شكرًا، وصلنا اقتراحك' };
+  const SUGGEST_CAP = 1200;
+  const uiText = s => arabicReader || typeof global.KunuzUIText !== 'function' ? s : global.KunuzUIText(s);
+  function suggestButton() { return game === 'board' ? button(SUGGEST.title, 'suggest-open', 'j-secondary', 'aria-haspopup="dialog"') : ''; }
+  function suggestSheet() {
+    const s = M.suggest; if (!s || M.stage !== 'results') return '';
+    return '<div class="j-modal j-dialog j-suggest" role="dialog" aria-modal="true" aria-labelledby="j-suggest-title"><div class="j-paper"><h2 id="j-suggest-title">' + SUGGEST.title + '</h2>' +
+      '<p class="j-muted">' + SUGGEST.note + '</p><textarea class="j-input" data-suggest-text rows="5" maxlength="' + SUGGEST_CAP + '" dir="auto" aria-label="' + esc(uiText(SUGGEST.title)) + '" placeholder="' + esc(uiText(SUGGEST.placeholder)) + '"' + (s.busy ? ' disabled' : '') + '>' + esc(s.text) + '</textarea>' +
+      (s.msg ? '<p class="j-muted" role="alert">' + esc(s.msg) + '</p>' : '') +
+      '<div class="j-actions">' + button(SUGGEST.send, 'suggest-send', 'j-btn j-teal', s.busy ? 'disabled aria-busy="true"' : '') + button(SUGGEST.cancel, 'suggest-cancel', 'j-secondary') + '</div></div></div>';
+  }
+  function suggestSession() { try { const v = JSON.parse(localStorage.getItem('ezik_auth_session_v1') || 'null'); return v && typeof v.session === 'string' ? v.session : ''; } catch (e) { return ''; } }
+  function suggestDevice() {
+    try {
+      let id = localStorage.getItem('mrb_device_v1') || '';
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) { id = global.crypto && typeof global.crypto.randomUUID === 'function' ? global.crypto.randomUUID() : 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); localStorage.setItem('mrb_device_v1', id); }
+      return id;
+    } catch (e) { return ''; }
+  }
+  function openSuggest() { M.suggest = { text: '', busy: false, msg: '' }; M.suggestNote = ''; render(); app.querySelector('[data-suggest-text]')?.focus(); }
+  function closeSuggest() { if (!M.suggest || M.suggest.busy) return; M.suggest = null; render(); app.querySelector('[data-action=suggest-open]')?.focus(); }
+  async function sendSuggestion() {
+    const s = M.suggest; if (!s || s.busy) return;
+    const body = String(s.text || '').trim();
+    if (!body) { s.msg = SUGGEST.empty; render(); app.querySelector('[data-suggest-text]')?.focus(); return; }
+    const session = suggestSession();
+    if (!session) { s.msg = SUGGEST.signin; render(); return; }
+    s.busy = true; s.msg = ''; render();
+    let res = null;
+    try {
+      const headers = { 'Content-Type': 'application/json' }, did = suggestDevice();
+      if (did) headers['x-murabbi-device'] = did;
+      res = await global.fetch('/api/feedback', { method: 'POST', headers, body: JSON.stringify({ type: 'suggestion', text: body.slice(0, SUGGEST_CAP), session, appv: 'kunuz-' + OFFLINE_VERSION }) });
+    } catch (e) { res = null; }
+    s.busy = false;
+    if (M.suggest !== s) return;
+    if (res && res.status === 401) s.msg = SUGGEST.signin;
+    else if (res && res.status === 429) s.msg = SUGGEST.capped;
+    else if (!res || !res.ok) s.msg = SUGGEST.failed;
+    else { M.suggest = null; M.suggestNote = SUGGEST.thanks; render(); app.querySelector('[data-action=suggest-open]')?.focus(); return; }
+    render(); app.querySelector('[data-suggest-text]')?.focus();
+  }
   function cancelPlay() {
     clearTimer(); cancelVisuals(); stopSounds();
     if (game === 'ghaws') { global.stopB(); global.clearT(); global.S.lock = true; global.S.ending = true; }
@@ -868,6 +919,7 @@
     setStage('hub', 0);
   }
   function back() {
+    if (M.suggest) { closeSuggest(); return; } // Kunuz rest 55: the phone's back closes the suggestions sheet first
     if (hasRooms && ['room-code', 'room-join', 'categories'].includes(M.stage) && history.state?.stage && !history.state.entryRoot) { history.back(); return; }
     if (M.roomFromEntry && /\/join\/?$/.test(location.pathname)) { history.back(); return; }
     if (M.stage === 'room-entry') { location.replace('/quest.html'); return; }
@@ -1104,7 +1156,7 @@
     else setStage('board', 3);
   }
   function finishBoard() {
-    M.running = false; clearTimer();
+    M.running = false; clearTimer(); M.suggest = null; M.suggestNote = '';
     const rank = game === 'board' ? global.BE.rank(M.g) : game === 'test' ? global.TE.rank(M.g) : Model.rank(M.teams);
     M.result = { title: rank.winners.length > 1 ? 'تعادل بين ' + rank.winners.map(i => '«' + M.teams[i].n + '»').join(' و') : 'الفائز «' + M.teams[rank.winners[0]].n + '»', rows: rank.order.map(i => ({ index: i, score: M.teams[i].score })) };
     // F4: the quiz result replaces the finished question's history entry instead of pushing over it, so
@@ -1520,6 +1572,9 @@
     else if (action === 'leave') askDialog('تتركون اللعبة وترجعون للفرق والإعدادات؟', leaveToSettings);
     else if (action === 'dialog-yes') closeDialog(true);
     else if (action === 'dialog-no') closeDialog(false);
+    else if (action === 'suggest-open') openSuggest();
+    else if (action === 'suggest-send') sendSuggestion();
+    else if (action === 'suggest-cancel') closeSuggest();
     else if (action === 'again') restartSetup();
     else if (action === 'reload') location.reload();
     else if (action === 'join-room' && M.stage === 'room-entry') openJoin();
@@ -1562,12 +1617,14 @@
     }, 200);
   }, true);
   app.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && M.suggest) { event.preventDefault(); closeSuggest(); return; }
     if (event.key === 'Enter' && event.target.hasAttribute('data-join-draft')) { event.preventDefault(); submitJoin(); }
     const island = event.target.closest('[data-island]');
     if (island && ['Enter', ' '].includes(event.key)) { event.preventDefault(); tapIsland(+island.dataset.island); }
   });
   app.addEventListener('input', event => {
     const el = event.target;
+    if (el.hasAttribute('data-suggest-text')) { if (M.suggest) M.suggest.text = el.value.slice(0, SUGGEST_CAP); return; }
     if (game === 'board' && boardRooms?.input(el)) return;
     if (game === 'test' && el.dataset.quizNumber) {
       el.value = roomDigits(el.value);
