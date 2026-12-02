@@ -1831,7 +1831,9 @@
   // Anywhere under #root or .ezik-iap-backdrop, never under LATIN_NEVER; a bank text the label quotes (an option
   // inside a picker button) is kept byte for byte and only the rest of the label is converted.
   function latinChromeLabel(el) {
-    if (!el.closest(LATIN_ROOTS) || el.closest(LATIN_NEVER)) return;
+    // 54-B (after sweep): a Journey team-name field's own label is chrome; only its typed value is never touched.
+    const never = el.closest(LATIN_NEVER);
+    if (!el.closest(LATIN_ROOTS) || never && !(never === el && el.matches('.journey-app input[data-team-name]'))) return;
     for (const name of ['aria-label', 'title']) {
       const value = el.getAttribute(name);
       if (!value || !/[٠-٩۰-۹]/.test(value)) continue;
