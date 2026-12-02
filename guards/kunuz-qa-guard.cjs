@@ -125,7 +125,7 @@ report('Q1', 'every QA fix is in its page and no fixed defect is back', q1, 'def
 // stamps are hashes or ids and are not read. A digit put back in one value is caught (the check bites).
 function checkQ1c(readJson) {
   const f = []; let values = 0, files = 0;
-  const BAD = /[٠-٩۰-۹]/;
+  const BAD = /[\u0660-\u0669\u06f0-\u06f9]/;
   const see = (file, where, s) => { values++; if (typeof s === 'string' && BAD.test(s)) f.push(file + ' ' + where + ' holds a digit outside 0-9'); };
   for (const l of ['am', 'en', 'fa', 'om']) {
     const base = 'lang/content/' + l + '/';
