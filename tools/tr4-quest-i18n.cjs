@@ -12,8 +12,15 @@
 //      category in quest-data/kunuz-pack-<slug>.js and cleaned as tr4-loader's overlayPack cleans them, so a pack name
 //      that arrives in Arabic (a room, the War map) shows the name solo play shows. The names of the bank's own
 //      categories likewise (lang/content/<lang>/core.json cats). hanna-ui.json still wins a clash.
+//   1d. (lang-rest2, 2026-12-03) item 2: an OVERLAY language's lang/content/<lang>/quest-ui-extra.json (Arabic-keyed names
+//      its own line lacks) is folded under its pack and core names. Item 5: a category's name is the one solo play gives
+//      (packs, core.json) in every table, so the pack and core names now win over hanna-ui.json (one name per category).
+//      Item 6: lang/content/<lang>/map-names.json (Arabic name -> the short name the War maps show where the full name has
+//      no room) of every language becomes var MAPNAMES (each per-language file keeps its own), and
+//      lang/content/map-names-ar.json the Arabic reader's MAP_SHORT_AR line in quest-theme/journey.js.
 //   2. writes quest-i18n/<code>.js for every language of ROWS but Arabic
-// Usage: node tools/tr4-quest-i18n.cjs        (kunuzqa checks that the files on disk equal split())
+// Usage: node tools/tr4-quest-i18n.cjs        (kunuzqa checks that the files on disk equal split() and that
+//                                              journey.js holds mapShortArLine())
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const OVERLAY = ['am', 'om', 'en', 'fa'];
@@ -31,7 +38,7 @@ function split(src, code) {
   return src.split('\n').map((l) => {
     const p = prefix(l);
     if (!p) {
-      const pat = /^(\s*var PATTERNS = )(\{.*\})(;.*)$/.exec(l);
+      const pat = /^(\s*var (?:PATTERNS|MAPNAMES) = )(\{.*\})(;.*)$/.exec(l);
       if (!pat) return l;
       const all = JSON.parse(pat[2]);
       return pat[1] + JSON.stringify(all[code] ? { [code]: all[code] } : {}) + pat[3];
@@ -79,7 +86,8 @@ function fold(src) {
     const h = JSON.parse(fs.readFileSync(file, 'utf8'));
     const lines = src.split('\n'), i = line(src, new RegExp('^\\s*STRINGS\\.' + lang + ' = Object\\.assign\\('));
     const m = /^(\s*STRINGS\.[a-z]{2} = Object\.assign\(STRINGS\.[a-z]{2} \|\| \{\}, )(\{.*\})(\);.*)$/.exec(lines[i]);
-    lines[i] = m[1] + JSON.stringify(Object.assign(JSON.parse(m[2]), packNames(lang), coreNames(lang), h.keys)) + m[3];
+    const extra = fs.existsSync(path.join(ROOT, 'lang/content', lang, 'quest-ui-extra.json')) ? readJson('lang/content/' + lang + '/quest-ui-extra.json').keys : {};
+    lines[i] = m[1] + JSON.stringify(Object.assign(JSON.parse(m[2]), extra, h.keys, packNames(lang), coreNames(lang))) + m[3];
     src = lines.join('\n');
     patterns[lang] = h.patterns || [];
   }
@@ -101,12 +109,32 @@ function fold(src) {
   }
   const lines = src.split('\n'), i = line(src, /^\s*var PATTERNS = /);
   if (i >= 0) lines[i] = '  var PATTERNS = ' + JSON.stringify(patterns) + ';';
+  const j = lines.findIndex((l) => /^\s*var MAPNAMES = /.test(l));
+  if (j >= 0) lines[j] = '  var MAPNAMES = ' + JSON.stringify(mapNames()) + ';';
   return lines.join('\n');
+}
+// item 6: the short map names of every language that has lang/content/<lang>/map-names.json, keyed by the Arabic name
+function mapNames() {
+  const out = {};
+  for (const lang of OVERLAY.concat(TABLES)) {
+    const f = 'lang/content/' + lang + '/map-names.json';
+    if (fs.existsSync(path.join(ROOT, f))) out[lang] = readJson(f).keys;
+  }
+  return out;
+}
+// item 6: the Arabic reader's short map names, the one generated line of quest-theme/journey.js
+const MAP_SHORT_AR_RE = /^(\s*const MAP_SHORT_AR = )(\{.*\})(;.*)$/;
+function mapShortArLine(journeySrc) {
+  const f = 'lang/content/map-names-ar.json';
+  const keys = fs.existsSync(path.join(ROOT, f)) ? readJson(f).keys : {};
+  return journeySrc.split('\n').map((l) => { const m = MAP_SHORT_AR_RE.exec(l); return m ? m[1] + JSON.stringify(keys) + m[3] : l; }).join('\n');
 }
 function run() {
   const file = path.join(ROOT, 'quest-i18n.js');
   const src = fold(fs.readFileSync(file, 'utf8'));
   fs.writeFileSync(file, src);
+  const jf = path.join(ROOT, 'quest-theme/journey.js'), js = fs.readFileSync(jf, 'utf8'), jn = mapShortArLine(js);
+  if (jn !== js) fs.writeFileSync(jf, jn);
   fs.mkdirSync(path.join(ROOT, 'quest-i18n'), { recursive: true });
   const sizes = {};
   for (const code of languages(src)) {
@@ -117,4 +145,4 @@ function run() {
   console.log(JSON.stringify(sizes));
 }
 if (require.main === module) run();
-module.exports = { split, languages, fold, packNames, coreNames, TABLES };
+module.exports = { split, languages, fold, packNames, coreNames, mapNames, mapShortArLine, TABLES, OVERLAY };

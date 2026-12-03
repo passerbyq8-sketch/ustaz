@@ -27,6 +27,15 @@
 //   Q17 each War message says its verb once; en, fa, am say it in all three; pink is the colour in en, fa, am
 //   Q18 a picker name wraps only between words; the shared fitter fits a word wider than its button
 //   Q19 the Tamil dive haul is sekarippu (a collection), never kollai (plunder)
+// Lang-rest2 (2026-12-03, order ORDER-LANG-REST2-AGENT-2026-12-03):
+//   Q20 the War room's admin card is folded to its title by default, opens and folds on a tap, keeps its state, covers no
+//       map folded (its bar fits the gap under the header); Hanna's room card is unchanged
+//   Q21 every one of the 23 language tables names all 73 categories (bank and packs) in its own script
+//   Q22 the held War message says its verb once, after the island, in the 19 tables and en, fa, am (solo and room)
+//   Q23 the English table names a team or a player as they (no he, his, him, she, her)
+//   Q24 one name per category in every table (no second spelling with another name; am om en fa as solo play, Hanna too)
+//   Q25 a clean short map name for each category in every language, given by the cuts; both War maps place a name whole
+//       at the page's size (2 lines of 140 / 186), else by its short name; Arabic names change only where they have one
 //   Q9 the board results show the suggestions button for an Arabic and an English reader; the sheet POSTs (stubbed) exactly
 //      type, text, session and appv to /api/feedback, with the device header; each answer is told as what it is
 'use strict';
@@ -953,6 +962,406 @@ async function checkQ9(J) {
       n19++; const M = Object.assign({}, T19); M[p] = T19[p].replace(NEW + 'ு', OLD); if (M[p] === T19[p] || !check19(M).length) missed19.push(label);
     }
     report('Q19', 'the Tamil dive haul reads sekarippu (a collection) everywhere, never kollai (plunder)', f19.concat(missed19.map((m) => 'MUTANT SURVIVED: ' + m)), 'files=' + FILES19.length + ' mutants=' + n19);
+  }
+  // ---------- lang-rest2 (2026-12-03, order ORDER-LANG-REST2-AGENT-2026-12-03): Q20-Q25 ----------
+  // The 73 categories (the bank's 53 and the 20 of the packs of the manifest) by their Arabic names, the cut of a language
+  // run as it ships (KunuzUIText and KunuzUIMapName), and the line objects of quest-i18n.js.
+  const LR_TOOL = require('../tools/tr4-quest-i18n.cjs');
+  const LR2 = (() => {
+    const bank = {}; vm.createContext(bank); vm.runInContext(read('quest-data/kunuz-bank-3147.js'), bank);
+    const manifest = read('quest-data/kunuz-packs-manifest.js'), slugs = [...manifest.matchAll(/"slug": "([a-z0-9-]+)"/g)].map((m) => m[1]);
+    const CATS = bank.DATA.cats.map((c) => ({ id: c[0], ar: c[1], pack: false }));
+    slugs.forEach((s) => { let reg = null; vm.runInNewContext(read('quest-data/kunuz-pack-' + s + '.js'), { KZV: { register: (x) => { reg = x; } } }); ((reg && reg.cats) || []).forEach((c) => CATS.push({ id: c.id, ar: c.name, pack: true })); });
+    const cut = (src, L) => {
+      const store = Store(); store.setItem(LR.UI_KEY, L);
+      const ctx = { localStorage: store, document: { body: null, documentElement: { setAttribute() {} }, addEventListener() {}, querySelector: () => null } };
+      ctx.window = ctx; vm.createContext(ctx); vm.runInContext(LR.split(src, L), ctx);
+      return ctx;
+    };
+    const lineObj = (src, L) => { const m = new RegExp('^\\s*STRINGS\\.' + L + ' = Object\\.assign\\(STRINGS\\.' + L + ' \\|\\| \\{\\}, (\\{.*\\})\\);$', 'm').exec(src); return m ? JSON.parse(m[1]) : null; };
+    const baseRow = (src, L) => { const m = /^\s*var STRINGS = (\{.*\});.*$/m.exec(src); return m ? JSON.parse(m[1])[L] || {} : {}; };
+    const editBase = (src, L, fn) => src.split('\n').map((l) => { const m = /^(\s*var STRINGS = )(\{.*\})(;.*)$/.exec(l); if (!m) return l; const o = JSON.parse(m[2]); fn(o[L] || {}); return m[1] + JSON.stringify(o) + m[3]; }).join('\n');
+    const ARABIC = /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/;
+    const ARABIC_SCRIPT = ['fa', 'ur', 'ps', 'ku'];
+    const SCRIPT = { am: /[\u1200-\u137f]/, hi: /[\u0900-\u097f]/, bn: /[\u0980-\u09ff]/, ta: /[\u0b80-\u0bff]/, zh: /[\u4e00-\u9fff]/, ru: /[\u0400-\u04ff]/, uz: /[\u0400-\u04ff]/, fa: ARABIC, ur: ARABIC, ps: ARABIC, ku: ARABIC };
+    return { CATS, cut, lineObj, baseRow, editBase, ARABIC, ARABIC_SCRIPT, SCRIPT, TABLES: LR_TOOL.TABLES };
+  })();
+
+  // ---------- Q20: lang-rest2 1, the War room's admin card folds to its title ----------
+  // quest-theme/room-features.js run in linkedom with a stub room socket (kfxState of a host with two players): in the War
+  // room (body.journey-room, .journey-app data-game=harb) the card stays in .journey-app (on top), folded by default: its
+  // title is a button (aria-expanded false, aria-controls the card) holding the card's title as the reader's language gives
+  // it, and its kick buttons are hidden (hidden, and the folded style hides them). A tap opens it with its buttons, a repaint
+  // of the card keeps it open, a second tap folds it. Folded it is a bar whose margin, padding and tap height add up to
+  // no more than 53px, the smallest gap between the War header and the map (390 wide: the map starts 53px under the header;
+  // 1366 wide: 64px; lr2 measure: the folded card covers 0px of the map at both, the open card as before). Hanna's room
+  // card is unchanged (no fold, every button shown).
+  {
+    const { parseHTML } = require('linkedom');
+    const room = (rf, game) => {
+      const { document } = parseHTML('<html><head></head><body class="ezik-treasure-theme journey-room"><div class="journey-app" data-game="' + game + '"><header class="j-header">h</header><main class="j-content"></main></div><div id="root"></div></body></html>');
+      class FakeSocket {
+        constructor(url) { this.url = url; this.readyState = 1; this.l = {}; this.sent = []; }
+        addEventListener(t, fn) { (this.l[t] = this.l[t] || []).push(fn); }
+        send(d) { this.sent.push(d); }
+        fire(t, data) { const ev = { data: JSON.stringify(data), stopImmediatePropagation() {} }; (this.l[t] || []).forEach((fn) => fn(ev)); }
+      }
+      const ctx = { document, WebSocket: FakeSocket, fetch: () => Promise.resolve(null), MutationObserver: class { observe() {} }, setTimeout: () => 0, KunuzUIText: (s) => 'T:' + s, confirm: () => false, prompt: () => null };
+      ctx.window = ctx; vm.createContext(ctx); vm.runInContext(rf, ctx);
+      const ws = new ctx.WebSocket('wss://trial.example/ws/123456');
+      const state = () => ws.fire('message', { t: 'kfxState', host: true, members: [{ id: 'm1', name: 'Team B' }, { id: 'm2', name: 'Team A' }], deduct: false });
+      state();
+      const other = () => { const w2 = new ctx.WebSocket('wss://trial.example/ws/654321'); w2.fire('message', { t: 'kfxState', host: true, members: [{ id: 'm1', name: 'Team B' }, { id: 'm2', name: 'Team A' }], deduct: false }); };
+      return { document, state, other, card: () => document.querySelector('section[data-kfx-controls]') };
+    };
+    const buttons = (c) => Array.from(c.children).filter((b) => b.classList.contains('j-secondary'));
+    const shown = (c) => buttons(c).filter((b) => !b.hidden).length;
+    const check20 = (rf) => {
+      const f = [];
+      const W = room(rf, 'harb'), c0 = W.card();
+      if (!c0) return ['War room: no admin card'];
+      const tg = c0.querySelector('h2 > button.kfx-fold-toggle'), css = (W.document.getElementById('kfx-fold-style') || {}).textContent || '';
+      if (!tg) return ['War room: the card title is not a toggle button'];
+      if (!c0.closest('.journey-app')) f.push('War room: the card left the top of the page (.journey-app)');
+      if (c0.getAttribute('data-kfx-fold') !== 'closed' || tg.getAttribute('aria-expanded') !== 'false') f.push('War room: the card is not folded by default');
+      if (shown(c0) !== 0 || buttons(c0).length !== 2) f.push('War room: folded, the card shows ' + shown(c0) + ' of ' + buttons(c0).length + ' buttons');
+      if (tg.textContent.trim() !== c0.getAttribute('aria-label') || !/^T:/.test(tg.textContent.trim())) f.push('War room: the folded title is not the card title in the reader\'s language');
+      if (!c0.id || tg.getAttribute('aria-controls') !== c0.id) f.push('War room: the toggle does not name its card');
+      if (!/\[data-kfx-fold=closed\]>\.j-secondary\{display:none\}/.test(css)) f.push('War room: the folded card\'s style does not hide its buttons');
+      const bar = /\[data-kfx-fold=closed\]\{margin-top:(\d+)px;padding-top:(\d+)px;padding-bottom:(\d+)px\}/.exec(css), tap = /\[data-kfx-fold=closed\] \.kfx-fold-toggle\{min-height:(\d+)px\}/.exec(css);
+      if (!bar || !tap) f.push('War room: the folded bar has no fixed margin, padding and tap height');
+      else if (Number(bar[1]) + Number(bar[2]) + Number(bar[3]) + Number(tap[1]) > 53) f.push('War room: the folded bar is ' + (Number(bar[1]) + Number(bar[2]) + Number(bar[3]) + Number(tap[1])) + 'px, more than the 53px between the header and the map');
+      if (typeof tg.onclick === 'function') tg.onclick();
+      const c1 = W.card(), tg1 = c1 && c1.querySelector('.kfx-fold-toggle');
+      if (!c1 || !tg1 || c1.getAttribute('data-kfx-fold') !== 'open' || tg1.getAttribute('aria-expanded') !== 'true' || shown(c1) !== 2) f.push('War room: a tap does not open the card with its buttons');
+      W.state();
+      const c2 = W.card(), tg2 = c2 && c2.querySelector('.kfx-fold-toggle');
+      if (!c2 || c2.getAttribute('data-kfx-fold') !== 'open' || shown(c2) !== 2) f.push('War room: a repaint folds the opened card again');
+      if (tg2 && typeof tg2.onclick === 'function') tg2.onclick();
+      const c3 = W.card();
+      if (!c3 || c3.getAttribute('data-kfx-fold') !== 'closed' || shown(c3) !== 0) f.push('War room: a second tap does not fold the card');
+      // opened, then another room: its card starts folded
+      const tg3 = c3 && c3.querySelector('.kfx-fold-toggle'); if (tg3 && typeof tg3.onclick === 'function') tg3.onclick();
+      W.other();
+      const c4 = W.card();
+      if (!c4 || c4.getAttribute('data-kfx-fold') !== 'closed' || shown(c4) !== 0) f.push('War room: a new room\'s card starts open (the last room\'s open state carried over)');
+      const H = room(rf, 'hanna'), h0 = H.card();
+      if (!h0) f.push('Hanna room: no admin card');
+      else if (h0.hasAttribute('data-kfx-fold') || h0.querySelector('.kfx-fold-toggle') || shown(h0) !== 2) f.push('Hanna room: the card changed (folded or a button hidden)');
+      return f;
+    };
+    const RF20 = read('quest-theme/room-features.js'), f20 = check20(RF20), missed20 = []; let n20 = 0;
+    for (const [label, M] of [
+      ['opened by default', RF20.replace('  let foldOpen = false;\n', '  let foldOpen = true;\n').replace('foldRoom = this.url; foldOpen = false;', 'foldRoom = this.url; foldOpen = true;')],
+      ['the open state carried into another room', RF20.replace(' if (foldRoom !== this.url) { foldRoom = this.url; foldOpen = false; }', '')],
+      ['no fold in the War room', RF20.replace("document.querySelector('.journey-app')?.dataset.game === 'harb'", "document.querySelector('.journey-app')?.dataset.game === 'none'")],
+      ['folded in every room', RF20.replace(" && document.querySelector('.journey-app')?.dataset.game === 'harb';", ';')],
+      ['buttons shown while folded', RF20.replace("if (b.classList.contains('j-secondary')) b.hidden = !open;", "if (b.classList.contains('j-secondary')) b.hidden = false;").replace("      card + '[data-kfx-fold=closed]>.j-secondary{display:none}';", "      '';")],
+      ['the open state lost on a repaint', RF20.replace('    set(foldOpen);\n', '    set(false);\n')],
+      ['a tap does nothing', RF20.replace('    toggle.onclick = () => set(!foldOpen);\n', '')],
+      ['a folded bar taller than the gap', RF20.replace('{margin-top:4px;padding-top:5px;padding-bottom:5px}', '{margin-top:14px;padding-top:5px;padding-bottom:5px}')],
+    ]) { n20++; if (M === RF20 || !check20(M).length) missed20.push(label); }
+    report('Q20', 'the War room\'s admin card is folded to its title by default, opens and folds on a tap, keeps its state, covers no map folded; Hanna\'s card unchanged', f20.concat(missed20.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n20);
+  }
+
+  // ---------- Q21: lang-rest2 2, every table names all 73 categories ----------
+  // Each of the 23 language cuts translates the Arabic name of every category (the bank's 53 and the packs' 20): not the
+  // Arabic name, not empty, and with no Arabic letter in a reader whose script is not Arabic. A reader in an Arabic script
+  // (fa ur ps ku) may keep a name identical to the Arabic only when its own line holds it so (a deliberate same name).
+  {
+    const check21 = (src) => {
+      const f = [];
+      for (const L of LR.languages(src)) {
+        const tr = LR.uiText(src, L), own = LR2.lineObj(src, L) || {}, miss = [], arab = [];
+        LR2.CATS.forEach((c) => {
+          const t = String(tr(c.ar) == null ? '' : tr(c.ar));
+          if (!t.trim() || (t === c.ar && !(LR2.ARABIC_SCRIPT.includes(L) && own[c.ar] === c.ar))) miss.push(c.id);
+          else if (!LR2.ARABIC_SCRIPT.includes(L) && LR2.ARABIC.test(t)) arab.push(c.id);
+        });
+        if (miss.length) f.push(L + ': ' + miss.length + ' of ' + LR2.CATS.length + ' category names untranslated (first: ' + miss[0] + ')');
+        if (arab.length) f.push(L + ': ' + arab.length + ' category names hold Arabic letters (first: ' + arab[0] + ')');
+      }
+      return f;
+    };
+    const src21 = read('quest-i18n.js'), f21 = check21(src21), missed21 = []; let n21 = 0;
+    const pack0 = LR2.CATS.find((c) => c.pack), bank0 = LR2.CATS[0];
+    for (const [label, S] of [
+      ['a German pack name dropped', LR.editLine(src21, 'de', (o) => { delete o[pack0.ar]; })],
+      ['an Amharic bank name dropped', LR.editLine(src21, 'am', (o) => { delete o[bank0.ar]; })],
+      ['an Arabic word in a Chinese name', LR.editLine(src21, 'zh', (o) => { o[pack0.ar] = String(o[pack0.ar]) + bank0.ar; })],
+    ]) { n21++; if (S === src21 || !check21(S).length) missed21.push(label); }
+    report('Q21', 'every one of the 23 language tables names all ' + LR2.CATS.length + ' categories in its own script', f21.concat(missed21.map((m) => 'MUTANT SURVIVED: ' + m)), 'categories=' + LR2.CATS.length + ' mutants=' + n21);
+  }
+
+  // ---------- Q22: lang-rest2 3, the held message says its verb once, after the island ----------
+  // The War page writes "<lead verb> <b>island</b> <tail>"; the held message (the defender repelled the hit) is the third of
+  // the three in resultText and in roomResultText, with the same two keys. In the 19 tables and in en, fa, am the lead verb
+  // is empty and the tail says the verb before its dash (after the island), once: the verb is not said again after the dash.
+  // (om says the verb of all three messages in the lead, once, before its dash-led tails: Q17.)
+  {
+    const harb = read('quest-harb.html'), DASH = '\u2014';
+    const held = (fn) => { const at = harb.indexOf('function ' + fn + '('), end = harb.indexOf('\nfunction ', at + 1); const ms = [...harb.slice(at, end).matchAll(/return "([^"<]*) <b>"\+(?:esc\()?nm\)?\+"<\/b> ([^"]+)"(?:;|\})/g)]; return ms.length >= 3 ? [ms[ms.length - 1][1], ms[ms.length - 1][2].trim()] : null; };
+    const solo22 = held('resultText'), room22 = held('roomResultText');
+    const check22 = (src) => {
+      const f = [];
+      if (!solo22 || !room22) return ['quest-harb.html no longer writes its held message as verb, island, tail'];
+      if (solo22[0] !== room22[0] || solo22[1] !== room22[1]) f.push('the room copy of the held message has other keys than the solo copy');
+      const [V, T] = solo22;
+      for (const L of LR2.TABLES.concat(['en', 'fa', 'am'])) {
+        const tr = LR.uiText(src, L), lead = String(tr(V) == null ? '' : tr(V)).trim(), tail = String(tr(T) == null ? '' : tr(T)).trim();
+        const i = tail.indexOf(DASH), verb = i > 0 ? tail.slice(0, i).trim() : '';
+        if (tail === T) { f.push(L + ': the held message is not translated'); continue; }
+        if (lead) f.push(L + ': the held message says a verb before the island');
+        if (!verb) f.push(L + ': the held message says no verb after the island');
+        else if (tail.slice(i + 1).indexOf(verb) >= 0) f.push(L + ': the held message says its verb twice');
+      }
+      return f;
+    };
+    const src22 = read('quest-i18n.js'), f22 = check22(src22), missed22 = []; let n22 = 0;
+    const T22 = solo22 ? solo22[1] : '', V22 = solo22 ? solo22[0] : '';
+    const verbOf = (L) => { const t = String(LR.uiText(src22, L)(T22)); const i = t.indexOf(DASH); return i > 0 ? t.slice(0, i).trim() : 'x'; };
+    for (const [label, S] of [
+      ['the German held message without its verb again', LR.editLine(src22, 'de', (o) => { const t = String(o[T22] || ''); o[T22] = t.slice(t.indexOf(DASH)); })],
+      ['the Chinese verb said before the island too', LR.editLine(src22, 'zh', (o) => { o[V22] = verbOf('zh'); })],
+      ['the Hindi verb said again after the dash', LR.editLine(src22, 'hi', (o) => { const t = String(o[T22] || ''); o[T22] = t + ' ' + verbOf('hi'); })],
+    ]) { n22++; if (S === src22 || !check22(S).length) missed22.push(label); }
+    report('Q22', 'the held War message says its verb once, after the island, in the 19 tables and en, fa, am (solo and room)', f22.concat(missed22.map((m) => 'MUTANT SURVIVED: ' + m)), 'languages=' + (LR2.TABLES.length + 3) + ' mutants=' + n22);
+  }
+
+  // ---------- Q23: lang-rest2 4, the English table names a team or a player as they ----------
+  // No value of the English cut (its base row, its own line, its patterns, its LOC templates: the War deploy status line
+  // is one) says he, his, him, himself, she, her, hers or
+  // herself: a team or a player is "they" ("Team A spreads 12 flags over their islands").
+  {
+    const PRON = /\b(he|his|him|himself|she|her|hers|herself)\b/i;
+    const check23 = (src) => {
+      const f = [], c = LR.split(src, 'en'), pat = /^\s*var PATTERNS = (\{.*\});.*$/m.exec(c);
+      const loc = /^\s*var LOC = (\{.*\});.*$/m.exec(c), locEn = loc ? JSON.parse(loc[1]).en : null, flat = (o) => (o && typeof o === 'object' ? Object.values(o).flatMap(flat) : [o]);
+      if (!locEn) f.push('English LOC templates not found');
+      const parts = [['base row', LR2.baseRow(c, 'en')], ['own line', LR2.lineObj(c, 'en') || {}], ['patterns', { all: pat ? JSON.stringify(JSON.parse(pat[1]).en || []) : '' }], ['LOC templates', flat(locEn || {}).filter((v) => typeof v === 'string')]];
+      for (const [where, o] of parts) { const bad = Object.values(o).filter((v) => typeof v === 'string' && PRON.test(v)); if (bad.length) f.push('English ' + where + ': ' + bad.length + ' values say ' + PRON.exec(bad[0])[1]); }
+      return f;
+    };
+    const src23 = read('quest-i18n.js'), f23 = check23(src23), missed23 = []; let n23 = 0;
+    const theirOwn = Object.keys(LR2.lineObj(src23, 'en') || {}).find((k) => /\btheir islands\b/.test((LR2.lineObj(src23, 'en') || {})[k]));
+    const theirBase = Object.keys(LR2.baseRow(src23, 'en')).find((k) => /\btheir\b/.test(LR2.baseRow(src23, 'en')[k]));
+    for (const [label, S] of [
+      ['over his islands again (own line)', LR.editLine(src23, 'en', (o) => { if (theirOwn) o[theirOwn] = o[theirOwn].replace('their islands', 'his islands'); })],
+      ['his again in the base row', LR2.editBase(src23, 'en', (o) => { if (theirBase) o[theirBase] = o[theirBase].replace(/\btheir\b/, 'his'); })],
+      ['his again in the War deploy template (LOC)', src23.replace('"deal":"spreads {1} over their islands"', '"deal":"spreads {1} over his islands"')],
+    ]) { n23++; if (S === src23 || !check23(S).length) missed23.push(label); }
+    report('Q23', 'the English table names a team or a player as they (no he, his, him, she, her)', f23.concat(missed23.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n23);
+  }
+
+  // ---------- Q24: lang-rest2 5, one name per category in every table ----------
+  // A category has one name in each language: every key of a cut that names a category (its Arabic name, or the same name
+  // with other hamza forms, ta marbuta, alif maqsura, marks or article) shows the name the cut gives the category itself;
+  // in am, om, en and fa that name is the one solo play shows (the pack files and core.json), and hanna-ui.json gives no
+  // other (the Hanna room and solo play share it).
+  {
+    const C = (a) => String.fromCharCode(a);
+    const fold24 = (s) => String(s)
+      .replace(new RegExp('[' + C(0x64b) + '-' + C(0x652) + C(0x670) + C(0x640) + ']', 'g'), '')
+      .replace(new RegExp('[' + C(0x623) + C(0x625) + C(0x622) + C(0x671) + ']', 'g'), C(0x627))
+      .replace(new RegExp(C(0x629), 'g'), C(0x647)).replace(new RegExp(C(0x649), 'g'), C(0x64a))
+      .replace(new RegExp('(^|\\s)' + C(0x627) + C(0x644), 'g'), '$1').replace(/[\s:.,()\-]+/g, ' ').trim();
+    const byFold = {}; LR2.CATS.forEach((c) => { byFold[fold24(c.ar)] = c; });
+    const check24 = (src, hannaOf) => {
+      const f = [];
+      for (const L of LR.languages(src)) {
+        const tr = LR.uiText(src, L), keys = Object.keys(Object.assign({}, LR2.baseRow(src, L), LR2.lineObj(src, L) || {})), two = [];
+        keys.forEach((k) => { const c = byFold[fold24(k)]; if (c && k !== c.ar && tr(k) !== tr(c.ar)) two.push(c.id); });
+        if (two.length) f.push(L + ': ' + two.length + ' categories have a second name under another spelling (first: ' + two[0] + ')');
+      }
+      for (const L of ['am', 'om', 'en', 'fa']) {
+        const tr = LR.uiText(src, L), solo = Object.assign({}, LR.packNames(L), LR.coreNames(L)), hanna = hannaOf(L);
+        const off = Object.keys(solo).filter((ar) => tr(ar) !== solo[ar]), offH = Object.keys(solo).filter((ar) => ar in hanna && hanna[ar] !== solo[ar]);
+        if (off.length) f.push(L + ': ' + off.length + ' category names differ from the names solo play shows');
+        if (offH.length) f.push(L + ': hanna-ui.json gives ' + offH.length + ' categories another name than solo play');
+      }
+      return f;
+    };
+    const H24 = {}; ['am', 'om', 'en', 'fa'].forEach((L) => { H24[L] = JSON.parse(read('lang/content/' + L + '/hanna-ui.json')).keys || {}; });
+    const src24 = read('quest-i18n.js'), f24 = check24(src24, (L) => H24[L]), missed24 = []; let n24 = 0;
+    const ih = LR2.CATS.find((c) => c.id === 'islamic-history') || LR2.CATS[0];
+    for (const [label, S, H] of [
+      ['English Islamic History back to its Hanna spelling', LR.editLine(src24, 'en', (o) => { o[ih.ar] = String(o[ih.ar]).toLowerCase(); }), H24],
+      ['a German second name under another spelling', LR.editLine(src24, 'de', (o) => { o[ih.ar + C(0x64e)] = 'Islamische Geschichte (alt)'; }), H24],
+      ['the Amharic Hanna table with another name', src24, Object.assign({}, H24, { am: Object.assign({}, H24.am, { [ih.ar]: 'x' + String(H24.am[ih.ar] || '') }) })],
+    ]) { n24++; if ((S === src24 && H === H24) || !check24(S, (L) => H[L]).length) missed24.push(label); }
+    report('Q24', 'one name per category in every table: no second spelling with another name, and am om en fa name each as solo play does (Hanna included)', f24.concat(missed24.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n24);
+  }
+
+  // ---------- Q25: lang-rest2 6, the short map names and the map placer ----------
+  // (a) every language has a short map name for each of the 73 categories (lang/content/<lang>/map-names.json, and
+  // lang/content/map-names-ar.json for Arabic): trimmed, no markup, digits 0-9, in the reader's script, with no Arabic letter
+  // in a reader whose script is not Arabic, one line (no space) in Chinese; the cut answers each by the Arabic name and by
+  // the reader's full name (KunuzUIMapName); journey.js holds the generated MAP_SHORT_AR line; quest-i18n.js places both
+  // maps' names through KunuzMapFit. (b) KunuzMapFit (journey.js) run alone in linkedom, widths stubbed at 10 units a
+  // letter: a name that fits its map (room 2 lines of 140, one device 2 of 186) is drawn whole at the page's size, in the
+  // page's cut or another between whole words; else by its short name; a name with no fitting cut shrinks whole (floor
+  // 12); lines are 27 / 23 apart, each takes its script's direction; an Arabic reader keeps a fitting drawing and uses
+  // MAP_SHORT_AR for one that does not fit. The real fonts are measured in 24 languages by the lr2 Playwright measure.
+  {
+    const J25 = read('quest-theme/journey.js'), MARK = '// Lang-rest2 6 (2026-12-03): an island name';
+    const MAPLANGS = LR_TOOL.OVERLAY.concat(LR_TOOL.TABLES);
+    const files25 = {}; MAPLANGS.forEach((L) => { const p = 'lang/content/' + L + '/map-names.json'; files25[L] = fs.existsSync(path.join(REPO, p)) ? read(p) : null; });
+    files25.ar = fs.existsSync(path.join(REPO, 'lang/content/map-names-ar.json')) ? read('lang/content/map-names-ar.json') : null;
+    const valueFails = (L, v) => {
+      const out = [];
+      if (typeof v !== 'string' || !v.trim() || v !== v.replace(/\s+/g, ' ').trim()) out.push('not a trimmed name');
+      else {
+        if (/[<>&"`{}\\|]/.test(v)) out.push('markup');
+        if (Array.from(v).some((ch) => /\p{Nd}/u.test(ch) && !/[0-9]/.test(ch))) out.push('a digit other than 0-9');
+        if (L !== 'ar' && !LR2.ARABIC_SCRIPT.includes(L) && LR2.ARABIC.test(v)) out.push('Arabic letters');
+        if (L === 'ar' && !LR2.ARABIC.test(v)) out.push('not Arabic');
+        if (LR2.SCRIPT[L] && !LR2.SCRIPT[L].test(v)) out.push('not in the reader\'s script');
+        if (L === 'zh' && / /.test(v)) out.push('two lines in Chinese');
+      }
+      return out;
+    };
+    const fitWorld = (src, arabic) => {
+      const { parseHTML } = require('linkedom');
+      const { document } = parseHTML('<html><head></head><body><svg id="room"></svg><svg id="solo"></svg></body></html>');
+      const ce = document.createElement.bind(document);
+      document.createElement = (t) => (t === 'canvas' ? { getContext: () => ({ font: '', measureText: (s) => ({ width: Array.from(s).length * 10 * (ctx.__k || 1), actualBoundingBoxDescent: 6 }) }) } : ce(t));
+      const ctx = { document, MutationObserver: class { constructor(fn) { this.fn = fn; } observe() { ctx.__mo = this.fn; } }, getComputedStyle: () => ({ fontSize: '25px', fontStyle: 'normal', fontWeight: '600', fontFamily: 'x' }) };
+      document.fonts = { ready: { then: (fn) => { (ctx.__fonts = ctx.__fonts || []).push(fn); } }, addEventListener: (t, fn) => { (ctx.__fonts = ctx.__fonts || []).push(fn); } };
+      if (!arabic) ctx.KunuzQuestLang = 'en';
+      ctx.window = ctx; vm.createContext(ctx); vm.runInContext(src.slice(src.indexOf(MARK)), ctx);
+      const room = (lines) => { const svg = document.getElementById('room'); svg.textContent = ''; const g = document.createElement('g'); g.setAttribute('class', 'isle'); const t = document.createElement('text'); t.setAttribute('class', 'nm'); lines.forEach((l, i) => { const s = document.createElement('tspan'); s.setAttribute('x', '300'); s.setAttribute('y', String(60 + 27 * i)); s.textContent = l; t.appendChild(s); }); g.appendChild(t); svg.appendChild(g); return t; };
+      const solo = (lines) => { const svg = document.getElementById('solo'); svg.textContent = ''; const g = document.createElement('g'); g.setAttribute('class', 'j-map-island'); lines.forEach((l, i) => { const s = document.createElement('text'); s.setAttribute('class', 'j-map-label'); s.setAttribute('x', '95'); s.setAttribute('y', String(107 + 23 * i)); s.textContent = l; g.appendChild(s); }); svg.appendChild(g); return g; };
+      return { ctx, room, solo };
+    };
+    const linesOf = (h, kind) => Array.from(h.children).filter((e) => (kind === 'room' ? e.tagName.toLowerCase() === 'tspan' : /j-map-label/.test(e.getAttribute('class') || '')));
+    const placer = (J) => {
+      const f = [];
+      if (J.indexOf(MARK) < 0) return ['journey.js has no KunuzMapFit block'];
+      const W = fitWorld(J, false), F = W.ctx.KunuzMapFit;
+      if (!F || typeof F.place !== 'function') return ['KunuzMapFit.place is missing'];
+      for (const [kind, full, short, want, state] of [
+        ['room', 'Geography', 'Geo', ['Geography'], 'full'],
+        ['room', 'History of the Gulf region', 'Gulf history', ['History of the', 'Gulf region'], 'full'],
+        ['room', 'General knowledge and culture of Kuwait', 'Kuwait culture', ['Kuwait', 'culture'], 'short'],
+        ['room', 'Electromagnetism', 'Magnetism', ['Magnetism'], 'short'],
+        ['solo', 'Stories of the prophets and messengers', 'Prophets stories', ['Prophets stories'], 'short'],
+        ['solo', 'Islamic history of the Gulf', 'Gulf Islam', ['Islamic history', 'of the Gulf'], 'full'],
+      ]) {
+        const h = kind === 'room' ? W.room([full]) : W.solo([full]);
+        F.place(kind, h, full, short);
+        const els = linesOf(h, kind), got = els.map((e) => e.textContent);
+        if (JSON.stringify(got) !== JSON.stringify(want)) { f.push(kind + ' "' + full + '": shown ' + JSON.stringify(got) + ', expected ' + JSON.stringify(want)); continue; }
+        if (h.getAttribute('data-kz-map-name') !== state) f.push(kind + ' "' + full + '": marked ' + h.getAttribute('data-kz-map-name') + ', expected ' + state);
+        const step = kind === 'room' ? 27 : 23, y0 = Number(els[0].getAttribute('y'));
+        if (els.some((e, i) => Number(e.getAttribute('y')) !== y0 + i * step)) f.push(kind + ' "' + full + '": lines are not ' + step + ' apart');
+        if (els.some((e) => e.style.fontSize)) f.push(kind + ' "' + full + '": a fitting name was shrunk');
+        if (els.some((e) => !/direction:\s*ltr/.test(e.getAttribute('style') || ''))) f.push(kind + ' "' + full + '": a Latin line is not left to right');
+      }
+      const h = W.room(['Supercalifragilisticexpialidocious']);
+      F.place('room', h, 'Supercalifragilisticexpialidocious', '');
+      const els = linesOf(h, 'room'), px = parseFloat(els[0].style.fontSize || '0');
+      if (h.getAttribute('data-kz-map-name') !== 'shrunk' || !(px >= 12 && px < 25) || els[0].textContent !== 'Supercalifragilisticexpialidocious') f.push('room: a name with no fitting cut is not shrunk whole (floor 12)');
+      const A = fitWorld(J.replace(/(const MAP_SHORT_AR = )\{.*\};/, '$1{"aaaa bbbb cccc dddd eeee ffff gggg hhhh": "aaaa hhhh"};'), true);
+      const r = A.room(['aaaa bbbb cccc', 'dddd eeee ffff gggg hhhh']); if (A.ctx.__mo) A.ctx.__mo();
+      if (JSON.stringify(linesOf(r, 'room').map((e) => e.textContent)) !== '["aaaa hhhh"]') f.push('Arabic reader: a name that does not fit is not drawn by its short map name');
+      const r2 = A.room(['abcd', 'efgh']); if (A.ctx.__mo) A.ctx.__mo();
+      if (JSON.stringify(linesOf(r2, 'room').map((e) => e.textContent)) !== '["abcd","efgh"]') f.push('Arabic reader: a fitting name is not kept as the page drew it');
+      if (r2.hasAttribute('data-kz-map-name') || linesOf(r2, 'room').some((e) => e.hasAttribute('style'))) f.push('Arabic reader: a fitting name was touched (it must stay exactly as the page drew it)');
+      // the foot: a two-line one-device name on the bottom row of a 540-high map (last baseline 535, ink 6 below) is lifted
+      // by its overflow (2 units), once, however often it is placed
+      const FW = fitWorld(J, false), D = FW.ctx.document, svgF = D.createElement('svg'); svgF.setAttribute('viewBox', '0 0 600 540'); D.body.appendChild(svgF);
+      const gF = D.createElement('g'); gF.setAttribute('class', 'j-map-island'); const tF = D.createElement('text'); tF.setAttribute('class', 'j-map-label'); tF.setAttribute('x', '95'); tF.setAttribute('y', '512'); tF.textContent = 'Islamic history of the Gulf'; gF.appendChild(tF); svgF.appendChild(gF);
+      FW.ctx.KunuzMapFit.place('solo', gF, 'Islamic history of the Gulf', ''); FW.ctx.KunuzMapFit.place('solo', gF, 'Islamic history of the Gulf', '');
+      if (JSON.stringify(linesOf(gF, 'solo').map((e) => Number(e.getAttribute('y')))) !== '[510,533]') f.push('foot: a bottom-row name is not lifted by its overflow, once');
+      // placed again in one line (the fonts gave it room), the name returns to the page's own line, not the lifted one
+      FW.ctx.KunuzMapFit.place('solo', gF, 'Gulf Islam', '');
+      if (JSON.stringify(linesOf(gF, 'solo').map((e) => Number(e.getAttribute('y')))) !== '[512]') f.push('foot: a lifted name placed again in one line does not return to the page\'s own line');
+      // an Arabic name that fits but whose last line's ink passes the foot (bottom row of a 540-high one-device map) keeps
+      // its lines and text and is lifted by the overflow
+      { const D = A.ctx.document, sv = D.createElement('svg'); sv.setAttribute('viewBox', '0 0 600 540'); D.body.appendChild(sv);
+        const gA = D.createElement('g'); gA.setAttribute('class', 'j-map-island'); sv.appendChild(gA);
+        ['abcd', 'efgh'].forEach((l, i) => { const t = D.createElement('text'); t.setAttribute('class', 'j-map-label'); t.setAttribute('x', '95'); t.setAttribute('y', String(512 + 23 * i)); t.textContent = l; gA.appendChild(t); });
+        A.ctx.__mo && A.ctx.__mo();
+        const ls = linesOf(gA, 'solo');
+        if (JSON.stringify(ls.map((e) => e.textContent)) !== '["abcd","efgh"]' || JSON.stringify(ls.map((e) => Number(e.getAttribute('y')))) !== '[510,533]') f.push('Arabic: a fitting name past the foot of its map is not lifted, or its lines changed');
+        sv.parentNode.removeChild(sv); }
+      // a name with no fitting cut and no short name shrinks with every word kept, in two lines at most
+      { const FULL = 'Geschichte der islamischen Zivilisation und Kultur', g = W.solo([FULL]); F.place('solo', g, FULL, '');
+        const ls = linesOf(g, 'solo');
+        if (g.getAttribute('data-kz-map-name') !== 'shrunk' || ls.length > 2 || ls.map((e) => e.textContent).join(' ') !== FULL) f.push('one-device: a shrunk name lost words or took more than two lines'); }
+      // the fonts arrive wider and no form fits any more: an Arabic name is left as it is, never shrunk
+      { const A2 = fitWorld(J.replace(/(const MAP_SHORT_AR = )\{.*\};/, '$1{"aaaa bbbb cccc dddd eeee ffff gggg hhhh": "aaaa hhhh"};'), true);
+        const t = A2.room(['aaaa bbbb cccc', 'dddd eeee ffff gggg hhhh']); A2.ctx.__mo && A2.ctx.__mo();
+        A2.ctx.__k = 4; (A2.ctx.__fonts || []).forEach((fn) => fn());
+        const ls = linesOf(t, 'room');
+        if (!(A2.ctx.__fonts || []).length || ls.some((e) => e.style.fontSize) || ls.map((e) => e.textContent).join(' ') !== 'aaaa hhhh') f.push('Arabic: a name was shrunk or changed when the fonts arrived'); }
+      // a translated reader's names are the translator's: the Arabic pass never runs for them
+      { const T2 = fitWorld(J.replace(/(const MAP_SHORT_AR = )\{.*\};/, '$1{"aaaa bbbb cccc dddd eeee ffff gggg hhhh": "aaaa hhhh"};'), false);
+        const t = T2.room(['aaaa bbbb cccc', 'dddd eeee ffff gggg hhhh']); T2.ctx.__mo && T2.ctx.__mo();
+        if (linesOf(t, 'room').map((e) => e.textContent).join('|') !== 'aaaa bbbb cccc|dddd eeee ffff gggg hhhh') f.push('a translated reader: the Arabic pass changed a name'); }
+      // a room map's names sit in a group moved to their island: the map's foot is not theirs (no lift)
+      { const D = W.ctx.document, sv = D.createElement('svg'); sv.setAttribute('viewBox', '0 0 600 100'); D.body.appendChild(sv);
+        const g = D.createElement('g'); g.setAttribute('class', 'isle'); const t = D.createElement('text'); t.setAttribute('class', 'nm'); g.appendChild(t); sv.appendChild(g);
+        const sp = D.createElement('tspan'); sp.setAttribute('x', '0'); sp.setAttribute('y', '130'); sp.textContent = 'Geography'; t.appendChild(sp);
+        F.place('room', t, 'Geography', '');
+        if (Number(linesOf(t, 'room')[0].getAttribute('y')) !== 130) f.push('room map: a name was lifted by the map\'s foot (its y is its island\'s)');
+        sv.parentNode.removeChild(sv); }
+      const r4 = A.room(['aaaa bbbb', 'cccc dddd', 'eeee']); if (A.ctx.__mo) A.ctx.__mo();
+      if (JSON.stringify(linesOf(r4, 'room').map((e) => e.textContent)) !== '["aaaa bbbb cccc","dddd eeee"]') f.push('Arabic reader: a drawing over the budget that fits when cut again between words is not cut again');
+      const r3 = A.room(['zzzz yyyy xxxx wwww', 'vvvv uuuu tttt ssss']); if (A.ctx.__mo) A.ctx.__mo();
+      if (JSON.stringify(linesOf(r3, 'room').map((e) => e.textContent)) !== '["zzzz yyyy xxxx wwww","vvvv uuuu tttt ssss"]' || linesOf(r3, 'room').some((e) => e.style.fontSize)) f.push('Arabic reader: a name with no short map name of its own is not kept exactly as the page drew it');
+      return f;
+    };
+    const check25 = (src, J, files) => {
+      const f = [];
+      for (const L of MAPLANGS.concat(['ar'])) {
+        if (!files[L]) { f.push(L + ': no short map names file'); continue; }
+        const keys = JSON.parse(files[L]).keys || {}, miss = LR2.CATS.filter((c) => !(c.ar in keys)), extra = Object.keys(keys).filter((k) => !LR2.CATS.some((c) => c.ar === k));
+        if (miss.length) f.push(L + ': ' + miss.length + ' categories have no short map name (first: ' + miss[0].id + ')');
+        if (extra.length) f.push(L + ': ' + extra.length + ' short map names name no category');
+        const bad = LR2.CATS.filter((c) => c.ar in keys && valueFails(L, keys[c.ar]).length);
+        if (bad.length) f.push(L + ': ' + bad.length + ' short map names are not clean (first: ' + bad[0].id + ' ' + valueFails(L, keys[bad[0].ar])[0] + ')');
+        if (L === 'ar') continue;
+        const ctx = LR2.cut(src, L);
+        if (typeof ctx.KunuzUIMapName !== 'function') { f.push(L + ': the cut has no KunuzUIMapName'); continue; }
+        const off = LR2.CATS.filter((c) => c.ar in keys && (ctx.KunuzUIMapName(c.ar) !== keys[c.ar] || (ctx.KunuzUIText(c.ar) !== c.ar && ctx.KunuzUIMapName(ctx.KunuzUIText(c.ar)) !== keys[c.ar] && LR2.CATS.filter((d) => ctx.KunuzUIText(d.ar) === ctx.KunuzUIText(c.ar)).length === 1)));
+        if (off.length) f.push(L + ': the cut does not give ' + off.length + ' short map names (first: ' + off[0].id + ')');
+      }
+      if (LR_TOOL.mapShortArLine(J) !== J) f.push('journey.js MAP_SHORT_AR is not lang/content/map-names-ar.json: run tools/tr4-quest-i18n.cjs');
+      if (src.indexOf("fit.place('room', el, whole0, mapShort(shown) || mapShort(whole0));") < 0) f.push('quest-i18n.js: the room map names are not placed by KunuzMapFit');
+      if (src.indexOf("uiGlobal.KunuzMapFit.place('solo', g, whole, mapShort(shown) || mapShort(whole));") < 0) f.push('quest-i18n.js: the one-device map names are not placed by KunuzMapFit');
+      return f.concat(placer(J));
+    };
+    const src25 = read('quest-i18n.js'), f25 = check25(src25, J25, files25), missed25 = []; let n25 = 0;
+    const withFile = (L, fn) => { const o = JSON.parse(files25[L] || '{"keys":{}}'); fn(o.keys); return Object.assign({}, files25, { [L]: JSON.stringify(o) }); };
+    const c0 = LR2.CATS[0], cP = LR2.CATS.find((c) => c.pack) || c0;
+    for (const [label, S, J, F] of [
+      ['a French short name dropped', src25, J25, withFile('fr', (k) => { delete k[cP.ar]; })],
+      ['an Arabic word in a Hindi short name', src25, J25, withFile('hi', (k) => { k[c0.ar] = String(k[c0.ar]) + ' ' + c0.ar; })],
+      ['a Russian short name in Latin letters', src25, J25, withFile('ru', (k) => { k[c0.ar] = 'Geografiya'; })],
+      ['a Chinese short name in two lines', src25, J25, withFile('zh', (k) => { k[c0.ar] = String(k[c0.ar]) + ' ' + String(k[c0.ar]); })],
+      ['the cut lost its short names', src25.replace(/^(\s*var MAPNAMES = )\{.*\};/m, '$1{};'), J25, files25],
+      ['the Arabic short names edited by hand', src25, J25.replace(/(const MAP_SHORT_AR = )\{/, '$1{"x": "y", '), files25],
+      ['the room map names no longer placed by the fitter', src25.replace("fit.place('room', el, whole0, mapShort(shown) || mapShort(whole0));", "void 0;"), J25, files25],
+      ['the one-device names no longer placed by the fitter', src25.replace("uiGlobal.KunuzMapFit.place('solo', g, whole, mapShort(shown) || mapShort(whole));", "void 0;"), J25, files25],
+      ['the short name never used', src25, J25.replace('    if (short && short !== full) tries.push(K.cut(short), bestCut(short, K.budget, width));\n', ''), files25],
+      ['three lines allowed', src25, J25.replace('room: { budget: [140, 140], step: 27,', 'room: { budget: [140, 140, 140], step: 27,'), files25],
+      ['a wider room line', src25, J25.replace('room: { budget: [140, 140], step: 27,', 'room: { budget: [400, 400], step: 27,'), files25],
+      ['the line step lost', src25, J25.replace("      if (i || lift || yNow !== y0) t.setAttribute('y', String(y0 - lift + i * K.step));\n", ''), files25],
+      ['every name shrunk', src25, J25.replace("    if (!lines) { lines = halves(short || full); how = 'shrunk'; }", "    lines = K.cut(full); how = 'shrunk';"), files25],
+      ['the Arabic short names ignored', src25, J25.replace("    place(kind, h, shown, MAP_SHORT_AR[shown], drawn, true);", "    place(kind, h, shown, undefined, drawn, true);"), files25],
+      ['an Arabic name past the foot left there', src25, J25.replace(' && !pastFoot(h, els, drawn, kind)) return;', ') return;'), files25],
+      ['a shrunk name loses words', src25, J25.replace("lines = halves(short || full); how = 'shrunk'; }", "lines = K.cut(short || full).slice(0, K.budget.length); how = 'shrunk'; }"), files25],
+      ['an Arabic name shrunk when the fonts arrive', src25, J25.replace('place(h.kzMapKind, h, h.kzMapFull, h.kzMapShort, undefined, h.kzKeep)', 'place(h.kzMapKind, h, h.kzMapFull, h.kzMapShort)'), files25],
+      ['the Arabic pass run for a translated reader', src25, J25.replace('  if (global.KunuzQuestLang) return;\n', ''), files25],
+      ['a room map name lifted by the map\'s foot', src25, J25.replace("    if (kind !== 'solo') return 0;\n", ''), files25],
+      ['the foot of the map ignored', src25, J25.replace('    const lift = below > 0 ? Math.ceil(below) + 1 : 0;' + String.fromCharCode(10), '    const lift = 0;' + String.fromCharCode(10)), files25],
+      ['the page\'s own line forgotten after a lift', src25, J25.replace("    const y0 = holder.kzYWritten === yNow && typeof holder.kzY0 === 'number' ? holder.kzY0 : yNow;", '    const y0 = yNow;'), files25],
+      ['the direction left to the page', src25, J25.replace("t.style.direction = ARABIC.test(lines[i]) ? 'rtl' : 'ltr'; ", ''), files25],
+      ['an Arabic name with no fitting form shrunk', src25, J25.replace('    place(kind, h, shown, MAP_SHORT_AR[shown], drawn, true);\n', '    place(kind, h, shown, MAP_SHORT_AR[shown], drawn);\n'), files25],
+      ['every Arabic name placed again even when it fits', src25, J25.replace('    if (fits(drawn, K.budget, measurer(els[0])) && !pastFoot(h, els, drawn, kind)) return;\n', ''), files25],
+    ]) { n25++; if ((S === src25 && J === J25 && F === files25) || !check25(S, J, F).length) missed25.push(label); }
+    report('Q25', 'every language has a clean short map name for each of the ' + LR2.CATS.length + ' categories, the cuts give them, and both War maps place a name whole at the page\'s size, else by its short name', f25.concat(missed25.map((m) => 'MUTANT SURVIVED: ' + m)), 'languages=' + (MAPLANGS.length + 1) + ' mutants=' + n25);
   }
   const bad = results.filter((r) => !r.ok);
   console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));

@@ -246,12 +246,12 @@
       "20261022-roomsfix2"
     ]
   },
-  "shellVersion": "20261203-lr-1",
+  "shellVersion": "20261203-lr-2",
   "versions": {
-    "quest-theme/journey.js": "20261203-lr-1",
+    "quest-theme/journey.js": "20261203-lr-2",
     "quest-theme/model.js": "20261113-kfx-1",
     "quest-theme/room-categories.js": "20261202-kr-1",
-    "quest-theme/room-features.js": "20261203-lr-1",
+    "quest-theme/room-features.js": "20261203-lr-2",
     "quest-theme/theme.css": "20261203-lr-1",
     "quest-theme/board-rooms.js": "20261130-album-1",
     "hanna-laha/assets/iap-bridge-v1.js": "20261202-kr-1"

@@ -27,6 +27,46 @@
     if (document.body.classList.contains('journey-room') && journey?.dataset.game === 'hanna' && document.getElementById('root')) { document.body.append(node); return; }
     (document.body.classList.contains('journey-room') ? journey || document.body : journey?.querySelector('main') || document.getElementById('root')?.parentNode || document.body).append(node);
   }
+  // Lang-rest2 1 (2026-12-03, the owner's decision on Claude's advice): in the War room (Island War) the admin card stays
+  // on top and is FOLDED by default: only its title shows, in the reader's language, and a tap on the title opens the card
+  // and folds it again. Folded it is a compact bar (4px under the header, 5px inside) that ends above the War page's map
+  // (the map starts 53px under the header at 390 and 64px at 1366; the bar is 41px), so it covers no part of the map.
+  // Opened it is the card as it was (same margins, same buttons: kick and deduct unchanged). The open state is kept across
+  // the card's repaints. Hanna's and the board's rooms keep their card as it was (the fold applies to the War room only).
+  let foldOpen = false;
+  // each room's card starts folded: the room socket's URL holds the room's code
+  let foldRoom = '';
+  const warRoom = () => document.body.classList.contains('journey-room') && document.querySelector('.journey-app')?.dataset.game === 'harb';
+  function foldStyle() {
+    if (document.getElementById('kfx-fold-style')) return;
+    const css = document.createElement('style'); css.id = 'kfx-fold-style';
+    const card = '.ezik-treasure-theme .journey-app section[data-kfx-controls][data-kfx-fold]';
+    css.textContent = card + ' h2::after{content:none}' +
+      card + ' .kfx-fold-toggle{flex:1;display:flex;align-items:center;gap:12px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}' +
+      card + ' .kfx-fold-toggle::after{content:"";flex:1;height:1px;background:rgba(30,86,160,.25)}' +
+      card + ' .kfx-fold-mark{flex:none;order:2;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}' +
+      card + '[data-kfx-fold=open] .kfx-fold-mark{transform:translateY(2px) rotate(-135deg)}' +
+      card + ' .kfx-fold-toggle:focus-visible{outline:2px solid #1e56a0;outline-offset:2px}' +
+      card + '[data-kfx-fold=closed]{margin-top:4px;padding-top:5px;padding-bottom:5px}' +
+      card + '[data-kfx-fold=closed] h2{margin-bottom:0}' +
+      card + '[data-kfx-fold=closed] .kfx-fold-toggle{min-height:30px}' +
+      card + '[data-kfx-fold=closed]>.j-secondary{display:none}';
+    document.head.append(css);
+  }
+  function fold(card, title) {
+    foldStyle();
+    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'kfx-fold-toggle';
+    const label = document.createElement('span'); label.textContent = title.textContent;
+    const mark = document.createElement('span'); mark.className = 'kfx-fold-mark'; mark.setAttribute('aria-hidden', 'true');
+    toggle.append(label, mark); title.textContent = ''; title.append(toggle);
+    card.id = 'kfx-admin-card'; toggle.setAttribute('aria-controls', card.id);
+    const set = (open) => {
+      foldOpen = open; card.dataset.kfxFold = open ? 'open' : 'closed'; toggle.setAttribute('aria-expanded', String(open));
+      for (const b of Array.from(card.children)) if (b.classList.contains('j-secondary')) b.hidden = !open;
+    };
+    toggle.onclick = () => set(!foldOpen);
+    set(foldOpen);
+  }
   function paintControls() {
     if (controls) controls.remove(); controls = null;
     if (scores) scores.remove(); scores = null;
@@ -55,6 +95,7 @@
     // the body observer below from repainting for a card that is absent on purpose.
     nothingToManage = controls.childElementCount === 1;
     if (nothingToManage) { controls = null; return; }
+    if (warRoom()) fold(controls, title);
     // Native Hanna/Harb hide Journey's main area while keeping its header visible.
     mount(controls);
   }
@@ -136,7 +177,7 @@
         try {
           const message = JSON.parse(event.data);
           if (message.t === 'kfxKicked') { event.stopImmediatePropagation(); kicked(); return; }
-          if (message.t === 'kfxState') { event.stopImmediatePropagation(); activeSocket = this; features = message; paintControls(); return; }
+          if (message.t === 'kfxState') { event.stopImmediatePropagation(); if (foldRoom !== this.url) { foldRoom = this.url; foldOpen = false; } activeSocket = this; features = message; paintControls(); return; }
           if (message.t === 'kfxAck' || message.t === 'kfxError') { event.stopImmediatePropagation(); return; }
           if (message.snapshot) { current = message.snapshot; setTimeout(() => { paintVisual(); paintControls(); }, 0); }
         } catch (_) {}
