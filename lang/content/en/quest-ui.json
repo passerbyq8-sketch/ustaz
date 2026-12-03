@@ -450,8 +450,6 @@
     "quest.ui.s_970f90f79188": "Level «",
     "quest.ui.s_1a10edbec786": "» in your categories has too few questions",
     "quest.ui.s_26ef42472822": "» has too few questions for 'By points' — choose another, choose 'Random', or reset the history.",
-    "quest.ui.s_98d679f208b9": "'By points': the smallest cell is easy, the middle one medium, and the largest hard — a preliminary classification that may be wrong",
-    "quest.ui.s_67c565c47359": "Went dormant",
-    "quest.ui.s_4cff25193058": "Held firm"
+    "quest.ui.s_98d679f208b9": "'By points': the smallest cell is easy, the middle one medium, and the largest hard — a preliminary classification that may be wrong"
   }
 }

@@ -18,6 +18,15 @@
 //   Q7 the no-question-number scans of kunuztest, kunuzboard and kunuznorepeat read every attribute a screen reader speaks
 //   Q8 each of these fixes taken back is caught
 // Kunuz rest 55 (owner decision 8, 2026-12-02):
+// Lang-rest (2026-12-03, order ORDER-LANG-REST-AGENT-2026-12-03):
+//   Q14 the board settings screen draws before the boot attaches the rooms (no read of boardRooms on null; journey.js AST)
+//   Q15 each island name on both War maps (a room's, one device's) shows whole in the reader's language, words whole, in the
+//       maps' line rules, or whole as it came; the overlay cuts name every category as solo play does; quest-i18n.js is the fold
+//   Q16 the room admin card, its questions and the removed player's notice go through the page's translator; every cut
+//       translates the eight words
+//   Q17 each War message says its verb once; en, fa, am say it in all three; pink is the colour in en, fa, am
+//   Q18 a picker name wraps only between words; the shared fitter fits a word wider than its button
+//   Q19 the Tamil dive haul is sekarippu (a collection), never kollai (plunder)
 //   Q9 the board results show the suggestions button for an Arabic and an English reader; the sheet POSTs (stubbed) exactly
 //      type, text, session and appv to /api/feedback, with the device header; each answer is told as what it is
 'use strict';
@@ -591,6 +600,9 @@ async function checkQ9(J) {
   // Cyrillic letter) with digits 0-9, the option letters are A B C D, and the Hanna patterns are English's, placeholders kept.
   {
     const { TABLES } = require('../tools/tr4-quest-i18n.cjs');
+    // lang-rest 2 (2026-12-03): the English cut also holds the names of the pack categories its pack files translate (folded
+    // from lang/content/en/packs); the 19 have no pack files, so those names are not English keys they must hold.
+    const PACK12 = new Set(Object.keys(require('../tools/tr4-quest-i18n.cjs').packNames('en')));
     const cp12 = (a, b) => '[' + String.fromCodePoint(a) + '-' + String.fromCodePoint(b) + ']';
     const ARAB12 = new RegExp(cp12(0x600, 0x6ff)), CYR12 = new RegExp(cp12(0x400, 0x4ff));
     const OWN12 = { ku: ARAB12, ur: ARAB12, ps: ARAB12, ru: CYR12, uz: CYR12, hi: new RegExp(cp12(0x900, 0x97f)), bn: new RegExp(cp12(0x980, 0x9ff)), ta: new RegExp(cp12(0xb80, 0xbff)), zh: new RegExp(cp12(0x3400, 0x9fff)) };
@@ -619,7 +631,7 @@ async function checkQ9(J) {
       const enAll = Object.assign({}, base.en, lineOf('en'));
       for (const L of TABLES) {
         const line = lineOf(L); if (!line) { f.push(L + ' has no display line'); continue; }
-        const all = Object.assign({}, base[L], line), keys = Object.keys(enAll);
+        const all = Object.assign({}, base[L], line), keys = Object.keys(enAll).filter((k) => !PACK12.has(k));
         const miss = keys.filter((k) => !Object.prototype.hasOwnProperty.call(all, k)); if (miss.length) f.push(L + ' lacks ' + miss.length + ' keys English holds');
         const empty = keys.filter((k) => base.en[k] !== '' && enAll[k] && typeof all[k] === 'string' && !all[k].trim()); if (empty.length) f.push(L + ' has ' + empty.length + ' empty values where English has a text');
         const bad = Object.values(all).filter((v) => typeof v === 'string' && v.trim() && !inScript(L, v)); if (bad.length) f.push(L + ' has ' + bad.length + ' values out of its script or with digits other than 0-9');
@@ -671,6 +683,276 @@ async function checkQ9(J) {
       ['the loader removed', src13.replace('<script id="kz-hanna-langs">', '<script>')],
     ]) { n13++; if (H === src13 || !check13(H).length) missed13.push(label); }
     report('Q13', 'Hanna Laha loads the game table of each of the 19 languages, after model.js, from the fixed address, admitted by the CSP', f13.concat(missed13.map((m) => 'MUTANT SURVIVED: ' + m)), 'languages=' + T13.length + ' mutants=' + n13);
+  }
+  // ---------- lang-rest (2026-12-03): one cut of the tables run as it ships, for the checks below ----------
+  const LR = (() => {
+    const { split, languages, fold, packNames, coreNames } = require('../tools/tr4-quest-i18n.cjs');
+    // the interface-language key, assembled as the localizer assembles it: i18nui allows exactly three files to name it
+    const UI_KEY = ['ezik', 'ui', 'lang', 'v1'].join('_');
+    // the cut's localizer in a sandbox; with no body it only builds its table, and KunuzUIText answers as on the page
+    const uiText = (src, L) => {
+      const store = Store(); store.setItem(LR.UI_KEY, L);
+      const ctx = { localStorage: store, document: { body: null, documentElement: { setAttribute() {} }, addEventListener() {}, querySelector: () => null } };
+      ctx.window = ctx; vm.createContext(ctx); vm.runInContext(split(src, L), ctx);
+      return (s) => ctx.KunuzUIText(s);
+    };
+    const editLine = (src, L, fn) => src.split('\n').map((l) => { const m = new RegExp('^(\\s*STRINGS\\.' + L + ' = Object\\.assign\\(STRINGS\\.' + L + ' \\|\\| \\{\\}, )(\\{.*\\})(\\);)$').exec(l); if (!m) return l; const o = JSON.parse(m[2]); fn(o); return m[1] + JSON.stringify(o) + m[3]; }).join('\n');
+    return { split, languages, fold, packNames, coreNames, uiText, editLine, UI_KEY };
+  })();
+
+  // ---------- Q14: lang-rest 1 (2026-12-03), the settings screen is drawn whatever the boot has reached ----------
+  // "Next" tapped right after the bank arrives (a slow network) draws settings() before the boot attaches boardRooms, which
+  // is null until then: on live the screen never came and the start button with it. Read on journey.js's own syntax tree,
+  // every read of boardRooms in settings() is optional (?.) or sits under a test of boardRooms itself. Each guard taken away
+  // is caught.
+  {
+    const parser = require('@babel/parser');
+    const SKIP = { loc: 1, start: 1, end: 1, leadingComments: 1, trailingComments: 1, innerComments: 1, extra: 1 };
+    const check14 = (J) => {
+      let ast; try { ast = parser.parse(J, { sourceType: 'script' }); } catch (e) { return ['journey.js does not parse: ' + e.message]; }
+      let fn = null;
+      (function find(n) {
+        if (!n || typeof n !== 'object' || fn) return;
+        if (n.type === 'FunctionDeclaration' && n.id && n.id.name === 'settings') { fn = n; return; }
+        for (const k in n) { if (SKIP[k]) continue; const v = n[k]; if (Array.isArray(v)) v.forEach(find); else if (v && typeof v.type === 'string') find(v); }
+      })(ast.program);
+      if (!fn) return ['journey.js has no settings()'];
+      const f = [], isRooms = (n) => !!n && n.type === 'Identifier' && n.name === 'boardRooms';
+      let reads = 0;
+      (function walk(n, guarded) {
+        if (!n || typeof n !== 'object') return;
+        if (n.type === 'MemberExpression' && isRooms(n.object)) { reads++; if (!guarded) f.push('settings() reads boardRooms.' + ((n.property && n.property.name) || '?') + ' with no guard (line ' + n.loc.start.line + ')'); }
+        if (n.type === 'OptionalMemberExpression' && isRooms(n.object)) reads++;
+        for (const k in n) {
+          if (SKIP[k]) continue;
+          const v = n[k];
+          const g = guarded || (n.type === 'ConditionalExpression' && k === 'consequent' && isRooms(n.test)) || (n.type === 'LogicalExpression' && n.operator === '&&' && k === 'right' && isRooms(n.left));
+          if (Array.isArray(v)) v.forEach((x) => walk(x, g)); else if (v && typeof v.type === 'string') walk(v, g);
+        }
+      })(fn.body, false);
+      if (reads < 3) f.push('settings() reads boardRooms ' + reads + ' times; the room card and the start button (twice) are expected');
+      return f;
+    };
+    const J14 = read('quest-theme/journey.js'), f14 = check14(J14), missed14 = []; let n14 = 0;
+    for (const [label, a, b] of [
+      ['the start label reads busy on null', '? boardRooms?.busy ?', '? boardRooms.busy ?'],
+      ['the start button state reads busy on null', "game === 'board' && boardRooms?.busy ? 'disabled'", "game === 'board' && boardRooms.busy ? 'disabled'"],
+      ['the room card is asked of null', "(boardRooms ? boardRooms.card() : '')", 'boardRooms.card()'],
+    ]) { n14++; const M = J14.replace(a, b); if (M === J14 || !check14(M).length) missed14.push(label); }
+    report('Q14', 'the board settings screen and its start button are drawn before the boot attaches the rooms (no read of boardRooms on null)', f14.concat(missed14.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n14);
+  }
+
+  // ---------- Q15: lang-rest 2 (2026-12-03), an island name on the War maps is shown whole in the reader's language ----------
+  // Two maps draw island names: a room's (quest-harb.html drawMap: <tspan> lines of <text class="nm"> in <g class="isle">,
+  // cut by the page's nameLines(), 27 apart) and one device's (journey.js islandMap: one <text class="j-map-label"> per line
+  // in <g class="j-map-island">, cut by the Journey's 16-letter word rule, 23 apart). Each line was translated alone, so a name
+  // showed half translated ("Physics" above an Arabic word) or stayed Arabic. For each language cut, every category name
+  // (the bank's 53 and the packs' of the manifest) is drawn the way each map draws it in linkedom and the cut runs as it
+  // ships. A name with a whole translation (the cut's KunuzUIText) shows exactly it, words whole: on the room map cut by the
+  // page's rule up to thirty letters and in three lines past that, on the one-device map in two lines at most (one up to
+  // sixteen letters, else the page's middle cut); a name with none is left as it came, except a one-device name the bank
+  // gave in the reader's language in more than two lines, which is cut to two. Every rewritten line takes the direction of
+  // its script. The overlay cuts (am om en fa) name every bank and pack category as solo play does (core.json and the pack
+  // files), and quest-i18n.js is the fold of its files. Each part taken back is caught.
+  {
+    const { parseHTML } = require('linkedom');
+    const harb = read('quest-harb.html'), J15 = read('quest-theme/journey.js');
+    const nlSrc = (/function nameLines\(nm\)\{[\s\S]*?\n\}/.exec(harb) || [])[0];
+    const jRule = (/const words = name\.split\(' '\); let lines = \[''\]; words\.forEach\(word => \{[^\n]*?\}\);/.exec(J15) || [])[0];
+    const f15base = [];
+    if (!nlSrc) f15base.push('quest-harb.html has no nameLines()');
+    if (!jRule) f15base.push('journey.js islandMap no longer cuts a name by its 16-letter word rule');
+    const nlCtx = {}; vm.createContext(nlCtx);
+    if (nlSrc) vm.runInContext(nlSrc + '\nthis.nameLines = nameLines;', nlCtx);
+    if (jRule) vm.runInContext('this.journeyLines = function (name) { ' + jRule + ' return lines; };', nlCtx);
+    const nameLines = nlCtx.nameLines || ((s) => [s]), journeyLines = nlCtx.journeyLines || ((s) => [s]);
+    const bank = {}; vm.createContext(bank); vm.runInContext(read('quest-data/kunuz-bank-3147.js'), bank);
+    const manifest = read('quest-data/kunuz-packs-manifest.js'), slugs = [...manifest.matchAll(/"slug": "([a-z0-9-]+)"/g)].map((m) => m[1]);
+    const NAMES = bank.DATA.cats.map((c) => c[1]);
+    slugs.forEach((s) => { let reg = null; vm.runInNewContext(read('quest-data/kunuz-pack-' + s + '.js'), { KZV: { register: (x) => { reg = x; } } }); ((reg && reg.cats) || []).forEach((c) => NAMES.push(c.name)); });
+    const htmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
+    const ARABIC = /[؀-ۿ]/;
+    // the expected cut of a whole translation (independent of the localizer's code)
+    const middle = (nm) => { let best = -1; const mid = nm.length / 2; for (let i = 0; i < nm.length; i++) if (nm[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i; return best < 0 ? [nm] : [nm.slice(0, best), nm.slice(best + 1)]; };
+    const roomCut = (nm) => { if (nm.length <= 30) return nameLines(nm); let best = -1; const t = nm.length / 3; for (let i = 0; i < nm.length; i++) if (nm[i] === ' ' && (best < 0 || Math.abs(i - t) < Math.abs(best - t))) best = i; return best < 0 ? [nm] : [nm.slice(0, best)].concat(middle(nm.slice(best + 1))); };
+    const deviceCut = (nm) => (nm.length <= 16 ? [nm] : middle(nm));
+    const dirOf = (el) => (/direction:\s*(ltr|rtl)/.exec(el.getAttribute('style') || '') || [])[1] || '';
+    const run = (src, L, html) => {
+      const document = parseHTML(html).document, store = Store(); store.setItem(LR.UI_KEY, L);
+      const ctx = { document, localStorage: store }; ctx.window = ctx; vm.createContext(ctx);
+      vm.runInContext(LR.split(src, L), ctx); return { document, ctx };
+    };
+    const check15 = (src) => {
+      const f = [], tally = { names: 0, whole: 0, kept: 0, device: 0 };
+      for (const L of LR.languages(src)) {
+        // the room map
+        let r;
+        try { r = run(src, L, '<html><body><div id="war"><svg>' + NAMES.map((n) => '<g class="isle"><text class="nm">' + nameLines(n).map((x, i) => '<tspan x="0" y="' + (40 + i * 27) + '">' + htmlEsc(x) + '</tspan>').join('') + '</text></g>').join('') + '</svg></div></body></html>'); } catch (e) { f.push(L + ': the cut does not run: ' + e.message); continue; }
+        const isles = [...r.document.querySelectorAll('g.isle text.nm')], bad = [];
+        NAMES.forEach((n, i) => {
+          const spans = [...isles[i].childNodes].filter((c) => c.nodeType === 1 && /^tspan$/i.test(c.tagName));
+          const shown = spans.map((s) => s.textContent), whole = r.ctx.KunuzUIText(n);
+          tally.names++;
+          if (whole === n) { if (norm(shown.join(' ')) !== norm(n)) bad.push(i); else tally.kept++; return; }
+          const lines = roomCut(norm(whole));
+          if (shown.length !== lines.length || shown.some((x, j) => norm(x) !== norm(lines[j]))) { bad.push(i); return; }
+          if (spans.some((s, j) => j && Number(s.getAttribute('y')) !== Number(spans[0].getAttribute('y')) + 27 * j)) { bad.push(i); return; }
+          if (dirOf(isles[i]) !== (ARABIC.test(whole) ? 'rtl' : 'ltr')) { bad.push(i); return; }
+          tally.whole++;
+        });
+        if (bad.length) f.push(L + ': room map: ' + bad.length + ' island names not shown whole as their translation (first: category ' + bad[0] + ')');
+        // the one-device map: the Arabic names, and for an overlay cut the names its bank gives (core.json) as the page holds them
+        const core = LR.coreNames(L), sources = NAMES.concat(Object.values(core));
+        let d;
+        try { d = run(src, L, '<html><body><div class="journey-app"><svg class="j-island-map">' + sources.map((n) => '<g class="j-map-island"><text class="j-map-flag" y="13">1</text>' + journeyLines(n).map((x, i) => '<text class="j-map-label" x="95" y="' + (107 + i * 23) + '">' + htmlEsc(x) + '</text>').join('') + '</g>').join('') + '</svg></div></body></html>'); } catch (e) { f.push(L + ': the cut does not run on the one-device map: ' + e.message); continue; }
+        const gs = [...d.document.querySelectorAll('g.j-map-island')], badD = [];
+        sources.forEach((n, i) => {
+          const labels = [...gs[i].childNodes].filter((c) => c.nodeType === 1 && /j-map-label/.test(c.getAttribute('class') || ''));
+          const shown = labels.map((x) => x.textContent), whole = d.ctx.KunuzUIText(n), from = journeyLines(n);
+          const want = whole !== n ? deviceCut(norm(whole)) : from.length <= 2 ? from : deviceCut(norm(n));
+          if (shown.length !== want.length || shown.some((x, j) => norm(x) !== norm(want[j]))) { badD.push(i); return; }
+          if (labels.some((x, j) => j && Number(x.getAttribute('y')) !== 107 + 23 * j)) { badD.push(i); return; }
+          if (labels.some((x) => dirOf(x) !== (ARABIC.test(shown.join(' ')) ? 'rtl' : 'ltr'))) { badD.push(i); return; }
+          tally.device++;
+        });
+        if (badD.length) f.push(L + ': one-device map: ' + badD.length + ' island names not shown whole in two lines at most (first: name ' + badD[0] + ')');
+      }
+      // the four overlay cuts name every bank and pack category as solo play does
+      for (const L of ['am', 'om', 'en', 'fa']) {
+        const tr = LR.uiText(src, L), names = Object.assign({}, LR.packNames(L), LR.coreNames(L));
+        const hanna = JSON.parse(read('lang/content/' + L + '/hanna-ui.json')).keys || {};
+        const miss = Object.keys(names).filter((ar) => !(ar in hanna) && tr(ar) !== names[ar]);
+        if (miss.length) f.push(L + ': ' + miss.length + ' category names differ from the names solo play shows (pack files, core.json)');
+      }
+      return { f, tally };
+    };
+    const src15 = read('quest-i18n.js'), r15 = check15(src15), missed15 = []; let n15 = 0;
+    if (LR.fold(src15) !== src15) r15.f.push('quest-i18n.js is not the fold of its files: run tools/tr4-quest-i18n.cjs');
+    const firstPack = Object.keys(LR.packNames('en'))[0], firstCore = Object.keys(LR.coreNames('en'))[0];
+    for (const [label, S] of [
+      ['each room tspan translated alone again', src15.replace('    if (isleText(n)) { isleName(n); return; }\n', '').replace('var isle = isleOf(n.parentNode); if (isle) { isleName(isle); return; } ', '')],
+      ['each one-device line translated alone again', src15.replace('    if (mapLabel(n)) { mapName(n.parentNode); return; }\n', '').replace(' if (mapLabel(n.parentNode)) { mapName(n.parentNode.parentNode); return; }', '')],
+      ['a long room name kept in two lines', src15.replace('    if (nm.length <= 30) return halves(nm);', '    if (nm.length <= 300) return halves(nm);')],
+      ['a one-device name in more than two lines', src15.replace('  function mapLines(nm) { return nm.length <= 16 ? [nm] : halves(nm); }', '  function mapLines(nm) { return nm.length <= 16 ? [nm] : nm.split(\' \'); }')],
+      ['the direction of a line left to the page', src15.replace("function lineDir(el, line) { if (el.style) el.style.direction = ", "function lineDir(el, line) { if (0) el.style.direction = ")],
+      ['an English pack name dropped', LR.editLine(src15, 'en', (o) => { delete o[firstPack]; })],
+      ['an English bank name back to its long display form', LR.editLine(src15, 'en', (o) => { o[firstCore] = o[firstCore] + ' (gloss)'; })],
+    ]) { n15++; if (S === src15 || !check15(S).f.length) missed15.push(label); }
+    report('Q15', 'every island name on both War maps shows whole in the reader\'s language when its table translates it (words whole, the maps\' line rules), and whole as it came when not', f15base.concat(r15.f, missed15.map((m) => 'MUTANT SURVIVED: ' + m)), 'names=' + NAMES.length + ' checked=' + r15.tally.names + ' whole=' + r15.tally.whole + ' kept=' + r15.tally.kept + ' device=' + r15.tally.device + ' mutants=' + n15);
+  }
+
+  // ---------- Q16: lang-rest 3 (2026-12-03), the room admin card in the reader's language ----------
+  // The card is built in the page (quest-theme/room-features.js), not by the room server. Each of its words goes through
+  // the page's display translator (say(), the cut's KunuzUIText) before a player's or a team's name is joined to it; so do
+  // the remove and deduct questions and the removed player's notice. Every language cut translates the eight words.
+  {
+    const W16 = ['النقاط', 'إدارة الغرفة', 'طرد', 'مشاهد', 'تطرد هذا اللاعب؟', 'خصم نقاط', 'كم نقطة تخصم؟', 'أخرجك صاحب الغرفة'];
+    const check16 = (rf, src) => {
+      const f = [];
+      if (rf.indexOf("const say = (text) => {") < 0 || rf.indexOf("global.KunuzUIText(text)") < 0) f.push('room-features.js has no say() through KunuzUIText');
+      W16.forEach((w, i) => {
+        const lit = "'" + w + "'", all = rf.split(lit).length - 1, said = rf.split('say(' + lit + ')').length - 1;
+        if (!all) f.push('room-features.js lost card word ' + i); else if (all !== said) f.push('card word ' + i + ' is shown untranslated in ' + (all - said) + ' of ' + all + ' places');
+      });
+      for (const L of LR.languages(src)) {
+        const tr = LR.uiText(src, L), miss = W16.filter((w) => { const t = tr(w); return !t || t === w || !String(t).trim(); });
+        if (miss.length) f.push(L + ': ' + miss.length + ' card words have no translation');
+      }
+      return f;
+    };
+    const RF = read('quest-theme/room-features.js'), src16 = read('quest-i18n.js'), f16 = check16(RF, src16), missed16 = []; let n16 = 0;
+    for (const [label, rf, S] of [
+      ['the remove button word shown as written', RF.replace("say('" + W16[2] + "')", "'" + W16[2] + "'"), src16],
+      ['the deduct question shown as written', RF.replace("say('" + W16[6] + "')", "'" + W16[6] + "'"), src16],
+      ['a card word dropped from German', RF, LR.editLine(src16, 'de', (o) => { delete o[W16[1]]; })],
+      ['a card word dropped from English', RF, LR.editLine(src16, 'en', (o) => { delete o[W16[5]]; })],
+    ]) { n16++; if ((rf === RF && S === src16) || !check16(rf, S).length) missed16.push(label); }
+    report('Q16', 'the room admin card, its two questions and the removed player\'s notice are in the reader\'s language in every language', f16.concat(missed16.map((m) => 'MUTANT SURVIVED: ' + m)), 'words=' + W16.length + ' mutants=' + n16);
+  }
+
+  // ---------- Q17: lang-rest 4 (2026-12-03), the War messages say their verb once, and pink is a colour ----------
+  // A War message is <lead verb> <island> <tail> (quest-harb.html, solo and room). The base rows leave the two lead verbs
+  // empty and the tails carry the verb; a cut that fills a lead verb must start the tails of that verb with the dash, or the
+  // verb is said twice (on live: en, fa and am). en, fa and am also say the verb in the third message (held) like Arabic.
+  // The colour «pink» is a colour in en, fa and am (it read "My wird" and the like).
+  {
+    const V = { noQ: ['خمدت', '— نفدت أسئلة فئتها، ولم تتحرّك راية.'] };
+    const harb = read('quest-harb.html');
+    // the three tails as the page writes them (solo lines), read from the page itself
+    const tails = [...harb.matchAll(/"(خمدت|صمدت) <b>"\+nm\+"<\/b> ([^"]+)"/g)].slice(0, 3).map((m) => [m[1], m[2]]);
+    const PINK = { 'وردي': 1, 'ورديّ': 1 }, PINKV = { en: 'Pink', fa: 'صورتی', am: 'ሮዝ' };
+    const check17 = (src) => {
+      const f = [];
+      if (tails.length !== 3) return ['quest-harb.html no longer writes its three War messages as verb, island, tail'];
+      for (const L of LR.languages(src)) {
+        const tr = LR.uiText(src, L);
+        tails.forEach(([verb, tail], i) => {
+          const v = tr(verb), t = String(tr(tail));
+          if (v === verb && L !== 'ar') return; // no row for the verb: the page's Arabic stays (not this check)
+          if (String(v).trim() && !t.trim().startsWith('—')) f.push(L + ': message ' + (i + 1) + ' says its verb twice');
+          if (PINKV[L] && (String(v).trim() || t.trim().startsWith('—'))) f.push(L + ': message ' + (i + 1) + ' does not say its verb after the island once');
+        });
+        if (PINKV[L]) Object.keys(PINK).forEach((k) => { if (tr(k) !== PINKV[L]) f.push(L + ': pink is not the colour'); });
+      }
+      return f;
+    };
+    const src17 = read('quest-i18n.js'), f17 = check17(src17), missed17 = []; let n17 = 0;
+    for (const [label, S] of [
+      ['the English lead verb filled again', LR.editLine(src17, 'en', (o) => { o[tails[0][0]] = 'Went dormant'; })],
+      ['the English held message loses its verb', LR.editLine(src17, 'en', (o) => { o[tails[2][1]] = '— the defender repelled the hit, and no flag moved.'; })],
+      ['Persian pink back to my wird', LR.editLine(src17, 'fa', (o) => { o[Object.keys(PINK)[0]] = 'ورد من'; })],
+      ['Amharic lead verb filled again', LR.editLine(src17, 'am', (o) => { o[tails[1][0]] = 'ጸንቷል'; })],
+    ]) { n17++; if (S === src17 || !check17(S).length) missed17.push(label); }
+    report('Q17', 'each War message says its verb once in every language (en, fa, am in all three), and pink is the colour in en, fa, am', f17.concat(missed17.map((m) => 'MUTANT SURVIVED: ' + m)), 'messages=' + tails.length + ' mutants=' + n17);
+  }
+
+  // ---------- Q18: lang-rest 5 (2026-12-03), a category name on the picker never breaks inside a word ----------
+  // The picker (journey.js categories() and quizCategories(), on the board, War, test, dive and Hanna pages) cut names
+  // anywhere (theme.css overflow-wrap:anywhere): 80 cuts on the board, 252 on Hanna on live. The rule now keeps words
+  // whole and journey.js fits a name whose longest word is wider than its button (floor 8px, then half of each gap, floor
+  // 7px) a frame after any change, on resize and when the fonts arrive; Hanna's own list keeps its page's fitter.
+  {
+    const css = read('quest-theme/theme.css'), J = read('quest-theme/journey.js');
+    const RULE = /\.ezik-treasure-theme \.j-cat-pick b\{([^}]*)\}/;
+    const check18 = (c, j) => {
+      const f = [], r = (RULE.exec(c) || [])[1];
+      if (r === undefined) f.push('theme.css has no picker name rule');
+      else if (!/overflow-wrap:normal/.test(r) || !/word-break:normal/.test(r) || /anywhere|break-all/.test(r)) f.push('the picker name rule lets a word break');
+      if (/\.j-cat-pick b\{[^}]*overflow-wrap:anywhere/.test(c)) f.push('a picker rule still breaks words anywhere');
+      ['function fitPickNames() {', "doc.querySelectorAll('.j-category-picker .j-cat-pick b')", "if (name.closest('.j-hanna-list')) return;", "global.addEventListener('resize', schedulePickFit);",
+        "doc.fonts.ready.then(schedulePickFit", ".observe(doc.documentElement, { childList: true, subtree: true, characterData: true });", 'floor = 8;', 'floor = 7; shrink();', "name.style.marginInline = -gap / 2 + 'px'; room += gap;"].forEach((m) => { if (j.indexOf(m) < 0) f.push('the picker fitter lost: ' + m.slice(0, 60)); });
+      return f;
+    };
+    const f18 = check18(css, J), missed18 = []; let n18 = 0;
+    for (const [label, c, j] of [
+      ['the rule breaks words anywhere again', css.replace('.j-cat-pick b{font:700 15px/1.45 var(--k-display);overflow-wrap:normal;word-break:normal}', '.j-cat-pick b{font:700 15px/1.45 var(--k-display);overflow-wrap:anywhere}'), J],
+      ['the fitter gone', css, J.replace('function fitPickNames() {', 'function fitPickNamesOff() {')],
+      ['no fit on resize', css, J.replace("global.addEventListener('resize', schedulePickFit);", '')],
+      ['a full gap taken', css, J.replace("name.style.marginInline = -gap / 2 + 'px'; room += gap;", "name.style.marginInline = -gap + 'px'; room += 2 * gap;")],
+    ]) { n18++; if ((c === css && j === J) || !check18(c, j).length) missed18.push(label); }
+    report('Q18', 'a category name on the picker wraps only between words and a word wider than its button is fitted, on every picker page', f18.concat(missed18.map((m) => 'MUTANT SURVIVED: ' + m)), 'mutants=' + n18);
+  }
+
+  // ---------- Q19: lang-rest 6 (2026-12-03), the Tamil dive haul is a collection, not plunder ----------
+  // The Tamil word for the diver's haul was kollai (plunder, robbery loot) in eight texts and both tail templates; it is
+  // sekarippu (a collection) in every form. The old word appears nowhere in the tables or their Tamil sources.
+  {
+    const OLD = 'கொள்ளை', NEW = 'சேகரிப்ப';
+    const FILES19 = ['quest-i18n.js', 'quest-i18n/ta.js', 'lang/content/ta/quest-ui.json', 'lang/content/ta/quest-ui-extra.json', 'lang/content/ta/hanna-ui.json'];
+    const check19 = (T) => {
+      const f = [];
+      FILES19.forEach((p) => { const n = T[p].split(OLD).length - 1; if (n) f.push(p + ' still says plunder (' + n + ')'); });
+      const shown = T['quest-i18n/ta.js'].split(NEW).length - 1;
+      if (shown < 20) f.push('quest-i18n/ta.js says the new word ' + shown + ' times (20 expected: every place the old one was)');
+      return f;
+    };
+    const T19 = {}; FILES19.forEach((p) => { T19[p] = read(p); });
+    const f19 = check19(T19), missed19 = []; let n19 = 0;
+    for (const [label, p] of [['the old word back in the Tamil cut', 'quest-i18n/ta.js'], ['the old word back in the Tamil source', 'lang/content/ta/quest-ui.json']]) {
+      n19++; const M = Object.assign({}, T19); M[p] = T19[p].replace(NEW + 'ு', OLD); if (M[p] === T19[p] || !check19(M).length) missed19.push(label);
+    }
+    report('Q19', 'the Tamil dive haul reads sekarippu (a collection) everywhere, never kollai (plunder)', f19.concat(missed19.map((m) => 'MUTANT SURVIVED: ' + m)), 'files=' + FILES19.length + ' mutants=' + n19);
   }
   const bad = results.filter((r) => !r.ok);
   console.log('SUMMARY ' + (results.length - bad.length) + '/' + results.length + ' pass' + (bad.length ? ' FAILED: ' + bad.map((r) => r.id).join(',') : ''));

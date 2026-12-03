@@ -129,7 +129,8 @@
 .ezik-treasure-theme .j-cat-pick .j-mount{padding:4px;transform:rotate(0deg);transition:transform .18s}
 .ezik-treasure-theme .j-cat-pick .j-perf{width:84px;height:96px}
 .ezik-treasure-theme .j-cat-pick .j-face>svg{width:56px;height:56px}
-.ezik-treasure-theme .j-cat-pick b{font:700 15px/1.45 var(--k-display);overflow-wrap:anywhere}
+/* Lang-rest 5 (2026-12-03): a picker name wraps only between words (was overflow-wrap:anywhere, cut mid-word); journey.js fits a word wider than its button */
+.ezik-treasure-theme .j-cat-pick b{font:700 15px/1.45 var(--k-display);overflow-wrap:normal;word-break:normal}
 .ezik-treasure-theme .j-cat-pick small{font:600 13px/1.4 var(--k-display);color:#3f6388}
 .ezik-treasure-theme .j-cat-pick[aria-pressed=true] .j-mount{background:#16324f;transform:rotate(-1.2deg)}
 .ezik-treasure-theme .j-cat-pick[aria-pressed=true]:nth-child(even) .j-mount{transform:rotate(1.1deg)}

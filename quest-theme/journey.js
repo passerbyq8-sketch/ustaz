@@ -115,7 +115,7 @@
   const app = document.createElement('div'); app.className = 'journey-app'; app.dataset.game = game;
   document.body.classList.add('ezik-treasure-theme'); document.body.append(app);
   const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.content = '#3a78be';
-  const OFFLINE_VERSION = '20261202-kr-1';
+  const OFFLINE_VERSION = '20261203-lr-1';
   const THEME_VERSION = OFFLINE_VERSION;
   const IAP_HOST_RESUME_KEY = 'kunuz_iap_host_resume_v1';
   const IAP_EXPIRED_NOTICE_KEY = 'kunuz_iap_expired_notice_v1';
@@ -184,7 +184,7 @@
       if ((hasRooms || game === 'test') && M.offlineReady) {
         // These two entry pages version their new screens independently. Cache
         // them after the first worker takes control, including a first visit.
-        const screenAssets = ['theme.css?v=20261201-uilib-1', 'journey.js?v=20261202-kr-1', 'model.js?v=20261113-kfx-1', 'room-features.js?v=20261202-kr-1', 'icons.js?v=20261202-kr-1', 'assets/kufam-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/kufam-latin-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-latin-wght-normal.woff2?v=20261130-album-1'];
+        const screenAssets = ['theme.css?v=20261203-lr-1', 'journey.js?v=20261203-lr-1', 'model.js?v=20261113-kfx-1', 'room-features.js?v=20261203-lr-1', 'icons.js?v=20261202-kr-1', 'assets/kufam-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/kufam-latin-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-arabic-wght-normal.woff2?v=20261130-album-1', 'assets/markazi-text-latin-wght-normal.woff2?v=20261130-album-1'];
         if (game === 'board') screenAssets.push('board-rooms.js?v=20261130-album-1');
         if (navigator.serviceWorker.controller) await Promise.all(screenAssets.map(async file => {
           const response = await fetch('/quest-theme/' + file);
@@ -397,9 +397,12 @@
     const s = M.settings, min = limits[game][0], max = limits[game][1];
     const roomMode = hasRooms && s.room;
     const difficulty = game === 'board' ? [['points', 'حسب النقاط'], ['mixed', 'مختلطة']] : [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب'], ['mixed', 'مختلط']];
+    // Lang-rest 1 (2026-12-03): this screen can be drawn before the boot attaches boardRooms (the attach near the end of the boot), when "next" is tapped
+    // right after the bank arrives on a slow network. Until then the room card is empty and the start button is drawn as usual;
+    // a start tapped meanwhile waits for the boot (pendingStartupAction). It read boardRooms.busy on null and the screen never came.
     return '<h1 class="j-heading">جهّزوا فريقكم</h1><p class="j-lead">الأسماء والألوان والرموز لكم… وبعدها تبدأ المغامرة.</p>' +
       (hasRooms && (game !== 'board' || s.room) ? '<div class="j-room-entry-change">' + button('تغيير طريقة اللعب', 'change-play-mode', 'j-secondary') + '</div>' : '') +
-      (roomMode ? game === 'board' ? boardRooms.card() : roomCard() : '') +
+      (roomMode ? game === 'board' ? (boardRooms ? boardRooms.card() : '') : roomCard() : '') +
       '<section class="j-form-card"><h2>الفرق</h2>' + M.teams.map((t, i) => '<div class="j-team-row">' + button(sym(t.symbol), 'color', 'j-team-swatch', 'data-team="' + i + '" data-color="' + t.c + '" aria-label="تغيير لون ورمز ' + esc(t.n) + '"') + '<input class="j-input" data-team-name="' + i + '" aria-label="اسم الفريق ' + ar(i + 1) + '" value="' + esc(t.n) + '" maxlength="80">' + button('×', 'remove-team', 'j-icon-btn', 'data-team="' + i + '" aria-label="حذف الفريق"' + (M.teams.length <= min ? ' disabled' : '')) + '</div>').join('') +
       button('إضافة فريق', 'add-team', 'j-secondary', M.teams.length >= max ? 'disabled' : '') + (min === 1 ? '<p class="j-note">اللعب الفردي متاح.</p>' : '') + '</section>' +
       '<section class="j-form-card"><h2>الإعدادات</h2><label class="j-field">الخيارات</label>' + chips([['shown', 'ظاهرة'], ['hidden', 'مخفية']], s.options, 'options') +
@@ -410,7 +413,7 @@
       (game === 'ghaws' ? '<label class="j-field">حد العمق</label>' + chips([5, 7, 10, 15, 20, 30].map(n => [n, ar(n)]), s.cap, 'cap') : '') +
       (game === 'harb' ? '<label class="j-field">رصيد توزيع الرايات بحسب جزر الفريق</label>' + chips([[1, ar(1)], [2, ar(2)], [3, ar(3)], ['custom', 'مخصص']], s.customFlags ? 'custom' : s.flags, 'flags') + (s.customFlags ? '<label class="j-field" for="j-flags">رصيد الرايات لكل فريق</label><input id="j-flags" class="j-input" data-input="customFlagsValue" type="number" min="2" max="60" value="' + (Number.isFinite(s.customFlagsValue) ? s.customFlagsValue : '') + '">' : '') + '<p class="j-note">لكل جزيرة راية حارس، وتوزعون رصيدكم كيف ما تبون.</p><label class="j-field" for="j-shots">أسئلة الهجوم</label><input id="j-shots" class="j-input" data-input="shots" type="number" min="1" max="10" value="' + (Number.isFinite(s.shots) ? s.shots : '') + '"><label class="j-field">شرط الفوز</label>' + chips([[2, 'بحران'], [9, 'الأرخبيل كله']], s.win, 'win') : '') +
       '</section>' +
-      (M.error ? '<div class="j-error" role="alert">' + esc(M.error) + '</div>' : '') + '<div class="j-actions">' + button(game === 'board' && roomMode ? boardRooms.busy ? 'نفتح الغرفة…' : 'إنشاء الغرفة' : 'ابدأ اللعب', 'start', 'j-btn', game === 'board' && boardRooms.busy ? 'disabled' : '') + '</div>' +
+      (M.error ? '<div class="j-error" role="alert">' + esc(M.error) + '</div>' : '') + '<div class="j-actions">' + button(game === 'board' && roomMode ? boardRooms?.busy ? 'نفتح الغرفة…' : 'إنشاء الغرفة' : 'ابدأ اللعب', 'start', 'j-btn', game === 'board' && boardRooms?.busy ? 'disabled' : '') + '</div>' +
       (roomMode && M.roomStartError ? '<p class="j-error j-room-flow-start-error" role="alert">' + M.roomStartError + '</p>' : '');
   }
   function roomCard() {
@@ -2007,4 +2010,43 @@
     } catch (error) { M.error = error.message; setStage('error', 1); }
   }
   boot();
+})(window);
+// Lang-rest 5 (2026-12-03): a category name on the picker (categories() and quizCategories(): .j-category-picker .j-cat-pick
+// b) never breaks inside a word, in any language, on every page that shows it (board, War, test, dive, Hanna). The method of
+// the boards (lang-voice 57-b, kz-board-name-fit): theme.css keeps words whole; a name whose longest word is wider than its
+// button shrinks just enough (floor 8px), then may use half of the gap on each side of its button (floor 7px), so two
+// neighbours never meet. Runs a frame after any change under the app (after the page's translator), on resize and when the
+// fonts arrive. Hanna's own list (.j-hanna-list) keeps the fitter of its page. Layout unchanged.
+(function (global) {
+  'use strict';
+  const doc = global.document;
+  if (!doc || typeof global.MutationObserver !== 'function' || typeof global.requestAnimationFrame !== 'function') return;
+  let frame = 0;
+  function fitPickNames() {
+    frame = 0;
+    doc.querySelectorAll('.j-category-picker .j-cat-pick b').forEach((name) => {
+      if (name.closest('.j-hanna-list')) return;
+      name.style.fontSize = ''; name.style.marginInline = '';
+      const box = name.parentElement, boxStyle = global.getComputedStyle(box);
+      let room = box.clientWidth - (parseFloat(boxStyle.paddingLeft) || 0) - (parseFloat(boxStyle.paddingRight) || 0), floor = 8;
+      let size = parseFloat(global.getComputedStyle(name).fontSize);
+      const shrink = () => {
+        for (let step = 0; step < 14 && room > 0 && name.scrollWidth > room + .5 && size > floor; step++) {
+          size = Math.max(floor, Math.min(size - .5, Math.floor(size * room / name.scrollWidth * 2) / 2));
+          name.style.fontSize = size + 'px';
+        }
+      };
+      shrink();
+      const gap = parseFloat(global.getComputedStyle(box.parentElement).columnGap) || 0;
+      if (name.scrollWidth > room + .5 && gap > 0) { name.style.marginInline = -gap / 2 + 'px'; room += gap; floor = 7; shrink(); }
+    });
+  }
+  function schedulePickFit() { if (!frame) frame = global.requestAnimationFrame(fitPickNames); }
+  global.addEventListener('resize', schedulePickFit);
+  if (doc.fonts) {
+    if (doc.fonts.ready) doc.fonts.ready.then(schedulePickFit, () => {});
+    if (doc.fonts.addEventListener) doc.fonts.addEventListener('loadingdone', schedulePickFit);
+  }
+  new global.MutationObserver(() => { if (doc.querySelector('.j-category-picker .j-cat-pick')) schedulePickFit(); })
+    .observe(doc.documentElement, { childList: true, subtree: true, characterData: true });
 })(window);

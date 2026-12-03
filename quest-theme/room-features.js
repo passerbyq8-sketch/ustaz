@@ -14,6 +14,11 @@
     }
     return nativeFetch(input, init);
   };
+  // Lang-rest 3 (2026-12-03): the admin card, its two questions and the removed player's notice in the reader's language.
+  // The card is built here (no room-server text); each word goes through the page's display translator (KunuzUIText,
+  // quest-i18n/<lang>.js; an Arabic reader loads no table and keeps the word as written) before a player's or a team's
+  // name is joined to it, so a name is never translated. Hanna's card sits outside the translator's roots, hence here.
+  const say = (text) => { try { return typeof global.KunuzUIText === 'function' ? global.KunuzUIText(text) : text; } catch (_) { return text; } };
   let current = null, visualKey = '', visualNode = null, loading = null, controls = null, scores = null, activeSocket = null, features = null, nothingToManage = false;
   function mount(node) {
     const journey = document.querySelector('.journey-app');
@@ -28,21 +33,21 @@
     if (!features || activeSocket?.readyState !== 1) return;
     if (current?.teams?.some(team => typeof team.score === 'number')) {
       scores = document.createElement('section'); scores.className = 'j-form-card'; scores.dataset.kfxScores = 'true';
-      scores.setAttribute('aria-label', 'النقاط'); scores.setAttribute('aria-live', 'polite');
+      scores.setAttribute('aria-label', say('النقاط')); scores.setAttribute('aria-live', 'polite');
       // Owner decision 11 (2026-12-01): 0-9 for every reader (a translated reader had ar-KW digits here).
       for (const team of current.teams) { const row = document.createElement('p'); row.textContent = (team.name || team.n || '') + ' · ' + String(Number(team.score || 0)); scores.append(row); }
       mount(scores);
     }
     if (!features.host) return;
     controls = document.createElement('section'); controls.className = 'j-form-card'; controls.dataset.kfxControls = 'true';
-    controls.setAttribute('aria-label', 'إدارة الغرفة');
-    const title = document.createElement('h2'); title.textContent = 'إدارة الغرفة'; controls.append(title);
+    controls.setAttribute('aria-label', say('إدارة الغرفة'));
+    const title = document.createElement('h2'); title.textContent = say('إدارة الغرفة'); controls.append(title);
     const add = (label, action) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'j-secondary'; b.textContent = label; b.onclick = action; controls.append(b); };
-    for (const member of features.members || []) add('طرد — ' + (member.name || 'مشاهد'), () => {
-      if (global.confirm('تطرد هذا اللاعب؟')) activeSocket.send(JSON.stringify({ t: 'kfxKick', target: member.id }));
+    for (const member of features.members || []) add(say('طرد') + ' — ' + (member.name || say('مشاهد')), () => {
+      if (global.confirm(say('تطرد هذا اللاعب؟'))) activeSocket.send(JSON.stringify({ t: 'kfxKick', target: member.id }));
     });
-    if (features.deduct) for (const [slot, team] of (current?.teams || []).entries()) add('خصم نقاط — ' + (team.name || team.n || ''), () => {
-      const input = global.prompt('كم نقطة تخصم؟'); if (input === null) return;
+    if (features.deduct) for (const [slot, team] of (current?.teams || []).entries()) add(say('خصم نقاط') + ' — ' + (team.name || team.n || ''), () => {
+      const input = global.prompt(say('كم نقطة تخصم؟')); if (input === null) return;
       const amount = Number(input.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x6f0))); // Arabic-Indic and Persian digits typed
       if (Number.isSafeInteger(amount) && amount > 0 && amount <= 1000000) activeSocket.send(JSON.stringify({ t: 'kfxDeduct', slot, amount }));
     });
@@ -54,7 +59,7 @@
     mount(controls);
   }
   function kicked() {
-    try { sessionStorage.setItem('kunuz_kicked_notice', 'أخرجك صاحب الغرفة'); } catch (_) {}
+    try { sessionStorage.setItem('kunuz_kicked_notice', say('أخرجك صاحب الغرفة')); } catch (_) {}
     location.replace('/quest.html');
   }
   function script(src) { return new Promise((resolve, reject) => { const el = document.createElement('script'); el.src = src; el.onload = resolve; el.onerror = reject; document.head.append(el); }); }

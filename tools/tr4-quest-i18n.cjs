@@ -7,9 +7,14 @@
 //      whole display line from the files: quest-ui.json through the manifest (lang/content/quest-ui-keys-ar.json),
 //      then quest-ui-extra.json (Arabic-keyed entries the manifest does not hold), then hanna-ui.json (keys and
 //      patterns). The line is written again on each run, after the last display line when new. am om en fa as before.
+//   1c. (lang-rest 2, 2026-12-03) folds into each line of OVERLAY the names of the pack categories that the reader's pack
+//      files translate (lang/content/<lang>/packs/kunuz-pack-<slug>.json cats), keyed by the Arabic name of the same
+//      category in quest-data/kunuz-pack-<slug>.js and cleaned as tr4-loader's overlayPack cleans them, so a pack name
+//      that arrives in Arabic (a room, the War map) shows the name solo play shows. The names of the bank's own
+//      categories likewise (lang/content/<lang>/core.json cats). hanna-ui.json still wins a clash.
 //   2. writes quest-i18n/<code>.js for every language of ROWS but Arabic
 // Usage: node tools/tr4-quest-i18n.cjs        (kunuzqa checks that the files on disk equal split())
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const OVERLAY = ['am', 'om', 'en', 'fa'];
 const TABLES = ['bn', 'de', 'es', 'fr', 'ha', 'hi', 'id', 'ku', 'ms', 'ps', 'pt', 'ru', 'so', 'sw', 'ta', 'tr', 'ur', 'uz', 'zh'];
@@ -39,6 +44,33 @@ function split(src, code) {
     return new RegExp('^\\s*(STRINGS|LOC)\\.' + code + ' = ').test(l) ? l : null;
   }).filter((l) => l !== null).join('\n');
 }
+// the reader's pack category names, Arabic name -> its name (lang-rest 2)
+function cleanName(name) { return String(name).replace(/[<>&"'`]/g, (c) => (c === "'" ? '\u2019' : '')); }
+function packNames(lang) {
+  const dir = path.join(ROOT, 'lang/content', lang, 'packs'), out = {};
+  if (!fs.existsSync(dir)) return out;
+  for (const f of fs.readdirSync(dir).filter((x) => /^kunuz-pack-[a-z0-9-]+\.json$/.test(x)).sort()) {
+    const src = path.join(ROOT, 'quest-data', f.replace(/\.json$/, '.js'));
+    if (!fs.existsSync(src)) continue;
+    let reg = null; vm.runInNewContext(fs.readFileSync(src, 'utf8'), { KZV: { register: (x) => { reg = x; } } });
+    const ar = {}; ((reg && reg.cats) || []).forEach((c) => { if (c && c.id && typeof c.name === 'string') ar[c.id] = c.name; });
+    const tr = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    (tr.cats || []).forEach((c) => { if (c && ar[c.id] && typeof c.name === 'string' && c.name.trim()) out[ar[c.id]] = cleanName(c.name); });
+  }
+  return out;
+}
+// the reader's names of the bank's own categories, Arabic name -> the name solo play shows (lang/content/<lang>/core.json
+// cats, which tr4-loader puts into DATA.cats as they are), folded over the display translation so a name that arrives in
+// Arabic (a room, the War map) reads as solo play reads it, in the same words as the room's other text (room-text.json).
+// Only markup characters are dropped; none of the four files holds one (lang-rest 2)
+function coreNames(lang) {
+  const file = path.join(ROOT, 'lang/content', lang, 'core.json'), out = {};
+  if (!fs.existsSync(file)) return out;
+  const bank = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'quest-data/kunuz-bank-3147.js'), 'utf8'), bank);
+  const cats = JSON.parse(fs.readFileSync(file, 'utf8')).cats || {};
+  ((bank.DATA && bank.DATA.cats) || []).forEach((c) => { if (typeof cats[c[0]] === 'string' && cats[c[0]].trim()) out[c[1]] = String(cats[c[0]]).replace(/[<>&"`]/g, ''); });
+  return out;
+}
 function fold(src) {
   const patterns = {};
   for (const lang of OVERLAY) {
@@ -47,7 +79,7 @@ function fold(src) {
     const h = JSON.parse(fs.readFileSync(file, 'utf8'));
     const lines = src.split('\n'), i = line(src, new RegExp('^\\s*STRINGS\\.' + lang + ' = Object\\.assign\\('));
     const m = /^(\s*STRINGS\.[a-z]{2} = Object\.assign\(STRINGS\.[a-z]{2} \|\| \{\}, )(\{.*\})(\);.*)$/.exec(lines[i]);
-    lines[i] = m[1] + JSON.stringify(Object.assign(JSON.parse(m[2]), h.keys)) + m[3];
+    lines[i] = m[1] + JSON.stringify(Object.assign(JSON.parse(m[2]), packNames(lang), coreNames(lang), h.keys)) + m[3];
     src = lines.join('\n');
     patterns[lang] = h.patterns || [];
   }
@@ -85,4 +117,4 @@ function run() {
   console.log(JSON.stringify(sizes));
 }
 if (require.main === module) run();
-module.exports = { split, languages, fold, TABLES };
+module.exports = { split, languages, fold, packNames, coreNames, TABLES };

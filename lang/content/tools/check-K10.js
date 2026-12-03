@@ -15,8 +15,11 @@ const OTHER_DIGITS = new RegExp([[0x660, 0x669], [0x6f0, 0x6f9], [0x966, 0x96f],
 const BRANDS = 'QR|iPhone|Android|WhatsApp|JavaScript';
 const KEEP_LATIN = { zh: new RegExp('Ezik|Hanna|Laha|' + BRANDS, 'g'), ru: new RegExp('Ezik|' + BRANDS, 'g'), uz: new RegExp('Ezik|' + BRANDS, 'g') };
 // The two Harb lead words every base row leaves empty on purpose (the verb follows the island name in quest-harb.html);
-// a table of TABLES leaves them out, so the base row's empty value stands.
+// a table of TABLES leaves them out, so the base row's empty value stands. Lang-rest 4 (2026-12-03): en, fa and am too; their
+// lines filled them while their message tails also start with the verb, so the verb was said twice (om's tails start with the
+// dash, so om keeps its lead words).
 const HOLD_EMPTY = ['quest.ui.s_67c565c47359', 'quest.ui.s_4cff25193058'];
+const LEAD_IN_TAIL = TABLES.concat(['en', 'fa', 'am']);
 const SORANI_NOT = new RegExp('[' + String.fromCodePoint(0x643, 0x64a, 0x629) + ']', 'u');
 function tableScript(lang, value) {
   if (OTHER_DIGITS.test(value)) return false;
@@ -52,7 +55,7 @@ for (const lang of langs) {
   if (!fs.existsSync(file)) { fail(`${lang}: file missing`); continue; }
   const data = read(file);
   if (data.schema !== 'ezik-tr4/1' || data.lang !== lang || data.tag !== 'machine') fail(`${lang}: metadata`);
-  const expected = Object.keys(manifest.keys).filter(k => manifest.keys[k].required.includes(TABLES.includes(lang) ? 'en' : lang) && !(TABLES.includes(lang) && HOLD_EMPTY.includes(k)));
+  const expected = Object.keys(manifest.keys).filter(k => manifest.keys[k].required.includes(TABLES.includes(lang) ? 'en' : lang) && !(LEAD_IN_TAIL.includes(lang) && HOLD_EMPTY.includes(k)));
   const actual = Object.keys(data.keys);
   if (!partial && actual.length !== expected.length) fail(`${lang}: ${actual.length}/${expected.length} keys`);
   for (const key of actual) {
