@@ -95,8 +95,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     RP.REQUEST_PLAN_MS.fast === BW.BW2_RETRIEVAL_MS_DEFAULT && RP.REQUEST_PLAN_MS.standard === 4500 && RP.REQUEST_PLAN_MAX_TOKENS === 700);
   {
     const names = [...new Set((source.match(/\benv\.([A-Z_0-9]+)/g) || []).map((m) => m.slice(4)))].sort();
-    ok('A7 lib/request-plan.js reads three environment names and no other: the switch, the model word, the deployment kind',
-      same(names, ['REQUEST_PLAN_MODEL', 'REQUEST_PLAN_V1', 'VERCEL_ENV']) && !/process\.env\.[A-Z]/.test(source), names);
+    ok('A7 lib/request-plan.js reads four environment names and no other: the switch, the model word, the deployment kind, and (ORDER BRAIN-D B1, rule D1) the setting of the "case" key',
+      same(names, ['BRAIND_D1', 'REQUEST_PLAN_MODEL', 'REQUEST_PLAN_V1', 'VERCEL_ENV']) && !/process\.env\.[A-Z]/.test(source), names);
     const imports = (source.match(/^import .* from '([^']+)';/gm) || []).map((line) => /from '([^']+)'/.exec(line)[1]).sort();
     // (ORDER A-TAKHRIJ, 2026-11-13: a fifth import, the takhrij's own reader of a question -- a sentence the takhrij answers is never the
     // server's to answer as worldly, rows TW1 to TW4. It is still driven without the handler: lib/takhrij.js imports nothing of api/.)
@@ -220,7 +220,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       planned.state === 'plan' && planned.plan.parts.length === 1 && planned.model === 'x-standard' && planned.choice === 'standard' && planned.reason === ''
       && Number.isFinite(planned.ms) && planned.ms >= 0 && Number.isFinite(planned.startedAt) && planned.endedAt >= planned.startedAt, planned);
     ok('E2 the model is shown the reading\'s own instructions and the latest message, under a fixed output cap',
-      seen.length === 1 && seen[0].system === RP.REQUEST_PLAN_SYSTEM && seen[0].user === 'Latest message:\n' + b21.q && seen[0].maxTokens === 700 && seen[0].model === 'x-standard');
+      seen.length === 1 && seen[0].system === RP.requestPlanSystem() /* ORDER BRAIN-D B1, rule D1: the instructions as sent */ && seen[0].user === 'Latest message:\n' + b21.q && seen[0].maxTokens === 700 && seen[0].model === 'x-standard');
     const failed = await run(async () => { throw new Error('529'); });
     const junk = await run(async () => 'RELIGIOUS');
     const loose = await run(async () => JSON.stringify({ parts: [{ name: 'x', q: 'ما حكم الربا في القروض البنكية؟', kind: 'ruling' }] }));
@@ -1299,7 +1299,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const u = String(url);
         // every outbound call, as what was asked of whom: the reading's own apart, so that two configurations can be compared without it
         // (`store:` is the limiter's own counter store, keyed by the device of the request: not a source and not a model)
-        calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === RP.REQUEST_PLAN_SYSTEM ? 'reading:' : 'call:')) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
+        calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === RP.requestPlanSystem() /* ORDER BRAIN-D B1, rule D1: the instructions as sent */ ? 'reading:' : 'call:')) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
         if (u.startsWith(FC.FATWA_BASE)) {
           const pathname = new URL(u).pathname;
           if (init && init.method === 'GET' && ['/api/v1/health', '/api/v1/scholars'].includes(pathname)) return jsonResponse(u, {}, 503);
@@ -1308,7 +1308,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         }
         if (u.includes('api.anthropic.com')) {
           const b = JSON.parse(init.body);
-          if (b.system === RP.REQUEST_PLAN_SYSTEM) {
+          if (b.system === RP.requestPlanSystem() /* ORDER BRAIN-D B1, rule D1: the instructions as sent */) {
             counts.reading += 1; order.push('reading'); readingModel = b.model; readingBody = b;
             return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           }

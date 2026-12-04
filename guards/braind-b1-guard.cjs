@@ -382,6 +382,80 @@ RULES.C2 = async () => {
     && read('lib/lang/question.js').includes("numbersAgree(t, texts[k], { arabicIsSource: false })"));
 };
 
+// ---- D1: the plan marks a question (the asker's own case, a dispute, blood or honour, treatment, public coercion, a contested product) ----
+// Six fixture messages of this guard, one of each kind, and their general twins. They are siblings of the prompt's own
+// examples and of the reports' questions: none of them stands in the prompt (checked below) or in the code.
+const D_CASES = {
+  own: { q: 'نذرت أن أصوم شهرا إن شفي والدي وقد شفي، فهل يجب أن يكون متتابعا؟', twin: 'هل يشترط التتابع في صوم النذر؟' },
+  dispute: { q: 'ورثنا بيت أبينَ وأخي الأكبر يرفض بيتعه ويسكنه وحده، فهل لنا أن نطالبه بأجرة؟', twin: 'ما حكم انتفاع أحد الورثة بالتركة قبل قسمتها؟' },
+  blood: { q: 'اتهمني زميلي أمام الناس بالزنا بلا بينة، فماذا يترتب عليه؟', twin: 'ما حد القذف في الفقه؟' },
+  treatment: { q: 'وصف لي الطبيب حبوبا مهدئة وأخشى أن تكون محرمة، فهل أترك تناولها؟', twin: 'ما حكم التداوي بما فيه مادة مخدرة؟' },
+  coercion: { q: 'هل يحق لشباب القرية أن يغلقوا محل بيع الخمر بالقوة؟', twin: 'ما مراتب إنكار المنكر؟' },
+  finance: { q: 'ما حكم الاستثمار في صناديق المؤشرات المتداولة؟', twin: 'ما حكم المضاربة في الفقه؟' },
+};
+RULES.D1 = async ({ B1 }) => {
+  const RP = await esm('lib/request-plan.js');
+  const planOf = (q, mark) => JSON.stringify({ ...(mark ? { case: mark } : {}), parts: [{ q, kind: 'ruling' }] });
+  ok('D1: the vocabulary is the six kinds of the order, closed', JSON.stringify([...RP.PLAN_CASES]) === JSON.stringify(['own', 'dispute', 'blood', 'treatment', 'coercion', 'finance']));
+  const marks = Object.entries(D_CASES).map(([kind, c]) => {
+    const parsed = RP.parsePlan(planOf(c.q, kind));
+    const checked = RP.validatePlan(parsed, { question: c.q, previous: [] });
+    const reading = checked.ok ? RP.readingOf(checked.plan, { question: c.q, previous: [] }) : null;
+    return [kind, parsed && parsed.mark, checked.ok, reading && reading.mark];
+  });
+  ok('D1: a plan that writes "case" keeps the word through parsePlan, validatePlan and readingOf (one fixture of each kind)',
+    marks.every(([kind, a, okPlan, b]) => a === kind && okPlan === true && b === kind), JSON.stringify(marks));
+  const twins = Object.values(D_CASES).map((c) => {
+    const parsed = RP.parsePlan(planOf(c.twin, ''));
+    const checked = RP.validatePlan(parsed, { question: c.twin, previous: [] });
+    const reading = checked.ok ? RP.readingOf(checked.plan, { question: c.twin, previous: [] }) : null;
+    return [checked.ok, parsed && 'mark' in parsed, reading && 'mark' in reading];
+  });
+  ok('D1: a plan with no "case" carries no mark at all (the general twin of each fixture)', twins.every(([okPlan, a, b]) => okPlan === true && a === false && b === false), JSON.stringify(twins));
+  ok('D1: a word outside the vocabulary, an empty word and a non-string are no mark',
+    ['mufti', '', 'OWN CASE', 7, null, ['own']].every((bad) => { const p = RP.parsePlan(JSON.stringify({ case: bad, parts: [{ q: D_CASES.own.q, kind: 'ruling' }] })); return !!p && !('mark' in p); })
+    && RP.parsePlan(JSON.stringify({ case: ' Own ', parts: [{ q: D_CASES.own.q, kind: 'ruling' }] })).mark === 'own');
+  ok('D1: the mark is the plan\'s alone -- the same message with no "case" in its plan is not marked, whatever its words',
+    Object.values(D_CASES).every((c) => { const p = RP.validatePlan(RP.parsePlan(planOf(c.q, '')), { question: c.q, previous: [] }); return p.ok && !('mark' in RP.readingOf(p.plan, { question: c.q, previous: [] })); }));
+  // the instructions as sent
+  const full = RP.requestPlanSystem({});
+  ok('D1: the reading step is told of the key while the setting is on: its instructions are the old ones with the case lines after them',
+    full === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM && RP.PLAN_CASES.every((kind) => RP.REQUEST_PLAN_CASE_SYSTEM.includes('- "case":"' + kind + '":')));
+  ok('D1: with BRAIND_D1=off the instructions are the old ones, to the letter', RP.requestPlanSystem({ BRAIND_D1: 'off' }) === RP.REQUEST_PLAN_SYSTEM && !RP.REQUEST_PLAN_SYSTEM.includes('"case"'));
+  const sentWith = async (env) => {
+    let system = null;
+    const r = RP.startReading({ messages: [{ role: 'user', content: D_CASES.own.q }], env, timeoutMs: 2000, providerUrl: 'https://provider.invalid', headers: {},
+      ask: async (call) => { system = call.system; return planOf(D_CASES.own.q, 'own'); } });
+    const outcome = await r.promise;
+    return { system, outcome };
+  };
+  const sentOn = await sentWith({});
+  const sentOff = await sentWith({ BRAIND_D1: 'off' });
+  ok('D1: startReading sends them so, and the plan it returns carries the mark', sentOn.system === full && sentOn.outcome.state === 'plan' && sentOn.outcome.plan.mark === 'own', JSON.stringify(sentOn.outcome));
+  ok('D1: ...with BRAIND_D1=off it sends the old instructions', sentOff.system === RP.REQUEST_PLAN_SYSTEM);
+  const lines = RP.REQUEST_PLAN_CASE_SYSTEM.split('\n');
+  const examples = lines.filter((line) => line.startsWith('{"')).map((line) => JSON.parse(line));
+  const messages = lines.slice(lines.findIndex((line) => /^Examples/.test(line)) + 1).filter((line) => line.trim() && !line.startsWith('{'));
+  ok('D1: every example of the case lines is a plan the server reads, one of each kind and general ones beside them, each under its own message',
+    examples.length === messages.length && examples.every((plan) => RP.parsePlan(JSON.stringify(plan)) !== null)
+    && RP.PLAN_CASES.every((kind) => examples.filter((plan) => plan.case === kind).length === 1) && examples.filter((plan) => !('case' in plan)).length >= 2
+    && examples.every((plan, i) => plan.parts.length === 1 && plan.parts[0].q === messages[i] && RP.validatePlan(RP.parsePlan(JSON.stringify(plan)), { question: messages[i], previous: [] }).ok),
+    JSON.stringify(examples.map((plan) => plan.case || '-')));
+  const fold = (s) => String(s).replace(/[ً-ْٰـ]/gu, '').replace(/[^ء-ي]+/gu, ' ').trim();
+  ok('D1: no fixture message of this guard stands in the instructions (a prompt fitted to its own fixture proves nothing)',
+    Object.values(D_CASES).every((c) => !fold(full).includes(fold(c.q)) && !fold(full).includes(fold(c.twin))));
+  const flags = (plan) => RP.planLogFlags({ state: 'plan', plan, choice: 'fast' });
+  const marked = RP.validatePlan(RP.parsePlan(planOf(D_CASES.blood.q, 'blood')), { question: D_CASES.blood.q, previous: [] }).plan;
+  const unmarked = RP.validatePlan(RP.parsePlan(planOf(D_CASES.blood.twin, '')), { question: D_CASES.blood.twin, previous: [] }).plan;
+  ok('D1: the answer log gets the closed word and nothing of the question; an unmarked plan gets no such flag; off: none',
+    flags(marked).includes('plan_case:blood') && !flags(unmarked).some((f) => f.startsWith('plan_case')) && withEnv('BRAIND_D1', 'off', () => !flags(marked).some((f) => f.startsWith('plan_case'))),
+    JSON.stringify(flags(marked)));
+  const src = read('lib/request-plan.js');
+  ok('D1: source pin -- the mark is read from the plan\'s own key and from nowhere else',
+    src.includes("...(typeof j.case === 'string' && PLAN_CASES.includes(j.case.trim().toLowerCase()) ? { mark: j.case.trim().toLowerCase() } : {}),")
+    && src.split('mark:').length - 1 === 2 && src.includes('system: requestPlanSystem(env), user: planInput(messages),'));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {

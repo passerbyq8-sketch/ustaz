@@ -177,7 +177,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   // (ORDER BRAIN-B-R3 items 7 and 6, and item 7's correction of part D) the judge's instructions without the line each of those items added
   const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')).join('\n');
   function kindOf(b) {
-    if (b.system === RPMOD.REQUEST_PLAN_SYSTEM) return 'reading';
+    if (b.system === RPMOD.requestPlanSystem() /* ORDER BRAIN-D B1, rule D1: the instructions as sent */) return 'reading';
     if (b.system === FS.FRONT_SORTER_SYSTEM) return 'sorter';
     if (b.system === BW.BW2_JUDGE_SYSTEM) return 'judge';
     return b.stream ? 'stream' : b.tools ? 'round' : 'write';
