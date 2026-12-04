@@ -32,6 +32,138 @@ void read; void oneLine; void count; void driveTurn;
 
 const RULES = {};
 
+// ---- rule P0A: no bare narration -----------------------------------------------------------------------------------------
+// STAND-INS: the rows, the writer's words and the library's answers below are hand-written. The library stand-in answers a
+// lookup with one hand-written chain of transmission in a book of the takhrij ladder (or with nothing).
+RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
+  const M = 'من نفس عن مؤمن كربة من كرب الدنيا نفس الله عنه كربة من كرب يوم القيامة';
+  const M2 = 'من صام رمضان ثم أتبعه ستا من شوال كان كصيام الدهر';
+  const fatwa = (text, n) => ({ kind: 'fatwa', title: 'فضل تفريج الكرب', url: 'https://offline.invalid/b2/p0a-' + n, publisher: 'جهة الفتوى', text });
+  const ROW_PLAIN = 'تفريج الكرب عن المسلمين من أجل القربات، وقد قال النبي صلى الله عليه وسلم: «' + M + '»، فليحرص المسلم على ذلك.';
+  const ROW_CREDIT = 'تفريج الكرب عن المسلمين من أجل القربات، وقد قال النبي صلى الله عليه وسلم: «' + M + '» رواه مسلم، فليحرص المسلم على ذلك.';
+  const WRITER = 'تفريج الكرب عن المسلمين من أجل القربات [[1]]. وقد قال النبي صلى الله عليه وسلم: «' + M + '» [[1]].';
+  const Q = 'ما فضل تفريج الكرب عن الناس؟';
+  const SUNAN = LAD.TAKHRIJ_LADDER.find((r) => !r.shaykh && !r.grader && r.n === 10);
+  const GRADER = LAD.TAKHRIJ_LADDER.find((r) => r.grader && r.n === 25);
+  const ISNAD = 'حدثنا فلان قال حدثنا فلان عن فلان أن رسول الله صلى الله عليه وسلم قال: ';
+  let lookups = 0;
+  const lib = (kind) => async (matns, options) => {
+    lookups += 1;
+    const ids = options && Array.isArray(options.bookIds) ? options.bookIds : [];
+    return matns.map((m) => {
+      const row = kind === 'collector' ? SUNAN : kind === 'grader-only' ? GRADER : null;
+      const hit = row && ids.includes(row.ids[0]) ? [[row.ids[0], ISNAD + String(m).trim()]] : [];
+      return { matn: m, subjectIds: hit.map((h) => h[0]), atoms: hit.map((h) => h[1]) };
+    });
+  };
+  const drive = async (rows, writer, kind, env = {}, question = Q) => {
+    lookups = 0;
+    const run = await driveTurn({ question, rows, writer, env, takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...env }, lookup: lib(kind) }) });
+    return { text: oneLine(run.text), units: run.units, lookups };
+  };
+  const OFF = { BRAIND2_P0A: 'off' };
+  const LEAD = B2.B2_ROW_COLLECTOR_LEAD;
+  const has = (text, piece) => TK.foldArabic(text).includes(TK.foldArabic(piece));
+  ok('the ladder still has the two stand-in books (a Sunan collector, a grader)', !!SUNAN && !!GRADER, JSON.stringify({ sunan: !!SUNAN, grader: !!GRADER }));
+
+  // 1. no row and no library names a collector: the sentence is held
+  const bareOn = await drive([fatwa(ROW_PLAIN, 1)], WRITER, 'silent');
+  const bareOff = await drive([fatwa(ROW_PLAIN, 1)], WRITER, 'silent', OFF);
+  ok('a narration no row and no library credits is not released (the sentence is held, reason unsupported_matn)',
+    !has(bareOn.text, M) && bareOn.units.some((u) => u.status === 'held' && /UnsupportedMatn/i.test(String(u.statusReason || ''))) && !bareOn.text.includes(LEAD), bareOn.text);
+  ok('BRAIND2_P0A=off: the same narration goes out bare, as at the end of batch 1', has(bareOff.text, M) && !UNITS.unitNamesCollector(bareOff.text), bareOff.text);
+  ok('the first sentence, which carries no narration, is released both ways', has(bareOn.text, 'من أجل القربات') && has(bareOff.text, 'من أجل القربات'));
+
+  // 2. the cited row itself names the collector: said as that row's word
+  const rowOn = await drive([fatwa(ROW_CREDIT, 2)], WRITER, 'silent');
+  const rowOff = await drive([fatwa(ROW_CREDIT, 2)], WRITER, 'silent', OFF);
+  ok('the collector the cited row names is written after the narration as the row\'s word', rowOn.text.includes('«' + M + '» (' + LEAD + 'مسلم)'), rowOn.text);
+  ok('BRAIND2_P0A=off: the row\'s word is not written and the narration goes out bare', has(rowOff.text, M) && !rowOff.text.includes(LEAD), rowOff.text);
+  ok('the rule makes no library call of its own (the same lookups on and off)', rowOn.lookups === rowOff.lookups && bareOn.lookups === bareOff.lookups,
+    JSON.stringify({ rowOn: rowOn.lookups, rowOff: rowOff.lookups, bareOn: bareOn.lookups, bareOff: bareOff.lookups }));
+
+  // 3. the library confirmed a collector: its own parentheses stand, and the row's word is not added
+  const libOn = await drive([fatwa(ROW_CREDIT, 3)], WRITER, 'collector');
+  const libOff = await drive([fatwa(ROW_CREDIT, 3)], WRITER, 'collector', OFF);
+  ok('a narration the library credits keeps the library\'s parentheses and takes no row word', has(libOn.text, M) && has(libOn.text, SUNAN.display) && !libOn.text.includes(LEAD), libOn.text);
+  ok('the rule changes nothing of an answer the library credits (on = off)', libOn.text === libOff.text, libOn.text + ' | ' + libOff.text);
+
+  // 4. only a grader's book carries it and states no ruling (batch 1 rule B2 writes no parentheses): held, not released bare
+  const graderOn = await drive([fatwa(ROW_PLAIN, 4)], WRITER, 'grader-only');
+  const graderOff = await drive([fatwa(ROW_PLAIN, 4)], WRITER, 'grader-only', OFF);
+  ok('a narration only a grader\'s book carries, with no collector named, is not released bare', !has(graderOn.text, M) || UNITS.unitNamesCollector(graderOn.text), graderOn.text);
+  ok('BRAIND2_P0A=off: batch 1 behaviour for the grader-only narration is unchanged', has(graderOff.text, M), graderOff.text);
+
+  // 5. the question asks about that very narration: answered with what the rows say of it, untouched
+  const ASKED_Q = 'ما صحة حديث «' + M + '»؟';
+  const ASKED_ROW = fatwa('سئل عن حديث «' + M + '» فأجاب: هذا حديث صحيح، وهو أصل في التعاون على الخير.', 5);
+  const ASKED_WRITER = 'حديث «' + M + '» قال عنه المفتي: هذا حديث صحيح، وهو أصل في التعاون على الخير [[1]].';
+  const askedOn = await drive([ASKED_ROW], ASKED_WRITER, 'silent', {}, ASKED_Q);
+  const askedOff = await drive([ASKED_ROW], ASKED_WRITER, 'silent', OFF, ASKED_Q);
+  ok('the narration the question asks about is not touched (on = off)', askedOn.text === askedOff.text && !askedOn.text.includes(LEAD), askedOn.text + ' | ' + askedOff.text);
+
+  // 6. two narrations in one sentence, each credited by the row: each takes its own words, in its own place
+  const TWO_ROW = fatwa('تفريج الكرب من أجل القربات، قال النبي صلى الله عليه وسلم: «' + M + '» رواه مسلم، وقال: «' + M2 + '» رواه مسلم.', 6);
+  const TWO_WRITER = 'تفريج الكرب من أجل القربات [[1]]. قال النبي صلى الله عليه وسلم: «' + M + '»، وقال: «' + M2 + '» [[1]].';
+  const twoOn = await drive([TWO_ROW], TWO_WRITER, 'silent');
+  ok('two narrations of one sentence each take the row\'s word after their own quotation',
+    twoOn.text.includes('«' + M + '» (' + LEAD + 'مسلم)') && twoOn.text.includes('«' + M2 + '» (' + LEAD + 'مسلم)') && count(twoOn.text, LEAD) === 2, twoOn.text);
+
+  // 7. the readings, alone
+  const names = (row, matn = M2) => UNITS.rowCollectorsFor(row, matn).join('+');
+  const READ = [
+    ['a credit after the narration', '«' + M2 + '» رواه الإمام أحمد في مسنده وأبو داود والترمذي وقال: حسن.', 'أحمد+أبو داود+الترمذي'],
+    ['a grader named after the collector is no collector', 'قال صلى الله عليه وسلم : "' + M2 + '" رواه أبو داود وصححه البخاري . وكون ذلك', 'أبو داود'],
+    ['a collector\'s other work is not his collection', '«' + M2 + '» أخرجه البخاري في الأدب المفرد.', ''],
+    ['page references between two names', '«' + M2 + '» . أخرجه البخاري (فتح الباري 3 / 262) ومسلم (2 / 680) من حديث أبي هريرة.', 'البخاري+مسلم'],
+    ['a credit that introduces the narration', 'فقد روى البخاري وغيره «' + M2 + '» بم تحصل', 'البخاري'],
+    ['agreed upon', '«' + M2 + '» متفق عليه.', 'البخاري+مسلم'],
+    ['agreed upon among the jurists is no credit', '«' + M2 + '» وهذا متفق عليه بين العلماء.', ''],
+    ['in the two Sahihs', 'ثبت في الصحيحين عن أبي أيوب أن النبي صلى الله عليه وسلم قال: «' + M2 + '».', 'البخاري+مسلم'],
+    ['in one Sahih, by name', 'لما في صحيح مسلم أن النبي صلى الله عليه وسلم قال: «' + M2 + '».', 'مسلم'],
+    ['an imam named as a jurist is no collector', 'ذهب الإمام مالك إلى المنع لقوله: «' + M2 + '» وهذا ظاهر.', ''],
+    ['the credit of the narration before it', '«قولوا خيرا تغنموا» رواه الترمذي، وقال صلى الله عليه وسلم: «' + M2 + '».', ''],
+    ['the credit of the narration after it', '«' + M2 + '»، وروى مسلم عن جابر أن النبي قال: «قولوا خيرا تغنموا».', ''],
+    ['no credit at all', 'وقد قال النبي صلى الله عليه وسلم: «' + M2 + '»، فينبغي الحرص عليه.', ''],
+  ];
+  const readBad = READ.filter(([, row, want]) => names(row) !== want).map(([id, row]) => id + ' -> ' + names(row));
+  ok('the collectors a row names are read beside the narration only (' + READ.length + ' hand-written rows)', readBad.length === 0, readBad.join(' ; '));
+  const BARE = [
+    ['the library\'s parentheses', 'قال النبي صلى الله عليه وسلم: «' + M2 + '» (مسلم).', 0],
+    ['the library\'s parentheses with a grade', 'قال النبي صلى الله عليه وسلم: «' + M2 + '» (الترمذي · صحيح).', 0],
+    ['this rule\'s own words', 'قال النبي صلى الله عليه وسلم: «' + M2 + '» (' + LEAD + 'مسلم).', 0],
+    ['the writer\'s credit in words', 'قال النبي صلى الله عليه وسلم: «' + M2 + '» رواه مسلم.', 0],
+    ['said not to be established', 'وأما حديث «' + M2 + '» (' + LAD.NOT_RAISED + ') فلا يحتج به.', 0],
+    ['a quoted narration with nothing after it', 'وقد قال النبي صلى الله عليه وسلم: «' + M2 + '».', 1],
+    ['a narration without quotation marks', 'وقد قال النبي صلى الله عليه وسلم: ' + M2 + '.', 1],
+    ['a Muslim is not the collector Muslim', 'ينبغي لكل مسلم أن يحرص، وقد قال النبي صلى الله عليه وسلم: «' + M2 + '».', 1],
+    ['parentheses of ordinary words', 'قال النبي صلى الله عليه وسلم: «' + M2 + '» (وهذا عام في كل مسلم).', 1],
+    ['a quotation under the library\'s short-quote floor', 'قال النبي صلى الله عليه وسلم: «الدين النصيحة».', 0],
+    ['a verse is no narration', 'قال الله لنبيه صلى الله عليه وسلم: ﴿خذ العفو وأمر بالعرف وأعرض عن الجاهلين﴾ وإن هذا من الجاهلين.', 0],
+    ['a Companion\'s saying is not ascribed to the Prophet', 'قال ابن عباس رضي الله عنهما: «الوضوء مما يخرج وليس مما يدخل في الجوف».', 0],
+    ['a sentence with no narration', 'ذهب جمهور الفقهاء إلى استحباب صيام ست من شوال.', 0],
+  ];
+  const bareBad = BARE.filter(([, unit, want]) => UNITS.bareNarrationsOf(unit, '').length !== want).map(([id, unit]) => id + ' -> ' + UNITS.bareNarrationsOf(unit, '').length);
+  ok('a narration left with no collector is read in the unit, outside its quotations (' + BARE.length + ' hand-written units)', bareBad.length === 0, bareBad.join(' ; '));
+  ok('the asked narration is never read as bare', UNITS.bareNarrationsOf('وقد قال النبي صلى الله عليه وسلم: «' + M2 + '».', M2).length === 0);
+
+  // 8. the wording, and the seats
+  ok('the row\'s word names the source as the one who credits, and says no grade',
+    B2.b2RowCollectorWords(['الترمذي']) === LEAD + 'الترمذي' && B2.b2RowCollectorWords(['أبو داود', 'الترمذي']) === LEAD + 'أبي داود والترمذي'
+    && B2.b2RowCollectorWords([]) === '' && B2.b2RowCollectorWords(null) === '');
+  const units = read('lib/bw2-units.js');
+  const turnFile = read('lib/before-writing-v2.js');
+  ok('the rule sits once in the release check, behind its own switch, and the turn hands the switches in',
+    count(units, 'if (b2 && b2.P0A) {') === 1 && count(turnFile, 'b2: b2Switches(env),') === 1);
+  ok('the readings take the unit, the asked narration and the row -- never the question',
+    /export function bareNarrationsOf\(text, askedMatn = ''\)/.test(units) && /export function rowCollectorsFor\(rowText, matn\)/.test(units)
+    && /export function unitNamesCollector\(text\)/.test(units));
+  ok('no file under lib/lang/ names the rule or its wording', !fs.readdirSync(path.join(REPO, 'lib/lang')).some((f) => {
+    const p = path.join(REPO, 'lib/lang', f);
+    return fs.statSync(p).isFile() && (fs.readFileSync(p, 'utf8').includes('P0A') || fs.readFileSync(p, 'utf8').includes(LEAD.trim()));
+  }));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {

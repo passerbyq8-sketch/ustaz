@@ -468,14 +468,19 @@ RULES.B2 = async () => {
   // 7. a whole turn: the unit that quotes the narration is released, with the collector and without the tag
   const ROW = { kind: 'fatwa', title: 'فضل طلب العلم', publisher: 'جهة الفتوى', text: 'طلب العلم الشرعي من أفضل القربات، وقد حث العلماء على الإقبال عليه والصبر على تحصيله.' };
   const WRITER = 'طلب العلم الشرعي من أفضل القربات، وقد حث العلماء على الإقبال عليه [[1]].\n\nوقد قال رسول الله صلى الله عليه وسلم: «' + M1 + '» [[1]].';
-  const turn = (spec, sw) => driveTurn({ question: 'ما فضل طلب العلم؟', rows: [ROW], writer: WRITER, env: { BRAIND_B2: sw },
+  const turn = (spec, sw, more = {}) => driveTurn({ question: 'ما فضل طلب العلم؟', rows: [ROW], writer: WRITER, env: { BRAIND_B2: sw, ...more },
     takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', BRAIND_B2: sw }, lookup: lib(spec, []) }) });
   const tOn = await turn(lowerOnly, 'on'); const tOff = await turn(lowerOnly, 'off');
   ok('B2 turn: the unit is released with (collector) and no tag', tOn.held.length === 0 && tOn.released.length === 2 && tOn.text.includes(M1) && tOn.text.includes('(' + SUNAN.display + ')') && !tOn.text.includes(TAG), ascii(tOn.text.slice(-200)));
   ok('B2 turn: ...with BRAIND_B2=off the same unit carries the tag, as before', tOff.held.length === 0 && tOff.text.includes('(' + SUNAN.display + ' · ' + TAG + ')'), ascii(tOff.text.slice(-200)));
-  const tBare = await turn(graderOnly, 'on');
-  ok('B2 turn: a narration the library carried with no outlet and no ruling is released as written (no hole, no tag)', tBare.held.length === 0 && tBare.released.length === 2 && tBare.text.includes(M1) && !tBare.text.includes(TAG), ascii(tBare.text.slice(-200)));
-  ok('B2 turn: nothing left the machine', tOn.net.fetch === 0 && tOff.net.fetch === 0 && tBare.net.fetch === 0);
+  // ORDER BRAIN-D B2, rule P0A narrows this ONE case of rule B2 (the order, P0a: "This narrows batch 1 rule B2 and nothing else of it"): a narration
+  // left with no collector named is no longer released. The first check proves rule B2 as batch 1 built it, with batch 2's rule off; the second
+  // proves the narrowing with batch 2's rule on, its default (the rule itself is proved in guards/braind-b2-guard.cjs).
+  const tBare = await turn(graderOnly, 'on', { BRAIND2_P0A: 'off' });
+  ok('B2 turn: a narration the library carried with no outlet and no ruling is released as written (no hole, no tag) -- batch 2 rule P0A off', tBare.held.length === 0 && tBare.released.length === 2 && tBare.text.includes(M1) && !tBare.text.includes(TAG), ascii(tBare.text.slice(-200)));
+  const tBareNarrowed = await turn(graderOnly, 'on');
+  ok('B2 turn: ...and with batch 2 rule P0A on that one sentence is held: no narration leaves with no collector named, and still no tag', tBareNarrowed.held.length === 1 && tBareNarrowed.released.length === 1 && !tBareNarrowed.text.includes(M1) && !tBareNarrowed.text.includes(TAG), ascii(tBareNarrowed.text.slice(-200)));
+  ok('B2 turn: nothing left the machine', tOn.net.fetch === 0 && tOff.net.fetch === 0 && tBare.net.fetch === 0 && tBareNarrowed.net.fetch === 0);
 
   // 8. the switch and the source
   ok('B2 switch: the rule is listed and on by default', B1M.B1_RULES.includes('B2') && B1M.b1RuleOn('B2', {}) === true && B1M.b1RuleOn('B2', { BRAIND_B2: 'off' }) === false);

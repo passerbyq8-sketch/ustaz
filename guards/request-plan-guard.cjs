@@ -2742,7 +2742,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         question: reading.question, messages: [...c.prev.flatMap((turn) => [{ role: 'user', content: turn }, { role: 'assistant', content: 'PREVIOUS-ANSWER.' }]), { role: 'user', content: c.q }],
         mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
         providerUrl: 'https://provider.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '',
-        takhrijWired: false, cards: null, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, runtime: 'STORED_FIQH',
+        // ORDER BRAIN-D B2, rule P0A (a narration no one credits is held) is off here: the capture's turns were recorded with no library pass wired, and
+        // what this gate proves of them is the plan's reading, frame for frame. The rule is proved both ways in guards/braind-b2-guard.cjs.
+        takhrijWired: false, cards: null, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', BRAIND2_P0A: 'off' }, runtime: 'STORED_FIQH',
         continueWhenNotCovered: true, deps, reading: none ? null : reading, pregather,
       });
       const delivered = sentOf(target);
