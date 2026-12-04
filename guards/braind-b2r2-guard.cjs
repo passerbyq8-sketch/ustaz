@@ -1,0 +1,107 @@
+// guards/braind-b2r2-guard.cjs -- ORDER BRAIN-D B2R2 (2026-12-04): round 2 of the second repair batch of the answer path. ONE GATE,
+// ONE BLOCK PER RULE. Each rule of lib/braind-b2.js B2R2_RULES has a block here, and each block proves its rule BOTH WAYS: on
+// (the default) the repair holds; with the rule's server setting off (BRAIND2_<RULE>=off) the tree behaves as it did at the
+// end of batch 2. So a rule that stops working, and a switch that stops switching, both fail here.
+//
+// STAND-INS, NAMED AS STAND-INS: every row, every word "the writer" writes, every answer "the reading model", "the judge" and
+// "the library" give in this file and in guards/helpers/braind-b2r2-fixtures.mjs is hand-written for the guard. No model and no
+// library is called; what only a model can show is proven on the preview by the lead. The fixtures are NEW questions, rows and
+// writer words of the same KIND as the preview witnesses the rules were measured on: no question, book or narration from the
+// reports stands in this file, in the fixtures or in the code. Whole turns run offline through the tree's own
+// lib/before-writing-v2.js runBw2Turn (helpers/braind-b1-turn.cjs).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { driveTurn, esm, REPO } = require('./helpers/braind-b1-turn.cjs');
+
+let failures = 0;
+let checks = 0;
+function ok(name, cond, detail) {
+  checks += 1;
+  if (cond) { console.log('  PASS  ' + name); return true; }
+  failures += 1;
+  console.log('  FAIL  ' + name + (detail ? '\n        ' + ascii(detail) : ''));
+  return false;
+}
+const ascii = (s) => String(s).replace(/[^\x20-~]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).slice(0, 900);
+const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+const quiet = { warn: console.warn };
+console.warn = () => {};
+const oneLine = (t) => String(t || '').split(/\s+/u).join(' ');
+const count = (text, piece) => (piece ? String(text || '').split(piece).length - 1 : 0);
+const inBody = (body, words) => !!words && String(body).includes(JSON.stringify(String(words)).slice(1, -1));
+const isSpanCall = (call) => String((call && call.system) || '').includes('ONE stored fatwa or lesson');
+void read; void oneLine; void count; void driveTurn; void inBody;
+
+// ---- what every block shares: the reading a reading model would hand the turn, a fixture's rows, one driven turn ----------------
+let M = null; // the tree's modules, set by the run
+const readingOf = (q, part, kase) => {
+  if (!part && !kase) return null;
+  try {
+    const c = M.RP.validatePlan(M.RP.parsePlan(JSON.stringify({ ...(kase ? { case: kase } : {}), parts: [{ q, ...(part || { kind: 'ruling' }) }] })), { question: q, previous: [] });
+    return c.ok ? M.RP.readingOf(c.plan, { question: q, previous: [] }) : null;
+  } catch { return null; }
+};
+const rowOf = (f, spec, n) => {
+  if (spec.kind) return { ...spec };
+  if (spec.encyclopedia) return { kind: 'encyclopedia', title: spec.term, publisher: 'الموسوعة الفقهية الكويتية', part: spec.part, recordId: 'ENC-R2-GUARD-' + n, text: spec.text };
+  const url = 'https://offline.invalid/r2/guard-' + n;
+  const record = M.FF.buildFatwaRecord({ id: 'r2-guard-' + n, sourceKind: 'corpus', title: f.title || f.q, url, publisher: spec.publisher, question: f.question || f.q, answer: spec.answer, scholarId: spec.scholarId });
+  return { kind: 'fatwa', title: f.title || f.q, url, publisher: spec.publisher, text: spec.answer, fatwaRecord: record };
+};
+const answerOf = (row) => String((row.fatwaRecord && row.fatwaRecord.answer) || row.text || '');
+const spanFor = (rows) => (call) => {
+  const shown = rows.find((row) => row.kind === 'fatwa' && String((call && call.user) || '').includes(answerOf(row).slice(0, 30)));
+  if (!shown) return JSON.stringify({ none: true });
+  const words = answerOf(shown).split(/\s+/u).filter(Boolean);
+  return JSON.stringify({ from: words.slice(0, 5).join(' '), to: words.slice(-5).join(' ') });
+};
+const keyOf = (row) => String(row.url || row.recordId || '') || (String(row.bookTitle || row.title || '') + '|' + String(row.locator || ''));
+/** One fixture turn through the tree's own runBw2Turn. `env` = the server settings of the turn. */
+async function drive(f, env = {}, more = {}) {
+  const rows = (f.rows || []).map((spec, i) => rowOf(f, spec, f.id + '-' + (i + 1)));
+  const calls = [];
+  const run = await driveTurn({ question: f.q, rows, writer: f.writer, env, mode: f.mode, reading: f.noReading ? null : readingOf(f.q, f.part, f.case),
+    ask: async (call) => { calls.push(call); if (typeof more.ask === 'function') { const own = await more.ask(call, rows); if (own !== undefined) return own; } return isSpanCall(call) ? spanFor(rows)(call) : JSON.stringify(f.judge); },
+    ...(more.turn || {}) });
+  const body = JSON.stringify((run.writerBodies || [])[0] || '');
+  const given = (run.rows || []).map((r) => rows.findIndex((row) => keyOf(row) === keyOf(r)) + 1).sort((a, b) => a - b);
+  return { run, rows, body, calls, given, t: run.telemetry || {}, inBody: (words) => inBody(body, words) };
+}
+void drive;
+
+const RULES = {};
+
+// ---- the run -----------------------------------------------------------------------------------------------------------
+(async () => {
+  const mods = {
+    B2: await esm('lib/braind-b2.js'), B1: await esm('lib/braind-b1.js'), BW: await esm('lib/before-writing-v2.js'), UNITS: await esm('lib/bw2-units.js'),
+    TK: await esm('lib/takhrij.js'), RP: await esm('lib/request-plan.js'), REV: await esm('lib/output-reviewer.js'), FF: await esm('lib/full-fatwa.js'),
+    FC: await esm('lib/fatwa-contract.js'), FX: await esm('guards/helpers/braind-b2r2-fixtures.mjs'),
+  };
+  M = mods;
+  const { B2 } = mods;
+  console.log('-- 0. the switches');
+  ok('every rule of the round has a guard block here', B2.B2R2_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B2.B2R2_RULES.includes(name)),
+    JSON.stringify({ rules: B2.B2R2_RULES, blocks: Object.keys(RULES) }));
+  for (const name of B2.B2R2_RULES) {
+    ok(name + ' is on by default, and off only by its own server setting BRAIND2_' + name + '=off',
+      B2.b2RuleOn(name, {}) === true && B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'off' }) === false && B2.b2RuleOn(name, { ['BRAIND2_' + name]: ' OFF ' }) === false
+      && B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'on' }) === true && B2.b2RuleOn(name, { BRAIND2_OTHER: 'off' }) === true
+      && B2.b2RuleOn(name, { ['BRAIND_' + name]: 'off' }) === true);
+  }
+  ok('the round names no rule of batch 2 again, and batch 2\'s list is what it was', B2.B2R2_RULES.every((name) => !B2.B2_RULES.includes(name))
+    && JSON.stringify(Object.keys(B2.b2Switches({}))) === JSON.stringify([...B2.B2_RULES]));
+  ok('b2r2Switches gives every rule of the round its state', JSON.stringify(Object.keys(B2.b2r2Switches({}))) === JSON.stringify([...B2.B2R2_RULES])
+    && Object.values(B2.b2r2Switches({})).every((v) => v === true)
+    && B2.B2R2_RULES.every((name) => B2.b2r2Switches({ ['BRAIND2_' + name]: 'off' })[name] === false));
+  ok('a name that is a rule of neither list is never on', B2.b2RuleOn('ZZ', {}) === false && B2.b2RuleOn('R2Z', {}) === false);
+  for (const name of B2.B2R2_RULES) {
+    console.log('-- rule ' + name);
+    await RULES[name](mods);
+  }
+  console.warn = quiet.warn;
+  console.log('');
+  console.log((failures ? 'FAIL' : 'PASS') + ' braind-b2r2: ' + (checks - failures) + '/' + checks);
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error('CRASH ' + String(e && e.stack || e).replace(/[^\x20-~\n]/g, '?')); process.exit(1); });

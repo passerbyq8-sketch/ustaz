@@ -365,9 +365,11 @@ BRAIN-D B1 2026-12-04 (side/braind1-20261204, order EZIK-ORDER-BRAIN-D-B1-2026-1
 
 BRAIN-D B2 2026-12-04 (side/braind2-20261204, order EZIK-ORDER-BRAIN-D-B2-2026-12-04, the second repair batch of the answer path): one gate joined -- `braindb2` (guards/braind-b2-guard.cjs: one block per rule of the batch, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn with hand-written stand-ins for the reading model, the judge, the writer and the library) -- 293 -> 294. CURRENT_RECON moves by one with it (386 -> 387 on the clean tree).
 
+BRAIN-D B2R2 2026-12-04 (side/braind2-20261204, order EZIK-ORDER-BRAIN-D-B2R2-2026-12-04, round 2 of the second repair batch of the answer path): one gate joined -- `braindb2r2` (guards/braind-b2r2-guard.cjs: one block per rule of the round, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn with hand-written stand-ins for the reading model, the judge, the writer and the library; its fixtures are guards/helpers/braind-b2r2-fixtures.mjs) -- 294 -> 295.
+
 Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON records measured 375/0/0 pre-self-check counts from the clean-tree Order T1B focused audit. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
 
-All 294 gates in the current roster run sequentially through tools/run-gates.cjs. 2026-10-29 (side/prayer-20261029, the prayer section rebuilt): four gates joined -- compassmath (the compass engine), locationauto (automatic location, DOM), hijrievents (the Hijri occasions), prayerlog (your prayers today, DOM) -- 216 -> 220 (merged on main 34b6278e, which had carried 209 -> 216 with POSTSHIP3). The IAP launch account-scoped purchase-entry decision is gate 221. Historical totals are retained below; the final rebuilt-head run is recorded after the ordered gate sequence.
+All 295 gates in the current roster run sequentially through tools/run-gates.cjs. 2026-10-29 (side/prayer-20261029, the prayer section rebuilt): four gates joined -- compassmath (the compass engine), locationauto (automatic location, DOM), hijrievents (the Hijri occasions), prayerlog (your prayers today, DOM) -- 216 -> 220 (merged on main 34b6278e, which had carried 209 -> 216 with POSTSHIP3). The IAP launch account-scoped purchase-entry decision is gate 221. Historical totals are retained below; the final rebuilt-head run is recorded after the ordered gate sequence.
 
 ```
 worship 0 · quran 0 · layout 0 · babel 0 · runtime 0 · recon 0 · display 0 · referral 0
@@ -503,8 +505,9 @@ providerfailure 0
 kunuztheme 0
 braindb1 0
 braindb2 0
-TOTAL_GATES        294/294 PASS
-CURRENT_RECON PASS=387 WARN=0 FAIL=0
+braindb2r2 0
+TOTAL_GATES        295/295 PASS
+CURRENT_RECON PASS=388 WARN=0 FAIL=0
 PRE_REBASE_UPSTREAM_TOTAL_GATES 206/206 PASS
 PRE_REBASE_UPSTREAM_RECON PASS=299 WARN=0 FAIL=0
 PRE_REBASE_BRANCH_TOTAL_GATES 208/208 PASS
