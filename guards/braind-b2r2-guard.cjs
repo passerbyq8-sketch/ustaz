@@ -63,6 +63,7 @@ async function drive(f, env = {}, more = {}) {
   const calls = [];
   const run = await driveTurn({ question: f.q, rows, writer: f.writer, env, mode: f.mode, reading: f.noReading ? null : readingOf(f.q, f.part, f.case),
     ask: async (call) => { calls.push(call); if (typeof more.ask === 'function') { const own = await more.ask(call, rows); if (own !== undefined) return own; } return isSpanCall(call) ? spanFor(rows)(call) : JSON.stringify(f.judge); },
+    ...(f.takhrij === 'silent' ? { takhrij: (text) => M.TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...env }, lookup: async (matns) => matns.map((m) => ({ matn: m, subjectIds: [], atoms: [] })) }) } : {}),
     ...(more.turn || {}) });
   const body = JSON.stringify((run.writerBodies || [])[0] || '');
   const given = (run.rows || []).map((r) => rows.findIndex((row) => keyOf(row) === keyOf(r)) + 1).sort((a, b) => a - b);
@@ -176,6 +177,143 @@ RULES.R2B = async ({ B2, BW, FF, FX }) => {
   const src = read('lib/before-writing-v2.js');
   ok('the block is asked for in the brief shape by the tier or by the rule, at the one seat that writes it',
     count(src, "const briefBlock = bw2BriefTier(mode) || b2RuleOn('R2B', env);") === 1 && count(src, 'brief: briefBlock') === 2 && count(src, "brief: mode !== 'deep' && mode !== 'scholar'") === 0);
+};
+
+// ---- rule R2C: the general dispute line, and the scholar's offer as the last line ----------------------------------------------------
+// The owner's decision of 4 December (22:33), number 2: «وتراجع المسألة مع أهل العلم لظهور الخلاف فيها» is not written in the scholar
+// tier, and in the brief and detailed tiers only when the answer itself sets out a dispute. STAND-INS: every row and every word
+// "the writer" writes (guards/helpers/braind-b2r2-fixtures.mjs R2C_FIXTURES, R2C_NARRATIONS_FIXTURE).
+RULES.R2C = async ({ B1, REV, FX }) => {
+  const OFF = { BRAIND2_R2C: 'off' };
+  const KH = String(REV.REVIEW_KHILAF_TAIL || '').trim();
+  const OFFER = FX.OFFER_LINE;
+  const fx = (id) => FX.R2C_FIXTURES.find((f) => f.id === id);
+  const afterOffer = (text) => (String(text).includes(OFFER) ? String(text).slice(String(text).indexOf(OFFER) + OFFER.length).trim() : null);
+  const both = async (f) => ({ on: await drive(f), off: await drive(f, OFF) });
+  ok('the fixtures are there, and the offer line opens with the form the scholar tier\'s instruction names', !!KH && FX.R2C_FIXTURES.length >= 8 && OFFER.startsWith(M.B2.B2_SCHOLAR_OFFER_FORM) && M.B2.B2_TIER_SCHOLAR_WRITER.includes(M.B2.B2_SCHOLAR_OFFER_FORM));
+
+  // 1. the scholar tier: the line is never written, the offer is the last line
+  {
+    const { on, off } = await both(fx('scholar-two-views-then-the-offer'));
+    ok('scholar tier, two views set out: the fixture reaches the fault -- with BRAIND2_R2C=off the general line is written, and it stands after the writer\'s offer',
+      off.run.text.includes(KH) && afterOffer(off.run.text) !== null && afterOffer(off.run.text).includes(KH), oneLine(off.run.text).slice(-260));
+    ok('scholar tier: the general dispute line is not written', !on.run.text.includes(KH) && on.t.khilafTrigger === off.t.khilafTrigger && on.t.khilafTrigger !== 'none', JSON.stringify([on.t.khilafTrigger, off.t.khilafTrigger]));
+    ok('scholar tier: the offer is written once, and it is the last line of the answer', count(on.run.text, OFFER) === 1 && afterOffer(on.run.text) === '' && on.run.text.trimEnd().endsWith(OFFER), oneLine(on.run.text).slice(-200));
+    ok('scholar tier: every paragraph of the two views is released above the offer, as without the rule', ['لا يجوز رهن المشاع', 'يصح رهن المشاع من الشريك'].every((w) => on.run.text.includes(w) && on.run.text.indexOf(w) < on.run.text.indexOf(OFFER) && off.run.text.includes(w)));
+    ok('the rule adds no call (the same calls of the reader model and of the writer with it and without it)', on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0);
+  }
+  {
+    const { on, off } = await both(fx('scholar-two-views-no-offer'));
+    ok('scholar tier, a writer that wrote no offer: no dispute line, and nothing is invented in the offer\'s place', !on.run.text.includes(KH) && off.run.text.includes(KH) && !on.run.text.includes(M.B2.B2_SCHOLAR_OFFER_FORM)
+      && on.run.text === off.run.text.replace(KH, '').trimEnd(), oneLine(on.run.text).slice(-200));
+  }
+  {
+    // the reader named the four schools: the server's own lines (a school no text was found for) come under the writer's words
+    const f = { ...fx('scholar-two-views-then-the-offer'), id: 'scholar-four-schools-named', q: 'ما أقوال المذاهب الأربعة في رهن المشاع؟', part: { matter: 'رهن المشاع', limits: [{ k: 'school', t: 'المذاهب الأربعة' }], asks: 'views' } };
+    const { on, off } = await both(f);
+    const serverLines = afterOffer(off.run.text);
+    ok('scholar tier, the four schools named: with BRAIND2_R2C=off the server\'s lines stand after the offer (the fixture reaches the fault)', !!serverLines && serverLines.replace(KH, '').trim().length > 0, oneLine(off.run.text).slice(-300));
+    ok('scholar tier, the four schools named: every server line of the turn stands before the offer, and the offer is last',
+      afterOffer(on.run.text) === '' && serverLines.replace(KH, '').split('\n').map((l) => l.trim()).filter(Boolean).every((l) => on.run.text.includes(l) && on.run.text.indexOf(l) < on.run.text.indexOf(OFFER)) && !on.run.text.includes(KH),
+      oneLine(on.run.text).slice(-320));
+  }
+  {
+    const f = fx('scholar-own-case-referral-and-the-offer');
+    const { on, off } = await both(f);
+    const referral = B1.B1_REFERRAL_FALLBACK[f.case];
+    ok('scholar tier, the asker\'s own case: the referral of rule D3 is written, and it stands BEFORE the offer, which is last',
+      !!referral && count(on.run.text, referral) === 1 && on.run.text.indexOf(referral) < on.run.text.indexOf(OFFER) && afterOffer(on.run.text) === '' && !on.run.text.includes(KH), oneLine(on.run.text).slice(-300));
+    ok('BRAIND2_R2C=off: the referral stands after the offer, as at the end of batch 2', off.run.text.includes(referral) && off.run.text.indexOf(referral) > off.run.text.indexOf(OFFER));
+  }
+  {
+    // a unit that opens with the offer's form but carries a row mark is a claim: it is judged as every unit is, never kept as the offer
+    const base = fx('scholar-two-views-no-offer');
+    const f = { ...base, id: 'scholar-the-form-with-a-claim', writer: base.writer + '\n\n' + FX.OFFER_FORM + ' أن الحنفية لا يجيزون رهن المشاع [[2]].' };
+    const { on, off } = await both(f);
+    ok('a sentence that opens with the offer\'s form but carries a text\'s mark is not taken for the offer (judged as any unit, in its place)', on.run.text === off.run.text.replace(KH, '').trimEnd()
+      && JSON.stringify((on.run.units || []).map((u) => u.status)) === JSON.stringify((off.run.units || []).map((u) => u.status)), oneLine(on.run.text).slice(-200));
+    // an offer that names a school is an ascription with no mark: the release checks hold it as they did, and nothing is written last
+    const namedOffer = { ...base, id: 'scholar-an-offer-that-names-a-school', writer: base.writer + '\n\n' + FX.OFFER_FORM + ' تفصيلَ أدلةِ الحنفية على قولهم.' };
+    const n = await both(namedOffer);
+    ok('an offer that names a school goes through the release checks like any unit: held with the rule and without it, and never written last',
+      !n.on.run.text.includes('أدلةِ الحنفية') && !n.off.run.text.includes('أدلةِ الحنفية') && (n.on.run.held || []).length >= 1 && (n.on.run.held || []).length === (n.off.run.held || []).length, JSON.stringify([(n.on.run.held || []).length, (n.off.run.held || []).length]));
+    ok('the offer is kept out of the stream only at the place a unit is released, after its checks', count(read('lib/bw2-units.js'), 'if (current === unit && unit.closingOffer) {') === 1 && count(read('lib/bw2-units.js'), 'unit.closingOffer = true;') === 1
+      && read('lib/bw2-units.js').indexOf('if (current === unit && unit.closingOffer) {') < read('lib/bw2-units.js').indexOf('const handlePiece = async (unit) => {'));
+    // an answer that released nothing has nothing to continue: no offer under it
+    const empty = { ...base, id: 'scholar-only-the-offer', writer: OFFER };
+    const e = await both(empty);
+    ok('an offer under an answer that released nothing is not written', !e.on.run.text.includes(OFFER), oneLine(e.on.run.text).slice(-200));
+  }
+  for (const mode of ['brief', 'deep']) {
+    // the offer is the scholar tier's: in the other tiers the same line is judged as any unit and no line is moved
+    const f = { ...fx('scholar-two-views-then-the-offer'), id: 'the-offer-form-in-the-' + mode + '-tier', mode };
+    const { on, off } = await both(f);
+    ok(mode + ' tier: a line of the offer\'s form is not moved (the offer is the scholar tier\'s), and the turn is what it was', on.run.text === off.run.text);
+  }
+
+  // 2. the brief and detailed tiers: the line only where the released answer itself sets out more than one view
+  for (const id of ['detailed-two-views', 'brief-two-views-asked-for']) {
+    const { on, off } = await both(fx(id));
+    ok(id + ': the released answer sets out two views -- the line is written, with the rule and without it', on.run.text.includes(KH) && on.run.text === off.run.text && on.run.text.trimEnd().endsWith(KH), oneLine(on.run.text).slice(-200));
+  }
+  for (const id of ['brief-one-view-the-source-speaks-of-a-dispute', 'brief-one-view-the-writer-says-it-is-disputed', 'detailed-one-view-the-source-speaks-of-a-dispute']) {
+    const { on, off } = await both(fx(id));
+    ok(id + ': one view released -- no line, with the rule and without it (the reviewer\'s trigger already asks for two released views)', !on.run.text.includes(KH) && on.run.text === off.run.text && (on.run.units || []).some((u) => u.status === 'released'));
+  }
+  {
+    // the kind MEASURED among the saved turns: a list of narrations, each from its narrator, and no jurist's view
+    const f = FX.R2C_NARRATIONS_FIXTURE;
+    const { on, off } = await both(f);
+    const M1 = 'السواك مطهرة للفم مرضاة للرب';
+    const M2 = 'لولا أن أشق على أمتي لأمرتهم بالسواك عند كل صلاة';
+    ok('a list of narrations, no view: both narrations are released with the collector their own text names, both ways', [on, off].every((r) => r.run.text.includes(M1) && r.run.text.includes(M2) && r.run.units.filter((u) => u.status === 'released').length === 2), oneLine(on.run.text).slice(0, 300));
+    ok('...the fixture reaches the fault: with BRAIND2_R2C=off the general dispute line closes it (the reviewer reads each narrator as a party)', off.run.text.includes(KH) && off.t.khilafTrigger !== 'none', JSON.stringify(off.t.khilafTrigger));
+    ok('...with the rule the line is not written, and the reviewer\'s word is logged as the reviewer gave it', !on.run.text.includes(KH) && on.t.khilafTrigger === off.t.khilafTrigger && on.run.text === off.run.text.replace(KH, '').trimEnd(), oneLine(on.run.text).slice(-200));
+    // the reader of views itself
+    const released = on.run.text;
+    ok('the view reader counts the two narrators as two views; told what a narration is, none', REV.releasedViewsIn(released, null, {}) === 2 && REV.releasedViewsIn(released, null, { notAView: REV.narratorClause }) === 0);
+    const review = REV.reviewAnswer({ text: released, evidence: on.rows.map((r, i) => ({ snippet: r.text, title: r.title || '', url: '', id: 'ref-' + (i + 1) })), domain: 'fiqh', mode: 'brief', topic: 'general_knowledge', subjectTerms: null });
+    ok('the reviewer\'s own verdict is what it was (the rule changes nothing inside it): it still names a trigger for this text', !!review.verdict.khilafTrigger && review.verdict.releasedViews >= 2, JSON.stringify([review.verdict.khilafTrigger, review.verdict.releasedViews]));
+  }
+
+  // 3. what a narration is, and what stays a view
+  const none = new Set();
+  ok('a party that hands over to the Prophet in its first words is a narrator («… قال رسول الله …», «… عن النبي …»)',
+    REV.narratorClause('أبي هريرة قال رسول الله صلى الله عليه وسلم: «لولا أن أشق على أمتي»', none, 'وعن أبي هريرة قال رسول الله صلى الله عليه وسلم: «لولا أن أشق على أمتي»') === true
+    && REV.narratorClause('أبي بكر عن النبي صلى الله عليه وسلم قال: «السواك مطهرة للفم»', none, 'روى أبي بكر عن النبي صلى الله عليه وسلم قال: «السواك مطهرة للفم»') === true
+    && REV.narratorClause('قال أبو هريرة: قال رسول الله صلى الله عليه وسلم كذا', none, 'قال أبو هريرة: قال رسول الله صلى الله عليه وسلم كذا') === true);
+  ok('a party led by «عن» whose report names him within its first words is a narrator', REV.narratorClause('أبي موسى قال: أتيت النبي صلى الله عليه وسلم وهو يستاك', none, 'وعن أبي موسى قال: أتيت النبي صلى الله عليه وسلم وهو يستاك') === true
+    && REV.narratorClause('أبي موسى قال: أتيت النبي صلى الله عليه وسلم وهو يستاك', none, 'وذكر أبي موسى قال: أتيت النبي صلى الله عليه وسلم وهو يستاك') === false);
+  ok('a clause with a stance the reader knows is a view, whatever evidence it cites', REV.narratorClause('الشافعية: لا يجب، لقول رسول الله صلى الله عليه وسلم كذا', new Set(['لا يجب']), 'وقال الشافعية: لا يجب، لقول رسول الله صلى الله عليه وسلم كذا') === false);
+  ok('a party that names him later in its clause, or after a word that is not a handing over, stays a party',
+    REV.narratorClause('الحنابلة إلى نقض الوضوء بمس الذكر لحديث بسرة أن النبي صلى الله عليه وسلم قال', none, 'وذهب الحنابلة إلى نقض الوضوء بمس الذكر لحديث بسرة أن النبي صلى الله عليه وسلم قال') === false
+    && REV.narratorClause('الشافعية ينتقض الوضوء لقوله صلى الله عليه وسلم', none, 'قال الشافعية ينتقض الوضوء لقوله صلى الله عليه وسلم') === false
+    && REV.narratorClause('الجمهور إلى أن النبي صلى الله عليه وسلم لم يأمر به', none, 'ذهب الجمهور إلى أن النبي صلى الله عليه وسلم لم يأمر به') === false);
+  const TWO = 'ذهب الحنفية إلى أنه لا يجوز رهن المشاع. وذهب الشافعية إلى أنه يصح رهن المشاع.';
+  ok('two jurists\' views are two views with the test and without it', REV.releasedViewsIn(TWO, null, {}) === 2 && REV.releasedViewsIn(TWO, null, { notAView: REV.narratorClause }) === 2);
+  ok('the reviewer exports the declared-dispute reader the turn reads the released answer with', typeof REV.releasedDisputeDeclared === 'function'
+    && REV.releasedDisputeDeclared('في المسألة قولان: القول الأول أنه يجوز. والقول الثاني أنه لا يجوز.') === true && REV.releasedDisputeDeclared('اختلف العلماء في ذلك.') === false);
+
+  // 4. the seats
+  const turnFile = read('lib/before-writing-v2.js');
+  const rev = read('lib/output-reviewer.js');
+  ok('the line\'s seat reads the tier and the released answer behind the rule\'s switch, and batch 2\'s own line (rule P0B) stands inside it unchanged',
+    count(turnFile, "const r2c = b2RuleOn('R2C', env);") === 1 && count(turnFile, "const lineWithheld = !r2c ? '' : mode === 'scholar' ? 'scholar tier' : reviewed.verdict.khilafTrigger && onlyNarrators() ?") === 1
+    && count(turnFile, "const onlyNarrators = () => releasedViewsIn(released, null, {}) > 0 && releasedViewsIn(released, null, { notAView: narratorClause }) === 0 && !releasedDisputeDeclared(released);") === 1 && count(turnFile, 'if (!lineWithheld) {') === 1);
+  {
+    // the reviewer's verdict stays the test: an answer of two jurists' views whose stances the view reader does not know by name
+    // keeps the line (MEASURED: a recount on the released text withheld it on 10 of 94 saved answers that set out two views)
+    const base = fx('brief-two-views-asked-for');
+    const f = { ...base, id: 'brief-two-views-in-words-the-reader-does-not-know',
+      writer: 'ذهب الحنفية إلى أن رهن المشاع لا يجوز، لأن موجب الرهن ثبوت يد الاستيفاء وذلك لا يتصور في الشائع [[2]].\n\nوذهب الشافعية إلى أن رهن المشاع يصح من الشريك وغيره، ويكون قبضه بقبض الجميع [[3]].' };
+    const { on, off } = await both(f);
+    ok('two jurists\' views: the line is the reviewer\'s to give, and the rule changes nothing there (with it and without it the same answer)', on.run.text === off.run.text && (on.run.units || []).filter((u) => u.status === 'released').length === 2);
+  }
+  ok('the offer is kept only in the scholar tier, behind the rule\'s switch, and written by the turn after its own lines',
+    count(turnFile, "offer: scholarTierOn && b2RuleOn('R2C', env) ? { form: B2_SCHOLAR_OFFER_FORM } : null,") === 1 && count(turnFile, 'offerTail(); // ORDER BRAIN-D B2R2, rule R2C') === 1
+    && turnFile.indexOf('offerTail(); // ORDER BRAIN-D B2R2, rule R2C') > turnFile.indexOf('const after = appendRemovedPersonAnswerNote('));
+  ok('the reviewer\'s own count names no narration test (its verdict is what it was)', !/releasedViewsIn\(output[^)]*notAView/u.test(rev) && count(rev, 'notAView(clause.text, stances, bare)') === 1);
+  ok('nothing here reads the question\'s words: the tier is the turn\'s own, the offer\'s form is the instruction\'s', !/offerFolded[^;\n]*question/u.test(read('lib/bw2-units.js')) && !/lineWithheld[^;\n]*question\.(?:includes|match)/u.test(turnFile));
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------

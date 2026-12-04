@@ -149,3 +149,21 @@ export const R2B_FIXTURE = {
   span: WAQF_SPAN, reply: { from: 'الوقف على النفس صحيح على الراجح', to: 'الانتفاع بغلتها ما دام حيا' },
   writer: 'أفتى ابن باز بصحة الوقف على النفس، فللإنسان أن يقف داره على نفسه مدة حياته ثم على أولاده من بعده [[1]].',
 };
+
+// ---- rule R2C: an answer that lists narrations and sets out no view ---------------------------------------------------------------
+// The kind MEASURED among the saved turns closed by the general dispute line (1 of 94): the reader asks for the narrations on a
+// merit; the answer is narrations, each from its narrator, and no jurist's view; a source the answer leans on speaks of a
+// dispute elsewhere in its text. STAND-INS: the rows and the writer's words. `takhrij: 'silent'` = the guard's library stand-in
+// answers nothing, so a narration goes out on the collector its own row names (batch 2 rule P0A).
+const SIWAK_M1 = 'السواك مطهرة للفم مرضاة للرب';
+const SIWAK_M2 = 'لولا أن أشق على أمتي لأمرتهم بالسواك عند كل صلاة';
+const SIWAK_ROW_1 = 'السواك سنة مؤكدة عند عامة الفقهاء، وقد ورد في فضله عن أبي بكر رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «' + SIWAK_M1 + '» رواه أحمد. واختلف الفقهاء في حكم السواك للصائم بعد الزوال: فذهب الشافعية إلى كراهته، وذهب الجمهور إلى أنه لا يكره.';
+const SIWAK_ROW_2 = 'ومما ورد في الحث على السواك ما جاء عن أبي هريرة رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «' + SIWAK_M2 + '» رواه مسلم.';
+export const R2C_NARRATIONS_FIXTURE = {
+  id: 'brief-a-list-of-narrations-no-view', mode: 'brief', takhrij: 'silent',
+  q: 'ما الأحاديث الواردة في فضل السواك؟', part: { matter: 'فضل السواك', asks: 'evidence' },
+  rows: [enc('سواك', 4, SIWAK_ROW_1), enc('سواك', 4, SIWAK_ROW_2)],
+  judge: { d: { 1: 1, 2: 1 }, m: { 1: 'w', 2: 'w' } },
+  writer: 'ورد في فضل السواك أحاديث، منها ما جاء عن أبي بكر قال رسول الله صلى الله عليه وسلم: «' + SIWAK_M1 + '» [[1]].\n\n'
+    + 'وعن أبي هريرة قال رسول الله صلى الله عليه وسلم: «' + SIWAK_M2 + '» [[2]].',
+};
