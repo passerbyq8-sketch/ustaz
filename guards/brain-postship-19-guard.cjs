@@ -230,7 +230,7 @@ function mutate(src, m) {
     + 'ومن ترك شيئا لله عوضه الله خيرا منه، والله أعلم وصلى الله على نبينا محمد وعلى آله وصحبه وسلم.';
   const answerOf = (block, r) => block + '\n\n' + MUFTI + 'ابن باز\n' + '<source site="binbaz.org.sa" url="https://binbaz.org.sa/fatwas/1">' + r.title + '</source>\n\n' + PROSE + '\n\n' + PROSE;
   // the fake translator answers every string with a plain Latin line as long as the string, so the translated reply folds too
-  const echo = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); return { ok: true, text: JSON.stringify(arr.map((s) => ('Translated text' + (String(s).replace(/\[\[[^\]]*\]\]/g, ' ').match(/[0-9\u0660-\u0669\u06f0-\u06f9]+(?:[.,][0-9\u0660-\u0669\u06f0-\u06f9]+)*/g) || []).map((d) => ' ' + d).join('') + ' ' + 'and so on '.repeat(Math.ceil(String(s).length / 10))).trim() + '.')) }; };
+  const echo = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); return { ok: true, text: JSON.stringify(arr.map((s, k) => ('Translated text number ' + (k + 1) + ' ' + 'and so on '.repeat(Math.ceil(String(s).length / 10))).trim() + '.')) }; };
 
   const cases = [];
   const untagged = [];
@@ -267,11 +267,18 @@ function mutate(src, m) {
   {
     const r = FIX.rows.find((x) => x.id === 'alathary:53');
     const rec = build(r);
+    // ORDER BRAIN-D B1, rule C2 (2026-12-04): the stand-in above numbers its sentences ("Translated text number 1"), a numeral the
+    // Arabic does not carry, which rule C2 refuses. The digest below is pinned over what this stand-in writes, so these three
+    // translations are made with the rule's server setting off -- the language layer as it was at the pin. Nothing of this guard
+    // moved; guards/braind-b1-guard.cjs holds the rule.
+    const c2Was = process.env.BRAIND_C2; process.env.BRAIND_C2 = 'off';
+    try {
     for (const lang of ['en', 'fa', 'ur']) {
       const brief = (await A.translateAnswer(answerOf(FF.serverOwnedBlock(rec, [], { brief: true }), r), { lang, translate: echo, budgetMs: 20000 })).text;
       const detailed = (await A.translateAnswer(answerOf(FF.serverOwnedBlock(rec, [], {}), r), { lang, translate: echo, budgetMs: 20000 })).text;
       addCase(lang + ' alathary:53', brief, detailed, rec, true);
     }
+    } finally { if (c2Was === undefined) delete process.env.BRAIND_C2; else process.env.BRAIND_C2 = c2Was; }
   }
   // the untagged answers: the detailed ones above, the short fatwas, every other card, and the book with open="1"
   const BOOK_MATN = 'قال المصنف رحمه الله: ولا يجوز تقديم صيام ست شوال على صيام القضاء عند جماعة من أهل العلم، لأن';
