@@ -1892,6 +1892,128 @@ RULES.P3D = async ({ B2, BW }) => {
     && count(src, 'B2_TIER_SCHOLAR_WRITER') === 2 && count(src, 'B2_TIER_SCHOLAR_JUDGE') === 2);
 };
 
+// ---- rule P3E: a stored fatwa with no link (and the repair of part P3f's finding) ------------------------------------------
+// STAND-INS: the stored records, the names of their books, the judge's and the writer's words are hand-written. The two
+// collections are the tree's own roster rows (the first with no source domain, the first with one). What is tested is the tree's
+// record test (lib/fatwa-service.js normalizeRecord), its source line (lib/braind-b2.js) and the turn that shows the line.
+RULES.P3E = async ({ B2, BW, RP, FF, FC }) => {
+  const FS = await esm('lib/fatwa-service.js');
+  const normalize = FS.__fatwaTest.normalizeRecord;
+  const OFF = { BRAIND2_P3E: 'off' };
+  const Q = '\u0645\u0627 \u062d\u0643\u0645 \u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0645\u0631\u0636 \u0627\u0644\u0645\u0648\u062a \u0628\u062f\u064a\u0646 \u0644\u0648\u0627\u0631\u062b\u0647\u061f';
+  const TITLE = '\u062d\u0643\u0645 \u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0628\u062f\u064a\u0646 \u0644\u0648\u0627\u0631\u062b\u0647';
+  const OWN_Q = '\u0645\u0627 \u062d\u0643\u0645 \u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0645\u0631\u0636 \u0627\u0644\u0645\u0648\u062a \u0628\u062f\u064a\u0646 \u0644\u0623\u062d\u062f \u0648\u0631\u062b\u062a\u0647\u061f';
+  const ANSWER_A = '\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0645\u0631\u0636 \u0627\u0644\u0645\u0648\u062a \u0628\u062f\u064a\u0646 \u0644\u0648\u0627\u0631\u062b\u0647 \u0644\u0627 \u064a\u0642\u0628\u0644 \u0625\u0644\u0627 \u0628\u0628\u064a\u0646\u0629 \u0623\u0648 \u0628\u0625\u062c\u0627\u0632\u0629 \u0628\u0627\u0642\u064a \u0627\u0644\u0648\u0631\u062b\u0629\u060c \u0644\u0623\u0646\u0647 \u0645\u062a\u0647\u0645 \u0641\u064a \u0625\u0642\u0631\u0627\u0631\u0647\u060c \u0641\u0625\u0646 \u0642\u0627\u0645\u062a \u0628\u0647 \u0628\u064a\u0646\u0629 \u0623\u0648 \u0623\u062c\u0627\u0632\u0647 \u0627\u0644\u0648\u0631\u062b\u0629 \u0644\u0632\u0645 \u0648\u0623\u062e\u0630 \u0645\u0646 \u0627\u0644\u062a\u0631\u0643\u0629.';
+  const ANSWER_B = '\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0645\u0631\u0636 \u0627\u0644\u0645\u0648\u062a \u0628\u062f\u064a\u0646 \u0644\u0648\u0627\u0631\u062b\u0647 \u0645\u0648\u0642\u0648\u0641 \u0639\u0644\u0649 \u0625\u062c\u0627\u0632\u0629 \u0628\u0642\u064a\u0629 \u0627\u0644\u0648\u0631\u062b\u0629 \u0639\u0646\u062f \u0643\u062b\u064a\u0631 \u0645\u0646 \u0623\u0647\u0644 \u0627\u0644\u0639\u0644\u0645\u060c \u0641\u0625\u0646 \u0623\u062c\u0627\u0632\u0648\u0647 \u0646\u0641\u0630 \u0648\u0625\u0646 \u0631\u062f\u0648\u0647 \u0644\u0645 \u064a\u0646\u0641\u0630 \u0625\u0644\u0627 \u0623\u0646 \u062a\u0634\u0647\u062f \u0628\u0647 \u0628\u064a\u0646\u0629 \u0639\u0627\u062f\u0644\u0629.';
+  const BOOK_A = '\u0645\u062c\u0645\u0648\u0639 \u0627\u0644\u062f\u0631\u0648\u0633 \u0648\u0627\u0644\u0623\u062c\u0648\u0628\u0629 012';
+  const BOOK_B = '\u0644\u0642\u0627\u0621\u0627\u062a \u0627\u0644\u0628\u0627\u0628 \u0627\u0644\u0645\u0641\u062a\u0648\u062d \u0627\u0644\u062b\u0627\u0646\u064a\u0629';
+  const READING = matterReading(RP, Q, { matter: '\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0645\u0631\u0636 \u0627\u0644\u0645\u0648\u062a \u0644\u0648\u0627\u0631\u062b', limits: [{ k: 'kind', t: '\u0644\u0648\u0627\u0631\u062b\u0647' }], asks: 'ruling' });
+  // (both inside the brief tier's circle, so the brief turn below takes their fatwas as candidates)
+  const circle = new Set(FC.FATWA_BRIEF_CIRCLE.flatMap((ring) => ring.ids));
+  const NOLINK = FC.FATWA_SCHOLARS.find((s) => !s.sourceDomain && circle.has(s.id));
+  const LINKED = FC.FATWA_SCHOLARS.find((s) => s.sourceDomain && s.id !== 'aljasser' && circle.has(s.id));
+  ok('the roster still has, inside the brief circle, a collection with no source domain and a collection with one', !!NOLINK && !!LINKED);
+  const raw = (scholar, { link = '', type = 'question_answer', book = BOOK_A, n = 1, answer = ANSWER_A } = {}) => ({
+    uid: scholar.id + ':' + n, id: n, scholar: { id: scholar.id, name: scholar.name }, collection: { id: scholar.id + ':1', kind: '1', name: book },
+    title: TITLE, content: { type, question: OWN_Q, answer }, source: { url: link, canonicalUrl: link },
+  });
+  const ctx = { currentQuestion: Q, resolvedTopic: Q };
+  const ownLink = 'https://' + LINKED.sourceDomain + '/fatwa/1';
+
+  // 1. the record test
+  const linked = normalize(raw(LINKED, { link: ownLink }), ctx, false);
+  ok('the fixture is a record the test accepts when it carries its collection\'s link', !!linked && linked.url === ownLink && FF.recordUsableAsFatwa(linked) && FF.substantiveFatwaAnswer(linked), JSON.stringify(linked && { url: linked.url }));
+  ok('the fixture reaches the fault: without the caller\'s word the same record with no link is refused (a collection with no source domain, and one with a domain)',
+    normalize(raw(NOLINK), ctx, false) === null && normalize(raw(LINKED), ctx, false) === null && normalize(raw(NOLINK), ctx, true) === null);
+  const kept = normalize(raw(NOLINK, { book: BOOK_A + ' --- \u0641\u0644\u0627\u0646 \u0628\u0646 \u0641\u0644\u0627\u0646.DOC' }), ctx, false, true);
+  ok('on the caller\'s word a record with no link is kept: marked, with no link, its book\'s name made fit to print, a complete written fatwa shown in full',
+    !!kept && kept.noLink === true && kept.url === '' && kept.sourceBook === BOOK_A && kept.publisher === NOLINK.name && FF.recordUsableAsFatwa(kept) && kept.displayPolicy === 'full',
+    JSON.stringify(kept && { noLink: kept.noLink, url: kept.url, book: kept.sourceBook, policy: kept.displayPolicy }));
+  const keptOfLinked = normalize(raw(LINKED), ctx, false, true);
+  ok('...also in a collection that has a source domain (the decision speaks of every stored fatwa with no link)', !!keptOfLinked && keptOfLinked.noLink === true && keptOfLinked.url === '');
+  ok('a record whose link is on another host is still refused, and one whose link is not https, and one with a user name in it',
+    normalize(raw(LINKED, { link: 'https://elsewhere.invalid/fatwa/1' }), ctx, false, true) === null && normalize(raw(NOLINK, { link: 'https://elsewhere.invalid/fatwa/1' }), ctx, false, true) === null
+    && normalize(raw(LINKED, { link: 'http://' + LINKED.sourceDomain + '/fatwa/1' }), ctx, false, true) === null && normalize(raw(LINKED, { link: 'https://u:p@' + LINKED.sourceDomain + '/fatwa/1' }), ctx, false, true) === null);
+  ok('an automatic transcript with no link is still refused (a written fatwa only)', normalize(raw(NOLINK, { type: 'auto_transcript_official_video' }), ctx, false, true) === null);
+  ok('a record with no question, or no answer, is still refused', normalize({ ...raw(NOLINK), content: { type: 'question_answer', question: '', answer: ANSWER_A } }, ctx, false, true) === null
+    && normalize({ ...raw(NOLINK), content: { type: 'question_answer', question: OWN_Q, answer: '' } }, ctx, false, true) === null);
+  const linkedAsked = normalize(raw(LINKED, { link: ownLink }), ctx, false, true);
+  ok('a record with its link is the record it was, whether such records are asked for or not (no mark)', JSON.stringify({ ...linkedAsked, raw: null }) === JSON.stringify({ ...linked, raw: null }) && linkedAsked.noLink === undefined && linkedAsked.sourceBook === undefined);
+
+  // 2. the book's name, as the record gives it, made fit to print
+  ok('what follows the dashes (the author\'s name) and a file\'s suffix go', B2.b2SourceBook('\u0634\u0631\u062d \u0643\u062a\u0627\u0628 \u0627\u0644\u0628\u064a\u0648\u0639 --- \u0641\u0644\u0627\u0646 \u0628\u0646 \u0641\u0644\u0627\u0646.DOC') === '\u0634\u0631\u062d \u0643\u062a\u0627\u0628 \u0627\u0644\u0628\u064a\u0648\u0639' && B2.b2SourceBook('\u0634\u0631\u062d \u0643\u062a\u0627\u0628 \u0627\u0644\u0628\u064a\u0648\u0639.docx') === '\u0634\u0631\u062d \u0643\u062a\u0627\u0628 \u0627\u0644\u0628\u064a\u0648\u0639');
+  ok('a file\'s code before the name goes', B2.b2SourceBook('Fiqh00112 \u0634\u0631\u062d \u0643\u062a\u0627\u0628 \u0627\u0644\u0628\u064a\u0648\u0639 --- \u0641\u0644\u0627\u0646') === '\u0634\u0631\u062d \u0643\u062a\u0627\u0628 \u0627\u0644\u0628\u064a\u0648\u0639');
+  ok('a name with no Arabic word in it names no book to a reader', B2.b2SourceBook('H0841') === '' && B2.b2SourceBook('Tape-noor-0323') === '' && B2.b2SourceBook('') === '' && B2.b2SourceBook(null) === '');
+  ok('an issue or a volume in the name is kept as the record has it', B2.b2SourceBook('\u0645\u062c\u0644\u0629 \u0627\u0644\u062f\u0631\u0627\u0633\u0627\u062a 030') === '\u0645\u062c\u0644\u0629 \u0627\u0644\u062f\u0631\u0627\u0633\u0627\u062a 030' && B2.b2SourceBook('\u062c 02') === '' && B2.b2SourceBook('\u0627\u0644\u062c\u0632\u0621 02') === '\u0627\u0644\u062c\u0632\u0621 02');
+  ok('brackets, quotation marks and markup never pass', B2.b2SourceBook('\u0634\u0631\u062d [1] <b>\u0643\u062a\u0627\u0628</b> \u00ab\u0627\u0644\u0628\u064a\u0648\u0639\u00bb "\u0627\u0644\u0623\u0648\u0644"') === '\u0634\u0631\u062d 1 b \u0643\u062a\u0627\u0628 /b \u0627\u0644\u0628\u064a\u0648\u0639 \u0627\u0644\u0623\u0648\u0644');
+  const long = B2.b2SourceBook(Array.from({ length: 30 }, () => '\u0643\u062a\u0627\u0628').join(' '));
+  ok('a long name is cut at a word within the bound', long.length <= B2.B2_NOLINK_BOOK_CHARS + 1 && long.endsWith('\u2026') && !long.includes('  '), String(long.length));
+
+  // 3. the source line
+  const rowOf = (rec, ref) => ({ kind: 'fatwa', title: rec.title, url: rec.url, publisher: rec.publisher, scholarId: rec.scholarId, text: rec.answer, passage: rec.passage, recordId: rec.id + (ref ? ':' + ref : ''),
+    ...(rec.noLink === true ? { noLink: true, sourceBook: rec.sourceBook } : {}), fatwaRecord: Object.freeze({ ...rec, raw: null }) });
+  const LINE_A = B2.B2_NOLINK_SOURCE + NOLINK.name + B2.B2_NOLINK_FROM + BOOK_A + '.';
+  ok('the line names the collection and the book the record names', B2.b2NoLinkSourceLine(rowOf(kept)) === LINE_A, B2.b2NoLinkSourceLine(rowOf(kept)));
+  ok('with no printable book it names the collection alone', B2.b2NoLinkSourceLine({ ...rowOf(kept), sourceBook: 'H0841' }) === B2.B2_NOLINK_SOURCE + NOLINK.name + '.');
+  ok('a row with a link, a row without the mark, and a row with no collection name get no line',
+    B2.b2NoLinkSourceLine(rowOf(linked)) === '' && B2.b2NoLinkSourceLine({ ...rowOf(kept), noLink: undefined }) === '' && B2.b2NoLinkSourceLine({ ...rowOf(kept), url: ownLink }) === ''
+    && B2.b2NoLinkSourceLine({ ...rowOf(kept), publisher: '' }) === '' && B2.b2NoLinkSourceLine(null) === '');
+  ok('the line carries no mark, no bracket and no markup', !/[\[\]<>\u00ab\u00bb"]/u.test(LINE_A) && !/\[\[/u.test(LINE_A));
+
+  // 4. the turn: the fatwa that opens the answer
+  const HEAD = '## ' + FF.HEADING_TEXT;
+  const same = (n) => JSON.stringify({ d: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, i + 1 === n ? 2 : 1])), m: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 'w'])), q: { [n]: 'same' } });
+  const plain = (n) => JSON.stringify({ d: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 1])), m: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 'w'])) });
+  const WRITER = '\u0625\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0631\u064a\u0636 \u0645\u0631\u0636 \u0627\u0644\u0645\u0648\u062a \u0628\u062f\u064a\u0646 \u0644\u0648\u0627\u0631\u062b\u0647 \u0644\u0627 \u064a\u0642\u0628\u0644 \u0625\u0644\u0627 \u0628\u0628\u064a\u0646\u0629 \u0623\u0648 \u0628\u0625\u062c\u0627\u0632\u0629 \u0628\u0627\u0642\u064a \u0627\u0644\u0648\u0631\u062b\u0629 [[1]].';
+  const drive = async ({ rows, reply, env = {}, writer = WRITER }) => driveTurn({ question: Q, rows, writer, reading: READING, env: { BRAIND2_P1C: 'off', ...env }, ask: async () => reply });
+  const direct = await drive({ rows: [rowOf(kept)], reply: same(1) });
+  ok('a stored fatwa with no link opens the answer under its label, and its source line stands where a card would',
+    direct.telemetry.directFatwa === true && direct.text.includes(HEAD) && direct.text.includes(BW.BW2_DIRECT_MUFTI + NOLINK.name + '\n' + LINE_A + '\n') && !direct.text.includes('<source')
+    && direct.telemetry.noLinkSourceLine === 1 && count(direct.text, LINE_A) === 1, oneLine(direct.text).slice(-300));
+  const directOff = await drive({ rows: [rowOf(kept)], reply: same(1), env: OFF });
+  ok('BRAIND2_P3E=off: the same row is shown with no source line at all', directOff.telemetry.directFatwa === true && !directOff.text.includes(B2.B2_NOLINK_SOURCE) && directOff.telemetry.noLinkSourceLine === undefined);
+  const directLinked = await drive({ rows: [rowOf(linked)], reply: same(1) });
+  ok('a stored fatwa with its link keeps its card and gets no line', directLinked.telemetry.directFatwa === true && directLinked.text.includes('<source ') && !directLinked.text.includes(B2.B2_NOLINK_SOURCE));
+  const keptB = normalize(raw(NOLINK, { book: BOOK_B, n: 2, answer: ANSWER_B }), ctx, false, true);
+  const LINE_B = B2.B2_NOLINK_SOURCE + NOLINK.name + B2.B2_NOLINK_FROM + BOOK_B + '.';
+  const two = await drive({ rows: [rowOf(kept), rowOf(keptB)], reply: same(2) });
+  const headOfTwo = two.text.includes(LINE_B) ? two.text.slice(0, two.text.indexOf(LINE_B)) : '';
+  ok('of two fatwas with no link, the one the reader model called the same question opens the answer, with its own line (each is found by its own row)',
+    two.telemetry.directFatwa === true && headOfTwo.includes('\u0645\u0648\u0642\u0648\u0641 \u0639\u0644\u0649 \u0625\u062c\u0627\u0632\u0629 \u0628\u0642\u064a\u0629 \u0627\u0644\u0648\u0631\u062b\u0629') && !headOfTwo.includes('\u0644\u0623\u0646\u0647 \u0645\u062a\u0647\u0645 \u0641\u064a \u0625\u0642\u0631\u0627\u0631\u0647') && !headOfTwo.includes(LINE_A), oneLine(two.text).slice(0, 300));
+
+  // 5. the turn: the writer answers from a fatwa with no link
+  const cited = await drive({ rows: [rowOf(kept)], reply: plain(1) });
+  ok('a unit that rests on a fatwa with no link is released and its source line follows it, once',
+    cited.telemetry.directFatwa !== true && cited.text.includes('\u0644\u0627 \u064a\u0642\u0628\u0644 \u0625\u0644\u0627 \u0628\u0628\u064a\u0646\u0629') && count(cited.text, LINE_A) === 1 && cited.text.indexOf(LINE_A) > cited.text.indexOf('\u0644\u0627 \u064a\u0642\u0628\u0644 \u0625\u0644\u0627 \u0628\u0628\u064a\u0646\u0629') && !cited.text.includes('<source'),
+    oneLine(cited.text).slice(0, 300) + ' | ' + JSON.stringify((cited.units || []).map((u) => [u.status, u.statusReason])));
+  const twice = await drive({ rows: [rowOf(kept)], reply: plain(1), writer: WRITER + '\n\n' + '\u0641\u0625\u0646 \u0623\u062c\u0627\u0632\u0647 \u0627\u0644\u0648\u0631\u062b\u0629 \u0623\u0648 \u0642\u0627\u0645\u062a \u0628\u0647 \u0628\u064a\u0646\u0629 \u0644\u0632\u0645 \u0648\u0623\u062e\u0630 \u0645\u0646 \u0627\u0644\u062a\u0631\u0643\u0629 [[1]].' });
+  ok('two units on the same fatwa: the line is written once', count(twice.text, LINE_A) === 1, oneLine(twice.text).slice(0, 300));
+  const citedOff = await drive({ rows: [rowOf(kept)], reply: plain(1), env: OFF });
+  ok('BRAIND2_P3E=off: no line', citedOff.text.includes('\u0644\u0627 \u064a\u0642\u0628\u0644 \u0625\u0644\u0627 \u0628\u0628\u064a\u0646\u0629') && !citedOff.text.includes(B2.B2_NOLINK_SOURCE));
+  const citedLinked = await drive({ rows: [rowOf(linked)], reply: plain(1) });
+  ok('the fixture reaches the card\'s seat: the same unit on a fatwa with its link carries the card, and no line', citedLinked.text.includes('<source ') && !citedLinked.text.includes(B2.B2_NOLINK_SOURCE), oneLine(citedLinked.text).slice(0, 300));
+
+  // 6. who asks for such records: the before-writing path under this rule, and no other path
+  const asked = async (extra) => {
+    const seen = [];
+    await BW.gatherBw2({ question: Q, budgetMs: 400, ...extra, deps: { runTool: async (name, input, c) => { seen.push([name, c ? c.noLinkFatwas : undefined, c ? Object.prototype.hasOwnProperty.call(c, 'noLinkFatwas') : false]); return { text: '', added: [], calls: 1 }; },
+      searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true } });
+    return seen.filter((s) => s[0] === 'search_fatawa');
+  };
+  const askedOn = await asked({ noLinkFatwas: true });
+  const askedOff = await asked({});
+  ok('the gather tells the fatwa tool to ask for them only when it is told to', askedOn.length > 0 && askedOn.every((s) => s[1] === true) && askedOff.length > 0 && askedOff.every((s) => s[2] === false), JSON.stringify([askedOn, askedOff]));
+  const bw = read('lib/before-writing-v2.js');
+  const tools = read('lib/free-brain/tools.js');
+  const svc = read('lib/fatwa-service.js');
+  ok('the turn tells the gather under this rule\'s switch, at its two gathers and its wide pool',
+    count(bw, "...(b2RuleOn('P3E', env) ? { noLinkFatwas: true } : {}),") === 2 && count(bw, "noLinkFatwas: b2RuleOn('P3E', env) })") === 1);
+  ok('the fatwa tool passes the word on only from its caller\'s context, and the service reads it at its one record test',
+    count(tools, "...(ctx.noLinkFatwas === true ? { noLink: true } : {})") === 1 && count(svc, 'options.noLink === true') === 1 && count(svc, 'noLink === true') === 2);
+  ok('no other path asks: the older paths\' own calls of the fatwa search carry no such word', count(read('lib/hybrid-deen.js'), 'noLink') === 0 && count(read('lib/free-brain/loop.js'), 'noLinkFatwas') === 0);
+  ok('the releaser writes the line under the rule\'s switch, in the card plan', count(read('lib/bw2-units.js'), 'if (b2 && b2.P3E) {') === 1 && count(read('lib/bw2-units.js'), 'b2NoLinkSourceLine(row)') === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
