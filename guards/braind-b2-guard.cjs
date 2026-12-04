@@ -1814,6 +1814,84 @@ RULES.P3C = async ({ B2, BW }) => {
     && count(src, 'B2_TIER_DEEP_WRITER') === 2 && count(src, 'B2_TIER_DEEP_JUDGE') === 2);
 };
 
+// ---- rule P3D: the scholar tier -------------------------------------------------------------------------------------------------
+// STAND-INS: the rows, the judge's reply (the helper's own: every candidate kept) and the writer's words are hand-written; no
+// library and no model was called here. What the reader model keeps and what the writer writes under the instruction is the
+// preview's to show.
+RULES.P3D = async ({ B2, BW }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const OFF = { BRAIND2_P3D: 'off' };
+  const Q = 'ما أقوال أهل العلم في إحياء الأرض الموات بغير إذن الإمام؟';
+  const TEXT = 'ومن أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء، لأن الإحياء سبب الملك فلا يتوقف على إذنه.';
+  const book = (id, bookId, text) => ({ kind: 'lib_book', recordId: 'lib:' + bookId + ':' + id, subjectId: bookId, bookTitle: 'كتاب ' + bookId, title: 'كتاب ' + bookId, publisher: 'مؤلف', author: 'مؤلف', text, fullText: text, locator: 'ج2 · ص10' });
+  const ROWS = [book('h', MB.schoolBookIds('hanafi')[0], TEXT + ' (ح)'), book('s', MB.schoolBookIds('shafii')[0], TEXT + ' (ش)')];
+  const WRITER = 'من أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء [1].';
+  const drive = async (mode, env = {}, writer = WRITER) => {
+    const calls = [];
+    const run = await driveTurn({ question: Q, rows: ROWS, writer, mode, env,
+      ask: async (call) => { calls.push(call); return String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined; } });
+    const judge = calls.find((call) => String((call && call.system) || '').startsWith(BW.BW2_JUDGE_SYSTEM));
+    return { run, calls, system: String((judge || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || ''), t: run.telemetry || {} };
+  };
+  const inBody = (body, words) => body.includes(JSON.stringify(words).slice(1, -1));
+  const TIERS = ['', 'brief', 'normal', 'deep', 'scholar'];
+  const LINE = { brief: 'TIER: BRIEF', deep: 'TIER: DETAILED', scholar: 'TIER: SCHOLAR' };
+  const tierOf = (tier) => (tier === 'deep' || tier === 'scholar' ? tier : 'brief');
+
+  // 1. the switch and the instructions, for this tier only
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P3D') && B2.b2RuleOn('P3D', {}) && !B2.b2RuleOn('P3D', OFF));
+  ok('the reader model\'s instructions carry the scholar tier\'s line in the scholar tier, after the others',
+    BW.bw2JudgeSystem({}, 'scholar').endsWith('\n' + B2.B2_TIER_SCHOLAR_JUDGE) && BW.bw2JudgeSystem({}, 'scholar').startsWith(BW.bw2JudgeSystem({})) && B2.B2_TIER_SCHOLAR_JUDGE.startsWith('TIER: SCHOLAR.'));
+  ok('...and in no other tier, nor when no tier is named', TIERS.filter((tier) => tier !== 'scholar').every((tier) => !BW.bw2JudgeSystem({}, tier).includes('TIER: SCHOLAR')) && !BW.bw2JudgeSystem({}).includes('TIER: '));
+  ok('EVERY tier is sent its own line and no other tier\'s: one tier line each, the tier\'s own',
+    TIERS.every((tier) => count(BW.bw2JudgeSystem({}, tier), 'TIER: ') === 1 && BW.bw2JudgeSystem({}, tier).includes(LINE[tierOf(tier)] + '.')));
+  ok('BRAIND2_P3D=off: the instructions carry none of it in any tier, and the other tiers\' are as they were', TIERS.every((tier) => !BW.bw2JudgeSystem(OFF, tier).includes('TIER: SCHOLAR'))
+    && ['brief', 'deep'].every((tier) => BW.bw2JudgeSystem(OFF, tier) === BW.bw2JudgeSystem({}, tier)));
+
+  // 2. the turn
+  const scholar = await drive('scholar');
+  ok('a scholar turn: the judge is sent the tier\'s line and the writer the tier\'s instruction, and the record says so',
+    scholar.system.endsWith(B2.B2_TIER_SCHOLAR_JUDGE) && inBody(scholar.body, B2.B2_TIER_SCHOLAR_WRITER) && scholar.t.tierRule === 'scholar', oneLine(scholar.system).slice(-120));
+  ok('a scholar turn is sent no word of the other tiers', !scholar.system.includes('TIER: BRIEF') && !scholar.system.includes('TIER: DETAILED') && !inBody(scholar.body, B2.B2_TIER_BRIEF_WRITER) && !inBody(scholar.body, B2.B2_TIER_DEEP_WRITER) && !inBody(scholar.body, B2.B2_LADDER_LEAD));
+  const WRITERS = { brief: B2.B2_TIER_BRIEF_WRITER, deep: B2.B2_TIER_DEEP_WRITER, scholar: B2.B2_TIER_SCHOLAR_WRITER };
+  let wrong = 0;
+  for (const mode of ['brief', 'deep', 'scholar']) {
+    const run = mode === 'scholar' ? scholar : await drive(mode);
+    for (const other of ['brief', 'deep', 'scholar']) if (other !== mode && (run.system.includes(LINE[other]) || inBody(run.body, WRITERS[other]))) wrong += 1;
+    if (!(run.system.includes(LINE[mode]) && inBody(run.body, WRITERS[mode]))) wrong += 1;
+    if (mode !== 'scholar') ok('a ' + mode + ' turn: neither the judge nor the writer is sent the scholar tier\'s instruction', !run.system.includes('TIER: SCHOLAR') && !inBody(run.body, B2.B2_TIER_SCHOLAR_WRITER) && run.t.tierRule !== 'scholar');
+  }
+  ok('the three tiers driven: a tier\'s instruction reaching the wrong tier, or missing from its own -- none', wrong === 0, String(wrong));
+  const off = await drive('scholar', OFF);
+  ok('BRAIND2_P3D=off: a scholar turn is the one it was -- no tier line for the judge, no instruction for the writer, no mark in the record',
+    !off.system.includes('TIER: SCHOLAR') && !inBody(off.body, B2.B2_TIER_SCHOLAR_WRITER) && off.t.tierRule === undefined && off.run.text === scholar.run.text);
+  ok('no call is added: the same calls, on and off', scholar.calls.length === off.calls.length && scholar.run.writerCalls === off.run.writerCalls && scholar.run.net.fetch === 0);
+
+  // 3. what the instruction says (the owner's definition of the tier), the offer to continue, and the tier's measure of search
+  ok('the writer\'s instruction: the views with their owners, each with its evidence and its text\'s mark; the narrations inside a school and what its people rely on; the cause of the dispute; each side\'s reply; nothing inferred',
+    ['الأقوالَ في المسألة منسوبةً إلى أصحابها', 'مع دليله وعلامةِ نصّه', 'روايةٍ أو وجهٍ داخل المذهب الواحد', 'المعتمدَ منها عند أهل المذهب', 'سببَ الخلاف', 'جوابَ كل فريقٍ عن دليل مخالفه', 'فلا تستنبطه ولا تُنشئه'].every((w) => B2.B2_TIER_SCHOLAR_WRITER.includes(w)));
+  ok('...no volume and no page of the writer\'s own, and a closing line that offers to continue, in the form named, with no ruling and no name',
+    ['ولا تكتب رقمَ جزءٍ ولا صفحةٍ من عندك', 'ثم اختم بسطرٍ واحدٍ تعرض فيه التكملة', '«' + B2.B2_SCHOLAR_OFFER_FORM + '…»', 'بلا حكمٍ ولا اسمِ مذهبٍ أو عالمٍ في هذا السطر'].every((w) => B2.B2_TIER_SCHOLAR_WRITER.includes(w)));
+  ok('the judge\'s line: every view with its owner, a second narration inside a school, what the later scholars rely on, the cause of the dispute, each side\'s answer; what was asked for by name',
+    ['states a view with its owner', 'second narration or view inside the same school', 'later scholars of a school rely on', 'cause of the dispute', 'answers the other side\'s evidence', 'asked for by name'].every((w) => B2.B2_TIER_SCHOLAR_JUDGE.includes(w)));
+  {
+    const OFFER = B2.B2_SCHOLAR_OFFER_FORM + ' من أدلة كل قول ومناقشتها.';
+    const offered = await drive('scholar', {}, WRITER + '\n\n' + OFFER);
+    ok('the offer to continue, written in the form the instruction names, passes the release checks and closes the reader\'s answer', offered.run.text.includes(OFFER) && (offered.run.held || []).length === 0, JSON.stringify((offered.run.units || []).map((u) => u.status)));
+    const named = await drive('scholar', {}, WRITER + '\n\n' + B2.B2_SCHOLAR_OFFER_FORM + ' من تفصيل مذهب الحنابلة في المسألة.');
+    ok('the release checks stay: an offer that names a school is an ascription with no mark, and is held (why the instruction forbids a name there)', !named.run.text.includes('مذهب الحنابلة') && (named.run.held || []).length === 1);
+  }
+  ok('the tier\'s measure of search: the place with the three pages after it, more notes than the detailed tier, and three rounds of looking again, the last in the comparative books',
+    BW.BW2_PAGES_AFTER.scholar === 3 && BW.BW2_PAGES_AFTER.scholar > BW.BW2_PAGES_AFTER.deep && BW.BW2_PLACE_CHARS.scholar > BW.BW2_PLACE_CHARS.deep
+    && BW.bw2NotesMeasure('scholar', {}).rows > BW.bw2NotesMeasure('deep', {}).rows && JSON.stringify(BW.bw2EnoughKinds('scholar', {})) === JSON.stringify(['wording', 'book', 'comparative']));
+
+  // 4. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  ok('the tier is the turn\'s own: the line and the instruction are chosen by the mode alone, each in one place',
+    count(src, "(tier === 'scholar' && b2RuleOn('P3D', env) ? '\\n' + B2_TIER_SCHOLAR_JUDGE : '')") === 1 && count(src, "const scholarTierOn = mode === 'scholar' && b2RuleOn('P3D', env);") === 1
+    && count(src, 'B2_TIER_SCHOLAR_WRITER') === 2 && count(src, 'B2_TIER_SCHOLAR_JUDGE') === 2);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
