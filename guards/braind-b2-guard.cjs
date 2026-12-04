@@ -713,7 +713,9 @@ RULES.P3B = async ({ BW, RP, FF, FC }) => {
   const WRITER = 'السواك للصائم مشروع في أول النهار وآخره على الصحيح من قولي أهل العلم [[1]].';
   const drive = async ({ rows, mode = 'brief', env = {}, question = Q, judge = null }) => {
     const calls = [];
-    const run = await driveTurn({ question, rows, writer: WRITER, reading: question === Q ? READING : null, mode, env: { BRAIND2_P1C: 'off', ...env },
+    // (ORDER BRAIN-D B2R2: this block proves the circle on the rows the brief writer was given at the end of batch 2; round 2's rule R2D
+    // measures those rows by the ladder and is proven in its own gate, braindb2r2 -- here it is off.)
+    const run = await driveTurn({ question, rows, writer: WRITER, reading: question === Q ? READING : null, mode, env: { BRAIND2_P1C: 'off', BRAIND2_R2D: 'off', ...env },
       ask: async (call) => { calls.push(call); return judge || undefined; } });
     const judgeUser = String((calls[0] || {}).user || '');
     return { run, judgeUser, pinned: (run.rows || []).map((r) => r.url), body: JSON.stringify((run.writerBodies || [])[0] || '') };
@@ -797,7 +799,10 @@ RULES.P3A = async ({ B2, BW, RP, FF }) => {
   const WRITER = 'ذهب جمهور الفقهاء إلى أن سجود التلاوة يشترط له ما يشترط للصلاة من الطهارة [[3]].';
   const drive = async ({ rows, mode = 'brief', env = {}, judge = null, writer = WRITER }) => {
     const calls = [];
-    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', ...env },
+    // (ORDER BRAIN-D B2R2: this block proves the ladder line as batch 2 wrote it, every kept row named to the writer; round 2's rule R2D
+    // gives the brief writer the rows of the measure and drops the sentence that asked him to walk the ladder -- proven in its own
+    // gate, braindb2r2; here it is off.)
+    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', BRAIND2_R2D: 'off', ...env },
       ask: async (call) => { calls.push(call); return judge || undefined; } });
     return { run, calls, system: String((calls[0] || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || '') };
   };

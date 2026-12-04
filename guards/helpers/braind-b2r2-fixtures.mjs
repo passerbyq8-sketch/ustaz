@@ -96,7 +96,7 @@ export const R2D_FIXTURES = [
     part: { matter: 'إحياء الموات بغير إذن الإمام', asks: 'evidence' }, rows: MAWAT_ROWS,
     judge: { d: all(9, 1), m: all(9, 'w') }, writer: MAWAT_WRITER, expect: null, cross: false },
   { id: 'no-reading', mode: 'brief', q: MAWAT_Q, part: null, rows: MAWAT_ROWS,
-    judge: { d: all(9, 1) }, writer: MAWAT_WRITER, expect: null, cross: false, noReading: true },
+    judge: { d: all(9, 1) }, writer: MAWAT_WRITER, expect: null, cross: null, noReading: true },
   { id: 'detailed-tier', mode: 'deep', q: MAWAT_Q, part: { matter: 'إحياء الموات بغير إذن الإمام', asks: 'ruling' }, rows: MAWAT_ROWS,
     judge: { d: all(9, 1), m: all(9, 'w') }, writer: MAWAT_WRITER, expect: null, cross: true, otherTier: true },
   { id: 'scholar-tier', mode: 'scholar', q: MAWAT_Q, part: { matter: 'إحياء الموات بغير إذن الإمام', asks: 'ruling' }, rows: MAWAT_ROWS,

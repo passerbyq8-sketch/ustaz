@@ -316,6 +316,103 @@ RULES.R2C = async ({ B1, REV, FX }) => {
   ok('nothing here reads the question\'s words: the tier is the turn\'s own, the offer\'s form is the instruction\'s', !/offerFolded[^;\n]*question/u.test(read('lib/bw2-units.js')) && !/lineWithheld[^;\n]*question\.(?:includes|match)/u.test(turnFile));
 };
 
+// ---- rule R2D: the ladder decides which rows the brief writer is given -------------------------------------------------------------
+// Rule P3A named the ladder's steps to the writer and gave him every kept row. The code now walks the ladder for a part the
+// reading says asks the ruling with no limit. STAND-INS: the rows, the judge's words and the writer's words
+// (guards/helpers/braind-b2r2-fixtures.mjs R2D_FIXTURES: one matter, nine rows on four steps).
+RULES.R2D = async ({ B2, BW, RP, FX }) => {
+  const OFF = { BRAIND2_R2D: 'off' };
+  const fx = (id) => FX.R2D_FIXTURES.find((f) => f.id === id);
+  const cardsIn = (text) => (String(text).match(/<(?:book|source)\b/gu) || []).length;
+  const crossSent = (r) => r.t.crossSchools !== undefined;
+  const planOf = (parts) => { const q = parts.map((p) => p.q).join(' و'); const c = RP.validatePlan(RP.parsePlan(JSON.stringify({ parts })), { question: q, previous: [] }); return c.ok ? RP.readingOf(c.plan, { question: q, previous: [] }) : null; };
+
+  // 1. which parts the measure applies to: read from the reading alone
+  // (a limit is the reader's own words: the reading keeps it only when the question carries them, so the question is written with them)
+  const R = (part) => readingOf('ما حكم إحياء الموات بغير إذن الإمام' + (part.limits || []).map((l) => ' ' + l.t).join('') + '؟', part);
+  ok('the guard\'s readings carry their limits (a limit the question does not carry is dropped by the reading itself)',
+    ((R({ matter: 'إحياء الموات', limits: [{ k: 'school', t: 'الحنفية' }], asks: 'ruling' }).parts[0].limits || [])[0] || {}).kind === 'school' && !(readingOf('ما حكم إحياء الموات بغير إذن الإمام؟', { matter: 'إحياء الموات', limits: [{ k: 'school', t: 'الحنفية' }], asks: 'ruling' }).parts[0].limits || []).length);
+  ok('a part whose reading asks the ruling and names no limit is measured', JSON.stringify(B2.b2BriefMeasuredParts(R({ matter: 'إحياء الموات', asks: 'ruling' }), {})) === '[true]');
+  ok('a limit (a school, the four, a time, a kind), the views, the evidence, or no word of what is asked: not measured',
+    [{ matter: 'إحياء الموات', limits: [{ k: 'school', t: 'الحنفية' }], asks: 'ruling' }, { matter: 'إحياء الموات', limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'ruling' },
+      { matter: 'إحياء الموات', limits: [{ k: 'time', t: 'في زمن الحرب' }], asks: 'ruling' }, { matter: 'إحياء الموات', limits: [{ k: 'kind', t: 'الذمي' }], asks: 'ruling' },
+      { matter: 'إحياء الموات', asks: 'views' }, { matter: 'إحياء الموات', asks: 'evidence' }, { matter: 'إحياء الموات' }]
+      .every((part) => JSON.stringify(B2.b2BriefMeasuredParts(R(part), {})) === '[false]'));
+  ok('no reading, the rule off, part P1 off: no measure at all (the turn gives the writer what it gave him)', B2.b2BriefMeasuredParts(null, {}) === null
+    && B2.b2BriefMeasuredParts(R({ matter: 'إحياء الموات', asks: 'ruling' }), OFF) === null && B2.b2BriefMeasuredParts(R({ matter: 'إحياء الموات', asks: 'ruling' }), { BRAIND2_P1: 'off' }) === null);
+  {
+    const two = planOf([{ q: 'ما حكم إحياء الموات بغير إذن الإمام؟', kind: 'ruling', matter: 'إحياء الموات', asks: 'ruling' }, { q: 'ما أقوال الفقهاء في حريم البئر؟', kind: 'views', matter: 'حريم البئر', asks: 'views' }]);
+    ok('a reading of two parts is answered part by part, in the parts\' order', !!two && JSON.stringify(B2.b2BriefMeasuredParts(two, {})) === '[true,false]', JSON.stringify(two && two.parts && two.parts.map((p) => [p.asks, p.served])));
+  }
+  ok('the function is handed the reading and never the question', B2.b2BriefMeasuredParts.length <= 2 && !/question/u.test(String(B2.b2BriefMeasuredParts)) && !/question/u.test(String(B2.b2BriefGiven)));
+
+  // 2. the measure itself
+  const rows = (list) => list.map(([ref, step, whole]) => ({ ref, step, whole: whole !== 0 }));
+  ok('the rows of the lowest step that holds a whole row, at most three, in the judge\'s order', JSON.stringify(B2.b2BriefGiven(rows([[1, 2], [2, 3], [3, 1], [4, 1], [5, 1], [6, 1], [7, 4]]))) === '[3,4,5]' && B2.B2_BRIEF_GIVEN === 3);
+  ok('a step whose rows address the matter only in part is passed over for the next step that holds a whole row', JSON.stringify(B2.b2BriefGiven(rows([[1, 2], [2, 3], [3, 1, 0], [4, 1, 0], [7, 4]]))) === '[1]');
+  ok('on the step taken, a whole row comes before a row in part when the three are counted', JSON.stringify(B2.b2BriefGiven(rows([[3, 1, 0], [4, 1], [5, 1, 0], [6, 1], [8, 1]]))) === '[4,6,8]'
+    && JSON.stringify(B2.b2BriefGiven(rows([[3, 1, 0], [4, 1], [5, 1, 0]]))) === '[3,4,5]');
+  ok('the judge called no row whole: the lowest step that holds a row, at most three', JSON.stringify(B2.b2BriefGiven(rows([[1, 3, 0], [2, 2, 0], [3, 4, 0]]))) === '[2]');
+  ok('a stored fatwa opens the answer: its row and one row of the first step', JSON.stringify(B2.b2BriefGiven(rows([[1, 2], [2, 3], [3, 1], [4, 1], [7, 4]]), 1)) === '[1,3]' && B2.B2_BRIEF_BESIDE_FATWA === 1
+    && JSON.stringify(B2.b2BriefGiven(rows([[1, 2], [2, 3], [7, 4]]), 1)) === '[1]' && JSON.stringify(B2.b2BriefGiven(rows([[1, 2], [3, 1, 0], [4, 1]]), 1)) === '[1,4]');
+  ok('no row, a mark that is no mark, a step that is no step: nothing given', JSON.stringify(B2.b2BriefGiven([])) === '[]' && JSON.stringify(B2.b2BriefGiven(rows([[0, 1], [3, 9]]))) === '[]' && JSON.stringify(B2.b2BriefGiven(null, 4)) === '[]');
+  ok('the writer\'s line names the given rows by their step with rule P3A\'s own words, without the sentence that asked him to walk the ladder, and without the opening fatwa',
+    B2.b2BriefGivenRule([{ ref: 3, step: 1 }, { ref: 4, step: 1 }]) === '[[3]] و[[4]] ' + B2.B2_LADDER_WORDS[1] + '.' && !B2.b2BriefGivenRule([{ ref: 3, step: 1 }]).includes(B2.B2_LADDER_LEAD)
+    && B2.b2BriefGivenRule([{ ref: 1, step: 2 }, { ref: 3, step: 1 }], 1) === '[[3]] ' + B2.B2_LADDER_WORDS[1] + '.' && B2.b2BriefGivenRule([{ ref: 1, step: 2 }], 1) === '' && B2.b2BriefGivenRule([]) === '');
+
+  // 3. the turn: every fixture, with the rule and without it
+  for (const f of FX.R2D_FIXTURES) {
+    const on = await drive(f);
+    const off = await drive(f, OFF);
+    if (f.expect) {
+      ok(f.id + ': the fixture reaches the fault -- with BRAIND2_R2D=off the writer is given every kept row and asked to walk the ladder', off.given.length === f.rows.length && off.inBody(B2.B2_LADDER_LEAD), JSON.stringify(off.given));
+      ok(f.id + ': the writer is given the rows of the measure and no other', JSON.stringify(on.given) === JSON.stringify([...f.expect].sort((a, b) => a - b)) && on.t.briefGiven === f.expect.length && on.t.briefWithheld === f.rows.length - f.expect.length, JSON.stringify([on.given, on.t.briefGiven, on.t.briefWithheld]));
+      ok(f.id + ': he is not asked to walk the ladder, and is still told how the ruling of his rows is said', !on.inBody(B2.B2_LADDER_LEAD) && on.inBody(B2.B2_TIER_BRIEF_WRITER) && (f.direct ? on.inBody(B2.B2_LADDER_WORDS[1]) : true));
+      ok(f.id + ': the answer written from a given row is released as it was, no card comes that did not come before, and no call is added', (on.run.units || []).some((u) => u.status === 'released') && on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0
+        && JSON.stringify((on.run.units || []).map((u) => u.status)) === JSON.stringify((off.run.units || []).map((u) => u.status)) && cardsIn(on.run.text) <= cardsIn(off.run.text), JSON.stringify([(on.run.units || []).map((u) => u.status + ':' + (u.statusReason || '')), on.calls.length, off.calls.length, on.run.writerCalls, off.run.writerCalls, on.run.net.fetch, cardsIn(on.run.text), cardsIn(off.run.text)]) + ' ' + oneLine(on.run.text).slice(-160));
+      ok(f.id + ': the cross-check block is not sent (no school was asked); without the rule it was', !crossSent(on) && !on.inBody(B2.B2_CROSS_HEAD) && crossSent(off));
+    } else {
+      ok(f.id + ': the measure does not apply -- the writer is given what the turn gave him', JSON.stringify(on.given) === JSON.stringify(off.given) && on.given.length === f.rows.length && on.t.briefGiven === undefined, JSON.stringify(on.given));
+      if (f.mode === 'brief' && f.cross === false) ok(f.id + ': a brief turn in which no school was asked is not sent the cross-check block; without the rule it was', !crossSent(on) && crossSent(off));
+      else ok(f.id + ': the cross-check block is sent as before (a school asked in the brief tier, another tier, or no reading to say)', crossSent(on) && crossSent(off) && on.run.text === off.run.text);
+    }
+    if (f.direct) ok(f.id + ': the stored fatwa opens the answer, and its row is among the two given', on.t.directFatwa === true && on.given.includes(1) && on.given.length === 2);
+  }
+
+  // 4. a row outside the measure brings no card
+  {
+    const base = fx('every-row-whole');
+    const f = { ...base, id: 'the-writer-cites-a-row-he-was-not-given', writer: base.writer + '\n\nومن أحيا أرضا ميتة بغير إذن الإمام لم يملكها عند أبي حنيفة [[7]].' };
+    const on = await drive(f);
+    const off = await drive(f, OFF);
+    ok('a sentence citing a row outside the measure is not released and brings no card (with the rule off the row is the writer\'s and its card comes)',
+      !on.run.text.includes('لم يملكها عند أبي حنيفة') && !on.run.text.includes('متن في فروع الحنفية') && off.run.text.includes('متن في فروع الحنفية'), oneLine(on.run.text).slice(0, 260));
+  }
+  // 5. the seat that says "no text was found for a school" reads every kept row, also one the measure did not give
+  {
+    const base = fx('every-row-whole');
+    const f = { ...base, id: 'the-question-names-a-school-the-reading-missed', q: 'ما حكم إحياء الموات بغير إذن الإمام عند الحنفية؟' };
+    const on = await drive(f);
+    const off = await drive(f, OFF);
+    const absence = /لم\s+أق[ِ]?ف/u;
+    const bare = (t) => String(t).replace(/[ً-ْٰ]/gu, '');
+    ok('a school the question names while its page was kept and not given: no line says that no text was found for it', JSON.stringify(on.given) === '[3,4,5]' && !absence.test(bare(on.run.text)) && !absence.test(bare(off.run.text)), oneLine(on.run.text).slice(-260));
+  }
+
+  // 6. the seats
+  const turnFile = read('lib/before-writing-v2.js');
+  ok('the measure is decided once, in the brief tier, after the opening fatwa is settled and before the writer is told anything',
+    count(turnFile, 'const measuredParts = briefLadderOn && !(planParts && planParts.chapter) ? b2BriefMeasuredParts(reading, env) : null;') === 1
+    && turnFile.indexOf('const measuredParts = briefLadderOn') > turnFile.indexOf('    } else directRow = null;') && turnFile.indexOf('const measuredParts = briefLadderOn') < turnFile.indexOf('if (at >= 0) convo[at] = withPinnedEvidence(convo[at], writerRows'));
+  ok('the releaser and the writer are handed the same rows (a row not given can bring no card)', count(turnFile, 'rows: writerRows, mode, emit') === 1 && count(turnFile, 'if (at >= 0) convo[at] = withPinnedEvidence(convo[at], writerRows, ') === 1 && count(turnFile, 'bw2RulesFor(writerRows, question, schools)') === 1);
+  ok('whether schools were asked is read from the reading\'s limits, and the block is withheld in the brief tier only', count(turnFile, "const crossWithheld = bw2BriefTier(mode) && b2RuleOn('R2D', env) && bw2ReadingAsksSchools(reading, env) === false;") === 1
+    && BW.bw2ReadingAsksSchools(null, {}) === null && BW.bw2ReadingAsksSchools(R({ matter: 'إحياء الموات', asks: 'ruling' }), {}) === false
+    && BW.bw2ReadingAsksSchools(R({ matter: 'إحياء الموات', limits: [{ k: 'school', t: 'الحنفية' }], asks: 'ruling' }), {}) === true
+    && BW.bw2ReadingAsksSchools(R({ matter: 'إحياء الموات', limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' }), {}) === true
+    && BW.bw2ReadingAsksSchools(R({ matter: 'إحياء الموات', limits: [{ k: 'time', t: 'في زمن الحرب' }], asks: 'ruling' }), {}) === false && BW.bw2ReadingAsksSchools.length <= 2);
+  ok('the measure adds no call, no wait and no read: nothing between the opening fatwa\'s settling and the writer\'s rows awaits', !/await/u.test(turnFile.slice(turnFile.indexOf('let writerRows = keptRows;'), turnFile.indexOf('telemetry.briefWithheld = keptRows.length - writerRows.length;'))));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
