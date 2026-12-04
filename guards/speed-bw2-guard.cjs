@@ -1302,6 +1302,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
 
       // Refs follow the candidate order: R_ALL 1, R_TEXT 2, R_NONE 3.
       const c = await run({ question: Q1, fatwa: [R_ALL, R_TEXT, R_NONE], writerText: q1Text(2, 3), takhrijImpl: silent });
+      const cWasC6f = await run({ question: Q1, fatwa: [R_ALL, R_TEXT, R_NONE], writerText: q1Text(2, 3), takhrijImpl: silent, env: { BRAIND_A2: 'off' } }); // ORDER BRAIN-D B1: the same fixture before rule A2
+      const tWasC6f = cWasC6f.deltas.join('');
       const t = c.deltas.join('');
       const tel = c.out.telemetry;
       ok('C4a q1: the units the carrying row proves are released on it -- the opening that names Muslim and Tamim al-Dari, cited or not',
@@ -1399,8 +1401,18 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         // ITEM B-4 (brain35, 2026-11-06) BY THE OWNER'S DECISION (contract 5: every paragraph names its source): the unit citing
         // the Ibn Baz row whose card already went out now ends on « — ابن باز». Measured: the released bytes are 142a100's
         // with that one mark inserted and nothing else (was cacc99a08ac16ac782b62b29f4276f39c9d1de563952426cc03a0cb7e7dc5398).
-        require('crypto').createHash('sha256').update(t).digest('hex') === 'b4f04b76ad0ff9a8c4f2dda15ef2543e08d4a9ceb34be5ff6c556c994fbd827d'
-        && tel.unitsReleased === 5 && tel.unitsHeld === 2 && tel.unitsProvedHadith === 3, JSON.stringify(tel));
+        // ORDER BRAIN-D B1, rule A2 (2026-12-04): a held unit drafted on a pinned row now leaves that row's card, so the bytes
+        // pinned here are the fixture's with the rule's server setting off (BRAIND_A2=off) -- the releaser as it was. With the
+        // rule on they are those bytes and one card more, and nothing else moves (C6f-b1 below; guards/braind-b1-guard.cjs holds the rule).
+        require('crypto').createHash('sha256').update(tWasC6f).digest('hex') === 'b4f04b76ad0ff9a8c4f2dda15ef2543e08d4a9ceb34be5ff6c556c994fbd827d'
+        && tel.unitsReleased === 5 && tel.unitsHeld === 2 && tel.unitsProvedHadith === 3
+        && cWasC6f.out.telemetry.unitsReleased === 5 && cWasC6f.out.telemetry.unitsHeld === 2 && cWasC6f.out.telemetry.unitsProvedHadith === 3, JSON.stringify(tel));
+      {
+        const added = t.split('\n').filter((line) => !tWasC6f.split('\n').includes(line));
+        ok('C6f-b1 with rule A2 on (the default) the same fixture releases those bytes and exactly one card more: the row of the held, cited unit',
+          added.length === 1 && /^<source [^>]*>[^<]*<\/source>$/u.test(added[0]) && t.split('\n').filter((line) => line !== added[0]).join('\n') === tWasC6f
+          && tel.cardsSent === cWasC6f.out.telemetry.cardsSent + 1, ascii(added.join('|')));
+      }
     }
 
     // ---------------------------------------------------------------- SPEED FIX 4: C5, C6

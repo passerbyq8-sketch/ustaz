@@ -41,7 +41,9 @@ const withEnv = (name, value, fn) => {
 // are written for this guard.
 const BOOK = { hanafi: 'FC-003516', maliki: 'FC-003566', shafii: 'FC-003638', hanbali: 'FC-003706' };
 const LABEL = { hanafi: 'الحنفية', maliki: 'المالكية', shafii: 'الشافعية', hanbali: 'الحنابلة' };
-const ownRow = (school, text, n = 1) => ({ kind: 'lib_book', subjectId: BOOK[school], bookTitle: 'كتاب في فقه ' + LABEL[school], title: 'كتاب في فقه ' + LABEL[school],
+// A title that does not carry the school's name: the ledger reads a card's title as text, and the fixtures must not lean on that.
+const TITLE = { hanafi: 'مختصر الفروع الأول', maliki: 'مختصر الفروع الثاني', shafii: 'مختصر الفروع الثالث', hanbali: 'مختصر الفروع الرابع' };
+const ownRow = (school, text, n = 1) => ({ kind: 'lib_book', subjectId: BOOK[school], bookTitle: TITLE[school], title: TITLE[school],
   author: 'مؤلف الكتاب', locator: 'ج1 ص' + (10 * n), text });
 const encRow = (text, id = 'ENC-B1-1') => ({ kind: 'encyclopedia', title: 'مسح', publisher: 'الموسوعة الفقهية الكويتية', part: 37, recordId: id, text });
 // Two sibling questions that ask for the four schools; neither stands in the saved material.
@@ -137,6 +139,63 @@ RULES.A1 = async ({ B1, BW, UNITS, LOOP, CL }) => {
     && bw.includes('      if (partDraftedOnRow(i)) return; // ORDER BRAIN-D B1, rule A1'));
   ok('A1 the mutant seam of the second ledger loop is byte-identical',
     bw.includes("  for (const sentence of completionLedger({ question, released: String(wire.sent || ''), aboveText: directBlock, leadLine: gradeHeadLine })) {\n    if (ledgerRefuted(sentence)) continue;"));
+};
+
+// ---- A2: a held unit whose bound row exists leaves its passage, not a hole ---------------------------------------------------
+RULES.A2 = async ({ B1, BW, UNITS }) => {
+  const enc = encRow('ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط.');
+  const hanafi = ownRow('hanafi', 'ولا يجوز المسح على العمامة والقلنسوة لأنه لا حرج في نزعهما.');
+  const rows = [enc, hanafi];
+  const others = 'ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها [[1]].\n\nوذهب الحنابلة إلى جواز المسح عليها بشروط [[1]].';
+  const heldUnit = 'تفصيل أقوال المذاهب الأربعة في المسح على العمامة: ذهب الحنفية إلى أنه لا يجوز المسح على العمامة [[2]].';
+  const books = (text) => (text.match(/<book\b[^>]*>[^<]*<\/book>/gu) || []);
+  const hanafiCard = (text) => books(text).filter((tag) => tag.includes('book="' + BOOK.hanafi + '"'));
+  const leadLine = B1.schoolPassageLead(LABEL.hanafi);
+  const off = { BRAIND_A2: 'off' };
+
+  // 1. the held unit's bound passage, in the answer, once
+  const on = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others });
+  const was = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others, env: off });
+  ok('A2 turn: a unit drafted on a pinned row is held -> the row\'s own passage is shown as its card, under the book and its author',
+    on.net.fetch === 0 && on.held.length === 1 && on.held[0].statusReason === 'heldUnsupportedGroup' && hanafiCard(on.text).length === 1
+    && hanafiCard(on.text)[0].includes('matn="' + Buffer.from(hanafi.text, 'utf8').toString('base64') + '"') && hanafiCard(on.text)[0].includes('author="'), on.text);
+  ok('A2 turn: ...the held sentence itself stays held (no check is loosened) and code writes no line of its own there',
+    !on.text.includes('ذهب الحنفية إلى أنه لا يجوز') && !on.text.includes(leadLine) && on.released.length === was.released.length && on.held.length === was.held.length);
+  ok('A2 turn: ...with BRAIND_A2=off nothing of the row is shown, as before the batch', hanafiCard(was.text).length === 0 && books(was.text).length === 0, was.text);
+  const twice = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others + '\n\nوذهب الحنفية والمالكية إلى المنع مطلقا [[2]].' });
+  ok('A2 turn: two held units on one row leave its passage once', twice.held.length === 2 && hanafiCard(twice.text).length === 1, JSON.stringify(twice.held.map((u) => u.statusReason)) + twice.text);
+  const unbound = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: others + '\n\nوذهب الحنفية إلى أنه لا يجوز المسح على العمامة.' });
+  ok('A2 turn: a held unit with no bound row leaves nothing', unbound.held.length === 1 && books(unbound.text).length === 0, JSON.stringify(unbound.held.map((u) => u.statusReason)) + unbound.text);
+
+  // 2. the school whose "no text was found" line rule A1 withholds
+  const ledger = await driveTurn({ question: Q_TURBAN, rows, writer: others });
+  const ledgerWas = await driveTurn({ question: Q_TURBAN, rows, writer: others, env: off });
+  const ledgerA1Off = await driveTurn({ question: Q_TURBAN, rows, writer: others, env: { BRAIND_A1: 'off' } });
+  ok('A2 turn: the school\'s own book is pinned and nothing was written of it -> one plain line naming the owner, and the passage under it',
+    ledger.text.includes(leadLine + '\n' + hanafiCard(ledger.text)[0]) && hanafiCard(ledger.text).length === 1, ledger.text);
+  ok('A2 turn: ...off, rule A1 alone leaves silence there (no line, no passage)', !ledgerWas.text.includes(leadLine) && books(ledgerWas.text).length === 0);
+  ok('A2 turn: ...and with rule A1 off the ledger\'s own line stands and no passage is added', ledgerA1Off.text.includes('لم أقفْ في هذا البحثِ على نصٍّ لمذهبِ الحنفية') && !ledgerA1Off.text.includes(leadLine));
+  const sibling = await driveTurn({ question: Q_WITR, rows: [encRow('ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر، وذهب الحنفية إلى أنه لا يجوز إلا من عذر.', 'ENC-B1-2'),
+    ownRow('shafii', 'ويجوز الوتر على الراحلة في السفر لأنه نفل كغيره من النوافل.', 3)],
+    writer: 'ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر [[1]].\n\nوذهب الحنفية إلى أنه لا يجوز إلا من عذر [[1]].' });
+  ok('A2 turn: the same on an unseen sibling (another matter, another school)', sibling.text.includes(B1.schoolPassageLead(LABEL.shafii)) && books(sibling.text).some((tag) => tag.includes('book="' + BOOK.shafii + '"')), sibling.text);
+  ok('A2 the lead is one fixed line with the owner\'s label in it and nothing else', B1.B1_SCHOOL_PASSAGE_LEAD === 'من كتب <label>:' && leadLine === 'من كتب الحنفية:');
+
+  // 3. nothing substantive was released
+  const only = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit });
+  const onlyWas = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit, env: off });
+  ok('A2 turn: every unit was held but one was drafted on a pinned row, and the turn cannot hand over -> the passage is the answer, not "I did not find"',
+    only.released.length === 0 && hanafiCard(only.text).length === 1 && !only.text.includes(BW.BW2_NOT_COVERED) && only.continued === false, only.text);
+  ok('A2 turn: ...off, the fixed sentence as before the batch', onlyWas.text.includes(BW.BW2_NOT_COVERED) && books(onlyWas.text).length === 0, onlyWas.text);
+  const handed = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit, handOver: true });
+  const handedWas = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit, handOver: true, env: off });
+  ok('A2 turn: a turn that can still hand over to the older route does, with nothing sent, exactly as before',
+    handed.continued === true && handed.text === '' && handedWas.continued === true && handedWas.text === '');
+  const src = read('lib/bw2-units.js');
+  ok('A2 the releaser carries the rule only when the turn hands it the switch, and a unit set aside to wait is not repaired early',
+    src.includes('    if (b1 && b1.A2 && unit && !deferredAsked) repairByPassage(reason, unit); // ORDER BRAIN-D B1, rule A2'));
+  ok('A2 what is not a rejected statement on a row is not repaired (the closed list)',
+    src.includes("const A2_NOT_REPAIRED = new Set(['empty', 'empty_heading', 'not_covered', 'not_covered_sentence', 'dangling_lead_in', 'tool_announcement', 'repeat', 'removed_person']);"));
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------
