@@ -801,8 +801,8 @@ RULES.P3A = async ({ B2, BW, RP, FF }) => {
 
   // 1. the instructions, for this tier only
   ok('the reader model\'s instructions carry the brief tier\'s line in the brief tier, after the others', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem({}, tier) === BW.bw2JudgeSystem({}) + '\n' + B2.B2_TIER_BRIEF_JUDGE));
-  ok('...and in no other tier, nor when no tier is named', ['deep', 'scholar'].every((tier) => BW.bw2JudgeSystem({}, tier) === BW.bw2JudgeSystem({})) && !BW.bw2JudgeSystem({}).includes('TIER: BRIEF'));
-  ok('BRAIND2_P3A=off: the instructions carry none of it in any tier', ['', 'brief', 'deep', 'scholar'].every((tier) => BW.bw2JudgeSystem(OFF, tier) === BW.bw2JudgeSystem(OFF)) && !BW.bw2JudgeSystem(OFF, 'brief').includes('TIER: BRIEF'));
+  ok('...and in no other tier, nor when no tier is named', ['deep', 'scholar'].every((tier) => !BW.bw2JudgeSystem({}, tier).includes('TIER: BRIEF')) && !BW.bw2JudgeSystem({}).includes('TIER: BRIEF'));
+  ok('BRAIND2_P3A=off: the instructions carry none of it in any tier', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem(OFF, tier) === BW.bw2JudgeSystem(OFF)) && ['deep', 'scholar'].every((tier) => !BW.bw2JudgeSystem(OFF, tier).includes('TIER: BRIEF')));
   const ROWS = [SCHOOL, TOP, ENC, BODY];
   const brief = await drive({ rows: ROWS });
   ok('a brief turn: the judge is sent the tier\'s line and the writer the tier\'s instruction', brief.system.endsWith(B2.B2_TIER_BRIEF_JUDGE) && inBody(brief.body, B2.B2_TIER_BRIEF_WRITER), oneLine(brief.system).slice(-160));
@@ -1753,6 +1753,65 @@ RULES.P2E = async ({ B2, BW }) => {
   const src = read('lib/before-writing-v2.js');
   ok('the lines are among the writer\'s rules, once, and the rule is handed no word of the question',
     count(src, "+ (crossRule ? '\\n' + crossRule : '') /* ORDER BRAIN-D B2, rule P2E */") === 1 && !/b2CrossCheckRule\([^)]*question/u.test(src) && !/b2CrossCheckRule\([^)]*text/u.test(read('lib/braind-b2.js').split('export function b2CrossCheckRule')[1].split('\n')[0]));
+};
+
+// ---- rule P3C: the detailed tier ------------------------------------------------------------------------------------------------
+// STAND-INS: the rows, the judge's reply (the helper's own: every candidate kept) and the writer's words are hand-written; no
+// library and no model was called here. What the reader model keeps and what the writer writes under the instruction is the
+// preview's to show.
+RULES.P3C = async ({ B2, BW }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const OFF = { BRAIND2_P3C: 'off' };
+  const Q = 'ما حكم إحياء الأرض الموات بغير إذن الإمام؟';
+  const TEXT = 'ومن أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء، لأن الإحياء سبب الملك فلا يتوقف على إذنه.';
+  const book = (id, bookId, text) => ({ kind: 'lib_book', recordId: 'lib:' + bookId + ':' + id, subjectId: bookId, bookTitle: 'كتاب ' + bookId, title: 'كتاب ' + bookId, publisher: 'مؤلف', author: 'مؤلف', text, fullText: text, locator: 'ج2 · ص10' });
+  const ROWS = [book('h', MB.schoolBookIds('hanafi')[0], TEXT + ' (ح)'), book('s', MB.schoolBookIds('shafii')[0], TEXT + ' (ش)')];
+  const WRITER = 'من أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء [1].';
+  const drive = async (mode, env = {}) => {
+    const calls = [];
+    const run = await driveTurn({ question: Q, rows: ROWS, writer: WRITER, mode, env,
+      ask: async (call) => { calls.push(call); return String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined; } });
+    const judge = calls.find((call) => String((call && call.system) || '').startsWith(BW.BW2_JUDGE_SYSTEM));
+    return { run, calls, system: String((judge || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || ''), t: run.telemetry || {} };
+  };
+  const inBody = (body, words) => body.includes(JSON.stringify(words).slice(1, -1));
+  const TIERS = ['', 'brief', 'normal', 'deep', 'scholar'];
+
+  // 1. the switch and the instructions, for this tier only
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P3C') && B2.b2RuleOn('P3C', {}) && !B2.b2RuleOn('P3C', OFF));
+  ok('the reader model\'s instructions carry the detailed tier\'s line in the detailed tier, after the others',
+    BW.bw2JudgeSystem({}, 'deep').endsWith('\n' + B2.B2_TIER_DEEP_JUDGE) && BW.bw2JudgeSystem({}, 'deep').startsWith(BW.bw2JudgeSystem({})) && B2.B2_TIER_DEEP_JUDGE.startsWith('TIER: DETAILED.'));
+  ok('...and in no other tier, nor when no tier is named', TIERS.filter((tier) => tier !== 'deep').every((tier) => !BW.bw2JudgeSystem({}, tier).includes('TIER: DETAILED')) && !BW.bw2JudgeSystem({}).includes('TIER: DETAILED'));
+  ok('no tier is sent two tiers\' lines', TIERS.every((tier) => count(BW.bw2JudgeSystem({}, tier), 'TIER: ') <= 1) && !BW.bw2JudgeSystem({}, 'deep').includes('TIER: BRIEF'));
+  ok('BRAIND2_P3C=off: the instructions carry none of it in any tier', TIERS.every((tier) => !BW.bw2JudgeSystem(OFF, tier).includes('TIER: DETAILED')) && BW.bw2JudgeSystem(OFF, 'brief') === BW.bw2JudgeSystem({}, 'brief'));
+
+  // 2. the turn
+  const deep = await drive('deep');
+  ok('a detailed turn: the judge is sent the tier\'s line and the writer the tier\'s instruction, and the record says so',
+    deep.system.endsWith(B2.B2_TIER_DEEP_JUDGE) && inBody(deep.body, B2.B2_TIER_DEEP_WRITER) && deep.t.tierRule === 'deep', oneLine(deep.system).slice(-120));
+  ok('a detailed turn is sent no word of the brief tier: not its line, not its instruction, not its ladder', !deep.system.includes('TIER: BRIEF') && !inBody(deep.body, B2.B2_TIER_BRIEF_WRITER) && !inBody(deep.body, B2.B2_LADDER_LEAD));
+  for (const mode of ['brief', 'scholar']) {
+    const other = await drive(mode);
+    ok('a ' + mode + ' turn: neither the judge nor the writer is sent the detailed tier\'s instruction', !other.system.includes('TIER: DETAILED') && !inBody(other.body, B2.B2_TIER_DEEP_WRITER) && other.t.tierRule !== 'deep');
+  }
+  const off = await drive('deep', OFF);
+  ok('BRAIND2_P3C=off: a detailed turn is the one it was -- no tier line for the judge, no instruction for the writer, no mark in the record',
+    !off.system.includes('TIER: DETAILED') && !inBody(off.body, B2.B2_TIER_DEEP_WRITER) && off.t.tierRule === undefined && off.run.text === deep.run.text);
+  ok('no call is added: the same calls, on and off', deep.calls.length === off.calls.length && deep.run.writerCalls === off.run.writerCalls && deep.run.net.fetch === 0);
+
+  // 3. what the instruction says (the owner's definition of the tier) and the tier's measure of search
+  ok('the writer\'s instruction: the adopted view, its elaboration from the pinned texts, its evidence and how it bears as the text says, nothing made up, no list of the dispute unless asked, and what the reader asked for by name',
+    ['على القول المعتمد', 'من النصوص المثبتة', 'وأدلّتَه كما وردت في النصوص', 'ووجهَ دلالة كل دليل على الحكم كما قرّره النص', 'فلا تُنشئه من عندك', 'ولا تسرد الخلاف إلا أن يطلبه السائل', 'وما طلبه السائل بعينه'].every((w) => B2.B2_TIER_DEEP_WRITER.includes(w)));
+  ok('the judge\'s line: the passage that states the ruling, those that carry its evidence and how it bears, its conditions; the views only when asked; what was asked for by name',
+    ['STATES the ruling', 'carry its evidence', 'how the evidence bears', 'conditions, exceptions and branches', 'only when the reader asks for the views', 'asked for by name'].every((w) => B2.B2_TIER_DEEP_JUDGE.includes(w)));
+  ok('the tier\'s measure of search: the place with the page after it, the reader\'s notes, and at most two rounds of looking again',
+    BW.BW2_PAGES_AFTER.deep >= 1 && BW.BW2_PLACE_CHARS.deep > BW.BW2_PLACE_CHARS.brief && !!BW.bw2NotesMeasure('deep', {}) && !BW.bw2NotesMeasure('brief', {}) && BW.bw2EnoughKinds('deep', {}).length === 2);
+
+  // 4. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  ok('the tier is the turn\'s own: the line and the instruction are chosen by the mode alone, each in one place',
+    count(src, "(tier === 'deep' && b2RuleOn('P3C', env) ? '\\n' + B2_TIER_DEEP_JUDGE : '')") === 1 && count(src, "const deepTierOn = mode === 'deep' && b2RuleOn('P3C', env);") === 1
+    && count(src, 'B2_TIER_DEEP_WRITER') === 2 && count(src, 'B2_TIER_DEEP_JUDGE') === 2);
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------
