@@ -18,6 +18,7 @@
 // match and says no more). The judge's batch 2 rules are proven, both ways, in guards/braind-b2-guard.cjs. This gate runs with
 // them off, so that it still proves what it proved. (One line for each rule, added in that rule's commit.)
 process.env.BRAIND2_P1B = 'off'; // rule P1B: a fatwa the judge marked as the direct match opens the answer on that mark, as in batch 1
+process.env.BRAIND2_P1C = 'off'; // rule P1C: the stored fatwa that opens the answer shows the excerpt of batch 1, with no added call
 const path = require('path');
 
 const REPO = path.join(__dirname, '..');

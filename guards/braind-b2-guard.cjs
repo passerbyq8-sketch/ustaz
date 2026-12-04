@@ -605,6 +605,86 @@ RULES.P1B = async ({ BW, RP, FF }) => {
     && count(src, 'directMatchFloor(question, row.title, rec.question).ok') === 1);
 };
 
+// ---- rule P1C: the block shows the words that answer ---------------------------------------------------------------------------
+// STAND-INS: the stored fatwa, the judge's words, the stretch "the reader model" names and the writer's words are hand-written.
+// The stored answer opens with remarks to another asker, long enough that the excerpt of batch 1 never reaches the answer.
+RULES.P1C = async ({ BW, RP, FF }) => {
+  const Q = 'هل تصح الكفالة بالنفس في الحدود؟';
+  const READING = matterReading(RP, Q, { matter: 'الكفالة بالنفس في الحدود', asks: 'ruling' });
+  const OPENING = 'الحمد لله رب العالمين. أشكر الأخ السائل على حرصه ومتابعته لهذا البرنامج، وأسأل الله أن ينفع به. '
+    + 'وقد وصلتنا في هذا الأسبوع رسائل كثيرة من الإخوة المستمعين، وسنجيب عنها تباعا بحسب ورودها إن شاء الله. '
+    + 'وكان أحد الإخوة قد سأل في الحلقة الماضية عن الرهن في السفر، فقلنا له إن الرهن جائز في السفر والحضر، وإن ذكر السفر في الآية خرج مخرج الغالب. '
+    + 'وسأل أخ آخر عن كتابة الدين، فبينا له أن كتابته مستحبة عند أكثر أهل العلم، وأن الإشهاد عليه أحوط لصاحب الحق وأبعد عن النزاع. '
+    + 'ثم نعود إلى سؤال الأخ في هذه الحلقة، وهو سؤال مهم يحتاج إلى شيء من البيان والتفصيل. ';
+  const SPAN = 'ولا تصح الكفالة بالنفس في الحدود عند جمهور الفقهاء، لأن الحدود تدرأ بالشبهات ولا يمكن استيفاؤها من الكفيل.';
+  const ANSWER = OPENING + 'أما الكفالة بالنفس فهي التزام إحضار المكفول إلى مجلس الحكم. ' + SPAN + ' وتصح في الحقوق المالية كالديون. والله أعلم.';
+  const OWN_Q = 'ما حكم الكفالة بالنفس في الحدود؟';
+  const record = FF.buildFatwaRecord({ id: 'b2-guard-p1c', sourceKind: 'corpus', title: 'الكفالة بالنفس في الحدود', url: 'https://offline.invalid/b2/p1c-1', publisher: 'جهة الفتوى', question: OWN_Q, answer: ANSWER });
+  const ROW = { kind: 'fatwa', title: 'الكفالة بالنفس في الحدود', url: 'https://offline.invalid/b2/p1c-1', publisher: 'جهة الفتوى', text: ANSWER, fatwaRecord: record };
+  const WRITER = 'لا تصح الكفالة بالنفس في الحدود عند جمهور الفقهاء [[1]].';
+  const HEAD = '## ' + FF.HEADING_TEXT;
+  const JUDGE = JSON.stringify({ d: { 1: 2 }, m: { 1: 'w' }, q: { 1: 'same' } });
+  const FROM = 'ولا تصح الكفالة بالنفس في الحدود';
+  const TO = 'ولا يمكن استيفاؤها من الكفيل';
+  const drive = async ({ span, env = {}, mode = 'brief' }) => {
+    const calls = [];
+    const run = await driveTurn({ question: Q, rows: [ROW], writer: WRITER, reading: READING, env, mode,
+      ask: async (call) => { calls.push(call); if (call.system === BW.BW2_LEAD_SPAN_SYSTEM) { if (span === 'throw') throw new Error('guard: the call failed'); return span; } return JUDGE; } });
+    const spanCalls = calls.filter((c) => c.system === BW.BW2_LEAD_SPAN_SYSTEM);
+    return { run, calls, spanCalls, direct: run.telemetry.directFatwa === true && run.text.includes(HEAD), pinned: (run.rows || []).length };
+  };
+  const shown = (text) => { const m = /\n\n[^\n]*:\n([\s\S]*?)\n<fatwafull /u.exec(text); return m ? m[1] : ''; };
+  const OFF = { BRAIND2_P1C: 'off' };
+  const batch1 = FF.serverOwnedBlock(record, [], { band: 'adult', brief: true });
+
+  ok('the fixture is a usable stored fatwa, passes the first sieve, and its answer is longer than the excerpt', FF.recordUsableAsFatwa(record)
+    && (await esm('lib/fatwa-title.js')).directMatchFloor(Q, ROW.title, OWN_Q).ok === true && ANSWER.length > FF.BRIEF_FATWA_MAX + 100 && !shown(batch1).includes('لا تصح'));
+  const off = await drive({ span: JSON.stringify({ from: FROM, to: TO }), env: OFF });
+  ok('the fixture reaches the fault: with BRAIND2_P1C=off the block opens on the remarks to another asker and never reaches the answer; no call is added',
+    off.direct === true && off.run.text.includes(batch1) && shown(off.run.text).startsWith('أشكر الأخ السائل') && !shown(off.run.text).includes(SPAN) && off.spanCalls.length === 0, oneLine(shown(off.run.text)).slice(0, 160));
+
+  const on = await drive({ span: JSON.stringify({ from: FROM, to: TO }) });
+  ok('the block shows the stretch that answers: the record\'s own words between the two ends the reader model named', on.direct === true && shown(on.run.text) === '… ' + SPAN + '…', oneLine(shown(on.run.text)));
+  ok('...and every word of it stands in the stored answer, letter for letter', ANSWER.includes(shown(on.run.text).replace(/^… /u, '').replace(/…$/u, '')));
+  ok('...the full text still rides behind its button, byte for byte what batch 1 served', on.run.text.includes(batch1.slice(batch1.indexOf('<fatwafull '))));
+  ok('one added call, of the fast model, shown the question, the matter and the stored text', on.spanCalls.length === 1 && on.calls.length === 2
+    && String(on.spanCalls[0].user).includes(Q) && String(on.spanCalls[0].user).includes('Matter asked') && String(on.spanCalls[0].user).includes(SPAN)
+    && on.spanCalls[0].maxTokens === BW.BW2_LEAD_SPAN_TOKENS && on.spanCalls[0].model === BW.fastModel({}) && on.run.telemetry.leadSpan === 'span', JSON.stringify([on.spanCalls.length, on.calls.length]));
+
+  const refused = await drive({ span: JSON.stringify({ from: 'ولا تجوز الكفالة بالنفس في الحدود', to: TO }) });
+  ok('a stretch whose words are not the text\'s is refused: the fatwa does not open the answer', refused.direct === false && !refused.run.text.includes(HEAD) && refused.run.telemetry.leadSpan === 'refused', oneLine(refused.run.text).slice(0, 160));
+  ok('...it stays a kept row and the writer answers from the rows', refused.pinned === 1 && refused.run.writerCalls === 1);
+  const none = await drive({ span: JSON.stringify({ none: true }) });
+  ok('no stretch answers: the fatwa does not open the answer', none.direct === false && none.run.telemetry.leadSpan === 'none' && none.pinned === 1);
+  for (const [name, span] of [['an unreadable reply', 'not json at all'], ['a reply of another shape', JSON.stringify({ d: { 1: 1 } })], ['a failed call', 'throw']]) {
+    const run = await drive({ span });
+    ok(name + ': no stretch was verified, so the fatwa does not open the answer', run.direct === false && ['failed', 'refused'].includes(run.run.telemetry.leadSpan) && run.pinned === 1, String(run.run.telemetry.leadSpan));
+  }
+  const deep = await drive({ span: JSON.stringify({ from: FROM, to: TO }), mode: 'deep' });
+  const deepNone = await drive({ span: JSON.stringify({ none: true }), mode: 'deep' });
+  ok('the detailed tier shows the whole stored text as before, and only when a stretch of it answers', deep.direct === true && deep.run.text.includes(FF.serverOwnedBlock(record, [], { band: 'adult', brief: false }))
+    && deepNone.direct === false);
+
+  // the finding, alone
+  const span = (from, to) => FF.leadSpanOf(record, from, to);
+  ok('the two ends are found letter for letter, marks apart, and the stretch is the record\'s own text', span(FROM, TO).ok && span(FROM, TO).text === SPAN
+    && span('ولا تَصِحُّ الكفالةُ بالنفس في الحدود', TO).text === SPAN);
+  ok('ends that are not the text\'s, an end before the beginning, an end of one word, a stretch of three words: refused, each with its reason',
+    span('ولا تجوز الكفالة بالنفس', TO).reason === 'from_not_verbatim' && span(FROM, 'ولا يمكن استيفاؤها من الضامن').reason === 'to_not_verbatim'
+    && span(FROM, 'أشكر الأخ السائل').reason === 'to_not_verbatim' && span('الكفالة', TO).reason === 'no_anchor' && span('والله أعلم', 'والله أعلم').reason === 'too_short'
+    && span('لا تصح الكفالة بالنفس', TO).reason === 'from_not_verbatim', JSON.stringify([span('ولا تجوز الكفالة بالنفس', TO).reason, span(FROM, 'أشكر الأخ السائل').reason, span('لا تصح الكفالة بالنفس', TO).reason]));
+  ok('one short sentence may be named by the same words at both ends', span('وتصح في الحقوق المالية كالديون', 'وتصح في الحقوق المالية كالديون').text === 'وتصح في الحقوق المالية كالديون.');
+  ok('the block takes a stretch only when it stands in the stored answer; otherwise the block is batch 1\'s', FF.serverOwnedBlock(record, [], { band: 'adult', brief: true, excerpt: 'كلام ليس في نص الفتوى المخزونة أصلا' }) === batch1
+    && FF.serverOwnedBlock(record, [], { band: 'adult', brief: true, excerpt: '' }) === batch1);
+
+  // the seats
+  const src = read('lib/before-writing-v2.js');
+  ok('the rule sits behind its own switch, and the block is handed the stretch only when one was verified',
+    count(src, "if (directRow && b2RuleOn('P1C', env)) {") === 1 && count(src, "if (chosen.outcome === 'span') leadExcerpt = chosen.text; else directRow = null;") === 1
+    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar', excerpt: leadExcerpt })") === 1
+    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar' });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
