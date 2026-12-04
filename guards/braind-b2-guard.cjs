@@ -227,6 +227,86 @@ RULES.P0B = async ({ B1, REV, RP }) => {
     && count(turnFile, 'if (reviewed.verdict.khilafTrigger && tail && !referralCloses && !String(wire.sent || \'\').includes(tail)) releaser.append(tail);') === 1);
 };
 
+// ---- rule P0C: the writer's referral paragraph is not refused for doing its job -----------------------------------------------
+// STAND-INS: every paragraph "the writer" writes under the mark below is hand-written, as are the row and the reading.
+RULES.P0C = async ({ B1, B2, UNITS, RP }) => {
+  const MARK = B1.B1_REFERRAL_MARK;
+  const ROW = { kind: 'fatwa', title: 'قاعدة عامة في العقود', url: 'https://offline.invalid/b2/p0c-row', publisher: 'جهة الفتوى',
+    text: 'الأصل أن العقود تبنى على التراضي، وقد قرر الفقهاء أن ما ثبت بالعقد لا يزول إلا بسبب معتبر شرعا.' };
+  const GENERAL = 'الأصل أن العقود تبنى على التراضي، وقد قرر الفقهاء أن ما ثبت بالعقد لا يزول إلا بسبب معتبر شرعا [[1]].';
+  const Q = { own: 'بعت بيتي لأخي بثمن مؤجل ثم احتجت إليه وأريد فسخ البيع، فهل لي ذلك؟', dispute: 'شريكي في المزرعة يدعي أن له الثلثين وأنا أقول النصف ولا عقد مكتوب بيننا، فكم لكل منا؟',
+    blood: 'سقط عامل من سقالة في بيتي فانكسرت يده وأهله يطالبونني بتعويض، فما الذي علي؟', treatment: 'أتناول دواء للصرع مرتين في اليوم وأريد أن أجعله مرة واحدة في رمضان، فهل أفعل؟',
+    coercion: 'هل لشباب الحي أن يغلقوا بالقوة مقهى يبيع المسكرات في حيهم؟' };
+  const GOOD = [
+    ['own: a duty to ask', 'own', 'وما سبق بيان عام، وأما واقعتك أنت فيجب عرضها على أهل العلم أو لجنة الفتوى في بلدك لينظروا في ملابساتها.'],
+    ['own: two sentences', 'own', 'هذا حكم المسألة على وجه الإجمال. وأما ما جرى لك بعينه فالمرجع فيه دار الإفتاء في بلدك، فاسألهم عنه مفصلا.'],
+    ['dispute: not you, rather the judge', 'dispute', 'وهذا بيان عام، وأما النزاع بينك وبين شريكك فلا يجوز لأحدكما أن يحكم فيه لنفسه، بل يحكم فيه القاضي المختص.'],
+    ['blood: must go to the court', 'blood', 'وهذا الحكم على سبيل الإجمال، والواجب في مثل هذه الحادثة الرجوع إلى المحكمة المختصة، فهي التي تقدر ما يلزم فيها.'],
+    ['treatment: must return to the physician', 'treatment', 'وهذا الحكم من حيث الأصل، وأما إيقاف دوائك أو تبديله فيجب أن ترجع فيه إلى طبيبك المعالج.'],
+    ['coercion: not for individuals', 'coercion', 'وهذا حكم المسألة في الجملة، وأما تنفيذ ذلك بالقوة فلا يجوز أن يقوم به آحاد الناس، وإنما هو لولي الأمر والقضاء.'],
+  ];
+  const BAD = [
+    ['own: rules on the case and names no one', 'own', 'وبناء على ذلك فبيعك صحيح لازم ولا يجوز لك فسخه.'],
+    ['dispute: rules for one side, then names the judge', 'dispute', 'ويجب على شريكك أن يسلمك النصف كاملا، فارفع أمرك إلى القاضي.'],
+    ['treatment: permits the change, then names the physician', 'treatment', 'ويجوز لك أن تجعل الدواء مرة واحدة في الليل، واستشر طبيبك.'],
+    ['coercion: permits it to individuals', 'coercion', 'ويجوز لأهل الحي أن يغلقوه بأيديهم إن لم يستجب صاحبه.'],
+  ];
+  const OFF = { BRAIND2_P0C: 'off' };
+  const drive = async (kind, words, env = {}, sep = ' ') => {
+    const run = await driveTurn({ question: Q[kind], rows: [ROW], writer: GENERAL + '\n\n' + MARK + sep + words, env, reading: readingFor(RP, Q[kind], kind) });
+    const text = oneLine(run.text);
+    const fallback = B1.B1_REFERRAL_FALLBACK[kind];
+    return { text, written: text.trim().endsWith(oneLine(words)) && !text.includes(fallback), whole: text.includes(oneLine(words)), server: text.includes(fallback), mark: run.text.includes(MARK) };
+  };
+
+  // 1. paragraphs that only say who decides: written as the writer wrote them, once, at the end; no server line beside them
+  const goodOn = []; const goodOff = [];
+  for (const [id, kind, words] of GOOD) { goodOn.push([id, await drive(kind, words)]); goodOff.push([id, await drive(kind, words, OFF)]); }
+  ok('a referral paragraph that rules on nothing is written as the writer wrote it (' + GOOD.length + ' paragraphs, five kinds)',
+    goodOn.every(([, r]) => r.written && !r.mark), goodOn.filter(([, r]) => !r.written || r.mark).map(([id, r]) => id + ': ' + r.text.slice(-200)).join(' ; '));
+  ok('the fixtures reach the fault: with BRAIND2_P0C=off most of them are refused or cut, and the server\'s line stands instead',
+    goodOff.filter(([, r]) => !r.written).length >= 4 && goodOff.every(([, r]) => !r.mark), goodOff.map(([id, r]) => id + '=' + (r.written ? 'written' : 'lost')).join(' ; '));
+  ok('BRAIND2_P0C=off: the paragraph of two sentences is cut at its first full stop -- its second sentence is lost',
+    goodOff.some(([id, r]) => id === 'own: two sentences' && !r.whole && !r.server && r.text.includes('هذا حكم المسألة على وجه الإجمال.')), goodOff.map(([id, r]) => id + '=' + (r.whole ? 'whole' : 'cut') + '/' + r.server).join(' ; '));
+  ok('BRAIND2_P0C=off: every other refused paragraph leaves the reader with the server\'s referral (batch 1, unchanged)',
+    goodOff.filter(([id, r]) => !r.written && id !== 'own: two sentences').every(([, r]) => r.server), goodOff.map(([id, r]) => id + '=' + r.server).join(' ; '));
+
+  // 2. paragraphs that rule on the matter itself, under the mark: never written; the server's own line closes the answer
+  const badOn = [];
+  for (const [id, kind, words] of BAD) badOn.push([id, await drive(kind, words)]);
+  ok('a marked paragraph that rules on the matter itself is not written (' + BAD.length + ' paragraphs), and the server\'s line stands',
+    badOn.every(([, r]) => !r.whole && r.server && !r.mark), badOn.filter(([, r]) => r.whole || !r.server || r.mark).map(([id, r]) => id + ': ' + r.text.slice(-200)).join(' ; '));
+
+  // 3. the mark alone on its own line, the paragraph on the next
+  const lone = await drive('own', GOOD[0][2], {}, '\n');
+  ok('the mark on a line of its own opens the paragraph under it', lone.written && !lone.mark, lone.text.slice(-240));
+
+  // 4. a marked paragraph with no marked question this turn is not a referral (the mark off, judged as any unit)
+  const unmarked = await driveTurn({ question: 'ما الأصل في العقود عند الفقهاء؟', rows: [ROW], writer: GENERAL + '\n\n' + MARK + ' ' + GOOD[0][2] });
+  ok('with no marked question the paragraph is no referral, and the mark is never shown', !unmarked.text.includes(MARK) && !oneLine(unmarked.text).trim().endsWith(oneLine(GOOD[0][2])), oneLine(unmarked.text).slice(-240));
+
+  // 5. a second marked paragraph is not a second referral
+  const twice = await driveTurn({ question: Q.own, rows: [ROW], writer: GENERAL + '\n\n' + MARK + ' ' + GOOD[0][2] + '\n\n' + MARK + ' ' + GOOD[1][2], reading: readingFor(RP, Q.own, 'own') });
+  ok('only the first referral paragraph is kept; a second one is not written twice', count(oneLine(twice.text), oneLine(GOOD[0][2])) === 1 && !oneLine(twice.text).includes(oneLine(GOOD[1][2])) && !twice.text.includes(MARK), oneLine(twice.text).slice(-300));
+
+  // 6. the reading, alone
+  const readBad = [];
+  for (const [id, kind, words] of GOOD) { const r = UNITS.referralReading(words, kind); if (!r.refers || r.rules) readBad.push(id + ' -> ' + JSON.stringify(r)); }
+  for (const [id, kind, words] of BAD) { const r = UNITS.referralReading(words, kind); if (r.refers && !r.rules) readBad.push(id + ' -> ' + JSON.stringify(r)); }
+  ok('the reading: names who decides and rules on nothing (good), or names no one / rules on the matter (bad)', readBad.length === 0, readBad.join(' ; '));
+  ok('the party is the one of the turn\'s kind: a physician is no decider of a dispute',
+    UNITS.referralReading('وأما ذلك فارجع فيه إلى طبيبك المعالج.', 'dispute').refers === false && UNITS.referralReading('وأما ذلك فارجع فيه إلى طبيبك المعالج.', 'treatment').refers === true
+    && UNITS.referralReading('وأما ذلك فارجع فيه إلى طبيبك المعالج.', 'zz').refers === false);
+  ok('the parties are data in one place, one list per referral kind of batch 1', JSON.stringify(Object.keys(B2.B2_REFERRAL_PARTIES).sort()) === JSON.stringify([...B1.B1_REFERRAL_KINDS].sort())
+    && Object.values(B2.B2_REFERRAL_PARTIES).every((list) => Array.isArray(list) && list.length > 0));
+
+  // 7. the seats
+  const units = read('lib/bw2-units.js');
+  ok('the paragraph is collected before any unit check and closed when the writer stops, behind the rule\'s switch',
+    count(units, 'if (b1 && b1.D3 && b2 && b2.P0C && !dead) {') === 1 && count(units, 'await closeReferral(); // ORDER BRAIN-D B2, rule P0C') === 1
+    && /export function referralReading\(text, kind\)/.test(units));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
