@@ -234,6 +234,59 @@ RULES.A3 = async () => {
     src.indexOf("hold('evidence_of_held_stance', current); return; }") > 0 && src.indexOf("hold('evidence_of_held_stance', current); return; }") < src.indexOf('const judgedAlone = '));
 };
 
+// ---- A5: "no text in their own books" is not printed beside the school's position --------------------------------------------
+RULES.A5 = async ({ B1, UNITS }) => {
+  const cut = UNITS.ownBooksAbsenceCut;
+  const a = cut('أما الحنابلة، فلم أقف على نص من كتبهم في هذه المسألة، لكن الموسوعة الفقهية ذكرت أن الحنابلة يجيزون المسح عليها بشروط [[1]].');
+  ok('A5 clause: "as for the school, I found no text of their books ..., but <a sentence naming the school>" -> the clause alone goes',
+    !!a && JSON.stringify(a.schools) === '["hanbali"]' && a.rest === 'أما الحنابلة، فالموسوعة الفقهية ذكرت أن الحنابلة يجيزون المسح عليها بشروط [[1]].', ascii(JSON.stringify(a)));
+  const b = cut('ولم أقف على نص من كتب المالكية أنفسهم في هذه المسألة، وإنما ورد ذكرهم في الموسوعة كما تقدم [[1]].');
+  ok('A5 clause: what follows only says where the position came from (it does not name the school) -> nothing of the unit stands on its own',
+    !!b && JSON.stringify(b.schools) === '["maliki"]' && b.rest === '', ascii(JSON.stringify(b)));
+  const sibling = cut('الشافعية: لا أجد نصًا في كتب المذهب الشافعي في هذه المسألة، غير أن الكتاب المقارن نسب إلى الشافعية القول بالجواز [[3]].');
+  ok('A5 clause: an unseen sibling (another school, another verb, another adversative, a labelled unit) is read the same way',
+    !!sibling && JSON.stringify(sibling.schools) === '["shafii"]' && sibling.rest === 'الشافعية: الكتاب المقارن نسب إلى الشافعية القول بالجواز [[3]].', ascii(JSON.stringify(sibling)));
+  ok('A5 clause: an absence that does not speak of the school\'s own books is not this rule\'s (the honest absence stays)',
+    cut('لم أقف على نص لمذهب الحنابلة في هذه المسألة.') === null && cut('وذهب الحنابلة إلى جواز المسح عليها بشروط [[1]].') === null);
+  ok('A5 clause: a unit with a quotation is left alone (the search may be the quoted speaker\'s)',
+    cut('قال المؤلف: \u00abلم أقف على نص من كتب المالكية في هذه المسألة\u00bb [[2]].') === null);
+
+  const enc = encRow('ذهب الحنفية والمالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط.');
+  const three = 'ذهب الحنفية والمالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها [[1]].';
+  const hanbali = 'وذهب الحنابلة إلى جواز المسح عليها بشروط [[1]].';
+  const ownMaliki = 'ولم أقف على نص من كتب المالكية أنفسهم في هذه المسألة، وإنما ورد ذكرهم في الموسوعة كما تقدم [[1]].';
+  const ownWords = 'نص من كتب المالكية أنفسهم';
+  const status = (t) => t.units.map((u) => u.status + ':' + (u.statusReason || '')).join(' | ');
+  const on = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: three + '\n\n' + hanbali + '\n\n' + ownMaliki });
+  const was = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: three + '\n\n' + hanbali + '\n\n' + ownMaliki, env: { BRAIND_A5: 'off' } });
+  ok('A5 turn: the Malikis\' position was given from the encyclopedia row, so "no text in their own books" is not printed',
+    on.net.fetch === 0 && status(on) === 'released: | released: | held:heldNotCoveredSentence' && !on.text.includes(ownWords) && on.text.includes('وذهب الحنابلة إلى جواز المسح'), status(on) + ' ' + on.text);
+  ok('A5 turn: ...and no ledger sentence comes back for that school', !on.text.includes('لمذهبِ المالكية'), on.text);
+  ok('A5 turn: ...with BRAIND_A5=off the sentence is printed, as before the batch', status(was) === 'released: | released: | released:' && was.text.includes(ownWords), status(was));
+  const nopos = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: hanbali + '\n\n' + ownMaliki });
+  ok('A5 turn: a school whose position is NOT before the reader keeps its absence sentence', nopos.text.includes(ownWords), nopos.text);
+  const cutTurn = 'أما الحنابلة، فلم أقف على نص من كتبهم في هذه المسألة، لكن الموسوعة الفقهية ذكرت أن الحنابلة يجيزون المسح عليها بشروط [[1]].';
+  const cutOn = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: three + '\n\n' + cutTurn });
+  const cutWas = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: three + '\n\n' + cutTurn, env: { BRAIND_A5: 'off' } });
+  ok('A5 turn: a sentence that gives the position after the clause is printed without the clause, and passes the same checks',
+    status(cutOn) === 'released: | released:' && cutOn.text.includes('أما الحنابلة، فالموسوعة الفقهية ذكرت أن الحنابلة يجيزون المسح عليها بشروط') && !cutOn.text.includes('فلم أقف'), status(cutOn) + ' ' + cutOn.text);
+  ok('A5 turn: ...with BRAIND_A5=off it is printed as written', cutWas.text.includes('فلم أقف على نص من كتبهم'), cutWas.text);
+  const plain = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: three });
+  ok('A5 turn: the honest absence stays -- a school the answer never reached still gets its sentence', plain.text.includes('لمذهبِ الحنابلة'), plain.text);
+
+  const line = B1.B1_A5_WRITER_LINE;
+  const rulesOf = (t) => JSON.stringify(t.writerBodies[0] || '');
+  const noSchools = await driveTurn({ question: 'ما حكم المسح على العمامة في الوضوء؟', rows: [enc], writer: three });
+  ok('A5 writer: a question about the schools carries the line that tells the writer so; with the rule off, or with no school asked, it does not',
+    typeof line === 'string' && line.length > 40 && rulesOf(on).includes(line) && !rulesOf(was).includes(line) && !rulesOf(noSchools).includes(line));
+  const src = read('lib/bw2-units.js');
+  ok('A5 source: the removal is the last thing before release -- a unit another check holds is held by that check',
+    src.indexOf('if (ownAbsence && ownAbsence.schools.every((school) => positionedSchools.has(school)))') > src.indexOf("hold('evidence_of_held_stance', current); return; }")
+    && src.indexOf('if (ownAbsence && ownAbsence.schools.every((school) => positionedSchools.has(school)))') < src.indexOf('const sep = sepFor(current);'));
+  ok('A5 source: a position counts only when the released unit cites a row and is not itself an absence statement',
+    src.includes('if (b1 && b1.A5 && verdict.cited.length && !statesSchoolAbsence(value)) for (const school of schoolsNamed(stripCitations(value))) positionedSchools.add(school);'));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
