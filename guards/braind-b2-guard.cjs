@@ -378,6 +378,86 @@ RULES.P0D = async ({ B2, UNITS, TK, LAD }) => {
     && count(tk, "gradingHead(input.question, alone.entries || [], alone.callFailures || [], { env: input.env })") === 2);
 };
 
+// ---- part P1: the reading names the matter, the limits the asker set, and what is asked ------------------------------------------
+// STAND-INS: every plan below is hand-written in the shape the reading model is asked for; no model wrote one.
+RULES.P1 = async ({ B2, RP }) => {
+  const OFF = { BRAIND2_P1: 'off' };
+  const block = RP.REQUEST_PLAN_MATTER_SYSTEM;
+  // 1. the instructions as sent
+  ok('the reading step is told of the three keys while the setting is on: its instructions are batch 1\'s with these lines after them',
+    RP.requestPlanSystem({}) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM + '\n' + block
+    && ['"matter"', '"limits"', '"asks"'].every((key) => block.split('\n').some((l) => l.startsWith('- ' + key + ':'))));
+  ok('BRAIND2_P1=off: the instructions are batch 1\'s, to the letter', RP.requestPlanSystem(OFF) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM
+    && RP.requestPlanSystem({ ...OFF, BRAIND_D1: 'off' }) === RP.REQUEST_PLAN_SYSTEM && !RP.REQUEST_PLAN_SYSTEM.includes('"matter"') && !RP.REQUEST_PLAN_CASE_SYSTEM.includes('"matter"'));
+  ok('the closed sets are named in the instructions word for word', RP.PLAN_ASKS.every((w) => block.includes(w + ' (') || block.includes('| ' + w + ' ') || block.includes('| ' + w + ' |') || block.includes(' ' + w + ' |'))
+    && RP.PLAN_LIMITS.every((w) => block.includes(w + ' (')), RP.PLAN_ASKS.join(',') + ' / ' + RP.PLAN_LIMITS.join(','));
+  const sentWith = async (env, reply) => {
+    let system = null;
+    const r = RP.startReading({ messages: [{ role: 'user', content: 'ما حكم إحياء الأرض الموات بغير إذن الإمام عند الحنفية؟' }], env, timeoutMs: 2000, providerUrl: 'https://provider.invalid', headers: {},
+      ask: async (call) => { system = call.system; return reply; } });
+    const outcome = await r.promise;
+    return { system, outcome };
+  };
+  const REPLY = JSON.stringify({ parts: [{ q: 'ما حكم إحياء الأرض الموات بغير إذن الإمام عند الحنفية؟', kind: 'ruling', matter: 'إحياء الموات بغير إذن الإمام', limits: [{ k: 'school', t: 'عند الحنفية' }], asks: 'ruling' }] });
+  const sentOn = await sentWith({}, REPLY); const sentOff = await sentWith(OFF, REPLY);
+  ok('startReading sends them so, and the plan it returns carries the three keys', sentOn.system === RP.requestPlanSystem({}) && sentOn.outcome.state === 'plan'
+    && sentOn.outcome.plan.parts[0].matter === 'إحياء الموات بغير إذن الإمام' && sentOn.outcome.plan.parts[0].asks === 'ruling' && sentOn.outcome.plan.parts[0].limits[0].kind === 'school', JSON.stringify(sentOn.outcome).slice(0, 300));
+  ok('...with BRAIND2_P1=off it sends batch 1\'s instructions', sentOff.system === RP.requestPlanSystem(OFF) && !String(sentOff.system).includes('"matter"'));
+
+  // 2. the block's own examples are plans of the shape it asks for
+  const lines = block.split('\n');
+  const examples = lines.map((l, i) => (l.startsWith('{"') ? { message: lines[i - 1], plan: l } : null)).filter(Boolean);
+  const exampleBad = [];
+  const kindsSeen = new Set(); const asksSeen = new Set();
+  for (const ex of examples) {
+    const parsed = RP.parsePlan(ex.plan);
+    const checked = parsed ? RP.validatePlan(parsed, { question: ex.message, previous: [] }) : { ok: false };
+    if (!checked.ok) { exampleBad.push('not a plan: ' + ex.message); continue; }
+    const written = JSON.parse(ex.plan).parts[0];
+    const reading = RP.readingOf(checked.plan, { question: ex.message, previous: [] });
+    const part = reading.parts[0];
+    if (!part.matter || !RP.PLAN_ASKS.includes(part.asks)) exampleBad.push('no matter or asks: ' + ex.message);
+    if ((written.limits || []).length !== (part.limits || []).length) exampleBad.push('a limit of the example is not the message\'s own words: ' + ex.message);
+    for (const l of part.limits || []) kindsSeen.add(l.kind);
+    asksSeen.add(part.asks);
+    if (reading.mark) exampleBad.push('marked: ' + ex.message);
+  }
+  ok('every example of the block is a plan the server takes, with its matter, its asks and its limits kept (' + examples.length + ')', examples.length >= 8 && exampleBad.length === 0, exampleBad.join(' ; '));
+  ok('the examples show every kind of limit, and five of the six things asked', RP.PLAN_LIMITS.every((k) => kindsSeen.has(k)) && asksSeen.size >= 5, [...kindsSeen].join(',') + ' / ' + [...asksSeen].join(','));
+
+  // 3. the parse: closed sets, one line, the caps
+  const Q = 'ما حكم التقاط لقطة الحرم عند الشافعية في موسم الحج؟';
+  const plan = (part) => RP.parsePlan(JSON.stringify({ parts: [{ q: Q, kind: 'ruling', ...part }] }));
+  const p1 = plan({ matter: '  لقطة' + String.fromCharCode(10) + 'الحرم  ', limits: [{ k: 'School', t: 'عند الشافعية' }, { k: 'place', t: 'في الحرم' }, { k: 'time', t: 'في موسم الحج' }, { k: 'kind' }, 'x', null], asks: ' Ruling ' }).parts[0];
+  ok('the matter is one line, the asks and the limit kinds are the closed words, a limit of no kind or no words is dropped',
+    p1.matter === 'لقطة الحرم' && p1.asks === 'ruling' && JSON.stringify(p1.limits) === JSON.stringify([{ kind: 'school', text: 'عند الشافعية' }, { kind: 'time', text: 'في موسم الحج' }]), JSON.stringify(p1));
+  const p2 = plan({ matter: 'م'.repeat(400), limits: Array.from({ length: 9 }, (_, i) => ({ k: 'kind', t: 'قيد ' + i })), asks: 'fatwa' }).parts[0];
+  ok('a matter is cut to its cap, limits to four, and a word outside the set is no asks', p2.matter.length <= RP.PLAN_MATTER_CHARS && p2.limits.length === RP.PLAN_LIMITS_MAX && !('asks' in p2), JSON.stringify({ m: p2.matter.length, l: p2.limits.length }));
+  const old = plan({}).parts[0];
+  ok('a plan of batch 1\'s shape parses as it did: no key is added to it', !('matter' in old) && !('limits' in old) && !('asks' in old));
+
+  // 4. the reading handed to the answer path
+  const readingOfPart = (part, question = Q) => { const c = RP.validatePlan(plan(part), { question, previous: [] }); return c.ok ? RP.readingOf(c.plan, { question, previous: [] }) : null; };
+  const r1 = readingOfPart({ matter: 'لقطة الحرم', limits: [{ k: 'school', t: 'عند الشافعية' }, { k: 'time', t: 'في موسم الحج' }], asks: 'ruling' });
+  ok('the reading carries the matter, the limits and the asks of the part', !!r1 && r1.parts[0].matter === 'لقطة الحرم' && r1.parts[0].limits.length === 2 && r1.parts[0].asks === 'ruling', JSON.stringify(r1 && r1.parts[0]));
+  const r2 = readingOfPart({ matter: 'لقطة الحرم', limits: [{ k: 'school', t: 'عند الحنابلة' }, { k: 'time', t: 'في موسم الحج' }], asks: 'ruling' });
+  ok('a limit that is not the reader\'s own words is not handed on (a school the reader never named); the others stay', !!r2 && JSON.stringify(r2.parts[0].limits) === JSON.stringify([{ kind: 'time', text: 'في موسم الحج' }]), JSON.stringify(r2 && r2.parts[0].limits));
+  const r3 = readingOfPart({ matter: 'لقطة الحرم', limits: [{ k: 'school', t: 'عند الحنابلة' }], asks: 'ruling' });
+  ok('...and a part left with no limit has no limits key', !!r3 && !('limits' in r3.parts[0]));
+  ok('the matter is the reading\'s own wording: it is handed on though the reader wrote none of its words', !!readingOfPart({ matter: 'الضالة', asks: 'ruling' }) && readingOfPart({ matter: 'الضالة', asks: 'ruling' }).parts[0].matter === 'الضالة');
+  const rOld = readingOfPart({});
+  ok('a reading of batch 1\'s shape is the reading it was', !!rOld && !('matter' in rOld.parts[0]) && !('limits' in rOld.parts[0]) && !('asks' in rOld.parts[0]));
+
+  // 5. how the answer path takes them
+  const m = B2.b2MatterOf(r1, {});
+  ok('the answer path takes them from the reading alone', m.length === 1 && m[0].matter === 'لقطة الحرم' && m[0].asks === 'ruling' && m[0].limits.map((l) => l.kind).join(',') === 'school,time' && m[0].text === Q, JSON.stringify(m));
+  ok('BRAIND2_P1=off, no reading, a reading that names nothing: nothing is taken', B2.b2MatterOf(r1, OFF).length === 0 && B2.b2MatterOf(null, {}).length === 0 && B2.b2MatterOf(rOld, {}).length === 0);
+  const src = read('lib/braind-b2.js');
+  const fnAt = src.indexOf('export function b2MatterOf(');
+  const fn = src.slice(fnAt, src.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10), fnAt));
+  ok('no code of it is handed the question or reads its words', fn.length > 100 && !/question/u.test(fn) && count(src, 'export function b2MatterOf(reading, env = process.env) {') === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {

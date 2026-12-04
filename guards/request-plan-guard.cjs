@@ -95,8 +95,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     RP.REQUEST_PLAN_MS.fast === BW.BW2_RETRIEVAL_MS_DEFAULT && RP.REQUEST_PLAN_MS.standard === 4500 && RP.REQUEST_PLAN_MAX_TOKENS === 700);
   {
     const names = [...new Set((source.match(/\benv\.([A-Z_0-9]+)/g) || []).map((m) => m.slice(4)))].sort();
-    ok('A7 lib/request-plan.js reads four environment names and no other: the switch, the model word, the deployment kind, and (ORDER BRAIN-D B1, rule D1) the setting of the "case" key',
-      same(names, ['BRAIND_D1', 'REQUEST_PLAN_MODEL', 'REQUEST_PLAN_V1', 'VERCEL_ENV']) && !/process\.env\.[A-Z]/.test(source), names);
+    ok('A7 lib/request-plan.js reads five environment names and no other: the switch, the model word, the deployment kind, (ORDER BRAIN-D B1, rule D1) the setting of the "case" key, and (ORDER BRAIN-D B2, part P1) the setting of the matter keys',
+      same(names, ['BRAIND2_P1', 'BRAIND_D1', 'REQUEST_PLAN_MODEL', 'REQUEST_PLAN_V1', 'VERCEL_ENV']) && !/process\.env\.[A-Z]/.test(source), names);
     const imports = (source.match(/^import .* from '([^']+)';/gm) || []).map((line) => /from '([^']+)'/.exec(line)[1]).sort();
     // (ORDER A-TAKHRIJ, 2026-11-13: a fifth import, the takhrij's own reader of a question -- a sentence the takhrij answers is never the
     // server's to answer as worldly, rows TW1 to TW4. It is still driven without the handler: lib/takhrij.js imports nothing of api/.)

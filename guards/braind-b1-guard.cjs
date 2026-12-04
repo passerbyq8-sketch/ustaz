@@ -621,10 +621,10 @@ RULES.D1 = async ({ B1 }) => {
   ok('D1: the mark is the plan\'s alone -- the same message with no "case" in its plan is not marked, whatever its words',
     Object.values(D_CASES).every((c) => { const p = RP.validatePlan(RP.parsePlan(planOf(c.q, '')), { question: c.q, previous: [] }); return p.ok && !('mark' in RP.readingOf(p.plan, { question: c.q, previous: [] })); }));
   // the instructions as sent
-  const full = RP.requestPlanSystem({});
+  const full = RP.requestPlanSystem({ BRAIND2_P1: 'off' }); /* ORDER BRAIN-D B2, part P1: batch 2's lines ride after these; braind-b2-guard pins them */
   ok('D1: the reading step is told of the key while the setting is on: its instructions are the old ones with the case lines after them',
     full === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM && RP.PLAN_CASES.every((kind) => RP.REQUEST_PLAN_CASE_SYSTEM.includes('- "case":"' + kind + '":')));
-  ok('D1: with BRAIND_D1=off the instructions are the old ones, to the letter', RP.requestPlanSystem({ BRAIND_D1: 'off' }) === RP.REQUEST_PLAN_SYSTEM && !RP.REQUEST_PLAN_SYSTEM.includes('"case"'));
+  ok('D1: with BRAIND_D1=off the instructions are the old ones, to the letter', RP.requestPlanSystem({ BRAIND_D1: 'off', BRAIND2_P1: 'off' }) === RP.REQUEST_PLAN_SYSTEM && !RP.REQUEST_PLAN_SYSTEM.includes('"case"'));
   const sentWith = async (env) => {
     let system = null;
     const r = RP.startReading({ messages: [{ role: 'user', content: D_CASES.own.q }], env, timeoutMs: 2000, providerUrl: 'https://provider.invalid', headers: {},
@@ -632,8 +632,8 @@ RULES.D1 = async ({ B1 }) => {
     const outcome = await r.promise;
     return { system, outcome };
   };
-  const sentOn = await sentWith({});
-  const sentOff = await sentWith({ BRAIND_D1: 'off' });
+  const sentOn = await sentWith({ BRAIND2_P1: 'off' });
+  const sentOff = await sentWith({ BRAIND_D1: 'off', BRAIND2_P1: 'off' });
   ok('D1: startReading sends them so, and the plan it returns carries the mark', sentOn.system === full && sentOn.outcome.state === 'plan' && sentOn.outcome.plan.mark === 'own', JSON.stringify(sentOn.outcome));
   ok('D1: ...with BRAIND_D1=off it sends the old instructions', sentOff.system === RP.REQUEST_PLAN_SYSTEM);
   const lines = RP.REQUEST_PLAN_CASE_SYSTEM.split('\n');
