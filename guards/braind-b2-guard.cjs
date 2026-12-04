@@ -1693,6 +1693,68 @@ RULES.P2D = async ({ B2, BW, RP }) => {
     && !/bw2EnoughAsks\([^)]*question/u.test(src) && !/askOtherWording\(\{[^}]*question/u.test(src) && !/b2AbsenceWithWhere\([^)]*question/u.test(src));
 };
 
+// ---- rule P2E: the cross-check on a comparative book ----------------------------------------------------------------------------
+// STAND-INS: the rows and the writer's words are hand-written; no library and no model was called here. That the writer
+// then says a difference with both sources is the preview's to show.
+RULES.P2E = async ({ B2, BW }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const LABEL = Object.fromEntries(MB.MADHHAB_BOOKS_PRIMARY.map((m) => [m.key, m.label]));
+  const OFF = { BRAIND2_P2E: 'off' };
+  const Q = 'ما أقوال المذاهب الأربعة فيمن أحيا أرضًا مواتًا بغير إذن الإمام: هل يملكها؟';
+  const WRITER = 'اختلف الفقهاء في اشتراط إذن الإمام لتملك الأرض بالإحياء [1].';
+  const OWN_TEXT = 'ومن أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء، لأن الإحياء سبب الملك فلا يتوقف على إذنه.';
+  const CMP_TEXT = 'إحياء الموات بغير إذن الإمام: ذهب الجمهور إلى أن من أحيا أرضًا ميتة ملكها وإن لم يأذن الإمام، وذهب أبو حنيفة إلى أنه لا يملكها إلا بإذنه.';
+  const book = (id, bookId, text, extra = {}) => ({ kind: 'lib_book', recordId: 'lib:' + bookId + ':' + id, subjectId: bookId, bookTitle: 'كتاب ' + bookId, title: 'كتاب ' + bookId, publisher: 'مؤلف', author: 'مؤلف', text, fullText: text, locator: 'ج2 · ص10', ...extra });
+  const HANAFI = book('h', MB.schoolBookIds('hanafi')[0], OWN_TEXT + ' (ح)');
+  const SHAFII = book('s', MB.schoolBookIds('shafii')[0], OWN_TEXT + ' (ش)');
+  const ENC = { kind: 'encyclopedia', title: 'إحياء الموات', publisher: 'الموسوعة الفقهية الكويتية', part: 2, recordId: 'ENC-B2-GUARD-P2E', text: CMP_TEXT };
+  const BIDAYA = book('b', MB.COMPARATIVE_BOOK_IDS[1], CMP_TEXT + ' (ب)');
+
+  // 1. the switch and the writer's lines
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P2E') && B2.b2RuleOn('P2E', {}) && !B2.b2RuleOn('P2E', OFF));
+  ok('no line when either side is empty', B2.b2CrossCheckRule([], [1]) === '' && B2.b2CrossCheckRule([{ label: LABEL.hanafi, own: [2] }], []) === '' && B2.b2CrossCheckRule([{ label: LABEL.hanafi, own: [] }], [1]) === '' && B2.b2CrossCheckRule(null, null) === '');
+  {
+    const lines = B2.b2CrossCheckRule([{ label: LABEL.hanafi, own: [2, 5] }, { label: LABEL.shafii, own: [3] }], [1, 7]).split('\n');
+    ok('the lines: a head, one line a school with the marks of its own pages, the marks of the comparative pages, and the closing line',
+      lines.length === 5 && lines[0] === B2.B2_CROSS_HEAD && lines[1] === '- ' + LABEL.hanafi + ': ' + B2.B2_CROSS_OWN + ' [[2]]، [[5]].' && lines[2] === '- ' + LABEL.shafii + ': ' + B2.B2_CROSS_OWN + ' [[3]].'
+      && lines[3] === B2.B2_CROSS_COMPARATIVE + ' [[1]]، [[7]].' && lines[4] === B2.B2_CROSS_TAIL, lines.join(' | '));
+    ok('the closing line asks for both sources where they differ, forbids a silent choice, and forbids a difference that is not in the two texts',
+      B2.B2_CROSS_TAIL.includes('فاذكر الاثنين صراحةً') && B2.B2_CROSS_TAIL.includes('ولا تختر أحدهما وتسكت عن الآخر') && B2.B2_CROSS_TAIL.includes('ولا تذكر اختلافًا ليس في النصين'));
+  }
+
+  // 2. the turn
+  const turn = async (rows, mode = 'deep', env = {}) => {
+    const run = await driveTurn({ question: Q, rows, writer: WRITER, env, mode, ask: async (call) => (String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined) });
+    const body = JSON.stringify((run.writerBodies || [])[0] || '');
+    const refOf = (row) => { const hit = (run.rows || []).find((r) => r && r.recordId === row.recordId); return hit ? hit.ref : 0; };
+    return { run, body, refOf, inBody: (text) => body.includes(JSON.stringify(text).slice(1, -1)), t: run.telemetry || {} };
+  };
+  {
+    const both = await turn([ENC, HANAFI, SHAFII]);
+    ok('a page of two schools\' own books and a page of the encyclopedia are pinned: the writer is told which is which, by their marks',
+      both.inBody(B2.B2_CROSS_HEAD) && both.inBody('- ' + LABEL.hanafi + ': ' + B2.B2_CROSS_OWN + ' [[' + both.refOf(HANAFI) + ']].') && both.inBody('- ' + LABEL.shafii + ': ' + B2.B2_CROSS_OWN + ' [[' + both.refOf(SHAFII) + ']].')
+      && both.inBody(B2.B2_CROSS_COMPARATIVE + ' [[' + both.refOf(ENC) + ']].') && both.inBody(B2.B2_CROSS_TAIL) && !both.inBody('- ' + LABEL.maliki + ': ' + B2.B2_CROSS_OWN), JSON.stringify([both.refOf(ENC), both.refOf(HANAFI), both.refOf(SHAFII)]));
+    ok('the turn\'s record carries it, the writer is called once and no call is added', both.t.crossSchools === 2 && both.t.crossComparative === 1 && both.run.writerCalls === 1 && both.run.net.fetch === 0);
+    const brief = await turn([ENC, HANAFI], 'brief');
+    const scholar = await turn([ENC, HANAFI], 'scholar');
+    ok('the cross-check is the method\'s, not a tier\'s: it is told in the brief and scholar tiers too', brief.inBody(B2.B2_CROSS_HEAD) && scholar.inBody(B2.B2_CROSS_HEAD));
+    const ownOnly = await turn([HANAFI, SHAFII]);
+    ok('no comparative page in hand: nothing is told', !ownOnly.inBody(B2.B2_CROSS_HEAD) && ownOnly.t.crossSchools === undefined);
+    const cmpOnly = await turn([ENC, BIDAYA]);
+    ok('no page of a school\'s own book in hand: nothing is told', !cmpOnly.inBody(B2.B2_CROSS_HEAD) && cmpOnly.t.crossSchools === undefined);
+    const marked = await turn([HANAFI, { ...BIDAYA, madhhab: 'maliki', matterSearch: true }]);
+    ok('a page of a comparative book is the comparative side even when a school\'s search brought it',
+      marked.inBody(B2.B2_CROSS_COMPARATIVE + ' [[' + marked.refOf(BIDAYA) + ']].') && marked.inBody('- ' + LABEL.hanafi + ': ') && !marked.inBody('- ' + LABEL.maliki + ': ' + B2.B2_CROSS_OWN));
+    const off = await turn([ENC, HANAFI, SHAFII], 'deep', OFF);
+    ok('with the rule off nothing is told and the record carries nothing', !off.inBody(B2.B2_CROSS_HEAD) && off.t.crossSchools === undefined && off.run.text === both.run.text);
+  }
+
+  // 3. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  ok('the lines are among the writer\'s rules, once, and the rule is handed no word of the question',
+    count(src, "+ (crossRule ? '\\n' + crossRule : '') /* ORDER BRAIN-D B2, rule P2E */") === 1 && !/b2CrossCheckRule\([^)]*question/u.test(src) && !/b2CrossCheckRule\([^)]*text/u.test(read('lib/braind-b2.js').split('export function b2CrossCheckRule')[1].split('\n')[0]));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
