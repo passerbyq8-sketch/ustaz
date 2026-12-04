@@ -796,6 +796,8 @@ guards/kunuz-levels-guard.cjs text eol=lf
 guards/kunuz-theme-guard.cjs text eol=lf
 # ORDER BRAIN-D B1 (2026-12-04): the guard of the first repair batch of the answer path joins the roster as `braindb1`.
 guards/braind-b1-guard.cjs text eol=lf
+# ORDER BRAIN-D B2 (2026-12-04): the guard of the second repair batch of the answer path joins the roster as `braindb2`.
+guards/braind-b2-guard.cjs text eol=lf
 guards/app-version-pattern-parity-guard.cjs text eol=lf
 guards/kunuz-sim/dom.cjs text eol=lf
 guards/kunuz-sim/world.cjs text eol=lf
