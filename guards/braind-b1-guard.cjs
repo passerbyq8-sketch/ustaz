@@ -287,6 +287,88 @@ RULES.A5 = async ({ B1, UNITS }) => {
     src.includes('if (b1 && b1.A5 && verdict.cited.length && !statesSchoolAbsence(value)) for (const school of schoolsNamed(stripCitations(value))) positionedSchools.add(school);'));
 };
 
+// ---- B1: a narration the takhrij check refuses is kept, with the library's stored record and nothing of the refused account ----
+RULES.B1 = async () => {
+  const TK = await esm('lib/takhrij.js');
+  const LAD = await esm('lib/takhrij-ladder.js');
+  const B1M = await esm('lib/braind-b1.js');
+  const TAG = LAD.NO_RULING;
+  const M1 = 'من سلك طريقا يطلب فيه علما سلك الله به طريقا من طرق الجنة';
+  const ISNAD = 'حدثنا فلان قال حدثنا فلان عن فلان أن رسول الله صلى الله عليه وسلم قال: ';
+  const row = (pick) => LAD.TAKHRIJ_LADDER.find(pick);
+  const SUNAN = row((r) => !r.shaykh && !r.grader && r.n === 10);
+  const JAMI = row((r) => r.n === 25 && r.grade && r.display.startsWith('صحيح'));
+  ok('B1 fixtures: the ladder still has the rows this block stands on', !!(SUNAN && JAMI));
+
+  // 1. the record read off one entry of the pass
+  const rec = (entry) => TK.storedRecordOf(entry);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  ok('B1 record: a written entry gives collector, Companion, and the grade WITH its owner',
+    eq(rec({ matn: M1, parenthetical: SUNAN.display + ' · صحيح', companion: 'أبي الدرداء', grade: 'صحيح', ruledBy: JAMI.display }),
+      { matn: M1, collector: SUNAN.display, companion: 'أبي الدرداء', grade: 'صحيح', gradedBy: JAMI.display }));
+  ok('B1 record: a grade with no owner in the store is not stated', rec({ matn: M1, parenthetical: SUNAN.display + ' · صحيح', grade: 'صحيح', ruledBy: '' }).grade === ''
+    && rec({ matn: M1, parenthetical: SUNAN.display + ' · صحيح', ruledBy: JAMI.display }).grade === '');
+  ok('B1 record: the no-ruling suffix is never a grade', eq(rec({ matn: M1, parenthetical: SUNAN.display + ' · ' + TAG, ruledBy: JAMI.display, grade: null }), { matn: M1, collector: SUNAN.display, companion: '', grade: '', gradedBy: '' }));
+  ok('B1 record: what the pass WITHHELD because the prose had its own credit is the record too', rec({ matn: M1, parenthetical: '', withheld: SUNAN.display, declined: 'prose_states_attribution' }).collector === SUNAN.display);
+  ok('B1 record: no collector confirmed -- no record', rec({ matn: M1, parenthetical: '' }) === null && rec({ matn: M1, parenthetical: TAG }) === null && rec({ matn: M1, parenthetical: '', silent: true, declined: 'search_found_nothing' }) === null && rec(null) === null && rec({ parenthetical: SUNAN.display }) === null);
+  ok('B1 record: a denial is not the record of a narration', rec({ matn: M1, parenthetical: LAD.NOT_RAISED, ruledBy: JAMI.display }) === null);
+  ok('B1 record: a matn the pass declined for a reason of its own has none', rec({ matn: M1, parenthetical: '', withheld: SUNAN.display, declined: 'mawquf_as_marfu' }) === null && rec({ matn: M1, parenthetical: SUNAN.display, declined: 'isnad_showing' }) === null);
+
+  // 2. the sentence
+  const plain = TK.storedRecordSentence({ matn: M1, collector: SUNAN.display, companion: '', grade: '', gradedBy: '' });
+  ok('B1 sentence: the narration and its collector, in the shape the pass writes', plain === '«' + M1 + '» (' + SUNAN.display + ').', ascii(plain));
+  const full = TK.storedRecordSentence({ matn: M1, collector: SUNAN.display, companion: 'أبي الدرداء', grade: 'صحيح', gradedBy: JAMI.display });
+  ok('B1 sentence: with a Companion and an owned grade -- the grade names its owner', full === 'عن أبي الدرداء: «' + M1 + '» (' + SUNAN.display + ')، والحكم عليه في ' + JAMI.display + ': صحيح.', ascii(full));
+
+  // 3. whole turns. The writer credits books no page proves; the library confirms the narration in one of the Sunan.
+  const lib = (spec) => async (matns, options) => { const ids = options && Array.isArray(options.bookIds) ? options.bookIds : [];
+    return matns.map((m) => { const hits = spec(String(m).trim(), ids) || []; return { matn: m, subjectIds: hits.map((h) => h[0]), atoms: hits.map((h) => h[1]) }; }); };
+  const lower = (m, ids) => (m === M1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1]] : []);
+  const none = () => [];
+  const ROW = { kind: 'fatwa', title: 'فضل طلب العلم', publisher: 'جهة الفتوى', text: 'طلب العلم الشرعي من أفضل القربات، وقد حث العلماء على الإقبال عليه والصبر على تحصيله.' };
+  const ROW_M = { kind: 'fatwa', title: 'الحث على العلم', publisher: 'جهة الفتوى', text: 'ورد في الحث على العلم قوله صلى الله عليه وسلم: «' + M1 + '»، فينبغي للمسلم أن يحرص عليه.' };
+  const OPEN = 'طلب العلم الشرعي من أفضل القربات، وقد حث العلماء على الإقبال عليه [[1]].\n\n';
+  const CLAIM = 'أخرجه الحاكم والبيهقي من حديث أبي الدرداء عن النبي صلى الله عليه وسلم بلفظ: «' + M1 + '» [[1]].';
+  const turn = (rows, writer, spec, sw, extra) => driveTurn({ question: 'ما فضل طلب العلم؟', rows, writer, env: { BRAIND_B1: sw, ...(extra || {}) },
+    takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...(extra || {}) }, lookup: lib(spec) }) });
+  const KEPT = '«' + M1 + '» (' + SUNAN.display + ').';
+  const noted = (run) => run.units.filter((u) => (u.checks || []).some((c) => c.rule === 'takhrij-record')).length;
+
+  // 3a. the narration no cited row carries (refused as an unsupported narration before the batch)
+  const a = await turn([ROW], OPEN + CLAIM, lower, 'on');
+  const aOff = await turn([ROW], OPEN + CLAIM, lower, 'off');
+  ok('B1 turn: before the batch the whole unit is held and the narration with it', aOff.held.length === 1 && aOff.held[0].statusReason === 'heldUnsupportedMatn' && !aOff.text.includes(M1), ascii(aOff.units.map((u) => u.statusReason).join('|')));
+  ok('B1 turn: now the narration is kept with the stored record', a.held.length === 0 && a.text.trim().endsWith(KEPT) && noted(a) === 1, ascii(a.text.slice(-160)));
+  ok('B1 turn: ...and nothing of the refused account is kept (the books the prose named, its Companion)', !a.text.includes('الحاكم') && !a.text.includes('البيهقي') && !a.text.includes('أبي الدرداء'));
+  ok('B1 turn: ...and no grade words are said for a record with no owned grade', !a.text.includes(TAG) && !a.text.includes('والحكم عليه'));
+
+  // 3b. the narration a cited row carries, the account refused by the lock (refused as takhrij_refused before the batch)
+  const CLAIM_B = CLAIM; // the same account, over a row that carries the narration and names none of those books
+  const b = await turn([ROW_M], 'ينبغي للمسلم أن يحرص على طلب العلم [[1]].\n\n' + CLAIM_B, lower, 'on');
+  const bOff = await turn([ROW_M], 'ينبغي للمسلم أن يحرص على طلب العلم [[1]].\n\n' + CLAIM_B, lower, 'off');
+  ok('B1 turn (lock): the fixture reaches the refusal the rule is about', bOff.held.some((u) => u.statusReason === 'heldTakhrijRefused'), ascii(bOff.units.map((u) => u.status + ':' + u.statusReason).join('|')));
+  ok('B1 turn (lock): the narration is kept with the stored record there too', b.text.includes(KEPT) && noted(b) === 1 && !b.text.includes('الحاكم') && !b.text.includes('الذهبي'), ascii(b.text.slice(-200)));
+
+  // 3c. the limits
+  const c = await turn([ROW], OPEN + CLAIM, none, 'on');
+  ok('B1 limit: with no record in the library the unit is held as before (a narration nothing proves is not shown)', c.held.length === 1 && !c.text.includes(M1) && noted(c) === 0);
+  const SHOWN = 'وقد ورد في الحث على العلم: «' + M1 + '» [[1]].\n\n';
+  const d = await turn([ROW_M], SHOWN + CLAIM, lower, 'on');
+  ok('B1 limit: a narration already shown above is not shown a second time', d.text.split(M1).length - 1 === 1 && noted(d) === 0, String(d.text.split(M1).length - 1));
+  const VERDICT = 'والحديث أخرجه الحاكم عن النبي صلى الله عليه وسلم وقال فيه: «هذا حديث صحيح الإسناد ولم يخرجاه» [[1]].';
+  const e = await turn([ROW], OPEN + VERDICT, (m, ids) => (ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + m]] : []), 'on');
+  ok('B1 limit: a quotation that is itself a verdict on a hadith is not kept as a narration', noted(e) === 0 && !e.text.includes('صحيح الإسناد'), ascii(e.text.slice(-160)));
+  ok('B1: nothing left the machine', [a, aOff, b, bOff, c, d, e].every((run) => run.net.fetch === 0));
+
+  // 4. the switch and the source
+  ok('B1 switch: the rule is listed and on by default', B1M.B1_RULES.includes('B1') && B1M.b1RuleOn('B1', {}) === true && B1M.b1RuleOn('B1', { BRAIND_B1: 'off' }) === false);
+  const units = read('lib/bw2-units.js'); const bw = read('lib/before-writing-v2.js');
+  ok('B1 source: the record is handed to the releaser only while the rule is on, and the releaser makes no library call for it',
+    /records: b1RuleOn\('B1', env\) \?/u.test(bw) && /const keepByRecord = \(needs\) => \{\s*\n\s*if \(!\(b1 && b1\.B1\)/u.test(units)
+    && !/keepByRecord[^]*?await lookup\(/u.test(units.slice(units.indexOf('const keepByRecord'), units.indexOf('const keepByRecord') + 1700)));
+  ok('B1 source: the rule stands at the two refusals of a narration and nowhere else', (units.match(/keepByRecord\(/gu) || []).length === 2);
+};
+
 // ---- B2: "no ruling found" is not written beside a narration; the two Sahihs are asked once more by wording --------------------
 RULES.B2 = async () => {
   const TK = await esm('lib/takhrij.js');
