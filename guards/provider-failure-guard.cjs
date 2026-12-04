@@ -17,6 +17,10 @@
 // Usage: node guards/provider-failure-guard.cjs
 //        node guards/provider-failure-guard.cjs --record <tree> <out.json>   (writes the fixture from another tree)
 'use strict';
+// ORDER BRAIN-D B2 (2026-12-04): this gate holds its turns, call for call, to recorded turns, and knows the judge's call by batch 1's instructions.
+// The judge's batch 2 rules are proven, both ways, in guards/braind-b2-guard.cjs. This gate runs with them off, so that it
+// still proves what it proved. (One line for each rule, added in that rule's commit.)
+process.env.BRAIND2_P1A = 'off'; // rule P1A: the judge's instructions and output budget are batch 1's
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');

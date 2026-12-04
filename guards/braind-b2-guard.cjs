@@ -458,6 +458,92 @@ RULES.P1 = async ({ B2, RP }) => {
   ok('no code of it is handed the question or reads its words', fn.length > 100 && !/question/u.test(fn) && count(src, 'export function b2MatterOf(reading, env = process.env) {') === 1);
 };
 
+// the reading a reading model would hand the turn for one part with its matter, its limits and what is asked (a STAND-IN plan,
+// taken through the tree's own parse / validate / readingOf)
+function matterReading(RP, q, part) {
+  const checked = RP.validatePlan(RP.parsePlan(JSON.stringify({ parts: [{ q, kind: 'ruling', ...part }] })), { question: q, previous: [] });
+  return checked.ok ? RP.readingOf(checked.plan, { question: q, previous: [] }) : null;
+}
+
+// ---- rule P1A: the judge reads for the matter --------------------------------------------------------------------------------
+// STAND-INS: the rows, the judge's words and the writer's words are hand-written; no model judged anything here.
+RULES.P1A = async ({ B2, BW, RP }) => {
+  const Q = 'ما أقوال المذاهب الأربعة في الحوالة على مفلس؟';
+  const READING = matterReading(RP, Q, { kind: 'views', matter: 'الحوالة على المفلس', limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' });
+  const ROWS = [
+    { kind: 'encyclopedia', title: 'حوالة', publisher: 'الموسوعة الفقهية الكويتية', part: 18, recordId: 'ENC-B2-GUARD-P1A',
+      text: 'الحوالة على المفلس: ذهب جمهور الفقهاء إلى أن المحال إذا قبل الحوالة على مفلس وهو لا يعلم بإفلاسه فله الرجوع على المحيل، وقال بعضهم لا يرجع إلا بشرط.' },
+    { kind: 'lib_book', subjectId: 'FC-003516', bookTitle: 'مختصر الفروع الأول', title: 'مختصر الفروع الأول', author: 'مؤلف الكتاب', locator: 'ج1 ص10',
+      text: 'وإذا أحال الدائن على رجل فمات المحال عليه مفلسا رجع المحال على المحيل عند أبي حنيفة، لأن الدين قد توى.' },
+    { kind: 'lib_book', subjectId: 'ZZ-B2-P1A', bookTitle: 'كتاب الضمان', title: 'كتاب الضمان', author: 'مؤلف الكتاب', locator: 'ج2 ص40',
+      text: 'ضمان المجهول صحيح عند الجمهور، كأن يقول: ضمنت لك ما على فلان، وهو لا يعلم قدره.' },
+  ];
+  const OTHER = 'ضمان المجهول صحيح عند الجمهور';
+  const WRITER = 'ذهب جمهور الفقهاء إلى أن المحال إذا قبل الحوالة على مفلس وهو لا يعلم بإفلاسه فله الرجوع على المحيل [[1]].';
+  const PART = 'قول أبي حنيفة عند موت المحال عليه';
+  const drive = async ({ reply, env = {}, reading = READING }) => {
+    const calls = [];
+    const run = await driveTurn({ question: Q, rows: ROWS, writer: WRITER, env, reading,
+      ask: async (call) => { calls.push(call); return typeof reply === 'function' ? reply(call) : reply; } });
+    const body = JSON.stringify(run.writerBodies[0] || '');
+    return { run, calls, body, titles: (run.rows || []).map((r) => r.bookTitle || r.title) };
+  };
+  const MARKED = JSON.stringify({ d: { 1: 1, 2: 1, 3: 1 }, m: { 1: 'w', 2: 'p', 3: 'x' }, part: { 2: PART } });
+  const OFF = { BRAIND2_P1A: 'off' };
+
+  // 1. the instructions as sent
+  ok('the judge is told of the matter while the setting is on: its instructions are batch 1\'s with these lines after them',
+    BW.bw2JudgeSystem({ BRAIND2_P1B: 'off' }) === BW.BW2_JUDGE_SYSTEM + '\n' + BW.BW2_JUDGE_MATTER_SYSTEM && ['"w"', '"p"', '"x"', '"part"'].every((w) => BW.BW2_JUDGE_MATTER_SYSTEM.includes(w)));
+  ok('BRAIND2_P1A=off: the instructions are batch 1\'s, to the letter', BW.bw2JudgeSystem({ ...OFF, BRAIND2_P1B: 'off' }) === BW.BW2_JUDGE_SYSTEM && !BW.BW2_JUDGE_SYSTEM.includes('"m"'));
+
+  // 2. a row on another matter is never pinned
+  const on = await drive({ reply: MARKED });
+  const judgeCalls = on.calls.filter((c) => String(c.system || '').startsWith(BW.BW2_JUDGE_SYSTEM));
+  ok('the fixture reaches the fault: with BRAIND2_P1A=off the row on the neighbouring matter is pinned and handed to the writer', await (async () => {
+    const off = await drive({ reply: MARKED, env: OFF });
+    return off.titles.length === 3 && off.titles.includes('كتاب الضمان') && off.body.includes(OTHER) && off.calls[0].system === BW.bw2JudgeSystem(OFF)
+      && !String(off.calls[0].user).includes('Matter asked') && off.calls[0].maxTokens === BW.judgeMaxTokens(3) && !off.body.includes(PART);
+  })());
+  ok('a row the judge marked "another matter" is not pinned and never reaches the writer', on.titles.length === 2 && !on.titles.includes('كتاب الضمان') && !on.body.includes(OTHER), on.titles.join(' | '));
+  ok('the rows on the matter are pinned as before, in their order', on.titles[0] === 'حوالة' && on.titles[1] === 'مختصر الفروع الأول', on.titles.join(' | '));
+  ok('the judge is shown the matter in the jurists\' term, the limit the asker set and what is asked -- the reading\'s, word for word',
+    String(on.calls[0].user).includes('Matter asked') && String(on.calls[0].user).includes('1. الحوالة على المفلس | limits: four = المذاهب الأربعة | asked: views'), oneLine(String(on.calls[0].user).slice(0, 400)));
+  ok('the same call, not an added one: one call to the judge, with room for its word on every candidate', judgeCalls.length === 1 && on.calls.length === 1
+    && on.calls[0].system === BW.bw2JudgeSystem({}) && on.calls[0].maxTokens === BW.judgeMaxTokens(3) + 3 * BW.BW2_JUDGE_MATTER_TOKENS, String(on.calls[0].maxTokens));
+  ok('what a row addresses in part is told to the writer in one line, with the row\'s mark', on.body.includes(JSON.stringify(B2.b2PartRowsRule([{ ref: 2, part: PART }])).slice(1, -1)) && on.body.includes('[[2]]'), B2.b2PartRowsRule([{ ref: 2, part: PART }]));
+  ok('the turn counts what the judge turned away and what it kept in part', on.run.telemetry.judgeOtherMatter === 1 && on.run.telemetry.judgeInPart === 1 && on.run.telemetry.judgeKept === 2, JSON.stringify([on.run.telemetry.judgeOtherMatter, on.run.telemetry.judgeInPart, on.run.telemetry.judgeKept]));
+  ok('nothing left the machine', on.run.net.fetch === 0);
+
+  // 3. the edges
+  const noWord = await drive({ reply: JSON.stringify({ d: { 1: 1, 2: 1, 3: 1 }, m: { 1: 'w' } }) });
+  ok('a kept candidate with no word stays kept: only the judge\'s own "x" turns a row away', noWord.titles.length === 3 && !noWord.body.includes('يتناول من المسألة هذا الجزء وحده'));
+  const allOther = await drive({ reply: JSON.stringify({ d: { 1: 1, 2: 1, 3: 1 }, m: { 1: 'x', 2: 'x', 3: 'x' } }) });
+  ok('every kept row on another matter: nothing is pinned and the writer is not called on them', allOther.titles.length === 0 && allOther.run.writerCalls === 0 && !allOther.run.text.includes(OTHER), String(allOther.run.writerCalls));
+  const noReading = await drive({ reply: MARKED, reading: null });
+  ok('with no reading the judge is shown no matter block and decides on the question\'s own; its "x" still turns the row away',
+    !String(noReading.calls[0].user).includes('Matter asked') && noReading.titles.length === 2);
+  const p1Off = await drive({ reply: MARKED, env: { BRAIND2_P1: 'off' } });
+  ok('BRAIND2_P1=off: the reading\'s keys are not taken, so the judge is shown no matter block', !String(p1Off.calls[0].user).includes('Matter asked') && p1Off.titles.length === 2);
+
+  // 4. the parse
+  ok('a reply of batch 1\'s shape parses as it did', JSON.stringify(BW.parseDecisions('{"d":{"1":1,"2":0,"3":2}}', 3)) === JSON.stringify({ keep: [1, 3], missing: [], direct: [3] }));
+  const parsed = BW.parseDecisions(JSON.stringify({ d: { 1: 1, 2: 1, 3: 0, 4: 1 }, m: { 1: 'W', 2: 'p', 3: 'x', 4: 'maybe' }, part: { 2: '  «قول\nالحنفية» [1] ' + 'س'.repeat(200) } }), 4);
+  ok('the word is one of three, read for kept candidates only; a part is one clean line cut to its cap',
+    JSON.stringify(Object.keys(parsed.matter)) === '["1","2"]' && parsed.matter[1].rel === 'w' && parsed.matter[2].rel === 'p' && parsed.matter[2].part.startsWith('قول الحنفية 1 ')
+    && parsed.matter[2].part.length <= B2.B2_PART_CHARS && !/[«»\[\]\n]/u.test(parsed.matter[2].part), JSON.stringify(parsed.matter));
+
+  // 5. the words handed on
+  ok('the matter lines: nothing named, nothing shown', B2.b2MatterLines([]) === '' && B2.b2MatterLines(B2.b2MatterOf(null, {})) === ''
+    && B2.b2MatterLines([{ text: Q, matter: '', limits: [{ kind: 'school', text: 'عند الحنابلة' }], asks: '' }]).includes('limits: school = عند الحنابلة'));
+  ok('the writer\'s line names the row and the part, and is empty when no row is in part', B2.b2PartRowsRule([]) === '' && B2.b2PartRowsRule([{ ref: 0, part: 'x' }, { ref: 2, part: '' }]) === ''
+    && B2.b2PartRowsRule([{ ref: 3, part: PART }]) === 'والنص [[3]] يتناول من المسألة هذا الجزء وحده: «' + PART + '»؛ فخذ منه ذلك الجزء ولا تجعله جواب المسألة كلها.');
+
+  // 6. the seats
+  const src = read('lib/before-writing-v2.js');
+  ok('the rule sits behind its own switch, the judge is sent the composed instructions, and the matter comes from the reading alone',
+    count(src, "const p1a = b2RuleOn('P1A', env);") === 1 && count(src, 'system: bw2JudgeSystem(env), user,') === 1 && count(src, 'matter: b2MatterOf(reading, env),') === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {

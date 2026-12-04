@@ -8,6 +8,10 @@
 //       not query words; the verb and the noun they resemble stay issue words; every library member and the
 //       fatwa store are asked the issue itself (questions 1-3 and 22)
 'use strict';
+// ORDER BRAIN-D B2 (2026-12-04): this gate's stand-in provider knows the judge's call by batch 1's instructions, and its judge speaks batch 1's protocol.
+// The judge's batch 2 rules are proven, both ways, in guards/braind-b2-guard.cjs. This gate runs with them off, so that it
+// still proves what it proved. (One line for each rule, added in that rule's commit.)
+process.env.BRAIND2_P1A = 'off'; // rule P1A: the judge's instructions and output budget are batch 1's
 const { citationDiagnostic, sawLicence } = require('./citation-diagnostic.cjs');
 
 const path = require('path');
