@@ -501,7 +501,7 @@ RULES.P1A = async ({ B2, BW, RP }) => {
   const judgeCalls = on.calls.filter((c) => String(c.system || '').startsWith(BW.BW2_JUDGE_SYSTEM));
   ok('the fixture reaches the fault: with BRAIND2_P1A=off the row on the neighbouring matter is pinned and handed to the writer', await (async () => {
     const off = await drive({ reply: MARKED, env: OFF });
-    return off.titles.length === 3 && off.titles.includes('كتاب الضمان') && off.body.includes(OTHER) && off.calls[0].system === BW.bw2JudgeSystem(OFF)
+    return off.titles.length === 3 && off.titles.includes('كتاب الضمان') && off.body.includes(OTHER) && off.calls[0].system === BW.bw2JudgeSystem(OFF, 'brief')
       && !String(off.calls[0].user).includes('Matter asked') && off.calls[0].maxTokens === BW.judgeMaxTokens(3) && !off.body.includes(PART);
   })());
   ok('a row the judge marked "another matter" is not pinned and never reaches the writer', on.titles.length === 2 && !on.titles.includes('كتاب الضمان') && !on.body.includes(OTHER), on.titles.join(' | '));
@@ -509,7 +509,7 @@ RULES.P1A = async ({ B2, BW, RP }) => {
   ok('the judge is shown the matter in the jurists\' term, the limit the asker set and what is asked -- the reading\'s, word for word',
     String(on.calls[0].user).includes('Matter asked') && String(on.calls[0].user).includes('1. الحوالة على المفلس | limits: four = المذاهب الأربعة | asked: views'), oneLine(String(on.calls[0].user).slice(0, 400)));
   ok('the same call, not an added one: one call to the judge, with room for its word on every candidate', judgeCalls.length === 1 && on.calls.length === 1
-    && on.calls[0].system === BW.bw2JudgeSystem({}) && on.calls[0].maxTokens === BW.judgeMaxTokens(3) + 3 * BW.BW2_JUDGE_MATTER_TOKENS, String(on.calls[0].maxTokens));
+    && on.calls[0].system === BW.bw2JudgeSystem({}, 'brief') && on.calls[0].maxTokens === BW.judgeMaxTokens(3) + 3 * BW.BW2_JUDGE_MATTER_TOKENS, String(on.calls[0].maxTokens));
   ok('what a row addresses in part is told to the writer in one line, with the row\'s mark', on.body.includes(JSON.stringify(B2.b2PartRowsRule([{ ref: 2, part: PART }])).slice(1, -1)) && on.body.includes('[[2]]'), B2.b2PartRowsRule([{ ref: 2, part: PART }]));
   ok('the turn counts what the judge turned away and what it kept in part', on.run.telemetry.judgeOtherMatter === 1 && on.run.telemetry.judgeInPart === 1 && on.run.telemetry.judgeKept === 2, JSON.stringify([on.run.telemetry.judgeOtherMatter, on.run.telemetry.judgeInPart, on.run.telemetry.judgeKept]));
   ok('nothing left the machine', on.run.net.fetch === 0);
@@ -541,7 +541,7 @@ RULES.P1A = async ({ B2, BW, RP }) => {
   // 6. the seats
   const src = read('lib/before-writing-v2.js');
   ok('the rule sits behind its own switch, the judge is sent the composed instructions, and the matter comes from the reading alone',
-    count(src, "const p1a = b2RuleOn('P1A', env);") === 1 && count(src, 'system: bw2JudgeSystem(env), user,') === 1 && count(src, 'matter: b2MatterOf(reading, env),') === 1);
+    count(src, "const p1a = b2RuleOn('P1A', env);") === 1 && count(src, 'system: bw2JudgeSystem(env, tier), user,') === 1 && count(src, 'matter: b2MatterOf(reading, env),') === 1);
 };
 
 // ---- rule P1B: a stored fatwa is shown as the answer only when it is the answer ----------------------------------------------
@@ -766,6 +766,129 @@ RULES.P3B = async ({ BW, RP, FF, FC }) => {
     && src.indexOf("b2RuleOn('P3B', env)") < src.indexOf('// Candidate order: fatwa, encyclopedia, library (general, comparative, madhhab), lessons.')
     && src.indexOf('// Candidate order: fatwa, encyclopedia, library (general, comparative, madhhab), lessons.') < src.lastIndexOf('handOverOf(gathered)'));
   ok('the takhrij ladder is not read by the rule: the graders of narrations stand in every tier', !read('lib/takhrij-ladder.js').includes('BRIEF_CIRCLE') && !read('lib/takhrij.js').includes('briefRingOf'));
+};
+
+// ---- rule P3A: the brief tier and its ladder -------------------------------------------------------------------------------------
+// STAND-INS: the rows, the judge's words and the writer's words are hand-written. The collections named are rows of the roster;
+// the texts under their names are the guard's, not theirs.
+RULES.P3A = async ({ B2, BW, RP, FF }) => {
+  const Q = 'ما حكم سجود التلاوة على غير طهارة؟';
+  const READING = matterReading(RP, Q, { matter: 'سجود التلاوة على غير طهارة', asks: 'ruling' });
+  const TITLE = 'حكم سجود التلاوة على غير طهارة';
+  const fatwa = (n, scholarId, publisher, answer) => {
+    const url = 'https://offline.invalid/b2/p3a-' + n;
+    const record = FF.buildFatwaRecord({ id: 'b2-guard-p3a-' + n, sourceKind: 'corpus', title: TITLE, url, publisher, question: 'ما حكم سجود التلاوة على غير طهارة؟', answer, ...(scholarId ? { scholarId } : {}) });
+    return { kind: 'fatwa', title: TITLE, url, publisher, text: answer, fatwaRecord: record };
+  };
+  const ENC = { kind: 'encyclopedia', title: 'سجود التلاوة', publisher: 'الموسوعة الفقهية الكويتية', part: 24, recordId: 'ENC-B2-GUARD-P3A',
+    text: 'ذهب جمهور الفقهاء إلى أن سجود التلاوة يشترط له ما يشترط للصلاة من الطهارة، فلا يصح على غير طهارة عندهم.' };
+  const COMPARATIVE = { kind: 'lib_book', subjectId: 'FC-003910', bookTitle: 'كتاب مقارن', title: 'كتاب مقارن', author: 'مؤلف الكتاب', locator: 'ج2 ص30', text: 'واشترط أكثر أهل العلم الطهارة لسجود التلاوة.' };
+  const SCHOOL = { kind: 'lib_book', subjectId: 'FC-003516', bookTitle: 'متن في فروع الحنفية', title: 'متن في فروع الحنفية', author: 'مؤلف الكتاب', locator: 'ج1 ص40', text: 'ويشترط لسجدة التلاوة ما يشترط للصلاة من الطهارة عندنا.' };
+  const LESSON = { kind: 'lesson', title: 'درس في سجود التلاوة', url: 'https://offline.invalid/b2/p3a-lesson', publisher: 'دروس', text: 'وسجود التلاوة عبادة تشترط لها الطهارة عند الأكثر.' };
+  const TOP = fatwa(1, 'binbaz', 'ابن باز', 'سجود التلاوة لا تشترط له الطهارة على الصحيح، فلو سجد القارئ على غير وضوء فلا حرج عليه، لأنه ليس صلاة وإنما هو خضوع لله.');
+  const BODY = fatwa(2, 'lajna', 'فتاوى اللجنة الدائمة', 'الصحيح أن سجود التلاوة لا يشترط له ما يشترط للصلاة من الطهارة، فيجوز للقارئ أن يسجد وإن كان على غير وضوء.');
+  const YOUTH = fatwa(3, 'almunajjid', 'محمد صالح المنجد', 'اختلف أهل العلم في اشتراط الطهارة لسجود التلاوة، والأحوط أن يسجد المسلم على طهارة خروجا من الخلاف إن تيسر له ذلك.');
+  const UNKNOWN = fatwa(4, '', 'موقع لا تعرفه القائمة', 'لا حرج في سجود التلاوة على غير طهارة في أظهر قولي أهل العلم، وهو الذي يفتي به كثير من المعاصرين.');
+  const WRITER = 'ذهب جمهور الفقهاء إلى أن سجود التلاوة يشترط له ما يشترط للصلاة من الطهارة [[3]].';
+  const drive = async ({ rows, mode = 'brief', env = {}, judge = null, writer = WRITER }) => {
+    const calls = [];
+    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', ...env },
+      ask: async (call) => { calls.push(call); return judge || undefined; } });
+    return { run, calls, system: String((calls[0] || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || '') };
+  };
+  const inBody = (body, words) => body.includes(JSON.stringify(words).slice(1, -1));
+  const OFF = { BRAIND2_P3A: 'off' };
+
+  // 1. the instructions, for this tier only
+  ok('the reader model\'s instructions carry the brief tier\'s line in the brief tier, after the others', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem({}, tier) === BW.bw2JudgeSystem({}) + '\n' + B2.B2_TIER_BRIEF_JUDGE));
+  ok('...and in no other tier, nor when no tier is named', ['deep', 'scholar'].every((tier) => BW.bw2JudgeSystem({}, tier) === BW.bw2JudgeSystem({})) && !BW.bw2JudgeSystem({}).includes('TIER: BRIEF'));
+  ok('BRAIND2_P3A=off: the instructions carry none of it in any tier', ['', 'brief', 'deep', 'scholar'].every((tier) => BW.bw2JudgeSystem(OFF, tier) === BW.bw2JudgeSystem(OFF)) && !BW.bw2JudgeSystem(OFF, 'brief').includes('TIER: BRIEF'));
+  const ROWS = [SCHOOL, TOP, ENC, BODY];
+  const brief = await drive({ rows: ROWS });
+  ok('a brief turn: the judge is sent the tier\'s line and the writer the tier\'s instruction', brief.system.endsWith(B2.B2_TIER_BRIEF_JUDGE) && inBody(brief.body, B2.B2_TIER_BRIEF_WRITER), oneLine(brief.system).slice(-160));
+  for (const mode of ['deep', 'scholar']) {
+    const run = await drive({ rows: ROWS, mode });
+    ok('a ' + mode + ' turn: neither the judge nor the writer is sent the brief tier\'s instruction, and no ladder line', !run.system.includes('TIER: BRIEF') && !inBody(run.body, B2.B2_TIER_BRIEF_WRITER) && !inBody(run.body, B2.B2_LADDER_LEAD)
+      && run.run.telemetry.briefLadder === undefined);
+  }
+  const off = await drive({ rows: ROWS, env: OFF });
+  ok('BRAIND2_P3A=off: a brief turn is batch 1\'s -- no tier line for the judge, no instruction and no ladder line for the writer, no mark', !off.system.includes('TIER: BRIEF') && !inBody(off.body, B2.B2_TIER_BRIEF_WRITER)
+    && !inBody(off.body, B2.B2_LADDER_LEAD) && off.run.telemetry.briefLadder === undefined);
+  ok('no call is added: the same calls, on and off', brief.calls.length === off.calls.length && brief.run.writerCalls === off.run.writerCalls && brief.run.net.fetch === 0);
+
+  // 2. the ladder's order
+  ok('a row stands on its step by what it is: the encyclopedia and a comparative book 1, the two at the top 2, the rest of the circle 3, the rest 4',
+    BW.briefLadderStep(ENC) === 1 && BW.briefLadderStep(COMPARATIVE) === 1 && BW.briefLadderStep(TOP) === 2 && BW.briefLadderStep(BODY) === 3 && BW.briefLadderStep(YOUTH) === 3
+    && BW.briefLadderStep(SCHOOL) === 4 && BW.briefLadderStep(LESSON) === 4 && BW.briefLadderStep(UNKNOWN) === 4 && BW.briefLadderStep(null) === 4);
+  const LINE = B2.b2BriefLadderRule([{ ref: 1, step: 4 }, { ref: 2, step: 2 }, { ref: 3, step: 1 }, { ref: 4, step: 3 }]);
+  ok('the writer is told the pinned rows step by step, in the ladder\'s order, each with how its ruling is said',
+    LINE === B2.B2_LADDER_LEAD + '[[3]] ' + B2.B2_LADDER_WORDS[1] + '؛ ثم [[2]] ' + B2.B2_LADDER_WORDS[2] + '؛ ثم [[4]] ' + B2.B2_LADDER_WORDS[3] + '؛ ثم [[1]] ' + B2.B2_LADDER_WORDS[4] + '.'
+    && inBody(brief.body, LINE), LINE);
+  ok('rows of one step are named together; a step with no row is not named; no row, no line', B2.b2BriefLadderRule([{ ref: 2, step: 1 }, { ref: 5, step: 1 }]) === B2.B2_LADDER_LEAD + '[[2]] و[[5]] ' + B2.B2_LADDER_WORDS[1] + '.'
+    && B2.b2BriefLadderRule([]) === '' && B2.b2BriefLadderRule([{ ref: 0, step: 1 }, { ref: 3, step: 9 }]) === '');
+  ok('the turn marks the step its answer stands on: the best step among the pinned rows', brief.run.telemetry.briefLadder === 1
+    && (await drive({ rows: [SCHOOL, TOP], writer: 'سجود التلاوة لا تشترط له الطهارة على الصحيح [[2]].' })).run.telemetry.briefLadder === 2
+    && (await drive({ rows: [SCHOOL], writer: 'يشترط لسجدة التلاوة ما يشترط للصلاة من الطهارة [[1]].' })).run.telemetry.briefLadder === 4);
+
+  // 3. who leads in brief: the circle's order
+  const BOTH = JSON.stringify({ d: { 1: 2, 2: 2 }, q: { 1: 'same', 2: 'same' } });
+  const leadOf = (run) => (run.run.text.includes(BW.BW2_DIRECT_MUFTI + 'ابن باز') ? 'top' : run.run.text.includes(BW.BW2_DIRECT_MUFTI + 'محمد صالح المنجد') ? 'youth' : 'none');
+  const order = await drive({ rows: [YOUTH, TOP], judge: BOTH });
+  ok('two stored fatwas both said to be the answer: in the brief tier the one at the top of the circle opens it, whatever the order they came in', leadOf(order) === 'top' && order.run.telemetry.directFatwa === true, leadOf(order));
+  ok('BRAIND2_P3A=off: the first the judge named opens it, as in batch 1', leadOf(await drive({ rows: [YOUTH, TOP], judge: BOTH, env: OFF })) === 'youth');
+  ok('the detailed tier keeps the judge\'s own order', leadOf(await drive({ rows: [YOUTH, TOP], judge: BOTH, mode: 'deep' })) === 'youth');
+  const bodies = await drive({ rows: [YOUTH, BODY], judge: BOTH });
+  ok('...the collective bodies before the names', bodies.run.text.includes(BW.BW2_DIRECT_MUFTI + 'فتاوى اللجنة الدائمة'), oneLine(bodies.run.text).slice(0, 160));
+
+  // 4. the last step
+  const NONE = JSON.stringify({ d: { 1: 0, 2: 0, 3: 0, 4: 0 } });
+  const none = await drive({ rows: ROWS, judge: NONE });
+  ok('nothing in the stores answers a brief question: the turn carries the ladder\'s last step, the closed mark the answer log reads', none.run.telemetry.briefLadder === B2.B2_BRIEF_NOT_FOUND && B2.B2_BRIEF_NOT_FOUND === 5
+    && none.run.writerCalls === 0);
+  ok('...and no ruling of Ezik\'s own is written under it: the turn ends on the not-found sentence or is handed on, with no answer text', !none.run.text.includes('جمهور') && !none.run.text.includes('الطهارة'), oneLine(none.run.text).slice(0, 200));
+  const noneDeep = await drive({ rows: ROWS, mode: 'deep', judge: NONE });
+  ok('the mark is the brief tier\'s: a detailed turn with nothing kept carries none', noneDeep.run.telemetry.briefLadder === undefined && (await drive({ rows: ROWS, env: OFF, judge: NONE })).run.telemetry.briefLadder === undefined);
+  ok('the mark\'s causes are a closed list: no row, none kept, the writer\'s own "not covered"', JSON.stringify(B2.B2_BRIEF_NOT_FOUND_REASONS) === JSON.stringify(['no_rows', 'judge_none', 'marker']));
+  const noRows = await drive({ rows: [] });
+  ok('no row came back at all: the last step', noRows.run.telemetry.briefLadder === 5, String(noRows.run.telemetry.briefLadder));
+  const judgeFailed = await drive({ rows: ROWS, judge: 'not json at all' });
+  ok('a reader model that failed is not "nothing found": no mark', judgeFailed.run.telemetry.briefLadder !== 5, String(judgeFailed.run.telemetry.briefLadder) + ' ' + String(judgeFailed.run.telemetry.judgeOutcome));
+  // the turn handed on: the note the next path reads, and that path's instruction
+  {
+    const SSE = await esm('lib/finalized-sse-writer.js');
+    const ASK = await esm('api/ask.js');
+    const handed = async (mode, env = {}, judge = NONE) => {
+      const target = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+      const facade = SSE.createFinalizedSseResponse(target, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+      return BW.runBw2Turn({ question: Q, messages: [{ role: 'user', content: Q }], mode, band: 'adult', system: 'SYSTEM', model: 'guard-writer', maxTokens: 4096,
+        providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: 'off', libToken: '', lessonsToken: '', takhrijWired: false,
+        cards: { buildSourceTag: ASK.buildSourceTag, buildBookTag: ASK.buildBookTag, encyclopediaCards: false, max: 3 }, wire: BW.createBw2Wire(facade), requestStartedAt: Date.now(),
+        env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', ...env }, runtime: 'STORED_FIQH', continueWhenNotCovered: true,
+        deps: {
+          runTool: async (name) => (name === 'search_fatawa' ? { text: '', added: [TOP], calls: 1 } : { text: '', added: [], calls: 0 }),
+          searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+          ask: async () => judge, callWriter: async ({ onText, body }) => { onText(WRITER); return { stop_reason: 'end_turn', usage: {}, body }; },
+        } });
+    };
+    const out = await handed('brief', {}, JSON.stringify({ d: { 1: 0 } }));
+    ok('handed on from the last step, the turn carries the note for the next path', out.continued === true && out.handOver && out.handOver.briefNotFound === true && out.telemetry.briefLadder === 5,
+      JSON.stringify({ continued: out.continued, note: out.handOver && out.handOver.briefNotFound, mark: out.telemetry.briefLadder, why: out.telemetry.continued }));
+    const outDeep = await handed('deep', {}, JSON.stringify({ d: { 1: 0 } }));
+    const outOff = await handed('brief', OFF, JSON.stringify({ d: { 1: 0 } }));
+    ok('...a detailed turn handed on carries none, and none with BRAIND2_P3A=off', outDeep.continued === true && outDeep.handOver.briefNotFound === undefined && outOff.continued === true && outOff.handOver.briefNotFound === undefined);
+  }
+  const loop = read('lib/free-brain/loop.js');
+  ok('the next path adds the last step\'s instruction to its own only on that note', count(loop, 'handOver.briefNotFound === true') === 1 && count(loop, 'B2_BRIEF_LAST_STEP') === 3
+    && loop.indexOf('handOver.briefNotFound === true') > loop.indexOf('let system = suppliedSystem;'));
+  ok('the instruction says the four things the owner decided: only a passage on this matter, one plain line, the nearest passage on a source\'s own tie, the referral -- and no analogy',
+    ['ONLY from a passage that states the ruling of THIS matter', 'one plain line', 'ONLY if a source itself ties it', 'people of knowledge', 'analogy of your own'].every((w) => B2.B2_BRIEF_LAST_STEP.includes(w)));
+  ok('the answer log reads the mark as ONE closed flag, and nothing of the question', count(read('api/ask.js'), "t.briefLadder === 5 ? 'brief_not_found' : ''") === 1);
+
+  // 5. the seats
+  const src = read('lib/before-writing-v2.js');
+  ok('the rule sits behind its own switch, read once for the turn; the judge is told the turn\'s tier; the ladder reads no word of the question',
+    count(src, "const briefLadderOn = bw2BriefTier(mode) && b2RuleOn('P3A', env);") === 1 && count(src, 'tier: mode,') === 1 && count(src, 'system: bw2JudgeSystem(env, tier), user,') === 1
+    && !/briefLadderStep\([^)]*question/u.test(src));
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------

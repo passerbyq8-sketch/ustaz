@@ -2408,7 +2408,7 @@ export default async function handler(req, res) {
           path: 'bw2',
           hits: { fatwa: t.fatwaHits, library: t.libraryHits, encyclopedia: t.encyclopediaHits, lessons: t.lessonsHits },
           cited: t.readerSourceCount || 0, held: heldFromTelemetry(t), out_tokens: t.outTokens, continued: t.continuations,
-          flags: [t.liveOffer ? 'live_offer' : '', t.continued ? 'bw2_continued' : '', t.refusalFallback ? 'refusal_fallback' : '', t.unsourcedWithheld ? 'unsourced_withheld' : '', t.providerLost ? PROVIDER_LOST_FLAG : '', ...readerSourceKindsFromMask(t.readerSourceMask).map((kind) => `src:${kind}`),
+          flags: [t.liveOffer ? 'live_offer' : '', t.continued ? 'bw2_continued' : '', t.briefLadder === 5 ? 'brief_not_found' : '' /* ORDER BRAIN-D B2, rule P3A: the brief ladder's last step */, t.refusalFallback ? 'refusal_fallback' : '', t.unsourcedWithheld ? 'unsourced_withheld' : '', t.providerLost ? PROVIDER_LOST_FLAG : '', ...readerSourceKindsFromMask(t.readerSourceMask).map((kind) => `src:${kind}`),
             // BRAIN-A: the parts the server answered itself, and what became of the gather that ran beside the reading (number codes)
             t.servedWorship ? 'served_worship' : '', t.servedWorldly ? 'served_worldly' : '', readingPregather ? 'pregather:' + (t.pregather || 0) : ''],
         });
