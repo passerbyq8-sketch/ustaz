@@ -544,11 +544,72 @@ RULES.P1A = async ({ B2, BW, RP }) => {
     count(src, "const p1a = b2RuleOn('P1A', env);") === 1 && count(src, 'system: bw2JudgeSystem(env), user,') === 1 && count(src, 'matter: b2MatterOf(reading, env),') === 1);
 };
 
+// ---- rule P1B: a stored fatwa is shown as the answer only when it is the answer ----------------------------------------------
+// STAND-INS: the stored fatwa, the judge's words and the writer's words are hand-written. The fatwa's title shares the question's
+// words on purpose, so the comparison of words (the first sieve) lets it through: what is tested is the reader model's word.
+RULES.P1B = async ({ BW, RP, FF }) => {
+  const Q = 'ما حكم إقرار المريض مرض الموت بدين لوارثه؟';
+  const READING = matterReading(RP, Q, { matter: 'إقرار المريض مرض الموت لوارث', limits: [{ k: 'kind', t: 'لوارثه' }], asks: 'ruling' });
+  const OWN_Q = 'أقر رجل وهو صحيح بدين لصديقه ثم مات بعد سنين، فهل يلزم ورثته أداء هذا الدين من التركة؟';
+  const ANSWER = 'إقرار الصحيح بدين لغير وارث إقرار صحيح نافذ، فيلزم الورثة أداؤه من التركة قبل قسمتها، لأن الدين مقدم على الميراث، ولا يتوقف ذلك على إجازتهم.';
+  const record = FF.buildFatwaRecord({ id: 'b2-guard-p1b', sourceKind: 'corpus', title: 'حكم إقرار المريض بدين', url: 'https://offline.invalid/b2/p1b-1', publisher: 'جهة الفتوى', question: OWN_Q, answer: ANSWER });
+  const ROW = { kind: 'fatwa', title: 'حكم إقرار المريض بدين', url: 'https://offline.invalid/b2/p1b-1', publisher: 'جهة الفتوى', text: ANSWER, fatwaRecord: record };
+  const WRITER = 'إقرار الصحيح بدين لغير وارث إقرار صحيح نافذ [[1]].';
+  const HEAD = '## ' + FF.HEADING_TEXT;
+  const drive = async ({ reply, env = {} }) => {
+    const calls = [];
+    const run = await driveTurn({ question: Q, rows: [ROW], writer: WRITER, reading: READING, env: { BRAIND2_P1C: 'off', ...env },
+      ask: async (call) => { calls.push(call); return reply; } });
+    return { run, calls, direct: run.telemetry.directFatwa === true && run.text.includes(HEAD), pinned: (run.rows || []).length };
+  };
+  const reply = (q) => JSON.stringify({ d: { 1: 2 }, m: { 1: 'w' }, ...(q ? { q: { 1: q } } : {}) });
+  const OFF = { BRAIND2_P1B: 'off' };
+
+  ok('the fixture is a usable stored fatwa and passes the first sieve, the comparison of words', FF.recordUsableAsFatwa(record) && FF.substantiveFatwaAnswer(record)
+    && (await esm('lib/fatwa-title.js')).directMatchFloor(Q, ROW.title, OWN_Q).ok === true);
+  ok('the judge is told to say how each fatwa\'s own question stands to the reader\'s, in four closed words',
+    BW.bw2JudgeSystem({ BRAIND2_P1A: 'off' }) === BW.BW2_JUDGE_SYSTEM + '\n' + BW.BW2_JUDGE_OWN_QUESTION_SYSTEM && BW.BW2_OWN_QUESTION_WORDS.every((w) => BW.BW2_JUDGE_OWN_QUESTION_SYSTEM.includes('"' + w + '"'))
+    && BW.bw2JudgeSystem({}) === BW.BW2_JUDGE_SYSTEM + '\n' + BW.BW2_JUDGE_MATTER_SYSTEM + '\n' + BW.BW2_JUDGE_OWN_QUESTION_SYSTEM);
+  ok('BRAIND2_P1B=off: the instructions carry none of it', BW.bw2JudgeSystem({ ...OFF, BRAIND2_P1A: 'off' }) === BW.BW2_JUDGE_SYSTEM && !BW.bw2JudgeSystem(OFF).includes('"q"'));
+
+  const otherOff = await drive({ reply: reply('other'), env: OFF });
+  ok('the fixture reaches the fault: with BRAIND2_P1B=off a fatwa on another kind of the matter opens the answer as the answer', otherOff.direct === true
+    && !String(otherOff.calls[0].user).includes('Its own question:') && otherOff.calls[0].maxTokens === BW.judgeMaxTokens(1) + BW.BW2_JUDGE_MATTER_TOKENS);
+  const other = await drive({ reply: reply('other') });
+  ok('a fatwa whose own question is another kind of the matter is never the direct answer', other.direct === false && !other.run.text.includes(HEAD), oneLine(other.run.text).slice(0, 200));
+  ok('...it stays a row among the others: pinned, and the writer answers from it', other.pinned === 1 && other.run.writerCalls === 1);
+  const noWord = await drive({ reply: reply('') });
+  ok('a fatwa without the word is never the direct answer, though the judge marked it 2 and the words agree', noWord.direct === false && noWord.pinned === 1);
+  for (const word of ['wider', 'narrower', 'SAME-ISH']) {
+    const run = await drive({ reply: reply(word) });
+    ok('the word "' + word + '" is not the word: the fatwa is not the direct answer', run.direct === false);
+  }
+  const same = await drive({ reply: reply('same') });
+  ok('with the reader model\'s word "same" the fatwa opens the answer, as before', same.direct === true && same.run.text.includes(BW.BW2_DIRECT_MUFTI + 'جهة الفتوى'), oneLine(same.run.text).slice(0, 200));
+  ok('the judge is shown the fatwa\'s own question, in the same call, with room for its word',
+    String(same.calls[0].user).includes('Its own question: ' + OWN_Q.slice(0, 60)) && same.calls.filter((c) => String(c.system).startsWith(BW.BW2_JUDGE_SYSTEM)).length === 1
+    && same.calls[0].maxTokens === BW.judgeMaxTokens(1) + BW.BW2_JUDGE_MATTER_TOKENS + BW.BW2_JUDGE_OWN_TOKENS, String(same.calls[0].maxTokens));
+  const notMarked = await drive({ reply: JSON.stringify({ d: { 1: 1 }, q: { 1: 'same' } }) });
+  ok('the word alone does not open the answer: the fatwa must also be marked as the direct match', notMarked.direct === false && notMarked.pinned === 1);
+  ok('a fatwa\'s own question is cut to its cap in the listing', BW.BW2_OWN_QUESTION_CHARS === 300);
+
+  // the parse
+  const parsed = BW.parseDecisions(JSON.stringify({ d: { 1: 2, 2: 1, 3: 0, 4: 1 }, q: { 1: ' Same ', 2: 'narrower', 3: 'same', 4: 'yes' } }), 4);
+  ok('the word is one of four, read for kept candidates only', JSON.stringify(parsed.own) === JSON.stringify({ 1: 'same', 2: 'narrower' }), JSON.stringify(parsed.own));
+  ok('a reply of batch 1\'s shape still parses as it did', JSON.stringify(BW.parseDecisions('{"d":{"1":1,"2":0,"3":2}}', 3)) === JSON.stringify({ keep: [1, 3], missing: [], direct: [3] }));
+
+  // the seats
+  const src = read('lib/before-writing-v2.js');
+  ok('the rule sits behind its own switch in the call and in the exit, and the comparison of words is still asked first',
+    count(src, "const p1b = b2RuleOn('P1B', env);") === 1 && count(src, "if (b2RuleOn('P1B', env) && !(Array.isArray(judged.sameQuestion) && judged.sameQuestion.includes(row)))") === 1
+    && count(src, 'directMatchFloor(question, row.title, rec.question).ok') === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
     B2: await esm('lib/braind-b2.js'), B1: await esm('lib/braind-b1.js'), BW: await esm('lib/before-writing-v2.js'), UNITS: await esm('lib/bw2-units.js'),
-    TK: await esm('lib/takhrij.js'), LAD: await esm('lib/takhrij-ladder.js'), RP: await esm('lib/request-plan.js'), REV: await esm('lib/output-reviewer.js'),
+    TK: await esm('lib/takhrij.js'), LAD: await esm('lib/takhrij-ladder.js'), RP: await esm('lib/request-plan.js'), REV: await esm('lib/output-reviewer.js'), FF: await esm('lib/full-fatwa.js'),
   };
   const { B2, B1 } = mods;
   console.log('-- 0. the switches');

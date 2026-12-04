@@ -14,6 +14,10 @@
 //   (3) case b, lib/hybrid-deen.js: two records carrying one text -> one block; two different fatwas -> two blocks (E3,
 //       report lines 191-200, is one block and other scholars' prose -- not broken).
 'use strict';
+// ORDER BRAIN-D B2 (2026-12-04): this gate's stand-in judge speaks batch 1's protocol (it marks the stored fatwa as the direct
+// match and says no more). The judge's batch 2 rules are proven, both ways, in guards/braind-b2-guard.cjs. This gate runs with
+// them off, so that it still proves what it proved. (One line for each rule, added in that rule's commit.)
+process.env.BRAIND2_P1B = 'off'; // rule P1B: a fatwa the judge marked as the direct match opens the answer on that mark, as in batch 1
 const path = require('path');
 
 const REPO = path.join(__dirname, '..');

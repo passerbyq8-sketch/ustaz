@@ -12,6 +12,7 @@
 // The judge's batch 2 rules are proven, both ways, in guards/braind-b2-guard.cjs. This gate runs with them off, so that it
 // still proves what it proved. (One line for each rule, added in that rule's commit.)
 process.env.BRAIND2_P1A = 'off'; // rule P1A: the judge's instructions and output budget are batch 1's
+process.env.BRAIND2_P1B = 'off'; // rule P1B: a fatwa the judge marked as the direct match opens the answer on that mark, as in batch 1
 const { citationDiagnostic, sawLicence } = require('./citation-diagnostic.cjs');
 
 const path = require('path');
