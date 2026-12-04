@@ -307,6 +307,77 @@ RULES.P0C = async ({ B1, B2, UNITS, RP }) => {
     && /export function referralReading\(text, kind\)/.test(units));
 };
 
+// ---- rule P0D: the head of a grade answer says the grade ---------------------------------------------------------------------
+// STAND-INS: the library pass's entries, the head it composed, the rows and the writer's words are hand-written.
+RULES.P0D = async ({ B2, UNITS, TK, LAD }) => {
+  const MATN = 'خيركم من تعلم القرآن وعلمه';
+  const MATN2 = 'تبسمك في وجه أخيك لك صدقة';
+  const Q = 'ما درجة حديث «' + MATN + '»؟';
+  const OFF = { BRAIND2_P0D: 'off' };
+  const head = (entry, env = {}) => TK.gradingHead(Q, [{ matn: MATN, ...entry }], [], { env }) || '';
+  const SOUND = /(?:^|[\s،])صحيح(?:[\s؛،.]|$)/u;
+
+  // 1. the library pass's own head (lib/takhrij.js gradingHead)
+  const both = head({ parenthetical: LAD.AGREED_UPON });
+  const one = head({ parenthetical: 'مسلم' });
+  const bukhari = head({ parenthetical: 'البخاري' });
+  ok('a report in both Sahihs is said to be sound because they carry it', both === 'تخريج الحديث: البخاري ومسلم' + B2.B2_SAHIH_HEAD_BOTH + '.' && SOUND.test(both), both);
+  ok('a report in one Sahih is said to be sound because that Sahih carries it', one === 'تخريج الحديث: مسلم' + B2.B2_SAHIH_HEAD_ONE + '.' && bukhari === 'تخريج الحديث: البخاري' + B2.B2_SAHIH_HEAD_ONE + '.' && SOUND.test(one), one + ' | ' + bukhari);
+  ok('BRAIND2_P0D=off: the Sahih heads are the collector alone, as at the end of batch 1',
+    head({ parenthetical: LAD.AGREED_UPON }, OFF) === 'تخريج الحديث: البخاري ومسلم.' && head({ parenthetical: 'مسلم' }, OFF) === 'تخريج الحديث: مسلم.');
+  const lower = head({ parenthetical: 'الترمذي', gradeNotSaid: true });
+  const graded = head({ parenthetical: 'الترمذي · حسن', ruledBy: 'صحيح الجامع', grade: 'حسن' });
+  ok('a lower collector is never said to be sound by this rule (on = off)', lower === head({ parenthetical: 'الترمذي', gradeNotSaid: true }, OFF) && !SOUND.test(lower)
+    && graded === head({ parenthetical: 'الترمذي · حسن', ruledBy: 'صحيح الجامع', grade: 'حسن' }, OFF), lower + ' | ' + graded);
+  ok('a question that does not ask the grade gets no head, on or off', TK.gradingHead('ما معنى حديث «' + MATN + '»؟', [{ matn: MATN, parenthetical: 'مسلم' }], [], {}) === TK.gradingHead('ما معنى حديث «' + MATN + '»؟', [{ matn: MATN, parenthetical: 'مسلم' }], [], { env: OFF }));
+  ok('the head still opens with the ladder\'s own head words (the disclosure tail recognises it)', both.startsWith('تخريج الحديث: ') && one.startsWith('تخريج الحديث: '));
+
+  // 2. the head over the writer's answer (lib/bw2-units.js reconcileLead)
+  const LEAD = 'تخريج الحديث: الترمذي، ولم تُثبت المكتبة حكمًا عليه.';
+  const Q2 = 'ما درجة حديث «' + MATN2 + '»؟';
+  const fatwa = (text, n) => ({ kind: 'fatwa', title: 'فضل البشاشة', url: 'https://offline.invalid/b2/p0d-' + n, publisher: 'جهة الفتوى', text });
+  const WRITER = 'معنى الحديث أن البشاشة في وجه المسلم من المعروف [[1]].';
+  const drive = async (row, env = {}) => {
+    const run = await driveTurn({ question: Q2, rows: [row], writer: WRITER, env, lead: LEAD, takhrij: async (text) => ({ text, entries: [], problems: [], reason: 'guard_library_silent' }) });
+    return oneLine(run.text.split('\n')[0]);
+  };
+  const OWNER_ROW = fatwa('هذا الحديث رواه الترمذي من حديث أبي ذر، وصححه الألباني في صحيح الجامع، ومعناه أن البشاشة في وجه المسلم من المعروف.', 1);
+  const NO_OWNER_ROW = fatwa('وهذا الحديث صحيح، ومعناه أن البشاشة في وجه المسلم من المعروف، فليحرص المسلم عليها.', 2);
+  const SILENT_ROW = fatwa('حسن الخلق من أعظم القربات، ومعنى ذلك أن البشاشة في وجه المسلم من المعروف.', 3);
+  const SEE_BELOW = 'فانظر ما نقله المصدر أدناه';
+  const ownerOn = await drive(OWNER_ROW); const ownerOff = await drive(OWNER_ROW, OFF);
+  ok('the fixture reaches the fault: with BRAIND2_P0D=off the head points the reader below', ownerOff.includes(SEE_BELOW), ownerOff);
+  ok('a pinned row that states the grade with its owner: the head says the grade and whose it is', ownerOn === 'تخريج الحديث: الترمذي، وصححه الألباني' + B2.B2_ROW_GRADE_TAIL + '.', ownerOn);
+  const bareOn = await drive(NO_OWNER_ROW); const bareOff = await drive(NO_OWNER_ROW, OFF);
+  ok('a pinned row that grades with no owner named: the head names the collector and says nothing about a grade', bareOn === 'تخريج الحديث: الترمذي.' && bareOff.includes(SEE_BELOW), bareOn + ' | ' + bareOff);
+  const silentOn = await drive(SILENT_ROW); const silentOff = await drive(SILENT_ROW, OFF);
+  ok('no pinned row says anything of its grade: batch 1\'s head stands (on = off)', silentOn === LEAD && silentOff === LEAD, silentOn);
+  ok('the pointer is never written with the rule on', ![ownerOn, bareOn, silentOn].some((h) => h.includes(SEE_BELOW)));
+
+  // 3. the reading of a row's grade, alone
+  const claims = (text, asked = '') => UNITS.rowGradeClaims(text, asked).map((c) => c.verb + ' ' + c.owner).join(' + ');
+  const READ = [
+    ['a grader\'s verb and his name', 'رواه ابن ماجه، وصححه الألباني في صحيح الجامع.', '', 'صححه الألباني'],
+    ['a title before the name is not the name', 'وهذا الحديث حسنه الحافظ ابن حجر في الفتح.', '', 'حسنه ابن حجر'],
+    ['two graders', 'ضعفه البيهقي، وحسنه الترمذي.', '', 'ضعفه البيهقي + حسنه الترمذي'],
+    ['a group owns no grade', 'وقد صححه العلماء وتلقوه بالقبول.', '', ''],
+    ['a grade with no owner', 'وهذا الحديث صحيح مشهور.', '', ''],
+    ['the row quotes another narration and not the asked one', 'وأما حديث «من صام رمضان ثم أتبعه ستا من شوال كان كصيام الدهر» فقد ضعفه بعضهم وصححه الألباني.', MATN2, ''],
+    ['the claim beside the asked narration', 'حديث «' + MATN2 + '» صححه الألباني. وأما حديث «من صام رمضان ثم أتبعه ستا من شوال كان كصيام الدهر» فضعفه الدارقطني.', MATN2, 'صححه الألباني'],
+  ];
+  const readBad = READ.filter(([, text, asked, want]) => claims(text, asked) !== want).map(([id, text, asked]) => id + ' -> ' + claims(text, asked));
+  ok('a row\'s grade is read with its owner, beside the asked narration (' + READ.length + ' hand-written rows)', readBad.length === 0, readBad.join(' ; '));
+  ok('the head\'s words for a row\'s grade name the owner and the source', B2.b2RowGradeWords([{ verb: 'صححه', owner: 'الألباني' }]) === 'وصححه الألباني' + B2.B2_ROW_GRADE_TAIL
+    && B2.b2RowGradeWords([{ verb: 'ضعفه', owner: 'البيهقي' }, { verb: 'حسنه', owner: 'الترمذي' }]) === 'وضعفه البيهقي، وحسنه الترمذي' + B2.B2_ROW_GRADE_TAIL && B2.b2RowGradeWords([]) === '');
+
+  // 4. the seats
+  const tk = read('lib/takhrij.js'); const units = read('lib/bw2-units.js');
+  ok('the rule sits behind its own switch in both seats, and every caller of the head hands the turn\'s settings in',
+    count(tk, "const p0d = b2RuleOn('P0D', (options && options.env) || process.env);") === 1 && count(units, 'if (b2 && b2.P0D) {') === 1
+    && count(tk, 'gradingHead(input.question, entries, callFailures, { env: input.env })') === 1
+    && count(tk, "gradingHead(input.question, alone.entries || [], alone.callFailures || [], { env: input.env })") === 2);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {

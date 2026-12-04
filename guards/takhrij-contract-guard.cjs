@@ -97,7 +97,7 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
   console.log('=== takhrij-contract-guard — no invented مخرِّج, no invented درجة, no isnad ===');
   const T = await esm('lib/takhrij.js');
   const L = await esm('lib/takhrij-ladder.js');
-  const ON = { TAKHRIJ_V1: 'on', BRAIND_B2: 'off' }; /* ORDER BRAIN-D B1: this guard pins the table as it stands with rule B2 off; braind-b1-guard pins it on */
+  const ON = { TAKHRIJ_V1: 'on', BRAIND_B2: 'off', BRAIND2_P0D: 'off' }; /* ORDER BRAIN-D B1: this guard pins the table as it stands with rule B2 off; braind-b1-guard pins it on. ORDER BRAIN-D B2: and the head of a Sahih report as it stands with rule P0D off; braind-b2-guard pins it on */
 
   // ── ٠ · THE LADDER IS THE LADDER ─────────────────────────────────────────
   console.log('\n--- 0. THE CLOSED LADDER ---');
@@ -1944,7 +1944,7 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
     const WAAN = 'حدثنا فلان عن فلان عن أبي هريرة رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «الطهور شطر الإيمان والحمد لله تملأ الميزان». وعن أنس قال: قال رسول الله صلى الله عليه وسلم: «إسباغ الوضوء شطر الإيمان والحمد لله تملأ الميزان»';
     ok('G2-6 SYNTHETIC «… «…». وعن أنس قال: قال رسول الله صلى الله عليه وسلم: «…»»: the second wording names no Companion',
       TG2.companionFrom(WAAN, 'إسباغ الوضوء شطر الإيمان والحمد لله تملأ الميزان').name === '', JSON.stringify(TG2.companionFrom(WAAN, 'إسباغ الوضوء شطر الإيمان والحمد لله تملأ الميزان')));
-    const ON_G2 = { TAKHRIJ_V1: 'on', BRAIND_B2: 'off' };
+    const ON_G2 = { TAKHRIJ_V1: 'on', BRAIND_B2: 'off', BRAIND2_P0D: 'off' };
     const w1s3 = await TG2.applyTakhrij(W1G2, { env: ON_G2, lookup: lookupG2(S3) });
     ok('G2-7 applyTakhrij on W1 («… وفي رواية: «…»») with S3: no «عن أبي هريرة رضي الله عنه:» before Anas\'s wording',
       !String(w1s3.text || '').includes('عن أبي هريرة رضي الله عنه: «لا يؤمن أحدكم، حتى'), String(w1s3.text || '').slice(-160).replace(/[^\x20-\x7e]/gu, '~'));
@@ -2428,8 +2428,8 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
     ok('B27b control · a failed lookup of the asked text is no «not proved»: no head at all',
       failed.startsWith('ليس له أصل') && !failed.includes('تخريج الحديث'), JSON.stringify(failed));
     const src = require('fs').readFileSync(path.join(REPO, 'lib/takhrij.js'), 'utf8').replace(/\r\n/g, '\n');
-    const seam = '  const head = await headForTheAskedText(input, entries, callFailures, gradingHead(input.question, entries, callFailures));';
-    const mutated = src.split(seam).join('  const head = gradingHead(input.question, entries, callFailures); // mutant');
+    const seam = '  const head = await headForTheAskedText(input, entries, callFailures, gradingHead(input.question, entries, callFailures, { env: input.env }));';
+    const mutated = src.split(seam).join('  const head = gradingHead(input.question, entries, callFailures, { env: input.env }); // mutant');
     ok('MUTANT B27b asked-text seam applied', mutated !== src);
     const tmp = require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'ustaz-b27b-mut-'));
     try {
