@@ -334,6 +334,54 @@ RULES.C1 = async () => {
     && src.split("sp.hadith && b1RuleOn('C1', process.env) ? null : findQuranRange(inner, hints)").length === 3);
 };
 
+// ---- C2: the numbers of the Arabic text are the numbers of its translation ----------------------------------------------------
+RULES.C2 = async () => {
+  const NUM = await esm('lib/lang/numbers.js');
+  const ANS = await esm('lib/lang/answer.js');
+  const QN = await esm('lib/lang/question.js');
+  const off = (fn) => withEnv('BRAIND_C2', 'off', fn);
+  const set = (s) => JSON.stringify([...s].sort());
+  ok('C2 numerals: one number in one spelling -- grouped thousands, a decimal with either mark, digits of any script, a list of numbers',
+    set(NUM.numeralsOf('1,000 و 1.000 و 1000')) === '["1000"]' && set(NUM.numeralsOf('2,5 و 2.5')) === '["2.5"]'
+    && set(NUM.numeralsOf('\u0662\u0665\u0665 و \u06f2\u06f5\u06f5 و 255')) === '["255"]' && set(NUM.numeralsOf('1,2,13')) === '["1","13","2"]');
+  ok('C2 numerals: a protected quotation\'s placeholder, a citation mark and a tag\'s attributes are not the text\'s numbers',
+    set(NUM.numeralsOf('النص [[Q12]] [[3]] <verse surah_num="112" ayah="1"></verse> 7')) === '["7"]');
+  const words = (s) => NUM.arabicNumberWords(s);
+  ok('C2 Arabic number words: a cardinal, a compound, a teen, thousands, an ordinal',
+    words('خمس رضعات').has('5') && words('خمسة وعشرون يومًا').has('25') && words('أحد عشر جنيهًا').has('11') && words('ثلاثة آلاف درهم').has('3000')
+    && words('والقول الثالث').has('3') && words('بعد أربعين يومًا').has('40') && !words('خمس رضعات').has('7'));
+  ok('C2 Arabic number words: the dual states two with no number word', words('صلاة الفجر ركعتان').has('2') && !words('صلاة الفجر').has('2'));
+  const AR = 'في هذه الصفحة 2 من الأسطر.';
+  ok('C2 agree: the same numeral -> yes; a changed, a dropped or an added numeral -> no',
+    NUM.numbersAgree(AR, 'Sayfada 2 satir var.') && !NUM.numbersAgree(AR, 'Sayfada 4 satir var.') && !NUM.numbersAgree(AR, 'Sayfada satir var.') && !NUM.numbersAgree(AR, 'Sayfada 2 satir ve 9 kelime var.'));
+  ok('C2 agree: an Arabic number word may be written as its figure, and only as its own figure',
+    NUM.numbersAgree('يحرم بخمس رضعات.', 'It is established by 5 feedings.') && !NUM.numbersAgree('يحرم بخمس رضعات.', 'It is established by 7 feedings.')
+    && NUM.numbersAgree('يحرم بخمس رضعات.', 'It is established by five feedings.'));
+  ok('C2 agree: a sentence that states a part may be translated with the part\'s figure; one that states none may not gain a figure',
+    NUM.numbersAgree('ومقدار الزكاة ربع العشر.', 'The amount of zakat is 2.5%.') && !NUM.numbersAgree('ومقدار الزكاة معلوم.', 'The amount of zakat is 2.5%.'));
+  ok('C2 agree: Arabic-Indic digits and Western digits are the same number; a script\'s own numeral for a small number is that number',
+    NUM.numbersAgree('في هذه الصفحة \u0662 من الأسطر.', 'Sayfada 2 satir var.') && NUM.numbersAgree(AR, '\u8fd9\u4e00\u9875\u6709\u4e24\u884c\u3002') && !NUM.numbersAgree('في هذه الصفحة 12 من الأسطر.', '\u8fd9\u4e00\u9875\u6709\u4e24\u884c\u3002'));
+  ok('C2 agree (the question coming in): the reader\'s numeral stands in the Arabic as a numeral, as its Arabic word, or as the dual; a changed numeral -> no',
+    NUM.numbersAgree(AR, 'Sayfada 2 satir var.', { arabicIsSource: false }) && !NUM.numbersAgree('في هذه الصفحة 4 من الأسطر.', 'Sayfada 2 satir var.', { arabicIsSource: false })
+    && NUM.numbersAgree('صلاة الفجر ركعتان', 'Fajr is 2 units.', { arabicIsSource: false }) && NUM.numbersAgree('تحرم خمس رضعات', '5 feedings', { arabicIsSource: false })
+    && NUM.numbersAgree('صلىت 3 ركعات', 'I prayed three units.', { arabicIsSource: false }));
+
+  // the two boundaries, with a translator that hands back what the test gives it (no call leaves the machine)
+  const cases = [['tr', AR, 'Sayfada 2 satir var.', 'Sayfada 4 satir var.'], ['es', 'في الكتاب 7 أبواب.', 'El libro tiene 7 capitulos.', 'El libro tiene 9 capitulos.'], ['en', 'نصاب الذهب 85 غرامًا.', 'The threshold for gold is 85 grams.', 'The threshold for gold is 58 grams.']];
+  for (const [lang, arabic, right, wrong] of cases) {
+    ok('C2 answer going out (' + lang + '): the right translation is delivered, the one with a changed number is refused',
+      ANS.settle(arabic, right, lang) === right && ANS.settle(arabic, wrong, lang) === null && ANS.settle(arabic, wrong, lang, { keepArabic: true }) === null);
+    ok('C2 answer going out (' + lang + '): ...with BRAIND_C2=off the changed number is accepted, as before the batch', off(() => ANS.settle(arabic, wrong, lang)) === wrong);
+    const ask = async (reader, back) => { const messages = [{ role: 'user', content: reader }]; const r = await QN.translateQuestionInPlace(messages, { lang, translate: async () => ({ ok: true, text: JSON.stringify([back]) }), hedgeMs: 0 }); return { r, text: messages[0].content }; };
+    const good = await ask(right, arabic); const bad = await ask(wrong, arabic); const wasBad = await off(() => ask(wrong, arabic));
+    ok('C2 question coming in (' + lang + '): the Arabic that keeps the reader\'s number is taken; the one that changes it is refused and the question is left as written',
+      good.r.ok === true && good.text === arabic && bad.r.ok === false && bad.text === wrong && bad.r.why.includes('numbers'), JSON.stringify([good.r, bad.r]));
+    ok('C2 question coming in (' + lang + '): ...with BRAIND_C2=off it is taken, as before the batch', wasBad.r.ok === true && wasBad.text === arabic);
+  }
+  ok('C2 source: both boundaries call the one comparison', read('lib/lang/answer.js').includes("if (b1RuleOn('C2', process.env) && !numbersAgree(src, out))")
+    && read('lib/lang/question.js').includes("numbersAgree(t, texts[k], { arabicIsSource: false })"));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {

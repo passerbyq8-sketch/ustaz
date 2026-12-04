@@ -133,7 +133,7 @@ function pressDraw(text) {
   console.log('-- the reader in another language (en, fa, ur)');
   {
     const A = await esm('lib/lang/answer.js');
-    const echo = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); return { ok: true, text: JSON.stringify(arr.map((s, k) => 'Translated text number ' + (k + 1) + '.')) }; };
+    const echo = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); return { ok: true, text: JSON.stringify(arr.map((s) => 'Translated text' + (String(s).replace(/\[\[[^\]]*\]\]/g, ' ').match(/[0-9\u0660-\u0669\u06f0-\u06f9]+(?:[.,][0-9\u0660-\u0669\u06f0-\u06f9]+)*/g) || []).map((d) => ' ' + d).join('') + '.')) }; };
     const r = FIX.rows.find((x) => x.id === 'alathary:53');
     const rec = build(r);
     for (const lang of ['en', 'fa', 'ur']) {

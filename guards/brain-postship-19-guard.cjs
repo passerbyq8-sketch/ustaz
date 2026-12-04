@@ -230,7 +230,7 @@ function mutate(src, m) {
     + 'ومن ترك شيئا لله عوضه الله خيرا منه، والله أعلم وصلى الله على نبينا محمد وعلى آله وصحبه وسلم.';
   const answerOf = (block, r) => block + '\n\n' + MUFTI + 'ابن باز\n' + '<source site="binbaz.org.sa" url="https://binbaz.org.sa/fatwas/1">' + r.title + '</source>\n\n' + PROSE + '\n\n' + PROSE;
   // the fake translator answers every string with a plain Latin line as long as the string, so the translated reply folds too
-  const echo = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); return { ok: true, text: JSON.stringify(arr.map((s, k) => ('Translated text number ' + (k + 1) + ' ' + 'and so on '.repeat(Math.ceil(String(s).length / 10))).trim() + '.')) }; };
+  const echo = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); return { ok: true, text: JSON.stringify(arr.map((s) => ('Translated text' + (String(s).replace(/\[\[[^\]]*\]\]/g, ' ').match(/[0-9\u0660-\u0669\u06f0-\u06f9]+(?:[.,][0-9\u0660-\u0669\u06f0-\u06f9]+)*/g) || []).map((d) => ' ' + d).join('') + ' ' + 'and so on '.repeat(Math.ceil(String(s).length / 10))).trim() + '.')) }; };
 
   const cases = [];
   const untagged = [];

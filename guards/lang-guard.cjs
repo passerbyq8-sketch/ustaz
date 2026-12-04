@@ -198,7 +198,7 @@ const V = '﴿', W = '﴾';
 
   console.log('\n=== h8 PARAGRAPHS LEAVE IN ORDER, THE FIRST DOES NOT WAIT FOR THE LAST ===');
   const long = Array.from({ length: 6 }, (_, i) => 'فقرة ' + 'x'.repeat(0) + 'ا'.repeat(900) + i).join('\n\n');
-  const order = []; const slow = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); const k = arr.length; await new Promise((r) => setTimeout(r, /ا{900}0/.test(user) ? 10 : 150)); return { ok: true, text: JSON.stringify(arr.map((s) => 'OK')) }; };
+  const order = []; const slow = async ({ user }) => { const arr = JSON.parse(user.split('INPUT:\n')[1]); const k = arr.length; await new Promise((r) => setTimeout(r, /ا{900}0/.test(user) ? 10 : 150)); return { ok: true, text: JSON.stringify(arr.map((s) => 'OK' + (String(s).replace(/\[\[[^\]]*\]\]/g, ' ').match(/[0-9\u0660-\u0669\u06f0-\u06f9]+(?:[.,][0-9\u0660-\u0669\u06f0-\u06f9]+)*/g) || []).map((d) => ' ' + d).join(''))) }; }; // ORDER BRAIN-D B1, rule C2: the stand-in carries the paragraph's own numerals and adds none
   const t0 = Date.now(); let firstAt = null;
   out = await A.translateAnswer(long, { lang: 'en', translate: slow, concurrency: 4, emit: (s) => { order.push(s); if (firstAt === null) firstAt = Date.now() - t0; } });
   ok('the first piece is emitted before the whole answer is done, and the output keeps the paragraph order', order.length >= 2 && firstAt < (Date.now() - t0) && out.text.split('\n\n').length === 6);
@@ -814,7 +814,7 @@ const V = '﴿', W = '﴾';
     ok('E2: a translation that succeeds carries no notice line', !fine.text.includes(QN.TRANSLATION_INCOMPLETE_TEXT.fr) && fine.text.includes('traduction française'));
     // a long paragraph is translated in pieces side by side: more than one call at once, and the answer is whole
     let live = 0, peak = 0, calls = 0;
-    const slowGood = async ({ user }) => { calls++; live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 80)); live--; const arr = JSON.parse(user.split('INPUT:\n').pop()); return { ok: true, text: JSON.stringify(arr.map((x, i) => 'Traduction numero ' + (calls) + ' de la phrase ' + i + '.')) }; };
+    const slowGood = async ({ user }) => { calls++; live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 80)); live--; const arr = JSON.parse(user.split('INPUT:\n').pop()); return { ok: true, text: JSON.stringify(arr.map((x) => 'Traduction de la phrase' + (String(x).replace(/\[\[[^\]]*\]\]/g, ' ').match(/[0-9\u0660-\u0669\u06f0-\u06f9]+(?:[.,][0-9\u0660-\u0669\u06f0-\u06f9]+)*/g) || []).map((d) => ' ' + d).join('') + '.')) }; }; // ORDER BRAIN-D B1, rule C2: the stand-in carries the paragraph's own numerals and adds none
     const sentences = Array.from({ length: 14 }, (_, i) => 'هذه الجملة الطويلة رقم ' + i + ' تشرح حكما من أحكام الصلاة عند أهل العلم بتفصيل مناسب.').join(' ');
     const big = await A.translateAnswer(sentences, { lang: 'fr', translate: slowGood, budgetMs: 20000 });
     ok('E2: a long paragraph (' + sentences.length + ' characters) is translated in several calls at the same time, and comes out whole in French', peak >= 3 && /Traduction/.test(big.text) && !/[؀-ۿ]/.test(big.text) && !big.text.includes(QN.TRANSLATION_INCOMPLETE_TEXT.fr), 'peak ' + peak + ' calls ' + calls);
@@ -924,9 +924,9 @@ const V = '﴿', W = '﴾';
     const r2 = await Q.translateQuestionInPlace(m2, { lang: 'fr', hedgeMs: 40, translate: async () => { calls++; return { ok: false, status: 529 }; } });
     ok('J3/L: every call failing ends the turn after five calls, the message untouched (the fixed line of the language follows)', !r2.ok && calls === 5 && m2[0].content === 'hello there my friend 2', JSON.stringify({ calls, r2 }));
     calls = 0; const m3 = mk(3);
-    await Q.translateQuestionInPlace(m3, { lang: 'fr', hedgeMs: 40, translate: async () => { calls++; return { ok: true, text: JSON.stringify(['fast']) }; } });
+    await Q.translateQuestionInPlace(m3, { lang: 'fr', hedgeMs: 40, translate: async () => { calls++; return { ok: true, text: JSON.stringify(['fast 3']) }; } }); // ORDER BRAIN-D B1, rule C2: the reader wrote "3" and the stand-in keeps it
     await new Promise((r) => setTimeout(r, 120));
-    ok('J3: the normal case is one call (a fast answer starts no second one)', calls === 1 && m3[0].content === 'fast', 'calls ' + calls);
+    ok('J3: the normal case is one call (a fast answer starts no second one)', calls === 1 && m3[0].content === 'fast 3', 'calls ' + calls);
     ok('J3/L: the question call waits 12 s at most, hedged every 4 s, five calls at most (28 s in all); the old two sequential 15 s attempts are gone',
       Q.QUESTION_CALL_MS === 12000 && Q.QUESTION_HEDGE_MS === 4000 && Q.QUESTION_CALLS_MAX === 5 && !/attempt < 2/.test(read('lib/lang/question.js')) && /hedged\(/.test(read('lib/lang/question.js')));
     // J3 on the failure text: every language of the table has it, and none of them is the Arabic one

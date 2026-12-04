@@ -33,7 +33,7 @@ const P1 = 'أركان الإسلام خمسة كما جاء في الحديث �
 const P2 = 'وهذه الأركان هي التي يقوم عليها بناء الإسلام كله ولا يصح إلا بها.';
 const P3 = 'والركن الأول الشهادتان وهما مفتاح الدخول في الإسلام.';
 const HADITH = '<hadith source="x">بني الإسلام على خمس</hadith>';
-const hash = (w) => { let h = 7; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 9973; return 'w' + h; };
+const hash = (w) => { let h = 7; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 9973; return 'w' + String(h).replace(/[0-9]/g, (d) => 'abcdefghij'[d]); }; // ORDER BRAIN-D B1, rule C2: a stand-in translator that invents no numbers
 const tr = (s) => s.replace(/[؀-ۿً-ْ]+/g, hash);
 const fakeTranslate = async ({ user }) => { const arr = JSON.parse(String(user).split('INPUT:\n')[1]); await sleep(5); return { ok: true, text: JSON.stringify(arr.map(tr)) }; };
 const frame = (e) => 'data: ' + JSON.stringify(e) + '\n\n';
