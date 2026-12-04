@@ -287,6 +287,122 @@ RULES.A5 = async ({ B1, UNITS }) => {
     src.includes('if (b1 && b1.A5 && verdict.cited.length && !statesSchoolAbsence(value)) for (const school of schoolsNamed(stripCitations(value))) positionedSchools.add(school);'));
 };
 
+// ---- B2: "no ruling found" is not written beside a narration; the two Sahihs are asked once more by wording --------------------
+RULES.B2 = async () => {
+  const TK = await esm('lib/takhrij.js');
+  const LAD = await esm('lib/takhrij-ladder.js');
+  const B1M = await esm('lib/braind-b1.js');
+  const TAG = LAD.NO_RULING;
+  // The fixtures are this guard's own: a narration in the wording one of the Sunan carries, and the wording Muslim carries.
+  const M1 = 'من سلك طريقا يطلب فيه علما سلك الله به طريقا من طرق الجنة';
+  const M1_OTHER = 'من سلك طريقا يلتمس فيه علما سهل الله له به طريقا إلى الجنة';
+  const ISNAD = 'حدثنا فلان قال حدثنا فلان عن فلان أن رسول الله صلى الله عليه وسلم قال: ';
+  const row = (pick) => LAD.TAKHRIJ_LADDER.find(pick);
+  const BUKHARI = row((r) => r.shaykh && r.n === 1); const MUSLIM = row((r) => r.shaykh && r.n === 2);
+  const SUNAN = row((r) => !r.shaykh && !r.grader && r.n === 10);          // a collector below the two Shaykhs
+  const GRADER = row((r) => r.grader && !r.grade && r.n === 21);            // a book that grades by what it writes, and here writes nothing
+  ok('B2 fixtures: the ladder still has the four rows this block stands on', !!(BUKHARI && MUSLIM && SUNAN && GRADER));
+  const TEXT = 'قال رسول الله صلى الله عليه وسلم: «' + M1 + '».';
+  const lib = (spec, calls) => async (matns, options) => {
+    const ids = options && Array.isArray(options.bookIds) ? options.bookIds : [];
+    calls.push({ only: ids.length === 1 ? ids[0] : '', books: ids.length, matns: matns.slice() });
+    return matns.map((m) => { const hits = spec(String(m).trim(), ids) || []; return { matn: m, subjectIds: hits.map((h) => h[0]), atoms: hits.map((h) => h[1]) }; });
+  };
+  const run = async (spec, env, text = TEXT) => { const calls = []; const pass = await TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...(env || {}) }, lookup: lib(spec, calls) });
+    return { text: String(pass.text), entry: (pass.entries || [])[0] || {}, problems: pass.problems || [], calls, sahihCalls: calls.filter((c) => c.only === BUKHARI.ids[0] || c.only === MUSLIM.ids[0]) }; };
+  const OFF = { BRAIND_B2: 'off' };
+  const windows = TK.wordingWindows(M1);
+  const lowerOnly = (m, ids) => (m === M1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1]] : []);
+
+  // 1. the windows
+  ok('B2 windows: a matn gives its first seven words and its middle seven, in plain letters, and no more than two',
+    windows.length === 2 && windows.every((w) => w.split(' ').length === TK.WORDING_WINDOW && !/[ً-ْ]/u.test(w)) && M1.startsWith(windows[0]) && M1.includes(windows[1]), ascii(JSON.stringify(windows)));
+  ok('B2 windows: a matn of seven words or fewer is asked for once, whole', TK.wordingWindows(M1.split(' ').slice(0, 6).join(' ')).length === 1 && TK.wordingWindows('').length === 0);
+  ok('B2 windows: vowel marks and punctuation are not part of a window', TK.wordingWindows('مَنْ سَلَكَ طَرِيقًا، يَطلُبُ فِيهِ عِلمًا').join('|') === 'من سلك طريقا يطلب فيه علما', ascii(TK.wordingWindows('مَنْ سَلَكَ طَرِيقًا، يَطلُبُ فِيهِ عِلمًا').join('|')));
+
+  // 2. a collector below the two Shaykhs and no grade: the collector stands, nothing is said about the grade
+  const on = await run(lowerOnly);
+  const off = await run(lowerOnly, OFF);
+  ok('B2: a collector with no grade leaves as (collector) -- the tag is not written', on.text.includes('» (' + SUNAN.display + ').') && !on.text.includes(TAG), ascii(on.text));
+  ok('B2: ...the record says the grade was not said, and the narration is still one the library carried', on.entry.parenthetical === SUNAN.display && on.entry.gradeNotSaid === true && on.entry.sourced === true && !on.entry.declined && on.entry.ruled === false);
+  ok('B2: ...with BRAIND_B2=off the parentheses are the ones written before the batch', off.text.includes('(' + SUNAN.display + ' · ' + TAG + ')') && off.entry.gradeNotSaid === undefined, ascii(off.text));
+  ok('B2: an unseen sibling (another collector, another wording) is treated the same way', await (async () => {
+    const other = row((r) => !r.shaykh && !r.grader && r.n === 13);
+    const sib = await run((m, ids) => (m === M1_OTHER && ids.includes(other.ids[0]) ? [[other.ids[0], ISNAD + M1_OTHER]] : []), null, 'وفي الحديث: «' + M1_OTHER + '».');
+    return sib.text.includes('(' + other.display + ')') && !sib.text.includes(TAG);
+  })());
+
+  // 3. the second lookup: asked of each Sahih alone, by the windows, and only for a matn that would have left with the tag
+  const second = on.sahihCalls.filter((c) => c.matns.some((m) => windows.includes(m)));
+  ok('B2 lookup: each Sahih is asked once more, alone, for the two windows of the wording', second.length === 2 && second.every((c) => c.matns.length === 2 && c.matns.every((m) => windows.includes(m)))
+    && second.map((c) => c.only).sort().join() === [BUKHARI.ids[0], MUSLIM.ids[0]].sort().join(), JSON.stringify(on.calls.map((c) => (c.only || c.books) + ':' + c.matns.length)));
+  ok('B2 lookup: ...with BRAIND_B2=off no window is asked', off.sahihCalls.every((c) => !c.matns.some((m) => windows.includes(m) && m !== M1)) && off.calls.length === on.calls.length - 2);
+  const sahihWhole = (m, ids) => (m === M1 && ids.includes(MUSLIM.ids[0]) ? [[MUSLIM.ids[0], ISNAD + M1]] : []);
+  const whole = await run(sahihWhole);
+  ok('B2 lookup: a matn a Sahih already carried is not asked for again', whole.text.includes('(' + MUSLIM.display + ')') && !whole.calls.some((c) => c.matns.some((m) => windows.includes(m))), ascii(whole.text));
+  const graded = await run((m, ids) => (m === M1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1], ...(ids.includes(row((r) => r.n === 25 && r.grade).ids[0]) ? [[row((r) => r.n === 25 && r.grade).ids[0], '1234 - ' + M1 + ' (صحيح)']] : [])] : []));
+  ok('B2 lookup: a matn that leaves with a stated grade is not asked for again either', !graded.text.includes(TAG) && !graded.calls.some((c) => c.matns.some((m) => windows.includes(m))) && graded.entry.gradeNotSaid === undefined, ascii(graded.text));
+
+  // 4. what the second lookup finds
+  const foundIn = (books) => (m, ids) => (m === M1 && ids.length > 1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1]]
+    : (ids.length === 1 && books.includes(ids[0]) && windows.includes(m) ? [[ids[0], ISNAD + M1]] : []));
+  const one = await run(foundIn([MUSLIM.ids[0]]));
+  ok('B2 found: a Sahih that carries the wording, reached only by a window, is the record shown', one.text.includes('(' + MUSLIM.display + ')') && !one.text.includes(TAG) && one.entry.subjectIds.includes(MUSLIM.ids[0]) && one.entry.gradeNotSaid === undefined, ascii(one.text));
+  const two = await run(foundIn([BUKHARI.ids[0], MUSLIM.ids[0]]));
+  ok('B2 found: both Sahihs reached so are written as the agreed-upon record', two.text.includes('(' + LAD.AGREED_UPON + ')') && !two.text.includes(TAG), ascii(two.text));
+  const oneOff = await run(foundIn([MUSLIM.ids[0]]), OFF);
+  ok('B2 found: ...with BRAIND_B2=off the window is never asked, so the old parentheses stand', oneOff.text.includes('(' + SUNAN.display + ' · ' + TAG + ')'));
+  // a window brings back a Sahih atom in ANOTHER wording: the tree does not decide by shared words that it is the same report
+  const otherWording = (m, ids) => (m === M1 && ids.length > 1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1]]
+    : (ids.length === 1 && ids[0] === MUSLIM.ids[0] && windows.includes(m) ? [[MUSLIM.ids[0], ISNAD + M1_OTHER]] : []));
+  const diff = await run(otherWording);
+  ok('B2 limit: a Sahih atom in another wording is not written as the record (no bracket by shared words), and the tag is not written either',
+    diff.text.includes('(' + SUNAN.display + ').') && !diff.text.includes(MUSLIM.display) && !diff.text.includes(TAG) && !diff.entry.subjectIds.includes(MUSLIM.ids[0]), ascii(diff.text));
+  // a window found only in a chapter heading is not a narration
+  const heading = (m, ids) => (m === M1 && ids.length > 1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1]]
+    : (ids.length === 1 && ids[0] === BUKHARI.ids[0] && windows.includes(m) ? [[BUKHARI.ids[0], 'باب ' + M1]] : []));
+  const head = await run(heading);
+  ok('B2 limit: a window that only a chapter heading carries proves no Sahih', !head.text.includes(BUKHARI.display) && head.text.includes('(' + SUNAN.display + ').'), ascii(head.text));
+
+  // 5. the library carried the matn, no collector's row names an outlet and no book wrote a ruling: nothing is written, the narration is still carried
+  const graderOnly = (m, ids) => (m === M1 && ids.includes(GRADER.ids[0]) ? [[GRADER.ids[0], ISNAD + M1]] : []);
+  const bareOn = await run(graderOnly); const bareOff = await run(graderOnly, OFF);
+  ok('B2 bare: before the batch such a matn left with the tag alone (the fixture reaches that branch)', bareOff.text.includes('» (' + TAG + ').'), ascii(bareOff.text));
+  ok('B2 bare: now nothing is written after it', bareOn.text === TEXT && !bareOn.text.includes('('), ascii(bareOn.text));
+  ok('B2 bare: ...and it is recorded as carried, not as a search that found nothing', bareOn.entry.sourced === true && bareOn.entry.gradeNotSaid === true && !bareOn.entry.declined && bareOn.entry.silent !== true && bareOn.problems.length === 0, JSON.stringify(bareOn.problems));
+  const nothing = await run(() => []);
+  ok('B2 bare: a matn no book carried is still the search that found nothing', nothing.entry.sourced === false && nothing.entry.declined === 'search_found_nothing' && nothing.entry.gradeNotSaid === undefined);
+
+  // 6. a reader who ASKED for the grade is still told that the library holds no ruling (the honest absence, where it was asked for)
+  const Q = 'ما درجة حديث «' + M1 + '»؟';
+  const headOn = await TK.gradingHeadForQuestion({ env: { TAKHRIJ_V1: 'on' }, question: Q, lookup: lib(lowerOnly, []) });
+  const headOff = await TK.gradingHeadForQuestion({ env: { TAKHRIJ_V1: 'on', ...OFF }, question: Q, lookup: lib(lowerOnly, []) });
+  ok('B2 head: the head of a grade question is the sentence it was before the batch', !!headOn && !!headOff && headOn.head === headOff.head && headOn.head.includes(SUNAN.display), ascii(headOn && headOn.head));
+  ok('B2 head: ...and a Sahih found by a window is named in it', await (async () => {
+    const h = await TK.gradingHeadForQuestion({ env: { TAKHRIJ_V1: 'on' }, question: Q, lookup: lib(foundIn([MUSLIM.ids[0]]), []) });
+    return !!h && h.head.includes(MUSLIM.display) && !h.head.includes(SUNAN.display + '،');
+  })());
+
+  // 7. a whole turn: the unit that quotes the narration is released, with the collector and without the tag
+  const ROW = { kind: 'fatwa', title: 'فضل طلب العلم', publisher: 'جهة الفتوى', text: 'طلب العلم الشرعي من أفضل القربات، وقد حث العلماء على الإقبال عليه والصبر على تحصيله.' };
+  const WRITER = 'طلب العلم الشرعي من أفضل القربات، وقد حث العلماء على الإقبال عليه [[1]].\n\nوقد قال رسول الله صلى الله عليه وسلم: «' + M1 + '» [[1]].';
+  const turn = (spec, sw) => driveTurn({ question: 'ما فضل طلب العلم؟', rows: [ROW], writer: WRITER, env: { BRAIND_B2: sw },
+    takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', BRAIND_B2: sw }, lookup: lib(spec, []) }) });
+  const tOn = await turn(lowerOnly, 'on'); const tOff = await turn(lowerOnly, 'off');
+  ok('B2 turn: the unit is released with (collector) and no tag', tOn.held.length === 0 && tOn.released.length === 2 && tOn.text.includes(M1) && tOn.text.includes('(' + SUNAN.display + ')') && !tOn.text.includes(TAG), ascii(tOn.text.slice(-200)));
+  ok('B2 turn: ...with BRAIND_B2=off the same unit carries the tag, as before', tOff.held.length === 0 && tOff.text.includes('(' + SUNAN.display + ' · ' + TAG + ')'), ascii(tOff.text.slice(-200)));
+  const tBare = await turn(graderOnly, 'on');
+  ok('B2 turn: a narration the library carried with no outlet and no ruling is released as written (no hole, no tag)', tBare.held.length === 0 && tBare.released.length === 2 && tBare.text.includes(M1) && !tBare.text.includes(TAG), ascii(tBare.text.slice(-200)));
+  ok('B2 turn: nothing left the machine', tOn.net.fetch === 0 && tOff.net.fetch === 0 && tBare.net.fetch === 0);
+
+  // 8. the switch and the source
+  ok('B2 switch: the rule is listed and on by default', B1M.B1_RULES.includes('B2') && B1M.b1RuleOn('B2', {}) === true && B1M.b1RuleOn('B2', { BRAIND_B2: 'off' }) === false);
+  const src = read('lib/takhrij.js');
+  ok('B2 source: the pass reads the switch from the turn environment and asks the two Sahihs only', /const b2On = b1RuleOn\('B2', input\.env \|\| process\.env\);/u.test(src) && /SHAYKHAYN_IDS\.map\(\(bookId\) => call\(queries, \{ bookIds: \[bookId\] \}, 4\)\)/u.test(src));
+  ok('B2 source: the identity tests are the ones the pass already had (absorbAnswer, tolerantSahihCarries) -- no test by shared words was added',
+    (src.match(/function tolerantSahihCarries/gu) || []).length === 1 && !/matchingWords|sharedWords|overlap\s*>=/u.test(src));
+};
+
 // ---- C1: a quotation is Qur'an only when its words are the mushaf's over its whole span ---------------------------------------
 RULES.C1 = async () => {
   const PUB = await esm('lib/lang/published.js');

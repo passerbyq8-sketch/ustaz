@@ -51,7 +51,7 @@ const lookup = async (matns) => matns.map((matn) => {
   const strip = PC ? PC.stripModelCollectionParens : (t) => t;
   const drop = PC ? PC.dropUnconfirmedProphetic : (t) => ({ text: t, removed: 0 });
   const run = async (text) => {
-    const pass = await TK.applyTakhrij(strip(text), { env: { TAKHRIJ_V1: 'on' }, lookup });
+    const pass = await TK.applyTakhrij(strip(text), { env: { TAKHRIJ_V1: 'on', BRAIND_B2: 'off' }, lookup }); /* ORDER BRAIN-D B1: this guard pins the table as it stands with rule B2 off; braind-b1-guard pins it on */
     return drop(pass.text, pass.entries).text;
   };
 
