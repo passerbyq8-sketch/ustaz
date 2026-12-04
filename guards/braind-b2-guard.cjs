@@ -1734,7 +1734,9 @@ RULES.P2E = async ({ B2, BW }) => {
 
   // 2. the turn
   const turn = async (rows, mode = 'deep', env = {}) => {
-    const run = await driveTurn({ question: Q, rows, writer: WRITER, env, mode, ask: async (call) => (String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined) });
+    // (ORDER BRAIN-D B2R2: this block proves the cross-check block as batch 2 wrote it; round 2's rule R2E sends it reworded, every page under its
+    // book's name -- proven in its own gate, braindb2r2; here it is off.)
+    const run = await driveTurn({ question: Q, rows, writer: WRITER, env: { BRAIND2_R2E: 'off', ...env }, mode, ask: async (call) => (String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined) });
     const body = JSON.stringify((run.writerBodies || [])[0] || '');
     const refOf = (row) => { const hit = (run.rows || []).find((r) => r && r.recordId === row.recordId); return hit ? hit.ref : 0; };
     return { run, body, refOf, inBody: (text) => body.includes(JSON.stringify(text).slice(1, -1)), t: run.telemetry || {} };
@@ -1838,7 +1840,9 @@ RULES.P3D = async ({ B2, BW }) => {
   const WRITER = 'من أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء [1].';
   const drive = async (mode, env = {}, writer = WRITER) => {
     const calls = [];
-    const run = await driveTurn({ question: Q, rows: ROWS, writer, mode, env,
+    // (ORDER BRAIN-D B2R2: this block proves the tier's instruction byte for byte as batch 2 wrote it; round 2's rule R2E sends it with one phrase
+    // reworded -- proven in its own gate, braindb2r2; here it is off.)
+    const run = await driveTurn({ question: Q, rows: ROWS, writer, mode, env: { BRAIND2_R2E: 'off', ...env },
       ask: async (call) => { calls.push(call); return String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined; } });
     const judge = calls.find((call) => String((call && call.system) || '').startsWith(BW.BW2_JUDGE_SYSTEM));
     return { run, calls, system: String((judge || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || ''), t: run.telemetry || {} };

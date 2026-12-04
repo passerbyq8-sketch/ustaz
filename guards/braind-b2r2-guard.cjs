@@ -158,7 +158,8 @@ RULES.R2B = async ({ B2, BW, FF, FX }) => {
     ok(mode + ': a sentence of the writer that cites the fatwa by its owner\'s name is released under the block (the fatwa is not told again)',
       on.run.units.some((u) => u.status === 'released') && on.run.text.includes('أفتى ابن باز بصحة الوقف على النفس') && on.run.text.indexOf('أفتى ابن باز بصحة') > on.run.text.indexOf(BW.BW2_DIRECT_MUFTI), JSON.stringify((on.run.units || []).map((u) => [u.status, u.statusReason])));
     ok(mode + ': nothing is added before the first text -- the same calls of the reader model and of the writer as without the rule', on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0);
-    ok(mode + ', BRAIND2_R2B=off: the fatwa is printed whole and the writer is told what batch 2 told it', outsideExpansion(off.run.text).includes(whole) && !off.run.text.includes('<fatwafull ') && off.inBody(BW.bw2DirectRule(ref)) && !off.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)));
+    ok(mode + ', BRAIND2_R2B=off: the fatwa is printed whole and the writer is told the line that is not the tier\'s (since rule R2E the one that cites the fatwa by its owner; with R2E off too, batch 2\'s)', outsideExpansion(off.run.text).includes(whole) && !off.run.text.includes('<fatwafull ')
+      && off.inBody(B2.b2DirectBriefRule(ref, F.rows[0].publisher)) && !off.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)) && (await turn(mode, { BRAIND2_R2B: 'off', BRAIND2_R2E: 'off' })).inBody(BW.bw2DirectRule(ref)));
   }
   {
     const on = await turn('brief', {});
@@ -411,6 +412,148 @@ RULES.R2D = async ({ B2, BW, RP, FX }) => {
     && BW.bw2ReadingAsksSchools(R({ matter: 'إحياء الموات', limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' }), {}) === true
     && BW.bw2ReadingAsksSchools(R({ matter: 'إحياء الموات', limits: [{ k: 'time', t: 'في زمن الحرب' }], asks: 'ruling' }), {}) === false && BW.bw2ReadingAsksSchools.length <= 2);
   ok('the measure adds no call, no wait and no read: nothing between the opening fatwa\'s settling and the writer\'s rows awaits', !/await/u.test(turnFile.slice(turnFile.indexOf('let writerRows = keptRows;'), turnFile.indexOf('telemetry.briefWithheld = keptRows.length - writerRows.length;'))));
+};
+
+// ---- rule R2E: the writer does not speak of the workshop ---------------------------------------------------------------------------
+// MEASURED on the preview of batch 2: readers were told what «الكتاب المقارن» says, what «الفتوى المعروضة» decides and what is «في النصوص
+// المثبتة». Those are names the instructions use between the server and the writer. STAND-INS: every row and every word "the
+// writer" writes (guards/helpers/braind-b2r2-fixtures.mjs R2E_FIXTURES, R2E_TURN).
+RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
+  const OFF = { BRAIND2_R2E: 'off' };
+  const MARKS = new RegExp('[' + String.fromCharCode(0x64b) + '-' + String.fromCharCode(0x652) + String.fromCharCode(0x670) + String.fromCharCode(0x640) + ']', 'gu');
+  const fold = (t) => String(t || '').replace(MARKS, '').replace(/[أإآٱ]/gu, 'ا').replace(/\s+/gu, ' ');
+  const LABEL = 'الكتاب المقارن';
+  const carriesTheLabel = (t) => fold(t).includes(fold(LABEL));
+  const turnOf = (f, more = {}) => ({ ...FX.R2E_TURN, id: 'r2e-' + f.id, mode: f.mode, writer: f.writer, ...more });
+  const fx = (id) => FX.R2E_FIXTURES.find((f) => f.id === id);
+  const callText = (c) => String((c && c.system) || '') + '\n' + String((c && c.user) || '');
+  const flat = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? v.map(flat).join('\n') : v && typeof v === 'object' ? Object.values(v).map(flat).join('\n') : '');
+  const sentTo = (r) => [...r.calls.map(callText), flat((r.run.writerBodies || [])[0] || '')];
+
+  // 1. the closed list: OURS, each entry a name an instruction of this tree uses
+  const SOURCES = fold(read('lib/braind-b2.js').split('// ---- R2E: the writer does not speak of the workshop')[0] + read('lib/before-writing-v2.js') + read('lib/braind-b1.js'));
+  ok('the list is closed and frozen, and every entry says which instruction it is taken from', Array.isArray(B2.B2_WORKSHOP_LABELS) && Object.isFrozen(B2.B2_WORKSHOP_LABELS) && B2.B2_WORKSHOP_LABELS.length === 6
+    && B2.B2_WORKSHOP_LABELS.every((e) => Object.isFrozen(e) && typeof e.label === 'string' && e.label.length > 5 && typeof e.from === 'string' && e.from.length > 8), String((B2.B2_WORKSHOP_LABELS || []).length));
+  ok('every entry is a name the instructions of the tree themselves use (the name, or its form with no article, stands in an instruction\'s text)',
+    B2.B2_WORKSHOP_LABELS.every((e) => SOURCES.includes(fold(e.label)) || (!!e.indefinite && SOURCES.includes(fold(e.indefinite)))), JSON.stringify(B2.B2_WORKSHOP_LABELS.filter((e) => !(SOURCES.includes(fold(e.label)) || (e.indefinite && SOURCES.includes(fold(e.indefinite))))).map((e) => e.label)));
+  ok('the bench\'s own list of labels and the tree\'s are the same names', JSON.stringify([...FX.WORKSHOP_LABELS].sort()) === JSON.stringify(B2.B2_WORKSHOP_LABELS.map((e) => e.label).sort()));
+  {
+    const found = [
+      ['ويحكي الكتاب المقارن أن أكثر أهل العلم أجازوه', 'الكتاب المقارن'], ['وهذا موافق للكتاب المقارن في ذلك', 'الكتاب المقارن'], ['كما جاء بالكتابِ المقارنِ عندهم', 'الكتاب المقارن'], ['ونقل ذلك كتابٌ مقارن', 'الكتاب المقارن'],
+      ['وقد رجحت الفتوى المعروضة قبل كلامي الجواز', 'الفتوى المعروضة'], ['كما في الفتوى المعروضةِ أعلاه', 'الفتوى المعروضة'],
+      ['والذي في النصوص المثبتة أنه جائز', 'النصوص المثبتة'], ['لم يرد ذلك في النصوصِ المثبتةِ', 'النصوص المثبتة'], ['كما ورد بالنصوص المثبتة عندي', 'النصوص المثبتة'],
+      ['وهذا ظاهر النص المثبت', 'النص المثبت'], ['وليس له شاهد في نصٍّ مثبت', 'النص المثبت'],
+      ['كما ذكر نموذج القراءة', 'نموذج القراءة'], ['وفي قراءة الباحث للنصوص ما يدل عليه', 'قراءة الباحث للنصوص'],
+      ['## أجرة السمسار في النصوص المثبتة', 'النصوص المثبتة'],
+    ];
+    const wrong = found.filter(([text, label]) => B2.b2WorkshopLabel(text) !== label);
+    ok('a name of the list is found wherever it stands in a unit -- at its head, in its middle, at its end, in a heading -- with a joined particle and with its vowels', wrong.length === 0, JSON.stringify(wrong.map(([t]) => t)));
+    const notFound = ['دلت النصوص على وجوب ذلك', 'والنصوص المثبتة للصفات كثيرة في الكتاب والسنة', 'وهذا نصٌّ مثبتٌ للحكم لا نافٍ له', 'وهو مذكور في الكتب المقارنة', 'تسوية الصفوف من تمام الصلاة',
+      'وله كتاب في مقارنة المذاهب', 'عرضت الفتوى على اللجنة', 'ولم يثبت في ذلك نص', 'وقراءة القرآن في الركوع منهي عنها', ''];
+    ok('what the scholars themselves say is no label: the texts of revelation, «the texts that establish» a thing, the rows of the prayer, the comparative books',
+      notFound.every((text) => B2.b2WorkshopLabel(text) === ''), JSON.stringify(notFound.filter((text) => B2.b2WorkshopLabel(text) !== '')));
+    ok('the test is handed the unit\'s text and nothing else (never the question)', B2.b2WorkshopLabel.length === 1 && !/question/u.test(String(B2.b2WorkshopLabel)));
+  }
+
+  // 2. the instructions, reworded
+  {
+    const text = B2.b2CrossCheckNamed([{ label: 'الحنفية', own: [{ ref: 2, name: 'متن في فروع الحنفية' }, { ref: 5, name: 'شرح «المتن» [الكبير]' }] }, { label: 'الشافعية', own: [{ ref: 3, name: '' }] }],
+      [{ ref: 1, name: 'الموسوعة الفقهية الكويتية' }, { ref: 7, name: 'مختصر في خلاف الفقهاء' }]);
+    const lines = text.split('\n');
+    ok('the cross-check block: a head, one line a school with each of its pages under its own book\'s name, the pages that report the schools each under its book\'s name, and the closing line',
+      lines.length === 5 && lines[0] === B2.B2R2_CROSS_HEAD && lines[1] === '- الحنفية: [[2]] «متن في فروع الحنفية»، [[5]] «شرح المتن الكبير».' && lines[2] === '- الشافعية: [[3]].'
+      && lines[3] === B2.B2R2_CROSS_OTHERS + ' [[1]] «الموسوعة الفقهية الكويتية»، [[7]] «مختصر في خلاف الفقهاء».' && lines[4] === B2.B2R2_CROSS_TAIL, lines.join(' | '));
+    ok('«the comparative book» is in no line of it, with the article or without, and it offers no sentence to copy', !carriesTheLabel(text) && !fold(text).includes(fold('كتاب مقارن')) && !/\[\[[a-z]\]\]/u.test(text) && !/«[^»]*\[\[/u.test(text));
+    ok('where the two agree the view is written once from the school\'s own book and the other is not mentioned; where they differ both are said, each under its book\'s name',
+      B2.B2R2_CROSS_TAIL.includes('فاكتب القولَ مرةً واحدةً من كتاب المذهب نفسه') && B2.B2R2_CROSS_TAIL.includes('ولا تذكر الكتابَ الآخر في ذلك القول') && B2.B2R2_CROSS_TAIL.includes('فاذكر ما في كلٍّ منهما، كلًّا باسم كتابه')
+      && B2.B2R2_CROSS_TAIL.includes('ولا تختر أحدهما وتسكت عن الآخر') && B2.B2R2_CROSS_TAIL.includes('ولا تذكر اختلافًا ليس في النصين'));
+    ok('no line when either side is empty', B2.b2CrossCheckNamed([], [{ ref: 1, name: 'x' }]) === '' && B2.b2CrossCheckNamed([{ label: 'الحنفية', own: [{ ref: 2, name: 'x' }] }], []) === '' && B2.b2CrossCheckNamed([{ label: 'الحنفية', own: [] }], [{ ref: 1, name: 'x' }]) === '' && B2.b2CrossCheckNamed(null, null) === '');
+  }
+  {
+    const line = B2.b2DirectBriefRule(4, 'ابن باز');
+    ok('the brief tier\'s line about the stored fatwa that opens the answer cites it by its owner\'s name and says nothing of where it stands',
+      line.includes('وهي فتوى ابن باز') && count(line, '[[4]]') === 2 && line.includes('منسوبًا إلى صاحبها باسمه') && !fold(line).includes('معروض') && !fold(line).includes(fold('قبل كلامك')) && !fold(line).includes('موضع') && B2.b2WorkshopLabel(line) === '', line);
+    ok('a mark that is no mark gives no line; a fatwa with no owner\'s name still gets its line', B2.b2DirectBriefRule(0, 'ابن باز') === '' && B2.b2DirectBriefRule('x', '') === '' && B2.b2DirectBriefRule(2, '').startsWith(B2.B2_DIRECT_TIER_LEAD + '[[2]]') && !B2.b2DirectBriefRule(2, '').includes(B2.B2_DIRECT_TIER_OWNED));
+  }
+  {
+    const TREE = read('lib/before-writing-v2.js') + read('lib/braind-b2.js').split('// ---- R2E: the writer does not speak of the workshop')[0];
+    ok('every phrase the turn rewords is still a phrase of its instruction, and no reworded phrase carries a name of the workshop',
+      B2.B2R2_RULES_REWORDED.length === 4 && B2.B2R2_RULES_REWORDED.every((p) => TREE.includes(p.from) && !!p.of && !!p.to && B2.b2WorkshopLabel(p.to) === '' && !/الخادم|النظام|معروض/u.test(fold(p.to))),
+      JSON.stringify(B2.B2R2_RULES_REWORDED.filter((p) => !TREE.includes(p.from)).map((p) => p.of)));
+    ok('rewording changes the listed phrases and nothing else', B2.b2Reworded('أ ' + B2.B2R2_RULES_REWORDED[0].from + ' ب', B2.B2R2_RULES_REWORDED) === 'أ ' + B2.B2R2_RULES_REWORDED[0].to + ' ب'
+      && B2.b2Reworded('لا شيء هنا', B2.B2R2_RULES_REWORDED) === 'لا شيء هنا' && B2.b2Reworded('x', []) === 'x' && B2.b2Reworded(null, null) === '');
+    const scholarLine = B2.b2Reworded(B2.B2_TIER_SCHOLAR_WRITER, B2.B2R2_RULES_REWORDED);
+    ok('the scholar tier\'s instruction, reworded, no longer tells the writer what «the system shows the reader», and keeps its offer and every other word',
+      !scholarLine.includes('النظام') && scholarLine.includes(B2.B2_SCHOLAR_OFFER_FORM) && scholarLine.length > B2.B2_TIER_SCHOLAR_WRITER.length - 40 && scholarLine.startsWith(B2.B2_TIER_SCHOLAR_WRITER.slice(0, 200)));
+    const rules = B2.b2Reworded(BW.bw2RulesFor([], 'x', []) + '\n' + BW.bw2PartsRule([{ title: 'أ' }], [{ title: 'ب' }]) + '\n' + BW.bw2PlanPartsRule([{ title: 'أ' }]), B2.B2R2_RULES_REWORDED);
+    ok('the writer\'s rules, reworded: no «the fatwa shown before your words», no «the server writes»', !fold(rules).includes(fold('الفتوى المعروضة')) && !fold(rules).includes('الخادم')
+      && fold(BW.bw2RulesFor([], 'x', [])).includes(fold('الفتوى المعروضة')) && fold(BW.bw2PartsRule([{ title: 'أ' }], [{ title: 'ب' }])).includes('الخادم'));
+    ok('one plain line tells the writer how he speaks to the reader: books and scholars by name, what he did not find as his own search, and never the names of what he holds',
+      typeof B2.B2_READER_VOICE === 'string' && B2.B2_READER_VOICE.includes('سمِّ كلَّ كتابٍ باسمه وكلَّ عالمٍ باسمه') && B2.B2_READER_VOICE.includes('عن بحثك أنت') && B2.B2_READER_VOICE.includes('«الصفوف»') && !carriesTheLabel(B2.B2_READER_VOICE));
+  }
+  ok('a row\'s book is named as the reader is shown it: the encyclopedia by its name, a book by its title', BW.bw2BookName({ kind: 'encyclopedia', title: 'الموسوعة الفقهية الكويتية — سمسرة' }) === 'الموسوعة الفقهية الكويتية'
+    && BW.bw2BookName({ kind: 'lib_book', bookTitle: 'متن في فروع الحنابلة', title: 'متن في فروع الحنابلة', author: 'مؤلف الكتاب' }) === 'متن في فروع الحنابلة' && BW.bw2BookName(null) === '');
+
+  // 3. the turn: what the writer is sent
+  for (const mode of ['deep', 'scholar']) {
+    const f = turnOf({ ...fx('no-label'), mode });
+    const on = await drive(f);
+    const off = await drive(f, OFF);
+    ok(mode + ': the fixture reaches the fault -- with BRAIND2_R2E=off the writer is sent batch 2\'s block, which names «the comparative book»', off.inBody(B2.B2_CROSS_HEAD) && sentTo(off).some(carriesTheLabel) && off.t.crossSchools === 1);
+    ok(mode + ': the writer is sent the block with every page under its own book\'s name', on.inBody(B2.B2R2_CROSS_HEAD) && !on.inBody(B2.B2_CROSS_HEAD) && on.inBody('«متن في فروع الحنابلة».') && on.inBody(B2.B2R2_CROSS_OTHERS + ' ')
+      && on.inBody('«الموسوعة الفقهية الكويتية»') && on.inBody('«مختصر في خلاف الفقهاء».') && on.inBody(B2.B2R2_CROSS_TAIL) && on.t.crossSchools === off.t.crossSchools && on.t.crossComparative === off.t.crossComparative, JSON.stringify([on.t.crossSchools, on.t.crossComparative]));
+    ok(mode + ': no call of the turn -- the reader model\'s, the notes\', the writer\'s -- carries «the comparative book»', sentTo(on).length >= 2 && !sentTo(on).some(carriesTheLabel), String(sentTo(on).filter(carriesTheLabel).length));
+    ok(mode + ': the writer is told how he speaks to the reader, last, and is no longer told what «the fatwa shown before his words» is', on.inBody(B2.B2_READER_VOICE) && !off.inBody(B2.B2_READER_VOICE)
+      && !on.inBody(B2.B2R2_RULES_REWORDED[0].from) && on.inBody(B2.B2R2_RULES_REWORDED[0].to) && off.inBody(B2.B2R2_RULES_REWORDED[0].from)
+      && on.body.indexOf(JSON.stringify(B2.B2_READER_VOICE).slice(1, -1)) > on.body.indexOf(JSON.stringify(B2.B2R2_CROSS_TAIL).slice(1, -1)));
+    if (mode === 'scholar') ok('scholar: the tier\'s instruction is sent with its phrase reworded, the rest of it byte for byte', !on.inBody(B2.B2_TIER_SCHOLAR_WRITER) && on.inBody(B2.b2Reworded(B2.B2_TIER_SCHOLAR_WRITER, B2.B2R2_RULES_REWORDED)) && off.inBody(B2.B2_TIER_SCHOLAR_WRITER));
+    ok(mode + ': the rule adds no call, and the answer is the one it was (the same words released)', on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0 && on.run.text === off.run.text);
+  }
+  {
+    // a stored fatwa opens a brief answer: the writer's line cites it by its owner
+    const f = { ...FX.R2D_FIXTURES.find((x) => x.id === 'a-stored-fatwa-opens-the-answer') };
+    const on = await drive(f);
+    const off = await drive(f, OFF);
+    const ref = (on.run.rows || []).find((r) => r && r.kind === 'fatwa');
+    ok('brief, a stored fatwa opens the answer: the writer is told to cite it by its owner\'s name; with BRAIND2_R2E=off he is told it is «shown before his words»',
+      on.t.directFatwa === true && !!ref && on.inBody(B2.b2DirectBriefRule(ref.ref, ref.publisher)) && !on.inBody(BW.bw2DirectRule(ref.ref)) && off.inBody(BW.bw2DirectRule(ref.ref)), String(ref && ref.ref));
+  }
+
+  // 4. the release check
+  let labelled = 0; let labelledOut = 0; let plain = 0; let plainOut = 0;
+  for (const f of FX.R2E_FIXTURES) {
+    const on = await drive(turnOf(f));
+    const off = await drive(turnOf(f), OFF);
+    const rel = (r) => (r.run.units || []).filter((u) => u.status === 'released');
+    const withLabel = (r) => rel(r).filter((u) => B2.b2WorkshopLabel(u.text) !== '').length;
+    labelled += f.labelled; labelledOut += withLabel(on); plain += f.plain; plainOut += Math.min(rel(on).filter((u) => B2.b2WorkshopLabel(u.text) === '' && String(u.text || '').trim()).length, f.plain);
+    if (f.labelled) {
+      ok(f.id + ': the fixture reaches the fault -- with BRAIND2_R2E=off a unit that carries the workshop\'s name is released', withLabel(off) >= 1, JSON.stringify((off.run.units || []).map((u) => u.status + ':' + (u.statusReason || ''))));
+      ok(f.id + ': no released unit carries a name of the workshop, and none stands in the answer', withLabel(on) === 0 && FX.WORKSHOP_LABELS.every((l) => !fold(on.run.text).includes(fold(l))), JSON.stringify((on.run.units || []).map((u) => u.status + ':' + (u.statusReason || ''))));
+      // (a unit an older check holds first -- one that opens by speaking of «the fatwa shown» -- is that check's; the rest are this rule's)
+      ok(f.id + ': the units are held like any held unit -- counted with the turn\'s holds, and the turn says how many this check held', (on.run.held || []).length >= f.labelled && on.t.workshopLabelsHeld >= 1 && on.t.workshopLabelsHeld <= f.labelled && on.t.unitsHeld >= f.labelled && off.t.workshopLabelsHeld === undefined,
+        JSON.stringify([(on.run.held || []).length, on.t.workshopLabelsHeld, on.t.unitsHeld]));
+    } else {
+      ok(f.id + ': an answer that names no part of the workshop is released as it was', on.run.text === off.run.text && rel(on).length === rel(off).length && rel(on).length === f.plain && on.t.workshopLabelsHeld === undefined, JSON.stringify((on.run.units || []).map((u) => u.status + ':' + (u.statusReason || ''))));
+    }
+  }
+  ok('the fixtures together: every unit that carries a name is held, every unit that carries none is released', labelled >= 7 && labelledOut === 0 && plainOut === plain, JSON.stringify([labelled, labelledOut, plain, plainOut]));
+  {
+    // the scholars' own phrase passes the check in a driven turn
+    const f = turnOf({ id: 'the-scholars-own-phrase', mode: 'scholar', writer: 'السمسرة جائزة عند جمهور الفقهاء، والنصوص المثبتة لجواز الإجارة تشملها [[2]].' });
+    const on = await drive(f);
+    ok('«the texts that establish» a thing is the scholars\' phrase: the unit is not held for it', on.t.workshopLabelsHeld === undefined && on.run.text === (await drive(f, OFF)).run.text, JSON.stringify((on.run.units || []).map((u) => u.status + ':' + (u.statusReason || ''))));
+  }
+
+  // 5. the seats
+  const units = read('lib/bw2-units.js');
+  const turnFile = read('lib/before-writing-v2.js');
+  ok('the release check sits behind its own switch, before the support tests, and reads the unit\'s text alone', count(units, 'if (r2 && r2.R2E) {') === 1 && count(units, 'const label = b2WorkshopLabel(value);') === 1
+    && units.indexOf('const label = b2WorkshopLabel(value);') > units.indexOf("'banned_school', { phrase: value") && units.indexOf('const label = b2WorkshopLabel(value);') < units.indexOf("diagnostic.test('removed-person'"));
+  ok('no hold reason is added (the closed registry is what it was): the unit is held under the reason a book that was not retrieved is held under', !UNITS.BW2_HOLD_REASONS.includes('workshop_label') && UNITS.BW2_HOLD_REASONS.includes('unsupported_attribution')
+    && count(units, "'workshop-label', (!!label), 'unsupported_attribution'") === 1);
+  ok('the turn rewords the rules, names the pages and adds the line behind the rule\'s switch', count(turnFile, "const r2e = b2RuleOn('R2E', env);") === 1 && count(turnFile, ', r2e ? B2R2_RULES_REWORDED : [])') === 1
+    && count(turnFile, "+ (r2e ? '\\n' + B2_READER_VOICE : '')") === 1 && count(turnFile, "crossRule = b2RuleOn('R2E', env)") === 1 && count(turnFile, "(r2e ? b2DirectBriefRule(directRow.ref, directRow.publisher) : '') || bw2DirectRule(directRow.ref))") === 1);
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------
