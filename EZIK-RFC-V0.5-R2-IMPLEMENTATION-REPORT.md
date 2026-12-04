@@ -361,9 +361,11 @@ BRAIN-A2 2026-11-11 (side/braina-20261111, order EZIK-ORDER-BRAIN-A2-2026-11-11,
 
 KUNUZ-WORKER build A 2026-12-01 (side/kunuz-worker-20261201, order EZIK-ORDER-KUNUZ-WORKER-BUILD-A-2026-12-01, row E1 / 45-4): one gate joined -- `kunuztheme` (guards/kunuz-theme-guard.cjs: the Kunuz theme adapters, the pools of every playable category, the icons, the scoped offline worker and the first-paint bootstraps; it had rotted outside the roster) -- 291 -> 292. CURRENT_RECON moves by one with it.
 
+BRAIN-D B1 2026-12-04 (side/braind1-20261204, order EZIK-ORDER-BRAIN-D-B1-2026-12-04, the first repair batch of the answer path): one gate joined -- `braindb1` (guards/braind-b1-guard.cjs: one block per rule of the batch, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn) -- 292 -> 293. CURRENT_RECON moves by one with it.
+
 Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON records measured 375/0/0 pre-self-check counts from the clean-tree Order T1B focused audit. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
 
-All 292 gates in the current roster run sequentially through tools/run-gates.cjs. 2026-10-29 (side/prayer-20261029, the prayer section rebuilt): four gates joined -- compassmath (the compass engine), locationauto (automatic location, DOM), hijrievents (the Hijri occasions), prayerlog (your prayers today, DOM) -- 216 -> 220 (merged on main 34b6278e, which had carried 209 -> 216 with POSTSHIP3). The IAP launch account-scoped purchase-entry decision is gate 221. Historical totals are retained below; the final rebuilt-head run is recorded after the ordered gate sequence.
+All 293 gates in the current roster run sequentially through tools/run-gates.cjs. 2026-10-29 (side/prayer-20261029, the prayer section rebuilt): four gates joined -- compassmath (the compass engine), locationauto (automatic location, DOM), hijrievents (the Hijri occasions), prayerlog (your prayers today, DOM) -- 216 -> 220 (merged on main 34b6278e, which had carried 209 -> 216 with POSTSHIP3). The IAP launch account-scoped purchase-entry decision is gate 221. Historical totals are retained below; the final rebuilt-head run is recorded after the ordered gate sequence.
 
 ```
 worship 0 · quran 0 · layout 0 · babel 0 · runtime 0 · recon 0 · display 0 · referral 0
@@ -497,8 +499,9 @@ trialfixmerges 0
 requestplan 0
 providerfailure 0
 kunuztheme 0
-TOTAL_GATES        292/292 PASS
-CURRENT_RECON PASS=385 WARN=0 FAIL=0
+braindb1 0
+TOTAL_GATES        293/293 PASS
+CURRENT_RECON PASS=386 WARN=0 FAIL=0
 PRE_REBASE_UPSTREAM_TOTAL_GATES 206/206 PASS
 PRE_REBASE_UPSTREAM_RECON PASS=299 WARN=0 FAIL=0
 PRE_REBASE_BRANCH_TOTAL_GATES 208/208 PASS

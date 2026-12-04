@@ -1465,5 +1465,10 @@
     "name": "kunuztheme",
     "script": "guards/kunuz-theme-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "braindb1",
+    "script": "guards/braind-b1-guard.cjs",
+    "args": ""
   }
 ]
