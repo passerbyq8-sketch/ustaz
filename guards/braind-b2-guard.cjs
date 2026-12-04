@@ -1438,6 +1438,261 @@ RULES.P2C = async ({ B2, BW, RP }) => {
   ok('the pinned block and the notes call read the reader\'s turn by one function', count(src, 'const question = pinnedQuestionOf(message);') === 1 && count(src, 'const writerQuestion = pinnedQuestionOf(convo[at]);') === 1);
 };
 
+// ---- rule P2D: has he enough? --------------------------------------------------------------------------------------------------
+// STAND-INS: the reading, the library's rows, the judge's words, the other wording and the writer's words are hand-written; no
+// library and no model was called here. What a model's other wording finds in the real books is the preview's to show.
+RULES.P2D = async ({ B2, BW, RP }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const SCHOOLS = ['hanafi', 'maliki', 'shafii', 'hanbali'];
+  const LABEL = Object.fromEntries(MB.MADHHAB_BOOKS_PRIMARY.map((m) => [m.key, m.label]));
+  const MATTER = 'إحياء الموات بغير إذن الإمام';
+  const BAB = 'كتاب إحياء الموات';
+  const Q = 'ما أقوال المذاهب الأربعة فيمن أحيا أرضًا مواتًا بغير إذن الإمام: هل يملكها؟';
+  const READING = matterReading(RP, Q, { kind: 'views', matter: MATTER, bab: BAB, limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' });
+  const OFF = { BRAIND2_P2D: 'off' };
+  const OTHER_WORDING = 'إحياء ما قرب من العمران';
+  const ON = 'ومن أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء، لأن الإحياء سبب الملك فلا يتوقف على إذنه.';
+  const AWAY = 'ولا يجوز بيع الماء في النهر قبل حيازته، وهذا باب آخر لا يتصل بالإحياء.';
+  const WRITER = 'اختلف الفقهاء في اشتراط إذن الإمام لتملك الأرض بالإحياء [1].';
+  const rowOf = (id, book, text, headingPath) => ({ kind: 'lib_book', recordId: 'lib:' + book + ':' + id, subjectId: book, bookTitle: 'كتاب ' + book, title: 'كتاب ' + book, publisher: 'مؤلف', author: 'مؤلف', url: '', text, fullText: text,
+    locator: '', locatorSpan: { volume: '', pageStart: '', pageEnd: '' }, ...(headingPath ? { headingPath } : {}) });
+  const allIds = (key) => MB.schoolBookIds(key, Number.MAX_SAFE_INTEGER);
+  const schoolOf = (ids) => (JSON.stringify(ids) === JSON.stringify([...MB.COMPARATIVE_BOOK_IDS]) ? '' : SCHOOLS.find((key) => allIds(key).includes(ids[0])) || '?');
+
+  // 1. the switch and the rounds of a tier
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P2D') && B2.b2RuleOn('P2D', {}) && !B2.b2RuleOn('P2D', OFF));
+  ok('the rounds of a tier: detailed two (the other wording, another book), scholar three (then the comparative books), brief none; none with the rule off',
+    JSON.stringify([BW.bw2EnoughKinds('deep', {}), BW.bw2EnoughKinds('scholar', {}), BW.bw2EnoughKinds('brief', {}), BW.bw2EnoughKinds('scholar', OFF)])
+      === JSON.stringify([['wording', 'book'], ['wording', 'book', 'comparative'], [], []]));
+
+  // 2. the other wording: one call of the fast model for the schools missing, and what code keeps of its reply
+  {
+    const calls = [];
+    const askWith = (reply) => async (call) => { calls.push(call); return typeof reply === 'function' ? reply(call) : reply; };
+    const base = { matter: MATTER, bab: BAB, searched: MATTER, schools: ['maliki', 'shafii'], env: {}, providerUrl: 'https://provider.invalid/v1/messages', headers: {} };
+    const good = await BW.askOtherWording({ ...base, ask: askWith(JSON.stringify({ w: { maliki: OTHER_WORDING, shafii: '', hanbali: 'لفظ لمذهب لم يُسأل عنه' } })) });
+    ok('the call is sent the instruction, the matter, its chapter, the wording already searched and the schools missing -- and no word of the reader',
+      calls.length === 1 && calls[0].system === BW.BW2_WORDING_SYSTEM && calls[0].user.includes('Matter: ' + MATTER) && calls[0].user.includes('Chapter: ' + BAB)
+      && calls[0].user.includes('Wording already searched: ' + MATTER) && calls[0].user.includes('Schools: maliki, shafii') && !calls[0].user.includes(Q), calls[0] && calls[0].user);
+    ok('a wording is kept for a school listed that was given one; an empty string and a school not listed give none',
+      good.outcome === 'wordings' && JSON.stringify(good.wordings) === JSON.stringify({ maliki: OTHER_WORDING }), JSON.stringify(good));
+    const same = await BW.askOtherWording({ ...base, ask: askWith(JSON.stringify({ w: { maliki: MATTER, shafii: 'إحياءُ المواتِ بغيرِ إذنِ الإمامِ' } })) });
+    ok('the wording already searched, said again, is not another wording', same.outcome === 'none' && Object.keys(same.wordings).length === 0, JSON.stringify(same));
+    const long = await BW.askOtherWording({ ...base, ask: askWith(JSON.stringify({ w: { maliki: (OTHER_WORDING + ' ').repeat(8) } })) });
+    ok('a wording is cut to its measure and carries no mark of quotation', long.wordings.maliki.length <= BW.BW2_WORDING_CHARS && !/[«»"\[\]]/u.test((await BW.askOtherWording({ ...base, ask: askWith(JSON.stringify({ w: { maliki: '«' + OTHER_WORDING + '»' } })) })).wordings.maliki));
+    const failed = await BW.askOtherWording({ ...base, ask: askWith('not json') });
+    const threw = await BW.askOtherWording({ ...base, ask: async () => { throw new Error('provider down'); } });
+    const late = await BW.askOtherWording({ ...base, budgetMs: 20, ask: () => new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ w: { maliki: OTHER_WORDING } })), 200)) });
+    ok('a reply that cannot be read, a call that fails and a call past its bound give no wording and never throw',
+      failed.outcome === 'failed' && threw.outcome === 'failed' && late.outcome === 'failed' && [failed, threw, late].every((x) => Object.keys(x.wordings).length === 0));
+    const before = calls.length;
+    const none = await BW.askOtherWording({ ...base, schools: [], ask: askWith('{}') });
+    ok('with no school missing no call is made', none.outcome === 'none' && calls.length === before);
+  }
+
+  // 3. what a round asks
+  const ASK = BW.bw2MatterAsks(READING, 'deep', {})[0];
+  {
+    ok('the first search asks the matter in the reading\'s wording of the four schools', ASK.query === MATTER && ASK.bab === BAB && JSON.stringify(ASK.schools) === JSON.stringify(SCHOOLS));
+    const w = BW.bw2EnoughAsks(ASK, ['maliki', 'shafii'], 'wording', { wordings: { maliki: OTHER_WORDING } });
+    ok('the wording round: a school given its own wording is asked in it, alone; a school given none is asked the matter with its chapter; the comparative books are not asked again',
+      w.length === 2 && w[0].query === OTHER_WORDING && JSON.stringify(w[0].schools) === JSON.stringify(['maliki']) && w[0].comparative === false
+      && JSON.stringify(w[0].terms) === JSON.stringify(BW.matterTermsOf(OTHER_WORDING))
+      && w[1].query === MATTER + ' ' + BAB && JSON.stringify(w[1].schools) === JSON.stringify(['shafii']) && w[1].comparative === false, JSON.stringify(w.map((x) => [x.query, x.schools])));
+    const oneTerm = BW.bw2EnoughAsks(ASK, ['maliki'], 'wording', { wordings: { maliki: 'الإحياء' } });
+    ok('a wording of one term is asked with the chapter (the library answers two terms or more)', oneTerm.length === 1 && oneTerm[0].query === 'الإحياء ' + BAB);
+    const withChapter = { ...ASK, query: MATTER + ' ' + BAB };
+    ok('with no other wording and the chapter already in the first search, the wording round asks nothing', BW.bw2EnoughAsks(withChapter, ['maliki'], 'wording', {}).length === 0);
+    ok('a school that is not missing is not asked', BW.bw2EnoughAsks(ASK, [], 'wording', { wordings: { maliki: OTHER_WORDING } }).length === 0 && BW.bw2EnoughAsks(ASK, ['maliki'], 'wording', { wordings: { hanafi: OTHER_WORDING, maliki: OTHER_WORDING } }).length === 1);
+    const seen = { maliki: [allIds('maliki')[0], allIds('maliki')[0], allIds('maliki')[3]] };
+    const b = BW.bw2EnoughAsks(ASK, ['maliki', 'shafii'], 'book', { seen });
+    ok('the book round: the first wording, in the school\'s books other than those that already brought it a row; a school no book answered is not asked again',
+      b.length === 1 && b[0].query === MATTER && JSON.stringify(b[0].schools) === JSON.stringify(['maliki']) && JSON.stringify(b[0].without) === JSON.stringify({ maliki: [allIds('maliki')[0], allIds('maliki')[3]] }) && b[0].comparative === false);
+    const c = BW.bw2EnoughAsks(ASK, ['maliki', 'hanbali'], 'comparative', {});
+    ok('the comparative round: the comparative books are asked the matter with each missing school\'s name, and no school\'s own books',
+      c.length === 1 && c[0].schools.length === 0 && c[0].comparative === false
+      && JSON.stringify(c[0].comparativeFor) === JSON.stringify([{ school: 'maliki', query: MATTER + ' ' + LABEL.maliki }, { school: 'hanbali', query: MATTER + ' ' + LABEL.hanbali }]));
+  }
+
+  // 4. the gather serves a round's asks
+  {
+    const calls = [];
+    const runTool = async (name, input, ctx) => {
+      calls.push({ query: String(input && input.query), ids: [...(ctx.bookIds || [])] });
+      if (name === 'search_library' && ctx.keepHeading === true) ctx.table.add(rowOf('g' + calls.length, ctx.bookIds[0], ON, [BAB]));
+      return { text: '', added: [], calls: 1 };
+    };
+    const gdeps = { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: async () => true, scholarBooksOf: async () => null };
+    const gbase = { question: Q, libFlagValue: 'on', libToken: 'guard', budgetMs: 5000, encycColdMs: 10, deps: gdeps, env: { BRAIND2_P2B: 'off' } };
+    const first = await BW.gatherBw2({ ...gbase, matter: BW.bw2MatterAsks(READING, 'deep', { BRAIND2_P2B: 'off' }) });
+    calls.splice(0);
+    const firstBook = allIds('maliki')[0];
+    const bookAsk = BW.bw2EnoughAsks(BW.bw2MatterAsks(READING, 'deep', { BRAIND2_P2B: 'off' })[0], ['maliki'], 'book', { seen: { maliki: [firstBook] } });
+    const second = await BW.gatherBw2({ ...gbase, plan: { parts: [], chapter: null, single: null }, reuse: first, matter: bookAsk });
+    ok('a book round is one library call: the school\'s books without the book that already answered, and no call to the comparative books',
+      calls.length === 1 && calls[0].query === MATTER && !calls[0].ids.includes(firstBook) && calls[0].ids.length === Math.min(MB.SCHOOL_BOOKS_MAX, allIds('maliki').length - 1) && schoolOf(calls[0].ids) === 'maliki', JSON.stringify(calls.map((x) => [x.query, x.ids.length])));
+    ok('its rows are added to the rows in hand, as that school\'s, with the matter they were asked for',
+      second.results.library.length === first.results.library.length + 1 && second.results.library.slice(-1)[0].madhhab === 'maliki' && second.results.library.slice(-1)[0].matterOf === MATTER && second.results.library.slice(-1)[0].matterSearch === true);
+    {
+      // a page the library's own search had already brought, found again in a school's own books
+      const known = rowOf('known', allIds('shafii')[0], ON, [BAB]);
+      const runKnown = async (name, input, ctx) => { if (name === 'search_library' && ctx.keepHeading === true && schoolOf([...(ctx.bookIds || [])]) === 'shafii') ctx.table.add({ ...known }); return { text: '', added: [], calls: 1 }; };
+      const inHand = { ...first, results: { ...first.results, library: [{ ...known }] } };
+      const again = (env) => BW.gatherBw2({ ...gbase, deps: { ...gdeps, runTool: runKnown }, plan: { parts: [], chapter: null, single: null }, reuse: inHand, matter: BW.bw2MatterAsks(READING, 'deep', { BRAIND2_P2B: 'off', ...env }) });
+      const marked = await again({});
+      const unmarked = await again(OFF);
+      ok('a page already among the library\'s rows that a school\'s own books give again is not added twice, and is marked as that school\'s page; with the rule off it stays unmarked',
+        marked.results.library.length === 1 && marked.results.library[0].madhhab === 'shafii' && marked.results.library[0].matterOf === MATTER && inHand.results.library[0].madhhab === undefined
+        && unmarked.results.library.length === 1 && unmarked.results.library[0].madhhab === undefined, JSON.stringify([marked.results.library.length, marked.results.library[0] && marked.results.library[0].madhhab]));
+    }
+    calls.splice(0);
+    const cmpAsk =BW.bw2EnoughAsks(BW.bw2MatterAsks(READING, 'scholar', { BRAIND2_P2B: 'off' })[0], ['maliki'], 'comparative', {});
+    const third = await BW.gatherBw2({ ...gbase, plan: { parts: [], chapter: null, single: null }, reuse: second, matter: cmpAsk });
+    const last = third.results.library.slice(-1)[0];
+    ok('a comparative round is one call to the comparative books with the school\'s name; its row is kept FOR that school and is not a page of its own books',
+      calls.length === 1 && calls[0].query === MATTER + ' ' + LABEL.maliki && JSON.stringify(calls[0].ids) === JSON.stringify([...MB.COMPARATIVE_BOOK_IDS])
+      && last.relayFor === 'maliki' && last.madhhab === undefined && last.matterOf === MATTER, JSON.stringify(calls));
+    ok('the last books of a school\'s category, past the first hundred, are within a book round\'s reach',
+      allIds('hanbali').length <= MB.SCHOOL_BOOKS_MAX || (() => { const ask = BW.bw2EnoughAsks(BW.bw2MatterAsks(READING, 'deep', {})[0], ['hanbali'], 'book', { seen: { hanbali: allIds('hanbali').slice(0, 20) } })[0]; return ask.without.hanbali.length === 20; })());
+  }
+
+  // 5. the turn
+  // the library of the turn: every school's books give a page on the matter at the first search, but the Maliki books give a page
+  // on another matter; what the later rounds find is each scenario's own
+  const ABSENT = Object.fromEntries(SCHOOLS.map((key) => [key, BW.ledgerSchoolSentence(LABEL[key])]));
+  const saysAbsent = (text, key) => String(text || '').includes(ABSENT[key].slice(0, -1));
+  const turn = async ({ mode, env = {}, wording, later, judgeFails = false, slow = false, rows = [], fails, libOn = true }) => {
+    const lib = []; const model = { wording: [], judge: 0, notes: 0, other: 0 };
+    const runTool = async (name, input, ctx) => {
+      if (!(name === 'search_library' && ctx.keepHeading === true)) return { text: '', added: [], calls: 1 };
+      const ids = [...(ctx.bookIds || [])]; const query = String(input && input.query); const school = schoolOf(ids);
+      lib.push({ query, school, ids });
+      if (fails !== undefined && school === fails) throw new Error('library down');
+      if (slow && school === 'maliki') await new Promise((resolve) => setTimeout(resolve, 250));
+      if (query === MATTER && school && ids.length === MB.schoolBookIds(school).length && ids[0] === MB.schoolBookIds(school)[0]) ctx.table.add(rowOf(school + '-first', ids[0], school === 'maliki' ? AWAY : ON, [BAB]));
+      else if (query === MATTER && !school) ctx.table.add(rowOf('cmp-first', ids[0], ON, [BAB]));
+      else { const row = later ? later({ query, school, ids }) : null; if (row) ctx.table.add(row); }
+      return { text: '', added: [], calls: 1 };
+    };
+    const run = await driveTurn({ question: Q, rows, writer: WRITER, env: { BRAIND2_P2B: 'off', ...env }, mode, reading: READING, libOn, deps: { runTool },
+      ask: async (call) => {
+        const system = String((call && call.system) || '');
+        if (system === BW.BW2_WORDING_SYSTEM) { model.wording.push(String(call.user || '')); return typeof wording === 'function' ? wording(call) : JSON.stringify({ w: wording || {} }); }
+        if (system.startsWith(BW.BW2_NOTES_SYSTEM)) { model.notes += 1; return JSON.stringify({ n: [] }); }
+        const user = String(call.user || '');
+        const parts = user.split(/^\[(\d+)\] /mu);
+        if (parts.length < 3) { model.other += 1; return undefined; }
+        model.judge += 1;
+        if (judgeFails) return 'not json';
+        const d = {};
+        for (let i = 1; i < parts.length; i += 2) d[parts[i]] = parts[i + 1].includes('ملكها بالإحياء') ? 1 : 0;
+        return JSON.stringify({ d });
+      } });
+    const body = JSON.stringify((run.writerBodies || [])[0] || '');
+    return { run, lib, model, body, inBody: (text) => body.includes(JSON.stringify(text).slice(1, -1)), t: run.telemetry || {} };
+  };
+  const laterIds = (school) => allIds(school);
+  {
+    // 5a. detailed: the Maliki books call the matter by another wording; the wording round finds their page
+    const found = await turn({ mode: 'deep', wording: { maliki: OTHER_WORDING },
+      later: ({ query, school, ids }) => (school === 'maliki' && query === OTHER_WORDING ? rowOf('maliki-wording', ids[1], ON, [BAB]) : null) });
+    ok('detailed: one school has no page kept after the first search -- the fast model is asked once for that school\'s wording, and that school\'s books alone are asked in it',
+      found.model.wording.length === 1 && found.model.wording[0].includes('Schools: maliki') && !found.model.wording[0].includes('hanafi')
+      && found.lib.length === 6 && found.lib[5].query === OTHER_WORDING && found.lib[5].school === 'maliki', JSON.stringify(found.lib.map((x) => [x.school, x.query.length])));
+    ok('the new row is read by the judge on its own (a second call of the judge), kept, and pinned for the writer with the rest',
+      found.model.judge === 2 && found.t.enoughJudgeCalls === 1 && found.run.rows.some((row) => row && row.recordId && row.recordId.endsWith('maliki-wording')) && found.t.schools.includes('maliki'), JSON.stringify(found.t.schools));
+    ok('the turn\'s record carries it: one school missing, one round, one wording call, one found', found.t.enoughMissing === 1 && found.t.enoughRounds === 1 && found.t.enoughWordingCalls === 1 && found.t.enoughFound === 1 && Number.isFinite(found.t.enoughMs), JSON.stringify(found.t));
+    ok('a school that was found is not said to be absent', !saysAbsent(found.run.text, 'maliki') && !found.run.text.includes(B2.B2_ABSENCE_WHERE) && found.t.absenceWithWhere === undefined);
+    ok('the round ends the search: no book round after a wording round that found the page', found.lib.length === 6 && found.run.writerCalls === 1);
+
+    // 5b. detailed: nothing is found -- two rounds, then the server's absence line says where it was searched
+    const never = await turn({ mode: 'deep', wording: {},
+      later: ({ school, ids }) => (school === 'maliki' ? rowOf('maliki-away-' + ids.length, ids[0], AWAY, [BAB]) : null) });
+    ok('detailed, no wording given: the school is asked the matter with its chapter, then its other books -- two rounds, two judge calls, and no third',
+      never.model.wording.length === 1 && never.lib.length === 7 && never.lib[5].query === MATTER + ' ' + BAB && never.lib[5].school === 'maliki'
+      && never.lib[6].query === MATTER && never.lib[6].school === 'maliki' && !never.lib[6].ids.includes(laterIds('maliki')[0])
+      && never.t.enoughRounds === 2 && never.t.enoughJudgeCalls === 2 && never.t.enoughFound === 0 && never.model.judge === 3, JSON.stringify([never.lib.length, never.t]));
+    ok('the reader is then told, in the server\'s own line, that no text was found for that school and where it was searched: its books in more than one wording, and the comparative books',
+      never.run.text.includes(B2.b2AbsenceWithWhere(ABSENT.maliki, { wordings: 2, comparative: true })) && !never.run.text.includes(ABSENT.maliki)
+      && SCHOOLS.filter((key) => key !== 'maliki').every((key) => !saysAbsent(never.run.text, key)) && never.t.absenceWithWhere === 1, JSON.stringify([never.t.absenceWithWhere, saysAbsent(never.run.text, 'maliki')]));
+    ok('the line is the server\'s: the writer is told nothing of the search', !never.inBody(B2.B2_ABSENCE_WHERE) && !never.inBody(B2.B2_SEARCHED_OWN) && !never.inBody(B2.B2_SEARCHED_COMPARATIVE));
+    ok('the turn still answers: the writer is called once, with the three schools\' pages', never.run.writerCalls === 1 && never.run.text.length > 0 && ['hanafi', 'shafii', 'hanbali'].every((key) => never.t.schools.includes(key)) && !never.t.schools.includes('maliki'));
+
+    // 5c. scholar: the third round asks the comparative books with the school's name
+    const scholar = await turn({ mode: 'scholar', wording: {},
+      later: ({ query, school, ids }) => (school === 'maliki' ? rowOf('maliki-away-' + ids.length, ids[0], AWAY, [BAB]) : (!school && query === MATTER + ' ' + LABEL.maliki ? rowOf('cmp-for-maliki', ids[1], 'وذهب المالكية إلى أن من أحيا ما قرب من العمران بغير إذن الإمام لم يكن له ذلك، وما بعُد ملكها بالإحياء.', [BAB]) : null)) });
+    const relay = scholar.run.rows.find((row) => row && row.recordId && row.recordId.endsWith('cmp-for-maliki'));
+    ok('scholar: a third round asks the comparative books the matter with the school\'s name, and the page it gives is pinned for that school',
+      scholar.t.enoughRounds === 3 && scholar.lib.length === 8 && scholar.lib[7].school === '' && scholar.lib[7].query === MATTER + ' ' + LABEL.maliki && !!relay && scholar.t.enoughFound === 1, JSON.stringify([scholar.lib.length, scholar.t.enoughRounds, !!relay]));
+    ok('the comparative page is the writer\'s to ascribe from (it is among his texts, not a page of the school\'s own books); when he does not, the server\'s line names the school\'s own books only',
+      !!relay && scholar.inBody('[' + relay.ref + ']') && !scholar.t.schools.includes('maliki')
+      && scholar.run.text.includes(B2.b2AbsenceWithWhere(ABSENT.maliki, { wordings: 2, comparative: false })) && !scholar.run.text.includes(B2.B2_SEARCHED_COMPARATIVE), JSON.stringify([!!relay, saysAbsent(scholar.run.text, 'maliki')]));
+
+    // 5d. brief: no round; the line names the one search that ran
+    const brief = await turn({ mode: 'brief', wording: { maliki: OTHER_WORDING } });
+    ok('brief: no round is run -- no wording call, one judge call, five library calls', brief.model.wording.length === 0 && brief.model.judge === 1 && brief.lib.length === 5 && brief.t.enoughRounds === undefined);
+    ok('brief: the absence is said after the one search that ran, and names it: the school\'s books, and the comparative books',
+      brief.run.text.includes(B2.b2AbsenceWithWhere(ABSENT.maliki, { wordings: 1, comparative: true })) && !brief.run.text.includes(B2.B2_SEARCHED_WORDINGS) && brief.t.absenceWithWhere === 1);
+
+    // 5e. off: the turn is the one it was
+    const off = await turn({ mode: 'deep', env: OFF, wording: { maliki: OTHER_WORDING } });
+    ok('with the rule off: no round, no wording call, and the absence line is the one it was', off.model.wording.length === 0 && off.model.judge === 1 && off.lib.length === 5
+      && off.run.text.includes(ABSENT.maliki) && !off.run.text.includes(B2.B2_ABSENCE_WHERE) && off.t.enoughRounds === undefined && off.t.absenceWithWhere === undefined);
+
+    // 5f. a judge that did not answer: nothing is known of what is missing
+    const unjudged = await turn({ mode: 'deep', wording: { maliki: OTHER_WORDING }, judgeFails: true });
+    ok('when the judge did not answer, no round is run', unjudged.model.wording.length === 0 && unjudged.lib.length === 5 && unjudged.t.enoughRounds === undefined);
+
+    // 5f'. the matter search did not run (the library off): there is nothing to look in again, and the line names no search
+    const noLib = await turn({ mode: 'deep', wording: { maliki: OTHER_WORDING }, libOn: false, rows: [rowOf('held-hanafi', allIds('hanafi')[0], ON, [BAB])] });
+    ok('with the library off no round is run and no wording is asked of the model; the absence line is the one it was',
+      noLib.model.wording.length === 0 && noLib.lib.length === 0 && noLib.t.enoughRounds === undefined && saysAbsent(noLib.run.text, 'maliki') && !noLib.run.text.includes(B2.B2_ABSENCE_WHERE), JSON.stringify([noLib.model.wording.length, noLib.lib.length]));
+
+    // 5h. a page of the school's own book that the library's own search brought counts as that school's page
+    const baseRow = rowOf('base-maliki', allIds('maliki')[2], ON, [BAB]);
+    const own = await turn({ mode: 'deep', wording: { maliki: OTHER_WORDING }, rows: [baseRow] });
+    ok('a page of a school\'s own book that the library\'s own search brought, kept by the judge, is that school\'s page: no round is run, the school is not named as absent, and the writer\'s block names its school',
+      own.model.wording.length === 0 && own.t.enoughRounds === undefined && own.t.schools.includes('maliki') && !saysAbsent(own.run.text, 'maliki') && own.inBody('من كتب ' + LABEL.maliki), JSON.stringify([own.model.wording.length, own.t.schools, saysAbsent(own.run.text, 'maliki')]));
+    const ownOff = await turn({ mode: 'deep', env: OFF, rows: [baseRow] });
+    ok('with the rule off that page carries no school, as before', !ownOff.t.schools.includes('maliki') && !ownOff.inBody('من كتب ' + LABEL.maliki));
+    ok('a row\'s own school: its mark when it has one, its book\'s category when it is a page of a book, none for a comparative book and for what is not a book',
+      BW.ownSchoolOf({ madhhab: 'hanafi' }) === 'hanafi' && BW.ownSchoolOf(baseRow) === 'maliki' && BW.ownSchoolOf(rowOf('c', MB.COMPARATIVE_BOOK_IDS[1], ON)) === '' && BW.ownSchoolOf({ kind: 'fatwa', recordId: 'x' }) === '' && BW.ownSchoolOf(null) === '');
+
+    // 5g. a first search cut at its bound is not called a search
+    const cut = await turn({ mode: 'brief', env: { BW2_MATTER_MS: '60' }, slow: true });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    ok('a first search cut at its bound: the line does not name a search that did not finish', cut.t.matterTimedOut === true && !cut.run.text.includes(B2.B2_ABSENCE_WHERE) && cut.t.absenceWithWhere === undefined, JSON.stringify([cut.t.matterTimedOut, cut.t.absenceWithWhere]));
+
+    // 5i. a call that failed is not a search
+    const down = await turn({ mode: 'brief', fails: 'maliki' });
+    ok('the school\'s own call failed: the line does not say its books were searched', !down.run.text.includes(B2.B2_ABSENCE_WHERE) && down.t.absenceWithWhere === undefined, JSON.stringify([down.t.absenceWithWhere]));
+    const cmpDown = await turn({ mode: 'brief', fails: '' });
+    ok('the comparative books\' call failed: the line names the school\'s own books, and not the comparative books',
+      cmpDown.run.text.includes(B2.b2AbsenceWithWhere(ABSENT.maliki, { wordings: 1, comparative: false })) && !cmpDown.run.text.includes(B2.B2_SEARCHED_COMPARATIVE), JSON.stringify([cmpDown.t.absenceWithWhere, saysAbsent(cmpDown.run.text, 'maliki')]));
+  }
+
+  // 6. the server's line
+  {
+    const base = ABSENT.maliki;
+    ok('no sentence: no line', B2.b2AbsenceWithWhere('') === '' && B2.b2AbsenceWithWhere(null) === '');
+    ok('the line is the ledger\'s own sentence, its full stop moved to the end, with where it was searched after it: the school\'s books, in more than one wording when another was asked, and the comparative books unless they are left out',
+      B2.b2AbsenceWithWhere(base) === base.slice(0, -1) + B2.B2_ABSENCE_WHERE + B2.B2_SEARCHED_OWN + '، ' + B2.B2_SEARCHED_COMPARATIVE + '.'
+      && B2.b2AbsenceWithWhere(base, { wordings: 3 }) === base.slice(0, -1) + B2.B2_ABSENCE_WHERE + B2.B2_SEARCHED_OWN + ' ' + B2.B2_SEARCHED_WORDINGS + '، ' + B2.B2_SEARCHED_COMPARATIVE + '.'
+      && B2.b2AbsenceWithWhere(base, { comparative: false }) === base.slice(0, -1) + B2.B2_ABSENCE_WHERE + B2.B2_SEARCHED_OWN + '.', B2.b2AbsenceWithWhere(base, { wordings: 3 }));
+    ok('the ledger reads the line as that school\'s absence already said: it writes no line of its own under it',
+      BW.completionLedger({ question: Q, released: '' }).includes(base) && !BW.completionLedger({ question: Q, released: B2.b2AbsenceWithWhere(base) }).includes(base));
+    ok('the line carries no mark of quotation, no bracket and no tag (nothing downstream reads it as a quoted text, a source mark or a card)', !/[«»"“”\[\]<>]/u.test(B2.b2AbsenceWithWhere(base, { wordings: 2 })));
+    ok('the comparative books the line names are the two the tree asks', MB.COMPARATIVE_BOOK_IDS.length === 2);
+  }
+
+  // 7. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  ok('the rounds run after the judge\'s verdict and before the turn decides it has nothing; the line is written in the ledger\'s two seats, after rule A1\'s own test; no function of the rule is handed the question',
+    src.indexOf('const enoughSearched = new Map();') > src.indexOf('diagnostic?.judged(candidates, judged, ranked);') && src.indexOf('const enoughSearched = new Map();') < src.indexOf("return notCoveredOrContinue(judged.outcome === 'complete' ? 'judge_none'")
+    && count(src, 'if (ledgerRefuted(sentence)) continue; // ORDER BRAIN-D B1, rule A1') === 2 && count(src, 'if (absenceWhere(sentence)) continue; // ORDER BRAIN-D B2, rule P2D') === 2
+    && !/bw2EnoughAsks\([^)]*question/u.test(src) && !/askOtherWording\(\{[^}]*question/u.test(src) && !/b2AbsenceWithWhere\([^)]*question/u.test(src));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
