@@ -164,6 +164,69 @@ RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
   }));
 };
 
+// the reading the reading model would hand the turn for a marked question -- a STAND-IN, built by the tree's own parse,
+// validation and readingOf (lib/request-plan.js) from a hand-written reply
+const readingFor = (RP, q, kind) => {
+  if (!kind) return null;
+  const checked = RP.validatePlan(RP.parsePlan(JSON.stringify({ case: kind, parts: [{ q, kind: 'ruling' }] })), { question: q, previous: [] });
+  return checked.ok ? RP.readingOf(checked.plan, { question: q, previous: [] }) : null;
+};
+
+// ---- rule P0B: one referral ----------------------------------------------------------------------------------------------
+// STAND-INS: the encyclopedia row, the writer's words and the reading are hand-written.
+RULES.P0B = async ({ B1, REV, RP }) => {
+  const KHILAF = String(REV.REVIEW_KHILAF_TAIL || '').trim();
+  const MARK = B1.B1_REFERRAL_MARK;
+  const ROW = { kind: 'encyclopedia', title: 'معاطاة', publisher: 'الموسوعة الفقهية الكويتية', part: 38, recordId: 'ENC-B2-GUARD-P0B',
+    text: 'اختلف الفقهاء في انعقاد البيع بالمعاطاة: فذهب الحنفية والمالكية والحنابلة إلى أنه ينعقد بها، وذهب الشافعية إلى أنه لا ينعقد إلا بالإيجاب والقبول.' };
+  const VIEWS = 'اختلف الفقهاء في انعقاد البيع بالمعاطاة على قولين [[1]].\n\nالقول الأول: ذهب الحنفية والمالكية والحنابلة إلى أنه ينعقد بها [[1]].\n\nالقول الثاني: ذهب الشافعية إلى أنه لا ينعقد إلا بالإيجاب والقبول [[1]].';
+  const DISPUTE_Q = 'أخذت من البقال كيس أرز ووضعت له الثمن من غير أن نتكلم، ثم عاد يطالبني بثمن أعلى ويقول لم نتبايع، فمن المحق منا؟';
+  const OWN_Q = 'اشتريت خبزا بالمناولة من غير كلام ثم شككت في صحة شرائي، فهل علي أن أعيده؟';
+  const PLAIN_Q = 'ما حكم البيع بالمعاطاة عند الفقهاء؟';
+  const DISPUTE_WORDS = 'وهذا حكم المسألة في الجملة، وأما ما بينك وبين البقال فالذي يفصل فيه هو القاضي أو الجهة القضائية المختصة.';
+  const OWN_WORDS = 'وهذا هو الحكم في الجملة، وأما شراؤك أنت فاسأل عنه أهل العلم أو دار الإفتاء في بلدك.';
+  const OFF = { BRAIND2_P0B: 'off' };
+  const drive = async (q, kind, words, env = {}) => {
+    const run = await driveTurn({ question: q, rows: [ROW], writer: VIEWS + (words ? '\n\n' + MARK + ' ' + words : ''), env, reading: readingFor(RP, q, kind) });
+    return { text: oneLine(run.text), telemetry: run.telemetry || {} };
+  };
+  ok('the general dispute line and the referral lines are the tree\'s own', KHILAF.length > 10 && Object.values(B1.B1_REFERRAL_FALLBACK).every((line) => line && line !== KHILAF));
+
+  // 1. a marked question, the writer wrote the referral paragraph
+  const wOn = await drive(DISPUTE_Q, 'dispute', DISPUTE_WORDS);
+  const wOff = await drive(DISPUTE_Q, 'dispute', DISPUTE_WORDS, OFF);
+  ok('the fixture reaches the fault: with BRAIND2_P0B=off the answer carries the general line AND the referral', wOff.text.includes(KHILAF) && wOff.text.includes(DISPUTE_WORDS), wOff.text.slice(-420));
+  ok('the answer closes with the writer\'s referral alone: the general line is not written', wOn.text.includes(DISPUTE_WORDS) && !wOn.text.includes(KHILAF) && wOn.text.trim().endsWith(DISPUTE_WORDS), wOn.text.slice(-420));
+  ok('nothing else of the answer changes (off minus the general line = on)', oneLine(wOff.text.split(KHILAF).join(' ')) === wOn.text, wOn.text.slice(-300) + ' | ' + wOff.text.slice(-300));
+  ok('the reviewer\'s verdict is logged as it was given, both ways', wOn.telemetry.khilafTrigger === wOff.telemetry.khilafTrigger && !!wOn.telemetry.khilafTrigger && wOn.telemetry.khilafTrigger !== 'none',
+    JSON.stringify({ on: wOn.telemetry.khilafTrigger, off: wOff.telemetry.khilafTrigger }));
+
+  // 2. a marked question, the writer wrote none: the server's one line closes the answer, alone
+  const sOn = await drive(DISPUTE_Q, 'dispute', '');
+  const sOff = await drive(DISPUTE_Q, 'dispute', '', OFF);
+  const FALLBACK = B1.B1_REFERRAL_FALLBACK.dispute;
+  ok('with the server\'s own referral line the general line is not written either', sOn.text.includes(FALLBACK) && !sOn.text.includes(KHILAF) && sOff.text.includes(FALLBACK) && sOff.text.includes(KHILAF), sOn.text.slice(-300) + ' | ' + sOff.text.slice(-300));
+
+  // 3. another kind of marked question (the asker's own case)
+  const oOn = await drive(OWN_Q, 'own', OWN_WORDS);
+  ok('the asker\'s own case: one referral, no general line', oOn.text.includes(OWN_WORDS) && !oOn.text.includes(KHILAF), oOn.text.slice(-300));
+
+  // 4. an unmarked question keeps the general line, as before
+  const pOn = await drive(PLAIN_Q, '', '');
+  const pOff = await drive(PLAIN_Q, '', '', OFF);
+  ok('an unmarked question on the same disputed matter keeps the general line (on = off)', pOn.text.includes(KHILAF) && pOn.text === pOff.text, pOn.text.slice(-300));
+
+  // 5. no referral this turn (batch 1 rule D3 off): the general line is not taken away for nothing
+  const noD3 = await drive(DISPUTE_Q, 'dispute', '', { BRAIND_D3: 'off' });
+  ok('with rule D3 off no referral closes the answer, and the general line stands', noD3.text.includes(KHILAF) && !noD3.text.includes(FALLBACK), noD3.text.slice(-300));
+
+  // 6. the seat
+  const turnFile = read('lib/before-writing-v2.js');
+  ok('the rule sits once at the seat that appends the general line, behind its own switch',
+    count(turnFile, "const referralCloses = b2RuleOn('P0B', env) && !!referralKind && (!!referralOut || answerContentLeft(String(wire.sent || '')));") === 1
+    && count(turnFile, 'if (reviewed.verdict.khilafTrigger && tail && !referralCloses && !String(wire.sent || \'\').includes(tail)) releaser.append(tail);') === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
