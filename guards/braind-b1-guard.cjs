@@ -287,6 +287,53 @@ RULES.A5 = async ({ B1, UNITS }) => {
     src.includes('if (b1 && b1.A5 && verdict.cited.length && !statesSchoolAbsence(value)) for (const school of schoolsNamed(stripCitations(value))) positionedSchools.add(school);'));
 };
 
+// ---- C1: a quotation is Qur'an only when its words are the mushaf's over its whole span ---------------------------------------
+RULES.C1 = async () => {
+  const PUB = await esm('lib/lang/published.js');
+  const ANS = await esm('lib/lang/answer.js');
+  const quran = JSON.parse(read('quran-uthmani.json'));
+  const w = (k) => quran[k].split(' ');
+  const off = (fn) => withEnv('BRAIND_C1', 'off', fn);
+  const range = (s) => JSON.stringify(PUB.findQuranRange(s));
+  // a sentence of ordinary words that holds the whole of a one-word verse (55:1) in its middle
+  const holds = 'كان النبي يصف ربه بأنه ' + quran['55:1'] + ' ويحث الناس على الرحمة بالصغير والكبير من الخلئ';
+  ok('C1 lookup: a quotation that only HOLDS a whole verse among other words is not that verse', range(holds) === 'null', range(holds));
+  ok('C1 lookup: ...with BRAIND_C1=off it is labelled with the verse it holds, as before the batch', off(() => range(holds)) === '{"s":55,"from":1,"to":1}', off(() => range(holds)));
+  ok('C1 lookup: an unseen sibling (another one-word verse, 101:1, among other words) is read the same way',
+    range('سألته عن معنى ' + quran['101:1'] + ' في كلام العرب وما المراد بها عند أهل اللغة') === 'null');
+  ok('C1 lookup: a whole verse is that verse', range(quran['112:1']) === '{"s":112,"from":1,"to":1,"partial":false}', range(quran['112:1']));
+  ok('C1 lookup: a run of whole verses is that run', range(quran['112:1'] + ' ' + quran['112:2']) === '{"s":112,"from":1,"to":2}'
+    && range([1, 2, 3, 4].map((a) => quran['112:' + a]).join(' ')) === '{"s":112,"from":1,"to":4}');
+  ok('C1 lookup: a piece inside one verse is that verse (partial)', range(w('2:255').slice(3, 9).join(' ')) === '{"s":2,"from":255,"to":255,"partial":true}');
+  ok('C1 lookup: the end of one verse and the whole of the next is the stretch of both, and is no longer labelled as the second alone',
+    range(w('2:285').slice(-4).join(' ') + ' ' + quran['2:286']) === '{"s":2,"from":285,"to":286,"partial":true}'
+    && off(() => range(w('2:285').slice(-4).join(' ') + ' ' + quran['2:286'])) === '{"s":2,"from":286,"to":286}');
+  ok('C1 lookup: a whole verse followed by words that are not the next verse\'s is not a verse', range(quran['55:1'] + ' ' + w('2:255').slice(0, 6).join(' ')) === 'null');
+  ok('C1 lookup: a stretch that begins with a very short verse (20:1) is the whole stretch', range(quran['20:1'] + ' ' + quran['20:2'] + ' ' + quran['20:3']) === '{"s":20,"from":1,"to":3}', range(quran['20:1'] + ' ' + quran['20:2'] + ' ' + quran['20:3']));
+
+  // the answer component: the same sentence in a quotation, in two languages
+  const standIn = async ({ user }) => {
+    const at = String(user).lastIndexOf('INPUT:\n');
+    if (at < 0) return { ok: false, status: 503 };
+    const segments = JSON.parse(String(user).slice(at + 7));
+    return { ok: true, text: JSON.stringify(segments.map((seg) => ['The page has two lines.', ...(seg.match(/\[\[[QAIU]\d+\]\]/gu) || [])].join(' '))) };
+  };
+  const para = 'عرضت الجمعية الحديث المشهور: \u00ab' + holds + '\u00bb في ملصق كبير.';
+  for (const lang of ['en', 'tr']) {
+    const on = await ANS.translateAnswer(para, { lang, translate: standIn, budgetMs: 5000, concurrency: 1 });
+    const was = await off(() => ANS.translateAnswer(para, { lang, translate: standIn, budgetMs: 5000, concurrency: 1 }));
+    ok('C1 answer (' + lang + '): the quotation is not printed as verse 55:1', on.stats.quran === 0 && !/surah_num="55"/u.test(on.text), JSON.stringify(on.stats) + ' ' + on.text);
+    ok('C1 answer (' + lang + '): ...with BRAIND_C1=off it is, as before the batch', was.stats.quran === 1, JSON.stringify(was.stats));
+  }
+  const marked = await ANS.translateAnswer('قال اللّه تعالى: \ufd3f' + quran['112:1'] + '\ufd3e وهذه آية عظيمة.', { lang: 'en', translate: standIn, budgetMs: 5000, concurrency: 1 });
+  const card = await ANS.translateAnswer('<verse surah_num="112" ayah="1">' + quran['112:1'] + '</verse>', { lang: 'en', translate: standIn, budgetMs: 5000, concurrency: 1 });
+  ok('C1 answer: a true Qur\'an quotation is still recognised -- marked as Qur\'an, and as a verse card', marked.stats.quran === 1 && card.stats.quran === 1, JSON.stringify([marked.stats.quran, card.stats.quran]));
+  const src = read('lib/lang/answer.js');
+  ok('C1 source: a quotation in a hadith\'s frame is marked, and a marked span is never looked up as a verse (both lookups)',
+    src.includes('const framed = inHadithFrame(whole.slice(0, at));') && src.includes('hadith: framed })')
+    && src.split("sp.hadith && b1RuleOn('C1', process.env) ? null : findQuranRange(inner, hints)").length === 3);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
