@@ -1081,6 +1081,218 @@ RULES.P2A = async ({ B2, BW, RP }) => {
   ok('the search adds no model call: it is library calls alone', !/callProvider|deps\.ask|callWriter/u.test(src.slice(src.indexOf('const matterTask = (async () => {'), src.indexOf('const tasks = Promise.all([fatwaTask'))));
 };
 
+// ---- rule P2B: the chosen place is read as printed pages ------------------------------------------------------------------------
+// STAND-INS: the reading, the library's rows and the book's pages are hand-written; no library, no page route and no model
+// was called here. What the rule does on the real pages is measured apart (BRAIN-D-B2-evidence/p2b-measure.json).
+RULES.P2B = async ({ B2, BW, RP }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const LC = await esm('lib/lib-contract.js');
+  const SCHOOLS = ['hanafi', 'maliki', 'shafii', 'hanbali'];
+  const MATTER = 'التوكيل بالخصومة';
+  const BAB = 'كتاب الوكالة';
+  const Q = 'ما أقوال المذاهب الأربعة فيمن يوكّل محاميًا عنه في الدعوى دون موافقة خصمه؟';
+  const READING = matterReading(RP, Q, { kind: 'views', matter: MATTER, bab: BAB, limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' });
+  const OFF = { BRAIND2_P2B: 'off' };
+  const HIT = 'قال: ويجوز التوكيل بالخصومة من غير رضا الخصم عند أبي يوسف ومحمد، وقال أبو حنيفة: لا يجوز إلا برضاه إلا أن يكون الموكل مريضًا أو غائبًا مسيرة سفر.';
+  const BEFORE = 'ولا بد في الوكالة من أن يكون الموكل ممن يملك التصرف وتلزمه الأحكام.';
+  const AFTER = 'وهذا الخلاف في اللزوم لا في الجواز كما نبه عليه الشراح.';
+  const NEXT = 'ثم الوكيل بالخصومة وكيل بالقبض عند علمائنا الثلاثة خلافًا لزفر.';
+  const THIRD = 'ويبطل التوكيل بعزل الموكل وكيله إذا بلغه العزل.';
+  const HEAD_A = ['كتاب الوكالة', 'فصل في التوكيل بالخصومة'];
+  const HEAD_B = ['كتاب الوكالة', 'فصل في عزل الوكيل'];
+  const titled = (title, text) => '<span class="title">' + title + '</span>\n' + text;
+  // one book: page 10 (two records) holds the hit; page 11 goes on under the same heading; page 12 opens another section;
+  // page 20 is the last page of volume 2 and the page after it is volume 3
+  const bookPages = (extra = {}) => [
+    { seq: 30, seqs: [30, 31], vol: 2, page: 10, page_citable: true, numbering: 'print', heading: HEAD_A, body: titled('فصل في التوكيل بالخصومة', BEFORE + ' ' + HIT + ' ' + AFTER), foot: '(1) حاشية المحقق.' },
+    { seq: 32, seqs: [32], vol: 2, page: 11, page_citable: true, numbering: 'print', heading: HEAD_A, body: NEXT + ' &amp; تتمته.', foot: '' },
+    { seq: 33, seqs: [33], vol: 2, page: 12, page_citable: true, numbering: 'print', heading: HEAD_B, body: titled('فصل في عزل الوكيل', THIRD), foot: '' },
+    { seq: 34, seqs: [34], vol: 2, page: 13, page_citable: true, numbering: 'print', heading: HEAD_B, body: THIRD, foot: '' },
+    { seq: 50, seqs: [50], vol: 2, page: 20, page_citable: true, numbering: 'print', heading: HEAD_A, body: HIT, foot: '' },
+    { seq: 51, seqs: [51], vol: 3, page: 1, page_citable: true, numbering: 'print', heading: HEAD_A, body: NEXT, foot: '' },
+    ...Object.values(extra),
+  ];
+  const readerOf = (pages, reads, how = {}) => async (at, options = {}) => {
+    reads.push({ ...at, signal: !!(options && options.signal) });
+    if (how.fail) return { ok: false, reason: how.fail };
+    const page = at.seq ? pages.find((p) => p.seqs[0] === at.seq) : pages.find((p) => p.page === at.page && (at.vol === undefined || p.vol === at.vol));
+    if (!page) return { ok: false, reason: at.seq ? 'lib_page_end' : 'lib_page_not_found' };
+    return { ok: true, bookId: at.bookId, total: 100, exact: how.inexact !== true, page };
+  };
+  const BOOK = MB.schoolBookIds('hanafi')[0];
+  const span = (volume, pageStart, pageEnd) => ({ volume: String(volume), pageStart: String(pageStart), pageEnd: String(pageEnd) });
+  const locatorOf = (s) => ['ج' + s.volume, s.pageStart === s.pageEnd ? 'ص' + s.pageStart : 'ص' + s.pageStart + '-' + s.pageEnd].join(' · ');
+  const rowOf = (id, book, text, at, headingPath) => ({ kind: 'lib_book', recordId: 'lib:' + book + ':' + id, subjectId: book, bookTitle: 'كتاب ' + book, title: 'كتاب ' + book + (at ? ' · ' + locatorOf(at) : ''), publisher: 'مؤلف', author: 'مؤلف', url: '', text, fullText: text,
+    locator: at ? locatorOf(at) : '', locatorSpan: at || { volume: '', pageStart: '', pageEnd: '' }, ...(headingPath ? { headingPath } : {}) });
+  const ROW = rowOf('hit', BOOK, HIT, span(2, 10, 10), HEAD_A);
+
+  // 1. the switch and the measure of a place, by tier
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P2B') && B2.b2RuleOn('P2B', {}) && !B2.b2RuleOn('P2B', OFF));
+  ok('the measure of a place by tier: its own page in brief, one page more in detailed, three in scholar; 3000, 6000 and 9000 letters shown',
+    JSON.stringify([BW.bw2PlaceMeasure('brief', {}), BW.bw2PlaceMeasure('deep', {}), BW.bw2PlaceMeasure('scholar', {})]) === JSON.stringify([{ after: 0, chars: 3000 }, { after: 1, chars: 6000 }, { after: 3, chars: 9000 }])
+    && BW.bw2PlaceMeasure('brief', OFF) === null);
+  const asksBrief = BW.bw2MatterAsks(READING, 'brief', {});
+  const asksDeep = BW.bw2MatterAsks(READING, 'deep', {});
+  ok('what the library is asked for a matter carries that measure, and nothing of it with the rule off',
+    JSON.stringify(asksBrief[0].pages) === JSON.stringify({ after: 0, chars: 3000 }) && JSON.stringify(asksDeep[0].pages) === JSON.stringify({ after: 1, chars: 6000 })
+    && BW.bw2MatterAsks(READING, 'brief', OFF)[0].pages === undefined && BW.bw2MatterAsks(READING, 'brief', OFF)[0].rows === asksBrief[0].rows);
+
+  // 2. one row read as printed pages
+  {
+    let reads = [];
+    const brief = await BW.readPlacePages(ROW, { readPage: readerOf(bookPages(), reads), after: 0 });
+    ok('the row\'s own printed page is asked for by its book, volume and page, once', reads.length === 1 && reads[0].bookId === BOOK && reads[0].page === 10 && reads[0].vol === 2);
+    ok('the row then carries the page whole, in its own letters: what stands before the hit and after it, the heading as text, no markup, no footnote',
+      brief.pages === 1 && brief.row.pageWhole === true && brief.row.fullText.includes(BEFORE) && brief.row.fullText.includes(HIT) && brief.row.fullText.includes(AFTER)
+      && brief.row.fullText.startsWith('فصل في التوكيل بالخصومة') && !brief.row.fullText.includes('<span') && !brief.row.fullText.includes('حاشية المحقق'));
+    ok('its page is recorded, its locator and its card passage are what they were', JSON.stringify(brief.row.placePages) === JSON.stringify([{ vol: 2, page: 10, seq: 30, chars: brief.row.fullText.length }])
+      && brief.row.locator === ROW.locator && brief.row.title === ROW.title && brief.row.text === ROW.text && JSON.stringify(brief.row.locatorSpan) === JSON.stringify(ROW.locatorSpan));
+    ok('the row handed in is not changed', ROW.fullText === HIT && ROW.pageWhole === undefined);
+    reads = [];
+    const deep = await BW.readPlacePages(ROW, { readPage: readerOf(bookPages(), reads), after: 1 });
+    ok('one page more: the page after is asked for by the record after the page\'s last, and joined while the heading is the same',
+      deep.pages === 2 && reads.length === 2 && reads[1].seq === 32 && deep.row.fullText.includes(HIT) && deep.row.fullText.includes(NEXT) && deep.row.fullText.includes('& تتمته'));
+    ok('the locator then names the pages read, in the card\'s own print, and the title with it',
+      deep.row.locator === 'ج2 · ص10-11' && JSON.stringify(deep.row.locatorSpan) === JSON.stringify(span(2, 10, 11)) && deep.row.title === 'كتاب ' + BOOK + ' · ج2 · ص10-11');
+    reads = [];
+    const scholar = await BW.readPlacePages(ROW, { readPage: readerOf(bookPages(), reads), after: 3 });
+    ok('three pages more are asked only while the heading is the same: the page that opens another section is read and not joined, and nothing after it is asked',
+      scholar.pages === 2 && reads.length === 3 && !scholar.row.fullText.includes(THIRD) && scholar.row.locator === 'ج2 · ص10-11');
+    reads = [];
+    const lastOfVolume = await BW.readPlacePages(rowOf('v', BOOK, HIT, span(2, 20, 20), HEAD_A), { readPage: readerOf(bookPages(), reads), after: 1 });
+    ok('a page of the next volume is not joined', lastOfVolume.pages === 1 && !lastOfVolume.row.fullText.includes(NEXT) && lastOfVolume.row.locator === 'ج2 · ص20');
+    reads = [];
+    const twoPages = await BW.readPlacePages(rowOf('two', BOOK, HIT + ' ' + NEXT, span(2, 10, 11), HEAD_A), { readPage: readerOf(bookPages(), reads), after: 0 });
+    ok('a hit that lies on two printed pages is read as its two pages, in every tier', twoPages.pages === 2 && twoPages.row.fullText.includes(BEFORE) && twoPages.row.fullText.includes(NEXT) && twoPages.row.locator === 'ج2 · ص10-11');
+    reads = [];
+    const elsewhere = rowOf('else', BOOK, 'ومن اشترى ثوبًا فوجد به عيبًا فله رده على بائعه، وليس له أن يمسكه ويأخذ النقصان إلا برضا البائع.', span(2, 10, 10), HEAD_A);
+    const notHolding = await BW.readPlacePages(elsewhere, { readPage: readerOf(bookPages(), reads), after: 0 });
+    ok('a page that does not hold the hit leaves the row as it arrived', notHolding.pages === 0 && notHolding.reason === 'not_holding' && notHolding.row === elsewhere);
+    const inexact = await BW.readPlacePages(ROW, { readPage: readerOf(bookPages(), [], { inexact: true }), after: 0 });
+    const refused = await BW.readPlacePages(ROW, { readPage: readerOf(bookPages(), [], { fail: 'lib_http_429' }), after: 0 });
+    const thrown = await BW.readPlacePages(ROW, { readPage: async () => { throw new Error('down'); }, after: 0 });
+    ok('a page the service does not place exactly, a refused read and a failed read leave the row as it arrived, with the reason',
+      inexact.row === ROW && inexact.reason === 'not_placed' && refused.row === ROW && refused.reason === 'lib_http_429' && thrown.row === ROW && thrown.reason === 'not_placed');
+    reads = [];
+    const noPage = await BW.readPlacePages(rowOf('np', BOOK, HIT, null, HEAD_A), { readPage: readerOf(bookPages(), reads), after: 1 });
+    const longHit = await BW.readPlacePages(rowOf('lh', BOOK, HIT, span(2, 10, 12), HEAD_A), { readPage: readerOf(bookPages(), reads), after: 1 });
+    ok('a row with no printed page, and a hit that lies on three pages, are not asked for at all', reads.length === 0 && noPage.reason === 'no_page' && noPage.pages === 0 && longHit.reason === 'long_hit' && longHit.pages === 0);
+    const big = Array.from({ length: 700 }, (_, i) => 'كلمة' + i + ' من الصفحة الطويلة').join(' ');
+    const longPage = bookPages().map((p) => (p.page === 10 ? { ...p, body: HIT + ' ' + big } : p));
+    const cut = await BW.readPlacePages(ROW, { readPage: readerOf(longPage, []), after: 0 });
+    ok('a page longer than a page\'s measure is cut at its last whole word', cut.pages === 1 && cut.row.fullText.length <= BW.BW2_PAGE_CHARS && cut.row.fullText.length > BW.BW2_PAGE_CHARS - 40 && /الطويلة$|\d$|من$|الصفحة$/u.test(cut.row.fullText));
+    ok('the hit is looked for by its first letters or its last, spaces and marks aside', BW.pageHoldsHit('أولٌ  ' + HIT + ' آخر', HIT.replace(/\s+/gu, '  ')) && !BW.pageHoldsHit(BEFORE, HIT) && !BW.pageHoldsHit(HIT, 'قال'));
+  }
+
+  // 3. the gather: the first row kept of every call is the place read
+  const calls = [];
+  const schoolOfIds = (ids) => SCHOOLS.find((key) => JSON.stringify(MB.schoolBookIds(key)) === JSON.stringify(ids)) || '';
+  const OTHER = 'ومن اشترى ثوبًا فوجد به عيبًا فله رده على بائعه، وليس له أن يمسكه ويأخذ النقصان إلا برضا البائع.';
+  const runTool = async (name, input, ctx) => {
+    calls.push({ name, query: String(input && input.query), keepHeading: ctx.keepHeading === true });
+    if (name === 'search_library' && ctx.keepHeading === true) {
+      const school = schoolOfIds(ctx.bookIds);
+      const ids = school ? MB.schoolBookIds(school) : [...MB.COMPARATIVE_BOOK_IDS];
+      const tag = school || 'cmp';
+      ctx.table.add(rowOf(tag + '-1', ids[0], OTHER, span(2, 13, 13), ['كتاب البيوع']));
+      ctx.table.add(rowOf(tag + '-2', ids[0], HIT, span(2, 10, 10), HEAD_A));
+      ctx.table.add(rowOf(tag + '-3', ids[1], HIT, span(2, 10, 10), HEAD_A));
+    }
+    return { text: '', added: [], calls: 1 };
+  };
+  const gdeps = (readPage) => ({ runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: async () => true, scholarBooksOf: async () => null, ...(readPage ? { readPage } : {}) });
+  const gbase = { question: Q, libFlagValue: 'on', libToken: 'guard', budgetMs: 5000, encycColdMs: 10 };
+  {
+    let reads = [];
+    const brief = await BW.gatherBw2({ ...gbase, deps: gdeps(readerOf(bookPages(), reads)), matter: asksBrief });
+    const lib = brief.results.library.filter((r) => r.matterSearch === true);
+    ok('in the brief tier one place a call is read, one page each: five reads for the four schools and the comparative books',
+      reads.length === 5 && reads.every((r) => r.page === 10 && r.signal === true) && lib.filter((r) => r.pageWhole === true).length === 5 && lib.length === 10);
+    ok('the place is the first row kept of the call; the second row stays the hit it was',
+      SCHOOLS.every((key) => { const mine = lib.filter((r) => r.madhhab === key); return mine.length === 2 && mine[0].pageWhole === true && mine[0].fullText.includes(BEFORE) && mine[0].placeChars === 3000 && mine[1].pageWhole === undefined && mine[1].fullText === HIT; }));
+    ok('no row keeps the working mark of a place', lib.every((r) => r.placeOf === undefined));
+    ok('the gather reports the reads', JSON.stringify({ ...brief.matter.pages, ms: 0 }) === JSON.stringify({ places: 5, read: 5, pages: 5, ms: 0, timedOut: false }));
+    reads = [];
+    const deep = await BW.gatherBw2({ ...gbase, deps: gdeps(readerOf(bookPages(), reads)), matter: asksDeep });
+    ok('in the detailed tier each place is its page and the page after: ten reads, ten pages, and the locator names both',
+      reads.length === 10 && deep.matter.pages.pages === 10 && deep.results.library.filter((r) => r.pageWhole === true).every((r) => r.locator === 'ج2 · ص10-11' && r.placeChars === 6000));
+    reads = [];
+    const off = await BW.gatherBw2({ ...gbase, deps: gdeps(readerOf(bookPages(), reads)), matter: BW.bw2MatterAsks(READING, 'brief', OFF) });
+    ok('with the rule off no page is asked for and the rows are the hits', reads.length === 0 && off.matter.pages === undefined && off.results.library.every((r) => r.pageWhole === undefined));
+    reads = [];
+    const refusedAll = await BW.gatherBw2({ ...gbase, deps: gdeps(readerOf(bookPages(), reads, { fail: 'lib_http_429' })), matter: asksBrief });
+    ok('reads the service refuses leave every row as it arrived, and the reason is counted',
+      refusedAll.results.library.every((r) => r.pageWhole === undefined) && refusedAll.matter.pages.read === 0 && refusedAll.matter.pages.notRead.lib_http_429 === 5 && refusedAll.matter.rows === 10);
+    const aborted = [];
+    const slow = (at, options = {}) => new Promise((resolve) => { if (options.signal) options.signal.addEventListener('abort', () => { aborted.push(1); resolve({ ok: false, reason: 'lib_unreachable' }); }); });
+    const t0 = Date.now();
+    const late = await BW.gatherBw2({ ...gbase, deps: gdeps(slow), matter: asksBrief, matterMs: 60 });
+    ok('pages still out at the matter search\'s bound are dropped: the rows are the hits, the reads are called off, the gather is not held',
+      Date.now() - t0 < 1500 && late.matter.pages.timedOut === true && late.matter.pages.read === 0 && late.results.library.filter((r) => r.matterSearch).length === 10 && late.results.library.every((r) => r.pageWhole === undefined) && aborted.length === 5);
+    // with no reader handed in, the pages are asked of the library's own public page routes
+    const seen = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => { seen.push({ url: String(url), method: String((init && init.method) || 'GET'), headers: Object.keys((init && init.headers) || {}).map((h) => h.toLowerCase()) }); return { ok: false, status: 503, url: String(url), headers: { get: () => 'application/json' }, text: async () => '{}' }; };
+    let viaFetch = null;
+    try { viaFetch = await BW.gatherBw2({ ...gbase, deps: gdeps(null), matter: asksBrief }); } finally { globalThis.fetch = realFetch; }
+    ok('with no reader handed in, the pages are asked of the library\'s public page routes: GET, the locate route, no token and no key in the request',
+      seen.length === 5 && seen.every((c) => c.url.startsWith(LC.LIB_BASE + '/lib/v1/books/') && c.url.includes('/locate?page=10&vol=2') && c.method === 'GET' && c.headers.join() === 'accept' && !c.url.includes('guard'))
+      && viaFetch.matter.pages.read === 0 && viaFetch.matter.pages.notRead.lib_http_503 === 5);
+  }
+
+  // 4. what the judge and the writer are shown of a place
+  {
+    const pad = (n, word) => Array.from({ length: n }, (_, i) => word + ' ' + (i + 1) + '.').join(' ');
+    const shortPlace = { ...ROW, fullText: pad(60, 'وهذا تمهيد في أول الصفحة رقم') + ' ' + HIT + ' ' + pad(40, 'وهذه تتمة في آخر الصفحة رقم'), pageWhole: true, placeChars: 6000, windowTerms: asksBrief[0].terms };
+    const longPlace = { ...ROW, fullText: pad(260, 'وهذا تمهيد في أول الصفحة رقم') + ' ' + HIT + ' ' + pad(260, 'وهذه تتمة في آخر الصفحة رقم'), pageWhole: true, placeChars: 3000, windowTerms: asksBrief[0].terms };
+    const seen = [];
+    const judge = (row) => BW.judgeBw2({ question: Q, rows: [row], ask: async (call) => { seen.push(String(call.user || '')); return JSON.stringify({ d: { 1: 1 } }); }, env: {}, providerUrl: 'https://provider.invalid/v1/messages', headers: {} });
+    await judge(shortPlace);
+    await judge(longPlace);
+    await judge({ ...shortPlace, pageWhole: undefined, placeChars: undefined });
+    ok('a place that fits the tier\'s measure is shown to the judge whole: its first line and its last, not a window of 900 letters',
+      shortPlace.fullText.length > 2 * BW.BW2_WINDOW_CHARS && seen[0].includes('وهذا تمهيد في أول الصفحة رقم 1.') && seen[0].includes(HIT) && seen[0].includes('وهذه تتمة في آخر الصفحة رقم 40.'));
+    ok('a place longer than the measure is shown as the stretch of that measure around the matter\'s terms',
+      longPlace.fullText.length > 9000 && seen[1].includes(HIT) && !seen[1].includes('وهذا تمهيد في أول الصفحة رقم 1.') && !seen[1].includes('وهذه تتمة في آخر الصفحة رقم 260.')
+      && BW.matterWindow(longPlace.fullText, longPlace.windowTerms, 3000).length <= 3004 && BW.matterWindow(longPlace.fullText, longPlace.windowTerms, 3000).length > 2700);
+    ok('a row that is not a place read keeps the judge\'s window', !seen[2].includes('وهذا تمهيد في أول الصفحة رقم 1.') && seen[2].includes(HIT));
+    const whole = BW.selectPinnedText({ ...shortPlace }, Q);
+    const stretch = BW.selectPinnedText({ ...longPlace, placeChars: 6000 }, Q);
+    const briefStretch = BW.selectPinnedText({ ...longPlace }, Q);
+    ok('the writer is shown a place that fits a row whole, and of a longer place the stretch around the matter\'s terms within the tier\'s measure (never less than a row\'s)',
+      whole === shortPlace.fullText && stretch.includes(HIT) && stretch.length <= 6004 && stretch.length > 5400 && briefStretch.includes(HIT) && briefStretch.length <= BW.BW_ROW_CHARS + 4 && briefStretch.length > BW.BW_ROW_CHARS - 300);
+  }
+
+  // 5. the turn
+  {
+    const WRITER = 'اختلف الفقهاء في التوكيل بالخصومة من غير رضا الخصم [1].';
+    const BESIDE = rowOf('beside', MB.COMPARATIVE_BOOK_IDS[0], 'ذهب الجمهور إلى جواز التوكيل بالخصومة من غير رضا الخصم.', null, null);
+    const drive = async (env, mode) => {
+      const reads = [];
+      const users = [];
+      const run = await driveTurn({ question: Q, rows: [BESIDE], writer: WRITER, env, mode, reading: READING, libOn: true,
+        deps: { runTool, readPage: readerOf(bookPages(), reads) },
+        ask: async (call) => { users.push(String((call && call.user) || '')); return undefined; } });
+      return { run, reads, users };
+    };
+    const on = await drive({}, 'brief');
+    ok('in a brief turn the five places are read, one page each, and no other call is made', on.reads.length === 5 && on.run.net.fetch === 0);
+    ok('the turn\'s record carries the reads', !!on.run.telemetry && on.run.telemetry.placesAsked === 5 && on.run.telemetry.placesRead === 5 && on.run.telemetry.pagesRead === 5 && on.run.telemetry.pagesTimedOut === false && Number.isFinite(on.run.telemetry.pagesMs));
+    ok('the judge is shown what the page says outside the hit', on.users.some((user) => user.includes(BEFORE) && user.includes(AFTER)));
+    const deep = await drive({}, 'deep');
+    ok('in a detailed turn each place is read with the page after it', deep.reads.length === 10 && deep.run.telemetry.pagesRead === 10 && deep.users.some((user) => user.includes(NEXT)));
+    const off = await drive(OFF, 'brief');
+    ok('with the rule off the turn reads no page and records none', off.reads.length === 0 && off.run.telemetry.placesAsked === undefined && off.run.telemetry.matterAsked === 5 && !off.users.some((user) => user.includes(BEFORE)));
+    ok('the reads add no call to a model', on.users.length === off.users.length);
+  }
+
+  // 6. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  ok('the page reader is the library client\'s own, asked with the library\'s switch alone: no token goes with a page read',
+    count(src, "import { readLibraryPage } from './lib-service.js';") === 1 && count(src, 'readLibraryPage(at, { flagValue: libFlagValue, ...opts })') === 1 && count(src, 'readLibraryPage(') === 1);
+  ok('the page\'s markup is taken off by the reader\'s own function', count(src, "import { pagePlain } from './lib-quote.js';") === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
