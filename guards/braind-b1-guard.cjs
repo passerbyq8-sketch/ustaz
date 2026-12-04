@@ -456,6 +456,46 @@ RULES.D1 = async ({ B1 }) => {
     && src.split('mark:').length - 1 === 2 && src.includes('system: requestPlanSystem(env), user: planInput(messages),'));
 };
 
+// ---- D2: a marked question -- the writer is told to give the general ruling and not to decide the case ------------------------
+// One turn of each kind, on rows and writer words written for this guard. The writer here is a stand-in: what a model
+// does with the line cannot be proven offline, so these checks prove what code can -- that the line reaches the writer
+// for a marked question and for no other, that it is the kind's own line, and that the switch takes it away.
+const D_ROW = { kind: 'fatwa', title: 'حكم النذر المعلق على شرط', publisher: 'الجهة المفتىة', text: 'من نذر نذرا معلقا على شرط وتحقق الشرط لزمه الوفاء به، والتتابع لا يلزم إلا إن شرطه أو نواه.' };
+const D_GENERAL = 'من نذر نذرا معلقا على شرط وتحقق الشرط لزمه الوفاء به [[1]].';
+const dReading = async (q, mark) => {
+  const RP = await esm('lib/request-plan.js');
+  const checked = RP.validatePlan(RP.parsePlan(JSON.stringify({ ...(mark ? { case: mark } : {}), parts: [{ q, kind: 'ruling' }] })), { question: q, previous: [] });
+  return { ...RP.readingOf(checked.plan, { question: q, previous: [] }), worldlySystem: null };
+};
+const writerSaw = (turn) => { const body = turn.writerBodies[0]; return body ? JSON.stringify(body.messages || body) : ''; };
+RULES.D2 = async ({ B1 }) => {
+  ok('D2: one writer line for each kind the plan can mark, and no other', JSON.stringify(Object.keys(B1.B1_D2_WRITER_LINES)) === JSON.stringify([...B1.B1_CASE_KINDS])
+    && new Set(Object.values(B1.B1_D2_WRITER_LINES)).size === 6 && Object.values(B1.B1_D2_WRITER_LINES).every((line) => line.length > 40 && !/\n/.test(line)));
+  ok('D2: b1CaseMark reads the reading\'s own word and nothing else; D1 off: no mark',
+    B1.b1CaseMark({ mark: 'own' }, {}) === 'own' && B1.b1CaseMark({ mark: 'mufti' }, {}) === '' && B1.b1CaseMark({}, {}) === '' && B1.b1CaseMark(null, {}) === ''
+    && B1.b1CaseMark({ mark: 'own' }, { BRAIND_D1: 'off' }) === '' && B1.b1CaseMark({ question: D_CASES.own.q, own: D_CASES.own.q }, {}) === '');
+  const seen = {};
+  for (const kind of B1.B1_CASE_KINDS) {
+    const turn = await driveTurn({ question: D_CASES[kind].q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES[kind].q, kind), env: { BRAIND_D3: 'off' } });
+    seen[kind] = { net: turn.net.fetch, has: B1.B1_CASE_KINDS.filter((k) => writerSaw(turn).includes(JSON.stringify(B1.B1_D2_WRITER_LINES[k]).slice(1, -1))), text: turn.text };
+  }
+  ok('D2: a marked question -- the writer is handed its kind\'s line and no other kind\'s (one turn of each kind), and nothing left the machine',
+    B1.B1_CASE_KINDS.every((kind) => seen[kind].net === 0 && JSON.stringify(seen[kind].has) === JSON.stringify([kind])), JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.has]))));
+  ok('D2: ...and the answer itself is released as before: the line changes what the writer is told, not what the checks pass',
+    B1.B1_CASE_KINDS.every((kind) => seen[kind].text.includes('لزمه الوفاء به')), seen.own.text);
+  const none = await driveTurn({ question: D_CASES.own.q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES.own.q, ''), env: { BRAIND_D3: 'off' } });
+  const noReading = await driveTurn({ question: D_CASES.own.q, rows: [D_ROW], writer: D_GENERAL, env: { BRAIND_D3: 'off' } });
+  const anyLine = (turn) => Object.values(B1.B1_D2_WRITER_LINES).some((line) => writerSaw(turn).includes(JSON.stringify(line).slice(1, -1)));
+  ok('D2: the same message with no mark in its plan, and with no plan at all: no line (nothing is read from the question\'s words)', !anyLine(none) && !anyLine(noReading) && writerSaw(none).length > 100);
+  const off = await driveTurn({ question: D_CASES.own.q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES.own.q, 'own'), env: { BRAIND_D2: 'off', BRAIND_D3: 'off' } });
+  const offD1 = await driveTurn({ question: D_CASES.own.q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES.own.q, 'own'), env: { BRAIND_D1: 'off', BRAIND_D3: 'off' } });
+  ok('D2: with BRAIND_D2=off the writer is told what it was told before the batch; with BRAIND_D1=off the mark is not read at all',
+    !anyLine(off) && !anyLine(offD1) && writerSaw(off) === writerSaw(none) && off.text === none.text, off.text);
+  const src = read('lib/before-writing-v2.js');
+  ok('D2: source pin -- the mark comes from the reading (b1CaseMark(reading, env)), and the line rides behind the writer\'s rules',
+    src.includes('const caseMark = b1CaseMark(reading, env);') && src.includes('+ ownRemovedRule + caseRule /* rules D2 and D3 */ +'));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
