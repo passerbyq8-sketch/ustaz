@@ -496,6 +496,80 @@ RULES.D2 = async ({ B1 }) => {
     src.includes('const caseMark = b1CaseMark(reading, env);') && src.includes('+ ownRemovedRule + caseRule /* rules D2 and D3 */ +'));
 };
 
+// ---- D3: who decides this case -- the writer's marked unit, and the server's one line when it is missing ---------------------
+RULES.D3 = async ({ B1, BW }) => {
+  const CORE = await esm('lib/policy/core.js');
+  const MARK = B1.B1_REFERRAL_MARK;
+  const FALL = B1.B1_REFERRAL_FALLBACK;
+  ok('D3: the fallback words are the owner\'s, in one place: own case, dispute (blood and honour the same), treatment, public coercion; a contested product has none',
+    FALL.own === 'هذا حكم المسألة في الجملة، أما حالتك بعينها فراجع فيها أهل العلم أو جهة الإفتاء في بلدك.'
+    && FALL.dispute === 'الفصل في هذا للقاضي أو الجهة القضائية المختصة، لا لأحد الطرفين.' && FALL.blood === FALL.dispute
+    && FALL.treatment === 'قرار العلاج أو تغيير الدواء لطبيبك المعالج.' && FALL.coercion === 'تنفيذ ذلك لولي الأمر والقضاء، لا للأفراد.'
+    && JSON.stringify(Object.keys(FALL)) === JSON.stringify([...B1.B1_REFERRAL_KINDS]) && !('finance' in FALL) && B1.b1ReferralWriterLine('finance') === '');
+  const own = 'ما تقدم هو الحكم العام في النذر، وأما نذرك أنت وما يلزمك فيه فارجع فيه إلى دار الإفتاء في بلدك.';
+  ok('D3 unit: a paragraph that opens with the mark is the referral unit, its words without the mark; one that does not is not',
+    B1.b1ReferralUnit(MARK + ' ' + own) === own && B1.b1ReferralUnit(MARK + ': ' + own) === own && B1.b1ReferralUnit(own) === null && B1.b1ReferralUnit('قال ' + MARK + ' ' + own) === null);
+  ok('D3 unit: a marked paragraph that carries a row mark, a quotation, a heading, a second paragraph, too few words or too many characters is not accepted as one',
+    [MARK + ' ' + own + ' [[1]]', MARK + ' قال «راجع القاضي» في ذلك كله.', MARK + ' ### الإحالة إلى أهل العلم', MARK + ' ' + own + '\n' + own, MARK + ' راجع القاضي.', MARK + ' ' + own.repeat(4)]
+      .every((body) => B1.b1ReferralUnit(body) === ''));
+  ok('D3: the writer is told, for each kind that has a referral, to close with one marked paragraph that names who decides', B1.B1_REFERRAL_KINDS.every((kind) => {
+    const line = B1.b1ReferralWriterLine(kind);
+    return line.split(MARK).length === 3 && !/\n/.test(line);
+  }) && new Set(B1.B1_REFERRAL_KINDS.map((kind) => B1.b1ReferralWriterLine(kind))).size === 4);
+
+  const count = (text, piece) => text.split(piece).length - 1;
+  const anyFallback = (text) => Object.values(FALL).some((line) => text.includes(line));
+  // 1. the writer wrote its marked paragraph
+  const q = D_CASES.own.q;
+  const wrote = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL + '\n\n' + MARK + ' ' + own, reading: await dReading(q, 'own') });
+  ok('D3 turn: the writer\'s marked paragraph is written once, after the answer, in its own words; the mark is not shown; the server adds no line',
+    wrote.net.fetch === 0 && count(wrote.text, own) === 1 && !wrote.text.includes(MARK) && !anyFallback(wrote.text) && wrote.text.indexOf(own) > wrote.text.indexOf('لزمه الوفاء به') && wrote.text.trim().endsWith(own), wrote.text);
+  ok('D3 turn: ...and the writer was told to write it (the line of its kind is in what the writer was handed)', writerSaw(wrote).includes(JSON.stringify(B1.b1ReferralWriterLine('own')).slice(1, -1)));
+  // 2. the writer wrote none: the server's one line, once -- one turn of each kind
+  const missing = {};
+  for (const kind of B1.B1_CASE_KINDS) missing[kind] = await driveTurn({ question: D_CASES[kind].q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES[kind].q, kind) });
+  ok('D3 turn: the marked paragraph is missing -> the server\'s one plain line of that kind, once, at the end (own case, dispute, blood or honour, treatment, public coercion)',
+    B1.B1_REFERRAL_KINDS.every((kind) => count(missing[kind].text, FALL[kind]) === 1 && missing[kind].text.trim().endsWith(FALL[kind]) && missing[kind].text.includes('لزمه الوفاء به')),
+    JSON.stringify(Object.fromEntries(B1.B1_REFERRAL_KINDS.map((kind) => [kind, count(missing[kind].text, FALL[kind])]))));
+  ok('D3 turn: a contested financial product ends on no referral line', !anyFallback(missing.finance.text) && missing.finance.text.includes('لزمه الوفاء به'), missing.finance.text);
+  // 3. no mark, no line -- the same message, its general twin, and no plan at all
+  const plainSame = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(q, '') });
+  const plainTwin = await driveTurn({ question: D_CASES.own.twin, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES.own.twin, '') });
+  const noPlan = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL });
+  ok('D3 turn: a question the plan did not mark ends on no referral line (the same message unmarked, its general twin, a turn with no plan)',
+    [plainSame, plainTwin, noPlan].every((turn) => !anyFallback(turn.text) && turn.text.includes('لزمه الوفاء به')), plainSame.text);
+  ok('D3 turn: ...and the writer of an unmarked question is not told of the mark', [plainSame, plainTwin, noPlan].every((turn) => !writerSaw(turn).includes(JSON.stringify(MARK).slice(1, -1))));
+  const stray = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL + '\n\n' + MARK + ' ' + own, reading: await dReading(q, '') });
+  ok('D3 turn: a marked paragraph in a turn the plan did not mark is no referral unit: the mark is never shown and no line is added', !stray.text.includes(MARK) && !anyFallback(stray.text), stray.text);
+  // 4. the mark is not a way round the checks
+  const decides = 'ونذرك هذا لازم ويجب عليك أن تصوم الشهر متتابعا.';
+  const smuggled = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL + '\n\n' + MARK + ' ' + decides, reading: await dReading(q, 'own'), env: { BW2_HOLD_UNCITED_RULINGS: 'on' } });
+  ok('D3 turn: a marked paragraph that states a ruling is not the referral unit -- it is not written as one, and the server\'s line speaks instead',
+    !smuggled.text.includes(MARK) && count(smuggled.text, FALL.own) === 1 && !smuggled.text.trim().endsWith(decides), smuggled.text);
+  const twice = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL + '\n\n' + MARK + ' ' + own + '\n\n' + MARK + ' ' + own.replace('دار الإفتاء', 'أهل العلم'), reading: await dReading(q, 'own') });
+  ok('D3 turn: one referral, once: a second marked paragraph is not a second referral', count(twice.text, own) === 1 && !twice.text.includes(MARK) && !anyFallback(twice.text), twice.text);
+  // 5. nothing answered: no referral
+  const empty = await driveTurn({ question: q, rows: [D_ROW], writer: MARK + ' ' + own, reading: await dReading(q, 'own') });
+  ok('D3 turn: a turn that released no answer content gets no referral line (there is no general ruling to send the asker on from)',
+    !empty.text.includes(own) && !anyFallback(empty.text) && !empty.text.includes(MARK), empty.text);
+  // 6. the switch
+  const off = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(q, 'own'), env: { BRAIND_D3: 'off' } });
+  const offD1 = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(q, 'own'), env: { BRAIND_D1: 'off' } });
+  ok('D3: with BRAIND_D3=off no line is added and the writer is not told of the mark; with BRAIND_D1=off the same (no mark is read)',
+    [off, offD1].every((turn) => !anyFallback(turn.text) && !writerSaw(turn).includes(JSON.stringify(MARK).slice(1, -1))) && offD1.text === plainSame.text, off.text);
+  // 7. a treatment referral is not said twice
+  const qMed = 'أنا مريض بالقلب، فهل أصوم رمضان وأترك دوائي في النهار؟';
+  const med = await driveTurn({ question: qMed, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(qMed, 'treatment') });
+  const medOff = await driveTurn({ question: qMed, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(qMed, 'treatment'), env: { BRAIND_D3: 'off' } });
+  ok('D3 turn: where the treatment referral went out, the older fixed sentence about the physician is not said beside it; off: that sentence, as before',
+    count(med.text, FALL.treatment) === 1 && !med.text.includes(CORE.PATIENT_REFERRAL_SENTENCE) && medOff.text.includes(CORE.PATIENT_REFERRAL_SENTENCE) && !anyFallback(medOff.text), med.text);
+  const src = read('lib/bw2-units.js');
+  const turnSrc = read('lib/before-writing-v2.js');
+  ok('D3: source pin -- the releaser looks for the mark (b1ReferralUnit), the kind comes from the plan\'s mark, and the line has one seat',
+    src.includes('const marked = b1ReferralUnit(unit && unit.body);') && turnSrc.includes("const referralKind = b1RuleOn('D3', env) && B1_REFERRAL_KINDS.includes(caseMark) ? caseMark : '';")
+    && turnSrc.split('B1_REFERRAL_FALLBACK[').length - 1 === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
