@@ -1293,6 +1293,151 @@ RULES.P2B = async ({ B2, BW, RP }) => {
   ok('the page\'s markup is taken off by the reader\'s own function', count(src, "import { pagePlain } from './lib-quote.js';") === 1);
 };
 
+// ---- rule P2C: the reader returns notes ------------------------------------------------------------------------------------------
+// STAND-INS: the page, the reading and every reply of the reader model are hand-written; no model was called. What the rule
+// can show offline is the plumbing: what the model is sent, which notes the code keeps, and what the writer is given. Whether
+// the model's notes are true to the page is the preview's to show (the report's sibling questions).
+RULES.P2C = async ({ B2, BW, RP }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const FF = await esm('lib/full-fatwa.js');
+  const MATTER = 'التوكيل بالخصومة';
+  const Q = 'ما أقوال المذاهب الأربعة فيمن يوكّل محاميًا عنه في الدعوى دون موافقة خصمه؟';
+  const READING = matterReading(RP, Q, { kind: 'views', matter: MATTER, bab: 'كتاب الوكالة', limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' });
+  const OFF = { BRAIND2_P2C: 'off' };
+  const BEFORE = 'ولا بد في الوكالة من أن يكون الموكل ممن يملك التصرف وتلزمه الأحكام.';
+  const VIEW_A = 'ويجوز التوكيل بالخصومة من غير رضا الخصم عند أبي يوسف ومحمد';
+  const VIEW_B = 'وقال أبو حنيفة: لا يجوز إلا برضاه إلا أن يكون الموكل مريضًا أو غائبًا مسيرة سفر.';
+  const PAGE = BEFORE + ' ' + VIEW_A + '، ' + VIEW_B + ' وهذا الخلاف في اللزوم لا في الجواز.';
+  const BOOK = MB.schoolBookIds('hanafi')[0];
+  const rowOf = (id, book, text, extra = {}) => ({ kind: 'lib_book', recordId: 'lib:' + book + ':' + id, subjectId: book, bookTitle: 'كتاب ' + book, title: 'كتاب ' + book + ' · ج2 · ص10', publisher: 'مؤلف', author: 'مؤلف', url: '', text, fullText: text,
+    locator: 'ج2 · ص10', locatorSpan: { volume: '2', pageStart: '10', pageEnd: '10' }, ...extra });
+  const ROW = rowOf('p', BOOK, PAGE);
+  const NOTE_A = { w: 'أبو يوسف ومحمد', o: 'own', r: 'يجوز التوكيل بالخصومة بغير رضا الخصم', a: 'ويجوز التوكيل بالخصومة من', z: 'عند أبي يوسف ومحمد' };
+  const NOTE_B = { w: 'أبو حنيفة', o: 'rep', r: 'لا يجوز إلا برضا الخصم', e: 'لأن الجواب «مستحق» على [الخصم]', a: 'وقال أبو حنيفة: لا يجوز', z: 'غائبا مسيرة سفر' };
+  const NOT_THERE = { w: 'الشافعي', o: 'rep', r: 'يجوز مطلقًا', a: 'وقال الشافعي يجوز التوكيل', z: 'في كل حال' };
+  const replyOf = (notes) => JSON.stringify({ n: notes });
+
+  // 1. the switch and the measure by tier
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P2C') && B2.b2RuleOn('P2C', {}) && !B2.b2RuleOn('P2C', OFF));
+  ok('notes are asked in the detailed tier (6 rows, 3 notes a row) and the scholar tier (8 rows, 5 notes); never in the brief tier; never with the rule off',
+    JSON.stringify(BW.bw2NotesMeasure('deep', {})) === JSON.stringify({ rows: 6, notes: 3 }) && JSON.stringify(BW.bw2NotesMeasure('scholar', {})) === JSON.stringify({ rows: 8, notes: 5 })
+    && BW.bw2NotesMeasure('brief', {}) === null && BW.bw2NotesMeasure('', {}) === null && BW.bw2NotesMeasure('deep', OFF) === null);
+
+  // 2. the search of a stretch by its two ends, in any text
+  {
+    const found = FF.spanByEnds(PAGE, NOTE_B.a, NOTE_B.z);
+    ok('a stretch is found by its two ends, marks apart, and what is kept is the text\'s own letters with their marks',
+      found.ok && found.text === VIEW_B && PAGE.slice(found.start, found.start + 10) === VIEW_B.slice(0, 10));
+    ok('ends that are not in the text are refused, each with its reason', FF.spanByEnds(PAGE, NOT_THERE.a, NOT_THERE.z).reason === 'from_not_verbatim' && FF.spanByEnds(PAGE, NOTE_A.a, 'في كل حال').reason === 'to_not_verbatim'
+      && FF.spanByEnds('', NOTE_A.a, NOTE_A.z).reason === 'no_answer' && FF.spanByEnds(PAGE, 'و', 'ي').reason === 'no_anchor');
+    const record = { scholarId: 'x', question: 'س', answer: PAGE };
+    const viaRecord = FF.leadSpanOf(record, NOTE_A.a, NOTE_A.z);
+    ok('the stored fatwa\'s stretch (rule P1C) is found by the same search, and its answer is what it was', JSON.stringify(Object.keys(viaRecord)) === JSON.stringify(['ok', 'text', 'reason']));
+  }
+
+  // 3. the notes of one row
+  {
+    const calls = [];
+    const askWith = (reply) => async (call) => { calls.push(call); return typeof reply === 'function' ? reply(call) : reply; };
+    const base = { question: Q, matter: B2.b2MatterOf(READING, {}), row: ROW, text: PAGE, max: 3, env: {}, providerUrl: 'https://provider.invalid/v1/messages', headers: {} };
+    const got = await BW.readRowNotes({ ...base, ask: askWith(replyOf([NOTE_A, NOTE_B, NOT_THERE])) });
+    ok('the reader model is asked once, with the notes instructions and this row\'s measure, the question, the matter as the reading named it, the row\'s source line and the passage',
+      calls.length === 1 && calls[0].system === BW.bw2NotesSystem(3) && calls[0].system.startsWith(BW.BW2_NOTES_SYSTEM) && calls[0].system.endsWith('At most 3 notes: the views that bear most on the matter asked.')
+      && calls[0].user.includes(Q) && calls[0].user.includes('Matter asked') && calls[0].user.includes(MATTER) && calls[0].user.includes('Source: ') && calls[0].user.includes('كتاب ' + BOOK) && calls[0].user.endsWith('Passage:\n' + PAGE)
+      && calls[0].maxTokens === 40 + BW.BW2_NOTE_TOKENS * 3 && calls[0].temperature === 0);
+    ok('a note whose stretch is in the passage is kept with the passage\'s own words, its owner, whether the author states it or reports it, the ruling and the evidence',
+      got.outcome === 'notes' && got.notes.length === 2 && got.notes[0].whose === NOTE_A.w && got.notes[0].own === true && got.notes[0].ruling === NOTE_A.r && got.notes[0].span === VIEW_A && got.notes[0].evidence === ''
+      && got.notes[1].own === false && got.notes[1].span === VIEW_B && got.notes[1].locator === 'ج2 · ص10');
+    ok('the model\'s free words are cleaned of quotation marks and brackets', got.notes[1].evidence === 'لأن الجواب مستحق على الخصم');
+    ok('a note whose ends are not in the passage is dropped, and counted with its reason', got.refused.from_not_verbatim === 1 && Object.keys(got.refused).length === 1);
+    const LONG_PAGE = BEFORE + ' ' + Array.from({ length: 60 }, (_, i) => 'وهذا كلام يطول به الفصل رقم ' + (i + 1) + '.').join(' ') + ' ' + VIEW_A + '، ' + VIEW_B;
+    const strict = await BW.readRowNotes({ ...base, text: LONG_PAGE, max: 6, ask: askWith(replyOf([{ ...NOTE_A, w: '' }, { ...NOTE_A, o: 'maybe' }, { ...NOTE_A, r: ' ' }, NOTE_A, { ...NOTE_A }, { ...NOTE_A, w: 'الصاحبان', a: BEFORE.split(' ').slice(0, 4).join(' '), z: NOTE_A.z }])) });
+    ok('a note with no owner, no stand or no ruling, a note said twice, and a stretch longer than a note\'s measure are dropped',
+      strict.notes.length === 1 && strict.refused.no_owner === 1 && strict.refused.no_stand === 1 && strict.refused.no_ruling === 1 && strict.refused.repeated === 1 && strict.refused.too_long === 1 && LONG_PAGE.length > BW.BW2_NOTE_SPAN_CHARS + 400, JSON.stringify(strict.refused));
+    const capped = await BW.readRowNotes({ ...base, max: 1, ask: askWith(replyOf([NOTE_A, NOTE_B])) });
+    ok('no more notes are taken than the row\'s measure', capped.notes.length === 1 && capped.notes[0].whose === NOTE_A.w);
+    const none = await BW.readRowNotes({ ...base, ask: askWith(replyOf([])) });
+    const allRefused = await BW.readRowNotes({ ...base, ask: askWith(replyOf([NOT_THERE])) });
+    const unreadable = await BW.readRowNotes({ ...base, ask: askWith('لا أستطيع') });
+    const wrongShape = await BW.readRowNotes({ ...base, ask: askWith(JSON.stringify({ d: { 1: 1 } })) });
+    const thrown = await BW.readRowNotes({ ...base, ask: async () => { throw new Error('provider'); } });
+    const t0 = Date.now();
+    const late = await BW.readRowNotes({ ...base, budgetMs: 40, ask: () => new Promise(() => {}) });
+    ok('no note, notes all refused, an unreadable reply, a reply of another shape, a failed call and a call out of its budget: each ends with no note and its own word, and none throws',
+      none.outcome === 'none' && allRefused.outcome === 'refused' && allRefused.notes.length === 0 && unreadable.outcome === 'failed' && unreadable.reason === 'unreadable' && wrongShape.outcome === 'failed'
+      && thrown.outcome === 'failed' && thrown.reason === 'no_reply' && late.outcome === 'failed' && late.reason === 'no_reply' && Date.now() - t0 < 1500);
+    const empty = await BW.readRowNotes({ ...base, text: '  ', ask: askWith(replyOf([NOTE_A])) });
+    ok('a row with no text is not sent', empty.outcome === 'none' && empty.reason === 'no_text');
+    ok('the outcomes are a closed list', [got, none, allRefused, unreadable, empty].every((o) => BW.BW2_NOTES_OUTCOMES.includes(o.outcome)));
+  }
+
+  // 4. the page a note cites is the page its stretch stands on
+  {
+    const NEXT = 'ثم الوكيل بالخصومة وكيل بالقبض عند علمائنا الثلاثة خلافًا لزفر رحمه الله.';
+    const two = rowOf('two', BOOK, PAGE + '\n' + NEXT, { pageWhole: true, placePages: [{ vol: 2, page: 10, seq: 30, chars: PAGE.length }, { vol: 2, page: 11, seq: 32, chars: NEXT.length }], locator: 'ج2 · ص10-11', locatorSpan: { volume: '2', pageStart: '10', pageEnd: '11' } });
+    ok('in a place read as two pages, a stretch on the second page is cited by the second page, a stretch on the first by the first',
+      BW.noteLocatorOf(two, 'ثم الوكيل بالخصومة وكيل', 'خلافًا لزفر رحمه الله') === 'ج2 · ص11' && BW.noteLocatorOf(two, NOTE_A.a, NOTE_A.z) === 'ج2 · ص10');
+    ok('a row of one page is cited by its own locator', BW.noteLocatorOf(ROW, NOTE_A.a, NOTE_A.z) === 'ج2 · ص10' && BW.noteLocatorOf({ ...ROW, locator: '' }, NOTE_A.a, NOTE_A.z) === '');
+  }
+
+  // 5. what the writer is given
+  {
+    const rule = B2.b2NotesRule([{ ref: 2, whose: NOTE_A.w, own: true, ruling: NOTE_A.r, evidence: '', span: VIEW_A, locator: 'ج2 · ص10' }, { ref: 2, whose: NOTE_B.w, own: false, ruling: NOTE_B.r, evidence: 'لأن الجواب مستحق على الخصم', span: VIEW_B, locator: '' }]);
+    const lines = rule.split('\n');
+    ok('the notes are given under a head and closed by the line that tells the writer how to use them', lines.length === 4 && lines[0] === B2.B2_NOTES_HEAD && lines[3] === B2.B2_NOTES_TAIL);
+    ok('a note\'s line names its row, its owner, whether the author states the view or reports it, the ruling, the stretch in the page\'s words and its page',
+      lines[1] === '- [[2]] القول لـ: ' + NOTE_A.w + ' (' + B2.B2_NOTES_OWN + '). الحكم: ' + NOTE_A.r + '. الشاهد: «' + VIEW_A + '» (ج2 · ص10).'
+      && lines[2].includes('(' + B2.B2_NOTES_REPORTED + ')') && lines[2].includes(' الدليل: لأن الجواب مستحق على الخصم.') && lines[2].endsWith('الشاهد: «' + VIEW_B + '».'));
+    ok('no note, no line', B2.b2NotesRule([]) === '' && B2.b2NotesRule([{ ref: 1, whose: '', ruling: 'x', span: 'y' }]) === '' && B2.b2NotesRule(null) === '');
+  }
+
+  // 6. the turn
+  {
+    const WRITER = 'اختلف الحنفية في التوكيل بالخصومة من غير رضا الخصم [1].';
+    const OTHER_BOOK = MB.schoolBookIds('maliki')[0];
+    const ROW2 = rowOf('q', OTHER_BOOK, 'وجاز التوكيل في الخصومة وإن لم يرض الخصم، إلا أن يقاعد خصمه ثلاث مجالس فليس له أن يوكل إلا لعذر.');
+    const FATWA = { kind: 'fatwa', title: 'حكم التوكيل', url: 'https://example.invalid/f/1', publisher: 'مفتٍ', text: 'يجوز للمرء أن يوكل من يخاصم عنه.' };
+    const isNotes = (call) => String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM);
+    const drive = async (env, mode, notesReply, rows = [ROW, ROW2, FATWA]) => {
+      const calls = [];
+      const run = await driveTurn({ question: Q, rows, writer: WRITER, env, mode, reading: READING,
+        ask: async (call) => { calls.push(call); if (isNotes(call)) return typeof notesReply === 'function' ? notesReply(call) : notesReply; return undefined; } });
+      return { run, calls, notes: calls.filter(isNotes), body: JSON.stringify((run.writerBodies || [])[0] || '') };
+    };
+    const inBody = (body, text) => body.includes(JSON.stringify(text).slice(1, -1));
+    const reply = (call) => (call.user.includes(VIEW_A) ? replyOf([NOTE_A, NOTE_B]) : replyOf([]));
+    const deep = await drive({}, 'deep', reply);
+    ok('a detailed turn: one notes call for each pinned page of a book, none for a stored fatwa, each with the detailed tier\'s measure',
+      deep.notes.length === 2 && deep.notes.every((c) => c.system === BW.bw2NotesSystem(3)) && deep.notes.filter((c) => c.user.includes(VIEW_A)).length === 1 && !deep.notes.some((c) => c.user.includes(FATWA.text)));
+    ok('the writer is called once', deep.run.writerCalls === 1);
+    ok('the writer is given the notes under the pinned texts: the head, a line a note with its row\'s mark and the page\'s own words, the closing line',
+      inBody(deep.body, B2.B2_NOTES_HEAD) && inBody(deep.body, 'القول لـ: ' + NOTE_A.w + ' (' + B2.B2_NOTES_OWN + ')') && inBody(deep.body, 'الشاهد: «' + VIEW_B + '»') && inBody(deep.body, B2.B2_NOTES_TAIL) && inBody(deep.body, '- [['));
+    ok('the turn\'s record carries the notes: rows noted, notes kept, notes dropped, calls failed, the wait',
+      !!deep.run.telemetry && deep.run.telemetry.notesRows === 2 && deep.run.telemetry.notesKept === 2 && deep.run.telemetry.notesRefused === 0 && deep.run.telemetry.notesFailed === 0 && Number.isFinite(deep.run.telemetry.notesMs));
+    const scholar = await drive({}, 'scholar', reply);
+    ok('a scholar turn asks with the scholar tier\'s measure', scholar.notes.length === 2 && scholar.notes.every((c) => c.system === BW.bw2NotesSystem(5)));
+    const brief = await drive({}, 'brief', reply);
+    ok('a brief turn makes no notes call and gives the writer no notes', brief.notes.length === 0 && !inBody(brief.body, B2.B2_NOTES_HEAD) && brief.run.telemetry.notesRows === undefined);
+    const off = await drive(OFF, 'deep', reply);
+    ok('BRAIND2_P2C=off: a detailed turn makes no notes call and the writer is given what it was given', off.notes.length === 0 && !inBody(off.body, B2.B2_NOTES_HEAD) && off.run.telemetry.notesRows === undefined && off.calls.length === deep.calls.length - 2);
+    const failed = await drive({}, 'deep', () => { throw new Error('provider'); });
+    ok('notes calls that fail cost the turn nothing but the wait: the writer is given the texts as with the rule off, and the answer goes out',
+      failed.notes.length === 2 && !inBody(failed.body, B2.B2_NOTES_HEAD) && failed.run.telemetry.notesFailed === 2 && failed.run.telemetry.notesKept === 0 && failed.run.text === off.run.text && failed.run.writerCalls === 1);
+    const lied = await drive({}, 'deep', () => replyOf([NOT_THERE]));
+    ok('notes the page does not carry never reach the writer', !inBody(lied.body, B2.B2_NOTES_HEAD) && !inBody(lied.body, NOT_THERE.r) && lied.run.telemetry.notesRefused === 2);
+    const many = await drive({}, 'deep', replyOf([]), Array.from({ length: 9 }, (_, i) => rowOf('m' + i, BOOK, PAGE + ' (' + (i + 1) + ')')));
+    ok('at most six rows are noted in a detailed turn', many.notes.length <= 6 && many.notes.length === Math.min(6, (many.run.rows || []).length));
+    ok('the notes calls add no page read and no other call', deep.run.net.fetch === 0);
+  }
+
+  // 7. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  ok('the notes step sits once in the turn, before the writer is given the pinned texts, and reads the text the writer is shown',
+    count(src, 'const notesMeasure = bw2NotesMeasure(mode, env);') === 1 && src.indexOf('const notesMeasure = bw2NotesMeasure(mode, env);') < src.indexOf('if (at >= 0) convo[at] = withPinnedEvidence(convo[at], writerRows')
+    && count(src, 'text: withCaseExcerpt(selectPinnedText(row, writerQuestion), row.caseExcerpt)') === 1 && count(src, 'readRowNotes({') === 2);
+  ok('the pinned block and the notes call read the reader\'s turn by one function', count(src, 'const question = pinnedQuestionOf(message);') === 1 && count(src, 'const writerQuestion = pinnedQuestionOf(convo[at]);') === 1);
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
