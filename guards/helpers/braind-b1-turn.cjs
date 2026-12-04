@@ -23,7 +23,8 @@ async function driveTurn(turn) {
   if (turn.diagnose !== false) process.env.VERCEL_ENV = 'preview';
   try {
     const question = String(turn.question || '');
-    const rows = (turn.rows || []).map((row, i) => ({ url: 'https://offline.invalid/row/' + (i + 1), ...row }));
+    // a book atom and an encyclopedia record carry no page address, as in production (they are attribution, not a link)
+    const rows = (turn.rows || []).map((row, i) => (row.kind === 'lib_book' || row.kind === 'encyclopedia' ? { url: '', ...row } : { url: 'https://offline.invalid/row/' + (i + 1), ...row }));
     const results = { fatwa: [], encyclopedia: [], library: [], lessons: [] };
     const bucket = (row) => (row.kind === 'fatwa' ? 'fatwa' : row.kind === 'encyclopedia' ? 'encyclopedia' : row.kind === 'lib_book' ? 'library' : 'lessons');
     const natural = rows.every((row, i) => i === 0 || ['fatwa', 'encyclopedia', 'library', 'lessons'].indexOf(bucket(rows[i - 1])) <= ['fatwa', 'encyclopedia', 'library', 'lessons'].indexOf(bucket(row)));

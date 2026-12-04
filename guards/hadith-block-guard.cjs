@@ -102,6 +102,9 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href + '?hadithb
   {
     const R = await esm('lib/removed-sources.js');
     const U = await esm('lib/bw2-units.js');
+    // ORDER BRAIN-D B1, rule A1 (2026-12-04): the fixed sentence is never appended under answer content or a card. The B-6 seam
+    // below (deliveredCarriesSource) is the seat as it stands with that rule's server setting off, so it is read there.
+    const a1Off = (fn) => { const was = process.env.BRAIND_A1; process.env.BRAIND_A1 = 'off'; try { return fn(); } finally { if (was === undefined) delete process.env.BRAIND_A1; else process.env.BRAIND_A1 = was; } };
     // the measured GEMMA-4a shape: the only RULING sentence cites nothing (so it goes and notCovered is set), while what
     // survives is carded material the reader can check -- a full-looking answer that the C3 sentence used to deny.
     const sourcedDraft = 'وقد جاء في الحديث بيان معنى الغيبة [[1]].\n<source site="binbaz.org.sa" url="https://binbaz.org.sa/fatwas/1">معنى الغيبة</source>\nولا يجوز الاغتياب بحال.';
@@ -110,8 +113,8 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href + '?hadithb
       outSourced.notCovered === true && L.deliveredCarriesSource(outSourced.text) === true, JSON.stringify({ notCovered: outSourced.notCovered, text: outSourced.text.slice(0, 60) }));
     ok('B-6a ...so the C3 sentence is NOT appended to it',
       L.shouldAppendC3NotCovered({ ...outSourced, streamedThisTurn: false }, '', 0) === false);
-    ok('B-6a ...and over a draft that kept nothing sourced it still is',
-      L.shouldAppendC3NotCovered({ notCovered: true, streamedThisTurn: false, text: 'الحكم جائز.' }, '', 0) === true);
+    ok('B-6a ...and over a draft that kept nothing sourced it still is (BRAIND_A1 off: the seat as it was before ORDER BRAIN-D B1)',
+      a1Off(() => L.shouldAppendC3NotCovered({ notCovered: true, streamedThisTurn: false, text: 'الحكم جائز.' }, '', 0)) === true);
     ok('B-6a deliveredCarriesSource reads a [[n]], a card and an empty text',
       L.deliveredCarriesSource('حكم [[2]].') === true && L.deliveredCarriesSource('<source site="x" url="y">t</source>') === true
       && L.deliveredCarriesSource('حكم بلا مصدر.') === false && L.deliveredCarriesSource('') === false);
@@ -134,7 +137,7 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href + '?hadithb
     const mC3 = await twin((s) => s.replace("    && !deliveredCarriesSource(out && out.text)\n", ''), 'c3');
     ok('B-6 MUTANT C3 seam applied and loaded', mC3.changed && mC3.mod, mC3.error);
     ok('B-6 MUTANT KILLED: without the test the sentence is appended under a sourced answer again',
-      !!mC3.mod && mC3.mod.shouldAppendC3NotCovered({ ...outSourced, streamedThisTurn: false }, '', 0) === true, mC3.error);
+      !!mC3.mod && a1Off(() => mC3.mod.shouldAppendC3NotCovered({ ...outSourced, streamedThisTurn: false }, '', 0)) === true, mC3.error);
   }
 
 

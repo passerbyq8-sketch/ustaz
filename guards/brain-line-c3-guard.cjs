@@ -74,7 +74,10 @@ const ADAB = 'ومن حسن الخلق أن تبدأ أخاك بالسلام.';
       const noCover = { notCovered: true, streamedThisTurn: false };
       const role = { role: 'removed_person' };
       ok('a general not-covered answer keeps the C3 fallback without a card', c3(noCover, null, 0));
-      ok('a general not-covered answer keeps the prior C3 fallback even with a visible card', c3(noCover, null, 1));
+      // ORDER BRAIN-D B1, rule A1 (2026-12-04): the fixed sentence is never appended to a turn that released a card. The prior
+      // behaviour is the seat with the rule's server setting off; both are pinned (guards/braind-b1-guard.cjs holds the rule).
+      const a1Off = (fn) => { const was = process.env.BRAIND_A1; process.env.BRAIND_A1 = 'off'; try { return fn(); } finally { if (was === undefined) delete process.env.BRAIND_A1; else process.env.BRAIND_A1 = was; } };
+      ok('a general not-covered answer with a visible card: no C3 sentence under a card (BRAIND-D B1 A1); the prior fallback with BRAIND_A1=off', !c3(noCover, null, 1) && a1Off(() => c3(noCover, null, 1)));
       ok('a removed-person answer with a visible card does not append the C3 sentence', !c3(noCover, role, 1));
       ok('a removed-person answer without a visible card keeps the C3 fallback', c3(noCover, role, 0));
       ok('covered or streamed answers do not append the C3 sentence', !c3({ notCovered: false, streamedThisTurn: false }, null, 0)

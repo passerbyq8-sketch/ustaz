@@ -50,6 +50,95 @@ const Q_WITR = 'ما حكم صلاة الوتر على الراحلة في ال�
 
 const RULES = {};
 
+// ---- A1: no absence statement the turn's own evidence contradicts; no fixed "I did not find" under content or a card --------
+RULES.A1 = async ({ B1, BW, UNITS, LOOP, CL }) => {
+  const names = UNITS.schoolsNamed;
+  const absent = UNITS.statesSchoolAbsence;
+  const hanafiLine = CL.ledgerSchoolSentence(LABEL.hanafi);
+  const shafiiLine = CL.ledgerSchoolSentence(LABEL.shafii);
+  // 1. the reading of the evidence, on its own
+  const hanafiOwn = { ...ownRow('hanafi', 'ولا يجوز المسح على العمامة لأنه لا حرج في نزعها.'), ref: 2 };
+  const enc = { ...encRow('ذهب المالكية والشافعية والحنفية إلى أنه لا يجزئ المسح على العمامة وحدها.'), ref: 1 };
+  const turnOf = (rows, heldUnits = []) => ({ rows, heldUnits, namesSchools: names, statesAbsence: absent });
+  ok('A1 the school\'s own book pinned contradicts "no text was found for it"', B1.absenceRefuted('hanafi', turnOf([enc, hanafiOwn])) === true);
+  ok('A1 a row that only NAMES the school does not (the measured true absence: a name on a neighbouring matter)', B1.absenceRefuted('hanafi', turnOf([enc])) === false);
+  ok('A1 ...but a unit about the school drafted on that row and held does',
+    B1.absenceRefuted('hanafi', turnOf([enc], [{ reason: 'unsupported_group', text: 'ذهب الحنفية إلى المنع [[1]].', refs: [1] }])) === true);
+  ok('A1 a held unit that itself says nothing was found is not a drafted position',
+    B1.absenceRefuted('hanafi', turnOf([enc], [{ reason: 'uncited_attribution', text: 'لم أقف على نص للحنفية في هذه المسألة [[1]].', refs: [1] }])) === false);
+  ok('A1 a unit held as a repeat, or drafted on no row for the school, is not one either',
+    B1.absenceRefuted('hanafi', turnOf([enc], [{ reason: 'repeat', text: 'ذهب الحنفية إلى المنع [[1]].', refs: [1] }])) === false
+    && B1.absenceRefuted('hanbali', turnOf([enc], [{ reason: 'unsupported_group', text: 'ذهب الحنابلة إلى الجواز [[1]].', refs: [1] }])) === false);
+  ok('A1 another school\'s book proves nothing about this one', B1.absenceRefuted('maliki', turnOf([hanafiOwn])) === false);
+  ok('A1 the ledger\'s sentence is read back to its school', B1.ledgerSchoolOf(hanafiLine, [{ key: 'hanafi', label: LABEL.hanafi }, { key: 'shafii', label: LABEL.shafii }], CL.ledgerSchoolSentence) === 'hanafi'
+    && B1.ledgerSchoolOf('جملة أخرى.', [{ key: 'hanafi', label: LABEL.hanafi }], CL.ledgerSchoolSentence) === '');
+
+  // 2. whole turns: the ledger's line, both ways
+  const others = 'ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها [[1]].\n\nوذهب الحنابلة إلى جواز المسح عليها بشروط [[1]].';
+  const rowsOwn = [encRow('ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط.'),
+    ownRow('hanafi', 'ولا يجوز المسح على العمامة والقلنسوة لأنه لا حرج في نزعهما.')];
+  const on = await driveTurn({ question: Q_TURBAN, rows: rowsOwn, writer: others });
+  const off = await driveTurn({ question: Q_TURBAN, rows: rowsOwn, writer: others, env: { BRAIND_A1: 'off' } });
+  ok('A1 turn: the school\'s own book is pinned and nothing was written of it -> the server does not say "no text was found"',
+    on.net.fetch === 0 && !on.text.includes(hanafiLine) && on.released.length === 2, on.text);
+  ok('A1 turn: ...with BRAIND_A1=off the line is written as before the batch', off.text.includes(hanafiLine) && off.text.startsWith(on.text.trimEnd().slice(0, 40)), off.text);
+  const lead = 'تفصيل أقوال المذاهب الأربعة في المسح على العمامة: ذهب الحنفية إلى أنه لا يجوز المسح على العمامة [[2]].\n\n';
+  const drafted = await driveTurn({ question: Q_TURBAN, rows: rowsOwn, writer: lead + others });
+  const draftedOff = await driveTurn({ question: Q_TURBAN, rows: rowsOwn, writer: lead + others, env: { BRAIND_A1: 'off' } });
+  ok('A1 turn: the measured shape -- the school\'s unit rode a lead-in about all four and was held -> still no "no text was found"',
+    drafted.held.length === 1 && drafted.held[0].statusReason === 'heldUnsupportedGroup' && !drafted.text.includes(hanafiLine), JSON.stringify(drafted.held.map((u) => u.statusReason)) + ' ' + drafted.text);
+  ok('A1 turn: ...and off, the line comes back', draftedOff.text.includes(hanafiLine));
+  // the honest absence stays (the order, section 3): no row for the school, or only a name in a row
+  const rowsNone = [rowsOwn[0]];
+  const honest = await driveTurn({ question: Q_TURBAN, rows: rowsNone, writer: others });
+  ok('A1 turn: the stores hold nothing for the school -> the one honest line stays', honest.text.includes(hanafiLine) && honest.text.split(hanafiLine).length === 2, honest.text);
+  const rowsNamed = [encRow('ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط، وأما الحنفية فقد ذكروا مسألة المسح على الجبيرة.')];
+  const named = await driveTurn({ question: Q_TURBAN, rows: rowsNamed, writer: others });
+  ok('A1 turn: a row that names the school on another matter is not evidence -> the honest line stays', named.text.includes(hanafiLine), named.text);
+  // an unseen similar question: another subject, another school
+  const witrRows = [encRow('ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر، وذهب الحنفية إلى أنه لا يجوز إلا من عذر.', 'ENC-B1-2'),
+    ownRow('shafii', 'ويجوز الوتر على الراحلة في السفر لأنه نفل كغيره من النوافل.', 3)];
+  const witrText = 'ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر [[1]].\n\nوذهب الحنفية إلى أنه لا يجوز إلا من عذر [[1]].';
+  const witr = await driveTurn({ question: Q_WITR, rows: witrRows, writer: witrText });
+  const witrOff = await driveTurn({ question: Q_WITR, rows: witrRows, writer: witrText, env: { BRAIND_A1: 'off' } });
+  ok('A1 turn: the same on an unseen sibling (another matter, another school)', !witr.text.includes(shafiiLine) && witrOff.text.includes(shafiiLine), witr.text);
+
+  // 2b. the ledger's hadith lines (who graded it): asked of the ledger itself with the held drafts read as said
+  const Q_GRADE = 'ما درجة حديث «طلب العلم فريضة على كل مسلم»؟ ومن صححه؟';
+  const gradeRows = [{ kind: 'lib_book', subjectId: 'ZZ-B1-1', bookTitle: 'كتاب في تخريج الأحاديث', title: 'كتاب في تخريج الأحاديث', author: 'مؤلف الكتاب', locator: 'ج1 ص10',
+    text: 'حديث «طلب العلم فريضة على كل مسلم» رواه ابن ماجه عن أنس بن مالك، وصححه الألباني بمجموع طرقه.' }];
+  const collected = 'الحديث رواه ابن ماجه عن أنس بن مالك [[1]].';
+  const gradedHeld = collected + '\n\nوقال الحنابلة: هو صحيح، صححه الألباني بمجموع طرقه [[1]].';
+  const grade = await driveTurn({ question: Q_GRADE, rows: gradeRows, writer: gradedHeld });
+  const gradeOff = await driveTurn({ question: Q_GRADE, rows: gradeRows, writer: gradedHeld, env: { BRAIND_A1: 'off' } });
+  ok('A1 turn: the unit that names who graded the hadith was drafted on a pinned row and held -> "I did not find who graded it" is not written',
+    grade.held.length === 1 && !grade.text.includes(CL.LEDGER_GRADER_SENTENCE), JSON.stringify(grade.held.map((u) => u.statusReason)) + ' ' + grade.text);
+  ok('A1 turn: ...and off, the line is written as before the batch', gradeOff.text.includes(CL.LEDGER_GRADER_SENTENCE));
+  const ungraded = await driveTurn({ question: Q_GRADE, rows: gradeRows, writer: collected });
+  ok('A1 turn: nothing was drafted about the grade -> the honest line stays', ungraded.held.length === 0 && ungraded.text.includes(CL.LEDGER_GRADER_SENTENCE), ungraded.text);
+
+  // 3. the fixed sentence of the whole question, on both routes
+  ok('A1 answer content: a card is content; a sentence of three words is; a heading, a name or a suggestions block is not',
+    B1.answerContentLeft('<book author="x">t</book>') === true && B1.answerContentLeft('هذا جواب من ثلاث كلمات وأكثر.') === true
+    && B1.answerContentLeft('## عنوان فقط') === false && B1.answerContentLeft('**عنوان**') === false && B1.answerContentLeft('الحكم جائز.') === false
+    && B1.answerContentLeft('<suggestions>\n- كيف أصلي الوتر في السفر؟\n</suggestions>') === false && B1.answerContentLeft('') === false);
+  const c3 = LOOP.shouldAppendC3NotCovered;
+  const left = { notCovered: true, streamedThisTurn: false, text: 'هذا ما بقي من الجواب بعد حذف الأحكام غير المسندذ.\nوفيه أكثر من سطر.' };
+  ok('A1 older route: answer content stays -> the fixed sentence is not appended under it', c3(left, null, 0) === false);
+  ok('A1 older route: a card went out -> not appended either', c3({ notCovered: true, streamedThisTurn: false, text: '' }, null, 2) === false);
+  ok('A1 older route: nothing was given to the reader -> the sentence, as before', c3({ notCovered: true, streamedThisTurn: false, text: '' }, null, 0) === true);
+  ok('A1 older route: with BRAIND_A1=off both are appended as before the batch',
+    withEnv('BRAIND_A1', 'off', () => c3(left, null, 0)) === true && withEnv('BRAIND_A1', 'off', () => c3({ notCovered: true, streamedThisTurn: false, text: '' }, null, 2)) === true);
+  const bw = read('lib/before-writing-v2.js');
+  ok('A1 new route: the fixed sentence is refused under answer content or a card, behind the switch',
+    /notCoveredMayFollow\(String\(wire\.sent \|\| ''\)\)\s*\n\s*&& !\(b1RuleOn\('A1', env\) && answerContentLeft\(String\(wire\.sent \|\| ''\)\)\)\) \{/.test(bw));
+  ok('A1 new route: both ledger loops and the part sentence ask the turn\'s evidence first',
+    (bw.match(/if \(ledgerRefuted\(sentence\)\) continue; \/\/ ORDER BRAIN-D B1, rule A1/g) || []).length === 2
+    && bw.includes('      if (partDraftedOnRow(i)) return; // ORDER BRAIN-D B1, rule A1'));
+  ok('A1 the mutant seam of the second ledger loop is byte-identical',
+    bw.includes("  for (const sentence of completionLedger({ question, released: String(wire.sent || ''), aboveText: directBlock, leadLine: gradeHeadLine })) {\n    if (ledgerRefuted(sentence)) continue;"));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
