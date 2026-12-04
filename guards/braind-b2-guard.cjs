@@ -685,11 +685,94 @@ RULES.P1C = async ({ BW, RP, FF }) => {
     && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar' });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
 };
 
+// ---- rule P3B: the brief circle decides whose stored fatwa speaks in the brief tier -----------------------------------------------
+// STAND-INS: the stored fatwas, the judge's words and the writer's words are hand-written. The collections named are rows of the
+// roster (lib/fatwa-contract.js); the texts under their names are the guard's, not theirs.
+RULES.P3B = async ({ BW, RP, FF, FC }) => {
+  const Q = 'ما حكم استعمال السواك للصائم بعد الزوال؟';
+  const READING = matterReading(RP, Q, { matter: 'السواك للصائم بعد الزوال', asks: 'ruling' });
+  const fatwa = (n, scholarId, publisher, answer) => {
+    const url = 'https://offline.invalid/b2/p3b-' + n;
+    const title = 'حكم السواك للصائم بعد الزوال';
+    const question = 'ما حكم السواك للصائم بعد الزوال؟';
+    const record = FF.buildFatwaRecord({ id: 'b2-guard-p3b-' + n, sourceKind: 'corpus', title, url, publisher, question, answer, ...(scholarId ? { scholarId } : {}) });
+    return { kind: 'fatwa', title, url, publisher, text: answer, fatwaRecord: record };
+  };
+  const IN = 'السواك للصائم مشروع في أول النهار وآخره على الصحيح من قولي أهل العلم، ولا يكره بعد الزوال، لعموم الأدلة في فضل السواك من غير تقييد بوقت.';
+  const OUT = 'كره بعض أهل العلم السواك للصائم بعد الزوال، والأقرب عندي أنه لا يكره في شيء من النهار، وهذا الذي نفتي به من سألنا عنه.';
+  const UNKNOWN = 'لا حرج على الصائم في السواك بعد الزوال في أظهر القولين، وهو الذي عليه العمل عند كثير من أهل العلم في هذا الزمان.';
+  const ROW_IN = fatwa(1, 'binbaz', 'ابن باز', IN);
+  const ROW_OUT = fatwa(2, 'salmajed', 'سليمان الماجد', OUT);
+  const ROW_ALBANI = fatwa(3, 'mohammad-alalbani', 'الألباني', OUT.replace('عندي', 'عندنا'));
+  const ROW_UNKNOWN = fatwa(4, '', 'موقع لا تعرفه القائمة', UNKNOWN);
+  const WRITER = 'السواك للصائم مشروع في أول النهار وآخره على الصحيح من قولي أهل العلم [[1]].';
+  const drive = async ({ rows, mode = 'brief', env = {}, question = Q, judge = null }) => {
+    const calls = [];
+    const run = await driveTurn({ question, rows, writer: WRITER, reading: question === Q ? READING : null, mode, env: { BRAIND2_P1C: 'off', ...env },
+      ask: async (call) => { calls.push(call); return judge || undefined; } });
+    const judgeUser = String((calls[0] || {}).user || '');
+    return { run, judgeUser, pinned: (run.rows || []).map((r) => r.url), body: JSON.stringify((run.writerBodies || [])[0] || '') };
+  };
+
+  // 1. the data
+  const ids = FC.FATWA_BRIEF_CIRCLE.flatMap((ring) => ring.ids);
+  ok('the circle is data in one place, by collection of the roster: 19 collections, none twice, every one a row of the roster',
+    ids.length === 19 && new Set(ids).size === 19 && ids.every((id) => FC.FATWA_SCHOLARS.some((entry) => entry.id === id)), String(ids.length));
+  ok('its rings stand in the order the ladder reads them: the two at the top, the collective bodies, then the names',
+    JSON.stringify(FC.FATWA_BRIEF_CIRCLE.map((ring) => ring.ring)) === JSON.stringify(['top', 'bodies', 'seniors', 'contemporary', 'youth', 'homeland'])
+    && JSON.stringify(FC.FATWA_BRIEF_CIRCLE[0].ids) === JSON.stringify(['binbaz', 'binothaimeen']) && JSON.stringify(FC.FATWA_BRIEF_CIRCLE[1].ids) === JSON.stringify(['lajna', 'kuwait_eftaa']));
+  ok('al-Munajjid is in the circle; al-Albani and the remaining collections are outside it', FC.briefRingOf('almunajjid') === 4 && FC.briefRingOf('mohammad-alalbani') === -1
+    && ['salmajed', 'meshhoor', 'ferkous', 'aladawy', 'shrajhi', 'walid-alsaeedan'].every((id) => FC.briefRingOf(id) === -1) && FC.briefRingOf('') === -1 && FC.briefRingOf('not-a-collection') === -1
+    && FC.FATWA_SCHOLARS.filter((entry) => FC.briefRingOf(entry.id) < 0).length === 11);
+  ok('a row\'s collection is read from its record, else from the name it is published under; a row the roster does not know has none',
+    FC.fatwaCollectionOf(ROW_OUT) === 'salmajed' && FC.fatwaCollectionOf({ kind: 'fatwa', publisher: 'الموقع الرسمي للشيخ محمد بن صالح العثيمين' }) === 'binothaimeen'
+    && FC.fatwaCollectionOf(ROW_UNKNOWN) === '' && FC.fatwaCollectionOf({ kind: 'lib_book', author: 'الألباني' }) === '' && FC.fatwaCollectionOf(null) === '');
+
+  // 2. the brief tier
+  const off = await drive({ rows: [ROW_IN, ROW_OUT], env: { BRAIND2_P3B: 'off' } });
+  ok('the fixture reaches the fault: with BRAIND2_P3B=off the fatwa from outside the circle is judged, pinned and handed to the writer in the brief tier',
+    off.pinned.length === 2 && off.judgeUser.includes(OUT.slice(0, 40)) && off.body.includes(OUT.slice(0, 40)));
+  const brief = await drive({ rows: [ROW_IN, ROW_OUT] });
+  ok('brief: the judge is not shown a stored fatwa of a collection outside the circle', !brief.judgeUser.includes(OUT.slice(0, 40)) && brief.judgeUser.includes(IN.slice(0, 40)));
+  ok('brief: it is not pinned and the writer cannot quote it; the circle\'s fatwa is pinned as before', brief.pinned.length === 1 && brief.pinned[0] === ROW_IN.url && !brief.body.includes(OUT.slice(0, 40)), brief.pinned.join(' | '));
+  ok('brief: the turn counts what the circle turned away', brief.run.telemetry.briefOutsideCircle === 1 && off.run.telemetry.briefOutsideCircle === undefined);
+  const lead = await drive({ rows: [ROW_OUT, ROW_IN], judge: JSON.stringify({ d: { 1: 2 }, q: { 1: 'same' } }) });
+  ok('brief: a fatwa from outside the circle does not open the answer, whatever the judge says of the candidate in its place',
+    !lead.run.text.includes(OUT.slice(0, 40)) && !lead.run.text.includes('سليمان الماجد'), oneLine(lead.run.text).slice(0, 200));
+  const albani = await drive({ rows: [ROW_IN, ROW_ALBANI] });
+  ok('brief: al-Albani\'s fiqh fatwa is not a candidate', albani.pinned.length === 1 && albani.pinned[0] === ROW_IN.url);
+  const only = await drive({ rows: [ROW_OUT] });
+  ok('brief: with nothing but a fatwa from outside the circle the turn has no row, and does not answer from it', only.pinned.length === 0 && only.run.writerCalls === 0 && !only.run.text.includes(OUT.slice(0, 40)));
+
+  // 3. what is never taken out
+  const unknown = await drive({ rows: [ROW_IN, ROW_UNKNOWN] });
+  ok('a fatwa whose collection the roster does not know is not said to be outside the circle: it stays', unknown.pinned.length === 2);
+  const named = await drive({ rows: [ROW_IN, ROW_ALBANI], question: 'ما قول الشيخ ناصر الدين الألباني في السواك للصائم بعد الزوال؟' });
+  ok('a scholar the reader asked for by name answers in every tier: his fatwa stays in the brief tier', named.pinned.length === 2 && named.pinned.includes(ROW_ALBANI.url), named.pinned.join(' | '));
+  const book = { kind: 'lib_book', subjectId: 'ZZ-B2-P3B', bookTitle: 'كتاب من كتب الألباني', title: 'كتاب من كتب الألباني', author: 'محمد ناصر الدين الألباني', locator: 'ج1 ص20', text: 'والسواك للصائم سنة في كل وقت، ولا دليل على كراهته بعد الزوال.' };
+  const withBook = await drive({ rows: [ROW_IN, book] });
+  ok('the rule reads stored fatwas only: a book row is not taken out, whoever wrote it', (withBook.run.rows || []).length === 2);
+
+  // 4. the other tiers
+  for (const mode of ['deep', 'scholar']) {
+    const run = await drive({ rows: [ROW_IN, ROW_OUT, ROW_ALBANI], mode });
+    ok(mode + ': every collection answers, as before -- the fatwas from outside the circle are judged and pinned', run.pinned.length === 3 && run.judgeUser.includes(OUT.slice(0, 40)) && run.run.telemetry.briefOutsideCircle === undefined, run.pinned.join(' | '));
+  }
+
+  // 5. the seats
+  const src = read('lib/before-writing-v2.js');
+  ok('the rule sits behind its own switch, in the brief tier only, before the candidates are listed -- so the judge, the pin, the direct exit and the hand-over all read the circle\'s rows',
+    count(src, "if (mode !== 'deep' && mode !== 'scholar' && b2RuleOn('P3B', env)) {") === 1
+    && src.indexOf("b2RuleOn('P3B', env)") < src.indexOf('// Candidate order: fatwa, encyclopedia, library (general, comparative, madhhab), lessons.')
+    && src.indexOf('// Candidate order: fatwa, encyclopedia, library (general, comparative, madhhab), lessons.') < src.lastIndexOf('handOverOf(gathered)'));
+  ok('the takhrij ladder is not read by the rule: the graders of narrations stand in every tier', !read('lib/takhrij-ladder.js').includes('BRIEF_CIRCLE') && !read('lib/takhrij.js').includes('briefRingOf'));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
     B2: await esm('lib/braind-b2.js'), B1: await esm('lib/braind-b1.js'), BW: await esm('lib/before-writing-v2.js'), UNITS: await esm('lib/bw2-units.js'),
-    TK: await esm('lib/takhrij.js'), LAD: await esm('lib/takhrij-ladder.js'), RP: await esm('lib/request-plan.js'), REV: await esm('lib/output-reviewer.js'), FF: await esm('lib/full-fatwa.js'),
+    TK: await esm('lib/takhrij.js'), LAD: await esm('lib/takhrij-ladder.js'), RP: await esm('lib/request-plan.js'), REV: await esm('lib/output-reviewer.js'), FF: await esm('lib/full-fatwa.js'), FC: await esm('lib/fatwa-contract.js'),
   };
   const { B2, B1 } = mods;
   console.log('-- 0. the switches');

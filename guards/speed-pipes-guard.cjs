@@ -14,6 +14,7 @@
 process.env.BRAIND2_P1A = 'off'; // rule P1A: the judge's instructions and output budget are batch 1's
 process.env.BRAIND2_P1B = 'off'; // rule P1B: a fatwa the judge marked as the direct match opens the answer on that mark, as in batch 1
 process.env.BRAIND2_P1C = 'off'; // rule P1C: the stored fatwa that opens the answer shows the excerpt of batch 1, with no added call
+process.env.BRAIND2_P3B = 'off'; // rule P3B: the fixtures of 3.4d open a brief answer with a stored fatwa of a collection outside the brief circle
 const { citationDiagnostic, sawLicence } = require('./citation-diagnostic.cjs');
 
 const path = require('path');

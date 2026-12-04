@@ -3169,7 +3169,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const out = await mod.runBw2Turn({ question: Q5_D2II, messages: [{ role: 'user', content: Q5_D2II }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
           providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: 'on', libToken: 'guard-token', lessonsToken: '', onLessonRows: null, takhrijWired: false,
           cards: { buildSourceTag: ASK.buildSourceTag, buildBookTag: ASK.buildBookTag, encyclopediaCards: true, max: 3 }, wire, requestStartedAt: Date.now(),
-          env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, runtime: 'STORED_FIQH', continueWhenNotCovered: true, deps });
+          env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', BRAIND2_P3B: 'off' /* ORDER BRAIN-D B2, rule P3B: rows 1 and 2 are fatwas of collections outside the brief circle; the marks count them */ }, runtime: 'STORED_FIQH', continueWhenNotCovered: true, deps });
         const text = deltasOf(framesOf(target)).join('');
         return { out, text, line: text.includes(LINE_D2II), bookCard: text.includes('<book ') };
       };
