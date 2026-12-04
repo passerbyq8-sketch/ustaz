@@ -37,7 +37,7 @@ const RULES = {};
 // lookup with one hand-written chain of transmission in a book of the takhrij ladder (or with nothing).
 RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
   const M = 'من نفس عن مؤمن كربة من كرب الدنيا نفس الله عنه كربة من كرب يوم القيامة';
-  const M2 = 'من صام رمضان ثم أتبعه ستا من شوال كان كصيام الدهر';
+  const M2 = '\u0645\u0646 \u0633\u0644\u0643 \u0637\u0631\u064a\u0642\u0627 \u064a\u0644\u062a\u0645\u0633 \u0641\u064a\u0647 \u0639\u0644\u0645\u0627 \u0633\u0647\u0644 \u0627\u0644\u0644\u0647 \u0644\u0647 \u0628\u0647 \u0637\u0631\u064a\u0642\u0627 \u0625\u0644\u0649 \u0627\u0644\u062c\u0646\u0629';
   const fatwa = (text, n) => ({ kind: 'fatwa', title: 'فضل تفريج الكرب', url: 'https://offline.invalid/b2/p0a-' + n, publisher: 'جهة الفتوى', text });
   const ROW_PLAIN = 'تفريج الكرب عن المسلمين من أجل القربات، وقد قال النبي صلى الله عليه وسلم: «' + M + '»، فليحرص المسلم على ذلك.';
   const ROW_CREDIT = 'تفريج الكرب عن المسلمين من أجل القربات، وقد قال النبي صلى الله عليه وسلم: «' + M + '» رواه مسلم، فليحرص المسلم على ذلك.';
@@ -141,7 +141,7 @@ RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
     ['a quotation under the library\'s short-quote floor', 'قال النبي صلى الله عليه وسلم: «الدين النصيحة».', 0],
     ['a verse is no narration', 'قال الله لنبيه صلى الله عليه وسلم: ﴿خذ العفو وأمر بالعرف وأعرض عن الجاهلين﴾ وإن هذا من الجاهلين.', 0],
     ['a Companion\'s saying is not ascribed to the Prophet', 'قال ابن عباس رضي الله عنهما: «الوضوء مما يخرج وليس مما يدخل في الجوف».', 0],
-    ['a sentence with no narration', 'ذهب جمهور الفقهاء إلى استحباب صيام ست من شوال.', 0],
+    ['a sentence with no narration', 'ذهب جمهور الفقهاء إلى استحباب \u0635\u064a\u0627\u0645 \u0627\u0644\u0623\u064a\u0627\u0645 \u0627\u0644\u0628\u064a\u0636.', 0],
   ];
   const bareBad = BARE.filter(([, unit, want]) => UNITS.bareNarrationsOf(unit, '').length !== want).map(([id, unit]) => id + ' -> ' + UNITS.bareNarrationsOf(unit, '').length);
   ok('a narration left with no collector is read in the unit, outside its quotations (' + BARE.length + ' hand-written units)', bareBad.length === 0, bareBad.join(' ; '));
@@ -362,8 +362,8 @@ RULES.P0D = async ({ B2, UNITS, TK, LAD }) => {
     ['two graders', 'ضعفه البيهقي، وحسنه الترمذي.', '', 'ضعفه البيهقي + حسنه الترمذي'],
     ['a group owns no grade', 'وقد صححه العلماء وتلقوه بالقبول.', '', ''],
     ['a grade with no owner', 'وهذا الحديث صحيح مشهور.', '', ''],
-    ['the row quotes another narration and not the asked one', 'وأما حديث «من صام رمضان ثم أتبعه ستا من شوال كان كصيام الدهر» فقد ضعفه بعضهم وصححه الألباني.', MATN2, ''],
-    ['the claim beside the asked narration', 'حديث «' + MATN2 + '» صححه الألباني. وأما حديث «من صام رمضان ثم أتبعه ستا من شوال كان كصيام الدهر» فضعفه الدارقطني.', MATN2, 'صححه الألباني'],
+    ['the row quotes another narration and not the asked one', 'وأما حديث «\u0645\u0646 \u0633\u0644\u0643 \u0637\u0631\u064a\u0642\u0627 \u064a\u0644\u062a\u0645\u0633 \u0641\u064a\u0647 \u0639\u0644\u0645\u0627 \u0633\u0647\u0644 \u0627\u0644\u0644\u0647 \u0644\u0647 \u0628\u0647 \u0637\u0631\u064a\u0642\u0627 \u0625\u0644\u0649 \u0627\u0644\u062c\u0646\u0629» فقد ضعفه بعضهم وصححه الألباني.', MATN2, ''],
+    ['the claim beside the asked narration', 'حديث «' + MATN2 + '» صححه الألباني. وأما حديث «\u0645\u0646 \u0633\u0644\u0643 \u0637\u0631\u064a\u0642\u0627 \u064a\u0644\u062a\u0645\u0633 \u0641\u064a\u0647 \u0639\u0644\u0645\u0627 \u0633\u0647\u0644 \u0627\u0644\u0644\u0647 \u0644\u0647 \u0628\u0647 \u0637\u0631\u064a\u0642\u0627 \u0625\u0644\u0649 \u0627\u0644\u062c\u0646\u0629» فضعفه الدارقطني.', MATN2, 'صححه الألباني'],
   ];
   const readBad = READ.filter(([, text, asked, want]) => claims(text, asked) !== want).map(([id, text, asked]) => id + ' -> ' + claims(text, asked));
   ok('a row\'s grade is read with its owner, beside the asked narration (' + READ.length + ' hand-written rows)', readBad.length === 0, readBad.join(' ; '));
@@ -444,7 +444,7 @@ RULES.P1 = async ({ B2, RP }) => {
   ok('a limit that is not the reader\'s own words is not handed on (a school the reader never named); the others stay', !!r2 && JSON.stringify(r2.parts[0].limits) === JSON.stringify([{ kind: 'time', text: 'في موسم الحج' }]), JSON.stringify(r2 && r2.parts[0].limits));
   const r3 = readingOfPart({ matter: 'لقطة الحرم', limits: [{ k: 'school', t: 'عند الحنابلة' }], asks: 'ruling' });
   ok('...and a part left with no limit has no limits key', !!r3 && !('limits' in r3.parts[0]));
-  ok('the matter is the reading\'s own wording: it is handed on though the reader wrote none of its words', !!readingOfPart({ matter: 'الضالة', asks: 'ruling' }) && readingOfPart({ matter: 'الضالة', asks: 'ruling' }).parts[0].matter === 'الضالة');
+  ok('the matter is the reading\'s own wording: it is handed on though the reader wrote none of its words', !!readingOfPart({ matter: '\u0625\u062d\u064a\u0627\u0621 \u0627\u0644\u0645\u0648\u0627\u062a', asks: 'ruling' }) && readingOfPart({ matter: '\u0625\u062d\u064a\u0627\u0621 \u0627\u0644\u0645\u0648\u0627\u062a', asks: 'ruling' }).parts[0].matter === '\u0625\u062d\u064a\u0627\u0621 \u0627\u0644\u0645\u0648\u0627\u062a');
   const rOld = readingOfPart({});
   ok('a reading of batch 1\'s shape is the reading it was', !!rOld && !('matter' in rOld.parts[0]) && !('limits' in rOld.parts[0]) && !('asks' in rOld.parts[0]));
 
