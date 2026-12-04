@@ -130,3 +130,22 @@ export const R2E_TURN = { q: 'ما حكم أجرة السمسار؟', part: { ma
 // the bench's OWN list of the workshop's labels (the same for every tree): the names the instructions of the tree at the end of
 // batch 2 use for what the writer is shown. Each is a name no reader was ever given.
 export const WORKSHOP_LABELS = ['الكتاب المقارن', 'الفتوى المعروضة', 'النصوص المثبتة', 'النص المثبت', 'نموذج القراءة', 'قراءة الباحث للنصوص'];
+
+// ---- rule R2B: the stored fatwa that opens a detailed or scholar answer -------------------------------------------------------------
+// One stored fatwa whose answer opens with remarks, states the ruling in its middle and closes with advice (longer than the brief
+// block's budget), and one more row. `span` = the stretch that answers; `reply` = the two ends the stand-in reader model names.
+const WAQF_OPENING = 'الحمد لله والصلاة والسلام على رسول الله. هذه المسألة مما يكثر السؤال عنه في هذا الزمان، وقد تكلم فيها أهل العلم قديما وحديثا، وبسطوا القول فيها في كتب الفقه في باب الوقف، ونحن نذكر ما يظهر لنا فيها باختصار.';
+const WAQF_SPAN = 'الوقف على النفس صحيح على الراجح من قولي أهل العلم، فيجوز للإنسان أن يقف داره أو أرضه على نفسه مدة حياته ثم على أولاده من بعده أو على جهة بر لا تنقطع، ويكون له الانتفاع بغلتها ما دام حيا.';
+const WAQF_CLOSING = 'والواجب على من أراد الوقف أن يكتب وثيقته عند الجهة المختصة وأن يشهد عليها عدلين حفظا للحقوق وقطعا للنزاع بين الورثة من بعده، وأن يبين مصرف الوقف بيانا لا لبس فيه، وأن يختار له ناظرا أمينا يقوم عليه، وأن يتقي الله في ورثته فلا يقصد بالوقف حرمان بعضهم مما فرض الله لهم. وبالله التوفيق.';
+export const R2B_FIXTURE = {
+  id: 'a-stored-fatwa-opens-the-answer',
+  q: 'ما حكم الوقف على النفس؟', part: { matter: 'الوقف على النفس', asks: 'ruling' },
+  title: 'حكم الوقف على النفس', question: 'ما حكم الوقف على النفس؟',
+  rows: [
+    { scholarId: 'binbaz', publisher: 'ابن باز', url: 'https://binbaz.org.sa/fatwas/r2b-stand-in', answer: WAQF_OPENING + ' ' + WAQF_SPAN + ' ' + WAQF_CLOSING }, // (a stand-in address on the collection's own site: never fetched)
+    enc('وقف', 44, 'اختلف الفقهاء في الوقف على النفس: فذهب أبو يوسف من الحنفية والحنابلة في رواية إلى صحة الوقف على النفس، وذهب المالكية والشافعية إلى أنه لا يصح الوقف على النفس.'),
+  ],
+  judge: { d: { 1: 2, 2: 1 }, m: { 1: 'w', 2: 'w' }, q: { 1: 'same' } },
+  span: WAQF_SPAN, reply: { from: 'الوقف على النفس صحيح على الراجح', to: 'الانتفاع بغلتها ما دام حيا' },
+  writer: 'أفتى ابن باز بصحة الوقف على النفس، فللإنسان أن يقف داره على نفسه مدة حياته ثم على أولاده من بعده [[1]].',
+};

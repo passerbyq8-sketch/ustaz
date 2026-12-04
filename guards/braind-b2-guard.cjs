@@ -660,10 +660,14 @@ RULES.P1C = async ({ BW, RP, FF }) => {
     const run = await drive({ span });
     ok(name + ': no stretch was verified, so the fatwa does not open the answer', run.direct === false && ['failed', 'refused'].includes(run.run.telemetry.leadSpan) && run.pinned === 1, String(run.run.telemetry.leadSpan));
   }
-  const deep = await drive({ span: JSON.stringify({ from: FROM, to: TO }), mode: 'deep' });
-  const deepNone = await drive({ span: JSON.stringify({ none: true }), mode: 'deep' });
-  ok('the detailed tier shows the whole stored text as before, and only when a stretch of it answers', deep.direct === true && deep.run.text.includes(FF.serverOwnedBlock(record, [], { band: 'adult', brief: false }))
-    && deepNone.direct === false);
+  // (ORDER BRAIN-D B2R2, rule R2B, the owner's decision 1 of 4 December: the detailed and scholar tiers now show the stretch as the
+  // brief tier does; what this batch built is what the turn does with BRAIND2_R2B=off, and it is checked there. Round 2's own
+  // gate, braindb2r2, holds the new behaviour.)
+  const deep = await drive({ span: JSON.stringify({ from: FROM, to: TO }), mode: 'deep', env: { BRAIND2_R2B: 'off' } });
+  const deepNone = await drive({ span: JSON.stringify({ none: true }), mode: 'deep', env: { BRAIND2_R2B: 'off' } });
+  const deepNoneR2 = await drive({ span: JSON.stringify({ none: true }), mode: 'deep' });
+  ok('the detailed tier (as this batch left it: BRAIND2_R2B=off) shows the whole stored text as before, and only when a stretch of it answers', deep.direct === true && deep.run.text.includes(FF.serverOwnedBlock(record, [], { band: 'adult', brief: false }))
+    && deepNone.direct === false && deepNoneR2.direct === false);
 
   // the finding, alone
   const span = (from, to) => FF.leadSpanOf(record, from, to);
@@ -681,8 +685,9 @@ RULES.P1C = async ({ BW, RP, FF }) => {
   const src = read('lib/before-writing-v2.js');
   ok('the rule sits behind its own switch, and the block is handed the stretch only when one was verified',
     count(src, "if (directRow && b2RuleOn('P1C', env)) {") === 1 && count(src, "if (chosen.outcome === 'span') leadExcerpt = chosen.text; else directRow = null;") === 1
-    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar', excerpt: leadExcerpt })") === 1
-    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar' });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
+    // (ORDER BRAIN-D B2R2, rule R2B: the two lines now read `briefBlock` -- the brief tier, or the detailed and scholar tiers by that rule)
+    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock, excerpt: leadExcerpt })") === 1
+    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
 };
 
 // ---- rule P3B: the brief circle decides whose stored fatwa speaks in the brief tier -----------------------------------------------

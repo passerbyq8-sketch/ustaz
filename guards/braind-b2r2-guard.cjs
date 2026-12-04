@@ -45,7 +45,7 @@ const readingOf = (q, part, kase) => {
 const rowOf = (f, spec, n) => {
   if (spec.kind) return { ...spec };
   if (spec.encyclopedia) return { kind: 'encyclopedia', title: spec.term, publisher: 'الموسوعة الفقهية الكويتية', part: spec.part, recordId: 'ENC-R2-GUARD-' + n, text: spec.text };
-  const url = 'https://offline.invalid/r2/guard-' + n;
+  const url = spec.url || 'https://offline.invalid/r2/guard-' + n;
   const record = M.FF.buildFatwaRecord({ id: 'r2-guard-' + n, sourceKind: 'corpus', title: f.title || f.q, url, publisher: spec.publisher, question: f.question || f.q, answer: spec.answer, scholarId: spec.scholarId });
   return { kind: 'fatwa', title: f.title || f.q, url, publisher: spec.publisher, text: spec.answer, fatwaRecord: record };
 };
@@ -126,6 +126,56 @@ RULES.R2A = async ({ B2, BW, FC }) => {
   ok('the rule adds no call and no read: the same calls with it and without it', direct.calls.length === directOff.calls.length && cited.calls.length === citedOff.calls.length && direct.run.net.fetch === 0 && cited.run.net.fetch === 0);
   const src = read('lib/braind-b2.js');
   ok('the rule reads what a name IS, nowhere a collection\'s or a book\'s own name', count(src, "if (b2RuleOn('R2A', env) && s.includes('_')) s = b2FileNameWords(s);") === 1 && !/b2FileNameWords\([^)]*question/u.test(src));
+};
+
+// ---- rule R2B: in the detailed and scholar tiers the stored fatwa that opens the answer is shown as the brief tier shows it ----------
+// The owner's decision of 4 December (22:33), number 1. MEASURED on the preview of batch 2 (two answers): the opening fatwa was
+// printed whole, its broadcast frame included, because the block was asked for with `brief` false in these two tiers, so the
+// stretch rule P1C had chosen was not used. The client's expansion is drawn from the tag alone (app.jsx, read only: it does not
+// read the answer's tier), so the rule is built in lib/ alone.
+RULES.R2B = async ({ B2, BW, FF, FX }) => {
+  const F = FX.R2B_FIXTURE;
+  const OFF = { BRAIND2_R2B: 'off' };
+  const spanAsk = async (call) => (isSpanCall(call) ? JSON.stringify(F.reply) : undefined);
+  const turn = (mode, env) => drive({ ...F, mode }, env, { ask: spanAsk });
+  const outsideExpansion = (text) => String(text).replace(/<fatwafull\b[^>]*>[\s\S]*?<\/fatwafull>/gu, ' ');
+  const behind = (text) => { const m = /<fatwafull matn="([^"]*)"/u.exec(String(text)); return m ? Buffer.from(m[1], 'base64').toString('utf8') : ''; };
+  const shownOf = (text) => (/\n\n[^\n]*:\n([\s\S]*?)\n<fatwafull /u.exec(String(text)) || [])[1] || '';
+  for (const mode of ['deep', 'scholar']) {
+    const on = await turn(mode, {});
+    const off = await turn(mode, OFF);
+    const record = on.rows[0].fatwaRecord;
+    const whole = FF.serverOwnedBlock(record, [], { band: 'adult', brief: false });
+    const ref = (on.run.rows.find((r) => r.url === on.rows[0].url) || {}).ref;
+    ok(mode + ': the stored fatwa opens the answer, and what is shown is the stretch that answers under the brief block\'s head',
+      on.t.directFatwa === true && on.run.text.includes(FF.BRIEF_ANSWER_HEAD) && shownOf(on.run.text).includes(F.span) && !outsideExpansion(on.run.text).includes(whole), oneLine(on.run.text).slice(0, 300));
+    ok(mode + ': the fatwa\'s opening remarks and its closing advice are not printed outside the expansion', !outsideExpansion(on.run.text).includes(F.rows[0].answer.slice(0, 40)) && !outsideExpansion(on.run.text).includes(F.rows[0].answer.slice(-40)));
+    ok(mode + ': the expansion keeps every byte of the fatwa (the whole block, question and answer)', behind(on.run.text) === whole && whole.includes(F.rows[0].answer) && whole.includes(F.question));
+    ok(mode + ': the label of the mufti stands above the writer\'s words as before', on.run.text.includes(BW.BW2_DIRECT_MUFTI + F.rows[0].publisher));
+    ok(mode + ': the writer still receives the fatwa\'s row, and its instruction about the fatwa is the tier\'s -- cited by its owner, not told again, not spoken of as a thing shown',
+      Number.isInteger(ref) && on.inBody(F.rows[0].answer.slice(0, 60)) && on.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)) && !on.inBody(BW.bw2DirectRule(ref)), String(ref));
+    ok(mode + ': a sentence of the writer that cites the fatwa by its owner\'s name is released under the block (the fatwa is not told again)',
+      on.run.units.some((u) => u.status === 'released') && on.run.text.includes('أفتى ابن باز بصحة الوقف على النفس') && on.run.text.indexOf('أفتى ابن باز بصحة') > on.run.text.indexOf(BW.BW2_DIRECT_MUFTI), JSON.stringify((on.run.units || []).map((u) => [u.status, u.statusReason])));
+    ok(mode + ': nothing is added before the first text -- the same calls of the reader model and of the writer as without the rule', on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0);
+    ok(mode + ', BRAIND2_R2B=off: the fatwa is printed whole and the writer is told what batch 2 told it', outsideExpansion(off.run.text).includes(whole) && !off.run.text.includes('<fatwafull ') && off.inBody(BW.bw2DirectRule(ref)) && !off.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)));
+  }
+  {
+    const on = await turn('brief', {});
+    const off = await turn('brief', OFF);
+    ok('the brief tier is what it was, with the rule and without it', on.run.text === off.run.text && on.body === off.body && on.t.directFatwa === true && shownOf(on.run.text).includes(F.span));
+  }
+  const deep = B2.b2DirectTierRule(3, 'deep', 'ابن باز');
+  const scholar = B2.b2DirectTierRule(3, 'scholar', 'ابن باز');
+  ok('the instruction names the fatwa by its mark and its owner, and differs by tier: the adopted ruling in the detailed tier, one view among the views in the scholar tier',
+    deep.includes('[[3]]') && scholar.includes('[[3]]') && deep.includes('ابن باز') && scholar.includes('ابن باز') && deep !== scholar && deep.includes('القولَ المعتمدَ') && scholar.includes('واحدًا من الأقوال'), deep + ' | ' + scholar);
+  ok('no phrase of it speaks of what is on the page (nothing a reader would find wrong if the writer repeated it)',
+    [deep, scholar].every((t) => !/معروض|أعلاه|قبل\s*كلام|المثبت|فوق/u.test(t.normalize('NFKD').replace(/[ً-ْ]/gu, ''))));
+  ok('a fatwa with no owner named is cited without a name, and free text in a name cannot break the instruction',
+    B2.b2DirectTierRule(3, 'deep', '').includes('[[3]]') && !B2.b2DirectTierRule(3, 'deep', '').includes('undefined') && !B2.b2DirectTierRule(3, 'deep', 'اسم «مقتبس» [[9]]\nسطر').includes('[[9]]') && !B2.b2DirectTierRule(3, 'deep', 'اسم\nسطر').includes('\n'));
+  ok('the brief tier has no such instruction', B2.b2DirectTierRule(3, 'brief', 'ابن باز') === '' && B2.b2DirectTierRule(0, 'deep', 'ابن باز') === '');
+  const src = read('lib/before-writing-v2.js');
+  ok('the block is asked for in the brief shape by the tier or by the rule, at the one seat that writes it',
+    count(src, "const briefBlock = bw2BriefTier(mode) || b2RuleOn('R2B', env);") === 1 && count(src, 'brief: briefBlock') === 2 && count(src, "brief: mode !== 'deep' && mode !== 'scholar'") === 0);
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------
