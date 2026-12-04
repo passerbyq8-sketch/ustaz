@@ -363,7 +363,7 @@ KUNUZ-WORKER build A 2026-12-01 (side/kunuz-worker-20261201, order EZIK-ORDER-KU
 
 BRAIN-D B1 2026-12-04 (side/braind1-20261204, order EZIK-ORDER-BRAIN-D-B1-2026-12-04, the first repair batch of the answer path): one gate joined -- `braindb1` (guards/braind-b1-guard.cjs: one block per rule of the batch, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn) -- 292 -> 293. CURRENT_RECON moves by one with it.
 
-BRAIN-D B2 2026-12-04 (side/braind2-20261204, order EZIK-ORDER-BRAIN-D-B2-2026-12-04, the second repair batch of the answer path): one gate joined -- `braindb2` (guards/braind-b2-guard.cjs: one block per rule of the batch, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn with hand-written stand-ins for the reading model, the judge, the writer and the library) -- 293 -> 294. CURRENT_RECON does not move with it (measured: 386 before and after).
+BRAIN-D B2 2026-12-04 (side/braind2-20261204, order EZIK-ORDER-BRAIN-D-B2-2026-12-04, the second repair batch of the answer path): one gate joined -- `braindb2` (guards/braind-b2-guard.cjs: one block per rule of the batch, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn with hand-written stand-ins for the reading model, the judge, the writer and the library) -- 293 -> 294. CURRENT_RECON moves by one with it (386 -> 387 on the clean tree).
 
 Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON records measured 375/0/0 pre-self-check counts from the clean-tree Order T1B focused audit. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
 
@@ -504,7 +504,7 @@ kunuztheme 0
 braindb1 0
 braindb2 0
 TOTAL_GATES        294/294 PASS
-CURRENT_RECON PASS=386 WARN=0 FAIL=0
+CURRENT_RECON PASS=387 WARN=0 FAIL=0
 PRE_REBASE_UPSTREAM_TOTAL_GATES 206/206 PASS
 PRE_REBASE_UPSTREAM_RECON PASS=299 WARN=0 FAIL=0
 PRE_REBASE_BRANCH_TOTAL_GATES 208/208 PASS
