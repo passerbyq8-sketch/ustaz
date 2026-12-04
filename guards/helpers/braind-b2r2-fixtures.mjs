@@ -274,3 +274,48 @@ export const R2G_FIXTURES = [
     kept: [HIBA_FIRST_KEPT], gone: [HIBA_HELD],
     writer: HIBA_HELD + '، فإن فضل بعضهم حرم [[3]].\n\n' + HIBA_FIRST },
 ];
+
+// ---- rule R2F: a held sentence whose own row is pinned is written again, once ------------------------------------------------------
+// NO MODEL IS CALLED: `rewrites` are STAND-INS for what the fast model would answer the rule's call -- hand-written, good and bad.
+// A stand-in is chosen by a piece of the held sentence the call carries (`has`); `s` is the sentence it answers with ('' = it
+// declines; `late` = it never answers; `raw` = it answers something that is not the asked JSON).
+//   a-view-written-again        a first view held for the school it names (its page is another school's book): the good stand-in
+//                               names the school of the page; the bad one names the held school again; and the seat's other ends;
+//   proofs-that-leaned          a view held, then a paragraph of proofs that points at it and is held with it though it cites a
+//                               pinned page of its own (the shape of the 25 measured units): the stand-in opens it on its subject;
+//   five-held                   five sentences held on pinned pages: the fifth is not asked for.
+const R2F_GOOD_VIEW = 'القول الأول: ذهب الحنفية إلى أن الوضوء لا ينتقض بمس المرأة ولو بشهوة.';
+const R2F_BAD_VIEW = 'القول الأول: ذهب المالكية إلى أن الوضوء لا ينتقض بمس المرأة ولو بشهوة.';
+const R2F_GOOD_PROOF = 'استدل الحنفية بأن اللمس المذكور في الآية كناية عن الجماع.';
+const R2F_VIEW_WRITER = LAMS_INTRO + '\n\nالقول الأول: ' + LAMS_HELD + ' [[2]].\n\nالقول الثاني: ' + LAMS_SECOND + '\n\nالقول الثالث: ' + LAMS_THIRD;
+const FIVE_ROWS = [
+  enc('لمس', 35, 'اختلف الفقهاء في نقض الوضوء بلمس المرأة على أقوال: فذهب الحنفية إلى أن لمس المرأة لا ينقض الوضوء، وذهب الشافعية إلى أنه ينقض الوضوء مطلقا، وذهب الحنابلة إلى أنه ينقض إن كان بشهوة.'),
+  book(HANAFI, 'متن في فروع الحنفية', 'ج1 ص30', 'ولا ينتقض الوضوء بمس المرأة ولو بشهوة، لأن اللمس المذكور في الآية كناية عن الجماع.'),
+  book(HANAFI, 'شرح في فروع الحنفية', 'ج1 ص51', 'ومس المرأة ليس بحدث عندنا، سواء كان بشهوة أو بغير شهوة، ما لم يخرج منه شيء.'),
+  book(SHAFII, 'متن في فروع الشافعية', 'ج1 ص62', 'وينتقض الوضوء بالتقاء بشرتي الرجل والمرأة الأجنبية من غير حائل، سواء كان بشهوة أو بغير شهوة.'),
+  book(SHAFII, 'شرح في فروع الشافعية', 'ج1 ص88', 'ولا ينتقض الوضوء بلمس المحرم في الأظهر، ولا بلمس الصغيرة التي لا تشتهى.'),
+  book(HANBALI, 'متن في فروع الحنابلة', 'ج1 ص44', 'ومس المرأة بشهوة ينقض الوضوء، فإن مسها لغير شهوة لم ينتقض وضوؤه.'),
+];
+export const R2F_FIXTURES = [
+  { id: 'a-view-written-again', mode: 'deep', q: 'ما حكم نقض الوضوء بلمس المرأة؟', part: { matter: 'نقض الوضوء بلمس المرأة', asks: 'ruling' },
+    rows: LAMS_ROWS, judge: { d: all(4, 1), m: all(4, 'w') }, writer: R2F_VIEW_WRITER, heldPiece: LAMS_HELD,
+    good: [{ has: 'ذهب المالكية', s: R2F_GOOD_VIEW }], bad: [{ has: 'ذهب المالكية', s: R2F_BAD_VIEW }],
+    goodKept: 'القول الأول: ذهب الحنفية إلى أن الوضوء لا ينتقض بمس المرأة ولو بشهوة',
+    kept: [LAMS_INTRO_KEPT, 'القول الثاني: ' + LAMS_SECOND_KEPT, 'القول الثالث: ' + LAMS_THIRD_KEPT] },
+  { id: 'proofs-that-leaned', mode: 'deep', q: 'ما حكم نقض الوضوء بلمس المرأة؟', part: { matter: 'نقض الوضوء بلمس المرأة', asks: 'ruling' },
+    rows: LAMS_ROWS, judge: { d: all(4, 1), m: all(4, 'w') }, heldPiece: 'واستدلوا',
+    writer: LAMS_INTRO + '\n\nالقول الأول: ذهب المالكية والظاهرية إلى أن لمس المرأة لا ينقض الوضوء ولو بشهوة [[2]].\n\nواستدلوا ' + LAMS_PROOF.replace(/^أن /u, 'بأن ')
+      + '\n\nالقول الثاني: ' + LAMS_SECOND + '\n\nالقول الثالث: ' + LAMS_THIRD,
+    good: [{ has: 'واستدلوا', s: R2F_GOOD_PROOF }], bad: [{ has: 'واستدلوا', s: 'واستدلوا أيضا بأن اللمس كناية عن الجماع.' }],
+    goodKept: 'استدل الحنفية بأن اللمس المذكور في الآية كناية عن الجماع',
+    kept: [LAMS_INTRO_KEPT, 'القول الثاني: ' + LAMS_SECOND_KEPT, 'القول الثالث: ' + LAMS_THIRD_KEPT] },
+  { id: 'five-held', mode: 'deep', q: 'ما حكم نقض الوضوء بلمس المرأة؟', part: { matter: 'نقض الوضوء بلمس المرأة', asks: 'ruling' },
+    rows: FIVE_ROWS, judge: { d: all(6, 1), m: all(6, 'w') }, heldPiece: 'ذهب المالكية',
+    writer: 'اختلف الفقهاء في نقض الوضوء بلمس المرأة على أقوال [[1]].\n\n'
+      + 'ذهب المالكية إلى أن لمس المرأة لا ينقض الوضوء ولو بشهوة [[2]].\n\n'
+      + 'وذهب المالكية إلى أن مس المرأة ليس بحدث ما لم يخرج منه شيء [[3]].\n\n'
+      + 'وذهب المالكية إلى أن الوضوء ينتقض بالتقاء بشرتي الرجل والمرأة الأجنبية [[4]].\n\n'
+      + 'وذهب المالكية إلى أن الوضوء لا ينتقض بلمس المحرم ولا بلمس الصغيرة [[5]].\n\n'
+      + 'وذهب المالكية إلى أن مس المرأة بشهوة ينقض الوضوء [[6]].',
+    good: [], bad: [], kept: ['اختلف الفقهاء في نقض الوضوء بلمس المرأة على أقوال'] },
+];

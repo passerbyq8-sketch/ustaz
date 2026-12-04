@@ -676,7 +676,8 @@ RULES.R2G = async ({ B2, FX }) => {
   {
     let sameCalls = true; let sameOpening = true; let fetches = 0; let counted = 0; let uncounted = 0; let lost = [];
     for (const f of FX.R2G_FIXTURES) {
-      const on = await drive(f, {}); const off = await drive(f, OFF);
+      // (driven with the later rule R2F off: it asks for a held sentence again, and this rule changes which sentences are held; its calls are counted by its own block)
+      const on = await drive(f, { BRAIND2_R2F: 'off' }); const off = await drive(f, { ...OFF, BRAIND2_R2F: 'off' });
       if (JSON.stringify(on.calls.map(callText)) !== JSON.stringify(off.calls.map(callText)) || on.body !== off.body || on.run.writerCalls !== off.run.writerCalls) sameCalls = false;
       const first = (r) => prose(r.run.text).split('\n').find((line) => line.trim()) || '';
       if (f.seam !== 'their-at-the-head' && first(on) !== first(off)) sameOpening = false;
@@ -689,6 +690,100 @@ RULES.R2G = async ({ B2, FX }) => {
     ok('... the answer\'s first line is the same line (a card never waits at the head: a card follows a sentence), and nothing leaves the machine', sameOpening && fetches === 0, String(fetches));
     ok('... every turn that mends a seam counts it (an opening held at the head is counted as every held unit is), and with the rule off nothing is counted', counted === FX.R2G_FIXTURES.filter((f) => f.seam !== 'their-at-the-head' && f.mends !== false).length && uncounted === 0, counted + '/' + uncounted);
     ok('... and every sentence the fixtures say stands, stands', lost.length === 0, JSON.stringify(lost));
+  }
+};
+
+// ---- rule R2F: a held sentence whose own row is pinned is written again, once ----------------------------------------------------------
+// MEASURED (the bench of batch 2): 25 units citing pinned rows of their own were held only because the unit before them was held,
+// and every held sentence on a pinned row leaves a card. NO MODEL IS CALLED HERE: what "the fast model" answers the rule's call is
+// a STAND-IN, hand-written, good and bad (guards/helpers/braind-b2r2-fixtures.mjs R2F_FIXTURES). What only a model can show --
+// that its sentence says what the stretch says -- is proven on the preview by the lead; what is proven here is the SEAT: when it
+// is asked, what it is sent, that what comes back meets every check, and that anything else leaves the passage as before.
+RULES.R2F = async ({ B2, BW, FX }) => {
+  const OFF = { BRAIND2_R2F: 'off' };
+  const fx = (id) => FX.R2F_FIXTURES.find((f) => f.id === id);
+  const prose = (text) => String(text || '').replace(/<(book|source)\b[^>]*>[\s\S]*?<\/\1>/gu, '\n');
+  const cards = (text) => (String(text || '').match(/<book\b/gu) || []).length;
+  const isRewrite = (call) => String((call && call.system) || '') === B2.B2_REWRITE_SYSTEM;
+  const never = new Promise(() => {});
+  // the stand-in: the answer a list gives the call whose held sentence carries `has`; anything else is declined
+  const standIn = (list, how) => async (call) => {
+    if (!isRewrite(call)) return undefined;
+    if (how === 'late') return never;
+    if (how === 'raw') return JSON.stringify({ d: { 1: 1 } });
+    const hit = (list || []).find((x) => String(call.user || '').includes(x.has));
+    return JSON.stringify({ s: hit ? hit.s : '' });
+  };
+  const run = (f, list, env = {}, how = '') => drive(f, env, { ask: standIn(list, how) });
+  const asked = (r) => r.calls.filter(isRewrite);
+
+  // 1. the bounds and the readers
+  ok('at most four sentences an answer, each call inside 2.5 seconds', B2.B2_REWRITE_MAX === 4 && B2.B2_REWRITE_BUDGET_MS === 2500 && B2.b2RewriteBudgetMs({}) === 2500);
+  ok('... and the calls of one answer share that bound: a call is given what is left, and none is made on less than the floor', B2.b2RewriteBudgetMs({}, 1000) === 1500 && B2.b2RewriteBudgetMs({}, 2101) === 0 && B2.b2RewriteBudgetMs({}, 2100) === 400 && B2.b2RewriteBudgetMs({}, 9000) === 0 && B2.b2RewriteBudgetMs({ BRAIND2_R2F_MS: '900' }, 400) === 500);
+  ok('... a server setting may lower the bound and never raise it', B2.b2RewriteBudgetMs({ BRAIND2_R2F_MS: '300' }) === 300 && B2.b2RewriteBudgetMs({ BRAIND2_R2F_MS: '9000' }) === 2500 && B2.b2RewriteBudgetMs({ BRAIND2_R2F_MS: 'x' }) === 2500 && B2.b2RewriteBudgetMs({ BRAIND2_R2F_MS: '0' }) === 2500);
+  ok('the reply is read as the asked shape and nothing else: a sentence, on one line', B2.b2RewriteReply('{"s":"ذهب الحنفية إلى كذا."}') === 'ذهب الحنفية إلى كذا.' && B2.b2RewriteReply('here: {"s":" ذهب  الحنفية إلى كذا. "}') === 'ذهب الحنفية إلى كذا.');
+  ok('... no reply, another shape, an empty sentence, two lines, a citation number, a tag or too many words give no sentence',
+    ['', null, 'ذهب الحنفية إلى كذا.', '{"d":{"1":1}}', '{"s":""}', '{"s":"سطر\\nسطر"}', '{"s":"ذهب الحنفية [[2]]."}', '{"s":"<book>x</book>"}', JSON.stringify({ s: Array.from({ length: 80 }, () => 'كلمة').join(' ') })].every((raw) => B2.b2RewriteReply(raw) === ''));
+  {
+    const long = Array.from({ length: 30 }, (_, i) => 'هذه جملة رقم ' + (i + 1) + ' من نص طويل لا يتصل بالمسألة في شيء.').join(' ');
+    const row = long + ' ولا ينتقض الوضوء بمس المرأة ولو بشهوة عند أصحابنا. ' + long;
+    const got = B2.b2RewriteStretch('ذهب قوم إلى أن الوضوء لا ينتقض بمس المرأة [[2]]', row);
+    ok('the stretch is the row\'s own run that shares the most words with the sentence, inside its bound', got.includes('ولا ينتقض الوضوء بمس المرأة ولو بشهوة') && got.length <= B2.B2_REWRITE_STRETCH_CHARS && row.includes(got), String(got.length));
+    ok('... a short row is its own stretch, and a long row that shares no word gives none', B2.b2RewriteStretch('أي جملة', 'نص قصير.') === 'نص قصير.' && B2.b2RewriteStretch('الزكاة في الحلي', long) === '');
+    const user = B2.b2RewriteUser({ sentence: 'ذهب قوم إلى كذا [[2]].', source: 'كتاب', stretch: 'نص', collector: '' });
+    ok('the call carries the held sentence without its numbers, the source and the stretch; a collector only when one is given', user.includes('ذهب قوم إلى كذا') && !user.includes('[[') && user.includes('Source: كتاب') && user.includes('Stretch:\nنص') && !user.includes('Collector:')
+      && B2.b2RewriteUser({ sentence: 'x', source: 'y', stretch: 'z', collector: 'البخاري' }).includes('Collector: البخاري'));
+    ok('the instruction says: only what the stretch says, its own subject, no hadith without a collector, an empty sentence when it cannot, JSON',
+      ['ONLY what the stretch says', 'Open on its subject', 'Quote a hadith only if a line "Collector:" is given', 'give an empty one', '{"s":"<the sentence>"}'].every((piece) => B2.B2_REWRITE_SYSTEM.includes(piece)));
+    ok('... and neither the instruction nor what is sent is handed the reader\'s question', !/question/iu.test(B2.B2_REWRITE_SYSTEM) && !/question/iu.test(String(B2.b2RewriteUser)) && !/\bquestion\b/u.test(String(BW.rewriteHeldSentence).split(')')[0]));
+  }
+
+  // 2. a held view on a pinned page
+  {
+    const f = fx('a-view-written-again');
+    const off = await run(f, f.good, OFF);
+    const good = await run(f, f.good);
+    const bad = await run(f, f.bad);
+    const none = await run(f, []);
+    const raw = await run(f, [], {}, 'raw');
+    const began = Date.now();
+    const late = await run(f, f.good, { BRAIND2_R2F_MS: '80' }, 'late');
+    const lateMs = Date.now() - began;
+    ok('the seat is asked once for the held sentence, after the writer began', asked(good).length === 1 && good.calls.indexOf(asked(good)[0]) === good.calls.length - 1 && good.t.rewritesAsked === 1, JSON.stringify({ n: asked(good).length, t: good.t.rewritesAsked }));
+    ok('... it is sent the held sentence and the stretch of the sentence\'s own pinned page, and no word of the question', (() => { const u = String(asked(good)[0].user || ''); return u.includes(f.heldPiece) && u.includes('ولا ينتقض الوضوء بمس المرأة ولو بشهوة') && u.includes('متن في فروع الحنفية') && !u.includes(f.q) && !u.includes('[['); })());
+    ok('a good sentence meets the checks and stands where the first stood, its page\'s card under it', prose(good.run.text).includes(f.goodKept) && good.run.text.indexOf(f.goodKept) < good.run.text.indexOf('القول الثاني') && /بشهوة\.\n<book\b[^>]*>متن في فروع الحنفية<\/book>/u.test(good.run.text), oneLine(prose(good.run.text)).slice(0, 220));
+    ok('... the held sentence is not in the answer, nothing else moved, and the hold is given back', !prose(good.run.text).includes(f.heldPiece) && f.kept.every((piece) => prose(good.run.text).includes(piece)) && good.t.rewritesReleased === 1 && good.t.unitsHeld === off.t.unitsHeld - 1 && cards(good.run.text) === cards(off.run.text),
+      JSON.stringify({ rel: good.t.rewritesReleased, held: [good.t.unitsHeld, off.t.unitsHeld], cards: [cards(good.run.text), cards(off.run.text)] }));
+    ok('a sentence the checks hold again is not in the answer: the passage stands as before the rule', !prose(bad.run.text).includes('ذهب المالكية') && bad.run.text === off.run.text && bad.t.rewritesHeldAgain === 1 && bad.t.unitsHeld === off.t.unitsHeld, oneLine(prose(bad.run.text)).slice(0, 200));
+    ok('an empty sentence, and a reply that is not the asked shape, leave the passage as before the rule', none.run.text === off.run.text && raw.run.text === off.run.text && none.t.unitsHeld === off.t.unitsHeld);
+    ok('a late answer is not waited for: past the bound the passage stands, and the turn goes on', late.run.text === off.run.text && late.t.rewritesLate === 1 && lateMs < 2500, String(lateMs));
+    ok('with the rule off: the seat is never asked, and the answer is the answer of the tree before the rule', asked(off).length === 0 && off.t.rewritesAsked === undefined && /القول الأول:\n<book\b/u.test(off.run.text));
+    ok('the rule changes nothing the writer is sent, and no call before him', good.body === off.body && JSON.stringify(good.calls.filter((c) => !isRewrite(c)).map((c) => String(c.system) + String(c.user))) === JSON.stringify(off.calls.map((c) => String(c.system) + String(c.user))));
+  }
+
+  // 3. the shape of the 25: a paragraph held only with the unit before it, though it cites a pinned page of its own
+  {
+    const f = fx('proofs-that-leaned');
+    const off = await run(f, f.good, OFF);
+    const good = await run(f, f.good);
+    const bad = await run(f, f.bad);
+    ok('with the rule off the paragraph is held with its parent (the measured shape)', off.run.units.some((u) => u.statusReason === 'heldDependentOnHeld') && !prose(off.run.text).includes('استدل'), JSON.stringify(off.run.units.map((u) => u.statusReason || 'out')));
+    ok('written again on its own subject it meets the checks on its own page and stands', prose(good.run.text).includes(f.goodKept) && !good.run.units.some((u) => u.statusReason === 'heldDependentOnHeld') && good.t.rewritesReleased === 1, oneLine(prose(good.run.text)).slice(0, 260));
+    ok('... after its parent\'s passage and before the next view', good.run.text.indexOf(f.goodKept) > good.run.text.indexOf('<book') && good.run.text.indexOf(f.goodKept) < good.run.text.indexOf('القول الثاني'));
+    ok('a sentence that leans again is held again: nothing of it is in the answer', !prose(bad.run.text).includes('واستدلوا') && bad.run.text === off.run.text);
+    ok('... and what stands, stands, either way', [good, bad, off].every((r) => f.kept.every((piece) => prose(r.run.text).includes(piece))));
+  }
+
+  // 4. the bounds in a turn
+  {
+    const five = fx('five-held');
+    const r = await run(five, []);
+    ok('five sentences held on pinned pages: four are asked for, the fifth leaves its passage unasked', asked(r).length === 4 && r.t.rewritesAsked === 4 && r.run.units.filter((u) => u.status !== 'released').length === 5, JSON.stringify({ asked: asked(r).length, held: r.run.units.filter((u) => u.status !== 'released').length }));
+    ok('... and every one of the five leaves its passage', cards(r.run.text) === 5, String(cards(r.run.text)));
+    const head = FX.R2G_FIXTURES.find((f) => f.id === 'proofs-before-any-view');
+    const h = await run(head, []);
+    ok('a unit held before the answer\'s first text is never asked for', asked(h).every((c) => !String(c.user || '').includes('أدلتهم')) && asked(h).length <= 1, String(asked(h).length));
+    ok('nothing leaves the machine', [r, h].every((x) => Number(x.run.net.fetch) === 0));
   }
 };
 
