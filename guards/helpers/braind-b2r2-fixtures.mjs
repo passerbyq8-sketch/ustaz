@@ -167,3 +167,110 @@ export const R2C_NARRATIONS_FIXTURE = {
   writer: 'ورد في فضل السواك أحاديث، منها ما جاء عن أبي بكر قال رسول الله صلى الله عليه وسلم: «' + SIWAK_M1 + '» [[1]].\n\n'
     + 'وعن أبي هريرة قال رسول الله صلى الله عليه وسلم: «' + SIWAK_M2 + '» [[2]].',
 };
+
+// ---- rule R2G: the seams of what is released -------------------------------------------------------------------------------------
+// Turns of the SHAPES of the preview witnesses the rule was measured on (never their words, matters, books or narrations):
+//   cards-in-a-row      two sentences held one after the other, each drafted on a passage of ONE book whose pages overlap: each
+//                       leaves its passage, and the reader gets the same card twice in a row;
+//   a-mark-in-an-exchange  a reported exchange (a question in direct speech, then its reply) whose citation the writer set after the
+//                       question: the source's name lands between the question and its question mark;
+//   a-view-with-no-heading  three numbered views; the first view's own sentence is held and leaves its passage, so the first view has
+//                       no heading, the paragraph of «their proofs» that follows leans on a subject only that card names, and the
+//                       second and third views stand under headings;
+//   a-view-held-that-names-its-school  the same, where the held sentence names the school whose book it cites (it is held for
+//                       another reason): the paragraph of proofs can be given its subject by name;
+//   proofs-before-any-view  the answer opens on the proofs of a side nobody named; one numbered view follows and its second is held
+//                       and leaves nothing (its page is already shown): «the first view» with no second, which nothing mends
+//                       without taking back what has left;
+//   a-second-view-held-on-its-own-page  «the first view», then a second that is held and leaves its passage;
+//   a-list-whose-first-is-held  a numbered list whose first item is held.
+// `kept` = sentences that stand in the answer when the seams are mended; `gone` = words of what is held, never in the answer. A book
+// row here may carry its place as numbers too (locatorSpan), as a row of the library does.
+const bookAt = (subjectId, bookTitle, volume, from, to, text) => ({ kind: 'lib_book', subjectId, bookTitle, title: bookTitle, author: 'مؤلف الكتاب',
+  locator: 'ج' + volume + ' · ص' + from + (to !== from ? '-' + to : ''), locatorSpan: { volume: String(volume), pageStart: String(from), pageEnd: String(to) }, text });
+const JAM_SHARED = 'ولا يجوز الجمع بين الظهر والعصر لأجل المطر في ظاهر المذهب.';
+const JAM_A = 'ويجوز الجمع بين المغرب والعشاء لمطر يبل الثياب وتوجد معه مشقة. ' + JAM_SHARED;
+const JAM_B = JAM_SHARED + ' والوحل بمجرده مبيح للجمع في أصح الوجهين، وكذلك الريح الشديدة في الليلة المظلمة الباردة.';
+const JAM_ROWS = [
+  enc('جمع الصلوات', 15, 'يجوز الجمع بين المغرب والعشاء بسبب المطر عند المالكية والشافعية والحنابلة، ولا يجوز عند الحنفية الجمع بين صلاتين في وقت إحداهما بعذر المطر.'),
+  bookAt(HANBALI, 'متن في فروع الحنابلة', 1, 121, 121, JAM_A),
+  bookAt(HANBALI, 'متن في فروع الحنابلة', 1, 121, 122, JAM_B),
+];
+const QUNUT_ROWS = [
+  enc('قنوت', 34, 'اختلف الفقهاء في القنوت في صلاة الفجر: فذهب المالكية والشافعية إلى أنه مشروع فيها، وذهب الحنفية والحنابلة إلى أنه لا يسن إلا في النوازل. وقيل لأحد أئمة الحنابلة: أيقنت الرجل في الفجر؟ قال: إذا نزلت بالمسلمين نازلة.'),
+  book(SHAFII, 'متن في فروع الشافعية', 'ج1 ص140', 'ويسن القنوت في اعتدال ثانية الصبح بعد الذكر الراتب، ويرفع يديه فيه. وسئل الشيخ: أيقنت المنفرد في الصبح؟ قال: نعم، يقنت المنفرد كما يقنت الإمام.'),
+];
+const LAMS_ROWS = [
+  enc('لمس', 35, 'اختلف الفقهاء في نقض الوضوء بلمس المرأة على ثلاثة أقوال: فذهب الحنفية إلى أن لمس المرأة لا ينقض الوضوء، وذهب الشافعية إلى أنه ينقض الوضوء مطلقا، وذهب الحنابلة إلى أنه ينقض إن كان بشهوة.'),
+  book(HANAFI, 'متن في فروع الحنفية', 'ج1 ص30', 'ولا ينتقض الوضوء بمس المرأة ولو بشهوة، لأن اللمس المذكور في الآية كناية عن الجماع.'),
+  book(SHAFII, 'متن في فروع الشافعية', 'ج1 ص62', 'وينتقض الوضوء بالتقاء بشرتي الرجل والمرأة الأجنبية من غير حائل، سواء كان بشهوة أو بغير شهوة.'),
+  book(HANBALI, 'متن في فروع الحنابلة', 'ج1 ص44', 'ومس المرأة بشهوة ينقض الوضوء، فإن مسها لغير شهوة لم ينتقض وضوؤه.'),
+];
+const LAMS_INTRO = 'اختلف الفقهاء في نقض الوضوء بلمس المرأة على ثلاثة أقوال [[1]].';
+const LAMS_INTRO_KEPT = 'اختلف الفقهاء في نقض الوضوء بلمس المرأة على ثلاثة أقوال';
+const LAMS_PROOF = 'أن اللمس المذكور في الآية كناية عن الجماع [[2]].';
+const LAMS_SECOND = 'ذهب الشافعية إلى أنه ينتقض الوضوء بالتقاء بشرتي الرجل والمرأة الأجنبية، سواء كان بشهوة أو بغير شهوة [[3]].';
+const LAMS_SECOND_KEPT = 'ذهب الشافعية إلى أنه ينتقض الوضوء بالتقاء بشرتي الرجل والمرأة الأجنبية';
+const LAMS_THIRD = 'ذهب الحنابلة إلى أن مس المرأة بشهوة ينقض الوضوء، فإن مسها لغير شهوة لم ينتقض وضوؤه [[4]].';
+const LAMS_THIRD_KEPT = 'ذهب الحنابلة إلى أن مس المرأة بشهوة ينقض الوضوء';
+const LAMS_HELD = 'ذهب المالكية إلى أن لمس المرأة لا ينقض الوضوء ولو بشهوة';
+const HIBA_ROWS = [
+  enc('هبة', 42, 'اختلف الفقهاء في حكم التسوية بين الأولاد في الهبة: فذهب الحنفية والمالكية والشافعية إلى أن التسوية بينهم مستحبة وأن التفضيل مكروه، وذهب الحنابلة إلى أن التسوية بينهم واجبة.'),
+  book(HANBALI, 'متن في فروع الحنابلة', 'ج2 ص310', 'ويجب على الأب التسوية بين أولاده في العطية على قدر ميراثهم، فإن خص بعضهم أو فضله أثم ووجبت عليه التسوية برجوع أو زيادة.'),
+  book(SHAFII, 'متن في فروع الشافعية', 'ج2 ص405', 'ويسن للوالد العدل في عطية أولاده، فإن فضل بعضهم كره ولم يحرم.'),
+];
+const HIBA_FIRST = 'ذهب الشافعية إلى أنه يسن للوالد العدل في عطية أولاده، فإن فضل بعضهم كره ولم يحرم [[3]].';
+const HIBA_FIRST_KEPT = 'ذهب الشافعية إلى أنه يسن للوالد العدل في عطية أولاده';
+const HIBA_HELD = 'ذهب المالكية إلى أن العدل في عطية الأولاد واجب';
+export const R2G_FIXTURES = [
+  { id: 'cards-in-a-row', mode: 'deep', q: 'ما حكم الجمع بين الصلاتين في المطر؟', part: { matter: 'الجمع بين الصلاتين في المطر', asks: 'ruling' },
+    rows: JAM_ROWS, judge: { d: all(3, 1), m: all(3, 'w') }, seam: 'cards',
+    kept: ['يجوز الجمع بين المغرب والعشاء بسبب المطر عند المالكية والشافعية والحنابلة', 'ولا يجوز عند الحنفية الجمع بين صلاتين في وقت إحداهما بعذر المطر'],
+    gone: ['وذهب المالكية إلى أن الجمع يكون لمطر', 'ونص الشافعية على أن الوحل'],
+    writer: 'يجوز الجمع بين المغرب والعشاء بسبب المطر عند المالكية والشافعية والحنابلة [[1]].\n\n'
+      + 'وذهب المالكية إلى أن الجمع يكون لمطر يبل الثياب وتوجد معه مشقة [[2]].\n\n'
+      + 'ونص الشافعية على أن الوحل بمجرده مبيح للجمع في أصح الوجهين [[3]].\n\n'
+      + 'ولا يجوز عند الحنفية الجمع بين صلاتين في وقت إحداهما بعذر المطر [[1]].' },
+  { id: 'a-mark-in-an-exchange', mode: 'deep', q: 'ما حكم القنوت في الفجر؟', part: { matter: 'القنوت في الفجر', asks: 'ruling' },
+    rows: QUNUT_ROWS, judge: { d: all(2, 1), m: all(2, 'w') }, seam: 'mark',
+    kept: ['يسن القنوت عند الشافعية في اعتدال ثانية الصبح بعد الذكر الراتب', 'أيقنت المنفرد في الصبح؟ قال: نعم، يقنت المنفرد كما يقنت الإمام'], gone: [],
+    writer: 'يسن القنوت عند الشافعية في اعتدال ثانية الصبح بعد الذكر الراتب [[2]].\n\n'
+      + 'وسئل الشيخ: أيقنت المنفرد في الصبح؟ [[2]] قال: نعم، يقنت المنفرد كما يقنت الإمام [[2]].' },
+  { id: 'a-view-with-no-heading', mode: 'deep', q: 'ما حكم نقض الوضوء بلمس المرأة؟', part: { matter: 'نقض الوضوء بلمس المرأة', asks: 'ruling' },
+    rows: LAMS_ROWS, judge: { d: all(4, 1), m: all(4, 'w') }, seam: 'first-view',
+    kept: [LAMS_INTRO_KEPT, 'القول الأول:', 'القول الثاني: ' + LAMS_SECOND_KEPT, 'القول الثالث: ' + LAMS_THIRD_KEPT], gone: [LAMS_HELD, 'أدلتهم'],
+    writer: LAMS_INTRO + '\n\nالقول الأول: ' + LAMS_HELD + ' [[2]].\n\nأدلتهم: ' + LAMS_PROOF
+      + '\n\nالقول الثاني: ' + LAMS_SECOND + '\n\nالقول الثالث: ' + LAMS_THIRD },
+  { id: 'a-view-held-that-names-its-school', mode: 'deep', q: 'ما حكم نقض الوضوء بلمس المرأة؟', part: { matter: 'نقض الوضوء بلمس المرأة', asks: 'ruling' },
+    rows: LAMS_ROWS, judge: { d: all(4, 1), m: all(4, 'w') }, seam: 'first-view', anchored: 'الحنفية',
+    kept: [LAMS_INTRO_KEPT, 'القول الأول:', 'أدلتهم (أي الحنفية): أن اللمس المذكور في الآية كناية عن الجماع', 'القول الثاني: ' + LAMS_SECOND_KEPT, 'القول الثالث: ' + LAMS_THIRD_KEPT],
+    gone: ['النصوص المثبتة'],
+    writer: LAMS_INTRO + '\n\nالقول الأول: ذهب الحنفية كما في النصوص المثبتة إلى أن لمس المرأة لا ينقض الوضوء [[2]].\n\nأدلتهم: ' + LAMS_PROOF
+      + '\n\nالقول الثاني: ' + LAMS_SECOND + '\n\nالقول الثالث: ' + LAMS_THIRD },
+  { id: 'proofs-before-any-view', mode: 'deep', q: 'ما حكم هبة الأب لبعض أولاده دون بعض؟', part: { matter: 'هبة الأب لبعض أولاده', asks: 'ruling' },
+    rows: HIBA_ROWS, judge: { d: all(3, 1), m: all(3, 'w') }, seam: 'their-at-the-head', notMended: 'the first view with no second: the second is held and leaves nothing',
+    kept: [HIBA_FIRST_KEPT], gone: ['أدلتهم', HIBA_HELD],
+    writer: 'أدلتهم: أن الأب إن خص بعض أولاده أو فضله أثم ووجبت عليه التسوية برجوع أو زيادة [[2]].\n\n'
+      + 'القول الأول: ' + HIBA_FIRST + '\n\n'
+      + 'القول الثاني: ' + HIBA_HELD + '، فإن فضل بعضهم حرم [[3]].' },
+  { id: 'a-second-view-held-on-its-own-page', mode: 'deep', q: 'ما حكم هبة الأب لبعض أولاده دون بعض؟', part: { matter: 'هبة الأب لبعض أولاده', asks: 'ruling' },
+    rows: HIBA_ROWS, judge: { d: all(3, 1), m: all(3, 'w') }, seam: 'second-view',
+    kept: ['القول الأول: ' + HIBA_FIRST_KEPT, 'القول الثاني:'], gone: [HIBA_HELD],
+    writer: 'القول الأول: ' + HIBA_FIRST + '\n\n'
+      + 'القول الثاني: ' + HIBA_HELD + '، فإن فضل بعضهم حرم [[2]].' },
+  { id: 'a-list-whose-first-is-held', mode: 'deep', q: 'ما حكم نقض الوضوء بلمس المرأة؟', part: { matter: 'نقض الوضوء بلمس المرأة', asks: 'ruling' },
+    rows: LAMS_ROWS, judge: { d: all(4, 1), m: all(4, 'w') }, seam: 'list',
+    kept: [LAMS_INTRO_KEPT, '1. ' + LAMS_SECOND_KEPT, '2. ' + LAMS_THIRD_KEPT], gone: [LAMS_HELD],
+    writer: LAMS_INTRO + '\n\n1. ' + LAMS_HELD + ' [[2]].\n2. ' + LAMS_SECOND + '\n3. ' + LAMS_THIRD },
+  // (read on the saved turns) a held view whose number is not the next of its sequence: no number is made up above its passage
+  { id: 'a-second-view-whose-first-had-no-heading', mode: 'deep', q: 'ما حكم هبة الأب لبعض أولاده دون بعض؟', part: { matter: 'هبة الأب لبعض أولاده', asks: 'ruling' },
+    rows: HIBA_ROWS, judge: { d: all(3, 1), m: all(3, 'w') }, seam: 'no-number-made-up', mends: false,
+    kept: [HIBA_FIRST_KEPT], gone: [HIBA_HELD, 'القول'],
+    writer: HIBA_FIRST + '\n\nالقول الثاني: ' + HIBA_HELD + '، فإن فضل بعضهم حرم [[2]].' },
+  // (read on the saved turns) a sentence held before the answer's first text sets its passage aside; the next sentence stands on
+  // the same row and carries the row's card: the passage set aside is that page again
+  { id: 'a-passage-set-aside-then-the-rows-own-card', mode: 'deep', q: 'ما حكم هبة الأب لبعض أولاده دون بعض؟', part: { matter: 'هبة الأب لبعض أولاده', asks: 'ruling' },
+    rows: HIBA_ROWS, judge: { d: all(3, 1), m: all(3, 'w') }, seam: 'cards',
+    kept: [HIBA_FIRST_KEPT], gone: [HIBA_HELD],
+    writer: HIBA_HELD + '، فإن فضل بعضهم حرم [[3]].\n\n' + HIBA_FIRST },
+];

@@ -556,6 +556,142 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
     && count(turnFile, "+ (r2e ? '\\n' + B2_READER_VOICE : '')") === 1 && count(turnFile, "crossRule = b2RuleOn('R2E', env)") === 1 && count(turnFile, "(r2e ? b2DirectBriefRule(directRow.ref, directRow.publisher) : '') || bw2DirectRule(directRow.ref))") === 1);
 };
 
+// ---- rule R2G: the seams of what is released ---------------------------------------------------------------------------------------
+// MEASURED on the preview of batch 2: the same card twice in a row; a first view with no heading while the second and third had
+// theirs; a paragraph of «their proofs» under a card; a source's name between a reported question and its question mark. Each
+// check below is about the SHAPE of what is released. STAND-INS: every row and every word "the writer" writes
+// (guards/helpers/braind-b2r2-fixtures.mjs R2G_FIXTURES: turns of the witnesses' shapes, never their words).
+// NOT MENDED, AND SAID: «the first view» whose second is held and leaves nothing stays as it left -- nothing that has left is
+// taken back (lib/finalized-sse-writer.js) -- and the fixture of that shape proves the sentence is not withdrawn.
+RULES.R2G = async ({ B2, FX }) => {
+  const OFF = { BRAIND2_R2G: 'off' };
+  const fx = (id) => FX.R2G_FIXTURES.find((f) => f.id === id);
+  const cardsIn = (text) => [...String(text || '').matchAll(/<book\b[^>]*\bref="([^"]*)"[^>]*>([^<]*)<\/book>/gu)].map((m) => ({ ref: m[1], title: m[2], at: m.index, end: m.index + m[0].length }));
+  const prose = (text) => String(text || '').replace(/<(book|source)\b[^>]*>[\s\S]*?<\/\1>/gu, '\n');
+  const callText = (c) => String((c && c.system) || '') + '\n' + String((c && c.user) || '');
+  const both = async (id) => { const f = fx(id); return { f, on: await drive(f, {}), off: await drive(f, OFF) }; };
+
+  // 1. the readers of shape
+  {
+    const at = (title, volume, from, to, locator) => ({ kind: 'lib_book', bookTitle: title, author: 'مؤلف', locator: locator || '', ...(from ? { locatorSpan: { volume: String(volume), pageStart: String(from), pageEnd: String(to) } } : {}) });
+    const a = at('كتاب', 1, 10, 10); const b = at('كتاب', 1, 10, 11); const c = at('كتاب', 1, 12, 13); const d = at('كتاب', 2, 10, 10); const e = at('كتاب آخر', 1, 10, 10);
+    ok('two rows are one place when they are one book and their pages overlap in one volume', B2.b2SameCardPlace(a, b) === true && B2.b2SameCardPlace(b, a) === true);
+    ok('... and two places of one book, two volumes, two books, or one row twice are not', B2.b2SameCardPlace(a, c) === false && B2.b2SameCardPlace(a, d) === false && B2.b2SameCardPlace(a, e) === false && B2.b2SameCardPlace(a, a) === false);
+    ok('... rows with no page numbers are one place only on the same printed place', B2.b2SameCardPlace(at('كتاب', 0, 0, 0, 'ج1 ص5'), at('كتاب', 0, 0, 0, 'ج1 ص5')) === true && B2.b2SameCardPlace(at('كتاب', 0, 0, 0, 'ج1 ص5'), at('كتاب', 0, 0, 0, 'ج1 ص6')) === false);
+    ok('... and the encyclopedia\'s entries stay two cards (its card opens its own entry)', B2.b2SameCardPlace({ kind: 'encyclopedia', publisher: 'م', part: 3 }, { kind: 'encyclopedia', publisher: 'م', part: 3 }) === false);
+    ok('a name is not set before a question mark or inside a quotation still open', B2.b2MarkSeat('وسئل: أيجوز ذلك؟') === 'question' && B2.b2MarkSeat('قال: «هذا أول الكلام') === 'quotation' && B2.b2MarkSeat('فقال له: ما أعجب هذا!') === 'question');
+    ok('... and stands where it stood at the end of a sentence, a closed quotation included', B2.b2MarkSeat('وهذا قول الجمهور.') === '' && B2.b2MarkSeat('قال: «هذا كلام تام».') === '' && B2.b2MarkSeat('') === '');
+    const their = ['أدلتهم: كذا', 'وحجتهم: كذا', 'دليلهما: كذا', '**أدلتهم:** كذا'];
+    const notTheir = ['الدرهم: عملة', 'سهم: نصيب', 'فهم: إدراك', 'الدليل: كذا', 'أدلتهم كثيرة', 'قال: نعم'];
+    ok('a label carrying «their» is read as one, with a joined particle and in bold', their.every((t) => B2.b2PossessiveOpening(t) !== ''), JSON.stringify(their.filter((t) => B2.b2PossessiveOpening(t) === '')));
+    ok('... and a word that only ends on those letters, a word with the article, a label of its own or a sentence is not', notTheir.every((t) => B2.b2PossessiveOpening(t) === ''), JSON.stringify(notTheir.filter((t) => B2.b2PossessiveOpening(t) !== '')));
+    const points = [['أدلتهم: كذا', 'أدلتهم'], ['وذكر عنهم أيضًا أنه جائز', 'عنهم'], ['واستدلوا بحديث', 'واستدلوا'], ['وقد استدلوا بحديث', 'استدلوا'], ['ومن أدلتهم حديث', 'أدلتهم'], ['كما استدلوا بحديث', 'استدلوا'], ['ومذهبهم استحباب الرفع', 'ومذهبهم']];
+    const noPoint = ['وذهب الجمهور إلى الجواز', 'قال به الإمام', 'والراجح الجواز عند عامة أهل العلم لأدلتهم', 'السهم نصيب معلوم',
+      // (read on the saved turns) a unit that names its own subject before the pronoun, a label closed before it, a pronoun past the opening
+      'الشافعية لهم في المسألة قولان', 'الشافعية فيهم قولان: الجديد والقديم', 'ودليل النافين: تمسكهم بالآية', 'فإن كان تزوجهما في عقدة واحدة فرق بينهما', 'والمستحب عندهم رفع اليدين'];
+    ok('a word that points at people the unit does not name is found at its opening', points.every(([t, w]) => (B2.b2PointingWord(t) || {}).word === w), JSON.stringify(points.map(([t]) => (B2.b2PointingWord(t) || {}).word || '')));
+    ok('... and a unit that opens on its own subject, on a singular pointer, or points only later is left', noPoint.every((t) => B2.b2PointingWord(t) === null), JSON.stringify(noPoint.filter((t) => B2.b2PointingWord(t) !== null)));
+    ok('the gloss names the school after the pointing word and changes nothing else', B2.b2Reanchor('أدلتهم: أن اللمس كناية [[2]].', 'hanafi') === 'أدلتهم (أي الحنفية): أن اللمس كناية [[2]].'
+      && B2.b2Reanchor('واستدلوا بحديث [[3]].', 'hanbali') === 'واستدلوا (أي الحنابلة) بحديث [[3]].');
+    ok('... nothing is written with no school or no pointing word, and a unit named already is not named twice', B2.b2Reanchor('أدلتهم: كذا', '') === '' && B2.b2Reanchor('أدلتهم: كذا', 'zahiri') === '' && B2.b2Reanchor('وذهب الجمهور إلى كذا', 'hanafi') === ''
+      && B2.b2Reanchor('أدلتهم (أي الحنفية): كذا', 'hanafi') === 'أدلتهم (أي الحنفية): كذا');
+    ok('every reader of shape is handed the released text or the rows, never the question', [B2.b2PossessiveOpening, B2.b2PointingWord, B2.b2Reanchor, B2.b2MarkSeat, B2.b2SameCardPlace].every((fn) => fn.length >= 1 && fn.length <= 2 && !/question|matter|asked/iu.test(String(fn).slice(0, String(fn).indexOf(')')))));
+  }
+
+  // 2. a card is not followed by a second card of the same book and page
+  {
+    const { f, on, off } = await both('cards-in-a-row');
+    const cOn = cardsIn(on.run.text); const cOff = cardsIn(off.run.text);
+    ok('two passages of one book whose pages overlap, held one after the other, leave ONE card with the wider span', cOn.length === 1 && cOn[0].ref.includes('121-122'), JSON.stringify(cOn));
+    ok('... that card holds both passages, the lines they share once', (() => { const m = /matn="([^"]*)"/u.exec(on.run.text); const matn = m ? Buffer.from(m[1], 'base64').toString('utf8') : ''; return matn.includes('لمطر يبل الثياب') && matn.includes('الوحل بمجرده') && count(matn, 'لأجل المطر في ظاهر المذهب') === 1; })());
+    ok('... it stands where the first stood, and what follows it follows it', on.run.text.indexOf('<book') < on.run.text.indexOf(f.kept[1]) && on.run.text.indexOf('<book') > on.run.text.indexOf(f.kept[0]));
+    ok('... counted once', on.t.cardsSent === 1, String(on.t.cardsSent));
+    ok('with the rule off: the same card twice in a row, as measured', cOff.length === 2 && cOff[0].title === cOff[1].title && off.run.text.slice(cOff[0].end, cOff[1].at).trim() === '' && off.t.cardsSent === 2, JSON.stringify(cOff));
+  }
+  {
+    // (read on the saved turns: all twelve pairs left there were ONE row shown twice)
+    const { on, off } = await both('a-passage-set-aside-then-the-rows-own-card');
+    const mine = (r) => cardsIn(r.run.text).filter((c) => c.title === 'متن في فروع الشافعية').length;
+    ok('a passage set aside before the first text is not shown again under the card its own row has been given since', mine(on) === 1 && mine(off) === 2, mine(on) + '/' + mine(off));
+    const row = (title, locator, span) => ({ kind: 'lib_book', bookTitle: title, author: 'مؤلف', locator, locatorSpan: span });
+    const none = { volume: '', pageStart: '', pageEnd: '' };
+    ok('two rows of one book that print no page are one printed place; a row with a page and a row without, or rows of two books, are two',
+      B2.b2SameCardPlace(row('كتاب', '', { ...none }), row('كتاب', '', { ...none })) === true && B2.b2SameCardPlace(row('كتاب', '', null), row('كتاب', '', null)) === true
+      && B2.b2SameCardPlace(row('كتاب', '', { ...none }), row('كتاب', 'ج1 · ص5', { volume: '1', pageStart: '5', pageEnd: '5' })) === false && B2.b2SameCardPlace(row('كتاب', '', null), row('كتاب آخر', '', null)) === false);
+  }
+
+  // 3. the source's name follows the sentence
+  {
+    const { f, on, off } = await both('a-mark-in-an-exchange');
+    const NAME = ' — متن في فروع الشافعية';
+    ok('the name is not set between a reported question and its question mark', !on.run.text.includes(NAME + '؟') && on.run.text.includes('أيقنت المنفرد في الصبح؟ قال: نعم'), oneLine(on.run.text).slice(-160));
+    ok('... it follows the exchange: at the end of the reply, before its stop, once', on.run.text.includes('كما يقنت الإمام' + NAME + '.') && count(on.run.text, NAME) === 1);
+    ok('... and every sentence of the exchange stands', f.kept.every((piece) => prose(on.run.text).includes(piece)));
+    ok('with the rule off: the name stands before the question mark, as measured', off.run.text.includes(NAME + '؟') && !off.run.text.includes('كما يقنت الإمام' + NAME));
+  }
+
+  // 4. a held view keeps its place in the count when its passage stands; a paragraph that points at it goes with it or is given its name
+  {
+    const { f, on, off } = await both('a-view-with-no-heading');
+    ok('the first view is held and leaves its passage: its label stands above the passage', /القول الأول:\n<book\b[^>]*>متن في فروع الحنفية<\/book>/u.test(on.run.text), oneLine(prose(on.run.text)).slice(0, 200));
+    ok('... the second and third keep their numbers', prose(on.run.text).includes('القول الثاني: ذهب الشافعية') && prose(on.run.text).includes('القول الثالث: ذهب الحنابلة'));
+    ok('... not a word of the held sentence is under the label', f.gone.every((piece) => !prose(on.run.text).includes(piece)), JSON.stringify(f.gone.filter((piece) => prose(on.run.text).includes(piece))));
+    ok('... and the paragraph of «their proofs», named after the school the held sentence named, is judged by the checks: its page is not that school\'s, it is held',
+      on.run.units.some((u) => u.status !== 'released' && String(u.text || u.body || '').includes('أدلتهم')) && !prose(on.run.text).includes('أدلتهم'));
+    ok('with the rule off: no first view above the second and third, and «their proofs» under a card, as measured', !prose(off.run.text).includes('القول الأول') && prose(off.run.text).includes('القول الثاني:') && /<\/book>\s*أدلتهم:/u.test(off.run.text));
+  }
+  {
+    const { f, on, off } = await both('a-view-held-that-names-its-school');
+    ok('a paragraph whose «their» points at a held sentence that named one school is given that school\'s name', prose(on.run.text).includes('أدلتهم (أي ' + f.anchored + '): أن اللمس المذكور في الآية كناية عن الجماع'), oneLine(prose(on.run.text)).slice(0, 260));
+    ok('... it is released by the checks on its own page (the school\'s own book), and the held sentence is not', f.gone.every((piece) => !prose(on.run.text).includes(piece)) && /القول الأول:\n<book\b/u.test(on.run.text));
+    ok('... every sentence that stands, stands', f.kept.every((piece) => prose(on.run.text).includes(piece)), JSON.stringify(f.kept.filter((piece) => !prose(on.run.text).includes(piece))));
+    ok('with the rule off: «their proofs» with nobody named but the card above it', prose(off.run.text).includes('أدلتهم: أن اللمس') && !prose(off.run.text).includes('(أي '));
+  }
+  {
+    const { f, on, off } = await both('proofs-before-any-view');
+    ok('an answer does not open on «their» with nobody named', !prose(on.run.text).includes('أدلتهم') && prose(on.run.text).trim().startsWith('القول الأول: ذهب الشافعية'), oneLine(prose(on.run.text)).slice(0, 120));
+    ok('... and what has left is not taken back: the view that stands is whole (its second is held and leaves nothing -- said in the report)', f.kept.every((piece) => prose(on.run.text).includes(piece)) && f.gone.every((piece) => !prose(on.run.text).includes(piece)));
+    ok('with the rule off: the answer opens on «their proofs», as measured', prose(off.run.text).trim().startsWith('أدلتهم:'));
+  }
+  {
+    const { f, on, off } = await both('a-second-view-held-on-its-own-page');
+    ok('«the first view» is not left alone when the second is held and leaves its passage: the second\'s label stands above it', /القول الثاني:\n<book\b[^>]*>متن في فروع الحنابلة<\/book>/u.test(on.run.text) && prose(on.run.text).includes(f.kept[0]));
+    ok('... with not a word of the held sentence', f.gone.every((piece) => !prose(on.run.text).includes(piece)));
+    ok('with the rule off: «the first view» and a card, no second', !prose(off.run.text).includes('القول الثاني') && cardsIn(off.run.text).length === 2);
+  }
+  {
+    // (read on the saved turns: a held second view, renumbered, stood as «the first view» above its card with no second after it)
+    const { on, off } = await both('a-second-view-whose-first-had-no-heading');
+    ok('a held view whose number is not the next of its sequence is given no number: its passage stands unlabelled, as with the rule off', !prose(on.run.text).includes('القول') && cardsIn(on.run.text).some((c) => c.title === 'متن في فروع الحنابلة') && on.run.text === off.run.text, oneLine(prose(on.run.text)).slice(0, 160));
+  }
+
+  // 5. a list is renumbered
+  {
+    const { f, on, off } = await both('a-list-whose-first-is-held');
+    ok('a list whose first item is held starts at one', f.kept.every((piece) => prose(on.run.text).includes(piece)) && !/^3\. /mu.test(prose(on.run.text)), oneLine(prose(on.run.text)).slice(0, 200));
+    ok('with the rule off: it starts at two', /^2\. ذهب الشافعية/mu.test(prose(off.run.text)) && /^3\. ذهب الحنابلة/mu.test(prose(off.run.text)));
+  }
+
+  // 6. nothing is added before the first text, and nothing is taken away
+  {
+    let sameCalls = true; let sameOpening = true; let fetches = 0; let counted = 0; let uncounted = 0; let lost = [];
+    for (const f of FX.R2G_FIXTURES) {
+      const on = await drive(f, {}); const off = await drive(f, OFF);
+      if (JSON.stringify(on.calls.map(callText)) !== JSON.stringify(off.calls.map(callText)) || on.body !== off.body || on.run.writerCalls !== off.run.writerCalls) sameCalls = false;
+      const first = (r) => prose(r.run.text).split('\n').find((line) => line.trim()) || '';
+      if (f.seam !== 'their-at-the-head' && first(on) !== first(off)) sameOpening = false;
+      fetches += Number(on.run.net.fetch) || 0;
+      if (on.t.seamsMended >= 1) counted += 1;
+      if (off.t.seamsMended !== undefined) uncounted += 1;
+      for (const piece of f.kept) if (!prose(on.run.text).includes(piece)) lost.push(f.id);
+    }
+    ok('the rule adds no call and changes no instruction: every model call of every fixture turn is the same with it on and off', sameCalls);
+    ok('... the answer\'s first line is the same line (a card never waits at the head: a card follows a sentence), and nothing leaves the machine', sameOpening && fetches === 0, String(fetches));
+    ok('... every turn that mends a seam counts it (an opening held at the head is counted as every held unit is), and with the rule off nothing is counted', counted === FX.R2G_FIXTURES.filter((f) => f.seam !== 'their-at-the-head' && f.mends !== false).length && uncounted === 0, counted + '/' + uncounted);
+    ok('... and every sentence the fixtures say stands, stands', lost.length === 0, JSON.stringify(lost));
+  }
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
