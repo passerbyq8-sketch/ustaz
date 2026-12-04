@@ -72,6 +72,62 @@ void drive;
 
 const RULES = {};
 
+// ---- rule R2A: a file's name is not a book's name ---------------------------------------------------------------------------------
+// MEASURED (r2a-measure.mjs over the 45,834 records with no link of the local fatwa packages): 539 of the 1,163 names the records
+// give their book are FILES' names -- their parts joined by underscores, the parts that hold a digit being the file's code --
+// and batch 2 printed 532 of them (722 records) with the code in the reader's line. The names below are the guard's own, of that shape.
+RULES.R2A = async ({ B2, BW, FC }) => {
+  const OFF = { BRAIND2_R2A: 'off' };
+  const FILE = 'ش0311_دروس المسجد_021_004';
+  const WORDS = 'دروس المسجد';
+  ok('a name joined by underscores is a file\'s name: its parts that hold a digit go, its words stay', B2.b2SourceBook(FILE, {}) === WORDS, B2.b2SourceBook(FILE, {}));
+  ok('the same with the code in other places, and with Arabic-Indic digits', B2.b2SourceBook('دروس المسجد_12', {}) === WORDS && B2.b2SourceBook('07_دروس المسجد', {}) === WORDS
+    && B2.b2SourceBook('ش٠٣١١_دروس المسجد_٠٢١', {}) === WORDS && B2.b2SourceBook('ب12_3_دروس المسجد_4', {}) === WORDS);
+  ok('words joined by underscores with no code among them are printed as words', B2.b2SourceBook('شرح_كتاب_الطهارة', {}) === 'شرح كتاب الطهارة' && B2.b2SourceBook('_دروس المسجد', {}) === WORDS);
+  ok('a file\'s name with no word left names no book', B2.b2SourceBook('ش0311_021_004', {}) === '' && B2.b2SourceBook('D18_shr_gawap_fi_alieman', {}) === '' && B2.b2SourceBook('12_34', {}) === '');
+  ok('a number standing free after a book\'s words (an issue, a volume) stays, as batch 2 kept it', B2.b2SourceBook('مجلة الدراسات 030', {}) === 'مجلة الدراسات 030'
+    && B2.b2SourceBook('الجامع في الفقه 4', {}) === 'الجامع في الفقه 4' && B2.b2SourceBook('مجلة الدراسات 030', {}) === B2.b2SourceBook('مجلة الدراسات 030', OFF));
+  ok('a part that holds words and a free number keeps both', B2.b2SourceBook('ش0311_مجلة الدراسات 030_7', {}) === 'مجلة الدراسات 030');
+  ok('a name with no underscore is read as batch 2 read it', ['شرح كتاب البيوع --- فلان بن فلان.DOC', 'Fiqh00112 شرح كتاب البيوع --- فلان', 'H0841', 'فتاوى في الحج'].every((n) => B2.b2SourceBook(n, {}) === B2.b2SourceBook(n, OFF)));
+  ok('reading a name twice changes nothing (the turn reads it twice: lib/fatwa-service.js, then the line)', [FILE, 'دروس المسجد_12', 'شرح_كتاب_الطهارة', 'ش0311_021_004', 'مجلة الدراسات 030'].every((n) => B2.b2SourceBook(B2.b2SourceBook(n, {}), {}) === B2.b2SourceBook(n, {})));
+  const ROW = { noLink: true, url: '', publisher: 'عالم من العلماء', sourceBook: FILE };
+  ok('the source line of a stored fatwa with no link names the book by its words', B2.b2NoLinkSourceLine(ROW, {}) === B2.B2_NOLINK_SOURCE + 'عالم من العلماء' + B2.B2_NOLINK_FROM + WORDS + '.', B2.b2NoLinkSourceLine(ROW, {}));
+  ok('a file\'s name with no word left: the line names the collection alone', B2.b2NoLinkSourceLine({ ...ROW, sourceBook: 'ش0311_021_004' }, {}) === B2.B2_NOLINK_SOURCE + 'عالم من العلماء.');
+  ok('no underscore and no file code is printed under the rule', !/_/u.test(B2.b2NoLinkSourceLine(ROW, {})) && !/[0-9]/u.test(B2.b2NoLinkSourceLine(ROW, {})));
+  ok('BRAIND2_R2A=off: the name is printed as batch 2 printed it (the code in the line)', B2.b2SourceBook(FILE, OFF) === FILE && B2.b2NoLinkSourceLine(ROW, OFF).includes('ش0311_'));
+  // the turn: the fatwa that opens the answer, and the fatwa the writer answers from (STAND-INS: the record, its book's name, the
+  // judge's and the writer's words; the collection is the tree's own roster row with no source domain inside the brief circle)
+  const FS = await esm('lib/fatwa-service.js');
+  const Q = 'ما حكم الأذان للمنفرد؟';
+  const ANSWER = 'الأذان للمنفرد مشروع مستحب وليس بواجب عليه، فإذا صلى الرجل وحده في بيته أو في سفره استحب له أن يؤذن ويقيم، وإن صلى بلا أذان فصلاته صحيحة ولا شيء عليه.';
+  const circle = new Set(FC.FATWA_BRIEF_CIRCLE.flatMap((ring) => ring.ids));
+  const NOLINK = FC.FATWA_SCHOLARS.find((s) => !s.sourceDomain && circle.has(s.id));
+  ok('the roster still has, inside the brief circle, a collection with no source domain', !!NOLINK);
+  const kept = FS.__fatwaTest.normalizeRecord({ uid: NOLINK.id + ':1', id: 1, scholar: { id: NOLINK.id, name: NOLINK.name }, collection: { id: NOLINK.id + ':1', kind: '1', name: FILE },
+    title: 'حكم الأذان للمنفرد', content: { type: 'question_answer', question: Q, answer: ANSWER }, source: { url: '', canonicalUrl: '' } }, { currentQuestion: Q, resolvedTopic: Q }, false, true);
+  ok('the record test hands the turn a stored fatwa with no link whose book is named by its words', !!kept && kept.noLink === true && kept.url === '' && kept.sourceBook === WORDS, JSON.stringify(kept && { book: kept.sourceBook }));
+  // (the row as a tree with the rule off would have kept it: the file's name whole, so that the line's own reading is what is tested)
+  const row = { kind: 'fatwa', title: kept.title, url: kept.url, publisher: kept.publisher, scholarId: kept.scholarId, text: kept.answer, passage: kept.passage, recordId: kept.id,
+    noLink: true, sourceBook: FILE, fatwaRecord: Object.freeze({ ...kept, raw: null }) };
+  const LINE = B2.B2_NOLINK_SOURCE + NOLINK.name + B2.B2_NOLINK_FROM + WORDS + '.';
+  const CODED = B2.B2_NOLINK_SOURCE + NOLINK.name + B2.B2_NOLINK_FROM + FILE + '.';
+  const WRITER = 'الأذان للمنفرد مشروع مستحب وليس بواجب عليه، وإن صلى بلا أذان فصلاته صحيحة [[1]].';
+  const F = { id: 'r2a', q: Q, part: { matter: 'الأذان للمنفرد', asks: 'ruling' }, rows: [row], writer: WRITER };
+  const direct = await drive({ ...F, judge: { d: { 1: 2 }, m: { 1: 'w' }, q: { 1: 'same' } } });
+  ok('the fatwa that opens the answer: its source line names the book by its words, under the label of the mufti',
+    direct.t.directFatwa === true && direct.run.text.includes(BW.BW2_DIRECT_MUFTI + NOLINK.name + '\n' + LINE + '\n') && !direct.run.text.includes('ش0311') && !direct.run.text.includes('_'), oneLine(direct.run.text).slice(-260));
+  const directOff = await drive({ ...F, judge: { d: { 1: 2 }, m: { 1: 'w' }, q: { 1: 'same' } } }, OFF);
+  ok('BRAIND2_R2A=off: the same turn prints the file\'s name whole, as batch 2 did', directOff.t.directFatwa === true && directOff.run.text.includes(CODED) && !directOff.run.text.includes(LINE));
+  const cited = await drive({ ...F, judge: { d: { 1: 1 }, m: { 1: 'w' } } });
+  ok('the fatwa the writer answers from: the line that follows the unit names the book by its words, once',
+    cited.t.directFatwa !== true && count(cited.run.text, LINE) === 1 && !cited.run.text.includes('ش0311') && cited.run.text.indexOf(LINE) > cited.run.text.indexOf('مشروع مستحب'), oneLine(cited.run.text).slice(0, 300));
+  const citedOff = await drive({ ...F, judge: { d: { 1: 1 }, m: { 1: 'w' } } }, OFF);
+  ok('BRAIND2_R2A=off: that line too is the file\'s name whole', count(citedOff.run.text, CODED) === 1 && !citedOff.run.text.includes(LINE));
+  ok('the rule adds no call and no read: the same calls with it and without it', direct.calls.length === directOff.calls.length && cited.calls.length === citedOff.calls.length && direct.run.net.fetch === 0 && cited.run.net.fetch === 0);
+  const src = read('lib/braind-b2.js');
+  ok('the rule reads what a name IS, nowhere a collection\'s or a book\'s own name', count(src, "if (b2RuleOn('R2A', env) && s.includes('_')) s = b2FileNameWords(s);") === 1 && !/b2FileNameWords\([^)]*question/u.test(src));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
