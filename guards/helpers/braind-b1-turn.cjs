@@ -9,7 +9,8 @@ const esm = (rel) => import('file://' + path.join(REPO, rel).replace(/\\/g, '/')
 
 /**
  * @param {object} turn { question, rows: [{kind,title,url,text,...}], writer: string | string[], env, mode, band, plan, takhrij: (text)=>pass,
- *                        lead, direct: number (index of the row the judge marks as the direct fatwa), handOver: boolean, diagnose: boolean }
+ *                        lead, direct: number (index of the row the judge marks as the direct fatwa), handOver: boolean, diagnose: boolean,
+ *                        libOn: boolean (ORDER BRAIN-D B2, rule P2A: the library is on for the turn; deps.runTool answers its calls) }
  * @returns {Promise<{text, units, held, rows, continued, telemetry, offer, net, writerCalls, writerBodies}>}
  */
 async function driveTurn(turn) {
@@ -74,7 +75,7 @@ async function driveTurn(turn) {
     const env = { BW2_RETRIEVAL_MS: '45000', BW2_JUDGE_MS: '45000', BW2_ENCYC_COLD_MS: '45000', ...(turn.env || {}) };
     const out = await BW.runBw2Turn({
       question, messages: turn.messages || [{ role: 'user', content: question }], mode: turn.mode || 'brief', band: turn.band || 'adult', system: 'SYSTEM', model: 'guard-writer', maxTokens: 4096,
-      providerUrl: 'https://provider.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '',
+      providerUrl: 'https://provider.invalid/v1/messages', headers: {}, libFlagValue: turn.libOn === true ? 'on' : '', libToken: turn.libOn === true ? 'guard-token' : '', lessonsToken: '',
       takhrijWired: typeof turn.takhrij === 'function',
       cards: { buildSourceTag: ASK.buildSourceTag, buildBookTag: ASK.buildBookTag, encyclopediaCards: turn.encyclopediaCards === true, max: 3 },
       wire, requestStartedAt: Date.now(), env, deps, runtime, continueWhenNotCovered: turn.handOver === true, diagnostic, reading: turn.reading || null, pregather,

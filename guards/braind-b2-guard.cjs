@@ -385,7 +385,7 @@ RULES.P1 = async ({ B2, RP }) => {
   const block = RP.REQUEST_PLAN_MATTER_SYSTEM;
   // 1. the instructions as sent
   ok('the reading step is told of the three keys while the setting is on: its instructions are batch 1\'s with these lines after them',
-    RP.requestPlanSystem({}) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM + '\n' + block
+    RP.requestPlanSystem({ BRAIND2_P2A: 'off' }) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM + '\n' + block
     && ['"matter"', '"limits"', '"asks"'].every((key) => block.split('\n').some((l) => l.startsWith('- ' + key + ':'))));
   ok('BRAIND2_P1=off: the instructions are batch 1\'s, to the letter', RP.requestPlanSystem(OFF) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_CASE_SYSTEM
     && RP.requestPlanSystem({ ...OFF, BRAIND_D1: 'off' }) === RP.REQUEST_PLAN_SYSTEM && !RP.REQUEST_PLAN_SYSTEM.includes('"matter"') && !RP.REQUEST_PLAN_CASE_SYSTEM.includes('"matter"'));
@@ -889,6 +889,196 @@ RULES.P3A = async ({ B2, BW, RP, FF }) => {
   ok('the rule sits behind its own switch, read once for the turn; the judge is told the turn\'s tier; the ladder reads no word of the question',
     count(src, "const briefLadderOn = bw2BriefTier(mode) && b2RuleOn('P3A', env);") === 1 && count(src, 'tier: mode,') === 1 && count(src, 'system: bw2JudgeSystem(env, tier), user,') === 1
     && !/briefLadderStep\([^)]*question/u.test(src));
+};
+
+// ---- rule P2A: the matter is asked of each school's own books, in the jurists' term ------------------------------------------
+// STAND-INS: the reading is hand-written (taken through the tree's own parse / validate / readingOf) and the library's rows
+// are hand-written; no library and no model was called here. What the rule does on the real library is measured apart
+// (BRAIN-D-B2-evidence/p2-measure-*.json).
+RULES.P2A = async ({ B2, BW, RP }) => {
+  const MB = await esm('lib/madhhab-books.js');
+  const CAT = await esm('lib/data/madhhab-catalog.js');
+  const LS = await esm('lib/lib-service.js');
+  const LC = await esm('lib/lib-contract.js');
+  const SCHOOLS = ['hanafi', 'maliki', 'shafii', 'hanbali'];
+  const MATTER = 'التوكيل بالخصومة';
+  const BAB = 'كتاب الوكالة';
+  const Q = 'ما أقوال المذاهب الأربعة فيمن يوكّل محاميًا عنه في الدعوى دون موافقة خصمه؟';
+  const Q_ONE = 'ما حكم أن يوكّل الرجل محاميًا عنه في الدعوى دون موافقة خصمه عند المالكية؟';
+  const Q_NONE = 'هل يصح أن يوكّل الرجل محاميًا عنه في الدعوى دون موافقة خصمه؟';
+  const READING = matterReading(RP, Q, { kind: 'views', matter: MATTER, bab: BAB, limits: [{ k: 'four', t: 'المذاهب الأربعة' }], asks: 'views' });
+  const ONE = matterReading(RP, Q_ONE, { kind: 'ruling', matter: MATTER, bab: BAB, limits: [{ k: 'school', t: 'عند المالكية' }], asks: 'ruling' });
+  const NONE = matterReading(RP, Q_NONE, { kind: 'ruling', matter: MATTER, bab: BAB, asks: 'ruling' });
+  const VIEWS = matterReading(RP, Q_NONE, { kind: 'views', matter: MATTER, bab: BAB, asks: 'views' });
+  const MEANING = matterReading(RP, Q_NONE, { kind: 'definition', matter: MATTER, asks: 'meaning' });
+  const OFF = { BRAIND2_P2A: 'off' };
+
+  // 1. the switch, and the reading step's key
+  ok('the rule has its own switch, on unless it says off', B2.B2_RULES.includes('P2A') && B2.b2RuleOn('P2A', {}) && !B2.b2RuleOn('P2A', OFF));
+  const sysOn = RP.requestPlanSystem({});
+  const sysOff = RP.requestPlanSystem(OFF);
+  ok('the reading step is told to name the fiqh book and chapter, in the jurists\' words, only while the setting is on',
+    sysOn === sysOff + '\n' + RP.REQUEST_PLAN_BAB_SYSTEM && !sysOff.includes('"bab"') && /jurists/u.test(RP.REQUEST_PLAN_BAB_SYSTEM));
+  ok('and not without the matter keys it stands on', RP.requestPlanSystem({ BRAIND2_P1: 'off' }) === RP.requestPlanSystem({ BRAIND2_P1: 'off', BRAIND2_P2A: 'off' }));
+  ok('the reading carries the chapter it was given, beside the matter', !!READING && READING.parts[0].bab === BAB && B2.b2MatterOf(READING, {})[0].bab === BAB);
+  const noMatter = matterReading(RP, Q_NONE, { kind: 'ruling', bab: BAB, asks: 'ruling' });
+  ok('a chapter with no matter is not kept', !!noMatter && noMatter.parts[0].bab === undefined);
+
+  // 2. what the library is asked, by what the reading says and by the tier
+  const asksBrief = BW.bw2MatterAsks(READING, 'brief', {});
+  ok('the four schools asked: the four, the matter in the reading\'s wording, two rows a school in the brief tier',
+    asksBrief.length === 1 && asksBrief[0].schools.join() === SCHOOLS.join() && asksBrief[0].rows === 2 && asksBrief[0].query === MATTER);
+  ok('three rows a school in the detailed and scholar tiers', BW.bw2MatterAsks(READING, 'deep', {})[0].rows === 3 && BW.bw2MatterAsks(READING, 'scholar', {})[0].rows === 3);
+  ok('one school named by the reading: that school alone', !!ONE && BW.bw2MatterAsks(ONE, 'brief', {})[0].schools.join() === 'maliki');
+  ok('no school asked, a ruling asked: the comparative books alone, in every tier',
+    !!NONE && ['brief', 'deep', 'scholar'].every((tier) => { const a = BW.bw2MatterAsks(NONE, tier, {}); return a.length === 1 && a[0].schools.length === 0; }));
+  ok('the views asked, no school named: the comparative books in the brief tier, the four schools\' books in the detailed and scholar tiers',
+    !!VIEWS && BW.bw2MatterAsks(VIEWS, 'brief', {})[0].schools.length === 0 && BW.bw2MatterAsks(VIEWS, 'deep', {})[0].schools.length === 4 && BW.bw2MatterAsks(VIEWS, 'scholar', {})[0].schools.length === 4);
+  ok('a part that is not a matter of fiqh is not asked of the fiqh books', !!MEANING && BW.bw2MatterAsks(MEANING, 'deep', {}).length === 0);
+  ok('nothing is asked with the rule off, with the matter keys off, or with no reading',
+    BW.bw2MatterAsks(READING, 'brief', OFF).length === 0 && BW.bw2MatterAsks(READING, 'brief', { BRAIND2_P1: 'off' }).length === 0 && BW.bw2MatterAsks(null, 'brief', {}).length === 0);
+
+  // 3. a school's own books
+  ok('a school\'s own books are its category of the catalogue, its primary book first, at most 100 ids',
+    SCHOOLS.every((key) => { const ids = MB.schoolBookIds(key); const primary = MB.MADHHAB_BOOKS_PRIMARY.find((m) => m.key === key); return ids.length > 10 && ids.length <= 100 && ids[0] === primary.bookId && new Set(ids).size === ids.length && ids.every((id) => CAT.CATALOG_SCHOOL[id] === key); })
+    && MB.schoolBookIds('other').length === 0);
+
+  // 4. the library client keeps a hit's chapter path only for a caller that asks, and never in what a reader is shown
+  {
+    const hit = { atom_id: 'P2A-GUARD-ATOM', subject_id: 'FC-003532', book_title: 'كتاب', author: 'مؤلف', text: 'نص الصفحة', page_citable: true, volume: 6, page_start: 20, page_end: 20, numbering: 'print', heading_path: ['كتاب الوكالة', 'فصل'], heading_kind: 'chapter', score: 3 };
+    const fetchImpl = async (url) => ({ ok: true, status: 200, url: String(url), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) }, text: async () => JSON.stringify({ hits: [hit] }) });
+    const plain = await LS.searchLibrary('وكالة خصومة', { flagValue: 'on', token: 'guard', fetchImpl });
+    const asked = await LS.searchLibrary('وكالة خصومة', { flagValue: 'on', token: 'guard', fetchImpl, keepHeading: true });
+    const stripped = asked.records.map((rec) => { const copy = { ...rec }; delete copy.headingPath; return copy; });
+    ok('a hit\'s chapter path rides on the record when the caller asks for it', asked.ok === true && asked.records.length === 1 && JSON.stringify(asked.records[0].headingPath) === JSON.stringify(hit.heading_path));
+    ok('and a caller that does not ask gets the record it always got; the provenance a reader is shown is unchanged either way',
+      plain.ok === true && plain.records.length === 1 && plain.records[0].headingPath === undefined && JSON.stringify(plain.records) === JSON.stringify(stripped) && asked.records[0].provenance.heading_path === undefined);
+    void LC;
+  }
+
+  // 5. which rows are kept, in which order
+  const ask = asksBrief[0];
+  const ON_MATTER = 'قال: ويجوز التوكيل بالخصومة من غير رضا الخصم عند أبي يوسف ومحمد، وقال أبو حنيفة: لا يجوز إلا برضاه.';
+  const OTHER = 'ومن اشترى ثوبًا فوجد به عيبًا فله رده على بائعه، وليس له إمساكه وأخذ النقصان.';
+  const rowOf = (id, book, text, headingPath) => ({ kind: 'lib_book', recordId: 'lib:' + book + ':' + id, subjectId: book, bookTitle: 'كتاب ' + book, title: 'كتاب ' + book, publisher: 'مؤلف', author: 'مؤلف', url: '', text, fullText: text, locator: '', ...(headingPath ? { headingPath } : {}) });
+  const R1 = rowOf('r1', 'BOOK-A', OTHER, ['كتاب البيوع', 'باب خيار العيب']);
+  const R2 = rowOf('r2', 'BOOK-A', ON_MATTER, ['كتاب أدب القاضي']);
+  const R3 = rowOf('r3', 'BOOK-B', ON_MATTER, ['كتاب الوكالة', 'فصل في التوكيل بالخصومة']);
+  const R4 = rowOf('r4', 'BOOK-C', OTHER, ['كتاب الوكالة']);
+  const st = (row) => BW.matterStanding(row, ask);
+  const idOf = (row) => String(row.recordId).split(':').pop();
+  ok('a page is read against the matter three ways: its text carries the matter\'s terms, its heading path carries them, its path is under the chapter named',
+    JSON.stringify([st(R1), st(R2), st(R3), st(R4)]) === JSON.stringify([{ text: false, heading: false, chapter: false }, { text: true, heading: false, chapter: false }, { text: true, heading: true, chapter: true }, { text: false, heading: false, chapter: true }]));
+  ok('kept first: a page on the matter under its own heading, then a page on the matter, then a page under the chapter; one page of each book before a second of any',
+    BW.orderMatterRows([R1, R2, R3, R4], ask).map(idOf).join() === 'r3,r2,r4,r1');
+
+  // 6. the gather: one call per school asked, in that school's own books, and one for the comparative books
+  const calls = [];
+  const schoolOfIds = (ids) => SCHOOLS.find((key) => JSON.stringify(MB.schoolBookIds(key)) === JSON.stringify(ids)) || '';
+  const runTool = async (name, input, ctx) => {
+    calls.push({ name, query: String(input && input.query), bookIds: Array.isArray(ctx.bookIds) ? [...ctx.bookIds] : null, keepHeading: ctx.keepHeading === true, cap: ctx.resultCap });
+    if (name === 'search_library' && ctx.keepHeading === true) {
+      const school = schoolOfIds(ctx.bookIds);
+      const ids = school ? MB.schoolBookIds(school) : [...MB.COMPARATIVE_BOOK_IDS, MB.COMPARATIVE_BOOK_IDS[0]];
+      const tag = school || 'cmp';
+      // the service's order: a page off the matter first, then two pages on it in two books, then a page under the chapter
+      ctx.table.add({ ...rowOf(tag + '-1', ids[0], OTHER, ['كتاب البيوع']) });
+      ctx.table.add({ ...rowOf(tag + '-2', ids[0], ON_MATTER, ['كتاب أدب القاضي']) });
+      ctx.table.add({ ...rowOf(tag + '-3', ids[1], ON_MATTER, ['كتاب الوكالة', 'فصل في التوكيل بالخصومة']) });
+      ctx.table.add({ ...rowOf(tag + '-4', ids[2], OTHER, ['كتاب الوكالة']) });
+    }
+    return { text: '', added: [], calls: 1 };
+  };
+  const gdeps = { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: async () => true, scholarBooksOf: async () => null };
+  const gbase = { question: Q, libFlagValue: 'on', libToken: 'guard', budgetMs: 5000, encycColdMs: 10, deps: gdeps };
+  const without = await BW.gatherBw2(gbase);
+  const callsWithout = calls.splice(0);
+  const withIt = await BW.gatherBw2({ ...gbase, matter: asksBrief });
+  const callsWith = calls.splice(0);
+  const matterCalls = callsWith.filter((c) => c.keepHeading);
+  const otherCalls = callsWith.filter((c) => !c.keepHeading);
+  ok('without a matter the gather asks what it asked, and reports no matter search', callsWithout.every((c) => !c.keepHeading) && without.matter === undefined);
+  ok('with a matter the other members are asked exactly as before', JSON.stringify(otherCalls) === JSON.stringify(callsWithout));
+  ok('each of the four schools is asked the matter in its own books, and the comparative books once: five calls',
+    matterCalls.length === 5 && matterCalls.every((c) => c.name === 'search_library' && c.query === MATTER && c.cap === BW.BW2_MATTER_HITS)
+    && SCHOOLS.every((key) => matterCalls.filter((c) => schoolOfIds(c.bookIds) === key).length === 1)
+    && matterCalls.filter((c) => JSON.stringify(c.bookIds) === JSON.stringify([...MB.COMPARATIVE_BOOK_IDS])).length === 1);
+  const added = withIt.results.library.filter((row) => row.matterSearch === true);
+  ok('the rows kept: two a school in the brief tier, each tagged with its school, its heading path and the matter\'s terms',
+    SCHOOLS.every((key) => { const own = added.filter((row) => row.madhhab === key); return own.length === 2 && own.every((row) => MB.schoolOfRow(row) === key && Array.isArray(row.headingPath) && JSON.stringify(row.windowTerms) === JSON.stringify(ask.terms)); })
+    && added.filter((row) => !row.madhhab).length === 2);
+  ok('of the four a call returned, the two on the matter are the ones kept, the one under its own heading first',
+    SCHOOLS.every((key) => added.filter((row) => row.madhhab === key).map(idOf).join() === key + '-3,' + key + '-2'));
+  ok('the library\'s other rows stand before them, untouched', JSON.stringify(withIt.results.library.slice(0, without.results.library.length)) === JSON.stringify(without.results.library)
+    && withIt.results.library.length === without.results.library.length + added.length && withIt.report.library.hits === withIt.results.library.length);
+  ok('the gather reports the search: five asked, four schools, the rows it brought', !!withIt.matter && withIt.matter.asked === 5 && withIt.matter.schools === 4 && withIt.matter.rows === added.length && withIt.matter.timedOut === false);
+  const deepRound = await BW.gatherBw2({ ...gbase, matter: BW.bw2MatterAsks(READING, 'deep', {}) });
+  calls.splice(0);
+  ok('three rows a school in the detailed tier: the page under the chapter is the third',
+    SCHOOLS.every((key) => deepRound.results.library.filter((row) => row.matterSearch === true && row.madhhab === key).map(idOf).join() === key + '-3,' + key + '-2,' + key + '-4'));
+  // a search still out at its bound brings nothing and holds nothing
+  {
+    const slow = { ...gdeps, runTool: (name, input, ctx) => (ctx.keepHeading === true ? new Promise((resolve) => { setTimeout(() => resolve({ text: '', added: [], calls: 1 }), 400); }) : runTool(name, input, ctx)) };
+    const t0 = Date.now();
+    const late = await BW.gatherBw2({ ...gbase, deps: slow, matter: asksBrief, matterMs: 40 });
+    calls.splice(0);
+    ok('a matter search still out at its own bound contributes no row and does not hold the gather to its deadline',
+      Date.now() - t0 < 350 && late.results.library.filter((row) => row.matterSearch === true).length === 0 && !!late.matter && late.matter.timedOut === true && late.matter.rows === 0);
+  }
+
+  // 7. the judge is shown the heading path, and its window on such a page is taken around the matter's terms
+  {
+    const filler = Array.from({ length: 60 }, (_, i) => 'وهذا كلام في باب آخر من أبواب الكتاب رقم ' + (i + 1) + ' لا يتصل بما نحن فيه.').join(' ');
+    const after = Array.from({ length: 12 }, (_, i) => 'ثم ذكر بعد ذلك فروعًا أخرى رقم ' + (i + 1) + ' ليست من المسألة.').join(' ');
+    const long = { ...rowOf('long', MB.schoolBookIds('hanafi')[0], filler + ' ' + ON_MATTER + ' ' + after, ['كتاب الوكالة', 'فصل في التوكيل بالخصومة']) };
+    const seen = [];
+    const judge = (row) => BW.judgeBw2({ question: Q, rows: [row], ask: async (call) => { seen.push(String(call.user || '')); return JSON.stringify({ d: { 1: 1 } }); }, env: {}, providerUrl: 'https://provider.invalid/v1/messages', headers: {} });
+    await judge({ ...long, windowTerms: ask.terms });
+    await judge({ ...long });
+    ok('the judge is shown the page\'s heading path', seen.length === 2 && seen[0].includes('كتاب الوكالة > فصل في التوكيل بالخصومة'));
+    ok('on a page the matter search brought, the judge\'s window is centred on the stretch that carries the matter\'s terms -- the whole sentence that states the ruling, with what stands before and after it; by the reader\'s words it was the page\'s head',
+      seen[0].includes(ON_MATTER) && seen[0].includes('لا يتصل بما نحن فيه') && seen[0].includes('ليست من المسألة') && !seen[1].includes('ويجوز التوكيل بالخصومة'));
+    ok('the centred window keeps the measure of the judge\'s window', BW.matterWindow(long.text, ask.terms).length <= BW.BW2_WINDOW_CHARS + 4 && BW.matterWindow('نص قصير في التوكيل بالخصومة', ask.terms) === 'نص قصير في التوكيل بالخصومة');
+  }
+
+  // 8. the turn: the matter is asked after the reading, once, and nothing else is asked again
+  {
+    const WRITER = 'اختلف الفقهاء في التوكيل بالخصومة من غير رضا الخصم [1].';
+    // the row the gather beside the reading found: a page of a comparative book (a kept encyclopedia row would ask its own
+    // book for its position, ITEM Z2 -- a library call that is not this rule's)
+    const ENC = rowOf('beside', MB.COMPARATIVE_BOOK_IDS[0], 'ذهب الجمهور إلى جواز التوكيل بالخصومة من غير رضا الخصم.', null);
+    const drive = async (env, reading, mode) => {
+      const mine = [];
+      const users = [];
+      const run = await driveTurn({ question: reading === ONE ? Q_ONE : (reading === NONE ? Q_NONE : Q), rows: [ENC], writer: WRITER, env, mode, reading, libOn: true,
+        deps: { runTool: async (name, input, ctx) => { const out = await runTool(name, input, ctx); mine.push(calls.pop()); return out; } },
+        ask: async (call) => { users.push(String((call && call.user) || '')); return undefined; } });
+      return { run, mine, users };
+    };
+    const on = await drive({}, READING, 'brief');
+    ok('in a turn whose gather ran beside the reading, the matter is asked after the reading: five library calls and no other call',
+      on.mine.length === 5 && on.mine.every((c) => c.name === 'search_library' && c.keepHeading && c.query === MATTER) && on.run.net.fetch === 0);
+    ok('the turn\'s record carries the search: five asked, four schools, eight school rows and two comparative',
+      !!on.run.telemetry && on.run.telemetry.matterAsked === 5 && on.run.telemetry.matterSchools === 4 && on.run.telemetry.matterRows === 10 && on.run.telemetry.matterTimedOut === false && Number.isFinite(on.run.telemetry.matterMs));
+    ok('the judge is shown the rows the search brought, under their heading paths', on.users.some((user) => user.includes('كتاب الوكالة > فصل في التوكيل بالخصومة')));
+    const off = await drive(OFF, READING, 'brief');
+    ok('with the rule off the turn asks nothing more and records no matter search', off.mine.length === 0 && off.run.telemetry.matterAsked === undefined && !off.users.some((user) => user.includes('فصل في التوكيل بالخصومة')));
+    const one = await drive({}, ONE, 'brief');
+    ok('one school named: that school\'s books and the comparative books, two calls', one.mine.length === 2 && one.mine.filter((c) => schoolOfIds(c.bookIds) === 'maliki').length === 1);
+    const none = await drive({}, NONE, 'deep');
+    ok('no school asked: the comparative books alone, one call', none.mine.length === 1 && JSON.stringify(none.mine[0].bookIds) === JSON.stringify([...MB.COMPARATIVE_BOOK_IDS]));
+    const bare = await drive({}, null, 'brief');
+    ok('a turn with no reading asks nothing more', bare.mine.length === 0 && bare.run.telemetry.matterAsked === undefined);
+  }
+
+  // 9. where the rule sits
+  const src = read('lib/before-writing-v2.js');
+  const fnAt = src.indexOf('export function bw2MatterAsks(');
+  const fn = src.slice(fnAt, src.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10), fnAt));
+  ok('what is asked is decided from the reading alone: the function is not handed the question and reads no word of it', fn.length > 200 && !/question/u.test(fn) && count(src, 'export function bw2MatterAsks(reading, mode, env = process.env) {') === 1);
+  ok('the turn reads the rule once, for every gather of its own', count(src, 'const matterAsks = reading ? bw2MatterAsks(reading, mode, env) : [];') === 1
+    && count(src, "...(matterAsks.length ? { matter: matterAsks, matterMs: matterBudgetMs(env) } : {}), ...extra,") === 1);
+  ok('the search adds no model call: it is library calls alone', !/callProvider|deps\.ask|callWriter/u.test(src.slice(src.indexOf('const matterTask = (async () => {'), src.indexOf('const tasks = Promise.all([fatwaTask'))));
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------
