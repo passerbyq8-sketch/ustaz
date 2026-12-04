@@ -198,6 +198,42 @@ RULES.A2 = async ({ B1, BW, UNITS }) => {
     src.includes("const A2_NOT_REPAIRED = new Set(['empty', 'empty_heading', 'not_covered', 'not_covered_sentence', 'dangling_lead_in', 'tool_announcement', 'repeat', 'removed_person']);"));
 };
 
+// ---- A3: a unit with rows of its own is judged on its own when its parent is shown ------------------------------------------
+RULES.A3 = async () => {
+  const enc = encRow('ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط.');
+  const hanafi = ownRow('hanafi', 'ولا يجوز المسح على العمامة والقلنسوة لأنه لا حرج في نزعهما.');
+  const rows = [enc, hanafi];
+  const first = 'ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها [[1]].';
+  const parent = 'تفصيل أقوال المذاهب الأربعة في المسح على العمامة: ذهب الحنفية إلى أنه لا يجوز المسح على العمامة [[2]].';
+  const child = 'وعلى هذا فلا حرج في نزع العمامة عند الوضوء [[2]].';
+  const childWords = 'فلا حرج في نزع العمامة عند الوضوء';
+  const status = (t) => t.units.map((u) => u.status + ':' + (u.statusReason || '')).join(' | ');
+  const cardAt = (t) => t.text.indexOf('book="' + BOOK.hanafi + '"');
+
+  const on = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child });
+  const was = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
+  ok('A3 turn: the parent is held but its passage is shown, and the unit after it cites a pinned row of its own -> it is judged by its own checks and released',
+    on.net.fetch === 0 && status(on) === 'released: | held:heldUnsupportedGroup | released:' && on.text.includes(childWords), status(on) + ' ' + on.text);
+  ok('A3 turn: ...the parent\'s passage stands before it', cardAt(on) > 0 && cardAt(on) < on.text.indexOf(childWords), on.text);
+  ok('A3 turn: ...with BRAIND_A3=off it is held through its parent, as before the batch',
+    status(was) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld' && !was.text.includes(childWords), status(was));
+  const ownCheck = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعللوا ذلك بأنه لا حرج في نزع العمامة والقلنسوة [[2]].' });
+  ok('A3 turn: judged on its own is not released on trust -- a unit whose speaker is not on the page is held by that check',
+    status(ownCheck) === 'released: | held:heldUnsupportedGroup | held:heldDependentOpening', status(ownCheck));
+  const bare = 'وذهب الحنفية إلى أنه لا يجوز المسح على العمامة.';
+  const unshown = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + bare + ' ' + child });
+  ok('A3 turn: a parent that left nothing (no bound row) keeps the old rule whole: what leans on it is held with it',
+    status(unshown) === 'released: | held:heldUncitedAttribution | held:heldDependentOnHeld' && !unshown.text.includes(childWords), status(unshown));
+  const noPassage = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A2: 'off' } });
+  ok('A3 turn: with rule A2 off the parent\'s passage is not shown, so the unit is held with it',
+    status(noPassage) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld', status(noPassage));
+  const noRow = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعلى هذا فلا حرج في نزع العمامة عند الوضوء.' });
+  ok('A3 turn: a unit with no row of its own is held as before', noRow.units[2].status === 'held', status(noRow));
+  const src = read('lib/bw2-units.js');
+  ok('A3 the owner\'s rule of 8 November is the check above and is not touched (evidence of a view not shown is held with it)',
+    src.indexOf("hold('evidence_of_held_stance', current); return; }") > 0 && src.indexOf("hold('evidence_of_held_stance', current); return; }") < src.indexOf('const judgedAlone = '));
+};
+
 // ---- the run -----------------------------------------------------------------------------------------------------------
 (async () => {
   const mods = {
