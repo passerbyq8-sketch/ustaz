@@ -1505,5 +1505,10 @@
     "name": "researcher",
     "script": "guards/researcher-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "citationsection",
+    "script": "guards/citation-section-guard.cjs",
+    "args": ""
   }
 ]

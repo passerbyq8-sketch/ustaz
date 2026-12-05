@@ -1218,3 +1218,5 @@ lib/provider-call.js text eol=lf
 guards/provider-failure-guard.cjs text eol=lf
 fixtures/provider-healthy-turns.json text eol=lf
 fixtures/brain-a-excerpt-binbaz-13610.json text eol=lf
+lib/citation-section.js text eol=lf
+guards/citation-section-guard.cjs text eol=lf
