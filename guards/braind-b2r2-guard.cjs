@@ -299,7 +299,7 @@ RULES.R2C = async ({ B1, REV, FX }) => {
   const turnFile = read('lib/before-writing-v2.js');
   const rev = read('lib/output-reviewer.js');
   ok('the line\'s seat reads the tier and the released answer behind the rule\'s switch, and batch 2\'s own line (rule P0B) stands inside it unchanged',
-    count(turnFile, "const r2c = b2RuleOn('R2C', env);") === 1 && count(turnFile, "const lineWithheld = !r2c ? '' : mode === 'scholar' ? 'scholar tier' : reviewed.verdict.khilafTrigger && onlyNarrators() ?") === 1
+    count(turnFile, "const r2c = b2RuleOn('R2C', env);") === 1 && count(turnFile, "!r2c ? '' : mode === 'scholar' ? 'scholar tier' : reviewed.verdict.khilafTrigger && onlyNarrators() ?") === 1
     && count(turnFile, "const onlyNarrators = () => releasedViewsIn(released, null, {}) > 0 && releasedViewsIn(released, null, { notAView: narratorClause }) === 0 && !releasedDisputeDeclared(released);") === 1 && count(turnFile, 'if (!lineWithheld) {') === 1);
   {
     // the reviewer's verdict stays the test: an answer of two jurists' views whose stances the view reader does not know by name
@@ -363,8 +363,10 @@ RULES.R2D = async ({ B2, BW, RP, FX }) => {
 
   // 3. the turn: every fixture, with the rule and without it
   for (const f of FX.R2D_FIXTURES) {
-    const on = await drive(f);
-    const off = await drive(f, OFF);
+    // R2D measures only the ladder. The older school fixture expects rows from outside its named school.
+    const priorScope = f.part?.limits?.some(limit => limit.k === 'school') ? { BRAIND2_D1: 'off' } : {};
+    const on = await drive(f, priorScope);
+    const off = await drive(f, { ...OFF, ...priorScope });
     if (f.expect) {
       ok(f.id + ': the fixture reaches the fault -- with BRAIND2_R2D=off the writer is given every kept row and asked to walk the ladder', off.given.length === f.rows.length && off.inBody(B2.B2_LADDER_LEAD), JSON.stringify(off.given));
       ok(f.id + ': the writer is given the rows of the measure and no other', JSON.stringify(on.given) === JSON.stringify([...f.expect].sort((a, b) => a - b)) && on.t.briefGiven === f.expect.length && on.t.briefWithheld === f.rows.length - f.expect.length, JSON.stringify([on.given, on.t.briefGiven, on.t.briefWithheld]));

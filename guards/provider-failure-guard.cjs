@@ -369,11 +369,27 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
         .map((f) => (f && f.type === 'ezik_replace' ? { ...f, text: String(f.text || '').replace(UNREACHED_RE, '') }
           : (f && f.type === 'content_block_delta' && f.delta ? { ...f, delta: { ...f.delta, text: String(f.delta.text || '').replace(UNREACHED_RE, '') } } : f))),
       logs: turn.logs.map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
+    // D1 added a numeric hold counter to BW2. These three recorded turns are unscoped.
+    // Build the expected log with the zero at its wire position. Every other entry and
+    // field, including every non-BW2 log, still goes through the full comparison below.
+    const unscopedBw2 = new Set(['B21/RELIGIOUS', 'P9/RELIGIOUS', 'B1/RELIGIOUS']);
     const added = [];
     for (const pair of HEALTHY) {
       const name = pair.join('/');
       const now = await healthyTurn(pair);
-      const then = fixture.turns[name];
+      const recorded = fixture.turns[name];
+      let then = recorded;
+      if (recorded && unscopedBw2.has(name)) {
+        const bw2Logs = recorded.logs.filter(entry => entry[0] === 'log' && entry[1] === '[bw2]');
+        ok('T ' + name + ': one recorded unscoped BW2 metrics log', bw2Logs.length === 1);
+        const logs = recorded.logs.map(entry => {
+          if (entry !== bw2Logs[0]) return entry;
+          const fields = Object.entries(entry[2]).flatMap(([key, value]) => key === 'heldBannedSchool'
+            ? [['heldOutsideReaderLimit', 0], [key, value]] : [[key, value]]);
+          return [entry[0], entry[1], Object.fromEntries(fields), ...entry.slice(3)];
+        });
+        then = { ...recorded, logs };
+      }
       const less = lessItem1(now);
       if (less.text !== now.text) added.push(name);
       const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));

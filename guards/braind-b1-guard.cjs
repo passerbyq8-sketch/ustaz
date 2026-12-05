@@ -195,7 +195,7 @@ RULES.A2 = async ({ B1, BW, UNITS }) => {
   ok('A2 the releaser carries the rule only when the turn hands it the switch, and a unit set aside to wait is not repaired early',
     src.includes('    if (b1 && b1.A2 && unit && !deferredAsked) repairByPassage(reason, unit); // ORDER BRAIN-D B1, rule A2'));
   ok('A2 what is not a rejected statement on a row is not repaired (the closed list)',
-    src.includes("const A2_NOT_REPAIRED = new Set(['empty', 'empty_heading', 'not_covered', 'not_covered_sentence', 'dangling_lead_in', 'tool_announcement', 'repeat', 'removed_person']);"));
+    src.includes("const A2_NOT_REPAIRED = new Set(['outside_reader_limit', 'empty', 'empty_heading', 'not_covered', 'not_covered_sentence', 'dangling_lead_in', 'tool_announcement', 'repeat', 'removed_person']);"));
 };
 
 // ---- A3: a unit with rows of its own is judged on its own when its parent is shown ------------------------------------------

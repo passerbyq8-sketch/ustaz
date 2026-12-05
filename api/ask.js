@@ -2449,6 +2449,7 @@ export default async function handler(req, res) {
           heldDependentOpening: t.heldDependentOpening, heldDanglingLeadIn: t.heldDanglingLeadIn, heldNotCovered: t.heldNotCovered, heldNotCoveredSentence: t.heldNotCoveredSentence,
           heldEmptyHeading: t.heldEmptyHeading,
           heldEvidenceOfHeldStance: t.heldEvidenceOfHeldStance, // ITEM 35-D4 C6 (b) (brain35-5 Z7): a count, no text
+          heldOutsideReaderLimit: t.heldOutsideReaderLimit,
           heldBannedSchool: t.heldBannedSchool, // ITEM 35 J (brain35-5e): a count, no text
           // PIPES fix 3: why the turn went on to today's path ('' when it did not).
           continued: t.continued,

@@ -284,6 +284,7 @@ const BW2_FIELDS = [
   // mapped through bw2Enum so nothing outside the set is ever printed. Enums only, never text.
   'khilafTrigger', 'answerFooterSuppressedReason',
   // re-cut 2026-11-09 (brain35-5e J, R5 (b)): a unit that names the Ja'fari school (BW2_HOLD_REASONS 'banned_school'). A count.
+  'heldOutsideReaderLimit',
   'heldBannedSchool',
   // SPEED FIX 3, C4 (order EZIK-SPEED-FIX3-ORDER-2026-09-27): units released by a hadith proof (a kept
   // row carrying the text and every name, or the takhrij). A number.
