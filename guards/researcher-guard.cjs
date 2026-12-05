@@ -615,6 +615,54 @@ async function liveResearcherRepairs() {
   const downHeading=paragraphs.downgradeParagraph('## القول الأول: إيداع الأوراق واجب',{kind:'heading',refs:[]},multiCtx);
   assert.ok(downHeading.ok && downHeading.kind==='heading' && downHeading.text==='## القول الأول',
     'failed heading with safe prefix downgrades to neutral heading');
+
+  // BRAIND2_B_CHECKS: comma-shifted quotes, general encyclopedia school support, non-narration Prophet mention, footnote collector, parallel repairs
+  const commaPage='ثم مسح رأسه بيديه، فأقبل بهما وأدبر بدأ، بمقدم رأسه حتى ذهب بهما إلى قفاه.';
+  const commaCtx={opened:new Map([[1,{ref:1,kind:'lib_book',text:commaPage,title:'النموذج',row:{...examples.deep,kind:'lib_book',text:commaPage,fullText:commaPage}}]]),
+    proofs:[],mode:'deep',cards:wireCards,env:{}};
+  assert.ok(paragraphs.checkParagraph('وفيه: «ثم مسح رأسه بيديه فأقبل بهما وأدبر، بدأ بمقدم رأسه حتى ذهب بهما إلى قفاه» [[1]].',commaCtx).ok,
+    'quote matching word-for-word across Shamela comma shift passes');
+  assert.equal(paragraphs.checkParagraph('وفيه: «ثم مسح رأسه بيديه فأقبل بهما وأدبر، بدأ بمقدم رأسه حتى ذهب بهما إلى قفاه» [[1]].',
+    {...commaCtx,env:{BRAIND2_B_CHECKS:'off'}}).reason,'quote_not_on_cited_source','BRAIND2_B_CHECKS=off restores punctuation-sensitive quote check');
+
+  const nonNarrationPage='لم يرد في السنة أمر من النبي صلى الله عليه وسلم بحفظ المسودة في غلاف أحمر، وما نقل عنه من ذلك مجرد فعل.';
+  const nonNarrationCtx={opened:new Map([[1,{ref:1,kind:'lib_book',text:nonNarrationPage,title:'النموذج',row:{...examples.deep,kind:'lib_book',text:nonNarrationPage,fullText:nonNarrationPage}}]]),
+    proofs:[],mode:'deep',cards:wireCards,env:{}};
+  assert.ok(paragraphs.checkParagraph('أنه لم يرد في السنة أمر من النبي صلى الله عليه وسلم بحفظ المسودة في غلاف أحمر، وما نقل عنه مجرد فعل [[1]].',nonNarrationCtx).ok,
+    'negated command / juristic action discussion does not trigger false collector_not_proved');
+  assert.equal(paragraphs.checkParagraph('أنه لم يرد في السنة أمر من النبي صلى الله عليه وسلم بحفظ المسودة في غلاف أحمر [[1]].',
+    {...nonNarrationCtx,env:{BRAIND2_B_CHECKS:'off'}}).reason,'collector_not_proved','BRAIND2_B_CHECKS=off restores old broad Prophet verb filter');
+
+  const footPage='قال رسول الله صلى الله عليه وسلم: «'+matn+'» (1).\n(1) أخرجه مسلم في صحيحه.';
+  const footCtx={opened:new Map([[1,{ref:1,kind:'lib_book',text:footPage,title:'النموذج',row:{...examples.deep,kind:'lib_book',text:footPage,fullText:footPage}}]]),
+    proofs:[],mode:'deep',cards:wireCards,env:{}};
+  const footRes=paragraphs.checkParagraph('قال رسول الله صلى الله عليه وسلم: «'+matn+'» [[1]].',footCtx);
+  assert.ok(footRes.ok && footRes.text.includes('مسلم'),'Shamela numbered footnote collector credited on opened page');
+
+  const genBookPage='المشهور من مذهب الحنابلة وجوب حفظ المسودة في غلاف مستقل.';
+  const genBookCtx={opened:new Map([[1,{ref:1,kind:'lib_book',text:genBookPage,title:'موسوعة عامة',
+    row:{kind:'lib_book',subjectId:'FC-003919',bookId:'FC-003919',recordId:'FC-003919:1:1',text:genBookPage,fullText:genBookPage}}]]),
+    proofs:[],mode:'scholar',cards:wireCards,env:{}};
+  assert.ok(paragraphs.checkParagraph('المشهور من مذهب الحنابلة وجوب حفظ المسودة في غلاف مستقل [[1]].',genBookCtx).ok,
+    'general unschooled encyclopedia naming a school supports that school');
+  assert.equal(paragraphs.checkParagraph('المشهور من مذهب الحنابلة عدم وجوب حفظ المسودة في غلاف مستقل [[1]].',genBookCtx).reason,
+    'school_not_supported','contradicting polarity on general encyclopedia still fails');
+
+  let activeRepairs=0, peakRepairs=0;
+  const parStub=replies({
+    research:retrieveThenOpen,
+    write:()=>['## عنوان القسم', cite(spec.bad,77), cite(spec.bad,78), cite(spec.pages[2],3), tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك سائر الأوصاف.'].join('\n\n'),
+    repair:async(idx)=>{
+      activeRepairs++; peakRepairs=Math.max(peakRepairs,activeRepairs);
+      await turnTick();
+      activeRepairs--;
+      return idx===0 ? '## عنوان القسم\n\n'+cite(spec.pages[0],1) : cite(spec.pages[1],2)+'\n\n'+cite(spec.pages[1],2);
+    }
+  });
+  const parRes=await drive({mode:'scholar',spec,services,provider:parStub.provider});
+  assert.equal(parRes.oldWrites,0,'parallel multi-paragraph repair with echoed heading and split body succeeds: '+parRes.diagnostic?.fallbackReason);
+  assert.ok(peakRepairs>=2,'multiple failed paragraphs repair concurrently');
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
