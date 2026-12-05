@@ -49,6 +49,7 @@ const researcherGates = [
   ['sixbookcollector', 'guards/six-book-collector-guard.cjs'],
   ['researcher', 'guards/researcher-guard.cjs'],
   ['citationsection', 'guards/citation-section-guard.cjs'],
+  ['narrationcontext', 'guards/narration-context-guard.cjs'],
 ];
 const additions = roster.slice(295).map((gate) => [gate.name, gate.script]);
 ok('the 295 B2R2 gates and researcher registrations form the complete inventory',

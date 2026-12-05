@@ -1510,5 +1510,10 @@
     "name": "citationsection",
     "script": "guards/citation-section-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "narrationcontext",
+    "script": "guards/narration-context-guard.cjs",
+    "args": ""
   }
 ]
