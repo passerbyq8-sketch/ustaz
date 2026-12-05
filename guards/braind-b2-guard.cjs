@@ -660,10 +660,14 @@ RULES.P1C = async ({ BW, RP, FF }) => {
     const run = await drive({ span });
     ok(name + ': no stretch was verified, so the fatwa does not open the answer', run.direct === false && ['failed', 'refused'].includes(run.run.telemetry.leadSpan) && run.pinned === 1, String(run.run.telemetry.leadSpan));
   }
-  const deep = await drive({ span: JSON.stringify({ from: FROM, to: TO }), mode: 'deep' });
-  const deepNone = await drive({ span: JSON.stringify({ none: true }), mode: 'deep' });
-  ok('the detailed tier shows the whole stored text as before, and only when a stretch of it answers', deep.direct === true && deep.run.text.includes(FF.serverOwnedBlock(record, [], { band: 'adult', brief: false }))
-    && deepNone.direct === false);
+  // (ORDER BRAIN-D B2R2, rule R2B, the owner's decision 1 of 4 December: the detailed and scholar tiers now show the stretch as the
+  // brief tier does; what this batch built is what the turn does with BRAIND2_R2B=off, and it is checked there. Round 2's own
+  // gate, braindb2r2, holds the new behaviour.)
+  const deep = await drive({ span: JSON.stringify({ from: FROM, to: TO }), mode: 'deep', env: { BRAIND2_R2B: 'off' } });
+  const deepNone = await drive({ span: JSON.stringify({ none: true }), mode: 'deep', env: { BRAIND2_R2B: 'off' } });
+  const deepNoneR2 = await drive({ span: JSON.stringify({ none: true }), mode: 'deep' });
+  ok('the detailed tier (as this batch left it: BRAIND2_R2B=off) shows the whole stored text as before, and only when a stretch of it answers', deep.direct === true && deep.run.text.includes(FF.serverOwnedBlock(record, [], { band: 'adult', brief: false }))
+    && deepNone.direct === false && deepNoneR2.direct === false);
 
   // the finding, alone
   const span = (from, to) => FF.leadSpanOf(record, from, to);
@@ -681,8 +685,9 @@ RULES.P1C = async ({ BW, RP, FF }) => {
   const src = read('lib/before-writing-v2.js');
   ok('the rule sits behind its own switch, and the block is handed the stretch only when one was verified',
     count(src, "if (directRow && b2RuleOn('P1C', env)) {") === 1 && count(src, "if (chosen.outcome === 'span') leadExcerpt = chosen.text; else directRow = null;") === 1
-    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar', excerpt: leadExcerpt })") === 1
-    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar' });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
+    // (ORDER BRAIN-D B2R2, rule R2B: the two lines now read `briefBlock` -- the brief tier, or the detailed and scholar tiers by that rule)
+    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock, excerpt: leadExcerpt })") === 1
+    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
 };
 
 // ---- rule P3B: the brief circle decides whose stored fatwa speaks in the brief tier -----------------------------------------------
@@ -708,7 +713,9 @@ RULES.P3B = async ({ BW, RP, FF, FC }) => {
   const WRITER = 'السواك للصائم مشروع في أول النهار وآخره على الصحيح من قولي أهل العلم [[1]].';
   const drive = async ({ rows, mode = 'brief', env = {}, question = Q, judge = null }) => {
     const calls = [];
-    const run = await driveTurn({ question, rows, writer: WRITER, reading: question === Q ? READING : null, mode, env: { BRAIND2_P1C: 'off', ...env },
+    // (ORDER BRAIN-D B2R2: this block proves the circle on the rows the brief writer was given at the end of batch 2; round 2's rule R2D
+    // measures those rows by the ladder and is proven in its own gate, braindb2r2 -- here it is off.)
+    const run = await driveTurn({ question, rows, writer: WRITER, reading: question === Q ? READING : null, mode, env: { BRAIND2_P1C: 'off', BRAIND2_R2D: 'off', ...env },
       ask: async (call) => { calls.push(call); return judge || undefined; } });
     const judgeUser = String((calls[0] || {}).user || '');
     return { run, judgeUser, pinned: (run.rows || []).map((r) => r.url), body: JSON.stringify((run.writerBodies || [])[0] || '') };
@@ -792,7 +799,10 @@ RULES.P3A = async ({ B2, BW, RP, FF }) => {
   const WRITER = 'ذهب جمهور الفقهاء إلى أن سجود التلاوة يشترط له ما يشترط للصلاة من الطهارة [[3]].';
   const drive = async ({ rows, mode = 'brief', env = {}, judge = null, writer = WRITER }) => {
     const calls = [];
-    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', ...env },
+    // (ORDER BRAIN-D B2R2: this block proves the ladder line as batch 2 wrote it, every kept row named to the writer; round 2's rule R2D
+    // gives the brief writer the rows of the measure and drops the sentence that asked him to walk the ladder -- proven in its own
+    // gate, braindb2r2; here it is off.)
+    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', BRAIND2_R2D: 'off', ...env },
       ask: async (call) => { calls.push(call); return judge || undefined; } });
     return { run, calls, system: String((calls[0] || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || '') };
   };
@@ -1724,7 +1734,9 @@ RULES.P2E = async ({ B2, BW }) => {
 
   // 2. the turn
   const turn = async (rows, mode = 'deep', env = {}) => {
-    const run = await driveTurn({ question: Q, rows, writer: WRITER, env, mode, ask: async (call) => (String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined) });
+    // (ORDER BRAIN-D B2R2: this block proves the cross-check block as batch 2 wrote it; round 2's rule R2E sends it reworded, every page under its
+    // book's name -- proven in its own gate, braindb2r2; here it is off.)
+    const run = await driveTurn({ question: Q, rows, writer: WRITER, env: { BRAIND2_R2E: 'off', ...env }, mode, ask: async (call) => (String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined) });
     const body = JSON.stringify((run.writerBodies || [])[0] || '');
     const refOf = (row) => { const hit = (run.rows || []).find((r) => r && r.recordId === row.recordId); return hit ? hit.ref : 0; };
     return { run, body, refOf, inBody: (text) => body.includes(JSON.stringify(text).slice(1, -1)), t: run.telemetry || {} };
@@ -1828,7 +1840,9 @@ RULES.P3D = async ({ B2, BW }) => {
   const WRITER = 'من أحيا أرضًا ميتة بغير إذن الإمام ملكها بالإحياء [1].';
   const drive = async (mode, env = {}, writer = WRITER) => {
     const calls = [];
-    const run = await driveTurn({ question: Q, rows: ROWS, writer, mode, env,
+    // (ORDER BRAIN-D B2R2: this block proves the tier's instruction byte for byte as batch 2 wrote it; round 2's rule R2E sends it with one phrase
+    // reworded -- proven in its own gate, braindb2r2; here it is off.)
+    const run = await driveTurn({ question: Q, rows: ROWS, writer, mode, env: { BRAIND2_R2E: 'off', ...env },
       ask: async (call) => { calls.push(call); return String((call && call.system) || '').startsWith(BW.BW2_NOTES_SYSTEM) ? JSON.stringify({ n: [] }) : undefined; } });
     const judge = calls.find((call) => String((call && call.system) || '').startsWith(BW.BW2_JUDGE_SYSTEM));
     return { run, calls, system: String((judge || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || ''), t: run.telemetry || {} };

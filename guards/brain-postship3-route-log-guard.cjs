@@ -38,7 +38,8 @@ ok('route log guard is registered once', roster.filter((x) => x.name === 'postsh
 // KUNUZ-WORKER build A (2026-12-01, row E1 / 45-4): 291 -> 292, kunuztheme (the Kunuz theme guard joins the roster).
 // ORDER BRAIN-D B1 (2026-12-04, side/braind1-20261204): 292 -> 293, braindb1 (guards/braind-b1-guard.cjs), one block per rule of the first repair batch of the answer path.
 // ORDER BRAIN-D B2 (2026-12-04, side/braind2-20261204): 293 -> 294, braindb2 (guards/braind-b2-guard.cjs), one block per rule of the second repair batch of the answer path.
-ok('gate inventory count is 294', roster.length === 294);
+// ORDER BRAIN-D B2R2 (2026-12-04, side/braind2-20261204): 294 -> 295, braindb2r2 (guards/braind-b2r2-guard.cjs), one block per rule of round 2 of the second repair batch of the answer path.
+ok('gate inventory count is 295', roster.length === 295);
 const attrs = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
 ok('route helper and guard are pinned to LF', /lib\/route-log\.js text eol=lf/.test(attrs) && /guards\/brain-postship3-route-log-guard\.cjs text eol=lf/.test(attrs));
 console.log(String.fromCharCode(10) + (checks - failures) + '/' + checks + ' checks passed');

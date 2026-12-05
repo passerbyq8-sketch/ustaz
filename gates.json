@@ -1475,5 +1475,10 @@
     "name": "braindb2",
     "script": "guards/braind-b2-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "braindb2r2",
+    "script": "guards/braind-b2r2-guard.cjs",
+    "args": ""
   }
 ]

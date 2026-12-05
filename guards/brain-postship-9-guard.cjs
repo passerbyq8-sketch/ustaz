@@ -164,7 +164,11 @@ function pairingChecks(src) {
 
   console.log('-- the wiring');
   const bw = fs.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
-  ok('before writing asks for the excerpt in the brief answer only', bw.includes("serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar' })"));
+  // ORDER BRAIN-D B2R2, rule R2B (the owner's decision 1 of 4 December 22:33): the detailed and scholar tiers show the fatwa that opens the
+  // answer as the brief tier shows it, so the block is asked for in the brief shape by the tier OR by that rule (BRAIND2_R2B=off:
+  // the brief answer only, as this check read before the round).
+  ok('before writing asks for the excerpt in the brief answer, and in the other tiers only by rule R2B of ORDER BRAIN-D B2R2',
+    bw.includes("const briefBlock = bw2BriefTier(mode) || b2RuleOn('R2B', env);") && bw.includes("serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock })"));
   const app = fs.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
   ok('the client knows the tag and decodes its text', /'fatwafull',/u.test(app) && /tagName === 'fatwafull'/u.test(app) && /type: 'fatwafull', text: ezikDecodeMatn\(fullMatch\[1\]\)/u.test(app));
   // the label is written by the server inside the tag (FATWA_FULL_LABEL), so the client carries no Arabic literal of its own
