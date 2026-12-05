@@ -706,6 +706,13 @@ async function liveResearcherRepairs() {
   const uncitedInitRes=await drive({mode:'scholar',spec,services,provider:uncitedInitStub.provider});
   assert.equal(uncitedInitRes.oldWrites,0,'uncited initial paragraph whose repair cites an opened ref downgrades cleanly from revised ref: '+uncitedInitRes.diagnostic?.fallbackReason);
 
+  // BRAIND2_B_LEAD: plain short colon lead-in / evidence subheading makes no standalone claim
+  assert.equal(paragraphs.checkParagraph('ودليل هذا القول من وجوه:',{opened:new Map(),proofs:[],mode:'scholar',env:{}}).kind,'heading');
+  assert.ok(paragraphs.checkParagraph('ودليل هذا القول من وجوه:',{opened:new Map(),proofs:[],mode:'scholar',env:{}}).ok);
+  assert.ok(paragraphs.checkParagraph('أدلة القائلين بالسنية',{opened:new Map(),proofs:[],mode:'scholar',env:{}}).ok);
+  assert.equal(paragraphs.checkParagraph('ودليل هذا القول من وجوه:',{opened:new Map(),proofs:[],mode:'scholar',env:{BRAIND2_B_LEAD:'off'}}).reason,
+    'citation_required','BRAIND2_B_LEAD=off restores citation_required on plain colon lead-in');
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
