@@ -802,7 +802,7 @@ async function runSuite() {
     // ORDER BRAIN-D B2R2 (2026-12-04, side/braind2-20261204): 294 -> 295, braindb2r2 (guards/braind-b2r2-guard.cjs), one block per rule of round 2 of the second repair batch of the answer path. Same rule.
     // The first 295 ordered names are the registered B2R2 roster. Each researcher
     // gate is appended by name. Dropping or replacing a historical gate still fails.
-    const researcherGates = ['briefsourcelimit', 'fatwasentenceexcerpt', 'narrationend'];
+    const researcherGates = ['briefsourcelimit', 'fatwasentenceexcerpt', 'narrationend', 'sixbookcollector'];
     const originalRoster = '402c15883b0b3a9e6cc7aa27521cf2ab48c8a0bf83d81a0f0880fb7a768e5ef1';
     function exactGateSet(names) {
       return sha(JSON.stringify(names.slice(0, 295))) === originalRoster

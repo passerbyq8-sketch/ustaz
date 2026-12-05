@@ -474,8 +474,9 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
     // the wide answer for all three, so the narrowed request — the one that finds them — was
     // never sent, and «(متفق عليه)» could not fire anywhere.
     ok('8b  neither Shaykh present: the narrowed request IS sent, and that is the §٣ repair',
-      counted.length === 1 + L.SHAYKHAYN_IDS.length
-        && counted.slice(1).every((c) => c.length === 1),
+      counted.length === 2 + L.SHAYKHAYN_IDS.length
+        && L.SHAYKHAYN_IDS.every((id, i) => counted[i + 1].length === 1 && counted[i + 1][0] === id)
+        && JSON.stringify(counted.at(-1)) === JSON.stringify(L.FOUR_SUNAN_IDS),
       JSON.stringify(counted.map((c) => c.length)));
 
     // AND IT IS READ ON THE RESULTS, NOT ON THE VERDICT — the owner’s «ظهر في النتائج».

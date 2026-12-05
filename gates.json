@@ -1495,5 +1495,10 @@
     "name": "narrationend",
     "script": "guards/narration-end-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "sixbookcollector",
+    "script": "guards/six-book-collector-guard.cjs",
+    "args": ""
   }
 ]
