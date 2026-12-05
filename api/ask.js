@@ -26,6 +26,7 @@ import { guardAIConsent, AI_CONSENT_ALLOW_HEADERS, AI_CONSENT_HEADER } from '../
 import { guardDayCap, dayCapMessage, hasUnrevokedFounderToken, refundDayCap } from '../lib/daycap.js';
 import { ASK_LIMIT_MESSAGE } from '../lib/limit-message.js';
 import { languageGate, decideLanguage } from '../lib/lang/gate.js';
+import { researcherTakes } from '../lib/researcher/enabled.js';
 import { withAnswerLog, heldFromTelemetry, hitsFromSpend } from '../lib/answer-log.js';
 import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.js';
 import { visibleSourceCount } from '../lib/reader-sources.js';
@@ -1702,6 +1703,7 @@ export default async function handler(req, res) {
   });
   // A provisional status still precedes the sorter wait, through the finalized response.
   if (earlyRetrieve) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
+  const earlyStatusMs = earlyRetrieve && process.env.RESEARCHER_V1 === 'on' ? Math.max(0, Date.now() - requestStartedAt) : null;
   // BRAIN-A: THE READING IS TIMED IN THE STREAM (on a preview deployment), AND RETRIEVAL DOES NOT WAIT FOR IT. A status frame
   // marks the reading's start (the client draws only the stages it knows, so this one is invisible to the reader; the recorder
   // reads its arrival time). On production the frame is not written.
@@ -1709,9 +1711,10 @@ export default async function handler(req, res) {
   // the reading (lib/before-writing-v2.js startBw2Pregather): the plan usually asks the sources the same things, and then the
   // reading has cost the turn nothing; a failed reading uses this gather as it is.
   let readingPregather = null;
+  const researchLanguage = typeof req.__langTranslateQuestion === 'function' ? 'translated' : req.headers?.['x-ezik-lang'] || 'ar';
   if (readingRun) {
     if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\n\n`);
-    if (earlyRetrieve) {
+    if (earlyRetrieve && !researcherTakes({ band, mode: effectiveDepth, usePremium, question: currentQuestionText, language: researchLanguage })) {
       const { startBw2Pregather } = await import('../lib/before-writing-v2.js');
       readingPregather = startBw2Pregather({
         question: currentQuestionText,
@@ -2367,6 +2370,8 @@ export default async function handler(req, res) {
           // BRAIN-A: with a reading, the FULL question (a follow-up's standalone form); retrieval, the judge, the unit checks
           // and the ledger read it where they read the last message alone
           question: readingForPath ? readingForPath.question : questionText,
+          language: researchLanguage,
+          earlyStatusMs,
           diagnostic,
           messages: body.messages,
           mode: readRequestedDepth(body.depth) || 'brief',

@@ -382,10 +382,10 @@ async function main() {
   walkServer('lib');
   const serviceSrc = fs.readFileSync(path.join(REPO, 'lib/lib-service.js'), 'utf8');
   const built = [...serviceSrc.matchAll(/\$\{LIB_PAGES_PREFIX\}\$\{id\}\/([a-z]+)\?/g)].map((m) => m[1]).sort();
-  ok('A7b the library page GETs: only lib/lib-service.js names /lib/v1, it builds /locate and /pages and nothing else, by GET, and the reader has two call sites -- the quotation path in api/ask.js and (ORDER BRAIN-D B2, rule P2B) the matter search, which reads its chosen place as printed pages in lib/before-writing-v2.js',
+  ok('A7b only the library service builds the two page GETs; the quotation, matter and gated researcher paths read them',
     JSON.stringify(v1Files) === JSON.stringify(['lib/lib-service.js']) && JSON.stringify(built) === JSON.stringify(['locate', 'pages'])
       && /method: 'GET'/.test(serviceSrc) && /url\.pathname\.startsWith\(LIB_PAGES_PREFIX\)/.test(serviceSrc)
-      && JSON.stringify(pageSites) === JSON.stringify(['api/ask.js', 'lib/before-writing-v2.js']),
+      && JSON.stringify(pageSites.sort()) === JSON.stringify(['api/ask.js', 'lib/before-writing-v2.js', 'lib/researcher/tools.js']),
     JSON.stringify({ v1Files, built, pageSites }));
 
   // The band half lives in api/ask.js and nowhere else, so it is read where it is written.

@@ -3228,11 +3228,21 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const mixedReading = RP.readingOf(mixedPlan, { question: mixedQ, previous: [] });
       const takenBack = { ...mixedReading, parts: mixedReading.parts.map((p) => ({ ...p, served: '' })) };
       const turnSource = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
-      const givenLines = turnSource.split('\n').map((line) => line.trim()).filter((line) => line.includes('readingGiven') && !line.startsWith('//') && !line.startsWith('*'));
+      // The optional researcher receives the original parts. If it hands back, every
+      // downstream BW2 consumer must still use the original three narrowed-path accesses.
+      const researchStart = turnSource.indexOf('  if (researcherTakes(');
+      const legacyStart = turnSource.indexOf('  const expandedPromise = rerankEnabled(', researchStart);
+      const researchOnly = turnSource.slice(researchStart, legacyStart);
+      const readingLines = (source) => source.split('\n').map((line) => line.trim()).filter((line) => line.includes('readingGiven') && !line.startsWith('//') && !line.startsWith('*'));
+      const givenLines = readingLines(turnSource.slice(0, researchStart) + turnSource.slice(legacyStart));
+      const researchLines = readingLines(researchOnly);
       ok('N7 [A3 item 3] NO PLAN WITH TWO OR MORE WRITTEN PARTS REACHES THE TURN\'S PART LOGIC. The reading whose parts the turn takes (bw2PartsReading) is null for every such plan of the capture and the fixture, the follow-ups among them (16), and for a reading the handler handed on with its worldly part taken back (two written parts then); it is the reading itself for every other plan. And the turn reads the reading it was GIVEN in three places only -- the narrowing, the reader\'s own message (for the care readers and, order A-TAKHRIJ, for the takhrij\'s lookup), the gather beside the reading -- so the searches, the judge, the writer\'s rule and the releaser read the narrowed one',
         manyWritten.length === 16 && manyWritten.every((x) => taken(readingOfX(x)) === null)
         && everyPlan.filter((x) => !manyWritten.includes(x)).every((x) => { const r = readingOfX(x); return taken(r) === r; })
         && mixedReading.parts[0].served === 'worldly' && taken(mixedReading) === mixedReading && taken(takenBack) === null && taken(null) === null
+        && researchStart > 0 && legacyStart > researchStart && researchLines.length === 3
+        && researchLines.some(line => line.startsWith('if (researcherTakes(')) && researchLines.some(line => line.includes('reading:readingGiven, model, system'))
+        && researchLines.some(line => line.includes('getScope:() => readingSourceLimit(readingGiven,'))
         && givenLines.length === 4 && givenLines.some((line) => line.startsWith('reading: readingGiven = null')) && givenLines.includes('const reading = bw2PartsReading(readingGiven);')
         && givenLines.some((line) => line.startsWith('const readersOwn = readingGiven &&')) && turnSource.includes('const ownQuestion = readersOwn;') && givenLines.some((line) => line.startsWith('if (wanted.base !== pregather.key.base || (!reading && !!readingGiven && pregather.question !== String(question'))
         && /const planMode = !!reading && /u.test(turnSource) && /if \(!planMode\) return null;/u.test(turnSource),

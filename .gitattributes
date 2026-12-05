@@ -805,6 +805,7 @@ guards/brief-source-limit-guard.cjs text eol=lf
 guards/fatwa-sentence-excerpt-guard.cjs text eol=lf
 guards/narration-end-guard.cjs text eol=lf
 guards/six-book-collector-guard.cjs text eol=lf
+guards/researcher-guard.cjs text eol=lf
 guards/app-version-pattern-parity-guard.cjs text eol=lf
 guards/kunuz-sim/dom.cjs text eol=lf
 guards/kunuz-sim/world.cjs text eol=lf

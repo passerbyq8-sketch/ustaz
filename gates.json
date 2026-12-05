@@ -1500,5 +1500,10 @@
     "name": "sixbookcollector",
     "script": "guards/six-book-collector-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "researcher",
+    "script": "guards/researcher-guard.cjs",
+    "args": ""
   }
 ]

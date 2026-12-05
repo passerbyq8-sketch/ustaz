@@ -1,0 +1,575 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const root = path.resolve(__dirname, '..');
+const load = file => import(pathToFileURL(path.join(root, 'lib', file)).href);
+
+// Written for this offline test. These descriptions and page numbers are not quotations from the catalogue books.
+const examples = {
+  deep: {
+    question: 'عند إعادة سجل النسخ المستعار إلى صاحبه في دار الوثائق، كيف يثبت الكاتب التسليم ويعين مستلم السجل؟',
+    pages: [
+      'يكتب الناسخ وصف السجل الذي أعاده إلى دار الوثائق.',
+      'يسجل الكاتب اسم مستلم السجل وتاريخ تسليمه في دفتر خاص.',
+      'تحفظ نسخة من بيان التسليم مع وصف الأوراق التي أعيدت.',
+    ],
+    bad: 'يوضع ختم فضي على كل ورقة قبل خروجها من المخزن.',
+    titles: ['نموذج سجل الإعارة', 'نموذج دفتر المستلمين', 'نموذج وصف الأوراق'],
+  },
+  scholar: {
+    question: 'كيف يختلف وصف موضع الفسيلة المشتركة في سجل البستان عند تعيينه بالحدود أو بعلامة مرئية، وما دليل كل وصف؟',
+    pages: [
+      'يصف الكاتب موضع الفسيلة بحدي البستان وبالممر الذي يفصل بينهما.',
+      'يصف الكاتب موضع الغرس بعلامة ثابتة تظهر بجوار الفسيلة.',
+      'يعود الاختلاف في الوصف إلى بقاء العلامة أو تغيرها عند السقي.',
+    ],
+    bad: 'تثبت حلقة من الفضة حول كل فسيلة في فصل الشتاء.',
+    titles: ['نموذج صفة البستان', 'نموذج علامات الغرس', 'نموذج اختلاف الوصف'],
+  },
+};
+const caps = {deep: {steps:4, opens:12}, scholar: {steps:7, opens:20}};
+const book = 'FC-003660';
+const publisher = 'النووي';
+const noNetwork = async () => { throw Error('offline guard attempted a network call'); };
+const turnTick = () => new Promise(resolve => setImmediate(resolve));
+const normalized = v => String(v).replace(/<[^>]*>/gu, ' ').replace(/[\u064b-\u065f\u0670\u0640]/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const says = (text, passage) => normalized(text).includes(normalized(passage));
+const cite = (s, ref) => s.replace(/[.]$/u, '') + ' [[' + ref + ']].';
+const tool = (name, input) => ({name, input});
+const evidence = {results:[], checks:[], budgets:[]};
+let BW, diagnostics, api, registry, paragraphs, fatwa, tier, wireCards;
+
+function sourcePage(spec, index) {
+  const at = 99001 + index;
+  return {kind:'lib_book', subjectId:book, bookId:book, recordId:book + ':fixture:' + at,
+    bookTitle:spec.titles[index] || spec.titles[0], title:spec.titles[index] || spec.titles[0], author:publisher, publisher,
+    headingPath:['وصف المادة'], locatorSpan:{volume:1,pageStart:at,pageEnd:at,numbering:'print'}, volume:1, page:at,
+    text:spec.pages[index] || spec.pages[0], fullText:spec.pages[index] || spec.pages[0]};
+}
+function publicServices(spec, options = {}) {
+  const pages = Array.from({length:options.count || 3}, (_,i) => sourcePage(spec, i));
+  const observed = {active:0, peak:0, pageReads:[], searches:[], scholarSearches:[]};
+  const begin = async () => { observed.active++; observed.peak = Math.max(observed.peak, observed.active); await turnTick(); };
+  const deps = {
+    async runTool(name, input, context) {
+      await begin();
+      try {
+        observed.searches.push({name, query:input.query, bookIds:context?.bookIds});
+        return {added:pages,calls:1,text:''};
+      } finally { observed.active--; }
+    },
+    async readPage(loc) {
+      await begin();
+      try {
+        observed.pageReads.push({...loc});
+        const at = (Number(loc.seq ?? (Number(loc.page) - 99001 + 1)) - 1) + Number(loc.offset || 0);
+        const page = pages[at];
+        if (!page || options.blank?.includes(at)) return {ok:false,reason:'lib_page_not_found'};
+        return {ok:true,bookId:book,total:pages.length,exact:true,
+          page:{seq:at+1,seqs:[at+1],vol:1,page:99001+at,page_citable:true,numbering:'print',
+            heading:page.title,body:page.fullText,foot:''}};
+      } finally { observed.active--; }
+    },
+    async searchFatwas(context, input) {
+      observed.scholarSearches.push({context,input});
+      return {records:options.records || []};
+    },
+    async lookupHadith(matns) { return options.hadith?.(matns) || []; },
+  };
+  return {pages,deps,observed};
+}
+
+function replies({research, write, repair, onCall}) {
+  const calls=[];
+  async function provider(o) {
+    const phase = o.phase;
+    const numbered = calls.filter(c => c.phase === phase).length;
+    const record = {phase, index:numbered, model:o.body?.model, tools:(o.body?.tools || []).map(t => t.name)};
+    calls.push(record);
+    await onCall?.(o,record);
+    const value = await ({research,write,repair}[phase])?.(numbered,o);
+    const response = {content:[],stop_reason:'end_turn',usage:{input_tokens:13,output_tokens:5}};
+    if (phase === 'research' && Array.isArray(value) && value.length) {
+      response.stop_reason = 'tool_use';
+      response.content = value.map((t,i) => ({type:'tool_use',id:'tool_'+numbered+'_'+i,name:t.name,input:t.input}));
+      return response;
+    }
+    if (phase !== 'research') assert.equal(typeof value, 'string', phase + ' stand-in has no reply');
+    const text = typeof value === 'string' ? value : 'اكتمل البحث في المواد المطلوبة.';
+    if (phase !== 'research' && o.onText) {
+      for (const chunk of text.split(/(?=\[\[)|(?<=\[\[)/u).filter(Boolean)) {
+        o.onText(chunk);
+        await turnTick();
+      }
+    }
+    response.content = [{type:'text',text}];
+    return response;
+  }
+  return {provider, calls};
+}
+
+function providerResults(call) {
+  const results = [];
+  for (const m of call.body.messages || []) {
+    for (const block of Array.isArray(m.content) ? m.content : []) {
+      if (block.type !== 'tool_result') continue;
+      const body = Array.isArray(block.content) ? block.content.map(c => c.text || '').join('') : block.content;
+      if (typeof body === 'string') {
+        try { results.push({...JSON.parse(body), fixtureToolUseId:block.tool_use_id}); } catch { /* a diagnostic failure message is not evidence */ }
+      }
+    }
+  }
+  return results;
+}
+function searchedHandles(call) {
+  return providerResults(call).flatMap(result => (result.hits || []).map(h => h.handle));
+}
+function retrieveThenOpen(index, call) {
+  if (!index) return [tool('search_library',{query:'وصف محل البحث'})];
+  if (index === 1) {
+    const handles=searchedHandles(call);
+    assert.ok(handles.length >= 3, 'strong model sees the search handles');
+    return handles.slice(0,3).map(handle => tool('read_page',{handle}));
+  }
+  return [];
+}
+
+async function drive({mode='deep', spec=examples[mode] || examples.deep, provider, services=publicServices(spec),
+  setting='on', band='adult', language='ar', premium=true, signal, budget, oldOutput, beforeOld, reading, onEvent, extraDeps={}, withTakhrij=false,
+  oldUsage={input_tokens:0,output_tokens:0}}) {
+  const started=Date.now(), frames=[], timeline=[];
+  const response = {armEarlyRelease(){return true;}, end(){}, write(chunk) {
+    const frame = JSON.parse(String(chunk).replace(/^data:\s*/u,'').trim());
+    frames.push(frame);timeline.push({type:frame.type,stage:frame.stage,ms:Date.now()-started});
+    onEvent?.(frame); return true;
+  }};
+  const wire = BW.createBw2Wire(response);
+  let oldWrites = 0;
+  const diag=diagnostics.createBw2Diagnostic({headers:{'x-ezik-diag':'1'}},{question:spec.question});
+  const results={fatwa:[],encyclopedia:[],library:services.pages,lessons:[]};
+  const gathered={results,report:Object.fromEntries(BW.BW2_SOURCES.map(k=>[k,{ms:0,hits:results[k].length,timedOut:false}])),
+    libraryQuery:'',encyclopediaCold:false,chapter:null,asked:{fatwa:true,library:true,lessons:[]},
+    parts:BW.questionParts(spec.question).map(p=>({...p,rows:[]}))};
+  const runtime='STORED_FIQH';
+  const pregather={question:spec.question,runtime,gathered:Promise.resolve(gathered),preTakhrij:null,events:[],startedAt:started,
+    key:BW.bw2GatherKey(spec.question),cancel(){},cancelGather(){},cancelTakhrij(){}};
+  const env={BW2_RETRIEVAL_MS:'45000',BW2_JUDGE_MS:'45000',...(setting === null ? {} : {RESEARCHER_V1:setting}),...(withTakhrij?{TAKHRIJ_V1:'on'}:{})};
+  const deps={...services.deps,now:Date.now,fetchImpl:noNetwork,searchStoredCorpus:async()=>({records:[]}),
+    warmEncyclopedia:async()=>true,encyclopediaReady:()=>true,encyclopediaRow:x=>x,scholarBooksOf:async()=>null,
+    ask:async c=>JSON.stringify({d:Object.fromEntries(Array.from({length:(String(c.user||'').match(/^\[\d+\] /gmu)||[]).length},(_,i)=>[i+1,1]))}),
+    researcherCall:provider, ...(budget === undefined ? {} : {researcherBudgetMs:budget}),
+    callWriter:async c=>{oldWrites++;beforeOld?.(wire,frames);c.onText(oldOutput || cite(spec.pages[0],1));
+      return {content:[],stop_reason:'end_turn',usage:oldUsage};},
+    applyTakhrij:async text=>({text,entries:[],problems:[],reason:'offline'}),gradingHeadForQuestion:async()=>null,
+    runnerLookup:()=>async()=>[],...extraDeps};
+  const out=await BW.runBw2Turn({question:spec.question,messages:[{role:'user',content:spec.question}],
+    mode,language,usePremium:premium,band,model:'fixture-tier-writer',system:'نموذج اختبار',providerUrl:'https://offline.invalid',
+    maxTokens:4096,headers:{},signal,libFlagValue:'on',libToken:'offline-fixture',lessonsToken:'',takhrijWired:withTakhrij,
+    cards:wireCards,wire,requestStartedAt:started,env,deps,runtime,diagnostic:diag,reading:reading || null,pregather});
+  const ending=diag.capture.ending.value?.telemetry;
+  return {out, text:wire.sent, frames, timeline, oldWrites, ending, diagnostic:ending?.researcher};
+}
+
+function trace(name, assertion) { assert.ok(assertion, name); evidence.checks.push(name); }
+function frameText(frames) { return frames.filter(f=>f.type==='content_block_delta').map(f=>f.delta.text).join(''); }
+async function sibling(mode, variant) {
+  const spec=examples[mode], services=publicServices(spec), seenFrames=[];
+  const lines=spec.pages.map((s,i)=>cite(s,i+1));
+  if (variant==='foreign-reference') lines[1]=cite(spec.bad,77);
+  if (variant==='unproved-quotation' || variant==='failed-repair') lines[1]=cite('ونص السجل «'+spec.bad.slice(0,-1)+'»',2);
+  if (variant==='failed-repair') lines[1]=cite(spec.pages[1],2)+' '+lines[1];
+  const offer=tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك الفرق بين الوصفين.';
+  if (mode==='scholar') lines.push(offer);
+  const stub=replies({research:retrieveThenOpen,write:()=>lines.join('\n\n'),repair:(_,call)=>{
+    assert.ok(!says(frameText(seenFrames),spec.pages[2]),'later paragraph cannot precede repair of the middle');
+    assert.ok(JSON.stringify(call.body.messages).includes(spec.pages[1].slice(0,-1)) || variant==='foreign-reference',
+      'repair sees the cited page');
+    return variant==='failed-repair' ? cite('ورد فيه «'+spec.bad+'»',2) : cite(spec.pages[1],2);
+  }});
+  const res=await drive({mode,spec,services,provider:stub.provider,onEvent:f=>seenFrames.push(f)});
+  assert.equal(res.oldWrites,0,mode+'/'+variant+' researcher fallback '+res.diagnostic?.fallbackReason+'; checks '+JSON.stringify(res.diagnostic?.checks));
+  const stats=res.diagnostic;
+  assert.ok(stats && res.out.telemetry.researcher, 'researcher stats on the gated document and ordinary turn result');
+  const realText=frameText(res.frames);
+  assert.equal(res.text,realText,'ordered SSE deltas carry the delivered answer');
+  const positions=spec.pages.map(v=>normalized(res.text).indexOf(normalized(v)));
+  const repairs=stub.calls.filter(c=>c.phase==='repair').length;
+  const writes=stub.calls.filter(c=>c.phase==='write');
+  assert.equal(writes.length,1,'one connected tools-off write');
+  assert.ok(stub.calls.every(c=>c.model==='fixture-tier-writer'),'all phases use the tier writer');
+  assert.ok(stub.calls.filter(c=>c.phase==='research').every(c=>c.tools.length===6),'all six tools offered for research');
+  assert.ok(stub.calls.filter(c=>c.phase!=='research').every(c=>c.tools.length===0),'tools off while writing or repairing');
+  assert.equal(repairs,variant==='none'?0:1,'one attempt to replace only the failed paragraph');
+  assert.equal(stats.inTokens,13*stub.calls.length,'synthetic input tokens summed by call');
+  assert.equal(stats.outTokens,5*stub.calls.length,'synthetic output tokens summed by call');
+  assert.equal(stats.rewritten,repairs);
+  assert.equal(stats.downgraded,variant==='failed-repair'?1:0);
+  assert.deepEqual(stats.modelCalls.map(c=>c.phase),stub.calls.map(c=>c.phase));
+  for (const key of ['searchMs','writingMs','checksMs','repairMs']) assert.ok(Number.isFinite(stats[key]) && stats[key]>=0,key);
+  assert.ok(!says(res.text,spec.bad),'unsupported prose never reaches the reader');
+  assert.ok(positions[0]>=0 && positions[2]>positions[0],'original surrounding paragraphs survive in order');
+  if (variant!=='failed-repair') assert.ok(positions[1]>positions[0] && positions[1]<positions[2],'middle paragraph restored in place');
+  else assert.ok(res.text.slice(res.text.indexOf(spec.pages[0].slice(0,-1))+spec.pages[0].length,
+    res.text.indexOf(spec.pages[2].slice(0,-1))).includes('[[2]]') || (res.text.match(/<book\b/gu)||[]).length>=3,
+    'second failure retains evidence and a middle position');
+  const firstStatus=res.timeline.find(x=>x.type==='ezik_status');
+  assert.ok(firstStatus && firstStatus.ms<1000,'reader sees a provisional status in the first second of local entry');
+  const titled=res.frames.findIndex(f=>f.type==='ezik_status' && (f.titles || []).some(t=>spec.titles.includes(t)));
+  const firstText=res.frames.findIndex(f=>f.type==='content_block_delta');
+  assert.ok(titled>=0 && titled<firstText,'a recognized source title is present in an actual status frame before text');
+  assert.equal(res.frames.filter(f=>f.type==='message_stop').length,1,'ordinary wire finalizes once');
+  assert.ok(services.observed.peak>=2,'parallel explicit opens reach the underlying service simultaneously');
+  if (mode==='scholar') assert.ok(res.text.lastIndexOf(tier.B2_SCHOLAR_OFFER_FORM)>res.text.indexOf(spec.pages[2].slice(0,-1)),
+    'the scholar offer follows the final supported body');
+  evidence.results.push({mode,variant,question:spec.question,realSse:true,oldWriterCalls:res.oldWrites,
+    threePositions:positions.map(n=>n>=0),order:positions,invalidDelivered:says(res.text,spec.bad),
+    cards:(res.text.match(/<book\b/gu)||[]).length,firstStatusMs:firstStatus.ms,
+    parallelMaximum:services.observed.peak,phaseCalls:stub.calls.map(c=>c.phase),telemetry:stats,answer:res.text});
+}
+async function admissionAndFailures() {
+  const fallback=async()=>{throw Error('fixture deliberately fails before a reader delta');};
+  for (const mode of ['deep','scholar']) {
+    const baseline=await drive({mode,setting:null,provider:fallback});
+    for (const setting of ['off','OFF']) {
+      const runs=[];const observed=await drive({mode,setting,provider:async o=>{runs.push(o.phase);return fallback();}});
+      assert.equal(runs.length,0);assert.equal(observed.text,baseline.text);assert.equal(observed.oldWrites,baseline.oldWrites);
+    }
+    const failed=await drive({mode,provider:fallback,beforeOld:(wire)=>assert.equal(wire.opened,false)});
+    assert.equal(failed.text,baseline.text);assert.equal(failed.oldWrites,baseline.oldWrites);
+    assert.ok(failed.diagnostic,'failed researcher telemetry survives the legacy writer');
+  }
+  for (const alternative of [{mode:'brief'},{band:'child'},{language:'translated'},{premium:false},
+    {language:'en', spec:{...examples.deep,question:'How are the returned documents described in this register?'}}]) {
+    let calls=0;
+    const res=await drive({...alternative,provider:async()=>{calls++;throw Error('inadmissible call');}});
+    assert.equal(calls,0,'researcher cannot admit '+(alternative.mode || alternative.band || alternative.language || 'unentitled'));
+    assert.ok(res.oldWrites || res.text,'old path remains reachable');
+  }
+  const stalling=()=>new Promise(()=>{});
+  const deferred=await drive({provider:stalling,budget:25,beforeOld:wire=>assert.equal(wire.sent,'')});
+  assert.ok(deferred.oldWrites===1 && deferred.diagnostic,'deadline invokes one clean older answer');
+  const ctl=new AbortController();
+  const aborted=await drive({signal:ctl.signal,provider:async()=>{ctl.abort();throw Error('client closed');}});
+  assert.equal(aborted.oldWrites,0,'client abort never invokes the next writer');
+  trace('eligible tiers, explicit switch, early failure, deadline, caller abort',true);
+}
+
+
+
+async function repairsPreserveParagraphRoles() {
+  const [b1,units]=await Promise.all([load('braind-b1.js'),load('bw2-units.js')]);
+  const neutralHeading='## الأدلة';
+  const replacementOffer=tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك طريقة الإثبات من سجلات البستان.';
+  const referral=b1.B1_REFERRAL_MARK+' '+b1.B1_REFERRAL_FALLBACK.own;
+  assert.equal(paragraphs.checkParagraph(neutralHeading,context(new Map())).kind,'heading');
+  assert.equal(paragraphs.checkParagraph(replacementOffer,{...context(new Map()),mode:'scholar'}).kind,'offer');
+  const referralRead=units.referralReading(b1.b1ReferralUnit(referral),'own');
+  assert.ok(referralRead.refers && !referralRead.rules,'the alternative referral itself is valid');
+  const examined=[];
+  for(const [kind,proposal] of [['heading',neutralHeading],['offer',replacementOffer],['referral',referral]]) {
+    const mode=kind==='offer'?'scholar':'deep', spec=examples[mode];
+    const draft=spec.pages.map((text,i)=>cite(text,i+1));
+    draft[1]+=' '+cite('ونص السجل «'+spec.bad.slice(0,-1)+'»',2);
+    if(mode==='scholar') draft.push(tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك الفرق بين الوصفين.');
+    const reading=kind==='referral'?{question:spec.question,own:spec.question,mark:'own',
+      parts:[{kind:'ruling',text:spec.question,matter:spec.question,limits:[]}]}:null;
+    const stub=replies({research:retrieveThenOpen,write:()=>draft.join('\n\n'),repair:()=>proposal});
+    const result=await drive({mode,spec,provider:stub.provider,reading,beforeOld:wire=>assert.equal(wire.sent,'')});
+    assert.equal(stub.calls.filter(c=>c.phase==='repair').length,1);
+    if(result.oldWrites) {
+      assert.equal(result.oldWrites,1,'the unrecoverable slot hands over exactly once before reader content');
+      assert.ok(result.diagnostic?.fallbackReason,'failed slot retains its fallback cause');
+      examined.push({kind,fallback:result.diagnostic.fallbackReason});
+      continue;
+    }
+    const positions=spec.pages.map(p=>normalized(result.text).indexOf(normalized(p)));
+    assert.ok(positions[0]>=0 && positions[0]<positions[1] && positions[1]<positions[2],
+      'failed body cannot disappear when its repair is a '+kind);
+    const middle=result.diagnostic.checks.find(c=>c.index===2);
+    assert.equal(middle.second,'repair_kind','otherwise valid '+kind+' cannot replace body');
+    assert.equal(middle.outcome,'downgraded');
+    assert.ok(middle.refs.includes(2) && !says(result.text,spec.bad));
+    examined.push({kind,outcome:middle.outcome,reason:middle.second,bodyPositions:positions});
+  }
+  evidence.repairRoles=examined;
+  trace('a heading, closing offer and marked referral cannot replace a failed middle body',true);
+}
+
+async function laterFailures() {
+  evidence.fallbackUsage=[];
+  for(const failPhase of ['write','repair']) {
+    const stub=replies({research:retrieveThenOpen,
+      write:()=>cite('قال الكاتب «'+examples.deep.bad.slice(0,-1)+'»',2),
+      repair:()=>cite(examples.deep.pages[1],2),
+      onCall:async call=>{
+        if(call.phase!==failPhase) return;
+        call.onText?.('مسودة غير مسموح بإرسالها');
+        throw Error('local '+failPhase+' interrupted');
+      }});
+    const oldUsage={input_tokens:7,output_tokens:3};
+    const res=await drive({provider:stub.provider,oldUsage,beforeOld:wire=>assert.equal(wire.sent,'')});
+    assert.equal(res.oldWrites,1);assert.equal(res.diagnostic.fallbackReason,failPhase+'_failure');
+    assert.ok(!res.text.includes('مسودة غير مسموح بإرسالها'),'a thrown provider cannot leak a partial draft');
+    const completedCalls=failPhase==='write'?3:4;
+    const researchIn=completedCalls*13, researchOut=completedCalls*5;
+    assert.equal(res.diagnostic.inTokens,researchIn);assert.equal(res.diagnostic.outTokens,researchOut);
+    for(const t of [res.out.telemetry,res.ending]) {
+      assert.deepEqual([t.bw2WriterInTokens,t.bw2WriterOutTokens],[7,3]);
+      assert.deepEqual([t.inTokens,t.outTokens],[researchIn+7,researchOut+3]);
+    }
+    evidence.fallbackUsage.push({failPhase,research:[researchIn,researchOut],oldWriter:[7,3],
+      aggregate:[res.ending.inTokens,res.ending.outTokens]});
+  }
+  const searchesOnly=replies({research:i=>i?[]:[tool('search_library',{query:'وصف'})]});
+  const empty=await drive({provider:searchesOnly.provider,beforeOld:wire=>assert.equal(wire.sent,'')});
+  assert.equal(empty.diagnostic.fallbackReason,'no_opened_source');
+  assert.ok(empty.oldWrites===1 && !searchesOnly.calls.some(c=>c.phase==='write'));
+  const impossible=replies({research:retrieveThenOpen,
+    write:()=>cite('قال الكاتب «'+examples.deep.bad+'»',77),repair:()=>cite('قال الكاتب «'+examples.deep.bad+'»',78)});
+  const fallback=await drive({provider:impossible.provider,beforeOld:wire=>assert.equal(wire.sent,'')});
+  assert.equal(fallback.diagnostic.fallbackReason,'unsupported_paragraph');
+  assert.equal(fallback.oldWrites,1);
+  trace('write and repair provider failure, insufficient evidence and unlicensable second failure',true);
+}
+
+async function tierBudget(mode) {
+  const n=caps[mode], spec=examples[mode], services=publicServices(spec,{count:n.opens+3});
+  const reader=services.deps.runTool.bind(services.deps);
+  services.deps.runTool=async (name,input,ctx)=>{
+    const page=Number(input.query.match(/[0-9]+/u)?.[0] || 0);
+    const out=await reader(name,input,ctx);
+    return {...out,added:out.added.slice(page*8,page*8+8)};
+  };
+  let capacityResults=[];
+  const stub=replies({research:(step,call)=>{
+    if (!step) return [0,1,2].map(i=>tool('search_library',{query:'دفعة '+i}));
+    if (step===1) return searchedHandles(call).slice(0,n.opens+2).map(handle=>tool('read_page',{handle}));
+    if (step===2) {
+      const returned=call.body.messages.at(-1).content;
+      capacityResults=returned.map(r=>JSON.parse(r.content));
+      assert.deepEqual(returned.map(x=>x.tool_use_id),capacityResults.map((_,i)=>'tool_1_'+i),'tool results retain request order');
+    }
+    return [tool('search_library',{query:'دفعة 0'})];
+  },write:()=>cite(spec.pages[0],1)+(mode==='scholar'?'\n\n'+tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك وجوه الوصف.':'')});
+  const x=await drive({mode,spec,services,provider:stub.provider});
+  assert.equal(x.oldWrites,0,'bounded research can still answer from accepted opens');
+  assert.equal(x.diagnostic.steps,n.steps,'research step cap');
+  assert.equal(x.diagnostic.pagesOpened,n.opens,'opened source cap');
+  assert.equal(capacityResults.filter(y=>y.ok).length,n.opens);
+  assert.ok(capacityResults.filter(y=>!y.ok).length>=1,'accepted opens cannot exceed the concurrent budget');
+  assert.ok(services.observed.peak>=2 && services.observed.peak<=4,'bounded concurrent batch motion');
+  evidence.budgets.push({mode,allowedSteps:n.steps,observedSteps:x.diagnostic.steps,allowedOpens:n.opens,
+    acceptedOpens:capacityResults.filter(y=>y.ok).length,rejectedOpens:capacityResults.filter(y=>!y.ok).length,
+    maxConcurrent:services.observed.peak,legacyWriterCalls:x.oldWrites,toolCalls:x.diagnostic.toolCalls});
+  trace(mode+' cap '+n.steps+' steps / '+n.opens+' opens',true);
+}
+function makeRegistry(services, options={}) {
+  return registry.createResearchTools({mode:'deep',limit:12,env:{TAKHRIJ_V1:'on'},deps:{...services.deps,fetchImpl:noNetwork},
+    status(){}, libFlagValue:'on',libToken:'offline-fixture',takhrijWired:true,...options});
+}
+function context(opened, proofs=[]) { return {opened,proofs,mode:'deep',cards:wireCards,env:{}}; }
+function rendered(raw,ctx,delivered=new Set()) {
+  const checked=paragraphs.checkParagraph(raw,ctx);
+  assert.ok(checked.ok,'expected valid paragraph: '+checked.reason);
+  return paragraphs.renderParagraph(checked,ctx,delivered);
+}
+async function sourceBoundaries() {
+  const spec=examples.deep, services=publicServices(spec), tools=makeRegistry(services);
+  const search=await tools.execute('search_library',{query:spec.question});
+  assert.ok(search.ok && search.hits.length>=3 && !search.hits.some(v=>'ref' in v));
+  assert.equal(tools.opened.size,0);
+  const handle=search.hits[0].handle;
+  const [p,repeat]=await Promise.all([1,2].map(()=>tools.execute('read_page',{handle})));
+  assert.equal(p.ref,repeat.ref);
+  assert.equal(services.observed.pageReads.length,1,'same page simultaneously opened once');
+  const otherTurn=makeRegistry(services);
+  assert.ok(!(await otherTurn.execute('read_page',{handle})).ok,'handle cannot cross turn');
+  const after=await tools.execute('read_page',{handle:p.handle,direction:'next'});
+  assert.equal(after.text,spec.pages[1]);assert.notEqual(after.ref,p.ref);
+  const previous=await tools.execute('read_page',{handle:after.handle,direction:'previous'});
+  assert.equal(previous.ref,p.ref,'neighbor resolves the original printed page');
+  const blankService=publicServices(spec,{blank:[1]});
+  const blank=makeRegistry(blankService);
+  const found=await blank.execute('search_library',{query:'نموذج'});
+  const noPage=await blank.execute('read_page',{handle:found.hits[0].handle,direction:'next'});
+  assert.ok(!noPage.ok && blank.opened.size===0,'absent neighboring page cannot supply a ref');
+  const ctx=context(tools.opened,tools.proofs);
+  const valid='قال الكاتب: «'+spec.pages[0].slice(0,-1)+'» [['+p.ref+']].';
+  const crossed='قال الكاتب: «'+spec.pages[0].slice(0,-1)+'» [['+after.ref+']].';
+  assert.ok(paragraphs.checkParagraph(valid,ctx).ok);
+  assert.ok(!paragraphs.checkParagraph(crossed,ctx).ok);
+  assert.ok(!paragraphs.checkParagraph('قال الكاتب: «ختم فضي» [['+p.ref+']].',ctx).ok,'unsupported short quotation');
+  assert.ok(!paragraphs.checkParagraph(cite(spec.pages[0],99),ctx).ok,'unopened reference');
+  assert.ok(!paragraphs.checkParagraph('قال الحنابلة: '+cite(spec.pages[0],p.ref),ctx).ok,'foreign school is not entitled to this page');
+  assert.ok(!paragraphs.checkParagraph('<book book="FC-123456">مصدر</book> '+cite(spec.pages[0],p.ref),ctx).ok,'untrusted source markup');
+  const renderedRefs=new Set(), a=rendered(valid,ctx,renderedRefs), b=rendered(valid,ctx,renderedRefs);
+  assert.ok(a.includes('<book ') && a.includes('book="'+book+'"') && a.includes('page="99001"') && !b.includes('<book '));
+  const packed=a.match(/<book\b[^>]*\bmatn="([^"]+)"/u);
+  assert.ok(packed && Buffer.from(packed[1],'base64').toString('utf8').includes(spec.pages[0]));
+  trace('search handles, duplicates, printed neighbors, wrong and blank pages, binding and card deduplication',true);
+  const verse=await tools.execute('read_verse',{sura:94,aya:6});
+  assert.ok(verse.ok && verse.text && !(await tools.execute('read_verse',{sura:114,aya:280})).ok);
+  const verseWire=rendered('قال تعالى: [['+verse.ref+']].',ctx);
+  assert.ok(verseWire.includes('<verse surah_num="94" ayah="6"></verse>'));
+  assert.ok(!paragraphs.checkParagraph('قال تعالى: «'+spec.bad+'» [['+p.ref+']].',ctx).ok,'book text cannot supply scripture');
+  trace('canonical verse on its real wire element',true);
+}
+
+
+async function schoolPagesAndNarrationBindings() {
+  const qual='تذكر هيئة السجل عند تسليمه إلى صاحب الدار';
+  const other='يؤرخ أمين السجل آخر ورقة عند تسلمها';
+  const requests=publicServices(examples.deep);
+  requests.pages[0].text=requests.pages[0].fullText='قال الشافعية: '+qual+'.';
+  requests.pages[1].text=requests.pages[1].fullText='قال الحنفية: '+other+'.';
+  const tools=makeRegistry(requests);
+  const s=await tools.execute('search_library',{query:'هيئة السجل'});
+  const reads=await Promise.all(s.hits.slice(0,2).map(h=>tools.execute('read_page',{handle:h.handle})));
+  const ctx=context(tools.opened);
+  assert.ok(paragraphs.checkParagraph('قال الشافعية: «'+qual+'» [['+reads[0].ref+']].',ctx).ok,
+    'own school plus matching words');
+  const comparative=tools.opened.get(reads[1].ref);
+  const comparisonContext=context(new Map([[comparative.ref,{...comparative,row:{...comparative.row,subjectId:'FC-003910',bookId:'FC-003910',
+    recordId:'FC-003910',bookTitle:'الموسوعة الفقهية الكويتية',title:'الموسوعة الفقهية الكويتية'}}]]));
+  assert.ok(paragraphs.checkParagraph('قال الحنفية: «'+other+'» [['+comparative.ref+']].',comparisonContext).ok,
+    'comparative book explicitly names the school');
+  assert.ok(!paragraphs.checkParagraph('قال الحنابلة: «'+other+'» [['+comparative.ref+']].',comparisonContext).ok,
+    'comparative book with no such school');
+  const h1='إنما الأعمال بالنيات وإنما لكل امرئ ما نوى';
+  const h2='من حسن إسلام المرء تركه ما لا يعنيه';
+  const source = (matn,authority,grade)=>'قال رسول الله صلى الله عليه وسلم: «'+matn+'» رواه '+authority+'، '+grade+'.';
+  const first=source(h1,'البخاري','صححه الألباني');
+  const second=source(h2,'الترمذي','حسنه الترمذي');
+  const item=(ref,text)=>({ref,kind:'lib_book',text,title:'النموذج',row:{...requests.pages[0],text,fullText:text}});
+  const hadithCtx=context(new Map([[1,item(1,first)],[2,item(2,second)]]));
+  const quote=(m,ref)=>'قال رسول الله صلى الله عليه وسلم: «'+m+'» [['+ref+']].';
+  const valid=rendered(quote(h1,1)+' '+quote(h2,2),hadithCtx);
+  assert.ok(valid.includes('البخاري') && valid.includes('الترمذي'),'each narration receives its collector');
+  assert.ok(!paragraphs.checkParagraph(quote(h1,2),hadithCtx).ok,'the neighboring narration cannot confer its collector');
+  assert.ok(!paragraphs.checkParagraph('قال رسول الله صلى الله عليه وسلم: «'+h1+'» حسنه الترمذي [[1]].',hadithCtx).ok,
+    'the other narration cannot confer its grader');
+  trace('school provenance, comparative named school, distinct narrations and bound grades',true);
+}
+
+async function fatwasAndNarrations() {
+  const question='ما الوصف الذي أثبته كاتب الوقف على الخزانة؟';
+  const answer='ذكر كاتب النموذج أن موضع الخزانة معلوم في السجل الأول. وتبقى آخر جملة من الفتوى محفوظة في المصدر.';
+  const records=[true,false].map((linked,i)=>{
+    const id='fixture-fatwa-'+i;
+    return {...fatwa.buildFatwaRecord({id,sourceKind:'corpus',publisher:'ابن عثيمين',scholarId:'binothaimeen',authorityId:'bin_uthaymin',
+      title:'جواب موضع الخزانة '+i,question,answer,contentMode:'written_fatwa',sourceBook:'مجموعة أمثلة الخزانة',
+      url:linked?'https://binothaimeen.net/offline-proof':''}),id,sourceBook:'مجموعة أمثلة الخزانة',noLink:!linked};
+  });
+  const m='إنما الأعمال بالنيات وإنما لكل امرئ ما نوى';
+  const ladder=await load('takhrij-ladder.js');
+  const collector=ladder.TAKHRIJ_LADDER.find(r=>r.n===3) || ladder.TAKHRIJ_LADDER[0];
+  const services=publicServices(examples.deep,{records,hadith:matns=>matns.map(matn=>matn===m
+    ? {matn,subjectIds:[collector.ids[0]],atoms:['عن عمر قال رسول الله صلى الله عليه وسلم: «'+m+'».']}
+    : {matn,subjectIds:[],atoms:[]})});
+  const t=makeRegistry(services);
+  const result=await t.execute('search_fatwas',{query:question,scholar:'ابن عثيمين'});
+  assert.ok(result.ok && result.hits.length===2 && !result.hits.some(h=>'ref' in h),'selected publisher supplies two unopened fatwas');
+  const wrong=await t.execute('search_fatwas',{query:question,scholar:'ابن باز'});
+  assert.ok(!wrong.ok && t.opened.size===0,'a different collection cannot leak via a matching question');
+  for(const [i,h] of result.hits.entries()){
+    const entry=await t.execute('read_fatwa',{handle:h.handle});
+    assert.equal(entry.answer,answer); assert.equal(entry.question,question);
+    const fmt=rendered(cite(answer.split('. ')[0],entry.ref),context(t.opened));
+    const packed=fmt.match(/<fatwafull\b[^>]*\bmatn="([^"]+)"/u);
+    assert.ok(packed,'whole stored fatwa stays available to the reader');
+    const full=Buffer.from(packed[1],'base64').toString('utf8');
+    assert.equal(full,fatwa.serverOwnedBlock(records[i],[],{brief:false,env:{}}),'complete headed fatwa byte for byte');
+    if(i===0) assert.ok(fmt.includes('<source ') && fmt.includes(records[i].url),'linked fatwa uses its real URL');
+    else assert.ok(!fmt.includes('<source ') && fmt.includes(records[i].sourceBook),'linkless fatwa prints the real source line');
+  }
+  trace('stored fatwa search and complete opening, publisher, link and linkless source',true);
+  const proof=await t.execute('takhrij',{matn:m});
+  assert.ok(proof.ok && proof.collector && t.proofs.length===1,'confirmed takhrij from a bounded local stub');
+  const missing='يحفظ أمين السجل دفاتره في موضع يعرفه أصحابها';
+  assert.ok(!(await t.execute('takhrij',{matn:missing})).ok && t.proofs.length===1,'absent narration never borrows a different proof');
+  const ctx=context(t.opened,t.proofs);
+  const view=paragraphs.checkParagraph('قال رسول الله صلى الله عليه وسلم: «'+missing+'» [[1]].',ctx);
+  assert.ok(!view.ok,'unverified ascription does not leave');
+  trace('independently confirmed collector and unconfirmed narration',true);
+}
+
+
+async function mixedToolsOnWire() {
+  const matn='إنما الأعمال بالنيات وإنما لكل امرئ ما نوى';
+  const spec={...examples.deep,pages:[...examples.deep.pages]};
+  const opening=spec.pages[0];
+  spec.pages[0]+=' وعن عمر قال رسول الله صلى الله عليه وسلم: «'+matn+'».';
+  const q='أين تحفظ الورقة بعد وصف أحرفها؟', a='تحفظ الورقة في درج السجل المعلوم عند القائم على الدار.';
+  const record=fatwa.buildFatwaRecord({id:'six-tools-source',sourceKind:'corpus',publisher:'ابن عثيمين',scholarId:'binothaimeen',
+    title:'موضع الورقة',question:q,answer:a,contentMode:'written_fatwa',url:'https://binothaimeen.net/offline-proof'});
+  const ladder=await load('takhrij-ladder.js'), collector=ladder.TAKHRIJ_LADDER.find(row=>row.n===3);
+  const services=publicServices(spec,{records:[record],hadith:matns=>matns.map(m=>({matn:m,subjectIds:[collector.ids[0]],
+    atoms:['عن عمر قال رسول الله صلى الله عليه وسلم: «'+m+'».']}))});
+  const opened={};
+  let namedCollector='';
+  const stub=replies({research:(i,call)=>{
+    if (i===0) return [tool('search_library',{query:spec.question}),tool('search_fatwas',{query:q}),
+      tool('read_verse',{sura:94,aya:6}),tool('takhrij',{matn})];
+    const results=providerResults(call);
+    for (const r of results) {
+      if(r.ok && r.kind && r.ref) opened[r.kind]=r.ref;
+      if(r.ok && r.collector) namedCollector=r.collector;
+    }
+    if (i===1) {
+      const page=results.find(r=>r.fixtureToolUseId==='tool_0_0'), answer=results.find(r=>r.fixtureToolUseId==='tool_0_1');
+      assert.ok(page && answer,'separate library/fatwa search handles returned');
+      return [tool('read_page',{handle:page.hits[0].handle}),tool('read_fatwa',{handle:answer.hits[0].handle})];
+    }
+    return [];
+  }, write:()=>[cite(opening,opened.lib_book),cite(a,opened.fatwa),'قال تعالى: [['+opened.verse+']].',
+    'قال رسول الله صلى الله عليه وسلم: «'+matn+'» [['+opened.lib_book+']].'].join('\n\n')});
+  const res=await drive({spec,services,provider:stub.provider,withTakhrij:true});
+  assert.equal(res.oldWrites,0,'mixed tools stay on researcher: '+res.diagnostic?.fallbackReason+' '+JSON.stringify(res.diagnostic?.checks));
+  const full=fatwa.serverOwnedBlock(record,[],{brief:false,env:{}});
+  const expansion=res.text.match(/<fatwafull\b[^>]*\bmatn="([^"]+)"/u);
+  assert.ok(full && (res.text.includes(full) || expansion && Buffer.from(expansion[1],'base64').toString('utf8')===full),
+    'complete short fatwa retains its full heading, question and answer');
+  assert.ok(res.text.includes('<book ') && res.text.includes(record.url));
+  assert.ok(res.text.includes('<verse surah_num="94" ayah="6"></verse>') && namedCollector && res.text.includes(namedCollector));
+  assert.equal(Object.keys(res.diagnostic.toolCalls).length,6);
+  assert.equal(res.diagnostic.rewritten,0); // the full explicit provenance accepts each element on first check
+  evidence.mixedSourceTurn={tools:res.diagnostic.toolCalls,opened:res.diagnostic.opened,refs:res.diagnostic.cited,
+    firstStatusMs:res.diagnostic.firstStatusMs,firstNamedStatusMs:res.diagnostic.firstNamedStatusMs,rewritten:res.diagnostic.rewritten,
+    legacyWriterCalls:res.oldWrites,wholeShortFatwa:true,bookCard:true,verseCoordinates:[94,6],collector:namedCollector};
+  trace('six tools, one mixed-source normal turn, frozen fatwa, canonical verse and tool collector on the wire',true);
+}
+
+async function main() {
+  const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
+  let networkAttempts=0;
+  globalThis.fetch=async()=>{networkAttempts++;return noNetwork();};
+  process.env.VERCEL_ENV='preview';
+  try {
+    [BW,diagnostics,api,registry,paragraphs,fatwa,tier]=await Promise.all([
+      load('before-writing-v2.js'),load('bw2-diagnostic.js'),import(pathToFileURL(path.join(root,'api/ask.js')).href),
+      load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
+    wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
+    await sourceBoundaries();
+    await schoolPagesAndNarrationBindings();
+    await fatwasAndNarrations();
+    await mixedToolsOnWire();
+    await admissionAndFailures();
+    await laterFailures();
+    await repairsPreserveParagraphRoles();
+    for(const mode of ['deep','scholar']) {
+      for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
+      await tierBudget(mode);
+    }
+    assert.equal(networkAttempts,0);
+    evidence.fetchAttempts=networkAttempts;
+    console.log('PASS researcher: '+evidence.results.length+' normal-entry siblings and '+evidence.checks.length+' grouped checks');
+    return evidence;
+  } finally {
+    globalThis.fetch=outside;
+    if(prior===undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV=prior;
+  }
+}
+module.exports={main};
+if(require.main===module) main().catch(e=>{console.error(('FAIL '+e.stack).replace(/[^\x20-\x7e\r\n]/g,'?'));process.exitCode=1;});

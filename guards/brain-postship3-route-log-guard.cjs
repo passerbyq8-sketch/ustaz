@@ -39,7 +39,21 @@ ok('route log guard is registered once', roster.filter((x) => x.name === 'postsh
 // ORDER BRAIN-D B1 (2026-12-04, side/braind1-20261204): 292 -> 293, braindb1 (guards/braind-b1-guard.cjs), one block per rule of the first repair batch of the answer path.
 // ORDER BRAIN-D B2 (2026-12-04, side/braind2-20261204): 293 -> 294, braindb2 (guards/braind-b2-guard.cjs), one block per rule of the second repair batch of the answer path.
 // ORDER BRAIN-D B2R2 (2026-12-04, side/braind2-20261204): 294 -> 295, braindb2r2 (guards/braind-b2r2-guard.cjs), one block per rule of round 2 of the second repair batch of the answer path.
-ok('gate inventory count is 295', roster.length === 295);
+// The B2R2 names and ordering match the historical roster pinned in stored-deen-sub-suite.cjs.
+const historicalNames = roster.slice(0, 295).map((gate) => gate.name);
+const historicalHash = require('node:crypto').createHash('sha256').update(JSON.stringify(historicalNames)).digest('hex');
+const researcherGates = [
+  ['briefsourcelimit', 'guards/brief-source-limit-guard.cjs'],
+  ['fatwasentenceexcerpt', 'guards/fatwa-sentence-excerpt-guard.cjs'],
+  ['narrationend', 'guards/narration-end-guard.cjs'],
+  ['sixbookcollector', 'guards/six-book-collector-guard.cjs'],
+  ['researcher', 'guards/researcher-guard.cjs'],
+];
+const additions = roster.slice(295).map((gate) => [gate.name, gate.script]);
+ok('the 295 B2R2 gates and five researcher registrations form the complete inventory',
+  roster.length === 295 + researcherGates.length
+  && historicalHash === '402c15883b0b3a9e6cc7aa27521cf2ab48c8a0bf83d81a0f0880fb7a768e5ef1'
+  && JSON.stringify(additions) === JSON.stringify(researcherGates));
 const attrs = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
 ok('route helper and guard are pinned to LF', /lib\/route-log\.js text eol=lf/.test(attrs) && /guards\/brain-postship3-route-log-guard\.cjs text eol=lf/.test(attrs));
 console.log(String.fromCharCode(10) + (checks - failures) + '/' + checks + ' checks passed');
