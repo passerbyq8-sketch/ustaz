@@ -138,7 +138,7 @@ function retrieveThenOpen(index, call) {
 
 async function drive({mode='deep', spec=examples[mode] || examples.deep, provider, services=publicServices(spec),
   setting='on', band='adult', language='ar', premium=true, signal, budget, oldOutput, beforeOld, reading, onEvent, extraDeps={}, withTakhrij=false,
-  oldUsage={input_tokens:0,output_tokens:0}}) {
+  vercelEnv, requestHeaders=null, oldUsage={input_tokens:0,output_tokens:0}}) {
   const started=Date.now(), frames=[], timeline=[];
   const response = {armEarlyRelease(){return true;}, end(){}, write(chunk) {
     const frame = JSON.parse(String(chunk).replace(/^data:\s*/u,'').trim());
@@ -155,7 +155,7 @@ async function drive({mode='deep', spec=examples[mode] || examples.deep, provide
   const runtime='STORED_FIQH';
   const pregather={question:spec.question,runtime,gathered:Promise.resolve(gathered),preTakhrij:null,events:[],startedAt:started,
     key:BW.bw2GatherKey(spec.question),cancel(){},cancelGather(){},cancelTakhrij(){}};
-  const env={BW2_RETRIEVAL_MS:'45000',BW2_JUDGE_MS:'45000',...(setting === null ? {} : {RESEARCHER_V1:setting}),...(withTakhrij?{TAKHRIJ_V1:'on'}:{})};
+  const env={BW2_RETRIEVAL_MS:'45000',BW2_JUDGE_MS:'45000',...(setting === null ? {} : {RESEARCHER_V1:setting}),...(withTakhrij?{TAKHRIJ_V1:'on'}:{}),...(vercelEnv === undefined ? {} : {VERCEL_ENV:vercelEnv})};
   const deps={...services.deps,now:Date.now,fetchImpl:noNetwork,searchStoredCorpus:async()=>({records:[]}),
     warmEncyclopedia:async()=>true,encyclopediaReady:()=>true,encyclopediaRow:x=>x,scholarBooksOf:async()=>null,
     ask:async c=>JSON.stringify({d:Object.fromEntries(Array.from({length:(String(c.user||'').match(/^\[\d+\] /gmu)||[]).length},(_,i)=>[i+1,1]))}),
@@ -167,7 +167,7 @@ async function drive({mode='deep', spec=examples[mode] || examples.deep, provide
   const out=await BW.runBw2Turn({question:spec.question,messages:[{role:'user',content:spec.question}],
     mode,language,usePremium:premium,band,model:'fixture-tier-writer',system:'نموذج اختبار',providerUrl:'https://offline.invalid',
     maxTokens:4096,headers:{},signal,libFlagValue:'on',libToken:'offline-fixture',lessonsToken:'',takhrijWired:withTakhrij,
-    cards:wireCards,wire,requestStartedAt:started,env,deps,runtime,diagnostic:diag,reading:reading || null,pregather});
+    cards:wireCards,wire,requestStartedAt:started,env,deps,runtime,diagnostic:diag,requestHeaders,reading:reading || null,pregather});
   const ending=diag.capture.ending.value?.telemetry;
   return {out, text:wire.sent, frames, timeline, oldWrites, ending, diagnostic:ending?.researcher};
 }
@@ -239,6 +239,23 @@ async function admissionAndFailures() {
     const failed=await drive({mode,provider:fallback,beforeOld:(wire)=>assert.equal(wire.opened,false)});
     assert.equal(failed.text,baseline.text);assert.equal(failed.oldWrites,baseline.oldWrites);
     assert.ok(failed.diagnostic,'failed researcher telemetry survives the legacy writer');
+    for (const headerValue of ['off',' OFF ']) {
+      let previewCalls=0;
+      const previewBypass=await drive({mode,vercelEnv:'preview',requestHeaders:{'x-ezik-researcher':headerValue},
+        provider:async()=>{previewCalls++;return fallback();}});
+      assert.equal(previewCalls,0,'preview x-ezik-researcher: off bypasses researcher in '+mode);
+      assert.equal(previewBypass.oldWrites,baseline.oldWrites);
+      assert.equal(previewBypass.text,baseline.text);
+      assert.equal(previewBypass.diagnostic,undefined);
+    }
+    for (const nonPreview of ['production','development',undefined]) {
+      let nonPreviewCalls=0;
+      const ignored=await drive({mode,vercelEnv:nonPreview,requestHeaders:{'x-ezik-researcher':'off'},
+        provider:async()=>{nonPreviewCalls++;return fallback();}});
+      assert.equal(nonPreviewCalls,1,'x-ezik-researcher: off is ignored outside preview ('+String(nonPreview)+') in '+mode);
+      assert.equal(ignored.oldWrites,baseline.oldWrites);
+      assert.ok(ignored.diagnostic,'researcher still attempted when header sent outside preview');
+    }
   }
   for (const alternative of [{mode:'brief'},{band:'child'},{language:'translated'},{premium:false},
     {language:'en', spec:{...examples.deep,question:'How are the returned documents described in this register?'}}]) {

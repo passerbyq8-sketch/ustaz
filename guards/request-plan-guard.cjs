@@ -2685,7 +2685,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // result (all of them, in their recorded order, each part's rows tagged as recorded); the judge keeps every row (the
     // recorded rows ARE the rows it kept); the writer writes the recorded text line by line, the queue drained between lines,
     // as a stream arrives (`writer` replaces that text, `stop` the reason the writer stopped). No network, no model.
-    const replay = async (tag, { writer = null, stop = 'end_turn', untag = -1, plan = null, q = null, none = false } = {}) => {
+    const replay = async (tag, { writer = null, stop = 'end_turn', untag = -1, plan = null, q = null, none = false, extraEnv = {} } = {}) => {
       // (plan / q: the captured turn's rows and writer under another plan or question -- the second helper's constructed cases)
       const c = plan ? { ...CAP[tag], plan, q: q === null ? CAP[tag].q : q } : CAP[tag];
       const t = TURNS[tag];
@@ -2744,7 +2744,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         providerUrl: 'https://provider.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '',
         // ORDER BRAIN-D B2, rule P0A (a narration no one credits is held) is off here: the capture's turns were recorded with no library pass wired, and
         // what this gate proves of them is the plan's reading, frame for frame. The rule is proved both ways in guards/braind-b2-guard.cjs.
-        takhrijWired: false, cards: null, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', BRAIND2_P0A: 'off' }, runtime: 'STORED_FIQH',
+        takhrijWired: false, cards: null, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', BRAIND2_P0A: 'off', ...extraEnv }, runtime: 'STORED_FIQH',
         continueWhenNotCovered: true, deps, reading: none ? null : reading, pregather,
       });
       const delivered = sentOf(target);
@@ -2823,10 +2823,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const card = '<worship id="wudu"></worship>';
     // (ORDER A-TAKHRIJ 4.1, 2026-11-13: a part the server answers has no heading. These four rows counted the served part's name ONCE,
     // the server's own line above its card; it is nowhere now.)
-    ok('L9 [item 5] B19w: the writer wrote the name and the card of the part the server had already answered -- the card stands ONCE in the answer and that name NOWHERE (the server prints no heading above its part; the writer\'s repeat is dropped), and the other part has its name; the two repeats stay suppressed and the bound school unit is released',
+    const b19wRollback = await replay('F-B19w', { extraEnv: { BRAIND2_D5: 'off' } });
+    ok('L9 [item 5] B19w: the writer wrote the name and the card of the part the server had already answered -- the card stands ONCE in the answer and that name NOWHERE (the server prints no heading above its part; the writer\'s repeat is dropped), and the other part has its name; the two repeats stay suppressed and the bound school unit is released (with D5 also releasing the four-unit Jabir dialogue on its closing [[2]][[3]], and BRAIND2_D5=off restoring the exact recorded count)',
       b19w.served.length === 1 && count(b19w.raw, '### ' + servedTitle) === 1 && count(b19w.raw, card) === 1
       && heads(b19w, servedTitle) === 0 && count(b19w.text, '<worship') === 1 && b19w.parts.length === 1 && heads(b19w, b19w.parts[0].title) === 1
-      && b19w.text.indexOf(card) < b19w.text.indexOf('### ' + b19w.parts[0].title) && b19w.out.telemetry.unitsReleased === b19w.recorded.released - 1, [heads(b19w, servedTitle), count(b19w.text, '<worship'), b19w.out.telemetry.unitsReleased]);
+      && b19w.text.indexOf(card) < b19w.text.indexOf('### ' + b19w.parts[0].title) && b19w.out.telemetry.unitsReleased === b19w.recorded.released + 3
+      && b19wRollback.out.telemetry.unitsReleased === b19w.recorded.released - 1, [heads(b19w, servedTitle), count(b19w.text, '<worship'), b19w.out.telemetry.unitsReleased, b19wRollback.out.telemetry.unitsReleased]);
     {
       const own = '### ' + b19w.parts[0].title;
       const spell = async (tagText) => replay('F-B19w', { writer: b19w.raw.split(card).join(tagText) });

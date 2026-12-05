@@ -1702,8 +1702,13 @@ export default async function handler(req, res) {
     onReject: (detail) => console.warn('[finalized-sse] rejected', detail),
   });
   // A provisional status still precedes the sorter wait, through the finalized response.
+  const researchLanguage = typeof req.__langTranslateQuestion === 'function' ? 'translated' : req.headers?.['x-ezik-lang'] || 'ar';
+  const researcherEligible = researcherTakes({
+    band, mode: effectiveDepth, usePremium, question: currentQuestionText,
+    language: researchLanguage, requestHeaders: req?.headers || null,
+  });
   if (earlyRetrieve) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
-  const earlyStatusMs = earlyRetrieve && process.env.RESEARCHER_V1 === 'on' ? Math.max(0, Date.now() - requestStartedAt) : null;
+  const earlyStatusMs = earlyRetrieve && researcherEligible ? Math.max(0, Date.now() - requestStartedAt) : null;
   // BRAIN-A: THE READING IS TIMED IN THE STREAM (on a preview deployment), AND RETRIEVAL DOES NOT WAIT FOR IT. A status frame
   // marks the reading's start (the client draws only the stages it knows, so this one is invisible to the reader; the recorder
   // reads its arrival time). On production the frame is not written.
@@ -1711,10 +1716,9 @@ export default async function handler(req, res) {
   // the reading (lib/before-writing-v2.js startBw2Pregather): the plan usually asks the sources the same things, and then the
   // reading has cost the turn nothing; a failed reading uses this gather as it is.
   let readingPregather = null;
-  const researchLanguage = typeof req.__langTranslateQuestion === 'function' ? 'translated' : req.headers?.['x-ezik-lang'] || 'ar';
   if (readingRun) {
     if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\n\n`);
-    if (earlyRetrieve && !researcherTakes({ band, mode: effectiveDepth, usePremium, question: currentQuestionText, language: researchLanguage })) {
+    if (earlyRetrieve && !researcherEligible) {
       const { startBw2Pregather } = await import('../lib/before-writing-v2.js');
       readingPregather = startBw2Pregather({
         question: currentQuestionText,
@@ -2397,6 +2401,7 @@ export default async function handler(req, res) {
           runtime: currentRuntime,
           continueWhenNotCovered: bw2ContinueDecision().enabled,
           aiConsentVersion: req.headers?.[AI_CONSENT_HEADER] || '',
+          requestHeaders: req?.headers || null,
           // SPEED W6B B5: the lessons block under the answer is the lessons it rests on (lib/finalized-sse-writer.js).
           onLessonRows: (rows) => { finalizerContext.lessonRows = rows; },
           // BRAIN-A: what the reading settled (null: none), and the gather that ran beside it
