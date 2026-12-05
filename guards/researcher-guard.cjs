@@ -663,6 +663,31 @@ async function liveResearcherRepairs() {
   assert.equal(parRes.oldWrites,0,'parallel multi-paragraph repair with echoed heading and split body succeeds: '+parRes.diagnostic?.fallbackReason);
   assert.ok(peakRepairs>=2,'multiple failed paragraphs repair concurrently');
 
+  // BRAIND2_B_WIRE: scholar offer with Arabic comma, single repair on invalid offer candidate, legacy <hadith>/<suggestions> sanitization
+  const commaOffer=tier.B2_SCHOLAR_OFFER_FORM+' في بيان مواضع الظاهر والباطن، وفي تفصيل الأقوال الفرعية.';
+  assert.ok(paragraphs.checkParagraph(commaOffer,{opened:new Map(),proofs:[],mode:'scholar',env:{}}).ok,
+    'scholar offer listing two topics separated by Arabic comma passes');
+  assert.equal(paragraphs.checkParagraph(commaOffer,{opened:new Map(),proofs:[],mode:'scholar',env:{BRAIND2_B_WIRE:'off'}}).reason,
+    'invalid_offer','BRAIND2_B_WIRE=off restores comma rejection on scholar offer');
+
+  let offerRepairs=0;
+  const legacyTagSpec={...examples.scholar,pages:[...examples.scholar.pages]};
+  legacyTagSpec.pages[0]+=' وعن عمر قال رسول الله صلى الله عليه وسلم: «'+matn+'» رواه مسلم.';
+  const legacyTagStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[
+      'قال رسول الله صلى الله عليه وسلم: <hadith narrator="مسلم">'+matn+'</hadith> [[1]].',
+      cite(legacyTagSpec.pages[1],2),
+      tier.B2_SCHOLAR_OFFER_FORM+' في بيان هذه المسألة، وهذا واجب.',
+      '<suggestions>\n- سؤال مقترح أول؟\n</suggestions>',
+    ].join('\n\n'),
+    repair:()=>{ offerRepairs++; return commaOffer; }
+  });
+  const legacyTagRes=await drive({mode:'scholar',spec:legacyTagSpec,services:publicServices(legacyTagSpec),provider:legacyTagStub.provider});
+  assert.equal(legacyTagRes.oldWrites,0,'legacy <hadith>/<suggestions> sanitized and invalid offer repaired once: '+legacyTagRes.diagnostic?.fallbackReason);
+  assert.equal(offerRepairs,1,'invalid trailing offer triggers exactly one offer repair, not a duplicate missing_offer slot');
+  assert.ok(!legacyTagRes.text.includes('<suggestions') && !legacyTagRes.text.includes('<hadith'),'legacy XML tags absent from reader wire');
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
