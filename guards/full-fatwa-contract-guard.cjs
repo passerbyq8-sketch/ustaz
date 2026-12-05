@@ -820,7 +820,7 @@ async function main() {
             JSON.stringify([dropFn('قال[1] كذا', 'قال[1] كذا'), dropFn('قال [1] كذا', 'قال [1] كذا'), dropFn('قال [1]', 'قال [1]')]));
           ok('F-D6b-5 the six postship-2 fixture rows carry no marker (the STOP RULE probe, re-read here): their pinned blocks cannot move',
             JSON.parse(fs.readFileSync(path.join(REPO, 'guards/fixtures-postship-2-fatwas.json'), 'utf8')).rows.every((r) => !/\[\d+\]/u.test(String(r.answer || ''))));
-          const mD6b = await mutate('lib/full-fatwa.js', "  body = dropBareFootnoteMarkers(body, String(answer || ''));", '  // mutant: the bare marker stays', 'd6bdrop');
+          const mD6b = await mutate('lib/full-fatwa.js', "  if (!keepMarkers) body = dropBareFootnoteMarkers(body, String(answer || ''));", '  // mutant: the bare marker stays', 'd6bdrop');
           ok('F-D6b MUTANT drop seam applied', mD6b.ok, mD6b.reason);
           ok('F-D6b MUTANT KILLED: without the drop the brief body shows the bare «[1]» again',
             mD6b.ok && mD6b.mod.serverOwnedBlock(BARE, [], { band: 'adult', brief: true }).split('<fatwafull')[0].includes('الجميع[1].'));

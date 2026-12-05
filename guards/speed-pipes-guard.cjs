@@ -964,12 +964,12 @@ function libraryPlain(markup) {
       const textD = (t) => t.writes.join('').split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => { try { return JSON.parse(l.slice(6)); } catch { return null; } })
         .filter((x) => x && x.type === 'content_block_delta').map((x) => x.delta.text).join('');
       const BW2D = await esm('lib/before-writing-v2.js');
-      const turnD = async (question, markTitle, body = searchBody) => {
+      const turnD = async (question, markTitle, body = searchBody, env = process.env) => {
         curBody = body;
         const t = targetD();
         const facade = SSED.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
         const out = await BW2D.runBw2Turn({
-          question, messages: [{ role: 'user', content: question }], wire: BW2D.createBw2Wire(facade), band: 'adult',
+          question, messages: [{ role: 'user', content: question }], wire: BW2D.createBw2Wire(facade), band: 'adult', env,
           cards: { buildSourceTag: ASKD.buildSourceTag, buildBookTag: ASKD.buildBookTag, encyclopediaCards: false, max: 3 },
           deps: {
             runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLSD.runTool(name, input, { ...ctx, fetchImpl: replayD }) : Promise.resolve({ text: '', added: [], calls: 0 })),
@@ -983,20 +983,27 @@ function libraryPlain(markup) {
       const general = await turnD(QJ, R1567.title);
       ok('3.4d-5 the real BW2 turn: the question without its day, the judge marks 1567 a direct match, the floor refuses: no «نص الفتوى», no direct fatwa; the writer answers as before',
         !general.text.includes('نص الفتوى') && general.out.telemetry.directFatwa !== true && general.text.includes('تبيّن الفتوى'), ascii(general.text.slice(0, 80)));
-      const same = await turnD('ما حكم الجمع بين الظهر والعصر للمسافر يوم الجمعة؟', R1567.title);
-      // re-cut 2026-11-07 (brain35-2 F8; owner decision R8, DIAG2): one brief shape whatever the record's length -- the answer
-      // opens the block letter for letter, the question and the answer ride letter for letter inside the «النص الكامل» expansion
-      const sameExp = /matn="([A-Za-z0-9+/=]+)"/u.exec(same.text);
-      const sameWhole = sameExp ? Buffer.from(sameExp[1], 'base64').toString('utf8') : '';
-      // re-cut 2026-11-08 (brain35-5b W1; owner decision 2026-11-08, DIAG4 C5): the fold opens on the answer's BODY -- the opening formulas
-      // (the returned greeting here) skipped, stopped before any speaker turn (lib/full-fatwa.js briefAnswerBody) -- letter for letter;
-      // the question and the answer still ride whole inside the expansion
-      const sameBody = FFW1.briefAnswerBody(R1567.answer);
-      const sameFold = same.text.split('<fatwafull')[0];
-      ok('3.4d-6 control: the reader who asks it with the day gets the stored fatwa opening the answer\'s BODY letter for letter -- the body above the fold (the opening formulas skipped, stopped before a speaker turn), its question and answer whole in the expansion -- then the explanation (re-cut 2026-11-07, owner decision R8; re-cut 2026-11-08, brain35-5b W1)',
-        same.text.startsWith('## نص الفتوى') && same.text.includes('الجواب (مختصرًا):') && sameBody !== R1567.answer && (sameFold.replace(/\s+/gu, '').split(FFW1.BRIEF_ANSWER_HEAD.replace(/\s+/gu, ''))[1] || '').startsWith(sameBody.replace(/\s+/gu, '')) && !sameFold.replace(/\s+/gu, '').includes(R1567.answer.replace(/\s+/gu, ''))
-        && sameWhole.replace(/\s+/gu, '').includes(R1567.question.replace(/\s+/gu, '')) && sameWhole.replace(/\s+/gu, '').includes(R1567.answer.replace(/\s+/gu, ''))
-        && same.out.telemetry.directFatwa === true, ascii(same.text.slice(0, 80)));
+      const sameQuestion = 'ما حكم الجمع بين الظهر والعصر للمسافر يوم الجمعة؟';
+      const same = await turnD(sameQuestion, R1567.title);
+      const rollbackEnv = Object.create(process.env);
+      rollbackEnv.BRAIND2_D2 = 'off';
+      const rollback = await turnD(sameQuestion, R1567.title, undefined, rollbackEnv);
+      const fold = (text) => text.split('<fatwafull')[0].trim();
+      const expansion = (text) => {
+        const packed = /<fatwafull matn="([A-Za-z0-9+/=]+)"/u.exec(text);
+        return packed ? Buffer.from(packed[1], 'base64').toString('utf8') : '';
+      };
+      // W1 skips the returned greeting. D2 marks its omission. Both folds
+      // keep the same printed answer body and the original question and answer.
+      const head = '## نص الفتوى\n\nالجواب (مختصرًا):\n';
+      const body = FFW1.briefAnswerBody(R1567.answer);
+      const whole = '## نص الفتوى\n\nالسؤال:\n' + R1567.question + '\n\nالجواب:\n' + R1567.answer;
+      ok('3.4d-6 the same-day question opens the complete stored answer body, with its leading omission marked by D2 and the W1 fold restored on rollback',
+        body !== R1567.answer && R1567.answer.includes(body)
+        && fold(same.text) === head + '… ' + body && fold(rollback.text) === head + body
+        && expansion(same.text) === whole && expansion(rollback.text) === whole
+        && same.out.telemetry.directFatwa === true && rollback.out.telemetry.directFatwa === true,
+        ascii(same.text.slice(0, 80)));
       // FIX 48 item 7 (the owner's decision 8): the real record of the 2 Oct preview's answer 1, binbaz 14896, read from the local fatwa index (read only)
       const R14896 = {
         id: '2a1c8e24c6c20d3d38378d19', title: 'الأيام التي يستحب فيها الصيام',

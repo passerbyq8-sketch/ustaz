@@ -1485,5 +1485,10 @@
     "name": "briefsourcelimit",
     "script": "guards/brief-source-limit-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "fatwasentenceexcerpt",
+    "script": "guards/fatwa-sentence-excerpt-guard.cjs",
+    "args": ""
   }
 ]

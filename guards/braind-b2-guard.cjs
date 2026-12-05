@@ -634,7 +634,7 @@ RULES.P1C = async ({ BW, RP, FF }) => {
     return { run, calls, spanCalls, direct: run.telemetry.directFatwa === true && run.text.includes(HEAD), pinned: (run.rows || []).length };
   };
   const shown = (text) => { const m = /\n\n[^\n]*:\n([\s\S]*?)\n<fatwafull /u.exec(text); return m ? m[1] : ''; };
-  const OFF = { BRAIND2_P1C: 'off' };
+  const OFF = { BRAIND2_P1C: 'off', BRAIND2_D2: 'off' }; // compare the saved batch-one excerpt with both later display rules disabled
   const batch1 = FF.serverOwnedBlock(record, [], { band: 'adult', brief: true });
 
   ok('the fixture is a usable stored fatwa, passes the first sieve, and its answer is longer than the excerpt', FF.recordUsableAsFatwa(record)
@@ -686,8 +686,8 @@ RULES.P1C = async ({ BW, RP, FF }) => {
   ok('the rule sits behind its own switch, and the block is handed the stretch only when one was verified',
     count(src, "if (directRow && b2RuleOn('P1C', env)) {") === 1 && count(src, "if (chosen.outcome === 'span') leadExcerpt = chosen.text; else directRow = null;") === 1
     // (ORDER BRAIN-D B2R2, rule R2B: the two lines now read `briefBlock` -- the brief tier, or the detailed and scholar tiers by that rule)
-    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock, excerpt: leadExcerpt })") === 1
-    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
+    && count(src, "? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock, excerpt: leadExcerpt, env })") === 1
+    && count(src, ": serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: briefBlock, env });") === 1 && BW.BW2_LEAD_SPAN_MS_DEFAULT === 2500);
 };
 
 // ---- rule P3B: the brief circle decides whose stored fatwa speaks in the brief tier -----------------------------------------------
