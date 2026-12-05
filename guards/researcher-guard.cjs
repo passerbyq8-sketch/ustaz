@@ -155,7 +155,7 @@ async function drive({mode='deep', spec=examples[mode] || examples.deep, provide
   const runtime='STORED_FIQH';
   const pregather={question:spec.question,runtime,gathered:Promise.resolve(gathered),preTakhrij:null,events:[],startedAt:started,
     key:BW.bw2GatherKey(spec.question),cancel(){},cancelGather(){},cancelTakhrij(){}};
-  const env={BW2_RETRIEVAL_MS:'45000',BW2_JUDGE_MS:'45000',...(setting === null ? {} : {RESEARCHER_V1:setting}),...(withTakhrij?{TAKHRIJ_V1:'on'}:{}),...(vercelEnv === undefined ? {} : {VERCEL_ENV:vercelEnv})};
+  const env={BW2_RETRIEVAL_MS:'45000',BW2_JUDGE_MS:'45000',...(setting === null ? {} : {RESEARCHER_V1:setting}),...(withTakhrij?{TAKHRIJ_V1:'on'}:{}),...(vercelEnv === undefined ? {} : {VERCEL_ENV:vercelEnv}),...(extraDeps.extraEnv || {})};
   const deps={...services.deps,now:Date.now,fetchImpl:noNetwork,searchStoredCorpus:async()=>({records:[]}),
     warmEncyclopedia:async()=>true,encyclopediaReady:()=>true,encyclopediaRow:x=>x,scholarBooksOf:async()=>null,
     ask:async c=>JSON.stringify({d:Object.fromEntries(Array.from({length:(String(c.user||'').match(/^\[\d+\] /gmu)||[]).length},(_,i)=>[i+1,1]))}),
@@ -558,6 +558,66 @@ async function mixedToolsOnWire() {
   trace('six tools, one mixed-source normal turn, frozen fatwa, canonical verse and tool collector on the wire',true);
 }
 
+async function liveResearcherRepairs() {
+  const spec=examples.scholar, services=publicServices(spec);
+  let researchCalls=0;
+  const maxTokensProvider=async o=>{
+    if (o.phase==='research') {
+      const idx=researchCalls++;
+      if (idx===0) return {stop_reason:'tool_use',usage:{input_tokens:10,output_tokens:5},
+        content:[{type:'tool_use',id:'t0',name:'search_library',input:{query:spec.question}}]};
+      if (idx===1) {
+        const handles=searchedHandles(o);
+        return {stop_reason:'tool_use',usage:{input_tokens:10,output_tokens:5},
+          content:handles.slice(0,2).map((handle,i)=>({type:'tool_use',id:'t1_'+i,name:'read_page',input:{handle}}))};
+      }
+      return {stop_reason:'max_tokens',usage:{input_tokens:10,output_tokens:3000},
+        content:[{type:'text',text:'ملاحظات بحث مطولة انتهت عند حد المخرجات دون طلب أداة جديدة.'}]};
+    }
+    return {stop_reason:'end_turn',usage:{input_tokens:10,output_tokens:20},
+      content:[{type:'text',text:[
+        '## أقوال العلماء في المسألة',
+        '**أدلة الجمهور:**',
+        'ذكر المؤلف [[1]]: «'+spec.pages[0].slice(0,-1)+'» وهو المعتمد في الوصف.',
+        cite(spec.pages[1],2),
+        tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك سائر الأوصاف.',
+      ].join('\n\n')}]};
+  };
+  const liveOk=await drive({mode:'scholar',spec,services,provider:maxTokensProvider});
+  assert.equal(liveOk.oldWrites,0,'text-only max_tokens at end of research proceeds to write: '+liveOk.diagnostic?.fallbackReason);
+  assert.ok(liveOk.text.includes('## أقوال العلماء في المسألة') && liveOk.text.includes('**أدلة الجمهور:**'),
+    'topical headings and bold subheadings pass without uncited-claim failure');
+
+  researchCalls=0;
+  const liveOff=await drive({mode:'scholar',spec,services,provider:maxTokensProvider,extraDeps:{extraEnv:{BRAIND2_B_LIVE:'off'}}});
+  assert.equal(liveOff.oldWrites,1,'BRAIND2_B_LIVE=off restores strict research_incomplete fallback');
+  assert.equal(liveOff.diagnostic?.fallbackReason,'research_incomplete');
+
+  const matn='إنما الأعمال بالنيات وإنما لكل امرئ ما نوى';
+  const ladder=await load('takhrij-ladder.js'), collector=ladder.TAKHRIJ_LADDER.find(row=>row.n===3);
+  const hServices=publicServices(examples.deep,{hadith:matns=>matns.map(m=>({matn:m,subjectIds:[collector.ids[0]],
+    atoms:['عن عمر قال رسول الله صلى الله عليه وسلم: «'+m+'».']}))});
+  const tOn=makeRegistry(hServices,{env:{TAKHRIJ_V1:'on'}});
+  const quotedProof=await tOn.execute('takhrij',{matn:'«'+matn+'»'});
+  assert.ok(quotedProof.ok && quotedProof.collector,'takhrij strips outer guillemets when BRAIND2_B_LIVE is on');
+  const tOff=makeRegistry(hServices,{env:{TAKHRIJ_V1:'on',BRAIND2_B_LIVE:'off'}});
+  assert.equal((await tOff.execute('takhrij',{matn:'«'+matn+'»'})).ok,false,'BRAIND2_B_LIVE=off rejects guillemets in takhrij input');
+
+  const pageWithTwo='قال رسول الله صلى الله عليه وسلم: «'+matn+'» رواه البخاري وأبو داود.';
+  const multiCtx={opened:new Map([[1,{ref:1,kind:'lib_book',text:pageWithTwo,title:'النموذج',row:{...examples.deep,kind:'lib_book',text:pageWithTwo,fullText:pageWithTwo}}]]),
+    proofs:[{matn,collector:'البخاري'}],mode:'deep',cards:wireCards,env:{}};
+  assert.ok(paragraphs.checkParagraph('قال رسول الله صلى الله عليه وسلم: «'+matn+'» رواه أبو داود [[1]].',multiCtx).ok,
+    'collector printed on the cited page remains approved alongside tool proof');
+  assert.ok(!paragraphs.checkParagraph('قال رسول الله صلى الله عليه وسلم: «'+matn+'» رواه ابن ماجه [[1]].',multiCtx).ok,
+    'collector absent from both proof and cited page still fails');
+  assert.equal(paragraphs.checkParagraph('## إيداع أوراق المسودة واجب',multiCtx).reason,'citation_required',
+    'heading stating a ruling still requires citation');
+  const downHeading=paragraphs.downgradeParagraph('## القول الأول: إيداع الأوراق واجب',{kind:'heading',refs:[]},multiCtx);
+  assert.ok(downHeading.ok && downHeading.kind==='heading' && downHeading.text==='## القول الأول',
+    'failed heading with safe prefix downgrades to neutral heading');
+  trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -575,6 +635,7 @@ async function main() {
     await admissionAndFailures();
     await laterFailures();
     await repairsPreserveParagraphRoles();
+    await liveResearcherRepairs();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode);
