@@ -801,6 +801,9 @@ guards/braind-b2-guard.cjs text eol=lf
 # ORDER BRAIN-D B2R2 (2026-12-04): the guard of round 2 of that batch joins the roster as `braindb2r2`, with its fixtures.
 guards/braind-b2r2-guard.cjs text eol=lf
 guards/helpers/braind-b2r2-fixtures.mjs text eol=lf
+guards/brief-source-limit-guard.cjs text eol=lf
+guards/fatwa-sentence-excerpt-guard.cjs text eol=lf
+guards/narration-end-guard.cjs text eol=lf
 guards/app-version-pattern-parity-guard.cjs text eol=lf
 guards/kunuz-sim/dom.cjs text eol=lf
 guards/kunuz-sim/world.cjs text eol=lf

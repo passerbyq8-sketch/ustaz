@@ -1490,5 +1490,10 @@
     "name": "fatwasentenceexcerpt",
     "script": "guards/fatwa-sentence-excerpt-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "narrationend",
+    "script": "guards/narration-end-guard.cjs",
+    "args": ""
   }
 ]

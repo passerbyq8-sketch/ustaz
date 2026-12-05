@@ -2629,8 +2629,10 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
       require('fs').writeFileSync(file, mutated.replace(/from\s+(['"])(\.[^'"]*)\1/gu,
         (_a, q, spec) => 'from ' + q + 'file:///' + path.resolve(REPO, 'lib', spec).replace(/\\/g, '/') + q), 'utf8');
       const mod = await import('file:///' + file.replace(/\\/g, '/'));
-      ok('MUTANT KILLED: without [b4b-61] «كل ليلة» leaves as «(مسلم)» off the chapter on the wives again',
-        (await run(mod, W, lookW)).includes('(مسلم)'));
+      const badAttribution = await mod.applyTakhrij(W, { env: ON, lookup: lookW });
+      const historical = await mod.applyTakhrij(W, { env: {...ON, BRAIND2_D3:'off'}, lookup: lookW });
+      ok('MUTANT KILLED: without [b4b-61] the wrong chapter supplies Muslim; the old placement displays it',
+        badAttribution.entries.some(e => e.sourced && e.parenthetical === 'مسلم') && historical.text.includes('(مسلم)'));
     } finally {
       try { require('fs').rmSync(tmp, { recursive: true, force: true }); } catch { /* temp only */ }
     }
@@ -3564,7 +3566,7 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
         try { return await import('file:///' + file.replace(/\\/g, '/') + '?m=' + name); } finally { process.chdir(cwd); }
       };
       try {
-        const m1 = await mutate5('unquoted-off', 'if (options.unquoted === true) out.push(...unquotedMatns(value, span, chunk, quotedRanges));', 'if (false) out.push(...unquotedMatns(value, span, chunk, quotedRanges));');
+        const m1 = await mutate5('unquoted-off', 'if (options.unquoted === true) out.push(...unquotedMatns(value, span, chunk, quotedRanges, options.honorExpansion));', 'if (false) out.push(...unquotedMatns(value, span, chunk, quotedRanges, options.honorExpansion));');
         ok('FIX48-5 MUTANT KILLED: without the unquoted read the four sentences are no target again', [S1, S5a, S5b].every((t) => m1.findMatns(t, { unquoted: true }).length === 0));
         const m2 = await mutate5('stored-unprotected', 'if (stored.some((r) => frame.index >= r.start && frame.index < r.end)) continue;', '');
         ok('FIX48-5 MUTANT KILLED: without the stored-fatwa fence the fatwa\'s own saying becomes a target', m2.findMatns(STORED, { unquoted: true }).length > 0 && matnsOf(STORED).length === 0);
