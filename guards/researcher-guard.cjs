@@ -688,6 +688,24 @@ async function liveResearcherRepairs() {
   assert.equal(offerRepairs,1,'invalid trailing offer triggers exactly one offer repair, not a duplicate missing_offer slot');
   assert.ok(!legacyTagRes.text.includes('<suggestions') && !legacyTagRes.text.includes('<hadith'),'legacy XML tags absent from reader wire');
 
+  // BRAIND2_B_NARRATION: jurist commentary after non-speech Prophet mention + downgrade fallback to revised refs
+  const ibnRushdPage='اختلفوا في الآثار الواردة بمسحه صلى الله عليه وسلم أذنيه: هل هي زيادة على ما في الكتاب؛ فمن أوجبهما جعلها مبينة لمجمل الكتاب.';
+  const ibnRushdCtx={opened:new Map([[1,{ref:1,kind:'lib_book',text:ibnRushdPage,title:'بداية المجتهد',
+    row:{kind:'lib_book',subjectId:'FC-003592',bookId:'FC-003592',recordId:'FC-003592:1:21',text:ibnRushdPage,fullText:ibnRushdPage}}]]),
+    proofs:[],mode:'scholar',cards:wireCards,env:{}};
+  assert.ok(paragraphs.checkParagraph('اختلفوا في الآثار الواردة بمسحه صلى الله عليه وسلم أذنيه: هل هي زيادة على ما في الكتاب، «فمن أوجبهما جعلها مبينة لمجمل الكتاب» [[1]].',ibnRushdCtx).ok,
+    'jurist question/quote following بمسحه صلى الله عليه وسلم is not misclassified as an unproved hadith matn');
+  assert.equal(paragraphs.checkParagraph('اختلفوا في الآثار الواردة بمسحه صلى الله عليه وسلم أذنيه: هل هي زيادة على ما في الكتاب، «فمن أوجبهما جعلها مبينة لمجمل الكتاب» [[1]].',
+    {...ibnRushdCtx,env:{BRAIND2_B_NARRATION:'off'}}).reason,'collector_not_proved','BRAIND2_B_NARRATION=off restores raw findTargets match');
+
+  const uncitedInitStub=replies({
+    research:retrieveThenOpen,
+    write:()=>['فقرة تمهيدية بلا إحالة.', cite(spec.pages[1],2), cite(spec.pages[2],3), commaOffer].join('\n\n'),
+    repair:()=>cite(spec.pages[0],1)+' وقال المؤلف: «'+spec.bad+'» [[1]].'
+  });
+  const uncitedInitRes=await drive({mode:'scholar',spec,services,provider:uncitedInitStub.provider});
+  assert.equal(uncitedInitRes.oldWrites,0,'uncited initial paragraph whose repair cites an opened ref downgrades cleanly from revised ref: '+uncitedInitRes.diagnostic?.fallbackReason);
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
