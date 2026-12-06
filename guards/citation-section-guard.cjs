@@ -12,7 +12,7 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
 
 (async function main() {
   const { createBw2Releaser } = await esm('lib/bw2-units.js');
-  const { citationSectionOn, citationContext, compatiblePolarity } = await esm('lib/citation-section.js');
+  const { citationSectionOn, citationSectionG5On, citationContext, compatiblePolarity } = await esm('lib/citation-section.js');
   const { canonicalQuranPhrase } = await esm('lib/frozen-text.js');
 
   let passed = 0;
@@ -249,6 +249,73 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
     ctx.register(pcs);
     ctx.close();
     assert.deepEqual((await ctx.read(pcs[2], 'pair')).after, []);
+  });
+
+  await check('BRAIND2_G5 splits fused lead+heading, verifies claim-carrying headings against section rows, and prevents wrong-heading leaks or series gaps', async () => {
+    assert.equal(citationSectionG5On({}), true);
+    assert.equal(citationSectionG5On({ BRAIND2_G5: 'off' }), false);
+
+    // 1. Fused uncited lead-in + ## أولا heading: sentence held alone, ## أولا releases with section
+    const safarRow = {
+      ref: 9, kind: 'encyclopedia', title: 'الموسوعة الفقهية الكويتية — سفر',
+      publisher: 'الموسوعة الفقهية الكويتية',
+      text: 'اتفق الفقهاء على أنه يحرم على المرأة أن تسافر بمفردها، وأنه لا بد من وجود محرم أو زوج معها.',
+    };
+    const fusedDraft = [
+      'سفر المرأة بلا محرم مسألة ورد فيها عن الفقهاء أصل عام واستثناءات، وبيانها على هذا النحو:',
+      '## أولا: الأصل العام في المسألة',
+      'اتفق الفقهاء على أنه يحرم على المرأة أن تسافر بمفردها ولا بد من محرم أو زوج معها [[9]].',
+      '## ثانيا: استثناء الضرورة',
+      'اتفق الفقهاء على أنه يحرم على المرأة أن تسافر بمفردها [[9]].',
+    ].join('\n\n');
+    const g5Fused = await runReleaser(fusedDraft, [safarRow]);
+    assert.equal(g5Fused.text.includes('## أولا: الأصل العام في المسألة'), true);
+    assert.equal(g5Fused.text.includes('ورد فيها عن الفقهاء أصل عام واستثناءات'), false);
+    const g5FusedOff = await runReleaser(fusedDraft, [safarRow], { useG5: false });
+    assert.equal(g5FusedOff.text.includes('## أولا: الأصل العام في المسألة'), false);
+
+    // 2. Outer plain ordinal («ثانيا: ...») survives before sub-view («القول الأول: ...»), and claim-carrying view heading verified on section row
+    const bainRows = [
+      { ref: 1, kind: 'fatwa', url: 'https://binbaz.org.sa/1', title: 'نفقة البائن', publisher: 'ابن باز', scholarId: 'binbaz',
+        text: 'المطلقة آخر الثلاث لا نفقة لها ولا سكنى بالمرة.' },
+      { ref: 5, kind: 'encyclopedia', title: 'الموسوعة الفقهية الكويتية — حامل', publisher: 'الموسوعة الفقهية الكويتية',
+        text: 'تجب النفقة والسكنى للحامل المطلقة. وذهب الحنابلة في رواية أخرى إلى أن المعتدة عن طلاق بائن غير حامل لا سكنى لها.' },
+    ];
+    const bainDraft = [
+      'أولا: المطلقة الحامل',
+      'تجب النفقة والسكنى للحامل المطلقة [[5]].',
+      'ثانيا: البائن الحائل — أقوال العلماء',
+      'القول الأول: لا نفقة لها ولا سكنى',
+      'قرر ابن باز أن المطلقة آخر الثلاث لا نفقة لها ولا سكنى بالمرة [[1]].',
+      'القول الثاني عند الحنابلة في رواية: لا سكنى لها أيضا',
+      'وذكرت الموسوعة أن الحنابلة في رواية أخرى ذهبوا إلى أن المعتدة عن طلاق بائن غير حامل لا سكنى لها [[5]].',
+    ].join('\n\n');
+    const g5Bain = await runReleaser(bainDraft, bainRows);
+    assert.equal(g5Bain.text.includes('ثانيا: البائن الحائل'), true);
+    assert.equal(g5Bain.text.includes('القول الثاني عند الحنابلة في رواية: لا سكنى لها أيضا'), true);
+
+    // 3. Unsupported officiality heading («وهو المعتمد عند الحنابلة») is held WITH its section so content never prints under القول الثاني, and القول الرابع renumbers to القول الثالث
+    const khulRows = [
+      { ref: 1, kind: 'encyclopedia', title: 'الموسوعة الفقهية — خلع', publisher: 'الموسوعة الفقهية الكويتية',
+        text: 'القول بأن الخلع طلاق بائن قول جمهور العلماء. وذهب الشافعي في القديم إلى أنه فسخ. وقيل هو موقوف على المال.' },
+      { ref: 2, kind: 'lib_book', recordId: 'FC-001000:1', bookTitle: 'الهداية على مذهب الإمام أحمد', title: 'الهداية', author: 'الكلوذاني',
+        text: 'إن نوى به الطلاق فهو طلاق وإن لم ينو به الطلاق فإنه فسخ في إحدى الروايتين وفي الأخرى طلقة بائنة.' },
+    ];
+    const khulDraft = [
+      'القول الأول: أنه طلاق بائن',
+      'القول بأن الخلع طلاق بائن قول جمهور العلماء [[1]].',
+      'القول الثاني: أنه فسخ',
+      'ذهب الشافعي في القديم إلى أنه فسخ [[1]].',
+      'القول الثالث: التفصيل بالنية واللفظ، وهو المعتمد عند الحنابلة في كتبهم.',
+      'ففي الهداية على مذهب الإمام أحمد: إن نوى به الطلاق فهو طلاق وإن لم ينو به الطلاق فإنه فسخ في إحدى الروايتين [[2]].',
+      'القول الرابع: أنه موقوف على المال',
+      'وقيل هو موقوف على المال [[1]].',
+    ].join('\n\n');
+    const g5Khul = await runReleaser(khulDraft, khulRows);
+    assert.equal(g5Khul.text.includes('وهو المعتمد عند الحنابلة'), false);
+    assert.equal(g5Khul.text.includes('ففي الهداية على مذهب الإمام أحمد'), false);
+    assert.equal(g5Khul.text.includes('القول الثالث: أنه موقوف على المال'), true);
+    assert.equal(g5Khul.text.includes('القول الرابع'), false);
   });
 
   console.log('PASS citation-section (' + passed + ' checks)');
