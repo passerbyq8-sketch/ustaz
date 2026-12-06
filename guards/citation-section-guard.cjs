@@ -12,7 +12,7 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
 
 (async function main() {
   const { createBw2Releaser } = await esm('lib/bw2-units.js');
-  const { citationSectionOn, citationSectionG5On, citationContext, compatiblePolarity } = await esm('lib/citation-section.js');
+  const { citationSectionOn, citationSectionG5On, citationSectionG6On, citationContext, compatiblePolarity } = await esm('lib/citation-section.js');
   const { canonicalQuranPhrase } = await esm('lib/frozen-text.js');
 
   let passed = 0;
@@ -316,6 +316,78 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
     assert.equal(g5Khul.text.includes('ففي الهداية على مذهب الإمام أحمد'), false);
     assert.equal(g5Khul.text.includes('القول الثالث: أنه موقوف على المال'), true);
     assert.equal(g5Khul.text.includes('القول الرابع'), false);
+  });
+
+  await check('BRAIND2_G6 binds narration wording from pinned row and releases/holds proof and reasoning together', async () => {
+    assert.equal(citationSectionG6On({}), true);
+    assert.equal(citationSectionG6On({ BRAIND2_G6: 'off' }), false);
+
+    const safwanMatn = 'كَانَ رَسُولُ اللَّهِ ﷺ يَأْمُرُنَا إِذَا كُنَّا مُسَافِرِينَ أَلَّا نَنْزِعَ خِفَافَنَا ثَلَاثَةَ أَيَّامٍ وَلَيَالِيَهُنَّ إِلَّا مِنْ جَنَابَةٍ وَلَكِنْ مِنْ غَائِطٍ وَبَوْلٍ وَنَوْمٍ';
+    const muawiyahMatn = 'العَيْنُ وِكَاءُ السَّهِ؛ فَإِذَا نَامَتِ العَيْنَانِ اسْتَطْلَقَ الوِكَاءُ';
+    const r4 = {
+      ref: 4, kind: 'fatwa', url: 'https://binbaz.org.sa/fatwas/3775', title: 'النوم ينقض الوضوء إذا كان مستغرقًا',
+      publisher: 'ابن باز', scholarId: 'binbaz',
+      text: 'النوم ينقض الوضوء إذا كان مستغرقًا قد أزال الشعور؛ لما روى الصحابي الجليل صفوان بن عسال المرادي قال: كان رسول الله ﷺ يأمرنا إذا كنا مسافرين ألا ننزع خفافنا ثلاثة أيام ولياليهن إلا من جنابة ولكن من غائط وبول ونوم أخرجه النسائي، والترمذي واللفظ له، وصححه ابن خزيمة. ولما روى معاوية، عن النبي ﷺ أنه قال: العين وكاء السه؛ فإذا نامت العينان استطلق الوكاء رواه أحمد، والطبراني، وفي سنده ضعف، لكن له شواهد تعضده، كحديث صفوان المذكور، وبذلك يكون حديثا حسنا. (مجموع فتاوى ومقالات الشيخ ابن باز 10/ 144).',
+    };
+
+    // 1. T17-D5 shape: <hadith narrator="..." ruling="..."> paired with [[4]] reasoning releases together without series gap
+    const t17Draft = [
+      'النوم ينقض الوضوء إذا كان مستغرقًا قد أزال الشعور [[4]].',
+      '**أدلة النقض بالنوم المستغرق:**',
+      'الدليل الأول: حديث صفوان بن عسال المرادي رضي الله عنه قال:\n\n<hadith narrator="أخرجه النسائي والترمذي واللفظ له، وصححه ابن خزيمة" ruling="صححه ابن خزيمة">' + safwanMatn + '</hadith>',
+      'ووجه الدلالة كما أورده الشيخ ابن باز: أنه جعل النوم قرين الغائط والبول فيما يوجب نزع الخف، فدل على أنه ناقض مثلهما [[4]].',
+      'الدليل الثاني: حديث معاوية رضي الله عنه عن النبي ﷺ:\n\n<hadith narrator="رواه أحمد والطبراني">' + muawiyahMatn + '</hadith>',
+      'ووجه دلالته: أن اليقظة وكاء حافظ، فإذا نام العبد انحل هذا الوكاء [[4]].',
+    ].join('\n\n');
+    const g6Opts = {
+      b1: { A2: true },
+      b2: { P0A: true },
+      r2: { R2F: true },
+      rewrite: async () => 'النوم ينقض الوضوء لأنه جعله قرين الغائط والبول فيما يوجب نزع الخفاف.',
+    };
+    const g6On = await runReleaser(t17Draft, [r4], g6Opts);
+    assert.equal(g6On.text.includes('الدليل الأول: حديث صفوان'), true);
+    assert.equal(g6On.text.includes('ووجه الدلالة كما أورده الشيخ ابن باز'), true);
+    assert.equal(g6On.text.includes('الدليل الثاني: حديث معاوية'), true);
+
+    const g6Off = await runReleaser(t17Draft, [r4], { ...g6Opts, useG6: false });
+    assert.equal(g6Off.text.includes('الدليل الأول: حديث صفوان'), false);
+    assert.equal(g6Off.text.includes('قرين الغائط والبول'), true);
+
+    // 2. Narration whose wording stands on a pinned row takes its reference from that row even when neither unit writes [[n]]
+    const uncitedMatnDraft = [
+      'الدليل الأول: حديث صفوان بن عسال المرادي رضي الله عنه قال:\n\n«' + safwanMatn + '»',
+      'ووجه دلالته: أنه جعل النوم قرين الغائط والبول في إيجاب الوضوء.',
+    ].join('\n\n');
+    const g6Pinned = await runReleaser(uncitedMatnDraft, [r4], { holdUncitedRulings: false, b2: { P0A: true } });
+    assert.equal(g6Pinned.text.includes('حديث صفوان بن عسال'), true);
+    assert.equal(g6Pinned.text.includes('عزاه المصدر إلى النسائي والترمذي'), true);
+    assert.equal(g6Pinned.text.includes('ووجه دلالته: أنه جعل النوم قرين الغائط'), true);
+
+    // 3. Proof held -> reasoning held with it (never orphaned even without 'و' or when R2F is active)
+    const heldProofDraft = [
+      'النوم ينقض الوضوء إذا كان مستغرقًا قد أزال الشعور [[4]].',
+      'الدليل الأول: حديث جابر بن عبد الله أن النبي ﷺ قال:\n\n«من نام جالسا في السفينة فعليه الغسل»',
+      'وجه الدلالة كما أورده الشيخ ابن باز: أن النوم مظنة الحدث [[4]].',
+    ].join('\n\n');
+    const g6HeldProof = await runReleaser(heldProofDraft, [r4], {
+      b1: { A2: true, A3: true },
+      b2: { P0A: true },
+      r2: { R2F: true },
+      rewrite: async () => 'وجه الدلالة: أن النوم مظنة الحدث.',
+    });
+    assert.equal(g6HeldProof.text.includes('وجه الدلالة'), false);
+    assert.equal(g6HeldProof.summary.released, 1);
+
+    // 4. Proof passes, reasoning held (unsupported attribution) -> proof held with it
+    const heldReasoningDraft = [
+      'الدليل الأول: حديث صفوان بن عسال المرادي رضي الله عنه قال:\n\n«' + safwanMatn + '» [[4]]',
+      'ووجه الدلالة كما ذكر النووي في المجموع: أنه يجب الوضوء منه.',
+    ].join('\n\n');
+    const g6HeldReasoning = await runReleaser(heldReasoningDraft, [r4], { b2: { P0A: true } });
+    assert.equal(g6HeldReasoning.text.includes('حديث صفوان بن عسال'), false);
+    assert.equal(g6HeldReasoning.text.includes('ووجه الدلالة'), false);
+    assert.equal(g6HeldReasoning.summary.released, 0);
   });
 
   console.log('PASS citation-section (' + passed + ' checks)');
