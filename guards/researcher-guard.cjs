@@ -201,19 +201,18 @@ async function sibling(mode, variant) {
   assert.ok(stub.calls.every(c=>c.model==='fixture-tier-writer'),'all phases use the tier writer');
   assert.ok(stub.calls.filter(c=>c.phase==='research').every(c=>c.tools.length===6),'all six tools offered for research');
   assert.ok(stub.calls.filter(c=>c.phase!=='research').every(c=>c.tools.length===0),'tools off while writing or repairing');
-  assert.equal(repairs,variant==='none'?0:1,'one attempt to replace only the failed paragraph');
+  assert.equal(repairs,variant==='none'?0:variant==='failed-repair'?2:1,'stage-1 repair, plus stage-2 narrow repair when stage-1 fails');
   assert.equal(stats.inTokens,13*stub.calls.length,'synthetic input tokens summed by call');
   assert.equal(stats.outTokens,5*stub.calls.length,'synthetic output tokens summed by call');
-  assert.equal(stats.rewritten,repairs);
-  assert.equal(stats.downgraded,variant==='failed-repair'?1:0);
+  assert.equal(stats.rewritten,variant==='none'?0:1);
+  assert.equal(stats.downgraded,0,'downgradeParagraph source-sentence printing retired');
+  assert.equal(stats.omitted || 0,variant==='failed-repair'?1:0,'still-failing paragraph omitted whole');
   assert.deepEqual(stats.modelCalls.map(c=>c.phase),stub.calls.map(c=>c.phase));
   for (const key of ['searchMs','writingMs','checksMs','repairMs']) assert.ok(Number.isFinite(stats[key]) && stats[key]>=0,key);
   assert.ok(!says(res.text,spec.bad),'unsupported prose never reaches the reader');
   assert.ok(positions[0]>=0 && positions[2]>positions[0],'original surrounding paragraphs survive in order');
   if (variant!=='failed-repair') assert.ok(positions[1]>positions[0] && positions[1]<positions[2],'middle paragraph restored in place');
-  else assert.ok(res.text.slice(res.text.indexOf(spec.pages[0].slice(0,-1))+spec.pages[0].length,
-    res.text.indexOf(spec.pages[2].slice(0,-1))).includes('[[2]]') || (res.text.match(/<book\b/gu)||[]).length>=3,
-    'second failure retains evidence and a middle position');
+  else assert.equal(positions[1],-1,'failed middle paragraph omitted without cut source sentence');
   const firstStatus=res.timeline.find(x=>x.type==='ezik_status');
   assert.ok(firstStatus && firstStatus.ms<1000,'reader sees a provisional status in the first second of local entry');
   const titled=res.frames.findIndex(f=>f.type==='ezik_status' && (f.titles || []).some(t=>spec.titles.includes(t)));
@@ -294,7 +293,7 @@ async function repairsPreserveParagraphRoles() {
       parts:[{kind:'ruling',text:spec.question,matter:spec.question,limits:[]}]}:null;
     const stub=replies({research:retrieveThenOpen,write:()=>draft.join('\n\n'),repair:()=>proposal});
     const result=await drive({mode,spec,provider:stub.provider,reading,beforeOld:wire=>assert.equal(wire.sent,'')});
-    assert.equal(stub.calls.filter(c=>c.phase==='repair').length,1);
+    assert.equal(stub.calls.filter(c=>c.phase==='repair').length,2);
     if(result.oldWrites) {
       assert.equal(result.oldWrites,1,'the unrecoverable slot hands over exactly once before reader content');
       assert.ok(result.diagnostic?.fallbackReason,'failed slot retains its fallback cause');
@@ -302,13 +301,17 @@ async function repairsPreserveParagraphRoles() {
       continue;
     }
     const positions=spec.pages.map(p=>normalized(result.text).indexOf(normalized(p)));
-    assert.ok(positions[0]>=0 && positions[0]<positions[1] && positions[1]<positions[2],
-      'failed body cannot disappear when its repair is a '+kind);
+    assert.ok(positions[0]>=0 && positions[2]>positions[0] && positions[1]===-1,
+      'failed body is omitted rather than replaced by '+kind+' or cut source sentence');
     const middle=result.diagnostic.checks.find(c=>c.index===2);
     assert.equal(middle.second,'repair_kind','otherwise valid '+kind+' cannot replace body');
-    assert.equal(middle.outcome,'downgraded');
-    assert.ok(middle.refs.includes(2) && !says(result.text,spec.bad));
+    assert.equal(middle.third,'repair_kind','stage-2 also refuses '+kind+' as body replacement');
+    assert.equal(middle.outcome,'omitted');
+    assert.ok(!says(result.text,spec.bad));
     examined.push({kind,outcome:middle.outcome,reason:middle.second,bodyPositions:positions});
+    const stubLegacy=replies({research:retrieveThenOpen,write:()=>draft.join('\n\n'),repair:()=>proposal});
+    const legacy=await drive({mode,spec,provider:stubLegacy.provider,reading,extraDeps:{extraEnv:{BRAIND2_G1:'off'}}});
+    assert.equal(legacy.diagnostic.checks.find(c=>c.index===2).outcome,'downgraded','BRAIND2_G1=off restores legacy downgrade');
   }
   evidence.repairRoles=examined;
   trace('a heading, closing offer and marked referral cannot replace a failed middle body',true);
@@ -346,8 +349,12 @@ async function laterFailures() {
   const impossible=replies({research:retrieveThenOpen,
     write:()=>cite('قال الكاتب «'+examples.deep.bad+'»',77),repair:()=>cite('قال الكاتب «'+examples.deep.bad+'»',78)});
   const fallback=await drive({provider:impossible.provider,beforeOld:wire=>assert.equal(wire.sent,'')});
-  assert.equal(fallback.diagnostic.fallbackReason,'unsupported_paragraph');
+  assert.ok(['unsupported_paragraph','no_supported_body','unanswered_question'].includes(fallback.diagnostic.fallbackReason));
   assert.equal(fallback.oldWrites,1);
+  const impossibleOff=replies({research:retrieveThenOpen,
+    write:()=>cite('قال الكاتب «'+examples.deep.bad+'»',77),repair:()=>cite('قال الكاتب «'+examples.deep.bad+'»',78)});
+  const fallbackOff=await drive({provider:impossibleOff.provider,extraDeps:{extraEnv:{BRAIND2_G1:'off'}},beforeOld:wire=>assert.equal(wire.sent,'')});
+  assert.equal(fallbackOff.diagnostic.fallbackReason,'unsupported_paragraph');
   trace('write and repair provider failure, insufficient evidence and unlicensable second failure',true);
 }
 
@@ -612,9 +619,11 @@ async function liveResearcherRepairs() {
     'collector absent from both proof and cited page still fails');
   assert.equal(paragraphs.checkParagraph('## إيداع أوراق المسودة واجب',multiCtx).reason,'citation_required',
     'heading stating a ruling still requires citation');
-  const downHeading=paragraphs.downgradeParagraph('## القول الأول: إيداع الأوراق واجب',{kind:'heading',refs:[]},multiCtx);
+  const downHeadingRetired=paragraphs.downgradeParagraph('## القول الأول: إيداع الأوراق واجب',{kind:'heading',refs:[]},multiCtx);
+  assert.equal(downHeadingRetired.ok,false,'G1 retires downgradeParagraph completely');
+  const downHeading=paragraphs.downgradeParagraph('## القول الأول: إيداع الأوراق واجب',{kind:'heading',refs:[]},{...multiCtx,env:{BRAIND2_G1:'off'}});
   assert.ok(downHeading.ok && downHeading.kind==='heading' && downHeading.text==='## القول الأول',
-    'failed heading with safe prefix downgrades to neutral heading');
+    'BRAIND2_G1=off restores legacy heading downgrade');
 
   // BRAIND2_B_CHECKS: comma-shifted quotes, general encyclopedia school support, non-narration Prophet mention, footnote collector, parallel repairs
   const commaPage='ثم مسح رأسه بيديه، فأقبل بهما وأدبر بدأ، بمقدم رأسه حتى ذهب بهما إلى قفاه.';
@@ -712,6 +721,48 @@ async function liveResearcherRepairs() {
   assert.ok(paragraphs.checkParagraph('أدلة القائلين بالسنية',{opened:new Map(),proofs:[],mode:'scholar',env:{}}).ok);
   assert.equal(paragraphs.checkParagraph('ودليل هذا القول من وجوه:',{opened:new Map(),proofs:[],mode:'scholar',env:{BRAIND2_B_LEAD:'off'}}).reason,
     'citation_required','BRAIND2_B_LEAD=off restores citation_required on plain colon lead-in');
+
+  // BRAIND2_G1: two-stage narrow rewrite, whole-paragraph omission + empty heading & series connectedness, widened Prophetic wording detector
+  const narrowStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[
+      '## الدليل المهجور',
+      cite('قال الكاتب «'+spec.bad+'»',1),
+      '## أدلة الوصف',
+      '**الدليل الأول:** '+cite('قال الكاتب «'+spec.bad+'»',2),
+      '**الدليل الثاني:** '+cite(spec.pages[1],2),
+      '**الدليل الثالث:** '+cite(spec.pages[2],3),
+      cite('وقال المؤلف «'+spec.bad+'»',1),
+      commaOffer,
+    ].join('\n\n'),
+    repair:(idx)=>{
+      // Slot 1 (bad under ## الدليل المهجور): fails both stage 1 and stage 2 -> omitted, taking ## الدليل المهجور with it
+      // Slot 3 (**الدليل الأول:** bad): fails both stage 1 and stage 2 -> omitted, renumbering الدليل الثاني/الثالث -> الأول/الثاني
+      // Slot 6 (bad): fails stage 1, succeeds on stage 2 narrow rewrite!
+      if (idx===2) return '**الدليل الأول:** '+cite('قال الكاتب «'+spec.bad+'»',2);
+      if (idx===5) return cite(spec.pages[0],1);
+      return cite('قال الكاتب «'+spec.bad+'»',1);
+    }
+  });
+  const narrowRes=await drive({mode:'scholar',spec,services,provider:narrowStub.provider});
+  assert.equal(narrowRes.oldWrites,0,'G1 two-stage narrow rewrite and omission complete cleanly: '+narrowRes.diagnostic?.fallbackReason);
+  assert.equal(narrowRes.diagnostic.downgraded,0,'zero downgraded source fragments under G1');
+  assert.ok(!narrowRes.text.includes('الدليل المهجور'),'empty heading omitted with its failed paragraph');
+  assert.ok(narrowRes.text.includes('**الدليل الأول:**') && narrowRes.text.includes('**الدليل الثاني:**') && !narrowRes.text.includes('**الدليل الثالث:**'),
+    'surviving numbered proofs renumbered sequentially without a gap');
+  assert.ok(says(narrowRes.text,spec.pages[0]),'stage-2 narrow rewrite preserves supported paragraph in place');
+
+  // Widened Prophetic wording: round brackets and inside scholar «...» (including quoted fatwa)
+  const roundBracketBare='ذكر العالم في الفتوى: «هنا يظهر الأصل، جاء قوله عليه السلام: ('+matn+')» [[1]].';
+  const bareFatwaPage='هنا يظهر الأصل، جاء قوله عليه السلام: ('+matn+').';
+  const bareFatwaCtx={opened:new Map([[1,{ref:1,kind:'fatwa',text:bareFatwaPage,title:'فتوى',row:{kind:'fatwa',text:bareFatwaPage,fullText:bareFatwaPage,fatwaRecord:{question:'س',answer:bareFatwaPage}}}]]),
+    proofs:[],mode:'scholar',cards:wireCards,env:{}};
+  assert.equal(paragraphs.checkParagraph(roundBracketBare,bareFatwaCtx).reason,'collector_not_proved',
+    'Prophetic wording in round brackets inside scholar/fatwa quote requires collector under G1');
+  assert.ok(paragraphs.checkParagraph(roundBracketBare,{...bareFatwaCtx,env:{BRAIND2_G1:'off'}}).ok,
+    'BRAIND2_G1=off restores pre-G1 detector');
+  const backedFatwaRes=paragraphs.checkParagraph(roundBracketBare,{...bareFatwaCtx,proofs:[{matn,collector:'مسلم'}]});
+  assert.ok(backedFatwaRes.ok && backedFatwaRes.text.includes('» (مسلم)'),'proved collector placed cleanly outside scholar «...» quote');
 
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
