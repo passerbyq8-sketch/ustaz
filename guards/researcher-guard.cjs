@@ -255,6 +255,29 @@ async function admissionAndFailures() {
       assert.equal(ignored.oldWrites,baseline.oldWrites);
       assert.ok(ignored.diagnostic,'researcher still attempted when header sent outside preview');
     }
+    for (const [tiersSetting, shouldTake] of [
+      ['deep,scholar', true],
+      ['scholar', mode === 'scholar'],
+      ['deep', mode === 'deep'],
+      ['none', false],
+    ]) {
+      let tierCalls = 0;
+      const tierRes = await drive({ mode, extraDeps: { extraEnv: { RESEARCHER_TIERS: tiersSetting } },
+        provider: async () => { tierCalls++; return fallback(); } });
+      assert.equal(tierCalls, shouldTake ? 1 : 0, 'RESEARCHER_TIERS=' + tiersSetting + ' in ' + mode);
+      assert.equal(tierRes.oldWrites, baseline.oldWrites);
+      if (shouldTake) {
+        let headerBypassCalls = 0;
+        await drive({ mode, vercelEnv: 'preview', requestHeaders: { 'x-ezik-researcher': 'off' },
+          extraDeps: { extraEnv: { RESEARCHER_TIERS: tiersSetting } },
+          provider: async () => { headerBypassCalls++; return fallback(); } });
+        assert.equal(headerBypassCalls, 0, 'preview header still bypasses researcher under RESEARCHER_TIERS=' + tiersSetting);
+      }
+    }
+    let offWithTiersCalls = 0;
+    await drive({ mode, setting: 'off', extraDeps: { extraEnv: { RESEARCHER_TIERS: 'deep,scholar' } },
+      provider: async () => { offWithTiersCalls++; return fallback(); } });
+    assert.equal(offWithTiersCalls, 0, 'RESEARCHER_TIERS ignored when RESEARCHER_V1 is off');
   }
   for (const alternative of [{mode:'brief'},{band:'child'},{language:'translated'},{premium:false},
     {language:'en', spec:{...examples.deep,question:'How are the returned documents described in this register?'}}]) {
