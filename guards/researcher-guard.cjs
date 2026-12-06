@@ -764,6 +764,66 @@ async function liveResearcherRepairs() {
   const backedFatwaRes=paragraphs.checkParagraph(roundBracketBare,{...bareFatwaCtx,proofs:[{matn,collector:'مسلم'}]});
   assert.ok(backedFatwaRes.ok && backedFatwaRes.text.includes('» (مسلم)'),'proved collector placed cleanly outside scholar «...» quote');
 
+  // BRAIND2_G2: closing offer never causes fallback, 2-paragraph repair checked individually, semantic unanswered_question
+  let g2OfferCalls=0;
+  const badOfferStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[cite(spec.pages[0],1), cite(spec.pages[1],2), tier.B2_SCHOLAR_OFFER_FORM+' وهذا واجب عند الحنابلة.'].join('\n\n'),
+    repair:()=>{ g2OfferCalls++; return tier.B2_SCHOLAR_OFFER_FORM+' وهذا حرام لا يجوز.'; }
+  });
+  const badOfferRes=await drive({mode:'scholar',spec,services,provider:badOfferStub.provider});
+  assert.equal(badOfferRes.oldWrites,0,'G2 failed offer repair omits offer and delivers answer: '+badOfferRes.diagnostic?.fallbackReason);
+  assert.equal(g2OfferCalls,1,'failed offer repaired once then omitted');
+  assert.ok(!badOfferRes.text.includes(tier.B2_SCHOLAR_OFFER_FORM),'invalid offer absent from delivered text');
+  assert.equal(badOfferRes.diagnostic.checks.at(-1).outcome,'omitted_offer');
+  const badOfferOffStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[cite(spec.pages[0],1), cite(spec.pages[1],2), tier.B2_SCHOLAR_OFFER_FORM+' وهذا واجب عند الحنابلة.'].join('\n\n'),
+    repair:()=>tier.B2_SCHOLAR_OFFER_FORM+' وهذا حرام لا يجوز.'
+  });
+  const badOfferOff=await drive({mode:'scholar',spec,services,provider:badOfferOffStub.provider,extraDeps:{extraEnv:{BRAIND2_G2:'off'}}});
+  assert.equal(badOfferOff.oldWrites,1,'BRAIND2_G2=off restores missing_offer fallback');
+  assert.equal(badOfferOff.diagnostic?.fallbackReason,'missing_offer');
+
+  // 2-paragraph repair with 1 good paragraph + 1 bad paragraph: checked individually
+  const splitMixStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[cite(spec.pages[0],1), cite('قال الكاتب «'+spec.bad+'»',2), cite(spec.pages[2],3), commaOffer].join('\n\n'),
+    repair:(idx)=>idx===0
+      ? cite('قال الكاتب «'+spec.bad+'»',2)+'\n\n'+cite(spec.pages[1],2)
+      : cite('قال الكاتب «'+spec.bad+'»',2)
+  });
+  const splitMixRes=await drive({mode:'scholar',spec,services,provider:splitMixStub.provider});
+  assert.equal(splitMixRes.oldWrites,0,'2-paragraph repair keeps passing sub-paragraph and omits failing one: '+splitMixRes.diagnostic?.fallbackReason);
+  assert.ok(says(splitMixRes.text,spec.pages[1]) && !says(splitMixRes.text,spec.bad),'passing half of 2-paragraph repair delivered');
+
+  // Semantic answerCoversQuestion: pure dispute framing alone or lost question part triggers unanswered_question
+  const framingSpec={...examples.deep,pages:['اختلف العلماء في هذه المسألة على أقوال متعددة.',examples.deep.pages[1],examples.deep.pages[2]]};
+  const framingServices=publicServices(framingSpec);
+  const framingStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[cite(framingSpec.pages[0],1), cite('قال الكاتب «'+examples.deep.bad+'»',2)].join('\n\n'),
+    repair:()=>cite('قال الكاتب «'+examples.deep.bad+'»',2)
+  });
+  const framingRes=await drive({mode:'deep',spec:framingSpec,services:framingServices,provider:framingStub.provider});
+  assert.equal(framingRes.oldWrites,1,'pure dispute framing with omitted views falls back as unanswered_question');
+  assert.equal(framingRes.diagnostic?.fallbackReason,'unanswered_question');
+
+  const multiQSpec={...examples.deep,question:'كيف يكتب الناسخ وصف السجل؟ وكيف تحفظ نسخة بيان التسليم مع الأوراق؟'};
+  const multiQServices=publicServices(multiQSpec);
+  const multiQReading={question:multiQSpec.question,own:multiQSpec.question,parts:[
+    {kind:'manner',q:'كيف يكتب الناسخ وصف السجل؟',text:'كيف يكتب الناسخ وصف السجل؟',limits:[]},
+    {kind:'manner',q:'كيف تحفظ نسخة بيان التسليم مع الأوراق؟',text:'كيف تحفظ نسخة بيان التسليم مع الأوراق؟',limits:[]},
+  ]};
+  const multiQStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[cite(multiQSpec.pages[0],1), cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3)].join('\n\n'),
+    repair:()=>cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3)
+  });
+  const multiQRes=await drive({mode:'deep',spec:multiQSpec,services:multiQServices,reading:multiQReading,provider:multiQStub.provider});
+  assert.equal(multiQRes.oldWrites,1,'losing an entire asked part of a multi-part question falls back as unanswered_question');
+  assert.equal(multiQRes.diagnostic?.fallbackReason,'unanswered_question');
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
