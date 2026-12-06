@@ -663,7 +663,7 @@ async function liveResearcherRepairs() {
     write:()=>['## عنوان القسم', cite(spec.bad,77), cite(spec.bad,78), cite(spec.pages[2],3), tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك سائر الأوصاف.'].join('\n\n'),
     repair:async(idx)=>{
       activeRepairs++; peakRepairs=Math.max(peakRepairs,activeRepairs);
-      await turnTick();
+      for(let t=0;t<4;t++) await turnTick();
       activeRepairs--;
       return idx===0 ? '## عنوان القسم\n\n'+cite(spec.pages[0],1) : cite(spec.pages[1],2)+'\n\n'+cite(spec.pages[1],2);
     }
@@ -817,12 +817,65 @@ async function liveResearcherRepairs() {
   ]};
   const multiQStub=replies({
     research:retrieveThenOpen,
-    write:()=>[cite(multiQSpec.pages[0],1), cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3)].join('\n\n'),
+    write:()=>[cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3), cite(multiQSpec.pages[0],1)].join('\n\n'),
     repair:()=>cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3)
   });
   const multiQRes=await drive({mode:'deep',spec:multiQSpec,services:multiQServices,reading:multiQReading,provider:multiQStub.provider});
-  assert.equal(multiQRes.oldWrites,1,'losing an entire asked part of a multi-part question falls back as unanswered_question');
+  assert.equal(multiQRes.oldWrites,1,'losing an entire asked part before text is sent falls back as unanswered_question');
   assert.equal(multiQRes.diagnostic?.fallbackReason,'unanswered_question');
+  const multiQOffStub=replies({
+    research:retrieveThenOpen,
+    write:()=>[cite(multiQSpec.pages[0],1), cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3)].join('\n\n'),
+    repair:()=>cite('تحفظ نسخة البيان «'+multiQSpec.bad+'»',3)
+  });
+  const multiQOffRes=await drive({mode:'deep',spec:multiQSpec,services:multiQServices,reading:multiQReading,provider:multiQOffStub.provider,
+    extraDeps:{extraEnv:{BRAIND2_G3:'off'}}});
+  assert.equal(multiQOffRes.oldWrites,1,'BRAIND2_G3=off post-write check falls back when Part 2 is lost');
+  assert.equal(multiQOffRes.diagnostic?.fallbackReason,'unanswered_question');
+
+  // BRAIND2_G3: progressive paragraph streaming while writing, heading waits for section body, mid-write break ends cleanly without fallback
+  let emittedDuringWrite='', headingHeldBeforeBody=false;
+  const progFrames=[];
+  const progProvider=async o=>{
+    if (o.phase==='research') {
+      const hasResults=providerResults(o).length>0;
+      if (!hasResults) return {stop_reason:'tool_use',usage:{input_tokens:10,output_tokens:5},
+        content:[{type:'tool_use',id:'p0',name:'search_library',input:{query:spec.question}}]};
+      const handles=searchedHandles(o);
+      if (handles.length && !providerResults(o).some(r=>r.ref)) {
+        return {stop_reason:'tool_use',usage:{input_tokens:10,output_tokens:5},
+          content:handles.slice(0,3).map((handle,i)=>({type:'tool_use',id:'p1_'+i,name:'read_page',input:{handle}}))};
+      }
+      return {stop_reason:'end_turn',usage:{input_tokens:10,output_tokens:5},content:[{type:'text',text:'تم البحث.'}]};
+    }
+    if (o.phase==='write') {
+      const p0=cite(spec.pages[0],1);
+      o.onText(p0+'\n\n');
+      await turnTick(); await turnTick();
+      emittedDuringWrite=frameText(progFrames);
+      o.onText('## تفصيل العلامات\n\n');
+      await turnTick(); await turnTick();
+      headingHeldBeforeBody=!frameText(progFrames).includes('## تفصيل العلامات');
+      const p1=cite(spec.pages[1],2);
+      o.onText(p1+'\n\n');
+      await turnTick(); await turnTick();
+      o.onText('## قسم لم يكتمل\n\nفقرة مقطوعة في منتصف الجملة بلا إتمام');
+      throw Error('simulated mid-write break after verified paragraphs streamed');
+    }
+    throw Error('unexpected repair');
+  };
+  const progRes=await drive({mode:'deep',spec,services,provider:progProvider,onEvent:f=>progFrames.push(f)});
+  assert.ok(says(emittedDuringWrite,spec.pages[0]),'first verified paragraph emitted on SSE while write is still streaming');
+  assert.ok(headingHeldBeforeBody,'heading waits for first verified paragraph of its section before streaming');
+  assert.equal(progRes.oldWrites,0,'once text has been sent there is no fallback on mid-write break');
+  assert.equal(progRes.diagnostic?.partialBreakReason,'write_failure');
+  assert.ok(says(progRes.text,spec.pages[0]) && says(progRes.text,spec.pages[1]) && progRes.text.includes('## تفصيل العلامات'),
+    'verified paragraphs and backed section heading survive mid-write break');
+  assert.ok(!progRes.text.includes('قسم لم يكتمل') && !progRes.text.includes('فقرة مقطوعة'),
+    'unbacked trailing heading and incomplete tail paragraph discarded cleanly');
+  assert.equal(progFrames.filter(f=>f.type==='message_stop').length,1,'SSE stream finalizes cleanly once after mid-write break');
+  evidence.midStreamBreak={partialBreakReason:progRes.diagnostic?.partialBreakReason,firstReleaseMs:progRes.diagnostic?.firstReleaseMs,
+    oldWrites:progRes.oldWrites,readerSees:progRes.text};
 
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
