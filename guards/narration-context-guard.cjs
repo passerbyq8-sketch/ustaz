@@ -8,7 +8,8 @@ const path = require('node:path');
 const { driveTurn, esm } = require(path.join(__dirname, 'helpers/braind-b1-turn.cjs'));
 
 async function run() {
-  const { explicitNarrations, narrationContextOn } = await esm('lib/bw2-narration-context.js');
+  const { explicitNarrations, narrationContextOn, narrationContextG7On, CASE_BOUND_FATWA_RULE } = await esm('lib/bw2-narration-context.js');
+  const BW2 = await esm('lib/before-writing-v2.js');
   const words = 'لا ينقص المعروف ببذله للناس';
   const other = 'الأمانة تحفظ حقوق الرفيق';
   const claim = 'ذكر الفقيه أهمية المعروف، واستدل بقوله عليه السلام: «' + words + '»';
@@ -94,6 +95,44 @@ async function run() {
       '## نص الفتوى\n' + claim + '\nالمفتي: صاحب الفتوى',
     ]) {
       assert.equal(explicitNarrations(str).length, 0);
+    }
+  });
+
+  await checked('G7a: round-bracket Prophetic wording inside scholar «...» caught on current path (T22-D5 u11 shape) and rolled back with BRAIND2_G7=off', async () => {
+    assert.equal(narrationContextG7On({}), true);
+    assert.equal(narrationContextG7On({ BRAIND2_G7: 'off' }), false);
+    const t22Matn = 'لا اعتكاف إلا في المساجد الثلاثة';
+    const t22u11 = 'فقال الشيخ: «هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ')»';
+    const t22BareRow = 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ').';
+    const g7OnBare = await drive(t22u11, t22BareRow, {});
+    const g7OffBare = await drive(t22u11, t22BareRow, { BRAIND2_G7: 'off' });
+    assert.equal(g7OnBare.released.length, 0, 'uncredited round-bracket narration inside «...» held under G7');
+    assert.equal(g7OnBare.held[0].statusReason, 'heldUnsupportedMatn');
+    assert.equal(g7OffBare.released.length, 1, 'BRAIND2_G7=off restores pre-G7 current-path behavior');
+    const g7OnCredited = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.', {});
+    assert.equal(g7OnCredited.released.length, 1, 'credited round-bracket narration inside «...» released under G7');
+    assert.ok(g7OnCredited.text.includes('» (عزاه المصدر إلى البيهقي)'), 'collector placed cleanly after closing scholar guillemet');
+  });
+
+  await checked('G7c: case-bound fatwa instruction sent to current-path writer when BRAIND2_G7 is on and omitted when off', async () => {
+    let sentOn = '';
+    let sentOff = '';
+    const captureWriter = (sink) => async (opts) => {
+      sink(JSON.stringify(opts.messages || opts.body || opts));
+      return { text: 'حكم المسألة ظاهر [[1]].', stopReason: 'end_turn', usage: {} };
+    };
+    await driveTurn({
+      question: 'ما حكم المسألة؟', mode: 'detailed', rows: [row('نص في المسألة.')],
+      writer: 'حكم المسألة ظاهر [[1]].', env: {}, callWriter: captureWriter((s) => { sentOn = s; }),
+    });
+    await driveTurn({
+      question: 'ما حكم المسألة؟', mode: 'detailed', rows: [row('نص في المسألة.')],
+      writer: 'حكم المسألة ظاهر [[1]].', env: { BRAIND2_G7: 'off' }, callWriter: captureWriter((s) => { sentOff = s; }),
+    });
+    assert.ok(CASE_BOUND_FATWA_RULE.includes('ما دام الأمر كما وصفت'));
+    if (sentOn && sentOff) {
+      assert.ok(sentOn.includes(CASE_BOUND_FATWA_RULE));
+      assert.ok(!sentOff.includes(CASE_BOUND_FATWA_RULE));
     }
   });
 

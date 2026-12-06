@@ -73,6 +73,44 @@ async function main() {
   const continuation = side.text.indexOf(rest);
   assert.ok(continuation>=0 && rowCredit>=continuation+rest.length && side.net.fetch===0,
     'cited-row completion '+JSON.stringify({rowCredit,continuation,held:side.held.map(u=>u.statusReason)}));
+
+  // BRAIND2_G7: two narrations in one unit (T19-D5 u5 shape: بحديث النبي ﷺ ... وبحديث ابن عباس ... مرفوعا: «... . قال: ...»)
+  const LOCK = await esm('lib/takhrij-lock.js');
+  const m1 = 'لا يحل لامرأة تؤمن بالله واليوم الآخر أن تسافر مسيرة يوم وليلة ليس معها حرمة';
+  const m2 = 'لا تسافر المرأة إلا مع ذي محرم، ولا يدخل عليها رجل إلا ومعها محرم، فقال رجل: يا رسول الله إني أريد أن أخرج في جيش كذا وكذا، وامرأتي تريد الحج. قال: اخرج معها';
+  const bukhariId = L.TAKHRIJ_LADDER.find(r=>r.display==='البخاري').ids[0];
+  const muslimId = L.TAKHRIJ_LADDER.find(r=>r.display==='مسلم').ids[0];
+  const fillerIds = ['أبو داود','الترمذي','ابن ماجه','ابن حبان','البيهقي','ابن خزيمة'].map(d=>L.TAKHRIJ_LADDER.find(r=>r.display===d)?.ids[0]).filter(Boolean);
+  const twoLookup = (matns, options) => {
+    const bIds = options.bookIds || [];
+    return matns.map(m => {
+      if (m === m1) {
+        if (bIds.length === 1 && bIds[0] === muslimId) return { matn:m, subjectIds:[muslimId], atoms:['عن أبي هريرة عن النبي ﷺ قال: «'+m1+'».'] };
+        if (bIds.includes(bukhariId) && bIds.length > 2) {
+          const ids = [bukhariId, ...fillerIds];
+          return { matn:m, subjectIds:ids, atoms:ids.map((_,idx)=>(idx%2===0?'عن أبي هريرة':'عن ابن عمر')+' عن النبي ﷺ قال: «'+m1+'».') };
+        }
+        return { matn:m, subjectIds:[], atoms:[] };
+      }
+      if (m === m2 && bIds.includes(bukhariId)) {
+        return { matn:m, subjectIds:['FC-000709',bukhariId], atoms:['عن ابن عباس رضي الله عنهما عن النبي ﷺ قال: «'+m2+'».','عن ابن عباس عن النبي ﷺ قال: «'+m2+'».'] };
+      }
+      return { matn:m, subjectIds:[], atoms:[] };
+    });
+  };
+  const twoUnit = 'واستدل لذلك بحديث النبي صلى الله عليه وسلم: «'+m1+'»، وبحديث ابن عباس رضي الله عنهما مرفوعا: «'+m2+'».';
+  const g7Pass = await T.applyTakhrij(twoUnit, { env:{ TAKHRIJ_V1:'on' }, lookup:twoLookup });
+  assert.ok(g7Pass.text.includes('«'+m1+'» (متفق عليه)، وبحديث ابن عباس رضي الله عنهما مرفوعا: «'+m2+'» (البخاري).'),
+    'G7 preserves وبحديث <companion> مرفوعا lead-in and places each takhrij note after its complete narration');
+  const g7Proofs = g7Pass.entries.flatMap(e => (e.sealProof || []).map(b => ({ title:b, passage:b+' '+e.matn })));
+  const g7Locked = LOCK.lockTakhrij(g7Pass.text, g7Proofs, { citedPages:[] });
+  assert.equal(g7Locked.outcome, 'CLEAN', 'adjacent Shaykhayn sealProof keeps (متفق عليه) CLEAN through lockTakhrij without cutting second narration');
+  assert.ok(g7Locked.text.includes('«'+m1+'» (متفق عليه)') && g7Locked.text.includes('«'+m2+'» (البخاري)'));
+  const g7OffPass = await T.applyTakhrij(twoUnit, { env:{ TAKHRIJ_V1:'on', BRAIND2_G7:'off' }, lookup:twoLookup });
+  const g7OffProofs = g7OffPass.entries.flatMap(e => (e.sealProof || []).map(b => ({ title:b, passage:b+' '+e.matn })));
+  const g7OffLocked = LOCK.lockTakhrij(g7OffPass.text, g7OffProofs, { citedPages:[] });
+  assert.ok(g7OffLocked.outcome === 'REBUILT' && !g7OffLocked.text.includes('(متفق عليه)'), 'BRAIND2_G7=off restores pre-G7 un-ordered sealProof cut');
+
   console.log('PASS narration endpoints in library and cited-row release, two claims, stored block, markup, memo and rollback');
 }
 main().catch(error=>{console.error('FAIL '+String(error.message).replace(/[^\x20-\x7e]/g,'?').slice(0,500));process.exitCode=1;});

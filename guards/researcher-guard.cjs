@@ -919,6 +919,13 @@ async function liveResearcherRepairs() {
   assert.ok(g4OffPrompt.includes('نص المصدر الأول الكامل') && g4OffPrompt.includes('نص المصدر الثاني الكامل'),
     'BRAIND2_G4=off restores sending all opened source texts');
 
+  // BRAIND2_G7: case-bound fatwa instruction in researcher writer system prompt
+  const { CASE_BOUND_FATWA_RULE } = await load('bw2-narration-context.js');
+  const g7SysOn=inst.researcherInstructions('scholar','قواعد','','',{});
+  const g7SysOff=inst.researcherInstructions('scholar','قواعد','','',{BRAIND2_G7:'off'});
+  assert.ok(g7SysOn.includes(CASE_BOUND_FATWA_RULE),'G7 case-bound fatwa rule included in researcher instructions');
+  assert.ok(!g7SysOff.includes(CASE_BOUND_FATWA_RULE),'BRAIND2_G7=off omits G7 case-bound fatwa rule');
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
