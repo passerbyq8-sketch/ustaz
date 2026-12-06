@@ -29,7 +29,8 @@ const examples = {
     titles: ['نموذج صفة البستان', 'نموذج علامات الغرس', 'نموذج اختلاف الوصف'],
   },
 };
-const caps = {deep: {steps:4, opens:12}, scholar: {steps:7, opens:20}};
+const caps = {deep: {steps:4, opens:10}, scholar: {steps:6, opens:14}};
+const legacyCaps = {deep: {steps:4, opens:12}, scholar: {steps:7, opens:20}};
 const book = 'FC-003660';
 const publisher = 'النووي';
 const noNetwork = async () => { throw Error('offline guard attempted a network call'); };
@@ -381,8 +382,8 @@ async function laterFailures() {
   trace('write and repair provider failure, insufficient evidence and unlicensable second failure',true);
 }
 
-async function tierBudget(mode) {
-  const n=caps[mode], spec=examples[mode], services=publicServices(spec,{count:n.opens+3});
+async function tierBudget(mode, legacy=false) {
+  const n=(legacy ? legacyCaps : caps)[mode], spec=examples[mode], services=publicServices(spec,{count:n.opens+3});
   const reader=services.deps.runTool.bind(services.deps);
   services.deps.runTool=async (name,input,ctx)=>{
     const page=Number(input.query.match(/[0-9]+/u)?.[0] || 0);
@@ -400,17 +401,17 @@ async function tierBudget(mode) {
     }
     return [tool('search_library',{query:'دفعة 0'})];
   },write:()=>cite(spec.pages[0],1)+(mode==='scholar'?'\n\n'+tier.B2_SCHOLAR_OFFER_FORM+' بسطت لك وجوه الوصف.':'')});
-  const x=await drive({mode,spec,services,provider:stub.provider});
+  const x=await drive({mode,spec,services,provider:stub.provider,...(legacy ? {extraDeps:{extraEnv:{BRAIND2_G4:'off'}}} : {})});
   assert.equal(x.oldWrites,0,'bounded research can still answer from accepted opens');
   assert.equal(x.diagnostic.steps,n.steps,'research step cap');
   assert.equal(x.diagnostic.pagesOpened,n.opens,'opened source cap');
   assert.equal(capacityResults.filter(y=>y.ok).length,n.opens);
   assert.ok(capacityResults.filter(y=>!y.ok).length>=1,'accepted opens cannot exceed the concurrent budget');
   assert.ok(services.observed.peak>=2 && services.observed.peak<=4,'bounded concurrent batch motion');
-  evidence.budgets.push({mode,allowedSteps:n.steps,observedSteps:x.diagnostic.steps,allowedOpens:n.opens,
+  evidence.budgets.push({mode,legacy,allowedSteps:n.steps,observedSteps:x.diagnostic.steps,allowedOpens:n.opens,
     acceptedOpens:capacityResults.filter(y=>y.ok).length,rejectedOpens:capacityResults.filter(y=>!y.ok).length,
     maxConcurrent:services.observed.peak,legacyWriterCalls:x.oldWrites,toolCalls:x.diagnostic.toolCalls});
-  trace(mode+' cap '+n.steps+' steps / '+n.opens+' opens',true);
+  trace(mode+(legacy?' legacy':'')+' cap '+n.steps+' steps / '+n.opens+' opens',true);
 }
 function makeRegistry(services, options={}) {
   return registry.createResearchTools({mode:'deep',limit:12,env:{TAKHRIJ_V1:'on'},deps:{...services.deps,fetchImpl:noNetwork},
@@ -900,6 +901,24 @@ async function liveResearcherRepairs() {
   evidence.midStreamBreak={partialBreakReason:progRes.diagnostic?.partialBreakReason,firstReleaseMs:progRes.diagnostic?.firstReleaseMs,
     oldWrites:progRes.oldWrites,readerSees:progRes.text};
 
+  // BRAIND2_G4: repair call receives cited sources + 1-line index of others
+  const inst=await load('researcher/instructions.js');
+  const sampleSources=[
+    {ref:1,kind:'lib_book',title:'كتاب أول',author:'مؤلف أول',vol:1,page:10,text:'نص المصدر الأول الكامل الطويل جدا'},
+    {ref:2,kind:'lib_book',title:'كتاب ثان',author:'مؤلف ثان',vol:2,page:25,text:'نص المصدر الثاني الكامل الطويل جدا'},
+    {ref:3,kind:'verse',title:'القرآن الكريم',sura:94,aya:6,text:'إن مع العسر يسرا'},
+  ];
+  const g4Prompt=inst.repairRequest({index:1,question:'سؤال',paragraph:'حكم كذا [[2]].',before:'',after:'',
+    reason:'quote_not_on_cited_source',sources:sampleSources,proofs:[],offer:false,stage:1,env:{}});
+  assert.ok(g4Prompt.includes('نص المصدر الثاني الكامل') && !g4Prompt.includes('نص المصدر الأول الكامل') && !g4Prompt.includes('إن مع العسر يسرا'),
+    'G4 repair receives full text only of cited source [[2]]');
+  assert.ok(g4Prompt.includes('[[1]] · lib_book · كتاب أول') && g4Prompt.includes('[[3]] · verse · القرآن الكريم'),
+    'G4 repair receives 1-line index of uncited sources');
+  const g4OffPrompt=inst.repairRequest({index:1,question:'سؤال',paragraph:'حكم كذا [[2]].',before:'',after:'',
+    reason:'quote_not_on_cited_source',sources:sampleSources,proofs:[],offer:false,stage:1,env:{BRAIND2_G4:'off'}});
+  assert.ok(g4OffPrompt.includes('نص المصدر الأول الكامل') && g4OffPrompt.includes('نص المصدر الثاني الكامل'),
+    'BRAIND2_G4=off restores sending all opened source texts');
+
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
@@ -923,7 +942,8 @@ async function main() {
     await liveResearcherRepairs();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
-      await tierBudget(mode);
+      await tierBudget(mode, false);
+      await tierBudget(mode, true);
     }
     assert.equal(networkAttempts,0);
     evidence.fetchAttempts=networkAttempts;
