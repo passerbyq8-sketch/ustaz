@@ -1564,6 +1564,120 @@ async function k1FirstTextAndLeftlessSeamSkip() {
   trace('K1 skip leftless seamJoin, 26s J2 follow-up bound, substantive verse/sabab opening release, and question-framing school intro (on/off)', true);
 }
 
+async function k2ContemporaryAcademyAndFatwaSearch() {
+  // 1. search_library requests resultCap=30 and promotes ruling/academy sub-headings past pure definition pages under BRAIND2_K2=on
+  const defRow = (pg, heading, text, bookId = 'FC-003908', bookTitle = 'المعاملات المالية أصالة ومعاصرة') => ({
+    kind: 'lib_book', subjectId: bookId, bookId, recordId: bookId + ':p:11:' + pg,
+    bookTitle, title: bookTitle, author: 'دبيان الدبيان', publisher: 'دبيان الدبيان',
+    headingPath: heading, locatorSpan: { volume: 11, pageStart: pg, pageEnd: pg, numbering: 'print' },
+    volume: 11, page: pg, text, fullText: text,
+  });
+  const libRows = [
+    { ...defRow(0, ['تمهيد'], 'نص بلا صفحة مطبوعة'), locatorSpan: { volume: '', pageStart: '', pageEnd: '' } },
+    defRow(477, ['الفصل الثاني: في التورق', 'الفرع الأول في تعريف التورق المصرفي'], 'تعريف التورق المصرفي في الاصطلاح.'),
+    defRow(478, ['الفصل الثاني: في التورق', 'الفرع الأول في تعريف التورق المصرفي'], 'وغالبًا ما تكون السلعة من المعادن.'),
+    defRow(479, ['الفصل الثاني: في التورق', 'الفرع الأول في تعريف التورق المصرفي'], 'وعقود مستترة في السوق الدولية.'),
+    defRow(480, ['الفصل الثاني: في التورق', 'الفرع الأول في تعريف التورق المصرفي'], 'تتمة تعريف التورق المنظم.'),
+    defRow(481, ['الفصل الثاني: في التورق', 'الفرع الثاني خلاف العلماء في التورق المصرفي', 'القول الأول'], 'القول الأول: التحريم ومنع التورق المصرفي المنظم.'),
+    defRow(499, ['الفصل الثاني: في التورق', 'الفرع الثاني خلاف العلماء في التورق المصرفي', 'قرار المجمع الفقهي'], 'قرار المجمع الفقهي الإسلامي بمكة المكرمة بعدم جواز التورق المنظم.'),
+    defRow(15, ['نوازل طبية', 'قرار المجمع'], 'قرار مجمع الفقه في زراعة الأعضاء.', 'FC-003900', 'فقه النوازل'),
+  ];
+  let seenCapOn = 0, seenCapOff = 0;
+  const toolsOn = registry.createResearchTools({
+    mode: 'deep', env: { BRAIND2_K2: 'on' },
+    deps: {
+      runTool: async (_name, _input, ctx) => { seenCapOn = ctx.resultCap; return { added: libRows, calls: 1 }; },
+    },
+  });
+  const libResOn = await toolsOn.execute('search_library', { query: 'التورق المصرفي المنظم' });
+  assert.equal(seenCapOn, 30, 'K2 widens search_library resultCap to 30 before page_citable filtering');
+  assert.ok(libResOn.ok && libResOn.hits.slice(0, 4).some(h => h.page === 481) && libResOn.hits.slice(0, 4).some(h => h.page === 499),
+    'K2 surfaces ruling/dispute and academy-resolution sub-headings in top hits alongside definition');
+
+  const toolsOff = registry.createResearchTools({
+    mode: 'deep', env: { BRAIND2_K2: 'off' },
+    deps: {
+      runTool: async (_name, _input, ctx) => { seenCapOff = ctx.resultCap; return { added: libRows.slice(0, 5), calls: 1 }; },
+    },
+  });
+  const libResOff = await toolsOff.execute('search_library', { query: 'التورق المصرفي المنظم' });
+  assert.equal(seenCapOff, 8, 'BRAIND2_K2=off restores resultCap=8');
+  assert.deepEqual(libResOff.hits.map(h => h.page), [477, 478, 479, 480], 'BRAIND2_K2=off preserves raw definition-only hit order');
+
+  // 2. search_fatwas sets rerankPool=true, includes answer preview in excerpt, and runs morphological/core fallback on <2 hits
+  const fatwaRec = fatwa.buildFatwaRecord({
+    id: 'fatwa:salmajed:901', sourceKind: 'corpus', publisher: 'سليمان الماجد', scholarId: 'salmajed', authorityId: 'salmajed',
+    title: 'حكم بطاقة الائتمان', question: 'ما حكم استخراج بطاقة الائتمان؟',
+    answer: 'لا يجوز التعامل بالبطاقة غير المغطاة لاشتمالها على شرط الربا عند التأخر.',
+    contentMode: 'written_fatwa', url: 'https://salmajed.com/fatawa/getFatwaById/901',
+  });
+  const seenFatwaQueriesOn = [];
+  let seenRerankOn = false;
+  const fToolsOn = registry.createResearchTools({
+    mode: 'deep', env: { BRAIND2_K2: 'on' },
+    deps: {
+      searchFatwas: async (ctx, opts) => {
+        seenFatwaQueriesOn.push(ctx.currentQuestion);
+        seenRerankOn = opts.rerankPool === true;
+        if (ctx.currentQuestion === 'بطاقة الائتمان') return { records: [fatwaRec] };
+        return { records: [] };
+      },
+    },
+  });
+  const fResOn = await fToolsOn.execute('search_fatwas', { query: 'البطاقات الائتمانية' });
+  assert.equal(seenRerankOn, true, 'K2 sets rerankPool=true on search_fatwas');
+  assert.ok(seenFatwaQueriesOn.includes('بطاقة الائتمان'), 'K2 falls back from feminine-plural+nisbah to idafah singular query');
+  assert.ok(fResOn.ok && fResOn.hits.length === 1 && fResOn.hits[0].excerpt.includes('شرط الربا'),
+    'K2 fatwa search hit excerpt previews both question and Mufti ruling');
+
+  let seenRerankOff = true;
+  const fToolsOff = registry.createResearchTools({
+    mode: 'deep', env: { BRAIND2_K2: 'off' },
+    deps: {
+      searchFatwas: async (_ctx, opts) => {
+        seenRerankOff = opts.rerankPool === true;
+        return { records: [] };
+      },
+    },
+  });
+  const fResOff = await fToolsOff.execute('search_fatwas', { query: 'البطاقات الائتمانية' });
+  assert.equal(seenRerankOff, false, 'BRAIND2_K2=off restores rerankPool=false');
+  assert.equal(fResOff.ok, false, 'BRAIND2_K2=off skips fallback queries');
+
+  // 3. Bounded K2 follow-up fires when research notes stop on definition-only / no-ruling without opening fatwas
+  const spec = examples.deep;
+  const services = publicServices(spec);
+  let followupTriggeredOn = false;
+  const k2TurnOn = replies({
+    research: (step, call) => {
+      if (step === 0) return [tool('search_library', { query: 'وصف محل البحث' })];
+      if (step === 1) return [tool('read_page', { handle: searchedHandles(call)[0] })];
+      if (step === 2) return 'الصفحة المفتوحة مخصصة لتعريف المسألة ولم أقف فيها على حكم المسألة.';
+      followupTriggeredOn = true;
+      return 'اكتمل البحث.';
+    },
+    write: () => cite(spec.pages[0], 1),
+  });
+  await drive({ mode: 'deep', spec, services, provider: k2TurnOn.provider });
+  assert.equal(followupTriggeredOn, true, 'K2 triggers 1 bounded follow-up step when notes report definition-only / no ruling');
+
+  let followupTriggeredOff = false;
+  const k2TurnOff = replies({
+    research: (step, call) => {
+      if (step === 0) return [tool('search_library', { query: 'وصف محل البحث' })];
+      if (step === 1) return [tool('read_page', { handle: searchedHandles(call)[0] })];
+      if (step === 2) return 'الصفحة المفتوحة مخصصة لتعريف المسألة ولم أقف فيها على حكم المسألة.';
+      followupTriggeredOff = true;
+      return 'اكتمل البحث.';
+    },
+    write: () => cite(spec.pages[0], 1),
+  });
+  await drive({ mode: 'deep', spec, services, provider: k2TurnOff.provider, extraDeps: { extraEnv: { BRAIND2_K2: 'off' } } });
+  assert.equal(followupTriggeredOff, false, 'BRAIND2_K2=off skips K2 follow-up');
+
+  trace('K2 contemporary search rule: citable pool+branch diversity, fatwa pool+morphological fallback+answer preview, and definition-only follow-up (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1588,6 +1702,7 @@ async function main() {
     await j4BriefGeneralRulingAndExcerpt();
     await j5SmallerDefects();
     await k1FirstTextAndLeftlessSeamSkip();
+    await k2ContemporaryAcademyAndFatwaSearch();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
