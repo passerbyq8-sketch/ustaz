@@ -1426,6 +1426,37 @@ async function j5SmallerDefects() {
   const marksVisOff = marksOff.split('<fatwafull')[0];
   assert.ok(marksVisOff.includes('((705)') && !marksVisOff.includes('فأحب أن أخالفهم»'), 'BRAIND2_J5=off leaves raw stored marks untouched');
 
+  // 6. Seam polish: متفق على صحّته in fatwa excerpt / scholar quote is already credited; same-collector book strips ط 3 without self-transmission; trailing رواه مسلم gets no spliced (النسائي)
+  const muttafaqRec = fatwa.buildFatwaRecord({
+    id: 'binbaz-muttafaq-probe', sourceKind: 'corpus', publisher: 'ابن باز', scholarId: 'binbaz',
+    title: 'سفر المرأة', question: 'ما الحكم؟',
+    answer: 'الصواب: لا بد من محرمٍ؛ لقول النبي ﷺ: لا تُسافر امرأةٌ إلا مع ذي محرمٍ متفق على صحَّته.',
+    url: 'https://binbaz.org.sa/fatwas/100/probe',
+  });
+  const muttafaqBlock = fatwa.serverOwnedBlock(muttafaqRec, [], { brief: true, env: {} });
+  const muttafaqCredited = NC.creditVisibleFatwaBlockFromProofs(muttafaqBlock, [
+    { matn: 'لا تسافر امرأة إلا مع ذي محرم متفق على صحته', collector: 'ابن أبي شيبة' },
+  ]);
+  assert.ok(!muttafaqCredited.split('<fatwafull')[0].includes('(ابن أبي شيبة)'), 'متفق على صحته in fatwa excerpt is recognized as already credited');
+
+  assert.equal(
+    NC.j3TransmittedCollectorClause(['ابن خزيمة'], { kind: 'lib_book', author: 'ابن خزيمة', bookTitle: 'صحيح ابن خزيمة ط 3' }),
+    'أخرجه ابن خزيمة في صحيح ابن خزيمة',
+    'collector-authored book strips edition suffix and avoids redundant نقله ابن خزيمة',
+  );
+
+  const proseFollowMatn = 'لا يقبل الله صلاة بغير طهور';
+  const proseFollowOpened = new Map([[1, {
+    ref: 1, kind: 'lib_book', title: 'المبدع',
+    text: 'لقوله عليه الصلاة والسلام: «' + proseFollowMatn + '» رواه مسلم.',
+    row: { book_id: 'FC-001000', bookTitle: 'المبدع', author: 'ابن مفلح' },
+  }]]);
+  const proseFollowChk = paragraphs.checkParagraph(
+    'لقوله عليه الصلاة والسلام: «' + proseFollowMatn + '» رواه مسلم [[1]].',
+    { opened: proseFollowOpened, proofs: [{ matn: proseFollowMatn, collector: 'النسائي' }], mode: 'deep', env: {} },
+  );
+  assert.ok(proseFollowChk.ok && !proseFollowChk.text.includes('(النسائي) رواه مسلم'), 'approved trailing رواه مسلم receives no spliced parenthetical before it');
+
   trace('J5 researcher fatwa المفتي line, Q5 off-hadith card and fatwa narration takhrij, Q10 upfront grade+grader, Q15 explicit asked schools, and balanced marks (on/off)', true);
 }
 
