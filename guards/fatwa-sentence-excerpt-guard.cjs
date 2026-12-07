@@ -14,7 +14,8 @@ async function main() {
   const visible = block => block.split('<fatwafull')[0].trim().split('\n').slice(3).join('\n').trim();
   function check(answer, excerpt, expected) {
     const source = record(answer);
-    const block = serverOwnedBlock(source, [], {brief:true, excerpt, env:{}});
+    // Pin BRAIND2_D2's raw sentence-boundary contract; BRAIND2_J4 presenter-turn & unclosed-quote trimming is tested in researcher-guard.
+    const block = serverOwnedBlock(source, [], {brief:true, excerpt, env:{BRAIND2_J4:'off'}});
     assert.equal(visible(block), expected);
     const packed = block.match(/<fatwafull matn="([^"]+)"/u);
     assert.equal(Buffer.from(packed[1], 'base64').toString('utf8'), serverOwnedBlock(source));
@@ -39,7 +40,7 @@ async function main() {
   check(long.slice(0,-1), '', long.slice(0,-1));
   assert.equal(visible(serverOwnedBlock(source,[],{brief:true,excerpt:anchor,env:{BRAIND2_D2:'off'}})), '… '+anchor+'…');
   for (const mode of ['brief','deep','scholar']) {
-    const run = await driveTurn({question, mode, direct:0, rows:[{kind:'fatwa',title:question,scholarId:'binbaz',publisher:source.publisher,
+    const run = await driveTurn({question, mode, direct:0, env:{BRAIND2_J4:'off'}, rows:[{kind:'fatwa',title:question,scholarId:'binbaz',publisher:source.publisher,
       url:source.url,text:source.answer,fatwaRecord:source}], writer:'تكون الزيارة على الوجه المذكور في الجواب المنشور [[1]].',
       ask: async call => String(call.system).includes('ONE stored fatwa or lesson')
         ? JSON.stringify({from:'في هذا الوقت',to:'محتاجا إليها'}) : JSON.stringify({d:{1:2},m:{1:'w'},q:{1:'same'}})});

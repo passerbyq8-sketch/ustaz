@@ -1227,6 +1227,54 @@ async function j3TakhrijAndTransmissionSentence() {
   trace('J3 collector-book takhrij lookup, 3-word clause confirmation, and scholar transmission sentence (on/off)', true);
 }
 
+async function j4BriefGeneralRulingAndExcerpt() {
+  const FT = await load('fatwa-title.js');
+  // 1. Q2 shape: binbaz:13873 unclosed « + trailing المقدم: + leading presenter/hamdala -> begins at mufti's answer, stops before presenter
+  const q2Answer = 'المقدم: نبدأ هذا اللقاء بسؤال عن صوم السبت. الشيخ: بسم الله الرحمن الرحيم، الحمد لله، أما بعد: فقد ورد في ذلك حديث ضعيف فلا يعول عليه. ولا بأس بصوم يوم السبت منفردا، وثبت عنه ﷺ «أنه كان يصوم يوم السبت والأحد؛ فأحب أن أخالفهم. المقصود أن الحديث ضعيف، نعم. المقدم: أحسن الله إليكم سماحة الشيخ.';
+  const q2Rec = fatwa.buildFatwaRecord({
+    id: 'binbaz-13873-probe', sourceKind: 'corpus', publisher: 'ابن باز', scholarId: 'binbaz',
+    title: 'حكم إفراد يوم السبت بالصيام', question: 'ما حكم إفراد صوم يوم السبت؟', answer: q2Answer,
+    url: 'https://binbaz.org.sa/fatwas/13873/probe',
+  });
+  const q2On = fatwa.serverOwnedBlock(q2Rec, [], { brief: true, excerpt: 'فقد ورد في ذلك حديث ضعيف', env: {} });
+  const q2VisOn = q2On.split('<fatwafull')[0];
+  assert.ok(!q2VisOn.includes('المقدم:'), 'J4 removes both leading and trailing presenter turns from excerpt');
+  assert.ok(q2VisOn.includes('فقد ورد في ذلك حديث ضعيف'), 'J4 begins at mufti substantive answer');
+  const q2Off = fatwa.serverOwnedBlock(q2Rec, [], { brief: true, excerpt: 'ولا بأس بصوم يوم السبت', env: { BRAIND2_J4: 'off' } });
+  assert.ok(q2Off.split('<fatwafull')[0].includes('المقدم: أحسن الله إليكم'), 'BRAIND2_J4=off restores pre-J4 unclosed-quote overflow into presenter');
+
+  // 2. Q3 shape: almosleh:30 workplace prayer room storedQuestion vetoed as directMatchFloor on general question
+  const q3Gen = 'هل يجوز الجمع بين الصلاتين بسبب المطر؟';
+  const q3Title = 'حكم الجمع بين الصلاتين بسبب المطر';
+  const q3WorkplaceQ = 'ما حكم جمع الصلوات أثناء المطر في مصلى في العمل لا تصلى فيه الفرائض؟';
+  assert.equal(FT.directMatchFloor(q3Gen, q3Title, q3WorkplaceQ, { generalQuestion: true }).ok, false, 'workplace prayer-room fatwa vetoed on general question');
+  assert.equal(FT.directMatchFloor(q3Gen, q3Title, q3WorkplaceQ, { generalQuestion: false }).ok, true, 'BRAIND2_J4=off keeps pre-J4 title-only directMatchFloor');
+  assert.equal(FT.directMatchFloor('ما كفارة اليمين؟', 'صفة كفارة اليمين', 'ما هي كفارة اليمين؟', { generalQuestion: true }).ok, true, 'general صفة title passes directMatchFloor');
+  assert.equal(FT.directMatchFloor('ما كفارة اليمين؟', 'توضيح كيفية كفارة اليمين', 'ما هي كفارة اليمين وفقكم الله؟', { generalQuestion: true }).ok, true, 'general توضيح كيفية title passes directMatchFloor');
+
+  // 3. Q6 shape: topCircleFatwas queries ابن باز and ابن عثيمين (plus صفة/كيفية on general ما X question) in parallel
+  const seenCalls = [];
+  await BW.gatherBw2({
+    question: 'ما كفارة اليمين؟',
+    topCircleFatwas: true,
+    budgetMs: 500,
+    deps: {
+      runTool: async (name, input) => {
+        if (name === 'search_fatawa') seenCalls.push({ query: input.query, scholar: input.scholar || '' });
+        return { text: '', added: [], calls: 1 };
+      },
+      searchStoredCorpus: async () => ({ records: [] }),
+      encyclopediaReady: () => true,
+      warmEncyclopedia: () => true,
+    },
+  });
+  assert.ok(seenCalls.some(c => c.scholar === 'ابن باز' && c.query === 'كفارة اليمين'), 'topCircleFatwas asks Ibn Baz');
+  assert.ok(seenCalls.some(c => c.scholar === 'ابن عثيمين' && c.query === 'كفارة اليمين'), 'topCircleFatwas asks Ibn Uthaymin');
+  assert.ok(seenCalls.some(c => c.scholar === 'ابن باز' && c.query === 'صفة كفارة اليمين'), 'topCircleFatwas asks صفة كفارة اليمين');
+
+  trace('J4 brief general-ruling completeness, workplace-case directRow veto, top-circle parallel gather, and mufti-only excerpt (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1248,6 +1296,7 @@ async function main() {
     await j1WholeSentenceAndSeamJoin();
     await j2ViewDelivery();
     await j3TakhrijAndTransmissionSentence();
+    await j4BriefGeneralRulingAndExcerpt();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
