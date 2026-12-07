@@ -1136,6 +1136,97 @@ async function j2ViewDelivery() {
   trace('J2 announced view delivery, bounded evidence lookup, and plain evidence-absence sentence (on/off)', true);
 }
 
+async function j3TakhrijAndTransmissionSentence() {
+  const TK = await load('takhrij.js');
+  const inst = await load('researcher/instructions.js');
+  assert.ok(inst.researchRequest('سؤال', null, { steps: 4, pages: 10 }, {}).includes('حتى لو ذكرت الصفحةُ مخرِّجَه'));
+  assert.ok(!inst.researchRequest('سؤال', null, { steps: 4, pages: 10 }, { BRAIND2_J3: 'off' }).includes('حتى لو ذكرت الصفحةُ مخرِّجَه'));
+
+  // 1. Q7 shape: 'ثنا' must not match inside 'اثنان' in carriesIsnad under J3
+  assert.equal(TK.carriesIsnad('اثنان فما فوقهما جماعة'), false, 'اثنان is not an isnad');
+  assert.equal(TK.carriesIsnad('حدثنا سفيان عن يحيى قال'), true, 'حدثنا remains an isnad');
+  const q7Matn = 'اثنان فما فوقهما جماعة';
+  const q7Pass = await TK.applyTakhrij('قال رسول الله صلى الله عليه وسلم: «' + q7Matn + '».', {
+    env: { TAKHRIJ_V1: 'on' },
+    lookup: async matns => matns.map(m => ({
+      matn: m,
+      subjectIds: ['FC-000652', 'FC-000791'],
+      atoms: ['حدثنا هشام قال رسول الله صلى الله عليه وسلم: «اثنان فما فوقهما جماعة».', '123 - «اثنان فما فوقهما جماعة» (ضعيف)'],
+    })),
+  });
+  assert.ok(q7Pass.text.includes('(ابن ماجه'), 'اثنان فما فوقهما جماعة receives locked takhrij instead of isnad_showing decline');
+
+  // 2. Q11 shape: 3-word verbatim clause «فليصلها إذا ذكرها» confirmed in six books first via fuller marfu' clause in Sahih Muslim
+  const q11Short = 'فليصلها إذا ذكرها';
+  const q11Full = 'إذا رقد أحدكم عن الصلاة، أو غفل عنها، فليصلها إذا ذكرها';
+  const tools = registry.createResearchTools({
+    mode: 'deep',
+    takhrijWired: true,
+    env: { TAKHRIJ_V1: 'on' },
+    deps: {
+      lookupHadith: async matns => matns.map(m => ({
+        matn: m,
+        subjectIds: ['FC-000648'],
+        atoms: ['316 - حدثنا نصر عن أنس قال: قال رسول الله صلى الله عليه وسلم: «' + q11Full + '».'],
+      })),
+    },
+  });
+  const q11Proof = await tools.lookupProof(q11Short);
+  assert.equal(q11Proof.ok, true, '3-word clause confirmed in Sahih Muslim');
+  assert.equal(q11Proof.collector, 'مسلم');
+
+  // 3. Auto-lookupProof in turn.js when model skipped takhrij tool during research, plus J3 transmission sentence when unconfirmed in ladder
+  const provedMatn = 'يؤرخ الكاتب الورقة عند تسلمها في الدفتر';
+  const unfoundMatn = 'يحفظ الأمين نسخة السجل عند تسليمها في الخزانة';
+  const j3Spec = {
+    question: 'ما الضابط المنقول في حفظ السجل؟',
+    pages: [
+      'استدل الفقيه بقوله صلى الله عليه وسلم: «' + provedMatn + '» رواه مسلم.',
+      'واستدل أيضا بقوله صلى الله عليه وسلم: «' + unfoundMatn + '» رواه أبو داود.',
+      'وهذا الضابط معمول به في الديوان.',
+    ],
+    bad: 'ختم من الفضة.',
+    titles: ['بداية المجتهد ونهاية المقتصد', 'شرح النووي على مسلم', 'الموسوعة الفقهية الكويتية'],
+  };
+  const j3Services = publicServices(j3Spec, {
+    hadith: async matns => matns.map(m => (m.includes('يؤرخ الكاتب')
+      ? { matn: m, subjectIds: ['FC-000648'], atoms: ['قال رسول الله صلى الله عليه وسلم: «' + provedMatn + '».'] }
+      : { matn: m, subjectIds: [], atoms: [] })),
+  });
+  j3Services.pages[0].author = 'ابن رشد الحفيد';
+  j3Services.pages[1].author = 'النووي';
+  const j3Stub = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      'استدل الفقيه بقوله صلى الله عليه وسلم: «' + provedMatn + '» [[1]].',
+      'واستدل أيضا بقوله صلى الله عليه وسلم: «' + unfoundMatn + '» [[2]].',
+    ].join('\n\n'),
+  });
+  const j3Res = await drive({ mode: 'deep', spec: j3Spec, services: j3Services, provider: j3Stub.provider, withTakhrij: true });
+  assert.ok(!j3Res.text.includes('عزاه المصدر إلى'), 'zero bracketed عزاه المصدر إلى in J3 output');
+  assert.ok(j3Res.text.includes('«' + provedMatn + '» (مسلم)'), 'narration found in collector book goes out in locked takhrij form even without research tool call');
+  assert.ok(j3Res.text.includes('«' + unfoundMatn + '»، أخرجه أبو داود، نقله النووي في شرح النووي على مسلم.'), 'unfound narration uses scholar transmission sentence naming transmitter and book');
+
+  const j3OffStub = replies({
+    research: retrieveThenOpen,
+    write: () => 'واستدل أيضا بقوله صلى الله عليه وسلم: «' + unfoundMatn + '» [[2]].',
+  });
+  const j3OffRes = await drive({ mode: 'deep', spec: j3Spec, services: j3Services, provider: j3OffStub.provider, withTakhrij: true, extraDeps: { extraEnv: { BRAIND2_J3: 'off' } } });
+  assert.ok(j3OffRes.text.includes('(عزاه المصدر إلى أبي داود)'), 'BRAIND2_J3=off restores pre-J3 bracketed row credit');
+
+  // 4. DBG04 shape: jurist's «ثم قال: «...»» after an earlier closed quote mentioning النبي ﷺ is NOT treated as a Prophetic narration
+  const dbg04Text = 'نقل المؤلف قول القرطبي: «وأهل العلم يجعلونه تارك سنة من سنن النبي صلى الله عليه وسلم»، ثم قال: «فكل هذه النقول تثبت القول بالوجوب» [[3]].';
+  const dbg04Opened = new Map([[3, {
+    ref: 3, kind: 'lib_book', title: 'موسوعة أحكام الطهارة',
+    text: 'وقال البخاري في صحيحه باب المسح. نقل المؤلف قول القرطبي: «وأهل العلم يجعلونه تارك سنة من سنن النبي صلى الله عليه وسلم»، ثم قال: «فكل هذه النقول تثبت القول بالوجوب».',
+    row: { book_id: 'FC-003908', bookTitle: 'موسوعة أحكام الطهارة', author: 'الدبيان' },
+  }]]);
+  const dbg04Checked = paragraphs.checkParagraph(dbg04Text, { opened: dbg04Opened, proofs: [], mode: 'scholar', env: {} });
+  assert.ok(dbg04Checked.ok && !dbg04Checked.text.includes('البخاري') && !dbg04Checked.text.includes('نقله'), 'jurist quote after earlier closed quote mentioning Prophet gets no false takhrij');
+
+  trace('J3 collector-book takhrij lookup, 3-word clause confirmation, and scholar transmission sentence (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1156,6 +1247,7 @@ async function main() {
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();
     await j2ViewDelivery();
+    await j3TakhrijAndTransmissionSentence();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);

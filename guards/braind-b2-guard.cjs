@@ -58,7 +58,8 @@ RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
   };
   const drive = async (rows, writer, kind, env = {}, question = Q) => {
     lookups = 0;
-    const run = await driveTurn({ question, rows, writer, env, takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...env }, lookup: lib(kind) }) });
+    const pinnedEnv = { BRAIND2_J3: 'off', ...env }; /* ORDER GEMINI R4: BRAIND2_J3 replaces P0A's bracketed row credit with J3's scholarly transmission sentence; pin Batch 2 P0A here */
+    const run = await driveTurn({ question, rows, writer, env: pinnedEnv, takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...pinnedEnv }, lookup: lib(kind) }) });
     return { text: oneLine(run.text), units: run.units, lookups };
   };
   const OFF = { BRAIND2_P0A: 'off' };

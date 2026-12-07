@@ -48,9 +48,13 @@ async function run() {
   });
 
   await checked('credit in the same source is retained beside its own wording', async () => {
+    const answerOff = await drive(claim, claim + ' رواه مسلم.', { BRAIND2_J3: 'off' });
+    assert.equal(answerOff.released.length, 1);
+    assert.ok(answerOff.text.includes('«' + words + '» (عزاه المصدر إلى مسلم)'));
     const answer = await drive(claim, claim + ' رواه مسلم.');
     assert.equal(answer.released.length, 1);
-    assert.ok(answer.text.includes('«' + words + '» (عزاه المصدر إلى مسلم)'));
+    assert.ok(!answer.text.includes('عزاه المصدر إلى'));
+    assert.ok(answer.text.includes('«' + words + '»، أخرجه مسلم، نقله مصنفو الموسوعة في الموسوعة الفقهية الكويتية'));
   });
 
   await checked('a different narration in the same paragraph owns its collector', async () => {
@@ -61,9 +65,13 @@ async function run() {
 
   await checked('collector outside a nested source quotation preserves that quotation', async () => {
     const nested = 'ونص الفقيه: «احتج بقوله عليه السلام: “' + words + '” وهذا أصل الباب»';
+    const answerOff = await drive(nested, 'قال عليه السلام: «' + words + '» رواه مسلم.', { BRAIND2_J3: 'off' });
+    assert.equal(answerOff.released.length, 1);
+    assert.ok(answerOff.text.includes('“' + words + '” وهذا أصل الباب» (عزاه المصدر إلى مسلم)'));
     const answer = await drive(nested, 'قال عليه السلام: «' + words + '» رواه مسلم.');
     assert.equal(answer.released.length, 1);
-    assert.ok(answer.text.includes('“' + words + '” وهذا أصل الباب» (عزاه المصدر إلى مسلم)'));
+    assert.ok(!answer.text.includes('عزاه المصدر إلى'));
+    assert.ok(answer.text.includes('“' + words + '” وهذا أصل الباب»، أخرجه مسلم، نقله مصنفو الموسوعة في الموسوعة الفقهية الكويتية'));
   });
 
   await checked('inline عند collector clause passes when backed by cited row and holds when unbacked', async () => {
@@ -109,9 +117,12 @@ async function run() {
     assert.equal(g7OnBare.released.length, 0, 'uncredited round-bracket narration inside «...» held under G7');
     assert.equal(g7OnBare.held[0].statusReason, 'heldUnsupportedMatn');
     assert.equal(g7OffBare.released.length, 1, 'BRAIND2_G7=off restores pre-G7 current-path behavior');
+    const g7OnCreditedOffJ3 = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.', { BRAIND2_J3: 'off' });
+    assert.equal(g7OnCreditedOffJ3.released.length, 1, 'credited round-bracket narration inside «...» released under G7');
+    assert.ok(g7OnCreditedOffJ3.text.includes('» (عزاه المصدر إلى البيهقي)'), 'collector placed cleanly after closing scholar guillemet');
     const g7OnCredited = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.', {});
-    assert.equal(g7OnCredited.released.length, 1, 'credited round-bracket narration inside «...» released under G7');
-    assert.ok(g7OnCredited.text.includes('» (عزاه المصدر إلى البيهقي)'), 'collector placed cleanly after closing scholar guillemet');
+    assert.equal(g7OnCredited.released.length, 1);
+    assert.ok(!g7OnCredited.text.includes('عزاه المصدر إلى') && g7OnCredited.text.includes('»، أخرجه البيهقي، نقله مصنفو الموسوعة في الموسوعة الفقهية الكويتية'));
   });
 
   await checked('G7c: case-bound fatwa instruction sent to current-path writer when BRAIND2_G7 is on and omitted when off', async () => {
