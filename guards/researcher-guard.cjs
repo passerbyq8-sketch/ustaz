@@ -1754,6 +1754,117 @@ async function k3FourSingleTurnDefects() {
   trace('K3 four single-turn defects: comma-stop cleanup, colon detail lead-in support, multi-clause grade+Arnaout spelling without fallback, and idempotent J3 نقله (on/off)', true);
 }
 
+async function k4BriefLatencyAndStepWalk() {
+  // 1. questionNeedsTopCircleFatwas costs 0 extra search_fatawa calls on هل / ما حكم / ما صحة questions under BRAIND2_K4=on
+  assert.equal(BW.questionNeedsTopCircleFatwas('هل يجوز الجمع بين الصلاتين بسبب المطر؟'), false);
+  assert.equal(BW.questionNeedsTopCircleFatwas('ما حكم التورق المصرفي المنظم؟'), false);
+  assert.equal(BW.questionNeedsTopCircleFatwas('ما صحة حديث اطلبوا العلم ولو في الصين؟'), false);
+  assert.equal(BW.questionNeedsTopCircleFatwas('ما كفارة الظهار؟'), true);
+  assert.equal(BW.questionNeedsTopCircleFatwas('ما كفارة اليمين؟'), true);
+  assert.equal(BW.questionNeedsTopCircleFatwas('كيف يصلي المسبوق؟'), true);
+
+  const countPregatherScholars = async (q, extraEnv) => {
+    const scholars = [];
+    const pg = BW.startBw2Pregather({
+      question: q, runtime: 'STORED_FIQH', env: extraEnv,
+      deps: {
+        runTool: async (name, input) => {
+          if (name === 'search_fatawa' && input.scholar) scholars.push(input.scholar);
+          return { text: '', added: [], calls: 1 };
+        },
+        searchStoredCorpus: async () => ({ records: [] }),
+        encyclopediaReady: () => true,
+        warmEncyclopedia: () => true,
+      },
+    });
+    await pg.gathered;
+    return scholars;
+  };
+  assert.equal((await countPregatherScholars('هل يجوز الجمع بين الصلاتين بسبب المطر؟', {})).length, 0,
+    'K4 runs 0 topCircleFatwas calls on yes/no ruling question');
+  assert.ok((await countPregatherScholars('هل يجوز الجمع بين الصلاتين بسبب المطر؟', { BRAIND2_K4: 'off' })).length >= 2,
+    'BRAIND2_K4=off restores unconditional topCircleFatwas calls');
+  assert.equal((await countPregatherScholars('ما كفارة الظهار؟', {})).length, 3,
+    'K4 runs 3 targeted topCircleFatwas calls on open ما كفارة question (trimming duplicate كيفية)');
+
+  // 2. R4-SIB-BRIEF shape: when R2D Step-1 slice of 3 rows causes @@EZIK_NOT_COVERED@@ and keptRows holds withheld rows,
+  // K4 runs one in-turn streaming brief writer pass on the withheld rows instead of handing over to legacy non-streaming loop
+  const sibQ = 'ما كفارة الظهار؟';
+  const makeBookRow = (idx, title, bookId, text) => ({
+    kind: 'lib_book', subjectId: bookId, bookId, recordId: bookId + ':p:1:' + idx,
+    bookTitle: title, title: title + ' · ج1 · ص' + idx, author: 'مؤلف', publisher: 'مؤلف',
+    locatorSpan: { volume: '1', pageStart: String(idx), pageEnd: String(idx), numbering: 'print' },
+    text, fullText: text,
+  });
+  const step1SubBranches = [
+    makeBookRow(93, 'الموسوعة الفقهية الكويتية', 'FC-003910', 'اختلف الفقهاء في وجوب الكفارة بمجرد الظهار دون العود.'),
+    makeBookRow(91, 'الموسوعة الفقهية الكويتية', 'FC-003910', 'اختلف الفقهاء في تعدد الكفارة بالوطء قبل التكفير.'),
+    makeBookRow(88, 'الموسوعة الفقهية الكويتية', 'FC-003910', 'تعدد الكفارة على من ظاهر من زوجته مرارا.'),
+  ];
+  const withheldAnswerRow = makeBookRow(126, 'المغني لابن قدامة', 'FC-003670',
+    'كفارة الظهار مرتبة: تحرير رقبة، فمن لم يجد فصيام شهرين متتابعين، فمن لم يستطع فإطعام ستين مسكينا.');
+
+  const runSibBrief = async (k4Flag) => {
+    const frames = [];
+    const resp = { armEarlyRelease() { return true; }, end() {}, write(chunk) { frames.push(JSON.parse(String(chunk).replace(/^data:\s*/u, '').trim())); return true; } };
+    const wire = BW.createBw2Wire(resp);
+    let writerCallsSeen = 0;
+    const allLib = [...step1SubBranches, withheldAnswerRow];
+    const gathered = {
+      results: { fatwa: [], encyclopedia: [], library: allLib, lessons: [] },
+      report: Object.fromEntries(BW.BW2_SOURCES.map(k => [k, { ms: 1, hits: k === 'library' ? allLib.length : 0, timedOut: false }])),
+      libraryQuery: sibQ, encyclopediaCold: false, chapter: null, asked: { fatwa: true, library: true, lessons: [] },
+      parts: [{ text: sibQ, rows: [] }],
+    };
+    const reading = {
+      question: sibQ, own: sibQ, retrieval: sibQ, mark: 'general',
+      parts: [{ kind: 'ruling', asks: 'ruling', title: '', text: sibQ, matter: 'كفارة الظهار', limits: [] }],
+    };
+    const out = await BW.runBw2Turn({
+      question: sibQ, messages: [{ role: 'user', content: sibQ }],
+      mode: 'brief', band: 'adult', language: 'ar', usePremium: false,
+      model: 'fixture-brief-writer', system: 'نموذج موجز', providerUrl: 'https://offline.invalid',
+      maxTokens: 1024, headers: {}, libFlagValue: 'on', libToken: 'offline', lessonsToken: '',
+      takhrijWired: false, cards: wireCards, wire, runtime: 'STORED_FIQH',
+      continueWhenNotCovered: true, reading,
+      pregather: {
+        question: sibQ, runtime: 'STORED_FIQH', gathered: Promise.resolve(gathered), preTakhrij: null,
+        events: [], startedAt: Date.now(), key: BW.bw2GatherKey(sibQ, reading.parts),
+        cancel() {}, cancelGather() {}, cancelTakhrij() {},
+      },
+      env: { BRAIND2_K4: k4Flag },
+      deps: {
+        now: Date.now, fetchImpl: noNetwork,
+        ask: async () => JSON.stringify({ d: { 1: 1, 2: 1, 3: 1, 4: 1 } }),
+        callWriter: async (c) => {
+          writerCallsSeen++;
+          if (writerCallsSeen === 1) {
+            c.onText('@@EZIK_NOT_COVERED@@');
+          } else {
+            const msgText = JSON.stringify(c.body.messages);
+            const m = /\[\[(\d+)\]\]\s+الكتاب:\s+المغني/u.exec(msgText);
+            const ref = m ? m[1] : '4';
+            c.onText('كفارة الظهار مرتبة في ثلاث خصال: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكينًا [[' + ref + ']].');
+          }
+          return { content: [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } };
+        },
+      },
+    });
+    return { out, frames, writerCallsSeen, sent: wire.sent };
+  };
+
+  const sibOn = await runSibBrief('on');
+  assert.equal(sibOn.writerCallsSeen, 2, 'K4 runs streaming retry on withheld judge-kept rows when Step-1 slice emits @@EZIK_NOT_COVERED@@');
+  assert.equal(Boolean(sibOn.out.continueTurn), false, 'K4 answers streaming inside runBw2Turn without legacy handover');
+  assert.ok(sibOn.sent.includes('شهرين متتابعين'), 'K4 delivers the ruling from the withheld Step-3 Mughni row');
+
+  const sibOff = await runSibBrief('off');
+  assert.equal(sibOff.writerCallsSeen, 1, 'BRAIND2_K4=off stops after first @@EZIK_NOT_COVERED@@');
+  assert.equal(sibOff.out.telemetry.continued, 'marker', 'BRAIND2_K4=off hands over to legacy non-streaming loop');
+
+  trace('K4 brief latency: zero-cost J4 topCircleFatwas on non-what/how questions and in-turn streaming withheld-rows step walk (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1780,6 +1891,7 @@ async function main() {
     await k1FirstTextAndLeftlessSeamSkip();
     await k2ContemporaryAcademyAndFatwaSearch();
     await k3FourSingleTurnDefects();
+    await k4BriefLatencyAndStepWalk();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
