@@ -1031,6 +1031,111 @@ async function j1WholeSentenceAndSeamJoin() {
   trace('J1 whole-sentence checks, punctuation/verse cleanup, dangling openings and two-sided seam join (on/off)', true);
 }
 
+async function j2ViewDelivery() {
+  const inst = await load('researcher/instructions.js');
+  assert.ok(inst.researcherInstructions('scholar', 'قواعد', '', '', {}).includes(inst.J2_SCHOLAR_WRITE_RULE));
+  assert.ok(!inst.researcherInstructions('deep', 'قواعد', '', '', {}).includes(inst.J2_SCHOLAR_WRITE_RULE));
+  assert.ok(inst.researcherInstructions('deep', 'قواعد', '', '', {}).includes(inst.J2_WRITE_RULE));
+  assert.ok(!inst.researcherInstructions('scholar', 'قواعد', '', '', { BRAIND2_J2: 'off' }).includes(inst.J2_WRITE_RULE));
+
+  // 1. Q18 shape: announced view heading + bare author/book mention with zero ruling content -> empty_announced_view
+  const opened = new Map([
+    [1, { ref: 1, kind: 'lib_book', title: 'صحيح فقه السنة', text: 'القول الأول: يرد المثل عددا ولا عبرة بتغير القيمة لحديث الربا. القول الثاني: تربط الديون بمستوى الأسعار مراعاة للعدل. وذكر مؤلف قولا ثالثا اتخذ موقفا وسطا وهو ما ذهب إليه الدكتور رفيق المصري في كتابه «مصرف التنمية الإسلامي».', row: { book_id: 'FC-003660', title: 'صحيح فقه السنة' } }],
+  ]);
+  const ctx = { opened, proofs: [], mode: 'scholar', env: {} };
+  const h1 = paragraphs.checkParagraph('## القول الأول: رد المثل عددا', ctx);
+  const b1 = paragraphs.checkParagraph('ذهب الجمهور إلى أنه يرد المثل عددا ولا عبرة بتغير القيمة لحديث الربا [[1]].', ctx);
+  const h2 = paragraphs.checkParagraph('## القول الثاني: ربط الدين بالقيمة', ctx);
+  const b2 = paragraphs.checkParagraph('ذهب فريق إلى أنه تربط الديون بمستوى الأسعار لأن العدل يقتضي ذلك [[1]].', ctx);
+  const h3 = paragraphs.checkParagraph('## القول الثالث: موقف وسط', ctx);
+  const b3 = paragraphs.checkParagraph('ذكر مؤلف قولا ثالثا اتخذ موقفا وسطا وهو ما ذهب إليه الدكتور رفيق المصري في كتابه «مصرف التنمية الإسلامي» [[1]].', ctx);
+  assert.ok(h1.ok && b1.ok && h2.ok && b2.ok && h3.ok && b3.ok);
+
+  const recsQ18 = [
+    { slotIndex: 0, raw: h1.text, omitted: false, parts: [h1] },
+    { slotIndex: 1, raw: b1.text, omitted: false, parts: [b1] },
+    { slotIndex: 2, raw: h2.text, omitted: false, parts: [h2] },
+    { slotIndex: 3, raw: b2.text, omitted: false, parts: [b2] },
+    { slotIndex: 4, raw: h3.text, omitted: false, parts: [h3] },
+    { slotIndex: 5, raw: b3.text, omitted: false, parts: [b3] },
+  ];
+  const probeQ18 = paragraphs.connectCheckedParagraphs(recsQ18, { dropDangling: false, j1: true, j2: true, mode: 'scholar', opened });
+  assert.deepEqual(probeQ18.danglingSlotIndices, [5], 'Q18 contentless third view flagged for repair');
+  assert.equal(probeQ18.danglingReasons.get(5), 'empty_announced_view');
+
+  const droppedQ18 = paragraphs.connectCheckedParagraphs(recsQ18, { dropDangling: true, j1: true, j2: true, mode: 'scholar', opened });
+  assert.ok(!droppedQ18.paragraphs.some(p => p.text.includes('القول الثالث') || p.text.includes('مصرف التنمية')), 'unrepaired empty view heading and mention both dropped');
+  const offQ18 = paragraphs.connectCheckedParagraphs(recsQ18, { dropDangling: true, j1: true, j2: false, mode: 'scholar', opened });
+  assert.ok(offQ18.paragraphs.some(p => p.text.includes('القول الثالث')), 'BRAIND2_J2=off preserves pre-J2 behavior');
+
+  // 2. C06 shape: bare view-label body line whose body paragraphs were omitted -> dropped cleanly
+  const bareV1 = paragraphs.checkParagraph('القول الأول: وجوب السكنى [[1]]', ctx);
+  const bareV2 = paragraphs.checkParagraph('القول الثاني في المسألة: رد المثل [[1]]', ctx);
+  const bareV3 = paragraphs.checkParagraph('القول الثالث: نفي السكنى [[1]]', ctx);
+  const causeH = paragraphs.checkParagraph('سبب الخلاف', ctx);
+  const recsC06 = [
+    { slotIndex: 0, raw: bareV1.text, omitted: false, parts: [bareV1] },
+    { slotIndex: 1, raw: b1.text, omitted: false, parts: [b1] },
+    { slotIndex: 2, raw: bareV2.text, omitted: false, parts: [bareV2] },
+    { slotIndex: 3, raw: b2.text, omitted: false, parts: [b2] },
+    { slotIndex: 4, raw: bareV3.text, omitted: false, parts: [bareV3] },
+    { slotIndex: 5, raw: 'فقرة محذوفة', omitted: true, omittedKind: 'body', parts: [] },
+    { slotIndex: 6, raw: causeH.text, omitted: false, parts: [causeH] },
+    { slotIndex: 7, raw: b2.text, omitted: false, parts: [b2] },
+  ];
+  const cleanC06 = paragraphs.connectCheckedParagraphs(recsC06, { dropDangling: true, j1: true, j2: true, mode: 'scholar', opened });
+  assert.ok(!cleanC06.paragraphs.some(p => p.text.includes('نفي السكنى')), 'bodyless bare view label dropped');
+  assert.ok(cleanC06.paragraphs.some(p => p.text.startsWith('القول الأول')) && cleanC06.paragraphs.some(p => p.text.startsWith('القول الثاني')), 'surviving two views stay paired 1 and 2');
+
+  // 3. Q13 shape: scholar turn searches within bounds when notes report missing evidence, and repairs view_missing_evidence with plain absence when source lacks proof
+  const q13Spec = {
+    question: 'ما الأقوال في وصف موضع الفسيلة المشتركة وما دليل كل قول؟',
+    pages: [
+      'القول الأول: يجب تحديد موضع الفسيلة بحدي البستان عند الكاتب.',
+      'القول الثاني: يجوز الاكتفاء بالعلامة الثابتة بجوار الفسيلة عند الأمين.',
+      'استدل الكاتب لوجوب التحديد بالحدود ببقاء الممر الفاصل بين البستانين.',
+    ],
+    bad: 'تثبت حلقة من الفضة حول كل فسيلة.',
+    titles: ['نموذج الأقوال المجردة', 'نموذج قول الأمين', 'نموذج أدلة التحديد'],
+  };
+  const q13Services = publicServices(q13Spec);
+  const repairReasons = [];
+  const q13Stub = replies({
+    research: (index, call) => {
+      if (index === 0) return [tool('search_library', { query: 'وصف محل البحث' })];
+      if (index === 1) {
+        const handles = searchedHandles(call);
+        return handles.slice(0, 2).map(handle => tool('read_page', { handle }));
+      }
+      if (index === 2) return 'القول الأول والقول الثاني مذكوران في الصفحتين بلا دليل منصوص بعد.';
+      if (index === 3) {
+        const handles = searchedHandles(call);
+        return [tool('read_page', { handle: handles[2] })];
+      }
+      return 'وجدت دليل القول الأول في الصفحة الثالثة ولم تذكر المصادر دليلا للقول الثاني.';
+    },
+    write: () => [
+      '## القول الأول: تحديد الموضع بالحدود',
+      cite(q13Spec.pages[0] + ' ' + q13Spec.pages[2], 1).replace('[[1]].', '[[1]][[3]].'),
+      '## القول الثاني: الاكتفاء بالعلامة الثابتة',
+      cite(q13Spec.pages[1], 2),
+      tier.B2_SCHOLAR_OFFER_FORM + ' بسطت لك وجوه الوصف.',
+    ].join('\n\n'),
+    repair: (_idx, call) => {
+      const text = JSON.stringify(call.body.messages.at(-1));
+      if (text.includes('view_missing_evidence')) repairReasons.push('view_missing_evidence');
+      return q13Spec.pages[1].slice(0, -1) + ' [[2]]. ولم أقف فيما قرأت من المصادر على دليل منصوص لهذا القول [[2]].';
+    },
+    seam: () => '',
+  });
+  const q13Res = await drive({ mode: 'scholar', spec: q13Spec, services: q13Services, provider: q13Stub.provider });
+  assert.equal(q13Res.diagnostic.steps, 5, 'scholar researcher used remaining bound to look up missing view evidence before writing');
+  assert.deepEqual(repairReasons, ['view_missing_evidence'], 'view without evidence in scholar mode triggers view_missing_evidence repair');
+  assert.ok(q13Res.text.includes('لم أقف فيما قرأت من المصادر على دليل منصوص لهذا القول'), 'view states owner/ruling and one plain sentence that its evidence was not found');
+
+  trace('J2 announced view delivery, bounded evidence lookup, and plain evidence-absence sentence (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1050,6 +1155,7 @@ async function main() {
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();
+    await j2ViewDelivery();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
