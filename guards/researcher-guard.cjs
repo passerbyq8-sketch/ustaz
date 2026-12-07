@@ -82,7 +82,7 @@ function publicServices(spec, options = {}) {
   return {pages,deps,observed};
 }
 
-function replies({research, write, repair, onCall}) {
+function replies({research, write, repair, seam=() => '', onCall}) {
   const calls=[];
   async function provider(o) {
     const phase = o.phase;
@@ -90,7 +90,7 @@ function replies({research, write, repair, onCall}) {
     const record = {phase, index:numbered, model:o.body?.model, tools:(o.body?.tools || []).map(t => t.name)};
     calls.push(record);
     await onCall?.(o,record);
-    const value = await ({research,write,repair}[phase])?.(numbered,o);
+    const value = await ({research,write,repair,seam}[phase])?.(numbered,o);
     const response = {content:[],stop_reason:'end_turn',usage:{input_tokens:13,output_tokens:5}};
     if (phase === 'research' && Array.isArray(value) && value.length) {
       response.stop_reason = 'tool_use';
@@ -929,6 +929,108 @@ async function liveResearcherRepairs() {
   trace('live researcher max_tokens notes, quoted takhrij matn, topical headings, mid-sentence citation and combined collector proof',true);
 }
 
+async function j1WholeSentenceAndSeamJoin() {
+  const spec = examples.deep, services = publicServices(spec);
+  const tools = makeRegistry(services);
+  const s = await tools.execute('search_library', { query: spec.question });
+  const p1 = await tools.execute('read_page', { handle: s.hits[0].handle });
+  const verse = await tools.execute('read_verse', { sura: 94, aya: 6 });
+  const ctxOn = context(tools.opened, tools.proofs);
+  const ctxOff = { ...ctxOn, env: { BRAIND2_J1: 'off' } };
+
+  // 1. renderParagraph punctuation collisions & lone dot after <verse>
+  const commaCite = paragraphs.checkParagraph('يكتب الناسخ وصف السجل الذي أعاده، [[' + p1.ref + ']].', ctxOn);
+  assert.ok(commaCite.ok);
+  const commaRendered = paragraphs.renderParagraph(commaCite, ctxOn, new Set());
+  assert.ok(!commaRendered.includes('،.') && commaRendered.includes('الذي أعاده.'), 'J1 cleans comma-dot after stripped ref');
+  const commaRenderedOff = paragraphs.renderParagraph(paragraphs.checkParagraph('يكتب الناسخ وصف السجل الذي أعاده، [[' + p1.ref + ']].', ctxOff), ctxOff, new Set());
+  assert.ok(commaRenderedOff.includes('،.'), 'BRAIND2_J1=off preserves pre-J1 comma-dot');
+
+  const qCite = paragraphs.checkParagraph('هل يثبت الكاتب وصف السجل؟ [[' + p1.ref + ']].', ctxOn);
+  assert.ok(qCite.ok && !paragraphs.renderParagraph(qCite, ctxOn, new Set()).includes('؟.'), 'J1 cleans question-dot');
+
+  const vCite = paragraphs.checkParagraph('قال تعالى: [[' + verse.ref + ']].', ctxOn);
+  const vRendered = paragraphs.renderParagraph(vCite, ctxOn, new Set());
+  assert.ok(!/<\/verse>[ \t]*\./u.test(vRendered), 'J1 removes lone period after <verse> block tag');
+  const vRenderedOff = paragraphs.renderParagraph(paragraphs.checkParagraph('قال تعالى: [[' + verse.ref + ']].', ctxOff), ctxOff, new Set());
+  assert.ok(/<\/verse>\./u.test(vRenderedOff), 'BRAIND2_J1=off preserves pre-J1 trailing period after <verse>');
+
+  // 2. checkParagraph incomplete sentences & unshown pointers
+  for (const cut of [
+    '…يكتب الناسخ أن الوصفين مبنيان… [[' + p1.ref + ']].',
+    'يكتب الناسخ وصف السجل. والنظر في ترجيح أحد وصفي التسليم [[' + p1.ref + ']].',
+    'يكتب الناسخ وصف السجل، وذكر أن أمين الدار، ثم حفظ النسخة [[' + p1.ref + ']].',
+  ]) {
+    assert.equal(paragraphs.checkParagraph(cut, ctxOn).reason, 'incomplete_sentence', 'J1 rejects cut sentence: ' + cut);
+    assert.ok(paragraphs.checkParagraph(cut, ctxOff).ok, 'BRAIND2_J1=off allows pre-J1 sentence: ' + cut);
+  }
+  for (const ptr of [
+    'وقد نص الكتاب على أن الناسخ يكتب وصف السجل [[' + p1.ref + ']].',
+    'يكتب الناسخ وصف السجل الذي أعاده كما قرره في عبارته [[' + p1.ref + ']].',
+    'يكتب الناسخ وصف السجل الذي أعاده بما استدلوا به من السنة [[' + p1.ref + ']].',
+    'يكتب الناسخ وصف السجل، والمعتمد عند أصحاب القول الأول هو الأول [[' + p1.ref + ']].',
+  ]) {
+    assert.equal(paragraphs.checkParagraph(ptr, ctxOn).reason, 'unshown_pointer', 'J1 rejects unshown pointer: ' + ptr);
+    assert.ok(paragraphs.checkParagraph(ptr, ctxOff).ok, 'BRAIND2_J1=off allows pre-J1 pointer: ' + ptr);
+  }
+
+  // 3. connectCheckedParagraphs dangling continuative openings
+  const openSlot0 = { slotIndex: 0, raw: '## بيان الوصف', omitted: false, omittedKind: 'heading', parts: [paragraphs.checkParagraph('## بيان الوصف', ctxOn)] };
+  const openSlot1 = { slotIndex: 1, raw: 'ونصت الوثيقة على وصف السجل [[' + p1.ref + ']].', omitted: false, omittedKind: 'body',
+    parts: [paragraphs.checkParagraph('ونصت الوثيقة على وصف السجل [[' + p1.ref + ']].', ctxOn)] };
+  const connCheck = paragraphs.connectCheckedParagraphs([openSlot0, openSlot1], { dropDangling: false, j1: true, opened: tools.opened });
+  assert.deepEqual(connCheck.danglingSlotIndices, [1], 'J1 flags continuative opening first under heading');
+  const connCleaned = paragraphs.connectCheckedParagraphs([openSlot0, openSlot1], { dropDangling: true, j1: true, opened: tools.opened });
+  assert.ok(connCleaned.paragraphs[1].text.startsWith('نصت الوثيقة'), 'J1 strips orphan leading waw when writer gives no replacement');
+
+  // 4. Two-sided writer seam join after omission (and safety check refusing claim-adding seam output)
+  let seamPayloadSeen = '';
+  const seamOmitStub = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      cite(spec.pages[0], 1),
+      cite('ونص السجل «' + spec.bad.slice(0, -1) + '»', 2),
+      cite(spec.pages[2], 3),
+    ].join('\n\n'),
+    repair: () => cite('ونص السجل «' + spec.bad.slice(0, -1) + '»', 2),
+    seam: (_, call) => {
+      seamPayloadSeen = JSON.stringify(call.body.messages.at(-1));
+      return 'وتحفظ في دار الوثائق نسخة من بيان التسليم مع وصف الأوراق التي أعيدت [[3]].';
+    },
+  });
+  const seamOmitRes = await drive({ mode: 'deep', spec, services, provider: seamOmitStub.provider });
+  assert.equal(seamOmitRes.oldWrites, 0);
+  assert.equal(seamOmitRes.diagnostic.seamCalls, 1, 'one two-sided seam join call after middle omission');
+  assert.equal(seamOmitRes.diagnostic.seamApplied, 1, 'valid seam join applied');
+  assert.ok(seamPayloadSeen.includes(spec.pages[0].slice(0, 20)) && seamPayloadSeen.includes(spec.pages[2].slice(0, 20)),
+    'seam join prompt carries paragraphs on both sides of the omission');
+  assert.ok(seamOmitRes.text.includes('وتحفظ في دار الوثائق نسخة من بيان التسليم'), 'joined paragraph delivered');
+
+  // Unsafe seam reply adding unsupported quote/claim is rejected and verified original stands
+  const unsafeSeamStub = replies({
+    research: retrieveThenOpen,
+    write: () => [cite(spec.pages[0], 1), cite('ونص السجل «' + spec.bad.slice(0, -1) + '»', 2), cite(spec.pages[2], 3)].join('\n\n'),
+    repair: () => cite(spec.pages[1], 2),
+    seam: () => cite('قال الكاتب «' + spec.bad + '»', 2) + '\n\n' + cite(spec.pages[2], 3),
+  });
+  const unsafeSeamRes = await drive({ mode: 'deep', spec, services, provider: unsafeSeamStub.provider });
+  assert.equal(unsafeSeamRes.diagnostic.seamCalls, 1);
+  assert.equal(unsafeSeamRes.diagnostic.seamApplied, 0, 'claim-adding seam reply rejected by paragraph checks');
+  assert.ok(says(unsafeSeamRes.text, spec.pages[1]) && !says(unsafeSeamRes.text, spec.bad), 'verified repair preserved on unsafe seam rejection');
+
+  // BRAIND2_J1=off makes zero seam calls
+  const seamOffStub = replies({
+    research: retrieveThenOpen,
+    write: () => [cite(spec.pages[0], 1), cite('ونص السجل «' + spec.bad.slice(0, -1) + '»', 2), cite(spec.pages[2], 3)].join('\n\n'),
+    repair: () => cite(spec.pages[1], 2),
+    seam: () => { throw Error('seam must not run when BRAIND2_J1=off'); },
+  });
+  const seamOffRes = await drive({ mode: 'deep', spec, services, provider: seamOffStub.provider, extraDeps: { extraEnv: { BRAIND2_J1: 'off' } } });
+  assert.equal(seamOffRes.diagnostic.seamCalls, undefined);
+
+  trace('J1 whole-sentence checks, punctuation/verse cleanup, dangling openings and two-sided seam join (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -947,6 +1049,7 @@ async function main() {
     await laterFailures();
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
+    await j1WholeSentenceAndSeamJoin();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
