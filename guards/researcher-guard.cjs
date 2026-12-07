@@ -1678,6 +1678,82 @@ async function k2ContemporaryAcademyAndFatwaSearch() {
   trace('K2 contemporary search rule: citable pool+branch diversity, fatwa pool+morphological fallback+answer preview, and definition-only follow-up (on/off)', true);
 }
 
+async function k3FourSingleTurnDefects() {
+  const NC = await load('bw2-narration-context.js');
+  const UNITS = await load('bw2-units.js');
+
+  // 1. R4-Q17 shape: comma-separated references before full stop («لا ينقض [[2]]، [[4]]، [[6]].») leave zero «،.»
+  const multiRefRendered = 'لا تنقض الوضوء،،، وعلى أن لمس الصغير لا ينقض،،.';
+  assert.equal(NC.cleanRenderedPunctuation(multiRefRendered, true, true), 'لا تنقض الوضوء، وعلى أن لمس الصغير لا ينقض.');
+  assert.equal(NC.cleanRenderedPunctuation(multiRefRendered, true, false).includes('،.'), true, 'BRAIND2_K3=off preserves pre-K3 comma-stop collision');
+
+  // 2. R4-Q3 shape: colon dispute/detail lead-in («وفي ذلك تفصيل بين العلماء:») backed by named schools on cited row releases
+  const q3Row = {
+    ref: 10, id: 'lib:FC-003910:15:290', kind: 'lib_book', url: '',
+    title: 'الموسوعة الفقهية الكويتية · ج15 · ص290', bookTitle: 'الموسوعة الفقهية الكويتية',
+    subjectId: 'FC-003910', publisher: 'مجموعة من المؤلفين', author: 'مجموعة من المؤلفين',
+    text: 'يرى المالكية والحنابلة أنه يجوز الجمع بين المغرب والعشاء بسبب المطر لأن المشقة أشد لأجل الظلمة، ولا يجوز الجمع بين الظهر والعصر. أما الشافعية فيرون أنه يجوز الجمع بين الظهر والعصر كذلك.',
+    fullText: 'يرى المالكية والحنابلة أنه يجوز الجمع بين المغرب والعشاء بسبب المطر لأن المشقة أشد لأجل الظلمة، ولا يجوز الجمع بين الظهر والعصر. أما الشافعية فيرون أنه يجوز الجمع بين الظهر والعصر كذلك.',
+  };
+  const q3Draft = 'نعم، يجوز الجمع بين الصلاتين بسبب المطر، وفي ذلك تفصيل بين العلماء:\n\nفي جمع المغرب والعشاء: المالكية والحنابلة يرون أنه يجوز الجمع بين المغرب والعشاء بسبب المطر لأن المشقة أشد لأجل الظلمة [[10]].\n\nأما الجمع بين الظهر والعصر، فلا يجيزه المالكية والحنابلة بسبب المطر [[10]].';
+  const runQ3 = async (useK3) => {
+    let out = '';
+    const rel = UNITS.createBw2Releaser({
+      rows: [q3Row], mode: 'brief', emit: c => { out += c; return true; },
+      question: 'هل يجوز الجمع بين الصلاتين بسبب المطر؟',
+      holdUncitedRulings: true, useNarrationEnd: true, useNarrationContext: true, useCitationSection: true,
+      useG5: true, useG6: true, useG7: true, useJ1: true, useJ3: true, useJ5: true, useK3,
+    });
+    rel.push(q3Draft);
+    const sum = await rel.end();
+    return { out, sum };
+  };
+  const q3On = await runQ3(true);
+  assert.equal(q3On.sum.held, 0, 'K3 releases colon detail lead-in when body names specific supported schools');
+  assert.ok(q3On.out.includes('المغرب والعشاء') && q3On.out.includes('الظهر والعصر'));
+  const q3Off = await runQ3(false);
+  assert.equal(q3Off.sum.held, 1, 'BRAIND2_K3=off restores heldUnsupportedGroup on colon detail lead-in');
+
+  // 3. R4-SIB-DEEP shape: multi-clause grade summary + الأرناؤوط spelling + no unanswered_question fallback
+  const sibOpened = new Map([
+    [1, { ref: 1, kind: 'lib_book', title: 'سنن الترمذي ت بشار · ج3 · ص124', text: 'ذكاة الجنين ذكاة أمه. هذا حديث حسن، وقد روي من غير هذا الوجه عن أبي سعيد.',
+      row: { kind: 'lib_book', subjectId: 'FC-000658', bookId: 'FC-000658', bookTitle: 'سنن الترمذي ت بشار', author: 'الترمذي' } }],
+    [2, { ref: 2, kind: 'lib_book', title: 'إرواء الغليل · ج8 · ص172', text: '2544 - ذكاة الجنين ذكاة أمه (صحيح).',
+      row: { kind: 'lib_book', subjectId: 'FC-002053', bookId: 'FC-002053', bookTitle: 'إرواء الغليل', author: 'ناصر الدين الألباني' } }],
+    [3, { ref: 3, kind: 'lib_book', title: 'سنن ابن ماجه ت الأرنؤوط · ج4 · ص360', text: 'وهذا إسناد ضعيف لضعف مجالد - وهو ابن سعيد - وقد توبع.',
+      row: { kind: 'lib_book', subjectId: 'FC-000653', bookId: 'FC-000653', bookTitle: 'سنن ابن ماجه ت الأرنؤوط', author: 'ابن ماجه' } }],
+    [4, { ref: 4, kind: 'lib_book', title: 'سنن أبي داود ت الأرنؤوط · ج4 · ص448', text: 'حديث صحيح بطرقه وشواهده. وهذا إسناد ضعيف لضعف مجالد وقد توبع.',
+      row: { kind: 'lib_book', subjectId: 'FC-000657', bookId: 'FC-000657', bookTitle: 'سنن أبي داود ت الأرنؤوط', author: 'السجستاني، أبو داود' } }],
+  ]);
+  const sibLead = 'حديث «ذكاة الجنين ذكاة أمه» حديث صحيح بمجموع طرقه وشواهده، وهو الحكم الذي قرره شعيب الأرناؤوط في تحقيقه لسنن أبي داود وسنن ابن ماجه، إذ قال عقب رواية أبي سعيد الخدري رضي الله عنه: «حديث صحيح بطرقه وشواهده» [[4]]، ونبّه في الموضع نفسه على أن إسناد مجالد بن سعيد وحده ضعيف فقال: «وهذا إسناد ضعيف لضعف مجالد - وهو ابن سعيد - وقد توبع» [[3]]، فالضعف لازم لهذا الطريق بعينه لا لأصل الحديث، لأجل متابعاته وشواهده. وصححه الألباني أيضا في إرواء الغليل فقال عقب إيراده: «صحيح» [[2]]. وأما الترمذي فاقتصر على تحسينه، قال: «هذا حديث حسن، وقد روي من غير هذا الوجه عن أبي سعيد» [[1]].';
+  const sibQ = 'ما درجة حديث «ذكاة الجنين ذكاة أمه» ومن أخرجه؟';
+  assert.equal(paragraphs.checkParagraph(sibLead, { opened: sibOpened, proofs: [], mode: 'deep', question: sibQ, env: {} }).ok, true,
+    'K3 validates multi-clause grade summary with شعيب الأرناؤوط spelling across cited ladder items');
+  assert.equal(paragraphs.checkParagraph(sibLead, { opened: sibOpened, proofs: [], mode: 'deep', question: sibQ, env: { BRAIND2_K3: 'off' } }).ok, false,
+    'BRAIND2_K3=off reproduces pre-K3 grade_not_proved');
+
+  const survivingGradeBody = [{ kind: 'body', refs: [2], text: 'أخرجه أبو داود والحاكم، وقال الحاكم: «صحيح على شرط مسلم»، ووافقه الذهبي [[2]].' }];
+  assert.equal(paragraphs.answerCoversQuestion({
+    checked: survivingGradeBody, omittedSlots: [{ i: 1, raw: sibLead, kind: 'body' }],
+    seenRefs: new Set([2]), proofs: [], question: sibQ, k3: true,
+  }).ok, true, 'K3 prevents unanswered_question fallback when surviving body paragraphs carry attributed grades');
+
+  // 4. R4-Q11 shape: idempotent J3 transmission clause when seamJoin echoed «، نقله ... في ...» without leading «أخرجه»
+  const q11Opened = new Map([
+    [1, { ref: 1, kind: 'lib_book', title: 'الشرح الممتع على زاد المستقنع · ج2 · ص135',
+      text: 'قول النبي صلى الله عليه وسلم: «من نام عن صلاة أو نسيها فليصلها إذا ذكرها» متفق عليه.',
+      row: { kind: 'lib_book', subjectId: 'FC-003681', bookId: 'FC-003681', bookTitle: 'الشرح الممتع على زاد المستقنع', author: 'ابن عثيمين' } }],
+  ]);
+  const q11Seam = 'قول النبي صلى الله عليه وسلم: «من نام عن صلاة أو نسيها فليصلها إذا ذكرها»، نقله ابن عثيمين في الشرح الممتع على زاد المستقنع، وهو متفق عليه [[1]].';
+  const q11On = paragraphs.checkParagraph(q11Seam, { opened: q11Opened, proofs: [], mode: 'deep', env: {} });
+  assert.equal(q11On.ok, true);
+  assert.equal((q11On.text.match(/نقله\s+ابن\s+عثيمين/gu) || []).length, 1, 'K3 prevents doubled نقله after seamJoin');
+  const q11Off = paragraphs.checkParagraph(q11Seam, { opened: q11Opened, proofs: [], mode: 'deep', env: { BRAIND2_K3: 'off' } });
+  assert.equal((q11Off.text.match(/نقله\s+ابن\s+عثيمين/gu) || []).length, 2, 'BRAIND2_K3=off reproduces doubled نقله');
+
+  trace('K3 four single-turn defects: comma-stop cleanup, colon detail lead-in support, multi-clause grade+Arnaout spelling without fallback, and idempotent J3 نقله (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1703,6 +1779,7 @@ async function main() {
     await j5SmallerDefects();
     await k1FirstTextAndLeftlessSeamSkip();
     await k2ContemporaryAcademyAndFatwaSearch();
+    await k3FourSingleTurnDefects();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
