@@ -1832,7 +1832,8 @@ async function k4BriefLatencyAndStepWalk() {
         events: [], startedAt: Date.now(), key: BW.bw2GatherKey(sibQ, reading.parts),
         cancel() {}, cancelGather() {}, cancelTakhrij() {},
       },
-      env: { BRAIND2_K4: k4Flag },
+      // OP5: K4's own walk is proven with the slice of K4B off (with K4B on the answering row is given in the first slice: k4bBriefSliceDistinctSources)
+      env: { BRAIND2_K4: k4Flag, BRAIND2_K4B: 'off' },
       deps: {
         now: Date.now, fetchImpl: noNetwork,
         ask: async () => JSON.stringify({ d: { 1: 1, 2: 1, 3: 1, 4: 1 } }),
@@ -1865,6 +1866,107 @@ async function k4BriefLatencyAndStepWalk() {
   trace('K4 brief latency: zero-cost J4 topCircleFatwas on non-what/how questions and in-turn streaming withheld-rows step walk (on/off)', true);
 }
 
+// ORDER GEMINI R5 (OP5), rule K4B: the brief slice is three different sources, not three neighbouring pages of one book.
+async function k4bBriefSliceDistinctSources() {
+  // 1. The live shape of R5-SIB-BRIEF (refs as pinned): step 1 = three pages of the encyclopedia + Bidayat al-Mujtahid, all
+  //    called whole; step 2 = Ibn Uthaymin's fatwa that states the expiation in order (whole) and two narrow/in-part fatwas.
+  const rows = [
+    { ref: 1, step: 2, whole: false, source: 'fatwa:binbaz:21962' },
+    { ref: 2, step: 2, whole: true, source: 'fatwa:binothaimeen:1946' },
+    { ref: 3, step: 2, whole: false, source: 'fatwa:binbaz:1468' },
+    { ref: 4, step: 2, whole: false, source: 'fatwa:binbaz:7625' },
+    { ref: 8, step: 1, whole: true, source: 'FC-003910' },
+    { ref: 9, step: 4, whole: true, source: 'FC-003702' },
+    { ref: 10, step: 1, whole: true, source: 'FC-003910' },
+    { ref: 11, step: 4, whole: true, source: 'FC-003727' },
+    { ref: 12, step: 1, whole: true, source: 'FC-003910' },
+    { ref: 13, step: 1, whole: true, source: 'FC-003592' },
+  ];
+  assert.deepEqual(tier.b2BriefGiven(rows, 0), [8, 10, 12], 'without K4B the slice is three pages of one encyclopedia entry');
+  assert.deepEqual(tier.b2BriefGiven(rows, 0, { distinctSources: true }), [2, 8, 13], 'K4B gives one page per book of step 1, then a whole row of the next step');
+  // a step with three different books keeps exactly the slice it had
+  const three = [{ ref: 1, step: 1, whole: true, source: 'A' }, { ref: 2, step: 1, whole: true, source: 'B' }, { ref: 3, step: 1, whole: true, source: 'C' }, { ref: 4, step: 2, whole: true, source: 'D' }];
+  assert.deepEqual(tier.b2BriefGiven(three, 0, { distinctSources: true }), tier.b2BriefGiven(three, 0), 'three books of one step: unchanged');
+  // with no other source left, a second page of a given book fills the slot (no slot is left empty that was filled before)
+  const oneBook = [{ ref: 1, step: 1, whole: true, source: 'A' }, { ref: 2, step: 1, whole: true, source: 'A' }, { ref: 3, step: 1, whole: false, source: 'A' }];
+  assert.deepEqual(tier.b2BriefGiven(oneBook, 0, { distinctSources: true }), [1, 2, 3], 'one book only: its pages fill the slots as before');
+  // the stored fatwa that opens the answer is untouched
+  assert.deepEqual(tier.b2BriefGiven(rows, 2, { distinctSources: true }), tier.b2BriefGiven(rows, 2), 'opening fatwa: unchanged');
+  // sources by what the row is
+  assert.equal(BW.briefSourceOf({ kind: 'lib_book', bookId: 'FC-003910', id: 'lib:FC-003910:14225:001' }), 'FC-003910');
+  assert.equal(BW.briefSourceOf({ kind: 'encyclopedia', id: 'F02401' }), 'FC-003910');
+  assert.equal(BW.briefSourceOf({ kind: 'fatwa', id: 'fatwa:binothaimeen:1946' }), 'fatwa:binothaimeen:1946');
+
+  // 2. Through the turn: three neighbouring encyclopedia pages and one school-book page that states the expiation in order.
+  const sibQ = 'ما كفارة الظهار؟';
+  const makeBookRow = (idx, title, bookId, text) => ({
+    kind: 'lib_book', subjectId: bookId, bookId, recordId: bookId + ':p:1:' + idx,
+    bookTitle: title, title: title + ' · ج1 · ص' + idx, author: 'مؤلف', publisher: 'مؤلف',
+    locatorSpan: { volume: '1', pageStart: String(idx), pageEnd: String(idx), numbering: 'print' },
+    text, fullText: text,
+  });
+  const allLib = [
+    makeBookRow(93, 'الموسوعة الفقهية الكويتية', 'FC-003910', 'اختلف الفقهاء في وجوب الكفارة بمجرد الظهار دون العود.'),
+    makeBookRow(91, 'الموسوعة الفقهية الكويتية', 'FC-003910', 'اختلف الفقهاء في تعدد الكفارة بالوطء قبل التكفير.'),
+    makeBookRow(88, 'الموسوعة الفقهية الكويتية', 'FC-003910', 'تعدد الكفارة على من ظاهر من زوجته مرارا.'),
+    makeBookRow(126, 'الفقه المنهجي على مذهب الإمام الشافعي', 'FC-003702',
+      'كفارة الظهار مرتبة: عتق رقبة مؤمنة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكينا.'),
+  ];
+  const runSlice = async (k4bFlag) => {
+    const frames = [];
+    const resp = { armEarlyRelease() { return true; }, end() {}, write(chunk) { frames.push(JSON.parse(String(chunk).replace(/^data:\s*/u, '').trim())); return true; } };
+    const wire = BW.createBw2Wire(resp);
+    let writerCallsSeen = 0;
+    let firstSliceHadAnswer = false;
+    const gathered = {
+      results: { fatwa: [], encyclopedia: [], library: allLib, lessons: [] },
+      report: Object.fromEntries(BW.BW2_SOURCES.map(k => [k, { ms: 1, hits: k === 'library' ? allLib.length : 0, timedOut: false }])),
+      libraryQuery: sibQ, encyclopediaCold: false, chapter: null, asked: { fatwa: true, library: true, lessons: [] },
+      parts: [{ text: sibQ, rows: [] }],
+    };
+    const reading = {
+      question: sibQ, own: sibQ, retrieval: sibQ, mark: 'general',
+      parts: [{ kind: 'ruling', asks: 'ruling', title: '', text: sibQ, matter: 'كفارة الظهار', limits: [] }],
+    };
+    const out = await BW.runBw2Turn({
+      question: sibQ, messages: [{ role: 'user', content: sibQ }],
+      mode: 'brief', band: 'adult', language: 'ar', usePremium: false,
+      model: 'fixture-brief-writer', system: 'نموذج موجز', providerUrl: 'https://offline.invalid',
+      maxTokens: 1024, headers: {}, libFlagValue: 'on', libToken: 'offline', lessonsToken: '',
+      takhrijWired: false, cards: wireCards, wire, runtime: 'STORED_FIQH',
+      continueWhenNotCovered: true, reading,
+      pregather: {
+        question: sibQ, runtime: 'STORED_FIQH', gathered: Promise.resolve(gathered), preTakhrij: null,
+        events: [], startedAt: Date.now(), key: BW.bw2GatherKey(sibQ, reading.parts),
+        cancel() {}, cancelGather() {}, cancelTakhrij() {},
+      },
+      env: { BRAIND2_K4B: k4bFlag },
+      deps: {
+        now: Date.now, fetchImpl: noNetwork,
+        ask: async () => JSON.stringify({ d: { 1: 1, 2: 1, 3: 1, 4: 1 } }),
+        callWriter: async (c) => {
+          writerCallsSeen++;
+          const msgText = JSON.stringify(c.body.messages);
+          const m = /\[\[(\d+)\]\]\s+الكتاب:\s+الفقه المنهجي/u.exec(msgText);
+          if (writerCallsSeen === 1) firstSliceHadAnswer = !!m;
+          if (!m) c.onText('@@EZIK_NOT_COVERED@@');
+          else c.onText('كفارة الظهار مرتبة في ثلاث خصال: عتق رقبة مؤمنة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكينًا [[' + m[1] + ']].');
+          return { content: [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } };
+        },
+      },
+    });
+    return { out, writerCallsSeen, firstSliceHadAnswer, sent: wire.sent };
+  };
+  const on = await runSlice('on');
+  assert.equal(on.firstSliceHadAnswer, true, 'K4B: the school book that states the expiation is in the first slice');
+  assert.equal(on.writerCallsSeen, 1, 'K4B: one writer call, no step walk needed');
+  assert.ok(String(on.sent || '').includes('شهرين متتابعين'), 'K4B: the expiation reaches the reader');
+  const off = await runSlice('off');
+  assert.equal(off.firstSliceHadAnswer, false, 'BRAIND2_K4B=off: the first slice is the three encyclopedia pages');
+  assert.equal(off.writerCallsSeen, 2, 'BRAIND2_K4B=off: the answer needs K4\'s step walk (a second writer call)');
+  trace('K4B brief slice: one source per book before a second page of the same book (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1892,6 +1994,7 @@ async function main() {
     await k2ContemporaryAcademyAndFatwaSearch();
     await k3FourSingleTurnDefects();
     await k4BriefLatencyAndStepWalk();
+    await k4bBriefSliceDistinctSources();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);

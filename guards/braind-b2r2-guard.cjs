@@ -323,6 +323,7 @@ RULES.R2C = async ({ B1, REV, FX }) => {
 // (guards/helpers/braind-b2r2-fixtures.mjs R2D_FIXTURES: one matter, nine rows on four steps).
 RULES.R2D = async ({ B2, BW, RP, FX }) => {
   const OFF = { BRAIND2_R2D: 'off' };
+  const K4B_OFF = { BRAIND2_K4B: 'off' };
   const fx = (id) => FX.R2D_FIXTURES.find((f) => f.id === id);
   const cardsIn = (text) => (String(text).match(/<(?:book|source)\b/gu) || []).length;
   const crossSent = (r) => r.t.crossSchools !== undefined;
@@ -365,8 +366,9 @@ RULES.R2D = async ({ B2, BW, RP, FX }) => {
   for (const f of FX.R2D_FIXTURES) {
     // R2D measures only the ladder. The older school fixture expects rows from outside its named school.
     const priorScope = f.part?.limits?.some(limit => limit.k === 'school') ? { BRAIND2_D1: 'off' } : {};
-    const on = await drive(f, priorScope);
-    const off = await drive(f, { ...OFF, ...priorScope });
+    // OP5: R2D's own slice is proven with rule K4B (one source per book in the slice, guards/researcher-guard.cjs) off
+    const on = await drive(f, { ...K4B_OFF, ...priorScope });
+    const off = await drive(f, { ...OFF, ...K4B_OFF, ...priorScope });
     if (f.expect) {
       ok(f.id + ': the fixture reaches the fault -- with BRAIND2_R2D=off the writer is given every kept row and asked to walk the ladder', off.given.length === f.rows.length && off.inBody(B2.B2_LADDER_LEAD), JSON.stringify(off.given));
       ok(f.id + ': the writer is given the rows of the measure and no other', JSON.stringify(on.given) === JSON.stringify([...f.expect].sort((a, b) => a - b)) && on.t.briefGiven === f.expect.length && on.t.briefWithheld === f.rows.length - f.expect.length, JSON.stringify([on.given, on.t.briefGiven, on.t.briefWithheld]));
@@ -386,8 +388,8 @@ RULES.R2D = async ({ B2, BW, RP, FX }) => {
   {
     const base = fx('every-row-whole');
     const f = { ...base, id: 'the-writer-cites-a-row-he-was-not-given', writer: base.writer + '\n\nومن أحيا أرضا ميتة بغير إذن الإمام لم يملكها عند أبي حنيفة [[7]].' };
-    const on = await drive(f);
-    const off = await drive(f, OFF);
+    const on = await drive(f, K4B_OFF);
+    const off = await drive(f, { ...OFF, ...K4B_OFF });
     ok('a sentence citing a row outside the measure is not released and brings no card (with the rule off the row is the writer\'s and its card comes)',
       !on.run.text.includes('لم يملكها عند أبي حنيفة') && !on.run.text.includes('متن في فروع الحنفية') && off.run.text.includes('متن في فروع الحنفية'), oneLine(on.run.text).slice(0, 260));
   }
@@ -395,8 +397,8 @@ RULES.R2D = async ({ B2, BW, RP, FX }) => {
   {
     const base = fx('every-row-whole');
     const f = { ...base, id: 'the-question-names-a-school-the-reading-missed', q: 'ما حكم إحياء الموات بغير إذن الإمام عند الحنفية؟' };
-    const on = await drive(f);
-    const off = await drive(f, OFF);
+    const on = await drive(f, K4B_OFF);
+    const off = await drive(f, { ...OFF, ...K4B_OFF });
     const absence = /لم\s+أق[ِ]?ف/u;
     const bare = (t) => String(t).replace(/[ً-ْٰ]/gu, '');
     ok('a school the question names while its page was kept and not given: no line says that no text was found for it', JSON.stringify(on.given) === '[3,4,5]' && !absence.test(bare(on.run.text)) && !absence.test(bare(off.run.text)), oneLine(on.run.text).slice(-260));
