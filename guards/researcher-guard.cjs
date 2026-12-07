@@ -1460,6 +1460,110 @@ async function j5SmallerDefects() {
   trace('J5 researcher fatwa المفتي line, Q5 off-hadith card and fatwa narration takhrij, Q10 upfront grade+grader, Q15 explicit asked schools, and balanced marks (on/off)', true);
 }
 
+async function k1FirstTextAndLeftlessSeamSkip() {
+  const spec = examples.scholar, services = publicServices(spec);
+
+  // 1. Repaired opening paragraph (no left body paragraph) skips seamJoin when BRAIND2_K1=on, runs seamJoin when BRAIND2_K1=off
+  const leftlessStubOn = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      '## تمهيد المسألة',
+      cite('ونص السجل «' + spec.bad.slice(0, -1) + '»', 1),
+      cite(spec.pages[1], 2),
+      'وإن شئتَ زدتُك بيانًا لما يتصل بالمسألة.',
+    ].join('\n\n'),
+    repair: () => cite(spec.pages[0], 1),
+    seam: () => { throw Error('seam must be skipped when there is no paragraph on the left'); },
+  });
+  const leftlessResOn = await drive({ mode: 'scholar', spec, services, provider: leftlessStubOn.provider });
+  assert.equal(leftlessResOn.diagnostic.seamCalls, 0, 'K1 skips seamJoin on repaired opening paragraph with no left body paragraph');
+  assert.ok(says(leftlessResOn.text, spec.pages[0]), 'repaired opening paragraph delivered cleanly');
+
+  let leftlessSeamRanOff = false;
+  const leftlessStubOff = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      '## تمهيد المسألة',
+      cite('ونص السجل «' + spec.bad.slice(0, -1) + '»', 1),
+      cite(spec.pages[1], 2),
+      'وإن شئتَ زدتُك بيانًا لما يتصل بالمسألة.',
+    ].join('\n\n'),
+    repair: () => cite(spec.pages[0], 1),
+    seam: () => {
+      leftlessSeamRanOff = true;
+      return cite(spec.pages[0], 1) + '\n\n' + cite(spec.pages[1], 2);
+    },
+  });
+  const leftlessResOff = await drive({ mode: 'scholar', spec, services, provider: leftlessStubOff.provider, extraDeps: { extraEnv: { BRAIND2_K1: 'off' } } });
+  assert.equal(leftlessSeamRanOff, true, 'BRAIND2_K1=off restores pre-K1 seamJoin on opening paragraph');
+  assert.equal(leftlessResOff.diagnostic.seamCalls, 1);
+
+  // 2. Bound J2 scholar follow-up search at 26s (keeps J2 follow-up within 26s, skips when >26s)
+  const makeLateFollowupStub = onFollowup => {
+    let clockMs = Date.now();
+    const stub = replies({
+      research: (step, call) => {
+        if (step === 0) return [tool('search_library', { query: 'وصف محل البحث' })];
+        if (step === 1) return [tool('read_page', { handle: searchedHandles(call)[0] })];
+        if (step === 2) {
+          clockMs += 27500; // exceed 26s search ceiling
+          return 'القول الأول في المسألة كذا، والقول الثاني بلا دليل فيما قرأت.';
+        }
+        onFollowup();
+        return 'انتهى.';
+      },
+      write: () => [cite(spec.pages[0], 1), 'وإن شئتَ زدتُك بيانًا لما يتصل بالمسألة.'].join('\n\n'),
+    });
+    return { stub, now: () => clockMs };
+  };
+  let j2LateFollowupSeenOn = false;
+  const lateOn = makeLateFollowupStub(() => { j2LateFollowupSeenOn = true; });
+  await drive({
+    mode: 'scholar', spec, services, provider: lateOn.stub.provider,
+    extraDeps: { now: lateOn.now },
+  });
+  assert.equal(j2LateFollowupSeenOn, false, 'K1 bounds J2 scholar follow-up search at 26s');
+
+  let j2LateFollowupSeenOff = false;
+  const lateOff = makeLateFollowupStub(() => { j2LateFollowupSeenOff = true; });
+  await drive({
+    mode: 'scholar', spec, services, provider: lateOff.stub.provider,
+    extraDeps: { now: lateOff.now, extraEnv: { BRAIND2_K1: 'off' } },
+  });
+  assert.equal(j2LateFollowupSeenOff, true, 'BRAIND2_K1=off restores pre-K1 unbounded J2 follow-up');
+
+  // 3. Verse-citing / sabab al-khilaf opening paragraph (R4-Q14, R4-Q17 shapes) is not treated as pure dispute framing
+  const verseOpened = new Map([
+    [3, { ref: 3, kind: 'lib_book', title: 'بداية المجتهد', text: 'منشأ الخلاف معارضة عموم الكتاب للأحاديث.' }],
+    [5, { ref: 5, kind: 'verse', title: 'القرآن الكريم', sura: 4, aya: 23, text: 'وأمهاتكم اللاتي أرضعنكم' }],
+  ]);
+  const q14Opening = 'مسألة مقدار الرضاع المحرِّم من المسائل التي اختلف فيها الفقهاء اختلافا مشهورا، ومنشأ الخلاف فيها أن ظاهر الكتاب علّق التحريم على مطلق اسم الإرضاع في قوله تعالى [[5]] [[3]].';
+  assert.equal(paragraphs.isPureDisputeFraming(q14Opening, { k1: true, opened: verseOpened, streamingOpening: true }), false,
+    'K1 recognizes verse-citing sabab-al-khilaf opening as substantive');
+  assert.equal(paragraphs.isPureDisputeFraming(q14Opening, { k1: false }), true,
+    'BRAIND2_K1=off preserves pre-K1 isPureDisputeFraming verdict');
+
+  // 4. Question-framing «يسأل السائل عن المذاهب الأربعة...» (R4-Q13 shape) does not trigger asked_school_unnamed repair
+  const q13Recs = [
+    {
+      slotIndex: 0, raw: '', omitted: false, omittedKind: 'body',
+      parts: [{ ok: true, kind: 'body', refs: [1], text: 'يسألُ السائلُ عن المذاهب الأربعة في تارك الصلاة تهاونًا، وقبل عرض أقوالهم لا بدّ من تحرير محلّ النزاع [[1]].' }],
+    },
+  ];
+  const connQ13On = paragraphs.connectCheckedParagraphs(q13Recs, {
+    dropDangling: false, streaming: true, j1: true, j2: true, j5: true, k1: true,
+    mode: 'scholar', question: 'ما أقوال المذاهب الأربعة في حكم تارك الصلاة تهاونًا؟',
+  });
+  assert.equal(connQ13On.danglingReasons.has(0), false, 'K1 does not trigger asked_school_unnamed on question-framing intro');
+  const connQ13Off = paragraphs.connectCheckedParagraphs(q13Recs, {
+    dropDangling: false, streaming: true, j1: true, j2: true, j5: true, k1: false,
+    mode: 'scholar', question: 'ما أقوال المذاهب الأربعة في حكم تارك الصلاة تهاونًا؟',
+  });
+  assert.equal(connQ13Off.danglingReasons.get(0), 'asked_school_unnamed', 'BRAIND2_K1=off restores pre-K1 streaming flag');
+
+  trace('K1 skip leftless seamJoin, 26s J2 follow-up bound, substantive verse/sabab opening release, and question-framing school intro (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1483,6 +1587,7 @@ async function main() {
     await j3TakhrijAndTransmissionSentence();
     await j4BriefGeneralRulingAndExcerpt();
     await j5SmallerDefects();
+    await k1FirstTextAndLeftlessSeamSkip();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
