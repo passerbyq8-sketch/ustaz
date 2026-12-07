@@ -25,6 +25,8 @@ process.env.BRAIND2_P3A = 'off'; // rule P3A: no tier line in the judge's instru
 process.env.BRAIND2_P1B = 'off'; // rule P1B: the judge's listing of a fatwa is batch 1's (no line for the fatwa's own question)
 // ORDER BRAIN-D B2R2 (2026-12-04), round 2: the same, for the writer's call. Its rule is proven, both ways, in guards/braind-b2r2-guard.cjs.
 process.env.BRAIND2_R2E = 'off'; // rule R2E: the writer's instructions are the recorded ones (no line on how he speaks to the reader, no reworded line)
+// ORDER GEMINI R4 (2026-12-07): rule J4 adds top-circle search_fatawa members to gatherBw2; proven both ways in guards/researcher-guard.cjs.
+process.env.BRAIND2_J4 = 'off';
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');

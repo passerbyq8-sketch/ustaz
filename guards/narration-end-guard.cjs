@@ -69,10 +69,16 @@ async function main() {
   const cited = 'يذكر المؤلف فضل الحرص على ما ينفع. '+prefix+'«'+full+'» رواه مسلم، وهذا ما ذكره المؤلف.';
   const side = await driveTurn({question:'ما أثر حسن الخلق في حفظ اللسان؟',env:{TAKHRIJ_V1:'on'},rows:[{kind:'fatwa',title:'أثر حفظ اللسان',url:'https://offline.invalid/matn',publisher:'ابن باز',scholarId:'binbaz',text:cited}],
     writer:'يذكر المؤلف فضل الحرص على ما ينفع [[1]]. '+sentence+' [[1]].',takhrij:async text=>({text,entries:[],problems:[]})});
-  const rowCredit = side.text.indexOf('('+B2_ROW_COLLECTOR_LEAD);
+  const j3Credit = side.text.indexOf('أخرجه مسلم، نقله ابن باز');
   const continuation = side.text.indexOf(rest);
-  assert.ok(continuation>=0 && rowCredit>=continuation+rest.length && side.net.fetch===0,
-    'cited-row completion '+JSON.stringify({rowCredit,continuation,held:side.held.map(u=>u.statusReason)}));
+  assert.ok(continuation>=0 && !side.text.includes(B2_ROW_COLLECTOR_LEAD) && j3Credit>=continuation+rest.length && side.net.fetch===0,
+    'cited-row completion (J3 on) '+JSON.stringify({j3Credit,continuation,held:side.held.map(u=>u.statusReason)}));
+  const sideOff = await driveTurn({question:'ما أثر حسن الخلق في حفظ اللسان؟',env:{TAKHRIJ_V1:'on',BRAIND2_J3:'off'},rows:[{kind:'fatwa',title:'أثر حفظ اللسان',url:'https://offline.invalid/matn',publisher:'ابن باز',scholarId:'binbaz',text:cited}],
+    writer:'يذكر المؤلف فضل الحرص على ما ينفع [[1]]. '+sentence+' [[1]].',takhrij:async text=>({text,entries:[],problems:[]})});
+  const rowCredit = sideOff.text.indexOf('('+B2_ROW_COLLECTOR_LEAD);
+  const continuationOff = sideOff.text.indexOf(rest);
+  assert.ok(continuationOff>=0 && rowCredit>=continuationOff+rest.length && sideOff.net.fetch===0,
+    'cited-row completion (J3 off) '+JSON.stringify({rowCredit,continuationOff,held:sideOff.held.map(u=>u.statusReason)}));
 
   // BRAIND2_G7: two narrations in one unit (T19-D5 u5 shape: بحديث النبي ﷺ ... وبحديث ابن عباس ... مرفوعا: «... . قال: ...»)
   const LOCK = await esm('lib/takhrij-lock.js');
