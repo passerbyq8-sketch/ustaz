@@ -1275,6 +1275,160 @@ async function j4BriefGeneralRulingAndExcerpt() {
   trace('J4 brief general-ruling completeness, workplace-case directRow veto, top-circle parallel gather, and mufti-only excerpt (on/off)', true);
 }
 
+async function j5SmallerDefects() {
+  const NC = await load('bw2-narration-context.js');
+  const TK = await load('takhrij.js');
+
+  // 1. Q9 shape: fatwa quoted inside researcher answer carries «المفتي: <الاسم>» above its card/source line (on vs off)
+  const q9Answer = 'الغضبان له ثلاثة أحوال كما ذكرها ابن القيم، الحال الأولى أن يشتد معه الغضب حتى لا يشعر بما يقع منه فلا يقع طلاقه عند الجميع.';
+  const q9Rec = fatwa.buildFatwaRecord({
+    id: 'binbaz-ghadban-probe', sourceKind: 'corpus', publisher: 'ابن باز', scholarId: 'binbaz',
+    title: 'حكم طلاق الغضبان', question: 'ما حكم طلاق الغضبان؟', answer: q9Answer,
+    url: 'https://binbaz.org.sa/fatwas/99999/probe',
+  });
+  const q9Opened = new Map([[1, {
+    ref: 1, kind: 'fatwa', title: 'حكم طلاق الغضبان', text: q9Answer,
+    row: { kind: 'fatwa', publisher: 'ابن باز', scholarId: 'binbaz', title: 'حكم طلاق الغضبان', url: q9Rec.url, fatwaRecord: q9Rec },
+  }]]);
+  const q9FmtOn = rendered('أجاب الشيخ ابن باز بأن الغضبان له ثلاثة أحوال [[1]].', { ...context(q9Opened), env: {} });
+  assert.ok(q9FmtOn.includes('</fatwafull>\n\nالمفتي: ابن باز\n<source '), 'J5 emits المفتي: ابن باز right above fatwa card in researcher answer');
+  const q9FmtOff = rendered('أجاب الشيخ ابن باز بأن الغضبان له ثلاثة أحوال [[1]].', { ...context(q9Opened), env: { BRAIND2_J5: 'off' } });
+  assert.ok(!q9FmtOff.includes('المفتي: ابن باز'), 'BRAIND2_J5=off restores pre-J5 researcher fatwaWire without المفتي line');
+
+  // 2. Q5 shape: (a) two cut أن sentences caught, (b) off-hadith multi-hadith link card suppressed, (c) narration inside fatwa credited with collector
+  assert.equal(NC.hasBrokenCutSentence('وقال الشيخ حسام الدين عفانة: إن هذا الحديث باطل، وذكر أن ابن الجوزي، ونقل عن الشوكاني أنه موضوع.'), true, 'Q5 cut anna-subject sentence caught');
+  assert.equal(NC.hasBrokenCutSentence('وجاء في كشف الخفاء للعجلوني نحو هذا المعنى، فذكر أن لفظ «اطلبوا العلم ولو في الصين».'), true, 'Q5 cut anna-quote sentence caught');
+  const q5Asked = 'اطلبوا العلم ولو في الصين';
+  assert.equal(NC.isOffHadithFatwaCardTitle(q5Asked, {
+    kind: 'fatwa', url: 'https://binbaz.org.sa/fatwas/2381/probe',
+    title: 'ما صحة: «اطلب العلم من المهد»، و «لا يموتن أحدكم إلا»؟',
+  }), true, 'Q5 off-hadith multi-hadith fatwa link card suppressed');
+  assert.equal(NC.isOffHadithFatwaCardTitle(q5Asked, {
+    kind: 'fatwa', url: 'https://binbaz.org.sa/fatwas/2382/probe',
+    title: 'ما صحة حديث: «اطلبوا العلم ولو في الصين»؟',
+  }), false, 'same-hadith fatwa link card kept eligible');
+
+  const fawzanMatn = 'من سلك طريقا يلتمس فيه علما سهل الله له به طريقا إلى الجنة';
+  const fawzanAns = 'هذا وارد ولكنه ليس بقوي وإنما المعنى أن الإنسان يحرص على طلب العلم والنبي صلى الله عليه وسلم يقول : (( ' + fawzanMatn + ' )) ، فالرحلة في طلب العلم مشروعة ولو بعدت المسافة.';
+  const fawzanRec = fatwa.buildFatwaRecord({
+    id: 'fawzan-900001123-probe', sourceKind: 'corpus', publisher: 'صالح الفوزان', scholarId: 'fawzan',
+    title: 'صحة حديث اطلبوا العلم', question: 'ما صحة حديث اطلبوا العلم ولو في الصين؟', answer: fawzanAns, url: '',
+  });
+  const rawFawzanBlock = fatwa.serverOwnedBlock(fawzanRec, [], { brief: true, env: {} });
+  const creditedFawzanBlock = await NC.creditVisibleFatwaBlockNarrations(rawFawzanBlock, {
+    env: { TAKHRIJ_V1: 'on' },
+    apply: TK.applyTakhrij,
+    lookup: async matns => matns.map(m => (m.includes('من سلك طريقا')
+      ? { matn: m, subjectIds: ['FC-000648'], atoms: ['حدثنا يحيى عن أبي هريرة قال: قال رسول الله صلى الله عليه وسلم: «' + fawzanMatn + '».'] }
+      : { matn: m, subjectIds: [], atoms: [] })),
+  });
+  const visCredited = creditedFawzanBlock.split('<fatwafull')[0];
+  assert.ok(visCredited.includes('(( ' + fawzanMatn + ' )) (مسلم)'), 'narration inside fatwa excerpt credited with collector');
+  const packedCredited = creditedFawzanBlock.match(/<fatwafull matn="([^"]+)"/u);
+  assert.equal(Buffer.from(packedCredited[1], 'base64').toString('utf8'), fatwa.serverOwnedBlock(fawzanRec), 'fatwafull base64 bytes untouched');
+
+  // 3. Q10 shape: researcher hadith-grade answer lacking upfront grade/grader repairs opening paragraph to state grade + grader clearly once
+  const q10Matn = 'من حسن إسلام المرء تركه ما لا يعنيه';
+  const q10Spec = {
+    question: 'ما درجة حديث «' + q10Matn + '» ومن أخرجه؟',
+    pages: [
+      'حديث أبي هريرة رضي الله عنه: «' + q10Matn + '» رواه الترمذي وقال حسن، وحسنه النووي في الأربعين.',
+      'وله طريق آخر عند الطبراني في الصغير وفيه كلام لأهل الحديث.',
+      'والمعنى الإعراض عما لا فائدة فيه في الدين والدنيا.',
+    ],
+    bad: 'ختم من النحاس.',
+    titles: ['بلوغ المرام من أدلة الأحكام', 'مجمع الزوائد ومنبع الفوائد', 'جامع العلوم والحكم'],
+  };
+  const q10Services = publicServices(q10Spec, {
+    hadith: async matns => matns.map(m => (m.includes('من حسن إسلام')
+      ? {
+        matn: m,
+        subjectIds: ['FC-000656', 'FC-000788'],
+        atoms: [
+          '2317 - حدثنا قتيبة عن أبي هريرة قال: قال رسول الله صلى الله عليه وسلم: «' + q10Matn + '».',
+          '5911 - «' + q10Matn + '» . (صحيح) [ت هـ] عن أبي هريرة.',
+        ],
+      }
+      : { matn: m, subjectIds: [], atoms: [] })),
+  });
+  q10Services.pages[0].author = 'ابن حجر العسقلاني';
+  q10Services.pages[1].author = 'الهيثمي';
+  let q10GradeRepairSeen = false;
+  const q10Stub = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      'أورد الحافظ ابن حجر في بلوغ المرام هذا الحديث من طريق أبي هريرة رضي الله عنه [[1]].',
+      'وذكر الهيثمي له طريقا آخر عند الطبراني في الصغير [[2]].',
+    ].join('\n\n'),
+    repair: (_idx, call) => {
+      const txt = JSON.stringify(call.body?.messages || []);
+      if (txt.includes('grade_lead_required')) q10GradeRepairSeen = true;
+      return 'حديث أبي هريرة رضي الله عنه: «' + q10Matn + '» صححه الألباني، وأورده الحافظ ابن حجر في بلوغ المرام [[1]].';
+    },
+  });
+  const q10Res = await drive({ mode: 'deep', spec: q10Spec, services: q10Services, provider: q10Stub.provider, withTakhrij: true });
+  assert.equal(q10GradeRepairSeen, true, 'J5 triggers grade_lead_required when opening paragraph omits grade and grader');
+  assert.ok(q10Res.text.includes('صححه الألباني'), 'repaired Q10 opening states grade and grader clearly once');
+
+  // 4. Q15 shape: four-schools question where draft used collective «الأئمة الأربعة» names all four asked schools explicitly (including الشافعية)
+  const q15Spec = {
+    question: 'ما أقوال المذاهب الأربعة في وقوع الطلاق الثلاث بلفظ واحد؟',
+    pages: [
+      'ذهب جمهور العلماء ومنهم الأئمة الأربعة إلى وقوع الطلاق الثلاث بلفظ واحد ثلاثا، واستدلوا بقصة ركانة.',
+      'وذهب جماعة من أهل العلم إلى أنه يقع طلقة واحدة واستدلوا بحديث ابن عباس في صحيح مسلم.',
+      'ومحل النزاع إذا قال لزوجته أنت طالق ثلاثا في لفظ واحد.',
+    ],
+    bad: 'باب المسح على الجبيرة.',
+    titles: ['أبحاث هيئة كبار العلماء', 'توضيح الأحكام من بلوغ المرام', 'الموسوعة الفقهية الكويتية'],
+  };
+  const q15Services = publicServices(q15Spec);
+  let q15SchoolRepairSeen = false;
+  const q15Stub = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      'ذهب جمهور العلماء ومنهم الأئمة الأربعة إلى وقوع الطلاق الثلاث بلفظ واحد ثلاثا، واستدلوا بقصة ركانة [[1]].',
+      'وذهب جماعة من أهل العلم إلى أنه يقع طلقة واحدة واستدلوا بحديث ابن عباس [[2]].',
+      'وإن شئتَ زدتُك بيانًا لما يتصل بالمسألة.',
+    ].join('\n\n'),
+    repair: (_idx, call) => {
+      const txt = JSON.stringify(call.body?.messages || []);
+      if (txt.includes('asked_school_unnamed')) q15SchoolRepairSeen = true;
+      return 'ذهب جمهور العلماء ومنهم الأئمة الأربعة: الحنفية والمالكية والشافعية والحنابلة إلى وقوع الطلاق الثلاث بلفظ واحد ثلاثا، واستدلوا بقصة ركانة [[1]].';
+    },
+  });
+  const q15Res = await drive({ mode: 'scholar', spec: q15Spec, services: q15Services, provider: q15Stub.provider });
+  assert.equal(q15SchoolRepairSeen, true, 'J5 triggers asked_school_unnamed when collective phrase hides asked schools');
+  assert.ok(['الحنفية', 'المالكية', 'الشافعية', 'الحنابلة'].every(s => q15Res.text.includes(s)), 'all four asked schools named explicitly including الشافعية');
+
+  const q15OffStub = replies({
+    research: retrieveThenOpen,
+    write: () => [
+      'ذهب جمهور العلماء ومنهم الأئمة الأربعة إلى وقوع الطلاق الثلاث بلفظ واحد ثلاثا، واستدلوا بقصة ركانة [[1]].',
+      'وذهب جماعة من أهل العلم إلى أنه يقع طلقة واحدة واستدلوا بحديث ابن عباس [[2]].',
+      'وإن شئتَ زدتُك بيانًا لما يتصل بالمسألة.',
+    ].join('\n\n'),
+  });
+  const q15OffRes = await drive({ mode: 'scholar', spec: q15Spec, services: q15Services, provider: q15OffStub.provider, extraDeps: { extraEnv: { BRAIND2_J5: 'off' } } });
+  assert.ok(!q15OffRes.text.includes('الشافعية'), 'BRAIND2_J5=off leaves collective phrase unexpanded');
+
+  // 5. Marks: unclosed «» (Q2) closed at sentence end, and ((705) (Q3) normalized to (705)
+  const marksAnswer = 'الجمع للمطر جائز إذا وجدت المشقة لما روى مسلم ((705) عن ابن عباس، وثبت عنه ﷺ «أنه كان يصوم يوم السبت والأحد؛ فأحب أن أخالفهم. المقصود أن الحديث ضعيف ولا حرج في ذلك.';
+  const marksRec = fatwa.buildFatwaRecord({
+    id: 'marks-probe', sourceKind: 'corpus', publisher: 'ابن باز', scholarId: 'binbaz',
+    title: 'حكم الجمع والصيام', question: 'ما الحكم؟', answer: marksAnswer, url: 'https://binbaz.org.sa/fatwas/705/probe',
+  });
+  const marksOn = fatwa.serverOwnedBlock(marksRec, [], { brief: true, env: {} });
+  const marksVisOn = marksOn.split('<fatwafull')[0];
+  assert.ok(marksVisOn.includes('روى مسلم (705)') && !marksVisOn.includes('((705)'), 'J5 normalizes ((705) to (705)');
+  assert.ok(marksVisOn.includes('فأحب أن أخالفهم». المقصود'), 'J5 closes unclosed guillemet at end of quoted sentence');
+  assert.equal((marksVisOn.match(/«/gu) || []).length, (marksVisOn.match(/»/gu) || []).length, 'balanced guillemets in visible excerpt');
+  const marksOff = fatwa.serverOwnedBlock(marksRec, [], { brief: true, env: { BRAIND2_J5: 'off' } });
+  const marksVisOff = marksOff.split('<fatwafull')[0];
+  assert.ok(marksVisOff.includes('((705)') && !marksVisOff.includes('فأحب أن أخالفهم»'), 'BRAIND2_J5=off leaves raw stored marks untouched');
+
+  trace('J5 researcher fatwa المفتي line, Q5 off-hadith card and fatwa narration takhrij, Q10 upfront grade+grader, Q15 explicit asked schools, and balanced marks (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1297,6 +1451,7 @@ async function main() {
     await j2ViewDelivery();
     await j3TakhrijAndTransmissionSentence();
     await j4BriefGeneralRulingAndExcerpt();
+    await j5SmallerDefects();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
