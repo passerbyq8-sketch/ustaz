@@ -603,7 +603,8 @@ RULES.P1B = async ({ BW, RP, FF }) => {
   const src = read('lib/before-writing-v2.js');
   ok('the rule sits behind its own switch in the call and in the exit, and the comparison of words is still asked first',
     count(src, "const p1b = b2RuleOn('P1B', env);") === 1 && count(src, "if (b2RuleOn('P1B', env) && !(Array.isArray(judged.sameQuestion) && judged.sameQuestion.includes(row)))") === 1
-    && count(src, 'directMatchFloor(question, row.title, rec.question).ok') === 1);
+    // ORDER CURE R6 (CC6), cure E5: the call carries the E5 switch (block cureE5 below)
+    && count(src, 'directMatchFloor(question, row.title, rec.question, ruleE5On(env) ? { e5: true } : {}).ok') === 1);
 };
 
 // ---- rule P1C: the block shows the words that answer ---------------------------------------------------------------------------
@@ -2033,6 +2034,117 @@ RULES.P3E = async ({ B2, BW, RP, FF, FC }) => {
 };
 
 // ---- the run -----------------------------------------------------------------------------------------------------------
+// ---- ORDER CURE R6 (CC6), cure E5: brief content (its own switch BRAIND2_E5; not a rule of batch 2, so it stands after the rule
+// blocks and outside B2_RULES) ----------------------------------------------------------------------------------------------------
+// STAND-INS: every question, title, row and writer word below is hand-written for the guard, of the KIND of the 8 December witnesses
+// (a negated qualifier in a stored title, a one-school question answered with another school's contrast, a takhrij head that denied a
+// collector a pinned row named); none of their questions, books or narrations stands here. The wording «نص الحارس ...» is a test
+// string, no hadith. Whole turns run offline through the tree's own runBw2Turn (helpers/braind-b1-turn.cjs).
+async function cureE5({ BW, UNITS, TK, LAD }) {
+  const NC = await esm('lib/bw2-narration-context.js');
+  const FT = await esm('lib/fatwa-title.js');
+  const TD = await esm('lib/policy/takhrij-disclosure.js');
+  const OFF = { BRAIND2_E5: 'off' };
+  ok('E5 is on by default, and off only by its own server setting BRAIND2_E5=off',
+    NC.ruleE5On({}) === true && NC.ruleE5On(OFF) === false && NC.ruleE5On({ BRAIND2_E5: ' OFF ' }) === false && NC.ruleE5On({ BRAIND2_E4: 'off' }) === true);
+  // #16: a negated qualifier that restates the reader's own is no restriction
+  {
+    const Q = 'ما حكم الطلاق البائن؟';
+    const TITLE = 'حكم الطلاق غير الرجعي';
+    const on = FT.directMatchFloor(Q, TITLE, '', { e5: true });
+    const off = FT.directMatchFloor(Q, TITLE, '');
+    ok('E5 #16: «غير الرجعي» after the noun the reader qualified with «البائن» is his own qualifier said by negation: the title passes the floor; without E5 it was read as a condition he did not carry',
+      on.ok === true && on.restricted.length === 0 && off.ok === false && off.restricted.length > 0, JSON.stringify({ on, off }));
+    ok('E5 #16: J4\'s general reading keeps the same answer', FT.directMatchFloor(Q, TITLE, '', { e5: true, generalQuestion: true }).ok === true
+      && FT.directMatchFloor(Q, TITLE, '', { generalQuestion: true }).ok === false);
+    // a reader qualifier of the same root as the negated word says the opposite; E5 does not read it as a restatement and leaves
+    // the floor's own reading (which the reader model's word, rule P1B, still sieves)
+    const SAME_Q = 'ما حكم الطلاق الرجعي؟';
+    ok('E5 #16: a reader qualifier of the same root as the negated word is no restatement: E5 leaves that reading as it was',
+      FT.restatedNegations(SAME_Q, TITLE).length === 0 && JSON.stringify(FT.directMatchFloor(SAME_Q, TITLE, '', { e5: true })) === JSON.stringify(FT.directMatchFloor(SAME_Q, TITLE, ''))
+      && FT.restatedNegations(Q, TITLE).length === 1);
+    const bare = FT.directMatchFloor('ما حكم الطلاق؟', TITLE, '', { e5: true });
+    ok('E5 #16: a reader who qualified nothing does not carry the title\'s condition', bare.ok === false && bare.restricted.length > 0, JSON.stringify(bare));
+    ok('E5 #16: a title with no negation reads as before', JSON.stringify(FT.directMatchFloor(Q, 'حكم الطلاق البائن للمريض', '', { e5: true })) === JSON.stringify(FT.directMatchFloor(Q, 'حكم الطلاق البائن للمريض', '')));
+    const src = read('lib/before-writing-v2.js');
+    ok('E5 #16: the opening floor and J4\'s veto read the switch (the opening twice, the slice once)',
+      count(src, 'directMatchFloor(question, row.title, rec.question, ruleE5On(env) ? { e5: true } : {}).ok') === 1
+      && count(src, 'directMatchFloor(question, row.title, rec.question, ruleE5On(env) ? { generalQuestion: true, e5: true } : { generalQuestion: true }).ok') === 1
+      && count(src, "directMatchFloor(question, r.title, r.fatwaRecord?.question || '', ruleE5On(env) ? { generalQuestion: true, e5: true } : { generalQuestion: true }).restricted.length > 0") === 1);
+  }
+  // #18: the takhrij head names the collector a pinned row of the ladder names
+  {
+    const M = 'نص الحارس الأول للتجربة في هذا الملف';
+    const GRADER = LAD.TAKHRIJ_LADDER.find((r) => r.grader && r.n === 23);
+    const PLAIN = LAD.TAKHRIJ_LADDER.find((r) => !r.grader && !r.shaykh && r.n === 16);
+    const row = (subjectId, text) => ({ kind: 'lib_book', subjectId, recordId: 'lib:' + subjectId + ':0001:001', title: 'باب', text });
+    const H = TD.TAKHRIJ_LADDER_HEAD;
+    const credit = row(GRADER.ids[0], 'حديث «' + M + '» أخرجه أبو داود من حديث رجل من الصحابة، وإسناده حسن.');
+    ok('E5 #18: a grader\'s row that credits the wording: the head names the collector and the grade in his words',
+      UNITS.e5RowTakhrijHead(M, [credit], H) === H + 'أبو داود، والحكم عليه في ' + GRADER.display + ': إسناده حسن.', ascii(UNITS.e5RowTakhrijHead(M, [credit], H)));
+    const clause = row(GRADER.ids[0], 'حديث آخر في الباب. والترمذي في جامعه بسند ضعيف جدا من حديث رجل من الصحابة «' + M + '».');
+    ok('E5 #18: the takhrij books\' own form, the clause opening on the collector, with his book and the companion',
+      UNITS.e5RowTakhrijHead(M, [clause], H) === H + 'الترمذي في جامعه من حديث رجل من الصحابة، والحكم عليه في ' + GRADER.display + ': بسند ضعيف جدا.', ascii(UNITS.e5RowTakhrijHead(M, [clause], H)));
+    const narrator = row(GRADER.ids[0], 'حديث «' + M + '» أخرجه أبو داود، وفيه رجل وهو ضعيف.');
+    ok('E5 #18: a narrator\'s own weakness is no ruling on the hadith: the collector, and no grade',
+      UNITS.e5RowTakhrijHead(M, [narrator], H) === H + 'أبو داود، ولم تثبت المكتبة حكما عليه.', ascii(UNITS.e5RowTakhrijHead(M, [narrator], H)));
+    const plain = row(PLAIN.ids[0], 'وروينا «' + M + '» رواه أبو داود في السنن بإسناد صحيح.');
+    ok('E5 #18: a row whose author is no grader of the ladder gives the collector, never a grade',
+      UNITS.e5RowTakhrijHead(M, [plain], H) === H + 'أبو داود، ولم تثبت المكتبة حكما عليه.', ascii(UNITS.e5RowTakhrijHead(M, [plain], H)));
+    ok('E5 #18: a row naming no collector, and a row outside the ladder, change nothing',
+      UNITS.e5RowTakhrijHead(M, [row(GRADER.ids[0], 'وفي الباب «' + M + '» وهو كثير.')], H) === ''
+      && UNITS.e5RowTakhrijHead(M, [{ ...credit, subjectId: 'FC-999999', recordId: 'lib:FC-999999:0001:001' }], H) === '');
+    const drive18 = (env) => driveTurn({ question: 'ما صحة حديث «' + M + '»؟', runtime: 'HADITH', rows: [credit], lead: TK.GRADING_HEAD_LAFZ_NOT_PROVED,
+      writer: 'حديث «' + M + '» أخرجه أبو داود من حديث رجل من الصحابة، وإسناده حسن [[1]].', env, takhrij: (text) => ({ text, entries: [], problems: [], reason: 'guard_no_takhrij' }) });
+    const on = await drive18({});
+    const off = await drive18(OFF);
+    ok('E5 #18: in a whole turn the head is the pinned row\'s, not the library\'s denial; with BRAIND2_E5=off it is the denial again; nothing is fetched',
+      on.text.startsWith(H + 'أبو داود، والحكم عليه في ' + GRADER.display + ': إسناده حسن.') && !on.text.includes(TK.GRADING_HEAD_LAFZ_NOT_PROVED)
+      && off.text.startsWith(TK.GRADING_HEAD_LAFZ_NOT_PROVED) && on.net.fetch === 0 && off.net.fetch === 0, ascii(on.text.slice(0, 300)) + ' || ' + ascii(off.text.slice(0, 200)));
+  }
+  // #17: in a turn limited to one school, another school's ruling is cut
+  {
+    const cut = (t, s) => UNITS.e5WithoutOtherSchools(t, s);
+    const A = 'ويسجد للسهو عند الحنفية بعد السلام، بخلاف الشافعي الذي يراه قبله، وبخلاف مالك الذي يفرق بين الزيادة والنقص؛ واستدلوا بحديث في الباب [[2]].';
+    ok('E5 #17: the contrast clauses naming another school go, the asked school\'s ruling and its proof stay, joined as the writer joined them',
+      JSON.stringify(cut(A, 'hanafi')) === JSON.stringify({ text: 'ويسجد للسهو عند الحنفية بعد السلام؛ واستدلوا بحديث في الباب [[2]].', cut: 2 }), ascii(cut(A, 'hanafi').text));
+    const B = 'ولا يجهر بها عندهم في السرية، بخلاف الشافعي الذي يرى الجهر بها[[3]].';
+    ok('E5 #17: the mark of a cut clause stays with the clause before it, as the writer spaced it',
+      cut(B, 'hanafi').text === 'ولا يجهر بها عندهم في السرية[[3]].', ascii(cut(B, 'hanafi').text));
+    const C = 'وانفرد الحنابلة بهذا القول، أما الحنفية والمالكية فلا يقولون به، وبه قال الحنابلة والشافعية في رواية [[1]].';
+    ok('E5 #17: a clause giving only other schools goes; a clause naming the asked school with another stays',
+      cut(C, 'hanbali').text === 'وانفرد الحنابلة بهذا القول، وبه قال الحنابلة والشافعية في رواية [[1]].', ascii(cut(C, 'hanbali').text));
+    const D = 'وعن أنس بن مالك قال: كان يفعل ذلك، وهو قول الحنفية [[1]].';
+    ok('E5 #17: a companion named «بن مالك» is not the imam', cut(D, 'hanafi').cut === 0 && cut(D, 'hanafi').text === D);
+    const E = 'ونقل عن الحنفية قولهم: «لا يجب، بخلاف الشافعي الذي أوجبه» [[1]].';
+    ok('E5 #17: a quotation is never cut inside', cut(E, 'hanafi').cut === 0 && cut(E, 'hanafi').text === E);
+    const F = '<suggestions>\n- ما قول الشافعية في المسألة؟\n</suggestions>';
+    ok('E5 #17: the suggestions block, and a turn not limited to one school, are not read', cut(F, 'hanafi').text === F && cut(A, '').text === A);
+    const ROW = { kind: 'lib_book', recordId: 'lib:FC-003532:0009:001', subjectId: 'FC-003532', title: 'كتاب الصلاة', heading: 'باب السهو',
+      text: 'ويسجد للسهو بعد السلام عندنا، بخلاف الشافعي الذي يراه قبل السلام، والمعنى فيه أن السجود جبر لما وقع في الصلاة كلها.' };
+    const W = 'يسجد للسهو بعد السلام عند الحنفية، بخلاف الشافعي الذي يراه قبل السلام، والمعنى فيه أن السجود جبر لما وقع في الصلاة كلها [[1]].';
+    const drive17 = (env) => driveTurn({ question: 'متى يسجد للسهو عند الحنفية؟', rows: [ROW], writer: W, env });
+    const on = await drive17({});
+    const off = await drive17(OFF);
+    ok('E5 #17: in a whole one-school turn the other school\'s clause is not delivered and the rest is; with BRAIND2_E5=off it is delivered as before',
+      on.text.includes('يسجد للسهو بعد السلام عند الحنفية، والمعنى فيه') && !on.text.includes('الشافعي') && off.text.includes('بخلاف الشافعي الذي يراه قبل السلام')
+      && on.net.fetch === 0 && off.net.fetch === 0, ascii(on.text.slice(0, 300)) + ' || ' + ascii(off.text.slice(0, 300)));
+    const both = await driveTurn({ question: 'متى يسجد للسهو عند الحنفية والشافعية؟', rows: [ROW], writer: W });
+    ok('E5 #17: a turn that asks two schools is not limited to one, and keeps the contrast', both.text.includes('بخلاف الشافعي الذي يراه قبل السلام'), ascii(both.text.slice(0, 300)));
+    // A unit that is nothing but another school's ruling is held under the reader's own limit: the closed registry (BW2_HOLD_REASONS,
+    // pinned by speed-bw2-guard C3f) gains no reason, so a turn's telemetry fields are what they were.
+    // The imam is read with the conjunction joined to his name («والشافعي يراه»).
+    const W2 = 'يسجد للسهو بعد السلام عند الحنفية [[1]].\n\nوالشافعي يراه قبل السلام [[1]].';
+    const whole = await driveTurn({ question: 'متى يسجد للسهو عند الحنفية؟', rows: [ROW], writer: W2 });
+    const wholeOff = await driveTurn({ question: 'متى يسجد للسهو عند الحنفية؟', rows: [ROW], writer: W2, env: OFF });
+    const reasons = whole.held.map((u) => u.statusReason || u.reason || u.status);
+    ok('E5 #17: a unit left with nothing once the other school is cut is held under outside_reader_limit (no reason is added), the asked school\'s unit is delivered; off delivers both',
+      reasons.includes('heldOutsideReaderLimit') && !UNITS.BW2_HOLD_REASONS.includes('other_school')
+      && whole.text.includes('يسجد للسهو بعد السلام عند الحنفية') && !whole.text.includes('الشافعي')
+      && wholeOff.held.length === 0 && wholeOff.text.includes('والشافعي يراه قبل السلام'), JSON.stringify(reasons) + ' ' + ascii(whole.text.slice(0, 200)));
+  }
+}
+
 (async () => {
   const mods = {
     B2: await esm('lib/braind-b2.js'), B1: await esm('lib/braind-b1.js'), BW: await esm('lib/before-writing-v2.js'), UNITS: await esm('lib/bw2-units.js'),
@@ -2058,6 +2170,8 @@ RULES.P3E = async ({ B2, BW, RP, FF, FC }) => {
     console.log('-- rule ' + name);
     await RULES[name](mods);
   }
+  console.log('-- CC6 cure E5 (BRAIND2_E5)');
+  await cureE5(mods);
   console.warn = quiet.warn;
   console.log('');
   console.log((failures ? 'FAIL' : 'PASS') + ' braind-b2: ' + (checks - failures) + '/' + checks);
