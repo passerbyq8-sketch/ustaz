@@ -383,7 +383,9 @@ async function laterFailures() {
 }
 
 async function tierBudget(mode, legacy=false) {
-  const n=(legacy ? legacyCaps : caps)[mode], spec=examples[mode], services=publicServices(spec,{count:n.opens+3});
+  // ORDER CURE R6 (CC6), cure E11: the K2 pool gives 6 hits a search (was 10), so the research asks four searches of 8 rows, not
+  // three: the 20 opens of the legacy scholar bounds (G4 off) and the two refused beyond them need 22 handles (3 x 6 = 18)
+  const n=(legacy ? legacyCaps : caps)[mode], spec=examples[mode], services=publicServices(spec,{count:Math.max(n.opens+3, 32)});
   const reader=services.deps.runTool.bind(services.deps);
   services.deps.runTool=async (name,input,ctx)=>{
     const page=Number(input.query.match(/[0-9]+/u)?.[0] || 0);
@@ -392,7 +394,7 @@ async function tierBudget(mode, legacy=false) {
   };
   let capacityResults=[];
   const stub=replies({research:(step,call)=>{
-    if (!step) return [0,1,2].map(i=>tool('search_library',{query:'دفعة '+i}));
+    if (!step) return [0,1,2,3].map(i=>tool('search_library',{query:'دفعة '+i}));
     if (step===1) return searchedHandles(call).slice(0,n.opens+2).map(handle=>tool('read_page',{handle}));
     if (step===2) {
       const returned=call.body.messages.at(-1).content;
@@ -2481,8 +2483,8 @@ async function e9CauseOfDispute() {
   trace('E9: the scholar writer is told to give the cause from its page or say plainly it is not stated, research to open such a page and close its notes on it; the deep tier and BRAIND2_E9=off are as before',
     onRule.includes(I.E9_WRITE_RULE) && !offRule.includes(I.E9_WRITE_RULE) && onRule.replace('\n' + I.E9_WRITE_RULE, '') === offRule
     && !I.researcherInstructions('deep', '', '', '', {}).includes(I.E9_WRITE_RULE)
-    && I.researchRequest('q', null, { steps: 6, pages: 14 }, {}, 'scholar').includes(I.E9_RESEARCH_RULE)
-    && I.researchRequest('q', null, { steps: 6, pages: 14 }, { BRAIND2_E9: 'off' }, 'scholar') === I.researchRequest('q', null, { steps: 6, pages: 14 }, {}, 'scholar').replace(' ' + I.E9_RESEARCH_RULE, '')
+    && I.researchRequest('q', null, { steps: 6, pages: 14 }, { BRAIND2_E11: 'off' }, 'scholar').includes(I.E9_RESEARCH_RULE)
+    && I.researchRequest('q', null, { steps: 6, pages: 14 }, { BRAIND2_E9: 'off', BRAIND2_E11: 'off' }, 'scholar') === I.researchRequest('q', null, { steps: 6, pages: 14 }, { BRAIND2_E11: 'off' }, 'scholar').replace(' ' + I.E9_RESEARCH_RULE, '')
     && I.researchRequest('q', null, { steps: 4, pages: 10 }, {}, 'deep') === I.researchRequest('q', null, { steps: 4, pages: 10 }, { BRAIND2_E9: 'off' }, 'deep'));
   // Driven scholar turns. Each view states its ruling and its evidence (the J2 view rule); the third page states the cause.
   const spec = { ...examples.scholar, pages: [
@@ -2505,7 +2507,7 @@ async function e9CauseOfDispute() {
   const run = async (findOnFollowup, draft, env) => {
     const stub = replies({ research: research(findOnFollowup), write: () => draft.join('\n\n'), repair: () => '' });
     // each cure read alone: the next cure's search follow-up (BRAIND2_E10) is held off here and driven with this one in its own block
-    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: { BRAIND2_E10: 'off', ...env } } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: { BRAIND2_E10: 'off', BRAIND2_E11: 'off', ...env } } });
     const researchPrompts = stub.calls.filter((c) => c.phase === 'research').length;
     return { res, researchPrompts };
   };
@@ -2590,6 +2592,197 @@ async function e10SecondSearch() {
     && named.res.oldWrites === 0 && named.res.diagnostic.e10?.followup === undefined && named.res.diagnostic.e10?.bodyNamed === true && named.prompts === 3);
 }
 
+// ORDER CURE R6 (CC6), cure E11 (P4 of the diagnosis, speed): the research notes cut at about 200 tokens (290 characters, measured
+// at 1.45 characters per output token), the K2 library pool at 6 hits, paragraph 1 released without waiting for its seam when it
+// passed, the judge given the old 6 top-circle fatwa rows, and the fatwa rows given on the instance's last passed store check when the
+// fresh check is slower than the search. Offline replays carry no model time: this block proves each part's behaviour on and off.
+async function e11Speed() {
+  const I = await load('researcher/instructions.js');
+  const NC = await load('bw2-narration-context.js');
+  const LOOP = await load('free-brain/loop.js');
+  const P = paragraphs;
+  assert.ok(NC.ruleE11On({}) && !NC.ruleE11On({ BRAIND2_E11: 'off' }), 'E11 is on by default, off by BRAIND2_E11=off');
+  // 1. the notes cap
+  assert.equal(I.E11_NOTES_STOP_CHARS, 290, 'E11: the notes stop at 290 characters (200 tokens at the measured 1.45 characters per token)');
+  const L = ['سبب الخلاف: [[2]] بقاء العلامة.', 'ذهب الكتبة في الوصف إلى قولين [[1]] [[2]].', 'الأول الوصف بالحدين لأن الحدود لا تتغير عند السقي [[1]].'];
+  assert.equal(P.e11NotesWithin(L.join('\n'), 290), L.join('\n'), 'E11: notes within the cap are kept whole');
+  const long = [...L, 'والثاني الوصف بالعلامة الثابتة لأنها تظهر بجوار الفسيلة ولا تخفى على من جاء بعد السقي [[2]].',
+    'وقرار الهيئة الجمع بين الحدين والعلامة لأن الوصفين لا يتعارضان عند الكتبة ولا عند غيرهم من أهل البستان [[3]].',
+    'وهذا السطر الأخير لا يبقى بعد القطع لأنه يجاوز السقف المقيس للملاحظات كلها في هذا البحث.'];
+  const cut = P.e11NotesWithin(long.join('\n'), 290);
+  assert.ok(cut.length <= 290 && cut.startsWith(L[0]) && !cut.includes('السطر الأخير') && long.join('\n').startsWith(cut + '\n'), 'E11: long notes keep their whole first lines within 290 characters');
+  assert.ok(I.E9_RESEARCH_RULE_E11 !== I.E9_RESEARCH_RULE && I.E9_RESEARCH_RULE_E11.includes('وابدأ ملاحظاتك')
+    && I.E9_RESEARCH_FOLLOWUP_E11 !== I.E9_RESEARCH_FOLLOWUP && I.E9_RESEARCH_FOLLOWUP_E11.includes('ثم ابدأ ملاحظاتك'), 'E11: E9\'s cause line opens the notes, so the cut cannot take it');
+  const caps6 = { steps: 6, pages: 14 };
+  const reqOn = I.researchRequest('q', null, caps6, {}, 'scholar');
+  trace('E11: research is told its notes are cut at about 200 tokens and E9\'s cause line opens them; with BRAIND2_E11=off the research request is as before',
+    reqOn.includes(I.E11_RESEARCH_NOTE_RULE) && reqOn.includes(I.E9_RESEARCH_RULE_E11)
+    && I.researchRequest('q', null, caps6, { BRAIND2_E11: 'off' }, 'scholar') === reqOn.replace(' ' + I.E11_RESEARCH_NOTE_RULE, '').replace(I.E9_RESEARCH_RULE_E11, I.E9_RESEARCH_RULE)
+    && I.researchRequest('q', null, { steps: 4, pages: 10 }, { BRAIND2_E11: 'off' }, 'deep') === I.researchRequest('q', null, { steps: 4, pages: 10 }, {}, 'deep').replace(' ' + I.E11_RESEARCH_NOTE_RULE, ''));
+  // the stream stop (lib/free-brain/loop.js callProviderStream), on a stand-in stream
+  const sse = (events) => events.map((e) => 'event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n').join('');
+  let cancelled = 0;
+  const streamOf = (events) => async () => {
+    const bytes = new TextEncoder().encode(sse(events));
+    let i = 0;
+    return new Response(new ReadableStream({
+      pull(c) { if (i >= bytes.length) { c.close(); return; } c.enqueue(bytes.slice(i, i + 40)); i += 40; },
+      cancel() { cancelled++; },
+    }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+  };
+  const line = 'ملاحظة '.repeat(9) + '\n';
+  const notesEvents = [
+    { type: 'message_start', message: { id: 'm', usage: { input_tokens: 1234, output_tokens: 1 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+    ...Array.from({ length: 12 }, () => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: line } })),
+    { type: 'content_block_stop', index: 0 },
+    { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 300 } },
+    { type: 'message_stop' },
+  ];
+  const toolEvents = [
+    { type: 'message_start', message: { id: 'm', usage: { input_tokens: 99, output_tokens: 1 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 't1', name: 'read_page', input: {} } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"handle":"h1"}' } },
+    { type: 'content_block_stop', index: 0 },
+    { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
+    ...Array.from({ length: 8 }, () => ({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: line } })),
+    { type: 'content_block_stop', index: 1 },
+    { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 200 } },
+    { type: 'message_stop' },
+  ];
+  const realFetch = globalThis.fetch;
+  let stoppedCall, wholeCall, toolCall;
+  try {
+    const callWith = async (events, stopText) => { globalThis.fetch = streamOf(events);
+      return LOOP.callProviderStream({ providerUrl: 'https://offline.invalid/v1/messages', headers: {}, signal: null, body: {}, onText: () => {}, ...(stopText ? { stopText } : {}) }); };
+    stoppedCall = await callWith(notesEvents, 290);
+    wholeCall = await callWith(notesEvents, 0);
+    toolCall = await callWith(toolEvents, 290);
+  } finally { globalThis.fetch = realFetch; }
+  trace('E11: a research stream is stopped once its text reaches the cap with no tool call begun, and what was read comes back whole as notes (its input tokens kept, no output count); a call given no cap, and a tool step, run to their end',
+    stoppedCall.stopped === 'text_cap' && stoppedCall.stop_reason === 'end_turn' && cancelled === 1 && stoppedCall.content[0].text.length >= 290
+    && stoppedCall.content[0].text.length < line.length * 12 && stoppedCall.usage.input_tokens === 1234 && stoppedCall.usage.output_tokens === null
+    && wholeCall.stopped === undefined && wholeCall.content[0].text.length === line.length * 12 && wholeCall.usage.output_tokens === 300
+    && toolCall.stopped === undefined && toolCall.stop_reason === 'tool_use' && toolCall.content[0].input.handle === 'h1');
+  // driven: long notes reach the writer cut; the live stop is asked only of the last allowed step (deep: 4 steps)
+  const spec = { ...examples.scholar, pages: [
+    'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي.',
+    'يجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة.',
+    'يعود الاختلاف في الوصف إلى بقاء العلامة أو تغيرها عند السقي.',
+  ] };
+  const offer = tier.B2_SCHOLAR_OFFER_FORM + ' بسطت لك الفرق بين الوصفين.';
+  const notesRun = async (env, atLast = false) => {
+    let writeAsked = '';
+    const stops = [];
+    const stub = replies({
+      research: (index, call) => (index < 2 ? retrieveThenOpen(index, call)
+        : atLast && index === 2 ? [tool('search_library', { query: 'وصف موضع الفسيلة' })] : long.join('\n')),
+      write: (_, call) => { writeAsked = JSON.stringify(call.body.messages); return [cite(spec.pages[0], 1), cite(spec.pages[1], 2), offer].join('\n\n'); },
+      repair: () => '',
+      onCall: (o) => { if (o.phase === 'research') stops.push(o.stopText); },
+    });
+    const res = await drive({ mode: 'deep', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, writeAsked, stops };
+  };
+  const nOn = await notesRun({});
+  const nOff = await notesRun({ BRAIND2_E11: 'off' });
+  const nLast = await notesRun({}, true);
+  const nLastOff = await notesRun({ BRAIND2_E11: 'off' }, true);
+  trace('E11 driven: the last allowed step carries the 290-character live stop and the steps before it none; the writer reads the notes cut; with BRAIND2_E11=off no stop is asked',
+    nLast.res.oldWrites === 0 && nLast.stops.length === 4 && nLast.stops.slice(0, 3).every((x) => x === undefined) && nLast.stops[3] === 290
+    && nLast.res.diagnostic.e11?.notesCut === 1 && !nLast.writeAsked.includes('السطر الأخير') && nLast.writeAsked.includes('ذهب الكتبة في الوصف إلى قولين')
+    && nLastOff.stops.length === 4 && nLastOff.stops.every((x) => x === undefined) && nLastOff.writeAsked.includes('السطر الأخير'));
+  trace('E11 driven: notes written before the last step are cut after they arrive (no live stop there: the step could have been a tool step), and the writer reads them cut to their whole first lines; with BRAIND2_E11=off the writer reads them whole',
+    nOn.res.oldWrites === 0 && nOn.stops.length === 3 && nOn.stops.every((x) => x === undefined) && nOn.res.diagnostic.e11?.notesCut === 1
+    && nOn.writeAsked.includes('ذهب الكتبة في الوصف إلى قولين') && !nOn.writeAsked.includes('السطر الأخير')
+    && nOff.res.oldWrites === 0 && nOff.stops.every((x) => x === undefined) && nOff.writeAsked.includes('السطر الأخير') && nOff.res.diagnostic.e11 === undefined);
+  // 2. the K2 pool: 6 hits, its own measure (the ruling and the academy branches in the top 4) kept
+  const defRow = (pg, heading, text, bookId = 'FC-003908', bookTitle = 'المعاملات المالية أصالة ومعاصرة') => ({
+    kind: 'lib_book', subjectId: bookId, bookId, recordId: bookId + ':p:11:' + pg,
+    bookTitle, title: bookTitle, author: 'دبيان الدبيان', publisher: 'دبيان الدبيان',
+    headingPath: heading, locatorSpan: { volume: 11, pageStart: pg, pageEnd: pg, numbering: 'print' },
+    volume: 11, page: pg, text, fullText: text,
+  });
+  const defHead = ['الفصل الثاني: في التورق', 'الفرع الأول في تعريف التورق المصرفي'];
+  const formHead = ['الفصل الثالث: في صور التورق', 'الفرع الأول في صور التورق المصرفي'];
+  const pool = [
+    ...[477, 478, 479, 480].map((pg) => defRow(pg, defHead, 'تعريف التورق المصرفي في الاصطلاح صفحة ' + pg + '.')),
+    defRow(481, ['الفصل الثاني: في التورق', 'الفرع الثاني خلاف العلماء في التورق المصرفي', 'القول الأول'], 'القول الأول: التحريم ومنع التورق المصرفي المنظم.'),
+    defRow(499, ['الفصل الثاني: في التورق', 'الفرع الثاني خلاف العلماء في التورق المصرفي', 'قرار المجمع الفقهي'], 'قرار المجمع الفقهي الإسلامي بمكة المكرمة بعدم جواز التورق المنظم.'),
+    ...[501, 502, 503, 504, 505, 506].map((pg) => defRow(pg, formHead, 'من صور التورق المصرفي صفحة ' + pg + '.')),
+  ];
+  const poolOf = async (env) => {
+    const tools = registry.createResearchTools({ mode: 'deep', env: { BRAIND2_K2: 'on', ...env }, deps: { runTool: async () => ({ added: pool, calls: 1 }) } });
+    return tools.execute('search_library', { query: 'التورق المصرفي المنظم' });
+  };
+  const kOn = await poolOf({});
+  const kOff = await poolOf({ BRAIND2_E11: 'off' });
+  const top4 = (r, pg) => r.hits.slice(0, 4).some((h) => h.page === pg);
+  trace('E11: the K2 library pool gives 6 hits, the ruling and the academy branches still in the top 4 (K2\'s own measure); with BRAIND2_E11=off it gives 10',
+    kOn.ok && kOn.hits.length === 6 && top4(kOn, 481) && top4(kOn, 499) && kOff.ok && kOff.hits.length === 10 && top4(kOff, 481) && top4(kOff, 499)
+    && kOn.hits.every((h, i) => h.page === kOff.hits[i].page));
+  // 3. paragraph 1 released without waiting for its seam: it fails, its repair passes and opens on a conjunction (E8 gives it to the
+  // seam), and the seam needs the paragraph after it
+  const CONN = 'ويجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة [[2]].';
+  const D3 = [cite(spec.bad, 77), cite(spec.pages[0], 1) + ' ' + cite(spec.pages[2], 3), offer];
+  const orderRun = async (env) => {
+    const order = [];
+    const stub = replies({ research: retrieveThenOpen, write: () => D3.join('\n\n'), repair: () => CONN, seam: () => { order.push('S'); return ''; } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env },
+      onEvent: (frame) => { if (frame.type === 'content_block_delta' && !order.includes('D')) order.push('D'); } });
+    return { res, order: order.join('') };
+  };
+  const oOn = await orderRun({});
+  const oOff = await orderRun({ BRAIND2_E11: 'off' });
+  trace('E11 driven: the repaired paragraph 1 that passed is released before its seam is asked, and the seam then joins the paragraph after it; with BRAIND2_E11=off paragraph 1 waits for the seam',
+    oOn.res.oldWrites === 0 && oOn.order === 'DS' && oOn.res.diagnostic.e11?.openingReleased === 1 && oOn.res.text.includes('ويجب وصف موضع الغرس')
+    && oOff.res.oldWrites === 0 && oOff.order === 'SD' && oOff.res.diagnostic.e11 === undefined && oOff.res.text === oOn.res.text);
+  // 4. the judge's top-circle rows
+  let made = 0;
+  const gatherRows = async (extra) => (await BW.gatherBw2({
+    question: 'ما كفارة اليمين؟', topCircleFatwas: true, budgetMs: 800, ...extra,
+    deps: {
+      runTool: async (name, input, ctx) => {
+        if (name !== 'search_fatawa') return { text: '', added: [], calls: 1 };
+        const added = Array.from({ length: 4 }, () => { made++; return { kind: 'fatwa', title: 'كفارة اليمين ' + made, url: 'https://binbaz.org.sa/fatwas/' + made,
+          recordId: 'binbaz-' + made, publisher: 'ابن باز', scholarId: 'binbaz', text: 'كفارة اليمين إطعام عشرة مساكين ' + made, passage: 'كفارة اليمين إطعام عشرة مساكين ' + made }; });
+        for (const row of added) ctx.table.add(row);
+        return { text: '', added, calls: 1 };
+      },
+      searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+    },
+  })).results.fatwa.length;
+  trace('E11: with the top circle asked, the judge is given the old 6 fatwa rows; without E11 it is given 8',
+    await gatherRows({ e11: true }) === 6 && await gatherRows({}) === 8);
+  // 5. the fatwa check's wait (in its own process: the store check's pass and cache belong to the module)
+  const childCode = `
+    import { pathToFileURL } from 'node:url';
+    const LIB = ${JSON.stringify(path.join(__dirname, '..', 'lib'))};
+    const S = await import(pathToFileURL(LIB + '/fatwa-service.js').href);
+    const C = await import(pathToFileURL(LIB + '/fatwa-contract.js').href);
+    const scholars = C.FATWA_SCHOLARS.map((e) => ({ id: e.id, snapshot: { records: e.count } }));
+    const ok = (body) => ({ ok: true, status: 200, url: '', headers: { get: (k) => (k === 'content-type' ? 'application/json' : null) },
+      text: async () => JSON.stringify({ ok: true, schemaVersion: C.FATWA_SCHEMA, ...body }) });
+    const store = async (url) => { const p = new URL(url).pathname;
+      if (p === '/api/v1/health' || p === '/api/v1/scholars') return ok({ scholars });
+      if (p === '/api/v1/fatwas/search') return ok({ results: [], pagination: { total: 0 } });
+      throw new Error('path'); };
+    const slow = () => new Promise((r) => setTimeout(() => r({ status: 'OK', scholars: 30 }), 400));
+    const ctx = { resolvedTopic: 'كفارة اليمين', currentQuestion: 'كفارة اليمين' };
+    const timed = async (options) => { const t = Date.now(); const out = await S.__fatwaTest.searchFatwasWithVerification(ctx, options, slow); return { stale: out.fatwaVerifyStale === true, ms: Date.now() - t, status: out.verification.status }; };
+    const noPass = await timed({ staleCheck: true, fetchImpl: store });
+    await S.verifyFatwaService({ force: true, fetchImpl: store });
+    const stale = await timed({ staleCheck: true, fetchImpl: store });
+    const plain = await timed({ fetchImpl: store });
+    await S.verifyFatwaService({ force: true, fetchImpl: async () => { throw new Error('down'); } }).catch(() => {});
+    const cleared = await timed({ staleCheck: true, fetchImpl: store });
+    console.log(JSON.stringify({ noPass, stale, plain, cleared }));`;
+  const got = JSON.parse(String(require('node:child_process').execFileSync(process.execPath, ['--input-type=module', '-e', childCode], { encoding: 'utf8' })).trim().split('\n').pop());
+  trace('E11: a fatwa search whose store check is slower than the search gives its rows on the instance\'s last passed check and says so; with no pass yet, without the option, or after a failed check, the rows wait for the check as before',
+    got.stale.stale && got.stale.ms < 300 && got.stale.status === 'OK'
+    && !got.noPass.stale && got.noPass.ms >= 380 && !got.plain.stale && got.plain.ms >= 380 && !got.cleared.stale && got.cleared.ms >= 380);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2628,6 +2821,7 @@ async function main() {
     await e8SeamsAndRepeats();
     await e9CauseOfDispute();
     await e10SecondSearch();
+    await e11Speed();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
