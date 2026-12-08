@@ -2302,6 +2302,82 @@ async function e6ProviderRefusalRetried() {
     refusedOff.res.diagnostic.modelCalls[0].status === undefined && refusedOff.res.ending.providerFailures === undefined);
 }
 
+// ORDER CURE R6 (CC6), cure E7 (#8): NUMBERING THAT HOLDS. The writers are told to number views by headings only and announce no count;
+// each paragraph's numbering is read against the headed views around it (paragraphs.js e7NumberingAt) and a failure is repaired.
+// MEASURED (8 Dec, the 50 recorded researcher drafts, cc6/e7-drafts.mjs): 26 unknown headings after the views, 5 view numbers inside
+// another view (C10: a fourth and a third view under the first; R5-Q13-B: the encyclopedia's own numbering under each view), 1 count
+// announced against four headed views (DBG06).
+async function e7NumberingHolds() {
+  const I = await load('researcher/instructions.js');
+  const NC = await load('bw2-narration-context.js');
+  const P = paragraphs;
+  assert.ok(NC.ruleE7On({}) && !NC.ruleE7On({ BRAIND2_E7: 'off' }), 'E7 is on by default, off by BRAIND2_E7=off');
+  assert.equal(P.e7ViewNumber('## القول الثاني: الوصف بالعلامة'), 2, 'E7: a view heading carries its number');
+  assert.equal(P.e7ViewNumber('## قول رابع في المسألة'), 0, 'E7: an indefinite view heading carries none');
+  assert.equal(P.e7ViewNumber('القول الثاني: الوصف بالعلامة'), 0, 'E7: a body line is not a heading');
+  assert.equal(P.e7AnnouncedCount('واختلف الكتبة في وصفه على ثلاثة أقوال [[1]].'), 3, 'E7: three views announced');
+  assert.equal(P.e7AnnouncedCount('وفي المسألة قولان [[1]].'), 2, 'E7: two views announced');
+  assert.equal(P.e7AnnouncedCount('وقد لخص الخلاف بقولين [[1]].'), 2, 'E7: the dual with a preposition joined');
+  assert.equal(P.e7AnnouncedCount('وهو قول المذاهب الأربعة [[1]].'), 0, 'E7: the four schools are not a count of views');
+  assert.equal(P.e7AnnouncedCount('قال: «وفي المسألة ثلاثة أقوال» [[1]].'), 0, 'E7: a quotation is the source\'s words');
+  assert.equal(P.e7AnnouncedCount('ويستدل له من وجهين [[1]].'), 0, 'E7: two ways of an argument are not two views');
+  assert.ok(P.e7ViewInsideView('وذهب فريق رابع إلى أن العلامة تكفي [[2]].', 3), 'E7: a fourth party under the third view');
+  assert.ok(!P.e7ViewInsideView('وذهب فريق رابع إلى أن العلامة تكفي [[2]].', 4), 'E7: the view\'s own number');
+  assert.ok(P.e7ViewInsideView('وقد عد هذا القول في الكتاب القول الثالث في المسألة [[2]].', 1), 'E7: a source\'s own numbering is a view number inside another view');
+  assert.ok(!P.e7ViewInsideView('وقال الكاتب: «وهذا هو القول الثالث» [[2]].', 1), 'E7: a quotation is the source\'s words');
+  assert.ok(P.e7ViewInsideView('القول الرابع: أن العلامة تكفي [[2]].', 3), 'E7: a line that opens another view');
+  for (const h of ['## سبب الخلاف', '## الترجيح', '## في دعوى الإجماع ومحل الخلاف', '## مناقشة الأدلة', '## خلاصة مواضع الاتفاق', '## من فتاوى المعاصرين']) assert.ok(P.e7KnownSection(h), 'E7: a known section');
+  for (const h of ['## شروط الصحة', '## قول رابع في المسألة', '## مسألة ملحقة', '## محل القتل عند القائلين به']) assert.ok(!P.e7KnownSection(h), 'E7: not a known section');
+  const L = ['في وصفه ثلاثة أقوال [[1]].', '## القول الأول', 'نص [[1]].', '## القول الثاني', 'نص [[2]].', '### تفصيل', 'نص [[2]].', '## سبب الخلاف', 'نص [[3]].'];
+  assert.deepEqual(P.e7NumberingAt(L.slice(0, 4), 0), { pending: true, count: 3 }, 'E7: the count waits while the views are open');
+  assert.equal(P.e7NumberingAt(L, 0).reason, 'numbering_count', 'E7: three announced, two headed');
+  assert.equal(P.e7NumberingAt(['في وصفه قولان [[1]].', ...L.slice(1)], 0).reason, '', 'E7: two announced, two headed');
+  assert.equal(P.e7NumberingAt(['في وصفه ثلاثة أقوال [[1]].', 'نص [[1]].'], 0, { complete: true }).reason, '', 'E7: no headed view, nothing to count against');
+  assert.equal(P.e7NumberingAt(L, 5).reason, '', 'E7: a heading of lower rank is a part of the view above it');
+  assert.equal(P.e7NumberingAt([...L.slice(0, 7), '## شروط الوصف', 'نص [[3]].'], 7).reason, 'numbering_heading_after', 'E7: an unknown heading after the views');
+  const onRule = I.researcherInstructions('scholar', '', '', '', {});
+  const offRule = I.researcherInstructions('scholar', '', '', '', { BRAIND2_E7: 'off' });
+  trace('E7 #8: the scholar and detailed writers are told to number views by headings only and announce no count; with BRAIND2_E7=off the instructions are as before',
+    onRule.includes(I.E7_WRITE_RULE) && I.researcherInstructions('deep', '', '', '', {}).includes(I.E7_WRITE_RULE) && !offRule.includes(I.E7_WRITE_RULE)
+    && onRule.replace('\n' + I.E7_WRITE_RULE, '') === offRule && Object.keys(I.REPAIR_GUIDANCE).filter((k) => k.startsWith('numbering_')).length === 3);
+  // Driven scholar turns: the stream, the waiting count and the repair, on and off. Each view states its ruling and its evidence (the J2 view
+  // rule), so the only fault in the draft is its numbering.
+  const spec = { ...examples.scholar, pages: [
+    'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي.',
+    'يجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة.',
+    'يعود الاختلاف في الوصف إلى بقاء العلامة أو تغيرها عند السقي.',
+  ] };
+  const offer = tier.B2_SCHOLAR_OFFER_FORM + ' بسطت لك الفرق بين الوصفين.';
+  const COUNT = 'وفي وصف موضع الفسيلة ثلاثة أقوال [[1]].';
+  const COUNT_FIXED = 'وفي وصف موضع الفسيلة خلاف [[1]].';
+  const draft = (after = '## سبب الخلاف') => [COUNT, '## القول الأول: الوصف بالحدود', cite(spec.pages[0], 1), '## القول الثاني: الوصف بالعلامة',
+    cite(spec.pages[1], 2), after, cite(spec.pages[2], 3), offer].join('\n\n');
+  const run = async (text, env) => {
+    const reasons = [];
+    const stub = replies({ research: retrieveThenOpen, write: () => text, repair: (_, call) => {
+      const asked = JSON.stringify(call.body.messages);
+      const reason = ['numbering_count', 'numbering_heading_after', 'numbering_inside_view'].find((r) => asked.includes(r)) || 'other';
+      reasons.push(reason);
+      return reason === 'numbering_count' ? COUNT_FIXED : reason === 'numbering_heading_after' ? '## سبب الخلاف' : '';
+    } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, reasons };
+  };
+  const on = await run(draft(), {});
+  const off = await run(draft(), { BRAIND2_E7: 'off' });
+  trace('E7 #8 driven: three views announced and two headed -- the count paragraph waits for the views, is repaired, and the reader gets no count; with BRAIND2_E7=off the count is delivered as before',
+    on.res.oldWrites === 0 && JSON.stringify(on.reasons) === JSON.stringify(['numbering_count']) && !on.res.text.includes('ثلاثة أقوال')
+    && on.res.text.includes('وفي وصف موضع الفسيلة خلاف') && on.res.text.indexOf('وفي وصف موضع الفسيلة خلاف') < on.res.text.indexOf('القول الأول')
+    && says(on.res.text, spec.pages[2]) && on.res.diagnostic.e7?.numbering_count === 1
+    && off.res.oldWrites === 0 && off.reasons.length === 0 && off.res.text.includes('ثلاثة أقوال') && off.res.diagnostic.e7 === undefined);
+  const COUNT_OK = draft('## شروط الوصف').replace(COUNT, 'وفي وصف موضع الفسيلة قولان [[1]].');
+  const onH = await run(COUNT_OK, {});
+  const offH = await run(COUNT_OK, { BRAIND2_E7: 'off' });
+  trace('E7 #8 driven: an unknown heading after the views is repaired into a known section, two announced and two headed pass; off, delivered as before',
+    onH.res.oldWrites === 0 && JSON.stringify(onH.reasons) === JSON.stringify(['numbering_heading_after']) && !onH.res.text.includes('شروط الوصف')
+    && onH.res.text.includes('## سبب الخلاف') && onH.res.text.includes('قولان') && offH.reasons.length === 0 && offH.res.text.includes('## شروط الوصف'));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2336,6 +2412,7 @@ async function main() {
     await k3bCollectorOnceAndMarfu();
     await e4CreditAcrossMark();
     await e6ProviderRefusalRetried();
+    await e7NumberingHolds();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
