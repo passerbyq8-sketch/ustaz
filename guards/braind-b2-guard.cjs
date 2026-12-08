@@ -645,7 +645,10 @@ RULES.P1C = async ({ BW, RP, FF }) => {
     off.direct === true && off.run.text.includes(batch1) && shown(off.run.text).startsWith('أشكر الأخ السائل') && !shown(off.run.text).includes(SPAN) && off.spanCalls.length === 0, oneLine(shown(off.run.text)).slice(0, 160));
 
   const on = await drive({ span: JSON.stringify({ from: FROM, to: TO }) });
-  ok('the block shows the stretch that answers: the record\'s own words between the two ends the reader model named', on.direct === true && shown(on.run.text) === '… ' + SPAN + '…', oneLine(shown(on.run.text)));
+  // ORDER CURE R6 (CC6), cure E3: the dotted stretch between the two ends is the tree before E3 (BRAIND2_E3=off)
+  const onD2 = await drive({ span: JSON.stringify({ from: FROM, to: TO }), env: { BRAIND2_E3: 'off' } });
+  ok('the block shows the stretch that answers: the record\'s own words between the two ends the reader model named', onD2.direct === true && shown(onD2.run.text) === '… ' + SPAN + '…', oneLine(shown(onD2.run.text)));
+  ok('cure E3: the block shows whole sentences of the record holding that stretch, with no dots on either edge', on.direct === true && shown(on.run.text).includes(SPAN) && ANSWER.includes(shown(on.run.text)) && !/^(?:\u2026|\.\.\.)|(?:\u2026|\.\.\.)$/u.test(shown(on.run.text)), oneLine(shown(on.run.text)));
   ok('...and every word of it stands in the stored answer, letter for letter', ANSWER.includes(shown(on.run.text).replace(/^… /u, '').replace(/…$/u, '')));
   ok('...the full text still rides behind its button, byte for byte what batch 1 served', on.run.text.includes(batch1.slice(batch1.indexOf('<fatwafull '))));
   ok('one added call, of the fast model, shown the question, the matter and the stored text', on.spanCalls.length === 1 && on.calls.length === 2

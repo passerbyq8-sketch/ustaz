@@ -496,6 +496,40 @@ async function e1SourcesUnderSection() {
   trace('E1 sources under their section (on/off)',true);
 }
 
+// ORDER CURE R6 (CC6), cure E3 (BRAIND2_E3): the excerpt of a stored fatwa the paragraph cites (and does not quote) is whole
+// sentences with no dots at its edges, and a sentence that holds a Prophetic wording with no collector is left out of it.
+// STAND-INS: the stored fatwa, its words and the writer's words are the guard's own.
+async function e3FatwaExcerptEdges() {
+  const said='قال النبي صلى الله عليه وسلم: «عودوا المريض وأطعموا الجائع».';
+  const S=['يحفظ أمين الدار السجل الأول في الخزانة الشرقية ويقفلها كل مساء بعد أن يراجع أوراقه ورقة ورقة.',
+    'ولا يخرج السجل من الخزانة إلا بإذن مكتوب يوقعه الناظر ويختمه بخاتم الوقف المعروف عند أهل الدار.',
+    'وإذا تلفت ورقة من أوراقه كتب الأمين بدلها نسخة مطابقة وأشهد على المطابقة رجلين من أهل الدار.',
+    'ويعرض الأمين السجل على الناظر في أول كل شهر ليقف على ما زيد فيه وما نقص منه في الشهر الماضي.',
+    'ولا يجوز للأمين أن يعير السجل لأحد خارج الدار ولو كان من أهل العلم إلا بحضور الناظر نفسه.',
+    'وإذا غاب الأمين أقام الناظر مقامه رجلا من أهل الدار يعرف الكتابة ويحفظ الأمانة حتى يرجع.'];
+  const F='ويكتب الأمين في آخر الورقة اسم من تسلمها وتاريخ تسليمها بخطه';
+  const answer=[said,...S,F+'.'].join(' ');
+  const question='أين يحفظ أمين الدار السجل الأول؟';
+  const record={...fatwa.buildFatwaRecord({id:'e3-fatwa',sourceKind:'corpus',publisher:'ابن عثيمين',scholarId:'binothaimeen',
+    authorityId:'bin_uthaymin',title:'موضع السجل',question,answer,contentMode:'written_fatwa',url:'https://binothaimeen.net/offline-e3'}),id:'e3-fatwa'};
+  const t=makeRegistry(publicServices(examples.deep,{records:[record]}));
+  const found=await t.execute('search_fatwas',{query:question,scholar:'ابن عثيمين'});
+  assert.ok(found.ok && found.hits.length===1,'e3 fixture: the stored fatwa is found');
+  const ref=(await t.execute('read_fatwa',{handle:found.hits[0].handle})).ref;
+  const run=(env)=>{
+    const c={...context(t.opened,t.proofs),env}, d=new Set();
+    const k=paragraphs.checkParagraph(cite(F,ref),c); assert.ok(k.ok,'e3 fixture: '+k.reason);
+    return [paragraphs.renderParagraph(k,c,d),paragraphs.flushSectionSources(c,d)].filter(Boolean).join('\n\n');
+  };
+  const SHORT=fatwa.BRIEF_ANSWER_HEAD;
+  const excerptOf=(s)=>{ const at=s.indexOf(SHORT+'\n'); const end=s.indexOf('\n<fatwafull ',at); return at<0||end<0?'':s.slice(at+SHORT.length+1,end); };
+  const on=excerptOf(run({})), off=excerptOf(run({BRAIND2_E3:'off'}));
+  assert.ok(off.includes('عودوا المريض') && off.endsWith('…'),'E3 off: the excerpt opened on the wording with no collector and closed on dots');
+  assert.ok(on && !on.includes('عودوا المريض') && on.startsWith(S[0].slice(0,20)) && !on.startsWith('…') && !on.endsWith('…') && /[.]$/u.test(on),
+    'E3: the excerpt opens on the next sentence that stands alone, ends on a sentence\'s own stop, and carries no dots');
+  trace('E3 fatwa excerpt: whole sentences, no dots, no uncredited Prophetic wording (on/off)',true);
+}
+
 // ORDER CURE R6 (CC6), cure E2 (BRAIND2_E2): a section's list holds ONE card per book (two pages of one book: one card listing both
 // places); the answer carries ONE head <<نص الفتوى>>; an excerpt the paragraph quotes, or whose sentence the reader has read already,
 // goes out as the full-text button alone. STAND-INS: the stored fatwa, its words and the writer's words are the guard's own.
@@ -1336,8 +1370,11 @@ async function j4BriefGeneralRulingAndExcerpt() {
   const q2VisOn = q2On.split('<fatwafull')[0];
   assert.ok(!q2VisOn.includes('المقدم:'), 'J4 removes both leading and trailing presenter turns from excerpt');
   assert.ok(q2VisOn.includes('فقد ورد في ذلك حديث ضعيف'), 'J4 begins at mufti substantive answer');
-  const q2Off = fatwa.serverOwnedBlock(q2Rec, [], { brief: true, excerpt: 'ولا بأس بصوم يوم السبت', env: { BRAIND2_J4: 'off' } });
+  // ORDER CURE R6 (CC6), cure E3: the tree before J4 is read with E3 off too (E3 keeps the speaker cut whatever J4 says)
+  const q2Off = fatwa.serverOwnedBlock(q2Rec, [], { brief: true, excerpt: 'ولا بأس بصوم يوم السبت', env: { BRAIND2_J4: 'off', BRAIND2_E3: 'off' } });
   assert.ok(q2Off.split('<fatwafull')[0].includes('المقدم: أحسن الله إليكم'), 'BRAIND2_J4=off restores pre-J4 unclosed-quote overflow into presenter');
+  const q2E3 = fatwa.serverOwnedBlock(q2Rec, [], { brief: true, excerpt: 'ولا بأس بصوم يوم السبت', env: { BRAIND2_J4: 'off' } });
+  assert.ok(!q2E3.split('<fatwafull')[0].includes('المقدم:'), 'E3: with J4 off the excerpt still holds no speaker line');
 
   // 2. Q3 shape: almosleh:30 workplace prayer room storedQuestion vetoed as directMatchFloor on general question
   const q3Gen = 'هل يجوز الجمع بين الصلاتين بسبب المطر؟';
@@ -2163,6 +2200,7 @@ async function main() {
     await sourceBoundaries();
     await e1SourcesUnderSection();
     await e2ListsAndExcerpts();
+  await e3FatwaExcerptEdges();
     await schoolPagesAndNarrationBindings();
     await fatwasAndNarrations();
     await mixedToolsOnWire();

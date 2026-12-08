@@ -984,7 +984,11 @@ function libraryPlain(markup) {
       ok('3.4d-5 the real BW2 turn: the question without its day, the judge marks 1567 a direct match, the floor refuses: no «نص الفتوى», no direct fatwa; the writer answers as before',
         !general.text.includes('نص الفتوى') && general.out.telemetry.directFatwa !== true && general.text.includes('تبيّن الفتوى'), ascii(general.text.slice(0, 80)));
       const sameQuestion = 'ما حكم الجمع بين الظهر والعصر للمسافر يوم الجمعة؟';
-      const same = await turnD(sameQuestion, R1567.title);
+      // ORDER CURE R6 (CC6), cure E3: D2's mark of the leading omission is read on the tree before E3 (BRAIND2_E3=off)
+      const e3OffEnv = Object.create(process.env);
+      e3OffEnv.BRAIND2_E3 = 'off';
+      const same = await turnD(sameQuestion, R1567.title, undefined, e3OffEnv);
+      const sameE3 = await turnD(sameQuestion, R1567.title);
       const rollbackEnv = Object.create(process.env);
       rollbackEnv.BRAIND2_D2 = 'off';
       const rollback = await turnD(sameQuestion, R1567.title, undefined, rollbackEnv);
@@ -1002,6 +1006,10 @@ function libraryPlain(markup) {
         body !== R1567.answer && R1567.answer.includes(body)
         && fold(same.text) === head + '… ' + body && fold(rollback.text) === head + body
         && expansion(same.text) === whole && expansion(rollback.text) === whole
+        && (() => { // cure E3: whole sentences of the same body, no dots on either edge, the whole fatwa behind its button
+          const shownE3 = fold(sameE3.text).startsWith(head) ? fold(sameE3.text).slice(head.length) : '';
+          return shownE3.length > 0 && body.includes(shownE3) && !/^(?:\u2026|\.\.\.)|(?:\u2026|\.\.\.)$/u.test(shownE3) && expansion(sameE3.text) === whole;
+        })()
         && same.out.telemetry.directFatwa === true && rollback.out.telemetry.directFatwa === true,
         ascii(same.text.slice(0, 80)));
       // FIX 48 item 7 (the owner's decision 8): the real record of the 2 Oct preview's answer 1, binbaz 14896, read from the local fatwa index (read only)

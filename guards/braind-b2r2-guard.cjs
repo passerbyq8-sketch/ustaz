@@ -177,7 +177,7 @@ RULES.R2B = async ({ B2, BW, FF, FX }) => {
   ok('the brief tier has no such instruction', B2.b2DirectTierRule(3, 'brief', 'ابن باز') === '' && B2.b2DirectTierRule(0, 'deep', 'ابن باز') === '');
   const src = read('lib/before-writing-v2.js');
   ok('the block is asked for in the brief shape by the tier or by the rule, at the one seat that writes it',
-    count(src, "const briefBlock = bw2BriefTier(mode) || b2RuleOn('R2B', env);") === 1 && count(src, 'brief: briefBlock') === 2 && count(src, "brief: mode !== 'deep' && mode !== 'scholar'") === 0);
+    count(src, "const briefBlock = bw2BriefTier(mode) || b2RuleOn('R2B', env);") === 1 && count(src, 'brief: briefBlock') === 4 /* ORDER CURE R6 (CC6), cure E3: the same seat rebuilds the same block, with `avoid` (2 -> 4) */ && count(src, "brief: mode !== 'deep' && mode !== 'scholar'") === 0);
 };
 
 // ---- rule R2C: the general dispute line, and the scholar's offer as the last line ----------------------------------------------------
