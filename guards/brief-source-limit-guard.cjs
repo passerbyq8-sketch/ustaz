@@ -45,7 +45,9 @@ async function main() {
   assert.ok(held.telemetry.heldOutsideReaderLimit>=1 && held.net.fetch===0,'scope hold instrumented');
   const mixed=await driveTurn({...options,rows:[row,foreign],writer:right.slice(0,-1)+' [[1]].\n\n'+wrong.slice(0,-1)+' [[1]].\n\n<suggestions>\n- ما قول الحنفية في هذا؟\n</suggestions>'});
   assert.ok(mixed.text.includes('تحت الصدر')&&!mixed.text.includes('الحنفية')&&!mixed.text.includes('offline.invalid/other'),'delivered answer and cards remain scoped');
-  const off = await driveTurn({...options,env:{BRAIND2_D1:'off'},rows:[row],writer:wrong.slice(0,-1)+' [[1]].'});
+  // ORDER CURE R6 (CC6): the release decision before D1 is read with E5 off too -- E5 (#17) cuts another school's clause in a one-school
+  // brief whatever D1 says, so with E5 on the old release of that clause cannot be seen
+  const off = await driveTurn({...options,env:{BRAIND2_D1:'off',BRAIND2_E5:'off'},rows:[row],writer:wrong.slice(0,-1)+' [[1]].'});
   assert.ok(off.text.includes('الحنفية') && off.rows[0].text.includes(right),'disabled rule preserves mixed evidence and the old release decision');
   console.log('PASS brief source limit: source provenance, scopes, release, suggestions, fallback, flag and tiers');
 }
