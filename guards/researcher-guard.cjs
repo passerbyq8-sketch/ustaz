@@ -2221,6 +2221,87 @@ async function k4cBriefSliceSameQuestion() {
   trace('K4C brief slice: the stored fatwa whose own question is the reader\'s is given whatever its step (on/off)', true);
 }
 
+// ORDER CURE R6 (CC6), cure E6 (#19): A REFUSED CALL IS RECORDED, AND THE RESEARCHER'S IS TRIED ONCE MORE. STAND-IN PROVIDER: the
+// researcher's own stream call (lib/free-brain/loop.js callProviderStream over lib/provider-call.js providerFetch) runs against a
+// stubbed fetch. Its first research call is refused (429 rate_limit_error with retry-after 1, or 400 invalid_request_error); every
+// other call answers the scripted replies as an SSE stream. No network. MEASURED (8 Dec, DG6-Q12 / DG6-SIB-TAQSIT / DG6-SIB-DEEP):
+// refused research calls were never tried again and the diagnostic document kept only `research_failure`.
+async function e6ProviderRefusalRetried() {
+  const LOOP = await load('free-brain/loop.js');
+  const PC = await load('provider-call.js');
+  const NC = await load('bw2-narration-context.js');
+  assert.ok(NC.ruleE6On({}) && !NC.ruleE6On({ BRAIND2_E6: 'off' }) && !NC.ruleE6On({ BRAIND2_E6: ' OFF ' }), 'E6 is on by default, off by BRAIND2_E6=off');
+  const H = (value) => ({ get: (k) => (String(k).toLowerCase() === 'retry-after' ? value : null) });
+  assert.equal(PC.providerRetryAfterMs(H('3')), 3000, 'E6: retry-after in seconds');
+  assert.equal(PC.providerRetryAfterMs(H('0.2')), PC.PROVIDER_RETRY_PAUSE_MS, 'E6: never less than the pause of before');
+  assert.equal(PC.providerRetryAfterMs(H('60')), PC.PROVIDER_RETRY_AFTER_CEILING_MS, 'E6: never more than the ceiling');
+  assert.equal(PC.providerRetryAfterMs(H(null)), PC.PROVIDER_RETRY_PAUSE_MS, 'E6: no retry-after, the pause of before');
+  assert.equal(PC.providerRetryAfterMs(H(new Date(1002500).toUTCString()), { now: () => 1000000 }), 2000, 'E6: retry-after as a date');
+  const spec = examples.deep;
+  const lines = spec.pages.map((s, i) => cite(s, i + 1));
+  const outside = globalThis.fetch;
+  const run = async ({ refuse = 0, env = {}, writerFails = false }) => {
+    const stub = replies({ research: retrieveThenOpen, write: () => lines.join('\n\n') });
+    const attempts = [];
+    let phaseNow = '';
+    let refused = false;
+    const sse = (reply) => {
+      let out = 'data: ' + JSON.stringify({ type: 'message_start', message: { usage: { input_tokens: 13 } } }) + '\n\n';
+      reply.content.forEach((block, index) => {
+        if (block.type === 'tool_use') {
+          out += 'data: ' + JSON.stringify({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: block.id, name: block.name, input: {} } }) + '\n\n'
+            + 'data: ' + JSON.stringify({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(block.input) } }) + '\n\n';
+        } else {
+          out += 'data: ' + JSON.stringify({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } }) + '\n\n'
+            + 'data: ' + JSON.stringify({ type: 'content_block_delta', index, delta: { type: 'text_delta', text: block.text } }) + '\n\n';
+        }
+        out += 'data: ' + JSON.stringify({ type: 'content_block_stop', index }) + '\n\n';
+      });
+      out += 'data: ' + JSON.stringify({ type: 'message_delta', delta: { stop_reason: reply.stop_reason }, usage: { output_tokens: 5 } }) + '\n\n' + 'data: {"type":"message_stop"}\n\n';
+      let done = false;
+      return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, text: async () => '',
+        body: { getReader: () => ({ read: async () => { if (done) return { done: true, value: undefined }; done = true; return { done: false, value: new TextEncoder().encode(out) }; } }), cancel: async () => {} } };
+    };
+    globalThis.fetch = async (url, init) => {
+      attempts.push(phaseNow);
+      if (refuse && phaseNow === 'research' && !refused) {
+        refused = true;
+        const type = refuse === 429 ? 'rate_limit_error' : 'invalid_request_error';
+        return { ok: false, status: refuse, headers: H('1'), text: async () => JSON.stringify({ type: 'error', error: { type, message: 'the request said: ' + String(init.body).slice(0, 80) } }) };
+      }
+      return sse(await stub.provider({ phase: phaseNow, body: JSON.parse(init.body), onText: null }));
+    };
+    const provider = async (o) => { phaseNow = o.phase; return LOOP.callProviderStream(o); };
+    const writerFailure = async () => { throw PC.providerError('upstream 400', { status: 400, providerType: 'invalid_request_error' }); };
+    try {
+      const began = Date.now();
+      const res = await drive({ mode: 'deep', spec, provider, extraDeps: { extraEnv: env, ...(writerFails ? { callWriter: writerFailure } : {}) } });
+      return { res, attempts, ms: Date.now() - began };
+    } finally { globalThis.fetch = outside; }
+  };
+  const on = await run({ refuse: 429 });
+  const first = on.res.diagnostic.modelCalls[0];
+  trace('E6 #19: a research call refused with 429 waits the provider\'s retry-after and is tried once more; the turn is the researcher\'s',
+    on.res.oldWrites === 0 && on.attempts[0] === 'research' && on.attempts[1] === 'research' && on.res.diagnostic.fallbackReason === ''
+    && JSON.stringify(first.retried) === JSON.stringify({ status: 429, type: 'rate_limit_error', waitMs: 1000 }) && first.status === undefined
+    && says(on.res.text, spec.pages[0]) && on.ms >= 1000);
+  const off = await run({ refuse: 429, env: { BRAIND2_E6: 'off' } });
+  const offFirst = off.res.diagnostic.modelCalls[0];
+  trace('E6 #19: with BRAIND2_E6=off the refused research call is not tried again, the turn falls back, and the call carries no status (as before)',
+    off.res.oldWrites === 1 && off.attempts.filter((p) => p === 'research').length === 1 && off.res.diagnostic.fallbackReason === 'research_failure'
+    && offFirst.retried === undefined && offFirst.status === undefined && offFirst.type === undefined);
+  const refused = await run({ refuse: 400, writerFails: true });
+  const refusedFirst = refused.res.diagnostic.modelCalls[0];
+  trace('E6 #19: a 400 is not tried again (ORDER A2 item 8); its status and closed error word stand on the call, never its message; the brief writer\'s refusal stands in the diagnostic document',
+    refused.attempts.filter((p) => p === 'research').length === 1 && refused.res.diagnostic.fallbackReason === 'research_failure'
+    && refusedFirst.status === 400 && refusedFirst.type === 'invalid_request_error' && refusedFirst.retried === undefined
+    && !JSON.stringify(refused.res.ending).includes('the request said')
+    && JSON.stringify(refused.res.ending.providerFailures) === JSON.stringify(['writer:400:invalid_request_error']));
+  const refusedOff = await run({ refuse: 400, writerFails: true, env: { BRAIND2_E6: 'off' } });
+  trace('E6 #19: with BRAIND2_E6=off neither status is in the diagnostic document (as before)',
+    refusedOff.res.diagnostic.modelCalls[0].status === undefined && refusedOff.res.ending.providerFailures === undefined);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2254,6 +2335,7 @@ async function main() {
     await k4bBriefSliceDistinctSources();
     await k3bCollectorOnceAndMarfu();
     await e4CreditAcrossMark();
+    await e6ProviderRefusalRetried();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
