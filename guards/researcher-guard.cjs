@@ -2378,6 +2378,84 @@ async function e7NumberingHolds() {
     && onH.res.text.includes('## سبب الخلاف') && onH.res.text.includes('قولان') && offH.reasons.length === 0 && offH.res.text.includes('## شروط الوصف'));
 }
 
+// ORDER CURE R6 (CC6), cure E8 (#10, #13): SEAMS AND REPEATED CONTENT. The seam never reaches across a heading and is asked, with the
+// paragraph's own heading, when a paragraph that now opens its section opens on a connective; a sentence of a paragraph that a repair or
+// the seam wrote, which repeats an earlier paragraph, is taken out before it is shown; the writer quotes a source sentence once.
+// MEASURED (8 Dec, cc6/d2-live.cjs over the live researcher captures): of 31 paragraphs that open in the middle, 26 came after the draft,
+// nearly all written by a repair or the seam and standing first under a heading.
+async function e8SeamsAndRepeats() {
+  const I = await load('researcher/instructions.js');
+  const NC = await load('bw2-narration-context.js');
+  const P = paragraphs;
+  assert.ok(NC.ruleE8On({}) && !NC.ruleE8On({ BRAIND2_E8: 'off' }), 'E8 is on by default, off by BRAIND2_E8=off');
+  assert.ok(P.e8OpensWithConnective('فذهب الكتبة إلى الوصف بالحدود [[1]].'), 'E8: the conjunction joined to the first word');
+  assert.ok(P.e8OpensWithConnective('ووجه الجمع عنده أن العلامة تبقى [[1]].'), 'E8: the conjunction before a word that itself begins with it');
+  assert.ok(P.e8OpensWithConnective('ثم ذكر الكاتب الوصف [[1]].'), 'E8: a connective word');
+  assert.ok(!P.e8OpensWithConnective('ذهب الكتبة إلى الوصف بالحدود [[1]].') && !P.e8OpensWithConnective('في المسألة خلاف [[1]].'), 'E8: a paragraph that stands on its own');
+  const A = 'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي [[1]].';
+  const B = 'يجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة [[2]].';
+  assert.equal(P.e8WithoutRepeats(A + ' ' + B, [A]), B, 'E8 #13: the sentence said already goes, the new one stays');
+  assert.equal(P.e8WithoutRepeats(B, [A]), B, 'E8 #13: nothing repeated, nothing taken');
+  assert.equal(P.e8WithoutRepeats(A, [A]), '', 'E8 #13: a paragraph that only repeats is left with nothing');
+  const quoted = 'وقال الكاتب: «يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي. ويجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة» [[1]].';
+  assert.equal(P.e8WithoutRepeats(quoted, [A]), quoted, 'E8 #13: a quotation is one sentence, and most of it is new');
+  const onRule = I.researcherInstructions('scholar', '', '', '', {});
+  const offRule = I.researcherInstructions('scholar', '', '', '', { BRAIND2_E8: 'off' });
+  trace('E8 #13: the writers are told to quote a source sentence once; with BRAIND2_E8=off the instructions are as before',
+    onRule.includes(I.E8_WRITE_RULE) && I.researcherInstructions('deep', '', '', '', {}).includes(I.E8_WRITE_RULE)
+    && !offRule.includes(I.E8_WRITE_RULE) && onRule.replace('\n' + I.E8_WRITE_RULE, '') === offRule
+    && I.seamJoinRequest({ question: 'q', paragraphsToJoin: ['p'] }) === I.seamJoinRequest({ question: 'q', paragraphsToJoin: ['p'], opensSection: false })
+    && I.seamJoinRequest({ question: 'q', paragraphsToJoin: ['p'], opensSection: true }).includes(I.E8_SEAM_OPENS_SECTION));
+  // Driven scholar turns, on and off. Each view states its ruling and its evidence (the J2 view rule).
+  const spec = { ...examples.scholar, pages: [
+    'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي.',
+    'يجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة.',
+    'يعود الاختلاف في الوصف إلى بقاء العلامة أو تغيرها عند السقي.',
+  ] };
+  const offer = tier.B2_SCHOLAR_OFFER_FORM + ' بسطت لك الفرق بين الوصفين.';
+  const run = async (draft, repair, env) => {
+    const seams = [];
+    const stub = replies({ research: retrieveThenOpen, write: () => draft.join('\n\n'), repair: (_, call) => repair(JSON.stringify(call.body.messages)),
+      seam: (_, call) => {
+        const asked = JSON.stringify(call.body.messages);
+        const opens = asked.includes(I.E8_SEAM_OPENS_SECTION);
+        seams.push({ opens, underView2: asked.includes('القول الثاني') });
+        return opens && asked.includes('ويجب وصف موضع الغرس') ? cite(spec.pages[1], 2) : '';
+      } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, seams };
+  };
+  // #10: the first body under the second view fails and is omitted; the next one now opens the section on the conjunction.
+  const CONN = 'ويجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة [[2]].';
+  const D10 = [cite(spec.pages[2], 3), '## القول الأول: الوصف بالحدود', cite(spec.pages[0], 1), '## القول الثاني: الوصف بالعلامة', cite(spec.bad, 77), CONN, offer];
+  const on = await run(D10, () => '', {});
+  const off = await run(D10, () => '', { BRAIND2_E8: 'off' });
+  trace('E8 #10 driven: after the omission the paragraph that opens the second view on the conjunction is given to the seam with its own heading, told it opens its section, and stands on its own; with BRAIND2_E8=off the seam reads it after the first view and it is delivered on the conjunction',
+    on.res.oldWrites === 0 && on.seams.length === 1 && on.seams[0].opens && on.seams[0].underView2 && on.res.diagnostic.e8?.sectionSeams === 1
+    && !on.res.text.includes('ويجب وصف') && on.res.text.includes('يجب وصف موضع الغرس') && !says(on.res.text, spec.bad)
+    && off.res.oldWrites === 0 && off.seams.every((x) => !x.opens) && off.res.text.includes('ويجب وصف') && off.res.diagnostic.e8 === undefined);
+  // #13: a repaired paragraph quotes its neighbour again.
+  const D13 = [cite(spec.pages[0], 1), cite(spec.bad, 77), cite(spec.pages[2], 3), offer];
+  const fix = () => cite(spec.pages[0], 1) + ' ' + cite(spec.pages[1], 2);
+  const on13 = await run(D13, fix, {});
+  const off13 = await run(D13, fix, { BRAIND2_E8: 'off' });
+  const times = (t) => t.split('بحدي البستان').length - 1;
+  trace('E8 #13 driven: the repaired paragraph\'s sentence that the paragraph before it already gives is taken out and its new sentence stays; off, the reader reads it twice',
+    on13.res.oldWrites === 0 && times(on13.res.text) === 1 && says(on13.res.text, spec.pages[1]) && on13.res.diagnostic.e8?.repeatTrimmed === 1
+    && off13.res.oldWrites === 0 && times(off13.res.text) === 2);
+  // #9 after an omission: a paragraph that ends in a colon, with what it announced omitted and a heading after it.
+  assert.ok(paragraphs.e8EndsAsLeadIn('ذكر أدلة كثيرة، ومنها: [[4]]') && !paragraphs.e8EndsAsLeadIn('قال: «نعم».'), 'E8 #9: a paragraph that ends in a colon announces what follows');
+  assert.equal(paragraphs.e8WithoutLeadIn('قال: «الأدلة كثيرة»، وعد منها: [[4]]'), 'قال: «الأدلة كثيرة» [[4]].', 'E8 #9: the announcing clause is cut and its mark stays');
+  assert.equal(paragraphs.e8WithoutLeadIn('ومن أدلته:'), '', 'E8 #9: nothing is left of a bare lead-in');
+  const LEAD = 'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي [[1]]، ومن أدلة هذا القول:';
+  const D9 = [cite(spec.pages[2], 3), '## القول الأول: الوصف بالحدود', LEAD, cite(spec.bad, 77), '## القول الثاني: الوصف بالعلامة', cite(spec.pages[1], 2), offer];
+  const on9 = await run(D9, () => '', {});
+  const off9 = await run(D9, () => '', { BRAIND2_E8: 'off' });
+  trace('E8 #9 driven: what the paragraph ending in a colon announced is omitted and a heading follows: its announcing clause is taken out and the ruling it gives stays; off, the reader reads the colon with nothing after it',
+    on9.res.oldWrites === 0 && !on9.res.text.includes('ومن أدلة هذا القول') && on9.res.text.includes('لا تتغير عند السقي') && on9.res.diagnostic.e8?.leadInTrimmed === 1
+    && !says(on9.res.text, spec.bad) && off9.res.oldWrites === 0 && off9.res.text.includes('ومن أدلة هذا القول:'));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2413,6 +2491,7 @@ async function main() {
     await e4CreditAcrossMark();
     await e6ProviderRefusalRetried();
     await e7NumberingHolds();
+    await e8SeamsAndRepeats();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
