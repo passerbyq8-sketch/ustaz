@@ -496,6 +496,72 @@ async function e1SourcesUnderSection() {
   trace('E1 sources under their section (on/off)',true);
 }
 
+// ORDER CURE R6 (CC6), cure E2 (BRAIND2_E2): a section's list holds ONE card per book (two pages of one book: one card listing both
+// places); the answer carries ONE head <<نص الفتوى>>; an excerpt the paragraph quotes, or whose sentence the reader has read already,
+// goes out as the full-text button alone. STAND-INS: the stored fatwa, its words and the writer's words are the guard's own.
+async function e2ListsAndExcerpts() {
+  // (a) two pages of one book cited in one section: one card, both places
+  {
+    const spec=examples.deep, tools=makeRegistry(publicServices(spec));
+    const search=await tools.execute('search_library',{query:spec.question});
+    const p=await tools.execute('read_page',{handle:search.hits[0].handle});
+    const q=await tools.execute('read_page',{handle:p.handle,direction:'next'});
+    const quote=(page,ref)=>'قال الكاتب: «'+page.slice(0,-1)+'» [['+ref+']].';
+    const run=(env)=>{
+      const c={...context(tools.opened,tools.proofs),env}, d=new Set();
+      const parts=[quote(spec.pages[0],p.ref),quote(spec.pages[1],q.ref)].map(raw=>{const k=paragraphs.checkParagraph(raw,c); assert.ok(k.ok,'e2 book fixture: '+k.reason); return paragraphs.renderParagraph(k,c,d);});
+      return [...parts,paragraphs.flushSectionSources(c,d)].join('\n\n');
+    };
+    const on=run({}), off=run({BRAIND2_E2:'off'});
+    const cards=(s)=>(s.match(/<book /gu)||[]).length;
+    assert.ok(cards(off)===2 && cards(on)===1,'E2: two pages of one book in one section are one card (off: two) -- '+cards(on)+'/'+cards(off));
+    const packed=on.match(/<book\b[^>]*\bmatn="([^"]+)"/u), matn=packed?Buffer.from(packed[1],'base64').toString('utf8'):'';
+    assert.ok(matn.includes(spec.pages[0].slice(0,30)) && matn.includes(spec.pages[1].slice(0,30)),'E2: the one card carries both passages');
+    trace('E2 one card per book in a section list (on/off)',true);
+  }
+  // (b) one head per answer; (c) the quoted excerpt and (d) the read excerpt go out as the button alone
+  {
+    const S=['يحفظ أمين الدار السجل الأول في الخزانة الشرقية ويقفلها كل مساء بعد أن يراجع أوراقه ورقة ورقة',
+      'ولا يخرج السجل من الخزانة إلا بإذن مكتوب يوقعه الناظر ويختمه بخاتم الوقف المعروف عند أهل الدار',
+      'وإذا تلفت ورقة من أوراقه كتب الأمين بدلها نسخة مطابقة وأشهد على المطابقة رجلين من أهل الدار',
+      'ويعرض الأمين السجل على الناظر في أول كل شهر ليقف على ما زيد فيه وما نقص منه في الشهر الماضي',
+      'ولا يجوز للأمين أن يعير السجل لأحد خارج الدار ولو كان من أهل العلم إلا بحضور الناظر نفسه',
+      'وإذا غاب الأمين أقام الناظر مقامه رجلا من أهل الدار يعرف الكتابة ويحفظ الأمانة حتى يرجع',
+      'ويجدد الأمين قفل الخزانة إذا ضاع مفتاحه ويكتب ذلك في آخر السجل مع اسم من صنع القفل الجديد'];
+    const F='ويكتب الأمين في آخر الورقة اسم من تسلمها وتاريخ تسليمها بخطه';
+    const answer=[...S,F].join('. ')+'.';
+    assert.ok(answer.length>fatwa.BRIEF_FATWA_MAX+60,'e2 fixture: the answer is longer than the excerpt budget');
+    const question='أين يحفظ أمين الدار السجل الأول؟';
+    const records=[0,1].map(i=>({...fatwa.buildFatwaRecord({id:'e2-fatwa-'+i,sourceKind:'corpus',publisher:'ابن عثيمين',scholarId:'binothaimeen',
+      authorityId:'bin_uthaymin',title:'موضع السجل '+i,question,answer,contentMode:'written_fatwa',url:'https://binothaimeen.net/offline-e2-'+i}),id:'e2-fatwa-'+i}));
+    const t=makeRegistry(publicServices(examples.deep,{records}));
+    const found=await t.execute('search_fatwas',{query:question,scholar:'ابن عثيمين'});
+    assert.ok(found.ok && found.hits.length===2,'e2 fixture: two stored fatwas found');
+    const refs=[];
+    for (const h of found.hits) refs.push((await t.execute('read_fatwa',{handle:h.handle})).ref);
+    const run=(env,raws)=>{
+      const c={...context(t.opened,t.proofs),env}, d=new Set();
+      const parts=raws.map(raw=>{const k=paragraphs.checkParagraph(raw,c); assert.ok(k.ok,'e2 fatwa fixture: '+k.reason); return paragraphs.renderParagraph(k,c,d);});
+      return [...parts,paragraphs.flushSectionSources(c,d)].filter(Boolean).join('\n\n');
+    };
+    const HEAD='## '+fatwa.HEADING_TEXT, SHORT=fatwa.BRIEF_ANSWER_HEAD;
+    const count=(s,piece)=>s.split(piece).length-1;
+    const two=[cite(F,refs[0]),cite(F,refs[1])];
+    const on=run({},two), off=run({BRAIND2_E2:'off'},two);
+    assert.ok(count(off,HEAD)===2 && count(on,HEAD)===1 && count(on,SHORT)===2 && on.indexOf(HEAD)<on.indexOf(SHORT),
+      'E2: two excerpts in one answer -- one head, on the first; both excerpts stand (off: two heads) -- '+count(on,HEAD)+'/'+count(off,HEAD));
+    trace('E2 one fatwa head per answer (on/off)',true);
+    const quoted=['قال ابن عثيمين: «'+S[0]+'» [['+refs[0]+']].'];
+    const qOn=run({},quoted), qOff=run({BRAIND2_E2:'off'},quoted);
+    assert.ok(qOff.includes(SHORT) && !qOn.includes(SHORT) && qOn.includes('<fatwafull ') && qOn.includes('https://binothaimeen.net/offline-e2-'),
+      'E2: the paragraph quotes the stretch -- the full-text button and the source alone (off: the excerpt repeats the quotation)');
+    const read=[cite(S[0],refs[0])];
+    const rOn=run({},read), rOff=run({BRAIND2_E2:'off'},read);
+    assert.ok(rOff.includes(SHORT) && !rOn.includes(SHORT) && rOn.includes('<fatwafull '),'E2: the excerpt opens on a sentence the reader has read -- the button alone (off: the excerpt)');
+    trace('E2 the quoted or read excerpt goes out as the button alone (on/off)',true);
+  }
+}
+
 async function schoolPagesAndNarrationBindings() {
   const qual='تذكر هيئة السجل عند تسليمه إلى صاحب الدار';
   const other='يؤرخ أمين السجل آخر ورقة عند تسلمها';
@@ -2096,6 +2162,7 @@ async function main() {
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     await sourceBoundaries();
     await e1SourcesUnderSection();
+    await e2ListsAndExcerpts();
     await schoolPagesAndNarrationBindings();
     await fatwasAndNarrations();
     await mixedToolsOnWire();

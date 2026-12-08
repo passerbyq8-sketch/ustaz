@@ -255,6 +255,45 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
   const headingE1 = await drive(U, PAGE_TEXT + ' [[1]].\n## المذهب الحنبلي\n' + BOOK_TEXT + ' [[1]].', [PAGE], true, true);
   ok('2E1d (E1) a heading is never marked, and no card stands between the units and the heading',
     !/##[^\n]*—/u.test(headingE1.text) && headingE1.text.indexOf('<source') > headingE1.text.lastIndexOf('##'), ascii(headingE1.text));
+  // ORDER CURE R6 (CC6), cure E2 (BRAIND2_E2): ONE CARD PER BOOK IN THE BRIEF ANSWER'S LIST. Two pages of one book are one card
+  // listing both places; two editions of one work carrying the same stretch are one card (the first cited), carrying two stretches
+  // the two cards stand together; parts of one work (<< - X>>) stay two books. The list is composed by lib/free-brain/loop.js
+  // composeSourceList (read here directly), and the releaser hands it the list with BRAIND2_E2 on. STAND-INS: the rows and their
+  // words are the guard's own.
+  {
+    const LOOP = await esm('lib/free-brain/loop.js');
+    const bookTag = (row) => ({ tag: '<book book="' + row.recordId + '" ref="' + String(row.locator || '') + '">' + row.bookTitle + '</book>' });
+    const cardsE2 = { ...cards, buildBookTag: bookTag };
+    const driveE2 = async (writer, rows, useE2) => {
+      const out = [];
+      const rel = U.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: cardsE2, useE1: true, useE2 });
+      rel.push(writer + '\n');
+      const sum = await rel.end();
+      return { text: out.join(''), sum };
+    };
+    const listOf = (rows) => LOOP.composeSourceList(rows.map((row) => ({ tag: row.kind === 'lib_book' ? bookTag(row).tag : '<source url="' + row.url + '">x</source>', row })), bookTag);
+    const SECOND_TEXT = 'وقال أهل التفسير إن النهي في الآية عام في كل حكم لا يقوم عليه دليل من الكتاب والسنة.';
+    const page20 = { ...BOOK, ref: 2, locator: 'ج1 . ص20', locatorSpan: { volume: '1', pageStart: '20', pageEnd: '20' } };
+    const page47 = { ...BOOK, ref: 3, recordId: 'FC-000100:0007', locator: 'ج1 . ص47', locatorSpan: { volume: '1', pageStart: '47', pageEnd: '47' }, text: SECOND_TEXT, passage: SECOND_TEXT };
+    const pages = listOf([page20, PAGE, page47]);
+    ok('2E2a (E2) two pages of one book in one list: ONE card where the book was first cited, listing both places; a book cited once keeps its own card byte for byte',
+      pages.length === 2 && pages[0].startsWith('<book ') && pages[0].includes('20') && pages[0].includes('47') && pages[1].startsWith('<source ')
+      && JSON.stringify(listOf([page20, PAGE])) === JSON.stringify([bookTag(page20).tag, '<source url="' + PAGE.url + '">x</source>']), ascii(pages.join('|')));
+    const WORK = 'كتاب المثال في الأحكام';
+    const edition = (ref, tail, id, text) => ({ ref, kind: 'lib_book', title: WORK + tail, bookTitle: WORK + tail, author: 'مؤلف المثال', recordId: id, locator: 'ج1 . ص' + (10 + ref), text, passage: text });
+    const one = listOf([edition(2, ' ت فلان', 'FC-009001:1', BOOK_TEXT), PAGE, edition(3, ' ط الثانية', 'FC-009002:1', BOOK_TEXT)]);
+    ok('2E2b (E2) two editions of one work carrying the same stretch: the first cited edition\'s card alone',
+      one.length === 2 && one[0].includes('FC-009001:1') && !one.join('').includes('FC-009002:1'), ascii(one.join('|')));
+    const twoStretches = [edition(2, ' ت فلان', 'FC-009001:1', BOOK_TEXT), PAGE, edition(3, ' ط الثانية', 'FC-009002:1', SECOND_TEXT)];
+    const eds2 = BOOK_TEXT + ' [[2]].\n' + PAGE_TEXT.replace(/\.$/u, '') + ' [[1]].\n' + SECOND_TEXT.replace(/\.$/u, '') + ' [[3]].';
+    const twoOn = await driveE2(eds2, twoStretches, true);
+    const twoOff = await driveE2(eds2, twoStretches, false);
+    const order = (r) => [...r.text.matchAll(/<(book|source)\b/gu)].map((m) => m[1]).join(',');
+    ok('2E2c (E2) two editions carrying two stretches, through the releaser: both cards, standing together (BRAIND2_E2 off: the page card between them)',
+      order(twoOn) === 'book,book,source' && order(twoOff) === 'book,source,book' && twoOn.sum.cardsSent === 3, order(twoOn) + ' | ' + order(twoOff));
+    const parts = listOf([edition(2, ' - الأول', 'FC-009003:1', BOOK_TEXT), edition(3, ' - الثاني', 'FC-009004:1', BOOK_TEXT)]);
+    ok('2E2d (E2) two parts of one work (<< - X>>) are two books: two cards', parts.length === 2, ascii(parts.join('|')));
+  }
 
   // ── 3. one rule for the emitter and the mark ──
   ok('3a cardBindableRow reads the page and book kinds and nothing else',
