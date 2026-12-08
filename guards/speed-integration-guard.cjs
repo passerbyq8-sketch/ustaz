@@ -15,6 +15,8 @@
 //      frames, the first answer text removes the bar, and no status frame arrives after it
 //   I2 the same answer: every card appears in place while streaming, and after completion the text and
 //      letters on screen are the accumulated deltas, cards in the same positions (DOM unchanged)
+//      (ORDER CURE R6 (CC6), cure E1: I2 runs with BRAIND2_E1=off, the place before the owner's option A;
+//      I2-E1 is the same answer with E1 on: the cards under the whole answer, after its last unit)
 //   I3 an empty table (the judge keeps no row), with BW2_CONTINUE=off: the not-covered sentence and one
 //      live-offer button; pressing it sends the same question with liveSearch: true, and the handler routes
 //      that request to the free-brain path with its first round forced to search_sources. By default (I3f,
@@ -114,7 +116,8 @@ async function makeServer(root) {
     'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG',
     'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
-    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE'];
+    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE',
+    'BRAIND2_E1']; // ORDER CURE R6 (CC6), cure E1: reset between scenarios (sourced runs with it off, sourcedE1 with the default)
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -251,6 +254,17 @@ async function clientMain(html, only) {
       return { steps, finalHtml: ans.innerHTML, finalText: ans.textContent, lastDeltaHtml: last ? last.html : null,
         storedContent: assistant ? assistant.content : null, server: r.meta };
     },
+    // ORDER CURE R6 (CC6), cure E1: the same answer with the owner's option A (the cards under the whole answer)
+    async I2E1(c) {
+      const st = await c.ask(Q_MASAH);
+      const r = await serve('sourcedE1', c.requests.at(-1));
+      const steps = await replay(c, st, r.writes);
+      const ans = c.answer();
+      const last = steps.filter((s) => s.frame && deltaText(s.frame) !== null).at(-1);
+      const assistant = stored(c).filter((m) => m && m.role === 'assistant').at(-1);
+      return { steps, finalHtml: ans.innerHTML, finalText: ans.textContent, lastDeltaHtml: last ? last.html : null,
+        storedContent: assistant ? assistant.content : null, server: r.meta };
+    },
     async I3(c) {
       const st = await c.ask(Q_MASAH);
       const r = await serve('empty', c.requests.at(-1));
@@ -316,7 +330,11 @@ function runClient(html, only, server, scenarios) {
 }
 
 const SCENARIOS = () => ({
-  sourced: { server: { records: [REC_1, REC_2], writer: WRITER_SOURCED } },
+  // ORDER CURE R6 (CC6), cure E1 (option A, 8 December): I2 pins each card under the unit that cited it, the place before the
+  // owner's option A; it runs with BRAIND2_E1=off, the tree before E1. sourcedE1 (I2-E1) pins the new place: the cards under the
+  // whole answer, after its last unit.
+  sourced: { server: { records: [REC_1, REC_2], writer: WRITER_SOURCED, env: { BRAIND2_E1: 'off' } } },
+  sourcedE1: { server: { records: [REC_1, REC_2], writer: WRITER_SOURCED } },
   // The offer's chain (I3a-I3e) is what a reader gets with BW2_CONTINUE=off; by default (I3f) the same empty
   // table goes on to today's path by itself and no offer is made (SPEED PIPES fix 3).
   empty: { server: { records: [], judgeKeep: false, writer: WRITER_SOURCED, env: { BW2_CONTINUE: 'off' } } },
@@ -406,6 +424,45 @@ async function main(args) {
           !!d && prose.length === 2 && prose.every((t) => d.finalText.includes(t.trim()))
           && d.finalText.indexOf(prose[0].trim()) < d.finalText.indexOf(prose[1].trim()));
       }
+    }
+
+    // ---------------------------------------------------------------- I2-E1 (ORDER CURE R6 (CC6), cure E1, option A)
+    if (!only || only === 'I2E1') {
+      const r = byId('I2E1');
+      const d = r && r.ok ? r.data : null;
+      const seen = (scenarios.sourcedE1.seen || [])[0];
+      const s = seen && seen.result;
+      const frames = s ? framesOf(s.writes) : [];
+      const deltas = frames.map(deltaText).filter((t) => t !== null);
+      const joined = deltas.join('');
+      const proseAt = deltas.map((t, i) => (t.includes('<source') ? -1 : i)).filter((i) => i >= 0);
+      const cardAt = deltas.map((t, i) => (t.includes('<source') ? i : -1)).filter((i) => i >= 0);
+      const lastProse = Math.max(-1, ...proseAt);
+      const cardsText = cardAt.map((i) => deltas[i]).join('');
+      const fb = s && s.logOf('[free-brain]');
+      const tag = (url) => new RegExp('<source [^>]*url="' + url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>[^<]*</source>');
+      ok('I2-E1 precondition: the server sent both prose units, then the two whole page cards under the whole answer, in the order of first citation',
+        !!s && !s.crashed && !!fb && fb.bw2 === true && joined.includes(RULING) && joined.includes(TERM) && joined.indexOf(RULING) < joined.indexOf(TERM)
+        && cardAt.length >= 1 && cardAt.every((i) => i > lastProse) && tag(URL_1).test(cardsText) && tag(URL_2).test(cardsText)
+        && cardsText.indexOf(URL_1) < cardsText.indexOf(URL_2), ascii(JSON.stringify(deltas)));
+      const afterSecondProse = d ? d.steps.find((st) => (deltaText(st.frame) || '').includes(TERM)) : null;
+      ok('I2-E1a while the units stream, no card stands between or under them',
+        !!afterSecondProse && afterSecondProse.html.indexOf('href="' + URL_1 + '"') === -1 && afterSecondProse.html.indexOf('href="' + URL_2 + '"') === -1);
+      const cardSteps = d ? d.steps.filter((st) => /<source /.test(deltaText(st.frame) || '')) : [];
+      ok('I2-E1b each card appears the moment its delta arrives, after both units',
+        cardSteps.length === cardAt.length && cardSteps.length > 0 && cardSteps.every((st) => {
+          const urls = [URL_1, URL_2].filter((u) => (deltaText(st.frame) || '').includes(u));
+          return urls.length > 0 && urls.every((u) => st.html.indexOf('href="' + u + '"') > st.html.indexOf(TERM) && st.html.indexOf(TERM) > st.html.indexOf(RULING));
+        }), d && ascii(JSON.stringify(cardSteps.map((st) => st.text))));
+      ok('I2-E1c after completion the answer DOM is the streamed DOM: same letters, same cards, same positions',
+        !!d && d.lastDeltaHtml !== null && d.finalHtml === d.lastDeltaHtml,
+        d && ascii(JSON.stringify({ streamedSha: sha(d.lastDeltaHtml), finalSha: sha(d.finalHtml) })));
+      ok('I2-E1d the stored answer is exactly the accumulated deltas, byte for byte',
+        !!d && d.storedContent === joined, ascii(JSON.stringify({ stored: d && d.storedContent && sha(d.storedContent), deltas: sha(joined) })));
+      const prose = proseAt.map((i) => deltas[i]).filter((t) => t.trim());
+      ok('I2-E1e every letter of every prose delta is on screen, in order',
+        !!d && prose.length >= 2 && prose.every((t) => d.finalText.includes(t.trim()))
+        && prose.every((t, i) => i === 0 || d.finalText.indexOf(prose[i - 1].trim()) < d.finalText.indexOf(t.trim())));
     }
 
     // ---------------------------------------------------------------- I3
