@@ -2456,6 +2456,85 @@ async function e8SeamsAndRepeats() {
     && !says(on9.res.text, spec.bad) && off9.res.oldWrites === 0 && off9.res.text.includes('ومن أدلة هذا القول:'));
 }
 
+// ORDER CURE R6 (CC6), cure E9 (#14): THE CAUSE OF THE DISPUTE. Research is told to open a page that states the cause and to close its
+// notes with a line on it; when that line says none was found and the bounds leave room, it is asked once more; the scholar writer gives
+// the cause from its page or says plainly that the sources read do not state it, and that plain sentence passes without a mark; where
+// the answer presents a dispute, says nothing of its cause and no page read states one, the server says so after the answer's sources.
+// MEASURED (8 Dec, cc6/e9-pages2.cjs over the 16 scholar replays): 8 answers name no cause, and none of those 8 turns opened a page
+// that states one; the 3 turns that opened such a page (Bidayat al-Mujtahid twice, al-Mughni) all carried the cause into the answer.
+async function e9CauseOfDispute() {
+  const I = await load('researcher/instructions.js');
+  const NC = await load('bw2-narration-context.js');
+  const P = paragraphs;
+  assert.ok(NC.ruleE9On({}) && !NC.ruleE9On({ BRAIND2_E9: 'off' }), 'E9 is on by default, off by BRAIND2_E9=off');
+  assert.ok(P.e9StatesCause('وسبب الخلاف في المسألة اختلافهم في صحة الحديث [[1]].') && P.e9StatesCause('ويرجع الخلاف في المسألة إلى بقاء العلامة [[1]].')
+    && P.e9StatesCause('والخلاف فيها مبني على صحة الحديث [[1]].') && P.e9StatesCause('وسبب اختلافهم تعارض الآثار [[1]].'), 'E9: a cause of the dispute stated');
+  assert.ok(!P.e9StatesCause('ذهب الكتبة إلى الوصف بالحدود [[1]].') && !P.e9StatesCause('وفي المسألة خلاف بين الكتبة [[1]].'), 'E9: a dispute named without its cause');
+  assert.ok(P.e9CauseAbsenceOnly(I.E9_CAUSE_NOT_STATED) && P.e9CauseAbsenceOnly('لم تذكر المصادر التي قرأتُها سبب الخلاف في هذه المسألة.'), 'E9: the plain sentence of absence');
+  assert.ok(!P.e9CauseAbsenceOnly('وسبب الخلاف اختلافهم في صحة الحديث.') && !P.e9CauseAbsenceOnly('لم أقف على سبب الخلاف، والصحيح أنه يجب الوصف بالحدود.'),
+    'E9: a cause stated, or an absence that also rules, is not the plain sentence');
+  assert.deepEqual(P.e9NotesCause('...\n**سبب الخلاف:** لم أقف عليه'), { refs: [], absent: true }, 'E9: the notes\' line of absence');
+  assert.deepEqual(P.e9NotesCause('سبب الخلاف: اختلافهم في بقاء العلامة [[3]]'), { refs: [3], absent: false }, 'E9: the notes\' line naming its page');
+  assert.equal(P.e9NotesCause('ذهب الكتبة إلى الوصف بالحدود [[1]].'), null, 'E9: notes without the line');
+  const onRule = I.researcherInstructions('scholar', '', '', '', {});
+  const offRule = I.researcherInstructions('scholar', '', '', '', { BRAIND2_E9: 'off' });
+  trace('E9: the scholar writer is told to give the cause from its page or say plainly it is not stated, research to open such a page and close its notes on it; the deep tier and BRAIND2_E9=off are as before',
+    onRule.includes(I.E9_WRITE_RULE) && !offRule.includes(I.E9_WRITE_RULE) && onRule.replace('\n' + I.E9_WRITE_RULE, '') === offRule
+    && !I.researcherInstructions('deep', '', '', '', {}).includes(I.E9_WRITE_RULE)
+    && I.researchRequest('q', null, { steps: 6, pages: 14 }, {}, 'scholar').includes(I.E9_RESEARCH_RULE)
+    && I.researchRequest('q', null, { steps: 6, pages: 14 }, { BRAIND2_E9: 'off' }, 'scholar') === I.researchRequest('q', null, { steps: 6, pages: 14 }, {}, 'scholar').replace(' ' + I.E9_RESEARCH_RULE, '')
+    && I.researchRequest('q', null, { steps: 4, pages: 10 }, {}, 'deep') === I.researchRequest('q', null, { steps: 4, pages: 10 }, { BRAIND2_E9: 'off' }, 'deep'));
+  // Driven scholar turns. Each view states its ruling and its evidence (the J2 view rule); the third page states the cause.
+  const spec = { ...examples.scholar, pages: [
+    'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي.',
+    'يجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة.',
+    'يعود الاختلاف في الوصف إلى بقاء العلامة أو تغيرها عند السقي.',
+  ] };
+  const offer = tier.B2_SCHOLAR_OFFER_FORM + ' بسطت لك الفرق بين الوصفين.';
+  const VIEWS = ['## القول الأول: الوصف بالحدود', cite(spec.pages[0], 1), '## القول الثاني: الوصف بالعلامة', cite(spec.pages[1], 2)];
+  const ABSENT_NOTES = 'ذهب الكتبة في الوصف إلى قولين [[1]] [[2]].\nسبب الخلاف: لم أقف عليه';
+  // research: search, open the first two pages, notes saying the cause was not found; asked again, open the third page (found) or not
+  const research = (findOnFollowup) => (index, call) => {
+    const asked = JSON.stringify(call.body.messages);
+    if (index === 0) return [tool('search_library', { query: 'وصف موضع الفسيلة' })];
+    if (index === 1) return searchedHandles(call).slice(0, 2).map((handle) => tool('read_page', { handle }));
+    if (!asked.includes(I.E9_RESEARCH_FOLLOWUP)) return ABSENT_NOTES;
+    if (findOnFollowup && index === 3) return searchedHandles(call).slice(2, 3).map((handle) => tool('read_page', { handle }));
+    return findOnFollowup ? 'ذهب الكتبة في الوصف إلى قولين [[1]] [[2]].\nسبب الخلاف: [[3]] بقاء العلامة أو تغيرها' : ABSENT_NOTES;
+  };
+  const run = async (findOnFollowup, draft, env) => {
+    const stub = replies({ research: research(findOnFollowup), write: () => draft.join('\n\n'), repair: () => '' });
+    // each cure read alone: the next cure's search follow-up (BRAIND2_E10) is held off here and driven with this one in its own block
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: { BRAIND2_E10: 'off', ...env } } });
+    const researchPrompts = stub.calls.filter((c) => c.phase === 'research').length;
+    return { res, researchPrompts };
+  };
+  // (a) the notes say the cause was not found: research is asked once more, opens the page that states it, and the answer gives it
+  const DA = [...VIEWS, '## سبب الخلاف', cite(spec.pages[2], 3), offer];
+  const a = await run(true, DA, {});
+  const aOff = await run(true, DA, { BRAIND2_E9: 'off' });
+  trace('E9 #14 driven: research that closed on "cause not found" is asked once more, opens the page that states the cause, and the reader reads the cause with its card; with BRAIND2_E9=off research stops at its first notes and the cause is not given',
+    a.res.oldWrites === 0 && a.res.diagnostic.e9?.followup === 1 && says(a.res.text, spec.pages[2]) && !a.res.text.includes(I.E9_CAUSE_NOT_STATED)
+    && aOff.res.oldWrites === 0 && aOff.res.diagnostic.e9 === undefined && !says(aOff.res.text, spec.pages[2]) && a.researchPrompts === aOff.researchPrompts + 2);
+  // (b) no page read states the cause and the writer says nothing of it: the server says it plainly, once, before the offer
+  const DB = [...VIEWS, offer];
+  const b = await run(false, DB, {});
+  const bOff = await run(false, DB, { BRAIND2_E9: 'off' });
+  const at = b.res.text.indexOf(I.E9_CAUSE_NOT_STATED);
+  trace('E9 #14 driven: two headed views, no cause in the answer and none in the pages read: the reader reads that the sources read do not state the cause, once, after the views and before the offer; off, the answer is silent on it',
+    b.res.oldWrites === 0 && b.res.diagnostic.e9?.causeNotStated === 1 && at > b.res.text.indexOf(spec.pages[1].slice(0, 20))
+    && at < b.res.text.indexOf(tier.B2_SCHOLAR_OFFER_FORM) && b.res.text.split(I.E9_CAUSE_NOT_STATED).length === 2
+    && bOff.res.oldWrites === 0 && !bOff.res.text.includes(I.E9_CAUSE_NOT_STATED));
+  // (c) the writer says it plainly itself: its sentence passes without a mark and the server adds nothing
+  const PLAIN = 'لم تذكر المصادر التي قرأتُها في هذا البحث سبب الخلاف في هذه المسألة.';
+  const DC = [...VIEWS, PLAIN, offer];
+  const c = await run(false, DC, {});
+  const cOff = await run(false, DC, { BRAIND2_E9: 'off' });
+  trace('E9 #14 driven: the writer\'s own plain sentence that the sources read do not state the cause is delivered as written and the server adds nothing; off, the sentence without a mark is held',
+    c.res.oldWrites === 0 && c.res.text.includes(PLAIN) && !c.res.text.includes(I.E9_CAUSE_NOT_STATED) && !c.res.diagnostic.e9?.causeNotStated
+    && cOff.res.oldWrites === 0 && !cOff.res.text.includes(PLAIN));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2492,6 +2571,7 @@ async function main() {
     await e6ProviderRefusalRetried();
     await e7NumberingHolds();
     await e8SeamsAndRepeats();
+    await e9CauseOfDispute();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
