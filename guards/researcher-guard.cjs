@@ -2535,6 +2535,61 @@ async function e9CauseOfDispute() {
     && cOff.res.oldWrites === 0 && !cOff.res.text.includes(PLAIN));
 }
 
+// ORDER CURE R6 (CC6), cure E10 (P5, Q15): THE SECOND SEARCH. Research is told, for a question on views or a contemporary question, to
+// search a second time in its first step with the field's established term and with the name of the council or academy, formed by
+// understanding the question; a scholar turn whose searches named no council or academy is asked for it once (in the one follow-up it
+// shares with E9). MEASURED (8 Dec, cc6/e10-fts.py, the packages' own search, locally): Q15's reader words find 2 rows that quote a
+// council on abortion, the second searches 5 more (Ibn Baz 3127, 20887, 21329, 30057; al-Saeedan 900000578); organ donation's reader
+// words find no row at all, the term and council searches 4 council rows; the penalty clause's, 1 more (al-Khathlan 900000032).
+async function e10SecondSearch() {
+  const I = await load('researcher/instructions.js');
+  const NC = await load('bw2-narration-context.js');
+  const P = paragraphs;
+  assert.ok(NC.ruleE10On({}) && !NC.ruleE10On({ BRAIND2_E10: 'off' }), 'E10 is on by default, off by BRAIND2_E10=off');
+  assert.ok(P.e10QueriesNameBody(['وصف الفسيلة', 'هيئة كبار العلماء وصف الفسيلة']) && P.e10QueriesNameBody(['قرار المجمع الفقهي في الوصف'])
+    && P.e10QueriesNameBody(['فتاوى اللجنة الدائمة الوصف']), 'E10: a search that names a council, an academy or a committee');
+  assert.ok(!P.e10QueriesNameBody(['وصف موضع الفسيلة', 'حكم وصف الغرس']) && !P.e10QueriesNameBody([]), 'E10: searches that name none');
+  const caps6 = { steps: 6, pages: 14 };
+  trace('E10: research of both researcher tiers is told to make the second search with the field\'s term and the council\'s name; with BRAIND2_E10=off the research request is as before',
+    I.researchRequest('q', null, caps6, {}, 'scholar').includes(I.E10_RESEARCH_RULE) && I.researchRequest('q', null, caps6, {}, 'deep').includes(I.E10_RESEARCH_RULE)
+    && I.researchRequest('q', null, caps6, { BRAIND2_E10: 'off' }, 'scholar') === I.researchRequest('q', null, caps6, {}, 'scholar').replace(' ' + I.E10_RESEARCH_RULE, '')
+    && I.researchRequest('q', null, caps6, { BRAIND2_E10: 'off' }, 'deep') === I.researchRequest('q', null, caps6, {}, 'deep').replace(' ' + I.E10_RESEARCH_RULE, ''));
+  const spec = { ...examples.scholar, pages: [
+    'يصح وصف موضع الفسيلة بحدي البستان لأن الحدود لا تتغير عند السقي.',
+    'يجب وصف موضع الغرس بعلامة ثابتة لأن العلامة تظهر بجوار الفسيلة.',
+    'قررت هيئة الكتبة أن يوصف موضع الغرس بالحدين والعلامة معا لأن الوصفين لا يتعارضان.',
+  ] };
+  const offer = tier.B2_SCHOLAR_OFFER_FORM + ' بسطت لك الفرق بين الوصفين.';
+  const DRAFT = ['## القول الأول: الوصف بالحدود', cite(spec.pages[0], 1), '## القول الثاني: الوصف بالعلامة', cite(spec.pages[1], 2),
+    '## قرار هيئة الكتبة', cite(spec.pages[2], 3), offer];
+  const NOTES = 'ذهب الكتبة في الوصف إلى قولين [[1]] [[2]].\nسبب الخلاف: [[2]] ظهور العلامة';
+  // research: a first search in the reader's words (or with a council's name), two pages, notes; asked again, a search with the
+  // council's name and the page it finds
+  const research = (firstQuery) => (index, call) => {
+    const asked = JSON.stringify(call.body.messages);
+    if (index === 0) return [tool('search_library', { query: firstQuery })];
+    if (index === 1) return searchedHandles(call).slice(0, 2).map((handle) => tool('read_page', { handle }));
+    if (!asked.includes(I.E10_RESEARCH_FOLLOWUP)) return NOTES;
+    if (index === 2 + 1) return [tool('search_library', { query: 'هيئة الكتبة وصف موضع الغرس' })];
+    if (index === 4) return searchedHandles(call).slice(2, 3).map((handle) => tool('read_page', { handle }));
+    return NOTES;
+  };
+  const run = async (firstQuery, env) => {
+    const stub = replies({ research: research(firstQuery), write: () => DRAFT.join('\n\n'), repair: () => '' });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    const prompts = stub.calls.filter((c) => c.phase === 'research').length;
+    return { res, prompts };
+  };
+  const on = await run('وصف موضع الفسيلة', {});
+  const off = await run('وصف موضع الفسيلة', { BRAIND2_E10: 'off' });
+  const named = await run('هيئة الكتبة وصف موضع الفسيلة', {});
+  trace('E10 driven: a scholar research whose searches named no council is asked once for the second search, makes it, opens the council\'s page and the reader reads it; with BRAIND2_E10=off research stops at its first notes and the council\'s page is not given; a research that already named the council is not asked',
+    on.res.oldWrites === 0 && on.res.diagnostic.e10?.followup === 1 && on.res.diagnostic.e10?.searches === 2 && on.res.diagnostic.e10?.bodyNamed === true
+    && says(on.res.text, spec.pages[2]) && on.prompts === 6
+    && off.res.oldWrites === 0 && off.res.diagnostic.e10 === undefined && !says(off.res.text, spec.pages[2]) && off.prompts === 3
+    && named.res.oldWrites === 0 && named.res.diagnostic.e10?.followup === undefined && named.res.diagnostic.e10?.bodyNamed === true && named.prompts === 3);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2572,6 +2627,7 @@ async function main() {
     await e7NumberingHolds();
     await e8SeamsAndRepeats();
     await e9CauseOfDispute();
+    await e10SecondSearch();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
