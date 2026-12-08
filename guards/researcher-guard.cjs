@@ -2155,6 +2155,40 @@ async function k3bCollectorOnceAndMarfu() {
   trace('K3B: a narration\'s collector named once after the wording; a raised (marfu) wording needs its collector (on/off)', true);
 }
 
+// ORDER CURE R6 (CC6), cure E4: the writer's credit after the [[n]] mark that closes a wording is read as that wording's credit,
+// in the paragraph's middle as at its end (R5-Q13 «...» [[5]]، أخرجه مسلم. / R4-SIB-SCHOLAR «...» [[2]]، والحديث أخرجه البخاري.):
+// the server adds none in front of it. A clause that runs on to the next wording (a colon, a quote) is that wording's lead and stays.
+async function e4CreditAcrossMark() {
+  const matn = 'لا يحل دم امرئ مسلم إلا بإحدى ثلاث: الثيب الزاني، والنفس بالنفس، والتارك لدينه المفارق للجماعة';
+  const second = 'العهد الذي بيننا وبينهم الصلاة';
+  const page = 'واستدلوا بقوله صلى الله عليه وسلم: «' + matn + '» أخرجه مسلم. وقوله: «' + second + '» رواه الترمذي. وقال الحنفية لا يقتل تارك الصلاة.';
+  const opened = new Map([[1, { kind: 'lib_book', text: page, title: 'كتاب . ج1 . ص1', row: { subjectId: 'FC-003900', title: 'كتاب', author: 'مؤلف' } }]]);
+  const q = 'ما حكم تارك الصلاة؟';
+  const lead = 'ودليلهم قوله صلى الله عليه وسلم: «' + matn + '» [[1]]';
+  const rest = ' وقال الحنفية لا يقتل تارك الصلاة [[1]].';
+  const count = (s, re) => (String(s).match(re) || []).length;
+  const offCounts = [];
+  for (const tail of ['، أخرجه مسلم.', ' (أخرجه مسلم).', '، وهو عند مسلم.', '، والحديث أخرجه مسلم.']) {
+    for (const withProof of [false, true]) {
+      const proofs = withProof ? [{ matn, collector: 'مسلم', parenthetical: 'مسلم' }] : [];
+      const on = paragraphs.checkParagraph(lead + tail + rest, { opened, proofs, env: {}, mode: 'scholar', question: q });
+      assert.equal(on.ok, true, 'E4 keeps the paragraph: ' + tail);
+      assert.equal(count(on.text, /مسلم/gu), 2, 'E4 names Muslim once after the wording (one more for «امرئ مسلم»): ' + tail + ' => ' + on.text);
+      const close = on.text.indexOf('»');
+      assert.ok(on.text.indexOf('مسلم', close) < on.text.indexOf('[[1]]', close), 'E4: the credit stands right after the wording, before its mark: ' + tail);
+      const off = paragraphs.checkParagraph(lead + tail + rest, { opened, proofs, env: { BRAIND2_E4: 'off' }, mode: 'scholar', question: q });
+      offCounts.push(count(off.text, /مسلم/gu));
+    }
+  }
+  assert.ok(offCounts.every((n) => n === 3), 'BRAIND2_E4=off reproduces the takhrij twice in every layout: ' + offCounts.join(','));
+  // the lead of the next wording after the mark is not a credit: on and off read it alike
+  const run = lead + '، وبما رواه الترمذي عن بريدة قال: «' + second + '» [[1]].';
+  const runOn = paragraphs.checkParagraph(run, { opened, proofs: [], env: {}, mode: 'scholar', question: q });
+  const runOff = paragraphs.checkParagraph(run, { opened, proofs: [], env: { BRAIND2_E4: 'off' }, mode: 'scholar', question: q });
+  assert.deepEqual(runOn, runOff, 'E4: a clause that runs on to the next wording stays where the writer put it');
+  trace('E4: the writer\'s credit after the mark is the wording\'s credit; the takhrij is given once (on/off)', true);
+}
+
 // ORDER GEMINI R5 (OP5), rule K4C: the brief slice holds the stored fatwa the judge called the reader's own question.
 async function k4cBriefSliceSameQuestion() {
   // The live shape of R5-SIB-BRIEF2 ('ما كفارة الجماع في نهار رمضان؟'): step 2 = Ibn Baz in part (1), Ibn Uthaymin twice called whole (2, 6);
@@ -2219,6 +2253,7 @@ async function main() {
     await k4BriefLatencyAndStepWalk();
     await k4bBriefSliceDistinctSources();
     await k3bCollectorOnceAndMarfu();
+    await e4CreditAcrossMark();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
