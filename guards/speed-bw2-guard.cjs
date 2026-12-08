@@ -249,7 +249,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {},
       libFlagValue: opts.libOn ? 'on' : '', libToken: opts.libOn ? 'guard-token' : '', lessonsToken: opts.lessonsOn ? 'guard-token' : '', onLessonRows: opts.onLessonRows || null,
       takhrijWired: !!opts.takhrij || !!opts.takhrijImpl, cards, wire, requestStartedAt: Date.now(),
-      env: { BW2_RETRIEVAL_MS: String(opts.budget || 400), BW2_JUDGE_MS: '400', ...(opts.env || {}) },
+      // ORDER CURE R6 (CC6), cure E1: the fixtures of this guard pin release decisions and the bytes written before the owner's option
+      // A of 8 December (each card under its unit); they run with BRAIND2_E1=off, the tree before E1, unless a check asks for the rule
+      // (T5-E1, 3.4e-2-E1 pin the new place: the cards together under the whole answer).
+      env: { BW2_RETRIEVAL_MS: String(opts.budget || 400), BW2_JUDGE_MS: '400', BRAIND2_E1: 'off', ...(opts.env || {}) },
       runtime: opts.runtime || '',
       // ITEM O-1 (brain35, 2026-11-06): telemetry.continued is written only on a turn that hands over, so a row about the
       // reason it handed over has to ask for that.
@@ -379,14 +382,22 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
 
     // ---------------------------------------------------------------- T5
     {
-      const r = await run({ writerText: [U.s1, U.plain, U.book].join(' '), libOn: true, library: [ROW_L1] });
+      // ORDER CURE R6 (CC6), cure E1: T5a-T5c pin brain35 A-3's place, which the owner replaced on 8 December (option A); they run
+      // with BRAIND2_E1=off, the tree before E1. T5-E1 pins the new place: the cards together after the last unit.
+      const r = await run({ writerText: [U.s1, U.plain, U.book].join(' '), libOn: true, library: [ROW_L1], env: { BRAIND2_E1: 'off' } });
       const iSrc = r.deltas.findIndex((d) => d.includes('<source'));
       const iBook = r.deltas.findIndex((d) => d.includes('<book'));
-      ok('T5a the page card is one delta holding exactly one whole tag', iSrc > 0
+      ok('T5a (E1 off) the page card is one delta holding exactly one whole tag', iSrc > 0
         && /^\n<source site="[^"]+" url="[^"]+">[^<]+<\/source>$/u.test(r.deltas[iSrc]), ascii(r.deltas[iSrc] || ''));
-      ok('T5b ...right after the unit that cited its row', iSrc > 0 && r.deltas[iSrc - 1].includes(MASAH_RULING));
-      ok('T5c the book card likewise, right after its unit', iBook > 0 && /^\n<book\b[^>]*>[^<]+<\/book>$/u.test(r.deltas[iBook])
+      ok('T5b (E1 off) ...right after the unit that cited its row', iSrc > 0 && r.deltas[iSrc - 1].includes(MASAH_RULING));
+      ok('T5c (E1 off) the book card likewise, right after its unit', iBook > 0 && /^\n<book\b[^>]*>[^<]+<\/book>$/u.test(r.deltas[iBook])
         && r.deltas[iBook - 1].includes(HANABILA), ascii(r.deltas.join('|')));
+      const rE1 = await run({ writerText: [U.s1, U.plain, U.book].join(' '), libOn: true, library: [ROW_L1], env: { BRAIND2_E1: 'on' } });
+      const iList = rE1.deltas.findIndex((d) => d.includes('<source'));
+      const lastUnit = Math.max(rE1.deltas.findIndex((d) => d.includes(MASAH_RULING)), rE1.deltas.findIndex((d) => d.includes(HANABILA)));
+      ok('T5-E1 (E1) the page card and the book card stand together after the last unit, one delta of whole tags, in the order of first citation',
+        iList > lastUnit && lastUnit >= 0 && /^\n<source site="[^"]+" url="[^"]+">[^<]+<\/source>\n<book\b[^>]*>[^<]+<\/book>$/u.test(rE1.deltas[iList])
+        && rE1.deltas.filter((d) => d.includes('<source') || d.includes('<book')).length === 1, ascii(rE1.deltas.join('|')));
       const twice = await run({ writerText: [U.s1, U.s3].join(' ') });
       ok('T5d a row cited twice gets one card', twice.deltas.filter((d) => d.includes('<source')).length === 1
         && twice.out.telemetry.cardsSent === 1);
@@ -415,12 +426,17 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // a later sentence only when that row's text supports it; the later sentence here is one ROW_F2 carries (the fasting
       // ruling), where it used to be the masah term, which the fasting row does not carry.
       const FASTING_RULING = 'صومه صحيح';
-      const later = await run({ fatwa: [ROW_F1, ROW_F2], writerText: MASAH_RULING + ' [[1, 2]]. ' + FASTING_RULING + ' [[2]].' });
+      const later = await run({ fatwa: [ROW_F1, ROW_F2], writerText: MASAH_RULING + ' [[1, 2]]. ' + FASTING_RULING + ' [[2]].', env: { BRAIND2_E1: 'off' } }); // CC6 E1: A-3 (b)'s place, the tree before E1
       const iA = later.deltas.findIndex((d) => d.includes('/fatwas/1234'));
       const iB = later.deltas.findIndex((d) => d.includes('/fatwas/5678'));
-      ok('3.4e-2 the held card goes out after a LATER sentence that cites that row again, and right after it: unit, card, unit, card',
+      ok('3.4e-2 (E1 off) the held card goes out after a LATER sentence that cites that row again, and right after it: unit, card, unit, card',
         iA > 0 && iB > iA + 1 && later.deltas[iA - 1].includes(MASAH_RULING) && later.deltas[iB - 1].includes(FASTING_RULING) && !later.deltas[iB - 1].includes('<source')
         && later.out.telemetry.cardsSent === 2, ascii(JSON.stringify(later.deltas)));
+      const laterE1 = await run({ fatwa: [ROW_F1, ROW_F2], writerText: MASAH_RULING + ' [[1, 2]]. ' + FASTING_RULING + ' [[2]].', env: { BRAIND2_E1: 'on' } });
+      const listE1 = laterE1.deltas.filter((d) => d.includes('<source'));
+      ok('3.4e-2-E1 (E1) the same two sentences: both cards in the one list after the last sentence, the first sentence\'s first',
+        listE1.length === 1 && listE1[0].indexOf('/fatwas/1234') >= 0 && listE1[0].indexOf('/fatwas/1234') < listE1[0].indexOf('/fatwas/5678')
+        && laterE1.deltas.indexOf(listE1[0]) > laterE1.deltas.findIndex((d) => d.includes(FASTING_RULING)) && laterE1.out.telemetry.cardsSent === 2, ascii(JSON.stringify(laterE1.deltas)));
       const mixed = await run({ fatwa: [ROW_F1], libOn: true, library: [ROW_L1], writerText: MASAH_RULING + ' [[1, 3]].' });
       ok('3.4e-3 a sentence citing a page and a book: one card after it, the first cited (the page); the book\'s card is not put behind it',
         mixed.deltas.filter((d) => d.includes('<source')).length === 1 && mixed.deltas.filter((d) => d.includes('<book')).length === 0, ascii(JSON.stringify(mixed.deltas)));
@@ -438,7 +454,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           // brain35 A-3 (b): a card is bound to the sentence its row supports, so the second row here is a second page that
           // carries the same masah ruling (the fasting row no longer qualifies under the masah sentence)
           const rel = MU.createBw2Releaser({ rows: [{ ...ROW_F1, ref: 1 }, { ...ROW_F1, ref: 2, url: 'https://binbaz.org.sa/fatwas/9999', recordId: '9999' }], emit: (p) => { out.push(p); return true; },
-            cards: { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 5 } });
+            cards: { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 5 }, useE1: false /* CC6 E1: the place under the unit */ });
           rel.push(MASAH_RULING + ' [[1, 2]].\n');
           await rel.end();
           ok('3.4e MUTANT KILLED: with three cards per sentence the second card follows the first again', out.filter((p) => p.includes('<source')).length === 2);
@@ -2726,7 +2742,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const MASAH7 = 'يجوز المسح على الجوربين إذا لبسهما على طهارة، ومدته يوم وليلة للمقيم وثلاثة أيام بلياليها للمسافر، وهذا مذهب الحنابلة.';
       const EA7 = { ref: 1, kind: 'encyclopedia', title: 'الموسوعة الفقهية الكويتية — مسح على الخفين', recordId: 'enc:A7', publisher: 'الموسوعة الفقهية الكويتية', text: MASAH7, passage: MASAH7, part: 37 };
       const cards7 = { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '"></source>', url: row.url }), buildBookTag: (row) => ({ tag: '<book book="' + row.recordId + '">' + row.bookTitle + '</book>' }), max: 3, encyclopediaCards: true };
-      const run7 = async (mod, text) => { const out = []; const rel = mod.createBw2Releaser({ rows: [EA7], emit: (p) => { out.push(p); return true; }, cards: cards7 }); rel.push(text + '\n'); const sum = await rel.end(); return { text: out.join(''), sum }; };
+      const run7 = async (mod, text) => { const out = []; const rel = mod.createBw2Releaser({ rows: [EA7], emit: (p) => { out.push(p); return true; }, cards: cards7, useE1: false /* CC6 E1: the bytes before E1 */ }); rel.push(text + '\n'); const sum = await rel.end(); return { text: out.join(''), sum }; };
       const HEAD7 = '### المسح على الجوربين';
       const HELD7 = 'قال الشافعية: لا يجوز المسح على الجورب الرقيق.'; // an uncited attribution: held
       const OUT7 = 'ويجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].';
@@ -3169,7 +3185,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const out = await mod.runBw2Turn({ question: Q5_D2II, messages: [{ role: 'user', content: Q5_D2II }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
           providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: 'on', libToken: 'guard-token', lessonsToken: '', onLessonRows: null, takhrijWired: false,
           cards: { buildSourceTag: ASK.buildSourceTag, buildBookTag: ASK.buildBookTag, encyclopediaCards: true, max: 3 }, wire, requestStartedAt: Date.now(),
-          env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', BRAIND2_P3B: 'off' /* ORDER BRAIN-D B2, rule P3B: rows 1 and 2 are fatwas of collections outside the brief circle; the marks count them */ }, runtime: 'STORED_FIQH', continueWhenNotCovered: true, deps });
+          env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', BRAIND2_P3B: 'off' /* ORDER BRAIN-D B2, rule P3B: rows 1 and 2 are fatwas of collections outside the brief circle; the marks count them */, BRAIND2_E1: 'off' /* CC6 E1: the place before E1 */ }, runtime: 'STORED_FIQH', continueWhenNotCovered: true, deps });
         const text = deltasOf(framesOf(target)).join('');
         return { out, text, line: text.includes(LINE_D2II), bookCard: text.includes('<book ') };
       };
@@ -3386,7 +3402,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const MARK_ADAWI_D2I = " — مصطفى العدوي";
       const MARK_SAL_D2I = " — سليمان الماجد";
       const cardsD2I = { buildSourceTag: ASK.buildSourceTag, buildBookTag: ASK.buildBookTag, encyclopediaCards: false, max: 3 };
-      const playD2I = async (mod, rows, units) => { const out = []; const r = mod.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: cardsD2I }); for (const u of units) r.push(u + '\n\n'); const sum = await r.end(); return { text: out.join(''), sum }; };
+      const playD2I = async (mod, rows, units) => { const out = []; const r = mod.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: cardsD2I, useE1: false /* CC6 E1: the place before E1 */ }); for (const u of units) r.push(u + '\n\n'); const sum = await r.end(); return { text: out.join(''), sum }; };
       const afterSteps = (t) => { const i = t.indexOf('</steps>'); return i >= 0 ? t.slice(i + 8) : ''; };
       const m1D2I = await playD2I(UNITS_D2I, [ADAWI_D2I], [STEPS1_D2I]);
       ok('F-D2i-1 H2c variant M (the steps block cites only the al-Adawi row, its card deferred unsupported): no mark of his name after </steps>, no card',

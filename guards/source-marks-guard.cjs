@@ -51,9 +51,10 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     buildBookTag: (row) => ({ tag: '<book book="' + row.recordId + '">' + row.bookTitle + '</book>' }),
     max: 3,
   };
-  const drive = async (mod, writer, rows, withCards = true) => {
+  // ORDER CURE R6 (CC6), cure E1: `useE1` false drives the releaser of the tree before E1 (each card under its unit)
+  const drive = async (mod, writer, rows, withCards = true, useE1 = undefined) => {
     const out = [];
-    const rel = mod.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: withCards ? cards : null });
+    const rel = mod.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: withCards ? cards : null, useE1 });
     rel.push(writer + '\n');
     const sum = await rel.end();
     return { pieces: out, text: out.join(''), sum };
@@ -214,21 +215,46 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
 
 
   // ── 2. where the mark goes ──
-  const first = await drive(U, PAGE_TEXT + ' [[1]].', [PAGE]);
-  ok('2a a unit whose own card follows it gets NO mark', first.sum.sourceMarks === 0 && !first.text.includes('—') && first.sum.cardsSent === 1, ascii(first.text));
-  const again = await drive(U, PAGE_TEXT + ' [[1]].\nوهي تنهى كذلك عن اتباع الظن [[1]].', [PAGE]);
-  ok('2b a unit citing a row whose card is already shown ends on « — ابن باز», once',
+  // ORDER CURE R6 (CC6), cure E1: 2a-2d and 2f pin the place of brain35 A-3 (a card under the unit that first cites its row), which
+  // the owner replaced on 8 December (option A: a brief answer's cards under the whole answer). They now run with BRAIND2_E1=off,
+  // the tree before E1; 2E1a-2E1d below pin the new place.
+  const first = await drive(U, PAGE_TEXT + ' [[1]].', [PAGE], true, false);
+  ok('2a (E1 off) a unit whose own card follows it gets NO mark', first.sum.sourceMarks === 0 && !first.text.includes('—') && first.sum.cardsSent === 1, ascii(first.text));
+  const again = await drive(U, PAGE_TEXT + ' [[1]].\nوهي تنهى كذلك عن اتباع الظن [[1]].', [PAGE], true, false);
+  ok('2b (E1 off) a unit citing a row whose card is already shown ends on « — ابن باز», once',
     again.sum.sourceMarks === 1 && again.text.split('—').length === 2 && /— ابن باز\.?$/u.test(again.text.trim()), ascii(again.text));
-  ok('2c ...and the mark sits inside the sentence\'s own full stop', /— ابن باز\./u.test(again.text), ascii(again.text));
-  const owed = await drive(U, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK]);
-  ok('2d a unit whose OWED card will follow it gets no mark (the card says it)', owed.sum.sourceMarks === 0 && owed.sum.cardsSent === 2, ascii(owed.text));
+  ok('2c (E1 off) ...and the mark sits inside the sentence\'s own full stop', /— ابن باز\./u.test(again.text), ascii(again.text));
+  const owed = await drive(U, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK], true, false);
+  ok('2d (E1 off) a unit whose OWED card will follow it gets no mark (the card says it)', owed.sum.sourceMarks === 0 && owed.sum.cardsSent === 2, ascii(owed.text));
   const noCards = await drive(U, PAGE_TEXT + ' [[1]].\nوهي تنهى كذلك عن اتباع الظن [[1]].', [PAGE], false);
   ok('2e a turn that shows no cards at all writes no marks: the mark exists so a paragraph is not read as the neighbouring card\'s',
     noCards.sum.sourceMarks === 0 && !noCards.text.includes('—'), ascii(noCards.text));
-  const alreadyMarked = await drive(U, PAGE_TEXT + ' [[1]].\nوهي تنهى كذلك عن اتباع الظن — ابن باز [[1]].', [PAGE]);
-  ok('2f a unit that already ends on a mark is not marked twice', alreadyMarked.sum.sourceMarks === 0 && alreadyMarked.text.split('—').length === 2, ascii(alreadyMarked.text));
+  const alreadyMarked = await drive(U, PAGE_TEXT + ' [[1]].\nوهي تنهى كذلك عن اتباع الظن — ابن باز [[1]].', [PAGE], true, false);
+  ok('2f (E1 off) a unit that already ends on a mark is not marked twice', alreadyMarked.sum.sourceMarks === 0 && alreadyMarked.text.split('—').length === 2, ascii(alreadyMarked.text));
   const heading = await drive(U, PAGE_TEXT + ' [[1]].\n### المذهب الحنبلي\n' + BOOK_TEXT + ' [[1]].', [PAGE]);
   ok('2g a heading is never marked', !/###[^\n]*—/u.test(heading.text), ascii(heading.text));
+  // ORDER CURE R6 (CC6), cure E1 (option A, the owner's word of 8 December): A BRIEF ANSWER'S CARDS STAND UNDER THE WHOLE ANSWER.
+  // No card follows a unit any more, so a unit that leaned on a carded row names its source in its own line (the mark, brain35
+  // B-4's rule; units after it on the same source stay unmarked, brain35 F9), and the cards follow the last unit together, in the
+  // order of first citation. The client draws a card by its title and author only (app.jsx BookCard, the source chip): the name
+  // at the end of a line is what ties that line to its card in the list.
+  const E1_DASH = ' — ';
+  const firstE1 = await drive(U, PAGE_TEXT + ' [[1]].', [PAGE], true, true);
+  ok('2E1a (E1) a unit whose card goes to the list names its source in its own line, inside its full stop, and the card follows the last unit',
+    firstE1.sum.cardsSent === 1 && firstE1.sum.sourceMarks === 1 && firstE1.pieces.length === 2 && firstE1.pieces[0].trim().endsWith(E1_DASH + IBN_BAZ + '.')
+    && firstE1.pieces[1].startsWith('\n<source '), ascii(firstE1.text));
+  const owedE1 = await drive(U, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK], true, true);
+  const listE1 = owedE1.pieces[owedE1.pieces.length - 1];
+  ok('2E1b (E1) two units on two rows: each names its own source, and the two cards stand together after the last unit, in the order of first citation',
+    owedE1.sum.cardsSent === 2 && owedE1.sum.sourceMarks === 2 && /^\n<source [^\n]*<\/source>\n<book [^\n]*<\/book>$/u.test(listE1)
+    && owedE1.text.indexOf('<source') > owedE1.text.indexOf(BOOK_TEXT.slice(0, 20)), ascii(owedE1.text));
+  const runE1 = await drive(U, PAGE_TEXT + ' [[1]].\n' + BOOK_TEXT + ' [[1]].', [PAGE], true, true);
+  ok('2E1c (E1) two units on one source: one mark, on the first; one card, after the last unit',
+    runE1.sum.cardsSent === 1 && runE1.sum.sourceMarks === 1 && runE1.text.split(E1_DASH).length === 2 && runE1.text.trim().endsWith('</source>')
+    && (runE1.text.match(/<source /gu) || []).length === 1, ascii(runE1.text));
+  const headingE1 = await drive(U, PAGE_TEXT + ' [[1]].\n## المذهب الحنبلي\n' + BOOK_TEXT + ' [[1]].', [PAGE], true, true);
+  ok('2E1d (E1) a heading is never marked, and no card stands between the units and the heading',
+    !/##[^\n]*—/u.test(headingE1.text) && headingE1.text.indexOf('<source') > headingE1.text.lastIndexOf('##'), ascii(headingE1.text));
 
   // ── 3. one rule for the emitter and the mark ──
   ok('3a cardBindableRow reads the page and book kinds and nothing else',
@@ -278,7 +304,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     const framesOf = (target) => target.writes.join('').split('\n\n').filter((f) => f.startsWith('data: ')).map((f) => { try { return JSON.parse(f.slice(6)); } catch { return null; } }).filter(Boolean);
     const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delta').map((f) => f.delta.text);
     const chunk = (text) => { const o = []; let x = 7932; for (let i = 0; i < text.length;) { x = (x * 1103515245 + 12345) % 2147483648; const n = 1 + (x % 17); o.push(text.slice(i, i + n)); i += n; } return o; };
-    const driveTurn = async (mod, { writerText, encyclopedia, encyclopediaCards }) => {
+    const driveTurn = async (mod, { writerText, encyclopedia, encyclopediaCards, env: turnEnv = {} }) => { // CC6 E1: turnEnv ({ BRAIND2_E1: 'off' } = the tree before E1)
       const target = { writes: [], ended: 0, write(c) { this.writes.push(String(c)); return true; }, end(cb) { this.ended += 1; if (typeof cb === 'function') cb(); return this; }, status() { return this; }, setHeader() { return this; }, once() { return this; }, on() { return this; }, removeListener() { return this; } };
       const facade = SSEF9.createFinalizedSseResponse(target, { finalize: (i) => ({ ok: true, text: String(i.text || ''), problems: [], replaced: false, drops: [], degraded: [] }), context: () => ({ allowWireOwnedCards: true, sourceCards: [], readerCards: [], readerPrefix: '', readerSuffix: '' }), failureText: 'F9-FAILURE' });
       const wire = mod.createBw2Wire(facade);
@@ -289,13 +315,13 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
         callWriter: async ({ onText }) => { for (const piece of chunk(writerText)) onText(piece); return { usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn', content: [] }; },
         runnerLookup: () => async () => [],
       };
-      const out = await mod.runBw2Turn({ question: Q_F9, messages: [{ role: 'user', content: Q_F9 }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096, providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '', onLessonRows: null, takhrijWired: false, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, runtime: '', continueWhenNotCovered: false, deps,
+      const out = await mod.runBw2Turn({ question: Q_F9, messages: [{ role: 'user', content: Q_F9 }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096, providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '', onLessonRows: null, takhrijWired: false, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', ...turnEnv }, runtime: '', continueWhenNotCovered: false, deps,
         cards: { buildSourceTag: () => ({ tag: '<source url="https://example.invalid/f9"></source>' }), buildBookTag: (row) => ({ tag: '<book book="' + row.recordId + '">' + row.bookTitle + '</book>' }), encyclopediaCards, max: 3 } });
       const text = deltasOf(framesOf(target)).join('');
       return { out, text, cards: (text.match(/<(?:book|source)\b[^>]*>/gu) || []).length, line: GLOBAL_LINE.test(text), mark: / — الموسوعة الفقهية الكويتية/u.test(text) };
     };
-    const one = await driveTurn(BW2F9, { writerText: 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encyclopedia: [ROW_A], encyclopediaCards: true });
-    ok('4d one unit cites the encyclopedia row and its card follows it: the card names the row, no mark, NO global line',
+    const one = await driveTurn(BW2F9, { writerText: 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encyclopedia: [ROW_A], encyclopediaCards: true, env: { BRAIND2_E1: 'off' } });
+    ok('4d (E1 off) one unit cites the encyclopedia row and its card follows it: the card names the row, no mark, NO global line',
       one.cards === 1 && !one.mark && !one.line && one.out.telemetry.unitsReleased === 1, ascii(one.text));
     const two = await driveTurn(BW2F9, { writerText: 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].\n\nومدته يوم وليلة للمقيم وثلاثة أيام بلياليها للمسافر [[1]].', encyclopedia: [ROW_A], encyclopediaCards: true });
     ok('4e two units cite it, the second marked (the card went out under the first): no global line (unchanged)', two.cards === 1 && two.mark && !two.line, ascii(two.text));
@@ -357,8 +383,8 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
       "  const encycUnnamed = encycCited.filter((row) => !encycMarked.includes(row)); // mutant: a shown card names nothing",
       "  const encycNamedSomewhere = encycMarked.length > 0 || /* mutant: a shown card names nothing */ "], 'shown');
     ok('F9 MUTANT shown-card seam applied and loaded', m6.ok, m6.reason);
-    ok('F9 MUTANT KILLED: with the shown card not counted as a name the one-unit answer carries the line beside its card again',
-      m6.ok && (await driveTurn(m6.mod, { writerText: 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encyclopedia: [ROW_A], encyclopediaCards: true })).line === true, m6.reason);
+    ok('F9 MUTANT KILLED (E1 off): with the shown card not counted as a name the one-unit answer carries the line beside its card again',
+      m6.ok && (await driveTurn(m6.mod, { writerText: 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encyclopedia: [ROW_A], encyclopediaCards: true, env: { BRAIND2_E1: 'off' } })).line === true, m6.reason);
 
     // ── brain35-3 X5 (2026-11-07; DIAG3 D4; owner decision 2026-11-07: yes) · THE LINE ONLY WHEN THE ENCYCLOPEDIA IS NAMED NOWHERE ──
     // MEASURED (DIAG3 H4b, preview Q3/Q6): a SECOND encyclopedia row cited by a released unit whose card the emitter refused
@@ -381,18 +407,18 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     // unit citing two rows that both carry its sentence: the first card goes out, the second is owed and, cited no more, unnamed)
     const ROW_A2 = { id: 'F99904', part: 37, term: 'خف', snippet: MASAH };
     const TWO_SUPPORTING = 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1, 2]].';
-    const owedShape = await driveTurn(BW2F9, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true });
-    ok('4i a unit citing two supporting encyclopedia rows: one card (the cap), the other row owed and unnamed, no mark, NO line (a card names the encyclopedia)',
+    const owedShape = await driveTurn(BW2F9, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true, env: { BRAIND2_E1: 'off' } });
+    ok('4i (E1 off) a unit citing two supporting encyclopedia rows: one card (the cap), the other row owed and unnamed, no mark, NO line (a card names the encyclopedia)',
       owedShape.cards === 1 && !owedShape.mark && !owedShape.line, ascii(owedShape.text));
-    ok('X5 MUTANT KILLED: without encycNamedSomewhere the owed second row draws the line beside the shown card again',
-      m7.ok && (await driveTurn(m7.mod, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true })).line === true, m7.reason);
+    ok('X5 MUTANT KILLED (E1 off): without encycNamedSomewhere the owed second row draws the line beside the shown card again',
+      m7.ok && (await driveTurn(m7.mod, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true, env: { BRAIND2_E1: 'off' } })).line === true, m7.reason);
 
     // ── brain35-3 X6 (2026-11-07; DIAG3 D4 companion; owner: yes) · THE MARK SITE PREDICTS WHAT THE EMITTER WILL DO ──────
     // MEASURED (DIAG3 H4b, preview Q3): the Hanbali paragraph cited a fresh encyclopedia row; the mark site skipped its mark
     // (a card predicted) and the emitter refused the card (support) -- the paragraph carried nothing. One card plan per unit
     // (planCards) is computed before the unit is sent and read by both sites: a refused card (support, dedup, the switch, the
     // per-unit cap) leaves the mark and the rows in markedRows; a card that goes out leaves no mark, as before.
-    const relX6 = async (U2, rows, text, cardsOpt) => { const out = []; const rel = U2.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: cardsOpt }); rel.push(text + '\n'); const sum = await rel.end(); return { text: out.join(''), sum }; };
+    const relX6 = async (U2, rows, text, cardsOpt, useE1 = undefined) => { const out = []; const rel = U2.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: cardsOpt, useE1 }); rel.push(text + '\n'); const sum = await rel.end(); return { text: out.join(''), sum }; };
     const EA6 = { ref: 1, kind: 'encyclopedia', title: 'الموسوعة الفقهية الكويتية — مسح على الخفين', recordId: 'enc:A6', publisher: ENC.title.split(' — ')[0], text: MASAH, passage: MASAH, part: 37 };
     const encycOn = { ...cards, encyclopediaCards: true };
     const ENC_MARK = ' — الموسوعة الفقهية الكويتية.';
@@ -400,23 +426,23 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     const x6a = await relX6(U, [EA6], UNSUPPORTED_ENC, encycOn);
     ok('X6a a unit citing a fresh encyclopedia row whose card fails the support test: the mark and the row in markedRows, no card',
       x6a.text.includes(ENC_MARK) && x6a.sum.markedRows.includes(EA6) && !x6a.text.includes('<book'), ascii(x6a.text));
-    const x6b = await relX6(U, [EA6], 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encycOn);
-    ok('X6b a unit whose encyclopedia card passes: the card, no mark, the row not in markedRows',
+    const x6b = await relX6(U, [EA6], 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encycOn, false);
+    ok('X6b (E1 off) a unit whose encyclopedia card passes: the card, no mark, the row not in markedRows',
       x6b.text.includes('<book') && !x6b.text.includes(' — الموسوعة') && !x6b.sum.markedRows.includes(EA6), ascii(x6b.text));
     const x6c = await relX6(U, [PAGE], 'والظن لا يغني من الحق شيئا [[1]].', cards);
     // re-cut 2026-11-09 (brain35-5f F-D2i, R1): the row its card deferred as unsupported is no longer the mark's source -- no mark, and
     // (its only cited row unsupported) no markedRows entry; no card
     ok('X6c a page row the same way: its card refused (A-3 b: owed, unsupported) -> no mark « — ابن باز», the row not in markedRows, no card',
       !x6c.text.includes(' — ' + IBN_BAZ) && !x6c.sum.markedRows.includes(PAGE) && !x6c.text.includes('<source'), ascii(x6c.text));
-    const x6d = await relX6(U, [PAGE], PAGE_TEXT + ' [[1]].', cards);
-    ok('X6d ...and supported: the card, no mark', x6d.text.includes('<source') && !x6d.text.includes(' — ' + IBN_BAZ), ascii(x6d.text));
+    const x6d = await relX6(U, [PAGE], PAGE_TEXT + ' [[1]].', cards, false);
+    ok('X6d (E1 off) ...and supported: the card, no mark', x6d.text.includes('<source') && !x6d.text.includes(' — ' + IBN_BAZ), ascii(x6d.text));
     const x6e = await relX6(U, [EA6], UNSUPPORTED_ENC + '\n\nيجوز المسح على الجوربين إذا لبسهما على طهارة [[1]].', encycOn);
     ok('X6e the row cited again by a later unit its card would support: no card (the row is not fresh, and an encyclopedia row is never owed), the second unit under the first\'s mark (repeated, written once), the row pushed twice',
       x6e.text.includes(ENC_MARK) && !x6e.text.includes('<book') && (x6e.text.match(/الموسوعة الفقهية الكويتية/gu) || []).length === 1 && x6e.sum.markedRows.filter((row) => row === EA6).length === 2, ascii(x6e.text));
     ok('X6 the emitter is sent the plan, not a second evaluation: emitCards takes the plan and the support test is read in planCards only',
       read('lib/bw2-units.js').includes('const emitCards = (plan) => {') && read('lib/bw2-units.js').includes('emitCards(cardPlan);')
-      && read('lib/bw2-units.js').includes('const willShowCard = cardPlan.sending.length > 0;') && !read('lib/bw2-units.js').includes('const owedWillShow'));
-    const m8 = await twinPair("      const willShowCard = cardPlan.sending.length > 0;",
+      && read('lib/bw2-units.js').includes('const willShowCard = !e1 && cardPlan.sending.length > 0;') && !read('lib/bw2-units.js').includes('const owedWillShow')); // CC6 E1: with the list under the answer no card follows the unit
+    const m8 = await twinPair("      const willShowCard = !e1 && cardPlan.sending.length > 0;",
       "      const willShowCard = (cards && verdict.cited.some((row) => !citedSet.has(row) && (!cards.isEligible || cards.isEligible(row)))) || cardPlan.sending.length > 0; // mutant: the old prediction (a fresh eligible row is a card)", null, null, 'predict');
     ok('X6 MUTANT old-prediction seam applied and loaded', m8.ok, m8.reason);
     ok('X6 MUTANT KILLED: with the old prediction the refused encyclopedia card leaves the unit unmarked again',
@@ -530,12 +556,13 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     !!m1.mod && (await drive(m1.mod, PAGE_TEXT + ' [[1]].\nوهي تنهى كذلك عن اتباع الظن [[1]].', [PAGE])).sum.sourceMarks === 0, m1.error);
   // re-cut 2026-11-07 (brain35-3 X6): the mark site and the emitter read ONE plan, so a mark and the card it stands in for can no
   // longer both go out; the owed path now lives in the plan (an owed card comes back under the unit that supports it).
-  const owedBack = await drive(U, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK]);
-  ok('6b the owed book card comes back under the unit that supports it: the card, no mark', owedBack.sum.sourceMarks === 0 && owedBack.text.includes('<book'), ascii(owedBack.text));
+  // CC6 E1: the owed card coming back UNDER its unit is brain35 A-3's place; pinned with BRAIND2_E1=off (2E1b pins the list)
+  const owedBack = await drive(U, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK], true, false);
+  ok('6b (E1 off) the owed book card comes back under the unit that supports it: the card, no mark', owedBack.sum.sourceMarks === 0 && owedBack.text.includes('<book'), ascii(owedBack.text));
   const m2 = await twin((s) => s.replace('      if (owedCards.has(row) && supportsCard(row)) { pieces.push({ tag: owedCards.get(row), row }); owedCards.delete(row); }', '      if (false) { /* mutant: an owed card never comes back */ }'), 'owed');
   ok('6b MUTANT owed seam applied and loaded', m2.changed && m2.mod, m2.error);
-  ok('6b MUTANT KILLED: with no owed card coming back the second unit carries a mark and no book card',
-    !!m2.mod && (await drive(m2.mod, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK])).sum.sourceMarks === 1 && !(await drive(m2.mod, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK])).text.includes('<book'), m2.error);
+  ok('6b MUTANT KILLED (E1 off): with no owed card coming back the second unit carries a mark and no book card',
+    !!m2.mod && (await drive(m2.mod, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK], true, false)).sum.sourceMarks === 1 && !(await drive(m2.mod, PAGE_TEXT + ' [[1, 2]].\n' + BOOK_TEXT + ' [[2]].', [PAGE, BOOK], true, false)).text.includes('<book'), m2.error);
   const m3 = await twin((s) => s.replace('      if (ref && !textQuotesVerse(text, ref)) {', '      if (false) { // mutant: the verse card never waits'), 'verse');
   ok('6c MUTANT verse seam applied and loaded', m3.changed && m3.mod, m3.error);
   ok('6c MUTANT KILLED: without the wait the verse card goes out before the sentence that quotes it',

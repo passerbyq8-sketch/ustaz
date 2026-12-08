@@ -573,7 +573,10 @@ RULES.R2G = async ({ B2, FX }) => {
   const cardsIn = (text) => [...String(text || '').matchAll(/<book\b[^>]*\bref="([^"]*)"[^>]*>([^<]*)<\/book>/gu)].map((m) => ({ ref: m[1], title: m[2], at: m.index, end: m.index + m[0].length }));
   const prose = (text) => String(text || '').replace(/<(book|source)\b[^>]*>[\s\S]*?<\/\1>/gu, '\n');
   const callText = (c) => String((c && c.system) || '') + '\n' + String((c && c.user) || '');
-  const both = async (id) => { const f = fx(id); return { f, on: await drive(f, {}), off: await drive(f, OFF) }; };
+  // ORDER CURE R6 (CC6), cure E1 (option A, 8 December): the seams were measured, and are mended, where every card stood under its
+  // unit. The block proves the rule both ways on that place (BRAIND2_E1=off); section 6 reads the same fixtures with E1 on.
+  const E1OFF = { BRAIND2_E1: 'off' };
+  const both = async (id) => { const f = fx(id); return { f, on: await drive(f, { ...E1OFF }), off: await drive(f, { ...OFF, ...E1OFF }) }; };
 
   // 1. the readers of shape
   {
@@ -681,7 +684,7 @@ RULES.R2G = async ({ B2, FX }) => {
     let sameCalls = true; let sameOpening = true; let fetches = 0; let counted = 0; let uncounted = 0; let lost = [];
     for (const f of FX.R2G_FIXTURES) {
       // (driven with the later rule R2F off: it asks for a held sentence again, and this rule changes which sentences are held; its calls are counted by its own block)
-      const on = await drive(f, { BRAIND2_R2F: 'off' }); const off = await drive(f, { ...OFF, BRAIND2_R2F: 'off' });
+      const on = await drive(f, { BRAIND2_R2F: 'off', ...E1OFF }); const off = await drive(f, { ...OFF, BRAIND2_R2F: 'off', ...E1OFF });
       if (JSON.stringify(on.calls.map(callText)) !== JSON.stringify(off.calls.map(callText)) || on.body !== off.body || on.run.writerCalls !== off.run.writerCalls) sameCalls = false;
       const first = (r) => prose(r.run.text).split('\n').find((line) => line.trim()) || '';
       if (f.seam !== 'their-at-the-head' && first(on) !== first(off)) sameOpening = false;
@@ -694,6 +697,42 @@ RULES.R2G = async ({ B2, FX }) => {
     ok('... the answer\'s first line is the same line (a card never waits at the head: a card follows a sentence), and nothing leaves the machine', sameOpening && fetches === 0, String(fetches));
     ok('... every turn that mends a seam counts it (an opening held at the head is counted as every held unit is), and with the rule off nothing is counted', counted === FX.R2G_FIXTURES.filter((f) => f.seam !== 'their-at-the-head' && f.mends !== false).length && uncounted === 0, counted + '/' + uncounted);
     ok('... and every sentence the fixtures say stands, stands', lost.length === 0, JSON.stringify(lost));
+  }
+  // 6. ORDER CURE R6 (CC6), cure E1 (option A, the owner's word of 8 December), the default: no card follows a unit. The answer's cards
+  // stand together after its last unit, in the order of first citation; a unit whose source has a card names it in its own line, once
+  // per run of units on one source; a passage under a view's own label stays under it (the label is its view). The seams the rule
+  // mends are read again on that place.
+  {
+    const lists = (text) => [...String(text || '').matchAll(/(?:\n<(book|source)\b[^>]*>[^<]*<\/\1>)+/gu)].map((m) => ({ at: m.index, end: m.index + m[0].length, n: (m[0].match(/<(book|source)\b/gu) || []).length }));
+    const afterAll = (text, pieces, at) => pieces.every((piece) => String(text).indexOf(piece) >= 0 && String(text).indexOf(piece) < at);
+    const markOf = (rows) => ' — ' + String((rows.find((row) => row.kind === 'lib_book') || {}).bookTitle || '');
+    {
+      const f = fx('cards-in-a-row');
+      const r = await drive(f, {});
+      const c = cardsIn(r.run.text);
+      const last = lists(r.run.text).pop() || { at: -1, n: 0 };
+      ok('E1: two passages of one book whose pages overlap are ONE card with the wider span, counted once, in the list after the last unit',
+        c.length === 1 && c[0].ref.includes('121-122') && r.t.cardsSent === 1 && last.n === 1 && afterAll(r.run.text, f.kept, last.at), oneLine(prose(r.run.text)).slice(0, 200) + ' | ' + JSON.stringify(c.map((x) => x.ref)));
+    }
+    {
+      const f = fx('a-mark-in-an-exchange');
+      const r = await drive(f, {});
+      const name = markOf(r.rows);
+      const last = lists(r.run.text).pop() || { at: -1, n: 0 };
+      ok('E1: the source\'s name is never set between a reported question and its question mark; it is written once, and the card follows the last unit',
+        name.length > 4 && !r.run.text.includes(name + '?') && !r.run.text.includes(name + '؟') && count(r.run.text, name) === 1 && f.kept.every((piece) => prose(r.run.text).includes(piece))
+        && last.n === 1 && afterAll(r.run.text, f.kept, last.at), oneLine(r.run.text).slice(0, 300));
+    }
+    {
+      const f = fx('a-view-with-no-heading');
+      const r = await drive(f, {});
+      const all = lists(r.run.text);
+      const last = all[all.length - 1] || { at: -1, n: 0 };
+      const firstCard = r.run.text.indexOf('<book');
+      ok('E1: the held first view keeps its label above its passage; the second and third views\' cards stand together after the last view; no card between them',
+        all.length === 2 && all[0].n === 1 && /:\s*$/u.test(r.run.text.slice(0, firstCard)) && last.n === 2 && afterAll(r.run.text, f.kept, last.at)
+        && f.gone.every((piece) => !prose(r.run.text).includes(piece)), oneLine(prose(r.run.text)).slice(0, 300));
+    }
   }
 };
 
@@ -755,7 +794,13 @@ RULES.R2F = async ({ B2, BW, FX }) => {
     const lateMs = Date.now() - began;
     ok('the seat is asked once for the held sentence, after the writer began', asked(good).length === 1 && good.calls.indexOf(asked(good)[0]) === good.calls.length - 1 && good.t.rewritesAsked === 1, JSON.stringify({ n: asked(good).length, t: good.t.rewritesAsked }));
     ok('... it is sent the held sentence and the stretch of the sentence\'s own pinned page, and no word of the question', (() => { const u = String(asked(good)[0].user || ''); return u.includes(f.heldPiece) && u.includes('ولا ينتقض الوضوء بمس المرأة ولو بشهوة') && u.includes('متن في فروع الحنفية') && !u.includes(f.q) && !u.includes('[['); })());
-    ok('a good sentence meets the checks and stands where the first stood, its page\'s card under it', prose(good.run.text).includes(f.goodKept) && good.run.text.indexOf(f.goodKept) < good.run.text.indexOf('القول الثاني') && /بشهوة\.\n<book\b[^>]*>متن في فروع الحنفية<\/book>/u.test(good.run.text), oneLine(prose(good.run.text)).slice(0, 220));
+    // ORDER CURE R6 (CC6), cure E1: the page's card under the sentence is the place before E1 (pinned with BRAIND2_E1=off); with E1 on
+    // the sentence names its page in its own line, and the card stands in the list after the last unit
+    const goodBeforeE1 = await run(f, f.good, { BRAIND2_E1: 'off' });
+    ok('a good sentence meets the checks and stands where the first stood, its page\'s card under it (E1 off)', prose(goodBeforeE1.run.text).includes(f.goodKept) && goodBeforeE1.run.text.indexOf(f.goodKept) < goodBeforeE1.run.text.indexOf('القول الثاني') && /بشهوة\.\n<book\b[^>]*>متن في فروع الحنفية<\/book>/u.test(goodBeforeE1.run.text), oneLine(prose(goodBeforeE1.run.text)).slice(0, 220));
+    ok('E1: a good sentence meets the checks and stands where the first stood; it names its page, and the page\'s card stands in the list after the last unit',
+      prose(good.run.text).includes(f.goodKept) && good.run.text.indexOf(f.goodKept) === goodBeforeE1.run.text.indexOf(f.goodKept) && good.run.text.includes('\u0628\u0634\u0647\u0648\u0629 \u2014 \u0645\u062a\u0646 \u0641\u064a \u0641\u0631\u0648\u0639 \u0627\u0644\u062d\u0646\u0641\u064a\u0629.')
+      && f.kept.every((piece) => good.run.text.indexOf('>\u0645\u062a\u0646 \u0641\u064a \u0641\u0631\u0648\u0639 \u0627\u0644\u062d\u0646\u0641\u064a\u0629</book>') > good.run.text.indexOf(piece)), oneLine(good.run.text).slice(0, 400));
     ok('... the held sentence is not in the answer, nothing else moved, and the hold is given back', !prose(good.run.text).includes(f.heldPiece) && f.kept.every((piece) => prose(good.run.text).includes(piece)) && good.t.rewritesReleased === 1 && good.t.unitsHeld === off.t.unitsHeld - 1 && cards(good.run.text) === cards(off.run.text),
       JSON.stringify({ rel: good.t.rewritesReleased, held: [good.t.unitsHeld, off.t.unitsHeld], cards: [cards(good.run.text), cards(off.run.text)] }));
     ok('a sentence the checks hold again is not in the answer: the passage stands as before the rule', !prose(bad.run.text).includes('ذهب المالكية') && bad.run.text === off.run.text && bad.t.rewritesHeldAgain === 1 && bad.t.unitsHeld === off.t.unitsHeld, oneLine(prose(bad.run.text)).slice(0, 200));

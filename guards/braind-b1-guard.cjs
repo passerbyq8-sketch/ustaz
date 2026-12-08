@@ -214,7 +214,11 @@ RULES.A3 = async () => {
   const was = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
   ok('A3 turn: the parent is held but its passage is shown, and the unit after it cites a pinned row of its own -> it is judged by its own checks and released',
     on.net.fetch === 0 && status(on) === 'released: | held:heldUnsupportedGroup | released:' && on.text.includes(childWords), status(on) + ' ' + on.text);
-  ok('A3 turn: ...the parent\'s passage stands before it', cardAt(on) > 0 && cardAt(on) < on.text.indexOf(childWords), on.text);
+  // ORDER CURE R6 (CC6), cure E1 (option A, 8 December): the passage a held unit leaves without a label of its own goes to the list of
+  // cards under the whole answer; before E1 it stood in the held unit's place. The old place is pinned with BRAIND2_E1=off.
+  ok('A3 turn: ...the parent\'s passage is shown, in the list of cards under the answer (CC6 E1)', cardAt(on) > on.text.indexOf(childWords) && on.text.indexOf(childWords) > 0, on.text);
+  const onBeforeE1 = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'off' } });
+  ok('A3 turn: ...with BRAIND2_E1=off the parent\'s passage stands before it, in its place', cardAt(onBeforeE1) > 0 && cardAt(onBeforeE1) < onBeforeE1.text.indexOf(childWords), onBeforeE1.text);
   ok('A3 turn: ...with BRAIND_A3=off it is held through its parent, as before the batch',
     status(was) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld' && !was.text.includes(childWords), status(was));
   const ownCheck = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعللوا ذلك بأنه لا حرج في نزع العمامة والقلنسوة [[2]].' });
@@ -338,7 +342,9 @@ RULES.B1 = async () => {
   const a = await turn([ROW], OPEN + CLAIM, lower, 'on');
   const aOff = await turn([ROW], OPEN + CLAIM, lower, 'off');
   ok('B1 turn: before the batch the whole unit is held and the narration with it', aOff.held.length === 1 && aOff.held[0].statusReason === 'heldUnsupportedMatn' && !aOff.text.includes(M1), ascii(aOff.units.map((u) => u.statusReason).join('|')));
-  ok('B1 turn: now the narration is kept with the stored record', a.held.length === 0 && a.text.trim().endsWith(KEPT) && noted(a) === 1, ascii(a.text.slice(-160)));
+  // CC6 E1: the unit ends on the kept narration; after it stands only the list of cards under the answer (option A)
+  const beforeList = (t) => t.replace(/(?:\s*<(book|source)\b[^>]*>[^<]*<\/\1>)+\s*$/u, '');
+  ok('B1 turn: now the narration is kept with the stored record', a.held.length === 0 && beforeList(a.text).trim().endsWith(KEPT) && noted(a) === 1, ascii(a.text.slice(-160)));
   ok('B1 turn: ...and nothing of the refused account is kept (the books the prose named, its Companion)', !a.text.includes('الحاكم') && !a.text.includes('البيهقي') && !a.text.includes('أبي الدرداء'));
   ok('B1 turn: ...and no grade words are said for a record with no owned grade', !a.text.includes(TAG) && !a.text.includes('والحكم عليه'));
 

@@ -418,10 +418,14 @@ function makeRegistry(services, options={}) {
     status(){}, libFlagValue:'on',libToken:'offline-fixture',takhrijWired:true,...options});
 }
 function context(opened, proofs=[]) { return {opened,proofs,mode:'deep',cards:wireCards,env:{}}; }
+// ORDER CURE R6 (CC6), cure E1: a paragraph rendered here is a one-paragraph answer -- its sources stand after it, as the turn sends
+// them (renderParagraph, then flushSectionSources at the answer's end). Before E1 the paragraph carried them itself; the string is the same.
 function rendered(raw,ctx,delivered=new Set()) {
   const checked=paragraphs.checkParagraph(raw,ctx);
   assert.ok(checked.ok,'expected valid paragraph: '+checked.reason);
-  return paragraphs.renderParagraph(checked,ctx,delivered);
+  const text=paragraphs.renderParagraph(checked,ctx,delivered);
+  const sources=paragraphs.flushSectionSources?paragraphs.flushSectionSources(ctx,delivered):'';
+  return [text,sources].filter(Boolean).join('\n\n');
 }
 async function sourceBoundaries() {
   const spec=examples.deep, services=publicServices(spec), tools=makeRegistry(services);
@@ -465,6 +469,32 @@ async function sourceBoundaries() {
   trace('canonical verse on its real wire element',true);
 }
 
+
+// ORDER CURE R6 (CC6), cure E1 (the owner's option A, 8 December): THE SOURCES OF A SECTION STAND UNDER THAT SECTION. A two-section
+// answer: the first section's card goes out in front of the second heading, not under its paragraph; the last section's card goes out
+// at the answer's end (flushSectionSources). With BRAIND2_E1=off each paragraph carries its own card, byte for byte as before.
+async function e1SourcesUnderSection() {
+  const spec=examples.deep, services=publicServices(spec), tools=makeRegistry(services);
+  const search=await tools.execute('search_library',{query:spec.question});
+  const p=await tools.execute('read_page',{handle:search.hits[0].handle});
+  const q=await tools.execute('read_page',{handle:p.handle,direction:'next'});
+  const quote=(page,ref)=>'قال الكاتب: «'+page.slice(0,-1)+'» [['+ref+']].';
+  const heading='## القول الثاني';
+  const run=(env)=>{
+    const c={...context(tools.opened,tools.proofs),env}, d=new Set();
+    const one=paragraphs.checkParagraph(quote(spec.pages[0],p.ref),c), head=paragraphs.checkSectionHeading(heading,[q.ref],c), two=paragraphs.checkParagraph(quote(spec.pages[1],q.ref),c);
+    assert.ok(one.ok && head.ok && head.kind==='heading' && two.ok,'e1 fixture: '+[one.reason,head.reason,two.reason].join(','));
+    return {parts:[one,head,two].map(k=>paragraphs.renderParagraph(k,c,d)), tail:paragraphs.flushSectionSources(c,d)};
+  };
+  const on=run({}), off=run({BRAIND2_E1:'off'});
+  const split=(s)=>{const at=s.indexOf('\n\n<book ');return at<0?[s,'']:[s.slice(0,at),s.slice(at+2)];};
+  assert.ok(!on.parts[0].includes('<book ') && on.parts[1].startsWith('<book ') && on.parts[1].includes('page="99001"') && on.parts[1].endsWith(heading),'E1: the first section card stands in front of the next heading');
+  assert.ok(!on.parts[2].includes('<book ') && on.tail.startsWith('<book ') && !on.tail.includes('page="99001"'),'E1: the last section card comes after its last paragraph, at the end');
+  assert.ok(off.parts[0].includes('<book ') && off.parts[0].includes('page="99001"') && off.parts[1]===heading && off.parts[2].includes('<book ') && off.tail==='','E1 off: each paragraph carries its own card, as before');
+  const [t1,c1]=split(off.parts[0]), [t2,c2]=split(off.parts[2]);
+  assert.equal([...on.parts,on.tail].join('\n\n'),[t1,c1,heading,t2,c2].join('\n\n'),'E1 moves the cards and changes no other byte');
+  trace('E1 sources under their section (on/off)',true);
+}
 
 async function schoolPagesAndNarrationBindings() {
   const qual='تذكر هيئة السجل عند تسليمه إلى صاحب الدار';
@@ -2065,6 +2095,7 @@ async function main() {
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     await sourceBoundaries();
+    await e1SourcesUnderSection();
     await schoolPagesAndNarrationBindings();
     await fatwasAndNarrations();
     await mixedToolsOnWire();
