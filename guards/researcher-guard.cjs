@@ -1967,6 +1967,61 @@ async function k4bBriefSliceDistinctSources() {
   trace('K4B brief slice: one source per book before a second page of the same book (on/off)', true);
 }
 
+// ORDER GEMINI R5 (OP5), rule K3B: a narration's collector is named once; a wording «raised» (مرفوعًا) needs its collector.
+async function k3bCollectorOnceAndMarfu() {
+  const matn = 'لا يحل دم امرئ مسلم إلا بإحدى ثلاث: الثيب الزاني، والنفس بالنفس، والتارك لدينه المفارق للجماعة';
+  const page = 'واستدلوا بقوله صلى الله عليه وسلم: «' + matn + '» أخرجه مسلم. وقال الحنفية لا يقتل تارك الصلاة.';
+  const opened = new Map([[1, { kind: 'lib_book', text: page, title: 'كتاب · ج1 · ص1', row: { subjectId: 'FC-003900', title: 'كتاب', author: 'مؤلف' } }]]);
+  const q = 'ما حكم تارك الصلاة؟';
+  const lead = 'ودليلهم قوله صلى الله عليه وسلم: «' + matn + '» [[1]]';
+  const count = (s, re) => (String(s).match(re) || []).length;
+  // the live shapes of R5-Q11, R5-Q13 and R5-SIB-HADITH: the writer names the collector himself after the wording
+  for (const tail of ['، أخرجه مسلم.', ' (أخرجه مسلم).', ' (مسلم).', '، وهو عند مسلم.']) {
+    for (const withProof of [false, true]) {
+      const proofs = withProof ? [{ matn, collector: 'مسلم', parenthetical: 'مسلم' }] : [];
+      const on = paragraphs.checkParagraph(lead + tail, { opened, proofs, env: {}, mode: 'scholar', question: q });
+      assert.equal(on.ok, true, 'K3B keeps the paragraph: ' + tail);
+      assert.equal(count(on.text, /مسلم/gu), withProof ? 2 : 2, 'K3B names Muslim once after the wording (one more for «امرئ مسلم»): ' + tail + ' => ' + on.text);
+      const off = paragraphs.checkParagraph(lead + tail, { opened, proofs, env: { BRAIND2_K3B: 'off' }, mode: 'scholar', question: q });
+      // (a proof-backed «…»، أخرجه مسلم was already left alone before K3B)
+      assert.equal(count(off.text, /مسلم/gu), withProof && tail.startsWith('، أخرجه') ? 2 : 3, 'BRAIND2_K3B=off reproduces the doubled collector: ' + tail);
+    }
+  }
+  // the server's name still goes in where the writer named none
+  const bare = paragraphs.checkParagraph(lead + '.', { opened, proofs: [], env: {}, mode: 'scholar', question: q });
+  assert.equal(bare.ok, true);
+  assert.equal(count(bare.text, /أخرجه\s+مسلم/gu), 1, 'K3B: the transmission clause stays where the writer named no collector');
+  // R5-Q13: «رواه عبادة مرفوعًا: «…»» with no collector on the page is a narration that needs one
+  const marfu = 'وبما رواه عبادة مرفوعا: «من ترك الصلاة متعمدا فقد خرج من الملة» [[1]].';
+  const mOpened = new Map([[1, { kind: 'lib_book', text: 'حديث عبادة: " من ترك الصلاة متعمدا فقد خرج من الملة ". أورده المنذري في الترغيب.', title: 'الموسوعة · ج1 · ص1', row: { subjectId: 'FC-003910' } }]]);
+  const mOn = paragraphs.checkParagraph(marfu, { opened: mOpened, proofs: [], env: {}, mode: 'scholar' });
+  assert.equal(mOn.ok, false, 'K3B: a raised wording with no proved collector does not go out bare');
+  assert.equal(mOn.reason, 'collector_not_proved');
+  assert.deepEqual(paragraphs.unprovedNarrationMatns(marfu, [], {}), ['من ترك الصلاة متعمدا فقد خرج من الملة']);
+  const mOff = paragraphs.checkParagraph(marfu, { opened: mOpened, proofs: [], env: { BRAIND2_K3B: 'off' }, mode: 'scholar' });
+  assert.equal(mOff.ok, true, 'BRAIND2_K3B=off reproduces the bare raised wording');
+  // a raised wording whose page names the collector gets it
+  const mPage = 'وعن عبادة مرفوعا: «من ترك الصلاة متعمدا فقد خرج من الملة» أخرجه الطبراني.';
+  const mBacked = paragraphs.checkParagraph(marfu, { opened: new Map([[1, { kind: 'lib_book', text: mPage, title: 'كتاب · ج1 · ص2', row: { subjectId: 'FC-003900', title: 'كتاب', author: 'مؤلف' } }]]), proofs: [], env: {}, mode: 'scholar' });
+  assert.equal(mBacked.ok, true, 'K3B: a raised wording with its collector on the page goes out');
+  assert.ok(/الطبراني/u.test(mBacked.text), 'K3B: the collector is named: ' + mBacked.text);
+  // replay C11 shape: the writer credited the collector in the same sentence before the raised wording
+  const c11Page = 'أخرجه أبو داود من طريق عطية عن أبي سعيد مرفوعا: «أفضل الجهاد كلمة عدل عند سلطان جائر» وقال الألباني: صحيح.';
+  const c11Opened = new Map([[1, { kind: 'lib_book', text: c11Page, title: 'كتاب · ج1 · ص3', row: { subjectId: 'FC-003900', title: 'كتاب', author: 'مؤلف' } }]]);
+  const c11 = 'فأخرجه أبو داود في كتاب الملاحم من طريق عطية العوفي عن أبي سعيد الخدري مرفوعا بلفظ: «أفضل الجهاد كلمة عدل عند سلطان جائر» [[1]].';
+  const c11On = paragraphs.checkParagraph(c11, { opened: c11Opened, proofs: [{ matn: 'أفضل الجهاد كلمة عدل عند سلطان جائر', collector: 'أبو داود', parenthetical: 'أبو داود' }], env: {}, mode: 'scholar' });
+  assert.equal(c11On.ok, true);
+  assert.equal(count(c11On.text, /أبو داود/gu), 1, 'K3B: no second «(أبو داود)» after a wording the writer credited before it: ' + c11On.text);
+  // replay DBG02 shape: the writer's «رواه مسلم» (Muslim named on the page) stands even when the proof names another collection
+  const dMatn = 'لا يقبل الله صلاة بغير طهور';
+  const dOpened = new Map([[1, { kind: 'lib_book', text: 'لقوله عليه السلام: «' + dMatn + '» رواه مسلم.', title: 'كتاب · ج1 · ص4', row: { subjectId: 'FC-003900', title: 'كتاب', author: 'مؤلف' } }]]);
+  const dRaw = 'ويشترط له ما يشترط للنافلة؛ لقوله عليه الصلاة والسلام: «' + dMatn + '» رواه مسلم [[1]].';
+  const dOn = paragraphs.checkParagraph(dRaw, { opened: dOpened, proofs: [{ matn: dMatn, collector: 'النسائي', parenthetical: 'النسائي' }], env: {}, mode: 'scholar' });
+  assert.equal(dOn.ok, true);
+  assert.ok(/رواه مسلم/u.test(dOn.text) && !/النسائي/u.test(dOn.text), 'K3B: the writer\'s approved credit stands as written: ' + dOn.text);
+  trace('K3B: a narration\'s collector named once after the wording; a raised (marfu) wording needs its collector (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -1995,6 +2050,7 @@ async function main() {
     await k3FourSingleTurnDefects();
     await k4BriefLatencyAndStepWalk();
     await k4bBriefSliceDistinctSources();
+    await k3bCollectorOnceAndMarfu();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
