@@ -2022,6 +2022,38 @@ async function k3bCollectorOnceAndMarfu() {
   trace('K3B: a narration\'s collector named once after the wording; a raised (marfu) wording needs its collector (on/off)', true);
 }
 
+// ORDER GEMINI R5 (OP5), rule K4C: the brief slice holds the stored fatwa the judge called the reader's own question.
+async function k4cBriefSliceSameQuestion() {
+  // The live shape of R5-SIB-BRIEF2 ('ما كفارة الجماع في نهار رمضان؟'): step 2 = Ibn Baz in part (1), Ibn Uthaymin twice called whole (2, 6);
+  // step 3 = Ibn Jibreen, whose own asker asked exactly this (3, own=same, whole); step 4 = Majmu' Ibn Baz (10, whole); the
+  // encyclopedia pages in part (9, 11, 12) and the rest in part.
+  const rows = [
+    { ref: 1, step: 2, whole: false, source: 'fatwa:binbaz:22396', same: false },
+    { ref: 2, step: 2, whole: true, source: 'fatwa:binothaimeen:900001392', same: false },
+    { ref: 3, step: 3, whole: true, source: 'fatwa:ibnjebreen:900000112', same: true },
+    { ref: 4, step: 2, whole: false, source: 'fatwa:binbaz:12247', same: false },
+    { ref: 5, step: 2, whole: false, source: 'fatwa:binothaimeen:5495', same: false },
+    { ref: 6, step: 2, whole: true, source: 'fatwa:binothaimeen:5575', same: false },
+    { ref: 7, step: 2, whole: false, source: 'fatwa:binbaz:13699', same: false },
+    { ref: 8, step: 4, whole: false, source: 'FC-004528', same: false },
+    { ref: 9, step: 1, whole: false, source: 'FC-003910', same: false },
+    { ref: 10, step: 4, whole: true, source: 'FC-004528', same: false },
+  ];
+  assert.deepEqual(tier.b2BriefGiven(rows, 0, { distinctSources: true }), [1, 2, 6], 'without K4C the slice is the step-2 rows, none of which states the expiation');
+  assert.deepEqual(tier.b2BriefGiven(rows, 0, { distinctSources: true, sameAsked: true }), [2, 3, 6], 'K4C: the fatwa that asks the reader\'s own question is given; the slice\'s last (in-part) row gives way');
+  assert.deepEqual(tier.b2BriefGiven(rows, 0, { sameAsked: true }), [2, 3, 6], 'K4C works without K4B too');
+  // a slice that already holds such a row is untouched
+  const held = rows.map((r) => (r.ref === 2 ? { ...r, same: true } : r));
+  assert.deepEqual(tier.b2BriefGiven(held, 0, { distinctSources: true, sameAsked: true }), tier.b2BriefGiven(held, 0, { distinctSources: true }), 'K4C: a slice with a same-question row is unchanged');
+  // a same-question row in part is not forced in; no same row: unchanged; the opening fatwa path: unchanged
+  const inPartSame = rows.map((r) => (r.ref === 3 ? { ...r, whole: false } : r));
+  assert.deepEqual(tier.b2BriefGiven(inPartSame, 0, { distinctSources: true, sameAsked: true }), [1, 2, 6], 'K4C: a same-question row in part stays withheld');
+  const noSame = rows.map((r) => ({ ...r, same: false }));
+  assert.deepEqual(tier.b2BriefGiven(noSame, 0, { distinctSources: true, sameAsked: true }), [1, 2, 6], 'K4C: no same-question row, no change');
+  assert.deepEqual(tier.b2BriefGiven(rows, 2, { distinctSources: true, sameAsked: true }), tier.b2BriefGiven(rows, 2, { distinctSources: true }), 'K4C: opening fatwa path unchanged');
+  trace('K4C brief slice: the stored fatwa whose own question is the reader\'s is given whatever its step (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2051,6 +2083,7 @@ async function main() {
     await k4BriefLatencyAndStepWalk();
     await k4bBriefSliceDistinctSources();
     await k3bCollectorOnceAndMarfu();
+    await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
       await tierBudget(mode, false);
