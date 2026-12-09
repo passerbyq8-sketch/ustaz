@@ -661,9 +661,18 @@ async function partB() {
   const d2 = driver(c2.window);
   // SECTIONS FIX 17-1: a declined reader who comes back lands on home (the locked notice was shown once,
   // when they declined, above), and opens the adhkar from its home tile.
+  // ORDER WORLDS (G1): with EZ_WORLDS lit, home is the day world and the adhkar door is its adhkar card's link.
+  const WORLDS_ON = c2.grab('EZ_WORLDS') === true;
+  if (WORLDS_ON) {
+    for (let i = 0; i < 30 && !d2.all('.ezw-adhkar .ezw-linkbtn').length; i++) await tick(60);
+    ok('a declined reader who comes back lands on home (the day world), not on the locked notice',
+      d2.all('[data-ezw-world="day"]').length === 1 && d2.text().indexOf(S.LOCAL_BODY) === -1);
+    await d2.click(d2.all('.ezw-adhkar .ezw-linkbtn')[0]);
+  } else {
   ok('a declined reader who comes back lands on home, not on the locked notice',
     d2.all('[data-ez110-tile]').length > 0 && d2.text().indexOf(S.LOCAL_BODY) === -1);
   await d2.click(d2.all('[data-ez110-tile="adhkar"] button')[0]);
+  }
   await tick(200);
   ok('the adhkar open and render', driver(c2.window).text().trim().length > 0);
   eq('...with no AI request', c2.aiNet().map((r) => r.url), []);
@@ -1117,6 +1126,59 @@ async function openReciteB(c) {
   return { ok: true, recite };
 }
 
+// ORDER WORLDS (G8, 9 Dec 2026): with EZ_WORLDS lit the memorizer's door is the day world's wird card; inside the
+// memorizer the steps are openReciteB's own.
+function worldsLit(c) { return c.grab('EZ_WORLDS') === true; }
+async function openReciteW(c) {
+  const d = driver(c.window);
+  for (let i = 0; i < 25 && !d.all('.ezw-wird-acts .ezw-btn.is-soft').length; i++) {
+    const day = d.all('[data-ezik-tour-entry="wDay"]')[0];
+    if (day && i % 5 === 0) await d.click(day);
+    await tick(100);
+  }
+  const door = d.all('.ezw-wird-acts .ezw-btn.is-soft')[0];
+  if (!door) return { ok: false, why: 'no memorizer door on the day world\'s wird card' };
+  await d.click(door);
+  await tick(500);
+  const surah = d.all('[data-ezq-surah="1"]')[0];
+  if (!surah) return { ok: false, why: 'the memorizer never became ready (no surah cards)' };
+  await d.click(surah);
+  await tick(200);
+  const start = d.byText(MEM.START_BTN);
+  if (!start) return { ok: false, why: 'no start button in the memorizer' };
+  if (newMemorizer(c)) return { ok: true, recite: start };
+  await d.click(start);
+  await tick(250);
+  const modeTab = d.byText(MEM.MODE_RECITE);
+  if (!modeTab) return { ok: false, why: 'no recite mode tab in the drill' };
+  await d.click(modeTab);
+  await tick(200);
+  const recite = d.byText(MEM.RECITE_START);
+  if (!recite) return { ok: false, why: 'no start recitation button in the recite mode' };
+  return { ok: true, recite };
+}
+
+async function openSettingsW(c) {
+  const d = driver(c.window);
+  if (hasAr(d.text(), S.SETTINGS_GROUP)) return true;
+  for (let i = 0; i < 6 && !d.all('.ezw-bar').length; i++) {
+    const back = d.byText(A2_BACK_TEXT) || d.byLabel(A2_BACK_TEXT);
+    if (back) { await d.click(back); await tick(200); continue; }
+    try { c.window.history.back(); } catch (e) {} await tick(250);
+  }
+  if (!d.all('[data-ezik-topbar="menu"]').length) { const pearl = d.all('[data-ezik-tour-entry="wEzik"]')[0]; if (pearl) { await d.click(pearl); await tick(300); } }
+  const menu = d.all('[data-ezik-topbar="menu"]')[0];
+  if (!menu) return false;
+  await d.click(menu); await tick(150);
+  const prof = d.all('.ezw-dprofile')[0];
+  if (!prof) return false;
+  await d.click(prof); await tick(250);
+  const row = d.all('[data-ez110-privacy-row]')[0];
+  if (!row) return false;
+  await d.click(row); await tick(150);
+  return hasAr(d.text(), S.SETTINGS_GROUP);
+}
+
 async function partJ() {
   head('J. WEB SPEECH -- the send that leaves no fetch behind');
 
@@ -1143,8 +1205,9 @@ async function partJ() {
     eq('J-B declined: no engine constructed at mount', sp0.constructed, 0);
     eq('J-B ...and no start', sp0.starts, 0);
 
-    const r = bLit(c) ? await openReciteB(c) : await openRecite(c);
-    if (bLit(c)) ok('R4A J-B the memorizer opens from the menu of b and reaches the recitation control', r.ok, r.why || '');
+    const r = worldsLit(c) ? await openReciteW(c) : bLit(c) ? await openReciteB(c) : await openRecite(c);
+    if (worldsLit(c)) ok('WORLDS J-B the memorizer opens from the day world\'s wird card and reaches the recitation control', r.ok, r.why || '');
+    else if (bLit(c)) ok('R4A J-B the memorizer opens from the menu of b and reaches the recitation control', r.ok, r.why || '');
     else ok('J-B the memorizer opens and reaches the recitation control', r.ok, r.why || '');
     if (r.ok) {
       await driver(c.window).click(r.recite);
@@ -1172,8 +1235,9 @@ async function partJ() {
     eq('J-C ...but it has not started listening on its own', sp0.starts, 0);
     eq('J-C ...and no microphone was opened just by mounting', c.media(), []);
 
-    const r = bLit(c) ? await openReciteB(c) : await openRecite(c);
-    if (bLit(c)) ok('R4A J-C the memorizer of b reaches the recitation control', r.ok, r.why || '');
+    const r = worldsLit(c) ? await openReciteW(c) : bLit(c) ? await openReciteB(c) : await openRecite(c);
+    if (worldsLit(c)) ok('WORLDS J-C the memorizer opens from the day world\'s wird card and reaches the recitation control', r.ok, r.why || '');
+    else if (bLit(c)) ok('R4A J-C the memorizer of b reaches the recitation control', r.ok, r.why || '');
     else ok('J-C the memorizer reaches the recitation control', r.ok, r.why || '');
     if (r.ok) {
       const before = c.speech().constructed;
@@ -1189,8 +1253,9 @@ async function partJ() {
   {
     const c = buildContext({ seed: { child_profile: PROFILE(30), [CONSENT_KEY]: granted('user') }, mount: true });
     await tick(200);
-    const r = bLit(c) ? await openReciteB(c) : await openRecite(c);
-    if (bLit(c)) ok('R4A J-D the recitation control of b is reachable while consented', r.ok, r.why || '');
+    const r = worldsLit(c) ? await openReciteW(c) : bLit(c) ? await openReciteB(c) : await openRecite(c);
+    if (worldsLit(c)) ok('WORLDS J-D the memorizer opens from the day world\'s wird card and reaches the recitation control', r.ok, r.why || '');
+    else if (bLit(c)) ok('R4A J-D the recitation control of b is reachable while consented', r.ok, r.why || '');
     else ok('J-D the recitation control is reachable while consented', r.ok, r.why || '');
     if (r.ok) {
       await driver(c.window).click(r.recite);
@@ -1205,8 +1270,9 @@ async function partJ() {
       // declined record directly into the store would prove only that the store accepts a write;
       // it is the app's own handler that has to tear the running engine down, so the app's own
       // handler is what gets invoked here.
-      const inSettings = bLit(c) ? await openSettingsB(c) : await openSettings(c);
-      if (bLit(c)) ok('R4A J-D the page privacy-and-data of b is reachable to withdraw from', inSettings);
+      const inSettings = worldsLit(c) ? await openSettingsW(c) : bLit(c) ? await openSettingsB(c) : await openSettings(c);
+      if (worldsLit(c)) ok('WORLDS J-D the page privacy-and-data is reachable from the drawer\'s header to withdraw from', inSettings);
+      else if (bLit(c)) ok('R4A J-D the page privacy-and-data of b is reachable to withdraw from', inSettings);
       else ok('J-D settings is reachable to withdraw from', inSettings);
       if (inSettings) {
         const w = driver(c.window).byText(S.WITHDRAW);

@@ -1128,6 +1128,9 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
     body.appendChild(grid);
     function load() {
       api('categories').then(function (j) {
+        // ORDER WORLDS: the list as fetched (the source's names and counts), kept for Ezik's library world, which reads
+        // this copy because app.jsx never names the catalogue host (lib108 E5)
+        try { LS.set('ezlib_cats_v1', { at: Date.now(), list: (j.categories || []).map(function (c) { return { id: c.id, name: c.name, ours: c.ours }; }) }); } catch (e) {}
         grid.innerHTML = '';
         j.categories.forEach(function (c) {
           grid.appendChild(el('button', { class: 'cat' + (c.ours ? '' : ' empty'), on: { click: function () { go('#/cat/' + c.id); } } },
@@ -1146,6 +1149,8 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   // ---------------- search (ORDER-108B) ----------------
   // Literal search only (title, author, words); smart search lives in Ezik's chat.
   // ctx: { catId, bookId, scope, openHit(hit, terms), onDone() } -> { el, focus() }
+  // ORDER WORLDS: the words typed in Ezik's library world arrive in this tab's sessionStorage (never in a URL), and are read once
+  var EZW_Q = (function () { try { var q = sessionStorage.getItem('ezw_lib_q_v1') || ''; sessionStorage.removeItem('ezw_lib_q_v1'); return q.trim().slice(0, 200); } catch (e) { return ''; } })();
   function searchPanel(ctx) {
     var PAGE = 20;
     var st = { mode: 'text', scope: ctx.scope || 'all', offset: 0, seq: 0, last: null };
@@ -1242,6 +1247,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
       else { info.textContent = T('ask_note'); toast(T('ask_note')); }
     });
     placeholder(); paintScopes();
+    if (EZW_Q && !ctx.catId && !ctx.bookId && !(ctx.keep && EZ110_FIX && EZ110_LIBKEEP)) { input.value = EZW_Q; EZW_Q = ''; run(true); }
     if (ctx.keep && EZ110_FIX && EZ110_LIBKEEP) {
       var kept = EZ110_LIBKEEP;
       st.mode = kept.mode; mode.value = kept.mode; placeholder(); input.value = kept.q; st.scope = kept.scope; paintScopes();

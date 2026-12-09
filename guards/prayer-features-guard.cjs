@@ -299,7 +299,15 @@ function boot(opts) {
   let caught = null;
   window.addEventListener('error', (ev) => { caught = caught || (ev.error || ev.message); });
   window.console = Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'trace', 'count', 'assert', 'dir', 'table', 'group', 'groupEnd'].map((l) => [l, () => {}]));
-  vm.runInContext(fs.readFileSync(path.join(REPO, 'app.js'), 'utf8'), ctx, { filename: 'app.js' });
+  // ORDER WORLDS (PF1, 9 Dec 2026): S16 and S17 are about the menu of b's prayer card; with the worlds lit the home is the
+  // day world and that card is not drawn, so those two scenes run word for word on the app with EZ_WORLDS made false in the
+  // very code the harness runs. Every other scene runs the shipped app as it is; S16W covers the day world's sky.
+  let appCode = fs.readFileSync(path.join(REPO, 'app.js'), 'utf8');
+  if (['card', 'card-digits'].indexOf(process.argv[2]) !== -1 && appCode.indexOf('EZ_WORLDS=true') !== -1) {
+    if (appCode.split('EZ_WORLDS=true').length !== 2) throw new Error('the worlds switch appears twice');
+    appCode = appCode.replace('EZ_WORLDS=true', 'EZ_WORLDS=false');
+  }
+  vm.runInContext(appCode, ctx, { filename: 'app.js' });
   const root = window.document.getElementById('root');
   const read = (expr) => vm.runInContext('(' + expr + ')', ctx);
   const props = (el) => el && el[Object.keys(el).find((k) => k.startsWith('__reactProps$'))];
@@ -875,6 +883,33 @@ SCENES['places-offline'] = async () => {
   await c.waitFor(() => c.root.textContent.indexOf(c.read("ezT('place.search.failed')")) >= 0);
   ok('the failure sentence is shown', c.root.textContent.indexOf(c.read("ezT('place.search.failed')")) >= 0);
   t('no place was stored', c.store.getItem('ezik_prayer_place_v1'), null);
+  t('nothing threw', c.caught(), null);
+};
+
+// ORDER WORLDS (PF1b) -- S16W: with the worlds lit, the menu's card is the day world's sky (order 3.3): the city chip names
+// the city, the Hijri date comes first and the Gregorian after it, the six cells carry the calculator's times, and the
+// compass opens the qibla screen itself.
+SCENES['worlds-sky'] = async () => {
+  say('S16W the day world\'s sky (order 3.3): the city, the Hijri then the Gregorian, the six times, the qibla door');
+  const c = boot({});
+  await c.waitFor(() => c.q('.ezc-rail') || c.q('[data-ezw-world]'));
+  c.open('home');
+  await c.waitFor(() => c.q('[data-ezw-world="day"] .ezw-daysky'));
+  ok('home is the day world', !!c.q('[data-ezw-world="day"] .ezw-daysky'));
+  const loc = c.q('.ezw-loc');
+  ok('the city chip names the city', !!loc && loc.textContent.indexOf(c.read("ezT('place.default')")) >= 0, loc && loc.textContent);
+  const date = c.q('.ezw-daysky-date') ? c.q('.ezw-daysky-date').textContent : '';
+  const hij = c.read('(function(){const t=prayerTodayParts(new Date(),prayerZoneOf(readQiblaLoc()));return prayerDigits(hijriLabel(hijriForCivilDay(t.y,t.m,t.d,readHijriOffset())));})()');
+  const greg = c.read('prayerGregLabel(prayerTodayParts(new Date(),prayerZoneOf(readQiblaLoc())))');
+  ok('the Hijri date comes first and the Gregorian after it', !!hij && !!greg && date.indexOf(hij) === 0 && date.indexOf(greg) > hij.length, date);
+  const keys = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  const cells = keys.map((k) => { const e = c.q('[data-ezw-cell="' + k + '"] .ezw-cell-t'); return e ? e.textContent : null; });
+  const want = c.read('(function(){const P=ezwPrayerNow(new Date());return ' + JSON.stringify(keys) + '.map(function(k){return prayerClockUi(k==="fajr"&&k===P.next?P.nextTime:P.times[k]);});})()');
+  t('the six cells carry the calculator\'s times', cells, want);
+  const acts = c.qa('.ezw-daysky-acts .ezw-glassbtn');
+  await c.click(acts[acts.length - 1]);
+  await c.waitFor(() => c.q('.ez110-qibla-dialwrap.is-full svg[data-ezik-compass="dial"]'));
+  ok('the compass opens the compass screen itself', !!c.q('.ez110-qibla-dialwrap.is-full svg[data-ezik-compass="dial"]'));
   t('nothing threw', c.caught(), null);
 };
 

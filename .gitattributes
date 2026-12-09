@@ -1206,3 +1206,6 @@ lib/provider-call.js text eol=lf
 guards/provider-failure-guard.cjs text eol=lf
 fixtures/provider-healthy-turns.json text eol=lf
 fixtures/brain-a-excerpt-binbaz-13610.json text eol=lf
+# ORDER WORLDS (2026-12-09, part 10): the five-place bar and the census mapping join the roster as `worldsbar` and `worldscensus`.
+guards/worlds-bar-guard.cjs text eol=lf
+guards/worlds-census-guard.cjs text eol=lf

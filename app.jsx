@@ -2619,7 +2619,7 @@ const EZ_I18N = {
     'ezw.day.open': 'مواقيت الصلاة',
     'ezw.day.after': '{prayer} بعد',
     'ezw.tool.calendar': 'التقويم',
-    'ezw.adhkar.due': 'حانَ وقتُها {when} · {count}',
+    'ezw.adhkar.due': 'حانَ وقتُها {when}، {count}',
     'ezw.adhkar.afterFajr': 'بعد الفجر',
     'ezw.adhkar.afterAsr': 'بعد العصر',
     'ezw.adhkar.all': 'كلّ الأذكار',
@@ -2710,8 +2710,8 @@ const EZ_I18N = {
     'ezw.lib.mufti': 'المفتي: {name}',
     'ezw.lib.askPage': 'اسأل عزك عن الصفحة',
     'ezw.cert.title': 'شهادةُ إتمام',
-    'ezw.cert.by': 'يشهدُ عزك بأنّ',
-    'ezw.cert.what': 'أتمَّ المستوى الأوّل · التأسيس',
+    'ezw.cert.by': 'يشهدُ عزك بإتمامِ',
+    'ezw.cert.what': 'المستوى الأوّل · التأسيس',
     'ezw.cert.where': 'في «الطريق» — سُلَّم طالب العلم',
     'ezw.cert.no': 'رقم الوثيقة: {no}',
     'ezw.cert.seal': 'ختمُ عزك',
@@ -18820,7 +18820,7 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
     lesson: openLesson, view: (v) => { setView(v); setRound(round + 1); },
     surah: (n) => { if (onOpenSurah) onOpenSurah(n); },
   };
-  const markDone = (n) => setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n }));
+  const markDone = (n) => { if (EZ_WORLDS) ezwPathMark('y:' + n, (byN(n) || {}).title, 'yahimmak'); setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n })); };
   const L = byN(ln);
   const nextOf = (x) => lessons[lessons.indexOf(x) + 1] || null;
   const day = yahimmakDay();
@@ -20969,6 +20969,7 @@ function ArbaeenScreen({ onBack }) {
   const goTo = (i) => {
     const h = list[i];
     if (h) placeRef.current = h.n;
+    if (EZ_WORLDS && h) ezwPathMark('a:' + h.n, h.title, 'arbaeen');
     setSelIdx(i);
   };
   if (open && cur) {
@@ -22385,7 +22386,15 @@ const EZW_HOST = {
   fatwa: 'lib', lessons: 'lib', articles: 'lib', women: 'lib', library: 'lib',
   treasure: 'kunuz', chat: 'chat',
 };
-let EZW_WORLD = 'day';
+// The world a reader leaves the app from for the library page or Kunuz: the way back (the resume record's 'home') lands
+// on that world rather than on «يومي» (order 3.1: back steps to the world root). One shot, this tab only.
+const EZW_BACK_KEY = 'ezw_world_back_v1';
+function ezwNoteWorldBack(w) { if (!EZ_WORLDS || EZW_HOME_WORLDS.indexOf(w) < 0) return; try { window.sessionStorage.setItem(EZW_BACK_KEY, w); } catch (e) {} }
+function ezwTakeWorldBack() {
+  if (!EZ_WORLDS) return '';
+  try { const w = window.sessionStorage.getItem(EZW_BACK_KEY) || ''; if (w) window.sessionStorage.removeItem(EZW_BACK_KEY); return EZW_HOME_WORLDS.indexOf(w) >= 0 ? w : ''; } catch (e) { return ''; }
+}
+let EZW_WORLD = ezwTakeWorldBack() || 'day';
 const EZW_WORLD_SUBS = new Set();
 function ezwSetWorld(w) {
   if (EZW_HOME_WORLDS.indexOf(w) < 0 || w === EZW_WORLD) return;
@@ -22393,6 +22402,9 @@ function ezwSetWorld(w) {
   EZW_WORLD_SUBS.forEach((f) => { try { f(w); } catch (e) {} });
 }
 function ezwHost(id) { if (EZ_WORLDS && EZW_HOST[id]) ezwSetWorld(EZW_HOST[id]); }
+// The remote panel policy rules the worlds' doors as it rules the old home's tiles: a hidden section's door is not
+// drawn; a locked one is drawn, and the app's own screen gate shows the locked notice when it is opened.
+function ezwSeen(v, id) { return ezPanelAvailability(v && v.panel, id).state !== 'hidden'; }
 function useEzwWorld() {
   const [w, setW] = useState(EZW_WORLD);
   useEffect(() => {
@@ -22543,7 +22555,7 @@ function EzwBar({ active, onWorld, typing }) {
     // «عزك»: the world roots are one step above the chat, so its press is the back the device button gives
     if (k === 'chat') { if (!ezikGoBack()) ez110Go('chat'); return; }
     // «الكنوز»: the very call the old bar's «كنوز المعرفة» slot made -- same function, same route, same URL
-    if (k === 'kunuz') { ez110Go('treasure'); return; }
+    if (k === 'kunuz') { ezwNoteWorldBack(active); ez110Go('treasure'); return; }
     ezwSetWorld(k);
     if (onWorld) onWorld(k);
   };
@@ -22795,14 +22807,14 @@ function EzwDay({ v }) {
           ))}
         </div>
       ) : null}
-      <div className="ezw-dima"><DimaHomeCard onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name} /></div>
-      <EzwAdhkarCard v={v} P={P} />
-      <EzwSunnahCard v={v} P={P} now={now} />
-      <EzwWirdCard v={v} />
+      {ezwSeen(v, 'dima') ? <div className="ezw-dima"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name} /></div> : null}
+      {ezwSeen(v, 'adhkar') ? <EzwAdhkarCard v={v} P={P} /> : null}
+      {ezwSeen(v, 'sunan-day') ? <EzwSunnahCard v={v} P={P} now={now} /> : null}
+      {ezwSeen(v, 'mushaf') || ezwSeen(v, 'memorize') ? <EzwWirdCard v={v} /> : null}
       <div className="ezw-tools">
-        <button type="button" className="ezw-tool is-beads" onClick={() => v.onOpenTasbih(true)}><span className="ezw-tool-ic"><EzwIcon n="beads" size={24} /></span><span>{ezT('tasbih.card.title')}</span></button>
+        {ezwSeen(v, 'tasbih') ? <button type="button" className="ezw-tool is-beads" onClick={() => v.onOpenTasbih(true)}><span className="ezw-tool-ic"><EzwIcon n="beads" size={24} /></span><span>{ezT('tasbih.card.title')}</span></button> : null}
         <button type="button" className="ezw-tool is-qibla" onClick={v.onOpenQibla}><span className="ezw-tool-ic"><EzwIcon n="compass" size={24} /></span><span>{ezT('c.QIBLA_TITLE')}</span></button>
-        <button type="button" className="ezw-tool is-calc" onClick={() => v.onOpenCalc(true)}><span className="ezw-tool-ic"><EzwIcon n="calc" size={24} /></span><span>{ezT('ez110.name.calc')}</span></button>
+        {ezwSeen(v, 'calc') ? <button type="button" className="ezw-tool is-calc" onClick={() => v.onOpenCalc(true)}><span className="ezw-tool-ic"><EzwIcon n="calc" size={24} /></span><span>{ezT('ez110.name.calc')}</span></button> : null}
         <button type="button" className="ezw-tool is-cal" onClick={() => openPrayerAt('calendar')}><span className="ezw-tool-ic"><EzwIcon n="calendar" size={24} /></span><span>{ezT('ezw.tool.calendar')}</span></button>
       </div>
     </div>
@@ -22886,10 +22898,12 @@ function EzwWirdCard({ v }) {
 
 // ---- «الطريق» (order 3.7): the map, its levels and stations ----
 // THE PATH'S OWN RECORD, on this device (the path is new; its progress is not synced -- said in the report). One
-// constant defines what is counted: a session is one Yahimmak lesson approved or one hadith of the Forty finished;
+// constant defines what is counted: a session is one Yahimmak lesson approved by the lesson's own finish button (read
+// from Yahimmak's own record, so lessons finished before the worlds count too) or one hadith of the Forty opened in its
+// reader (marked in this record);
 // study time is foreground time on the path's screens plus audio playing there; the share is of level 1.
 const EZW_PATH_KEY = 'ezik_path_v1';
-const EZW_PATH_RULES = { session: ['yahimmak-approved', 'arbaeen-finished'], time: ['path-foreground', 'path-audio'], share: 'level1' };
+const EZW_PATH_RULES = { session: ['yahimmak-finished', 'arbaeen-opened'], time: ['path-foreground', 'path-audio'], share: 'level1' };
 function ezwPathRead() {
   try {
     const o = JSON.parse(localStorage.getItem(EZW_PATH_KEY) || 'null');
@@ -22902,10 +22916,10 @@ function ezwPathWrite(next) {
   try { window.dispatchEvent(new CustomEvent('ezik:path')); } catch (e) {}
   return next;
 }
-function ezwPathMark(id, title) {
+function ezwPathMark(id, title, route) {
   const p = ezwPathRead();
   if (!p.done[id]) p.done[id] = Date.now();
-  p.last = { id: id, title: title || '', at: Date.now() };
+  p.last = { id: id, title: typeof title === 'string' ? title : '', at: Date.now(), route: route || '' };
   return ezwPathWrite(p);
 }
 function ezwPathAddSecs(n) { if (!(n > 0)) return; const p = ezwPathRead(); p.secs += Math.round(n); ezwPathWrite(p); }
@@ -22939,7 +22953,9 @@ function EzwPath({ v, onWakt, onCert }) {
   const nNames = Array.isArray(names) ? names.length : (names && Array.isArray(names.names) ? names.names.length : 0);
   const arbOk = !!(arb && arb[0] && arb[1] && ezwArbaeenComplete(arb[0], arb[1]));
   const arbN = arb && arb[0] ? ezwArbaeenCount(arb[0]) : 0;
-  const yDone = yLessons.filter((l) => l && p.done['y:' + l.id]).length;
+  const yRec = yahimmakRead();
+  const yDoneList = Array.isArray(yRec.done) ? yRec.done : [];
+  const yDone = yLessons.filter((l) => l && yDoneList.indexOf(l.n) !== -1).length;
   const aDone = Object.keys(p.done).filter((k) => k.indexOf('a:') === 0).length;
   const sessions = yDone + aDone;
   const total1 = yLessons.length + arbN;
@@ -22949,7 +22965,7 @@ function EzwPath({ v, onWakt, onCert }) {
     { id: 'yahimmak', ttl: ezT('yahimmak.title'), sub: yLessons.length ? ezwCount('station', yStations.length) + ' · ' + ez110PluralCount('lesson', yLessons.length) : '', icon: 'book', go: v.onOpenYahimmak, done: yLessons.length && yDone === yLessons.length },
     { id: 'asmaa', ttl: ezT('asmaa.title'), sub: nNames ? ezwCount('name', nNames) : '', icon: 'star8', go: v.onOpenAsmaa, done: false },
     { id: 'arbaeen', ttl: ezT('module.arbaeen'), sub: arbOk ? ezT('ezw.path.arbaeenSub') : '', icon: 'quote', go: v.onOpenArbaeen, done: arbN && aDone >= arbN },
-  ];
+  ].filter((x) => ezwSeen(v, x.id));
   const locked = [
     { id: 'mutun', lv: 2, icon: 'layers', ttl: ezT('ezw.path.mutun'), sub: ezT('soon.badge') },
     { id: 'shuruh', lv: 2, icon: 'headph', ttl: ezT('ezw.path.shuruh'), sub: ezT('ezw.path.shuruhSub') },
@@ -23018,23 +23034,26 @@ function EzwPath({ v, onWakt, onCert }) {
     </div>
   );
 }
-function ezwArbaeenCount(a) {
-  const list = Array.isArray(a) ? a : (a && Array.isArray(a.hadiths) ? a.hadiths : (a && Array.isArray(a.items) ? a.items : []));
-  return list.length;
-}
-// «المتن والشرح والصوت» only when all three exist in the data (order 3.7)
+// the Forty as loadArbaeen() gives it ({ hadith: [...] }), and the second file as loadArbaeenSharh() gives it ({ items: { n: {...} } })
+function ezwArbaeenList(a) { return Array.isArray(a) ? a : (a && Array.isArray(a.hadith) ? a.hadith : []); }
+function ezwArbaeenCount(a) { return ezwArbaeenList(a).length; }
+// «المتن والشرح والصوت» only when all three exist in the data (order 3.7): every hadith has its explanation and its audio
 function ezwArbaeenComplete(a, sh) {
-  const n = ezwArbaeenCount(a);
-  if (!n || !sh) return false;
-  const rows = Array.isArray(sh) ? sh : (Array.isArray(sh.hadiths) ? sh.hadiths : (Array.isArray(sh.items) ? sh.items : []));
-  return rows.length > 0 && rows.some((r) => r && (r.sharh || r.text || r.explanation)) && rows.some((r) => r && (r.audio || r.audio_url || r.mp3));
+  const list = ezwArbaeenList(a);
+  const items = sh && sh.items && typeof sh.items === 'object' ? sh.items : null;
+  if (!list.length || !items) return false;
+  return list.every((h) => { const r = h ? items[String(h.n)] : null; return !!(r && r.sharh && r.audio); });
 }
 
 // ---- «المكتبة» (order 3.5) ----
 const EZW_LIB_TABS = ['books', 'fatwa', 'lessons', 'articles'];
+const EZW_LIB_PANEL = { books: 'library', fatwa: 'fatwa', lessons: 'lessons', articles: 'articles' };
 function EzwLib({ v }) {
   useEzLang();
-  const [tab, setTab] = useState(() => EZW_LIB_TAB_NEXT || 'books');
+  const [pick, setTab] = useState(() => EZW_LIB_TAB_NEXT || 'books');
+  // a tab whose section the panel policy hides is not drawn, and the first drawn tab stands in for it
+  const tabs = EZW_LIB_TABS.filter((t) => ezwSeen(v, EZW_LIB_PANEL[t]));
+  const tab = tabs.indexOf(pick) !== -1 ? pick : (tabs[0] || '');
   const [scholar, setScholar] = useState(null);
   useEzikBackLayer(!!scholar, () => setScholar(null));
   useEffect(() => { EZW_LIB_TAB_NEXT = ''; }, []);
@@ -23046,7 +23065,7 @@ function EzwLib({ v }) {
         <p className="ezw-libhead-sub">{ezT('ezw.lib.sub')}</p>
         {tab === 'books' ? <EzwLibSearch /> : null}
         <div className="ezw-tabs" role="tablist" aria-label={ezT('ezw.w.lib')}>
-          {EZW_LIB_TABS.map((t) => (
+          {tabs.map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t ? 'true' : 'false'} className={'ezw-tabbtn' + (tab === t ? ' is-on' : '')} onClick={() => setTab(t)} data-ezw-libtab={t}>{ezT('ezw.lib.tab.' + t)}</button>
           ))}
         </div>
@@ -23067,8 +23086,10 @@ function EzwLibSearch() {
   const go = (e) => {
     if (e) e.preventDefault();
     const t = q.trim();
-    ez110NoteReturn('home');
-    window.location.href = '/library.html' + (t ? '?q=' + encodeURIComponent(t) : '');
+    ez110NoteReturn('home'); ezwNoteWorldBack('lib');
+    // the words go in this tab's sessionStorage, never in a URL (library.html reads them once, rule B5)
+    try { if (t) sessionStorage.setItem('ezw_lib_q_v1', t); } catch (e) {}
+    window.location.href = '/library.html';
   };
   return (
     <form className="ezw-search" role="search" onSubmit={go}>
@@ -23089,7 +23110,7 @@ function EzwLibBooks({ v, onScholar }) {
   const pos = ezwLibPos();
   const cats = useEzwData(ezwLibCategories);
   const scholars = useEzwData(ezwFatwaScholars);
-  const openLib = (hash) => { ez110NoteReturn('home'); window.location.href = '/library.html' + (hash || ''); };
+  const openLib = (hash) => { ez110NoteReturn('home'); ezwNoteWorldBack('lib'); window.location.href = '/library.html' + (hash || ''); };
   return (
     <>
       {pos ? (
@@ -23134,7 +23155,10 @@ function EzwLibBooks({ v, onScholar }) {
   );
 }
 function EzwLibArticles({ v }) {
-  const showWomen = v.gender !== 'male';
+  // the door is drawn when the one shelf App built (ezHomeModules, the only place the women's rule is consulted: hidden
+  // for a male reader; and the panel policy) carries the women's row; a reader who chose no gender reaches the section's
+  // own gate (Ez110WomenGate), which asks before it opens -- the same path the old tile took
+  const showWomen = Array.isArray(v.modules) && v.modules.some((m) => m && m.id === 'women');
   return (
     <div className="ezw-arts">
       <button type="button" className="ezw-card ezw-art is-arts" onClick={v.onOpenArticles}>
@@ -23343,19 +23367,15 @@ function EzwNotifSheet({ onClose, onGo }) {
 }
 
 // ---- «المكتبة»: the library's own sections and the fatwa service's own scholars, as each source names them ----
-function ezwLibApi() {
-  try { const h = window.location.hostname; return (h === 'localhost' || h === '127.0.0.1') ? '' : 'https://lib.ezik.app'; } catch (e) { return ''; }
-}
-let EZW_LIB_CATS = null;
+// The catalogue's host is named in library.html alone (lib108 E5): the sections come from the copy library.html keeps of
+// the list it fetched last ('ezlib_cats_v1', the source's own names and counts); before a first visit to the library the
+// hub offers the library's own list instead (one button).
 function ezwLibCategories() {
-  if (EZW_LIB_CATS) return Promise.resolve(EZW_LIB_CATS);
-  return fetch(ezwLibApi() + '/lib/v1/categories', { headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((j) => {
-      const list = j && Array.isArray(j.categories) ? j.categories.filter((c) => c && c.id != null && typeof c.name === 'string' && c.name && Number(c.ours) > 0) : [];
-      EZW_LIB_CATS = list.map((c) => ({ id: c.id, name: c.name, n: Number(c.ours) }));
-      return EZW_LIB_CATS;
-    }).catch(() => []);
+  try {
+    const o = JSON.parse(localStorage.getItem('ezlib_cats_v1') || 'null');
+    const list = o && Array.isArray(o.list) ? o.list.filter((c) => c && c.id != null && typeof c.name === 'string' && c.name && Number(c.ours) > 0) : [];
+    return Promise.resolve(list.map((c) => ({ id: c.id, name: c.name, n: Number(c.ours) })));
+  } catch (e) { return Promise.resolve([]); }
 }
 function ezwFatwaScholars() {
   const cached = readCachedScholars();
@@ -23442,7 +23462,7 @@ function ezwWaktSchedItems(now) {
     const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(w.at / 60), w.at % 60, 0, 0).getTime();
     if (t <= now.getTime()) continue;
     const last = p.last && p.last.title ? '⁨' + p.last.title + '⁩' : '';
-    out.push({ id: 'ezw-wakt:' + t, type: 'wird', at: t, title: ezT('ezw.wakt.title'), body: last ? ezT('ezw.wakt.bodyLast', { last: last }) : ezT('ezw.wakt.resume'), route: 'yahimmak' });
+    out.push({ id: 'ezw-wakt:' + t, type: 'wird', at: t, title: ezT('ezw.wakt.title'), body: last ? ezT('ezw.wakt.bodyLast', { last: last }) : ezT('ezw.wakt.resume'), route: p.last && p.last.route === 'arbaeen' ? 'arbaeen' : 'yahimmak' });
   }
   return out;
 }
@@ -23535,7 +23555,7 @@ function ezTourMarkSeen() {
   try { window.localStorage.setItem(EZ_TOUR_SEEN, '1'); } catch (_) {}
 }
 function ezTourStations(policy) {
-  if (EZ_WORLDS) return ezwTourStations(policy);
+  if (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) return ezwTourStations(policy);
   return EZ_TOUR_STEPS.map(step => ({ ...step, sections: step.sections.filter(id => ezPanelAvailability(policy, id).state !== 'hidden') })).filter(step => step.sections.length);
 }
 function ezTourBootHeld() {
@@ -23568,7 +23588,7 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     scroll.current = chat.area.current?.scrollTop ?? null;
     chat.pin.current = false;
     const steps0 = ezTourStations(policy);
-    setTour({ id: EZ_WORLDS && steps0.length ? steps0[0].id : 'welcome', steps: steps0 });
+    setTour({ id: (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) && steps0.length ? steps0[0].id : 'welcome', steps: steps0 });
   };
   const defer = () => { boot.current.deferred = true; };
   React.useLayoutEffect(() => {
@@ -23594,9 +23614,9 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     restoring.current = false;
   });
   const move = delta => {
-    const steps = ezTourStations(policy), order = EZ_WORLDS ? steps.map(s => s.id) : ['welcome', ...steps.map(s => s.id), 'finish'];
+    const steps = ezTourStations(policy), order = (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) ? steps.map(s => s.id) : ['welcome', ...steps.map(s => s.id), 'finish'];
     let at = order.indexOf(tour.id);
-    if (EZ_WORLDS && (at < 0 || at + delta >= order.length)) { close(); return; }
+    if ((typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) && (at < 0 || at + delta >= order.length)) { close(); return; }
     if (at < 0) {
       const old = EZ_TOUR_STEPS.findIndex(s => s.id === tour.id);
       at = delta > 0 ? order.findIndex(id => id === 'finish' || EZ_TOUR_STEPS.findIndex(s => s.id === id) > old) - 1 :
@@ -23647,7 +23667,7 @@ function EzikIntroTour({ tour, onMove, onClose }) {
       <div className="ez-tour-actions">
         {tour.id !== 'finish' ? <button type="button" onClick={onClose}>{ezT('tour.skip')}</button> : null}
         {tour.id !== 'welcome' && !(EZ_WORLDS && tour.steps[0] && tour.steps[0].id === tour.id) ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}
-        <button type="button" onClick={tour.id === 'finish' || ezwTourLast(tour) ? onClose : () => onMove(1)}>{ezT('tour.' + (tour.id === 'welcome' ? 'start' : tour.id === 'finish' || ezwTourLast(tour) ? 'finish' : 'next'))}</button>
+        {ezwTourLast(tour) ? <button type="button" onClick={onClose}>{ezT('tour.finish')}</button> : <button type="button" onClick={tour.id === 'finish' ? onClose : () => onMove(1)}>{ezT('tour.' + (tour.id === 'welcome' ? 'start' : tour.id === 'finish' ? 'finish' : 'next'))}</button>}
       </div>
     </section>
   </div>, document.body);
@@ -27723,6 +27743,9 @@ function App() {
       try { localStorage.removeItem(EZIK_VISUAL_THEME_KEY_V1); } catch (e) {}
       // ITEM 110 -- the redesign's device keys go too: the preview code, the identity, the digits.
       try { localStorage.removeItem(EZ110_UNLOCK_KEY); } catch (e) {}
+      // ORDER WORLDS -- the path's record (sessions, study time, the certificate's name, the study-time choice) and the library
+      // reading position and section list the library world reads go too: the owner's rule, every device key is wiped.
+      if (EZ_WORLDS) { try { localStorage.removeItem(EZW_PATH_KEY); localStorage.removeItem('ezlib_pos_v1'); localStorage.removeItem('ezlib_cats_v1'); } catch (e) {} try { window.sessionStorage.removeItem(EZW_BACK_KEY); } catch (e) {} }
       try { localStorage.removeItem(EZ110_IDENTITY_KEY); } catch (e) {}
       try { localStorage.removeItem(EZ110_DIGITS_KEY); } catch (e) {}
       // ROUND 3: and the bar's two chosen slots (§3-2)
@@ -28243,7 +28266,7 @@ function App() {
     <>
       {introTour.node}<EzikProfileConflict />
       <EzPanelCampaign profile={profile} document={panel} screen={screen} />
-      <Home profile={profile} onOpenMenu={openDrawer} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} favPk={favPk} key={homeEpoch} />
+      <Home profile={profile} onOpenMenu={openDrawer} favPk={favPk} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} key={homeEpoch} />
       {ezikDrawer()}
     </>
   );

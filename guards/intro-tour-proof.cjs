@@ -115,6 +115,10 @@ for(const [name,mutant,missing] of [
 ]){assert.throws(()=>verify(mutant,missing),undefined,name+' must be killed');}
 console.log('PASS intro tour: '+JSON.stringify(result)+'; four original and added repair mutants killed');
 
+// ORDER WORLDS (G7, 9 Dec 2026): the station-2 walk is the old tour on the menu of b; with the worlds lit it runs on the
+// app with EZ_WORLDS made false in the bytes the fixture serves (the switch appears once in the shipped app.js).
+function worldsOffBody(file){const b=fs.readFileSync(file);if(path.basename(file)!=='app.js')return b;const t=b.toString('utf8');if(t.indexOf('EZ_WORLDS=true')===-1)return b;
+ assert.equal(t.split('EZ_WORLDS=true').length,2,'the worlds switch appears once');return Buffer.from(t.replace('EZ_WORLDS=true','EZ_WORLDS=false'),'utf8');}
 // U1: run the actual stylesheet cascade, including dark-theme overrides.
 (async function focusContrast(){
  let chromium;
@@ -142,7 +146,7 @@ console.log('PASS intro tour: '+JSON.stringify(result)+'; four original and adde
     if(u.origin!=='http://fixture.invalid'||u.pathname.startsWith('/api/'))return route.abort();
     const file=path.resolve(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname).slice(1));
     if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
-    return route.fulfill({body:fs.readFileSync(file),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream'});
+    return route.fulfill({body:worldsOffBody(file),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream'});
    });
    await tourCtx.addInitScript(location=>{
     localStorage.setItem('child_profile',JSON.stringify({name:'TEST',age:30,birthYear:1990,pid:'P1',gender:'male'}));
@@ -175,5 +179,39 @@ console.log('PASS intro tour: '+JSON.stringify(result)+'; four original and adde
    await assertPrayerLift();await tourCtx.close();
   }
   console.log('PASS station 2 prayer lift with/without location; missing-lift mutations rejected');
+  // ORDER WORLDS (G7b): the shipped app with the worlds lit -- the seven bubbles, each lifting its own target
+  if(read('app.js').indexOf('EZ_WORLDS=true')!==-1){
+   const wctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+   await wctx.route('**/*',route=>{
+    const u=new URL(route.request().url());
+    if(u.origin!=='http://fixture.invalid'||u.pathname.startsWith('/api/'))return route.abort();
+    const file=path.resolve(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname).slice(1));
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
+    return route.fulfill({body:fs.readFileSync(file),contentType:({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream'});
+   });
+   await wctx.addInitScript(()=>{
+    localStorage.setItem('child_profile',JSON.stringify({name:'TEST',age:30,birthYear:1990,pid:'P1',gender:'male'}));
+    localStorage.setItem('ezik_ai_consent_v1',JSON.stringify({status:'granted',version:'2026-11-02-1',pid:'P1',grantedBy:'user'}));
+    localStorage.setItem('ezik.tour.v1.seen','1');
+   });
+   const p=await wctx.newPage();await p.goto('http://fixture.invalid/',{waitUntil:'load'});
+   await p.locator('.ezc-dock textarea').waitFor({timeout:20000});await p.evaluate(()=>document.fonts.ready);
+   await p.evaluate(()=>localStorage.removeItem('ezik.tour.v1.seen'));
+   await p.locator('[data-ezik-topbar="tour"]').click();
+   const want=['[data-ezik-tour-entry="wEzik"]','[data-ezik-tour-entry="wDay"]','[data-ezik-tour-entry="wPath"]','[data-ezik-tour-entry="wKunuz"]','[data-ezik-tour-entry="wLib"]','[data-ezik-topbar="menu"]','[data-ezik-topbar="tour"]'];
+   for(let i=0;i<want.length;i++){
+    await p.waitForTimeout(250);
+    const m=await p.evaluate((sel)=>{const el=document.querySelector(sel),r=el&&el.getBoundingClientRect();const vis=!!r&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;
+     const lifted=vis&&[...document.querySelectorAll('.ez-tour-shade>rect[stroke]')].some(e=>['x','y','width','height'].every((k,j)=>Math.abs(+e.getAttribute(k)-[r.left-4,r.top-4,r.width+8,r.height+8][j])<1));
+     return {vis,lifted,bubble:!!document.querySelector('.ez-tour-bubble')};},want[i]);
+    assert.ok(m.bubble&&m.vis&&m.lifted,'worlds tour bubble '+(i+1)+' of 7 lifts '+want[i]+' '+JSON.stringify(m));
+    await p.locator('.ez-tour-actions button').last().click();
+   }
+   await p.waitForTimeout(250);
+   assert.equal(await p.locator('.ez-tour-bubble').count(),0,'the seventh bubble closes the worlds tour');
+   assert.equal(await p.evaluate(()=>localStorage.getItem('ezik.tour.v1.seen')),'1','closing the worlds tour writes the seen mark');
+   await wctx.close();
+   console.log('PASS the worlds tour: seven bubbles, each lifting its own target; the last closes and marks seen');
+  }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

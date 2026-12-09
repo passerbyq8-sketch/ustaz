@@ -1465,5 +1465,15 @@
     "name": "kunuztheme",
     "script": "guards/kunuz-theme-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "worldsbar",
+    "script": "guards/worlds-bar-guard.cjs",
+    "args": ""
+  },
+  {
+    "name": "worldscensus",
+    "script": "guards/worlds-census-guard.cjs",
+    "args": ""
   }
 ]

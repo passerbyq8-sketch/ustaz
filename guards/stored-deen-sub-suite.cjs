@@ -797,10 +797,11 @@ async function runSuite() {
     // BRAIN-A (2026-11-11): 289 -> 290, requestplan (guards/request-plan-guard.cjs), the reading. Same rule.
     // BRAIN-A2 (2026-11-11): 290 -> 291, providerfailure (guards/provider-failure-guard.cjs), order A2 item 8. Same rule.
     // KUNUZ-WORKER build A (2026-12-01, row E1 / 45-4): 291 -> 292, kunuztheme (guards/kunuz-theme-guard.cjs). Same rule.
-function exactGateSet(names) { return JSON.stringify(names) === JSON.stringify(EXPECTED_GATES) && names.length === 292; }
+    // ORDER WORLDS (2026-12-09, side/worlds-20261209, part 10): 292 -> 294, worldsbar (guards/worlds-bar-guard.cjs, the five-place bar) and worldscensus (guards/worlds-census-guard.cjs, the census mapping). Same rule.
+function exactGateSet(names) { return JSON.stringify(names) === JSON.stringify(EXPECTED_GATES) && names.length === 294; }
     ok('ORIGINAL_GATE_SET_MATCH', exactGateSet(EXPECTED_GATES));
-    ok('MUTANT 11 KILLED: deleting namepresence breaks the exact 292-name contract', !exactGateSet(EXPECTED_GATES.filter((name) => name !== 'namepresence')));
-    ok('MUTANT 12 KILLED: deleting guardhonesty breaks the exact 292-name contract', !exactGateSet(EXPECTED_GATES.filter((name) => name !== 'guardhonesty')));
+    ok('MUTANT 11 KILLED: deleting namepresence breaks the exact 294-name contract', !exactGateSet(EXPECTED_GATES.filter((name) => name !== 'namepresence')));
+    ok('MUTANT 12 KILLED: deleting guardhonesty breaks the exact 294-name contract', !exactGateSet(EXPECTED_GATES.filter((name) => name !== 'guardhonesty')));
 
     const m13 = await storedMutant(temp, 'fiqh-before-special', (source) => source.replace(
       "if (QURAN_REQUEST.test(folded)) return 'LOCAL_QURAN';",

@@ -56,11 +56,22 @@ function partsOfCode(code) {
   const m = /EZ110_PARTS\s*=\s*(\{[^}]*\})\s*;/.exec(String(code || ''));
   try { return m ? Function('return ' + m[1])() : {}; } catch (e) { return {}; }
 }
+// ORDER WORLDS (WG1, 9 Dec 2026). The scenes of this guard were written for the menu of b. They run word for word against
+// the app with the worlds' switch OFF (EZ_WORLDS false in the very code the harness runs); the worlds-* scenes run it ON
+// (the spawner passes --worlds). A build without the switch runs unchanged.
+const WORLDS_RUN = process.argv.includes('--worlds');
+function worldsSwitch(code, on, off) {
+  if (WORLDS_RUN) return code;
+  const at = code.indexOf(on);
+  if (at === -1) return code;
+  if (code.indexOf(on, at + 1) !== -1) throw new Error('the worlds switch appears twice');
+  return code.slice(0, at) + off + code.slice(at + on.length);
+}
 function compile(mutantName) {
-  if (!mutantName && !SOURCE_MODE) return { code: fs.readFileSync(path.join(REPO, 'app.js'), 'utf8'), applied: true };
+  if (!mutantName && !SOURCE_MODE) return { code: worldsSwitch(fs.readFileSync(path.join(REPO, 'app.js'), 'utf8'), 'EZ_WORLDS=true', 'EZ_WORLDS=false'), applied: true };
   const BB = require(path.join(REPO, 'tools', 'babel-block.cjs'));
   const block = BB.readBabelBlock();
-  const raw = block.raw.replace(/\r\n?/g, '\n');
+  const raw = worldsSwitch(block.raw.replace(/\r\n?/g, '\n'), 'const EZ_WORLDS = true;', 'const EZ_WORLDS = false;');
   const mutant = mutantName && MUTANTS.find((m) => m.name === mutantName);
   let out = raw;
   for (const [from, to] of mutant ? mutant.edits : []) {
@@ -169,6 +180,7 @@ function boot(opts) {
     if (root.querySelector('.ezc-rail')) return 'chat';
     if (root.querySelector('[data-ezik-home-module]')) return 'home';
     if (LIT_B && root.querySelector('.ez110-home')) return 'home';
+    const ezw = root.querySelector('[data-ezw-world]'); if (ezw) return 'world:' + ezw.getAttribute('data-ezw-world');   // ORDER WORLDS (WG1)
     return 'other';
   };
   const send = (detail) => vm.runInContext('window.dispatchEvent(new CustomEvent("ezik-scheduler",{detail:JSON.parse(' + JSON.stringify(JSON.stringify(detail)) + ')}))', ctx);
@@ -243,6 +255,33 @@ SCENES['top-layer'] = async (c, t) => {
     c.open('adhkar'); t(layer + ' closes before next destination', await c.until('adhkar'), 'adhkar');
     c.open('home'); t(layer + ' stays closed on home', await c.until('home'), 'home');
   }
+};
+// ORDER WORLDS (WG1b) -- the same doors with the switch ON: home is the day world; an inner page goes back to its own
+// world's root (order 3.1); a male reader is kept out of the women's corner and stays in the library world; the pearl
+// returns to the chat with its thread and its draft.
+SCENES['worlds-cold-home'] = async (c, t) => { c.open('home'); t('W1 cold home opens the day world', await c.until('world:day'), 'world:day'); };
+SCENES['worlds-warm'] = async (c, t) => {
+  t('W2 profile boot', await c.until('chat'), 'chat');
+  c.open('home'); t('W2 home opens the day world', await c.until('world:day'), 'world:day');
+  for (const [route, host] of [['prayer', 'day'], ['tasbih', 'day'], ['calc', 'day'], ['compass', 'day'], ['wirdi', 'day'], ['articles', 'lib']]) {
+    c.open(route); t('W2 ' + route + ' opens ' + destination(route), await c.until(destination(route)), destination(route));
+    await c.back(); t('W2 back from ' + route + ' returns to the ' + host + ' world', await c.until('world:' + host), 'world:' + host);
+  }
+  if (womenClosed(c, 'women')) { c.open('women'); t('W3 a reader who answered male is kept out of women, in the library world', await c.until('world:lib'), 'world:lib'); }
+  for (const layer of ['asmaa', 'sunan-day', 'yahimmak', 'dima']) {
+    c.open(layer); t('W4 ' + layer + ' opens explicitly', await c.until(layer), layer);
+    c.open('home'); t('W4 ' + layer + ' stays closed on home (the day world)', await c.until('world:day'), 'world:day');
+  }
+};
+SCENES['worlds-chat'] = async (c, t) => {
+  await c.until('chat');
+  const thread = () => c.root.querySelector('.ezc-scroll')?.textContent || '';
+  c.props(c.root.querySelector('textarea')).onChange({ target: { value: 'fixture draft' } }); await tick(100);
+  c.open('home'); t('W5 home opens the day world', await c.until('world:day'), 'world:day');
+  t('W5 the bar is drawn there, five places', c.root.querySelectorAll('.ezw-bar .ezw-tab').length, 5);
+  await c.click(c.root.querySelector('.ezw-bar .ezw-tab-pearl')); t('W5 the pearl returns to the chat', await c.until('chat'), 'chat'); await c.quiet();
+  t('W5 ...with its draft', c.root.querySelector('textarea').value, 'fixture draft');
+  t('W5 ...and its thread', thread().includes('D18 saved question') && thread().includes('D18 saved answer'), true);
 };
 SCENES['onboarding'] = async (c, t) => {
   for (const route of ['mushaf', 'prayer', 'chat']) {
@@ -822,7 +861,7 @@ async function runScene(name, mutant) {
     // One failed assertion already kills a mutant. Avoid waiting for every later timeout.
     if (mutant && !ok) throw new Error('mutation assertion failed: ' + label);
   };
-  const c = boot({ thread: name === 'chat-reset', profile: name !== 'onboarding', consent: name !== 'chat-consent',
+  const c = boot({ thread: name === 'chat-reset' || name === 'worlds-chat', profile: name !== 'onboarding', consent: name !== 'chat-consent',
     shell: name.startsWith('widget-') || name === 'adhan' || name === 'adhan-legacy-hidden' || name.startsWith('adhan-supported-'),
     deferFixtures: name === 'widget-inflight-rejection', offline: name === 'offline', adhanAsked: name === 'widget-reply-silence' || name === 'widget-supported-failure', mutant });
   if (c.notApplied) return { notApplied: true, results, notes };
@@ -832,7 +871,7 @@ async function runScene(name, mutant) {
 }
 function spawnScene(name, mutant) {
   return new Promise((resolve) => {
-    const args = [__filename, '--scene', name].concat(SOURCE_MODE ? ['--source'] : [], mutant ? ['--mutant', mutant] : []);
+    const args = [__filename, '--scene', name].concat(SOURCE_MODE ? ['--source'] : [], mutant ? ['--mutant', mutant] : [], name.startsWith('worlds-') ? ['--worlds'] : []);
     const child = spawn(process.execPath, args, { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] }); let out = '';
     child.stdout.on('data', (b) => { out += b; }); child.stderr.on('data', (b) => { out += b; });
     const deadline = NODE_TICK(() => child.kill(), 90000);

@@ -148,7 +148,7 @@ html[data-ez-worlds] .ezw-chip-ic.is-drop { color: #2F7A4A; }
 html[data-ez-worlds] .ezw-chip.is-dima { color: #1F5130; }
 
 /* the sky's art, wherever a sky is drawn */
-html[data-ez-worlds] .ezw-skyart { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none; }
+html[data-ez-worlds] .ezw-skyart { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 100%; pointer-events: none; }
 html[data-ez-worlds] .ezw-arc { fill: none; stroke: rgba(255, 255, 255, .72); stroke-width: 2; stroke-dasharray: 5 7; }
 html[data-ez-worlds] .ezw-cloud { fill: rgba(255, 255, 255, .55); animation: ezw-cloud 18s ease-in-out infinite alternate; }
 html[data-ez-worlds] .ezw-cloud.is-2 { fill: rgba(255, 255, 255, .42); animation-duration: 24s; }
@@ -214,7 +214,11 @@ html[data-ez-worlds] .ezc-dock-inner {
 html[data-ez-worlds] .ezc-dock-inner > * { grid-column: 1 / -1; min-width: 0; }
 html[data-ez-worlds] .ezc-dock-inner > div:has(> textarea) { grid-column: 2; }
 html[data-ez-worlds] .ezc-dock-inner > .ez-hit { display: contents !important; }
-html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:first-child { grid-column: 3; flex-direction: row-reverse; }
+html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:first-child { grid-column: 3; }
+/* send stands at the end edge, the mic before it (order, not a reversed row: RTL rule 1) */
+html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:first-child > :nth-child(1) { order: 3; }
+html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:first-child > :nth-child(2) { order: 2; }
+html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:first-child > :nth-child(3) { order: 1; }
 html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:last-child { display: contents !important; }
 html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:last-child > button:first-child { grid-column: 1 / -1; justify-self: start; }
 html[data-ez-worlds] .ezc-dock-inner > .ez-hit > div:last-child > div { grid-column: 1; }
@@ -279,6 +283,9 @@ html[data-ez-worlds] .ezw-tag.is-new { background: #FCE7A8; color: #6B4700; }
 /* ---- «يومي» (order 3.3) ---- */
 html[data-ez-worlds] .ezw-day { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; }
 html[data-ez-worlds] .ezw-day > :not(.ezw-sky) { margin-inline: 14px; }
+/* the Dima banner, unchanged, inside its own old header box (the box is not a header here: no stickiness, no band, no blur) */
+html[data-ez-worlds] .ezw-dima > .ezist-nav { position: static; z-index: auto; background: none; border-bottom: 0; padding-top: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-ez-worlds] .ezw-dima > .ezist-nav .ezist-nav-inner { padding: 0; max-width: none; min-height: 0; }
 html[data-ez-worlds] .ezw-sky { position: relative; overflow: hidden; box-sizing: border-box; color: #FFFFFF; border-radius: 0 0 30px 30px; }
 html[data-ez-worlds] .ezw-sky:is(.is-sunrise, .is-dhuhr, .is-asr) { color: #0B2455; }
 html[data-ez-worlds] .ezw-daysky {
@@ -292,6 +299,9 @@ html[data-ez-worlds] .ezw-loc {
   border: 0; background: transparent; color: inherit; font: 800 17px/1.25 var(--ezw-font); cursor: pointer; text-align: start;
 }
 html[data-ez-worlds] .ezw-loc span { overflow-wrap: anywhere; }
+/* on the three light skies the top of the gradient is a mid blue that neither white nor ink text clears 4.5:1 on;
+   the city sits on the same white glass as the buttons beside it (order 4.4: contrast >= 4.5) */
+html[data-ez-worlds] .ezw-sky:is(.is-sunrise, .is-dhuhr, .is-asr) .ezw-loc { background: rgba(255, 255, 255, .62); border-radius: 999px; padding: 0 12px; }
 html[data-ez-worlds] .ezw-daysky-acts { display: inline-flex; gap: 10px; }
 html[data-ez-worlds] .ezw-glassbtn {
   width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -397,11 +407,11 @@ html[data-ez-worlds] .ezw-map {
 html[data-ez-worlds][data-theme="dark"] .ezw-map { background: linear-gradient(180deg, #1B2A55 0%, #1F3561 46%, #1C3A34 100%); }
 html[data-ez-worlds] .ezw-level { position: relative; display: flex; flex-direction: column-reverse; gap: 14px; padding: 10px 0; }
 html[data-ez-worlds] .ezw-level::before {
-  content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 28px; margin-left: -14px; border-radius: 14px;
+  content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 50%; width: 28px; margin-inline-start: -14px; border-radius: 14px;
   background: rgba(255, 255, 255, .5);
 }
 html[data-ez-worlds] .ezw-level::after {
-  content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px;
+  content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 50%; width: 4px; margin-inline-start: -2px;
   background: repeating-linear-gradient(180deg, rgba(36, 84, 215, .38) 0 9px, transparent 9px 18px);
 }
 html[data-ez-worlds] .ezw-level-t {
@@ -416,7 +426,8 @@ html[data-ez-worlds] .ezw-station {
   border: 0; background: transparent; color: #0B2455; text-align: start; cursor: pointer; font-family: var(--ezw-font);
 }
 html[data-ez-worlds] .ezw-stations > li:nth-child(odd) .ezw-station { flex-direction: row; padding-inline-start: calc(50% - 33px); }
-html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station { flex-direction: row-reverse; padding-inline-end: calc(50% - 33px); }
+html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station { flex-direction: row; justify-content: flex-end; padding-inline-end: calc(50% - 33px); }
+html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station-txt { order: -1; }
 html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station-txt { text-align: end; align-items: flex-end; }
 html[data-ez-worlds] .ezw-node {
   position: relative; width: 66px; height: 66px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%;
@@ -511,10 +522,10 @@ html[data-ez-worlds] .ezw-scholar > .ezw-tabs { padding: 0 16px; }
 
 /* ---- the drawer (order 3.6): 286 wide, radius 28 on its inner side; the menu, or the conversations ---- */
 html[data-ez-worlds] .ezc-drawer { width: 286px; max-width: 86vw; border-start-end-radius: 28px; border-end-end-radius: 28px; }
-html[data-ezw-drawer="menu"] .ezc-drawer { padding-inline: 0; }
-html[data-ezw-drawer="menu"] .ezc-drawer > :not(.ezw-dmenu) { display: none !important; }
-html[data-ezw-drawer="chats"] .ezc-drawer > .ezc-drawer-head,
-html[data-ezw-drawer="chats"] .ezc-drawer-head + div + div { display: none !important; }
+html[data-ez-worlds][data-ezw-drawer="menu"] .ezc-drawer { padding-inline: 0; }
+html[data-ez-worlds][data-ezw-drawer="menu"] .ezc-drawer > :not(.ezw-dmenu) { display: none !important; }
+html[data-ez-worlds][data-ezw-drawer="chats"] .ezc-drawer > .ezc-drawer-head,
+html[data-ez-worlds][data-ezw-drawer="chats"] .ezc-drawer-head + div + div { display: none !important; }
 html[data-ez-worlds] .ezw-dmenu { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 12px 8px 8px; font-family: var(--ezw-font); color: var(--ezw-ink); }
 html[data-ez-worlds] .ezw-dhead { display: flex; align-items: center; gap: 8px; padding: 2px 6px 16px; }
 html[data-ez-worlds] .ezw-dprofile {

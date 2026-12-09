@@ -276,6 +276,14 @@ const NOT_A_STORAGE_KEY = {
   EZIK_FB_DRAFT_KEY: 'a key into sessionStorage -- one browser tab, gone when the tab closes -- and'
     + ' never handed to localStorage. It holds the reader\u2019s own unsent complaint for the length'
     + ' of one sign-in redirect, the send deletes it, and resetAll() sweeps it from sessionStorage too',
+  // ORDER WORLDS (G3b, 9 Dec 2026) -- THE FOURTH KEY IN THIS STORE, EXCUSED ON THE SAME TERMS AS THE THREE ABOVE IT, AND
+  // THE CASE BELOW HOLDS IT TO ACCOUNT THE SAME WAY. It holds one world id ('day', 'path' or 'lib'): the world a reader
+  // left for the library page or for Kunuz, so that the way back lands on that world's root. The press that leaves the
+  // app writes it, the next boot of the same tab takes it (read and removed), and resetAll() sweeps it from
+  // sessionStorage beside the keys above. Nothing about the reader is in it.
+  EZW_BACK_KEY: 'a key into sessionStorage -- one browser tab, gone when the tab closes -- and never handed to'
+    + ' localStorage. It holds one world id for the way back from the library page or Kunuz, the next boot of the'
+    + ' same tab takes it, and resetAll() sweeps it from sessionStorage too',
 };
 
 /** `const X_KEY = 'literal'` at the top level -> the literal. */
@@ -477,6 +485,12 @@ const MUST_GO_ALREADY = [
   // SECTIONS FIX 14-1 -- the last fetched articles kept on the device for reading without a network. Public pieces, but
   // the copy is this device's, and every device key is wiped by "delete all my data" (the owner's standing rule).
   { c: 'EZIK_ART_CACHE_KEY' },
+  // ORDER WORLDS (G3, 9 Dec 2026) -- the path's record (sessions, study time, the certificate's name, the study-time
+  // choice) and the library's reading position and section list, which the library world now reads. Records of one
+  // reader, named by delete.html in neither language, wiped by the button on the owner's standing rule.
+  { c: 'EZW_PATH_KEY' },
+  { lit: 'ezlib_pos_v1' },
+  { lit: 'ezlib_cats_v1' },
   // ITEM 96 -- THE DAY'S GOLD PRICE. It is entered HERE, beside the tasbih pair and on their
   // reasoning: delete.html names it in neither language, so a MUST_GO_NEW entry would have had
   // to cite a clause that does not exist, and what makes an entry lawful in this list is that

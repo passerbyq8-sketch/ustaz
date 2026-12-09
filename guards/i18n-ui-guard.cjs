@@ -1003,7 +1003,9 @@ async function partD0() {
    controls, and each is checked for the toggle by attribute, not by counting. */
 async function partD() {
   console.log('\n=== D1. A RETURNING READER MEETS IT ONLY IN SETTINGS ===');
+  // ORDER WORLDS (G2): this walk drives the old home grid, so it runs on the app with the worlds switch OFF.
   const c = buildContext({
+    mutate: (src) => src.replace('const EZ_WORLDS = true;', 'const EZ_WORLDS = false;'),
     seed: {
       child_profile: JSON.stringify({ name: 'Noor', age: 30, gender: 'male', birthYear: 1996, birthYearProvided: true, pid: 'I18N-D1', createdAt: '2026-01-01T00:00:00.000Z' }),
       disclosureAck: '1', ezik_ai_consent_v1: AI_CONSENT_SEED('I18N-D1'),
@@ -1489,6 +1491,33 @@ async function partD() {
     }
   }
   c.destroy();
+  // ORDER WORLDS (G2b): the same entry with the worlds lit lands on the day world, with the five-place bar.
+  {
+    const cw = buildContext({
+      seed: {
+        child_profile: JSON.stringify({ name: 'Noor', age: 30, gender: 'male', birthYear: 1996, birthYearProvided: true, pid: 'I18N-D1W', createdAt: '2026-01-01T00:00:00.000Z' }),
+        disclosureAck: '1', ezik_ai_consent_v1: AI_CONSENT_SEED('I18N-D1W'),
+      },
+      mount: true,
+    });
+    await tick(150);
+    const dw = driver(cw.window);
+    ok('WORLDS: the switch is lit in the shipped source', cw.grab('EZ_WORLDS') === true);
+    eq('WORLDS: the chat carries NO language control', dw.all('[data-ez-lang-toggle]').length, 0);
+    await dw.click(dw.all('.ezc-rail button.ezc-icon')[0]);
+    await tick(80);
+    eq('WORLDS: ...nor the side menu', dw.all('[data-ez-lang-toggle]').length, 0);
+    const homeW = dw.all('button').filter((b) => String(b.textContent || '').trim() === '\u0627\u0644\u0642\u0627\u0626\u0645\u0629')[0];
+    if (ok('WORLDS: the side menu still holds its home entry', !!homeW)) {
+      await dw.click(homeW);
+      await tick(140);
+      eq('WORLDS: ...which lands on the day world', dw.all('[data-ezw-world="day"]').length, 1);
+      eq('WORLDS: ...with the five-place bar', dw.all('.ezw-bar .ezw-tab').length, 5);
+      eq('WORLDS: ...and the old home grid is not drawn', dw.all('.ez110-grid').length, 0);
+      eq('WORLDS: ...and no language control there either', dw.all('[data-ez-lang-toggle]').length, 0);
+    }
+    cw.destroy();
+  }
   // ITEM 75 -- THE SEND BUTTON HAS A NAME, AND IT IS THE READER'S OWN LANGUAGE.
   //
   // It had none. The control that sends the question carried no aria-label, no title and no
