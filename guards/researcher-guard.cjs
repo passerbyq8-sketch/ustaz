@@ -2844,6 +2844,47 @@ async function f1VerseShownOnce() {
     && bOff.startsWith(whole + ' ' + rest + ':') && bOff.split(card).length === 2 && bOff.indexOf(card) > bOff.indexOf(first));
 }
 
+// ORDER CC7 (2026-12-09), cure F2 (BRAIND2_F2): A BOOK ALREADY LISTED ABOVE SHOWS ONLY ITS NEW PAGE. MEASURED (D\PROGRESS-CC7.txt, "CC7-F2
+// cause"): the cards of one book in two sections' lists (option A) each named the book in full again -- 46 later cards of 46 carried the
+// author line. On: the later card carries the book's title (app.jsx BookCard draws nothing without one), its new page, its passage and its
+// link, and no author line; a list that would follow the list above with only a heading between leaves that book for the next list.
+async function f2BookListedAbove() {
+  const NC = await load('bw2-narration-context.js');
+  assert.ok(NC.ruleF2On({}) && !NC.ruleF2On({ BRAIND2_F2: 'off' }), 'F2 is on by default, off by BRAIND2_F2=off');
+  const spec = examples.deep, tools = makeRegistry(publicServices(spec));
+  const search = await tools.execute('search_library', { query: spec.question });
+  const p = await tools.execute('read_page', { handle: search.hits[0].handle });
+  const q = await tools.execute('read_page', { handle: p.handle, direction: 'next' });
+  const quote = (page, ref) => '\u0642\u0627\u0644 \u0627\u0644\u0643\u0627\u062a\u0628: \u00ab' + page.slice(0, -1) + '\u00bb [[' + ref + ']].';
+  const second = '# \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0646\u064a', third = '# \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0644\u062b';
+  // (a) two sections, one book: the second section's card shows only its new page
+  const two = (env) => {
+    const c = { ...context(tools.opened, tools.proofs), env }, d = new Set();
+    const one = paragraphs.checkParagraph(quote(spec.pages[0], p.ref), c), head = paragraphs.checkSectionHeading(second, [q.ref], c), next = paragraphs.checkParagraph(quote(spec.pages[1], q.ref), c);
+    assert.ok(one.ok && head.ok && next.ok, 'f2 fixture: ' + [one.reason, head.reason, next.reason].join(','));
+    return { parts: [one, head, next].map(k => paragraphs.renderParagraph(k, c, d)), tail: paragraphs.flushSectionSources(c, d) };
+  };
+  const a = two({}), aOff = two({ BRAIND2_F2: 'off' });
+  const author = (s) => /<book\b[^>]*\bauthor="/u.test(s);
+  assert.ok(a.parts[1].includes('page="99001"') && author(a.parts[1]) === author(aOff.parts[1]), 'F2: the first list is as before');
+  assert.ok(author(aOff.tail) && aOff.tail.includes('page="99002"'), 'f2 fixture: the book carries an author line');
+  trace('F2 (a): the book listed above shows its new page under its title, with no author line; off: the whole card again',
+    a.tail.includes('page="99002"') && !author(a.tail) && /<book\b[^>]*>[^<]+<\/book>/u.test(a.tail)
+    && a.tail.replace(/\s+author="[^"]*"/u, '') === a.tail && aOff.tail.replace(/\s+author="[^"]*"/u, '') === a.tail);
+  // (b) the edge: a section with no prose whose heading cites the book's next page -- its card waits for the next list
+  const edge = (env) => {
+    const c = { ...context(tools.opened, tools.proofs), env }, d = new Set();
+    const ks = [paragraphs.checkParagraph(quote(spec.pages[0], p.ref), c), paragraphs.checkSectionHeading(second + ' [[' + q.ref + ']]', [q.ref], c),
+      paragraphs.checkSectionHeading(third, [], c), paragraphs.checkParagraph(quote(spec.pages[0], p.ref).replace('[[', ' [[').replace(' [[', '[['), c)];
+    assert.ok(ks.every(k => k.ok), 'f2 edge fixture: ' + ks.map(k => k.reason).join(','));
+    return { parts: ks.map(k => paragraphs.renderParagraph(k, c, d)), tail: paragraphs.flushSectionSources(c, d) };
+  };
+  const b = edge({}), bOff = edge({ BRAIND2_F2: 'off' });
+  trace('F2 (b): two cards of one book never stand side by side at a section\'s edge; off: they do',
+    bOff.parts[2].startsWith('<book ') && bOff.parts[2].includes('page="99002"')
+    && !b.parts[2].includes('<book ') && b.tail.includes('page="99002"') && !author(b.tail));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2884,6 +2925,7 @@ async function main() {
     await e10SecondSearch();
     await e11Speed();
     await f1VerseShownOnce();
+    await f2BookListedAbove();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
