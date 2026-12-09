@@ -3118,6 +3118,124 @@ async function f4BriefAnswersWhatWasAsked() {
   trace('F4 the brief answers what was asked: the judge names rows on another question in the brief tier, they are not kept or given to the writer, the writer answers what was asked alone (on/off)', true);
 }
 
+// ORDER CC7 (2026-12-09), cure F5 (BRAIND2_F5): THE LIST OF CARDS CLOSES THE BRIEF ANSWER. The turn's own lines -- here the completion
+// ledger's line for a school the question asked and the answer did not name -- stand above the list; with BRAIND2_F5=off they stand
+// under it, byte for byte as before. The lines are decided on the text sent with the list where it stood before the cure
+// (lib/brief-list.js f5WireView): in the first fixture the second card's author is the Hanbali school's imam, so in either setting no
+// line is written for that school (read off the wire alone, the list still held, the ledger would write one). In the scholar tier R2C's
+// offer stays the last line, under the list. A school's passage under its own lead (rule A2) waits under the list, so the lead stands
+// over its own card alone.
+async function f5ListClosesTheAnswer() {
+  const NC = await load('bw2-narration-context.js');
+  const BL = await load('brief-list.js');
+  const LG = await load('completion-ledger.js');
+  const MB = await load('madhhab-books.js');
+  const B1 = await load('braind-b1.js');
+  assert.ok(NC.ruleF5On({}) && !NC.ruleF5On({ BRAIND2_F5: 'off' }), 'F5 is on by default, off by BRAIND2_F5=off');
+  // 1. the view of the wire
+  const real = { sent: 'AB', opened: false, write(x) { this.sent += x; return true; }, replace(t) { this.sent = t; this.replaced = (this.replaced || 0) + 1; return true; } };
+  const held = [];
+  let dropped = 0;
+  const view = BL.f5WireView(real, held, () => ({ dropList() { dropped += 1; } }));
+  assert.ok(view.sent === 'AB' && view.opened === false, 'F5 view: with nothing held the wire reads as it is');
+  held.push({ at: 1, piece: 'X' }, { at: 2, piece: 'Y' });
+  assert.ok(view.sent === 'AXBY' && view.opened === true && real.sent === 'AB', 'F5 view: each held list reads where it would have stood; the wire is untouched');
+  assert.ok(view.write('C') && real.sent === 'ABC' && view.sent === 'AXBYC', 'F5 view: a write goes to the wire');
+  view.replace('Z');
+  assert.ok(real.sent === 'Z' && view.sent === 'Z' && held.length === 0 && dropped === 1 && real.replaced === 1, 'F5 view: a replace drops the held list (the replace wiped it before)');
+  // 2. through the turn: the question asks the four schools; the first page names two
+  const Q = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0631\u0628\u064a\u0646 \u0639\u0646\u062f \u0627\u0644\u0645\u0630\u0627\u0647\u0628 \u0627\u0644\u0623\u0631\u0628\u0639\u0629\u061f';
+  const P1 = '\u0630\u0647\u0628 \u0627\u0644\u062d\u0646\u0641\u064a\u0629 \u0648\u0627\u0644\u0634\u0627\u0641\u0639\u064a\u0629 \u0625\u0644\u0649 \u062c\u0648\u0627\u0632 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0631\u0628\u064a\u0646 \u0625\u0630\u0627 \u0643\u0627\u0646\u0627 \u062b\u062e\u064a\u0646\u064a\u0646';
+  const P2 = '\u064a\u062c\u0648\u0632 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0631\u0628\u064a\u0646 \u0625\u0630\u0627 \u0643\u0627\u0646\u0627 \u0635\u0641\u064a\u0642\u064a\u0646 \u0644\u0627 \u064a\u0634\u0641\u0627\u0646';
+  const P3 = '\u0648\u064a\u062c\u0648\u0632 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0631\u0628\u064a\u0646 \u0625\u0630\u0627 \u0643\u0627\u0646\u0627 \u0645\u062c\u0644\u064a\u062f\u064a\u0646';
+  const OFFER = '\u0648\u0625\u0646 \u0634\u0626\u062a \u0632\u062f\u062a\u0643 \u0628\u064a\u0627\u0646 \u0623\u062f\u0644\u0629 \u0643\u0644 \u0642\u0648\u0644.'; // R2C's form (lib/braind-b2.js B2_SCHOLAR_OFFER_FORM), the scholar writer's last line
+  const marks = ['\u062b\u062e\u064a\u0646\u064a\u0646', '\u0635\u0641\u064a\u0642\u064a\u0646', '\u0645\u062c\u0644\u064a\u062f\u064a\u0646'];
+  const bookRow = (idx, title, bookId, text, author) => ({
+    kind: 'lib_book', subjectId: bookId, bookId, recordId: bookId + ':p:1:' + idx, bookTitle: title, title: title + ' . ' + idx, author,
+    publisher: author, locatorSpan: { volume: '1', pageStart: String(idx), pageEnd: String(idx), numbering: 'print' }, text, fullText: text,
+  });
+  const comparative = bookRow(40, '\u0627\u0644\u0641\u0642\u0647 \u0639\u0644\u0649 \u0627\u0644\u0645\u0630\u0627\u0647\u0628 \u0627\u0644\u0623\u0631\u0628\u0639\u0629', 'FC-F5-A', P1 + '.', '\u0645\u0621\u0644\u0641');
+  // (a) the second page's author is the Hanbali imam; (b) a plain author, and a third page kept from a Maliki book the writer leaves
+  const rowsA = [comparative, bookRow(77, '\u0645\u0646\u0627\u0631 \u0627\u0644\u0633\u0628\u064a\u0644', 'FC-F5-B', P2 + '.', '\u0623\u062d\u0645\u062f \u0628\u0646 \u062d\u0646\u0628\u0644')];
+  const rowsB = [comparative, bookRow(77, '\u0645\u0646\u0627\u0631 \u0627\u0644\u0633\u0628\u064a\u0644', 'FC-F5-B', P2 + '.', '\u0645\u0621\u0644\u0641'),
+    bookRow(314, '\u0627\u0644\u0634\u0631\u062d \u0627\u0644\u0643\u0628\u064a\u0631 \u0644\u0644\u0634\u064a\u062e \u0627\u0644\u062f\u0631\u062f\u064a\u0631 \u0648\u062d\u0627\u0634\u064a\u0629 \u0627\u0644\u062f\u0633\u0648\u0642\u064a', 'FC-003623', P3 + '.', '\u0645\u062d\u0645\u062f \u0628\u0646 \u0623\u062d\u0645\u062f \u0627\u0644\u062f\u0633\u0648\u0642\u064a')];
+  const run = async (env, mode = 'brief', lib = rowsA) => {
+    const frames = [];
+    const resp = { armEarlyRelease() { return true; }, end() {}, write(chunk) { frames.push(String(chunk)); return true; } };
+    const wire = BW.createBw2Wire(resp);
+    const gathered = {
+      results: { fatwa: [], encyclopedia: [], library: lib, lessons: [] },
+      report: Object.fromEntries(BW.BW2_SOURCES.map((k) => [k, { ms: 1, hits: k === 'library' ? lib.length : 0, timedOut: false }])),
+      libraryQuery: Q, encyclopediaCold: false, chapter: null, asked: { fatwa: true, library: true, lessons: [] }, parts: [{ text: Q, rows: [] }],
+    };
+    const reading = { question: Q, own: Q, retrieval: Q, mark: 'general', parts: [{ kind: 'ruling', asks: 'ruling', title: '', text: Q, matter: '\u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0631\u0628\u064a\u0646', limits: [] }] };
+    const out = await BW.runBw2Turn({
+      question: Q, messages: [{ role: 'user', content: Q }], mode, band: 'adult', language: 'ar', usePremium: false,
+      model: 'fixture-brief-writer', system: 'fixture', providerUrl: 'https://offline.invalid', maxTokens: 1024, headers: {},
+      libFlagValue: 'on', libToken: 'offline', lessonsToken: '', takhrijWired: false, cards: wireCards, wire, runtime: 'STORED_FIQH',
+      continueWhenNotCovered: true, reading,
+      pregather: { question: Q, runtime: 'STORED_FIQH', gathered: Promise.resolve(gathered), preTakhrij: null, events: [], startedAt: Date.now(),
+        key: BW.bw2GatherKey(Q, reading.parts), cancel() {}, cancelGather() {}, cancelTakhrij() {} },
+      env,
+      deps: {
+        now: Date.now, fetchImpl: noNetwork,
+        // the judge keeps every page as on the matter
+        ask: async (call) => {
+          const blocks = String(call.user || '').split(/\n(?=\[\d+\] )/u);
+          const nums = marks.map((mark) => { const hit = blocks.find((x) => x.includes(mark)); return hit ? Number(/^\[(\d+)\]/u.exec(hit)[1]) : 0; }).filter(Boolean);
+          return JSON.stringify({ d: Object.fromEntries(nums.map((n) => [n, 1])), m: Object.fromEntries(nums.map((n) => [n, 'w'])) });
+        },
+        // the writer writes from the first two pages only
+        callWriter: async (c) => {
+          const msg = JSON.stringify(c.body.messages);
+          const refOf = (k) => { const m = new RegExp('\\[\\[(\\d+)\\]\\][^\\[]*' + marks[k], 'u').exec(msg); return m ? m[1] : ''; };
+          const parts = [];
+          if (refOf(0)) parts.push(P1 + ' [[' + refOf(0) + ']].');
+          if (refOf(1)) parts.push(P2 + ' [[' + refOf(1) + ']].');
+          if (mode === 'scholar' && parts.length) parts.push(OFFER);
+          c.onText(parts.length ? parts.join('\n\n') : '@@EZIK_NOT_COVERED@@');
+          return { content: [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } };
+        },
+      },
+    });
+    return { out, sent: String(wire.sent || ''), frames: frames.join('') };
+  };
+  const label = (key) => MB.MADHHAB_BOOKS_PRIMARY.find((m) => m.key === key).label;
+  const maliki = LG.ledgerSchoolSentence(label('maliki'));
+  const hanbali = LG.ledgerSchoolSentence(label('hanbali'));
+  const cardsOf = (s) => s.match(/<(book|source)\b[\s\S]*?<\/\1>/gu) || [];
+  // (a) brief, before the cure (off): the units, the list, the ledger's line
+  const on = await run({});
+  const off = await run({ BRAIND2_F5: 'off' });
+  const listAt = off.sent.indexOf('\n<book ');
+  const lineAt = off.sent.lastIndexOf('\n\n');
+  assert.ok(listAt > 0 && lineAt > listAt && cardsOf(off.sent).length === 2, 'F5 off: the list stands above the turn\'s line, as before');
+  const units = off.sent.slice(0, listAt), list = off.sent.slice(listAt + 1, lineAt), line = off.sent.slice(lineAt + 2);
+  assert.ok(list === cardsOf(off.sent).join('\n') && line === maliki && says(units, P1) && says(units, P2), 'F5 off: two units, two cards, one line: the school named nowhere');
+  assert.ok(!says(off.sent, hanbali), 'F5 off: no line for the school whose imam the second card names');
+  // with the cure: the same bytes, the list last, the line decided as before
+  assert.equal(on.sent, units + '\n\n' + line + '\n' + list, 'F5: the turn\'s line stands above the list and the list closes the answer; no other byte moves');
+  assert.ok(!says(on.sent, hanbali) && cardsOf(on.sent).length === 2, 'F5: the line is decided on the text with the list, as before');
+  const lineFrame = on.frames.indexOf(JSON.stringify(maliki).slice(1, 12));
+  assert.ok(lineFrame >= 0 && on.frames.indexOf('<book ') > lineFrame, 'F5: on the wire the cards go out after the line');
+  // 3. the scholar tier, where runBw2Turn serves it: R2C's offer stays the answer's last line, under the list
+  const sOn = await run({}, 'scholar');
+  const sOff = await run({ BRAIND2_F5: 'off' }, 'scholar');
+  const sList = cardsOf(sOff.sent).join('\n');
+  assert.ok(sList && sOff.sent.endsWith(sList + '\n\n' + maliki + '\n\n' + OFFER), 'F5 off (scholar): the list, the line, then the offer, as before');
+  assert.ok(sOn.sent.endsWith(maliki + '\n' + sList + '\n\n' + OFFER) && sOn.sent.length === sOff.sent.length, 'F5 (scholar): the line, the list, then the offer -- R2C\'s offer alone stands under the list');
+  // 4. rule A2's school passage (the Maliki book kept, the writer leaving it): before the cure the list, the passage under its lead,
+  // then the Hanbali line; with the cure the line, the list, then the passage -- its lead over its own card alone
+  const pOn = await run({}, 'brief', rowsB);
+  const pOff = await run({ BRAIND2_F5: 'off' }, 'brief', rowsB);
+  const lead = B1.schoolPassageLead(label('maliki'));
+  const pCards = cardsOf(pOff.sent);
+  assert.ok(pCards.length === 3 && pOff.sent.endsWith(pCards[0] + '\n' + pCards[1] + '\n\n' + lead + '\n' + pCards[2] + '\n\n' + hanbali), 'F5 off (passage): the list, the passage under its lead, then the line, as before');
+  const pUnits = pOff.sent.slice(0, pOff.sent.indexOf('\n' + pCards[0]));
+  assert.equal(pOn.sent, pUnits + '\n\n' + hanbali + '\n' + pCards[0] + '\n' + pCards[1] + '\n\n' + lead + '\n' + pCards[2], 'F5 (passage): the line, the list, then the passage under its own lead');
+  trace('F5 the list closes the brief answer: the turn\'s own lines stand above the list, decided as before; the offer stays last; a school passage stands under the list (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3161,6 +3279,7 @@ async function main() {
     await f2BookListedAbove();
     await f3OpeningsAndHeadings();
     await f4BriefAnswersWhatWasAsked();
+    await f5ListClosesTheAnswer();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);

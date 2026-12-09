@@ -29,6 +29,9 @@ const quiet = { warn: console.warn };
 console.warn = () => {};
 const oneLine = (t) => String(t || '').split(/\s+/u).join(' ');
 const count = (text, piece) => (piece ? String(text || '').split(piece).length - 1 : 0);
+// ORDER CC7, cure F5: the list of cards now closes the answer (the dispute line stands above it); the line is read as the answer's last
+// line of text, and taken out with the separator it was written with -- either holds in either order
+const lastText = (t) => String(t || '').replace(/(?:\s*<(book|source)\b[^>]*>[\s\S]*?<\/\1>)+\s*$/u, '').trimEnd(); // ORDER CC7, cure F5: the answer's text without the list of cards that closes it
 const inBody = (body, words) => !!words && String(body).includes(JSON.stringify(String(words)).slice(1, -1));
 const isSpanCall = (call) => String((call && call.system) || '').includes('ONE stored fatwa or lesson');
 void read; void oneLine; void count; void driveTurn; void inBody;
@@ -206,7 +209,7 @@ RULES.R2C = async ({ B1, REV, FX }) => {
   {
     const { on, off } = await both(fx('scholar-two-views-no-offer'));
     ok('scholar tier, a writer that wrote no offer: no dispute line, and nothing is invented in the offer\'s place', !on.run.text.includes(KH) && off.run.text.includes(KH) && !on.run.text.includes(M.B2.B2_SCHOLAR_OFFER_FORM)
-      && on.run.text === off.run.text.replace(KH, '').trimEnd(), oneLine(on.run.text).slice(-200));
+      && on.run.text === off.run.text.replace('\n\n' + KH, ''), oneLine(on.run.text).slice(-200));
   }
   {
     // the reader named the four schools: the server's own lines (a school no text was found for) come under the writer's words
@@ -231,7 +234,7 @@ RULES.R2C = async ({ B1, REV, FX }) => {
     const base = fx('scholar-two-views-no-offer');
     const f = { ...base, id: 'scholar-the-form-with-a-claim', writer: base.writer + '\n\n' + FX.OFFER_FORM + ' أن الحنفية لا يجيزون رهن المشاع [[2]].' };
     const { on, off } = await both(f);
-    ok('a sentence that opens with the offer\'s form but carries a text\'s mark is not taken for the offer (judged as any unit, in its place)', on.run.text === off.run.text.replace(KH, '').trimEnd()
+    ok('a sentence that opens with the offer\'s form but carries a text\'s mark is not taken for the offer (judged as any unit, in its place)', on.run.text === off.run.text.replace('\n\n' + KH, '')
       && JSON.stringify((on.run.units || []).map((u) => u.status)) === JSON.stringify((off.run.units || []).map((u) => u.status)), oneLine(on.run.text).slice(-200));
     // an offer that names a school is an ascription with no mark: the release checks hold it as they did, and nothing is written last
     const namedOffer = { ...base, id: 'scholar-an-offer-that-names-a-school', writer: base.writer + '\n\n' + FX.OFFER_FORM + ' تفصيلَ أدلةِ الحنفية على قولهم.' };
@@ -255,7 +258,7 @@ RULES.R2C = async ({ B1, REV, FX }) => {
   // 2. the brief and detailed tiers: the line only where the released answer itself sets out more than one view
   for (const id of ['detailed-two-views', 'brief-two-views-asked-for']) {
     const { on, off } = await both(fx(id));
-    ok(id + ': the released answer sets out two views -- the line is written, with the rule and without it', on.run.text.includes(KH) && on.run.text === off.run.text && on.run.text.trimEnd().endsWith(KH), oneLine(on.run.text).slice(-200));
+    ok(id + ': the released answer sets out two views -- the line is written, with the rule and without it', on.run.text.includes(KH) && on.run.text === off.run.text && lastText(on.run.text).endsWith(KH), oneLine(on.run.text).slice(-200));
   }
   for (const id of ['brief-one-view-the-source-speaks-of-a-dispute', 'brief-one-view-the-writer-says-it-is-disputed', 'detailed-one-view-the-source-speaks-of-a-dispute']) {
     const { on, off } = await both(fx(id));
@@ -269,7 +272,7 @@ RULES.R2C = async ({ B1, REV, FX }) => {
     const M2 = 'لولا أن أشق على أمتي لأمرتهم بالسواك عند كل صلاة';
     ok('a list of narrations, no view: both narrations are released with the collector their own text names, both ways', [on, off].every((r) => r.run.text.includes(M1) && r.run.text.includes(M2) && r.run.units.filter((u) => u.status === 'released').length === 2), oneLine(on.run.text).slice(0, 300));
     ok('...the fixture reaches the fault: with BRAIND2_R2C=off the general dispute line closes it (the reviewer reads each narrator as a party)', off.run.text.includes(KH) && off.t.khilafTrigger !== 'none', JSON.stringify(off.t.khilafTrigger));
-    ok('...with the rule the line is not written, and the reviewer\'s word is logged as the reviewer gave it', !on.run.text.includes(KH) && on.t.khilafTrigger === off.t.khilafTrigger && on.run.text === off.run.text.replace(KH, '').trimEnd(), oneLine(on.run.text).slice(-200));
+    ok('...with the rule the line is not written, and the reviewer\'s word is logged as the reviewer gave it', !on.run.text.includes(KH) && on.t.khilafTrigger === off.t.khilafTrigger && on.run.text === off.run.text.replace('\n\n' + KH, ''), oneLine(on.run.text).slice(-200));
     // the reader of views itself
     const released = on.run.text;
     ok('the view reader counts the two narrators as two views; told what a narration is, none', REV.releasedViewsIn(released, null, {}) === 2 && REV.releasedViewsIn(released, null, { notAView: REV.narratorClause }) === 0);

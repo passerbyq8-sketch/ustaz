@@ -28,6 +28,9 @@ const quiet = { warn: console.warn };
 console.warn = () => {};
 const oneLine = (t) => String(t || '').split(/\s+/u).join(' ');
 const count = (text, piece) => (piece ? String(text || '').split(piece).length - 1 : 0);
+// ORDER CC7, cure F5: the list of cards now closes the answer (the referral stands above it); a referral is read as the answer's last
+// line of text, which it is in either order
+const lastText = (t) => String(t || '').replace(/(?:\s*<(book|source)\b[^>]*>[\s\S]*?<\/\1>)+\s*$/u, '').trimEnd(); // ORDER CC7, cure F5: the answer's text without the list of cards that closes it
 void read; void oneLine; void count; void driveTurn;
 
 const RULES = {};
@@ -257,7 +260,7 @@ RULES.P0C = async ({ B1, B2, UNITS, RP }) => {
     const run = await driveTurn({ question: Q[kind], rows: [ROW], writer: GENERAL + '\n\n' + MARK + sep + words, env, reading: readingFor(RP, Q[kind], kind) });
     const text = oneLine(run.text);
     const fallback = B1.B1_REFERRAL_FALLBACK[kind];
-    return { text, written: text.trim().endsWith(oneLine(words)) && !text.includes(fallback), whole: text.includes(oneLine(words)), server: text.includes(fallback), mark: run.text.includes(MARK) };
+    return { text, written: oneLine(lastText(run.text)).trim().endsWith(oneLine(words)) && !text.includes(fallback), whole: text.includes(oneLine(words)), server: text.includes(fallback), mark: run.text.includes(MARK) };
   };
 
   // 1. paragraphs that only say who decides: written as the writer wrote them, once, at the end; no server line beside them

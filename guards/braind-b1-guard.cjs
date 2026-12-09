@@ -728,17 +728,20 @@ RULES.D3 = async ({ B1, BW }) => {
 
   const count = (text, piece) => text.split(piece).length - 1;
   const anyFallback = (text) => Object.values(FALL).some((line) => text.includes(line));
+  // ORDER CC7, cure F5: the list of cards now closes the answer (the referral stands above it); the referral is read as the answer's
+  // last line of text, which it is in either order
+  const lastText = (t) => String(t || '').replace(/(?:\s*<(book|source)\b[^>]*>[\s\S]*?<\/\1>)+\s*$/u, '').trimEnd(); // ORDER CC7, cure F5: the answer's text without the list of cards that closes it
   // 1. the writer wrote its marked paragraph
   const q = D_CASES.own.q;
   const wrote = await driveTurn({ question: q, rows: [D_ROW], writer: D_GENERAL + '\n\n' + MARK + ' ' + own, reading: await dReading(q, 'own') });
   ok('D3 turn: the writer\'s marked paragraph is written once, after the answer, in its own words; the mark is not shown; the server adds no line',
-    wrote.net.fetch === 0 && count(wrote.text, own) === 1 && !wrote.text.includes(MARK) && !anyFallback(wrote.text) && wrote.text.indexOf(own) > wrote.text.indexOf('لزمه الوفاء به') && wrote.text.trim().endsWith(own), wrote.text);
+    wrote.net.fetch === 0 && count(wrote.text, own) === 1 && !wrote.text.includes(MARK) && !anyFallback(wrote.text) && wrote.text.indexOf(own) > wrote.text.indexOf('لزمه الوفاء به') && lastText(wrote.text).endsWith(own), wrote.text);
   ok('D3 turn: ...and the writer was told to write it (the line of its kind is in what the writer was handed)', writerSaw(wrote).includes(JSON.stringify(B1.b1ReferralWriterLine('own')).slice(1, -1)));
   // 2. the writer wrote none: the server's one line, once -- one turn of each kind
   const missing = {};
   for (const kind of B1.B1_CASE_KINDS) missing[kind] = await driveTurn({ question: D_CASES[kind].q, rows: [D_ROW], writer: D_GENERAL, reading: await dReading(D_CASES[kind].q, kind) });
   ok('D3 turn: the marked paragraph is missing -> the server\'s one plain line of that kind, once, at the end (own case, dispute, blood or honour, treatment, public coercion)',
-    B1.B1_REFERRAL_KINDS.every((kind) => count(missing[kind].text, FALL[kind]) === 1 && missing[kind].text.trim().endsWith(FALL[kind]) && missing[kind].text.includes('لزمه الوفاء به')),
+    B1.B1_REFERRAL_KINDS.every((kind) => count(missing[kind].text, FALL[kind]) === 1 && lastText(missing[kind].text).endsWith(FALL[kind]) && missing[kind].text.includes('لزمه الوفاء به')),
     JSON.stringify(Object.fromEntries(B1.B1_REFERRAL_KINDS.map((kind) => [kind, count(missing[kind].text, FALL[kind])]))));
   ok('D3 turn: a contested financial product ends on no referral line', !anyFallback(missing.finance.text) && missing.finance.text.includes('لزمه الوفاء به'), missing.finance.text);
   // 3. no mark, no line -- the same message, its general twin, and no plan at all
