@@ -22639,8 +22639,10 @@ function EzwBar({ active, onWorld, typing }) {
 const EZW_PERIODS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const EZW_SKY = {
   fajr: ['#1B2A5C', '#5B5E9E', '#E7A3A6'], sunrise: ['#3D7BD9', '#9CC3F0', '#FFD39A'], dhuhr: ['#2F80ED', '#6FB2F5', '#CFE8FF'],
-  asr: ['#4C8BDE', '#A6CBF2', '#FBDDA9'], maghrib: ['#2B3F86', '#C2648A', '#F7A35C'], isha: ['#08112B', '#142659', '#2B4E8C'],
+  asr: ['#4C8BDE', '#A6CBF2', '#FBDDA9'], maghrib: ['#2B3F86', '#B0567E', '#F7A35C'], isha: ['#08112B', '#142659', '#2B4E8C'],
 };
+// The prototype's maghrib middle stop was #C2648A: white 13.5 px text (the date line) measured 3.83 against it, under
+// the order's 4.5 (10.4). #B0567E is the same hue a shade deeper: 4.69.
 function ezwSkyBg(period) {
   const c = EZW_SKY[period] || EZW_SKY.dhuhr;
   return { backgroundImage: 'linear-gradient(180deg,' + c[0] + ' 0%,' + c[1] + ' 62%,' + c[2] + ' 100%)' };

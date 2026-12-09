@@ -2114,8 +2114,8 @@ const SEALED = {
   // 2026-12-01 KUNUZ-WORKER part B (side/kunuz-worker-20261201, row B4, the release): reserved ezik-v155 (NOTE-FROM-KUNUZ-WORKER-2026-11-30). Only CACHE moved in sw.js, ezik-v154 -> ezik-v155, with app_version in config/app-version.json; the same length, so the byte table, CORE and CORE_BYTES are unchanged. app.js (EZIK_APP_VERSION) is not rebuilt in this order (a file it forbids): node tools/build-app.cjs is the one step left, and it moves only that line. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
   // 2026-12-01 UI-REST 52 (side/ui-rest-20261201, the menu list scrolls down only): app.js rebuilt 2769559 -> 2769960 bytes; node tools/core-bytes.cjs --write: CORE_BYTES 4118415 -> 4118816; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE stays ezik-v155. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
   // 2026-12-01 UI-REST release (side/ui-rest-20261201): reserved ezik-v156 (NOTE-FROM-UI-REST-2026-12-01). CACHE in sw.js and app_version in config/app-version.json move ezik-v155 -> ezik-v156; app.js rebuilt by node tools/build-app.cjs, only EZIK_APP_VERSION moved, 2769960 bytes before and after; CORE unchanged (core-bytes MATCH 4118816). THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
-  // 2026-12-09 ORDER WORLDS (side/worlds-20261209, the five worlds behind EZ_WORLDS, and the logo of order 4.2): app.js 2769960 -> 2899166; ez110/ez110.css 118371 -> 214171; index.html 193566 -> 193566; icon-192.png 5053 -> 9275; icon-512.png 12893 -> 39886; icon-maskable-512.png 5938 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4118816 -> 4390888; CACHE in sw.js and app_version in config/app-version.json ezik-v156 -> ezik-v159 (the branch token of NOTE-FROM-WORLDS-2026-12-09), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
-  'sw.js': '7b06ad82c08985ca93c9890d637295e4afe45b28d5dee45cbdafe6dc6e638b89',
+  // 2026-12-09 ORDER WORLDS (side/worlds-20261209, the five worlds behind EZ_WORLDS, and the logo of order 4.2): app.js 2769960 -> 2899358; ez110/ez110.css 118371 -> 214171; index.html 193566 -> 193566; icon-192.png 5053 -> 9275; icon-512.png 12893 -> 39886; icon-maskable-512.png 5938 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4118816 -> 4391080; CACHE in sw.js and app_version in config/app-version.json ezik-v156 -> ezik-v159 (the branch token of NOTE-FROM-WORLDS-2026-12-09), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
+  'sw.js': 'b37298ea150e9a42beb70082a762d0cdad2cf4fdb852cd30584dc0e3468a7fe1',
 };
 
 // ---------------------------------------------------------------------------
@@ -3328,7 +3328,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 2899166, of: 'app.js' },
+      { n: 2899358, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
