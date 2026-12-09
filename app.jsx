@@ -22405,7 +22405,7 @@ function ezwHost(id) { if (EZ_WORLDS && EZW_HOST[id]) ezwSetWorld(EZW_HOST[id]);
 // ---- the way back (order 3.1: inner pages, then the world root, then «عزك»; addendum 1 for the mushaf) ----
 // A world root reached by back from a section that was opened straight from the chat would stand on the chat's own
 // history entry, and its next back would leave the app. It is given an entry of its own, so that back reaches «عزك».
-function ezwRootNeedsEntry(dest) {
+function ezwRootEntryNeeded(dest) {
   if (!EZ_WORLDS || dest !== 'home') return false;
   try { const st = window.history.state; return !(st && st.screen); } catch (e) { return false; }
 }
@@ -24715,7 +24715,7 @@ function App() {
     if (!dest || dest === cur) return false;
     if (EZIK_SHEET_SCREENS.indexOf(cur) !== -1) sheetOriginRef.current.pop();   // spend this sheet's opener, not another's
     // ORDER WORLDS (3.1): a world root that would stand on the chat's own entry gets one, so its back reaches the chat
-    if (viaPop) { if (!ezwRootNeedsEntry(dest)) backNavRef.current = true; }   // the entry is gone: do not push a replacement
+    if (viaPop) { if (!ezwRootEntryNeeded(dest)) backNavRef.current = true; }   // the entry is gone: do not push a replacement
     else histReplaceRef.current = true;      // a visible press moves within the entry it stands on
     setScreen(dest);
     return true;

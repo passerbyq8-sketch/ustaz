@@ -5745,7 +5745,7 @@ const EZW_HOME_WORLDS=['day','path','lib'];const EZW_HOST={home:'day',prayer:'da
 const EZW_BACK_KEY='ezw_world_back_v1';function ezwNoteWorldBack(w){if(!EZ_WORLDS||EZW_HOME_WORLDS.indexOf(w)<0)return;try{window.sessionStorage.setItem(EZW_BACK_KEY,w);}catch(e){}}function ezwTakeWorldBack(){if(!EZ_WORLDS)return'';try{const w=window.sessionStorage.getItem(EZW_BACK_KEY)||'';if(w)window.sessionStorage.removeItem(EZW_BACK_KEY);return EZW_HOME_WORLDS.indexOf(w)>=0?w:'';}catch(e){return'';}}let EZW_WORLD=ezwTakeWorldBack()||'day';const EZW_WORLD_SUBS=new Set();function ezwSetWorld(w){if(EZW_HOME_WORLDS.indexOf(w)<0||w===EZW_WORLD)return;EZW_WORLD=w;EZW_WORLD_SUBS.forEach(f=>{try{f(w);}catch(e){}});}function ezwHost(id){if(EZ_WORLDS&&EZW_HOST[id])ezwSetWorld(EZW_HOST[id]);}// ---- the way back (order 3.1: inner pages, then the world root, then «عزك»; addendum 1 for the mushaf) ----
 // A world root reached by back from a section that was opened straight from the chat would stand on the chat's own
 // history entry, and its next back would leave the app. It is given an entry of its own, so that back reaches «عزك».
-function ezwRootNeedsEntry(dest){if(!EZ_WORLDS||dest!=='home')return false;try{const st=window.history.state;return!(st&&st.screen);}catch(e){return false;}}// ADDENDUM 1: back from the mushaf returns to where the reader came from. The chat's «المصحف» card names the chat as
+function ezwRootEntryNeeded(dest){if(!EZ_WORLDS||dest!=='home')return false;try{const st=window.history.state;return!(st&&st.screen);}catch(e){return false;}}// ADDENDUM 1: back from the mushaf returns to where the reader came from. The chat's «المصحف» card names the chat as
 // the mushaf's opener (one shot, spent when the reader leaves the mushaf); the day world's wird card needs nothing, its
 // back already lands on «يومي»; a route keeps the order's rule (the world root, then «عزك»). The mushaf is not touched:
 // only the app's answer to "where does this screen's back go" is.
@@ -6240,7 +6240,7 @@ if(closeEzikNested()){// S91: the entry the pop just spent BELONGED to the layer
 return true;}// 2. The screen itself leaves, to its own parent from the table -- never to the chat by default.
 const dest=ezikBackDestination(cur);if(!dest||dest===cur)return false;if(EZIK_SHEET_SCREENS.indexOf(cur)!==-1)sheetOriginRef.current.pop();// spend this sheet's opener, not another's
 // ORDER WORLDS (3.1): a world root that would stand on the chat's own entry gets one, so its back reaches the chat
-if(viaPop){if(!ezwRootNeedsEntry(dest))backNavRef.current=true;}// the entry is gone: do not push a replacement
+if(viaPop){if(!ezwRootEntryNeeded(dest))backNavRef.current=true;}// the entry is gone: do not push a replacement
 else histReplaceRef.current=true;// a visible press moves within the entry it stands on
 setScreen(dest);return true;};// The destination this screen's back resolves to, read without spending anything -- both the
 // resolver above and the visible-press path below ask it, so they cannot disagree.

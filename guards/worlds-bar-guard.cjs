@@ -106,16 +106,16 @@ function bDispatcher(src) {
 function bBack(src) {
   const block = blockOf(src);
   const dest = /const ezikBackDestination = \(cur\) => \{\n[^\n]*\n    const backFrom = ezwBackOpener\(cur\); if \(backFrom\) return backFrom;\n    const origins = sheetOriginRef\.current;/.test(src);
-  const root = /if \(viaPop\) \{ if \(!ezwRootNeedsEntry\(dest\)\) backNavRef\.current = true; \}/.test(src);
+  const root = /if \(viaPop\) \{ if \(!ezwRootEntryNeeded\(dest\)\) backNavRef\.current = true; \}/.test(src);
   const opener = /function ezwBackOpener\(cur\) \{ return EZ_WORLDS && EZW_OPENER && EZW_OPENER\.screen === cur \? EZW_OPENER\.from : ''; \}/.test(block)
     && /function ezwNoteOpener\(screen, from\) \{ EZW_OPENER = EZ_WORLDS \? \{ screen, from \} : null; \}/.test(block)
     && (block.match(/ezwNoteOpener\(/g) || []).length === 2 && /if \(sg\.id === 'mushaf'\) ezwNoteOpener\('mushaf', 'chat'\);/.test(block);
-  const needs = /function ezwRootNeedsEntry\(dest\) \{\n  if \(!EZ_WORLDS \|\| dest !== 'home'\) return false;\n  try \{ const st = window\.history\.state; return !\(st && st\.screen\); \} catch \(e\) \{ return false; \}\n\}/.test(block);
+  const needs = /function ezwRootEntryNeeded\(dest\) \{\n  if \(!EZ_WORLDS \|\| dest !== 'home'\) return false;\n  try \{ const st = window\.history\.state; return !\(st && st\.screen\); \} catch \(e\) \{ return false; \}\n\}/.test(block);
   return { ok: dest && root && opener && needs, why: 'dest=' + dest + ' root=' + root + ' opener=' + opener + ' needs=' + needs };
 }
 function bBarPlaces(src) { return (src.match(/<EzwBar /g) || []).length === 2; }
 // the switch-safe functions a line outside the block may call without reading EZ_WORLDS on the same line
-const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootNeedsEntry'];
+const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootEntryNeeded'];
 const SEAMS = 19;
 function bOff(src) {
   const a = src.indexOf('// ===== WORLDS START ====='), b = src.indexOf('// ===== WORLDS END =====');
@@ -213,7 +213,7 @@ const mut = (from, to) => { if (SRC.indexOf(from) === -1) return null; return SR
   ok('M6 an unscoped rule in the worlds sheet -> B8 fails', !bCss(CSS + '\n.ezw-bar { color: red; }\n', GEN).ok);
   ok('M7 a tour step dropped -> B9 fails', !bTour(SRC.replace("  { id: 'wInfo',", "  { idx: 'wInfo',")).ok);
   ok('M8 the opener read before the switch -> B10 fails', !bBack(SRC.replace('return EZ_WORLDS && EZW_OPENER && EZW_OPENER.screen === cur', 'return EZW_OPENER && EZW_OPENER.screen === cur')).ok);
-  ok('M9 a world root left on the chat\'s entry -> B10 fails', !bBack(SRC.replace('if (viaPop) { if (!ezwRootNeedsEntry(dest)) backNavRef.current = true; }', 'if (viaPop) backNavRef.current = true;')).ok);
+  ok('M9 a world root left on the chat\'s entry -> B10 fails', !bBack(SRC.replace('if (viaPop) { if (!ezwRootEntryNeeded(dest)) backNavRef.current = true; }', 'if (viaPop) backNavRef.current = true;')).ok);
 }
 console.log('\nworlds-bar: PASS=' + pass + ' FAIL=' + fail);
 process.exit(fail ? 1 : 0);
