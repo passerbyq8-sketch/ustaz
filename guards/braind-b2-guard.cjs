@@ -484,7 +484,7 @@ RULES.P1A = async ({ B2, BW, RP }) => {
   const PART = 'قول أبي حنيفة عند موت المحال عليه';
   const drive = async ({ reply, env = {}, reading = READING }) => {
     const calls = [];
-    const run = await driveTurn({ question: Q, rows: ROWS, writer: WRITER, env, reading,
+    const run = await driveTurn({ question: Q, rows: ROWS, writer: WRITER, env: { BRAIND2_F4: 'off', ...env }, reading, // ORDER CC7, cure F4: this block proves its own rule with F4 off (F4 adds a judge line and budget in the brief tier; proven both ways in guards/researcher-guard.cjs)
       ask: async (call) => { calls.push(call); return typeof reply === 'function' ? reply(call) : reply; } });
     const body = JSON.stringify(run.writerBodies[0] || '');
     return { run, calls, body, titles: (run.rows || []).map((r) => r.bookTitle || r.title) };
@@ -502,7 +502,7 @@ RULES.P1A = async ({ B2, BW, RP }) => {
   const judgeCalls = on.calls.filter((c) => String(c.system || '').startsWith(BW.BW2_JUDGE_SYSTEM));
   ok('the fixture reaches the fault: with BRAIND2_P1A=off the row on the neighbouring matter is pinned and handed to the writer', await (async () => {
     const off = await drive({ reply: MARKED, env: OFF });
-    return off.titles.length === 3 && off.titles.includes('كتاب الضمان') && off.body.includes(OTHER) && off.calls[0].system === BW.bw2JudgeSystem(OFF, 'brief')
+    return off.titles.length === 3 && off.titles.includes('كتاب الضمان') && off.body.includes(OTHER) && off.calls[0].system === BW.bw2JudgeSystem({ ...OFF, BRAIND2_F4: 'off' }, 'brief')
       && !String(off.calls[0].user).includes('Matter asked') && off.calls[0].maxTokens === BW.judgeMaxTokens(3) && !off.body.includes(PART);
   })());
   ok('a row the judge marked "another matter" is not pinned and never reaches the writer', on.titles.length === 2 && !on.titles.includes('كتاب الضمان') && !on.body.includes(OTHER), on.titles.join(' | '));
@@ -510,7 +510,7 @@ RULES.P1A = async ({ B2, BW, RP }) => {
   ok('the judge is shown the matter in the jurists\' term, the limit the asker set and what is asked -- the reading\'s, word for word',
     String(on.calls[0].user).includes('Matter asked') && String(on.calls[0].user).includes('1. الحوالة على المفلس | limits: four = المذاهب الأربعة | asked: views'), oneLine(String(on.calls[0].user).slice(0, 400)));
   ok('the same call, not an added one: one call to the judge, with room for its word on every candidate', judgeCalls.length === 1 && on.calls.length === 1
-    && on.calls[0].system === BW.bw2JudgeSystem({}, 'brief') && on.calls[0].maxTokens === BW.judgeMaxTokens(3) + 3 * BW.BW2_JUDGE_MATTER_TOKENS, String(on.calls[0].maxTokens));
+    && on.calls[0].system === BW.bw2JudgeSystem({ BRAIND2_F4: 'off' }, 'brief') && on.calls[0].maxTokens === BW.judgeMaxTokens(3) + 3 * BW.BW2_JUDGE_MATTER_TOKENS, String(on.calls[0].maxTokens));
   ok('what a row addresses in part is told to the writer in one line, with the row\'s mark', on.body.includes(JSON.stringify(B2.b2PartRowsRule([{ ref: 2, part: PART }])).slice(1, -1)) && on.body.includes('[[2]]'), B2.b2PartRowsRule([{ ref: 2, part: PART }]));
   ok('the turn counts what the judge turned away and what it kept in part', on.run.telemetry.judgeOtherMatter === 1 && on.run.telemetry.judgeInPart === 1 && on.run.telemetry.judgeKept === 2, JSON.stringify([on.run.telemetry.judgeOtherMatter, on.run.telemetry.judgeInPart, on.run.telemetry.judgeKept]));
   ok('nothing left the machine', on.run.net.fetch === 0);
@@ -559,7 +559,7 @@ RULES.P1B = async ({ BW, RP, FF }) => {
   const HEAD = '## ' + FF.HEADING_TEXT;
   const drive = async ({ reply, env = {} }) => {
     const calls = [];
-    const run = await driveTurn({ question: Q, rows: [ROW], writer: WRITER, reading: READING, env: { BRAIND2_P1C: 'off', ...env },
+    const run = await driveTurn({ question: Q, rows: [ROW], writer: WRITER, reading: READING, env: { BRAIND2_P1C: 'off', BRAIND2_F4: 'off', ...env }, // ORDER CC7, cure F4: this block proves its own rule with F4 off (F4 adds a judge line and budget in the brief tier; proven both ways in guards/researcher-guard.cjs)
       ask: async (call) => { calls.push(call); return reply; } });
     return { run, calls, direct: run.telemetry.directFatwa === true && run.text.includes(HEAD), pinned: (run.rows || []).length };
   };
@@ -807,7 +807,7 @@ RULES.P3A = async ({ B2, BW, RP, FF }) => {
     // (ORDER BRAIN-D B2R2: this block proves the ladder line as batch 2 wrote it, every kept row named to the writer; round 2's rule R2D
     // gives the brief writer the rows of the measure and drops the sentence that asked him to walk the ladder -- proven in its own
     // gate, braindb2r2; here it is off.)
-    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', BRAIND2_R2D: 'off', ...env },
+    const run = await driveTurn({ question: Q, rows, writer, reading: READING, mode, env: { BRAIND2_P1C: 'off', BRAIND2_R2D: 'off', BRAIND2_F4: 'off', ...env }, // ORDER CC7, cure F4: this block proves its own rule with F4 off (F4 adds a judge line and budget in the brief tier; proven both ways in guards/researcher-guard.cjs)
       ask: async (call) => { calls.push(call); return judge || undefined; } });
     return { run, calls, system: String((calls[0] || {}).system || ''), body: JSON.stringify((run.writerBodies || [])[0] || '') };
   };
@@ -815,9 +815,9 @@ RULES.P3A = async ({ B2, BW, RP, FF }) => {
   const OFF = { BRAIND2_P3A: 'off' };
 
   // 1. the instructions, for this tier only
-  ok('the reader model\'s instructions carry the brief tier\'s line in the brief tier, after the others', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem({}, tier) === BW.bw2JudgeSystem({}) + '\n' + B2.B2_TIER_BRIEF_JUDGE));
+  ok('the reader model\'s instructions carry the brief tier\'s line in the brief tier, after the others', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem({ BRAIND2_F4: 'off' }, tier) === BW.bw2JudgeSystem({}) + '\n' + B2.B2_TIER_BRIEF_JUDGE));
   ok('...and in no other tier, nor when no tier is named', ['deep', 'scholar'].every((tier) => !BW.bw2JudgeSystem({}, tier).includes('TIER: BRIEF')) && !BW.bw2JudgeSystem({}).includes('TIER: BRIEF'));
-  ok('BRAIND2_P3A=off: the instructions carry none of it in any tier', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem(OFF, tier) === BW.bw2JudgeSystem(OFF)) && ['deep', 'scholar'].every((tier) => !BW.bw2JudgeSystem(OFF, tier).includes('TIER: BRIEF')));
+  ok('BRAIND2_P3A=off: the instructions carry none of it in any tier', ['', 'brief', 'normal'].every((tier) => BW.bw2JudgeSystem({ ...OFF, BRAIND2_F4: 'off' }, tier) === BW.bw2JudgeSystem(OFF)) && ['deep', 'scholar'].every((tier) => !BW.bw2JudgeSystem(OFF, tier).includes('TIER: BRIEF')));
   const ROWS = [SCHOOL, TOP, ENC, BODY];
   const brief = await drive({ rows: ROWS });
   ok('a brief turn: the judge is sent the tier\'s line and the writer the tier\'s instruction', brief.system.endsWith(B2.B2_TIER_BRIEF_JUDGE) && inBody(brief.body, B2.B2_TIER_BRIEF_WRITER), oneLine(brief.system).slice(-160));

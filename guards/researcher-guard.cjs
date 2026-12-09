@@ -3013,6 +3013,111 @@ async function f3OpeningsAndHeadings() {
     && offC.res.oldWrites === 0 && offC.asked.length === 0 && !says(under(offC.res.text), spec.pages[2]) && says(under(offC.res.text), spec.pages[0]));
 }
 
+// ORDER CC7 (2026-12-09), cure F4 (BRAIND2_F4): THE BRIEF ANSWERS WHAT WAS ASKED. MEASURED (D\PROGRESS-CC7.txt, "CC7-F4 cause"):
+// asked for the expiation of manslaughter (DG6-Q2), the brief answer added who owes it, the disputed conditions of its obligation and,
+// on the preview, a line that no text was found on puberty and sanity -- points the reader never asked; the judge had no word for a
+// passage on the matter that answers another question, so such rows were kept and given to the writer, one unit each. On: in the
+// brief tier the judge lists such rows under "o" and they are not kept (as "x" rows are not); the brief writer is told to answer
+// what was asked alone. Off: as before. STAND-INS: the rows, the judge's words and the writer's words are hand-written in DG6-Q2's
+// shape (a school book that states the expiation, al-Mubdi' on who owes it, the encyclopedia on the disputed conditions).
+async function f4BriefAnswersWhatWasAsked() {
+  const NC = await load('bw2-narration-context.js');
+  const BA = await load('brief-asked.js');
+  assert.ok(NC.ruleF4On({}) && !NC.ruleF4On({ BRAIND2_F4: 'off' }), 'F4 is on by default, off by BRAIND2_F4=off');
+  // 1. the judge's instructions: one line after the tier's, in the brief tier only, while on
+  const OFF = { BRAIND2_F4: 'off' };
+  for (const t of ['', 'brief', 'normal', 'chat']) {
+    assert.equal(BW.bw2JudgeSystem({}, t), BW.bw2JudgeSystem(OFF, t) + '\n' + BA.BW2_JUDGE_F4_SYSTEM, 'F4: the brief tier (' + (t || 'unnamed') + ') is asked for "o", after the others');
+  }
+  for (const t of ['deep', 'scholar']) assert.equal(BW.bw2JudgeSystem({}, t), BW.bw2JudgeSystem(OFF, t), 'F4: the ' + t + ' tier is not asked');
+  assert.equal(BW.bw2JudgeSystem({}), BW.bw2JudgeSystem(OFF), 'F4: no tier named, no line');
+  assert.ok(!BA.BW2_JUDGE_F4_SYSTEM.includes('TIER: ') && BA.BW2_JUDGE_F4_SYSTEM.includes('"o"'), 'F4: its line names the key and is no tier line');
+  // 2. the reply: "o" is read only when written, and only of kept candidates
+  assert.deepEqual(BW.parseDecisions('{"d":{"1":1,"2":1,"3":0}}', 3), { keep: [1, 2], missing: [], direct: [] }, 'F4: a reply without "o" parses as before');
+  assert.deepEqual(BW.parseDecisions('{"d":{"1":1,"2":1,"3":0},"o":[2,3]}', 3).other, [2], 'F4: "o" names kept candidates only');
+  assert.deepEqual(BW.parseDecisions('{"d":{"1":1},"o":[]}', 1).other, [], 'F4: an empty "o" is a word written');
+  assert.equal(BW.parseDecisions('{"d":{"1":1},"o":{"1":1}}', 1).other, undefined, 'F4: "o" that is not a list is no word');
+  // 3. the judge: a listed row is not kept in the brief tier; a fatwa marked as the reader's own question never is turned away
+  const rows = [1, 2, 3].map((i) => ({ kind: i === 3 ? 'fatwa' : 'lib_book', title: 'F4-ROW-' + i, text: 'F4 text ' + i, id: 'f4-' + i }));
+  const say = async () => '{"d":{"1":1,"2":1,"3":2},"q":{"3":"same"},"o":[2,3]}';
+  const judged = async (tier, env) => BW.judgeBw2({ question: 'q', rows, ask: say, env, tier });
+  const on = await judged('brief', {});
+  assert.deepEqual(on.kept.map((r) => r.id), ['f4-1', 'f4-3'], 'F4: the row on another question is not kept; the same-question fatwa stays');
+  assert.deepEqual(on.anotherQuestion.map((r) => r.id), ['f4-2'], 'F4: the row turned away is named');
+  for (const [tier, env] of [['brief', OFF], ['deep', {}], ['scholar', {}]]) {
+    const r = await judged(tier, env);
+    assert.ok(r.kept.length === 3 && r.anotherQuestion === undefined, 'F4: ' + tier + ' ' + JSON.stringify(env) + ' keeps what the judge kept');
+  }
+  const budget = async (tier, env) => { let max = 0; await BW.judgeBw2({ question: 'q', rows, env, tier, ask: async (c) => { max = c.maxTokens; return '{"d":{"1":1}}'; } }); return max; };
+  assert.equal(await budget('brief', {}), await budget('brief', OFF) + 3 * BA.BW2_JUDGE_F4_TOKENS, 'F4: the same call, with room for the word on every candidate');
+  assert.equal(await budget('deep', {}), await budget('deep', OFF), 'F4: no room added in another tier');
+  // 4. through the turn (brief, the reading asks the ruling with no limit, the ladder's slice on)
+  const Q = '\u0645\u0627 \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644 \u0627\u0644\u062e\u0637\u0623\u061f';
+  const bookRow = (idx, title, bookId, text) => ({
+    kind: 'lib_book', subjectId: bookId, bookId, recordId: bookId + ':p:1:' + idx, bookTitle: title, title: title + ' . ' + idx, author: '\u0645\u0624\u0644\u0641',
+    publisher: '\u0645\u0624\u0644\u0641', locatorSpan: { volume: '1', pageStart: String(idx), pageEnd: String(idx), numbering: 'print' }, text, fullText: text,
+  });
+  const lib = [bookRow(126, '\u0627\u0644\u0641\u0642\u0647 \u0627\u0644\u0645\u0646\u0647\u062c\u064a', 'FC-003702', '\u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644 \u0627\u0644\u062e\u0637\u0623 \u0639\u062a\u0642 \u0631\u0642\u0628\u0629 \u0645\u0624\u0645\u0646\u0629\u060c \u0641\u0625\u0646 \u0644\u0645 \u064a\u062c\u062f \u0641\u0635\u064a\u0627\u0645 \u0634\u0647\u0631\u064a\u0646 \u0645\u062a\u062a\u0627\u0628\u0639\u064a\u0646.'), bookRow(350, '\u0627\u0644\u0645\u0628\u062f\u0639 \u0641\u064a \u0634\u0631\u062d \u0627\u0644\u0645\u0642\u0646\u0639', 'FC-F4-GUARD', '\u0648\u062a\u062c\u0628 \u0627\u0644\u0643\u0641\u0627\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0642\u0627\u062a\u0644 \u0641\u064a \u0645\u0627\u0644\u0647\u060c \u0648\u0644\u0627 \u062a\u062c\u0628 \u0639\u0644\u0649 \u0627\u0644\u0639\u0627\u0642\u0644\u0629.'), bookRow(98, '\u0627\u0644\u0645\u0648\u0633\u0648\u0639\u0629 \u0627\u0644\u0641\u0642\u0647\u064a\u0629 \u0627\u0644\u0643\u0648\u064a\u062a\u064a\u0629', 'FC-003910', '\u0627\u062e\u062a\u0644\u0641 \u0627\u0644\u0641\u0642\u0647\u0627\u0621 \u0641\u064a \u0634\u0631\u0648\u0637 \u0648\u062c\u0648\u0628 \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644\u060c \u0648\u064a\u0634\u062a\u0631\u0637 \u0641\u064a \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0638\u0647\u0627\u0631 \u0627\u0644\u0628\u0644\u0648\u063a \u0648\u0627\u0644\u0639\u0642\u0644.')];
+  const marks = ['\u0631\u0642\u0628\u0629 \u0645\u0624\u0645\u0646\u0629', '\u0627\u0644\u0639\u0627\u0642\u0644\u0629', '\u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0638\u0647\u0627\u0631'];
+  const run = async (env) => {
+    const frames = [];
+    const resp = { armEarlyRelease() { return true; }, end() {}, write(chunk) { frames.push(String(chunk)); return true; } };
+    const wire = BW.createBw2Wire(resp);
+    const bodies = [];
+    const gathered = {
+      results: { fatwa: [], encyclopedia: [], library: lib, lessons: [] },
+      report: Object.fromEntries(BW.BW2_SOURCES.map((k) => [k, { ms: 1, hits: k === 'library' ? lib.length : 0, timedOut: false }])),
+      libraryQuery: Q, encyclopediaCold: false, chapter: null, asked: { fatwa: true, library: true, lessons: [] }, parts: [{ text: Q, rows: [] }],
+    };
+    const reading = { question: Q, own: Q, retrieval: Q, mark: 'general', parts: [{ kind: 'ruling', asks: 'ruling', title: '', text: Q, matter: '\u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644 \u0627\u0644\u062e\u0637\u0623', limits: [] }] };
+    const out = await BW.runBw2Turn({
+      question: Q, messages: [{ role: 'user', content: Q }], mode: 'brief', band: 'adult', language: 'ar', usePremium: false,
+      model: 'fixture-brief-writer', system: 'fixture', providerUrl: 'https://offline.invalid', maxTokens: 1024, headers: {},
+      libFlagValue: 'on', libToken: 'offline', lessonsToken: '', takhrijWired: false, cards: wireCards, wire, runtime: 'STORED_FIQH',
+      continueWhenNotCovered: true, reading,
+      pregather: { question: Q, runtime: 'STORED_FIQH', gathered: Promise.resolve(gathered), preTakhrij: null, events: [], startedAt: Date.now(),
+        key: BW.bw2GatherKey(Q, reading.parts), cancel() {}, cancelGather() {}, cancelTakhrij() {} },
+      env,
+      deps: {
+        now: Date.now, fetchImpl: noNetwork,
+        // the judge keeps all three as on the matter ("w") and names the two that answer another question
+        ask: async (call) => {
+          const blocks = String(call.user || '').split(/\n(?=\[\d+\] )/u);
+          const num = (k) => { const b = blocks.find((x) => x.includes(marks[k])); return b ? Number(/^\[(\d+)\]/u.exec(b)[1]) : 0; };
+          const n = [num(0), num(1), num(2)];
+          return JSON.stringify({ d: { [n[0]]: 1, [n[1]]: 1, [n[2]]: 1 }, m: { [n[0]]: 'w', [n[1]]: 'w', [n[2]]: 'w' }, o: [n[1], n[2]] });
+        },
+        // the writer writes one paragraph from each row it is given (DG6-Q2's writer did), and from the conditions row the line
+        // that no text was found on a point it raised itself (the preview's answer 4)
+        callWriter: async (c) => {
+          const msg = JSON.stringify(c.body.messages);
+          bodies.push(msg);
+          const refOf = (k) => { const m = new RegExp('\\[\\[(\\d+)\\]\\][^\\[]*' + marks[k], 'u').exec(msg); return m ? m[1] : ''; };
+          const parts = [];
+          if (refOf(0)) parts.push('\u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644 \u0627\u0644\u062e\u0637\u0623 \u0639\u062a\u0642 \u0631\u0642\u0628\u0629 \u0645\u0624\u0645\u0646\u0629\u060c \u0641\u0625\u0646 \u0644\u0645 \u064a\u062c\u062f \u0641\u0635\u064a\u0627\u0645 \u0634\u0647\u0631\u064a\u0646 \u0645\u062a\u062a\u0627\u0628\u0639\u064a\u0646' + ' [[' + refOf(0) + ']].');
+          if (refOf(1)) parts.push('\u0648\u062a\u062c\u0628 \u0627\u0644\u0643\u0641\u0627\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0642\u0627\u062a\u0644 \u0641\u064a \u0645\u0627\u0644\u0647' + ' [[' + refOf(1) + ']].');
+          if (refOf(2)) parts.push('\u0648\u0627\u062e\u062a\u0644\u0641 \u0627\u0644\u0641\u0642\u0647\u0627\u0621 \u0641\u064a \u0634\u0631\u0648\u0637 \u0648\u062c\u0648\u0628\u0647\u0627' + ' [[' + refOf(2) + ']].', '\u0644\u0645 \u0623\u0642\u0641 \u0639\u0644\u0649 \u0646\u0635 \u0641\u064a \u0627\u0634\u062a\u0631\u0627\u0637 \u0627\u0644\u0628\u0644\u0648\u063a \u0648\u0627\u0644\u0639\u0642\u0644 \u0641\u064a \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644.');
+          c.onText(parts.length ? parts.join('\n\n') : '@@EZIK_NOT_COVERED@@');
+          return { content: [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 10 } };
+        },
+      },
+    });
+    return { out, sent: String(wire.sent || ''), body: bodies.join('\n'), writerCalls: bodies.length };
+  };
+  const turnOn = await run({});
+  const turnOff = await run(OFF);
+  const has = (s, t) => says(s, t);
+  assert.ok(has(turnOff.sent, '\u0648\u062a\u062c\u0628 \u0627\u0644\u0643\u0641\u0627\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0642\u0627\u062a\u0644 \u0641\u064a \u0645\u0627\u0644\u0647') && has(turnOff.sent, '\u0648\u0627\u062e\u062a\u0644\u0641 \u0627\u0644\u0641\u0642\u0647\u0627\u0621 \u0641\u064a \u0634\u0631\u0648\u0637 \u0648\u062c\u0648\u0628\u0647\u0627') && has(turnOff.sent, '\u0644\u0645 \u0623\u0642\u0641 \u0639\u0644\u0649 \u0646\u0635 \u0641\u064a \u0627\u0634\u062a\u0631\u0627\u0637 \u0627\u0644\u0628\u0644\u0648\u063a \u0648\u0627\u0644\u0639\u0642\u0644 \u0641\u064a \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644.'), 'F4 off: the fixture reaches the fault -- who owes it, the disputed conditions and the line that no text was found on puberty and sanity reach the reader of a question on the expiation');
+  assert.ok(!turnOff.body.includes(JSON.stringify(BA.F4_WRITER_RULE).slice(1, -1)), 'F4 off: the brief writer is not told the line');
+  assert.equal(turnOff.out.telemetry.judgeAnotherQuestion, undefined, 'F4 off: nothing is counted');
+  assert.ok(has(turnOn.sent, '\u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644 \u0627\u0644\u062e\u0637\u0623 \u0639\u062a\u0642 \u0631\u0642\u0628\u0629 \u0645\u0624\u0645\u0646\u0629\u060c \u0641\u0625\u0646 \u0644\u0645 \u064a\u062c\u062f \u0641\u0635\u064a\u0627\u0645 \u0634\u0647\u0631\u064a\u0646 \u0645\u062a\u062a\u0627\u0628\u0639\u064a\u0646'), 'F4: the expiation reaches the reader');
+  assert.ok(!has(turnOn.sent, '\u0648\u062a\u062c\u0628 \u0627\u0644\u0643\u0641\u0627\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0642\u0627\u062a\u0644 \u0641\u064a \u0645\u0627\u0644\u0647') && !has(turnOn.sent, '\u0648\u0627\u062e\u062a\u0644\u0641 \u0627\u0644\u0641\u0642\u0647\u0627\u0621 \u0641\u064a \u0634\u0631\u0648\u0637 \u0648\u062c\u0648\u0628\u0647\u0627') && !has(turnOn.sent, '\u0644\u0645 \u0623\u0642\u0641 \u0639\u0644\u0649 \u0646\u0635 \u0641\u064a \u0627\u0634\u062a\u0631\u0627\u0637 \u0627\u0644\u0628\u0644\u0648\u063a \u0648\u0627\u0644\u0639\u0642\u0644 \u0641\u064a \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644.'), 'F4: who owes it, the disputed conditions and the line on an unasked point do not');
+  assert.ok(!has(turnOn.body, '\u0648\u062a\u062c\u0628 \u0627\u0644\u0643\u0641\u0627\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0642\u0627\u062a\u0644 \u0641\u064a \u0645\u0627\u0644\u0647\u060c \u0648\u0644\u0627 \u062a\u062c\u0628 \u0639\u0644\u0649 \u0627\u0644\u0639\u0627\u0642\u0644\u0629.') && !has(turnOn.body, '\u0627\u062e\u062a\u0644\u0641 \u0627\u0644\u0641\u0642\u0647\u0627\u0621 \u0641\u064a \u0634\u0631\u0648\u0637 \u0648\u062c\u0648\u0628 \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644\u060c \u0648\u064a\u0634\u062a\u0631\u0637 \u0641\u064a \u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0638\u0647\u0627\u0631 \u0627\u0644\u0628\u0644\u0648\u063a \u0648\u0627\u0644\u0639\u0642\u0644.') && has(turnOn.body, '\u0643\u0641\u0627\u0631\u0629 \u0627\u0644\u0642\u062a\u0644 \u0627\u0644\u062e\u0637\u0623 \u0639\u062a\u0642 \u0631\u0642\u0628\u0629 \u0645\u0624\u0645\u0646\u0629\u060c \u0641\u0625\u0646 \u0644\u0645 \u064a\u062c\u062f \u0641\u0635\u064a\u0627\u0645 \u0634\u0647\u0631\u064a\u0646 \u0645\u062a\u062a\u0627\u0628\u0639\u064a\u0646.'), 'F4: the writer is given the asked row alone');
+  assert.ok(turnOn.body.includes(JSON.stringify(BA.F4_WRITER_RULE).slice(1, -1)), 'F4: the brief writer is told to answer what was asked alone');
+  assert.ok(turnOn.out.telemetry.judgeAnotherQuestion === 2 && turnOn.out.telemetry.judgeKept === 1 && turnOn.writerCalls === 1, 'F4: two rows turned away, one kept, one writer call: ' + JSON.stringify([turnOn.out.telemetry.judgeAnotherQuestion, turnOn.out.telemetry.judgeKept, turnOn.writerCalls]));
+  trace('F4 the brief answers what was asked: the judge names rows on another question in the brief tier, they are not kept or given to the writer, the writer answers what was asked alone (on/off)', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3055,6 +3160,7 @@ async function main() {
     await f1VerseShownOnce();
     await f2BookListedAbove();
     await f3OpeningsAndHeadings();
+    await f4BriefAnswersWhatWasAsked();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);

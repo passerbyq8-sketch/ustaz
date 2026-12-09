@@ -17,6 +17,8 @@ process.env.BRAIND2_P1B = 'off'; // rule P1B: a fatwa the judge marked as the di
 process.env.BRAIND2_P1C = 'off'; // rule P1C: the stored fatwa that opens the answer shows the excerpt of batch 1, with no added call
 process.env.BRAIND2_P3C = 'off'; // rule P3C: no tier line in the judge's instructions at the detailed depth (W6A2d's stand-in judge is known by the instructions of batch 1)
 process.env.BRAIND2_P3B = 'off'; // rule P3B: the fixtures of 3.4d open a brief answer with a stored fatwa of a collection outside the brief circle
+// ORDER CC7 (2026-12-09), cure F4: the judge's word on another question adds a line to its instructions in the brief tier; proven both ways in guards/researcher-guard.cjs.
+process.env.BRAIND2_F4 = 'off';
 const { citationDiagnostic, sawLicence } = require('./citation-diagnostic.cjs');
 
 const path = require('path');

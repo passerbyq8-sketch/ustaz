@@ -513,7 +513,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const at = long.indexOf(decisive);
       const row = { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/777', recordId: '777', text: long.slice(0, 1200), passage: long };
       // ORDER BRAIN-D B2, rule P1A: T8c pins batch 1's output budget of the judge; the room rule P1A adds is checked in guards/braind-b2-guard.cjs
-      const r = await run({ fatwa: [row], writerText: MASAH_RULING + ' [[1]].', env: { BRAIND2_P1A: 'off', BRAIND2_P1B: 'off' } });
+      const r = await run({ fatwa: [row], writerText: MASAH_RULING + ' [[1]].', env: { BRAIND2_P1A: 'off', BRAIND2_P1B: 'off', BRAIND2_F4: 'off' } }); // ORDER CC7, cure F4: its room for the word on another question is checked in guards/researcher-guard.cjs
       ok('T8a the decisive passage starts after character 360 of its source', at > 360 && !long.slice(0, 360).includes(decisive), String(at));
       ok('T8b ...and the judge was shown it (the issue-aligned window, not the first 360 characters)',
         r.calls.askUser.includes(decisive), ascii(r.calls.askUser.slice(0, 200)));
