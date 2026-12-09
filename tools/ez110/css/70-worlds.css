@@ -581,7 +581,8 @@ html[data-ez-worlds] .ezw-lrow-n { display: inline-flex; align-items: center; ga
 html[data-ez-worlds] .ezw-lrow-s { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; color: var(--ezw-muted); font: 600 13px/1.35 var(--ezw-font); }
 html[data-ez-worlds] .ezw-lrow.is-on .ezw-lrow-s { color: var(--ezw-blue); }
 html[data-ez-worlds] .ezw-wakt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 14px; }
-html[data-ez-worlds] .ezw-wakt-time input {
+html[data-ez-worlds] .ezw-wakt-time input,
+html[data-ez-worlds] .ezw-wakt-time select {
   min-height: 50px; box-sizing: border-box; padding: 0 14px; border-radius: 14px; border: 1px solid var(--ezw-line);
   background: var(--ezw-soft); color: var(--ezw-ink); font: 700 22px/1 var(--ezw-num);
 }
