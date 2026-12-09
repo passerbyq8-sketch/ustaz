@@ -1546,6 +1546,9 @@ html[data-ez-worlds][data-ezw-head="compact"] .ezc-brand { align-self: center; a
 /* the head's words read on its sky: ink on the three light skies, white on the three dark ones (order 4.4: 4.5:1) */
 html[data-ez-worlds] .ezc-rail:has(> .ezw-chatsky:is(.is-sunrise, .is-dhuhr, .is-asr)) { color: var(--ezw-ink); }
 html[data-ez-worlds][data-theme="dark"] .ezc-rail:has(> .ezw-chatsky:is(.is-sunrise, .is-dhuhr, .is-asr)) { color: #0B2455; }
+/* the 14 px salutation over the saturated blue top of the sunrise and Dhuhr skies measured 4.06 and 4.2 in the ink (10.4
+   asks 4.5): the line alone takes a deeper ink, in both themes (4.6 at the very top stop, 5.1 where it stands) */
+html[data-ez-worlds] .ezc-rail:has(> .ezw-chatsky:is(.is-sunrise, .is-dhuhr, .is-asr)) .ezw-greet-salam { color: #050F26; }
 html[data-ez-worlds] .ezw-chips {
   position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
   max-width: var(--ezc-measure); margin: 14px auto 0;

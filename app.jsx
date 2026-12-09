@@ -22593,8 +22593,45 @@ const EZW_BAR = [
   { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' },
   { k: 'lib', icon: 'books', key: 'ezw.w.lib' },
 ];
+// THE BAR WHILE TYPING. Below 900 px the bar steps aside while the composer holds the focus. A press on the send
+// button takes the focus from the field before the press ends; if the bar came straight back it would lift the
+// composer, and the button with it, from under the pointer, and the press would end elsewhere and send nothing
+// (measured 9 Dec: the first press sent nothing, the second did; with the switch off the first press sends). So the
+// bar keeps away while a press is held, and 120 ms more; never longer than 3 s after the field lets go.
+function useEzwTypingHold(on) {
+  const [hold, setHold] = useState(!!on);
+  const pressed = useRef(false);
+  const live = !!on || hold;
+  useEffect(() => {
+    if (!live) return undefined;
+    const down = () => { pressed.current = true; };
+    const up = () => { pressed.current = false; };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      pressed.current = false;
+    };
+  }, [live]);
+  useEffect(() => {
+    if (on) { setHold(true); return undefined; }
+    const since = Date.now();
+    let t = 0;
+    const wait = () => {
+      if (pressed.current && Date.now() - since < 3000) { t = setTimeout(wait, 40); return; }
+      t = setTimeout(() => setHold(false), 120);
+    };
+    wait();
+    return () => clearTimeout(t);
+  }, [on]);
+  return !!on || hold;
+}
 function EzwBar({ active, onWorld, typing }) {
   useEzLang();
+  const typingHeld = useEzwTypingHold(typing);
   const panel = useEzikPanelSettings();
   const kunuz = ezPanelAvailability(panel, 'treasure').state;
   const go = (k) => {
@@ -22607,7 +22644,7 @@ function EzwBar({ active, onWorld, typing }) {
     if (onWorld) onWorld(k);
   };
   return (
-    <nav className={'ezw-bar' + (typing ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')}>
+    <nav className={'ezw-bar' + (typingHeld ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')}>
       <div className="ezw-bar-row">
         {EZW_BAR.map((t) => {
           const on = active === t.k;

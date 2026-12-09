@@ -247,6 +247,18 @@ function bWakt(src) {
   const off = /if \(!w\.on\) return \[\];/.test(f);
   return { ok: SHELL_TYPES.indexOf(type) !== -1 && route && feed && off, why: 'type=' + type + ' route=' + route + ' feed=' + feed + ' off=' + off };
 }
+// B13: the bar steps aside while typing without lifting the send button from under a press. EzwBar draws its typing
+// state from useEzwTypingHold, which holds while a pointer is down (pointerdown / pointerup / pointercancel on the
+// window, only while live) and lets go 120 ms after, never later than 3 s after the field lets go.
+function bTypingHold(src) {
+  const bar = fnBody(src, 'EzwBar');
+  const hold = fnBody(src, 'useEzwTypingHold');
+  const uses = /const typingHeld = useEzwTypingHold\(typing\);/.test(bar) && /className=\{'ezw-bar' \+ \(typingHeld \? ' is-typing' : ''\)\}/.test(bar) && !/\(typing \? ' is-typing'/.test(bar);
+  const listens = ['pointerdown', 'pointerup', 'pointercancel'].every((e) => hold.indexOf("window.addEventListener('" + e + "'") !== -1 && hold.indexOf("window.removeEventListener('" + e + "'") !== -1);
+  const waits = /if \(pressed\.current && Date\.now\(\) - since < 3000\) \{ t = setTimeout\(wait, 40\); return; \}/.test(hold) && /t = setTimeout\(\(\) => setHold\(false\), 120\);/.test(hold);
+  const css = /\.ezw-bar\.is-typing \{ display: none; \}/.test(read('tools/ez110/css/70-worlds.css'));
+  return { ok: uses && listens && waits && css, why: 'uses=' + uses + ' listens=' + listens + ' waits=' + waits + ' css=' + css };
+}
 function keysOf(src) {
   const block = blockOf(src);
   const keys = new Set();
@@ -310,6 +322,7 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
 { const r = bTour(SRC); ok('B9 the tour is seven steps in order', r.ok, r.why); }
 { const r = bBack(SRC); ok('B10 the way back: the mushaf returns to its opener (addendum 1), a world root on the chat\'s entry gets its own (3.1), both answer as the base with the switch off', r.ok, r.why); }
 { const r = bWakt(SRC); ok('B12 the study-time reminder reaches the shell: a kind murabbi-shell rings (daily), a route the page opens, carried by the wird\'s own tier only while lit', r.ok, r.why); }
+{ const r = bTypingHold(SRC); ok('B13 the bar steps aside while typing and stays away until a press ends, so the send button never moves under it', r.ok, r.why); }
 const LIBHTML = read('library.html');
 { const r = bAdhkar(SRC); ok('B11 frames 12-13: the adhkar reader keeps every handler, the dhikr as text, the live regions, and item 99\'s closing block (the verse and its reference, nothing third)', r.ok, r.why); }
 { const r = bArbaeen(SRC); ok('B11 frames 29, 23: the Forty keeps its text, links and rules; one audio card, preload none, no autoplay, the cleaner only while CORS answers', r.ok, r.why); }
@@ -340,6 +353,10 @@ const mut = (from, to) => { if (SRC.indexOf(from) === -1) return null; return SR
   ok('M15 the study time sent as a kind the shell drops (wird) -> B12 fails', !!m15 && !bWakt(m15).ok);
   const m16 = mut('  if (typeof EZ_WORLDS !== \'undefined\' && EZ_WORLDS) return items.concat(ezwWaktSchedItems(now));\n', '');
   ok('M16 the study-time feed left out of the scheduler -> B12 fails', !!m16 && !bWakt(m16).ok);
+  const m17 = mut("<nav className={'ezw-bar' + (typingHeld ? ' is-typing' : '')}", "<nav className={'ezw-bar' + (typing ? ' is-typing' : '')}");
+  ok('M17 the bar back on the bare focus state (it returns as the press begins) -> B13 fails', !!m17 && !bTypingHold(m17).ok);
+  const m18 = mut('      if (pressed.current && Date.now() - since < 3000) { t = setTimeout(wait, 40); return; }\n', '');
+  ok('M18 the hold no longer waits for the press -> B13 fails', !!m18 && !bTypingHold(m18).ok);
   const m10b = SRC.replace('              </button>\n              {sealed ? (', '              </button>\n              {false ? (');
   ok('M10b the last card dropped from the closing -> B11 fails', m10b !== SRC && !bAdhkar(m10b).ok);
   const m11 = mut('<audio ref={ref} key={cors ? \'c\' : \'p\'} preload="none"', '<audio ref={ref} key={cors ? \'c\' : \'p\'} autoPlay preload="none"');
