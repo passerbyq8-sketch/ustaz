@@ -27,6 +27,8 @@ process.env.BRAIND2_P1B = 'off'; // rule P1B: the judge's listing of a fatwa is 
 process.env.BRAIND2_R2E = 'off'; // rule R2E: the writer's instructions are the recorded ones (no line on how he speaks to the reader, no reworded line)
 // ORDER GEMINI R4 (2026-12-07): rule J4 adds top-circle search_fatawa members to gatherBw2; proven both ways in guards/researcher-guard.cjs.
 process.env.BRAIND2_J4 = 'off';
+// ORDER CC7 (2026-12-09), cure F1: the writer's instructions are the recorded ones (no line that a verse is shown once); proven both ways in guards/researcher-guard.cjs.
+process.env.BRAIND2_F1 = 'off';
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');

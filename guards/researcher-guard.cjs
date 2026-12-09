@@ -2783,6 +2783,67 @@ async function e11Speed() {
     && !got.noPass.stale && got.noPass.ms >= 380 && !got.plain.stale && got.plain.ms >= 380 && !got.cleared.stale && got.cleared.ms >= 380);
 }
 
+// ORDER CC7 (2026-12-09), cure F1 (BRAIND2_F1): A VERSE IS SHOWN ONCE, AND ITS CARD NEVER STANDS INSIDE A SENTENCE. MEASURED (D\PROGRESS-CC7.txt,
+// "CC7-F1 cause"): the researcher set a verse's card at the writer's mark -- 73 of 112 marks stood mid-sentence -- and a card for every mark
+// of a verse; the brief writer quoted a whole verse whose card the answer also showed, or 8 words or more of a verse the stored fatwa above
+// had quoted. On: a mark inside its sentence goes after the sentence's end (its reference stays where words follow), a verse already shown
+// gets its reference; a brief unit's quotation of a whole verse is cut and the card follows the paragraph that quoted it. Off: as before.
+async function f1VerseShownOnce() {
+  const VS = await load('verse-shown.js');
+  const FT = await load('frozen-text.js');
+  const NC = await load('bw2-narration-context.js');
+  const U = await load('bw2-units.js');
+  assert.ok(NC.ruleF1On({}) && !NC.ruleF1On({ BRAIND2_F1: 'off' }), 'F1 is on by default, off by BRAIND2_F1=off');
+  const words = FT.quranVerseWords('7:199');
+  const whole = words.join(' ');
+  const said = '\u0642\u0627\u0644 \u062a\u0639\u0627\u0644\u0649'; // "He, the Exalted, said"
+  const rest = '\u062a\u0636\u0645\u0646\u062a \u062b\u0644\u0627\u062b\u0629 \u0645\u0639\u0627\u0646'; // "contains three meanings"
+  const ref = VS.verseReference('7:199');
+  assert.ok(words.length >= 6 && ref.startsWith('[') && ref.endsWith(': 199]'), 'F1: the verse from the mushaf store, its reference');
+  const colon = VS.verseQuotations(said + ': ' + whole + '.');
+  const subject = VS.verseQuotations(whole + ' ' + rest + ':');
+  const own = VS.verseQuotations(rest + ' ' + words.slice(1).join(' ') + '.');
+  assert.ok(colon.length === 1 && colon[0].marked && VS.wholeVerseOf(colon[0]) === '7:199', 'F1: a quotation after a colon, the whole verse');
+  assert.ok(subject.length === 1 && subject[0].marked, 'F1: a recitation from the verse\'s first word is a quotation');
+  assert.ok(own.length === 1 && !own[0].marked, 'F1: the writer\'s own sentence built of the verse\'s words is not a quotation (never cut)');
+  assert.equal(VS.cutQuotation(said + ': ' + whole + '.', colon[0], ''), said + ':', 'F1: a whole verse cut, its card follows: the text ends on what announced it');
+  assert.equal(VS.cutQuotation(whole + ' ' + rest + ':', subject[0], ref), '\u0627\u0644\u0622\u064a\u0629 ' + ref + ' ' + rest + ':', 'F1: a verse that was its sentence\'s subject is named as the verse');
+  const grams = VS.wordGrams(said + ': ' + whole + '.', 6);
+  assert.ok(VS.repeatsWords(subject[0], VS.wordGrams(said + ': ' + whole + '.')) || words.length < VS.F1_SAME_WORDS, 'F1: the same words again, read against the text above');
+  assert.ok(grams instanceof Set, 'F1: word runs are a set');
+  // the researcher's paragraph: a mark inside its sentence goes after the sentence; the second mark of a verse is its reference
+  const keyOf = (n) => (n === 7 ? '7:199' : '');
+  const shown = new Set();
+  const mid = '\u0648\u0641\u064a \u0642\u0648\u0644\u0647 \u062a\u0639\u0627\u0644\u0649 [[7]] \u0623\u0645\u0631 \u0628\u0627\u0644\u0639\u0641\u0648.'; // "And in His saying [[7]] is a command to pardon."
+  const placed = VS.placeVerseMarks(mid, keyOf, shown);
+  assert.ok(placed.moved === 1 && placed.text.endsWith('.[[7]]') && placed.text.includes(ref) && shown.has('7:199'), 'F1: the card follows its sentence, the reference stays at the mark');
+  const again = VS.placeVerseMarks(mid, keyOf, shown);
+  assert.ok(again.referenced === 1 && !again.text.includes('[[7]]') && again.text.includes(ref), 'F1: a verse shown already is its reference, no second card');
+  const atEnd = said + ': [[7]].';
+  assert.equal(VS.placeVerseMarks(atEnd, keyOf, new Set()).text, atEnd, 'F1: a mark after a colon or at the sentence end stays');
+  // driven: the researcher's render, on and off
+  const spec = examples.deep, tools = makeRegistry(publicServices(spec));
+  const verse = await tools.execute('read_verse', { sura: 7, aya: 199 });
+  assert.ok(verse.ok, 'F1: the registry opens 7:199');
+  const page = await tools.execute('read_page', { handle: (await tools.execute('search_library', { query: spec.question })).hits[0].handle });
+  // "The writer said, on His saying [[v]]: <the page> [[p]]." -- the verse mark inside the sentence, the page cited at its end
+  const para = '\u0642\u0627\u0644 \u0627\u0644\u0643\u0627\u062a\u0628 \u0641\u064a \u0642\u0648\u0644\u0647 \u062a\u0639\u0627\u0644\u0649 [[' + verse.ref + ']]: \u00ab' + spec.pages[0].slice(0, -1) + '\u00bb [[' + page.ref + ']].';
+  const render = (env) => { const c = { ...context(tools.opened, tools.proofs), env }; const k = paragraphs.checkParagraph(para, c); assert.ok(k.ok, 'f1 fixture: ' + k.reason); const d = new Set(); return [paragraphs.renderParagraph(k, c, d), paragraphs.renderParagraph(k, c, d)]; };
+  const on = render({}), off = render({ BRAIND2_F1: 'off' });
+  const card = '<verse surah_num="7" ayah="199"></verse>';
+  trace('F1 driven (researcher): the card after the sentence and once; with BRAIND2_F1=off at the mark, every time',
+    on[0].includes(ref) && on[0].indexOf(card) > on[0].lastIndexOf('.') - 1 && !on[1].includes(card) && on[1].includes(ref)
+    && off[0].includes(card) && off[1].includes(card) && !off[0].includes(ref) && off[0].indexOf(card) < off[0].lastIndexOf('.'));
+  // driven: the brief releaser, on and off -- the writer's card, then a unit reciting the whole verse as its subject, then the next unit
+  const first = '\u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0639\u0641\u0648 \u0647\u0648 \u0645\u0627 \u0633\u0647\u0644 \u0645\u0646 \u0623\u062e\u0644\u0627\u0642 \u0627\u0644\u0646\u0627\u0633.'; // "The first: pardon is what is easy of people's manners."
+  const stream = card + '\n\n' + whole + ' ' + rest + ':\n\n' + first;
+  const brief = async (f1) => { const rel = U.createBw2Releaser({ rows: [], mode: 'brief', emit: () => true, notCoveredSentence: '', f1 }); rel.push(stream); return String((await rel.end()).text || ''); };
+  const bOn = await brief(true), bOff = await brief(false);
+  trace('F1 driven (brief): the whole verse cut to "the verse [ref]", its card right after that paragraph, once; off: the verse in the text and the card after the unit',
+    bOn === '\u0627\u0644\u0622\u064a\u0629 ' + ref + ' ' + rest + ':\n\n' + card + '\n\n' + first
+    && bOff.startsWith(whole + ' ' + rest + ':') && bOff.split(card).length === 2 && bOff.indexOf(card) > bOff.indexOf(first));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2822,6 +2883,7 @@ async function main() {
     await e9CauseOfDispute();
     await e10SecondSearch();
     await e11Speed();
+    await f1VerseShownOnce();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
