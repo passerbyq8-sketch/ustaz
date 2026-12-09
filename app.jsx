@@ -2586,6 +2586,154 @@ const EZ_I18N = {
     'dima.slot.isha': "بعد صلاة العشاء",
     'tr4.showArabic': 'الأصل العربي',
     'tr4.machine': 'ترجمة آلية',
+    // WORLDS KEYS (ar) START
+    'ezw.w.day': 'يومي',
+    'ezw.w.path': 'الطريق',
+    'ezw.w.kunuz': 'الكنوز',
+    'ezw.w.lib': 'المكتبة',
+    'ezw.hello': 'أهلًا {name}',
+    'ezw.helloAnon': 'أهلًا بك',
+    'ezw.chip.prayer': '{cur} · {next} بعد {left}',
+    'ezw.chip.dima': 'ديمة · {done} من {total}',
+    'ezw.dur.m': '{m} د',
+    'ezw.dur.hm': '{h} س {m} د',
+    'ezw.chat.ask': 'اسألْ عزك',
+    'ezw.chat.askSub': 'عن دينِك، ويجيبُك بالمصادر',
+    'ezw.chat.placeholder': 'اكتبْ سؤالَك…',
+    'ezw.tour.counter': '{n} / {total}',
+    'tour.wEzik.title': 'جولةٌ سريعة',
+    'tour.wEzik.text': 'كلُّ أقسامِ عزك صارت في خمسةِ عوالم هنا في الشريط، والمحادثةُ في القلب.',
+    'tour.wDay.title': 'يومي',
+    'tour.wDay.text': 'مواقيتُ الصلاة، وديمة، والأذكار، والمصحف.',
+    'tour.wPath.title': 'الطريق',
+    'tour.wPath.text': 'تعلَّمْ خطوةً بعد خطوة.',
+    'tour.wKunuz.title': 'الكنوز',
+    'tour.wKunuz.text': 'الألعابُ المعرفيّة.',
+    'tour.wLib.title': 'المكتبة',
+    'tour.wLib.text': 'الكتب، والفتاوى، والدروس، والمقالات.',
+    'tour.wMenu.title': 'القائمة ≡',
+    'tour.wMenu.text': 'فيها اللغةُ والإعداداتُ وبقيّةُ الأبواب.',
+    'tour.wInfo.title': 'زرّ ⓘ',
+    'tour.wInfo.text': 'يُعيدُ هذه الجولةَ متى شئت.',
+    'ezw.day.loc': 'الموقع: {city}',
+    'ezw.day.open': 'مواقيت الصلاة',
+    'ezw.day.after': '{prayer} بعد',
+    'ezw.tool.calendar': 'التقويم',
+    'ezw.adhkar.due': 'حانَ وقتُها {when} · {count}',
+    'ezw.adhkar.afterFajr': 'بعد الفجر',
+    'ezw.adhkar.afterAsr': 'بعد العصر',
+    'ezw.adhkar.all': 'كلّ الأذكار',
+    'ezw.adhkar.done': 'أتممتَ {group} · تقبّلَ اللهُ منك',
+    'ezw.count.dhikr.1': 'ذكرٌ واحد',
+    'ezw.count.dhikr.2': 'ذكران',
+    'ezw.count.dhikr.oneN': '{n} ذكر',
+    'ezw.count.dhikr.few': '{n} أذكار',
+    'ezw.count.dhikr.many': '{n} ذكرًا',
+    'ezw.count.dhikr.other': '{n} ذكر',
+    'ezw.sunnah.title': 'سُنّةُ هذه الساعة',
+    'ezw.sunnah.sub': 'من الاستيقاظ إلى النوم',
+    'ezw.sunnah.when.waking': 'قبل الفجر',
+    'ezw.sunnah.when.purification': 'قبيل الفجر',
+    'ezw.sunnah.when.prayer': 'من الفجر',
+    'ezw.sunnah.when.going-out': 'بعد الشروق',
+    'ezw.sunnah.when.food': 'بعد الظهر',
+    'ezw.sunnah.when.gathering': 'بعد العصر',
+    'ezw.sunnah.when.coming-home': 'من المغرب',
+    'ezw.sunnah.when.sleep': 'بعد العشاء',
+    'ezw.wird.pages': '{done} من {target} صفحات اليوم',
+    'ezw.wird.none': 'اخترْ وِردَك من المصحف',
+    'ezw.wird.read': 'ابدأ القراءة',
+    'ezw.path.new': 'جديد',
+    'ezw.path.sub': 'سُلَّمُ طالبِ العلم · مستوياتٌ ومحطّات',
+    'ezw.path.wallet': 'المحفظة',
+    'ezw.path.shareOf': '{n}٪ من المستوى الأوّل',
+    'ezw.path.l1': 'المستوى الأوّل · التأسيس',
+    'ezw.path.l2': 'المستوى الثاني · التأصيل',
+    'ezw.path.l3': 'المستوى الثالث · التمكين',
+    'ezw.path.l4': 'المستوى الرابع · التخصّص',
+    'ezw.path.arbaeenSub': 'المتن والشرح والصوت',
+    'ezw.path.mutun': 'متون طالب العلم',
+    'ezw.path.shuruh': 'شروح المتون',
+    'ezw.path.shuruhSub': 'يُفتَح بعد التأصيل',
+    'ezw.path.majalis': 'مجالس كبار العلماء',
+    'ezw.path.majalisSub': 'منهجٌ متسلسل',
+    'ezw.path.tafsir': 'التفسير وعلومه',
+    'ezw.path.tracks': 'مسارات التخصّص',
+    'ezw.path.tracksSub': 'الفقه · الحديث · التفسير',
+    'ezw.path.soonText': 'هذه المحطّةُ قادمةٌ في الطريق، وتُفتَح حين تكتمل.',
+    'ezw.path.done': 'أحسنت · أُضيفَ مجلسٌ إلى سجلّك',
+    'ezw.path.approve': 'اعتمادٌ والانتقالُ للمجلس التالي',
+    'ezw.path.hadithDone': 'أتممتُ هذا الحديث',
+    'ezw.count.hour.1': 'ساعةُ طلبٍ واحدة',
+    'ezw.count.hour.2': 'ساعتا طلب',
+    'ezw.count.hour.oneN': '{n} ساعة طلب',
+    'ezw.count.hour.few': '{n} ساعات طلب',
+    'ezw.count.hour.many': '{n} ساعة طلب',
+    'ezw.count.hour.other': '{n} ساعة طلب',
+    'ezw.count.session.1': 'مجلسٌ واحد',
+    'ezw.count.session.2': 'مجلسان',
+    'ezw.count.session.oneN': '{n} مجلس',
+    'ezw.count.session.few': '{n} مجالس',
+    'ezw.count.session.many': '{n} مجلسًا',
+    'ezw.count.session.other': '{n} مجلس',
+    'ezw.count.station.1': 'محطّة واحدة',
+    'ezw.count.station.2': 'محطّتان',
+    'ezw.count.station.oneN': '{n} محطّة',
+    'ezw.count.station.few': '{n} محطّات',
+    'ezw.count.station.many': '{n} محطّةً',
+    'ezw.count.station.other': '{n} محطّة',
+    'ezw.count.name.1': 'اسمٌ واحد',
+    'ezw.count.name.2': 'اسمان',
+    'ezw.count.name.oneN': '{n} اسم',
+    'ezw.count.name.few': '{n} أسماء',
+    'ezw.count.name.many': '{n} اسمًا',
+    'ezw.count.name.other': '{n} اسم',
+    'ezw.count.lang.1': 'لغة واحدة',
+    'ezw.count.lang.2': 'لغتان',
+    'ezw.count.lang.oneN': '{n} لغة',
+    'ezw.count.lang.few': '{n} لغات',
+    'ezw.count.lang.many': '{n} لغة',
+    'ezw.count.lang.other': '{n} لغة',
+    'ezw.lib.sub': 'كتبٌ · فتاوى · دروس · أعلام',
+    'ezw.lib.tab.books': 'الكتب',
+    'ezw.lib.tab.fatwa': 'الفتاوى',
+    'ezw.lib.tab.lessons': 'الدروس',
+    'ezw.lib.tab.articles': 'المقالات',
+    'ezw.lib.search': 'ابحثْ في الكتب…',
+    'ezw.lib.continue': 'تابِعْ من حيث توقّفت',
+    'ezw.lib.stoppedAt': 'توقّفتَ عند: {where}',
+    'ezw.lib.go': 'تابِع',
+    'ezw.lib.allBooks': 'كلّ الكتب',
+    'ezw.lib.alam': 'أعلام',
+    'ezw.lib.fresh': 'فيه جديد',
+    'ezw.lib.his.fatwa': 'فتاواه',
+    'ezw.lib.mufti': 'المفتي: {name}',
+    'ezw.lib.askPage': 'اسأل عزك عن الصفحة',
+    'ezw.cert.title': 'شهادةُ إتمام',
+    'ezw.cert.by': 'يشهدُ عزك بأنّ',
+    'ezw.cert.what': 'أتمَّ المستوى الأوّل · التأسيس',
+    'ezw.cert.where': 'في «الطريق» — سُلَّم طالب العلم',
+    'ezw.cert.no': 'رقم الوثيقة: {no}',
+    'ezw.cert.seal': 'ختمُ عزك',
+    'ezw.cert.empty': 'تُحفَظ شهادتُك هنا حين تُتمّ المستوى الأوّل.',
+    'ezw.cert.askName': 'الاسمُ الذي يُكتَب في الشهادة',
+    'ezw.cert.issue': 'اكتب الشهادة',
+    'ezw.wakt.title': 'وقتُ الطلب',
+    'ezw.wakt.text': 'خصّصْ دقائقَ كلَّ يوم، ونذكّرُك بآخرِ ما توقّفتَ عنده: كتابًا كان أو درسًا.',
+    'ezw.wakt.time': 'الوقت',
+    'ezw.wakt.daily': 'يوميًّا',
+    'ezw.wakt.mins': '{n} دقيقة',
+    'ezw.wakt.resume': 'تابِعْ من حيث توقّفت',
+    'ezw.wakt.saved': 'تمّ · سنذكّرك كلَّ يومٍ الساعة {time}',
+    'ezw.wakt.browser': 'في المتصفّح يُحفَظ اختيارُك فقط، والإشعارُ يصلُ في تطبيق عزك.',
+    'ezw.wakt.bodyLast': 'تابِعْ من حيث توقّفت: {last}',
+    'ezw.drawer.chats': 'محادثاتي',
+    'ezw.drawer.profile': 'ملفّي · إعداداتي',
+    'ezw.drawer.font': 'خطّ الواجهة',
+    'ezw.drawer.feedback': 'الاقتراحات والشكاوى',
+    'ezw.drawer.tour': 'الجولة التعريفية',
+    'ezw.drawer.owner': 'للمالك',
+    // WORLDS KEYS (ar) END
   },
   en: {
     'tour.info': "Tour of the app sections",
@@ -4569,6 +4717,154 @@ const EZ_I18N = {
     'log.hint': 'Tap a circle after praying: on time, then late, then clear.',
     'tr4.showArabic': 'Show Arabic original',
     'tr4.machine': 'Machine translation',
+    // WORLDS KEYS (en) START
+    'ezw.w.day': 'My day',
+    'ezw.w.path': 'Path',
+    'ezw.w.kunuz': 'Treasures',
+    'ezw.w.lib': 'Library',
+    'ezw.hello': 'Hello, {name}',
+    'ezw.helloAnon': 'Welcome',
+    'ezw.chip.prayer': '{cur} · {next} in {left}',
+    'ezw.chip.dima': 'Dima · {done} of {total}',
+    'ezw.dur.m': '{m} min',
+    'ezw.dur.hm': '{h} h {m} min',
+    'ezw.chat.ask': 'Ask Ezik',
+    'ezw.chat.askSub': 'About your religion, answered with sources',
+    'ezw.chat.placeholder': 'Write your question…',
+    'ezw.tour.counter': '{n} / {total}',
+    'tour.wEzik.title': 'Quick tour',
+    'tour.wEzik.text': 'All of Ezik\'s sections are now five worlds here in the bar, with the conversation at the heart.',
+    'tour.wDay.title': 'My day',
+    'tour.wDay.text': 'Prayer times, Dima, adhkar and the mushaf.',
+    'tour.wPath.title': 'Path',
+    'tour.wPath.text': 'Learning, step by step.',
+    'tour.wKunuz.title': 'Treasures',
+    'tour.wKunuz.text': 'Knowledge games.',
+    'tour.wLib.title': 'Library',
+    'tour.wLib.text': 'Books, fatwas, lessons and articles.',
+    'tour.wMenu.title': 'The ≡ menu',
+    'tour.wMenu.text': 'Language, settings and everything else.',
+    'tour.wInfo.title': 'The ⓘ button',
+    'tour.wInfo.text': 'Brings this tour back whenever you like.',
+    'ezw.day.loc': 'Location: {city}',
+    'ezw.day.open': 'Prayer times',
+    'ezw.day.after': '{prayer} in',
+    'ezw.tool.calendar': 'Calendar',
+    'ezw.adhkar.due': 'Due {when} · {count}',
+    'ezw.adhkar.afterFajr': 'after Fajr',
+    'ezw.adhkar.afterAsr': 'after Asr',
+    'ezw.adhkar.all': 'All adhkar',
+    'ezw.adhkar.done': 'You completed {group} · may Allah accept it from you',
+    'ezw.count.dhikr.1': '1 dhikr',
+    'ezw.count.dhikr.2': '2 adhkar',
+    'ezw.count.dhikr.oneN': '{n} dhikr',
+    'ezw.count.dhikr.few': '{n} adhkar',
+    'ezw.count.dhikr.many': '{n} adhkar',
+    'ezw.count.dhikr.other': '{n} adhkar',
+    'ezw.sunnah.title': 'A sunnah for this hour',
+    'ezw.sunnah.sub': 'From waking to sleep',
+    'ezw.sunnah.when.waking': 'before Fajr',
+    'ezw.sunnah.when.purification': 'just before Fajr',
+    'ezw.sunnah.when.prayer': 'from Fajr',
+    'ezw.sunnah.when.going-out': 'after sunrise',
+    'ezw.sunnah.when.food': 'after Dhuhr',
+    'ezw.sunnah.when.gathering': 'after Asr',
+    'ezw.sunnah.when.coming-home': 'from Maghrib',
+    'ezw.sunnah.when.sleep': 'after Isha',
+    'ezw.wird.pages': '{done} of {target} pages today',
+    'ezw.wird.none': 'Choose your wird in the mushaf',
+    'ezw.wird.read': 'Start reading',
+    'ezw.path.new': 'New',
+    'ezw.path.sub': 'The student\'s ladder · levels and stations',
+    'ezw.path.wallet': 'Wallet',
+    'ezw.path.shareOf': '{n}% of level one',
+    'ezw.path.l1': 'Level one · Foundation',
+    'ezw.path.l2': 'Level two · Grounding',
+    'ezw.path.l3': 'Level three · Mastery',
+    'ezw.path.l4': 'Level four · Specialisation',
+    'ezw.path.arbaeenSub': 'Text, explanation and audio',
+    'ezw.path.mutun': 'The student\'s core texts',
+    'ezw.path.shuruh': 'Explanations of the texts',
+    'ezw.path.shuruhSub': 'Opens after Grounding',
+    'ezw.path.majalis': 'Sessions of the senior scholars',
+    'ezw.path.majalisSub': 'A graded course',
+    'ezw.path.tafsir': 'Tafsir and its sciences',
+    'ezw.path.tracks': 'Specialisation tracks',
+    'ezw.path.tracksSub': 'Fiqh · Hadith · Tafsir',
+    'ezw.path.soonText': 'This station is coming on the path and opens when it is ready.',
+    'ezw.path.done': 'Well done · a session was added to your record',
+    'ezw.path.approve': 'Approve and move to the next session',
+    'ezw.path.hadithDone': 'I finished this hadith',
+    'ezw.count.hour.1': '1 study hour',
+    'ezw.count.hour.2': '2 study hours',
+    'ezw.count.hour.oneN': '{n} study hour',
+    'ezw.count.hour.few': '{n} study hours',
+    'ezw.count.hour.many': '{n} study hours',
+    'ezw.count.hour.other': '{n} study hours',
+    'ezw.count.session.1': '1 session',
+    'ezw.count.session.2': '2 sessions',
+    'ezw.count.session.oneN': '{n} session',
+    'ezw.count.session.few': '{n} sessions',
+    'ezw.count.session.many': '{n} sessions',
+    'ezw.count.session.other': '{n} sessions',
+    'ezw.count.station.1': '1 station',
+    'ezw.count.station.2': '2 stations',
+    'ezw.count.station.oneN': '{n} station',
+    'ezw.count.station.few': '{n} stations',
+    'ezw.count.station.many': '{n} stations',
+    'ezw.count.station.other': '{n} stations',
+    'ezw.count.name.1': '1 name',
+    'ezw.count.name.2': '2 names',
+    'ezw.count.name.oneN': '{n} name',
+    'ezw.count.name.few': '{n} names',
+    'ezw.count.name.many': '{n} names',
+    'ezw.count.name.other': '{n} names',
+    'ezw.count.lang.1': '1 language',
+    'ezw.count.lang.2': '2 languages',
+    'ezw.count.lang.oneN': '{n} language',
+    'ezw.count.lang.few': '{n} languages',
+    'ezw.count.lang.many': '{n} languages',
+    'ezw.count.lang.other': '{n} languages',
+    'ezw.lib.sub': 'Books · Fatwas · Lessons · Scholars',
+    'ezw.lib.tab.books': 'Books',
+    'ezw.lib.tab.fatwa': 'Fatwas',
+    'ezw.lib.tab.lessons': 'Lessons',
+    'ezw.lib.tab.articles': 'Articles',
+    'ezw.lib.search': 'Search the books…',
+    'ezw.lib.continue': 'Continue where you stopped',
+    'ezw.lib.stoppedAt': 'You stopped at: {where}',
+    'ezw.lib.go': 'Continue',
+    'ezw.lib.allBooks': 'All books',
+    'ezw.lib.alam': 'Scholars',
+    'ezw.lib.fresh': 'New inside',
+    'ezw.lib.his.fatwa': 'His fatwas',
+    'ezw.lib.mufti': 'Mufti: {name}',
+    'ezw.lib.askPage': 'Ask Ezik about the page',
+    'ezw.cert.title': 'Certificate of completion',
+    'ezw.cert.by': 'Ezik certifies that',
+    'ezw.cert.what': 'completed level one · Foundation',
+    'ezw.cert.where': 'on the Path — the student\'s ladder',
+    'ezw.cert.no': 'Document number: {no}',
+    'ezw.cert.seal': 'Ezik\'s seal',
+    'ezw.cert.empty': 'Your certificate is kept here when you complete level one.',
+    'ezw.cert.askName': 'The name to write on the certificate',
+    'ezw.cert.issue': 'Write the certificate',
+    'ezw.wakt.title': 'Study time',
+    'ezw.wakt.text': 'Set aside a few minutes every day, and we remind you of the last thing you stopped at, a book or a lesson.',
+    'ezw.wakt.time': 'Time',
+    'ezw.wakt.daily': 'Daily',
+    'ezw.wakt.mins': '{n} minutes',
+    'ezw.wakt.resume': 'Continue where you stopped',
+    'ezw.wakt.saved': 'Done · we will remind you every day at {time}',
+    'ezw.wakt.browser': 'In a browser only your choice is saved; the notification arrives in the Ezik app.',
+    'ezw.wakt.bodyLast': 'Continue where you stopped: {last}',
+    'ezw.drawer.chats': 'My conversations',
+    'ezw.drawer.profile': 'My profile · settings',
+    'ezw.drawer.font': 'Interface font',
+    'ezw.drawer.feedback': 'Suggestions and complaints',
+    'ezw.drawer.tour': 'Guided tour',
+    'ezw.drawer.owner': 'Owner',
+    // WORLDS KEYS (en) END
   },
 };
 
@@ -14647,7 +14943,7 @@ function EzikHomeWidgetArrange({ widgets, onWidgets, arrangeOpen, onArrange }) {
   );
 }
 
-function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, onOpenYahimmak, onOpenDima, onOpenArbaeen, onOpenMushaf, onOpenFatwa, onOpenLessons, onOpenAsmaa, onOpenSettings }) {
+function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, onOpenYahimmak, onOpenDima, onOpenArbaeen, onOpenMushaf, onOpenFatwa, onOpenLessons, onOpenAsmaa, onOpenSettings, favPk }) {
   const panel = useEzikPanelSettings();
   const [panelDenied, setPanelDenied] = useState('');
   const ez110 = useEz110();   // ITEM 110: the lit identity draws its own menu below
@@ -14950,6 +15246,7 @@ function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, 
       />
     );
   }
+  if (EZ_WORLDS) return <EzwHome {...home} favPk={favPk} />;
   if (ez110.id) return <Ez110Home {...home} />;
   return <EzikIstanaHome {...home} />;
 }
@@ -18842,7 +19139,7 @@ function FatwaScreen({ onBack, favPk }) {
   // to a single scholar is one choice away in the same selector. It is not a scholar, so it
   // needs no registry entry and survives a registry that never answers -- and Ibn Baz stays
   // first among the named scholars, exactly where he was.
-  const [scholar, setScholar] = useState(EZIK_FATWA_ALL);
+  const [scholar, setScholar] = useState(() => ezwTakeFatwaScholar() || EZIK_FATWA_ALL);
   const [query, setQuery] = useState('');
   const [lastQuery, setLastQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -20037,6 +20334,8 @@ function AdhkarScreenV2({ onBack }) {
     setUsage(readAdhkarUsage());
   };
   useEzikBackLayer(!!selected, closeAdhkarDetail);
+  // ORDER WORLDS: «يومي»'s card of the hour opens its own group, once, through this screen's own door
+  useEffect(() => { if (!db) return; const d = ezwTakeAdhkarDoor(); const c = d ? (db.categories || []).find((x) => x && x.id === d) : null; if (c) open(c, 0); }, [db]);
   // COMPLETED means target reached, counted over distinct items, and capped for DISPLAY at the
   // goal -- min(done, 8) of 8. A ninth completion is real and is not shown as a ninth eighth.
   const done = adhkarCompletedToday(prog, db && db.byCat);
@@ -22064,6 +22363,1156 @@ const EZIK_REVEAL_DIVISOR = 8;
 const EZIK_REVEAL_MIN_STEP = 2;
 const EZIK_REVEAL_MAX_STEP = 11;
 
+// ===== WORLDS START =====
+// ORDER WORLDS (2026-12-09) -- THE FIVE WORLDS. Right to left: «يومي» · «الطريق» · «عزك» (the chat, in the centre) ·
+// «الكنوز» · «المكتبة». ONE switch decides all of it: with EZ_WORLDS false nothing in this block is drawn, no attribute
+// is written, and the old bar, menu and home below run exactly as they did. The logo files (order 4.2) are the one
+// change that is not behind it. Every visible word is a dictionary key; every number is computed from the app's data;
+// no verse, hadith, dhikr or scholar's word is written here -- they are read from the files that already hold them.
+const EZ_WORLDS = true;
+function ezwApply() {
+  if (!EZ_WORLDS) return;
+  try { document.documentElement.setAttribute('data-ez-worlds', '1'); ez110LinkCss(EZ110_CSS); } catch (e) {}
+}
+ezwApply();
+
+// ---- which world the home screen shows, and which world hosts each route (an inner page's back lands there) ----
+const EZW_HOME_WORLDS = ['day', 'path', 'lib'];
+const EZW_HOST = {
+  home: 'day', prayer: 'day', compass: 'day', tasbih: 'day', calc: 'day', wirdi: 'day', adhkar: 'day', adhkar_sabah: 'day',
+  adhkar_masaa: 'day', mushaf: 'day', memorize: 'day', 'sunan-day': 'day', dima: 'day', 'ayah-tafsir': 'day',
+  asmaa: 'path', yahimmak: 'path', arbaeen: 'path',
+  fatwa: 'lib', lessons: 'lib', articles: 'lib', women: 'lib', library: 'lib',
+  treasure: 'kunuz', chat: 'chat',
+};
+let EZW_WORLD = 'day';
+const EZW_WORLD_SUBS = new Set();
+function ezwSetWorld(w) {
+  if (EZW_HOME_WORLDS.indexOf(w) < 0 || w === EZW_WORLD) return;
+  EZW_WORLD = w;
+  EZW_WORLD_SUBS.forEach((f) => { try { f(w); } catch (e) {} });
+}
+function ezwHost(id) { if (EZ_WORLDS && EZW_HOST[id]) ezwSetWorld(EZW_HOST[id]); }
+function useEzwWorld() {
+  const [w, setW] = useState(EZW_WORLD);
+  useEffect(() => {
+    const f = (x) => setW(x);
+    EZW_WORLD_SUBS.add(f);
+    if (EZW_WORLD !== w) setW(EZW_WORLD);
+    return () => { EZW_WORLD_SUBS.delete(f); };
+  }, []);
+  return w;
+}
+// One-shot doors into a section's own inner state, set just before the section is opened and spent by it once:
+// the prayer section's settings or calendar, and the adhkar group of the hour. Nothing is stored.
+let EZW_PRAYER_START = '';
+function ezwPrayerStartSet(v) { EZW_PRAYER_START = v || ''; }
+function ezwTakePrayerStart(which) {
+  if (!EZ_WORLDS || EZW_PRAYER_START !== which) return false;
+  EZW_PRAYER_START = '';
+  return true;
+}
+let EZW_ADHKAR_DOOR = '';
+function ezwTakeAdhkarDoor() { const d = EZW_ADHKAR_DOOR; EZW_ADHKAR_DOOR = ''; return EZ_WORLDS ? d : ''; }
+
+// ---- numbers and counts in the reader's language ----
+// Arabic agreement (and every other language's plural rule) through Intl.PluralRules, as ez110PluralCount does; the
+// forms are dictionary keys ezw.count.<kind>.<form>.
+function ezwCount(kind, n) {
+  const v = Number(n) || 0; let cat = 'other';
+  try { cat = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(v); } catch (e) {}
+  const form = v === 1 ? '1' : (v === 2 && cat === 'two') ? '2'
+    : cat === 'one' ? 'oneN' : (cat === 'few' || cat === 'many') ? cat : 'other';
+  return ezT('ezw.count.' + kind + '.' + form, { n: ezNum(v) });
+}
+function ezwLeft(ms) {
+  const min = Math.max(0, Math.ceil((Number(ms) || 0) / 60000));
+  const h = Math.floor(min / 60), m = min % 60;
+  return h > 0 ? ezT('ezw.dur.hm', { h: prayerDigits(String(h)), m: prayerDigits(String(m)) }) : ezT('ezw.dur.m', { m: prayerDigits(String(m)) });
+}
+
+// ---- the icon set: line icons drawn on a 24 grid (the concept's own paths), parsed once into elements ----
+// Directional icons are drawn for a left-to-right page and mirrored under right-to-left by one class (.ezw-dir).
+const EZW_IC = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.4"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',
+  sunrise: '<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 4.5v3.5M5 9l1.8 1.8M19 9l-1.8 1.8"/><path d="M8.5 21h7"/>',
+  drop: '<path d="M12 3s6 6.4 6 10.5A6 6 0 0 1 6 13.5C6 9.4 12 3 12 3Z"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5V19"/>',
+  play: '<path d="M8 5.5v13l11-6.5Z" fill="currentColor"/>',
+  pause: '<path d="M8.5 5v14M15.5 5v14" stroke-width="3.2"/>',
+  share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  path: '<path d="M7.5 21c0-3 9-3 9-7s-9-3-9-7c0-1.6 1.4-3 3-3"/><path d="M14 2.5v6M14 2.5h5.5L18 4.3l1.5 1.7H14"/>',
+  gem: '<path d="M6 4h12l3 5-9 11L3 9Z"/><path d="M3 9h18M9.5 4L12 20l2.5-16"/>',
+  books: '<rect x="3.5" y="4" width="4.5" height="16" rx="1"/><rect x="9.5" y="4" width="4.5" height="16" rx="1"/><path d="M15.5 5.4l3.6-1 3.4 15.2-3.6 1Z"/>',
+  wallet: '<rect x="3" y="6.5" width="18" height="13.5" rx="3"/><path d="M3 10.5h18M15.5 15.2h2.5"/><path d="M6.5 6.5L15 3.5l1.4 3"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16Z"/><path d="M14 6l3 3"/>',
+  flower: '<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c-1.6-3 0-5.6 0-5.6s1.6 2.6 0 5.6M14.4 12c3-1.6 5.6 0 5.6 0s-2.6 1.6-5.6 0M12 14.4c1.6 3 0 5.6 0 5.6s-1.6-2.6 0-5.6M9.6 12c-3 1.6-5.6 0-5.6 0s2.6-1.6 5.6 0"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4Z"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.5 11h.6M12 11h.6M15.4 11h.6M8.5 14.5h.6M12 14.5h.6M15.4 14.5h.6M8.5 18h.6M12 18h.6M15.4 18h.6"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  beads: '<circle cx="12" cy="4.6" r="1.8"/><circle cx="17.2" cy="7.2" r="1.8"/><circle cx="18" cy="12.8" r="1.8"/><circle cx="14.6" cy="17.2" r="1.8"/><circle cx="9.4" cy="17.2" r="1.8"/><circle cx="6" cy="12.8" r="1.8"/><circle cx="6.8" cy="7.2" r="1.8"/><path d="M12 19.2v3"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
+  mihrab: '<path d="M6 21V11a6 6 0 0 1 12 0v10Z"/><path d="M4 21h16M10 21v-5a2 2 0 0 1 4 0v5"/>',
+  headph: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5Z"/><path d="M3 13l9 5 9-5"/>',
+  quote: '<path d="M10 7H6a2 2 0 0 0-2 2v3h4v4H4M20 7h-4a2 2 0 0 0-2 2v3h4v4h-4"/>',
+  star8: '<rect x="6.5" y="6.5" width="11" height="11"/><rect x="6.5" y="6.5" width="11" height="11" transform="rotate(45 12 12)"/>',
+  chev: '<path d="M10 6l6 6-6 6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  font: '<path d="M5 19l5-14 5 14M7 14h6M16 19l2.5-7 2.5 7M17 17h3"/>',
+  users: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',
+  dash: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  map: '<path d="M9 4L3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5Z"/><path d="M9 4v13.5M15 6.5V20"/>',
+};
+const EZW_DIR_ICONS = { back: 1, chev: 1 };
+const EZW_IC_PARTS = {};
+function ezwIconParts(name) {
+  if (EZW_IC_PARTS[name]) return EZW_IC_PARTS[name];
+  const kids = []; const re = /<(path|circle|rect)\s([^>]*?)\/>/g; let m; let i = 0;
+  while ((m = re.exec(EZW_IC[name] || ''))) {
+    const p = { key: i++ };
+    m[2].replace(/([a-z-]+)="([^"]*)"/g, (_, k, v) => { p[k.replace(/-([a-z])/g, (x, c) => c.toUpperCase())] = v; return ''; });
+    kids.push(React.createElement(m[1], p));
+  }
+  EZW_IC_PARTS[name] = kids;
+  return kids;
+}
+function EzwIcon({ n, size, label }) {
+  const z = size || 22;
+  return (
+    <svg className={'ezw-ic' + (EZW_DIR_ICONS[n] ? ' ezw-dir' : '')} width={z} height={z} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" focusable="false"
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}>{ezwIconParts(n)}</svg>
+  );
+}
+// THE PEARL: the concept's blue sphere with the white mark inside (order 3.1). Decorative everywhere it is drawn;
+// the control that holds it carries the name.
+function EzwPearl({ size, rings }) {
+  return (
+    <span className={'ezw-pearl' + (rings ? ' has-rings' : '')} style={{ width: size, height: size }} aria-hidden="true">
+      {rings ? <><span className="ezw-pearl-ring" /><span className="ezw-pearl-ring is-2" /></> : null}
+      <span className="ezw-mark ezw-mark-white" />
+    </span>
+  );
+}
+// A progress ring (0..1), for the adhkar, the wird and the path.
+function EzwRing({ size, stroke, frac, children }) {
+  const z = size || 44, w = stroke || 4, r = (z - w) / 2, c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  return (
+    <span className="ezw-ring" style={{ width: z, height: z }}>
+      <svg width={z} height={z} viewBox={'0 0 ' + z + ' ' + z} aria-hidden="true" focusable="false">
+        <circle cx={z / 2} cy={z / 2} r={r} className="ezw-ring-bg" strokeWidth={w} fill="none" />
+        {f > 0 ? <circle cx={z / 2} cy={z / 2} r={r} className="ezw-ring-fg" strokeWidth={w} fill="none" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={'rotate(-90 ' + z / 2 + ' ' + z / 2 + ')'} /> : null}
+      </svg>
+      {children != null ? <span className="ezw-ring-in">{children}</span> : null}
+    </span>
+  );
+}
+
+// ---- THE BAR (order 3.1): five places; the pearl in the centre is the chat; «الكنوز» is the old Kunuz door ----
+const EZW_TOUR_ENTRY = { day: 'wDay', path: 'wPath', kunuz: 'wKunuz', lib: 'wLib' };
+const EZW_BAR = [
+  { k: 'day', icon: 'sunrise', key: 'ezw.w.day' },
+  { k: 'path', icon: 'path', key: 'ezw.w.path' },
+  { k: 'chat' },
+  { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' },
+  { k: 'lib', icon: 'books', key: 'ezw.w.lib' },
+];
+function EzwBar({ active, onWorld, typing }) {
+  useEzLang();
+  const panel = useEzikPanelSettings();
+  const kunuz = ezPanelAvailability(panel, 'treasure').state;
+  const go = (k) => {
+    if (k === active) return;
+    // «عزك»: the world roots are one step above the chat, so its press is the back the device button gives
+    if (k === 'chat') { if (!ezikGoBack()) ez110Go('chat'); return; }
+    // «الكنوز»: the very call the old bar's «كنوز المعرفة» slot made -- same function, same route, same URL
+    if (k === 'kunuz') { ez110Go('treasure'); return; }
+    ezwSetWorld(k);
+    if (onWorld) onWorld(k);
+  };
+  return (
+    <nav className={'ezw-bar' + (typing ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')}>
+      <div className="ezw-bar-row">
+        {EZW_BAR.map((t) => {
+          const on = active === t.k;
+          if (t.k === 'chat') {
+            return (
+              <button key="chat" type="button" className={'ezw-tab ezw-tab-pearl' + (on ? ' is-on' : '')} data-ezik-tour-entry="wEzik"
+                aria-current={on ? 'page' : undefined} onClick={() => go('chat')}>
+                <EzwPearl size={60} />
+                <span className="ezw-tab-label">{ezT('app.name')}</span>
+              </button>
+            );
+          }
+          if (t.k === 'kunuz' && kunuz === 'hidden') return <span key={t.k} className="ezw-tab is-void" aria-hidden="true" />;
+          const locked = t.k === 'kunuz' && kunuz === 'locked';
+          return (
+            <button key={t.k} type="button" className={'ezw-tab' + (on ? ' is-on' : '')} data-ezik-tour-entry={EZW_TOUR_ENTRY[t.k]}
+              aria-current={on ? 'page' : undefined} onClick={() => go(t.k)}>
+              <span className="ezw-tab-pill" style={locked ? EZ_LOCK_HOST : undefined}><EzwIcon n={t.icon} size={23} />{locked ? <EzLockMark at="pill" /> : null}</span>
+              <span className="ezw-tab-label">{ezT(t.key)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+// ---- THE SKY: the period of the day from the prayer section's own times (order 4.4) ----
+const EZW_PERIODS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const EZW_SKY = {
+  fajr: ['#1B2A5C', '#5B5E9E', '#E7A3A6'], sunrise: ['#3D7BD9', '#9CC3F0', '#FFD39A'], dhuhr: ['#2F80ED', '#6FB2F5', '#CFE8FF'],
+  asr: ['#4C8BDE', '#A6CBF2', '#FBDDA9'], maghrib: ['#2B3F86', '#C2648A', '#F7A35C'], isha: ['#08112B', '#142659', '#2B4E8C'],
+};
+function ezwSkyBg(period) {
+  const c = EZW_SKY[period] || EZW_SKY.dhuhr;
+  return { backgroundImage: 'linear-gradient(180deg,' + c[0] + ' 0%,' + c[1] + ' 62%,' + c[2] + ' 100%)' };
+}
+// Where the reader is in the day: the same calculator, place and zone the prayer card reads (Ez110PrayerCard), plus
+// the sunrise as a sixth period. With no times (the calculator answered nothing) the sky is Dhuhr's and no countdown.
+function ezwPrayerNow(now) {
+  const out = { ok: false, period: 'dhuhr', next: null, nextTime: null, remainingMs: null, times: {}, loc: null, today: null, arc: null };
+  try {
+    const loc = readQiblaLoc(); const prefs = readPrayerPrefs();
+    const place = prayerZoneOf(loc); const today = prayerTodayParts(now, place);
+    const t = prayerTimesFor(today.y, today.m, today.d, loc.lat, loc.lng, prayerTzNow(now, loc), prefs.method, prefs.asr, prefs.off) || {};
+    out.loc = loc; out.today = today; out.times = t;
+    if (!EZW_PERIODS.every((k) => typeof t[k] === 'number' && isFinite(t[k]))) return out;
+    out.ok = true;
+    let period = 'isha';
+    for (const k of EZW_PERIODS) if (today.mins >= t[k]) period = k;
+    out.period = period;
+    const status = prayerStatus(now, loc, prefs);
+    const next = status && status.next ? status.next.key : null;
+    let nextTime = next ? t[next] : null;
+    if (next === 'fajr' && today.mins >= t.fajr) {
+      const tm = prayerShiftDay(today, 1);
+      nextTime = prayerTimesFor(tm.y, tm.m, tm.d, loc.lat, loc.lng, prayerTzOn(tm.y, tm.m, tm.d, place), prefs.method, prefs.asr, prefs.off).fajr;
+    }
+    out.next = next; out.nextTime = nextTime; out.remainingMs = status ? status.remainingMs : null;
+    // the sun's (or the moon's) place on the arc: 0 at its rising, 1 at its setting
+    const m = today.mins;
+    if (m >= t.sunrise && m < t.maghrib) out.arc = { body: 'sun', f: (m - t.sunrise) / Math.max(1, t.maghrib - t.sunrise) };
+    else {
+      const len = 1440 - t.maghrib + t.sunrise;
+      const since = m >= t.maghrib ? m - t.maghrib : m + 1440 - t.maghrib;
+      out.arc = { body: 'moon', f: since / Math.max(1, len) };
+    }
+  } catch (e) {}
+  return out;
+}
+// The sky's art: the arc with its sun or moon, stars at night, two clouds and a skyline. All aria-hidden.
+function ezwRnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const EZW_SKYLINE = 'M0 270V246h14v-8h6v8h18v-14h10l4-6 4 6h4v14h22v-20h3v-9h2v9h3v20h14v-10h26v10h18v-6c0-8 12-8 12 0v6h30v-16h8v-5h4v5h8v16h20v-9h30v9h14v-22h4v-12h3v12h4v22h22v-6h18v6h20v-14h16v14h14V270Z';
+function EzwSkyArt({ period, arc, kind }) {
+  const night = period === 'isha' || period === 'fajr' || (arc && arc.body === 'moon');
+  const H = kind === 'day' ? 270 : 150;
+  const cx = 180, cy = H - 22, rx = 150, ry = kind === 'day' ? 74 : 40;
+  let body = null;
+  if (arc && arc.f >= 0 && arc.f <= 1) {
+    const th = Math.PI * arc.f;
+    body = { x: cx + rx * Math.cos(th), y: cy - ry * Math.sin(th), moon: arc.body === 'moon' };
+  }
+  return (
+    <svg className="ezw-skyart" viewBox={'0 0 360 ' + H} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      {night ? Array.from({ length: kind === 'day' ? 26 : 14 }, (_, i) => (
+        <circle key={'s' + i} cx={ezwRnd(i) * 360} cy={ezwRnd(i + 40) * (H - 60)} r={0.6 + ezwRnd(i + 80) * 1.1} className="ezw-star" style={{ animationDelay: (ezwRnd(i + 9) * 3).toFixed(2) + 's' }} />
+      )) : null}
+      {kind === 'day' ? <path d={'M' + (cx + rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 0 0 ' + (cx - rx) + ' ' + cy} className="ezw-arc" /> : null}
+      {!night ? <g className="ezw-clouds"><rect x="96" y={H * 0.28} width="52" height="14" rx="7" className="ezw-cloud" /><rect x="190" y={H * 0.46} width="70" height="18" rx="9" className="ezw-cloud is-2" /></g> : null}
+      {body ? (body.moon
+        ? <g className="ezw-moon"><circle cx={body.x} cy={body.y} r="11" className="ezw-moon-disc" /><circle cx={body.x + 5} cy={body.y - 3} r="9.5" className="ezw-moon-cut" /></g>
+        : <g className="ezw-sun"><circle cx={body.x} cy={body.y} r="22" className="ezw-sun-glow" /><circle cx={body.x} cy={body.y} r="13" className="ezw-sun-disc" /></g>) : null}
+      <path d={EZW_SKYLINE} transform={'translate(0 ' + (H - 270) + ')'} className="ezw-skyline" />
+    </svg>
+  );
+}
+
+// ---- «عزك»: the sky header of the chat (order 3.2) ----
+function ezwDimaToday() {
+  try {
+    const store = dimaReadStore();
+    if (!store || !store.startDate) return null;
+    const key = dimaDateKey(dimaCivilDate());
+    const day = dimaIndexForDate(store.startDate, dimaDateFromKey(key) || new Date());
+    const log = dimaLogFor(store, key);
+    return { done: day > 0 ? (log.l + log.q + log.j) : 0, total: 3 };
+  } catch (e) { return null; }
+}
+function EzwGreeting({ name }) {
+  const nm = typeof name === 'string' ? name.trim() : '';
+  return (
+    <span className="ezw-greet">
+      <span className="ezw-greet-salam">{ezT('home.salam')}</span>
+      <span className="ezw-greet-name">{nm ? ezT('ezw.hello', { name: '⁨' + nm + '⁩' }) : ezT('ezw.helloAnon')}</span>
+      <span className="ezw-greet-app">{ezT('app.name')}</span>
+    </span>
+  );
+}
+function EzwChatChips() {
+  useEzLang();
+  useEzwTick(30000);
+  const P = ezwPrayerNow(new Date());
+  const dima = ezwDimaToday();
+  const prayer = P.ok && P.next && P.remainingMs != null
+    ? ezT('ezw.chip.prayer', { cur: ezT('widget.prayer.' + P.period), next: ezT('widget.prayer.' + P.next), left: ezwLeft(P.remainingMs) }) : '';
+  if (!prayer && !dima) return null;
+  return (
+    <div className="ezw-chips">
+      {prayer ? <button type="button" className="ezw-chip ezw-glass" data-ezw-chip="prayer" onClick={() => ez110Go('prayer')}><span className="ezw-chip-ic is-sun"><EzwIcon n={P.period === 'isha' || P.period === 'fajr' ? 'moon' : 'sun'} size={16} /></span><span className="ezw-chip-t">{prayer}</span></button> : null}
+      {dima ? <button type="button" className="ezw-chip ezw-glass is-dima" data-ezw-chip="dima" onClick={() => ez110Go('dima')}><span className="ezw-chip-ic is-drop"><EzwIcon n="drop" size={16} /></span><span className="ezw-chip-t">{ezT('ezw.chip.dima', { done: ezNum(dima.done), total: ezNum(dima.total) })}</span></button> : null}
+    </div>
+  );
+}
+// The chat's sky, behind the rail's own controls. The period is read once a minute.
+function EzwChatSky() {
+  useEzwTick(60000);
+  const P = ezwPrayerNow(new Date());
+  return (
+    <div className={'ezw-chatsky is-' + P.period} style={ezwSkyBg(P.period)} aria-hidden="true">
+      <EzwSkyArt period={P.period} arc={P.arc} kind="chat" />
+    </div>
+  );
+}
+// The empty thread: the pearl, two lines, and the app's own section suggestions as the concept's cards (same
+// entries, same handlers, same order as the old dock list).
+function EzwEmpty({ suggestions }) {
+  useEzLang();
+  return (
+    <div className="ezw-empty">
+      <EzwPearl size={92} rings />
+      <h2 className="ezw-empty-title">{ezT('ezw.chat.ask')}</h2>
+      <p className="ezw-empty-sub">{ezT('ezw.chat.askSub')}</p>
+      <div className="ezw-sugs" role="group" aria-label={ezT('navigation.menu')}>
+        {(suggestions || []).map((sg) => (
+          <button key={sg.id} type="button" className="ezw-sug" onMouseDown={(e) => e.preventDefault()} onClick={sg.go} data-ezw-suggestion={sg.id}>
+            <span className="ezw-sug-ic"><EzwIcon n="sparkle" size={18} /></span>
+            <span className="ezw-sug-t">{sg.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+// The row above each answer: the small pearl and the app's name; on the newest answer, the depth control as the
+// concept's pill (order 3.2). The control is the composer's own state and rule: an adult chooses; anyone else stays
+// on «موجز»; nothing is chosen while an answer is arriving. Nothing inside the answer is touched.
+function EzwAnswerHead({ pill, depth, onDepth, adult, busy, scholar }) {
+  const opts = ['brief', 'detailed'].concat(scholar ? ['scholar'] : []);
+  const label = (d) => ezT(d === 'brief' ? 'chat.depthBrief' : d === 'detailed' ? 'chat.depthDetailed' : 'chat.depthScholar');
+  return (
+    <div className="ezw-ahead">
+      <span className="ezw-ahead-who"><EzwPearl size={24} /><span>{ezT('app.name')}</span></span>
+      {pill ? (
+        <span className="ezw-seg" role="radiogroup" aria-label={ezT('chat.depthHint')}>
+          {opts.map((d) => (
+            <button key={d} type="button" role="radio" aria-checked={depth === d ? 'true' : 'false'} className={'ezw-seg-b' + (depth === d ? ' is-on' : '')}
+              disabled={busy || (!adult && d !== 'brief')} onClick={() => { if (adult && !busy) onDepth(d); }}>{label(d)}</button>
+          ))}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+// ---- «يومي» (order 3.3) ----
+// ONE constant maps the eight phases of sunan-day.json onto the day: a phase starts at its anchor (a prayer time plus
+// minutes) and holds until the next phase starts; the night wraps to waking.
+const EZW_SUNAN_CLOCK = [
+  ['waking', 'fajr', -40], ['purification', 'fajr', -15], ['prayer', 'fajr', 0], ['going-out', 'sunrise', 30],
+  ['food', 'dhuhr', 20], ['gathering', 'asr', 20], ['coming-home', 'maghrib', 0], ['sleep', 'isha', 60],
+];
+function ezwSunnahPhase(P) {
+  if (!P || !P.ok) return 0;
+  const m = P.today.mins; let at = EZW_SUNAN_CLOCK.length - 1;
+  const starts = EZW_SUNAN_CLOCK.map((c) => P.times[c[1]] + c[2]);
+  for (let i = 0; i < starts.length; i++) if (m >= starts[i]) at = i;
+  if (m < starts[0]) at = starts.length - 1;
+  return at;
+}
+function ezwDayNumber(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function useEzwData(loader) {
+  const [v, setV] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    try { Promise.resolve(loader()).then((x) => { if (alive) setV(x || false); }).catch(() => { if (alive) setV(false); }); } catch (e) { setV(false); }
+    return () => { alive = false; };
+  }, []);
+  return v;
+}
+function EzwDay({ v }) {
+  useEzLang();
+  useEzwTick(30000);
+  const now = new Date();
+  const P = ezwPrayerNow(now);
+  const loc = P.loc || readQiblaLoc();
+  const hijri = P.today ? prayerDigits(hijriLabel(hijriForCivilDay(P.today.y, P.today.m, P.today.d, readHijriOffset()))) : '';
+  const greg = P.today ? prayerGregLabel(P.today) : '';
+  const openPrayerAt = (which) => { EZW_PRAYER_START = which; v.onOpenPrayer(); };
+  return (
+    <div className="ezw-day">
+      <header className={'ezw-sky ezw-daysky is-' + P.period} style={ezwSkyBg(P.period)}>
+        <EzwSkyArt period={P.period} arc={P.arc} kind="day" />
+        <div className="ezw-daysky-top">
+          <button type="button" className="ezw-loc" onClick={() => openPrayerAt('settings')} aria-label={ezT('ezw.day.loc', { city: prayerCityName(loc) })}>
+            <EzwIcon n="pin" size={18} /><span>{prayerCityName(loc)}</span>
+          </button>
+          <span className="ezw-daysky-acts">
+            <button type="button" className="ezw-glassbtn" onClick={() => openPrayerAt('settings')} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear" size={20} /></button>
+            <button type="button" className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass" size={20} /></button>
+          </span>
+        </div>
+        <button type="button" className="ezw-daysky-mid" onClick={v.onOpenPrayer} aria-label={P.next ? ezT('panel.next') + ': ' + ezT('widget.prayer.' + P.next) : ezT('ezw.day.open')}>
+          <EzwCountdown />
+          <span className="ezw-daysky-date">{[hijri, greg].filter(Boolean).join(' · ')}</span>
+        </button>
+      </header>
+      {P.ok ? (
+        <div className="ezw-cells">
+          {EZW_PERIODS.map((k) => (
+            <button key={k} type="button" className={'ezw-cell' + (k === P.period ? ' is-cur' : '') + (k === P.next ? ' is-next' : '')} onClick={v.onOpenPrayer} data-ezw-cell={k}>
+              <span className="ezw-cell-n">{ezT('widget.prayer.' + k)}</span>
+              <span className="ezw-cell-t">{prayerClockUi(k === 'fajr' && k === P.next ? P.nextTime : P.times[k])}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="ezw-dima"><DimaHomeCard onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name} /></div>
+      <EzwAdhkarCard v={v} P={P} />
+      <EzwSunnahCard v={v} P={P} now={now} />
+      <EzwWirdCard v={v} />
+      <div className="ezw-tools">
+        <button type="button" className="ezw-tool is-beads" onClick={() => v.onOpenTasbih(true)}><span className="ezw-tool-ic"><EzwIcon n="beads" size={24} /></span><span>{ezT('tasbih.card.title')}</span></button>
+        <button type="button" className="ezw-tool is-qibla" onClick={v.onOpenQibla}><span className="ezw-tool-ic"><EzwIcon n="compass" size={24} /></span><span>{ezT('c.QIBLA_TITLE')}</span></button>
+        <button type="button" className="ezw-tool is-calc" onClick={() => v.onOpenCalc(true)}><span className="ezw-tool-ic"><EzwIcon n="calc" size={24} /></span><span>{ezT('ez110.name.calc')}</span></button>
+        <button type="button" className="ezw-tool is-cal" onClick={() => openPrayerAt('calendar')}><span className="ezw-tool-ic"><EzwIcon n="calendar" size={24} /></span><span>{ezT('ezw.tool.calendar')}</span></button>
+      </div>
+    </div>
+  );
+}
+// The adhkar of the hour: morning from Fajr until Asr, evening from Asr until Fajr (the order's rule: the app had no
+// rule of its own). Title and items are the split file's doors; the ring is today's count from the reader's own store.
+function ezwAdhkarDoorNow(P) {
+  if (!P || !P.ok) return 'adhkar_sabah';
+  const m = P.today.mins;
+  return (m >= P.times.fajr && m < P.times.asr) ? 'adhkar_sabah' : 'adhkar_masaa';
+}
+function EzwAdhkarCard({ v, P }) {
+  const db = useEzwData(() => Promise.all([loadAdhkar(), loadAdhkarSplit()]).then(([d, sp]) => applyAdhkarSplit(d, sp)));
+  const door = ezwAdhkarDoorNow(P);
+  const cat = db && Array.isArray(db.categories) ? db.categories.find((c) => c && c.id === door) : null;
+  if (!cat) return null;
+  const items = adhkarItemsFor(db.byCat, door);
+  const done = adhkarCatDone(readAdhkarProgress(), door, items);
+  const open = () => { EZW_ADHKAR_DOOR = ADHKAR_UI_V2_ON ? door : ''; v.onOpenAdhkar(); };
+  return (
+    <section className={'ezw-card ezw-adhkar ' + (door === 'adhkar_sabah' ? 'is-am' : 'is-pm')}>
+      <button type="button" className="ezw-adhkar-main" onClick={open}>
+        <span className="ezw-adhkar-ic"><EzwIcon n={door === 'adhkar_sabah' ? 'sun' : 'moon'} size={22} /></span>
+        <span className="ezw-adhkar-txt">
+          <span className="ezw-card-title">{cat.title}</span>
+          <span className="ezw-card-sub">{ezT('ezw.adhkar.due', { when: ezT(door === 'adhkar_sabah' ? 'ezw.adhkar.afterFajr' : 'ezw.adhkar.afterAsr'), count: ezwCount('dhikr', items.length) })}</span>
+        </span>
+        <EzwRing size={44} stroke={4} frac={items.length ? done / items.length : 0}><span className="ezw-ring-n">{ezNum(done) + '/' + ezNum(items.length)}</span></EzwRing>
+      </button>
+      <button type="button" className="ezw-linkbtn" onClick={() => v.onOpenAdhkar()}>{ezT('ezw.adhkar.all')}</button>
+    </section>
+  );
+}
+function EzwSunnahCard({ v, P, now }) {
+  const raw = useEzwData(loadSunanDay);
+  const phases = raw ? sunanPhases(raw) : [];
+  if (!phases.length) return null;
+  const at = ezwSunnahPhase(P);
+  const want = EZW_SUNAN_CLOCK[at][0];
+  const ph = phases.find((p) => p.id === want) || phases[at % phases.length];
+  const row = ph.rows[ezwDayNumber(now) % ph.rows.length];
+  return (
+    <section className="ezw-card ezw-sunnah">
+      <button type="button" className="ezw-sunnah-main" onClick={v.onOpenSunan}>
+        <span className="ezw-sunnah-head">
+          <span className="ezw-sunnah-ic"><EzwIcon n="clock" size={20} /></span>
+          <span className="ezw-sunnah-ttl"><span className="ezw-card-title">{ezT('ezw.sunnah.title')}</span><span className="ezw-card-sub">{ezT('ezw.sunnah.sub')}</span></span>
+        </span>
+        <span className="ezw-dots">{EZW_SUNAN_CLOCK.map((c, i) => (i === at
+          ? <span key={c[0]} className="is-on" dir="rtl">{ph.title}</span>
+          : <span key={c[0]} className={i < at ? 'is-past' : ''} aria-hidden="true" />))}</span>
+        <span className="ezw-sunnah-row" dir="rtl">{row.text || row.plain || row.title}</span>
+        <span className="ezw-sunnah-foot">
+          {row.citation ? <span className="ezw-tag is-src" dir="rtl">{row.citation}</span> : null}
+          <span className="ezw-tag is-now">{ezT('ezw.sunnah.when.' + want)}</span>
+        </span>
+      </button>
+    </section>
+  );
+}
+function EzwWirdCard({ v }) {
+  const w = v.wird;
+  const frac = w && w.target > 0 ? w.done / w.target : 0;
+  return (
+    <section className="ezw-card ezw-wird">
+      <button type="button" className="ezw-wird-head" onClick={() => v.onOpenWird(true)}>
+        <EzwRing size={58} stroke={5} frac={frac}><EzwIcon n="book" size={22} /></EzwRing>
+        <span className="ezw-wird-txt">
+          <span className="ezw-card-title">{ezT('khatmah.labelWird')}</span>
+          <span className="ezw-card-sub">{w ? ezT('ezw.wird.pages', { done: ezNum(w.done), target: ezNum(w.target) }) : ezT('ezw.wird.none')}</span>
+        </span>
+      </button>
+      <span className="ezw-wird-acts">
+        <button type="button" className="ezw-btn" onClick={v.onOpenMushaf}><EzwIcon n="book" size={18} /><span>{ezT('ezw.wird.read')}</span></button>
+        <button type="button" className="ezw-btn is-soft" onClick={v.onOpenMemorize}><span>{ezT('module.memorize')}</span></button>
+      </span>
+    </section>
+  );
+}
+
+// ---- «الطريق» (order 3.7): the map, its levels and stations ----
+// THE PATH'S OWN RECORD, on this device (the path is new; its progress is not synced -- said in the report). One
+// constant defines what is counted: a session is one Yahimmak lesson approved or one hadith of the Forty finished;
+// study time is foreground time on the path's screens plus audio playing there; the share is of level 1.
+const EZW_PATH_KEY = 'ezik_path_v1';
+const EZW_PATH_RULES = { session: ['yahimmak-approved', 'arbaeen-finished'], time: ['path-foreground', 'path-audio'], share: 'level1' };
+function ezwPathRead() {
+  try {
+    const o = JSON.parse(localStorage.getItem(EZW_PATH_KEY) || 'null');
+    if (o && typeof o === 'object') return { done: (o.done && typeof o.done === 'object') ? o.done : {}, secs: Number(o.secs) || 0, last: o.last || null, cert: o.cert || null, wakt: o.wakt || null };
+  } catch (e) {}
+  return { done: {}, secs: 0, last: null, cert: null, wakt: null };
+}
+function ezwPathWrite(next) {
+  try { localStorage.setItem(EZW_PATH_KEY, JSON.stringify(next)); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('ezik:path')); } catch (e) {}
+  return next;
+}
+function ezwPathMark(id, title) {
+  const p = ezwPathRead();
+  if (!p.done[id]) p.done[id] = Date.now();
+  p.last = { id: id, title: title || '', at: Date.now() };
+  return ezwPathWrite(p);
+}
+function ezwPathAddSecs(n) { if (!(n > 0)) return; const p = ezwPathRead(); p.secs += Math.round(n); ezwPathWrite(p); }
+function useEzwPath() {
+  const [p, setP] = useState(ezwPathRead);
+  useEffect(() => { const f = () => setP(ezwPathRead()); window.addEventListener('ezik:path', f); return () => window.removeEventListener('ezik:path', f); }, []);
+  return p;
+}
+// study time: counted while a path screen is in front and the page is visible (order 3.7)
+function useEzwPathClock(on) {
+  useEffect(() => {
+    if (!on) return undefined;
+    let t0 = Date.now();
+    const flush = () => { const n = (Date.now() - t0) / 1000; t0 = Date.now(); if (document.visibilityState === 'visible') ezwPathAddSecs(n); };
+    const id = setInterval(flush, 15000);
+    const vis = () => { if (document.visibilityState !== 'visible') flush(); else t0 = Date.now(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearInterval(id); flush(); document.removeEventListener('visibilitychange', vis); };
+  }, [on]);
+}
+function EzwPath({ v, onWakt, onCert }) {
+  // onCert(ready): ready is level one complete, computed below from the data and the record
+  useEzLang();
+  useEzwPathClock(true);
+  const p = useEzwPath();
+  const yah = useEzwData(loadYahimmak);
+  const names = useEzwData(loadAsmaaNames);
+  const arb = useEzwData(() => Promise.all([loadArbaeen(), loadArbaeenSharh()]));
+  const yLessons = yah && Array.isArray(yah.lessons) ? yah.lessons : [];
+  const yStations = yah && Array.isArray(yah.stations) ? yah.stations : [];
+  const nNames = Array.isArray(names) ? names.length : (names && Array.isArray(names.names) ? names.names.length : 0);
+  const arbOk = !!(arb && arb[0] && arb[1] && ezwArbaeenComplete(arb[0], arb[1]));
+  const arbN = arb && arb[0] ? ezwArbaeenCount(arb[0]) : 0;
+  const yDone = yLessons.filter((l) => l && p.done['y:' + l.id]).length;
+  const aDone = Object.keys(p.done).filter((k) => k.indexOf('a:') === 0).length;
+  const sessions = yDone + aDone;
+  const total1 = yLessons.length + arbN;
+  const share = total1 ? Math.round(100 * Math.min(1, sessions / total1)) : 0;
+  const hours = p.secs / 3600;
+  const stations = [
+    { id: 'yahimmak', ttl: ezT('yahimmak.title'), sub: yLessons.length ? ezwCount('station', yStations.length) + ' · ' + ez110PluralCount('lesson', yLessons.length) : '', icon: 'book', go: v.onOpenYahimmak, done: yLessons.length && yDone === yLessons.length },
+    { id: 'asmaa', ttl: ezT('asmaa.title'), sub: nNames ? ezwCount('name', nNames) : '', icon: 'star8', go: v.onOpenAsmaa, done: false },
+    { id: 'arbaeen', ttl: ezT('module.arbaeen'), sub: arbOk ? ezT('ezw.path.arbaeenSub') : '', icon: 'quote', go: v.onOpenArbaeen, done: arbN && aDone >= arbN },
+  ];
+  const locked = [
+    { id: 'mutun', lv: 2, icon: 'layers', ttl: ezT('ezw.path.mutun'), sub: ezT('soon.badge') },
+    { id: 'shuruh', lv: 2, icon: 'headph', ttl: ezT('ezw.path.shuruh'), sub: ezT('ezw.path.shuruhSub') },
+    { id: 'majalis', lv: 3, icon: 'mihrab', ttl: ezT('ezw.path.majalis'), sub: ezT('ezw.path.majalisSub') },
+    { id: 'tafsir', lv: 3, icon: 'book', ttl: ezT('ezw.path.tafsir'), sub: ezT('soon.badge') },
+    { id: 'tracks', lv: 4, icon: 'map', ttl: ezT('ezw.path.tracks'), sub: ezT('ezw.path.tracksSub') },
+  ];
+  const curId = (stations.find((x) => !x.done) || {}).id || '';
+  const [soon, setSoon] = useState(null);
+  useEzikBackLayer(!!soon, () => setSoon(null));
+  const level1Done = total1 > 0 && sessions >= total1;
+  return (
+    <div className="ezw-path">
+      <header className="ezw-pathhead">
+        <div className="ezw-pathhead-top">
+          <span className="ezw-pathhead-ttl"><h1>{ezT('ezw.w.path')}</h1><span className="ezw-tag is-new">{ezT('ezw.path.new')}</span></span>
+          <span className="ezw-pathhead-acts">
+            <button type="button" className="ezw-softbtn" onClick={() => onCert(level1Done)} aria-label={ezT('ezw.path.wallet')}><EzwIcon n="wallet" size={20} />{p.cert ? <span className="ezw-badge" aria-hidden="true">{ezNum(1)}</span> : null}</button>
+            <button type="button" className="ezw-softbtn" onClick={onWakt} aria-label={ezT('ezw.wakt.title')}><EzwIcon n="bell" size={20} /></button>
+          </span>
+        </div>
+        <p className="ezw-pathhead-sub">{ezT('ezw.path.sub')}</p>
+        <div className="ezw-stats">
+          <span className="ezw-stat"><EzwIcon n="clock" size={18} />{ezwCount('hour', Math.floor(hours))}</span>
+          <span className="ezw-stat"><EzwIcon n="check" size={18} />{ezwCount('session', sessions)}</span>
+          <span className="ezw-stat"><EzwIcon n="path" size={18} />{ezT('ezw.path.shareOf', { n: ezNum(share) })}</span>
+        </div>
+      </header>
+      <div className="ezw-map">
+        <section className="ezw-level is-l1" aria-label={ezT('ezw.path.l1')}>
+          <h2 className="ezw-level-t">{ezT('ezw.path.l1')}</h2>
+          <ol className="ezw-stations">
+            {stations.map((s0) => (
+              <li key={s0.id}>
+                <button type="button" className={'ezw-station is-open' + (s0.done ? ' is-done' : '') + (s0.id === curId ? ' is-cur' : '')} onClick={s0.go} data-ezw-station={s0.id}>
+                  <span className="ezw-node">{s0.id === curId ? <span className="ezw-here"><EzwPearl size={30} /></span> : null}<EzwIcon n={s0.done ? 'check' : s0.icon} size={24} /></span>
+                  <span className="ezw-station-txt"><span className="ezw-station-t">{s0.ttl}</span>{s0.sub ? <span className="ezw-station-s">{s0.sub}</span> : null}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {level1Done ? <button type="button" className="ezw-btn is-gold" onClick={() => onCert(true)}>{ezT('ezw.cert.title')}</button> : null}
+        </section>
+        {[2, 3, 4].map((lv) => (
+          <section key={lv} className={'ezw-level is-l' + lv} aria-label={ezT('ezw.path.l' + lv)}>
+            <h2 className="ezw-level-t">{ezT('ezw.path.l' + lv)}</h2>
+            <ol className="ezw-stations">
+              {locked.filter((x) => x.lv === lv).map((x) => (
+                <li key={x.id}>
+                  <button type="button" className="ezw-station is-locked" onClick={() => setSoon(x)} data-ezw-station={x.id}>
+                    <span className="ezw-node"><EzwIcon n={x.icon} size={20} /></span>
+                    <span className="ezw-station-txt"><span className="ezw-station-t">{x.ttl}</span><span className="ezw-station-s"><EzwIcon n="lock" size={14} />{x.sub}</span></span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+      {soon ? (
+        <EzwSheet onClose={ezikGoBack} title={soon.ttl}>
+          <p className="ezw-sheet-p">{ezT('ezw.path.soonText')}</p>
+          <button type="button" className="ezw-btn is-wide" onClick={ezikGoBack}>{ezT('common.back')}</button>
+        </EzwSheet>
+      ) : null}
+    </div>
+  );
+}
+function ezwArbaeenCount(a) {
+  const list = Array.isArray(a) ? a : (a && Array.isArray(a.hadiths) ? a.hadiths : (a && Array.isArray(a.items) ? a.items : []));
+  return list.length;
+}
+// «المتن والشرح والصوت» only when all three exist in the data (order 3.7)
+function ezwArbaeenComplete(a, sh) {
+  const n = ezwArbaeenCount(a);
+  if (!n || !sh) return false;
+  const rows = Array.isArray(sh) ? sh : (Array.isArray(sh.hadiths) ? sh.hadiths : (Array.isArray(sh.items) ? sh.items : []));
+  return rows.length > 0 && rows.some((r) => r && (r.sharh || r.text || r.explanation)) && rows.some((r) => r && (r.audio || r.audio_url || r.mp3));
+}
+
+// ---- «المكتبة» (order 3.5) ----
+const EZW_LIB_TABS = ['books', 'fatwa', 'lessons', 'articles'];
+function EzwLib({ v }) {
+  useEzLang();
+  const [tab, setTab] = useState(() => EZW_LIB_TAB_NEXT || 'books');
+  const [scholar, setScholar] = useState(null);
+  useEzikBackLayer(!!scholar, () => setScholar(null));
+  useEffect(() => { EZW_LIB_TAB_NEXT = ''; }, []);
+  if (scholar) return <EzwScholarPage sc={scholar} onClose={ezikGoBack} favPk={v.favPk} />;
+  return (
+    <div className="ezw-lib">
+      <header className="ezw-libhead">
+        <h1>{ezT('ezw.w.lib')}</h1>
+        <p className="ezw-libhead-sub">{ezT('ezw.lib.sub')}</p>
+        {tab === 'books' ? <EzwLibSearch /> : null}
+        <div className="ezw-tabs" role="tablist" aria-label={ezT('ezw.w.lib')}>
+          {EZW_LIB_TABS.map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t ? 'true' : 'false'} className={'ezw-tabbtn' + (tab === t ? ' is-on' : '')} onClick={() => setTab(t)} data-ezw-libtab={t}>{ezT('ezw.lib.tab.' + t)}</button>
+          ))}
+        </div>
+      </header>
+      <div className="ezw-libbody" role="tabpanel">
+        {tab === 'books' ? <EzwLibBooks v={v} onScholar={setScholar} /> : null}
+        {tab === 'fatwa' ? <div className="ezw-embed"><FatwaScreen onBack={null} favPk={v.favPk} /></div> : null}
+        {tab === 'lessons' ? <div className="ezw-embed"><LessonsScreen onBack={null} /></div> : null}
+        {tab === 'articles' ? <EzwLibArticles v={v} /> : null}
+      </div>
+    </div>
+  );
+}
+let EZW_LIB_TAB_NEXT = '';
+// the books tab's search is the library page's own search (library.html), never a second index
+function EzwLibSearch() {
+  const [q, setQ] = useState('');
+  const go = (e) => {
+    if (e) e.preventDefault();
+    const t = q.trim();
+    ez110NoteReturn('home');
+    window.location.href = '/library.html' + (t ? '?q=' + encodeURIComponent(t) : '');
+  };
+  return (
+    <form className="ezw-search" role="search" onSubmit={go}>
+      <EzwIcon n="search" size={20} />
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ezT('ezw.lib.search')} aria-label={ezT('ezw.lib.search')} dir="auto" enterKeyHint="search" />
+    </form>
+  );
+}
+function ezwLibPos() {
+  try {
+    const o = JSON.parse(localStorage.getItem('ezlib_pos_v1') || 'null');
+    const rows = o && typeof o === 'object' ? Object.keys(o).map((k) => o[k]).filter((p) => p && p.book_id && p.seq != null) : [];
+    rows.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    return rows[0] || null;
+  } catch (e) { return null; }
+}
+function EzwLibBooks({ v, onScholar }) {
+  const pos = ezwLibPos();
+  const cats = useEzwData(ezwLibCategories);
+  const scholars = useEzwData(ezwFatwaScholars);
+  const openLib = (hash) => { ez110NoteReturn('home'); window.location.href = '/library.html' + (hash || ''); };
+  return (
+    <>
+      {pos ? (
+        <section className="ezw-card ezw-cont">
+          <span className="ezw-cont-cover" aria-hidden="true"><EzwIcon n="book" size={22} /></span>
+          <span className="ezw-cont-txt">
+            <span className="ezw-card-kicker">{ezT('ezw.lib.continue')}</span>
+            <span className="ezw-card-title" dir="auto">{pos.title || pos.book_id}</span>
+            {pos.where ? <span className="ezw-card-sub" dir="auto">{ezT('ezw.lib.stoppedAt', { where: '\u2068' + pos.where + '\u2069' })}</span> : null}
+          </span>
+          <button type="button" className="ezw-btn" onClick={() => openLib('#/read/' + encodeURIComponent(pos.book_id) + '/' + encodeURIComponent(pos.seq))}>{ezT('ezw.lib.go')}</button>
+        </section>
+      ) : null}
+      {Array.isArray(cats) && cats.length ? (
+        <section className="ezw-sec">
+          <h2 className="ezw-sec-t">{ezT('ez110.sections')}</h2>
+          <div className="ezw-cats">
+            {cats.slice(0, 12).map((c, i) => (
+              <button key={c.id} type="button" className={'ezw-cat is-c' + (i % 8)} onClick={() => openLib('#/cat/' + encodeURIComponent(c.id))}>
+                <span className="ezw-cat-ic"><EzwIcon n="books" size={22} /></span><span className="ezw-cat-t" dir="auto">{c.name}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ezw-linkbtn" onClick={() => openLib('')}>{ezT('ezw.lib.allBooks')}</button>
+        </section>
+      ) : (
+        <section className="ezw-sec"><button type="button" className="ezw-btn is-wide" onClick={() => openLib('')}><EzwIcon n="books" size={18} /><span>{ezT('ezw.lib.allBooks')}</span></button></section>
+      )}
+      {Array.isArray(scholars) && scholars.length ? (
+        <section className="ezw-sec">
+          <h2 className="ezw-sec-t">{ezT('ezw.lib.alam')}</h2>
+          <div className="ezw-alam">
+            {scholars.map((sc) => (
+              <button key={sc.id} type="button" className="ezw-medal" onClick={() => onScholar(sc)} aria-label={sc.short}>
+                <span className="ezw-medal-c" dir="rtl">{sc.short}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+function EzwLibArticles({ v }) {
+  const showWomen = v.gender !== 'male';
+  return (
+    <div className="ezw-arts">
+      <button type="button" className="ezw-card ezw-art is-arts" onClick={v.onOpenArticles}>
+        <span className="ezw-art-ic"><EzwIcon n="pen" size={22} /></span>
+        <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.articles')}</span><span className="ezw-card-sub">{ezT('module.articles.sub')}</span></span>
+        {v.artFresh ? <span className="ezw-tag is-new">{ezT('ezw.lib.fresh')}</span> : null}
+      </button>
+      {showWomen ? (
+        <button type="button" className="ezw-card ezw-art is-women" onClick={v.onOpenWomen}>
+          <span className="ezw-art-ic"><EzwIcon n="flower" size={22} /></span>
+          <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.women')}</span><span className="ezw-card-sub">{ezT('module.women.sub')}</span></span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+// ---- the sheet (order 4.3: r26 with a handle, the page dimmed behind it) ----
+function EzwSheet({ title, onClose, children, wide }) {
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [onClose]);
+  return ReactDOM.createPortal(
+    <div className="ezw-sheetwrap" dir={EZ_LANG_DIR[EZ_LANG] || 'ltr'}>
+      <div className="ezw-dim" onClick={onClose} />
+      <section className={'ezw-sheet' + (wide ? ' is-wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
+        <span className="ezw-handle" aria-hidden="true" />
+        <h2 className="ezw-sheet-t">{title}</h2>
+        {children}
+      </section>
+    </div>, document.body);
+}
+
+// ---- THE HOME SCREEN OF THE WORLDS: «يومي», «الطريق» or «المكتبة», with the bar ----
+function EzwHome(v) {
+  const world = useEzwWorld();
+  const scrollRef = useRef(null);
+  const [wakt, setWakt] = useState(false);
+  const [cert, setCert] = useState(null);
+  useEzikBackLayer(wakt, () => setWakt(false));
+  useEzikBackLayer(!!cert, () => setCert(null));
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [world]);
+  return (
+    <div className="ezhome ezw-root" data-ezw-world={world}>
+      <div className="ezw-scroll" ref={scrollRef}>
+        {world === 'path' ? <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />
+          : world === 'lib' ? <EzwLib v={v} /> : <EzwDay v={v} />}
+      </div>
+      <EzwBar active={world} />
+      {wakt ? <EzwWaktSheet onClose={ezikGoBack} /> : null}
+      {cert ? <EzwCertSheet onClose={ezikGoBack} name={v.name} ready={cert.ready} /> : null}
+    </div>
+  );
+}
+// ---- WORLDS, PART TWO: the clock, the drawer, its sheets, the tour's steps, the scholars, the path's two sheets ----
+// A slower clock than useEzikTick for what only changes by the minute (the chips, the sky).
+function useEzwTick(ms) {
+  const [, bump] = useState(0);
+  useEffect(() => { const id = setInterval(() => bump((n) => n + 1), ms || 30000); return () => clearInterval(id); }, [ms]);
+}
+// The countdown alone ticks every second, so the rest of «يومي» is not redrawn sixty times a minute.
+function EzwCountdown({ label }) {
+  useEzikTick(true);
+  const P = ezwPrayerNow(new Date());
+  if (!(P.ok && P.next && P.remainingMs != null)) return null;
+  return (
+    <>
+      <span className="ezw-daysky-label">{ezT('ezw.day.after', { prayer: ezT('widget.prayer.' + P.next) })}</span>
+      <span className="ezw-daysky-cd" role="timer" aria-label={prayerCountdownDescription(P.remainingMs, true)}><bdi dir="ltr" aria-hidden="true">{prayerDigits(ez110Countdown(P.remainingMs))}</bdi></span>
+    </>
+  );
+}
+
+// ---- THE TOUR OF THE WORLDS (order part 2): seven bubbles, all on the chat, where the bar and the two rail buttons are ----
+const EZW_TOUR_STEPS = [
+  { id: 'wEzik', screen: 'chat', sections: ['wEzik'] },
+  { id: 'wDay', screen: 'chat', sections: ['wDay'] },
+  { id: 'wPath', screen: 'chat', sections: ['wPath'] },
+  { id: 'wKunuz', screen: 'chat', sections: ['wKunuz'], panel: 'treasure' },
+  { id: 'wLib', screen: 'chat', sections: ['wLib'] },
+  { id: 'wMenu', screen: 'chat', sections: ['profile'] },
+  { id: 'wInfo', screen: 'chat', sections: ['info'] },
+];
+function ezwTourStations(policy) {
+  return EZW_TOUR_STEPS.filter((st) => !st.panel || ezPanelAvailability(policy, st.panel).state !== 'hidden');
+}
+
+// ---- THE DRAWER (order 3.6): a menu of nine rows; the conversations are one press away, as they were ----
+function ezwInitial(name) {
+  const t = typeof name === 'string' ? name.trim() : '';
+  return t ? Array.from(t)[0] : '';
+}
+function ezwLangLabel(code) {
+  try { const dn = new Intl.DisplayNames([(ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG], { type: 'language' }); const v = dn.of(code); return v && v !== code ? v : ''; } catch (e) { return ''; }
+}
+function EzwDrawerMenu(p) {
+  useEzLang();
+  const [view, setView] = useState('menu');
+  const [sheet, setSheet] = useState('');
+  useEzikBackLayer(!!sheet, () => setSheet(''));
+  useEffect(() => {
+    try { document.documentElement.setAttribute('data-ezw-drawer', view); } catch (e) {}
+    return () => { try { document.documentElement.removeAttribute('data-ezw-drawer'); } catch (e) {} };
+  }, [view]);
+  const lang = ezLangEntry(EZ_LANG);
+  const font = ez110ReadFont();
+  const nm = typeof p.name === 'string' ? p.name.trim() : '';
+  const row = (k, icon, label, onClick, tail, extra) => (
+    <button key={k} type="button" className={'ezw-drow' + (extra || '')} data-ezw-drow={k} onClick={onClick}>
+      <span className="ezw-drow-ic"><EzwIcon n={icon} size={22} /></span>
+      <span className="ezw-drow-t">{label}</span>
+      {tail ? <span className="ezw-drow-tail">{tail}</span> : null}
+    </button>
+  );
+  if (view === 'chats') {
+    return (
+      <div className="ezw-dchats-head">
+        <button type="button" className="ezw-softbtn" onClick={() => setView('menu')} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-dchats-t">{ezT('ezw.drawer.chats')}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="ezw-dmenu">
+      <div className="ezw-dhead">
+        <button type="button" className="ezw-dprofile" onClick={p.onSettings} aria-label={ezT('navigation.settings2')}>
+          <span className="ezw-avatar" aria-hidden="true">{ezwInitial(nm) || <EzwIcon n="users" size={26} />}</span>
+          <span className="ezw-dprofile-txt">
+            {nm ? <span className="ezw-dname" dir="auto">{nm}</span> : null}
+            <span className="ezw-dsub">{ezT('ezw.drawer.profile')}</span>
+          </span>
+        </button>
+        <button type="button" className="ezw-dchat" onClick={() => setView('chats')} aria-label={ezT('ezw.drawer.chats')}><EzwIcon n="chat" size={22} /></button>
+      </div>
+      <nav className="ezw-drows" aria-label={ezT('navigation.menu')}>
+        {row('lang', 'globe', ezT('settings.language'), () => setSheet('lang'), lang.nativeName + ' · ' + ezNum(EZ_LANGUAGES.length))}
+        {row('font', 'font', ezT('ezw.drawer.font'), () => setSheet('font'), ezT('ez110.font.' + font))}
+        {row('notif', 'bell', ezT('dima.notifications'), () => setSheet('notif'))}
+        {row('about', 'info', ezT('menu.about'), p.onAbout)}
+        {row('sources', 'books', ezT('menu.sources'), p.onSources)}
+        {row('invite', 'share', ezT('menu.invite'), p.onInvite)}
+        {row('feedback', 'chat', ezT('ezw.drawer.feedback'), p.onFeedback, p.fbUnseen > 0 ? <span className="ezw-badge">{ezNum(p.fbUnseen)}</span> : null)}
+        {row('tour', 'sparkle', ezT('ezw.drawer.tour'), p.onTour, <EzwIcon n="info" size={18} />)}
+        {p.owner ? row('owner', 'dash', p.ownerLabel, p.onInbox, p.ownerTail || (p.unread > 0 ? <span className="ezw-badge">{ezNum(p.unread)}</span> : null), ' is-gold') : null}
+      </nav>
+      {sheet === 'lang' ? <EzwLangSheet onClose={ezikGoBack} /> : null}
+      {sheet === 'font' ? <EzwFontSheet onClose={ezikGoBack} /> : null}
+      {sheet === 'notif' ? <EzwNotifSheet onClose={ezikGoBack} onGo={p.onNotif} /> : null}
+    </div>
+  );
+}
+function EzwLangSheet({ onClose }) {
+  const lang = useEzLang();
+  const [failed, setFailed] = useState(false);
+  const pick = (code) => { setFailed(false); ezLangChoose(code, (ok) => { if (!ok) setFailed(true); else onClose(); }); };
+  return (
+    <EzwSheet onClose={onClose} title={ezT('settings.language') + ' · ' + ezwCount('lang', EZ_LANGUAGES.length)}>
+      <div className="ezw-list" role="listbox" aria-label={ezT('language.label')}>
+        {EZ_LANGUAGES.map((l) => (
+          <button key={l.code} type="button" role="option" aria-selected={lang === l.code ? 'true' : 'false'} className={'ezw-lrow' + (lang === l.code ? ' is-on' : '')} onClick={() => pick(l.code)} data-ezw-lang={l.code}>
+            <span className="ezw-lrow-n" dir={l.dir} lang={l.code}>{l.nativeName}</span>
+            <span className="ezw-lrow-s">{l.code === lang ? <EzwIcon n="check" size={18} /> : ezwLangLabel(l.code)}</span>
+          </button>
+        ))}
+      </div>
+      {failed ? <p className="ezw-sheet-p" role="status">{ezT('language.loadFailed')}</p> : null}
+    </EzwSheet>
+  );
+}
+function EzwFontSheet({ onClose }) {
+  const [font, setFont] = useState(ez110ReadFont);
+  return (
+    <EzwSheet onClose={onClose} title={ezT('ezw.drawer.font')}>
+      <div className="ezw-list" role="radiogroup" aria-label={ezT('ezw.drawer.font')}>
+        {EZ110_FONTS.map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={font === v ? 'true' : 'false'} className={'ezw-lrow' + (font === v ? ' is-on' : '')} onClick={() => setFont(ez110WriteFont(v))}>
+            <span className="ezw-lrow-n"><span className="ez110-font-pv" data-pv={v} aria-hidden="true">{EZ110_FONT_SAMPLE}</span></span>
+            <span className="ezw-lrow-s">{ezT('ez110.font.' + v)}{font === v ? <EzwIcon n="check" size={18} /> : null}</span>
+          </button>
+        ))}
+      </div>
+    </EzwSheet>
+  );
+}
+// «التنبيهات»: the three places the app's reminders are set, each opened where it already lives.
+function EzwNotifSheet({ onClose, onGo }) {
+  const rows = [
+    { k: 'prayer', icon: 'mihrab', label: ezT('ez110.nav.prayer') },
+    { k: 'dima', icon: 'drop', label: ezT('dima.title') },
+    { k: 'wirdi', icon: 'book', label: ezT('khatmah.labelWird') },
+  ];
+  return (
+    <EzwSheet onClose={onClose} title={ezT('dima.notifications')}>
+      <div className="ezw-list">
+        {rows.map((r) => (
+          <button key={r.k} type="button" className="ezw-lrow" onClick={() => onGo(r.k)} data-ezw-notif={r.k}>
+            <span className="ezw-lrow-n"><span className="ezw-drow-ic"><EzwIcon n={r.icon} size={20} /></span>{r.label}</span>
+            <span className="ezw-lrow-s"><EzwIcon n="chev" size={18} /></span>
+          </button>
+        ))}
+      </div>
+    </EzwSheet>
+  );
+}
+
+// ---- «المكتبة»: the library's own sections and the fatwa service's own scholars, as each source names them ----
+function ezwLibApi() {
+  try { const h = window.location.hostname; return (h === 'localhost' || h === '127.0.0.1') ? '' : 'https://lib.ezik.app'; } catch (e) { return ''; }
+}
+let EZW_LIB_CATS = null;
+function ezwLibCategories() {
+  if (EZW_LIB_CATS) return Promise.resolve(EZW_LIB_CATS);
+  return fetch(ezwLibApi() + '/lib/v1/categories', { headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      const list = j && Array.isArray(j.categories) ? j.categories.filter((c) => c && c.id != null && typeof c.name === 'string' && c.name && Number(c.ours) > 0) : [];
+      EZW_LIB_CATS = list.map((c) => ({ id: c.id, name: c.name, n: Number(c.ours) }));
+      return EZW_LIB_CATS;
+    }).catch(() => []);
+}
+function ezwFatwaScholars() {
+  const cached = readCachedScholars();
+  const shape = (list) => (list || []).filter((x) => x && x.id && x.shortName).map((x) => ({ id: String(x.id), short: String(x.shortName) }));
+  if (cached && cached.length) return Promise.resolve(shape(cached));
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 20000);
+  return ezikFatwaFetch('/api/v1/scholars', c.signal).then((payload) => {
+    const list = Array.isArray(payload && payload.scholars) ? payload.scholars.filter((x) => x && x.id && (x.shortName || x.name)).map((x) => ({ id: String(x.id), shortName: String(x.shortName || x.name) })) : [];
+    if (list.length) writeCachedScholars(list);
+    return shape(list);
+  }).catch(() => []).finally(() => clearTimeout(t));
+}
+// A scholar's page: his fatwas (the fatwa section, opened on his shelf). Only tabs with a source are drawn; no
+// biography is written anywhere.
+let EZW_FATWA_SCHOLAR = '';
+function ezwTakeFatwaScholar() { const v = EZW_FATWA_SCHOLAR; EZW_FATWA_SCHOLAR = ''; return EZ_WORLDS ? v : ''; }
+function EzwScholarPage({ sc, onClose, favPk }) {
+  useEzLang();
+  EZW_FATWA_SCHOLAR = sc.id;
+  return (
+    <div className="ezw-scholar">
+      <header className="ezw-schead">
+        <button type="button" className="ezw-softbtn" onClick={onClose} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-medal-c is-big" dir="rtl" aria-hidden="true">{sc.short}</span>
+        <h1 dir="rtl">{sc.short}</h1>
+      </header>
+      <div className="ezw-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" className="ezw-tabbtn is-on">{ezT('ezw.lib.his.fatwa')}</button></div>
+      <div className="ezw-embed"><FatwaScreen onBack={null} favPk={favPk} /></div>
+    </div>
+  );
+}
+
+// ---- «وقتُ الطلب» (order 3.7, frame 30): the time, the switch, three choices; armed through the wird's own bridge ----
+const EZW_WAKT_DEFAULT = { on: false, at: 21 * 60, daily: true, mins: 15, resume: true };
+// the hour is chosen from a list in quarter hours (the client's one time field belongs to the reminders' own screen)
+const EZW_WAKT_SLOTS = Array.from({ length: 96 }, (_, i) => i * 15);
+function ezwWaktRead() { const p = ezwPathRead(); return Object.assign({}, EZW_WAKT_DEFAULT, p.wakt || {}); }
+function ezwWaktWrite(patch) {
+  const p = ezwPathRead();
+  p.wakt = Object.assign({}, EZW_WAKT_DEFAULT, p.wakt || {}, patch);
+  ezwPathWrite(p);
+  try { if (ezikSchedBridge()) ezikSchedArm(); } catch (e) {}
+  return p.wakt;
+}
+function EzwWaktSheet({ onClose }) {
+  useEzLang();
+  const [w, setW] = useState(ezwWaktRead);
+  const [saved, setSaved] = useState(false);
+  const set = (patch) => { setW(ezwWaktWrite(patch)); setSaved(true); };
+  const chip = (k, label, on, patch) => (
+    <button key={k} type="button" role="switch" aria-checked={on ? 'true' : 'false'} className={'ezw-chipbtn' + (on ? ' is-on' : '')} onClick={() => set(patch)}>{label}</button>
+  );
+  return (
+    <EzwSheet onClose={onClose} title={ezT('ezw.wakt.title')}>
+      <p className="ezw-sheet-p">{ezT('ezw.wakt.text')}</p>
+      <div className="ezw-wakt-row">
+        <label className="ezw-wakt-time"><span className="ezw-sr">{ezT('ezw.wakt.time')}</span>
+          <select value={String(w.at - (w.at % 15))} onChange={(e) => set({ at: Number(e.target.value) })}>
+            {EZW_WAKT_SLOTS.map((m) => <option key={m} value={String(m)}>{prayerClockUi(m)}</option>)}
+          </select>
+        </label>
+        <button type="button" role="switch" aria-checked={w.on ? 'true' : 'false'} aria-label={ezT('ezw.wakt.title')} className={'ezw-switch' + (w.on ? ' is-on' : '')} onClick={() => set({ on: !w.on })}><span /></button>
+      </div>
+      <div className="ezw-chiprow">
+        {chip('daily', ezT('ezw.wakt.daily'), w.daily, { daily: !w.daily })}
+        {chip('mins', ezT('ezw.wakt.mins', { n: ezNum(15) }), w.mins === 15, { mins: w.mins === 15 ? 0 : 15 })}
+        {chip('resume', ezT('ezw.wakt.resume'), w.resume, { resume: !w.resume })}
+      </div>
+      {saved && w.on ? <p className="ezw-sheet-ok" role="status"><EzwIcon n="check" size={18} />{ezt12(w.at)}</p> : null}
+      {!ezikSchedBridge() ? <p className="ezw-sheet-note">{ezT('ezw.wakt.browser')}</p> : null}
+    </EzwSheet>
+  );
+}
+function ezt12(at) { return ezT('ezw.wakt.saved', { time: prayerClockUi(at) }); }
+// The reminder this sheet keeps, as one more feed of the shell's scheduler (the wird's own pipe): the next 21:00 (or
+// the chosen time), its title and its body with the last thing studied, isolated as the reader's own words.
+function ezwWaktSchedItems(now) {
+  const w = ezwWaktRead();
+  if (!w.on) return [];
+  const p = ezwPathRead();
+  const out = [];
+  for (let d = 0; d < (w.daily ? 7 : 1); d++) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(w.at / 60), w.at % 60, 0, 0).getTime();
+    if (t <= now.getTime()) continue;
+    const last = p.last && p.last.title ? '⁨' + p.last.title + '⁩' : '';
+    out.push({ id: 'ezw-wakt:' + t, type: 'wird', at: t, title: ezT('ezw.wakt.title'), body: last ? ezT('ezw.wakt.bodyLast', { last: last }) : ezT('ezw.wakt.resume'), route: 'yahimmak' });
+  }
+  return out;
+}
+
+// ---- the certificate of level one (order 3.7, frame 26); asked for the name once; kept in the wallet ----
+function ezwHijriParts() {
+  try { const t = prayerTodayParts(new Date(), prayerZoneOf(readQiblaLoc())); return { h: hijriForCivilDay(t.y, t.m, t.d, readHijriOffset()), t: t }; } catch (e) { return null; }
+}
+function EzwCertSheet({ onClose, name, ready }) {
+  useEzLang();
+  const p = useEzwPath();
+  const [nm, setNm] = useState(() => (p.cert && p.cert.name) || (typeof name === 'string' ? name.trim() : ''));
+  const cert = p.cert;
+  const issue = () => {
+    const H = ezwHijriParts();
+    const q = ezwPathRead();
+    const seq = 1;
+    q.cert = { name: nm.trim(), at: Date.now(), hijri: H ? hijriLabel(H.h) : '', no: (H && H.h ? H.h.y : '') + '-' + seq };
+    ezwPathWrite(q);
+  };
+  return (
+    <EzwSheet onClose={onClose} title={ezT('ezw.path.wallet')} wide>
+      {!cert && !ready ? (
+        <p className="ezw-sheet-p">{ezT('ezw.cert.empty')}</p>
+      ) : !cert ? (
+        <form className="ezw-certask" onSubmit={(e) => { e.preventDefault(); if (nm.trim()) issue(); }}>
+          <label className="ezw-sheet-p" htmlFor="ezw-cert-name">{ezT('ezw.cert.askName')}</label>
+          <input id="ezw-cert-name" dir="auto" value={nm} onChange={(e) => setNm(e.target.value)} maxLength={60} />
+          <button type="submit" className="ezw-btn is-wide" disabled={!nm.trim()}>{ezT('ezw.cert.issue')}</button>
+        </form>
+      ) : (
+        <article className="ezw-cert" aria-label={ezT('ezw.cert.title')}>
+          <span className="ezw-mark ezw-mark-blue ezw-cert-mark" aria-hidden="true" />
+          <h3 className="ezw-cert-t">{ezT('ezw.cert.title')}</h3>
+          <p className="ezw-cert-by">{ezT('ezw.cert.by')}</p>
+          <p className="ezw-cert-name" dir="auto">{cert.name}</p>
+          <p className="ezw-cert-what">{ezT('ezw.cert.what')}</p>
+          <p className="ezw-cert-where">{ezT('ezw.cert.where')}</p>
+          <p className="ezw-cert-date">{prayerDigits(cert.hijri || '')}</p>
+          <p className="ezw-cert-no">{ezT('ezw.cert.no', { no: prayerDigits(cert.no || '') })}</p>
+          <span className="ezw-seal">{ezT('ezw.cert.seal')}</span>
+        </article>
+      )}
+    </EzwSheet>
+  );
+}
+
+// ---- the chat's head: full on an empty thread, shorter on a thread, a compact bar once the thread is scrolled ----
+// Written on <html> (data-ezw-head), so no element of the chat carries a new attribute and the rail's markup is the old one.
+function useEzwChatHead(empty, screen) {
+  useEffect(() => {
+    if (!EZ_WORLDS) return undefined;
+    const root = document.documentElement;
+    let compact = false;
+    const set = (top) => {
+      compact = compact ? top > 2 : top > 40;
+      root.setAttribute('data-ezw-head', compact ? 'compact' : (empty ? 'full' : 'mid'));
+    };
+    const el = document.querySelector('.ezc-scroll');
+    set(el ? el.scrollTop : 0);
+    const on = (e) => { const x = e.target; if (x && x.classList && x.classList.contains('ezc-scroll')) set(x.scrollTop); };
+    document.addEventListener('scroll', on, true);
+    return () => document.removeEventListener('scroll', on, true);
+  }, [empty, screen]);
+}
+// The screen a reader stands on names its world (the bar's home and chat are not hosted by any world).
+function ezwHostScreen(s) { if (s !== 'home' && s !== 'chat') ezwHost(s); }
+function ezwTourLast(tour) { return EZ_WORLDS && !!tour && Array.isArray(tour.steps) && tour.steps.length > 0 && tour.steps[tour.steps.length - 1].id === tour.id; }
+// ===== WORLDS END =====
+
 // INTRO TOUR V1 START
 const EZ_TOUR_SEEN = 'ezik.tour.v1.seen';
 const EZ_TOUR_STEPS = [
@@ -22086,6 +23535,7 @@ function ezTourMarkSeen() {
   try { window.localStorage.setItem(EZ_TOUR_SEEN, '1'); } catch (_) {}
 }
 function ezTourStations(policy) {
+  if (EZ_WORLDS) return ezwTourStations(policy);
   return EZ_TOUR_STEPS.map(step => ({ ...step, sections: step.sections.filter(id => ezPanelAvailability(policy, id).state !== 'hidden') })).filter(step => step.sections.length);
 }
 function ezTourBootHeld() {
@@ -22117,7 +23567,8 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     origin.current = screen; focus.current = document.activeElement;
     scroll.current = chat.area.current?.scrollTop ?? null;
     chat.pin.current = false;
-    setTour({ id: 'welcome', steps: ezTourStations(policy) });
+    const steps0 = ezTourStations(policy);
+    setTour({ id: EZ_WORLDS && steps0.length ? steps0[0].id : 'welcome', steps: steps0 });
   };
   const defer = () => { boot.current.deferred = true; };
   React.useLayoutEffect(() => {
@@ -22143,8 +23594,9 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     restoring.current = false;
   });
   const move = delta => {
-    const steps = ezTourStations(policy), order = ['welcome', ...steps.map(s => s.id), 'finish'];
+    const steps = ezTourStations(policy), order = EZ_WORLDS ? steps.map(s => s.id) : ['welcome', ...steps.map(s => s.id), 'finish'];
     let at = order.indexOf(tour.id);
+    if (EZ_WORLDS && (at < 0 || at + delta >= order.length)) { close(); return; }
     if (at < 0) {
       const old = EZ_TOUR_STEPS.findIndex(s => s.id === tour.id);
       at = delta > 0 ? order.findIndex(id => id === 'finish' || EZ_TOUR_STEPS.findIndex(s => s.id === id) > old) - 1 :
@@ -22190,12 +23642,12 @@ function EzikIntroTour({ tour, onMove, onClose }) {
     </svg>
     {first ? <span className="ez-tour-arrow" style={{ top: below ? top - 7 : top + bubbleHeight - 7, left: left + Math.max(18, Math.min(Math.min(380, w - 24) - 28, first.x + first.width / 2 - left)) }} aria-hidden="true" /> : null}
     <section ref={box} role="dialog" aria-modal="true" aria-labelledby="ez-tour-title" aria-describedby="ez-tour-text" className="ez-tour-bubble" style={{ top, left }}>
-      {step ? <><div>{ezT('tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
+      {step ? <><div>{ezT(EZ_WORLDS ? 'ezw.tour.counter' : 'tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
       <h2 id="ez-tour-title">{ezT(titleKey)}</h2><p id="ez-tour-text">{ezT(textKey)}</p>
       <div className="ez-tour-actions">
         {tour.id !== 'finish' ? <button type="button" onClick={onClose}>{ezT('tour.skip')}</button> : null}
-        {tour.id !== 'welcome' ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}
-        <button type="button" onClick={tour.id === 'finish' ? onClose : () => onMove(1)}>{ezT('tour.' + (tour.id === 'welcome' ? 'start' : tour.id === 'finish' ? 'finish' : 'next'))}</button>
+        {tour.id !== 'welcome' && !(EZ_WORLDS && tour.steps[0] && tour.steps[0].id === tour.id) ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}
+        <button type="button" onClick={tour.id === 'finish' || ezwTourLast(tour) ? onClose : () => onMove(1)}>{ezT('tour.' + (tour.id === 'welcome' ? 'start' : tour.id === 'finish' || ezwTourLast(tour) ? 'finish' : 'next'))}</button>
       </div>
     </section>
   </div>, document.body);
@@ -23444,6 +24896,11 @@ function App() {
   // harmless step on the device back, which then resolves through the table as usual.
   const [widgetSeq, setWidgetSeq] = useState(0);
   const [homeEpoch, setHomeEpoch] = useState(0);
+  // ORDER WORLDS: the screen a reader stands on names the world its back lands on; the chat's head follows the thread
+  useEffect(() => { ezwHostScreen(screen); }, [screen]);
+  // ORDER WORLDS: the row above each answer (the small pearl, and the depth pill on the newest answer)
+  const ezwHead = (i, m) => (EZ_WORLDS && m && m.role === 'assistant' ? <EzwAnswerHead pill={i === (streamingText !== null ? messages.length : messages.length - 1)} depth={depthMode} onDepth={setDepthMode} adult={caps.band === 'adult'} busy={isLoading || streamingText !== null} scholar={SCHOLAR_ENABLED} /> : null);
+  useEzwChatHead(messages.length === 0 && streamingText === null, screen);
   const widgetChatFocusRef = useRef(false);
   useEffect(() => {
     const bump = () => setWidgetSeq((n) => n + 1);
@@ -23460,6 +24917,7 @@ function App() {
     if (cur === 'onboarding') return;
     // Notification aliases open the index, preserving the cancellation of group deep links.
     const route = requested === 'adhkar_sabah' || requested === 'adhkar_masaa' ? 'adhkar' : requested;
+    ezwHost(route);
     // A widget can reopen the current section without changing React's screen state.
     try { if (window.logSection) window.logSection(route); } catch (_) {}
     if (route !== 'chat') ez110TakeBarNav();
@@ -26412,6 +27870,13 @@ function App() {
             order of the entries, the handlers they call, the ids they carry and the store they
             read are untouched; only the surface they sit on is new. */}
         <div className="ezc-drawer" role="dialog" aria-modal="true">
+          {EZ_WORLDS ? <EzwDrawerMenu name={profile?.name} fbUnseen={fbUnseen} unread={inboxUnread}
+            onSettings={() => closeDrawerWith(() => openEzikSheet('settings'))} onAbout={() => closeDrawerWith(() => setAboutOpen(true))}
+            onSources={() => closeDrawerWith(() => setSourcesOpen(true))} onInvite={onMenuShare} onFeedback={() => closeDrawerWith(() => setFeedbackOpen(true))}
+            onTour={() => closeDrawerWith(() => { if (screen !== 'chat') setScreen('chat'); introTour.open(); })}
+            owner={inboxUnread !== null || !!(panelViewer && panelViewer === readAuthSession()?.session)} ownerLabel={ezT(inboxUnread !== null ? 'menu.inbox' : 'inbox.tabUsage')}
+            ownerTail={inboxUnread !== null ? ezT('ezw.drawer.owner') : null} onInbox={() => closeDrawerWith(() => setInboxOpen(true))}
+            onNotif={(k) => closeDrawerWith(() => { ezwPrayerStartSet(k === 'prayer' ? 'settings' : ''); ez110Go(k); })} /> : null}
           <div className="ezc-drawer-head">
             <span className="ezc-drawer-arch" aria-hidden="true" />
             <span>{ezT('app.name')}</span>
@@ -26778,7 +28243,7 @@ function App() {
     <>
       {introTour.node}<EzikProfileConflict />
       <EzPanelCampaign profile={profile} document={panel} screen={screen} />
-      <Home profile={profile} onOpenMenu={openDrawer} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} key={homeEpoch} />
+      <Home profile={profile} onOpenMenu={openDrawer} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} favPk={favPk} key={homeEpoch} />
       {ezikDrawer()}
     </>
   );
@@ -26907,6 +28372,7 @@ function App() {
           single button, the same openDrawer handler, the same accessible name. What it gained is
           a title, and the title is the real one -- see ezcTitle above. */}
       <div className="ezc-rail">
+        {EZ_WORLDS ? <EzwChatSky /> : null}
         <div className="ezc-rail-inner">
           <button data-ezik-topbar="menu" onClick={openDrawer} className="ezc-icon" aria-label={'\u0641\u062a\u062d \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062c\u0627\u0646\u0628\u064a\u0629'}
             {...(uiLang === 'ar' ? null : { 'aria-label': ezT('navigation.openMenu') })}>
@@ -26918,6 +28384,7 @@ function App() {
           </button>
           <span className="ezc-brand">
             <span className="ezc-brand-arch" aria-hidden="true" />
+            {EZ_WORLDS ? <EzwGreeting name={profile?.name} /> : null}
             {ezcTitle ? <span className="ezc-brand-text" dir="auto" style={{ unicodeBidi: 'isolate' }}>{ezcTitle}</span> : null}
           </span>
           {/* ITEM 05-B -- THE WAY BACK TO THE SHELF, AT THE VISUAL TOP-LEFT.
@@ -26942,6 +28409,7 @@ function App() {
           </button>
           <button type="button" data-ezik-topbar="tour" className="ezc-icon ez-tour-info" onClick={introTour.open} aria-label={ezT('tour.info')}><span aria-hidden="true">ⓘ</span></button>
         </div>
+        {EZ_WORLDS ? <EzwChatChips /> : null}
       </div>
 
       <div ref={messagesAreaRef} onScroll={onMessagesScroll} className={'ezc-scroll' + (pinnedAskIndex == null ? '' : ' ezc-askpinned')} style={s.messagesArea}>
@@ -26958,6 +28426,7 @@ function App() {
         {messages.length === 0 && streamingText === null && (
           <div className="ezc-empty"></div>
         )}
+        {EZ_WORLDS && messages.length === 0 && streamingText === null ? <EzwEmpty suggestions={sectionSuggestions} /> : null}
         {(streamingText !== null ? [...messages, { role: 'assistant', content: streamingText, liveOffer: streamingLiveOffer }] : messages).map((m, i) => (
           /* STREAM-P4 §٣/١: a zero-height marker immediately BEFORE the pinned question, which
              is what the pin measures against. It is a bare element rather than a ref threaded
@@ -26966,6 +28435,7 @@ function App() {
              that on every message in the thread, to locate one of them. */
           <React.Fragment key={i}>
             {i === pinnedAskIndex && <div ref={pinAnchorRef} aria-hidden="true" data-ezik-ask-pin="" />}
+            {ezwHead(i, m)}
             <MessageBubble index={i} streaming={streamingText !== null && i === messages.length} readingStatus={i === messages.length ? readingStatus : null} searchingSources={i === messages.length && searchingSources} tashkeel={tashkeelOn} onToggleTashkeel={cbToggleTashkeel} message={m} onSuggestionClick={cbSuggestion} onLiveSearch={cbLiveSearch} liveSearchBusy={!!m.liveOffer && isLoading} onPlayVerse={cbPlayVerse} onPlaySurah={cbPlaySurah} onStopAudio={cbStopAudio} onPlayMessage={cbPlayMessage} age={profile?.age} onReport={cbReport} onQuote={cbQuote} onFavorite={cbFavorite} isFavorite={favFlags[i]} onFavoriteAyah={cbFavoriteAyah} ayahFavIds={ayahFavIds} defaultOpen={i === messages.length || streamedOpen.has(i)} foldEpoch={threadEpoch} lessonRows={m && m.lessonRows ? m.lessonRows : null} />
           </React.Fragment>
         ))}
@@ -27188,6 +28658,7 @@ function App() {
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
           enterKeyHint={enterSends ? 'send' : 'enter'}
+          placeholder={EZ_WORLDS ? ezT('ezw.chat.placeholder') : undefined}
           style={s.input}
           disabled={isLoading || isListening}
         />
@@ -27353,7 +28824,8 @@ function App() {
         </div>
       </div>
       {/* ITEM 110: the bottom bar of the lit identity, on the empty thread only (board B2). */}
-      {ez110.id && messages.length === 0 && streamingText === null ? <Ez110Nav active="chat" /> : null}
+      {EZ_WORLDS ? <EzwBar active="chat" typing={composerFocused} onWorld={() => setScreen('home')} /> : null}
+      {!EZ_WORLDS && ez110.id && messages.length === 0 && streamingText === null ? <Ez110Nav active="chat" /> : null}
       {/* S118: the one menu, defined once above the screen ladder. */}
       {ezikDrawer()}
       {reportFor && <ReportModal onClose={() => setReportFor(null)} onSubmit={submitReport} />}
@@ -31892,7 +33364,7 @@ function Onboarding({ onStart }) {
             choice lives from then on. */}
         <EzLangControl variant="onboarding" />
         <div className="ezonb-crest" style={s.welcomeLogoSquare}>
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--a3-blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+          <span className="ezw-mark ezw-mark-blue" aria-hidden="true" />
         </div>
         <div style={s.welcomeTitle}>{ezT('app.name')}</div>
         <div style={s.welcomeGreeting}>{ezT('entry.sub')}</div>
@@ -39040,6 +40512,8 @@ function PrayerSheet({ onClose, onOpenCompass }) {
   // PRAYER REBUILD (29 October 2026): the calendar (panel 4), a layer of this sheet like the settings
   const [calOpen, setCalOpen] = useState(false);
   useEzikBackLayer(calOpen, () => setCalOpen(false));
+  // ORDER WORLDS: «يومي»'s gear, city and calendar open this section on its own settings or calendar layer, once
+  React.useLayoutEffect(() => { if (ezwTakePrayerStart('settings')) setSetOpen(true); else if (ezwTakePrayerStart('calendar')) setCalOpen(true); }, []);
   // PRAYER REBUILD (29 October 2026): the converter (panel 5), a layer over the first page or over the calendar; a
   // hand-off from it ("the times of this day") spends its own entry and, when the calendar stands beneath, that one too
   const [convOpen, setConvOpen] = useState(false);
