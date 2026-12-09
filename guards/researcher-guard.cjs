@@ -1343,7 +1343,9 @@ async function j3TakhrijAndTransmissionSentence() {
     research: retrieveThenOpen,
     write: () => 'واستدل أيضا بقوله صلى الله عليه وسلم: «' + unfoundMatn + '» [[2]].',
   });
-  const j3OffRes = await drive({ mode: 'deep', spec: j3Spec, services: j3Services, provider: j3OffStub.provider, withTakhrij: true, extraDeps: { extraEnv: { BRAIND2_J3: 'off' } } });
+  const j3OffRes = await drive({ mode: 'deep', spec: j3Spec, services: j3Services, provider: j3OffStub.provider, withTakhrij: true, extraDeps: { extraEnv: { BRAIND2_J3: 'off', BRAIND2_F3: 'off' } } });
+  // ORDER CC7, cure F3: this fixture's one paragraph opens the answer on 'and he also argued', which F3 asks the writer to repair; the
+  // stand-in has no repair reply, and this check is about J3's transmission sentence, so it runs with F3 off (F3: f3OpeningsAndHeadings).
   assert.ok(j3OffRes.text.includes('(عزاه المصدر إلى أبي داود)'), 'BRAIND2_J3=off restores pre-J3 bracketed row credit');
 
   // 4. DBG04 shape: jurist's «ثم قال: «...»» after an earlier closed quote mentioning النبي ﷺ is NOT treated as a Prophetic narration
@@ -2362,7 +2364,9 @@ async function e7NumberingHolds() {
       reasons.push(reason);
       return reason === 'numbering_count' ? COUNT_FIXED : reason === 'numbering_heading_after' ? '## سبب الخلاف' : '';
     } });
-    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    // ORDER CC7, cure F3: the count paragraph opens the answer on 'and in', which F3 asks the writer to repair; this check counts the
+    // repairs E7 asks, so it runs with F3 off (F3: f3OpeningsAndHeadings)
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: { BRAIND2_F3: 'off', ...env } } });
     return { res, reasons };
   };
   const on = await run(draft(), {});
@@ -2885,6 +2889,130 @@ async function f2BookListedAbove() {
     && !b.parts[2].includes('<book ') && b.tail.includes('page="99002"') && !author(b.tail));
 }
 
+// ORDER CC7 (2026-12-09), cure F3 (BRAIND2_F3): AN OPENING THAT LEANS ON WHAT THE READER DOES NOT SEE, AND A CAUSE HEADING OVER NO
+// CAUSE. MEASURED (D\PROGRESS-CC7.txt, "CC7-F3 cause"): the 11 D2 openings of the replays all open their section among the paragraphs
+// shown, and no check read an opening against what stands above it. On: such a paragraph is asked again once (soft: kept when the repair
+// gives nothing better), after the seam where one is due; the writer is told the rule. Off: as before. STAND-INS: the pages, the draft
+// and the repair's reply are the guard's own (the repair's real answer is a model's, read in the owner's battery).
+async function f3OpeningsAndHeadings() {
+  const I = await load('researcher/instructions.js');
+  const NC = await load('bw2-narration-context.js');
+  const P = paragraphs;
+  assert.ok(NC.ruleF3On({}) && !NC.ruleF3On({ BRAIND2_F3: 'off' }), 'F3 is on by default, off by BRAIND2_F3=off');
+  const m = (t) => t + ' [[1]].';
+  assert.deepEqual(P.f3OpeningLeans(m('\u0648\u0647\u0648 \u0645\u0627 \u0642\u0631\u0631\u0647 \u0627\u0644\u0634\u064a\u062e')), ['conj'], 'F3: the conjunction joined to the first word');
+  assert.deepEqual(P.f3OpeningLeans(m('\u0623\u0646 \u064a\u0628\u0644\u063a \u0628\u0647 \u0627\u0644\u063a\u0636\u0628 \u0646\u0647\u0627\u064a\u062a\u0647')), ['comp'], 'F3: a complementizer first');
+  assert.deepEqual(P.f3OpeningLeans(m('\u0647\u064a \u0627\u0644\u0631\u0648\u0627\u064a\u0629 \u0627\u0644\u062b\u0627\u0646\u064a\u0629 \u0639\u0646\u062f \u0627\u0644\u062d\u0646\u0641\u064a\u0629')), ['pron'], 'F3: a bare personal pronoun first');
+  assert.deepEqual(P.f3OpeningLeans(m('\u0630\u0643\u0631\u062a \u0627\u0644\u0645\u0648\u0633\u0648\u0639\u0629 \u0642\u0628\u0644 \u0630\u0644\u0643 \u0631\u0648\u0627\u064a\u0629 \u062b\u0627\u0644\u062b\u0629')), ['ptr'], 'F3: a demonstrative standing alone in the first clause');
+  assert.deepEqual(P.f3OpeningLeans(m('\u0630\u0647\u0628 \u0627\u0644\u0634\u0627\u0641\u0639\u064a\u0629 \u0625\u0644\u0649 \u0623\u0646\u0647 \u064a\u062c\u0632\u0626 \u0645\u0633\u062d \u0628\u0639\u0636 \u0627\u0644\u0631\u0623\u0633')), [], 'F3: a paragraph that names its subject stands on its own');
+  assert.deepEqual(P.f3OpeningLeans(m('\u0647\u0630\u0627 \u0627\u0644\u0642\u0648\u0644 \u0642\u0648\u0644 \u0627\u0644\u062c\u0645\u0647\u0648\u0631')), [], 'F3: a demonstrative before a definite noun names what it points at');
+  const causeHead = '## ' + '\u0645\u062f\u0627\u0631 \u0627\u0644\u062e\u0644\u0627\u0641';
+  assert.ok(P.f3CauseHeadingUnheld(causeHead, m('\u0630\u0643\u0631 \u0627\u0628\u0646 \u062d\u062c\u0631 \u0623\u0646\u0647 \u0635\u062d \u0639\u0646 \u0627\u0628\u0646 \u0639\u0645\u0631 \u0627\u0644\u0627\u0643\u062a\u0641\u0627\u0621 \u0628\u0645\u0633\u062d \u0628\u0639\u0636 \u0627\u0644\u0631\u0623\u0633')), 'F3: a cause heading over a paragraph that states no cause');
+  assert.ok(!P.f3CauseHeadingUnheld(causeHead, m('\u064a\u0639\u0648\u062f \u0627\u0644\u0627\u062e\u062a\u0644\u0627\u0641 \u0641\u064a \u0627\u0644\u0648\u0635\u0641 \u0625\u0644\u0649 \u0628\u0642\u0627\u0621 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u0623\u0648 \u062a\u063a\u064a\u0631\u0647\u0627 \u0639\u0646\u062f \u0627\u0644\u0633\u0642\u064a.')) && !P.f3CauseHeadingUnheld(causeHead, I.E9_CAUSE_NOT_STATED), 'F3: a cause stated, or E9\'s absence sentence, holds the heading');
+  assert.ok(!P.f3CauseHeadingUnheld('## ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u062d\u062f\u0648\u062f', m('\u0630\u0643\u0631 \u0627\u0628\u0646 \u062d\u062c\u0631 \u0623\u0646\u0647 \u0635\u062d \u0639\u0646 \u0627\u0628\u0646 \u0639\u0645\u0631 \u0627\u0644\u0627\u0643\u062a\u0641\u0627\u0621 \u0628\u0645\u0633\u062d \u0628\u0639\u0636 \u0627\u0644\u0631\u0623\u0633')), 'F3: a view heading is not a cause heading');
+  // the connection pass: the paragraph that opens the second view on the conjunction, with and without an omitted paragraph before it
+  const conn = '\u0648\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629 \u0644\u0623\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u062a\u0638\u0647\u0631 \u0628\u062c\u0648\u0627\u0631 \u0627\u0644\u0641\u0633\u064a\u0644\u0629' + ' [[2]].';
+  const head = '# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0646\u064a: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u0639\u0644\u0627\u0645\u0629';
+  const recs = (omitted, seamTried) => [
+    { slotIndex: 0, raw: head, omitted: false, omittedKind: 'heading', parts: [{ kind: 'heading', text: head, refs: [] }] },
+    ...(omitted ? [{ slotIndex: 1, raw: m('\u0630\u0643\u0631 \u0627\u0628\u0646 \u062d\u062c\u0631 \u0623\u0646\u0647 \u0635\u062d \u0639\u0646 \u0627\u0628\u0646 \u0639\u0645\u0631 \u0627\u0644\u0627\u0643\u062a\u0641\u0627\u0621 \u0628\u0645\u0633\u062d \u0628\u0639\u0636 \u0627\u0644\u0631\u0623\u0633'), omitted: true, omittedKind: 'body', parts: [], seamPending: !seamTried }] : []),
+    { slotIndex: omitted ? 2 : 1, raw: conn, omitted: false, omittedKind: 'body', parts: [{ kind: 'body', text: conn, refs: [2] }] },
+  ];
+  const reasonOf = (rs, f3, drop = false) => { const c = P.connectCheckedParagraphs(rs, { dropDangling: drop, j1: true, f3, mode: 'scholar', opened: new Map() }); return { reason: c.danglingReasons.get(rs.at(-1).slotIndex) || '', text: (c.paragraphs || []).map((x) => x.text || x.p?.text || '').join('\n') }; };
+  assert.equal(reasonOf(recs(false), true).reason, 'opens_on_absent', 'F3: the first paragraph under a heading that opens on the conjunction is asked again');
+  assert.equal(reasonOf(recs(false), false).reason, '', 'F3 off: not asked (J1 does not know this opening)');
+  assert.equal(reasonOf(recs(true, false), true).reason, '', 'F3: after an omitted paragraph it waits until the seam was tried');
+  assert.equal(reasonOf(recs(true, true), true).reason, 'opens_on_absent', 'F3: after the seam it is asked again');
+  const rewritten = recs(false).map((r) => (r.slotIndex === 1 ? { ...r, seamPending: true } : r));
+  assert.equal(reasonOf(rewritten, true).reason, '', 'F3: a paragraph a repair rewrote waits for its own seam');
+  assert.ok(reasonOf(recs(false), true, true).text.includes(conn.slice(0, 20)), 'F3: what the writer did not repair stays as it was (no strip)');
+  const causeRecs = [{ slotIndex: 0, raw: causeHead, omitted: false, omittedKind: 'heading', parts: [{ kind: 'heading', text: causeHead, refs: [] }] },
+    { slotIndex: 1, raw: m('\u0630\u0643\u0631 \u0627\u0628\u0646 \u062d\u062c\u0631 \u0623\u0646\u0647 \u0635\u062d \u0639\u0646 \u0627\u0628\u0646 \u0639\u0645\u0631 \u0627\u0644\u0627\u0643\u062a\u0641\u0627\u0621 \u0628\u0645\u0633\u062d \u0628\u0639\u0636 \u0627\u0644\u0631\u0623\u0633'), omitted: false, omittedKind: 'body', parts: [{ kind: 'body', text: m('\u0630\u0643\u0631 \u0627\u0628\u0646 \u062d\u062c\u0631 \u0623\u0646\u0647 \u0635\u062d \u0639\u0646 \u0627\u0628\u0646 \u0639\u0645\u0631 \u0627\u0644\u0627\u0643\u062a\u0641\u0627\u0621 \u0628\u0645\u0633\u062d \u0628\u0639\u0636 \u0627\u0644\u0631\u0623\u0633'), refs: [1] }] }];
+  assert.equal(reasonOf(causeRecs, true).reason, 'heading_not_held', 'F3: the cause heading over no cause');
+  // F3 never takes the one repair another rule asks for: the paragraph of a view that gives no evidence, opening on the conjunction,
+  // is asked for its evidence (J2), as with F3 off
+  const bare = '\u0648\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629' + ' [[2]].';
+  const viewRecs = [{ slotIndex: 0, raw: '# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u0639\u0644\u0627\u0645\u0629', omitted: false, omittedKind: 'heading', parts: [{ kind: 'heading', text: '# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u0639\u0644\u0627\u0645\u0629', refs: [] }] },
+    { slotIndex: 1, raw: bare, omitted: false, omittedKind: 'body', parts: [{ kind: 'body', text: bare, refs: [2] }] },
+    { slotIndex: 2, raw: head, omitted: false, omittedKind: 'heading', parts: [{ kind: 'heading', text: head, refs: [] }] },
+    { slotIndex: 3, raw: m('\u064a\u0635\u062d \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u0641\u0633\u064a\u0644\u0629 \u0628\u062d\u062f\u064a \u0627\u0644\u0628\u0633\u062a\u0627\u0646 \u0644\u0623\u0646 \u0627\u0644\u062d\u062f\u0648\u062f \u0644\u0627 \u062a\u062a\u063a\u064a\u0631 \u0639\u0646\u062f \u0627\u0644\u0633\u0642\u064a'), omitted: false, omittedKind: 'body', parts: [{ kind: 'body', text: m('\u064a\u0635\u062d \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u0641\u0633\u064a\u0644\u0629 \u0628\u062d\u062f\u064a \u0627\u0644\u0628\u0633\u062a\u0627\u0646 \u0644\u0623\u0646 \u0627\u0644\u062d\u062f\u0648\u062f \u0644\u0627 \u062a\u062a\u063a\u064a\u0631 \u0639\u0646\u062f \u0627\u0644\u0633\u0642\u064a'), refs: [1] }] }];
+  const viewWhy = (f3) => P.connectCheckedParagraphs(viewRecs, { dropDangling: false, j1: true, j2: true, f3, mode: 'scholar', opened: new Map() }).danglingReasons.get(1);
+  assert.ok(viewWhy(true) === 'view_missing_evidence' && viewWhy(false) === 'view_missing_evidence', 'F3: another rule asking for the same paragraph comes first (J2, the view\'s evidence)');
+  const viewConn = (f3) => P.connectCheckedParagraphs(viewRecs, { dropDangling: false, j1: true, j2: true, f3, mode: 'scholar', opened: new Map() });
+  assert.ok(viewConn(true).f3Also.get(1) === 'opens_on_absent' && viewConn(false).f3Also === undefined, 'F3: that paragraph\'s repair is to be told of its opening too');
+  const vreq = (env, alsoF3) => I.repairRequest({ index: 1, question: 'q', paragraph: bare, before: '', after: '', reason: 'view_missing_evidence', sources: [], proofs: [], offer: false, stage: 2, env, ...(alsoF3 ? { alsoF3 } : {}) });
+  assert.ok(vreq({}, 'opens_on_absent').includes(JSON.stringify(I.REPAIR_GUIDANCE.view_missing_evidence + '\n' + I.REPAIR_GUIDANCE.opens_on_absent).slice(1, -1))
+    && vreq({ BRAIND2_F3: 'off' }, 'opens_on_absent') === vreq({ BRAIND2_F3: 'off' }) && vreq({}) === vreq({ BRAIND2_F3: 'off' }),
+    'F3: the one repair carries the view\'s guidance and the opening\'s; off, or with nothing to join, the request is as before');
+  const req = (env) => I.repairRequest({ index: 1, question: 'q', paragraph: conn, before: head, after: '', reason: 'opens_on_absent', sources: [], proofs: [], offer: false, stage: 2, env });
+  assert.ok(req({}).startsWith(I.REPAIR_REQUEST) && req({}).includes('opens_on_absent') && req({ BRAIND2_F3: 'off' }).startsWith(I.NARROW_REPAIR_REQUEST), 'F3: the paragraph passed its checks; it is asked with the first repair\'s lead, not the narrow one');
+  const onRule = I.researcherInstructions('scholar', '', '', '', {}), offRule = I.researcherInstructions('scholar', '', '', '', { BRAIND2_F3: 'off' });
+  trace('F3: the writer is told that a section\'s first paragraph stands on its own and a heading names what its section says; off, the instructions are as before',
+    onRule.includes(I.F3_WRITE_RULE) && I.researcherInstructions('deep', '', '', '', {}).includes(I.F3_WRITE_RULE) && onRule.replace('\n' + I.F3_WRITE_RULE, '') === offRule);
+  // Driven scholar turns, on and off
+  const spec = { ...examples.scholar, pages: ['\u064a\u0635\u062d \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u0641\u0633\u064a\u0644\u0629 \u0628\u062d\u062f\u064a \u0627\u0644\u0628\u0633\u062a\u0627\u0646 \u0644\u0623\u0646 \u0627\u0644\u062d\u062f\u0648\u062f \u0644\u0627 \u062a\u062a\u063a\u064a\u0631 \u0639\u0646\u062f \u0627\u0644\u0633\u0642\u064a.', '\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629 \u0644\u0623\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u062a\u0638\u0647\u0631 \u0628\u062c\u0648\u0627\u0631 \u0627\u0644\u0641\u0633\u064a\u0644\u0629.', '\u064a\u0639\u0648\u062f \u0627\u0644\u0627\u062e\u062a\u0644\u0627\u0641 \u0641\u064a \u0627\u0644\u0648\u0635\u0641 \u0625\u0644\u0649 \u0628\u0642\u0627\u0621 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u0623\u0648 \u062a\u063a\u064a\u0631\u0647\u0627 \u0639\u0646\u062f \u0627\u0644\u0633\u0642\u064a.'] };
+  const offer = tier.B2_SCHOLAR_OFFER_FORM + ' \u0628\u0633\u0637\u062a \u0644\u0643 \u0627\u0644\u0641\u0631\u0642 \u0628\u064a\u0646 \u0627\u0644\u0648\u0635\u0641\u064a\u0646.';
+  const run = async (draft, fix, env) => {
+    const asked = [];
+    const stub = replies({ research: retrieveThenOpen, write: () => draft.join('\n\n'), repair: (_, call) => {
+      const q = JSON.stringify(call.body.messages);
+      const reason = ['opens_on_absent', 'heading_not_held'].find((r) => q.includes(r)) || '';
+      asked.push(reason);
+      return reason ? fix(reason) : '';
+    } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, asked };
+  };
+  const D1 = ['# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u062d\u062f\u0648\u062f', cite(spec.pages[0], 1), head, conn, offer];
+  const fixed = cite(spec.pages[1], 2);
+  const on = await run(D1, () => fixed, {}), kept = await run(D1, () => '', {}), off = await run(D1, () => fixed, { BRAIND2_F3: 'off' });
+  trace('F3 driven: the paragraph that opens the second view on the conjunction is asked again and the reader reads it standing on its own; a repair that gives nothing keeps it as it was; off, it is not asked',
+    on.res.oldWrites === 0 && on.asked.join() === 'opens_on_absent' && says(on.res.text, spec.pages[1]) && !on.res.text.includes('\u0648\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629 \u0644\u0623\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u062a\u0638\u0647\u0631 \u0628\u062c\u0648\u0627\u0631 \u0627\u0644\u0641\u0633\u064a\u0644\u0629') && on.res.diagnostic.f3?.rewritten === 1
+    && kept.res.oldWrites === 0 && kept.asked.join() === 'opens_on_absent' && kept.res.text.includes('\u0648\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629 \u0644\u0623\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u062a\u0638\u0647\u0631 \u0628\u062c\u0648\u0627\u0631 \u0627\u0644\u0641\u0633\u064a\u0644\u0629') && kept.res.diagnostic.f3?.kept === 1
+    && off.res.oldWrites === 0 && off.asked.length === 0 && off.res.text.includes('\u0648\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629 \u0644\u0623\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u0629 \u062a\u0638\u0647\u0631 \u0628\u062c\u0648\u0627\u0631 \u0627\u0644\u0641\u0633\u064a\u0644\u0629') && off.res.diagnostic.f3 === undefined);
+  // the paragraph a repair rewrote, first under its heading, opening on 'that it': the seam step gives it no seam (it opens on no
+  // connective) and marks it settled; it is read again and asked before it is released
+  const COMP = '\u0623\u0646\u0647' + ' ' + spec.pages[1].replace(/[.]$/u, '') + ' [[2]].';
+  const D3 = ['# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u062d\u062f\u0648\u062f', cite(spec.pages[0], 1), head, cite(spec.bad, 77), offer];
+  const runR = async (env) => {
+    const asked = [];
+    const stub = replies({ research: retrieveThenOpen, write: () => D3.join('\n\n'), repair: (_, call) => {
+      const f3Ask = JSON.stringify(call.body.messages).includes('opens_on_absent');
+      asked.push(f3Ask ? 'opens_on_absent' : 'first');
+      return f3Ask ? fixed : COMP;
+    } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, asked };
+  };
+  const r3 = await runR({}), r3off = await runR({ BRAIND2_F3: 'off' });
+  trace('F3 driven: a paragraph a repair rewrote opens under its heading on <<that it>>; the seam step gives it no seam, and it is read again and asked before release; off, it goes out as the repair gave it',
+    r3.res.oldWrites === 0 && r3.asked.at(-1) === 'opens_on_absent' && r3.asked.filter((x) => x === 'opens_on_absent').length === 1
+    && says(r3.res.text, spec.pages[1]) && !r3.res.text.includes(COMP.slice(0, 12)) && r3.res.diagnostic.f3?.rewritten === 1
+    && r3off.res.oldWrites === 0 && !r3off.asked.includes('opens_on_absent') && r3off.res.text.includes(COMP.slice(0, 12)) && r3off.res.diagnostic.f3 === undefined);
+  // the view's paragraph with no evidence that opens on the conjunction: J2's one repair asks for the evidence and is told of the opening
+  const DJ = ['# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u0639\u0644\u0627\u0645\u0629', '\u0648\u064a\u062c\u0628 \u0648\u0635\u0641 \u0645\u0648\u0636\u0639 \u0627\u0644\u063a\u0631\u0633 \u0628\u0639\u0644\u0627\u0645\u0629 \u062b\u0627\u0628\u062a\u0629' + ' [[2]].', '# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0646\u064a: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u062d\u062f\u0648\u062f', cite(spec.pages[0], 1), offer];
+  const runJ = async (env) => {
+    const told = [];
+    const stub = replies({ research: retrieveThenOpen, write: () => DJ.join('\n\n'), repair: (_, call) => {
+      const q = JSON.stringify(call.body.messages);
+      told.push((q.includes('view_missing_evidence') ? 'J2' : 'other') + (q.includes(JSON.stringify(I.REPAIR_GUIDANCE.opens_on_absent).slice(1, 40)) ? '+F3' : ''));
+      return '';
+    } });
+    const res = await drive({ mode: 'scholar', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, told };
+  };
+  const jOn = await runJ({}), jOff = await runJ({ BRAIND2_F3: 'off' });
+  trace('F3 driven: the view\'s paragraph that gives no evidence and opens on the conjunction gets J2\'s one repair, told of its opening too, and no second call; off, J2\'s repair as before',
+    jOn.res.oldWrites === 0 && jOn.told.includes('J2+F3') && !jOn.told.some((x) => x === 'J2') && jOn.told.length === jOff.told.length && jOn.res.diagnostic.f3?.joined === 1
+    && jOff.res.oldWrites === 0 && jOff.told.includes('J2') && !jOff.told.some((x) => x.endsWith('+F3')) && jOff.res.diagnostic.f3 === undefined);
+  const D2 = ['# ' + '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0627\u0644\u0648\u0635\u0641 \u0628\u0627\u0644\u062d\u062f\u0648\u062f', cite(spec.pages[0], 1), head, cite(spec.pages[1], 2), causeHead, cite(spec.pages[0], 1), offer];
+  const onC = await run(D2, () => cite(spec.pages[2], 3), {}), offC = await run(D2, () => cite(spec.pages[2], 3), { BRAIND2_F3: 'off' });
+  const under = (t) => t.slice(t.indexOf('\u0645\u062f\u0627\u0631 \u0627\u0644\u062e\u0644\u0627\u0641'));
+  trace('F3 driven: under the heading of the cause of the dispute the reader reads the cause from its page; off, the heading stands over a paragraph that states none',
+    onC.res.oldWrites === 0 && onC.asked.join() === 'heading_not_held' && says(under(onC.res.text), spec.pages[2]) && onC.res.diagnostic.f3?.heading_not_held === 1
+    && offC.res.oldWrites === 0 && offC.asked.length === 0 && !says(under(offC.res.text), spec.pages[2]) && says(under(offC.res.text), spec.pages[0]));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -2926,6 +3054,7 @@ async function main() {
     await e11Speed();
     await f1VerseShownOnce();
     await f2BookListedAbove();
+    await f3OpeningsAndHeadings();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
