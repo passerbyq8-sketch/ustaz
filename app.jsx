@@ -22724,7 +22724,8 @@ function EzwEmpty({ suggestions }) {
   useEzLang();
   return (
     <div className="ezw-empty">
-      <EzwPearl size={92} rings />
+      {/* sized by the stylesheet: 92 px, less on a short screen */}
+      <EzwPearl rings />
       <h2 className="ezw-empty-title">{ezT('ezw.chat.ask')}</h2>
       <p className="ezw-empty-sub">{ezT('ezw.chat.askSub')}</p>
       <div className="ezw-sugs" role="group" aria-label={ezT('navigation.menu')}>
@@ -22954,6 +22955,47 @@ function useEzwPathClock(on) {
     return () => { clearInterval(id); flush(); document.removeEventListener('visibilitychange', vis); };
   }, [on]);
 }
+// The map's road (order 3.7): one smooth line from the start (the bottom) through every station to the top, dotted where
+// it is still to walk and gold up to the reader's current station. It is drawn from the stations' own places after
+// layout, so it follows them in every language, width and direction. Decoration only: the svg is aria-hidden.
+function useEzwRoad(boxRef, key) {
+  const [road, setRoad] = useState(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      const b = box.getBoundingClientRect();
+      const w = Math.round(box.offsetWidth), h = Math.round(box.offsetHeight);
+      if (!w || !h) return;
+      const pts = [...box.querySelectorAll('.ezw-node')].map((n) => {
+        const r = n.getBoundingClientRect();
+        const st = n.closest('.ezw-station');
+        return { x: Math.round(r.left + r.width / 2 - b.left), y: Math.round(r.top + r.height / 2 - b.top),
+          cur: !!(st && st.classList.contains('is-cur')), open: !!(st && st.classList.contains('is-open')) };
+      }).sort((p, q) => q.y - p.y);
+      if (!pts.length) { setRoad(null); return; }
+      const all = [{ x: Math.round(w / 2), y: h }].concat(pts, [{ x: Math.round(w / 2), y: 0 }]);
+      const seg = (p, q) => { const my = Math.round((p.y + q.y) / 2); return ' C' + p.x + ' ' + my + ' ' + q.x + ' ' + my + ' ' + q.x + ' ' + q.y; };
+      let d = 'M' + all[0].x + ' ' + all[0].y;
+      for (let i = 1; i < all.length; i++) d += seg(all[i - 1], all[i]);
+      // gold from the start up to the current station; with level one walked, up to its last open station
+      let upto = pts.findIndex((p) => p.cur) + 1;
+      if (upto <= 0) pts.forEach((p, i) => { if (p.open) upto = i + 1; });
+      let g = '';
+      if (upto > 0) { g = 'M' + all[0].x + ' ' + all[0].y; for (let i = 1; i <= upto; i++) g += seg(all[i - 1], all[i]); }
+      setRoad((o) => (o && o.d === d && o.g === g && o.w === w && o.h === h ? o : { d, g, w, h }));
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    ask();
+    let ro = null;
+    try { ro = new ResizeObserver(ask); ro.observe(box); box.querySelectorAll('.ezw-level, .ezw-station').forEach((x) => ro.observe(x)); } catch (e) { ro = null; }
+    window.addEventListener('resize', ask);
+    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener('resize', ask); };
+  }, [key]);
+  return road;
+}
 function EzwPath({ v, onWakt, onCert }) {
   // onCert(ready): ready is level one complete, computed below from the data and the record
   useEzLang();
@@ -22962,8 +23004,10 @@ function EzwPath({ v, onWakt, onCert }) {
   const yah = useEzwData(loadYahimmak);
   const names = useEzwData(loadAsmaaNames);
   const arb = useEzwData(() => Promise.all([loadArbaeen(), loadArbaeenSharh()]));
-  const yLessons = yah && Array.isArray(yah.lessons) ? yah.lessons : [];
-  const yStations = yah && Array.isArray(yah.stations) ? yah.stations : [];
+  // loadYahimmak() resolves to { data, book }: the lessons and the stations live in data
+  const yData = yah && yah.data && typeof yah.data === 'object' ? yah.data : null;
+  const yLessons = yData && Array.isArray(yData.lessons) ? yData.lessons : [];
+  const yStations = yData && Array.isArray(yData.stations) ? yData.stations : [];
   const nNames = Array.isArray(names) ? names.length : (names && Array.isArray(names.names) ? names.names.length : 0);
   const arbOk = !!(arb && arb[0] && arb[1] && ezwArbaeenComplete(arb[0], arb[1]));
   const arbN = arb && arb[0] ? ezwArbaeenCount(arb[0]) : 0;
@@ -22991,6 +23035,10 @@ function EzwPath({ v, onWakt, onCert }) {
   const [soon, setSoon] = useState(null);
   useEzikBackLayer(!!soon, () => setSoon(null));
   const level1Done = total1 > 0 && sessions >= total1;
+  // the road winds: the stations take turns on the two sides of the map, counted across the levels
+  const side = (i) => (i % 2 ? ' is-b' : ' is-a');
+  const mapRef = useRef(null);
+  const road = useEzwRoad(mapRef, stations.map((x) => x.id + (x.sub ? '+' : '') + (x.done ? '1' : '0')).join(',') + '|' + curId + '|' + (level1Done ? 1 : 0));
   return (
     <div className="ezw-path">
       <header className="ezw-pathhead">
@@ -23009,12 +23057,20 @@ function EzwPath({ v, onWakt, onCert }) {
         </div>
       </header>
       <div className="ezw-map">
+       <div className="ezw-map-in" ref={mapRef}>
+        {road ? (
+          <svg className="ezw-road" width={road.w} height={road.h} viewBox={'0 0 ' + road.w + ' ' + road.h} aria-hidden="true" focusable="false">
+            <path className="ezw-road-band" d={road.d} />
+            <path className="ezw-road-dots" d={road.d} />
+            {road.g ? <path className="ezw-road-gold" d={road.g} /> : null}
+          </svg>
+        ) : null}
         <section className="ezw-level is-l1" aria-label={ezT('ezw.path.l1')}>
           <h2 className="ezw-level-t">{ezT('ezw.path.l1')}</h2>
           <ol className="ezw-stations">
-            {stations.map((s0) => (
+            {stations.map((s0, i) => (
               <li key={s0.id}>
-                <button type="button" className={'ezw-station is-open' + (s0.done ? ' is-done' : '') + (s0.id === curId ? ' is-cur' : '')} onClick={s0.go} data-ezw-station={s0.id}>
+                <button type="button" className={'ezw-station is-open' + side(i) + (s0.done ? ' is-done' : '') + (s0.id === curId ? ' is-cur' : '')} onClick={s0.go} data-ezw-station={s0.id}>
                   <span className="ezw-node">{s0.id === curId ? <span className="ezw-here"><EzwPearl size={30} /></span> : null}<EzwIcon n={s0.done ? 'check' : s0.icon} size={24} /></span>
                   <span className="ezw-station-txt"><span className="ezw-station-t">{s0.ttl}</span>{s0.sub ? <span className="ezw-station-s">{s0.sub}</span> : null}</span>
                 </button>
@@ -23029,7 +23085,7 @@ function EzwPath({ v, onWakt, onCert }) {
             <ol className="ezw-stations">
               {locked.filter((x) => x.lv === lv).map((x) => (
                 <li key={x.id}>
-                  <button type="button" className="ezw-station is-locked" onClick={() => setSoon(x)} data-ezw-station={x.id}>
+                  <button type="button" className={'ezw-station is-locked' + side(stations.length + locked.indexOf(x))} onClick={() => setSoon(x)} data-ezw-station={x.id}>
                     <span className="ezw-node"><EzwIcon n={x.icon} size={20} /></span>
                     <span className="ezw-station-txt"><span className="ezw-station-t">{x.ttl}</span><span className="ezw-station-s"><EzwIcon n="lock" size={14} />{x.sub}</span></span>
                   </button>
@@ -23038,6 +23094,7 @@ function EzwPath({ v, onWakt, onCert }) {
             </ol>
           </section>
         ))}
+       </div>
       </div>
       {soon ? (
         <EzwSheet onClose={ezikGoBack} title={soon.ttl}>
@@ -23239,6 +23296,16 @@ function useEzwTick(ms) {
 function EzwCountdown({ label }) {
   useEzikTick(true);
   const P = ezwPrayerNow(new Date());
+  // At a prayer's own time -- the minute its cell shows -- its name and its time instead of the countdown (order 3.3).
+  const own = P.ok && P.today ? EZW_PERIODS.find((k) => P.today.mins === Math.round(P.times[k])) : null;
+  if (own) {
+    return (
+      <>
+        <span className="ezw-daysky-label">{ezT('widget.prayer.' + own)}</span>
+        <span className="ezw-daysky-cd is-own"><bdi>{prayerClockUi(P.times[own])}</bdi></span>
+      </>
+    );
+  }
   if (!(P.ok && P.next && P.remainingMs != null)) return null;
   return (
     <>
@@ -23493,8 +23560,9 @@ function EzwCertSheet({ onClose, name, ready }) {
   const issue = () => {
     const H = ezwHijriParts();
     const q = ezwPathRead();
+    // one level is open, so one certificate: the local sequence is 1, written as four digits
     const seq = 1;
-    q.cert = { name: nm.trim(), at: Date.now(), hijri: H ? hijriLabel(H.h) : '', no: (H && H.h ? H.h.y : '') + '-' + seq };
+    q.cert = { name: nm.trim(), at: Date.now(), hijri: H ? hijriLabel(H.h) : '', no: H && H.h ? H.h.y + '-' + String(seq).padStart(4, '0') : '' };
     ezwPathWrite(q);
   };
   return (
@@ -23515,8 +23583,8 @@ function EzwCertSheet({ onClose, name, ready }) {
           <p className="ezw-cert-name" dir="auto">{cert.name}</p>
           <p className="ezw-cert-what">{ezT('ezw.cert.what')}</p>
           <p className="ezw-cert-where">{ezT('ezw.cert.where')}</p>
-          <p className="ezw-cert-date">{prayerDigits(cert.hijri || '')}</p>
-          <p className="ezw-cert-no">{ezT('ezw.cert.no', { no: prayerDigits(cert.no || '') })}</p>
+          {cert.hijri ? <p className="ezw-cert-date">{prayerDigits(cert.hijri)}</p> : null}
+          {cert.no ? <p className="ezw-cert-no">{ezT('ezw.cert.no', { no: prayerDigits(cert.no) })}</p> : null}
           <span className="ezw-seal">{ezT('ezw.cert.seal')}</span>
         </article>
       )}
@@ -23536,10 +23604,24 @@ function useEzwChatHead(empty, screen) {
       root.setAttribute('data-ezw-head', compact ? 'compact' : (empty ? 'full' : 'mid'));
     };
     const el = document.querySelector('.ezc-scroll');
+    // An empty thread opens at its top -- the greeting, the pearl, the first suggestions -- even where the chat's own
+    // follow effect has carried it to its end on a short screen. Once now and once after that smooth scroll has run,
+    // unless the reader has touched the page in between.
+    let touched = false;
+    const touch = () => { touched = true; };
+    const top = () => { const x = document.querySelector('.ezc-scroll'); if (x && x.scrollTop > 0) x.scrollTop = 0; };
+    if (empty) top();
     set(el ? el.scrollTop : 0);
     const on = (e) => { const x = e.target; if (x && x.classList && x.classList.contains('ezc-scroll')) set(x.scrollTop); };
     document.addEventListener('scroll', on, true);
-    return () => document.removeEventListener('scroll', on, true);
+    const evs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    evs.forEach((n) => document.addEventListener(n, touch, true));
+    const t = empty ? setTimeout(() => { if (!touched) top(); }, 650) : 0;
+    return () => {
+      clearTimeout(t);
+      evs.forEach((n) => document.removeEventListener(n, touch, true));
+      document.removeEventListener('scroll', on, true);
+    };
   }, [empty, screen]);
 }
 // The screen a reader stands on names its world (the bar's home and chat are not hosted by any world).

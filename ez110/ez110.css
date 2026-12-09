@@ -1580,14 +1580,22 @@ html[data-ez-worlds] :is(.is-fajr, .is-maghrib, .is-isha) .ezw-skyline { fill: r
 
 /* ---- the thread (order 3.2): the empty state, the reader's bubbles, the row above each answer ---- */
 html[data-ez-worlds] .ezc-empty { display: none; }
+/* the empty thread's pearl is the mark itself: the watermark (its strength is the reader's setting) waits for the thread */
+html[data-ez-worlds][data-ezw-head="full"] .ezwm { opacity: 0; }
 html[data-ez-worlds] .ezw-empty {
   margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 34px 4px 10px; text-align: center; font-family: var(--ezw-font);
 }
-html[data-ez-worlds] .ezw-empty > .ezw-pearl { margin-bottom: 30px; }
+html[data-ez-worlds] .ezw-empty > .ezw-pearl { width: 92px; height: 92px; margin-bottom: 30px; }
 html[data-ez-worlds] .ezw-empty-title { margin: 0; font: 800 24px/1.35 var(--ezw-font); color: var(--ezw-ink); }
 html[data-ez-worlds] .ezw-empty-sub { margin: 0 0 18px; font: 500 15px/1.5 var(--ezw-font); color: var(--ezw-muted); }
-html[data-ez-worlds] .ezw-sugs { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; }
+/* the app's own suggestions are short section names: two cards a row keep the pearl and the greeting in view */
+html[data-ez-worlds] .ezw-sugs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 440px; }
+@media (max-height: 800px) {
+  html[data-ez-worlds] .ezw-empty { padding-top: 24px; }
+  html[data-ez-worlds] .ezw-empty > .ezw-pearl { width: 76px; height: 76px; margin-bottom: 26px; }
+  html[data-ez-worlds] .ezw-empty-sub { margin-bottom: 12px; }
+}
 html[data-ez-worlds] .ezw-sug {
   display: flex; align-items: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 10px 16px;
   border-radius: 18px; border: 1px solid var(--ezw-line); background: var(--ezw-surface); box-shadow: var(--ezw-shadow);
@@ -1807,44 +1815,44 @@ html[data-ez-worlds] .ezw-pathhead-ttl { display: inline-flex; align-items: cent
 html[data-ez-worlds] :is(.ezw-pathhead, .ezw-libhead) h1 { margin: 0; font: 800 28px/1.3 var(--ezw-font); color: var(--ezw-ink); }
 html[data-ez-worlds] .ezw-pathhead-acts { display: inline-flex; gap: 10px; }
 html[data-ez-worlds] :is(.ezw-pathhead-sub, .ezw-libhead-sub) { margin: 4px 0 12px; font: 600 14px/1.5 var(--ezw-font); color: var(--ezw-muted); }
-html[data-ez-worlds] .ezw-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-ez-worlds] .ezw-stats { display: flex; flex-wrap: wrap; gap: 6px; }
 html[data-ez-worlds] .ezw-stat {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; box-sizing: border-box; padding: 2px 12px;
-  border-radius: 999px; background: var(--ezw-soft); color: var(--ezw-ink); font: 700 13px/1.3 var(--ezw-font);
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; box-sizing: border-box; padding: 2px 9px;
+  border-radius: 999px; background: var(--ezw-soft); color: var(--ezw-ink); font: 700 12.5px/1.3 var(--ezw-font);
 }
+html[data-ez-worlds] .ezw-stat .ezw-ic { width: 16px; height: 16px; }
 html[data-ez-worlds] .ezw-stat:nth-child(1) .ezw-ic { color: var(--ezw-blue); }
 html[data-ez-worlds] .ezw-stat:nth-child(2) .ezw-ic { color: var(--ezw-green); }
 html[data-ez-worlds] .ezw-stat:nth-child(3) .ezw-ic { color: #A06E0C; }
 html[data-ez-worlds] .ezw-map {
   position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-  display: flex; flex-direction: column-reverse; gap: 8px; margin-top: -30px; padding: 54px 14px 30px;
+  display: flex; flex-direction: column-reverse; margin-top: -30px; padding: 54px 14px 30px;
   background: linear-gradient(180deg, #8FAFE6 0%, #C3D7F3 46%, #E4F1EA 100%);
 }
 html[data-ez-worlds][data-theme="dark"] .ezw-map { background: linear-gradient(180deg, #1B2A55 0%, #1F3561 46%, #1C3A34 100%); }
-html[data-ez-worlds] .ezw-level { position: relative; display: flex; flex-direction: column-reverse; gap: 14px; padding: 10px 0; }
-html[data-ez-worlds] .ezw-level::before {
-  content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 50%; width: 28px; margin-inline-start: -14px; border-radius: 14px;
-  background: rgba(255, 255, 255, .5);
-}
-html[data-ez-worlds] .ezw-level::after {
-  content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 50%; width: 4px; margin-inline-start: -2px;
-  background: repeating-linear-gradient(180deg, rgba(36, 84, 215, .38) 0 9px, transparent 9px 18px);
-}
+html[data-ez-worlds] .ezw-map-in { position: relative; display: flex; flex-direction: column-reverse; gap: 30px; flex-shrink: 0; }
+html[data-ez-worlds] .ezw-road { position: absolute; top: 0; left: 0; z-index: 0; overflow: visible; pointer-events: none; }
+html[data-ez-worlds] .ezw-road path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+html[data-ez-worlds] .ezw-road-band { stroke: rgba(255, 255, 255, .62); stroke-width: 30; }
+html[data-ez-worlds] .ezw-road-dots { stroke: rgba(36, 84, 215, .45); stroke-width: 4.5; stroke-dasharray: .5 11; }
+html[data-ez-worlds] .ezw-road-gold { stroke: #E3AE3B; stroke-width: 6; }
+html[data-ez-worlds][data-theme="dark"] .ezw-road-band { stroke: rgba(255, 255, 255, .13); }
+html[data-ez-worlds][data-theme="dark"] .ezw-road-dots { stroke: rgba(176, 200, 255, .55); }
+html[data-ez-worlds] .ezw-level { position: relative; display: flex; flex-direction: column-reverse; gap: 30px; padding: 10px 0; }
 html[data-ez-worlds] .ezw-level-t {
   position: relative; z-index: 1; align-self: center; margin: 4px 0; padding: 8px 16px; border-radius: 999px;
   background: rgba(255, 255, 255, .92); color: #0B2455; font: 800 14px/1.35 var(--ezw-font);
   box-shadow: 0 4px 12px rgba(11, 36, 85, .08); text-align: center; max-width: 100%; box-sizing: border-box;
 }
 html[data-ez-worlds] .ezw-level > .ezw-btn { position: relative; z-index: 1; align-self: center; }
-html[data-ez-worlds] .ezw-stations { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 22px; }
+html[data-ez-worlds] .ezw-stations { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 44px; }
 html[data-ez-worlds] .ezw-station {
   display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; box-sizing: border-box; padding: 0;
   border: 0; background: transparent; color: #0B2455; text-align: start; cursor: pointer; font-family: var(--ezw-font);
 }
-html[data-ez-worlds] .ezw-stations > li:nth-child(odd) .ezw-station { flex-direction: row; padding-inline-start: calc(50% - 33px); }
-html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station { flex-direction: row; justify-content: flex-end; padding-inline-end: calc(50% - 33px); }
-html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station-txt { order: -1; }
-html[data-ez-worlds] .ezw-stations > li:nth-child(even) .ezw-station-txt { text-align: end; align-items: flex-end; }
+html[data-ez-worlds] .ezw-station.is-a { flex-direction: row; padding-inline-start: calc(32% - 33px); }
+html[data-ez-worlds] .ezw-station.is-b { flex-direction: row; justify-content: flex-end; padding-inline-end: calc(32% - 33px); }
+html[data-ez-worlds] .ezw-station.is-b .ezw-station-txt { order: -1; text-align: end; align-items: flex-end; }
 html[data-ez-worlds] .ezw-node {
   position: relative; width: 66px; height: 66px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center; border: 4px solid #FFFFFF;
@@ -1861,6 +1869,24 @@ html[data-ez-worlds] .ezw-station-s { display: inline-flex; align-items: center;
 html[data-ez-worlds][data-theme="dark"] :is(.ezw-station, .ezw-station-t) { color: #EEF3FF; }
 html[data-ez-worlds][data-theme="dark"] .ezw-station-s { color: #C7D3EA; }
 
+/* ---- the tour under the worlds (frame 02): a navy bubble, white words, a gold button on; the overlay and its rules are the app's ---- */
+html[data-ez-worlds] .ez-tour-bubble {
+  width: min(320px, calc(100vw - 24px)); padding: 16px 18px; background: #0B2455; color: #FFFFFF;
+  border: 1px solid rgba(246, 212, 122, .45); border-radius: 18px; font: 500 14.5px/1.7 var(--ezw-font);
+  box-shadow: 0 14px 34px rgba(5, 11, 30, .45);
+}
+html[data-ez-worlds] .ez-tour-bubble h2 { margin: 4px 0 6px; font: 800 17px/1.4 var(--ezw-font); color: #FFFFFF; }
+html[data-ez-worlds] .ez-tour-bubble p { margin: 4px 0 14px; color: #DCE6FA; }
+html[data-ez-worlds] .ez-tour-arrow { background: #0B2455; border-color: rgba(246, 212, 122, .45); }
+html[data-ez-worlds] .ez-tour-dots span { border-color: rgba(255, 255, 255, .7); }
+html[data-ez-worlds] .ez-tour-dots .active { background: #F6D47A; border-color: #F6D47A; }
+html[data-ez-worlds] .ez-tour-actions { justify-content: space-between; align-items: center; }
+html[data-ez-worlds] .ez-tour-actions button {
+  background: transparent; color: #FFFFFF; border: 1px solid rgba(255, 255, 255, .38); border-radius: 12px; font: 700 14px/1.2 var(--ezw-font);
+}
+html[data-ez-worlds] .ez-tour-actions button:last-child { background: #E3AE3B; color: #0B2455; border-color: #E3AE3B; }
+html[data-ez-worlds] .ez-tour .ez-tour-actions button:focus-visible { outline: 3px solid #F6D47A; outline-offset: 3px; }
+
 /* ---- «المكتبة» (order 3.5) ---- */
 html[data-ez-worlds] .ezw-lib { padding-bottom: 26px; }
 html[data-ez-worlds] .ezw-libhead { padding: calc(14px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) 16px 6px; }
@@ -1876,8 +1902,8 @@ html[data-ez-worlds] .ezw-search:focus-within { border-color: var(--ezw-blue); }
 html[data-ez-worlds] .ezw-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 html[data-ez-worlds] .ezw-tabs::-webkit-scrollbar { display: none; }
 html[data-ez-worlds] .ezw-tabbtn {
-  flex-shrink: 0; min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ezw-soft);
-  color: var(--ezw-ink); font: 800 14.5px/1.2 var(--ezw-font); cursor: pointer;
+  flex: 1 0 auto; min-height: 42px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--ezw-soft);
+  color: var(--ezw-ink); font: 800 14px/1.2 var(--ezw-font); cursor: pointer;
 }
 html[data-ez-worlds] .ezw-tabbtn.is-on { background: #2454D7; color: #FFFFFF; }
 html[data-ez-worlds] .ezw-libbody { display: flex; flex-direction: column; gap: 18px; padding: 8px 16px 0; }
