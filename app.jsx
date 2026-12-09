@@ -2735,7 +2735,6 @@ const EZ_I18N = {
     'ezw.drawer.tour': 'الجولة التعريفية',
     'ezw.drawer.owner': 'للمالك',
     'ezw.adhkar.hint': 'اضغطْ على الدائرة للعدّ · ينتقلُ وحدَه عند الاكتمال',
-    'ezw.audio.speed': 'سرعة التشغيل',
     'ezw.audio.cleaner': 'منقّي الصوت',
     'ezw.audio.cleanerHint': 'يوضّح صوتَ الشيخ ويخفضُ الضوضاء',
     'ezw.yh.tabLesson': 'الدرس',
@@ -4877,7 +4876,6 @@ const EZ_I18N = {
     'ezw.drawer.tour': 'Guided tour',
     'ezw.drawer.owner': 'Owner',
     'ezw.adhkar.hint': 'Tap the circle to count · it moves on by itself when done',
-    'ezw.audio.speed': 'Playback speed',
     'ezw.audio.cleaner': 'Voice cleaner',
     'ezw.audio.cleanerHint': 'Makes the sheikh\'s voice clearer and lowers the noise',
     'ezw.yh.tabLesson': 'Lesson',
@@ -23824,7 +23822,10 @@ function EzwAdhkarReader({ v }) {
   );
 }
 
-// ---- one audio card (frames 22-25, 29): play, the title, a wave that fills with the time, the speed, the time ----
+// ---- one audio card (frames 22-25, 29): play, the title, a wave that fills with the time, the time ----
+// NO SPEED CHIP, though the frames draw one: the memorizer guard (tools/memorizer86-check.cjs, phase 2, item 86) lets
+// app.jsx set an audio speed in one place only, the memorizer's recitation, and never touch the default speed. A chip
+// here would be a second writer, so the card plays at the file's own speed, as the base's native players did.
 // The file still streams from its own host and is never stored by the worker. One element per card, and the card is
 // keyed by its file, so leaving the lesson or the hadith unmounts the element and the browser stops it. The playing time
 // counts toward the path's study time while the app is in the background (EZW_PATH_AUDIO; the foreground clock covers
@@ -23833,17 +23834,11 @@ function EzwAdhkarReader({ v }) {
 // played again exactly as before, without crossOrigin. It is a Web Audio chain on this one element: a high-pass at 90 Hz
 // (rumble), a low-pass at 7.6 kHz (hiss), a gentle presence lift at 2.6 kHz and a soft compressor. Its choice, and the
 // fact that its one-line hint was seen, live in the path's own record (ezik_path_v1): no new storage key.
-const EZW_RATES = [1, 1.25, 1.5, 2, 0.75];
 const EZW_WAVE = [0.42, 0.66, 0.34, 0.88, 0.52, 0.78, 0.4, 0.62, 1, 0.5, 0.74, 0.3, 0.84, 0.58, 0.44, 0.94, 0.5, 0.7, 0.36, 0.8, 0.54, 0.9, 0.4, 0.64];
 function ezwClock(sec) {
   const n = Math.max(0, Math.floor(Number(sec) || 0)), h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), r = n % 60;
   const two = (x) => String(x).padStart(2, '0');
   return ezNum((h ? h + ':' + two(m) : two(m)) + ':' + two(r));
-}
-function ezwRateLabel(r) {
-  let t = ezNum(String(r));
-  try { if (ezLangEntry(EZ_LANG).digits !== 'latn') t = t.replace('.', '٫'); } catch (e) {}
-  return '×' + t;
 }
 function ezwVoiceSet(patch) { const p = ezwPathRead(); ezwPathWrite({ ...p, ...patch }); }
 function EzwAudioCard({ src, title, sub, credit, creditUrl, cleaner, onBad, label }) {
@@ -23855,7 +23850,6 @@ function EzwAudioCard({ src, title, sub, credit, creditUrl, cleaner, onBad, labe
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(0);
   const [dur, setDur] = useState(0);
-  const [rate, setRate] = useState(1);
   const [voice, setVoice] = useState(() => !!ezwPathRead().voice);
   const [hint, setHint] = useState(false);
   const route = (on) => { const g = graphRef.current; if (!g) return; try { g.src.disconnect(); } catch (e) {} try { g.src.connect(on ? g.head : g.ctx.destination); } catch (e) {} };
@@ -23883,7 +23877,6 @@ function EzwAudioCard({ src, title, sub, credit, creditUrl, cleaner, onBad, labe
   const countRef = useRef(false);
   const counting = (on) => { if (on === countRef.current) return; countRef.current = on; ezwPathAudio(on ? 1 : -1); };
   useEffect(() => () => { counting(false); dropGraph(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const el = ref.current; if (el) { try { el.defaultPlaybackRate = rate; el.playbackRate = rate; } catch (e) {} } }, [rate, cors]);
   const toggle = () => {
     const el = ref.current;
     if (!el) return;
@@ -23933,14 +23926,12 @@ function EzwAudioCard({ src, title, sub, credit, creditUrl, cleaner, onBad, labe
             {EZW_WAVE.map((h, i) => <span key={i} className={i < lit ? 'is-lit' : ''} style={{ height: Math.round(6 + h * 20) + 'px' }} />)}
           </span>
         </span>
-        <button type="button" className="ezw-au-rate" aria-label={ezT('ezw.audio.speed') + ' ' + ezwRateLabel(rate)}
-          onClick={() => setRate(EZW_RATES[(EZW_RATES.indexOf(rate) + 1) % EZW_RATES.length])}><bdi>{ezwRateLabel(rate)}</bdi></button>
         <audio ref={ref} key={cors ? 'c' : 'p'} preload="none" src={src} crossOrigin={cors ? 'anonymous' : undefined}
           aria-label={label || title}
           onPlay={() => { setPlaying(true); counting(true); }} onPause={() => { setPlaying(false); counting(false); }}
           onEnded={() => { wantRef.current = false; setPlaying(false); counting(false); }}
           onTimeUpdate={(e) => setT(e.currentTarget.currentTime || 0)}
-          onLoadedMetadata={(e) => { setDur(e.currentTarget.duration || 0); try { e.currentTarget.playbackRate = rate; } catch (x) {} }}
+          onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
           onDurationChange={(e) => setDur(e.currentTarget.duration || 0)} onError={onError} />
       </div>
       <div className="ezw-au-row">
