@@ -14,6 +14,14 @@
 //   B8  the worlds sheet is scoped: every rule of tools/ez110/css/70-worlds.css starts with html[data-ez-worlds], except
 //       the five logo-mark rules of order 4.2, and ez110/ez110.css carries the sheet as generated.
 //   B9  the tour is the seven steps of order part 2, in order, each with a title and a text in ar and en.
+//   B11 (addendum 2) the frames the first pass cut keep what the base screens hold: the adhkar reader every handler and
+//       item 99's closing block (the verse and its reference, nothing third); the Forty its text, links, one audio card
+//       (preload none, no autoplay, the voice cleaner only while the file answers CORS); the Yahimmak lesson its cards,
+//       pages, notes, check and finish, without the cleaner; the feedback form only wrapped; and the library's question
+//       about a page only fills and focuses the composer, through the page's own hook.
+//   B12 the study-time reminder (3.7, frame 30) reaches the shell: its items are a kind murabbi-shell 1.0.4 rings (daily;
+//       the shell drops any kind but adhan, daily and adhkar), routed to a screen the page opens, and the wird's own
+//       scheduler tier carries them only where the switch exists and the reminder is on.
 // Each check is a function of the source text, and the MUTANTS at the end feed it an altered copy and require it to
 // fail -- a check that cannot fail is not a check.
 'use strict';
@@ -115,8 +123,11 @@ function bBack(src) {
 }
 function bBarPlaces(src) { return (src.match(/<EzwBar /g) || []).length === 2; }
 // the switch-safe functions a line outside the block may call without reading EZ_WORLDS on the same line
-const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootEntryNeeded'];
-const SEAMS = 19;
+// EzwFbShell (addendum 2, frame 42) returns the base EzShell itself when the switch is off.
+const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootEntryNeeded', 'EzwFbShell'];
+// 19 seams of parts 1-9, four of addendum 2 (the adhkar reader, the Yahimmak lesson, the Forty's reader, the ask focus),
+// and the study-time feed in the wird's own scheduler tier (3.7, frame 30)
+const SEAMS = 24;
 function bOff(src) {
   const a = src.indexOf('// ===== WORLDS START ====='), b = src.indexOf('// ===== WORLDS END =====');
   if (a === -1 || b === -1) return { ok: false, why: 'block markers' };
@@ -133,6 +144,106 @@ function bOff(src) {
     return at !== -1 && /EZ_WORLDS/.test(block.slice(at, block.indexOf('\n}', at) === -1 ? at + 400 : Math.min(block.indexOf('\n}', at), at + 400)));
   });
   return { ok: seams === SEAMS && stray.length === 0 && guarded, why: 'seams=' + seams + ' stray=' + stray.length + ' guarded=' + guarded };
+}
+// ---- B11 (addendum 2): the frames the first pass cut keep the base screens' content, handlers and rules ----
+function fnBody(src, name) {
+  const at = src.indexOf('function ' + name + '(');
+  if (at === -1) return '';
+  const end = src.indexOf('\n}\n', at);
+  return end === -1 ? '' : src.slice(at, end + 2);
+}
+function tagAt(f, open) { const at = f.indexOf(open); return at === -1 ? '' : f.slice(at, f.indexOf('/>', at) + 2); }
+// frames 12-13: every handler of the base reader, the dhikr as a text child, the live regions, the favourite's state, and
+// item 99's closing block (the verse and its reference, nothing third) on the base's own condition
+function bAdhkar(src) {
+  const f = fnBody(src, 'EzwAdhkarReader');
+  const handlers = ['onClick={v.onBack}', 'onClick={v.onBead}', 'onClick={v.onCount}', 'onClick={v.onZero}', 'onClick={v.onNext}', 'onClick={v.onPrev}', 'onClick={v.onFav}', 'onClick={v.onShare}', 'onAudio={v.onAudio}'];
+  const missing = handlers.filter((h) => f.indexOf(h) === -1);
+  const text = /<span className="ezw-ar-text" dir="rtl">\{d\.text\}<\/span>/.test(f);
+  const live = (f.match(/role="status" aria-live="polite"/g) || []).length >= 3;
+  const fav = /aria-pressed=\{v\.isFav \? 'true' : 'false'\}/.test(f);
+  const seal = /<div className="ezw-ar-seal" role="status" aria-live="polite"(?: ref=\{sealRef\})?>\s*<span className="ezw-ar-seal-text">\{A3G_SEAL\}<\/span>\s*<span className="ezw-ar-seal-ref">\{A3G_SEAL_REF\}<\/span>\s*<\/div>/.test(f);
+  const sealCond = /const sealed = len > 1 && v\.catDone >= len && v\.idx >= len - 1;/.test(f);
+  // as in the base, the block takes the strip's place under the last card: the dhikr stays on the screen above it
+  const under = /<button type="button" className="ezw-ar-card"[^\n]*\n(?:(?!\{sealed \?)[\s\S])*?<\/button>\n\s*\{sealed \? \(\n\s*<div className="ezw-ar-seal"/.test(f);
+  const seam = /\n  if \(EZ_WORLDS && v\.groups\) return <EzwAdhkarReader v=\{v\} \/>;\n  const items = v\.items;\n/.test(src);
+  return { ok: !missing.length && text && live && fav && seal && sealCond && under && seam && !!f,
+    why: 'missing=' + missing.join(',') + ' text=' + text + ' live=' + live + ' fav=' + fav + ' seal=' + seal + ' sealCond=' + sealCond + ' under=' + under + ' seam=' + seam };
+}
+// frame 29 and 23: the Forty's text and paragraphs kept as text children, the three links read from the data through
+// ezikFatwaPublicUrl, one audio card keyed by the hadith with the cleaner, the one link opened safely, no literal address;
+// the card: one <audio>, preload none, never autoPlay, crossOrigin only while the file answers it, a failing file played
+// again as before, and play() only on the reader's own press (or its retry after a refused CORS)
+function bArbaeen(src) {
+  const f = fnBody(src, 'EzwArbaeenReader');
+  const keep = /data-ez-keep="1" dir="rtl">\{h\.text\}<\/div>/.test(f) && (f.match(/data-ez-keep="1" dir="rtl">\{p\}<\/p>/g) || []).length === 2;
+  const urls = [['audioUrl', 'ezikFatwaPublicUrl(item.audio.url)'], ['creditUrl', 'ezikFatwaPublicUrl(credit.url)'], ['sourceUrl', 'ezikFatwaPublicUrl(h.source_url)']]
+    .every(([v, from]) => ((f.match(new RegExp('const ' + v + ' = ([^;]+);')) || [])[1] || '').indexOf(from) !== -1);
+  const cardTag = tagAt(f, '<EzwAudioCard ');
+  const card = (f.match(/<EzwAudioCard /g) || []).length === 1 && /key=\{h\.n\} src=\{audioUrl\}/.test(cardTag) && /\bcleaner\b/.test(cardTag);
+  const anchors = [...f.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
+  const links = anchors.length === 1 && /target="_blank"/.test(anchors[0]) && /rel="noopener noreferrer"/.test(anchors[0]) && /href=\{sourceUrl\}/.test(anchors[0]);
+  const lit = !/\b(?:src|href)=["'{`]*(?:https?:)?\/\//.test(f) && !/\.(play|pause)\s*\(/.test(f);
+  const au = fnBody(src, 'EzwAudioCard');
+  const tag = tagAt(au, '<audio ');
+  const audio = (au.match(/<audio /g) || []).length === 1 && /preload="none"/.test(tag) && /src=\{src\}/.test(tag) && !/autoPlay/i.test(au)
+    && /crossOrigin=\{cors \? 'anonymous' : undefined\}/.test(tag) && /onError=\{onError\}/.test(tag)
+    && /if \(cors && cleaner\) \{ dropGraph\(\); setCors\(false\); return; \}/.test(au);
+  const plays = (au.match(/\.play\(\)/g) || []).length === 2 && /const toggle = \(\) => \{/.test(au) && /if \(cors \|\| !wantRef\.current\) return;/.test(au);
+  const credit = [...au.matchAll(/<a\b[^>]*>/g)].every((m) => /target="_blank"/.test(m[0]) && /rel="noopener noreferrer"/.test(m[0]));
+  const seam = /\n  if \(EZ_WORLDS && open && cur\) return <EzwArbaeenReader doc=\{db\} h=\{cur\} i=\{selIdx\} total=\{list\.length\} /.test(src);
+  return { ok: keep && urls && card && links && lit && audio && plays && credit && seam,
+    why: 'keep=' + keep + ' urls=' + urls + ' card=' + card + ' links=' + links + ' lit=' + lit + ' audio=' + audio + ' plays=' + plays + ' credit=' + credit + ' seam=' + seam };
+}
+// frames 22-25: the lesson's own cards, the book's pages and notes kept as text children, the check with its feedback and
+// tally, the finish through the base's markDone and go, the clips through ezikFatwaPublicUrl with the page fallback, the
+// cleaner kept OFF Yahimmak's audio, and nothing paid
+function bYahimmak(src) {
+  const f = fnBody(src, 'EzwYhLesson');
+  const pages = /<p className="ezw-yh-ptext" data-ez-keep="1">\{P\.pages\[p\]\}<\/p>/.test(f) && /\{P\.notes\[p\] \? <span className="ezw-yh-pnote" data-ez-keep="1">\{P\.notes\[p\]\}<\/span> : null\}/.test(f);
+  const cards = /const Card = card \? YH_CARD\[card\.type\] : null;/.test(f) && /<Card key=\{card\.id\} c=\{card\} go=\{go\} \/>/.test(f);
+  const finish = /const approve = \(\) => \{ onDone\(L\.n\); if \(next\) go\.lesson\(next\.n\); else go\.view\('home'\); \};/.test(f);
+  const quiz = /L\.quiz\.map\(/.test(f) && /q\.fb_ok : q\.fb_no/.test(f) && /'yahimmak\.tally'/.test(f);
+  const cardTag = tagAt(f, '<EzwAudioCard ');
+  const audio = /src=\{pub\(clip\.src\)\}/.test(cardTag) && /onBad=\{/.test(cardTag) && !/\bcleaner\b/.test(cardTag) && /ezT\('yahimmak\.audio\.page'\)/.test(f);
+  const paid = /\bIAP\b|purchase|Purchase|\btrial\b|Trial|paywall|entitle|kunuz|Kunuz|treasure/.test(f);
+  const seam = /\n  if \(EZ_WORLDS && state === EZIK_ART_DONE && view === 'lesson' && L\) return <EzwYhLesson key=\{L\.n \+ '-' \+ round\} L=\{L\} P=\{P\} next=\{nextOf\(L\)\} done=\{done\} onDone=\{markDone\} go=\{go\} /.test(src);
+  return { ok: pages && cards && finish && quiz && audio && !paid && seam,
+    why: 'pages=' + pages + ' cards=' + cards + ' finish=' + finish + ' quiz=' + quiz + ' audio=' + audio + ' paid=' + paid + ' seam=' + seam };
+}
+// frame 42: the existing form, wrapped; the base shell itself when the switch is off
+function bFeedback(src) {
+  const f = fnBody(src, 'EzwFbShell');
+  const off = /if \(!EZ_WORLDS\) return <EzShell title=\{title\} onBack=\{onBack\} backLabel=\{backLabel\}>\{children\}<\/EzShell>;/.test(f);
+  const kids = (f.match(/\{children\}/g) || []).length === 2;
+  const seam = (src.match(/<EzwFbShell title=\{ezT\('menu\.feedback'\)\} onBack=\{onBack\} backLabel=\{ezT\('common\.back'\)\}>/g) || []).length === 1 && (src.match(/<\/EzwFbShell>/g) || []).length === 1;
+  return { ok: off && kids && seam, why: 'off=' + off + ' kids=' + kids + ' seam=' + seam };
+}
+// frame 33: the library's question about the page goes through the page's own B5 hook only (no request of its own), and
+// the chat's answer to the mark only fills and focuses the composer -- it sends nothing
+function bAsk(src, html) {
+  const at = html.indexOf('if (EZW_ON) {\n      var ezwTools');
+  const seg = at === -1 ? '' : html.slice(at, html.indexOf("top.classList.add('ezw-rdtop');", at));
+  const hook = /var hook = window\.EzikLibrary && window\.EzikLibrary\.askEzik;/.test(seg) && /hook\(T\('ask_page_q', \{ book: BT\(book\.title\), where: where\.textContent \|\| '' \}\)\)/.test(seg);
+  const quiet = !!seg && !/fetch\(|XMLHttpRequest|\bapi\(|location\.href/.test(seg) && /sessionStorage\.setItem\('ezw_ask_focus_v1', '1'\)/.test(seg);
+  const flag = /if \(sessionStorage\.getItem\('ezik_worlds_v1'\) === '1'\) document\.documentElement\.setAttribute\('data-ez-worlds', ''\);/.test(html);
+  const eff = /\n  useEffect\(\(\) => \{\n    if \(!EZ_WORLDS \|\| prefillScreen !== 'chat'\) return;\n    let mark = null;\n    try \{ mark = window\.sessionStorage\.getItem\('ezw_ask_focus_v1'\); window\.sessionStorage\.removeItem\('ezw_ask_focus_v1'\); \} catch \(e\) \{ mark = null; \}\n    if \(!mark\) return;\n    setInput\(\(x\) => \(\/:\$\/\.test\(x\) \? x \+ ' ' : x\)\);\n    widgetChatFocusRef\.current = true;\n  \}, \[prefillScreen\]\);\n/.test(src);
+  return { ok: hook && quiet && flag && eff, why: 'hook=' + hook + ' quiet=' + quiet + ' flag=' + flag + ' effect=' + eff };
+}
+// ---- B12 (3.7, frame 30): the study-time reminder reaches the shell ----
+// murabbi-shell 1.0.4 rings three kinds (src/scheduler/core.js TYPES: adhan, daily, adhkar) and drops any other as
+// unknownType; a tapped item opens one of the page's widget routes. So the study-time items are daily items routed to
+// arbaeen or yahimmak, and the wird's own tier carries them, only where the switch exists and is lit.
+const SHELL_TYPES = ['adhan', 'daily', 'adhkar'];
+function bWakt(src) {
+  const f = fnBody(src, 'ezwWaktSchedItems');
+  const type = (f.match(/type: '([a-z]+)'/) || [])[1] || '';
+  const routes = (src.match(/const EZIK_WIDGET_ROUTES = \[([\s\S]*?)\];/) || [])[1] || '';
+  const route = /route: p\.last && p\.last\.route === 'arbaeen' \? 'arbaeen' : 'yahimmak'/.test(f) && /'arbaeen'/.test(routes) && /'yahimmak'/.test(routes);
+  const own = fnBody(src, 'ezikWirdOwnItems');
+  const feed = /\n  if \(typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS\) return items\.concat\(ezwWaktSchedItems\(now\)\);\n  return items;\n\}\n?$/.test(own);
+  const off = /if \(!w\.on\) return \[\];/.test(f);
+  return { ok: SHELL_TYPES.indexOf(type) !== -1 && route && feed && off, why: 'type=' + type + ' route=' + route + ' feed=' + feed + ' off=' + off };
 }
 function keysOf(src) {
   const block = blockOf(src);
@@ -196,6 +307,13 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
 { const r = bCss(CSS, GEN); ok('B8 the worlds sheet is scoped (logo marks excepted) and generated into ez110.css', r.ok, r.why); }
 { const r = bTour(SRC); ok('B9 the tour is seven steps in order', r.ok, r.why); }
 { const r = bBack(SRC); ok('B10 the way back: the mushaf returns to its opener (addendum 1), a world root on the chat\'s entry gets its own (3.1), both answer as the base with the switch off', r.ok, r.why); }
+{ const r = bWakt(SRC); ok('B12 the study-time reminder reaches the shell: a kind murabbi-shell rings (daily), a route the page opens, carried by the wird\'s own tier only while lit', r.ok, r.why); }
+const LIBHTML = read('library.html');
+{ const r = bAdhkar(SRC); ok('B11 frames 12-13: the adhkar reader keeps every handler, the dhikr as text, the live regions, and item 99\'s closing block (the verse and its reference, nothing third)', r.ok, r.why); }
+{ const r = bArbaeen(SRC); ok('B11 frames 29, 23: the Forty keeps its text, links and rules; one audio card, preload none, no autoplay, the cleaner only while CORS answers', r.ok, r.why); }
+{ const r = bYahimmak(SRC); ok('B11 frames 22-25: the lesson keeps its cards, pages, notes, check and finish; the cleaner stays off its audio; nothing paid', r.ok, r.why); }
+{ const r = bFeedback(SRC); ok('B11 frame 42: the feedback form is wrapped, and the wrapper is the base shell with the switch off', r.ok, r.why); }
+{ const r = bAsk(SRC, LIBHTML); ok('B11 frame 33: the page question goes through the B5 hook only, and the chat only fills and focuses the composer', r.ok, r.why); }
 
 console.log('\n=== worlds-bar: THE GUARD BITES (mutants) ===');
 const mut = (from, to) => { if (SRC.indexOf(from) === -1) return null; return SRC.replace(from, to); };
@@ -214,6 +332,22 @@ const mut = (from, to) => { if (SRC.indexOf(from) === -1) return null; return SR
   ok('M7 a tour step dropped -> B9 fails', !bTour(SRC.replace("  { id: 'wInfo',", "  { idx: 'wInfo',")).ok);
   ok('M8 the opener read before the switch -> B10 fails', !bBack(SRC.replace('return EZ_WORLDS && EZW_OPENER && EZW_OPENER.screen === cur', 'return EZW_OPENER && EZW_OPENER.screen === cur')).ok);
   ok('M9 a world root left on the chat\'s entry -> B10 fails', !bBack(SRC.replace('if (viaPop) { if (!ezwRootEntryNeeded(dest)) backNavRef.current = true; }', 'if (viaPop) backNavRef.current = true;')).ok);
+  const m10 = mut('<span className="ezw-ar-seal-ref">{A3G_SEAL_REF}</span>', '<span className="ezw-ar-seal-ref">{A3G_SEAL_REF}</span><button type="button" onClick={v.onBack}>x</button>');
+  ok('M10 a third thing in the adhkar closing block -> B11 fails', !!m10 && !bAdhkar(m10).ok);
+  const m15 = mut("out.push({ id: 'ezw-wakt:' + t, type: 'daily',", "out.push({ id: 'ezw-wakt:' + t, type: 'wird',");
+  ok('M15 the study time sent as a kind the shell drops (wird) -> B12 fails', !!m15 && !bWakt(m15).ok);
+  const m16 = mut('  if (typeof EZ_WORLDS !== \'undefined\' && EZ_WORLDS) return items.concat(ezwWaktSchedItems(now));\n', '');
+  ok('M16 the study-time feed left out of the scheduler -> B12 fails', !!m16 && !bWakt(m16).ok);
+  const m10b = SRC.replace('              </button>\n              {sealed ? (', '              </button>\n              {false ? (');
+  ok('M10b the last card dropped from the closing -> B11 fails', m10b !== SRC && !bAdhkar(m10b).ok);
+  const m11 = mut('<audio ref={ref} key={cors ? \'c\' : \'p\'} preload="none"', '<audio ref={ref} key={cors ? \'c\' : \'p\'} autoPlay preload="none"');
+  ok('M11 the audio card plays by itself -> B11 fails', !!m11 && !bArbaeen(m11).ok);
+  const m12 = mut('<p className="ezw-yh-ptext" data-ez-keep="1">{P.pages[p]}</p>', '<p className="ezw-yh-ptext">{P.pages[p]}</p>');
+  ok('M12 a book page of the lesson opened to translation -> B11 fails', !!m12 && !bYahimmak(m12).ok);
+  const m13 = mut('<EzwAudioCard key={clip.src} src={pub(clip.src)}', '<EzwAudioCard key={clip.src} cleaner src={pub(clip.src)}');
+  ok('M13 the voice cleaner put on Yahimmak\'s audio -> B11 fails', !!m13 && !bYahimmak(m13).ok);
+  const m14 = mut("    widgetChatFocusRef.current = true;\n  }, [prefillScreen]);", "    widgetChatFocusRef.current = true;\n    setTimeout(() => { const b = document.querySelector('[data-ezik-send]'); if (b) b.click(); }, 0);\n  }, [prefillScreen]);");
+  ok('M14 the page question sent by itself -> B11 fails', !!m14 && !bAsk(m14, LIBHTML).ok);
 }
 console.log('\nworlds-bar: PASS=' + pass + ' FAIL=' + fail);
 process.exit(fail ? 1 : 0);

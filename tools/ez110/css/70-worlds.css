@@ -35,8 +35,8 @@ html[data-ez-worlds] .ezw-ic { flex-shrink: 0; display: block; }
 html[data-ez-worlds][dir="rtl"] .ezw-dir { transform: scaleX(-1); }
 
 /* ---- the 44 x 44 finger area for every small control of the worlds (the painted shape is not touched) ---- */
-html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal) { position: relative; }
-html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal)::before {
+html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal, .ezw-au-rate, .ezw-au-credit) { position: relative; }
+html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal, .ezw-au-rate, .ezw-au-credit)::before {
   content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: 100%; height: 100%; min-width: 44px; min-height: 44px;
 }
@@ -650,6 +650,237 @@ html[data-ez-worlds] .ezw-seal {
   font: 800 13px/1.35 var(--ezw-font); text-align: center; transform: rotate(-12deg);
 }
 
+/* ==== ADDENDUM 2: the frames the first pass cut (12, 13, 22-25, 29, 23, 42) ==== */
+/* the light sky the reading frames stand on, and its night */
+html[data-ez-worlds] :is(.ezw-ar, .ezw-yh, .ezw-arb) {
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh; box-sizing: border-box; overflow: hidden;
+  background: linear-gradient(180deg, #E8F0FD 0%, #F4F8FF 36%, #FFFFFF 100%); color: var(--ezw-ink); font-family: var(--ezw-font);
+}
+/* frames 22-29 draw the lesson and the Forty on a near-white ground (the adhkar reader keeps the sky of frames 12-13) */
+html[data-ez-worlds] :is(.ezw-yh, .ezw-arb) { background: linear-gradient(180deg, #F6F9FE 0%, #FFFFFF 42%); }
+html[data-ez-worlds][data-theme="dark"] :is(.ezw-ar, .ezw-yh, .ezw-arb) { background: linear-gradient(180deg, #0E1A33 0%, #0A1020 55%, #0A1020 100%); }
+
+/* ---- the adhkar reader (frames 12, 13) ---- */
+html[data-ez-worlds] .ezw-ar-head {
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  padding: calc(10px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) calc(16px + var(--ez-safe-r, 0px)) 8px calc(16px + var(--ez-safe-l, 0px));
+}
+html[data-ez-worlds] .ezw-ar-head .ezw-softbtn { background: var(--ezw-surface); box-shadow: var(--ezw-shadow); }
+html[data-ez-worlds] .ezw-ar-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+html[data-ez-worlds] .ezw-ar-sec { font: 600 12px/1.3 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-ar-title { font: 800 19px/1.35 var(--ezw-font); color: var(--ezw-ink); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-ar-pos { min-width: 44px; text-align: end; font: 800 14px/1 var(--ezw-num); color: var(--ezw-muted); white-space: nowrap; }
+html[data-ez-worlds] .ezw-ar-bar { flex-shrink: 0; height: 5px; margin: 4px 20px 0; border-radius: 3px; background: var(--ezw-ice); overflow: hidden; }
+html[data-ez-worlds] .ezw-ar-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--ezw-blue); transition: width .3s ease; }
+html[data-ez-worlds] .ezw-ar-body {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px 18px 18px;
+}
+/* a scroll body's children keep their own height: the card's min-height would otherwise let the column squeeze a long
+   dhikr (the three Quls) below its text, and the text would run over the ring */
+html[data-ez-worlds] :is(.ezw-ar-body, .ezw-yh-scroll) > * { flex-shrink: 0; }
+html[data-ez-worlds] .ezw-ar-empty { padding: 40px 0; color: var(--ezw-muted); font: 600 15px/1.5 var(--ezw-font); }
+html[data-ez-worlds] .ezw-ar-card {
+  width: 100%; max-width: 640px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  min-height: 200px; padding: 22px 18px 20px; border: 1px solid var(--ezw-line); border-radius: 20px; background: var(--ezw-surface);
+  box-shadow: var(--ezw-shadow); color: var(--ezw-ink); cursor: pointer; font: inherit; text-align: center;
+}
+html[data-ez-worlds] .ezw-ar-text { display: block; width: 100%; font: 400 20.5px/2.05 var(--ezw-hadith); color: var(--ezw-ink); white-space: pre-line; overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-ar-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+html[data-ez-worlds] .ezw-ar-rep { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 999px; background: #FFF3D6; color: var(--ezw-goldink); font: 800 13px/1.2 var(--ezw-font); }
+html[data-ez-worlds][data-theme="dark"] .ezw-ar-rep { background: #3A2E12; }
+html[data-ez-worlds] .ezw-ar-src { font: 600 13px/1.4 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-ar-ring { display: inline-flex; padding: 4px; border: 0; border-radius: 50%; background: transparent; color: var(--ezw-ink); cursor: pointer; }
+html[data-ez-worlds] .ezw-ar-ring .ezw-ring-bg { stroke: var(--ezw-ice); }
+html[data-ez-worlds] .ezw-ar-ring .ezw-ring-fg { stroke: var(--ezw-blue); }
+html[data-ez-worlds] .ezw-ar-ring .ezw-ring-in { flex-direction: column; gap: 2px; }
+html[data-ez-worlds] .ezw-ar-num { font: 800 46px/1.05 var(--ezw-num); color: var(--ezw-ink); }
+html[data-ez-worlds] .ezw-ar-left { font: 700 13.5px/1.3 var(--ezw-font); color: var(--ezw-muted); white-space: nowrap; }
+html[data-ez-worlds] .ezw-ar-ring.is-full .ezw-ar-num { color: var(--ezw-green); animation: ezw-done 0.9s ease both; }
+@keyframes ezw-done { 0% { transform: scale(.7); opacity: .2; } 55% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+html[data-ez-worlds] .ezw-ar-hint { margin: 0; max-width: 34em; text-align: center; font: 600 13.5px/1.6 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-ar-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+html[data-ez-worlds] .ezw-ar-done-t { display: inline-flex; align-items: center; gap: 6px; color: var(--ezw-green); font: 800 14px/1.3 var(--ezw-font); }
+html[data-ez-worlds] .ezw-ar-note { min-height: 1px; text-align: center; font: 600 13px/1.5 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-ar-seal {
+  position: relative; isolation: isolate; width: 100%; max-width: 640px; box-sizing: border-box; display: flex; flex-direction: column;
+  align-items: center; gap: 14px; margin: auto 0; padding: 44px 14px;
+}
+html[data-ez-worlds] .ezw-ar-seal::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 42%; width: 300px; height: 300px; max-width: 90vw; transform: translate(-50%, -50%);
+  border-radius: 50%; background: radial-gradient(circle, rgba(246, 212, 122, .55) 0%, rgba(246, 212, 122, .18) 45%, rgba(246, 212, 122, 0) 70%);
+}
+html[data-ez-worlds] .ezw-ar-seal-text { font: 400 30px/2 var(--ezw-hadith); color: var(--ezw-ink); text-align: center; }
+html[data-ez-worlds] .ezw-ar-seal-ref { font: 700 14px/1.4 var(--ezw-font); color: var(--ezw-muted); text-align: center; }
+html[data-ez-worlds] .ezw-ar-dock {
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 8px 16px calc(10px + var(--ez-safe-b, env(safe-area-inset-bottom, 0px)));
+}
+html[data-ez-worlds] .ezw-ar-dock > button {
+  width: 48px; height: 48px; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ezw-surface); color: var(--ezw-ink); box-shadow: var(--ezw-shadow); cursor: pointer;
+}
+html[data-ez-worlds] .ezw-ar-dock > button.is-on { color: #D0436F; }
+html[data-ez-worlds] .ezw-ar-dock > button:disabled { opacity: .4; cursor: default; }
+
+/* ---- one audio card (frames 22-25, 29) and the voice cleaner (frame 23) ---- */
+html[data-ez-worlds] .ezw-au { display: flex; flex-direction: column; gap: 8px; }
+html[data-ez-worlds] .ezw-au-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 20px; }
+html[data-ez-worlds] .ezw-au-play {
+  width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: #2454D7; color: #FFFFFF; box-shadow: 0 8px 18px rgba(36, 84, 215, .35); cursor: pointer;
+}
+html[data-ez-worlds] .ezw-au-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+html[data-ez-worlds] .ezw-au-title { font: 800 14.5px/1.4 var(--ezw-font); color: var(--ezw-ink); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-au-sub { font: 600 12.5px/1.4 var(--ezw-font); color: var(--ezw-muted); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-au-wave { display: flex; align-items: center; gap: 3px; height: 22px; overflow: hidden; }
+html[data-ez-worlds] .ezw-au-wave > span { flex: 0 0 3px; border-radius: 2px; background: #BCC9DE; }
+html[data-ez-worlds] .ezw-au-wave > span.is-lit { background: #2454D7; }
+html[data-ez-worlds][data-theme="dark"] .ezw-au-wave > span { background: #33456A; }
+html[data-ez-worlds][data-theme="dark"] .ezw-au-wave > span.is-lit { background: #8DB0FF; }
+html[data-ez-worlds] .ezw-au-rate {
+  flex-shrink: 0; min-width: 46px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--ezw-soft);
+  color: var(--ezw-ink); font: 800 13px/1 var(--ezw-num); cursor: pointer;
+}
+html[data-ez-worlds] .ezw-au-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 8px; }
+html[data-ez-worlds] .ezw-au-time { font: 700 12.5px/1 var(--ezw-num); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-au-voice { display: inline-flex; align-items: center; gap: 10px; }
+html[data-ez-worlds] .ezw-au-voice .ezw-switch { width: 40px; height: 24px; }
+html[data-ez-worlds] .ezw-au-voice .ezw-switch > span { top: 3px; width: 18px; height: 18px; }
+html[data-ez-worlds] .ezw-au-voice .ezw-switch.is-on > span { inset-inline-start: 19px; }
+html[data-ez-worlds] .ezw-au-vlabel { font: 700 13.5px/1.3 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-au-hint {
+  align-self: flex-end; max-width: 100%; box-sizing: border-box; padding: 9px 14px; border-radius: 14px;
+  background: #0B2455; color: #FFFFFF; font: 700 13px/1.45 var(--ezw-font);
+}
+html[data-ez-worlds][data-theme="dark"] .ezw-au-hint { background: #E7EEFB; color: #0B2455; }
+html[data-ez-worlds] .ezw-au-credit { align-self: flex-start; padding: 0 8px; font: 600 12.5px/1.6 var(--ezw-font); color: var(--ezw-blue); text-decoration: none; overflow-wrap: anywhere; }
+
+/* ---- the Yahimmak lesson (frames 22, 24, 25) and the Forty (frame 29) ---- */
+html[data-ez-worlds] .ezw-yh-head {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  padding: calc(10px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) calc(16px + var(--ez-safe-r, 0px)) 10px calc(16px + var(--ez-safe-l, 0px));
+}
+html[data-ez-worlds] .ezw-yh-head .ezw-softbtn { box-shadow: var(--ezw-shadow); }
+html[data-ez-worlds] .ezw-yh-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+html[data-ez-worlds] .ezw-yh-t { font: 800 20px/1.3 var(--ezw-font); color: var(--ezw-ink); }
+html[data-ez-worlds] .ezw-yh-sub { font: 600 12px/1.45 var(--ezw-font); color: var(--ezw-muted); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 16px; padding: 4px 16px calc(24px + var(--ez-safe-b, env(safe-area-inset-bottom, 0px)));
+}
+html[data-ez-worlds] .ezw-yh-stations { display: flex; gap: 8px; overflow-x: auto; flex-shrink: 0; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+html[data-ez-worlds] .ezw-yh-stations::-webkit-scrollbar { display: none; }
+html[data-ez-worlds] .ezw-yh-stations > .ezw-tabbtn { flex: 0 0 auto; border-radius: 12px; min-height: 32px; padding: 0 13px; font-size: 13.5px; }
+html[data-ez-worlds] .ezw-yh-h1 { margin: 0; font: 800 18.5px/1.45 var(--ezw-font); color: var(--ezw-ink); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-h2 { margin: 0; font: 800 16px/1.45 var(--ezw-font); color: var(--ezw-ink); }
+html[data-ez-worlds] .ezw-yh-hero {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px 14px; border-radius: 24px;
+  background: linear-gradient(180deg, #EAF1FD 0%, #F5F8FE 100%); border: 1px solid var(--ezw-line);
+}
+html[data-ez-worlds][data-theme="dark"] .ezw-yh-hero { background: linear-gradient(180deg, #16223A 0%, #121A2C 100%); }
+html[data-ez-worlds] .ezw-yh-steps { display: flex; gap: 5px; }
+html[data-ez-worlds] .ezw-yh-steps > span { flex: 1; height: 4px; border-radius: 2px; background: var(--ezw-ice); }
+html[data-ez-worlds] .ezw-yh-steps > span.is-done { background: #9DB7EE; }
+html[data-ez-worlds] .ezw-yh-steps > span.is-on { background: var(--ezw-blue); }
+html[data-ez-worlds] .ezw-yh-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html[data-ez-worlds] .ezw-yh-nav .ezw-chipbtn:disabled { opacity: .45; cursor: default; }
+html[data-ez-worlds] .ezw-yh-stepof { font: 700 13px/1.3 var(--ezw-num); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-yh-audio { display: flex; flex-direction: column; gap: 10px; }
+html[data-ez-worlds] .ezw-yh-clips { display: flex; flex-direction: column; gap: 6px; }
+html[data-ez-worlds] .ezw-yh-clip {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--ezw-line); border-radius: 14px;
+  background: var(--ezw-surface); color: var(--ezw-ink); font: 600 13.5px/1.4 var(--ezw-font); text-align: start; cursor: pointer;
+}
+html[data-ez-worlds] .ezw-yh-clip.is-on { border-color: var(--ezw-blue); color: var(--ezw-blue); background: var(--ezw-soft); }
+html[data-ez-worlds] .ezw-yh-clip-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-clip-d { flex-shrink: 0; font: 700 12px/1 var(--ezw-num); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-seg.is-wide { display: flex; width: 100%; box-sizing: border-box; padding: 3px; border-radius: 15px; flex-shrink: 0; }
+html[data-ez-worlds] .ezw-seg.is-wide > .ezw-seg-b { flex: 1 1 0; min-width: 0; min-height: 34px; border-radius: 12px; font-size: 14px; }
+html[data-ez-worlds] .ezw-yh-panel { display: flex; flex-direction: column; gap: 10px; }
+html[data-ez-worlds] .ezw-yh-ref { font: 600 12.5px/1.5 var(--ezw-font); color: var(--ezw-muted); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-page { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+html[data-ez-worlds] .ezw-yh-ptext { margin: 0; width: 100%; font: 600 16.5px/1.95 var(--ezw-font); color: var(--ezw-ink); white-space: pre-line; overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-pnote { font: 500 12.5px/1.5 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-yh-pchip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: #FFF3D6; color: var(--ezw-goldink); font: 800 12.5px/1 var(--ezw-num); white-space: nowrap; }
+html[data-ez-worlds][data-theme="dark"] .ezw-yh-pchip { background: #3A2E12; }
+html[data-ez-worlds] .ezw-yh-sum { margin: 0; font: 700 15px/1.85 var(--ezw-font); color: var(--ezw-ink); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-sum > b { color: var(--ezw-blue); }
+html[data-ez-worlds] .ezw-yh-quiz { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 16px; border-radius: 20px; }
+html[data-ez-worlds] .ezw-yh-kick { display: inline-flex; align-items: center; gap: 8px; color: var(--ezw-blue); font: 800 14.5px/1.3 var(--ezw-font); }
+html[data-ez-worlds] .ezw-yh-q { display: flex; flex-direction: column; gap: 10px; }
+html[data-ez-worlds] .ezw-yh-qt { margin: 0; font: 800 15px/1.6 var(--ezw-font); color: var(--ezw-ink); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-yh-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html[data-ez-worlds] .ezw-yh-opt {
+  min-height: 40px; border: 0; border-radius: 13px; background: var(--ezw-soft); color: var(--ezw-ink);
+  font: 800 14.5px/1.2 var(--ezw-font); cursor: pointer;
+}
+html[data-ez-worlds] .ezw-yh-opt:disabled { cursor: default; opacity: 1; }
+html[data-ez-worlds] .ezw-yh-opt.is-right { background: var(--ezw-green); color: #FFFFFF; }
+html[data-ez-worlds] .ezw-yh-opt.is-wrong { background: #F7DCDC; color: #8E2A2A; }
+html[data-ez-worlds] .ezw-yh-fb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 700 14px/1.6 var(--ezw-font); }
+html[data-ez-worlds] .ezw-yh-fb.is-ok { color: var(--ezw-green); }
+html[data-ez-worlds] .ezw-yh-fb.is-no { color: #9A3A3A; }
+html[data-ez-worlds][data-theme="dark"] .ezw-yh-fb.is-no { color: #F2A5A5; }
+html[data-ez-worlds] .ezw-yh-tally { font: 800 14px/1.4 var(--ezw-num); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-yh-approve {
+  flex-shrink: 0; min-height: 48px; padding: 8px 18px; border: 0; border-radius: 16px; background: #2454D7; color: #FFFFFF;
+  font: 800 16px/1.35 var(--ezw-font); box-shadow: 0 10px 22px rgba(36, 84, 215, .30); cursor: pointer;
+}
+html[data-ez-worlds] .ezw-arb-titlerow { display: flex; align-items: baseline; gap: 10px; }
+html[data-ez-worlds] .ezw-arb-titlerow > .ezw-yh-h1 { flex: 1; min-width: 0; }
+html[data-ez-worlds] .ezw-arb-pos { flex-shrink: 0; font: 800 13px/1 var(--ezw-num); color: var(--ezw-muted); white-space: nowrap; }
+html[data-ez-worlds] .ezw-arb-panel { display: flex; flex-direction: column; gap: 10px; }
+html[data-ez-worlds] .ezw-arb-text { font-family: var(--ezw-hadith); line-height: 2.1; color: var(--ezw-ink); white-space: pre-line; overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-arb-attr { font: 600 12.5px/1.6 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-arb-h2 { margin: 0; font: 800 16px/1.45 var(--ezw-font); color: var(--ezw-ink); }
+html[data-ez-worlds] .ezw-arb-para { margin: 0; font-family: var(--ezw-hadith); line-height: 2; color: var(--ezw-ink); overflow-wrap: anywhere; }
+html[data-ez-worlds] .ezw-arb-wait { margin: 0; font: 600 14px/1.6 var(--ezw-font); color: var(--ezw-muted); }
+html[data-ez-worlds] .ezw-arb-src { padding: 0; }
+html[data-ez-worlds] .ezw-arb-moves { display: flex; justify-content: space-between; gap: 10px; }
+html[data-ez-worlds] .ezw-arb-moves > .ezw-chipbtn { flex: 1; min-height: 46px; }
+html[data-ez-worlds] .ezw-arb-moves > .ezw-chipbtn:disabled { opacity: .45; cursor: default; }
+
+/* ---- the feedback sheet (frame 42): the existing form, drawn as a sheet over the dimmed page ---- */
+html[data-ez-worlds] .ezw-fbwrap {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100vh; height: 100dvh; box-sizing: border-box;
+  background: linear-gradient(180deg, #2B4FA8 0%, #6F8CCB 100%); font-family: var(--ezw-font);
+}
+html[data-ez-worlds] .ezw-fbdim { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(11, 36, 85, .30); cursor: pointer; }
+html[data-ez-worlds] .ezw-fbsheet {
+  position: relative; box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; max-height: 92vh; max-height: 92dvh;
+  overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(18px + var(--ez-safe-b, env(safe-area-inset-bottom, 0px)));
+  border-radius: 28px 28px 0 0; background: var(--ezw-surface); color: var(--ezw-ink); box-shadow: 0 -12px 30px rgba(11, 36, 85, .22);
+}
+html[data-ez-worlds] .ezw-fbtop { display: flex; align-items: center; gap: 10px; }
+html[data-ez-worlds] .ezw-fbtop > .ezw-sheet-t { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
+html[data-ez-worlds] .ezw-fbbody { display: flex; flex-direction: column; gap: 14px; padding-top: 10px; }
+html[data-ez-worlds] .ezw-fbbody .ezsh-group { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+html[data-ez-worlds] .ezw-fbbody .ezsh-group > .adhkar3 { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; gap: 8px !important; }
+html[data-ez-worlds] .ezw-fbbody .ezsh-group > .adhkar3 > div:first-child > span[aria-hidden="true"] { display: none !important; }
+html[data-ez-worlds] .ezw-fbbody .ezsh-group > .adhkar3 > div:first-child > div { margin-bottom: 0 !important; font: 700 14px/1.4 var(--ezw-font) !important; color: var(--ezw-muted) !important; }
+html[data-ez-worlds] .ezw-fbbody button[aria-pressed] {
+  min-height: 34px !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important;
+  background: var(--ezw-soft) !important; color: var(--ezw-ink) !important; font: 700 14px/1.2 var(--ezw-font) !important;
+}
+html[data-ez-worlds] .ezw-fbbody button[aria-pressed="true"] { background: #2454D7 !important; color: #FFFFFF !important; }
+/* the pills keep the frame's 34 px paint; the finger area is 44 px, as every small control of the worlds */
+html[data-ez-worlds] .ezw-fbbody button[aria-pressed] { position: relative !important; }
+html[data-ez-worlds] .ezw-fbbody button[aria-pressed]::before {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 100%; height: 100%; min-width: 44px; min-height: 44px;
+}
+html[data-ez-worlds] .ezw-fbbody :is(textarea, input[type="text"]) {
+  border-radius: 18px !important; border: 1.5px solid var(--ezw-line) !important; background: var(--ezw-surface) !important; color: var(--ezw-ink) !important;
+  font-family: var(--ezw-font) !important;
+}
+html[data-ez-worlds] .ezw-fbbody textarea { height: 112px !important; min-height: 88px !important; }
+html[data-ez-worlds] .ezw-fbbody section.ezsh-group:nth-of-type(4) > .adhkar3 > div:first-child { display: none !important; }
+html[data-ez-worlds] .ezw-fbbody section.ezsh-group:nth-of-type(4) > .adhkar3 > div > button:first-child {
+  flex: 1 1 100% !important; min-height: 46px !important; border: 0 !important; border-radius: 16px !important; background: #2454D7 !important;
+  color: #FFFFFF !important; font: 800 16px/1.2 var(--ezw-font) !important;
+}
+
 /* ---- wide screens (order 4.5): from 900 px the app's desktop frame -- the worlds bounded and centred ---- */
 @media (min-width: 900px) {
   html[data-ez-worlds] .ezw-scroll > * { max-width: 880px; margin-inline: auto; width: 100%; box-sizing: border-box; }
@@ -661,6 +892,6 @@ html[data-ez-worlds] .ezw-seal {
 
 /* ---- motion stops when the reader asked for less (order 4.3) ---- */
 @media (prefers-reduced-motion: reduce) {
-  html[data-ez-worlds] :is(.ezw-pearl-ring, .ezw-star, .ezw-cloud) { animation: none !important; }
-  html[data-ez-worlds] :is(.ezc-rail, .ezw-ring-fg, .ezw-switch > span) { transition: none !important; }
+  html[data-ez-worlds] :is(.ezw-pearl-ring, .ezw-star, .ezw-cloud, .ezw-ar-num) { animation: none !important; }
+  html[data-ez-worlds] :is(.ezc-rail, .ezw-ring-fg, .ezw-switch > span, .ezw-ar-bar > span) { transition: none !important; }
 }

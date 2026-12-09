@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#2455E8">
 <title>المكتبة</title>
 <script>/* UI-LIB 43-1: the store app's shell pads the top edge itself */ if (window.ReactNativeWebView) document.documentElement.setAttribute('data-ez-store-app', '1');</script>
+<script>/* ORDER WORLDS: Ezik's new look, when Ezik set it in this tab */ try { if (sessionStorage.getItem('ezik_worlds_v1') === '1') document.documentElement.setAttribute('data-ez-worlds', ''); } catch (e) {}</script>
 <style>
 /* D44: October menu palette and quiet flat surfaces. Reader modes and behavior retained. */
 :root{
@@ -182,6 +183,51 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
 .modal .box{background:var(--vt-surface);border-radius:var(--vt-radius);padding:16px;width:min(100%,460px)}
 .modal textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--vt-line);background:var(--vt-page);padding:10px;font-size:16px;line-height:1.7}
 .toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--vt-ink);color:var(--vt-page);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px}
+/* ==== ORDER WORLDS (addendum 2: frames 33, 34). Ezik's new look, lit only when Ezik set it in this tab
+   (html[data-ez-worlds]). The reader's modes, pages, positions, bookmarks, search, copy, sizes and two-page view are unchanged. ==== */
+html[data-ez-worlds]{--ezw-blue:#2454D7;--ezw-ink:#0B2455;--ezw-card:0 6px 18px rgba(18,38,90,.08)}
+html[data-ez-worlds]:not([data-mode="night"]):not([data-mode="sepia"]){--vt-page:#F6F8FD;--vt-line:#E2E9F5;--vt-surface2:#EDF2FD;--vt-accent:#2454D7;--vt-accent-ink:#2454D7}
+html[data-ez-worlds] .top{background:transparent;border-bottom:0;gap:10px}
+html[data-ez-worlds] .top h1{font-weight:800}
+html[data-ez-worlds] .top h1[data-sub]{display:block;overflow:visible}
+html[data-ez-worlds] .top h1[data-sub]::after{content:attr(data-sub);display:block;margin-top:2px;font-size:13px;font-weight:600;line-height:1.45;color:var(--vt-muted)}
+html[data-ez-worlds] .ibtn{border-radius:999px}
+html[data-ez-worlds] .top > .ibtn:first-child{width:44px;min-width:44px;padding:0;border-radius:50%;background:var(--vt-surface);color:var(--vt-ink);box-shadow:var(--ezw-card);font-size:20px}
+html[data-ez-worlds] .cat{background:var(--vt-surface);border-color:var(--vt-line);box-shadow:var(--ezw-card)}
+html[data-ez-worlds] .cont{box-shadow:var(--ezw-card)}
+/* frame 34: a section's books under its coloured hero */
+html[data-ez-worlds] .top.ezw-hero{flex-wrap:wrap;row-gap:12px;min-height:0;padding:12px 18px 24px;padding-top:max(12px,env(safe-area-inset-top));border-radius:0 0 28px 28px;color:#FFFFFF;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='.17' stroke-width='1.3'%3E%3Crect x='13' y='13' width='14' height='14'/%3E%3Crect x='13' y='13' width='14' height='14' transform='rotate(45 20 20)'/%3E%3C/g%3E%3C/svg%3E") 0 0/40px 40px repeat,linear-gradient(135deg,#5A3EC8 0%,#4049D6 55%,#2454D7 100%)}
+html[data-ez-store-app][data-ez-worlds] .top.ezw-hero{padding-top:12px}
+html[data-ez-worlds] .top.ezw-hero > .ibtn{background:rgba(255,255,255,.18);color:#FFFFFF;box-shadow:none}
+html[data-ez-worlds] .top.ezw-hero > .ibtn:last-child{margin-inline-start:auto;padding:0 16px}
+html[data-ez-worlds] .top.ezw-hero h1{order:3;flex:1 1 100%;display:block;overflow:visible;font-size:24px;line-height:1.35;color:#FFFFFF}
+html[data-ez-worlds] .top.ezw-hero h1[data-sub]::after{font-size:13px;color:rgba(255,255,255,.84)}
+html[data-ez-worlds] .tools{background:transparent;border-bottom:0;padding:14px 16px 6px}
+html[data-ez-worlds] .tools input,html[data-ez-worlds] .tools select{border-radius:999px;border-color:var(--vt-line);background:var(--vt-surface)}
+html[data-ez-worlds] .tools input{padding:0 16px}
+html[data-ez-worlds] .vlist .item{right:14px;left:14px;width:auto;box-sizing:border-box;height:56px;margin-top:4px;padding-block:8px;padding-inline:60px 40px;border:1px solid var(--vt-line);border-radius:18px;background:var(--vt-surface);box-shadow:var(--ezw-card)}
+html[data-ez-worlds] .vlist .item b{font-family:var(--ez-ui-font);font-weight:800;font-size:15.5px;line-height:1.35;color:var(--vt-ink)}
+html[data-ez-worlds] .vlist .item span{font-size:12.5px;line-height:1.45}
+html[data-ez-worlds] .vlist .item[data-sp]::before{content:"";position:absolute;inset-inline-start:12px;top:7px;bottom:7px;width:30px;border-radius:5px;background:var(--sp,#2F6DB5);box-shadow:inset -4px 0 0 rgba(255,255,255,.2)}
+html[data-ez-worlds] .vlist .item[data-sp]::after{content:"";position:absolute;inset-inline-end:18px;top:50%;width:8px;height:8px;margin-top:-5px;border-bottom:2px solid var(--vt-muted);border-inline-end:2px solid var(--vt-muted);transform:rotate(45deg)}
+html[dir="ltr"][data-ez-worlds] .vlist .item[data-sp]::after{transform:rotate(-45deg)}
+html[data-ez-worlds] .item[data-sp="0"]{--sp:#1F5F7A}html[data-ez-worlds] .item[data-sp="1"]{--sp:#5B44C6}html[data-ez-worlds] .item[data-sp="2"]{--sp:#2E7D57}
+html[data-ez-worlds] .item[data-sp="3"]{--sp:#B4473C}html[data-ez-worlds] .item[data-sp="4"]{--sp:#C77A17}html[data-ez-worlds] .item[data-sp="5"]{--sp:#2F6DB5}
+/* frame 33: the reader on its paper, the title and the author over it, the controls in one scrolling row */
+html[data-ez-worlds]:not([data-mode="night"]):not([data-mode="sepia"]) .rd{background:#F3EEE2}
+html[data-ez-worlds] .top.ezw-rdtop{flex-wrap:wrap;row-gap:8px;padding-bottom:6px}
+html[data-ez-worlds] .top.ezw-rdtop h1{font-size:19px}
+html[data-ez-worlds] .top.ezw-rdtop h1[data-sub]::after{font-size:12.5px}
+html[data-ez-worlds] .ezw-rdtools{order:3;flex:1 1 100%;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
+html[data-ez-worlds] .ezw-rdtools::-webkit-scrollbar{display:none}
+html[data-ez-worlds] .ezw-rdtools .ibtn{flex:none;height:38px;min-width:38px;padding:0 13px;font-size:13.5px;background:var(--vt-surface);box-shadow:var(--ezw-card)}
+html[data-ez-worlds] .ezw-rdtools .ibtn[aria-pressed="true"]{background:var(--vt-accent);color:var(--vt-on-accent)}
+html[data-ez-worlds] .ezw-rdtools .ezw-ask{background:var(--ezw-blue);color:#FFFFFF;font-weight:700}
+html[data-ez-worlds][data-mode="night"] .ezw-rdtools .ezw-ask{background:#9BBEFF;color:#14213C}
+html[data-ez-worlds] .rd-view{margin:4px 12px 0;border-radius:22px;background:var(--vt-surface);box-shadow:0 10px 26px rgba(60,44,10,.10)}
+html[data-ez-worlds]:not([data-mode="night"]):not([data-mode="sepia"]) .rd-view{background:#FFFCF3}
+html[data-ez-worlds] .rd-bar{background:transparent;border-top:0}
+html[data-ez-worlds] .selbar{top:calc(118px + env(safe-area-inset-top))}
 </style>
 <script src="/usage.js"></script>
 <link rel="icon" type="image/png" href="/icon-192.png"><!-- SECTIONS FIX 13-2 / 22-1: the page names its icon, so no /favicon.ico is asked for -->
@@ -261,6 +307,8 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   "s_all_authors": ["كل المؤلفين", "رجوع من كتب مؤلف إلى قائمة المؤلفين"],
   "ask_ezik": ["اسأل عزك", "زر بجانب مربع البحث يرسل السؤال إلى محادثة عزك"],
   "ask_note": ["يعمل هذا الزر داخل تطبيق عزك.", "حين تُفتح المكتبة خارج عزك"],
+  "ask_page": ["اسأل عزك عن الصفحة", "زر في شريط القارئ يفتح محادثة عزك وفيها سؤال عن الصفحة، ولا يرسله"],
+  "ask_page_q": ["عن «{book}» – {where}: ", "بداية السؤال المكتوب في مربع المحادثة"],
   "hl_clear": ["إخفاء تظليل البحث", "زر في شريط القارئ بعد فتح نتيجة بحث"],
   "contents": ["الفهرس", "زر في رأس القارئ"],
   "settings": ["العرض", "لسان إعدادات العرض في القارئ"],
@@ -383,6 +431,8 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
  "s_all_authors": "All authors",
  "ask_ezik": "Ask Ezik",
  "ask_note": "This button works inside the Ezik app.",
+ "ask_page": "Ask Ezik about this page",
+ "ask_page_q": "About “{book}” – {where}: ",
  "hl_clear": "Hide the search highlight",
  "contents": "Contents",
  "settings": "Display",
@@ -917,6 +967,9 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
     return C.fmt(s, { n: D(v) });
   }
   var $app = document.getElementById('app');
+  // ORDER WORLDS (addendum 2): Ezik's new look, read once from the flag the head set (frames 33, 34)
+  var EZW_ON = document.documentElement.hasAttribute('data-ez-worlds');
+  function ezwSpine(id) { var t = String(id || ''), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 9973; return String(h % 6); }
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
     if (attrs) for (var k in attrs) {
@@ -1143,7 +1196,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
   }
   function bookItem(b, style) {
     var sub = [D(b.author || ''), deathText(b.death_hijri)].filter(Boolean).join(' · ');
-    return el('button', { class: 'item', style: style || null, on: { click: function () { go('#/book/' + b.book_id); } } }, [el('b', { text: BT(b.title) }), el('span', { text: sub })]);
+    return el('button', { class: 'item', style: style || null, 'data-sp': EZW_ON ? ezwSpine(b.book_id) : null, on: { click: function () { go('#/book/' + b.book_id); } } }, [el('b', { text: BT(b.title) }), el('span', { text: sub })]);
   }
 
   // ---------------- search (ORDER-108B) ----------------
@@ -1279,6 +1332,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
     var title = el('h1', { text: '' });
     var header = topBar('', '#/', [searchBtn({ catId: id, scope: 'section' })]);
     header.replaceChild(title, header.querySelector('h1'));
+    if (EZW_ON) header.classList.add('ezw-hero');
     $app.appendChild(header);
     var filter = el('input', { type: 'search', placeholder: T('filter_ph'), 'aria-label': T('filter_ph') });
     var sort = el('select', { 'aria-label': T('sort_title') }, [
@@ -1306,6 +1360,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
       return api('categories/' + id + '/books?offset=' + offset + '&limit=100').then(function (j) {
         if (dead) return;
         title.textContent = CN(j.category.name); document.title = CN(j.category.name) + ' - ' + T('app_title');
+        if (EZW_ON) title.setAttribute('data-sub', TN('books', j.total));
         all = all.concat(C.prepBooks(j.books));
         refresh();
         if (offset + j.books.length < j.total && j.books.length) return loadPage(offset + j.books.length);
@@ -1415,6 +1470,21 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
       bmBtn, twoBtn,
       el('button', { class: 'ibtn', 'aria-label': T('settings'), text: 'Aa', on: { click: function () { openDrawer('settings'); } } })
     ]);
+    // ORDER WORLDS 3.5 (frame 33): «اسأل عزك عن الصفحة» opens Ezik's chat with this page named in the composer, focused and
+    // NEVER sent: it is the page's own B5 hook (askEzik), and the mark beside it only asks the chat to focus the composer.
+    // In the new look the same buttons, with their own handlers, move into one row that scrolls sideways.
+    if (EZW_ON) {
+      var ezwTools = el('div', { class: 'ezw-rdtools' });
+      ezwTools.appendChild(el('button', { class: 'ibtn ezw-ask', type: 'button', text: T('ask_page'), on: { click: function () {
+        if (!book) return;
+        var hook = window.EzikLibrary && window.EzikLibrary.askEzik;
+        if (typeof hook !== 'function') { toast(T('ask_note')); return; }
+        try { sessionStorage.setItem('ezw_ask_focus_v1', '1'); } catch (e) {}
+        try { hook(T('ask_page_q', { book: BT(book.title), where: where.textContent || '' })); } catch (e) { toast(T('ask_note')); }
+      } } }));
+      Array.prototype.slice.call(top.children, 2).forEach(function (b) { ezwTools.appendChild(b); });
+      top.appendChild(ezwTools); top.classList.add('ezw-rdtop');
+    }
     var view = el('div', { class: 'rd-view' });
     var stage = el('div', { class: 'rd-stage one', dir: 'rtl' });
     var measureBox = el('div', { class: 'rd-measure', 'aria-hidden': 'true' });
@@ -1884,6 +1954,7 @@ mark.has-note{border-bottom:2px dotted var(--vt-accent2)}
       if (dead) return;
       book = res[0]; bookNotes = res[1];
       titleEl.textContent = BT(book.title); document.title = BT(book.title) + ' - ' + T('app_title');
+      if (EZW_ON && book.author) titleEl.setAttribute('data-sub', D(book.author));
       if (book.access !== 'full') { stage.appendChild(el('p', { class: 'note', text: T('card_only_reader') })); setTimeout(function () { go('#/book/' + bookId); }, 1200); return; }
       var p = getPos(bookId);
       var seq = startSeq && startSeq >= 1 ? Math.min(startSeq, book.pages) : p ? p.seq : 1;
