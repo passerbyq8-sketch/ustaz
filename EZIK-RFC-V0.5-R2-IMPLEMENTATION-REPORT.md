@@ -361,7 +361,7 @@ BRAIN-A2 2026-11-11 (side/braina-20261111, order EZIK-ORDER-BRAIN-A2-2026-11-11,
 
 KUNUZ-WORKER build A 2026-12-01 (side/kunuz-worker-20261201, order EZIK-ORDER-KUNUZ-WORKER-BUILD-A-2026-12-01, row E1 / 45-4): one gate joined -- `kunuztheme` (guards/kunuz-theme-guard.cjs: the Kunuz theme adapters, the pools of every playable category, the icons, the scoped offline worker and the first-paint bootstraps; it had rotted outside the roster) -- 291 -> 292. CURRENT_RECON moves by one with it.
 
-ORDER WORLDS 2026-12-09 (side/worlds-20261209, order EZIK-ORDER-WORLDS-2026-12-09, part 10): two gates joined -- `worldsbar` (guards/worlds-bar-guard.cjs: the one switch, the five places in their order, the Kunuz door as the old call, every widget route hosted, the switch-off seams, the keys in every dictionary, the scoped CSS, the seven tour steps; no browser) and `worldscensus` (guards/worlds-census-guard.cjs: every door handler of the old home used by a world or replaced by name, every old drawer door with its row and opener, the settings sheet one press away, the chat's own doors, the 24 routes hosted; no browser) -- 292 -> 294.
+ORDER WORLDS 2026-12-09 (side/worlds-20261209, order EZIK-ORDER-WORLDS-2026-12-09, part 10): two gates joined -- `worldsbar` (guards/worlds-bar-guard.cjs: the one switch, the five places in their order, the Kunuz door as the old call, every widget route hosted, the switch-off seams, the keys in every dictionary, the scoped CSS, the seven tour steps; no browser) and `worldscensus` (guards/worlds-census-guard.cjs: every door handler of the old home used by a world or replaced by name, every old drawer door with its row and opener, the settings sheet one press away, the chat's own doors, the 24 routes hosted; no browser) -- 292 -> 294. CURRENT_RECON moves 385 -> 387 with them (measured on the committed branch head).
 
 Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON records measured 375/0/0 pre-self-check counts from the clean-tree Order T1B focused audit. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
 
@@ -502,7 +502,7 @@ kunuztheme 0
 worldsbar 0
 worldscensus 0
 TOTAL_GATES        294/294 PASS
-CURRENT_RECON PASS=385 WARN=0 FAIL=0
+CURRENT_RECON PASS=387 WARN=0 FAIL=0
 PRE_REBASE_UPSTREAM_TOTAL_GATES 206/206 PASS
 PRE_REBASE_UPSTREAM_RECON PASS=299 WARN=0 FAIL=0
 PRE_REBASE_BRANCH_TOTAL_GATES 208/208 PASS
