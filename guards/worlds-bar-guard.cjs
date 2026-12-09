@@ -101,9 +101,21 @@ function bDispatcher(src) {
   return /const route = requested === 'adhkar_sabah' \|\| requested === 'adhkar_masaa' \? 'adhkar' : requested;\n\s*ezwHost\(route\);/.test(src)
     && /function ezwHost\(id\) \{ if \(EZ_WORLDS && EZW_HOST\[id\]\) ezwSetWorld\(EZW_HOST\[id\]\); \}/.test(src);
 }
+// B10 -- the way back. The app's back destination asks the opener first (only the chat's mushaf card names one, and it is
+// spent when the reader stands anywhere else), and a pop that would leave a world root on the chat's own entry pushes one.
+function bBack(src) {
+  const block = blockOf(src);
+  const dest = /const ezikBackDestination = \(cur\) => \{\n[^\n]*\n    const backFrom = ezwBackOpener\(cur\); if \(backFrom\) return backFrom;\n    const origins = sheetOriginRef\.current;/.test(src);
+  const root = /if \(viaPop\) \{ if \(!ezwRootNeedsEntry\(dest\)\) backNavRef\.current = true; \}/.test(src);
+  const opener = /function ezwBackOpener\(cur\) \{ return EZ_WORLDS && EZW_OPENER && EZW_OPENER\.screen === cur \? EZW_OPENER\.from : ''; \}/.test(block)
+    && /function ezwNoteOpener\(screen, from\) \{ EZW_OPENER = EZ_WORLDS \? \{ screen, from \} : null; \}/.test(block)
+    && (block.match(/ezwNoteOpener\(/g) || []).length === 2 && /if \(sg\.id === 'mushaf'\) ezwNoteOpener\('mushaf', 'chat'\);/.test(block);
+  const needs = /function ezwRootNeedsEntry\(dest\) \{\n  if \(!EZ_WORLDS \|\| dest !== 'home'\) return false;\n  try \{ const st = window\.history\.state; return !\(st && st\.screen\); \} catch \(e\) \{ return false; \}\n\}/.test(block);
+  return { ok: dest && root && opener && needs, why: 'dest=' + dest + ' root=' + root + ' opener=' + opener + ' needs=' + needs };
+}
 function bBarPlaces(src) { return (src.match(/<EzwBar /g) || []).length === 2; }
 // the switch-safe functions a line outside the block may call without reading EZ_WORLDS on the same line
-const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart'];
+const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootNeedsEntry'];
 const SEAMS = 19;
 function bOff(src) {
   const a = src.indexOf('// ===== WORLDS START ====='), b = src.indexOf('// ===== WORLDS END =====');
@@ -116,7 +128,7 @@ function bOff(src) {
   const guarded = SAFE.every((f) => {
     if (f === 'ezwHead') return /const ezwHead = \(i, m\) => \(EZ_WORLDS && /.test(src);
     if (f === 'ezwPrayerStartSet') return /onNotif=\{\(k\) => closeDrawerWith\(\(\) => \{ ezwPrayerStartSet\(/.test(src) && /\{EZ_WORLDS \? <EzwDrawerMenu /.test(src);
-    if (f === 'ezwHostScreen') return /function ezwHostScreen\(s\) \{ if \(s !== 'home' && s !== 'chat'\) ezwHost\(s\); \}/.test(block);
+    if (f === 'ezwHostScreen') return /function ezwHostScreen\(s\) \{\n  if \(s !== 'home' && s !== 'chat'\) ezwHost\(s\);\n[^\n]*\n  if \(EZW_OPENER && s !== EZW_OPENER\.screen\) EZW_OPENER = null;\n\}/.test(block);
     const at = block.indexOf('function ' + f + '(');
     return at !== -1 && /EZ_WORLDS/.test(block.slice(at, block.indexOf('\n}', at) === -1 ? at + 400 : Math.min(block.indexOf('\n}', at), at + 400)));
   });
@@ -183,6 +195,7 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
 { const r = bKeys(SRC, LANGS); ok('B7 every worlds word is a dictionary key in ar, en and all ' + LANGS.length + ' language files', r.ok, r.why); }
 { const r = bCss(CSS, GEN); ok('B8 the worlds sheet is scoped (logo marks excepted) and generated into ez110.css', r.ok, r.why); }
 { const r = bTour(SRC); ok('B9 the tour is seven steps in order', r.ok, r.why); }
+{ const r = bBack(SRC); ok('B10 the way back: the mushaf returns to its opener (addendum 1), a world root on the chat\'s entry gets its own (3.1), both answer as the base with the switch off', r.ok, r.why); }
 
 console.log('\n=== worlds-bar: THE GUARD BITES (mutants) ===');
 const mut = (from, to) => { if (SRC.indexOf(from) === -1) return null; return SRC.replace(from, to); };
@@ -199,6 +212,8 @@ const mut = (from, to) => { if (SRC.indexOf(from) === -1) return null; return SR
   ok('M5 a worlds key dropped from the dictionary -> B7 fails', m5 !== SRC && !bKeys(m5, LANGS).ok);
   ok('M6 an unscoped rule in the worlds sheet -> B8 fails', !bCss(CSS + '\n.ezw-bar { color: red; }\n', GEN).ok);
   ok('M7 a tour step dropped -> B9 fails', !bTour(SRC.replace("  { id: 'wInfo',", "  { idx: 'wInfo',")).ok);
+  ok('M8 the opener read before the switch -> B10 fails', !bBack(SRC.replace('return EZ_WORLDS && EZW_OPENER && EZW_OPENER.screen === cur', 'return EZW_OPENER && EZW_OPENER.screen === cur')).ok);
+  ok('M9 a world root left on the chat\'s entry -> B10 fails', !bBack(SRC.replace('if (viaPop) { if (!ezwRootNeedsEntry(dest)) backNavRef.current = true; }', 'if (viaPop) backNavRef.current = true;')).ok);
 }
 console.log('\nworlds-bar: PASS=' + pass + ' FAIL=' + fail);
 process.exit(fail ? 1 : 0);

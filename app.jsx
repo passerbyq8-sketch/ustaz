@@ -22402,6 +22402,20 @@ function ezwSetWorld(w) {
   EZW_WORLD_SUBS.forEach((f) => { try { f(w); } catch (e) {} });
 }
 function ezwHost(id) { if (EZ_WORLDS && EZW_HOST[id]) ezwSetWorld(EZW_HOST[id]); }
+// ---- the way back (order 3.1: inner pages, then the world root, then «عزك»; addendum 1 for the mushaf) ----
+// A world root reached by back from a section that was opened straight from the chat would stand on the chat's own
+// history entry, and its next back would leave the app. It is given an entry of its own, so that back reaches «عزك».
+function ezwRootNeedsEntry(dest) {
+  if (!EZ_WORLDS || dest !== 'home') return false;
+  try { const st = window.history.state; return !(st && st.screen); } catch (e) { return false; }
+}
+// ADDENDUM 1: back from the mushaf returns to where the reader came from. The chat's «المصحف» card names the chat as
+// the mushaf's opener (one shot, spent when the reader leaves the mushaf); the day world's wird card needs nothing, its
+// back already lands on «يومي»; a route keeps the order's rule (the world root, then «عزك»). The mushaf is not touched:
+// only the app's answer to "where does this screen's back go" is.
+let EZW_OPENER = null;
+function ezwNoteOpener(screen, from) { EZW_OPENER = EZ_WORLDS ? { screen, from } : null; }
+function ezwBackOpener(cur) { return EZ_WORLDS && EZW_OPENER && EZW_OPENER.screen === cur ? EZW_OPENER.from : ''; }
 // The remote panel policy rules the worlds' doors as it rules the old home's tiles: a hidden section's door is not
 // drawn; a locked one is drawn, and the app's own screen gate shows the locked notice when it is opened.
 function ezwSeen(v, id) { return ezPanelAvailability(v && v.panel, id).state !== 'hidden'; }
@@ -22715,7 +22729,7 @@ function EzwEmpty({ suggestions }) {
       <p className="ezw-empty-sub">{ezT('ezw.chat.askSub')}</p>
       <div className="ezw-sugs" role="group" aria-label={ezT('navigation.menu')}>
         {(suggestions || []).map((sg) => (
-          <button key={sg.id} type="button" className="ezw-sug" onMouseDown={(e) => e.preventDefault()} onClick={sg.go} data-ezw-suggestion={sg.id}>
+          <button key={sg.id} type="button" className="ezw-sug" onMouseDown={(e) => e.preventDefault()} onClick={() => { if (sg.id === 'mushaf') ezwNoteOpener('mushaf', 'chat'); sg.go(); }} data-ezw-suggestion={sg.id}>
             <span className="ezw-sug-ic"><EzwIcon n="sparkle" size={18} /></span>
             <span className="ezw-sug-t">{sg.label}</span>
           </button>
@@ -23529,7 +23543,11 @@ function useEzwChatHead(empty, screen) {
   }, [empty, screen]);
 }
 // The screen a reader stands on names its world (the bar's home and chat are not hosted by any world).
-function ezwHostScreen(s) { if (s !== 'home' && s !== 'chat') ezwHost(s); }
+function ezwHostScreen(s) {
+  if (s !== 'home' && s !== 'chat') ezwHost(s);
+  // the mushaf's opener is spent the moment the reader stands anywhere else
+  if (EZW_OPENER && s !== EZW_OPENER.screen) EZW_OPENER = null;
+}
 function ezwTourLast(tour) { return EZ_WORLDS && !!tour && Array.isArray(tour.steps) && tour.steps.length > 0 && tour.steps[tour.steps.length - 1].id === tour.id; }
 // ===== WORLDS END =====
 
@@ -24696,7 +24714,8 @@ function App() {
     const dest = ezikBackDestination(cur);
     if (!dest || dest === cur) return false;
     if (EZIK_SHEET_SCREENS.indexOf(cur) !== -1) sheetOriginRef.current.pop();   // spend this sheet's opener, not another's
-    if (viaPop) backNavRef.current = true;   // the entry is gone: do not push a replacement
+    // ORDER WORLDS (3.1): a world root that would stand on the chat's own entry gets one, so its back reaches the chat
+    if (viaPop) { if (!ezwRootNeedsEntry(dest)) backNavRef.current = true; }   // the entry is gone: do not push a replacement
     else histReplaceRef.current = true;      // a visible press moves within the entry it stands on
     setScreen(dest);
     return true;
@@ -24704,6 +24723,8 @@ function App() {
   // The destination this screen's back resolves to, read without spending anything -- both the
   // resolver above and the visible-press path below ask it, so they cannot disagree.
   const ezikBackDestination = (cur) => {
+    // ORDER WORLDS (addendum 1): the mushaf's back returns to where the reader came from (ezwBackOpener)
+    const backFrom = ezwBackOpener(cur); if (backFrom) return backFrom;
     const origins = sheetOriginRef.current;
     const isSheet = EZIK_SHEET_SCREENS.indexOf(cur) !== -1;
     return ezikBackTarget(cur, isSheet ? origins[origins.length - 1] : null);
