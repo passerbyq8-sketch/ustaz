@@ -339,6 +339,8 @@ html[data-ez-worlds] .ezw-adhkar-txt { flex: 1; min-width: 0; }
 html[data-ez-worlds] .ezw-adhkar > .ezw-linkbtn { align-self: flex-end; margin-inline-end: 6px; }
 html[data-ez-worlds] .ezw-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 html[data-ez-worlds] .ezw-ring > svg { position: absolute; inset: 0; }
+/* RTL rules 1: progress fills from right to left -- the ring starts at the top and runs toward the start side */
+html[data-ez-worlds][dir="rtl"] .ezw-ring > svg { transform: scaleX(-1); }
 html[data-ez-worlds] .ezw-ring-bg { stroke: var(--ezw-ice); }
 html[data-ez-worlds] .ezw-ring-fg { stroke: var(--ezw-blue); transition: stroke-dashoffset .4s ease; }
 html[data-ez-worlds] .ezw-ring-in { position: relative; display: inline-flex; align-items: center; justify-content: center; color: var(--ezw-ink); }
