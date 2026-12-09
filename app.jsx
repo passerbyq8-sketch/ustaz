@@ -2743,6 +2743,7 @@ const EZ_I18N = {
     'ezw.yh.approve': 'اعتمادٌ والانتقالُ للمجلس التالي',
     'ezw.arb.matn': 'المتن',
     'ezw.arb.sub': 'المتن والشرح والصوت',
+    'ezw.fb.sent': 'وصلَتْ وسُجِّلَتْ',
     // WORLDS KEYS (ar) END
   },
   en: {
@@ -4884,6 +4885,7 @@ const EZ_I18N = {
     'ezw.yh.approve': 'Approve and go to the next session',
     'ezw.arb.matn': 'Text',
     'ezw.arb.sub': 'Text, explanation and audio',
+    'ezw.fb.sent': 'Received and recorded.',
     // WORLDS KEYS (en) END
   },
 };
@@ -23703,7 +23705,7 @@ function ezwTourLast(tour) { return EZ_WORLDS && !!tour && Array.isArray(tour.st
 // block holds the Qur'anic phrase between its ornate brackets and its reference, and nothing third -- no button, no
 // summary, no counter, no share. The way on stays the back arrow and the zero under a finished card. So frame 13's green
 // line and its button are not drawn. The block stands where the base puts it: in the strip's place under the last card,
-// so the last dhikr stays on the screen above it and can be read again; the block is brought into view when it appears. Every handler below is the base reader's own (AdhkarCategoryV2's view object): one
+// so the last dhikr stays on the screen above it and can be read again; the block is brought into view at once when it appears (no animation). Every handler below is the base reader's own (AdhkarCategoryV2's view object): one
 // increment (countAndGo, for the ring and the card alike), the one zero, the arrows, the audio, the favourite, the share.
 const EZW_AR_ON = { background: 'var(--ezw-blue)', color: '#FFFFFF' };
 function EzwAdhkarReader({ v }) {
@@ -23714,9 +23716,8 @@ function EzwAdhkarReader({ v }) {
   const sealRef = useRef(null);
   useEffect(() => {
     if (!sealed || !sealRef.current) return;
-    let calm = false;
-    try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { calm = false; }
-    try { sealRef.current.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); } catch (e) {}
+    // at once, never animated: the page keeps exactly one animated scroll, the chat's own (chat-ux guard, rules 15-17)
+    try { sealRef.current.scrollIntoView({ block: 'center' }); } catch (e) {}
   }, [sealed]);
   const title = adhkarTitleShown(v.cat.title);
   return (
@@ -32351,7 +32352,7 @@ function EzikFeedbackSheet({ onBack, onSignIn, onSeen }) {
   return (
     <EzwFbShell title={ezT('menu.feedback')} onBack={onBack} backLabel={ezT('common.back')}>
       {done ? (
-        <div role="status" style={s.artNote}>{ezT('feedback.thanks')}</div>
+        <div role="status" style={s.artNote}>{ezT(EZ_WORLDS ? 'ezw.fb.sent' : 'feedback.thanks')}</div>
       ) : (
         <>
           <EzShellGroup title={ezT('feedback.typeLabel')}>

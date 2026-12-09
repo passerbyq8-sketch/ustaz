@@ -126,8 +126,8 @@ function bBarPlaces(src) { return (src.match(/<EzwBar /g) || []).length === 2; }
 // EzwFbShell (addendum 2, frame 42) returns the base EzShell itself when the switch is off.
 const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootEntryNeeded', 'EzwFbShell'];
 // 19 seams of parts 1-9, four of addendum 2 (the adhkar reader, the Yahimmak lesson, the Forty's reader, the ask focus),
-// and the study-time feed in the wird's own scheduler tier (3.7, frame 30)
-const SEAMS = 24;
+// the study-time feed in the wird's own scheduler tier (3.7, frame 30), and the feedback sheet's confirmation (3.6)
+const SEAMS = 25;
 function bOff(src) {
   const a = src.indexOf('// ===== WORLDS START ====='), b = src.indexOf('// ===== WORLDS END =====');
   if (a === -1 || b === -1) return { ok: false, why: 'block markers' };
@@ -217,7 +217,9 @@ function bFeedback(src) {
   const off = /if \(!EZ_WORLDS\) return <EzShell title=\{title\} onBack=\{onBack\} backLabel=\{backLabel\}>\{children\}<\/EzShell>;/.test(f);
   const kids = (f.match(/\{children\}/g) || []).length === 2;
   const seam = (src.match(/<EzwFbShell title=\{ezT\('menu\.feedback'\)\} onBack=\{onBack\} backLabel=\{ezT\('common\.back'\)\}>/g) || []).length === 1 && (src.match(/<\/EzwFbShell>/g) || []).length === 1;
-  return { ok: off && kids && seam, why: 'off=' + off + ' kids=' + kids + ' seam=' + seam };
+  // 3.6: the sheet confirms in the order's words under the switch, and in the flow's own words with it off
+  const sent = (src.match(/<div role="status" style=\{s\.artNote\}>\{ezT\(EZ_WORLDS \? 'ezw\.fb\.sent' : 'feedback\.thanks'\)\}<\/div>/g) || []).length === 1;
+  return { ok: off && kids && seam && sent, why: 'off=' + off + ' kids=' + kids + ' seam=' + seam + ' sent=' + sent };
 }
 // frame 33: the library's question about the page goes through the page's own B5 hook only (no request of its own), and
 // the chat's answer to the mark only fills and focuses the composer -- it sends nothing
@@ -312,7 +314,7 @@ const LIBHTML = read('library.html');
 { const r = bAdhkar(SRC); ok('B11 frames 12-13: the adhkar reader keeps every handler, the dhikr as text, the live regions, and item 99\'s closing block (the verse and its reference, nothing third)', r.ok, r.why); }
 { const r = bArbaeen(SRC); ok('B11 frames 29, 23: the Forty keeps its text, links and rules; one audio card, preload none, no autoplay, the cleaner only while CORS answers', r.ok, r.why); }
 { const r = bYahimmak(SRC); ok('B11 frames 22-25: the lesson keeps its cards, pages, notes, check and finish; the cleaner stays off its audio; nothing paid', r.ok, r.why); }
-{ const r = bFeedback(SRC); ok('B11 frame 42: the feedback form is wrapped, and the wrapper is the base shell with the switch off', r.ok, r.why); }
+{ const r = bFeedback(SRC); ok('B11 frame 42: the feedback form is wrapped, the wrapper is the base shell with the switch off, and the confirmation reads the order\'s words only under the switch', r.ok, r.why); }
 { const r = bAsk(SRC, LIBHTML); ok('B11 frame 33: the page question goes through the B5 hook only, and the chat only fills and focuses the composer', r.ok, r.why); }
 
 console.log('\n=== worlds-bar: THE GUARD BITES (mutants) ===');
