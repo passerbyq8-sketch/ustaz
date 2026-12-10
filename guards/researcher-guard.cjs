@@ -3236,6 +3236,72 @@ async function f5ListClosesTheAnswer() {
   trace('F5 the list closes the brief answer: the turn\'s own lines stand above the list, decided as before; the offer stays last; a school passage stands under the list (on/off)', true);
 }
 
+// ORDER CC8 (2026-12-10), rule H1 (BRAIND2_H1): THE QUOTATION'S MARK. MEASURED (D\RESEARCHER-evidence\cc8\m-classes.md, class 1: 8
+// paragraphs in 8 of the 49 saved drafts): the writer quoted an opened source word for word and put another source's mark, or none,
+// on the quotation; the first check refused the paragraph and a repair call was made for it. On: the quotation receives the mark of the
+// opened source that holds its words -- beside the quotation, or in place of the wrong page of the same book -- when the sentence names
+// no other opened source (L2) and the full check then passes (L3); no model call, no word changed. Off: as before. STAND-INS: the pages
+// are this guard's own example pages; the books, their titles and their authors are hand-written.
+async function h1QuotationMark() {
+  const P = paragraphs;
+  assert.ok(P.ruleH1On({}) && !P.ruleH1On({ BRAIND2_H1: 'off' }), 'H1 is on by default, off by BRAIND2_H1=off');
+  const A = examples.deep.pages, B = examples.scholar.pages;
+  const said = 'قال الكاتب', came = 'ورد في';
+  const authorA = 'ابن رجب', authorB = 'النووي';
+  const titleA = 'دفتر السجلات', titleB = 'صفة البستان';
+  const page = (id, title, author, n, text) => ({ kind: 'lib_book', title: title + '  ' + n, text, row: { kind: 'lib_book', subjectId: id, bookId: id, bookTitle: title, title: title + '  ' + n, author } });
+  const opened = new Map([[1, page('FC-000001', titleA, authorA, 1, A[0])], [2, page('FC-000001', titleA, authorA, 2, A[1])], [3, page('FC-000002', titleB, authorB, 1, B[0])]]);
+  const ctx = (env = {}) => ({ opened, proofs: [], mode: 'deep', cards: wireCards, env, question: examples.deep.question });
+  const q = (s) => '«' + s.replace(/[.]$/u, '') + '»';
+  const bare = (t) => String(t).replace(/\s*\[\[\d+\]\]/gu, '');
+  const anchor = (raw, env = {}) => P.anchorParagraph(raw, ctx(env), (t) => P.checkParagraph(t, ctx(env)));
+  // (1) the wrong page of the same book, the quotation ends its group: the right page's mark in place of the wrong one
+  const samePage = said + ': ' + q(A[1]) + ' [[1]].';
+  assert.equal(P.checkParagraph(samePage, ctx()).reason, 'quote_not_on_cited_source', 'H1 stand-in: the first check refuses the quotation under the wrong page');
+  const r1 = anchor(samePage);
+  assert.ok(r1 && r1.result.ok && r1.steps.length === 1 && r1.steps[0].rule === 'H1' && r1.steps[0].ref === 2, 'H1: the quotation receives the mark of the page that holds it: ' + JSON.stringify(r1 && r1.steps));
+  assert.ok(r1.steps[0].how === 'in_place' && r1.raw === samePage.replace('[[1]]', '[[2]]') && bare(r1.raw) === bare(samePage), 'H1: the right page in place of the wrong page of the same book; marks only -- with the marks taken out the paragraph is byte for byte the writer\'s');
+  // (2) another book holds the words and the sentence goes on under the writer's own mark: the holder's mark beside the quotation
+  const mid = said + ': ' + q(B[0]) + '، ' + A[0].replace(/[.]$/u, '') + ' [[1]].';
+  const r2 = anchor(mid);
+  assert.ok(r2 && r2.result.ok && r2.steps[0].how === 'beside_quotation' && r2.raw === mid.replace('»', '» [[3]]') && bare(r2.raw) === bare(mid), 'H1: beside the quotation, the writer\'s mark stays where it stood: ' + (r2 && r2.raw));
+  // (3) no mark at all
+  const none = said + ': ' + q(B[0]) + '.';
+  const r3 = anchor(none);
+  assert.ok(r3 && r3.result.ok && r3.steps[0].how === 'added' && r3.raw === none.replace('»', '» [[3]]'), 'H1: a quotation under no mark receives its source\'s mark');
+  // (4) L2: the sentence names an opened source; the words stand only in another: no step
+  const byAuthor = 'قال ' + authorA + ': ' + q(B[0]) + ' [[1]].';
+  const byTitle = came + ' ' + titleA + ': ' + q(B[0]) + ' [[1]].';
+  const byHolder = 'قال ' + authorB + ': ' + q(B[0]) + ' [[1]].';
+  assert.equal(P.checkParagraph(byAuthor, ctx()).reason, 'quote_not_on_cited_source');
+  assert.equal(anchor(byAuthor), null, 'H1 (L2): the sentence credits one opened author, the words stand in another\'s book -- no mark is given');
+  assert.equal(anchor(byTitle), null, 'H1 (L2): the sentence names one opened book, the words stand in another -- no mark is given');
+  const r4 = anchor(byHolder);
+  assert.ok(r4 && r4.result.ok && r4.steps[0].ref === 3, 'H1 (L2): the sentence names the author whose book holds the words -- that book\'s mark');
+  // (5) L3: the step alone does not make the paragraph pass (a second quotation stands in nothing opened): every step is undone
+  const two = said + ': ' + q(B[0]) + ' [[1]]. ' + said + ': ' + q(examples.deep.bad) + ' [[1]].';
+  assert.equal(anchor(two), null, 'H1 (L3): the full check still refuses the paragraph -- the step is undone and the paragraph goes to repair as before');
+  // (6) off; and a paragraph that passes is not touched
+  assert.equal(anchor(samePage, { BRAIND2_H1: 'off' }), null, 'BRAIND2_H1=off: no step');
+  assert.equal(anchor(said + ': ' + q(A[0]) + ' [[1]].'), null, 'H1: a paragraph that passes its check is left alone');
+  trace('H1: a quotation under the wrong mark, or none, receives the mark of the opened source that holds it (beside the quotation, or in place of the wrong page of the same book); marks only; not when the sentence names another opened source (L2); undone when the full check still refuses (L3); off', true);
+  // Driven deep turns, on and off: the writer puts the second page's mark on a quotation of the third page
+  const spec = examples.deep;
+  const draft = [cite(spec.pages[0], 1), said + ': ' + q(spec.pages[2]) + ' [[2]].', cite(spec.pages[1], 2)];
+  const run = async (env) => {
+    const stub = replies({ research: retrieveThenOpen, write: () => draft.join('\n\n'), repair: () => cite(spec.pages[2], 3) });
+    const res = await drive({ mode: 'deep', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, repairs: stub.calls.filter((c) => c.phase === 'repair').length };
+  };
+  const on = await run({}), off = await run({ BRAIND2_H1: 'off' });
+  const entry = (r) => (r.res.diagnostic.checks || []).find((c) => c.index === 2) || {};
+  trace('H1 driven: the reader reads the writer\'s own paragraph with its quotation, no repair call is made and the entry says anchored; off, the paragraph is repaired as before',
+    on.res.oldWrites === 0 && on.repairs === 0 && on.res.text.includes(q(spec.pages[2])) && on.res.diagnostic.anchored?.H1 === 1 && (on.res.diagnostic.omitted || 0) === 0
+    && entry(on).initial === 'quote_not_on_cited_source' && entry(on).outcome === 'anchored' && /^H1:/u.test(entry(on).anchor || '') && on.res.diagnostic.rewritten === 0
+    && off.res.oldWrites === 0 && off.repairs === 1 && !off.res.text.includes(q(spec.pages[2])) && off.res.diagnostic.anchored === undefined
+    && entry(off).initial === 'quote_not_on_cited_source' && entry(off).outcome !== 'anchored' && off.res.diagnostic.rewritten === 1);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3280,6 +3346,7 @@ async function main() {
     await f3OpeningsAndHeadings();
     await f4BriefAnswersWhatWasAsked();
     await f5ListClosesTheAnswer();
+    await h1QuotationMark();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
