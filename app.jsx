@@ -23089,7 +23089,7 @@ function EzZadHeader({thread}) {
     {z && <><button type="button" className="ez-zad-next" data-ezw-chip="prayer" onClick={()=>ez110Go('prayer')}><EzwCountdown/></button>
     {!thread && <div className="ez-zad-times">{z.periods.map(p=><button key={p.id} type="button" className={p.id===m.period.id?'is-current':''} onClick={()=>ez110Go('prayer')}><i aria-hidden="true"/><b>{ezZadPrayer(p.id)}</b><bdi>{ezZadClock(p.start)}</bdi></button>)}</div>}</>}
     {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ez110Go('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
-    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><EzwIcon n="drop" size={16}/><span>{ezZadT('dima')}</span></button>
+    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><DimaDropMark size={20}/><span>{ezZadT('dima')}</span></button>
   </div>;
 }
 

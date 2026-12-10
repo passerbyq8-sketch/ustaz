@@ -329,6 +329,8 @@ async function main() {
     const css = fs.readFileSync(path.join(root,'tools/ez110/css/71-zad.css'),'utf8');
     assert(top.get('EzZadHome').includes('(folded || !done) &&'), 'A1 completed invitation');
     assert(top.get('EzZadHeader').includes("<span>{ezZadT('dima')}</span>"), 'A2 visible Dima label');
+    assert(top.get('EzZadHeader').includes('<DimaDropMark size={20}/>') &&
+      css.includes('.ez-zad-dimadoor svg {fill:currentColor;stroke:none;}'), 'A2 solid Dima mark');
     assert(top.get('ezZadModel').includes("'read','headph']"), 'A3 registered headphones icon');
     assert(top.get('EzZadAudio').includes("n={playing?'pause':'play'}"), 'A4 playback icons');
     assert(/\.ez-zad-offset select \{[^}]*appearance:none/.test(css), 'A5 styled native selector');
@@ -336,7 +338,7 @@ async function main() {
       top.get('EzZadSky').includes('cy="57%" r="17"'), 'A6 unscaled celestial disc');
     assert(top.get('EzZadDone').includes('ref={actionsEnd}') &&
       top.get('EzZadDone').includes('actionsEnd.current?.scrollIntoView'), 'A7 completed actions in view');
-    assert(css.includes('html[data-ez-zad] .ez-anim:has(> .ezc-ans) {background:var(--ezw-surface);}'), 'A8 opaque action backing');
+    assert(css.includes('html[data-ez-worlds][data-ez-zad] .ezwm {display:none;}'), 'A8 watermark excluded from Zad chat layout');
   });
   await test('catalogue availability and ordered study steps', () => {
     const doc = JSON.parse(fs.readFileSync(path.join(root,'path-mutun-fill-1.json'),'utf8'));
