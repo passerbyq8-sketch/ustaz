@@ -215,11 +215,8 @@ const CALL_FAIL_FIELDS = [
   // 120 characters. The same codes `degraded` already prints on [free-brain/empty]. The library
   // is reached by POST to a fixed URL, so no transport error can carry the reader's words in it.
   'error',
-  // the MATN the pass asked the library for — a quotation the ANSWER wrote, lifted by
-  // lib/takhrij.js out of the model's text, cut at 80 characters. Answer prose, not the question,
-  // for the reason given for `rows` at THE BOUNDARY below; without it a failed call cannot be
-  // told from a silent one, which is the defect the line exists for.
-  'q',
+  // Only a length is printable. The matn can be quoted directly from the question.
+  'qLength',
 ];
 
 // -- RULE B, CONTINUED: THE BEFORE-WRITING PATH (SPEED ITEM 17, order 3.9) --
@@ -401,6 +398,13 @@ const sweep = (source, file) => {
         .every((c) => c.balanced)));
 
     // ── B. THE TREE IS CLEAN UNDER BOTH RULES ─────────────────────────────────
+    const sink = askSource.match(/console\.warn\('\[takhrij\/call-fail\]',\s*JSON\.stringify\(\{[\s\S]*?\}\)\);/u);
+    const lines = [];
+    if (sink) Function('failure', 'console', sink[0])(
+      {call:5, status:'reader-text', q:'reader-text', error:'reader-text', qLength:11},
+      {warn:(_tag, json) => lines.push(JSON.parse(json))});
+    ok('takhrij failure log retains only the query length and closed metadata',
+      JSON.stringify(lines) === JSON.stringify([{call:5, qLength:11, status:'failed'}]));
     const findings = DELIVERY_FILES.flatMap((f) => sweep(fs.readFileSync(path.join(API_DIR, f), 'utf8'), 'api/' + f));
     ok('no delivery path prints a field derived from the reader question',
       findings.filter((x) => x.rule === 'A').length === 0,

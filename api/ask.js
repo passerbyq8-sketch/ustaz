@@ -1637,7 +1637,7 @@ export default async function handler(req, res) {
   // takhrij pass returned [] for a failed library call. Three fixed tags now carry them:
   //   [finalize/drop]      one line per cut: {stage, kind, removed} — removed ≤ 200 characters
   //   [takhrij/degraded]   {source, degraded} — the finalizer's list and the runner's list
-  //   [takhrij/call-fail]  {call, status, error, q} — call 1 ladder · 2 per Ṣaḥīḥ · 3 grade; q ≤ 80
+  //   [takhrij/call-fail]  {call, status, qLength} — call type, closed status and query length
   // THE TEXT IS UNTOUCHED: every line reads a value already computed. No other line of this log
   // carries a turn id, so neither do these. And a turn prints at most DROP_LOG_CAP of them.
   // SPEED ITEM 17 (BW2). Set only by the before-writing branch below, before its first frame. On that
@@ -3005,7 +3005,8 @@ export default async function handler(req, res) {
           for (const failure of Array.isArray(pass.callFailures) ? pass.callFailures : []) {
             if (!dropLogRoom()) break;
             console.warn('[takhrij/call-fail]', JSON.stringify({
-              call: failure.call, status: failure.status, error: failure.error, q: failure.q,
+              call: failure.call, qLength: failure.qLength,
+              status: /^(?:[1-5]\d\d|threw|not-a-list)$/u.test(failure.status) ? failure.status : 'failed',
             }));
           }
         }
