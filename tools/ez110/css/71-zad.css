@@ -119,7 +119,7 @@ html[data-ez-zad] .ez-zad-road header>div,html[data-ez-zad] .ez-zad-road nav {di
 html[data-ez-zad] .ez-zad-road h1 {font:800 22px var(--ezw-font);margin:0;}
 html[data-ez-zad] .ez-zad-roadcount {color:#ffe5ac;font-size:13px;}
 html[data-ez-zad] .ez-zad-road nav button {min-width:44px;min-height:44px;border:1px solid #52658a;background:#1b2c4e;color:#fff;border-radius:13px;display:grid;place-items:center;}
-html[data-ez-zad] .ez-zad-road blockquote {grid-column:1/-1;margin:3px 0;font:19px/1.65 Amiri,serif;color:#ffdc91;}
+html[data-ez-zad] .ez-zad-road blockquote {grid-column:1/-1;margin:3px 0;padding:0;background:transparent;font:19px/1.65 Amiri,serif;color:#ffdc91;}
 html[data-ez-zad] .ez-zad-road cite {display:block;font:12px var(--ezw-font);color:#c8d5ef;}
 html[data-ez-zad] .ez-zad-road header>small {color:#dfeaff;font-size:12px;}
 html[data-ez-zad] .ez-zad-roadscroll {flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;}
@@ -193,3 +193,21 @@ html[data-ez-zad] .ez-zad-home .ez-zad-chips {margin-block-end:6px;}
 
 html[data-ez-zad] .ez-zad-next {background:#19396c;border-radius:12px;}
 html[data-ez-zad] .ez-zad-day .ezw-daysky .ezw-loc {color:#fff;background:#244471;border-radius:16px;}
+
+html[data-ez-zad] .ez-zad-day .ezw-daysky {position:relative;isolation:isolate;overflow:hidden;}
+html[data-ez-zad] .ez-zad-day .ez-zad-sky {z-index:-1;}
+html[data-ez-zad] .ez-zad-day .ezw-daysky-mid {background:#244471;border-radius:16px;}
+html[data-ez-zad] .ez-zad-lamp b {border-radius:12px;padding:0 5px;color:#fff;background:#1c2f53;}
+html[data-ez-zad] .ez-zad-lamp.is-next span {inset-block-end:auto;inset-block-start:calc(100% + 1px);max-inline-size:138px;line-height:1.2;}
+html[data-ez-zad] .ez-zad-gate.is-lit {box-shadow:0 0 13px #d9ad5880;}
+html[data-ez-zad] .ez-zad-landscape path[stroke="#cfab61"] {filter:drop-shadow(0 0 6px #d4aa5380);}
+
+@media(prefers-reduced-motion:no-preference) {
+  html[data-ez-zad] .ez-zad-lamp.is-next .ez-zad-lantern {transform-origin:50% 4%;animation:ez-zad-sway 5.6s ease-in-out infinite alternate;}
+  html[data-ez-zad] .ez-zad-sky circle[r="1.15"] {animation:ez-zad-starlight 4s ease-in-out infinite alternate;}
+  @keyframes ez-zad-sway {from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+  @keyframes ez-zad-starlight {from{opacity:.4}to{opacity:1}}
+}
+
+html[data-ez-zad][data-zad-section] .ezsh-nav-inner > .ezsh-brand > span:last-child {display:block;overflow:visible;-webkit-line-clamp:unset;overflow-wrap:anywhere;white-space:normal;}
+html[data-ez-zad][data-zad-section] .ezsh-nav-inner {height:auto;}
