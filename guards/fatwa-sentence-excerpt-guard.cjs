@@ -29,6 +29,15 @@ async function main() {
   check(answer, '', answer);
   check('الحمد لله، '+core, '', 'الحمد لله، '+core);
   check('الحمد لله. '+core, '', '… '+core);
+  const studentTurn = core + ' القارئ : وهل تجب زيارة المسافر؟ الشيخ : لا.';
+  const lesson = record(studentTurn);
+  const readerBlock = env => serverOwnedBlock(lesson, [], {brief: true, env});
+  assert.equal(visible(readerBlock({})), core, 'S20 stops before the next speaker');
+  assert.equal(visible(readerBlock({BRAIND2_S20: 'off'})), studentTurn, 'S20 off keeps the exchange');
+  const packedLesson = /<fatwafull matn="([^"]+)"/u.exec(readerBlock({}))[1];
+  assert.equal(Buffer.from(packedLesson, 'base64').toString('utf8'), serverOwnedBlock(lesson));
+  assert.equal(briefBody('أجاب القارئ عن السؤال.'), 'أجاب القارئ عن السؤال.');
+  function briefBody(words) { return visible(serverOwnedBlock(record(core + ' ' + words), [], {brief:true, env:{}})).slice(core.length + 1); }
   const radio = core.slice(0,-1)+' المقدم: بارك الله فيكم.';
   check(radio+' '+ending, '', radio+'…');
   const quoted = 'وقال المفتي في جوابه: «هذا معلوم. وأثره باق» في هذه المسألة.';
