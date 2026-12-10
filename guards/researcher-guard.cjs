@@ -3624,6 +3624,37 @@ function capturedSourceChecks(rule) {
   trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
 }
 
+async function ckBrokenWriter({onEvent,extraEnv} = {}) {
+  const spec = examples.deep;
+  const first = cite(spec.pages[0],1);
+  const frames = [];
+  const stub = replies({research:retrieveThenOpen});
+  let closing = false;
+  const run = await drive({reading:{own:'ما حكم الفطر في رمضان لمريض السكري؟ وما حكم الانتحار؟',mark:'own'},extraDeps:{extraEnv},
+    onEvent:f=>{ onEvent?.(f,closing); frames.push(f); },
+    provider:async o=>{
+      if (o.phase === 'research') return stub.provider(o);
+      assert.equal(o.phase,'write');
+      o.onText(first+'\n\n');
+      for (let i=0;i<80 && !frameText(frames);i++) await turnTick();
+      assert.ok(frameText(frames));
+      closing=true;
+      o.onText('قف');
+      return {stop_reason:'max_tokens',content:[{type:'text',text:first+'\n\nقف'}],usage:{}};
+    }});
+  assert.equal(run.oldWrites,0);
+  return run;
+}
+
+async function ckIncompleteMark() {
+  for (const setting of ['on','off']) {
+    const run = await ckBrokenWriter({extraEnv:{BRAIND2_P2_04:setting}});
+    assert.equal(run.out.telemetry.writerOutcome,'partial');
+    assert.equal((run.text.match(/<incomplete\/>/gu)||[]).length,setting === 'on' ? 1 : 0);
+    assert.ok(says(run.text,examples.deep.pages[0]));
+  }
+}
+
 async function ckReleasedRetry() {
   const transport = await load('provider-call.js');
   const spec = examples.deep;
@@ -3733,6 +3764,7 @@ async function main() {
     await admissionAndFailures();
     await laterFailures();
     await ckReleasedRetry();
+    await ckIncompleteMark();
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();
