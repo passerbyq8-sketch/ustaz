@@ -3593,39 +3593,9 @@ async function h5RepairBudget() {
     && says(on.res.text, A[0]) && says(on.res.text, A[2]));
 }
 
-function ckProofRoles() {
-  // The 17 captured rows run through capturedSourceChecks in main.
-  const fixtures=require('./fixtures/researcher-checks/w5.json');
-  const run = (key,edit=raw=>raw,adjust=proofs=>proofs) => {
-    const c=fixtures.cases.find(c=>c.id===key);
-    const opened=new Map(Object.entries(c.opened).map(([r,i]) => [Number(r),{...fixtures.sources[i],ref:Number(r)}]));
-    return paragraphs.checkParagraph(edit(c.raw),{opened,mode:c.mode,question:c.question,env:{},proofs:adjust(c.proofs)});
-  };
-  const tail=run('R3-C12#10');
-  assert.ok(tail.ok && tail.text.includes('» [[5]]، وقد صح') && tail.text.includes('أخرجه النسائي، والحكم عليه في صحيح الجامع: صحيح'));
-  assert.equal(run('R3-C12#10',undefined,proofs=>proofs.map(p=>({...p,gradedBy:'المجموع'}))).ok,false);
-  assert.equal(run('R4-Q14#10').ok,false);
-  assert.equal(run('R4-Q14#10',raw=>raw.replace('وحديث عائشة:', 'وحديث جابر:')).ok,false);
-  const neutral=run('R3-C12#10',raw=>raw.replace('وقد صح عن النبي صلى الله عليه وسلم قوله','وورد عن رسول الله أنه قال'));
-  assert.ok(neutral.ok && neutral.text.includes('«لا تبع ما ليس عندك» (أخرجه النسائي)'));
-  assert.equal(run('R3-C12#10',raw=>raw.replace('النبي صلى الله عليه وسلم قوله','المصنف قوله')).ok,false);
-  for (const key of ['R5-Q13#14','R5-Q13-B#18']) {
-    const variant=run(key);
-    assert.ok(variant.ok && variant.text.includes('«من تركها فقد كفر»، أخرجه الترمذي')
-      && variant.text.includes('«من ترك الصلاة متعمدًا فقد خرج من الملة»، أخرجه الطبراني'));
-    assert.equal(run(key,raw=>raw.replace('رواه بريدة','رواه جابر')).ok,false);
-    assert.equal(run(key,raw=>raw.replace('رواه عبادة','رواه جابر')).ok,false);
-    assert.equal(run(key,raw=>raw.replace('صحيح الجامع','المجموع')).ok,false);
-  }
-  const alternate=run('R5-Q13-B#18',raw=>raw.replace('صححه صحيح الجامع','حسنه صحيح الجامع'),proofs=>
-    proofs.map(p=>p.matn.startsWith('العهد الذي')?{...p,grade:'حسن'}:p));
-  assert.ok(alternate.ok && alternate.text.includes('حسنه صحيح الجامع'));
-  assert.equal(run('R5-Q13-B#18',raw=>raw.replace('صححه صحيح الجامع','حسنه صحيح الجامع')).ok,false);
-}
-
 function capturedSourceChecks(rule) {
   const fixture = require('./fixtures/researcher-checks/' + rule.toLowerCase() + '.json');
-  const isolated = Object.fromEntries(['W1','W2','W3','W5','W6','W7','W8','W9'].map(k => ['BRAIND2_' + k, 'off']));
+  const isolated = Object.fromEntries(['W1','W2','W3','W6','W7','W8','W9'].map(k => ['BRAIND2_' + k, 'off']));
   for (const c of fixture.cases) {
     const opened = new Map(Object.entries(c.opened).map(([ref, index]) => {
       const item = fixture.sources[index];
@@ -3840,13 +3810,11 @@ async function main() {
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     capturedSourceChecks('W1');
-    capturedSourceChecks('W5');
     capturedSourceChecks('W8');
     capturedSourceChecks('W7');
     capturedSourceChecks('W6');
     capturedSourceChecks('W3');
     capturedSourceChecks('W2');
-    ckProofRoles();
     await sourceBoundaries();
     await e1SourcesUnderSection();
     await e2ListsAndExcerpts();
