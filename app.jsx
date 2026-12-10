@@ -22937,6 +22937,7 @@ function ezZadLoad(kind) {
     forty: () => loadArbaeen(),
     sharh: () => loadArbaeenSharh(),
     recordings: async()=>{const r=await fetch('/path-data/recordings.json');if(!r.ok)throw Error('Recordings');return r.json();},
+    exams: async()=>{const r=await fetch('/path-data/exams.json');if(!r.ok)throw Error('Exams');return r.json();},
     mutun: async()=>{const r=await fetch('/path-mutun-fill-1.json');if(!r.ok)throw Error('Mutun');return r.json();},
     dimaBook: async () => { const r=await fetch('/dima/dima-v1.json'); if (!r.ok) throw Error('Dima'); return r.json(); },
   };
@@ -23122,7 +23123,7 @@ function ezZadApprove(L) {
 }
 function ezZadReturn() { if (!ezikGoBack()) ezZadClose(); }
 function ezZadDetailsTitle(id) {return ezZadT(id);}
-function EzZadPage({id,title,children,dark=false,sheet=false,close=ezZadReturn}) {
+function EzZadPage({id,title,titleLang,children,dark=false,sheet=false,close=ezZadReturn}) {
   const dialog=useRef(null);
   useEffect(()=>{
     const before=document.activeElement;
@@ -23139,7 +23140,7 @@ function EzZadPage({id,title,children,dark=false,sheet=false,close=ezZadReturn})
     return ()=>{document.removeEventListener('keydown',key);if(before?.isConnected)before.focus({preventScroll:true});};
   },[id]);
   return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')+(sheet?' is-sheet':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} ref={dialog} data-zad-screen={id}>
-    <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}><EzwIcon n="back" size={21}/></button><h1>{title}</h1></header>{children}</section></div>,document.body);
+    <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}><EzwIcon n="back" size={21}/></button><h1 lang={titleLang} dir={titleLang?'rtl':undefined}>{title}</h1></header>{children}</section></div>,document.body);
 }
 function ezZadParts(raw) {
   const m=String(raw||'').match(/^\(\((.*?)\u060c \u0648\u064e(.*?)\u060c \u0648\u064e(.*?) \(([^)]+)\) (.*?)\)\)\.$/u);
@@ -23267,7 +23268,7 @@ function EzZadQuestion({m}) {
     <button type="button" onClick={()=>ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
 }
 function EzZadDetail({view}) {
-  const m=useZadAppointment(view.period),data=useZadSources(view.id==='recordedMatn'?['mutun','recordings']:['method','elective','matn','localMatn','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
+  const m=useZadAppointment(view.period),data=useZadSources(view.id==='matnExam'?['mutun','exams']:view.id==='recordedMatn'?['mutun','recordings']:['method','elective','matn','localMatn','matnExam','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
   if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
@@ -23276,6 +23277,11 @@ function EzZadDetail({view}) {
     const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
     const series=data.recordings?.series?.[view.key];
     if(item && series?.lessons.length)return <EzZadRecordings key={item.t} item={item} series={series}/>;
+  }
+  if(view.id==='matnExam' && data.mutun){
+    const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
+    const set=data.exams?.sets?.[view.key];
+    if(item && set)return <EzZadMatnExam key={item.t} item={item} set={set}/>;
   }
   if(view.id==='localMatn' && data.mutun){
     const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
@@ -23296,6 +23302,10 @@ function EzZadDetail({view}) {
   }
   if(m && ['tasbih','salawat'].includes(view.id))return <EzZadPearls m={m} id={view.id}/>;
   if(m && view.id==='question')return <EzZadQuestion m={m}/>;
+  if(['localMatn','recordedMatn','matnExam'].includes(view.id)){
+    const label=view.id==='localMatn'?'matn':view.id==='recordedMatn'?'audioStep':'exam';
+    return <EzZadPage id={view.id} title={ezZadT(label)} close={()=>ezZadShow('matn',{key:view.key})}><p role="status">{ezT('common.loading')}</p></EzZadPage>;
+  }
   return <EzZadPage id={view.id} title={ezZadDetailsTitle(view.id)}/>;
 }
 function EzZadHost() {
@@ -23585,7 +23595,7 @@ function EzZadRecordings({item,series}) {
     {style:'unit',unit:'hour',unitDisplay:'long',maximumFractionDigits:1,
     numberingSystem:{'arab-indic':'arab','arab-ext':'arabext',beng:'beng'}[(ezLangEntry(EZ_LANG)||{}).digits] || 'latn'}).format(totalSeconds/3600);
   const credit={text:series.scholar};
-  return <EzZadPage id="recordedMatn" title={item.ar} sheet close={()=>ezZadShow('matn',{key:item.t})}>
+  return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet close={()=>ezZadShow('matn',{key:item.t})}>
     <div data-zad-recordings={item.t} className="ez-zad-recordings">
       <h2 dir="rtl" lang="ar">{series.title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
       <p>{ezT('lessons.countLessons',{n:ezNum(series.lessons.length)})} · {hours}</p>
@@ -23621,7 +23631,7 @@ function EzZadLocalMatn({item,book}) {
     setIndex(position);
     content.current?.scrollIntoView({block:'start'});
   };
-  return <EzZadPage id="localMatn" title={book.title} close={()=>ezZadShow('matn',{key:item.t})}>
+  return <EzZadPage id="localMatn" title={book.title} titleLang="ar" close={()=>ezZadShow('matn',{key:item.t})}>
     <div data-zad-local-reader={item.t}>
       {data?<><div lang="ar" dir="rtl" className="ez-zad-matn-source">
         {data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}
@@ -23652,11 +23662,12 @@ function ezZadBookPosition(id){
 }
 function EzZadMatn({doc,view}) {
   const item=doc.sciences.flatMap(sc=>sc.texts).find(x=>x.t===view.key);
-  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:['recordings']);
+  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh','exams']:['recordings','exams']);
   if(!item)return null;
   const matn=doc.books[item.matn_book_id],written=doc.books[item.sharh_book_id];
   const series=source.recordings?.series?.[item.t];
   const recording=series?.lessons.length?series.scholar:forty && Object.values(source.sharh?.items || {}).some(entry=>entry.audio?.url) && source.sharh.audio_credit;
+  const exam=source.exams?.sets?.[item.t], lastScore=exam && ezZadRead().matn?.[item.t]?.lastScore;
   const hadiths=forty?ezwArbaeenList(source.forty):[];
   const openBook=(id,seq)=>{
     ezwNoteWorldBack('path');ez110NoteReturn('home');
@@ -23666,16 +23677,17 @@ function EzZadMatn({doc,view}) {
     {key:'matn',active:!!matn,open:()=>matn.asset?ezZadShow('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
     {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
     {key:'audioStep',active:!!recording,open:()=>series?.lessons.length?ezZadShow('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
-    {key:'exam',active:false}
+    {key:'exam',active:!!exam,open:()=>ezZadShow('matnExam',{key:item.t})}
   ];
   const pos=ezZadBookPosition(item.matn_book_id);
-  return <EzZadPage id="matn" title={item.ar} sheet>
+  return <EzZadPage id="matn" title={item.ar} titleLang="ar" sheet>
     {matn && <small dir="rtl" lang="ar">{matn.author}</small>}
     {steps.map(step=><div key={step.key} className="ez-zad-card" data-zad-step-card={step.key}>
       <h2>{ezZadT(step.key)}</h2>
       {step.key==='writtenStep' && written && <div dir="rtl" lang="ar"><strong>{written.title}</strong><small>{written.author}</small></div>}
       {step.key==='audioStep' && recording && <small dir="rtl" lang="ar">{recording.text || recording}</small>}
-      {step.active?<button type="button" data-zad-step={step.key} onClick={step.open}>{ezZadT(step.key==='audioStep'?'listen':'read')}</button>:<small>{ezZadT('later')}</small>}
+      {step.key==='exam' && lastScore && <small>{ezT('yahimmak.result')} · {ezZadT('ratio',{n:ezNum(lastScore.correct),total:ezNum(lastScore.total)})}</small>}
+      {step.active?<button type="button" data-zad-step={step.key} onClick={step.open}>{ezZadT(step.key==='audioStep'?'listen':step.key==='exam'?'begin':'read')}</button>:<small>{ezZadT('later')}</small>}
     </div>)}
     {pos?.where && <p dir="auto">{ezT('ezw.lib.stoppedAt',{where:pos.where})}</p>}
     {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>ezwPathRead().done['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}
@@ -23731,12 +23743,37 @@ function EzZadChallenge({P}) {
   if(approved.length<3 || !deck.length)return null;
   return <EzZadQuiz deck={deck} title={ezZadT('challenge')} finish={ezZadReturn}/>;
 }
-function EzZadQuiz({deck,title,finish}) {
+function EzZadMatnExam({item,set}) {
+  const done=(correct,total)=>ezZadWriteProfile(profile=>{
+    const shelf=profile.matn || (profile.matn={});
+    const slot=shelf[item.t] || (shelf[item.t]={});
+    slot.lastScore={correct,total};
+  });
+  return <EzZadQuiz deck={set.questions.slice(0,10)} title={item.ar} exam={item.t}
+    onScore={done} finish={()=>ezZadShow('matn',{key:item.t})}/>;
+}
+function EzZadQuiz({deck,title,finish,exam,onScore}) {
   const [i,step]=useState(0),[answers,setAnswers]=useState([]);
   const q=deck[i], answered=typeof answers[i]==='boolean';
-  return <EzZadPage id="challenge" title={title}>{q?<><small>{ezZadT('ratio',{n:ezNum(i+1),total:ezNum(deck.length)})}</small><h2 dir="rtl">{q.q}</h2>
-    {answered?<><h3>{ezZadT(answers[i]===q.answer?'right':'wrong')}</h3><p dir="rtl">{answers[i]===q.answer?q.fb_ok:q.fb_no}</p><button onClick={()=>step(i+1)}>{ezT('yahimmak.next')}</button></>:<div className="ez-zad-options">{[true,false].map(v=><button key={String(v)} onClick={()=>setAnswers(answers.concat(v))}>{ezZadT(String(v))}</button>)}</div>}</>:
-    <><h2>{ezZadT('ratio',{n:ezNum(deck.filter((q,j)=>q.answer===answers[j]).length),total:ezNum(deck.length)})}</h2><button onClick={()=>finish(answers.every((v,j)=>v===deck[j].answer))}>{ezT('common.back')}</button></>}</EzZadPage>;
+  const score=deck.filter((entry,j)=>entry.answer===answers[j]).length;
+  const advance=()=>{
+    if(exam && i+1===deck.length)onScore(score,deck.length);
+    step(i+1);
+  };
+  const body=q?<><small data-zad-question-seq={exam?i+1:undefined}>{ezZadT('ratio',{n:ezNum(i+1),total:ezNum(deck.length)})}</small>
+    <h2 dir="rtl">{q.q}</h2>
+    {answered?<><h3>{ezZadT(answers[i]===q.answer?'right':'wrong')}</h3><p dir="rtl">{answers[i]===q.answer?q.fb_ok:q.fb_no}</p>
+      {exam && <section data-zad-witness=""><h3>{ezZadT('witness')}</h3>
+        {q.witness.map((w,j)=><blockquote key={j} lang="ar" dir="rtl">{w.text}<footer>
+          {ezT('yahimmak.page',{n:ezNum(w.printed_page || w.seq)})}</footer></blockquote>)}</section>}
+      <button data-zad-exam-next={exam?'':undefined} onClick={advance}>{ezT('yahimmak.next')}</button></>
+    :<div className="ez-zad-options">{[true,false].map(v=><button key={String(v)} data-zad-answer={exam?String(v):undefined}
+      onClick={()=>setAnswers(answers.concat(v))}>{ezZadT(String(v))}</button>)}</div>}</>
+    :<><h2 data-zad-score={exam?'':undefined}>{ezZadT('ratio',{n:ezNum(score),total:ezNum(deck.length)})}</h2>
+      <button onClick={()=>finish(answers.every((v,j)=>v===deck[j].answer))}>{ezT('common.back')}</button></>;
+  return <EzZadPage id={exam?'matnExam':'challenge'} title={title} titleLang={exam?'ar':undefined} close={exam?finish:ezZadReturn}>
+    {exam?<div data-zad-exam={exam} className="ez-zad-matn-exam">{body}</div>:body}
+  </EzZadPage>;
 }
 function EzZadGroupCard({cats,onOpen}) {
   const P=ezwPrayerNow(new Date()),door=ezwAdhkarDoorNow(P),cat=Array.isArray(cats) && cats.find(c=>c.id===door);

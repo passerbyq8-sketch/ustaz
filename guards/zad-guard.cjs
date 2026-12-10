@@ -346,6 +346,7 @@ async function main() {
     const texts = doc.sciences.flatMap(science => science.texts);
     assert.equal(new Set(texts.map(text=>text.t)).size,28);
     fromRoot('./guards/path-local-matn-guard.cjs').verifyLocalMatn(root);
+    fromRoot('./guards/path-exam-guard.cjs').verifyPathExams(root);
     assert.equal(Object.keys(doc.books).length,44);
     assert.deepEqual(texts.filter(text=>state(text,doc.books)!=='matn').map(text=>text.t).sort(),['T03','T15','T16']);
     assert.equal(texts.find(text=>text.t==='T18').matn_book_id,'FC-005394');
