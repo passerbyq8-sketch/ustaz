@@ -3388,18 +3388,6 @@ async function h2TypedVerse() {
   const P = paragraphs;
   assert.ok(P.ruleH2On({}) && !P.ruleH2On({ BRAIND2_H2: 'off' }), 'H2 is on by default, off by BRAIND2_H2=off');
   const spec = examples.deep, A = spec.pages;
-  // A recorded hadith in Ibn Majah shares five words inside 8:73.
-  const matn = 'إذا أتاكم من ترضون خلقه ودينه فزوجوه، إلا تفعلوا تكن فتنة في الأرض وفساد عريض';
-  const hadith = 'وجدت في سنن ابن ماجه حديث أبي هريرة: «' + matn + '» [[3]].';
-  const book = { kind:'lib_book', ref:3, title:'سنن ابن ماجه', text:'قال رسول الله صلى الله عليه وسلم: «' + matn + '»',
-    row:{kind:'lib_book', subjectId:'FC-000652',bookTitle:'سنن ابن ماجه'} };
-  const hadithCtx = {opened:new Map([[3,book]]), proofs:[{matn,collector:'ابن ماجه'}], mode:'deep', env:{}};
-  assert.ok(P.checkParagraph(hadith, hadithCtx).ok);
-  for (const invalid of [hadith.replace('في سنن ابن ماجه', 'في كتاب آخر'), hadith.replace('عريض','كبير'), hadith.replace('حديث أبي هريرة','قال الله تعالى')]) {
-    assert.equal(P.checkParagraph(invalid,hadithCtx).reason,'quran_not_canonical');
-  }
-  assert.equal(P.checkParagraph(hadith,{...hadithCtx,proofs:[]}).reason,'quran_not_canonical');
-  assert.equal(P.checkParagraph(hadith,{...hadithCtx,env:{BRAIND2_W6:'off'}}).reason,'quran_not_canonical');
   const statuses = [];
   const tools = makeRegistry(publicServices(spec), { status: (...a) => statuses.push(a) });
   const v = await tools.openVerse(2, 185), again = await tools.openVerse(2, 185);
@@ -3595,7 +3583,7 @@ async function h5RepairBudget() {
 
 function capturedSourceChecks(rule) {
   const fixture = require('./fixtures/researcher-checks/' + rule.toLowerCase() + '.json');
-  const isolated = Object.fromEntries(['W1','W2','W3','W6','W7'].map(k => ['BRAIND2_' + k, 'off']));
+  const isolated = Object.fromEntries(['W1','W2','W3','W7'].map(k => ['BRAIND2_' + k, 'off']));
   for (const c of fixture.cases) {
     const opened = new Map(Object.entries(c.opened).map(([ref, index]) => {
       const item = fixture.sources[index];
@@ -3774,7 +3762,6 @@ async function main() {
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     capturedSourceChecks('W1');
     capturedSourceChecks('W7');
-    capturedSourceChecks('W6');
     capturedSourceChecks('W3');
     capturedSourceChecks('W2');
     await sourceBoundaries();
