@@ -23354,7 +23354,7 @@ function EzwLibArticles({ v }) {
   const showWomen = Array.isArray(v.modules) && v.modules.some((m) => m && m.id === 'women');
   // «فيه جديد» is the shelf's own mark per section (ezikArtFreshNow: { articles, women }), never the object itself
   const fresh = (k) => !!(v.artFresh && v.artFresh[k]);
-  // frame 39: «مقالات عزك» leads with its newest piece, its title as the section's list gives it; the card opens the section
+  // frame 39: the articles section (module.articles) leads with its newest piece, its title as the section's list gives it; the card opens the section
   const top = useEzwData(ezwArtTop);
   return (
     <div className="ezw-arts">
@@ -23381,7 +23381,7 @@ function EzwLibArticles({ v }) {
     </div>
   );
 }
-// the newest piece of «مقالات عزك»: the section's own list (asked once per session; its kept copy if the list cannot be read)
+// the newest piece of the articles section (module.articles): the section's own list (asked once per session; its kept copy if the list cannot be read)
 let EZW_ART_TOP = null;
 function ezwArtTop() {
   if (EZW_ART_TOP) return EZW_ART_TOP;
