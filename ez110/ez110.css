@@ -2408,7 +2408,7 @@ html[data-ez-zad] .ez-zad-page button:disabled {opacity:.65;cursor:default;}
 html[data-ez-zad] .ez-zad-counter {display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;}
 html[data-ez-zad] .ez-zad-counter h2,html[data-ez-zad] .ez-zad-counter p {font:30px/1.8 Amiri,serif;}
 html[data-ez-zad] .ez-zad-counter .ez-zad-bead {position:relative;display:grid;place-items:center;width:clamp(132px,52vw,265px);aspect-ratio:1;border:0;border-radius:50%;padding:12px;background:conic-gradient(#dba53a var(--turn),#dee7f3 0);box-shadow:0 12px 32px #315fc335;}
-html[data-ez-zad] .ez-zad-bead span {display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 20%,#99c1ff,#4d7ce6 36%,#2853c7 63%,#102c77);color:white;font:800 64px/1 var(--ezw-font);user-select:none;}
+html[data-ez-zad] .ez-zad-bead span {display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 20%,#718fcb,#4673db 36%,#2853c7 63%,#102c77);color:white;font:800 64px/1 var(--ezw-font);user-select:none;}
 html[data-ez-zad] .ez-zad-gold {width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 35% 20%,#ffe4a2,#d8a23c);display:grid;place-items:center;color:#6c4206;font-size:36px;}
 html[data-ez-zad] .ez-zad-triples,html[data-ez-zad] .ez-zad-options {display:flex;gap:8px;}
 html[data-ez-zad] .ez-zad-triples>div,html[data-ez-zad] .ez-zad-options button {flex:1;min-width:0;text-align:center;}
