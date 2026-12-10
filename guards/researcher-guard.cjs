@@ -3302,6 +3302,75 @@ async function h1QuotationMark() {
     && entry(off).initial === 'quote_not_on_cited_source' && entry(off).outcome !== 'anchored' && off.res.diagnostic.rewritten === 1);
 }
 
+// ORDER CC8 (2026-12-10), rule H2 (BRAIND2_H2): THE VERSE. MEASURED (D\RESEARCHER-evidence\cc8\m-classes.md, class 2: 31 paragraphs in
+// 17 of the 49 saved drafts): the writer typed a verse's words by hand after the divine lead or between verse brackets; the first check
+// refused the paragraph (the Quran's text comes from the mushaf store) and a repair call was made for it. On: the typed words give way to
+// the verse's mark -- the verse the group marks, else the one opened verse that holds them; a verse not opened is opened first by the
+// turn itself from the mushaf store (no model call, no status frame) when the index names exactly one ayah and the registry's allowance
+// is not spent; the full check must then pass. A quotation with none of the writer's signs of recitation is not touched. Off: as before.
+// STAND-INS: the pages are this guard's own example pages; the verse is 2:185 from the tree's mushaf store, and the typed words are five
+// words of it written without marks.
+async function h2TypedVerse() {
+  const P = paragraphs;
+  assert.ok(P.ruleH2On({}) && !P.ruleH2On({ BRAIND2_H2: 'off' }), 'H2 is on by default, off by BRAIND2_H2=off');
+  const spec = examples.deep, A = spec.pages;
+  const statuses = [];
+  const tools = makeRegistry(publicServices(spec), { status: (...a) => statuses.push(a) });
+  const v = await tools.openVerse(2, 185), again = await tools.openVerse(2, 185);
+  assert.ok(v.ok && v.kind === 'verse' && v.ref === 1 && again.ref === 1 && tools.opened.size === 1 && statuses.length === 0 && tools.stats.toolCalls === 0,
+    'H2: the registry opens a verse for the turn from the mushaf store: once, with no status frame, and not counted as a tool call of the model');
+  const spent = makeRegistry(publicServices(spec), { limit: 0 });
+  assert.ok(!(await spent.openVerse(2, 185)).ok && spent.opened.size === 0 && !(await tools.openVerse(115, 1)).ok, 'H2: past the allowance of opened sources, or for a verse that does not exist, the registry refuses');
+  const typed = '\u0641\u0645\u0646 \u0634\u0647\u062f \u0645\u0646\u0643\u0645 \u0627\u0644\u0634\u0647\u0631 \u0641\u0644\u064a\u0635\u0645\u0647';
+  const said = '\u0642\u0627\u0644 \u0627\u0644\u0643\u0627\u062a\u0628', lead = '\u0644\u0642\u0648\u0644\u0647 \u062a\u0639\u0627\u0644\u0649';
+  const page = { kind: 'lib_book', title: '\u062f\u0641\u062a\u0631 \u0627\u0644\u0633\u062c\u0644\u0627\u062a  1', text: A[0], row: { kind: 'lib_book', subjectId: 'FC-000001', bookId: 'FC-000001', bookTitle: '\u062f\u0641\u062a\u0631 \u0627\u0644\u0633\u062c\u0644\u0627\u062a', author: '\u0627\u0628\u0646 \u0631\u062c\u0628' } };
+  const opened = new Map([[1, page], [2, { ...tools.opened.get(1), ref: 2 }]]), unopened = new Map([[1, page]]);
+  const ctx = (env = {}, map = opened) => ({ opened: map, proofs: [], mode: 'deep', cards: wireCards, env, question: spec.question });
+  const anchor = (raw, env = {}, map = opened) => P.anchorParagraph(raw, ctx(env, map), (t) => P.checkParagraph(t, ctx(env, map)));
+  const body = A[0].replace(/[.]$/u, '');
+  const words = (t) => String(t).replace(/\s*\[\[\d+\]\]/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // (1) the divine lead, the typed words between quotation marks, the sentence goes on under the book's mark
+  const mid = lead + ': \u00ab' + typed + '\u00bb\u060c ' + body + ' [[1]].';
+  assert.equal(P.checkParagraph(mid, ctx()).reason, 'quran_not_canonical', 'H2 stand-in: the first check refuses the typed verse words');
+  const r1 = anchor(mid);
+  assert.ok(r1 && r1.result.ok && r1.steps.length === 1 && r1.steps[0].rule === 'H2' && r1.steps[0].ref === 2 && r1.raw === mid.replace('\u00ab' + typed + '\u00bb', '[[2]]'),
+    'H2: the typed words give way to the opened verse\'s mark, where they stood: ' + (r1 && r1.raw));
+  assert.equal(words(r1.raw), words(mid.replace('\u00ab' + typed + '\u00bb', '')), 'H2: no word outside the typed verse is changed');
+  // (2) verse brackets, the typed words end the group, the writer marked the book alone: the verse's mark stands before the book's
+  const end = body + '\u060c ' + lead + ': {' + typed + '} [[1]].';
+  const r2 = anchor(end);
+  assert.ok(r2 && r2.result.ok && r2.raw === end.replace('{' + typed + '}', '[[2]]'), 'H2: at the group\'s end the verse\'s mark stands beside the writer\'s own: ' + (r2 && r2.raw));
+  // (3) the writer marked the verse itself: the typed words go, the marks stay as he put them
+  const own = body + '\u060c ' + lead + ': {' + typed + '} [[1]] [[2]].';
+  const r3 = anchor(own);
+  assert.ok(r3 && r3.result.ok && r3.steps[0].how === 'typed_words_dropped' && r3.raw === own.replace(' {' + typed + '}', ''), 'H2: the verse the writer marked keeps its mark and loses the typed words: ' + (r3 && r3.raw));
+  // (4) none of the writer's signs of recitation (no divine lead, no verse brackets, the verse not marked): not touched
+  const nosign = said + ': \u00ab' + typed + '\u00bb [[1]].';
+  assert.equal(P.checkParagraph(nosign, ctx()).reason, 'quran_not_canonical');
+  assert.equal(anchor(nosign), null, 'H2: a quotation that merely shares a verse\'s words, with no sign of recitation, is left to repair');
+  // (5) the verse is not opened: the turn is told which verse to open; without it there is no step
+  assert.deepEqual(P.versesToOpen(mid, ctx({}, unopened)), [{ sura: 2, aya: 185 }], 'H2: the one ayah the index names is asked of the registry');
+  assert.deepEqual([P.versesToOpen(mid, ctx()), P.versesToOpen(nosign, ctx({}, unopened)), P.versesToOpen(mid, ctx({ BRAIND2_H2: 'off' }, unopened))], [[], [], []],
+    'H2: nothing is asked when the verse is opened, when the words carry no sign of recitation, or when the rule is off');
+  assert.equal(anchor(mid, {}, unopened), null, 'H2: while the verse is not opened the paragraph is left as it was');
+  assert.equal(anchor(mid, { BRAIND2_H2: 'off' }), null, 'BRAIND2_H2=off: no step');
+  trace('H2: verse words typed by hand under the writer\'s own sign of recitation give way to the verse\'s mark (the marked verse, else the one opened verse that holds them, else the one ayah the registry opens within its allowance); no word outside them changes; no sign, no step; off', true);
+  // Driven deep turns, on and off: the research opened three pages and no verse
+  const draft = [cite(A[0], 1), A[1].replace(/[.]$/u, '') + '\u060c ' + lead + ': \u00ab' + typed + '\u00bb [[2]].', cite(A[2], 3)];
+  const run = async (env) => {
+    const stub = replies({ research: retrieveThenOpen, write: () => draft.join('\n\n'), repair: () => cite(A[1], 2) });
+    const res = await drive({ mode: 'deep', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, repairs: stub.calls.filter((c) => c.phase === 'repair').length };
+  };
+  const on = await run({}), off = await run({ BRAIND2_H2: 'off' });
+  const entry = (r) => (r.res.diagnostic.checks || []).find((c) => c.index === 2) || {};
+  const card = '<verse surah_num="2" ayah="185"></verse>';
+  trace('H2 driven: the turn opens the verse the writer typed, the reader reads the writer\'s paragraph with the verse from the mushaf store, no repair call is made; off, the paragraph is repaired as before and no verse is opened',
+    on.res.oldWrites === 0 && on.repairs === 0 && on.res.text.includes(card) && !on.res.text.includes(typed) && says(on.res.text, A[1]) && on.res.diagnostic.h2?.opened === 1 && on.res.diagnostic.h2?.refused === 0
+    && on.res.diagnostic.anchored?.H2 === 1 && entry(on).initial === 'quran_not_canonical' && entry(on).outcome === 'anchored' && on.res.diagnostic.rewritten === 0 && (on.res.diagnostic.omitted || 0) === 0
+    && off.res.oldWrites === 0 && off.repairs === 1 && !off.res.text.includes(card) && off.res.diagnostic.h2 === undefined && off.res.diagnostic.anchored === undefined && off.res.diagnostic.rewritten === 1);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3347,6 +3416,7 @@ async function main() {
     await f4BriefAnswersWhatWasAsked();
     await f5ListClosesTheAnswer();
     await h1QuotationMark();
+    await h2TypedVerse();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
