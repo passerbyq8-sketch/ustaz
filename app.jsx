@@ -17673,7 +17673,7 @@ function EzikAsmaaSection({ onHome }) {
   const [state, setState] = useState(EZIK_ART_LOADING);
   const [rows, setRows] = useState([]);
   const [query, setQuery] = useState('');
-  const [openN, setOpenN] = useState(null);
+  const [openN, setOpenN] = useState(()=>ezZadDoorValue('asmaa','n'));
   const [rulesOpen, setRulesOpen] = useState(false);
   const wide = useAsmaaWide();
   const aliveRef = useRef(true);
@@ -17883,7 +17883,7 @@ function EzikSunanSection({ onBack }) {
       setPhases(kept);
       setNote(raw && sunanNonEmpty(raw.note) ? raw.note : '');
       // ONLY THE FIRST PHASE IS OPEN ON FIRST ENTRY.
-      setOpenId(kept.length ? kept[0].id : null);
+      setOpenId(ezZadDoorValue('sunan-day','phase') || (kept.length ? kept[0].id : null));
       setState(kept.length > 0 ? EZIK_ART_DONE : EZIK_ART_FAILED);
     }).catch(() => { if (aliveRef.current) setState(EZIK_ART_FAILED); });
   };
@@ -19175,6 +19175,8 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
       if (!aliveRef.current) return;
       const prep = yahimmakPrepare(data, book);
       setP(prep);
+      const entry=ezZadDoorValue('yahimmak','n');
+      if(entry && prep.lessons.some(x=>x.n===entry)){setLn(entry);setView('lesson');}
       setState(prep.lessons.length ? EZIK_ART_DONE : EZIK_ART_FAILED);
     }).catch(() => { if (aliveRef.current) setState(EZIK_ART_FAILED); });
   };
@@ -19196,7 +19198,7 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
     lesson: openLesson, view: (v) => { setView(v); setRound(round + 1); },
     surah: (n) => { if (onOpenSurah) onOpenSurah(n); },
   };
-  const markDone = (n) => { if (EZ_WORLDS) ezwPathMark('y:' + n, (byN(n) || {}).title, 'yahimmak'); setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n })); };
+  const markDone = (n) => { if(EZ_WORLDS && EZ_ZAD && byN(n)){setStore(ezZadApprove(byN(n)));return;} if (EZ_WORLDS) ezwPathMark('y:' + n, (byN(n) || {}).title, 'yahimmak'); setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n })); };
   const L = byN(ln);
   const nextOf = (x) => lessons[lessons.indexOf(x) + 1] || null;
   const day = yahimmakDay();
@@ -21683,6 +21685,7 @@ function AdhkarCategoryV2({ cat, startAt, onBack }) {
     // item, and anything that does not name one of this category's positions opens at the
     // first. No index outside the store's own list can be reached from here.
     const at = (list) => {
+      if(ezZadDoorValue('adhkar','group')===cat.id){const rec=readAdhkarProgress();return Math.max(0,list.findIndex((d,i)=>adhkarCountOf(rec,cat.id,i)<adhkarTarget(d)));}
       const n = parseInt(startAt, 10);
       if (!list.length) return 0;
       if (Number.isFinite(n) && n >= 1) return Math.min(n, list.length - 1);
@@ -22805,7 +22808,13 @@ function ezZadAt(now, loc = readQiblaLoc(), prefs = readPrayerPrefs()) {
 function ezZadRead() {
   try {
     const value = JSON.parse(localStorage.getItem(EZW_ZAD_KEY));
-    if (value && typeof value === 'object' && !Array.isArray(value) && value.days && typeof value.days === 'object') return value;
+    if (value && typeof value === 'object' && !Array.isArray(value) && value.days && typeof value.days === 'object' && !Array.isArray(value.days)) {
+      for (const [key,d] of Object.entries(value.days)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d || typeof d !== 'object' || Array.isArray(d)) {delete value.days[key];continue;}
+        for (const k of ['done','counts','rows']) if (!d[k] || typeof d[k]!=='object' || Array.isArray(d[k])) d[k]={};
+      }
+      return value;
+    }
   } catch (e) {}
   return { days: {} };
 }
@@ -22851,7 +22860,7 @@ function ezZadShow(id, options = {}) { EZ_ZAD_VIEW = { id, ...options }; ezZadNo
 function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
 function ezZadNative(route, detail = {}) {
   EZ_ZAD_VIEW = null;
-  EZ_ZAD_DOOR = { route, ...detail };
+  EZ_ZAD_DOOR = { route, origin:document.querySelector('[data-ezw-world]')?'home':'chat', ...detail };
   ezZadNotify();
   ez110Go(route);
 }
@@ -22909,7 +22918,7 @@ function ezZadModel(z, period, data, record) {
   const last = lessons.find(l=>l.n===(day.quizLesson || approved[approved.length-1]));
   const quiz = last?.quiz.find(q=>q.id===day.quizId) || last?.quiz.find(q=>!record.answers?.[q.id]);
   const names=data.names || [], name=names[((ezZadOrdinal(z.day)-ezZadOrdinal(record.firstDay || z.day))%Math.max(1,names.length)+names.length)%Math.max(1,names.length)];
-  const target=readWirdTarget(), wird=readDailyWird().mushaf, layout=data.layout?.p || [];
+  const wird=readDailyWird().mushaf, target=readWirdTarget() || (wird.mode ? 1 : null), layout=data.layout?.p || [];
   const contains = (pg,n) => pg.l.some(l=>l.w?.some(w=>w.startsWith(n+':')));
   const appointedPage = day.page || (wird.mode==='surah' ? layout.find(pg=>contains(pg,wird.surah))?.n : null) || readMushafLastPage()?.p || 1;
   const kahf=period.id==='friday' ? layout.filter(pg=>contains(pg,18)) : [];
@@ -22956,6 +22965,7 @@ function useZadAppointment(id, all=false) {
   const need=all?['lesson','adhkar','names','sunan','layout','dima']:period?['lesson','adhkar'].concat(({fajr:['dima'],dhuhr:['sunan'],maghrib:['names'],isha:['layout'],friday:['layout']})[period.id]||[]):[];
   const data=useZadSources(need), record=ezZadRead();
   const m=period?ezZadModel(z,period,data,record):null;
+  useEffect(()=>{if(z && !record.firstDay)ezZadUpdate(z.day,()=>{});},[z?.day]);
   const active=!!m && z.active.some(x=>x.id===period.id);
   const ready=need.every(k=>!!data[k]);
   const signature=m?.rows.map(r=>r.id+(r.complete?'+':'')).join(',') || '';
@@ -23033,6 +23043,150 @@ function EzZadHeader({thread}) {
     {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ez110Go('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
     <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><EzwIcon n="drop" size={16}/></button>
   </div>;
+}
+
+
+function ezZadDoorValue(route,key) {
+  return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR?.route===route ? EZ_ZAD_DOOR[key] : null;
+}
+function ezZadVisit(screen) {
+  const d=EZ_ZAD_DOOR;
+  if(!d) return;
+  if(screen===d.route || (screen==='wird' && d.route==='wirdi')) {d.entered=true;return;}
+  if(!d.entered) return;
+  EZ_ZAD_DOOR=null;
+  if(!d.day || !d.row || !['chat','home'].includes(screen)) return;
+  const snap=ezZadAt(new Date());
+  if(!snap || snap.day!==d.day) return;
+  if(['name','ayah','sunnah'].includes(d.row)) ezZadMark(d.day,d.period,d.row);
+  if(d.row==='kahf') ezZadUpdate(d.day,r=>{r.kahfVisited=true;});
+}
+function ezZadApprove(L) {
+  const store=yahimmakRead(), done=Array.isArray(store.done)?store.done:[];
+  ezwPathMark('y:'+L.n,L.title,'yahimmak');
+  return yahimmakWrite({done:done.includes(L.n)?done:done.concat(L.n),last:L.n});
+}
+function ezZadReturn() { if (!ezikGoBack()) ezZadClose(); }
+function ezZadDetailsTitle(id) {return ezZadT(id);}
+function EzZadPage({id,title,children,dark=false,close=ezZadReturn}) {
+  const dialog=useRef(null);
+  useEffect(()=>{
+    const before=document.activeElement;
+    dialog.current?.focus({preventScroll:true});
+    const key=e=>{
+      if(e.key==='Escape'){e.preventDefault();close();return;}
+      if(e.key!=='Tab')return;
+      const items=[...dialog.current.querySelectorAll('button:not(:disabled),a[href],input,select,audio[controls]')].filter(x=>x.getClientRects().length);
+      if(!items.length)return;
+      if(e.shiftKey && (document.activeElement===items[0] || document.activeElement===dialog.current)){e.preventDefault();items[items.length-1].focus();}
+      else if(!e.shiftKey && document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus();}
+    };
+    document.addEventListener('keydown',key);
+    return ()=>{document.removeEventListener('keydown',key);if(before?.isConnected)before.focus({preventScroll:true});};
+  },[id]);
+  return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} ref={dialog} data-zad-screen={id}>
+    <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}><EzwIcon n="back" size={21}/></button><h1>{title}</h1></header>{children}</section></div>,document.body);
+}
+function ezZadParts(raw) {
+  const m=String(raw||'').match(/^\(\((.*?)\u060c \u0648\u064e(.*?)\u060c \u0648\u064e(.*?) \(([^)]+)\) (.*?)\)\)\.$/u);
+  return m ? {phrases:m.slice(1,4),closing:m[5],limit:99} : {phrases:[raw],closing:'',limit:100};
+}
+function EzZadPearls({m,id}) {
+  const salawat=id==='salawat', db=m.data.adhkar, dhikr=db?.byId[salawat?98:69];
+  const parts=dhikr && ezZadParts(dhikr.text), day=m.z.day, period=m.period.id;
+  const key=period+'/'+id, val=Number(m.day.counts?.[key])||0;
+  const cap=salawat?Infinity:(parts?.limit||100), complete=val>=(salawat?10:cap);
+  const phrase=salawat?dhikr?.text?.match(/\(\((.*?)\)\)/u)?.[1]:parts?.phrases[Math.min(parts.phrases.length-1,Math.floor(val/33))];
+  const inc=delta=>ezZadUpdate(day,d=>{
+    const count=Math.max(0,Math.min(cap,(Number(d.counts[key])||0)+delta));
+    d.counts[key]=count;
+    const done=d.done[period] || (d.done[period]={});
+    if(count>=(salawat?10:cap))done[id]=done[id]||Date.now();else delete done[id];
+  });
+  const next=m.rows[m.rows.findIndex(x=>x.id===id)+1];
+  return <EzZadPage id={id} title={ezZadT(id)}><div className="ez-zad-counter">
+    {(!salawat && complete)?<><div className="ez-zad-gold" aria-hidden="true">✓</div><h2>{ezZadT('closing')}</h2><p lang="ar" dir="rtl">{parts?.closing || dhikr?.text}</p>
+    {next && <button type="button" className="ez-zad-action" onClick={()=>ezZadOpenRow(m,next)}>{ezZadT('next',{title:next.title})}</button>}<button type="button" onClick={ezZadReturn}>{ezZadT('backZad')}</button></>:<>
+    <h2 lang="ar" dir="rtl">{phrase || dhikr?.text}</h2><button className="ez-zad-bead" type="button" disabled={!dhikr} onClick={()=>inc(1)} aria-label={ezZadT('tap')} style={{'--turn':Math.min(1,val/(salawat?10:cap))*360+'deg'}}><span>{ezNum(salawat || parts?.limit===100?val:val%33)}</span></button><small>{ezZadT('tap')}</small>
+    {salawat && complete && <button type="button" onClick={ezZadReturn}>{ezZadT('backZad')}</button>}</>}
+  </div>{!salawat && parts?.phrases.length===3 && <div className="ez-zad-triples">{parts.phrases.map((p,i)=><div key={i}><b dir="rtl">{p}</b><small>{ezZadT('ratio',{n:ezNum(Math.max(0,Math.min(33,val-33*i))),total:ezNum(33)})}</small></div>)}</div>}
+    <footer className="ez-zad-foot"><small>{dhikr?.category} · {ezZadT('hisn')}</small><button type="button" disabled={!val} onClick={()=>inc(-1)}>{ezZadT('undo')}</button></footer></EzZadPage>;
+}
+function EzZadAudio({clip,credit,onReady,onProgress}) {
+  const audio=useRef(null),[playing,setPlaying]=useState(false),[t,time]=useState(0),[failed,bad]=useState(false);
+  useEffect(()=>()=>{ezwPathAudio(playing?-1:0);},[playing]);
+  const progress=e=>{
+    const el=e.currentTarget;time(el.currentTime);
+    const duration=el.duration;
+    if(!(duration>0) || !Number.isFinite(duration))return;
+    let heard=0;for(let i=0;i<el.played.length;i++)heard+=el.played.end(i)-el.played.start(i);
+    onProgress?.(Math.min(1,heard/duration));
+    if(clip.kind==='episode' && heard/duration>=.9)onReady?.();
+  };
+  return <div className="ez-zad-audio"><div><button type="button" aria-label={clip.title} disabled={failed} onClick={()=>{if(playing)audio.current.pause();else audio.current.play().catch(()=>bad(true));}}>{playing?'Ⅱ':'▶'}</button><span><strong dir="auto">{clip.title}</strong><small dir="auto">{credit?.text}</small></span></div>
+    <audio ref={audio} src={ezikFatwaPublicUrl(clip.src)} preload="none" onPlaying={()=>{if(!playing)ezwPathAudio(1);setPlaying(true);}} onPause={()=>setPlaying(false)} onTimeUpdate={progress} onError={()=>bad(true)} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
+    <progress value={t} max={audio.current?.duration||1}/><bdi>{ezwClock(t)} / {ezNum(clip.duration)}</bdi>
+    {failed && ezikFatwaPublicUrl(clip.page_url)?<a href={ezikFatwaPublicUrl(clip.page_url)} target="_blank" rel="noopener noreferrer">{ezT('yahimmak.audio.page')}</a>:null}</div>;
+}
+function EzZadLesson({P,L,m,view}) {
+  const [long,setLong]=useState(false),[ready,allow]=useState(false);
+  const clip=long?(L.audio||[]).find(a=>a.kind==='episode'):ezZadClip(L);
+  const station=P.stations.find(x=>x.id===L.station), index=P.lessons.indexOf(L), next=P.lessons[index+1], approved=(yahimmakRead().done||[]).includes(L.n);
+  const c=L.cards[0], Card=c && YH_CARD[c.type];
+  const full=()=>ezZadNative('yahimmak',{n:L.n});
+  const go={lesson:n=>ezZadNative('yahimmak',{n}),view:full,surah:n=>ezZadNative('mushaf',{surah:n})};
+  const approve=()=>{
+    if(!ready)return;
+    ezZadApprove(L);
+    if(m && m.lesson?.n===L.n && (m.period.id==='dhuhr'||m.period.id==='asr')) ezZadMark(m.z.day,m.period.id,'majlis');
+    if(view.road){ezZadReturn();window.dispatchEvent(new CustomEvent('ezik-zad-lit',{detail:L.n}));}else ezZadNotify();
+  };
+  return <EzZadPage id="majlis" title={ezZadT('majlis')}><small>{ezZadT('lessonNo',{n:ezNum(L.n),total:ezNum(P.lessons.length)})}</small>
+    <div className="ez-zad-card ez-zad-station"><b>{station?.title}</b><span>{station?.lessons.map(n=><bdi key={n} className={n===L.n?'selected':''}>{ezNum(n)}</bdi>)}</span></div>
+    {clip && <EzZadAudio key={clip.src} clip={clip} credit={P.credit} onReady={()=>allow(true)}/>}
+    {clip && L.audio.some(x=>x.kind==='episode') && L.audio.some(x=>x.kind==='faida') && <button type="button" onClick={()=>{setLong(!long);allow(false);}}>{long?ezT('yahimmak.audio.faida'):ezZadT('episode',{duration:ezNum(L.audio.find(x=>x.kind==='episode').duration)})}</button>}
+    <h2>{L.title}</h2>{L.summary?.text && <p dir="rtl">{L.summary.text}</p>}<small dir="rtl">{[P.book.title,P.book.author].filter(Boolean).join(' · ')}</small>
+    {Card && <div className="ez-zad-card"><h3>{c.title}</h3><Card key={c.id} c={c} go={go}/></div>}
+    <button type="button" className="ez-zad-action" disabled={approved || !ready} onClick={approve}>{ezZadT(approved?'approved':'approve')}</button>
+    <button type="button" onClick={full}>{ezZadT('fullLesson')}</button>
+    {approved && clip && <button type="button" onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('gift')}</button>}
+    {next && <footer><b>{ezZadT('next',{title:next.title})}</b><small>{ezZadT('tomorrow')}</small></footer>}
+    <button type="button" onClick={()=>{ezZadClose();ez110Go('home');setTimeout(()=>ezwSetWorld('path'),0);}}>{ezZadT('continueRoad')}</button></EzZadPage>;
+}
+function EzZadQuestion({m}) {
+  const {last:L,quiz:q,data,day}=m;
+  if(!q || !L)return null;
+  const answered=day.quizId===q.id && typeof day.choice==='boolean', correct=day.choice===q.answer;
+  const ts=ezwPathRead().done['y:'+L.n],same=m.z.periods[0].start<=ts && ts<m.z.periods[4].end;
+  const next=data.lesson.lessons[data.lesson.lessons.indexOf(L)+1];
+  const answer=value=>ezZadUpdate(m.z.day,(d,record)=>{
+    if(typeof d.choice==='boolean')return;
+    d.quizId=q.id;d.quizLesson=L.n;d.choice=value;
+    (record.answers || (record.answers={}))[q.id]=true;
+    (d.done.asr || (d.done.asr={})).question=Date.now();
+  });
+  return <EzZadPage id="question" title={ezZadT('question')}><div className="ez-zad-card"><small>{ezT('app.name')}</small><p>{ezZadT(same?'askToday':'askLast')}</p><h2 dir="rtl">{q.q}</h2></div>
+    {!answered?<div className="ez-zad-options">{[true,false].map(x=><button type="button" key={String(x)} onClick={()=>answer(x)}>{ezZadT(String(x))}</button>)}</div>:<div className="ez-zad-card"><h2>{ezZadT(correct?'right':'wrong')}</h2><p dir="rtl">{correct?q.fb_ok:q.fb_no}</p><h3>{ezZadT('witness')}</h3>
+    {q.witness.map((w,i)=><blockquote key={i} dir="rtl">{w.text} <small>{ezT('yahimmak.page',{n:ezNum(w.page)})}</small></blockquote>)}<small dir="rtl">{data.lesson.book.title} · {data.lesson.book.author}</small>
+    {next && <p>{ezZadT('tomorrowLesson',{title:next.title})}</p>}
+    <button type="button" className="ez-zad-action" onClick={()=>{ezZadClose();ez110Go('chat');window.dispatchEvent(new CustomEvent('ezik-zad-draft',{detail:ezZadT('draft',{title:L.title})}));}}>{ezZadT('askMore')}</button>
+    <button type="button" onClick={()=>ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
+}
+function EzZadDetail({view}) {
+  const m=useZadAppointment(view.period),data=useZadSources(view.id==='majlis'?['lesson']:[]);
+  if(view.id==='majlis'){
+    const P=data.lesson, L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;
+    if(P && L)return <EzZadLesson key={L.n} P={P} L={L} m={m} view={view}/>;
+  }
+  if(m && ['tasbih','salawat'].includes(view.id))return <EzZadPearls m={m} id={view.id}/>;
+  if(m && view.id==='question')return <EzZadQuestion m={m}/>;
+  return <EzZadPage id={view.id} title={ezZadDetailsTitle(view.id)}/>;
+}
+function EzZadHost() {
+  useEzLang(); useZadRefresh();
+  const view=EZ_ZAD_VIEW;
+  useEzikBackLayer(!!view,ezZadClose);
+  return view?<EzZadDetail view={view}/>:null;
 }
 
 function ezwApply() {
@@ -24615,6 +24769,7 @@ function EzwAdhkarReader({ v }) {
   const remain = Math.max(0, v.target - v.count);
   const sealed = len > 1 && v.catDone >= len && v.idx >= len - 1;
   const sealRef = useRef(null);
+  useEffect(()=>{const door=EZ_ZAD_DOOR;if(!EZ_ZAD || !sealed || !door || door.route!=='adhkar' || door.group!==v.cat.id)return;const timer=setTimeout(()=>{ezZadMark(door.day,door.period,door.row);ez110Go(door.origin || 'chat');},1200);return ()=>clearTimeout(timer);},[sealed,v.cat.id]);
   useEffect(() => {
     if (!sealed || !sealRef.current) return;
     // at once, never animated: the page keeps exactly one animated scroll, the chat's own (chat-ux guard, rules 15-17)
@@ -26491,6 +26646,7 @@ function App() {
   const [homeEpoch, setHomeEpoch] = useState(0);
   // ORDER WORLDS: the screen a reader stands on names the world its back lands on; the chat's head follows the thread
   useEffect(() => { ezwHostScreen(screen); }, [screen]);
+  useEffect(() => { if (EZ_WORLDS && EZ_ZAD) ezZadVisit(asmaaOpen?'asmaa':sunanOpen?'sunan-day':yahimmakOpen?'yahimmak':dimaOpen?'dima':screen); }, [screen,asmaaOpen,sunanOpen,yahimmakOpen,dimaOpen]);
   // ORDER WORLDS: the row above each answer (the small pearl, and the depth pill on the newest answer)
   const ezwHead = (i, m) => (EZ_WORLDS && m && m.role === 'assistant' ? <EzwAnswerHead pill={i === (streamingText !== null ? messages.length : messages.length - 1)} depth={depthMode} onDepth={setDepthMode} adult={caps.band === 'adult'} busy={isLoading || streamingText !== null} scholar={SCHOLAR_ENABLED} /> : null);
   useEzwChatHead(messages.length === 0 && streamingText === null, screen);
@@ -27104,6 +27260,7 @@ function App() {
   // NOT sent. The screen is read into a local first: chat-history-guard takes the first
   // `if (screen === ` in the file as the first screen return, and this is an effect, not a return.
   const prefillScreen = screen;
+  useEffect(()=>{if(!EZ_WORLDS || !EZ_ZAD)return;const fill=e=>{setInput(e.detail);setTimeout(()=>document.querySelector('.ezc-dock textarea')?.focus(),80);};window.addEventListener('ezik-zad-draft',fill);return ()=>window.removeEventListener('ezik-zad-draft',fill);},[]);
   useEffect(() => {
     if (prefillScreen !== 'chat') return;
     const q = ezikTakeAskPrefill();
@@ -29328,7 +29485,8 @@ function App() {
       try { localStorage.removeItem(EZ110_UNLOCK_KEY); } catch (e) {}
       // ORDER WORLDS -- the path's record (sessions, study time, the certificate's name, the study-time choice) and the library
       // reading position and section list the library world reads go too: the owner's rule, every device key is wiped.
-      if (EZ_WORLDS) { try { localStorage.removeItem(EZW_PATH_KEY); localStorage.removeItem(EZW_ZAD_KEY); localStorage.removeItem('ezlib_pos_v1'); localStorage.removeItem('ezlib_cats_v1'); } catch (e) {} try { window.sessionStorage.removeItem(EZW_BACK_KEY); } catch (e) {} }
+      try { localStorage.removeItem(EZW_ZAD_KEY); } catch (e) {}
+      if (EZ_WORLDS) { try { localStorage.removeItem(EZW_PATH_KEY); localStorage.removeItem('ezlib_pos_v1'); localStorage.removeItem('ezlib_cats_v1'); } catch (e) {} try { window.sessionStorage.removeItem(EZW_BACK_KEY); } catch (e) {} }
       try { localStorage.removeItem(EZ110_IDENTITY_KEY); } catch (e) {}
       try { localStorage.removeItem(EZ110_DIGITS_KEY); } catch (e) {}
       // ROUND 3: and the bar's two chosen slots (§3-2)
@@ -29891,6 +30049,12 @@ function App() {
   // nested layer (drill / open surah / opened adhkar category) closes first and the section is
   // retained, and only a back taken from the section's own top level goes home.
   if (screen === 'memorize') return <MemorizeScreen profile={profile} onExit={goEzikBack} onPlayVerse={playVerseManual} onPlaySurah={playSurahManual} onStopAudio={cancelAudio} />;
+  if (EZ_WORLDS && EZ_ZAD && screen === 'mushaf' && ezZadDoorValue('mushaf','page')) {
+    const door=EZ_ZAD_DOOR, pg=door.page, page=EZ_ZAD_CONTENT.layout?.p?.find(p=>p.n===pg);
+    const surah=door.surah || Number(page?.l?.find(l=>l.w?.length)?.w[0].split(':')[0]) || readMushafLastPage()?.s || 1;
+    const leave=()=>{ez110Go(door.origin || 'chat');};
+    return MUSHAF_LAB_ON?<MushafLabFrame startSurah={surah} startPage={pg} onExit={leave}/>:<PagedMushaf startSurah={surah} startPage={pg} onExit={leave}/>;
+  }
   if (screen === 'mushaf') return <MushafScreen selected={selectedSurah} setSelected={setSelectedSurah} onBack={goEzikBack} onPlaySurah={playSurahManual} onStopAudio={cancelAudio} />;
   if (screen === 'adhkar') return <AdhkarScreen onBack={goEzikBack} key={homeEpoch} />;
   // ITEM 89: a feature section, in NEITHER screen register -- exactly like the adhkar line
@@ -30264,7 +30428,7 @@ function App() {
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
           enterKeyHint={enterSends ? 'send' : 'enter'}
-          placeholder={EZ_WORLDS ? (EZ_ZAD ? ezZadT('composer') : ezT('ezw.chat.placeholder')) : undefined}
+          placeholder={EZ_WORLDS ? ezT('ezw.chat.placeholder') : undefined} {...(EZ_WORLDS && EZ_ZAD ? {placeholder:ezZadT('composer')} : {})}
           style={s.input}
           disabled={isLoading || isListening}
         />
@@ -51520,7 +51684,7 @@ try { EZ_LANG_SUBS.add(() => { setTimeout(ezDomApply, 0); }); } catch (e) {}
 migrateSavedJahraPlace();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(React.createElement(ErrorBoundary, null, React.createElement(App), React.createElement(EzikPrecacheNotice)));
+root.render(React.createElement(ErrorBoundary, null, React.createElement(App), React.createElement(EzikPrecacheNotice), EZ_WORLDS && EZ_ZAD ? React.createElement(EzZadHost) : null));
 try { setTimeout(ezDomApply, 0); } catch (e) {}
 // ITEMS 24 + 58: the sync engine wakes for a signed-in reader only (a guest never calls /api/sync).
 try { setTimeout(ezikSyncBoot, 1500); } catch (e) {}
