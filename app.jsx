@@ -23644,7 +23644,7 @@ function ezwNameWords(s) {
   let t = String(s || '').replace(/[ً-ٰٟـ]/g, '').replace(/[آأإٱ]/g, 'ا')
     .replace(/ى/g, 'ي').replace(/ة/g, 'ه');
   t = t.split(/\s+[—–-]\s+|—/)[0];
-  t = t.replace(/^\s*الشيخ\s+/, '').replace(/عبد\s+/g, 'عبد');
+  t = t.replace(/^\s*الشيخ\s+/, '').replace(/(عبد)\s+/g, '$1');
   return t.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
 }
 function ezwSameName(a, b) {

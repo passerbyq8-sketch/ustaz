@@ -35,8 +35,8 @@ html[data-ez-worlds] .ezw-ic { flex-shrink: 0; display: block; }
 html[data-ez-worlds][dir="rtl"] .ezw-dir { transform: scaleX(-1); }
 
 /* ---- the 44 x 44 finger area for every small control of the worlds (the painted shape is not touched) ---- */
-html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal, .ezw-au-credit, .ezw-yh-opt) { position: relative; }
-html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal, .ezw-au-credit, .ezw-yh-opt)::before {
+html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal, .ezw-au-credit, .ezw-yh-opt, .ezw-lsup) { position: relative; }
+html[data-ez-worlds] :is(.ezw-chip, .ezw-seg-b, .ezw-switch, .ezw-chipbtn, .ezw-linkbtn, .ezw-tabbtn, .ezw-medal, .ezw-au-credit, .ezw-yh-opt, .ezw-lsup)::before {
   content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: 100%; height: 100%; min-width: 44px; min-height: 44px;
 }
@@ -586,6 +586,8 @@ html[data-ez-worlds] .ezw-embed :is(.ezsh-nav, .ezf-controls),
 html[data-ez-worlds] .ezw-embed.is-lessons [role="tablist"]:has(> #lsn-tab-browse),
 html[data-ez-worlds] .ezw-embed.is-lessons #lsn-pane-search form[role="search"] { display: none !important; }
 /* the lessons ladder climbs one rung with the section's own step (the head's back above drops with the section's head) */
+/* the fatwa section's own pager, inside the world: one Pashto label left it 43 px wide (fit-lib, 10 Dec) */
+html[data-ez-worlds] .ezw-embed .ezf-page-btn { min-width: 44px; }
 html[data-ez-worlds] .ezw-lsup { width: 36px; height: 36px; flex-shrink: 0; margin-inline-end: 6px; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--ezw-soft); color: var(--ezw-blue); cursor: pointer; }
 html[data-ez-worlds] .ezw-scholar > .ezw-embed { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 16px; }
 /* «المفتي: <name>» above each title (frames 36, 37) */
