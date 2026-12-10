@@ -139,7 +139,7 @@ function retrieveThenOpen(index, call) {
 
 async function drive({mode='deep', spec=examples[mode] || examples.deep, provider, services=publicServices(spec),
   setting='on', band='adult', language='ar', premium=true, signal, budget, oldOutput, beforeOld, reading, onEvent, extraDeps={}, withTakhrij=false,
-  vercelEnv, requestHeaders=null, oldUsage={input_tokens:0,output_tokens:0}}) {
+  vercelEnv, requestHeaders=null, oldUsage={input_tokens:0,output_tokens:0}, takhrijNote=''}) {
   const started=Date.now(), frames=[], timeline=[];
   const response = {armEarlyRelease(){return true;}, end(){}, write(chunk) {
     const frame = JSON.parse(String(chunk).replace(/^data:\s*/u,'').trim());
@@ -168,7 +168,7 @@ async function drive({mode='deep', spec=examples[mode] || examples.deep, provide
   const out=await BW.runBw2Turn({question:spec.question,messages:[{role:'user',content:spec.question}],
     mode,language,usePremium:premium,band,model:'fixture-tier-writer',system:'نموذج اختبار',providerUrl:'https://offline.invalid',
     maxTokens:4096,headers:{},signal,libFlagValue:'on',libToken:'offline-fixture',lessonsToken:'',takhrijWired:withTakhrij,
-    cards:wireCards,wire,requestStartedAt:started,env,deps,runtime,diagnostic:diag,requestHeaders,reading:reading || null,pregather});
+    cards:wireCards,wire,requestStartedAt:started,env,deps,runtime,diagnostic:diag,requestHeaders,reading:reading || null,pregather,takhrijNote});
   const ending=diag.capture.ending.value?.telemetry;
   return {out, text:wire.sent, frames, timeline, oldWrites, ending, diagnostic:ending?.researcher};
 }
@@ -3646,6 +3646,50 @@ async function ckBrokenWriter({onEvent,extraEnv} = {}) {
   return run;
 }
 
+async function ckDisclosedGrades() {
+  const {takhrijDisclosureOnce,TAKHRIJ_DISCLOSURE} = await load('policy/takhrij-disclosure.js');
+  // Recorded R5 question 9 and R3 question 10; their cited public-page entries retain the original grades.
+  const witnessed = [
+    {raw:'حديث «من غشنا فليس منا» حديث صحيح، أخرجه مسلم في كتاب الإيمان من صحيحه من حديث أبي هريرة رضي الله عنه مرفوعا، وقد حكم عليه الألباني في إرواء الغليل بقوله: «صحيح».',
+      id:'FC-002053',title:'إرواء الغليل',author:'محمد ناصر الدين الألباني',
+      text:'(1319) - (حديث: " من غشنا فليس منا " (ص 319) .\n* صحيح.'},
+    {raw:'وأورده الحافظ ابن حجر في بلوغ المرام من حديث أبي هريرة رضي الله عنه بلفظ: «من حسن إسلام المرء, تركه ما لا يعنيه»، وقال: «رواه الترمذي, وقال حسن». وجاء في حاشية الكتاب على هذا الموضع: «حسن رواه الترمذي (2318)»، مع تنبيه على أن الحافظ وهم في نقل التحسين عن الترمذي، إذ لم يوجد في أكثر من مطبوعة من السنن، «وإنما الذي فيها قوله: غريب وهو الصواب، كما نقله عنه ابن رجب في الجامع (1/ 287) والمزي في التحفة (11/ 41) وغيرهما».',
+      id:'FC-003857',title:'بلوغ المرام',author:'ابن حجر',
+      text:'«مِنْ حُسْنِ إِسْلَامِ الْمَرْءِ, تَرْكُهُ مَا لَا يَعْنِيهِ». رَوَاهُ التِّرْمِذِيُّ, وَقَالَ حَسَنٌ. (1)\n(1) - حسن رواه الترمذي (2318) وأظن أن الحافظ وهم في نقل التحسين عن الترمذي، فلم أجده في أكثر من مطبوعة من «السنن»، وإنما الذي فيها قوله: «غريب» وهو الصواب، كما نقله عنه ابن رجب في «الجامع» (1/ 287) والمزي في «التحفة» (11/ 41) وغيرهما.'}
+  ];
+  for (const v of witnessed) {
+    const page = {kind:'lib_book',text:v.text,row:{subjectId:v.id,bookTitle:v.title,author:v.author}};
+    const opened = new Map([[8,page],[7,{...page,row:{subjectId:'FC-003660',bookTitle:'المجموع'}}]]);
+    const cited = (raw,items=opened) => paragraphs.citesOpenedGradingPassage({kind:'body',text:raw},{opened:items,env:{}});
+    const shown = v.id === 'FC-003857' ? v.raw+'\n\nوأورد الهيثمي الحديث أيضا من حديث زيد بن ثابت رضي الله عنه بلفظ: «من حسن إسلام المرء تركه ما لا يعنيه»، ثم قال: «رواه الطبراني في الصغير، وفيه محمد بن كثير بن مروان وهو ضعيف».' : v.raw;
+    assert.ok(takhrijDisclosureOnce(shown,TAKHRIJ_DISCLOSURE),v.id+' disclosure');
+    assert.equal(cited(v.raw+' [[8]]'),true,v.id);
+    assert.equal(cited(v.raw+' [[7]]'),false);
+    assert.equal(cited(v.raw+' [[7]] ثم نقلت منه المادة الأخرى [[8]]'),false);
+    assert.equal(cited(v.raw+' [[8]]',new Map([[8,{...page,text:v.text.replace(/صحيح|حَسَنٌ/gu,'موضوع')}]])),false);
+    assert.equal(cited(v.raw+' [[8]]',new Map([[8,{...page,text:'حديث آخر ثم حكم مختلف '+v.text.replace(/غشنا|إِسْلَامِ/gu,'آداب')}]])),false);
+  }
+  for (const [i,v] of witnessed.entries()) for (const setting of ['on','off']) {
+    const row={...sourcePage(examples.deep,0),subjectId:v.id,bookId:v.id,bookTitle:v.title,author:v.author,text:v.text,fullText:v.text};
+    const page={kind:'lib_book',ref:8,title:v.title,row,text:v.text};
+    const opened = new Map([[8,page]]);
+    let written = v.raw+' [[8]].';
+    if (i) {
+      const route='وأورد الهيثمي الحديث أيضا من حديث زيد بن ثابت رضي الله عنه بلفظ: «من حسن إسلام المرء تركه ما لا يعنيه»، ثم قال: «رواه الطبراني في الصغير، وفيه محمد بن كثير بن مروان وهو ضعيف».';
+      const text='وعن زيد بن ثابت قال: قال رسول الله صلى الله عليه وسلم «من حسن إسلام المرء تركه ما لا يعنيه». رواه الطبراني في الصغير، وفيه محمد بن كثير بن مروان وهو ضعيف.';
+      opened.set(9,{kind:'lib_book',ref:9,title:'مجمع الزوائد',text,row:{...row,subjectId:'FC-002008',bookId:'FC-002008',bookTitle:'مجمع الزوائد',author:'الهيثمي',text,fullText:text}});
+      written += '\n\n'+route+' [[9]].';
+    }
+    const stub=replies({research:()=>[],write:()=>written,repair:()=>''});
+    const run=await drive({provider:stub.provider,takhrijNote:TAKHRIJ_DISCLOSURE,extraDeps:{extraEnv:{BRAIND2_N1:setting},
+      createResearchTools:()=>({opened,proofs:[{matn:i?'من حسن إسلام المرء تركه ما لا يعنيه':'من غشنا فليس منا',collector:i?'الترمذي':'مسلم',grade:i?'حسن':'صحيح',gradedBy:v.title}]})}});
+    assert.equal(run.oldWrites,0);
+    assert.equal(run.out.telemetry.writerOutcome,'ok');
+    assert.ok(says(run.text,i?'وأورده الحافظ ابن حجر في بلوغ المرام':'وقد حكم عليه الألباني في إرواء الغليل'));
+    assert.equal(run.text.includes(TAKHRIJ_DISCLOSURE),setting==='off',v.id+' '+setting);
+  }
+}
+
 async function ckResearcherLog() {
   const run = await drive({provider:async () => { throw Error('private_fixture_message'); }});
   assert.equal(run.oldWrites,1);
@@ -3793,6 +3837,7 @@ async function main() {
     await ckIncompleteMark();
     await ckBrokenCare();
     await ckResearcherLog();
+    await ckDisclosedGrades();
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();
