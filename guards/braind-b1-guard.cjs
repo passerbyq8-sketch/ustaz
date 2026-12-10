@@ -434,6 +434,22 @@ RULES.B2 = async () => {
   // 4. what the second lookup finds
   const foundIn = (books) => (m, ids) => (m === M1 && ids.length > 1 && ids.includes(SUNAN.ids[0]) ? [[SUNAN.ids[0], ISNAD + M1]]
     : (ids.length === 1 && books.includes(ids[0]) && windows.includes(m) ? [[ids[0], ISNAD + M1]] : []));
+  // A failed narrowed window cannot certify that the lower collector is the best available.
+  for (const setting of ['on', 'off']) {
+    const memo = TK.createTakhrijMemo();
+    let working = false;
+    const lookup = async (qs, opts) => {
+      if (!working && opts.bookIds.length === 1 && qs.some(q => windows.includes(q))) throw Error('offline window');
+      return lib(foundIn([MUSLIM.ids[0]]), [])(qs, opts);
+    };
+    const input = { env: { TAKHRIJ_V1:'on', BRAIND2_S13:setting }, lookup, memo };
+    const first = await TK.applyTakhrij(TEXT, input);
+    working = true;
+    const later = await TK.applyTakhrij(TEXT, input);
+    ok('S13 failed window with memo, then recovered (' + setting + ')',
+      first.callFailures.some(f => f.call === 4) && first.entries[0].parenthetical === SUNAN.display
+      && later.entries[0].parenthetical === (setting === 'on' ? MUSLIM.display : SUNAN.display));
+  }
   const one = await run(foundIn([MUSLIM.ids[0]]));
   ok('B2 found: a Sahih that carries the wording, reached only by a window, is the record shown', one.text.includes('(' + MUSLIM.display + ')') && !one.text.includes(TAG) && one.entry.subjectIds.includes(MUSLIM.ids[0]) && one.entry.gradeNotSaid === undefined, ascii(one.text));
   const two = await run(foundIn([BUKHARI.ids[0], MUSLIM.ids[0]]));
