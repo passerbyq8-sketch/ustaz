@@ -3380,6 +3380,13 @@ async function h2TypedVerse() {
   const v = await tools.openVerse(2, 185), again = await tools.openVerse(2, 185);
   assert.ok(v.ok && v.kind === 'verse' && v.ref === 1 && again.ref === 1 && tools.opened.size === 1 && statuses.length === 0 && tools.stats.toolCalls === 0,
     'H2: the registry opens a verse for the turn from the mushaf store: once, with no status frame, and not counted as a tool call of the model');
+  const named = 'دليل ذلك قوله تعالى في سورة البقرة [[1]].';
+  const namedCtx = { opened: tools.opened, proofs: [], mode: 'deep', cards: wireCards, env: {} };
+  assert.ok(P.checkParagraph(named, namedCtx).ok);
+  assert.equal(P.checkParagraph(named, { ...namedCtx, env: { BRAIND2_W7:'off' } }).reason, 'quran_not_canonical');
+  for (const changed of ['النساء', 'البقرة فمن شهد منكم الشهر', '«البقرة»']) {
+    assert.equal(P.checkParagraph(named.replace('البقرة', changed), namedCtx).reason, 'quran_not_canonical');
+  }
   const spent = makeRegistry(publicServices(spec), { limit: 0 });
   assert.ok(!(await spent.openVerse(2, 185)).ok && spent.opened.size === 0 && !(await tools.openVerse(115, 1)).ok, 'H2: past the allowance of opened sources, or for a verse that does not exist, the registry refuses');
   const typed = '\u0641\u0645\u0646 \u0634\u0647\u062f \u0645\u0646\u0643\u0645 \u0627\u0644\u0634\u0647\u0631 \u0641\u0644\u064a\u0635\u0645\u0647';
@@ -3598,6 +3605,7 @@ async function main() {
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     capturedSourceChecks('W1');
+    capturedSourceChecks('W7');
     capturedSourceChecks('W6');
     capturedSourceChecks('W3');
     capturedSourceChecks('W2');
