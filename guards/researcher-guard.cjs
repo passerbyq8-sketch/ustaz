@@ -3624,6 +3624,48 @@ function capturedSourceChecks(rule) {
   trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
 }
 
+async function ckReleasedRetry() {
+  const transport = await load('provider-call.js');
+  const spec = examples.deep;
+  const [first, second, last] = spec.pages.map((page,i)=>cite(page,i+1));
+  const extra = cite('وترد في الصفحة العبارة التالية: «' + spec.pages[0].slice(0,-1) + '».',1);
+  const bad = cite('ونص السجل «'+spec.bad.slice(0,-1)+'»',2);
+  const outside = globalThis.fetch;
+  transport.__setProviderRetryPauseForTest(0);
+  try {
+    for (const seat of ['repair','seam','connect']) for (const status of [429,529]) {
+      const frames = [];
+      let attempts = 0;
+      const lines = [first, seat === 'connect' ? '# تفصيل العلامات\n\nو'+second : bad, last, extra];
+      const stub = replies({research:retrieveThenOpen});
+      const reply = text => ({stop_reason:'end_turn',content:[{type:'text',text}],usage:{}});
+      const provider = async o => {
+        if (o.phase === 'research') return stub.provider(o);
+        if (o.phase === 'write') {
+          for (const line of lines) { o.onText(line+'\n\n'); for(let i=0;i<4;i++) await turnTick(); }
+          return reply(lines.join('\n\n'));
+        }
+        const prompt = JSON.stringify(o.body.messages.at(-1)?.content || '');
+        const place = /opens_on_absent|heading_not_held/u.test(prompt) ? 'connect' : o.phase;
+        if (place !== seat) return reply(o.phase === 'repair' ? second : '');
+        assert.ok(frameText(frames).length);
+        globalThis.fetch = async () => { attempts++; return new Response('{}',{status}); };
+        try {
+          const response = await transport.providerFetch('offline:refusal',{signal:o.signal},o);
+          throw transport.providerError('fixture refusal',response);
+        } finally { globalThis.fetch = outside; }
+      };
+      const result = await drive({provider,onEvent:f=>frames.push(f)});
+      assert.equal(attempts,2,seat+' '+status);
+      assert.equal(result.oldWrites,0);
+      assert.equal(result.out.telemetry.writerOutcome,'ok');
+      assert.ok(says(result.text,first.replace(' [[1]]','')) && says(result.text,spec.pages[2]));
+      assert.equal(says(result.text,spec.bad),false);
+      assert.ok(result.out.telemetry.researcher.modelCalls.some(c=>c.retried?.status === status && c.status === status));
+    }
+  } finally { globalThis.fetch=outside; transport.__setProviderRetryPauseForTest(null); }
+}
+
 function ckNestedSource() {
   const passage = '(مع الأذنين) أي يجب مسحهما مع الرأس في رواية، لقوله عليه السلام: «الأذنان من الرأس» وظاهر المذهب أنه لا يجب مسحهما';
   const raw = 'نص ابن مفلح في المبدع فقال: «' + passage + '» [[1]].';
@@ -3690,6 +3732,7 @@ async function main() {
     await mixedToolsOnWire();
     await admissionAndFailures();
     await laterFailures();
+    await ckReleasedRetry();
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();
