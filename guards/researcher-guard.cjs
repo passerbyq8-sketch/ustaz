@@ -3646,6 +3646,15 @@ async function ckBrokenWriter({onEvent,extraEnv} = {}) {
   return run;
 }
 
+async function ckResearcherLog() {
+  const run = await drive({provider:async () => { throw Error('private_fixture_message'); }});
+  assert.equal(run.oldWrites,1);
+  assert.deepEqual(api.researcherLogFields(run.out.telemetry.researcher),{researcherStatus:'fallback',researcherReason:'research_failure'});
+  assert.deepEqual(api.researcherLogFields({partialBreakReason:'write_incomplete'}),{researcherStatus:'partial',researcherReason:'write_incomplete'});
+  assert.deepEqual(api.researcherLogFields({fallbackReason:'private_fixture_message'}),{researcherStatus:'fallback',researcherReason:'other'});
+  assert.deepEqual(api.researcherLogFields(null),{});
+}
+
 async function ckBrokenCare() {
   const {PATIENT_REFERRAL_SENTENCE,SUICIDE_COMFORT_SENTENCE} = await load('policy/core.js');
   const {B1_REFERRAL_FALLBACK} = await load('braind-b1.js');
@@ -3783,6 +3792,7 @@ async function main() {
     await ckReleasedRetry();
     await ckIncompleteMark();
     await ckBrokenCare();
+    await ckResearcherLog();
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();

@@ -343,6 +343,22 @@ export function ledgerFinalizerKind(outcome) {
   return outcome === 'SAFE_REJECTION' ? 'safe_rejection' : 'answer';
 }
 
+const RESEARCHER_LOG_REASONS = new Set([
+  'client_abort','deadline','server_owned_part','source_failure','tool_protocol','no_opened_source',
+  'missing_offer','source_render','insufficient_evidence','offer_position','paragraph_structure',
+  'no_supported_body','unanswered_question','dangling_heading','referral_structure','requested_identity',
+  'removed_source','unsupported_paragraph','researcher_unavailable',
+  'research_incomplete','write_incomplete','repair_incomplete','seam_incomplete',
+  'research_failure','write_failure','repair_failure','seam_failure','checks_failure','tools_failure',
+]);
+export function researcherLogFields(researcher) {
+  if (!researcher) return {};
+  const reason = researcher.fallbackReason || researcher.partialBreakReason;
+  if (!reason) return {researcherStatus:'complete'};
+  return {researcherStatus:researcher.fallbackReason ? 'fallback' : 'partial',
+    researcherReason:RESEARCHER_LOG_REASONS.has(reason) ? reason : 'other'};
+}
+
 // THE BOUNDED EDUCATIONAL BLOCK FOR A BENIGN CHILD QUESTION (RFC v0.5-R2 §10).
 //
 // IT IS NOT THE SAFETY GUARANTEE, and that separation is the point. This asks for the answer we
@@ -2424,6 +2440,7 @@ export default async function handler(req, res) {
         });
         console.log('[bw2]', {
           bw2: t.bw2, runtime: currentRuntime, frame: answerFrame,
+          ...researcherLogFields(t.researcher),
           rerank_used: t.rerank_used || 0, rerank_ms: t.rerank_ms || 0, rerank_units: t.rerank_units || 0,
           rerank_fallback_code: t.rerank_fallback_code || 0, rerank_timeouts: t.rerank_timeouts || 0, rerank_errors: t.rerank_errors || 0,
           fatwaMs: t.fatwaMs, fatwaHits: t.fatwaHits, fatwaTimedOut: t.fatwaTimedOut,
