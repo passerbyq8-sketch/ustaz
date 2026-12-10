@@ -16,7 +16,7 @@ html[data-ez-zad] .ez-zad-times::before {content:'';position:absolute;inset-inli
 html[data-ez-zad] .ez-zad-times button {display:grid;justify-items:center;gap:1px;min-width:0;min-height:55px;border:0;background:transparent;color:#18365b;font:600 12px/1.3 var(--ezw-font);}
 html[data-ez-zad] .ez-zad-times i {width:19px;height:19px;border:2px solid #b8c8dd;border-radius:50%;background:white;}
 html[data-ez-zad] .ez-zad-times .is-current i {background:radial-gradient(circle at 35% 28%,#9ecbff,#315dc8 60%,#183782);border-color:#7390da;box-shadow:0 0 0 3px #e1eaff;}
-html[data-ez-zad] .ez-zad-dimadoor {position:absolute;inset-inline-end:2px;inset-block-start:0;width:44px;height:44px;border:0;display:grid;place-items:center;background:transparent;color:white;}
+html[data-ez-zad] .ez-zad-dimadoor {min-width:44px;min-height:44px;border:0;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;background:#19396c;color:white;font:inherit;}
 html[data-ez-zad] .ez-zad-strip {border:0;border-radius:14px;min-height:44px;padding:6px 14px;background:#fff;color:#153365;font:700 14px var(--ezw-font);}
 html[data-ez-zad] .ez-zad-card,html[data-ez-zad] .ez-zad-message,html[data-ez-zad] .ez-zad-location {background:var(--zad-surface);border:1px solid var(--zad-line);border-radius:20px;padding:12px 16px;box-shadow:0 6px 18px #1933540b;}
 html[data-ez-zad] .ez-zad-speaker {display:flex;align-items:center;gap:6px;margin-block-end:5px;}
@@ -110,7 +110,9 @@ html[data-ez-zad] .ez-zad-switch i::after {content:"";position:absolute;inset-bl
 html[data-ez-zad] .ez-zad-switch[aria-checked=true] i {background:#2852c9;}
 html[data-ez-zad] .ez-zad-switch[aria-checked=true] i::after {inset-inline-start:auto;inset-inline-end:3px;}
 html[data-ez-zad] .ez-zad-offset {display:flex;align-items:center;justify-content:space-between;gap:8px;}
-html[data-ez-zad] .ez-zad-offset select {min-height:44px;font:inherit;}
+html[data-ez-zad] .ez-zad-offset {flex-wrap:wrap;}
+html[data-ez-zad] .ez-zad-offset select {appearance:none;min-height:44px;max-width:100%;padding:6px 12px;border:1px solid var(--ezw-line);border-radius:12px;background:var(--ezw-soft);color:var(--ezw-ink);font:inherit;cursor:pointer;}
+html[data-ez-zad] .ez-zad-offset select:focus-visible {outline:2px solid var(--ezw-blue);outline-offset:2px;}
 
 html[data-ez-zad] .ez-zad-road {display:flex;flex-direction:column;height:100%;min-height:420px;max-width:660px;margin:auto;color:#fff;background:linear-gradient(#09112a,#182f62);position:relative;}
 html[data-ez-zad] .ezw-scroll:has(.ez-zad-road) {background:#0a1735;}
@@ -214,3 +216,11 @@ html[data-ez-zad][data-zad-section] .ezsh-nav-inner {height:auto;}
 
 /* Keep historical records available to their native features while omitting streaks in the daily provision. */
 html[data-ez-worlds][data-ez-zad] :is([data-ezik-log="streak"], [data-ezik-streak]) {display:none !important;}
+
+/* Keep the fixed chat watermark visible in the space between replies. */
+html[data-ez-zad] .ezc-scroll > .ez-hit,
+html[data-ez-zad] .ez-anim:has(> .ezc-ans) {background:var(--ezw-surface);}
+html[data-ez-zad] .ez-zad-head {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px;}
+html[data-ez-zad] .ez-zad-next {justify-self:start;flex-wrap:wrap;}
+html[data-ez-zad] .ez-zad-dimadoor {grid-area:1 / 2;justify-self:end;}
+html[data-ez-zad] .ez-zad-times,html[data-ez-zad] .ez-zad-strip {grid-column:1 / -1;}

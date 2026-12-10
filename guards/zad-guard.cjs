@@ -325,6 +325,19 @@ async function test(label, run) {
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
+  await test('reviewed Zad phone controls and completed card', () => {
+    const css = fs.readFileSync(path.join(root,'tools/ez110/css/71-zad.css'),'utf8');
+    assert(top.get('EzZadHome').includes('(folded || !done) &&'), 'A1 completed invitation');
+    assert(top.get('EzZadHeader').includes("<span>{ezZadT('dima')}</span>"), 'A2 visible Dima label');
+    assert(top.get('ezZadModel').includes("'read','headph']"), 'A3 registered headphones icon');
+    assert(top.get('EzZadAudio').includes("n={playing?'pause':'play'}"), 'A4 playback icons');
+    assert(/\.ez-zad-offset select \{[^}]*appearance:none/.test(css), 'A5 styled native selector');
+    assert(top.get('EzZadSky').includes('<svg className="ez-zad-sky" aria-hidden="true">') &&
+      top.get('EzZadSky').includes('cy="57%" r="17"'), 'A6 unscaled celestial disc');
+    assert(top.get('EzZadDone').includes('ref={actionsEnd}') &&
+      top.get('EzZadDone').includes('actionsEnd.current?.scrollIntoView'), 'A7 completed actions in view');
+    assert(css.includes('html[data-ez-zad] .ez-anim:has(> .ezc-ans) {background:var(--ezw-surface);}'), 'A8 opaque action backing');
+  });
   await test('native streak labels hidden together only in active Zad', checkVisibleStreaks);
   await test('star grades for every subset of the offered rows', () => checkStars(sandbox().env.ezZadStar));
   await test('one record, thirty days, first completion times and storage denial', () => checkStore(sandbox().env));

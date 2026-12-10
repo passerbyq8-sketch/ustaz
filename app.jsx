@@ -22953,7 +22953,7 @@ function ezZadModel(z, period, data, record) {
   const details={
     tasbih: [ezZadT('beadLine'),'count','beads'], morning:[ezZadT('hisn'),'begin','sun'],
     evening:[ezZadT('hisn'),'begin','moon'],sleep:[ezZadT('hisn'),'begin','moon'],
-    dima:[dima?.lisan?.text,'read','drop'],majlis:[lesson?.title,audio?'listen':'read','headphones'],
+    dima:[dima?.lisan?.text,'read','drop'],majlis:[lesson?.title,audio?'listen':'read','headph'],
     sunnah:[sunnah && [sunnah.title,sunnah.citation].filter(Boolean).join(' · '),'read','clock'],
     question:[ezZadT('questionLine'),'answer','info'],name:[name && ezZadT('nameNo',{n:ezNum(name.n),total:ezNum(names.length)}),'read','sparkle'],
     ayah:[[verse.surah,verse.ayah].join(' '),'reflect','book'],wird:[target?ezZadT('wirdPages',{n:ezNum(target),page:ezNum(appointedPage)}):ezZadT('setup'),'read','book'],
@@ -23032,19 +23032,21 @@ function EzZadLocation() {
 function EzZadDone({m}) {
   const quran=useEzwData(loadQuran), current=m.period, next=m.z.periods[m.z.periods.indexOf(current)+1], nextId=next?.id || 'fajr';
   const pref=ezZadReminderPrefs(m.record)[nextId];
+  const actionsEnd=useRef(null);
+  useEffect(()=>{actionsEnd.current?.scrollIntoView({block:"nearest",inline:"nearest"});},[quran,current.id]);
   return <section className="ez-zad-card ez-zad-done"><h2>✓ {ezZadT('doneTitle',{prayer:ezZadPrayer(current.id)})}</h2><small>{ezZadT('ratio',{n:ezNum(m.rows.length),total:ezNum(m.rows.length)})}</small>
     {quran?<blockquote lang="ar" dir="rtl">{getVerseText(33,41)}<cite>{SURAH_NAMES[33]} {ezNum(41)}</cite></blockquote>:null}
     <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadClock(next?.start||current.end)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
     <EzikWirdAlerts zadView={{id:'enableNext',select:nextId,enabled:pref}}/>
-    <button type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
+    <button ref={actionsEnd} type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
 }
 function EzZadHome({suggestions}) {
   useEzLang(); const m=useZadAppointment(), folded=m?.day.folded;
   const done=!!m?.rows.length && m.rows.every(r=>r.complete);
   return <div className="ez-zad-home" data-zad-home={m?.period.id||'location'}>
     {!m?<EzZadLocation/>:<>
-      <div className="ez-zad-speaker"><EzwPearl size={26}/><b>{ezT('app.name')}</b><small>{ezZadT('now')}</small></div>
-      <div className="ez-zad-message">{folded?ezZadT('foldedHome'):ezZadMessage(m)}</div>
+      {(folded || !done) && <><div className="ez-zad-speaker"><EzwPearl size={26}/><b>{ezT('app.name')}</b><small>{ezZadT('now')}</small></div>
+      <div className="ez-zad-message">{folded?ezZadT('foldedHome'):ezZadMessage(m)}</div></>}
       {!folded && (done?<EzZadDone m={m}/>:<section className="ez-zad-card"><header><h2>{ezZadT('title',{prayer:ezZadPrayer(m.period.id)})}</h2><span>{ezZadT('until',{prayer:ezZadPrayer(m.period.next)})}</span></header><EzZadRows m={m}/></section>)}
     </>}
     <div className="ez-zad-chips">{m?.target?<button onClick={()=>ezZadNative('mushaf',{page:m.appointedPage})}>{ezZadT('chipWird',{page:ezNum(m.appointedPage)})}</button>:null}
@@ -23059,7 +23061,7 @@ function EzZadHeader({thread}) {
     {z && <><button type="button" className="ez-zad-next" data-ezw-chip="prayer" onClick={()=>ez110Go('prayer')}><EzwCountdown/></button>
     {!thread && <div className="ez-zad-times">{z.periods.map(p=><button key={p.id} type="button" className={p.id===m.period.id?'is-current':''} onClick={()=>ez110Go('prayer')}><i aria-hidden="true"/><b>{ezZadPrayer(p.id)}</b><bdi>{ezZadClock(p.start)}</bdi></button>)}</div>}</>}
     {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ez110Go('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
-    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><EzwIcon n="drop" size={16}/></button>
+    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><EzwIcon n="drop" size={16}/><span>{ezZadT('dima')}</span></button>
   </div>;
 }
 
@@ -23148,7 +23150,7 @@ function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume}) {
     onProgress?.(Math.min(1,heard/duration));
     if(clip.kind==='episode' && heard/duration>=.9)onReady?.();
   };
-  return <div className="ez-zad-audio"><div><button type="button" aria-label={clip.title} disabled={failed} onClick={()=>{if(playing)audio.current.pause();else audio.current.play().catch(()=>bad(true));}}>{playing?'Ⅱ':'▶'}</button><span><strong dir="auto">{clip.title}</strong><small dir="auto">{credit?.text}</small></span></div>
+  return <div className="ez-zad-audio"><div><button type="button" aria-label={ezT(playing?'mem86.pause':'yahimmak.audio.play')+' · '+clip.title} disabled={failed} onClick={()=>{if(playing)audio.current.pause();else audio.current.play().catch(()=>bad(true));}}><EzwIcon n={playing?'pause':'play'} size={22}/></button><span><strong dir="auto">{clip.title}</strong><small dir="auto">{credit?.text}</small></span></div>
     <audio ref={audio} onLoadedMetadata={e=>{if(resume?.src===clip.src && resume.time>0)e.currentTarget.currentTime=Math.min(e.currentTarget.duration,resume.time);}} src={ezikFatwaPublicUrl(clip.src)} preload="none" onPlaying={()=>{if(!playing)ezwPathAudio(1);setPlaying(true);}} onPause={()=>setPlaying(false)} onTimeUpdate={progress} onError={()=>bad(true)} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
     <progress value={t} max={audio.current?.duration||1}/><bdi>{ezwClock(t)} / {ezNum(clip.duration)}</bdi>
     {failed && ezikFatwaPublicUrl(clip.page_url)?<a href={ezikFatwaPublicUrl(clip.page_url)} target="_blank" rel="noopener noreferrer">{ezT('yahimmak.audio.page')}</a>:null}</div>;
@@ -23343,7 +23345,7 @@ function EzZadReminders({view,authorize,said}) {
     {resp && z && <div className="ez-zad-card"><p>{ezZadT('hour',{time:ezZadClock(z.periods[3].start-3600000)})}</p><button type="button" className="ez-zad-action" onClick={chooseHour}>{ezZadT(record.days[z.day]?.responseReminder?'reminded':'remind')}</button></div>}
     <h2>{ezZadT('sample')}</h2><div className="ez-zad-audio"><strong>{ezZadT('sampleTitle')}</strong><small>{ezZadT('msg.asr')}</small></div>
     <div className="ez-zad-card">{EZW_ZAD.prayers.concat('friday').map(id=><button className="ez-zad-switch" type="button" key={id} data-zad-reminder={id} role="switch" aria-checked={prefs[id]} onClick={()=>set(id,!prefs[id])}><span><b>{ezZadPrayer(id)}</b><small>{EZW_ZAD.rows[id].map(row=>ezZadT(row)).join(' · ')}</small></span><i/></button>)}</div>
-    <label className="ez-zad-card ez-zad-offset">{ezZadT('offset',{minutes:ezZadPlural('minutes',prefs.offset)})}<select aria-label={ezZadT('change')} value={prefs.offset} onChange={e=>ezZadSaveReminder({offset:Number(e.target.value)})}>{EZW_ZAD.reminderOffsets.map(n=><option key={n} value={n}>{ezZadPlural('minutes',n)}</option>)}</select></label>
+    <label className="ez-zad-card ez-zad-offset">{ezZadT('offset',{minutes:ezZadPlural('minutes',prefs.offset)})}<select value={prefs.offset} onChange={e=>ezZadSaveReminder({offset:Number(e.target.value)})}>{EZW_ZAD.reminderOffsets.map(n=><option key={n} value={n}>{ezZadPlural('minutes',n)}</option>)}</select></label>
     {(said || view.notice) && <small role="status">{ezT(said==='settings'?'fix.notify.settings':'reminders.'+(said || view.notice))}</small>}
     <aside className="ez-zad-card">{['noRepeat','quiet','stop'].map(k=><p key={k}>✓ {ezZadT(k)}</p>)}</aside></EzZadPage>;
 }
@@ -23576,7 +23578,7 @@ function ezZadSection(section) {
   if(sectionId)document.documentElement.setAttribute('data-zad-section',sectionId);
   else document.documentElement.removeAttribute('data-zad-section');
 }
-function EzZadSky({period}) { return <svg className="ez-zad-sky" viewBox="0 0 390 176" preserveAspectRatio="none" aria-hidden="true">{['fajr','isha'].includes(period)?<path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/>:<circle cx="67" cy="100" r="17" fill="#ffdf8c"/>}<g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg>; }
+function EzZadSky({period}) { return <svg className="ez-zad-sky" aria-hidden="true">{['fajr','isha'].includes(period)?<svg x="9%" y="22%" width="39" height="39" viewBox="32 37 39 39"><path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/></svg>:<circle cx="17%" cy="57%" r="17" fill="#ffdf8c"/>}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none"><g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg></svg>; }
 function EzZadSectionLine({title}) {
   const hit=[[DW_CARD_TITLE,'isha'],[ezT('sunan.title'),'dhuhr'],[ezT('home.verseOfDay2'),'maghrib'],[ezT('asmaa.title'),'maghrib']].find(([label])=>label===title)?.[1];
   return hit?<small className="ez-zad-sectionline">{ezZadT('title',{prayer:ezZadPrayer(hit)})}</small>:null;
