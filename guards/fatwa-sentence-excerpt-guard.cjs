@@ -96,6 +96,31 @@ async function main() {
   const onlySaying = said+'، وهذا الحديث في عيادة المريض وإطعام الجائع وفك العاني.';
   const none = U.e3WithoutUncredited(e3Block(onlySaying, ''), { rebuild: (avoid) => serverOwnedBlock(record(onlySaying), [], {brief:true, excerpt:'', env:{BRAIND2_J4:'off'}, avoid}), credit: (b) => b });
   assert.ok(none.outcome === 'button' && none.block.startsWith('<fatwafull ') && !none.block.includes('## '), 'E3 no sentence without it: the full-text button alone -- ' + none.outcome);
+  const second = 'قال رسول الله صلى الله عليه وسلم: «من سلك طريقا يطلب فيه علما سلك الله به طريقا من طرق الجنة».';
+  const two = record([intro, said + '.', second].join(' '));
+  async function creditRun(env, takhrij, deps = {}) {
+    return driveTurn({question, mode:'brief', direct:0, env, takhrij, deps, writer:'',
+      rows:[{kind:'fatwa', title:question, scholarId:'binbaz', publisher:two.publisher, url:two.url, text:two.answer, fatwaRecord:two}],
+      ask: async call => String(call.system).includes('ONE stored fatwa or lesson') ? JSON.stringify({from:intro, to:'من طرق الجنة'}) : JSON.stringify({d:{1:2},m:{1:'w'},q:{1:'same'}})});
+  }
+  for (const [flag, expected] of [['on',2], ['off',4]]) {
+    const calls = [];
+    const out = await creditRun({BRAIND2_S12:flag}, async text => { calls.push(text); return {entries:[]}; });
+    assert.equal(calls.length, expected, 'S12 shares lookup misses between J5 and E3');
+    assert.equal(new Set(calls).size, 2);
+    assert.equal(out.telemetry.directFatwa, true);
+    assert.equal(out.net.fetch, 0);
+  }
+  let calls = 0, completed = 0, guardTimer, lookupSignal;
+  const stalled = await creditRun({BW2_LEAD_SPAN_MS:'30'}, () => {
+    calls++;
+    return new Promise(resolve => { guardTimer = setTimeout(() => { completed++; resolve({entries:[]}); }, 750); });
+  }, {runnerLookup: (_runner, context) => { lookupSignal = context.signal; return async () => []; }});
+  clearTimeout(guardTimer);
+  assert.equal(calls, 1, 'S12 starts no second probe after the shared deadline');
+  assert.equal(completed, 0, 'S12 releases the excerpt despite an uncooperative lookup');
+  assert.equal(lookupSignal.aborted, true, 'the library runner receives the cancellation');
+  assert.ok(stalled.telemetry.directFatwa && !visible(stalled.text).includes('«'), 'S12 omits the uncredited speech');
   const credited = U.e3WithoutUncredited(e3Block([intro, said+' (رواه البخاري).', core].join(' '), ''));
   assert.equal(credited.outcome, 'clean', 'E3 a credited wording stays');
   for (const mode of ['brief','deep','scholar']) {
