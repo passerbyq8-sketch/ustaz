@@ -105,6 +105,24 @@ async function main() {
   assert.equal(degraded.callFailures.filter(f => f.call === 5).length, 2);
   assert.equal(await memo.get(T.takhrijMemoKey(matn, true)), null);
   assert.equal(T.storedRecordOf((await run(on, intermittent, memo)).entries[0]).collector, higher.display);
+  // A successful empty lookup still reaches the Sunan. A retry can also recover.
+  for (const mode of ['outage', 'per-matn', 'empty', 'recovered']) {
+    for (const setting of ['on', 'off']) {
+      let wide = 0;
+      let four = 0;
+      const seen = async (matns, { bookIds }) => {
+        if (bookIds === L.TAKHRIJ_LADDER_IDS) {
+          wide++;
+          if (mode === 'outage' || (mode === 'recovered' && wide === 1)) throw Error('fixture');
+          if (mode === 'per-matn') return matns.map(m => ({matn:m, failure:{status:503, error:'fixture'}}));
+        }
+        if (bookIds === L.FOUR_SUNAN_IDS) four++;
+        return matns.map(m => ({matn:m, subjectIds:[], atoms:[]}));
+      };
+      await run({ ...on, BRAIND2_S11:setting }, seen);
+      assert.equal(four, Number(setting === 'off' || mode === 'empty' || mode === 'recovered'), mode + ' ' + setting);
+    }
+  }
   console.log('PASS sixbookcollector');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
