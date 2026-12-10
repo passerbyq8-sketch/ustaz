@@ -148,7 +148,7 @@ const CORE = [
 // ---------------------------------------------------------------------------
 
 // The measured cost of CORE, byte for byte, at the commit that cut this constant:
-//   /  (index.html) 193566 + app.js 3013831 + icon-watermark.png 368386
+//   /  (index.html) 193566 + app.js 3013907 + icon-watermark.png 368386
 //   + adhkar.json 177310 + vendor/react-dom.umd.js 131835 + sunan-day.json 84759
 //   + arbaeen.json 47288 + daily-tafsir.json 23984 + icon-512.png 39886
 //   + vendor/react.umd.js 10751 + adhkar-split-27.json 7182 + icon-maskable-512.png 21789
@@ -174,7 +174,7 @@ const CORE = [
 // constant, that table, and the sw.js digest in quest-bank-integrity-guard.cjs in the SAME
 // commit -- item 89-b is the worked example. CACHE is untouched by all of it: the store name is
 // a ship decision and the merge round owns the bump.
-const CORE_BYTES = 4537012;
+const CORE_BYTES = 4537088;
 // The safe margin: half again as much as CORE measures. The Cache API stores request and
 // response headers beside every body, a gzipped transfer is stored decompressed, and a constant
 // re-cut by hand always trails the files it describes by some amount.
@@ -348,6 +348,7 @@ const IDLE = [
   '/dima/pack-white-days-001.json',
   '/yahimmak.json',
   '/path-mutun.json',
+  '/path-mutun-fill-1.json',
   '/yahimmak-book.json',
   // ITEM 89. The explanation, the narrator and the audio address of each of the
   // forty-two, which the arbaeen reader draws under the hadith. It is NOT in CORE: the boot and

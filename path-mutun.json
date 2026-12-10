@@ -1,533 +1,152 @@
 {
-  "schema": "ezik-path-fill-1",
-  "date": "2026-12-10",
-  "status": "PROPOSAL by the lead for the owner. Ids, titles and authors come from the library catalogue of 9 Sep 2026 (title and author only). Measure every id live before lighting anything.",
-  "levels": {
-    "small": "الأصغر",
-    "middle": "المتوسط",
-    "large": "الأكبر"
-  },
-  "states": {
-    "matn": "standalone text in the library",
-    "sharh_only": "no standalone text; a written commentary is in the library",
-    "later": "nothing in the library yet",
-    "undecided": "the owner left this cell open"
-  },
-  "sciences": [
+  "schema": "ezik-path-mutun-1",
+  "status": "proposal",
+  "levels": [
     {
-      "key": "aqidah",
-      "ar": "العقيدة",
-      "texts": [
-        {
-          "t": "T01",
-          "ar": "ثلاثة الأصول",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-002632",
-          "matn_title_catalogue": "ثلاثة الأصول وشروط الصلاة والقواعد الأربع",
-          "sharh_book_id": "FC-002796",
-          "sharh_title_catalogue": "شرح ثلاثة الأصول للعثيمين",
-          "sharh_author_catalogue": "ابن عثيمين",
-          "heading_seq": 6
-        },
-        {
-          "t": "T02",
-          "ar": "القواعد الأربع",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-002632",
-          "matn_title_catalogue": "ثلاثة الأصول وشروط الصلاة والقواعد الأربع",
-          "sharh_book_id": "FC-002979",
-          "sharh_title_catalogue": "شرح القواعد الأربع",
-          "sharh_author_catalogue": "صالح الفوزان",
-          "heading_seq": 40
-        },
-        {
-          "t": "T03",
-          "ar": "كشف الشبهات",
-          "level": "small",
-          "state": "sharh_only",
-          "matn_book_id": null,
-          "matn_title_catalogue": null,
-          "sharh_book_id": "FC-002797",
-          "sharh_title_catalogue": "شرح كشف الشبهات ويليه شرح الأصول الستة",
-          "sharh_author_catalogue": "ابن عثيمين"
-        },
-        {
-          "t": "T04",
-          "ar": "كتاب التوحيد",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-002628",
-          "matn_title_catalogue": "التوحيد لابن عبد الوهاب",
-          "sharh_book_id": "FC-002790",
-          "sharh_title_catalogue": "القول المفيد على كتاب التوحيد",
-          "sharh_author_catalogue": "ابن عثيمين"
-        },
-        {
-          "t": "T06",
-          "ar": "لمعة الاعتقاد",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-002514",
-          "matn_title_catalogue": "لمعة الاعتقاد",
-          "sharh_book_id": "FC-002791",
-          "sharh_title_catalogue": "تعليق مختصر على لمعة الاعتقاد للعثيمين",
-          "sharh_author_catalogue": "ابن عثيمين"
-        },
-        {
-          "t": "T05",
-          "ar": "العقيدة الواسطية",
-          "level": "large",
-          "state": "matn",
-          "matn_book_id": "FC-002539",
-          "matn_title_catalogue": "العقيدة الواسطية: اعتقاد الفرقة الناجية المنصورة إلى قيام الساعة أهل السنة والجماعة",
-          "sharh_book_id": "FC-002795",
-          "sharh_title_catalogue": "شرح العقيدة الواسطية للعثيمين",
-          "sharh_author_catalogue": "ابن عثيمين"
-        },
-        {
-          "t": "T07",
-          "ar": "العقيدة الطحاوية",
-          "level": "large",
-          "state": "matn",
-          "matn_book_id": "FC-002465",
-          "matn_title_catalogue": "متن الطحاوية بتعليق الألباني",
-          "sharh_book_id": "FC-002879",
-          "sharh_title_catalogue": "التعليقات المختصرة على متن العقيدة الطحاوية",
-          "sharh_author_catalogue": "صالح الفوزان"
-        }
-      ]
+      "id": "small",
+      "ar": "الأصغر",
+      "year": 1,
+      "year_name_ar": "التحصيل"
     },
     {
-      "key": "hadith",
-      "ar": "الحديث",
-      "texts": [
-        {
-          "t": "T08",
-          "ar": "الأربعون النووية",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-001977",
-          "matn_title_catalogue": "الأربعون النووية مع زيادات ابن رجب",
-          "sharh_book_id": "FC-001896",
-          "sharh_title_catalogue": "شرح الأربعين النووية للعثيمين",
-          "sharh_author_catalogue": "ابن عثيمين",
-          "app_section": "arbaeen"
-        },
-        {
-          "t": "T09",
-          "ar": "عمدة الأحكام",
-          "level": "middle",
-          "state": "sharh_only",
-          "matn_book_id": null,
-          "matn_title_catalogue": null,
-          "sharh_book_id": "FC-003881",
-          "sharh_title_catalogue": "الإفهام في شرح عمدة الأحكام",
-          "sharh_author_catalogue": "ابن باز"
-        },
-        {
-          "t": "T10",
-          "ar": "بلوغ المرام",
-          "level": "large",
-          "state": "matn",
-          "matn_book_id": "FC-002021",
-          "matn_title_catalogue": "بلوغ المرام من أدلة الأحكام ت فحل",
-          "sharh_book_id": "FC-001899",
-          "sharh_title_catalogue": "فتح ذي الجلال والإكرام بشرح بلوغ المرام ط المكتبة الإسلامية",
-          "sharh_author_catalogue": "ابن عثيمين"
-        }
-      ]
+      "id": "medium",
+      "ar": "المتوسط",
+      "year": 2,
+      "year_name_ar": "التأصيل"
     },
     {
-      "key": "mustalah",
-      "ar": "مصطلح الحديث",
-      "texts": [
-        {
-          "t": "T11",
-          "ar": "البيقونية",
-          "level": "small",
-          "state": "sharh_only",
-          "matn_book_id": null,
-          "matn_title_catalogue": null,
-          "sharh_book_id": "FC-002301",
-          "sharh_title_catalogue": "شرح المنظومة البيقونية في مصطلح الحديث",
-          "sharh_author_catalogue": "ابن عثيمين"
-        },
-        {
-          "t": "T12",
-          "ar": "نخبة الفكر",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-002245",
-          "matn_title_catalogue": "نخبة الفكر في مصطلح أهل الأثر",
-          "sharh_book_id": "FC-002440",
-          "sharh_title_catalogue": "شرح نخبة الفكر",
-          "sharh_author_catalogue": "عبد الكريم الخضير"
-        }
-      ]
-    },
-    {
-      "key": "usul_fiqh",
-      "ar": "أصول الفقه",
-      "texts": [
-        {
-          "t": "T13",
-          "ar": "الورقات",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-003289",
-          "matn_title_catalogue": "الورقات",
-          "sharh_book_id": "FC-003508",
-          "sharh_title_catalogue": "شرح الورقات - عبد الكريم الخضير",
-          "sharh_author_catalogue": "عبد الكريم الخضير"
-        },
-        {
-          "t": "T14",
-          "ar": "الأصول من علم الأصول",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-003439",
-          "matn_title_catalogue": "الأصول من علم الأصول",
-          "sharh_book_id": null,
-          "sharh_title_catalogue": null,
-          "sharh_author_catalogue": null
-        }
-      ]
-    },
-    {
-      "key": "qawaid",
-      "ar": "القواعد الفقهية",
-      "texts": [
-        {
-          "t": "T15",
-          "ar": "منظومة القواعد الفقهية",
-          "level": "small",
-          "state": "later"
-        },
-        {
-          "t": "T16",
-          "ar": "القواعد والأصول الجامعة",
-          "level": "middle",
-          "state": "later"
-        }
-      ]
-    },
-    {
-      "key": "arabic",
-      "ar": "علوم اللغة",
-      "texts": [
-        {
-          "t": "T17",
-          "ar": "الآجرومية",
-          "level": "small",
-          "state": "sharh_only",
-          "matn_book_id": null,
-          "matn_title_catalogue": null,
-          "sharh_book_id": "FC-005491",
-          "sharh_title_catalogue": "شرح الآجرومية - عبد الكريم الخضير",
-          "sharh_author_catalogue": "عبد الكريم الخضير"
-        },
-        {
-          "t": "T18",
-          "ar": "قطر الندى",
-          "level": "middle",
-          "state": "undecided"
-        },
-        {
-          "t": "T19",
-          "ar": "ألفية ابن مالك",
-          "level": "large",
-          "state": "matn",
-          "matn_book_id": "FC-005368",
-          "matn_title_catalogue": "ألفية ابن مالك",
-          "sharh_book_id": "FC-005485",
-          "sharh_title_catalogue": "شرح ألفية ابن مالك للعثيمين",
-          "sharh_author_catalogue": "ابن عثيمين"
-        }
-      ]
-    },
-    {
-      "key": "fiqh",
-      "ar": "الفقه",
-      "texts": [
-        {
-          "t": "T20",
-          "ar": "شروط الصلاة",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-002632",
-          "matn_title_catalogue": "ثلاثة الأصول وشروط الصلاة والقواعد الأربع",
-          "sharh_book_id": "FC-004346",
-          "sharh_title_catalogue": "شرح رسالة محمد بن عبد الوهاب في شروط الصلاة وأركانها وواجباتها",
-          "sharh_author_catalogue": "ابن باز",
-          "heading_seq": 26
-        },
-        {
-          "t": "T21",
-          "ar": "آداب المشي إلى الصلاة",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-003784",
-          "matn_title_catalogue": "آداب المشي إلى الصلاة ط الوزارة",
-          "sharh_book_id": "FC-003791",
-          "sharh_title_catalogue": "شرح كتاب آداب المشي إلى الصلاة أو العبادات (الصلاة، الزكاة، الصيام)",
-          "sharh_author_catalogue": "محمد بن إبراهيم آل الشيخ"
-        },
-        {
-          "t": "T22",
-          "ar": "منهج السالكين",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-003875",
-          "matn_title_catalogue": "منهج السالكين وتوضيح الفقة في الدين",
-          "sharh_book_id": null,
-          "sharh_title_catalogue": null,
-          "sharh_author_catalogue": null
-        },
-        {
-          "t": "T23",
-          "ar": "عمدة الفقه",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-003730",
-          "matn_title_catalogue": "عمدة الفقه",
-          "sharh_book_id": "FC-003935",
-          "sharh_title_catalogue": "شرح عمدة الفقه - الراجحي",
-          "sharh_author_catalogue": "عبد العزيز الراجحي"
-        },
-        {
-          "t": "T24",
-          "ar": "أخصر المختصرات",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-003771",
-          "matn_title_catalogue": "أخصر المختصرات",
-          "sharh_book_id": "FC-003816",
-          "sharh_title_catalogue": "شرح أخصر المختصرات",
-          "sharh_author_catalogue": "ابن جبرين"
-        },
-        {
-          "t": "T25",
-          "ar": "زاد المستقنع",
-          "level": "large",
-          "state": "matn",
-          "matn_book_id": "FC-003761",
-          "matn_title_catalogue": "زاد المستقنع في اختصار المقنع",
-          "sharh_book_id": "FC-003794",
-          "sharh_title_catalogue": "الشرح الممتع على زاد المستقنع",
-          "sharh_author_catalogue": "ابن عثيمين"
-        }
-      ]
-    },
-    {
-      "key": "tafsir",
-      "ar": "التفسير وأصوله",
-      "texts": [
-        {
-          "t": "T27",
-          "ar": "أصول في التفسير",
-          "level": "small",
-          "state": "matn",
-          "matn_book_id": "FC-000367",
-          "matn_title_catalogue": "أصول في التفسير",
-          "sharh_book_id": null,
-          "sharh_title_catalogue": null,
-          "sharh_author_catalogue": null
-        },
-        {
-          "t": "T28",
-          "ar": "القواعد الحسان",
-          "level": "middle",
-          "state": "matn",
-          "matn_book_id": "FC-000337",
-          "matn_title_catalogue": "القواعد الحسان لتفسير القرآن",
-          "sharh_book_id": null,
-          "sharh_title_catalogue": null,
-          "sharh_author_catalogue": null
-        },
-        {
-          "t": "T26",
-          "ar": "مقدمة في أصول التفسير",
-          "level": "large",
-          "state": "matn",
-          "matn_book_id": "FC-000283",
-          "matn_title_catalogue": "مقدمة في أصول التفسير لابن تيمية",
-          "sharh_book_id": "FC-000368",
-          "sharh_title_catalogue": "شرح مقدمة التفسير لابن تيمية - العثيمين",
-          "sharh_author_catalogue": "ابن عثيمين"
-        }
-      ]
+      "id": "large",
+      "ar": "الأكبر",
+      "year": 3,
+      "year_name_ar": "التخصص"
     }
   ],
-  "counts": {
-    "matn": 21,
-    "sharh_only": 4,
-    "later": 2,
-    "undecided": 1,
-    "texts": 28,
-    "with_written_commentary": 21
-  },
-  "books": {
-    "FC-002632": {
-      "title": "ثلاثة الأصول وشروط الصلاة والقواعد الأربع",
+  "sciences": [
+    {
+      "id": "aqidah",
+      "ar": "العقيدة",
+      "cells": {
+        "small": "thalathat-al-usul",
+        "medium": "kitab-at-tawhid",
+        "large": "wasitiyyah"
+      }
+    },
+    {
+      "id": "hadith",
+      "ar": "الحديث",
+      "cells": {
+        "small": "arbaeen",
+        "medium": "umdat-al-ahkam",
+        "large": "bulugh-al-maram"
+      }
+    },
+    {
+      "id": "usul-al-fiqh",
+      "ar": "أصول الفقه",
+      "cells": {
+        "small": "waraqat",
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "lughah",
+      "ar": "علوم اللغة",
+      "cells": {
+        "small": "ajurrumiyyah",
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "fiqh",
+      "ar": "الفقه",
+      "cells": {
+        "small": null,
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "tafsir",
+      "ar": "التفسير وعلوم القرآن",
+      "cells": {
+        "small": null,
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "qawaid",
+      "ar": "القواعد الفقهية",
+      "cells": {
+        "small": null,
+        "medium": null,
+        "large": null
+      }
+    }
+  ],
+  "mutun": {
+    "thalathat-al-usul": {
+      "ar": "ثلاثة الأصول",
+      "library_book_id": "FC-002632",
+      "library_title_measured": "ثلاثة الأصول وشروط الصلاة والقواعد الأربع",
+      "state": "in-library",
       "author": "محمد بن عبد الوهاب"
     },
-    "FC-002796": {
-      "title": "شرح ثلاثة الأصول للعثيمين",
-      "author": "ابن عثيمين"
-    },
-    "FC-002979": {
-      "title": "شرح القواعد الأربع",
-      "author": "صالح الفوزان"
-    },
-    "FC-002797": {
-      "title": "شرح كشف الشبهات ويليه شرح الأصول الستة",
-      "author": "ابن عثيمين"
-    },
-    "FC-002628": {
-      "title": "التوحيد لابن عبد الوهاب",
+    "qawaid-arba": {
+      "ar": "القواعد الأربع",
+      "library_book_id": "FC-002632",
+      "note": "the same library file as thalathat-al-usul",
+      "state": "in-library",
+      "shelf_only": true,
       "author": "محمد بن عبد الوهاب"
     },
-    "FC-002790": {
-      "title": "القول المفيد على كتاب التوحيد",
-      "author": "ابن عثيمين"
+    "kitab-at-tawhid": {
+      "ar": "كتاب التوحيد",
+      "library_book_id": "FC-002628",
+      "library_title_measured": "التوحيد لابن عبد الوهاب",
+      "state": "in-library",
+      "author": "محمد بن عبد الوهاب"
     },
-    "FC-002514": {
-      "title": "لمعة الاعتقاد",
-      "author": "المقدسي، موفق الدين"
-    },
-    "FC-002791": {
-      "title": "تعليق مختصر على لمعة الاعتقاد للعثيمين",
-      "author": "ابن عثيمين"
-    },
-    "FC-002539": {
-      "title": "العقيدة الواسطية: اعتقاد الفرقة الناجية المنصورة إلى قيام الساعة أهل السنة والجماعة",
+    "wasitiyyah": {
+      "ar": "العقيدة الواسطية",
+      "library_book_id": "FC-002539",
+      "state": "in-library",
       "author": "ابن تيمية"
     },
-    "FC-002795": {
-      "title": "شرح العقيدة الواسطية للعثيمين",
-      "author": "ابن عثيمين"
-    },
-    "FC-002465": {
-      "title": "متن الطحاوية بتعليق الألباني",
-      "author": "الطحاوي"
-    },
-    "FC-002879": {
-      "title": "التعليقات المختصرة على متن العقيدة الطحاوية",
-      "author": "صالح الفوزان"
-    },
-    "FC-001977": {
-      "title": "الأربعون النووية مع زيادات ابن رجب",
+    "arbaeen": {
+      "ar": "الأربعون النووية",
+      "app_section": "arbaeen",
+      "state": "in-app-section",
       "author": "النووي"
     },
-    "FC-001896": {
-      "title": "شرح الأربعين النووية للعثيمين",
-      "author": "ابن عثيمين"
+    "umdat-al-ahkam": {
+      "ar": "عمدة الأحكام",
+      "state": "commentaries-only"
     },
-    "FC-003881": {
-      "title": "الإفهام في شرح عمدة الأحكام",
-      "author": "ابن باز"
-    },
-    "FC-002021": {
-      "title": "بلوغ المرام من أدلة الأحكام ت فحل",
+    "bulugh-al-maram": {
+      "ar": "بلوغ المرام",
+      "library_book_id": "FC-002021",
+      "other_library_book_id": "FC-003857",
+      "state": "in-library",
       "author": "ابن حجر العسقلاني"
     },
-    "FC-001899": {
-      "title": "فتح ذي الجلال والإكرام بشرح بلوغ المرام ط المكتبة الإسلامية",
-      "author": "ابن عثيمين"
-    },
-    "FC-002301": {
-      "title": "شرح المنظومة البيقونية في مصطلح الحديث",
-      "author": "ابن عثيمين"
-    },
-    "FC-002245": {
-      "title": "نخبة الفكر في مصطلح أهل الأثر",
-      "author": "ابن حجر العسقلاني"
-    },
-    "FC-002440": {
-      "title": "شرح نخبة الفكر",
-      "author": "عبد الكريم الخضير"
-    },
-    "FC-003289": {
-      "title": "الورقات",
+    "waraqat": {
+      "ar": "الورقات",
+      "library_book_id": "FC-003289",
+      "state": "in-library",
       "author": "الجويني، أبو المعالي"
     },
-    "FC-003508": {
-      "title": "شرح الورقات - عبد الكريم الخضير",
-      "author": "عبد الكريم الخضير"
-    },
-    "FC-003439": {
-      "title": "الأصول من علم الأصول",
-      "author": "ابن عثيمين"
-    },
-    "FC-005491": {
-      "title": "شرح الآجرومية - عبد الكريم الخضير",
-      "author": "عبد الكريم الخضير"
-    },
-    "FC-005368": {
-      "title": "ألفية ابن مالك",
-      "author": "ابن مالك"
-    },
-    "FC-005485": {
-      "title": "شرح ألفية ابن مالك للعثيمين",
-      "author": "ابن عثيمين"
-    },
-    "FC-004346": {
-      "title": "شرح رسالة محمد بن عبد الوهاب في شروط الصلاة وأركانها وواجباتها",
-      "author": "ابن باز"
-    },
-    "FC-003784": {
-      "title": "آداب المشي إلى الصلاة ط الوزارة",
-      "author": "محمد بن عبد الوهاب"
-    },
-    "FC-003791": {
-      "title": "شرح كتاب آداب المشي إلى الصلاة أو العبادات (الصلاة، الزكاة، الصيام)",
-      "author": "محمد بن إبراهيم آل الشيخ"
-    },
-    "FC-003875": {
-      "title": "منهج السالكين وتوضيح الفقة في الدين",
-      "author": "عبد الرحمن السعدي"
-    },
-    "FC-003730": {
-      "title": "عمدة الفقه",
-      "author": "المقدسي، موفق الدين"
-    },
-    "FC-003935": {
-      "title": "شرح عمدة الفقه - الراجحي",
-      "author": "عبد العزيز الراجحي"
-    },
-    "FC-003771": {
-      "title": "أخصر المختصرات",
-      "author": "ابن بَلْبَان، محمد بن بدر الدين"
-    },
-    "FC-003816": {
-      "title": "شرح أخصر المختصرات",
-      "author": "ابن جبرين"
-    },
-    "FC-003761": {
-      "title": "زاد المستقنع في اختصار المقنع",
-      "author": "الحجاوي"
-    },
-    "FC-003794": {
-      "title": "الشرح الممتع على زاد المستقنع",
-      "author": "ابن عثيمين"
-    },
-    "FC-000367": {
-      "title": "أصول في التفسير",
-      "author": "ابن عثيمين"
-    },
-    "FC-000337": {
-      "title": "القواعد الحسان لتفسير القرآن",
-      "author": "عبد الرحمن السعدي"
-    },
-    "FC-000283": {
-      "title": "مقدمة في أصول التفسير لابن تيمية",
-      "author": "ابن تيمية"
-    },
-    "FC-000368": {
-      "title": "شرح مقدمة التفسير لابن تيمية - العثيمين",
-      "author": "ابن عثيمين"
+    "ajurrumiyyah": {
+      "ar": "الآجرومية",
+      "state": "commentaries-only"
     }
+  },
+  "states": {
+    "in-library": "the matn stands alone in the library catalogue: the cell is lit and opens the matn page",
+    "in-app-section": "the matn is an existing section of the app: the cell is lit and opens the matn page built on that section",
+    "commentaries-only": "only commentaries are in the library, no standalone matn: the cell is drawn dashed with the line «الشرح موجود» and opens nothing",
+    "null": "no matn chosen yet: the cell reads «يُختار» and opens nothing"
   }
 }

@@ -339,7 +339,7 @@ async function main() {
     assert(css.includes('html[data-ez-zad] .ez-anim:has(> .ezc-ans) {background:var(--ezw-surface);}'), 'A8 opaque action backing');
   });
   await test('catalogue availability and ordered study steps', () => {
-    const doc = JSON.parse(fs.readFileSync(path.join(root,'path-mutun.json'),'utf8'));
+    const doc = JSON.parse(fs.readFileSync(path.join(root,'path-mutun-fill-1.json'),'utf8'));
     const state = vm.runInNewContext('('+top.get('ezZadTextState')+')');
     const texts = doc.sciences.flatMap(science => science.texts);
     assert.equal(new Set(texts.map(text=>text.t)).size,28);

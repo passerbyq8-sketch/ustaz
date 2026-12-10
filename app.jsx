@@ -22936,7 +22936,7 @@ function ezZadLoad(kind) {
     quran: () => loadQuran(),
     forty: () => loadArbaeen(),
     sharh: () => loadArbaeenSharh(),
-    mutun: async()=>{const r=await fetch('/path-mutun.json');if(!r.ok)throw Error('Mutun');return r.json();},
+    mutun: async()=>{const r=await fetch('/path-mutun-fill-1.json');if(!r.ok)throw Error('Mutun');return r.json();},
     dimaBook: async () => { const r=await fetch('/dima/dima-v1.json'); if (!r.ok) throw Error('Dima'); return r.json(); },
   };
   const job = Promise.resolve().then(loaders[kind]).then(value => {
@@ -23529,7 +23529,7 @@ function EzZadMatn({doc,view}) {
   const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:[]);
   if(!item)return null;
   const matn=doc.books[item.matn_book_id],written=doc.books[item.sharh_book_id];
-  const recording=forty && source.sharh?.audio_credit;
+  const recording=forty && Object.values(source.sharh?.items || {}).some(entry=>entry.audio?.url) && source.sharh.audio_credit;
   const hadiths=forty?ezwArbaeenList(source.forty):[];
   const openBook=(id,seq)=>{
     ezwNoteWorldBack('path');ez110NoteReturn('home');
