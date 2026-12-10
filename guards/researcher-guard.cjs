@@ -3593,8 +3593,9 @@ function capturedSourceChecks(rule) {
     const ctx = { opened, proofs: c.proofs, question: c.question || '', mode: c.mode || 'scholar', cards: wireCards };
     if (rule === 'W1' && c.id === 'C08-researcher#9') {
       const check = raw => paragraphs.checkParagraph(raw,{...ctx,env:{...isolated,BRAIND2_W1:'on'}});
-      const narrow = 'قال العجلوني في الألفاظ التي ساقها قبل كلام النجم: «كلها ضعيفة» [[1]].';
-      assert.ok(check(narrow).ok);
+      // ORDER CC9 part C: the trial leaves alone a group that carries a grade claim, whatever its books. The narrow form that W1
+      // used to recover on the grader's own page is refused with the three widened ones (fixture: CC9-C1-1 and its control).
+      assert.equal(check('قال العجلوني في الألفاظ التي ساقها قبل كلام النجم: «كلها ضعيفة» [[1]].').ok,false);
       assert.equal(check('وحكم العجلوني على مجموع الألفاظ الواردة في الباب بأنها «كلها ضعيفة» [[1]].').ok,false);
       assert.equal(check('وذكر العجلوني أن جميع الروايات عن سائر الرواة «كلها ضعيفة» [[1]].').ok,false);
       assert.equal(check('وتحدث العجلوني عن جميع الأسانيد في الكتاب، ثم قال: «كلها ضعيفة» [[1]].').ok,false);
