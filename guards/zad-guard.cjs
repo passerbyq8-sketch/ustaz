@@ -345,7 +345,17 @@ async function main() {
     const state = vm.runInNewContext('('+top.get('ezZadTextState')+')');
     const texts = doc.sciences.flatMap(science => science.texts);
     assert.equal(new Set(texts.map(text=>text.t)).size,28);
-    assert.equal(Object.keys(doc.books).length,40);
+    fromRoot('./guards/path-local-matn-guard.cjs').verifyLocalMatn(root);
+    assert.equal(Object.keys(doc.books).length,44);
+    assert.deepEqual(texts.filter(text=>state(text,doc.books)!=='matn').map(text=>text.t).sort(),['T03','T15','T16']);
+    assert.equal(texts.find(text=>text.t==='T18').matn_book_id,'FC-005394');
+    for(const t of ['T09','T11','T17']){
+      const book=doc.books[texts.find(text=>text.t===t).matn_book_id];
+      const data=JSON.parse(fs.readFileSync(path.join(root,book.asset.slice(1)),'utf8'));
+      assert.equal(data.t,t);
+      assert.equal(book.author,data.source.author);
+      assert.equal(book.title,data.source.title);
+    }
     for (const text of texts) assert.equal(state(text,doc.books),text.state);
     const matn = texts.find(text=>text.matn_book_id && text.sharh_book_id);
     assert.equal(state(matn,{[matn.sharh_book_id]:doc.books[matn.sharh_book_id]}),'sharh_only');

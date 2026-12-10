@@ -2593,3 +2593,10 @@ html[data-ez-zad] button[data-zad-text][data-state="matn"] {background:#ffe5a7;c
 html[data-ez-zad] button[data-zad-text][data-state="sharh_only"] {background:#324e75;color:#fff;border:1px solid #a3c2eb;}
 html[data-ez-zad] [data-zad-step-card] strong,html[data-ez-zad] [data-zad-step-card] small {display:block;overflow-wrap:anywhere;}
 html[data-ez-zad] .ez-zad-shelf button {min-width:0;overflow-wrap:anywhere;}
+
+html[data-ez-zad] .ez-zad-matn-source {font:1rem/1.8 var(--ezw-font);color:var(--zad-muted);margin-block-end:1rem;}
+html[data-ez-zad] .ez-zad-matn-page label,html[data-ez-zad] .ez-zad-matn-page nav {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
+html[data-ez-zad] .ez-zad-matn-page select {min-height:44px;min-width:44px;max-width:100%;font:inherit;color:inherit;}
+html[data-ez-zad] .ez-zad-matn-page article {margin-block:1rem;font:1.25rem/1.9 Amiri,serif;}
+html[data-ez-zad] .ez-zad-matn-page article p,html[data-ez-zad] .ez-zad-matn-page aside {white-space:pre-wrap;overflow-wrap:anywhere;}
+html[data-ez-zad] .ez-zad-matn-page aside {border-block-start:1px solid var(--zad-line);padding-block-start:.5rem;font-size:1rem;}

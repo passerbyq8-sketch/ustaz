@@ -23228,11 +23228,16 @@ function EzZadQuestion({m}) {
     <button type="button" onClick={()=>ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
 }
 function EzZadDetail({view}) {
-  const m=useZadAppointment(view.period),data=useZadSources(['method','elective','matn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
+  const m=useZadAppointment(view.period),data=useZadSources(['method','elective','matn','localMatn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
   if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
   if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun}/>;
+  if(view.id==='localMatn' && data.mutun){
+    const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
+    const book=item && data.mutun.books[item.matn_book_id];
+    if(book?.asset)return <EzZadLocalMatn key={item.t} item={item} book={book}/>;
+  }
   if(view.id==='matn' && data.mutun)return <EzZadMatn doc={data.mutun} view={view}/>;
   if((view.id==='gift'||view.id==='friend') && data.lesson)return <EzZadGift key={view.id+view.n} view={view} P={data.lesson}/>;
   if(view.id==='guestRoad')return <EzZadPage id="guestRoad" title={ezT('ezw.w.path')} dark><EzZadRoad v={{}}/></EzZadPage>;
@@ -23507,7 +23512,7 @@ function EzZadStudy({id,doc}) {
       <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{books[item.matn_book_id].author}</small>
     </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
       <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>show(true)} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
-      <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).map(state=><EzZadTextState key={state} state={state}/>)}</div>
+      <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).filter(state=>texts.some(item=>ezZadTextState(item,books)===state)).map(state=><EzZadTextState key={state} state={state}/>)}</div>
       <div className="ez-zad-textmap">{doc.sciences.map(sc=><section key={sc.key} data-zad-science={sc.key}><h2>{ezZadT('science.'+sc.key)}</h2>
         {['small','middle','large'].map(level=>{
           const group=sc.texts.filter(item=>item.level===level);
@@ -23517,6 +23522,49 @@ function EzZadStudy({id,doc}) {
       <p data-zad-map-counts="">{ezZadT('mapCounts',{n:ezNum(shelf.length),w:ezNum(written)})}</p><small>{ezZadT('proposal')}</small></>}
   </EzZadPage>;
 }
+function EzZadLocalMatn({item,book}) {
+  const [data,setData]=useState(null),[failed,setFailed]=useState(false);
+  const [index,setIndex]=useState(0),[attempt,retry]=useState(0);
+  const content=useRef(null);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setFailed(false);
+    fetch(book.asset,{signal:controller.signal}).then(response=>{
+      if(!response.ok)throw Error('Matn');
+      return response.json();
+    }).then(value=>{
+      if(value.t!==item.t || !value.pages?.length)throw Error('Matn');
+      if(!controller.signal.aborted)setData(value);
+    }).catch(()=>{if(!controller.signal.aborted)setFailed(true);});
+    return ()=>controller.abort();
+  },[book.asset,item.t,attempt]);
+  const page=data?.pages[index];
+  const changePage=position=>{
+    setIndex(position);
+    content.current?.scrollIntoView({block:'start'});
+  };
+  return <EzZadPage id="localMatn" title={book.title} close={()=>ezZadShow('matn',{key:item.t})}>
+    <div data-zad-local-reader={item.t}>
+      {data?<><div lang="ar" dir="rtl" className="ez-zad-matn-source">
+        {data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}
+      </div><section ref={content} className="ez-zad-matn-page">
+        <label>{ezT('lessons.pageOf',{n:ezNum(index+1),of:ezNum(data.pages.length)})}
+          <select value={index} onChange={e=>changePage(Number(e.target.value))}>
+            {data.pages.map((p,i)=><option key={p.seq} value={i}>{ezT('yahimmak.page',{n:ezNum(p.printed_page || p.seq)})}</option>)}
+          </select>
+        </label>
+        <article dir="rtl" lang="ar" data-zad-page-seq={page.seq}>
+          <small>{page.printed_label}</small><p>{page.text}</p>
+          {page.footnotes && <aside role="doc-endnotes">{page.footnotes}</aside>}
+        </article>
+        <nav><button type="button" disabled={index===0} onClick={()=>changePage(index-1)}>{ezT('yahimmak.prev')}</button>
+          <button type="button" disabled={index+1===data.pages.length} onClick={()=>changePage(index+1)}>{ezT('yahimmak.next')}</button></nav>
+      </section></>:failed?<><p role="alert">{ezT('lessons.browseError')}</p>
+        <button type="button" onClick={()=>retry(n=>n+1)}>{ezT('common.retry')}</button></>:<p role="status">{ezT('common.loading')}</p>}
+    </div>
+  </EzZadPage>;
+}
+
 function ezZadMatnMark(id,kind,n) {
   ezZadWriteProfile(r=>{const shelf=r.matn || (r.matn={}),m=shelf[id] || (shelf[id]={});
     if(kind==='audio'){const heard=m.heard || (m.heard={});heard[n]=true;} else if(kind==='exam')m.exam=true;});
@@ -23536,7 +23584,7 @@ function EzZadMatn({doc,view}) {
     location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
   };
   const steps=[
-    {key:'matn',active:!!matn,open:()=>forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
+    {key:'matn',active:!!matn,open:()=>matn.asset?ezZadShow('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
     {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
     {key:'audioStep',active:!!recording,open:()=>ezZadNative('arbaeen',{sharh:true})},
     {key:'exam',active:false}

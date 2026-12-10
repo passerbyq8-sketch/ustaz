@@ -1,6 +1,6 @@
 {
   "schema": "ezik-path-fill-1",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "status": "PROPOSAL by the lead for the owner. Ids, titles and authors come from the library catalogue of 9 Sep 2026 (title and author only). Measure every id live before lighting anything.",
   "levels": {
     "small": "الأصغر",
@@ -119,8 +119,8 @@
           "t": "T09",
           "ar": "عمدة الأحكام",
           "level": "middle",
-          "state": "sharh_only",
-          "matn_book_id": null,
+          "state": "matn",
+          "matn_book_id": "local:T09",
           "matn_title_catalogue": null,
           "sharh_book_id": "FC-003881",
           "sharh_title_catalogue": "الإفهام في شرح عمدة الأحكام",
@@ -147,8 +147,8 @@
           "t": "T11",
           "ar": "البيقونية",
           "level": "small",
-          "state": "sharh_only",
-          "matn_book_id": null,
+          "state": "matn",
+          "matn_book_id": "local:T11",
           "matn_title_catalogue": null,
           "sharh_book_id": "FC-002301",
           "sharh_title_catalogue": "شرح المنظومة البيقونية في مصطلح الحديث",
@@ -221,8 +221,8 @@
           "t": "T17",
           "ar": "الآجرومية",
           "level": "small",
-          "state": "sharh_only",
-          "matn_book_id": null,
+          "state": "matn",
+          "matn_book_id": "local:T17",
           "matn_title_catalogue": null,
           "sharh_book_id": "FC-005491",
           "sharh_title_catalogue": "شرح الآجرومية - عبد الكريم الخضير",
@@ -232,7 +232,9 @@
           "t": "T18",
           "ar": "قطر الندى",
           "level": "middle",
-          "state": "undecided"
+          "state": "matn",
+          "matn_book_id": "FC-005394",
+          "matn_title_catalogue": "متن قطر الندى وبل الصدى"
         },
         {
           "t": "T19",
@@ -361,10 +363,10 @@
     }
   ],
   "counts": {
-    "matn": 21,
-    "sharh_only": 4,
+    "matn": 25,
+    "sharh_only": 1,
     "later": 2,
-    "undecided": 1,
+    "undecided": 0,
     "texts": 28,
     "with_written_commentary": 21
   },
@@ -528,6 +530,25 @@
     "FC-000368": {
       "title": "شرح مقدمة التفسير لابن تيمية - العثيمين",
       "author": "ابن عثيمين"
+    },
+    "local:T09": {
+      "title": " العمدة في الأحكام",
+      "author": " عبد الغني بن عبد الواحد بن علي بن سرور المقدسي الجماعيلي الدمشقي الحنبلي، أبو محمد، تقي الدين (المتوفى: 600هـ)",
+      "asset": "/path-data/matn/T09.json"
+    },
+    "local:T11": {
+      "title": " المنظومة البيقونية",
+      "author": " عمر (أوطه) بن محمد بن فتوح البيقوني الدمشقي الشافعي (المتوفى: نحو 1080هـ)",
+      "asset": "/path-data/matn/T11.json"
+    },
+    "local:T17": {
+      "title": " متن الآجرومية",
+      "author": " ابن آجُرُّوم، محمد بن محمد بن داود الصنهاجي، أبو عبد الله (المتوفى: 723هـ)",
+      "asset": "/path-data/matn/T17.json"
+    },
+    "FC-005394": {
+      "title": "متن قطر الندى وبل الصدى",
+      "author": "جمال الدين ابن هشام"
     }
   }
 }
