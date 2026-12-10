@@ -3591,6 +3591,84 @@ async function h5RepairBudget() {
 // p19) and w3.json (C01-researcher p22) with their real pages, and are asked here four ways. STAND-INS, said as such: every other
 // sentence below, and the notebook page that holds it, is hand-written (the 49 saved drafts hold no other paragraph with these
 // forms); the grader's page is the real one of w1.json with the hand-written sentence set at its end.
+// ORDER CC10, change G2 (BRAIND2_GR2, default on; off: the reader as it stood): the grade reader of lib/bw2-units.js reads whole
+// words. Every sentence below is the guard's own. `read`: a grade claim, read by both readers. `anew`: the one shape read that was
+// not (a grader's verb after a head word, with no word after it). `unread`: a common word that holds a grader's verb inside it, or
+// the everyday verb "to put" with no report in its clause: read by the reader as it stood, not read now. `price`: a true
+// fabrication claim whose clause names no report, no longer read. `kept`: "put it" beside a noun of report, still read, as before.
+async function cc10WordEdge() {
+  const U = await load('bw2-units.js');
+  const OFF = { BRAIND2_GR2: 'off' };
+  const reads = (words, env = {}) => U.carriesGradeClaim(words, env);
+  const read = [
+    ['verb-and-grader','صححه الحاكم ووافقه الذهبي'],
+    ['verb-after-a-conjunction','وضعفه ابن حبان في كتابه'],
+    ['verb-in-the-imperfect','وكان البخاري يضعفه جدا'],
+    ['verbal-noun-after-a-preposition','جزم الحافظ بضعفه في التلخيس'],
+    ['head-and-grade-word','وهذا حديث حسن'],
+    ['grade-word-with-its-case-ending','وكان إسناده صحيحا عند أهل العلم'],
+    ['grade-word-in-the-feminine','درجته ضعيفة عند النقاد'],
+    ['head-and-verb-at-a-clause-end','ونقل عن البخاري أنه حسنه، وسأله عن غيره'],
+    ['absent-form','وهذا لا أصل له'],
+    ['fourth-verb-after-a-noun-of-report','وهذا الخبر وضعه بعض القصاص'],
+    ['fourth-verb-before-a-noun-of-report','وأنكر النقاد وضعه الأحاديث على الثقات'],
+    ['fourth-verbal-noun-after-a-preposition','حكم ابن الجوزي بوضعه في كتابه'],
+  ];
+  const anew = [
+    ['head-and-verb-at-a-clause-end-read-anew','وذكر الراوي أنه صححه، ثم سأله عن غيره'],
+  ];
+  const unread = [
+    ['its-place','وفسر العالم اللفظ في موضعه بما يرفع الإشكال'],
+    ['its-place-after-a-conjunction','وموضعه في الكتاب بعد باب الطهارة'],
+    ['put-the-everyday-verb','ثم أخذ المصحف ووضعه على الرف'],
+    ['put-after-fa','فوضعه في حجره ثم دعا له'],
+    ['its-position-the-noun','وهو في وضعه الحالي مستغن عن العوض'],
+    ['deemed-it-good-of-a-jurist','واستحسنه بعض المتأخرين من الفقهاء'],
+    ['the-best-of-it','فيتبعون أحسنه في كل حال'],
+    ['weakened-him','وقد أضعفه المرض حتى عجز'],
+    ['its-editor','وقال مصححه في الحاشية'],
+    ['our-topic','وليس هذا موضوعنا اليوم'],
+    ['by-topic','وشرح الحديث موضوعيا'],
+    ['good-deeds','وهو حسنات لصاحبه يوم القيامة'],
+    ['the-good-conduct','وله السيرة الحسنه بين الناس'],
+  ];
+  const price = [
+    ['fourth-verb-with-no-noun-of-report-in-its-clause','وضعه بعض الزنادقة ليفسدوا الدين'],
+  ];
+  const kept = [
+    ['put-beside-a-noun-of-report-read-as-before','وكتب الحديث في ورقة ووضعه في الكتاب'],
+  ];
+  for (const [name, words] of [...read, ...kept]) {
+    assert.equal(reads(words), true, 'G2 reads the grade claim: ' + name);
+    assert.equal(reads(words, OFF), true, 'G2 off, the reader as it stood: ' + name);
+  }
+  for (const [name, words] of anew) {
+    assert.equal(reads(words), true, 'G2 reads the grader\'s verb after a head word: ' + name);
+    assert.equal(reads(words, OFF), false, 'G2 off, the reader as it stood: ' + name);
+  }
+  for (const [name, words] of [...unread, ...price]) {
+    assert.equal(reads(words), false, 'G2 reads no grade here: ' + name);
+    assert.equal(reads(words, OFF), true, 'G2 off, the reader as it stood read one: ' + name);
+  }
+  // The saved paragraphs with the pages they cite. R3-C02 p6 after its first repair is the witness: the false reading is gone, and
+  // the paragraph is refused for its collector either way. The two others state no grade: the false reading closed the page-letter
+  // rule on them, and they pass now as the writer wrote them (every quotation stands on the cited page).
+  const fx = require('./fixtures/researcher-checks/gr2.json');
+  const verdict = (c, env = {}) => {
+    const opened = new Map(Object.entries(c.opened).map(([ref, i]) => [Number(ref), { ...fx.sources[i], ref: Number(ref), row: { ...fx.sources[i].row, text: fx.sources[i].text, fullText: fx.sources[i].text } }]));
+    const r = paragraphs.checkParagraph(c.raw, { opened, proofs: c.proofs, question: '', mode: c.mode, cards: wireCards, env: { RESEARCHER_V1: 'on', TAKHRIJ_V1: 'on', ...env } });
+    return r.ok ? 'passed' : r.reason;
+  };
+  for (const c of fx.cases) {
+    assert.equal(reads(c.raw), false, 'G2: the saved paragraph states no grade: ' + c.id);
+    assert.equal(reads(c.raw, OFF), true, 'G2 off: the reader as it stood read a grade in it: ' + c.id);
+    assert.equal(verdict(c), c.expect, 'G2: ' + c.id);
+    assert.equal(verdict(c, OFF), c.expectGr2Off, 'G2 off, the tree before it: ' + c.id);
+  }
+  assert.deepEqual(fx.cases.map(c => c.id + ' ' + c.expect + ' ' + c.expectGr2Off), ['R3-C02#6-after-first-repair collector_not_proved collector_not_proved',
+    'R5-SIB-MEDICAL-B#7 passed quote_not_on_cited_source', 'R5-SIB-MEDICAL#6 passed quote_not_on_cited_source']);
+  trace('G2 (BRAIND2_GR2): the grade reader reads whole words (' + (read.length + kept.length) + ' grade claims read by both readers, ' + anew.length + ' read anew, ' + unread.length + ' common words no longer read, ' + price.length + ' stated price; the saved witness R3-C02 p6 and the two paragraphs that pass again, each as before with GR2 off)', true);
+}
 function cc10GradeForms() {
   const w1 = require('./fixtures/researcher-checks/w1.json'), w3 = require('./fixtures/researcher-checks/w3.json');
   const fourOff = Object.fromEntries(['W1','W2','W3','W7'].map(k => ['BRAIND2_' + k, 'off']));
@@ -3860,6 +3938,7 @@ async function main() {
     capturedSourceChecks('W3');
     capturedSourceChecks('W2');
     cc10GradeForms();
+    await cc10WordEdge();
     await sourceBoundaries();
     await e1SourcesUnderSection();
     await e2ListsAndExcerpts();
