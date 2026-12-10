@@ -148,7 +148,7 @@ const CORE = [
 // ---------------------------------------------------------------------------
 
 // The measured cost of CORE, byte for byte, at the commit that cut this constant:
-//   /  (index.html) 193566 + app.js 3001637 + icon-watermark.png 368386
+//   /  (index.html) 193566 + app.js 3008004 + icon-watermark.png 368386
 //   + adhkar.json 177310 + vendor/react-dom.umd.js 131835 + sunan-day.json 84759
 //   + arbaeen.json 47288 + daily-tafsir.json 23984 + icon-512.png 39886
 //   + vendor/react.umd.js 10751 + adhkar-split-27.json 7182 + icon-maskable-512.png 21789
@@ -157,7 +157,7 @@ const CORE = [
 //   + fonts/RrQKbpV-9Dd1b1OAGA6M9PkyDuVBeN2GHV0.woff2 19696      (Noto Naskh Arabic, latin)
 //   + fonts/Iura6YBj_oCad4k1nzGBCw.woff2 10256 + fonts/Iurf6YBj_oCad4k1l8KiHrFpiQ.woff2 9900
 //   + fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2 9996 + fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2 10584   (Tajawal, latin, the four weights)
-//   + ez110/ez110.css 239197 + ez110/ez110-safe.css 4698 + ez110/ez110-fix.css 1845   (UI-LIB 44-5: the item-110 sheets)
+//   + ez110/ez110.css 241630 + ez110/ez110-safe.css 4698 + ez110/ez110-fix.css 1845   (UI-LIB 44-5: the item-110 sheets)
 // quest-bank-integrity-guard.cjs B12 re-derives this sum from the files on disk and FAILS on any
 // deviation, so a shell that grows cannot quietly leave the pre-check reading a number that
 // stopped being true.
@@ -174,7 +174,7 @@ const CORE = [
 // constant, that table, and the sw.js digest in quest-bank-integrity-guard.cjs in the SAME
 // commit -- item 89-b is the worked example. CACHE is untouched by all of it: the store name is
 // a ship decision and the merge round owns the bump.
-const CORE_BYTES = 4518385;
+const CORE_BYTES = 4527185;
 // The safe margin: half again as much as CORE measures. The Cache API stores request and
 // response headers beside every body, a gzipped transfer is stored decompressed, and a constant
 // re-cut by hand always trails the files it describes by some amount.
