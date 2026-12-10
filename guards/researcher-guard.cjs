@@ -3594,6 +3594,23 @@ function capturedSourceChecks(rule) {
   trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
 }
 
+function ckIsolatedGrade() {
+  const proof = { matn:'لا تبع ما ليس عندك', collector:'النسائي', grade:'صحيح', gradedBy:'صحيح الجامع' };
+  const text = 'وحديثُ «لا تبع ما ليس عندك» أخرجه النسائيُّ، وهو صحيحٌ كما في «صحيح الجامع».';
+  const check = (raw, proofs = [proof], env = {}) => paragraphs.checkParagraph(raw, {opened:new Map(), proofs, env, mode:'deep'});
+  assert.ok(check(text).ok);
+  assert.equal(check(text, [proof], {BRAIND2_W9:'off'}).reason, 'grade_not_proved');
+  for (const bad of [
+    text.replace('تبع','تترك'), text.replace('النسائي','مسلم'), text.replace('وهو صحيح','وهو ضعيف'),
+    text.replace('صحيح الجامع','إرواء الغليل'), text.replace('وهو صحيح','وليس صحيح'),
+    text.replace('أخرجه النسائيُّ','أخرجه النسائي ومسلم'), text.replace('كما في','لغيره كما في'),
+    text.replace('».','» وصححه غيره.'), text.replace('كما في «صحيح الجامع»','بلا حكم'),
+  ]) assert.equal(check(bad).ok, false);
+  assert.equal(check(text, [proof, {...proof, grade:'حسن'}]).ok, false);
+  const secondary = {...proof, gradedBy:'المجموع'};
+  assert.equal(check(text.replace('صحيح الجامع','المجموع'), [secondary]).ok, false);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3615,6 +3632,7 @@ async function main() {
   await e3FatwaExcerptEdges();
     await schoolPagesAndNarrationBindings();
     await fatwasAndNarrations();
+    ckIsolatedGrade();
     await mixedToolsOnWire();
     await admissionAndFailures();
     await laterFailures();
