@@ -3301,6 +3301,7 @@ async function h1QuotationMark() {
     // true to its two pages. In its place the rule: the page edge is not used in a paragraph where a group says a grade (the tree's
     // own readers, quotation marks read as spaces) on a page that is not a ladder grader's; on a grader's own page the grade check
     // decides, as now. STAND-IN: the notebook page and its author are hand-written; the grader's page is the real one of w1.json.
+    // ORDER CC10, G1: C01 p22 says a grade as a rank; the forms reader now reads it and the paragraph is refused for its grade (w3.json).
     const notebook = {kind:'lib_book',title:'دفتر الأمثلة',text:'قال كاتب المثال في هذه الألفاظ: كلها ضعيفة. وقال في موضع آخر: هذا الباب واسع.',
       row:{subjectId:'FC-900001',bookTitle:'دفتر الأمثلة',author:'كاتب المثال'}};
     const kashf = require('./fixtures/researcher-checks/w1.json').sources[5];
@@ -3586,6 +3587,87 @@ async function h5RepairBudget() {
     && says(on.res.text, A[0]) && says(on.res.text, A[2]));
 }
 
+// ORDER CC10, change G1 (BRAIND2_GR1): the grade in its other forms, said of a report. The two witnesses stand in w1.json (DBG08-RES
+// p19) and w3.json (C01-researcher p22) with their real pages, and are asked here four ways. STAND-INS, said as such: every other
+// sentence below, and the notebook page that holds it, is hand-written (the 49 saved drafts hold no other paragraph with these
+// forms); the grader's page is the real one of w1.json with the hand-written sentence set at its end.
+function cc10GradeForms() {
+  const w1 = require('./fixtures/researcher-checks/w1.json'), w3 = require('./fixtures/researcher-checks/w3.json');
+  const fourOff = Object.fromEntries(['W1','W2','W3','W7'].map(k => ['BRAIND2_' + k, 'off']));
+  const ask = (raw, ctx, env = {}) => paragraphs.checkParagraph(raw, { ...ctx, env: { RESEARCHER_V1: 'on', TAKHRIJ_V1: 'on', ...env } });
+  const verdict = (raw, ctx, env) => { const r = ask(raw, ctx, env); return r.ok ? 'passed' : r.reason; };
+  const saved = (fx, id) => {
+    const c = fx.cases.find(x => x.id === id);
+    const opened = new Map(Object.entries(c.opened).map(([ref, i]) => [Number(ref), { ...fx.sources[i], ref: Number(ref), row: { ...fx.sources[i].row, text: fx.sources[i].text, fullText: fx.sources[i].text } }]));
+    return { raw: c.raw, ctx: { opened, proofs: c.proofs, question: c.question || '', mode: c.mode || 'scholar', cards: wireCards } };
+  };
+  // DBG08-RES p19: a grade in the dual, relayed from a jurisprudence page. As the writer wrote it the quotation lacks the page's joined
+  // letter and rule W1 no longer mends it (a group that says a grade is left alone); as the page prints it, the grade check refuses it.
+  const dual = saved(w1, 'DBG08-RES#19');
+  const printed = ask(dual.raw, dual.ctx, { BRAIND2_GR1: 'off' }).text;
+  assert.ok(printed && printed !== dual.raw, 'G1 witness: with GR1 off rule W1 renders the page\'s own words');
+  assert.equal(verdict(dual.raw, dual.ctx), 'quote_not_on_cited_source');
+  for (const env of [{}, fourOff]) assert.equal(verdict(printed, dual.ctx, env), 'grade_not_proved', 'G1: the dual said of two reports is a grade with no grader\'s page');
+  assert.equal(verdict(printed, dual.ctx, { ...fourOff, BRAIND2_GR1: 'off' }), 'passed', 'G1 off: the tree before it');
+  // C01-researcher p22: a grade named as a rank, relayed from a jurisprudence page. The sentence of the rank stands on one page.
+  const rank = saved(w3, 'C01-researcher#22');
+  const sentence = rank.raw.split(/(?<=\]\]\.)\s+/u)[1];
+  for (const raw of [rank.raw, sentence]) for (const env of [{}, fourOff]) assert.equal(verdict(raw, rank.ctx, env), 'grade_not_proved', 'G1: the rank said of a report is a grade with no grader\'s page');
+  assert.equal(verdict(rank.raw, rank.ctx, { BRAIND2_GR1: 'off' }), 'passed', 'G1 off: the tree before it');
+  assert.equal(verdict(sentence, rank.ctx, { ...fourOff, BRAIND2_GR1: 'off' }), 'passed', 'G1 off: the tree before it');
+  // The controls. `own`: the writer's own words under the mark; otherwise the words stand in a quotation of the notebook page.
+  const kashf = w1.sources[5];
+  const book = 'دفتر الأمثلة', author = 'كاتب المثال';
+  const notebook = words => ({ kind: 'lib_book', title: book, text: 'قال كاتب المثال في الباب' + ': ' + words + '.', row: { subjectId: 'FC-900001', bookTitle: book, author } });
+  const graders = words => ({ ...kashf, text: kashf.text + ' ' + words + '.', row: { ...kashf.row, text: kashf.text + ' ' + words + '.', fullText: kashf.text + ' ' + words + '.' } });
+  const on = (page, lead, words, form, env) => verdict(form === 'own' ? words + ' [[1]].' : lead + ': \u00ab' + words + '\u00bb [[1]].', { opened: new Map([[1, page(words)]]), proofs: [], mode: 'deep', cards: wireCards }, env);
+  const lead = 'وقال كاتب المثال', graderLead = 'وقال العجلوني';
+  const read = [
+    ['dual-two-reports','حديث عمر وحديث جابر صحيحان'],
+    ['dual-dual-noun','هذان الحديثان ضعيفان'],
+    ['dual-oblique','رواه الكاتب بإسنادين صحيحين'],
+    ['dual-feminine','هاتان الروايتان ضعيفتان'],
+    ['dual-fourth-grade','هذان الخبران موضوعان'],
+    ['plural','هذه الأحاديث كلها ضعاف'],
+    ['plural-two-grades','وفي الباب أحاديث صحاح وحسان'],
+    ['plural-fourth-grade','وهذه الأخبار كلها موضوعات'],
+    ['rank','لم يبلغ هذا الحديث درجة الصحيح'],
+    ['rank-verbal-noun','هذا الإسناد لا ينزل عن مرتبة الصحة'],
+    ['rank-fourth-grade','وصل هذا الخبر إلى رتبة الوضع'],
+    ['dual-own-words','وهذان الحديثان ضعيفان','own'],
+  ];
+  const unread = [
+    ['name-son-of','روى هذه الأخبار حسان بن ثابت'],
+    ['name-after-preposition','جاءت هذه الأخبار عن حسان'],
+    ['name-kunya','نقل الحديثين أبو حسنين'],
+    ['title-two-sahih-books','هذان الحديثان في الصحيحين'],
+    ['title-sections','قسم الكاتب الأحاديث إلى الصحاح والحسان'],
+    ['title-dictionary','هذه الروايات منقولة من صحاح الجوهري'],
+    ['validity-two-contracts','العقدان صحيحان'],
+    ['validity-two-acts','البيع والإجارة صحيحان'],
+    ['validity-rank','لا تبلغ هذه الصلاة درجة الصحة'],
+    ['validity-verbal-noun','صحة النكاح موقوفة على الولي'],
+    ['quality-plural','كانوا رجالا حسان الوجوه'],
+    ['quality-dual','الشاهدان صحيحان في العقل'],
+    ['quality-rank','بلغ الطالب درجة الحسن في الخط'],
+    ['view-two-views','القولان صحيحان'],
+    ['view-two-faces','وهما وجهان ضعيفان عند الأصحاب'],
+    ['view-plural','هذه الأقوال كلها ضعاف'],
+    ['view-beside-one-report','استدل بحديث عمر والقولان صحيحان'],
+    ['view-own-words','والقولان صحيحان','own'],
+  ];
+  const onGraderPage = [
+    ['dual-on-the-graders-page','حديث عمر وحديث جابر صحيحان'],
+    ['rank-on-the-graders-page','لم يبلغ هذا الحديث درجة الصحيح'],
+  ];
+  for (const [name, words, form] of read) {
+    assert.equal(on(notebook, lead, words, form), 'grade_not_proved', 'G1 reads the grade, said of a report: ' + name);
+    assert.equal(on(notebook, lead, words, form, { BRAIND2_GR1: 'off' }), 'passed', 'G1 off, the tree before it: ' + name);
+  }
+  for (const [name, words, form] of unread) assert.equal(on(notebook, lead, words, form), 'passed', 'G1 reads no hadith grade here: ' + name);
+  for (const [name, words] of onGraderPage) assert.equal(on(graders, graderLead, words), 'passed', 'G1: on the grader\'s own page the grade check decides, and the page proves it: ' + name);
+  trace('G1 (BRAIND2_GR1): the grade in the dual, in the plural and named as a rank is read where it is said of a report (' + read.length + ' controls and the two saved witnesses, each refused with W1, W2, W3 and W7 on and off, each passing with GR1 off); a name, a title, the validity of an act or a contract, a quality and a grade word said of a view are not read (' + unread.length + ' controls); on a grader\'s own page the form is proved by the page', read.length >= 7 && unread.length >= 12);
+}
 function capturedSourceChecks(rule) {
   const fixture = require('./fixtures/researcher-checks/' + rule.toLowerCase() + '.json');
   const isolated = Object.fromEntries(['W1','W2','W3','W7'].map(k => ['BRAIND2_' + k, 'off']));
@@ -3609,6 +3691,12 @@ function capturedSourceChecks(rule) {
       const r = paragraphs.checkParagraph(c.raw, { ...ctx, env });
       assert.equal(r.ok ? 'passed' : r.reason, expected, rule + ' ' + c.id + ' ' + setting);
       if (setting === 'on' && c.shown) assert.ok(r.ok && r.text.includes(c.shown), rule + ' ' + c.id + ': the reader is shown the page\'s own words'); // ORDER CC9
+    }
+    if (c.expectGr1Off) { // ORDER CC10, G1: with the forms reader off the paragraph goes the way it went before it
+      const r = paragraphs.checkParagraph(c.raw, { ...ctx, env: { RESEARCHER_V1: 'on', TAKHRIJ_V1: 'on', ...isolated, ['BRAIND2_' + rule]: 'on', BRAIND2_GR1: 'off' } });
+      assert.equal(r.ok ? 'passed' : r.reason, c.expectGr1Off, rule + ' ' + c.id + ' with GR1 off');
+      if (c.shownGr1Off) assert.ok(r.ok && r.text.includes(c.shownGr1Off), rule + ' ' + c.id + ' with GR1 off: the page\'s own words');
+      if (c.initialGr1Off) assert.equal((x => x.ok ? 'passed' : x.reason)(paragraphs.checkParagraph(c.raw, { ...ctx, env: { RESEARCHER_V1: 'on', TAKHRIJ_V1: 'on', ...isolated, BRAIND2_GR1: 'off' } })), c.initialGr1Off, rule + ' ' + c.id + ' with the rule and GR1 off');
     }
   }
   trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
@@ -3771,6 +3859,7 @@ async function main() {
     capturedSourceChecks('W7');
     capturedSourceChecks('W3');
     capturedSourceChecks('W2');
+    cc10GradeForms();
     await sourceBoundaries();
     await e1SourcesUnderSection();
     await e2ListsAndExcerpts();
