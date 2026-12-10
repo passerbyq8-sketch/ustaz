@@ -3320,6 +3320,32 @@ async function h1QuotationMark() {
   }
   assert.ok(P.ruleH1On({}) && !P.ruleH1On({ BRAIND2_H1: 'off' }), 'H1 is on by default, off by BRAIND2_H1=off');
   const A = examples.deep.pages, B = examples.scholar.pages;
+  const claim = 'يشترط لاستحقاق مقدار الشرط الجزائي شروط';
+  const markedLead = 'ذكر دبيان الدبيان أنه ' + claim + ':';
+  const ownerPage = {kind:'lib_book', title:'المعاملات المالية', text:claim + ' منها:', row:{bookTitle:'المعاملات المالية',author:'دبيان الدبيان'}};
+  const namedCtx = {opened:new Map([[1,{...ownerPage,text:'هذا باب آخر.'}],[2,ownerPage]]),proofs:[],mode:'deep',env:{}};
+  const mark = (text, context) => P.anchorParagraph(text,context,t=>P.checkParagraph(t,context));
+  assert.equal(mark(markedLead,namedCtx)?.raw, markedLead.slice(0,-1)+' [[2]]:');
+  assert.equal(mark(markedLead,{...namedCtx,env:{BRAIND2_M1:'off'}}),null);
+  assert.equal(mark(markedLead.replace('دبيان الدبيان','المجلس الفقهي'),namedCtx),null);
+  assert.equal(mark(markedLead,{...namedCtx,opened:new Map([[1,ownerPage],[2,ownerPage]])}),null);
+  assert.equal(mark(markedLead.replace('يشترط','لا يشترط'),namedCtx),null);
+  // R4-Q11 p4. The named page announces the two proofs that p5 and p6 discuss.
+  const pairLead = 'أما أدلة القائلين بوجوب القضاء ولو كان الترك لغير عذر، فذكر ابن عثيمين منها دليلين:';
+  const print = "حجة القائلين بأنه يقضي ولو كان لغير عذر ما يلي:\nأولا: أن النبي صلى الله عليه وسلم قال: «من نام عن صلاة أو نسيها فليصلها إذا ذكرها» (3)، فإذا كان المعذور بنوم أو نسيان يلزمه القضاء، فغير المعذور من باب أولى.\nثانيا: وقالوا أيضا: إنه لما ترك الصلاة حتى خرج وقتها كانت دينا عليه، والدين لا وقت له، ويجب على الإنسان أن يؤديه فورا، ولو خرج وقته. أرأيت لو كان بينك وبين شخص معاملة يحل الدين فيها لأول ليلة من شهر ربيع الأول، ثم مضت الليلة ولم توف، هل يسقط؟";
+  const paired = source => ({...namedCtx,opened:new Map([[1,{kind:'lib_book',title:'الشرح الممتع',text:source,row:{bookTitle:'الشرح الممتع',author:'ابن عثيمين'}}]])});
+  assert.equal(mark(pairLead,paired(print))?.raw,pairLead.slice(0,-1)+' [[1]]:');
+  for (const falsePage of [print.replace('ثانيا:',''),print.replace('بأنه يقضي','بأنه يصوم'),print.replace('لغير عذر','لعذر'),
+    print.replace('يلزمه القضاء','لا يلزمه القضاء'),print.replace('لما ترك','لما حفظ'),print.replace('بأنه يقضي','بأنه لا يقضي')]) assert.equal(mark(pairLead,paired(falsePage)),null);
+  assert.equal(mark(pairLead.replace('ابن عثيمين','ابن باز'),paired(print)),null);
+  const other = 'عرض النووي دليلين على وجوب النفقة عند العجز عن الكسب مع حاجة الصغير إلى الطعام والكسوة:';
+  const otherSource = 'أدلة وجوب النفقة عند العجز عن الكسب مع حاجة الصغير إلى الطعام والكسوة:\nالدليل الأول: النفقة واجبة للعاجز المحتاج.\nالدليل الثاني: وجوبها ثابت مع العجز عن الكسب.';
+  const otherCtx = source => ({...namedCtx,opened:new Map([[2,{kind:'lib_book',title:'نموذج',text:source,row:{bookTitle:'نموذج',author:'النووي'}}]])});
+  assert.equal(mark(other,otherCtx(otherSource))?.raw,other.slice(0,-1)+' [[2]]:');
+  assert.equal(mark(other.replace('النفقة','الصوم'),otherCtx(otherSource)),null);
+  assert.equal(mark(other.replace('عند العجز','عند القدرة'),otherCtx(otherSource)),null);
+  assert.equal(mark(other,otherCtx(otherSource.replace('أدلة وجوب','أدلة عدم وجوب'))),null);
+  assert.equal(mark(other,otherCtx(otherSource.replace('والكسوة:', 'والكسوة في الشتاء:'))),null);
   const said = 'قال الكاتب', came = 'ورد في';
   const authorA = 'ابن رجب', authorB = 'النووي';
   const titleA = 'دفتر السجلات', titleB = 'صفة البستان';
