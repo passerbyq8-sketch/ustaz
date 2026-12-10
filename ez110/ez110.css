@@ -2425,3 +2425,35 @@ html[data-ez-zad] .ez-zad-audio progress {width:100%;accent-color:#efc979;}
 html[data-ez-zad] .ez-zad-page footer {display:grid;gap:4px;}
 html[data-ez-zad] .ez-zad-page blockquote {margin:9px 0;padding:8px 12px;background:#fff3d4;color:#49350e;border-radius:12px;}
 html[data-ez-zad] .ez-zad-page footer.ez-zad-foot {display:flex;}
+
+html[data-ez-zad] .ez-zad-overlay.is-night {background:linear-gradient(165deg,#071022,#172850);color:white;}
+html[data-ez-zad] .is-night .ez-zad-page {color:#fff;--zad-muted:#d8e2f5;}
+html[data-ez-zad] .is-night .ez-zad-pagehead button {color:white;background:#273757;}
+html[data-ez-zad] .ez-zad-stars,html[data-ez-zad] .ez-zad-week {display:flex;justify-content:space-around;text-align:center;margin-block:18px;}
+html[data-ez-zad] .ez-zad-stars>div,html[data-ez-zad] .ez-zad-week>div {display:grid;gap:6px;min-width:0;}
+html[data-ez-zad] .ez-zad-star {font-size:22px;line-height:1.3;color:#8c9bb3;}
+html[data-ez-zad] .ez-zad-stars .ez-zad-star {font-size:clamp(24px,7.5vw,42px);}
+html[data-ez-zad] .ez-zad-star.is-full {color:#f5c763;text-shadow:0 0 10px #d7a02f80;}
+html[data-ez-zad] .ez-zad-star.is-half {background:linear-gradient(90deg,#acb6c8 50%,#edbb58 50%);background-clip:text;color:transparent;}
+html[data-ez-zad] .ez-zad-centered,html[data-ez-zad] .ez-zad-folded {text-align:center;}
+html[data-ez-zad] .ez-zad-nightlist {padding:8px 12px;border:1px solid #475778;border-radius:17px;background:#1c2c4a;}
+html[data-ez-zad] .ez-zad-nightlist>div {display:grid;grid-template-columns:60px 1fr auto;align-items:center;gap:7px;padding-block:8px;border-block-end:1px solid #3c4c69;}
+html[data-ez-zad] .ez-zad-nightlist>div:last-child {border:0;}
+html[data-ez-zad] .ez-zad-page .ez-zad-hadith {background:none;text-align:center;color:#ffdb8a;font:23px/1.8 Amiri,serif;}
+html[data-ez-zad] .ez-zad-hadith cite {display:block;font:13px var(--ezw-font);color:#dbe4f2;}
+html[data-ez-zad] .ez-zad-week {align-items:end;margin-block:0 auto;}
+html[data-ez-zad] .ez-zad-week span {display:grid;justify-content:center;gap:3px;}
+html[data-ez-zad] .ez-zad-week i {border-radius:50%;width:7px;height:7px;background:#516585;}
+html[data-ez-zad] .ez-zad-week i.is-full {background:#efc465;}
+html[data-ez-zad] .ez-zad-week i.is-half {background:#ab8d59;}
+html[data-ez-zad] .ez-zad-folded {padding:12px;animation:ez-zad-fold .3s ease-out;}
+@keyframes ez-zad-fold {from{opacity:.25;transform:rotateX(28deg)}to{opacity:1;transform:rotateX(0)}}
+@media(prefers-reduced-motion:reduce){html[data-ez-zad] .ez-zad-folded {animation:none;}}
+html[data-ez-zad] .ez-zad-daybody {margin:auto;height:auto;min-height:0;padding:10px 12px 20px;}
+html[data-ez-zad] .ez-zad-day .ezw-daysky {background-color:#143f82;color:#fff;}
+html[data-ez-zad] .ez-zad-day .ezw-daysky-mid {color:inherit;}
+html[data-ez-zad] .ez-zad-timepoint>button {width:100%;border:0;padding:6px 0;display:grid;grid-template-columns:26px auto 1fr auto;gap:5px;align-items:center;text-align:start;}
+html[data-ez-zad] .ez-zad-timepoint.is-open>button {color:#16429b;}
+html[data-ez-zad] .ez-zad-timepoint {border-block-end:1px solid #e2eaf4;}
+html[data-ez-zad] .ez-zad-tiles {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+html[data-ez-zad] .ez-zad-tiles button {padding:8px 4px;display:grid;align-content:center;justify-items:center;gap:5px;min-width:0;}

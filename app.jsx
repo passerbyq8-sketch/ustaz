@@ -23060,6 +23060,8 @@ function ezZadVisit(screen) {
   if(!snap || snap.day!==d.day) return;
   if(['name','ayah','sunnah'].includes(d.row)) ezZadMark(d.day,d.period,d.row);
   if(d.row==='kahf') ezZadUpdate(d.day,r=>{r.kahfVisited=true;});
+  if(d.origin==='chat' && screen==='home') ez110Go('chat');
+  else if(d.origin==='home')ezwSetWorld('day');
 }
 function ezZadApprove(L) {
   const store=yahimmakRead(), done=Array.isArray(store.done)?store.done:[];
@@ -23174,6 +23176,7 @@ function EzZadQuestion({m}) {
 }
 function EzZadDetail({view}) {
   const m=useZadAppointment(view.period),data=useZadSources(view.id==='majlis'?['lesson']:[]);
+  if(view.id==='sahifa')return <EzZadSahifa view={view}/>;
   if(view.id==='majlis'){
     const P=data.lesson, L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;
     if(P && L)return <EzZadLesson key={L.n} P={P} L={L} m={m} view={view}/>;
@@ -23187,6 +23190,70 @@ function EzZadHost() {
   const view=EZ_ZAD_VIEW;
   useEzikBackLayer(!!view,ezZadClose);
   return view?<EzZadDetail view={view}/>:null;
+}
+
+
+function ezZadWeekday(civil) {
+  return new Intl.DateTimeFormat((ezLangEntry(EZ_LANG)||{}).locale || EZ_LANG,{weekday:'long',timeZone:'UTC'}).format(Date.UTC(civil.y,civil.m-1,civil.d));
+}
+function ezZadDate(civil) {
+  return [ezZadWeekday(civil),prayerDigits(hijriLabel(hijriForCivilDay(civil.y,civil.m,civil.d,readHijriOffset())))].filter(Boolean).join(' · ');
+}
+function ezZadHistoryDay(key,record) {
+  const day=record.days[key] || {};
+  const civil=new Date(key+'T12:00:00Z'),fri=civil.getUTCDay()===5;
+  return EZW_ZAD.prayers.map(p=>{
+    const id=p==='dhuhr'&&fri?'friday':p,done=day.done?.[id]||{}, rows=day.rows?.[id]||EZW_ZAD.rows[id];
+    return {id,rows,done,star:ezZadStar(rows,done)};
+  });
+}
+function EzZadStar({type}) {
+  return <span className={'ez-zad-star is-'+type} aria-hidden="true">{type==='empty'?'☆':'★'}</span>;
+}
+function EzZadSahifa({view}) {
+  useZadRefresh();
+  const z=ezZadAt(new Date()), record=ezZadRead(), key=view.day || z?.day;
+  const source=useZadSources(['dimaBook']).dimaBook;
+  if(!key)return <EzZadPage id="sahifa" title={ezZadT('sahifa')}><EzZadLocation/></EzZadPage>;
+  const day=record.days[key]||{}, date=new Date(key+'T12:00:00Z');
+  const civil={y:date.getUTCFullYear(),m:date.getUTCMonth()+1,d:date.getUTCDate()};
+  const rows=ezZadHistoryDay(key,record), full=rows.filter(x=>x.star==='full').length;
+  const fold=()=>ezZadUpdate(key,d=>{d.folded=Date.now();(d.done.isha||(d.done.isha={})).sahifa=Date.now();});
+  return <EzZadPage id="sahifa" dark title={ezZadT('sahifa')}><small>{ezZadDate(civil)}</small>
+    <div className="ez-zad-stars">{rows.map(p=><div key={p.id}><EzZadStar type={p.star}/><b>{ezZadPrayer(p.id)}</b></div>)}</div>
+    <h2 className="ez-zad-centered">{ezZadPlural('stars',full)}</h2><small className="ez-zad-centered">{ezZadT('private')}</small>
+    <section className="ez-zad-nightlist">{rows.map(p=><div key={p.id}><b>{ezZadPrayer(p.id)}</b><span>{p.rows.filter(id=>p.done[id]).map(id=>ezZadT(id)).join(' · ') || ezZadT('missed')}</span><EzZadStar type={p.star}/></div>)}</section>
+    {source?.closing && <blockquote className="ez-zad-hadith" dir="rtl" lang="ar">{source.closing.text}<cite>{source.closing.src}</cite></blockquote>}
+    <h3>{ezZadT('seven')}</h3><div className="ez-zad-week">{Array.from({length:7},(_,i)=>{
+      const d=prayerShiftDay(civil,i-6),k=prayerDayIso(d),history=ezZadHistoryDay(k,record);
+      return <div key={k}><span>{history.map(p=><i key={p.id} className={'is-'+p.star}/>)}</span><small>{ezZadWeekday(d)}</small></div>;
+    })}</div>
+    {day.folded?<div className="ez-zad-folded" data-zad-folded=""><b>{ezZadT('folded')}</b><p>{ezZadT('nextDay')}</p></div>:<button type="button" className="ez-zad-fold" onClick={fold}>{ezZadT('fold')}</button>}</EzZadPage>;
+}
+function EzZadDay({v}) {
+  useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState('');
+  const z=m?.z, P=ezwPrayerNow(new Date()),settings=()=>{ezwPrayerStartSet('settings');v.onOpenPrayer();};
+  const tiles=[
+    ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],['dima','ezw.dima.title','drop',v.onOpenDima],
+    ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
+    ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
+    ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
+    ['mushaf','module.mushaf','book',v.onOpenMushaf],['memorize','module.memorize','headph',v.onOpenMemorize],
+    ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
+  ];
+  return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky is-'+P.period} style={ezwSkyBg(P.period)}>
+    <EzwSkyArt period={P.period} arc={P.arc} kind="day"/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/>{prayerCityName(P.loc||readQiblaLoc())}</button><b>{ezT('ezw.w.day')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button></span></div>
+    <button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></header>
+    <div className="ez-zad-page ez-zad-daybody">{m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
+      const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
+      const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
+      return <div key={p.id} data-zad-period={p.id} className={'ez-zad-timepoint'+(open?' is-open':'')}><button type="button" aria-expanded={selected} onClick={()=>setPeek(peek===p.id?'':p.id)}>
+        <EzZadStar type={star}/><b>{ezZadPrayer(p.id)}</b><small>{open?ezZadT('openUntil',{prayer:ezZadPrayer(p.next)}):future?ezZadT('opens'):ezZadT(star==='empty'?'missed':'complete')}</small><bdi>{ezZadClock(p.start)}</bdi></button>
+        {selected && <EzZadRows m={model} preview={!open}/>}</div>;
+    })}</section>:<EzZadLocation/>}
+    {ezwSeen(v,'dima') && <div className="ezw-dima"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}
+    <h2>{ezZadT('sections')}</h2><div className="ez-zad-tiles">{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+    <button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button></div></div>;
 }
 
 function ezwApply() {
@@ -24212,7 +24279,7 @@ function EzwHome(v) {
     <div className="ezhome ezw-root" data-ezw-world={world}>
       <div className="ezw-scroll" ref={scrollRef}>
         {world === 'path' ? <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />
-          : world === 'lib' ? <EzwLib v={v} /> : <EzwDay v={v} />}
+          : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v}/> : <EzwDay v={v} />}
       </div>
       <EzwBar active={world} />
       {wakt ? <EzwWaktSheet onClose={ezikGoBack} /> : null}

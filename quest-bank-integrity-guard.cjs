@@ -2115,8 +2115,8 @@ const SEALED = {
   // 2026-12-01 UI-REST 52 (side/ui-rest-20261201, the menu list scrolls down only): app.js rebuilt 2769559 -> 2769960 bytes; node tools/core-bytes.cjs --write: CORE_BYTES 4118415 -> 4118816; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE stays ezik-v155. THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
   // 2026-12-01 UI-REST release (side/ui-rest-20261201): reserved ezik-v156 (NOTE-FROM-UI-REST-2026-12-01). CACHE in sw.js and app_version in config/app-version.json move ezik-v155 -> ezik-v156; app.js rebuilt by node tools/build-app.cjs, only EZIK_APP_VERSION moved, 2769960 bytes before and after; CORE unchanged (core-bytes MATCH 4118816). THIS digest is re-cut LAST, at CR = 0 (sw.js 66094 bytes).
   // 2026-12-09 ORDER WORLDS (side/worlds-20261209, the five worlds behind EZ_WORLDS, and the logo of order 4.2): app.js 2769960 -> 2914063; ez110/ez110.css 118371 -> 219068; index.html 193566 -> 193566; icon-192.png 5053 -> 9275; icon-512.png 12893 -> 39886; icon-maskable-512.png 5938 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4118816 -> 4410682; CACHE in sw.js and app_version in config/app-version.json ezik-v156 -> ezik-v159 (the branch token of NOTE-FROM-WORLDS-2026-12-09), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
-  // 2026-12-10 ORDER ZAD (side/zad-20261210, daily provision and study roads): app.js 2914063 -> 2963990; ez110/ez110.css 219068 -> 228132; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4410682 -> 4469673; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
-  'sw.js': 'f0a37ea621479877b761af95092c613c5ce7ef73be9e9534b13a49a45dee8289',
+  // 2026-12-10 ORDER ZAD (side/zad-20261210, daily provision and study roads): app.js 2914063 -> 2971778; ez110/ez110.css 219068 -> 231146; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4410682 -> 4480475; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
+  'sw.js': 'b63760a7978cb5d1bf1ad33200c916f0705e878f2b0eb4f9f5e0b2e5ef9bd34f',
 };
 
 // ---------------------------------------------------------------------------
@@ -3324,12 +3324,12 @@ async function compare(bankPath) {
       { n: 9996, of: 'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2' },
       { n: 10584, of: 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2' },
       // UI-LIB 44-5. The three item-110 stylesheets CORE now names, stated in the worker's byte table and re-derived here.
-      { n: 228132, of: 'ez110/ez110.css' },
+      { n: 231146, of: 'ez110/ez110.css' },
       { n: 4698, of: 'ez110/ez110-safe.css' },
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 2963990, of: 'app.js' },
+      { n: 2971778, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
