@@ -207,13 +207,16 @@ async function sibling(mode, variant) {
   assert.equal(stats.outTokens,5*stub.calls.length,'synthetic output tokens summed by call');
   assert.equal(stats.rewritten,variant==='none'?0:1);
   assert.equal(stats.downgraded,0,'downgradeParagraph source-sentence printing retired');
-  assert.equal(stats.omitted || 0,variant==='failed-repair'?1:0,'still-failing paragraph omitted whole');
+  // ORDER CC8, rule H4 (default on): the still-failing paragraph of this sibling holds a sentence the check passes and a quotation it
+  // refuses; the sentence stays, the quotation goes. With H4 off the paragraph goes whole (pinned by h4PartThatStands).
+  assert.equal(stats.omitted || 0,0,'no paragraph is removed whole: the still-failing one keeps the part that stands');
+  if (variant==='failed-repair') assert.ok(stats.h4?.kept===1 && stats.h4?.shown===1 && stats.checks.find(c=>c.index===2)?.outcome==='kept_part','the still-failing paragraph keeps its passing sentence (H4)');
+  else assert.equal(stats.h4,undefined,'H4 touches no paragraph a repair restored');
   assert.deepEqual(stats.modelCalls.map(c=>c.phase),stub.calls.map(c=>c.phase));
   for (const key of ['searchMs','writingMs','checksMs','repairMs']) assert.ok(Number.isFinite(stats[key]) && stats[key]>=0,key);
   assert.ok(!says(res.text,spec.bad),'unsupported prose never reaches the reader');
   assert.ok(positions[0]>=0 && positions[2]>positions[0],'original surrounding paragraphs survive in order');
-  if (variant!=='failed-repair') assert.ok(positions[1]>positions[0] && positions[1]<positions[2],'middle paragraph restored in place');
-  else assert.equal(positions[1],-1,'failed middle paragraph omitted without cut source sentence');
+  assert.ok(positions[1]>positions[0] && positions[1]<positions[2],variant==='failed-repair'?'the passing sentence of the failed middle paragraph stays in place, in the writer\'s words':'middle paragraph restored in place');
   const firstStatus=res.timeline.find(x=>x.type==='ezik_status');
   assert.ok(firstStatus && firstStatus.ms<1000,'reader sees a provisional status in the first second of local entry');
   const titled=res.frames.findIndex(f=>f.type==='ezik_status' && (f.titles || []).some(t=>spec.titles.includes(t)));
@@ -316,7 +319,9 @@ async function repairsPreserveParagraphRoles() {
     const reading=kind==='referral'?{question:spec.question,own:spec.question,mark:'own',
       parts:[{kind:'ruling',text:spec.question,matter:spec.question,limits:[]}]}:null;
     const stub=replies({research:retrieveThenOpen,write:()=>draft.join('\n\n'),repair:()=>proposal});
-    const result=await drive({mode,spec,provider:stub.provider,reading,beforeOld:wire=>assert.equal(wire.sent,'')});
+    // ORDER CC8, rule H4: this check pins what a repair of the wrong kind may not do, with H4 off (the paragraph goes whole); what
+    // stays of such a paragraph with H4 on is pinned by h4PartThatStands.
+    const result=await drive({mode,spec,provider:stub.provider,reading,beforeOld:wire=>assert.equal(wire.sent,''),extraDeps:{extraEnv:{BRAIND2_H4:'off'}}});
     assert.equal(stub.calls.filter(c=>c.phase==='repair').length,2);
     if(result.oldWrites) {
       assert.equal(result.oldWrites,1,'the unrecoverable slot hands over exactly once before reader content');
@@ -3371,6 +3376,103 @@ async function h2TypedVerse() {
     && off.res.oldWrites === 0 && off.repairs === 1 && !off.res.text.includes(card) && off.res.diagnostic.h2 === undefined && off.res.diagnostic.anchored === undefined && off.res.diagnostic.rewritten === 1);
 }
 
+// ORDER CC8 (2026-12-10), rule H4 (BRAIND2_H4): THE SENTENCE, NOT THE PARAGRAPH. MEASURED (D\RESEARCHER-evidence\cc8\m-classes.md table
+// 7, m-h4.md): of the 65 body paragraphs the 29 replays removed whole at the base, 33 hold one to three citation groups the check
+// refuses and a rest it passes. On: when a body paragraph's last repair has failed, the groups the check refuses go and the rest stays
+// in the writer's own words -- cut only where his punctuation closes a clause; what follows a cut stays only as a new sentence that does
+// not lean on what stood before it (F3's own test); a removed group that opens on an adversative takes the group it corrected with it;
+// a count announced before a colon is not left short. No model call. Off: the paragraph is removed whole, as before.
+// STAND-INS: the pages are this guard's own example pages; the refused group is a quotation that stands in no opened page.
+async function h4PartThatStands() {
+  const P = paragraphs;
+  assert.ok(P.ruleH4On({}) && !P.ruleH4On({ BRAIND2_H4: 'off' }), 'H4 is on by default, off by BRAIND2_H4=off');
+  const spec = examples.deep, A = spec.pages;
+  const said = '\u0642\u0627\u0644 \u0627\u0644\u0643\u0627\u062a\u0628', wa = '\u0648', comma = '\u060c ', but = '\u0644\u0643\u0646 ';
+  const page = (n, text) => ({ kind: 'lib_book', title: spec.titles[n - 1] + '  ' + n, text, row: { kind: 'lib_book', subjectId: 'FC-00000' + n, bookId: 'FC-00000' + n, bookTitle: spec.titles[n - 1], author: publisher } });
+  const opened = new Map(A.map((text, i) => [i + 1, page(i + 1, text)]));
+  const ctx = (env = {}) => ({ opened, proofs: [], mode: 'deep', cards: wireCards, env, question: spec.question });
+  const check = (env = {}) => (t) => P.checkParagraph(t, ctx(env));
+  const keep = (raw, env = {}, door = null) => P.keepPassingPart(raw, ctx(env), check(env), door);
+  const g = (i) => A[i].replace(/[.]$/u, '') + ' [[' + (i + 1) + ']]';
+  const refused = (n) => said + ': \u00ab' + spec.bad.replace(/[.]$/u, '') + '\u00bb [[' + n + ']]';
+  // (1) the refused group ends the paragraph: the rest stays, word for word
+  const tail = g(0) + '. ' + refused(2) + '.';
+  assert.equal(check()(tail).reason, 'quote_not_on_cited_source', 'H4 stand-in: the check refuses the paragraph for its quotation');
+  const r1 = keep(tail);
+  assert.ok(r1 && r1.result.ok && r1.raw === g(0) + '.' && r1.removed.join() === '1' && r1.of === 2, 'H4: the group the check refuses goes, the rest stays as the writer wrote it: ' + JSON.stringify(r1 && [r1.raw, r1.removed]));
+  // (2) what follows a removed group stays only as a new sentence that does not lean on what stood before it (F3's own test)
+  const stands = g(0) + '. ' + refused(2) + '. ' + g(2) + '.';
+  const leans = g(0) + '. ' + refused(2) + '. ' + wa + g(2) + '.';
+  const r2 = keep(stands), r3 = keep(leans);
+  assert.ok(r2 && r2.raw === g(0) + '. ' + g(2) + '.' && r2.removed.join() === '1', 'H4: a sentence after the cut that stands on its own stays: ' + (r2 && r2.raw));
+  assert.ok(r3 && r3.raw === g(0) + '.' && r3.removed.join() === '1,2', 'H4: a sentence after the cut that opens on the conjunction goes with it: ' + (r3 && r3.raw));
+  // (3) the first group is refused: the paragraph may open on the next sentence only when it does not lean
+  const first = keep(refused(2) + '. ' + g(0) + '.');
+  assert.ok(first && first.raw === g(0) + '.' && first.removed.join() === '0', 'H4: the paragraph opens on the sentence that stands: ' + (first && first.raw));
+  assert.equal(keep(refused(2) + '. ' + wa + g(0) + '.'), null, 'H4: an opening that would lean on the removed group is not made -- the paragraph is removed as before');
+  // (4) the cut falls only where the writer's punctuation closes a clause: a comma, not the middle of a clause
+  const atComma = keep(g(0) + comma + wa + refused(2) + '.');
+  assert.ok(atComma && atComma.raw === g(0) + '.', 'H4: cut at the writer\'s comma, the paragraph closes on a full stop: ' + (atComma && atComma.raw));
+  assert.equal(keep(g(0) + ' ' + refused(2) + '.'), null, 'H4: no cut inside a clause -- the paragraph is removed as before');
+  // (5) a removed group that opens on an adversative corrected the group before it: half a judgement is not kept
+  assert.equal(keep(g(0) + '. ' + but + refused(2) + '.'), null, 'H4: the group a refused "but" corrected goes with it');
+  // (6) a count announced before a colon is not left short
+  const counted = '\u0630\u0643\u0631 \u0627\u0644\u0643\u0627\u062a\u0628 \u062b\u0644\u0627\u062b\u0629 \u0623\u0645\u0648\u0631: ' + g(0) + '. ' + refused(2) + '.';
+  const uncounted = '\u0630\u0643\u0631 \u0627\u0644\u0643\u0627\u062a\u0628 \u0623\u0645\u0648\u0631\u0627: ' + g(0) + '. ' + refused(2) + '.';
+  assert.ok(keep(counted) === null && keep(uncounted)?.raw === uncounted.slice(0, uncounted.indexOf('. ' + said)) + '.', 'H4: "three matters:" with one of them removed is not kept; without the count it is');
+  // (7) the check alone says which groups go; what is left must pass the turn's door too, and no larger cut is tried for the door's sake
+  const three = g(0) + '. ' + g(1) + '. ' + refused(3) + '.';
+  assert.equal(keep(tail, {}, () => ({ ok: false, reason: 'numbering_inside_view', refs: [] })), null, 'H4: a remainder the turn\'s door refuses is not kept');
+  assert.equal(keep(three, {}, (t) => (t.includes('[[2]]') ? { ok: false, reason: 'x', refs: [] } : check()(t))), null, 'H4: no group goes for any reason but the check\'s');
+  assert.equal(keep(three).raw, g(0) + '. ' + g(1) + '.');
+  // (8) nothing to keep, nothing refused, off
+  assert.equal(keep(refused(2) + '.'), null, 'H4: one group alone -- nothing stands');
+  assert.equal(keep(g(0) + '. ' + g(1) + '.'), null, 'H4: a paragraph the check passes was removed for its place, not for a group: left alone');
+  assert.equal(keep(tail, { BRAIND2_H4: 'off' }), null, 'BRAIND2_H4=off: nothing is kept');
+  trace('H4: when a paragraph\'s last repair has failed, the citation groups the check refuses go and the rest stays word for word: cut at the writer\'s clause ends only; a sentence after a cut stays only when it does not lean on what stood before it; a "but" that is removed takes what it corrected; an announced count is not left short; the remainder passes the turn\'s door; off', true);
+
+  // J2 holds a numbered view whose statement was removed: heading and remainder go together (the order: "prove it does here")
+  const viewsPage = '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u064a\u0631\u062f \u0627\u0644\u0645\u062b\u0644 \u0639\u062f\u062f\u0627 \u0648\u0644\u0627 \u0639\u0628\u0631\u0629 \u0628\u062a\u063a\u064a\u0631 \u0627\u0644\u0642\u064a\u0645\u0629 \u0644\u062d\u062f\u064a\u062b \u0627\u0644\u0631\u0628\u0627. \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0646\u064a: \u062a\u0631\u0628\u0637 \u0627\u0644\u062f\u064a\u0648\u0646 \u0628\u0645\u0633\u062a\u0648\u0649 \u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0645\u0631\u0627\u0639\u0627\u0629 \u0644\u0644\u0639\u062f\u0644. \u0648\u0630\u0643\u0631 \u0645\u0624\u0644\u0641 \u0642\u0648\u0644\u0627 \u062b\u0627\u0644\u062b\u0627 \u0627\u062a\u062e\u0630 \u0645\u0648\u0642\u0641\u0627 \u0648\u0633\u0637\u0627 \u0648\u0647\u0648 \u0645\u0627 \u0630\u0647\u0628 \u0625\u0644\u064a\u0647 \u0627\u0644\u062f\u0643\u062a\u0648\u0631 \u0631\u0641\u064a\u0642 \u0627\u0644\u0645\u0635\u0631\u064a \u0641\u064a \u0643\u062a\u0627\u0628\u0647 \u00ab\u0645\u0635\u0631\u0641 \u0627\u0644\u062a\u0646\u0645\u064a\u0629 \u0627\u0644\u0625\u0633\u0644\u0627\u0645\u064a\u00bb.';
+  const V = {
+    h1: '## \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u0623\u0648\u0644: \u0631\u062f \u0627\u0644\u0645\u062b\u0644 \u0639\u062f\u062f\u0627',
+    b1: '\u0630\u0647\u0628 \u0627\u0644\u062c\u0645\u0647\u0648\u0631 \u0625\u0644\u0649 \u0623\u0646\u0647 \u064a\u0631\u062f \u0627\u0644\u0645\u062b\u0644 \u0639\u062f\u062f\u0627 \u0648\u0644\u0627 \u0639\u0628\u0631\u0629 \u0628\u062a\u063a\u064a\u0631 \u0627\u0644\u0642\u064a\u0645\u0629 \u0644\u062d\u062f\u064a\u062b \u0627\u0644\u0631\u0628\u0627 [[1]].',
+    h2: '## \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0646\u064a: \u0631\u0628\u0637 \u0627\u0644\u062f\u064a\u0646 \u0628\u0627\u0644\u0642\u064a\u0645\u0629',
+    b2: '\u0630\u0647\u0628 \u0641\u0631\u064a\u0642 \u0625\u0644\u0649 \u0623\u0646\u0647 \u062a\u0631\u0628\u0637 \u0627\u0644\u062f\u064a\u0648\u0646 \u0628\u0645\u0633\u062a\u0648\u0649 \u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0644\u0623\u0646 \u0627\u0644\u0639\u062f\u0644 \u064a\u0642\u062a\u0636\u064a \u0630\u0644\u0643 [[1]].',
+    h3: '## \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0644\u062b: \u0645\u0648\u0642\u0641 \u0648\u0633\u0637',
+    mention: '\u0630\u0643\u0631 \u0645\u0624\u0644\u0641 \u0642\u0648\u0644\u0627 \u062b\u0627\u0644\u062b\u0627 \u0627\u062a\u062e\u0630 \u0645\u0648\u0642\u0641\u0627 \u0648\u0633\u0637\u0627 \u0648\u0647\u0648 \u0645\u0627 \u0630\u0647\u0628 \u0625\u0644\u064a\u0647 \u0627\u0644\u062f\u0643\u062a\u0648\u0631 \u0631\u0641\u064a\u0642 \u0627\u0644\u0645\u0635\u0631\u064a \u0641\u064a \u0643\u062a\u0627\u0628\u0647 \u00ab\u0645\u0635\u0631\u0641 \u0627\u0644\u062a\u0646\u0645\u064a\u0629 \u0627\u0644\u0625\u0633\u0644\u0627\u0645\u064a\u00bb [[1]].',
+  };
+  const third = '\u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0644\u062b', bank = '\u0645\u0635\u0631\u0641 \u0627\u0644\u062a\u0646\u0645\u064a\u0629';
+  const vOpened = new Map([[1, { ref: 1, kind: 'lib_book', title: spec.titles[0], text: viewsPage, row: { book_id: book, title: spec.titles[0] } }]]);
+  const vCtx = { opened: vOpened, proofs: [], mode: 'scholar', env: {} };
+  const vCheck = (t) => P.checkParagraph(t, vCtx);
+  const statementRefused = V.mention + ' ' + refused(1) + '.';
+  const part = P.keepPassingPart(statementRefused, vCtx, vCheck);
+  assert.ok(!vCheck(statementRefused).ok && part && part.raw === V.mention, 'H4 stand-in: of the third view\'s paragraph only a mention that states no view stands');
+  const [h1, b1, h2, b2, h3] = [V.h1, V.b1, V.h2, V.b2, V.h3].map(vCheck);
+  assert.ok(h1.ok && b1.ok && h2.ok && b2.ok && h3.ok);
+  const recs = [h1, b1, h2, b2, h3, part.result].map((p, i) => ({ slotIndex: i, raw: p.text, omitted: false, parts: [p] }));
+  const probe = P.connectCheckedParagraphs(recs, { dropDangling: false, j1: true, j2: true, mode: 'scholar', opened: vOpened });
+  const dropped = P.connectCheckedParagraphs(recs, { dropDangling: true, j1: true, j2: true, mode: 'scholar', opened: vOpened });
+  trace('H4 and J2: a numbered view whose statement the check refused is not left with its heading and a remainder that states no view -- J2 reads the kept part as any paragraph, asks for it, and removes heading and remainder together',
+    probe.danglingSlotIndices.join() === '5' && probe.danglingReasons.get(5) === 'empty_announced_view'
+    && !dropped.paragraphs.some((p) => p.text.includes(third) || p.text.includes(bank)) && dropped.paragraphs.some((p) => p.text.includes(V.b2.slice(0, 20))));
+
+  // Driven deep turns, on and off: the second paragraph holds a group the check refuses, and both repairs return it unchanged
+  const draft = [cite(A[0], 1), g(1) + '. ' + refused(3) + '.', cite(A[2], 3)];
+  const run = async (env) => {
+    const stub = replies({ research: retrieveThenOpen, write: () => draft.join('\n\n'), repair: () => draft[1] });
+    const res = await drive({ mode: 'deep', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    return { res, repairs: stub.calls.filter((c) => c.phase === 'repair').length, seams: stub.calls.filter((c) => c.phase === 'seam').length };
+  };
+  const on = await run({}), off = await run({ BRAIND2_H4: 'off' });
+  const entry = (r) => (r.res.diagnostic.checks || []).find((c) => c.index === 2) || {};
+  trace('H4 driven: after both repairs fail the reader still reads the sentence of the paragraph that stands, without the refused quotation; no call is added; the entry says kept_part and what went; off, the paragraph is removed whole as before',
+    on.res.oldWrites === 0 && on.repairs === 2 && says(on.res.text, A[1]) && !says(on.res.text, spec.bad) && on.res.diagnostic.h4?.kept === 1 && on.res.diagnostic.h4?.groupsRemoved === 1 && on.res.diagnostic.h4?.shown === 1
+    && (on.res.diagnostic.omitted || 0) === 0 && entry(on).initial === 'quote_not_on_cited_source' && entry(on).outcome === 'kept_part' && entry(on).kept?.removed === 1 && entry(on).kept?.of === 2
+    && off.res.oldWrites === 0 && off.repairs === 2 && off.seams === on.seams && !says(off.res.text, A[1]) && !says(off.res.text, spec.bad) && off.res.diagnostic.h4 === undefined
+    && off.res.diagnostic.omitted === 1 && entry(off).outcome === 'omitted' && entry(off).kept === undefined);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3417,6 +3519,7 @@ async function main() {
     await f5ListClosesTheAnswer();
     await h1QuotationMark();
     await h2TypedVerse();
+    await h4PartThatStands();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
