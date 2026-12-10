@@ -1,0 +1,43 @@
+/* Prayer provision. All selectors belong to the new view. */
+html[data-ez-zad] .ez-zad-home, html[data-ez-zad] .ez-zad-page {--zad-ink:#102955;--zad-muted:#49607d;--zad-blue:#254fc1;--zad-line:#dde6f2;--zad-surface:#fff;color:var(--zad-ink);font-family:var(--ezw-font);text-align:start;}
+html[data-ez-zad] .ez-zad-home {width:min(100%,660px);box-sizing:border-box;margin:0 auto;padding:12px 4px 8px;}
+html[data-ez-zad] .ezc-scroll:has(.ez-zad-home) {background:#f4f9ff;}
+html[data-ez-zad] .ezc-rail:has(.ez-zad-head) {padding-block-end:0;border-end-start-radius:22px;border-end-end-radius:22px;}
+html[data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-chatsky {background-image:linear-gradient(180deg,#193e81,#2857a2 76%,#668ac3)!important;}
+html[data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-chatsky:is(.is-isha,.is-fajr) {background-image:linear-gradient(180deg,#101a45,#273769 70%,#685879)!important;}
+html[data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-chatsky.is-maghrib {background-image:linear-gradient(180deg,#272155,#5b4578 70%,#aa707c)!important;}
+html[data-ez-zad] .ezc-rail:has(.ez-zad-head) :is(.ezw-greet,.ezw-greet-salam) {color:white;}
+html[data-ez-zad] .ez-zad-head {position:relative;z-index:1;max-width:660px;margin:auto;color:#fff;}
+html[data-ez-zad] .ez-zad-next {background:transparent;border:0;min-height:44px;display:flex;align-items:baseline;gap:8px;padding:4px 12px;color:inherit;font:inherit;}
+html[data-ez-zad] .ez-zad-next .ezw-daysky-cd {font:800 26px/1.3 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-next .ezw-daysky-label {font-size:14px;color:inherit;}
+html[data-ez-zad] .ez-zad-times {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #dde6f2;border-radius:19px;background:#fff;padding:4px 6px;box-shadow:0 5px 17px #142b5021;position:relative;isolation:isolate;}
+html[data-ez-zad] .ez-zad-times::before {content:'';position:absolute;inset-inline:10%;inset-block-start:18px;border-block-start:2px solid #d7e1ed;z-index:-1;}
+html[data-ez-zad] .ez-zad-times button {display:grid;justify-items:center;gap:1px;min-width:0;min-height:55px;border:0;background:transparent;color:#18365b;font:600 12px/1.3 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-times i {width:19px;height:19px;border:2px solid #b8c8dd;border-radius:50%;background:white;}
+html[data-ez-zad] .ez-zad-times .is-current i {background:radial-gradient(circle at 35% 28%,#9ecbff,#315dc8 60%,#183782);border-color:#7390da;box-shadow:0 0 0 3px #e1eaff;}
+html[data-ez-zad] .ez-zad-dimadoor {position:absolute;inset-inline-end:2px;inset-block-start:0;width:44px;height:44px;border:0;display:grid;place-items:center;background:transparent;color:white;}
+html[data-ez-zad] .ez-zad-strip {border:0;border-radius:14px;min-height:44px;padding:6px 14px;background:#fff;color:#153365;font:700 14px var(--ezw-font);}
+html[data-ez-zad] .ez-zad-card,html[data-ez-zad] .ez-zad-message,html[data-ez-zad] .ez-zad-location {background:var(--zad-surface);border:1px solid var(--zad-line);border-radius:20px;padding:12px 16px;box-shadow:0 6px 18px #1933540b;}
+html[data-ez-zad] .ez-zad-speaker {display:flex;align-items:center;gap:6px;margin-block-end:5px;}
+html[data-ez-zad] .ez-zad-home small,html[data-ez-zad] .ez-zad-page small {color:var(--zad-muted);font-size:13px;line-height:1.5;}
+html[data-ez-zad] .ez-zad-message {font-size:16px;line-height:1.7;border-start-start-radius:5px;margin-block-end:10px;}
+html[data-ez-zad] .ez-zad-card header {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+html[data-ez-zad] .ez-zad-card h2,html[data-ez-zad] .ez-zad-card h3 {font:800 19px/1.5 var(--ezw-font);margin:0;}
+html[data-ez-zad] .ez-zad-card header>span {border-radius:999px;padding:3px 10px;background:#fff1c9;color:#6b4800;font-size:13px;}
+html[data-ez-zad] .ez-zad-row {display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;padding-block:8px;border-block-end:1px solid var(--zad-line);}
+html[data-ez-zad] .ez-zad-row:last-child {border:0;}
+html[data-ez-zad] .ez-zad-icon {width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#eef4fd;color:#244dac;}
+html[data-ez-zad] .ez-zad-label {min-width:0;overflow-wrap:anywhere;display:grid;gap:2px;}
+html[data-ez-zad] .ez-zad-action,html[data-ez-zad] .ez-zad-link,html[data-ez-zad] .ez-zad-chips button,html[data-ez-zad] .ez-zad-page button {font:700 15px/1.4 var(--ezw-font);border:1px solid #cbd8ea;border-radius:12px;padding:7px 13px;min-width:44px;min-height:44px;max-width:100%;color:var(--zad-ink);background:#fff;touch-action:manipulation;cursor:pointer;}
+html[data-ez-zad] .ez-zad-action,html[data-ez-zad] .ez-zad-page .ez-zad-action {background:#264fc5;border-color:#264fc5;color:#fff;}
+html[data-ez-zad] .ez-zad-check {color:#775205;background:#ffedb7;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;}
+html[data-ez-zad] .ez-zad-chips {display:flex;max-width:100%;overflow-x:auto;gap:8px;margin-block-start:10px;scrollbar-width:thin;overscroll-behavior-inline:contain;}
+html[data-ez-zad] .ez-zad-chips button {flex:0 0 auto;max-width:min(75vw,320px);}
+html[data-ez-zad] .ez-zad-meaning {grid-column:1/-1;}
+html[data-ez-zad] .ez-zad-meaning p {margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+html[data-ez-zad] .ez-zad-done blockquote {font:24px/1.85 Amiri,serif;margin:14px 0;text-align:center;}
+html[data-ez-zad] .ez-zad-done cite {display:block;font:14px var(--ezw-font);}
+html[data-ez-zad] .ez-zad-location p {margin-block:0 8px;}
+
+html[data-ez-worlds][data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-greet .ezw-greet-salam {color:#fff;}

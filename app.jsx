@@ -2746,6 +2746,181 @@ const EZ_I18N = {
     'ezw.lib.his.books': 'كتبه',
     'ezw.lib.his.lessons': 'دروسه',
     // WORLDS KEYS (ar) END
+    // ZAD ar dictionary
+    "zad.location": "حدِّد موقعك لأعرف مواقيتك وأجهّز زادك",
+    "zad.locate": "حدِّد موقعك",
+    "zad.title": "زادُ {prayer}",
+    "zad.until": "إلى {prayer}",
+    "zad.after": "{prayer} بعد",
+    "zad.strip": "زادُ {prayer} · {done} من {total}",
+    "zad.doneTitle": "تمّ زادُ {prayer}",
+    "zad.ratio": "{n} من {total}",
+    "zad.friday": "الجمعة",
+    "zad.now": "الآن",
+    "zad.msg.fajr": "ابدأ يومك بزادِه.",
+    "zad.msg.dhuhr": "مجلسُ اليوم قصير: {duration}.",
+    "zad.msg.asr": "هذا زادُك إلى المغرب: دقيقتان وتكمل يومك.",
+    "zad.msg.maghrib": "غربت الشمس. هذا اسمُ اليوم، ومعه آية.",
+    "zad.msg.isha": "هذا زادُ العشاء، وبعده نطوي صحيفة اليوم.",
+    "zad.msg.friday": "جمعة مباركة. زادُ اليوم غير كلّ يوم: الكهف، والصلاة على النبي ﷺ، وساعة الاستجابة.",
+    "zad.entered": "دخل {prayer} قبل {minutes}.",
+    "zad.missedIntro": "فاتك زادُ {prayer}، ولا بأس.",
+    "zad.foldedHome": "طُويت صحيفةُ اليوم. نلتقي بعد الفجر بإذن الله.",
+    "zad.tasbih": "تسبيح بعد الصلاة",
+    "zad.morning": "أذكار الصباح",
+    "zad.evening": "أذكار المساء",
+    "zad.dima": "ديمة اليوم",
+    "zad.majlis": "مجلس اليوم",
+    "zad.sunnah": "سنّة هذه الساعة",
+    "zad.question": "سؤال اليوم",
+    "zad.name": "اسم اليوم",
+    "zad.ayah": "آية اليوم",
+    "zad.wird": "وِردُك من القرآن",
+    "zad.sleep": "أذكار النوم",
+    "zad.sahifa": "صحيفة اليوم",
+    "zad.kahf": "سورة الكهف",
+    "zad.salawat": "الصلاة على النبي ﷺ",
+    "zad.response": "ساعة الاستجابة",
+    "zad.beadLine": "دقيقة واحدة باللؤلؤة",
+    "zad.hisn": "حصن المسلم",
+    "zad.questionLine": "سؤال واحد، وجوابه من الكتاب",
+    "zad.unlimited": "عدّادٌ باللؤلؤة، بلا حدّ",
+    "zad.nameNo": "الاسم {n} من {total}",
+    "zad.pages": "من ص {first} إلى ص {last}",
+    "zad.wirdPages": "{n} من ص {page}",
+    "zad.hour": "آخر ساعة قبل المغرب · {time}",
+    "zad.count": "سبّح",
+    "zad.read": "اقرأ",
+    "zad.reflect": "تدبّر",
+    "zad.listen": "استمع",
+    "zad.begin": "ابدأ",
+    "zad.answer": "جاوب",
+    "zad.remind": "ذكّرني",
+    "zad.reminded": "سأذكّرك",
+    "zad.setup": "ابدأ وِردًا",
+    "zad.nextPrayer": "موعدُنا القادم: {prayer}",
+    "zad.backChat": "ارجع إلى عزك",
+    "zad.chipWird": "وِردُك · ص {page}",
+    "zad.chipLesson": "مجلسُك · {title}",
+    "zad.yesterday": "صحيفة أمس",
+    "zad.composer": "سؤالك لعزك",
+    "zad.closing": "تمامُ المئة",
+    "zad.undo": "تراجع",
+    "zad.tap": "اضغط اللؤلؤة مع كل تسبيحة",
+    "zad.next": "التالي: {title}",
+    "zad.backZad": "ارجع إلى زادك",
+    "zad.kahfDone": "أتممتُ قراءتها",
+    "zad.lessonNo": "يهمّك · الدرس {n} من {total}",
+    "zad.episode": "كاملًا · {duration}",
+    "zad.approve": "اعتمدتُ المجلس",
+    "zad.approved": "اعتُمد. سؤالُه يأتيك مع زاد العصر.",
+    "zad.tomorrow": "في زاد الغد",
+    "zad.continueRoad": "أو أكمِل الآن من الطريق",
+    "zad.fullLesson": "افتح الدرس كاملًا",
+    "zad.askToday": "سمعتَ مجلسَ الظهر. فهل هذه العبارة صحيحة؟",
+    "zad.askLast": "من آخر مجلسٍ سمعتَه. فهل هذه العبارة صحيحة؟",
+    "zad.true": "صح",
+    "zad.false": "خطأ",
+    "zad.right": "أصبت",
+    "zad.wrong": "الصواب غير ذلك",
+    "zad.witness": "الشاهد من الكتاب",
+    "zad.tomorrowLesson": "وهذا بابُ مجلسِ الغد: {title}.",
+    "zad.askMore": "اسأل عزك أكثر",
+    "zad.draft": "عن «{title}»: ",
+    "zad.openLesson": "افتح مجلس اليوم",
+    "zad.oneQuestion": "سؤالٌ واحدٌ في اليوم، من آخر مجلسٍ سمعتَه.",
+    "zad.private": "صحيفتُك لك وحدك، لا يراها غيرك.",
+    "zad.missed": "فات زادُه",
+    "zad.seven": "لياليك السبع",
+    "zad.fold": "اطوِ الصحيفة",
+    "zad.folded": "طُويت. نلتقي بعد الفجر بإذن الله.",
+    "zad.nextDay": "غدًا · زادُ الفجر",
+    "zad.openUntil": "مفتوحٌ إلى {prayer}",
+    "zad.opens": "يُفتح مع الأذان",
+    "zad.complete": "اكتمل زادُه",
+    "zad.sections": "أقسامُ يومك",
+    "zad.appointments": "مواعيدك مع عزك",
+    "zad.five": "خمس رسائل في اليوم",
+    "zad.fiveMax": "خمس رسائل في اليوم، لا أكثر",
+    "zad.sample": "هكذا تصلك",
+    "zad.sampleTitle": "دخل العصر، وزادُك جاهز",
+    "zad.offset": "تصلك بعد الأذان بـ {minutes}",
+    "zad.change": "غيّر",
+    "zad.noRepeat": "ما أنجزتَه لا نذكّرك به.",
+    "zad.quiet": "لا رسالة بعد زاد العشاء حتى الفجر.",
+    "zad.stop": "تُوقف أيَّ موعدٍ متى شئت.",
+    "zad.withZad": "ضِمن مواعيد الزاد",
+    "zad.pathSections": "أقسام الطريق",
+    "zad.map": "الطرق الثلاثة",
+    "zad.lit": "أُضيء مصباحُك · {n} من {total}",
+    "zad.cert": "شهادة إتمام",
+    "zad.certMatn": "شهادة إتمام متن",
+    "zad.attest": "تشهد منصّة عزك بأنّ",
+    "zad.rise": "ارتقِ إلى طلب العلم",
+    "zad.shareCert": "شاركها وادعُ غيرك",
+    "zad.startHere": "ابدأ من هنا",
+    "zad.riseShort": "ارتقِ",
+    "zad.simple": "الطريق الميسَّر · {n} درسًا",
+    "zad.simpleSub": "ما لا يسع المسلمَ جهلُه",
+    "zad.method": "المسار المنهجي",
+    "zad.elective": "المسار الانتقائي",
+    "zad.methodSub": "العلوم بمتونها · ثلاث سنوات",
+    "zad.electiveSub": "متنٌ واحد تنتقيه",
+    "zad.gate": "أتمِم «يهمّك» أولًا، أو تخطَّه باختبارٍ قصير",
+    "zad.test": "اختبارٌ قصير",
+    "zad.retry": "أعِد الاختبار",
+    "zad.year1": "السنة الأولى · التحصيل",
+    "zad.year2": "السنة الثانية · التأصيل",
+    "zad.year3": "السنة الثالثة · التخصص",
+    "zad.study1": "يدرس العلوم الشرعية والعلوم المساندة لها",
+    "zad.study2": "في كلِّ علم: من المتن الأصغر، إلى المتوسط، إلى الأكبر",
+    "zad.mutunMap": "خريطة المتون",
+    "zad.choose": "يُختار",
+    "zad.commentary": "الشرح موجود",
+    "zad.proposal": "مقترحٌ أوّلي · بانتظار اعتماد المشرف الشرعي",
+    "zad.growing": "والمكتبة تكبر…",
+    "zad.matn": "المتن",
+    "zad.audioStep": "الشرح المسجَّل",
+    "zad.exam": "الاختبار",
+    "zad.later": "يُضاف لاحقًا",
+    "zad.gift": "أهدِ هذا المصباح",
+    "zad.giftLine": "{duration} تصل بها مَن تحب، وله أن يسمعها بلا تسجيل",
+    "zad.sendGift": "أرسِل المصباح",
+    "zad.shareGift": "مصباحٌ لك من عزك: {title} · {duration}",
+    "zad.sent": "أُرسل المصباح",
+    "zad.received": "أُهديَ إليك مصباح",
+    "zad.firstLamp": "هذا مصباحُك الأول على الطريق",
+    "zad.yourRoad": "أكمل طريقك",
+    "zad.regift": "أهدِه لمن تحب",
+    "zad.challenge": "تحدّي اليوم",
+    "zad.tour1": "عزك في الوسط: يبدأك بزادِ صلاتك، وتسأله ما شئت.",
+    "zad.tour2": "يومي: مواعيدك الخمسة وأقسام يومك.",
+    "zad.tour3": "الطريق: مصباحٌ لكل مجلس، وثلاثة طرق لطلب العلم.",
+    "zad.minutes.zero": "{n} دقيقة",
+    "zad.minutes.one": "{n} دقيقة",
+    "zad.minutes.two": "{n} دقيقة",
+    "zad.minutes.few": "{n} دقائق",
+    "zad.minutes.many": "{n} دقيقة",
+    "zad.minutes.other": "{n} دقيقة",
+    "zad.stars.zero": "{n} نجماتٍ في سماء الليلة",
+    "zad.stars.one": "{n} نجمة في سماء الليلة",
+    "zad.stars.two": "{n} نجمة في سماء الليلة",
+    "zad.stars.few": "{n} نجماتٍ في سماء الليلة",
+    "zad.stars.many": "{n} نجمةً في سماء الليلة",
+    "zad.stars.other": "{n} نجمة في سماء الليلة",
+    "zad.certificate.zero": "أتمّ مجالس «يهمّك» {n} مجالس من كتاب",
+    "zad.certificate.one": "أتمّ مجالس «يهمّك» {n} مجلسًا من كتاب",
+    "zad.certificate.two": "أتمّ مجالس «يهمّك» {n} مجلسًا من كتاب",
+    "zad.certificate.few": "أتمّ مجالس «يهمّك» {n} مجالس من كتاب",
+    "zad.certificate.many": "أتمّ مجالس «يهمّك» {n} مجلسًا من كتاب",
+    "zad.certificate.other": "أتمّ مجالس «يهمّك» {n} مجلس من كتاب",
+    "zad.catalog.zero": "{n} متون منها في مكتبة عزك اليوم",
+    "zad.catalog.one": "{n} متنًا منها في مكتبة عزك اليوم",
+    "zad.catalog.two": "{n} متنًا منها في مكتبة عزك اليوم",
+    "zad.catalog.few": "{n} متون منها في مكتبة عزك اليوم",
+    "zad.catalog.many": "{n} متنًا منها في مكتبة عزك اليوم",
+    "zad.catalog.other": "{n} متن منها في مكتبة عزك اليوم",
+    // ZAD ar dictionary end
   },
   en: {
     'tour.info': "Tour of the app sections",
@@ -4889,6 +5064,181 @@ const EZ_I18N = {
     'ezw.lib.his.books': 'His books',
     'ezw.lib.his.lessons': 'His lessons',
     // WORLDS KEYS (en) END
+    // ZAD en dictionary
+    "zad.location": "Choose your location so I can prepare your provision for each prayer.",
+    "zad.locate": "Choose location",
+    "zad.title": "Your {prayer} provision",
+    "zad.until": "Until {prayer}",
+    "zad.after": "{prayer} in",
+    "zad.strip": "{prayer} provision · {done} of {total}",
+    "zad.doneTitle": "{prayer} provision complete",
+    "zad.ratio": "{n} of {total}",
+    "zad.friday": "Friday",
+    "zad.now": "Now",
+    "zad.msg.fajr": "Start your day with its provision.",
+    "zad.msg.dhuhr": "Today's lesson is short: {duration}.",
+    "zad.msg.asr": "Your provision until Maghrib takes two minutes.",
+    "zad.msg.maghrib": "The sun has set. Here is today's Name and a verse.",
+    "zad.msg.isha": "Here is your Isha provision. Afterwards, fold today's page.",
+    "zad.msg.friday": "Blessed Friday. Today brings al-Kahf, blessings on the Prophet ﷺ, and the hour of response.",
+    "zad.entered": "{prayer} began {minutes} ago.",
+    "zad.missedIntro": "You missed your {prayer} provision. That’s all right.",
+    "zad.foldedHome": "Today's page is folded. See you after Fajr, God willing.",
+    "zad.tasbih": "Tasbih after prayer",
+    "zad.morning": "Morning remembrances",
+    "zad.evening": "Evening remembrances",
+    "zad.dima": "Today's Dima",
+    "zad.majlis": "Today's lesson",
+    "zad.sunnah": "Sunnah for this hour",
+    "zad.question": "Today's question",
+    "zad.name": "Today's Name",
+    "zad.ayah": "Today's verse",
+    "zad.wird": "Your Quran reading",
+    "zad.sleep": "Bedtime remembrances",
+    "zad.sahifa": "Today's page",
+    "zad.kahf": "Surat al-Kahf",
+    "zad.salawat": "Blessings on the Prophet ﷺ",
+    "zad.response": "Hour of response",
+    "zad.beadLine": "One minute with the pearl",
+    "zad.hisn": "Fortress of the Muslim",
+    "zad.questionLine": "One question, answered from the book",
+    "zad.unlimited": "Count with the pearl, without a limit",
+    "zad.nameNo": "Name {n} of {total}",
+    "zad.pages": "Pages {first} to {last}",
+    "zad.wirdPages": "{n} pages from p. {page}",
+    "zad.hour": "Last hour before Maghrib · {time}",
+    "zad.count": "Count",
+    "zad.read": "Read",
+    "zad.reflect": "Reflect",
+    "zad.listen": "Listen",
+    "zad.begin": "Begin",
+    "zad.answer": "Answer",
+    "zad.remind": "Remind me",
+    "zad.reminded": "Reminder set",
+    "zad.setup": "Start a reading plan",
+    "zad.nextPrayer": "Our next appointment: {prayer}",
+    "zad.backChat": "Return to Ezik",
+    "zad.chipWird": "Your reading · p. {page}",
+    "zad.chipLesson": "Your lesson · {title}",
+    "zad.yesterday": "Yesterday's page",
+    "zad.composer": "Your question for Ezik",
+    "zad.closing": "Completing the hundred",
+    "zad.undo": "Undo",
+    "zad.tap": "Tap the pearl for each remembrance",
+    "zad.next": "Next: {title}",
+    "zad.backZad": "Return to your provision",
+    "zad.kahfDone": "I finished reading it",
+    "zad.lessonNo": "Yahimmak · lesson {n} of {total}",
+    "zad.episode": "Full episode · {duration}",
+    "zad.approve": "Mark lesson complete",
+    "zad.approved": "Completed. Its question comes with your Asr provision.",
+    "zad.tomorrow": "In tomorrow’s provision",
+    "zad.continueRoad": "Or continue on the road now",
+    "zad.fullLesson": "Open the full lesson",
+    "zad.askToday": "You heard the midday lesson. Is this statement true?",
+    "zad.askLast": "From your last lesson. Is this statement true?",
+    "zad.true": "True",
+    "zad.false": "False",
+    "zad.right": "Correct",
+    "zad.wrong": "The answer is different",
+    "zad.witness": "Evidence from the book",
+    "zad.tomorrowLesson": "Tomorrow’s lesson is about {title}.",
+    "zad.askMore": "Ask Ezik more",
+    "zad.draft": "About “{title}”: ",
+    "zad.openLesson": "Open today’s lesson",
+    "zad.oneQuestion": "One daily question from your last lesson.",
+    "zad.private": "Your page is private. Only you can see it.",
+    "zad.missed": "Provision missed",
+    "zad.seven": "Your seven nights",
+    "zad.fold": "Fold the page",
+    "zad.folded": "Folded. See you after Fajr, God willing.",
+    "zad.nextDay": "Tomorrow · Fajr provision",
+    "zad.openUntil": "Open until {prayer}",
+    "zad.opens": "Opens at the adhan",
+    "zad.complete": "Provision complete",
+    "zad.sections": "Your day’s sections",
+    "zad.appointments": "Your appointments with Ezik",
+    "zad.five": "Five messages a day",
+    "zad.fiveMax": "Up to five messages a day",
+    "zad.sample": "Message preview",
+    "zad.sampleTitle": "Asr has begun. Your provision is ready.",
+    "zad.offset": "Arrives {minutes} after the adhan",
+    "zad.change": "Change",
+    "zad.noRepeat": "Completed items receive no reminder.",
+    "zad.quiet": "After Isha, messages resume at Fajr.",
+    "zad.stop": "Turn off any appointment at any time.",
+    "zad.withZad": "Included in provision reminders",
+    "zad.pathSections": "Road sections",
+    "zad.map": "The three roads",
+    "zad.lit": "Your lamp is lit · {n} of {total}",
+    "zad.cert": "Certificate of completion",
+    "zad.certMatn": "Text completion certificate",
+    "zad.attest": "Ezik certifies that",
+    "zad.rise": "Continue your studies",
+    "zad.shareCert": "Share and invite others",
+    "zad.startHere": "Start here",
+    "zad.riseShort": "Advance",
+    "zad.simple": "The introductory road · {n} lessons",
+    "zad.simpleSub": "Essentials every Muslim should know",
+    "zad.method": "Structured study",
+    "zad.elective": "Elective study",
+    "zad.methodSub": "Study the foundational texts · three years",
+    "zad.electiveSub": "Choose one foundational text",
+    "zad.gate": "Complete Yahimmak first, or take a short placement test",
+    "zad.test": "Placement test",
+    "zad.retry": "Retake test",
+    "zad.year1": "Year one · Foundation",
+    "zad.year2": "Year two · Consolidation",
+    "zad.year3": "Year three · Specialisation",
+    "zad.study1": "Study the religious sciences and the disciplines that support them",
+    "zad.study2": "In each science, progress from shorter to intermediate and longer texts",
+    "zad.mutunMap": "Map of foundational texts",
+    "zad.choose": "To be selected",
+    "zad.commentary": "Commentary available",
+    "zad.proposal": "Initial proposal · awaiting scholarly approval",
+    "zad.growing": "The library is growing…",
+    "zad.matn": "Foundational text",
+    "zad.audioStep": "Recorded commentary",
+    "zad.exam": "Assessment",
+    "zad.later": "Coming later",
+    "zad.gift": "Give this lamp",
+    "zad.giftLine": "A {duration} lesson to share with someone you love. No sign-in needed.",
+    "zad.sendGift": "Send the lamp",
+    "zad.shareGift": "A lamp for you from Ezik: {title} · {duration}",
+    "zad.sent": "Lamp sent",
+    "zad.received": "You’ve been given a lamp",
+    "zad.firstLamp": "Your first lamp on the road",
+    "zad.yourRoad": "Continue on your road",
+    "zad.regift": "Give it to someone you love",
+    "zad.challenge": "Today's challenge",
+    "zad.tour1": "Ezik is in the middle. Start with your prayer provision, then ask your question.",
+    "zad.tour2": "My Day holds your five appointments and daily sections.",
+    "zad.tour3": "The Road has a lamp for each lesson and three paths of study.",
+    "zad.minutes.zero": "{n} minutes",
+    "zad.minutes.one": "{n} minute",
+    "zad.minutes.two": "{n} minutes",
+    "zad.minutes.few": "{n} minutes",
+    "zad.minutes.many": "{n} minutes",
+    "zad.minutes.other": "{n} minutes",
+    "zad.stars.zero": "{n} stars in tonight’s sky",
+    "zad.stars.one": "{n} star in tonight’s sky",
+    "zad.stars.two": "{n} stars in tonight’s sky",
+    "zad.stars.few": "{n} stars in tonight’s sky",
+    "zad.stars.many": "{n} stars in tonight’s sky",
+    "zad.stars.other": "{n} stars in tonight’s sky",
+    "zad.certificate.zero": "{n} Yahimmak lessons from the book",
+    "zad.certificate.one": "{n} Yahimmak lesson from the book",
+    "zad.certificate.two": "{n} Yahimmak lessons from the book",
+    "zad.certificate.few": "{n} Yahimmak lessons from the book",
+    "zad.certificate.many": "{n} Yahimmak lessons from the book",
+    "zad.certificate.other": "{n} Yahimmak lessons from the book",
+    "zad.catalog.zero": "{n} texts in Ezik’s library today",
+    "zad.catalog.one": "{n} text in Ezik’s library today",
+    "zad.catalog.two": "{n} texts in Ezik’s library today",
+    "zad.catalog.few": "{n} texts in Ezik’s library today",
+    "zad.catalog.many": "{n} texts in Ezik’s library today",
+    "zad.catalog.other": "{n} texts in Ezik’s library today",
+    // ZAD en dictionary end
   },
 };
 
@@ -22483,11 +22833,214 @@ function ezZadStar(rows, done) {
   return count && count === rows.length ? 'full' : count ? 'half' : 'empty';
 }
 
+
+const ezZadT = (id, vars) => ezT('zad.' + id, vars);
+const ezZadPrayer = id => id === 'friday' ? ezZadT('friday') : ezT('widget.prayer.' + id);
+function ezZadPlural(kind, count) {
+  let form = 'other';
+  try { form = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(count); } catch (e) {}
+  return ezZadT(kind + '.' + form, { n: ezNum(count) });
+}
+function ezZadClock(at) {
+  return prayerClockUi(prayerTodayParts(new Date(at), prayerZoneOf(readQiblaLoc())).mins);
+}
+function ezZadNotify() { window.dispatchEvent(new Event('ezik-zad-change')); }
+let EZ_ZAD_VIEW = null;
+let EZ_ZAD_DOOR = null;
+function ezZadShow(id, options = {}) { EZ_ZAD_VIEW = { id, ...options }; ezZadNotify(); }
+function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
+function ezZadNative(route, detail = {}) {
+  EZ_ZAD_VIEW = null;
+  EZ_ZAD_DOOR = { route, ...detail };
+  ezZadNotify();
+  ez110Go(route);
+}
+function useZadRefresh() {
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const wake = () => refresh(n => n + 1);
+    for (const event of ['ezik-zad-change','ezik:path','storage','focus','pageshow']) window.addEventListener(event,wake);
+    document.addEventListener('visibilitychange',wake);
+    const timer = setInterval(wake, 15000);
+    return () => {
+      for (const event of ['ezik-zad-change','ezik:path','storage','focus','pageshow']) window.removeEventListener(event,wake);
+      document.removeEventListener('visibilitychange',wake); clearInterval(timer);
+    };
+  }, []);
+}
+const EZ_ZAD_CONTENT = {};
+const EZ_ZAD_INFLIGHT = {};
+function ezZadLoad(kind) {
+  if (EZ_ZAD_CONTENT[kind]) return Promise.resolve(EZ_ZAD_CONTENT[kind]);
+  if (EZ_ZAD_INFLIGHT[kind]) return EZ_ZAD_INFLIGHT[kind];
+  const loaders = {
+    lesson: async () => { const pack = await loadYahimmak(); return yahimmakPrepare(pack.data, pack.book); },
+    adhkar: async () => { const [db,split] = await Promise.all([loadAdhkar(),loadAdhkarSplit()]); return applyAdhkarSplit(db,split); },
+    names: async () => (await loadAsmaaNames()).filter(asmaaCardShowable),
+    dima: () => loadDimaPacks(),
+    sunan: async () => sunanPhases(await loadSunanDay()),
+    layout: () => loadLayout(),
+    quran: () => loadQuran(),
+    forty: () => loadArbaeen(),
+    dimaBook: async () => { const r=await fetch('/dima/dima-v1.json'); if (!r.ok) throw Error('Dima'); return r.json(); },
+  };
+  const job = Promise.resolve().then(loaders[kind]).then(value => {
+    EZ_ZAD_CONTENT[kind] = value || true; ezZadNotify(); return value;
+  }).finally(() => { delete EZ_ZAD_INFLIGHT[kind]; });
+  EZ_ZAD_INFLIGHT[kind] = job;
+  return job;
+}
+function useZadSources(kinds) {
+  const key = kinds.join(' ');
+  useEffect(() => {
+    const request = () => kinds.forEach(k => ezZadLoad(k).catch(() => {}));
+    request(); window.addEventListener('online',request);
+    return () => window.removeEventListener('online',request);
+  }, [key]);
+  return EZ_ZAD_CONTENT;
+}
+function ezZadClip(lesson) {
+  return lesson && ((lesson.audio || []).find(x=>x.kind==='faida') || (lesson.audio || []).find(x=>x.kind==='episode'));
+}
+function ezZadModel(z, period, data, record) {
+  const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
+  const lessons=data.lesson?.lessons || [], approved=yahimmakRead().done || [];
+  const lesson = lessons.find(l=>l.n===day.lesson) || lessons.find(l=>!approved.includes(l.n));
+  const last = lessons.find(l=>l.n===(day.quizLesson || approved[approved.length-1]));
+  const quiz = last?.quiz.find(q=>q.id===day.quizId) || last?.quiz.find(q=>!record.answers?.[q.id]);
+  const names=data.names || [], name=names[((ezZadOrdinal(z.day)-ezZadOrdinal(record.firstDay || z.day))%Math.max(1,names.length)+names.length)%Math.max(1,names.length)];
+  const target=readWirdTarget(), wird=readDailyWird().mushaf, layout=data.layout?.p || [];
+  const contains = (pg,n) => pg.l.some(l=>l.w?.some(w=>w.startsWith(n+':')));
+  const appointedPage = day.page || (wird.mode==='surah' ? layout.find(pg=>contains(pg,wird.surah))?.n : null) || readMushafLastPage()?.p || 1;
+  const kahf=period.id==='friday' ? layout.filter(pg=>contains(pg,18)) : [];
+  const db=data.adhkar, dj=dimaReadStore();
+  const dima=data.dima ? dimaResolveForDate(dj,dimaCivilDate())?.snapshot : null;
+  const dl=dimaLogFor(dj,dimaDateKey(dimaCivilDate()));
+  let phase, sunnah;
+  if(data.sunan?.length) {
+    const p=ezwPrayerNow(new Date(Math.max(period.start,Math.min(Date.now(),period.end-1))));
+    phase=data.sunan.find(x=>x.id===EZW_SUNAN_CLOCK[ezwSunnahPhase(p)][0]);
+    if(phase?.rows.length) sunnah=phase.rows[ezwDayNumber(new Date(period.start))%phase.rows.length];
+  }
+  const verse=getDailyVerse(), audio=ezZadClip(lesson);
+  const details={
+    tasbih: [ezZadT('beadLine'),'count','beads'], morning:[ezZadT('hisn'),'begin','sun'],
+    evening:[ezZadT('hisn'),'begin','moon'],sleep:[ezZadT('hisn'),'begin','moon'],
+    dima:[dima?.lisan?.text,'read','drop'],majlis:[lesson?.title,audio?'listen':'read','headphones'],
+    sunnah:[sunnah && [sunnah.title,sunnah.citation].filter(Boolean).join(' · '),'read','clock'],
+    question:[ezZadT('questionLine'),'answer','info'],name:[name && ezZadT('nameNo',{n:ezNum(name.n),total:ezNum(names.length)}),'read','sparkle'],
+    ayah:[[verse.surah,verse.ayah].join(' '),'reflect','book'],wird:[target?ezZadT('wirdPages',{n:ezNum(target),page:ezNum(appointedPage)}):ezZadT('setup'),'read','book'],
+    sahifa:['','fold','calendar'],kahf:[kahf.length?ezZadT('pages',{first:ezNum(kahf[0].n),last:ezNum(kahf[kahf.length-1].n)}):'','read','book'],
+    salawat:[ezZadT('unlimited'),'begin','beads'],response:[ezZadT('hour',{time:ezZadClock(period.end-3600000)}),'remind','clock'],
+  };
+  const groups={morning:'adhkar_sabah',evening:'adhkar_masaa',sleep:28};
+  const rows=period.rows.flatMap(requested=>{
+    let id=requested;
+    if(id==='question' && !quiz) id=lesson && !approved.includes(lesson.n)?'majlis':'';
+    if(!id || (id==='majlis' && !lesson) || (id==='dima' && !dima) || (id==='name' && !name) || (id==='sunnah' && !sunnah) || (id==='kahf' && !kahf.length)) return [];
+    const g=groups[id], items=g && db?.byCat[g];
+    if(g && !items?.length) return [];
+    const complete=!!done[id] || (items?.length && adhkarCatDone(readAdhkarProgress(),g,items)===items.length)
+      || (id==='dima' && dl.l && dl.q && dl.j) || (id==='majlis' && approved.includes(lesson.n))
+      || (id==='wird' && !!target && readWirdDay().pages.includes(appointedPage))
+      || (id==='response' && Date.now()>=period.end-3600000) || (id==='sahifa' && day.folded);
+    const [sub,action,icon]=details[id];
+    return [{id,sub,action,icon,complete:!!complete,title:id==='name'?name.name:ezZadT(id)}];
+  });
+  return {z,period,data,day,record,rows,lesson,last,quiz,name,phase,appointedPage,target,kahf,audio,groups};
+}
+function useZadAppointment(id, all=false) {
+  useZadRefresh();
+  const z=ezZadAt(new Date());
+  const period=z && (z.periods.find(p=>p.id===id) || z.current);
+  const need=all?['lesson','adhkar','names','sunan','layout','dima']:period?['lesson','adhkar'].concat(({fajr:['dima'],dhuhr:['sunan'],maghrib:['names'],isha:['layout'],friday:['layout']})[period.id]||[]):[];
+  const data=useZadSources(need), record=ezZadRead();
+  const m=period?ezZadModel(z,period,data,record):null;
+  const active=!!m && z.active.some(x=>x.id===period.id);
+  const ready=need.every(k=>!!data[k]);
+  const signature=m?.rows.map(r=>r.id+(r.complete?'+':'')).join(',') || '';
+  useEffect(()=>{
+    if(!m || !active || !ready) return;
+    const ids=m.rows.map(r=>r.id), newly=m.rows.filter(r=>r.complete && !m.day.done?.[period.id]?.[r.id]);
+    if(record.days[z.day] && !newly.length && m.day.rows?.[period.id]?.join(',')===ids.join(',')
+      && (!m.lesson || m.day.lesson || !['dhuhr','asr'].includes(period.id)) && (period.id!=='isha' || m.day.page)) return;
+    ezZadUpdate(z.day,d=>{
+      d.rows[period.id]=ids;
+      if(!d.lesson && m.lesson && ['dhuhr','asr'].includes(period.id)) d.lesson=m.lesson.n;
+      if(!d.page && period.id==='isha') d.page=m.appointedPage;
+      const log=d.done[period.id] || (d.done[period.id]={});
+      newly.forEach(r=>{log[r.id]=Date.now();});
+    });
+  },[z?.day,period?.id,signature,ready,active,m?.lesson?.n]);
+  return m;
+}
+function ezZadOpenRow(m,row) {
+  const {day}=m.z, period=m.period.id, id=row.id;
+  const detail={day,period,row:id};
+  if(['tasbih','salawat','majlis','question','sahifa','response'].includes(id)) {ezZadShow(id,detail);return;}
+  if(id==='kahf' && m.day.kahfVisited){ezZadMark(day,period,id);return;}
+  if(m.groups[id]) {EZW_ADHKAR_DOOR=m.groups[id];ezZadNative('adhkar',{...detail,group:m.groups[id]});return;}
+  const route={dima:'dima',name:'asmaa',sunnah:'sunan-day',ayah:'ayah-tafsir',wird:m.target?'mushaf':'wirdi',kahf:'mushaf'}[id];
+  if(route) ezZadNative(route,{...detail,n:m.name?.n,phase:m.phase?.id,page:id==='kahf'?m.kahf[0]?.n:m.appointedPage,surah:id==='kahf'?18:null});
+}
+function EzZadRows({m,preview=false}) {
+  return <div className="ez-zad-rows">{m.rows.map(row=><div key={row.id} className="ez-zad-row" data-zad-row={row.id} data-done={row.complete?'1':'0'}>
+    <span className="ez-zad-icon"><EzwIcon n={row.icon} size={19}/></span><div className="ez-zad-label"><strong>{row.title}</strong><small>{row.sub}</small></div>
+    {preview?null:row.complete?<span className="ez-zad-check" aria-label={ezZadT('complete')}>✓</span>:<button className="ez-zad-action" type="button" onClick={()=>ezZadOpenRow(m,row)}>{ezZadT(row.id==='kahf' && m.day.kahfVisited?'kahfDone':row.action)}</button>}
+    {row.id==='name' && m.name?<div className="ez-zad-meaning" dir="rtl"><p>{m.name.meaning}</p><small>{ezT('asmaa.credit',{book:m.name.source.book,author:m.name.source.author,pages:asmaaNum(m.name.source.pages)})}</small></div>:null}
+  </div>)}</div>;
+}
+function ezZadMessage(m) {
+  const {z,period,record}=m, previous=z.periods[z.periods.indexOf(period)-1];
+  const lines=[],minutes=Math.floor((Date.now()-period.start)/60000);
+  if(previous && previous.end<=Date.now() && !Object.keys(record.days[z.day]?.done?.[previous.id]||{}).length) lines.push(ezZadT('missedIntro',{prayer:ezZadPrayer(previous.id)}));
+  if(minutes>=0 && minutes<60)lines.push(ezZadT('entered',{prayer:ezZadPrayer(period.id),minutes:ezZadPlural('minutes',minutes)}));
+  if(period.id!=='dhuhr' || m.audio)lines.push(ezZadT('msg.'+period.id,{duration:ezNum(m.audio?.duration || '')}));
+  return lines.join(' ');
+}
+function EzZadLocation() {
+  return <div className="ez-zad-location"><p>{ezZadT('location')}</p><button type="button" className="ez-zad-action" onClick={()=>{ezwPrayerStartSet('settings');ez110Go('prayer');}}>{ezZadT('locate')}</button></div>;
+}
+function EzZadDone({m}) {
+  const quran=useEzwData(loadQuran), current=m.period, next=m.z.periods[m.z.periods.indexOf(current)+1], nextId=next?.id || 'fajr';
+  const pref=m.record.reminders?.[nextId];
+  return <section className="ez-zad-card ez-zad-done"><h2>✓ {ezZadT('doneTitle',{prayer:ezZadPrayer(current.id)})}</h2><small>{ezZadT('ratio',{n:ezNum(m.rows.length),total:ezNum(m.rows.length)})}</small>
+    {quran?<blockquote lang="ar" dir="rtl">{getVerseText(33,41)}<cite>{SURAH_NAMES[33]} {ezNum(41)}</cite></blockquote>:null}
+    <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadClock(next?.start||current.end)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
+    <button type="button" className="ez-zad-action" onClick={()=>ezZadShow('appointments',{select:nextId})}>{ezZadT(pref?'reminded':'remind')}</button>
+    <button type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
+}
+function EzZadHome({suggestions}) {
+  useEzLang(); const m=useZadAppointment(), folded=m?.day.folded;
+  const done=!!m?.rows.length && m.rows.every(r=>r.complete);
+  return <div className="ez-zad-home" data-zad-home={m?.period.id||'location'}>
+    {!m?<EzZadLocation/>:<>
+      <div className="ez-zad-speaker"><EzwPearl size={26}/><b>{ezT('app.name')}</b><small>{ezZadT('now')}</small></div>
+      <div className="ez-zad-message">{folded?ezZadT('foldedHome'):ezZadMessage(m)}</div>
+      {!folded && (done?<EzZadDone m={m}/>:<section className="ez-zad-card"><header><h2>{ezZadT('title',{prayer:ezZadPrayer(m.period.id)})}</h2><span>{ezZadT('until',{prayer:ezZadPrayer(m.period.next)})}</span></header><EzZadRows m={m}/></section>)}
+    </>}
+    <div className="ez-zad-chips">{m?.target?<button onClick={()=>ezZadNative('mushaf',{page:m.appointedPage})}>{ezZadT('chipWird',{page:ezNum(m.appointedPage)})}</button>:null}
+      {m?.lesson?<button onClick={()=>ezZadShow('majlis',{n:m.lesson.n})}>{ezZadT('chipLesson',{title:m.lesson.title})}</button>:null}
+      {m?.period.id==='fajr'?<button onClick={()=>ezZadShow('sahifa',{day:prayerDayIso(prayerShiftDay(m.z.civil,-1))})}>{ezZadT('yesterday')}</button>:null}
+      {(suggestions||[]).map(sg=><button key={sg.id} type="button" data-ezw-suggestion={sg.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat');sg.go();}}>{sg.label}</button>)}</div>
+  </div>;
+}
+function EzZadHeader({thread}) {
+  const m=useZadAppointment(),z=m?.z;
+  return <div className={'ez-zad-head'+(thread?' is-compact':'')}>
+    {z && <><button type="button" className="ez-zad-next" data-ezw-chip="prayer" onClick={()=>ez110Go('prayer')}><EzwCountdown/></button>
+    {!thread && <div className="ez-zad-times">{z.periods.map(p=><button key={p.id} type="button" className={p.id===m.period.id?'is-current':''} onClick={()=>ez110Go('prayer')}><i aria-hidden="true"/><b>{ezZadPrayer(p.id)}</b><bdi>{ezZadClock(p.start)}</bdi></button>)}</div>}</>}
+    {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ez110Go('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
+    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><EzwIcon n="drop" size={16}/></button>
+  </div>;
+}
+
 function ezwApply() {
   // ADDENDUM 2 (frames 33, 34): the library page takes the look from this tab only -- written with the switch on, removed
   // with it off, so a tab never keeps a look the app no longer has. It holds '1' and nothing about the reader.
   try { if (EZ_WORLDS) window.sessionStorage.setItem('ezik_worlds_v1', '1'); else window.sessionStorage.removeItem('ezik_worlds_v1'); } catch (e) {}
   if (!EZ_WORLDS) return;
+  if (EZ_ZAD) document.documentElement.setAttribute('data-ez-zad','1');
   try { document.documentElement.setAttribute('data-ez-worlds', '1'); ez110LinkCss(EZ110_CSS); } catch (e) {}
 }
 ezwApply();
@@ -22876,6 +23429,7 @@ function EzwChatSky() {
 // entries, same handlers, same order as the old dock list).
 function EzwEmpty({ suggestions }) {
   useEzLang();
+  if (EZ_ZAD) return <EzZadHome suggestions={suggestions}/>;
   return (
     <div className="ezw-empty">
       {/* sized by the stylesheet: 92 px, less on a short screen */}
@@ -29461,7 +30015,7 @@ function App() {
           </button>
           <button type="button" data-ezik-topbar="tour" className="ezc-icon ez-tour-info" onClick={introTour.open} aria-label={ezT('tour.info')}><span aria-hidden="true">ⓘ</span></button>
         </div>
-        {EZ_WORLDS ? <EzwChatChips /> : null}
+        {EZ_WORLDS ? (EZ_ZAD ? <EzZadHeader thread={messages.length > 0 || streamingText !== null}/> : <EzwChatChips />) : null}
       </div>
 
       <div ref={messagesAreaRef} onScroll={onMessagesScroll} className={'ezc-scroll' + (pinnedAskIndex == null ? '' : ' ezc-askpinned')} style={s.messagesArea}>
@@ -29710,7 +30264,7 @@ function App() {
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
           enterKeyHint={enterSends ? 'send' : 'enter'}
-          placeholder={EZ_WORLDS ? ezT('ezw.chat.placeholder') : undefined}
+          placeholder={EZ_WORLDS ? (EZ_ZAD ? ezZadT('composer') : ezT('ezw.chat.placeholder')) : undefined}
           style={s.input}
           disabled={isLoading || isListening}
         />
