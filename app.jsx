@@ -22406,6 +22406,83 @@ const EZIK_REVEAL_MAX_STEP = 11;
 // change that is not behind it. Every visible word is a dictionary key; every number is computed from the app's data;
 // no verse, hadith, dhikr or scholar's word is written here -- they are read from the files that already hold them.
 const EZ_WORLDS = true;
+// One local record contains appointment history and the reader's choices.
+const EZ_ZAD = true;
+const EZW_ZAD_KEY = 'ezik_zad_v1';
+const EZW_ZAD = Object.freeze({
+  keepDays: 30,
+  prayers: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'],
+  rows: {
+    fajr: ['tasbih', 'morning', 'dima'],
+    dhuhr: ['tasbih', 'majlis', 'sunnah'],
+    asr: ['tasbih', 'evening', 'question'],
+    maghrib: ['tasbih', 'name', 'ayah'],
+    isha: ['tasbih', 'wird', 'sleep', 'sahifa'],
+    friday: ['kahf', 'salawat', 'response'],
+  },
+  reminderOffsets: [10, 15, 20, 30],
+});
+function ezZadWindows(civil, times, nextFajr) {
+  const friday = new Date(Date.UTC(civil.y, civil.m - 1, civil.d)).getUTCDay() === 5;
+  const prayers = EZW_ZAD.prayers;
+  if (!prayers.every((p, i) => Number.isFinite(times[p]) && (!i || times[p] > times[prayers[i-1]]))
+      || !Number.isFinite(nextFajr) || nextFajr <= times.isha) return [];
+  return prayers.map((prayer, i) => {
+    const id = friday && prayer === 'dhuhr' ? 'friday' : prayer;
+    return { id, prayer, start: times[prayer], end: id === 'friday' ? times.maghrib : times[prayers[i+1]] || nextFajr,
+      next: id === 'friday' ? 'maghrib' : prayers[(i+1) % prayers.length], rows: EZW_ZAD.rows[id] };
+  });
+}
+function ezZadAt(now, loc = readQiblaLoc(), prefs = readPrayerPrefs()) {
+  if (!loc || loc.by === 'default') return null;
+  const place = prayerZoneOf(loc);
+  const today = prayerTodayParts(now, place);
+  const instants = (day) => {
+    const tz = prayerTzOn(day.y, day.m, day.d, place);
+    const minutes = prayerTimesFor(day.y, day.m, day.d, loc.lat, loc.lng, tz, prefs.method, prefs.asr, prefs.off) || {};
+    const at = {};
+    for (const p of EZW_ZAD.prayers) at[p] = Number.isFinite(minutes[p]) ? prayerInstant(day.y, day.m, day.d, minutes[p], place, tz) : NaN;
+    return at;
+  };
+  const ms = now.getTime(), currentTimes = instants(today);
+  if (!Number.isFinite(currentTimes.fajr)) return null;
+  const previous = ms < currentTimes.fajr;
+  const civil = previous ? prayerShiftDay(today, -1) : today;
+  const periods = ezZadWindows(civil, previous ? instants(civil) : currentTimes, previous ? currentTimes.fajr : instants(prayerShiftDay(civil, 1)).fajr);
+  const active = periods.filter(p => p.start <= ms && ms < p.end);
+  return active.length ? { civil, day: prayerDayIso(civil), periods, current: active[active.length-1], active } : null;
+}
+function ezZadRead() {
+  try {
+    const value = JSON.parse(localStorage.getItem(EZW_ZAD_KEY));
+    if (value && typeof value === 'object' && !Array.isArray(value) && value.days && typeof value.days === 'object') return value;
+  } catch (e) {}
+  return { days: {} };
+}
+function ezZadOrdinal(day) { return Math.floor(Date.parse(day + 'T12:00:00Z') / 86400000); }
+function ezZadUpdate(day, edit) {
+  const record = ezZadRead();
+  const d = record.days[day] || { done: {}, counts: {}, rows: {} };
+  record.days[day] = d;
+  if (!record.firstDay) record.firstDay = day;
+  edit(d, record);
+  const newest = Object.keys(record.days).sort().pop();
+  for (const key of Object.keys(record.days)) if (ezZadOrdinal(newest) - ezZadOrdinal(key) >= EZW_ZAD.keepDays) delete record.days[key];
+  try { localStorage.setItem(EZW_ZAD_KEY, JSON.stringify(record)); } catch (e) { return false; }
+  window.dispatchEvent(new Event('ezik-zad-change'));
+  return true;
+}
+function ezZadMark(day, period, row, at = Date.now()) {
+  return ezZadUpdate(day, d => {
+    const done = d.done[period] || (d.done[period] = {});
+    if (!done[row]) done[row] = at;
+  });
+}
+function ezZadStar(rows, done) {
+  const count = rows.filter(id => !!(done && done[id])).length;
+  return count && count === rows.length ? 'full' : count ? 'half' : 'empty';
+}
+
 function ezwApply() {
   // ADDENDUM 2 (frames 33, 34): the library page takes the look from this tab only -- written with the switch on, removed
   // with it off, so a tab never keeps a look the app no longer has. It holds '1' and nothing about the reader.
@@ -28697,7 +28774,7 @@ function App() {
       try { localStorage.removeItem(EZ110_UNLOCK_KEY); } catch (e) {}
       // ORDER WORLDS -- the path's record (sessions, study time, the certificate's name, the study-time choice) and the library
       // reading position and section list the library world reads go too: the owner's rule, every device key is wiped.
-      if (EZ_WORLDS) { try { localStorage.removeItem(EZW_PATH_KEY); localStorage.removeItem('ezlib_pos_v1'); localStorage.removeItem('ezlib_cats_v1'); } catch (e) {} try { window.sessionStorage.removeItem(EZW_BACK_KEY); } catch (e) {} }
+      if (EZ_WORLDS) { try { localStorage.removeItem(EZW_PATH_KEY); localStorage.removeItem(EZW_ZAD_KEY); localStorage.removeItem('ezlib_pos_v1'); localStorage.removeItem('ezlib_cats_v1'); } catch (e) {} try { window.sessionStorage.removeItem(EZW_BACK_KEY); } catch (e) {} }
       try { localStorage.removeItem(EZ110_IDENTITY_KEY); } catch (e) {}
       try { localStorage.removeItem(EZ110_DIGITS_KEY); } catch (e) {}
       // ROUND 3: and the bar's two chosen slots (§3-2)

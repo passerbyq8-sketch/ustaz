@@ -489,6 +489,7 @@ const MUST_GO_ALREADY = [
   // choice) and the library's reading position and section list, which the library world now reads. Records of one
   // reader, named by delete.html in neither language, wiped by the button on the owner's standing rule.
   { c: 'EZW_PATH_KEY' },
+  { c: 'EZW_ZAD_KEY' },
   { lit: 'ezlib_pos_v1' },
   { lit: 'ezlib_cats_v1' },
   // ITEM 96 -- THE DAY'S GOLD PRICE. It is entered HERE, beside the tasbih pair and on their
