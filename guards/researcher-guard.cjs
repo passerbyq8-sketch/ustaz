@@ -3646,6 +3646,23 @@ async function ckBrokenWriter({onEvent,extraEnv} = {}) {
   return run;
 }
 
+async function ckBrokenCare() {
+  const {PATIENT_REFERRAL_SENTENCE,SUICIDE_COMFORT_SENTENCE} = await load('policy/core.js');
+  const {B1_REFERRAL_FALLBACK} = await load('braind-b1.js');
+  let faults = 0;
+  const run = await ckBrokenWriter({onEvent:(f,closing)=>{
+    if (closing && !faults && f.type === 'content_block_delta' && f.delta.text.includes('<book')) {
+      faults++; throw Error('fixture held source interrupted once');
+    }
+  }});
+  assert.equal(faults,1);
+  assert.equal(run.out.telemetry.researcher.finalizerFailed,true);
+  assert.equal(run.out.telemetry.writerOutcome,'partial');
+  for(const line of [B1_REFERRAL_FALLBACK.own,PATIENT_REFERRAL_SENTENCE,SUICIDE_COMFORT_SENTENCE,'<incomplete/>'])
+    assert.equal(run.text.split(line).length-1,1);
+  assert.equal(run.frames.filter(f=>f.type==='message_stop').length,1);
+}
+
 async function ckIncompleteMark() {
   for (const setting of ['on','off']) {
     const run = await ckBrokenWriter({extraEnv:{BRAIND2_P2_04:setting}});
@@ -3765,6 +3782,7 @@ async function main() {
     await laterFailures();
     await ckReleasedRetry();
     await ckIncompleteMark();
+    await ckBrokenCare();
     await repairsPreserveParagraphRoles();
     await liveResearcherRepairs();
     await j1WholeSentenceAndSeamJoin();
