@@ -37,7 +37,8 @@ ok('route log guard is registered once', roster.filter((x) => x.name === 'postsh
 // BRAIN-A2 (2026-11-11): 290 -> 291, providerfailure (order A2 item 8: a provider failure is told honestly).
 // KUNUZ-WORKER build A (2026-12-01, row E1 / 45-4): 291 -> 292, kunuztheme (the Kunuz theme guard joins the roster).
 // ORDER WORLDS (2026-12-09, part 2): 292 -> 294, worldsbar and worldscensus (the five worlds' bar and census guards).
-ok('gate inventory count is 294', roster.length === 294);
+// ORDER ZAD: add the offline appointment regression.
+ok('gate inventory count is 295', roster.length === 295);
 const attrs = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
 ok('route helper and guard are pinned to LF', /lib\/route-log\.js text eol=lf/.test(attrs) && /guards\/brain-postship3-route-log-guard\.cjs text eol=lf/.test(attrs));
 console.log(String.fromCharCode(10) + (checks - failures) + '/' + checks + ' checks passed');

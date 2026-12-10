@@ -307,6 +307,10 @@ function boot(opts) {
     if (appCode.split('EZ_WORLDS=true').length !== 2) throw new Error('the worlds switch appears twice');
     appCode = appCode.replace('EZ_WORLDS=true', 'EZ_WORLDS=false');
   }
+  if (opts.zad === false) {
+    if (appCode.split('EZ_ZAD=true').length !== 2) throw new Error('expected one compiled Zad switch');
+    appCode = appCode.replace('EZ_ZAD=true', 'EZ_ZAD=false');
+  }
   vm.runInContext(appCode, ctx, { filename: 'app.js' });
   const root = window.document.getElementById('root');
   const read = (expr) => vm.runInContext('(' + expr + ')', ctx);
@@ -891,7 +895,7 @@ SCENES['places-offline'] = async () => {
 // compass opens the qibla screen itself.
 SCENES['worlds-sky'] = async () => {
   say('S16W the day world\'s sky (order 3.3): the city, the Hijri then the Gregorian, the six times, the qibla door');
-  const c = boot({});
+  const c = boot({zad:false});
   await c.waitFor(() => c.q('.ezc-rail') || c.q('[data-ezw-world]'));
   c.open('home');
   await c.waitFor(() => c.q('[data-ezw-world="day"] .ezw-daysky'));
@@ -911,6 +915,36 @@ SCENES['worlds-sky'] = async () => {
   await c.waitFor(() => c.q('.ez110-qibla-dialwrap.is-full svg[data-ezik-compass="dial"]'));
   ok('the compass opens the compass screen itself', !!c.q('.ez110-qibla-dialwrap.is-full svg[data-ezik-compass="dial"]'));
   t('nothing threw', c.caught(), null);
+};
+
+SCENES['zad-sky'] = async () => {
+  const clock = PRAYER_CLOCKS.daytime, c = boot({clock});
+  const day = async () => {
+    await c.waitFor(() => c.q('.ezc-rail') || c.q('[data-ezw-world]'));
+    c.open('home');
+    await c.waitFor(() => c.q('[data-ezw-world="day"] [data-zad-tile="prayer"]'));
+  };
+  await day();
+  t('Zad and Worlds are both lit', c.read('[EZ_WORLDS,EZ_ZAD]'), [true,true]);
+  const city = c.q('.ezw-loc');
+  ok('the city chip names the calculator city', city && city.textContent.includes(c.read("ezT('place.default')")));
+  const dateText = c.read('ezZadDate(ezwPrayerNow(new Date()).today)');
+  ok('the sky shows the local civil date', dateText && c.q('.ezw-daysky-mid').textContent.includes(dateText));
+  await c.click(c.q('[data-zad-tile="prayer"]'));
+  await c.waitFor(() => c.q('[data-ezik-prayer="fajr"] .ez110-prow-time'));
+  const keys = ['fajr','sunrise','dhuhr','asr','maghrib','isha'];
+  const shown = keys.map(k=>c.q('[data-ezik-prayer="'+k+'"] .ez110-prow-time')?.textContent);
+  t('the day tile opens the six local calculator times', shown, expectedPrayerTimes(c,keys,PRAYER_FIXTURE_DAY,clock));
+  await day();
+  await c.click(c.q('.ezw-loc'));
+  await c.waitFor(() => c.q('[data-ezik-prayer-setting="method"]'));
+  ok('the location chip opens the prayer settings', !!c.q('[data-ezik-prayer-setting="method"]'));
+  await day();
+  const compass = c.qa('.ezw-daysky-acts .ezw-glassbtn').pop();
+  await c.click(compass);
+  await c.waitFor(() => c.q('.ez110-qibla-dialwrap.is-full svg[data-ezik-compass="dial"]'));
+  ok('the sky compass opens the compass screen itself', !!c.q('.ez110-qibla-dialwrap.is-full svg[data-ezik-compass="dial"]'));
+  t('nothing threw in the active day',c.caught(),null);
 };
 
 async function main() {

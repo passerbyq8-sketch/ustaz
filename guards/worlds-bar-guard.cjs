@@ -112,6 +112,7 @@ function bDispatcher(src) {
 // B10 -- the way back. The app's back destination asks the opener first (only the chat's mushaf card names one, and it is
 // spent when the reader stands anywhere else), and a pop that would leave a world root on the chat's own entry pushes one.
 function bBack(src) {
+  src = zadHomeProjection(src);
   const block = blockOf(src);
   const dest = /const ezikBackDestination = \(cur\) => \{\n[^\n]*\n    const backFrom = ezwBackOpener\(cur\); if \(backFrom\) return backFrom;\n    const origins = sheetOriginRef\.current;/.test(src);
   const root = /if \(viaPop\) \{ if \(!ezwRootEntryNeeded\(dest\)\) backNavRef\.current = true; \}/.test(src);
@@ -130,7 +131,68 @@ const SAFE = ['ezwTakeFatwaScholar', 'ezwLessonsLevel', 'ezwLessonsScholar', 'ez
 // library world's six (3.5, frames 35-38): the fatwa and lessons sections park their search for the hub's one field,
 // the fatwa rows (two lines) and cards (one) name their mufti, and the lessons ladder's head climbs one rung
 const SEAMS = 31;
+// The original B6 counts external worlds call sites. The thirteen additional places
+// exist only when the outer worlds switch and the inner Zad switch both select them.
+const ZAD_SEAMS = [
+  '<EzZadWirdReminders', '<EzZadNameCard', '<EzZadGroupCard', "display:'none'} : s.eziaChainRow",
+  'titleKey =', 'ezZadVisit(asmaaOpen', 'const fill=e=>', "screen === 'mushaf' && ezZadDoorValue",
+  '<EzZadSectionLine', 'tiers=ezZadScheduleTiers', 'return <EzZadReminders', "['sabah','masaa'].includes(a.id)",
+  'React.createElement(EzZadHost)',
+];
+function zadOutside(src, lit) {
+  const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');
+  if (start < 0 || end <= start) return lit ? {ok:false,why:'worlds markers'} : src;
+  const counts = ZAD_SEAMS.map(() => 0);
+  const select = chunk => chunk.split('\n').map(line => {
+    const i = ZAD_SEAMS.findIndex((id) => line.includes(id));
+    if (i === -1 || !/EZ_WORLDS\s*&&\s*EZ_ZAD|!EZ_WORLDS\s*\|\|\s*!EZ_ZAD/.test(line)) return line;
+    counts[i]++;
+    // Removing the one inner-gated worlds read leaves the complete original line,
+    // so any other worlds call without its own guard still reaches the stray scan.
+    return line.replace(/!?EZ_WORLDS\s*(?:&&|\|\|)\s*!?EZ_ZAD/, 'false');
+  }).join('\n');
+  const projected = select(src.slice(0,start)) + src.slice(start,end) + select(src.slice(end));
+  return lit ? {ok:counts.every(n=>n===1),why:counts.join(',')} : projected.replace('const EZ_ZAD = true;', 'const EZ_ZAD = false;');
+}
+function zadHomeProjection(src) {
+  if (!src.includes('if (EZ_ZAD) return <EzZadHome suggestions={suggestions}/>;')) return src;
+  return src.replace('const EZ_ZAD = true;', 'const EZ_ZAD = false;').replace(fnBody(src,'EzZadHome'),'');
+}
+function zadOpeners(src) {
+  const block = blockOf(src), classic = fnBody(src,'EzwEmpty'), zad = fnBody(src,'EzZadHome');
+  return (block.match(/ezwNoteOpener\(/g)||[]).length===3 && bBack(src).ok
+    && /if \(EZ_ZAD\) return <EzZadHome suggestions=\{suggestions\}\/>;/.test(classic)
+    && /if\(sg.id==='mushaf'\)ezwNoteOpener\('mushaf','chat'\);sg.go\(\)/.test(zad);
+}
+
+function zadDoorSeams(src) {
+  const start=src.indexOf('// ===== WORLDS START ====='), end=src.indexOf('// ===== WORLDS END =====');
+  const helper=fnBody(src,'ezZadDoorValue');
+  if (start<0 || end<=start || !/return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR\?\.route===route \? EZ_ZAD_DOOR\[key\] : null;/.test(helper)) return false;
+  const outside=src.slice(0,start)+src.slice(end);
+  const owners=[
+    ['EzikAsmaaSection','asmaa','n'],['EzikSunanSection','sunan-day','phase'],['EzikYahimmakSection','yahimmak','n'],
+    ['ArbaeenScreen','arbaeen','sharh'],['AdhkarCategoryV2','adhkar','group'],
+  ];
+  if ((outside.match(/\bezZadDoorValue\s*\(/g)||[]).length!==6) return false;
+  for(const [fn,route,key] of owners){
+    const call="ezZadDoorValue('"+route+"','"+key+"')";
+    if (fnBody(outside,fn).split(call).length!==2) return false;
+  }
+  if (!fnBody(outside,'App').includes("if (EZ_WORLDS && EZ_ZAD && screen === 'mushaf' && ezZadDoorValue('mushaf','page'))")) return false;
+  for (const worlds of [false,true]) for (const zad of [false,true]) {
+    const lit=worlds&&zad;
+    const record=lit?{route:'mushaf',page:9}:new Proxy({}, {get(){throw Error('read while disabled');}});
+    try {
+      const context={EZ_WORLDS:worlds,EZ_ZAD:zad,EZ_ZAD_DOOR:record};
+      const actual=vm.runInNewContext(helper+"\n[ezZadDoorValue('mushaf','page'),ezZadDoorValue('adhkar','group')]",context);
+      if (actual[0] !== (lit?9:null) || actual[1]!==null) return false;
+    } catch {return false;}
+  }
+  return true;
+}
 function bOff(src) {
+  src = zadOutside(src, false);
   const a = src.indexOf('// ===== WORLDS START ====='), b = src.indexOf('// ===== WORLDS END =====');
   if (a === -1 || b === -1) return { ok: false, why: 'block markers' };
   const outside = (src.slice(0, a) + src.slice(b)).split('\n');
@@ -318,6 +380,21 @@ ok('B3 the Kunuz place is the old door: ez110Go(\'treasure\'), the same call as 
 { const r = bRoutes(SRC); ok('B4 every widget route has a host world; home opens the day world', r.ok, r.why); }
 ok('B4 the widget dispatcher names the host world of every route it opens', bDispatcher(SRC));
 ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
+{
+  const seams = zadOutside(SRC,true);
+  ok('Z6 all thirteen new seams require both switches', seams.ok, seams.why);
+  const unguarded = SRC.replace('EZ_WORLDS && EZ_ZAD ? <EzZadWirdReminders','EZ_ZAD ? <EzZadWirdReminders');
+  ok('Z6 a seam with its worlds condition removed is detected', !zadOutside(unguarded,true).ok);
+  ok('Z6 five helper-only doors and one explicit Mushaf door obey both switches', zadDoorSeams(SRC));
+  ok('Z6 an extra outside helper call is detected', !zadDoorSeams(SRC + "\nvoid ezZadDoorValue('asmaa','n');"));
+  const early = SRC.replace('return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR','return EZ_WORLDS && EZ_ZAD_DOOR');
+  ok('Z6 an early reader of the private door record is detected', !zadDoorSeams(early));
+  const mushaf = SRC.replace("EZ_WORLDS && EZ_ZAD && screen === 'mushaf' && ezZadDoorValue","screen === 'mushaf' && ezZadDoorValue");
+  ok('Z6 the Mushaf call must have its own explicit guard', !zadDoorSeams(mushaf));
+  ok('Z10 both chat homes preserve the one original Mushaf opener', zadOpeners(SRC));
+  const wrongOrigin = SRC.replace("if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat')","if(sg.id==='mushaf')ezwNoteOpener('mushaf','home')");
+  ok('Z10 the lit home loses its opener when the destination is changed', !zadOpeners(wrongOrigin));
+}
 { const r = bOff(SRC); ok('B6 with the switch off nothing of the worlds is drawn (seams pinned at ' + SEAMS + ')', r.ok, r.why); }
 { const r = bKeys(SRC, LANGS); ok('B7 every worlds word is a dictionary key in ar, en and all ' + LANGS.length + ' language files', r.ok, r.why); }
 { const r = bCss(CSS, GEN); ok('B8 the worlds sheet is scoped (logo marks excepted) and generated into ez110.css', r.ok, r.why); }

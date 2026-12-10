@@ -156,6 +156,18 @@ let transformed;
 try { transformed = BB.transformBabelBlock(block); }
 catch (e) { say('TRANSFORM ERROR:\n' + e.message); process.exit(1); }
 
+// Keep the original Worlds day assertions runnable in the same in-memory DOM.
+let zadProbeLegacy = false, zadProbeOldCode;
+function zadProbeCode() {
+  if (!zadProbeLegacy) return transformed;
+  if (!zadProbeOldCode) {
+    const target = /(\bEZ_ZAD\s*=\s*)true\b/g;
+    if ((transformed.match(target)||[]).length !== 1) throw Error('expected one compiled Zad switch');
+    zadProbeOldCode = transformed.replace(target,'$1false');
+  }
+  return zadProbeOldCode;
+}
+
 function makeStore(seed) {
   const data = Object.assign({}, seed || {});
   return {
@@ -289,7 +301,7 @@ function buildContext(opts) {
   // console object, so overwriting its methods would mute every PASS/FAIL line printed here.
   // A fresh object on the sandbox window keeps the two apart.
   window.console = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
-  try { vm.runInContext(transformed, ctx, { filename: 'babel-block.jsx' }); }
+  try { vm.runInContext(zadProbeCode(), ctx, { filename: 'babel-block.jsx' }); }
   catch (e) { say('RUNTIME ERROR:\n' + String(e && e.stack ? e.stack : e)); process.exit(1); }
   const grab = (expr) => {
     try { return vm.runInContext('(' + expr + ')', ctx, { filename: 'ai-consent-probe-api' }); } catch (e) { return undefined; }
@@ -663,7 +675,11 @@ async function partB() {
   // when they declined, above), and opens the adhkar from its home tile.
   // ORDER WORLDS (G1): with EZ_WORLDS lit, home is the day world and the adhkar door is its adhkar card's link.
   const WORLDS_ON = c2.grab('EZ_WORLDS') === true;
-  if (WORLDS_ON) {
+  if (WORLDS_ON && c2.grab('EZ_ZAD') === true) {
+    for (let i = 0; i < 30 && !d2.all('[data-zad-tile="adhkar"]').length; i++) await tick(60);
+    ok('the declined reader sees the Zad day and its adhkar door', d2.all('[data-ezw-world="day"]').length === 1 && d2.all('[data-zad-tile="adhkar"]').length === 1 && d2.text().indexOf(S.LOCAL_BODY) === -1);
+    await d2.click(d2.all('[data-zad-tile="adhkar"]')[0]);
+  } else if (WORLDS_ON) {
     for (let i = 0; i < 30 && !d2.all('.ezw-adhkar .ezw-linkbtn').length; i++) await tick(60);
     ok('a declined reader who comes back lands on home (the day world), not on the locked notice',
       d2.all('[data-ezw-world="day"]').length === 1 && d2.text().indexOf(S.LOCAL_BODY) === -1);
@@ -1131,12 +1147,22 @@ async function openReciteB(c) {
 function worldsLit(c) { return c.grab('EZ_WORLDS') === true; }
 async function openReciteW(c) {
   const d = driver(c.window);
+  let door;
+  if (c.grab('EZ_ZAD') === true) {
+    for (let i = 0; i < 25 && !d.all('[data-zad-tile="memorize"]').length; i++) {
+      const day = d.all('[data-ezik-tour-entry="wDay"]')[0];
+      if (day && i % 5 === 0) await d.click(day);
+      await tick(100);
+    }
+    door = d.all('[data-zad-tile="memorize"]')[0];
+  } else {
   for (let i = 0; i < 25 && !d.all('.ezw-wird-acts .ezw-btn.is-soft').length; i++) {
     const day = d.all('[data-ezik-tour-entry="wDay"]')[0];
     if (day && i % 5 === 0) await d.click(day);
     await tick(100);
   }
-  const door = d.all('.ezw-wird-acts .ezw-btn.is-soft')[0];
+  door = d.all('.ezw-wird-acts .ezw-btn.is-soft')[0];
+  }
   if (!door) return { ok: false, why: 'no memorizer door on the day world\'s wird card' };
   await d.click(door);
   await tick(500);
@@ -1479,6 +1505,11 @@ function partK() {
   partI();
   partL();
   await partJ();
+  // The original home and its original door assertions still run on the real flag-off bundle.
+  zadProbeLegacy = true;
+  await partB();
+  await partJ();
+  zadProbeLegacy = false;
   partK();
   say('');
   if (failures === 0) say('OK: ' + checks + '/' + checks + ' checks passed.');

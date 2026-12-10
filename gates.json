@@ -1475,5 +1475,10 @@
     "name": "worldscensus",
     "script": "guards/worlds-census-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "zad",
+    "script": "guards/zad-guard.cjs",
+    "args": ""
   }
 ]
