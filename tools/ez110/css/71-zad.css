@@ -145,3 +145,22 @@ html[data-ez-zad] .ez-zad-certificate {background:#fffaf0;color:#182d4b;border:3
 html[data-ez-zad] .ez-zad-certificate small {color:#526077;}
 html[data-ez-zad] .ez-zad-certificate label {display:grid;gap:6px;}
 html[data-ez-zad] .ez-zad-certificate input {font:16px var(--ezw-font);min-height:44px;max-width:100%;}
+
+html[data-ez-zad] .ez-zad-fork {position:relative;flex:1;min-height:460px;display:flex;flex-direction:column;align-items:center;padding-block:18px;}
+html[data-ez-zad] .ez-zad-branches,html[data-ez-zad] .ez-zad-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;}
+html[data-ez-zad] .ez-zad-branches button,html[data-ez-zad] .ez-zad-fork .ez-zad-trunk,html[data-ez-zad] .ez-zad-shelf button,html[data-ez-zad] .ez-zad-shelf>div {background:#223354;color:#fff;border:1px solid #596987;border-radius:16px;padding:10px;display:grid;align-content:center;text-align:start;gap:4px;}
+html[data-ez-zad] .ez-zad-forkart {width:100%;max-height:50vh;}
+html[data-ez-zad] .ez-zad-junction,html[data-ez-zad] .ez-zad-start {background:#ffe6ac;color:#593e0d;padding:4px 12px;border-radius:25px;}
+html[data-ez-zad] .ez-zad-junction {position:absolute;inset-block-start:43%;}
+html[data-ez-zad] .ez-zad-fork .ez-zad-trunk {max-width:200px;margin-block:-70px 22px;align-self:start;}
+html[data-ez-zad] .ez-zad-years {display:flex;align-items:end;gap:4px;margin-block:22px;}
+html[data-ez-zad] .ez-zad-years>div {flex:1;min-width:0;background:linear-gradient(#304d89,#152849);display:grid;align-content:start;text-align:center;justify-items:center;gap:9px;padding:9px 4px;border-block-start:4px solid #e9c878;}
+html[data-ez-zad] .ez-zad-matrixrow {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;margin-block:4px;font-size:13px;}
+html[data-ez-zad] .ez-zad-matrixrow>div>* {display:grid;align-content:center;text-align:center;min-height:44px;height:100%;box-sizing:border-box;border:1px dashed #77849e;border-radius:9px;}
+html[data-ez-zad] .ez-zad-matrixrow>div>button {width:100%;min-width:0;border:1px solid #e8bd65;background:#ffe4a3;color:#452f08;padding:4px;}
+html[data-ez-zad] .ez-zad-shelf>div {border-style:dashed;min-height:56px;}
+
+html[data-ez-zad] .ez-zad-lamp {translate:-50% -50%;transform:none;}
+html[data-ez-zad] .ez-zad-overlay.is-sheet {background:#08102055;align-items:flex-end;}
+html[data-ez-zad] .is-sheet .ez-zad-page {min-height:0;max-height:74dvh;background:#f4f9ff;overflow:auto;border-radius:24px 24px 0 0;box-shadow:0 -10px 50px #07102155;}
+html[data-ez-zad] .ez-zad-roadscroll {position:relative;}

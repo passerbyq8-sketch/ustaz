@@ -1,0 +1,152 @@
+{
+  "schema": "ezik-path-mutun-1",
+  "status": "proposal",
+  "levels": [
+    {
+      "id": "small",
+      "ar": "الأصغر",
+      "year": 1,
+      "year_name_ar": "التحصيل"
+    },
+    {
+      "id": "medium",
+      "ar": "المتوسط",
+      "year": 2,
+      "year_name_ar": "التأصيل"
+    },
+    {
+      "id": "large",
+      "ar": "الأكبر",
+      "year": 3,
+      "year_name_ar": "التخصص"
+    }
+  ],
+  "sciences": [
+    {
+      "id": "aqidah",
+      "ar": "العقيدة",
+      "cells": {
+        "small": "thalathat-al-usul",
+        "medium": "kitab-at-tawhid",
+        "large": "wasitiyyah"
+      }
+    },
+    {
+      "id": "hadith",
+      "ar": "الحديث",
+      "cells": {
+        "small": "arbaeen",
+        "medium": "umdat-al-ahkam",
+        "large": "bulugh-al-maram"
+      }
+    },
+    {
+      "id": "usul-al-fiqh",
+      "ar": "أصول الفقه",
+      "cells": {
+        "small": "waraqat",
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "lughah",
+      "ar": "علوم اللغة",
+      "cells": {
+        "small": "ajurrumiyyah",
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "fiqh",
+      "ar": "الفقه",
+      "cells": {
+        "small": null,
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "tafsir",
+      "ar": "التفسير وعلوم القرآن",
+      "cells": {
+        "small": null,
+        "medium": null,
+        "large": null
+      }
+    },
+    {
+      "id": "qawaid",
+      "ar": "القواعد الفقهية",
+      "cells": {
+        "small": null,
+        "medium": null,
+        "large": null
+      }
+    }
+  ],
+  "mutun": {
+    "thalathat-al-usul": {
+      "ar": "ثلاثة الأصول",
+      "library_book_id": "FC-002632",
+      "library_title_measured": "ثلاثة الأصول وشروط الصلاة والقواعد الأربع",
+      "state": "in-library",
+      "author": "محمد بن عبد الوهاب"
+    },
+    "qawaid-arba": {
+      "ar": "القواعد الأربع",
+      "library_book_id": "FC-002632",
+      "note": "the same library file as thalathat-al-usul",
+      "state": "in-library",
+      "shelf_only": true,
+      "author": "محمد بن عبد الوهاب"
+    },
+    "kitab-at-tawhid": {
+      "ar": "كتاب التوحيد",
+      "library_book_id": "FC-002628",
+      "library_title_measured": "التوحيد لابن عبد الوهاب",
+      "state": "in-library",
+      "author": "محمد بن عبد الوهاب"
+    },
+    "wasitiyyah": {
+      "ar": "العقيدة الواسطية",
+      "library_book_id": "FC-002539",
+      "state": "in-library",
+      "author": "ابن تيمية"
+    },
+    "arbaeen": {
+      "ar": "الأربعون النووية",
+      "app_section": "arbaeen",
+      "state": "in-app-section",
+      "author": "النووي"
+    },
+    "umdat-al-ahkam": {
+      "ar": "عمدة الأحكام",
+      "state": "commentaries-only"
+    },
+    "bulugh-al-maram": {
+      "ar": "بلوغ المرام",
+      "library_book_id": "FC-002021",
+      "other_library_book_id": "FC-003857",
+      "state": "in-library",
+      "author": "ابن حجر العسقلاني"
+    },
+    "waraqat": {
+      "ar": "الورقات",
+      "library_book_id": "FC-003289",
+      "state": "in-library",
+      "author": "الجويني، أبو المعالي"
+    },
+    "ajurrumiyyah": {
+      "ar": "الآجرومية",
+      "state": "commentaries-only"
+    }
+  },
+  "states": {
+    "in-library": "the matn stands alone in the library catalogue: the cell is lit and opens the matn page",
+    "in-app-section": "the matn is an existing section of the app: the cell is lit and opens the matn page built on that section",
+    "commentaries-only": "only commentaries are in the library, no standalone matn: the cell is drawn dashed with the line «الشرح موجود» and opens nothing",
+    "null": "no matn chosen yet: the cell reads «يُختار» and opens nothing"
+  }
+}

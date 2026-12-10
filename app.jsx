@@ -2920,6 +2920,7 @@ const EZ_I18N = {
     "zad.catalog.few": "{n} متون منها في مكتبة عزك اليوم",
     "zad.catalog.many": "{n} متنًا منها في مكتبة عزك اليوم",
     "zad.catalog.other": "{n} متن منها في مكتبة عزك اليوم",
+    "zad.hadithNo": "الحديث {n}",
     // ZAD ar dictionary end
   },
   en: {
@@ -5238,6 +5239,7 @@ const EZ_I18N = {
     "zad.catalog.few": "{n} texts in Ezik’s library today",
     "zad.catalog.many": "{n} texts in Ezik’s library today",
     "zad.catalog.other": "{n} texts in Ezik’s library today",
+    "zad.hadithNo": "Hadith {n}",
     // ZAD en dictionary end
   },
 };
@@ -21306,7 +21308,7 @@ function ArbaeenScreen({ onBack }) {
   // that cannot be opened, and it would look like a data fault rather than a test fault.
   const [db, setDb] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [selIdx, setSelIdx] = useState(null);
+  const [selIdx, setSelIdx] = useState(()=>ezZadDoorValue('arbaeen','sharh')?0:null);
   // ITEM 89 (2026-10-13). THE EXPLANATION, HELD SEPARATELY AND NEVER BLOCKING. null is "not
   // yet" and sharhFailed is "did not arrive"; neither touches `failed`, so the list and the
   // hadith's text are drawn whatever happens to that file.
@@ -22892,6 +22894,8 @@ function ezZadLoad(kind) {
     layout: () => loadLayout(),
     quran: () => loadQuran(),
     forty: () => loadArbaeen(),
+    sharh: () => loadArbaeenSharh(),
+    mutun: async()=>{const r=await fetch('/path-mutun.json');if(!r.ok)throw Error('Mutun');return r.json();},
     dimaBook: async () => { const r=await fetch('/dima/dima-v1.json'); if (!r.ok) throw Error('Dima'); return r.json(); },
   };
   const job = Promise.resolve().then(loaders[kind]).then(value => {
@@ -23071,7 +23075,7 @@ function ezZadApprove(L) {
 }
 function ezZadReturn() { if (!ezikGoBack()) ezZadClose(); }
 function ezZadDetailsTitle(id) {return ezZadT(id);}
-function EzZadPage({id,title,children,dark=false,close=ezZadReturn}) {
+function EzZadPage({id,title,children,dark=false,sheet=false,close=ezZadReturn}) {
   const dialog=useRef(null);
   useEffect(()=>{
     const before=document.activeElement;
@@ -23087,7 +23091,7 @@ function EzZadPage({id,title,children,dark=false,close=ezZadReturn}) {
     document.addEventListener('keydown',key);
     return ()=>{document.removeEventListener('keydown',key);if(before?.isConnected)before.focus({preventScroll:true});};
   },[id]);
-  return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} ref={dialog} data-zad-screen={id}>
+  return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')+(sheet?' is-sheet':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} ref={dialog} data-zad-screen={id}>
     <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}><EzwIcon n="back" size={21}/></button><h1>{title}</h1></header>{children}</section></div>,document.body);
 }
 function ezZadParts(raw) {
@@ -23144,7 +23148,7 @@ function EzZadLesson({P,L,m,view}) {
     if(m && m.lesson?.n===L.n && (m.period.id==='dhuhr'||m.period.id==='asr')) ezZadMark(m.z.day,m.period.id,'majlis');
     if(view.road){ezZadReturn();window.dispatchEvent(new CustomEvent('ezik-zad-lit',{detail:L.n}));}else ezZadNotify();
   };
-  return <EzZadPage id="majlis" title={ezZadT('majlis')}><small>{ezZadT('lessonNo',{n:ezNum(L.n),total:ezNum(P.lessons.length)})}</small>
+  return <EzZadPage id="majlis" sheet={view.road} title={ezZadT('majlis')}><small>{ezZadT('lessonNo',{n:ezNum(L.n),total:ezNum(P.lessons.length)})}</small>
     <div className="ez-zad-card ez-zad-station"><b>{station?.title}</b><span>{station?.lessons.map(n=><bdi key={n} className={n===L.n?'selected':''}>{ezNum(n)}</bdi>)}</span></div>
     {clip && <EzZadAudio key={clip.src} clip={clip} credit={P.credit} onReady={()=>allow(true)}/>}
     {clip && L.audio.some(x=>x.kind==='episode') && L.audio.some(x=>x.kind==='faida') && <button type="button" onClick={()=>{setLong(!long);allow(false);}}>{long?ezT('yahimmak.audio.faida'):ezZadT('episode',{duration:ezNum(L.audio.find(x=>x.kind==='episode').duration)})}</button>}
@@ -23176,8 +23180,12 @@ function EzZadQuestion({m}) {
     <button type="button" onClick={()=>ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
 }
 function EzZadDetail({view}) {
-  const m=useZadAppointment(view.period),data=useZadSources(['majlis','litLesson','wallet','pathSections'].includes(view.id)?['lesson']:[]);
+  const m=useZadAppointment(view.period),data=useZadSources(['method','elective','matn'].includes(view.id)?['mutun']:['roads','placement','majlis','litLesson','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
+  if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
+  if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
+  if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun}/>;
+  if(view.id==='matn' && data.mutun)return <EzZadMatn doc={data.mutun} view={view}/>;
   if(view.id==='wakt')return <EzwWaktSheet onClose={ezZadReturn}/>;
   if(view.id==='pathSections')return <EzZadPathDoors view={view} P={data.lesson}/>;
   if(view.id==='wallet' && data.lesson)return <EzZadCertificate P={data.lesson} name={view.name}/>;
@@ -23368,14 +23376,14 @@ function EzZadRoad({v}) {
   const viewport=useRef(null), current=useRef(null), [lit,setLit]=useState(0);
   useEffect(()=>{const el=current.current,root=viewport.current;if(el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length]);
   useEffect(()=>{let timer;const show=e=>{setLit(e.detail);clearTimeout(timer);timer=setTimeout(()=>setLit(0),2600);};window.addEventListener('ezik-zad-lit',show);return ()=>{clearTimeout(timer);window.removeEventListener('ezik-zad-lit',show);};},[]);
-  const text=ezwArbaeenList(data.forty).find(h=>h.n===36)?.text,quote=ezZadQuote(text,'من سلك','إلى الجنة');
+  const text=ezwArbaeenList(data.forty).find(h=>h.n===36)?.text,quote=ezZadQuote(text,/من سلك/.source,/إلى الجنة/.source);
   const entries=[];for(const station of stations){entries.push({station});for(const n of station.lessons){const L=lessons.find(x=>x.n===n);if(L)entries.push({L});}}
   const height=entries.length*86+180,xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
   const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
   const road=(end)=>Array.from({length:Math.max(1,end*12+1)},(_,i)=>{const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);}).join(' ');
   return <div className="ez-zad-road" data-zad-road=""><header><div><h1>{ezT('ezw.w.path')}</h1><b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(count),total:ezNum(lessons.length)})}</b></div>
-    <nav>{[['pathSections','list','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
-    {quote && <blockquote dir="rtl" lang="ar">{quote}<cite>{ezT('module.arbaeen')} · {ezT('arbaeen.hadith') || ezT('module.arbaeen')} {ezNum(36)}</cite></blockquote>}
+    <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
+    {quote && <blockquote dir="rtl" lang="ar">{quote}<cite>{ezT('module.arbaeen')} · {ezZadT('hadithNo',{n:ezNum(36)})}</cite></blockquote>}
     <small>{ezwCount('hour',Math.floor(state.secs/3600))}</small></header>
     <div className="ez-zad-roadscroll" ref={viewport}><div className="ez-zad-landscape" style={{height}} dir="ltr"><svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
       <path d={road(entries.length)} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road(entries.length)} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
@@ -23390,6 +23398,65 @@ function EzZadRoad({v}) {
 }
 function EzZadLitLesson({L}) {
   return <EzZadPage id="litLesson" title={L.title}><EzZadLamp lit/><button type="button" onClick={()=>ezZadNative('yahimmak',{n:L.n})}>{ezZadT('fullLesson')}</button>{ezZadClip(L) && <button type="button" onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('gift')}</button>}</EzZadPage>;
+}
+
+
+function ezZadUnlocked(P) {
+  return !!ezZadRead().placement || !!P?.lessons.length && P.lessons.every(L=>(yahimmakRead().done||[]).includes(L.n));
+}
+function EzZadFork({P}) {
+  const done=yahimmakRead().done||[], open=ezZadUnlocked(P), fill=P.lessons.filter(L=>done.includes(L.n)).length/P.lessons.length;
+  const enter=id=>ezZadShow(open?id:'placement',{dest:id});
+  return <EzZadPage id="roads" title={ezZadT('map')} dark><div className="ez-zad-fork">
+    <div className="ez-zad-branches">{['method','elective'].map(id=><button key={id} data-zad-track={id} onClick={()=>enter(id)}><b>{ezNum(id==='method'?2:3)} · {ezZadT(id)}</b><small>{ezZadT(id+'Sub')}</small></button>)}</div>
+    <svg className="ez-zad-forkart" viewBox="0 0 340 385" aria-hidden="true"><g fill="none" strokeWidth="24" strokeLinecap="round"><path d="M160 368 C220 290 125 232 166 177" stroke="#314775"/><path d="M160 368 C220 290 125 232 166 177" stroke="#dfbe75" pathLength="100" strokeDasharray={fill*100+' 101'}/><path d="M166 177 C137 145 65 135 63 40 M166 177 C210 132 271 137 278 40" stroke={open?'#daba74':'#324675'}/></g><path d="M160 368 C220 290 125 232 166 177 C137 145 65 135 63 40 M166 177 C210 132 271 137 278 40" fill="none" stroke="#d8d6c6" strokeWidth="2" strokeDasharray="4 9"/>{[65,278].map(x=><path key={x} fill="none" stroke="#e5bb68" strokeWidth="4" d={'M'+(x-20)+' 52v-27q0-11 20-20q20 9 20 20v27'}/>)}</svg>
+    <span className="ez-zad-junction">{ezZadT('riseShort')}</span>
+    <button className="ez-zad-trunk" data-zad-track="simple" onClick={()=>{ezZadClose();ez110Go('home');setTimeout(()=>ezwSetWorld('path'),0);}}><b>{ezNum(1)} · {ezT('yahimmak.title')}</b><small>{ezZadT('simple',{n:ezNum(P.lessons.length)})}</small><small>{ezZadT('simpleSub')}</small></button>
+    <b className="ez-zad-start">{ezZadT('startHere')}</b></div></EzZadPage>;
+}
+function EzZadPlacement({P,view}) {
+  const [start,begin]=useState(false),[index,next]=useState(0),[answers,set]=useState([]);
+  const questions=P.stations.map(st=>P.lessons.find(l=>l.n===st.lessons[0])?.quiz[0]).filter(Boolean);
+  const q=questions[index],choice=answers[index],result=answers.filter((x,i)=>x===questions[i]?.answer).length,finished=index===questions.length;
+  const advance=()=>{if(index+1===questions.length && result>=5)ezZadWriteProfile(r=>{r.placement=true;});next(index+1);};
+  return <EzZadPage id="placement" title={ezZadT('test')}>
+    {!start?<><p>{ezZadT('gate')}</p><button className="ez-zad-action" disabled={questions.length!==6} onClick={()=>begin(true)}>{ezZadT('begin')}</button></>:finished?<><h2>{ezZadT('ratio',{n:ezNum(result),total:ezNum(questions.length)})}</h2>
+    {result>=5?<button data-zad-placement-pass="" onClick={()=>ezZadShow(view.dest)}>{ezZadT(view.dest)}</button>:<button onClick={()=>{set([]);next(0);}}>{ezZadT('retry')}</button>}</>:<>
+    <small>{ezZadT('ratio',{n:ezNum(index+1),total:ezNum(questions.length)})}</small><div className="ez-zad-card"><h2 dir="rtl">{q.q}</h2></div>
+    {typeof choice!=='boolean'?<div className="ez-zad-options">{[true,false].map(v=><button data-zad-choice={String(v)} key={String(v)} onClick={()=>set(answers.concat(v))}>{ezZadT(String(v))}</button>)}</div>:<><h3>{ezZadT(choice===q.answer?'right':'wrong')}</h3><p dir="rtl">{choice===q.answer?q.fb_ok:q.fb_no}</p><button data-zad-advance="" onClick={advance}>{ezT('yahimmak.next')}</button></>}</>}
+  </EzZadPage>;
+}
+function ezZadMatnOpen(item) { return item && (item.state==='in-library' || item.state==='in-app-section'); }
+function EzZadStudy({id,doc}) {
+  const [map,show]=useState(false);
+  const shelf=Object.entries(doc.mutun).filter(([,x])=>ezZadMatnOpen(x));
+  const choose=k=>ezZadShow('matn',{key:k});
+  return <EzZadPage id={id} title={ezZadT(id)} dark>{id==='elective'?<div className="ez-zad-shelf">{shelf.map(([k,x])=><button key={k} data-zad-matn={k} onClick={()=>choose(k)}><EzZadLamp size={18}/><b dir="rtl">{x.ar}</b><small dir="rtl">{x.author}</small></button>)}<div>{ezZadT('growing')}</div></div>:<>
+    <div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
+    <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button onClick={()=>show(true)} data-zad-mutun-map="">{ezZadT('mutunMap')}</button>
+    {map && <><div className="ez-zad-matrix" role="table"><div role="row" className="ez-zad-matrixrow"><span role="columnheader"/>{doc.levels.map(l=><b role="columnheader" key={l.id} dir="rtl">{l.ar}</b>)}</div>
+    {doc.sciences.map(sc=><div role="row" className="ez-zad-matrixrow" key={sc.id}><b role="rowheader" dir="rtl">{sc.ar}</b>{doc.levels.map(l=>{const k=sc.cells[l.id],x=doc.mutun[k];return <div role="cell" key={l.id}>{ezZadMatnOpen(x)?<button data-zad-matn={k} onClick={()=>choose(k)} dir="rtl">{x.ar}</button>:<span>{x?.ar}<small>{ezZadT(x?'commentary':'choose')}</small></span>}</div>;})}</div>)}</div>
+    <small>{[ezZadT('matn'),ezZadT('commentary'),ezZadT('choose')].join(' · ')}</small>
+    <p>{ezZadPlural('catalog',shelf.filter(([,x])=>!x.shelf_only).length)}</p><small>{ezZadT('proposal')}</small></>}</>}</EzZadPage>;
+}
+function EzZadMatn({doc,view}) {
+  const item=doc.mutun[view.key],forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:[]);
+  const hadiths=forty?ezwArbaeenList(source.forty):[], opened=ezwPathRead().done;
+  if(!ezZadMatnOpen(item))return null;
+  const rec=ezZadRead().matn?.[view.key]||{};
+  const commentary=forty?source.sharh?.audio_credit:item.commentary?.credit;
+  const steps=[{key:'matn',available:true,done:forty?hadiths.length>0 && hadiths.every(h=>opened['a:'+h.n]):rec.read},
+    {key:'audioStep',available:!!commentary,done:rec.audio},{key:'exam',available:!!item.quiz?.length,done:rec.exam}];
+  const open=(key)=>{
+    if(forty){ezZadNative('arbaeen',{sharh:key==='audioStep'});return;}
+    if(key==='matn' && item.library_book_id){ezwNoteWorldBack('path');ez110NoteReturn('home');location.href='/library.html#/read/'+encodeURIComponent(item.library_book_id);}
+  };
+  if(steps.every(s=>s.available&&s.done))return <EzZadCertificate matn={{...item,id:view.key,steps}}/>;
+  return <EzZadPage id="matn" title={item.ar}><small dir="rtl">{item.author || source.forty?.author}</small>
+    {steps.map(s=><div className="ez-zad-card" key={s.key}><h2>{ezZadT(s.key)}</h2>
+    {s.key==='audioStep' && commentary && <small dir="rtl">{typeof commentary==='string'?commentary:commentary.text}</small>}
+    {s.available?<button type="button" data-zad-step={s.key} onClick={()=>open(s.key)}>{ezZadT(s.key==='audioStep'?'listen':'read')}</button>:<small>{ezZadT('later')}</small>}</div>)}
+    {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>opened['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}</EzZadPage>;
 }
 
 function ezwApply() {
@@ -25325,7 +25392,7 @@ function EzwArbaeenReader({ doc, h, i, total, withSharh, sharh, sharhFailed, onP
   const rootRef = useRef(null);
   const boxRef = useRef(null);
   const anchorRef = useRef(null);
-  useEffect(() => { setTab('matn'); const b = boxRef.current; if (b) b.scrollTop = 0; }, [h.n]);
+  useEffect(() => { setTab(ezZadDoorValue('arbaeen','sharh')?'sharh':'matn'); const b = boxRef.current; if (b) b.scrollTop = 0; }, [h.n]);
   useEffect(() => {
     const root = rootRef.current, box = boxRef.current;
     if (!root || !box) return undefined;
