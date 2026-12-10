@@ -2566,3 +2566,6 @@ html[data-ez-zad] .ez-zad-landscape path[stroke="#cfab61"] {filter:drop-shadow(0
 
 html[data-ez-zad][data-zad-section] .ezsh-nav-inner > .ezsh-brand > span:last-child {display:block;overflow:visible;-webkit-line-clamp:unset;overflow-wrap:anywhere;white-space:normal;}
 html[data-ez-zad][data-zad-section] .ezsh-nav-inner {height:auto;}
+
+/* Keep historical records available to their native features while omitting streaks in the daily provision. */
+html[data-ez-worlds][data-ez-zad] :is([data-ezik-log="streak"], [data-ezik-streak]) {display:none !important;}

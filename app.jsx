@@ -15062,7 +15062,7 @@ function EzWidgetAdhkar({ nav }) {
   return (
     <EzWidgetShell title={ezT('widget.adhkar.title')} openLabel={ezT('widget.adhkar.open')}
       onOpen={nav ? nav.onOpenAdhkar : null}>
-      <div style={s.ezwidNumRow}>
+      <div data-ezik-streak="" style={s.ezwidNumRow}>
         <span style={s.ezwidName}>{ezT('widget.adhkar.chain')}</span>
         <span style={s.ezwidNum}>{toArabicDigits(run)}</span>
         <span style={s.ezwidName}>{run > 0 ? ezT('widget.adhkar.days') : ezT('widget.adhkar.start')}</span>
@@ -46153,7 +46153,7 @@ const Mem86Test = ({ counts, held, ranges, prefs, onPref, isFemale, onSimilar, o
       <span style={s.mem86Pill}>{ezT('mem86.q.n', { n: toArabicDigits(run.st.shown + 1) })}</span>
       <span style={s.mem86Pill}>{ezT('mem86.q.errs', { n: toArabicDigits(errCount) })}</span>
       <span style={s.mem86Pill}>{ezT('mem86.res.pct', { n: toArabicDigits(score) })}</span>
-      <span style={s.mem86Pill}>{ezT('mem86.q.streak', { n: toArabicDigits(run.st.streak) }) + (run.st.streak >= 3 ? ' ★' : '')}</span>
+      <span data-ezik-streak="" style={s.mem86Pill}>{ezT('mem86.q.streak', { n: toArabicDigits(run.st.streak) }) + (run.st.streak >= 3 ? ' ★' : '')}</span>
       {run.cfg.tLimit === 'time' ? <span style={s.mem86Pill}>{ezT('mem86.minN', { n: toArabicDigits(Math.max(0, Math.ceil((run.cfg.tMins * 60000 - ms) / 60000))) })}</span> : null}
       {run.cfg.tLimit !== 'none' ? <span style={s.mem86Bar} aria-hidden="true"><span style={{ ...s.mem86BarFill, width: Math.min(100, Math.round(100 * limitPct)) + '%' }} /></span> : null}
     </div>
@@ -46521,8 +46521,8 @@ const Mem86Plans = ({ counts, held, ranges, onOpen }) => {
         })}
       </section>
       <section style={s.mem86Card}>
-        <div style={s.mem86H}>{ezT('mem86.streak.title')}</div>
-        <div style={s.mem86Row}>
+        <div data-ezik-streak="" style={s.mem86H}>{ezT('mem86.streak.title')}</div>
+        <div data-ezik-streak="" style={s.mem86Row}>
           <span style={s.mem86Pill}>{ezT('mem86.streak.cur', { n: toArabicDigits(streak.cur) })}</span>
           <span style={s.mem86Pill}>{ezT('mem86.streak.best', { n: toArabicDigits(streak.best) })}</span>
         </div>
@@ -46633,7 +46633,7 @@ const Mem86Stats = ({ counts, held }) => {
       <div style={s.mem86Big}>{toArabicDigits(total)}</div>
       <div style={s.mem86Note}>{ezT('mem86.stats.held', { n: toArabicDigits(total), of: toArabicDigits(MEM86_TOTAL_AYAT), p: mem86Rate(pct) })}</div>
       <span style={s.mem86Bar} aria-hidden="true"><span style={{ ...s.mem86BarFill, width: Math.min(100, pct) + '%' }} /></span>
-      <div style={s.mem86Row}>
+      <div data-ezik-streak="" style={s.mem86Row}>
         <span style={s.mem86Pill}>{ezT('mem86.streak.cur', { n: toArabicDigits(streak.cur) })}</span>
         <span style={s.mem86Pill}>{ezT('mem86.streak.best', { n: toArabicDigits(streak.best) })}</span>
       </div>

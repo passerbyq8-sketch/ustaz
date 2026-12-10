@@ -292,6 +292,31 @@ function change(code, re, replacement) {
   assert.notEqual(after, code, 'mutant anchor missing: ' + re);
   return after;
 }
+function checkVisibleStreaks() {
+  const css = fs.readFileSync(path.join(root, 'ez110/ez110.css'), 'utf8');
+  assert.match(css, /html\[data-ez-worlds\]\[data-ez-zad\] :is\(\[data-ezik-log="streak"\], \[data-ezik-streak\]\)\s*\{\s*display:\s*none\s*!important;/);
+  const labels = [];
+  function collect(node, covered) {
+    if (node.type === 'JSXElement') {
+      const names = node.openingElement.attributes.filter(a => a.type === 'JSXAttribute');
+      covered = covered || names.some(a => a.name.name === 'data-ezik-streak' ||
+        (a.name.name === 'data-ezik-log' && a.value?.value === 'streak'));
+    }
+    if (node.type === 'CallExpression' && node.callee.name === 'ezT') {
+      const key = node.arguments[0]?.value;
+      if (['mem86.q.streak', 'mem86.streak.title', 'mem86.streak.cur', 'mem86.streak.best', 'widget.adhkar.chain', 'log.streak'].includes(key)) {
+        assert(covered, 'visible counter: ' + key);
+        labels.push(key);
+      }
+    }
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(child => { if (child?.type) collect(child, covered); });
+      else if (value?.type) collect(value, covered);
+    }
+  }
+  collect(ast.program, false);
+  assert.equal(labels.length, 8);
+}
 let passes = 0, failures = 0;
 async function test(label, run) {
   try { await run(); passes++; console.log('PASS ' + label); }
@@ -300,6 +325,7 @@ async function test(label, run) {
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
+  await test('native streak labels hidden together only in active Zad', checkVisibleStreaks);
   await test('star grades for every subset of the offered rows', () => checkStars(sandbox().env.ezZadStar));
   await test('one record, thirty days, first completion times and storage denial', () => checkStore(sandbox().env));
   await test('classified device key, cancel and confirm actual Delete all my data', () => checkErase(deletionHarness(), 'ezik_zad_v1'));
