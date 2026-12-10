@@ -164,3 +164,9 @@ html[data-ez-zad] .ez-zad-lamp {translate:-50% -50%;transform:none;}
 html[data-ez-zad] .ez-zad-overlay.is-sheet {background:#08102055;align-items:flex-end;}
 html[data-ez-zad] .is-sheet .ez-zad-page {min-height:0;max-height:74dvh;background:#f4f9ff;overflow:auto;border-radius:24px 24px 0 0;box-shadow:0 -10px 50px #07102155;}
 html[data-ez-zad] .ez-zad-roadscroll {position:relative;}
+
+html[data-ez-zad] .ez-zad-landing {display:grid;gap:12px;align-content:center;justify-items:center;text-align:center;flex:1;}
+html[data-ez-zad] .ez-zad-lamp-ring {width:min(52vw,196px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(closest-side,#162544 92%,transparent 93%),conic-gradient(#efc869 var(--lit),#485675 0);}
+html[data-ez-zad] .ez-zad-giftcard {display:flex;align-items:center;gap:18px;background:linear-gradient(120deg,#0e1937,#1a366d);color:white;border-radius:17px;padding:20px;}
+html[data-ez-zad] .ez-zad-landing .ez-zad-audio {width:100%;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-page[data-zad-screen=guestRoad] .ez-zad-road {width:100%;height:75dvh;}

@@ -23180,12 +23180,14 @@ function EzZadQuestion({m}) {
     <button type="button" onClick={()=>ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
 }
 function EzZadDetail({view}) {
-  const m=useZadAppointment(view.period),data=useZadSources(['method','elective','matn'].includes(view.id)?['mutun']:['roads','placement','majlis','litLesson','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
+  const m=useZadAppointment(view.period),data=useZadSources(['method','elective','matn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','litLesson','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
   if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
   if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun}/>;
   if(view.id==='matn' && data.mutun)return <EzZadMatn doc={data.mutun} view={view}/>;
+  if((view.id==='gift'||view.id==='friend') && data.lesson)return <EzZadGift key={view.id+view.n} view={view} P={data.lesson}/>;
+  if(view.id==='guestRoad')return <EzZadPage id="guestRoad" title={ezT('ezw.w.path')} dark><EzZadRoad v={{}}/></EzZadPage>;
   if(view.id==='wakt')return <EzwWaktSheet onClose={ezZadReturn}/>;
   if(view.id==='pathSections')return <EzZadPathDoors view={view} P={data.lesson}/>;
   if(view.id==='wallet' && data.lesson)return <EzZadCertificate P={data.lesson} name={view.name}/>;
@@ -23200,7 +23202,7 @@ function EzZadDetail({view}) {
   return <EzZadPage id={view.id} title={ezZadDetailsTitle(view.id)}/>;
 }
 function EzZadHost() {
-  useEzLang(); useZadRefresh();
+  useEzLang(); useZadRefresh(); useEffect(ezZadGiftFromUrl,[]);
   const view=EZ_ZAD_VIEW;
   useEzikBackLayer(!!view,ezZadClose);
   return view?<EzZadDetail view={view}/>:null;
@@ -23457,6 +23459,45 @@ function EzZadMatn({doc,view}) {
     {s.key==='audioStep' && commentary && <small dir="rtl">{typeof commentary==='string'?commentary:commentary.text}</small>}
     {s.available?<button type="button" data-zad-step={s.key} onClick={()=>open(s.key)}>{ezZadT(s.key==='audioStep'?'listen':'read')}</button>:<small>{ezZadT('later')}</small>}</div>)}
     {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>opened['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}</EzZadPage>;
+}
+
+
+function ezZadLampUrl(n) {
+  if(!Number.isSafeInteger(n) || n<1)return '';
+  const link=new URL('/',window.location.origin);link.searchParams.set('lamp','y'+n);return link.href;
+}
+function ezZadGiftFromUrl() {
+  let id;
+  try{const u=new URL(window.location.href);if(u.pathname!=='/')return;id=/^y([1-9]\d*)$/.exec(u.searchParams.get('lamp')||'');}catch(e){return;}
+  if(!id)return;
+  ezZadLoad('lesson').then(P=>{
+    const L=P.lessons.find(l=>l.n===Number(id[1]));
+    if(L && ezZadClip(L))ezZadShow('friend',{n:L.n});
+  }).catch(()=>{});
+}
+function EzZadGift({view,P}) {
+  const friend=view.id==='friend', L=P.lessons.find(x=>x.n===view.n),clip=ezZadClip(L);
+  const [sent,mark]=useState(false),[lit,light]=useState(false),[fraction,progress]=useState(0),[failure,fail]=useState(false);
+  const book=useZadSources(friend?[]:['dimaBook']).dimaBook;
+  const item=book?.days?.map(d=>d.jawarih).find(j=>j && /دل على خير/.test(j.note?.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u0640]/gu,'') || ''));
+  if(!L || !clip)return null;
+  const share=async()=>{
+    const line=ezZadT('shareGift',{title:L.title,duration:ezNum(clip.duration)}), link=ezZadLampUrl(L.n);
+    fail(false);
+    const text=line+'\n'+link;
+    if(typeof navigator.share==='function'){
+      try{await navigator.share({text:line,url:link});mark(true);}catch(e){if(e.name!=='AbortError')fail(true);}
+    }else await ezikShareLinks({text},status=>{if(status==='copied')mark(true);else fail(true);});
+  };
+  if(friend)return <EzZadPage id="friend" title={ezZadT('received')} dark><div className="ez-zad-landing">
+    <div className="ez-zad-lamp-ring" style={{'--lit':(lit?360:fraction*360)+'deg'}}><EzZadLamp lit={lit} size={50}/></div>
+    <h2 dir="auto">{L.title}</h2><small>{P.credit?.text} · {ezNum(clip.duration)}</small>
+    {lit?<><h3>{ezZadT('firstLamp')}</h3><button className="ez-zad-action" onClick={()=>ezZadShow('guestRoad')}>{ezZadT('yourRoad')}</button><button onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('regift')}</button></>:<EzZadAudio key={clip.src} clip={clip} credit={P.credit} onProgress={progress} onReady={()=>light(true)}/>}</div></EzZadPage>;
+  return <EzZadPage id="gift" title={ezZadT('gift')} sheet><p>{ezZadT('giftLine',{duration:ezNum(clip.duration)})}</p>
+    <div className="ez-zad-giftcard"><EzZadLamp lit size={43}/><strong dir="rtl">{L.title}</strong></div>
+    {item && <blockquote dir="rtl">{item.note}<cite>{item.src}</cite></blockquote>}
+    {sent?<strong role="status">{ezZadT('sent')}</strong>:<button className="ez-zad-action" onClick={share}>{ezZadT('sendGift')}</button>}
+    {failure && <small role="status">{ezT('common.copyFailed')}</small>}</EzZadPage>;
 }
 
 function ezwApply() {
@@ -51959,7 +52000,8 @@ try { EZ_LANG_SUBS.add(() => { setTimeout(ezDomApply, 0); }); } catch (e) {}
 migrateSavedJahraPlace();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(React.createElement(ErrorBoundary, null, React.createElement(App), React.createElement(EzikPrecacheNotice), EZ_WORLDS && EZ_ZAD ? React.createElement(EzZadHost) : null));
+if (EZ_WORLDS && EZ_ZAD) root.render(React.createElement(ErrorBoundary,null,React.createElement(App),React.createElement(EzikPrecacheNotice),React.createElement(EzZadHost)));
+else root.render(React.createElement(ErrorBoundary, null, React.createElement(App), React.createElement(EzikPrecacheNotice)));
 try { setTimeout(ezDomApply, 0); } catch (e) {}
 // ITEMS 24 + 58: the sync engine wakes for a signed-in reader only (a guest never calls /api/sync).
 try { setTimeout(ezikSyncBoot, 1500); } catch (e) {}
