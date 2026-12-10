@@ -3446,6 +3446,20 @@ async function h2TypedVerse() {
   const opened = new Map([[1, page], [2, { ...tools.opened.get(1), ref: 2 }]]), unopened = new Map([[1, page]]);
   const ctx = (env = {}, map = opened) => ({ opened: map, proofs: [], mode: 'deep', cards: wireCards, env, question: spec.question });
   const anchor = (raw, env = {}, map = opened) => P.anchorParagraph(raw, ctx(env, map), (t) => P.checkParagraph(t, ctx(env, map)));
+  {
+    const vref = v.ref, cited = 'اتفق الفقهاء على أن الاعتكاف لا يصح من الرجل إلا في مسجد، واستدلوا بقوله تعالى';
+    const next = 'وبالاتباع، لأن النبي صلى الله عليه وسلم لم يعتكف إلا في المسجد';
+    const verseRegistry = makeRegistry(publicServices(spec), {});
+    const citedVerse = await verseRegistry.openVerse(2,187);
+    const ownBook = {kind:'lib_book',title:'الموسوعة الفقهية الكويتية',text:'أجمع الفقهاء على أنه لا يصح اعتكاف الرجل والخنثى إلا في مسجد، لقوله تعالى: {وأنتم عاكفون في المساجد} (1) وللاتباع، لأن النبي صلى الله عليه وسلم لم يعتكف إلا في المسجد.',row:{bookTitle:'الموسوعة الفقهية الكويتية',bookId:'FC-003910',subjectId:'FC-003910'}};
+    const asRead = {opened:new Map([[1,verseRegistry.opened.get(citedVerse.ref)],[2,ownBook]]),mode:'deep',proofs:[],env:{}};
+    const draft = cited+' [[1]]، '+next+' [[2]].';
+    const fix = (raw,ctx) => P.anchorParagraph(raw,ctx,t=>P.checkParagraph(t,ctx));
+    assert.equal(fix(draft,asRead)?.raw,draft.replace('[[1]]','[[1]][[2]]'));
+    assert.equal(fix(draft,{...asRead,env:{BRAIND2_M2:'off'}}),null);
+    assert.equal(fix(draft,{...asRead,opened:new Map([[1,tools.opened.get(vref)],[2,ownBook]])}),null);
+    assert.equal(fix(draft.replace('الفقهاء','المالكية'),asRead),null);
+  }
   const body = A[0].replace(/[.]$/u, '');
   const words = (t) => String(t).replace(/\s*\[\[\d+\]\]/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // (1) the divine lead, the typed words between quotation marks, the sentence goes on under the book's mark
