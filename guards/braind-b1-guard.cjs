@@ -319,6 +319,20 @@ RULES.B1 = async () => {
   ok('B1 record: a matn the pass declined for a reason of its own has none', rec({ matn: M1, parenthetical: '', withheld: SUNAN.display, declined: 'mawquf_as_marfu' }) === null && rec({ matn: M1, parenthetical: SUNAN.display, declined: 'isnad_showing' }) === null);
 
   // 2. the sentence
+  const {renderHadithLeadQuotes} = await esm('lib/bw2-units.js');
+  const {normalizeReaderMarks} = await esm('lib/full-fatwa.js');
+  const lead = 'قَالَ رَسُولُ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ: ';
+  for (const tail of ['', '، أخرجه مسلم']) {
+    const authority = SUNAN.display + ' · ' + TAG;
+    const matn = lead + '«' + M1 + '»' + tail;
+    const sentence = TK.composeHadith({matn, parenthetical: authority});
+    const clean = renderHadithLeadQuotes(sentence);
+    ok('S28 the original inner speech is quoted once with its authority', normalizeReaderMarks(clean) === matn + ' (' + authority + ')');
+    ok('S28 off keeps the original outer pair', renderHadithLeadQuotes(sentence, false) === sentence);
+    ok('S28 repeated formatting is stable', renderHadithLeadQuotes(clean) === clean);
+  }
+  const ordinary = '«قال القارئ: «عبارة قصيرة»»';
+  ok('S28 a different speaker retains the printed delimiters', renderHadithLeadQuotes(ordinary) === ordinary);
   const plain = TK.storedRecordSentence({ matn: M1, collector: SUNAN.display, companion: '', grade: '', gradedBy: '' });
   ok('B1 sentence: the narration and its collector, in the shape the pass writes', plain === '«' + M1 + '» (' + SUNAN.display + ').', ascii(plain));
   const full = TK.storedRecordSentence({ matn: M1, collector: SUNAN.display, companion: 'أبي الدرداء', grade: 'صحيح', gradedBy: JAMI.display });
