@@ -3249,6 +3249,50 @@ async function f5ListClosesTheAnswer() {
 // are this guard's own example pages; the books, their titles and their authors are hand-written.
 async function h1QuotationMark() {
   const P = paragraphs;
+  {
+    // Editorial edge and the matching source note in the Kuwaiti encyclopedia, 27:53-54.
+    const wording = 'أمرت أن أقاتل الناس حتى يشهدوا أن لا إله إلا الله وأن محمدا رسول الله ويقيموا الصلاة ويؤتوا الزكاة فإن فعلوا ذلك عصموا مني دماءهم وأموالهم إلا بحق الإسلام وحسابهم على الله';
+    const leftBody = 'لقول النبي صلى الله عليه وسلم: ' + wording.slice(0,wording.lastIndexOf(' '));
+    const rightBody = 'الله (1) ولأنه تعالى أمر بقتل المشركين.';
+    const note = '(1) حديث: "أمرت أن أقاتل الناس. . .". أخرجه البخاري (الفتح 1 / 75) ومسلم (1 / 53) من حديث ابن عمر.';
+    const page = (body,foot,n,seq) => {
+      const {contents,boundary} = registry.researcherPrintedPage({body,foot,seq,seqs:[seq,seq+1]});
+      const span = {volume:'27',pageStart:String(n),pageEnd:String(n)};
+      return {kind:'lib_book',title:'الموسوعة الفقهية الكويتية',text:contents,pageBoundary:boundary,row:{bookId:'FC-003910',subjectId:'FC-003910',bookTitle:'الموسوعة الفقهية الكويتية',pageWhole:true,matnCut:false,locatorSpan:span}};
+    };
+    const left = page(leftBody,'(1) إحالة مستقلة.',53,16711), right = page(rightBody,note,54,16713);
+    const raw = 'قول النبي صلى الله عليه وسلم: «'+wording+'» [[1]].';
+    const ctx = (r=right,env={}) => ({opened:new Map([[1,left],...(r ? [[2,r]] : [])]),proofs:[],mode:'deep',env});
+    const evaluate = (t,c) => P.checkParagraph(t,c);
+    const matched = evaluate(raw,ctx());
+    assert.ok(matched.ok && matched.text.includes('[[1]][[2]]') && matched.refs.includes(1) && matched.refs.includes(2));
+    assert.equal(evaluate(raw,ctx(right,{BRAIND2_W3:'off'})).reason,'quote_not_on_cited_source');
+    for (const r of [null,{...right,pageBoundary:{...right.pageBoundary,firstSeq:16725,lastSeq:16726}},
+      {...right,row:{...right.row,subjectId:'FC-100001'}},{...right,row:{...right.row,pageWhole:false,matnCut:true}},
+      page(rightBody,note.replace('أمرت أن أقاتل الناس.','حديث مغاير لهذا النص.'),54,16713)]) {
+      assert.equal(evaluate(raw,ctx(r)).ok,false);
+    }
+    // The C01 secondary ruling was printed by al-Zuhayli, and attributed to Ibn al-Humam.
+    const lowerBound = 'وأنت إذا تأملت فيما أوردناه لم ينزل عندك الحديث عن درجة الحسن';
+    const secondary = {kind:'lib_book',title:'الفقه الإسلامي وأدلته',text:'قال الكمال بن الهمام: '+lowerBound,
+      row:{subjectId:'FC-003905',bookTitle:'الفقه الإسلامي وأدلته',author:'وهبة الزحيلي'}};
+    const rankCtx = item => ({...ctx(),opened:new Map([...ctx().opened,[3,item]])});
+    for (const marks of ['[[1]]','[[1]][[2]]']) {
+      const graded = raw.replace('[[1]]',marks)+' وقال الكمال بن الهمام: «'+lowerBound+'» [[3]].';
+      assert.equal(evaluate(graded,rankCtx(secondary)).ok,false);
+    }
+    // Synthetic grader-owned contrast; its source explicitly introduces the quoted verdict.
+    const owned = {kind:'lib_book',title:'إرواء الغليل',text:'قلت: الحديث بلغ درجة الحسن.',
+      row:{subjectId:'FC-002053',bookTitle:'إرواء الغليل',author:'الألباني'}};
+    assert.ok(evaluate(raw+' وقال الألباني: «الحديث بلغ درجة الحسن» [[3]].',rankCtx(owned)).ok);
+    const footOnly = page('هذا نص مستقل.',leftBody,53,16711);
+    assert.equal(evaluate(raw,{...ctx(),opened:new Map([[1,footOnly],[2,right]])}).ok,false);
+    assert.equal(evaluate(raw.replace('قول النبي صلى الله عليه وسلم','قال صاحب التواريخ المزعومة، واستدل بقول النبي صلى الله عليه وسلم'),ctx()).ok,false);
+    assert.equal(evaluate(raw,ctx(page(rightBody,note+'\n'+note,54,16713))).ok,false);
+    assert.equal(evaluate(raw.replace('الزكاة','الخراج'),ctx()).ok,false);
+    assert.equal(evaluate(raw.replace('ويؤتوا ',''),ctx()).ok,false);
+    assert.equal(evaluate(raw.replace('قول النبي صلى الله عليه وسلم','قال صاحب التواريخ المزعومة'),ctx()).ok,false);
+  }
   assert.ok(P.ruleH1On({}) && !P.ruleH1On({ BRAIND2_H1: 'off' }), 'H1 is on by default, off by BRAIND2_H1=off');
   const A = examples.deep.pages, B = examples.scholar.pages;
   const said = 'قال الكاتب', came = 'ورد في';
@@ -3542,6 +3586,7 @@ async function main() {
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     capturedSourceChecks('W1');
+    capturedSourceChecks('W3');
     capturedSourceChecks('W2');
     await sourceBoundaries();
     await e1SourcesUnderSection();
