@@ -3297,19 +3297,23 @@ async function h1QuotationMark() {
       page(rightBody,note.replace('أمرت أن أقاتل الناس.','حديث مغاير لهذا النص.'),54,16713)]) {
       assert.equal(evaluate(raw,ctx(r)).ok,false);
     }
-    // The C01 secondary ruling was printed by al-Zuhayli, and attributed to Ibn al-Humam.
-    const lowerBound = 'وأنت إذا تأملت فيما أوردناه لم ينزل عندك الحديث عن درجة الحسن';
-    const secondary = {kind:'lib_book',title:'الفقه الإسلامي وأدلته',text:'قال الكمال بن الهمام: '+lowerBound,
-      row:{subjectId:'FC-003905',bookTitle:'الفقه الإسلامي وأدلته',author:'وهبة الزحيلي'}};
-    const rankCtx = item => ({...ctx(),opened:new Map([...ctx().opened,[3,item]])});
+    // ORDER CC9 part C: the frame of rank words written for C01 p22 is out; that paragraph is in the fixture (w3.json) and passes,
+    // true to its two pages. In its place the rule: the page edge is not used in a paragraph where a group says a grade (the tree's
+    // own readers, quotation marks read as spaces) on a page that is not a ladder grader's; on a grader's own page the grade check
+    // decides, as now. STAND-IN: the notebook page and its author are hand-written; the grader's page is the real one of w1.json.
+    const notebook = {kind:'lib_book',title:'دفتر الأمثلة',text:'قال كاتب المثال في هذه الألفاظ: كلها ضعيفة. وقال في موضع آخر: هذا الباب واسع.',
+      row:{subjectId:'FC-900001',bookTitle:'دفتر الأمثلة',author:'كاتب المثال'}};
+    const kashf = require('./fixtures/researcher-checks/w1.json').sources[5];
+    const grader = {...kashf,row:{...kashf.row,text:kashf.text,fullText:kashf.text}};
+    const withThird = item => ({...ctx(),opened:new Map([...ctx().opened,[3,item]])});
     for (const marks of ['[[1]]','[[1]][[2]]']) {
-      const graded = raw.replace('[[1]]',marks)+' وقال الكمال بن الهمام: «'+lowerBound+'» [[3]].';
-      assert.equal(evaluate(graded,rankCtx(secondary)).ok,false);
+      const edge = raw.replace('[[1]]',marks);
+      const said = evaluate(edge+' وقال كاتب المثال في هذه الألفاظ: «كلها ضعيفة» [[3]].',withThird(notebook));
+      assert.equal(said.ok,false,'W3: a grade said on a page that is no grader\'s closes the page edge');
+      if (marks === '[[1]][[2]]') assert.equal(said.reason,'grade_not_proved');
+      assert.ok(evaluate(edge+' وقال في موضع آخر: «هذا الباب واسع» [[3]].',withThird(notebook)).ok,'W3: no grade, the edge stays open');
+      assert.ok(evaluate(edge+' وقال العجلوني في الألفاظ التي ساقها: «وكلها ضعيفة» [[3]].',withThird(grader)).ok,'W3: a grade on the grader\'s own page is the grade check\'s to decide');
     }
-    // Synthetic grader-owned contrast; its source explicitly introduces the quoted verdict.
-    const owned = {kind:'lib_book',title:'إرواء الغليل',text:'قلت: الحديث بلغ درجة الحسن.',
-      row:{subjectId:'FC-002053',bookTitle:'إرواء الغليل',author:'الألباني'}};
-    assert.ok(evaluate(raw+' وقال الألباني: «الحديث بلغ درجة الحسن» [[3]].',rankCtx(owned)).ok);
     const footOnly = page('هذا نص مستقل.',leftBody,53,16711);
     assert.equal(evaluate(raw,{...ctx(),opened:new Map([[1,footOnly],[2,right]])}).ok,false);
     assert.equal(evaluate(raw.replace('قول النبي صلى الله عليه وسلم','قال صاحب التواريخ المزعومة، واستدل بقول النبي صلى الله عليه وسلم'),ctx()).ok,false);
