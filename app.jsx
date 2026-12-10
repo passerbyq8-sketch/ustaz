@@ -13490,7 +13490,7 @@ function EzikWirdSection({ v, onClose }) {
           component, the same two rows, the same record, the same key and the same schedule probe.
           It is RENDERED here and DECLARED down beside SettingsSheet, where the one region of this
           file that may carry an <input type="time"> is. */}
-      <EzikReminderSettings />
+      {EZ_WORLDS && EZ_ZAD ? <EzZadWirdReminders/> : <EzikReminderSettings />}
     </EzShell>
   );
 }
@@ -22829,6 +22829,7 @@ function ezZadUpdate(day, edit) {
   for (const key of Object.keys(record.days)) if (ezZadOrdinal(newest) - ezZadOrdinal(key) >= EZW_ZAD.keepDays) delete record.days[key];
   try { localStorage.setItem(EZW_ZAD_KEY, JSON.stringify(record)); } catch (e) { return false; }
   window.dispatchEvent(new Event('ezik-zad-change'));
+  if (typeof ezikSchedBridge==='function' && ezikSchedBridge()) ezikSchedArm();
   return true;
 }
 function ezZadMark(day, period, row, at = Date.now()) {
@@ -23013,7 +23014,7 @@ function EzZadLocation() {
 }
 function EzZadDone({m}) {
   const quran=useEzwData(loadQuran), current=m.period, next=m.z.periods[m.z.periods.indexOf(current)+1], nextId=next?.id || 'fajr';
-  const pref=m.record.reminders?.[nextId];
+  const pref=ezZadReminderPrefs(m.record)[nextId];
   return <section className="ez-zad-card ez-zad-done"><h2>✓ {ezZadT('doneTitle',{prayer:ezZadPrayer(current.id)})}</h2><small>{ezZadT('ratio',{n:ezNum(m.rows.length),total:ezNum(m.rows.length)})}</small>
     {quran?<blockquote lang="ar" dir="rtl">{getVerseText(33,41)}<cite>{SURAH_NAMES[33]} {ezNum(41)}</cite></blockquote>:null}
     <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadClock(next?.start||current.end)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
@@ -23176,6 +23177,7 @@ function EzZadQuestion({m}) {
 }
 function EzZadDetail({view}) {
   const m=useZadAppointment(view.period),data=useZadSources(view.id==='majlis'?['lesson']:[]);
+  if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='sahifa')return <EzZadSahifa view={view}/>;
   if(view.id==='majlis'){
     const P=data.lesson, L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;
@@ -23254,6 +23256,58 @@ function EzZadDay({v}) {
     {ezwSeen(v,'dima') && <div className="ezw-dima"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}
     <h2>{ezZadT('sections')}</h2><div className="ez-zad-tiles">{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     <button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button></div></div>;
+}
+
+
+function ezZadReminderPrefs(record) {
+  const anchors=readWirdAlerts(), clock=readReminders(), pref=record.reminders||{};
+  const initial={fajr:anchors.sabah.on,dhuhr:false,asr:anchors.masaa.on,maghrib:clock.daily.on,isha:clock.wird.on,friday:false};
+  for(const id of Object.keys(initial))if(typeof pref[id]==='boolean')initial[id]=pref[id];
+  initial.offset=EZW_ZAD.reminderOffsets.includes(pref.offset)?pref.offset:15;
+  return initial;
+}
+function ezZadSaveReminder(patch) {
+  const record=ezZadRead();record.reminders={...(record.reminders||{}),...patch};
+  try{localStorage.setItem(EZW_ZAD_KEY,JSON.stringify(record));}catch(e){return;}
+  ezZadNotify();if(ezikSchedBridge())ezikSchedArm();
+}
+function ezZadScheduleTiers(tiers,now) {
+  const loc=readQiblaLoc();
+  if(loc.by==='default')return tiers;
+  const prefs=readPrayerPrefs(), place=prayerZoneOf(loc), today=prayerTodayParts(now,place);
+  const record=ezZadRead(), opts=ezZadReminderPrefs(record), items=[];
+  for(let i=0;i<ADHAN_WINDOW_DAYS;i++){
+    const civil=prayerShiftDay(today,i), date=prayerDayIso(civil), tz=prayerTzOn(civil.y,civil.m,civil.d,place);
+    const times=prayerTimesFor(civil.y,civil.m,civil.d,loc.lat,loc.lng,tz,prefs.method,prefs.asr,prefs.off);
+    if(!times || !EZW_ZAD.prayers.every(k=>Number.isFinite(times[k])))return tiers;
+    const fri=new Date(Date.UTC(civil.y,civil.m-1,civil.d)).getUTCDay()===5;
+    for(const prayer of EZW_ZAD.prayers){
+      const id=fri && prayer==='dhuhr'?'friday':prayer,d=record.days[date],rows=d?.rows?.[id] || EZW_ZAD.rows[id];
+      const at=prayerInstant(civil.y,civil.m,civil.d,Math.round(times[prayer])+opts.offset,place,tz);
+      const replaced=id==='friday' && d?.responseReminder && ['fajr','asr','maghrib','isha'].every(k=>opts[k]);
+      if(opts[id] && !replaced && at>now.getTime() && ezZadStar(rows,d?.done?.[id])!=='full' && !d?.folded)items.push({type:'daily',id:'zad:'+date+':'+id,at,title:ezZadT('title',{prayer:ezZadPrayer(id)}),body:rows.map(row=>ezZadT(row)).join(' · '),route:'home'});
+    }
+    if(fri && record.days[date]?.responseReminder){
+      const at=prayerInstant(civil.y,civil.m,civil.d,Math.round(times.maghrib)-60,place,tz);
+      if(at>now.getTime())items.push({type:'daily',id:'zad:'+date+':response',at,title:ezZadT('response'),body:ezZadT('hour',{time:ezZadClock(at)}),route:'home'});
+    }
+  }
+  return tiers.map((tier,i)=>i===2?tier.filter(x=>!/^adhkar:alert:(sabah|masaa):/.test(x.id)).concat(items):i===3?tier.filter(x=>!/^daily:(wird|daily):/.test(x.id)):tier);
+}
+function EzZadReminders({view,authorize,said}) {
+  useZadRefresh();const record=ezZadRead(),prefs=ezZadReminderPrefs(record),z=ezZadAt(new Date()),resp=view.id==='response';
+  const set=(id,on)=>{if(on)authorize(()=>ezZadSaveReminder({[id]:true}));else ezZadSaveReminder({[id]:false});};
+  const chooseHour=()=>{if(!z)return;authorize(()=>{ezZadUpdate(z.day,d=>{d.responseReminder=true;(d.done.friday || (d.done.friday={})).response=Date.now();});if(ezikSchedBridge())ezikSchedArm();});};
+  return <EzZadPage id={view.id} title={ezZadT(resp?'response':'appointments')}><small>{ezZadT('fiveMax')}</small>
+    {resp && z && <div className="ez-zad-card"><p>{ezZadT('hour',{time:ezZadClock(z.periods[3].start-3600000)})}</p><button type="button" className="ez-zad-action" onClick={chooseHour}>{ezZadT(record.days[z.day]?.responseReminder?'reminded':'remind')}</button></div>}
+    <h2>{ezZadT('sample')}</h2><div className="ez-zad-audio"><strong>{ezZadT('sampleTitle')}</strong><small>{ezZadT('msg.asr')}</small></div>
+    <div className="ez-zad-card">{EZW_ZAD.prayers.concat('friday').map(id=><button className="ez-zad-switch" type="button" key={id} data-zad-reminder={id} role="switch" aria-checked={prefs[id]} onClick={()=>set(id,!prefs[id])}><span><b>{ezZadPrayer(id)}</b><small>{EZW_ZAD.rows[id].map(row=>ezZadT(row)).join(' · ')}</small></span><i/></button>)}</div>
+    <label className="ez-zad-card ez-zad-offset">{ezZadT('offset',{minutes:ezZadPlural('minutes',prefs.offset)})}<select aria-label={ezZadT('change')} value={prefs.offset} onChange={e=>ezZadSaveReminder({offset:Number(e.target.value)})}>{EZW_ZAD.reminderOffsets.map(n=><option key={n} value={n}>{ezZadPlural('minutes',n)}</option>)}</select></label>
+    {said && <small role="status">{ezT(said==='settings'?'fix.notify.settings':'reminders.'+said)}</small>}
+    <aside className="ez-zad-card">{['noRepeat','quiet','stop'].map(k=><p key={k}>✓ {ezZadT(k)}</p>)}</aside></EzZadPage>;
+}
+function EzZadWirdReminders() {
+  return <div className="ez-zad-page"><button type="button" className="ez-zad-card" onClick={()=>ezZadShow('appointments')}><b>{ezZadT('withZad')}</b>{[['morning','fajr'],['evening','asr'],['wird','isha'],['ayah','maghrib']].map(([row,id])=><p key={row}>{ezZadT(row)} · {ezZadPrayer(id)}</p>)}</button></div>;
 }
 
 function ezwApply() {
@@ -24378,6 +24432,7 @@ function EzwDrawerMenu(p) {
         <button type="button" className="ezw-dchat" onClick={() => setView('chats')} aria-label={ezT('ezw.drawer.chats')}><EzwIcon n="chat" size={22} /></button>
       </div>
       <nav className="ezw-drows" aria-label={ezT('navigation.menu')}>
+        {EZ_ZAD ? row('zad','bell',ezZadT('appointments'),()=>ezZadShow('appointments'),ezZadT('five')) : null}
         {row('lang', 'globe', ezT('settings.language'), () => setSheet('lang'), lang.nativeName + ' · ' + ezNum(EZ_LANGUAGES.length))}
         {row('font', 'font', ezT('ezw.drawer.font'), () => setSheet('font'), ezT('ez110.font.' + font))}
         {row('notif', 'bell', ezT('dima.notifications'), () => setSheet('notif'))}
@@ -40763,6 +40818,7 @@ function ezikPrayerAlertFeed() {
 // under every tier, still fit the ceiling -- and every tier is cut at the same midnight. With both off nothing
 // is touched and the window is the seven days it always was.
 function ezikSchedWindow(tiers, now) {
+  if (typeof EZ_ZAD !== 'undefined' && EZ_WORLDS && EZ_ZAD) tiers=ezZadScheduleTiers(tiers,now);
   if (!prayerAlertsOn(readPrayerPrefs())) return { days: ADHAN_WINDOW_DAYS, tiers: tiers };
   const loc = readQiblaLoc();
   const place = prayerZoneOf(loc);
@@ -43821,6 +43877,8 @@ function EzikWirdAlerts() {
   // The sign is drawn, never printed from the number: toArabicDigits would leave a latin hyphen
   // in front of Arabic-Indic digits, and a minus that reads as a dash is a minus nobody trusts.
   const offsetText = (n) => (n < 0 ? '−' : (n > 0 ? '+' : '')) + ezikBrowseNum(Math.abs(n));
+  const zadView=arguments[0]?.zadView;
+  if (typeof EZ_ZAD!=='undefined' && EZ_WORLDS && EZ_ZAD && zadView) return <EzZadReminders view={zadView} authorize={fn=>{if(shell)requestThen(fn);else fn();}} said={said}/>;
   return (
     <EzShellGroup title={ezT('reminders.alerts.title')} hint={ezT('reminders.alerts.hint')}>
       {shell ? null : <div style={s.settingsHint}>{ezT('reminders.noShell')}</div>}
@@ -43832,6 +43890,7 @@ function EzikWirdAlerts() {
       ) : null}
       {EZIK_FIX_LIT && said === 'settings' ? <div style={s.qiblaNote}>{ezT('fix.notify.settings')}</div> : null}
       {WIRD_ALERTS.map((a) => {
+        if(typeof EZ_ZAD!=='undefined' && EZ_WORLDS && EZ_ZAD && ['sabah','masaa'].includes(a.id))return null;
         const cur = rec[a.id] || { on: true, offset: 0 };
         return (
           <div key={a.id}>

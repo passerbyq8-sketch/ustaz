@@ -2457,3 +2457,12 @@ html[data-ez-zad] .ez-zad-timepoint.is-open>button {color:#16429b;}
 html[data-ez-zad] .ez-zad-timepoint {border-block-end:1px solid #e2eaf4;}
 html[data-ez-zad] .ez-zad-tiles {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
 html[data-ez-zad] .ez-zad-tiles button {padding:8px 4px;display:grid;align-content:center;justify-items:center;gap:5px;min-width:0;}
+
+html[data-ez-zad] .ez-zad-page .ez-zad-switch {width:100%;padding:9px 2px;border:0;border-block-end:1px solid #e2e8f1;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;}
+html[data-ez-zad] .ez-zad-switch span {display:grid;}
+html[data-ez-zad] .ez-zad-switch i {flex:0 0 43px;height:23px;border-radius:20px;background:#8a98ae;position:relative;}
+html[data-ez-zad] .ez-zad-switch i::after {content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:17px;height:17px;border-radius:50%;background:#fff;}
+html[data-ez-zad] .ez-zad-switch[aria-checked=true] i {background:#2852c9;}
+html[data-ez-zad] .ez-zad-switch[aria-checked=true] i::after {inset-inline-start:auto;inset-inline-end:3px;}
+html[data-ez-zad] .ez-zad-offset {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+html[data-ez-zad] .ez-zad-offset select {min-height:44px;font:inherit;}
