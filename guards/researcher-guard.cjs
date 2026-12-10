@@ -3603,6 +3603,7 @@ function capturedSourceChecks(rule) {
       const env = { RESEARCHER_V1: 'on', TAKHRIJ_V1: 'on', ...isolated, ['BRAIND2_' + rule]: setting };
       const r = paragraphs.checkParagraph(c.raw, { ...ctx, env });
       assert.equal(r.ok ? 'passed' : r.reason, expected, rule + ' ' + c.id + ' ' + setting);
+      if (setting === 'on' && c.shown) assert.ok(r.ok && r.text.includes(c.shown), rule + ' ' + c.id + ': the reader is shown the page\'s own words'); // ORDER CC9
     }
   }
   trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
