@@ -2466,3 +2466,37 @@ html[data-ez-zad] .ez-zad-switch[aria-checked=true] i {background:#2852c9;}
 html[data-ez-zad] .ez-zad-switch[aria-checked=true] i::after {inset-inline-start:auto;inset-inline-end:3px;}
 html[data-ez-zad] .ez-zad-offset {display:flex;align-items:center;justify-content:space-between;gap:8px;}
 html[data-ez-zad] .ez-zad-offset select {min-height:44px;font:inherit;}
+
+html[data-ez-zad] .ez-zad-road {display:flex;flex-direction:column;height:100%;min-height:420px;max-width:660px;margin:auto;color:#fff;background:linear-gradient(#09112a,#182f62);position:relative;}
+html[data-ez-zad] .ezw-scroll:has(.ez-zad-road) {background:#0a1735;}
+html[data-ez-zad] .ez-zad-road header {position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:4px 9px;align-items:center;padding:12px 14px;background:#0b1837;}
+html[data-ez-zad] .ez-zad-road header>div,html[data-ez-zad] .ez-zad-road nav {display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+html[data-ez-zad] .ez-zad-road h1 {font:800 22px var(--ezw-font);margin:0;}
+html[data-ez-zad] .ez-zad-roadcount {color:#ffe5ac;font-size:13px;}
+html[data-ez-zad] .ez-zad-road nav button {min-width:44px;min-height:44px;border:1px solid #52658a;background:#1b2c4e;color:#fff;border-radius:13px;display:grid;place-items:center;}
+html[data-ez-zad] .ez-zad-road blockquote {grid-column:1/-1;margin:3px 0;font:19px/1.65 Amiri,serif;color:#ffdc91;}
+html[data-ez-zad] .ez-zad-road cite {display:block;font:12px var(--ezw-font);color:#c8d5ef;}
+html[data-ez-zad] .ez-zad-road header>small {color:#dfeaff;font-size:12px;}
+html[data-ez-zad] .ez-zad-roadscroll {flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;}
+html[data-ez-zad] .ez-zad-landscape {position:relative;isolation:isolate;width:min(100%,480px);margin:auto;background-image:radial-gradient(circle at 25px 44px,#b9c8e4 .8px,transparent 1.2px),radial-gradient(circle at 110px 123px,#92a4cc .7px,transparent 1.2px);background-size:153px 189px,239px 277px;}
+html[data-ez-zad] .ez-zad-landscape>svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1;}
+html[data-ez-zad] .ez-zad-lamp,html[data-ez-zad] .ez-zad-gate {position:absolute;transform:translate(-50%,-50%);}
+html[data-ez-zad] .ez-zad-lamp {min-width:48px;min-height:58px;border:0;background:transparent;color:white;display:grid;place-items:center;gap:3px;padding:2px;cursor:pointer;}
+html[data-ez-zad] .ez-zad-lamp b {font:700 12px var(--ezw-font);}
+html[data-ez-zad] .ez-zad-lantern {color:#a4b7e4;overflow:visible;}
+html[data-ez-zad] .ez-zad-lantern.is-lit {color:#ffdf95;filter:drop-shadow(0 0 11px #ffc65c);}
+html[data-ez-zad] .ez-zad-lamp.is-next {outline:2px solid #f2cd75;border-radius:50%;}
+html[data-ez-zad] .ez-zad-lamp span {position:absolute;inset-block-end:100%;inline-size:max-content;max-inline-size:150px;background:#fff0cb;color:#533809;font:700 12px/1.5 var(--ezw-font);padding:3px 9px;border-radius:12px;}
+html[data-ez-zad] .ez-zad-gate {width:80px;height:53px;border:4px solid #6478a3;border-bottom:0;border-radius:60% 60% 0 0;display:grid;align-items:center;justify-content:center;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-gate span {font:700 13px/1.5 var(--ezw-font);white-space:nowrap;background:#243960;border-radius:7px;padding:2px 8px;}
+html[data-ez-zad] .ez-zad-gate.is-lit {border-color:#d9b869;}
+html[data-ez-zad] .ez-zad-gate.is-lit span,html[data-ez-zad] .ez-zad-roadend,html[data-ez-zad] .ez-zad-toast {background:#ffe7b3;color:#513709;}
+html[data-ez-zad] .ez-zad-roadend,html[data-ez-zad] .ez-zad-toast {position:absolute;inset-block-start:15px;inset-inline:0;width:max-content;max-width:90%;margin:auto;border-radius:15px;padding:8px 16px;border:1px solid #cfac62;min-height:44px;font:700 16px var(--ezw-font);}
+html[data-ez-zad] .ez-zad-toast {z-index:5;inset-block-start:25%;}
+html[data-ez-zad] .ez-zad-lamp.is-new {animation:ez-lamp-on .65s ease-out;}
+@keyframes ez-lamp-on {50%{filter:drop-shadow(0 0 16px gold);}}
+@media(prefers-reduced-motion:reduce){html[data-ez-zad] .ez-zad-lamp.is-new {animation:none;}}
+html[data-ez-zad] .ez-zad-certificate {background:#fffaf0;color:#182d4b;border:3px double #bd923c;box-shadow:0 0 30px #e7bb5625;border-radius:21px;padding:24px;text-align:center;display:grid;justify-items:center;gap:10px;margin-block:auto;}
+html[data-ez-zad] .ez-zad-certificate small {color:#526077;}
+html[data-ez-zad] .ez-zad-certificate label {display:grid;gap:6px;}
+html[data-ez-zad] .ez-zad-certificate input {font:16px var(--ezw-font);min-height:44px;max-width:100%;}
