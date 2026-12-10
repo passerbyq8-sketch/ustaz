@@ -3505,6 +3505,32 @@ async function h5RepairBudget() {
     && says(on.res.text, A[0]) && says(on.res.text, A[2]));
 }
 
+function capturedSourceChecks(rule) {
+  const fixture = require('./fixtures/researcher-checks/' + rule.toLowerCase() + '.json');
+  const isolated = Object.fromEntries(['W1','W2','W3','W5','W6','W7','W8','W9'].map(k => ['BRAIND2_' + k, 'off']));
+  for (const c of fixture.cases) {
+    const opened = new Map(Object.entries(c.opened).map(([ref, index]) => {
+      const item = fixture.sources[index];
+      return [Number(ref), { ...item, ref: Number(ref), row: { ...item.row, text: item.text, fullText: item.text } }];
+    }));
+    const ctx = { opened, proofs: c.proofs, question: c.question || '', mode: c.mode || 'scholar', cards: wireCards };
+    if (rule === 'W1' && c.id === 'C08-researcher#9') {
+      const check = raw => paragraphs.checkParagraph(raw,{...ctx,env:{...isolated,BRAIND2_W1:'on'}});
+      const narrow = 'قال العجلوني في الألفاظ التي ساقها قبل كلام النجم: «كلها ضعيفة» [[1]].';
+      assert.ok(check(narrow).ok);
+      assert.equal(check('وحكم العجلوني على مجموع الألفاظ الواردة في الباب بأنها «كلها ضعيفة» [[1]].').ok,false);
+      assert.equal(check('وذكر العجلوني أن جميع الروايات عن سائر الرواة «كلها ضعيفة» [[1]].').ok,false);
+      assert.equal(check('وتحدث العجلوني عن جميع الأسانيد في الكتاب، ثم قال: «كلها ضعيفة» [[1]].').ok,false);
+    }
+    for (const [setting, expected] of [['off', c.initial], ['on', c.expect]]) {
+      const env = { RESEARCHER_V1: 'on', TAKHRIJ_V1: 'on', ...isolated, ['BRAIND2_' + rule]: setting };
+      const r = paragraphs.checkParagraph(c.raw, { ...ctx, env });
+      assert.equal(r.ok ? 'passed' : r.reason, expected, rule + ' ' + c.id + ' ' + setting);
+    }
+  }
+  trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3515,6 +3541,7 @@ async function main() {
       load('before-writing-v2.js'),load('bw2-diagnostic.js'),import(pathToFileURL(path.join(root,'api/ask.js')).href),
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
+    capturedSourceChecks('W1');
     await sourceBoundaries();
     await e1SourcesUnderSection();
     await e2ListsAndExcerpts();
