@@ -2067,6 +2067,22 @@ html[data-ez-worlds] .selbar{top:calc(118px + env(safe-area-inset-top))}
   };
   // B1: deep links. The query is removed from the address once read, so a reload keeps the
   // reader where they went next instead of snapping back to the cited page.
+  // ORDER WORLDS 3.5: the bridge -- Ezik's scholar page asks this page's own author search from a hidden frame of the same
+  // origin and gets the groups back by postMessage, to this origin only; the page draws nothing and routes nowhere
+  var EZW_BRIDGE = (function () { try { return window.parent !== window && new URLSearchParams(location.search).get('ezw_bridge') === '1'; } catch (e) { return false; } })();
+  if (EZW_BRIDGE) {
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.ezw !== 'author-ask') return;
+      var id = e.data.id, q = String(e.data.q || '').trim().slice(0, 120);
+      var answer = function (ok, list) { try { window.parent.postMessage({ ezw: 'author-answer', id: id, ok: ok, results: list }, location.origin); } catch (x) {} };
+      if (!q) { answer(false, []); return; }
+      api(C.buildSearchPath({ mode: 'author', q: q, scope: 'all', expand: 1, limit: 10 })).then(function (j) {
+        answer(true, (j && Array.isArray(j.results)) ? j.results : []);
+      }).catch(function () { answer(false, []); });
+    });
+    try { window.parent.postMessage({ ezw: 'bridge-ready' }, location.origin); } catch (e) {}
+    return;
+  }
   var link = C.parseDeepLink(location.search);
   if (link) {
     var rest = location.search.replace(/^\?/, '').split('&').filter(function (kv) {

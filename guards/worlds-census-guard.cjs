@@ -40,8 +40,8 @@ function homeHandlers(src) {
 // a handler the worlds do not call through `v.` stands for a door that moved; each replacement names where it went
 const REPLACED = {
   onOpenChat: { to: 'the bar pearl «عزك»', re: /if \(k === 'chat'\) \{ if \(!ezikGoBack\(\)\) ez110Go\('chat'\); return; \}/ },
-  onOpenFatwa: { to: 'the library world, tab «الفتاوى» (the fatwa section itself)', re: /\{tab === 'fatwa' \? <div className="ezw-embed"><FatwaScreen onBack=\{null\} favPk=\{v\.favPk\} \/><\/div> : null\}/ },
-  onOpenLessons: { to: 'the library world, tab «الدروس» (the lessons section itself)', re: /\{tab === 'lessons' \? <div className="ezw-embed"><LessonsScreen onBack=\{null\} \/><\/div> : null\}/ },
+  onOpenFatwa: { to: 'the library world, tab «الفتاوى» (the fatwa section itself)', re: /\{tab === 'fatwa' \? <div className="ezw-embed is-fatwa"><FatwaScreen onBack=\{null\} favPk=\{v\.favPk\} \/><\/div> : null\}/ },
+  onOpenLessons: { to: 'the library world, tab «الدروس» (the lessons section itself)', re: /\{tab === 'lessons' \? <div className="ezw-embed is-lessons"><LessonsScreen key=\{lsnKey\} onBack=\{ezikGoBack\} \/><\/div> : null\}/ },
   onOpenLibrary: { to: 'the library world, tab «الكتب» (library.html)', re: /window\.location\.href = '\/library\.html';/ },
   onOpenSettings: { to: 'the drawer header «ملفّي · إعداداتي»', re: /onSettings=\{\(\) => closeDrawerWith\(\(\) => openEzikSheet\('settings'\)\)\}/ },
   onOpenTasbihLog: { to: 'the tasbih section\'s own log door (unchanged)', re: /if \(tasbihOpen\) return <EzikTasbihSection onClose=\{ezikGoBack\} onOpenLog=\{\(\) => view\.onOpenTasbihLog\(true\)\} \/>;/ },

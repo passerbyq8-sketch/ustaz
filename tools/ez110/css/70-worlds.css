@@ -545,11 +545,52 @@ html[data-ez-worlds] .ezw-art {
 html[data-ez-worlds] .ezw-art-ic { width: 48px; height: 48px; flex-shrink: 0; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; background: var(--ezw-soft); color: var(--ezw-blue); }
 html[data-ez-worlds] .ezw-art.is-women .ezw-art-ic { background: #FCE8F1; color: #A8336A; }
 html[data-ez-worlds] .ezw-art-txt { flex: 1; min-width: 0; }
+/* frame 39: «مقالات عزك» led by its newest piece -- a band, the mark of new, the title as the list gives it */
+html[data-ez-worlds] .ezw-arthero { position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; text-align: start; cursor: pointer; font-family: var(--ezw-font); }
+html[data-ez-worlds] .ezw-arthero-band { display: flex; align-items: center; justify-content: flex-end; height: 118px; padding: 0 22px; background: linear-gradient(135deg, #1F5A79 0%, #2C7A5A 100%); color: rgba(255, 255, 255, .6); }
+html[data-ez-worlds] .ezw-arthero-tag { position: absolute; top: 14px; inset-inline-start: 14px; }
+html[data-ez-worlds] .ezw-arthero-txt { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px; color: var(--ezw-ink); }
 html[data-ez-worlds] .ezw-embed > .ezhome { height: auto !important; min-height: 0 !important; background: transparent !important; }
-html[data-ez-worlds] .ezw-scholar { display: flex; flex-direction: column; gap: 12px; padding: calc(10px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) 0 24px; }
-html[data-ez-worlds] .ezw-schead { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
-html[data-ez-worlds] .ezw-schead h1 { margin: 0; font: 800 22px/1.35 var(--ezw-font); color: var(--ezw-ink); }
-html[data-ez-worlds] .ezw-scholar > .ezw-tabs { padding: 0 16px; }
+/* the scholar's page (frames 35, 36): the blue head, his medal, his name as the source writes it; the tabs his searches fill */
+html[data-ez-worlds] .ezw-scholar { display: flex; flex-direction: column; gap: 16px; padding: 0 0 24px; overflow-x: clip; }
+html[data-ez-worlds] .ezw-schero {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; box-sizing: border-box;
+  padding: calc(52px + var(--ez-safe-t, env(safe-area-inset-top, 0px))) 20px 28px; border-radius: 0 0 30px 30px;
+  background: linear-gradient(165deg, #163A8C 0%, #1D44AE 55%, #2454D7 100%); color: #FFFFFF; text-align: center;
+}
+html[data-ez-worlds][data-ez-store-app] .ezw-schero { padding-top: 52px; }
+html[data-ez-worlds] .ezw-schero-back { position: absolute; top: calc(10px + var(--ez-safe-t, env(safe-area-inset-top, 0px))); inset-inline-start: 16px; }
+html[data-ez-worlds][data-ez-store-app] .ezw-schero-back { top: 10px; }
+html[data-ez-worlds] .ezw-schero .ezw-medal-c.is-big { min-width: 120px; height: 120px; padding: 0 16px; border-radius: 60px; border-width: 5px; font-size: 27px; }
+html[data-ez-worlds] .ezw-schero h1 { margin: 0; font: 800 20px/1.45 var(--ezw-font); color: #FFFFFF; }
+html[data-ez-worlds] .ezw-seg.is-wide.ezw-scseg { width: auto; margin: 0 16px; }
+html[data-ez-worlds] .ezw-scseg > .ezw-seg-b { min-height: 44px; font-size: 15px; }
+html[data-ez-worlds] .ezw-scwait { display: flex; justify-content: center; gap: 6px; padding: 20px 0; }
+html[data-ez-worlds] .ezw-scwait > .ezw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ezw-blue); animation: ezw-twinkle 1.2s infinite; }
+html[data-ez-worlds] .ezw-scwait > .ezw-dot:nth-child(2) { animation-delay: .2s; }
+html[data-ez-worlds] .ezw-scwait > .ezw-dot:nth-child(3) { animation-delay: .4s; }
+html[data-ez-worlds] .ezw-sclist { display: flex; flex-direction: column; gap: 12px; padding: 0 16px; }
+html[data-ez-worlds] :is(.ezw-bkrow, .ezw-lsrow) {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; box-sizing: border-box; padding: 14px 16px;
+  text-align: start; cursor: pointer; font-family: var(--ezw-font); color: var(--ezw-ink);
+}
+html[data-ez-worlds] .ezw-bkrow-sp { width: 34px; height: 50px; flex-shrink: 0; border-radius: 6px; background: #13307A; }
+html[data-ez-worlds][data-mode="night"] .ezw-bkrow-sp { background: #5E7FD6; }
+html[data-ez-worlds] .ezw-bkrow-t { flex: 1; min-width: 0; font: 800 16px/1.55 var(--ezw-font); }
+html[data-ez-worlds] .ezw-lsrow-ic { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--ezw-soft); color: var(--ezw-blue); }
+html[data-ez-worlds] .ezw-lsrow-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-ez-worlds] .ezw-lsrow > .ezw-ic:last-child { flex-shrink: 0; color: var(--ezw-muted); }
+/* the fatwa and lessons sections inside the library world: the hub's one field searches them, so their own fields drop;
+   their heads (a second title, and a back that leaves the world) drop */
+html[data-ez-worlds] .ezw-embed :is(.ezsh-nav, .ezf-controls),
+html[data-ez-worlds] .ezw-embed.is-lessons [role="tablist"]:has(> #lsn-tab-browse),
+html[data-ez-worlds] .ezw-embed.is-lessons #lsn-pane-search form[role="search"] { display: none !important; }
+/* the lessons ladder climbs one rung with the section's own step (the head's back above drops with the section's head) */
+html[data-ez-worlds] .ezw-lsup { width: 36px; height: 36px; flex-shrink: 0; margin-inline-end: 6px; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--ezw-soft); color: var(--ezw-blue); cursor: pointer; }
+html[data-ez-worlds] .ezw-scholar > .ezw-embed { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 16px; }
+/* «المفتي: <name>» above each title (frames 36, 37) */
+html[data-ez-worlds] .ezw-embed .ezf-row { flex-direction: column-reverse; align-items: flex-start; justify-content: center; gap: 6px; }
+html[data-ez-worlds] .ezw-embed .ezf-row-mark { padding: 3px 10px; border-radius: 9px; background: var(--ezw-soft); color: var(--ezw-blue); font: 700 12.5px/1.5 var(--ezw-font); }
 
 /* ---- the drawer (order 3.6): 286 wide, radius 28 on its inner side; the menu, or the conversations ---- */
 html[data-ez-worlds] .ezc-drawer { width: 286px; max-width: 86vw; border-start-end-radius: 28px; border-end-end-radius: 28px; }

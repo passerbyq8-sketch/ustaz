@@ -2743,6 +2743,8 @@ const EZ_I18N = {
     'ezw.arb.matn': 'المتن',
     'ezw.arb.sub': 'المتن والشرح والصوت',
     'ezw.fb.sent': 'وصلَتْ وسُجِّلَتْ',
+    'ezw.lib.his.books': 'كتبه',
+    'ezw.lib.his.lessons': 'دروسه',
     // WORLDS KEYS (ar) END
   },
   en: {
@@ -4884,6 +4886,8 @@ const EZ_I18N = {
     'ezw.arb.matn': 'Text',
     'ezw.arb.sub': 'Text, explanation and audio',
     'ezw.fb.sent': 'Received and recorded.',
+    'ezw.lib.his.books': 'His books',
+    'ezw.lib.his.lessons': 'His lessons',
     // WORLDS KEYS (en) END
   },
 };
@@ -15473,9 +15477,9 @@ async function ezikBrowseFetch(request, signal) {
 // font, no structure. `backRef` is how it lends the shell's back button its own ladder: the
 // section calls what this pane parks there, and a true answer means "I took that press".
 function LessonsBrowsePane({ backRef }) {
-  const [level, setLevel] = useState(EZIK_BROWSE_SCHOLARS);
-  const [scholar, setScholar] = useState('');
-  const [series, setSeries] = useState('');
+  const [level, setLevel] = useState(ezwLessonsLevel);
+  const [scholar, setScholar] = useState(ezwLessonsScholar);
+  const [series, setSeries] = useState(ezwLessonsSeries);
   const [pageNo, setPageNo] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState(EZIK_BROWSE_LOADING);
@@ -15569,6 +15573,7 @@ function LessonsBrowsePane({ backRef }) {
   return (
     <div style={s.lsbPane}>
       <div style={s.lsbHead}>
+        {EZ_WORLDS && level !== EZIK_BROWSE_SCHOLARS ? <EzwLsUp onUp={ezikBrowseCloseLevel} /> : null}
         <span style={s.lsbHeadName}>{heading}</span>
         {state === EZIK_BROWSE_READY && total > 0
           ? <span style={s.lsbHeadCount}>{ez110FixLit() ? ez110CountForLevel(level, total) : ezT('lessons.countLessons', { n: ezikBrowseNum(total) })}</span>
@@ -15777,6 +15782,7 @@ function LessonsSection({ onHome }) {
   const trimmed = query.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < EZIK_LESSONS_SCREEN_MIN_Q;
 
+  if (EZ_WORLDS) EZW_LESSONS_RUN = (q) => { setTab(q ? EZIK_LESSONS_TAB_SEARCH : EZIK_LESSONS_TAB_BROWSE); setQuery(q); if (q) runLessonsSearch(q); };
   const runLessonsSearch = (raw) => {
     const q = typeof raw === 'string' ? raw.trim() : '';
     if (q.length < EZIK_LESSONS_SCREEN_MIN_Q) return;
@@ -19052,7 +19058,7 @@ function EzikFatwaResult({ fatwa, favPk }) {
       <header className="ezf-card-head">
         <h2 className="ezf-title">{ezikCleanTitle(fatwa.title)}</h2>
         <div className="ezf-meta">
-          <span className="ezf-tag">{(scholar.shortName || scholar.name) ? ezScholarShown(scholar.shortName || scholar.name, scholar.id) : ezT('fatwa.defaultScholar')}</span>
+          <span className="ezf-tag">{(scholar.shortName || scholar.name) ? (EZ_WORLDS ? ezT('ezw.lib.mufti', { name: ezScholarShown(scholar.shortName || scholar.name, scholar.id) }) : ezScholarShown(scholar.shortName || scholar.name, scholar.id)) : ezT('fatwa.defaultScholar')}</span>
           <span>{isTranscript
             ? ezT('fatwa.transcriptTag')
             : (audio.available ? ezT('fatwa.audioAvailable') : ezT('fatwa.textOnly'))}</span>
@@ -19241,6 +19247,7 @@ function FatwaScreen({ onBack, favPk }) {
 
   useEffect(() => { runBrowse(1); }, [scholar]);
 
+  if (EZ_WORLDS) EZW_FATWA_RUN = (q) => { setQuery(q); if (q) runSearch(1, q); else backToBrowse(); };
   const runSearch = async (page, fixedQuery) => {
     const term = String(fixedQuery == null ? query : fixedQuery).trim();
     if (!term || loading) return;
@@ -19386,8 +19393,8 @@ function FatwaScreen({ onBack, favPk }) {
                       title={isOpen ? ezT('fatwa.closeFatwa') : ezT('fatwa.openFatwa')}
                       onClick={() => setOpenUid(isOpen ? '' : fatwa.uid)}>
                       <span className="ezf-row-title">{ezikCleanTitle(fatwa.title)}</span>
-                      {scholar === EZIK_FATWA_ALL && named
-                        ? <span className="ezf-row-mark">{named}</span> : null}
+                      {(EZ_WORLDS || scholar === EZIK_FATWA_ALL) && named
+                        ? <span className="ezf-row-mark">{EZ_WORLDS ? ezT('ezw.lib.mufti', { name: named }) : named}</span> : null}
                     </button>
                     {isOpen ? <div className="ezf-open"><EzikFatwaResult fatwa={fatwa} favPk={favPk} /></div> : null}
                   </React.Fragment>
@@ -23217,15 +23224,23 @@ function EzwLib({ v }) {
   const tabs = EZW_LIB_TABS.filter((t) => ezwSeen(v, EZW_LIB_PANEL[t]));
   const tab = tabs.indexOf(pick) !== -1 ? pick : (tabs[0] || '');
   const [scholar, setScholar] = useState(null);
+  const [lsnKey, setLsnKey] = useState(0);
   useEzikBackLayer(!!scholar, () => setScholar(null));
   useEffect(() => { EZW_LIB_TAB_NEXT = ''; }, []);
-  if (scholar) return <EzwScholarPage sc={scholar} onClose={ezikGoBack} favPk={v.favPk} />;
+  // a sheikh's shelf or series from his page opens in this hub's «الدروس» tab, in the lessons section itself
+  const toLessons = (sheikh, series) => {
+    EZW_LESSONS_AT = series === null ? { level: EZIK_BROWSE_SERIES, scholar: sheikh } : { level: EZIK_BROWSE_LESSONS, scholar: sheikh, series: series };
+    setTab('lessons'); setLsnKey((k) => k + 1); ezikGoBack();
+  };
+  if (scholar) return <EzwScholarPage sc={scholar} onClose={ezikGoBack} favPk={v.favPk} onLessons={toLessons} />;
   return (
     <div className="ezw-lib">
       <header className="ezw-libhead">
         <h1>{ezT('ezw.w.lib')}</h1>
         <p className="ezw-libhead-sub">{ezT('ezw.lib.sub')}</p>
         {tab === 'books' ? <EzwLibSearch /> : null}
+        {tab === 'fatwa' ? <EzwTabSearch key="fatwa" ph={ezT('fatwa.searchPlaceholder')} run={(q) => { if (EZW_FATWA_RUN) EZW_FATWA_RUN(q); }} /> : null}
+        {tab === 'lessons' ? <EzwTabSearch key="lessons" ph={ezT('lessons.searchPlaceholder')} run={(q) => { if (EZW_LESSONS_RUN) EZW_LESSONS_RUN(q); }} /> : null}
         <div className="ezw-tabs" role="tablist" aria-label={ezT('ezw.w.lib')}>
           {tabs.map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t ? 'true' : 'false'} className={'ezw-tabbtn' + (tab === t ? ' is-on' : '')} onClick={() => setTab(t)} data-ezw-libtab={t}>{ezT('ezw.lib.tab.' + t)}</button>
@@ -23234,14 +23249,30 @@ function EzwLib({ v }) {
       </header>
       <div className="ezw-libbody" role="tabpanel">
         {tab === 'books' ? <EzwLibBooks v={v} onScholar={setScholar} /> : null}
-        {tab === 'fatwa' ? <div className="ezw-embed"><FatwaScreen onBack={null} favPk={v.favPk} /></div> : null}
-        {tab === 'lessons' ? <div className="ezw-embed"><LessonsScreen onBack={null} /></div> : null}
+        {tab === 'fatwa' ? <div className="ezw-embed is-fatwa"><FatwaScreen onBack={null} favPk={v.favPk} /></div> : null}
+        {tab === 'lessons' ? <div className="ezw-embed is-lessons"><LessonsScreen key={lsnKey} onBack={ezikGoBack} /></div> : null}
         {tab === 'articles' ? <EzwLibArticles v={v} /> : null}
       </div>
     </div>
   );
 }
 let EZW_LIB_TAB_NEXT = '';
+// The hub's one field searches the tab it stands on with that section's own search (3.5): the fatwa and lessons sections
+// park their own search here on every render (one line each, reading the switch), and an emptied field returns each
+// section to its browsing. «المقالات» has no search of its own, so on that tab no field is drawn.
+let EZW_FATWA_RUN = null;
+let EZW_LESSONS_RUN = null;
+function EzwTabSearch({ ph, run }) {
+  const [q, setQ] = useState('');
+  const go = (e) => { if (e) e.preventDefault(); run(q.trim()); };
+  const change = (e) => { const t = e.target.value; setQ(t); if (!t.trim()) run(''); };
+  return (
+    <form className="ezw-search" role="search" onSubmit={go}>
+      <EzwIcon n="search" size={20} />
+      <input type="search" value={q} onChange={change} placeholder={ph} aria-label={ph} dir="auto" enterKeyHint="search" maxLength="180" />
+    </form>
+  );
+}
 // the books tab's search is the library page's own search (library.html), never a second index
 function EzwLibSearch() {
   const [q, setQ] = useState('');
@@ -23321,21 +23352,48 @@ function EzwLibArticles({ v }) {
   // for a male reader; and the panel policy) carries the women's row; a reader who chose no gender reaches the section's
   // own gate (Ez110WomenGate), which asks before it opens -- the same path the old tile took
   const showWomen = Array.isArray(v.modules) && v.modules.some((m) => m && m.id === 'women');
+  // «فيه جديد» is the shelf's own mark per section (ezikArtFreshNow: { articles, women }), never the object itself
+  const fresh = (k) => !!(v.artFresh && v.artFresh[k]);
+  // frame 39: «مقالات عزك» leads with its newest piece, its title as the section's list gives it; the card opens the section
+  const top = useEzwData(ezwArtTop);
   return (
     <div className="ezw-arts">
-      <button type="button" className="ezw-card ezw-art is-arts" onClick={v.onOpenArticles}>
-        <span className="ezw-art-ic"><EzwIcon n="pen" size={22} /></span>
-        <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.articles')}</span><span className="ezw-card-sub">{ezT('module.articles.sub')}</span></span>
-        {v.artFresh ? <span className="ezw-tag is-new">{ezT('ezw.lib.fresh')}</span> : null}
-      </button>
+      {top ? (
+        <button type="button" className="ezw-card ezw-arthero" onClick={v.onOpenArticles}>
+          <span className="ezw-arthero-band" aria-hidden="true"><EzwIcon n="pen" size={30} /></span>
+          {fresh('articles') ? <span className="ezw-tag is-new ezw-arthero-tag">{ezT('ezw.lib.fresh')}</span> : null}
+          <span className="ezw-arthero-txt"><span className="ezw-card-title" dir="auto">{top.title}</span><span className="ezw-card-sub">{ezT('module.articles')}</span></span>
+        </button>
+      ) : (
+        <button type="button" className="ezw-card ezw-art is-arts" onClick={v.onOpenArticles}>
+          <span className="ezw-art-ic"><EzwIcon n="pen" size={22} /></span>
+          <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.articles')}</span><span className="ezw-card-sub">{ezT('module.articles.sub')}</span></span>
+          {fresh('articles') ? <span className="ezw-tag is-new">{ezT('ezw.lib.fresh')}</span> : null}
+        </button>
+      )}
       {showWomen ? (
         <button type="button" className="ezw-card ezw-art is-women" onClick={v.onOpenWomen}>
           <span className="ezw-art-ic"><EzwIcon n="flower" size={22} /></span>
           <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.women')}</span><span className="ezw-card-sub">{ezT('module.women.sub')}</span></span>
+          {fresh('women') ? <span className="ezw-tag is-new">{ezT('ezw.lib.fresh')}</span> : null}
         </button>
       ) : null}
     </div>
   );
+}
+// the newest piece of «مقالات عزك»: the section's own list (asked once per session; its kept copy if the list cannot be read)
+let EZW_ART_TOP = null;
+function ezwArtTop() {
+  if (EZW_ART_TOP) return EZW_ART_TOP;
+  const newest = (rows) => (rows || []).filter((r) => r && r.title).slice()
+    .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))[0] || null;
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 15000);
+  const p = ezikArticlesFetchList('articles', c.signal).then((o) => (o.ok ? newest(o.rows) : newest(ezikArtCacheRead('articles'))))
+    .catch(() => newest(ezikArtCacheRead('articles'))).finally(() => clearTimeout(t));
+  EZW_ART_TOP = p;
+  p.then((x) => { if (!x && EZW_ART_TOP === p) EZW_ART_TOP = null; });
+  return p;
 }
 
 // ---- the sheet (order 4.3: r26 with a handle, the page dimmed behind it) ----
@@ -23561,22 +23619,197 @@ function ezwFatwaScholars() {
     return shape(list);
   }).catch(() => []).finally(() => clearTimeout(t));
 }
-// A scholar's page: his fatwas (the fatwa section, opened on his shelf). Only tabs with a source are drawn; no
-// biography is written anywhere.
+// A scholar's page (order 3.5, frames 35 and 36): his name as the fatwa source writes it, and three tabs, each filled by
+// a search the app already has, by his name -- «كتبه» the library page's own author search (asked through its bridge,
+// so the catalogue host stays named in library.html alone), «دروسه» the lessons section's own browse, «فتاواه» the
+// fatwa section opened on his shelf. A tab whose search finds nothing is not drawn; no biography is written anywhere.
 let EZW_FATWA_SCHOLAR = '';
 function ezwTakeFatwaScholar() { const v = EZW_FATWA_SCHOLAR; EZW_FATWA_SCHOLAR = ''; return EZ_WORLDS ? v : ''; }
-function EzwScholarPage({ sc, onClose, favPk }) {
+// the fatwa source's full rows (the full name and the shelves), asked once per session
+let EZW_SCHOLARS_FULL = null;
+function ezwScholarsFull() {
+  if (EZW_SCHOLARS_FULL) return EZW_SCHOLARS_FULL;
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 20000);
+  const p = ezikFatwaFetch('/api/v1/scholars', c.signal).then((payload) => (Array.isArray(payload && payload.scholars) ? payload.scholars : []))
+    .catch(() => []).finally(() => clearTimeout(t));
+  EZW_SCHOLARS_FULL = p;
+  p.then((list) => { if (!list.length && EZW_SCHOLARS_FULL === p) EZW_SCHOLARS_FULL = null; });
+  return p;
+}
+// One person, two spellings: marks, tatweel and the hamza seats fold, «الشيخ» and a «— ...» tail drop, «عبد X» joins;
+// then the first and last words must agree (a one-word name: the last). «ابن الخباز» is not «ابن باز», and «عبدالله
+// بن صالح الفوزان» is not «صالح بن فوزان الفوزان».
+function ezwNameWords(s) {
+  let t = String(s || '').replace(/[ً-ٰٟـ]/g, '').replace(/[آأإٱ]/g, 'ا')
+    .replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  t = t.split(/\s+[—–-]\s+|—/)[0];
+  t = t.replace(/^\s*الشيخ\s+/, '').replace(/عبد\s+/g, 'عبد');
+  return t.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+}
+function ezwSameName(a, b) {
+  const x = ezwNameWords(a), y = ezwNameWords(b);
+  if (!x.length || !y.length) return false;
+  if (x.length === 1 || y.length === 1) return x[x.length - 1] === y[y.length - 1];
+  return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
+}
+function ezwIsHim(sc, full, other) { return ezwSameName(sc.short, other) || !!(full && full.name && ezwSameName(full.name, other)); }
+// «كتبه»: library.html's own author search, in a hidden frame of this origin (?ezw_bridge=1); the name goes by
+// postMessage, never in a URL, and the answer comes back from that frame only
+let EZW_LIB_BRIDGE = null;
+function ezwLibAuthors(q) {
+  if (!EZ_WORLDS) return Promise.resolve({ ok: false, results: [] });
+  if (!EZW_LIB_BRIDGE) {
+    const waiting = {};
+    let seq = 0;
+    const frame = document.createElement('iframe');
+    const ready = new Promise((resolve) => {
+      window.addEventListener('message', (e) => {
+        if (e.origin !== window.location.origin || e.source !== frame.contentWindow || !e.data) return;
+        if (e.data.ezw === 'bridge-ready') resolve(true);
+        else if (e.data.ezw === 'author-answer' && waiting[e.data.id]) { const f = waiting[e.data.id]; delete waiting[e.data.id]; f(e.data); }
+      });
+      setTimeout(() => resolve(false), 12000);
+    });
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.cssText = 'position:fixed;left:-20px;top:-20px;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+    frame.src = '/library.html?ezw_bridge=1';
+    document.body.appendChild(frame);
+    const ask = (text) => ready.then((ok) => {
+      if (!ok) { if (EZW_LIB_BRIDGE === ask) { EZW_LIB_BRIDGE = null; try { frame.remove(); } catch (e) {} } return { ok: false, results: [] }; }
+      return new Promise((res) => {
+        const id = ++seq;
+        waiting[id] = res;
+        setTimeout(() => { if (waiting[id]) { delete waiting[id]; res({ ok: false, results: [] }); } }, 12000);
+        try { frame.contentWindow.postMessage({ ezw: 'author-ask', id: id, q: text }, window.location.origin); } catch (e) { delete waiting[id]; res({ ok: false, results: [] }); }
+      });
+    });
+    EZW_LIB_BRIDGE = ask;
+  }
+  return EZW_LIB_BRIDGE(q);
+}
+function ezwBooksOf(sc, full) {
+  const pick = (r) => {
+    const out = [], seen = {};
+    for (const g of (r && r.ok && Array.isArray(r.results) ? r.results : [])) {
+      if (!g || !ezwIsHim(sc, full, g.author)) continue;
+      for (const b of (Array.isArray(g.books) ? g.books : [])) {
+        if (b && b.book_id != null && b.title && !seen[b.book_id]) { seen[b.book_id] = 1; out.push({ id: String(b.book_id), title: String(b.title) }); }
+      }
+    }
+    return out;
+  };
+  const second = full && full.name ? ezwNameWords(full.name).join(' ') : '';
+  return ezwLibAuthors(sc.short).then((r) => {
+    const a = pick(r);
+    return a.length || !second || second === sc.short ? a : ezwLibAuthors(second).then(pick);
+  }).catch(() => []);
+}
+// «دروسه»: the lessons section's own browse -- its list of sheikhs, then his series (the first page)
+let EZW_LSN_SHEIKHS = null;
+function ezwLessonsOf(sc, full) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 15000);
+  if (!EZW_LSN_SHEIKHS) {
+    const p = ezikBrowseFetch(ezikBrowseRequest(EZIK_BROWSE_SCHOLARS, '', '', 1), c.signal)
+      .then((o) => (o.ok ? ezikBrowseScholarRows((o.payload || {}).rows) : []));
+    EZW_LSN_SHEIKHS = p;
+    p.then((rows) => { if (!rows.length && EZW_LSN_SHEIKHS === p) EZW_LSN_SHEIKHS = null; });
+  }
+  return EZW_LSN_SHEIKHS.then((rows) => {
+    const hit = rows.filter((r) => ezwIsHim(sc, full, r.scholar))[0];
+    if (!hit) return null;
+    return ezikBrowseFetch(ezikBrowseRequest(EZIK_BROWSE_SERIES, hit.scholar, '', 1), c.signal).then((o) => {
+      const list = o.ok ? ezikBrowseSeriesRows((o.payload || {}).rows) : [];
+      return list.length ? { sheikh: hit.scholar, count: hit.count, rows: ez110FixLit() ? ez110SeriesInOrder(list) : list } : null;
+    });
+  }).catch(() => null).finally(() => clearTimeout(t));
+}
+// the lessons section opened at a sheikh's shelf or one of his series: the browse pane's three first states, read once
+// (as useState initialisers, in this order); with the switch off each answers the pane's own start
+let EZW_LESSONS_AT = null;
+function ezwLessonsLevel() { return (EZ_WORLDS && EZW_LESSONS_AT && EZW_LESSONS_AT.level) || EZIK_BROWSE_SCHOLARS; }
+function ezwLessonsScholar() { return (EZ_WORLDS && EZW_LESSONS_AT && EZW_LESSONS_AT.scholar) || ''; }
+function ezwLessonsSeries() { const v = (EZ_WORLDS && EZW_LESSONS_AT && EZW_LESSONS_AT.series) || ''; EZW_LESSONS_AT = null; return v; }
+// the ladder's back, in the pane's head: one rung, by the pane's own step
+function EzwLsUp({ onUp }) {
+  return <button type="button" className="ezw-lsup" onClick={onUp} aria-label={ezT('common.back')}><EzwIcon n="back" size={18} /></button>;
+}
+function EzwFatwaOf({ id, favPk }) {
+  useState(() => { EZW_FATWA_SCHOLAR = id; return true; });   // read by the fatwa section's first render, just below
+  return <FatwaScreen onBack={null} favPk={favPk} />;
+}
+function EzwScholarPage({ sc, onClose, favPk, onLessons }) {
   useEzLang();
-  EZW_FATWA_SCHOLAR = sc.id;
+  const [full, setFull] = useState(undefined);
+  const [books, setBooks] = useState(undefined);
+  const [lessons, setLessons] = useState(undefined);
+  const [pick, setPick] = useState('');
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), 6000); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    let alive = true;
+    ezwScholarsFull().then((list) => {
+      const f = list.filter((x) => x && String(x.id) === sc.id)[0] || null;
+      if (!alive) return;
+      setFull(f);
+      ezwBooksOf(sc, f).then((b) => { if (alive) setBooks(b); });
+      ezwLessonsOf(sc, f).then((l) => { if (alive) setLessons(l); });
+    });
+    return () => { alive = false; };
+  }, [sc.id]);
+  // his shelves as the source counts them; unknown (the source did not answer) leaves the tab to the section itself
+  const shelves = full && Array.isArray(full.collections) ? full.collections.reduce((n, c) => n + (Number(c && c.records) || 0), 0) : null;
+  const has = { books: Array.isArray(books) && books.length > 0, lessons: !!lessons, fatwa: shelves !== 0 };
+  const settled = (books !== undefined && lessons !== undefined) || late;
+  const avail = ['books', 'lessons', 'fatwa'].filter((t) => has[t]);
+  const tab = pick && avail.indexOf(pick) !== -1 ? pick : (settled ? (avail[0] || '') : '');
+  useEffect(() => { if (!pick && tab) setPick(tab); }, [tab]);
+  const openBook = (id) => { ez110NoteReturn('home'); ezwNoteWorldBack('lib'); window.location.href = '/library.html#/book/' + encodeURIComponent(id); };
+  const lsnCount = (n) => (ez110FixLit() ? ez110CountLessons(n) : ezT('lessons.countLessons', { n: ezikBrowseNum(n) }));
   return (
     <div className="ezw-scholar">
-      <header className="ezw-schead">
-        <button type="button" className="ezw-softbtn" onClick={onClose} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+      <header className="ezw-schero">
+        <button type="button" className="ezw-glassbtn ezw-schero-back" onClick={onClose} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
         <span className="ezw-medal-c is-big" dir="rtl" aria-hidden="true">{sc.short}</span>
-        <h1 dir="rtl">{sc.short}</h1>
+        <h1 dir="rtl">{(full && full.name) || sc.short}</h1>
       </header>
-      <div className="ezw-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" className="ezw-tabbtn is-on">{ezT('ezw.lib.his.fatwa')}</button></div>
-      <div className="ezw-embed"><FatwaScreen onBack={null} favPk={favPk} /></div>
+      {avail.length > 1 || (avail.length === 1 && settled) ? (
+        <div className="ezw-seg is-wide ezw-scseg" role="tablist" aria-label={(full && full.name) || sc.short}>
+          {avail.map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t ? 'true' : 'false'} className={'ezw-seg-b' + (tab === t ? ' is-on' : '')}
+              onClick={() => setPick(t)} data-ezw-hertab={t}>{ezT('ezw.lib.his.' + t)}</button>
+          ))}
+        </div>
+      ) : null}
+      {!tab && !settled ? <div className="ezw-scwait" role="status" aria-live="polite"><span className="ezw-dot" /><span className="ezw-dot" /><span className="ezw-dot" /></div> : null}
+      {tab === 'books' ? (
+        <div className="ezw-sclist">
+          {books.map((b) => (
+            <button key={b.id} type="button" className="ezw-card ezw-bkrow" onClick={() => openBook(b.id)}>
+              <span className="ezw-bkrow-sp" aria-hidden="true" />
+              <span className="ezw-bkrow-t" dir="auto">{b.title}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'lessons' ? (
+        <div className="ezw-sclist">
+          <button type="button" className="ezw-card ezw-lsrow is-head" onClick={() => onLessons(lessons.sheikh, null)}>
+            <span className="ezw-lsrow-ic" aria-hidden="true"><EzwIcon n="headph" size={20} /></span>
+            <span className="ezw-lsrow-txt"><span className="ezw-card-title" dir="auto">{lessons.sheikh}</span><span className="ezw-card-sub">{lsnCount(lessons.count)}</span></span>
+            <EzwIcon n="chev" size={18} />
+          </button>
+          {lessons.rows.map((r, i) => (
+            <button key={r.series + '|' + i} type="button" className="ezw-card ezw-lsrow" onClick={() => onLessons(lessons.sheikh, r.series)}>
+              <span className="ezw-lsrow-txt"><span className="ezw-card-title" dir="auto">{r.misc ? ezT('lessons.miscSeries') : r.series}</span><span className="ezw-card-sub">{lsnCount(r.count)}</span></span>
+              <EzwIcon n="chev" size={18} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'fatwa' ? <div className="ezw-embed is-fatwa"><EzwFatwaOf id={sc.id} favPk={favPk} /></div> : null}
     </div>
   );
 }

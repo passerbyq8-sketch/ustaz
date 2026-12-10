@@ -124,10 +124,12 @@ function bBack(src) {
 function bBarPlaces(src) { return (src.match(/<EzwBar /g) || []).length === 2; }
 // the switch-safe functions a line outside the block may call without reading EZ_WORLDS on the same line
 // EzwFbShell (addendum 2, frame 42) returns the base EzShell itself when the switch is off.
-const SAFE = ['ezwTakeFatwaScholar', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootEntryNeeded', 'EzwFbShell'];
+const SAFE = ['ezwTakeFatwaScholar', 'ezwLessonsLevel', 'ezwLessonsScholar', 'ezwLessonsSeries', 'ezwTakeAdhkarDoor', 'ezwTourLast', 'ezwHostScreen', 'ezwHost', 'ezwPrayerStartSet', 'ezwHead', 'ezwTakePrayerStart', 'ezwBackOpener', 'ezwRootEntryNeeded', 'EzwFbShell'];
 // 19 seams of parts 1-9, four of addendum 2 (the adhkar reader, the Yahimmak lesson, the Forty's reader, the ask focus),
-// the study-time feed in the wird's own scheduler tier (3.7, frame 30), and the feedback sheet's confirmation (3.6)
-const SEAMS = 25;
+// the study-time feed in the wird's own scheduler tier (3.7, frame 30), the feedback sheet's confirmation (3.6), and the
+// library world's six (3.5, frames 35-38): the fatwa and lessons sections park their search for the hub's one field,
+// the fatwa rows (two lines) and cards (one) name their mufti, and the lessons ladder's head climbs one rung
+const SEAMS = 31;
 function bOff(src) {
   const a = src.indexOf('// ===== WORLDS START ====='), b = src.indexOf('// ===== WORLDS END =====');
   if (a === -1 || b === -1) return { ok: false, why: 'block markers' };
