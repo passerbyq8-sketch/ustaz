@@ -23035,7 +23035,7 @@ function EzZadDone({m}) {
   return <section className="ez-zad-card ez-zad-done"><h2>✓ {ezZadT('doneTitle',{prayer:ezZadPrayer(current.id)})}</h2><small>{ezZadT('ratio',{n:ezNum(m.rows.length),total:ezNum(m.rows.length)})}</small>
     {quran?<blockquote lang="ar" dir="rtl">{getVerseText(33,41)}<cite>{SURAH_NAMES[33]} {ezNum(41)}</cite></blockquote>:null}
     <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadClock(next?.start||current.end)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
-    <button type="button" className="ez-zad-action" onClick={()=>ezZadNextReminder(nextId,pref)}>{ezZadT(pref?'reminded':'remind')}</button>
+    <EzikWirdAlerts zadView={{id:'enableNext',select:nextId,enabled:pref}}/>
     <button type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
 }
 function EzZadHome({suggestions}) {
@@ -23298,15 +23298,10 @@ function ezZadReminderPrefs(record) {
   initial.offset=EZW_ZAD.reminderOffsets.includes(pref.offset)?pref.offset:15;
   return initial;
 }
-function ezZadNextReminder(id,enabled) {
-  const selected={id:'appointments',select:id};EZ_ZAD_VIEW=selected;ezZadNotify();
-  if(enabled)return;
-  const update=(notice)=>{selected.notice=notice;if(EZ_ZAD_VIEW===selected)ezZadNotify();};
-  const grant=()=>{ezZadSaveReminder({[id]:true});update(null);};
-  if(!ezikSchedBridge()){grant();return;}
-  update('asking');
-  const stop=ezikNotifyRequest(answer=>{if(answer===true)grant();else update(answer===null?'silent':'denied');});
-  if(!stop)update('silent');
+function EzZadReminderTrigger({view,authorize,said}) {
+  useEffect(()=>{const active=EZ_ZAD_VIEW;if(active?.id==='appointments' && active.select===view.select && said!==active.notice){active.notice=said;ezZadNotify();}},[said,view.select]);
+  const press=()=>{ezZadShow('appointments',{select:view.select});if(!view.enabled)authorize(()=>ezZadSaveReminder({[view.select]:true}));};
+  return <button type="button" className="ez-zad-action" onClick={press}>{ezZadT(view.enabled?'reminded':'remind')}</button>;
 }
 function ezZadSaveReminder(patch) {
   const record=ezZadRead();record.reminders={...(record.reminders||{}),...patch};
@@ -23343,6 +23338,7 @@ function EzZadReminders({view,authorize,said}) {
     const replace=z.periods.find(p=>p.id!=='fajr' && p.start+prefs.offset*60000>Date.now());
     if(!d.responseInstead)d.responseInstead=replace?.id || 'friday';
     (d.done.friday || (d.done.friday={})).response=Date.now();});});};
+  if(view.id==='enableNext')return <EzZadReminderTrigger view={view} authorize={authorize} said={said}/>;
   return <EzZadPage id={view.id} title={ezZadT(resp?'response':'appointments')}><small>{ezZadT('fiveMax')}</small>
     {resp && z && <div className="ez-zad-card"><p>{ezZadT('hour',{time:ezZadClock(z.periods[3].start-3600000)})}</p><button type="button" className="ez-zad-action" onClick={chooseHour}>{ezZadT(record.days[z.day]?.responseReminder?'reminded':'remind')}</button></div>}
     <h2>{ezZadT('sample')}</h2><div className="ez-zad-audio"><strong>{ezZadT('sampleTitle')}</strong><small>{ezZadT('msg.asr')}</small></div>
