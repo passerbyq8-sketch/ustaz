@@ -3046,6 +3046,13 @@ async function f4BriefAnswersWhatWasAsked() {
   const rows = [1, 2, 3].map((i) => ({ kind: i === 3 ? 'fatwa' : 'lib_book', title: 'F4-ROW-' + i, text: 'F4 text ' + i, id: 'f4-' + i }));
   const say = async () => '{"d":{"1":1,"2":1,"3":2},"q":{"3":"same"},"o":[2,3]}';
   const judged = async (tier, env) => BW.judgeBw2({ question: 'q', rows, ask: say, env, tier });
+  const everyRowOther = async env => BW.judgeBw2({ question:'q', rows, tier:'brief', env,
+    ask:async () => '{"d":{"1":1,"2":1,"3":1},"m":{"2":"x"},"o":[1,2,3]}' });
+  assert.deepEqual((await everyRowOther({})).kept.map(r => r.id), ['f4-1','f4-3'], 'S16 restores P1A-kept rows only');
+  assert.deepEqual((await everyRowOther({BRAIND2_S16:'off'})).kept, [], 'S16 off retains the empty F4 result');
+  const protectedRow = await BW.judgeBw2({ question:'q', rows, tier:'brief', env:{},
+    ask:async () => '{"d":{"1":1,"2":1,"3":2},"q":{"3":"same"},"o":[1,2,3]}' });
+  assert.deepEqual(protectedRow.kept.map(r => r.id), ['f4-1','f4-2','f4-3'], 'An all-o vote restores its entire P1A set even when one fatwa was protected');
   const on = await judged('brief', {});
   assert.deepEqual(on.kept.map((r) => r.id), ['f4-1', 'f4-3'], 'F4: the row on another question is not kept; the same-question fatwa stays');
   assert.deepEqual(on.anotherQuestion.map((r) => r.id), ['f4-2'], 'F4: the row turned away is named');
