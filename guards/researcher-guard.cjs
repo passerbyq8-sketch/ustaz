@@ -3594,6 +3594,26 @@ function capturedSourceChecks(rule) {
   trace(rule + ' captured paragraphs, changed words, omitted words, absent pages and verse controls', true);
 }
 
+function ckNestedSource() {
+  const passage = '(مع الأذنين) أي يجب مسحهما مع الرأس في رواية، لقوله عليه السلام: «الأذنان من الرأس» وظاهر المذهب أنه لا يجب مسحهما';
+  const raw = 'نص ابن مفلح في المبدع فقال: «' + passage + '» [[1]].';
+  const proof = {matn:'الأذنان من الرأس',collector:'أبو داود'};
+  const check = (text, page, proofs, env={}) => paragraphs.checkParagraph(text, {mode:'deep', env, proofs,
+    opened:new Map([[1,{ref:1,kind:'lib_book',text:page,title:'المبدع',row:{bookTitle:'المبدع'}}]])});
+  const good = check(raw, passage, [proof]);
+  assert.ok(good.ok,good.reason);
+  assert.ok(good.text.includes('«'+passage+'» (الحديث أخرجه أبو داود)'));
+  const rendered = paragraphs.renderParagraph(good, {env:{},opened:new Map([[1,{kind:'lib_book'}]])}, new Set([1]));
+  assert.ok(rendered.includes('«'+passage+'» (الحديث أخرجه أبو داود)'));
+  assert.equal(check(raw, passage, [proof], {BRAIND2_W8:'off'}).ok, false);
+  for (const b of [raw.replace('الأذنان من الرأس','الأذنان في الرأس'),raw.replace('وظاهر','وباطن'),
+    raw.replace('«الأذنان','الأذنان'),raw.replace('«الأذنان','««الأذنان'),raw.replace('مع الرأس','')])
+    assert.equal(check(b, passage, [proof]).ok,false);
+  assert.equal(check(raw, passage.replace('«الأذنان من الرأس»','الأذنان من الرأس'), [proof]).ok,false);
+  assert.equal(check(raw, passage, []).ok,false);
+  assert.equal(check(raw.replace('عليه السلام','المصنف'), passage.replace('عليه السلام','المصنف'), [proof]).ok,false);
+}
+
 function ckIsolatedGrade() {
   const proof = { matn:'لا تبع ما ليس عندك', collector:'النسائي', grade:'صحيح', gradedBy:'صحيح الجامع' };
   const text = 'وحديثُ «لا تبع ما ليس عندك» أخرجه النسائيُّ، وهو صحيحٌ كما في «صحيح الجامع».';
@@ -3622,6 +3642,7 @@ async function main() {
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     capturedSourceChecks('W1');
+    capturedSourceChecks('W8');
     capturedSourceChecks('W7');
     capturedSourceChecks('W6');
     capturedSourceChecks('W3');
@@ -3633,6 +3654,7 @@ async function main() {
     await schoolPagesAndNarrationBindings();
     await fatwasAndNarrations();
     ckIsolatedGrade();
+    ckNestedSource();
     await mixedToolsOnWire();
     await admissionAndFailures();
     await laterFailures();
