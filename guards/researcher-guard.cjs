@@ -1946,7 +1946,7 @@ async function k4BriefLatencyAndStepWalk() {
   const withheldAnswerRow = makeBookRow(126, 'المغني لابن قدامة', 'FC-003670',
     'كفارة الظهار مرتبة: تحرير رقبة، فمن لم يجد فصيام شهرين متتابعين، فمن لم يستطع فإطعام ستين مسكينا.');
 
-  const runSibBrief = async (k4Flag) => {
+  const runSibBrief = async (k4Flag, { s19, failRetry = false, handOver = true } = {}) => {
     const frames = [];
     const resp = { armEarlyRelease() { return true; }, end() {}, write(chunk) { frames.push(JSON.parse(String(chunk).replace(/^data:\s*/u, '').trim())); return true; } };
     const wire = BW.createBw2Wire(resp);
@@ -1968,22 +1968,24 @@ async function k4BriefLatencyAndStepWalk() {
       model: 'fixture-brief-writer', system: 'نموذج موجز', providerUrl: 'https://offline.invalid',
       maxTokens: 1024, headers: {}, libFlagValue: 'on', libToken: 'offline', lessonsToken: '',
       takhrijWired: false, cards: wireCards, wire, runtime: 'STORED_FIQH',
-      continueWhenNotCovered: true, reading,
+      continueWhenNotCovered: handOver, reading,
       pregather: {
         question: sibQ, runtime: 'STORED_FIQH', gathered: Promise.resolve(gathered), preTakhrij: null,
         events: [], startedAt: Date.now(), key: BW.bw2GatherKey(sibQ, reading.parts),
         cancel() {}, cancelGather() {}, cancelTakhrij() {},
       },
       // OP5: K4's own walk is proven with the slice of K4B off (with K4B on the answering row is given in the first slice: k4bBriefSliceDistinctSources)
-      env: { BRAIND2_K4: k4Flag, BRAIND2_K4B: 'off' },
+      env: { BRAIND2_K4: k4Flag, BRAIND2_K4B: 'off', BRAIND2_S19: s19 },
       deps: {
         now: Date.now, fetchImpl: noNetwork,
+        runTool: async () => ({ text: '', added: [], calls: 0 }),
         ask: async () => JSON.stringify({ d: { 1: 1, 2: 1, 3: 1, 4: 1 } }),
         callWriter: async (c) => {
           writerCallsSeen++;
           if (writerCallsSeen === 1) {
             c.onText('@@EZIK_NOT_COVERED@@');
           } else {
+            if (failRetry) throw Object.assign(Error('offline refusal'), {status: 529, providerType: 'overloaded_error'});
             const msgText = JSON.stringify(c.body.messages);
             const m = /\[\[(\d+)\]\]\s+الكتاب:\s+المغني/u.exec(msgText);
             const ref = m ? m[1] : '4';
@@ -2004,6 +2006,22 @@ async function k4BriefLatencyAndStepWalk() {
   const sibOff = await runSibBrief('off');
   assert.equal(sibOff.writerCallsSeen, 1, 'BRAIND2_K4=off stops after first @@EZIK_NOT_COVERED@@');
   assert.equal(sibOff.out.telemetry.continued, 'marker', 'BRAIND2_K4=off hands over to legacy non-streaming loop');
+
+  const provider = await load('provider-call.js');
+  for (const handOver of [true, false]) {
+    const preserved = await runSibBrief('on', { failRetry: true, handOver });
+    const prior = await runSibBrief('on', { failRetry: true, handOver, s19: 'off' });
+    assert.equal(preserved.writerCallsSeen, 2);
+    assert.equal(preserved.out.telemetry.markerSeen, true);
+    assert.equal(preserved.out.telemetry.writerOutcome, 'ok');
+    if (handOver) {
+      assert.equal(preserved.out.telemetry.continued, 'marker');
+      assert.equal(prior.out.telemetry.continued, 'none_released');
+    } else {
+      assert.equal(preserved.sent, BW.BW2_NOT_COVERED);
+      assert.equal(prior.sent, provider.PROVIDER_LOST_TEXT);
+    }
+  }
 
   trace('K4 brief latency: zero-cost J4 topCircleFatwas on non-what/how questions and in-turn streaming withheld-rows step walk (on/off)', true);
 }
