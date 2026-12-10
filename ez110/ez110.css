@@ -2550,7 +2550,7 @@ html[data-ez-zad] .ez-zad-next {background:#19396c;border-radius:12px;}
 html[data-ez-zad] .ez-zad-day .ezw-daysky .ezw-loc {color:#fff;background:#244471;border-radius:16px;}
 
 html[data-ez-zad] .ez-zad-day .ezw-daysky {position:relative;isolation:isolate;overflow:hidden;}
-html[data-ez-zad] .ez-zad-day .ez-zad-sky {z-index:-1;}
+html[data-ez-zad] .ez-zad-day .ez-zad-sky {position:absolute;inset:0;z-index:-1;}
 html[data-ez-zad] .ez-zad-day .ezw-daysky-mid {background:#244471;border-radius:16px;}
 html[data-ez-zad] .ez-zad-lamp b {border-radius:12px;padding:0 5px;color:#fff;background:#1c2f53;}
 html[data-ez-zad] .ez-zad-lamp.is-next span {inset-block-end:auto;inset-block-start:calc(100% + 1px);max-inline-size:138px;line-height:1.2;}
