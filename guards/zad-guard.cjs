@@ -362,9 +362,45 @@ async function main() {
     assert.equal(state(matn,{}),'later');
     const shared = texts.filter(text=>text.matn_book_id==='FC-002632');
     assert.deepEqual(shared.map(text=>[text.t,text.heading_seq]),[['T01',6],['T02',40],['T20',26]]);
+    const audio=JSON.parse(fs.readFileSync(path.join(root,'path-data/recordings.json'),'utf8')).series;
+    const expected=['T01','T02','T03','T11','T13','T17','T20','T21','T27'];
+    assert.deepEqual(Object.keys(audio).sort(),expected);
+    let files=0,bytes=0;
+    for(const t of expected){
+      const series=audio[t];
+      assert(series.scholar && series.title && series.lessons.length);
+      for(const [i,lesson] of series.lessons.entries()){
+        assert.equal(lesson.n,i+1);
+        assert(lesson.seconds>0 && Number.isSafeInteger(lesson.bytes) && lesson.bytes>0 && lesson.original);
+        const url=new URL(lesson.url);
+        assert.equal(url.origin,'https://lib.ezik.app');
+        const number=String(i+1).padStart(3,'0');
+        assert.equal(url.pathname,'/audio/path/'+t+'/'+number+path.extname(lesson.original).toLowerCase());
+        assert(!url.search && !url.hash);
+        files++;bytes+=lesson.bytes;
+      }
+    }
+    assert.equal(files,77);assert.equal(bytes,2116252387);
+    const profile={matn:{T08:{exam:true}}};
+    const save=vm.runInNewContext('('+top.get('ezZadSaveRecording')+')',{ezZadWriteProfile:fn=>fn(profile)});
+    save('T01',1,12,true);save('T11',2,150);save('T01',3,78);save('T11',1,NaN);
+    assert.deepEqual(js(profile),{matn:{T08:{exam:true},T01:{recording:{n:3,time:78},heard:{1:true}},T11:{recording:{n:2,time:150}}}});
     const page = top.get('EzZadMatn');
     assert.deepEqual([...page.matchAll(/\{key:'(\w+)',active:/g)].map(match=>match[1]),['matn','writtenStep','audioStep','exam']);
     assert(!/ezZadMatnMark|ezZadWriteProfile|EzZadCertificate/.test(page),'opening study steps grants no progress');
+  });
+  await test('recorded commentary streams bypass the offline cache', () => {
+    const events = {};
+    const self = {location:new URL('https://preview.example/'),addEventListener:(event,handle)=>{events[event]=handle;}};
+    vm.runInNewContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),{self,URL,Request,Response,Headers});
+    const manifest = JSON.parse(fs.readFileSync(path.join(root,'path-data/recordings.json'),'utf8'));
+    for (const series of Object.values(manifest.series)) {
+      for (const headers of [{},{Range:'bytes=65536-69631'}]) {
+        const request = new Request(series.lessons[0].url,{headers});
+        events.fetch({request,respondWith(){assert.fail('worker handled streaming audio');},
+          waitUntil(){assert.fail('worker scheduled a media cache write');}});
+      }
+    }
   });
   await test('native streak labels hidden together only in active Zad', checkVisibleStreaks);
   await test('star grades for every subset of the offered rows', () => checkStars(sandbox().env.ezZadStar));

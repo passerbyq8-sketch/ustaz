@@ -22936,6 +22936,7 @@ function ezZadLoad(kind) {
     quran: () => loadQuran(),
     forty: () => loadArbaeen(),
     sharh: () => loadArbaeenSharh(),
+    recordings: async()=>{const r=await fetch('/path-data/recordings.json');if(!r.ok)throw Error('Recordings');return r.json();},
     mutun: async()=>{const r=await fetch('/path-mutun-fill-1.json');if(!r.ok)throw Error('Mutun');return r.json();},
     dimaBook: async () => { const r=await fetch('/dima/dima-v1.json'); if (!r.ok) throw Error('Dima'); return r.json(); },
   };
@@ -23165,22 +23166,60 @@ function EzZadPearls({m,id}) {
   </div>{!salawat && parts?.phrases.length===3 && <div className="ez-zad-triples">{parts.phrases.map((p,i)=><div key={i}><b dir="rtl">{p}</b><small>{ezZadT('ratio',{n:ezNum(Math.max(0,Math.min(33,val-33*i))),total:ezNum(33)})}</small></div>)}</div>}
     <footer className="ez-zad-foot"><small>{dhikr?.category} · {ezZadT('hisn')}</small><button type="button" disabled={!val} onClick={()=>inc(-1)}>{ezZadT('undo')}</button></footer></EzZadPage>;
 }
-function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume}) {
+function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
   const audio=useRef(null),[playing,setPlaying]=useState(false),[t,time]=useState(0),[failed,bad]=useState(false);
+  const [duration,setDuration]=useState(0);
+  const saveTime=useRef(0),lastSave=useRef(0),heardMark=useRef(false);
   useEffect(()=>()=>{ezwPathAudio(playing?-1:0);},[playing]);
-  const saveTime=useRef(0);
   useEffect(()=>()=>{if(lesson && saveTime.current>0)ezZadWriteProfile(r=>{r.audio={n:lesson.n,title:clip.title,src:clip.src,time:saveTime.current};});},[clip.src,lesson?.n]);
+  const canResume=resume?.src===clip.src && resume.time>0 && (!recording || resume.time<(duration || clip.duration)-1);
+  const remember=(value,heard=false)=>{
+    if(recording && Number.isFinite(value) && value>=0){
+      lastSave.current=Date.now();
+      const el=audio.current;
+      const completed=el?.ended || (Number.isFinite(el?.duration) && value>=el.duration-.25);
+      ezZadSaveRecording(recording.t,recording.n,completed?0:value,heard);
+    }
+  };
+  useEffect(()=>{
+    if(!recording)return;
+    const element=audio.current;
+    const save=()=>{if(element && element.readyState>=1 && !element.error)remember(element.currentTime);};
+    window.addEventListener('pagehide',save);
+    return ()=>{window.removeEventListener('pagehide',save);save();};
+  },[recording?.t,recording?.n]);
   const progress=e=>{
     const el=e.currentTarget;time(el.currentTime);saveTime.current=el.currentTime;
-    const duration=el.duration;
-    if(!(duration>0) || !Number.isFinite(duration))return;
+    const length=el.duration;
+    if(!(length>0) || !Number.isFinite(length))return;
     let heard=0;for(let i=0;i<el.played.length;i++)heard+=el.played.end(i)-el.played.start(i);
-    onProgress?.(Math.min(1,heard/duration));
-    if(clip.kind==='episode' && heard/duration>=.9)onReady?.();
+    const fraction=Math.min(1,heard/length);
+    onProgress?.(fraction);
+    if(clip.kind==='episode' && fraction>=.9)onReady?.();
+    if(recording){
+      if(!heardMark.current && fraction>=.9){heardMark.current=true;remember(el.currentTime,true);}
+      else if(!el.paused && Date.now()-lastSave.current>=5000)remember(el.currentTime);
+    }
   };
-  return <div className="ez-zad-audio"><div><button type="button" aria-label={ezT(playing?'mem86.pause':'yahimmak.audio.play')+' · '+clip.title} disabled={failed} onClick={()=>{if(playing)audio.current.pause();else audio.current.play().catch(()=>bad(true));}}><EzwIcon n={playing?'pause':'play'} size={22}/></button><span><strong dir="auto">{clip.title}</strong><small dir="auto">{credit?.text}</small></span></div>
-    <audio ref={audio} onLoadedMetadata={e=>{if(resume?.src===clip.src && resume.time>0)e.currentTarget.currentTime=Math.min(e.currentTarget.duration,resume.time);}} src={ezikFatwaPublicUrl(clip.src)} preload="none" onPlaying={()=>{if(!playing)ezwPathAudio(1);setPlaying(true);}} onPause={()=>setPlaying(false)} onTimeUpdate={progress} onError={()=>bad(true)} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
-    <progress value={t} max={audio.current?.duration||1}/><bdi>{ezwClock(t)} / {ezNum(clip.duration)}</bdi>
+  const play=()=>audio.current?.play().catch(()=>bad(true));
+  return <div className="ez-zad-audio"><div><button type="button" data-zad-audio-resume={recording && canResume?'':undefined}
+    aria-label={ezT(playing?'mem86.pause':recording && canResume?'yahimmak.resume':'yahimmak.audio.play')+' · '+clip.title}
+    disabled={failed} onClick={()=>{if(playing)audio.current.pause();else play();}}><EzwIcon n={playing?'pause':'play'} size={22}/>
+    {recording && !playing && canResume && <span>{ezT('yahimmak.resume')}</span>}</button>
+    <span><strong dir="auto">{clip.title}</strong><small dir="auto">{credit?.text}</small></span></div>
+    <audio ref={audio} autoPlay={!!recording?.auto} onLoadedMetadata={e=>{
+      const el=e.currentTarget;
+      if(Number.isFinite(el.duration))setDuration(el.duration);
+      if(canResume && (!recording || resume.time<el.duration-1))el.currentTime=Math.min(el.duration,resume.time);
+    }} src={ezikFatwaPublicUrl(clip.src)} preload="none" onPlaying={()=>{if(!playing)ezwPathAudio(1);setPlaying(true);}}
+      onPause={e=>{setPlaying(false);if(recording && e.currentTarget.readyState>=1)remember(e.currentTarget.currentTime);}}
+      onSeeked={e=>{if(recording)remember(e.currentTarget.currentTime);}}
+      onTimeUpdate={progress} onError={()=>bad(true)} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
+    {recording?<input type="range" aria-label={ezT('arbaeen.audioAria')} min="0" max={duration || clip.duration} step="1"
+      disabled={!duration} value={t || (!duration && canResume && resume.time) || 0} onChange={e=>{audio.current.currentTime=Number(e.target.value);time(Number(e.target.value));}}/>
+      :<progress value={t} max={audio.current?.duration||1}/>}
+    <bdi>{ezwClock(t || (recording && !duration && canResume && resume.time) || 0)} / {recording?ezwClock(duration||clip.duration):ezNum(clip.duration)}</bdi>
+    {recording && failed && <p role="alert">{ezT('lessons.browseError')}</p>}
     {failed && ezikFatwaPublicUrl(clip.page_url)?<a href={ezikFatwaPublicUrl(clip.page_url)} target="_blank" rel="noopener noreferrer">{ezT('yahimmak.audio.page')}</a>:null}</div>;
 }
 function EzZadLesson({P,L,m,view}) {
@@ -23228,11 +23267,16 @@ function EzZadQuestion({m}) {
     <button type="button" onClick={()=>ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
 }
 function EzZadDetail({view}) {
-  const m=useZadAppointment(view.period),data=useZadSources(['method','elective','matn','localMatn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
+  const m=useZadAppointment(view.period),data=useZadSources(view.id==='recordedMatn'?['mutun','recordings']:['method','elective','matn','localMatn','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
   if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
   if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun}/>;
+  if(view.id==='recordedMatn' && data.mutun){
+    const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
+    const series=data.recordings?.series?.[view.key];
+    if(item && series?.lessons.length)return <EzZadRecordings key={item.t} item={item} series={series}/>;
+  }
   if(view.id==='localMatn' && data.mutun){
     const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
     const book=item && data.mutun.books[item.matn_book_id];
@@ -23522,6 +23566,40 @@ function EzZadStudy({id,doc}) {
       <p data-zad-map-counts="">{ezZadT('mapCounts',{n:ezNum(shelf.length),w:ezNum(written)})}</p><small>{ezZadT('proposal')}</small></>}
   </EzZadPage>;
 }
+function ezZadSaveRecording(t,n,time,heard=false) {
+  if(!Number.isFinite(time) || time<0)return;
+  ezZadWriteProfile(profile=>{
+    const shelf=profile.matn || (profile.matn={}), item=shelf[t] || (shelf[t]={});
+    item.recording={n,time};
+    if(heard)(item.heard || (item.heard={}))[n]=true;
+  });
+}
+function EzZadRecordings({item,series}) {
+  const profile=ezZadRead().matn?.[item.t] || {}, saved=profile.recording;
+  const initial=series.lessons.find(lesson=>lesson.n===saved?.n) || series.lessons[0];
+  const [choice,choose]=useState({n:initial.n,start:false,serial:0});
+  const lesson=series.lessons.find(row=>row.n===choice.n);
+  const lessonTitle=row=>row.title || ezT('yahimmak.lessonOrd',{ord:ezNum(row.n)});
+  const totalSeconds=series.lessons.reduce((sum,row)=>sum+row.seconds,0);
+  const hours=new Intl.NumberFormat((ezLangEntry(EZ_LANG)||{}).locale || EZ_LANG,
+    {style:'unit',unit:'hour',unitDisplay:'long',maximumFractionDigits:1,
+    numberingSystem:{'arab-indic':'arab','arab-ext':'arabext',beng:'beng'}[(ezLangEntry(EZ_LANG)||{}).digits] || 'latn'}).format(totalSeconds/3600);
+  const credit={text:series.scholar};
+  return <EzZadPage id="recordedMatn" title={item.ar} sheet close={()=>ezZadShow('matn',{key:item.t})}>
+    <div data-zad-recordings={item.t} className="ez-zad-recordings">
+      <h2 dir="rtl" lang="ar">{series.title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
+      <p>{ezT('lessons.countLessons',{n:ezNum(series.lessons.length)})} · {hours}</p>
+      <EzZadAudio key={choice.serial} clip={{src:lesson.url,title:lessonTitle(lesson),duration:lesson.seconds}} credit={credit}
+        recording={{t:item.t,n:lesson.n,auto:choice.start}} resume={saved?.n===lesson.n?{time:saved.time,src:lesson.url}:null}/>
+      <ol>{series.lessons.map(row=><li key={row.n}><button type="button" data-zad-lesson={row.n} aria-current={row.n===choice.n?'true':undefined}
+        onClick={()=>choose(last=>({n:row.n,start:true,serial:last.serial+1}))}>
+        <bdi>{ezNum(row.n)}</bdi><span dir="auto">{lessonTitle(row)}</span><bdi>{ezwClock(row.seconds)}</bdi>
+        {profile.heard?.[row.n] && <span aria-label={ezT('yahimmak.doneMark')}>✓</span>}
+      </button></li>)}</ol>
+    </div>
+  </EzZadPage>;
+}
+
 function EzZadLocalMatn({item,book}) {
   const [data,setData]=useState(null),[failed,setFailed]=useState(false);
   const [index,setIndex]=useState(0),[attempt,retry]=useState(0);
@@ -23574,10 +23652,11 @@ function ezZadBookPosition(id){
 }
 function EzZadMatn({doc,view}) {
   const item=doc.sciences.flatMap(sc=>sc.texts).find(x=>x.t===view.key);
-  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:[]);
+  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:['recordings']);
   if(!item)return null;
   const matn=doc.books[item.matn_book_id],written=doc.books[item.sharh_book_id];
-  const recording=forty && Object.values(source.sharh?.items || {}).some(entry=>entry.audio?.url) && source.sharh.audio_credit;
+  const series=source.recordings?.series?.[item.t];
+  const recording=series?.lessons.length?series.scholar:forty && Object.values(source.sharh?.items || {}).some(entry=>entry.audio?.url) && source.sharh.audio_credit;
   const hadiths=forty?ezwArbaeenList(source.forty):[];
   const openBook=(id,seq)=>{
     ezwNoteWorldBack('path');ez110NoteReturn('home');
@@ -23586,7 +23665,7 @@ function EzZadMatn({doc,view}) {
   const steps=[
     {key:'matn',active:!!matn,open:()=>matn.asset?ezZadShow('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
     {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
-    {key:'audioStep',active:!!recording,open:()=>ezZadNative('arbaeen',{sharh:true})},
+    {key:'audioStep',active:!!recording,open:()=>series?.lessons.length?ezZadShow('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
     {key:'exam',active:false}
   ];
   const pos=ezZadBookPosition(item.matn_book_id);
