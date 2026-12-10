@@ -3542,6 +3542,7 @@ async function main() {
       load('researcher/tools.js'),load('researcher/paragraphs.js'),load('full-fatwa.js'),load('braind-b2.js')]);
     wireCards={buildBookTag:api.buildBookTag,buildSourceTag:api.buildSourceTag,encyclopediaCards:true,max:3};
     capturedSourceChecks('W1');
+    capturedSourceChecks('W2');
     await sourceBoundaries();
     await e1SourcesUnderSection();
     await e2ListsAndExcerpts();
