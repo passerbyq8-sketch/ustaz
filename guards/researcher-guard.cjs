@@ -3473,6 +3473,38 @@ async function h4PartThatStands() {
     && off.res.diagnostic.omitted === 1 && entry(off).outcome === 'omitted' && entry(off).kept === undefined);
 }
 
+// ORDER CC8 (2026-12-10), rule H5 (BRAIND2_H5, P2-06): A BOUND ON REPAIRS. MEASURED (D\RESEARCHER-evidence\cc8\m-classes.md section 9):
+// repair + seam calls of one turn on the 29 replays at the base run 4 to 21; 24 of 29 make 14 or fewer, none makes 15, 5 make 16 to
+// 21. The budget stands on the empty step: 15. A call is taken from the budget before it is made; when it is spent the call is not
+// made and the paragraph takes the road of a failed repair: H4 keeps the part of it that stands, or it is removed as before.
+// STAND-INS: nine paragraphs that are one refused quotation each (two repair calls each, both returned unchanged), then one paragraph
+// that holds a sentence the check passes and a refused quotation.
+async function h5RepairBudget() {
+  const P = paragraphs;
+  assert.ok(P.ruleH5On({}) && !P.ruleH5On({ BRAIND2_H5: 'off' }) && P.CC8_H5_BUDGET === 15, 'H5 is on by default, off by BRAIND2_H5=off; the budget is the measured 15');
+  const spec = examples.deep, A = spec.pages;
+  const said = '\u0642\u0627\u0644 \u0627\u0644\u0643\u0627\u062a\u0628';
+  const quote = (k, n) => said + ': \u00ab' + spec.bad.replace(/[.]$/u, '') + ' ' + String.fromCharCode(0x0628 + k).repeat(3) + '\u00bb [[' + n + ']].';
+  const failing = Array.from({ length: 9 }, (_, k) => quote(k, 2));
+  const last = A[1].replace(/[.]$/u, '') + ' [[2]]. ' + quote(9, 3);
+  const draft = [cite(A[0], 1), ...failing, last, cite(A[2], 3)];
+  const run = async (env) => {
+    const stub = replies({ research: retrieveThenOpen, write: () => draft.join('\n\n'), repair: () => failing[0] });
+    const res = await drive({ mode: 'deep', spec, services: publicServices(spec), provider: stub.provider, extraDeps: { extraEnv: env } });
+    const n = (phase) => stub.calls.filter((c) => c.phase === phase).length;
+    return { res, repairs: n('repair'), seams: n('seam'), entry: (res.diagnostic?.checks || []).find((c) => c.index === 11) || {} };
+  };
+  const on = await run({}), off = await run({ BRAIND2_H5: 'off' }), bare = await run({ BRAIND2_H4: 'off' });
+  assert.equal(off.res.oldWrites, 0, 'H5 stand-in: the turn stands without the bound: ' + off.res.diagnostic?.fallbackReason);
+  trace('H5: a turn makes fifteen repair and seam calls and no more; the paragraph that comes after them is asked of no one and keeps the sentence of it that stands (H4), its entry saying repair_budget; with H4 off it is removed whole as a failed repair is; off, every call is made as before',
+    off.repairs === 20 && off.res.diagnostic.h5 === undefined && off.entry.outcome === 'kept_part' && off.entry.second !== 'repair_budget'
+    && on.res.oldWrites === 0 && on.repairs + on.seams === 15 && on.res.diagnostic.h5?.budget === 15 && on.res.diagnostic.h5.paragraphs >= 1
+    && on.res.diagnostic.h5.seams === off.seams - on.seams
+    && on.entry.second === 'repair_budget' && on.entry.third === 'repair_budget' && on.entry.outcome === 'kept_part' && says(on.res.text, A[1]) && !says(on.res.text, spec.bad)
+    && bare.res.oldWrites === 0 && bare.repairs + bare.seams === 15 && bare.entry.second === 'repair_budget' && bare.entry.outcome === 'omitted' && !says(bare.res.text, A[1])
+    && says(on.res.text, A[0]) && says(on.res.text, A[2]));
+}
+
 async function main() {
   const outside=globalThis.fetch, prior=process.env.VERCEL_ENV;
   let networkAttempts=0;
@@ -3520,6 +3552,7 @@ async function main() {
     await h1QuotationMark();
     await h2TypedVerse();
     await h4PartThatStands();
+    await h5RepairBudget();
     await k4cBriefSliceSameQuestion();
     for(const mode of ['deep','scholar']) {
       for(const v of ['none','foreign-reference','unproved-quotation','failed-repair']) await sibling(mode,v);
