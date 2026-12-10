@@ -226,7 +226,8 @@ function checkChatBoundary() {
     assert(node, 'App.' + name + ' missing');
     walk(node, n => {
       if (n.type === 'Identifier' || n.type === 'StringLiteral') {
-        const v = n.name || n.value || '';
+        const v = n.type === 'Identifier' ? n.name : n.value;
+        assert.equal(typeof v, 'string', 'Malformed AST value in App.' + name);
         assert(!/^(?:ezw?_?zad|zad[._]|ezik_zad)/i.test(v), 'Zad dependency in App.' + name + ': ' + v);
       }
     });

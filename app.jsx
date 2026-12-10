@@ -27665,13 +27665,13 @@ function App() {
   // So it resets AND lands on the chat. From the chat, setScreen('chat') is the screen already
   // showing, so that path is byte-for-byte the behaviour it had.
   const startChatFromMenu = () => { newChat(); setScreen('chat'); };
+  useEffect(()=>{if(!EZ_WORLDS || !EZ_ZAD)return;const fill=e=>{setInput(e.detail);setTimeout(()=>document.querySelector('.ezc-dock textarea')?.focus(),80);};window.addEventListener('ezik-zad-draft',fill);return ()=>window.removeEventListener('ezik-zad-draft',fill);},[]);
   // ITEM 108 (ORDER-108C B5): «ask Ezik» from the library page. library.html leaves the question
   // in this tab's sessionStorage (never in a URL) and navigates here; the first time the chat is
   // on screen it is taken ONCE, a fresh thread is opened and the question waits in the composer,
   // NOT sent. The screen is read into a local first: chat-history-guard takes the first
   // `if (screen === ` in the file as the first screen return, and this is an effect, not a return.
   const prefillScreen = screen;
-  useEffect(()=>{if(!EZ_WORLDS || !EZ_ZAD)return;const fill=e=>{setInput(e.detail);setTimeout(()=>document.querySelector('.ezc-dock textarea')?.focus(),80);};window.addEventListener('ezik-zad-draft',fill);return ()=>window.removeEventListener('ezik-zad-draft',fill);},[]);
   useEffect(() => {
     if (prefillScreen !== 'chat') return;
     const q = ezikTakeAskPrefill();
@@ -51889,6 +51889,7 @@ ErrorBoundary.prototype.copyDetails = function () {
   }
 };
 ErrorBoundary.prototype.render = function () {
+  if (!this.state.error && typeof EzZadHost === 'function' && EZ_WORLDS && EZ_ZAD) return React.createElement(React.Fragment, null, this.props.children, React.createElement(EzZadHost));
   if (!this.state.error) return this.props.children;
   var parts = this.errorParts();
   return React.createElement('main', {
@@ -52099,8 +52100,7 @@ try { EZ_LANG_SUBS.add(() => { setTimeout(ezDomApply, 0); }); } catch (e) {}
 migrateSavedJahraPlace();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
-if (EZ_WORLDS && EZ_ZAD) root.render(React.createElement(ErrorBoundary,null,React.createElement(App),React.createElement(EzikPrecacheNotice),React.createElement(EzZadHost)));
-else root.render(React.createElement(ErrorBoundary, null, React.createElement(App), React.createElement(EzikPrecacheNotice)));
+root.render(React.createElement(ErrorBoundary, null, React.createElement(App), React.createElement(EzikPrecacheNotice)));
 try { setTimeout(ezDomApply, 0); } catch (e) {}
 // ITEMS 24 + 58: the sync engine wakes for a signed-in reader only (a guest never calls /api/sync).
 try { setTimeout(ezikSyncBoot, 1500); } catch (e) {}
