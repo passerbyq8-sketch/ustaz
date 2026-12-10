@@ -2579,3 +2579,17 @@ html[data-ez-zad] .ez-zad-head {display:grid;grid-template-columns:minmax(0,1fr)
 html[data-ez-zad] .ez-zad-next {justify-self:start;flex-wrap:wrap;}
 html[data-ez-zad] .ez-zad-dimadoor {grid-area:1 / 2;justify-self:end;}
 html[data-ez-zad] .ez-zad-times,html[data-ez-zad] .ez-zad-strip {grid-column:1 / -1;}
+
+html[data-ez-zad] .ez-zad-legend {display:flex;flex-wrap:wrap;gap:6px 16px;margin-block:4px 12px;}
+html[data-ez-zad] .ez-zad-state {display:inline-flex;align-items:baseline;gap:.45em;font-size:.86em;}
+html[data-ez-zad] .ez-zad-state i {font:normal 1.1em/1 sans-serif;}
+html[data-ez-zad] .ez-zad-textmap {display:grid;gap:14px;width:100%;}
+html[data-ez-zad] .ez-zad-textmap section {min-width:0;padding:16px;background:#203251;border:1px solid #536584;border-radius:16px;}
+html[data-ez-zad] .ez-zad-textmap h2 {margin:0;color:#ffdfa0;}
+html[data-ez-zad] .ez-zad-textlevel {display:grid;gap:6px;margin-block-start:12px;}
+html[data-ez-zad] .ez-zad-textlevel h3 {margin:0;color:#cad7ec;font-size:1em;}
+html[data-ez-zad] [data-zad-text] {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px dashed #8492a9;border-radius:10px;text-align:start;color:#e3eaf6;background:#263956;overflow-wrap:anywhere;}
+html[data-ez-zad] button[data-zad-text][data-state="matn"] {background:#ffe5a7;color:#412f0b;border:1px solid #edc16c;}
+html[data-ez-zad] button[data-zad-text][data-state="sharh_only"] {background:#324e75;color:#fff;border:1px solid #a3c2eb;}
+html[data-ez-zad] [data-zad-step-card] strong,html[data-ez-zad] [data-zad-step-card] small {display:block;overflow-wrap:anywhere;}
+html[data-ez-zad] .ez-zad-shelf button {min-width:0;overflow-wrap:anywhere;}

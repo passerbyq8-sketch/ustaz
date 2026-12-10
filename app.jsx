@@ -2880,6 +2880,20 @@ const EZ_I18N = {
     'zad.proposal': "مقترحٌ أوّلي · بانتظار اعتماد المشرف الشرعي",
     'zad.growing': "والمكتبة تكبر…",
     'zad.matn': "المتن",
+    'zad.level.small': "الأصغر",
+    'zad.level.middle': "المتوسط",
+    'zad.level.large': "الأكبر",
+    'zad.textAvailable': "المتن موجود",
+    'zad.writtenStep': "الشرح المكتوب",
+    'zad.mapCounts': "المتون المتاحة {n} · المتون ذات الشرح المكتوب {w}",
+    'zad.science.aqidah': "العقيدة",
+    'zad.science.hadith': "الحديث",
+    'zad.science.mustalah': "مصطلح الحديث",
+    'zad.science.usul_fiqh': "أصول الفقه",
+    'zad.science.qawaid': "القواعد الفقهية",
+    'zad.science.arabic': "علوم اللغة",
+    'zad.science.fiqh': "الفقه",
+    'zad.science.tafsir': "التفسير وأصوله",
     'zad.audioStep': "الشرح المسجَّل",
     'zad.exam': "الاختبار",
     'zad.later': "يُضاف لاحقًا",
@@ -5199,6 +5213,20 @@ const EZ_I18N = {
     'zad.proposal': "Initial proposal · awaiting scholarly approval",
     'zad.growing': "The library is growing…",
     'zad.matn': "Foundational text",
+    'zad.level.small': "Small",
+    'zad.level.middle': "Middle",
+    'zad.level.large': "Large",
+    'zad.textAvailable': "Text available",
+    'zad.writtenStep': "Written commentary",
+    'zad.mapCounts': "Texts available {n} · With written commentary {w}",
+    'zad.science.aqidah': "Creed",
+    'zad.science.hadith': "Hadith",
+    'zad.science.mustalah': "Hadith terminology",
+    'zad.science.usul_fiqh': "Principles of jurisprudence",
+    'zad.science.qawaid': "Legal maxims",
+    'zad.science.arabic': "Language sciences",
+    'zad.science.fiqh': "Jurisprudence",
+    'zad.science.tafsir': "Quranic exegesis and its principles",
     'zad.audioStep': "Recorded commentary",
     'zad.exam': "Assessment",
     'zad.later': "Coming later",
@@ -23449,18 +23477,45 @@ function EzZadPlacement({P,view}) {
     {typeof choice!=='boolean'?<div className="ez-zad-options">{[true,false].map(v=><button data-zad-choice={String(v)} key={String(v)} onClick={()=>set(answers.concat(v))}>{ezZadT(String(v))}</button>)}</div>:<><h3>{ezZadT(choice===q.answer?'right':'wrong')}</h3><p dir="rtl">{choice===q.answer?q.fb_ok:q.fb_no}</p><button data-zad-advance="" onClick={advance}>{ezT('yahimmak.next')}</button></>}</>}
   </EzZadPage>;
 }
-function ezZadMatnOpen(item) { return item && (item.state==='in-library' || item.state==='in-app-section'); }
+const EZ_ZAD_TEXT_STATES = {
+  matn:['●','textAvailable'], sharh_only:['◐','commentary'], later:['○','later'], undecided:['◇','choose']
+};
+function ezZadTextState(item,books) {
+  if(item.state==='undecided')return 'undecided';
+  if(item.state==='matn' && books[item.matn_book_id])return 'matn';
+  return books[item.sharh_book_id]?'sharh_only':'later';
+}
+function EzZadTextState({state}) {
+  const [symbol,label]=EZ_ZAD_TEXT_STATES[state];
+  return <span className="ez-zad-state"><i aria-hidden="true">{symbol}</i>{ezZadT(label)}</span>;
+}
+function EzZadTextEntry({item,books,choose}) {
+  const state=ezZadTextState(item,books);
+  const content=<><b dir="rtl" lang="ar">{item.ar}</b><EzZadTextState state={state}/></>;
+  return state==='matn' || state==='sharh_only'
+    ? <button type="button" data-zad-text={item.t} data-state={state} data-zad-matn={item.t} onClick={()=>choose(item.t)}>{content}</button>
+    : <div data-zad-text={item.t} data-state={state}>{content}</div>;
+}
 function EzZadStudy({id,doc}) {
   const [map,show]=useState(false);
-  const shelf=Object.entries(doc.mutun).filter(([,x])=>ezZadMatnOpen(x));
-  const choose=k=>ezZadShow('matn',{key:k});
-  return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark close={map?()=>show(false):ezZadReturn}>{id==='elective'?<div className="ez-zad-shelf">{shelf.map(([k,x])=><button key={k} data-zad-matn={k} onClick={()=>choose(k)}><EzZadLamp size={18}/><b dir="rtl">{x.ar}</b><small dir="rtl">{x.author}</small></button>)}<div>{ezZadT('growing')}</div></div>:<>
-    {!map && <><div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
-    <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button onClick={()=>show(true)} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>}
-    {map && <><div className="ez-zad-matrix" role="table"><div role="row" className="ez-zad-matrixrow"><span role="columnheader"/>{doc.levels.map(l=><b role="columnheader" key={l.id} dir="rtl">{l.ar}</b>)}</div>
-    {doc.sciences.map(sc=><div role="row" className="ez-zad-matrixrow" key={sc.id}><b role="rowheader" dir="rtl">{sc.ar}</b>{doc.levels.map(l=>{const k=sc.cells[l.id],x=doc.mutun[k];return <div role="cell" key={l.id}>{ezZadMatnOpen(x)?<button data-zad-matn={k} onClick={()=>choose(k)} dir="rtl">{x.ar}</button>:<span>{x?.ar}<small>{ezZadT(x?'commentary':'choose')}</small></span>}</div>;})}</div>)}</div>
-    <small>{[ezZadT('matn'),ezZadT('commentary'),ezZadT('choose')].join(' · ')}</small>
-    <p>{ezZadPlural('catalog',shelf.filter(([,x])=>!x.shelf_only).length)}</p><small>{ezZadT('proposal')}</small></>}</>}</EzZadPage>;
+  const texts=doc.sciences.flatMap(sc=>sc.texts), books=doc.books;
+  const shelf=texts.filter(item=>ezZadTextState(item,books)==='matn');
+  const written=texts.filter(item=>books[item.sharh_book_id]).length;
+  const choose=key=>ezZadShow('matn',{key});
+  return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark close={map?()=>show(false):ezZadReturn}>
+    {id==='elective'?<div className="ez-zad-shelf">{shelf.map(item=><button type="button" key={item.t} data-zad-matn={item.t} onClick={()=>choose(item.t)}>
+      <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{books[item.matn_book_id].author}</small>
+    </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
+      <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>show(true)} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
+      <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).map(state=><EzZadTextState key={state} state={state}/>)}</div>
+      <div className="ez-zad-textmap">{doc.sciences.map(sc=><section key={sc.key} data-zad-science={sc.key}><h2>{ezZadT('science.'+sc.key)}</h2>
+        {['small','middle','large'].map(level=>{
+          const group=sc.texts.filter(item=>item.level===level);
+          return group.length>0 && <div key={level} className="ez-zad-textlevel"><h3>{ezZadT('level.'+level)}</h3>
+            {group.map(item=><EzZadTextEntry key={item.t} item={item} books={books} choose={choose}/>)}</div>;
+        })}</section>)}</div>
+      <p data-zad-map-counts="">{ezZadT('mapCounts',{n:ezNum(shelf.length),w:ezNum(written)})}</p><small>{ezZadT('proposal')}</small></>}
+  </EzZadPage>;
 }
 function ezZadMatnMark(id,kind,n) {
   ezZadWriteProfile(r=>{const shelf=r.matn || (r.matn={}),m=shelf[id] || (shelf[id]={});
@@ -23470,33 +23525,35 @@ function ezZadBookPosition(id){
   try{return id && JSON.parse(localStorage.getItem('ezlib_pos_v1')||'{}')?.[id];}catch(e){return null;}
 }
 function EzZadMatn({doc,view}) {
-  const item=doc.mutun[view.key],forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:[]);
-  const hadiths=forty?ezwArbaeenList(source.forty):[], opened=ezwPathRead().done;
-  const [step,choose]=useState('');
-  if(!ezZadMatnOpen(item))return null;
-  const rec=ezZadRead().matn?.[view.key]||{};
-  const commentary=forty?source.sharh?.audio_credit:item.commentary?.credit;
-  const audio=forty?Object.entries(source.sharh?.items || {}).filter(([,c])=>c.audio?.url).map(([n])=>n):(item.commentary?.clips||[]).filter(c=>c.src).map(c=>c.src);
-  const pos=ezZadBookPosition(item.library_book_id), quiz=(item.quiz||[]).filter(q=>q.q && typeof q.answer==='boolean' && q.fb_ok && q.fb_no);
-  const steps=[{key:'matn',available:true,done:forty?hadiths.length>0 && hadiths.every(h=>opened['a:'+h.n]):!!(item.pages && pos?.seq>=item.pages)},
-    {key:'audioStep',available:!!(commentary && audio.length),done:audio.length>0 && audio.every(n=>rec.heard?.[n])},{key:'exam',available:quiz.length>0,done:!!rec.exam}];
-  const open=(key)=>{
-    if(key==='exam' || (key==='audioStep' && !forty)){choose(key);return;}
-    if(forty){ezZadNative('arbaeen',{sharh:key==='audioStep'});return;}
-    if(key==='matn' && item.library_book_id){ezwNoteWorldBack('path');ez110NoteReturn('home');location.href='/library.html#/read/'+encodeURIComponent(item.library_book_id);}
+  const item=doc.sciences.flatMap(sc=>sc.texts).find(x=>x.t===view.key);
+  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh']:[]);
+  if(!item)return null;
+  const matn=doc.books[item.matn_book_id],written=doc.books[item.sharh_book_id];
+  const recording=forty && source.sharh?.audio_credit;
+  const hadiths=forty?ezwArbaeenList(source.forty):[];
+  const openBook=(id,seq)=>{
+    ezwNoteWorldBack('path');ez110NoteReturn('home');
+    location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
   };
-  if(steps.every(s=>s.available&&s.done))return <EzZadCertificate matn={{...item,id:view.key,steps}}/>;
-  if(step==='exam')return <EzZadQuiz deck={quiz} title={ezZadT('exam')} finish={passed=>{if(passed)ezZadMatnMark(view.key,'exam');choose('');}}/>;
-  if(step==='audioStep')return <EzZadPage id="matn-audio" title={item.ar}>{item.commentary.clips.filter(c=>c.src).map(c=><EzZadAudio key={c.src} clip={c} credit={commentary} onReady={()=>ezZadMatnMark(view.key,'audio',c.src)}/>)}</EzZadPage>;
-  return <EzZadPage id="matn" title={item.ar} sheet><small dir="rtl">{item.author || source.forty?.author}</small>
-    {steps.map(s=><div className="ez-zad-card" key={s.key}><h2>{ezZadT(s.key)}</h2>
-    {s.key==='audioStep' && commentary && <small dir="rtl">{typeof commentary==='string'?commentary:commentary.text}</small>}
-    {s.available?<button type="button" data-zad-step={s.key} onClick={()=>open(s.key)}>{ezZadT(s.key==='audioStep'?'listen':'read')}</button>:<small>{ezZadT('later')}</small>}</div>)}
+  const steps=[
+    {key:'matn',active:!!matn,open:()=>forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
+    {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
+    {key:'audioStep',active:!!recording,open:()=>ezZadNative('arbaeen',{sharh:true})},
+    {key:'exam',active:false}
+  ];
+  const pos=ezZadBookPosition(item.matn_book_id);
+  return <EzZadPage id="matn" title={item.ar} sheet>
+    {matn && <small dir="rtl" lang="ar">{matn.author}</small>}
+    {steps.map(step=><div key={step.key} className="ez-zad-card" data-zad-step-card={step.key}>
+      <h2>{ezZadT(step.key)}</h2>
+      {step.key==='writtenStep' && written && <div dir="rtl" lang="ar"><strong>{written.title}</strong><small>{written.author}</small></div>}
+      {step.key==='audioStep' && recording && <small dir="rtl" lang="ar">{recording.text || recording}</small>}
+      {step.active?<button type="button" data-zad-step={step.key} onClick={step.open}>{ezZadT(step.key==='audioStep'?'listen':'read')}</button>:<small>{ezZadT('later')}</small>}
+    </div>)}
     {pos?.where && <p dir="auto">{ezT('ezw.lib.stoppedAt',{where:pos.where})}</p>}
-    {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>opened['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}</EzZadPage>;
+    {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>ezwPathRead().done['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}
+  </EzZadPage>;
 }
-
-
 function ezZadLampUrl(n) {
   if(!Number.isSafeInteger(n) || n<1)return '';
   const link=new URL('/',window.location.origin);link.searchParams.set('lamp','y'+n);return link.href;

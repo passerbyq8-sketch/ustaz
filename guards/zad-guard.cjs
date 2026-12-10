@@ -338,6 +338,22 @@ async function main() {
       top.get('EzZadDone').includes('actionsEnd.current?.scrollIntoView'), 'A7 completed actions in view');
     assert(css.includes('html[data-ez-zad] .ez-anim:has(> .ezc-ans) {background:var(--ezw-surface);}'), 'A8 opaque action backing');
   });
+  await test('catalogue availability and ordered study steps', () => {
+    const doc = JSON.parse(fs.readFileSync(path.join(root,'path-mutun.json'),'utf8'));
+    const state = vm.runInNewContext('('+top.get('ezZadTextState')+')');
+    const texts = doc.sciences.flatMap(science => science.texts);
+    assert.equal(new Set(texts.map(text=>text.t)).size,28);
+    assert.equal(Object.keys(doc.books).length,40);
+    for (const text of texts) assert.equal(state(text,doc.books),text.state);
+    const matn = texts.find(text=>text.matn_book_id && text.sharh_book_id);
+    assert.equal(state(matn,{[matn.sharh_book_id]:doc.books[matn.sharh_book_id]}),'sharh_only');
+    assert.equal(state(matn,{}),'later');
+    const shared = texts.filter(text=>text.matn_book_id==='FC-002632');
+    assert.deepEqual(shared.map(text=>[text.t,text.heading_seq]),[['T01',6],['T02',40],['T20',26]]);
+    const page = top.get('EzZadMatn');
+    assert.deepEqual([...page.matchAll(/\{key:'(\w+)',active:/g)].map(match=>match[1]),['matn','writtenStep','audioStep','exam']);
+    assert(!/ezZadMatnMark|ezZadWriteProfile|EzZadCertificate/.test(page),'opening study steps grants no progress');
+  });
   await test('native streak labels hidden together only in active Zad', checkVisibleStreaks);
   await test('star grades for every subset of the offered rows', () => checkStars(sandbox().env.ezZadStar));
   await test('one record, thirty days, first completion times and storage denial', () => checkStore(sandbox().env));
