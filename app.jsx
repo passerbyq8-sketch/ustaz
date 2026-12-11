@@ -23288,9 +23288,15 @@ function EzZadPearls({m,id}) {
   </div>{!salawat && parts?.phrases.length===3 && <div className="ez-zad-triples">{parts.phrases.map((p,i)=><div key={i}><b dir="rtl">{p}</b><small>{ezZadT('ratio',{n:ezNum(Math.max(0,Math.min(33,val-33*i))),total:ezNum(33)})}</small></div>)}</div>}
     <footer className="ez-zad-foot"><small>{dhikr?.category} · {ezZadT('hisn')}</small><button type="button" disabled={!val} onClick={()=>inc(-1)}>{ezZadT('undo')}</button></footer></EzZadPage>;
 }
+// PATHFILL5 B: a play() the browser refuses (NotAllowedError: no usable activation; AbortError: a load or a pause
+// interrupted it) says nothing about the file: the button stays and the next press plays. Only a source the browser cannot
+// play at all is a load failure here; the element's own error event is the other (DESIGN-CHECK-3 flaw 3).
+function ezZadPlayFailed(e) { return !!e && e.name === 'NotSupportedError'; }
 function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
   const audio=useRef(null),[playing,setPlaying]=useState(false),[t,time]=useState(0),[failed,bad]=useState(false);
   const [duration,setDuration]=useState(0);
+  const resumed=useRef(false),fromStart=useRef(false),seekWait=useRef(0);
+  useEffect(()=>()=>clearTimeout(seekWait.current),[]);
   const saveTime=useRef(0),lastSave=useRef(0),heardMark=useRef(false);
   useEffect(()=>()=>{ezwPathAudio(playing?-1:0);},[playing]);
   useEffect(()=>()=>{if(lesson && saveTime.current>0)ezZadWriteProfile(r=>{r.audio={n:lesson.n,title:clip.title,src:clip.src,time:saveTime.current};});},[clip.src,lesson?.n]);
@@ -23323,7 +23329,13 @@ function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
       else if(!el.paused && Date.now()-lastSave.current>=5000)remember(el.currentTime);
     }
   };
-  const play=()=>audio.current?.play().catch(()=>bad(true));
+  const play=()=>audio.current?.play().catch(e=>{if(ezZadPlayFailed(e))bad(true);});
+  // the stored position could not be reached (the load failed, or the seek found no data for 8 s): once more, from the start
+  const fromTheStart=el=>{
+    clearTimeout(seekWait.current);fromStart.current=true;resumed.current=false;time(0);
+    try{el.load();el.play().catch(err=>{if(ezZadPlayFailed(err))bad(true);});}catch(err){bad(true);}
+  };
+  const failedLoad=e=>{if(resumed.current && !fromStart.current)fromTheStart(e.currentTarget);else bad(true);};
   return <div className="ez-zad-audio"><div><button type="button" data-zad-audio-resume={recording && canResume?'':undefined}
     aria-label={ezT(playing?'mem86.pause':recording && canResume?'yahimmak.resume':'yahimmak.audio.play')+' · '+clip.title}
     disabled={failed} onClick={()=>{if(playing)audio.current.pause();else play();}}><EzwIcon n={playing?'pause':'play'} size={22}/>
@@ -23332,11 +23344,14 @@ function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
     <audio ref={audio} autoPlay={!!recording?.auto} onLoadedMetadata={e=>{
       const el=e.currentTarget;
       if(Number.isFinite(el.duration))setDuration(el.duration);
-      if(canResume && (!recording || resume.time<el.duration-1))el.currentTime=Math.min(el.duration,resume.time);
+      if(!fromStart.current && canResume && (!recording || resume.time<el.duration-1)){
+        el.currentTime=Math.min(el.duration,resume.time);resumed.current=true;
+        clearTimeout(seekWait.current);seekWait.current=setTimeout(()=>{if(resumed.current && el.seeking)fromTheStart(el);},8000);
+      }
     }} src={ezikFatwaPublicUrl(clip.src)} preload="none" onPlaying={()=>{if(!playing)ezwPathAudio(1);setPlaying(true);}}
       onPause={e=>{setPlaying(false);if(recording && e.currentTarget.readyState>=1)remember(e.currentTarget.currentTime);}}
-      onSeeked={e=>{if(recording)remember(e.currentTarget.currentTime);}}
-      onTimeUpdate={progress} onError={()=>bad(true)} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
+      onSeeked={e=>{if(resumed.current){resumed.current=false;clearTimeout(seekWait.current);}if(recording)remember(e.currentTarget.currentTime);}}
+      onTimeUpdate={progress} onError={failedLoad} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
     {recording?<input type="range" aria-label={ezT('arbaeen.audioAria')} min="0" max={duration || clip.duration} step="1"
       disabled={!duration} value={t || (!duration && canResume && resume.time) || 0} onChange={e=>{audio.current.currentTime=Number(e.target.value);time(Number(e.target.value));}}/>
       :<progress value={t} max={audio.current?.duration||1}/>}

@@ -812,6 +812,22 @@ function checkEntryChains(code = lift(['ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZ
   assert(/window\.history\.state && window\.history\.state\.ezZadChain/.test(pages.take) && !/replaceState|pushState/.test(pages.take), 'the boot reads the record and leaves it on its entry');
   assert(/nav\.type !== 'back_forward'/.test(pages.take), 'a reload still lands as before');
 }
+// PATHFILL5 B: a refused play() is not a file that cannot load; the could-not-load line and the disabled button come only
+// from a source the browser cannot play or the element's own error, and an error after the stored position was applied
+// tries once more from the start.
+function checkContinue(code = lift(['ezZadPlayFailed']), audio = top.get('EzZadAudio')) {
+  const env = {}; vm.runInNewContext(code, env);
+  for (const name of ['NotAllowedError', 'AbortError']) assert.equal(env.ezZadPlayFailed({ name }), false, name + ' is not a load failure');
+  assert.equal(env.ezZadPlayFailed({ name: 'NotSupportedError' }), true, 'no playable source is a load failure');
+  assert.equal(env.ezZadPlayFailed(undefined), false);
+  assert(/const play=\(\)=>audio\.current\?\.play\(\)\.catch\(e=>\{if\(ezZadPlayFailed\(e\)\)bad\(true\);\}\);/.test(audio), 'the press asks the decision, it does not fail outright');
+  assert(!/\.catch\(\(\)=>bad\(true\)\)/.test(audio), 'no refusal marks the file as unloadable');
+  assert(/onError=\{failedLoad\}/.test(audio) && /const failedLoad=e=>\{if\(resumed\.current && !fromStart\.current\)fromTheStart\(e\.currentTarget\);else bad\(true\);\};/.test(audio), 'an error after the stored position tries once from the start');
+  assert(/fromStart\.current=true;resumed\.current=false;time\(0\);\s*try\{el\.load\(\);el\.play\(\)/.test(audio), 'from the start: a fresh load, then play');
+  assert(/if\(!fromStart\.current && canResume && [^\n]*\{\s*el\.currentTime=Math\.min\(el\.duration,resume\.time\);resumed\.current=true;\s*clearTimeout\(seekWait\.current\);seekWait\.current=setTimeout\(\(\)=>\{if\(resumed\.current && el\.seeking\)fromTheStart\(el\);\},8000\);/.test(audio), 'a seek that finds no data for 8 s goes back to the start, and the retry does not seek again');
+  assert(/onSeeked=\{e=>\{if\(resumed\.current\)\{resumed\.current=false;clearTimeout\(seekWait\.current\);\}/.test(audio), 'a reached position ends the fallback');
+  assert(/disabled=\{failed\}/.test(audio) && /\{recording && failed && <p role="alert">\{ezT\('lessons\.browseError'\)\}<\/p>\}/.test(audio), 'a true failure still says so');
+}
 function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
   // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
   const at = css.indexOf('/* PATHFILL4 D:');
@@ -1143,6 +1159,14 @@ async function main() {
     assert.throws(() => checkEntryChains(change(code, /ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)/, 'ezZadChain()')), { name: 'AssertionError' });
     assert.throws(() => checkEntryChains(code, { ...pages, hook: change(pages.hook, /, \.\.\.ezZadEntry\(ezZadChain\(\)\)/, '') }), { name: 'AssertionError' });
     assert.throws(() => checkEntryChains(code, { ...pages, take: change(pages.take, /if \(!rec\) return null;/, "if (!rec) return null; window.history.replaceState({}, '');") }), { name: 'AssertionError' });
+  });
+  await test('PATHFILL5 B: the continue button plays; only a file that cannot load says so', () => checkContinue());
+  await test('mutant killed: a refused play() marks the file as unloadable again, or the resume has no way back to the start', () => {
+    const audio = top.get('EzZadAudio');
+    assert.throws(() => checkContinue(lift(['ezZadPlayFailed']), change(audio, /\.catch\(e=>\{if\(ezZadPlayFailed\(e\)\)bad\(true\);\}\);\n/, '.catch(()=>bad(true));\n')), { name: 'AssertionError' });
+    assert.throws(() => checkContinue(change(lift(['ezZadPlayFailed']), /e\.name === 'NotSupportedError'/, "e.name !== 'x'")), { name: 'AssertionError' });
+    assert.throws(() => checkContinue(lift(['ezZadPlayFailed']), change(audio, /onError=\{failedLoad\}/, 'onError={()=>bad(true)}')), { name: 'AssertionError' });
+    assert.throws(() => checkContinue(lift(['ezZadPlayFailed']), change(audio, /seekWait\.current=setTimeout\([^;]*;/, '')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
   await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {
