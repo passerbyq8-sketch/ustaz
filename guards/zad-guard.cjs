@@ -800,6 +800,21 @@ function checkLocalPageLine(reader = top.get('EzZadLocalMatn'), name = top.get('
   const hashes = { T09: '55f277a7fb9b71e0ce4202fc35768378d5a9f14cb96a407575791fbd9b8fa11f', T11: 'cdf8fb3854e313b5f7c01744de50c0d334716a48a0947fb1fc8e5816c07c8510', T17: '87f9cef22d227cadcf2f33ded8a25a5303775d87b11293fc75558d2ae3107ec4' };
   for (const [t, h] of Object.entries(hashes)) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'path-data/matn', t + '.json'))).digest('hex'), h, t + ' keeps its text');
 }
+function checkAuthorsShort(table = top.get('EZ_ZAD_AUTHOR_SHORT'), author = top.get('ezZadAuthor'), study = top.get('EzZadStudy'), code = source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
+  // PATHFILL4 G: the lead's short author lines (path-authors-short.json, sha256 of its sorted authors 4fcca957...) on the
+  // shelf card and the text page; the local reader keeps the source's card; a card's title clamps at two lines, its
+  // author at one, and a row shares one height
+  const t = JSON.parse(table.replace(/^const EZ_ZAD_AUTHOR_SHORT = /, '').replace(/;$/, ''));
+  const sorted = JSON.stringify(Object.fromEntries(Object.keys(t).sort().map(k => [k, t[k]])));
+  assert.equal(require('node:crypto').createHash('sha256').update(sorted).digest('hex'), '4fcca957f6166f18dc4efc420f83b234aec954c713ea5684635f20ce461f623a', 'the lead\'s short forms, unchanged');
+  assert.equal(author, 'const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;');
+  assert(study.includes('<small dir="rtl" lang="ar">{ezZadAuthor(item,books[item.matn_book_id])}</small>'), 'the shelf card');
+  assert(code.includes('{matn && <small dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</small>}'), 'the text page');
+  assert(top.get('EzZadLocalMatn').includes('{data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}'), 'the reader keeps the source\'s card');
+  assert(css.includes('html[data-ez-zad] .ez-zad-shelf button>b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}'), 'the title clamps at two lines');
+  assert(css.includes('html[data-ez-zad] .ez-zad-shelf button>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'), 'the author line at one');
+  assert(!/\.ez-zad-shelf[^{]*\{[^}]*align-items:(start|flex-start)/.test(css), 'a row keeps one height');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -1059,6 +1074,11 @@ async function main() {
   await test('mutant killed: the book card on every page, or the place taken for the page', () => {
     assert.throws(() => checkLocalPageLine(change(top.get('EzZadLocalMatn'), /\{index===0 && <div lang="ar"/, '{<div lang="ar"')), { name: 'AssertionError' });
     assert.throws(() => checkLocalPageLine(top.get('EzZadLocalMatn'), change(top.get('ezZadPageName'), /return p\.printed_page \?/, 'return false ?')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 G: short author lines on the shelf and the text page, the reader keeps the source', () => checkAuthorsShort());
+  await test('mutant killed: a reworded short form, or the full form back on the shelf', () => {
+    assert.throws(() => checkAuthorsShort(change(top.get('EZ_ZAD_AUTHOR_SHORT'), /"T11": "/, '"T11": "x')), { name: 'AssertionError' });
+    assert.throws(() => checkAuthorsShort(top.get('EZ_ZAD_AUTHOR_SHORT'), top.get('ezZadAuthor'), change(top.get('EzZadStudy'), /\{ezZadAuthor\(item,books\[item\.matn_book_id\]\)\}/, '{books[item.matn_book_id].author}')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

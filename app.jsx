@@ -23692,6 +23692,10 @@ function EzZadTextEntry({item,books,choose}) {
     ? <button type="button" data-zad-text={item.t} data-state={state} data-zad-matn={item.t} onClick={()=>choose(item.t)}>{content}</button>
     : <div data-zad-text={item.t} data-state={state}>{content}</div>;
 }
+// PATHFILL4 G: the author line of a shelf card and of a text page, in the lead's short form where the lead gave one
+// (path-authors-short.json, wording unchanged); the reader's book information keeps the source's full form.
+const EZ_ZAD_AUTHOR_SHORT = {"T09": "عبد الغني المقدسي", "T11": "البيقوني", "T17": "ابن آجُرُّوم"};
+const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;
 function EzZadStudy({id,doc,map}) {
   useZadSources(map || id==='elective' ? ['recordings','exams'] : []);
   const texts=doc.sciences.flatMap(sc=>sc.texts), books=doc.books;
@@ -23700,7 +23704,7 @@ function EzZadStudy({id,doc,map}) {
   const choose=key=>ezZadPush('matn',{key});
   return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark>
     {id==='elective'?<div className="ez-zad-shelf">{shelf.map(item=><button type="button" key={item.t} data-zad-matn={item.t} onClick={()=>choose(item.t)}>
-      <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{books[item.matn_book_id].author}</small>
+      <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{ezZadAuthor(item,books[item.matn_book_id])}</small>
     </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
       <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>ezZadPush(id,{map:true})} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
       <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).filter(state=>texts.some(item=>ezZadTextState(item,books)===state)).map(state=><EzZadTextState key={state} state={state}/>)}</div>
@@ -23860,7 +23864,7 @@ function EzZadMatn({doc,view}) {
   const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};
   const pos=ezZadBookPosition(item.matn_book_id);
   return <EzZadPage id="matn" title={item.ar} titleLang="ar" sheet>
-    {matn && <small dir="rtl" lang="ar">{matn.author}</small>}
+    {matn && <small dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</small>}
     {steps.map(step=><div key={step.key} className="ez-zad-card" data-zad-step-card={step.key} data-zad-step-state={stepState(step)}>
       <h2>{ezZadT(step.key)}</h2>
       {step.key==='writtenStep' && written && <div dir="rtl" lang="ar"><strong>{written.title}</strong><small>{written.author}</small></div>}

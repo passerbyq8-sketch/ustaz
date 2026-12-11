@@ -2624,6 +2624,10 @@ html[data-ez-zad] .ezw-sheet:has(> .ezw-sheet-x) > .ezw-sheet-t {padding-inline-
    wraps before it reaches them. */
 html[data-ez-zad] .ezw-chatsky .ez-zad-railmark {position:absolute;top:9px;inset-inline-end:66px;width:39px;height:39px;}
 html[data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-greet {box-sizing:border-box;padding-inline-end:47px;}
+/* PATHFILL4 G: a shelf card's title clamps at two lines and its author line at one; the cards of a row share one height
+   (the grid's stretch). */
+html[data-ez-zad] .ez-zad-shelf button>b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+html[data-ez-zad] .ez-zad-shelf button>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* PATHFILL4 D: the dark theme. The Zad surfaces that were drawn light (the chat card and its strip, the daily page's
    card, the light pages and sheets) take the worlds' own dark tokens. The night pages (.is-night), the road, the skies and
    the drawn scenes are not touched, and nothing here applies outside the dark theme. */
