@@ -324,7 +324,7 @@ async function test(label, run) {
 }
 
 // ---- PATHFILL2-E: the extension report's fixes (items 1, 3, 4, 5, 6, 9, 11, 12, 13) ----
-function extSource() { return lift(['EZ_ZAD_BACK', 'ezZadSectionTimes', 'ezZadSectionClock', 'ezZadSample', 'ezZadBackArm', 'ezZadLayerRoute', 'ezZadGo', 'ezZadBackHost', 'ezZadBackAfterLayer']); }
+function extSource() { return lift(['EZ_ZAD_BACK', 'ezZadSectionTimes', 'ezZadSectionClock', 'ezZadSample', 'ezZadBackArm', 'ezZadLayerRoute', 'ezZadGo', 'ezZadBackHost', 'ezZadBackAfterLayer', 'EZ_ZAD_DEEP', 'ezZadDeepArm', 'ezZadDeepBack']); }
 function checkSectionTimes(code = extSource(), header = top.get('EzZadHeader'), day = top.get('EzZadDay'), done = top.get('EzZadDone')) {
   // item 4: three dates x three places; the section's own formula is the expectation
   const places = [{ lat: 29.37, lng: 47.98 }, { lat: 21.42, lng: 39.83 }, { lat: 51.51, lng: -0.13 }];
@@ -419,6 +419,50 @@ function checkBackHome(code = extSource(), header = top.get('EzZadHeader'), home
   assert(/ezZadBackHost\(s\)/.test(host), 'the host spends and notes the record');
   assert(/origin === 'chat'\) ezZadBackArm\(!!detail\.group \|\| ezZadLayerRoute\(route\)\)/.test(native), 'rows on the Zad home');
   assert(/if \(EZ_ZAD\) ezZadBackAfterLayer\(cur\);\s*return true;/.test(source), 'the resolver spends the door screen after its layer');
+}
+function deepScene(code = extSource(), zad = true) {
+  const calls = { hist: 0, timers: [] };
+  const env = vm.createContext({
+    EZ_WORLDS: true, EZ_ZAD: zad, EZIK_RESUME_APP_LAYERS: {}, EZIK_RESUME_HOME_LAYERS: { prayer: 1 }, ezikBackLayers: [], EZW_OPENER: null,
+    ezikHistBack: () => { calls.hist++; return true; }, ez110Go: () => {}, setTimeout: (f) => calls.timers.push(f),
+  });
+  vm.runInContext(code + '\nthis.deep = () => EZ_ZAD_DEEP;', env);
+  const flush = (k = 5) => { let n = 0; while (calls.timers.length && n++ < k) calls.timers.shift()(); };
+  return { env, calls, flush };
+}
+function checkDeepDoors(code = extSource(), day = top.get('EzZadDay'), native = top.get('ezZadNative')) {
+  // item 5, the daily page: the prayer section opened AT its settings sheet; one back closes the sheet and the section
+  let { env, calls, flush } = deepScene(code);
+  env.ezZadDeepArm(); env.ezikBackLayers.push('prayer', 'settings'); flush();
+  assert.equal(env.deep() && env.deep().inner, 'settings', 'the inner sheet is noted once it registers');
+  assert.equal(env.ezZadBackAfterLayer('home'), true, 'the back that closes the inner sheet is taken');
+  flush(); assert.equal(calls.hist, 0, 'no second back while the sheet is still registered');
+  env.ezikBackLayers.pop(); flush();
+  assert.equal(calls.hist, 1, 'one back from the inner sheet leaves the section too');
+  assert.equal(env.deep(), null, 'the record is spent');
+  // the sheet gone by another way: the section's own back is plain, and the record is dropped
+  ({ env, calls, flush } = deepScene(code));
+  env.ezZadDeepArm(); env.ezikBackLayers.push('prayer', 'settings'); flush(); env.ezikBackLayers.pop();
+  assert.equal(env.ezZadBackAfterLayer('home'), false); flush();
+  assert.equal(calls.hist, 0, 'the section alone closes alone'); assert.equal(env.deep(), null, 'a sheet gone by another way drops the record');
+  // a deeper sheet opened inside the inner one closes alone
+  ({ env, calls, flush } = deepScene(code));
+  env.ezZadDeepArm(); env.ezikBackLayers.push('prayer', 'settings'); flush(); env.ezikBackLayers.push('picker');
+  assert.equal(env.ezZadBackAfterLayer('home'), false); flush(); assert.equal(calls.hist, 0, 'a deeper sheet closes alone');
+  // no inner sheet ever registers: no record; and nothing is armed with the switch off
+  ({ env, calls, flush } = deepScene(code));
+  env.ezZadDeepArm(); env.ezikBackLayers.push('prayer'); flush(50); assert.equal(env.deep(), null, 'no inner sheet, no record');
+  ({ env, calls, flush } = deepScene(code, false));
+  env.ezZadDeepArm(); env.ezikBackLayers.push('prayer', 'settings'); flush(); assert.equal(env.deep(), null, 'switch off arms nothing');
+  // the doors that arm it
+  assert.equal((day.match(/ezZadDeepArm\(\);ezwPrayerStartSet\('(settings|calendar)'\)/g) || []).length, 2, 'the place, settings and calendar doors of the daily page');
+  // an adhkar group opened from the daily page: its back also leaves adhkar, to the daily page
+  assert(/else if \(detail\.group\) ezZadBackArm\(true, 'home'\)/.test(native), 'an adhkar group from the daily page arms the record');
+  ({ env, calls, flush } = backScene(code));
+  env.ezZadBackArm(true, 'home'); env.ezZadBackHost('home'); env.ezZadBackHost('adhkar');
+  assert.deepEqual(calls.notes, ['adhkar<home'], 'adhkar opened from the daily page names it as its opener');
+  env.ezikBackLayers.push('group'); assert.equal(env.ezZadBackAfterLayer('adhkar'), true); env.ezikBackLayers.length = 0; flush();
+  assert.equal(calls.hist, 1, 'the group\'s back also leaves adhkar');
 }
 function checkRailMark(sky = top.get('EzZadSky'), table = top.get('EZ_ZAD_RAIL_MARK'), chat = top.get('EzwChatHead') || source) {
   // item 6: in the chat header the sky mark never sits under the info button (44px at 14px from the edge, 10px from the
@@ -604,6 +648,7 @@ async function main() {
   await test('extension item 1: no second greeting in the Zad daily page', () => checkDayGreeting());
   await test('extension item 3: the sample is the next prayer of the moment', () => checkSample());
   await test('extension item 5: a page opened from the Zad home returns to it', () => checkBackHome());
+  await test('extension item 5: a page opened from the daily page returns to it', () => checkDeepDoors());
   await test('extension item 6: the sky mark and the Dima door stand clear of the info button', () => checkRailMark());
   await test('extension item 9: the tour counter reads as the Zad strip counts', () => checkTourCounter());
   await test('extension item 11: the Zad back control is the older chevron', () => checkBackShape());
@@ -626,6 +671,12 @@ async function main() {
     assert.throws(() => checkBackHome(change(extSource(), /ezikHistBack\(\); \};/, '};')), { name: 'AssertionError' });
     assert.throws(() => checkBackHome(change(extSource(), /ezikBackLayers\.length > 1\) return false/, 'false) return false')), { name: 'AssertionError' });
     assert.throws(() => checkBackHome(change(extSource(), /EZW_OPENER = \{ screen: s, from: b\.from \};/, '')), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the daily page deep doors lose their return', () => {
+    assert.throws(() => checkDeepDoors(extSource(), change(top.get('EzZadDay'), /ezZadDeepArm\(\);ezwPrayerStartSet\('settings'\)/, "ezwPrayerStartSet('settings')")), { name: 'AssertionError' });
+    assert.throws(() => checkDeepDoors(change(extSource(), /if \(ezikBackLayers\.length === d\.base \+ 1\) ezikHistBack\(\);/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkDeepDoors(change(extSource(), /if \(ezZadDeepBack\(\)\) return true;\n/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkDeepDoors(extSource(), top.get('EzZadDay'), change(top.get('ezZadNative'), /else if \(detail\.group\) ezZadBackArm\(true, 'home'\);/, '')), { name: 'AssertionError' });
   });
   await test('mutant killed: the moon back under the info button', () => {
     assert.throws(() => checkRailMark(top.get('EzZadSky'), change(top.get('EZ_ZAD_RAIL_MARK'), /moon: \{ x: '44%', y: '4%' \}/, "moon: { x: '9%', y: '22%' }")), { name: 'AssertionError' });

@@ -22919,6 +22919,7 @@ function ezZadNative(route, detail = {}) {
   EZ_ZAD_VIEW = null;
   EZ_ZAD_DOOR = { route, origin:document.querySelector('[data-ezw-world]')?'home':'chat', ...detail };
   if (EZ_ZAD_DOOR.origin === 'chat') ezZadBackArm(!!detail.group || ezZadLayerRoute(route));
+  else if (detail.group) ezZadBackArm(true, 'home'); // an adhkar group from the daily page: the group's back also leaves adhkar
   ezZadNotify();
   ez110Go(route);
 }
@@ -23369,14 +23370,14 @@ function EzZadSahifa({view}) {
 }
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState('');
-  const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezwPrayerStartSet('settings');v.onOpenPrayer();};
+  const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
   const tiles=[
     ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],['dima','ezw.dima.title','drop',v.onOpenDima],
     ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
     ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
     ['mushaf','module.mushaf','book',v.onOpenMushaf],['memorize','module.memorize','headph',v.onOpenMemorize],
-    ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
+    ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
   ];
   return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky is-'+P.period} style={ezwSkyBg(P.period)}>
     <EzZadSky period={P.period}/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/>{prayerCityName(P.loc||readQiblaLoc())}</button><b>{ezT('ezw.w.day')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button></span></div>
@@ -23899,7 +23900,7 @@ function ezwBackOpener(cur) { return EZ_WORLDS && EZW_OPENER && EZW_OPENER.scree
 // on the stack. A deeper layer the reader opened inside closes first, as before. Standing on any other screen spends the
 // record. Only Zad arms it: with the switch off it stays null and nothing here runs.
 let EZ_ZAD_BACK = null;
-function ezZadBackArm(layer) { EZ_ZAD_BACK = EZ_WORLDS && EZ_ZAD ? { from: 'chat', screen: '', layer: !!layer } : null; }
+function ezZadBackArm(layer, from = 'chat') { EZ_ZAD_BACK = EZ_WORLDS && EZ_ZAD ? { from, screen: '', layer: !!layer } : null; }
 function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZIK_RESUME_HOME_LAYERS[route]); }
 function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
 function ezZadBackHost(s) {
@@ -23908,7 +23909,31 @@ function ezZadBackHost(s) {
   if (!b.screen) { if (s !== b.from) { b.screen = s; EZW_OPENER = { screen: s, from: b.from }; } return; }
   if (s !== b.screen) EZ_ZAD_BACK = null;
 }
+// PATHFILL2-E (extension item 5, the daily page): a daily-page door that opens the prayer section AT an inner sheet (its
+// place and settings, its calendar) pushes two entries, the section's and the sheet's, so one back closed only the sheet
+// and left the reader in a section they never opened. Such a door arms this record; once the inner sheet registers, its
+// entry is noted, and the back that closes THAT sheet closes the section too. The record is dropped when the sheet is
+// gone by any other way, and it is never armed with either switch off.
+let EZ_ZAD_DEEP = null;
+function ezZadDeepArm() {
+  if (!(EZ_WORLDS && EZ_ZAD)) { EZ_ZAD_DEEP = null; return; }
+  const d = EZ_ZAD_DEEP = { base: ezikBackLayers.length, inner: null };
+  let n = 0;
+  const look = () => { if (EZ_ZAD_DEEP !== d) return; if (ezikBackLayers.length >= d.base + 2) { d.inner = ezikBackLayers[d.base + 1]; return; } if (n++ < 40) setTimeout(look, 25); else EZ_ZAD_DEEP = null; };
+  setTimeout(look, 0);
+}
+function ezZadDeepBack() {
+  const d = EZ_ZAD_DEEP;
+  if (!d || !d.inner) return false;
+  if (ezikBackLayers[ezikBackLayers.length - 1] !== d.inner || ezikBackLayers.length !== d.base + 2) { if (ezikBackLayers.indexOf(d.inner) === -1) EZ_ZAD_DEEP = null; return false; }
+  EZ_ZAD_DEEP = null;
+  let n = 0;
+  const step = () => { if (ezikBackLayers.indexOf(d.inner) !== -1 && n++ < 40) { setTimeout(step, 25); return; } if (ezikBackLayers.length === d.base + 1) ezikHistBack(); };
+  setTimeout(step, 0);
+  return true;
+}
 function ezZadBackAfterLayer(cur) {
+  if (ezZadDeepBack()) return true;
   const b = EZ_ZAD_BACK;
   if (!b || !b.layer || b.screen !== cur || ezikBackLayers.length > 1) return false;
   let n = 0;
