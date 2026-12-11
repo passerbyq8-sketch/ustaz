@@ -23368,6 +23368,11 @@ function EzZadSahifa({view}) {
     })}</div>
     {day.folded?<div className="ez-zad-folded" data-zad-folded=""><b>{ezZadT('folded')}</b><p>{ezZadT('nextDay')}</p></div>:<button type="button" className="ez-zad-fold" onClick={fold}>{ezZadT('fold')}</button>}</EzZadPage>;
 }
+// PATHFILL2-E (extension item 1, the reader without a chat): the second greeting carried the daily page's menu button.
+// A reader who declined the AI notice has no chat, so the daily page is their home (the back resolver's own rule: home is
+// the root for them) and without that button the menu was out of reach. For that reader alone the daily page's sky
+// carries the menu control, with no greeting and no second Dima card.
+function ezZadDayMenu() { try { return aiConsentStatus() === EZ_AI_CONSENT_DECLINED; } catch (e) { return false; } }
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState('');
   const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
@@ -23380,7 +23385,7 @@ function EzZadDay({v}) {
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
   ];
   return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky is-'+P.period} style={ezwSkyBg(P.period)}>
-    <EzZadSky period={P.period}/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/>{prayerCityName(P.loc||readQiblaLoc())}</button><b>{ezT('ezw.w.day')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button></span></div>
+    <EzZadSky period={P.period}/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/>{prayerCityName(P.loc||readQiblaLoc())}</button><b>{ezT('ezw.w.day')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
     <button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></header>
     <div className="ez-zad-page ez-zad-daybody">{m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;

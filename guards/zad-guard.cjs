@@ -351,11 +351,18 @@ function checkSectionTimes(code = extSource(), header = top.get('EzZadHeader'), 
   for (const [name, body] of [['EzZadHeader', header], ['EzZadDay', day], ['EzZadDone', done]])
     assert(!/ezZadClock\((p|next)\b/.test(body), name + ' prints a Zad-window time for a prayer');
 }
-function checkDayGreeting(day = top.get('EzZadDay'), worldsDay = top.get('EzwDay')) {
+function checkDayGreeting(day = top.get('EzZadDay'), worldsDay = top.get('EzwDay'), menu = top.get('ezZadDayMenu')) {
   // item 1: no second greeting (its menu button and Dima card) in the Zad daily page; Dima keeps its tile
   assert(!/EzistTopNav|className="ezw-dima"/.test(day), 'second greeting inside the Zad daily page');
   assert(/\['dima','ezw\.dima\.title','drop',v\.onOpenDima\]/.test(day), 'Dima stays reachable from the daily page');
   assert(/EzistTopNav/.test(worldsDay), 'the switched-off daily page is unchanged');
+  // a reader who declined the AI notice has no chat: the daily page's sky carries the menu for that reader alone
+  assert(/\{ezZadDayMenu\(\)\?<button className="ezw-glassbtn" data-zad-daymenu="" onClick=\{v\.onOpenMenu\} aria-label=\{EZH_NAV_MENU\}>/.test(day), 'the menu control on the daily page sky');
+  for (const [status, want] of [['declined', true], ['granted', false], [null, false]]) {
+    const env = vm.createContext({ EZ_AI_CONSENT_DECLINED: 'declined', aiConsentStatus: () => status });
+    vm.runInContext(menu + '\nthis.r = ezZadDayMenu();', env);
+    assert.equal(env.r, want, 'the daily page menu for consent ' + status);
+  }
 }
 function checkSample(code = extSource(), page = top.get('EzZadReminders')) {
   // item 3: the sample is the next prayer's own notification, in the scheduler's words
@@ -661,6 +668,8 @@ async function main() {
   await test('mutant killed: the second greeting put back', () => {
     const bad = change(top.get('EzZadDay'), /<h2>\{ezZadT\('sections'\)\}/, "{ezwSeen(v,'dima') && <div className=\"ezw-dima\"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}<h2>{ezZadT('sections')}");
     assert.throws(() => checkDayGreeting(bad), { name: 'AssertionError' });
+    assert.throws(() => checkDayGreeting(change(top.get('EzZadDay'), /\{ezZadDayMenu\(\)\?<button[^}]*\}[^}]*\}[^}]*\}><EzwIcon n="menu"\/><\/button>:null\}/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkDayGreeting(top.get('EzZadDay'), top.get('EzwDay'), change(top.get('ezZadDayMenu'), /=== EZ_AI_CONSENT_DECLINED/, '!== EZ_AI_CONSENT_DECLINED')), { name: 'AssertionError' });
   });
   await test('mutant killed: the sample fixed to Asr again', () => {
     assert.throws(() => checkSample(change(extSource(), /x\.start > now/, 'x.id === "asr"')), { name: 'AssertionError' });
