@@ -646,7 +646,7 @@ function checkRecordedCredit(sheet = top.get('EzZadRecordings'), title = top.get
     assert(s.audio_credit && s.audio_credit.text.startsWith(prefix) && s.audio_credit.text.length > prefix.length + 4, t + ' credit follows the daily sitting');
     assert(!s.audio_credit.url, t + ' no source link was supplied');
   }
-  assert(sheet.includes('<h2 dir="rtl" lang="ar">{series.series_title}</h2>') && sheet.includes('const credit=series.audio_credit;'), 'the sheet shows the supplied title and credit');
+  assert(sheet.includes('<h2 dir="rtl" lang="ar">{series.series_title}</h2>') && sheet.includes('const credit=series.audio_credit,creditParts=ezZadCreditParts(credit);'), 'the sheet shows the supplied title and credit');
   assert(sheet.includes('<p dir="rtl" lang="ar">{credit.text}</p>') && /<EzZadAudio[^>]*credit=\{credit\}/.test(sheet), 'credit in the header and in the player');
   assert(!/\{series\.title\}|series\.scholar/.test(sheet), 'the folder name and the short name are not shown');
   const ar = {};
@@ -715,6 +715,26 @@ function checkForkWords(css = fs.readFileSync(path.join(root, 'tools/ez110/css/7
   assert(top > 20 && top <= 32 && /transform:\s*translate\(-50%,\s*-100%\)/.test(junction) && /left:\s*50%/.test(junction), 'the label ends above the junction, centred between the branches');
   assert(/max-width:\s*6\.5em/.test(junction) && !/white-space:\s*nowrap/.test(junction), 'a long label wraps upward within the V');
   assert(/\.ez-zad-forkbox \{position:relative;/.test(css), 'the drawing\'s box places the label');
+}
+// PATHFILL5 E: outside Arabic the credit line's label is the app's word for the recorded commentary and the scholar's name
+// stays Arabic (sheet, player, daily sitting); the count's noun is the noun of the lesson titles (French and Urdu).
+function checkCredit(code = source, parts = top.get('ezZadCreditParts')) {
+  const credit = { text: 'LABEL: NAME', url: 'x' };
+  const run = lang => { const env = { EZ_LANG: lang, ezZadT: k => 'T:' + k };
+    vm.runInNewContext(parts + '\nthis.p = ezZadCreditParts;', env); return env; };
+  assert.equal(run('ar').p(credit), null, 'Arabic keeps the data\'s line');
+  assert.deepEqual(JSON.parse(JSON.stringify(run('ur').p(credit))), { label: 'T:audioStep', name: 'NAME' }, 'the label translated, the name as written');
+  assert.equal(run('en').p({ text: 'no colon' }), null, 'a line without a label stays');
+  assert(code.includes('function EzZadCreditLine({parts}) { return <>{parts.label} \u00b7 <bdi lang="ar" dir="rtl">{parts.name}</bdi></>; }'), 'the name in Arabic, isolated');
+  assert(code.includes('<small dir="auto">{creditParts?<EzZadCreditLine parts={creditParts}/>:credit?.text}</small>'), 'the player and the daily sitting');
+  assert(code.includes('{creditParts?<p data-zad-credit=""><EzZadCreditLine parts={creditParts}/></p>:<p dir="rtl" lang="ar">{credit.text}</p>}'), 'the sheet');
+  // the count's noun is the noun of the lesson titles: French and Urdu counted with another word (M5); their count forms
+  // now take the title's noun, every placeholder kept
+  for (const lang of ['ur', 'fr']) {
+    const j = JSON.parse(fs.readFileSync(path.join(root, 'lang', lang + '.json'), 'utf8')), noun = j['yahimmak.lessonOrd'].replace('{ord}', '').trim().toLowerCase();
+    for (const k of ['1', 'oneN', 'few', 'many', 'other', '0', '2']) assert(j['fix.count.lesson.' + k].toLowerCase().includes(noun), lang + ' ' + k + ' counts with the lesson noun');
+    for (const k of ['oneN', 'few', 'many', 'other']) assert(j['fix.count.lesson.' + k].includes('{n}'), lang + ' ' + k + ' keeps its number');
+  }
 }
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
@@ -1115,7 +1135,7 @@ async function main() {
   await test('mutant killed: the recorded sheet shows the folder name and loses the dated sittings', () => {
     const sheet = top.get('EzZadRecordings'), title = top.get('ezZadLessonTitle');
     for (const [bad, fn] of [[change(sheet, /\{series\.series_title\}/, '{series.title}'), title],
-      [change(sheet, /const credit=series\.audio_credit;/, 'const credit={text:series.scholar};'), title],
+      [change(sheet, /const credit=series\.audio_credit,/, 'const credit={text:series.scholar},'), title],
       [sheet, change(title, /ord\+' \('\+ezZadHijriWritten\(row\.title\)\+'\)'/, 'row.title')],
       [sheet, change(title, /ezZadHijriWritten\(row\.title\)/, 'ezNum(row.title)')]])
       assert.throws(() => checkRecordedCredit(bad, fn), { name: 'AssertionError' });
@@ -1141,6 +1161,11 @@ async function main() {
     assert.throws(() => checkForkWords(change(css, /(\.ez-zad-junction \{)[^}]*\}/, '$1position:absolute;inset-block-start:43%;}')), { name: 'AssertionError' });
     assert.throws(() => checkForkWords(change(css, /(\.ez-zad-junction \{[^}]*)max-width:6\.5em;/, '$1white-space:nowrap;')), { name: 'AssertionError' });
     assert.throws(() => checkForkWords(css, change(top.get('EzZadFork'), /<\/span><\/div>/, '</span>')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL5 E: the credit label in the reader\'s language, the name in Arabic; the count noun is the lesson noun', () => checkCredit());
+  await test('mutant killed: the credit stays Arabic outside Arabic', () => {
+    assert.throws(() => checkCredit(source, change(top.get('ezZadCreditParts'), /if \(EZ_LANG === 'ar' \|\| at < 1\) return null;/, 'return null;')), { name: 'AssertionError' });
+    assert.throws(() => checkCredit(change(source, /<small dir="auto">\{creditParts\?<EzZadCreditLine parts=\{creditParts\}\/>:credit\?\.text\}<\/small>/, '<small dir="auto">{credit?.text}</small>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
   await test('mutant killed: the lesson heading asked as the daily question again', () => {

@@ -23292,11 +23292,20 @@ function EzZadPearls({m,id}) {
 // PATHFILL5 B: a play() the browser refuses (NotAllowedError: no usable activation; AbortError: a load or a pause
 // interrupted it) says nothing about the file: the button stays and the next press plays. Only a source the browser cannot
 // play at all is a load failure here; the element's own error event is the other (DESIGN-CHECK-3 flaw 3).
+// PATHFILL5 E: THE CREDIT LINE IN THE READER'S LANGUAGE. The data writes it in Arabic as "<label>: <name>". Outside Arabic
+// the label is the app's own word for the recorded commentary and the name stays as written, in Arabic (a scholar's name
+// is never translated); Arabic keeps the data's line as it is (DESIGN-CHECK-3 flaw 9).
+function ezZadCreditParts(credit) {
+  const text = credit && typeof credit.text === 'string' ? credit.text : '', at = text.indexOf(': ');
+  if (EZ_LANG === 'ar' || at < 1) return null;
+  return { label: ezZadT('audioStep'), name: text.slice(at + 2) };
+}
+function EzZadCreditLine({parts}) { return <>{parts.label} · <bdi lang="ar" dir="rtl">{parts.name}</bdi></>; }
 function ezZadPlayFailed(e) { return !!e && e.name === 'NotSupportedError'; }
 function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
   const audio=useRef(null),[playing,setPlaying]=useState(false),[t,time]=useState(0),[failed,bad]=useState(false);
   const [duration,setDuration]=useState(0);
-  const resumed=useRef(false),fromStart=useRef(false),seekWait=useRef(0);
+  const resumed=useRef(false),fromStart=useRef(false),seekWait=useRef(0),creditParts=ezZadCreditParts(credit);
   useEffect(()=>()=>clearTimeout(seekWait.current),[]);
   const saveTime=useRef(0),lastSave=useRef(0),heardMark=useRef(false);
   useEffect(()=>()=>{ezwPathAudio(playing?-1:0);},[playing]);
@@ -23341,7 +23350,7 @@ function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
     aria-label={ezT(playing?'mem86.pause':recording && canResume?'yahimmak.resume':'yahimmak.audio.play')+' · '+clip.title}
     disabled={failed} onClick={()=>{if(playing)audio.current.pause();else play();}}><EzwIcon n={playing?'pause':'play'} size={22}/>
     {recording && !playing && canResume && <span>{ezT('yahimmak.resume')}</span>}</button>
-    <span><strong dir="auto">{clip.title}</strong><small dir="auto">{credit?.text}</small></span></div>
+    <span><strong dir="auto">{clip.title}</strong><small dir="auto">{creditParts?<EzZadCreditLine parts={creditParts}/>:credit?.text}</small></span></div>
     <audio ref={audio} autoPlay={!!recording?.auto} onLoadedMetadata={e=>{
       const el=e.currentTarget;
       if(Number.isFinite(el.duration))setDuration(el.duration);
@@ -23787,10 +23796,10 @@ function EzZadRecordings({item,series}) {
   const lessonTitle=ezZadLessonTitle;
   const totalSeconds=series.lessons.reduce((sum,row)=>sum+row.seconds,0);
   const hours=ezZadHours(totalSeconds);
-  const credit=series.audio_credit;
+  const credit=series.audio_credit,creditParts=ezZadCreditParts(credit);
   return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet>
     <div data-zad-recordings={item.t} className="ez-zad-recordings">
-      <h2 dir="rtl" lang="ar">{series.series_title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
+      <h2 dir="rtl" lang="ar">{series.series_title}</h2>{creditParts?<p data-zad-credit=""><EzZadCreditLine parts={creditParts}/></p>:<p dir="rtl" lang="ar">{credit.text}</p>}
       <p>{ez110PluralCount('lesson',series.lessons.length)} · {hours}</p>
       <EzZadAudio key={choice.serial} clip={{src:lesson.url,title:lessonTitle(lesson),duration:lesson.seconds}} credit={credit}
         recording={{t:item.t,n:lesson.n,auto:choice.start}} resume={saved?.n===lesson.n?{time:saved.time,src:lesson.url}:null}/>
