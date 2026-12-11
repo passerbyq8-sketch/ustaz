@@ -707,6 +707,14 @@ function checkForkWords(css = fs.readFileSync(path.join(root, 'tools/ez110/css/7
     assert(rules.length, name + ' has its rule');
     for (const [, , body] of rules) assert(!/background|border-radius|border:|box-shadow/.test(body), name + ' is not drawn as a pill');
   }
+  // PATHFILL4 J: with no plate under it, the junction's label must stand clear of the roads: it lives in one box with the
+  // drawing and ends above the junction (viewBox y 177 of 385 = 46%), wrapping upward within the V between the branches
+  assert(/<div className="ez-zad-forkbox"><svg className="ez-zad-forkart"[\s\S]*?<\/svg>\s*<span className="ez-zad-junction">\{ezZadT\('riseShort'\)\}<\/span><\/div>/.test(fork), 'the label sits in the drawing\'s box');
+  const junction = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(r => /\.ez-zad-junction\s*$/.test(r[1].trim()) && !r[1].includes(',')).map(r => r[2]).join(';');
+  const top = Number((junction.match(/inset-block-start:\s*([\d.]+)%/) || [])[1]);
+  assert(top > 20 && top <= 32 && /transform:\s*translate\(-50%,\s*-100%\)/.test(junction) && /left:\s*50%/.test(junction), 'the label ends above the junction, centred between the branches');
+  assert(/max-width:\s*6\.5em/.test(junction) && !/white-space:\s*nowrap/.test(junction), 'a long label wraps upward within the V');
+  assert(/\.ez-zad-forkbox \{position:relative;/.test(css), 'the drawing\'s box places the label');
 }
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
@@ -1073,6 +1081,12 @@ async function main() {
   await test('mutant killed: the fork\'s words drawn as pills again', () => {
     const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
     assert.throws(() => checkForkWords(change(css, /(\.ez-zad-start \{)/, '$1background:#ffe6ac;border-radius:25px;')), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the junction\'s label back on the road (43% of the page, one line)', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkForkWords(change(css, /(\.ez-zad-junction \{)[^}]*\}/, '$1position:absolute;inset-block-start:43%;}')), { name: 'AssertionError' });
+    assert.throws(() => checkForkWords(change(css, /(\.ez-zad-junction \{[^}]*)max-width:6\.5em;/, '$1white-space:nowrap;')), { name: 'AssertionError' });
+    assert.throws(() => checkForkWords(css, change(top.get('EzZadFork'), /<\/span><\/div>/, '</span>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
   await test('mutant killed: the lesson heading asked as the daily question again', () => {

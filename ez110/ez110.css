@@ -2509,7 +2509,12 @@ html[data-ez-zad] .ez-zad-branches,html[data-ez-zad] .ez-zad-shelf {display:grid
 html[data-ez-zad] .ez-zad-branches button,html[data-ez-zad] .ez-zad-fork .ez-zad-trunk,html[data-ez-zad] .ez-zad-shelf button,html[data-ez-zad] .ez-zad-shelf>div {background:#223354;color:#fff;border:1px solid #596987;border-radius:16px;padding:10px;display:grid;align-content:center;text-align:start;gap:4px;}
 html[data-ez-zad] .ez-zad-forkart {width:100%;max-height:50vh;}
 html[data-ez-zad] .ez-zad-junction,html[data-ez-zad] .ez-zad-start {color:#ffe5a7;text-shadow:0 1px 3px rgba(5,12,30,.9);cursor:default;}
-html[data-ez-zad] .ez-zad-junction {position:absolute;inset-block-start:43%;}
+html[data-ez-zad] .ez-zad-forkbox {position:relative;width:100%;}
+html[data-ez-zad] .ez-zad-forkbox .ez-zad-forkart {display:block;}
+/* PATHFILL4 J: the label stands in the clear space between the two branches, above the junction, placed on the drawing
+   itself: its last line ends at viewBox y 119 of 385 (x centred), where the gap between the roads is 131 units, and a long
+   label wraps upward into the widening V within 6.5em, so it never sits on a road or its centre line */
+html[data-ez-zad] .ez-zad-junction {position:absolute;inset-block-start:31%;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:6.5em;text-align:center;line-height:1.25;}
 html[data-ez-zad] .ez-zad-fork .ez-zad-trunk {max-width:200px;margin-block:-70px 22px;align-self:start;}
 html[data-ez-zad] .ez-zad-years {display:flex;align-items:end;gap:4px;margin-block:22px;}
 html[data-ez-zad] .ez-zad-years>div {flex:1;min-width:0;background:linear-gradient(#304d89,#152849);display:grid;align-content:start;text-align:center;justify-items:center;gap:9px;padding:9px 4px;border-block-start:4px solid #e9c878;}
