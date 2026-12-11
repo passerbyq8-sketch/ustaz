@@ -22938,9 +22938,12 @@ function useZadRefresh() {
 }
 const EZ_ZAD_CONTENT = {};
 const EZ_ZAD_INFLIGHT = {};
+// PATHFILL3 A: the kinds whose last load failed, so a page can offer a retry instead of a final state
+const EZ_ZAD_FAILED = {};
 function ezZadLoad(kind) {
   if (EZ_ZAD_CONTENT[kind]) return Promise.resolve(EZ_ZAD_CONTENT[kind]);
   if (EZ_ZAD_INFLIGHT[kind]) return EZ_ZAD_INFLIGHT[kind];
+  delete EZ_ZAD_FAILED[kind];
   const loaders = {
     lesson: async () => { const pack = await loadYahimmak(); return yahimmakPrepare(pack.data, pack.book); },
     adhkar: async () => { const [db,split] = await Promise.all([loadAdhkar(),loadAdhkarSplit()]); return applyAdhkarSplit(db,split); },
@@ -22958,7 +22961,7 @@ function ezZadLoad(kind) {
   };
   const job = Promise.resolve().then(loaders[kind]).then(value => {
     EZ_ZAD_CONTENT[kind] = value || true; ezZadNotify(); return value;
-  }).finally(() => { delete EZ_ZAD_INFLIGHT[kind]; });
+  }, error => { EZ_ZAD_FAILED[kind] = true; ezZadNotify(); throw error; }).finally(() => { delete EZ_ZAD_INFLIGHT[kind]; });
   EZ_ZAD_INFLIGHT[kind] = job;
   return job;
 }
@@ -23583,6 +23586,7 @@ function EzZadTextEntry({item,books,choose}) {
 }
 function EzZadStudy({id,doc}) {
   const [map,show]=useState(false);
+  useZadSources(map || id==='elective' ? ['recordings','exams'] : []);
   const texts=doc.sciences.flatMap(sc=>sc.texts), books=doc.books;
   const shelf=texts.filter(item=>ezZadTextState(item,books)==='matn');
   const written=texts.filter(item=>books[item.sharh_book_id]).length;
@@ -23686,6 +23690,14 @@ function ezZadMatnMark(id,kind,n) {
 function ezZadBookPosition(id){
   try{return id && JSON.parse(localStorage.getItem('ezlib_pos_v1')||'{}')?.[id];}catch(e){return null;}
 }
+// PATHFILL3 A: a step is lit, waiting for the data that decides it (loading), failed to get that data (retry),
+// or later -- the last only once its data has arrived and holds nothing for this text.
+function ezZadStepState(step,source,failed) {
+  if(step.active)return 'lit';
+  const wait=step.wait||[];
+  if(wait.some(k=>!source[k]))return wait.some(k=>failed[k])?'retry':'loading';
+  return 'later';
+}
 function EzZadMatn({doc,view}) {
   const item=doc.sciences.flatMap(sc=>sc.texts).find(x=>x.t===view.key);
   const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh','exams']:['recordings','exams']);
@@ -23702,18 +23714,23 @@ function EzZadMatn({doc,view}) {
   const steps=[
     {key:'matn',active:!!matn,open:()=>matn.asset?ezZadShow('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
     {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
-    {key:'audioStep',active:!!recording,open:()=>series?.lessons.length?ezZadShow('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
-    {key:'exam',active:!!exam,open:()=>ezZadShow('matnExam',{key:item.t})}
+    {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],open:()=>series?.lessons.length?ezZadShow('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
+    {key:'exam',active:!!exam,wait:['exams'],open:()=>ezZadShow('matnExam',{key:item.t})}
   ];
+  const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);
+  const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};
   const pos=ezZadBookPosition(item.matn_book_id);
   return <EzZadPage id="matn" title={item.ar} titleLang="ar" sheet>
     {matn && <small dir="rtl" lang="ar">{matn.author}</small>}
-    {steps.map(step=><div key={step.key} className="ez-zad-card" data-zad-step-card={step.key}>
+    {steps.map(step=><div key={step.key} className="ez-zad-card" data-zad-step-card={step.key} data-zad-step-state={stepState(step)}>
       <h2>{ezZadT(step.key)}</h2>
       {step.key==='writtenStep' && written && <div dir="rtl" lang="ar"><strong>{written.title}</strong><small>{written.author}</small></div>}
       {step.key==='audioStep' && recording && <small dir="rtl" lang="ar">{recording.text || recording}</small>}
       {step.key==='exam' && lastScore && <small>{ezT('yahimmak.result')} · {ezZadT('ratio',{n:ezNum(lastScore.correct),total:ezNum(lastScore.total)})}</small>}
-      {step.active?<button type="button" data-zad-step={step.key} onClick={step.open}>{ezZadT(step.key==='audioStep'?'listen':step.key==='exam'?'begin':'read')}</button>:<small>{ezZadT('later')}</small>}
+      {step.active?<button type="button" data-zad-step={step.key} onClick={step.open}>{ezZadT(step.key==='audioStep'?'listen':step.key==='exam'?'begin':'read')}</button>
+        :stepState(step)==='loading'?<small role="status">{ezT('common.loading')}</small>
+        :stepState(step)==='retry'?<button type="button" data-zad-step-retry={step.key} onClick={retry}>{ezT('common.retry')}</button>
+        :<small>{ezZadT('later')}</small>}
     </div>)}
     {pos?.where && <p dir="auto">{ezT('ezw.lib.stoppedAt',{where:pos.where})}</p>}
     {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>ezwPathRead().done['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}

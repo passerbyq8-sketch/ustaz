@@ -528,6 +528,45 @@ function checkSheetClose(sheet = top.get('EzwSheet'), menu = top.get('EzwDrawerM
     assert.equal(seen[seen.length - 1], want, 'close path ' + want);
   }
 }
+function loaderScene(code = lift(['EZ_ZAD_CONTENT', 'EZ_ZAD_INFLIGHT', 'EZ_ZAD_FAILED', 'ezZadLoad'])) {
+  // the real loader, with fetch answering from a script: the first exams request fails, the second succeeds
+  const plan = { exams: [false, true] }, seen = { notify: 0, fetch: [] };
+  const box = { Promise, Error, ezZadNotify: () => { seen.notify++; },
+    fetch: async url => { seen.fetch.push(url); const ok = (plan.exams || []).shift(); return { ok, json: async () => ({ sets: {} }) }; } };
+  vm.runInNewContext(code + '\nthis.api={EZ_ZAD_CONTENT,EZ_ZAD_FAILED,ezZadLoad};', box);
+  return { api: box.api, seen };
+}
+async function checkStepStates(state = top.get('ezZadStepState'), page = top.get('EzZadMatn'), study = top.get('EzZadStudy'), loader = loaderScene()) {
+  // PATHFILL3 A: a step that will be lit never says "added later" while its data is on its way
+  const f = vm.runInNewContext('(' + state + ')');
+  const exam = { key: 'exam', active: false, wait: ['exams'] }, audio = { key: 'audioStep', active: false, wait: ['recordings'] };
+  assert.equal(f({ ...exam, active: true }, {}, {}), 'lit', 'an active step is lit');
+  assert.equal(f(exam, {}, {}), 'loading', 'a step whose data has not arrived is loading, not later');
+  assert.equal(f(audio, { exams: {} }, {}), 'loading', 'each step waits for its own data');
+  assert.equal(f(exam, {}, { exams: true }), 'retry', 'a failed load offers a retry');
+  assert.equal(f(exam, { exams: { sets: {} } }, {}), 'later', 'later only once the data has arrived without this text');
+  assert.equal(f({ key: 'matn', active: false }, {}, {}), 'later', 'a step with no data to wait for is final');
+  // the page: both data-decided steps name what they wait for, every card carries its state, later is the last branch
+  assert(/\{key:'audioStep',active:!!recording,wait:\[forty\?'sharh':'recordings'\],/.test(page), 'recording step waits for its data');
+  assert(/\{key:'exam',active:!!exam,wait:\['exams'\],/.test(page), 'test step waits for its data');
+  assert(page.includes('data-zad-step-state={stepState(step)}') && page.includes('const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);'), 'card state from the shared rule');
+  const branches = page.slice(page.indexOf('{step.active?<button'), page.indexOf("<small>{ezZadT('later')}</small>}") + 1);
+  assert(/stepState\(step\)==='loading'\?<small role="status">\{ezT\('common\.loading'\)\}<\/small>/.test(branches), 'loading branch');
+  assert(/stepState\(step\)==='retry'\?<button type="button" data-zad-step-retry=\{step\.key\} onClick=\{retry\}>\{ezT\('common\.retry'\)\}<\/button>/.test(branches), 'retry branch');
+  assert.equal(page.split("ezZadT('later')").length, 2, 'later is written once, as the final branch');
+  assert(page.includes('const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};'), 'one retry asks again for every file the page waits for');
+  // the map and the elective shelf load the path data before a text page is opened from them
+  assert(study.includes("useZadSources(map || id==='elective' ? ['recordings','exams'] : []);"), 'the map preloads the path data');
+  // the loader records a failure, tells the page, and clears it when asked again
+  const { api, seen } = loader;
+  await api.ezZadLoad('exams').then(() => assert.fail('first load should fail'), () => {});
+  assert.equal(api.EZ_ZAD_FAILED.exams, true, 'failure recorded');
+  assert.equal(seen.notify, 1, 'page told of the failure');
+  const again = api.ezZadLoad('exams');
+  assert(!api.EZ_ZAD_FAILED.exams, 'a new request clears the failure at once');
+  await again;
+  assert(api.EZ_ZAD_CONTENT.exams && !api.EZ_ZAD_FAILED.exams && seen.notify === 2, 'second load arrives');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -703,6 +742,14 @@ async function main() {
     assert.throws(() => checkSheetClose(top.get('EzwSheet'), change(top.get('EzwDrawerMenu'), /<EzwLangSheet onClose=\{closeSheet\}/, '<EzwLangSheet onClose={ezikGoBack}')), { name: 'AssertionError' });
     assert.throws(() => checkSheetClose(change(top.get('EzwSheet'), /EZ_ZAD \? <button type="button" className="ezw-sheet-x"[^\n]*?: null\}/, 'null')), { name: 'AssertionError' });
     assert.throws(() => checkSheetClose(top.get('EzwSheet'), change(top.get('EzwDrawerMenu'), /!ezikHistBack\(\)/, 'false')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL3 A: a text page shows loading, then lit, never later on the way; retry when the data failed', () => checkStepStates());
+  await test('mutant killed: the text page says later while it loads', async () => {
+    await assert.rejects(() => checkStepStates(change(top.get('ezZadStepState'), /if\(wait\.some\(k=>!source\[k\]\)\)return [^;]*;/, '')), { name: 'AssertionError' });
+    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), change(top.get('EzZadMatn'), /wait:\['exams'\],/, '')), { name: 'AssertionError' });
+    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), change(top.get('EzZadStudy'), /\n  useZadSources\(map [^\n]*/, '')), { name: 'AssertionError' });
+    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), top.get('EzZadStudy'),
+      loaderScene(change(lift(['EZ_ZAD_CONTENT', 'EZ_ZAD_INFLIGHT', 'EZ_ZAD_FAILED', 'ezZadLoad']), /error => \{ EZ_ZAD_FAILED\[kind\] = true; ezZadNotify\(\); throw error; \}/, 'undefined'))), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
