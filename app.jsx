@@ -22897,6 +22897,19 @@ function ezZadPlural(kind, count) {
 function ezZadClock(at) {
   return prayerClockUi(prayerTodayParts(new Date(at), prayerZoneOf(readQiblaLoc())).mins);
 }
+// PATHFILL2-E (extension item 4): THE FIVE TIMES ARE THE PRAYER SECTION'S OWN. The Zad day keeps its windows (after
+// midnight they are still yesterday's), but a time it prints is the value the prayer section prints for that prayer:
+// today's table in the place's own calendar (ezwPrayerNow computes it as the section does), and Fajr, once today's has
+// passed, as the section shows the next one (prayerInstantMinutes of prayerStatus's next). Same rounding: prayerClockUi.
+function ezZadSectionTimes(now = new Date()) {
+  const P = ezwPrayerNow(now), out = {};
+  if (!P || !P.times) return out;
+  let status = null;
+  try { status = prayerStatus(now, P.loc, readPrayerPrefs()); } catch (e) { status = null; }
+  for (const k of EZW_ZAD.prayers) out[k] = k === 'fajr' && status && status.next && status.next.key === 'fajr' ? prayerInstantMinutes(status.next.at, P.loc) : P.times[k];
+  return out;
+}
+function ezZadSectionClock(times, id) { return prayerClockUi(times[id === 'friday' ? 'dhuhr' : id]); }
 function ezZadNotify() { window.dispatchEvent(new Event('ezik-zad-change')); }
 let EZ_ZAD_VIEW = null;
 let EZ_ZAD_DOOR = null;
@@ -22905,6 +22918,7 @@ function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
 function ezZadNative(route, detail = {}) {
   EZ_ZAD_VIEW = null;
   EZ_ZAD_DOOR = { route, origin:document.querySelector('[data-ezw-world]')?'home':'chat', ...detail };
+  if (EZ_ZAD_DOOR.origin === 'chat') ezZadBackArm(!!detail.group || ezZadLayerRoute(route));
   ezZadNotify();
   ez110Go(route);
 }
@@ -23066,7 +23080,7 @@ function EzZadDone({m}) {
   useEffect(()=>{actionsEnd.current?.scrollIntoView({block:"nearest",inline:"nearest"});},[quran,current.id]);
   return <section className="ez-zad-card ez-zad-done"><h2>✓ {ezZadT('doneTitle',{prayer:ezZadPrayer(current.id)})}</h2><small>{ezZadT('ratio',{n:ezNum(m.rows.length),total:ezNum(m.rows.length)})}</small>
     {quran?<blockquote lang="ar" dir="rtl">{getVerseText(33,41)}<cite>{SURAH_NAMES[33]} {ezNum(41)}</cite></blockquote>:null}
-    <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadClock(next?.start||current.end)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
+    <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadSectionClock(ezZadSectionTimes(),nextId)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
     <EzikWirdAlerts zadView={{id:'enableNext',select:nextId,enabled:pref}}/>
     <button ref={actionsEnd} type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
 }
@@ -23082,16 +23096,16 @@ function EzZadHome({suggestions}) {
     <div className="ez-zad-chips">{m?.target?<button onClick={()=>ezZadNative('mushaf',{page:m.appointedPage})}>{ezZadT('chipWird',{page:ezNum(m.appointedPage)})}</button>:null}
       {m?.lesson?<button onClick={()=>ezZadShow('majlis',{n:m.lesson.n})}>{ezZadT('chipLesson',{title:m.lesson.title})}</button>:null}
       {m?.period.id==='fajr'?<button onClick={()=>ezZadShow('sahifa',{day:prayerDayIso(prayerShiftDay(m.z.civil,-1))})}>{ezZadT('yesterday')}</button>:null}
-      {(suggestions||[]).map(sg=><button key={sg.id} type="button" data-ezw-suggestion={sg.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat');sg.go();}}>{sg.label}</button>)}</div>
+      {(suggestions||[]).map(sg=><button key={sg.id} type="button" data-ezw-suggestion={sg.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{ezZadBackArm(false);if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat');sg.go();}}>{sg.label}</button>)}</div>
   </div>;
 }
 function EzZadHeader({thread}) {
-  const m=useZadAppointment(),z=m?.z;
+  const m=useZadAppointment(),z=m?.z,T=ezZadSectionTimes();
   return <div className={'ez-zad-head'+(thread?' is-compact':'')}>
-    {z && <><button type="button" className="ez-zad-next" data-ezw-chip="prayer" onClick={()=>ez110Go('prayer')}><EzwCountdown/></button>
-    {!thread && <div className="ez-zad-times">{z.periods.map(p=><button key={p.id} type="button" className={p.id===m.period.id?'is-current':''} onClick={()=>ez110Go('prayer')}><i aria-hidden="true"/><b>{ezZadPrayer(p.id)}</b><bdi>{ezZadClock(p.start)}</bdi></button>)}</div>}</>}
-    {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ez110Go('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
-    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ez110Go('dima')} aria-label={ezZadT('dima')}><DimaDropMark size={20}/><span>{ezZadT('dima')}</span></button>
+    {z && <><button type="button" className="ez-zad-next" data-ezw-chip="prayer" onClick={()=>ezZadGo('prayer')}><EzwCountdown/></button>
+    {!thread && <div className="ez-zad-times">{z.periods.map(p=><button key={p.id} type="button" className={p.id===m.period.id?'is-current':''} onClick={()=>ezZadGo('prayer')}><i aria-hidden="true"/><b>{ezZadPrayer(p.id)}</b><bdi>{ezZadSectionClock(T,p.id)}</bdi></button>)}</div>}</>}
+    {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ezZadGo('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
+    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ezZadGo('dima')} aria-label={ezZadT('dima')}><DimaDropMark size={20}/><span>{ezZadT('dima')}</span></button>
   </div>;
 }
 
@@ -23140,7 +23154,7 @@ function EzZadPage({id,title,titleLang,children,dark=false,sheet=false,close=ezZ
     return ()=>{document.removeEventListener('keydown',key);if(before?.isConnected)before.focus({preventScroll:true});};
   },[id]);
   return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')+(sheet?' is-sheet':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} ref={dialog} data-zad-screen={id}>
-    <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}><EzwIcon n="back" size={21}/></button><h1 lang={titleLang} dir={titleLang?'rtl':undefined}>{title}</h1></header>{children}</section></div>,document.body);
+    <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button><h1 lang={titleLang} dir={titleLang?'rtl':undefined}>{title}</h1></header>{children}</section></div>,document.body);
 }
 function ezZadParts(raw) {
   const m=String(raw||'').match(/^\(\((.*?)\u060c \u0648\u064e(.*?)\u060c \u0648\u064e(.*?) \(([^)]+)\) (.*?)\)\)\.$/u);
@@ -23355,7 +23369,7 @@ function EzZadSahifa({view}) {
 }
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState('');
-  const z=m?.z, P=ezwPrayerNow(new Date()),settings=()=>{ezwPrayerStartSet('settings');v.onOpenPrayer();};
+  const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezwPrayerStartSet('settings');v.onOpenPrayer();};
   const tiles=[
     ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],['dima','ezw.dima.title','drop',v.onOpenDima],
     ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
@@ -23371,10 +23385,9 @@ function EzZadDay({v}) {
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
       const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
       return <div key={p.id} data-zad-period={p.id} className={'ez-zad-timepoint'+(open?' is-open':'')}><button type="button" aria-expanded={selected} onClick={()=>setPeek(peek===p.id?'':p.id)}>
-        <EzZadStar type={star}/><b>{ezZadPrayer(p.id)}</b><small>{open?ezZadT('openUntil',{prayer:ezZadPrayer(p.next)}):future?ezZadT('opens'):ezZadT(star==='empty'?'missed':'complete')}</small><bdi>{ezZadClock(p.start)}</bdi></button>
+        <EzZadStar type={star}/><b>{ezZadPrayer(p.id)}</b><small>{open?ezZadT('openUntil',{prayer:ezZadPrayer(p.next)}):future?ezZadT('opens'):ezZadT(star==='empty'?'missed':'complete')}</small><bdi>{ezZadSectionClock(T,p.id)}</bdi></button>
         {selected && <EzZadRows m={model} preview={!open}/>}</div>;
     })}</section>:<EzZadLocation/>}
-    {ezwSeen(v,'dima') && <div className="ezw-dima"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}
     <h2>{ezZadT('sections')}</h2><div className="ez-zad-tiles">{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     <button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button></div></div>;
 }
@@ -23420,6 +23433,13 @@ function ezZadScheduleTiers(tiers,now) {
   }
   return tiers.map((tier,i)=>i===2?tier.filter(x=>!/^adhkar:alert:(sabah|masaa):/.test(x.id)).concat(items):i===3?tier.filter(x=>!/^daily:(wird|daily):/.test(x.id)):tier);
 }
+// PATHFILL2-E (extension item 3): the sample under the "this is how it reaches you" heading is the message of the next
+// prayer of the moment, in the very words the scheduler sends for it (ezZadScheduleTiers: the appointment's title and its
+// rows). After the last prayer of the Zad day the next one is Fajr. No word is added: both are the keys the reminder uses.
+function ezZadSample(z, now = Date.now()) {
+  const p = z && z.periods.find((x) => x.start > now), id = p ? p.id : 'fajr';
+  return { id, title: ezZadT('title', { prayer: ezZadPrayer(id) }), body: (EZW_ZAD.rows[id] || []).map((row) => ezZadT(row)).join(' \u00b7 ') };
+}
 function EzZadReminders({view,authorize,said}) {
   useZadRefresh();const record=ezZadRead(),prefs=ezZadReminderPrefs(record),z=ezZadNow(),resp=view.id==='response';
   const set=(id,on)=>{if(on)authorize(()=>ezZadSaveReminder({[id]:true}));else ezZadSaveReminder({[id]:false});};
@@ -23430,7 +23450,7 @@ function EzZadReminders({view,authorize,said}) {
   if(view.id==='enableNext')return <EzZadReminderTrigger view={view} authorize={authorize} said={said}/>;
   return <EzZadPage id={view.id} title={ezZadT(resp?'response':'appointments')}><small>{ezZadT('fiveMax')}</small>
     {resp && z && <div className="ez-zad-card"><p>{ezZadT('hour',{time:ezZadClock(z.periods[3].start-3600000)})}</p><button type="button" className="ez-zad-action" onClick={chooseHour}>{ezZadT(record.days[z.day]?.responseReminder?'reminded':'remind')}</button></div>}
-    <h2>{ezZadT('sample')}</h2><div className="ez-zad-audio"><strong>{ezZadT('sampleTitle')}</strong><small>{ezZadT('msg.asr')}</small></div>
+    <h2>{ezZadT('sample')}</h2>{(sample=><div className="ez-zad-audio" data-zad-sample={sample.id}><strong>{sample.title}</strong><small>{sample.body}</small></div>)(ezZadSample(z))}
     <div className="ez-zad-card">{EZW_ZAD.prayers.concat('friday').map(id=><button className="ez-zad-switch" type="button" key={id} data-zad-reminder={id} role="switch" aria-checked={prefs[id]} onClick={()=>set(id,!prefs[id])}><span><b>{ezZadPrayer(id)}</b><small>{EZW_ZAD.rows[id].map(row=>ezZadT(row)).join(' · ')}</small></span><i/></button>)}</div>
     <label className="ez-zad-card ez-zad-offset">{ezZadT('offset',{minutes:ezZadPlural('minutes',prefs.offset)})}<select value={prefs.offset} onChange={e=>ezZadSaveReminder({offset:Number(e.target.value)})}>{EZW_ZAD.reminderOffsets.map(n=><option key={n} value={n}>{ezZadPlural('minutes',n)}</option>)}</select></label>
     {(said || view.notice) && <small role="status">{ezT(said==='settings'?'fix.notify.settings':'reminders.'+(said || view.notice))}</small>}
@@ -23799,7 +23819,10 @@ function ezZadSection(section) {
   if(sectionId)document.documentElement.setAttribute('data-zad-section',sectionId);
   else document.documentElement.removeAttribute('data-zad-section');
 }
-function EzZadSky({period}) { return <svg className="ez-zad-sky" aria-hidden="true">{['fajr','isha'].includes(period)?<svg x="9%" y="22%" width="39" height="39" viewBox="32 37 39 39"><path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/></svg>:<circle cx="17%" cy="57%" r="17" fill="#ffdf8c"/>}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none"><g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg></svg>; }
+// PATHFILL2-E (extension item 6): in the chat header the moon and the sun stand in the free band between the info button
+// and the greeting, not under the info button (it covered the moon, top corner, at every width) nor behind the Dima door.
+const EZ_ZAD_RAIL_MARK = { moon: { x: '44%', y: '4%' }, sun: { x: '49%', y: '15%' } };
+function EzZadSky({period,rail=false}) { return <svg className="ez-zad-sky" aria-hidden="true">{['fajr','isha'].includes(period)?<svg x={rail?EZ_ZAD_RAIL_MARK.moon.x:'9%'} y={rail?EZ_ZAD_RAIL_MARK.moon.y:'22%'} width="39" height="39" viewBox="32 37 39 39"><path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/></svg>:<circle cx={rail?EZ_ZAD_RAIL_MARK.sun.x:'17%'} cy={rail?EZ_ZAD_RAIL_MARK.sun.y:'57%'} r="17" fill="#ffdf8c"/>}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none"><g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg></svg>; }
 function EzZadSectionLine({title}) {
   const hit=[[DW_CARD_TITLE,'isha'],[ezT('sunan.title'),'dhuhr'],[ezT('home.verseOfDay2'),'maghrib'],[ezT('asmaa.title'),'maghrib']].find(([label])=>label===title)?.[1];
   return hit?<small className="ez-zad-sectionline">{ezZadT('title',{prayer:ezZadPrayer(hit)})}</small>:null;
@@ -23869,6 +23892,30 @@ function ezwRootEntryNeeded(dest) {
 let EZW_OPENER = null;
 function ezwNoteOpener(screen, from) { EZW_OPENER = EZ_WORLDS ? { screen, from } : null; }
 function ezwBackOpener(cur) { return EZ_WORLDS && EZW_OPENER && EZW_OPENER.screen === cur ? EZW_OPENER.from : ''; }
+// PATHFILL2-E (extension item 5): A PAGE OPENED FROM THE ZAD HOME RETURNS TO THE ZAD HOME. A door on the Zad home arms
+// this record. The first screen the reader then stands on gets the chat as its opener (the EZW_OPENER record the mushaf's
+// rule keeps, written here directly: the record is armed only when both switches are lit), and when the door opened a LAYER on that screen (the prayer section, Dima, the wird, an adhkar group) the back
+// that closes that layer also spends the screen's own entry, so one back lands on the Zad home and no dead entry stays
+// on the stack. A deeper layer the reader opened inside closes first, as before. Standing on any other screen spends the
+// record. Only Zad arms it: with the switch off it stays null and nothing here runs.
+let EZ_ZAD_BACK = null;
+function ezZadBackArm(layer) { EZ_ZAD_BACK = EZ_WORLDS && EZ_ZAD ? { from: 'chat', screen: '', layer: !!layer } : null; }
+function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZIK_RESUME_HOME_LAYERS[route]); }
+function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
+function ezZadBackHost(s) {
+  const b = EZ_ZAD_BACK;
+  if (!b) return;
+  if (!b.screen) { if (s !== b.from) { b.screen = s; EZW_OPENER = { screen: s, from: b.from }; } return; }
+  if (s !== b.screen) EZ_ZAD_BACK = null;
+}
+function ezZadBackAfterLayer(cur) {
+  const b = EZ_ZAD_BACK;
+  if (!b || !b.layer || b.screen !== cur || ezikBackLayers.length > 1) return false;
+  let n = 0;
+  const step = () => { if (EZ_ZAD_BACK !== b) return; if (ezikBackLayers.length > 0 && n++ < 40) { setTimeout(step, 25); return; } ezikHistBack(); };
+  setTimeout(step, 0);
+  return true;
+}
 // The remote panel policy rules the worlds' doors as it rules the old home's tiles: a hidden section's door is not
 // drawn; a locked one is drawn, and the app's own screen gate shows the locked notice when it is opened.
 function ezwSeen(v, id) { return ezPanelAvailability(v && v.panel, id).state !== 'hidden'; }
@@ -24206,7 +24253,7 @@ function EzwChatSky() {
   const P = ezwPrayerNow(new Date());
   return (
     <div className={'ezw-chatsky is-' + P.period} style={ezwSkyBg(P.period)} aria-hidden="true">
-      {EZ_ZAD ? <EzZadSky period={P.period}/> : <EzwSkyArt period={P.period} arc={P.arc} kind="chat" />}
+      {EZ_ZAD ? <EzZadSky period={P.period} rail/> : <EzwSkyArt period={P.period} arc={P.arc} kind="chat" />}
     </div>
   );
 }
@@ -24826,6 +24873,7 @@ function EzwSheet({ title, onClose, children, wide }) {
       <section className={'ezw-sheet' + (wide ? ' is-wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <span className="ezw-handle" aria-hidden="true" />
         <h2 className="ezw-sheet-t">{title}</h2>
+        {EZ_ZAD ? <button type="button" className="ezw-sheet-x" data-ezw-sheet-close="" onClick={onClose} aria-label={ezT('common.close')}><EzwIcon n="x" size={20} /></button> : null}
         {children}
       </section>
     </div>, document.body);
@@ -24908,6 +24956,10 @@ function EzwDrawerMenu(p) {
   const [view, setView] = useState('menu');
   const [sheet, setSheet] = useState('');
   useEzikBackLayer(!!sheet, () => setSheet(''));
+  // PATHFILL2-E (extension item 13): the drawer stands on the chat, a ROOT screen, where ezikGoBack resolves nothing, so
+  // Escape, the dimming layer and the back control left the sheet open. Under Zad a close spends the sheet's own history
+  // entry (the layer registry then closes it, the menu stays) and, with no entry of ours left, closes it directly.
+  const closeSheet = EZ_ZAD ? () => { if (!ezikGoBack() && !ezikHistBack()) setSheet(''); } : ezikGoBack;
   useEffect(() => {
     try { document.documentElement.setAttribute('data-ezw-drawer', view); } catch (e) {}
     return () => { try { document.documentElement.removeAttribute('data-ezw-drawer'); } catch (e) {} };
@@ -24954,9 +25006,9 @@ function EzwDrawerMenu(p) {
         {row('tour', 'sparkle', ezT('ezw.drawer.tour'), p.onTour, <EzwIcon n="info" size={18} />)}
         {p.owner ? row('owner', 'dash', p.ownerLabel, p.onInbox, p.ownerTail || (p.unread > 0 ? <span className="ezw-badge">{ezNum(p.unread)}</span> : null), ' is-gold') : null}
       </nav>
-      {sheet === 'lang' ? <EzwLangSheet onClose={ezikGoBack} /> : null}
-      {sheet === 'font' ? <EzwFontSheet onClose={ezikGoBack} /> : null}
-      {sheet === 'notif' ? <EzwNotifSheet onClose={ezikGoBack} onGo={p.onNotif} /> : null}
+      {sheet === 'lang' ? <EzwLangSheet onClose={closeSheet} /> : null}
+      {sheet === 'font' ? <EzwFontSheet onClose={closeSheet} /> : null}
+      {sheet === 'notif' ? <EzwNotifSheet onClose={closeSheet} onGo={p.onNotif} /> : null}
     </div>
   );
 }
@@ -25377,7 +25429,7 @@ function useEzwChatHead(empty, screen) {
 // The screen a reader stands on names its world (the bar's home and chat are not hosted by any world).
 function ezwHostScreen(s) {
   if (s !== 'home' && s !== 'chat') ezwHost(s);
-  // the mushaf's opener is spent the moment the reader stands anywhere else
+  ezZadBackHost(s); // a Zad door names its screen's opener first; the mushaf's opener is spent the moment the reader stands anywhere else
   if (EZW_OPENER && s !== EZW_OPENER.screen) EZW_OPENER = null;
 }
 function ezwTourLast(tour) { return EZ_WORLDS && !!tour && Array.isArray(tour.steps) && tour.steps.length > 0 && tour.steps[tour.steps.length - 1].id === tour.id; }
@@ -26021,7 +26073,7 @@ function EzikIntroTour({ tour, onMove, onClose }) {
     </svg>
     {first ? <span className="ez-tour-arrow" style={{ top: below ? top - 7 : top + bubbleHeight - 7, left: left + Math.max(18, Math.min(Math.min(380, w - 24) - 28, first.x + first.width / 2 - left)) }} aria-hidden="true" /> : null}
     <section ref={box} role="dialog" aria-modal="true" aria-labelledby="ez-tour-title" aria-describedby="ez-tour-text" className="ez-tour-bubble" style={{ top, left }}>
-      {step ? <><div>{ezT(EZ_WORLDS ? 'ezw.tour.counter' : 'tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
+      {step ? <><div>{ezT(EZ_WORLDS ? (EZ_ZAD ? 'zad.ratio' : 'ezw.tour.counter') : 'tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
       <h2 id="ez-tour-title">{ezT(titleKey)}</h2><p id="ez-tour-text">{ezT(textKey)}</p>
       <div className="ez-tour-actions">
         {tour.id !== 'finish' ? <button type="button" onClick={onClose}>{ezT('tour.skip')}</button> : null}
@@ -27049,6 +27101,8 @@ function App() {
       // S91: the entry the pop just spent BELONGED to the layer that has now closed, so there is
       // nothing to put back. The section's own entry was never touched and is still underneath,
       // which is exactly what a native wrapper reads when it asks whether it can go back.
+      // PATHFILL2-E (item 5): under Zad, the layer a Zad home door opened also spends its screen's entry (ezZadBackAfterLayer).
+      if (EZ_ZAD) ezZadBackAfterLayer(cur);
       return true;
     }
     // 2. The screen itself leaves, to its own parent from the table -- never to the chat by default.
@@ -34061,7 +34115,7 @@ function EzikFeedbackSheet({ onBack, onSignIn, onSeen }) {
             <textarea className="ezhome-focus" dir="auto" rows="8" value={text}
               maxLength={String(EZIK_FB_TEXT_CAP)} onChange={(e) => setText(e.target.value)}
               aria-label={ezT('feedback.textLabel')} style={s.artTextarea} />
-            <div role="status" style={s.artNote}>{ezT('feedback.remaining', { n: remaining })}</div>
+            <div role="status" style={s.artNote}>{ezT('feedback.remaining', { n: EZ_ZAD ? ezNum(remaining) : remaining })}</div>
           </EzShellGroup>
 
           <EzShellGroup title={ezT('feedback.contactLabel')} hint={ezT('feedback.contactHint')}>

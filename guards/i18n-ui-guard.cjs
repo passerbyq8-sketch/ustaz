@@ -1883,7 +1883,9 @@ async function partN() {
 
   // --- N2. defends "...and without a request" (D1, the home's menu button) ---
   {
-    const c = buildContext({ seed: D1_SEED(), mount: true, mutate: fetchOnMenu });
+    // PATHFILL2-E: the claim this defends is D1's, and D1 walks the old home with the worlds switch OFF. The Zad daily
+    // page no longer draws that home's top nav (extension item 1), so the mutant runs where D1 runs.
+    const c = buildContext({ seed: D1_SEED(), mount: true, mutate: (src) => fetchOnMenu(src.replace('const EZ_WORLDS = true;', 'const EZ_WORLDS = false;')) });
     await tick(150);
     const d = driver(c.window);
     await d.click(d.all('.ezc-rail button.ezc-icon')[0]);

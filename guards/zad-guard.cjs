@@ -322,6 +322,161 @@ async function test(label, run) {
   try { await run(); passes++; console.log('PASS ' + label); }
   catch (error) { failures++; console.error('FAIL ' + label + ': ' + String(error.message).replace(/[^\x20-\x7e]/g, '?').slice(0, 450)); }
 }
+
+// ---- PATHFILL2-E: the extension report's fixes (items 1, 3, 4, 5, 6, 9, 11, 12, 13) ----
+function extSource() { return lift(['EZ_ZAD_BACK', 'ezZadSectionTimes', 'ezZadSectionClock', 'ezZadSample', 'ezZadBackArm', 'ezZadLayerRoute', 'ezZadGo', 'ezZadBackHost', 'ezZadBackAfterLayer']); }
+function checkSectionTimes(code = extSource(), header = top.get('EzZadHeader'), day = top.get('EzZadDay'), done = top.get('EzZadDone')) {
+  // item 4: three dates x three places; the section's own formula is the expectation
+  const places = [{ lat: 29.37, lng: 47.98 }, { lat: 21.42, lng: 39.83 }, { lat: 51.51, lng: -0.13 }];
+  for (const [i, loc] of places.entries()) for (const d of [0, 1, 2]) {
+    const t = { fajr: 300.6 + i + d, sunrise: 390.2, dhuhr: 700.5 + d, asr: 900.4, maghrib: 1060.49, isha: 1180.51 };
+    for (const nextFajr of [true, false]) {
+      const env = vm.createContext({
+        EZW_ZAD: { prayers: phases }, readPrayerPrefs: () => preferences,
+        ezwPrayerNow: () => ({ ok: true, times: t, loc }),
+        prayerStatus: (now, l) => { assert.equal(l, loc); return { next: { key: nextFajr ? 'fajr' : 'dhuhr', at: 'next-fajr-instant' } }; },
+        prayerInstantMinutes: (at, l) => { assert.equal(at, 'next-fajr-instant'); assert.equal(l, loc); return 301.4 + d; },
+        prayerClockUi: m => 'clock:' + m,
+      });
+      vm.runInContext(code, env);
+      const got = env.ezZadSectionTimes(new Date(base));
+      const want = { fajr: nextFajr ? 301.4 + d : t.fajr, dhuhr: t.dhuhr, asr: t.asr, maghrib: t.maghrib, isha: t.isha };
+      assert.deepEqual(js(got), want, 'the five Zad times are the prayer section values');
+      assert.equal(env.ezZadSectionClock(got, 'friday'), 'clock:' + want.dhuhr, 'Friday noon prints the section Dhuhr');
+    }
+  }
+  assert(/<bdi>\{ezZadSectionClock\(T,p\.id\)\}<\/bdi>/.test(header) && /T=ezZadSectionTimes\(\)/.test(header), 'home strip reads the section times');
+  assert(/<bdi>\{ezZadSectionClock\(T,p\.id\)\}<\/bdi>/.test(day) && /T=ezZadSectionTimes\(\)/.test(day), 'daily page reads the section times');
+  assert(/ezZadSectionClock\(ezZadSectionTimes\(\),nextId\)/.test(done), 'the next prayer line reads the section times');
+  for (const [name, body] of [['EzZadHeader', header], ['EzZadDay', day], ['EzZadDone', done]])
+    assert(!/ezZadClock\((p|next)\b/.test(body), name + ' prints a Zad-window time for a prayer');
+}
+function checkDayGreeting(day = top.get('EzZadDay'), worldsDay = top.get('EzwDay')) {
+  // item 1: no second greeting (its menu button and Dima card) in the Zad daily page; Dima keeps its tile
+  assert(!/EzistTopNav|className="ezw-dima"/.test(day), 'second greeting inside the Zad daily page');
+  assert(/\['dima','ezw\.dima\.title','drop',v\.onOpenDima\]/.test(day), 'Dima stays reachable from the daily page');
+  assert(/EzistTopNav/.test(worldsDay), 'the switched-off daily page is unchanged');
+}
+function checkSample(code = extSource(), page = top.get('EzZadReminders')) {
+  // item 3: the sample is the next prayer's own notification, in the scheduler's words
+  const rows = { fajr: ['f1', 'f2'], dhuhr: ['d1'], asr: ['a1'], maghrib: ['m1', 'm2'], isha: ['i1'], friday: ['fr1'] };
+  const env = vm.createContext({ EZW_ZAD: { rows }, ezZadPrayer: id => 'P:' + id, ezZadT: (k, o) => k + (o ? '(' + o.prayer + ')' : '') });
+  vm.runInContext(code, env);
+  const z = { periods: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((id, i) => ({ id, start: 1000 * (i + 1) })) };
+  for (const [now, id] of [[500, 'fajr'], [1500, 'dhuhr'], [3500, 'maghrib'], [4500, 'isha'], [9000, 'fajr']]) {
+    const s = env.ezZadSample(z, now);
+    assert.deepEqual(js(s), { id, title: 'title(P:' + id + ')', body: rows[id].join(' \u00b7 ') }, 'sample for ' + now);
+  }
+  assert.equal(env.ezZadSample(null, 0).id, 'fajr');
+  const fri = { periods: [{ id: 'fajr', start: 1 }, { id: 'friday', start: 2000 }] };
+  assert.equal(env.ezZadSample(fri, 1500).body, 'fr1');
+  assert(/ezZadSample\(z\)/.test(page) && !/sampleTitle|'msg\.asr'/.test(page), 'the sample is fixed to one prayer');
+  const sched = top.get('ezZadScheduleTiers');
+  assert(sched.includes("title:ezZadT('title',{prayer:ezZadPrayer(id)}),body:rows.map(row=>ezZadT(row)).join(' \u00b7 ')"), 'the scheduler words the sample copies');
+}
+function backScene(code = extSource(), zad = true) {
+  const calls = { notes: [], hist: 0, timers: [] };
+  const sandbox = {
+    EZ_WORLDS: true, EZ_ZAD: zad, EZIK_RESUME_APP_LAYERS: { dima: 1, asmaa: 1, 'sunan-day': 1, yahimmak: 1 },
+    EZIK_RESUME_HOME_LAYERS: { prayer: 1, wirdi: 1, tasbih: 1, calc: 1, compass: 1, articles: 1, women: 1 },
+    ezikBackLayers: [], ezikHistBack: () => { calls.hist++; return true; },
+    ez110Go: r => calls.notes.push('go:' + r), setTimeout: (f) => calls.timers.push(f),
+  };
+  // the opener record (EZW_OPENER, the one the mushaf's rule keeps) is written directly; every write is noted
+  let opener = null;
+  Object.defineProperty(sandbox, 'EZW_OPENER', { get: () => opener, set: (v) => { opener = v; if (v) calls.notes.push(v.screen + '<' + v.from); } });
+  const env = vm.createContext(sandbox);
+  vm.runInContext(code + '\nthis.read = () => EZ_ZAD_BACK;', env);
+  const flush = (k = 5) => { let n = 0; while (calls.timers.length && n++ < k) calls.timers.shift()(); };
+  return { env, calls, flush };
+}
+function checkBackHome(code = extSource(), header = top.get('EzZadHeader'), home = top.get('EzZadHome'), host = top.get('ezwHostScreen'), native = top.get('ezZadNative')) {
+  // item 5: a layer door (prayer): the layer's back also spends the screen's entry, once, after the layer is gone
+  let { env, calls, flush } = backScene(code);
+  env.ezZadGo('prayer'); env.ezZadBackHost('home');
+  assert.deepEqual(calls.notes, ['go:prayer', 'home<chat'], 'the screen a home door opens names the chat as its opener');
+  env.ezikBackLayers.push('prayer');
+  assert.equal(env.ezZadBackAfterLayer('home'), true); flush();
+  assert.equal(calls.hist, 0, 'no second back while the closing layer is still registered');
+  env.ezikBackLayers.length = 0; flush();
+  assert.equal(calls.hist, 1, 'one back from the door layer reaches the Zad home');
+  // a deeper layer the reader opened inside closes alone
+  ({ env, calls, flush } = backScene(code));
+  env.ezZadGo('dima'); env.ezZadBackHost('home'); env.ezikBackLayers.push('dima', 'inner');
+  assert.equal(env.ezZadBackAfterLayer('home'), false); flush(); assert.equal(calls.hist, 0, 'a deeper layer closes alone');
+  // a screen door (fatwa, lessons): only the opener, never an extra back
+  ({ env, calls, flush } = backScene(code));
+  env.ezZadBackArm(false); env.ezZadBackHost('fatwa'); env.ezikBackLayers.push('detail');
+  assert.deepEqual(calls.notes, ['fatwa<chat']); assert.equal(env.ezZadBackAfterLayer('fatwa'), false);
+  // the record is spent by any other screen, and never armed with the switch off
+  env.ezZadBackHost('lessons'); assert.equal(env.read(), null, 'another screen spends the record');
+  ({ env, calls, flush } = backScene(code, false));
+  env.ezZadGo('prayer'); assert.equal(env.read(), null, 'switch off arms nothing'); assert.deepEqual(calls.notes, ['go:prayer']);
+  // the doors of the Zad home are the ones that arm it
+  assert(!/ez110Go\('(prayer|dima|home)'\)/.test(header), 'a Zad home door opens without naming the home as its return');
+  assert.equal((header.match(/ezZadGo\('(prayer|dima|home)'\)/g) || []).length, 4, 'countdown, strip, compact strip and Dima door');
+  assert(/ezZadBackArm\(false\);if\(sg\.id==='mushaf'\)ezwNoteOpener\('mushaf','chat'\);sg\.go\(\)/.test(home), 'suggestions on the Zad home');
+  assert(/ezZadBackHost\(s\)/.test(host), 'the host spends and notes the record');
+  assert(/origin === 'chat'\) ezZadBackArm\(!!detail\.group \|\| ezZadLayerRoute\(route\)\)/.test(native), 'rows on the Zad home');
+  assert(/if \(EZ_ZAD\) ezZadBackAfterLayer\(cur\);\s*return true;/.test(source), 'the resolver spends the door screen after its layer');
+}
+function checkRailMark(sky = top.get('EzZadSky'), table = top.get('EZ_ZAD_RAIL_MARK'), chat = top.get('EzwChatHead') || source) {
+  // item 6: in the chat header the sky mark never sits under the info button (44px at 14px from the edge, 10px from the
+  // top) nor beside the Dima door (from 60px down), at 360, 390 and 430, on either side, in every time of day
+  const t = vm.runInNewContext('(' + table.replace(/^const EZ_ZAD_RAIL_MARK = /, '').replace(/;$/, '') + ')');
+  assert(sky.includes("x={rail?EZ_ZAD_RAIL_MARK.moon.x:'9%'} y={rail?EZ_ZAD_RAIL_MARK.moon.y:'22%'}") &&
+    sky.includes("cx={rail?EZ_ZAD_RAIL_MARK.sun.x:'17%'} cy={rail?EZ_ZAD_RAIL_MARK.sun.y:'57%'}"), 'the rail mark reads its table');
+  assert(/<EzZadSky period=\{P\.period\} rail\/>/.test(chat), 'the chat header draws the rail mark');
+  const pc = v => parseFloat(v) / 100;
+  for (const w of [360, 390, 430]) for (const h of [120, 176, 210]) {
+    const boxes = [{ x: pc(t.moon.x) * w, y: pc(t.moon.y) * h, w: 39, h: 39 }, { x: pc(t.sun.x) * w - 17, y: pc(t.sun.y) * h - 17, w: 34, h: 34 }];
+    for (const b of boxes) for (const side of [14, w - 58]) {
+      const info = { x: side, y: 10, w: 44, h: 44 }, door = { x: side, y: 60, w: 110, h: 44 };
+      for (const o of [info, door]) assert(b.x + b.w <= o.x || o.x + o.w <= b.x || b.y + b.h <= o.y || o.y + o.h <= b.y,
+        'sky mark under a header control at ' + w + 'px');
+    }
+  }
+  const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+  assert(css.includes('html[data-ez-zad] .ezc-rail .ez-zad-head {margin-block-start:10px;}'), 'the info button crowds the Dima door');
+}
+function checkTourCounter(code = source) {
+  // item 9: the tour counts as the Zad strip counts (step, the word for "of", total) in every locale
+  assert(code.includes("ezT(EZ_WORLDS ? (EZ_ZAD ? 'zad.ratio' : 'ezw.tour.counter') : 'tour.counter', {"), 'tour counter reads backwards');
+  const files = fs.readdirSync(path.join(root, 'lang')).filter(f => f.endsWith('.json'));
+  assert(/'zad\.ratio': "\{n\} \u0645\u0646 \{total\}"/.test(source), 'ar zad.ratio');
+  for (const f of files) {
+    const v = JSON.parse(fs.readFileSync(path.join(root, 'lang', f), 'utf8'))['zad.ratio'];
+    assert(typeof v === 'string' && v.split('{n}').length === 2 && v.split('{total}').length === 2, f + ' zad.ratio');
+    // a bare slash between the two numbers reads backwards in a right-to-left line (the report's 7/1): a word stands there
+    if (['fa.json', 'ur.json', 'ps.json', 'ku.json'].includes(f)) assert(!/^\{(n|total)\}\s*\/\s*\{(n|total)\}$/.test(v) && /\p{L}/u.test(v), f + ' zad.ratio in a right-to-left line');
+  }
+}
+function checkBackShape(page = top.get('EzZadPage')) {
+  // item 11: the Zad pages draw the older pages' chevron, turned the same way in each direction
+  assert(page.includes("aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>") && !/EzwIcon n="back"/.test(page), 'Zad back control has its own shape');
+  const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+  assert(css.includes('html[dir="ltr"][data-ez-zad] .ez-zad-pagehead > button svg {transform:scaleX(-1);}'), 'Zad back chevron does not turn in LTR');
+  assert(fs.readFileSync(path.join(root, 'index.html'), 'utf8').includes('[dir="ltr"] .ezsh-nav-side:not(.is-end) > button:first-child svg'), 'the older rule it follows');
+}
+function checkRemaining(sheet = top.get('EzikFeedbackSheet')) {
+  // item 12: the remaining-characters count in the page's digits (Zad on; the switch-off build is left as it was)
+  assert(sheet.includes("ezT('feedback.remaining', { n: EZ_ZAD ? ezNum(remaining) : remaining })"), 'Latin digits in the counter');
+}
+function checkSheetClose(sheet = top.get('EzwSheet'), menu = top.get('EzwDrawerMenu')) {
+  // item 13: a visible close control, the dimming layer and Escape all reach a close that works on the root chat
+  assert(/EZ_ZAD \? <button type="button" className="ezw-sheet-x" data-ezw-sheet-close="" onClick=\{onClose\}/.test(sheet), 'no visible close control');
+  assert(/<div className="ezw-dim" onClick=\{onClose\} \/>/.test(sheet) && /e\.key === 'Escape'\) onClose\(\)/.test(sheet), 'dim and Escape');
+  assert(menu.includes("const closeSheet = EZ_ZAD ? () => { if (!ezikGoBack() && !ezikHistBack()) setSheet(''); } : ezikGoBack;"), 'the root-screen close');
+  for (const k of ['EzwLangSheet', 'EzwFontSheet', 'EzwNotifSheet']) assert(new RegExp('<' + k + ' onClose=\\{closeSheet\\}').test(menu), k + ' closes through the root-screen close');
+  // the close itself, driven: ezikGoBack resolves nothing on the chat; the sheet's own entry is spent instead
+  const fn = menu.match(/const closeSheet = (EZ_ZAD \? [^\n]*?: ezikGoBack);/)[1];
+  for (const [goBack, histBack, want] of [[false, true, 'hist'], [false, false, 'direct'], [true, true, 'back']]) {
+    const seen = [];
+    const close = vm.runInNewContext('(' + fn + ')', { EZ_ZAD: true, ezikGoBack: () => { seen.push('back'); return goBack; }, ezikHistBack: () => { if (histBack) seen.push('hist'); return histBack; }, setSheet: () => seen.push('direct') });
+    close();
+    assert.equal(seen[seen.length - 1], want, 'close path ' + want);
+  }
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -335,7 +490,7 @@ async function main() {
     assert(top.get('EzZadAudio').includes("n={playing?'pause':'play'}"), 'A4 playback icons');
     assert(/\.ez-zad-offset select \{[^}]*appearance:none/.test(css), 'A5 styled native selector');
     assert(top.get('EzZadSky').includes('<svg className="ez-zad-sky" aria-hidden="true">') &&
-      top.get('EzZadSky').includes('cy="57%" r="17"'), 'A6 unscaled celestial disc');
+      /<svg className="ez-zad-sky" aria-hidden="true">\{[^]*? r="17" fill="#ffdf8c"\/>\}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none">/.test(top.get('EzZadSky')), 'A6 unscaled celestial disc');
     assert(top.get('EzZadDone').includes('ref={actionsEnd}') &&
       top.get('EzZadDone').includes('actionsEnd.current?.scrollIntoView'), 'A7 completed actions in view');
     assert(css.includes('html[data-ez-worlds][data-ez-zad] .ezwm {display:none;}'), 'A8 watermark excluded from Zad chat layout');
@@ -443,6 +598,51 @@ async function main() {
   await test('mutant killed: sender identity in the gift', () => {
     const real = giftScene();
     assert.throws(() => checkGift(n => real(n) + '&sender=PRIVATE-SENDER'), { name: 'AssertionError' });
+  });
+
+  await test('extension item 4: one source for the five prayer times', () => checkSectionTimes());
+  await test('extension item 1: no second greeting in the Zad daily page', () => checkDayGreeting());
+  await test('extension item 3: the sample is the next prayer of the moment', () => checkSample());
+  await test('extension item 5: a page opened from the Zad home returns to it', () => checkBackHome());
+  await test('extension item 6: the sky mark and the Dima door stand clear of the info button', () => checkRailMark());
+  await test('extension item 9: the tour counter reads as the Zad strip counts', () => checkTourCounter());
+  await test('extension item 11: the Zad back control is the older chevron', () => checkBackShape());
+  await test('extension item 12: the remaining count in the page digits', () => checkRemaining());
+  await test('extension item 13: the drawer sheets close on the root chat', () => checkSheetClose());
+  await test('mutant killed: Zad windows printed as prayer times', () => {
+    assert.throws(() => checkSectionTimes(extSource(), change(top.get('EzZadHeader'), /ezZadSectionClock\(T,p\.id\)/, 'ezZadClock(p.start)')), { name: 'AssertionError' });
+    assert.throws(() => checkSectionTimes(change(extSource(), /k === 'fajr' && status/, "k === 'never' && status")), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the second greeting put back', () => {
+    const bad = change(top.get('EzZadDay'), /<h2>\{ezZadT\('sections'\)\}/, "{ezwSeen(v,'dima') && <div className=\"ezw-dima\"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}<h2>{ezZadT('sections')}");
+    assert.throws(() => checkDayGreeting(bad), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the sample fixed to Asr again', () => {
+    assert.throws(() => checkSample(change(extSource(), /x\.start > now/, 'x.id === "asr"')), { name: 'AssertionError' });
+    assert.throws(() => checkSample(extSource(), change(top.get('EzZadReminders'), /\(ezZadSample\(z\)\)/, "({id:'asr',title:ezZadT('sampleTitle'),body:ezZadT('msg.asr')})")), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the Zad home doors lose their return', () => {
+    assert.throws(() => checkBackHome(extSource(), change(top.get('EzZadHeader'), /ezZadGo\('dima'\)/, "ez110Go('dima')")), { name: 'AssertionError' });
+    assert.throws(() => checkBackHome(change(extSource(), /ezikHistBack\(\); \};/, '};')), { name: 'AssertionError' });
+    assert.throws(() => checkBackHome(change(extSource(), /ezikBackLayers\.length > 1\) return false/, 'false) return false')), { name: 'AssertionError' });
+    assert.throws(() => checkBackHome(change(extSource(), /EZW_OPENER = \{ screen: s, from: b\.from \};/, '')), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the moon back under the info button', () => {
+    assert.throws(() => checkRailMark(top.get('EzZadSky'), change(top.get('EZ_ZAD_RAIL_MARK'), /moon: \{ x: '44%', y: '4%' \}/, "moon: { x: '9%', y: '22%' }")), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the tour counter reversed again', () => {
+    assert.throws(() => checkTourCounter(change(source, /\(EZ_ZAD \? 'zad\.ratio' : 'ezw\.tour\.counter'\)/, "'ezw.tour.counter'")), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the arrow back control again', () => {
+    assert.throws(() => checkBackShape(change(top.get('EzZadPage'), /\{A2_ICON_BACK\}/, '<EzwIcon n="back" size={21}/>')), { name: 'AssertionError' });
+  });
+  await test('mutant killed: Latin digits in the remaining count', () => {
+    assert.throws(() => checkRemaining(change(top.get('EzikFeedbackSheet'), /n: EZ_ZAD \? ezNum\(remaining\) : remaining/, 'n: remaining')), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the language sheet that cannot close', () => {
+    assert.throws(() => checkSheetClose(top.get('EzwSheet'), change(top.get('EzwDrawerMenu'), /<EzwLangSheet onClose=\{closeSheet\}/, '<EzwLangSheet onClose={ezikGoBack}')), { name: 'AssertionError' });
+    assert.throws(() => checkSheetClose(change(top.get('EzwSheet'), /EZ_ZAD \? <button type="button" className="ezw-sheet-x"[^\n]*?: null\}/, 'null')), { name: 'AssertionError' });
+    assert.throws(() => checkSheetClose(top.get('EzwSheet'), change(top.get('EzwDrawerMenu'), /!ezikHistBack\(\)/, 'false')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

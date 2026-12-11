@@ -2610,3 +2610,11 @@ html[data-ez-zad] .ez-zad-recordings .ez-zad-audio button {width:auto;min-width:
 
 html[data-ez-zad] .ez-zad-matn-exam {display:grid;gap:12px;min-width:0;}
 html[data-ez-zad] .ez-zad-matn-exam blockquote {margin:8px 0;padding-inline-start:12px;border-inline-start:2px solid var(--zad-line);white-space:pre-wrap;}
+
+/* PATHFILL2-E (extension item 6): the info button keeps clear of the Dima door under it. */
+html[data-ez-zad] .ezc-rail .ez-zad-head {margin-block-start:10px;}
+/* PATHFILL2-E (extension item 11): the Zad pages' back chevron turns with the reading direction, as the older pages' does. */
+html[dir="ltr"][data-ez-zad] .ez-zad-pagehead > button svg {transform:scaleX(-1);}
+/* PATHFILL2-E (extension item 13): a visible close control on the sheets. */
+html[data-ez-zad] .ezw-sheet-x {position:absolute;inset-block-start:6px;inset-inline-end:8px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;}
+html[data-ez-zad] .ezw-sheet:has(> .ezw-sheet-x) > .ezw-sheet-t {padding-inline-end:48px;}
