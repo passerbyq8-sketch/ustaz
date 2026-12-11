@@ -675,6 +675,15 @@ function checkDailyVerse(code = [top.get('DAILY_VERSES'), top.get('getDailyVerse
   assert(/const v = ezZadDailyVerse\(\);/.test(readers.page) && /const v = ezZadDailyVerse\(\);/.test(readers.widget), 'the verse page and the widget read the verses');
   for (const [name, text] of top) if (/^(ez|Ez)Zad/.test(name)) assert(!/getDailyVerse\(\)/.test(text) || name === 'ezZadDailyVerse', name + ' reads the thirty rows');
 }
+function checkForkWords(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), fork = top.get('EzZadFork')) {
+  // PATHFILL4 A: the code has no action for the fork's two words, so they read as the drawing's labels, not as buttons
+  assert(/<span className="ez-zad-junction">\{ezZadT\('riseShort'\)\}<\/span>/.test(fork) && /<b className="ez-zad-start">\{ezZadT\('startHere'\)\}<\/b>/.test(fork), 'the two words stay plain text');
+  for (const name of ['ez-zad-junction', 'ez-zad-start']) {
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(r => r[1].includes('.' + name));
+    assert(rules.length, name + ' has its rule');
+    for (const [, , body] of rules) assert(!/background|border-radius|border:|box-shadow/.test(body), name + ' is not drawn as a pill');
+  }
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -888,6 +897,11 @@ async function main() {
       [[...base, top.get('EZ_ZAD_VERSES'), top.get('ezZadDailyVerse')].join('\n'), { ...readers, model: change(readers.model, /const verse=ezZadDailyVerse\(\)/, 'const verse=getDailyVerse()') }],
       [[...base, top.get('EZ_ZAD_VERSES'), top.get('ezZadDailyVerse')].join('\n'), { ...readers, page: change(readers.page, /const v = ezZadDailyVerse\(\);/, 'const v = getDailyVerse();') }]])
       assert.throws(() => checkDailyVerse(code, r), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 A: the fork\'s two words read as labels, not as buttons', () => checkForkWords());
+  await test('mutant killed: the fork\'s words drawn as pills again', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkForkWords(change(css, /(\.ez-zad-start \{)/, '$1background:#ffe6ac;border-radius:25px;')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
