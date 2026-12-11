@@ -23896,7 +23896,7 @@ function EzZadMatn({doc,view}) {
     location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
   };
   const steps=[
-    {key:'matn',active:!!matn,open:()=>matn.asset?ezZadPush('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
+    {key:'matn',active:!!matn,open:()=>matn.asset?ezZadPush('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.open_seq || item.heading_seq)},
     {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
     {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],open:()=>series?.lessons.length?ezZadPush('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
     {key:'exam',active:!!exam,wait:['exams'],open:()=>ezZadPush('matnExam',{key:item.t})}

@@ -993,6 +993,12 @@ async function main() {
     assert.equal(Object.keys(doc.books).length,44);
     assert.deepEqual(texts.filter(text=>state(text,doc.books)!=='matn').map(text=>text.t).sort(),['T03','T15','T16']);
     assert.equal(texts.find(text=>text.t==='T18').matn_book_id,'FC-005394');
+    // PATHFILL5 L: T20 opens where its text begins, its heading's place kept; T01 and T02 open at their headings
+    const T = id => texts.find(text=>text.t===id);
+    assert.equal(T('T20').heading_seq,26); assert.equal(T('T20').open_seq,27);
+    assert.equal(T('T01').heading_seq,6); assert.equal(T('T02').heading_seq,40);
+    assert.deepEqual(texts.filter(text=>'open_seq' in text).map(text=>text.t),['T20'],'one opening page, T20\'s');
+    assert(top.get('EzZadMatn').includes('openBook(item.matn_book_id,item.open_seq || item.heading_seq)'),'Read takes the opening page first');
     for(const t of ['T09','T11','T17']){
       const book=doc.books[texts.find(text=>text.t===t).matn_book_id];
       const data=JSON.parse(fs.readFileSync(path.join(root,book.asset.slice(1)),'utf8'));
