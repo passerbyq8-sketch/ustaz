@@ -185,7 +185,7 @@ function checkRows(box) {
     ezZadDailyVerse: () => ({ surah: 'sample', ayah: 1 }), ezZadClock: () => '', ezZadT: k => k,
     ezNum: String, readAdhkarProgress: () => ({}), adhkarCatDone: () => 0
   });
-  vm.runInContext(lift(['ezZadClip', 'ezZadModel']), env);
+  vm.runInContext(lift(['ezZadClip', 'EZ_ZAD_NOT_STATEMENTS', 'ezZadModel']), env);
   function rowsAt(delta, prayer, data = sample, record = { days: {} }) {
     const z = box.now(instant(delta, prayer));
     return js(env.ezZadModel(z, z.current, data, record).rows.map(r => r.id));
@@ -684,6 +684,41 @@ function checkForkWords(css = fs.readFileSync(path.join(root, 'tools/ez110/css/7
     for (const [, , body] of rules) assert(!/background|border-radius|border:|box-shadow/.test(body), name + ' is not drawn as a pill');
   }
 }
+function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
+  // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
+  const out = ['l1-q1', 'l9-q2'];
+  const box = sandbox(), { env } = box, progress = { done: [] };
+  const corpus = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+  Object.assign(env, {
+    yahimmakRead: () => progress, readWirdTarget: () => 1, readDailyWird: () => ({ mushaf: {} }),
+    readMushafLastPage: () => ({ p: 12 }), readWirdDay: () => ({ pages: [] }),
+    dimaReadStore: () => ({}), dimaCivilDate: () => new Date(base), dimaDateKey: () => dateKey(new Date(base)),
+    dimaResolveForDate: () => null, dimaLogFor: () => ({ l: 0, q: 0, j: 0 }),
+    ezwPrayerNow: () => ({}), ezwSunnahPhase: () => 0, EZW_SUNAN_CLOCK: [], ezwDayNumber: () => 0,
+    ezZadDailyVerse: () => ({ surah: 'sample', ayah: 1 }), ezZadClock: () => '', ezZadT: k => k,
+    ezNum: String, readAdhkarProgress: () => ({}), adhkarCatDone: () => 0
+  });
+  vm.runInContext(lift(['ezZadClip']) + '\n' + list + '\n' + model, env);
+  const data = { lesson: { lessons: corpus.lessons } }, z = box.now(instant(0, 'asr'));
+  const all = corpus.lessons.flatMap(l => l.quiz.map(q => q.id)), asked = new Set();
+  for (const id of out) assert(all.includes(id), id + ' stays in yahimmak.json');
+  for (const L of corpus.lessons) {
+    progress.done = corpus.lessons.filter(x => x.n <= L.n).map(x => x.n);
+    const answers = {};
+    for (let i = 0; i <= L.quiz.length; i++) {
+      const q = env.ezZadModel(z, z.current, data, { days: {}, answers }).quiz;
+      if (!q) break;
+      assert(L.quiz.includes(q), 'the question comes from the last approved lesson');
+      asked.add(q.id); answers[q.id] = true;
+    }
+    for (const id of out) {
+      const named = env.ezZadModel(z, z.current, data, { days: { [z.day]: { quizLesson: L.n, quizId: id } }, answers: {} }).quiz;
+      assert(!named || !out.includes(named.id), id + ' named by a stored day is not asked');
+    }
+  }
+  for (const id of out) assert(!asked.has(id), id + ' is never the daily question');
+  assert.equal(asked.size, all.length - out.length, 'every other entry still comes');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -902,6 +937,11 @@ async function main() {
   await test('mutant killed: the fork\'s words drawn as pills again', () => {
     const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
     assert.throws(() => checkForkWords(change(css, /(\.ez-zad-start \{)/, '$1background:#ffe6ac;border-radius:25px;')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
+  await test('mutant killed: the lesson heading asked as the daily question again', () => {
+    assert.throws(() => checkDailyPool(change(top.get('ezZadModel'), /const asked = last\?\.quiz\.filter\([^;]*\);/, 'const asked = last?.quiz;')), { name: 'AssertionError' });
+    assert.throws(() => checkDailyPool(top.get('ezZadModel'), change(top.get('EZ_ZAD_NOT_STATEMENTS'), /, 'l9-q2'/, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

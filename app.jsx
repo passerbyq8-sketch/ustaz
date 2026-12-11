@@ -22988,12 +22988,16 @@ function useZadSources(kinds) {
 function ezZadClip(lesson) {
   return lesson && ((lesson.audio || []).find(x=>x.kind==='faida') || (lesson.audio || []).find(x=>x.kind==='episode'));
 }
+// PATHFILL4 B: two entries of yahimmak.json are not a statement to judge true or false: l1-q1 is the lesson's heading,
+// l9-q2 a fragment that leans on l9-q1. They stay where they live; the daily question never asks them.
+const EZ_ZAD_NOT_STATEMENTS = ['l1-q1', 'l9-q2'];
 function ezZadModel(z, period, data, record) {
   const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
   const lessons=data.lesson?.lessons || [], approved=yahimmakRead().done || [];
   const lesson = lessons.find(l=>l.n===day.lesson) || lessons.find(l=>!approved.includes(l.n));
   const last = lessons.find(l=>l.n===(day.quizLesson || approved[approved.length-1]));
-  const quiz = last?.quiz.find(q=>q.id===day.quizId) || last?.quiz.find(q=>!record.answers?.[q.id]);
+  const asked = last?.quiz.filter(q=>!EZ_ZAD_NOT_STATEMENTS.includes(q.id));
+  const quiz = asked?.find(q=>q.id===day.quizId) || asked?.find(q=>!record.answers?.[q.id]);
   const names=data.names || [], name=names[((ezZadOrdinal(z.day)-ezZadOrdinal(record.firstDay || z.day))%Math.max(1,names.length)+names.length)%Math.max(1,names.length)];
   const wird=readDailyWird().mushaf, target=readWirdTarget() || (wird.mode ? 1 : null), layout=data.layout?.p || [];
   const contains = (pg,n) => pg.l.some(l=>l.w?.some(w=>w.startsWith(n+':')));
