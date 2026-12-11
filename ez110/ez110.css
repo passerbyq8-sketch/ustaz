@@ -2635,6 +2635,9 @@ html[data-ez-zad] .ez-zad-shelf button>b {display:-webkit-box;-webkit-box-orient
 html[data-ez-zad] .ez-zad-shelf button>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* PATHFILL4 H4: the menu's and the info button's symbol in a tour title, drawn as an icon at the title's own size. */
 html[data-ez-zad] .ez-zad-tour-sym {display:inline-block;width:1em;height:1em;vertical-align:-0.14em;margin-inline:.22em;}
+/* PATHFILL5 H: the bottom bar's unselected labels in the light theme read in the worlds' muted ink (5.4:1 on the bar;
+   --ezw-off gave 2.8:1). The selected tab, the pearl and the dark theme keep their colours. */
+html[data-ez-worlds][data-ez-zad]:not([data-theme="dark"]) .ezw-tab:not(.is-on):not(.ezw-tab-pearl) .ezw-tab-label {color:var(--ezw-muted);}
 /* PATHFILL4 D: the dark theme. The Zad surfaces that were drawn light (the chat card and its strip, the daily page's
    card, the light pages and sheets) take the worlds' own dark tokens. The night pages (.is-night), the road, the skies and
    the drawn scenes are not touched, and nothing here applies outside the dark theme. */

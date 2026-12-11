@@ -861,6 +861,19 @@ function checkLessonCounts(code = lift(['ez110PluralCount', 'ez110CountLessons']
   assert(app.includes("const lsnCount = (n) => (ez110FixLit() ? ez110CountLessons(n) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(n) : ezikBrowseNum(n) }));"), 'the library world\'s scholar page');
   assert(!/ezT\('lessons\.countLessons', \{ n: ezikBrowseNum\(/.test(app), 'no count left ungrouped');
 }
+// PATHFILL5 H.2: the bar's unselected labels in the light theme read at 4.5:1 or more on the bar, through the worlds' own
+// token; the selected tab, the pearl and the dark theme keep theirs (one rule, light only).
+function checkBarLabels(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), worlds = fs.readFileSync(path.join(root, 'tools/ez110/css/70-worlds.css'), 'utf8')) {
+  const rule = 'html[data-ez-worlds][data-ez-zad]:not([data-theme="dark"]) .ezw-tab:not(.is-on):not(.ezw-tab-pearl) .ezw-tab-label {color:var(--ezw-muted);}';
+  assert(css.includes(rule), 'the light bar\'s unselected labels take the muted ink');
+  assert.equal(css.split('.ezw-tab').length - 1, 3, 'no other Zad rule touches the bar');
+  const light = worlds.slice(0, worlds.indexOf('--ezw-off:') + 40);
+  const token = name => (light.match(new RegExp('--ezw-' + name + ':\\s*(#[0-9A-Fa-f]{6})')) || [])[1];
+  const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  assert(ratio(token('muted'), token('surface')) >= 4.5, 'muted on the bar: ' + ratio(token('muted'), token('surface')).toFixed(2));
+  assert(ratio(token('off'), token('surface')) < 4.5, 'the token it replaces was the low one');
+}
 function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
   // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
   const at = css.indexOf('/* PATHFILL4 D:');
@@ -1210,6 +1223,12 @@ async function main() {
   await test('mutant killed: a lessons count printed ungrouped again', () => {
     assert.throws(() => checkLessonCounts(change(lift(['ez110PluralCount', 'ez110CountLessons']), /, EZ_ZAD \? ezikFatwaNumber : undefined\)/, ')')), { name: 'AssertionError' });
     assert.throws(() => checkLessonCounts(undefined, change(source, /\{ n: EZ_ZAD \? ezikFatwaNumber\(row\.count\) : ezikBrowseNum\(row\.count\) \}/, '{ n: ezikBrowseNum(row.count) }')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL5 H.2: the light bar\'s unselected labels read at 4.5:1 or more; selected and dark unchanged', () => checkBarLabels());
+  await test('mutant killed: the rule reaches the dark theme or the selected tab', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkBarLabels(change(css, /:not\(\[data-theme="dark"\]\) \.ezw-tab:not\(\.is-on\)/, ' .ezw-tab:not(.is-on)')), { name: 'AssertionError' });
+    assert.throws(() => checkBarLabels(change(css, /\.ezw-tab:not\(\.is-on\):not\(\.ezw-tab-pearl\) \.ezw-tab-label \{color:var\(--ezw-muted\);\}/, '.ezw-tab .ezw-tab-label {color:var(--ezw-off);}')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
   await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {
