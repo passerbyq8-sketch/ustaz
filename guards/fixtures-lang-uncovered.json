@@ -2014,6 +2014,21 @@
    "text": "$1و",
    "cat": "surah-map-or-normaliser",
    "reason": "Replacement of adhkarTitleShown (SECTIONS FIX 07-1 / 08-2, 28 Nov 2026): corrects a copy defect of a stored adhkar title at display; title data, not UI copy."
+  },
+  {
+   "text": "عبد الغني المقدسي",
+   "cat": "stored-content-kept-arabic",
+   "reason": "PATHFILL4 G (11 Dec 2026): the lead's short author line for a Path text (S/path-authors-short.json), shown on the shelf card and the text page; a scholar's name, kept in Arabic like every author of the catalogue."
+  },
+  {
+   "text": "البيقوني",
+   "cat": "stored-content-kept-arabic",
+   "reason": "PATHFILL4 G (11 Dec 2026): the lead's short author line for a Path text (S/path-authors-short.json), shown on the shelf card and the text page; a scholar's name, kept in Arabic like every author of the catalogue."
+  },
+  {
+   "text": "ابن آجُرُّوم",
+   "cat": "stored-content-kept-arabic",
+   "reason": "PATHFILL4 G (11 Dec 2026): the lead's short author line for a Path text (S/path-authors-short.json), shown on the shelf card and the text page; a scholar's name, kept in Arabic like every author of the catalogue."
   }
  ]
 }

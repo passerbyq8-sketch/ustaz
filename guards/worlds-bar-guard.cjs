@@ -131,13 +131,15 @@ const SAFE = ['ezwTakeFatwaScholar', 'ezwLessonsLevel', 'ezwLessonsScholar', 'ez
 // library world's six (3.5, frames 35-38): the fatwa and lessons sections park their search for the hub's one field,
 // the fatwa rows (two lines) and cards (one) name their mufti, and the lessons ladder's head climbs one rung
 const SEAMS = 31;
-// The original B6 counts external worlds call sites. The thirteen additional places
+// The original B6 counts external worlds call sites. The fourteen additional places
 // exist only when the outer worlds switch and the inner Zad switch both select them.
 const ZAD_SEAMS = [
   '<EzZadWirdReminders', '<EzZadNameCard', '<EzZadGroupCard', "display:'none'} : s.eziaChainRow",
   'titleKey =', 'ezZadVisit(asmaaOpen', 'const fill=e=>', "screen === 'mushaf' && ezZadDoorValue",
   '<EzZadSectionLine', 'tiers=ezZadScheduleTiers', 'return <EzZadReminders', "['sabah','masaa'].includes(a.id)",
   'React.createElement(EzZadHost)',
+  // PATHFILL4 J: the tour's heading draws the menu's and the info button's symbols (PATHFILL4 H4)
+  'ezZadTourHead(ezT(titleKey))',
 ];
 function zadOutside(src, lit) {
   const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');
@@ -382,7 +384,7 @@ ok('B4 the widget dispatcher names the host world of every route it opens', bDis
 ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
 {
   const seams = zadOutside(SRC,true);
-  ok('Z6 all thirteen new seams require both switches', seams.ok, seams.why);
+  ok('Z6 all fourteen new seams require both switches', seams.ok, seams.why);
   const unguarded = SRC.replace('EZ_WORLDS && EZ_ZAD ? <EzZadWirdReminders','EZ_ZAD ? <EzZadWirdReminders');
   ok('Z6 a seam with its worlds condition removed is detected', !zadOutside(unguarded,true).ok);
   ok('Z6 five helper-only doors and one explicit Mushaf door obey both switches', zadDoorSeams(SRC));

@@ -25155,6 +25155,11 @@ function ezZadTourTitle(text) {
     {p === '\u2261' ? <><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></>
       : <><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></>}</svg> : p);
 }
+// PATHFILL4 J: the tour's heading under both switches, built here so the tour outside the block reads the switches once
+// (one seam, named in the worlds-bar guard); with either switch off the tour keeps its own plain heading.
+function ezZadTourHead(text) {
+  return <h2 id="ez-tour-title" {...(/[\u2261\u24d8]/.test(text) ? { 'aria-label': text } : null)}>{ezZadTourTitle(text)}</h2>;
+}
 // ---- THE TOUR OF THE WORLDS (order part 2): seven bubbles, all on the chat, where the bar and the two rail buttons are ----
 const EZW_TOUR_STEPS = [
   { id: 'wEzik', screen: 'chat', sections: ['wEzik'] },
@@ -26300,7 +26305,7 @@ function EzikIntroTour({ tour, onMove, onClose }) {
     {first ? <span className="ez-tour-arrow" style={{ top: below ? top - 7 : top + bubbleHeight - 7, left: left + Math.max(18, Math.min(Math.min(380, w - 24) - 28, first.x + first.width / 2 - left)) }} aria-hidden="true" /> : null}
     <section ref={box} role="dialog" aria-modal="true" aria-labelledby="ez-tour-title" aria-describedby="ez-tour-text" className="ez-tour-bubble" style={{ top, left }}>
       {step ? <><div>{ezT(EZ_WORLDS ? (EZ_ZAD ? 'zad.ratio' : 'ezw.tour.counter') : 'tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
-      <h2 id="ez-tour-title" {...(EZ_WORLDS && EZ_ZAD && /[\u2261\u24d8]/.test(ezT(titleKey)) ? { 'aria-label': ezT(titleKey) } : null)}>{EZ_WORLDS && EZ_ZAD ? ezZadTourTitle(ezT(titleKey)) : ezT(titleKey)}</h2><p id="ez-tour-text">{ezT(textKey)}</p>
+      {EZ_WORLDS && EZ_ZAD ? ezZadTourHead(ezT(titleKey)) : <h2 id="ez-tour-title">{ezT(titleKey)}</h2>}<p id="ez-tour-text">{ezT(textKey)}</p>
       <div className="ez-tour-actions">
         {tour.id !== 'finish' ? <button type="button" onClick={onClose}>{ezT('tour.skip')}</button> : null}
         {tour.id !== 'welcome' && !(EZ_WORLDS && tour.steps[0] && tour.steps[0].id === tour.id) ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}

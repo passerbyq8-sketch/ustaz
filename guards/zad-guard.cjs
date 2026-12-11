@@ -844,7 +844,9 @@ function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour 
   env.EZ_ZAD_BACK = { from: 'chat' }; assert.equal(env.f('own'), 'zad.backChat', '3: from the chat, the chat');
   env.EZ_ZAD_BACK = null; env.EZW_WORLD = 'path'; assert.equal(env.f('own'), 'own', '3: elsewhere its own label');
   env.EZ_ZAD = false; env.EZW_WORLD = 'day'; assert.equal(env.f('own'), 'own', '3: switch off, unchanged');
-  assert(/<h2 id="ez-tour-title" \{\.\.\.\(EZ_WORLDS && EZ_ZAD && \/\[\\u2261\\u24d8\]\/\.test\(ezT\(titleKey\)\) \? \{ 'aria-label': ezT\(titleKey\) \} : null\)\}>\{EZ_WORLDS && EZ_ZAD \? ezZadTourTitle\(ezT\(titleKey\)\) : ezT\(titleKey\)\}<\/h2>/.test(code), '4: the tour title');
+  // PATHFILL4 J: one switch read in the tour (the worlds-bar guard counts it as a Zad seam); the heading is built in the block
+  assert(code.includes('{EZ_WORLDS && EZ_ZAD ? ezZadTourHead(ezT(titleKey)) : <h2 id="ez-tour-title">{ezT(titleKey)}</h2>}<p id="ez-tour-text">{ezT(textKey)}</p>'), '4: the tour title, plain with a switch off');
+  assert(/<h2 id="ez-tour-title" \{\.\.\.\(\/\[\\u2261\\u24d8\]\/\.test\(text\) \? \{ 'aria-label': text \} : null\)\}>\{ezZadTourTitle\(text\)\}<\/h2>/.test(top.get('ezZadTourHead') || ''), '4: the drawn title keeps the whole title as its name');
   const parts = vm.runInNewContext('(' + tour.replace(/<svg[\s\S]*?<\/svg>/, "'ICON'") + ')')('The \u24d8 button');
   assert(Array.isArray(parts) && parts.join('|') === 'The|ICON|button', '4: the symbol becomes the icon, the words stay');
   assert.equal(vm.runInNewContext('(' + tour.replace(/<svg[\s\S]*?<\/svg>/, "'ICON'") + ')')('Daily worship'), 'Daily worship', '4: other titles as they are');
