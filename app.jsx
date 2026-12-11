@@ -15685,7 +15685,8 @@ function ez110PluralCount(kind, n, num = ezikBrowseNum) {
     : cat === 'one' ? 'oneN' : (cat === 'few' || cat === 'many') ? cat : 'other';
   return ezT('fix.count.' + kind + '.' + form, { n: num(v) });
 }
-const ez110CountLessons = (n) => ez110PluralCount('lesson', n);
+// PATHFILL5 C: with the Zad on, a lessons count groups its thousands as the fatwas count does (DESIGN-CHECK-3 flaw 4)
+const ez110CountLessons = (n) => ez110PluralCount('lesson', n, EZ_ZAD ? ezikFatwaNumber : undefined);
 // DEVICE CHECK J13: at display only: a title loses its #tags and the stray marks around it. The source stays as it is.
 function ezikCleanTitle(t) {
   const raw = typeof t === 'string' ? t : '';
@@ -16006,7 +16007,7 @@ function LessonsBrowsePane({ backRef }) {
             <button key={i} type="button" className="ezhome-focus" style={s.lsbRow}
               onClick={() => { setScholar(row.scholar); setSeries(''); setPageNo(1); setLevel(EZIK_BROWSE_SERIES); }}>
               <span style={s.lsnItemTitle}>{ezScholarShown(row.scholar)}</span>
-              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: ezikBrowseNum(row.count) })}</span>
+              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(row.count) : ezikBrowseNum(row.count) })}</span>
             </button>
           ))}
         </section>
@@ -16020,7 +16021,7 @@ function LessonsBrowsePane({ backRef }) {
             <button key={i} type="button" className="ezhome-focus" style={s.lsbRow}
               onClick={() => { setSeries(row.series); setPageNo(1); setLevel(EZIK_BROWSE_LESSONS); }}>
               <span style={s.lsnItemTitle}>{row.misc ? ezT('lessons.miscSeries') : row.series}</span>
-              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: ezikBrowseNum(row.count) })}</span>
+              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(row.count) : ezikBrowseNum(row.count) })}</span>
             </button>
           ))}
         </section>
@@ -16053,7 +16054,7 @@ function LessonsBrowsePane({ backRef }) {
           <button type="button" className="ezhome-focus" style={s.lsbPageBtn}
             disabled={pageNo <= 1} onClick={() => setPageNo(pageNo - 1)}>{ezT('lessons.pagePrev')}</button>
           <span role="status" style={s.lsbPageOf}>
-            {ezT('lessons.pageOf', { n: ezikBrowseNum(pageNo), of: ezikBrowseNum(pages) })}
+            {ezT('lessons.pageOf', { n: EZ_ZAD ? ezikFatwaNumber(pageNo) : ezikBrowseNum(pageNo), of: EZ_ZAD ? ezikFatwaNumber(pages) : ezikBrowseNum(pages) })}
           </span>
           <button type="button" className="ezhome-focus" style={s.lsbPageBtn}
             disabled={pageNo >= pages} onClick={() => setPageNo(pageNo + 1)}>{ezT('lessons.pageNext')}</button>
@@ -25484,7 +25485,7 @@ function EzwScholarPage({ sc, onClose, favPk, onLessons }) {
   const tab = pick && avail.indexOf(pick) !== -1 ? pick : (settled ? (avail[0] || '') : '');
   useEffect(() => { if (!pick && tab) setPick(tab); }, [tab]);
   const openBook = (id) => { ez110NoteReturn('home'); ezwNoteWorldBack('lib'); window.location.href = '/library.html#/book/' + encodeURIComponent(id); };
-  const lsnCount = (n) => (ez110FixLit() ? ez110CountLessons(n) : ezT('lessons.countLessons', { n: ezikBrowseNum(n) }));
+  const lsnCount = (n) => (ez110FixLit() ? ez110CountLessons(n) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(n) : ezikBrowseNum(n) }));
   return (
     <div className="ezw-scholar">
       <header className="ezw-schero">

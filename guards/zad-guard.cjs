@@ -828,6 +828,19 @@ function checkContinue(code = lift(['ezZadPlayFailed']), audio = top.get('EzZadA
   assert(/onSeeked=\{e=>\{if\(resumed\.current\)\{resumed\.current=false;clearTimeout\(seekWait\.current\);\}/.test(audio), 'a reached position ends the fallback');
   assert(/disabled=\{failed\}/.test(audio) && /\{recording && failed && <p role="alert">\{ezT\('lessons\.browseError'\)\}<\/p>\}/.test(audio), 'a true failure still says so');
 }
+// PATHFILL5 C: every lessons count of the lessons section groups its thousands as the fatwas count does, with the Zad on;
+// with it off the count prints as before (DESIGN-CHECK-3 flaw 4: the scholar rows, the series rows, the page line, the
+// library world's scholar page).
+function checkLessonCounts(code = lift(['ez110PluralCount', 'ez110CountLessons']), app = source) {
+  const run = zad => { const env = { EZ_ZAD: zad, EZ_LANG: 'en', ezLangEntry: () => ({ locale: 'en' }), ezT: (k, v) => k + ':' + v.n,
+    ezikFatwaNumber: v => 'grouped' + v, ezikBrowseNum: v => 'plain' + v }; vm.runInNewContext(code + '\nthis.count = ez110CountLessons;', env); return env.count(35543); };
+  assert.equal(run(true), 'fix.count.lesson.other:grouped35543', 'the Zad on: grouped');
+  assert.equal(run(false), 'fix.count.lesson.other:plain35543', 'the Zad off: as before');
+  assert.equal(app.split("ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(row.count) : ezikBrowseNum(row.count) })").length - 1, 2, 'the scholar and series rows');
+  assert(app.includes("{ezT('lessons.pageOf', { n: EZ_ZAD ? ezikFatwaNumber(pageNo) : ezikBrowseNum(pageNo), of: EZ_ZAD ? ezikFatwaNumber(pages) : ezikBrowseNum(pages) })}"), 'the page line');
+  assert(app.includes("const lsnCount = (n) => (ez110FixLit() ? ez110CountLessons(n) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(n) : ezikBrowseNum(n) }));"), 'the library world\'s scholar page');
+  assert(!/ezT\('lessons\.countLessons', \{ n: ezikBrowseNum\(/.test(app), 'no count left ungrouped');
+}
 function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
   // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
   const at = css.indexOf('/* PATHFILL4 D:');
@@ -1167,6 +1180,11 @@ async function main() {
     assert.throws(() => checkContinue(change(lift(['ezZadPlayFailed']), /e\.name === 'NotSupportedError'/, "e.name !== 'x'")), { name: 'AssertionError' });
     assert.throws(() => checkContinue(lift(['ezZadPlayFailed']), change(audio, /onError=\{failedLoad\}/, 'onError={()=>bad(true)}')), { name: 'AssertionError' });
     assert.throws(() => checkContinue(lift(['ezZadPlayFailed']), change(audio, /seekWait\.current=setTimeout\([^;]*;/, '')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL5 C: every lessons count groups its thousands with the Zad on', () => checkLessonCounts());
+  await test('mutant killed: a lessons count printed ungrouped again', () => {
+    assert.throws(() => checkLessonCounts(change(lift(['ez110PluralCount', 'ez110CountLessons']), /, EZ_ZAD \? ezikFatwaNumber : undefined\)/, ')')), { name: 'AssertionError' });
+    assert.throws(() => checkLessonCounts(undefined, change(source, /\{ n: EZ_ZAD \? ezikFatwaNumber\(row\.count\) : ezikBrowseNum\(row\.count\) \}/, '{ n: ezikBrowseNum(row.count) }')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
   await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {
