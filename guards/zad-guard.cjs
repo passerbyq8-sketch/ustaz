@@ -471,24 +471,41 @@ function checkDeepDoors(code = extSource(), day = top.get('EzZadDay'), native = 
   env.ezikBackLayers.push('group'); assert.equal(env.ezZadBackAfterLayer('adhkar'), true); env.ezikBackLayers.length = 0; flush();
   assert.equal(calls.hist, 1, 'the group\'s back also leaves adhkar');
 }
-function checkRailMark(sky = top.get('EzZadSky'), table = top.get('EZ_ZAD_RAIL_MARK'), chat = top.get('EzwChatHead') || source) {
-  // item 6: in the chat header the sky mark never sits under the info button (44px at 14px from the edge, 10px from the
-  // top) nor beside the Dima door (from 60px down), at 360, 390 and 430, on either side, in every time of day
-  const t = vm.runInNewContext('(' + table.replace(/^const EZ_ZAD_RAIL_MARK = /, '').replace(/;$/, '') + ')');
-  assert(sky.includes("x={rail?EZ_ZAD_RAIL_MARK.moon.x:'9%'} y={rail?EZ_ZAD_RAIL_MARK.moon.y:'22%'}") &&
-    sky.includes("cx={rail?EZ_ZAD_RAIL_MARK.sun.x:'17%'} cy={rail?EZ_ZAD_RAIL_MARK.sun.y:'57%'}"), 'the rail mark reads its table');
+function checkRailMark(sky = top.get('EzZadSky'), chat = top.get('EzwChatHead') || source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
+  // PATHFILL4 F (was PATHFILL2-E item 6): in the chat header the sun and the moon stand in their own mark beside the info
+  // button (44px at 14px from the edge, 10px from the top), never under it nor beside the Dima door (from 60px down),
+  // and the greeting keeps clear of the band they stand in, so no greeting in any language reaches them
+  assert(/<svg className="ez-zad-sky" aria-hidden="true">\{rail\?null:night\?<svg x="9%" y="22%" width="39" height="39" viewBox="32 37 39 39">\{EZ_ZAD_MOON\}<\/svg>:<circle cx="17%" cy="57%" r="17" fill="#ffdf8c"\/>\}/.test(sky), 'the day page keeps its own sun and moon; the header draws none in the scene');
+  assert(/return rail\?<><svg className="ez-zad-railmark" aria-hidden="true"/.test(sky), 'the header draws its mark on its own');
   assert(/<EzZadSky period=\{P\.period\} rail\/>/.test(chat), 'the chat header draws the rail mark');
-  const pc = v => parseFloat(v) / 100;
-  for (const w of [360, 390, 430]) for (const h of [120, 176, 210]) {
-    const boxes = [{ x: pc(t.moon.x) * w, y: pc(t.moon.y) * h, w: 39, h: 39 }, { x: pc(t.sun.x) * w - 17, y: pc(t.sun.y) * h - 17, w: 34, h: 34 }];
-    for (const b of boxes) for (const side of [14, w - 58]) {
-      const info = { x: side, y: 10, w: 44, h: 44 }, door = { x: side, y: 60, w: 110, h: 44 };
-      for (const o of [info, door]) assert(b.x + b.w <= o.x || o.x + o.w <= b.x || b.y + b.h <= o.y || o.y + o.h <= b.y,
-        'sky mark under a header control at ' + w + 'px');
+  const rule = /html\[data-ez-zad\] \.ezw-chatsky \.ez-zad-railmark \{position:absolute;top:(\d+)px;inset-inline-end:(\d+)px;width:(\d+)px;height:(\d+)px;\}/.exec(css);
+  const greet = /html\[data-ez-zad\] \.ezc-rail:has\(\.ez-zad-head\) \.ezw-greet \{box-sizing:border-box;padding-inline-end:(\d+)px;\}/.exec(css);
+  assert(rule && greet, 'the mark and the greeting\'s clear band are placed by the stylesheet');
+  const [top_, end, w_, h_] = rule.slice(1).map(Number), pad = Number(greet[1]);
+  const info = { end: 14, w: 44, top: 10, h: 44 }, door = { top: 60 };
+  assert(end >= info.end + info.w + 4, 'the mark under the info button');
+  assert(top_ + h_ <= door.top - 4, 'the mark beside the Dima door');
+  assert(pad >= end + w_ - (info.end + info.w), 'a long greeting reaches the mark');
+  assert(css.includes('html[data-ez-zad] .ezc-rail .ez-zad-head {margin-block-start:10px;}'), 'the info button crowds the Dima door');
+}
+function checkStationNames(code = source, station = top.get('ezZadStation'), title = top.get('useEzZadLessonTitle'), home = top.get('EzZadHome')) {
+  // PATHFILL4 F: the station names are labels (a key per station, in every language); a lesson's title is content and
+  // takes the app's own TRANSLATE4 form where one exists, Arabic where none does
+  const y = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+  assert.equal(station, "const ezZadStation = st => ezZadT('station.' + st.id) || st.title;");
+  assert(code.includes('{ezZadStation(item.station)}</span>') && code.includes('<b>{station && ezZadStation(station)}</b>') && !/\{(item\.)?station\??\.title\}/.test(code), 'a station by its Arabic title');
+  for (const st of y.stations) {
+    assert(code.includes("'zad.station." + st.id + "': " + JSON.stringify(st.title) + ','), 'ar zad.station.' + st.id + ' is the lead\'s title');
+    assert(/'zad\.station\.[a-z]+': "[^"\u0600-\u06ff]+",/.test(code.slice(code.indexOf("'zad.station." + st.id + "': ", code.indexOf("'zad.station." + st.id + "': ") + 5))), 'en zad.station.' + st.id);
+    for (const f of fs.readdirSync(path.join(root, 'lang')).filter(f => /^[a-z]{2}\.json$/.test(f))) {
+      const v = JSON.parse(fs.readFileSync(path.join(root, 'lang', f), 'utf8'))['zad.station.' + st.id];
+      assert(typeof v === 'string' && v.trim() && v !== st.title, f + ' zad.station.' + st.id);
+      if (!['fa.json', 'ur.json', 'ps.json', 'ku.json'].includes(f)) assert(!/\p{Script=Arabic}/u.test(v), f + ' zad.station.' + st.id + ' in Arabic');
     }
   }
-  const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
-  assert(css.includes('html[data-ez-zad] .ezc-rail .ez-zad-head {margin-block-start:10px;}'), 'the info button crowds the Dima door');
+  assert(/if \(!ar \|\| !\(TR4_SECTION_FILES\[lang\] \|\| \[\]\)\.includes\('yahimmak'\)\) return undefined;/.test(title) &&
+    /x\.kind === 'title' && x\.ar === ar/.test(title) && /return form && form\.ar === ar && form\.lang === lang \? form\.tr : ar;/.test(title), 'the lesson title\'s form');
+  assert(home.includes('lessonTitle=useEzZadLessonTitle(m?.lesson?.title)') && home.includes("{ezZadT('chipLesson',{title:lessonTitle})}"), 'the chip\'s lesson title');
 }
 function checkTourCounter(code = source) {
   // item 9: the tour counts as the Zad strip counts (step, the word for "of", total) in every locale
@@ -942,8 +959,16 @@ async function main() {
     assert.throws(() => checkDeepDoors(change(extSource(), /if \(ezZadDeepBack\(\)\) return true;\n/, '')), { name: 'AssertionError' });
     assert.throws(() => checkDeepDoors(extSource(), top.get('EzZadDay'), change(top.get('ezZadNative'), /else if \(detail\.group\) ezZadBackArm\(true, 'home'\);/, '')), { name: 'AssertionError' });
   });
-  await test('mutant killed: the moon back under the info button', () => {
-    assert.throws(() => checkRailMark(top.get('EzZadSky'), change(top.get('EZ_ZAD_RAIL_MARK'), /moon: \{ x: '44%', y: '4%' \}/, "moon: { x: '9%', y: '22%' }")), { name: 'AssertionError' });
+  await test('mutant killed: the moon back under the info button, or the greeting into its band', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkRailMark(top.get('EzZadSky'), source, change(css, /top:9px;inset-inline-end:66px;/, 'top:9px;inset-inline-end:20px;')), { name: 'AssertionError' });
+    assert.throws(() => checkRailMark(top.get('EzZadSky'), source, change(css, /box-sizing:border-box;padding-inline-end:47px;/, 'box-sizing:border-box;padding-inline-end:12px;')), { name: 'AssertionError' });
+    assert.throws(() => checkRailMark(change(top.get('EzZadSky'), /\{rail\?null:night\?/, '{night?')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 F: station names by key in every language, the chip\'s title in the app\'s own form', () => checkStationNames());
+  await test('mutant killed: a gate by its Arabic title, or the chip by the Arabic title', () => {
+    assert.throws(() => checkStationNames(change(source, /\{ezZadStation\(item\.station\)\}<\/span>/, '{item.station.title}</span>')), { name: 'AssertionError' });
+    assert.throws(() => checkStationNames(source, top.get('ezZadStation'), top.get('useEzZadLessonTitle'), change(top.get('EzZadHome'), /\{title:lessonTitle\}/, '{title:m.lesson.title}')), { name: 'AssertionError' });
   });
   await test('mutant killed: the tour counter reversed again', () => {
     assert.throws(() => checkTourCounter(change(source, /\(EZ_ZAD \? 'zad\.ratio' : 'ezw\.tour\.counter'\)/, "'ezw.tour.counter'")), { name: 'AssertionError' });

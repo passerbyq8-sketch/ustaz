@@ -2894,6 +2894,12 @@ const EZ_I18N = {
     'zad.science.arabic': "علوم اللغة",
     'zad.science.fiqh': "الفقه",
     'zad.science.tafsir': "التفسير وأصوله",
+    'zad.station.quran': "القرآن",
+    'zad.station.aqeeda': "العقيدة",
+    'zad.station.salah': "الصلاة",
+    'zad.station.tahara': "الطهارة",
+    'zad.station.akhlaq': "الأخلاق والآداب",
+    'zad.station.janaiz': "الجنائز",
     'zad.audioStep': "الشرح المسجَّل",
     'zad.exam': "الاختبار",
     'zad.later': "يُضاف لاحقًا",
@@ -5227,6 +5233,12 @@ const EZ_I18N = {
     'zad.science.arabic': "Language sciences",
     'zad.science.fiqh': "Jurisprudence",
     'zad.science.tafsir': "Quranic exegesis and its principles",
+    'zad.station.quran': "Quran",
+    'zad.station.aqeeda': "Creed",
+    'zad.station.salah': "Prayer",
+    'zad.station.tahara': "Purification",
+    'zad.station.akhlaq': "Character and manners",
+    'zad.station.janaiz': "Funerals",
     'zad.audioStep': "Recorded commentary",
     'zad.exam': "Assessment",
     'zad.later': "Coming later",
@@ -23042,6 +23054,24 @@ function ezZadClip(lesson) {
 }
 // PATHFILL4 B: two entries of yahimmak.json are not a statement to judge true or false: l1-q1 is the lesson's heading,
 // l9-q2 a fragment that leans on l9-q1. They stay where they live; the daily question never asks them.
+// PATHFILL4 F: a station's name is an interface label: the dictionary names it in every language (zad.station.<id>,
+// Arabic = the lead's own title); a lesson's title is content: outside Arabic it takes the form the app already holds
+// for it (the Path's TRANSLATE4 section, am/en/fa/om), and with none it stays Arabic.
+const ezZadStation = st => ezZadT('station.' + st.id) || st.title;
+function useEzZadLessonTitle(ar) {
+  const lang = useEzLang(), [form, setForm] = useState(null);
+  useEffect(() => {
+    setForm(null);
+    if (!ar || !(TR4_SECTION_FILES[lang] || []).includes('yahimmak')) return undefined;
+    let gone = false;
+    fetch('/lang/content/' + lang + '/sections/yahimmak.json').then(r => r.ok ? r.json() : null).then(d => {
+      const hit = d && d.schema === 'ezik-tr4/1' && Array.isArray(d.items) ? d.items.find(x => x.kind === 'title' && x.ar === ar) : null;
+      if (!gone && hit && typeof hit.tr === 'string' && hit.tr) setForm({ ar, lang, tr: hit.tr });
+    }).catch(() => {});
+    return () => { gone = true; };
+  }, [ar, lang]);
+  return form && form.ar === ar && form.lang === lang ? form.tr : ar;
+}
 const EZ_ZAD_NOT_STATEMENTS = ['l1-q1', 'l9-q2'];
 function ezZadModel(z, period, data, record) {
   const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
@@ -23156,7 +23186,7 @@ function EzZadDone({m}) {
     <button ref={actionsEnd} type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
 }
 function EzZadHome({suggestions}) {
-  useEzLang(); const m=useZadAppointment(), folded=m?.day.folded;
+  useEzLang(); const m=useZadAppointment(), folded=m?.day.folded, lessonTitle=useEzZadLessonTitle(m?.lesson?.title);
   const done=!!m?.rows.length && m.rows.every(r=>r.complete);
   return <div className="ez-zad-home" data-zad-home={m?.period.id||'location'}>
     {!m?<EzZadLocation/>:<>
@@ -23165,7 +23195,7 @@ function EzZadHome({suggestions}) {
       {!folded && (done?<EzZadDone m={m}/>:<section className="ez-zad-card"><header><h2>{ezZadT('title',{prayer:ezZadPrayer(m.period.id)})}</h2><span>{ezZadT('until',{prayer:ezZadPrayer(m.period.next)})}</span></header><EzZadRows m={m}/></section>)}
     </>}
     <div className="ez-zad-chips">{m?.target?<button onClick={()=>ezZadNative('mushaf',{page:m.appointedPage})}>{ezZadT('chipWird',{page:ezNum(m.appointedPage)})}</button>:null}
-      {m?.lesson?<button onClick={()=>ezZadShow('majlis',{n:m.lesson.n})}>{ezZadT('chipLesson',{title:m.lesson.title})}</button>:null}
+      {m?.lesson?<button onClick={()=>ezZadShow('majlis',{n:m.lesson.n})}>{ezZadT('chipLesson',{title:lessonTitle})}</button>:null}
       {m?.period.id==='fajr'?<button onClick={()=>ezZadShow('sahifa',{day:prayerDayIso(prayerShiftDay(m.z.civil,-1))})}>{ezZadT('yesterday')}</button>:null}
       {(suggestions||[]).map(sg=><button key={sg.id} type="button" data-ezw-suggestion={sg.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{ezZadBackArm(false);if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat');sg.go();}}>{sg.label}</button>)}</div>
   </div>;
@@ -23322,7 +23352,7 @@ function EzZadLesson({P,L,m,view}) {
     if(view.road){ezZadReturn();window.dispatchEvent(new CustomEvent('ezik-zad-lit',{detail:L.n}));}else ezZadNotify();
   };
   return <EzZadPage id="majlis" sheet={view.road} title={ezZadT('majlis')}><small>{ezZadT('lessonNo',{n:ezNum(L.n),total:ezNum(P.lessons.length)})}</small>
-    <div className="ez-zad-card ez-zad-station"><b>{station?.title}</b><span>{station?.lessons.map(n=><bdi key={n} className={n===L.n?'selected':''}>{ezNum(n)}</bdi>)}</span></div>
+    <div className="ez-zad-card ez-zad-station"><b>{station && ezZadStation(station)}</b><span>{station?.lessons.map(n=><bdi key={n} className={n===L.n?'selected':''}>{ezNum(n)}</bdi>)}</span></div>
     {clip && <EzZadAudio key={clip.src} clip={clip} credit={P.credit} lesson={L} resume={view.audio} onReady={()=>allow(true)}/>}
     {clip && L.audio.some(x=>x.kind==='episode') && L.audio.some(x=>x.kind==='faida') && <button type="button" onClick={()=>{setLong(!long);allow(false);}}>{long?ezT('yahimmak.audio.faida'):ezZadT('episode',{duration:ezNum(L.audio.find(x=>x.kind==='episode').duration)})}</button>}
     <h2>{L.title}</h2>{L.summary?.text && <p dir="rtl">{L.summary.text}</p>}<small dir="rtl">{[P.book.title,P.book.author].filter(Boolean).join(' · ')}</small>
@@ -23611,7 +23641,7 @@ function EzZadRoad({v}) {
       <path d={road(entries.length)} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road(entries.length)} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
       {frontier>=0 && <path d={road(frontier)} fill="none" stroke="#cfab61" strokeWidth="30" strokeLinecap="round"/>}<path d={road(entries.length)} fill="none" stroke="#a2b1cc" strokeWidth="1.4" strokeDasharray="3 8"/></svg>
       {entries.map((item,i)=>{const {x,y}=xy(i),L=item.L;
-        if(!L){const entered=item.station.lessons.some(n=>approved.includes(n)||n===next?.n);return <div key={item.station.id} className={'ez-zad-gate'+(entered?' is-lit':'')} style={{insetInlineStart:(x/340*100)+'%',top:y}}><span dir="auto">{item.station.title}</span></div>;}
+        if(!L){const entered=item.station.lessons.some(n=>approved.includes(n)||n===next?.n);return <div key={item.station.id} className={'ez-zad-gate'+(entered?' is-lit':'')} style={{insetInlineStart:(x/340*100)+'%',top:y}}><span dir="auto">{ezZadStation(item.station)}</span></div>;}
         const on=approved.includes(L.n),here=L.n===next?.n;
         return <button key={L.n} ref={here?current:null} data-zad-lamp={L.n} data-lit={on?'1':'0'} aria-label={L.title} className={'ez-zad-lamp'+(here?' is-next':'')+(lit===L.n?' is-new':'')} style={{insetInlineStart:((x+(L.n%2?43:-43))/340*100)+'%',top:y}} onClick={()=>on?ezZadNative('yahimmak',{n:L.n}):ezZadShow('majlis',{n:L.n,road:true})}><EzZadLamp lit={on} size={22}/><b>{ezNum(L.n)}</b>{here && <span dir="auto">{L.title}</span>}</button>;
       })}
@@ -23951,10 +23981,15 @@ function ezZadSection(section) {
   if(sectionId)document.documentElement.setAttribute('data-zad-section',sectionId);
   else document.documentElement.removeAttribute('data-zad-section');
 }
-// PATHFILL2-E (extension item 6): in the chat header the moon and the sun stand in the free band between the info button
-// and the greeting, not under the info button (it covered the moon, top corner, at every width) nor behind the Dima door.
-const EZ_ZAD_RAIL_MARK = { moon: { x: '44%', y: '4%' }, sun: { x: '49%', y: '15%' } };
-function EzZadSky({period,rail=false}) { return <svg className="ez-zad-sky" aria-hidden="true">{['fajr','isha'].includes(period)?<svg x={rail?EZ_ZAD_RAIL_MARK.moon.x:'9%'} y={rail?EZ_ZAD_RAIL_MARK.moon.y:'22%'} width="39" height="39" viewBox="32 37 39 39"><path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/></svg>:<circle cx={rail?EZ_ZAD_RAIL_MARK.sun.x:'17%'} cy={rail?EZ_ZAD_RAIL_MARK.sun.y:'57%'} r="17" fill="#ffdf8c"/>}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none"><g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg></svg>; }
+// PATHFILL4 F: in the chat header the moon and the sun stand beside the info button, on its inner side, at a fixed
+// distance from the edge that follows the writing direction (the stylesheet places .ez-zad-railmark), and the greeting
+// keeps out of that band. At a share of the width (PATHFILL2-E) a long greeting ran into them in sixteen languages.
+const EZ_ZAD_MOON = <path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/>;
+function EzZadSky({period,rail=false}) {
+  const night=['fajr','isha'].includes(period);
+  const scene=<svg className="ez-zad-sky" aria-hidden="true">{rail?null:night?<svg x="9%" y="22%" width="39" height="39" viewBox="32 37 39 39">{EZ_ZAD_MOON}</svg>:<circle cx="17%" cy="57%" r="17" fill="#ffdf8c"/>}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none"><g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg></svg>;
+  return rail?<><svg className="ez-zad-railmark" aria-hidden="true" viewBox={night?'32 37 39 39':'0 0 39 39'}>{night?EZ_ZAD_MOON:<circle cx="19.5" cy="19.5" r="17" fill="#ffdf8c"/>}</svg>{scene}</>:scene;
+}
 function EzZadSectionLine({title}) {
   const hit=[[DW_CARD_TITLE,'isha'],[ezT('sunan.title'),'dhuhr'],[ezT('home.verseOfDay2'),'maghrib'],[ezT('asmaa.title'),'maghrib']].find(([label])=>label===title)?.[1];
   return hit?<small className="ez-zad-sectionline">{ezZadT('title',{prayer:ezZadPrayer(hit)})}</small>:null;
