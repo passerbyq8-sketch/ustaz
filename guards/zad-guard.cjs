@@ -736,6 +736,27 @@ function checkCredit(code = source, parts = top.get('ezZadCreditParts')) {
     for (const k of ['oneN', 'few', 'many', 'other']) assert(j['fix.count.lesson.' + k].includes('{n}'), lang + ' ' + k + ' keeps its number');
   }
 }
+// PATHFILL5 I: the heading and the fragment are asked nowhere: the short test takes the lesson's first statement (six
+// questions, l1-q2 for the first station), and the challenge deck, the lesson page and the older daily challenge leave
+// them out. With the switch off every reader keeps the whole quiz, as before.
+function checkStatementsEverywhere(code = source, helper = top.get('ezZadStatements'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+  const run = (zad, expr) => { const env = { EZ_ZAD: zad, P }; vm.runInNewContext(list + '\n' + helper + '\nthis.f = ' + expr + ';', env); return env.f; };
+  const place = code.match(/const questions=(P\.stations\.map\(st=>[^;]*\)\.filter\(Boolean\));/);
+  assert(place, 'the short test reads its questions in one line');
+  const six = run(true, place[1]);
+  assert.equal(six.length, 6, 'six questions');
+  assert.deepEqual(six.map(q => q.id), ['l1-q2', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'each station\'s first statement');
+  assert.deepEqual(run(false, place[1]).map(q => q.id), ['l1-q1', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'the switch off: as before');
+  assert(code.includes('if(index+1===questions.length && result>=5)'), 'the pass mark of five stays');
+  const every = run(true, 'P.lessons.flatMap(L=>ezZadStatements(L.quiz))').map(q => q.id);
+  assert(!every.includes('l1-q1') && !every.includes('l9-q2') && every.length === P.lessons.flatMap(L => L.quiz).length - 2, 'the rest of every quiz stays');
+  assert(code.includes('const deck=yahimmakShuffle(P.lessons.filter(L=>approved.includes(L.n)).flatMap(L=>ezZadStatements(L.quiz)),date).slice(0,10);'), 'the challenge deck');
+  assert(code.includes("    ezZadStatements(L.quiz).forEach((q) => out.push({ id: q.id, prompt: '', label: q.q,"), 'the older daily challenge');
+  const lesson = top.get('EzwYhLesson');
+  assert(lesson.includes('const asks = ezZadStatements(L.quiz);') && !lesson.includes('L.quiz.'), 'the lesson page');
+  assert(P.lessons[0].quiz.some(q => q.id === 'l1-q1') && P.lessons[8].quiz.some(q => q.id === 'l9-q2'), 'the data keeps both');
+}
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
   const out = ['l1-q1', 'l9-q2'];
@@ -1181,6 +1202,12 @@ async function main() {
     assert.throws(() => checkCredit(change(source, /<small dir="auto">\{creditParts\?<EzZadCreditLine parts=\{creditParts\}\/>:credit\?\.text\}<\/small>/, '<small dir="auto">{credit?.text}</small>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
+  await test('PATHFILL5 I: no place asks the heading or the fragment; the short test asks six statements', () => checkStatementsEverywhere());
+  await test('mutant killed: the short test takes the first entry again', () => {
+    assert.throws(() => checkStatementsEverywhere(change(source, /const questions=P\.stations\.map\(st=>ezZadStatements\(P\.lessons\.find\(l=>l\.n===st\.lessons\[0\]\)\?\.quiz \|\| \[\]\)\[0\]\)/, 'const questions=P.stations.map(st=>P.lessons.find(l=>l.n===st.lessons[0])?.quiz[0])')), { name: 'AssertionError' });
+    assert.throws(() => checkStatementsEverywhere(source, change(top.get('ezZadStatements'), /!EZ_ZAD_NOT_STATEMENTS\.includes\(q\.id\)/, 'true')), { name: 'AssertionError' });
+    assert.throws(() => checkStatementsEverywhere(change(source, /flatMap\(L=>ezZadStatements\(L\.quiz\)\),date\)/, 'flatMap(L=>L.quiz),date)')), { name: 'AssertionError' });
+  });
   await test('mutant killed: the lesson heading asked as the daily question again', () => {
     assert.throws(() => checkDailyPool(change(top.get('ezZadModel'), /const asked = last\?\.quiz\.filter\([^;]*\);/, 'const asked = last?.quiz;')), { name: 'AssertionError' });
     assert.throws(() => checkDailyPool(top.get('ezZadModel'), change(top.get('EZ_ZAD_NOT_STATEMENTS'), /, 'l9-q2'/, '')), { name: 'AssertionError' });

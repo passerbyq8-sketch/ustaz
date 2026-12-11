@@ -18718,7 +18718,7 @@ const yhFrom = (L) => ezT('yahimmak.from', { ord: yhOrd(L), title: L.title });
 function yahimmakDailyPool(P) {
   const out = [];
   P.lessons.forEach((L) => {
-    L.quiz.forEach((q) => out.push({ id: q.id, prompt: '', label: q.q, opts: [ezT('yahimmak.true'), ezT('yahimmak.false')], right: q.answer ? 0 : 1, L }));
+    ezZadStatements(L.quiz).forEach((q) => out.push({ id: q.id, prompt: '', label: q.q, opts: [ezT('yahimmak.true'), ezT('yahimmak.false')], right: q.answer ? 0 : 1, L }));
     L.cards.forEach((c) => {
       if (c.type === 'truefalse') c.items.forEach((x) => out.push({ id: x.id, prompt: c.title, label: x.label, opts: [c.yes, c.no], right: x.answer ? 0 : 1, L }));
       if (c.type === 'sort') c.items.forEach((x) => out.push({ id: x.id, prompt: c.title, label: x.label, opts: c.categories.map((k) => k.label), right: c.categories.findIndex((k) => k.id === x.cat), L }));
@@ -23080,6 +23080,9 @@ function useEzZadLessonTitle(ar) {
   return form && form.ar === ar && form.lang === lang ? form.tr : ar;
 }
 const EZ_ZAD_NOT_STATEMENTS = ['l1-q1', 'l9-q2'];
+// PATHFILL5 I: and no other place asks them: the short test, the challenge deck, the lesson page and the older daily
+// challenge take a lesson's statements alone (the data keeps every entry).
+function ezZadStatements(quiz) { return EZ_ZAD && Array.isArray(quiz) ? quiz.filter(q => q && !EZ_ZAD_NOT_STATEMENTS.includes(q.id)) : quiz; }
 function ezZadModel(z, period, data, record) {
   const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
   const lessons=data.lesson?.lessons || [], approved=yahimmakRead().done || [];
@@ -23694,7 +23697,7 @@ function EzZadFork({P}) {
 }
 function EzZadPlacement({P,view}) {
   const [start,begin]=useState(false),[index,next]=useState(0),[answers,set]=useState([]);
-  const questions=P.stations.map(st=>P.lessons.find(l=>l.n===st.lessons[0])?.quiz[0]).filter(Boolean);
+  const questions=P.stations.map(st=>ezZadStatements(P.lessons.find(l=>l.n===st.lessons[0])?.quiz || [])[0]).filter(Boolean);
   const q=questions[index],choice=answers[index],result=answers.filter((x,i)=>x===questions[i]?.answer).length,finished=index===questions.length;
   const advance=()=>{if(index+1===questions.length && result>=5)ezZadWriteProfile(r=>{r.placement=true;});next(index+1);};
   return <EzZadPage id="placement" sheet={!start} title={ezZadT('test')}>
@@ -23962,7 +23965,7 @@ function EzZadGift({view,P}) {
 
 function EzZadChallenge({P}) {
   const approved=yahimmakRead().done || [], date=ezZadNow()?.day || prayerDayIso(prayerTodayParts(new Date(),null));
-  const deck=yahimmakShuffle(P.lessons.filter(L=>approved.includes(L.n)).flatMap(L=>L.quiz),date).slice(0,10);
+  const deck=yahimmakShuffle(P.lessons.filter(L=>approved.includes(L.n)).flatMap(L=>ezZadStatements(L.quiz)),date).slice(0,10);
   if(approved.length<3 || !deck.length)return null;
   return <EzZadQuiz deck={deck} title={ezZadT('challenge')} finish={ezZadReturn}/>;
 }
@@ -25931,7 +25934,8 @@ function EzwYhLesson({ L, P, next, done, onDone, go, onBack, byN }) {
   const n = L.cards.length;
   const card = L.cards[Math.min(step, n - 1)] || null;
   const Card = card ? YH_CARD[card.type] : null;
-  const right = L.quiz.filter((q) => ans[q.id] === q.answer).length;
+  const asks = ezZadStatements(L.quiz);
+  const right = asks.filter((q) => ans[q.id] === q.answer).length;
   const pages = Object.keys(P.pages).map(Number).filter((p) => Array.isArray(L.pages) && p >= L.pages[0] && p <= L.pages[1]);
   const pub = (u) => ezikFatwaPublicUrl(u);
   const clips = Array.isArray(L.audio) ? L.audio : [];
@@ -26016,10 +26020,10 @@ function EzwYhLesson({ L, P, next, done, onDone, go, onBack, byN }) {
             <span className="ezw-yh-ref">{[P.book.title, P.book.author].filter(Boolean).join(' · ')}</span>
           </section>
         )}
-        {L.quiz.length ? (
+        {asks.length ? (
           <section className="ezw-card ezw-yh-quiz" aria-label={ezT('yahimmak.quiz')}>
             <span className="ezw-yh-kick"><EzwIcon n="sparkle" size={18} />{ezT('yahimmak.quiz')}</span>
-            {L.quiz.map((q) => {
+            {asks.map((q) => {
               const a = ans[q.id];
               const w = Array.isArray(q.witness) && q.witness[0] ? q.witness[0].page : null;
               return (
@@ -26039,8 +26043,8 @@ function EzwYhLesson({ L, P, next, done, onDone, go, onBack, byN }) {
                 </div>
               );
             })}
-            {!L.calm && L.quiz.every((q) => ans[q.id] !== undefined)
-              ? <div role="status" className="ezw-yh-tally">{ezT('yahimmak.tally', { n: toArabicDigits(right), m: toArabicDigits(L.quiz.length) })}</div> : null}
+            {!L.calm && asks.every((q) => ans[q.id] !== undefined)
+              ? <div role="status" className="ezw-yh-tally">{ezT('yahimmak.tally', { n: toArabicDigits(right), m: toArabicDigits(asks.length) })}</div> : null}
           </section>
         ) : null}
         <button type="button" className="ezw-yh-approve" onClick={approve}>{ezT(next ? 'ezw.yh.approve' : 'yahimmak.finish')}</button>

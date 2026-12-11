@@ -269,7 +269,9 @@ function bYahimmak(src) {
   const pages = /<p className="ezw-yh-ptext" data-ez-keep="1">\{P\.pages\[p\]\}<\/p>/.test(f) && /\{P\.notes\[p\] \? <span className="ezw-yh-pnote" data-ez-keep="1">\{P\.notes\[p\]\}<\/span> : null\}/.test(f);
   const cards = /const Card = card \? YH_CARD\[card\.type\] : null;/.test(f) && /<Card key=\{card\.id\} c=\{card\} go=\{go\} \/>/.test(f);
   const finish = /const approve = \(\) => \{ onDone\(L\.n\); if \(next\) go\.lesson\(next\.n\); else go\.view\('home'\); \};/.test(f);
-  const quiz = /L\.quiz\.map\(/.test(f) && /q\.fb_ok : q\.fb_no/.test(f) && /'yahimmak\.tally'/.test(f);
+  // PATHFILL5 I: the quiz is the lesson's statements (ezZadStatements(L.quiz): the heading and the fragment are left out
+  // with the Zad on, every entry with it off)
+  const quiz = (/L\.quiz\.map\(/.test(f) || /const asks = ezZadStatements\(L\.quiz\);/.test(f) && /asks\.map\(/.test(f)) && /q\.fb_ok : q\.fb_no/.test(f) && /'yahimmak\.tally'/.test(f);
   const cardTag = tagAt(f, '<EzwAudioCard ');
   const audio = /src=\{pub\(clip\.src\)\}/.test(cardTag) && /onBad=\{/.test(cardTag) && !/\bcleaner\b/.test(cardTag) && /ezT\('yahimmak\.audio\.page'\)/.test(f);
   const paid = /\bIAP\b|purchase|Purchase|\btrial\b|Trial|paywall|entitle|kunuz|Kunuz|treasure/.test(f);
