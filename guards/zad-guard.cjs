@@ -751,12 +751,12 @@ function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NO
   for (const id of out) assert(!asked.has(id), id + ' is never the daily question');
   assert.equal(asked.size, all.length - out.length, 'every other entry still comes');
 }
-function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut']),
+function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']),
   pages = { study: top.get('EzZadStudy'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
     exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
     ret: top.get('ezZadReturn'), native: top.get('ezZadNative'), hostScreen: top.get('ezZadBackHost'), app: source }) {
   // PATHFILL4 C: a Path page opened from another keeps it and takes one entry; the arrow and the back both go one page up
-  const env = { pushes: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, ezZadNotify() {}, ezikHistPush() { env.pushes++; return true; } };
+  const env = { pushes: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, histDepthRef: { current: 0 }, ezZadNotify() {}, ezikHistPush() { env.pushes++; return true; } };
   vm.runInNewContext(code + '\nthis.view = () => EZ_ZAD_VIEW; this.held = () => EZ_ZAD_HELD;', env);
   const at = () => { const v = env.view(); return v ? v.id + (v.map ? '+map' : '') : 'road'; };
   env.ezZadShow('roads'); env.ezZadShow('method');
@@ -780,14 +780,37 @@ function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ez
   assert(/finish=\{\(\)=>ezZadReturn\(\)\}/.test(pages.exam), 'the test returns by the arrow');
   assert(!/close=\{\(\)=>ezZadShow\('matn'/.test(pages.detail) && /map=\{!!view\.map\}/.test(pages.detail), 'no page jumps to the text page past its entry');
   assert(/useEzZadBackLayer\(!!view\);/.test(pages.host) && /const entry = \(\) => \{ ezZadUp\(\); return true; \};/.test(pages.hook) &&
-    /if \(EZ_ZAD_HELD\) EZ_ZAD_HELD = false; else ezikHistPush\(\{ layer: true \}\);/.test(pages.hook), 'the layer closes one page at a time');
+    /if \(EZ_ZAD_HELD\) EZ_ZAD_HELD = false; else ezikHistPush\(\{ layer: true, \.\.\.ezZadEntry\(ezZadChain\(\)\) \}\);/.test(pages.hook), 'the layer closes one page at a time');
   assert(/if \(!ezikGoBack\(\)\) ezZadUp\(\);/.test(pages.ret), 'the arrow without an entry still goes one page up');
   // the library and the forty put the text page back
-  assert(/ez110NoteReturn\('home'\);ezZadNoteChain\(\);\s*location\.href='\/library\.html/.test(pages.matn), 'the library is left with the chain written in its entry');
+  assert(/ez110NoteReturn\('home'\);\s*location\.href='\/library\.html/.test(pages.matn), 'the library is left from the entry that already holds the chain');
   assert(/EZ_ZAD_PARKED = chain\.some\(p => p\.id === 'matn'\)/.test(pages.native) && /ezZadParkHost\(s\);/.test(pages.hostScreen), 'an app section opened on a text page puts it back');
   const restore = pages.app.indexOf('const rec = ezZadTakeChain();'), history = pages.app.indexOf('if (!rooted) ezikHistPush({ screen });');
   assert(restore > history && history > 0, 'the boot restore runs after the screen entry effect');
   assert(/histReplaceRef\.current = true;\s*ezZadChainPut\(rec\.chain, true\);/.test(pages.app.slice(restore, restore + 400)), 'the restored world takes the entry it stands on');
+}
+// PATHFILL5 A: every Path entry is written, when it is pushed, with the chain of the page it holds and the app's count of
+// entries; the Read tap makes no history call between the press and the navigation (a replaceState there let Chrome's back
+// button skip the text page's entry); the boot that comes back keeps the record on its entry for the next trip.
+function checkEntryChains(code = lift(['ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']),
+  pages = { matn: top.get('EzZadMatn'), hook: top.get('useEzZadBackLayer'), take: top.get('ezZadTakeChain') }) {
+  const env = { EZ_ZAD_VIEW: null, histDepthRef: { current: 0 }, states: [], ezZadNotify() {},
+    ezikHistPush(state) { env.states.push(state); env.histDepthRef.current++; return true; } };
+  vm.runInNewContext(code, env);
+  env.ezZadShow('roads'); env.ezZadShow('method');
+  env.ezZadPush('method', { map: true }); env.ezZadPush('matn', { key: 'T01' }); env.ezZadPush('recordedMatn', { key: 'T01' });
+  const names = st => (st && st.ezZadChain ? st.ezZadChain.chain.map(p => p.id + (p.map ? '+map' : '') + (p.key ? ':' + p.key : '')) : null);
+  assert.deepEqual(js(env.states.map(names)), [['method', 'method+map'], ['method', 'method+map', 'matn:T01'], ['method', 'method+map', 'matn:T01', 'recordedMatn:T01']],
+    'each entry pushed holds the chain of the page it opens');
+  assert.deepEqual(env.states.map(st => st.ezZadChain.depth), [1, 2, 3], 'each entry holds the count of entries after its push');
+  assert(env.states.every(st => st.layer === true), 'each is still a layer entry');
+  assert.deepEqual(js(env.ezZadEntry([])), {}, 'no chain, no record');
+  assert(/else ezikHistPush\(\{ layer: true, \.\.\.ezZadEntry\(ezZadChain\(\)\) \}\);/.test(pages.hook), 'the layer\'s first entry holds its page too');
+  const book = (pages.matn.match(/const openBook=\(id,seq\)=>\{([^]*?)\};/) || [])[1];
+  assert(book && /location\.href='\/library\.html#\/read\/'/.test(book), 'the Read tap leaves for the reader');
+  assert(!/history|ezZadNoteChain|ezikHist/.test(book), 'the Read tap makes no history call of its own');
+  assert(/window\.history\.state && window\.history\.state\.ezZadChain/.test(pages.take) && !/replaceState|pushState/.test(pages.take), 'the boot reads the record and leaves it on its entry');
+  assert(/nav\.type !== 'back_forward'/.test(pages.take), 'a reload still lands as before');
 }
 function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
   // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
@@ -1097,8 +1120,8 @@ async function main() {
   });
   await test('PATHFILL4 C: a Path page returns to the page that opened it, by the arrow and by the back alike', () => checkPathStack());
   await test('mutant killed: the Path pages forget where they came from', () => {
-    const code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut']);
-    assert.throws(() => checkPathStack(change(code, /if \(from && !ezikHistPush\(\{ layer: true \}\)\)/, 'if (false)')), { name: 'AssertionError' });
+    const code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']);
+    assert.throws(() => checkPathStack(change(code, /if \(from && !ezikHistPush\(\{ layer: true, \.\.\.ezZadEntry\(ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)\) \}\)\)/, 'if (false)')), { name: 'AssertionError' });
     assert.throws(() => checkPathStack(change(code, /EZ_ZAD_VIEW = \(v && v\.back\) \|\| null;/, 'EZ_ZAD_VIEW = null;')), { name: 'AssertionError' });
     const pages = { study: top.get('EzZadStudy'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
       exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
@@ -1107,9 +1130,19 @@ async function main() {
       ['recorded', /titleLang="ar" sheet>/, "titleLang=\"ar\" sheet close={()=>ezZadShow('matn',{key:item.t})}>"],
       ['exam', /finish=\{\(\)=>ezZadReturn\(\)\}/, "finish={()=>ezZadShow('matn',{key:item.t})}"],
       ['hook', /ezZadUp\(\); return true;/, 'ezZadClose(); return true;'],
-      ['matn', /ezZadNoteChain\(\);/, ''],
+      ['matn', /ez110NoteReturn\('home'\);/, "ez110NoteReturn('home');x();"],
       ['matn', /ezZadPush\('matnExam'/, "ezZadShow('matnExam'"]])
       assert.throws(() => checkPathStack(code, { ...pages, [k]: change(pages[k], re, by) }), { name: 'AssertionError' }, k);
+  });
+  await test('PATHFILL5 A: every Path entry holds its own page; the Read tap makes no history call', () => checkEntryChains());
+  await test('mutant killed: the Read tap writes its entry again, an entry pushed bare, or the record spent at the boot', () => {
+    const code = lift(['ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']);
+    const pages = { matn: top.get('EzZadMatn'), hook: top.get('useEzZadBackLayer'), take: top.get('ezZadTakeChain') };
+    assert.throws(() => checkEntryChains(code, { ...pages, matn: change(pages.matn, /ez110NoteReturn\('home'\);/, "ez110NoteReturn('home');try{window.history.replaceState({...window.history.state,ezZadChain:{chain:ezZadChain()}},'');}catch(e){}") }), { name: 'AssertionError' });
+    assert.throws(() => checkEntryChains(change(code, /, \.\.\.ezZadEntry\(ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)\)/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkEntryChains(change(code, /ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)/, 'ezZadChain()')), { name: 'AssertionError' });
+    assert.throws(() => checkEntryChains(code, { ...pages, hook: change(pages.hook, /, \.\.\.ezZadEntry\(ezZadChain\(\)\)/, '') }), { name: 'AssertionError' });
+    assert.throws(() => checkEntryChains(code, { ...pages, take: change(pages.take, /if \(!rec\) return null;/, "if (!rec) return null; window.history.replaceState({}, '');") }), { name: 'AssertionError' });
   });
   await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
   await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {

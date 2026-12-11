@@ -22950,7 +22950,7 @@ function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
 let EZ_ZAD_HELD = false;
 function ezZadPush(id, options = {}) {
   const from = EZ_ZAD_VIEW;
-  if (from && !ezikHistPush({ layer: true })) { ezZadShow(id, options); return; }
+  if (from && !ezikHistPush({ layer: true, ...ezZadEntry(ezZadChain().concat({ id, ...options })) })) { ezZadShow(id, options); return; }
   EZ_ZAD_VIEW = { id, ...options, back: from || undefined }; ezZadNotify();
 }
 function ezZadUp() { const v = EZ_ZAD_VIEW; EZ_ZAD_VIEW = (v && v.back) || null; ezZadNotify(); }
@@ -22962,20 +22962,21 @@ function ezZadChainPut(chain, held) {
   EZ_ZAD_HELD = !!held && !EZ_ZAD_VIEW && !!v; EZ_ZAD_VIEW = v; ezZadNotify();
 }
 // The text page's Read and written commentary leave for library.html. The chain and the app's count of entries are
-// written into the entry the reader leaves from (as the privacy round trip does), and the boot that comes BACK onto that
-// entry puts the chain back on it. A reload, a new tab or any other way in finds nothing and lands as before.
-function ezZadNoteChain() {
-  const chain = ezZadChain();
-  if (!chain.length) return;
-  try { window.history.replaceState({ ...window.history.state, ezZadChain: { chain, depth: histDepthRef.current } }, ''); } catch (e) {}
+// written into the entry the reader leaves from, and the boot that comes BACK onto that entry puts the chain back on it.
+// A reload, a new tab or any other way in finds nothing and lands as before.
+// PATHFILL5 A: EVERY PATH ENTRY CARRIES ITS OWN PAGE, written when the entry is pushed (ezZadPush, and the layer's first
+// entry in useEzZadBackLayer), and kept there. The Read tap itself makes no history call: its replaceState stood between
+// the tap and the navigation, and Chrome's back button may then skip the text page's entry as one added without a
+// gesture, landing on the map's entry, which carried nothing (DESIGN-CHECK-3 flaws 1 and 2; history.back() never skips).
+function ezZadEntry(chain) {
+  if (!chain.length) return {};
+  try { return { ezZadChain: JSON.parse(JSON.stringify({ chain, depth: histDepthRef.current + 1 })) }; } catch (e) { return {}; }
 }
 function ezZadTakeChain() {
   let rec = null;
   try {
     rec = window.history.state && window.history.state.ezZadChain;
     if (!rec) return null;
-    const { ezZadChain: spent, ...rest } = window.history.state;
-    window.history.replaceState(rest, '');
     const nav = window.performance && window.performance.getEntriesByType && window.performance.getEntriesByType('navigation')[0];
     if (nav && nav.type !== 'back_forward') return null;   // a reload of that entry lands as before
   } catch (e) { return null; }
@@ -23433,7 +23434,7 @@ function EzZadDetail({view}) {
 function useEzZadBackLayer(open) {
   useEffect(() => {
     if (!open) return undefined;
-    if (EZ_ZAD_HELD) EZ_ZAD_HELD = false; else ezikHistPush({ layer: true });
+    if (EZ_ZAD_HELD) EZ_ZAD_HELD = false; else ezikHistPush({ layer: true, ...ezZadEntry(ezZadChain()) });
     const entry = () => { ezZadUp(); return true; };
     ezikBackLayers.push(entry);
     return () => { const i = ezikBackLayers.indexOf(entry); if (i !== -1) ezikBackLayers.splice(i, 1); };
@@ -23862,7 +23863,7 @@ function EzZadMatn({doc,view}) {
   const exam=source.exams?.sets?.[item.t], lastScore=exam && ezZadRead().matn?.[item.t]?.lastScore;
   const hadiths=forty?ezwArbaeenList(source.forty):[];
   const openBook=(id,seq)=>{
-    ezwNoteWorldBack('path');ez110NoteReturn('home');ezZadNoteChain();
+    ezwNoteWorldBack('path');ez110NoteReturn('home');
     location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
   };
   const steps=[
