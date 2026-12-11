@@ -22926,7 +22926,59 @@ let EZ_ZAD_VIEW = null;
 let EZ_ZAD_DOOR = null;
 function ezZadShow(id, options = {}) { EZ_ZAD_VIEW = { id, ...options }; ezZadNotify(); }
 function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
+// PATHFILL4 C: THE PATH'S PAGES STACK. A page opened from another Path page (the map from the method page, a text page
+// from the map or the shelf, a text's reader, recordings or test from its text page) keeps the page it came from and
+// takes one history entry of its own, so its arrow and the browser's back both spend that entry through the same pop
+// and land one page up (ezZadUp, the layer's closer). The layer's first page still takes the host's entry.
+let EZ_ZAD_HELD = false;
+function ezZadPush(id, options = {}) {
+  const from = EZ_ZAD_VIEW;
+  if (from && !ezikHistPush({ layer: true })) { ezZadShow(id, options); return; }
+  EZ_ZAD_VIEW = { id, ...options, back: from || undefined }; ezZadNotify();
+}
+function ezZadUp() { const v = EZ_ZAD_VIEW; EZ_ZAD_VIEW = (v && v.back) || null; ezZadNotify(); }
+function ezZadChain() { const out = []; for (let v = EZ_ZAD_VIEW; v; v = v.back) { const { back, ...page } = v; out.unshift(page); } return out; }
+// A chain put back onto the entries it already owns (EZ_ZAD_HELD): the host takes no new entry for it.
+function ezZadChainPut(chain, held) {
+  let v = null;
+  for (const page of chain) v = { ...page, back: v || undefined };
+  EZ_ZAD_HELD = !!held && !EZ_ZAD_VIEW && !!v; EZ_ZAD_VIEW = v; ezZadNotify();
+}
+// The text page's Read and written commentary leave for library.html. The chain and the app's count of entries are
+// written into the entry the reader leaves from (as the privacy round trip does), and the boot that comes BACK onto that
+// entry puts the chain back on it. A reload, a new tab or any other way in finds nothing and lands as before.
+function ezZadNoteChain() {
+  const chain = ezZadChain();
+  if (!chain.length) return;
+  try { window.history.replaceState({ ...window.history.state, ezZadChain: { chain, depth: histDepthRef.current } }, ''); } catch (e) {}
+}
+function ezZadTakeChain() {
+  let rec = null;
+  try {
+    rec = window.history.state && window.history.state.ezZadChain;
+    if (!rec) return null;
+    const { ezZadChain: spent, ...rest } = window.history.state;
+    window.history.replaceState(rest, '');
+    const nav = window.performance && window.performance.getEntriesByType && window.performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type !== 'back_forward') return null;   // a reload of that entry lands as before
+  } catch (e) { return null; }
+  if (!(EZ_WORLDS && EZ_ZAD) || EZW_WORLD !== 'path' || ezikResumeScreen() !== 'home') return null;
+  return rec && Array.isArray(rec.chain) && rec.chain.length && rec.chain.every(p => p && typeof p.id === 'string') ? rec : null;
+}
+// An app section opened from a text page (the forty, its recorded commentary): the chain waits while the reader is in the
+// section, and the back that returns to the Path world puts it back on the entries it kept. Anywhere else drops it.
+let EZ_ZAD_PARKED = null;
+function ezZadParkHost(s) {
+  const p = EZ_ZAD_PARKED;
+  if (!p || s === p.route) return;
+  EZ_ZAD_PARKED = null;
+  if (s === 'home' && EZW_WORLD === 'path') ezZadChainPut(p.chain, true);
+}
 function ezZadNative(route, detail = {}) {
+  const chain = ezZadChain();
+  EZ_ZAD_PARKED = chain.some(p => p.id === 'matn') && document.querySelector('[data-ezw-world]') ? { route, chain } : null;
+  // the entry the text page stands on is the Path world's for the way back, so the return takes no new entry
+  if (EZ_ZAD_PARKED) { try { window.history.replaceState({ ...window.history.state, screen: 'home' }, ''); } catch (e) {} }
   EZ_ZAD_VIEW = null;
   EZ_ZAD_DOOR = { route, origin:document.querySelector('[data-ezw-world]')?'home':'chat', ...detail };
   if (EZ_ZAD_DOOR.origin === 'chat') ezZadBackArm(!!detail.group || ezZadLayerRoute(route));
@@ -23154,7 +23206,7 @@ function ezZadApprove(L) {
   ezwPathMark('y:'+L.n,L.title,'yahimmak');
   return yahimmakWrite({done:done.includes(L.n)?done:done.concat(L.n),last:L.n});
 }
-function ezZadReturn() { if (!ezikGoBack()) ezZadClose(); }
+function ezZadReturn() { if (!ezikGoBack()) ezZadUp(); }
 function ezZadDetailsTitle(id) {return ezZadT(id);}
 function EzZadPage({id,title,titleLang,children,dark=false,sheet=false,close=ezZadReturn}) {
   const dialog=useRef(null);
@@ -23305,7 +23357,7 @@ function EzZadDetail({view}) {
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
   if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
-  if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun}/>;
+  if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun} map={!!view.map}/>;
   if(view.id==='recordedMatn' && data.mutun){
     const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
     const series=data.recordings?.series?.[view.key];
@@ -23337,14 +23389,25 @@ function EzZadDetail({view}) {
   if(m && view.id==='question')return <EzZadQuestion m={m}/>;
   if(['localMatn','recordedMatn','matnExam'].includes(view.id)){
     const label=view.id==='localMatn'?'matn':view.id==='recordedMatn'?'audioStep':'exam';
-    return <EzZadPage id={view.id} title={ezZadT(label)} close={()=>ezZadShow('matn',{key:view.key})}><p role="status">{ezT('common.loading')}</p></EzZadPage>;
+    return <EzZadPage id={view.id} title={ezZadT(label)}><p role="status">{ezT('common.loading')}</p></EzZadPage>;
   }
   return <EzZadPage id={view.id} title={ezZadDetailsTitle(view.id)}/>;
+}
+// The Zad layer's registration: useEzikBackLayer's contract (one entry taken on the closed->open edge, one closer that
+// peels one level), except that a chain put back onto the entries it kept (EZ_ZAD_HELD) takes none.
+function useEzZadBackLayer(open) {
+  useEffect(() => {
+    if (!open) return undefined;
+    if (EZ_ZAD_HELD) EZ_ZAD_HELD = false; else ezikHistPush({ layer: true });
+    const entry = () => { ezZadUp(); return true; };
+    ezikBackLayers.push(entry);
+    return () => { const i = ezikBackLayers.indexOf(entry); if (i !== -1) ezikBackLayers.splice(i, 1); };
+  }, [open]);
 }
 function EzZadHost() {
   useEzLang(); useZadRefresh(); useEffect(ezZadGiftFromUrl,[]);
   const view=EZ_ZAD_VIEW;
-  useEzikBackLayer(!!view,ezZadClose);
+  useEzZadBackLayer(!!view);
   return view?<EzZadDetail view={view}/>:null;
 }
 
@@ -23599,18 +23662,17 @@ function EzZadTextEntry({item,books,choose}) {
     ? <button type="button" data-zad-text={item.t} data-state={state} data-zad-matn={item.t} onClick={()=>choose(item.t)}>{content}</button>
     : <div data-zad-text={item.t} data-state={state}>{content}</div>;
 }
-function EzZadStudy({id,doc}) {
-  const [map,show]=useState(false);
+function EzZadStudy({id,doc,map}) {
   useZadSources(map || id==='elective' ? ['recordings','exams'] : []);
   const texts=doc.sciences.flatMap(sc=>sc.texts), books=doc.books;
   const shelf=texts.filter(item=>ezZadTextState(item,books)==='matn');
   const written=texts.filter(item=>books[item.sharh_book_id]).length;
-  const choose=key=>ezZadShow('matn',{key});
-  return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark close={map?()=>show(false):ezZadReturn}>
+  const choose=key=>ezZadPush('matn',{key});
+  return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark>
     {id==='elective'?<div className="ez-zad-shelf">{shelf.map(item=><button type="button" key={item.t} data-zad-matn={item.t} onClick={()=>choose(item.t)}>
       <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{books[item.matn_book_id].author}</small>
     </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
-      <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>show(true)} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
+      <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>ezZadPush(id,{map:true})} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
       <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).filter(state=>texts.some(item=>ezZadTextState(item,books)===state)).map(state=><EzZadTextState key={state} state={state}/>)}</div>
       <div className="ez-zad-textmap">{doc.sciences.map(sc=><section key={sc.key} data-zad-science={sc.key}><h2>{ezZadT('science.'+sc.key)}</h2>
         {['small','middle','large'].map(level=>{
@@ -23664,7 +23726,7 @@ function EzZadRecordings({item,series}) {
   const totalSeconds=series.lessons.reduce((sum,row)=>sum+row.seconds,0);
   const hours=ezZadHours(totalSeconds);
   const credit=series.audio_credit;
-  return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet close={()=>ezZadShow('matn',{key:item.t})}>
+  return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet>
     <div data-zad-recordings={item.t} className="ez-zad-recordings">
       <h2 dir="rtl" lang="ar">{series.series_title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
       <p>{ez110PluralCount('lesson',series.lessons.length)} · {hours}</p>
@@ -23703,7 +23765,7 @@ function EzZadLocalMatn({item,book}) {
     setIndex(position);
     content.current?.scrollIntoView({block:'start'});
   };
-  return <EzZadPage id="localMatn" title={book.title} titleLang="ar" close={()=>ezZadShow('matn',{key:item.t})}>
+  return <EzZadPage id="localMatn" title={book.title} titleLang="ar">
     <div data-zad-local-reader={item.t}>
       {data?<><div lang="ar" dir="rtl" className="ez-zad-matn-source">
         {data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}
@@ -23750,14 +23812,14 @@ function EzZadMatn({doc,view}) {
   const exam=source.exams?.sets?.[item.t], lastScore=exam && ezZadRead().matn?.[item.t]?.lastScore;
   const hadiths=forty?ezwArbaeenList(source.forty):[];
   const openBook=(id,seq)=>{
-    ezwNoteWorldBack('path');ez110NoteReturn('home');
+    ezwNoteWorldBack('path');ez110NoteReturn('home');ezZadNoteChain();
     location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
   };
   const steps=[
-    {key:'matn',active:!!matn,open:()=>matn.asset?ezZadShow('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
+    {key:'matn',active:!!matn,open:()=>matn.asset?ezZadPush('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.heading_seq)},
     {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
-    {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],open:()=>series?.lessons.length?ezZadShow('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
-    {key:'exam',active:!!exam,wait:['exams'],open:()=>ezZadShow('matnExam',{key:item.t})}
+    {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],open:()=>series?.lessons.length?ezZadPush('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
+    {key:'exam',active:!!exam,wait:['exams'],open:()=>ezZadPush('matnExam',{key:item.t})}
   ];
   const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);
   const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};
@@ -23835,7 +23897,7 @@ function EzZadMatnExam({item,set}) {
     slot.lastScore={correct,total};
   });
   return <EzZadQuiz deck={set.questions.slice(0,10)} title={item.ar} exam={item.t}
-    onScore={done} finish={()=>ezZadShow('matn',{key:item.t})}/>;
+    onScore={done} finish={()=>ezZadReturn()}/>;
 }
 function EzZadQuiz({deck,title,finish,exam,onScore}) {
   const [i,step]=useState(0),[answers,setAnswers]=useState([]);
@@ -23968,6 +24030,7 @@ function ezZadBackArm(layer, from = 'chat') { EZ_ZAD_BACK = EZ_WORLDS && EZ_ZAD 
 function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZIK_RESUME_HOME_LAYERS[route]); }
 function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
 function ezZadBackHost(s) {
+  ezZadParkHost(s); // PATHFILL4 C: back from an app section opened on a text page puts the Path pages back
   const b = EZ_ZAD_BACK;
   if (!b) return;
   if (!b.screen) { if (s !== b.from) { b.screen = s; EZW_OPENER = { screen: s, from: b.from }; } return; }
@@ -27510,6 +27573,18 @@ function App() {
     }
     if (!rooted) ezikHistPush({ screen });
   }, [screen]);
+  // PATHFILL4 C: back from the library onto the text page that opened it. Declared after the effect above, so its first
+  // run (on 'loading') has passed before the flag is set and the boot's landing is the one that takes it. The boot landed on the Path world; the entry it
+  // stands on is the one the reader left from, so the world takes it in place (no new entry), the app's count of entries is
+  // the one written there, and the Path pages are put back on the entries they kept. Zad only; any other boot finds nothing.
+  useEffect(() => {
+    if (!EZ_ZAD) return;
+    const rec = ezZadTakeChain();
+    if (!rec) return;
+    if (Number.isInteger(rec.depth) && rec.depth > histDepthRef.current) histDepthRef.current = rec.depth;
+    histReplaceRef.current = true;
+    ezZadChainPut(rec.chain, true);
+  }, []);
 
   // Stop audio when leaving a screen. App never unmounts on a screen switch, so playing
   // Audio() objects in audioRef survive; this cleanup fires on every `screen` transition.

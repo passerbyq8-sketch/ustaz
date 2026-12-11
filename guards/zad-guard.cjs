@@ -324,7 +324,7 @@ async function test(label, run) {
 }
 
 // ---- PATHFILL2-E: the extension report's fixes (items 1, 3, 4, 5, 6, 9, 11, 12, 13) ----
-function extSource() { return lift(['EZ_ZAD_BACK', 'ezZadSectionTimes', 'ezZadSectionClock', 'ezZadSample', 'ezZadBackArm', 'ezZadLayerRoute', 'ezZadGo', 'ezZadBackHost', 'ezZadBackAfterLayer', 'EZ_ZAD_DEEP', 'ezZadDeepArm', 'ezZadDeepBack']); }
+function extSource() { return lift(['EZ_ZAD_BACK', 'ezZadSectionTimes', 'ezZadSectionClock', 'ezZadSample', 'ezZadBackArm', 'ezZadLayerRoute', 'ezZadGo', 'EZ_ZAD_PARKED', 'ezZadParkHost', 'ezZadBackHost', 'ezZadBackAfterLayer', 'EZ_ZAD_DEEP', 'ezZadDeepArm', 'ezZadDeepBack']); }
 function checkSectionTimes(code = extSource(), header = top.get('EzZadHeader'), day = top.get('EzZadDay'), done = top.get('EzZadDone')) {
   // item 4: three dates x three places; the section's own formula is the expectation
   const places = [{ lat: 29.37, lng: 47.98 }, { lat: 21.42, lng: 39.83 }, { lat: 51.51, lng: -0.13 }];
@@ -719,6 +719,44 @@ function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NO
   for (const id of out) assert(!asked.has(id), id + ' is never the daily question');
   assert.equal(asked.size, all.length - out.length, 'every other entry still comes');
 }
+function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut']),
+  pages = { study: top.get('EzZadStudy'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
+    exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
+    ret: top.get('ezZadReturn'), native: top.get('ezZadNative'), hostScreen: top.get('ezZadBackHost'), app: source }) {
+  // PATHFILL4 C: a Path page opened from another keeps it and takes one entry; the arrow and the back both go one page up
+  const env = { pushes: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, ezZadNotify() {}, ezikHistPush() { env.pushes++; return true; } };
+  vm.runInNewContext(code + '\nthis.view = () => EZ_ZAD_VIEW; this.held = () => EZ_ZAD_HELD;', env);
+  const at = () => { const v = env.view(); return v ? v.id + (v.map ? '+map' : '') : 'road'; };
+  env.ezZadShow('roads'); env.ezZadShow('method');
+  env.ezZadPush('method', { map: true }); env.ezZadPush('matn', { key: 'T01' }); env.ezZadPush('matnExam', { key: 'T01' });
+  assert.equal(env.pushes, 3, 'one entry for each page opened from another');
+  const chain = env.ezZadChain();
+  assert.deepEqual(js(chain.map(p => p.id + (p.map ? '+map' : ''))), ['method', 'method+map', 'matn', 'matnExam'], 'the chain from the first page');
+  assert(chain.every(p => !('back' in p)), 'the chain written down holds no links');
+  const walk = [];
+  for (let i = 0; i < 4; i++) { env.ezZadUp(); walk.push(at()); }
+  assert.deepEqual(walk, ['matn', 'method+map', 'method', 'road'], 'each closer goes one page up');
+  env.ezZadChainPut(chain, true);
+  assert.equal(at(), 'matnExam'); assert.equal(env.held(), true, 'a chain put back takes no new entry');
+  env.ezZadUp(); assert.equal(at(), 'matn');
+  // the pages that open the stack, and the arrows that spend it
+  assert(/const choose=key=>ezZadPush\('matn',\{key\}\);/.test(pages.study), 'the map and the shelf open a text page on the stack');
+  assert(/onClick=\{\(\)=>ezZadPush\(id,\{map:true\}\)\} data-zad-mutun-map=""/.test(pages.study), 'the map opens on the stack');
+  assert(!/close=/.test(pages.study) && !/useState\(false\)/.test(pages.study), 'the study page has no arrow of its own');
+  for (const id of ['localMatn', 'recordedMatn', 'matnExam']) assert(new RegExp("ezZadPush\\('" + id + "',\\{key:item\\.t\\}\\)").test(pages.matn), id + ' opens on the stack');
+  assert(!/close=/.test(pages.recorded) && !/close=/.test(pages.local), 'the recorded sheet and the local reader keep the default arrow');
+  assert(/finish=\{\(\)=>ezZadReturn\(\)\}/.test(pages.exam), 'the test returns by the arrow');
+  assert(!/close=\{\(\)=>ezZadShow\('matn'/.test(pages.detail) && /map=\{!!view\.map\}/.test(pages.detail), 'no page jumps to the text page past its entry');
+  assert(/useEzZadBackLayer\(!!view\);/.test(pages.host) && /const entry = \(\) => \{ ezZadUp\(\); return true; \};/.test(pages.hook) &&
+    /if \(EZ_ZAD_HELD\) EZ_ZAD_HELD = false; else ezikHistPush\(\{ layer: true \}\);/.test(pages.hook), 'the layer closes one page at a time');
+  assert(/if \(!ezikGoBack\(\)\) ezZadUp\(\);/.test(pages.ret), 'the arrow without an entry still goes one page up');
+  // the library and the forty put the text page back
+  assert(/ez110NoteReturn\('home'\);ezZadNoteChain\(\);\s*location\.href='\/library\.html/.test(pages.matn), 'the library is left with the chain written in its entry');
+  assert(/EZ_ZAD_PARKED = chain\.some\(p => p\.id === 'matn'\)/.test(pages.native) && /ezZadParkHost\(s\);/.test(pages.hostScreen), 'an app section opened on a text page puts it back');
+  const restore = pages.app.indexOf('const rec = ezZadTakeChain();'), history = pages.app.indexOf('if (!rooted) ezikHistPush({ screen });');
+  assert(restore > history && history > 0, 'the boot restore runs after the screen entry effect');
+  assert(/histReplaceRef\.current = true;\s*ezZadChainPut\(rec\.chain, true\);/.test(pages.app.slice(restore, restore + 400)), 'the restored world takes the entry it stands on');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -942,6 +980,22 @@ async function main() {
   await test('mutant killed: the lesson heading asked as the daily question again', () => {
     assert.throws(() => checkDailyPool(change(top.get('ezZadModel'), /const asked = last\?\.quiz\.filter\([^;]*\);/, 'const asked = last?.quiz;')), { name: 'AssertionError' });
     assert.throws(() => checkDailyPool(top.get('ezZadModel'), change(top.get('EZ_ZAD_NOT_STATEMENTS'), /, 'l9-q2'/, '')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 C: a Path page returns to the page that opened it, by the arrow and by the back alike', () => checkPathStack());
+  await test('mutant killed: the Path pages forget where they came from', () => {
+    const code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut']);
+    assert.throws(() => checkPathStack(change(code, /if \(from && !ezikHistPush\(\{ layer: true \}\)\)/, 'if (false)')), { name: 'AssertionError' });
+    assert.throws(() => checkPathStack(change(code, /EZ_ZAD_VIEW = \(v && v\.back\) \|\| null;/, 'EZ_ZAD_VIEW = null;')), { name: 'AssertionError' });
+    const pages = { study: top.get('EzZadStudy'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
+      exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
+      ret: top.get('ezZadReturn'), native: top.get('ezZadNative'), hostScreen: top.get('ezZadBackHost'), app: source };
+    for (const [k, re, by] of [['study', /const choose=key=>ezZadPush\('matn',\{key\}\);/, "const choose=key=>ezZadShow('matn',{key});"],
+      ['recorded', /titleLang="ar" sheet>/, "titleLang=\"ar\" sheet close={()=>ezZadShow('matn',{key:item.t})}>"],
+      ['exam', /finish=\{\(\)=>ezZadReturn\(\)\}/, "finish={()=>ezZadShow('matn',{key:item.t})}"],
+      ['hook', /ezZadUp\(\); return true;/, 'ezZadClose(); return true;'],
+      ['matn', /ezZadNoteChain\(\);/, ''],
+      ['matn', /ezZadPush\('matnExam'/, "ezZadShow('matnExam'"]])
+      assert.throws(() => checkPathStack(code, { ...pages, [k]: change(pages[k], re, by) }), { name: 'AssertionError' }, k);
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
