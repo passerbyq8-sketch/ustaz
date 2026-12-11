@@ -23744,6 +23744,11 @@ function EzZadRecordings({item,series}) {
 // PATHFILL3 B: the local texts' pages open with blank lines (three line feeds) that the pre-wrap paragraph drew as an
 // empty band under the page line. They are left out of the display only; the shipped text is unchanged.
 function ezZadMatnShown(text) { return String(text).replace(/^\s*\n/, ''); }
+// PATHFILL4 E: the local reader names a page as the library reader does: by its printed page, and a page the print does
+// not number (a title page) by its place; the place in the sequence shows apart, as progress ("3 / 192").
+function ezZadPageName(p,total) {
+  return p.printed_page ? ezT('yahimmak.page',{n:ezNum(p.printed_page)}) : ezT('ezw.tour.counter',{n:ezNum(p.seq),total:ezNum(total)});
+}
 function EzZadLocalMatn({item,book}) {
   const [data,setData]=useState(null),[failed,setFailed]=useState(false);
   const [index,setIndex]=useState(0),[attempt,retry]=useState(0);
@@ -23767,12 +23772,12 @@ function EzZadLocalMatn({item,book}) {
   };
   return <EzZadPage id="localMatn" title={book.title} titleLang="ar">
     <div data-zad-local-reader={item.t}>
-      {data?<><div lang="ar" dir="rtl" className="ez-zad-matn-source">
+      {data?<>{index===0 && <div lang="ar" dir="rtl" className="ez-zad-matn-source">
         {data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}
-      </div><section ref={content} className="ez-zad-matn-page">
-        <label>{ezT('lessons.pageOf',{n:ezNum(index+1),of:ezNum(data.pages.length)})}
+      </div>}<section ref={content} className="ez-zad-matn-page">
+        <label>{ezT('ezw.tour.counter',{n:ezNum(index+1),total:ezNum(data.pages.length)})}
           <select value={index} onChange={e=>changePage(Number(e.target.value))}>
-            {data.pages.map((p,i)=><option key={p.seq} value={i}>{ezT('yahimmak.page',{n:ezNum(p.printed_page || p.seq)})}</option>)}
+            {data.pages.map((p,i)=><option key={p.seq} value={i}>{ezZadPageName(p,data.pages.length)}</option>)}
           </select>
         </label>
         <article dir="rtl" lang="ar" data-zad-page-seq={page.seq}>

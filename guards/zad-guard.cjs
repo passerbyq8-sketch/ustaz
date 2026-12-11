@@ -771,6 +771,18 @@ function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/7
     if (/\.ez-zad-page/.test(head)) assert(/\.ez-zad-page:not\(\.is-night \*\)|is-sheet \.ez-zad-page/.test(head), 'the night pages keep their drawing: ' + head.slice(0, 60));
   }
 }
+function checkLocalPageLine(reader = top.get('EzZadLocalMatn'), name = top.get('ezZadPageName')) {
+  // PATHFILL4 E: the book's card once, on the first page; a page named by its print, the sequence shown as progress
+  assert(/\{index===0 && <div lang="ar" dir="rtl" className="ez-zad-matn-source">/.test(reader), 'the card shows on the first page only');
+  assert(/<label>\{ezT\('ezw\.tour\.counter',\{n:ezNum\(index\+1\),total:ezNum\(data\.pages\.length\)\}\)\}/.test(reader), 'the place in the sequence as progress');
+  assert(/<option key=\{p\.seq\} value=\{i\}>\{ezZadPageName\(p,data\.pages\.length\)\}<\/option>/.test(reader), 'the pages by their names');
+  const env = { ezT: (k, v) => k + JSON.stringify(v), ezNum: String };
+  vm.runInNewContext(name, env);
+  assert.equal(env.ezZadPageName({ seq: 3, printed_page: 4 }, 192), 'yahimmak.page{"n":"4"}', 'a printed page is named by its print');
+  assert.equal(env.ezZadPageName({ seq: 1, printed_page: null }, 192), 'ezw.tour.counter{"n":"1","total":"192"}', 'a page the print does not number, by its place');
+  const hashes = { T09: '55f277a7fb9b71e0ce4202fc35768378d5a9f14cb96a407575791fbd9b8fa11f', T11: 'cdf8fb3854e313b5f7c01744de50c0d334716a48a0947fb1fc8e5816c07c8510', T17: '87f9cef22d227cadcf2f33ded8a25a5303775d87b11293fc75558d2ae3107ec4' };
+  for (const [t, h] of Object.entries(hashes)) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'path-data/matn', t + '.json'))).digest('hex'), h, t + ' keeps its text');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -1017,6 +1029,11 @@ async function main() {
     assert.throws(() => checkDarkBlock(change(css, /\.ez-zad-strip \{background:var\(--ezw-surface\);/, '.ez-zad-strip {background:#ffffff;')), { name: 'AssertionError' });
     assert.throws(() => checkDarkBlock(change(css, /html\[data-ez-worlds\]\[data-ez-zad\]\[data-theme="dark"\] \.ez-zad-strip/, 'html[data-ez-worlds][data-ez-zad] .ez-zad-strip')), { name: 'AssertionError' });
     assert.throws(() => checkDarkBlock(change(css, /\.ez-zad-page:not\(\.is-night \*\) \.ez-zad-station bdi/, '.ez-zad-page .ez-zad-station bdi')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 E: the local reader shows the book card once and names a page by its print', () => checkLocalPageLine());
+  await test('mutant killed: the book card on every page, or the place taken for the page', () => {
+    assert.throws(() => checkLocalPageLine(change(top.get('EzZadLocalMatn'), /\{index===0 && <div lang="ar"/, '{<div lang="ar"')), { name: 'AssertionError' });
+    assert.throws(() => checkLocalPageLine(top.get('EzZadLocalMatn'), change(top.get('ezZadPageName'), /return p\.printed_page \?/, 'return false ?')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
