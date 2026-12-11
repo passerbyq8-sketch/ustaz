@@ -14761,7 +14761,7 @@ function EzikCalcSection({ onClose, gold }) {
 
   const bodies = { a1: a1, a2: a2, a3: a3, a4: a4, b1: b1, b2: b2, b3: b3, b4: b4, b5: b5 };
   return (
-    <EzShell title={ez110ReadIdentity() ? ez110Name('calc') : ezT('calc.title')} onBack={onClose} backLabel={ezT('calc.back')}>
+    <EzShell title={ez110ReadIdentity() ? ez110Name('calc') : ezT('calc.title')} onBack={onClose} backLabel={ezZadBackLabel(ezT('calc.back'))}>
       <EzShellGroup title={ezT('calc.pick.title')} hint={ezT('calc.offline')}>
         {['zakat', 'kaffarat'].map((g) => (
           <div key={g}>

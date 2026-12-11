@@ -945,6 +945,7 @@ function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour 
   assert(code.includes('function ez110PluralCount(kind, n, num = ezikBrowseNum) {') && code.includes("return ezT('fix.count.' + kind + '.' + form, { n: num(v) });") &&
     code.includes("ez110CountForLevel(level, total, EZ_ZAD ? ezikFatwaNumber : undefined) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(total) : ezikBrowseNum(total) })"), '2: the lessons count grouped');
   assert(code.includes('backLabel={ezZadBackLabel(DW_SEC_BACK)}') && code.includes("backLabel={ezZadBackLabel(ezT('tasbih.back'))}"), '3: both sections ask for their label');
+  assert(code.includes("backLabel={ezZadBackLabel(ezT('calc.back'))}"), '3 (PATHFILL5 K): the calculator asks by the same rule');
   const env = { EZ_WORLDS: true, EZ_ZAD: true, EZ_ZAD_BACK: null, EZW_WORLD: 'day', ezZadT: k => 'zad.' + k, ezT: k => k };
   vm.runInNewContext(back + '\nthis.f = ezZadBackLabel;', env);
   assert.equal(env.f('own'), 'ezw.w.day', '3: from the Day page, My day');
@@ -1279,6 +1280,7 @@ async function main() {
   await test('mutant killed: the old countdown, a back label to the wrong place, a typed symbol, a number kept, digits kept', () => {
     assert.throws(() => checkSmallPoints(change(source, /\{EZ_ZAD \? prayerCountdownUi\(P\.remainingMs\) : /, '{EZ_ZAD ? prayerDigits(ez110Countdown(P.remainingMs)) : ')), { name: 'AssertionError' });
     assert.throws(() => checkSmallPoints(source, change(top.get('ezZadBackLabel'), /if \(to === 'chat'\) return ezZadT\('backChat'\);/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkSmallPoints(change(source, /backLabel=\{ezZadBackLabel\(ezT\('calc\.back'\)\)\}/, "backLabel={ezT('calc.back')}")), { name: 'AssertionError' });
     assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), change(top.get('ezZadTourTitle'), /\[\\u2261\\u24d8\]/, '[\\u2261]')), { name: 'AssertionError' });
     assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), top.get('ezZadTourTitle'), change(top.get('ezZadTafsirShown'), /Number\(m\[1\]\) === Number\(rec\.ayah\)/, 'true')), { name: 'AssertionError' });
     assert.throws(() => checkRecordedCredit(top.get('EzZadRecordings'), top.get('ezZadLessonTitle'), change(top.get('ezZadHijriWritten'), /return own && /, 'return ')), { name: 'AssertionError' });
