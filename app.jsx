@@ -23727,8 +23727,9 @@ function EzZadTextEntry({item,books,choose}) {
     : <div data-zad-text={item.t} data-state={state}>{content}</div>;
 }
 // PATHFILL4 G: the author line of a shelf card and of a text page, in the lead's short form where the lead gave one
-// (path-authors-short.json, wording unchanged); the reader's book information keeps the source's full form.
-const EZ_ZAD_AUTHOR_SHORT = {"T09": "عبد الغني المقدسي", "T11": "البيقوني", "T17": "ابن آجُرُّوم"};
+// (path-authors-short.json, wording unchanged; PATHFILL5 J: path-authors-short-v2.json, the same three and T24's); the
+// reader's book information keeps the source's full form.
+const EZ_ZAD_AUTHOR_SHORT = {"T09": "عبد الغني المقدسي", "T11": "البيقوني", "T17": "ابن آجُرُّوم", "T24": "ابن بَلْبَان"};
 const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;
 function EzZadStudy({id,doc,map}) {
   useZadSources(map || id==='elective' ? ['recordings','exams'] : []);

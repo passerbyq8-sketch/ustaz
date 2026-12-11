@@ -922,12 +922,13 @@ function checkLocalPageLine(reader = top.get('EzZadLocalMatn'), name = top.get('
   for (const [t, h] of Object.entries(hashes)) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'path-data/matn', t + '.json'))).digest('hex'), h, t + ' keeps its text');
 }
 function checkAuthorsShort(table = top.get('EZ_ZAD_AUTHOR_SHORT'), author = top.get('ezZadAuthor'), study = top.get('EzZadStudy'), code = source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
-  // PATHFILL4 G: the lead's short author lines (path-authors-short.json, sha256 of its sorted authors 4fcca957...) on the
+  // PATHFILL4 G, PATHFILL5 J: the lead's short author lines (path-authors-short-v2.json, sha256 of its sorted authors ddaa88f3...) on the
   // shelf card and the text page; the local reader keeps the source's card; a card's title clamps at two lines, its
   // author at one, and a row shares one height
   const t = JSON.parse(table.replace(/^const EZ_ZAD_AUTHOR_SHORT = /, '').replace(/;$/, ''));
   const sorted = JSON.stringify(Object.fromEntries(Object.keys(t).sort().map(k => [k, t[k]])));
-  assert.equal(require('node:crypto').createHash('sha256').update(sorted).digest('hex'), '4fcca957f6166f18dc4efc420f83b234aec954c713ea5684635f20ce461f623a', 'the lead\'s short forms, unchanged');
+  assert.equal(require('node:crypto').createHash('sha256').update(sorted).digest('hex'), 'ddaa88f3b5eb8b7c48e6199e387ee8e3dc64f2c37aac1ea0c69cf4664ffbb9ec', 'the lead\'s short forms (v2), unchanged');
+  assert.deepEqual(Object.keys(t).sort(), ['T09', 'T11', 'T17', 'T24'], 'the three lines and T24\'s');
   assert.equal(author, 'const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;');
   assert(study.includes('<small dir="rtl" lang="ar">{ezZadAuthor(item,books[item.matn_book_id])}</small>'), 'the shelf card');
   assert(code.includes('{matn && <small dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</small>}'), 'the text page');
