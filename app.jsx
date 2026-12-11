@@ -23632,18 +23632,26 @@ function ezZadHours(seconds) {
   } catch (e) {}
   return own ? text : ezwLeft(seconds*1000);
 }
+// PATHFILL3 D: a lesson whose title is only its sitting's date (T02's file names) reads the localized "lesson N" and then
+// that date in the page's digits, in brackets (a middle dot beside the Arabic-Indic digits read as a zero, measured);
+// every other title from a file name stays as it is, and an untitled lesson reads "lesson N".
+function ezZadLessonTitle(row) {
+  const ord=ezT('yahimmak.lessonOrd',{ord:ezNum(row.n)});
+  if(!row.title)return ord;
+  return /^\d{4}-\d{2}-\d{2}$/.test(row.title) ? ord+' ('+ezNum(row.title)+')' : row.title;
+}
 function EzZadRecordings({item,series}) {
   const profile=ezZadRead().matn?.[item.t] || {}, saved=profile.recording;
   const initial=series.lessons.find(lesson=>lesson.n===saved?.n) || series.lessons[0];
   const [choice,choose]=useState({n:initial.n,start:false,serial:0});
   const lesson=series.lessons.find(row=>row.n===choice.n);
-  const lessonTitle=row=>row.title || ezT('yahimmak.lessonOrd',{ord:ezNum(row.n)});
+  const lessonTitle=ezZadLessonTitle;
   const totalSeconds=series.lessons.reduce((sum,row)=>sum+row.seconds,0);
   const hours=ezZadHours(totalSeconds);
-  const credit={text:series.scholar};
+  const credit=series.audio_credit;
   return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet close={()=>ezZadShow('matn',{key:item.t})}>
     <div data-zad-recordings={item.t} className="ez-zad-recordings">
-      <h2 dir="rtl" lang="ar">{series.title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
+      <h2 dir="rtl" lang="ar">{series.series_title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
       <p>{ez110PluralCount('lesson',series.lessons.length)} · {hours}</p>
       <EzZadAudio key={choice.serial} clip={{src:lesson.url,title:lessonTitle(lesson),duration:lesson.seconds}} credit={credit}
         recording={{t:item.t,n:lesson.n,auto:choice.start}} resume={saved?.n===lesson.n?{time:saved.time,src:lesson.url}:null}/>

@@ -618,6 +618,33 @@ function checkCounts(sheet = top.get('EzZadRecordings'), plural = top.get('ez110
   const uz = scene('uz').hour(13320);
   assert(uz === 'dictionary 13320000' || /\p{Script=Cyrillic}/u.test(uz), 'Uzbek in its own script');
 }
+function checkRecordedCredit(sheet = top.get('EzZadRecordings'), title = top.get('ezZadLessonTitle')) {
+  // PATHFILL3 D: the lead's credit and series title (S\path-audio-credits.json, sha256 26620d24...) and T02's dated sittings
+  const doc = JSON.parse(fs.readFileSync(path.join(root, 'path-data/recordings.json'), 'utf8')).series;
+  const daily = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8')).audio_credit.text;
+  const prefix = daily.slice(0, daily.indexOf(': ') + 2);
+  assert(prefix.length > 2, 'the daily sitting credit names its kind before a colon');
+  for (const [t, s] of Object.entries(doc)) {
+    assert(s.series_title && s.series_title.trim() === s.series_title, t + ' series title');
+    assert(s.audio_credit && s.audio_credit.text.startsWith(prefix) && s.audio_credit.text.length > prefix.length + 4, t + ' credit follows the daily sitting');
+    assert(!s.audio_credit.url, t + ' no source link was supplied');
+  }
+  assert(sheet.includes('<h2 dir="rtl" lang="ar">{series.series_title}</h2>') && sheet.includes('const credit=series.audio_credit;'), 'the sheet shows the supplied title and credit');
+  assert(sheet.includes('<p dir="rtl" lang="ar">{credit.text}</p>') && /<EzZadAudio[^>]*credit=\{credit\}/.test(sheet), 'credit in the header and in the player');
+  assert(!/\{series\.title\}|series\.scholar/.test(sheet), 'the folder name and the short name are not shown');
+  const ar = {};
+  for (const m of source.matchAll(/'(yahimmak\.lessonOrd)': '([^']*)'/g)) if (!(m[1] in ar)) ar[m[1]] = JSON.parse('"' + m[2] + '"');
+  const env = { ezNum: v => String(v).replace(/[0-9]/g, d => String.fromCharCode(0x660 + Number(d))), ezT: (k, vars) => ar[k].replace('{ord}', vars.ord) };
+  const run = vm.runInNewContext('(' + title + ')', env);
+  const ord = n => ar['yahimmak.lessonOrd'].replace('{ord}', env.ezNum(n));
+  const dated = doc.T02.lessons;
+  assert.equal(dated.length, 5);
+  for (const row of dated) assert.equal(run(row), ord(row.n) + ' (' + env.ezNum(row.title) + ')', 'T02 lesson ' + row.n);
+  assert.equal(run(dated[0]), ord(1) + ' (\u0661\u0664\u0663\u0665-\u0660\u0662-\u0661\u0663)', 'the date in the page digits');
+  for (const row of doc.T11.lessons) assert.equal(run(row), row.title, 'T11 titles stay');
+  assert.equal(run(doc.T01.lessons[2]), ord(3), 'untitled lessons read lesson N');
+  for (const [t, s] of Object.entries(doc)) for (const row of s.lessons) if (t !== 'T02') assert(!row.title || run(row) === row.title, t + ' title');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -811,6 +838,15 @@ async function main() {
   await test('mutant killed: one counted form for every number again', () => {
     assert.throws(() => checkCounts(change(top.get('EzZadRecordings'), /\{ez110PluralCount\('lesson',series\.lessons\.length\)\}/, "{ezT('lessons.countLessons',{n:ezNum(series.lessons.length)})}")), { name: 'AssertionError' });
     assert.throws(() => checkCounts(top.get('EzZadRecordings'), change(top.get('ez110PluralCount'), /\(cat === 'few' \|\| cat === 'many'\) \? cat : /, '')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL3 D: the recorded sheet credits the supplied name like the daily sitting and dates T02 lesson by lesson', () => checkRecordedCredit());
+  await test('mutant killed: the recorded sheet shows the folder name and loses the dated sittings', () => {
+    const sheet = top.get('EzZadRecordings'), title = top.get('ezZadLessonTitle');
+    for (const [bad, fn] of [[change(sheet, /\{series\.series_title\}/, '{series.title}'), title],
+      [change(sheet, /const credit=series\.audio_credit;/, 'const credit={text:series.scholar};'), title],
+      [sheet, change(title, /ord\+' \('\+ezNum\(row\.title\)\+'\)'/, 'row.title')],
+      [sheet, change(title, /ezNum\(row\.title\)/, 'row.title')]])
+      assert.throws(() => checkRecordedCredit(bad, fn), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
