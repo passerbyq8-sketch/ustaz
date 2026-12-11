@@ -635,7 +635,7 @@ function checkCounts(sheet = top.get('EzZadRecordings'), plural = top.get('ez110
   const uz = scene('uz').hour(13320);
   assert(uz === 'dictionary 13320000' || /\p{Script=Cyrillic}/u.test(uz), 'Uzbek in its own script');
 }
-function checkRecordedCredit(sheet = top.get('EzZadRecordings'), title = top.get('ezZadLessonTitle')) {
+function checkRecordedCredit(sheet = top.get('EzZadRecordings'), title = top.get('ezZadLessonTitle'), written = top.get('ezZadHijriWritten')) {
   // PATHFILL3 D: the lead's credit and series title (S\path-audio-credits.json, sha256 26620d24...) and T02's dated sittings
   const doc = JSON.parse(fs.readFileSync(path.join(root, 'path-data/recordings.json'), 'utf8')).series;
   const daily = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8')).audio_credit.text;
@@ -651,13 +651,20 @@ function checkRecordedCredit(sheet = top.get('EzZadRecordings'), title = top.get
   assert(!/\{series\.title\}|series\.scholar/.test(sheet), 'the folder name and the short name are not shown');
   const ar = {};
   for (const m of source.matchAll(/'(yahimmak\.lessonOrd)': '([^']*)'/g)) if (!(m[1] in ar)) ar[m[1]] = JSON.parse('"' + m[2] + '"');
-  const env = { ezNum: v => String(v).replace(/[0-9]/g, d => String.fromCharCode(0x660 + Number(d))), ezT: (k, vars) => ar[k].replace('{ord}', vars.ord) };
+  // PATHFILL4 H8: T02's dated sittings read as a written Hijri date (hijriLabel in the page's digits), the digits kept
+  // only for a language without its own month names
+  const env = { ezNum: v => String(v).replace(/[0-9]/g, d => String.fromCharCode(0x660 + Number(d))), ezT: (k, vars) => ar[k].replace('{ord}', vars.ord),
+    EZ_LANG: 'ar', EZ_I18N: { xx: {}, fr: { 'hijri.m2': 'Safar' } }, prayerDigits: v => '<' + v + '>', hijriLabel: h => h.d + ' m' + h.m + ' ' + h.y + ' H' };
+  vm.runInNewContext(written + '\nthis.ezZadHijriWritten = ezZadHijriWritten;', env);
   const run = vm.runInNewContext('(' + title + ')', env);
   const ord = n => ar['yahimmak.lessonOrd'].replace('{ord}', env.ezNum(n));
   const dated = doc.T02.lessons;
   assert.equal(dated.length, 5);
-  for (const row of dated) assert.equal(run(row), ord(row.n) + ' (' + env.ezNum(row.title) + ')', 'T02 lesson ' + row.n);
-  assert.equal(run(dated[0]), ord(1) + ' (\u0661\u0664\u0663\u0665-\u0660\u0662-\u0661\u0663)', 'the date in the page digits');
+  for (const row of dated) { const [y, m, d] = row.title.split('-').map(Number); assert.equal(run(row), ord(row.n) + ' (<' + d + ' m' + m + ' ' + y + ' H>)', 'T02 lesson ' + row.n); }
+  assert.equal(run(dated[0]), ord(1) + ' (<13 m2 1435 H>)', 'the first sitting, 13 Safar 1435');
+  env.EZ_LANG = 'fr'; assert.equal(run(dated[0]), ord(1) + ' (<13 m2 1435 H>)', 'a language with its month names');
+  env.EZ_LANG = 'xx'; assert.equal(run(dated[0]), ord(1) + ' (\u0661\u0664\u0663\u0665-\u0660\u0662-\u0661\u0663)', 'a language without month names keeps the digits');
+  env.EZ_LANG = 'ar';
   for (const row of doc.T11.lessons) assert.equal(run(row), row.title, 'T11 titles stay');
   assert.equal(run(doc.T01.lessons[2]), ord(3), 'untitled lessons read lesson N');
   for (const [t, s] of Object.entries(doc)) for (const row of s.lessons) if (t !== 'T02') assert(!row.title || run(row) === row.title, t + ' title');
@@ -814,6 +821,31 @@ function checkAuthorsShort(table = top.get('EZ_ZAD_AUTHOR_SHORT'), author = top.
   assert(css.includes('html[data-ez-zad] .ez-zad-shelf button>b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}'), 'the title clamps at two lines');
   assert(css.includes('html[data-ez-zad] .ez-zad-shelf button>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'), 'the author line at one');
   assert(!/\.ez-zad-shelf[^{]*\{[^}]*align-items:(start|flex-start)/.test(css), 'a row keeps one height');
+}
+function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour = top.get('ezZadTourTitle'), tafsir = top.get('ezZadTafsirShown')) {
+  // PATHFILL4 H: (1) the new design's countdown in the prayer page's format; (2) the lessons' total grouped as the
+  // fatwas'; (3) the wird card's and the masbaha's back arrow names where it goes; (4) the tour's menu and info symbols
+  // drawn, not typed; (7) the verse's explanation without its own number in front. (8) is checkRecordedCredit.
+  assert(code.includes('<bdi dir="ltr" aria-hidden="true">{EZ_ZAD ? prayerCountdownUi(P.remainingMs) : prayerDigits(ez110Countdown(P.remainingMs))}</bdi>'), '1: the countdown format');
+  assert(code.includes('function ez110PluralCount(kind, n, num = ezikBrowseNum) {') && code.includes("return ezT('fix.count.' + kind + '.' + form, { n: num(v) });") &&
+    code.includes("ez110CountForLevel(level, total, EZ_ZAD ? ezikFatwaNumber : undefined) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(total) : ezikBrowseNum(total) })"), '2: the lessons count grouped');
+  assert(code.includes('backLabel={ezZadBackLabel(DW_SEC_BACK)}') && code.includes("backLabel={ezZadBackLabel(ezT('tasbih.back'))}"), '3: both sections ask for their label');
+  const env = { EZ_WORLDS: true, EZ_ZAD: true, EZ_ZAD_BACK: null, EZW_WORLD: 'day', ezZadT: k => 'zad.' + k, ezT: k => k };
+  vm.runInNewContext(back + '\nthis.f = ezZadBackLabel;', env);
+  assert.equal(env.f('own'), 'ezw.w.day', '3: from the Day page, My day');
+  env.EZ_ZAD_BACK = { from: 'chat' }; assert.equal(env.f('own'), 'zad.backChat', '3: from the chat, the chat');
+  env.EZ_ZAD_BACK = null; env.EZW_WORLD = 'path'; assert.equal(env.f('own'), 'own', '3: elsewhere its own label');
+  env.EZ_ZAD = false; env.EZW_WORLD = 'day'; assert.equal(env.f('own'), 'own', '3: switch off, unchanged');
+  assert(/<h2 id="ez-tour-title" \{\.\.\.\(EZ_WORLDS && EZ_ZAD && \/\[\\u2261\\u24d8\]\/\.test\(ezT\(titleKey\)\) \? \{ 'aria-label': ezT\(titleKey\) \} : null\)\}>\{EZ_WORLDS && EZ_ZAD \? ezZadTourTitle\(ezT\(titleKey\)\) : ezT\(titleKey\)\}<\/h2>/.test(code), '4: the tour title');
+  const parts = vm.runInNewContext('(' + tour.replace(/<svg[\s\S]*?<\/svg>/, "'ICON'") + ')')('The \u24d8 button');
+  assert(Array.isArray(parts) && parts.join('|') === 'The|ICON|button', '4: the symbol becomes the icon, the words stay');
+  assert.equal(vm.runInNewContext('(' + tour.replace(/<svg[\s\S]*?<\/svg>/, "'ICON'") + ')')('Daily worship'), 'Daily worship', '4: other titles as they are');
+  const shown = vm.runInNewContext('(' + tafsir.replace(/^function ezZadTafsirShown/, 'function') + ')');
+  assert.equal(shown({ ayah: 3, tafsir_text: '3 - text' }), 'text', '7: the verse\'s own number goes');
+  assert.equal(shown({ ayah: 4, tafsir_text: '3 - text' }), '3 - text', '7: another number stays');
+  assert(code.includes('<p style={s.asmaaPara}>{EZ_ZAD ? ezZadTafsirShown(rec) : rec.tafsir_text}</p>'), '7: display only');
+  const daily = JSON.parse(fs.readFileSync(path.join(root, 'daily-tafsir.json'), 'utf8')).verses;
+  assert(daily.length === 29 && daily.every(v => /^\d+ - /.test(v.tafsir_text)), '7: the data keeps its numbers');
 }
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
@@ -1022,8 +1054,8 @@ async function main() {
     const sheet = top.get('EzZadRecordings'), title = top.get('ezZadLessonTitle');
     for (const [bad, fn] of [[change(sheet, /\{series\.series_title\}/, '{series.title}'), title],
       [change(sheet, /const credit=series\.audio_credit;/, 'const credit={text:series.scholar};'), title],
-      [sheet, change(title, /ord\+' \('\+ezNum\(row\.title\)\+'\)'/, 'row.title')],
-      [sheet, change(title, /ezNum\(row\.title\)/, 'row.title')]])
+      [sheet, change(title, /ord\+' \('\+ezZadHijriWritten\(row\.title\)\+'\)'/, 'row.title')],
+      [sheet, change(title, /ezZadHijriWritten\(row\.title\)/, 'ezNum(row.title)')]])
       assert.throws(() => checkRecordedCredit(bad, fn), { name: 'AssertionError' });
   });
   await test('PATHFILL3 F: under the Zad the daily verse shows verses only and turns over the twenty-nine', () => checkDailyVerse());
@@ -1079,6 +1111,14 @@ async function main() {
   await test('mutant killed: a reworded short form, or the full form back on the shelf', () => {
     assert.throws(() => checkAuthorsShort(change(top.get('EZ_ZAD_AUTHOR_SHORT'), /"T11": "/, '"T11": "x')), { name: 'AssertionError' });
     assert.throws(() => checkAuthorsShort(top.get('EZ_ZAD_AUTHOR_SHORT'), top.get('ezZadAuthor'), change(top.get('EzZadStudy'), /\{ezZadAuthor\(item,books\[item\.matn_book_id\]\)\}/, '{books[item.matn_book_id].author}')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL4 H: countdown format, grouped count, back labels, tour icons, the verse without its number', () => checkSmallPoints());
+  await test('mutant killed: the old countdown, a back label to the wrong place, a typed symbol, a number kept, digits kept', () => {
+    assert.throws(() => checkSmallPoints(change(source, /\{EZ_ZAD \? prayerCountdownUi\(P\.remainingMs\) : /, '{EZ_ZAD ? prayerDigits(ez110Countdown(P.remainingMs)) : ')), { name: 'AssertionError' });
+    assert.throws(() => checkSmallPoints(source, change(top.get('ezZadBackLabel'), /if \(to === 'chat'\) return ezZadT\('backChat'\);/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), change(top.get('ezZadTourTitle'), /\[\\u2261\\u24d8\]/, '[\\u2261]')), { name: 'AssertionError' });
+    assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), top.get('ezZadTourTitle'), change(top.get('ezZadTafsirShown'), /Number\(m\[1\]\) === Number\(rec\.ayah\)/, 'true')), { name: 'AssertionError' });
+    assert.throws(() => checkRecordedCredit(top.get('EzZadRecordings'), top.get('ezZadLessonTitle'), change(top.get('ezZadHijriWritten'), /return own && /, 'return ')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

@@ -6679,6 +6679,11 @@ const loadDailyTafsir = () => {
   }
   return __tafsirPromise;
 };
+// PATHFILL4 H7: in the Zad design the explanation does not open with the verse's own number ("3 - "); the data keeps it.
+function ezZadTafsirShown(rec) {
+  const t = String(rec.tafsir_text || ''), m = /^\s*(\d+)\s*-\s*/.exec(t);
+  return m && Number(m[1]) === Number(rec.ayah) ? t.slice(m[0].length) : t;
+}
 const ASMAA_NAMES_URL = '/asmaa-dataset-final-r3.json';
 const ASMAA_RULES_URL = '/asmaa-rules-page-r2.json';
 let __asmaaNames = null;
@@ -13491,7 +13496,7 @@ function EzikWirdSection({ v, onClose }) {
   const items = v.wirdItems || [];
   const lines = v.dailyWirdLines || [];
   return (
-    <EzShell title={DW_CARD_TITLE} onBack={onClose} backLabel={DW_SEC_BACK}
+    <EzShell title={DW_CARD_TITLE} onBack={onClose} backLabel={ezZadBackLabel(DW_SEC_BACK)}
       actions={(
         <span className="ez-hit">
           <button type="button" onClick={() => v.onWirdPick(true)} aria-label={DW_ADD_LABEL}
@@ -13895,7 +13900,7 @@ function EzikTasbihSection({ onClose, onOpenLog }) {
   const dialStyle = full ? { ...s.ezTasbihDial, ...s.ezTasbihDialDone }
     : pressed ? { ...s.ezTasbihDial, ...s.ezTasbihDialPressed } : s.ezTasbihDial;
   return (
-    <EzShell title={ez110ReadIdentity() ? ez110Name('tasbih') : ezT('tasbih.title')} onBack={onClose} backLabel={ezT('tasbih.back')}
+    <EzShell title={ez110ReadIdentity() ? ez110Name('tasbih') : ezT('tasbih.title')} onBack={onClose} backLabel={ezZadBackLabel(ezT('tasbih.back'))}
       actions={(
         /* R2 -- THE LOG LIVES HERE NOW, in the screen's own corner, and nowhere else. */
         <button type="button" className="ezhome-focus" onClick={onOpenLog}
@@ -15673,12 +15678,12 @@ function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, 
 // the series level it counts series; and Arabic needs agreement (درسٌ واحد · درسان · ٣ دروس · ١١ درسًا · ١٠٠ درسٍ).
 // The forms are dictionary keys (fix.count.<kind>.<form>), chosen by Intl.PluralRules. These helpers sit OUTSIDE the
 // pane's marked block (gate lessonssearch scans it for literals); the pane calls them only when part fix is lit.
-function ez110PluralCount(kind, n) {
+function ez110PluralCount(kind, n, num = ezikBrowseNum) {
   const v = Number(n) || 0; let cat = 'other';
   try { cat = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(v); } catch (e) {}
   const form = v === 1 ? '1' : (v === 0 && cat === 'zero') ? '0' : (v === 2 && cat === 'two') ? '2'
     : cat === 'one' ? 'oneN' : (cat === 'few' || cat === 'many') ? cat : 'other';
-  return ezT('fix.count.' + kind + '.' + form, { n: ezikBrowseNum(v) });
+  return ezT('fix.count.' + kind + '.' + form, { n: num(v) });
 }
 const ez110CountLessons = (n) => ez110PluralCount('lesson', n);
 // DEVICE CHECK J13: at display only: a title loses its #tags and the stray marks around it. The source stays as it is.
@@ -15718,8 +15723,8 @@ function ez110SeriesInOrder(rows) {
   slots.forEach((at, k) => { out[at] = numbered[k].r; });
   return out;
 }
-function ez110CountForLevel(level, n) {
-  return ez110PluralCount(level === EZIK_BROWSE_SCHOLARS ? 'scholar' : level === EZIK_BROWSE_SERIES ? 'series' : 'lesson', n);
+function ez110CountForLevel(level, n, num) {
+  return ez110PluralCount(level === EZIK_BROWSE_SCHOLARS ? 'scholar' : level === EZIK_BROWSE_SERIES ? 'series' : 'lesson', n, num);
 }
 // ITEM 24-C -- THE LESSONS BROWSE PANE
 // ============================================================
@@ -15968,7 +15973,7 @@ function LessonsBrowsePane({ backRef }) {
         {EZ_WORLDS && level !== EZIK_BROWSE_SCHOLARS ? <EzwLsUp onUp={ezikBrowseCloseLevel} /> : null}
         <span style={s.lsbHeadName}>{heading}</span>
         {state === EZIK_BROWSE_READY && total > 0
-          ? <span style={s.lsbHeadCount}>{ez110FixLit() ? ez110CountForLevel(level, total) : ezT('lessons.countLessons', { n: ezikBrowseNum(total) })}</span>
+          ? <span style={s.lsbHeadCount}>{ez110FixLit() ? ez110CountForLevel(level, total, EZ_ZAD ? ezikFatwaNumber : undefined) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(total) : ezikBrowseNum(total) })}</span>
           : null}
       </div>
       {/* STATE 1 of 3: the level is loading. The section's own dots, not a new indicator. */}
@@ -23746,10 +23751,16 @@ function ezZadHours(seconds) {
 // PATHFILL3 D: a lesson whose title is only its sitting's date (T02's file names) reads the localized "lesson N" and then
 // that date in the page's digits, in brackets (a middle dot beside the Arabic-Indic digits read as a zero, measured);
 // every other title from a file name stays as it is, and an untitled lesson reads "lesson N".
+// PATHFILL4 H8: "1435-02-13" (a Hijri date) reads as the daily page writes a date: day, the month's name, the year and
+// the Hijri mark (hijriLabel, in the page's digits); a language without its own month names keeps the digits.
+function ezZadHijriWritten(iso) {
+  const [y,m,d]=iso.split('-').map(Number), own=EZ_LANG==='ar' || Object.prototype.hasOwnProperty.call(EZ_I18N[EZ_LANG]||{},'hijri.m'+m);
+  return own && m>=1 && m<=12 ? prayerDigits(hijriLabel({y,m,d})) : ezNum(iso);
+}
 function ezZadLessonTitle(row) {
   const ord=ezT('yahimmak.lessonOrd',{ord:ezNum(row.n)});
   if(!row.title)return ord;
-  return /^\d{4}-\d{2}-\d{2}$/.test(row.title) ? ord+' ('+ezNum(row.title)+')' : row.title;
+  return /^\d{4}-\d{2}-\d{2}$/.test(row.title) ? ord+' ('+ezZadHijriWritten(row.title)+')' : row.title;
 }
 function EzZadRecordings({item,series}) {
   const profile=ezZadRead().matn?.[item.t] || {}, saved=profile.recording;
@@ -24071,6 +24082,15 @@ function ezwBackOpener(cur) { return EZ_WORLDS && EZW_OPENER && EZW_OPENER.scree
 // record. Only Zad arms it: with the switch off it stays null and nothing here runs.
 let EZ_ZAD_BACK = null;
 function ezZadBackArm(layer, from = 'chat') { EZ_ZAD_BACK = EZ_WORLDS && EZ_ZAD ? { from, screen: '', layer: !!layer } : null; }
+// PATHFILL4 H3: the back arrow of the wird card and of the masbaha names the place it returns to, by the place's own
+// name: the chat when a door of the Zad home opened them (its "Return to Ezik"), My day when the Day page did. Elsewhere,
+// and with the switch off, the section's own label.
+function ezZadBackLabel(label) {
+  if (!(EZ_WORLDS && EZ_ZAD)) return label;
+  const to = EZ_ZAD_BACK ? EZ_ZAD_BACK.from : 'home';
+  if (to === 'chat') return ezZadT('backChat');
+  return to === 'home' && EZW_WORLD === 'day' ? ezT('ezw.w.day') : label;
+}
 function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZIK_RESUME_HOME_LAYERS[route]); }
 function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
 function ezZadBackHost(s) {
@@ -25120,11 +25140,21 @@ function EzwCountdown({ label }) {
   return (
     <>
       <span className="ezw-daysky-label">{ezT('ezw.day.after', { prayer: ezT('widget.prayer.' + P.next) })}</span>
-      <span className="ezw-daysky-cd" role="timer" aria-label={prayerCountdownDescription(P.remainingMs, true)}><bdi dir="ltr" aria-hidden="true">{prayerDigits(ez110Countdown(P.remainingMs))}</bdi></span>
+      <span className="ezw-daysky-cd" role="timer" aria-label={prayerCountdownDescription(P.remainingMs, true)}><bdi dir="ltr" aria-hidden="true">{EZ_ZAD ? prayerCountdownUi(P.remainingMs) : prayerDigits(ez110Countdown(P.remainingMs))}</bdi></span>
     </>
   );
 }
 
+// PATHFILL4 H4: a tour title that carries the menu's symbol or the info button's as a raw character (steps 6 and 7)
+// draws that symbol as an icon, the way the rail draws it; the words stay, and the heading keeps the whole title as its
+// accessible name.
+function ezZadTourTitle(text) {
+  const parts = String(text).split(/\s*([\u2261\u24d8])\s*/);
+  if (parts.length < 3) return text;
+  return parts.map((p, i) => i % 2 ? <svg key={i} className="ez-zad-tour-sym" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    {p === '\u2261' ? <><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></>
+      : <><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></>}</svg> : p);
+}
 // ---- THE TOUR OF THE WORLDS (order part 2): seven bubbles, all on the chat, where the bar and the two rail buttons are ----
 const EZW_TOUR_STEPS = [
   { id: 'wEzik', screen: 'chat', sections: ['wEzik'] },
@@ -26270,7 +26300,7 @@ function EzikIntroTour({ tour, onMove, onClose }) {
     {first ? <span className="ez-tour-arrow" style={{ top: below ? top - 7 : top + bubbleHeight - 7, left: left + Math.max(18, Math.min(Math.min(380, w - 24) - 28, first.x + first.width / 2 - left)) }} aria-hidden="true" /> : null}
     <section ref={box} role="dialog" aria-modal="true" aria-labelledby="ez-tour-title" aria-describedby="ez-tour-text" className="ez-tour-bubble" style={{ top, left }}>
       {step ? <><div>{ezT(EZ_WORLDS ? (EZ_ZAD ? 'zad.ratio' : 'ezw.tour.counter') : 'tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
-      <h2 id="ez-tour-title">{ezT(titleKey)}</h2><p id="ez-tour-text">{ezT(textKey)}</p>
+      <h2 id="ez-tour-title" {...(EZ_WORLDS && EZ_ZAD && /[\u2261\u24d8]/.test(ezT(titleKey)) ? { 'aria-label': ezT(titleKey) } : null)}>{EZ_WORLDS && EZ_ZAD ? ezZadTourTitle(ezT(titleKey)) : ezT(titleKey)}</h2><p id="ez-tour-text">{ezT(textKey)}</p>
       <div className="ez-tour-actions">
         {tour.id !== 'finish' ? <button type="button" onClick={onClose}>{ezT('tour.skip')}</button> : null}
         {tour.id !== 'welcome' && !(EZ_WORLDS && tour.steps[0] && tour.steps[0].id === tour.id) ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}
@@ -36244,7 +36274,7 @@ function AyahTafsirScreen({ onBack }) {
         {rec && rec.tafsir_text ? (
           <>
             {/* the book's own words, as a text child. No pass is made over them. */}
-            <p style={s.asmaaPara}>{rec.tafsir_text}</p>
+            <p style={s.asmaaPara}>{EZ_ZAD ? ezZadTafsirShown(rec) : rec.tafsir_text}</p>
             {/* THE ATTRIBUTION: the book, and the page ONLY when the corpus marked it citable. */}
             <div style={s.asmaaRef}>{rec.book_title}{rec.page ? ' \u2014 ' + rec.page : ''}</div>
           </>
