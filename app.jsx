@@ -15119,7 +15119,7 @@ function EzWidgetAdhkar({ nav }) {
 // 🔴 ONE HOOK, FIRST STATEMENT, NO RETURN ABOVE IT.
 function EzWidgetVerse() {
   useEzLang();
-  const v = getDailyVerse();
+  const v = ezZadDailyVerse();
   const isHadith = v.surah === '\u062D\u062F\u064A\u062B';
   return (
     <EzWidgetShell title={isHadith ? ezT('widget.verse.hadithTitle') : ezT('widget.verse.title')}>
@@ -22793,6 +22793,17 @@ const EZIK_REVEAL_MAX_STEP = 11;
 const EZ_WORLDS = true;
 // One local record contains appointment history and the reader's choices.
 const EZ_ZAD = true;
+// PATHFILL3 F: with the Zad on, the daily verse is a verse by its own data -- a row of kind 'ayah' with its reference,
+// surah and ayah, 29 of DAILY_VERSES' 30 (the owner accepted 29 on 11 Dec 2026) -- and the day's index runs over those
+// alone. Every place the Zad shows the daily verse reads it here: its row on the daily page, the verse page that row
+// opens, and the home's verse widget, so all show the same verse on the same day. No row is edited or relabelled; the
+// hadith row stays in DAILY_VERSES, and with the Zad off this returns getDailyVerse() itself, the thirty as before.
+const EZ_ZAD_VERSES = DAILY_VERSES.filter(v => v.kind === 'ayah' && !!v.ref && !!v.surah && !!v.ayah);
+function ezZadDailyVerse() {
+  if (!(EZ_WORLDS && EZ_ZAD)) return getDailyVerse();
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  return EZ_ZAD_VERSES[dayOfYear % EZ_ZAD_VERSES.length];
+}
 const EZW_ZAD_KEY = 'ezik_zad_v1';
 const EZW_ZAD = Object.freeze({
   keepDays: 30,
@@ -22997,7 +23008,7 @@ function ezZadModel(z, period, data, record) {
     phase=data.sunan.find(x=>x.id===EZW_SUNAN_CLOCK[ezwSunnahPhase(p)][0]);
     if(phase?.rows.length) sunnah=phase.rows[ezwDayNumber(new Date(period.start))%phase.rows.length];
   }
-  const verse=getDailyVerse(), audio=ezZadClip(lesson);
+  const verse=ezZadDailyVerse(), audio=ezZadClip(lesson);
   const details={
     tasbih: [ezZadT('beadLine'),'count','beads'], morning:[ezZadT('hisn'),'begin','sun'],
     evening:[ezZadT('hisn'),'begin','moon'],sleep:[ezZadT('hisn'),'begin','moon'],
@@ -36087,7 +36098,7 @@ function SpendGate({ onUnlock, onExit }) {
 // ayah -- so what is shown is never offered as the tafsir of this ayah alone. None of the
 // references shipped today is such a case; the path exists because the file may carry one.
 function AyahTafsirScreen({ onBack }) {
-  const v = getDailyVerse();
+  const v = ezZadDailyVerse();
   const [db, setDb] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {

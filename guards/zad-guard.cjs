@@ -182,7 +182,7 @@ function checkRows(box) {
     dimaReadStore: () => ({}), dimaCivilDate: () => new Date(base), dimaDateKey: () => dateKey(new Date(base)),
     dimaResolveForDate: () => ({ snapshot: { lisan: { text: 'sample' } } }), dimaLogFor: () => ({ l: 0, q: 0, j: 0 }),
     ezwPrayerNow: () => ({}), ezwSunnahPhase: () => 0, EZW_SUNAN_CLOCK: [['practice']], ezwDayNumber: () => 0,
-    getDailyVerse: () => ({ surah: 'sample', ayah: 1 }), ezZadClock: () => '', ezZadT: k => k,
+    ezZadDailyVerse: () => ({ surah: 'sample', ayah: 1 }), ezZadClock: () => '', ezZadT: k => k,
     ezNum: String, readAdhkarProgress: () => ({}), adhkarCatDone: () => 0
   });
   vm.runInContext(lift(['ezZadClip', 'ezZadModel']), env);
@@ -645,6 +645,36 @@ function checkRecordedCredit(sheet = top.get('EzZadRecordings'), title = top.get
   assert.equal(run(doc.T01.lessons[2]), ord(3), 'untitled lessons read lesson N');
   for (const [t, s] of Object.entries(doc)) for (const row of s.lessons) if (t !== 'T02') assert(!row.title || run(row) === row.title, t + ' title');
 }
+function checkDailyVerse(code = [top.get('DAILY_VERSES'), top.get('getDailyVerse'), top.get('EZ_ZAD_VERSES'), top.get('ezZadDailyVerse')].join('\n'),
+  readers = { model: top.get('ezZadModel'), page: top.get('AyahTafsirScreen'), widget: top.get('EzWidgetVerse') }) {
+  // PATHFILL3 F: under the Zad the daily verse is a verse by its own data, and the rotation runs over the verses alone
+  const day = n => { const base = new Date(2026, 0, 1, 12).getTime() + n * 86400000;
+    return class extends Date { constructor(...a) { super(...(a.length ? a : [base])); } static now() { return base; } }; };
+  const run = (n, on) => { const env = { Date: day(n), EZ_WORLDS: on, EZ_ZAD: on };
+    vm.runInNewContext(code + '\nthis.pick = ezZadDailyVerse(); this.legacy = getDailyVerse(); this.pool = EZ_ZAD_VERSES; this.all = DAILY_VERSES;', env); return env; };
+  const first = run(0, true);
+  assert.equal(first.all.length, 30, 'DAILY_VERSES keeps its thirty rows');
+  assert.equal(first.pool.length, 29, 'twenty-nine verses');
+  const left = first.all.filter(v => !first.pool.includes(v));
+  assert.equal(left.length, 1, 'one row left out');
+  assert.equal(left[0].kind, 'other', 'the row left out is the one that is not a verse');
+  assert(first.pool.every(v => v.kind === 'ayah' && v.ref && v.surah && v.ayah && first.all.includes(v)), 'verses only, the rows themselves');
+  const seen = new Set(); let hadithOff = 0;
+  for (let n = 0; n < 366; n++) {
+    const on = run(n, true), off = run(n, false);
+    assert(on.pick.kind === 'ayah' && on.pick.ref, 'day ' + n + ' shows a verse');
+    seen.add(on.pick.ref);
+    assert.equal(JSON.stringify(off.pick), JSON.stringify(off.legacy), 'with the Zad off the day reads as before');
+    if (off.pick.kind === 'other') hadithOff++;
+    const next = run(n + 1, true).pick, at = on.pool.findIndex(v => v.ref === on.pick.ref);
+    if (new Date(2026, 0, 1, 12 + 24 * (n + 1)).getFullYear() === 2026) assert.equal(next.ref, on.pool[(at + 1) % 29].ref, 'the rotation steps through the verses');
+  }
+  assert.equal(seen.size, 29, 'every verse comes round');
+  assert(hadithOff > 0, 'off the Zad the thirty rows still turn');
+  assert(/const verse=ezZadDailyVerse\(\)/.test(readers.model), 'the Zad row reads the verses');
+  assert(/const v = ezZadDailyVerse\(\);/.test(readers.page) && /const v = ezZadDailyVerse\(\);/.test(readers.widget), 'the verse page and the widget read the verses');
+  for (const [name, text] of top) if (/^(ez|Ez)Zad/.test(name)) assert(!/getDailyVerse\(\)/.test(text) || name === 'ezZadDailyVerse', name + ' reads the thirty rows');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -847,6 +877,17 @@ async function main() {
       [sheet, change(title, /ord\+' \('\+ezNum\(row\.title\)\+'\)'/, 'row.title')],
       [sheet, change(title, /ezNum\(row\.title\)/, 'row.title')]])
       assert.throws(() => checkRecordedCredit(bad, fn), { name: 'AssertionError' });
+  });
+  await test('PATHFILL3 F: under the Zad the daily verse shows verses only and turns over the twenty-nine', () => checkDailyVerse());
+  await test('mutant killed: the hadith row comes back into the Zad daily verse', () => {
+    const base = [top.get('DAILY_VERSES'), top.get('getDailyVerse')];
+    const readers = { model: top.get('ezZadModel'), page: top.get('AyahTafsirScreen'), widget: top.get('EzWidgetVerse') };
+    for (const [code, r] of [
+      [[...base, change(top.get('EZ_ZAD_VERSES'), /DAILY_VERSES\.filter\([^;]*\)/, 'DAILY_VERSES'), top.get('ezZadDailyVerse')].join('\n'), readers],
+      [[...base, top.get('EZ_ZAD_VERSES'), change(top.get('ezZadDailyVerse'), /EZ_ZAD_VERSES\[dayOfYear % EZ_ZAD_VERSES\.length\]/, 'DAILY_VERSES[dayOfYear % DAILY_VERSES.length]')].join('\n'), readers],
+      [[...base, top.get('EZ_ZAD_VERSES'), top.get('ezZadDailyVerse')].join('\n'), { ...readers, model: change(readers.model, /const verse=ezZadDailyVerse\(\)/, 'const verse=getDailyVerse()') }],
+      [[...base, top.get('EZ_ZAD_VERSES'), top.get('ezZadDailyVerse')].join('\n'), { ...readers, page: change(readers.page, /const v = ezZadDailyVerse\(\);/, 'const v = getDailyVerse();') }]])
+      assert.throws(() => checkDailyVerse(code, r), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
