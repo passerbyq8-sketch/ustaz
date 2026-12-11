@@ -895,6 +895,38 @@ function checkBarLabels(css = fs.readFileSync(path.join(root, 'tools/ez110/css/7
   assert(ratio(token('muted'), token('surface')) >= 4.5, 'muted on the bar: ' + ratio(token('muted'), token('surface')).toFixed(2));
   assert(ratio(token('off'), token('surface')) < 4.5, 'the token it replaces was the low one');
 }
+// PATHFILL5 N: the structured road's screen. The lead's three lines under the years (sha256 of the Arabic list ccf96a9a...),
+// one line in every language the fit check walks; each block opens the map at its year's level; the map chooses a level
+// and hides the sciences with no text at it; opened any other way it shows all, as before.
+function checkYears(code = source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), rows = top.get('ezZadMapRows'), study = top.get('EzZadStudy')) {
+  const dict = n => [...code.matchAll(new RegExp("'zad\\.yearLine" + n + "': \"([^\"]*)\"", 'g'))].map(m => m[1]);
+  const ar = [1, 2, 3].map(n => dict(n)[0]);
+  assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(ar)).digest('hex'), 'ccf96a9afba3eb3be8cb348d272a132f33a7d84d0466d67a6f9d852518975967', 'the lead\'s lines, as given');
+  assert.deepEqual([1, 2, 3].map(n => dict(n).length), [2, 2, 2], 'Arabic and English');
+  for (const lang of 'fr fa ur id ha sw zh de hi ps uz am om tr es'.split(' ')) {
+    const j = JSON.parse(fs.readFileSync(path.join(root, 'lang', lang + '.json'), 'utf8'));
+    for (const n of [1, 2, 3]) assert(j['zad.yearLine' + n] && j['zad.yearLine' + n] !== ar[n - 1], lang + ' line ' + n);
+  }
+  assert(code.includes("const EZ_ZAD_YEARS = [{year:1,level:'small'},{year:2,level:'middle'},{year:3,level:'large'}];"), 'the years and their levels');
+  assert(study.includes("onClick={()=>ezZadPush(id,{map:true,level:to})}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong><small>{ezZadT('yearLine'+y)}</small></button>"), 'each block is a button into the map at its level, its line under its title');
+  assert(study.includes('<span aria-hidden="true" style={{flexGrow:6-2*y}}/>') && study.includes('style={{flexGrow:2*y+1}}'), 'steps 3:5:7 on one base line');
+  assert(study.includes("const [shown,show]=useState(level && doc.levels?.[level] ? level : 'all');"), 'any other way in shows all');
+  assert(study.includes("{['all',...Object.keys(doc.levels||{})].map(k=><button type=\"button\" key={k} aria-pressed={shown===k} data-zad-level={k} onClick={()=>show(k)}>{k==='all'?ezT('yahimmak.map.all'):ezZadT('level.'+k)}</button>)}"), 'the level row: all and the data\'s three');
+  assert(study.includes('{ezZadMapRows(doc,shown).map(({sc,groups})=>'), 'the map draws the chosen level');
+  assert(code.includes("<EzZadStudy key={view.id+(view.map?'+map':'')} id={view.id} doc={data.mutun} map={!!view.map} level={view.level}/>"), 'the map is its own page, its level from the stack');
+  const doc = JSON.parse(fs.readFileSync(path.join(root, 'path-mutun-fill-1.json'), 'utf8'));
+  const env = {}; vm.runInNewContext(rows + '\nthis.f = ezZadMapRows;', env);
+  const flat = r => r.map(({ sc, groups }) => sc.key + ':' + groups.map(g => g.level + '=' + g.texts.map(t => t.t).join('.')).join('|'));
+  const today = doc.sciences.map(sc => sc.key + ':' + ['small', 'middle', 'large'].map(level => [level, sc.texts.filter(t => t.level === level)]).filter(([, g]) => g.length).map(([level, g]) => level + '=' + g.map(t => t.t).join('.')).join('|'));
+  assert.deepEqual(flat(env.f(doc, 'all')), today, 'all: the map as it was');
+  for (const level of ['small', 'middle', 'large']) {
+    const r = env.f(doc, level);
+    assert.deepEqual(r.map(x => x.sc.key), doc.sciences.filter(sc => sc.texts.some(t => t.level === level)).map(sc => sc.key), level + ': only the sciences with a text at it');
+    assert(r.length > 0 && r.every(x => x.groups.length === 1 && x.groups[0].level === level), level + ': only its texts');
+  }
+  assert(css.includes('html[data-ez-zad] .ez-zad-years {display:flex;align-items:stretch;gap:4px;flex:1 0 auto;min-height:300px;'), 'the years fill the frame');
+  assert(css.includes('html[data-ez-zad] .ez-zad-levels button[aria-pressed="true"] {background:#e9c878;border-color:#e9c878;color:#102955;}'), 'the chosen level shows');
+}
 function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
   // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
   const at = css.indexOf('/* PATHFILL4 D:');
@@ -1264,6 +1296,12 @@ async function main() {
     const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
     assert.throws(() => checkBarLabels(change(css, /:not\(\[data-theme="dark"\]\) \.ezw-tab:not\(\.is-on\)/, ' .ezw-tab:not(.is-on)')), { name: 'AssertionError' });
     assert.throws(() => checkBarLabels(change(css, /\.ezw-tab:not\(\.is-on\):not\(\.ezw-tab-pearl\) \.ezw-tab-label \{color:var\(--ezw-muted\);\}/, '.ezw-tab .ezw-tab-label {color:var(--ezw-off);}')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL5 N: the years are steps into the map at their level; the map chooses a level', () => checkYears());
+  await test('mutant killed: the map shows every level whatever was chosen', () => {
+    assert.throws(() => checkYears(source, undefined, change(top.get('ezZadMapRows'), /\.filter\(level=>shown==='all'\|\|level===shown\)/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkYears(source, undefined, change(top.get('ezZadMapRows'), /\.filter\(row=>shown==='all'\|\|row\.groups\.length>0\)/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkYears(source, undefined, undefined, change(top.get('EzZadStudy'), /ezZadPush\(id,\{map:true,level:to\}\)/, 'ezZadPush(id,{map:true})')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
   await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {

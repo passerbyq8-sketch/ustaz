@@ -2872,6 +2872,9 @@ const EZ_I18N = {
     'zad.year1': "السنة الأولى · التحصيل",
     'zad.year2': "السنة الثانية · التأصيل",
     'zad.year3': "السنة الثالثة · التخصص",
+    'zad.yearLine1': "المتون الصغرى",
+    'zad.yearLine2': "المتون الوسطى",
+    'zad.yearLine3': "المتون الكبرى",
     'zad.study1': "يدرس العلوم الشرعية والعلوم المساندة لها",
     'zad.study2': "في كلِّ علم: من المتن الأصغر، إلى المتوسط، إلى الأكبر",
     'zad.mutunMap': "خريطة المتون",
@@ -5211,6 +5214,9 @@ const EZ_I18N = {
     'zad.year1': "Year one · Foundation",
     'zad.year2': "Year two · Consolidation",
     'zad.year3': "Year three · Specialisation",
+    'zad.yearLine1': "Shorter texts",
+    'zad.yearLine2': "Intermediate texts",
+    'zad.yearLine3': "Longer texts",
     'zad.study1': "Study the religious sciences and the disciplines that support them",
     'zad.study2': "In each science, progress from shorter to intermediate and longer texts",
     'zad.mutunMap': "Map of foundational texts",
@@ -23421,7 +23427,7 @@ function EzZadDetail({view}) {
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='roads' && data.lesson)return <EzZadFork P={data.lesson}/>;
   if(view.id==='placement' && data.lesson)return <EzZadPlacement P={data.lesson} view={view}/>;
-  if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id} id={view.id} doc={data.mutun} map={!!view.map}/>;
+  if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id+(view.map?'+map':'')} id={view.id} doc={data.mutun} map={!!view.map} level={view.level}/>;
   if(view.id==='recordedMatn' && data.mutun){
     const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
     const series=data.recordings?.series?.[view.key];
@@ -23731,24 +23737,32 @@ function EzZadTextEntry({item,books,choose}) {
 // reader's book information keeps the source's full form.
 const EZ_ZAD_AUTHOR_SHORT = {"T09": "عبد الغني المقدسي", "T11": "البيقوني", "T17": "ابن آجُرُّوم", "T24": "ابن بَلْبَان"};
 const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;
-function EzZadStudy({id,doc,map}) {
+// PATHFILL5 N: the three years of the structured road and the level of the texts map each one opens (the lead's
+// path-years-lines.json). The map shows one level when a year's block opened it; any other way in, all of them.
+const EZ_ZAD_YEARS = [{year:1,level:'small'},{year:2,level:'middle'},{year:3,level:'large'}];
+function ezZadMapRows(doc,shown) {
+  const levels=Object.keys(doc.levels||{}).filter(level=>shown==='all'||level===shown);
+  return doc.sciences.map(sc=>({sc,groups:levels.map(level=>({level,texts:sc.texts.filter(item=>item.level===level)})).filter(group=>group.texts.length>0)}))
+    .filter(row=>shown==='all'||row.groups.length>0);
+}
+function EzZadStudy({id,doc,map,level}) {
   useZadSources(map || id==='elective' ? ['recordings','exams'] : []);
   const texts=doc.sciences.flatMap(sc=>sc.texts), books=doc.books;
   const shelf=texts.filter(item=>ezZadTextState(item,books)==='matn');
   const written=texts.filter(item=>books[item.sharh_book_id]).length;
   const choose=key=>ezZadPush('matn',{key});
+  const [shown,show]=useState(level && doc.levels?.[level] ? level : 'all');
   return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark>
     {id==='elective'?<div className="ez-zad-shelf">{shelf.map(item=><button type="button" key={item.t} data-zad-matn={item.t} onClick={()=>choose(item.t)}>
       <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{ezZadAuthor(item,books[item.matn_book_id])}</small>
-    </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{[1,2,3].map(y=><div key={y} style={{minHeight:85+y*36}}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong></div>)}</div>
+    </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{EZ_ZAD_YEARS.map(({year:y,level:to})=><div key={y}><span aria-hidden="true" style={{flexGrow:6-2*y}}/>
+        <button type="button" style={{flexGrow:2*y+1}} data-zad-year={y} onClick={()=>ezZadPush(id,{map:true,level:to})}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong><small>{ezZadT('yearLine'+y)}</small></button></div>)}</div>
       <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>ezZadPush(id,{map:true})} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
+      <div className="ez-zad-chips ez-zad-levels">{['all',...Object.keys(doc.levels||{})].map(k=><button type="button" key={k} aria-pressed={shown===k} data-zad-level={k} onClick={()=>show(k)}>{k==='all'?ezT('yahimmak.map.all'):ezZadT('level.'+k)}</button>)}</div>
       <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).filter(state=>texts.some(item=>ezZadTextState(item,books)===state)).map(state=><EzZadTextState key={state} state={state}/>)}</div>
-      <div className="ez-zad-textmap">{doc.sciences.map(sc=><section key={sc.key} data-zad-science={sc.key}><h2>{ezZadT('science.'+sc.key)}</h2>
-        {['small','middle','large'].map(level=>{
-          const group=sc.texts.filter(item=>item.level===level);
-          return group.length>0 && <div key={level} className="ez-zad-textlevel"><h3>{ezZadT('level.'+level)}</h3>
-            {group.map(item=><EzZadTextEntry key={item.t} item={item} books={books} choose={choose}/>)}</div>;
-        })}</section>)}</div>
+      <div className="ez-zad-textmap">{ezZadMapRows(doc,shown).map(({sc,groups})=><section key={sc.key} data-zad-science={sc.key}><h2>{ezZadT('science.'+sc.key)}</h2>
+        {groups.map(({level,texts:group})=><div key={level} className="ez-zad-textlevel"><h3>{ezZadT('level.'+level)}</h3>
+            {group.map(item=><EzZadTextEntry key={item.t} item={item} books={books} choose={choose}/>)}</div>)}</section>)}</div>
       <p data-zad-map-counts="">{ezZadT('mapCounts',{n:ezNum(shelf.length),w:ezNum(written)})}</p><small>{ezZadT('proposal')}</small></>}
   </EzZadPage>;
 }

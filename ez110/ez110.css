@@ -2516,8 +2516,15 @@ html[data-ez-zad] .ez-zad-forkbox .ez-zad-forkart {display:block;}
    label wraps upward into the widening V within 6.5em, so it never sits on a road or its centre line */
 html[data-ez-zad] .ez-zad-junction {position:absolute;inset-block-start:31%;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:6.5em;text-align:center;line-height:1.25;}
 html[data-ez-zad] .ez-zad-fork .ez-zad-trunk {max-width:200px;margin-block:-70px 22px;align-self:start;}
-html[data-ez-zad] .ez-zad-years {display:flex;align-items:end;gap:4px;margin-block:22px;}
-html[data-ez-zad] .ez-zad-years>div {flex:1;min-width:0;background:linear-gradient(#304d89,#152849);display:grid;align-content:start;text-align:center;justify-items:center;gap:9px;padding:9px 4px;border-block-start:4px solid #e9c878;}
+/* PATHFILL5 N: the three years stand as steps (3:5:7, the design frame's) on one base line and take the height left
+   between the title and the two sentences; each block is a button into the texts map at its level */
+html[data-ez-zad] .ez-zad-years {display:flex;align-items:stretch;gap:4px;flex:1 0 auto;min-height:300px;margin-block:22px 4px;border-block-end:2px solid #6b84c8;}
+html[data-ez-zad] .ez-zad-years>div {flex:1;min-width:0;display:flex;flex-direction:column;}
+html[data-ez-zad] .ez-zad-years>div>span {flex-basis:0;}
+html[data-ez-zad] .ez-zad-years>div>button {flex-basis:0;width:100%;max-width:none;min-width:0;margin:0;background:linear-gradient(#304d89,#152849);color:#fff;font:inherit;display:grid;align-content:start;text-align:center;justify-items:center;gap:7px;padding:9px 4px;border:1px solid #4d64a0;border-block-start:4px solid #e9c878;border-block-end:0;border-radius:6px 6px 0 0;}
+html[data-ez-zad] .ez-zad-years>div>button>small {font-size:13px;line-height:1.4;}
+html[data-ez-zad] .ez-zad-levels {flex-wrap:wrap;overflow:visible;margin-block:0 4px;}
+html[data-ez-zad] .ez-zad-levels button[aria-pressed="true"] {background:#e9c878;border-color:#e9c878;color:#102955;}
 html[data-ez-zad] .ez-zad-matrixrow {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;margin-block:4px;font-size:13px;}
 html[data-ez-zad] .ez-zad-matrixrow>div>* {display:grid;align-content:center;text-align:center;min-height:44px;height:100%;box-sizing:border-box;border:1px dashed #77849e;border-radius:9px;}
 html[data-ez-zad] .ez-zad-matrixrow>div>button {width:100%;min-width:0;border:1px solid #e8bd65;background:#ffe4a3;color:#452f08;padding:4px;}
