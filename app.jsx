@@ -23614,6 +23614,24 @@ function ezZadSaveRecording(t,n,time,heard=false) {
     if(heard)(item.heard || (item.heard={}))[n]=true;
   });
 }
+// PATHFILL3 C: a recorded series' total in hours, in the locale's own unit forms. Intl chooses the form by the CLDR
+// plural category of the shown value -- the rule Intl.PluralRules gives the app's count keys -- so Arabic reads
+// ساعتان for two, ٣ ساعات for three to ten, ١١ ساعة from eleven. The value is rounded to one decimal first.
+// The platform's forms are used only where it holds the language and writes the unit in the language's own script;
+// otherwise (measured in Chrome: Hausa, Oromo and Pashto are not held, Uzbek Cyrillic writes a Latin "h") the app's
+// own duration words for every language (ezw.dur.hm, as ezwLeft prints them) give the total in hours and minutes.
+const EZ_ZAD_SCRIPT = { arab: /(?=\p{L})\p{Script=Arabic}/u, latn: /(?=\p{L})\p{Script=Latin}/u, cyrl: /\p{Script=Cyrillic}/u,
+  ethi: /(?=\p{L})\p{Script=Ethiopic}/u, hans: /\p{Script=Han}/u, deva: /(?=\p{L})\p{Script=Devanagari}/u, beng: /(?=\p{L})\p{Script=Bengali}/u, taml: /(?=\p{L})\p{Script=Tamil}/u };
+function ezZadHours(seconds) {
+  const entry=ezLangEntry(EZ_LANG)||{}, locale=entry.locale || EZ_LANG;
+  let text='', own=false;
+  try {
+    text=new Intl.NumberFormat(locale,{style:'unit',unit:'hour',unitDisplay:'long',maximumFractionDigits:1,
+      numberingSystem:{'arab-indic':'arab','arab-ext':'arabext',beng:'beng'}[entry.digits] || 'latn'}).format(Math.round(seconds/360)/10);
+    own=Intl.NumberFormat.supportedLocalesOf([locale]).length>0 && !!EZ_ZAD_SCRIPT[entry.script]?.test(text);
+  } catch (e) {}
+  return own ? text : ezwLeft(seconds*1000);
+}
 function EzZadRecordings({item,series}) {
   const profile=ezZadRead().matn?.[item.t] || {}, saved=profile.recording;
   const initial=series.lessons.find(lesson=>lesson.n===saved?.n) || series.lessons[0];
@@ -23621,14 +23639,12 @@ function EzZadRecordings({item,series}) {
   const lesson=series.lessons.find(row=>row.n===choice.n);
   const lessonTitle=row=>row.title || ezT('yahimmak.lessonOrd',{ord:ezNum(row.n)});
   const totalSeconds=series.lessons.reduce((sum,row)=>sum+row.seconds,0);
-  const hours=new Intl.NumberFormat((ezLangEntry(EZ_LANG)||{}).locale || EZ_LANG,
-    {style:'unit',unit:'hour',unitDisplay:'long',maximumFractionDigits:1,
-    numberingSystem:{'arab-indic':'arab','arab-ext':'arabext',beng:'beng'}[(ezLangEntry(EZ_LANG)||{}).digits] || 'latn'}).format(totalSeconds/3600);
+  const hours=ezZadHours(totalSeconds);
   const credit={text:series.scholar};
   return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet close={()=>ezZadShow('matn',{key:item.t})}>
     <div data-zad-recordings={item.t} className="ez-zad-recordings">
       <h2 dir="rtl" lang="ar">{series.title}</h2><p dir="rtl" lang="ar">{credit.text}</p>
-      <p>{ezT('lessons.countLessons',{n:ezNum(series.lessons.length)})} · {hours}</p>
+      <p>{ez110PluralCount('lesson',series.lessons.length)} · {hours}</p>
       <EzZadAudio key={choice.serial} clip={{src:lesson.url,title:lessonTitle(lesson),duration:lesson.seconds}} credit={credit}
         recording={{t:item.t,n:lesson.n,auto:choice.start}} resume={saved?.n===lesson.n?{time:saved.time,src:lesson.url}:null}/>
       <ol>{series.lessons.map(row=><li key={row.n}><button type="button" data-zad-lesson={row.n} aria-current={row.n===choice.n?'true':undefined}

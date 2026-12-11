@@ -584,6 +584,40 @@ function checkLocalShown(shown = top.get('ezZadMatnShown'), reader = top.get('Ez
   assert.equal(f('  first line\n'), '  first line\n', 'the first line keeps its own indent');
   assert(reader.includes('<small>{page.printed_label}</small><p>{ezZadMatnShown(page.text)}</p>'), 'the reader draws the shown text');
 }
+function checkCounts(sheet = top.get('EzZadRecordings'), plural = top.get('ez110PluralCount'), hours = top.get('EZ_ZAD_SCRIPT') + '\n' + top.get('ezZadHours')) {
+  // PATHFILL3 C: the recorded sheet counts its lessons with the language's number forms and gives its hours in the
+  // locale's own unit forms, or the app's own duration words where the platform does not hold the language
+  assert(sheet.includes("{ez110PluralCount('lesson',series.lessons.length)} \u00b7 {hours}") && sheet.includes('const hours=ezZadHours(totalSeconds);'), 'the sheet counts through the plural forms');
+  assert(!sheet.includes("lessons.countLessons"), 'one form for every number');
+  const ar = {};
+  for (const m of source.matchAll(/'(fix\.count\.lesson\.\w+)': '([^']*)'/g)) if (!(m[1] in ar)) ar[m[1]] = JSON.parse('"' + m[2] + '"');
+  const scene = (lang, held = true) => {
+    const table = { ar: { locale: 'ar', digits: 'arab-indic', script: 'arab' }, en: { locale: 'en', digits: 'latn', script: 'latn' },
+      ps: { locale: 'ps', digits: 'arab-ext', script: 'arab' }, uz: { locale: 'uz-Cyrl', digits: 'latn', script: 'cyrl' } };
+    const NumberFormat = function (l, o) { return new Intl.NumberFormat(held ? l : 'ar', o); };
+    NumberFormat.supportedLocalesOf = l => (held ? l : []);
+    const env = { Intl: { PluralRules: Intl.PluralRules, NumberFormat }, Number, Math, EZ_LANG: lang, ezLangEntry: () => table[lang],
+      ezikBrowseNum: v => String(v), ezNum: v => String(v), ezwLeft: ms => 'dictionary ' + ms, ezT: (k, vars) => (ar[k] || k).replace('{n}', vars && vars.n) };
+    vm.runInNewContext(plural + '\n' + hours + '\nthis.count = ez110PluralCount; this.hour = ezZadHours;', env);
+    return env;
+  };
+  const { count, hour } = scene('ar');
+  const form = k => ar['fix.count.lesson.' + k];
+  const want = { 1: form('1'), 2: form('2'), 3: form('few').replace('{n}', '3'), 8: form('few').replace('{n}', '8'), 11: form('many').replace('{n}', '11'),
+    14: form('many').replace('{n}', '14'), 25: form('many').replace('{n}', '25'), 100: form('other').replace('{n}', '100') };
+  for (const [n, text] of Object.entries(want)) assert.equal(count('lesson', Number(n)), text, 'lesson count ' + n);
+  assert.notEqual(want[3], want[11], 'three to ten and eleven and above differ');
+  // hours in Arabic: the unit's own forms (\u0633\u0627\u0639\u0627\u062a for three to ten, \u0633\u0627\u0639\u062a\u0627\u0646 for two, \u0633\u0627\u0639\u0629 for eleven and above and for fractions)
+  assert(hour(3 * 3600).endsWith('\u0633\u0627\u0639\u0627\u062a') && hour(8 * 3600).endsWith('\u0633\u0627\u0639\u0627\u062a'), 'three and eight hours');
+  assert.equal(hour(2 * 3600), '\u0633\u0627\u0639\u062a\u0627\u0646', 'two hours');
+  assert(hour(11 * 3600).endsWith('\u0633\u0627\u0639\u0629') && hour(3.7 * 3600).endsWith('\u0633\u0627\u0639\u0629'), 'eleven and a fraction');
+  assert(/[\u0660-\u0669]/.test(hour(3.7 * 3600)), 'the page digits');
+  assert.equal(scene('en').hour(3.7 * 3600), '3.7 hours', 'English');
+  // a language the platform does not hold, and one whose unit comes out in another script, read the app's own words
+  assert.equal(scene('ps', false).hour(13320), 'dictionary 13320000', 'Pashto not held');
+  const uz = scene('uz').hour(13320);
+  assert(uz === 'dictionary 13320000' || /\p{Script=Cyrillic}/u.test(uz), 'Uzbek in its own script');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -772,6 +806,11 @@ async function main() {
   await test('mutant killed: the local reader draws the leading blank lines again', () => {
     assert.throws(() => checkLocalShown(top.get('ezZadMatnShown'), change(top.get('EzZadLocalMatn'), /<p>\{ezZadMatnShown\(page\.text\)\}<\/p>/, '<p>{page.text}</p>')), { name: 'AssertionError' });
     assert.throws(() => checkLocalShown(change(top.get('ezZadMatnShown'), /\.replace\([^)]*\)/, '')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL3 C: the recorded sheet counts lessons and hours in the number forms of the language', () => checkCounts());
+  await test('mutant killed: one counted form for every number again', () => {
+    assert.throws(() => checkCounts(change(top.get('EzZadRecordings'), /\{ez110PluralCount\('lesson',series\.lessons\.length\)\}/, "{ezT('lessons.countLessons',{n:ezNum(series.lessons.length)})}")), { name: 'AssertionError' });
+    assert.throws(() => checkCounts(top.get('EzZadRecordings'), change(top.get('ez110PluralCount'), /\(cat === 'few' \|\| cat === 'many'\) \? cat : /, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
