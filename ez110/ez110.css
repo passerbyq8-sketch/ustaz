@@ -2618,3 +2618,39 @@ html[dir="ltr"][data-ez-zad] .ez-zad-pagehead > button svg {transform:scaleX(-1)
 /* PATHFILL2-E (extension item 13): a visible close control on the sheets. */
 html[data-ez-zad] .ezw-sheet-x {position:absolute;inset-block-start:6px;inset-inline-end:8px;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;}
 html[data-ez-zad] .ezw-sheet:has(> .ezw-sheet-x) > .ezw-sheet-t {padding-inline-end:48px;}
+
+/* PATHFILL4 D: the dark theme. The Zad surfaces that were drawn light (the chat card and its strip, the daily page's
+   card, the light pages and sheets) take the worlds' own dark tokens. The night pages (.is-night), the road, the skies and
+   the drawn scenes are not touched, and nothing here applies outside the dark theme. */
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-home,.ez-zad-page:not(.is-night *)) {--zad-ink:var(--ezw-ink);--zad-muted:var(--ezw-muted);--zad-blue:var(--ezw-blue);--zad-line:var(--ezw-line);--zad-surface:var(--ezw-surface);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ezc-scroll:has(.ez-zad-home) {background:var(--ezw-page);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-times {border-color:var(--ezw-line);background:var(--ezw-surface);box-shadow:var(--ezw-shadow);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-times::before {border-block-start-color:var(--ezw-line);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-times button {color:var(--ezw-ink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-times i {border-color:var(--ezw-off);background-color:var(--ezw-soft);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-times .is-current i {box-shadow:0 0 0 3px var(--ezw-ice);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-strip {background:var(--ezw-surface);color:var(--ezw-ink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-home,.ez-zad-page:not(.is-night *)) :is(.ez-zad-card,.ez-zad-message,.ez-zad-location) {box-shadow:var(--ezw-shadow);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-home,.ez-zad-page:not(.is-night *)) .ez-zad-card header>span {background:var(--ezw-paper);color:var(--ezw-goldink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-home,.ez-zad-page:not(.is-night *)) .ez-zad-icon {background:var(--ezw-soft);color:var(--ezw-blue);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-home :is(.ez-zad-link,.ez-zad-chips button),.ez-zad-page:not(.is-night *) button):not(.ez-zad-action):not(.ez-zad-bead) {border-color:var(--ezw-line);background-color:var(--ezw-surface);color:var(--ezw-ink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-page:not(.is-night *) .ez-zad-pagehead button {background-color:var(--ezw-soft);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-home,.ez-zad-page:not(.is-night *)) .ez-zad-check {background:var(--ezw-paper);color:var(--ezw-goldink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-page:not(.is-night *) .ez-zad-triples>div {background:var(--ezw-paper);border-color:var(--ezw-line);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-page:not(.is-night *) .ez-zad-station bdi {border-color:var(--ezw-line);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-overlay:not(.is-night):not(.is-sheet) {background:var(--ezw-page);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .is-sheet .ez-zad-page {background:var(--ezw-page);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-page:not(.is-night *) blockquote:not(.ez-zad-hadith) {background:var(--ezw-paper);color:var(--ezw-goldink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-page:not(.is-night *) .ez-zad-matn-page select {border:1px solid var(--ezw-line);background:var(--ezw-surface);color:var(--ezw-ink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-timepoint {border-block-end-color:var(--ezw-line);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-timepoint.is-open>button {color:var(--ezw-blue);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-page:not(.is-night *) .ez-zad-switch {border-block-end-color:var(--ezw-line);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-feature,.ez-zad-namecard) {border-color:var(--ezw-line);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] :is(.ez-zad-feature,.ez-zad-namecard) button {border-color:var(--ezw-line);background:var(--ezw-surface);color:var(--ezw-blue);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-namecard {background:var(--ezw-paper);color:var(--ezw-ink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-namecard small {color:var(--ezw-muted);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-sectionline {background:var(--ezw-paper);color:var(--ezw-goldink);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"][data-zad-section] :is(.ezsh-nav,.ezia-nav) {border-block-end-color:var(--ezw-line);}
+/* the chat rail's two round buttons over the Zad sky: white glass with the theme's ink went light on light in the dark */
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ezc-rail:has(.ez-zad-head) .ezc-icon {background:var(--ezw-surface);color:var(--ezw-ink);box-shadow:var(--ezw-shadow);}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ezc-rail:has(.ez-zad-head) .ezc-icon:hover {background:var(--ezw-soft);}

@@ -757,6 +757,20 @@ function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ez
   assert(restore > history && history > 0, 'the boot restore runs after the screen entry effect');
   assert(/histReplaceRef\.current = true;\s*ezZadChainPut\(rec\.chain, true\);/.test(pages.app.slice(restore, restore + 400)), 'the restored world takes the entry it stands on');
 }
+function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
+  // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
+  const at = css.indexOf('/* PATHFILL4 D:');
+  assert(at > 0, 'the dark block is present');
+  const rules = [...css.slice(at).replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+  assert(rules.length >= 25, 'the dark block holds its rules');
+  for (const [, sel, body] of rules) {
+    const head = sel.trim();
+    assert(head.startsWith('html[data-ez-worlds][data-ez-zad][data-theme="dark"]'), 'gated on the dark theme: ' + head.slice(0, 60));
+    assert(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(body), 'no colour of its own: ' + head.slice(0, 60));
+    for (const v of body.match(/var\(--[a-z-]+\)/g) || []) assert(/^var\(--ezw-/.test(v), 'only the worlds tokens: ' + v);
+    if (/\.ez-zad-page/.test(head)) assert(/\.ez-zad-page:not\(\.is-night \*\)|is-sheet \.ez-zad-page/.test(head), 'the night pages keep their drawing: ' + head.slice(0, 60));
+  }
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -996,6 +1010,13 @@ async function main() {
       ['matn', /ezZadNoteChain\(\);/, ''],
       ['matn', /ezZadPush\('matnExam'/, "ezZadShow('matnExam'"]])
       assert.throws(() => checkPathStack(code, { ...pages, [k]: change(pages[k], re, by) }), { name: 'AssertionError' }, k);
+  });
+  await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
+  await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkDarkBlock(change(css, /\.ez-zad-strip \{background:var\(--ezw-surface\);/, '.ez-zad-strip {background:#ffffff;')), { name: 'AssertionError' });
+    assert.throws(() => checkDarkBlock(change(css, /html\[data-ez-worlds\]\[data-ez-zad\]\[data-theme="dark"\] \.ez-zad-strip/, 'html[data-ez-worlds][data-ez-zad] .ez-zad-strip')), { name: 'AssertionError' });
+    assert.throws(() => checkDarkBlock(change(css, /\.ez-zad-page:not\(\.is-night \*\) \.ez-zad-station bdi/, '.ez-zad-page .ez-zad-station bdi')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
