@@ -2117,8 +2117,8 @@ const SEALED = {
   // 2026-12-09 ORDER WORLDS (side/worlds-20261209, the five worlds behind EZ_WORLDS, and the logo of order 4.2): app.js 2769960 -> 2914063; ez110/ez110.css 118371 -> 219068; index.html 193566 -> 193566; icon-192.png 5053 -> 9275; icon-512.png 12893 -> 39886; icon-maskable-512.png 5938 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4118816 -> 4410682; CACHE in sw.js and app_version in config/app-version.json ezik-v156 -> ezik-v159 (the branch token of NOTE-FROM-WORLDS-2026-12-09), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
   // 2026-12-10 ORDER ZAD (side/zad-20261210, daily provision and study roads): app.js 2914063 -> 3013903; ez110/ez110.css 219068 -> 245647; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4410682 -> 4537101; CACHE in sw.js and app_version in config/app-version.json ezik-v159 -> ezik-v162 (the branch token of NOTE-FROM-ZAD-2026-12-10), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
   // 2026-12-11 ORDER PATHFILL2 (side/zad-20261210, study texts, recordings and witnessed tests): app.js 3013903 -> 3031084; ez110/ez110.css 245647 -> 248031; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4537101 -> 4556666; CACHE in sw.js and app_version in config/app-version.json ezik-v162 -> ezik-v163 (the updated side preview token), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
-  // 2026-12-11 ORDER PATHFILL3 (side/zad-20261210, the five preview flaws and the two decisions of 11 Dec): app.js 3031084 -> 3032260; ez110/ez110.css 248031 -> 248031; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4556666 -> 4557842; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
-  'sw.js': 'c923dff7506f81bf3d82c8bf44d34e10f5ff7f3d33e5ad5fda5bda14c4b434d2',
+  // 2026-12-11 ORDER PATHFILL3 (side/zad-20261210, the five preview flaws and the two decisions of 11 Dec): app.js 3031084 -> 3032572; ez110/ez110.css 248031 -> 248031; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4556666 -> 4558154; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
+  'sw.js': 'e285c56f8f593187049b0be363fc36125d5b8d49a591ce036a5cc111cdd01354',
 };
 
 // ---------------------------------------------------------------------------
@@ -3331,7 +3331,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3032260, of: 'app.js' },
+      { n: 3032572, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },

@@ -23640,6 +23640,9 @@ function EzZadRecordings({item,series}) {
   </EzZadPage>;
 }
 
+// PATHFILL3 B: the local texts' pages open with blank lines (three line feeds) that the pre-wrap paragraph drew as an
+// empty band under the page line. They are left out of the display only; the shipped text is unchanged.
+function ezZadMatnShown(text) { return String(text).replace(/^\s*\n/, ''); }
 function EzZadLocalMatn({item,book}) {
   const [data,setData]=useState(null),[failed,setFailed]=useState(false);
   const [index,setIndex]=useState(0),[attempt,retry]=useState(0);
@@ -23672,7 +23675,7 @@ function EzZadLocalMatn({item,book}) {
           </select>
         </label>
         <article dir="rtl" lang="ar" data-zad-page-seq={page.seq}>
-          <small>{page.printed_label}</small><p>{page.text}</p>
+          <small>{page.printed_label}</small><p>{ezZadMatnShown(page.text)}</p>
           {page.footnotes && <aside role="doc-endnotes">{page.footnotes}</aside>}
         </article>
         <nav><button type="button" disabled={index===0} onClick={()=>changePage(index-1)}>{ezT('yahimmak.prev')}</button>

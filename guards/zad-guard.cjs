@@ -567,6 +567,23 @@ async function checkStepStates(state = top.get('ezZadStepState'), page = top.get
   await again;
   assert(api.EZ_ZAD_CONTENT.exams && !api.EZ_ZAD_FAILED.exams && seen.notify === 2, 'second load arrives');
 }
+function checkLocalShown(shown = top.get('ezZadMatnShown'), reader = top.get('EzZadLocalMatn')) {
+  // PATHFILL3 B: the local reader drops the page's leading blank lines in display only; the shipped text is unchanged
+  const f = vm.runInNewContext('(' + shown + ')');
+  let pages = 0;
+  for (const t of ['T09', 'T11', 'T17']) {
+    const doc = JSON.parse(fs.readFileSync(path.join(root, 'path-data/matn/' + t + '.json'), 'utf8'));
+    for (const page of doc.pages) {
+      const out = f(page.text), cut = page.text.slice(0, page.text.length - out.length);
+      assert(page.text.endsWith(out) && /^\s*$/.test(cut), t + ' shown text is the source text less leading space');
+      assert(!/^\s*\n/.test(out) && out.trim() === page.text.trim(), t + ' no blank line before the first line');
+      pages++;
+    }
+  }
+  assert.equal(pages, 192 + 6 + 31, 'every local page checked');
+  assert.equal(f('  first line\n'), '  first line\n', 'the first line keeps its own indent');
+  assert(reader.includes('<small>{page.printed_label}</small><p>{ezZadMatnShown(page.text)}</p>'), 'the reader draws the shown text');
+}
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -750,6 +767,11 @@ async function main() {
     await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), change(top.get('EzZadStudy'), /\n  useZadSources\(map [^\n]*/, '')), { name: 'AssertionError' });
     await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), top.get('EzZadStudy'),
       loaderScene(change(lift(['EZ_ZAD_CONTENT', 'EZ_ZAD_INFLIGHT', 'EZ_ZAD_FAILED', 'ezZadLoad']), /error => \{ EZ_ZAD_FAILED\[kind\] = true; ezZadNotify\(\); throw error; \}/, 'undefined'))), { name: 'AssertionError' });
+  });
+  await test('PATHFILL3 B: no blank band between the page line and the first line of a local text', () => checkLocalShown());
+  await test('mutant killed: the local reader draws the leading blank lines again', () => {
+    assert.throws(() => checkLocalShown(top.get('ezZadMatnShown'), change(top.get('EzZadLocalMatn'), /<p>\{ezZadMatnShown\(page\.text\)\}<\/p>/, '<p>{page.text}</p>')), { name: 'AssertionError' });
+    assert.throws(() => checkLocalShown(change(top.get('ezZadMatnShown'), /\.replace\([^)]*\)/, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
