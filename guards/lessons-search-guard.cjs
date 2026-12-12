@@ -1061,8 +1061,12 @@ const mentionsToken = (value) => serialize(value).includes(FIXTURE_TOKEN);
     && browseCode.indexOf('setLevel(EZIK_BROWSE_LESSONS)') !== -1
     && (browseCode.match(/return true;/g) || []).length === 2,
     String((browseCode.match(/return true;/g) || []).length));
+  // PATHFILL5 C: with the Zad on, the page line groups its two numbers with the fatwas count's
+  // formatter (ezikFatwaNumber), as every lessons count does; with it off it prints as before.
+  // Either way the words come from the dictionary and nothing else is written.
   check('the pager names the page and the total, from the dictionary, with no free text',
-    browseCode.indexOf("ezT('lessons.pageOf', { n: ezikBrowseNum(pageNo), of: ezikBrowseNum(pages) })") !== -1
+    (browseCode.indexOf("ezT('lessons.pageOf', { n: ezikBrowseNum(pageNo), of: ezikBrowseNum(pages) })") !== -1
+      || browseCode.indexOf("ezT('lessons.pageOf', { n: EZ_ZAD ? ezikFatwaNumber(pageNo) : ezikBrowseNum(pageNo), of: EZ_ZAD ? ezikFatwaNumber(pages) : ezikBrowseNum(pages) })") !== -1)
     && browseCode.indexOf("ezT('lessons.pagePrev')") !== -1
     && browseCode.indexOf("ezT('lessons.pageNext')") !== -1);
   check('BOTH ENDS ARE DISABLED, NOT HIDDEN: the two controls are drawn together, then disabled',
