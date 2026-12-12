@@ -26826,6 +26826,8 @@ function App() {
   // are stacked cards while the reader is not writing and a scrolling row of pills while they
   // are. Nothing else reads it, it is never stored, and it is not part of any payload.
   const [composerFocused, setComposerFocused] = useState(false);
+  // SIMPLE1 A: the chat shown again reads the field's focus again (a field hidden while focused gets no blur)
+  useEffect(() => { if (EZ_WORLDS && EZ_ZAD && screen === 'chat' && composerFocused && document.activeElement !== inputElRef.current) setComposerFocused(false); }, [screen]);
   const [depthMode, setDepthMode] = useState('brief'); // 'brief' | 'detailed' | 'scholar' — adult-only 3-state cycle
   const SCHOLAR_ENABLED = true; // scholar (طالب العلم) = adult-only 3rd depth state; ENABLED. Set false to hide it (cycle -> brief/detailed only). Server accepts scholar regardless of this flag.
   const [pendingImage, setPendingImage] = useState(null); // { media_type, data } or null

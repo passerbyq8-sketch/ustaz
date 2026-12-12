@@ -170,6 +170,8 @@ const ZAD_SEAMS = [
   // SIMPLE1 A (ADDENDUM-1): the chat's top line ends in the Zad circle and the next prayer (the info button's place);
   // the Zad line stands over the field only in the empty, unfocused, unwritten conversation
   '<EzZadTop circle=', '? <EzZadLine />',
+  // SIMPLE1 A (the Z walk): the chat shown again reads the field's focus again (a field hidden while focused gets no blur)
+  "screen === 'chat' && composerFocused && document.activeElement",
 ];
 function zadOutside(src, lit) {
   const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');
@@ -217,6 +219,9 @@ function zadForms(src) {
 }
 // SIMPLE1 A/B (ADDENDUM-1): under Zad the chat's bar never steps aside, and the depth control is drawn once, in the
 // composer (live's place): the answer head draws no row of three
+// SIMPLE1 A (the Z walk): the chat shown again reads the field's focus again -- a field hidden while focused (the Zad
+// circle, the next prayer, a tab) gets no blur, and the circle stood where the line belongs on the way back
+function zadFocusAgain(src) { return src.includes("useEffect(() => { if (EZ_WORLDS && EZ_ZAD && screen === 'chat' && composerFocused && document.activeElement !== inputElRef.current) setComposerFocused(false); }, [screen]);"); }
 function zadChatBar(src) { return /<EzwBar active="chat" typing=\{!EZ_ZAD && composerFocused\}/.test(src); }
 function zadOneDepth(src) { return /\{pill && !EZ_ZAD \? \(\n\s*<span className="ezw-seg" role="radiogroup"/.test(fnBody(src, 'EzwAnswerHead')); }
 
@@ -458,6 +463,9 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
   { const r = zadForms(SRC); ok('Z11 the Zad line and the Zad circle are one state, negated: never both, never neither', r.ok, r.why); }
   const both = SRC.replace(' && input === \'\' ? <EzZadLine />', ' ? <EzZadLine />');
   ok('Z11 a line that stays while text is written is detected', both !== SRC && !zadForms(both).ok);
+  ok('Z11 the chat shown again reads the field\'s focus again (a field hidden while focused gets no blur)', zadFocusAgain(SRC));
+  { const stale = SRC.replace(' && document.activeElement !== inputElRef.current) setComposerFocused(false); }, [screen]);', ') {} }, [screen]);');
+    ok('Z11 the focus left unread on the way back is detected', stale !== SRC && !zadFocusAgain(stale)); }
   ok('Z12 the chat keeps its bar under Zad while the field holds the focus', zadChatBar(SRC));
   ok('Z12 the bar stepping aside again under Zad is detected', !zadChatBar(SRC.replace('typing={!EZ_ZAD && composerFocused}', 'typing={composerFocused}')));
   ok('Z13 the depth control is drawn once under Zad: the answer head draws no row of three', zadOneDepth(SRC));
