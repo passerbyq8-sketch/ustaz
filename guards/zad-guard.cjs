@@ -1330,7 +1330,7 @@ function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour 
   assert(code.includes("backLabel={ezZadBackLabel(ezT('calc.back'))}"), '3 (PATHFILL5 K): the calculator asks by the same rule');
   const env = { EZ_WORLDS: true, EZ_ZAD: true, EZ_ZAD_BACK: null, EZW_WORLD: 'day', ezZadT: k => 'zad.' + k, ezT: k => k };
   vm.runInNewContext(back + '\nthis.f = ezZadBackLabel;', env);
-  assert.equal(env.f('own'), 'ezw.w.day', '3: from the Day page, My day');
+  assert.equal(env.f('own'), 'ez110.nav.menu', '3 (SIMPLE1 P): from the main page, the page\'s name');
   env.EZ_ZAD_BACK = { from: 'chat' }; assert.equal(env.f('own'), 'zad.backChat', '3: from the chat, the chat');
   env.EZ_ZAD_BACK = null; env.EZW_WORLD = 'path'; assert.equal(env.f('own'), 'own', '3: elsewhere its own label');
   env.EZ_ZAD = false; env.EZW_WORLD = 'day'; assert.equal(env.f('own'), 'own', '3: switch off, unchanged');
@@ -1347,6 +1347,25 @@ function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour 
   const daily = JSON.parse(fs.readFileSync(path.join(root, 'daily-tafsir.json'), 'utf8')).verses;
   assert(daily.length === 29 && daily.every(v => /^\d+ - /.test(v.tafsir_text)), '7: the data keeps its numbers');
 }
+// SIMPLE1 P (ADDENDUM-2 section 2): the main page opens on its sections grid, under the header, with no heading over it;
+// the grid's accessible name is the page's own (live's ez110.nav.menu, which is also the page's title); the gap from the
+// header to the grid equals the gap from the grid to the card after it (the day page's flex gap against the body's flex
+// gap plus the grid's end margin, read from the stylesheets); the day body's lean fix stands.
+function checkMainGrid(day = top.get('EzZadDay'), zcss = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), wcss = fs.readFileSync(path.join(root, 'tools/ez110/css/70-worlds.css'), 'utf8')) {
+  assert(day.includes('<div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT(\'ez110.nav.menu\')}>'), 'P: the grid is the day body\'s first child, named by the page\'s name');
+  assert(!/<h[1-6][ >]/.test(day) && !day.includes("ezZadT('sections')") && !day.includes("'ez110.sections'"), 'P: no heading over the grid (zad.sections is not drawn)');
+  assert(day.includes("<b>{ezT('ez110.nav.menu')}</b>") && !day.includes("ezT('ezw.w.day')"), 'P: the page\'s title is live\'s name');
+  const grid = day.indexOf('className="ez-zad-tiles"'), card = day.indexOf('ez-zad-timeline');
+  assert(grid > 0 && card > grid, 'P: the grid before the timeline card');
+  const num = (re, text, what) => { const m = text.match(re); assert(m, 'P: ' + what + ' not found'); return parseFloat(m[1]); };
+  const dayGap = num(/html\[data-ez-worlds\] \.ezw-day \{[^}]*\bgap: (\d+(?:\.\d+)?)px/, wcss, 'the day page\'s gap');
+  const pageGap = num(/html\[data-ez-zad\] \.ez-zad-page \{[^}]*;gap:(\d+(?:\.\d+)?)px/, zcss, 'the body\'s gap');
+  const tilesEnd = num(/\.ezw-day > \.ez-zad-daybody > \.ez-zad-tiles \{margin-block-end:(\d+(?:\.\d+)?)px;/, zcss, 'the grid\'s end margin');
+  assert(/\.ezw-day > \.ez-zad-daybody \{margin-block:0;padding-top:0;\}/.test(zcss), 'P: the body adds nothing above the grid');
+  assert.equal(dayGap, pageGap + tilesEnd, 'P: the header-to-grid gap equals the grid-to-card gap');
+  assert(zcss.includes('html[data-ez-worlds][data-ez-zad] .ez-zad-daybody {width:auto;}'), 'P: the lean fix (the body follows the room between its margins)');
+}
+
 async function main() {
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
@@ -1491,7 +1510,7 @@ async function main() {
     assert.throws(() => checkSectionTimes(change(extSource(), /k === 'fajr' && status/, "k === 'never' && status")), { name: 'AssertionError' });
   });
   await test('mutant killed: the second greeting put back', () => {
-    const bad = change(top.get('EzZadDay'), /<h2>\{ezZadT\('sections'\)\}/, "{ezwSeen(v,'dima') && <div className=\"ezw-dima\"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}<h2>{ezZadT('sections')}");
+    const bad = change(top.get('EzZadDay'), /<div className="ez-zad-tiles" role="group"/, "{ezwSeen(v,'dima') && <div className=\"ezw-dima\"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}<div className=\"ez-zad-tiles\" role=\"group\"");
     assert.throws(() => checkDayGreeting(bad), { name: 'AssertionError' });
     assert.throws(() => checkDayGreeting(change(top.get('EzZadDay'), /\{ezZadDayMenu\(\)\?<button[^}]*\}[^}]*\}[^}]*\}><EzwIcon n="menu"\/><\/button>:null\}/, '')), { name: 'AssertionError' });
     assert.throws(() => checkDayGreeting(top.get('EzZadDay'), top.get('EzwDay'), change(top.get('ezZadDayMenu'), /=== EZ_AI_CONSENT_DECLINED/, '!== EZ_AI_CONSENT_DECLINED')), { name: 'AssertionError' });
@@ -1711,6 +1730,19 @@ async function main() {
     assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), change(top.get('ezZadTourTitle'), /\[\\u2261\\u24d8\]/, '[\\u2261]')), { name: 'AssertionError' });
     assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), top.get('ezZadTourTitle'), change(top.get('ezZadTafsirShown'), /Number\(m\[1\]\) === Number\(rec\.ayah\)/, 'true')), { name: 'AssertionError' });
     assert.throws(() => checkRecordedCredit(top.get('EzZadRecordings'), top.get('ezZadLessonTitle'), change(top.get('ezZadHijriWritten'), /return own && /, 'return ')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 ADDENDUM-2 P: the main page opens on its grid, no heading, named by the page, equal gaps', () => checkMainGrid());
+  await test('mutant killed: a heading back, the grid after the card, the name gone, an uneven gap, the lean back', () => {
+    const day = top.get('EzZadDay'), zcss = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkMainGrid(change(day, /<div className="ez-zad-tiles" role="group"/, "<h2>{ezZadT('sections')}</h2><div className=\"ez-zad-tiles\" role=\"group\"")), { name: 'AssertionError' });
+    assert.throws(() => checkMainGrid(change(day, / role="group" aria-label=\{ezT\('ez110\.nav\.menu'\)\}/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkMainGrid(change(day, /<b>\{ezT\('ez110\.nav\.menu'\)\}<\/b>/, "<b>{ezT('ezw.w.day')}</b>")), { name: 'AssertionError' });
+    const moved = day.replace(/(<div className="ez-zad-tiles"[^\n]*<\/div>)\n(    \{m\?<section className="ez-zad-card ez-zad-timeline">[^\n]*)/, '$2\n$1');
+    assert.notEqual(moved, day, 'mutant anchor missing: the grid and the card');
+    assert.throws(() => checkMainGrid(moved), { name: 'AssertionError' });
+    assert.throws(() => checkMainGrid(day, change(zcss, /\.ezw-day > \.ez-zad-daybody \{margin-block:0;padding-top:0;\}/, '.ezw-day > .ez-zad-daybody {margin-block:0;padding-top:12px;}')), { name: 'AssertionError' });
+    assert.throws(() => checkMainGrid(day, change(zcss, /(\.ez-zad-tiles \{margin-block-end:)2px;/, '$10px;')), { name: 'AssertionError' });
+    assert.throws(() => checkMainGrid(day, change(zcss, /html\[data-ez-worlds\]\[data-ez-zad\] \.ez-zad-daybody \{width:auto;\}/, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

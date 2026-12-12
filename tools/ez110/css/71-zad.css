@@ -319,6 +319,23 @@ html[data-ez-worlds][data-ez-zad] .ezw-tab-pearl .ezw-tab-label {color:inherit;f
 html[data-ez-worlds][data-ez-zad] .ezw-tab-pearl.is-on .ezw-tab-label {color:var(--s1-blue);font-weight:700;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-pearl {display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:24px;background:var(--s1-blue);flex:none;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-pearl img {display:block;width:28px;height:30px;}
+/* P (ADDENDUM-1): the main page's lean, cut at its cause. The day body carries .ez-zad-page (width:min(100%,640px)) and
+   sits in .ezw-day, whose children take 14 px side margins: 100 % plus 28 px ran out past the leading edge's far side
+   and was clipped there. Its width now follows the room between the two margins. */
+html[data-ez-worlds][data-ez-zad] .ez-zad-daybody {width:auto;}
+/* P (ADDENDUM-2): the grid stands first, under the header. The header-to-grid gap is the day page's own flex gap (14 px;
+   the body adds no top padding or margin); the grid-to-card gap is the body's flex gap (12 px) plus 2 px under the grid,
+   so the two gaps are equal */
+html[data-ez-worlds][data-ez-zad] .ezw-day > .ez-zad-daybody {margin-block:0;padding-top:0;}
+html[data-ez-worlds][data-ez-zad] .ezw-day > .ez-zad-daybody > .ez-zad-tiles {margin-block-end:2px;}
+/* P designer pass (360): a one-word label wider than its tile's inner box broke between two letters (at 360 the tasbih
+   word, 61.4 px in 61 px; in English "calculator", 65.6 px). The tile keeps its size and the label its letter size; the
+   side padding gives 3 px back on each side, and a Latin word still too long breaks at a hyphen where the phone has the
+   language's hyphenation. From 340 px the rows are one height, the tallest label's (under 340 that would push the grid
+   past the bar) */
+@media (min-width:340px) {html[data-ez-worlds][data-ez-zad] .ezw-day > .ez-zad-daybody > .ez-zad-tiles {grid-auto-rows:1fr;}}
+html[data-ez-worlds][data-ez-zad] .ezw-day .ez-zad-tiles button {padding-inline:1px;}
+html[data-ez-worlds][data-ez-zad] .ezw-day .ez-zad-tiles button b {hyphens:auto;}
 /* A: the empty conversation's two lines, centred */
 html[data-ez-worlds][data-ez-zad] .ezc-scroll:has(.ez-zad-greet) {display:flex;flex-direction:column;}
 html[data-ez-worlds][data-ez-zad] .ezc-scroll:has(.ez-zad-greet) .ezc-empty {display:none;}
