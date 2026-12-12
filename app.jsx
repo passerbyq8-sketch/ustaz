@@ -25403,6 +25403,7 @@ function EzwDrawerMenu(p) {
       </div>
       <nav className="ezw-drows" aria-label={ezT('navigation.menu')}>
         {EZ_ZAD ? row('zad','bell',ezZadT('appointments'),()=>ezZadShow('appointments'),ezZadT('five')) : null}
+        {EZ_ZAD && ezZadNow() ? row('yesterday','calendar',ezZadT('yesterday'),()=>ezZadShow('sahifa',{day:prayerDayIso(prayerShiftDay(ezZadNow().civil,-1))})) : null}
         {row('lang', 'globe', ezT('settings.language'), () => setSheet('lang'), lang.nativeName + ' · ' + ezNum(EZ_LANGUAGES.length))}
         {row('font', 'font', ezT('ezw.drawer.font'), () => setSheet('font'), ezT('ez110.font.' + font))}
         {row('notif', 'bell', ezT('dima.notifications'), () => setSheet('notif'))}
