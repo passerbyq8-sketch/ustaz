@@ -741,14 +741,18 @@ function checkCredit(code = source, parts = top.get('ezZadCreditParts')) {
 // them out. With the switch off every reader keeps the whole quiz, as before.
 function checkStatementsEverywhere(code = source, helper = top.get('ezZadStatements'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
-  const run = (zad, expr) => { const env = { EZ_ZAD: zad, P }; vm.runInNewContext(list + '\n' + helper + '\nthis.f = ' + expr + ';', env); return env.f; };
+  const view = lift(['EZ_ZAD_OFF_ROAD', 'EZ_ZAD_ROADS', 'ezZadRoad']);
+  const run = (zad, expr, onRoad) => { const env = { EZ_ZAD: zad, P }; vm.runInNewContext(list + '\n' + helper + '\n' + view + '\nthis.f = ' + (onRoad ? '(P => ' + expr + ')(ezZadRoad(P))' : expr) + ';', env); return env.f; };
   const place = code.match(/const questions=(P\.stations\.map\(st=>[^;]*\)\.filter\(Boolean\));/);
   assert(place, 'the short test reads its questions in one line');
-  const six = run(true, place[1]);
-  assert.equal(six.length, 6, 'six questions');
-  assert.deepEqual(six.map(q => q.id), ['l1-q2', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'each station\'s first statement');
-  assert.deepEqual(run(false, place[1]).map(q => q.id), ['l1-q1', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'the switch off: as before');
-  assert(code.includes('if(index+1===questions.length && result>=5)'), 'the pass mark of five stays');
+  // PATHFILL6 A: the test reads the road, which has five stations: five questions, passed at four
+  const five = run(true, place[1], true);
+  assert.equal(five.length, 5, 'one question per station of the road');
+  assert.deepEqual(five.map(q => q.id), ['l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'each road station\'s first statement');
+  assert.deepEqual(run(true, place[1]).map(q => q.id), ['l1-q2', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'over every station, each first statement');
+  assert.deepEqual(run(false, place[1], true).map(q => q.id), ['l1-q1', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'the switch off: as before');
+  assert(code.includes('  const pass=Math.max(1,questions.length-1);\n') && code.includes('if(index+1===questions.length && result>=pass)') && code.includes('{result>=pass?<button data-zad-placement-pass') && !code.includes('result>=5'), 'the pass mark is one under the length');
+  assert(code.includes('disabled={!questions.length || questions.length!==P.stations.length}'), 'the test opens with one question per station');
   const every = run(true, 'P.lessons.flatMap(L=>ezZadStatements(L.quiz))').map(q => q.id);
   assert(!every.includes('l1-q1') && !every.includes('l9-q2') && every.length === P.lessons.flatMap(L => L.quiz).length - 2, 'the rest of every quiz stays');
   assert(code.includes('const deck=yahimmakShuffle(P.lessons.filter(L=>approved.includes(L.n)).flatMap(L=>ezZadStatements(L.quiz)),date).slice(0,10);'), 'the challenge deck');
@@ -756,6 +760,55 @@ function checkStatementsEverywhere(code = source, helper = top.get('ezZadStateme
   const lesson = top.get('EzwYhLesson');
   assert(lesson.includes('const asks = ezZadStatements(L.quiz);') && !lesson.includes('L.quiz.'), 'the lesson page');
   assert(P.lessons[0].quiz.some(q => q.id === 'l1-q1') && P.lessons[8].quiz.some(q => q.id === 'l9-q2'), 'the data keeps both');
+}
+// PATHFILL6 A: the Quran station is not a station of the simple road (the owner's note of 12 Dec). The view leaves out
+// its station and its lessons and keeps the rest, the same objects in the same order; every road screen reads it; the
+// lamps are numbered from one; the day's lesson begins at the creed station. Outside the road nothing is removed: the
+// daily question, the challenge, a lesson's gift and the data keep every lesson. With the switch off the view is the data.
+function checkRoadWithoutQuran(code = source, view = lift(['EZ_ZAD_OFF_ROAD', 'EZ_ZAD_ROADS', 'ezZadRoad', 'ezZadRoadNo']), model = top.get('ezZadModel')) {
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+  const run = zad => { const env = { EZ_ZAD: zad, P }; vm.runInNewContext(view + '\nthis.R = ezZadRoad(P); this.again = ezZadRoad(P); this.no = ezZadRoadNo;', env); return env; };
+  const on = run(true), R = on.R, quran = P.stations.find(st => st.id === 'quran');
+  assert.ok(quran && quran.lessons.length, 'the data keeps the Quran station');
+  assert.equal(R.stations[0].id, 'aqeeda', 'the road begins at the creed station');
+  assert.ok(!R.stations.some(st => st.id === 'quran') && !R.lessons.some(L => L.station === 'quran' || quran.lessons.includes(L.n)), 'no Quran station and none of its lessons on the road');
+  assert.deepEqual(R.stations.map(st => st.id), P.stations.filter(st => st.id !== 'quran').map(st => st.id), 'every other station, in order');
+  assert.deepEqual(R.lessons.map(L => L.n), P.lessons.filter(L => !quran.lessons.includes(L.n)).map(L => L.n), 'every other lesson, in order');
+  assert.ok(R.lessons.every(L => P.lessons.includes(L)) && on.again === R, 'the same lesson objects, one view per data');
+  assert.ok(R.stations.every(st => st.lessons.every(n => R.lessons.some(L => L.n === n))), 'every road station\'s lessons are on the road');
+  assert.deepEqual(R.lessons.map(L => on.no(R, L.n)), R.lessons.map((L, i) => i + 1), 'the lamps are numbered from one');
+  assert.equal(P.lessons.length, 18, 'the data keeps every lesson');
+  assert.equal(run(false).R, P, 'the switch off: the data itself');
+  // every road screen reads the view; what lies outside the road reads the data
+  const reads = [['EzZadRoad', 'P=ezZadRoad(data.lesson), state=useEzwPath()'], ['EzZadRoad', '<b>{ezNum(ezZadRoadNo(P,L.n))}</b>'],
+    ['EzZadDetail', '<EzZadFork P={ezZadRoad(data.lesson)}/>'], ['EzZadDetail', '<EzZadPlacement P={ezZadRoad(data.lesson)} view={view}/>'],
+    ['EzZadDetail', '<EzZadCertificate P={ezZadRoad(data.lesson)} name={view.name}/>'], ['EzZadDetail', 'const P=ezZadRoad(data.lesson), L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;'],
+    ['EzZadDetail', '<EzZadGift key={view.id+view.n} view={view} P={data.lesson}/>'], ['EzZadDetail', '<EzZadChallenge P={data.lesson}/>'],
+    ['useZadAppointment', 'ezZadModel(z,period,{...data,road:ezZadRoad(data.lesson)},record)'],
+    ['EzZadLesson', "ezZadT('lessonNo',{n:ezNum(index+1),total:ezNum(P.lessons.length)})"], ['EzZadLesson', '{ezNum(ezZadRoadNo(P,n))}'],
+    ['EzZadQuestion', "data.road?.lessons.includes(L)===false?ezZadNative('yahimmak',{n:L.n}):ezZadShow('majlis',{n:L.n})"]];
+  const piece = name => { const at = code.indexOf('function ' + name + '('); assert(at >= 0, name); return code.slice(at, code.indexOf('\nfunction ', at + 10)); };
+  for (const [name, needle] of reads) assert(piece(name).includes(needle), name + ' reads ' + needle.slice(0, 70));
+  // the day's lesson follows the road; the daily question still reads every lesson
+  const box = sandbox(), { env } = box, progress = { done: [] };
+  Object.assign(env, {
+    yahimmakRead: () => progress, readWirdTarget: () => 1, readDailyWird: () => ({ mushaf: {} }), readMushafLastPage: () => ({ p: 12 }), readWirdDay: () => ({ pages: [] }),
+    dimaReadStore: () => ({}), dimaCivilDate: () => new Date(base), dimaDateKey: () => dateKey(new Date(base)), dimaResolveForDate: () => null, dimaLogFor: () => ({ l: 0, q: 0, j: 0 }),
+    ezwPrayerNow: () => ({}), ezwSunnahPhase: () => 0, EZW_SUNAN_CLOCK: [], ezwDayNumber: () => 0, ezZadDailyVerse: () => ({ surah: 'sample', ayah: 1 }), ezZadClock: () => '', ezZadT: k => k,
+    ezNum: String, readAdhkarProgress: () => ({}), adhkarCatDone: () => 0
+  });
+  vm.runInContext(lift(['ezZadClip', 'EZ_ZAD_NOT_STATEMENTS']) + '\n' + model, env);
+  const z = box.now(instant(0, 'asr')), data = { lesson: P, road: R }, at = (done, day) => { progress.done = done; return env.ezZadModel(z, z.current, data, { days: day ? { [z.day]: day } : {}, answers: {} }); };
+  assert.equal(at([]).lesson.n, R.lessons[0].n, 'a clean profile\'s lesson of the day is the creed station\'s first');
+  const old = at([1]);
+  assert.equal(old.lesson.n, R.lessons[0].n, 'an approved Quran lesson moves the road nowhere');
+  assert.equal(old.last && old.last.n, 1, 'and the daily question still asks from it');
+  assert.ok(old.quiz && P.lessons[0].quiz.includes(old.quiz) && old.quiz.id !== 'l1-q1', 'a statement of that lesson');
+  assert.equal(at([2, 1]).lesson.n, 3, 'the next lesson on the road');
+  const stale = at([2], { lesson: 1, quizLesson: 1 });
+  assert.equal(stale.lesson.n, 3, 'a day that named the Quran lesson takes the road\'s next lesson');
+  assert.equal(stale.last && stale.last.n, 1, 'and keeps its question');
+  assert.equal(env.ezZadModel(z, z.current, { lesson: P }, { days: {}, answers: {} }).lesson.n, 1, 'without the view the model reads the data as before');
 }
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
@@ -1242,7 +1295,16 @@ async function main() {
     assert.throws(() => checkCredit(change(source, /<small dir="auto">\{creditParts\?<EzZadCreditLine parts=\{creditParts\}\/>:credit\?\.text\}<\/small>/, '<small dir="auto">{credit?.text}</small>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
-  await test('PATHFILL5 I: no place asks the heading or the fragment; the short test asks six statements', () => checkStatementsEverywhere());
+  await test('PATHFILL6 A: the Quran station is off the simple road; every road screen reads the road; the rest keeps every lesson', () => checkRoadWithoutQuran());
+  await test('mutant killed: the station put back, a road screen reading the data, or the day\'s lesson taken off the road', () => {
+    const view = lift(['EZ_ZAD_OFF_ROAD', 'EZ_ZAD_ROADS', 'ezZadRoad', 'ezZadRoadNo']);
+    assert.throws(() => checkRoadWithoutQuran(source, change(view, /const EZ_ZAD_OFF_ROAD = \['quran'\];/, 'const EZ_ZAD_OFF_ROAD = [];')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadWithoutQuran(change(source, /P=ezZadRoad\(data\.lesson\), state=useEzwPath\(\)/, 'P=data.lesson, state=useEzwPath()')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadWithoutQuran(change(source, /<EzZadPlacement P=\{ezZadRoad\(data\.lesson\)\} view=\{view\}\/>/, '<EzZadPlacement P={data.lesson} view={view}/>')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadWithoutQuran(source, view, change(top.get('ezZadModel'), /const lesson = road\.find\(l=>l\.n===day\.lesson\) \|\| road\.find\(/, 'const lesson = lessons.find(l=>l.n===day.lesson) || lessons.find(')), { name: 'AssertionError' });
+    assert.throws(() => checkStatementsEverywhere(change(source, /const pass=Math\.max\(1,questions\.length-1\);/, 'const pass=5;')), { name: 'AssertionError' });
+  });
+  await test('PATHFILL5 I: no place asks the heading or the fragment; the short test asks one statement per road station', () => checkStatementsEverywhere());
   await test('mutant killed: the short test takes the first entry again', () => {
     assert.throws(() => checkStatementsEverywhere(change(source, /const questions=P\.stations\.map\(st=>ezZadStatements\(P\.lessons\.find\(l=>l\.n===st\.lessons\[0\]\)\?\.quiz \|\| \[\]\)\[0\]\)/, 'const questions=P.stations.map(st=>P.lessons.find(l=>l.n===st.lessons[0])?.quiz[0])')), { name: 'AssertionError' });
     assert.throws(() => checkStatementsEverywhere(source, change(top.get('ezZadStatements'), /!EZ_ZAD_NOT_STATEMENTS\.includes\(q\.id\)/, 'true')), { name: 'AssertionError' });
