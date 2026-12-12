@@ -2385,7 +2385,7 @@ html[data-ez-zad] .ez-zad-row {display:grid;align-items:center;grid-template-col
 html[data-ez-zad] .ez-zad-row:last-child {border:0;}
 html[data-ez-zad] .ez-zad-icon {width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#eef4fd;color:#244dac;}
 html[data-ez-zad] .ez-zad-label {min-width:0;overflow-wrap:anywhere;display:grid;gap:2px;}
-html[data-ez-zad] .ez-zad-action,html[data-ez-zad] .ez-zad-link,html[data-ez-zad] .ez-zad-chips button,html[data-ez-zad] .ez-zad-page button {font:700 15px/1.4 var(--ezw-font);border:1px solid #cbd8ea;border-radius:12px;padding:7px 13px;min-width:44px;min-height:44px;max-width:100%;color:var(--zad-ink);background:#fff;touch-action:manipulation;cursor:pointer;}
+html[data-ez-zad] .ez-zad-action,html[data-ez-zad] .ez-zad-link,html[data-ez-zad] .ez-zad-chips button,html[data-ez-zad] .ez-zad-page button:not(:where(.ez-zad-road *)) {font:700 15px/1.4 var(--ezw-font);border:1px solid #cbd8ea;border-radius:12px;padding:7px 13px;min-width:44px;min-height:44px;max-width:100%;color:var(--zad-ink);background:#fff;touch-action:manipulation;cursor:pointer;}
 html[data-ez-zad] .ez-zad-action,html[data-ez-zad] .ez-zad-page .ez-zad-action {background:#264fc5;border-color:#264fc5;color:#fff;}
 html[data-ez-zad] .ez-zad-check {color:#775205;background:#ffedb7;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;}
 html[data-ez-zad] .ez-zad-chips {display:flex;max-width:100%;overflow-x:auto;gap:8px;margin-block-start:10px;scrollbar-width:thin;overscroll-behavior-inline:contain;}
@@ -2405,7 +2405,10 @@ html[data-ez-zad] .ez-zad-page h1 {font:800 23px/1.5 var(--ezw-font);margin:0;}
 html[data-ez-zad] .ez-zad-page h2,html[data-ez-zad] .ez-zad-page h3 {margin:2px 0;}
 html[data-ez-zad] .ez-zad-page p {line-height:1.75;margin:6px 0;}
 html[data-ez-zad] .ez-zad-pagehead button {padding:4px;display:grid;place-items:center;}
-html[data-ez-zad] .ez-zad-page button:disabled {opacity:.65;cursor:default;}
+/* SIMPLE1 ADD4: the page's own buttons (a white ground, a border, 12 px corners) are not the night road's: the road became
+   card 1's page in D, and this rule (more specific than the lamp's own) drew every lamp, the next lamp's oval and the
+   road's end on white. :where() keeps the rule's weight; inside the road the start head's rules draw again */
+html[data-ez-zad] .ez-zad-page button:not(:where(.ez-zad-road *)):disabled {opacity:.65;cursor:default;}
 html[data-ez-zad] .ez-zad-counter {display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;}
 html[data-ez-zad] .ez-zad-counter h2,html[data-ez-zad] .ez-zad-counter p {font:30px/1.8 Amiri,serif;}
 html[data-ez-zad] .ez-zad-counter .ez-zad-bead {position:relative;display:grid;place-items:center;width:clamp(132px,52vw,265px);aspect-ratio:1;border:0;border-radius:50%;padding:12px;background:conic-gradient(#dba53a var(--turn),#dee7f3 0);box-shadow:0 12px 32px #315fc335;}

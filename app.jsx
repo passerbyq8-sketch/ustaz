@@ -23924,6 +23924,8 @@ function useEzZadRoadReady(quote) {
   if (shown.current === null && ((quote && font) || late)) shown.current = !!(quote && font);   // past 3 s a quote without its face waits for the next visit
   return { ready: shown.current !== null, quote: shown.current === false ? null : quote };
 }
+// SIMPLE1 ADD4: as card 1's page the road has its arrow (back); the header's Path button did what the arrow does
+// (back to the cards), so it is drawn only where the road has no arrow
 function EzZadRoad({v,back}) {
   useEzLang();useZadRefresh();useEzwPathClock(true);
   const data=useZadSources(['lesson','forty']),P=ezZadRoad(data.lesson), state=useEzwPath(), approved=yahimmakRead().done || [];
@@ -23937,7 +23939,7 @@ function EzZadRoad({v,back}) {
   const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
   const road=(end)=>Array.from({length:Math.max(1,end*12+1)},(_,i)=>{const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);}).join(' ');
   return <div className="ez-zad-road" data-zad-road=""><header><div>{back && <button type="button" className="ez-zad-roadback" onClick={back} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>}<h1>{ezT('ezw.w.path')}</h1><b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(count),total:ezNum(lessons.length)})}</b></div>
-    <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>id==='roads'?(back?back():ezZadToPath()):ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
+    <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].filter(([id])=>!(back && id==='roads')).map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>id==='roads'?(back?back():ezZadToPath()):ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
     {quote && <blockquote dir="rtl" lang="ar">{quote}<cite>{ezT('module.arbaeen')} · {ezZadT('hadithNo',{n:ezNum(36)})}</cite></blockquote>}
     <small>{ezwCount('hour',Math.floor(state.secs/3600))}</small></header>
     <div className="ez-zad-roadscroll" ref={viewport}><div className="ez-zad-landscape" style={{height,visibility:ready?undefined:'hidden'}} data-zad-ready={ready?'1':'0'} dir="ltr"><svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
