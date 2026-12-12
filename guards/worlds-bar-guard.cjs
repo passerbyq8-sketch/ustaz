@@ -172,6 +172,8 @@ const ZAD_SEAMS = [
   '<EzZadTop circle=', '? <EzZadLine />',
   // SIMPLE1 A (the Z walk): the chat shown again reads the field's focus again (a field hidden while focused gets no blur)
   "screen === 'chat' && composerFocused && document.activeElement",
+  // SIMPLE1 ADDENDUM-3 1: the field's placeholder fitted to one line (nothing measured with the switch off)
+  'useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD',
 ];
 function zadOutside(src, lit) {
   const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');

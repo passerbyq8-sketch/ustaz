@@ -1128,6 +1128,44 @@ function checkRoadStill(fontIn = top.get('ezZadQuoteFontIn'), ready = top.get('u
 // page's own layer stands over the frame: a top line with the back arrow and the surah's name, and a loading mark. It
 // steps away once that page's image has drawn (or the page is a list page); its back returns to the lesson; the paged
 // reader (the lab off) draws itself and gets no layer.
+// SIMPLE1 ADDENDUM-3: five faults of craft, drawing only. 1 the field's pill on the Zad line's edges, its placeholder on
+// one line (fitted once the field's ref exists; the controls drawn at 40 px under 340); 2 the focus ring the pill's own
+// border, 2 px, the pixel it adds taken from the padding beside it; 3 a tile's name breaks only at a space or a hyphen and
+// steps down, never under 11 px, the grid stepping from four columns to three, then two, where 11 px is too wide; 4 the
+// wide "today's page" button stands aside while the card's own row button is on screen; 5 the city's name shortens with
+// an ellipsis, the title and the round buttons keep their size.
+function checkAdd3(day = top.get('EzZadDay'), fitSize = top.get('ezZadFitSize'), names = top.get('ezZadFitNames'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), app = source) {
+  assert(css.includes('.ez-zad-line {margin-inline:calc(max(12px, (100% - var(--ezc-measure, 880px)) / 2) + 4px);}') && css.includes('.ezc-dock-inner {padding-inline:4px;}'), 'ADD3 1: the pill and the Zad line stand on one edge');
+  const decl = app.indexOf('const inputElRef = useRef(null);'), call = app.indexOf('useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD ? ezZadFitPlaceholder : null');
+  assert(decl > 0 && call > decl, 'ADD3 1: the placeholder is fitted, after the field\'s ref exists');
+  assert(css.includes('textarea::placeholder {font-size:var(--ezc-ph,17px);white-space:nowrap;}'), 'ADD3 1: the placeholder on one line');
+  assert(/@media \(max-width:340px\) \{[^@]*\{width:40px !important;height:40px !important;\}/.test(css), 'ADD3 1: the controls drawn at 40 px under 340');
+  assert(css.includes(':has(textarea:focus) > .ez-hit > div:first-child {border-block-width:2px;}') && css.includes('{border-inline-start-width:2px;padding-inline-start:5px;}') && css.includes('{border-inline-end-width:2px;padding-inline-end:5px;}'), 'ADD3 2: the ring is the pill\'s border, 2 px, nothing moves');
+  assert(css.includes('textarea:focus-visible {outline:none;box-shadow:none !important;}'), 'ADD3 2: the field draws no outline of its own');
+  assert(css.includes('.ezw-day .ez-zad-tiles button b {overflow-wrap:normal;word-break:normal;hyphens:manual;}') && !css.includes('.ez-zad-tiles button b {hyphens:auto;}'), 'ADD3 3: a name breaks only at a space or a hyphen');
+  assert(day.includes("aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>") && day.includes('useEzZadFit(tilesRef,ezZadFitNames,'), 'ADD3 3: the names are fitted');
+  const ctx = { Math, parseFloat, document: { createElement: () => ({ getContext: () => ({ font: '', measureText(t) { return { width: t.length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(this.font)[1]) * 0.6 }; } }) }) } };
+  vm.runInNewContext(top.get('ezZadTextWidth') + '\n' + fitSize + '\nthis.fit = ezZadFitSize;', ctx);
+  const cs = { fontSize: '15px', fontStyle: 'normal', fontWeight: '700', fontFamily: 'x' };
+  assert.equal(ctx.fit('abc', cs, 100, false), 0, 'ADD3 3: a name that fits keeps its size');
+  assert.equal(ctx.fit('ab cd-ef gh', cs, 30, false), 0, 'ADD3 3: only the longest word counts (spaces and hyphens break)');
+  const s = ctx.fit('abcdefghij', cs, 70, false);
+  assert(s >= 11 && s < 15 && 10 * s * 0.6 <= 69, 'ADD3 3: a word wider than its tile steps down until it fits');
+  assert.equal(ctx.fit('abcdefghijklmnopqrstuvwxyz', cs, 70, false), 11, 'ADD3 3: never under 11 px');
+  assert(names.includes('let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;') && names.includes("ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)"), 'ADD3 3: where 11 px is too wide the grid steps down a column');
+  assert(day.includes("rows.some(r=>r.id==='sahifa' && !r.complete)") && day.includes('z.active.some(a=>a.id===p.id)') && day.includes("{pageRow?null:<button type=\"button\" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button>}"), 'ADD3 4: the wide button stands aside while the row\'s own is on screen');
+  assert(day.includes('<EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button>') && css.includes('.ez-zad-day .ezw-loc > span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;') && css.includes('.ez-zad-day .ezw-daysky-acts {flex:none;}'), 'ADD3 5: the city on one line, the title and the buttons kept');
+}
+// SIMPLE1 ADDENDUM-4: the page's buttons (white ground, border, 12 px corners) are not the night road's: since the road is
+// card 1's page the page-button rule outweighed the lamp's own; both page-button rules stand aside inside the road. The
+// header's Path icon, which did what the arrow does, is drawn only where the road has no arrow.
+function checkAdd4(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), road = top.get('EzZadRoad')) {
+  const NOT = ':not(:where(.ez-zad-road *))';
+  assert(css.includes('html[data-ez-zad] .ez-zad-page button' + NOT + ' {font:700 15px/1.4') && css.includes('html[data-ez-zad] .ez-zad-page button' + NOT + ':disabled {'), 'ADD4: the page-button rules stand aside inside the road');
+  assert(!/\.ez-zad-page button(?!:not\(:where\(\.ez-zad-road \*\)\))[\s,{:]/.test(css), 'ADD4: no page-button rule reaches the road');
+  assert(/html\[data-ez-zad\] \.ez-zad-lamp \{[^}]*border:0;background:transparent;/.test(css), 'ADD4: the lamp draws no ground of its own');
+  assert(road.includes(".filter(([id])=>!(back && id==='roads')).map(") && road.includes('className="ez-zad-roadback" onClick={back}'), 'ADD4: the arrow stays, the header\'s Path icon leaves where the arrow is');
+}
 function checkSurahWait(code = top.get('EzwYhLesson')) {
   return withGuardDom(async () => {
     const page = { listeners: [], frame: null };
@@ -1441,7 +1479,7 @@ function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour 
 // header to the grid equals the gap from the grid to the card after it (the day page's flex gap against the body's flex
 // gap plus the grid's end margin, read from the stylesheets); the day body's lean fix stands.
 function checkMainGrid(day = top.get('EzZadDay'), zcss = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), wcss = fs.readFileSync(path.join(root, 'tools/ez110/css/70-worlds.css'), 'utf8')) {
-  assert(day.includes('<div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT(\'ez110.nav.menu\')}>'), 'P: the grid is the day body\'s first child, named by the page\'s name');
+  assert(day.includes('<div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT(\'ez110.nav.menu\')} ref={tilesRef}>'), 'P: the grid is the day body\'s first child, named by the page\'s name');
   assert(!/<h[1-6][ >]/.test(day) && !day.includes("ezZadT('sections')") && !day.includes("'ez110.sections'"), 'P: no heading over the grid (zad.sections is not drawn)');
   assert(day.includes("<b>{ezT('ez110.nav.menu')}</b>") && !day.includes("ezT('ezw.w.day')"), 'P: the page\'s title is live\'s name');
   const grid = day.indexOf('className="ez-zad-tiles"'), card = day.indexOf('ez-zad-timeline');
@@ -1928,6 +1966,25 @@ async function main() {
     await assert.rejects(() => checkSurahWait(change(code, /(<div className="ezw-yh-wait" data-ezw-wait="">[\s\S]*?)<button type="button" className="ezw-softbtn" onClick=\{ezikGoBack\}[^>]*><EzwIcon n="back" size=\{20\} \/><\/button>/, '$1')), { name: 'AssertionError' });
     await assert.rejects(() => checkSurahWait(change(code, /if \(reading != null && !MUSHAF_LAB_ON\) return <PagedMushaf startSurah=\{reading\} startPage=\{null\} onExit=\{ezikGoBack\} \/>;/, "if (reading != null && !MUSHAF_LAB_ON) return <div><PagedMushaf startSurah={reading} startPage={null} onExit={ezikGoBack} /><div data-ezw-wait=\"\" /></div>;")), { name: 'AssertionError' });
     await assert.rejects(() => checkSurahWait(change(code, /e\.origin === window\.location\.origin && /, '')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 ADDENDUM-3: the pill on the Zad line\'s edges, its placeholder whole, the ring the pill\'s, names unbroken, one door to today\'s page, the city on one line', () => checkAdd3());
+  await test('mutant killed: a size under 11, words broken anywhere, the wide button beside the row, the city wrapping, a 1 px ring, the line on its own edge, the placeholder unfitted, no column step', () => {
+    const day = top.get('EzZadDay'), fit = top.get('ezZadFitSize'), names = top.get('ezZadFitNames'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    assert.throws(() => checkAdd3(day, change(fit, /Math\.max\(11, /, 'Math.max(6, ')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, change(css, /hyphens:manual;\}/, 'hyphens:auto;}')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(change(day, / && !r\.complete\)/, ')')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(change(day, /<span>\{prayerCityName\(P\.loc\|\|readQiblaLoc\(\)\)\}<\/span>/, '{prayerCityName(P.loc||readQiblaLoc())}')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, change(css, /(:has\(textarea:focus\) > \.ez-hit > div:first-child \{)border-block-width:2px;/, '$1border-block-width:1px;')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, change(css, /\.ez-zad-line \{margin-inline:calc\(max\(12px, \(100% - var\(--ezc-measure, 880px\)\) \/ 2\) \+ 4px\);\}/, '.ez-zad-line {margin-inline:16px;}')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, css, change(source, /\n  useEzZadFit\(inputElRef, [^\n]*/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, change(names, /while \(n > 2 && [^;]*;/, ';')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 ADDENDUM-4: the night road\'s lamps on the sky (no page-button ground), three header buttons beside the arrow', () => checkAdd4());
+  await test('mutant killed: the page-button rule back on the road, its disabled rule back, the Path icon beside the arrow', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), road = top.get('EzZadRoad');
+    assert.throws(() => checkAdd4(change(css, /\.ez-zad-page button:not\(:where\(\.ez-zad-road \*\)\) \{font/, '.ez-zad-page button {font')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd4(change(css, /\.ez-zad-page button:not\(:where\(\.ez-zad-road \*\)\):disabled/, '.ez-zad-page button:disabled')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd4(css, change(road, /\.filter\(\(\[id\]\)=>!\(back && id==='roads'\)\)/, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

@@ -23763,8 +23763,68 @@ function EzZadSahifa({view}) {
 // the root for them) and without that button the menu was out of reach. For that reader alone the daily page's sky
 // carries the menu control, with no greeting and no second Dima card.
 function ezZadDayMenu() { try { return aiConsentStatus() === EZ_AI_CONSENT_DECLINED; } catch (e) { return false; } }
+// SIMPLE1 ADD3 1 and 3: a placeholder that must stay on one line, or a name that may break only at a space or a hyphen,
+// steps down from its own size (never under 11 px) until it fits the room it has, measured in the face it is drawn in.
+// Nothing else about it changes. ezZadFitSize returns the size to draw, or 0 when it fits as it is.
+function ezZadTextWidth(text, cs, size, whole) {
+  let c = ezZadTextWidth.c;
+  if (c === undefined) { const cv = document.createElement('canvas'); c = ezZadTextWidth.c = (cv && cv.getContext && cv.getContext('2d')) || null; }
+  if (!c || !c.measureText) return 0;
+  c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+  return Math.max(0, ...(whole ? [text] : text.split(/[\s\u2010-]+/)).map(t => c.measureText(t).width));
+}
+function ezZadFitSize(text, cs, room, whole) {
+  const base = parseFloat(cs.fontSize) || 0; if (!text || !base || !(room > 0)) return 0;
+  const w = ezZadTextWidth(text, cs, base, whole); if (w <= room - 1) return 0;
+  let size = Math.max(11, Math.floor(base * (room - 1) / w * 2) / 2);
+  while (size > 11 && ezZadTextWidth(text, cs, size, whole) > room - 1) size -= 0.5;
+  return size;
+}
+function ezZadFitPlaceholder(ta) {
+  if (!ta || !ta.isConnected) return;
+  const cs = getComputedStyle(ta), room = ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const size = ezZadFitSize(ta.getAttribute('placeholder') || '', cs, room, true), v = size ? size + 'px' : '';
+  if (ta.style.getPropertyValue('--ezc-ph') !== v) { if (v) ta.style.setProperty('--ezc-ph', v); else ta.style.removeProperty('--ezc-ph'); }
+}
+// the tiles' names: where one word cannot fit its tile even at 11 px (a long word of some languages on a narrow phone),
+// the grid steps down instead, from four columns to three, then two -- the same tiles in the same order, more rows
+function ezZadFitNames(root) {
+  if (!root || !root.isConnected) return;
+  const names = [...root.querySelectorAll('[data-zad-tile] > b')];
+  root.style.removeProperty('grid-template-columns'); for (const b of names) b.style.removeProperty('font-size');
+  if (!names.length) return;
+  const rs = getComputedStyle(root), cols = String(rs.gridTemplateColumns || '').split(' ').filter(Boolean).length || 4, gap = parseFloat(rs.columnGap) || 0;
+  const inner = root.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight), ts = getComputedStyle(names[0].parentElement);
+  const edge = parseFloat(ts.paddingLeft) + parseFloat(ts.paddingRight) + parseFloat(ts.borderLeftWidth) + parseFloat(ts.borderRightWidth);
+  const widest = Math.max(...names.map(b => ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)));
+  let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;
+  if (n !== cols) root.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))';
+  for (const b of names) {
+    const t = b.parentElement, tcs = getComputedStyle(t), room = t.clientWidth - parseFloat(tcs.paddingLeft) - parseFloat(tcs.paddingRight);
+    const size = ezZadFitSize(b.textContent || '', getComputedStyle(b), room, false);
+    if (size) b.style.fontSize = size + 'px';
+  }
+}
+// measured after every commit: again when the element is new or its words changed, again when its width changes (a
+// turned phone, a resized window), and once the faces are in
+function useEzZadFit(ref, fit, key) {
+  const st = useRef({ el: null, key: null, ro: null, width: -1 }).current;
+  const run = el => { try { if (el.isConnected) fit(el); } catch (e) {} };
+  React.useLayoutEffect(() => {
+    const el = fit ? ref.current : null;
+    if (el !== st.el) {
+      if (st.ro) st.ro.disconnect(); st.ro = null; st.el = el; st.key = null; st.width = -1;
+      if (el && typeof ResizeObserver === 'function') { st.ro = new ResizeObserver(([e]) => { const w = e.contentRect.width; if (Math.abs(w - st.width) >= 0.5) { st.width = w; run(el); } }); st.ro.observe(el); }
+      if (el && document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (st.el === el) run(el); });
+    }
+    const k = el ? (typeof key === 'function' ? key(el) : key) : null;
+    if (el && st.key !== k) { st.key = k; run(el); }
+  });
+  React.useEffect(() => () => { if (st.ro) st.ro.disconnect(); }, []);
+}
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
+  const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
   useEffect(()=>{const f=EZ_ZAD_DAY_FOCUS;if(!f || !m)return;EZ_ZAD_DAY_FOCUS='';requestAnimationFrame(()=>document.querySelector('[data-zad-period="'+f+'"]')?.scrollIntoView({block:'start'}));},[!!m]);
   const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
   const tiles=[
@@ -23775,10 +23835,13 @@ function EzZadDay({v}) {
     ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
   ];
+  // SIMPLE1 ADD3 4: the card's "today's page" row and the wide button under the card open the same page (today's); the
+  // wide button stands aside while the row's own button is on screen (the open period's row, the day not yet folded)
+  const pageRow=!!m && z.periods.some(p=>z.active.some(a=>a.id===p.id) && ezZadModel(z,p,m.data,m.record).rows.some(r=>r.id==='sahifa' && !r.complete));
   return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky is-'+P.period} style={ezwSkyBg(P.period)}>
-    <EzZadSky period={P.period}/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/>{prayerCityName(P.loc||readQiblaLoc())}</button><b>{ezT('ez110.nav.menu')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
+    <EzZadSky period={P.period}/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button><b>{ezT('ez110.nav.menu')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
     <button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></header>
-    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     {m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
       const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
@@ -23786,7 +23849,7 @@ function EzZadDay({v}) {
         <EzZadStar type={star}/><b>{ezZadPrayer(p.id)}</b><small>{open?ezZadT('openUntil',{prayer:ezZadPrayer(p.next)}):future?ezZadT('opens'):ezZadT(star==='empty'?'missed':'complete')}</small><bdi>{ezZadSectionClock(T,p.id)}</bdi></button>
         {selected && <EzZadRows m={model} preview={!open}/>}</div>;
     })}</section>:<EzZadLocation/>}
-    <button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button></div></div>;
+    {pageRow?null:<button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button>}</div></div>;
 }
 
 
@@ -29456,6 +29519,8 @@ function App() {
   // restores the Web Speech path untouched.
   const DICTATE_CLOUD = false; // OFF until the silent failure after the second tap is measured (call mode is unaffected)
   const inputElRef = useRef(null);
+  // SIMPLE1 ADD3 1: the field's placeholder stays on one line, whole: it steps down when the field is narrower than its words
+  useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD ? ezZadFitPlaceholder : null, ta => ta.getAttribute('placeholder'));
   // A widget starts an empty thread; focus waits until both gates allow the composer to mount.
   // This is ordinary DOM focus. Whether a shell WebView opens its keyboard is a device measure.
   useEffect(() => {
