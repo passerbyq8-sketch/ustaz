@@ -1168,6 +1168,19 @@ function checkAdd4(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad
   assert(/html\[data-ez-zad\] \.ez-zad-lamp \{[^}]*border:0;background:transparent;/.test(css), 'ADD4: the lamp draws no ground of its own');
   assert(road.includes(".filter(([id])=>!(back && id==='roads')).map(") && road.includes('className="ez-zad-roadback" onClick={back}'), 'ADD4: the arrow stays, the header\'s Path icon leaves where the arrow is');
 }
+// SIMPLE1 Z: the night road is card 1's page. A lesson, the map or the sort opened on it parks the road (not a lamp's
+// sheet); the lesson page is a layer over the home screen, so ezZadVisit (the layer-aware place) puts the park back; and an
+// app layer is opened with no history call between the tap and its entry (Chrome's back button skips such an entry).
+function checkParkRoad(park = top.get('ezZadParkChain'), visit = top.get('ezZadVisit'), native = top.get('ezZadNative')) {
+  const ctx = {}; vm.runInNewContext(park + '\nthis.park = ezZadParkChain;', ctx);
+  const ids = c => ctx.park(c.map(id => ({ id }))).map(p => p.id).join(',');
+  assert.equal(ids(['road', 'majlis']), 'road', 'Z: the road is parked without its lamp\'s sheet');
+  assert.equal(ids(['road']), 'road', 'Z: the road alone stays');
+  assert.equal(ids(['structured', 'matn']), 'structured,matn', 'Z: a text page\'s chain is parked whole, as before');
+  assert(native.includes('? { route, chain: ezZadParkChain(chain) } : null;'), 'Z: what is parked is ezZadParkChain\'s');
+  assert(/^function ezZadVisit\(screen\) \{\n  ezZadParkHost\(screen\);/.test(visit), 'Z: the layer-aware place puts the park back');
+  assert(native.includes("if (EZ_ZAD_PARKED && !EZIK_RESUME_APP_LAYERS[route]) { try { window.history.replaceState("), 'Z: no history call before an app layer\'s entry');
+}
 function checkSurahWait(code = top.get('EzwYhLesson')) {
   return withGuardDom(async () => {
     const page = { listeners: [], frame: null };
@@ -1989,6 +2002,13 @@ async function main() {
     assert.throws(() => checkAdd4(change(css, /\.ez-zad-page button:not\(:where\(\.ez-zad-road \*\)\) \{font/, '.ez-zad-page button {font')), { name: 'AssertionError' });
     assert.throws(() => checkAdd4(change(css, /\.ez-zad-page button:not\(:where\(\.ez-zad-road \*\)\):disabled/, '.ez-zad-page button:disabled')), { name: 'AssertionError' });
     assert.throws(() => checkAdd4(css, change(road, /\.filter\(\(\[id\]\)=>!\(back && id==='roads'\)\)/, '')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 Z: back from a lesson, the map or the sort opened on the night road lands on the road, by one entry each', () => checkParkRoad());
+  await test('mutant killed: the sheet parked with the road, the park never put back after a layer, the history call back before a layer', () => {
+    const park = top.get('ezZadParkChain'), visit = top.get('ezZadVisit'), native = top.get('ezZadNative');
+    assert.throws(() => checkParkRoad(change(park, /chain\.slice\(0, i \+ 1\)/, 'chain')), { name: 'AssertionError' });
+    assert.throws(() => checkParkRoad(park, change(visit, /\n  ezZadParkHost\(screen\);[^\n]*/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkParkRoad(park, visit, change(native, / && !EZIK_RESUME_APP_LAYERS\[route\]/, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;

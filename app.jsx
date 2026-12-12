@@ -23162,11 +23162,20 @@ function ezZadParkHost(s) {
   EZ_ZAD_PARKED = null;
   if (s === 'home' && EZW_WORLD === 'path') ezZadChainPut(p.chain, true);
 }
+// SIMPLE1 Z: the night road is card 1's page (D). What opens on it (a lesson, the map, the sort) parks the road itself: the
+// way back lands on the road, as it did when the road was the Path world's own page (PATHFILL6's table), not on a lamp's sheet
+function ezZadParkChain(chain) {
+  if (chain.some(p => p.id === 'matn')) return chain;
+  const i = chain.findIndex(p => p.id === 'road');
+  return i < 0 ? chain : chain.slice(0, i + 1);
+}
 function ezZadNative(route, detail = {}) {
   const chain = ezZadChain();
-  EZ_ZAD_PARKED = chain.some(p => p.id === 'matn' || p.id === 'road') && document.querySelector('[data-ezw-world]') ? { route, chain } : null;
-  // the entry the text page stands on is the Path world's for the way back, so the return takes no new entry
-  if (EZ_ZAD_PARKED) { try { window.history.replaceState({ ...window.history.state, screen: 'home' }, ''); } catch (e) {} }
+  EZ_ZAD_PARKED = chain.some(p => p.id === 'matn' || p.id === 'road') && document.querySelector('[data-ezw-world]') ? { route, chain: ezZadParkChain(chain) } : null;
+  // the entry the text page stands on is the Path world's for the way back, so the return takes no new entry. An app layer
+  // (the lesson page) opens over the home screen and leaves it as it is: no history call between the tap and its entry,
+  // which would let Chrome's back button skip the entry left as one added without a gesture (SIMPLE1 Z)
+  if (EZ_ZAD_PARKED && !EZIK_RESUME_APP_LAYERS[route]) { try { window.history.replaceState({ ...window.history.state, screen: 'home' }, ''); } catch (e) {} }
   EZ_ZAD_VIEW = null;
   EZ_ZAD_DOOR = { route, origin:document.querySelector('[data-ezw-world]')?'home':'chat', ...detail };
   if (EZ_ZAD_DOOR.origin === 'chat') ezZadBackArm(!!detail.group || ezZadLayerRoute(route));
@@ -23469,6 +23478,7 @@ function ezZadDoorValue(route,key) {
   return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR?.route===route ? EZ_ZAD_DOOR[key] : null;
 }
 function ezZadVisit(screen) {
+  ezZadParkHost(screen); // SIMPLE1 Z: a layer (the lesson page, over the home screen) never changes the host screen; its close puts the park back
   ezZadSection(screen);
   const d=EZ_ZAD_DOOR;
   if(!d) return;
