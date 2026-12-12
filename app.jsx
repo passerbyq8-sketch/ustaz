@@ -2927,6 +2927,64 @@ const EZ_I18N = {
     'chat.zadline.four': "أربعة أعمال قبل {prayer}",
     'chat.zadline.five': "خمسة أعمال قبل {prayer}",
     'chat.zadline.many': "{n} أعمال قبل {prayer}",
+    'path.home.card1.sub': "البداية الميسَّرة: ما لا يسع المسلم جهله",
+    'path.home.card2.sub': "العلوم الشرعية وما يساندها، على ثلاث سنوات",
+    'path.home.card3.sub': "انتقِ المتن الذي تريد، ادرسه واختبر نفسك",
+    'science.1': "علوم القرآن",
+    'science.2': "التفسير",
+    'science.3': "أصول التفسير",
+    'path.structured.year1.top': "السنة الأولى",
+    'path.structured.year1.name': "التحصيل",
+    'path.structured.year2.top': "السنة الثانية",
+    'path.structured.year2.name': "التأصيل",
+    'path.structured.year3.top': "السنة الثالثة",
+    'path.structured.year3.name': "التخصص",
+    'path.structured.year1.lead': "سنة التحصيل: المتون الصغرى في كل علم، بالترتيب.",
+    'path.structured.year2.lead': "سنة التأصيل: المتون الوسطى في كل علم، بالترتيب.",
+    'path.structured.year3.lead': "سنة التخصص: المتون الكبرى في كل علم، بالترتيب.",
+    'path.chip.sharh': "شرح",
+    'path.chip.test': "اختبار",
+    'path.chip.sharh.later': "شرح لاحقًا",
+    'path.chip.test.later': "اختبار لاحقًا",
+    'path.row.later.f': "تُضاف لاحقًا",
+    'path.row.later.named': "{title} · تُضاف لاحقًا",
+    'path.selective.lead': "انتقِ المتن الذي تريد، ادرسه واختبر نفسك.",
+    'path.selective.search': "ابحث عن متن",
+    'path.selective.search.none': "لا يوجد متن بهذا الاسم",
+    'path.text.chip.level.small': "المتن الأصغر",
+    'path.text.chip.level.middle': "المتن المتوسط",
+    'path.text.chip.level.large': "المتن الأكبر",
+    'path.text.chip.year1': "السنة الأولى",
+    'path.text.chip.year2': "السنة الثانية",
+    'path.text.chip.year3': "السنة الثالثة",
+    'path.text.step1.title': "اقرأ المتن",
+    'path.text.step1.sub': "نص المتن كاملًا",
+    'path.text.step1.sub.insharh': "المتن داخل شرحه المكتوب",
+    'path.text.step2.title': "استمع للشرح",
+    'path.text.step2.sub': "{scholar} · {lessons}",
+    'path.text.step3.title': "اختبر نفسك",
+    'path.text.written': "الشرح المكتوب: {title}",
+    'path.home.lead': "ثلاث طرق من بداية واحدة. ادخل أيّ قسم تشاء، ويضيء مصباحه حين تُتمّه.",
+    'path.home.start': "البداية",
+    'path.home.progress': "{done} من {total}",
+    'path.home.progress.aria': "أتممتَ {done} من {total}",
+    'path.item.done.aria': "أتممتَه",
+    'path.item.notdone.aria': "لم تُتمّه بعد",
+    'path.count.one': "متن واحد",
+    'path.count.two': "متنان",
+    'path.count.few': "{n} متون",
+    'path.count.many': "{n} متنًا",
+    'path.count.other': "{n} متنًا",
+    'path.count.one.later': "متن واحد لاحقًا",
+    'path.count.two.later': "متنان لاحقًا",
+    'path.count.few.later': "{n} متون لاحقًا",
+    'path.count.many.later': "{n} متون لاحقًا",
+    'path.count.other.later': "{n} متون لاحقًا",
+    'path.text.step3.sub.one': "سؤال واحد من نص المتن",
+    'path.text.step3.sub.two': "سؤالان من نص المتن",
+    'path.text.step3.sub.few': "{n} أسئلة من نص المتن",
+    'path.text.step3.sub.many': "{n} سؤالًا من نص المتن",
+    'path.text.step3.sub.other': "{n} سؤالًا من نص المتن",
     'zad.minutes.zero': "{n} دقيقة",
     'zad.minutes.one': "{n} دقيقة",
     'zad.minutes.two': "{n} دقيقة",
@@ -5277,6 +5335,64 @@ const EZ_I18N = {
     'chat.zadline.four': "Four deeds before {prayer}",
     'chat.zadline.five': "Five deeds before {prayer}",
     'chat.zadline.many': "{n} deeds before {prayer}",
+    'path.home.lead': "Three roads from one start. Enter any section you like; its lamp lights when you finish it.",
+    'path.home.start': "The start",
+    'path.home.progress': "{done} of {total}",
+    'path.home.progress.aria': "Finished {done} of {total}",
+    'path.item.done.aria': "Finished",
+    'path.item.notdone.aria': "Not finished yet",
+    'path.home.card1.sub': "The easy beginning: what no Muslim may be ignorant of",
+    'path.home.card2.sub': "The Sharia sciences and what supports them, over three years",
+    'path.home.card3.sub': "Choose the text you want, study it and test yourself",
+    'science.1': "Quranic sciences",
+    'science.2': "Tafsir",
+    'science.3': "Principles of tafsir",
+    'path.structured.year1.top': "First year",
+    'path.structured.year1.name': "Foundation",
+    'path.structured.year2.top': "Second year",
+    'path.structured.year2.name': "Consolidation",
+    'path.structured.year3.top': "Third year",
+    'path.structured.year3.name': "Specialisation",
+    'path.structured.year1.lead': "The year of foundation: the smaller texts of every science, in order.",
+    'path.structured.year2.lead': "The year of consolidation: the middle texts of every science, in order.",
+    'path.structured.year3.lead': "The year of specialisation: the larger texts of every science, in order.",
+    'path.chip.sharh': "Commentary",
+    'path.chip.test': "Test",
+    'path.chip.sharh.later': "Commentary later",
+    'path.chip.test.later': "Test later",
+    'path.row.later.f': "Added later",
+    'path.row.later.named': "{title} · added later",
+    'path.selective.lead': "Choose the text you want, study it and test yourself.",
+    'path.selective.search': "Search for a text",
+    'path.selective.search.none': "No text by this name",
+    'path.text.chip.level.small': "Smaller text",
+    'path.text.chip.level.middle': "Middle text",
+    'path.text.chip.level.large': "Larger text",
+    'path.text.chip.year1': "First year",
+    'path.text.chip.year2': "Second year",
+    'path.text.chip.year3': "Third year",
+    'path.text.step1.title': "Read the text",
+    'path.text.step1.sub': "The full text",
+    'path.text.step1.sub.insharh': "The text is inside its written commentary",
+    'path.text.step2.title': "Listen to the commentary",
+    'path.text.step2.sub': "{scholar} · {lessons}",
+    'path.text.step3.title': "Test yourself",
+    'path.text.written': "Written commentary: {title}",
+    'path.count.one': "1 text",
+    'path.count.two': "{n} texts",
+    'path.count.few': "{n} texts",
+    'path.count.many': "{n} texts",
+    'path.count.other': "{n} texts",
+    'path.count.one.later': "1 text, later",
+    'path.count.two.later': "{n} texts, later",
+    'path.count.few.later': "{n} texts, later",
+    'path.count.many.later': "{n} texts, later",
+    'path.count.other.later': "{n} texts, later",
+    'path.text.step3.sub.one': "One question from the text",
+    'path.text.step3.sub.two': "{n} questions from the text",
+    'path.text.step3.sub.few': "{n} questions from the text",
+    'path.text.step3.sub.many': "{n} questions from the text",
+    'path.text.step3.sub.other': "{n} questions from the text",
     'zad.minutes.zero': "{n} minutes",
     'zad.minutes.one': "{n} minute",
     'zad.minutes.two': "{n} minutes",
@@ -22971,7 +23087,27 @@ function ezZadSectionClock(times, id) { return prayerClockUi(times[id === 'frida
 function ezZadNotify() { window.dispatchEvent(new Event('ezik-zad-change')); }
 let EZ_ZAD_VIEW = null;
 let EZ_ZAD_DOOR = null;
-function ezZadShow(id, options = {}) { EZ_ZAD_VIEW = { id, ...options }; ezZadNotify(); }
+// SIMPLE1 H: the fork, the short test, the years screen and the map are gone. A page that still names one (a history
+// entry kept from an older build, an old link) lands on its new place: the fork and the short test on the Path's three
+// cards, the years on the structured track (the year its level belongs to), the map and the shelf on the selective track.
+function ezZadNewPage(page) {
+  if (!page || typeof page.id !== 'string') return page;
+  if (page.id === 'roads' || page.id === 'placement') return null;
+  if (page.id === 'method' && !page.map) return { id: 'structured', ...(EZ_PATH_YEAR[page.level] ? { year: EZ_PATH_YEAR[page.level] } : {}) };
+  if (page.id === 'method' || page.id === 'elective') return { id: 'selective' };
+  return page;
+}
+// SIMPLE1 D: the night road is card 1's page, the first page of its stack. A page opened over it (a lamp's sheet, the
+// wallet, a section door's sheet) is pushed on it, with its own entry, so every back lands one page up and the road's
+// own back returns to the three cards.
+function ezZadShow(id, options = {}) {
+  const page = ezZadNewPage({ id, ...options });
+  if (!page) { ezZadToPath(); return; }
+  if (EZ_ZAD_VIEW && ezZadChain()[0]?.id === 'road') { const { id: to, ...rest } = page; ezZadPush(to, rest); return; }
+  EZ_ZAD_VIEW = page; ezZadNotify();
+}
+// the Path's three cards: every Path page closes and the Path world stands
+function ezZadToPath() { ezZadClose(); ezwSetWorld('path'); if (!document.querySelector('[data-ezw-world]')) ez110Go('home'); }
 function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
 // PATHFILL4 C: THE PATH'S PAGES STACK. A page opened from another Path page (the map from the method page, a text page
 // from the map or the shelf, a text's reader, recordings or test from its text page) keeps the page it came from and
@@ -22979,6 +23115,9 @@ function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
 // and land one page up (ezZadUp, the layer's closer). The layer's first page still takes the host's entry.
 let EZ_ZAD_HELD = false;
 function ezZadPush(id, options = {}) {
+  const page = ezZadNewPage({ id, ...options });
+  if (!page) { ezZadToPath(); return; }
+  ({ id, ...options } = page);
   const from = EZ_ZAD_VIEW;
   if (from && !ezikHistPush({ layer: true, ...ezZadEntry(ezZadChain().concat({ id, ...options })) })) { ezZadShow(id, options); return; }
   EZ_ZAD_VIEW = { id, ...options, back: from || undefined }; ezZadNotify();
@@ -22987,6 +23126,7 @@ function ezZadUp() { const v = EZ_ZAD_VIEW; EZ_ZAD_VIEW = (v && v.back) || null;
 function ezZadChain() { const out = []; for (let v = EZ_ZAD_VIEW; v; v = v.back) { const { back, ...page } = v; out.unshift(page); } return out; }
 // A chain put back onto the entries it already owns (EZ_ZAD_HELD): the host takes no new entry for it.
 function ezZadChainPut(chain, held) {
+  chain = chain.map(ezZadNewPage).filter(Boolean);
   let v = null;
   for (const page of chain) v = { ...page, back: v || undefined };
   EZ_ZAD_HELD = !!held && !EZ_ZAD_VIEW && !!v; EZ_ZAD_VIEW = v; ezZadNotify();
@@ -23024,7 +23164,7 @@ function ezZadParkHost(s) {
 }
 function ezZadNative(route, detail = {}) {
   const chain = ezZadChain();
-  EZ_ZAD_PARKED = chain.some(p => p.id === 'matn') && document.querySelector('[data-ezw-world]') ? { route, chain } : null;
+  EZ_ZAD_PARKED = chain.some(p => p.id === 'matn' || p.id === 'road') && document.querySelector('[data-ezw-world]') ? { route, chain } : null;
   // the entry the text page stands on is the Path world's for the way back, so the return takes no new entry
   if (EZ_ZAD_PARKED) { try { window.history.replaceState({ ...window.history.state, screen: 'home' }, ''); } catch (e) {} }
   EZ_ZAD_VIEW = null;
@@ -23352,7 +23492,7 @@ function ezZadApprove(L) {
 }
 function ezZadReturn() { if (!ezikGoBack()) ezZadUp(); }
 function ezZadDetailsTitle(id) {return ezZadT(id);}
-function EzZadPage({id,title,titleLang,children,dark=false,sheet=false,close=ezZadReturn}) {
+function EzZadPage({id,title,titleLang,children,dark=false,sheet=false,close=ezZadReturn,head=true}) {
   const dialog=useRef(null);
   useEffect(()=>{
     const before=document.activeElement;
@@ -23369,7 +23509,7 @@ function EzZadPage({id,title,titleLang,children,dark=false,sheet=false,close=ezZ
     return ()=>{document.removeEventListener('keydown',key);if(before?.isConnected)before.focus({preventScroll:true});};
   },[id]);
   return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')+(sheet?' is-sheet':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} ref={dialog} data-zad-screen={id}>
-    <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button><h1 lang={titleLang} dir={titleLang?'rtl':undefined}>{title}</h1></header>{children}</section></div>,document.body);
+    {head && <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button><h1 lang={titleLang} dir={titleLang?'rtl':undefined}>{title}</h1></header>}{children}</section></div>,document.body);
 }
 function ezZadParts(raw) {
   const m=String(raw||'').match(/^\(\((.*?)\u060c \u0648\u064e(.*?)\u060c \u0648\u064e(.*?) \(([^)]+)\) (.*?)\)\)\.$/u);
@@ -23500,7 +23640,7 @@ function EzZadLesson({P,L,m,view}) {
     <button type="button" onClick={full}>{ezZadT('fullLesson')}</button>
     {approved && clip && <button type="button" onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('gift')}</button>}
     {next && <footer><b>{ezZadT('next',{title:next.title})}</b><small>{ezZadT('tomorrow')}</small></footer>}
-    <button type="button" onClick={()=>{ezZadClose();ez110Go('home');setTimeout(()=>ezwSetWorld('path'),0);}}>{ezZadT('continueRoad')}</button></EzZadPage>;
+    <button type="button" onClick={()=>{ezZadClose();ez110Go('home');setTimeout(()=>{ezwSetWorld('path');ezZadShow('road');},0);}}>{ezZadT('continueRoad')}</button></EzZadPage>;
 }
 function EzZadQuestion({m}) {
   const {last:L,quiz:q,data,day}=m;
@@ -23522,11 +23662,11 @@ function EzZadQuestion({m}) {
     <button type="button" onClick={()=>data.road?.lessons.includes(L)===false?ezZadNative('yahimmak',{n:L.n}):ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
 }
 function EzZadDetail({view}) {
-  const m=useZadAppointment(view.period),data=useZadSources(view.id==='matnExam'?['mutun','exams']:view.id==='recordedMatn'?['mutun','recordings']:['method','elective','matn','localMatn','matnExam','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','roads','placement','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
+  const m=useZadAppointment(view.period),data=useZadSources(view.id==='matnExam'?['mutun','exams']:view.id==='recordedMatn'?['mutun','recordings']:['structured','selective','matn','localMatn','matnExam','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
-  if(view.id==='roads' && data.lesson)return <EzZadFork P={ezZadRoad(data.lesson)}/>;
-  if(view.id==='placement' && data.lesson)return <EzZadPlacement P={ezZadRoad(data.lesson)} view={view}/>;
-  if(['method','elective'].includes(view.id) && data.mutun)return <EzZadStudy key={view.id+(view.map?'+map':'')} id={view.id} doc={data.mutun} map={!!view.map} level={view.level}/>;
+  if(view.id==='road')return <EzZadPage id="road" title={ezT('yahimmak.title')} dark head={false}><EzZadRoad v={view} back={ezZadReturn}/></EzZadPage>;
+  if(view.id==='structured')return <EzPathStructured doc={data.mutun} view={view}/>;
+  if(view.id==='selective')return <EzPathSelective doc={data.mutun} view={view}/>;
   if(view.id==='recordedMatn' && data.mutun){
     const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
     const series=data.recordings?.series?.[view.key];
@@ -23749,7 +23889,7 @@ function EzZadCertificate({P,matn,name}) {
     {!complete && !certificate?<p>{ezT('ezw.cert.empty')}</p>:<article className="ez-zad-certificate"><EzZadLamp lit/><h2>{ezZadT(matn?'certMatn':'cert')}</h2>
     <p>{ezZadT('attest')}</p>{certificate?<h2 dir="auto">{certificate.name}</h2>:<form onSubmit={e=>{e.preventDefault();issue();}}><label>{ezT('ezw.cert.askName')}<input dir="auto" value={nm} maxLength={80} onChange={e=>setName(e.target.value)}/></label><button disabled={!nm.trim()}>{ezT('ezw.cert.issue')}</button></form>}
     <p>{matn?matn.ar:ezZadPlural('certificate',P.lessons.length)}</p><h3 dir="rtl">{matn?matn.author:P.book.title}</h3>
-    {certificate && <><small>{certificate.date} · {ezNum(certificate.number)}</small><button onClick={()=>ezZadShow('roads')}>{ezZadT('rise')}</button>
+    {certificate && <><small>{certificate.date} · {ezNum(certificate.number)}</small><button onClick={ezZadToPath}>{ezZadT('rise')}</button>
       <button onClick={()=>ezikShareLinks({text:[ezZadT(matn?'certMatn':'cert'),matn?.ar||P.book.title,location.origin+'/'].join(' · ')},()=>{})}>{ezZadT('shareCert')}</button></>}</article>}
     {ezwPathRead().cert && <p dir="auto">{ezT('ezw.cert.title')} · {ezwPathRead().cert.name}</p>}</EzZadPage>;
 }
@@ -23761,112 +23901,43 @@ function EzZadPathDoors({view,P}) {
     <button data-zad-path-door="wallet" onClick={()=>ezZadShow('wallet',{name:view.name})}>{ezT('ezw.path.wallet')}</button>
     <button data-zad-path-door="wakt" onClick={()=>ezZadShow('wakt')}>{ezT('ezw.wakt.title')}</button></EzZadPage>;
 }
-function EzZadRoad({v}) {
+function EzZadRoad({v,back}) {
   useEzLang();useZadRefresh();useEzwPathClock(true);
   const data=useZadSources(['lesson','forty']),P=ezZadRoad(data.lesson), state=useEzwPath(), approved=yahimmakRead().done || [];
   const lessons=P?.lessons||[], stations=P?.stations||[], next=lessons.find(L=>!approved.includes(L.n)), completed=lessons.length && !next;
   const viewport=useRef(null), current=useRef(null), [lit,setLit]=useState(0);
-  useEffect(()=>{const el=current.current,root=viewport.current;if(el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length]);
+  useEffect(()=>{const root=viewport.current,el=(v.station && root?.querySelector('[data-zad-gate="'+v.station+'"]')) || current.current;if(el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length]);
   useEffect(()=>{let timer;const show=e=>{setLit(e.detail);clearTimeout(timer);timer=setTimeout(()=>setLit(0),2600);};window.addEventListener('ezik-zad-lit',show);return ()=>{clearTimeout(timer);window.removeEventListener('ezik-zad-lit',show);};},[]);
   const text=ezwArbaeenList(data.forty).find(h=>h.n===36)?.text,quote=ezZadQuote(text,/من سلك/.source,/إلى الجنة/.source);
   const entries=[];for(const station of stations){entries.push({station});for(const n of station.lessons){const L=lessons.find(x=>x.n===n);if(L)entries.push({L});}}
   const height=entries.length*86+180,xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
   const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
   const road=(end)=>Array.from({length:Math.max(1,end*12+1)},(_,i)=>{const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);}).join(' ');
-  return <div className="ez-zad-road" data-zad-road=""><header><div><h1>{ezT('ezw.w.path')}</h1><b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(count),total:ezNum(lessons.length)})}</b></div>
-    <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
+  return <div className="ez-zad-road" data-zad-road=""><header><div>{back && <button type="button" className="ez-zad-roadback" onClick={back} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>}<h1>{ezT('ezw.w.path')}</h1><b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(count),total:ezNum(lessons.length)})}</b></div>
+    <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>id==='roads'?(back?back():ezZadToPath()):ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
     {quote && <blockquote dir="rtl" lang="ar">{quote}<cite>{ezT('module.arbaeen')} · {ezZadT('hadithNo',{n:ezNum(36)})}</cite></blockquote>}
     <small>{ezwCount('hour',Math.floor(state.secs/3600))}</small></header>
     <div className="ez-zad-roadscroll" ref={viewport}><div className="ez-zad-landscape" style={{height}} dir="ltr"><svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
       <path d={road(entries.length)} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road(entries.length)} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
       {frontier>=0 && <path d={road(frontier)} fill="none" stroke="#cfab61" strokeWidth="30" strokeLinecap="round"/>}<path d={road(entries.length)} fill="none" stroke="#a2b1cc" strokeWidth="1.4" strokeDasharray="3 8"/></svg>
       {entries.map((item,i)=>{const {x,y}=xy(i),L=item.L;
-        if(!L){const entered=item.station.lessons.some(n=>approved.includes(n)||n===next?.n);return <div key={item.station.id} className={'ez-zad-gate'+(entered?' is-lit':'')} style={{insetInlineStart:(x/340*100)+'%',top:y}}><span dir="auto">{ezZadStation(item.station)}</span></div>;}
+        if(!L){const done=ezPathStationDone(item.station,approved);return <div key={item.station.id} data-zad-gate={item.station.id} data-lit={done?'1':'0'} className={'ez-zad-gate'+(done?' is-lit':'')} style={{insetInlineStart:(x/340*100)+'%',top:y}}><span dir="auto">{ezZadStation(item.station)}</span></div>;}
         const on=approved.includes(L.n),here=L.n===next?.n;
         return <button key={L.n} ref={here?current:null} data-zad-lamp={L.n} data-lit={on?'1':'0'} aria-label={L.title} className={'ez-zad-lamp'+(here?' is-next':'')+(lit===L.n?' is-new':'')} style={{insetInlineStart:((x+(L.n%2?43:-43))/340*100)+'%',top:y}} onClick={()=>on?ezZadNative('yahimmak',{n:L.n}):ezZadShow('majlis',{n:L.n,road:true})}><EzZadLamp lit={on} size={22}/><b>{ezNum(ezZadRoadNo(P,L.n))}</b>{here && <span dir="auto">{L.title}</span>}</button>;
       })}
       <button ref={completed?current:null} className="ez-zad-roadend" data-zad-path-door="certificate" onClick={()=>ezZadShow('wallet',{name:v.name})}>{ezZadT('cert')}</button>
     </div></div>{lit>0 && <div className="ez-zad-toast" role="status">{ezZadT('lit',{n:ezNum(count),total:ezNum(lessons.length)})}</div>}</div>;
 }
-function ezZadUnlocked(P) {
-  return !!ezZadRead().placement || !!P?.lessons.length && P.lessons.every(L=>(yahimmakRead().done||[]).includes(L.n));
-}
-function EzZadFork({P}) {
-  const done=yahimmakRead().done||[], open=ezZadUnlocked(P), fill=P.lessons.filter(L=>done.includes(L.n)).length/P.lessons.length;
-  const enter=id=>ezZadShow(open?id:'placement',{dest:id});
-  return <EzZadPage id="roads" title={ezZadT('map')} dark><div className="ez-zad-fork">
-    <div className="ez-zad-branches">{['method','elective'].map(id=><button key={id} data-zad-track={id} onClick={()=>enter(id)}><b>{ezNum(id==='method'?2:3)} · {ezZadT(id)}</b><small>{ezZadT(id+'Sub')}</small></button>)}</div>
-    <div className="ez-zad-forkbox"><svg className="ez-zad-forkart" viewBox="0 0 340 385" aria-hidden="true"><g fill="none" strokeWidth="24" strokeLinecap="round"><path d="M160 368 C220 290 125 232 166 177" stroke="#314775"/><path d="M160 368 C220 290 125 232 166 177" stroke="#dfbe75" pathLength="100" strokeDasharray={fill*100+' 101'}/><path d="M166 177 C137 145 65 135 63 40 M166 177 C210 132 271 137 278 40" stroke={open?'#daba74':'#324675'}/></g><path d="M160 368 C220 290 125 232 166 177 C137 145 65 135 63 40 M166 177 C210 132 271 137 278 40" fill="none" stroke="#d8d6c6" strokeWidth="2" strokeDasharray="4 9"/>{[65,278].map(x=><path key={x} fill="none" stroke="#e5bb68" strokeWidth="4" d={'M'+(x-20)+' 52v-27q0-11 20-20q20 9 20 20v27'}/>)}</svg>
-    <span className="ez-zad-junction">{ezZadT('riseShort')}</span></div>
-    <button className="ez-zad-trunk" data-zad-track="simple" onClick={()=>{ezZadClose();ez110Go('home');setTimeout(()=>ezwSetWorld('path'),0);}}><b>{ezNum(1)} · {ezT('yahimmak.title')}</b><small>{ezZadT('simple',{n:ezNum(P.lessons.length)})}</small><small>{ezZadT('simpleSub')}</small></button>
-    <b className="ez-zad-start">{ezZadT('startHere')}</b></div></EzZadPage>;
-}
-function EzZadPlacement({P,view}) {
-  const [start,begin]=useState(false),[index,next]=useState(0),[answers,set]=useState([]);
-  const questions=P.stations.map(st=>ezZadStatements(P.lessons.find(l=>l.n===st.lessons[0])?.quiz || [])[0]).filter(Boolean);
-  const q=questions[index],choice=answers[index],result=answers.filter((x,i)=>x===questions[i]?.answer).length,finished=index===questions.length;
-  const pass=Math.max(1,questions.length-1);
-  const advance=()=>{if(index+1===questions.length && result>=pass)ezZadWriteProfile(r=>{r.placement=true;});next(index+1);};
-  return <EzZadPage id="placement" sheet={!start} title={ezZadT('test')}>
-    {!start?<><p>{ezZadT('gate')}</p><button className="ez-zad-action" disabled={!questions.length || questions.length!==P.stations.length} onClick={()=>begin(true)}>{ezZadT('begin')}</button></>:finished?<><h2>{ezZadT('ratio',{n:ezNum(result),total:ezNum(questions.length)})}</h2>
-    {result>=pass?<button data-zad-placement-pass="" onClick={()=>ezZadShow(view.dest)}>{ezZadT(view.dest)}</button>:<button onClick={()=>{set([]);next(0);}}>{ezZadT('retry')}</button>}</>:<>
-    <small>{ezZadT('ratio',{n:ezNum(index+1),total:ezNum(questions.length)})}</small><div className="ez-zad-card"><h2 dir="rtl">{q.q}</h2></div>
-    {typeof choice!=='boolean'?<div className="ez-zad-options">{[true,false].map(v=><button data-zad-choice={String(v)} key={String(v)} onClick={()=>set(answers.concat(v))}>{ezZadT(String(v))}</button>)}</div>:<><h3>{ezZadT(choice===q.answer?'right':'wrong')}</h3><p dir="rtl">{choice===q.answer?q.fb_ok:q.fb_no}</p><button data-zad-advance="" onClick={advance}>{ezT('yahimmak.next')}</button></>}</>}
-  </EzZadPage>;
-}
-const EZ_ZAD_TEXT_STATES = {
-  matn:['●','textAvailable'], sharh_only:['◐','commentary'], later:['○','later'], undecided:['◇','choose']
-};
 function ezZadTextState(item,books) {
   if(item.state==='undecided')return 'undecided';
   if(item.state==='matn' && books[item.matn_book_id])return 'matn';
   return books[item.sharh_book_id]?'sharh_only':'later';
-}
-function EzZadTextState({state}) {
-  const [symbol,label]=EZ_ZAD_TEXT_STATES[state];
-  return <span className="ez-zad-state"><i aria-hidden="true">{symbol}</i>{ezZadT(label)}</span>;
-}
-function EzZadTextEntry({item,books,choose}) {
-  const state=ezZadTextState(item,books);
-  const content=<><b dir="rtl" lang="ar">{item.ar}</b><EzZadTextState state={state}/></>;
-  return state==='matn' || state==='sharh_only'
-    ? <button type="button" data-zad-text={item.t} data-state={state} data-zad-matn={item.t} onClick={()=>choose(item.t)}>{content}</button>
-    : <div data-zad-text={item.t} data-state={state}>{content}</div>;
 }
 // PATHFILL4 G: the author line of a shelf card and of a text page, in the lead's short form where the lead gave one
 // (path-authors-short.json, wording unchanged; PATHFILL5 J: path-authors-short-v2.json, the same three and T24's); the
 // reader's book information keeps the source's full form.
 const EZ_ZAD_AUTHOR_SHORT = {"T09": "عبد الغني المقدسي", "T11": "البيقوني", "T17": "ابن آجُرُّوم", "T24": "ابن بَلْبَان"};
 const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;
-// PATHFILL5 N: the three years of the structured road and the level of the texts map each one opens (the lead's
-// path-years-lines.json). The map shows one level when a year's block opened it; any other way in, all of them.
-const EZ_ZAD_YEARS = [{year:1,level:'small'},{year:2,level:'middle'},{year:3,level:'large'}];
-function ezZadMapRows(doc,shown) {
-  const levels=Object.keys(doc.levels||{}).filter(level=>shown==='all'||level===shown);
-  return doc.sciences.map(sc=>({sc,groups:levels.map(level=>({level,texts:sc.texts.filter(item=>item.level===level)})).filter(group=>group.texts.length>0)}))
-    .filter(row=>shown==='all'||row.groups.length>0);
-}
-function EzZadStudy({id,doc,map,level}) {
-  useZadSources(map || id==='elective' ? ['recordings','exams'] : []);
-  const texts=doc.sciences.flatMap(sc=>sc.texts), books=doc.books;
-  const shelf=texts.filter(item=>ezZadTextState(item,books)==='matn');
-  const written=texts.filter(item=>books[item.sharh_book_id]).length;
-  const choose=key=>ezZadPush('matn',{key});
-  const [shown,show]=useState(level && doc.levels?.[level] ? level : 'all');
-  return <EzZadPage id={id} title={ezZadT(map?'mutunMap':id)} dark>
-    {id==='elective'?<div className="ez-zad-shelf">{shelf.map(item=><button type="button" key={item.t} data-zad-matn={item.t} onClick={()=>choose(item.t)}>
-      <EzZadLamp lit size={18}/><b dir="rtl" lang="ar">{item.ar}</b><small dir="rtl" lang="ar">{ezZadAuthor(item,books[item.matn_book_id])}</small>
-    </button>)}<div>{ezZadT('growing')}</div></div>:!map?<><div className="ez-zad-years">{EZ_ZAD_YEARS.map(({year:y,level:to})=><div key={y}><span aria-hidden="true" style={{flexGrow:6-2*y}}/>
-        <button type="button" style={{flexGrow:2*y+1}} data-zad-year={y} onClick={()=>ezZadPush(id,{map:true,level:to})}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong><small>{ezZadT('yearLine'+y)}</small></button></div>)}</div>
-      <p>{ezZadT('study1')}</p><p>{ezZadT('study2')}</p><button type="button" onClick={()=>ezZadPush(id,{map:true})} data-zad-mutun-map="">{ezZadT('mutunMap')}</button></>:<>
-      <div className="ez-zad-chips ez-zad-levels">{['all',...Object.keys(doc.levels||{})].map(k=><button type="button" key={k} aria-pressed={shown===k} data-zad-level={k} onClick={()=>show(k)}>{k==='all'?ezT('yahimmak.map.all'):ezZadT('level.'+k)}</button>)}</div>
-      <div className="ez-zad-legend">{Object.keys(EZ_ZAD_TEXT_STATES).filter(state=>texts.some(item=>ezZadTextState(item,books)===state)).map(state=><EzZadTextState key={state} state={state}/>)}</div>
-      <div className="ez-zad-textmap">{ezZadMapRows(doc,shown).map(({sc,groups})=><section key={sc.key} data-zad-science={sc.key}><h2>{ezZadT('science.'+sc.key)}</h2>
-        {groups.map(({level,texts:group})=><div key={level} className="ez-zad-textlevel"><h3>{ezZadT('level.'+level)}</h3>
-            {group.map(item=><EzZadTextEntry key={item.t} item={item} books={books} choose={choose}/>)}</div>)}</section>)}</div>
-      <p data-zad-map-counts="">{ezZadT('mapCounts',{n:ezNum(shelf.length),w:ezNum(written)})}</p><small>{ezZadT('proposal')}</small></>}
-  </EzZadPage>;
-}
 function ezZadSaveRecording(t,n,time,heard=false) {
   if(!Number.isFinite(time) || time<0)return;
   ezZadWriteProfile(profile=>{
@@ -23986,9 +24057,6 @@ function ezZadMatnMark(id,kind,n) {
   ezZadWriteProfile(r=>{const shelf=r.matn || (r.matn={}),m=shelf[id] || (shelf[id]={});
     if(kind==='audio'){const heard=m.heard || (m.heard={});heard[n]=true;} else if(kind==='exam')m.exam=true;});
 }
-function ezZadBookPosition(id){
-  try{return id && JSON.parse(localStorage.getItem('ezlib_pos_v1')||'{}')?.[id];}catch(e){return null;}
-}
 // PATHFILL3 A: a step is lit, waiting for the data that decides it (loading), failed to get that data (retry),
 // or later -- the last only once its data has arrived and holds nothing for this text.
 function ezZadStepState(step,source,failed) {
@@ -23997,42 +24065,207 @@ function ezZadStepState(step,source,failed) {
   if(wait.some(k=>!source[k]))return wait.some(k=>failed[k])?'retry':'loading';
   return 'later';
 }
+// SIMPLE1 G: THE TEXT PAGE -- the title, the author, three chips (science, level, year), three steps (read, listen, test)
+// and one link to the written commentary when the app has one. Every step opens what the old page's step opened; a step
+// the app does not have keeps its card with "added later" and no button. A text the app holds only inside its written
+// commentary is read there. The old page's position line, the forty's progress and the last score are on the pages
+// those buttons open (the report's Part C table).
 function EzZadMatn({doc,view}) {
-  const item=doc.sciences.flatMap(sc=>sc.texts).find(x=>x.t===view.key);
-  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh','exams']:['recordings','exams']);
+  const item=doc.sciences.flatMap(sc=>sc.texts.map(t=>({...t,sci:sc.key}))).find(x=>x.t===view.key);
+  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh','exams']:['recordings','exams']);useZadRefresh();
   if(!item)return null;
   const matn=doc.books[item.matn_book_id],written=doc.books[item.sharh_book_id];
   const series=source.recordings?.series?.[item.t];
-  const recording=series?.lessons.length?series.scholar:forty && Object.values(source.sharh?.items || {}).some(entry=>entry.audio?.url) && source.sharh.audio_credit;
-  const exam=source.exams?.sets?.[item.t], lastScore=exam && ezZadRead().matn?.[item.t]?.lastScore;
-  const hadiths=forty?ezwArbaeenList(source.forty):[];
+  const fortyAudio=forty?Object.values(source.sharh?.items || {}).filter(entry=>entry.audio?.url):[];
+  const recording=series?.lessons.length?{scholar:series.scholar,n:series.lessons.length}:fortyAudio.length?{scholar:source.sharh.audio_credit,n:fortyAudio.length}:null;
+  const begun=!!(series && ezZadRead().matn?.[item.t]?.recording);
+  const exam=source.exams?.sets?.[item.t], asked=exam?Math.min(10,exam.questions.length):0;
   const openBook=(id,seq)=>{
     ezwNoteWorldBack('path');ez110NoteReturn('home');
     location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
   };
+  const sc=EZ_PATH_SCIENCES.find(x=>x.keys.includes(item.sci)), year=EZ_PATH_YEAR[item.level];
   const steps=[
-    {key:'matn',active:!!matn,open:()=>matn.asset?ezZadPush('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.open_seq || item.heading_seq)},
-    {key:'writtenStep',active:!!written,open:()=>openBook(item.sharh_book_id)},
-    {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],open:()=>series?.lessons.length?ezZadPush('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
-    {key:'exam',active:!!exam,wait:['exams'],open:()=>ezZadPush('matnExam',{key:item.t})}
+    {key:'matn',n:1,active:!!(matn || written),sub:matn?ezT('path.text.step1.sub'):ezT('path.text.step1.sub.insharh'),btn:ezZadT('read'),
+      open:()=>matn?(matn.asset?ezZadPush('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.open_seq || item.heading_seq)):openBook(item.sharh_book_id,item.heading_seq)},
+    {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],n:2,sub:recording?ezT('path.text.step2.sub',{scholar:recording.scholar?.text || recording.scholar,lessons:ez110PluralCount('lesson',recording.n)}):'',btn:begun?ezT('yahimmak.resume'):ezZadT('listen'),
+      open:()=>series?.lessons.length?ezZadPush('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
+    {key:'exam',active:!!exam,wait:['exams'],n:3,sub:asked?ezPathPlural('path.text.step3.sub',asked):'',btn:ezZadT('begin'),open:()=>ezZadPush('matnExam',{key:item.t})},
   ];
   const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);
   const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};
-  const pos=ezZadBookPosition(item.matn_book_id);
-  return <EzZadPage id="matn" title={item.ar} titleLang="ar" sheet>
-    {matn && <small dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</small>}
-    {steps.map(step=><div key={step.key} className="ez-zad-card" data-zad-step-card={step.key} data-zad-step-state={stepState(step)}>
-      <h2>{ezZadT(step.key)}</h2>
-      {step.key==='writtenStep' && written && <div dir="rtl" lang="ar"><strong>{written.title}</strong><small>{written.author}</small></div>}
-      {step.key==='audioStep' && recording && <small dir="rtl" lang="ar">{recording.text || recording}</small>}
-      {step.key==='exam' && lastScore && <small>{ezT('yahimmak.result')} · {ezZadT('ratio',{n:ezNum(lastScore.correct),total:ezNum(lastScore.total)})}</small>}
-      {step.active?<button type="button" data-zad-step={step.key} onClick={step.open}>{ezZadT(step.key==='audioStep'?'listen':step.key==='exam'?'begin':'read')}</button>
-        :stepState(step)==='loading'?<small role="status">{ezT('common.loading')}</small>
-        :stepState(step)==='retry'?<button type="button" data-zad-step-retry={step.key} onClick={retry}>{ezT('common.retry')}</button>
-        :<small>{ezZadT('later')}</small>}
-    </div>)}
-    {pos?.where && <p dir="auto">{ezT('ezw.lib.stoppedAt',{where:pos.where})}</p>}
-    {forty && hadiths.length>0 && <p>{ezZadT('ratio',{n:ezNum(hadiths.filter(h=>ezwPathRead().done['a:'+h.n]).length),total:ezNum(hadiths.length)})}</p>}
+  return <EzZadPage id="matn" title={item.ar} titleLang="ar">
+    {ezZadAuthor(item,matn) && <p className="ez-path-author" dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</p>}
+    <div className="ez-path-chips"><i>{item.sci==='mustalah'?ezZadT('science.mustalah'):ezPathSciName(sc)}</i><i>{ezT('path.text.chip.level.'+item.level)}</i><i>{ezT('path.text.chip.year'+year)}</i>{(()=>{const done=ezPathTextDone(item,source);return <i className={'ez-path-state'+(done?' is-lit':'')} data-lit={done?'1':'0'}><EzPathLamp lit={done}/>{ezT(done?'path.item.done.aria':'path.item.notdone.aria')}</i>;})()}</div>
+    {steps.map(step=>{const st=stepState(step);return <div key={step.key} className="ez-path-step" data-zad-step-card={step.key} data-zad-step-state={st}>
+      <span className="ez-path-n is-big">{ezNum(step.n)}</span>
+      <div className="ez-path-stept"><h2>{ezT('path.text.step'+step.n+'.title')}</h2>
+        <small dir="auto" role={st==='loading'?'status':undefined}>{step.active?step.sub:st==='loading'?ezT('common.loading'):st==='later'?ezZadT('later'):''}</small></div>
+      {step.active?<button type="button" className={step.n===1?'is-filled':''} data-zad-step={step.key} onClick={step.open}>{step.btn}</button>
+        :st==='retry'?<button type="button" data-zad-step-retry={step.key} onClick={retry}>{ezT('common.retry')}</button>:null}
+    </div>;})}
+    {written && <button type="button" className="ez-path-written" data-zad-step="writtenStep" data-zad-written={item.sharh_book_id} onClick={()=>openBook(item.sharh_book_id)}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg>
+      <span dir="auto">{ezT('path.text.written',{title:written.title})}</span></button>}
+  </EzZadPage>;
+}
+// SIMPLE1 D-F (the owner's decision of 12 Dec 2026, the sheikh's order of nine sciences, ref3/path-sciences-order.json):
+// each app science key under exactly one of nine, numbered 1 to 9 everywhere; a text's year is its level's.
+const EZ_PATH_SCIENCES = [{"n": 1, "keys": [], "g": "f"}, {"n": 2, "keys": [], "g": "m"}, {"n": 3, "keys": ["tafsir"], "g": "m"}, {"n": 4, "keys": ["hadith", "mustalah"], "g": "m"}, {"n": 5, "keys": ["fiqh"], "g": "m"}, {"n": 6, "keys": ["aqidah"], "g": "f"}, {"n": 7, "keys": ["qawaid"], "g": "f"}, {"n": 8, "keys": ["usul_fiqh"], "g": "m"}, {"n": 9, "keys": ["arabic"], "g": "f"}];
+const EZ_PATH_YEAR = {"small": 1, "middle": 2, "large": 3};
+const EZ_PATH_LEVELS = ['small', 'middle', 'large'];
+const EZ_PATH_FORMS = ['one', 'two', 'few', 'many', 'other'];
+// rows 4 to 9 carry the app's own science names (the copy deck's are the same words); 1 to 3 are the deck's
+function ezPathSciName(sc) { return sc.n >= 4 ? ezZadT('science.' + sc.keys[0]) : ezT('science.' + sc.n); }
+function ezPathTexts(doc, sc) { return sc.keys.flatMap(k => (doc?.sciences.find(x => x.key === k)?.texts || []).map(t => ({ ...t, sci: k }))); }
+function ezPathPlural(base, n, suffix = '') {
+  let form = 'other';
+  try { form = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(n); } catch (e) {}
+  // every language holds the five forms (a form its language does not use repeats its "other")
+  return ezT(base + '.' + (EZ_PATH_FORMS.includes(form) ? form : 'other') + suffix, { n: ezNum(n) });
+}
+// Arabic compared without its marks, the alef and ya forms folded; Latin without case
+function ezPathFold(v) { return String(v || '').normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627').replace(/[\u0649\u0626]/g, '\u064A').toLowerCase().trim(); }
+function ezPathHas(item, src) {
+  return { rec: !!src.recordings?.series?.[item.t]?.lessons?.length || (item.app_section === 'arbaeen' && Object.values(src.sharh?.items || {}).some(e => e.audio?.url)),
+    test: !!src.exams?.sets?.[item.t] };
+}
+const EZ_PATH_SRC = ['recordings', 'exams', 'sharh'];
+function ezPathReady(src) { return EZ_PATH_SRC.every(k => !!src[k]); }
+// a page keeps its own scroll in its view, so the back from a text page lands where the reader was
+function ezPathKeepScroll() { const o = document.querySelector('.ez-zad-overlay'); if (EZ_ZAD_VIEW && o) EZ_ZAD_VIEW.scroll = o.scrollTop; }
+function useEzPathScroll(view, ready) {
+  React.useLayoutEffect(() => { const o = document.querySelector('.ez-zad-overlay'); if (o && ready && view?.scroll) o.scrollTop = view.scroll; }, [ready]);
+}
+function EzPathRow({ item, doc, src, chips, level }) {
+  const state = ezZadTextState(item, doc.books), lit = ezPathTextDone(item, src);
+  if (state === 'later' || state === 'undecided') return <div className="ez-path-row is-later" data-path-text={item.t} data-state={state}><span dir="auto">{ezT('path.row.later.named', { title: item.ar })}</span></div>;
+  const has = chips ? ezPathHas(item, src) : null;
+  return <button type="button" className={'ez-path-row' + (lit ? ' is-done' : '')} data-path-text={item.t} data-state={state} data-lit={lit ? '1' : '0'} aria-label={ezPathDoneLabel(item.ar, lit)} onClick={() => { ezPathKeepScroll(); ezZadPush('matn', { key: item.t }); }}>
+    <EzPathLamp lit={lit} /><span className="ez-path-rowt"><b dir="rtl" lang="ar">{item.ar}</b>{item.sci === 'mustalah' && <small>{ezZadT('science.mustalah')}</small>}</span>
+    {has && <span className="ez-path-chips is-row"><i className={has.rec ? 'is-on' : ''} data-chip="sharh">{ezT(has.rec ? 'path.chip.sharh' : 'path.chip.sharh.later')}</i><i className={has.test ? 'is-on' : ''} data-chip="test">{ezT(has.test ? 'path.chip.test' : 'path.chip.test.later')}</i></span>}
+    {level && <i className="ez-path-level">{ezZadT('level.' + item.level)}</i>}
+  </button>;
+}
+function EzPathNum({ n }) { return <span className="ez-path-n" aria-hidden="true">{ezNum(n)}</span>; }
+// SIMPLE1 R (ADDENDUM-1, made exact by ADDENDUM-2): what "finished" is, from the app's own stored marks. A text with a test:
+// the test decides -- the app's own marker (exam:true, written once by a finished attempt at the pass mark and never
+// cleared), or a stored score at the mark (80 percent: the smallest whole number of right answers that is at least four
+// fifths of the questions). A text with no test: every recorded lesson heard (the app's own 90 percent rule, heard[n]).
+// A text with neither cannot be finished yet. A station: each of its lessons approved. A science: at least one text
+// that can be finished, and every such text finished. Opening or starting lights nothing.
+function ezPathPassed(sc) { return !!sc && sc.total > 0 && sc.correct * 5 >= sc.total * 4; }
+function ezPathFinishable(item, src) { return !!src.exams?.sets?.[item.t] || (src.recordings?.series?.[item.t]?.lessons?.length || 0) > 0; }
+function ezPathTextDone(item, src, rec) {
+  if (!src.exams) return false;
+  const m = (rec || ezZadRead()).matn?.[item.t] || {};
+  if (src.exams.sets?.[item.t]) return m.exam === true || ezPathPassed(m.lastScore);
+  if (!src.recordings) return false;
+  const lessons = src.recordings.series?.[item.t]?.lessons || [];
+  return lessons.length > 0 && lessons.every(L => !!m.heard?.[L.n]);
+}
+function ezPathSciDone(sc, doc, src, rec) { const can = ezPathTexts(doc, sc).filter(t => ezPathFinishable(t, src)); return can.length > 0 && can.every(t => ezPathTextDone(t, src, rec)); }
+function ezPathStationDone(st, approved) { return st.lessons.length > 0 && st.lessons.every(n => approved.includes(n)); }
+// ADDENDUM-2: a stored score already at the mark counts from the first load after this build -- its marker is set then,
+// once (the reader's own device; nothing is sent)
+function ezZadExamCatchUp() {
+  const shelf = ezZadRead().matn || {};
+  for (const [t, m] of Object.entries(shelf)) if (m && typeof m === 'object' && m.exam !== true && ezPathPassed(m.lastScore)) ezZadMatnMark(t, 'exam');
+}
+if (EZ_WORLDS && EZ_ZAD) { try { ezZadExamCatchUp(); } catch (e) {} }
+// one look for finished (the gold lamp in its soft ring) and one for not (a hollow ring); no third
+function EzPathLamp({ lit }) { return <span className={'ez-path-lamp' + (lit ? ' is-lit' : '')} aria-hidden="true" />; }
+function ezPathDoneLabel(name, lit) { return name + ezT('yahimmak.sep') + ezT(lit ? 'path.item.done.aria' : 'path.item.notdone.aria'); }
+// D (ADDENDUM-1): THE PATH'S FIRST PAGE -- the title, one lead line, the start point and one line that branches into the
+// three roads' cards. Every head and chip opens from the first day; a chip lights only when its section is finished.
+// The cards are drawn once their data is in, with their counts and lamps from the stored progress (Part J).
+const EZ_PATH_HOME_SRC = ['lesson', 'mutun', 'recordings', 'exams'];
+let EZ_PATH_YEAR_KEPT = 1;
+function EzZadPathHome({ v }) {
+  useEzLang(); useZadRefresh();
+  const src = useZadSources(EZ_PATH_HOME_SRC), P = src.lesson ? ezZadRoad(src.lesson) : null, doc = src.mutun;
+  const ready = !!(P && doc && src.recordings && src.exams), rec = ezZadRead(), approved = yahimmakRead().done || [];
+  const open = (id, o = {}) => ezZadShow(id, { name: v.name, ...o });
+  const cards = !ready ? [] : (() => {
+    const texts = EZ_PATH_SCIENCES.flatMap(sc => ezPathTexts(doc, sc));
+    const stations = P.stations.map(st => ({ key: st.id, name: ezZadStation(st), lit: ezPathStationDone(st, approved), open: () => open('road', { station: st.id }) }));
+    const sciences = EZ_PATH_SCIENCES.map(sc => ({ key: sc.n, name: ezPathSciName(sc), lit: ezPathSciDone(sc, doc, src, rec), open: () => open('structured', { science: sc.n, year: EZ_PATH_YEAR_KEPT }) }));
+    return [
+      { n: 1, id: 'road', title: ezT('yahimmak.title'), sub: ezT('path.home.card1.sub'), chips: stations, done: stations.filter(c => c.lit).length, total: stations.length, open: () => open('road') },
+      { n: 2, id: 'structured', title: ezZadT('method'), sub: ezT('path.home.card2.sub'), chips: sciences, done: sciences.filter(c => c.lit).length, total: sciences.length, open: () => open('structured', { year: EZ_PATH_YEAR_KEPT }) },
+      { n: 3, id: 'selective', title: ezZadT('elective'), sub: ezT('path.home.card3.sub'), search: true, done: texts.filter(t => ezPathTextDone(t, src, rec)).length, total: texts.length, open: () => open('selective') },
+    ];
+  })();
+  return <div className="ez-path-home" data-zad-path-home="">
+    <header className="ez-path-head"><button type="button" className="ez-path-menu" onClick={v.onOpenMenu} aria-label={ezT('navigation.openMenu')}>
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>{ezT('ezw.w.path')}</h1></header>
+    <div className="ez-path-body"><p className="ez-path-lead">{ezT('path.home.lead')}</p>
+      {!ready ? <p className="ez-path-wait" role="status">{ezT('common.loading')}</p> : <div className="ez-path-tree">
+        <div className="ez-path-start"><span className="ez-path-track" aria-hidden="true"><i /></span><b>{ezT('path.home.start')}</b></div>
+        {cards.map((c, i) => <div key={c.id} className={'ez-path-branch' + (i === cards.length - 1 ? ' is-last' : '')}>
+          <span className="ez-path-track" aria-hidden="true" />
+          <section className="ez-path-card" data-zad-path-card={c.id}>
+            <button type="button" className="ez-path-cardhead" data-zad-path-head={c.id} onClick={c.open}>
+              <span className="ez-path-n is-big" aria-hidden="true">{ezNum(c.n)}</span>
+              <span className="ez-path-cardt"><b>{c.title}</b><small>{c.sub}</small></span>
+              <span className="ez-path-count"><span aria-hidden="true">{ezT('path.home.progress', { done: ezNum(c.done), total: ezNum(c.total) })}</span>
+                <span className="ez-path-sr">{ezT('path.home.progress.aria', { done: ezNum(c.done), total: ezNum(c.total) })}</span>{EZ_S1_FWD}</span>
+            </button>
+            {c.chips && <div className="ez-path-lamps">{c.chips.map(ch => <button key={ch.key} type="button" className={'ez-path-chip' + (ch.lit ? ' is-lit' : '')}
+              data-path-chip={c.id + ':' + ch.key} data-lit={ch.lit ? '1' : '0'} aria-label={ezPathDoneLabel(ch.name, ch.lit)} onClick={ch.open}><EzPathLamp lit={ch.lit} /><span>{ch.name}</span></button>)}</div>}
+            {c.search && <button type="button" className="ez-path-searchbtn" data-path-search="" onClick={() => open('selective', { search: true })}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <span>{ezT('path.selective.search')}</span></button>}
+          </section></div>)}
+      </div>}
+    </div>
+  </div>;
+}
+// E: the structured track -- three years, the nine sciences, each year's texts in the app data's order
+function EzPathStructured({ doc, view }) {
+  useEzLang(); const src = useZadSources(EZ_PATH_SRC);
+  const [year, setYear] = useState(view.year || EZ_PATH_YEAR_KEPT);
+  const pick = y => { EZ_PATH_YEAR_KEPT = y; if (EZ_ZAD_VIEW) { EZ_ZAD_VIEW.year = y; EZ_ZAD_VIEW.scroll = 0; } setYear(y); };
+  const ready = !!doc && ezPathReady(src);
+  useEzPathScroll(view, ready);
+  // a science's chip on the first page opens this page with that science in view (not on a way back: its scroll stands)
+  React.useLayoutEffect(() => { if (!ready || !view.science || view.scroll) return; document.querySelector('.ez-zad-page[data-zad-screen=structured] [data-path-science="' + view.science + '"]')?.scrollIntoView({ block: 'start' }); }, [ready]);
+  return <EzZadPage id="structured" title={ezZadT('method')}>
+    <div className="ez-path-tabs" role="tablist">{[1, 2, 3].map(y => <button key={y} type="button" role="tab" aria-selected={y === year} data-path-year={y} onClick={() => pick(y)}>
+      <small>{ezT('path.structured.year' + y + '.top')}</small><b>{ezT('path.structured.year' + y + '.name')}</b></button>)}</div>
+    <p className="ez-path-lead">{ezT('path.structured.year' + year + '.lead')}</p>
+    {!ready ? <p className="ez-path-wait" role="status">{ezT('common.loading')}</p> : EZ_PATH_SCIENCES.map(sc => {
+      const texts = ezPathTexts(doc, sc).filter(t => EZ_PATH_YEAR[t.level] === year);
+      return <section key={sc.n} className="ez-path-sec" data-path-science={sc.n}><h2><EzPathNum n={sc.n} />{ezPathSciName(sc)}</h2>
+        {texts.length ? texts.map(t => <EzPathRow key={t.t} item={t} doc={doc} src={src} chips />) : <div className="ez-path-row is-later" data-state="none">{sc.g === 'f' ? ezT('path.row.later.f') : ezZadT('later')}</div>}</section>;
+    })}
+  </EzZadPage>;
+}
+// F: the selective track -- the nine sciences as rows that open in place, and a search over every title
+function EzPathSelective({ doc, view }) {
+  useEzLang(); const src = useZadSources(EZ_PATH_SRC);
+  const [open, setOpen] = useState(view.open || 0), [q, setQ] = useState(view.q || ''), field = useRef(null);
+  useEffect(() => { if (view.search && !view.q) field.current?.focus(); }, []);
+  const toggle = n => { const to = open === n ? 0 : n; if (EZ_ZAD_VIEW) EZ_ZAD_VIEW.open = to; setOpen(to); };
+  const find = v => { if (EZ_ZAD_VIEW) EZ_ZAD_VIEW.q = v; setQ(v); };
+  const ready = !!doc;
+  useEzPathScroll(view, ready);
+  const sorted = texts => EZ_PATH_LEVELS.flatMap(l => texts.filter(t => t.level === l));
+  const want = ezPathFold(q), hits = want && ready ? EZ_PATH_SCIENCES.flatMap(sc => sorted(ezPathTexts(doc, sc))).filter(t => ezPathFold(t.ar).includes(want)) : null;
+  return <EzZadPage id="selective" title={ezZadT('elective')}>
+    <p className="ez-path-lead">{ezT('path.selective.lead')}</p>
+    <label className="ez-path-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input ref={field} type="search" dir="auto" value={q} placeholder={ezT('path.selective.search')} aria-label={ezT('path.selective.search')} onChange={e => find(e.target.value)} /></label>
+    {!ready ? <p className="ez-path-wait" role="status">{ezT('common.loading')}</p> : hits ? (hits.length ? <div className="ez-path-hits">{hits.map(t => <EzPathRow key={t.t} item={t} doc={doc} src={src} level />)}</div>
+      : <p className="ez-path-none" role="status">{ezT('path.selective.search.none')}</p>) : EZ_PATH_SCIENCES.map(sc => {
+      const texts = sorted(ezPathTexts(doc, sc)), inLib = texts.filter(t => !['later', 'undecided'].includes(ezZadTextState(t, doc.books))).length, is = open === sc.n;
+      const count = !texts.length ? (sc.g === 'f' ? ezT('path.row.later.f') : ezZadT('later')) : ezPathPlural('path.count', texts.length, inLib ? '' : '.later');
+      return <section key={sc.n} className={'ez-path-sci' + (is ? ' is-open' : '')} data-path-science={sc.n}>
+        <button type="button" className="ez-path-scibtn" aria-expanded={is} disabled={!texts.length} onClick={() => toggle(sc.n)}>
+          <EzPathNum n={sc.n} /><b>{ezPathSciName(sc)}</b><small>{count}</small>
+          {texts.length ? <svg className="ez-path-chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={is ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg> : null}</button>
+        {is && <div className="ez-path-scitexts">{texts.map(t => <EzPathRow key={t.t} item={t} doc={doc} src={src} level />)}</div>}</section>;
+    })}
   </EzZadPage>;
 }
 function ezZadLampUrl(n) {
@@ -24086,11 +24319,13 @@ function EzZadChallenge({P}) {
   return <EzZadQuiz deck={deck} title={ezZadT('challenge')} finish={ezZadReturn}/>;
 }
 function EzZadMatnExam({item,set}) {
-  const done=(correct,total)=>ezZadWriteProfile(profile=>{
+  const done=(correct,total)=>{ezZadWriteProfile(profile=>{
     const shelf=profile.matn || (profile.matn={});
     const slot=shelf[item.t] || (shelf[item.t]={});
     slot.lastScore={correct,total};
   });
+    // SIMPLE1 R (ADDENDUM-2): an attempt at the pass mark (80 percent) writes the app's own marker, once; it is never cleared
+    if(ezPathPassed({correct,total}) && ezZadRead().matn?.[item.t]?.exam!==true)ezZadMatnMark(item.t,'exam');};
   return <EzZadQuiz deck={set.questions.slice(0,10)} title={item.ar} exam={item.t}
     onScore={done} finish={()=>ezZadReturn()}/>;
 }
@@ -25280,7 +25515,7 @@ function EzwHome(v) {
   return (
     <div className="ezhome ezw-root" data-ezw-world={world}>
       <div className="ezw-scroll" ref={scrollRef}>
-        {world === 'path' ? (EZ_ZAD ? <EzZadRoad v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
+        {world === 'path' ? (EZ_ZAD ? <EzZadPathHome v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
           : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v}/> : <EzwDay v={v} />}
       </div>
       <EzwBar active={world} onMushaf={v.onOpenMushaf} />

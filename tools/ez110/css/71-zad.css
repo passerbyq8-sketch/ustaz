@@ -149,31 +149,6 @@ html[data-ez-zad] .ez-zad-certificate small {color:#526077;}
 html[data-ez-zad] .ez-zad-certificate label {display:grid;gap:6px;}
 html[data-ez-zad] .ez-zad-certificate input {font:16px var(--ezw-font);min-height:44px;max-width:100%;}
 
-html[data-ez-zad] .ez-zad-fork {position:relative;flex:1;min-height:460px;display:flex;flex-direction:column;align-items:center;padding-block:18px;}
-html[data-ez-zad] .ez-zad-branches,html[data-ez-zad] .ez-zad-shelf {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;}
-html[data-ez-zad] .ez-zad-branches button,html[data-ez-zad] .ez-zad-fork .ez-zad-trunk,html[data-ez-zad] .ez-zad-shelf button,html[data-ez-zad] .ez-zad-shelf>div {background:#223354;color:#fff;border:1px solid #596987;border-radius:16px;padding:10px;display:grid;align-content:center;text-align:start;gap:4px;}
-html[data-ez-zad] .ez-zad-forkart {width:100%;max-height:50vh;}
-html[data-ez-zad] .ez-zad-junction,html[data-ez-zad] .ez-zad-start {color:#ffe5a7;text-shadow:0 1px 3px rgba(5,12,30,.9);cursor:default;}
-html[data-ez-zad] .ez-zad-forkbox {position:relative;width:100%;}
-html[data-ez-zad] .ez-zad-forkbox .ez-zad-forkart {display:block;}
-/* PATHFILL4 J: the label stands in the clear space between the two branches, above the junction, placed on the drawing
-   itself: its last line ends at viewBox y 119 of 385 (x centred), where the gap between the roads is 131 units, and a long
-   label wraps upward into the widening V within 6.5em, so it never sits on a road or its centre line */
-html[data-ez-zad] .ez-zad-junction {position:absolute;inset-block-start:31%;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:6.5em;text-align:center;line-height:1.25;}
-html[data-ez-zad] .ez-zad-fork .ez-zad-trunk {max-width:200px;margin-block:-70px 22px;align-self:start;}
-/* PATHFILL5 N: the three years stand as steps (3:5:7, the design frame's) on one base line and take the height left
-   between the title and the two sentences; each block is a button into the texts map at its level */
-html[data-ez-zad] .ez-zad-years {display:flex;align-items:stretch;gap:4px;flex:1 0 auto;min-height:300px;margin-block:22px 4px;border-block-end:2px solid #6b84c8;}
-html[data-ez-zad] .ez-zad-years>div {flex:1;min-width:0;display:flex;flex-direction:column;}
-html[data-ez-zad] .ez-zad-years>div>span {flex-basis:0;}
-html[data-ez-zad] .ez-zad-years>div>button {flex-basis:0;width:100%;max-width:none;min-width:0;margin:0;background:linear-gradient(#304d89,#152849);color:#fff;font:inherit;display:grid;align-content:start;text-align:center;justify-items:center;gap:7px;padding:9px 4px;border:1px solid #4d64a0;border-block-start:4px solid #e9c878;border-block-end:0;border-radius:6px 6px 0 0;}
-html[data-ez-zad] .ez-zad-years>div>button>small {font-size:13px;line-height:1.4;}
-html[data-ez-zad] .ez-zad-levels {flex-wrap:wrap;overflow:visible;margin-block:0 4px;}
-html[data-ez-zad] .ez-zad-levels button[aria-pressed="true"] {background:#e9c878;border-color:#e9c878;color:#102955;}
-html[data-ez-zad] .ez-zad-matrixrow {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;margin-block:4px;font-size:13px;}
-html[data-ez-zad] .ez-zad-matrixrow>div>* {display:grid;align-content:center;text-align:center;min-height:44px;height:100%;box-sizing:border-box;border:1px dashed #77849e;border-radius:9px;}
-html[data-ez-zad] .ez-zad-matrixrow>div>button {width:100%;min-width:0;border:1px solid #e8bd65;background:#ffe4a3;color:#452f08;padding:4px;}
-html[data-ez-zad] .ez-zad-shelf>div {border-style:dashed;min-height:56px;}
 
 html[data-ez-zad] .ez-zad-lamp {translate:-50% -50%;transform:none;}
 html[data-ez-zad] .ez-zad-overlay.is-sheet {background:#08102055;align-items:flex-end;}
@@ -245,11 +220,7 @@ html[data-ez-zad] .ez-zad-textmap section {min-width:0;padding:16px;background:#
 html[data-ez-zad] .ez-zad-textmap h2 {margin:0;color:#ffdfa0;}
 html[data-ez-zad] .ez-zad-textlevel {display:grid;gap:6px;margin-block-start:12px;}
 html[data-ez-zad] .ez-zad-textlevel h3 {margin:0;color:#cad7ec;font-size:1em;}
-html[data-ez-zad] [data-zad-text] {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px dashed #8492a9;border-radius:10px;text-align:start;color:#e3eaf6;background:#263956;overflow-wrap:anywhere;}
-html[data-ez-zad] button[data-zad-text][data-state="matn"] {background:#ffe5a7;color:#412f0b;border:1px solid #edc16c;}
-html[data-ez-zad] button[data-zad-text][data-state="sharh_only"] {background:#324e75;color:#fff;border:1px solid #a3c2eb;}
 html[data-ez-zad] [data-zad-step-card] strong,html[data-ez-zad] [data-zad-step-card] small {display:block;overflow-wrap:anywhere;}
-html[data-ez-zad] .ez-zad-shelf button {min-width:0;overflow-wrap:anywhere;}
 
 html[data-ez-zad] .ez-zad-matn-source {font:1rem/1.8 var(--ezw-font);color:var(--zad-muted);margin-block-end:1rem;}
 html[data-ez-zad] .ez-zad-matn-page label,html[data-ez-zad] .ez-zad-matn-page nav {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;}
@@ -281,10 +252,6 @@ html[data-ez-zad] .ezw-sheet:has(> .ezw-sheet-x) > .ezw-sheet-t {padding-inline-
    wraps before it reaches them. */
 html[data-ez-zad] .ezw-chatsky .ez-zad-railmark {position:absolute;top:9px;inset-inline-end:66px;width:39px;height:39px;}
 html[data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-greet {box-sizing:border-box;padding-inline-end:47px;}
-/* PATHFILL4 G: a shelf card's title clamps at two lines and its author line at one; the cards of a row share one height
-   (the grid's stretch). */
-html[data-ez-zad] .ez-zad-shelf button>b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
-html[data-ez-zad] .ez-zad-shelf button>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 /* PATHFILL4 H4: the menu's and the info button's symbol in a tour title, drawn as an icon at the title's own size. */
 html[data-ez-zad] .ez-zad-tour-sym {display:inline-block;width:1em;height:1em;vertical-align:-0.14em;margin-inline:.22em;}
 /* PATHFILL5 H: the bottom bar's unselected labels in the light theme read in the worlds' muted ink (5.4:1 on the bar;
@@ -336,6 +303,13 @@ html[data-ez-worlds][data-ez-zad] .ezw-day > .ez-zad-daybody > .ez-zad-tiles {ma
 @media (min-width:340px) {html[data-ez-worlds][data-ez-zad] .ezw-day > .ez-zad-daybody > .ez-zad-tiles {grid-auto-rows:1fr;}}
 html[data-ez-worlds][data-ez-zad] .ezw-day .ez-zad-tiles button {padding-inline:1px;}
 html[data-ez-worlds][data-ez-zad] .ezw-day .ez-zad-tiles button b {hyphens:auto;}
+/* R (ADDENDUM-1): on the night road gold means finished only -- the next lamp keeps no ring, and its tag (the lesson's
+   title) is plain, in the road's neutral colours */
+html[data-ez-worlds][data-ez-zad] .ez-zad-lamp.is-next {outline:0;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-lamp.is-next span {background:#1c2f53;color:#dce7ff;font-weight:500;}
+/* R: the text page's state chip -- the lamp lit and the warm ground when finished, the hollow ring when not */
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chips i.ez-path-state {display:inline-flex;align-items:center;gap:6px;background:var(--s1-surface);border:1px solid var(--s1-line2);color:var(--s1-ink);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chips i.ez-path-state.is-lit {background:var(--s1-warm-bg);border-color:var(--s1-warm-line);}
 /* A: the empty conversation's two lines, centred */
 html[data-ez-worlds][data-ez-zad] .ezc-scroll:has(.ez-zad-greet) {display:flex;flex-direction:column;}
 html[data-ez-worlds][data-ez-zad] .ezc-scroll:has(.ez-zad-greet) .ezc-empty {display:none;}
@@ -384,6 +358,118 @@ html[data-ez-worlds][data-ez-zad] .ez-zad-greet[hidden] {display:none;}
   html[data-ez-worlds][data-ez-zad] .ez-zad-ring, html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on {transition:none;}
   html[data-ez-worlds][data-ez-zad] .ez-zad-line {animation:none;}
 }
+
+
+/* ---- SIMPLE1 D (ADDENDUM-1): the Path's first page -- a start point, one line on the leading side that branches into
+   the three road cards, chips with lamps (gold in its soft ring when finished, a hollow ring when not) ---- */
+html[data-ez-worlds][data-ez-zad] {--s1-gold:#E9B93B;--s1-gold-ring:rgba(233,185,59,.24);--s1-warm-bg:#FFFBEF;--s1-warm-line:#EBD9A4;--s1-hollow:#B4C0DA;}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] {--s1-warm-bg:rgba(233,185,59,.13);--s1-warm-line:rgba(233,185,59,.5);--s1-hollow:var(--ezw-muted);}
+html[data-ez-worlds][data-ez-zad] .ezw-root[data-ezw-world="path"] .ezw-scroll {overflow-y:auto;display:block;background:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ez-path-home {max-width:660px;margin:0 auto;color:var(--s1-ink);font-family:var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-path-head {height:calc(60px + var(--ez-safe-t, env(safe-area-inset-top, 0px)));box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:var(--ez-safe-t, env(safe-area-inset-top, 0px)) 12px 0;border-bottom:1px solid var(--s1-line);}
+html[data-ez-worlds][data-ez-zad] .ez-path-menu {width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:none;color:var(--s1-ink);cursor:pointer;}
+html[data-ez-worlds][data-ez-zad] .ez-path-head h1 {margin:0;font:700 24px/36px var(--s1-head);}
+html[data-ez-worlds][data-ez-zad] .ez-path-body {display:flex;flex-direction:column;padding:16px 16px 24px;}
+html[data-ez-worlds][data-ez-zad] :is(.ez-path-home,.ez-zad-page) .ez-path-lead {margin:0 4px 12px;font:15px/1.6 var(--ezw-font);color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-path-home .ez-path-wait {margin:0 4px;color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-path-start {display:flex;align-items:center;height:30px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-start b {font:700 14px/1.4 var(--ezw-font);color:var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ez-path-branch {display:flex;align-items:stretch;}
+html[data-ez-worlds][data-ez-zad] .ez-path-track {flex:none;position:relative;width:34px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-start .ez-path-track {height:30px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-start .ez-path-track i {position:absolute;top:8px;inset-inline-start:7px;width:14px;height:14px;border-radius:7px;background:var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ez-path-start .ez-path-track::after {content:"";position:absolute;top:22px;bottom:0;inset-inline-start:13px;border-inline-start:2px solid var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ez-path-branch .ez-path-track::before {content:"";position:absolute;top:0;bottom:0;inset-inline-start:13px;border-inline-start:2px solid var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ez-path-branch.is-last .ez-path-track::before {bottom:auto;height:22px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-branch .ez-path-track::after {content:"";position:absolute;top:14px;height:20px;inset-inline-start:13px;inset-inline-end:0;box-sizing:border-box;border-inline-start:2px solid var(--s1-blue);border-bottom:2px solid var(--s1-blue);border-end-start-radius:16px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-card {flex:1 1 0;min-width:0;box-sizing:border-box;margin-bottom:14px;padding:16px 14px;border:1.5px solid var(--s1-line2);border-radius:18px;background:var(--s1-surface);display:flex;flex-direction:column;gap:14px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-branch.is-last .ez-path-card {margin-bottom:0;}
+html[data-ez-worlds][data-ez-zad] .ez-path-cardhead {display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;color:var(--s1-ink);text-align:start;font:inherit;cursor:pointer;}
+html[data-ez-worlds][data-ez-zad] .ez-path-n {flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--s1-chip);color:var(--s1-blue-ink);font:700 14px/1 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-path-home .ez-path-n.is-big {width:36px;height:36px;background:var(--s1-blue);color:var(--s1-surface);font-size:17px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-n.is-big {width:40px;height:40px;font-size:18px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-cardt {flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-cardt b {font:700 20px/1.25 var(--s1-head);overflow-wrap:anywhere;}
+html[data-ez-worlds][data-ez-zad] .ez-path-cardt small {font:14px/1.45 var(--ezw-font);color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-path-count {flex:none;display:flex;align-items:center;gap:6px;font:700 13px/1.3 var(--ezw-font);color:var(--s1-muted);white-space:nowrap;}
+html[data-ez-worlds][data-ez-zad] .ez-path-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;}
+html[data-ez-worlds][data-ez-zad] .ez-path-lamps {display:flex;flex-wrap:wrap;gap:8px;}
+html[data-ez-worlds][data-ez-zad] .ez-path-chip {max-width:100%;min-height:40px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--s1-line2);border-radius:20px;background:var(--s1-surface);display:flex;align-items:center;gap:8px;color:var(--s1-ink);font:500 15px/1.3 var(--ezw-font);text-align:start;cursor:pointer;}
+html[data-ez-worlds][data-ez-zad] .ez-path-chip span {min-width:0;overflow-wrap:anywhere;}
+html[data-ez-worlds][data-ez-zad] .ez-path-chip.is-lit {border-color:var(--s1-warm-line);background:var(--s1-warm-bg);}
+html[data-ez-worlds][data-ez-zad] .ez-path-lamp {flex:none;width:12px;height:12px;box-sizing:border-box;border-radius:6px;border:2px solid var(--s1-hollow);background:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ez-path-lamp.is-lit {border:0;background:var(--s1-gold);box-shadow:0 0 0 4px var(--s1-gold-ring);}
+html[data-ez-worlds][data-ez-zad] .ez-path-searchbtn {display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--s1-line2);border-radius:22px;background:var(--s1-row);color:var(--s1-faint);font:15px/1.3 var(--ezw-font);text-align:start;cursor:pointer;}
+html[data-ez-worlds][data-ez-zad] .ez-path-searchbtn svg {flex:none;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-row .ez-path-lamp {margin-inline-end:2px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-row.is-done {border-color:var(--s1-warm-line);background:var(--s1-warm-bg);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-row .ez-path-rowt {flex:1;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chips i {font-style:normal;padding:4px 10px;border-radius:12px;background:var(--s1-chip);color:var(--s1-blue-ink);font:500 13px/1.4 var(--ezw-font);}
+/* SIMPLE1 E-G: the two tracks and the text page, light pages over the Path */
+html[data-ez-worlds][data-ez-zad] .ez-zad-overlay:has(> .ez-zad-page:is([data-zad-screen=structured],[data-zad-screen=selective],[data-zad-screen=matn])) {background:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page:is([data-zad-screen=structured],[data-zad-screen=selective],[data-zad-screen=matn]) {gap:16px;color:var(--s1-ink);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page:is([data-zad-screen=structured],[data-zad-screen=selective],[data-zad-screen=matn]) .ez-zad-pagehead h1 {font:700 24px/1.5 var(--s1-head);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page:is([data-zad-screen=structured],[data-zad-screen=selective],[data-zad-screen=matn]) .ez-zad-pagehead button {border:0;background:transparent;color:var(--s1-ink);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-tabs button {min-height:56px;display:grid;place-content:center;gap:2px;padding:6px 4px;border:1px solid var(--s1-line2);border-radius:14px;background:var(--s1-surface);color:var(--s1-ink);text-align:center;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-tabs button[aria-selected=true] {background:var(--s1-blue);border-color:var(--s1-blue);color:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-tabs small {font:500 13px/1.4 var(--ezw-font);color:inherit;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-tabs b {font:700 16px/1.4 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sec {display:flex;flex-direction:column;gap:8px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sec h2 {display:flex;align-items:center;gap:8px;margin:0;font:700 17px/1.5 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-row {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:52px;box-sizing:border-box;padding:8px 14px;border:1px solid var(--s1-line);border-radius:14px;background:var(--s1-surface);color:var(--s1-ink);font:inherit;text-align:start;cursor:pointer;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-row.is-later {min-height:44px;border-style:dashed;border-color:var(--s1-dash);color:var(--s1-faint);font:14px/1.5 var(--ezw-font);cursor:default;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-rowt {display:flex;flex-direction:column;min-width:0;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-rowt b {font:700 16px/1.5 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-rowt small {font-size:12px;color:var(--s1-faint);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chips.is-row {flex:none;justify-content:flex-end;max-width:58%;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chips.is-row i {padding:3px 9px;border-radius:10px;background:var(--s1-later-bg);color:var(--s1-faint);font-size:13px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chips.is-row i.is-on {background:var(--s1-lit-bg);color:var(--s1-lit);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-search {display:flex;align-items:center;gap:8px;height:48px;box-sizing:border-box;padding:0 14px;border:1.5px solid var(--s1-field);border-radius:24px;background:var(--s1-surface);color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-search:focus-within {outline:2px solid var(--s1-blue);outline-offset:2px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-search input {flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--s1-ink);font:16px var(--ezw-font);outline:none;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sci {display:flex;flex-direction:column;gap:6px;border-radius:14px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-scibtn {display:flex;align-items:center;gap:10px;width:100%;min-height:56px;box-sizing:border-box;padding:8px 14px;border:1px solid var(--s1-line);border-radius:14px;background:var(--s1-surface);color:var(--s1-ink);text-align:start;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-scibtn:disabled {opacity:1;cursor:default;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-scibtn b {flex:1;min-width:0;font:700 17px/1.5 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-scibtn small {font:14px/1.5 var(--ezw-font);color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-chev {flex:none;color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sci.is-open {padding:8px;border:1.5px solid var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sci.is-open .ez-path-scibtn {min-height:44px;padding:0 6px;border:0;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sci.is-open .ez-path-scibtn small {color:var(--s1-blue-ink);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-sci.is-open .ez-path-chev {color:var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page :is(.ez-path-scitexts,.ez-path-hits) {display:flex;flex-direction:column;gap:6px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page :is(.ez-path-scitexts,.ez-path-hits) .ez-path-row {min-height:48px;padding:6px 12px;border:0;border-radius:12px;background:var(--s1-row);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page :is(.ez-path-scitexts,.ez-path-hits) .ez-path-row.is-later {border:1px dashed var(--s1-dash);background:transparent;opacity:.8;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page :is(.ez-path-scitexts,.ez-path-hits) .ez-path-rowt b {font-weight:500;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-level {flex:none;padding:3px 10px;border-radius:10px;background:var(--s1-later-bg);color:var(--s1-muted);font:500 12px/1.4 var(--ezw-font);font-style:normal;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page :is(.ez-path-none,.ez-path-wait) {margin:0;color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-author {margin:-8px 0 0;font:16px/1.6 var(--ezw-font);color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-step {display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--s1-line);border-radius:18px;background:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-stept {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-stept h2 {margin:0;font:700 18px/1.5 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-stept small {font:14px/1.5 var(--ezw-font);color:var(--s1-muted);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-step button {flex:none;min-width:72px;height:44px;padding:0 14px;border:1.5px solid var(--s1-blue);border-radius:22px;background:var(--s1-surface);color:var(--s1-blue);font:700 16px/1 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-step button.is-filled {background:var(--s1-blue);color:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-page .ez-path-written {display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--s1-blue);font:500 15px/1.5 var(--ezw-font);text-align:start;}
+/* SIMPLE1 D: the night road as card 1's page -- full height, its own header with the back arrow */
+html[data-ez-zad] .ez-zad-page[data-zad-screen=road] {padding:env(safe-area-inset-top,0px) 0 0;gap:0;height:100dvh;min-height:0;width:min(100%,660px);}
+html[data-ez-zad] .ez-zad-page[data-zad-screen=road] .ez-zad-road {width:100%;height:100%;}
+html[data-ez-zad] .ez-zad-page[data-zad-screen=road] button.ez-zad-roadback {min-width:44px;min-height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:#fff;display:grid;place-items:center;}
+html[dir="ltr"][data-ez-zad] button.ez-zad-roadback svg {transform:scaleX(-1);}
+/* SIMPLE1 J: the road's header keeps one height from its first paint -- every line has a fixed line height, so a font
+   arriving late changes no line's height (the lamps are drawn only once the quote and its face are in) */
+html[data-ez-zad] .ez-zad-road h1 {line-height:30px;}
+html[data-ez-zad] .ez-zad-roadcount {line-height:18px;}
+html[data-ez-zad] .ez-zad-road blockquote {line-height:31px;}
+html[data-ez-zad] .ez-zad-road cite {line-height:18px;}
+html[data-ez-zad] .ez-zad-road header>small {line-height:18px;}
+/* SIMPLE1 K: the lesson page's own layer over the reader's frame until its page has drawn */
+html[data-ez-worlds][data-ez-zad] .ezw-yh-wait {position:fixed;inset:0;z-index:1501;display:flex;flex-direction:column;background:var(--ezw-page);}
+html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark {flex:1;display:grid;place-items:center;}
+html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark i {display:block;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:3px solid var(--ezw-line);border-top-color:var(--ezw-blue);animation:ezw-yh-spin 1s linear infinite;}
+@keyframes ezw-yh-spin {to {transform:rotate(360deg);}}
+@media (prefers-reduced-motion: reduce) {html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark i {animation:none;}}
 
 /* PATHFILL4 D: the dark theme. The Zad surfaces that were drawn light (the chat card and its strip, the daily page's
    card, the light pages and sheets) take the worlds' own dark tokens. The night pages (.is-night), the road, the skies and

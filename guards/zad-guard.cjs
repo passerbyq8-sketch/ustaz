@@ -553,8 +553,8 @@ function loaderScene(code = lift(['EZ_ZAD_CONTENT', 'EZ_ZAD_INFLIGHT', 'EZ_ZAD_F
   vm.runInNewContext(code + '\nthis.api={EZ_ZAD_CONTENT,EZ_ZAD_FAILED,ezZadLoad};', box);
   return { api: box.api, seen };
 }
-async function checkStepStates(state = top.get('ezZadStepState'), page = top.get('EzZadMatn'), study = top.get('EzZadStudy'), loader = loaderScene()) {
-  // PATHFILL3 A: a step that will be lit never says "added later" while its data is on its way
+async function checkStepStates(state = top.get('ezZadStepState'), page = top.get('EzZadMatn'), tracks = { structured: top.get('EzPathStructured'), selective: top.get('EzPathSelective') }, loader = loaderScene()) {
+  // PATHFILL3 A, on SIMPLE1 G's text page: a step that will be lit never says "added later" while its data is on its way
   const f = vm.runInNewContext('(' + state + ')');
   const exam = { key: 'exam', active: false, wait: ['exams'] }, audio = { key: 'audioStep', active: false, wait: ['recordings'] };
   assert.equal(f({ ...exam, active: true }, {}, {}), 'lit', 'an active step is lit');
@@ -563,17 +563,16 @@ async function checkStepStates(state = top.get('ezZadStepState'), page = top.get
   assert.equal(f(exam, {}, { exams: true }), 'retry', 'a failed load offers a retry');
   assert.equal(f(exam, { exams: { sets: {} } }, {}), 'later', 'later only once the data has arrived without this text');
   assert.equal(f({ key: 'matn', active: false }, {}, {}), 'later', 'a step with no data to wait for is final');
-  // the page: both data-decided steps name what they wait for, every card carries its state, later is the last branch
+  // the page: both data-decided steps name what they wait for, every card carries its state, later only in its own state
   assert(/\{key:'audioStep',active:!!recording,wait:\[forty\?'sharh':'recordings'\],/.test(page), 'recording step waits for its data');
   assert(/\{key:'exam',active:!!exam,wait:\['exams'\],/.test(page), 'test step waits for its data');
-  assert(page.includes('data-zad-step-state={stepState(step)}') && page.includes('const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);'), 'card state from the shared rule');
-  const branches = page.slice(page.indexOf('{step.active?<button'), page.indexOf("<small>{ezZadT('later')}</small>}") + 1);
-  assert(/stepState\(step\)==='loading'\?<small role="status">\{ezT\('common\.loading'\)\}<\/small>/.test(branches), 'loading branch');
-  assert(/stepState\(step\)==='retry'\?<button type="button" data-zad-step-retry=\{step\.key\} onClick=\{retry\}>\{ezT\('common\.retry'\)\}<\/button>/.test(branches), 'retry branch');
-  assert.equal(page.split("ezZadT('later')").length, 2, 'later is written once, as the final branch');
+  assert(page.includes('const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);') && page.includes('{steps.map(step=>{const st=stepState(step);') && page.includes('data-zad-step-state={st}'), 'card state from the shared rule');
+  assert(page.includes(`<small dir="auto" role={st==='loading'?'status':undefined}>{step.active?step.sub:st==='loading'?ezT('common.loading'):st==='later'?ezZadT('later'):''}</small>`), 'loading as a status, later only when final, nothing written beside a retry');
+  assert(page.includes(`:st==='retry'?<button type="button" data-zad-step-retry={step.key} onClick={retry}>{ezT('common.retry')}</button>:null}`), 'retry branch');
+  assert.equal(page.split("ezZadT('later')").length, 2, 'later is written once');
   assert(page.includes('const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};'), 'one retry asks again for every file the page waits for');
-  // the map and the elective shelf load the path data before a text page is opened from them
-  assert(study.includes("useZadSources(map || id==='elective' ? ['recordings','exams'] : []);"), 'the map preloads the path data');
+  // the two tracks load the path data before a text page is opened from them
+  assert(source.includes("const EZ_PATH_SRC = ['recordings', 'exams', 'sharh'];") && tracks.structured.includes('const src = useZadSources(EZ_PATH_SRC);') && tracks.selective.includes('const src = useZadSources(EZ_PATH_SRC);'), 'both tracks preload the path data');
   // the loader records a failure, tells the page, and clears it when asked again
   const { api, seen } = loader;
   await api.ezZadLoad('exams').then(() => assert.fail('first load should fail'), () => {});
@@ -699,22 +698,31 @@ function checkDailyVerse(code = [top.get('DAILY_VERSES'), top.get('getDailyVerse
   assert(/const v = ezZadDailyVerse\(\);/.test(readers.page) && /const v = ezZadDailyVerse\(\);/.test(readers.widget), 'the verse page and the widget read the verses');
   for (const [name, text] of top) if (/^(ez|Ez)Zad/.test(name)) assert(!/getDailyVerse\(\)/.test(text) || name === 'ezZadDailyVerse', name + ' reads the thirty rows');
 }
-function checkForkWords(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), fork = top.get('EzZadFork')) {
-  // PATHFILL4 A: the code has no action for the fork's two words, so they read as the drawing's labels, not as buttons
-  assert(/<span className="ez-zad-junction">\{ezZadT\('riseShort'\)\}<\/span>/.test(fork) && /<b className="ez-zad-start">\{ezZadT\('startHere'\)\}<\/b>/.test(fork), 'the two words stay plain text');
-  for (const name of ['ez-zad-junction', 'ez-zad-start']) {
-    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(r => r[1].includes('.' + name));
-    assert(rules.length, name + ' has its rule');
-    for (const [, , body] of rules) assert(!/background|border-radius|border:|box-shadow/.test(body), name + ' is not drawn as a pill');
-  }
-  // PATHFILL4 J: with no plate under it, the junction's label must stand clear of the roads: it lives in one box with the
-  // drawing and ends above the junction (viewBox y 177 of 385 = 46%), wrapping upward within the V between the branches
-  assert(/<div className="ez-zad-forkbox"><svg className="ez-zad-forkart"[\s\S]*?<\/svg>\s*<span className="ez-zad-junction">\{ezZadT\('riseShort'\)\}<\/span><\/div>/.test(fork), 'the label sits in the drawing\'s box');
-  const junction = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(r => /\.ez-zad-junction\s*$/.test(r[1].trim()) && !r[1].includes(',')).map(r => r[2]).join(';');
-  const top = Number((junction.match(/inset-block-start:\s*([\d.]+)%/) || [])[1]);
-  assert(top > 20 && top <= 32 && /transform:\s*translate\(-50%,\s*-100%\)/.test(junction) && /left:\s*50%/.test(junction), 'the label ends above the junction, centred between the branches');
-  assert(/max-width:\s*6\.5em/.test(junction) && !/white-space:\s*nowrap/.test(junction), 'a long label wraps upward within the V');
-  assert(/\.ez-zad-forkbox \{position:relative;/.test(css), 'the drawing\'s box places the label');
+// SIMPLE1 H (replaces PATHFILL4 A and J, the fork's labels): the fork, the short test, the years screen and the map left the
+// code. Nothing draws them, nothing opens them, no stylesheet rule names them, a stored short-test result is read by
+// nothing; a page that still names one (an entry kept from an older build, an old link) lands on its new place.
+function checkOldScreensGone(code = source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), page = top.get('ezZadNewPage')) {
+  for (const name of ['EzZadFork', 'EzZadPlacement', 'EzZadStudy', 'EZ_ZAD_YEARS', 'ezZadMapRows', 'ezZadUnlocked', 'EzZadTextEntry', 'EZ_ZAD_TEXT_STATES', 'EzZadTextState'])
+    assert(!new RegExp('\\b' + name + '\\b').test(code), name + ' left the code');
+  assert(!/data-zad-placement|data-zad-mutun-map|data-zad-level=|className="ez-zad-years"|className="ez-zad-forkbox"|className="ez-zad-shelf"/.test(code), 'no old screen is drawn');
+  for (const cls of ['.ez-zad-fork', '.ez-zad-forkart', '.ez-zad-forkbox', '.ez-zad-junction', '.ez-zad-start', '.ez-zad-branches', '.ez-zad-trunk', '.ez-zad-years', '.ez-zad-shelf', '.ez-zad-levels', '.ez-zad-matrixrow', '[data-zad-text]'])
+    assert(!new RegExp(cls.replace(/[.[\]]/g, '\\$&') + '(?![\\w-])').test(css), cls + ' has no rule left');
+  assert(!/ezZadRead\(\)\.placement|\.placement\s*[=!]==?|placement:true/.test(code), 'a stored short-test result is read by nothing');
+  const env = { EZ_PATH_YEAR: { small: 1, middle: 2, large: 3 } };
+  vm.runInNewContext(page + '\nthis.f = ezZadNewPage;', env);
+  const f = p => js(env.f(p));
+  assert.equal(f({ id: 'roads' }), null, 'the fork: the Path\'s first page');
+  assert.equal(f({ id: 'placement' }), null, 'the short test: the Path\'s first page');
+  assert.deepEqual(f({ id: 'method' }), { id: 'structured' }, 'the years: the structured track');
+  assert.deepEqual(f({ id: 'method', level: 'large' }), { id: 'structured', year: 3 }, 'the years at a level: that year');
+  assert.deepEqual(f({ id: 'method', map: true, level: 'small' }), { id: 'selective' }, 'the map: the selective track');
+  assert.deepEqual(f({ id: 'elective' }), { id: 'selective' }, 'the shelf: the selective track');
+  assert.deepEqual(f({ id: 'matn', key: 'T01' }), { id: 'matn', key: 'T01' }, 'a text page stays');
+  const show = top.get('ezZadShow'), push = top.get('ezZadPush'), put = top.get('ezZadChainPut'), road = top.get('EzZadRoad');
+  assert(show.includes('const page = ezZadNewPage({ id, ...options });') && show.includes('if (!page) { ezZadToPath(); return; }'), 'a show lands on the new place');
+  assert(push.includes('const page = ezZadNewPage({ id, ...options });') && push.includes('if (!page) { ezZadToPath(); return; }'), 'a push lands on the new place');
+  assert(put.includes('chain = chain.map(ezZadNewPage).filter(Boolean);'), 'a chain kept from an older build lands on the new places');
+  assert(road.includes("onClick={()=>id==='roads'?(back?back():ezZadToPath()):ezZadShow(id,{name:v.name})}"), 'the road\'s door to the other roads returns to the three cards');
 }
 // PATHFILL5 E: outside Arabic the credit line's label is the app's word for the recorded commentary and the scholar's name
 // stays Arabic (sheet, player, daily sitting); the count's noun is the noun of the lesson titles (French and Urdu).
@@ -743,16 +751,8 @@ function checkStatementsEverywhere(code = source, helper = top.get('ezZadStateme
   const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
   const view = lift(['EZ_ZAD_OFF_ROAD', 'EZ_ZAD_ROADS', 'ezZadRoad']);
   const run = (zad, expr, onRoad) => { const env = { EZ_ZAD: zad, P }; vm.runInNewContext(list + '\n' + helper + '\n' + view + '\nthis.f = ' + (onRoad ? '(P => ' + expr + ')(ezZadRoad(P))' : expr) + ';', env); return env.f; };
-  const place = code.match(/const questions=(P\.stations\.map\(st=>[^;]*\)\.filter\(Boolean\));/);
-  assert(place, 'the short test reads its questions in one line');
-  // PATHFILL6 A: the test reads the road, which has five stations: five questions, passed at four
-  const five = run(true, place[1], true);
-  assert.equal(five.length, 5, 'one question per station of the road');
-  assert.deepEqual(five.map(q => q.id), ['l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'each road station\'s first statement');
-  assert.deepEqual(run(true, place[1]).map(q => q.id), ['l1-q2', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'over every station, each first statement');
-  assert.deepEqual(run(false, place[1], true).map(q => q.id), ['l1-q1', 'l2-q1', 'l6-q1', 'l12-q1', 'l15-q1', 'l18-q1'], 'the switch off: as before');
-  assert(code.includes('  const pass=Math.max(1,questions.length-1);\n') && code.includes('if(index+1===questions.length && result>=pass)') && code.includes('{result>=pass?<button data-zad-placement-pass') && !code.includes('result>=5'), 'the pass mark is one under the length');
-  assert(code.includes('disabled={!questions.length || questions.length!==P.stations.length}'), 'the test opens with one question per station');
+  // SIMPLE1 H: the short test left the code (it asked one statement per road station); nothing asks its questions now
+  assert(!/const questions=P\.stations\.map|data-zad-placement-pass|const pass=Math\.max\(1,questions\.length-1\)/.test(code), 'the short test left the code');
   const every = run(true, 'P.lessons.flatMap(L=>ezZadStatements(L.quiz))').map(q => q.id);
   assert(!every.includes('l1-q1') && !every.includes('l9-q2') && every.length === P.lessons.flatMap(L => L.quiz).length - 2, 'the rest of every quiz stays');
   assert(code.includes('const deck=yahimmakShuffle(P.lessons.filter(L=>approved.includes(L.n)).flatMap(L=>ezZadStatements(L.quiz)),date).slice(0,10);'), 'the challenge deck');
@@ -781,7 +781,8 @@ function checkRoadWithoutQuran(code = source, view = lift(['EZ_ZAD_OFF_ROAD', 'E
   assert.equal(run(false).R, P, 'the switch off: the data itself');
   // every road screen reads the view; what lies outside the road reads the data
   const reads = [['EzZadRoad', 'P=ezZadRoad(data.lesson), state=useEzwPath()'], ['EzZadRoad', '<b>{ezNum(ezZadRoadNo(P,L.n))}</b>'],
-    ['EzZadDetail', '<EzZadFork P={ezZadRoad(data.lesson)}/>'], ['EzZadDetail', '<EzZadPlacement P={ezZadRoad(data.lesson)} view={view}/>'],
+    // SIMPLE1 H: the fork and the short test left; the road is drawn as its own page, and it reads the view itself
+    ['EzZadDetail', "if(view.id==='road')return <EzZadPage id=\"road\" title={ezT('yahimmak.title')} dark head={false}><EzZadRoad v={view} back={ezZadReturn}/></EzZadPage>;"],
     ['EzZadDetail', '<EzZadCertificate P={ezZadRoad(data.lesson)} name={view.name}/>'], ['EzZadDetail', 'const P=ezZadRoad(data.lesson), L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;'],
     ['EzZadDetail', '<EzZadGift key={view.id+view.n} view={view} P={data.lesson}/>'], ['EzZadDetail', '<EzZadChallenge P={data.lesson}/>'],
     ['useZadAppointment', 'ezZadModel(z,period,{...data,road:ezZadRoad(data.lesson)},record)'],
@@ -1135,40 +1136,51 @@ function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NO
   for (const id of out) assert(!asked.has(id), id + ' is never the daily question');
   assert.equal(asked.size, all.length - out.length, 'every other entry still comes');
 }
-function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']),
-  pages = { study: top.get('EzZadStudy'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
+function checkPathStack(code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']),
+  pages = { study: top.get('EzPathRow') + '\n' + top.get('EzZadPathHome') + '\n' + top.get('EzPathStructured') + '\n' + top.get('EzPathSelective'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
     exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
     ret: top.get('ezZadReturn'), native: top.get('ezZadNative'), hostScreen: top.get('ezZadBackHost'), app: source }) {
   // PATHFILL4 C: a Path page opened from another keeps it and takes one entry; the arrow and the back both go one page up
-  const env = { pushes: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, histDepthRef: { current: 0 }, ezZadNotify() {}, ezikHistPush() { env.pushes++; return true; } };
-  vm.runInNewContext(code + '\nthis.view = () => EZ_ZAD_VIEW; this.held = () => EZ_ZAD_HELD;', env);
-  const at = () => { const v = env.view(); return v ? v.id + (v.map ? '+map' : '') : 'road'; };
-  env.ezZadShow('roads'); env.ezZadShow('method');
-  env.ezZadPush('method', { map: true }); env.ezZadPush('matn', { key: 'T01' }); env.ezZadPush('matnExam', { key: 'T01' });
-  assert.equal(env.pushes, 3, 'one entry for each page opened from another');
+  const env = { pushes: 0, toPath: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, EZ_PATH_YEAR: { small: 1, middle: 2, large: 3 }, histDepthRef: { current: 0 }, ezZadNotify() {},
+    ezZadToPath() { env.toPath++; }, ezikHistPush() { env.pushes++; return true; } };
+  vm.runInNewContext(code + '\nthis.view = () => EZ_ZAD_VIEW; this.held = () => EZ_ZAD_HELD; this.reset = () => { EZ_ZAD_VIEW = null; };', env);
+  const at = () => { const v = env.view(); return v ? v.id + (v.year ? ':' + v.year : '') : 'first'; };
+  // SIMPLE1 D-G: a track opened from the Path's first page, a text page from the track, its test from the text page
+  env.ezZadShow('structured', { year: 1 });
+  env.ezZadPush('matn', { key: 'T01' }); env.ezZadPush('matnExam', { key: 'T01' });
+  assert.equal(env.pushes, 2, 'one entry for each page opened from another');
   const chain = env.ezZadChain();
-  assert.deepEqual(js(chain.map(p => p.id + (p.map ? '+map' : ''))), ['method', 'method+map', 'matn', 'matnExam'], 'the chain from the first page');
+  assert.deepEqual(js(chain.map(p => p.id)), ['structured', 'matn', 'matnExam'], 'the chain from the first page');
   assert(chain.every(p => !('back' in p)), 'the chain written down holds no links');
   const walk = [];
-  for (let i = 0; i < 4; i++) { env.ezZadUp(); walk.push(at()); }
-  assert.deepEqual(walk, ['matn', 'method+map', 'method', 'road'], 'each closer goes one page up');
+  for (let i = 0; i < 3; i++) { env.ezZadUp(); walk.push(at()); }
+  assert.deepEqual(walk, ['matn', 'structured:1', 'first'], 'each closer goes one page up, the last to the three cards');
   env.ezZadChainPut(chain, true);
   assert.equal(at(), 'matnExam'); assert.equal(env.held(), true, 'a chain put back takes no new entry');
   env.ezZadUp(); assert.equal(at(), 'matn');
+  // the road is card 1's page: a sheet opened over it is pushed on it, and the road's back returns to the three cards
+  env.reset(); env.pushes = 0;
+  env.ezZadShow('road'); env.ezZadShow('majlis', { n: 3 });
+  assert.deepEqual(js(env.ezZadChain().map(p => p.id)), ['road', 'majlis'], 'a sheet over the road keeps the road under it');
+  assert.equal(env.pushes, 1, 'the sheet takes one entry');
+  env.ezZadUp(); assert.equal(at(), 'road'); env.ezZadUp(); assert.equal(at(), 'first');
+  // a page an older build named lands on its new place
+  env.reset(); env.ezZadShow('roads'); assert.equal(env.toPath, 1, 'the fork: the three cards'); assert.equal(at(), 'first');
+  env.ezZadShow('method', { level: 'middle' }); assert.equal(at(), 'structured:2', 'the years at a level: that year of the structured track');
   // the pages that open the stack, and the arrows that spend it
-  assert(/const choose=key=>ezZadPush\('matn',\{key\}\);/.test(pages.study), 'the map and the shelf open a text page on the stack');
-  assert(/onClick=\{\(\)=>ezZadPush\(id,\{map:true\}\)\} data-zad-mutun-map=""/.test(pages.study), 'the map opens on the stack');
-  assert(!/close=/.test(pages.study) && !/useState\(false\)/.test(pages.study), 'the study page has no arrow of its own');
+  assert(/onClick=\{\(\) => \{ ezPathKeepScroll\(\); ezZadPush\('matn', \{ key: item\.t \}\); \}\}/.test(pages.study), 'a track\'s text row opens the text page on the stack');
+  assert(/const open = \(id, o = \{\}\) => ezZadShow\(id, \{ name: v\.name, \.\.\.o \}\);/.test(pages.study), 'the three cards open the first page of a stack');
+  assert(!/close=/.test(pages.study), 'the tracks keep the default arrow');
   for (const id of ['localMatn', 'recordedMatn', 'matnExam']) assert(new RegExp("ezZadPush\\('" + id + "',\\{key:item\\.t\\}\\)").test(pages.matn), id + ' opens on the stack');
   assert(!/close=/.test(pages.recorded) && !/close=/.test(pages.local), 'the recorded sheet and the local reader keep the default arrow');
   assert(/finish=\{\(\)=>ezZadReturn\(\)\}/.test(pages.exam), 'the test returns by the arrow');
-  assert(!/close=\{\(\)=>ezZadShow\('matn'/.test(pages.detail) && /map=\{!!view\.map\}/.test(pages.detail), 'no page jumps to the text page past its entry');
+  assert(!/close=\{\(\)=>ezZadShow\('matn'/.test(pages.detail), 'no page jumps to the text page past its entry');
   assert(/useEzZadBackLayer\(!!view\);/.test(pages.host) && /const entry = \(\) => \{ ezZadUp\(\); return true; \};/.test(pages.hook) &&
     /if \(EZ_ZAD_HELD\) EZ_ZAD_HELD = false; else ezikHistPush\(\{ layer: true, \.\.\.ezZadEntry\(ezZadChain\(\)\) \}\);/.test(pages.hook), 'the layer closes one page at a time');
   assert(/if \(!ezikGoBack\(\)\) ezZadUp\(\);/.test(pages.ret), 'the arrow without an entry still goes one page up');
   // the library and the forty put the text page back
   assert(/ez110NoteReturn\('home'\);\s*location\.href='\/library\.html/.test(pages.matn), 'the library is left from the entry that already holds the chain');
-  assert(/EZ_ZAD_PARKED = chain\.some\(p => p\.id === 'matn'\)/.test(pages.native) && /ezZadParkHost\(s\);/.test(pages.hostScreen), 'an app section opened on a text page puts it back');
+  assert(/EZ_ZAD_PARKED = chain\.some\(p => p\.id === 'matn' \|\| p\.id === 'road'\)/.test(pages.native) && /ezZadParkHost\(s\);/.test(pages.hostScreen), 'an app section opened on a text page puts it back');
   const restore = pages.app.indexOf('const rec = ezZadTakeChain();'), history = pages.app.indexOf('if (!rooted) ezikHistPush({ screen });');
   assert(restore > history && history > 0, 'the boot restore runs after the screen entry effect');
   assert(/histReplaceRef\.current = true;\s*ezZadChainPut\(rec\.chain, true\);/.test(pages.app.slice(restore, restore + 400)), 'the restored world takes the entry it stands on');
@@ -1176,15 +1188,15 @@ function checkPathStack(code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ez
 // PATHFILL5 A: every Path entry is written, when it is pushed, with the chain of the page it holds and the app's count of
 // entries; the Read tap makes no history call between the press and the navigation (a replaceState there let Chrome's back
 // button skip the text page's entry); the boot that comes back keeps the record on its entry for the next trip.
-function checkEntryChains(code = lift(['ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']),
+function checkEntryChains(code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']),
   pages = { matn: top.get('EzZadMatn'), hook: top.get('useEzZadBackLayer'), take: top.get('ezZadTakeChain') }) {
-  const env = { EZ_ZAD_VIEW: null, histDepthRef: { current: 0 }, states: [], ezZadNotify() {},
+  const env = { EZ_ZAD_VIEW: null, EZ_PATH_YEAR: { small: 1, middle: 2, large: 3 }, histDepthRef: { current: 0 }, states: [], ezZadNotify() {}, ezZadToPath() {},
     ezikHistPush(state) { env.states.push(state); env.histDepthRef.current++; return true; } };
   vm.runInNewContext(code, env);
-  env.ezZadShow('roads'); env.ezZadShow('method');
-  env.ezZadPush('method', { map: true }); env.ezZadPush('matn', { key: 'T01' }); env.ezZadPush('recordedMatn', { key: 'T01' });
+  env.ezZadShow('selective'); env.ezZadShow('structured', { year: 1 });
+  env.ezZadPush('matn', { key: 'T01' }); env.ezZadPush('recordedMatn', { key: 'T01' }); env.ezZadPush('matnExam', { key: 'T01' });
   const names = st => (st && st.ezZadChain ? st.ezZadChain.chain.map(p => p.id + (p.map ? '+map' : '') + (p.key ? ':' + p.key : '')) : null);
-  assert.deepEqual(js(env.states.map(names)), [['method', 'method+map'], ['method', 'method+map', 'matn:T01'], ['method', 'method+map', 'matn:T01', 'recordedMatn:T01']],
+  assert.deepEqual(js(env.states.map(names)), [['structured', 'matn:T01'], ['structured', 'matn:T01', 'recordedMatn:T01'], ['structured', 'matn:T01', 'recordedMatn:T01', 'matnExam:T01']],
     'each entry pushed holds the chain of the page it opens');
   assert.deepEqual(env.states.map(st => st.ezZadChain.depth), [1, 2, 3], 'each entry holds the count of entries after its push');
   assert(env.states.every(st => st.layer === true), 'each is still a layer entry');
@@ -1245,37 +1257,37 @@ function checkBarLabels(css = fs.readFileSync(path.join(root, 'tools/ez110/css/7
   const s1 = name => (css.match(new RegExp('--s1-' + name + ':(#[0-9A-Fa-f]{6})')) || [])[1];
   assert(s1('muted') && s1('surface') && ratio(s1('muted'), s1('surface')) >= 4.5, 'the reference bar\'s muted ink on its surface: ' + (s1('muted') && ratio(s1('muted'), s1('surface')).toFixed(2)));
 }
-// PATHFILL5 N: the structured road's screen. The lead's three lines under the years (sha256 of the Arabic list ccf96a9a...),
-// one line in every language the fit check walks; each block opens the map at its year's level; the map chooses a level
-// and hides the sciences with no text at it; opened any other way it shows all, as before.
-function checkYears(code = source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), rows = top.get('ezZadMapRows'), study = top.get('EzZadStudy')) {
-  const dict = n => [...code.matchAll(new RegExp("'zad\\.yearLine" + n + "': \"([^\"]*)\"", 'g'))].map(m => m[1]);
-  const ar = [1, 2, 3].map(n => dict(n)[0]);
-  assert.equal(require('node:crypto').createHash('sha256').update(JSON.stringify(ar)).digest('hex'), 'ccf96a9afba3eb3be8cb348d272a132f33a7d84d0466d67a6f9d852518975967', 'the lead\'s lines, as given');
-  assert.deepEqual([1, 2, 3].map(n => dict(n).length), [2, 2, 2], 'Arabic and English');
-  for (const lang of 'fr fa ur id ha sw zh de hi ps uz am om tr es'.split(' ')) {
-    const j = JSON.parse(fs.readFileSync(path.join(root, 'lang', lang + '.json'), 'utf8'));
-    for (const n of [1, 2, 3]) assert(j['zad.yearLine' + n] && j['zad.yearLine' + n] !== ar[n - 1], lang + ' line ' + n);
-  }
-  assert(code.includes("const EZ_ZAD_YEARS = [{year:1,level:'small'},{year:2,level:'middle'},{year:3,level:'large'}];"), 'the years and their levels');
-  assert(study.includes("onClick={()=>ezZadPush(id,{map:true,level:to})}><EzZadLamp lit={y===1} size={22}/><strong>{ezZadT('year'+y)}</strong><small>{ezZadT('yearLine'+y)}</small></button>"), 'each block is a button into the map at its level, its line under its title');
-  assert(study.includes('<span aria-hidden="true" style={{flexGrow:6-2*y}}/>') && study.includes('style={{flexGrow:2*y+1}}'), 'steps 3:5:7 on one base line');
-  assert(study.includes("const [shown,show]=useState(level && doc.levels?.[level] ? level : 'all');"), 'any other way in shows all');
-  assert(study.includes("{['all',...Object.keys(doc.levels||{})].map(k=><button type=\"button\" key={k} aria-pressed={shown===k} data-zad-level={k} onClick={()=>show(k)}>{k==='all'?ezT('yahimmak.map.all'):ezZadT('level.'+k)}</button>)}"), 'the level row: all and the data\'s three');
-  assert(study.includes('{ezZadMapRows(doc,shown).map(({sc,groups})=>'), 'the map draws the chosen level');
-  assert(code.includes("<EzZadStudy key={view.id+(view.map?'+map':'')} id={view.id} doc={data.mutun} map={!!view.map} level={view.level}/>"), 'the map is its own page, its level from the stack');
+// SIMPLE1 E and F (replace PATHFILL5 N's years and map). The structured track: three years, year one open on entry and the
+// chosen year kept while the app is open; under it the nine sciences, numbered, always all nine, in the sheikh's order;
+// under each, the texts whose level is the year's (small, middle, large to one, two, three) in the data's order, a science
+// with none showing one "added later" row. The selective track: the nine as rows, all closed on entry, one open at a time;
+// inside, its texts small then middle then large; a search over every title, Arabic folded (marks, alef and ya forms).
+function checkTracks(code = source, structured = top.get('EzPathStructured'), selective = top.get('EzPathSelective'), fold = top.get('ezPathFold'), texts = top.get('ezPathTexts')) {
   const doc = JSON.parse(fs.readFileSync(path.join(root, 'path-mutun-fill-1.json'), 'utf8'));
-  const env = {}; vm.runInNewContext(rows + '\nthis.f = ezZadMapRows;', env);
-  const flat = r => r.map(({ sc, groups }) => sc.key + ':' + groups.map(g => g.level + '=' + g.texts.map(t => t.t).join('.')).join('|'));
-  const today = doc.sciences.map(sc => sc.key + ':' + ['small', 'middle', 'large'].map(level => [level, sc.texts.filter(t => t.level === level)]).filter(([, g]) => g.length).map(([level, g]) => level + '=' + g.map(t => t.t).join('.')).join('|'));
-  assert.deepEqual(flat(env.f(doc, 'all')), today, 'all: the map as it was');
-  for (const level of ['small', 'middle', 'large']) {
-    const r = env.f(doc, level);
-    assert.deepEqual(r.map(x => x.sc.key), doc.sciences.filter(sc => sc.texts.some(t => t.level === level)).map(sc => sc.key), level + ': only the sciences with a text at it');
-    assert(r.length > 0 && r.every(x => x.groups.length === 1 && x.groups[0].level === level), level + ': only its texts');
+  const lit = name => { const m = code.match(new RegExp('\\nconst ' + name + ' = ([^\\n]*);\\n')); assert(m, name); return vm.runInNewContext('(' + m[1] + ')'); };
+  const SC = lit('EZ_PATH_SCIENCES'), YEAR = lit('EZ_PATH_YEAR');
+  assert.deepEqual(js(SC.map(s => s.n)), [1, 2, 3, 4, 5, 6, 7, 8, 9], 'nine sciences, numbered 1 to 9');
+  const keys = js(SC.flatMap(s => s.keys));
+  assert.deepEqual([...keys].sort(), doc.sciences.map(s => s.key).sort(), 'every science of the data under exactly one of the nine');
+  assert.deepEqual(js(YEAR), { small: 1, middle: 2, large: 3 }, 'a text\'s year is its level\'s');
+  const env = { doc }; vm.runInNewContext(texts + '\nthis.f = ezPathTexts;', env);
+  for (const y of [1, 2, 3]) {
+    const got = js(SC.flatMap(sc => env.f(doc, sc).filter(t => YEAR[t.level] === y).map(t => t.t)));
+    const want = doc.sciences.flatMap(sc => sc.texts.filter(t => YEAR[t.level] === y).map(t => t.t));
+    assert.deepEqual([...got].sort(), [...want].sort(), 'year ' + y + ': every text of its level, once');
   }
-  assert(css.includes('html[data-ez-zad] .ez-zad-years {display:flex;align-items:stretch;gap:4px;flex:1 0 auto;min-height:300px;'), 'the years fill the frame');
-  assert(css.includes('html[data-ez-zad] .ez-zad-levels button[aria-pressed="true"] {background:#e9c878;border-color:#e9c878;color:#102955;}'), 'the chosen level shows');
+  assert.deepEqual(js(env.f(doc, SC.find(s => s.keys.includes('hadith'))).map(t => t.sci).filter((v, i, a) => a.indexOf(v) === i)), ['hadith', 'mustalah'], 'hadith holds the texts of both its keys');
+  assert(code.includes('let EZ_PATH_YEAR_KEPT = 1;') && structured.includes('const [year, setYear] = useState(view.year || EZ_PATH_YEAR_KEPT);') && structured.includes('const pick = y => { EZ_PATH_YEAR_KEPT = y;'), 'year one on entry; the chosen year kept while the app is open');
+  assert(structured.includes('[1, 2, 3].map(y => <button key={y} type="button" role="tab" aria-selected={y === year} data-path-year={y} onClick={() => pick(y)}>'), 'three year tabs');
+  assert(structured.includes('EZ_PATH_SCIENCES.map(sc => {') && structured.includes('const texts = ezPathTexts(doc, sc).filter(t => EZ_PATH_YEAR[t.level] === year);'), 'all nine, each with its texts of the chosen year');
+  assert(structured.includes('<div className="ez-path-row is-later" data-state="none">'), 'a science with none: one added-later row');
+  assert(selective.includes('const [open, setOpen] = useState(view.open || 0)') && selective.includes('const toggle = n => { const to = open === n ? 0 : n;'), 'all closed on entry; one open at a time');
+  assert(selective.includes('const sorted = texts => EZ_PATH_LEVELS.flatMap(l => texts.filter(t => t.level === l));') && code.includes("const EZ_PATH_LEVELS = ['small', 'middle', 'large'];"), 'small, then middle, then large');
+  assert(selective.includes('.filter(t => ezPathFold(t.ar).includes(want))') && selective.includes('<p className="ez-path-none" role="status">'), 'the search over every title, and its no-result line');
+  const fenv = {}; vm.runInNewContext(fold + '\nthis.f = ezPathFold;', fenv);
+  assert.equal(fenv.f('\u0623\u064e\u062d\u0652\u0645\u064e\u062f'), fenv.f('\u0627\u062d\u0645\u062f'), 'marks dropped, the hamza alef folded');
+  assert.equal(fenv.f('\u0625\u0644\u0649'), fenv.f('\u0627\u0644\u064a'), 'the lower alef and the alef maqsura folded');
+  assert.equal(fenv.f('\u0622\u062e\u0631'), fenv.f('\u0627\u062e\u0631'), 'the madda alef folded');
 }
 function checkDarkBlock(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
   // PATHFILL4 D: the dark theme reaches the Zad surfaces through the worlds' own tokens, and only in the dark theme
@@ -1303,21 +1315,17 @@ function checkLocalPageLine(reader = top.get('EzZadLocalMatn'), name = top.get('
   const hashes = { T09: '55f277a7fb9b71e0ce4202fc35768378d5a9f14cb96a407575791fbd9b8fa11f', T11: 'cdf8fb3854e313b5f7c01744de50c0d334716a48a0947fb1fc8e5816c07c8510', T17: '87f9cef22d227cadcf2f33ded8a25a5303775d87b11293fc75558d2ae3107ec4' };
   for (const [t, h] of Object.entries(hashes)) assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'path-data/matn', t + '.json'))).digest('hex'), h, t + ' keeps its text');
 }
-function checkAuthorsShort(table = top.get('EZ_ZAD_AUTHOR_SHORT'), author = top.get('ezZadAuthor'), study = top.get('EzZadStudy'), code = source, css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
+function checkAuthorsShort(table = top.get('EZ_ZAD_AUTHOR_SHORT'), author = top.get('ezZadAuthor'), page = top.get('EzZadMatn')) {
   // PATHFILL4 G, PATHFILL5 J: the lead's short author lines (path-authors-short-v2.json, sha256 of its sorted authors ddaa88f3...) on the
-  // shelf card and the text page; the local reader keeps the source's card; a card's title clamps at two lines, its
-  // author at one, and a row shares one height
+  // text page; the local reader keeps the source's card. SIMPLE1: the shelf left (the tracks' rows carry the title and
+  // the level), and with it the shelf card's author line and its clamps.
   const t = JSON.parse(table.replace(/^const EZ_ZAD_AUTHOR_SHORT = /, '').replace(/;$/, ''));
   const sorted = JSON.stringify(Object.fromEntries(Object.keys(t).sort().map(k => [k, t[k]])));
   assert.equal(require('node:crypto').createHash('sha256').update(sorted).digest('hex'), 'ddaa88f3b5eb8b7c48e6199e387ee8e3dc64f2c37aac1ea0c69cf4664ffbb9ec', 'the lead\'s short forms (v2), unchanged');
   assert.deepEqual(Object.keys(t).sort(), ['T09', 'T11', 'T17', 'T24'], 'the three lines and T24\'s');
   assert.equal(author, 'const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;');
-  assert(study.includes('<small dir="rtl" lang="ar">{ezZadAuthor(item,books[item.matn_book_id])}</small>'), 'the shelf card');
-  assert(code.includes('{matn && <small dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</small>}'), 'the text page');
+  assert(page.includes('{ezZadAuthor(item,matn) && <p className="ez-path-author" dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</p>}'), 'the text page');
   assert(top.get('EzZadLocalMatn').includes('{data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}'), 'the reader keeps the source\'s card');
-  assert(css.includes('html[data-ez-zad] .ez-zad-shelf button>b {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}'), 'the title clamps at two lines');
-  assert(css.includes('html[data-ez-zad] .ez-zad-shelf button>small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'), 'the author line at one');
-  assert(!/\.ez-zad-shelf[^{]*\{[^}]*align-items:(start|flex-start)/.test(css), 'a row keeps one height');
 }
 function checkSmallPoints(code = source, back = top.get('ezZadBackLabel'), tour = top.get('ezZadTourTitle'), tafsir = top.get('ezZadTafsirShown')) {
   // PATHFILL4 H: (1) the new design's countdown in the prayer page's format; (2) the lessons' total grouped as the
@@ -1364,6 +1372,60 @@ function checkMainGrid(day = top.get('EzZadDay'), zcss = fs.readFileSync(path.jo
   assert(/\.ezw-day > \.ez-zad-daybody \{margin-block:0;padding-top:0;\}/.test(zcss), 'P: the body adds nothing above the grid');
   assert.equal(dayGap, pageGap + tilesEnd, 'P: the header-to-grid gap equals the grid-to-card gap');
   assert(zcss.includes('html[data-ez-worlds][data-ez-zad] .ez-zad-daybody {width:auto;}'), 'P: the lean fix (the body follows the room between its margins)');
+}
+
+// ---- SIMPLE1 ADDENDUM-1 D and R: the Path's first page; light means finished and nothing else ----
+function checkPathHome(home = top.get('EzZadPathHome'), done = top.get('ezPathTextDone'), station = top.get('ezPathStationDone'), sci = top.get('ezPathSciDone'),
+  road = top.get('EzZadRoad'), exam = top.get('EzZadMatnExam'), catchUp = top.get('ezZadExamCatchUp'), passed = top.get('ezPathPassed'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8')) {
+  // D: one page -- the lead, the start point, three road cards in order, card 1's chips the stations, card 2's the nine
+  // sciences, card 3 the search and no chips; no year chips and no note line; nothing locked
+  assert(home.includes("ezT('path.home.lead')") && home.includes("ezT('path.home.start')"), 'D1: the lead and the start point');
+  const cards = [...home.matchAll(/\{ n: (\d), id: '(\w+)'/g)].map(m => m[1] + m[2]);
+  assert.deepEqual(cards, ['1road', '2structured', '3selective'], 'D2: three road cards, in order');
+  assert(/chips: stations,/.test(home) && /const stations = P\.stations\.map\(/.test(home), 'D3: card 1 chips are the road\'s stations');
+  assert(/chips: sciences,/.test(home) && /const sciences = EZ_PATH_SCIENCES\.map\(/.test(home), 'D3: card 2 chips are the nine sciences');
+  const third = home.slice(home.indexOf("{ n: 3, id: 'selective'"), home.indexOf('];', home.indexOf("{ n: 3, id: 'selective'")));
+  assert(third.includes('search: true') && !third.includes('chips:'), 'D3: card 3 has the search and no chips');
+  assert(!/path\.home\.note|card2\.chip|path\.text\.chip\.year|disabled|ezZadUnlocked|locked/.test(home), 'D4: no year chips, no note, nothing locked');
+  assert(/className=\{'ez-path-chip' \+ \(ch\.lit \? ' is-lit' : ''\)\}/.test(home) && home.includes('<EzPathLamp lit={ch.lit} />'), 'D5: a chip\'s one lamp, lit by its section');
+  assert(/!ready \? <p className="ez-path-wait"/.test(home), 'J: the cards are drawn once their data is in');
+  // R: what finished is, run on a fixture (ADDENDUM-2)
+  const run = (code, name, extra = {}) => vm.runInNewContext(passed + '\n' + code + '\n' + name, { ezZadRead: () => ({}), ...extra });
+  const textDone = run(done, 'ezPathTextDone'), both = { exams: { sets: { T1: {} } }, recordings: { series: { T1: { lessons: [{ n: 1 }, { n: 2 }] } } } };
+  const noTest = { exams: { sets: {} }, recordings: { series: { T1: { lessons: [{ n: 1 }, { n: 2 }] } } } }, neither = { exams: { sets: {} }, recordings: { series: {} } };
+  const rec = m => ({ matn: { T1: m } }), sc = (correct, total) => rec({ lastScore: { correct, total } });
+  assert.equal(textDone({ t: 'T1' }, both, sc(8, 10)), true, 'R1: 8 of 10 is the mark');
+  assert.equal(textDone({ t: 'T1' }, both, sc(7, 10)), false, 'R1: 7 of 10 is not');
+  assert.equal(textDone({ t: 'T1' }, both, sc(4, 5)), true, 'R1: 4 of 5 is 80 percent');
+  assert.equal(textDone({ t: 'T1' }, both, sc(12, 15)), true, 'R1: 12 of 15 is 80 percent (no rounding past it)');
+  assert.equal(textDone({ t: 'T1' }, both, sc(4, 6)), false, 'R1: 4 of 6 is under 80 percent');
+  assert.equal(textDone({ t: 'T1' }, both, rec({ exam: true, lastScore: { correct: 3, total: 10 } })), true, 'R1: the marker stands over a later lower score');
+  assert.equal(textDone({ t: 'T1' }, both, rec({ heard: { 1: true, 2: true } })), false, 'R1: with a test, the test decides (heard is not enough)');
+  assert.equal(textDone({ t: 'T1' }, noTest, rec({ heard: { 1: true, 2: true } })), true, 'R2: no test: every recorded lesson heard');
+  assert.equal(textDone({ t: 'T1' }, noTest, rec({ heard: { 1: true }, recording: { n: 2, time: 100 } })), false, 'R2: one lesson not heard, or only opened');
+  assert.equal(textDone({ t: 'T1' }, neither, rec({ exam: true, heard: { 1: true } })), false, 'R2: a text with neither cannot be finished');
+  assert.equal(textDone({ t: 'T1' }, both, rec({})), false, 'R5: opening lights nothing');
+  assert.equal(textDone({ t: 'T1' }, {}, sc(10, 10)), false, 'R5: nothing is lit before the tests are loaded');
+  const stDone = run(station, 'ezPathStationDone');
+  assert.equal(stDone({ lessons: [1, 2] }, [1, 2, 3]), true, 'R3: a station with all its lessons approved');
+  assert.equal(stDone({ lessons: [1, 2] }, [1]), false, 'R3: one lesson left');
+  assert.equal(stDone({ lessons: [] }, [1]), false, 'R3: an empty station is not finished');
+  const sciDone = run(sci, 'ezPathSciDone', { ezPathTexts: (doc, sc) => sc.texts, ezPathFinishable: t => t.can, ezPathTextDone: t => t.done });
+  assert.equal(sciDone({ texts: [{ can: false, done: false }] }, {}, {}, {}), false, 'R4: a science with no finishable text is not finished');
+  assert.equal(sciDone({ texts: [{ can: true, done: true }, { can: true, done: false }] }, {}, {}, {}), false, 'R4: one finishable text left');
+  assert.equal(sciDone({ texts: [{ can: true, done: true }, { can: false, done: false }] }, {}, {}, {}), true, 'R4: every finishable text finished; one that cannot be holds nothing back');
+  // R: the marker -- an attempt at the mark writes it through the app's own writer, once, after the score; old scores are caught up
+  const marks = [], shelf = { A: { lastScore: { correct: 8, total: 10 } }, B: { lastScore: { correct: 7, total: 10 } }, C: { exam: true, lastScore: { correct: 9, total: 10 } } };
+  vm.runInNewContext(passed + '\n' + catchUp + '\nezZadExamCatchUp();', { ezZadRead: () => ({ matn: shelf }), ezZadMatnMark: (t, k) => marks.push(t + ':' + k) });
+  assert.deepEqual(marks, ['A:exam'], 'R7: a stored score at the mark is caught up once; under it, or marked already, is left');
+  assert(/ezZadWriteProfile\(profile=>\{[\s\S]*slot\.lastScore=\{correct,total\};\n  \}\);\n[^\n]*\n    if\(ezPathPassed\(\{correct,total\}\) && ezZadRead\(\)\.matn\?\.\[item\.t\]\?\.exam!==true\)ezZadMatnMark\(item\.t,'exam'\);\};/.test(exam), 'R7: an attempt at the mark writes the marker after the score, once');
+  assert(!/\.exam\s*=\s*(false|undefined|null)|delete [^;]*\.exam|exam:\s*false/.test(exam + catchUp), 'R7: the marker is never cleared');
+  assert(/if \(EZ_WORLDS && EZ_ZAD\) \{ try \{ ezZadExamCatchUp\(\); \} catch \(e\) \{\} \}/.test(source), 'R7: the catch-up runs at load, with both switches on');
+  // R: the night road -- a gate lights only for a finished station; the next lamp keeps no ring
+  assert(road.includes("const done=ezPathStationDone(item.station,approved)") && road.includes("className={'ez-zad-gate'+(done?' is-lit':'')}") && !road.includes('entered'), 'R6: the road\'s gate lights only for a finished station');
+  assert(/html\[data-ez-worlds\]\[data-ez-zad\] \.ez-zad-lamp\.is-next \{outline:0;\}/.test(css), 'R6: the next lamp has no gold ring');
+  // R: the text rows' commentary and test chips are availability, never gold
+  assert(/\.ez-zad-page \.ez-path-chips\.is-row i\.is-on \{background:var\(--s1-lit-bg\);color:var\(--s1-lit\);\}/.test(css) && !/\.ez-path-chips\.is-row i\.is-on \{[^}]*gold/.test(css), 'R8: availability chips are not gold');
 }
 
 async function main() {
@@ -1437,7 +1499,9 @@ async function main() {
     save('T01',1,12,true);save('T11',2,150);save('T01',3,78);save('T11',1,NaN);
     assert.deepEqual(js(profile),{matn:{T08:{exam:true},T01:{recording:{n:3,time:78},heard:{1:true}},T11:{recording:{n:2,time:150}}}});
     const page = top.get('EzZadMatn');
-    assert.deepEqual([...page.matchAll(/\{key:'(\w+)',active:/g)].map(match=>match[1]),['matn','writtenStep','audioStep','exam']);
+    // SIMPLE1 G: three steps, read, listen, test; the written commentary is one link under them
+    assert.deepEqual([...page.matchAll(/\{key:'(\w+)',(?:n:\d,)?active:/g)].map(match=>match[1]),['matn','audioStep','exam'],'three steps, in order');
+    assert(page.indexOf('data-zad-step="writtenStep"') > page.indexOf('{steps.map('),'the written commentary is a link under the steps');
     assert(!/ezZadMatnMark|ezZadWriteProfile|EzZadCertificate/.test(page),'opening study steps grants no progress');
   });
   await test('recorded commentary streams bypass the offline cache', () => {
@@ -1512,7 +1576,7 @@ async function main() {
   await test('mutant killed: the second greeting put back', () => {
     const bad = change(top.get('EzZadDay'), /<div className="ez-zad-tiles" role="group"/, "{ezwSeen(v,'dima') && <div className=\"ezw-dima\"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name}/></div>}<div className=\"ez-zad-tiles\" role=\"group\"");
     assert.throws(() => checkDayGreeting(bad), { name: 'AssertionError' });
-    assert.throws(() => checkDayGreeting(change(top.get('EzZadDay'), /\{ezZadDayMenu\(\)\?<button[^}]*\}[^}]*\}[^}]*\}><EzwIcon n="menu"\/><\/button>:null\}/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkDayGreeting(change(top.get('EzZadDay'), /\{ezZadDayMenu\(\)\?<button[^}]*\}[^}]*\}><EzwIcon n="menu"\/><\/button>:null\}/, '')), { name: 'AssertionError' });
     assert.throws(() => checkDayGreeting(top.get('EzZadDay'), top.get('EzwDay'), change(top.get('ezZadDayMenu'), /=== EZ_AI_CONSENT_DECLINED/, '!== EZ_AI_CONSENT_DECLINED')), { name: 'AssertionError' });
   });
   await test('mutant killed: the sample fixed to Asr again', () => {
@@ -1557,11 +1621,12 @@ async function main() {
     assert.throws(() => checkSheetClose(top.get('EzwSheet'), change(top.get('EzwDrawerMenu'), /!ezikHistBack\(\)/, 'false')), { name: 'AssertionError' });
   });
   await test('PATHFILL3 A: a text page shows loading, then lit, never later on the way; retry when the data failed', () => checkStepStates());
-  await test('mutant killed: the text page says later while it loads', async () => {
+  await test('mutant killed: the text page says later while it loads, or beside a retry', async () => {
     await assert.rejects(() => checkStepStates(change(top.get('ezZadStepState'), /if\(wait\.some\(k=>!source\[k\]\)\)return [^;]*;/, '')), { name: 'AssertionError' });
     await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), change(top.get('EzZadMatn'), /wait:\['exams'\],/, '')), { name: 'AssertionError' });
-    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), change(top.get('EzZadStudy'), /\n  useZadSources\(map [^\n]*/, '')), { name: 'AssertionError' });
-    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), top.get('EzZadStudy'),
+    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), { structured: change(top.get('EzPathStructured'), /useZadSources\(EZ_PATH_SRC\)/, 'useZadSources([])'), selective: top.get('EzPathSelective') }), { name: 'AssertionError' });
+    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), change(top.get('EzZadMatn'), /st==='later'\?ezZadT\('later'\):''/, "ezZadT('later')")), { name: 'AssertionError' });
+    await assert.rejects(() => checkStepStates(top.get('ezZadStepState'), top.get('EzZadMatn'), undefined,
       loaderScene(change(lift(['EZ_ZAD_CONTENT', 'EZ_ZAD_INFLIGHT', 'EZ_ZAD_FAILED', 'ezZadLoad']), /error => \{ EZ_ZAD_FAILED\[kind\] = true; ezZadNotify\(\); throw error; \}/, 'undefined'))), { name: 'AssertionError' });
   });
   await test('PATHFILL3 B: no blank band between the page line and the first line of a local text', () => checkLocalShown());
@@ -1594,16 +1659,14 @@ async function main() {
       [[...base, top.get('EZ_ZAD_VERSES'), top.get('ezZadDailyVerse')].join('\n'), { ...readers, page: change(readers.page, /const v = ezZadDailyVerse\(\);/, 'const v = getDailyVerse();') }]])
       assert.throws(() => checkDailyVerse(code, r), { name: 'AssertionError' });
   });
-  await test('PATHFILL4 A: the fork\'s two words read as labels, not as buttons', () => checkForkWords());
-  await test('mutant killed: the fork\'s words drawn as pills again', () => {
-    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
-    assert.throws(() => checkForkWords(change(css, /(\.ez-zad-start \{)/, '$1background:#ffe6ac;border-radius:25px;')), { name: 'AssertionError' });
-  });
-  await test('mutant killed: the junction\'s label back on the road (43% of the page, one line)', () => {
-    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
-    assert.throws(() => checkForkWords(change(css, /(\.ez-zad-junction \{)[^}]*\}/, '$1position:absolute;inset-block-start:43%;}')), { name: 'AssertionError' });
-    assert.throws(() => checkForkWords(change(css, /(\.ez-zad-junction \{[^}]*)max-width:6\.5em;/, '$1white-space:nowrap;')), { name: 'AssertionError' });
-    assert.throws(() => checkForkWords(css, change(top.get('EzZadFork'), /<\/span><\/div>/, '</span>')), { name: 'AssertionError' });
+  await test('SIMPLE1 H: the fork, the short test, the years and the map left the code; an old page lands on its new place', () => checkOldScreensGone());
+  await test('mutant killed: an old screen back, its stylesheet back, a stored test read, or an old page let through', () => {
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), page = top.get('ezZadNewPage');
+    assert.throws(() => checkOldScreensGone(source + '\nfunction EzZadFork({P}) { return null; }'), { name: 'AssertionError' });
+    assert.throws(() => checkOldScreensGone(source, css + '\nhtml[data-ez-zad] .ez-zad-forkbox {position:relative;width:100%;}'), { name: 'AssertionError' });
+    assert.throws(() => checkOldScreensGone(source + '\nconst done = ezZadRead().placement;'), { name: 'AssertionError' });
+    assert.throws(() => checkOldScreensGone(source, css, change(page, /if \(page\.id === 'roads' \|\| page\.id === 'placement'\) return null;/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkOldScreensGone(source, css, change(page, /\.\.\.\(EZ_PATH_YEAR\[page\.level\] \? \{ year: EZ_PATH_YEAR\[page\.level\] \} : \{\}\)/, '')), { name: 'AssertionError' });
   });
   await test('PATHFILL5 E: the credit label in the reader\'s language, the name in Arabic; the count noun is the lesson noun', () => checkCredit());
   await test('mutant killed: the credit stays Arabic outside Arabic', () => {
@@ -1636,13 +1699,12 @@ async function main() {
     const view = lift(['EZ_ZAD_OFF_ROAD', 'EZ_ZAD_ROADS', 'ezZadRoad', 'ezZadRoadNo']);
     assert.throws(() => checkRoadWithoutQuran(source, change(view, /const EZ_ZAD_OFF_ROAD = \['quran'\];/, 'const EZ_ZAD_OFF_ROAD = [];')), { name: 'AssertionError' });
     assert.throws(() => checkRoadWithoutQuran(change(source, /P=ezZadRoad\(data\.lesson\), state=useEzwPath\(\)/, 'P=data.lesson, state=useEzwPath()')), { name: 'AssertionError' });
-    assert.throws(() => checkRoadWithoutQuran(change(source, /<EzZadPlacement P=\{ezZadRoad\(data\.lesson\)\} view=\{view\}\/>/, '<EzZadPlacement P={data.lesson} view={view}/>')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadWithoutQuran(change(source, /<EzZadCertificate P=\{ezZadRoad\(data\.lesson\)\} name=\{view\.name\}\/>/, '<EzZadCertificate P={data.lesson} name={view.name}/>')), { name: 'AssertionError' });
     assert.throws(() => checkRoadWithoutQuran(source, view, change(top.get('ezZadModel'), /const lesson = road\.find\(l=>l\.n===day\.lesson\) \|\| road\.find\(/, 'const lesson = lessons.find(l=>l.n===day.lesson) || lessons.find(')), { name: 'AssertionError' });
-    assert.throws(() => checkStatementsEverywhere(change(source, /const pass=Math\.max\(1,questions\.length-1\);/, 'const pass=5;')), { name: 'AssertionError' });
   });
-  await test('PATHFILL5 I: no place asks the heading or the fragment; the short test asks one statement per road station', () => checkStatementsEverywhere());
-  await test('mutant killed: the short test takes the first entry again', () => {
-    assert.throws(() => checkStatementsEverywhere(change(source, /const questions=P\.stations\.map\(st=>ezZadStatements\(P\.lessons\.find\(l=>l\.n===st\.lessons\[0\]\)\?\.quiz \|\| \[\]\)\[0\]\)/, 'const questions=P.stations.map(st=>P.lessons.find(l=>l.n===st.lessons[0])?.quiz[0])')), { name: 'AssertionError' });
+  await test('PATHFILL5 I: no place asks the heading or the fragment (SIMPLE1 H: the short test left the code)', () => checkStatementsEverywhere());
+  await test('mutant killed: the short test back in the code, or a heading asked again', () => {
+    assert.throws(() => checkStatementsEverywhere(source + "\n  const questions=P.stations.map(st=>ezZadStatements(P.lessons.find(l=>l.n===st.lessons[0])?.quiz || [])[0]).filter(Boolean);"), { name: 'AssertionError' });
     assert.throws(() => checkStatementsEverywhere(source, change(top.get('ezZadStatements'), /!EZ_ZAD_NOT_STATEMENTS\.includes\(q\.id\)/, 'true')), { name: 'AssertionError' });
     assert.throws(() => checkStatementsEverywhere(change(source, /flatMap\(L=>ezZadStatements\(L\.quiz\)\),date\)/, 'flatMap(L=>L.quiz),date)')), { name: 'AssertionError' });
   });
@@ -1652,13 +1714,14 @@ async function main() {
   });
   await test('PATHFILL4 C: a Path page returns to the page that opened it, by the arrow and by the back alike', () => checkPathStack());
   await test('mutant killed: the Path pages forget where they came from', () => {
-    const code = lift(['ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']);
+    const code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']);
+    assert.throws(() => checkPathStack(change(code, /if \(EZ_ZAD_VIEW && ezZadChain\(\)\[0\]\?\.id === 'road'\) \{ const \{ id: to, \.\.\.rest \} = page; ezZadPush\(to, rest\); return; \}/, '')), { name: 'AssertionError' });
     assert.throws(() => checkPathStack(change(code, /if \(from && !ezikHistPush\(\{ layer: true, \.\.\.ezZadEntry\(ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)\) \}\)\)/, 'if (false)')), { name: 'AssertionError' });
     assert.throws(() => checkPathStack(change(code, /EZ_ZAD_VIEW = \(v && v\.back\) \|\| null;/, 'EZ_ZAD_VIEW = null;')), { name: 'AssertionError' });
-    const pages = { study: top.get('EzZadStudy'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
+    const pages = { study: top.get('EzPathRow') + '\n' + top.get('EzZadPathHome') + '\n' + top.get('EzPathStructured') + '\n' + top.get('EzPathSelective'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
       exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
       ret: top.get('ezZadReturn'), native: top.get('ezZadNative'), hostScreen: top.get('ezZadBackHost'), app: source };
-    for (const [k, re, by] of [['study', /const choose=key=>ezZadPush\('matn',\{key\}\);/, "const choose=key=>ezZadShow('matn',{key});"],
+    for (const [k, re, by] of [['study', /ezZadPush\('matn', \{ key: item\.t \}\)/, "ezZadShow('matn', { key: item.t })"],
       ['recorded', /titleLang="ar" sheet>/, "titleLang=\"ar\" sheet close={()=>ezZadShow('matn',{key:item.t})}>"],
       ['exam', /finish=\{\(\)=>ezZadReturn\(\)\}/, "finish={()=>ezZadShow('matn',{key:item.t})}"],
       ['hook', /ezZadUp\(\); return true;/, 'ezZadClose(); return true;'],
@@ -1668,7 +1731,7 @@ async function main() {
   });
   await test('PATHFILL5 A: every Path entry holds its own page; the Read tap makes no history call', () => checkEntryChains());
   await test('mutant killed: the Read tap writes its entry again, an entry pushed bare, or the record spent at the boot', () => {
-    const code = lift(['ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']);
+    const code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']);
     const pages = { matn: top.get('EzZadMatn'), hook: top.get('useEzZadBackLayer'), take: top.get('ezZadTakeChain') };
     assert.throws(() => checkEntryChains(code, { ...pages, matn: change(pages.matn, /ez110NoteReturn\('home'\);/, "ez110NoteReturn('home');try{window.history.replaceState({...window.history.state,ezZadChain:{chain:ezZadChain()}},'');}catch(e){}") }), { name: 'AssertionError' });
     assert.throws(() => checkEntryChains(change(code, /, \.\.\.ezZadEntry\(ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)\)/, '')), { name: 'AssertionError' });
@@ -1699,28 +1762,20 @@ async function main() {
     assert.throws(() => checkBarLabels(change(css, /(\/\* N \(ADDENDUM-1\): the reference's bar)/, 'html[data-ez-zad] .ezw-tab {opacity:.6;}\n$1')), { name: 'AssertionError' });
     assert.throws(() => checkBarLabels(change(css, /--s1-muted:#44506B;/, '--s1-muted:#9AA3B8;')), { name: 'AssertionError' });
   });
-  await test('PATHFILL5 N: the years are steps into the map at their level; the map chooses a level', () => checkYears());
-  await test('mutant killed: the map shows every level whatever was chosen', () => {
-    assert.throws(() => checkYears(source, undefined, change(top.get('ezZadMapRows'), /\.filter\(level=>shown==='all'\|\|level===shown\)/, '')), { name: 'AssertionError' });
-    assert.throws(() => checkYears(source, undefined, change(top.get('ezZadMapRows'), /\.filter\(row=>shown==='all'\|\|row\.groups\.length>0\)/, '')), { name: 'AssertionError' });
-    assert.throws(() => checkYears(source, undefined, undefined, change(top.get('EzZadStudy'), /ezZadPush\(id,\{map:true,level:to\}\)/, 'ezZadPush(id,{map:true})')), { name: 'AssertionError' });
+  await test('SIMPLE1 E, F (replaces PATHFILL5 N): the structured track by year over the nine sciences; the selective track and its search', () => checkTracks());
+  await test('mutant killed: a level in the wrong year, a science left out, year two first, one opened beside another, a search unfolded', () => {
+    const st = top.get('EzPathStructured'), se = top.get('EzPathSelective'), fold = top.get('ezPathFold');
+    assert.throws(() => checkTracks(change(source, /const EZ_PATH_YEAR = \{"small": 1, "middle": 2, "large": 3\};/, 'const EZ_PATH_YEAR = {"small": 1, "middle": 3, "large": 2};')), { name: 'AssertionError' });
+    assert.throws(() => checkTracks(change(source, /"keys": \["tafsir"\]/, '"keys": ["tafsir", "fiqh"]')), { name: 'AssertionError' });
+    assert.throws(() => checkTracks(source, change(st, /EZ_PATH_SCIENCES\.map\(sc => \{/, 'EZ_PATH_SCIENCES.filter(sc => ezPathTexts(doc, sc).length).map(sc => {')), { name: 'AssertionError' });
+    assert.throws(() => checkTracks(change(source, /let EZ_PATH_YEAR_KEPT = 1;/, 'let EZ_PATH_YEAR_KEPT = 2;')), { name: 'AssertionError' });
+    assert.throws(() => checkTracks(source, st, change(se, /const to = open === n \? 0 : n;/, 'const to = n;')), { name: 'AssertionError' });
+    assert.throws(() => checkTracks(source, st, se, change(fold, /\.replace\(\/\[\\u0622\\u0623\\u0625\\u0671\]\/g, '\\u0627'\)/, '')), { name: 'AssertionError' });
   });
-  await test('PATHFILL4 D: the dark theme reaches the Zad surfaces through the existing tokens only', () => checkDarkBlock());
-  await test('mutant killed: a light colour of its own in the dark block, or a rule that leaks into the light theme', () => {
-    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
-    assert.throws(() => checkDarkBlock(change(css, /\.ez-zad-strip \{background:var\(--ezw-surface\);/, '.ez-zad-strip {background:#ffffff;')), { name: 'AssertionError' });
-    assert.throws(() => checkDarkBlock(change(css, /html\[data-ez-worlds\]\[data-ez-zad\]\[data-theme="dark"\] \.ez-zad-strip/, 'html[data-ez-worlds][data-ez-zad] .ez-zad-strip')), { name: 'AssertionError' });
-    assert.throws(() => checkDarkBlock(change(css, /\.ez-zad-page:not\(\.is-night \*\) \.ez-zad-station bdi/, '.ez-zad-page .ez-zad-station bdi')), { name: 'AssertionError' });
-  });
-  await test('PATHFILL4 E: the local reader shows the book card once and names a page by its print', () => checkLocalPageLine());
-  await test('mutant killed: the book card on every page, or the place taken for the page', () => {
-    assert.throws(() => checkLocalPageLine(change(top.get('EzZadLocalMatn'), /\{index===0 && <div lang="ar"/, '{<div lang="ar"')), { name: 'AssertionError' });
-    assert.throws(() => checkLocalPageLine(top.get('EzZadLocalMatn'), change(top.get('ezZadPageName'), /return p\.printed_page \?/, 'return false ?')), { name: 'AssertionError' });
-  });
-  await test('PATHFILL4 G: short author lines on the shelf and the text page, the reader keeps the source', () => checkAuthorsShort());
-  await test('mutant killed: a reworded short form, or the full form back on the shelf', () => {
+  await test('PATHFILL4 G: short author lines on the text page (SIMPLE1: the shelf left), the reader keeps the source', () => checkAuthorsShort());
+  await test('mutant killed: a reworded short form, or the full form back on the text page', () => {
     assert.throws(() => checkAuthorsShort(change(top.get('EZ_ZAD_AUTHOR_SHORT'), /"T11": "/, '"T11": "x')), { name: 'AssertionError' });
-    assert.throws(() => checkAuthorsShort(top.get('EZ_ZAD_AUTHOR_SHORT'), top.get('ezZadAuthor'), change(top.get('EzZadStudy'), /\{ezZadAuthor\(item,books\[item\.matn_book_id\]\)\}/, '{books[item.matn_book_id].author}')), { name: 'AssertionError' });
+    assert.throws(() => checkAuthorsShort(top.get('EZ_ZAD_AUTHOR_SHORT'), top.get('ezZadAuthor'), change(top.get('EzZadMatn'), /\{ezZadAuthor\(item,matn\)\}<\/p>/, '{matn?.author}</p>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 H: countdown format, grouped count, back labels, tour icons, the verse without its number', () => checkSmallPoints());
   await test('mutant killed: the old countdown, a back label to the wrong place, a typed symbol, a number kept, digits kept', () => {
@@ -1743,6 +1798,39 @@ async function main() {
     assert.throws(() => checkMainGrid(day, change(zcss, /\.ezw-day > \.ez-zad-daybody \{margin-block:0;padding-top:0;\}/, '.ezw-day > .ez-zad-daybody {margin-block:0;padding-top:12px;}')), { name: 'AssertionError' });
     assert.throws(() => checkMainGrid(day, change(zcss, /(\.ez-zad-tiles \{margin-block-end:)2px;/, '$10px;')), { name: 'AssertionError' });
     assert.throws(() => checkMainGrid(day, change(zcss, /html\[data-ez-worlds\]\[data-ez-zad\] \.ez-zad-daybody \{width:auto;\}/, '')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 ADDENDUM-1 D, R: the Path\'s first page, three road cards with their sections as lamps; lit means finished only', () => checkPathHome());
+  await test('mutant killed: a note or a year chip back, card 3 with chips, a fourth card, a lock', () => {
+    const home = top.get('EzZadPathHome');
+    assert.throws(() => checkPathHome(change(home, /<p className="ez-path-lead">\{ezT\('path\.home\.lead'\)\}<\/p>/, "<p className=\"ez-path-lead\">{ezT('path.home.lead')}</p><p>{ezT('path.home.note')}</p>")), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(change(home, /search: true, done:/, 'search: true, chips: stations, done:')), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(change(home, /chips: sciences,/, 'chips: stations,')), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(change(home, /onClick=\{ch\.open\}/, 'onClick={ch.open} disabled={!ch.lit}')), { name: 'AssertionError' });
+  });
+  await test('mutant killed: lit when opened, at another mark, by part of the lessons; a station or a science lit early', () => {
+    const [home, done, station, sci] = ['EzZadPathHome', 'ezPathTextDone', 'ezPathStationDone', 'ezPathSciDone'].map(n => top.get(n));
+    const [road, exam, catchUp, passed] = ['EzZadRoad', 'EzZadMatnExam', 'ezZadExamCatchUp', 'ezPathPassed'].map(n => top.get(n));
+    const with_ = (i, code) => { const a = [home, done, station, sci, road, exam, catchUp, passed]; a[i] = code; return a; };
+    assert.throws(() => checkPathHome(...with_(1, change(done, /lessons\.every\(L => !!m\.heard\?\.\[L\.n\]\)/, 'lessons.some(L => !!m.heard?.[L.n])'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(7, change(passed, /sc\.correct \* 5 >= sc\.total \* 4/, 'sc.correct >= Math.floor(sc.total * 0.8)'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(7, change(passed, /sc\.correct \* 5 >= sc\.total \* 4/, 'sc.correct >= Math.max(1, sc.total - 1)'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(7, change(passed, /sc\.correct \* 5 >= sc\.total \* 4/, 'sc.correct * 5 > sc.total * 4'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(1, change(done, /return m\.exam === true \|\| ezPathPassed\(m\.lastScore\);/, 'return ezPathPassed(m.lastScore);'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(1, change(done, /const m = \(rec \|\| ezZadRead\(\)\)\.matn\?\.\[item\.t\] \|\| \{\};/, 'const m = (rec || ezZadRead()).matn?.[item.t] || {}; if (m.recording) return true;'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(2, change(station, /st\.lessons\.every\(/, 'st.lessons.some('))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(3, change(sci, /can\.length > 0 && /, ''))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...with_(3, change(sci, /\.filter\(t => ezPathFinishable\(t, src\)\)/, ''))), { name: 'AssertionError' });
+  });
+  await test('mutant killed: the gate lit on entering, the next lamp ringed, the marker not written, written twice or cleared', () => {
+    const args = ['EzZadPathHome', 'ezPathTextDone', 'ezPathStationDone', 'ezPathSciDone', 'EzZadRoad', 'EzZadMatnExam', 'ezZadExamCatchUp', 'ezPathPassed'].map(n => top.get(n));
+    const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
+    const at = (i, code) => { const a = args.slice(); a[i] = code; return a; };
+    assert.throws(() => checkPathHome(...at(4, change(args[4], /const done=ezPathStationDone\(item\.station,approved\)/, 'const done=item.station.lessons.some(n=>approved.includes(n))'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...args, change(css, /(\.ez-zad-lamp\.is-next \{)outline:0;/, '$1outline:2px solid #E9B93B;')), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...at(5, change(args[5], /\n[^\n]*\n    if\(ezPathPassed\(\{correct,total\}\)[^\n]*\};/, '};'))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...at(6, change(args[6], /m\.exam !== true && /, ''))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...at(6, change(args[6], /ezZadMatnMark\(t, 'exam'\);/, "ezZadMatnMark(t, 'exam'); else if (m && m.exam === true && !ezPathPassed(m.lastScore)) m.exam = false;"))), { name: 'AssertionError' });
+    assert.throws(() => checkPathHome(...args, change(css, /(\.ez-path-chips\.is-row i\.is-on \{)background:var\(--s1-lit-bg\);color:var\(--s1-lit\);/, '$1background:var(--s1-warm-bg);color:var(--s1-gold);')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
