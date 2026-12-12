@@ -1029,6 +1029,77 @@ function checkChoiceCards(code = source, html = fs.readFileSync(path.join(root, 
     }
   });
 }
+// PATHFILL6 D: the lessons section's lesson page mounted (React in linkedom). Every name it reads from outside is found
+// in its own syntax tree: the hooks and helpers it needs are given, components are drawn as named stubs, and a card
+// is a surah row. The back layers are recorded as the app's registry keeps them; the phone's back closes the deepest.
+async function lessonScene(code, { zad = true, lab = true, n = 1 } = {}) {
+  const babel = fromRoot('@babel/core');
+  const ast = babel.parseSync(code, { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false });
+  const free = new Set();
+  babel.traverse(ast, { ReferencedIdentifier(p) { if (!p.scope.hasBinding(p.node.name) && p.node.name !== 'undefined') free.add(p.node.name); } });
+  const js = babel.transformFromAstSync(ast, code, { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false }).code;
+  const { window, React, client } = guardReact();
+  const data = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+  const L = data.lessons.find(x => x.n === n), P = { ...data, pages: {}, notes: {}, book: { title: 'b', author: 'a' } };
+  const layers = [], seen = { props: {}, calls: [] };
+  const stub = name => props => { seen.props[name] = props; return React.createElement('div', { 'data-stub': name }, props && props.children); };
+  const Row = ({ c, go }) => React.createElement('button', { type: 'button', 'data-surah': '1', onClick: () => go.surah(1) }, c.title);
+  const given = {
+    React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, EZ_WORLDS: true, EZ_ZAD: zad, MUSHAF_LAB_ON: lab,
+    useEzikBackLayer: (open, close) => { const ref = React.useRef(close); ref.current = close; React.useEffect(() => { if (!open) return undefined; const entry = () => ref.current(); layers.push(entry); return () => { const i = layers.indexOf(entry); if (i >= 0) layers.splice(i, 1); }; }, [open]); },
+    ezikHistBack: () => { const close = layers[layers.length - 1]; if (!close) return false; close(); return true; },
+    YH_CARD: new Proxy({}, { get: () => Row }), ezZadStatements: q => q || [], ezikFatwaPublicUrl: u => u, ezT: k => k, ezZadT: k => k, toArabicDigits: String,
+    yhOrd: () => 'o', ezZadClip: () => null, MushafLabFrame: stub('MushafLabFrame'), PagedMushaf: stub('PagedMushaf')
+  };
+  given.ezikGoBack = () => given.ezikHistBack();
+  const env = { ...given };
+  const ctx = vm.createContext(env);
+  for (const name of free) if (!(name in given) && vm.runInContext('typeof ' + name, ctx) === 'undefined') env[name] = /^[A-Z][a-z]/.test(name) ? stub(name) : /^[A-Z_0-9]+$/.test(name) ? {} : () => undefined;
+  vm.runInContext(js + '\nthis.Lesson = EzwYhLesson;', ctx);
+  const doc = window.document; doc.body.innerHTML = ''; const host = doc.createElement('div'); doc.body.appendChild(host);
+  const mount = client.createRoot(host);
+  const turn = () => new Promise(r => setTimeout(r, 0)), settle = async () => { for (let i = 0; i < 15; i++) await turn(); };
+  const go = { lesson: n => seen.calls.push('lesson ' + n), view: v => seen.calls.push('view ' + v), surah: n => seen.calls.push('surah ' + n) };
+  mount.render(React.createElement(env.Lesson, { L, P, next: null, done: [], onDone() {}, go, onBack() {}, byN: n => data.lessons.find(x => x.n === n) })); await settle();
+  const shown = () => [host.querySelector('[data-ezw-screen="yahimmak-lesson"]') ? 'lesson' : '', ...[...host.querySelectorAll('[data-stub="MushafLabFrame"],[data-stub="PagedMushaf"]')].map(x => x.getAttribute('data-stub'))].filter(Boolean).join(',');
+  const tap = async el => { el.dispatchEvent(new window.Event('click', { bubbles: true })); await settle(); };
+  const back = async () => { given.ezikHistBack(); await settle(); };
+  return { L, layers, seen, shown, tap, back, host, settle, close: async () => { mount.unmount(); await settle(); } };
+}
+// PATHFILL6 D: a surah opened from a lesson page is read over the lesson; the phone's back and the reader's own arrow
+// return to the lesson it was opened from, on the card it was on. With the Zad off the row opens the mushaf screen.
+function checkSurahBack(code = top.get('EzwYhLesson')) {
+  return withGuardDom(async () => {
+    for (const lab of [true, false]) for (const n of [1, 2]) {
+      const t = await lessonScene(code, { lab, n });
+      const reader = lab ? 'MushafLabFrame' : 'PagedMushaf';
+      try {
+        assert.equal(t.shown(), 'lesson', 'the lesson page of lesson ' + n);
+        const step = () => [...t.host.querySelectorAll('.ezw-yh-steps span')].findIndex(x => x.className === 'is-on');
+        const at = t.L.cards.length > 1 ? 1 : 0;
+        if (at === 1) { await t.tap(t.host.querySelector('.ezw-yh-nav .is-on')); assert.equal(step(), 1, 'on its second card'); }
+        if (n === 2) assert.equal(at, 1, 'lesson 2 has more than one card');
+        await t.tap(t.host.querySelector('[data-surah]'));
+        assert.equal(t.shown(), lab ? 'lesson,' + reader : reader, 'the surah in the mushaf\'s own reader' + (lab ? ', over the lesson' : ''));
+        assert.equal(t.seen.props[reader].startSurah, 1, 'at that surah');
+        assert.deepEqual(t.seen.calls, [], 'the section is not asked to leave');
+        assert.equal(t.layers.length, 1, 'the reader takes one entry');
+        await t.back();
+        assert.equal(t.shown(), 'lesson', 'the phone\'s back: the lesson it was opened from'); assert.equal(t.layers.length, 0);
+        assert.equal(step(), at, 'on the card it was on');
+        await t.tap(t.host.querySelector('[data-surah]'));
+        t.seen.props[reader].onExit(); await t.settle();
+        assert.equal(t.shown(), 'lesson', 'the reader\'s own arrow: the lesson'); assert.equal(t.layers.length, 0);
+      } finally { await t.close(); }
+    }
+    const off = await lessonScene(code, { zad: false });
+    try {
+      await off.tap(off.host.querySelector('[data-surah]'));
+      assert.deepEqual(off.seen.calls, ['surah 1'], 'the Zad off: the row opens the mushaf screen through the section, as before');
+      assert.equal(off.shown(), 'lesson', 'and no reader of its own'); assert.equal(off.layers.length, 0);
+    } finally { await off.close(); }
+  });
+}
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
   const out = ['l1-q1', 'l9-q2'];
@@ -1514,6 +1585,11 @@ async function main() {
     assert.throws(() => checkCredit(change(source, /<small dir="auto">\{creditParts\?<EzZadCreditLine parts=\{creditParts\}\/>:credit\?\.text\}<\/small>/, '<small dir="auto">{credit?.text}</small>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
+  await test('PATHFILL6 D: a surah from a lesson is read over it; back and the reader\'s arrow return to the lesson', () => checkSurahBack());
+  await test('mutant killed: the reader without its own entry, or the surah row leaving the lesson again', async () => {
+    await assert.rejects(() => checkSurahBack(change(top.get('EzwYhLesson'), /useEzikBackLayer\(reading != null, /, 'useEzikBackLayer(false, ')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahBack(change(top.get('EzwYhLesson'), /const go = EZ_ZAD \? \{ \.\.\.given, surah: \(k\) => setReading\(k\) \} : given;/, 'const go = given;')), { name: 'AssertionError' });
+  });
   await test('PATHFILL6 C5-C6: a filled choice\'s second line reads on its fill; a stack keeps each item\'s own height', () => checkChoiceCards());
   await test('mutant killed: the muted line on a filled choice, or the stack back to a flex column', async () => {
     await assert.rejects(() => checkChoiceCards(change(source, /yhSubOn: \{ display: 'block', fontSize: 13, lineHeight: 1\.8, color: 'inherit'/, "yhSubOn: { display: 'block', fontSize: 13, lineHeight: 1.8, color: 'var(--a3-muted)'")), { name: 'AssertionError' });

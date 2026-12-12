@@ -25961,7 +25961,7 @@ function EzwAudioCard({ src, title, sub, credit, creditUrl, cleaner, onBad, labe
 // lesson's summary and its reference line); «التفريغ» is not drawn because no transcript exists in the data. Then the
 // check (every question of the lesson, its feedback and its witness page), and «اعتمادٌ والانتقالُ للمجلس التالي», which
 // is the base lesson's own finish (onDone: the lesson marked done, the path's session recorded) followed by the next lesson.
-function EzwYhLesson({ L, P, next, done, onDone, go, onBack, byN }) {
+function EzwYhLesson({ L, P, next, done, onDone, go: given, onBack, byN }) {
   useEzLang();
   useEzwPathClock(true);
   const [step, setStep] = useState(0);
@@ -25969,6 +25969,12 @@ function EzwYhLesson({ L, P, next, done, onDone, go, onBack, byN }) {
   const [ans, setAns] = useState({});
   const [cur, setCur] = useState(0);
   const [bad, setBad] = useState({});
+  // PATHFILL6 D: a surah row of this lesson is read in the mushaf's own reader over the lesson (the Zad on); the reader
+  // takes one entry, and the phone's back or its own arrow return to this lesson. With the Zad off the row opens the
+  // mushaf screen through the section, as before.
+  const [reading, setReading] = useState(null);
+  useEzikBackLayer(reading != null, () => setReading(null));
+  const go = EZ_ZAD ? { ...given, surah: (k) => setReading(k) } : given;
   const n = L.cards.length;
   const card = L.cards[Math.min(step, n - 1)] || null;
   const Card = card ? YH_CARD[card.type] : null;
@@ -25986,8 +25992,10 @@ function EzwYhLesson({ L, P, next, done, onDone, go, onBack, byN }) {
   };
   const approve = () => { onDone(L.n); if (next) go.lesson(next.n); else go.view('home'); };
   const clipName = (a) => (a.kind === 'faida' ? ezT('yahimmak.audio.faida') + ': ' : '') + a.title;
+  if (reading != null && !MUSHAF_LAB_ON) return <PagedMushaf startSurah={reading} startPage={null} onExit={ezikGoBack} />;
   return (
     <div className="ezw-yh ezhome" data-ezw-screen="yahimmak-lesson">
+      {reading != null ? <MushafLabFrame startSurah={reading} startPage={null} onExit={ezikGoBack} /> : null}
       <header className="ezw-yh-head">
         <button type="button" className="ezw-softbtn" onClick={onBack} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
         <span className="ezw-yh-titles"><span className="ezw-yh-t">{ezT('yahimmak.title')}</span>
