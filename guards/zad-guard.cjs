@@ -1134,7 +1134,7 @@ function checkRoadStill(fontIn = top.get('ezZadQuoteFontIn'), ready = top.get('u
 // steps down, never under 11 px, the grid stepping from four columns to three, then two, where 11 px is too wide; 4 the
 // wide "today's page" button stands aside while the card's own row button is on screen; 5 the city's name shortens with
 // an ellipsis, the title and the round buttons keep their size.
-function checkAdd3(day = top.get('EzZadDay'), fitSize = top.get('ezZadFitSize'), names = top.get('ezZadFitNames'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), app = source) {
+function checkAdd3(day = top.get('EzZadDay'), fitSize = top.get('ezZadFitSize'), names = top.get('ezZadFitNames'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), app = source, bar = top.get('EzwBar'), tabs = top.get('ezZadFitTabs')) {
   assert(css.includes('.ez-zad-line {margin-inline:calc(max(12px, (100% - var(--ezc-measure, 880px)) / 2) + 4px);}') && css.includes('.ezc-dock-inner {padding-inline:4px;}'), 'ADD3 1: the pill and the Zad line stand on one edge');
   const decl = app.indexOf('const inputElRef = useRef(null);'), call = app.indexOf('useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD ? ezZadFitPlaceholder : null');
   assert(decl > 0 && call > decl, 'ADD3 1: the placeholder is fitted, after the field\'s ref exists');
@@ -1152,6 +1152,8 @@ function checkAdd3(day = top.get('EzZadDay'), fitSize = top.get('ezZadFitSize'),
   const s = ctx.fit('abcdefghij', cs, 70, false);
   assert(s >= 11 && s < 15 && 10 * s * 0.6 <= 69, 'ADD3 3: a word wider than its tile steps down until it fits');
   assert.equal(ctx.fit('abcdefghijklmnopqrstuvwxyz', cs, 70, false), 11, 'ADD3 3: never under 11 px');
+  assert(bar && bar.includes('useEzZadFit(navRef, EZ_ZAD ? ezZadFitTabs : null, el => el.textContent);') && bar.includes("aria-label={ezT('ez110.nav.aria')} ref={navRef}>"), 'ADD3 3 (Z): the bar\'s labels are fitted where the Zad is lit');
+  assert(tabs && tabs.includes("ezZadFitSize(l.textContent || '', cs, room, false)") && tabs.includes('const room = t.clientWidth - '), 'ADD3 3 (Z): a bar label steps down to its tab\'s width, by its longest word');
   assert(names.includes('let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;') && names.includes("ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)"), 'ADD3 3: where 11 px is too wide the grid steps down a column');
   assert(day.includes("rows.some(r=>r.id==='sahifa' && !r.complete)") && day.includes('z.active.some(a=>a.id===p.id)') && day.includes("{pageRow?null:<button type=\"button\" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button>}"), 'ADD3 4: the wide button stands aside while the row\'s own is on screen');
   assert(day.includes('<EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button>') && css.includes('.ez-zad-day .ezw-loc > span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;') && css.includes('.ez-zad-day .ezw-daysky-acts {flex:none;}'), 'ADD3 5: the city on one line, the title and the buttons kept');
@@ -1978,6 +1980,8 @@ async function main() {
     assert.throws(() => checkAdd3(day, fit, names, change(css, /\.ez-zad-line \{margin-inline:calc\(max\(12px, \(100% - var\(--ezc-measure, 880px\)\) \/ 2\) \+ 4px\);\}/, '.ez-zad-line {margin-inline:16px;}')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, names, css, change(source, /\n  useEzZadFit\(inputElRef, [^\n]*/, '')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, change(names, /while \(n > 2 && [^;]*;/, ';')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, css, source, change(top.get('EzwBar'), / useEzZadFit\(navRef, [^\n]*/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, css, source, top.get('EzwBar'), change(top.get('ezZadFitTabs'), /cs, room, false\)/, 'cs, room, true)')), { name: 'AssertionError' });
   });
   await test('SIMPLE1 ADDENDUM-4: the night road\'s lamps on the sky (no page-button ground), three header buttons beside the arrow', () => checkAdd4());
   await test('mutant killed: the page-button rule back on the road, its disabled rule back, the Path icon beside the arrow', () => {

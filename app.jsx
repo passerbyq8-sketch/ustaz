@@ -23805,6 +23805,18 @@ function ezZadFitNames(root) {
     if (size) b.style.fontSize = size + 'px';
   }
 }
+// SIMPLE1 Z: the bar's labels keep the tile names' rule -- a word wider than its tab (a long word of some languages on a
+// narrow phone) steps the label down until it fits, never under 11 px; the room is the tab's own width
+function ezZadFitTabs(nav) {
+  if (!nav || !nav.isConnected) return;
+  for (const l of nav.querySelectorAll('.ezw-tab-label')) {
+    l.style.removeProperty('font-size');
+    const t = l.parentElement, cs = getComputedStyle(l), ts = getComputedStyle(t);
+    const room = t.clientWidth - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const size = ezZadFitSize(l.textContent || '', cs, room, false);
+    if (size) l.style.fontSize = size + 'px';
+  }
+}
 // measured after every commit: again when the element is new or its words changed, again when its width changes (a
 // turned phone, a resized window), and once the faces are in
 function useEzZadFit(ref, fit, key) {
@@ -24807,6 +24819,7 @@ function EzwBar({ active, onWorld, typing, onMushaf }) {
   const typingHeld = useEzwTypingHold(typing);
   const panel = useEzikPanelSettings();
   const kunuz = ezPanelAvailability(panel, 'treasure').state;
+  const navRef = useRef(null); useEzZadFit(navRef, EZ_ZAD ? ezZadFitTabs : null, el => el.textContent); // SIMPLE1 Z: labels whole
   const go = (k) => {
     if (k === active) return;
     // «عزك»: the world roots are one step above the chat, so its press is the back the device button gives
@@ -24819,7 +24832,7 @@ function EzwBar({ active, onWorld, typing, onMushaf }) {
     if (onWorld) onWorld(k);
   };
   return (
-    <nav className={'ezw-bar' + (typingHeld ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')}>
+    <nav className={'ezw-bar' + (typingHeld ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')} ref={navRef}>
       <div className="ezw-bar-row">
         {(EZ_ZAD ? EZW_ZAD_BAR : EZW_BAR).map((t) => {
           // SIMPLE1 N: the Library is reached from the main page's tile, so the main page's tab stays lit on it
