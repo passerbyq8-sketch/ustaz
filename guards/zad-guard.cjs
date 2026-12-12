@@ -1013,10 +1013,10 @@ function checkChoiceCards(code = source, html = fs.readFileSync(path.join(root, 
           assert.equal(filled.length, c.items.length, 'lesson ' + n + ': every choice filled');
           let seen = 0;
           for (const b of filled) for (const line of b.querySelectorAll('span span')) {
-            seen++; const css = line.getAttribute('style') || '';
-            if (!zad) { assert(/color:var\(--a3-muted\)/.test(css), 'the Zad off: the line as it was'); continue; }
-            assert(/color:inherit/.test(css), 'C5: lesson ' + n + ': a filled choice\'s line takes the choice\'s colour');
-            const op = Number((css.match(/opacity:([0-9.]+)/) || [0, 1])[1]);
+            seen++; const lineStyle = String(line.getAttribute('style'));
+            if (!zad) { assert(/color:var\(--a3-muted\)/.test(lineStyle), 'the Zad off: the line as it was'); continue; }
+            assert(/color:inherit/.test(lineStyle), 'C5: lesson ' + n + ': a filled choice\'s line takes the choice\'s colour');
+            const op = Number((lineStyle.match(/opacity:([0-9.]+)/) || [0, 1])[1]);
             for (const theme of ['light', 'dark']) {
               const fg = rgb(tok(theme, '--a3-on-blue')), bg = rgb(tok(theme, '--a3-blue')), mix = fg.map((v, i) => v * op + bg[i] * (1 - op));
               const cr = ratio(mix, bg);
