@@ -26343,6 +26343,30 @@ function EzwYhLesson({ L, P, next, done, onDone, go: given, onBack, byN }) {
   // mushaf screen through the section, as before.
   const [reading, setReading] = useState(null);
   useEzikBackLayer(reading != null, () => setReading(null));
+  // SIMPLE1 K: from the tap on a surah until the reader has drawn its page, the lesson page's own layer stands over the
+  // reader's frame -- a top line with the back arrow and the surah's name, and a quiet loading mark. The reader is not
+  // touched: the layer reads the frame's current page from outside and steps away once that page's image has drawn.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (reading == null || !MUSHAF_LAB_ON) return undefined;   // the paged reader draws itself; no frame to watch
+    setDrawn(false);
+    let page = 0, live = true, timer = 0;
+    const t0 = Date.now();
+    const onMsg = (e) => { if (e.origin === window.location.origin && e.data && e.data.type === 'mushaf-lab:page') page = Number(e.data.page) || 0; };
+    window.addEventListener('message', onMsg);
+    const look = () => {
+      if (!live) return;
+      let ok = Date.now() - t0 > 12000;
+      try {
+        const doc = document.querySelector('iframe[src^="/mushaf-lab/"]')?.contentDocument;
+        const st = doc && page ? doc.querySelector('.stage[data-p="' + page + '"]') : null, im = st && st.querySelector('img');
+        if (st && (st.classList.contains('list-only') || (im && im.complete && im.naturalWidth > 0))) ok = true;
+      } catch (e) { ok = true; }
+      if (ok) requestAnimationFrame(() => { if (live) setDrawn(true); }); else timer = setTimeout(look, 100);
+    };
+    look();
+    return () => { live = false; clearTimeout(timer); window.removeEventListener('message', onMsg); };
+  }, [reading]);
   const go = EZ_ZAD ? { ...given, surah: (k) => setReading(k) } : given;
   const n = L.cards.length;
   const card = L.cards[Math.min(step, n - 1)] || null;
@@ -26365,6 +26389,14 @@ function EzwYhLesson({ L, P, next, done, onDone, go: given, onBack, byN }) {
   return (
     <div className="ezw-yh ezhome" data-ezw-screen="yahimmak-lesson">
       {reading != null ? <MushafLabFrame startSurah={reading} startPage={null} onExit={ezikGoBack} /> : null}
+      {reading != null && !drawn ? (
+        <div className="ezw-yh-wait" data-ezw-wait="">
+          <header className="ezw-yh-head">
+            <button type="button" className="ezw-softbtn" onClick={ezikGoBack} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+            <span className="ezw-yh-titles"><span className="ezw-yh-t">{SURAH_NAMES[Number(reading)] || ''}</span></span>
+          </header>
+          <div className="ezw-yh-waitmark" role="status" aria-label={ezT('common.loading')}><i /></div>
+        </div>) : null}
       <header className="ezw-yh-head">
         <button type="button" className="ezw-softbtn" onClick={onBack} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
         <span className="ezw-yh-titles"><span className="ezw-yh-t">{ezT('yahimmak.title')}</span>

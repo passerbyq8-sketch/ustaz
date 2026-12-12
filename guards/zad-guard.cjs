@@ -1033,7 +1033,7 @@ function checkChoiceCards(code = source, html = fs.readFileSync(path.join(root, 
 // PATHFILL6 D: the lessons section's lesson page mounted (React in linkedom). Every name it reads from outside is found
 // in its own syntax tree: the hooks and helpers it needs are given, components are drawn as named stubs, and a card
 // is a surah row. The back layers are recorded as the app's registry keeps them; the phone's back closes the deepest.
-async function lessonScene(code, { zad = true, lab = true, n = 1 } = {}) {
+async function lessonScene(code, { zad = true, lab = true, n = 1, page = {} } = {}) {
   const babel = fromRoot('@babel/core');
   const ast = babel.parseSync(code, { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false });
   const free = new Set();
@@ -1053,6 +1053,14 @@ async function lessonScene(code, { zad = true, lab = true, n = 1 } = {}) {
     yhOrd: () => 'o', ezZadClip: () => null, MushafLabFrame: stub('MushafLabFrame'), PagedMushaf: stub('PagedMushaf')
   };
   given.ezikGoBack = () => given.ezikHistBack();
+  // SIMPLE1 K: the page's window, document and frame clock, as fakes the check drives (page.frame is what the reader's
+  // frame shows; page.listeners receives the window's message listeners)
+  const listeners = page.listeners || [];
+  Object.assign(given, {
+    window: { location: { origin: 'https://o' }, addEventListener: (t, f) => { if (t === 'message') listeners.push(f); }, removeEventListener: (t, f) => { const i = listeners.indexOf(f); if (i !== -1) listeners.splice(i, 1); } },
+    document: { querySelector: sel => (/^iframe\[src\^="\/mushaf-lab\/"\]$/.test(sel) ? page.frame || null : null) },
+    requestAnimationFrame: f => setTimeout(f, 0), setTimeout, clearTimeout, SURAH_NAMES: ['', 'surah-one', 'surah-two']
+  });
   const env = { ...given };
   const ctx = vm.createContext(env);
   for (const name of free) if (!(name in given) && vm.runInContext('typeof ' + name, ctx) === 'undefined') env[name] = /^[A-Z][a-z]/.test(name) ? stub(name) : /^[A-Z_0-9]+$/.test(name) ? {} : () => undefined;
@@ -1115,6 +1123,64 @@ function checkRoadStill(fontIn = top.get('ezZadQuoteFontIn'), ready = top.get('u
   assert(ready.includes('if (shown.current === null && ((quote && font) || late)) shown.current = !!(quote && font);'), 'J: decided once; past the wait a quote without its face waits for the next visit');
   assert(road.includes("style={{height,visibility:ready?undefined:'hidden'}}") && road.includes('if(ready && el && root)root.scrollTop='), 'J: the lamps are drawn and placed once the header is final');
   assert(home.includes('useEffect(() => { ezZadQuoteFont(); }, []);'), 'J: the three cards ask for the face before card 1 is tapped');
+}
+// SIMPLE1 K: no white wait before a surah. From the tap until the lab reader has drawn the page it shows, the lesson
+// page's own layer stands over the frame: a top line with the back arrow and the surah's name, and a loading mark. It
+// steps away once that page's image has drawn (or the page is a list page); its back returns to the lesson; the paged
+// reader (the lab off) draws itself and gets no layer.
+function checkSurahWait(code = top.get('EzwYhLesson')) {
+  return withGuardDom(async () => {
+    const page = { listeners: [], frame: null };
+    const t = await lessonScene(code, { lab: true, n: 1, page });
+    const wait = () => t.host.querySelector('div.ezw-yh-wait[data-ezw-wait]');
+    const later = ms => new Promise(r => setTimeout(r, ms));
+    try {
+      await t.tap(t.host.querySelector('[data-surah]'));
+      assert.ok(wait(), 'K: the layer stands from the tap');
+      assert.equal(t.shown(), 'lesson,MushafLabFrame', 'K: over the reader, which loads under it');
+      assert.ok(wait().querySelector('button[aria-label="common.back"]'), 'K: the layer has its back arrow');
+      assert.equal(wait().querySelector('.ezw-yh-t').textContent, 'surah-one', 'K: and the surah\'s name');
+      assert.ok(wait().querySelector('[role="status"]'), 'K: and a loading mark');
+      await later(250); await t.settle();
+      assert.ok(wait(), 'K: the layer stays while the frame has drawn nothing');
+      // the reader says which page it shows; that page's image draws
+      const img = { complete: false, naturalWidth: 0 }, stage = { classList: { contains: () => false }, querySelector: () => img };
+      page.frame = { contentDocument: { querySelector: sel => (sel === '.stage[data-p="7"]' ? stage : null) } };
+      page.listeners.forEach(f => f({ origin: 'https://o', data: { type: 'mushaf-lab:page', page: 7 } }));
+      await later(250); await t.settle();
+      assert.ok(wait(), 'K: an image still loading keeps the layer');
+      img.complete = true; img.naturalWidth = 900;
+      await later(250); await t.settle();
+      assert.ok(!wait(), 'K: the layer steps away once the page has drawn');
+      assert.equal(t.shown(), 'lesson,MushafLabFrame', 'K: the reader stays');
+      await t.back();
+      assert.equal(t.shown(), 'lesson'); assert.ok(!wait());
+      // a message from another origin is not the reader's
+      page.frame = null;
+      await t.tap(t.host.querySelector('[data-surah]'));
+      assert.ok(wait(), 'K: the layer stands again on the next tap');
+      const list = { classList: { contains: c => c === 'list-only' }, querySelector: () => null };
+      page.frame = { contentDocument: { querySelector: sel => (sel === '.stage[data-p="3"]' ? list : null) } };
+      page.listeners.forEach(f => f({ origin: 'https://other', data: { type: 'mushaf-lab:page', page: 3 } }));
+      await later(250); await t.settle();
+      assert.ok(wait(), 'K: a message from another origin is not read');
+      page.listeners.forEach(f => f({ origin: 'https://o', data: { type: 'mushaf-lab:page', page: 3 } }));
+      await later(250); await t.settle();
+      assert.ok(!wait(), 'K: a list page steps the layer away');
+      await t.back();
+      // the layer's own back returns to the lesson
+      page.frame = null;
+      await t.tap(t.host.querySelector('[data-surah]'));
+      await t.tap(wait().querySelector('button[aria-label="common.back"]'));
+      assert.equal(t.shown(), 'lesson', 'K: the layer\'s back: the lesson'); assert.ok(!wait()); assert.equal(t.layers.length, 0);
+    } finally { await t.close(); }
+    const paged = await lessonScene(code, { lab: false, n: 1, page: { listeners: [] } });
+    try {
+      await paged.tap(paged.host.querySelector('[data-surah]'));
+      assert.equal(paged.shown(), 'PagedMushaf'); assert.ok(!paged.host.querySelector('[data-ezw-wait]'), 'K: no layer over the paged reader');
+    } finally { await paged.close(); }
+    assert(/let ok = Date\.now\(\) - t0 > 12000;/.test(code), 'K: a frame that never answers frees the reader after 12 s');
+  });
 }
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
@@ -1854,6 +1920,14 @@ async function main() {
     assert.throws(() => checkRoadStill(change(fontIn, /String\(f\.weight\) === '400' && /, '')), { name: 'AssertionError' });
     assert.throws(() => checkRoadStill(fontIn, change(ready, /shown\.current = !!\(quote && font\);/, 'shown.current = !!quote;')), { name: 'AssertionError' });
     assert.throws(() => checkRoadStill(fontIn, ready, change(road, /,visibility:ready\?undefined:'hidden'/, '')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 K: a surah from a lesson: the lesson page\'s layer stands until the reader has drawn, with its back and the surah\'s name', () => checkSurahWait());
+  await test('mutant killed: the layer that never steps away, the layer without its back, the layer over the paged reader', async () => {
+    const code = top.get('EzwYhLesson');
+    await assert.rejects(() => checkSurahWait(change(code, /if \(ok\) requestAnimationFrame\(\(\) => \{ if \(live\) setDrawn\(true\); \}\);/, 'if (false) setDrawn(true);')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahWait(change(code, /(<div className="ezw-yh-wait" data-ezw-wait="">[\s\S]*?)<button type="button" className="ezw-softbtn" onClick=\{ezikGoBack\}[^>]*><EzwIcon n="back" size=\{20\} \/><\/button>/, '$1')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahWait(change(code, /if \(reading != null && !MUSHAF_LAB_ON\) return <PagedMushaf startSurah=\{reading\} startPage=\{null\} onExit=\{ezikGoBack\} \/>;/, "if (reading != null && !MUSHAF_LAB_ON) return <div><PagedMushaf startSurah={reading} startPage={null} onExit={ezikGoBack} /><div data-ezw-wait=\"\" /></div>;")), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahWait(change(code, /e\.origin === window\.location\.origin && /, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
