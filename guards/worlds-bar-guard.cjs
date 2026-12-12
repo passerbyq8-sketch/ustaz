@@ -79,7 +79,30 @@ function bBar(src) {
     { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' }, { k: 'lib', icon: 'books', key: 'ezw.w.lib' }]);
 }
 function bPearl(src) {
-  return /if \(t\.k === 'chat'\) \{[\s\S]{0,400}?className=\{'ezw-tab ezw-tab-pearl'[\s\S]{0,300}?<EzwPearl size=\{60\} \/>\s*<span className="ezw-tab-label">\{ezT\('app\.name'\)\}<\/span>/.test(src);
+  // SIMPLE1 N: under Zad the centre draws the reference's flat circle with the white mark; the worlds' pearl otherwise
+  return /if \(t\.k === 'chat'\) \{[\s\S]{0,400}?className=\{'ezw-tab ezw-tab-pearl'[\s\S]{0,300}?\{EZ_ZAD \? <EzZadPearl \/> : <EzwPearl size=\{60\} \/>\}\s*<span className="ezw-tab-label">\{ezT\('app\.name'\)\}<\/span>/.test(src);
+}
+// SIMPLE1 N (ADDENDUM-1): the Zad bar -- the main page (live's name), the Path, the pearl, Kunuz, the Mushaf (its tile's
+// icon and name); the Mushaf's tab is the tile's own handler on both screens; the Library's tile holds the Mushaf's place
+function zadBarOf(src) {
+  const m = src.match(/const EZW_ZAD_BAR = \[\n([\s\S]*?)\n\];/);
+  return m ? barOf('const EZW_BAR = [\n' + m[1] + '\n];') : null;
+}
+function zadBar(src) {
+  return JSON.stringify(zadBarOf(src)) === JSON.stringify([
+    { k: 'day', icon: 'menu-grid', key: 'ez110.nav.menu' }, { k: 'path', icon: 'path', key: 'ezw.w.path' }, { k: 'chat', icon: '', key: '' },
+    { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' }, { k: 'mushaf', icon: 'book', key: 'module.mushaf' }])
+    && /\(EZ_ZAD \? EZW_ZAD_BAR : EZW_BAR\)\.map\(/.test(fnBody(src, 'EzwBar'));
+}
+function zadMushafDoor(src) {
+  const bar = fnBody(src, 'EzwBar'), home = fnBody(src, 'EzwHome'), day = fnBody(src, 'EzZadDay');
+  return /if \(k === 'mushaf'\) \{ if \(onMushaf\) \{ ezwMushafFrom\(active\); onMushaf\(\); \} return; \}/.test(bar)
+    && /React\.useLayoutEffect\(\(\) => \{ const w = ezwTakeMushafWorld\(\); if \(w\) ezwSetWorld\(w\); \}, \[\]\);/.test(fnBody(src, 'EzwHome'))
+    && /<EzwBar active=\{world\} onMushaf=\{v\.onOpenMushaf\} \/>/.test(home)
+    && /<EzwBar active="chat" [^\n]*onMushaf=\{\(\) => setScreen\('mushaf'\)\} \/>/.test(src)
+    && /onOpenMushaf=\{\(\) => setScreen\('mushaf'\)\}/.test(src)
+    && !/\['mushaf',/.test(day) && /\['lib','ezw\.w\.lib','books',\(\)=>ezwSetWorld\('lib'\)\]/.test(day)
+    && /data-ezik-tour-entry=\{id==='lib'\?'wLib':undefined\}/.test(day);
 }
 function bKunuz(src) {
   // the way back is noted first (the world left, this tab only); the door itself is the old slot's very call
@@ -118,7 +141,9 @@ function bBack(src) {
   const root = /if \(viaPop\) \{ if \(!ezwRootEntryNeeded\(dest\)\) backNavRef\.current = true; \}/.test(src);
   const opener = /function ezwBackOpener\(cur\) \{ return EZ_WORLDS && EZW_OPENER && EZW_OPENER\.screen === cur \? EZW_OPENER\.from : ''; \}/.test(block)
     && /function ezwNoteOpener\(screen, from\) \{ EZW_OPENER = EZ_WORLDS \? \{ screen, from \} : null; \}/.test(block)
-    && (block.match(/ezwNoteOpener\(/g) || []).length === 2 && /if \(sg\.id === 'mushaf'\) ezwNoteOpener\('mushaf', 'chat'\);/.test(block);
+    && (block.match(/ezwNoteOpener\(/g) || []).length === 3 && /if \(sg\.id === 'mushaf'\) ezwNoteOpener\('mushaf', 'chat'\);/.test(block)
+    // SIMPLE1 N: the bar's Mushaf tab pressed on the chat is the one other place the chat names itself the Mushaf's opener
+    && /function ezwMushafFrom\(active\) \{\n[^\n]*\n  if \(active === 'chat'\) ezwNoteOpener\('mushaf', 'chat'\);\n\}/.test(block);
   const needs = /function ezwRootEntryNeeded\(dest\) \{\n  if \(!EZ_WORLDS \|\| dest !== 'home'\) return false;\n  try \{ const st = window\.history\.state; return !\(st && st\.screen\); \} catch \(e\) \{ return false; \}\n\}/.test(block);
   return { ok: dest && root && opener && needs, why: 'dest=' + dest + ' root=' + root + ' opener=' + opener + ' needs=' + needs };
 }
@@ -437,6 +462,11 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
   ok('Z12 the bar stepping aside again under Zad is detected', !zadChatBar(SRC.replace('typing={!EZ_ZAD && composerFocused}', 'typing={composerFocused}')));
   ok('Z13 the depth control is drawn once under Zad: the answer head draws no row of three', zadOneDepth(SRC));
   ok('Z13 a second copy over the answer is detected', !zadOneDepth(SRC.replace('{pill && !EZ_ZAD ? (', '{pill ? (')));
+  ok('Z14 the Zad bar: the main page (live\'s name), the Path, the pearl, Kunuz, the Mushaf -- each with its icon and key', zadBar(SRC), JSON.stringify(zadBarOf(SRC)));
+  ok('Z14 the Library back in the Zad bar is detected', !zadBar(SRC.replace("{ k: 'mushaf', icon: 'book', key: 'module.mushaf' },", "{ k: 'lib', icon: 'books', key: 'ezw.w.lib' },")));
+  ok('Z15 the Mushaf tab is its tile\'s own door on both screens, and the Library\'s tile holds the Mushaf\'s place in the grid', zadMushafDoor(SRC));
+  ok('Z15 a Mushaf tab with a door of its own is detected', !zadMushafDoor(SRC.replace("if (k === 'mushaf') { if (onMushaf) { ezwMushafFrom(active); onMushaf(); } return; }", "if (k === 'mushaf') { ez110Go('mushaf'); return; }")));
+  ok('Z15 the Mushaf tile left in the grid is detected', !zadMushafDoor(SRC.replace("['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')]", "['mushaf','module.mushaf','book',v.onOpenMushaf]")));
 }
 { const r = bOff(SRC); ok('B6 with the switch off nothing of the worlds is drawn (seams pinned at ' + SEAMS + ')', r.ok, r.why); }
 { const r = bKeys(SRC, LANGS); ok('B7 every worlds word is a dictionary key in ar, en and all ' + LANGS.length + ' language files', r.ok, r.why); }

@@ -1230,13 +1230,20 @@ function checkLessonCounts(code = lift(['ez110PluralCount', 'ez110CountLessons']
 function checkBarLabels(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), worlds = fs.readFileSync(path.join(root, 'tools/ez110/css/70-worlds.css'), 'utf8')) {
   const rule = 'html[data-ez-worlds][data-ez-zad]:not([data-theme="dark"]) .ezw-tab:not(.is-on):not(.ezw-tab-pearl) .ezw-tab-label {color:var(--ezw-muted);}';
   assert(css.includes(rule), 'the light bar\'s unselected labels take the muted ink');
-  assert.equal(css.split('.ezw-tab').length - 1, 3, 'no other Zad rule touches the bar');
+  // SIMPLE1 N (ADDENDUM-1): the reference's bar is drawn by its own block; outside it, no other Zad rule touches the bar
+  const nAt = css.indexOf("/* N (ADDENDUM-1): the reference's bar"), nEnd = css.indexOf('/* A: the empty conversation', nAt);
+  assert(nAt > 0 && nEnd > nAt, 'the bar\'s SIMPLE1 N block');
+  const nBlock = css.slice(nAt, nEnd);
+  assert.equal((css.slice(0, nAt) + css.slice(nEnd)).split('.ezw-tab').length - 1, 3, 'no other Zad rule touches the bar');
+  assert(/\.ezw-tab \{[^}]*color:var\(--s1-muted\);/.test(nBlock) && nBlock.includes('.ezw-tab-label {font-size:calc(13px * var(--ez-fs, 1));font-weight:500;color:inherit;}'), 'the reference bar\'s unselected tabs take the muted ink');
   const light = worlds.slice(0, worlds.indexOf('--ezw-off:') + 40);
   const token = name => (light.match(new RegExp('--ezw-' + name + ':\\s*(#[0-9A-Fa-f]{6})')) || [])[1];
   const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   assert(ratio(token('muted'), token('surface')) >= 4.5, 'muted on the bar: ' + ratio(token('muted'), token('surface')).toFixed(2));
   assert(ratio(token('off'), token('surface')) < 4.5, 'the token it replaces was the low one');
+  const s1 = name => (css.match(new RegExp('--s1-' + name + ':(#[0-9A-Fa-f]{6})')) || [])[1];
+  assert(s1('muted') && s1('surface') && ratio(s1('muted'), s1('surface')) >= 4.5, 'the reference bar\'s muted ink on its surface: ' + (s1('muted') && ratio(s1('muted'), s1('surface')).toFixed(2)));
 }
 // PATHFILL5 N: the structured road's screen. The lead's three lines under the years (sha256 of the Arabic list ccf96a9a...),
 // one line in every language the fit check walks; each block opens the map at its year's level; the map chooses a level
@@ -1668,6 +1675,10 @@ async function main() {
     const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
     assert.throws(() => checkBarLabels(change(css, /:not\(\[data-theme="dark"\]\) \.ezw-tab:not\(\.is-on\)/, ' .ezw-tab:not(.is-on)')), { name: 'AssertionError' });
     assert.throws(() => checkBarLabels(change(css, /\.ezw-tab:not\(\.is-on\):not\(\.ezw-tab-pearl\) \.ezw-tab-label \{color:var\(--ezw-muted\);\}/, '.ezw-tab .ezw-tab-label {color:var(--ezw-off);}')), { name: 'AssertionError' });
+    // SIMPLE1 N: the reference bar's labels in another ink, or a bar rule outside its block
+    assert.throws(() => checkBarLabels(change(css, /(\.ezw-tab-label \{font-size:calc\(13px \* var\(--ez-fs, 1\)\);font-weight:500;)color:inherit;/, '$1color:var(--ezw-off);')), { name: 'AssertionError' });
+    assert.throws(() => checkBarLabels(change(css, /(\/\* N \(ADDENDUM-1\): the reference's bar)/, 'html[data-ez-zad] .ezw-tab {opacity:.6;}\n$1')), { name: 'AssertionError' });
+    assert.throws(() => checkBarLabels(change(css, /--s1-muted:#44506B;/, '--s1-muted:#9AA3B8;')), { name: 'AssertionError' });
   });
   await test('PATHFILL5 N: the years are steps into the map at their level; the map chooses a level', () => checkYears());
   await test('mutant killed: the map shows every level whatever was chosen', () => {

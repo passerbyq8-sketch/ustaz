@@ -2656,9 +2656,24 @@ html[data-ez-worlds][data-ez-zad] .ezc-rail .ezc-icon {width:44px;height:44px;mi
 html[data-ez-worlds][data-ez-zad] .ezc-rail .ezc-icon svg {width:22px;height:22px;}
 html[data-ez-worlds][data-ez-zad] .ezc-brand {flex:1;flex-direction:row;align-items:center;padding:0;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-mark img {display:block;width:34px;height:37px;}
-html[data-ez-worlds][data-ez-zad] .ez-zad-mark-dark, html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark-light {display:none;}
-html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark-dark {display:block;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-mark img.ez-zad-mark-dark, html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark img.ez-zad-mark-light {display:none;}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark img.ez-zad-mark-dark {display:block;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink {display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--s1-muted);font:500 14px/1.4 var(--ezw-font);white-space:nowrap;cursor:pointer;}
+/* N (ADDENDUM-1): the reference's bar -- 84 px, a hairline on top, five equal places, icons 22 px, labels 13 px; the
+   centre is a 48 px blue circle with the white mark inside the bar; the place shown is blue and bold */
+html[data-ez-worlds][data-ez-zad] .ezw-bar {border-radius:0;box-shadow:none;border-top:1px solid var(--s1-line);background:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ezw-bar-row {height:84px;box-sizing:border-box;padding:6px 4px 10px;align-items:flex-end;}
+html[data-ez-worlds][data-ez-zad] .ezw-tab {max-width:none;height:56px;justify-content:center;padding:0;gap:4px;color:var(--s1-muted);font:500 13px/1.25 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ezw-tab-pill {width:auto;height:22px;border-radius:0;background:none !important;}
+html[data-ez-worlds][data-ez-zad] .ezw-tab-pill svg {width:22px;height:22px;}
+html[data-ez-worlds][data-ez-zad] .ezw-tab-label {font-size:calc(13px * var(--ez-fs, 1));font-weight:500;color:inherit;}
+html[data-ez-worlds][data-ez-zad] .ezw-tab.is-on {color:var(--s1-blue);}
+html[data-ez-worlds][data-ez-zad] .ezw-tab.is-on .ezw-tab-label {font-weight:700;}
+html[data-ez-worlds][data-ez-zad] .ezw-tab-pearl {height:68px;justify-content:flex-end;gap:2px;}
+html[data-ez-worlds][data-ez-zad] .ezw-tab-pearl .ezw-tab-label {color:inherit;font-weight:500;font-size:calc(13px * var(--ez-fs, 1));}
+html[data-ez-worlds][data-ez-zad] .ezw-tab-pearl.is-on .ezw-tab-label {color:var(--s1-blue);font-weight:700;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-pearl {display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:24px;background:var(--s1-blue);flex:none;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-pearl img {display:block;width:28px;height:30px;}
 /* A: the empty conversation's two lines, centred */
 html[data-ez-worlds][data-ez-zad] .ezc-scroll:has(.ez-zad-greet) {display:flex;flex-direction:column;}
 html[data-ez-worlds][data-ez-zad] .ezc-scroll:has(.ez-zad-greet) .ezc-empty {display:none;}

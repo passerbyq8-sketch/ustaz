@@ -23632,7 +23632,7 @@ function EzZadDay({v}) {
     ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
     ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
-    ['mushaf','module.mushaf','book',v.onOpenMushaf],['memorize','module.memorize','headph',v.onOpenMemorize],
+    ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
   ];
   return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky is-'+P.period} style={ezwSkyBg(P.period)}>
@@ -23645,7 +23645,7 @@ function EzZadDay({v}) {
         <EzZadStar type={star}/><b>{ezZadPrayer(p.id)}</b><small>{open?ezZadT('openUntil',{prayer:ezZadPrayer(p.next)}):future?ezZadT('opens'):ezZadT(star==='empty'?'missed':'complete')}</small><bdi>{ezZadSectionClock(T,p.id)}</bdi></button>
         {selected && <EzZadRows m={model} preview={!open}/>}</div>;
     })}</section>:<EzZadLocation/>}
-    <h2>{ezZadT('sections')}</h2><div className="ez-zad-tiles">{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+    <h2>{ezZadT('sections')}</h2><div className="ez-zad-tiles">{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     <button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button></div></div>;
 }
 
@@ -24205,6 +24205,14 @@ function ezwSetWorld(w) {
   EZW_WORLD_SUBS.forEach((f) => { try { f(w); } catch (e) {} });
 }
 function ezwHost(id) { if (EZ_WORLDS && EZW_HOST[id]) ezwSetWorld(EZW_HOST[id]); }
+// SIMPLE1 N: where the bar's Mushaf tab was pressed -- the chat names itself the Mushaf's opener (its back returns there),
+// a world is drawn again by the main page when the reader comes back (one shot, spent by the main page's first draw).
+let EZW_MUSHAF_WORLD = '';
+function ezwMushafFrom(active) {
+  EZW_MUSHAF_WORLD = EZW_HOME_WORLDS.indexOf(active) >= 0 ? active : '';
+  if (active === 'chat') ezwNoteOpener('mushaf', 'chat');
+}
+function ezwTakeMushafWorld() { const w = EZW_MUSHAF_WORLD; EZW_MUSHAF_WORLD = ''; return w; }
 // ---- the way back (order 3.1: inner pages, then the world root, then «عزك»; addendum 1 for the mushaf) ----
 // A world root reached by back from a section that was opened straight from the chat would stand on the chat's own
 // history entry, and its next back would leave the app. It is given an entry of its own, so that back reaches «عزك».
@@ -24388,6 +24396,10 @@ function EzwIcon({ n, size, label }) {
 }
 // THE PEARL: the concept's blue sphere with the white mark inside (order 3.1). Decorative everywhere it is drawn;
 // the control that holds it carries the name.
+// SIMPLE1 N: under Zad the centre tab is the reference's flat blue circle with the app's white mark
+function EzZadPearl() {
+  return <span className="ez-zad-pearl" aria-hidden="true"><img src="/ezik-mark-white.png" alt="" width="28" height="30" /></span>;
+}
 function EzwPearl({ size, rings }) {
   return (
     <span className={'ezw-pearl' + (rings ? ' has-rings' : '')} style={{ width: size, height: size }} aria-hidden="true">
@@ -24420,6 +24432,15 @@ const EZW_BAR = [
   { k: 'chat' },
   { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' },
   { k: 'lib', icon: 'books', key: 'ezw.w.lib' },
+];
+// SIMPLE1 N (ADDENDUM-1): under Zad the bar is the main page (live's name and icon for it), the Path, Ezik, Kunuz
+// (untouched) and the Mushaf (its own name and its tile's icon). The Library is a tile on the main page.
+const EZW_ZAD_BAR = [
+  { k: 'day', icon: 'menu-grid', key: 'ez110.nav.menu' },
+  { k: 'path', icon: 'path', key: 'ezw.w.path' },
+  { k: 'chat' },
+  { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' },
+  { k: 'mushaf', icon: 'book', key: 'module.mushaf' },
 ];
 // THE BAR WHILE TYPING. Below 900 px the bar steps aside while the composer holds the focus. A press on the send
 // button takes the focus from the field before the press ends; if the bar came straight back it would lift the
@@ -24457,7 +24478,7 @@ function useEzwTypingHold(on) {
   }, [on]);
   return !!on || hold;
 }
-function EzwBar({ active, onWorld, typing }) {
+function EzwBar({ active, onWorld, typing, onMushaf }) {
   useEzLang();
   const typingHeld = useEzwTypingHold(typing);
   const panel = useEzikPanelSettings();
@@ -24468,19 +24489,22 @@ function EzwBar({ active, onWorld, typing }) {
     if (k === 'chat') { if (!ezikGoBack()) ez110Go('chat'); return; }
     // «الكنوز»: the very call the old bar's «كنوز المعرفة» slot made -- same function, same route, same URL
     if (k === 'kunuz') { ezwNoteWorldBack(active); ez110Go('treasure'); return; }
+    // SIMPLE1 N: the Mushaf's tab is its tile's own door (the screen's handler, passed in by the screen that draws the bar)
+    if (k === 'mushaf') { if (onMushaf) { ezwMushafFrom(active); onMushaf(); } return; }
     ezwSetWorld(k);
     if (onWorld) onWorld(k);
   };
   return (
     <nav className={'ezw-bar' + (typingHeld ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')}>
       <div className="ezw-bar-row">
-        {EZW_BAR.map((t) => {
-          const on = active === t.k;
+        {(EZ_ZAD ? EZW_ZAD_BAR : EZW_BAR).map((t) => {
+          // SIMPLE1 N: the Library is reached from the main page's tile, so the main page's tab stays lit on it
+          const on = active === t.k || (EZ_ZAD && t.k === 'day' && active === 'lib');
           if (t.k === 'chat') {
             return (
               <button key="chat" type="button" className={'ezw-tab ezw-tab-pearl' + (on ? ' is-on' : '')} data-ezik-tour-entry="wEzik"
                 aria-current={on ? 'page' : undefined} onClick={() => go('chat')}>
-                <EzwPearl size={60} />
+                {EZ_ZAD ? <EzZadPearl /> : <EzwPearl size={60} />}
                 <span className="ezw-tab-label">{ezT('app.name')}</span>
               </button>
             );
@@ -24490,7 +24514,7 @@ function EzwBar({ active, onWorld, typing }) {
           return (
             <button key={t.k} type="button" className={'ezw-tab' + (on ? ' is-on' : '')} data-ezik-tour-entry={EZW_TOUR_ENTRY[t.k]}
               aria-current={on ? 'page' : undefined} onClick={() => go(t.k)}>
-              <span className="ezw-tab-pill" style={locked ? EZ_LOCK_HOST : undefined}><EzwIcon n={t.icon} size={23} />{locked ? <EzLockMark at="pill" /> : null}</span>
+              <span className="ezw-tab-pill" style={locked ? EZ_LOCK_HOST : undefined}>{t.icon === 'menu-grid' ? EZ110_NAV_ICONS.home : <EzwIcon n={t.icon} size={23} />}{locked ? <EzLockMark at="pill" /> : null}</span>
               <span className="ezw-tab-label">{ezT(t.key)}</span>
             </button>
           );
@@ -25243,11 +25267,15 @@ function EzwSheet({ title, onClose, children, wide }) {
 // ---- THE HOME SCREEN OF THE WORLDS: «يومي», «الطريق» or «المكتبة», with the bar ----
 function EzwHome(v) {
   const world = useEzwWorld();
+  // SIMPLE1 N: back from the Mushaf the bar's tab opened lands on the world it was pressed in, before the first paint
+  React.useLayoutEffect(() => { const w = ezwTakeMushafWorld(); if (w) ezwSetWorld(w); }, []);
   const scrollRef = useRef(null);
   const [wakt, setWakt] = useState(false);
   const [cert, setCert] = useState(null);
   useEzikBackLayer(wakt, () => setWakt(false));
   useEzikBackLayer(!!cert, () => setCert(null));
+  // SIMPLE1 N: the Library is a page under the main page now (its tile); back from it returns to the main page
+  useEzikBackLayer(EZ_ZAD && world === 'lib', () => ezwSetWorld('day'));
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [world]);
   return (
     <div className="ezhome ezw-root" data-ezw-world={world}>
@@ -25255,7 +25283,7 @@ function EzwHome(v) {
         {world === 'path' ? (EZ_ZAD ? <EzZadRoad v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
           : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v}/> : <EzwDay v={v} />}
       </div>
-      <EzwBar active={world} />
+      <EzwBar active={world} onMushaf={v.onOpenMushaf} />
       {wakt ? <EzwWaktSheet onClose={ezikGoBack} /> : null}
       {cert ? <EzwCertSheet onClose={ezikGoBack} name={v.name} ready={cert.ready} /> : null}
     </div>
@@ -25317,7 +25345,9 @@ const EZW_TOUR_STEPS = [
 ];
 function ezwTourStations(policy) {
   // SIMPLE1 A: under Zad the info button is not in the top line (the side menu's tour row opens the tour), so no bubble
-  return EZW_TOUR_STEPS.filter((st) => !(EZ_ZAD && st.id === 'wInfo') && (!st.panel || ezPanelAvailability(policy, st.panel).state !== 'hidden'));
+  return EZW_TOUR_STEPS.filter((st) => !(EZ_ZAD && st.id === 'wInfo') && (!st.panel || ezPanelAvailability(policy, st.panel).state !== 'hidden'))
+    // SIMPLE1 N: the Library left the bar; its bubble lifts the Library's tile on the main page (the same words)
+    .map((st) => EZ_ZAD && st.id === 'wLib' ? { ...st, screen: 'home', before: () => ezwSetWorld('day') } : st);
 }
 
 // ---- THE DRAWER (order 3.6): a menu of nine rows; the conversations are one press away, as they were ----
@@ -26421,6 +26451,7 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     }
     const id = order[Math.max(0, Math.min(order.length - 1, at + delta))];
     const step = steps.find(s => s.id === id);
+    if (step && step.before) step.before();
     setScreen(step ? step.screen : id === 'finish' ? 'chat' : origin.current);
     setTour({ id, steps });
   };
@@ -31683,7 +31714,7 @@ function App() {
         </div>
       </div>
       {/* ITEM 110: the bottom bar of the lit identity, on the empty thread only (board B2). */}
-      {EZ_WORLDS ? <EzwBar active="chat" typing={!EZ_ZAD && composerFocused} onWorld={() => setScreen('home')} /> : null}
+      {EZ_WORLDS ? <EzwBar active="chat" typing={!EZ_ZAD && composerFocused} onWorld={() => setScreen('home')} onMushaf={() => setScreen('mushaf')} /> : null}
       {!EZ_WORLDS && ez110.id && messages.length === 0 && streamingText === null ? <Ez110Nav active="chat" /> : null}
       {/* S118: the one menu, defined once above the screen ladder. */}
       {ezikDrawer()}
