@@ -18880,7 +18880,7 @@ function YhChecklist({ c }) {
         <button key={x.id} type="button" role="checkbox" aria-checked={on.indexOf(x.id) >= 0 ? 'true' : 'false'} className="ezhome-focus"
           style={yhBtn(on.indexOf(x.id) >= 0)} onClick={() => flip(x.id)}>
           <span style={s.yhBox}>{on.indexOf(x.id) >= 0 ? <YhIcon k="check" size={15} /> : null}</span>
-          <span style={s.yhGrow}>{x.label}{x.gloss ? <span style={s.yhSubLine}>{x.gloss}</span> : null}</span>
+          <span style={s.yhGrow}>{x.label}{x.gloss ? <span style={EZ_ZAD && on.indexOf(x.id) >= 0 ? s.yhSubOn : s.yhSubLine}>{x.gloss}</span> : null}</span>
         </button>
       ))}</div>
       {!c.daily && c.done_label && on.length === c.items.length ? <div role="status" style={s.yhNote}>{c.done_label}</div> : null}
@@ -18904,7 +18904,7 @@ function YhOrder({ c }) {
         return (
           <button key={x.id} type="button" className="ezhome-focus" style={yhBtn(at < k)} onClick={() => tap(x)}>
             <span style={s.yhNum}>{at < k ? toArabicDigits(at + 1) : ''}</span>
-            <span style={s.yhGrow}>{x.label}{at < k && x.sub ? <span style={s.yhSubLine}>{x.sub}</span> : null}</span>
+            <span style={s.yhGrow}>{x.label}{at < k && x.sub ? <span style={EZ_ZAD ? s.yhSubOn : s.yhSubLine}>{x.sub}</span> : null}</span>
           </button>
         );
       })}</div>
@@ -19222,6 +19222,10 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
   const [sheet, setSheet] = useState(null);
   const [store, setStore] = useState(yahimmakRead);
   const [round, setRound] = useState(0);
+  // PATHFILL6 C: door -- the road opened this section at a lesson (or its map), which is then where it begins; from --
+  // the lesson a map or sort was opened from. Both stay unset with either switch off.
+  const [door, setDoor] = useState(false);
+  const [from, setFrom] = useState(null);
   const aliveRef = useRef(true);
   useEffect(() => () => { aliveRef.current = false; }, []);
   const load = () => {
@@ -19231,13 +19235,16 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
       const prep = yahimmakPrepare(data, book);
       setP(prep);
       const entry=ezZadDoorValue('yahimmak','n');
-      if(entry && prep.lessons.some(x=>x.n===entry)){setLn(entry);setView('lesson');}
+      if(entry && prep.lessons.some(x=>x.n===entry)){setLn(entry);const shown=ezZadDoorValue('yahimmak','view');setView(['map','sort'].includes(shown)?shown:'lesson');setDoor(true);}
       setState(prep.lessons.length ? EZIK_ART_DONE : EZIK_ART_FAILED);
     }).catch(() => { if (aliveRef.current) setState(EZIK_ART_FAILED); });
   };
   useEffect(load, []);
   // two nested layers of our own, peeled one at a time by the device button and by ours
-  useEzikBackLayer(view !== 'home', () => setView('home'));
+  // PATHFILL6 C: a section the road opened begins at its lesson: no entry of its own, its back is the section's, to the
+  // road. A map or sort opened from a lesson takes its own entry, and its back returns to that lesson.
+  useEzikBackLayer(view !== 'home' && !door, () => setView('home'));
+  useEzikBackLayer(!!from && view !== 'lesson' && view !== 'home', () => { setFrom(null); setView('lesson'); });
   useEzikBackLayer(!!sheet, () => setSheet(null));
   const back = () => {
     if (sheet) { if (!ezikHistBack()) setSheet(null); return; }
@@ -19250,7 +19257,7 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
   const current = lessons.find((L) => done.indexOf(L.n) < 0) || null;
   const openLesson = (n) => { setSheet(null); setLn(n); setStore(yahimmakWrite({ last: n })); setView('lesson'); setRound(round + 1); };
   const go = {
-    lesson: openLesson, view: (v) => { setView(v); setRound(round + 1); },
+    lesson: openLesson, view: (v) => { if (EZ_WORLDS && EZ_ZAD) setFrom(v === 'home' || v === 'lesson' || view === 'home' ? null : view === 'lesson' ? 'lesson' : from); if (v === 'home') setDoor(false); setView(v); setRound(round + 1); },
     surah: (n) => { if (onOpenSurah) onOpenSurah(n); },
   };
   const markDone = (n) => { if(EZ_WORLDS && EZ_ZAD && byN(n)){setStore(ezZadApprove(byN(n)));return;} if (EZ_WORLDS) ezwPathMark('y:' + n, (byN(n) || {}).title, 'yahimmak'); setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n })); };
@@ -23398,7 +23405,7 @@ function EzZadLesson({P,L,m,view}) {
   const station=P.stations.find(x=>x.id===L.station), index=P.lessons.indexOf(L), next=P.lessons[index+1], approved=(yahimmakRead().done||[]).includes(L.n);
   const c=L.cards[0], Card=c && YH_CARD[c.type];
   const full=()=>ezZadNative('yahimmak',{n:L.n});
-  const go={lesson:n=>ezZadNative('yahimmak',{n}),view:full,surah:n=>ezZadNative('mushaf',{surah:n})};
+  const go={lesson:n=>ezZadNative('yahimmak',{n}),view:v=>ezZadNative('yahimmak',{n:L.n,view:v}),surah:n=>ezZadNative('mushaf',{surah:n})};
   const approve=()=>{
     if(!ready)return;
     ezZadApprove(L);
@@ -51804,7 +51811,9 @@ const s = {
   // YAHIMMAK -- «يهمّك». Every colour is an --a3-* token EzShell puts in scope, so each identity, light
   // and dark, paints it; the hero takes the next-prayer card's own classes. No transition anywhere,
   // so a reader who asked for reduced motion is given none. Every target is at least 44px.
-  yhStack: { display: 'flex', flexDirection: 'column', gap: 12 },
+  // PATHFILL6 C6: with the Zad on a stack is a grid of one column: a choice's flex 1 (for choices side by side) no longer
+  // makes every item of a column as tall as the average one, so a long item keeps its text inside its box
+  yhStack: EZ_ZAD ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 } : { display: 'flex', flexDirection: 'column', gap: 12 },
   yhRow: { display: 'flex', gap: 8, alignItems: 'stretch' },
   yhRowStart: { display: 'flex', gap: 10, alignItems: 'center' },
   yhRowBetween: { display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
@@ -51817,6 +51826,8 @@ const s = {
   yhPrompt: { margin: 0, fontSize: 14, lineHeight: 1.8, color: 'var(--a3-muted)' },
   yhItemText: { fontSize: 15.5, fontWeight: 700, lineHeight: 1.7, color: 'var(--a3-ink)', overflowWrap: 'anywhere' },
   yhSubLine: { display: 'block', fontSize: 13, lineHeight: 1.8, color: 'var(--a3-muted)', fontWeight: 500, overflowWrap: 'anywhere' },
+  // PATHFILL6 C5: the line under a filled choice's label, in the choice's own colour (the Zad on)
+  yhSubOn: { display: 'block', fontSize: 13, lineHeight: 1.8, color: 'inherit', opacity: 0.9, fontWeight: 500, overflowWrap: 'anywhere' },
   yhBig: { fontSize: 17, fontWeight: 700, lineHeight: 1.7, overflowWrap: 'anywhere' },
   yhSub: { fontSize: 14, fontWeight: 600, lineHeight: 1.8, overflowWrap: 'anywhere' },
   yhMsg: { minHeight: 22, fontSize: 14, fontWeight: 600, lineHeight: 1.8, color: 'var(--a3-ink)' },

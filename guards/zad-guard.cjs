@@ -850,7 +850,7 @@ function checkPillarsTap(lesson = top.get('EzZadLesson'), page = top.get('EzwYhL
   const babel = fromRoot('@babel/core');
   const code = babel.transformSync('const s = {\n' + yh.join(',\n') + '\n};\n' + lift(['YH_ICONS', 'YhIcon', 'yhBtn', 'YhReveal', 'toArabicDigits']),
     { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false }).code;
-  const ctx = vm.createContext({ React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, ezT: k => k });
+  const ctx = vm.createContext({ React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, EZ_ZAD: true, ezT: k => k });
   vm.runInContext(code + '\nthis.YhReveal = YhReveal;', ctx);
   const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
   const card = P.lessons.flatMap(L => L.cards || []).find(c => c.type === 'reveal' && c.visual === 'pillars');
@@ -886,6 +886,147 @@ function checkPillarsTap(lesson = top.get('EzZadLesson'), page = top.get('EzwYhL
       }
     } finally { mount.unmount(); await settle(); }
   }
+  });
+}
+// PATHFILL6 C and D: the lessons section mounted (React in linkedom) with its neighbours stubbed, its back layers
+// recorded as the app's registry keeps them, and the phone's back taken as the app takes it: the deepest layer closes.
+async function sectionScene(code, { zad = true, door = null, lab = true } = {}) {
+  const babel = fromRoot('@babel/core');
+  const js = babel.transformSync(code, { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false }).code;
+  const { window, React, client } = guardReact();
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8')); P.book = P.book || { title: 'b', author: 'a' };
+  const layers = [], seen = { props: {}, calls: [] };
+  const stub = name => props => { seen.props[name] = props; return React.createElement('div', { 'data-stub': name, 'data-n': props && props.L ? props.L.n : undefined }, props && props.children); };
+  const env = {
+    React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, Array, Boolean, Math, Number, Object,
+    EZ_WORLDS: true, EZ_ZAD: zad, EZIK_ART_LOADING: 'loading', EZIK_ART_DONE: 'done', EZIK_ART_FAILED: 'failed', EZH_NAV_COMPASS: 'compass', MUSHAF_LAB_ON: lab,
+    loadYahimmak: () => Promise.resolve({ data: P, book: P.book }), yahimmakPrepare: data => data,
+    ezZadDoorValue: (route, key) => (zad && door && door.route === route && door[key] != null ? door[key] : null),
+    useEzikBackLayer: (open, close) => { const ref = React.useRef(close); ref.current = close; React.useEffect(() => { if (!open) return undefined; const entry = () => ref.current(); layers.push(entry); return () => { const i = layers.indexOf(entry); if (i >= 0) layers.splice(i, 1); }; }, [open]); },
+    ezikHistBack: () => { const close = layers[layers.length - 1]; if (!close) return false; close(); return true; },
+    yahimmakRead: () => ({ done: [] }), yahimmakWrite: x => ({ done: [], ...x }), ezZadApprove: () => ({ done: [] }), ezwPathMark() {}, yahimmakDay: () => 'day',
+    ezT: k => k, toArabicDigits: String, ez110Name: k => k, ez110Go() {}, yhOrd: () => 'o', yhBtn: () => ({}), yahimmakDailyPool: () => [], yahimmakSortPool: () => [],
+    s: new Proxy({}, { get: () => ({}) }),
+    EzShell: stub('EzShell'), EzwYhLesson: stub('EzwYhLesson'), YhAudio: stub('YhAudio'), YhIcon: () => null, YhLesson: stub('YhLesson'), YhMap: stub('YhMap'),
+    YhQuiz: stub('YhQuiz'), YhSheet: stub('YhSheet'), MushafLabFrame: stub('MushafLabFrame'), PagedMushaf: stub('PagedMushaf')
+  };
+  env.ezikGoBack = () => env.ezikHistBack();
+  vm.runInContext(js + '\nthis.Section = EzikYahimmakSection;', vm.createContext(env));
+  const doc = window.document; doc.body.innerHTML = ''; const host = doc.createElement('div'); doc.body.appendChild(host);
+  const mount = client.createRoot(host);
+  const turn = () => new Promise(r => setTimeout(r, 0)), settle = async () => { for (let i = 0; i < 15; i++) await turn(); };
+  mount.render(React.createElement(env.Section || vm.runInContext('this.Section', env), { onBack: () => seen.calls.push('leave'), onOpenSurah: n => seen.calls.push('surah ' + n) })); await settle();
+  const shown = () => [...host.querySelectorAll('[data-stub]')].map(x => x.getAttribute('data-stub') + (x.getAttribute('data-n') ? '#' + x.getAttribute('data-n') : '')).filter(x => x !== 'YhSheet').join(',');
+  const tap = async el => { el.dispatchEvent(new window.Event('click', { bubbles: true })); await settle(); };
+  const act = async f => { f(); await settle(); };
+  const back = async () => { env.ezikHistBack(); await settle(); };
+  return { P, layers, seen, shown, tap, act, back, host, close: async () => { mount.unmount(); await settle(); } };
+}
+// PATHFILL6 C: the road's lesson page returns to the road; a map or sort opened from a lesson returns to it; the road
+// sheet's map and sort open the map and the sort. A lesson opened from the list keeps the list as its back.
+function checkSectionBack(code = top.get('EzikYahimmakSection'), lesson = top.get('EzZadLesson')) {
+  return withGuardDom(async () => {
+    assert(lesson.includes("view:v=>ezZadNative('yahimmak',{n:L.n,view:v})"), 'the road sheet hands a card\'s view to the section');
+    let t = await sectionScene(code, { door: { route: 'yahimmak', n: 7 } });
+    try {
+      assert.equal(t.shown(), 'EzwYhLesson#7', 'the road opens the lesson');
+      assert.equal(t.layers.length, 0, 'the road\'s lesson takes no entry of its own: its back is the section\'s, to the road');
+      await t.act(() => t.seen.props.EzwYhLesson.go.view('map'));
+      assert.equal(t.shown(), 'EzShell,YhMap', 'the map'); assert.equal(t.layers.length, 1, 'the map takes one entry');
+      await t.act(() => t.seen.props.YhMap.onSort());
+      assert.equal(t.layers.length, 1, 'the sort opened from that map keeps the one entry');
+      await t.back(); assert.equal(t.shown(), 'EzwYhLesson#7', 'back from the map or sort: the lesson it was opened from'); assert.equal(t.layers.length, 0);
+    } finally { await t.close(); }
+    t = await sectionScene(code, { door: { route: 'yahimmak', n: 7, view: 'map' } });
+    try { assert.equal(t.shown(), 'EzShell,YhMap', 'the road sheet\'s map opens the map'); assert.equal(t.layers.length, 0, 'and its back returns to the road'); }
+    finally { await t.close(); }
+    // the list: a lesson opened there keeps the list as its back; a map from that lesson returns to the lesson
+    for (const zad of [true, false]) {
+      t = await sectionScene(code, { zad });
+      try {
+        const L = t.P.lessons.find(x => x.n === 7);
+        const row = [...t.host.querySelectorAll('button')].find(b => b.textContent.includes(L.title)); assert(row, 'the list row of lesson 7');
+        await t.tap(row);
+        const start = [...t.host.querySelectorAll('button')].find(b => b.textContent.includes('yahimmak.start')); assert(start, 'the preview sheet\'s start');
+        await t.tap(start);
+        assert.equal(t.shown(), 'EzwYhLesson#7'); assert.equal(t.layers.length, 1, 'a lesson opened from the list takes one entry');
+        await t.act(() => t.seen.props.EzwYhLesson.go.view('map'));
+        assert.equal(t.layers.length, zad ? 2 : 1, zad ? 'the map opened from it takes its own' : 'switch off: as before');
+        await t.back();
+        assert.equal(t.shown(), zad ? 'EzwYhLesson#7' : 'EzShell', zad ? 'back from the map: the lesson' : 'switch off: back from the map is the list, as before');
+        if (zad) { await t.back(); assert.equal(t.shown(), 'EzShell', 'and then the list'); }
+        assert.equal(t.layers.length, 0);
+      } finally { await t.close(); }
+    }
+  });
+}
+// PATHFILL6 C5-C6: the cards that fill a choice holding a second line (lesson 12's checklist, lesson 13's order card),
+// mounted and tapped through: a filled choice's line takes the choice's own colour and reads on its fill at 4.5:1 in
+// light and dark; a stack is one grid column (no equal heights). With the Zad off both are as they were.
+function checkChoiceCards(code = source, html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')) {
+  return withGuardDom(async ({ window, React, client }) => {
+    const tree = parser.parse(code, { sourceType: 'script', plugins: ['jsx'] });
+    let sNode = null; for (const node of tree.program.body) if (node.type === 'VariableDeclaration') for (const d of node.declarations) if (d.id.name === 's') sNode = d.init;
+    const yh = sNode.properties.filter(p => p.key && /^yh/.test(p.key.name || '')).map(p => code.slice(p.start, p.end));
+    const fns = {};
+    for (const node of tree.program.body) {
+      const id = node.id ? node.id.name : node.declarations && node.declarations[0].id.name;
+      if (['YH_ICONS', 'YhIcon', 'yhBtn', 'YhChecklist', 'YhOrder'].includes(id)) fns[id] = code.slice(node.start, node.end);
+    }
+    const babel = fromRoot('@babel/core');
+    const js = babel.transformSync('const s = {\n' + yh.join(',\n') + '\n};\n' + Object.values(fns).join('\n') + '\nthis.s = s; this.YhChecklist = YhChecklist; this.YhOrder = YhOrder;',
+      { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false }).code;
+    const block = sel => { const i = html.indexOf(sel); assert(i >= 0, 'token block ' + sel); return html.slice(i + sel.length, html.indexOf('}', i)); };
+    const pairs = text => Object.fromEntries([...text.matchAll(/(--a3-[a-z-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2]]));
+    const scoped = { light: pairs(block('.adhkar3,.ezhome{')), dark: pairs(block(':root[data-theme="dark"] .adhkar3,:root[data-theme="dark"] .ezhome{')) };
+    const onBlue = [...html.matchAll(/--a3-on-blue:(#[0-9A-Fa-f]{6});/g)].map(m => m[1]);
+    assert.equal(onBlue.length, 2, 'the on-colour is declared on the root, light and dark');
+    const tok = (theme, name) => name === '--a3-on-blue' ? onBlue[theme === 'light' ? 0 : 1] : scoped[theme][name];
+    const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const lum = c => { const v = c.map(x => x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+    const cardOf = (n, type) => { const c = P.lessons.find(L => L.n === n).cards.find(x => x.type === type); assert(c, 'lesson ' + n + ' ' + type); return c; };
+    const turn = () => new Promise(r => setTimeout(r, 0)), settle = async () => { for (let i = 0; i < 12; i++) await turn(); };
+    for (const zad of [true, false]) {
+      const ctx = vm.createContext({ React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, useMemo: React.useMemo, EZ_ZAD: zad, ezT: k => k, toArabicDigits: String,
+        yahimmakDay: () => 'd', yahimmakRead: () => ({}), yahimmakWrite: () => ({}), yahimmakShuffle: a => a.slice().reverse() });
+      vm.runInContext(js, ctx);
+      const st = ctx.s.yhStack;
+      if (zad) {
+        assert.equal(st.display, 'grid', 'C6: a stack is a grid, so a choice\'s flex 1 cannot make its items equal');
+        assert.equal(st.gridTemplateColumns, 'minmax(0, 1fr)', 'C6: of one column no wider than its card');
+      } else assert.deepEqual({ ...st }, { display: 'flex', flexDirection: 'column', gap: 12 }, 'the Zad off: the stack as it was');
+      for (const [n, type, Comp] of [[12, 'checklist', ctx.YhChecklist], [13, 'order', ctx.YhOrder]]) {
+        const c = cardOf(n, type), lines = c.items.filter(x => x.gloss || x.sub).length;
+        assert(lines > 0, 'lesson ' + n + ': a choice with a second line');
+        const doc = window.document; doc.body.innerHTML = ''; const host = doc.createElement('div'); host.className = 'ezhome'; doc.body.appendChild(host);
+        const mount = client.createRoot(host);
+        try {
+          mount.render(React.createElement(Comp, { c })); await settle();
+          for (const x of c.items) {
+            const b = [...host.querySelectorAll('button')].find(e => e.textContent.includes(x.label));
+            assert(b, 'lesson ' + n + ': the choice of ' + x.id);
+            b.dispatchEvent(new window.Event('click', { bubbles: true })); await settle();
+          }
+          const filled = [...host.querySelectorAll('button')].filter(b => /background:var\(--a3-blue\)/.test(b.getAttribute('style') || ''));
+          assert.equal(filled.length, c.items.length, 'lesson ' + n + ': every choice filled');
+          let seen = 0;
+          for (const b of filled) for (const line of b.querySelectorAll('span span')) {
+            seen++; const css = line.getAttribute('style') || '';
+            if (!zad) { assert(/color:var\(--a3-muted\)/.test(css), 'the Zad off: the line as it was'); continue; }
+            assert(/color:inherit/.test(css), 'C5: lesson ' + n + ': a filled choice\'s line takes the choice\'s colour');
+            const op = Number((css.match(/opacity:([0-9.]+)/) || [0, 1])[1]);
+            for (const theme of ['light', 'dark']) {
+              const fg = rgb(tok(theme, '--a3-on-blue')), bg = rgb(tok(theme, '--a3-blue')), mix = fg.map((v, i) => v * op + bg[i] * (1 - op));
+              const cr = ratio(mix, bg);
+              assert(cr >= 4.5, 'C5: lesson ' + n + ': the line reads at ' + cr.toFixed(2) + ' (' + theme + ')');
+            }
+          }
+          assert.equal(seen, lines, 'lesson ' + n + ': every second line drawn');
+        } finally { mount.unmount(); await settle(); }
+      }
+    }
   });
 }
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
@@ -1373,6 +1514,17 @@ async function main() {
     assert.throws(() => checkCredit(change(source, /<small dir="auto">\{creditParts\?<EzZadCreditLine parts=\{creditParts\}\/>:credit\?\.text\}<\/small>/, '<small dir="auto">{credit?.text}</small>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
+  await test('PATHFILL6 C5-C6: a filled choice\'s second line reads on its fill; a stack keeps each item\'s own height', () => checkChoiceCards());
+  await test('mutant killed: the muted line on a filled choice, or the stack back to a flex column', async () => {
+    await assert.rejects(() => checkChoiceCards(change(source, /yhSubOn: \{ display: 'block', fontSize: 13, lineHeight: 1\.8, color: 'inherit'/, "yhSubOn: { display: 'block', fontSize: 13, lineHeight: 1.8, color: 'var(--a3-muted)'")), { name: 'AssertionError' });
+    await assert.rejects(() => checkChoiceCards(change(source, /yhStack: EZ_ZAD \? \{ display: 'grid', gridTemplateColumns: 'minmax\(0, 1fr\)', gap: 12 \}/, "yhStack: EZ_ZAD ? { display: 'flex', flexDirection: 'column', gap: 12 }")), { name: 'AssertionError' });
+  });
+  await test('PATHFILL6 C: the road\'s lesson page returns to the road; a map or sort returns to its lesson; the sheet\'s map opens the map', () => checkSectionBack());
+  await test('mutant killed: the road\'s lesson taking the list as its back, or a map from a lesson returning to the list', async () => {
+    await assert.rejects(() => checkSectionBack(change(top.get('EzikYahimmakSection'), /useEzikBackLayer\(view !== 'home' && !door, /, "useEzikBackLayer(view !== 'home', ")), { name: 'AssertionError' });
+    await assert.rejects(() => checkSectionBack(change(top.get('EzikYahimmakSection'), /useEzikBackLayer\(!!from && view !== 'lesson' && view !== 'home', /, 'useEzikBackLayer(false, ')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSectionBack(top.get('EzikYahimmakSection'), change(top.get('EzZadLesson'), /view:v=>ezZadNative\('yahimmak',\{n:L\.n,view:v\}\)/, 'view:full')), { name: 'AssertionError' });
+  });
   await test('PATHFILL6 B: every pillar tapped in turn stays standing and readable, on the road sheet and the lessons page', () => checkPillarsTap());
   await test('mutant killed: the road sheet card outside the token scope', async () => {
     await assert.rejects(() => checkPillarsTap(change(top.get('EzZadLesson'), /<div className="ez-zad-card ezhome"><h3>/, '<div className="ez-zad-card"><h3>')), { name: 'AssertionError' });

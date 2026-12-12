@@ -131,7 +131,7 @@ const SAFE = ['ezwTakeFatwaScholar', 'ezwLessonsLevel', 'ezwLessonsScholar', 'ez
 // library world's six (3.5, frames 35-38): the fatwa and lessons sections park their search for the hub's one field,
 // the fatwa rows (two lines) and cards (one) name their mufti, and the lessons ladder's head climbs one rung
 const SEAMS = 31;
-// The original B6 counts external worlds call sites. The fourteen additional places
+// The original B6 counts external worlds call sites. The fifteen additional places
 // exist only when the outer worlds switch and the inner Zad switch both select them.
 const ZAD_SEAMS = [
   '<EzZadWirdReminders', '<EzZadNameCard', '<EzZadGroupCard', "display:'none'} : s.eziaChainRow",
@@ -140,6 +140,8 @@ const ZAD_SEAMS = [
   'React.createElement(EzZadHost)',
   // PATHFILL4 J: the tour's heading draws the menu's and the info button's symbols (PATHFILL4 H4)
   'ezZadTourHead(ezT(titleKey))',
+  // PATHFILL6 C: the lessons section remembers the lesson a map or sort was opened from (its back returns there)
+  "setFrom(v === 'home'",
 ];
 function zadOutside(src, lit) {
   const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');
@@ -175,8 +177,10 @@ function zadDoorSeams(src) {
   const owners=[
     ['EzikAsmaaSection','asmaa','n'],['EzikSunanSection','sunan-day','phase'],['EzikYahimmakSection','yahimmak','n'],
     ['ArbaeenScreen','arbaeen','sharh'],['AdhkarCategoryV2','adhkar','group'],
+    // PATHFILL6 C: the road sheet hands the lessons section a lesson's map or sort as well as the lesson
+    ['EzikYahimmakSection','yahimmak','view'],
   ];
-  if ((outside.match(/\bezZadDoorValue\s*\(/g)||[]).length!==6) return false;
+  if ((outside.match(/\bezZadDoorValue\s*\(/g)||[]).length!==7) return false;
   for(const [fn,route,key] of owners){
     const call="ezZadDoorValue('"+route+"','"+key+"')";
     if (fnBody(outside,fn).split(call).length!==2) return false;
@@ -386,10 +390,10 @@ ok('B4 the widget dispatcher names the host world of every route it opens', bDis
 ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
 {
   const seams = zadOutside(SRC,true);
-  ok('Z6 all fourteen new seams require both switches', seams.ok, seams.why);
+  ok('Z6 all fifteen new seams require both switches', seams.ok, seams.why);
   const unguarded = SRC.replace('EZ_WORLDS && EZ_ZAD ? <EzZadWirdReminders','EZ_ZAD ? <EzZadWirdReminders');
   ok('Z6 a seam with its worlds condition removed is detected', !zadOutside(unguarded,true).ok);
-  ok('Z6 five helper-only doors and one explicit Mushaf door obey both switches', zadDoorSeams(SRC));
+  ok('Z6 six helper-only door reads and one explicit Mushaf door obey both switches', zadDoorSeams(SRC));
   ok('Z6 an extra outside helper call is detected', !zadDoorSeams(SRC + "\nvoid ezZadDoorValue('asmaa','n');"));
   const early = SRC.replace('return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR','return EZ_WORLDS && EZ_ZAD_DOOR');
   ok('Z6 an early reader of the private door record is detected', !zadDoorSeams(early));
