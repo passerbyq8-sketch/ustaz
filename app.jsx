@@ -23410,7 +23410,8 @@ function EzZadLesson({P,L,m,view}) {
     {clip && <EzZadAudio key={clip.src} clip={clip} credit={P.credit} lesson={L} resume={view.audio} onReady={()=>allow(true)}/>}
     {clip && L.audio.some(x=>x.kind==='episode') && L.audio.some(x=>x.kind==='faida') && <button type="button" onClick={()=>{setLong(!long);allow(false);}}>{long?ezT('yahimmak.audio.faida'):ezZadT('episode',{duration:ezNum(L.audio.find(x=>x.kind==='episode').duration)})}</button>}
     <h2>{L.title}</h2>{L.summary?.text && <p dir="rtl">{L.summary.text}</p>}<small dir="rtl">{[P.book.title,P.book.author].filter(Boolean).join(' · ')}</small>
-    {Card && <div className="ez-zad-card"><h3>{c.title}</h3><Card key={c.id} c={c} go={go}/></div>}
+    {/* PATHFILL6 B: the card's colours are a3 tokens; .ezhome is their scope (as on the lessons section's page) */}
+    {Card && <div className="ez-zad-card ezhome"><h3>{c.title}</h3><Card key={c.id} c={c} go={go}/></div>}
     <button type="button" className="ez-zad-action" disabled={approved || !ready} onClick={approve}>{ezZadT(approved?'approved':'approve')}</button>
     <button type="button" onClick={full}>{ezZadT('fullLesson')}</button>
     {approved && clip && <button type="button" onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('gift')}</button>}

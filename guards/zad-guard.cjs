@@ -810,6 +810,84 @@ function checkRoadWithoutQuran(code = source, view = lift(['EZ_ZAD_OFF_ROAD', 'E
   assert.equal(stale.last && stale.last.n, 1, 'and keeps its question');
   assert.equal(env.ezZadModel(z, z.current, { lesson: P }, { days: {}, answers: {} }).lesson.n, 1, 'without the view the model reads the data as before');
 }
+// PATHFILL6 B: a tap on a pillar leaves every pillar standing. The pillars card is mounted (React in linkedom) inside the
+// road sheet's own card wrapper, each pillar is tapped in turn, and after every tap: five pillars, each with its digit;
+// every a3 colour the card names resolves in the scope the wrapper gives it, light and dark, as index.html declares it;
+// and each pillar's digit reads on its own fill at 3:1 or more. The lessons section's page is held to the same rule.
+// React in linkedom for the guard's mounted checks: one window, put in place as the global only while a check runs
+let guardDom = null;
+function guardReact() {
+  if (guardDom) return guardDom;
+  const { parseHTML } = fromRoot('linkedom');
+  const { window } = parseHTML('<!doctype html><html><body></body></html>');
+  const saved = [global.window, global.document];
+  global.window = window; global.document = window.document;
+  try { guardDom = { window, React: fromRoot('react'), client: fromRoot('react-dom/client') }; } finally { global.window = saved[0]; global.document = saved[1]; }
+  return guardDom;
+}
+async function withGuardDom(run) {
+  const dom = guardReact(), saved = [global.window, global.document];
+  global.window = dom.window; global.document = dom.window.document;
+  try { return await run(dom); } finally { global.window = saved[0]; global.document = saved[1]; }
+}
+function checkPillarsTap(lesson = top.get('EzZadLesson'), page = top.get('EzwYhLesson'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8')) {
+  return withGuardDom(async ({ window, React, client }) => {
+  const wrap = lesson.match(/\{Card && <div className="([^"]*)"><h3>\{c\.title\}<\/h3><Card key=\{c\.id\} c=\{c\} go=\{go\}\/><\/div>\}/);
+  assert(wrap, 'the road sheet draws the lesson card in one wrapper');
+  const own = page.match(/<div className="(ezw-yh[^"]*)"/);
+  assert(own, 'the lessons section page has its root');
+  const block = sel => { const i = html.indexOf(sel); assert(i >= 0, 'token block ' + sel); return html.slice(i + sel.length, html.indexOf('}', i)); };
+  const pairs = text => Object.fromEntries([...text.matchAll(/(--a3-[a-z-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2]]));
+  const scoped = { light: pairs(block('.adhkar3,.ezhome{')), dark: pairs(block(':root[data-theme="dark"] .adhkar3,:root[data-theme="dark"] .ezhome{')) };
+  const onBlue = [...html.matchAll(/--a3-on-blue:(#[0-9A-Fa-f]{6});/g)].map(m => m[1]);
+  assert.equal(onBlue.length, 2, 'the on-colour is declared on the root, light and dark');
+  const rooted = { light: { '--a3-on-blue': onBlue[0] }, dark: { '--a3-on-blue': onBlue[1] } };
+  const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  // the card, as the app draws it: s's yh entries, the reveal card and its helpers
+  let sNode = null; for (const node of ast.program.body) if (node.type === 'VariableDeclaration') for (const d of node.declarations) if (d.id.name === 's') sNode = d.init;
+  const yh = sNode.properties.filter(p => p.key && /^yh/.test(p.key.name || '')).map(p => source.slice(p.start, p.end));
+  const babel = fromRoot('@babel/core');
+  const code = babel.transformSync('const s = {\n' + yh.join(',\n') + '\n};\n' + lift(['YH_ICONS', 'YhIcon', 'yhBtn', 'YhReveal', 'toArabicDigits']),
+    { presets: [[fromRoot.resolve('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false }).code;
+  const ctx = vm.createContext({ React, useState: React.useState, useEffect: React.useEffect, useRef: React.useRef, ezT: k => k });
+  vm.runInContext(code + '\nthis.YhReveal = YhReveal;', ctx);
+  const P = JSON.parse(fs.readFileSync(path.join(root, 'yahimmak.json'), 'utf8'));
+  const card = P.lessons.flatMap(L => L.cards || []).find(c => c.type === 'reveal' && c.visual === 'pillars');
+  assert(card && card.items.length === 5, 'the pillars card');
+  const turn = () => new Promise(r => setTimeout(r, 0)), settle = async () => { for (let i = 0; i < 12; i++) await turn(); };
+  for (const [where, classes] of [['the road sheet', 'ez-zad-page|' + wrap[1]], ['the lessons section page', own[1]]]) {
+    const doc = window.document; doc.body.innerHTML = '';
+    let host = doc.body; for (const cls of classes.split('|')) { const el = doc.createElement('div'); el.className = cls; host.appendChild(el); host = el; }
+    const mount = client.createRoot(host);
+    mount.render(React.createElement(ctx.YhReveal, { c: card })); await settle();
+    const pillars = () => [...host.querySelectorAll('button')].filter(b => /height:112px/.test(b.getAttribute('style') || ''));
+    const resolve = (el, value, theme) => value.replace(/var\((--a3-[a-z-]+)\)/g, (all, name) => {
+      let scope = false; for (let n = el; n && n.classList; n = n.parentNode) if (n.classList.contains('ezhome') || n.classList.contains('adhkar3')) scope = true;
+      const v = (scope && scoped[theme][name]) || rooted[theme][name];
+      assert(v, where + ': ' + name + ' resolves to nothing (' + theme + ')');
+      return v;
+    });
+    try {
+      for (let i = 0; i <= 5; i++) {
+        if (i) { pillars()[i - 1].dispatchEvent(new window.Event('click', { bubbles: true })); await settle(); }
+        const row = pillars();
+        assert.equal(row.length, 5, where + ': five pillars after ' + i + ' taps');
+        for (const el of host.querySelectorAll('[style]')) for (const theme of ['light', 'dark']) resolve(el, el.getAttribute('style'), theme);
+        row.forEach((b, k) => {
+          assert.ok(b.textContent.trim(), where + ': pillar ' + (k + 1) + ' keeps its digit');
+          const st = b.getAttribute('style'), fg = st.match(/(?:^|;)color:([^;]+)/)[1], bg = st.match(/background:([^;]+)/)[1];
+          for (const theme of ['light', 'dark']) {
+            const cr = ratio(resolve(b, fg, theme), resolve(b, bg, theme));
+            assert(cr >= 3, where + ': pillar ' + (k + 1) + ' after ' + i + ' taps reads at ' + cr.toFixed(2) + ' (' + theme + ')');
+          }
+        });
+        assert.equal(row.filter(b => /background:var\(--a3-blue\)/.test(b.getAttribute('style'))).length, i, where + ': ' + i + ' pillars raised');
+      }
+    } finally { mount.unmount(); await settle(); }
+  }
+  });
+}
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
   const out = ['l1-q1', 'l9-q2'];
@@ -1295,6 +1373,10 @@ async function main() {
     assert.throws(() => checkCredit(change(source, /<small dir="auto">\{creditParts\?<EzZadCreditLine parts=\{creditParts\}\/>:credit\?\.text\}<\/small>/, '<small dir="auto">{credit?.text}</small>')), { name: 'AssertionError' });
   });
   await test('PATHFILL4 B: the daily question asks only statements', () => checkDailyPool());
+  await test('PATHFILL6 B: every pillar tapped in turn stays standing and readable, on the road sheet and the lessons page', () => checkPillarsTap());
+  await test('mutant killed: the road sheet card outside the token scope', async () => {
+    await assert.rejects(() => checkPillarsTap(change(top.get('EzZadLesson'), /<div className="ez-zad-card ezhome"><h3>/, '<div className="ez-zad-card"><h3>')), { name: 'AssertionError' });
+  });
   await test('PATHFILL6 A: the Quran station is off the simple road; every road screen reads the road; the rest keeps every lesson', () => checkRoadWithoutQuran());
   await test('mutant killed: the station put back, a road screen reading the data, or the day\'s lesson taken off the road', () => {
     const view = lift(['EZ_ZAD_OFF_ROAD', 'EZ_ZAD_ROADS', 'ezZadRoad', 'ezZadRoadNo']);
