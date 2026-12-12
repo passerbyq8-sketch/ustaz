@@ -23901,14 +23901,37 @@ function EzZadPathDoors({view,P}) {
     <button data-zad-path-door="wallet" onClick={()=>ezZadShow('wallet',{name:view.name})}>{ezT('ezw.path.wallet')}</button>
     <button data-zad-path-door="wakt" onClick={()=>ezZadShow('wakt')}>{ezT('ezw.wakt.title')}</button></EzZadPage>;
 }
+// the quote's face, loaded before the road draws its lamps (the three cards' page asks for it first)
+// The face is split by script, and Chrome's document.fonts.check() answers true while a face is still unloaded: the
+// face's own status is read instead -- the Amiri face at the quote's weight whose range holds the Arabic letters. A
+// load names the quote's own letters, so the Arabic face is the one fetched. No such face at all: nothing to wait for.
+const EZ_ZAD_QUOTE_SAMPLE = '\u0627\u0644\u062c\u0646\u0629';
+function ezZadQuoteFontIn() {
+  try {
+    if (!document.fonts) return true;
+    const faces = [...document.fonts].filter(f => /Amiri/.test(f.family) && String(f.weight) === '400' && /U\+600-/i.test(f.unicodeRange));
+    return !faces.length || faces.some(f => f.status === 'loaded');
+  } catch (e) { return true; }
+}
+function ezZadQuoteFont() {
+  try { return ezZadQuoteFontIn() ? Promise.resolve(true) : document.fonts.load('19px Amiri', EZ_ZAD_QUOTE_SAMPLE).then(() => true, () => true); }
+  catch (e) { return Promise.resolve(true); }
+}
+function useEzZadRoadReady(quote) {
+  const [font, setFont] = useState(ezZadQuoteFontIn);
+  const [late, setLate] = useState(false), shown = useRef(null);
+  useEffect(() => { let live = true; if (!font) ezZadQuoteFont().then(() => live && setFont(true)); const t = setTimeout(() => live && setLate(true), 3000); return () => { live = false; clearTimeout(t); }; }, []);
+  if (shown.current === null && ((quote && font) || late)) shown.current = !!(quote && font);   // past 3 s a quote without its face waits for the next visit
+  return { ready: shown.current !== null, quote: shown.current === false ? null : quote };
+}
 function EzZadRoad({v,back}) {
   useEzLang();useZadRefresh();useEzwPathClock(true);
   const data=useZadSources(['lesson','forty']),P=ezZadRoad(data.lesson), state=useEzwPath(), approved=yahimmakRead().done || [];
   const lessons=P?.lessons||[], stations=P?.stations||[], next=lessons.find(L=>!approved.includes(L.n)), completed=lessons.length && !next;
   const viewport=useRef(null), current=useRef(null), [lit,setLit]=useState(0);
-  useEffect(()=>{const root=viewport.current,el=(v.station && root?.querySelector('[data-zad-gate="'+v.station+'"]')) || current.current;if(el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length]);
   useEffect(()=>{let timer;const show=e=>{setLit(e.detail);clearTimeout(timer);timer=setTimeout(()=>setLit(0),2600);};window.addEventListener('ezik-zad-lit',show);return ()=>{clearTimeout(timer);window.removeEventListener('ezik-zad-lit',show);};},[]);
-  const text=ezwArbaeenList(data.forty).find(h=>h.n===36)?.text,quote=ezZadQuote(text,/من سلك/.source,/إلى الجنة/.source);
+  const text=ezwArbaeenList(data.forty).find(h=>h.n===36)?.text,{ready,quote}=useEzZadRoadReady(ezZadQuote(text,/من سلك/.source,/إلى الجنة/.source));
+  React.useLayoutEffect(()=>{const root=viewport.current,el=(v.station && root?.querySelector('[data-zad-gate="'+v.station+'"]')) || current.current;if(ready && el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length,ready]);
   const entries=[];for(const station of stations){entries.push({station});for(const n of station.lessons){const L=lessons.find(x=>x.n===n);if(L)entries.push({L});}}
   const height=entries.length*86+180,xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
   const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
@@ -23917,7 +23940,7 @@ function EzZadRoad({v,back}) {
     <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>id==='roads'?(back?back():ezZadToPath()):ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
     {quote && <blockquote dir="rtl" lang="ar">{quote}<cite>{ezT('module.arbaeen')} · {ezZadT('hadithNo',{n:ezNum(36)})}</cite></blockquote>}
     <small>{ezwCount('hour',Math.floor(state.secs/3600))}</small></header>
-    <div className="ez-zad-roadscroll" ref={viewport}><div className="ez-zad-landscape" style={{height}} dir="ltr"><svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
+    <div className="ez-zad-roadscroll" ref={viewport}><div className="ez-zad-landscape" style={{height,visibility:ready?undefined:'hidden'}} data-zad-ready={ready?'1':'0'} dir="ltr"><svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
       <path d={road(entries.length)} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road(entries.length)} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
       {frontier>=0 && <path d={road(frontier)} fill="none" stroke="#cfab61" strokeWidth="30" strokeLinecap="round"/>}<path d={road(entries.length)} fill="none" stroke="#a2b1cc" strokeWidth="1.4" strokeDasharray="3 8"/></svg>
       {entries.map((item,i)=>{const {x,y}=xy(i),L=item.L;
@@ -24179,11 +24202,12 @@ function ezPathDoneLabel(name, lit) { return name + ezT('yahimmak.sep') + ezT(li
 // D (ADDENDUM-1): THE PATH'S FIRST PAGE -- the title, one lead line, the start point and one line that branches into the
 // three roads' cards. Every head and chip opens from the first day; a chip lights only when its section is finished.
 // The cards are drawn once their data is in, with their counts and lamps from the stored progress (Part J).
-const EZ_PATH_HOME_SRC = ['lesson', 'mutun', 'recordings', 'exams'];
+const EZ_PATH_HOME_SRC = ['lesson', 'mutun', 'recordings', 'exams', 'forty'];
 let EZ_PATH_YEAR_KEPT = 1;
 function EzZadPathHome({ v }) {
   useEzLang(); useZadRefresh();
   const src = useZadSources(EZ_PATH_HOME_SRC), P = src.lesson ? ezZadRoad(src.lesson) : null, doc = src.mutun;
+  useEffect(() => { ezZadQuoteFont(); }, []);
   const ready = !!(P && doc && src.recordings && src.exams), rec = ezZadRead(), approved = yahimmakRead().done || [];
   const open = (id, o = {}) => ezZadShow(id, { name: v.name, ...o });
   const cards = !ready ? [] : (() => {

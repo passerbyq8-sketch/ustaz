@@ -1101,6 +1101,21 @@ function checkSurahBack(code = top.get('EzwYhLesson')) {
     } finally { await off.close(); }
   });
 }
+// SIMPLE1 J: nothing moves after it is drawn. The night road draws its lamps and gates once its header is final: the
+// quote and its face are in, or 3 s have passed, after which a quote (or a face) still on its way waits for the next
+// visit. The face is the Amiri one at the quote's weight that holds the Arabic letters, read by its own status.
+function checkRoadStill(fontIn = top.get('ezZadQuoteFontIn'), ready = top.get('useEzZadRoadReady'), road = top.get('EzZadRoad'), home = top.get('EzZadPathHome')) {
+  const run = fonts => vm.runInNewContext(fontIn + '\nezZadQuoteFontIn()', { document: { fonts } });
+  const face = (status, unicodeRange = 'U+600-6FF, U+750-77F', weight = '400') => ({ family: 'Amiri', weight, unicodeRange, status });
+  assert.equal(run([face('unloaded'), face('loaded', 'U+0-FF, U+131')]), false, 'J: the Latin face loaded is not the quote\'s');
+  assert.equal(run([face('unloaded', 'U+600-6FF', '700'), face('loaded')]), true, 'J: the Arabic face at the quote\'s weight loaded');
+  assert.equal(run([face('loaded', 'U+600-6FF', '700'), face('loading')]), false, 'J: the bold face is not the quote\'s');
+  assert.equal(run([]), true, 'J: no Amiri face at all: nothing to wait for');
+  assert(/const \[font, setFont\] = useState\(ezZadQuoteFontIn\);/.test(ready) && /setTimeout\(\(\) => live && setLate\(true\), 3000\)/.test(ready), 'J: the face read on entry; the wait ends at 3 s');
+  assert(ready.includes('if (shown.current === null && ((quote && font) || late)) shown.current = !!(quote && font);'), 'J: decided once; past the wait a quote without its face waits for the next visit');
+  assert(road.includes("style={{height,visibility:ready?undefined:'hidden'}}") && road.includes('if(ready && el && root)root.scrollTop='), 'J: the lamps are drawn and placed once the header is final');
+  assert(home.includes('useEffect(() => { ezZadQuoteFont(); }, []);'), 'J: the three cards ask for the face before card 1 is tapped');
+}
 function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NOT_STATEMENTS')) {
   // PATHFILL4 B: the lesson heading and the fragment stay in yahimmak.json and never come as the daily question
   const out = ['l1-q1', 'l9-q2'];
@@ -1831,6 +1846,14 @@ async function main() {
     assert.throws(() => checkPathHome(...at(6, change(args[6], /m\.exam !== true && /, ''))), { name: 'AssertionError' });
     assert.throws(() => checkPathHome(...at(6, change(args[6], /ezZadMatnMark\(t, 'exam'\);/, "ezZadMatnMark(t, 'exam'); else if (m && m.exam === true && !ezPathPassed(m.lastScore)) m.exam = false;"))), { name: 'AssertionError' });
     assert.throws(() => checkPathHome(...args, change(css, /(\.ez-path-chips\.is-row i\.is-on \{)background:var\(--s1-lit-bg\);color:var\(--s1-lit\);/, '$1background:var(--s1-warm-bg);color:var(--s1-gold);')), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 J: the night road draws its lamps once its header is final; the quote\'s face read by its own status', () => checkRoadStill());
+  await test('mutant killed: the face taken as loaded, a quote shown without its face past the wait, the lamps drawn before the header', () => {
+    const fontIn = top.get('ezZadQuoteFontIn'), ready = top.get('useEzZadRoadReady'), road = top.get('EzZadRoad');
+    assert.throws(() => checkRoadStill(change(fontIn, /return !faces\.length \|\| faces\.some\(f => f\.status === 'loaded'\);/, 'return true;')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadStill(change(fontIn, /String\(f\.weight\) === '400' && /, '')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadStill(fontIn, change(ready, /shown\.current = !!\(quote && font\);/, 'shown.current = !!quote;')), { name: 'AssertionError' });
+    assert.throws(() => checkRoadStill(fontIn, ready, change(road, /,visibility:ready\?undefined:'hidden'/, '')), { name: 'AssertionError' });
   });
   console.log('Zad regression: ' + passes + ' passed, ' + failures + ' failed.');
   if (failures) process.exitCode = 1;
