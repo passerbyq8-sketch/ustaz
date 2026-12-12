@@ -2919,6 +2919,14 @@ const EZ_I18N = {
     'zad.tour1': "عزك في الوسط: يبدأك بزادِ صلاتك، وتسأله ما شئت.",
     'zad.tour2': "يومي: مواعيدك الخمسة وأقسام يومك.",
     'zad.tour3': "الطريق: مصباحٌ لكل مجلس، وثلاثة طرق لطلب العلم.",
+    'chat.greeting.sub': "اسأل عزك عمّا تريد",
+    'chat.zadline.title': "زادُ {period}",
+    'chat.zadline.one': "عمل واحد قبل {prayer}",
+    'chat.zadline.two': "عملان قبل {prayer}",
+    'chat.zadline.three': "ثلاثة أعمال قبل {prayer}",
+    'chat.zadline.four': "أربعة أعمال قبل {prayer}",
+    'chat.zadline.five': "خمسة أعمال قبل {prayer}",
+    'chat.zadline.many': "{n} أعمال قبل {prayer}",
     'zad.minutes.zero': "{n} دقيقة",
     'zad.minutes.one': "{n} دقيقة",
     'zad.minutes.two': "{n} دقيقة",
@@ -5261,6 +5269,14 @@ const EZ_I18N = {
     'zad.tour1': "Ezik is in the middle. Start with your prayer provision, then ask your question.",
     'zad.tour2': "My Day holds your five appointments and daily sections.",
     'zad.tour3': "The Road has a lamp for each lesson and three paths of study.",
+    'chat.greeting.sub': "Ask Ezik whatever you wish",
+    'chat.zadline.title': "{period} provision",
+    'chat.zadline.one': "One deed before {prayer}",
+    'chat.zadline.two': "Two deeds before {prayer}",
+    'chat.zadline.three': "Three deeds before {prayer}",
+    'chat.zadline.four': "Four deeds before {prayer}",
+    'chat.zadline.five': "Five deeds before {prayer}",
+    'chat.zadline.many': "{n} deeds before {prayer}",
     'zad.minutes.zero': "{n} minutes",
     'zad.minutes.one': "{n} minute",
     'zad.minutes.two': "{n} minutes",
@@ -23248,6 +23264,67 @@ function EzZadHeader({thread}) {
 }
 
 
+// SIMPLE1 A (the owner's decision of 12 Dec 2026): THE CHAT IS ONE TOP LINE, THE CONVERSATION AND ONE ZAD LINE ABOVE THE
+// FIELD. The top line keeps the side menu's button and adds the app's mark and the next prayer (it opens what the
+// prayer strip opened). The empty conversation is two greeting lines. The Zad line names the period's provision and how
+// many of its deeds remain before the next prayer (the Zad model's own rows) and opens that period on the Day page; it
+// leaves with the first message. Every element that left has a door elsewhere (the SIMPLE1 report's Part C table).
+function EzZadMark() {
+  return <span className="ez-zad-mark" role="img" aria-label={ezT('app.name')}><img src="/ezik-mark.png" alt="" width="34" height="37" className="ez-zad-mark-light"/><img src="/ezik-mark-white.png" alt="" width="34" height="37" className="ez-zad-mark-dark"/></span>;
+}
+function EzZadNextLink() {
+  useEzLang(); useZadRefresh(); useEzwTick(30000);
+  const P=ezwPrayerNow(new Date()), id=P.ok && ezZadNow() ? P.next : null; // the next prayer the old countdown named
+  if(!id || P.nextTime==null) return null;
+  const name=ezT('widget.prayer.'+id), time=prayerClockUi(P.nextTime);
+  return <button type="button" className="ez-zad-nextlink" data-zad-next={id} onClick={()=>ezZadGo('prayer')} aria-label={ezT('panel.next')+': '+name+' '+time}>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{name}</span><bdi>{time}</bdi></button>;
+}
+function EzZadGreet() {
+  useEzLang(); const ref=useRef(null),[room,setRoom]=useState(true);
+  // with the keyboard up the conversation may keep less than 140 px: the greeting is then not drawn (ADDENDUM-1 A)
+  useEffect(()=>{const box=ref.current?.closest('.ezc-scroll');if(!box || typeof ResizeObserver==='undefined')return undefined;
+    const ro=new ResizeObserver(()=>setRoom(box.clientHeight>=140));ro.observe(box);return ()=>ro.disconnect();},[]);
+  return <div ref={ref} className="ez-zad-greet" data-zad-greet="" hidden={!room}><h1>{ezT('home.salam')}</h1><p>{ezT('chat.greeting.sub')}</p></div>;
+}
+// the deeds still open before the next prayer, in the copy deck's own forms for one to five
+function ezZadLineCount(n, prayer) {
+  return ezT('chat.zadline.' + (n >= 1 && n <= 5 ? ['one', 'two', 'three', 'four', 'five'][n - 1] : 'many'), { n: ezNum(n), prayer });
+}
+// the Zad line's door: the Day page with that period's provision open and in view (EzZadDay reads it once)
+let EZ_ZAD_DAY_FOCUS = '';
+function ezZadOpenDay(period) { EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
+const EZ_S1_FWD = <svg className="ez-s1-fwd" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 6l-6 6 6 6"/></svg>;
+function ezZadLineWords(m) {
+  const left=m.rows.filter(r=>!r.complete).length;
+  return {left,title:ezT('chat.zadline.title',{period:ezZadPrayer(m.period.id)}),rest:left?ezZadLineCount(left,ezZadPrayer(m.period.next)):ezT('ez110.order.done')};
+}
+// ADDENDUM-1 A: the top line's end -- the Zad circle on the inner side of the next prayer. Its room is kept from the
+// first paint whatever the state, so the top line never moves; it shows only where the line over the field does not.
+function EzZadTop({circle}) {
+  return <span className="ez-zad-topend"><EzZadRing on={circle}/><EzZadNextLink /></span>;
+}
+function EzZadRing({on}) {
+  useEzLang(); const m=useZadAppointment();
+  if(!m || !m.rows.length) return <span className="ez-zad-ring" aria-hidden="true"/>;
+  const w=ezZadLineWords(m), total=m.rows.length, done=total-w.left, C=2*Math.PI*13;
+  return <button type="button" className={'ez-zad-ring'+(on?' is-on':'')} data-zad-ring={m.period.id} data-zad-left={w.left}
+    aria-label={w.title+ezT('yahimmak.sep')+w.rest} aria-hidden={on?undefined:'true'} tabIndex={on?undefined:-1} onClick={()=>ezZadOpenDay(m.period.id)}>
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><circle className="ez-zad-ring-bg" cx="16" cy="16" r="13"/>
+      {done?<circle className="ez-zad-ring-fill" cx="16" cy="16" r="13" strokeDasharray={(done===total?C+1:C*done/total).toFixed(1)+' '+(C+1).toFixed(1)} transform="rotate(-90 16 16)"/>:null}</svg>
+    {w.left?<span aria-hidden="true">{ezNum(w.left)}</span>:<svg className="ez-zad-ring-ok" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>}
+  </button>;
+}
+function EzZadLine() {
+  useEzLang(); const m=useZadAppointment();
+  if(!m || !m.rows.length) return null;
+  const w=ezZadLineWords(m), left=w.left;
+  return <button type="button" className="ez-zad-line" data-zad-line={m.period.id} data-zad-left={left} onClick={()=>ezZadOpenDay(m.period.id)}>
+    <span className="ez-zad-line-t"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="4"/></svg>
+    <span><strong>{w.title}</strong>{ezT('yahimmak.sep')}{w.rest}</span></span>{EZ_S1_FWD}</button>;
+}
+
+
 function ezZadDoorValue(route,key) {
   return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR?.route===route ? EZ_ZAD_DOOR[key] : null;
 }
@@ -23547,7 +23624,8 @@ function EzZadSahifa({view}) {
 // carries the menu control, with no greeting and no second Dima card.
 function ezZadDayMenu() { try { return aiConsentStatus() === EZ_AI_CONSENT_DECLINED; } catch (e) { return false; } }
 function EzZadDay({v}) {
-  useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState('');
+  useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
+  useEffect(()=>{const f=EZ_ZAD_DAY_FOCUS;if(!f || !m)return;EZ_ZAD_DAY_FOCUS='';requestAnimationFrame(()=>document.querySelector('[data-zad-period="'+f+'"]')?.scrollIntoView({block:'start'}));},[!!m]);
   const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
   const tiles=[
     ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],['dima','ezw.dima.title','drop',v.onOpenDima],
@@ -24544,7 +24622,7 @@ function EzwChatSky() {
 // entries, same handlers, same order as the old dock list).
 function EzwEmpty({ suggestions }) {
   useEzLang();
-  if (EZ_ZAD) return <EzZadHome suggestions={suggestions}/>;
+  if (EZ_ZAD) return <EzZadGreet />;
   return (
     <div className="ezw-empty">
       {/* sized by the stylesheet: 92 px, less on a short screen */}
@@ -24571,7 +24649,7 @@ function EzwAnswerHead({ pill, depth, onDepth, adult, busy, scholar }) {
   return (
     <div className="ezw-ahead">
       <span className="ezw-ahead-who"><EzwPearl size={24} /><span>{ezT('app.name')}</span></span>
-      {pill ? (
+      {pill && !EZ_ZAD ? (
         <span className="ezw-seg" role="radiogroup" aria-label={ezT('chat.depthHint')}>
           {opts.map((d) => (
             <button key={d} type="button" role="radio" aria-checked={depth === d ? 'true' : 'false'} className={'ezw-seg-b' + (depth === d ? ' is-on' : '')}
@@ -25238,7 +25316,8 @@ const EZW_TOUR_STEPS = [
   { id: 'wInfo', screen: 'chat', sections: ['info'] },
 ];
 function ezwTourStations(policy) {
-  return EZW_TOUR_STEPS.filter((st) => !st.panel || ezPanelAvailability(policy, st.panel).state !== 'hidden');
+  // SIMPLE1 A: under Zad the info button is not in the top line (the side menu's tour row opens the tour), so no bubble
+  return EZW_TOUR_STEPS.filter((st) => !(EZ_ZAD && st.id === 'wInfo') && (!st.panel || ezPanelAvailability(policy, st.panel).state !== 'hidden'));
 }
 
 // ---- THE DRAWER (order 3.6): a menu of nine rows; the conversations are one press away, as they were ----
@@ -31149,7 +31228,7 @@ function App() {
           single button, the same openDrawer handler, the same accessible name. What it gained is
           a title, and the title is the real one -- see ezcTitle above. */}
       <div className="ezc-rail">
-        {EZ_WORLDS ? <EzwChatSky /> : null}
+        {EZ_WORLDS && !EZ_ZAD ? <EzwChatSky /> : null}
         <div className="ezc-rail-inner">
           <button data-ezik-topbar="menu" onClick={openDrawer} className="ezc-icon" aria-label={'\u0641\u062a\u062d \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062c\u0627\u0646\u0628\u064a\u0629'}
             {...(uiLang === 'ar' ? null : { 'aria-label': ezT('navigation.openMenu') })}>
@@ -31161,7 +31240,7 @@ function App() {
           </button>
           <span className="ezc-brand">
             <span className="ezc-brand-arch" aria-hidden="true" />
-            {EZ_WORLDS ? <EzwGreeting name={profile?.name} /> : null}
+            {EZ_WORLDS ? (EZ_ZAD ? <EzZadMark /> : <EzwGreeting name={profile?.name} />) : null}
             {ezcTitle ? <span className="ezc-brand-text" dir="auto" style={{ unicodeBidi: 'isolate' }}>{ezcTitle}</span> : null}
           </span>
           {/* ITEM 05-B -- THE WAY BACK TO THE SHELF, AT THE VISUAL TOP-LEFT.
@@ -31184,9 +31263,11 @@ function App() {
               <path d="M5 9.5V21h14V9.5" />
             </svg>
           </button>
-          <button type="button" data-ezik-topbar="tour" className="ezc-icon ez-tour-info" onClick={introTour.open} aria-label={ezT('tour.info')}><span aria-hidden="true">ⓘ</span></button>
+          {EZ_WORLDS && EZ_ZAD ? <EzZadTop circle={messages.length > 0 || streamingText !== null || composerFocused || input !== ''} /> : (
+            <button type="button" data-ezik-topbar="tour" className="ezc-icon ez-tour-info" onClick={introTour.open} aria-label={ezT('tour.info')}><span aria-hidden="true">ⓘ</span></button>
+          )}
         </div>
-        {EZ_WORLDS ? (EZ_ZAD ? <EzZadHeader thread={messages.length > 0 || streamingText !== null}/> : <EzwChatChips />) : null}
+        {EZ_WORLDS && !EZ_ZAD ? <EzwChatChips /> : null}
       </div>
 
       <div ref={messagesAreaRef} onScroll={onMessagesScroll} className={'ezc-scroll' + (pinnedAskIndex == null ? '' : ' ezc-askpinned')} style={s.messagesArea}>
@@ -31283,6 +31364,7 @@ function App() {
           the last reply -- there is no fixed positioning and no floating control on this screen.
           Nothing inside it was rewired: every handler, every disabled test and the Enter /
           Shift+Enter contract are the ones that shipped. */}
+      {EZ_WORLDS && EZ_ZAD && messages.length === 0 && streamingText === null && !composerFocused && input === '' ? <EzZadLine /> : null}
       <div className="ezc-dock">
         <div className="ezc-dock-inner">
       {/* ROUND 3 §3-8, «ب» only: the gender card -- once per install while no gender is chosen, never in the run that
@@ -31601,7 +31683,7 @@ function App() {
         </div>
       </div>
       {/* ITEM 110: the bottom bar of the lit identity, on the empty thread only (board B2). */}
-      {EZ_WORLDS ? <EzwBar active="chat" typing={composerFocused} onWorld={() => setScreen('home')} /> : null}
+      {EZ_WORLDS ? <EzwBar active="chat" typing={!EZ_ZAD && composerFocused} onWorld={() => setScreen('home')} /> : null}
       {!EZ_WORLDS && ez110.id && messages.length === 0 && streamingText === null ? <Ez110Nav active="chat" /> : null}
       {/* S118: the one menu, defined once above the screen ladder. */}
       {ezikDrawer()}

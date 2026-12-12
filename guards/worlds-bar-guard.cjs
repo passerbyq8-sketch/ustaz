@@ -142,6 +142,9 @@ const ZAD_SEAMS = [
   'ezZadTourHead(ezT(titleKey))',
   // PATHFILL6 C: the lessons section remembers the lesson a map or sort was opened from (its back returns there)
   "setFrom(v === 'home'",
+  // SIMPLE1 A (ADDENDUM-1): the chat's top line ends in the Zad circle and the next prayer (the info button's place);
+  // the Zad line stands over the field only in the empty, unfocused, unwritten conversation
+  '<EzZadTop circle=', '? <EzZadLine />',
 ];
 function zadOutside(src, lit) {
   const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');
@@ -159,15 +162,38 @@ function zadOutside(src, lit) {
   return lit ? {ok:counts.every(n=>n===1),why:counts.join(',')} : projected.replace('const EZ_ZAD = true;', 'const EZ_ZAD = false;');
 }
 function zadHomeProjection(src) {
-  if (!src.includes('if (EZ_ZAD) return <EzZadHome suggestions={suggestions}/>;')) return src;
-  return src.replace('const EZ_ZAD = true;', 'const EZ_ZAD = false;').replace(fnBody(src,'EzZadHome'),'');
+  // SIMPLE1: the Zad chat home is the greeting; the old Zad home (and its card opener) is not reachable
+  if (!src.includes('if (EZ_ZAD) return <EzZadGreet />;')) return src;
+  src = src.replace('const EZ_ZAD = true;', 'const EZ_ZAD = false;');
+  const old = fnBody(src,'EzZadHome');
+  return old ? src.replace(old,'') : src;
 }
+// SIMPLE1 (was: both chat homes keep the one Mushaf opener): the classic chat home keeps the one original opener (B10),
+// and the Zad chat home is the greeting -- it opens nothing, so it can name no other opener
 function zadOpeners(src) {
-  const block = blockOf(src), classic = fnBody(src,'EzwEmpty'), zad = fnBody(src,'EzZadHome');
-  return (block.match(/ezwNoteOpener\(/g)||[]).length===3 && bBack(src).ok
-    && /if \(EZ_ZAD\) return <EzZadHome suggestions=\{suggestions\}\/>;/.test(classic)
-    && /if\(sg.id==='mushaf'\)ezwNoteOpener\('mushaf','chat'\);sg.go\(\)/.test(zad);
+  const classic = fnBody(src,'EzwEmpty'), greet = fnBody(src,'EzZadGreet');
+  return bBack(src).ok && /if \(EZ_ZAD\) return <EzZadGreet \/>;/.test(classic)
+    && !!greet && !/ezwNoteOpener|ezZadGo|ez110Go|onClick/.test(greet);
 }
+// SIMPLE1 A (ADDENDUM-1): the Zad has two forms and never both -- the line's condition is the circle's, negated, in all
+// sixteen states of (messages, streaming, focus, text)
+function zadForms(src) {
+  const line = (src.match(/\{EZ_WORLDS && EZ_ZAD && ([^?\n]+) \? <EzZadLine \/> : null\}/) || [])[1];
+  const circle = (src.match(/<EzZadTop circle=\{([^}\n]+)\} \/>/) || [])[1];
+  if (!line || !circle) return { ok: false, why: 'line=' + !!line + ' circle=' + !!circle };
+  const f = (e) => new Function('messages', 'streamingText', 'composerFocused', 'input', 'return (' + e + ');');
+  const L = f(line), C = f(circle); let bad = 0;
+  for (let k = 0; k < 16; k++) {
+    const a = [{ length: k & 1 }, k & 2 ? 'x' : null, !!(k & 4), k & 8 ? 'a' : ''];
+    if (!!L(...a) === !!C(...a)) bad++;
+  }
+  const rest = !!L({ length: 0 }, null, false, '');
+  return { ok: bad === 0 && rest, why: 'bad=' + bad + ' rest=' + rest };
+}
+// SIMPLE1 A/B (ADDENDUM-1): under Zad the chat's bar never steps aside, and the depth control is drawn once, in the
+// composer (live's place): the answer head draws no row of three
+function zadChatBar(src) { return /<EzwBar active="chat" typing=\{!EZ_ZAD && composerFocused\}/.test(src); }
+function zadOneDepth(src) { return /\{pill && !EZ_ZAD \? \(\n\s*<span className="ezw-seg" role="radiogroup"/.test(fnBody(src, 'EzwAnswerHead')); }
 
 function zadDoorSeams(src) {
   const start=src.indexOf('// ===== WORLDS START ====='), end=src.indexOf('// ===== WORLDS END =====');
@@ -390,7 +416,7 @@ ok('B4 the widget dispatcher names the host world of every route it opens', bDis
 ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
 {
   const seams = zadOutside(SRC,true);
-  ok('Z6 all fifteen new seams require both switches', seams.ok, seams.why);
+  ok('Z6 all ' + ZAD_SEAMS.length + ' new seams require both switches', seams.ok, seams.why);
   const unguarded = SRC.replace('EZ_WORLDS && EZ_ZAD ? <EzZadWirdReminders','EZ_ZAD ? <EzZadWirdReminders');
   ok('Z6 a seam with its worlds condition removed is detected', !zadOutside(unguarded,true).ok);
   ok('Z6 six helper-only door reads and one explicit Mushaf door obey both switches', zadDoorSeams(SRC));
@@ -399,9 +425,18 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
   ok('Z6 an early reader of the private door record is detected', !zadDoorSeams(early));
   const mushaf = SRC.replace("EZ_WORLDS && EZ_ZAD && screen === 'mushaf' && ezZadDoorValue","screen === 'mushaf' && ezZadDoorValue");
   ok('Z6 the Mushaf call must have its own explicit guard', !zadDoorSeams(mushaf));
-  ok('Z10 both chat homes preserve the one original Mushaf opener', zadOpeners(SRC));
-  const wrongOrigin = SRC.replace("if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat')","if(sg.id==='mushaf')ezwNoteOpener('mushaf','home')");
-  ok('Z10 the lit home loses its opener when the destination is changed', !zadOpeners(wrongOrigin));
+  ok('Z10 the classic chat home keeps the one Mushaf opener; the Zad chat home is the greeting and opens nothing', zadOpeners(SRC));
+  const wrongOrigin = SRC.replace("if (sg.id === 'mushaf') ezwNoteOpener('mushaf', 'chat');", "if (sg.id === 'mushaf') ezwNoteOpener('mushaf', 'home');");
+  ok('Z10 the classic home loses its opener when the destination is changed', wrongOrigin !== SRC && !zadOpeners(wrongOrigin));
+  const greetOpens = SRC.replace("<div ref={ref} className=\"ez-zad-greet\"", "<div ref={ref} onClick={()=>ezZadGo('mushaf')} className=\"ez-zad-greet\"");
+  ok('Z10 a greeting that opens a section is detected', greetOpens !== SRC && !zadOpeners(greetOpens));
+  { const r = zadForms(SRC); ok('Z11 the Zad line and the Zad circle are one state, negated: never both, never neither', r.ok, r.why); }
+  const both = SRC.replace(' && input === \'\' ? <EzZadLine />', ' ? <EzZadLine />');
+  ok('Z11 a line that stays while text is written is detected', both !== SRC && !zadForms(both).ok);
+  ok('Z12 the chat keeps its bar under Zad while the field holds the focus', zadChatBar(SRC));
+  ok('Z12 the bar stepping aside again under Zad is detected', !zadChatBar(SRC.replace('typing={!EZ_ZAD && composerFocused}', 'typing={composerFocused}')));
+  ok('Z13 the depth control is drawn once under Zad: the answer head draws no row of three', zadOneDepth(SRC));
+  ok('Z13 a second copy over the answer is detected', !zadOneDepth(SRC.replace('{pill && !EZ_ZAD ? (', '{pill ? (')));
 }
 { const r = bOff(SRC); ok('B6 with the switch off nothing of the worlds is drawn (seams pinned at ' + SEAMS + ')', r.ok, r.why); }
 { const r = bKeys(SRC, LANGS); ok('B7 every worlds word is a dictionary key in ar, en and all ' + LANGS.length + ' language files', r.ok, r.why); }

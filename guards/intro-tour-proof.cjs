@@ -197,21 +197,25 @@ function worldsOffBody(file){const b=fs.readFileSync(file);if(path.basename(file
    const p=await wctx.newPage();await p.goto('http://fixture.invalid/',{waitUntil:'load'});
    await p.locator('.ezc-dock textarea').waitFor({timeout:20000});await p.evaluate(()=>document.fonts.ready);
    await p.evaluate(()=>localStorage.removeItem('ezik.tour.v1.seen'));
-   await p.locator('[data-ezik-topbar="tour"]').click();
-   const want=['[data-ezik-tour-entry="wEzik"]','[data-ezik-tour-entry="wDay"]','[data-ezik-tour-entry="wPath"]','[data-ezik-tour-entry="wKunuz"]','[data-ezik-tour-entry="wLib"]','[data-ezik-topbar="menu"]','[data-ezik-topbar="tour"]'];
+   // SIMPLE1 A: with the Zad lit the info button is not in the top line; the tour opens from the side menu's tour row
+   // and has no bubble for that button
+   const zad=read('app.js').indexOf('const EZ_ZAD=true;')!==-1;
+   if(zad){await p.locator('[data-ezik-topbar="menu"]').click();await p.locator('[data-ezw-drow="tour"]').click();}
+   else await p.locator('[data-ezik-topbar="tour"]').click();
+   const want=['[data-ezik-tour-entry="wEzik"]','[data-ezik-tour-entry="wDay"]','[data-ezik-tour-entry="wPath"]','[data-ezik-tour-entry="wKunuz"]','[data-ezik-tour-entry="wLib"]','[data-ezik-topbar="menu"]'].concat(zad?[]:['[data-ezik-topbar="tour"]']);
    for(let i=0;i<want.length;i++){
     await p.waitForTimeout(250);
     const m=await p.evaluate((sel)=>{const el=document.querySelector(sel),r=el&&el.getBoundingClientRect();const vis=!!r&&r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight;
      const lifted=vis&&[...document.querySelectorAll('.ez-tour-shade>rect[stroke]')].some(e=>['x','y','width','height'].every((k,j)=>Math.abs(+e.getAttribute(k)-[r.left-4,r.top-4,r.width+8,r.height+8][j])<1));
      return {vis,lifted,bubble:!!document.querySelector('.ez-tour-bubble')};},want[i]);
-    assert.ok(m.bubble&&m.vis&&m.lifted,'worlds tour bubble '+(i+1)+' of 7 lifts '+want[i]+' '+JSON.stringify(m));
+    assert.ok(m.bubble&&m.vis&&m.lifted,'worlds tour bubble '+(i+1)+' of '+want.length+' lifts '+want[i]+' '+JSON.stringify(m));
     await p.locator('.ez-tour-actions button').last().click();
    }
    await p.waitForTimeout(250);
-   assert.equal(await p.locator('.ez-tour-bubble').count(),0,'the seventh bubble closes the worlds tour');
+   assert.equal(await p.locator('.ez-tour-bubble').count(),0,'the last bubble closes the worlds tour');
    assert.equal(await p.evaluate(()=>localStorage.getItem('ezik.tour.v1.seen')),'1','closing the worlds tour writes the seen mark');
    await wctx.close();
-   console.log('PASS the worlds tour: seven bubbles, each lifting its own target; the last closes and marks seen');
+   console.log('PASS the worlds tour: '+want.length+' bubbles, each lifting its own target; the last closes and marks seen');
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
