@@ -298,12 +298,12 @@ function libraryPlain(markup) {
     };
     const textOf = (t) => t.writes.join('').split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => { try { return JSON.parse(l.slice(6)); } catch { return null; } })
       .filter((f) => f && f.type === 'content_block_delta').map((f) => f.delta.text).join('');
-    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, env = process.env) => {
+    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, env = process.env, mode = '') => {
       const t = target();
       const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
       let listing = '';
       const out = await mod.runBw2Turn({
-        env, question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}),
+        env, mode, question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}),
         cards: { buildSourceTag: ASKM.buildSourceTag, buildBookTag: ASKM.buildBookTag, encyclopediaCards: false, max: 3 },
         deps: {
           ...(gradingHead ? { gradingHeadForQuestion: gradingHead } : {}),
@@ -342,6 +342,14 @@ function libraryPlain(markup) {
           !!rec && shows(r.text, rec) && r.text.includes('ابن باز') && explanation >= 0 && card > 0 && card === r.text.lastIndexOf(url) && ordered
           && (r.text.match(/نص الفتوى/gu) || []).length === 1 && r.out.telemetry.directFatwa === true,
           ascii(JSON.stringify({ rec: !!rec, head: r.text.slice(0, 60), card, direct: r.out.telemetry.directFatwa })));
+      }
+      for (const mode of ['deep', 'scholar']) {
+        const run = (lv7) => turn(q, title, null, BW2, replay, { ...process.env, BRAIND2_LV7: lv7 }, mode);
+        const before = await run('off');
+        const after = await run('on');
+        const url = 'https://' + host + '/fatwas/' + id;
+        ok('W3b ' + name + ' ' + mode + ': LV7 preserves the opening source and the complete answer',
+          before.out.telemetry.directFatwa === true && before.text.includes(url) && after.text === before.text);
       }
     }
     const ctl = await turn('ما حكم تغطية المرآة في غرفة النوم؟', 'الحمام المغربي للمرأة في الأماكن المخصصة للنساء');
