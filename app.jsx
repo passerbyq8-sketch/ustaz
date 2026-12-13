@@ -2923,6 +2923,7 @@ const EZ_I18N = {
     'chat.zadring.word': "زادك",
     'path.sky.tab.method': "المنهجي",
     'path.sky.tab.elective': "الانتقائي",
+    'day.prayers.aria': "مواقيت الصلاة اليوم",
     'chat.zadline.title': "زادُ {period}",
     'chat.zadline.one': "عمل واحد قبل {prayer}",
     'chat.zadline.two': "عملان قبل {prayer}",
@@ -5334,6 +5335,7 @@ const EZ_I18N = {
     'chat.zadring.word': "Your provision",
     'path.sky.tab.method': "Structured",
     'path.sky.tab.elective': "Elective",
+    'day.prayers.aria': "Today's prayer times",
     'chat.zadline.title': "{period} provision",
     'chat.zadline.one': "One deed before {prayer}",
     'chat.zadline.two': "Two deeds before {prayer}",
@@ -23859,6 +23861,7 @@ function ezZadFitPlaceholder(ta) {
 function ezZadFitNames(root) {
   if (!root || !root.isConnected) return;
   const names = [...root.querySelectorAll('[data-zad-tile] > b')];
+  delete root.dataset.zadGridCentered;
   root.style.removeProperty('grid-template-columns'); for (const b of names) b.style.removeProperty('font-size');
   if (!names.length) return;
   const rs = getComputedStyle(root), cols = String(rs.gridTemplateColumns || '').split(' ').filter(Boolean).length || 4, gap = parseFloat(rs.columnGap) || 0;
@@ -23867,6 +23870,7 @@ function ezZadFitNames(root) {
   const widest = Math.max(...names.map(b => ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)));
   let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;
   if (n !== cols) root.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))';
+  if(n===4 && names.length===11)root.dataset.zadGridCentered='';
   for (const b of names) {
     const t = b.parentElement, tcs = getComputedStyle(t), room = t.clientWidth - parseFloat(tcs.paddingLeft) - parseFloat(tcs.paddingRight);
     const size = ezZadFitSize(b.textContent || '', getComputedStyle(b), room, false);
@@ -23902,13 +23906,151 @@ function useEzZadFit(ref, fit, key) {
   });
   React.useEffect(() => () => { if (st.ro) st.ro.disconnect(); }, []);
 }
+const EZ_ZAD_SKY_STOPS = [
+  ['fajr',-30,['#0B1533','#1C2B58','#2C3562']],
+  ['fajr',0,['#152457','#3B3F7C','#9A6D7E']],
+  ['sunrise',0,['#2B5AA6','#6C97D2','#E9BFA0']],
+  ['sunrise',120,['#18489A','#3A74C6','#5B92D8']],
+  ['dhuhr',0,['#134293','#3570C4','#5B93DA']],
+  ['asr',0,['#19479A','#3D76C4','#6197D6']],
+  ['maghrib',-40,['#27407F','#5D69AC','#E3A06F']],
+  ['maghrib',0,['#1F2F6B','#5E4A86','#E2824F']],
+  ['maghrib',40,['#111D4A','#2A2F66','#4A3D6C']],
+  ['isha',10,['#0A1330','#121F47','#1B2A52']],
+  [null,0,['#070E26','#0E1A3D','#16254A']],
+];
+function ezZadMixSky(left,right,fraction) {
+  const values=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+  const end=values(right);
+  return 'rgb('+values(left).map((x,i)=>Math.round(x+(end[i]-x)*fraction)).join(',')+')';
+}
+function ezZadDaySkyBackground(P) {
+  if (!P.ok || !P.today) return 'linear-gradient(#134293,#3570C4 40%,#5B93DA 65%)';
+  const minute=P.today.mins;
+  const stops=EZ_ZAD_SKY_STOPS.map(([id,offset,colors])=>({
+    at:((id?P.times[id]+offset:0)+1440)%1440,colors
+  })).sort((left,right)=>left.at-right.at);
+  const index=stops.findIndex(stop=>stop.at>minute);
+  const next=index<0?0:index;
+  const right=stops[next], left=stops[(next+stops.length-1)%stops.length];
+  const span=(right.at-left.at+1440)%1440 || 1440;
+  const elapsed=(minute-left.at+1440)%1440;
+  const colors=left.colors.map((color,i)=>ezZadMixSky(color,right.colors[i],elapsed/span));
+  return 'linear-gradient(180deg,'+colors[0]+' 0%,'+colors[1]+' 40%,'+colors[2]+' 65%)';
+}
+function useEzZadSkyMoment() {
+  const [minute,setMinute]=useState(()=>Math.floor(Date.now()/60000));
+  useEffect(()=>{
+    let timer;
+    const update=()=>{
+      clearTimeout(timer);
+      setMinute(Math.floor(Date.now()/60000));
+      timer=setTimeout(update,60000-Date.now()%60000);
+    };
+    update();
+    document.addEventListener('visibilitychange',update);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',update);};
+  },[]);
+  return minute;
+}
+function EzZadSkyBody({P, horizon=137, radiusX=153, radiusY=101, center=195, prefix}) {
+  const arc=P.arc;
+  if(!arc)return null;
+  const turn=Math.PI*arc.f;
+  const x=center+radiusX*Math.cos(turn), y=horizon-radiusY*Math.sin(turn), moon=arc.body==='moon';
+  const r=moon?13:15;
+  const hijri=moon?ezwHijriParts()?.h?.d:null;
+  const month=29.53, phase=(hijri || 1)-.5, waxing=phase<month/2;
+  const phaseWidth=Math.abs(Math.cos(2*Math.PI*phase/month))*r;
+  const lessThanHalf=Math.cos(2*Math.PI*phase/month)>0;
+  const limb=waxing?1:0, inner=lessThanHalf?1-limb:limb;
+  const moonPath='M0 '+(-r)+'A'+r+' '+r+' 0 0 '+limb+' 0 '+r+'A'+phaseWidth+' '+r+' 0 0 '+inner+' 0 '+(-r)+'Z';
+  const distance=P.today?Math.min(Math.abs(P.today.mins-P.times.sunrise),Math.abs(P.today.mins-P.times.maghrib)):60;
+  const warm=!moon && distance<45;
+  const glow=prefix+'-glow', disc=prefix+'-disc', clip=prefix+'-clip';
+  return <g>
+    <defs>
+      <radialGradient id={glow}><stop stopColor={moon?'#a9c4ff':warm?'#ffb762':'#ffeab3'} stopOpacity=".5"/><stop offset="1" stopColor={moon?'#94b8ff':warm?'#ffa052':'#ffeab3'} stopOpacity="0"/></radialGradient>
+      <radialGradient id={disc} cx="35%" cy="31%" r="68%"><stop stopColor="#fff7df"/><stop offset=".96" stopColor={warm?'#fca347':'#ffcd67'}/></radialGradient>
+      <clipPath id={clip}><rect x="0" y="0" width={center*2} height={horizon}/></clipPath>
+    </defs>
+    <circle cx={x} cy={y} r={warm?46:38} fill={'url(#'+glow+')'}/>
+    {moon?<g transform={'translate('+x+' '+y+')'}><circle r={r} fill="#b0c3e5" opacity=".15"/><path d={moonPath} fill="#fff4d3" stroke="#ffeec3" strokeWidth=".35"/></g>
+      :<g clipPath={'url(#'+clip+')'}><g transform={'translate('+x+' '+y+')'}>
+        <circle r={r} fill={'url(#'+disc+')'}/><circle r="17" fill="none" stroke="#ffe4a3" strokeWidth=".75" opacity=".75"/>
+        {Array.from({length:12},(_,i)=><path key={i} d={'M0 -20v-'+(i%2===0?5:3)} transform={'rotate('+(i*30)+')'} fill="none" stroke={warm?'#ffc478':'#ffe9b3'} strokeWidth="1.25" strokeLinecap="round"/>)}
+      </g></g>}
+  </g>;
+}
+function EzZadDayArc({P}) {
+  const id=React.useId();
+  return <svg className="ez-zad-day-arc" viewBox="0 0 390 145" preserveAspectRatio="none" aria-hidden="true">
+    {P.arc?.body==='moon' && Array.from({length:26},(_,i)=><circle key={i} cx={ezwRnd(i)*390} cy={ezwRnd(i+40)*119} r={.55+ezwRnd(i+80)} fill="#dce9ff" opacity={.24+ezwRnd(i+120)*.55}/>)}
+    <path d="M348 137 A153 101 0 0 0 42 137 M22 137H368" fill="none" stroke="#e7eeff" strokeOpacity=".47" strokeWidth="1" strokeDasharray="3 4"/>
+    <EzZadSkyBody P={P} prefix={id}/>
+  </svg>;
+}
+function EzZadPrayers({P,T}) {
+  const prayers=['fajr','dhuhr','asr','maghrib','isha'];
+  return <div className="ez-zad-day-prayers" role="group" aria-label={ezT('day.prayers.aria')}>
+    {prayers.map(id=>{
+      const next=P.next===id, passed=!next && P.today.mins>=P.times[id];
+      const time=next && id==='fajr' && P.today.mins>=T.fajr?{...T,fajr:P.nextTime}:T;
+      return <div key={id} data-zad-prayer={id} className={next?'is-next':passed?'is-passed':undefined} aria-current={next?'time':undefined}>
+        <b>{ezZadPrayer(id)}</b><bdi>{ezZadSectionClock(time,id)}</bdi>
+      </div>;
+    })}
+  </div>;
+}
+function EzZadDimaLand({onOpen,night}) {
+  useEzLang();
+  const [,refresh]=useState(0);
+  useEffect(()=>{
+    const update=()=>refresh(n=>n+1);
+    const events=['focus','ezik:dima:state','ezik-widget-data-change','storage'];
+    events.forEach(e=>window.addEventListener(e,update));
+    document.addEventListener('visibilitychange',update);
+    return ()=>{events.forEach(e=>window.removeEventListener(e,update));document.removeEventListener('visibilitychange',update);};
+  },[]);
+  const store=dimaReadStore(), today=dimaCivilDate();
+  const plants=Array.from({length:7},(_,i)=>{
+    const date=dimaDateAdd(today,-i), key=dimaDateKey(date), day=store.startDate?dimaIndexForDate(store.startDate,date):0;
+    const log=dimaLogFor(store,key);
+    return {key,stage:day>0?log.l+log.q+log.j:0};
+  });
+  const count=plants[0].stage, complete=!!store.startDate && count===3;
+  const name=ezT('dima.title'), progress=ezT('dima.home.progress',{n:ezNum(count),total:ezNum(3)});
+  const done=ezT('dima.home.complete',{n:ezNum(3),total:ezNum(3)}), action=ezT(count===0?'x.599':'chat.qa.continue');
+  const slots={fajr30:'dima.slot.fajr30',duha:'dima.slot.duha',asr:'reminders.anchor.asr',isha:'dima.slot.isha'};
+  const rain=[[40,26],[58,26],[76,26],[94,26],[134,46],[156,46]];
+  const cloud=<g fill="var(--dima-home-cloud)"><circle cx="34" cy="24" r="13"/><circle cx="56" cy="18" r="17"/><circle cx="78" cy="25" r="11"/><rect x="22" y="24" width="66" height="13" rx="6.5"/></g>;
+  const drop=<path d="M12 2.8C11.25 5.45 9.6 7.55 7.6 9.35C5.7 11.05 4.8 12.85 4.8 15.05C4.8 19.03 8.02 21.3 12 21.3C15.98 21.3 19.2 19.03 19.2 15.05C19.2 12.85 18.3 11.05 16.4 9.35C14.4 7.55 12.75 5.45 12 2.8Z"/>;
+  return <button type="button" className={'dimaHomeBanner ez-zad-dima'+(night?' is-night':'')} data-zad-dima-land="" onClick={onOpen} aria-label={name+' \u2014 '+(complete?done:action+' '+progress)}>
+    <svg className="dimaHomeCloud dimaHomeCloudLarge" width="110" height="40" viewBox="0 0 110 40" aria-hidden="true">{cloud}</svg>
+    <svg className="dimaHomeCloud dimaHomeCloudSmall" width="76" height="28" viewBox="0 0 110 40" aria-hidden="true">{cloud}</svg>
+    {!complete && rain.map(([left,top],i)=><svg key={left} className={'dimaHomeRain'+(i?' dimaHomeRain--'+(i+1):'')} width="6" height="10" viewBox="0 0 6 10" style={{insetInlineEnd:left,top}} aria-hidden="true"><path d="M3 0C3 0 6 5 6 7a3 3 0 0 1-6 0C0 5 3 0 3 0z" fill="var(--dima-home-rain)"/></svg>)}
+    <span className="dimaHomeSoil" aria-hidden="true"/>
+    <span className="dimaHomePlants" aria-hidden="true">{plants.map((p,i)=><span key={p.key} className={'dimaHomePlant '+(i?'dimaHomePlantPast':'dimaHomePlantToday')}>
+      {i===0 && <span className="dimaHomeSpot"/>}
+      {i===0 && p.stage===0?<span className="dimaHomeSeed"/>:<DimaPlant stage={p.stage} today={i===0} instant={false}/>}
+    </span>)}</span>
+    <span className={'ez-zad-dima-copy'+(complete?' is-complete':'')}>
+      <span className="dimaHomeBrand"><span className="dimaHomeBrandIcon" aria-hidden="true"><DimaDropMark size={18}/></span><span className="dimaHomeBrandTitle">{name}</span></span>
+      {complete?<><span className="dimaHomeDoneBadge"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>{done}</span></span><span className="dimaHomeMeet"><span className="dimaHomeMeetGreeting">{ezT('dima.home.tomorrow')}</span>{store.notify.on?' \u00b7 '+ezT(slots[store.notify.slot]||slots.fajr30):null}</span></>
+        :<span className="ez-zad-dima-status"><span className="dimaHomeProgress"><span className="dimaHomeProgressDrops" aria-hidden="true">{[0,1,2].map(i=><svg key={i} className={'dimaHomeProgressDrop'+(i<count?' is-filled':'')} width="14" height="14" viewBox="0 0 24 24">{drop}</svg>)}</span><span>{progress}</span></span><span className="dimaHomeAction"><span>{action}</span><span aria-hidden="true">{EZ_LANG_DIR[EZ_LANG]==='rtl'?'\u2039':'\u203a'}</span></span></span>}
+    </span>
+  </button>;
+}
+
+
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
   const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
   useEffect(()=>{const f=EZ_ZAD_DAY_FOCUS;if(!f || !m)return;EZ_ZAD_DAY_FOCUS='';requestAnimationFrame(()=>document.querySelector('[data-zad-period="'+f+'"]')?.scrollIntoView({block:'start'}));},[!!m]);
-  const z=m?.z, T=ezZadSectionTimes(), P=ezwPrayerNow(new Date()),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
+  const minute=useEzZadSkyMoment(), now=new Date(minute*60000);
+  const z=m?.z, T=ezZadSectionTimes(now), P=ezwPrayerNow(now),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
   const tiles=[
-    ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],['dima','ezw.dima.title','drop',v.onOpenDima],
+    ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],
     ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
     ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
@@ -23918,10 +24060,12 @@ function EzZadDay({v}) {
   // SIMPLE1 ADD3 4: the card's "today's page" row and the wide button under the card open the same page (today's); the
   // wide button stands aside while the row's own button is on screen (the open period's row, the day not yet folded)
   const pageRow=!!m && z.periods.some(p=>z.active.some(a=>a.id===p.id) && ezZadModel(z,p,m.data,m.record).rows.some(r=>r.id==='sahifa' && !r.complete));
-  return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky is-'+P.period} style={ezwSkyBg(P.period)}>
-    <EzZadSky period={P.period}/><div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button><b>{ezT('ez110.nav.menu')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
-    <button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></header>
-    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='dima'?ezZadT('dima'):id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+  return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky ez-zad-day-scene is-'+P.period} style={{'--ez-zad-day-gradient':ezZadDaySkyBackground(P)}}>
+    <div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button><b>{ezT('ez110.nav.menu')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
+    <div className="ez-zad-day-skyband"><EzZadDayArc P={P}/><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></div>
+    {z && P.ok && <EzZadPrayers P={P} T={T}/>}
+    {ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima} night={P.arc?.body==='moon'}/>}</header>
+    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     {m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
       const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
@@ -25201,7 +25345,9 @@ function EzwSkyArt({ period, arc, kind }) {
       )) : null}
       {kind === 'day' ? <path d={'M' + (cx + rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 0 0 ' + (cx - rx) + ' ' + cy} className="ezw-arc" /> : null}
       {!night ? <g className="ezw-clouds"><rect x="96" y={H * 0.28} width="52" height="14" rx="7" className="ezw-cloud" /><rect x="190" y={H * 0.46} width="70" height="18" rx="9" className="ezw-cloud is-2" /></g> : null}
-      {body ? (body.moon
+      {body ? (EZ_WORLDS && EZ_ZAD
+        ? <EzZadSkyBody P={ezwPrayerNow(new Date())} horizon={cy} radiusX={rx} radiusY={ry} center={cx} prefix={'ezw-'+kind}/>
+        : body.moon
         ? <g className="ezw-moon"><circle cx={body.x} cy={body.y} r="11" className="ezw-moon-disc" /><circle cx={body.x + 5} cy={body.y - 3} r="9.5" className="ezw-moon-cut" /></g>
         : <g className="ezw-sun"><circle cx={body.x} cy={body.y} r="22" className="ezw-sun-glow" /><circle cx={body.x} cy={body.y} r="13" className="ezw-sun-disc" /></g>) : null}
       <path d={EZW_SKYLINE} transform={'translate(0 ' + (H - 270) + ')'} className="ezw-skyline" />

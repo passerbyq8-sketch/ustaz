@@ -346,7 +346,7 @@ function checkSectionTimes(code = extSource(), header = top.get('EzZadHeader'), 
     }
   }
   assert(/<bdi>\{ezZadSectionClock\(T,p\.id\)\}<\/bdi>/.test(header) && /T=ezZadSectionTimes\(\)/.test(header), 'home strip reads the section times');
-  assert(/<bdi>\{ezZadSectionClock\(T,p\.id\)\}<\/bdi>/.test(day) && /T=ezZadSectionTimes\(\)/.test(day), 'daily page reads the section times');
+  assert(/<bdi>\{ezZadSectionClock\(T,p\.id\)\}<\/bdi>/.test(day) && /T=ezZadSectionTimes\(now\)/.test(day), 'daily page reads the section times');
   assert(/ezZadSectionClock\(ezZadSectionTimes\(\),nextId\)/.test(done), 'the next prayer line reads the section times');
   for (const [name, body] of [['EzZadHeader', header], ['EzZadDay', day], ['EzZadDone', done]])
     assert(!/ezZadClock\((p|next)\b/.test(body), name + ' prints a Zad-window time for a prayer');
@@ -354,7 +354,7 @@ function checkSectionTimes(code = extSource(), header = top.get('EzZadHeader'), 
 function checkDayGreeting(day = top.get('EzZadDay'), worldsDay = top.get('EzwDay'), menu = top.get('ezZadDayMenu')) {
   // item 1: no second greeting (its menu button and Dima card) in the Zad daily page; Dima keeps its tile
   assert(!/EzistTopNav|className="ezw-dima"/.test(day), 'second greeting inside the Zad daily page');
-  assert(/\['dima','ezw\.dima\.title','drop',v\.onOpenDima\]/.test(day), 'Dima stays reachable from the daily page');
+  assert(day.includes("ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima}") && !/\['dima',/.test(day), 'Dima stays reachable from its land above the daily grid');
   assert(/EzistTopNav/.test(worldsDay), 'the switched-off daily page is unchanged');
   // a reader who declined the AI notice has no chat: the daily page's sky carries the menu for that reader alone
   assert(/\{ezZadDayMenu\(\)\?<button className="ezw-glassbtn" data-zad-daymenu="" onClick=\{v\.onOpenMenu\} aria-label=\{EZH_NAV_MENU\}>/.test(day), 'the menu control on the daily page sky');
@@ -1933,6 +1933,21 @@ async function main() {
     assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), change(top.get('ezZadTourTitle'), /\[\\u2261\\u24d8\]/, '[\\u2261]')), { name: 'AssertionError' });
     assert.throws(() => checkSmallPoints(source, top.get('ezZadBackLabel'), top.get('ezZadTourTitle'), change(top.get('ezZadTafsirShown'), /Number\(m\[1\]\) === Number\(rec\.ayah\)/, 'true')), { name: 'AssertionError' });
     assert.throws(() => checkRecordedCredit(top.get('EzZadRecordings'), top.get('ezZadLessonTitle'), change(top.get('ezZadHijriWritten'), /return own && /, 'return ')), { name: 'AssertionError' });
+  });
+  await test('SKY3: Dima land inherits its light palette and exactly matches its dark palette at night', () => {
+    const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+    const css=fs.readFileSync(path.join(root,'tools/ez110/css/71-zad.css'),'utf8');
+    const land=top.get('EzZadDimaLand');
+    const pairs=rules=>Object.fromEntries([...rules.matchAll(/(--dima-home-[\w-]+):([^;}\n]+)/g)].map(x=>[x[1],x[2]]));
+    const light=html.match(/(?:^|\n)\.dimaHomeBanner\{([^}]+)\}/);
+    const dark=html.match(/:root\[data-theme="dark"\] \.dimaHomeBanner\{([^}]+)\}/);
+    const night=css.match(/\.ez-zad-dima\.is-night \{([^}]+)\}/);
+    assert(light && dark && night && land.includes('dimaHomeBanner ez-zad-dima'));
+    assert.equal(Object.keys(pairs(light[1])).length,13);
+    assert.deepEqual(pairs(night[1]),pairs(dark[1]));
+    assert.equal(Object.keys(pairs(night[1])).length,13);
+    assert(!/\.ez-zad-dima(?!\.is-night)[^\n{]*\{[^}]*--dima-home-[\w-]+:/.test(css),'implicit light palette inherited');
+    assert(land.includes('dimaReadStore()') && land.includes('dimaLogFor(store,key)') && land.includes('<DimaPlant'));
   });
   await test('SIMPLE1 ADDENDUM-2 P: the main page opens on its grid, no heading, named by the page, equal gaps', () => checkMainGrid());
   await test('mutant killed: a heading back, the grid after the card, the name gone, an uneven gap, the lean back', () => {

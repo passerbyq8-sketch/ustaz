@@ -550,6 +550,49 @@ html[data-ez-zad] .ez-zad-sky-stars,html[data-ez-zad] .ez-zad-sky-stars span {di
 html[data-ez-zad] .ez-zad-sky-stars small {font-size:11.5px;}
 
 
+
+/* SKY3 daytime header and Dima banner. */
+html[data-ez-zad] .ez-zad-day .ezw-daysky.ez-zad-day-scene {padding:10px 0 0;min-height:272px;border-radius:0 0 28px 28px;background-image:var(--ez-zad-day-gradient)!important;}
+html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top {padding-inline:14px;min-height:44px;}
+html[data-ez-zad] .ez-zad-day-skyband {height:159px;display:grid;place-items:end center;padding:12px 12px 17px;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-day-arc {position:absolute;width:100%;height:100%;inset:0;overflow:visible;pointer-events:none;}
+html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-height:76px;padding:6px 12px;background:rgba(5,15,39,.68);color:#fff;border:0;}
+html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:34px;line-height:1.2;}
+html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-label {font-size:13.5px;}
+html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-mid > span:last-child {font-size:11.5px;}
+html[data-ez-zad] .ez-zad-day-prayers {box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0 12px 10px;}
+html[data-ez-zad] .ez-zad-day-prayers > div {display:grid;align-content:center;justify-items:center;min-height:44px;border-radius:12px;color:#fff;background:rgba(5,15,39,.68);font-size:11px;text-align:center;padding:2px;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-day-prayers b {font-weight:600;line-height:1.15;}
+html[data-ez-zad] .ez-zad-day-prayers bdi {font-size:11px;white-space:nowrap;direction:ltr;}
+html[data-ez-zad] .ez-zad-day-prayers .is-passed {color:#d4dff6;}
+html[data-ez-zad] .ez-zad-day-prayers .is-next {background:#304b82;box-shadow:inset 0 0 0 1px #92a8d5;}
+html[data-ez-zad] .ez-zad-dima {display:block;width:100%;height:145px;margin:0;padding:0;border:0;direction:inherit;text-align:start;background:var(--dima-home-sky);overflow:visible;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-dima::before {content:"";position:absolute;inset-inline:0;bottom:100%;height:40px;background:linear-gradient(transparent,var(--dima-home-sky));pointer-events:none;}
+html[data-ez-zad] .ez-zad-day-scene .ez-zad-day-prayers {z-index:2;}
+html[data-ez-zad] .ez-zad-dima .dimaHomeCloudLarge {top:7px;left:auto;right:auto;inset-inline-end:15px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomeCloudSmall {top:30px;left:auto;right:auto;inset-inline-end:113px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomePlants {left:16px;right:16px;bottom:22px;width:auto;height:48px;box-sizing:border-box;justify-content:space-between;direction:ltr;flex-direction:row-reverse;}
+html[data-ez-zad] .ez-zad-dima .dimaHomePlant {width:31px;flex:0 0 31px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomePlant svg {width:31px;height:36px;flex:0 0 31px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomePlantToday {width:44px;flex-basis:44px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomePlantToday svg {width:41px;height:47px;flex:0 0 41px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomeSpot {width:44px;}
+html[data-ez-zad] .ez-zad-dima-copy {position:absolute;z-index:3;inset-block-start:5px;inset-inline:16px;min-width:0;display:grid;justify-items:start;gap:3px;color:var(--dima-home-text);}
+html[data-ez-zad] .ez-zad-dima-copy.is-complete {grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:7px;}
+html[data-ez-zad] .ez-zad-dima-copy.is-complete .dimaHomeMeet {grid-column:1/-1;}
+html[data-ez-zad] .ez-zad-dima-copy.is-complete .dimaHomeDoneBadge {height:auto;min-height:24px;white-space:normal;}
+html[data-ez-zad] .ez-zad-dima-status {display:flex;align-items:center;gap:8px;}
+html[data-ez-zad] .ez-zad-dima .dimaHomeMeet {margin:0;}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] {grid-template-columns:repeat(8,minmax(0,1fr));}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button {grid-column:span 2;}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
+@media (max-height:700px) {
+  html[data-ez-zad] .ez-zad-day-skyband {height:128px;}
+}
+
+
+html[data-ez-zad] .ez-zad-dima.is-night {--dima-home-sky:#24363B;--dima-home-cloud:#DDE7E3;--dima-home-rain:#93C5D9;--dima-home-ground:#554E42;--dima-home-spot:#534B3C;--dima-home-text:#F2F5F3;--dima-home-muted:#C0CAC5;--dima-home-accent:#8BC4DD;--dima-home-outline:#A4B2AC;--dima-home-accent-soft:rgba(139,196,221,.14);--dima-home-done-bg:#24392D;--dima-home-done-ink:#B7DCC2;--dima-home-shadow:rgba(0,0,0,.32)}
+
 /* PATHFILL4 D: the dark theme. The Zad surfaces that were drawn light (the chat card and its strip, the daily page's
    card, the light pages and sheets) take the worlds' own dark tokens. The night pages (.is-night), the road, the skies and
    the drawn scenes are not touched, and nothing here applies outside the dark theme. */
