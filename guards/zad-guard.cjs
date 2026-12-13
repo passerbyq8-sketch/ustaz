@@ -1181,6 +1181,13 @@ function checkParkRoad(park = top.get('ezZadParkChain'), visit = top.get('ezZadV
   assert(/^function ezZadVisit\(screen\) \{\n  ezZadParkHost\(screen\);/.test(visit), 'Z: the layer-aware place puts the park back');
   assert(native.includes("if (EZ_ZAD_PARKED && !EZIK_RESUME_APP_LAYERS[route]) { try { window.history.replaceState("), 'Z: no history call before an app layer\'s entry');
 }
+// SIMPLE1 Z: the forty opened straight into a reader by a text page's commentary step (T08's listen): one back returns to
+// the text page; the reader arms no inner back layer of its own then (the list of the forty was never shown)
+function checkFortyDirect(code = top.get('ArbaeenScreen')) {
+  assert.match(code, /const \[direct\] = useState\(\(\)=>selIdx === 0\);/, 'Z: the forty knows it was opened straight into a reader (its first state)');
+  assert.match(code, /useEzikBackLayer\(open && !!cur && !direct, \(\) => setSelIdx\(null\)\);/, 'Z: then its reader arms no inner back layer');
+  assert.match(code, /const \[selIdx, setSelIdx\] = useState\(\(\)=>ezZadDoorValue\('arbaeen','sharh'\)\?0:null\);/, 'Z: the commentary door still opens hadith 1');
+}
 function checkSurahWait(code = top.get('EzwYhLesson')) {
   return withGuardDom(async () => {
     const page = { listeners: [], frame: null };
@@ -1197,12 +1204,15 @@ function checkSurahWait(code = top.get('EzwYhLesson')) {
       await later(250); await t.settle();
       assert.ok(wait(), 'K: the layer stays while the frame has drawn nothing');
       // the reader says which page it shows; that page's image draws
-      const img = { complete: false, naturalWidth: 0 }, stage = { classList: { contains: () => false }, querySelector: () => img };
+      let release = null; const img = { complete: false, naturalWidth: 0, decode: () => new Promise(r => { release = r; }) }, stage = { classList: { contains: () => false }, querySelector: () => img };
       page.frame = { contentDocument: { querySelector: sel => (sel === '.stage[data-p="7"]' ? stage : null) } };
       page.listeners.forEach(f => f({ origin: 'https://o', data: { type: 'mushaf-lab:page', page: 7 } }));
       await later(250); await t.settle();
       assert.ok(wait(), 'K: an image still loading keeps the layer');
       img.complete = true; img.naturalWidth = 900;
+      await later(250); await t.settle();
+      assert.ok(wait(), 'SIMPLE1 Z: a loaded image the reader has not decoded yet keeps the layer');
+      assert.ok(release, 'SIMPLE1 Z: the layer asks the image to decode'); release();
       await later(250); await t.settle();
       assert.ok(!wait(), 'K: the layer steps away once the page has drawn');
       assert.equal(t.shown(), 'lesson,MushafLabFrame', 'K: the reader stays');
@@ -1212,14 +1222,18 @@ function checkSurahWait(code = top.get('EzwYhLesson')) {
       page.frame = null;
       await t.tap(t.host.querySelector('[data-surah]'));
       assert.ok(wait(), 'K: the layer stands again on the next tap');
-      const list = { classList: { contains: c => c === 'list-only' }, querySelector: () => null };
+      const listImg = { complete: true, naturalWidth: 900 }, list = { classList: { contains: c => c === 'list-only' }, querySelector: () => listImg };
       page.frame = { contentDocument: { querySelector: sel => (sel === '.stage[data-p="3"]' ? list : null) } };
       page.listeners.forEach(f => f({ origin: 'https://other', data: { type: 'mushaf-lab:page', page: 3 } }));
       await later(250); await t.settle();
       assert.ok(wait(), 'K: a message from another origin is not read');
+      listImg.complete = false; listImg.naturalWidth = 0;
       page.listeners.forEach(f => f({ origin: 'https://o', data: { type: 'mushaf-lab:page', page: 3 } }));
       await later(250); await t.settle();
-      assert.ok(!wait(), 'K: a list page steps the layer away');
+      assert.ok(wait(), 'SIMPLE1 Z: pages 1 and 2 (list-only) draw an image too: the layer waits for it');
+      listImg.complete = true; listImg.naturalWidth = 900;
+      await later(250); await t.settle();
+      assert.ok(!wait(), 'K: a list page steps the layer away once its image is in');
       await t.back();
       // the layer's own back returns to the lesson
       page.frame = null;
@@ -1977,10 +1991,16 @@ async function main() {
   await test('SIMPLE1 K: a surah from a lesson: the lesson page\'s layer stands until the reader has drawn, with its back and the surah\'s name', () => checkSurahWait());
   await test('mutant killed: the layer that never steps away, the layer without its back, the layer over the paged reader', async () => {
     const code = top.get('EzwYhLesson');
-    await assert.rejects(() => checkSurahWait(change(code, /if \(ok\) requestAnimationFrame\(\(\) => \{ if \(live\) setDrawn\(true\); \}\);/, 'if (false) setDrawn(true);')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahWait(change(code, /const done = \(\) => requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => \{ if \(live\) setDrawn\(true\); \}\)\);/, 'const done = () => {};')), { name: 'AssertionError' });
     await assert.rejects(() => checkSurahWait(change(code, /(<div className="ezw-yh-wait" data-ezw-wait="">[\s\S]*?)<button type="button" className="ezw-softbtn" onClick=\{ezikGoBack\}[^>]*><EzwIcon n="back" size=\{20\} \/><\/button>/, '$1')), { name: 'AssertionError' });
     await assert.rejects(() => checkSurahWait(change(code, /if \(reading != null && !MUSHAF_LAB_ON\) return <PagedMushaf startSurah=\{reading\} startPage=\{null\} onExit=\{ezikGoBack\} \/>;/, "if (reading != null && !MUSHAF_LAB_ON) return <div><PagedMushaf startSurah={reading} startPage={null} onExit={ezikGoBack} /><div data-ezw-wait=\"\" /></div>;")), { name: 'AssertionError' });
     await assert.rejects(() => checkSurahWait(change(code, /e\.origin === window\.location\.origin && /, '')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahWait(change(code, /Promise\.resolve\(im\.decode \? im\.decode\(\) : null\)\.then\(done, done\);/, 'done();')), { name: 'AssertionError' });
+    await assert.rejects(() => checkSurahWait(change(code, /im = st && st\.querySelector\('img'\);/, "im = st && (st.classList.contains('list-only') ? { complete: true, naturalWidth: 1 } : st.querySelector('img'));")), { name: 'AssertionError' });
+  });
+  await test('SIMPLE1 Z: the forty opened by a text page\'s commentary step returns to the text page in one back', () => checkFortyDirect());
+  await test('mutant killed: the inner back layer armed on a direct entry', () => {
+    assert.throws(() => checkFortyDirect(change(top.get('ArbaeenScreen'), / && !direct, \(\) => setSelIdx/, ', () => setSelIdx')), { name: 'AssertionError' });
   });
   await test('SIMPLE1 ADDENDUM-3: the pill on the Zad line\'s edges, its placeholder whole, the ring the pill\'s, names unbroken, one door to today\'s page, the city on one line', () => checkAdd3());
   await test('mutant killed: a size under 11, words broken anywhere, the wide button beside the row, the city wrapping, a 1 px ring, the line on its own edge, the placeholder unfitted, no column step', () => {

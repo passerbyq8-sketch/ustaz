@@ -21502,6 +21502,9 @@ function ArbaeenScreen({ onBack }) {
   const [db, setDb] = useState(null);
   const [failed, setFailed] = useState(false);
   const [selIdx, setSelIdx] = useState(()=>ezZadDoorValue('arbaeen','sharh')?0:null);
+  // SIMPLE1 Z: opened straight into a reader by a text page's commentary step (T08's listen), the reader is the page that
+  // was opened: its back, the phone's or its own arrow, returns to the text page, not to the list of the forty, never shown
+  const [direct] = useState(()=>selIdx === 0);   // the first state: only that door opens on a hadith
   // ITEM 89 (2026-10-13). THE EXPLANATION, HELD SEPARATELY AND NEVER BLOCKING. null is "not
   // yet" and sharhFailed is "did not arrive"; neither touches `failed`, so the list and the
   // hadith's text are drawn whatever happens to that file.
@@ -21541,7 +21544,7 @@ function ArbaeenScreen({ onBack }) {
   // took when it opened and then runs the closer through the registry -- the same closer, reached
   // by the same route the device button uses. The layer is armed only when a reader is actually
   // drawn, so the fall back to the browse above cannot leave a back entry standing over it.
-  useEzikBackLayer(open && !!cur, () => setSelIdx(null));
+  useEzikBackLayer(open && !!cur && !direct, () => setSelIdx(null));
   // THE ONE WRITER of the remembered place, and it is on the MOVE rather than on the open. A
   // reader who opened the third and walked to the ninth is returned to the ninth, because that
   // is the entry they were reading; returning them to the third would be returning them to a
@@ -26434,6 +26437,8 @@ function EzwYhLesson({ L, P, next, done, onDone, go: given, onBack, byN }) {
   // SIMPLE1 K: from the tap on a surah until the reader has drawn its page, the lesson page's own layer stands over the
   // reader's frame -- a top line with the back arrow and the surah's name, and a quiet loading mark. The reader is not
   // touched: the layer reads the frame's current page from outside and steps away once that page's image has drawn.
+  // SIMPLE1 Z: drawn means loaded and decoded (the reader decodes its pages asynchronously: a loaded page stood white for
+  // a second on a cold phone), and pages 1 and 2 wait too: their stage (list-only: a tap opens the list) draws an image.
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     if (reading == null || !MUSHAF_LAB_ON) return undefined;   // the paged reader draws itself; no frame to watch
@@ -26442,15 +26447,19 @@ function EzwYhLesson({ L, P, next, done, onDone, go: given, onBack, byN }) {
     const t0 = Date.now();
     const onMsg = (e) => { if (e.origin === window.location.origin && e.data && e.data.type === 'mushaf-lab:page') page = Number(e.data.page) || 0; };
     window.addEventListener('message', onMsg);
+    const done = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (live) setDrawn(true); }));
     const look = () => {
       if (!live) return;
       let ok = Date.now() - t0 > 12000;
+      let im = null;
       try {
         const doc = document.querySelector('iframe[src^="/mushaf-lab/"]')?.contentDocument;
-        const st = doc && page ? doc.querySelector('.stage[data-p="' + page + '"]') : null, im = st && st.querySelector('img');
-        if (st && (st.classList.contains('list-only') || (im && im.complete && im.naturalWidth > 0))) ok = true;
+        const st = doc && page ? doc.querySelector('.stage[data-p="' + page + '"]') : null;
+        im = st && st.querySelector('img');
       } catch (e) { ok = true; }
-      if (ok) requestAnimationFrame(() => { if (live) setDrawn(true); }); else timer = setTimeout(look, 100);
+      if (ok) done();
+      else if (im && im.complete && im.naturalWidth > 0) { Promise.resolve(im.decode ? im.decode() : null).then(done, done); timer = setTimeout(done, Math.max(0, 12000 - (Date.now() - t0))); }
+      else timer = setTimeout(look, 100);
     };
     look();
     return () => { live = false; clearTimeout(timer); window.removeEventListener('message', onMsg); };
