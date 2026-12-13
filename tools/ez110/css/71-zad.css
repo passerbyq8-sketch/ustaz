@@ -566,9 +566,9 @@ html[data-ez-zad] .ez-zad-sky-group-name small {display:block;margin-top:2px;col
 html[data-ez-zad] .ez-zad-day .ezw-daysky.ez-zad-day-scene {padding:10px 0 0;min-height:272px;border-radius:0 0 28px 28px;background-image:var(--ez-zad-day-gradient)!important;container-type:inline-size;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top {padding-inline:14px;min-height:44px;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top > b {color:#fff;}
-html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {position:static;height:165px;}
+html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {display:flex;justify-content:center;align-items:flex-start;min-height:165px;box-sizing:border-box;padding:68px 0 4px;}
 html[data-ez-zad] .ez-zad-day-arc {position:absolute;width:100%;height:208px;inset:0;overflow:visible;pointer-events:none;}
-html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {position:absolute;top:122px;left:50%;translate:-50% 0;display:flex;align-items:center;width:max-content;max-width:45%;min-height:76px;margin:0;padding:10px 0 0;gap:0;background:transparent;color:#fff;text-shadow:0 1px 3px #07152b;border:0;}
+html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {align-self:flex-start;display:flex;align-items:center;width:max-content;max-width:45%;min-height:44px;margin:0;padding:10px 0 0;gap:0;background:transparent;color:#fff;text-shadow:0 1px 3px #07152b;border:0;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:34px;line-height:1.2;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-label {max-inline-size:min(27cqw,112px);font-size:12.5px;line-height:1.2;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-mid > span:last-child {font-size:11.5px;}
@@ -602,10 +602,11 @@ html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
 @media (max-height:700px) and (max-width:370px) {
   html[data-ez-zad] .ez-zad-day.ezw-day {row-gap:8px;}
-  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {height:108px;}
+  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {min-height:108px;padding-top:39px;}
   html[data-ez-zad] .ez-zad-day-arc {height:151px;}
-  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {top:93px;padding-top:9px;}
-  html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:26px;line-height:1.08;}
+  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {padding-top:9px;}
+  html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-label {max-inline-size:36cqw;font-size:11.5px;line-height:1.1;}
+  html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:26px;line-height:1.04;}
   html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-mid > span:last-child {line-height:1.2;}
   html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles > button {padding-block:4px;row-gap:3px;}
   html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles > button b {line-height:1.2;}
