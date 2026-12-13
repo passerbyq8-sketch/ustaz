@@ -3841,6 +3841,28 @@ async function ckDisclosedGrades() {
     assert.equal(cited(v.raw+' [[8]]',new Map([[8,{...page,text:v.text.replace(/صحيح|حَسَنٌ/gu,'موضوع')}]])),false);
     assert.equal(cited(v.raw+' [[8]]',new Map([[8,{...page,text:'حديث آخر ثم حكم مختلف '+v.text.replace(/غشنا|إِسْلَامِ/gu,'آداب')}]])),false);
   }
+  // Keep the two quotations and their credit from N1's first witness. With the
+  // unquoted grade removed, only N1 establishes that this delivered grade is sourced.
+  const witness = witnessed[0];
+  const matn = witness.raw.slice(0, witness.raw.indexOf('\u00bb') + 1);
+  const gradeStart = witness.raw.lastIndexOf('\u00ab');
+  const grade = ' (' + witness.raw.slice(gradeStart, witness.raw.lastIndexOf('\u00bb') + 1) + ')';
+  const credit = witness.raw.slice(witness.raw.lastIndexOf('\u060c'), gradeStart);
+  const row = { kind: 'lib_book', ref: 8, subjectId: witness.id, bookId: witness.id,
+    bookTitle: witness.title, author: witness.author, text: witness.text, fullText: witness.text };
+  const opened = new Map([[8, { ref: 8, kind: row.kind, title: row.bookTitle, text: row.text, row }]]);
+  for (const tail of [credit, '']) {
+    const raw = matn + tail + grade + ' [[8]].';
+    assert.ok(takhrijDisclosureOnce(raw, TAKHRIJ_DISCLOSURE));
+    const checked = paragraphs.checkParagraph(raw, { opened, proofs: [], mode: 'deep', cards: wireCards, env: {} });
+    assert.ok(checked.ok && !checked.provedGrade);
+    assert.equal(paragraphs.citesOpenedGradingPassage(checked, { opened, env: {} }), !!tail);
+    const stub = replies({ research: () => [], write: () => raw, repair: () => '' });
+    const run = await drive({ provider: stub.provider, takhrijNote: TAKHRIJ_DISCLOSURE,
+      extraDeps: { createResearchTools: () => ({ opened, proofs: [] }) } });
+    assert.equal(run.out.telemetry.writerOutcome, 'ok');
+    assert.equal(run.text.includes(TAKHRIJ_DISCLOSURE), !tail, 'N1 witness with LV6 on, credited=' + !!tail);
+  }
   for (const [i,v] of witnessed.entries()) for (const [setting, lv6] of [['on','off'], ['off','off'], ['off','on']]) {
     const row={...sourcePage(examples.deep,0),subjectId:v.id,bookId:v.id,bookTitle:v.title,author:v.author,text:v.text,fullText:v.text};
     const page={kind:'lib_book',ref:8,title:v.title,row,text:v.text};
