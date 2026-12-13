@@ -492,9 +492,10 @@ html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark i {display:block;width:30px;h
 
 
 /* SKY3 path. The world keeps its bar around the shared night landscape. */
-html[data-ez-zad] [data-sky-root] {flex:1;min-height:0;height:auto;width:100%;display:flex;flex-direction:column;overflow:hidden;margin:0 auto;}
-html[data-ez-zad] [data-sky-root] > header {position:relative;flex:none;min-height:122px;}
-html[data-ez-zad] [data-sky-root] > header blockquote {overflow-wrap:anywhere;}
+html[data-ez-zad] [data-sky-root] {flex:1;min-height:0;height:auto;width:100%;display:flex;flex-direction:column;overflow:hidden;margin:0 auto;container-type:inline-size;}
+html[data-ez-zad] [data-sky-root] > header {position:relative;flex:none;grid-template-rows:minmax(44px,auto) 55px 18px;}
+html[data-ez-zad] [data-sky-root] > header blockquote {grid-row:2;font-size:clamp(12px,4.1cqw,19px);line-height:31px;white-space:nowrap;}
+html[data-ez-zad] [data-sky-root] > header > small {grid-row:3;grid-column:1/-1;}
 html[data-ez-zad] [data-sky-root] .ez-zad-roadscroll {flex:1;min-height:0;overflow:auto;}
 html[data-ez-zad] [data-sky-root] button {touch-action:manipulation;}
 html[data-ez-zad] .ez-zad-sky-tabbox {flex:none;margin:8px 12px;}
@@ -510,74 +511,86 @@ html[data-ez-zad] .ez-zad-sky-tabs[data-fit=small] button {padding-inline:4px;fo
 html[data-ez-zad] .ez-zad-sky-status {color:#dce7ff;text-align:center;margin-block:24px;}
 html[data-ez-zad] .ez-zad-sky-overview {min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column;padding:0 12px 7px;background-image:radial-gradient(circle,#b9ceff 0.75px,transparent 1px),radial-gradient(circle,#839aca 0.65px,transparent 1px);background-size:137px 113px,119px 137px;background-position:19px 25px,41px 13px;}
 html[data-ez-zad] .ez-zad-sky-overview > p {text-align:center;margin:9px auto;color:#c8d5ef;font:400 12.5px/1.5 var(--ezw-font);}
-html[data-ez-zad] .ez-zad-sky-branches {position:relative;flex:1;min-height:250px;max-height:515px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block-end:30px;}
-html[data-ez-zad] .ez-zad-sky-branches > button {position:relative;display:flex;align-items:flex-start;padding:0 2px;color:#fff;border:0;background:none;pointer-events:none;min-width:44px;}
-html[data-ez-zad] .ez-zad-sky-card {position:relative;z-index:2;min-height:78px;width:100%;padding:5px 3px;box-sizing:border-box;display:grid;align-content:center;justify-items:center;gap:3px;text-align:center;
+html[data-ez-zad] .ez-zad-sky-branches {position:relative;flex:1;min-height:250px;max-height:515px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;padding-block-end:25px;}
+html[data-ez-zad] .ez-zad-sky-branches > button {display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:44px;padding:0;color:#fff;border:0;background:none;pointer-events:none;}
+html[data-ez-zad] .ez-zad-sky-card {position:relative;z-index:2;min-height:78px;margin-inline:2px;padding:5px 3px;box-sizing:border-box;display:grid;align-content:center;justify-items:center;gap:3px;text-align:center;
   color:#fff;background:#1b2c4e;border:1px solid #52658a;border-radius:14px;pointer-events:auto;}
 html[data-ez-zad] .ez-zad-sky-card b {font:700 14px/1.25 var(--ezw-font);overflow-wrap:break-word;}
 html[data-ez-zad] .ez-zad-sky-card small {font:400 10.5px/1.4 var(--ezw-font);color:#d9e4fb;overflow-wrap:break-word;}
 html[data-ez-zad] .ez-zad-sky-card i {font:500 11.5px/1.4 var(--ezw-font);padding:0 6px;border-radius:10px;border:1px solid #8d7e62;color:#ffe5ac;}
-html[data-ez-zad] .ez-zad-sky-branch {position:absolute;top:64px;width:300%;height:calc(100% - 62px);pointer-events:none;overflow:visible;}
-html[data-ez-zad] :is(.ez-zad-sky-track-bed,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-track-hit) {fill:none;stroke-linecap:round;}
-html[data-ez-zad] .ez-zad-sky-track-bed {stroke:#344a79;stroke-width:9;}
-html[data-ez-zad] .ez-zad-sky-track-dash {stroke:#adbfe5;stroke-width:1;stroke-dasharray:.02 .025;}
-html[data-ez-zad] .ez-zad-sky-frontier {stroke:#d7b76f;stroke-width:7;}
+html[data-ez-zad] .ez-zad-sky-plane {position:relative;}
+html[data-ez-zad] .ez-zad-sky-branch {position:absolute;top:0;width:300%;height:100%;pointer-events:none;overflow:visible;}
+html[data-ez-zad] :is(.ez-zad-sky-track-halo,.ez-zad-sky-track-bed,.ez-zad-sky-track-inner,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-track-hit) {fill:none;stroke-linecap:round;}
+html[data-ez-zad] .ez-zad-sky-track-halo {stroke:#6f8fe0;stroke-opacity:.10;stroke-width:27;}
+html[data-ez-zad] .ez-zad-sky-track-bed {stroke:#40589a;stroke-width:17;}
+html[data-ez-zad] .ez-zad-sky-track-inner {stroke:#1a2c5e;stroke-width:13.5;}
+html[data-ez-zad] .ez-zad-sky-track-dash {stroke:#cdd8f0;stroke-width:1.2;stroke-dasharray:2.5 7;}
+html[data-ez-zad] .ez-zad-sky-frontier {stroke:#cfab61;stroke-width:12;}
 html[data-ez-zad] .ez-zad-sky-track-hit {stroke:transparent;stroke-width:20;pointer-events:stroke;}
 html[data-ez-zad] .ez-zad-sky-marks {pointer-events:none;color:#aabff4;}
-html[data-ez-zad] .ez-zad-sky-mark-hits {position:absolute;z-index:1;top:64px;width:300%;height:calc(100% - 62px);pointer-events:none;}
+html[data-ez-zad] .ez-zad-sky-mark-hits {position:absolute;z-index:1;top:0;bottom:0;width:300%;pointer-events:none;}
 html[data-ez-zad] .ez-zad-sky-mark-hits > span {position:absolute;width:14px;height:18px;transform:translate(-50%,-50%);pointer-events:auto;}
-html[data-ez-zad] .ez-zad-sky-start {position:absolute;inset-inline:0;bottom:0;text-align:center;color:#ffe5ac;font:600 12.5px/1.4 var(--ezw-font);}
+html[data-ez-zad] [data-zad-path-head=selective] .ez-zad-sky-mark-hits > span {width:10px;height:6px;}
+html[data-ez-zad] .ez-zad-sky-start {position:absolute;inset-inline:0;bottom:0;text-align:center;color:#ffe5ac;font:600 12.5px/1.4 var(--ezw-font);pointer-events:none;}
 html[data-ez-zad] .ez-zad-sky-start::before {content:"";display:block;margin:0 auto 2px;width:11px;height:11px;border-radius:999px;background:#ffe1a1;box-shadow:0 0 15px #ffd978;}
-html[data-ez-zad] .is-drawing .ez-zad-sky-track-bed {stroke-dasharray:1;animation:ez-zad-sky-draw 1s ease-out both;}
+html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-halo,.ez-zad-sky-track-bed,.ez-zad-sky-track-inner) {stroke-dasharray:1;animation:ez-zad-sky-draw 1s ease-out both;}
 html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:ez-zad-sky-marks 160ms 900ms both;}
 @keyframes ez-zad-sky-draw {from {stroke-dashoffset:1;} to {stroke-dashoffset:0;}}
 @keyframes ez-zad-sky-marks {from {opacity:0;} to {opacity:1;}}
 @media (prefers-reduced-motion:reduce) {
-  html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-bed,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:none;}
+  html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-halo,.ez-zad-sky-track-bed,.ez-zad-sky-track-inner,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:none;}
 }
-html[data-ez-zad] .ez-zad-sky-science {max-width:42%;min-width:44px;}
+html[data-ez-zad] .ez-zad-sky-science-land {container-type:inline-size;}
+html[data-ez-zad] .ez-zad-sky-science {width:48px;height:58px;}
+html[data-ez-zad] .ez-zad-sky-science > span {inset-block:calc(50% + 20px) auto;left:calc(50% + var(--ez-zad-tag-shift));translate:-50% 0;max-inline-size:22cqw;box-sizing:border-box;overflow-wrap:anywhere;text-align:center;font-size:11px;line-height:1.2;padding:3px 5px;background:#1c2f53;color:#fff;}
 html[data-ez-zad] .ez-zad-sky-science.is-empty > svg {opacity:.6;}
-html[data-ez-zad] .ez-zad-sky-science small {font-size:11px;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-sky-science small {display:block;margin-top:2px;font-size:10px;color:#dce7ff;}
+html[data-ez-worlds][data-ez-zad] .is-sheet [data-zad-screen=pathScience] {background:var(--ezw-page);color:var(--s1-ink);}
+html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead {color:var(--s1-ink);}
 html[data-ez-zad] .ez-zad-sky-selective {min-height:0;flex:1;overflow:auto;padding:7px 14px 15px;}
 html[data-ez-zad] .ez-zad-sky-selective .ez-path-search {display:flex;align-items:center;gap:8px;min-height:44px;margin-block-end:9px;padding:0 13px;border:1px solid #52658a;border-radius:22px;background:#1b2c4e;color:#dce7ff;}
 html[data-ez-zad] .ez-zad-sky-selective .ez-path-search input {flex:1;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:inherit;font:400 16px/1.4 var(--ezw-font);}
 html[data-ez-zad] .ez-zad-sky-selective .ez-path-search input::placeholder {color:#c8d5ef;}
 html[data-ez-zad] .ez-zad-sky-selective .ez-path-none {color:#dce7ff;}
-html[data-ez-zad] .ez-zad-sky-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px;}
-html[data-ez-zad] .ez-zad-sky-groups button {min-width:44px;min-height:54px;padding:3px;text-align:start;color:#dce7ff;border:1px solid #385077;background:#152749;border-radius:12px;}
+html[data-ez-zad] .ez-zad-sky-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+html[data-ez-zad] .ez-zad-sky-groups button {display:grid;grid-template-columns:minmax(44px,1fr) minmax(0,1fr);align-items:center;min-width:44px;min-height:60px;padding:2px 1px;text-align:start;color:#dce7ff;border:0;background:none;cursor:pointer;}
+html[data-ez-zad] .ez-zad-sky-groups button:focus-visible {outline:2px solid var(--ez-focus);outline-offset:2px;}
 html[data-ez-zad] .ez-zad-sky-groups b {display:block;font:600 12.5px/1.2 var(--ezw-font);}
-html[data-ez-zad] .ez-zad-sky-stars,html[data-ez-zad] .ez-zad-sky-stars span {display:flex;flex-wrap:wrap;align-items:center;gap:3px;}
-html[data-ez-zad] .ez-zad-sky-stars small {font-size:11.5px;}
+html[data-ez-zad] .ez-zad-sky-stars {display:block;width:100%;height:auto;overflow:visible;}
+html[data-ez-zad] .ez-zad-sky-group-name {overflow-wrap:anywhere;}
+html[data-ez-zad] .ez-zad-sky-group-name small {display:block;margin-top:2px;color:#ffe7b3;font-size:11.5px;line-height:1.2;}
 
 
 
 /* SKY3 daytime header and Dima banner. */
 html[data-ez-zad] .ez-zad-day .ezw-daysky.ez-zad-day-scene {padding:10px 0 0;min-height:272px;border-radius:0 0 28px 28px;background-image:var(--ez-zad-day-gradient)!important;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top {padding-inline:14px;min-height:44px;}
-html[data-ez-zad] .ez-zad-day-skyband {height:159px;display:grid;place-items:end center;padding:12px 12px 17px;box-sizing:border-box;}
-html[data-ez-zad] .ez-zad-day-arc {position:absolute;width:100%;height:100%;inset:0;overflow:visible;pointer-events:none;}
-html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-height:76px;padding:6px 12px;background:rgba(5,15,39,.68);color:#fff;border:0;}
+html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top > b {color:#fff;}
+html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {position:static;height:165px;}
+html[data-ez-zad] .ez-zad-day-arc {position:absolute;width:100%;height:208px;inset:0;overflow:visible;pointer-events:none;}
+html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {position:absolute;top:122px;left:50%;translate:-50% 0;display:flex;align-items:center;width:max-content;max-width:45%;min-height:76px;margin:0;padding:7px 0 0;gap:0;background:transparent;color:#fff;text-shadow:0 1px 3px #07152b;border:0;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:34px;line-height:1.2;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-label {font-size:13.5px;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-mid > span:last-child {font-size:11.5px;}
 html[data-ez-zad] .ez-zad-day-prayers {box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0 12px 10px;}
-html[data-ez-zad] .ez-zad-day-prayers > div {display:grid;align-content:center;justify-items:center;min-height:44px;border-radius:12px;color:#fff;background:rgba(5,15,39,.68);font-size:11px;text-align:center;padding:2px;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-day-prayers > div {display:grid;align-content:center;justify-items:center;min-height:44px;color:#fff;font-size:11px;line-height:1.2;text-align:center;padding:2px;box-sizing:border-box;}
 html[data-ez-zad] .ez-zad-day-prayers b {font-weight:600;line-height:1.15;}
 html[data-ez-zad] .ez-zad-day-prayers bdi {font-size:11px;white-space:nowrap;direction:ltr;}
-html[data-ez-zad] .ez-zad-day-prayers .is-passed {color:#d4dff6;}
-html[data-ez-zad] .ez-zad-day-prayers .is-next {background:#304b82;box-shadow:inset 0 0 0 1px #92a8d5;}
-html[data-ez-zad] .ez-zad-dima {display:block;width:100%;height:145px;margin:0;padding:0;border:0;direction:inherit;text-align:start;background:var(--dima-home-sky);overflow:visible;box-sizing:border-box;}
-html[data-ez-zad] .ez-zad-dima::before {content:"";position:absolute;inset-inline:0;bottom:100%;height:40px;background:linear-gradient(transparent,var(--dima-home-sky));pointer-events:none;}
-html[data-ez-zad] .ez-zad-day-scene .ez-zad-day-prayers {z-index:2;}
-html[data-ez-zad] .ez-zad-dima .dimaHomeCloudLarge {top:7px;left:auto;right:auto;inset-inline-end:15px;}
-html[data-ez-zad] .ez-zad-dima .dimaHomeCloudSmall {top:30px;left:auto;right:auto;inset-inline-end:113px;}
+html[data-ez-zad] .ez-zad-day-prayers .is-passed {color:#e8edf9;}
+html[data-ez-zad] .ez-zad-day-prayers .is-next {border-radius:22px;background:#fff3;box-shadow:inset 0 0 0 1px #fff6;}
+html[data-ez-zad] .ez-zad-dima {display:block;width:100%;height:auto;min-height:0;margin:0;padding:0 0 72px;border:0;direction:inherit;text-align:start;background:var(--dima-home-sky);overflow:visible;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-dima::before {content:"";position:absolute;inset-inline:0;bottom:100%;height:10px;background:linear-gradient(transparent,var(--dima-home-sky));pointer-events:none;}
+html[data-ez-zad] .ez-zad-dima-surface {display:flex;flex-wrap:wrap;align-items:flex-start;}
+html[data-ez-zad] .ez-zad-dima-weather {position:relative;order:1;flex:0 0 130px;height:77px;margin-inline-start:auto;overflow:hidden;}
+html[data-ez-zad] .ez-zad-dima-weather > span {position:absolute;top:-11px;inset-inline-end:7px;width:192px;height:132px;transform:scale(.64);transform-origin:top right;}
+html[data-ez-zad] .ez-zad-dima-weather:dir(rtl) > span {transform-origin:top left;}
 html[data-ez-zad] .ez-zad-dima .dimaHomePlants {left:16px;right:16px;bottom:22px;width:auto;height:48px;box-sizing:border-box;justify-content:space-between;direction:ltr;flex-direction:row-reverse;}
 html[data-ez-zad] .ez-zad-dima .dimaHomePlant {width:31px;flex:0 0 31px;}
 html[data-ez-zad] .ez-zad-dima .dimaHomePlant svg {width:31px;height:36px;flex:0 0 31px;}
 html[data-ez-zad] .ez-zad-dima .dimaHomePlantToday {width:44px;flex-basis:44px;}
 html[data-ez-zad] .ez-zad-dima .dimaHomePlantToday svg {width:41px;height:47px;flex:0 0 41px;}
 html[data-ez-zad] .ez-zad-dima .dimaHomeSpot {width:44px;}
-html[data-ez-zad] .ez-zad-dima-copy {position:absolute;z-index:3;inset-block-start:5px;inset-inline:16px;min-width:0;display:grid;justify-items:start;gap:3px;color:var(--dima-home-text);}
+html[data-ez-zad] .ez-zad-dima-copy {position:relative;z-index:3;margin:5px 16px 0;width:max-content;max-width:calc(100% - 32px);min-width:0;display:grid;justify-items:start;gap:3px;color:var(--dima-home-text);}
 html[data-ez-zad] .ez-zad-dima-copy.is-complete {grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:7px;}
 html[data-ez-zad] .ez-zad-dima-copy.is-complete .dimaHomeMeet {grid-column:1/-1;}
 html[data-ez-zad] .ez-zad-dima-copy.is-complete .dimaHomeDoneBadge {height:auto;min-height:24px;white-space:normal;}
@@ -586,8 +599,13 @@ html[data-ez-zad] .ez-zad-dima .dimaHomeMeet {margin:0;}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] {grid-template-columns:repeat(8,minmax(0,1fr));}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button {grid-column:span 2;}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
-@media (max-height:700px) {
-  html[data-ez-zad] .ez-zad-day-skyband {height:128px;}
+@media (max-height:700px) and (max-width:370px) {
+  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {height:119px;}
+  html[data-ez-zad] .ez-zad-day-arc {height:162px;}
+  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {top:97px;padding-top:8px;}
+  html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:28px;}
+  html[data-ez-zad] .ez-zad-dima-weather {flex-basis:100px;height:58px;}
+  html[data-ez-zad] .ez-zad-dima-weather > span {top:-8px;inset-inline-end:4px;transform:scale(.49);}
 }
 
 

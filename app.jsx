@@ -23919,13 +23919,13 @@ function useEzZadFit(ref, fit, key) {
 }
 const EZ_ZAD_SKY_STOPS = [
   ['fajr',-30,['#0B1533','#1C2B58','#2C3562']],
-  ['fajr',0,['#152457','#3B3F7C','#9A6D7E']],
-  ['sunrise',0,['#2B5AA6','#6C97D2','#E9BFA0']],
-  ['sunrise',120,['#18489A','#3A74C6','#5B92D8']],
-  ['dhuhr',0,['#134293','#3570C4','#5B93DA']],
-  ['asr',0,['#19479A','#3D76C4','#6197D6']],
-  ['maghrib',-40,['#27407F','#5D69AC','#E3A06F']],
-  ['maghrib',0,['#1F2F6B','#5E4A86','#E2824F']],
+  ['fajr',0,['#152457','#3B3F7C','#674954']],
+  ['sunrise',0,['#2B5AA6','#3B5374','#604E42']],
+  ['sunrise',120,['#18489A','#29528D','#34537B']],
+  ['dhuhr',0,['#134293','#275391','#34547C']],
+  ['asr',0,['#19479A','#2B548B','#355376']],
+  ['maghrib',-40,['#27407F','#464F81','#6B4B34']],
+  ['maghrib',0,['#1F2F6B','#5B4882','#7A462B']],
   ['maghrib',40,['#111D4A','#2A2F66','#4A3D6C']],
   ['isha',10,['#0A1330','#121F47','#1B2A52']],
   [null,0,['#070E26','#0E1A3D','#16254A']],
@@ -23936,7 +23936,8 @@ function ezZadMixSky(left,right,fraction) {
   return 'rgb('+values(left).map((x,i)=>Math.round(x+(end[i]-x)*fraction)).join(',')+')';
 }
 function ezZadDaySkyBackground(P) {
-  if (!P.ok || !P.today) return 'linear-gradient(#134293,#3570C4 40%,#5B93DA 65%)';
+  const paint=colors=>'linear-gradient(180deg,'+colors[0]+' 0%,'+colors[1]+' 40%,'+colors[2]+' 65%)';
+  if (!P.ok || !P.today) return paint(EZ_ZAD_SKY_STOPS[4][2]);
   const minute=P.today.mins;
   const stops=EZ_ZAD_SKY_STOPS.map(([id,offset,colors])=>({
     at:((id?P.times[id]+offset:0)+1440)%1440,colors
@@ -23947,7 +23948,7 @@ function ezZadDaySkyBackground(P) {
   const span=(right.at-left.at+1440)%1440 || 1440;
   const elapsed=(minute-left.at+1440)%1440;
   const colors=left.colors.map((color,i)=>ezZadMixSky(color,right.colors[i],elapsed/span));
-  return 'linear-gradient(180deg,'+colors[0]+' 0%,'+colors[1]+' 40%,'+colors[2]+' 65%)';
+  return paint(colors);
 }
 function useEzZadSkyMoment() {
   const [minute,setMinute]=useState(()=>Math.floor(Date.now()/60000));
@@ -23964,7 +23965,7 @@ function useEzZadSkyMoment() {
   },[]);
   return minute;
 }
-function EzZadSkyBody({P, horizon=137, radiusX=153, radiusY=101, center=195, prefix}) {
+function EzZadSkyBody({P, horizon=137, radiusX=153, radiusY=101, center=195, prefix, shortRays=false}) {
   const arc=P.arc;
   if(!arc)return null;
   const turn=Math.PI*arc.f;
@@ -23988,17 +23989,17 @@ function EzZadSkyBody({P, horizon=137, radiusX=153, radiusY=101, center=195, pre
     <circle cx={x} cy={y} r={warm?46:38} fill={'url(#'+glow+')'}/>
     {moon?<g transform={'translate('+x+' '+y+')'}><circle r={r} fill="#b0c3e5" opacity=".15"/><path d={moonPath} fill="#fff4d3" stroke="#ffeec3" strokeWidth=".35"/></g>
       :<g clipPath={'url(#'+clip+')'}><g transform={'translate('+x+' '+y+')'}>
-        <circle r={r} fill={'url(#'+disc+')'}/><circle r="17" fill="none" stroke="#ffe4a3" strokeWidth=".75" opacity=".75"/>
-        {Array.from({length:12},(_,i)=><path key={i} d={'M0 -20v-'+(i%2===0?5:3)} transform={'rotate('+(i*30)+')'} fill="none" stroke={warm?'#ffc478':'#ffe9b3'} strokeWidth="1.25" strokeLinecap="round"/>)}
+        <circle r={r} fill={'url(#'+disc+')'}/><circle r={shortRays?15:17} fill="none" stroke="#ffe4a3" strokeWidth=".75" opacity=".75"/>
+        {Array.from({length:12},(_,i)=><path key={i} d={shortRays?'M0 -15.8v-'+(i%2===0?1.4:.7):'M0 -20v-'+(i%2===0?5:3)} transform={'rotate('+(i*30)+')'} fill="none" stroke={warm?'#ffc478':'#ffe9b3'} strokeWidth={shortRays ? .65 : 1.25} strokeLinecap="round"/>)}
       </g></g>}
   </g>;
 }
 function EzZadDayArc({P}) {
   const id=React.useId();
-  return <svg className="ez-zad-day-arc" viewBox="0 0 390 145" preserveAspectRatio="none" aria-hidden="true">
-    {P.arc?.body==='moon' && Array.from({length:26},(_,i)=><circle key={i} cx={ezwRnd(i)*390} cy={ezwRnd(i+40)*119} r={.55+ezwRnd(i+80)} fill="#dce9ff" opacity={.24+ezwRnd(i+120)*.55}/>)}
-    <path d="M348 137 A153 101 0 0 0 42 137 M22 137H368" fill="none" stroke="#e7eeff" strokeOpacity=".47" strokeWidth="1" strokeDasharray="3 4"/>
-    <EzZadSkyBody P={P} prefix={id}/>
+  return <svg className="ez-zad-day-arc ezw-skyart" viewBox="0 0 390 208" preserveAspectRatio="none" aria-hidden="true">
+    {P.arc?.body==='moon' && Array.from({length:26},(_,i)=><circle key={i} cx={ezwRnd(i)*390} cy={26+ezwRnd(i+40)*156} r={.55+ezwRnd(i+80)} fill="#dce9ff" opacity={.24+ezwRnd(i+120)*.55}/>)}
+    <path d="M 353 208 A 158 104 0 0 0 37 208" fill="none" stroke="#e7eeff" strokeOpacity=".47" strokeWidth="1" strokeDasharray="3 4"/>
+    <EzZadSkyBody P={P} prefix={id} horizon={208} radiusX={158} radiusY={104} shortRays/>
   </svg>;
 }
 function EzZadPrayers({P,T}) {
@@ -24033,23 +24034,26 @@ function EzZadDimaLand({onOpen,night}) {
   const name=ezT('dima.title'), progress=ezT('dima.home.progress',{n:ezNum(count),total:ezNum(3)});
   const done=ezT('dima.home.complete',{n:ezNum(3),total:ezNum(3)}), action=ezT(count===0?'x.599':'chat.qa.continue');
   const slots={fajr30:'dima.slot.fajr30',duha:'dima.slot.duha',asr:'reminders.anchor.asr',isha:'dima.slot.isha'};
-  const rain=[[40,26],[58,26],[76,26],[94,26],[134,46],[156,46]];
+  const rain=[[40,56],[58,56],[76,56],[94,56],[134,76],[156,76]];
   const cloud=<g fill="var(--dima-home-cloud)"><circle cx="34" cy="24" r="13"/><circle cx="56" cy="18" r="17"/><circle cx="78" cy="25" r="11"/><rect x="22" y="24" width="66" height="13" rx="6.5"/></g>;
   const drop=<path d="M12 2.8C11.25 5.45 9.6 7.55 7.6 9.35C5.7 11.05 4.8 12.85 4.8 15.05C4.8 19.03 8.02 21.3 12 21.3C15.98 21.3 19.2 19.03 19.2 15.05C19.2 12.85 18.3 11.05 16.4 9.35C14.4 7.55 12.75 5.45 12 2.8Z"/>;
   return <button type="button" className={'dimaHomeBanner ez-zad-dima'+(night?' is-night':'')} data-zad-dima-land="" onClick={onOpen} aria-label={name+' \u2014 '+(complete?done:action+' '+progress)}>
-    <svg className="dimaHomeCloud dimaHomeCloudLarge" width="110" height="40" viewBox="0 0 110 40" aria-hidden="true">{cloud}</svg>
-    <svg className="dimaHomeCloud dimaHomeCloudSmall" width="76" height="28" viewBox="0 0 110 40" aria-hidden="true">{cloud}</svg>
-    {!complete && rain.map(([left,top],i)=><svg key={left} className={'dimaHomeRain'+(i?' dimaHomeRain--'+(i+1):'')} width="6" height="10" viewBox="0 0 6 10" style={{insetInlineEnd:left,top}} aria-hidden="true"><path d="M3 0C3 0 6 5 6 7a3 3 0 0 1-6 0C0 5 3 0 3 0z" fill="var(--dima-home-rain)"/></svg>)}
+    <span className="ez-zad-dima-surface">
+    <span className="ez-zad-dima-weather" aria-hidden="true"><span>
+      <svg className="dimaHomeCloud dimaHomeCloudLarge" width="110" height="40" viewBox="0 0 110 40">{cloud}</svg>
+      <svg className="dimaHomeCloud dimaHomeCloudSmall" width="76" height="28" viewBox="0 0 110 40">{cloud}</svg>
+      {!complete && rain.map(([left,top],i)=><svg key={left} className={'dimaHomeRain'+(i?' dimaHomeRain--'+(i+1):'')} width="6" height="10" viewBox="0 0 6 10" style={{left,top}}><path d="M3 0C3 0 6 5 6 7a3 3 0 0 1-6 0C0 5 3 0 3 0z" fill="var(--dima-home-rain)"/></svg>)}
+    </span></span>
+    <span className={'ez-zad-dima-copy'+(complete?' is-complete':'')}>
+      <span className="dimaHomeBrand"><span className="dimaHomeBrandIcon" aria-hidden="true"><DimaDropMark size={18}/></span><span className="dimaHomeBrandTitle">{name}</span></span>
+      {complete?<><span className="dimaHomeDoneBadge"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>{done}</span></span><span className="dimaHomeMeet"><span className="dimaHomeMeetGreeting">{ezT('dima.home.tomorrow')}</span>{store.notify.on?' \u00b7 '+ezT(slots[store.notify.slot]||slots.fajr30):null}</span></>
+        :<span className="ez-zad-dima-status"><span className="dimaHomeProgress"><span className="dimaHomeProgressDrops" aria-hidden="true">{[0,1,2].map(i=><svg key={i} className={'dimaHomeProgressDrop'+(i<count?' is-filled':'')} width="14" height="14" viewBox="0 0 24 24">{drop}</svg>)}</span><span>{progress}</span></span><span className="dimaHomeAction"><span>{action}</span><span aria-hidden="true">{EZ_LANG_DIR[EZ_LANG]==='rtl'?'\u2039':'\u203a'}</span></span></span>}
+    </span></span>
     <span className="dimaHomeSoil" aria-hidden="true"/>
     <span className="dimaHomePlants" aria-hidden="true">{plants.map((p,i)=><span key={p.key} className={'dimaHomePlant '+(i?'dimaHomePlantPast':'dimaHomePlantToday')}>
       {i===0 && <span className="dimaHomeSpot"/>}
       {i===0 && p.stage===0?<span className="dimaHomeSeed"/>:<DimaPlant stage={p.stage} today={i===0} instant={false}/>}
     </span>)}</span>
-    <span className={'ez-zad-dima-copy'+(complete?' is-complete':'')}>
-      <span className="dimaHomeBrand"><span className="dimaHomeBrandIcon" aria-hidden="true"><DimaDropMark size={18}/></span><span className="dimaHomeBrandTitle">{name}</span></span>
-      {complete?<><span className="dimaHomeDoneBadge"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>{done}</span></span><span className="dimaHomeMeet"><span className="dimaHomeMeetGreeting">{ezT('dima.home.tomorrow')}</span>{store.notify.on?' \u00b7 '+ezT(slots[store.notify.slot]||slots.fajr30):null}</span></>
-        :<span className="ez-zad-dima-status"><span className="dimaHomeProgress"><span className="dimaHomeProgressDrops" aria-hidden="true">{[0,1,2].map(i=><svg key={i} className={'dimaHomeProgressDrop'+(i<count?' is-filled':'')} width="14" height="14" viewBox="0 0 24 24">{drop}</svg>)}</span><span>{progress}</span></span><span className="dimaHomeAction"><span>{action}</span><span aria-hidden="true">{EZ_LANG_DIR[EZ_LANG]==='rtl'?'\u2039':'\u203a'}</span></span></span>}
-    </span>
   </button>;
 }
 
@@ -24073,7 +24077,7 @@ function EzZadDay({v}) {
   const pageRow=!!m && z.periods.some(p=>z.active.some(a=>a.id===p.id) && ezZadModel(z,p,m.data,m.record).rows.some(r=>r.id==='sahifa' && !r.complete));
   return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky ez-zad-day-scene is-'+P.period} style={{'--ez-zad-day-gradient':ezZadDaySkyBackground(P)}}>
     <div className="ezw-daysky-top"><button className="ezw-loc" onClick={settings}><EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button><b>{ezT('ez110.nav.menu')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
-    <div className="ez-zad-day-skyband"><EzZadDayArc P={P}/><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></div>
+    <EzZadDayArc P={P}/><div className="ez-zad-day-skyband"><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && ezZadDate(P.today)}</span></button></div>
     {z && P.ok && <EzZadPrayers P={P} T={T}/>}
     {ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima} night={P.arc?.body==='moon'}/>}</header>
     <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
@@ -24635,6 +24639,8 @@ function EzZadSkyTabs({ track, name }) {
 function ezZadSkyStar(lit, faint) {
   return lit ? '#ffe7ab' : faint ? '#65769a' : '#b3c9f5';
 }
+const EZ_ZAD_SKY_BRANCHES = [[185,54,71],[166,224,195],[205,336,319]];
+const EZ_ZAD_SKY_GOLD_STAR = 'M0 -7.5 1.9 -1.9 7.5 0 1.9 1.9 0 7.5 -1.9 1.9 -7.5 0 -1.9 -1.9Z';
 function EzZadSkyOverview({v, data, road, ready}) {
   const shown = !!(ready && road && data.mutun && ezPathReady(data));
   const [draw,setDraw] = useState(false);
@@ -24661,15 +24667,16 @@ function EzZadSkyOverview({v, data, road, ready}) {
     <div className="ez-zad-sky-branches">
       {keys.map(([heading,sub],i)=>{
         const mark=marks[i], count=mark.filter(m=>m.lit).length, title=ezT(heading), parts={done:ezNum(count),total:ezNum(mark.length)};
-        const lane=rtl?2-i:i, x=50+100*lane;
-        const bend=150+(x-150)*.34;
-        const roadPath='M150 229 C'+bend+' 163 '+x+' 111 '+x+' 13';
-        const prefix=i===0?mark.findIndex(m=>!m.lit):-1;
-        const frontier=i===0?(prefix<0?1:prefix/Math.max(1,mark.length)):0;
+        const lane=rtl?2-i:i, [a,b,x]=EZ_ZAD_SKY_BRANCHES[lane], [c,d]=lane===1?[410,290]:[440,410];
+        const roadPath=`M195 524 C${a} ${c} ${b} ${d} ${x} 166`;
+        const prefix=i===0?mark.findIndex(m=>!m.lit):0;
+        const frontier=prefix<0?1:prefix/Math.max(1,mark.length);
         const positions=mark.map((m,j)=>{
-          const f=(j+1)/(mark.length+1), u=1-f;
-          const cy=u*u*u*229+3*u*u*f*163+3*u*f*f*111+f*f*f*13;
-          const cx=u*u*u*150+3*u*u*f*bend+(f*f*(3-2*f))*x+(i===2?(lane===0?-1:1)*(4+(j%2)*7):0);
+          const from=i===2 ? .4 : .3;
+          const f=from+(.92-from)*j/Math.max(1,mark.length-1), u=1-f;
+          const cy=u*u*u*524+3*u*u*f*c+3*u*f*f*d+f*f*f*166;
+          const offset=(j%2?1:-1)*(i===2?16:23);
+          const cx=u*u*u*195+3*u*u*f*a+3*u*f*f*b+f*f*f*x+offset;
           return {...m,cx,cy};
         });
         const select=e=>{
@@ -24679,17 +24686,19 @@ function EzZadSkyOverview({v, data, road, ready}) {
         };
         return <button type="button" key={heading} data-zad-path-head={EZ_ZAD_SKY_TRACKS[i]} aria-label={title+' '+ezT('path.home.progress.aria',parts)} onClick={select}>
           <span className="ez-zad-sky-card"><b>{title}</b><small>{ezT(sub)}</small><i>{ezT('path.home.progress',parts)}</i></span>
-          <svg className="ez-zad-sky-branch" style={{left:(-lane*100)+'%'}} viewBox="0 0 300 239" preserveAspectRatio="none" aria-hidden="true">
+          <span className="ez-zad-sky-plane" aria-hidden="true"><svg className="ez-zad-sky-branch" style={{left:(-lane*100)+'%'}} viewBox="0 166 390 358" preserveAspectRatio="none">
+            <path d={roadPath} pathLength="1" className="ez-zad-sky-track-halo"/>
             <path d={roadPath} pathLength="1" className="ez-zad-sky-track-bed"/>
-            <path d={roadPath} pathLength="1" className="ez-zad-sky-track-dash"/>
+            <path d={roadPath} pathLength="1" className="ez-zad-sky-track-inner"/>
             {frontier>0 && <path d={roadPath} pathLength="1" className="ez-zad-sky-frontier" strokeDasharray={frontier+' 1'}/>}
+            <path d={roadPath} className="ez-zad-sky-track-dash"/>
             <path d={roadPath} className="ez-zad-sky-track-hit" data-sky-road-hit={EZ_ZAD_SKY_TRACKS[i]}/>
             <g className="ez-zad-sky-marks">{positions.map(({key,lit,faint,cx,cy})=>i===2
-              ? <circle key={key} cx={cx} cy={cy} r={lit?2.5:1.65} fill={ezZadSkyStar(lit,faint)}/>
-              : <svg key={key} x={cx-6} y={cy-8} width="12" height="16"><EzZadLamp lit={lit} size={12}/></svg>)}</g>
+              ? <circle key={key} cx={cx} cy={cy} r={lit?3:1.65} fill={ezZadSkyStar(lit,faint)}/>
+              : <g key={key} transform={`translate(${cx-6} ${cy-9})`}><EzZadLamp lit={lit} size={12}/></g>)}</g>
           </svg>
-          <span className="ez-zad-sky-mark-hits" style={{left:(-lane*100)+'%'}} aria-hidden="true">{positions.map(({key,cx,cy})=>
-            <span key={key} data-sky-mark={key} style={{left:(cx/3)+'%',top:(cy/239*100)+'%'}}/>)}</span>
+          <span className="ez-zad-sky-mark-hits" style={{left:(-lane*100)+'%'}}>{positions.map(({key,cx,cy})=>
+            <span key={key} data-sky-mark={key} style={{left:(cx/390*100)+'%',top:((cy-166)/358*100)+'%'}}/>)}</span></span>
         </button>;
       })}
       <span className="ez-zad-sky-start">{ezT('path.home.start')}</span>
@@ -24708,7 +24717,7 @@ function EzZadSkyScienceSheet({doc, view}) {
   if(!science)return null;
   const year=view.year, title=[ezPathSciName(science),year?ezZadT('year'+year):''].filter(Boolean).join(' \u00b7 ');
   const texts=ready?ezZadSkyScienceRows(doc,science,year):[];
-  return <EzZadPage id="pathScience" title={title} sheet dark>
+  return <EzZadPage id="pathScience" title={title} sheet>
     {!ready?<p role="status">{ezT('common.loading')}</p>:texts.length
       ?texts.map(t=><EzPathRow key={t.t} item={t} doc={doc} src={src} chips={!!year} level={!year} openLater/>)
       :<div className="ez-path-row is-later" data-state="none">{science.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</div>}
@@ -24737,22 +24746,28 @@ function EzZadSkyStructured({data, ready, view}) {
     delete view.science;
     ezZadPush('pathScience',{science,year:year || EZ_PATH_YEAR_KEPT});
   },[ready,loaded,view]);
-  const height=entries.length*86+180, xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
+  const step=100, height=entries.length*step+180;
+  const xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*step});
   const road=Array.from({length:entries.length*12+1},(_,i)=>{
     const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);
   }).join(' ');
   if(!loaded)return <p className="ez-zad-sky-status" role="status">{ezT('common.loading')}</p>;
-  return <div className="ez-zad-roadscroll" ref={scroll}><div className="ez-zad-landscape" style={{height,visibility:ready?undefined:'hidden'}} data-zad-ready={ready?'1':'0'} dir="ltr">
+  return <div className="ez-zad-roadscroll" ref={scroll}><div className="ez-zad-landscape ez-zad-sky-science-land" style={{height,visibility:ready?undefined:'hidden'}} data-zad-ready={ready?'1':'0'} dir="ltr">
     <svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
       <path d={road} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
       <path d={road} fill="none" stroke="#a2b1cc" strokeWidth="1.4" strokeDasharray="3 8"/>
     </svg>
     {entries.map((item,i)=>{
-      const {x,y}=xy(i), style={insetInlineStart:(x/340*100)+'%',top:y};
-      if(!item.sc)return <div key={item.key} data-sky-year={item.year} className="ez-zad-gate" style={style}><span dir="auto">{ezZadT('year'+item.year)}</span></div>;
+      const {x,y}=xy(i);
+      if(!item.sc)return <div key={item.key} data-sky-year={item.year} className="ez-zad-gate" style={{left:(x/340*100)+'%',top:y}}><span dir="auto">{ezZadT('year'+item.year)}</span></div>;
+      const side=(i-item.year)%2?1:-1, lamp=x+43*side;
+      const roadBesideTag=[0,24,48,72].map(n=>xy(i-n/step).x);
+      const clearance=side===1?Math.max(...roadBesideTag)+46:Math.min(...roadBesideTag)-46;
+      const tag=Math.max(38,Math.min(302,side===1?Math.max(lamp+13,clearance):Math.min(lamp-13,clearance)));
+      const style={left:(lamp/340*100)+'%',top:y,'--ez-zad-tag-shift':((tag-lamp)/340*100)+'cqw'};
       const name=ezPathSciName(item.sc);
       return <button type="button" key={item.key} ref={first===item?current:null} className={'ez-zad-lamp ez-zad-sky-science'+(item.empty?' is-empty':'')} data-sky-science={item.key} data-lit={item.lit?'1':'0'} style={style} aria-label={name+' '+ezZadT('year'+item.year)} onClick={()=>{EZ_PATH_YEAR_KEPT=item.year;ezZadPush('pathScience',{science:item.sc.n,year:item.year});}}>
-        <EzZadLamp lit={item.lit} size={22}/><b dir="auto">{name}</b>{item.empty && <small>{item.sc.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</small>}
+        <EzZadLamp lit={item.lit} size={22}/><span dir="auto">{name}{item.empty && <small>{item.sc.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</small>}</span>
       </button>;
     })}
   </div></div>;
@@ -24770,12 +24785,18 @@ function EzZadSkySelective({data, ready, view}) {
     {matches ? (matches.length?<div className="ez-path-hits">{matches.map(t=><EzPathRow key={t.t} item={t} doc={doc} src={data} level openLater/>)}</div>:<p className="ez-path-none" role="status">{ezT('path.selective.search.none')}</p>)
       :<div className="ez-zad-sky-groups">{science.map(({def,texts})=>{
         const name=ezPathSciName(def), done=texts.filter(t=>ezPathTextDone(t,data,record)).length;
+        const stars=texts.map((t,i)=>{
+          const lit=ezPathTextDone(t,data,record), state=ezZadTextState(t,doc.books);
+          return {t,lit,faint:['later','undecided'].includes(state),x:14+i*74/Math.max(1,texts.length-1),y:13+ezwRnd(def.n*19+i*11)*35};
+        });
         return <button type="button" data-sky-group={def.n} key={def.n} aria-label={name+' '+ezT('path.home.progress.aria',{done:ezNum(done),total:ezNum(texts.length)})} onClick={()=>ezZadPush('pathScience',{science:def.n})}>
-          <b>{name}</b>
-          <span className="ez-zad-sky-stars">{texts.map(t=>{
-            const lit=ezPathTextDone(t,data,record),state=ezZadTextState(t,doc.books);
-            return <span key={t.t} data-sky-star={t.t} data-lit={lit?'1':'0'} style={{color:ezZadSkyStar(lit,['later','undecided'].includes(state))}}><EzwIcon n="sparkle" size={12}/>{lit && <small dir="auto">{t.ar}</small>}</span>;
-          })}</span>
+          <svg className="ez-zad-sky-stars" viewBox="0 0 102 60" aria-hidden="true">
+            <polyline points={stars.map(s=>s.x+','+s.y).join(' ')} fill="none" stroke="#6f84b4" strokeOpacity=".6"/>
+            {stars.map(({t,lit,faint,x,y})=><g key={t.t} data-sky-star={t.t} data-lit={lit?'1':'0'} transform={`translate(${x} ${y})`}>
+              {lit?<><circle r="11" fill="#efbc56" opacity=".18"/><path d={EZ_ZAD_SKY_GOLD_STAR} fill="#ffe7b3"/></>:<circle r={faint?2.2:3.2} fill={ezZadSkyStar(false,faint)}/>}
+            </g>)}
+          </svg>
+          <span className="ez-zad-sky-group-name"><b>{name}</b>{stars.filter(s=>s.lit).map(({t})=><small key={t.t} dir="auto">{t.ar}</small>)}</span>
         </button>;
       })}</div>}
   </div>;
