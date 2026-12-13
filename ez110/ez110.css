@@ -2476,10 +2476,10 @@ html[data-ez-zad] .ez-zad-offset select:focus-visible {outline:2px solid var(--e
 html[data-ez-zad] .ez-zad-road {display:flex;flex-direction:column;height:100%;min-height:420px;max-width:660px;margin:auto;color:#fff;background:linear-gradient(#09112a,#182f62);position:relative;}
 html[data-ez-zad] .ezw-scroll:has(.ez-zad-road) {background:#0a1735;}
 html[data-ez-zad] .ez-zad-road header {position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:4px 9px;align-items:center;padding:12px 14px;background:#0b1837;}
-html[data-ez-zad] .ez-zad-road header>div,html[data-ez-zad] .ez-zad-road nav {display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+html[data-ez-zad] .ez-zad-road header>div,html[data-ez-zad] .ez-zad-road > header nav {display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
 html[data-ez-zad] .ez-zad-road h1 {font:800 22px var(--ezw-font);margin:0;}
 html[data-ez-zad] .ez-zad-roadcount {color:#ffe5ac;font-size:13px;}
-html[data-ez-zad] .ez-zad-road nav button {min-width:44px;min-height:44px;border:1px solid #52658a;background:#1b2c4e;color:#fff;border-radius:13px;display:grid;place-items:center;}
+html[data-ez-zad] .ez-zad-road > header nav button {min-width:44px;min-height:44px;border:1px solid #52658a;background:#1b2c4e;color:#fff;border-radius:13px;display:grid;place-items:center;}
 html[data-ez-zad] .ez-zad-road blockquote {grid-column:1/-1;margin:3px 0;padding:0;background:transparent;font:19px/1.65 Amiri,serif;color:#ffdc91;}
 html[data-ez-zad] .ez-zad-road cite {display:block;font:12px var(--ezw-font);color:#c8d5ef;}
 html[data-ez-zad] .ez-zad-road header>small {color:#dfeaff;font-size:12px;}
@@ -2853,15 +2853,15 @@ html[data-ez-zad] [data-sky-root] > header blockquote {overflow-wrap:anywhere;}
 html[data-ez-zad] [data-sky-root] .ez-zad-roadscroll {flex:1;min-height:0;overflow:auto;}
 html[data-ez-zad] [data-sky-root] button {touch-action:manipulation;}
 html[data-ez-zad] .ez-zad-sky-tabbox {flex:none;margin:8px 12px;}
-html[data-ez-zad] .ez-zad-sky-tabs {display:flex;align-items:center;gap:4px;white-space:nowrap;}
+html[data-ez-zad] .ez-zad-sky-tabs {display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap;}
 html[data-ez-zad] .ez-zad-sky-tabs button {
-  flex:none;min-height:44px;padding:0 8px;border:1px solid #52658a;border-radius:22px;background:#1b2c4e;color:#dce7ff;
+  flex:none;min-width:44px;min-height:44px;padding:0 8px;border:1px solid #52658a;border-radius:22px;background:#1b2c4e;color:#dce7ff;
   font:500 13px/1.15 var(--ezw-font);
 }
 html[data-ez-zad] .ez-zad-sky-tabs button[aria-current] {background:#ffe7b3;border-color:#cfac62;color:#513709;}
 html[data-ez-zad] .ez-zad-sky-tabs .ez-zad-sky-reset {min-width:44px;display:flex;align-items:center;justify-content:center;gap:5px;margin-inline-start:auto;}
 html[data-ez-zad] .ez-zad-sky-tabs[data-fit] .ez-zad-sky-reset span {display:none;}
-html[data-ez-zad] .ez-zad-sky-tabs[data-fit=small] button {padding-inline:6px;font-size:12px;}
+html[data-ez-zad] .ez-zad-sky-tabs[data-fit=small] button {padding-inline:4px;font-size:12px;}
 html[data-ez-zad] .ez-zad-sky-status {color:#dce7ff;text-align:center;margin-block:24px;}
 html[data-ez-zad] .ez-zad-sky-overview {min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column;padding:0 12px 7px;background-image:radial-gradient(circle,#b9ceff 0.75px,transparent 1px),radial-gradient(circle,#839aca 0.65px,transparent 1px);background-size:137px 113px,119px 137px;background-position:19px 25px,41px 13px;}
 html[data-ez-zad] .ez-zad-sky-overview > p {text-align:center;margin:9px auto;color:#c8d5ef;font:400 12.5px/1.5 var(--ezw-font);}
