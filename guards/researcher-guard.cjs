@@ -3825,7 +3825,7 @@ async function ckDisclosedGrades() {
     assert.equal(cited(v.raw+' [[8]]',new Map([[8,{...page,text:v.text.replace(/صحيح|حَسَنٌ/gu,'موضوع')}]])),false);
     assert.equal(cited(v.raw+' [[8]]',new Map([[8,{...page,text:'حديث آخر ثم حكم مختلف '+v.text.replace(/غشنا|إِسْلَامِ/gu,'آداب')}]])),false);
   }
-  for (const [i,v] of witnessed.entries()) for (const setting of ['on','off']) {
+  for (const [i,v] of witnessed.entries()) for (const [setting, lv6] of [['on','off'], ['off','off'], ['off','on']]) {
     const row={...sourcePage(examples.deep,0),subjectId:v.id,bookId:v.id,bookTitle:v.title,author:v.author,text:v.text,fullText:v.text};
     const page={kind:'lib_book',ref:8,title:v.title,row,text:v.text};
     const opened = new Map([[8,page]]);
@@ -3837,12 +3837,12 @@ async function ckDisclosedGrades() {
       written += '\n\n'+route+' [[9]].';
     }
     const stub=replies({research:()=>[],write:()=>written,repair:()=>''});
-    const run=await drive({provider:stub.provider,takhrijNote:TAKHRIJ_DISCLOSURE,extraDeps:{extraEnv:{BRAIND2_N1:setting},
+    const run=await drive({provider:stub.provider,takhrijNote:TAKHRIJ_DISCLOSURE,extraDeps:{extraEnv:{BRAIND2_N1:setting,BRAIND2_LV6:lv6},
       createResearchTools:()=>({opened,proofs:[{matn:i?'من حسن إسلام المرء تركه ما لا يعنيه':'من غشنا فليس منا',collector:i?'الترمذي':'مسلم',grade:i?'حسن':'صحيح',gradedBy:v.title}]})}});
     assert.equal(run.oldWrites,0);
     assert.equal(run.out.telemetry.writerOutcome,'ok');
     assert.ok(says(run.text,i?'وأورده الحافظ ابن حجر في بلوغ المرام':'وقد حكم عليه الألباني في إرواء الغليل'));
-    assert.equal(run.text.includes(TAKHRIJ_DISCLOSURE),setting==='off',v.id+' '+setting);
+    assert.equal(run.text.includes(TAKHRIJ_DISCLOSURE),setting==='off' && lv6==='off',v.id+' '+setting+' '+lv6);
   }
 }
 
