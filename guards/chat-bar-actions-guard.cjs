@@ -151,8 +151,33 @@ eq('A: ...and nothing was added to the row that draws them',
 // D27 (2026-11-05): owner-only microphone adds the founder condition to disabled/opacity only.
 // The two bar actions remain outside this exact sealed row. Previous digest: 7ed94d523b8a8d7a6f860f93bb3c53ac30efe6e1a0ac821d168ded5a403009ab.
 const ROW_DIGEST = '42d987413f9f0a48fefeb8a69659f67b640a579c085c8b1de8c443cd502d3aa5';
-const rowSha = crypto.createHash('sha256').update(Buffer.from(ROW, 'utf8')).digest('hex');
-ok('B0: the composer control row is byte-for-byte the row sealed at aa497d5 (owner rule 2026-09-10)',
+// SKY3 D2: each attachment dismissal spends the one open layer. Normalize only the four
+// attachment handlers back to their previous source for the control row's sealed comparison.
+const ATTACH_SKY3 = [
+  [
+    "onClick={closeAttachMenu}",
+    "onClick={() => setAttachMenuOpen(false)}"
+  ],
+  [
+    "onClick={() => { closeAttachMenu(); if (fileInputRef.current) fileInputRef.current.click(); }}",
+    "onClick={() => { setAttachMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}"
+  ],
+  [
+    "onClick={() => { closeAttachMenu(); if (docInputRef.current) docInputRef.current.click(); }}",
+    "onClick={() => { setAttachMenuOpen(false); if (docInputRef.current) docInputRef.current.click(); }}"
+  ],
+  [
+    "onClick={EZ_WORLDS && EZ_ZAD ? (attachMenuOpen ? closeAttachMenu : () => setAttachMenuOpen(true)) : () => setAttachMenuOpen(v => !v)}",
+    "onClick={() => setAttachMenuOpen(v => !v)}"
+  ]
+];
+ok('B0: attachment dismissal owns the shared back layer',
+  ATTACH_SKY3.every(([current]) => ROW.split(current).length === 2)
+  && SRC.includes('useEzikBackLayer(EZ_WORLDS && EZ_ZAD && attachMenuOpen, () => setAttachMenuOpen(false));')
+  && SRC.includes('if (EZ_WORLDS && EZ_ZAD && ezikHistBack()) return;'));
+const originalRow = ATTACH_SKY3.reduce((source, [current, original]) => source.replace(current, original), ROW);
+const rowSha = crypto.createHash('sha256').update(Buffer.from(originalRow, 'utf8')).digest('hex');
+ok('B0: the composer control row matches its seal outside the four attachment handlers',
   rowSha === ROW_DIGEST,
   'expected ' + ROW_DIGEST + '\n        got      ' + rowSha + '  (' + Buffer.byteLength(ROW, 'utf8') + ' bytes)');
 // `ROW.length > 400 &&` is not decoration: three absence checks over a slice that comes back ''

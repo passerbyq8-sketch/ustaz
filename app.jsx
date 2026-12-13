@@ -11815,12 +11815,23 @@ function ez110Apply() {
     }
     if (id) {
       if (!d.getAttribute('data-ez110')) {
-        // First paint of a lit identity: hold the page until its stylesheet answers (or 1.5 s),
-        // so the owner never watches the old design flash. Nobody else ever reaches this line.
+        // The stylesheet's load or error releases the first paint. The watchdog starts here,
+        // while the microtask reads the Worlds switches after this script initializes them.
         d.style.visibility = 'hidden';
-        const show = () => { d.style.visibility = ''; };
-        setTimeout(show, 1500);
+        const begun = Date.now();
+        let timer, answered = false;
+        const show = () => {
+          answered = true;
+          clearTimeout(timer);
+          d.style.visibility = '';
+        };
         ez110LinkCss(EZ110_CSS, show);
+        Promise.resolve().then(() => {
+          if (answered) return;
+          const sky = typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS && typeof EZ_ZAD !== 'undefined' && EZ_ZAD;
+          const cap = sky ? 8000 : 1500;
+          timer = setTimeout(show, Math.max(0, cap - (Date.now() - begun)));
+        });
       }
       d.setAttribute('data-ez110', id);
       // weak devices get the designed solid fallback instead of blur and halos (DESIGN-SYSTEM 8)
@@ -28407,6 +28418,11 @@ function App() {
   // application back to close the menu and runs the action inside the closer -- after the pop that
   // spent the entry, so any screen the action then opens pushes its own entry cleanly on top.
   const drawerNavRef = useRef(null);
+  useEzikBackLayer(EZ_WORLDS && EZ_ZAD && attachMenuOpen, () => setAttachMenuOpen(false));
+  const closeAttachMenu = () => {
+    if (EZ_WORLDS && EZ_ZAD && ezikHistBack()) return;
+    setAttachMenuOpen(false);
+  };
   useEzikBackLayer(drawerOpen, () => {
     setDrawerOpen(false);
     setChatPendingDelete(null);        // a half-asked delete never survives the menu closing
@@ -32480,17 +32496,17 @@ function App() {
             {attachMenuOpen && (
               <>
                 {/* backdrop: closes menu on outside click */}
-                <div onClick={() => setAttachMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+                <div onClick={closeAttachMenu} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
                 {/* menu: opens above the button (the tool row is at the bottom) */}
                 <div style={{ position: 'absolute', bottom: '120%', left: 0, zIndex: 41, background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 12, boxShadow: 'var(--a3-lift)', padding: 6, minWidth: 168, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <button
-                    onClick={() => { setAttachMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}
+                    onClick={() => { closeAttachMenu(); if (fileInputRef.current) fileInputRef.current.click(); }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 15, color: 'var(--ink)', width: '100%', textAlign: 'right' }}
                   >
                     <span style={{ fontSize: 18 }}>{'\uD83D\uDDBC\uFE0F'}</span><span>{ezT('chat.attachImage')}</span>
                   </button>
                   <button
-                    onClick={() => { setAttachMenuOpen(false); if (docInputRef.current) docInputRef.current.click(); }}
+                    onClick={() => { closeAttachMenu(); if (docInputRef.current) docInputRef.current.click(); }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 15, color: 'var(--ink)', width: '100%', textAlign: 'right' }}
                   >
                     <span style={{ fontSize: 18 }}>{'\uD83D\uDCC4'}</span><span>{ezT('chat.attachFile')}</span>
@@ -32499,7 +32515,7 @@ function App() {
               </>
             )}
             <button
-              onClick={() => setAttachMenuOpen(v => !v)}
+              onClick={EZ_WORLDS && EZ_ZAD ? (attachMenuOpen ? closeAttachMenu : () => setAttachMenuOpen(true)) : () => setAttachMenuOpen(v => !v)}
               disabled={isLoading || isListening}
               style={{ ...s.toolBtn, opacity: (isLoading || isListening) ? 0.4 : 1 }}
               aria-label={'\u0625\u0631\u0641\u0627\u0642 \u0645\u0644\u0641 \u0623\u0648 \u0635\u0648\u0631\u0629'}

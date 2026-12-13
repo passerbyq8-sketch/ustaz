@@ -155,7 +155,8 @@ const SAFE = ['ezwTakeFatwaScholar', 'ezwLessonsLevel', 'ezwLessonsScholar', 'ez
 // the study-time feed in the wird's own scheduler tier (3.7, frame 30), the feedback sheet's confirmation (3.6), and the
 // library world's six (3.5, frames 35-38): the fatwa and lessons sections park their search for the hub's one field,
 // the fatwa rows (two lines) and cards (one) name their mufti, and the lessons ladder's head climbs one rung
-const SEAMS = 31;
+// SKY3 D: four guarded seams hold the stylesheet and dismiss the attachment menu.
+const SEAMS = 35;
 // The original B6 counts external worlds call sites. The fifteen additional places
 // exist only when the outer worlds switch and the inner Zad switch both select them.
 const ZAD_SEAMS = [
