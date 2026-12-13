@@ -365,7 +365,7 @@ html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on .ez-zad-ring-word {animatio
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit] .ez-zad-nextlink > svg {display:none;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend:is([data-zad-pill-fit=small],[data-zad-pill-fit=compact]) .ez-zad-ring-word {font-size:12.5px;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] {max-width:var(--ez-zad-pill-room);}
-html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] .ez-zad-nextlink {display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding-inline:4px;gap:0;font-size:11px;line-height:1.15;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] .ez-zad-nextlink {display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:44px;padding-inline:3px;gap:0;font-size:11px;line-height:1.15;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] .ez-zad-nextlink > span {white-space:normal;}
 html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-ring::before {background:var(--s1-soft);box-shadow:inset 0 0 0 1px var(--s1-line2);}
 @keyframes ez-zad-pill-word {from {opacity:0;} to {opacity:1;}}

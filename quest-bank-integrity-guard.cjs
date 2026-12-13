@@ -2119,8 +2119,8 @@ const SEALED = {
   // 2026-12-11 ORDER PATHFILL2 (side/zad-20261210, study texts, recordings and witnessed tests): app.js 3013903 -> 3031084; ez110/ez110.css 245647 -> 248031; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4537101 -> 4556666; CACHE in sw.js and app_version in config/app-version.json ezik-v162 -> ezik-v163 (the updated side preview token), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
   // 2026-12-11 ORDER PATHFILL3 (side/zad-20261210, the five preview flaws and the two decisions of 11 Dec): app.js 3031084 -> 3035211; ez110/ez110.css 248031 -> 248031; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4556666 -> 4560793; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE is not moved here. The digest below is re-cut last.
   // 2026-12-11 ORDER PATHFILL4 (side/zad-20261210, the second design check's flaws: gate words, daily question, going back, dark theme, local reader, languages, shelf, small points, T11 v3): app.js 3035211 -> 3092229; ez110/ez110.css 248031 -> 285666; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4560793 -> 4655446; CACHE in sw.js and app_version in config/app-version.json ezik-v163 -> ezik-v167 (the updated side preview token), app.js rebuilt with it; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
-  // 2026-12-13 ORDER SKY3 (side/zad-20261210): app.js 3092229 -> 3121721; ez110/ez110.css 285666 -> 300710; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4655446 -> 4699982; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
-  'sw.js': '12e35fd8a74a08a34d0fd173e4b0fa9db77602332ee033feca255d53b0737dad',
+  // 2026-12-13 ORDER SKY3 (side/zad-20261210): app.js 3092229 -> 3121721; ez110/ez110.css 285666 -> 300725; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4655446 -> 4699997; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
+  'sw.js': 'be22f422b86639a4cc4296ab90cb4346cec3d229ca0053aa86e96973b2350c81',
 };
 
 // ---------------------------------------------------------------------------
@@ -3328,7 +3328,7 @@ async function compare(bankPath) {
       { n: 9996, of: 'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2' },
       { n: 10584, of: 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2' },
       // UI-LIB 44-5. The three item-110 stylesheets CORE now names, stated in the worker's byte table and re-derived here.
-      { n: 300710, of: 'ez110/ez110.css' },
+      { n: 300725, of: 'ez110/ez110.css' },
       { n: 4698, of: 'ez110/ez110-safe.css' },
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
