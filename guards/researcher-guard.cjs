@@ -3694,6 +3694,21 @@ function cc10GradeForms() {
   assert.equal(verdict(rank.raw, rank.ctx, { BRAIND2_GR1: 'off' }), 'passed', 'G1 off: the tree before it');
   assert.equal(verdict(sentence, rank.ctx, { ...fourOff, BRAIND2_GR1: 'off' }), 'passed', 'G1 off: the tree before it');
   // The controls. `own`: the writer's own words under the mark; otherwise the words stand in a quotation of the notebook page.
+  for (const c of require('./fixtures/researcher-checks/lv4.json')) {
+    const item = { ref: c.ref, kind: c.page.kind, title: c.page.title, text: c.page.fullText, row: c.page };
+    const ctx = { opened: new Map([[c.ref, item]]), proofs: [], mode: 'scholar', cards: wireCards };
+    for (let mask = 0; mask < 16; mask++) {
+      const env = Object.fromEntries(['W1','W2','W3','W7'].map((rule, i) => ['BRAIND2_' + rule, mask & (1 << i) ? 'on' : 'off']));
+      assert.equal(verdict(c.raw, ctx, env), 'grade_not_proved', c.id);
+      assert.equal(verdict(c.raw, ctx, { ...env, BRAIND2_LV4: 'off' }), 'passed', c.id);
+    }
+    const unrelated = { ...ctx, opened: new Map([...ctx.opened, [9, w1.sources[5]]]) };
+    const extraMark = '[[' + c.ref + ']][[9]]';
+    assert.equal(verdict(c.raw.replaceAll('[[' + c.ref + ']]', extraMark), unrelated), 'grade_not_proved', c.id);
+    const kept = paragraphs.keepPassingPart(c.raw, ctx, raw => ask(raw, ctx));
+    assert.equal(kept ? kept.of - kept.removed.length : 0, c.keptGroups, c.id);
+    if (kept) assert.deepEqual(kept.removed, [1], c.id);
+  }
   const kashf = w1.sources[5];
   const book = 'دفتر الأمثلة', author = 'كاتب المثال';
   const notebook = words => ({ kind: 'lib_book', title: book, text: 'قال كاتب المثال في الباب' + ': ' + words + '.', row: { subjectId: 'FC-900001', bookTitle: book, author } });
@@ -3749,6 +3764,7 @@ function cc10GradeForms() {
 function capturedSourceChecks(rule) {
   const fixture = require('./fixtures/researcher-checks/' + rule.toLowerCase() + '.json');
   const isolated = Object.fromEntries(['W1','W2','W3','W7'].map(k => ['BRAIND2_' + k, 'off']));
+  isolated.BRAIND2_LV4 = 'off'; // Measure the original source-recovery rules in isolation.
   for (const c of fixture.cases) {
     const opened = new Map(Object.entries(c.opened).map(([ref, index]) => {
       const item = fixture.sources[index];
