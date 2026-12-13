@@ -1068,9 +1068,11 @@ const V = '﴿', W = '﴾';
             await p1.goto('http://127.0.0.1:' + port + '/', { waitUntil: 'load', timeout: 20000 });
             await p1.waitForSelector('button', { timeout: 15000 }); await p1.waitForTimeout(1500);
             if (await p1.locator('[data-tour-active]').count()) await p1.locator('.ez-tour-actions button').first().click({ timeout: 3000 });
-            await p1.locator('button').first().click({ timeout: 3000 }); await p1.waitForTimeout(400);
+            // ORDER WORLDS (G6, 9 Dec 2026): with the worlds lit, the menu by its own button and the profile row by its class
+            const worldsLit = (await p1.locator('html[data-ez-worlds]').count()) > 0;
+            await (worldsLit ? p1.locator('[data-ezik-topbar="menu"]') : p1.locator('button')).first().click({ timeout: 3000 }); await p1.waitForTimeout(400);
             const t0 = Date.now();
-            await p1.locator('button', { hasText: /^Test$/ }).first().click({ timeout: 2500, noWaitAfter: true });
+            await (worldsLit ? p1.locator('.ezw-dprofile', { hasText: /Test/ }) : p1.locator('button', { hasText: /^Test$/ })).first().click({ timeout: 2500, noWaitAfter: true });
             const live = await alive(p1); const ms = Date.now() - t0; maxMs = Math.max(maxMs, ms);
             if (!live) frozen.push(L); else if (ms > 2000) slow.push(L + ':' + ms);
           } catch (e) { frozen.push(L + '(' + String(e.message).split('\n')[0].slice(0, 40) + ')'); }

@@ -1515,5 +1515,20 @@
     "name": "narrationcontext",
     "script": "guards/narration-context-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "worldsbar",
+    "script": "guards/worlds-bar-guard.cjs",
+    "args": ""
+  },
+  {
+    "name": "worldscensus",
+    "script": "guards/worlds-census-guard.cjs",
+    "args": ""
+  },
+  {
+    "name": "zad",
+    "script": "guards/zad-guard.cjs",
+    "args": ""
   }
 ]

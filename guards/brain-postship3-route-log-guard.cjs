@@ -42,7 +42,7 @@ ok('route log guard is registered once', roster.filter((x) => x.name === 'postsh
 // The B2R2 names and ordering match the historical roster pinned in stored-deen-sub-suite.cjs.
 const historicalNames = roster.slice(0, 295).map((gate) => gate.name);
 const historicalHash = require('node:crypto').createHash('sha256').update(JSON.stringify(historicalNames)).digest('hex');
-const researcherGates = [
+const additionalGates = [
   ['briefsourcelimit', 'guards/brief-source-limit-guard.cjs'],
   ['fatwasentenceexcerpt', 'guards/fatwa-sentence-excerpt-guard.cjs'],
   ['narrationend', 'guards/narration-end-guard.cjs'],
@@ -50,12 +50,15 @@ const researcherGates = [
   ['researcher', 'guards/researcher-guard.cjs'],
   ['citationsection', 'guards/citation-section-guard.cjs'],
   ['narrationcontext', 'guards/narration-context-guard.cjs'],
+  ['worldsbar', 'guards/worlds-bar-guard.cjs'],
+  ['worldscensus', 'guards/worlds-census-guard.cjs'],
+  ['zad', 'guards/zad-guard.cjs'],
 ];
 const additions = roster.slice(295).map((gate) => [gate.name, gate.script]);
-ok('the 295 B2R2 gates and researcher registrations form the complete inventory',
-  roster.length === 295 + researcherGates.length
+ok('the 295 B2R2 gates and subsequent registrations form the complete inventory',
+  roster.length === 295 + additionalGates.length
   && historicalHash === '402c15883b0b3a9e6cc7aa27521cf2ab48c8a0bf83d81a0f0880fb7a768e5ef1'
-  && JSON.stringify(additions) === JSON.stringify(researcherGates));
+  && JSON.stringify(additions) === JSON.stringify(additionalGates));
 const attrs = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
 ok('route helper and guard are pinned to LF', /lib\/route-log\.js text eol=lf/.test(attrs) && /guards\/brain-postship3-route-log-guard\.cjs text eol=lf/.test(attrs));
 console.log(String.fromCharCode(10) + (checks - failures) + '/' + checks + ' checks passed');

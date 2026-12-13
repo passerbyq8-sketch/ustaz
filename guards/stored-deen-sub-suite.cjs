@@ -800,13 +800,15 @@ async function runSuite() {
     // ORDER BRAIN-D B1 (2026-12-04, side/braind1-20261204): 292 -> 293, braindb1 (guards/braind-b1-guard.cjs), one block per rule of the first repair batch of the answer path. Same rule.
     // ORDER BRAIN-D B2 (2026-12-04, side/braind2-20261204): 293 -> 294, braindb2 (guards/braind-b2-guard.cjs), one block per rule of the second repair batch of the answer path. Same rule.
     // ORDER BRAIN-D B2R2 (2026-12-04, side/braind2-20261204): 294 -> 295, braindb2r2 (guards/braind-b2r2-guard.cjs), one block per rule of round 2 of the second repair batch of the answer path. Same rule.
-    // The first 295 ordered names are the registered B2R2 roster. Each researcher
+    // The first 295 ordered names are the registered B2R2 roster. Each later
     // gate is appended by name. Dropping or replacing a historical gate still fails.
-    const researcherGates = ['briefsourcelimit', 'fatwasentenceexcerpt', 'narrationend', 'sixbookcollector', 'researcher', 'citationsection', 'narrationcontext'];
+    const additionalGates = ['briefsourcelimit', 'fatwasentenceexcerpt', 'narrationend', 'sixbookcollector', 'researcher', 'citationsection', 'narrationcontext',
+      'worldsbar', 'worldscensus', 'zad'];
     const originalRoster = '402c15883b0b3a9e6cc7aa27521cf2ab48c8a0bf83d81a0f0880fb7a768e5ef1';
     function exactGateSet(names) {
-      return sha(JSON.stringify(names.slice(0, 295))) === originalRoster
-        && JSON.stringify(names.slice(295)) === JSON.stringify(researcherGates);
+      return names.length === 305 && JSON.stringify(names) === JSON.stringify(EXPECTED_GATES)
+        && sha(JSON.stringify(names.slice(0, 295))) === originalRoster
+        && JSON.stringify(names.slice(295)) === JSON.stringify(additionalGates);
     }
     ok('ORIGINAL_GATE_SET_MATCH', exactGateSet(EXPECTED_GATES));
     ok('MUTANT 11 KILLED: deleting namepresence breaks the exact gate contract', !exactGateSet(EXPECTED_GATES.filter((name) => name !== 'namepresence')));

@@ -367,9 +367,13 @@ BRAIN-D B2 2026-12-04 (side/braind2-20261204, order EZIK-ORDER-BRAIN-D-B2-2026-1
 
 BRAIN-D B2R2 2026-12-04 (side/braind2-20261204, order EZIK-ORDER-BRAIN-D-B2R2-2026-12-04, round 2 of the second repair batch of the answer path): one gate joined -- `braindb2r2` (guards/braind-b2r2-guard.cjs: one block per rule of the round, each rule proven on and with its server setting off, whole turns run offline through runBw2Turn with hand-written stand-ins for the reading model, the judge, the writer and the library; its fixtures are guards/helpers/braind-b2r2-fixtures.mjs) -- 294 -> 295.
 
-Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON records the measured 395/0/0 counts before the implementation-report check. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
+ORDER WORLDS 2026-12-09 (side/worlds-20261209, order EZIK-ORDER-WORLDS-2026-12-09, part 10): two gates joined -- `worldsbar` (guards/worlds-bar-guard.cjs: the one switch, the five places in their order, the Kunuz door as the old call, every widget route hosted, the switch-off seams, the keys in every dictionary, the scoped CSS, the seven tour steps; no browser) and `worldscensus` (guards/worlds-census-guard.cjs: every door handler of the old home used by a world or replaced by name, every old drawer door with its row and opener, the settings sheet one press away, the chat's own doors, the 24 routes hosted; no browser) -- 292 -> 294. CURRENT_RECON moves 385 -> 387 with them (measured on the committed branch head).
 
-All 302 gates in the current roster run sequentially through tools/run-gates.cjs. 2026-10-29 (side/prayer-20261029, the prayer section rebuilt): four gates joined -- compassmath (the compass engine), locationauto (automatic location, DOM), hijrievents (the Hijri occasions), prayerlog (your prayers today, DOM) -- 216 -> 220 (merged on main 34b6278e, which had carried 209 -> 216 with POSTSHIP3). The IAP launch account-scoped purchase-entry decision is gate 221. Historical totals are retained below; the final rebuilt-head run is recorded after the ordered gate sequence.
+ORDER ZAD 2026-12-10 adds the offline `zad` appointment regression to the 294 inherited gates. The expected pre-self-check count increases by one. The measured clean-head results are recorded in the session report.
+
+Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON expects 398/0/0 before the implementation-report check. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
+
+All 305 gates in the current roster run sequentially through tools/run-gates.cjs. 2026-10-29 (side/prayer-20261029, the prayer section rebuilt): four gates joined -- compassmath (the compass engine), locationauto (automatic location, DOM), hijrievents (the Hijri occasions), prayerlog (your prayers today, DOM) -- 216 -> 220 (merged on main 34b6278e, which had carried 209 -> 216 with POSTSHIP3). The IAP launch account-scoped purchase-entry decision is gate 221. Historical totals are retained below; the final rebuilt-head run is recorded after the ordered gate sequence.
 
 ```
 worship 0 · quran 0 · layout 0 · babel 0 · runtime 0 · recon 0 · display 0 · referral 0
@@ -513,8 +517,11 @@ sixbookcollector 0
 researcher 0
 citationsection 0
 narrationcontext 0
-TOTAL_GATES        302/302 PASS
-CURRENT_RECON PASS=395 WARN=0 FAIL=0
+worldsbar 0
+worldscensus 0
+zad 0
+TOTAL_GATES        305/305 PASS
+CURRENT_RECON PASS=398 WARN=0 FAIL=0
 PRE_REBASE_UPSTREAM_TOTAL_GATES 206/206 PASS
 PRE_REBASE_UPSTREAM_RECON PASS=299 WARN=0 FAIL=0
 PRE_REBASE_BRANCH_TOTAL_GATES 208/208 PASS

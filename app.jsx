@@ -2586,6 +2586,435 @@ const EZ_I18N = {
     'dima.slot.isha': "بعد صلاة العشاء",
     'tr4.showArabic': 'الأصل العربي',
     'tr4.machine': 'ترجمة آلية',
+    // WORLDS KEYS (ar) START
+    'ezw.w.day': 'يومي',
+    'ezw.w.path': 'الطريق',
+    'ezw.w.kunuz': 'الكنوز',
+    'ezw.w.lib': 'المكتبة',
+    'ezw.hello': 'أهلًا {name}',
+    'ezw.helloAnon': 'أهلًا بك',
+    'ezw.chip.prayer': '{cur} · {next} بعد {left}',
+    'ezw.chip.dima': 'ديمة · {done} من {total}',
+    'ezw.dur.m': '{m} د',
+    'ezw.dur.hm': '{h} س {m} د',
+    'ezw.chat.ask': 'اسألْ عزك',
+    'ezw.chat.askSub': 'عن دينِك، ويجيبُك بالمصادر',
+    'ezw.chat.placeholder': 'اكتبْ سؤالَك…',
+    'ezw.tour.counter': '{n} / {total}',
+    'tour.wEzik.title': 'جولةٌ سريعة',
+    'tour.wEzik.text': 'كلُّ أقسامِ عزك صارت في خمسةِ عوالم هنا في الشريط، والمحادثةُ في القلب.',
+    'tour.wDay.title': 'يومي',
+    'tour.wDay.text': 'مواقيتُ الصلاة، وديمة، والأذكار، والمصحف.',
+    'tour.wPath.title': 'الطريق',
+    'tour.wPath.text': 'تعلَّمْ خطوةً بعد خطوة.',
+    'tour.wKunuz.title': 'الكنوز',
+    'tour.wKunuz.text': 'الألعابُ المعرفيّة.',
+    'tour.wLib.title': 'المكتبة',
+    'tour.wLib.text': 'الكتب، والفتاوى، والدروس، والمقالات.',
+    'tour.wMenu.title': 'القائمة ≡',
+    'tour.wMenu.text': 'فيها اللغةُ والإعداداتُ وبقيّةُ الأبواب.',
+    'tour.wInfo.title': 'زرّ ⓘ',
+    'tour.wInfo.text': 'يُعيدُ هذه الجولةَ متى شئت.',
+    'ezw.day.loc': 'الموقع: {city}',
+    'ezw.day.open': 'مواقيت الصلاة',
+    'ezw.day.after': '{prayer} بعد',
+    'ezw.tool.calendar': 'التقويم',
+    'ezw.adhkar.due': 'حانَ وقتُها {when}، {count}',
+    'ezw.adhkar.afterFajr': 'بعد الفجر',
+    'ezw.adhkar.afterAsr': 'بعد العصر',
+    'ezw.adhkar.all': 'كلّ الأذكار',
+    'ezw.adhkar.done': 'أتممتَ {group} · تقبّلَ اللهُ منك',
+    'ezw.count.dhikr.1': 'ذكرٌ واحد',
+    'ezw.count.dhikr.2': 'ذكران',
+    'ezw.count.dhikr.oneN': '{n} ذكر',
+    'ezw.count.dhikr.few': '{n} أذكار',
+    'ezw.count.dhikr.many': '{n} ذكرًا',
+    'ezw.count.dhikr.other': '{n} ذكر',
+    'ezw.sunnah.title': 'سُنّةُ هذه الساعة',
+    'ezw.sunnah.sub': 'من الاستيقاظ إلى النوم',
+    'ezw.sunnah.when.waking': 'قبل الفجر',
+    'ezw.sunnah.when.purification': 'قبيل الفجر',
+    'ezw.sunnah.when.prayer': 'من الفجر',
+    'ezw.sunnah.when.going-out': 'بعد الشروق',
+    'ezw.sunnah.when.food': 'بعد الظهر',
+    'ezw.sunnah.when.gathering': 'بعد العصر',
+    'ezw.sunnah.when.coming-home': 'من المغرب',
+    'ezw.sunnah.when.sleep': 'بعد العشاء',
+    'ezw.wird.pages': '{done} من {target} صفحات اليوم',
+    'ezw.wird.none': 'اخترْ وِردَك من المصحف',
+    'ezw.wird.read': 'ابدأ القراءة',
+    'ezw.path.new': 'جديد',
+    'ezw.path.sub': 'سُلَّمُ طالبِ العلم · مستوياتٌ ومحطّات',
+    'ezw.path.wallet': 'المحفظة',
+    'ezw.path.shareOf': '{n}٪ من المستوى الأوّل',
+    'ezw.path.l1': 'المستوى الأوّل · التأسيس',
+    'ezw.path.l2': 'المستوى الثاني · التأصيل',
+    'ezw.path.l3': 'المستوى الثالث · التمكين',
+    'ezw.path.l4': 'المستوى الرابع · التخصّص',
+    'ezw.path.arbaeenSub': 'المتن والشرح والصوت',
+    'ezw.path.mutun': 'متون طالب العلم',
+    'ezw.path.shuruh': 'شروح المتون',
+    'ezw.path.shuruhSub': 'يُفتَح بعد التأصيل',
+    'ezw.path.majalis': 'مجالس كبار العلماء',
+    'ezw.path.majalisSub': 'منهجٌ متسلسل',
+    'ezw.path.tafsir': 'التفسير وعلومه',
+    'ezw.path.tracks': 'مسارات التخصّص',
+    'ezw.path.tracksSub': 'الفقه · الحديث · التفسير',
+    'ezw.path.soonText': 'هذه المحطّةُ قادمةٌ في الطريق، وتُفتَح حين تكتمل.',
+    'ezw.path.done': 'أحسنت · أُضيفَ مجلسٌ إلى سجلّك',
+    'ezw.path.approve': 'اعتمادٌ والانتقالُ للمجلس التالي',
+    'ezw.path.hadithDone': 'أتممتُ هذا الحديث',
+    'ezw.count.hour.1': 'ساعةُ طلبٍ واحدة',
+    'ezw.count.hour.2': 'ساعتا طلب',
+    'ezw.count.hour.oneN': '{n} ساعة طلب',
+    'ezw.count.hour.few': '{n} ساعات طلب',
+    'ezw.count.hour.many': '{n} ساعة طلب',
+    'ezw.count.hour.other': '{n} ساعة طلب',
+    'ezw.count.session.1': 'مجلسٌ واحد',
+    'ezw.count.session.2': 'مجلسان',
+    'ezw.count.session.oneN': '{n} مجلس',
+    'ezw.count.session.few': '{n} مجالس',
+    'ezw.count.session.many': '{n} مجلسًا',
+    'ezw.count.session.other': '{n} مجلس',
+    'ezw.count.station.1': 'محطّة واحدة',
+    'ezw.count.station.2': 'محطّتان',
+    'ezw.count.station.oneN': '{n} محطّة',
+    'ezw.count.station.few': '{n} محطّات',
+    'ezw.count.station.many': '{n} محطّةً',
+    'ezw.count.station.other': '{n} محطّة',
+    'ezw.count.name.1': 'اسمٌ واحد',
+    'ezw.count.name.2': 'اسمان',
+    'ezw.count.name.oneN': '{n} اسم',
+    'ezw.count.name.few': '{n} أسماء',
+    'ezw.count.name.many': '{n} اسمًا',
+    'ezw.count.name.other': '{n} اسم',
+    'ezw.count.lang.1': 'لغة واحدة',
+    'ezw.count.lang.2': 'لغتان',
+    'ezw.count.lang.oneN': '{n} لغة',
+    'ezw.count.lang.few': '{n} لغات',
+    'ezw.count.lang.many': '{n} لغة',
+    'ezw.count.lang.other': '{n} لغة',
+    'ezw.lib.sub': 'كتبٌ · فتاوى · دروس · أعلام',
+    'ezw.lib.tab.books': 'الكتب',
+    'ezw.lib.tab.fatwa': 'الفتاوى',
+    'ezw.lib.tab.lessons': 'الدروس',
+    'ezw.lib.tab.articles': 'المقالات',
+    'ezw.lib.search': 'ابحثْ في الكتب…',
+    'ezw.lib.continue': 'تابِعْ من حيث توقّفت',
+    'ezw.lib.stoppedAt': 'توقّفتَ عند: {where}',
+    'ezw.lib.go': 'تابِع',
+    'ezw.lib.allBooks': 'كلّ الكتب',
+    'ezw.lib.alam': 'أعلام',
+    'ezw.lib.fresh': 'فيه جديد',
+    'ezw.lib.his.fatwa': 'فتاواه',
+    'ezw.lib.mufti': 'المفتي: {name}',
+    'ezw.lib.askPage': 'اسأل عزك عن الصفحة',
+    'ezw.cert.title': 'شهادةُ إتمام',
+    'ezw.cert.by': 'يشهدُ عزك بأنّ',
+    'ezw.cert.what': 'أتمَّ المستوى الأوّل · التأسيس',
+    'ezw.cert.whatF': 'أتمَّت المستوى الأوّل · التأسيس',
+    'ezw.cert.where': 'في «الطريق» — سُلَّم طالب العلم',
+    'ezw.cert.no': 'رقم الوثيقة: {no}',
+    'ezw.cert.seal': 'ختمُ عزك',
+    'ezw.cert.empty': 'تُحفَظ شهادتُك هنا حين تُتمّ المستوى الأوّل.',
+    'ezw.cert.askName': 'الاسمُ الذي يُكتَب في الشهادة',
+    'ezw.cert.issue': 'اكتب الشهادة',
+    'ezw.wakt.title': 'وقتُ الطلب',
+    'ezw.wakt.text': 'خصّصْ دقائقَ كلَّ يوم، ونذكّرُك بآخرِ ما توقّفتَ عنده: كتابًا كان أو درسًا.',
+    'ezw.wakt.time': 'الوقت',
+    'ezw.wakt.daily': 'يوميًّا',
+    'ezw.wakt.mins': '{n} دقيقة',
+    'ezw.wakt.resume': 'تابِعْ من حيث توقّفت',
+    'ezw.wakt.saved': 'تمّ · سنذكّرك كلَّ يومٍ الساعة {time}',
+    'ezw.wakt.browser': 'في المتصفّح يُحفَظ اختيارُك فقط، والإشعارُ يصلُ في تطبيق عزك.',
+    'ezw.wakt.bodyLast': 'تابِعْ من حيث توقّفت: {last}',
+    'ezw.drawer.chats': 'محادثاتي',
+    'ezw.drawer.profile': 'ملفّي · إعداداتي',
+    'ezw.drawer.font': 'خطّ الواجهة',
+    'ezw.drawer.feedback': 'الاقتراحات والشكاوى',
+    'ezw.drawer.tour': 'الجولة التعريفية',
+    'ezw.drawer.owner': 'للمالك',
+    'ezw.adhkar.hint': 'اضغطْ على الدائرة للعدّ · ينتقلُ وحدَه عند الاكتمال',
+    'ezw.audio.cleaner': 'منقّي الصوت',
+    'ezw.audio.cleanerHint': 'يوضّح صوتَ الشيخ ويخفضُ الضوضاء',
+    'ezw.yh.tabLesson': 'الدرس',
+    'ezw.yh.tabSummary': 'الملخّص',
+    'ezw.yh.approve': 'اعتمادٌ والانتقالُ للمجلس التالي',
+    'ezw.arb.matn': 'المتن',
+    'ezw.arb.sub': 'المتن والشرح والصوت',
+    'ezw.fb.sent': 'وصلَتْ وسُجِّلَتْ',
+    'ezw.lib.his.books': 'كتبه',
+    'ezw.lib.his.lessons': 'دروسه',
+    // WORLDS KEYS (ar) END
+    // ZAD ar dictionary
+    'zad.location': "حدِّد موقعك لأعرف مواقيتك وأجهّز زادك",
+    'zad.locate': "حدِّد موقعك",
+    'zad.title': "زادُ {prayer}",
+    'zad.until': "إلى {prayer}",
+    'zad.after': "{prayer} بعد",
+    'zad.strip': "زادُ {prayer} · {done} من {total}",
+    'zad.doneTitle': "تمّ زادُ {prayer}",
+    'zad.ratio': "{n} من {total}",
+    'zad.friday': "الجمعة",
+    'zad.now': "الآن",
+    'zad.msg.fajr': "ابدأ يومك بزادِه.",
+    'zad.msg.dhuhr': "مجلسُ اليوم قصير: {duration}.",
+    'zad.msg.asr': "هذا زادُك إلى المغرب: دقيقتان وتكمل يومك.",
+    'zad.msg.maghrib': "غربت الشمس. هذا اسمُ اليوم، ومعه آية.",
+    'zad.msg.isha': "هذا زادُ العشاء، وبعده نطوي صحيفة اليوم.",
+    'zad.msg.friday': "جمعة مباركة. زادُ اليوم غير كلّ يوم: الكهف، والصلاة على النبي ﷺ، وساعة الاستجابة.",
+    'zad.entered': "دخل {prayer} قبل {minutes}.",
+    'zad.missedIntro': "فاتك زادُ {prayer}، ولا بأس.",
+    'zad.foldedHome': "طُويت صحيفةُ اليوم. نلتقي بعد الفجر بإذن الله.",
+    'zad.tasbih': "تسبيح بعد الصلاة",
+    'zad.morning': "أذكار الصباح",
+    'zad.evening': "أذكار المساء",
+    'zad.dima': "ديمة اليوم",
+    'zad.majlis': "مجلس اليوم",
+    'zad.sunnah': "سنّة هذه الساعة",
+    'zad.question': "سؤال اليوم",
+    'zad.name': "اسم اليوم",
+    'zad.ayah': "آية اليوم",
+    'zad.wird': "وِردُك من القرآن",
+    'zad.sleep': "أذكار النوم",
+    'zad.sahifa': "صحيفة اليوم",
+    'zad.kahf': "سورة الكهف",
+    'zad.salawat': "الصلاة على النبي ﷺ",
+    'zad.response': "ساعة الاستجابة",
+    'zad.beadLine': "دقيقة واحدة باللؤلؤة",
+    'zad.hisn': "حصن المسلم",
+    'zad.questionLine': "سؤال واحد، وجوابه من الكتاب",
+    'zad.unlimited': "عدّادٌ باللؤلؤة، بلا حدّ",
+    'zad.nameNo': "الاسم {n} من {total}",
+    'zad.pages': "من ص {first} إلى ص {last}",
+    'zad.wirdPages': "{n} من ص {page}",
+    'zad.hour': "آخر ساعة قبل المغرب · {time}",
+    'zad.count': "سبّح",
+    'zad.read': "اقرأ",
+    'zad.reflect': "تدبّر",
+    'zad.listen': "استمع",
+    'zad.begin': "ابدأ",
+    'zad.answer': "جاوب",
+    'zad.remind': "ذكّرني",
+    'zad.reminded': "سأذكّرك",
+    'zad.setup': "ابدأ وِردًا",
+    'zad.nextPrayer': "موعدُنا القادم: {prayer}",
+    'zad.backChat': "ارجع إلى عزك",
+    'zad.chipWird': "وِردُك · ص {page}",
+    'zad.chipLesson': "مجلسُك · {title}",
+    'zad.yesterday': "صحيفة أمس",
+    'zad.composer': "سؤالك لعزك",
+    'zad.closing': "تمامُ المئة",
+    'zad.undo': "تراجع",
+    'zad.tap': "اضغط اللؤلؤة مع كل تسبيحة",
+    'zad.next': "التالي: {title}",
+    'zad.backZad': "ارجع إلى زادك",
+    'zad.kahfDone': "أتممتُ قراءتها",
+    'zad.lessonNo': "يهمّك · الدرس {n} من {total}",
+    'zad.episode': "كاملًا · {duration}",
+    'zad.approve': "اعتمدتُ المجلس",
+    'zad.approved': "اعتُمد. سؤالُه يأتيك مع زاد العصر.",
+    'zad.tomorrow': "في زاد الغد",
+    'zad.continueRoad': "أو أكمِل الآن من الطريق",
+    'zad.fullLesson': "افتح الدرس كاملًا",
+    'zad.askToday': "سمعتَ مجلسَ الظهر. فهل هذه العبارة صحيحة؟",
+    'zad.askLast': "من آخر مجلسٍ سمعتَه. فهل هذه العبارة صحيحة؟",
+    'zad.true': "صح",
+    'zad.false': "خطأ",
+    'zad.right': "أصبت",
+    'zad.wrong': "الصواب غير ذلك",
+    'zad.witness': "الشاهد من الكتاب",
+    'zad.tomorrowLesson': "وهذا بابُ مجلسِ الغد: {title}.",
+    'zad.askMore': "اسأل عزك أكثر",
+    'zad.draft': "عن «{title}»: ",
+    'zad.openLesson': "افتح مجلس اليوم",
+    'zad.oneQuestion': "سؤالٌ واحدٌ في اليوم، من آخر مجلسٍ سمعتَه.",
+    'zad.private': "صحيفتُك لك وحدك، لا يراها غيرك.",
+    'zad.missed': "فات زادُه",
+    'zad.seven': "لياليك السبع",
+    'zad.fold': "اطوِ الصحيفة",
+    'zad.folded': "طُويت. نلتقي بعد الفجر بإذن الله.",
+    'zad.nextDay': "غدًا · زادُ الفجر",
+    'zad.openUntil': "مفتوحٌ إلى {prayer}",
+    'zad.opens': "يُفتح مع ال\u0623\u0630\u0627\u0646",
+    'zad.complete': "اكتمل زادُه",
+    'zad.sections': "أقسامُ يومك",
+    'zad.appointments': "مواعيدك مع عزك",
+    'zad.five': "خمس رسائل في اليوم",
+    'zad.fiveMax': "خمس رسائل في اليوم، لا أكثر",
+    'zad.sample': "هكذا تصلك",
+    'zad.sampleTitle': "دخل العصر، وزادُك جاهز",
+    'zad.offset': "تصلك بعد ال\u0623\u0630\u0627\u0646 بـ {minutes}",
+    'zad.change': "غيّر",
+    'zad.noRepeat': "ما أنجزتَه لا نذكّرك به.",
+    'zad.quiet': "لا رسالة بعد زاد العشاء حتى الفجر.",
+    'zad.stop': "تُوقف أيَّ موعدٍ متى شئت.",
+    'zad.withZad': "ضِمن مواعيد الزاد",
+    'zad.pathSections': "أقسام الطريق",
+    'zad.map': "الطرق الثلاثة",
+    'zad.lit': "أُضيء مصباحُك · {n} من {total}",
+    'zad.cert': "شهادة إتمام",
+    'zad.certMatn': "شهادة إتمام متن",
+    'zad.attest': "تشهد منصّة عزك بأنّ",
+    'zad.rise': "ارتقِ إلى طلب العلم",
+    'zad.shareCert': "شاركها وادعُ غيرك",
+    'zad.startHere': "ابدأ من هنا",
+    'zad.riseShort': "ارتقِ",
+    'zad.simple': "الطريق الميسَّر · {n} درسًا",
+    'zad.simpleSub': "ما لا يسع المسلمَ جهلُه",
+    'zad.method': "المسار المنهجي",
+    'zad.elective': "المسار الانتقائي",
+    'zad.methodSub': "العلوم بمتونها · ثلاث سنوات",
+    'zad.electiveSub': "متنٌ واحد تنتقيه",
+    'zad.gate': "أتمِم «يهمّك» أولًا، أو تخطَّه باختبارٍ قصير",
+    'zad.test': "اختبارٌ قصير",
+    'zad.retry': "أعِد الاختبار",
+    'zad.year1': "السنة الأولى · التحصيل",
+    'zad.year2': "السنة الثانية · التأصيل",
+    'zad.year3': "السنة الثالثة · التخصص",
+    'zad.yearLine1': "المتون الصغرى",
+    'zad.yearLine2': "المتون الوسطى",
+    'zad.yearLine3': "المتون الكبرى",
+    'zad.study1': "يدرس العلوم الشرعية والعلوم المساندة لها",
+    'zad.study2': "في كلِّ علم: من المتن الأصغر، إلى المتوسط، إلى الأكبر",
+    'zad.mutunMap': "خريطة المتون",
+    'zad.choose': "يُختار",
+    'zad.commentary': "الشرح موجود",
+    'zad.proposal': "مقترحٌ أوّلي · بانتظار اعتماد المشرف الشرعي",
+    'zad.growing': "والمكتبة تكبر…",
+    'zad.matn': "المتن",
+    'zad.level.small': "الأصغر",
+    'zad.level.middle': "المتوسط",
+    'zad.level.large': "الأكبر",
+    'zad.textAvailable': "المتن موجود",
+    'zad.writtenStep': "الشرح المكتوب",
+    'zad.mapCounts': "المتون المتاحة {n} · المتون ذات الشرح المكتوب {w}",
+    'zad.science.aqidah': "العقيدة",
+    'zad.science.hadith': "الحديث",
+    'zad.science.mustalah': "مصطلح الحديث",
+    'zad.science.usul_fiqh': "أصول الفقه",
+    'zad.science.qawaid': "القواعد الفقهية",
+    'zad.science.arabic': "علوم اللغة",
+    'zad.science.fiqh': "الفقه",
+    'zad.science.tafsir': "التفسير وأصوله",
+    'zad.station.quran': "القرآن",
+    'zad.station.aqeeda': "العقيدة",
+    'zad.station.salah': "الصلاة",
+    'zad.station.tahara': "الطهارة",
+    'zad.station.akhlaq': "الأخلاق والآداب",
+    'zad.station.janaiz': "الجنائز",
+    'zad.audioStep': "الشرح المسجَّل",
+    'zad.exam': "الاختبار",
+    'zad.later': "يُضاف لاحقًا",
+    'zad.gift': "أهدِ هذا المصباح",
+    'zad.giftLine': "{duration} تصل بها مَن تحب، وله أن يسمعها بلا تسجيل",
+    'zad.sendGift': "أرسِل المصباح",
+    'zad.shareGift': "مصباحٌ لك من عزك: {title} · {duration}",
+    'zad.sent': "أُرسل المصباح",
+    'zad.received': "أُهديَ إليك مصباح",
+    'zad.firstLamp': "هذا مصباحُك الأول على الطريق",
+    'zad.yourRoad': "أكمل طريقك",
+    'zad.regift': "أهدِه لمن تحب",
+    'zad.challenge': "تحدّي اليوم",
+    'zad.tour1': "عزك في الوسط: يبدأك بزادِ صلاتك، وتسأله ما شئت.",
+    'zad.tour2': "يومي: مواعيدك الخمسة وأقسام يومك.",
+    'zad.tour3': "الطريق: مصباحٌ لكل مجلس، وثلاثة طرق لطلب العلم.",
+    'chat.greeting.sub': "اسأل عزك عمّا تريد",
+    'chat.zadring.word': "زادك",
+    'path.sky.tab.method': "المنهجي",
+    'path.sky.tab.elective': "الانتقائي",
+    'day.prayers.aria': "مواقيت الصلاة اليوم",
+    'chat.zadline.title': "زادُ {period}",
+    'chat.zadline.one': "عمل واحد قبل {prayer}",
+    'chat.zadline.two': "عملان قبل {prayer}",
+    'chat.zadline.three': "ثلاثة أعمال قبل {prayer}",
+    'chat.zadline.four': "أربعة أعمال قبل {prayer}",
+    'chat.zadline.five': "خمسة أعمال قبل {prayer}",
+    'chat.zadline.many': "{n} أعمال قبل {prayer}",
+    'path.home.card1.sub': "البداية الميسَّرة: ما لا يسع المسلم جهله",
+    'path.home.card2.sub': "العلوم الشرعية وما يساندها، على ثلاث سنوات",
+    'path.home.card3.sub': "انتقِ المتن الذي تريد، ادرسه واختبر نفسك",
+    'science.1': "علوم القرآن",
+    'science.2': "التفسير",
+    'science.3': "أصول التفسير",
+    'path.structured.year1.top': "السنة الأولى",
+    'path.structured.year1.name': "التحصيل",
+    'path.structured.year2.top': "السنة الثانية",
+    'path.structured.year2.name': "التأصيل",
+    'path.structured.year3.top': "السنة الثالثة",
+    'path.structured.year3.name': "التخصص",
+    'path.structured.year1.lead': "سنة التحصيل: المتون الصغرى في كل علم، بالترتيب.",
+    'path.structured.year2.lead': "سنة التأصيل: المتون الوسطى في كل علم، بالترتيب.",
+    'path.structured.year3.lead': "سنة التخصص: المتون الكبرى في كل علم، بالترتيب.",
+    'path.chip.sharh': "شرح",
+    'path.chip.test': "اختبار",
+    'path.chip.sharh.later': "شرح لاحقًا",
+    'path.chip.test.later': "اختبار لاحقًا",
+    'path.row.later.f': "تُضاف لاحقًا",
+    'path.row.later.named': "{title} · تُضاف لاحقًا",
+    'path.selective.lead': "انتقِ المتن الذي تريد، ادرسه واختبر نفسك.",
+    'path.selective.search': "ابحث عن متن",
+    'path.selective.search.none': "لا يوجد متن بهذا الاسم",
+    'path.text.chip.level.small': "المتن الأصغر",
+    'path.text.chip.level.middle': "المتن المتوسط",
+    'path.text.chip.level.large': "المتن الأكبر",
+    'path.text.chip.year1': "السنة الأولى",
+    'path.text.chip.year2': "السنة الثانية",
+    'path.text.chip.year3': "السنة الثالثة",
+    'path.text.step1.title': "اقرأ المتن",
+    'path.text.step1.sub': "نص المتن كاملًا",
+    'path.text.step1.sub.insharh': "المتن داخل شرحه المكتوب",
+    'path.text.step2.title': "استمع للشرح",
+    'path.text.step2.sub': "{scholar} · {lessons}",
+    'path.text.step3.title': "اختبر نفسك",
+    'path.text.written': "الشرح المكتوب: {title}",
+    'path.home.lead': "ثلاث طرق من بداية واحدة. ادخل أيّ قسم تشاء، ويضيء مصباحه حين تُتمّه.",
+    'path.home.start': "البداية",
+    'path.home.progress': "{done} من {total}",
+    'path.home.progress.aria': "أتممتَ {done} من {total}",
+    'path.item.done.aria': "أتممتَه",
+    'path.item.notdone.aria': "لم تُتمّه بعد",
+    'path.count.one': "متن واحد",
+    'path.count.two': "متنان",
+    'path.count.few': "{n} متون",
+    'path.count.many': "{n} متنًا",
+    'path.count.other': "{n} متنًا",
+    'path.count.one.later': "متن واحد لاحقًا",
+    'path.count.two.later': "متنان لاحقًا",
+    'path.count.few.later': "{n} متون لاحقًا",
+    'path.count.many.later': "{n} متون لاحقًا",
+    'path.count.other.later': "{n} متون لاحقًا",
+    'path.text.step3.sub.one': "سؤال واحد من نص المتن",
+    'path.text.step3.sub.two': "سؤالان من نص المتن",
+    'path.text.step3.sub.few': "{n} أسئلة من نص المتن",
+    'path.text.step3.sub.many': "{n} سؤالًا من نص المتن",
+    'path.text.step3.sub.other': "{n} سؤالًا من نص المتن",
+    'zad.minutes.zero': "{n} دقيقة",
+    'zad.minutes.one': "{n} دقيقة",
+    'zad.minutes.two': "{n} دقيقة",
+    'zad.minutes.few': "{n} دقائق",
+    'zad.minutes.many': "{n} دقيقة",
+    'zad.minutes.other': "{n} دقيقة",
+    'zad.stars.zero': "{n} نجماتٍ في سماء الليلة",
+    'zad.stars.one': "{n} نجمة في سماء الليلة",
+    'zad.stars.two': "{n} نجمة في سماء الليلة",
+    'zad.stars.few': "{n} نجماتٍ في سماء الليلة",
+    'zad.stars.many': "{n} نجمةً في سماء الليلة",
+    'zad.stars.other': "{n} نجمة في سماء الليلة",
+    'zad.certificate.zero': "أتمّ مجالس «يهمّك» {n} مجالس من كتاب",
+    'zad.certificate.one': "أتمّ مجالس «يهمّك» {n} مجلسًا من كتاب",
+    'zad.certificate.two': "أتمّ مجالس «يهمّك» {n} مجلسًا من كتاب",
+    'zad.certificate.few': "أتمّ مجالس «يهمّك» {n} مجالس من كتاب",
+    'zad.certificate.many': "أتمّ مجالس «يهمّك» {n} مجلسًا من كتاب",
+    'zad.certificate.other': "أتمّ مجالس «يهمّك» {n} مجلس من كتاب",
+    'zad.catalog.zero': "{n} متون منها في مكتبة عزك اليوم",
+    'zad.catalog.one': "{n} متنًا منها في مكتبة عزك اليوم",
+    'zad.catalog.two': "{n} متنًا منها في مكتبة عزك اليوم",
+    'zad.catalog.few': "{n} متون منها في مكتبة عزك اليوم",
+    'zad.catalog.many': "{n} متنًا منها في مكتبة عزك اليوم",
+    'zad.catalog.other': "{n} متن منها في مكتبة عزك اليوم",
+    'zad.hadithNo': "الحديث {n}",
+    // ZAD ar dictionary end
   },
   en: {
     'tour.info': "Tour of the app sections",
@@ -4569,6 +4998,435 @@ const EZ_I18N = {
     'log.hint': 'Tap a circle after praying: on time, then late, then clear.',
     'tr4.showArabic': 'Show Arabic original',
     'tr4.machine': 'Machine translation',
+    // WORLDS KEYS (en) START
+    'ezw.w.day': 'My day',
+    'ezw.w.path': 'Path',
+    'ezw.w.kunuz': 'Treasures',
+    'ezw.w.lib': 'Library',
+    'ezw.hello': 'Hello, {name}',
+    'ezw.helloAnon': 'Welcome',
+    'ezw.chip.prayer': '{cur} · {next} in {left}',
+    'ezw.chip.dima': 'Dima · {done} of {total}',
+    'ezw.dur.m': '{m} min',
+    'ezw.dur.hm': '{h} h {m} min',
+    'ezw.chat.ask': 'Ask Ezik',
+    'ezw.chat.askSub': 'About your religion, answered with sources',
+    'ezw.chat.placeholder': 'Write your question…',
+    'ezw.tour.counter': '{n} / {total}',
+    'tour.wEzik.title': 'Quick tour',
+    'tour.wEzik.text': 'All of Ezik\'s sections are now five worlds here in the bar, with the conversation at the heart.',
+    'tour.wDay.title': 'My day',
+    'tour.wDay.text': 'Prayer times, Dima, adhkar and the mushaf.',
+    'tour.wPath.title': 'Path',
+    'tour.wPath.text': 'Learning, step by step.',
+    'tour.wKunuz.title': 'Treasures',
+    'tour.wKunuz.text': 'Knowledge games.',
+    'tour.wLib.title': 'Library',
+    'tour.wLib.text': 'Books, fatwas, lessons and articles.',
+    'tour.wMenu.title': 'The ≡ menu',
+    'tour.wMenu.text': 'Language, settings and everything else.',
+    'tour.wInfo.title': 'The ⓘ button',
+    'tour.wInfo.text': 'Brings this tour back whenever you like.',
+    'ezw.day.loc': 'Location: {city}',
+    'ezw.day.open': 'Prayer times',
+    'ezw.day.after': '{prayer} in',
+    'ezw.tool.calendar': 'Calendar',
+    'ezw.adhkar.due': 'Due {when} · {count}',
+    'ezw.adhkar.afterFajr': 'after Fajr',
+    'ezw.adhkar.afterAsr': 'after Asr',
+    'ezw.adhkar.all': 'All adhkar',
+    'ezw.adhkar.done': 'You completed {group} · may Allah accept it from you',
+    'ezw.count.dhikr.1': '1 dhikr',
+    'ezw.count.dhikr.2': '2 adhkar',
+    'ezw.count.dhikr.oneN': '{n} dhikr',
+    'ezw.count.dhikr.few': '{n} adhkar',
+    'ezw.count.dhikr.many': '{n} adhkar',
+    'ezw.count.dhikr.other': '{n} adhkar',
+    'ezw.sunnah.title': 'A sunnah for this hour',
+    'ezw.sunnah.sub': 'From waking to sleep',
+    'ezw.sunnah.when.waking': 'before Fajr',
+    'ezw.sunnah.when.purification': 'just before Fajr',
+    'ezw.sunnah.when.prayer': 'from Fajr',
+    'ezw.sunnah.when.going-out': 'after sunrise',
+    'ezw.sunnah.when.food': 'after Dhuhr',
+    'ezw.sunnah.when.gathering': 'after Asr',
+    'ezw.sunnah.when.coming-home': 'from Maghrib',
+    'ezw.sunnah.when.sleep': 'after Isha',
+    'ezw.wird.pages': '{done} of {target} pages today',
+    'ezw.wird.none': 'Choose your wird in the mushaf',
+    'ezw.wird.read': 'Start reading',
+    'ezw.path.new': 'New',
+    'ezw.path.sub': 'The student\'s ladder · levels and stations',
+    'ezw.path.wallet': 'Wallet',
+    'ezw.path.shareOf': '{n}% of level one',
+    'ezw.path.l1': 'Level one · Foundation',
+    'ezw.path.l2': 'Level two · Grounding',
+    'ezw.path.l3': 'Level three · Mastery',
+    'ezw.path.l4': 'Level four · Specialisation',
+    'ezw.path.arbaeenSub': 'Text, explanation and audio',
+    'ezw.path.mutun': 'The student\'s core texts',
+    'ezw.path.shuruh': 'Explanations of the texts',
+    'ezw.path.shuruhSub': 'Opens after Grounding',
+    'ezw.path.majalis': 'Sessions of the senior scholars',
+    'ezw.path.majalisSub': 'A graded course',
+    'ezw.path.tafsir': 'Tafsir and its sciences',
+    'ezw.path.tracks': 'Specialisation tracks',
+    'ezw.path.tracksSub': 'Fiqh · Hadith · Tafsir',
+    'ezw.path.soonText': 'This station is coming on the path and opens when it is ready.',
+    'ezw.path.done': 'Well done · a session was added to your record',
+    'ezw.path.approve': 'Approve and move to the next session',
+    'ezw.path.hadithDone': 'I finished this hadith',
+    'ezw.count.hour.1': '1 study hour',
+    'ezw.count.hour.2': '2 study hours',
+    'ezw.count.hour.oneN': '{n} study hour',
+    'ezw.count.hour.few': '{n} study hours',
+    'ezw.count.hour.many': '{n} study hours',
+    'ezw.count.hour.other': '{n} study hours',
+    'ezw.count.session.1': '1 session',
+    'ezw.count.session.2': '2 sessions',
+    'ezw.count.session.oneN': '{n} session',
+    'ezw.count.session.few': '{n} sessions',
+    'ezw.count.session.many': '{n} sessions',
+    'ezw.count.session.other': '{n} sessions',
+    'ezw.count.station.1': '1 station',
+    'ezw.count.station.2': '2 stations',
+    'ezw.count.station.oneN': '{n} station',
+    'ezw.count.station.few': '{n} stations',
+    'ezw.count.station.many': '{n} stations',
+    'ezw.count.station.other': '{n} stations',
+    'ezw.count.name.1': '1 name',
+    'ezw.count.name.2': '2 names',
+    'ezw.count.name.oneN': '{n} name',
+    'ezw.count.name.few': '{n} names',
+    'ezw.count.name.many': '{n} names',
+    'ezw.count.name.other': '{n} names',
+    'ezw.count.lang.1': '1 language',
+    'ezw.count.lang.2': '2 languages',
+    'ezw.count.lang.oneN': '{n} language',
+    'ezw.count.lang.few': '{n} languages',
+    'ezw.count.lang.many': '{n} languages',
+    'ezw.count.lang.other': '{n} languages',
+    'ezw.lib.sub': 'Books · Fatwas · Lessons · Scholars',
+    'ezw.lib.tab.books': 'Books',
+    'ezw.lib.tab.fatwa': 'Fatwas',
+    'ezw.lib.tab.lessons': 'Lessons',
+    'ezw.lib.tab.articles': 'Articles',
+    'ezw.lib.search': 'Search the books…',
+    'ezw.lib.continue': 'Continue where you stopped',
+    'ezw.lib.stoppedAt': 'You stopped at: {where}',
+    'ezw.lib.go': 'Continue',
+    'ezw.lib.allBooks': 'All books',
+    'ezw.lib.alam': 'Scholars',
+    'ezw.lib.fresh': 'New inside',
+    'ezw.lib.his.fatwa': 'His fatwas',
+    'ezw.lib.mufti': 'Mufti: {name}',
+    'ezw.lib.askPage': 'Ask Ezik about the page',
+    'ezw.cert.title': 'Certificate of completion',
+    'ezw.cert.by': 'Ezik certifies that',
+    'ezw.cert.what': 'completed level one · Foundation',
+    'ezw.cert.whatF': 'completed level one · Foundation',
+    'ezw.cert.where': 'on the Path — the student\'s ladder',
+    'ezw.cert.no': 'Document number: {no}',
+    'ezw.cert.seal': 'Ezik\'s seal',
+    'ezw.cert.empty': 'Your certificate is kept here when you complete level one.',
+    'ezw.cert.askName': 'The name to write on the certificate',
+    'ezw.cert.issue': 'Write the certificate',
+    'ezw.wakt.title': 'Study time',
+    'ezw.wakt.text': 'Set aside a few minutes every day, and we remind you of the last thing you stopped at, a book or a lesson.',
+    'ezw.wakt.time': 'Time',
+    'ezw.wakt.daily': 'Daily',
+    'ezw.wakt.mins': '{n} minutes',
+    'ezw.wakt.resume': 'Continue where you stopped',
+    'ezw.wakt.saved': 'Done · we will remind you every day at {time}',
+    'ezw.wakt.browser': 'In a browser only your choice is saved; the notification arrives in the Ezik app.',
+    'ezw.wakt.bodyLast': 'Continue where you stopped: {last}',
+    'ezw.drawer.chats': 'My conversations',
+    'ezw.drawer.profile': 'My profile · settings',
+    'ezw.drawer.font': 'Interface font',
+    'ezw.drawer.feedback': 'Suggestions and complaints',
+    'ezw.drawer.tour': 'Guided tour',
+    'ezw.drawer.owner': 'Owner',
+    'ezw.adhkar.hint': 'Tap the circle to count · it moves on by itself when done',
+    'ezw.audio.cleaner': 'Voice cleaner',
+    'ezw.audio.cleanerHint': 'Makes the sheikh\'s voice clearer and lowers the noise',
+    'ezw.yh.tabLesson': 'Lesson',
+    'ezw.yh.tabSummary': 'Summary',
+    'ezw.yh.approve': 'Approve and go to the next session',
+    'ezw.arb.matn': 'Text',
+    'ezw.arb.sub': 'Text, explanation and audio',
+    'ezw.fb.sent': 'Received and recorded.',
+    'ezw.lib.his.books': 'His books',
+    'ezw.lib.his.lessons': 'His lessons',
+    // WORLDS KEYS (en) END
+    // ZAD en dictionary
+    'zad.location': "Choose your location so I can prepare your provision for each prayer.",
+    'zad.locate': "Choose location",
+    'zad.title': "Your {prayer} provision",
+    'zad.until': "Until {prayer}",
+    'zad.after': "{prayer} in",
+    'zad.strip': "{prayer} provision · {done} of {total}",
+    'zad.doneTitle': "{prayer} provision complete",
+    'zad.ratio': "{n} of {total}",
+    'zad.friday': "Friday",
+    'zad.now': "Now",
+    'zad.msg.fajr': "Start your day with its provision.",
+    'zad.msg.dhuhr': "Today's lesson is short: {duration}.",
+    'zad.msg.asr': "Your provision until Maghrib takes two minutes.",
+    'zad.msg.maghrib': "The sun has set. Here is today's Name and a verse.",
+    'zad.msg.isha': "Here is your Isha provision. Afterwards, fold today's page.",
+    'zad.msg.friday': "Blessed Friday. Today brings al-Kahf, blessings on the Prophet ﷺ, and the hour of response.",
+    'zad.entered': "{prayer} began {minutes} ago.",
+    'zad.missedIntro': "You missed your {prayer} provision. That’s all right.",
+    'zad.foldedHome': "Today's page is folded. See you after Fajr, God willing.",
+    'zad.tasbih': "Tasbih after prayer",
+    'zad.morning': "Morning remembrances",
+    'zad.evening': "Evening remembrances",
+    'zad.dima': "Today's Dima",
+    'zad.majlis': "Today's lesson",
+    'zad.sunnah': "Sunnah for this hour",
+    'zad.question': "Today's question",
+    'zad.name': "Today's Name",
+    'zad.ayah': "Today's verse",
+    'zad.wird': "Your Quran reading",
+    'zad.sleep': "Bedtime remembrances",
+    'zad.sahifa': "Today's page",
+    'zad.kahf': "Surat al-Kahf",
+    'zad.salawat': "Blessings on the Prophet ﷺ",
+    'zad.response': "Hour of response",
+    'zad.beadLine': "One minute with the pearl",
+    'zad.hisn': "Fortress of the Muslim",
+    'zad.questionLine': "One question, answered from the book",
+    'zad.unlimited': "Count with the pearl, without a limit",
+    'zad.nameNo': "Name {n} of {total}",
+    'zad.pages': "Pages {first} to {last}",
+    'zad.wirdPages': "{n} pages from p. {page}",
+    'zad.hour': "Last hour before Maghrib · {time}",
+    'zad.count': "Count",
+    'zad.read': "Read",
+    'zad.reflect': "Reflect",
+    'zad.listen': "Listen",
+    'zad.begin': "Begin",
+    'zad.answer': "Answer",
+    'zad.remind': "Remind me",
+    'zad.reminded': "Reminder set",
+    'zad.setup': "Start a reading plan",
+    'zad.nextPrayer': "Our next appointment: {prayer}",
+    'zad.backChat': "Return to Ezik",
+    'zad.chipWird': "Your reading · p. {page}",
+    'zad.chipLesson': "Your lesson · {title}",
+    'zad.yesterday': "Yesterday's page",
+    'zad.composer': "Your question for Ezik",
+    'zad.closing': "Completing the hundred",
+    'zad.undo': "Undo",
+    'zad.tap': "Tap the pearl for each remembrance",
+    'zad.next': "Next: {title}",
+    'zad.backZad': "Return to your provision",
+    'zad.kahfDone': "I finished reading it",
+    'zad.lessonNo': "Yahimmak · lesson {n} of {total}",
+    'zad.episode': "Full episode · {duration}",
+    'zad.approve': "Mark lesson complete",
+    'zad.approved': "Completed. Its question comes with your Asr provision.",
+    'zad.tomorrow': "In tomorrow’s provision",
+    'zad.continueRoad': "Or continue on the road now",
+    'zad.fullLesson': "Open the full lesson",
+    'zad.askToday': "You heard the midday lesson. Is this statement true?",
+    'zad.askLast': "From your last lesson. Is this statement true?",
+    'zad.true': "True",
+    'zad.false': "False",
+    'zad.right': "Correct",
+    'zad.wrong': "The answer is different",
+    'zad.witness': "Evidence from the book",
+    'zad.tomorrowLesson': "Tomorrow’s lesson is about {title}.",
+    'zad.askMore': "Ask Ezik more",
+    'zad.draft': "About “{title}”: ",
+    'zad.openLesson': "Open today’s lesson",
+    'zad.oneQuestion': "One daily question from your last lesson.",
+    'zad.private': "Your page is private. Only you can see it.",
+    'zad.missed': "Provision missed",
+    'zad.seven': "Your seven nights",
+    'zad.fold': "Fold the page",
+    'zad.folded': "Folded. See you after Fajr, God willing.",
+    'zad.nextDay': "Tomorrow · Fajr provision",
+    'zad.openUntil': "Open until {prayer}",
+    'zad.opens': "Opens at the call to prayer",
+    'zad.complete': "Provision complete",
+    'zad.sections': "Your day’s sections",
+    'zad.appointments': "Your appointments with Ezik",
+    'zad.five': "Five messages a day",
+    'zad.fiveMax': "Up to five messages a day",
+    'zad.sample': "Message preview",
+    'zad.sampleTitle': "Asr has begun. Your provision is ready.",
+    'zad.offset': "Arrives {minutes} after the call to prayer",
+    'zad.change': "Change",
+    'zad.noRepeat': "Completed items receive no reminder.",
+    'zad.quiet': "After Isha, messages resume at Fajr.",
+    'zad.stop': "Turn off any appointment at any time.",
+    'zad.withZad': "Included in provision reminders",
+    'zad.pathSections': "Road sections",
+    'zad.map': "The three roads",
+    'zad.lit': "Your lamp is lit · {n} of {total}",
+    'zad.cert': "Certificate of completion",
+    'zad.certMatn': "Text completion certificate",
+    'zad.attest': "Ezik certifies that",
+    'zad.rise': "Continue your studies",
+    'zad.shareCert': "Share and invite others",
+    'zad.startHere': "Start here",
+    'zad.riseShort': "Advance",
+    'zad.simple': "The introductory road · {n} lessons",
+    'zad.simpleSub': "Essentials every Muslim should know",
+    'zad.method': "Structured study",
+    'zad.elective': "Elective study",
+    'zad.methodSub': "Study the foundational texts · three years",
+    'zad.electiveSub': "Choose one foundational text",
+    'zad.gate': "Complete Yahimmak first, or take a short placement test",
+    'zad.test': "Placement test",
+    'zad.retry': "Retake test",
+    'zad.year1': "Year one · Foundation",
+    'zad.year2': "Year two · Consolidation",
+    'zad.year3': "Year three · Specialisation",
+    'zad.yearLine1': "Shorter texts",
+    'zad.yearLine2': "Intermediate texts",
+    'zad.yearLine3': "Longer texts",
+    'zad.study1': "Study the religious sciences and the disciplines that support them",
+    'zad.study2': "In each science, progress from shorter to intermediate and longer texts",
+    'zad.mutunMap': "Map of foundational texts",
+    'zad.choose': "To be selected",
+    'zad.commentary': "Commentary available",
+    'zad.proposal': "Initial proposal · awaiting scholarly approval",
+    'zad.growing': "The library is growing…",
+    'zad.matn': "Foundational text",
+    'zad.level.small': "Small",
+    'zad.level.middle': "Middle",
+    'zad.level.large': "Large",
+    'zad.textAvailable': "Text available",
+    'zad.writtenStep': "Written commentary",
+    'zad.mapCounts': "Texts available {n} · With written commentary {w}",
+    'zad.science.aqidah': "Creed",
+    'zad.science.hadith': "Hadith",
+    'zad.science.mustalah': "Hadith terminology",
+    'zad.science.usul_fiqh': "Principles of jurisprudence",
+    'zad.science.qawaid': "Legal maxims",
+    'zad.science.arabic': "Language sciences",
+    'zad.science.fiqh': "Jurisprudence",
+    'zad.science.tafsir': "Quranic exegesis and its principles",
+    'zad.station.quran': "Quran",
+    'zad.station.aqeeda': "Creed",
+    'zad.station.salah': "Prayer",
+    'zad.station.tahara': "Purification",
+    'zad.station.akhlaq': "Character and manners",
+    'zad.station.janaiz': "Funerals",
+    'zad.audioStep': "Recorded commentary",
+    'zad.exam': "Assessment",
+    'zad.later': "Coming later",
+    'zad.gift': "Give this lamp",
+    'zad.giftLine': "A {duration} lesson to share with someone you love. No sign-in needed.",
+    'zad.sendGift': "Send the lamp",
+    'zad.shareGift': "A lamp for you from Ezik: {title} · {duration}",
+    'zad.sent': "Lamp sent",
+    'zad.received': "You’ve been given a lamp",
+    'zad.firstLamp': "Your first lamp on the road",
+    'zad.yourRoad': "Continue on your road",
+    'zad.regift': "Give it to someone you love",
+    'zad.challenge': "Today's challenge",
+    'zad.tour1': "Ezik is in the middle. Start with your prayer provision, then ask your question.",
+    'zad.tour2': "My Day holds your five appointments and daily sections.",
+    'zad.tour3': "The Road has a lamp for each lesson and three paths of study.",
+    'chat.greeting.sub': "Ask Ezik whatever you wish",
+    'chat.zadring.word': "Your provision",
+    'path.sky.tab.method': "Structured",
+    'path.sky.tab.elective': "Elective",
+    'day.prayers.aria': "Today's prayer times",
+    'chat.zadline.title': "{period} provision",
+    'chat.zadline.one': "One deed before {prayer}",
+    'chat.zadline.two': "Two deeds before {prayer}",
+    'chat.zadline.three': "Three deeds before {prayer}",
+    'chat.zadline.four': "Four deeds before {prayer}",
+    'chat.zadline.five': "Five deeds before {prayer}",
+    'chat.zadline.many': "{n} deeds before {prayer}",
+    'path.home.lead': "Three roads from one start. Enter any section you like; its lamp lights when you finish it.",
+    'path.home.start': "The start",
+    'path.home.progress': "{done} of {total}",
+    'path.home.progress.aria': "Finished {done} of {total}",
+    'path.item.done.aria': "Finished",
+    'path.item.notdone.aria': "Not finished yet",
+    'path.home.card1.sub': "The easy beginning: what no Muslim may be ignorant of",
+    'path.home.card2.sub': "The Sharia sciences and what supports them, over three years",
+    'path.home.card3.sub': "Choose the text you want, study it and test yourself",
+    'science.1': "Quranic sciences",
+    'science.2': "Tafsir",
+    'science.3': "Principles of tafsir",
+    'path.structured.year1.top': "First year",
+    'path.structured.year1.name': "Foundation",
+    'path.structured.year2.top': "Second year",
+    'path.structured.year2.name': "Consolidation",
+    'path.structured.year3.top': "Third year",
+    'path.structured.year3.name': "Specialisation",
+    'path.structured.year1.lead': "The year of foundation: the smaller texts of every science, in order.",
+    'path.structured.year2.lead': "The year of consolidation: the middle texts of every science, in order.",
+    'path.structured.year3.lead': "The year of specialisation: the larger texts of every science, in order.",
+    'path.chip.sharh': "Commentary",
+    'path.chip.test': "Test",
+    'path.chip.sharh.later': "Commentary later",
+    'path.chip.test.later': "Test later",
+    'path.row.later.f': "Added later",
+    'path.row.later.named': "{title} · added later",
+    'path.selective.lead': "Choose the text you want, study it and test yourself.",
+    'path.selective.search': "Search for a text",
+    'path.selective.search.none': "No text by this name",
+    'path.text.chip.level.small': "Smaller text",
+    'path.text.chip.level.middle': "Middle text",
+    'path.text.chip.level.large': "Larger text",
+    'path.text.chip.year1': "First year",
+    'path.text.chip.year2': "Second year",
+    'path.text.chip.year3': "Third year",
+    'path.text.step1.title': "Read the text",
+    'path.text.step1.sub': "The full text",
+    'path.text.step1.sub.insharh': "The text is inside its written commentary",
+    'path.text.step2.title': "Listen to the commentary",
+    'path.text.step2.sub': "{scholar} · {lessons}",
+    'path.text.step3.title': "Test yourself",
+    'path.text.written': "Written commentary: {title}",
+    'path.count.one': "1 text",
+    'path.count.two': "2 texts",
+    'path.count.few': "{n} texts",
+    'path.count.many': "{n} texts",
+    'path.count.other': "{n} texts",
+    'path.count.one.later': "1 text, later",
+    'path.count.two.later': "2 texts, later",
+    'path.count.few.later': "{n} texts, later",
+    'path.count.many.later': "{n} texts, later",
+    'path.count.other.later': "{n} texts, later",
+    'path.text.step3.sub.one': "One question from the text",
+    'path.text.step3.sub.two': "2 questions from the text",
+    'path.text.step3.sub.few': "{n} questions from the text",
+    'path.text.step3.sub.many': "{n} questions from the text",
+    'path.text.step3.sub.other': "{n} questions from the text",
+    'zad.minutes.zero': "{n} minutes",
+    'zad.minutes.one': "{n} minute",
+    'zad.minutes.two': "{n} minutes",
+    'zad.minutes.few': "{n} minutes",
+    'zad.minutes.many': "{n} minutes",
+    'zad.minutes.other': "{n} minutes",
+    'zad.stars.zero': "{n} stars in tonight’s sky",
+    'zad.stars.one': "{n} star in tonight’s sky",
+    'zad.stars.two': "{n} stars in tonight’s sky",
+    'zad.stars.few': "{n} stars in tonight’s sky",
+    'zad.stars.many': "{n} stars in tonight’s sky",
+    'zad.stars.other': "{n} stars in tonight’s sky",
+    'zad.certificate.zero': "{n} Yahimmak lessons from the book",
+    'zad.certificate.one': "{n} Yahimmak lesson from the book",
+    'zad.certificate.two': "{n} Yahimmak lessons from the book",
+    'zad.certificate.few': "{n} Yahimmak lessons from the book",
+    'zad.certificate.many': "{n} Yahimmak lessons from the book",
+    'zad.certificate.other': "{n} Yahimmak lessons from the book",
+    'zad.catalog.zero': "{n} texts in Ezik’s library today",
+    'zad.catalog.one': "{n} text in Ezik’s library today",
+    'zad.catalog.two': "{n} texts in Ezik’s library today",
+    'zad.catalog.few': "{n} texts in Ezik’s library today",
+    'zad.catalog.many': "{n} texts in Ezik’s library today",
+    'zad.catalog.other': "{n} texts in Ezik’s library today",
+    'zad.hadithNo': "Hadith {n}",
+    // ZAD en dictionary end
   },
 };
 
@@ -5967,6 +6825,11 @@ const loadDailyTafsir = () => {
   }
   return __tafsirPromise;
 };
+// PATHFILL4 H7: in the Zad design the explanation does not open with the verse's own number ("3 - "); the data keeps it.
+function ezZadTafsirShown(rec) {
+  const t = String(rec.tafsir_text || ''), m = /^\s*(\d+)\s*-\s*/.exec(t);
+  return m && Number(m[1]) === Number(rec.ayah) ? t.slice(m[0].length) : t;
+}
 const ASMAA_NAMES_URL = '/asmaa-dataset-final-r3.json';
 const ASMAA_RULES_URL = '/asmaa-rules-page-r2.json';
 let __asmaaNames = null;
@@ -10952,12 +11815,23 @@ function ez110Apply() {
     }
     if (id) {
       if (!d.getAttribute('data-ez110')) {
-        // First paint of a lit identity: hold the page until its stylesheet answers (or 1.5 s),
-        // so the owner never watches the old design flash. Nobody else ever reaches this line.
+        // The stylesheet's load or error releases the first paint. The watchdog starts here,
+        // while the microtask reads the Worlds switches after this script initializes them.
         d.style.visibility = 'hidden';
-        const show = () => { d.style.visibility = ''; };
-        setTimeout(show, 1500);
+        const begun = Date.now();
+        let timer, answered = false;
+        const show = () => {
+          answered = true;
+          clearTimeout(timer);
+          d.style.visibility = '';
+        };
         ez110LinkCss(EZ110_CSS, show);
+        Promise.resolve().then(() => {
+          if (answered) return;
+          const sky = typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS && typeof EZ_ZAD !== 'undefined' && EZ_ZAD;
+          const cap = sky ? 8000 : 1500;
+          timer = setTimeout(show, Math.max(0, cap - (Date.now() - begun)));
+        });
       }
       d.setAttribute('data-ez110', id);
       // weak devices get the designed solid fallback instead of blur and halos (DESIGN-SYSTEM 8)
@@ -12779,7 +13653,7 @@ function EzikWirdSection({ v, onClose }) {
   const items = v.wirdItems || [];
   const lines = v.dailyWirdLines || [];
   return (
-    <EzShell title={DW_CARD_TITLE} onBack={onClose} backLabel={DW_SEC_BACK}
+    <EzShell title={DW_CARD_TITLE} onBack={onClose} backLabel={ezZadBackLabel(DW_SEC_BACK)}
       actions={(
         <span className="ez-hit">
           <button type="button" onClick={() => v.onWirdPick(true)} aria-label={DW_ADD_LABEL}
@@ -12820,7 +13694,7 @@ function EzikWirdSection({ v, onClose }) {
           component, the same two rows, the same record, the same key and the same schedule probe.
           It is RENDERED here and DECLARED down beside SettingsSheet, where the one region of this
           file that may carry an <input type="time"> is. */}
-      <EzikReminderSettings />
+      {EZ_WORLDS && EZ_ZAD ? <EzZadWirdReminders/> : <EzikReminderSettings />}
     </EzShell>
   );
 }
@@ -13183,7 +14057,7 @@ function EzikTasbihSection({ onClose, onOpenLog }) {
   const dialStyle = full ? { ...s.ezTasbihDial, ...s.ezTasbihDialDone }
     : pressed ? { ...s.ezTasbihDial, ...s.ezTasbihDialPressed } : s.ezTasbihDial;
   return (
-    <EzShell title={ez110ReadIdentity() ? ez110Name('tasbih') : ezT('tasbih.title')} onBack={onClose} backLabel={ezT('tasbih.back')}
+    <EzShell title={ez110ReadIdentity() ? ez110Name('tasbih') : ezT('tasbih.title')} onBack={onClose} backLabel={ezZadBackLabel(ezT('tasbih.back'))}
       actions={(
         /* R2 -- THE LOG LIVES HERE NOW, in the screen's own corner, and nowhere else. */
         <button type="button" className="ezhome-focus" onClick={onOpenLog}
@@ -14044,7 +14918,7 @@ function EzikCalcSection({ onClose, gold }) {
 
   const bodies = { a1: a1, a2: a2, a3: a3, a4: a4, b1: b1, b2: b2, b3: b3, b4: b4, b5: b5 };
   return (
-    <EzShell title={ez110ReadIdentity() ? ez110Name('calc') : ezT('calc.title')} onBack={onClose} backLabel={ezT('calc.back')}>
+    <EzShell title={ez110ReadIdentity() ? ez110Name('calc') : ezT('calc.title')} onBack={onClose} backLabel={ezZadBackLabel(ezT('calc.back'))}>
       <EzShellGroup title={ezT('calc.pick.title')} hint={ezT('calc.offline')}>
         {['zakat', 'kaffarat'].map((g) => (
           <div key={g}>
@@ -14390,7 +15264,7 @@ function EzWidgetAdhkar({ nav }) {
   return (
     <EzWidgetShell title={ezT('widget.adhkar.title')} openLabel={ezT('widget.adhkar.open')}
       onOpen={nav ? nav.onOpenAdhkar : null}>
-      <div style={s.ezwidNumRow}>
+      <div data-ezik-streak="" style={s.ezwidNumRow}>
         <span style={s.ezwidName}>{ezT('widget.adhkar.chain')}</span>
         <span style={s.ezwidNum}>{toArabicDigits(run)}</span>
         <span style={s.ezwidName}>{run > 0 ? ezT('widget.adhkar.days') : ezT('widget.adhkar.start')}</span>
@@ -14419,7 +15293,7 @@ function EzWidgetAdhkar({ nav }) {
 // 🔴 ONE HOOK, FIRST STATEMENT, NO RETURN ABOVE IT.
 function EzWidgetVerse() {
   useEzLang();
-  const v = getDailyVerse();
+  const v = ezZadDailyVerse();
   const isHadith = v.surah === '\u062D\u062F\u064A\u062B';
   return (
     <EzWidgetShell title={isHadith ? ezT('widget.verse.hadithTitle') : ezT('widget.verse.title')}>
@@ -14647,7 +15521,7 @@ function EzikHomeWidgetArrange({ widgets, onWidgets, arrangeOpen, onArrange }) {
   );
 }
 
-function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, onOpenYahimmak, onOpenDima, onOpenArbaeen, onOpenMushaf, onOpenFatwa, onOpenLessons, onOpenAsmaa, onOpenSettings }) {
+function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, onOpenYahimmak, onOpenDima, onOpenArbaeen, onOpenMushaf, onOpenFatwa, onOpenLessons, onOpenAsmaa, onOpenSettings, favPk }) {
   const panel = useEzikPanelSettings();
   const [panelDenied, setPanelDenied] = useState('');
   const ez110 = useEz110();   // ITEM 110: the lit identity draws its own menu below
@@ -14950,6 +15824,7 @@ function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, 
       />
     );
   }
+  if (EZ_WORLDS) return <EzwHome {...home} favPk={favPk} />;
   if (ez110.id) return <Ez110Home {...home} />;
   return <EzikIstanaHome {...home} />;
 }
@@ -14960,14 +15835,15 @@ function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, 
 // the series level it counts series; and Arabic needs agreement (درسٌ واحد · درسان · ٣ دروس · ١١ درسًا · ١٠٠ درسٍ).
 // The forms are dictionary keys (fix.count.<kind>.<form>), chosen by Intl.PluralRules. These helpers sit OUTSIDE the
 // pane's marked block (gate lessonssearch scans it for literals); the pane calls them only when part fix is lit.
-function ez110PluralCount(kind, n) {
+function ez110PluralCount(kind, n, num = ezikBrowseNum) {
   const v = Number(n) || 0; let cat = 'other';
   try { cat = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(v); } catch (e) {}
   const form = v === 1 ? '1' : (v === 0 && cat === 'zero') ? '0' : (v === 2 && cat === 'two') ? '2'
     : cat === 'one' ? 'oneN' : (cat === 'few' || cat === 'many') ? cat : 'other';
-  return ezT('fix.count.' + kind + '.' + form, { n: ezikBrowseNum(v) });
+  return ezT('fix.count.' + kind + '.' + form, { n: num(v) });
 }
-const ez110CountLessons = (n) => ez110PluralCount('lesson', n);
+// PATHFILL5 C: with the Zad on, a lessons count groups its thousands as the fatwas count does (DESIGN-CHECK-3 flaw 4)
+const ez110CountLessons = (n) => ez110PluralCount('lesson', n, EZ_ZAD ? ezikFatwaNumber : undefined);
 // DEVICE CHECK J13: at display only: a title loses its #tags and the stray marks around it. The source stays as it is.
 function ezikCleanTitle(t) {
   const raw = typeof t === 'string' ? t : '';
@@ -15005,8 +15881,8 @@ function ez110SeriesInOrder(rows) {
   slots.forEach((at, k) => { out[at] = numbered[k].r; });
   return out;
 }
-function ez110CountForLevel(level, n) {
-  return ez110PluralCount(level === EZIK_BROWSE_SCHOLARS ? 'scholar' : level === EZIK_BROWSE_SERIES ? 'series' : 'lesson', n);
+function ez110CountForLevel(level, n, num) {
+  return ez110PluralCount(level === EZIK_BROWSE_SCHOLARS ? 'scholar' : level === EZIK_BROWSE_SERIES ? 'series' : 'lesson', n, num);
 }
 // ITEM 24-C -- THE LESSONS BROWSE PANE
 // ============================================================
@@ -15156,9 +16032,9 @@ async function ezikBrowseFetch(request, signal) {
 // font, no structure. `backRef` is how it lends the shell's back button its own ladder: the
 // section calls what this pane parks there, and a true answer means "I took that press".
 function LessonsBrowsePane({ backRef }) {
-  const [level, setLevel] = useState(EZIK_BROWSE_SCHOLARS);
-  const [scholar, setScholar] = useState('');
-  const [series, setSeries] = useState('');
+  const [level, setLevel] = useState(ezwLessonsLevel);
+  const [scholar, setScholar] = useState(ezwLessonsScholar);
+  const [series, setSeries] = useState(ezwLessonsSeries);
   const [pageNo, setPageNo] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState(EZIK_BROWSE_LOADING);
@@ -15252,9 +16128,10 @@ function LessonsBrowsePane({ backRef }) {
   return (
     <div style={s.lsbPane}>
       <div style={s.lsbHead}>
+        {EZ_WORLDS && level !== EZIK_BROWSE_SCHOLARS ? <EzwLsUp onUp={ezikBrowseCloseLevel} /> : null}
         <span style={s.lsbHeadName}>{heading}</span>
         {state === EZIK_BROWSE_READY && total > 0
-          ? <span style={s.lsbHeadCount}>{ez110FixLit() ? ez110CountForLevel(level, total) : ezT('lessons.countLessons', { n: ezikBrowseNum(total) })}</span>
+          ? <span style={s.lsbHeadCount}>{ez110FixLit() ? ez110CountForLevel(level, total, EZ_ZAD ? ezikFatwaNumber : undefined) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(total) : ezikBrowseNum(total) })}</span>
           : null}
       </div>
       {/* STATE 1 of 3: the level is loading. The section's own dots, not a new indicator. */}
@@ -15287,7 +16164,7 @@ function LessonsBrowsePane({ backRef }) {
             <button key={i} type="button" className="ezhome-focus" style={s.lsbRow}
               onClick={() => { setScholar(row.scholar); setSeries(''); setPageNo(1); setLevel(EZIK_BROWSE_SERIES); }}>
               <span style={s.lsnItemTitle}>{ezScholarShown(row.scholar)}</span>
-              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: ezikBrowseNum(row.count) })}</span>
+              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(row.count) : ezikBrowseNum(row.count) })}</span>
             </button>
           ))}
         </section>
@@ -15301,7 +16178,7 @@ function LessonsBrowsePane({ backRef }) {
             <button key={i} type="button" className="ezhome-focus" style={s.lsbRow}
               onClick={() => { setSeries(row.series); setPageNo(1); setLevel(EZIK_BROWSE_LESSONS); }}>
               <span style={s.lsnItemTitle}>{row.misc ? ezT('lessons.miscSeries') : row.series}</span>
-              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: ezikBrowseNum(row.count) })}</span>
+              <span style={s.lsnItemScholar}>{ez110FixLit() ? ez110CountLessons(row.count) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(row.count) : ezikBrowseNum(row.count) })}</span>
             </button>
           ))}
         </section>
@@ -15334,7 +16211,7 @@ function LessonsBrowsePane({ backRef }) {
           <button type="button" className="ezhome-focus" style={s.lsbPageBtn}
             disabled={pageNo <= 1} onClick={() => setPageNo(pageNo - 1)}>{ezT('lessons.pagePrev')}</button>
           <span role="status" style={s.lsbPageOf}>
-            {ezT('lessons.pageOf', { n: ezikBrowseNum(pageNo), of: ezikBrowseNum(pages) })}
+            {ezT('lessons.pageOf', { n: EZ_ZAD ? ezikFatwaNumber(pageNo) : ezikBrowseNum(pageNo), of: EZ_ZAD ? ezikFatwaNumber(pages) : ezikBrowseNum(pages) })}
           </span>
           <button type="button" className="ezhome-focus" style={s.lsbPageBtn}
             disabled={pageNo >= pages} onClick={() => setPageNo(pageNo + 1)}>{ezT('lessons.pageNext')}</button>
@@ -15460,6 +16337,7 @@ function LessonsSection({ onHome }) {
   const trimmed = query.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < EZIK_LESSONS_SCREEN_MIN_Q;
 
+  if (EZ_WORLDS) EZW_LESSONS_RUN = (q) => { setTab(q ? EZIK_LESSONS_TAB_SEARCH : EZIK_LESSONS_TAB_BROWSE); setQuery(q); if (q) runLessonsSearch(q); };
   const runLessonsSearch = (raw) => {
     const q = typeof raw === 'string' ? raw.trim() : '';
     if (q.length < EZIK_LESSONS_SCREEN_MIN_Q) return;
@@ -17000,7 +17878,7 @@ function EzikAsmaaSection({ onHome }) {
   const [state, setState] = useState(EZIK_ART_LOADING);
   const [rows, setRows] = useState([]);
   const [query, setQuery] = useState('');
-  const [openN, setOpenN] = useState(null);
+  const [openN, setOpenN] = useState(()=>ezZadDoorValue('asmaa','n'));
   const [rulesOpen, setRulesOpen] = useState(false);
   const wide = useAsmaaWide();
   const aliveRef = useRef(true);
@@ -17047,6 +17925,7 @@ function EzikAsmaaSection({ onHome }) {
           onClick={() => setRulesOpen(true)}>{ezT('asmaa.rulesButton')}</button>
       )}
     >
+      {EZ_WORLDS && EZ_ZAD ? <EzZadNameCard rows={rows} open={setOpenN}/> : null}
       {state === EZIK_ART_LOADING ? (
         <div role="status" aria-live="polite" style={s.artNote}>{ezT('common.loading')}</div>
       ) : null}
@@ -17210,7 +18089,7 @@ function EzikSunanSection({ onBack }) {
       setPhases(kept);
       setNote(raw && sunanNonEmpty(raw.note) ? raw.note : '');
       // ONLY THE FIRST PHASE IS OPEN ON FIRST ENTRY.
-      setOpenId(kept.length ? kept[0].id : null);
+      setOpenId(ezZadDoorValue('sunan-day','phase') || (kept.length ? kept[0].id : null));
       setState(kept.length > 0 ? EZIK_ART_DONE : EZIK_ART_FAILED);
     }).catch(() => { if (aliveRef.current) setState(EZIK_ART_FAILED); });
   };
@@ -17996,7 +18875,7 @@ const yhFrom = (L) => ezT('yahimmak.from', { ord: yhOrd(L), title: L.title });
 function yahimmakDailyPool(P) {
   const out = [];
   P.lessons.forEach((L) => {
-    L.quiz.forEach((q) => out.push({ id: q.id, prompt: '', label: q.q, opts: [ezT('yahimmak.true'), ezT('yahimmak.false')], right: q.answer ? 0 : 1, L }));
+    ezZadStatements(L.quiz).forEach((q) => out.push({ id: q.id, prompt: '', label: q.q, opts: [ezT('yahimmak.true'), ezT('yahimmak.false')], right: q.answer ? 0 : 1, L }));
     L.cards.forEach((c) => {
       if (c.type === 'truefalse') c.items.forEach((x) => out.push({ id: x.id, prompt: c.title, label: x.label, opts: [c.yes, c.no], right: x.answer ? 0 : 1, L }));
       if (c.type === 'sort') c.items.forEach((x) => out.push({ id: x.id, prompt: c.title, label: x.label, opts: c.categories.map((k) => k.label), right: c.categories.findIndex((k) => k.id === x.cat), L }));
@@ -18152,7 +19031,7 @@ function YhChecklist({ c }) {
         <button key={x.id} type="button" role="checkbox" aria-checked={on.indexOf(x.id) >= 0 ? 'true' : 'false'} className="ezhome-focus"
           style={yhBtn(on.indexOf(x.id) >= 0)} onClick={() => flip(x.id)}>
           <span style={s.yhBox}>{on.indexOf(x.id) >= 0 ? <YhIcon k="check" size={15} /> : null}</span>
-          <span style={s.yhGrow}>{x.label}{x.gloss ? <span style={s.yhSubLine}>{x.gloss}</span> : null}</span>
+          <span style={s.yhGrow}>{x.label}{x.gloss ? <span style={EZ_ZAD && on.indexOf(x.id) >= 0 ? s.yhSubOn : s.yhSubLine}>{x.gloss}</span> : null}</span>
         </button>
       ))}</div>
       {!c.daily && c.done_label && on.length === c.items.length ? <div role="status" style={s.yhNote}>{c.done_label}</div> : null}
@@ -18176,7 +19055,7 @@ function YhOrder({ c }) {
         return (
           <button key={x.id} type="button" className="ezhome-focus" style={yhBtn(at < k)} onClick={() => tap(x)}>
             <span style={s.yhNum}>{at < k ? toArabicDigits(at + 1) : ''}</span>
-            <span style={s.yhGrow}>{x.label}{at < k && x.sub ? <span style={s.yhSubLine}>{x.sub}</span> : null}</span>
+            <span style={s.yhGrow}>{x.label}{at < k && x.sub ? <span style={EZ_ZAD ? s.yhSubOn : s.yhSubLine}>{x.sub}</span> : null}</span>
           </button>
         );
       })}</div>
@@ -18494,6 +19373,10 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
   const [sheet, setSheet] = useState(null);
   const [store, setStore] = useState(yahimmakRead);
   const [round, setRound] = useState(0);
+  // PATHFILL6 C: door -- the road opened this section at a lesson (or its map), which is then where it begins; from --
+  // the lesson a map or sort was opened from. Both stay unset with either switch off.
+  const [door, setDoor] = useState(false);
+  const [from, setFrom] = useState(null);
   const aliveRef = useRef(true);
   useEffect(() => () => { aliveRef.current = false; }, []);
   const load = () => {
@@ -18502,12 +19385,17 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
       if (!aliveRef.current) return;
       const prep = yahimmakPrepare(data, book);
       setP(prep);
+      const entry=ezZadDoorValue('yahimmak','n');
+      if(entry && prep.lessons.some(x=>x.n===entry)){setLn(entry);const shown=ezZadDoorValue('yahimmak','view');setView(['map','sort'].includes(shown)?shown:'lesson');setDoor(true);}
       setState(prep.lessons.length ? EZIK_ART_DONE : EZIK_ART_FAILED);
     }).catch(() => { if (aliveRef.current) setState(EZIK_ART_FAILED); });
   };
   useEffect(load, []);
   // two nested layers of our own, peeled one at a time by the device button and by ours
-  useEzikBackLayer(view !== 'home', () => setView('home'));
+  // PATHFILL6 C: a section the road opened begins at its lesson: no entry of its own, its back is the section's, to the
+  // road. A map or sort opened from a lesson takes its own entry, and its back returns to that lesson.
+  useEzikBackLayer(view !== 'home' && !door, () => setView('home'));
+  useEzikBackLayer(!!from && view !== 'lesson' && view !== 'home', () => { setFrom(null); setView('lesson'); });
   useEzikBackLayer(!!sheet, () => setSheet(null));
   const back = () => {
     if (sheet) { if (!ezikHistBack()) setSheet(null); return; }
@@ -18520,10 +19408,10 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
   const current = lessons.find((L) => done.indexOf(L.n) < 0) || null;
   const openLesson = (n) => { setSheet(null); setLn(n); setStore(yahimmakWrite({ last: n })); setView('lesson'); setRound(round + 1); };
   const go = {
-    lesson: openLesson, view: (v) => { setView(v); setRound(round + 1); },
+    lesson: openLesson, view: (v) => { if (EZ_WORLDS && EZ_ZAD) setFrom(v === 'home' || v === 'lesson' || view === 'home' ? null : view === 'lesson' ? 'lesson' : from); if (v === 'home') setDoor(false); setView(v); setRound(round + 1); },
     surah: (n) => { if (onOpenSurah) onOpenSurah(n); },
   };
-  const markDone = (n) => setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n }));
+  const markDone = (n) => { if(EZ_WORLDS && EZ_ZAD && byN(n)){setStore(ezZadApprove(byN(n)));return;} if (EZ_WORLDS) ezwPathMark('y:' + n, (byN(n) || {}).title, 'yahimmak'); setStore(yahimmakWrite({ done: done.indexOf(n) >= 0 ? done : done.concat(n), last: n })); };
   const L = byN(ln);
   const nextOf = (x) => lessons[lessons.indexOf(x) + 1] || null;
   const day = yahimmakDay();
@@ -18589,6 +19477,9 @@ function EzikYahimmakSection({ onBack, onOpenSurah }) {
       <button type="button" className="ezhome-focus" style={s.yhGhostWide} onClick={() => go.view('map')}>{ezT('yahimmak.map.openSort')}</button>
     </>
   );
+  // ORDER WORLDS (addendum 2, frames 22-25): a lesson in the new look -- its own cards, its audio, the book's pages, the
+  // check and the finish, through the same markDone and go
+  if (EZ_WORLDS && state === EZIK_ART_DONE && view === 'lesson' && L) return <EzwYhLesson key={L.n + '-' + round} L={L} P={P} next={nextOf(L)} done={done} onDone={markDone} go={go} onBack={back} byN={byN} />;
   return (
     <EzShell title={ezT('yahimmak.title')} onBack={back} backLabel={ezT('common.back')}>
       {state === EZIK_ART_LOADING ? <div role="status" aria-live="polite" style={s.artNote}>{ezT('common.loading')}</div> : null}
@@ -18732,7 +19623,7 @@ function EzikFatwaResult({ fatwa, favPk }) {
       <header className="ezf-card-head">
         <h2 className="ezf-title">{ezikCleanTitle(fatwa.title)}</h2>
         <div className="ezf-meta">
-          <span className="ezf-tag">{(scholar.shortName || scholar.name) ? ezScholarShown(scholar.shortName || scholar.name, scholar.id) : ezT('fatwa.defaultScholar')}</span>
+          <span className="ezf-tag">{(scholar.shortName || scholar.name) ? (EZ_WORLDS ? ezT('ezw.lib.mufti', { name: ezScholarShown(scholar.shortName || scholar.name, scholar.id) }) : ezScholarShown(scholar.shortName || scholar.name, scholar.id)) : ezT('fatwa.defaultScholar')}</span>
           <span>{isTranscript
             ? ezT('fatwa.transcriptTag')
             : (audio.available ? ezT('fatwa.audioAvailable') : ezT('fatwa.textOnly'))}</span>
@@ -18842,7 +19733,7 @@ function FatwaScreen({ onBack, favPk }) {
   // to a single scholar is one choice away in the same selector. It is not a scholar, so it
   // needs no registry entry and survives a registry that never answers -- and Ibn Baz stays
   // first among the named scholars, exactly where he was.
-  const [scholar, setScholar] = useState(EZIK_FATWA_ALL);
+  const [scholar, setScholar] = useState(() => ezwTakeFatwaScholar() || EZIK_FATWA_ALL);
   const [query, setQuery] = useState('');
   const [lastQuery, setLastQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -18921,6 +19812,7 @@ function FatwaScreen({ onBack, favPk }) {
 
   useEffect(() => { runBrowse(1); }, [scholar]);
 
+  if (EZ_WORLDS) EZW_FATWA_RUN = (q) => { setQuery(q); if (q) runSearch(1, q); else backToBrowse(); };
   const runSearch = async (page, fixedQuery) => {
     const term = String(fixedQuery == null ? query : fixedQuery).trim();
     if (!term || loading) return;
@@ -19066,8 +19958,8 @@ function FatwaScreen({ onBack, favPk }) {
                       title={isOpen ? ezT('fatwa.closeFatwa') : ezT('fatwa.openFatwa')}
                       onClick={() => setOpenUid(isOpen ? '' : fatwa.uid)}>
                       <span className="ezf-row-title">{ezikCleanTitle(fatwa.title)}</span>
-                      {scholar === EZIK_FATWA_ALL && named
-                        ? <span className="ezf-row-mark">{named}</span> : null}
+                      {(EZ_WORLDS || scholar === EZIK_FATWA_ALL) && named
+                        ? <span className="ezf-row-mark">{EZ_WORLDS ? ezT('ezw.lib.mufti', { name: named }) : named}</span> : null}
                     </button>
                     {isOpen ? <div className="ezf-open"><EzikFatwaResult fatwa={fatwa} favPk={favPk} /></div> : null}
                   </React.Fragment>
@@ -20037,6 +20929,8 @@ function AdhkarScreenV2({ onBack }) {
     setUsage(readAdhkarUsage());
   };
   useEzikBackLayer(!!selected, closeAdhkarDetail);
+  // ORDER WORLDS: «يومي»'s card of the hour opens its own group, once, through this screen's own door
+  useEffect(() => { if (!db) return; const d = ezwTakeAdhkarDoor(); const c = d ? (db.categories || []).find((x) => x && x.id === d) : null; if (c) open(c, 0); }, [db]);
   // COMPLETED means target reached, counted over distinct items, and capped for DISPLAY at the
   // goal -- min(done, 8) of 8. A ninth completion is real and is not shown as a ninth eighth.
   const done = adhkarCompletedToday(prog, db && db.byCat);
@@ -20214,6 +21108,7 @@ function IstanaAdhkarBrowse({ scrollMem, onBack, cats, list, query, setQuery, se
         </div>
       </div>
       {/* the SAME search row, the same input, the same handler as before. */}
+      {EZ_WORLDS && EZ_ZAD ? <EzZadGroupCard cats={cats} onOpen={onOpen}/> : null}
       {searchOpen && <A3Search query={query} setQuery={setQuery} />}
       {/* A-3: the reader picks his own daily dhikr from the store's own categories.
           `flex: none` is not decoration. s.memAyahSelect was written for the memorizer's start
@@ -20254,7 +21149,7 @@ function IstanaAdhkarBrowse({ scrollMem, onBack, cats, list, query, setQuery, se
           </section>
             {/* ITEM 43-أ. The chain and the goal, on the masthead the ring already sits in.
                 The number is drawn the same way whether the chain stands or has lapsed. */}
-            <div style={s.eziaChainRow}>
+            <div style={EZ_WORLDS && EZ_ZAD ? {...s.eziaChainRow, display:'none'} : s.eziaChainRow}>
               <span style={s.eziaChainWord}>{A3_CHAIN_TITLE}</span>
               <span style={s.eziaChainNum}>{toArabicDigits(run)}</span>
               <span style={s.eziaChainWord}>{run > 0 ? A3_CHAIN_DAYS : A3_CHAIN_START}</span>
@@ -20328,6 +21223,9 @@ function A3GPanelBody(v, d, len) {
 }
 
 function IstanaAdhkarReader(v) {
+  // ORDER WORLDS (addendum 2, frames 12-13): the same view object in the new look; its closing block keeps item 99's
+  // ruling (the verse and its reference, and nothing third), in the adhkar reader of the worlds block
+  if (EZ_WORLDS && v.groups) return <EzwAdhkarReader v={v} />;
   const items = v.items;
   const d = v.d;
   const len = items ? items.length : 0;
@@ -20622,7 +21520,10 @@ function ArbaeenScreen({ onBack }) {
   // that cannot be opened, and it would look like a data fault rather than a test fault.
   const [db, setDb] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [selIdx, setSelIdx] = useState(null);
+  const [selIdx, setSelIdx] = useState(()=>ezZadDoorValue('arbaeen','sharh')?0:null);
+  // SIMPLE1 Z: opened straight into a reader by a text page's commentary step (T08's listen), the reader is the page that
+  // was opened: its back, the phone's or its own arrow, returns to the text page, not to the list of the forty, never shown
+  const [direct] = useState(()=>selIdx === 0);   // the first state: only that door opens on a hadith
   // ITEM 89 (2026-10-13). THE EXPLANATION, HELD SEPARATELY AND NEVER BLOCKING. null is "not
   // yet" and sharhFailed is "did not arrive"; neither touches `failed`, so the list and the
   // hadith's text are drawn whatever happens to that file.
@@ -20662,7 +21563,7 @@ function ArbaeenScreen({ onBack }) {
   // took when it opened and then runs the closer through the registry -- the same closer, reached
   // by the same route the device button uses. The layer is armed only when a reader is actually
   // drawn, so the fall back to the browse above cannot leave a back entry standing over it.
-  useEzikBackLayer(open && !!cur, () => setSelIdx(null));
+  useEzikBackLayer(open && !!cur && !direct, () => setSelIdx(null));
   // THE ONE WRITER of the remembered place, and it is on the MOVE rather than on the open. A
   // reader who opened the third and walked to the ninth is returned to the ninth, because that
   // is the entry they were reading; returning them to the third would be returning them to a
@@ -20670,8 +21571,11 @@ function ArbaeenScreen({ onBack }) {
   const goTo = (i) => {
     const h = list[i];
     if (h) placeRef.current = h.n;
+    if (EZ_WORLDS && h) ezwPathMark('a:' + h.n, h.title, 'arbaeen');
     setSelIdx(i);
   };
+  // ORDER WORLDS (addendum 2, frame 29): the same entry and moves in the new look, the sharh audio with frame 23's cleaner
+  if (EZ_WORLDS && open && cur) return <EzwArbaeenReader doc={db} h={cur} i={selIdx} total={list.length} withSharh={wantSharh} sharh={sharh} sharhFailed={sharhFailed} onPrev={() => goTo(Math.max(0, selIdx - 1))} onNext={() => goTo(Math.min(list.length - 1, selIdx + 1))} onBack={ezikGoBack} />;
   if (open && cur) {
     return (
       <IstanaArbaeenReader doc={db} h={cur} i={selIdx} total={list.length}
@@ -20998,6 +21902,7 @@ function AdhkarCategoryV2({ cat, startAt, onBack }) {
     // item, and anything that does not name one of this category's positions opens at the
     // first. No index outside the store's own list can be reached from here.
     const at = (list) => {
+      if(ezZadDoorValue('adhkar','group')===cat.id){const rec=readAdhkarProgress();return Math.max(0,list.findIndex((d,i)=>adhkarCountOf(rec,cat.id,i)<adhkarTarget(d)));}
       const n = parseInt(startAt, 10);
       if (!list.length) return 0;
       if (Number.isFinite(n) && n >= 1) return Math.min(n, list.length - 1);
@@ -22064,6 +22969,4314 @@ const EZIK_REVEAL_DIVISOR = 8;
 const EZIK_REVEAL_MIN_STEP = 2;
 const EZIK_REVEAL_MAX_STEP = 11;
 
+// ===== WORLDS START =====
+// ORDER WORLDS (2026-12-09) -- THE FIVE WORLDS. Right to left: «يومي» · «الطريق» · «عزك» (the chat, in the centre) ·
+// «الكنوز» · «المكتبة». ONE switch decides all of it: with EZ_WORLDS false nothing in this block is drawn, no attribute
+// is written, and the old bar, menu and home below run exactly as they did. The logo files (order 4.2) are the one
+// change that is not behind it. Every visible word is a dictionary key; every number is computed from the app's data;
+// no verse, hadith, dhikr or scholar's word is written here -- they are read from the files that already hold them.
+const EZ_WORLDS = true;
+// One local record contains appointment history and the reader's choices.
+const EZ_ZAD = true;
+// PATHFILL3 F: with the Zad on, the daily verse is a verse by its own data -- a row of kind 'ayah' with its reference,
+// surah and ayah, 29 of DAILY_VERSES' 30 (the owner accepted 29 on 11 Dec 2026) -- and the day's index runs over those
+// alone. Every place the Zad shows the daily verse reads it here: its row on the daily page, the verse page that row
+// opens, and the home's verse widget, so all show the same verse on the same day. No row is edited or relabelled; the
+// hadith row stays in DAILY_VERSES, and with the Zad off this returns getDailyVerse() itself, the thirty as before.
+const EZ_ZAD_VERSES = DAILY_VERSES.filter(v => v.kind === 'ayah' && !!v.ref && !!v.surah && !!v.ayah);
+function ezZadDailyVerse() {
+  if (!(EZ_WORLDS && EZ_ZAD)) return getDailyVerse();
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  return EZ_ZAD_VERSES[dayOfYear % EZ_ZAD_VERSES.length];
+}
+const EZW_ZAD_KEY = 'ezik_zad_v1';
+const EZW_ZAD = Object.freeze({
+  keepDays: 30,
+  prayers: ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'],
+  rows: {
+    fajr: ['tasbih', 'morning', 'dima'],
+    dhuhr: ['tasbih', 'majlis', 'sunnah'],
+    asr: ['tasbih', 'evening', 'question'],
+    maghrib: ['tasbih', 'name', 'ayah'],
+    isha: ['tasbih', 'wird', 'sleep', 'sahifa'],
+    friday: ['kahf', 'salawat', 'response'],
+  },
+  reminderOffsets: [10, 15, 20, 30],
+});
+function ezZadWindows(civil, times, nextFajr) {
+  const friday = new Date(Date.UTC(civil.y, civil.m - 1, civil.d)).getUTCDay() === 5;
+  const prayers = EZW_ZAD.prayers;
+  if (!prayers.every((p, i) => Number.isFinite(times[p]) && (!i || times[p] > times[prayers[i-1]]))
+      || !Number.isFinite(nextFajr) || nextFajr <= times.isha) return [];
+  return prayers.map((prayer, i) => {
+    const id = friday && prayer === 'dhuhr' ? 'friday' : prayer;
+    return { id, prayer, start: times[prayer], end: id === 'friday' ? times.maghrib : times[prayers[i+1]] || nextFajr,
+      next: id === 'friday' ? 'maghrib' : prayers[(i+1) % prayers.length], rows: EZW_ZAD.rows[id] };
+  });
+}
+function ezZadAt(now, loc = readQiblaLoc(), prefs = readPrayerPrefs()) {
+  if (!loc || loc.by === 'default') return null;
+  const place = prayerZoneOf(loc);
+  const today = prayerTodayParts(now, place);
+  const instants = (day) => {
+    const tz = prayerTzOn(day.y, day.m, day.d, place);
+    const minutes = prayerTimesFor(day.y, day.m, day.d, loc.lat, loc.lng, tz, prefs.method, prefs.asr, prefs.off) || {};
+    const at = {};
+    for (const p of EZW_ZAD.prayers) at[p] = Number.isFinite(minutes[p]) ? prayerInstant(day.y, day.m, day.d, minutes[p], place, tz) : NaN;
+    return at;
+  };
+  const ms = now.getTime(), currentTimes = instants(today);
+  if (!Number.isFinite(currentTimes.fajr)) return null;
+  const previous = ms < currentTimes.fajr;
+  const civil = previous ? prayerShiftDay(today, -1) : today;
+  const periods = ezZadWindows(civil, previous ? instants(civil) : currentTimes, previous ? currentTimes.fajr : instants(prayerShiftDay(civil, 1)).fajr);
+  const active = periods.filter(p => p.start <= ms && ms < p.end);
+  return active.length ? { civil, day: prayerDayIso(civil), periods, current: active[active.length-1], active } : null;
+}
+let ezZadCachedClock;
+function ezZadNow() {
+  const loc=readQiblaLoc();
+  if(!loc || loc.by==='default')return null;
+  const prefs=readPrayerPrefs(),now=new Date(),ms=now.getTime();
+  const key=JSON.stringify([loc,prefs,now.getTimezoneOffset()]);
+  if(ezZadCachedClock?.key===key && ezZadCachedClock.from<=ms && ms<ezZadCachedClock.to)return ezZadCachedClock.value;
+  const value=ezZadAt(now,loc,prefs);
+  if(value){const bounds=value.periods.flatMap(p=>[p.start,p.end]).filter(t=>t>ms);ezZadCachedClock={key,from:ms,to:Math.min(...bounds),value};}
+  return value;
+}
+function ezZadRead() {
+  try {
+    const value = JSON.parse(localStorage.getItem(EZW_ZAD_KEY));
+    if (value && typeof value === 'object' && !Array.isArray(value) && value.days && typeof value.days === 'object' && !Array.isArray(value.days)) {
+      for (const [key,d] of Object.entries(value.days)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !d || typeof d !== 'object' || Array.isArray(d)) {delete value.days[key];continue;}
+        for (const k of ['done','counts','rows']) if (!d[k] || typeof d[k]!=='object' || Array.isArray(d[k])) d[k]={};
+      }
+      return value;
+    }
+  } catch (e) {}
+  return { days: {} };
+}
+function ezZadOrdinal(day) { return Math.floor(Date.parse(day + 'T12:00:00Z') / 86400000); }
+function ezZadUpdate(day, edit) {
+  const record = ezZadRead();
+  const d = record.days[day] || { done: {}, counts: {}, rows: {} };
+  record.days[day] = d;
+  if (!record.firstDay) record.firstDay = day;
+  edit(d, record);
+  const newest = Object.keys(record.days).sort().pop();
+  for (const key of Object.keys(record.days)) if (ezZadOrdinal(newest) - ezZadOrdinal(key) >= EZW_ZAD.keepDays) delete record.days[key];
+  try { localStorage.setItem(EZW_ZAD_KEY, JSON.stringify(record)); } catch (e) { return false; }
+  window.dispatchEvent(new Event('ezik-zad-change'));
+  if (typeof ezikSchedBridge==='function' && ezikSchedBridge()) ez110SchedArmAfterDelete();
+  return true;
+}
+function ezZadMark(day, period, row, at = Date.now()) {
+  return ezZadUpdate(day, d => {
+    const done = d.done[period] || (d.done[period] = {});
+    if (!done[row]) done[row] = at;
+  });
+}
+function ezZadStar(rows, done) {
+  const count = rows.filter(id => !!(done && done[id])).length;
+  return count && count === rows.length ? 'full' : count ? 'half' : 'empty';
+}
+
+
+const ezZadT = (id, vars) => ezT('zad.' + id, vars);
+const ezZadPrayer = id => id === 'friday' ? ezZadT('friday') : ezT('widget.prayer.' + id);
+function ezZadPlural(kind, count) {
+  let form = 'other';
+  try { form = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(count); } catch (e) {}
+  return ezZadT(kind + '.' + form, { n: ezNum(count) });
+}
+function ezZadClock(at) {
+  return prayerClockUi(prayerTodayParts(new Date(at), prayerZoneOf(readQiblaLoc())).mins);
+}
+// PATHFILL2-E (extension item 4): THE FIVE TIMES ARE THE PRAYER SECTION'S OWN. The Zad day keeps its windows (after
+// midnight they are still yesterday's), but a time it prints is the value the prayer section prints for that prayer:
+// today's table in the place's own calendar (ezwPrayerNow computes it as the section does), and Fajr, once today's has
+// passed, as the section shows the next one (prayerInstantMinutes of prayerStatus's next). Same rounding: prayerClockUi.
+function ezZadSectionTimes(now = new Date()) {
+  const P = ezwPrayerNow(now), out = {};
+  if (!P || !P.times) return out;
+  let status = null;
+  try { status = prayerStatus(now, P.loc, readPrayerPrefs()); } catch (e) { status = null; }
+  for (const k of EZW_ZAD.prayers) out[k] = k === 'fajr' && status && status.next && status.next.key === 'fajr' ? prayerInstantMinutes(status.next.at, P.loc) : P.times[k];
+  return out;
+}
+function ezZadSectionClock(times, id) { return prayerClockUi(times[id === 'friday' ? 'dhuhr' : id]); }
+function ezZadNotify() { window.dispatchEvent(new Event('ezik-zad-change')); }
+let EZ_ZAD_VIEW = null;
+let EZ_ZAD_DOOR = null;
+// SIMPLE1 H: the fork, the short test, the years screen and the map are gone. A page that still names one (a history
+// entry kept from an older build, an old link) lands on its new place: the fork and the short test on the Path's three
+// cards, the years on the structured track (the year its level belongs to), the map and the shelf on the selective track.
+let ezZadAfterSkyBack = null;
+function ezZadNewPage(page) {
+  if (!page || typeof page.id !== 'string') return page;
+  if (page.id === 'roads' || page.id === 'placement') return null;
+  if (page.id === 'method' && !page.map) return { id: 'structured', ...(EZ_PATH_YEAR[page.level] ? { year: EZ_PATH_YEAR[page.level] } : {}) };
+  if (page.id === 'method' || page.id === 'elective') return { id: 'selective' };
+  return page;
+}
+// SIMPLE1 D: the night road is card 1's page, the first page of its stack. A page opened over it (a lamp's sheet, the
+// wallet, a section door's sheet) is pushed on it, with its own entry, so every back lands one page up and the road's
+// own back returns to the three cards.
+function ezZadShow(id, options = {}) {
+  const page = ezZadNewPage({ id, ...options });
+  if (!page) { ezZadToPath(); return; }
+  if (ezZadSkyTrack() && !EZ_ZAD_SKY_TRACKS.includes(page.id)) { const { id: to, ...rest } = page; ezZadPush(to, rest); return; }
+  EZ_ZAD_VIEW = page; ezZadNotify();
+}
+// the Path's three cards: every Path page closes and the Path world stands
+function ezZadToPath() { ezZadClose(); ezwSetWorld('path'); if (!document.querySelector('[data-ezw-world]')) ez110Go('home'); }
+function ezZadClose() { EZ_ZAD_VIEW = null; ezZadNotify(); }
+// PATHFILL4 C: THE PATH'S PAGES STACK. A page opened from another Path page (the map from the method page, a text page
+// from the map or the shelf, a text's reader, recordings or test from its text page) keeps the page it came from and
+// takes one history entry of its own, so its arrow and the browser's back both spend that entry through the same pop
+// and land one page up (ezZadUp, the layer's closer). The layer's first page still takes the host's entry.
+let EZ_ZAD_HELD = false;
+function ezZadPush(id, options = {}) {
+  const page = ezZadNewPage({ id, ...options });
+  if (!page) { ezZadToPath(); return; }
+  ({ id, ...options } = page);
+  const from = EZ_ZAD_VIEW;
+  if (from && !ezikHistPush({ layer: true, ...ezZadEntry(ezZadChain().concat({ id, ...options })) })) { ezZadShow(id, options); return; }
+  EZ_ZAD_VIEW = { id, ...options, back: from || undefined }; ezZadNotify();
+}
+function ezZadUp() {
+  const v = EZ_ZAD_VIEW;
+  EZ_ZAD_VIEW = (v && v.back) || null;
+  ezZadNotify();
+  if (!EZ_ZAD_VIEW && ezZadAfterSkyBack) {
+    const go = ezZadAfterSkyBack;
+    ezZadAfterSkyBack = null;
+    go();
+  }
+}
+function ezZadChain() { const out = []; for (let v = EZ_ZAD_VIEW; v; v = v.back) { const { back, ...page } = v; out.unshift(page); } return out; }
+// A chain put back onto the entries it already owns (EZ_ZAD_HELD): the host takes no new entry for it.
+function ezZadChainPut(chain, held) {
+  chain = chain.map(ezZadNewPage).filter(Boolean);
+  let v = null;
+  for (const page of chain) v = { ...page, back: v || undefined };
+  EZ_ZAD_HELD = !!held && !EZ_ZAD_VIEW && !!v; EZ_ZAD_VIEW = v; ezZadNotify();
+}
+// The text page's Read and written commentary leave for library.html. The chain and the app's count of entries are
+// written into the entry the reader leaves from, and the boot that comes BACK onto that entry puts the chain back on it.
+// A reload, a new tab or any other way in finds nothing and lands as before.
+// PATHFILL5 A: EVERY PATH ENTRY CARRIES ITS OWN PAGE, written when the entry is pushed (ezZadPush, and the layer's first
+// entry in useEzZadBackLayer), and kept there. The Read tap itself makes no history call: its replaceState stood between
+// the tap and the navigation, and Chrome's back button may then skip the text page's entry as one added without a
+// gesture, landing on the map's entry, which carried nothing (DESIGN-CHECK-3 flaws 1 and 2; history.back() never skips).
+function ezZadEntry(chain) {
+  if (!chain.length) return {};
+  try { return { ezZadChain: JSON.parse(JSON.stringify({ chain, depth: histDepthRef.current + 1 })) }; } catch (e) { return {}; }
+}
+function ezZadTakeChain() {
+  let rec = null;
+  try {
+    rec = window.history.state && window.history.state.ezZadChain;
+    if (!rec) return null;
+    const nav = window.performance && window.performance.getEntriesByType && window.performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type !== 'back_forward') return null;   // a reload of that entry lands as before
+  } catch (e) { return null; }
+  if (!(EZ_WORLDS && EZ_ZAD) || EZW_WORLD !== 'path' || ezikResumeScreen() !== 'home') return null;
+  return rec && Array.isArray(rec.chain) && rec.chain.length && rec.chain.every(p => p && typeof p.id === 'string') ? rec : null;
+}
+// An app section opened from a text page (the forty, its recorded commentary): the chain waits while the reader is in the
+// section, and the back that returns to the Path world puts it back on the entries it kept. Anywhere else drops it.
+let EZ_ZAD_PARKED = null;
+function ezZadParkHost(s) {
+  const p = EZ_ZAD_PARKED;
+  if (!p || s === p.route) return;
+  EZ_ZAD_PARKED = null;
+  if (s === 'home' && EZW_WORLD === 'path') ezZadChainPut(p.chain, true);
+}
+// SIMPLE1 Z: the night road is card 1's page (D). What opens on it (a lesson, the map, the sort) parks the road itself: the
+// way back lands on the road, as it did when the road was the Path world's own page (PATHFILL6's table), not on a lamp's sheet
+function ezZadParkChain(chain) {
+  if (chain.some(p => p.id === 'matn')) return chain;
+  const i = chain.findIndex(p => p.id === 'road');
+  return i < 0 ? chain : chain.slice(0, i + 1);
+}
+function ezZadNative(route, detail = {}) {
+  const chain = ezZadChain();
+  EZ_ZAD_PARKED = chain.some(p => p.id === 'matn' || p.id === 'road') && document.querySelector('[data-ezw-world]') ? { route, chain: ezZadParkChain(chain) } : null;
+  // the entry the text page stands on is the Path world's for the way back, so the return takes no new entry. An app layer
+  // (the lesson page) opens over the home screen and leaves it as it is: no history call between the tap and its entry,
+  // which would let Chrome's back button skip the entry left as one added without a gesture (SIMPLE1 Z)
+  if (EZ_ZAD_PARKED && !EZIK_RESUME_APP_LAYERS[route]) { try { window.history.replaceState({ ...window.history.state, screen: 'home' }, ''); } catch (e) {} }
+  EZ_ZAD_VIEW = null;
+  EZ_ZAD_DOOR = { route, origin:document.querySelector('[data-ezw-world]')?'home':'chat', ...detail };
+  if (EZ_ZAD_DOOR.origin === 'chat') ezZadBackArm(!!detail.group || ezZadLayerRoute(route));
+  else if (detail.group) ezZadBackArm(true, 'home'); // an adhkar group from the daily page: the group's back also leaves adhkar
+  ezZadNotify();
+  ez110Go(route);
+}
+function useZadRefresh() {
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const wake = () => refresh(n => n + 1);
+    for (const event of ['ezik-zad-change','ezik:path','storage','focus','pageshow']) window.addEventListener(event,wake);
+    document.addEventListener('visibilitychange',wake);
+    const timer = setInterval(wake, 15000);
+    return () => {
+      for (const event of ['ezik-zad-change','ezik:path','storage','focus','pageshow']) window.removeEventListener(event,wake);
+      document.removeEventListener('visibilitychange',wake); clearInterval(timer);
+    };
+  }, []);
+}
+const EZ_ZAD_CONTENT = {};
+const EZ_ZAD_INFLIGHT = {};
+// PATHFILL3 A: the kinds whose last load failed, so a page can offer a retry instead of a final state
+const EZ_ZAD_FAILED = {};
+function ezZadLoad(kind) {
+  if (EZ_ZAD_CONTENT[kind]) return Promise.resolve(EZ_ZAD_CONTENT[kind]);
+  if (EZ_ZAD_INFLIGHT[kind]) return EZ_ZAD_INFLIGHT[kind];
+  delete EZ_ZAD_FAILED[kind];
+  const loaders = {
+    lesson: async () => { const pack = await loadYahimmak(); return yahimmakPrepare(pack.data, pack.book); },
+    adhkar: async () => { const [db,split] = await Promise.all([loadAdhkar(),loadAdhkarSplit()]); return applyAdhkarSplit(db,split); },
+    names: async () => (await loadAsmaaNames()).filter(asmaaCardShowable),
+    dima: () => loadDimaPacks(),
+    sunan: async () => sunanPhases(await loadSunanDay()),
+    layout: () => loadLayout(),
+    quran: () => loadQuran(),
+    forty: () => loadArbaeen(),
+    sharh: () => loadArbaeenSharh(),
+    recordings: async()=>{const r=await fetch('/path-data/recordings.json');if(!r.ok)throw Error('Recordings');return r.json();},
+    exams: async()=>{const r=await fetch('/path-data/exams.json');if(!r.ok)throw Error('Exams');return r.json();},
+    mutun: async()=>{const r=await fetch('/path-mutun-fill-1.json');if(!r.ok)throw Error('Mutun');return r.json();},
+    dimaBook: async () => { const r=await fetch('/dima/dima-v1.json'); if (!r.ok) throw Error('Dima'); return r.json(); },
+  };
+  const job = Promise.resolve().then(loaders[kind]).then(value => {
+    EZ_ZAD_CONTENT[kind] = value || true; ezZadNotify(); return value;
+  }, error => { EZ_ZAD_FAILED[kind] = true; ezZadNotify(); throw error; }).finally(() => { delete EZ_ZAD_INFLIGHT[kind]; });
+  EZ_ZAD_INFLIGHT[kind] = job;
+  return job;
+}
+function useZadSources(kinds) {
+  const key = kinds.join(' ');
+  useEffect(() => {
+    const request = () => kinds.forEach(k => ezZadLoad(k).catch(() => {}));
+    request(); window.addEventListener('online',request);
+    return () => window.removeEventListener('online',request);
+  }, [key]);
+  return EZ_ZAD_CONTENT;
+}
+function ezZadClip(lesson) {
+  return lesson && ((lesson.audio || []).find(x=>x.kind==='faida') || (lesson.audio || []).find(x=>x.kind==='episode'));
+}
+// PATHFILL4 B: two entries of yahimmak.json are not a statement to judge true or false: l1-q1 is the lesson's heading,
+// l9-q2 a fragment that leans on l9-q1. They stay where they live; the daily question never asks them.
+// PATHFILL4 F: a station's name is an interface label: the dictionary names it in every language (zad.station.<id>,
+// Arabic = the lead's own title); a lesson's title is content: outside Arabic it takes the form the app already holds
+// for it (the Path's TRANSLATE4 section, am/en/fa/om), and with none it stays Arabic.
+const ezZadStation = st => ezZadT('station.' + st.id) || st.title;
+function useEzZadLessonTitle(ar) {
+  const lang = useEzLang(), [form, setForm] = useState(null);
+  useEffect(() => {
+    setForm(null);
+    if (!ar || !(TR4_SECTION_FILES[lang] || []).includes('yahimmak')) return undefined;
+    let gone = false;
+    fetch('/lang/content/' + lang + '/sections/yahimmak.json').then(r => r.ok ? r.json() : null).then(d => {
+      const hit = d && d.schema === 'ezik-tr4/1' && Array.isArray(d.items) ? d.items.find(x => x.kind === 'title' && x.ar === ar) : null;
+      if (!gone && hit && typeof hit.tr === 'string' && hit.tr) setForm({ ar, lang, tr: hit.tr });
+    }).catch(() => {});
+    return () => { gone = true; };
+  }, [ar, lang]);
+  return form && form.ar === ar && form.lang === lang ? form.tr : ar;
+}
+const EZ_ZAD_NOT_STATEMENTS = ['l1-q1', 'l9-q2'];
+// PATHFILL5 I: and no other place asks them: the short test, the challenge deck, the lesson page and the older daily
+// challenge take a lesson's statements alone (the data keeps every entry).
+function ezZadStatements(quiz) { return EZ_ZAD && Array.isArray(quiz) ? quiz.filter(q => q && !EZ_ZAD_NOT_STATEMENTS.includes(q.id)) : quiz; }
+// PATHFILL6 A: the Quran station is not a station of the simple road (the owner's note of 12 Dec). Every road screen
+// reads the lessons through this view: the stations without it and the lessons without its lessons, the same objects
+// in the same order. Outside the road nothing is removed: the lessons section, the daily question, the challenge, a
+// lesson's gift and yahimmak.json keep every lesson, and an approved lesson off the road stays stored and is counted
+// nowhere on the road. With the switch off: the data itself.
+const EZ_ZAD_OFF_ROAD = ['quran'];
+const EZ_ZAD_ROADS = new WeakMap();
+function ezZadRoad(P) {
+  if (!EZ_ZAD || !P || !Array.isArray(P.lessons)) return P;
+  if (!EZ_ZAD_ROADS.has(P)) EZ_ZAD_ROADS.set(P, { ...P, stations: (P.stations || []).filter(st => !EZ_ZAD_OFF_ROAD.includes(st.id)), lessons: P.lessons.filter(L => !EZ_ZAD_OFF_ROAD.includes(L.station)) });
+  return EZ_ZAD_ROADS.get(P);
+}
+// a lesson's number on the road: its place among the road's lessons, counted from one
+function ezZadRoadNo(P, n) { return (P?.lessons || []).findIndex(L => L.n === n) + 1; }
+function ezZadModel(z, period, data, record) {
+  const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
+  const lessons=data.lesson?.lessons || [], approved=yahimmakRead().done || [], road=data.road?.lessons || lessons;
+  const lesson = road.find(l=>l.n===day.lesson) || road.find(l=>!approved.includes(l.n));
+  const last = lessons.find(l=>l.n===(day.quizLesson || approved[approved.length-1]));
+  const asked = last?.quiz.filter(q=>!EZ_ZAD_NOT_STATEMENTS.includes(q.id));
+  const quiz = asked?.find(q=>q.id===day.quizId) || asked?.find(q=>!record.answers?.[q.id]);
+  const names=data.names || [], name=names[((ezZadOrdinal(z.day)-ezZadOrdinal(record.firstDay || z.day))%Math.max(1,names.length)+names.length)%Math.max(1,names.length)];
+  const wird=readDailyWird().mushaf, target=readWirdTarget() || (wird.mode ? 1 : null), layout=data.layout?.p || [];
+  const contains = (pg,n) => pg.l.some(l=>l.w?.some(w=>w.startsWith(n+':')));
+  const appointedPage = day.page || (wird.mode==='surah' ? layout.find(pg=>contains(pg,wird.surah))?.n : null) || readMushafLastPage()?.p || 1;
+  const kahf=period.id==='friday' ? layout.filter(pg=>contains(pg,18)) : [];
+  const db=data.adhkar, dj=dimaReadStore();
+  const dima=data.dima ? dimaResolveForDate(dj,dimaCivilDate())?.snapshot : null;
+  const dl=dimaLogFor(dj,dimaDateKey(dimaCivilDate()));
+  let phase, sunnah;
+  if(data.sunan?.length) {
+    const p=ezwPrayerNow(new Date(Math.max(period.start,Math.min(Date.now(),period.end-1))));
+    phase=data.sunan.find(x=>x.id===EZW_SUNAN_CLOCK[ezwSunnahPhase(p)][0]);
+    if(phase?.rows.length) sunnah=phase.rows[ezwDayNumber(new Date(period.start))%phase.rows.length];
+  }
+  const verse=ezZadDailyVerse(), audio=ezZadClip(lesson);
+  const details={
+    tasbih: [ezZadT('beadLine'),'count','beads'], morning:[ezZadT('hisn'),'begin','sun'],
+    evening:[ezZadT('hisn'),'begin','moon'],sleep:[ezZadT('hisn'),'begin','moon'],
+    dima:[dima?.lisan?.text,'read','drop'],majlis:[lesson?.title,audio?'listen':'read','headph'],
+    sunnah:[sunnah && [sunnah.title,sunnah.citation].filter(Boolean).join(' · '),'read','clock'],
+    question:[ezZadT('questionLine'),'answer','info'],name:[name && ezZadT('nameNo',{n:ezNum(name.n),total:ezNum(names.length)}),'read','sparkle'],
+    ayah:[[verse.surah,verse.ayah].join(' '),'reflect','book'],wird:[target?ezZadT('wirdPages',{n:ezNum(target),page:ezNum(appointedPage)}):ezZadT('setup'),'read','book'],
+    sahifa:['','fold','calendar'],kahf:[kahf.length?ezZadT('pages',{first:ezNum(kahf[0].n),last:ezNum(kahf[kahf.length-1].n)}):'','read','book'],
+    salawat:[ezZadT('unlimited'),'begin','beads'],response:[ezZadT('hour',{time:ezZadClock(period.end-3600000)}),'remind','clock'],
+  };
+  const groups={morning:'adhkar_sabah',evening:'adhkar_masaa',sleep:28};
+  const rows=period.rows.flatMap(requested=>{
+    let id=requested;
+    if(id==='question' && !quiz) id=lesson && !approved.includes(lesson.n)?'majlis':'';
+    if(!id || (id==='majlis' && !lesson) || (id==='dima' && !dima) || (id==='name' && !name) || (id==='sunnah' && !sunnah) || (id==='kahf' && !kahf.length)) return [];
+    const g=groups[id], items=g && db?.byCat[g];
+    if(g && !items?.length) return [];
+    const complete=!!done[id] || (items?.length && adhkarCatDone(readAdhkarProgress(),g,items)===items.length)
+      || (id==='dima' && dl.l && dl.q && dl.j) || (id==='majlis' && approved.includes(lesson.n))
+      || (id==='wird' && !!target && readWirdDay().pages.includes(appointedPage))
+      || (id==='response' && Date.now()>=period.end-3600000) || (id==='sahifa' && day.folded);
+    const [sub,action,icon]=details[id];
+    return [{id,sub,action,icon,complete:!!complete,title:id==='name'?name.name:ezZadT(id)}];
+  });
+  return {z,period,data,day,record,rows,lesson,last,quiz,name,phase,appointedPage,target,kahf,audio,groups};
+}
+function useZadAppointment(id, all=false) {
+  useZadRefresh();
+  const z=ezZadNow();
+  const period=z && (z.periods.find(p=>p.id===id) || z.current);
+  const need=all?['lesson','adhkar','names','sunan','layout','dima']:period?['lesson','adhkar'].concat(({fajr:['dima'],dhuhr:['sunan'],maghrib:['names'],isha:['layout'],friday:['layout']})[period.id]||[]):[];
+  const data=useZadSources(need), record=ezZadRead();
+  const m=period?ezZadModel(z,period,{...data,road:ezZadRoad(data.lesson)},record):null;
+  useEffect(()=>{if(z && !record.firstDay)ezZadUpdate(z.day,()=>{});},[z?.day]);
+  const active=!!m && z.active.some(x=>x.id===period.id);
+  const ready=need.every(k=>!!data[k]);
+  const signature=m?.rows.map(r=>r.id+(r.complete?'+':'')).join(',') || '';
+  useEffect(()=>{
+    if(!m || !active || !ready) return;
+    const ids=m.rows.map(r=>r.id), newly=m.rows.filter(r=>r.complete && !m.day.done?.[period.id]?.[r.id]);
+    if(record.days[z.day] && !newly.length && m.day.rows?.[period.id]?.join(',')===ids.join(',')
+      && (!m.lesson || m.day.lesson || !['dhuhr','asr'].includes(period.id)) && (period.id!=='isha' || m.day.page)) return;
+    ezZadUpdate(z.day,d=>{
+      d.rows[period.id]=ids;
+      if(!d.lesson && m.lesson && ['dhuhr','asr'].includes(period.id)) d.lesson=m.lesson.n;
+      if(!d.page && period.id==='isha') d.page=m.appointedPage;
+      const log=d.done[period.id] || (d.done[period.id]={});
+      newly.forEach(r=>{log[r.id]=Date.now();});
+    });
+  },[z?.day,period?.id,signature,ready,active,m?.lesson?.n]);
+  return m;
+}
+function ezZadOpenRow(m,row) {
+  const {day}=m.z, period=m.period.id, id=row.id;
+  const detail={day,period,row:id};
+  if(['tasbih','salawat','majlis','question','sahifa','response'].includes(id)) {ezZadShow(id,detail);return;}
+  if(id==='kahf' && m.day.kahfVisited){ezZadMark(day,period,id);return;}
+  if(m.groups[id]) {EZW_ADHKAR_DOOR=m.groups[id];ezZadNative('adhkar',{...detail,group:m.groups[id]});return;}
+  const route={dima:'dima',name:'asmaa',sunnah:'sunan-day',ayah:'ayah-tafsir',wird:m.target?'mushaf':'wirdi',kahf:'mushaf'}[id];
+  if(route) ezZadNative(route,{...detail,n:m.name?.n,phase:m.phase?.id,page:id==='kahf'?m.kahf[0]?.n:m.appointedPage,surah:id==='kahf'?18:null});
+}
+function EzZadRows({m,preview=false}) {
+  return <div className="ez-zad-rows">{m.rows.map(row=><div key={row.id} className="ez-zad-row" data-zad-row={row.id} data-done={row.complete?'1':'0'}>
+    <span className="ez-zad-icon"><EzwIcon n={row.icon} size={19}/></span><div className="ez-zad-label"><strong>{row.title}</strong><small>{row.sub}</small></div>
+    {preview?null:row.complete?<span className="ez-zad-check" aria-label={ezZadT('complete')}>✓</span>:<button className="ez-zad-action" type="button" onClick={()=>ezZadOpenRow(m,row)}>{ezZadT(row.id==='kahf' && m.day.kahfVisited?'kahfDone':row.action)}</button>}
+    {row.id==='name' && m.name?<div className="ez-zad-meaning" dir="rtl"><p>{m.name.meaning}</p><small>{ezT('asmaa.credit',{book:m.name.source.book,author:m.name.source.author,pages:asmaaNum(m.name.source.pages)})}</small></div>:null}
+  </div>)}</div>;
+}
+function ezZadMessage(m) {
+  const {z,period,record}=m, previous=z.periods[z.periods.indexOf(period)-1];
+  const lines=[],minutes=Math.floor((Date.now()-period.start)/60000);
+  if(previous && previous.end<=Date.now() && !Object.keys(record.days[z.day]?.done?.[previous.id]||{}).length) lines.push(ezZadT('missedIntro',{prayer:ezZadPrayer(previous.id)}));
+  if(minutes>=0 && minutes<60)lines.push(ezZadT('entered',{prayer:ezZadPrayer(period.id),minutes:ezZadPlural('minutes',minutes)}));
+  if(period.id!=='dhuhr' || m.audio)lines.push(ezZadT('msg.'+period.id,{duration:ezNum(m.audio?.duration || '')}));
+  return lines.join(' ');
+}
+function EzZadLocation() {
+  return <div className="ez-zad-location"><p>{ezZadT('location')}</p><button type="button" className="ez-zad-action" onClick={()=>{ezwPrayerStartSet('settings');ez110Go('prayer');}}>{ezZadT('locate')}</button></div>;
+}
+function EzZadDone({m}) {
+  const quran=useEzwData(loadQuran), current=m.period, next=m.z.periods[m.z.periods.indexOf(current)+1], nextId=next?.id || 'fajr';
+  const pref=ezZadReminderPrefs(m.record)[nextId];
+  const actionsEnd=useRef(null);
+  useEffect(()=>{actionsEnd.current?.scrollIntoView({block:"nearest",inline:"nearest"});},[quran,current.id]);
+  return <section className="ez-zad-card ez-zad-done"><h2>✓ {ezZadT('doneTitle',{prayer:ezZadPrayer(current.id)})}</h2><small>{ezZadT('ratio',{n:ezNum(m.rows.length),total:ezNum(m.rows.length)})}</small>
+    {quran?<blockquote lang="ar" dir="rtl">{getVerseText(33,41)}<cite>{SURAH_NAMES[33]} {ezNum(41)}</cite></blockquote>:null}
+    <h3>{ezZadT('nextPrayer',{prayer:ezZadPrayer(nextId)})}</h3><p>{ezZadSectionClock(ezZadSectionTimes(),nextId)} · {EZW_ZAD.rows[nextId].map(k=>ezZadT(k)).join(' · ')}</p>
+    <EzikWirdAlerts zadView={{id:'enableNext',select:nextId,enabled:pref}}/>
+    <button ref={actionsEnd} type="button" className="ez-zad-link" onClick={()=>document.querySelector('.ezc-dock textarea')?.focus()}>{ezZadT('backChat')}</button></section>;
+}
+function EzZadHome({suggestions}) {
+  useEzLang(); const m=useZadAppointment(), folded=m?.day.folded, lessonTitle=useEzZadLessonTitle(m?.lesson?.title);
+  const done=!!m?.rows.length && m.rows.every(r=>r.complete);
+  return <div className="ez-zad-home" data-zad-home={m?.period.id||'location'}>
+    {!m?<EzZadLocation/>:<>
+      {(folded || !done) && <><div className="ez-zad-speaker"><EzwPearl size={26}/><b>{ezT('app.name')}</b><small>{ezZadT('now')}</small></div>
+      <div className="ez-zad-message">{folded?ezZadT('foldedHome'):ezZadMessage(m)}</div></>}
+      {!folded && (done?<EzZadDone m={m}/>:<section className="ez-zad-card"><header><h2>{ezZadT('title',{prayer:ezZadPrayer(m.period.id)})}</h2><span>{ezZadT('until',{prayer:ezZadPrayer(m.period.next)})}</span></header><EzZadRows m={m}/></section>)}
+    </>}
+    <div className="ez-zad-chips">{m?.target?<button onClick={()=>ezZadNative('mushaf',{page:m.appointedPage})}>{ezZadT('chipWird',{page:ezNum(m.appointedPage)})}</button>:null}
+      {m?.lesson?<button onClick={()=>ezZadShow('majlis',{n:m.lesson.n})}>{ezZadT('chipLesson',{title:lessonTitle})}</button>:null}
+      {m?.period.id==='fajr'?<button onClick={()=>ezZadShow('sahifa',{day:prayerDayIso(prayerShiftDay(m.z.civil,-1))})}>{ezZadT('yesterday')}</button>:null}
+      {(suggestions||[]).map(sg=><button key={sg.id} type="button" data-ezw-suggestion={sg.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{ezZadBackArm(false);if(sg.id==='mushaf')ezwNoteOpener('mushaf','chat');sg.go();}}>{sg.label}</button>)}</div>
+  </div>;
+}
+function EzZadHeader({thread}) {
+  const m=useZadAppointment(),z=m?.z,T=ezZadSectionTimes();
+  return <div className={'ez-zad-head'+(thread?' is-compact':'')}>
+    {z && <><button type="button" className="ez-zad-next" data-ezw-chip="prayer" onClick={()=>ezZadGo('prayer')}><EzwCountdown/></button>
+    {!thread && <div className="ez-zad-times">{z.periods.map(p=><button key={p.id} type="button" className={p.id===m.period.id?'is-current':''} onClick={()=>ezZadGo('prayer')}><i aria-hidden="true"/><b>{ezZadPrayer(p.id)}</b><bdi>{ezZadSectionClock(T,p.id)}</bdi></button>)}</div>}</>}
+    {thread && m && <button className="ez-zad-strip" type="button" onClick={()=>ezZadGo('home')}>{ezZadT('strip',{prayer:ezZadPrayer(m.period.id),done:ezNum(m.rows.filter(r=>r.complete).length),total:ezNum(m.rows.length)})}</button>}
+    <button type="button" className="ez-zad-dimadoor" data-ezw-chip="dima" onClick={()=>ezZadGo('dima')} aria-label={ezZadT('dima')}><DimaDropMark size={20}/><span>{ezZadT('dima')}</span></button>
+  </div>;
+}
+
+
+// SIMPLE1 A (the owner's decision of 12 Dec 2026): THE CHAT IS ONE TOP LINE, THE CONVERSATION AND ONE ZAD LINE ABOVE THE
+// FIELD. The top line keeps the side menu's button and adds the app's mark and the next prayer (it opens what the
+// prayer strip opened). The empty conversation is two greeting lines. The Zad line names the period's provision and how
+// many of its deeds remain before the next prayer (the Zad model's own rows) and opens that period on the Day page; it
+// leaves with the first message. Every element that left has a door elsewhere (the SIMPLE1 report's Part C table).
+function EzZadMark() {
+  return <span className="ez-zad-mark" role="img" aria-label={ezT('app.name')}><img src="/ezik-mark.png" alt="" width="34" height="37" className="ez-zad-mark-light"/><img src="/ezik-mark-white.png" alt="" width="34" height="37" className="ez-zad-mark-dark"/></span>;
+}
+function EzZadNextLink() {
+  useEzLang(); useZadRefresh(); useEzwTick(30000);
+  const P=ezwPrayerNow(new Date()), id=P.ok && ezZadNow() ? P.next : null; // the next prayer the old countdown named
+  if(!id || P.nextTime==null) return null;
+  const name=ezT('widget.prayer.'+id), time=prayerClockUi(P.nextTime);
+  return <button type="button" className="ez-zad-nextlink" data-zad-next={id} onClick={()=>ezZadGo('prayer')} aria-label={ezT('panel.next')+': '+name+' '+time}>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{name}</span><bdi>{time}</bdi></button>;
+}
+function EzZadGreet() {
+  useEzLang(); const ref=useRef(null),[room,setRoom]=useState(true);
+  // with the keyboard up the conversation may keep less than 140 px: the greeting is then not drawn (ADDENDUM-1 A)
+  useEffect(()=>{const box=ref.current?.closest('.ezc-scroll');if(!box || typeof ResizeObserver==='undefined')return undefined;
+    const ro=new ResizeObserver(()=>setRoom(box.clientHeight>=140));ro.observe(box);return ()=>ro.disconnect();},[]);
+  return <div ref={ref} className="ez-zad-greet" data-zad-greet="" hidden={!room}><h1>{ezT('home.salam')}</h1><p>{ezT('chat.greeting.sub')}</p></div>;
+}
+// the deeds still open before the next prayer, in the copy deck's own forms for one to five
+function ezZadLineCount(n, prayer) {
+  return ezT('chat.zadline.' + (n >= 1 && n <= 5 ? ['one', 'two', 'three', 'four', 'five'][n - 1] : 'many'), { n: ezNum(n), prayer });
+}
+// the Zad line's door: the Day page with that period's provision open and in view (EzZadDay reads it once)
+let EZ_ZAD_DAY_FOCUS = '';
+function ezZadOpenDay(period) { EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
+const EZ_S1_FWD = <svg className="ez-s1-fwd" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 6l-6 6 6 6"/></svg>;
+function ezZadLineWords(m) {
+  const left=m.rows.filter(r=>!r.complete).length;
+  return {left,title:ezT('chat.zadline.title',{period:ezZadPrayer(m.period.id)}),rest:left?ezZadLineCount(left,ezZadPrayer(m.period.next)):ezT('ez110.order.done')};
+}
+// Reserve the full pill in the rail, including when the reader is at rest.
+function ezZadFitPill(end) {
+  const rail = end.parentElement;
+  if (!rail.clientWidth || typeof getComputedStyle !== 'function') return;
+  const menu = rail.querySelector('[data-ezik-topbar=menu]');
+  const mark = rail.querySelector('.ez-zad-mark');
+  if (!menu || !mark) return;
+  const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
+  const room = rail.clientWidth - menu.offsetWidth - mark.offsetWidth - 2 * gap;
+  delete end.dataset.zadPillFit;
+  if (end.getBoundingClientRect().width <= room + 0.5) return;
+  end.dataset.zadPillFit = 'clock';
+  if (end.getBoundingClientRect().width <= room + 0.5) return;
+  end.dataset.zadPillFit = 'small';
+  if (end.getBoundingClientRect().width <= room + 0.5) return;
+  end.style.setProperty('--ez-zad-pill-room', room + 'px');
+  end.dataset.zadPillFit = 'compact';
+}
+function EzZadTop({circle}) {
+  const ref = useRef(null);
+  React.useLayoutEffect(() => {
+    const end = ref.current;
+    const fit = () => { if (end.isConnected) ezZadFitPill(end); };
+    fit();
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    resize?.observe(end.parentElement);
+    if (!resize) window.addEventListener('resize', fit);
+    const content = typeof MutationObserver === 'function' ? new MutationObserver(fit) : null;
+    content?.observe(end, { childList:true, characterData:true, subtree:true });
+    document.fonts?.ready.then(fit);
+    return () => {
+      if (resize) resize.disconnect(); else window.removeEventListener('resize', fit);
+      content?.disconnect();
+    };
+  }, []);
+  return <span ref={ref} className="ez-zad-topend"><EzZadRing on={circle}/><EzZadNextLink /></span>;
+}
+function EzZadRing({on}) {
+  useEzLang(); const m=useZadAppointment();
+  const word = <span className="ez-zad-ring-word" aria-hidden="true">{ezT('chat.zadring.word')}</span>;
+  if(!m || !m.rows.length) return <span className="ez-zad-ring" aria-hidden="true"><span className="ez-zad-ring-face"/>{word}</span>;
+  const w=ezZadLineWords(m), total=m.rows.length, done=total-w.left, C=2*Math.PI*13;
+  return <button type="button" className={'ez-zad-ring'+(on?' is-on':'')} data-zad-ring={m.period.id} data-zad-left={w.left}
+    aria-label={w.title+ezT('yahimmak.sep')+w.rest} aria-hidden={on?undefined:'true'} tabIndex={on?undefined:-1} onMouseDown={e=>e.preventDefault()} onClick={()=>ezZadOpenDay(m.period.id)}>
+    <span className="ez-zad-ring-face" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 32 32"><circle className="ez-zad-ring-bg" cx="16" cy="16" r="13"/>
+        {done?<circle className="ez-zad-ring-fill" cx="16" cy="16" r="13" strokeDasharray={(done===total?C+1:C*done/total).toFixed(1)+' '+(C+1).toFixed(1)} transform="rotate(-90 16 16)"/>:null}</svg>
+      {w.left?<b>{ezNum(w.left)}</b>:<svg className="ez-zad-ring-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>}
+    </span>{word}
+  </button>;
+}
+function EzZadLine() {
+  useEzLang(); const m=useZadAppointment();
+  if(!m || !m.rows.length) return null;
+  const w=ezZadLineWords(m), left=w.left;
+  return <button type="button" className="ez-zad-line" data-zad-line={m.period.id} data-zad-left={left} onClick={()=>ezZadOpenDay(m.period.id)}>
+    <span className="ez-zad-line-t"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/><circle cx="12" cy="12" r="4"/></svg>
+    <span><strong>{w.title}</strong>{ezT('yahimmak.sep')}{w.rest}</span></span>{EZ_S1_FWD}</button>;
+}
+
+
+function ezZadDoorValue(route,key) {
+  return EZ_WORLDS && EZ_ZAD && EZ_ZAD_DOOR?.route===route ? EZ_ZAD_DOOR[key] : null;
+}
+function ezZadVisit(screen) {
+  ezZadParkHost(screen); // SIMPLE1 Z: a layer (the lesson page, over the home screen) never changes the host screen; its close puts the park back
+  ezZadSection(screen);
+  const d=EZ_ZAD_DOOR;
+  if(!d) return;
+  if(screen===d.route || (screen==='wird' && d.route==='wirdi')) {
+    if(!d.entered && ['name','ayah','sunnah'].includes(d.row) && ezZadNow()?.day===d.day)ezZadMark(d.day,d.period,d.row);
+    d.entered=true;return;
+  }
+  if(!d.entered) return;
+  EZ_ZAD_DOOR=null;
+  if(!d.day || !d.row || !['chat','home'].includes(screen)) return;
+  const snap=ezZadNow();
+  if(!snap || snap.day!==d.day) return;
+  if(d.row==='kahf') ezZadUpdate(d.day,r=>{r.kahfVisited=true;});
+  if(d.origin==='chat' && screen==='home') ez110Go('chat');
+  else if(d.origin==='home')ezwSetWorld('day');
+}
+function ezZadApprove(L) {
+  const store=yahimmakRead(), done=Array.isArray(store.done)?store.done:[];
+  ezwPathMark('y:'+L.n,L.title,'yahimmak');
+  return yahimmakWrite({done:done.includes(L.n)?done:done.concat(L.n),last:L.n});
+}
+function ezZadReturn() { if (!ezikGoBack()) ezZadUp(); }
+function ezZadDetailsTitle(id) {return ezZadT(id);}
+function ezZadJoinedLines(parts, room, cs, eastern, keepLast) {
+  const lines=[];
+  for (const [i,part] of parts.entries()) {
+    const line=lines.at(-1), previous=line?.at(-1);
+    const adjacentDigit=eastern && (/\p{Nd}$/u.test(previous || '') || /^\p{Nd}/u.test(part));
+    const ownCount=eastern && keepLast && i===parts.length-1;
+    const proposed=line?.concat(part).join(' \u00b7 ');
+    if (line && !adjacentDigit && !ownCount && ezZadTextWidth(proposed,cs,parseFloat(cs.fontSize),true)<=room-.5) line.push(part);
+    else lines.push([part]);
+  }
+  return lines;
+}
+function EzZadJoined({text,keepLast=false}) {
+  const ref=useRef(null), [fit,setFit]=useState(null);
+  const parts=typeof text==='string'?text.split(/\s*\u00b7\s*/).map(s=>s.trim()).filter(Boolean):[];
+  const eastern=ezLangEntry(EZ_LANG)?.script==='arab' || /[\u0660-\u0669\u06f0-\u06f9]/.test(ezNum(1));
+  useEzZadFit(ref,parts.length>1?el=>{
+    const lines=ezZadJoinedLines(parts,el.clientWidth,getComputedStyle(el),eastern,keepLast);
+    const layout=JSON.stringify(lines);
+    setFit(last=>last?.text===text && last.layout===layout?last:{text,layout,lines});
+  }:null,text);
+  if(parts.length<2)return text;
+  const lines=fit?.text===text?fit.lines:parts.map(part=>[part]);
+  return <span className="ez-zad-joined" ref={ref} data-width-text={eastern && keepLast?undefined:parts.join(' \u00b7 ')}>
+    {lines.map((line,i)=><span className="ez-zad-joined-line" key={i}>{line.map((part,j)=><React.Fragment key={j}>
+      {j?' \u00b7 ':null}{keepLast && i===lines.length-1 && j===line.length-1?<span className="ez-zad-count-phrase">{part}</span>:part}
+    </React.Fragment>)}</span>)}
+  </span>;
+}
+function EzZadPage({id,title,subtitle,titleLang,children,dark=false,sheet=false,close=ezZadReturn,head=true}) {
+  const dialog=useRef(null);
+  useEffect(()=>{
+    const before=document.activeElement;
+    dialog.current?.focus({preventScroll:true});
+    const key=e=>{
+      if(e.key==='Escape'){e.preventDefault();close();return;}
+      if(e.key!=='Tab')return;
+      const items=[...dialog.current.querySelectorAll('button:not(:disabled),a[href],input,select,audio[controls]')].filter(x=>x.getClientRects().length);
+      if(!items.length)return;
+      if(e.shiftKey && (document.activeElement===items[0] || document.activeElement===dialog.current)){e.preventDefault();items[items.length-1].focus();}
+      else if(!e.shiftKey && document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus();}
+    };
+    document.addEventListener('keydown',key);
+    return ()=>{document.removeEventListener('keydown',key);if(before?.isConnected)before.focus({preventScroll:true});};
+  },[id]);
+  return ReactDOM.createPortal(<div className={'ez-zad-overlay'+(dark?' is-night':'')+(sheet?' is-sheet':'')} dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><section className="ez-zad-page" role="dialog" aria-modal="true" tabIndex={-1} aria-label={subtitle?title+' '+subtitle:title} ref={dialog} data-zad-screen={id}>
+    {head && <header className="ez-zad-pagehead"><button type="button" onClick={close} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>
+      {subtitle?<div className="ez-zad-pagehead-copy"><h1>{title}</h1><small><EzZadJoined text={subtitle}/></small></div>:<h1 lang={titleLang} dir={titleLang?'rtl':undefined}>{sheet?<EzZadJoined text={title}/>:title}</h1>}
+    </header>}{children}</section></div>,document.body);
+}
+function ezZadParts(raw) {
+  const m=String(raw||'').match(/^\(\((.*?)\u060c \u0648\u064e(.*?)\u060c \u0648\u064e(.*?) \(([^)]+)\) (.*?)\)\)\.$/u);
+  return m ? {phrases:m.slice(1,4),closing:m[5],limit:99} : {phrases:[raw],closing:'',limit:100};
+}
+function EzZadPearls({m,id}) {
+  const salawat=id==='salawat', db=m.data.adhkar, dhikr=db?.byId[salawat?98:69];
+  const parts=dhikr && ezZadParts(dhikr.text), day=m.z.day, period=m.period.id;
+  const key=period+'/'+id, val=Number(m.day.counts?.[key])||0;
+  const cap=salawat?Infinity:(parts?.limit||100), complete=val>=(salawat?10:cap);
+  const phrase=salawat?dhikr?.text?.match(/\(\((.*?)\)\)/u)?.[1]:parts?.phrases[Math.min(parts.phrases.length-1,Math.floor(val/33))];
+  const inc=delta=>ezZadUpdate(day,d=>{
+    const count=Math.max(0,Math.min(cap,(Number(d.counts[key])||0)+delta));
+    d.counts[key]=count;
+    const done=d.done[period] || (d.done[period]={});
+    if(count>=(salawat?10:cap))done[id]=done[id]||Date.now();else delete done[id];
+  });
+  const next=m.rows[m.rows.findIndex(x=>x.id===id)+1];
+  return <EzZadPage id={id} title={ezZadT(id)}><div className="ez-zad-counter">
+    {(!salawat && complete)?<><div className="ez-zad-gold" aria-hidden="true">✓</div><h2>{ezZadT('closing')}</h2><p lang="ar" dir="rtl">{parts?.closing || dhikr?.text}</p>
+    {next && <button type="button" className="ez-zad-action" onClick={()=>ezZadOpenRow(m,next)}>{ezZadT('next',{title:next.title})}</button>}<button type="button" onClick={ezZadReturn}>{ezZadT('backZad')}</button></>:<>
+    <h2 lang="ar" dir="rtl">{phrase || dhikr?.text}</h2><button className="ez-zad-bead" type="button" disabled={!dhikr} onClick={()=>inc(1)} aria-label={ezZadT('tap')} style={{'--turn':Math.min(1,val/(salawat?10:cap))*360+'deg'}}><span>{ezNum(salawat || parts?.limit===100?val:val%33)}</span></button><small>{ezZadT('tap')}</small>
+    {salawat && complete && <button type="button" onClick={ezZadReturn}>{ezZadT('backZad')}</button>}</>}
+  </div>{!salawat && parts?.phrases.length===3 && <div className="ez-zad-triples">{parts.phrases.map((p,i)=><div key={i}><b dir="rtl">{p}</b><small>{ezZadT('ratio',{n:ezNum(Math.max(0,Math.min(33,val-33*i))),total:ezNum(33)})}</small></div>)}</div>}
+    <footer className="ez-zad-foot"><small>{dhikr?.category} · {ezZadT('hisn')}</small><button type="button" disabled={!val} onClick={()=>inc(-1)}>{ezZadT('undo')}</button></footer></EzZadPage>;
+}
+// PATHFILL5 B: a play() the browser refuses (NotAllowedError: no usable activation; AbortError: a load or a pause
+// interrupted it) says nothing about the file: the button stays and the next press plays. Only a source the browser cannot
+// play at all is a load failure here; the element's own error event is the other (DESIGN-CHECK-3 flaw 3).
+// PATHFILL5 E: THE CREDIT LINE IN THE READER'S LANGUAGE. The data writes it in Arabic as "<label>: <name>". Outside Arabic
+// the label is the app's own word for the recorded commentary and the name stays as written, in Arabic (a scholar's name
+// is never translated); Arabic keeps the data's line as it is (DESIGN-CHECK-3 flaw 9).
+function ezZadCreditParts(credit) {
+  const text = credit && typeof credit.text === 'string' ? credit.text : '', at = text.indexOf(': ');
+  if (EZ_LANG === 'ar' || at < 1) return null;
+  return { label: ezZadT('audioStep'), name: text.slice(at + 2) };
+}
+function EzZadCreditLine({parts}) { return <>{parts.label} · <bdi lang="ar" dir="rtl">{parts.name}</bdi></>; }
+function ezZadPlayFailed(e) { return !!e && e.name === 'NotSupportedError'; }
+function EzZadAudio({clip,credit,onReady,onProgress,lesson,resume,recording}) {
+  const audio=useRef(null),[playing,setPlaying]=useState(false),[t,time]=useState(0),[failed,bad]=useState(false);
+  const [duration,setDuration]=useState(0);
+  const resumed=useRef(false),fromStart=useRef(false),seekWait=useRef(0),creditParts=ezZadCreditParts(credit);
+  useEffect(()=>()=>clearTimeout(seekWait.current),[]);
+  const saveTime=useRef(0),lastSave=useRef(0),heardMark=useRef(false);
+  useEffect(()=>()=>{ezwPathAudio(playing?-1:0);},[playing]);
+  useEffect(()=>()=>{if(lesson && saveTime.current>0)ezZadWriteProfile(r=>{r.audio={n:lesson.n,title:clip.title,src:clip.src,time:saveTime.current};});},[clip.src,lesson?.n]);
+  const canResume=resume?.src===clip.src && resume.time>0 && (!recording || resume.time<(duration || clip.duration)-1);
+  const remember=(value,heard=false)=>{
+    if(recording && Number.isFinite(value) && value>=0){
+      lastSave.current=Date.now();
+      const el=audio.current;
+      const completed=el?.ended || (Number.isFinite(el?.duration) && value>=el.duration-.25);
+      ezZadSaveRecording(recording.t,recording.n,completed?0:value,heard);
+    }
+  };
+  useEffect(()=>{
+    if(!recording)return;
+    const element=audio.current;
+    const save=()=>{if(element && element.readyState>=1 && !element.error)remember(element.currentTime);};
+    window.addEventListener('pagehide',save);
+    return ()=>{window.removeEventListener('pagehide',save);save();};
+  },[recording?.t,recording?.n]);
+  const progress=e=>{
+    const el=e.currentTarget;time(el.currentTime);saveTime.current=el.currentTime;
+    const length=el.duration;
+    if(!(length>0) || !Number.isFinite(length))return;
+    let heard=0;for(let i=0;i<el.played.length;i++)heard+=el.played.end(i)-el.played.start(i);
+    const fraction=Math.min(1,heard/length);
+    onProgress?.(fraction);
+    if(clip.kind==='episode' && fraction>=.9)onReady?.();
+    if(recording){
+      if(!heardMark.current && fraction>=.9){heardMark.current=true;remember(el.currentTime,true);}
+      else if(!el.paused && Date.now()-lastSave.current>=5000)remember(el.currentTime);
+    }
+  };
+  const play=()=>audio.current?.play().catch(e=>{if(ezZadPlayFailed(e))bad(true);});
+  // the stored position could not be reached (the load failed, or the seek found no data for 8 s): once more, from the start
+  const fromTheStart=el=>{
+    clearTimeout(seekWait.current);fromStart.current=true;resumed.current=false;time(0);
+    try{el.load();el.play().catch(err=>{if(ezZadPlayFailed(err))bad(true);});}catch(err){bad(true);}
+  };
+  const failedLoad=e=>{if(resumed.current && !fromStart.current)fromTheStart(e.currentTarget);else bad(true);};
+  return <div className="ez-zad-audio"><div><button type="button" data-zad-audio-resume={recording && canResume?'':undefined}
+    aria-label={ezT(playing?'mem86.pause':recording && canResume?'yahimmak.resume':'yahimmak.audio.play')+' · '+clip.title}
+    disabled={failed} onClick={()=>{if(playing)audio.current.pause();else play();}}><EzwIcon n={playing?'pause':'play'} size={22}/>
+    {recording && !playing && canResume && <span>{ezT('yahimmak.resume')}</span>}</button>
+    <span><strong dir="auto">{clip.title}</strong><small dir="auto">{creditParts?<EzZadCreditLine parts={creditParts}/>:credit?.text}</small></span></div>
+    <audio ref={audio} autoPlay={!!recording?.auto} onLoadedMetadata={e=>{
+      const el=e.currentTarget;
+      if(Number.isFinite(el.duration))setDuration(el.duration);
+      if(!fromStart.current && canResume && (!recording || resume.time<el.duration-1)){
+        el.currentTime=Math.min(el.duration,resume.time);resumed.current=true;
+        clearTimeout(seekWait.current);seekWait.current=setTimeout(()=>{if(resumed.current && el.seeking)fromTheStart(el);},8000);
+      }
+    }} src={ezikFatwaPublicUrl(clip.src)} preload="none" onPlaying={()=>{if(!playing)ezwPathAudio(1);setPlaying(true);}}
+      onPause={e=>{setPlaying(false);if(recording && e.currentTarget.readyState>=1)remember(e.currentTarget.currentTime);}}
+      onSeeked={e=>{if(resumed.current){resumed.current=false;clearTimeout(seekWait.current);}if(recording)remember(e.currentTarget.currentTime);}}
+      onTimeUpdate={progress} onError={failedLoad} onEnded={e=>{progress(e);setPlaying(false);if(clip.kind!=='episode')onReady?.();}}/>
+    {recording?<input type="range" aria-label={ezT('arbaeen.audioAria')} min="0" max={duration || clip.duration} step="1"
+      disabled={!duration} value={t || (!duration && canResume && resume.time) || 0} onChange={e=>{audio.current.currentTime=Number(e.target.value);time(Number(e.target.value));}}/>
+      :<progress value={t} max={audio.current?.duration||1}/>}
+    <bdi>{ezwClock(t || (recording && !duration && canResume && resume.time) || 0)} / {recording?ezwClock(duration||clip.duration):ezNum(clip.duration)}</bdi>
+    {recording && failed && <p role="alert">{ezT('lessons.browseError')}</p>}
+    {failed && ezikFatwaPublicUrl(clip.page_url)?<a href={ezikFatwaPublicUrl(clip.page_url)} target="_blank" rel="noopener noreferrer">{ezT('yahimmak.audio.page')}</a>:null}</div>;
+}
+function EzZadLesson({P,L,m,view}) {
+  const [long,setLong]=useState(()=>!!view.audio && L.audio?.some(c=>c.kind==='episode' && c.src===view.audio.src)),[ready,allow]=useState(false);
+  const clip=long?(L.audio||[]).find(a=>a.kind==='episode'):ezZadClip(L);
+  const station=P.stations.find(x=>x.id===L.station), index=P.lessons.indexOf(L), next=P.lessons[index+1], approved=(yahimmakRead().done||[]).includes(L.n);
+  const c=L.cards[0], Card=c && YH_CARD[c.type];
+  const full=()=>ezZadNative('yahimmak',{n:L.n});
+  const go={lesson:n=>ezZadNative('yahimmak',{n}),view:v=>ezZadNative('yahimmak',{n:L.n,view:v}),surah:n=>ezZadNative('mushaf',{surah:n})};
+  const approve=()=>{
+    if(!ready)return;
+    ezZadApprove(L);
+    if(m && m.lesson?.n===L.n && (m.period.id==='dhuhr'||m.period.id==='asr')) ezZadMark(m.z.day,m.period.id,'majlis');
+    if(view.road){ezZadReturn();window.dispatchEvent(new CustomEvent('ezik-zad-lit',{detail:L.n}));}else ezZadNotify();
+  };
+  return <EzZadPage id="majlis" sheet={view.road} title={ezZadT('majlis')}><small>{ezZadT('lessonNo',{n:ezNum(index+1),total:ezNum(P.lessons.length)})}</small>
+    <div className="ez-zad-card ez-zad-station"><b>{station && ezZadStation(station)}</b><span>{station?.lessons.map(n=><bdi key={n} className={n===L.n?'selected':''}>{ezNum(ezZadRoadNo(P,n))}</bdi>)}</span></div>
+    {clip && <EzZadAudio key={clip.src} clip={clip} credit={P.credit} lesson={L} resume={view.audio} onReady={()=>allow(true)}/>}
+    {clip && L.audio.some(x=>x.kind==='episode') && L.audio.some(x=>x.kind==='faida') && <button type="button" onClick={()=>{setLong(!long);allow(false);}}>{long?ezT('yahimmak.audio.faida'):ezZadT('episode',{duration:ezNum(L.audio.find(x=>x.kind==='episode').duration)})}</button>}
+    <h2>{L.title}</h2>{L.summary?.text && <p dir="rtl">{L.summary.text}</p>}<small dir="rtl">{[P.book.title,P.book.author].filter(Boolean).join(' · ')}</small>
+    {/* PATHFILL6 B: the card's colours are a3 tokens; .ezhome is their scope (as on the lessons section's page) */}
+    {Card && <div className="ez-zad-card ezhome"><h3>{c.title}</h3><Card key={c.id} c={c} go={go}/></div>}
+    <button type="button" className="ez-zad-action" disabled={approved || !ready} onClick={approve}>{ezZadT(approved?'approved':'approve')}</button>
+    <button type="button" onClick={full}>{ezZadT('fullLesson')}</button>
+    {approved && clip && <button type="button" onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('gift')}</button>}
+    {next && <footer><b>{ezZadT('next',{title:next.title})}</b><small>{ezZadT('tomorrow')}</small></footer>}
+    <button type="button" onClick={()=>{ezZadClose();ez110Go('home');setTimeout(()=>{ezwSetWorld('path');ezZadShow('road');},0);}}>{ezZadT('continueRoad')}</button></EzZadPage>;
+}
+function EzZadQuestion({m}) {
+  const {last:L,quiz:q,data,day}=m;
+  if(!q || !L)return null;
+  const answered=day.quizId===q.id && typeof day.choice==='boolean', correct=day.choice===q.answer;
+  const ts=ezwPathRead().done['y:'+L.n],same=m.z.periods[0].start<=ts && ts<m.z.periods[4].end;
+  const next=data.lesson.lessons[data.lesson.lessons.indexOf(L)+1];
+  const answer=value=>ezZadUpdate(m.z.day,(d,record)=>{
+    if(typeof d.choice==='boolean')return;
+    d.quizId=q.id;d.quizLesson=L.n;d.choice=value;
+    (record.answers || (record.answers={}))[q.id]=true;
+    (d.done.asr || (d.done.asr={})).question=Date.now();
+  });
+  return <EzZadPage id="question" title={ezZadT('question')}><div className="ez-zad-card"><small>{ezT('app.name')}</small><p>{ezZadT(same?'askToday':'askLast')}</p><h2 dir="rtl">{q.q}</h2></div>
+    {!answered?<div className="ez-zad-options">{[true,false].map(x=><button type="button" key={String(x)} onClick={()=>answer(x)}>{ezZadT(String(x))}</button>)}</div>:<div className="ez-zad-card"><h2>{ezZadT(correct?'right':'wrong')}</h2><p dir="rtl">{correct?q.fb_ok:q.fb_no}</p><h3>{ezZadT('witness')}</h3>
+    {q.witness.map((w,i)=><blockquote key={i} dir="rtl">{w.text} <small>{ezT('yahimmak.page',{n:ezNum(w.page)})}</small></blockquote>)}<small dir="rtl">{data.lesson.book.title} · {data.lesson.book.author}</small>
+    {next && <p>{ezZadT('tomorrowLesson',{title:next.title})}</p>}
+    <button type="button" className="ez-zad-action" onClick={()=>{ezZadClose();ez110Go('chat');window.dispatchEvent(new CustomEvent('ezik-zad-draft',{detail:ezZadT('draft',{title:L.title})}));}}>{ezZadT('askMore')}</button>
+    <button type="button" onClick={()=>data.road?.lessons.includes(L)===false?ezZadNative('yahimmak',{n:L.n}):ezZadShow('majlis',{n:L.n})}>{ezZadT('openLesson')}</button></div>}<small>{ezZadT('oneQuestion')}</small></EzZadPage>;
+}
+function EzZadDetail({view}) {
+  const m=useZadAppointment(view.period),data=useZadSources(view.id==='matnExam'?['mutun','exams']:view.id==='recordedMatn'?['mutun','recordings']:['pathScience','matn','localMatn','matnExam','recordedMatn'].includes(view.id)?['mutun']:['gift','friend','majlis','wallet','pathSections','challenge'].includes(view.id)?['lesson']:[]);
+  if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
+  if(view.id==='pathScience')return <EzZadSkyScienceSheet doc={data.mutun} view={view}/>;
+  if(view.id==='recordedMatn' && data.mutun){
+    const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
+    const series=data.recordings?.series?.[view.key];
+    if(item && series?.lessons.length)return <EzZadRecordings key={item.t} item={item} series={series}/>;
+  }
+  if(view.id==='matnExam' && data.mutun){
+    const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
+    const set=data.exams?.sets?.[view.key];
+    if(item && set)return <EzZadMatnExam key={item.t} item={item} set={set}/>;
+  }
+  if(view.id==='localMatn' && data.mutun){
+    const item=data.mutun.sciences.flatMap(sc=>sc.texts).find(text=>text.t===view.key);
+    const book=item && data.mutun.books[item.matn_book_id];
+    if(book?.asset)return <EzZadLocalMatn key={item.t} item={item} book={book}/>;
+  }
+  if(view.id==='matn' && data.mutun)return <EzZadMatn doc={data.mutun} view={view}/>;
+  if((view.id==='gift'||view.id==='friend') && data.lesson)return <EzZadGift key={view.id+view.n} view={view} P={data.lesson}/>;
+  if(view.id==='guestRoad')return <EzZadPage id="guestRoad" title={ezT('ezw.w.path')} dark><EzZadRoad v={{}}/></EzZadPage>;
+  if(view.id==='challenge' && data.lesson)return <EzZadChallenge P={data.lesson}/>;
+  if(view.id==='wakt')return <EzwWaktSheet onClose={ezZadReturn}/>;
+  if(view.id==='pathSections')return <EzZadPathDoors view={view} P={data.lesson}/>;
+  if(view.id==='wallet' && data.lesson)return <EzZadCertificate P={ezZadRoad(data.lesson)} name={view.name}/>;
+  if(view.id==='sahifa')return <EzZadSahifa view={view}/>;
+  if(view.id==='majlis'){
+    const P=ezZadRoad(data.lesson), L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;
+    if(P && L)return <EzZadLesson key={L.n} P={P} L={L} m={m} view={view}/>;
+  }
+  if(m && ['tasbih','salawat'].includes(view.id))return <EzZadPearls m={m} id={view.id}/>;
+  if(m && view.id==='question')return <EzZadQuestion m={m}/>;
+  if(['localMatn','recordedMatn','matnExam'].includes(view.id)){
+    const label=view.id==='localMatn'?'matn':view.id==='recordedMatn'?'audioStep':'exam';
+    return <EzZadPage id={view.id} title={ezZadT(label)}><p role="status">{ezT('common.loading')}</p></EzZadPage>;
+  }
+  return <EzZadPage id={view.id} title={ezZadDetailsTitle(view.id)}/>;
+}
+// The Zad layer's registration: useEzikBackLayer's contract (one entry taken on the closed->open edge, one closer that
+// peels one level), except that a chain put back onto the entries it kept (EZ_ZAD_HELD) takes none.
+function useEzZadBackLayer(open) {
+  useEffect(() => {
+    if (!open) return undefined;
+    if (EZ_ZAD_HELD) EZ_ZAD_HELD = false; else ezikHistPush({ layer: true, ...ezZadEntry(ezZadChain()) });
+    const entry = () => { ezZadUp(); return true; };
+    ezikBackLayers.push(entry);
+    return () => { const i = ezikBackLayers.indexOf(entry); if (i !== -1) ezikBackLayers.splice(i, 1); };
+  }, [open]);
+}
+function EzZadHost() {
+  useEzLang(); useZadRefresh(); useEffect(ezZadGiftFromUrl,[]);
+  const view=EZ_ZAD_VIEW;
+  useEzZadBackLayer(!!view);
+  const track=ezZadSkyTrack(), world=useEzwWorld();
+  React.useLayoutEffect(()=>{
+    if(!track || world==='path')return;
+    ezwSetWorld('path');
+    if(!document.querySelector('[data-ezw-world]'))ez110Go('home');
+  },[!!track,world]);
+  return view && !EZ_ZAD_SKY_TRACKS.includes(view.id)?<EzZadDetail view={view}/>:null;
+}
+
+
+function ezZadWeekday(civil) {
+  return new Intl.DateTimeFormat((ezLangEntry(EZ_LANG)||{}).locale || EZ_LANG,{weekday:'long',timeZone:'UTC'}).format(Date.UTC(civil.y,civil.m-1,civil.d));
+}
+function ezZadDate(civil) {
+  return [ezZadWeekday(civil),prayerDigits(hijriLabel(hijriForCivilDay(civil.y,civil.m,civil.d,readHijriOffset())))].filter(Boolean).join(' · ');
+}
+function ezZadHistoryDay(key,record) {
+  const day=record.days[key] || {};
+  const civil=new Date(key+'T12:00:00Z'),fri=civil.getUTCDay()===5;
+  return EZW_ZAD.prayers.map(p=>{
+    const id=p==='dhuhr'&&fri?'friday':p,done=day.done?.[id]||{}, rows=day.rows?.[id]||EZW_ZAD.rows[id];
+    return {id,rows,done,star:ezZadStar(rows,done)};
+  });
+}
+function EzZadStar({type}) {
+  return <span className={'ez-zad-star is-'+type} aria-hidden="true">{type==='empty'?'☆':'★'}</span>;
+}
+function EzZadSahifa({view}) {
+  useZadRefresh();
+  const z=ezZadNow(), record=ezZadRead(), key=view.day || z?.day;
+  const source=useZadSources(['dimaBook']).dimaBook;
+  if(!key)return <EzZadPage id="sahifa" title={ezZadT('sahifa')}><EzZadLocation/></EzZadPage>;
+  const day=record.days[key]||{}, date=new Date(key+'T12:00:00Z');
+  const civil={y:date.getUTCFullYear(),m:date.getUTCMonth()+1,d:date.getUTCDate()};
+  const rows=ezZadHistoryDay(key,record), full=rows.filter(x=>x.star==='full').length;
+  const fold=()=>ezZadUpdate(key,d=>{d.folded=Date.now();(d.done.isha||(d.done.isha={})).sahifa=Date.now();});
+  return <EzZadPage id="sahifa" dark title={ezZadT('sahifa')}><small>{ezZadDate(civil)}</small>
+    <div className="ez-zad-stars">{rows.map(p=><div key={p.id}><EzZadStar type={p.star}/><b>{ezZadPrayer(p.id)}</b></div>)}</div>
+    <h2 className="ez-zad-centered">{ezZadPlural('stars',full)}</h2><small className="ez-zad-centered">{ezZadT('private')}</small>
+    <section className="ez-zad-nightlist">{rows.map(p=><div key={p.id}><b>{ezZadPrayer(p.id)}</b><span>{p.rows.filter(id=>p.done[id]).map(id=>ezZadT(id)).join(' · ') || ezZadT('missed')}</span><EzZadStar type={p.star}/></div>)}</section>
+    {source?.closing && <blockquote className="ez-zad-hadith" dir="rtl" lang="ar">{source.closing.text}<cite>{source.closing.src}</cite></blockquote>}
+    <h3>{ezZadT('seven')}</h3><div className="ez-zad-week">{Array.from({length:7},(_,i)=>{
+      const d=prayerShiftDay(civil,i-6),k=prayerDayIso(d),history=ezZadHistoryDay(k,record);
+      return <div key={k}><span>{history.map(p=><i key={p.id} className={'is-'+p.star}/>)}</span><small>{ezZadWeekday(d)}</small></div>;
+    })}</div>
+    {day.folded?<div className="ez-zad-folded" data-zad-folded=""><b>{ezZadT('folded')}</b><p>{ezZadT('nextDay')}</p></div>:<button type="button" className="ez-zad-fold" onClick={fold}>{ezZadT('fold')}</button>}</EzZadPage>;
+}
+// PATHFILL2-E (extension item 1, the reader without a chat): the second greeting carried the daily page's menu button.
+// A reader who declined the AI notice has no chat, so the daily page is their home (the back resolver's own rule: home is
+// the root for them) and without that button the menu was out of reach. For that reader alone the daily page's sky
+// carries the menu control, with no greeting and no second Dima card.
+function ezZadDayMenu() { try { return aiConsentStatus() === EZ_AI_CONSENT_DECLINED; } catch (e) { return false; } }
+// SIMPLE1 ADD3 1 and 3: a placeholder that must stay on one line, or a name that may break only at a space or a hyphen,
+// steps down from its own size (never under 11 px) until it fits the room it has, measured in the face it is drawn in.
+// Nothing else about it changes. ezZadFitSize returns the size to draw, or 0 when it fits as it is.
+function ezZadTextWidth(text, cs, size, whole) {
+  let c = ezZadTextWidth.c;
+  if (c === undefined) { const cv = document.createElement('canvas'); c = ezZadTextWidth.c = (cv && cv.getContext && cv.getContext('2d')) || null; }
+  if (!c || !c.measureText) return 0;
+  c.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+  return Math.max(0, ...(whole ? [text] : text.split(/[\s\u2010-]+/)).map(t => c.measureText(t).width));
+}
+function ezZadFitSize(text, cs, room, whole) {
+  const base = parseFloat(cs.fontSize) || 0; if (!text || !base || !(room > 0)) return 0;
+  const w = ezZadTextWidth(text, cs, base, whole); if (w <= room - 1) return 0;
+  let size = Math.max(11, Math.floor(base * (room - 1) / w * 2) / 2);
+  while (size > 11 && ezZadTextWidth(text, cs, size, whole) > room - 1) size -= 0.5;
+  return size;
+}
+function ezZadFitPlaceholder(ta) {
+  if (!ta || !ta.isConnected) return;
+  const cs = getComputedStyle(ta), room = ta.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const size = ezZadFitSize(ta.getAttribute('placeholder') || '', cs, room, true), v = size ? size + 'px' : '';
+  if (ta.style.getPropertyValue('--ezc-ph') !== v) { if (v) ta.style.setProperty('--ezc-ph', v); else ta.style.removeProperty('--ezc-ph'); }
+}
+// the tiles' names: where one word cannot fit its tile even at 11 px (a long word of some languages on a narrow phone),
+// the grid steps down instead, from four columns to three, then two -- the same tiles in the same order, more rows
+function ezZadFitNames(root) {
+  if (!root || !root.isConnected) return;
+  const names = [...root.querySelectorAll('[data-zad-tile] > b')];
+  delete root.dataset.zadGridCentered;
+  root.style.removeProperty('grid-template-columns'); for (const b of names) b.style.removeProperty('font-size');
+  if (!names.length) return;
+  const rs = getComputedStyle(root), cols = String(rs.gridTemplateColumns || '').split(' ').filter(Boolean).length || 4, gap = parseFloat(rs.columnGap) || 0;
+  const inner = root.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight), ts = getComputedStyle(names[0].parentElement);
+  const edge = parseFloat(ts.paddingLeft) + parseFloat(ts.paddingRight) + parseFloat(ts.borderLeftWidth) + parseFloat(ts.borderRightWidth);
+  const widest = Math.max(...names.map(b => ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)));
+  let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;
+  if (n !== cols) root.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))';
+  if(n===4 && names.length===11)root.dataset.zadGridCentered='';
+  for (const b of names) {
+    const t = b.parentElement, tcs = getComputedStyle(t), room = t.clientWidth - parseFloat(tcs.paddingLeft) - parseFloat(tcs.paddingRight);
+    const size = ezZadFitSize(b.textContent || '', getComputedStyle(b), room, false);
+    if (size) b.style.fontSize = size + 'px';
+  }
+}
+// SIMPLE1 Z: the bar's labels keep the tile names' rule -- a word wider than its tab (a long word of some languages on a
+// narrow phone) steps the label down until it fits, never under 11 px; the room is the tab's own width
+function ezZadFitTabs(nav) {
+  if (!nav || !nav.isConnected) return;
+  for (const l of nav.querySelectorAll('.ezw-tab-label')) {
+    l.style.removeProperty('font-size');
+    const t = l.parentElement, cs = getComputedStyle(l), ts = getComputedStyle(t);
+    const room = t.clientWidth - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const size = ezZadFitSize(l.textContent || '', cs, room, false);
+    if (size) l.style.fontSize = size + 'px';
+  }
+}
+// measured after every commit: again when the element is new or its words changed, again when its width changes (a
+// turned phone, a resized window), and once the faces are in
+function useEzZadFit(ref, fit, key) {
+  const st = useRef({ el: null, key: null, ro: null, width: -1 }).current;
+  const run = el => { try { if (el.isConnected) fit(el); } catch (e) {} };
+  React.useLayoutEffect(() => {
+    const el = fit ? ref.current : null;
+    if (el !== st.el) {
+      if (st.ro) st.ro.disconnect(); st.ro = null; st.el = el; st.key = null; st.width = -1;
+      if (el && typeof ResizeObserver === 'function') { st.ro = new ResizeObserver(([e]) => { const w = e.contentRect.width; if (Math.abs(w - st.width) >= 0.5) { st.width = w; run(el); } }); st.ro.observe(el); }
+      if (el && document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (st.el === el) run(el); });
+    }
+    const k = el ? (typeof key === 'function' ? key(el) : key) : null;
+    if (el && st.key !== k) { st.key = k; run(el); }
+  });
+  React.useEffect(() => () => { if (st.ro) st.ro.disconnect(); }, []);
+}
+const EZ_ZAD_SKY_STOPS = [
+  ['fajr',-30,['#0B1533','#1C2B58','#2C3562']],
+  ['fajr',0,['#152457','#3B3F7C','#674954']],
+  ['sunrise',0,['#2B5AA6','#3B5374','#604E42']],
+  ['sunrise',120,['#18489A','#29528D','#34537B']],
+  ['dhuhr',0,['#134293','#275391','#34547C']],
+  ['asr',0,['#19479A','#2B548B','#355376']],
+  ['maghrib',-40,['#27407F','#464F81','#6B4B34']],
+  ['maghrib',0,['#1F2F6B','#5B4882','#7A462B']],
+  ['maghrib',40,['#111D4A','#2A2F66','#4A3D6C']],
+  ['isha',10,['#0A1330','#121F47','#1B2A52']],
+  [null,0,['#070E26','#0E1A3D','#16254A']],
+];
+function ezZadMixSky(left,right,fraction) {
+  const values=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+  const end=values(right);
+  return 'rgb('+values(left).map((x,i)=>Math.round(x+(end[i]-x)*fraction)).join(',')+')';
+}
+function ezZadDaySkyBackground(P) {
+  const paint=colors=>'linear-gradient(180deg,'+colors[0]+' 0%,'+colors[1]+' 40%,'+colors[2]+' 65%)';
+  if (!P.ok || !P.today) return paint(EZ_ZAD_SKY_STOPS[4][2]);
+  const minute=P.today.mins;
+  const stops=EZ_ZAD_SKY_STOPS.map(([id,offset,colors])=>({
+    at:((id?P.times[id]+offset:0)+1440)%1440,colors
+  })).sort((left,right)=>left.at-right.at);
+  const index=stops.findIndex(stop=>stop.at>minute);
+  const next=index<0?0:index;
+  const right=stops[next], left=stops[(next+stops.length-1)%stops.length];
+  const span=(right.at-left.at+1440)%1440 || 1440;
+  const elapsed=(minute-left.at+1440)%1440;
+  const colors=left.colors.map((color,i)=>ezZadMixSky(color,right.colors[i],elapsed/span));
+  return paint(colors);
+}
+function useEzZadSkyMoment() {
+  const [minute,setMinute]=useState(()=>Math.floor(Date.now()/60000));
+  useEffect(()=>{
+    let timer;
+    const update=()=>{
+      clearTimeout(timer);
+      setMinute(Math.floor(Date.now()/60000));
+      timer=setTimeout(update,60000-Date.now()%60000);
+    };
+    update();
+    document.addEventListener('visibilitychange',update);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',update);};
+  },[]);
+  return minute;
+}
+function EzZadSkyBody({P, horizon=137, radiusX=153, radiusY=101, center=195, prefix, shortRays=false}) {
+  const arc=P.arc;
+  if(!arc)return null;
+  const turn=Math.PI*arc.f;
+  const x=center+radiusX*Math.cos(turn), y=horizon-radiusY*Math.sin(turn), moon=arc.body==='moon';
+  const r=moon?13:15;
+  const hijri=moon?ezwHijriParts()?.h?.d:null;
+  const month=29.53, phase=(hijri || 1)-.5, waxing=phase<month/2;
+  const phaseWidth=Math.abs(Math.cos(2*Math.PI*phase/month))*r;
+  const lessThanHalf=Math.cos(2*Math.PI*phase/month)>0;
+  const limb=waxing?1:0, inner=lessThanHalf?1-limb:limb;
+  const moonPath='M0 '+(-r)+'A'+r+' '+r+' 0 0 '+limb+' 0 '+r+'A'+phaseWidth+' '+r+' 0 0 '+inner+' 0 '+(-r)+'Z';
+  const distance=P.today?Math.min(Math.abs(P.today.mins-P.times.sunrise),Math.abs(P.today.mins-P.times.maghrib)):60;
+  const warm=!moon && distance<45;
+  const glow=prefix+'-glow', disc=prefix+'-disc', clip=prefix+'-clip';
+  return <g>
+    <defs>
+      <radialGradient id={glow}><stop stopColor={moon?'#a9c4ff':warm?'#ffb762':'#ffeab3'} stopOpacity=".5"/><stop offset="1" stopColor={moon?'#94b8ff':warm?'#ffa052':'#ffeab3'} stopOpacity="0"/></radialGradient>
+      <radialGradient id={disc} cx="35%" cy="31%" r="68%"><stop stopColor="#fff7df"/><stop offset=".96" stopColor={warm?'#fca347':'#ffcd67'}/></radialGradient>
+      <clipPath id={clip}><rect x="0" y="0" width={center*2} height={horizon}/></clipPath>
+    </defs>
+    <circle cx={x} cy={y} r={warm?46:38} fill={'url(#'+glow+')'}/>
+    {moon?<g transform={'translate('+x+' '+y+')'}><circle r={r} fill="#b0c3e5" opacity=".15"/><path d={moonPath} fill="#fff4d3" stroke="#ffeec3" strokeWidth=".35"/></g>
+      :<g clipPath={'url(#'+clip+')'}><g transform={'translate('+x+' '+y+')'}>
+        <circle r={r} fill={'url(#'+disc+')'}/><circle r={shortRays?15:17} fill="none" stroke="#ffe4a3" strokeWidth=".75" opacity=".75"/>
+        {Array.from({length:12},(_,i)=><path key={i} d={shortRays?'M0 -15.8v-'+(i%2===0?1.4:.7):'M0 -20v-'+(i%2===0?5:3)} transform={'rotate('+(i*30)+')'} fill="none" stroke={warm?'#ffc478':'#ffe9b3'} strokeWidth={shortRays ? .65 : 1.25} strokeLinecap="round"/>)}
+      </g></g>}
+  </g>;
+}
+function EzZadDayArc({P}) {
+  const id=React.useId();
+  return <svg className="ez-zad-day-arc ezw-skyart" viewBox="0 0 390 208" preserveAspectRatio="none" aria-hidden="true">
+    {P.arc?.body==='moon' && Array.from({length:26},(_,i)=><circle key={i} cx={ezwRnd(i)*390} cy={26+ezwRnd(i+40)*156} r={.55+ezwRnd(i+80)} fill="#dce9ff" opacity={.24+ezwRnd(i+120)*.55}/>)}
+    <path d="M 353 208 A 158 104 0 0 0 37 208" fill="none" stroke="#e7eeff" strokeOpacity=".47" strokeWidth="1" strokeDasharray="3 4"/>
+    <EzZadSkyBody P={P} prefix={id} horizon={208} radiusX={158} radiusY={104} shortRays/>
+  </svg>;
+}
+function EzZadPrayers({P,T}) {
+  const prayers=['fajr','dhuhr','asr','maghrib','isha'];
+  return <div className="ez-zad-day-prayers" role="group" aria-label={ezT('day.prayers.aria')}>
+    {prayers.map(id=>{
+      const next=P.next===id, passed=!next && P.today.mins>=P.times[id];
+      const time=next && id==='fajr' && P.today.mins>=T.fajr?{...T,fajr:P.nextTime}:T;
+      return <div key={id} data-zad-prayer={id} className={next?'is-next':passed?'is-passed':undefined} aria-current={next?'time':undefined}>
+        <b>{ezZadPrayer(id)}</b><bdi>{ezZadSectionClock(time,id)}</bdi>
+      </div>;
+    })}
+  </div>;
+}
+function EzZadDimaLand({onOpen,night}) {
+  useEzLang();
+  const [,refresh]=useState(0);
+  useEffect(()=>{
+    const update=()=>refresh(n=>n+1);
+    const events=['focus','ezik:dima:state','ezik-widget-data-change','storage'];
+    events.forEach(e=>window.addEventListener(e,update));
+    document.addEventListener('visibilitychange',update);
+    return ()=>{events.forEach(e=>window.removeEventListener(e,update));document.removeEventListener('visibilitychange',update);};
+  },[]);
+  const store=dimaReadStore(), today=dimaCivilDate();
+  const plants=Array.from({length:7},(_,i)=>{
+    const date=dimaDateAdd(today,-i), key=dimaDateKey(date), day=store.startDate?dimaIndexForDate(store.startDate,date):0;
+    const log=dimaLogFor(store,key);
+    return {key,stage:day>0?log.l+log.q+log.j:0};
+  });
+  const count=plants[0].stage, complete=!!store.startDate && count===3;
+  const name=ezT('dima.title'), progress=ezT('dima.home.progress',{n:ezNum(count),total:ezNum(3)});
+  const done=ezT('dima.home.complete',{n:ezNum(3),total:ezNum(3)}), action=ezT(count===0?'x.599':'chat.qa.continue');
+  const slots={fajr30:'dima.slot.fajr30',duha:'dima.slot.duha',asr:'reminders.anchor.asr',isha:'dima.slot.isha'};
+  const rain=[[40,56],[58,56],[76,56],[94,56],[134,76],[156,76]];
+  const cloud=<g fill="var(--dima-home-cloud)"><circle cx="34" cy="24" r="13"/><circle cx="56" cy="18" r="17"/><circle cx="78" cy="25" r="11"/><rect x="22" y="24" width="66" height="13" rx="6.5"/></g>;
+  const drop=<path d="M12 2.8C11.25 5.45 9.6 7.55 7.6 9.35C5.7 11.05 4.8 12.85 4.8 15.05C4.8 19.03 8.02 21.3 12 21.3C15.98 21.3 19.2 19.03 19.2 15.05C19.2 12.85 18.3 11.05 16.4 9.35C14.4 7.55 12.75 5.45 12 2.8Z"/>;
+  return <button type="button" className={'dimaHomeBanner ez-zad-dima'+(night?' is-night':'')} data-zad-dima-land="" onClick={onOpen} aria-label={name+' \u2014 '+(complete?done:action+' '+progress)}>
+    <span className="ez-zad-dima-surface">
+    <span className="ez-zad-dima-weather" aria-hidden="true"><span>
+      <svg className="dimaHomeCloud dimaHomeCloudLarge" width="110" height="40" viewBox="0 0 110 40">{cloud}</svg>
+      <svg className="dimaHomeCloud dimaHomeCloudSmall" width="76" height="28" viewBox="0 0 110 40">{cloud}</svg>
+      {!complete && rain.map(([left,top],i)=><svg key={left} className={'dimaHomeRain'+(i?' dimaHomeRain--'+(i+1):'')} width="6" height="10" viewBox="0 0 6 10" style={{left,top}}><path d="M3 0C3 0 6 5 6 7a3 3 0 0 1-6 0C0 5 3 0 3 0z" fill="var(--dima-home-rain)"/></svg>)}
+    </span></span>
+    <span className={'ez-zad-dima-copy'+(complete?' is-complete':'')}>
+      <span className="dimaHomeBrand"><span className="dimaHomeBrandIcon" aria-hidden="true"><DimaDropMark size={18}/></span><span className="dimaHomeBrandTitle">{name}</span></span>
+      {complete?<><span className="dimaHomeDoneBadge"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span><EzZadJoined text={done} keepLast/></span></span><span className="dimaHomeMeet">{store.notify.on?<EzZadJoined text={ezT('dima.home.tomorrow')+' · '+ezT(slots[store.notify.slot]||slots.fajr30)}/>:<span className="dimaHomeMeetGreeting">{ezT('dima.home.tomorrow')}</span>}</span></>
+        :<span className="ez-zad-dima-status"><span className="dimaHomeProgress"><span className="dimaHomeProgressDrops" aria-hidden="true">{[0,1,2].map(i=><svg key={i} className={'dimaHomeProgressDrop'+(i<count?' is-filled':'')} width="14" height="14" viewBox="0 0 24 24">{drop}</svg>)}</span><span>{progress}</span></span><span className="dimaHomeAction"><span>{action}</span><span aria-hidden="true">{EZ_LANG_DIR[EZ_LANG]==='rtl'?'\u2039':'\u203a'}</span></span></span>}
+    </span></span>
+    <span className="dimaHomeSoil" aria-hidden="true"/>
+    <span className="dimaHomePlants" aria-hidden="true">{plants.map((p,i)=><span key={p.key} className={'dimaHomePlant '+(i?'dimaHomePlantPast':'dimaHomePlantToday')}>
+      {i===0 && <span className="dimaHomeSpot"/>}
+      {i===0 && p.stage===0?<span className="dimaHomeSeed"/>:<DimaPlant stage={p.stage} today={i===0} instant={false}/>}
+    </span>)}</span>
+  </button>;
+}
+
+
+function EzZadDay({v}) {
+  useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
+  const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
+  useEffect(()=>{const f=EZ_ZAD_DAY_FOCUS;if(!f || !m)return;EZ_ZAD_DAY_FOCUS='';requestAnimationFrame(()=>document.querySelector('[data-zad-period="'+f+'"]')?.scrollIntoView({block:'start'}));},[!!m]);
+  const minute=useEzZadSkyMoment(), now=new Date(minute*60000);
+  const z=m?.z, T=ezZadSectionTimes(now), P=ezwPrayerNow(now),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
+  const place=prayerCityName(P.loc||readQiblaLoc()), defaultPlace=place===ezT('place.default') || place===ezT('place.here');
+  const tiles=[
+    ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],
+    ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
+    ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
+    ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
+    ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
+    ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
+  ];
+  // SIMPLE1 ADD3 4: the card's "today's page" row and the wide button under the card open the same page (today's); the
+  // wide button stands aside while the row's own button is on screen (the open period's row, the day not yet folded)
+  const pageRow=!!m && z.periods.some(p=>z.active.some(a=>a.id===p.id) && ezZadModel(z,p,m.data,m.record).rows.some(r=>r.id==='sahifa' && !r.complete));
+  return <div className="ez-zad-day ezw-day"><header className={'ezw-sky ezw-daysky ez-zad-day-scene is-'+P.period} style={{'--ez-zad-day-gradient':ezZadDaySkyBackground(P)}}>
+    <div className="ezw-daysky-top"><button className={'ezw-loc'+(defaultPlace?' is-default-place':'')} onClick={settings}><EzwIcon n="pin" size={17}/><span>{place}</span></button><b>{ezT('ez110.nav.menu')}</b><span className="ezw-daysky-acts"><button className="ezw-glassbtn" onClick={settings} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear"/></button><button className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass"/></button>{ezZadDayMenu()?<button className="ezw-glassbtn" data-zad-daymenu="" onClick={v.onOpenMenu} aria-label={EZH_NAV_MENU}><EzwIcon n="menu"/></button>:null}</span></div>
+    <EzZadDayArc P={P}/><div className="ez-zad-day-skyband"><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && <EzZadJoined text={ezZadDate(P.today)}/>}</span></button></div>
+    {z && P.ok && <EzZadPrayers P={P} T={T}/>}
+    {ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima} night={P.arc?.body==='moon'}/>}</header>
+    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+    {m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
+      const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
+      const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
+      return <div key={p.id} data-zad-period={p.id} className={'ez-zad-timepoint'+(open?' is-open':'')}><button type="button" aria-expanded={selected} onClick={()=>setPeek(peek===p.id?'':p.id)}>
+        <EzZadStar type={star}/><b>{ezZadPrayer(p.id)}</b><small>{open?ezZadT('openUntil',{prayer:ezZadPrayer(p.next)}):future?ezZadT('opens'):ezZadT(star==='empty'?'missed':'complete')}</small><bdi>{ezZadSectionClock(T,p.id)}</bdi></button>
+        {selected && <EzZadRows m={model} preview={!open}/>}</div>;
+    })}</section>:<EzZadLocation/>}
+    {pageRow?null:<button type="button" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button>}</div></div>;
+}
+
+
+function ezZadReminderPrefs(record) {
+  const anchors=readWirdAlerts(), clock=readReminders(), pref=record.reminders||{};
+  const initial={fajr:anchors.sabah.on,dhuhr:false,asr:anchors.masaa.on,maghrib:clock.daily.on,isha:clock.wird.on,friday:false};
+  for(const id of Object.keys(initial))if(typeof pref[id]==='boolean')initial[id]=pref[id];
+  initial.offset=EZW_ZAD.reminderOffsets.includes(pref.offset)?pref.offset:15;
+  return initial;
+}
+function EzZadReminderTrigger({view,authorize,said}) {
+  useEffect(()=>{const active=EZ_ZAD_VIEW;if(active?.id==='appointments' && active.select===view.select && said!==active.notice){active.notice=said;ezZadNotify();}},[said,view.select]);
+  const press=()=>{ezZadShow('appointments',{select:view.select});if(!view.enabled)authorize(()=>ezZadSaveReminder({[view.select]:true}));};
+  return <button type="button" className="ez-zad-action" onClick={press}>{ezZadT(view.enabled?'reminded':'remind')}</button>;
+}
+function ezZadSaveReminder(patch) {
+  const record=ezZadRead();record.reminders={...(record.reminders||{}),...patch};
+  try{localStorage.setItem(EZW_ZAD_KEY,JSON.stringify(record));}catch(e){return;}
+  ezZadNotify();if(ezikSchedBridge())ez110SchedArmAfterDelete();
+}
+function ezZadScheduleTiers(tiers,now) {
+  const loc=readQiblaLoc();
+  if(loc.by==='default')return tiers;
+  const prefs=readPrayerPrefs(), place=prayerZoneOf(loc), today=prayerTodayParts(now,place);
+  const record=ezZadRead(), opts=ezZadReminderPrefs(record), items=[];
+  for(let i=0;i<ADHAN_WINDOW_DAYS;i++){
+    const civil=prayerShiftDay(today,i), date=prayerDayIso(civil), tz=prayerTzOn(civil.y,civil.m,civil.d,place);
+    const times=prayerTimesFor(civil.y,civil.m,civil.d,loc.lat,loc.lng,tz,prefs.method,prefs.asr,prefs.off);
+    if(!times || !EZW_ZAD.prayers.every(k=>Number.isFinite(times[k])))return tiers;
+    const fri=new Date(Date.UTC(civil.y,civil.m-1,civil.d)).getUTCDay()===5;
+    for(const prayer of EZW_ZAD.prayers){
+      const id=fri && prayer==='dhuhr'?'friday':prayer,d=record.days[date],rows=d?.rows?.[id] || EZW_ZAD.rows[id];
+      const at=prayerInstant(civil.y,civil.m,civil.d,Math.round(times[prayer])+opts.offset,place,tz);
+      const replaced=d?.responseReminder && id===(d.responseInstead || 'friday') && ['fajr','friday','asr','maghrib','isha'].every(k=>opts[k]);
+      if(opts[id] && !replaced && at>now.getTime() && ezZadStar(rows,d?.done?.[id])!=='full' && !d?.folded)items.push({type:'daily',id:'zad:'+date+':'+id,at,title:ezZadT('title',{prayer:ezZadPrayer(id)}),body:rows.map(row=>ezZadT(row)).join(' · '),route:'home'});
+    }
+    if(fri && record.days[date]?.responseReminder){
+      const at=prayerInstant(civil.y,civil.m,civil.d,Math.round(times.maghrib)-60,place,tz);
+      if(at>now.getTime())items.push({type:'daily',id:'zad:'+date+':response',at,title:ezZadT('response'),body:ezZadT('hour',{time:ezZadClock(at)}),route:'home'});
+    }
+  }
+  return tiers.map((tier,i)=>i===2?tier.filter(x=>!/^adhkar:alert:(sabah|masaa):/.test(x.id)).concat(items):i===3?tier.filter(x=>!/^daily:(wird|daily):/.test(x.id)):tier);
+}
+// PATHFILL2-E (extension item 3): the sample under the "this is how it reaches you" heading is the message of the next
+// prayer of the moment, in the very words the scheduler sends for it (ezZadScheduleTiers: the appointment's title and its
+// rows). After the last prayer of the Zad day the next one is Fajr. No word is added: both are the keys the reminder uses.
+function ezZadSample(z, now = Date.now()) {
+  const p = z && z.periods.find((x) => x.start > now), id = p ? p.id : 'fajr';
+  return { id, title: ezZadT('title', { prayer: ezZadPrayer(id) }), body: (EZW_ZAD.rows[id] || []).map((row) => ezZadT(row)).join(' \u00b7 ') };
+}
+function EzZadReminders({view,authorize,said}) {
+  useZadRefresh();const record=ezZadRead(),prefs=ezZadReminderPrefs(record),z=ezZadNow(),resp=view.id==='response';
+  const set=(id,on)=>{if(on)authorize(()=>ezZadSaveReminder({[id]:true}));else ezZadSaveReminder({[id]:false});};
+  const chooseHour=()=>{if(!z)return;authorize(()=>{ezZadUpdate(z.day,d=>{d.responseReminder=true;
+    const replace=z.periods.find(p=>p.id!=='fajr' && p.start+prefs.offset*60000>Date.now());
+    if(!d.responseInstead)d.responseInstead=replace?.id || 'friday';
+    (d.done.friday || (d.done.friday={})).response=Date.now();});});};
+  if(view.id==='enableNext')return <EzZadReminderTrigger view={view} authorize={authorize} said={said}/>;
+  return <EzZadPage id={view.id} title={ezZadT(resp?'response':'appointments')}><small>{ezZadT('fiveMax')}</small>
+    {resp && z && <div className="ez-zad-card"><p>{ezZadT('hour',{time:ezZadClock(z.periods[3].start-3600000)})}</p><button type="button" className="ez-zad-action" onClick={chooseHour}>{ezZadT(record.days[z.day]?.responseReminder?'reminded':'remind')}</button></div>}
+    <h2>{ezZadT('sample')}</h2>{(sample=><div className="ez-zad-audio" data-zad-sample={sample.id}><strong>{sample.title}</strong><small>{sample.body}</small></div>)(ezZadSample(z))}
+    <div className="ez-zad-card">{EZW_ZAD.prayers.concat('friday').map(id=><button className="ez-zad-switch" type="button" key={id} data-zad-reminder={id} role="switch" aria-checked={prefs[id]} onClick={()=>set(id,!prefs[id])}><span><b>{ezZadPrayer(id)}</b><small>{EZW_ZAD.rows[id].map(row=>ezZadT(row)).join(' · ')}</small></span><i/></button>)}</div>
+    <label className="ez-zad-card ez-zad-offset">{ezZadT('offset',{minutes:ezZadPlural('minutes',prefs.offset)})}<select value={prefs.offset} onChange={e=>ezZadSaveReminder({offset:Number(e.target.value)})}>{EZW_ZAD.reminderOffsets.map(n=><option key={n} value={n}>{ezZadPlural('minutes',n)}</option>)}</select></label>
+    {(said || view.notice) && <small role="status">{ezT(said==='settings'?'fix.notify.settings':'reminders.'+(said || view.notice))}</small>}
+    <aside className="ez-zad-card">{['noRepeat','quiet','stop'].map(k=><p key={k}>✓ {ezZadT(k)}</p>)}</aside></EzZadPage>;
+}
+function EzZadWirdReminders() {
+  return <div className="ez-zad-page"><button type="button" className="ez-zad-card" onClick={()=>ezZadShow('appointments')}><b>{ezZadT('withZad')}</b>{[['morning','fajr'],['evening','asr'],['wird','isha'],['ayah','maghrib']].map(([row,id])=><p key={row}>{ezZadT(row)} · {ezZadPrayer(id)}</p>)}</button></div>;
+}
+
+
+function ezZadQuote(text,first,last) {
+  const source=String(text||''), chars=[], pos=[];
+  for(let i=0;i<source.length;i++)if(!/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]/u.test(source[i])){chars.push(source[i]);pos.push(i);}
+  const bare=chars.join(''), start=bare.indexOf(first), finish=bare.indexOf(last,start);
+  if(start<0 || finish<start)return '';
+  return source.slice(pos[start],pos[finish+last.length] ?? source.length);
+}
+function EzZadLamp({lit=false,size=36}) {
+  return <svg className={'ez-zad-lantern'+(lit?' is-lit':'')} aria-hidden="true" viewBox="0 0 32 48" width={size} height={size*1.5}>
+    <path d="M16 1v7M9 10h14l3 5H6z" stroke="currentColor" fill="currentColor" strokeWidth="1.8"/>
+    <path d="M6 16h20v16q0 7-10 13Q6 39 6 32z" fill={lit?'#efbc56':'#263d73'} stroke="currentColor" strokeWidth="2.2"/>
+    {lit?<path d="M16 20c0 4-5 7-5 11a5 5 0 0 0 10 0c0-4-4-8-5-11z" fill="#fff7d8"/>:<path d="M11 19v15m5-16v19m5-18v15" stroke="currentColor"/>}</svg>;
+}
+function ezZadWriteProfile(fn) {
+  const record=ezZadRead();fn(record);
+  try{localStorage.setItem(EZW_ZAD_KEY,JSON.stringify(record));ezZadNotify();}catch(e){}
+}
+function EzZadCertificate({P,matn,name}) {
+  const record=ezZadRead(),key=matn?.id || 'yahimmak', certificate=record.certificates?.[key], [nm,setName]=useState(certificate?.name || name || '');
+  const complete=matn?matn.steps?.every(step=>step.available && step.done):P.lessons.length>0 && P.lessons.every(L=>(yahimmakRead().done||[]).includes(L.n));
+  const issue=()=>{
+    const reader=nm.trim();if(!complete || !reader)return;
+    const H=ezwHijriParts();
+    ezZadWriteProfile(r=>{const wallet=r.certificates || (r.certificates={});
+      if(!wallet[key])wallet[key]={name:reader,date:H?hijriLabel(H.h):'',number:String(Object.keys(wallet).length+1).padStart(4,'0')};});
+  };
+  useEffect(()=>{if(complete && !certificate && name?.trim())issue();},[complete,!!certificate,key,name]);
+  return <EzZadPage id="wallet" title={ezT('ezw.path.wallet')} dark>
+    {!complete && !certificate?<p>{ezT('ezw.cert.empty')}</p>:<article className="ez-zad-certificate"><EzZadLamp lit/><h2>{ezZadT(matn?'certMatn':'cert')}</h2>
+    <p>{ezZadT('attest')}</p>{certificate?<h2 dir="auto">{certificate.name}</h2>:<form onSubmit={e=>{e.preventDefault();issue();}}><label>{ezT('ezw.cert.askName')}<input dir="auto" value={nm} maxLength={80} onChange={e=>setName(e.target.value)}/></label><button disabled={!nm.trim()}>{ezT('ezw.cert.issue')}</button></form>}
+    <p>{matn?matn.ar:ezZadPlural('certificate',P.lessons.length)}</p><h3 dir="rtl">{matn?matn.author:P.book.title}</h3>
+    {certificate && <><small>{certificate.date} · {ezNum(certificate.number)}</small><button onClick={ezZadToPath}>{ezZadT('rise')}</button>
+      <button onClick={()=>ezikShareLinks({text:[ezZadT(matn?'certMatn':'cert'),matn?.ar||P.book.title,location.origin+'/'].join(' · ')},()=>{})}>{ezZadT('shareCert')}</button></>}</article>}
+    {ezwPathRead().cert && <p dir="auto">{ezT('ezw.cert.title')} · {ezwPathRead().cert.name}</p>}</EzZadPage>;
+}
+function EzZadPathDoors({view,P}) {
+  const approved=yahimmakRead().done||[];
+  const doors=[['yahimmak','yahimmak.title'],['arbaeen','module.arbaeen'],['asmaa','asmaa.title']];
+  return <EzZadPage id="pathSections" sheet title={ezZadT('pathSections')}>{doors.map(([id,key])=><button key={id} data-zad-path-door={id} onClick={()=>ezZadNative(id)}>{ezT(key)}</button>)}
+    {approved.length>=3 && <button onClick={()=>ezZadShow('challenge')}>{ezZadT('challenge')}</button>}
+    <button data-zad-path-door="wallet" onClick={()=>ezZadShow('wallet',{name:view.name})}>{ezT('ezw.path.wallet')}</button>
+    <button data-zad-path-door="wakt" onClick={()=>ezZadShow('wakt')}>{ezT('ezw.wakt.title')}</button></EzZadPage>;
+}
+// the quote's face, loaded before the road draws its lamps (the three cards' page asks for it first)
+// The face is split by script, and Chrome's document.fonts.check() answers true while a face is still unloaded: the
+// face's own status is read instead -- the Amiri face at the quote's weight whose range holds the Arabic letters. A
+// load names the quote's own letters, so the Arabic face is the one fetched. No such face at all: nothing to wait for.
+const EZ_ZAD_QUOTE_SAMPLE = '\u0627\u0644\u062c\u0646\u0629';
+function ezZadQuoteFontIn() {
+  try {
+    if (!document.fonts) return true;
+    const faces = [...document.fonts].filter(f => /Amiri/.test(f.family) && String(f.weight) === '400' && /U\+600-/i.test(f.unicodeRange));
+    return !faces.length || faces.some(f => f.status === 'loaded');
+  } catch (e) { return true; }
+}
+function ezZadQuoteFont() {
+  try { return ezZadQuoteFontIn() ? Promise.resolve(true) : document.fonts.load('19px Amiri', EZ_ZAD_QUOTE_SAMPLE).then(() => true, () => true); }
+  catch (e) { return Promise.resolve(true); }
+}
+function useEzZadRoadReady(quote) {
+  const [font, setFont] = useState(ezZadQuoteFontIn);
+  const [late, setLate] = useState(false), shown = useRef(null);
+  useEffect(() => { let live = true; if (!font) ezZadQuoteFont().then(() => live && setFont(true)); const t = setTimeout(() => live && setLate(true), 3000); return () => { live = false; clearTimeout(t); }; }, []);
+  if (shown.current === null && ((quote && font) || late)) shown.current = !!(quote && font);   // past 3 s a quote without its face waits for the next visit
+  return { ready: shown.current !== null, quote: shown.current === false ? null : quote };
+}
+// SIMPLE1 ADD4: as card 1's page the road has its arrow (back); the header's Path button did what the arrow does
+// (back to the cards), so it is drawn only where the road has no arrow
+function ezZadHadithCiteText() { return ezT('module.arbaeen')+' · '+ezZadT('hadithNo',{n:ezNum(36)}); }
+function EzZadHadithCite() { return <cite dir={EZ_LANG_DIR[EZ_LANG]||'ltr'}><EzZadJoined text={ezZadHadithCiteText()}/></cite>; }
+function EzZadRoad({v,back,sky}) {
+  useEzLang();useZadRefresh();useEzwPathClock(true);
+  const data=useZadSources(['lesson','forty']),P=ezZadRoad(data.lesson), state=useEzwPath(), approved=yahimmakRead().done || [];
+  const lessons=P?.lessons||[], stations=P?.stations||[], next=lessons.find(L=>!approved.includes(L.n)), completed=lessons.length && !next;
+  const viewport=useRef(null), current=useRef(null), [lit,setLit]=useState(0);
+  useEffect(()=>{let timer;const show=e=>{setLit(e.detail);clearTimeout(timer);timer=setTimeout(()=>setLit(0),2600);};window.addEventListener('ezik-zad-lit',show);return ()=>{clearTimeout(timer);window.removeEventListener('ezik-zad-lit',show);};},[]);
+  const text=ezwArbaeenList(data.forty).find(h=>h.n===36)?.text,{ready,quote}=useEzZadRoadReady(ezZadQuote(text,/من سلك/.source,/إلى الجنة/.source));
+  React.useLayoutEffect(()=>{const root=viewport.current,el=(v.station && root?.querySelector('[data-zad-gate="'+v.station+'"]')) || current.current;if(ready && el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length,ready,sky?.track,v.station]);
+  const entries=[];for(const station of stations){entries.push({station});for(const n of station.lessons){const L=lessons.find(x=>x.n===n);if(L)entries.push({L});}}
+  const height=entries.length*86+180,xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
+  const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
+  const road=(end)=>Array.from({length:Math.max(1,end*12+1)},(_,i)=>{const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);}).join(' ');
+  const simple=!sky || sky.track==='road', ratio=sky?.specialCount || [count,lessons.length];
+  return <div className="ez-zad-road" data-zad-road="" data-sky-root={sky?.track}><header><div>{back && <button type="button" className="ez-zad-roadback" onClick={back} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>}<h1>{ezT('ezw.w.path')}</h1>{(!sky || sky.track) && <b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(ratio[0]),total:ezNum(ratio[1])})}</b>}</div>
+    <nav>{[['pathSections','menu','zad.pathSections'],['roads','path','zad.map'],['wallet','wallet','ezw.path.wallet'],['wakt','bell','ezw.wakt.title']].filter(([id])=>!((back || sky) && id==='roads')).map(([id,icon,key])=><button key={id} type="button" data-zad-path-door={id} title={ezT(key)} aria-label={ezT(key)} onClick={()=>id==='roads'?(back?back():ezZadToPath()):ezZadShow(id,{name:v.name})}><EzwIcon n={icon} size={19}/></button>)}</nav>
+    {quote && <blockquote dir="rtl" lang="ar">{quote}{sky?<EzZadHadithCite/>:<cite>{ezT('module.arbaeen')} · {ezZadT('hadithNo',{n:ezNum(36)})}</cite>}</blockquote>}
+    <small>{ezwCount('hour',Math.floor(state.secs/3600))}</small></header>
+    {sky?.track && <EzZadSkyTabs track={sky.track} name={v.name}/>}
+    {!simple?sky.body(P,ready):<div className="ez-zad-roadscroll" ref={viewport}><div className="ez-zad-landscape" style={{height,visibility:ready?undefined:'hidden'}} data-zad-ready={ready?'1':'0'} dir="ltr"><svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
+      <path d={road(entries.length)} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road(entries.length)} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
+      {frontier>=0 && <path d={road(frontier)} fill="none" stroke="#cfab61" strokeWidth="30" strokeLinecap="round"/>}<path d={road(entries.length)} fill="none" stroke="#a2b1cc" strokeWidth="1.4" strokeDasharray="3 8"/></svg>
+      {entries.map((item,i)=>{const {x,y}=xy(i),L=item.L;
+        if(!L){const done=ezPathStationDone(item.station,approved);return <div key={item.station.id} data-zad-gate={item.station.id} data-lit={done?'1':'0'} className={'ez-zad-gate'+(done?' is-lit':'')} style={{insetInlineStart:(x/340*100)+'%',top:y}}><span dir="auto">{ezZadStation(item.station)}</span></div>;}
+        const on=approved.includes(L.n),here=L.n===next?.n;
+        return <button key={L.n} ref={here?current:null} data-zad-lamp={L.n} data-lit={on?'1':'0'} aria-label={L.title} className={'ez-zad-lamp'+(here?' is-next':'')+(lit===L.n?' is-new':'')} style={{insetInlineStart:((x+(L.n%2?43:-43))/340*100)+'%',top:y}} onClick={()=>on?ezZadNative('yahimmak',{n:L.n}):ezZadShow('majlis',{n:L.n,road:true})}><EzZadLamp lit={on} size={22}/><b>{ezNum(ezZadRoadNo(P,L.n))}</b>{here && <span dir="auto">{L.title}</span>}</button>;
+      })}
+      <button ref={completed?current:null} className="ez-zad-roadend" data-zad-path-door="certificate" onClick={()=>ezZadShow('wallet',{name:v.name})}>{ezZadT('cert')}</button>
+    </div></div>}{lit>0 && simple && <div className="ez-zad-toast" role="status">{ezZadT('lit',{n:ezNum(count),total:ezNum(lessons.length)})}</div>}</div>;
+}
+function ezZadTextState(item,books) {
+  if(item.state==='undecided')return 'undecided';
+  if(item.state==='matn' && books[item.matn_book_id])return 'matn';
+  return books[item.sharh_book_id]?'sharh_only':'later';
+}
+// PATHFILL4 G: the author line of a shelf card and of a text page, in the lead's short form where the lead gave one
+// (path-authors-short.json, wording unchanged; PATHFILL5 J: path-authors-short-v2.json, the same three and T24's); the
+// reader's book information keeps the source's full form.
+const EZ_ZAD_AUTHOR_SHORT = {"T09": "عبد الغني المقدسي", "T11": "البيقوني", "T17": "ابن آجُرُّوم", "T24": "ابن بَلْبَان"};
+const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;
+function ezZadSaveRecording(t,n,time,heard=false) {
+  if(!Number.isFinite(time) || time<0)return;
+  ezZadWriteProfile(profile=>{
+    const shelf=profile.matn || (profile.matn={}), item=shelf[t] || (shelf[t]={});
+    item.recording={n,time};
+    if(heard)(item.heard || (item.heard={}))[n]=true;
+  });
+}
+// PATHFILL3 C: a recorded series' total in hours, in the locale's own unit forms. Intl chooses the form by the CLDR
+// plural category of the shown value -- the rule Intl.PluralRules gives the app's count keys -- so Arabic reads
+// ساعتان for two, ٣ ساعات for three to ten, ١١ ساعة from eleven. The value is rounded to one decimal first.
+// The platform's forms are used only where it holds the language and writes the unit in the language's own script;
+// otherwise (measured in Chrome: Hausa, Oromo and Pashto are not held, Uzbek Cyrillic writes a Latin "h") the app's
+// own duration words for every language (ezw.dur.hm, as ezwLeft prints them) give the total in hours and minutes.
+const EZ_ZAD_SCRIPT = { arab: /(?=\p{L})\p{Script=Arabic}/u, latn: /(?=\p{L})\p{Script=Latin}/u, cyrl: /\p{Script=Cyrillic}/u,
+  ethi: /(?=\p{L})\p{Script=Ethiopic}/u, hans: /\p{Script=Han}/u, deva: /(?=\p{L})\p{Script=Devanagari}/u, beng: /(?=\p{L})\p{Script=Bengali}/u, taml: /(?=\p{L})\p{Script=Tamil}/u };
+function ezZadHours(seconds) {
+  const entry=ezLangEntry(EZ_LANG)||{}, locale=entry.locale || EZ_LANG;
+  let text='', own=false;
+  try {
+    text=new Intl.NumberFormat(locale,{style:'unit',unit:'hour',unitDisplay:'long',maximumFractionDigits:1,
+      numberingSystem:{'arab-indic':'arab','arab-ext':'arabext',beng:'beng'}[entry.digits] || 'latn'}).format(Math.round(seconds/360)/10);
+    own=Intl.NumberFormat.supportedLocalesOf([locale]).length>0 && !!EZ_ZAD_SCRIPT[entry.script]?.test(text);
+  } catch (e) {}
+  return own ? text : ezwLeft(seconds*1000);
+}
+// PATHFILL3 D: a lesson whose title is only its sitting's date (T02's file names) reads the localized "lesson N" and then
+// that date in the page's digits, in brackets (a middle dot beside the Arabic-Indic digits read as a zero, measured);
+// every other title from a file name stays as it is, and an untitled lesson reads "lesson N".
+// PATHFILL4 H8: "1435-02-13" (a Hijri date) reads as the daily page writes a date: day, the month's name, the year and
+// the Hijri mark (hijriLabel, in the page's digits); a language without its own month names keeps the digits.
+function ezZadHijriWritten(iso) {
+  const [y,m,d]=iso.split('-').map(Number), own=EZ_LANG==='ar' || Object.prototype.hasOwnProperty.call(EZ_I18N[EZ_LANG]||{},'hijri.m'+m);
+  return own && m>=1 && m<=12 ? prayerDigits(hijriLabel({y,m,d})) : ezNum(iso);
+}
+function ezZadLessonTitle(row) {
+  const ord=ezT('yahimmak.lessonOrd',{ord:ezNum(row.n)});
+  if(!row.title)return ord;
+  return /^\d{4}-\d{2}-\d{2}$/.test(row.title) ? ord+' ('+ezZadHijriWritten(row.title)+')' : row.title;
+}
+function EzZadRecordings({item,series}) {
+  const profile=ezZadRead().matn?.[item.t] || {}, saved=profile.recording;
+  const initial=series.lessons.find(lesson=>lesson.n===saved?.n) || series.lessons[0];
+  const [choice,choose]=useState({n:initial.n,start:false,serial:0});
+  const lesson=series.lessons.find(row=>row.n===choice.n);
+  const lessonTitle=ezZadLessonTitle;
+  const totalSeconds=series.lessons.reduce((sum,row)=>sum+row.seconds,0);
+  const hours=ezZadHours(totalSeconds);
+  const credit=series.audio_credit,creditParts=ezZadCreditParts(credit);
+  return <EzZadPage id="recordedMatn" title={item.ar} titleLang="ar" sheet>
+    <div data-zad-recordings={item.t} className="ez-zad-recordings">
+      <h2 dir="rtl" lang="ar">{series.series_title}</h2>{creditParts?<p data-zad-credit=""><EzZadCreditLine parts={creditParts}/></p>:<p dir="rtl" lang="ar">{credit.text}</p>}
+      <p>{ez110PluralCount('lesson',series.lessons.length)} · {hours}</p>
+      <EzZadAudio key={choice.serial} clip={{src:lesson.url,title:lessonTitle(lesson),duration:lesson.seconds}} credit={credit}
+        recording={{t:item.t,n:lesson.n,auto:choice.start}} resume={saved?.n===lesson.n?{time:saved.time,src:lesson.url}:null}/>
+      <ol>{series.lessons.map(row=><li key={row.n}><button type="button" data-zad-lesson={row.n} aria-current={row.n===choice.n?'true':undefined}
+        onClick={()=>choose(last=>({n:row.n,start:true,serial:last.serial+1}))}>
+        <bdi>{ezNum(row.n)}</bdi><span dir="auto">{lessonTitle(row)}</span><bdi>{ezwClock(row.seconds)}</bdi>
+        {profile.heard?.[row.n] && <span aria-label={ezT('yahimmak.doneMark')}>✓</span>}
+      </button></li>)}</ol>
+    </div>
+  </EzZadPage>;
+}
+
+// PATHFILL3 B: the local texts' pages open with blank lines (three line feeds) that the pre-wrap paragraph drew as an
+// empty band under the page line. They are left out of the display only; the shipped text is unchanged.
+function ezZadMatnShown(text) { return String(text).replace(/^\s*\n/, ''); }
+// PATHFILL4 E: the local reader names a page as the library reader does: by its printed page, and a page the print does
+// not number (a title page) by its place; the place in the sequence shows apart, as progress ("3 / 192").
+function ezZadPageName(p,total) {
+  return p.printed_page ? ezT('yahimmak.page',{n:ezNum(p.printed_page)}) : ezT('ezw.tour.counter',{n:ezNum(p.seq),total:ezNum(total)});
+}
+function EzZadLocalMatn({item,book}) {
+  const [data,setData]=useState(null),[failed,setFailed]=useState(false);
+  const [index,setIndex]=useState(0),[attempt,retry]=useState(0);
+  const content=useRef(null);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setFailed(false);
+    fetch(book.asset,{signal:controller.signal}).then(response=>{
+      if(!response.ok)throw Error('Matn');
+      return response.json();
+    }).then(value=>{
+      if(value.t!==item.t || !value.pages?.length)throw Error('Matn');
+      if(!controller.signal.aborted)setData(value);
+    }).catch(()=>{if(!controller.signal.aborted)setFailed(true);});
+    return ()=>controller.abort();
+  },[book.asset,item.t,attempt]);
+  const page=data?.pages[index];
+  const changePage=position=>{
+    setIndex(position);
+    content.current?.scrollIntoView({block:'start'});
+  };
+  return <EzZadPage id="localMatn" title={book.title} titleLang="ar">
+    <div data-zad-local-reader={item.t}>
+      {data?<>{index===0 && <div lang="ar" dir="rtl" className="ez-zad-matn-source">
+        {data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}
+      </div>}<section ref={content} className="ez-zad-matn-page">
+        <label>{ezT('ezw.tour.counter',{n:ezNum(index+1),total:ezNum(data.pages.length)})}
+          <select value={index} onChange={e=>changePage(Number(e.target.value))}>
+            {data.pages.map((p,i)=><option key={p.seq} value={i}>{ezZadPageName(p,data.pages.length)}</option>)}
+          </select>
+        </label>
+        <article dir="rtl" lang="ar" data-zad-page-seq={page.seq}>
+          <small>{page.printed_label}</small><p>{ezZadMatnShown(page.text)}</p>
+          {page.footnotes && <aside role="doc-endnotes">{page.footnotes}</aside>}
+        </article>
+        <nav><button type="button" disabled={index===0} onClick={()=>changePage(index-1)}>{ezT('yahimmak.prev')}</button>
+          <button type="button" disabled={index+1===data.pages.length} onClick={()=>changePage(index+1)}>{ezT('yahimmak.next')}</button></nav>
+      </section></>:failed?<><p role="alert">{ezT('lessons.browseError')}</p>
+        <button type="button" onClick={()=>retry(n=>n+1)}>{ezT('common.retry')}</button></>:<p role="status">{ezT('common.loading')}</p>}
+    </div>
+  </EzZadPage>;
+}
+
+function ezZadMatnMark(id,kind,n) {
+  ezZadWriteProfile(r=>{const shelf=r.matn || (r.matn={}),m=shelf[id] || (shelf[id]={});
+    if(kind==='audio'){const heard=m.heard || (m.heard={});heard[n]=true;} else if(kind==='exam')m.exam=true;});
+}
+// PATHFILL3 A: a step is lit, waiting for the data that decides it (loading), failed to get that data (retry),
+// or later -- the last only once its data has arrived and holds nothing for this text.
+function ezZadStepState(step,source,failed) {
+  if(step.active)return 'lit';
+  const wait=step.wait||[];
+  if(wait.some(k=>!source[k]))return wait.some(k=>failed[k])?'retry':'loading';
+  return 'later';
+}
+// SIMPLE1 G: THE TEXT PAGE -- the title, the author, three chips (science, level, year), three steps (read, listen, test)
+// and one link to the written commentary when the app has one. Every step opens what the old page's step opened; a step
+// the app does not have keeps its card with "added later" and no button. A text the app holds only inside its written
+// commentary is read there. The old page's position line, the forty's progress and the last score are on the pages
+// those buttons open (the report's Part C table).
+function EzZadMatn({doc,view}) {
+  const item=doc.sciences.flatMap(sc=>sc.texts.map(t=>({...t,sci:sc.key}))).find(x=>x.t===view.key);
+  const forty=item?.app_section==='arbaeen',source=useZadSources(forty?['forty','sharh','exams']:['recordings','exams']);useZadRefresh();
+  if(!item)return null;
+  const matn=doc.books[item.matn_book_id],written=doc.books[item.sharh_book_id];
+  const series=source.recordings?.series?.[item.t];
+  const fortyAudio=forty?Object.values(source.sharh?.items || {}).filter(entry=>entry.audio?.url):[];
+  const recording=series?.lessons.length?{scholar:series.scholar,n:series.lessons.length}:fortyAudio.length?{scholar:source.sharh.audio_credit,n:fortyAudio.length}:null;
+  const begun=!!(series && ezZadRead().matn?.[item.t]?.recording);
+  const exam=source.exams?.sets?.[item.t], asked=exam?Math.min(10,exam.questions.length):0;
+  const openBook=(id,seq)=>{
+    ezwNoteWorldBack('path');ez110NoteReturn('home');
+    location.href='/library.html#/read/'+encodeURIComponent(id)+(seq?'/'+seq:'');
+  };
+  const sc=EZ_PATH_SCIENCES.find(x=>x.keys.includes(item.sci)), year=EZ_PATH_YEAR[item.level];
+  const steps=[
+    {key:'matn',n:1,active:!!(matn || written),sub:matn?ezT('path.text.step1.sub'):ezT('path.text.step1.sub.insharh'),btn:ezZadT('read'),
+      open:()=>matn?(matn.asset?ezZadPush('localMatn',{key:item.t}):forty?ezZadNative('arbaeen',{sharh:false}):openBook(item.matn_book_id,item.open_seq || item.heading_seq)):openBook(item.sharh_book_id,item.heading_seq)},
+    {key:'audioStep',active:!!recording,wait:[forty?'sharh':'recordings'],n:2,sub:recording?ezT('path.text.step2.sub',{scholar:recording.scholar?.text || recording.scholar,lessons:ez110PluralCount('lesson',recording.n)}):'',btn:begun?ezT('yahimmak.resume'):ezZadT('listen'),
+      open:()=>series?.lessons.length?ezZadPush('recordedMatn',{key:item.t}):ezZadNative('arbaeen',{sharh:true})},
+    {key:'exam',active:!!exam,wait:['exams'],n:3,sub:asked?ezPathPlural('path.text.step3.sub',asked):'',btn:ezZadT('begin'),open:()=>ezZadPush('matnExam',{key:item.t})},
+  ];
+  const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);
+  const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};
+  return <EzZadPage id="matn" title={item.ar} titleLang="ar">
+    {ezZadAuthor(item,matn) && <p className="ez-path-author" dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</p>}
+    <div className="ez-path-chips"><i>{item.sci==='mustalah'?ezZadT('science.mustalah'):ezPathSciName(sc)}</i><i>{ezT('path.text.chip.level.'+item.level)}</i><i>{ezT('path.text.chip.year'+year)}</i>{(()=>{const done=ezPathTextDone(item,source);return <i className={'ez-path-state'+(done?' is-lit':'')} data-lit={done?'1':'0'}><EzPathLamp lit={done}/>{ezT(done?'path.item.done.aria':'path.item.notdone.aria')}</i>;})()}</div>
+    {steps.map(step=>{const st=stepState(step);return <div key={step.key} className="ez-path-step" data-zad-step-card={step.key} data-zad-step-state={st}>
+      <span className="ez-path-n is-big">{ezNum(step.n)}</span>
+      <div className="ez-path-stept"><h2>{ezT('path.text.step'+step.n+'.title')}</h2>
+        <small dir="auto" role={st==='loading'?'status':undefined}>{step.active?step.sub:st==='loading'?ezT('common.loading'):st==='later'?ezZadT('later'):''}</small></div>
+      {step.active?<button type="button" className={step.n===1?'is-filled':''} data-zad-step={step.key} onClick={step.open}>{step.btn}</button>
+        :st==='retry'?<button type="button" data-zad-step-retry={step.key} onClick={retry}>{ezT('common.retry')}</button>:null}
+    </div>;})}
+    {written && <button type="button" className="ez-path-written" data-zad-step="writtenStep" data-zad-written={item.sharh_book_id} onClick={()=>openBook(item.sharh_book_id)}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg>
+      <span dir="auto">{ezT('path.text.written',{title:written.title})}</span></button>}
+  </EzZadPage>;
+}
+// SIMPLE1 D-F (the owner's decision of 12 Dec 2026, the sheikh's order of nine sciences, ref3/path-sciences-order.json):
+// each app science key under exactly one of nine, numbered 1 to 9 everywhere; a text's year is its level's.
+const EZ_PATH_SCIENCES = [{"n": 1, "keys": [], "g": "f"}, {"n": 2, "keys": [], "g": "m"}, {"n": 3, "keys": ["tafsir"], "g": "m"}, {"n": 4, "keys": ["hadith", "mustalah"], "g": "m"}, {"n": 5, "keys": ["fiqh"], "g": "m"}, {"n": 6, "keys": ["aqidah"], "g": "f"}, {"n": 7, "keys": ["qawaid"], "g": "f"}, {"n": 8, "keys": ["usul_fiqh"], "g": "m"}, {"n": 9, "keys": ["arabic"], "g": "f"}];
+const EZ_PATH_YEAR = {"small": 1, "middle": 2, "large": 3};
+const EZ_PATH_LEVELS = ['small', 'middle', 'large'];
+const EZ_PATH_FORMS = ['one', 'two', 'few', 'many', 'other'];
+// rows 4 to 9 carry the app's own science names (the copy deck's are the same words); 1 to 3 are the deck's
+function ezPathSciName(sc) { return sc.n >= 4 ? ezZadT('science.' + sc.keys[0]) : ezT('science.' + sc.n); }
+function ezPathTexts(doc, sc) { return sc.keys.flatMap(k => (doc?.sciences.find(x => x.key === k)?.texts || []).map(t => ({ ...t, sci: k }))); }
+function ezPathPlural(base, n, suffix = '') {
+  let form = 'other';
+  try { form = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(n); } catch (e) {}
+  // every language holds the five forms (a form its language does not use repeats its "other")
+  return ezT(base + '.' + (EZ_PATH_FORMS.includes(form) ? form : 'other') + suffix, { n: ezNum(n) });
+}
+// Arabic compared without its marks, the alef and ya forms folded; Latin without case
+function ezPathFold(v) { return String(v || '').normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627').replace(/[\u0649\u0626]/g, '\u064A').toLowerCase().trim(); }
+function ezPathHas(item, src) {
+  return { rec: !!src.recordings?.series?.[item.t]?.lessons?.length || (item.app_section === 'arbaeen' && Object.values(src.sharh?.items || {}).some(e => e.audio?.url)),
+    test: !!src.exams?.sets?.[item.t] };
+}
+const EZ_PATH_SRC = ['recordings', 'exams', 'sharh'];
+function ezPathReady(src) { return EZ_PATH_SRC.every(k => !!src[k]); }
+// a page keeps its own scroll in its view, so the back from a text page lands where the reader was
+function ezPathKeepScroll() { const o = document.querySelector('.ez-zad-overlay'); if (EZ_ZAD_VIEW && o) EZ_ZAD_VIEW.scroll = o.scrollTop; }
+function useEzPathScroll(view, ready) {
+  React.useLayoutEffect(() => { const o = document.querySelector('.ez-zad-overlay'); if (o && ready && view?.scroll) o.scrollTop = view.scroll; }, [ready]);
+}
+function EzPathRow({ item, doc, src, chips, level, openLater }) {
+  const state = ezZadTextState(item, doc.books), lit = ezPathTextDone(item, src);
+  const openText = () => { ezPathKeepScroll(); ezZadPush('matn', { key: item.t }); };
+  if (openLater && (state === 'later' || state === 'undecided')) return <button type="button" className="ez-path-row is-later" data-path-text={item.t} data-state={state} onClick={openText}><span dir="auto">{ezT('path.row.later.named', { title: item.ar })}</span></button>;
+  if (state === 'later' || state === 'undecided') return <div className="ez-path-row is-later" data-path-text={item.t} data-state={state}><span dir="auto">{ezT('path.row.later.named', { title: item.ar })}</span></div>;
+  const has = chips ? ezPathHas(item, src) : null;
+  return <button type="button" className={'ez-path-row' + (lit ? ' is-done' : '')} data-path-text={item.t} data-state={state} data-lit={lit ? '1' : '0'} aria-label={ezPathDoneLabel(item.ar, lit)} onClick={openText}>
+    <EzPathLamp lit={lit} /><span className="ez-path-rowt"><b dir="rtl" lang="ar">{item.ar}</b>{item.sci === 'mustalah' && <small>{ezZadT('science.mustalah')}</small>}</span>
+    {has && <span className="ez-path-chips is-row"><i className={has.rec ? 'is-on' : ''} data-chip="sharh">{ezT(has.rec ? 'path.chip.sharh' : 'path.chip.sharh.later')}</i><i className={has.test ? 'is-on' : ''} data-chip="test">{ezT(has.test ? 'path.chip.test' : 'path.chip.test.later')}</i></span>}
+    {level && <i className="ez-path-level">{ezZadT('level.' + item.level)}</i>}
+  </button>;
+}
+function EzPathNum({ n }) { return <span className="ez-path-n" aria-hidden="true">{ezNum(n)}</span>; }
+// SIMPLE1 R (ADDENDUM-1, made exact by ADDENDUM-2): what "finished" is, from the app's own stored marks. A text with a test:
+// the test decides -- the app's own marker (exam:true, written once by a finished attempt at the pass mark and never
+// cleared), or a stored score at the mark (80 percent: the smallest whole number of right answers that is at least four
+// fifths of the questions). A text with no test: every recorded lesson heard (the app's own 90 percent rule, heard[n]).
+// A text with neither cannot be finished yet. A station: each of its lessons approved. A science: at least one text
+// that can be finished, and every such text finished. Opening or starting lights nothing.
+function ezPathPassed(sc) { return !!sc && sc.total > 0 && sc.correct * 5 >= sc.total * 4; }
+function ezPathFinishable(item, src) { return !!src.exams?.sets?.[item.t] || (src.recordings?.series?.[item.t]?.lessons?.length || 0) > 0; }
+function ezPathTextDone(item, src, rec) {
+  if (!src.exams) return false;
+  const m = (rec || ezZadRead()).matn?.[item.t] || {};
+  if (src.exams.sets?.[item.t]) return m.exam === true || ezPathPassed(m.lastScore);
+  if (!src.recordings) return false;
+  const lessons = src.recordings.series?.[item.t]?.lessons || [];
+  return lessons.length > 0 && lessons.every(L => !!m.heard?.[L.n]);
+}
+function ezPathSciDone(sc, doc, src, rec) { const can = ezPathTexts(doc, sc).filter(t => ezPathFinishable(t, src)); return can.length > 0 && can.every(t => ezPathTextDone(t, src, rec)); }
+function ezPathStationDone(st, approved) { return st.lessons.length > 0 && st.lessons.every(n => approved.includes(n)); }
+// ADDENDUM-2: a stored score already at the mark counts from the first load after this build -- its marker is set then,
+// once (the reader's own device; nothing is sent)
+function ezZadExamCatchUp() {
+  const shelf = ezZadRead().matn || {};
+  for (const [t, m] of Object.entries(shelf)) if (m && typeof m === 'object' && m.exam !== true && ezPathPassed(m.lastScore)) ezZadMatnMark(t, 'exam');
+}
+if (EZ_WORLDS && EZ_ZAD) { try { ezZadExamCatchUp(); } catch (e) {} }
+// one look for finished (the gold lamp in its soft ring) and one for not (a hollow ring); no third
+function EzPathLamp({ lit }) { return <span className={'ez-path-lamp' + (lit ? ' is-lit' : '')} aria-hidden="true" />; }
+function ezPathDoneLabel(name, lit) { return name + ezT('yahimmak.sep') + ezT(lit ? 'path.item.done.aria' : 'path.item.notdone.aria'); }
+// D (ADDENDUM-1): THE PATH'S FIRST PAGE -- the title, one lead line, the start point and one line that branches into the
+// three roads' cards. Every head and chip opens from the first day; a chip lights only when its section is finished.
+// The cards are drawn once their data is in, with their counts and lamps from the stored progress (Part J).
+const EZ_PATH_HOME_SRC = ['lesson', 'mutun', 'recordings', 'exams', 'forty'];
+let EZ_PATH_YEAR_KEPT = 1;
+function EzZadPathHome({ v }) {
+  useEzLang(); useZadRefresh();
+  const src = useZadSources(EZ_PATH_HOME_SRC), P = src.lesson ? ezZadRoad(src.lesson) : null, doc = src.mutun;
+  useEffect(() => { ezZadQuoteFont(); }, []);
+  const ready = !!(P && doc && src.recordings && src.exams), rec = ezZadRead(), approved = yahimmakRead().done || [];
+  const open = (id, o = {}) => ezZadShow(id, { name: v.name, ...o });
+  const cards = !ready ? [] : (() => {
+    const texts = EZ_PATH_SCIENCES.flatMap(sc => ezPathTexts(doc, sc));
+    const stations = P.stations.map(st => ({ key: st.id, name: ezZadStation(st), lit: ezPathStationDone(st, approved), open: () => open('road', { station: st.id }) }));
+    const sciences = EZ_PATH_SCIENCES.map(sc => ({ key: sc.n, name: ezPathSciName(sc), lit: ezPathSciDone(sc, doc, src, rec), open: () => open('structured', { science: sc.n, year: EZ_PATH_YEAR_KEPT }) }));
+    return [
+      { n: 1, id: 'road', title: ezT('yahimmak.title'), sub: ezT('path.home.card1.sub'), chips: stations, done: stations.filter(c => c.lit).length, total: stations.length, open: () => open('road') },
+      { n: 2, id: 'structured', title: ezZadT('method'), sub: ezT('path.home.card2.sub'), chips: sciences, done: sciences.filter(c => c.lit).length, total: sciences.length, open: () => open('structured', { year: EZ_PATH_YEAR_KEPT }) },
+      { n: 3, id: 'selective', title: ezZadT('elective'), sub: ezT('path.home.card3.sub'), search: true, done: texts.filter(t => ezPathTextDone(t, src, rec)).length, total: texts.length, open: () => open('selective') },
+    ];
+  })();
+  return <div className="ez-path-home" data-zad-path-home="">
+    <header className="ez-path-head"><button type="button" className="ez-path-menu" onClick={v.onOpenMenu} aria-label={ezT('navigation.openMenu')}>
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>{ezT('ezw.w.path')}</h1></header>
+    <div className="ez-path-body"><p className="ez-path-lead">{ezT('path.home.lead')}</p>
+      {!ready ? <p className="ez-path-wait" role="status">{ezT('common.loading')}</p> : <div className="ez-path-tree">
+        <div className="ez-path-start"><span className="ez-path-track" aria-hidden="true"><i /></span><b>{ezT('path.home.start')}</b></div>
+        {cards.map((c, i) => <div key={c.id} className={'ez-path-branch' + (i === cards.length - 1 ? ' is-last' : '')}>
+          <span className="ez-path-track" aria-hidden="true" />
+          <section className="ez-path-card" data-zad-path-card={c.id}>
+            <button type="button" className="ez-path-cardhead" data-zad-path-head={c.id} onClick={c.open}>
+              <span className="ez-path-n is-big" aria-hidden="true">{ezNum(c.n)}</span>
+              <span className="ez-path-cardt"><b>{c.title}</b><small>{c.sub}</small></span>
+              <span className="ez-path-count"><span aria-hidden="true">{ezT('path.home.progress', { done: ezNum(c.done), total: ezNum(c.total) })}</span>
+                <span className="ez-path-sr">{ezT('path.home.progress.aria', { done: ezNum(c.done), total: ezNum(c.total) })}</span>{EZ_S1_FWD}</span>
+            </button>
+            {c.chips && <div className="ez-path-lamps">{c.chips.map(ch => <button key={ch.key} type="button" className={'ez-path-chip' + (ch.lit ? ' is-lit' : '')}
+              data-path-chip={c.id + ':' + ch.key} data-lit={ch.lit ? '1' : '0'} aria-label={ezPathDoneLabel(ch.name, ch.lit)} onClick={ch.open}><EzPathLamp lit={ch.lit} /><span>{ch.name}</span></button>)}</div>}
+            {c.search && <button type="button" className="ez-path-searchbtn" data-path-search="" onClick={() => open('selective', { search: true })}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <span>{ezT('path.selective.search')}</span></button>}
+          </section></div>)}
+      </div>}
+    </div>
+  </div>;
+}
+// E: the structured track -- three years, the nine sciences, each year's texts in the app data's order
+function EzPathStructured({ doc, view }) {
+  useEzLang(); const src = useZadSources(EZ_PATH_SRC);
+  const [year, setYear] = useState(view.year || EZ_PATH_YEAR_KEPT);
+  const pick = y => { EZ_PATH_YEAR_KEPT = y; if (EZ_ZAD_VIEW) { EZ_ZAD_VIEW.year = y; EZ_ZAD_VIEW.scroll = 0; } setYear(y); };
+  const ready = !!doc && ezPathReady(src);
+  useEzPathScroll(view, ready);
+  // a science's chip on the first page opens this page with that science in view (not on a way back: its scroll stands)
+  React.useLayoutEffect(() => { if (!ready || !view.science || view.scroll) return; document.querySelector('.ez-zad-page[data-zad-screen=structured] [data-path-science="' + view.science + '"]')?.scrollIntoView({ block: 'start' }); }, [ready]);
+  return <EzZadPage id="structured" title={ezZadT('method')}>
+    <div className="ez-path-tabs" role="tablist">{[1, 2, 3].map(y => <button key={y} type="button" role="tab" aria-selected={y === year} data-path-year={y} onClick={() => pick(y)}>
+      <small>{ezT('path.structured.year' + y + '.top')}</small><b>{ezT('path.structured.year' + y + '.name')}</b></button>)}</div>
+    <p className="ez-path-lead">{ezT('path.structured.year' + year + '.lead')}</p>
+    {!ready ? <p className="ez-path-wait" role="status">{ezT('common.loading')}</p> : EZ_PATH_SCIENCES.map(sc => {
+      const texts = ezPathTexts(doc, sc).filter(t => EZ_PATH_YEAR[t.level] === year);
+      return <section key={sc.n} className="ez-path-sec" data-path-science={sc.n}><h2><EzPathNum n={sc.n} />{ezPathSciName(sc)}</h2>
+        {texts.length ? texts.map(t => <EzPathRow key={t.t} item={t} doc={doc} src={src} chips />) : <div className="ez-path-row is-later" data-state="none">{sc.g === 'f' ? ezT('path.row.later.f') : ezZadT('later')}</div>}</section>;
+    })}
+  </EzZadPage>;
+}
+// F: the selective track -- the nine sciences as rows that open in place, and a search over every title
+function EzPathSelective({ doc, view }) {
+  useEzLang(); const src = useZadSources(EZ_PATH_SRC);
+  const [open, setOpen] = useState(view.open || 0), [q, setQ] = useState(view.q || ''), field = useRef(null);
+  useEffect(() => { if (view.search && !view.q) field.current?.focus(); }, []);
+  const toggle = n => { const to = open === n ? 0 : n; if (EZ_ZAD_VIEW) EZ_ZAD_VIEW.open = to; setOpen(to); };
+  const find = v => { if (EZ_ZAD_VIEW) EZ_ZAD_VIEW.q = v; setQ(v); };
+  const ready = !!doc;
+  useEzPathScroll(view, ready);
+  const sorted = texts => EZ_PATH_LEVELS.flatMap(l => texts.filter(t => t.level === l));
+  const want = ezPathFold(q), hits = want && ready ? EZ_PATH_SCIENCES.flatMap(sc => sorted(ezPathTexts(doc, sc))).filter(t => ezPathFold(t.ar).includes(want)) : null;
+  return <EzZadPage id="selective" title={ezZadT('elective')}>
+    <p className="ez-path-lead">{ezT('path.selective.lead')}</p>
+    <label className="ez-path-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input ref={field} type="search" dir="auto" value={q} placeholder={ezT('path.selective.search')} aria-label={ezT('path.selective.search')} onChange={e => find(e.target.value)} /></label>
+    {!ready ? <p className="ez-path-wait" role="status">{ezT('common.loading')}</p> : hits ? (hits.length ? <div className="ez-path-hits">{hits.map(t => <EzPathRow key={t.t} item={t} doc={doc} src={src} level />)}</div>
+      : <p className="ez-path-none" role="status">{ezT('path.selective.search.none')}</p>) : EZ_PATH_SCIENCES.map(sc => {
+      const texts = sorted(ezPathTexts(doc, sc)), inLib = texts.filter(t => !['later', 'undecided'].includes(ezZadTextState(t, doc.books))).length, is = open === sc.n;
+      const count = !texts.length ? (sc.g === 'f' ? ezT('path.row.later.f') : ezZadT('later')) : ezPathPlural('path.count', texts.length, inLib ? '' : '.later');
+      return <section key={sc.n} className={'ez-path-sci' + (is ? ' is-open' : '')} data-path-science={sc.n}>
+        <button type="button" className="ez-path-scibtn" aria-expanded={is} disabled={!texts.length} onClick={() => toggle(sc.n)}>
+          <EzPathNum n={sc.n} /><b>{ezPathSciName(sc)}</b><small>{count}</small>
+          {texts.length ? <svg className="ez-path-chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={is ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg> : null}</button>
+        {is && <div className="ez-path-scitexts">{texts.map(t => <EzPathRow key={t.t} item={t} doc={doc} src={src} level />)}</div>}</section>;
+    })}
+  </EzZadPage>;
+}
+const EZ_ZAD_SKY_TRACKS = ['road', 'structured', 'selective'];
+function ezZadSkyTrack() {
+  let root = EZ_ZAD_VIEW;
+  while(root?.back) root=root.back;
+  return root && EZ_ZAD_SKY_TRACKS.includes(root.id) ? root : null;
+}
+function ezZadSwitchSky(id, name, options={}) {
+  if (!ezZadSkyTrack()) {
+    ezZadShow(id, { name, ...options });
+    return;
+  }
+  if (EZ_ZAD_VIEW.id === id) return;
+  const view = { id, name };
+  const entry = ezZadEntry([view]);
+  if (entry.ezZadChain) entry.ezZadChain.depth = histDepthRef.current;
+  try { history.replaceState({ ...history.state, ...entry }, ''); } catch (e) {}
+  EZ_ZAD_VIEW = view;
+  ezZadNotify();
+}
+function EzZadSkyTabs({ track, name }) {
+  const ref = useRef(null);
+  useEzZadFit(ref, el => {
+    const row = el.firstElementChild;
+    if (!row) return;
+    delete row.dataset.fit;
+    if (row.scrollWidth <= el.clientWidth) return;
+    row.dataset.fit = 'icon';
+    if (row.scrollWidth <= el.clientWidth) return;
+    row.dataset.fit = 'small';
+  }, el => el.textContent);
+  const labels = ['yahimmak.title', 'path.sky.tab.method', 'path.sky.tab.elective'];
+  return <div className="ez-zad-sky-tabbox" ref={ref}><nav className="ez-zad-sky-tabs">
+    {EZ_ZAD_SKY_TRACKS.map((id,i) => <button type="button" key={id} data-sky-track={id} aria-current={id===track?'page':undefined} onClick={()=>ezZadSwitchSky(id,name)}>{ezT(labels[i])}</button>)}
+    <button type="button" className="ez-zad-sky-reset" aria-label={ezZadT('map')} onClick={ezZadReturn}><EzwIcon n="path" size={17}/><span>{ezZadT('map')}</span></button>
+  </nav></div>;
+}
+function ezZadSkyStar(lit, faint) {
+  return lit ? '#ffe7ab' : faint ? '#65769a' : '#b3c9f5';
+}
+const EZ_ZAD_SKY_BRANCHES = [[185,54,71],[166,224,195],[205,336,319]];
+const EZ_ZAD_SKY_GOLD_STAR = 'M0 -7.5 1.9 -1.9 7.5 0 1.9 1.9 0 7.5 -1.9 1.9 -7.5 0 -1.9 -1.9Z';
+function EzZadSkyOverview({v, data, road, ready}) {
+  const shown = !!(ready && road && data.mutun && ezPathReady(data));
+  const [draw,setDraw] = useState(false);
+  React.useLayoutEffect(()=>{
+    if (!shown) return;
+    try {
+      if (sessionStorage.getItem('ezik_path_sky_drawn')) return;
+      sessionStorage.setItem('ezik_path_sky_drawn','1');
+    } catch (e) {}
+    setDraw(true);
+  },[shown]);
+  if (!shown) return <p className="ez-zad-sky-status" role="status">{ezT('common.loading')}</p>;
+  const doc = data.mutun, record = ezZadRead(), approved = yahimmakRead().done || [];
+  const texts = EZ_PATH_SCIENCES.flatMap(sc=>ezPathTexts(doc,sc));
+  const marks=[
+    road.stations.map(st=>({key:st.id,lit:ezPathStationDone(st,approved)})),
+    EZ_PATH_SCIENCES.map(sc=>({key:sc.n,lit:ezPathSciDone(sc,doc,data,record)})),
+    texts.map(t=>({key:t.t,lit:ezPathTextDone(t,data,record),faint:['later','undecided'].includes(ezZadTextState(t,doc.books))}))
+  ];
+  const keys=[['yahimmak.title','zad.simpleSub'],['zad.method','zad.methodSub'],['zad.elective','zad.electiveSub']];
+  const rtl = EZ_LANG_DIR[EZ_LANG] === 'rtl';
+  return <div className={'ez-zad-sky-overview'+(draw?' is-drawing':'')} data-zad-path-home="">
+    <p>{ezT('path.home.lead')}</p>
+    <div className="ez-zad-sky-branches">
+      {keys.map(([heading,sub],i)=>{
+        const mark=marks[i], count=mark.filter(m=>m.lit).length, title=ezT(heading), parts={done:ezNum(count),total:ezNum(mark.length)};
+        const lane=rtl?2-i:i, [a,b,x]=EZ_ZAD_SKY_BRANCHES[lane], [c,d]=lane===1?[410,290]:[440,410];
+        const roadPath=`M195 524 C${a} ${c} ${b} ${d} ${x} 166`;
+        const prefix=i===0?mark.findIndex(m=>!m.lit):0;
+        const frontier=prefix<0?1:prefix/Math.max(1,mark.length);
+        const positions=mark.map((m,j)=>{
+          const from=i===2 ? .4 : .3;
+          const f=from+(.92-from)*j/Math.max(1,mark.length-1), u=1-f;
+          const cy=u*u*u*524+3*u*u*f*c+3*u*f*f*d+f*f*f*166;
+          const offset=(j%2?1:-1)*(i===2?16:23);
+          const cx=u*u*u*195+3*u*u*f*a+3*u*f*f*b+f*f*f*x+offset;
+          return {...m,cx,cy};
+        });
+        const select=e=>{
+          const key=e.target.closest('[data-sky-mark]')?.dataset.skyMark;
+          const options=key && i===0?{station:key}:key && i===1?{science:Number(key),year:EZ_PATH_YEAR_KEPT}:{};
+          ezZadSwitchSky(EZ_ZAD_SKY_TRACKS[i],v.name,options);
+        };
+        return <button type="button" key={heading} data-zad-path-head={EZ_ZAD_SKY_TRACKS[i]} aria-label={title+' '+ezT('path.home.progress.aria',parts)} onClick={select}>
+          <span className="ez-zad-sky-card"><b>{title}</b><small>{ezT(sub)}</small><i>{ezT('path.home.progress',parts)}</i></span>
+          <span className="ez-zad-sky-plane" aria-hidden="true"><svg className="ez-zad-sky-branch" style={{left:(-lane*100)+'%'}} viewBox="0 166 390 358" preserveAspectRatio="none">
+            <path d={roadPath} pathLength="1" className="ez-zad-sky-track-halo"/>
+            <path d={roadPath} pathLength="1" className="ez-zad-sky-track-bed"/>
+            <path d={roadPath} pathLength="1" className="ez-zad-sky-track-inner"/>
+            {frontier>0 && <path d={roadPath} pathLength="1" className="ez-zad-sky-frontier" strokeDasharray={frontier+' 1'}/>}
+            <path d={roadPath} className="ez-zad-sky-track-dash"/>
+            <path d={roadPath} className="ez-zad-sky-track-hit" data-sky-road-hit={EZ_ZAD_SKY_TRACKS[i]}/>
+            <g className="ez-zad-sky-marks">{positions.map(({key,lit,faint,cx,cy})=>i===2
+              ? <circle key={key} cx={cx} cy={cy} r={lit?3:1.65} fill={ezZadSkyStar(lit,faint)}/>
+              : <g key={key} transform={`translate(${cx-6} ${cy-9})`}><EzZadLamp lit={lit} size={12}/></g>)}</g>
+          </svg>
+          <span className="ez-zad-sky-mark-hits" style={{left:(-lane*100)+'%'}}>{positions.map(({key,cx,cy})=>
+            <span key={key} data-sky-mark={key} style={{left:(cx/390*100)+'%',top:((cy-166)/358*100)+'%'}}/>)}</span></span>
+        </button>;
+      })}
+      <span className="ez-zad-sky-start">{ezT('path.home.start')}</span>
+    </div>
+  </div>;
+}
+function ezZadSkyScienceRows(doc, science, year) {
+  const texts=ezPathTexts(doc,science);
+  return year?texts.filter(t=>EZ_PATH_YEAR[t.level]===year):EZ_PATH_LEVELS.flatMap(l=>texts.filter(t=>t.level===l));
+}
+function EzZadSkyScienceSheet({doc, view}) {
+  const src = useZadSources(EZ_PATH_SRC);
+  const ready=!!doc && ezPathReady(src);
+  useEzPathScroll(view,ready);
+  const science=EZ_PATH_SCIENCES.find(s=>s.n===view.science);
+  if(!science)return null;
+  const year=view.year, title=ezPathSciName(science), subtitle=year?ezZadT('year'+year):undefined;
+  const texts=ready?ezZadSkyScienceRows(doc,science,year):[];
+  return <EzZadPage id="pathScience" title={title} subtitle={subtitle} sheet>
+    {!ready?<p role="status">{ezT('common.loading')}</p>:texts.length
+      ?texts.map(t=><EzPathRow key={t.t} item={t} doc={doc} src={src} chips={!!year} level={!year} openLater/>)
+      :<div className="ez-path-row is-later" data-state="none">{science.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</div>}
+  </EzZadPage>;
+}
+function ezZadFitScienceTags(land) {
+  const width=land.clientWidth;
+  for(const lamp of land.querySelectorAll('[data-sky-science]')) {
+    const lines=[...lamp.querySelectorAll('em,small')];
+    const needed=Math.max(...lines.map(label=>{
+      const cs=getComputedStyle(label);
+      return ezZadTextWidth(label.textContent,cs,parseFloat(cs.fontSize),false);
+    }))+12;
+    const west=Number(lamp.dataset.tagWest)*width/100, east=Number(lamp.dataset.tagEast)*width/100;
+    const requested=lamp.dataset.tagDefault;
+    const room=requested==='west'?west:east;
+    lamp.dataset.tagSide=room>=needed?requested:west>=east?'west':'east';
+  }
+}
+function EzZadSkyStructured({data, ready, view}) {
+  const {mutun:doc}=data, current=useRef(null), scroll=useRef(null), land=useRef(null);
+  const loaded=!!doc && ezPathReady(data);
+  const record=ezZadRead();
+  const entries=loaded?[1,2,3].flatMap(year=>[{year,key:'y'+year},...EZ_PATH_SCIENCES.map(sc=>{
+    const texts=ezZadSkyScienceRows(doc,sc,year);
+    const can=texts.filter(t=>ezPathFinishable(t,data));
+    return {year,sc,key:year+':'+sc.n,empty:!texts.length,lit:can.length>0 && can.every(t=>ezPathTextDone(t,data,record))};
+  })]):[];
+  const first=entries.find(e=>e.sc&&!e.lit);
+  useEzZadFit(land,loaded?ezZadFitScienceTags:null,EZ_LANG+':'+entries.length);
+  React.useLayoutEffect(()=>{
+    if (!ready || !loaded || !scroll.current) return;
+    const road=scroll.current;
+    const entry=view?.year && road.querySelector('[data-sky-year="'+view.year+'"]');
+    const lamp=current.current || entry;
+    if(lamp)road.scrollTop=lamp.offsetTop-road.clientHeight*.56;
+  },[ready,loaded]);
+  useEffect(()=>{
+    if(!ready || !loaded || !view?.science || EZ_ZAD_VIEW!==view)return;
+    const {science,year}=view;
+    delete view.science;
+    ezZadPush('pathScience',{science,year:year || EZ_PATH_YEAR_KEPT});
+  },[ready,loaded,view]);
+  const step=100, gateGap=34, group=EZ_PATH_SCIENCES.length+1;
+  const height=entries.length*step+3*gateGap+180;
+  const xy=i=>{
+    const year=Math.floor(i/group), afterGate=Math.max(0,Math.min(1,i-year*group));
+    return {x:170+76*Math.sin(i*.59),y:height-70-i*step-gateGap*(year+afterGate)};
+  };
+  const road=Array.from({length:entries.length*12+1},(_,i)=>{
+    const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);
+  }).join(' ');
+  if(!loaded)return <p className="ez-zad-sky-status" role="status">{ezT('common.loading')}</p>;
+  return <div className="ez-zad-roadscroll" ref={scroll}><div className="ez-zad-landscape ez-zad-sky-science-land" ref={land} style={{height,visibility:ready?undefined:'hidden'}} data-zad-ready={ready?'1':'0'} dir="ltr">
+    <svg viewBox={'0 0 340 '+height} preserveAspectRatio="none" aria-hidden="true">
+      <path d={road} fill="none" stroke="#293e71" strokeWidth="37" strokeLinecap="round"/><path d={road} fill="none" stroke="#182956" strokeWidth="31" strokeLinecap="round"/>
+      <path d={road} fill="none" stroke="#a2b1cc" strokeWidth="1.4" strokeDasharray="3 8"/>
+    </svg>
+    {entries.map((item,i)=>{
+      const {x,y}=xy(i);
+      if(!item.sc)return <div key={item.key} data-sky-year={item.year} className="ez-zad-gate" style={{left:(x/340*100)+'%',top:y}}><span dir="auto"><EzZadJoined text={ezZadT('year'+item.year)}/></span></div>;
+      const side=(i-item.year)%2?1:-1, lamp=x+43*side;
+      const roadBesideTag=[0,24,48,72,96,112].map(n=>xy(i-n/step).x);
+      const west=Math.min(...roadBesideTag)-12, east=Math.max(...roadBesideTag)+12;
+      const fraction=n=>n/340*100;
+      const defaultSide=side<0?'west':'east';
+      const style={left:fraction(lamp)+'%',top:y,'--ez-zad-tag-west-edge':fraction(west-lamp)+'cqw','--ez-zad-tag-east-edge':fraction(east-lamp)+'cqw',
+        '--ez-zad-tag-west-width':fraction(west-6)+'cqw','--ez-zad-tag-east-width':fraction(334-east)+'cqw'};
+      const name=ezPathSciName(item.sc);
+      return <button type="button" key={item.key} ref={first===item?current:null} className={'ez-zad-lamp ez-zad-sky-science'+(item.empty?' is-empty':'')} data-sky-science={item.key} data-lit={item.lit?'1':'0'}
+        data-tag-default={defaultSide} data-tag-side={defaultSide} data-tag-west={fraction(west-6)} data-tag-east={fraction(334-east)} style={style}
+        aria-label={name+' '+ezZadT('year'+item.year)} onClick={()=>{EZ_PATH_YEAR_KEPT=item.year;ezZadPush('pathScience',{science:item.sc.n,year:item.year});}}>
+        <EzZadLamp lit={item.lit} size={22}/><span dir="auto"><em>{name}</em>{item.empty && <small>{item.sc.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</small>}</span>
+      </button>;
+    })}
+  </div></div>;
+}
+const EZ_ZAD_CONSTELLATION_POSITIONS = [.68,.17,.91,.26,.62,.06,.79,.35,.95];
+function EzZadConstellation({science,texts,doc,data,record}) {
+  const figure=useRef(null), [combined,setCombined]=useState(false);
+  const name=ezPathSciName(science), count=texts.length || 3;
+  const low=science.n%count, high=(low+Math.ceil(count/2))%count;
+  const stars=Array.from({length:count},(_,i)=>{
+    const text=texts[i], lit=!!text && ezPathTextDone(text,data,record);
+    const faint=!text || ['later','undecided'].includes(ezZadTextState(text,doc.books));
+    const x=13+i*114/Math.max(1,count-1), y=i===low?13:i===high?57:18+ezwRnd(science.n*19+i*11)*34;
+    return {text,lit,faint,x,y};
+  });
+  const titles=stars.filter(s=>s.lit), titleKey=titles.map(s=>s.text.t).join(',');
+  React.useLayoutEffect(()=>{
+    const el=figure.current;
+    if(!el || titles.length<2){setCombined(false);return;}
+    let live=true;
+    const measure=()=>{
+      if(!live)return;
+      const bounds=[...el.querySelectorAll('[data-sky-caption]')].map(n=>n.getBoundingClientRect());
+      const intersects=(a,b)=>a.left<b.right+3 && b.left<a.right+3 && a.top<b.bottom+3 && b.top<a.bottom+3;
+      setCombined(bounds.some((a,i)=>bounds.slice(i+1).some(b=>intersects(a,b))));
+    };
+    measure();
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
+    observer?.observe(el);
+    if(document.fonts?.ready)document.fonts.ready.then(measure);
+    return ()=>{live=false;observer?.disconnect();};
+  },[name,titleKey]);
+  return <button type="button" data-sky-group={science.n} data-sky-titled={titles.length?'1':undefined}
+    style={{'--ez-sky-placement':EZ_ZAD_CONSTELLATION_POSITIONS[science.n-1]}}
+    aria-label={name+' '+ezT('path.home.progress.aria',{done:ezNum(titles.length),total:ezNum(texts.length)})} onClick={()=>ezZadPush('pathScience',{science:science.n})}>
+    <span className="ez-zad-sky-group-name"><b dir="auto">{name}</b>{combined && <bdi className="ez-zad-sky-extra">{'+'+ezNum(titles.length-1)}</bdi>}</span>
+    {!texts.length && <small className="ez-zad-sky-group-later">{science.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</small>}
+    <span className="ez-zad-sky-figure" ref={figure}>
+      <svg className="ez-zad-sky-stars" viewBox="0 0 140 72" aria-hidden="true">
+        <polyline points={stars.map(s=>s.x+','+s.y).join(' ')} fill="none" stroke="#6f84b4" strokeOpacity={texts.length ? .6 : .35}/>
+        {stars.map(({text,lit,faint,x,y},i)=><g key={text?.t||i} data-sky-star={text?.t} data-sky-placeholder={text?undefined:''} data-lit={lit?'1':'0'} transform={`translate(${x} ${y})`}>
+          {lit?<><circle r="11" fill="#efbc56" opacity=".18"/><path d={EZ_ZAD_SKY_GOLD_STAR} fill="#ffe7b3"/></>:<circle r={faint?2.1:3.2} fill={ezZadSkyStar(false,faint)}/>}
+        </g>)}
+      </svg>
+      {titles.map(({text,x,y},i)=><small key={text.t} className="ez-zad-sky-caption" dir="auto" data-sky-caption={text.t} data-side={x<70?'left':'right'}
+        data-collapsed={combined && i>0?'1':undefined} style={{'--ez-sky-point':(x-70)+'px',top:Math.max(21,y)}}>{text.ar}</small>)}
+    </span>
+  </button>;
+}
+function EzZadSkySelective({data, ready, view}) {
+  const doc=data.mutun, field=useRef(null);
+  const [query,setQuery]=useState(view?.q || '');
+  const want=ezPathFold(query), record=ezZadRead();
+  useEffect(()=>{ if (ready && view?.search) field.current?.focus(); },[ready,view]);
+  if(!ready || !doc)return <p className="ez-zad-sky-status" role="status">{ezT('common.loading')}</p>;
+  const science=EZ_PATH_SCIENCES.map(s=>({def:s,texts:ezZadSkyScienceRows(doc,s)}));
+  const matches=want?science.flatMap(s=>s.texts).filter(t=>ezPathFold(t.ar).includes(want)):null;
+  return <div className="ez-zad-sky-selective">
+    <label className="ez-path-search"><EzwIcon n="search" size={18}/><input ref={field} type="search" value={query} dir="auto" placeholder={ezT('path.selective.search')} aria-label={ezT('path.selective.search')} onChange={e=>{const value=e.target.value;if(view)view.q=value;setQuery(value);}}/></label>
+    {matches ? (matches.length?<div className="ez-path-hits">{matches.map(t=><EzPathRow key={t.t} item={t} doc={doc} src={data} level openLater/>)}</div>:<p className="ez-path-none" role="status">{ezT('path.selective.search.none')}</p>)
+      :<div className="ez-zad-sky-groups">{science.map(({def,texts})=><EzZadConstellation key={def.n} science={def} texts={texts} doc={doc} data={data} record={record}/>)}</div>}
+  </div>;
+}
+function EzZadSkyPath({v}) {
+  useEzLang();useZadRefresh();
+  const view=ezZadSkyTrack(), track=view?.id || '', data=useZadSources(['mutun',...EZ_PATH_SRC]);
+  const doc=data.mutun, record=ezZadRead();
+  const texts=doc?EZ_PATH_SCIENCES.flatMap(sc=>ezPathTexts(doc,sc)):[];
+  const entries=track==='structured' && doc?[1,2,3].flatMap(year=>EZ_PATH_SCIENCES.map(sc=>ezZadSkyScienceRows(doc,sc,year).filter(t=>ezPathFinishable(t,data)))):[];
+  const specialCount=track==='structured'?[entries.filter(t=>t.length && t.every(item=>ezPathTextDone(item,data,record))).length,27]
+    :track==='selective'?[texts.filter(t=>ezPathTextDone(t,data,record)).length,texts.length]:null;
+  const body=(road,ready)=>track==='structured'?<EzZadSkyStructured data={data} ready={ready} view={view}/>
+    :track==='selective'?<EzZadSkySelective data={data} ready={ready} view={view}/>
+    :<EzZadSkyOverview v={v} data={data} road={road} ready={ready}/>;
+  return <EzZadRoad v={{...v,station:view?.station}} sky={{track,specialCount,body}}/>;
+}
+
+
+function ezZadLampUrl(n) {
+  if(!Number.isSafeInteger(n) || n<1)return '';
+  const link=new URL('/',window.location.origin);link.searchParams.set('lamp','y'+n);return link.href;
+}
+function ezZadGiftFromUrl() {
+  let id;
+  try{const u=new URL(window.location.href);if(u.pathname!=='/')return;id=/^y([1-9]\d*)$/.exec(u.searchParams.get('lamp')||'');}catch(e){return;}
+  if(!id)return;
+  ezZadLoad('lesson').then(P=>{
+    const L=P.lessons.find(l=>l.n===Number(id[1]));
+    if(L && ezZadClip(L))ezZadShow('friend',{n:L.n});
+  }).catch(()=>{});
+}
+function EzZadGift({view,P}) {
+  const friend=view.id==='friend', L=P.lessons.find(x=>x.n===view.n),clip=ezZadClip(L);
+  const [sent,mark]=useState(false),[lit,light]=useState(false),[fraction,progress]=useState(0),[failure,fail]=useState(false);
+  const book=useZadSources(friend?[]:['dimaBook']).dimaBook;
+  const item=book?.days?.map(d=>d.jawarih).find(j=>j && /دل على خير/.test(j.note?.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u0640]/gu,'') || ''));
+  if(!L || !clip)return null;
+  const share=async()=>{
+    const line=ezZadT('shareGift',{title:L.title,duration:ezNum(clip.duration)}), link=ezZadLampUrl(L.n);
+    fail(false);
+    const text=line+'\n'+link;
+    if(ezikNativeShare?.canShare('text')){
+      const result=await ezikNativeShare.share({kind:'text',text});
+      if(['shared','presented'].includes(result.status))mark(true);
+      else if(result.status==='unavailable')await ezikShareLinks({text},status=>status==='copied'?mark(true):fail(true));
+      else if(result.status!=='dismissed')fail(true);
+    }else if(typeof navigator.share==='function'){
+      try{await navigator.share({text:line,url:link});mark(true);}catch(e){if(e.name!=='AbortError')fail(true);}
+    }else await ezikShareLinks({text},status=>{if(status==='copied')mark(true);else fail(true);});
+  };
+  if(friend)return <EzZadPage id="friend" title={ezZadT('received')} dark><div className="ez-zad-landing">
+    <div className="ez-zad-lamp-ring" style={{'--lit':(lit?360:fraction*360)+'deg'}}><EzZadLamp lit={lit} size={50}/></div>
+    <h2 dir="auto">{L.title}</h2><small>{P.credit?.text} · {ezNum(clip.duration)}</small>
+    {lit?<><h3>{ezZadT('firstLamp')}</h3><button className="ez-zad-action" onClick={()=>ezZadShow('guestRoad')}>{ezZadT('yourRoad')}</button><button onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('regift')}</button></>:<EzZadAudio key={clip.src} clip={clip} credit={P.credit} onProgress={progress} onReady={()=>light(true)}/>}</div></EzZadPage>;
+  return <EzZadPage id="gift" title={ezZadT('gift')} sheet><p>{ezZadT('giftLine',{duration:ezNum(clip.duration)})}</p>
+    <div className="ez-zad-giftcard"><EzZadLamp lit size={43}/><strong dir="rtl">{L.title}</strong></div>
+    {item && <blockquote dir="rtl">{item.note}<cite>{item.src}</cite></blockquote>}
+    {sent?<strong role="status">{ezZadT('sent')}</strong>:<button className="ez-zad-action" onClick={share}>{ezZadT('sendGift')}</button>}
+    {failure && <small role="status">{ezT('common.copyFailed')}</small>}</EzZadPage>;
+}
+
+
+function EzZadChallenge({P}) {
+  const approved=yahimmakRead().done || [], date=ezZadNow()?.day || prayerDayIso(prayerTodayParts(new Date(),null));
+  const deck=yahimmakShuffle(P.lessons.filter(L=>approved.includes(L.n)).flatMap(L=>ezZadStatements(L.quiz)),date).slice(0,10);
+  if(approved.length<3 || !deck.length)return null;
+  return <EzZadQuiz deck={deck} title={ezZadT('challenge')} finish={ezZadReturn}/>;
+}
+function EzZadMatnExam({item,set}) {
+  const done=(correct,total)=>{ezZadWriteProfile(profile=>{
+    const shelf=profile.matn || (profile.matn={});
+    const slot=shelf[item.t] || (shelf[item.t]={});
+    slot.lastScore={correct,total};
+  });
+    // SIMPLE1 R (ADDENDUM-2): an attempt at the pass mark (80 percent) writes the app's own marker, once; it is never cleared
+    if(ezPathPassed({correct,total}) && ezZadRead().matn?.[item.t]?.exam!==true)ezZadMatnMark(item.t,'exam');};
+  return <EzZadQuiz deck={set.questions.slice(0,10)} title={item.ar} exam={item.t}
+    onScore={done} finish={()=>ezZadReturn()}/>;
+}
+function EzZadQuiz({deck,title,finish,exam,onScore}) {
+  const [i,step]=useState(0),[answers,setAnswers]=useState([]);
+  const q=deck[i], answered=typeof answers[i]==='boolean';
+  const score=deck.filter((entry,j)=>entry.answer===answers[j]).length;
+  const advance=()=>{
+    if(exam && i+1===deck.length)onScore(score,deck.length);
+    step(i+1);
+  };
+  const body=q?<><small data-zad-question-seq={exam?i+1:undefined}>{ezZadT('ratio',{n:ezNum(i+1),total:ezNum(deck.length)})}</small>
+    <h2 dir="rtl">{q.q}</h2>
+    {answered?<><h3>{ezZadT(answers[i]===q.answer?'right':'wrong')}</h3><p dir="rtl">{answers[i]===q.answer?q.fb_ok:q.fb_no}</p>
+      {exam && <section data-zad-witness=""><h3>{ezZadT('witness')}</h3>
+        {q.witness.map((w,j)=><blockquote key={j} lang="ar" dir="rtl">{w.text}<footer>
+          {ezT('yahimmak.page',{n:ezNum(w.printed_page || w.seq)})}</footer></blockquote>)}</section>}
+      <button data-zad-exam-next={exam?'':undefined} onClick={advance}>{ezT('yahimmak.next')}</button></>
+    :<div className="ez-zad-options">{[true,false].map(v=><button key={String(v)} data-zad-answer={exam?String(v):undefined}
+      onClick={()=>setAnswers(answers.concat(v))}>{ezZadT(String(v))}</button>)}</div>}</>
+    :<><h2 data-zad-score={exam?'':undefined}>{ezZadT('ratio',{n:ezNum(score),total:ezNum(deck.length)})}</h2>
+      <button onClick={()=>finish(answers.every((v,j)=>v===deck[j].answer))}>{ezT('common.back')}</button></>;
+  return <EzZadPage id={exam?'matnExam':'challenge'} title={title} titleLang={exam?'ar':undefined} close={exam?finish:ezZadReturn}>
+    {exam?<div data-zad-exam={exam} className="ez-zad-matn-exam">{body}</div>:body}
+  </EzZadPage>;
+}
+function EzZadGroupCard({cats,onOpen}) {
+  const P=ezwPrayerNow(new Date()),door=ezwAdhkarDoorNow(P),cat=Array.isArray(cats) && cats.find(c=>c.id===door);
+  if(!cat)return null;
+  return <div className="ez-zad-feature"><EzwIcon n={door==='adhkar_sabah'?'sunrise':'moon'} size={26}/><span><b>{adhkarTitleShown(cat.title)}</b><small>{ezZadT('title',{prayer:ezZadPrayer(door==='adhkar_sabah'?'fajr':'asr')})}</small></span><button type="button" onClick={()=>onOpen(cat,0)}>{ezZadT('begin')}</button></div>;
+}
+function EzZadNameCard({rows,open}) {
+  const z=ezZadNow(),record=ezZadRead();
+  if(!z || !Array.isArray(rows) || !rows.length)return null;
+  const ix=((ezZadOrdinal(z.day)-ezZadOrdinal(record.firstDay || z.day))%rows.length+rows.length)%rows.length,rec=rows[ix];
+  return <article className="ez-zad-namecard"><small>{ezZadT('name')} · {ezZadT('nameNo',{n:ezNum(rec.n),total:ezNum(rows.length)})}</small><h2 dir="rtl">{rec.name}</h2><p dir="rtl">{rec.meaning}</p>
+    <small dir="rtl">{ezT('asmaa.credit',{book:rec.source.book,author:rec.source.author,pages:asmaaNum(rec.source.pages)})}</small><button onClick={()=>open(rec.n)}>{ezZadT('read')}</button></article>;
+}
+function EzZadResumeAudio() {
+  const pos=ezZadRead().audio;
+  if(!pos || !pos.n || !(pos.time>0))return null;
+  return <section className="ezw-card ezw-cont"><EzwIcon n="headph" size={24}/><span><b dir="auto">{pos.title}</b> · <bdi>{ezwClock(pos.time)}</bdi></span>
+    <button className="ezw-btn" onClick={()=>ezZadShow('majlis',{n:pos.n,audio:pos})}>{ezZadT('listen')}</button></section>;
+}
+function ezZadSection(section) {
+  if(!EZ_WORLDS || !EZ_ZAD)return;
+  const sectionId=['wird','wirdi','sunan-day','ayah-tafsir','prayer','calc','adhkar','arbaeen','asmaa','library','fatwa','lessons','articles'].includes(section)?section:'';
+  if(sectionId)document.documentElement.setAttribute('data-zad-section',sectionId);
+  else document.documentElement.removeAttribute('data-zad-section');
+}
+// PATHFILL4 F: in the chat header the moon and the sun stand beside the info button, on its inner side, at a fixed
+// distance from the edge that follows the writing direction (the stylesheet places .ez-zad-railmark), and the greeting
+// keeps out of that band. At a share of the width (PATHFILL2-E) a long greeting ran into them in sixteen languages.
+const EZ_ZAD_MOON = <path d="M48 45a18 18 0 1 0 23 24A23 23 0 0 1 48 45Z" fill="#ffe4a0"/>;
+function EzZadSky({period,rail=false}) {
+  const night=['fajr','isha'].includes(period);
+  const scene=<svg className="ez-zad-sky" aria-hidden="true">{rail?null:night?<svg x="9%" y="22%" width="39" height="39" viewBox="32 37 39 39">{EZ_ZAD_MOON}</svg>:<circle cx="17%" cy="57%" r="17" fill="#ffdf8c"/>}<svg width="100%" height="100%" viewBox="0 0 390 176" preserveAspectRatio="none"><g opacity=".65" fill="#fff">{['isha','fajr','maghrib'].includes(period) && [[16,32],[100,48],[126,18],[203,42],[263,16],[320,36],[367,27]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.15"/>)}</g><path d="M0 142V120h18v-9h10v9h22v-16l8-9 8 9v16h30v-7h14v7h24v-24c0-7 12-7 12 0v24h40v-11h12v11h26v-18l6-7 6 7v18h34v-8h16v8h30v-13h10v13h34v-6h30V176H0Z" fill="#fff" opacity=".22"/></svg></svg>;
+  return rail?<><svg className="ez-zad-railmark" aria-hidden="true" viewBox={night?'32 37 39 39':'0 0 39 39'}>{night?EZ_ZAD_MOON:<circle cx="19.5" cy="19.5" r="17" fill="#ffdf8c"/>}</svg>{scene}</>:scene;
+}
+function EzZadSectionLine({title}) {
+  const hit=[[DW_CARD_TITLE,'isha'],[ezT('sunan.title'),'dhuhr'],[ezT('home.verseOfDay2'),'maghrib'],[ezT('asmaa.title'),'maghrib']].find(([label])=>label===title)?.[1];
+  return hit?<small className="ez-zad-sectionline">{ezZadT('title',{prayer:ezZadPrayer(hit)})}</small>:null;
+}
+
+// Before the first service worker claims this tab, its fetch handler cannot see assets already used.
+function ezZadWarmVisited() {
+  const sw=navigator.serviceWorker;
+  if(!sw || sw.controller || !document.fonts || !window.performance?.getEntriesByType)return;
+  const warm=async()=>{
+    if(!sw.controller)return;
+    sw.removeEventListener('controllerchange',warm);
+    await document.fonts.ready;
+    const paths=new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(name=>{
+      try{const u=new URL(name);return u.origin===location.origin && !u.pathname.startsWith('/api/') && (/^\/fonts\/.*\.woff2$/.test(u.pathname) || u.pathname.endsWith('.json'));}catch(e){return false;}
+    }));
+    for(const url of paths)fetch(url).catch(()=>{});
+  };
+  sw.addEventListener('controllerchange',warm);
+}
+function ezwApply() {
+  // ADDENDUM 2 (frames 33, 34): the library page takes the look from this tab only -- written with the switch on, removed
+  // with it off, so a tab never keeps a look the app no longer has. It holds '1' and nothing about the reader.
+  try { if (EZ_WORLDS) window.sessionStorage.setItem('ezik_worlds_v1', '1'); else window.sessionStorage.removeItem('ezik_worlds_v1'); } catch (e) {}
+  if (!EZ_WORLDS) return;
+  if (EZ_ZAD) { document.documentElement.setAttribute('data-ez-zad','1'); ezZadWarmVisited(); }
+  try { document.documentElement.setAttribute('data-ez-worlds', '1'); ez110LinkCss(EZ110_CSS); } catch (e) {}
+}
+ezwApply();
+
+// ---- which world the home screen shows, and which world hosts each route (an inner page's back lands there) ----
+const EZW_HOME_WORLDS = ['day', 'path', 'lib'];
+const EZW_HOST = {
+  home: 'day', prayer: 'day', compass: 'day', tasbih: 'day', calc: 'day', wirdi: 'day', adhkar: 'day', adhkar_sabah: 'day',
+  adhkar_masaa: 'day', mushaf: 'day', memorize: 'day', 'sunan-day': 'day', dima: 'day', 'ayah-tafsir': 'day',
+  asmaa: 'path', yahimmak: 'path', arbaeen: 'path',
+  fatwa: 'lib', lessons: 'lib', articles: 'lib', women: 'lib', library: 'lib',
+  treasure: 'kunuz', chat: 'chat',
+};
+// The world a reader leaves the app from for the library page or Kunuz: the way back (the resume record's 'home') lands
+// on that world rather than on «يومي» (order 3.1: back steps to the world root). One shot, this tab only.
+const EZW_BACK_KEY = 'ezw_world_back_v1';
+function ezwNoteWorldBack(w) { if (!EZ_WORLDS || EZW_HOME_WORLDS.indexOf(w) < 0) return; try { window.sessionStorage.setItem(EZW_BACK_KEY, w); } catch (e) {} }
+function ezwTakeWorldBack() {
+  if (!EZ_WORLDS) return '';
+  try { const w = window.sessionStorage.getItem(EZW_BACK_KEY) || ''; if (w) window.sessionStorage.removeItem(EZW_BACK_KEY); return EZW_HOME_WORLDS.indexOf(w) >= 0 ? w : ''; } catch (e) { return ''; }
+}
+let EZW_WORLD = ezwTakeWorldBack() || 'day';
+const EZW_WORLD_SUBS = new Set();
+function ezwSetWorld(w) {
+  if (EZW_HOME_WORLDS.indexOf(w) < 0 || w === EZW_WORLD) return;
+  EZW_WORLD = w;
+  EZW_WORLD_SUBS.forEach((f) => { try { f(w); } catch (e) {} });
+}
+function ezwHost(id) { if (EZ_WORLDS && EZW_HOST[id]) ezwSetWorld(EZW_HOST[id]); }
+// SIMPLE1 N: where the bar's Mushaf tab was pressed -- the chat names itself the Mushaf's opener (its back returns there),
+// a world is drawn again by the main page when the reader comes back (one shot, spent by the main page's first draw).
+let EZW_MUSHAF_WORLD = '';
+function ezwMushafFrom(active) {
+  EZW_MUSHAF_WORLD = EZW_HOME_WORLDS.indexOf(active) >= 0 ? active : '';
+  if (active === 'chat') ezwNoteOpener('mushaf', 'chat');
+}
+function ezwTakeMushafWorld() { const w = EZW_MUSHAF_WORLD; EZW_MUSHAF_WORLD = ''; return w; }
+// ---- the way back (order 3.1: inner pages, then the world root, then «عزك»; addendum 1 for the mushaf) ----
+// A world root reached by back from a section that was opened straight from the chat would stand on the chat's own
+// history entry, and its next back would leave the app. It is given an entry of its own, so that back reaches «عزك».
+function ezwRootEntryNeeded(dest) {
+  if (!EZ_WORLDS || dest !== 'home') return false;
+  try { const st = window.history.state; return !(st && st.screen); } catch (e) { return false; }
+}
+// ADDENDUM 1: back from the mushaf returns to where the reader came from. The chat's «المصحف» card names the chat as
+// the mushaf's opener (one shot, spent when the reader leaves the mushaf); the day world's wird card needs nothing, its
+// back already lands on «يومي»; a route keeps the order's rule (the world root, then «عزك»). The mushaf is not touched:
+// only the app's answer to "where does this screen's back go" is.
+let EZW_OPENER = null;
+function ezwNoteOpener(screen, from) { EZW_OPENER = EZ_WORLDS ? { screen, from } : null; }
+function ezwBackOpener(cur) { return EZ_WORLDS && EZW_OPENER && EZW_OPENER.screen === cur ? EZW_OPENER.from : ''; }
+// PATHFILL2-E (extension item 5): A PAGE OPENED FROM THE ZAD HOME RETURNS TO THE ZAD HOME. A door on the Zad home arms
+// this record. The first screen the reader then stands on gets the chat as its opener (the EZW_OPENER record the mushaf's
+// rule keeps, written here directly: the record is armed only when both switches are lit), and when the door opened a LAYER on that screen (the prayer section, Dima, the wird, an adhkar group) the back
+// that closes that layer also spends the screen's own entry, so one back lands on the Zad home and no dead entry stays
+// on the stack. A deeper layer the reader opened inside closes first, as before. Standing on any other screen spends the
+// record. Only Zad arms it: with the switch off it stays null and nothing here runs.
+let EZ_ZAD_BACK = null;
+function ezZadBackArm(layer, from = 'chat') { EZ_ZAD_BACK = EZ_WORLDS && EZ_ZAD ? { from, screen: '', layer: !!layer } : null; }
+// PATHFILL4 H3: the back arrow of the wird card and of the masbaha names the place it returns to, by the place's own
+// name: the chat when a door of the Zad home opened them (its "Return to Ezik"), My day when the Day page did. Elsewhere,
+// and with the switch off, the section's own label.
+function ezZadBackLabel(label) {
+  if (!(EZ_WORLDS && EZ_ZAD)) return label;
+  const to = EZ_ZAD_BACK ? EZ_ZAD_BACK.from : 'home';
+  if (to === 'chat') return ezZadT('backChat');
+  return to === 'home' && EZW_WORLD === 'day' ? ezT(EZ_ZAD ? 'ez110.nav.menu' : 'ezw.w.day') : label;
+}
+function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZIK_RESUME_HOME_LAYERS[route]); }
+function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
+function ezZadBackHost(s) {
+  ezZadParkHost(s); // PATHFILL4 C: back from an app section opened on a text page puts the Path pages back
+  const b = EZ_ZAD_BACK;
+  if (!b) return;
+  if (!b.screen) { if (s !== b.from) { b.screen = s; EZW_OPENER = { screen: s, from: b.from }; } return; }
+  if (s !== b.screen) EZ_ZAD_BACK = null;
+}
+// PATHFILL2-E (extension item 5, the daily page): a daily-page door that opens the prayer section AT an inner sheet (its
+// place and settings, its calendar) pushes two entries, the section's and the sheet's, so one back closed only the sheet
+// and left the reader in a section they never opened. Such a door arms this record; once the inner sheet registers, its
+// entry is noted, and the back that closes THAT sheet closes the section too. The record is dropped when the sheet is
+// gone by any other way, and it is never armed with either switch off.
+let EZ_ZAD_DEEP = null;
+function ezZadDeepArm() {
+  if (!(EZ_WORLDS && EZ_ZAD)) { EZ_ZAD_DEEP = null; return; }
+  const d = EZ_ZAD_DEEP = { base: ezikBackLayers.length, inner: null };
+  let n = 0;
+  const look = () => { if (EZ_ZAD_DEEP !== d) return; if (ezikBackLayers.length >= d.base + 2) { d.inner = ezikBackLayers[d.base + 1]; return; } if (n++ < 40) setTimeout(look, 25); else EZ_ZAD_DEEP = null; };
+  setTimeout(look, 0);
+}
+function ezZadDeepBack() {
+  const d = EZ_ZAD_DEEP;
+  if (!d || !d.inner) return false;
+  if (ezikBackLayers[ezikBackLayers.length - 1] !== d.inner || ezikBackLayers.length !== d.base + 2) { if (ezikBackLayers.indexOf(d.inner) === -1) EZ_ZAD_DEEP = null; return false; }
+  EZ_ZAD_DEEP = null;
+  let n = 0;
+  const step = () => { if (ezikBackLayers.indexOf(d.inner) !== -1 && n++ < 40) { setTimeout(step, 25); return; } if (ezikBackLayers.length === d.base + 1) ezikHistBack(); };
+  setTimeout(step, 0);
+  return true;
+}
+function ezZadBackAfterLayer(cur) {
+  if (ezZadDeepBack()) return true;
+  const b = EZ_ZAD_BACK;
+  if (!b || !b.layer || b.screen !== cur || ezikBackLayers.length > 1) return false;
+  let n = 0;
+  const step = () => { if (EZ_ZAD_BACK !== b) return; if (ezikBackLayers.length > 0 && n++ < 40) { setTimeout(step, 25); return; } ezikHistBack(); };
+  setTimeout(step, 0);
+  return true;
+}
+// The remote panel policy rules the worlds' doors as it rules the old home's tiles: a hidden section's door is not
+// drawn; a locked one is drawn, and the app's own screen gate shows the locked notice when it is opened.
+function ezwSeen(v, id) { return ezPanelAvailability(v && v.panel, id).state !== 'hidden'; }
+function useEzwWorld() {
+  const [w, setW] = useState(EZW_WORLD);
+  useEffect(() => {
+    const f = (x) => setW(x);
+    EZW_WORLD_SUBS.add(f);
+    if (EZW_WORLD !== w) setW(EZW_WORLD);
+    return () => { EZW_WORLD_SUBS.delete(f); };
+  }, []);
+  return w;
+}
+// One-shot doors into a section's own inner state, set just before the section is opened and spent by it once:
+// the prayer section's settings or calendar, and the adhkar group of the hour. Nothing is stored.
+let EZW_PRAYER_START = '';
+function ezwPrayerStartSet(v) { EZW_PRAYER_START = v || ''; }
+function ezwTakePrayerStart(which) {
+  if (!EZ_WORLDS || EZW_PRAYER_START !== which) return false;
+  EZW_PRAYER_START = '';
+  return true;
+}
+let EZW_ADHKAR_DOOR = '';
+function ezwTakeAdhkarDoor() { const d = EZW_ADHKAR_DOOR; EZW_ADHKAR_DOOR = ''; return EZ_WORLDS ? d : ''; }
+
+// ---- numbers and counts in the reader's language ----
+// Arabic agreement (and every other language's plural rule) through Intl.PluralRules, as ez110PluralCount does; the
+// forms are dictionary keys ezw.count.<kind>.<form>.
+function ezwCount(kind, n) {
+  const v = Number(n) || 0; let cat = 'other';
+  try { cat = new Intl.PluralRules((ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG).select(v); } catch (e) {}
+  const form = v === 1 ? '1' : (v === 2 && cat === 'two') ? '2'
+    : cat === 'one' ? 'oneN' : (cat === 'few' || cat === 'many') ? cat : 'other';
+  return ezT('ezw.count.' + kind + '.' + form, { n: ezNum(v) });
+}
+function ezwLeft(ms) {
+  const min = Math.max(0, Math.ceil((Number(ms) || 0) / 60000));
+  const h = Math.floor(min / 60), m = min % 60;
+  return h > 0 ? ezT('ezw.dur.hm', { h: prayerDigits(String(h)), m: prayerDigits(String(m)) }) : ezT('ezw.dur.m', { m: prayerDigits(String(m)) });
+}
+
+// ---- the icon set: line icons drawn on a 24 grid (the concept's own paths), parsed once into elements ----
+// Directional icons are drawn for a left-to-right page and mirrored under right-to-left by one class (.ezw-dir).
+const EZW_IC = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.4"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',
+  sunrise: '<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 4.5v3.5M5 9l1.8 1.8M19 9l-1.8 1.8"/><path d="M8.5 21h7"/>',
+  drop: '<path d="M12 3s6 6.4 6 10.5A6 6 0 0 1 6 13.5C6 9.4 12 3 12 3Z"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z"/><path d="M12 6.5V19"/>',
+  play: '<path d="M8 5.5v13l11-6.5Z" fill="currentColor"/>',
+  pause: '<path d="M8.5 5v14M15.5 5v14" stroke-width="3.2"/>',
+  share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  pin: '<path d="M12 21s-6.5-6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  path: '<path d="M7.5 21c0-3 9-3 9-7s-9-3-9-7c0-1.6 1.4-3 3-3"/><path d="M14 2.5v6M14 2.5h5.5L18 4.3l1.5 1.7H14"/>',
+  gem: '<path d="M6 4h12l3 5-9 11L3 9Z"/><path d="M3 9h18M9.5 4L12 20l2.5-16"/>',
+  books: '<rect x="3.5" y="4" width="4.5" height="16" rx="1"/><rect x="9.5" y="4" width="4.5" height="16" rx="1"/><path d="M15.5 5.4l3.6-1 3.4 15.2-3.6 1Z"/>',
+  wallet: '<rect x="3" y="6.5" width="18" height="13.5" rx="3"/><path d="M3 10.5h18M15.5 15.2h2.5"/><path d="M6.5 6.5L15 3.5l1.4 3"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  pen: '<path d="M4 20l4-1 11-11-3-3L5 16Z"/><path d="M14 6l3 3"/>',
+  flower: '<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c-1.6-3 0-5.6 0-5.6s1.6 2.6 0 5.6M14.4 12c3-1.6 5.6 0 5.6 0s-2.6 1.6-5.6 0M12 14.4c1.6 3 0 5.6 0 5.6s-1.6-2.6 0-5.6M9.6 12c-3 1.6-5.6 0-5.6 0s2.6-1.6 5.6 0"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4Z"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.5 11h.6M12 11h.6M15.4 11h.6M8.5 14.5h.6M12 14.5h.6M15.4 14.5h.6M8.5 18h.6M12 18h.6M15.4 18h.6"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  beads: '<circle cx="12" cy="4.6" r="1.8"/><circle cx="17.2" cy="7.2" r="1.8"/><circle cx="18" cy="12.8" r="1.8"/><circle cx="14.6" cy="17.2" r="1.8"/><circle cx="9.4" cy="17.2" r="1.8"/><circle cx="6" cy="12.8" r="1.8"/><circle cx="6.8" cy="7.2" r="1.8"/><path d="M12 19.2v3"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
+  mihrab: '<path d="M6 21V11a6 6 0 0 1 12 0v10Z"/><path d="M4 21h16M10 21v-5a2 2 0 0 1 4 0v5"/>',
+  headph: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6" rx="1.5"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5Z"/><path d="M3 13l9 5 9-5"/>',
+  quote: '<path d="M10 7H6a2 2 0 0 0-2 2v3h4v4H4M20 7h-4a2 2 0 0 0-2 2v3h4v4h-4"/>',
+  star8: '<rect x="6.5" y="6.5" width="11" height="11"/><rect x="6.5" y="6.5" width="11" height="11" transform="rotate(45 12 12)"/>',
+  chev: '<path d="M10 6l6 6-6 6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  font: '<path d="M5 19l5-14 5 14M7 14h6M16 19l2.5-7 2.5 7M17 17h3"/>',
+  users: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/>',
+  dash: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  map: '<path d="M9 4L3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5Z"/><path d="M9 4v13.5M15 6.5V20"/>',
+};
+const EZW_DIR_ICONS = { back: 1, chev: 1 };
+const EZW_IC_PARTS = {};
+function ezwIconParts(name) {
+  if (EZW_IC_PARTS[name]) return EZW_IC_PARTS[name];
+  const kids = []; const re = /<(path|circle|rect)\s([^>]*?)\/>/g; let m; let i = 0;
+  while ((m = re.exec(EZW_IC[name] || ''))) {
+    const p = { key: i++ };
+    m[2].replace(/([a-z-]+)="([^"]*)"/g, (_, k, v) => { p[k.replace(/-([a-z])/g, (x, c) => c.toUpperCase())] = v; return ''; });
+    kids.push(React.createElement(m[1], p));
+  }
+  EZW_IC_PARTS[name] = kids;
+  return kids;
+}
+function EzwIcon({ n, size, label }) {
+  const z = size || 22;
+  return (
+    <svg className={'ezw-ic' + (EZW_DIR_ICONS[n] ? ' ezw-dir' : '')} width={z} height={z} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" focusable="false"
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}>{ezwIconParts(n)}</svg>
+  );
+}
+// THE PEARL: the concept's blue sphere with the white mark inside (order 3.1). Decorative everywhere it is drawn;
+// the control that holds it carries the name.
+// SIMPLE1 N: under Zad the centre tab is the reference's flat blue circle with the app's white mark
+function EzZadPearl() {
+  return <span className="ez-zad-pearl" aria-hidden="true"><img src="/ezik-mark-white.png" alt="" width="28" height="30" /></span>;
+}
+function EzwPearl({ size, rings }) {
+  return (
+    <span className={'ezw-pearl' + (rings ? ' has-rings' : '')} style={{ width: size, height: size }} aria-hidden="true">
+      {rings ? <><span className="ezw-pearl-ring" /><span className="ezw-pearl-ring is-2" /></> : null}
+      <span className="ezw-mark ezw-mark-white" />
+    </span>
+  );
+}
+// A progress ring (0..1), for the adhkar, the wird and the path.
+function EzwRing({ size, stroke, frac, children }) {
+  const z = size || 44, w = stroke || 4, r = (z - w) / 2, c = 2 * Math.PI * r;
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  return (
+    <span className="ezw-ring" style={{ width: z, height: z }}>
+      <svg width={z} height={z} viewBox={'0 0 ' + z + ' ' + z} aria-hidden="true" focusable="false">
+        <circle cx={z / 2} cy={z / 2} r={r} className="ezw-ring-bg" strokeWidth={w} fill="none" />
+        {f > 0 ? <circle cx={z / 2} cy={z / 2} r={r} className="ezw-ring-fg" strokeWidth={w} fill="none" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={'rotate(-90 ' + z / 2 + ' ' + z / 2 + ')'} /> : null}
+      </svg>
+      {children != null ? <span className="ezw-ring-in">{children}</span> : null}
+    </span>
+  );
+}
+
+// ---- THE BAR (order 3.1): five places; the pearl in the centre is the chat; «الكنوز» is the old Kunuz door ----
+const EZW_TOUR_ENTRY = { day: 'wDay', path: 'wPath', kunuz: 'wKunuz', lib: 'wLib' };
+const EZW_BAR = [
+  { k: 'day', icon: 'sunrise', key: 'ezw.w.day' },
+  { k: 'path', icon: 'path', key: 'ezw.w.path' },
+  { k: 'chat' },
+  { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' },
+  { k: 'lib', icon: 'books', key: 'ezw.w.lib' },
+];
+// SIMPLE1 N (ADDENDUM-1): under Zad the bar is the main page (live's name and icon for it), the Path, Ezik, Kunuz
+// (untouched) and the Mushaf (its own name and its tile's icon). The Library is a tile on the main page.
+const EZW_ZAD_BAR = [
+  { k: 'day', icon: 'menu-grid', key: 'ez110.nav.menu' },
+  { k: 'path', icon: 'path', key: 'ezw.w.path' },
+  { k: 'chat' },
+  { k: 'kunuz', icon: 'gem', key: 'ezw.w.kunuz' },
+  { k: 'mushaf', icon: 'book', key: 'module.mushaf' },
+];
+// THE BAR WHILE TYPING. Below 900 px the bar steps aside while the composer holds the focus. A press on the send
+// button takes the focus from the field before the press ends; if the bar came straight back it would lift the
+// composer, and the button with it, from under the pointer, and the press would end elsewhere and send nothing
+// (measured 9 Dec: the first press sent nothing, the second did; with the switch off the first press sends). So the
+// bar keeps away while a press is held, and 120 ms more; never longer than 3 s after the field lets go.
+function useEzwTypingHold(on) {
+  const [hold, setHold] = useState(!!on);
+  const pressed = useRef(false);
+  const live = !!on || hold;
+  useEffect(() => {
+    if (!live) return undefined;
+    const down = () => { pressed.current = true; };
+    const up = () => { pressed.current = false; };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      pressed.current = false;
+    };
+  }, [live]);
+  useEffect(() => {
+    if (on) { setHold(true); return undefined; }
+    const since = Date.now();
+    let t = 0;
+    const wait = () => {
+      if (pressed.current && Date.now() - since < 3000) { t = setTimeout(wait, 40); return; }
+      t = setTimeout(() => setHold(false), 120);
+    };
+    wait();
+    return () => clearTimeout(t);
+  }, [on]);
+  return !!on || hold;
+}
+function EzwBar({ active, onWorld, typing, onMushaf }) {
+  useEzLang();
+  const typingHeld = useEzwTypingHold(typing);
+  const panel = useEzikPanelSettings();
+  const kunuz = ezPanelAvailability(panel, 'treasure').state;
+  const navRef = useRef(null); useEzZadFit(navRef, EZ_ZAD ? ezZadFitTabs : null, el => el.textContent); // SIMPLE1 Z: labels whole
+  const go = (k) => {
+    if (k === active) return;
+    // «عزك»: the world roots are one step above the chat, so its press is the back the device button gives
+    if (EZ_ZAD && active === 'path' && ezZadSkyTrack() && EZ_ZAD_SKY_TRACKS.includes(EZ_ZAD_VIEW?.id)) {
+      if (k !== 'path') ezZadAfterSkyBack = () => go(k);
+      ezZadReturn();
+      return;
+    }
+    if (k === 'chat') { if (!ezikGoBack()) ez110Go('chat'); return; }
+    // «الكنوز»: the very call the old bar's «كنوز المعرفة» slot made -- same function, same route, same URL
+    if (k === 'kunuz') { ezwNoteWorldBack(active); ez110Go('treasure'); return; }
+    // SIMPLE1 N: the Mushaf's tab is its tile's own door (the screen's handler, passed in by the screen that draws the bar)
+    if (k === 'mushaf') { if (onMushaf) { ezwMushafFrom(active); onMushaf(); } return; }
+    ezwSetWorld(k);
+    if (onWorld) onWorld(k);
+  };
+  return (
+    <nav className={'ezw-bar' + (typingHeld ? ' is-typing' : '')} aria-label={ezT('ez110.nav.aria')} ref={navRef}>
+      <div className="ezw-bar-row">
+        {(EZ_ZAD ? EZW_ZAD_BAR : EZW_BAR).map((t) => {
+          // SIMPLE1 N: the Library is reached from the main page's tile, so the main page's tab stays lit on it
+          const on = active === t.k || (EZ_ZAD && t.k === 'day' && active === 'lib');
+          if (t.k === 'chat') {
+            return (
+              <button key="chat" type="button" className={'ezw-tab ezw-tab-pearl' + (on ? ' is-on' : '')} data-ezik-tour-entry="wEzik"
+                aria-current={on ? 'page' : undefined} onClick={() => go('chat')}>
+                {EZ_ZAD ? <EzZadPearl /> : <EzwPearl size={60} />}
+                <span className="ezw-tab-label">{ezT('app.name')}</span>
+              </button>
+            );
+          }
+          if (t.k === 'kunuz' && kunuz === 'hidden') return <span key={t.k} className="ezw-tab is-void" aria-hidden="true" />;
+          const locked = t.k === 'kunuz' && kunuz === 'locked';
+          return (
+            <button key={t.k} type="button" className={'ezw-tab' + (on ? ' is-on' : '')} data-ezik-tour-entry={EZW_TOUR_ENTRY[t.k]}
+              aria-current={on ? 'page' : undefined} onClick={() => go(t.k)}>
+              <span className="ezw-tab-pill" style={locked ? EZ_LOCK_HOST : undefined}>{t.icon === 'menu-grid' ? EZ110_NAV_ICONS.home : <EzwIcon n={t.icon} size={23} />}{locked ? <EzLockMark at="pill" /> : null}</span>
+              <span className="ezw-tab-label">{ezT(t.key)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+// ---- THE SKY: the period of the day from the prayer section's own times (order 4.4) ----
+const EZW_PERIODS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const EZW_SKY = {
+  fajr: ['#1B2A5C', '#5B5E9E', '#E7A3A6'], sunrise: ['#3D7BD9', '#9CC3F0', '#FFD39A'], dhuhr: ['#2F80ED', '#6FB2F5', '#CFE8FF'],
+  asr: ['#4C8BDE', '#A6CBF2', '#FBDDA9'], maghrib: ['#2B3F86', '#B0567E', '#F7A35C'], isha: ['#08112B', '#142659', '#2B4E8C'],
+};
+// The prototype's maghrib middle stop was #C2648A: white 13.5 px text (the date line) measured 3.83 against it, under
+// the order's 4.5 (10.4). #B0567E is the same hue a shade deeper: 4.69.
+function ezwSkyBg(period) {
+  const c = EZW_SKY[period] || EZW_SKY.dhuhr;
+  return { backgroundImage: 'linear-gradient(180deg,' + c[0] + ' 0%,' + c[1] + ' 62%,' + c[2] + ' 100%)' };
+}
+// Where the reader is in the day: the same calculator, place and zone the prayer card reads (Ez110PrayerCard), plus
+// the sunrise as a sixth period. With no times (the calculator answered nothing) the sky is Dhuhr's and no countdown.
+function ezwPrayerNow(now) {
+  const out = { ok: false, period: 'dhuhr', next: null, nextTime: null, remainingMs: null, times: {}, loc: null, today: null, arc: null };
+  try {
+    const loc = readQiblaLoc(); const prefs = readPrayerPrefs();
+    const place = prayerZoneOf(loc); const today = prayerTodayParts(now, place);
+    const t = prayerTimesFor(today.y, today.m, today.d, loc.lat, loc.lng, prayerTzNow(now, loc), prefs.method, prefs.asr, prefs.off) || {};
+    out.loc = loc; out.today = today; out.times = t;
+    if (!EZW_PERIODS.every((k) => typeof t[k] === 'number' && isFinite(t[k]))) return out;
+    out.ok = true;
+    let period = 'isha';
+    for (const k of EZW_PERIODS) if (today.mins >= t[k]) period = k;
+    out.period = period;
+    const status = prayerStatus(now, loc, prefs);
+    const next = status && status.next ? status.next.key : null;
+    let nextTime = next ? t[next] : null;
+    if (next === 'fajr' && today.mins >= t.fajr) {
+      const tm = prayerShiftDay(today, 1);
+      nextTime = prayerTimesFor(tm.y, tm.m, tm.d, loc.lat, loc.lng, prayerTzOn(tm.y, tm.m, tm.d, place), prefs.method, prefs.asr, prefs.off).fajr;
+    }
+    out.next = next; out.nextTime = nextTime; out.remainingMs = status ? status.remainingMs : null;
+    // the sun's (or the moon's) place on the arc: 0 at its rising, 1 at its setting
+    const m = today.mins;
+    if (m >= t.sunrise && m < t.maghrib) out.arc = { body: 'sun', f: (m - t.sunrise) / Math.max(1, t.maghrib - t.sunrise) };
+    else {
+      const len = 1440 - t.maghrib + t.sunrise;
+      const since = m >= t.maghrib ? m - t.maghrib : m + 1440 - t.maghrib;
+      out.arc = { body: 'moon', f: since / Math.max(1, len) };
+    }
+  } catch (e) {}
+  return out;
+}
+// The sky's art: the arc with its sun or moon, stars at night, two clouds and a skyline. All aria-hidden.
+function ezwRnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const EZW_SKYLINE = 'M0 270V246h14v-8h6v8h18v-14h10l4-6 4 6h4v14h22v-20h3v-9h2v9h3v20h14v-10h26v10h18v-6c0-8 12-8 12 0v6h30v-16h8v-5h4v5h8v16h20v-9h30v9h14v-22h4v-12h3v12h4v22h22v-6h18v6h20v-14h16v14h14V270Z';
+function EzwSkyArt({ period, arc, kind }) {
+  const night = period === 'isha' || period === 'fajr' || (arc && arc.body === 'moon');
+  const H = kind === 'day' ? 270 : 150;
+  const cx = 180, cy = H - 22, rx = 150, ry = kind === 'day' ? 74 : 40;
+  let body = null;
+  if (arc && arc.f >= 0 && arc.f <= 1) {
+    const th = Math.PI * arc.f;
+    body = { x: cx + rx * Math.cos(th), y: cy - ry * Math.sin(th), moon: arc.body === 'moon' };
+  }
+  return (
+    <svg className="ezw-skyart" viewBox={'0 0 360 ' + H} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+      {night ? Array.from({ length: kind === 'day' ? 26 : 14 }, (_, i) => (
+        <circle key={'s' + i} cx={ezwRnd(i) * 360} cy={ezwRnd(i + 40) * (H - 60)} r={0.6 + ezwRnd(i + 80) * 1.1} className="ezw-star" style={{ animationDelay: (ezwRnd(i + 9) * 3).toFixed(2) + 's' }} />
+      )) : null}
+      {kind === 'day' ? <path d={'M' + (cx + rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 0 0 ' + (cx - rx) + ' ' + cy} className="ezw-arc" /> : null}
+      {!night ? <g className="ezw-clouds"><rect x="96" y={H * 0.28} width="52" height="14" rx="7" className="ezw-cloud" /><rect x="190" y={H * 0.46} width="70" height="18" rx="9" className="ezw-cloud is-2" /></g> : null}
+      {body ? (EZ_WORLDS && EZ_ZAD
+        ? <EzZadSkyBody P={ezwPrayerNow(new Date())} horizon={cy} radiusX={rx} radiusY={ry} center={cx} prefix={'ezw-'+kind}/>
+        : body.moon
+        ? <g className="ezw-moon"><circle cx={body.x} cy={body.y} r="11" className="ezw-moon-disc" /><circle cx={body.x + 5} cy={body.y - 3} r="9.5" className="ezw-moon-cut" /></g>
+        : <g className="ezw-sun"><circle cx={body.x} cy={body.y} r="22" className="ezw-sun-glow" /><circle cx={body.x} cy={body.y} r="13" className="ezw-sun-disc" /></g>) : null}
+      <path d={EZW_SKYLINE} transform={'translate(0 ' + (H - 270) + ')'} className="ezw-skyline" />
+    </svg>
+  );
+}
+
+// ---- «عزك»: the sky header of the chat (order 3.2) ----
+function ezwDimaToday() {
+  try {
+    const store = dimaReadStore();
+    if (!store || !store.startDate) return null;
+    const key = dimaDateKey(dimaCivilDate());
+    const day = dimaIndexForDate(store.startDate, dimaDateFromKey(key) || new Date());
+    const log = dimaLogFor(store, key);
+    return { done: day > 0 ? (log.l + log.q + log.j) : 0, total: 3 };
+  } catch (e) { return null; }
+}
+function EzwGreeting({ name }) {
+  const nm = typeof name === 'string' ? name.trim() : '';
+  return (
+    <span className="ezw-greet">
+      <span className="ezw-greet-salam">{ezT('home.salam')}</span>
+      <span className="ezw-greet-name">{nm ? ezT('ezw.hello', { name: '⁨' + nm + '⁩' }) : ezT('ezw.helloAnon')}</span>
+      <span className="ezw-greet-app">{ezT('app.name')}</span>
+    </span>
+  );
+}
+function EzwChatChips() {
+  useEzLang();
+  useEzwTick(30000);
+  const P = ezwPrayerNow(new Date());
+  const dima = ezwDimaToday();
+  const prayer = P.ok && P.next && P.remainingMs != null
+    ? ezT('ezw.chip.prayer', { cur: ezT('widget.prayer.' + P.period), next: ezT('widget.prayer.' + P.next), left: ezwLeft(P.remainingMs) }) : '';
+  if (!prayer && !dima) return null;
+  return (
+    <div className="ezw-chips">
+      {prayer ? <button type="button" className="ezw-chip ezw-glass" data-ezw-chip="prayer" onClick={() => ez110Go('prayer')}><span className="ezw-chip-ic is-sun"><EzwIcon n={P.period === 'isha' || P.period === 'fajr' ? 'moon' : 'sun'} size={16} /></span><span className="ezw-chip-t">{prayer}</span></button> : null}
+      {dima ? <button type="button" className="ezw-chip ezw-glass is-dima" data-ezw-chip="dima" onClick={() => ez110Go('dima')}><span className="ezw-chip-ic is-drop"><EzwIcon n="drop" size={16} /></span><span className="ezw-chip-t">{ezT('ezw.chip.dima', { done: ezNum(dima.done), total: ezNum(dima.total) })}</span></button> : null}
+    </div>
+  );
+}
+// The chat's sky, behind the rail's own controls. The period is read once a minute.
+function EzwChatSky() {
+  useEzwTick(60000);
+  const P = ezwPrayerNow(new Date());
+  return (
+    <div className={'ezw-chatsky is-' + P.period} style={ezwSkyBg(P.period)} aria-hidden="true">
+      {EZ_ZAD ? <EzZadSky period={P.period} rail/> : <EzwSkyArt period={P.period} arc={P.arc} kind="chat" />}
+    </div>
+  );
+}
+// The empty thread: the pearl, two lines, and the app's own section suggestions as the concept's cards (same
+// entries, same handlers, same order as the old dock list).
+function EzwEmpty({ suggestions }) {
+  useEzLang();
+  if (EZ_ZAD) return <EzZadGreet />;
+  return (
+    <div className="ezw-empty">
+      {/* sized by the stylesheet: 92 px, less on a short screen */}
+      <EzwPearl rings />
+      <h2 className="ezw-empty-title">{ezT('ezw.chat.ask')}</h2>
+      <p className="ezw-empty-sub">{ezT('ezw.chat.askSub')}</p>
+      <div className="ezw-sugs" role="group" aria-label={ezT('navigation.menu')}>
+        {(suggestions || []).map((sg) => (
+          <button key={sg.id} type="button" className="ezw-sug" onMouseDown={(e) => e.preventDefault()} onClick={() => { if (sg.id === 'mushaf') ezwNoteOpener('mushaf', 'chat'); sg.go(); }} data-ezw-suggestion={sg.id}>
+            <span className="ezw-sug-ic"><EzwIcon n="sparkle" size={18} /></span>
+            <span className="ezw-sug-t">{sg.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+// The row above each answer: the small pearl and the app's name; on the newest answer, the depth control as the
+// concept's pill (order 3.2). The control is the composer's own state and rule: an adult chooses; anyone else stays
+// on «موجز»; nothing is chosen while an answer is arriving. Nothing inside the answer is touched.
+function EzwAnswerHead({ pill, depth, onDepth, adult, busy, scholar }) {
+  const opts = ['brief', 'detailed'].concat(scholar ? ['scholar'] : []);
+  const label = (d) => ezT(d === 'brief' ? 'chat.depthBrief' : d === 'detailed' ? 'chat.depthDetailed' : 'chat.depthScholar');
+  return (
+    <div className="ezw-ahead">
+      <span className="ezw-ahead-who"><EzwPearl size={24} /><span>{ezT('app.name')}</span></span>
+      {pill && !EZ_ZAD ? (
+        <span className="ezw-seg" role="radiogroup" aria-label={ezT('chat.depthHint')}>
+          {opts.map((d) => (
+            <button key={d} type="button" role="radio" aria-checked={depth === d ? 'true' : 'false'} className={'ezw-seg-b' + (depth === d ? ' is-on' : '')}
+              disabled={busy || (!adult && d !== 'brief')} onClick={() => { if (adult && !busy) onDepth(d); }}>{label(d)}</button>
+          ))}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+// ---- «يومي» (order 3.3) ----
+// ONE constant maps the eight phases of sunan-day.json onto the day: a phase starts at its anchor (a prayer time plus
+// minutes) and holds until the next phase starts; the night wraps to waking.
+const EZW_SUNAN_CLOCK = [
+  ['waking', 'fajr', -40], ['purification', 'fajr', -15], ['prayer', 'fajr', 0], ['going-out', 'sunrise', 30],
+  ['food', 'dhuhr', 20], ['gathering', 'asr', 20], ['coming-home', 'maghrib', 0], ['sleep', 'isha', 60],
+];
+function ezwSunnahPhase(P) {
+  if (!P || !P.ok) return 0;
+  const m = P.today.mins; let at = EZW_SUNAN_CLOCK.length - 1;
+  const starts = EZW_SUNAN_CLOCK.map((c) => P.times[c[1]] + c[2]);
+  for (let i = 0; i < starts.length; i++) if (m >= starts[i]) at = i;
+  if (m < starts[0]) at = starts.length - 1;
+  return at;
+}
+function ezwDayNumber(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function useEzwData(loader) {
+  const [v, setV] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    try { Promise.resolve(loader()).then((x) => { if (alive) setV(x || false); }).catch(() => { if (alive) setV(false); }); } catch (e) { setV(false); }
+    return () => { alive = false; };
+  }, []);
+  return v;
+}
+function EzwDay({ v }) {
+  useEzLang();
+  useEzwTick(30000);
+  const now = new Date();
+  const P = ezwPrayerNow(now);
+  const loc = P.loc || readQiblaLoc();
+  const hijri = P.today ? prayerDigits(hijriLabel(hijriForCivilDay(P.today.y, P.today.m, P.today.d, readHijriOffset()))) : '';
+  const greg = P.today ? prayerGregLabel(P.today) : '';
+  const openPrayerAt = (which) => { EZW_PRAYER_START = which; v.onOpenPrayer(); };
+  return (
+    <div className="ezw-day">
+      <header className={'ezw-sky ezw-daysky is-' + P.period} style={ezwSkyBg(P.period)}>
+        <EzwSkyArt period={P.period} arc={P.arc} kind="day" />
+        <div className="ezw-daysky-top">
+          <button type="button" className="ezw-loc" onClick={() => openPrayerAt('settings')} aria-label={ezT('ezw.day.loc', { city: prayerCityName(loc) })}>
+            <EzwIcon n="pin" size={18} /><span>{prayerCityName(loc)}</span>
+          </button>
+          <span className="ezw-daysky-acts">
+            <button type="button" className="ezw-glassbtn" onClick={() => openPrayerAt('settings')} aria-label={ezT('ez110.prayer.settings')}><EzwIcon n="gear" size={20} /></button>
+            <button type="button" className="ezw-glassbtn" onClick={v.onOpenQibla} aria-label={ezT('c.QIBLA_TITLE')}><EzwIcon n="compass" size={20} /></button>
+          </span>
+        </div>
+        <button type="button" className="ezw-daysky-mid" onClick={v.onOpenPrayer} aria-label={P.next ? ezT('panel.next') + ': ' + ezT('widget.prayer.' + P.next) : ezT('ezw.day.open')}>
+          <EzwCountdown />
+          <span className="ezw-daysky-date">{[hijri, greg].filter(Boolean).join(' · ')}</span>
+        </button>
+      </header>
+      {P.ok ? (
+        <div className="ezw-cells">
+          {EZW_PERIODS.map((k) => (
+            <button key={k} type="button" className={'ezw-cell' + (k === P.period ? ' is-cur' : '') + (k === P.next ? ' is-next' : '')} onClick={v.onOpenPrayer} data-ezw-cell={k}>
+              <span className="ezw-cell-n">{ezT('widget.prayer.' + k)}</span>
+              <span className="ezw-cell-t">{prayerClockUi(k === 'fajr' && k === P.next ? P.nextTime : P.times[k])}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {ezwSeen(v, 'dima') ? <div className="ezw-dima"><EzistTopNav onOpenDima={v.onOpenDima} onOpenMenu={v.onOpenMenu} name={v.name} /></div> : null}
+      {ezwSeen(v, 'adhkar') ? <EzwAdhkarCard v={v} P={P} /> : null}
+      {ezwSeen(v, 'sunan-day') ? <EzwSunnahCard v={v} P={P} now={now} /> : null}
+      {ezwSeen(v, 'mushaf') || ezwSeen(v, 'memorize') ? <EzwWirdCard v={v} /> : null}
+      <div className="ezw-tools">
+        {ezwSeen(v, 'tasbih') ? <button type="button" className="ezw-tool is-beads" onClick={() => v.onOpenTasbih(true)}><span className="ezw-tool-ic"><EzwIcon n="beads" size={24} /></span><span>{ezT('tasbih.card.title')}</span></button> : null}
+        <button type="button" className="ezw-tool is-qibla" onClick={v.onOpenQibla}><span className="ezw-tool-ic"><EzwIcon n="compass" size={24} /></span><span>{ezT('c.QIBLA_TITLE')}</span></button>
+        {ezwSeen(v, 'calc') ? <button type="button" className="ezw-tool is-calc" onClick={() => v.onOpenCalc(true)}><span className="ezw-tool-ic"><EzwIcon n="calc" size={24} /></span><span>{ezT('ez110.name.calc')}</span></button> : null}
+        <button type="button" className="ezw-tool is-cal" onClick={() => openPrayerAt('calendar')}><span className="ezw-tool-ic"><EzwIcon n="calendar" size={24} /></span><span>{ezT('ezw.tool.calendar')}</span></button>
+      </div>
+    </div>
+  );
+}
+// The adhkar of the hour: morning from Fajr until Asr, evening from Asr until Fajr (the order's rule: the app had no
+// rule of its own). Title and items are the split file's doors; the ring is today's count from the reader's own store.
+function ezwAdhkarDoorNow(P) {
+  if (!P || !P.ok) return 'adhkar_sabah';
+  const m = P.today.mins;
+  return (m >= P.times.fajr && m < P.times.asr) ? 'adhkar_sabah' : 'adhkar_masaa';
+}
+function EzwAdhkarCard({ v, P }) {
+  const db = useEzwData(() => Promise.all([loadAdhkar(), loadAdhkarSplit()]).then(([d, sp]) => applyAdhkarSplit(d, sp)));
+  const door = ezwAdhkarDoorNow(P);
+  const cat = db && Array.isArray(db.categories) ? db.categories.find((c) => c && c.id === door) : null;
+  if (!cat) return null;
+  const items = adhkarItemsFor(db.byCat, door);
+  const done = adhkarCatDone(readAdhkarProgress(), door, items);
+  const open = () => { EZW_ADHKAR_DOOR = ADHKAR_UI_V2_ON ? door : ''; v.onOpenAdhkar(); };
+  return (
+    <section className={'ezw-card ezw-adhkar ' + (door === 'adhkar_sabah' ? 'is-am' : 'is-pm')}>
+      <button type="button" className="ezw-adhkar-main" onClick={open}>
+        <span className="ezw-adhkar-ic"><EzwIcon n={door === 'adhkar_sabah' ? 'sun' : 'moon'} size={22} /></span>
+        <span className="ezw-adhkar-txt">
+          <span className="ezw-card-title">{cat.title}</span>
+          <span className="ezw-card-sub">{ezT('ezw.adhkar.due', { when: ezT(door === 'adhkar_sabah' ? 'ezw.adhkar.afterFajr' : 'ezw.adhkar.afterAsr'), count: ezwCount('dhikr', items.length) })}</span>
+        </span>
+        <EzwRing size={44} stroke={4} frac={items.length ? done / items.length : 0}><span className="ezw-ring-n">{ezNum(done) + '/' + ezNum(items.length)}</span></EzwRing>
+      </button>
+      <button type="button" className="ezw-linkbtn" onClick={() => v.onOpenAdhkar()}>{ezT('ezw.adhkar.all')}</button>
+    </section>
+  );
+}
+function EzwSunnahCard({ v, P, now }) {
+  const raw = useEzwData(loadSunanDay);
+  const phases = raw ? sunanPhases(raw) : [];
+  if (!phases.length) return null;
+  const at = ezwSunnahPhase(P);
+  const want = EZW_SUNAN_CLOCK[at][0];
+  const ph = phases.find((p) => p.id === want) || phases[at % phases.length];
+  const row = ph.rows[ezwDayNumber(now) % ph.rows.length];
+  return (
+    <section className="ezw-card ezw-sunnah">
+      <button type="button" className="ezw-sunnah-main" onClick={v.onOpenSunan}>
+        <span className="ezw-sunnah-head">
+          <span className="ezw-sunnah-ic"><EzwIcon n="clock" size={20} /></span>
+          <span className="ezw-sunnah-ttl"><span className="ezw-card-title">{ezT('ezw.sunnah.title')}</span><span className="ezw-card-sub">{ezT('ezw.sunnah.sub')}</span></span>
+        </span>
+        <span className="ezw-dots">{EZW_SUNAN_CLOCK.map((c, i) => (i === at
+          ? <span key={c[0]} className="is-on" dir="rtl">{ph.title}</span>
+          : <span key={c[0]} className={i < at ? 'is-past' : ''} aria-hidden="true" />))}</span>
+        <span className="ezw-sunnah-row" dir="rtl">{row.text || row.plain || row.title}</span>
+        <span className="ezw-sunnah-foot">
+          {row.citation ? <span className="ezw-tag is-src" dir="rtl">{row.citation}</span> : null}
+          <span className="ezw-tag is-now">{ezT('ezw.sunnah.when.' + want)}</span>
+        </span>
+      </button>
+    </section>
+  );
+}
+function EzwWirdCard({ v }) {
+  const w = v.wird;
+  const frac = w && w.target > 0 ? w.done / w.target : 0;
+  return (
+    <section className="ezw-card ezw-wird">
+      <button type="button" className="ezw-wird-head" onClick={() => v.onOpenWird(true)}>
+        <EzwRing size={58} stroke={5} frac={frac}><EzwIcon n="book" size={22} /></EzwRing>
+        <span className="ezw-wird-txt">
+          <span className="ezw-card-title">{ezT('khatmah.labelWird')}</span>
+          <span className="ezw-card-sub">{w ? ezT('ezw.wird.pages', { done: ezNum(w.done), target: ezNum(w.target) }) : ezT('ezw.wird.none')}</span>
+        </span>
+      </button>
+      <span className="ezw-wird-acts">
+        <button type="button" className="ezw-btn" onClick={v.onOpenMushaf}><EzwIcon n="book" size={18} /><span>{ezT('ezw.wird.read')}</span></button>
+        <button type="button" className="ezw-btn is-soft" onClick={v.onOpenMemorize}><span>{ezT('module.memorize')}</span></button>
+      </span>
+    </section>
+  );
+}
+
+// ---- «الطريق» (order 3.7): the map, its levels and stations ----
+// THE PATH'S OWN RECORD, on this device (the path is new; its progress is not synced -- said in the report). One
+// constant defines what is counted: a session is one Yahimmak lesson approved by the lesson's own finish button (read
+// from Yahimmak's own record, so lessons finished before the worlds count too) or one hadith of the Forty opened in its
+// reader (marked in this record);
+// study time is foreground time on the path's screens plus audio playing there; the share is of level 1.
+const EZW_PATH_KEY = 'ezik_path_v1';
+const EZW_PATH_RULES = { session: ['yahimmak-finished', 'arbaeen-opened'], time: ['path-foreground', 'path-audio'], share: 'level1' };
+function ezwPathRead() {
+  try {
+    const o = JSON.parse(localStorage.getItem(EZW_PATH_KEY) || 'null');
+    if (o && typeof o === 'object') return { done: (o.done && typeof o.done === 'object') ? o.done : {}, secs: Number(o.secs) || 0, last: o.last || null, cert: o.cert || null, wakt: o.wakt || null, voice: !!o.voice, voiceHint: !!o.voiceHint };
+  } catch (e) {}
+  return { done: {}, secs: 0, last: null, cert: null, wakt: null, voice: false, voiceHint: false };
+}
+function ezwPathWrite(next) {
+  try { localStorage.setItem(EZW_PATH_KEY, JSON.stringify(next)); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('ezik:path')); } catch (e) {}
+  return next;
+}
+function ezwPathMark(id, title, route) {
+  const p = ezwPathRead();
+  if (!p.done[id]) p.done[id] = Date.now();
+  p.last = { id: id, title: typeof title === 'string' ? title : '', at: Date.now(), route: route || '' };
+  return ezwPathWrite(p);
+}
+function ezwPathAddSecs(n) { if (!(n > 0)) return; const p = ezwPathRead(); p.secs += Math.round(n); ezwPathWrite(p); }
+function useEzwPath() {
+  const [p, setP] = useState(ezwPathRead);
+  useEffect(() => { const f = () => setP(ezwPathRead()); window.addEventListener('ezik:path', f); return () => window.removeEventListener('ezik:path', f); }, []);
+  return p;
+}
+// study time (order 3.7): counted while a path screen (the map, a Yahimmak lesson, a hadith of the Forty) is in front and
+// the page is visible, plus the time a path audio plays (so a lesson heard with the screen off counts). One clock for the
+// whole app: every change of state first books the time of the state that is ending, then changes it, so no second is
+// counted twice and none is counted after its screen or its audio stopped. Whole seconds are booked; the rest waits.
+const EZW_PT = { screens: 0, audio: 0, vis: true, t0: 0, acc: 0, timer: 0 };
+function ezwPtOn() { return (EZW_PT.screens > 0 && EZW_PT.vis) || EZW_PT.audio > 0; }
+function ezwPtFlush() {
+  const now = Date.now();
+  if (EZW_PT.t0 && ezwPtOn()) {
+    const n = (now - EZW_PT.t0) / 1000;
+    if (n > 0 && n < 14400) EZW_PT.acc += n;
+    const w = Math.floor(EZW_PT.acc);
+    if (w > 0) { EZW_PT.acc -= w; ezwPathAddSecs(w); }
+  }
+  EZW_PT.t0 = now;
+}
+function ezwPtChange(fn) {
+  ezwPtFlush();
+  fn();
+  if (ezwPtOn() && !EZW_PT.timer) EZW_PT.timer = setInterval(ezwPtFlush, 15000);
+  else if (!ezwPtOn() && EZW_PT.timer) { clearInterval(EZW_PT.timer); EZW_PT.timer = 0; }
+}
+function ezwPathAudio(d) { if (EZ_WORLDS) ezwPtChange(() => { EZW_PT.audio = Math.max(0, EZW_PT.audio + d); }); }
+if (EZ_WORLDS) {
+  try { document.addEventListener('visibilitychange', () => ezwPtChange(() => { EZW_PT.vis = document.visibilityState === 'visible'; })); } catch (e) {}
+}
+function useEzwPathClock(on) {
+  useEffect(() => {
+    if (!on) return undefined;
+    ezwPtChange(() => { EZW_PT.screens += 1; EZW_PT.vis = document.visibilityState === 'visible'; });
+    return () => ezwPtChange(() => { EZW_PT.screens = Math.max(0, EZW_PT.screens - 1); });
+  }, [on]);
+}
+// The map's road (order 3.7): one smooth line from the start (the bottom) through every station to the top, dotted where
+// it is still to walk and gold up to the reader's current station. It is drawn from the stations' own places after
+// layout, so it follows them in every language, width and direction. Decoration only: the svg is aria-hidden.
+function useEzwRoad(boxRef, key) {
+  const [road, setRoad] = useState(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return undefined;
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      const b = box.getBoundingClientRect();
+      const w = Math.round(box.offsetWidth), h = Math.round(box.offsetHeight);
+      if (!w || !h) return;
+      const pts = [...box.querySelectorAll('.ezw-node')].map((n) => {
+        const r = n.getBoundingClientRect();
+        const st = n.closest('.ezw-station');
+        return { x: Math.round(r.left + r.width / 2 - b.left), y: Math.round(r.top + r.height / 2 - b.top),
+          cur: !!(st && st.classList.contains('is-cur')), open: !!(st && st.classList.contains('is-open')) };
+      }).sort((p, q) => q.y - p.y);
+      if (!pts.length) { setRoad(null); return; }
+      const all = [{ x: Math.round(w / 2), y: h }].concat(pts, [{ x: Math.round(w / 2), y: 0 }]);
+      const seg = (p, q) => { const my = Math.round((p.y + q.y) / 2); return ' C' + p.x + ' ' + my + ' ' + q.x + ' ' + my + ' ' + q.x + ' ' + q.y; };
+      let d = 'M' + all[0].x + ' ' + all[0].y;
+      for (let i = 1; i < all.length; i++) d += seg(all[i - 1], all[i]);
+      // gold from the start up to the current station; with level one walked, up to its last open station
+      let upto = pts.findIndex((p) => p.cur) + 1;
+      if (upto <= 0) pts.forEach((p, i) => { if (p.open) upto = i + 1; });
+      let g = '';
+      if (upto > 0) { g = 'M' + all[0].x + ' ' + all[0].y; for (let i = 1; i <= upto; i++) g += seg(all[i - 1], all[i]); }
+      setRoad((o) => (o && o.d === d && o.g === g && o.w === w && o.h === h ? o : { d, g, w, h }));
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    ask();
+    let ro = null;
+    try { ro = new ResizeObserver(ask); ro.observe(box); box.querySelectorAll('.ezw-level, .ezw-station').forEach((x) => ro.observe(x)); } catch (e) { ro = null; }
+    window.addEventListener('resize', ask);
+    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener('resize', ask); };
+  }, [key]);
+  return road;
+}
+function EzwPath({ v, onWakt, onCert }) {
+  // onCert(ready): ready is level one complete, computed below from the data and the record
+  useEzLang();
+  useEzwPathClock(true);
+  const p = useEzwPath();
+  const yah = useEzwData(loadYahimmak);
+  const names = useEzwData(loadAsmaaNames);
+  const arb = useEzwData(() => Promise.all([loadArbaeen(), loadArbaeenSharh()]));
+  // loadYahimmak() resolves to { data, book }: the lessons and the stations live in data
+  const yData = yah && yah.data && typeof yah.data === 'object' ? yah.data : null;
+  const yLessons = yData && Array.isArray(yData.lessons) ? yData.lessons : [];
+  const yStations = yData && Array.isArray(yData.stations) ? yData.stations : [];
+  const nNames = Array.isArray(names) ? names.length : (names && Array.isArray(names.names) ? names.names.length : 0);
+  const arbOk = !!(arb && arb[0] && arb[1] && ezwArbaeenComplete(arb[0], arb[1]));
+  const arbN = arb && arb[0] ? ezwArbaeenCount(arb[0]) : 0;
+  const yRec = yahimmakRead();
+  const yDoneList = Array.isArray(yRec.done) ? yRec.done : [];
+  const yDone = yLessons.filter((l) => l && yDoneList.indexOf(l.n) !== -1).length;
+  const aDone = Object.keys(p.done).filter((k) => k.indexOf('a:') === 0).length;
+  const sessions = yDone + aDone;
+  const total1 = yLessons.length + arbN;
+  const share = total1 ? Math.round(100 * Math.min(1, sessions / total1)) : 0;
+  const hours = p.secs / 3600;
+  const stations = [
+    { id: 'yahimmak', ttl: ezT('yahimmak.title'), sub: yLessons.length ? ezwCount('station', yStations.length) + ' · ' + ez110PluralCount('lesson', yLessons.length) : '', icon: 'book', go: v.onOpenYahimmak, done: yLessons.length && yDone === yLessons.length },
+    { id: 'asmaa', ttl: ezT('asmaa.title'), sub: nNames ? ezwCount('name', nNames) : '', icon: 'star8', go: v.onOpenAsmaa, done: false },
+    { id: 'arbaeen', ttl: ezT('module.arbaeen'), sub: arbOk ? ezT('ezw.path.arbaeenSub') : '', icon: 'quote', go: v.onOpenArbaeen, done: arbN && aDone >= arbN },
+  ].filter((x) => ezwSeen(v, x.id));
+  const locked = [
+    { id: 'mutun', lv: 2, icon: 'layers', ttl: ezT('ezw.path.mutun'), sub: ezT('soon.badge') },
+    { id: 'shuruh', lv: 2, icon: 'headph', ttl: ezT('ezw.path.shuruh'), sub: ezT('ezw.path.shuruhSub') },
+    { id: 'majalis', lv: 3, icon: 'mihrab', ttl: ezT('ezw.path.majalis'), sub: ezT('ezw.path.majalisSub') },
+    { id: 'tafsir', lv: 3, icon: 'book', ttl: ezT('ezw.path.tafsir'), sub: ezT('soon.badge') },
+    { id: 'tracks', lv: 4, icon: 'map', ttl: ezT('ezw.path.tracks'), sub: ezT('ezw.path.tracksSub') },
+  ];
+  const curId = (stations.find((x) => !x.done) || {}).id || '';
+  const [soon, setSoon] = useState(null);
+  useEzikBackLayer(!!soon, () => setSoon(null));
+  const level1Done = total1 > 0 && sessions >= total1;
+  // the road winds: the stations take turns on the two sides of the map, counted across the levels
+  const side = (i) => (i % 2 ? ' is-b' : ' is-a');
+  const mapRef = useRef(null);
+  const road = useEzwRoad(mapRef, stations.map((x) => x.id + (x.sub ? '+' : '') + (x.done ? '1' : '0')).join(',') + '|' + curId + '|' + (level1Done ? 1 : 0));
+  return (
+    <div className="ezw-path">
+      <header className="ezw-pathhead">
+        <div className="ezw-pathhead-top">
+          <span className="ezw-pathhead-ttl"><h1>{ezT('ezw.w.path')}</h1><span className="ezw-tag is-new">{ezT('ezw.path.new')}</span></span>
+          <span className="ezw-pathhead-acts">
+            <button type="button" className="ezw-softbtn" onClick={() => onCert(level1Done)} aria-label={ezT('ezw.path.wallet')}><EzwIcon n="wallet" size={20} />{p.cert ? <span className="ezw-badge" aria-hidden="true">{ezNum(1)}</span> : null}</button>
+            <button type="button" className="ezw-softbtn" onClick={onWakt} aria-label={ezT('ezw.wakt.title')}><EzwIcon n="bell" size={20} /></button>
+          </span>
+        </div>
+        <p className="ezw-pathhead-sub">{ezT('ezw.path.sub')}</p>
+        <div className="ezw-stats">
+          <span className="ezw-stat"><EzwIcon n="clock" size={18} />{ezwCount('hour', Math.floor(hours))}</span>
+          <span className="ezw-stat"><EzwIcon n="check" size={18} />{ezwCount('session', sessions)}</span>
+          <span className="ezw-stat"><EzwIcon n="path" size={18} />{ezT('ezw.path.shareOf', { n: ezNum(share) })}</span>
+        </div>
+      </header>
+      <div className="ezw-map">
+       <div className="ezw-map-in" ref={mapRef}>
+        {road ? (
+          <svg className="ezw-road" width={road.w} height={road.h} viewBox={'0 0 ' + road.w + ' ' + road.h} aria-hidden="true" focusable="false">
+            <path className="ezw-road-band" d={road.d} />
+            <path className="ezw-road-dots" d={road.d} />
+            {road.g ? <path className="ezw-road-gold" d={road.g} /> : null}
+          </svg>
+        ) : null}
+        <section className="ezw-level is-l1" aria-label={ezT('ezw.path.l1')}>
+          <h2 className="ezw-level-t">{ezT('ezw.path.l1')}</h2>
+          <ol className="ezw-stations">
+            {stations.map((s0, i) => (
+              <li key={s0.id}>
+                <button type="button" className={'ezw-station is-open' + side(i) + (s0.done ? ' is-done' : '') + (s0.id === curId ? ' is-cur' : '')} onClick={s0.go} data-ezw-station={s0.id}>
+                  <span className="ezw-node">{s0.id === curId ? <span className="ezw-here"><EzwPearl size={30} /></span> : null}<EzwIcon n={s0.done ? 'check' : s0.icon} size={24} /></span>
+                  <span className="ezw-station-txt"><span className="ezw-station-t">{s0.ttl}</span>{s0.sub ? <span className="ezw-station-s">{s0.sub}</span> : null}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {level1Done ? <button type="button" className="ezw-btn is-gold" onClick={() => onCert(true)}>{ezT('ezw.cert.title')}</button> : null}
+        </section>
+        {[2, 3, 4].map((lv) => (
+          <section key={lv} className={'ezw-level is-l' + lv} aria-label={ezT('ezw.path.l' + lv)}>
+            <h2 className="ezw-level-t">{ezT('ezw.path.l' + lv)}</h2>
+            <ol className="ezw-stations">
+              {locked.filter((x) => x.lv === lv).map((x) => (
+                <li key={x.id}>
+                  <button type="button" className={'ezw-station is-locked' + side(stations.length + locked.indexOf(x))} onClick={() => setSoon(x)} data-ezw-station={x.id}>
+                    <span className="ezw-node"><EzwIcon n={x.icon} size={20} /></span>
+                    <span className="ezw-station-txt"><span className="ezw-station-t">{x.ttl}</span><span className="ezw-station-s"><EzwIcon n="lock" size={14} />{x.sub}</span></span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+       </div>
+      </div>
+      {soon ? (
+        <EzwSheet onClose={ezikGoBack} title={soon.ttl}>
+          <p className="ezw-sheet-p">{ezT('ezw.path.soonText')}</p>
+          <button type="button" className="ezw-btn is-wide" onClick={ezikGoBack}>{ezT('common.back')}</button>
+        </EzwSheet>
+      ) : null}
+    </div>
+  );
+}
+// the Forty as loadArbaeen() gives it ({ hadith: [...] }), and the second file as loadArbaeenSharh() gives it ({ items: { n: {...} } })
+function ezwArbaeenList(a) { return Array.isArray(a) ? a : (a && Array.isArray(a.hadith) ? a.hadith : []); }
+function ezwArbaeenCount(a) { return ezwArbaeenList(a).length; }
+// «المتن والشرح والصوت» only when all three exist in the data (order 3.7): every hadith has its explanation and its audio
+function ezwArbaeenComplete(a, sh) {
+  const list = ezwArbaeenList(a);
+  const items = sh && sh.items && typeof sh.items === 'object' ? sh.items : null;
+  if (!list.length || !items) return false;
+  return list.every((h) => { const r = h ? items[String(h.n)] : null; return !!(r && r.sharh && r.audio); });
+}
+
+// ---- «المكتبة» (order 3.5) ----
+const EZW_LIB_TABS = ['books', 'fatwa', 'lessons', 'articles'];
+const EZW_LIB_PANEL = { books: 'library', fatwa: 'fatwa', lessons: 'lessons', articles: 'articles' };
+function EzwLib({ v }) {
+  useEzLang();
+  const [pick, setTab] = useState(() => EZW_LIB_TAB_NEXT || 'books');
+  // a tab whose section the panel policy hides is not drawn, and the first drawn tab stands in for it
+  const tabs = EZW_LIB_TABS.filter((t) => ezwSeen(v, EZW_LIB_PANEL[t]));
+  const tab = tabs.indexOf(pick) !== -1 ? pick : (tabs[0] || '');
+  const [scholar, setScholar] = useState(null);
+  const [lsnKey, setLsnKey] = useState(0);
+  useEzikBackLayer(!!scholar, () => setScholar(null));
+  useEffect(() => { EZW_LIB_TAB_NEXT = ''; }, []);
+  // a sheikh's shelf or series from his page opens in this hub's «الدروس» tab, in the lessons section itself
+  const toLessons = (sheikh, series) => {
+    EZW_LESSONS_AT = series === null ? { level: EZIK_BROWSE_SERIES, scholar: sheikh } : { level: EZIK_BROWSE_LESSONS, scholar: sheikh, series: series };
+    setTab('lessons'); setLsnKey((k) => k + 1); ezikGoBack();
+  };
+  if (scholar) return <EzwScholarPage sc={scholar} onClose={ezikGoBack} favPk={v.favPk} onLessons={toLessons} />;
+  return (
+    <div className="ezw-lib">
+      <header className="ezw-libhead">
+        <h1>{ezT('ezw.w.lib')}</h1>
+        <p className="ezw-libhead-sub">{ezT('ezw.lib.sub')}</p>
+        {tab === 'books' ? <EzwLibSearch /> : null}
+        {tab === 'fatwa' ? <EzwTabSearch key="fatwa" ph={ezT('fatwa.searchPlaceholder')} run={(q) => { if (EZW_FATWA_RUN) EZW_FATWA_RUN(q); }} /> : null}
+        {tab === 'lessons' ? <EzwTabSearch key="lessons" ph={ezT('lessons.searchPlaceholder')} run={(q) => { if (EZW_LESSONS_RUN) EZW_LESSONS_RUN(q); }} /> : null}
+        <div className="ezw-tabs" role="tablist" aria-label={ezT('ezw.w.lib')}>
+          {tabs.map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t ? 'true' : 'false'} className={'ezw-tabbtn' + (tab === t ? ' is-on' : '')} onClick={() => setTab(t)} data-ezw-libtab={t}>{ezT('ezw.lib.tab.' + t)}</button>
+          ))}
+        </div>
+      </header>
+      <div className="ezw-libbody" role="tabpanel">
+        {tab === 'books' ? <EzwLibBooks v={v} onScholar={setScholar} /> : null}
+        {tab === 'fatwa' ? <div className="ezw-embed is-fatwa"><FatwaScreen onBack={null} favPk={v.favPk} /></div> : null}
+        {tab === 'lessons' ? <div className="ezw-embed is-lessons"><LessonsScreen key={lsnKey} onBack={ezikGoBack} /></div> : null}
+        {tab === 'articles' ? <EzwLibArticles v={v} /> : null}
+      </div>
+    </div>
+  );
+}
+let EZW_LIB_TAB_NEXT = '';
+// The hub's one field searches the tab it stands on with that section's own search (3.5): the fatwa and lessons sections
+// park their own search here on every render (one line each, reading the switch), and an emptied field returns each
+// section to its browsing. «المقالات» has no search of its own, so on that tab no field is drawn.
+let EZW_FATWA_RUN = null;
+let EZW_LESSONS_RUN = null;
+function EzwTabSearch({ ph, run }) {
+  const [q, setQ] = useState('');
+  const go = (e) => { if (e) e.preventDefault(); run(q.trim()); };
+  const change = (e) => { const t = e.target.value; setQ(t); if (!t.trim()) run(''); };
+  return (
+    <form className="ezw-search" role="search" onSubmit={go}>
+      <EzwIcon n="search" size={20} />
+      <input type="search" value={q} onChange={change} placeholder={ph} aria-label={ph} dir="auto" enterKeyHint="search" maxLength="180" />
+    </form>
+  );
+}
+// the books tab's search is the library page's own search (library.html), never a second index
+function EzwLibSearch() {
+  const [q, setQ] = useState('');
+  const go = (e) => {
+    if (e) e.preventDefault();
+    const t = q.trim();
+    ez110NoteReturn('home'); ezwNoteWorldBack('lib');
+    // the words go in this tab's sessionStorage, never in a URL (library.html reads them once, rule B5)
+    try { if (t) sessionStorage.setItem('ezw_lib_q_v1', t); } catch (e) {}
+    window.location.href = '/library.html';
+  };
+  return (
+    <form className="ezw-search" role="search" onSubmit={go}>
+      <EzwIcon n="search" size={20} />
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ezT('ezw.lib.search')} aria-label={ezT('ezw.lib.search')} dir="auto" enterKeyHint="search" />
+    </form>
+  );
+}
+function ezwLibPos() {
+  try {
+    const o = JSON.parse(localStorage.getItem('ezlib_pos_v1') || 'null');
+    const rows = o && typeof o === 'object' ? Object.keys(o).map((k) => o[k]).filter((p) => p && p.book_id && p.seq != null) : [];
+    rows.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+    return rows[0] || null;
+  } catch (e) { return null; }
+}
+function EzwLibBooks({ v, onScholar }) {
+  const pos = ezwLibPos();
+  const cats = useEzwData(ezwLibCategories);
+  const scholars = useEzwData(ezwFatwaScholars);
+  const openLib = (hash) => { ez110NoteReturn('home'); ezwNoteWorldBack('lib'); window.location.href = '/library.html' + (hash || ''); };
+  return (
+    <>
+      {EZ_ZAD ? <EzZadResumeAudio/> : null}
+      {pos ? (
+        <section className="ezw-card ezw-cont">
+          <span className="ezw-cont-cover" aria-hidden="true"><EzwIcon n="book" size={22} /></span>
+          <span className="ezw-cont-txt">
+            <span className="ezw-card-kicker">{ezT('ezw.lib.continue')}</span>
+            <span className="ezw-card-title" dir="auto">{pos.title || pos.book_id}</span>
+            {pos.where ? <span className="ezw-card-sub" dir="auto">{ezT('ezw.lib.stoppedAt', { where: '\u2068' + pos.where + '\u2069' })}</span> : null}
+          </span>
+          <button type="button" className="ezw-btn" onClick={() => openLib('#/read/' + encodeURIComponent(pos.book_id) + '/' + encodeURIComponent(pos.seq))}>{ezT('ezw.lib.go')}</button>
+        </section>
+      ) : null}
+      {Array.isArray(cats) && cats.length ? (
+        <section className="ezw-sec">
+          <h2 className="ezw-sec-t">{ezT('ez110.sections')}</h2>
+          <div className="ezw-cats">
+            {cats.slice(0, 12).map((c, i) => (
+              <button key={c.id} type="button" className={'ezw-cat is-c' + (i % 8)} onClick={() => openLib('#/cat/' + encodeURIComponent(c.id))}>
+                <span className="ezw-cat-ic"><EzwIcon n="books" size={22} /></span><span className="ezw-cat-t" dir="auto">{c.name}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ezw-linkbtn" onClick={() => openLib('')}>{ezT('ezw.lib.allBooks')}</button>
+        </section>
+      ) : (
+        <section className="ezw-sec"><button type="button" className="ezw-btn is-wide" onClick={() => openLib('')}><EzwIcon n="books" size={18} /><span>{ezT('ezw.lib.allBooks')}</span></button></section>
+      )}
+      {Array.isArray(scholars) && scholars.length ? (
+        <section className="ezw-sec">
+          <h2 className="ezw-sec-t">{ezT('ezw.lib.alam')}</h2>
+          <div className="ezw-alam">
+            {scholars.map((sc) => (
+              <button key={sc.id} type="button" className="ezw-medal" onClick={() => onScholar(sc)} aria-label={sc.short}>
+                <span className="ezw-medal-c" dir="rtl">{sc.short}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+function EzwLibArticles({ v }) {
+  // the door is drawn when the one shelf App built (ezHomeModules, the only place the women's rule is consulted: hidden
+  // for a male reader; and the panel policy) carries the women's row; a reader who chose no gender reaches the section's
+  // own gate (Ez110WomenGate), which asks before it opens -- the same path the old tile took
+  const showWomen = Array.isArray(v.modules) && v.modules.some((m) => m && m.id === 'women');
+  // «فيه جديد» is the shelf's own mark per section (ezikArtFreshNow: { articles, women }), never the object itself
+  const fresh = (k) => !!(v.artFresh && v.artFresh[k]);
+  // frame 39: the articles section (module.articles) leads with its newest piece, its title as the section's list gives it; the card opens the section
+  const top = useEzwData(ezwArtTop);
+  return (
+    <div className="ezw-arts">
+      {top ? (
+        <button type="button" className="ezw-card ezw-arthero" onClick={v.onOpenArticles}>
+          <span className="ezw-arthero-band" aria-hidden="true"><EzwIcon n="pen" size={30} /></span>
+          {fresh('articles') ? <span className="ezw-tag is-new ezw-arthero-tag">{ezT('ezw.lib.fresh')}</span> : null}
+          <span className="ezw-arthero-txt"><span className="ezw-card-title" dir="auto">{top.title}</span><span className="ezw-card-sub">{ezT('module.articles')}</span></span>
+        </button>
+      ) : (
+        <button type="button" className="ezw-card ezw-art is-arts" onClick={v.onOpenArticles}>
+          <span className="ezw-art-ic"><EzwIcon n="pen" size={22} /></span>
+          <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.articles')}</span><span className="ezw-card-sub">{ezT('module.articles.sub')}</span></span>
+          {fresh('articles') ? <span className="ezw-tag is-new">{ezT('ezw.lib.fresh')}</span> : null}
+        </button>
+      )}
+      {showWomen ? (
+        <button type="button" className="ezw-card ezw-art is-women" onClick={v.onOpenWomen}>
+          <span className="ezw-art-ic"><EzwIcon n="flower" size={22} /></span>
+          <span className="ezw-art-txt"><span className="ezw-card-title">{ezT('module.women')}</span><span className="ezw-card-sub">{ezT('module.women.sub')}</span></span>
+          {fresh('women') ? <span className="ezw-tag is-new">{ezT('ezw.lib.fresh')}</span> : null}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+// the newest piece of the articles section (module.articles): the section's own list (asked once per session; its kept copy if the list cannot be read)
+let EZW_ART_TOP = null;
+function ezwArtTop() {
+  if (EZW_ART_TOP) return EZW_ART_TOP;
+  const newest = (rows) => (rows || []).filter((r) => r && r.title).slice()
+    .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')))[0] || null;
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 15000);
+  const p = ezikArticlesFetchList('articles', c.signal).then((o) => (o.ok ? newest(o.rows) : newest(ezikArtCacheRead('articles'))))
+    .catch(() => newest(ezikArtCacheRead('articles'))).finally(() => clearTimeout(t));
+  EZW_ART_TOP = p;
+  p.then((x) => { if (!x && EZW_ART_TOP === p) EZW_ART_TOP = null; });
+  return p;
+}
+
+// ---- the sheet (order 4.3: r26 with a handle, the page dimmed behind it) ----
+function EzwSheet({ title, onClose, children, wide }) {
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [onClose]);
+  return ReactDOM.createPortal(
+    <div className="ezw-sheetwrap" dir={EZ_LANG_DIR[EZ_LANG] || 'ltr'}>
+      <div className="ezw-dim" onClick={onClose} />
+      <section className={'ezw-sheet' + (wide ? ' is-wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
+        <span className="ezw-handle" aria-hidden="true" />
+        <h2 className="ezw-sheet-t">{title}</h2>
+        {EZ_ZAD ? <button type="button" className="ezw-sheet-x" data-ezw-sheet-close="" onClick={onClose} aria-label={ezT('common.close')}><EzwIcon n="x" size={20} /></button> : null}
+        {children}
+      </section>
+    </div>, document.body);
+}
+
+// ---- THE HOME SCREEN OF THE WORLDS: «يومي», «الطريق» or «المكتبة», with the bar ----
+function EzwHome(v) {
+  const world = useEzwWorld();
+  // SIMPLE1 N: back from the Mushaf the bar's tab opened lands on the world it was pressed in, before the first paint
+  React.useLayoutEffect(() => { const w = ezwTakeMushafWorld(); if (w) ezwSetWorld(w); }, []);
+  const scrollRef = useRef(null);
+  const [wakt, setWakt] = useState(false);
+  const [cert, setCert] = useState(null);
+  useEzikBackLayer(wakt, () => setWakt(false));
+  useEzikBackLayer(!!cert, () => setCert(null));
+  // SIMPLE1 N: the Library is a page under the main page now (its tile); back from it returns to the main page
+  useEzikBackLayer(EZ_ZAD && world === 'lib', () => ezwSetWorld('day'));
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [world]);
+  return (
+    <div className="ezhome ezw-root" data-ezw-world={world}>
+      <div className="ezw-scroll" ref={scrollRef}>
+        {world === 'path' ? (EZ_ZAD ? <EzZadSkyPath v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
+          : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v}/> : <EzwDay v={v} />}
+      </div>
+      <EzwBar active={world} onMushaf={v.onOpenMushaf} />
+      {wakt ? <EzwWaktSheet onClose={ezikGoBack} /> : null}
+      {cert ? <EzwCertSheet onClose={ezikGoBack} name={v.name} ready={cert.ready} /> : null}
+    </div>
+  );
+}
+// ---- WORLDS, PART TWO: the clock, the drawer, its sheets, the tour's steps, the scholars, the path's two sheets ----
+// A slower clock than useEzikTick for what only changes by the minute (the chips, the sky).
+function useEzwTick(ms) {
+  const [, bump] = useState(0);
+  useEffect(() => { const id = setInterval(() => bump((n) => n + 1), ms || 30000); return () => clearInterval(id); }, [ms]);
+}
+// The countdown alone ticks every second, so the rest of «يومي» is not redrawn sixty times a minute.
+function EzwCountdown({ label }) {
+  useEzikTick(true);
+  const P = ezwPrayerNow(new Date());
+  // At a prayer's own time -- the minute its cell shows -- its name and its time instead of the countdown (order 3.3).
+  const own = P.ok && P.today ? EZW_PERIODS.find((k) => P.today.mins === Math.round(P.times[k])) : null;
+  if (own) {
+    return (
+      <>
+        <span className="ezw-daysky-label">{ezT('widget.prayer.' + own)}</span>
+        <span className="ezw-daysky-cd is-own"><bdi>{prayerClockUi(P.times[own])}</bdi></span>
+      </>
+    );
+  }
+  if (!(P.ok && P.next && P.remainingMs != null)) return null;
+  return (
+    <>
+      <span className="ezw-daysky-label">{ezT('ezw.day.after', { prayer: ezT('widget.prayer.' + P.next) })}</span>
+      <span className="ezw-daysky-cd" role="timer" aria-label={prayerCountdownDescription(P.remainingMs, true)}><bdi dir="ltr" aria-hidden="true">{EZ_ZAD ? prayerCountdownUi(P.remainingMs) : prayerDigits(ez110Countdown(P.remainingMs))}</bdi></span>
+    </>
+  );
+}
+
+// PATHFILL4 H4: a tour title that carries the menu's symbol or the info button's as a raw character (steps 6 and 7)
+// draws that symbol as an icon, the way the rail draws it; the words stay, and the heading keeps the whole title as its
+// accessible name.
+function ezZadTourTitle(text) {
+  const parts = String(text).split(/\s*([\u2261\u24d8])\s*/);
+  if (parts.length < 3) return text;
+  return parts.map((p, i) => i % 2 ? <svg key={i} className="ez-zad-tour-sym" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    {p === '\u2261' ? <><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></>
+      : <><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></>}</svg> : p);
+}
+// PATHFILL4 J: the tour's heading under both switches, built here so the tour outside the block reads the switches once
+// (one seam, named in the worlds-bar guard); with either switch off the tour keeps its own plain heading.
+function ezZadTourHead(text) {
+  return <h2 id="ez-tour-title" {...(/[\u2261\u24d8]/.test(text) ? { 'aria-label': text } : null)}>{ezZadTourTitle(text)}</h2>;
+}
+// ---- THE TOUR OF THE WORLDS (order part 2): seven bubbles, all on the chat, where the bar and the two rail buttons are ----
+const EZW_TOUR_STEPS = [
+  { id: 'wEzik', screen: 'chat', sections: ['wEzik'] },
+  { id: 'wDay', screen: 'chat', sections: ['wDay'] },
+  { id: 'wPath', screen: 'chat', sections: ['wPath'] },
+  { id: 'wKunuz', screen: 'chat', sections: ['wKunuz'], panel: 'treasure' },
+  { id: 'wLib', screen: 'chat', sections: ['wLib'] },
+  { id: 'wMenu', screen: 'chat', sections: ['profile'] },
+  { id: 'wInfo', screen: 'chat', sections: ['info'] },
+];
+function ezwTourStations(policy) {
+  // SIMPLE1 A: under Zad the info button is not in the top line (the side menu's tour row opens the tour), so no bubble
+  return EZW_TOUR_STEPS.filter((st) => !(EZ_ZAD && st.id === 'wInfo') && (!st.panel || ezPanelAvailability(policy, st.panel).state !== 'hidden'))
+    // SIMPLE1 N: the Library left the bar; its bubble lifts the Library's tile on the main page (the same words)
+    .map((st) => EZ_ZAD && st.id === 'wLib' ? { ...st, screen: 'home', before: () => ezwSetWorld('day') } : st);
+}
+
+// ---- THE DRAWER (order 3.6): a menu of nine rows; the conversations are one press away, as they were ----
+function ezwInitial(name) {
+  const t = typeof name === 'string' ? name.trim() : '';
+  return t ? Array.from(t)[0] : '';
+}
+function ezwLangLabel(code) {
+  try { const dn = new Intl.DisplayNames([(ezLangEntry(EZ_LANG) || {}).locale || EZ_LANG], { type: 'language' }); const v = dn.of(code); return v && v !== code ? v : ''; } catch (e) { return ''; }
+}
+function EzwDrawerMenu(p) {
+  useEzLang();
+  const [view, setView] = useState('menu');
+  const [sheet, setSheet] = useState('');
+  useEzikBackLayer(!!sheet, () => setSheet(''));
+  // PATHFILL2-E (extension item 13): the drawer stands on the chat, a ROOT screen, where ezikGoBack resolves nothing, so
+  // Escape, the dimming layer and the back control left the sheet open. Under Zad a close spends the sheet's own history
+  // entry (the layer registry then closes it, the menu stays) and, with no entry of ours left, closes it directly.
+  const closeSheet = EZ_ZAD ? () => { if (!ezikGoBack() && !ezikHistBack()) setSheet(''); } : ezikGoBack;
+  useEffect(() => {
+    try { document.documentElement.setAttribute('data-ezw-drawer', view); } catch (e) {}
+    return () => { try { document.documentElement.removeAttribute('data-ezw-drawer'); } catch (e) {} };
+  }, [view]);
+  const lang = ezLangEntry(EZ_LANG);
+  const font = ez110ReadFont();
+  const nm = typeof p.name === 'string' ? p.name.trim() : '';
+  const row = (k, icon, label, onClick, tail, extra) => (
+    <button key={k} type="button" className={'ezw-drow' + (extra || '')} data-ezw-drow={k} onClick={onClick}>
+      <span className="ezw-drow-ic"><EzwIcon n={icon} size={22} /></span>
+      <span className="ezw-drow-t">{label}</span>
+      {tail ? <span className="ezw-drow-tail">{tail}</span> : null}
+    </button>
+  );
+  if (view === 'chats') {
+    return (
+      <div className="ezw-dchats-head">
+        <button type="button" className="ezw-softbtn" onClick={() => setView('menu')} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-dchats-t">{ezT('ezw.drawer.chats')}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="ezw-dmenu">
+      <div className="ezw-dhead">
+        <button type="button" className="ezw-dprofile" onClick={p.onSettings} aria-label={ezT('navigation.settings2')}>
+          <span className="ezw-avatar" aria-hidden="true">{ezwInitial(nm) || <EzwIcon n="users" size={26} />}</span>
+          <span className="ezw-dprofile-txt">
+            {nm ? <span className="ezw-dname" dir="auto">{nm}</span> : null}
+            <span className="ezw-dsub">{ezT('ezw.drawer.profile')}</span>
+          </span>
+        </button>
+        <button type="button" className="ezw-dchat" onClick={() => setView('chats')} aria-label={ezT('ezw.drawer.chats')}><EzwIcon n="chat" size={22} /></button>
+      </div>
+      <nav className="ezw-drows" aria-label={ezT('navigation.menu')}>
+        {EZ_ZAD ? row('zad','bell',ezZadT('appointments'),()=>ezZadShow('appointments'),ezZadT('five')) : null}
+        {EZ_ZAD && ezZadNow() ? row('yesterday','calendar',ezZadT('yesterday'),()=>ezZadShow('sahifa',{day:prayerDayIso(prayerShiftDay(ezZadNow().civil,-1))})) : null}
+        {row('lang', 'globe', ezT('settings.language'), () => setSheet('lang'), lang.nativeName + ' · ' + ezNum(EZ_LANGUAGES.length))}
+        {row('font', 'font', ezT('ezw.drawer.font'), () => setSheet('font'), ezT('ez110.font.' + font))}
+        {row('notif', 'bell', ezT('dima.notifications'), () => setSheet('notif'))}
+        {row('about', 'info', ezT('menu.about'), p.onAbout)}
+        {row('sources', 'books', ezT('menu.sources'), p.onSources)}
+        {row('invite', 'share', ezT('menu.invite'), p.onInvite)}
+        {row('feedback', 'chat', ezT('ezw.drawer.feedback'), p.onFeedback, p.fbUnseen > 0 ? <span className="ezw-badge">{ezNum(p.fbUnseen)}</span> : null)}
+        {row('tour', 'sparkle', ezT('ezw.drawer.tour'), p.onTour, <EzwIcon n="info" size={18} />)}
+        {p.owner ? row('owner', 'dash', p.ownerLabel, p.onInbox, p.ownerTail || (p.unread > 0 ? <span className="ezw-badge">{ezNum(p.unread)}</span> : null), ' is-gold') : null}
+      </nav>
+      {sheet === 'lang' ? <EzwLangSheet onClose={closeSheet} /> : null}
+      {sheet === 'font' ? <EzwFontSheet onClose={closeSheet} /> : null}
+      {sheet === 'notif' ? <EzwNotifSheet onClose={closeSheet} onGo={p.onNotif} /> : null}
+    </div>
+  );
+}
+function EzwLangSheet({ onClose }) {
+  const lang = useEzLang();
+  const [failed, setFailed] = useState(false);
+  const pick = (code) => { setFailed(false); ezLangChoose(code, (ok) => { if (!ok) setFailed(true); else onClose(); }); };
+  return (
+    <EzwSheet onClose={onClose} title={ezT('settings.language') + ' · ' + ezwCount('lang', EZ_LANGUAGES.length)}>
+      <div className="ezw-list" role="listbox" aria-label={ezT('language.label')}>
+        {EZ_LANGUAGES.map((l) => (
+          <button key={l.code} type="button" role="option" aria-selected={lang === l.code ? 'true' : 'false'} className={'ezw-lrow' + (lang === l.code ? ' is-on' : '')} onClick={() => pick(l.code)} data-ezw-lang={l.code}>
+            <span className="ezw-lrow-n" dir={l.dir} lang={l.code}>{l.nativeName}</span>
+            <span className="ezw-lrow-s">{l.code === lang ? <EzwIcon n="check" size={18} /> : ezwLangLabel(l.code)}</span>
+          </button>
+        ))}
+      </div>
+      {failed ? <p className="ezw-sheet-p" role="status">{ezT('language.loadFailed')}</p> : null}
+    </EzwSheet>
+  );
+}
+function EzwFontSheet({ onClose }) {
+  const [font, setFont] = useState(ez110ReadFont);
+  return (
+    <EzwSheet onClose={onClose} title={ezT('ezw.drawer.font')}>
+      <div className="ezw-list" role="radiogroup" aria-label={ezT('ezw.drawer.font')}>
+        {EZ110_FONTS.map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={font === v ? 'true' : 'false'} className={'ezw-lrow' + (font === v ? ' is-on' : '')} onClick={() => setFont(ez110WriteFont(v))}>
+            <span className="ezw-lrow-n"><span className="ez110-font-pv" data-pv={v} aria-hidden="true">{EZ110_FONT_SAMPLE}</span></span>
+            <span className="ezw-lrow-s">{ezT('ez110.font.' + v)}{font === v ? <EzwIcon n="check" size={18} /> : null}</span>
+          </button>
+        ))}
+      </div>
+    </EzwSheet>
+  );
+}
+// «التنبيهات»: the three places the app's reminders are set, each opened where it already lives.
+function EzwNotifSheet({ onClose, onGo }) {
+  const rows = [
+    { k: 'prayer', icon: 'mihrab', label: ezT('ez110.nav.prayer') },
+    { k: 'dima', icon: 'drop', label: ezT('dima.title') },
+    { k: 'wirdi', icon: 'book', label: ezT('khatmah.labelWird') },
+  ];
+  return (
+    <EzwSheet onClose={onClose} title={ezT('dima.notifications')}>
+      <div className="ezw-list">
+        {rows.map((r) => (
+          <button key={r.k} type="button" className="ezw-lrow" onClick={() => onGo(r.k)} data-ezw-notif={r.k}>
+            <span className="ezw-lrow-n"><span className="ezw-drow-ic"><EzwIcon n={r.icon} size={20} /></span>{r.label}</span>
+            <span className="ezw-lrow-s"><EzwIcon n="chev" size={18} /></span>
+          </button>
+        ))}
+      </div>
+    </EzwSheet>
+  );
+}
+
+// ---- «المكتبة»: the library's own sections and the fatwa service's own scholars, as each source names them ----
+// The catalogue's host is named in library.html alone (lib108 E5): the sections come from the copy library.html keeps of
+// the list it fetched last ('ezlib_cats_v1', the source's own names and counts); before a first visit to the library the
+// hub offers the library's own list instead (one button).
+function ezwLibCategories() {
+  try {
+    const o = JSON.parse(localStorage.getItem('ezlib_cats_v1') || 'null');
+    const list = o && Array.isArray(o.list) ? o.list.filter((c) => c && c.id != null && typeof c.name === 'string' && c.name && Number(c.ours) > 0) : [];
+    return Promise.resolve(list.map((c) => ({ id: c.id, name: c.name, n: Number(c.ours) })));
+  } catch (e) { return Promise.resolve([]); }
+}
+function ezwFatwaScholars() {
+  const cached = readCachedScholars();
+  const shape = (list) => (list || []).filter((x) => x && x.id && x.shortName).map((x) => ({ id: String(x.id), short: String(x.shortName) }));
+  if (cached && cached.length) return Promise.resolve(shape(cached));
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 20000);
+  return ezikFatwaFetch('/api/v1/scholars', c.signal).then((payload) => {
+    const list = Array.isArray(payload && payload.scholars) ? payload.scholars.filter((x) => x && x.id && (x.shortName || x.name)).map((x) => ({ id: String(x.id), shortName: String(x.shortName || x.name) })) : [];
+    if (list.length) writeCachedScholars(list);
+    return shape(list);
+  }).catch(() => []).finally(() => clearTimeout(t));
+}
+// A scholar's page (order 3.5, frames 35 and 36): his name as the fatwa source writes it, and three tabs, each filled by
+// a search the app already has, by his name -- «كتبه» the library page's own author search (asked through its bridge,
+// so the catalogue host stays named in library.html alone), «دروسه» the lessons section's own browse, «فتاواه» the
+// fatwa section opened on his shelf. A tab whose search finds nothing is not drawn; no biography is written anywhere.
+let EZW_FATWA_SCHOLAR = '';
+function ezwTakeFatwaScholar() { const v = EZW_FATWA_SCHOLAR; EZW_FATWA_SCHOLAR = ''; return EZ_WORLDS ? v : ''; }
+// the fatwa source's full rows (the full name and the shelves), asked once per session
+let EZW_SCHOLARS_FULL = null;
+function ezwScholarsFull() {
+  if (EZW_SCHOLARS_FULL) return EZW_SCHOLARS_FULL;
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 20000);
+  const p = ezikFatwaFetch('/api/v1/scholars', c.signal).then((payload) => (Array.isArray(payload && payload.scholars) ? payload.scholars : []))
+    .catch(() => []).finally(() => clearTimeout(t));
+  EZW_SCHOLARS_FULL = p;
+  p.then((list) => { if (!list.length && EZW_SCHOLARS_FULL === p) EZW_SCHOLARS_FULL = null; });
+  return p;
+}
+// One person, two spellings: marks, tatweel and the hamza seats fold, «الشيخ» and a «— ...» tail drop, «عبد X» joins;
+// then the first and last words must agree (a one-word name: the last). «ابن الخباز» is not «ابن باز», and «عبدالله
+// بن صالح الفوزان» is not «صالح بن فوزان الفوزان».
+function ezwNameWords(s) {
+  let t = String(s || '').replace(/[ً-ٰٟـ]/g, '').replace(/[آأإٱ]/g, 'ا')
+    .replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  t = t.split(/\s+[—–-]\s+|—/)[0];
+  t = t.replace(/^\s*الشيخ\s+/, '').replace(/(عبد)\s+/g, '$1');
+  return t.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+}
+function ezwSameName(a, b) {
+  const x = ezwNameWords(a), y = ezwNameWords(b);
+  if (!x.length || !y.length) return false;
+  if (x.length === 1 || y.length === 1) return x[x.length - 1] === y[y.length - 1];
+  return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
+}
+function ezwIsHim(sc, full, other) { return ezwSameName(sc.short, other) || !!(full && full.name && ezwSameName(full.name, other)); }
+// «كتبه»: library.html's own author search, in a hidden frame of this origin (?ezw_bridge=1); the name goes by
+// postMessage, never in a URL, and the answer comes back from that frame only
+let EZW_LIB_BRIDGE = null;
+function ezwLibAuthors(q) {
+  if (!EZ_WORLDS) return Promise.resolve({ ok: false, results: [] });
+  if (!EZW_LIB_BRIDGE) {
+    const waiting = {};
+    let seq = 0;
+    const frame = document.createElement('iframe');
+    const ready = new Promise((resolve) => {
+      window.addEventListener('message', (e) => {
+        if (e.origin !== window.location.origin || e.source !== frame.contentWindow || !e.data) return;
+        if (e.data.ezw === 'bridge-ready') resolve(true);
+        else if (e.data.ezw === 'author-answer' && waiting[e.data.id]) { const f = waiting[e.data.id]; delete waiting[e.data.id]; f(e.data); }
+      });
+      setTimeout(() => resolve(false), 12000);
+    });
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.cssText = 'position:fixed;left:-20px;top:-20px;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+    frame.src = '/library.html?ezw_bridge=1';
+    document.body.appendChild(frame);
+    const ask = (text) => ready.then((ok) => {
+      if (!ok) { if (EZW_LIB_BRIDGE === ask) { EZW_LIB_BRIDGE = null; try { frame.remove(); } catch (e) {} } return { ok: false, results: [] }; }
+      return new Promise((res) => {
+        const id = ++seq;
+        waiting[id] = res;
+        setTimeout(() => { if (waiting[id]) { delete waiting[id]; res({ ok: false, results: [] }); } }, 12000);
+        try { frame.contentWindow.postMessage({ ezw: 'author-ask', id: id, q: text }, window.location.origin); } catch (e) { delete waiting[id]; res({ ok: false, results: [] }); }
+      });
+    });
+    EZW_LIB_BRIDGE = ask;
+  }
+  return EZW_LIB_BRIDGE(q);
+}
+function ezwBooksOf(sc, full) {
+  const pick = (r) => {
+    const out = [], seen = {};
+    for (const g of (r && r.ok && Array.isArray(r.results) ? r.results : [])) {
+      if (!g || !ezwIsHim(sc, full, g.author)) continue;
+      for (const b of (Array.isArray(g.books) ? g.books : [])) {
+        if (b && b.book_id != null && b.title && !seen[b.book_id]) { seen[b.book_id] = 1; out.push({ id: String(b.book_id), title: String(b.title) }); }
+      }
+    }
+    return out;
+  };
+  const second = full && full.name ? ezwNameWords(full.name).join(' ') : '';
+  return ezwLibAuthors(sc.short).then((r) => {
+    const a = pick(r);
+    return a.length || !second || second === sc.short ? a : ezwLibAuthors(second).then(pick);
+  }).catch(() => []);
+}
+// «دروسه»: the lessons section's own browse -- its list of sheikhs, then his series (the first page)
+let EZW_LSN_SHEIKHS = null;
+function ezwLessonsOf(sc, full) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 15000);
+  if (!EZW_LSN_SHEIKHS) {
+    const p = ezikBrowseFetch(ezikBrowseRequest(EZIK_BROWSE_SCHOLARS, '', '', 1), c.signal)
+      .then((o) => (o.ok ? ezikBrowseScholarRows((o.payload || {}).rows) : []));
+    EZW_LSN_SHEIKHS = p;
+    p.then((rows) => { if (!rows.length && EZW_LSN_SHEIKHS === p) EZW_LSN_SHEIKHS = null; });
+  }
+  return EZW_LSN_SHEIKHS.then((rows) => {
+    const hit = rows.filter((r) => ezwIsHim(sc, full, r.scholar))[0];
+    if (!hit) return null;
+    return ezikBrowseFetch(ezikBrowseRequest(EZIK_BROWSE_SERIES, hit.scholar, '', 1), c.signal).then((o) => {
+      const list = o.ok ? ezikBrowseSeriesRows((o.payload || {}).rows) : [];
+      return list.length ? { sheikh: hit.scholar, count: hit.count, rows: ez110FixLit() ? ez110SeriesInOrder(list) : list } : null;
+    });
+  }).catch(() => null).finally(() => clearTimeout(t));
+}
+// the lessons section opened at a sheikh's shelf or one of his series: the browse pane's three first states, read once
+// (as useState initialisers, in this order); with the switch off each answers the pane's own start
+let EZW_LESSONS_AT = null;
+function ezwLessonsLevel() { return (EZ_WORLDS && EZW_LESSONS_AT && EZW_LESSONS_AT.level) || EZIK_BROWSE_SCHOLARS; }
+function ezwLessonsScholar() { return (EZ_WORLDS && EZW_LESSONS_AT && EZW_LESSONS_AT.scholar) || ''; }
+function ezwLessonsSeries() { const v = (EZ_WORLDS && EZW_LESSONS_AT && EZW_LESSONS_AT.series) || ''; EZW_LESSONS_AT = null; return v; }
+// the ladder's back, in the pane's head: one rung, by the pane's own step
+function EzwLsUp({ onUp }) {
+  return <button type="button" className="ezw-lsup" onClick={onUp} aria-label={ezT('common.back')}><EzwIcon n="back" size={18} /></button>;
+}
+function EzwFatwaOf({ id, favPk }) {
+  useState(() => { EZW_FATWA_SCHOLAR = id; return true; });   // read by the fatwa section's first render, just below
+  return <FatwaScreen onBack={null} favPk={favPk} />;
+}
+function EzwScholarPage({ sc, onClose, favPk, onLessons }) {
+  useEzLang();
+  const [full, setFull] = useState(undefined);
+  const [books, setBooks] = useState(undefined);
+  const [lessons, setLessons] = useState(undefined);
+  const [pick, setPick] = useState('');
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), 6000); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    let alive = true;
+    ezwScholarsFull().then((list) => {
+      const f = list.filter((x) => x && String(x.id) === sc.id)[0] || null;
+      if (!alive) return;
+      setFull(f);
+      ezwBooksOf(sc, f).then((b) => { if (alive) setBooks(b); });
+      ezwLessonsOf(sc, f).then((l) => { if (alive) setLessons(l); });
+    });
+    return () => { alive = false; };
+  }, [sc.id]);
+  // his shelves as the source counts them; unknown (the source did not answer) leaves the tab to the section itself
+  const shelves = full && Array.isArray(full.collections) ? full.collections.reduce((n, c) => n + (Number(c && c.records) || 0), 0) : null;
+  const has = { books: Array.isArray(books) && books.length > 0, lessons: !!lessons, fatwa: shelves !== 0 };
+  const settled = (books !== undefined && lessons !== undefined) || late;
+  const avail = ['books', 'lessons', 'fatwa'].filter((t) => has[t]);
+  const tab = pick && avail.indexOf(pick) !== -1 ? pick : (settled ? (avail[0] || '') : '');
+  useEffect(() => { if (!pick && tab) setPick(tab); }, [tab]);
+  const openBook = (id) => { ez110NoteReturn('home'); ezwNoteWorldBack('lib'); window.location.href = '/library.html#/book/' + encodeURIComponent(id); };
+  const lsnCount = (n) => (ez110FixLit() ? ez110CountLessons(n) : ezT('lessons.countLessons', { n: EZ_ZAD ? ezikFatwaNumber(n) : ezikBrowseNum(n) }));
+  return (
+    <div className="ezw-scholar">
+      <header className="ezw-schero">
+        <button type="button" className="ezw-glassbtn ezw-schero-back" onClick={onClose} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-medal-c is-big" dir="rtl" aria-hidden="true">{sc.short}</span>
+        <h1 dir="rtl">{(full && full.name) || sc.short}</h1>
+      </header>
+      {avail.length > 1 || (avail.length === 1 && settled) ? (
+        <div className="ezw-seg is-wide ezw-scseg" role="tablist" aria-label={(full && full.name) || sc.short}>
+          {avail.map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t ? 'true' : 'false'} className={'ezw-seg-b' + (tab === t ? ' is-on' : '')}
+              onClick={() => setPick(t)} data-ezw-hertab={t}>{ezT('ezw.lib.his.' + t)}</button>
+          ))}
+        </div>
+      ) : null}
+      {!tab && !settled ? <div className="ezw-scwait" role="status" aria-live="polite"><span className="ezw-dot" /><span className="ezw-dot" /><span className="ezw-dot" /></div> : null}
+      {tab === 'books' ? (
+        <div className="ezw-sclist">
+          {books.map((b) => (
+            <button key={b.id} type="button" className="ezw-card ezw-bkrow" onClick={() => openBook(b.id)}>
+              <span className="ezw-bkrow-sp" aria-hidden="true" />
+              <span className="ezw-bkrow-t" dir="auto">{b.title}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'lessons' ? (
+        <div className="ezw-sclist">
+          <button type="button" className="ezw-card ezw-lsrow is-head" onClick={() => onLessons(lessons.sheikh, null)}>
+            <span className="ezw-lsrow-ic" aria-hidden="true"><EzwIcon n="headph" size={20} /></span>
+            <span className="ezw-lsrow-txt"><span className="ezw-card-title" dir="auto">{lessons.sheikh}</span><span className="ezw-card-sub">{lsnCount(lessons.count)}</span></span>
+            <EzwIcon n="chev" size={18} />
+          </button>
+          {lessons.rows.map((r, i) => (
+            <button key={r.series + '|' + i} type="button" className="ezw-card ezw-lsrow" onClick={() => onLessons(lessons.sheikh, r.series)}>
+              <span className="ezw-lsrow-txt"><span className="ezw-card-title" dir="auto">{r.misc ? ezT('lessons.miscSeries') : r.series}</span><span className="ezw-card-sub">{lsnCount(r.count)}</span></span>
+              <EzwIcon n="chev" size={18} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {tab === 'fatwa' ? <div className="ezw-embed is-fatwa"><EzwFatwaOf id={sc.id} favPk={favPk} /></div> : null}
+    </div>
+  );
+}
+
+// ---- «وقتُ الطلب» (order 3.7, frame 30): the time, the switch, three choices; armed through the wird's own bridge ----
+const EZW_WAKT_DEFAULT = { on: false, at: 21 * 60, daily: true, mins: 15, resume: true };
+// the hour is chosen from a list in quarter hours (the client's one time field belongs to the reminders' own screen)
+const EZW_WAKT_SLOTS = Array.from({ length: 96 }, (_, i) => i * 15);
+function ezwWaktRead() { const p = ezwPathRead(); return Object.assign({}, EZW_WAKT_DEFAULT, p.wakt || {}); }
+function ezwWaktWrite(patch) {
+  const p = ezwPathRead();
+  p.wakt = Object.assign({}, EZW_WAKT_DEFAULT, p.wakt || {}, patch);
+  ezwPathWrite(p);
+  try { if (ezikSchedBridge()) ezikSchedArm(); } catch (e) {}
+  return p.wakt;
+}
+function EzwWaktSheet({ onClose }) {
+  useEzLang();
+  const [w, setW] = useState(ezwWaktRead);
+  const [saved, setSaved] = useState(false);
+  const set = (patch) => { setW(ezwWaktWrite(patch)); setSaved(true); };
+  const chip = (k, label, on, patch) => (
+    <button key={k} type="button" role="switch" aria-checked={on ? 'true' : 'false'} className={'ezw-chipbtn' + (on ? ' is-on' : '')} onClick={() => set(patch)}>{label}</button>
+  );
+  return (
+    <EzwSheet onClose={onClose} title={ezT('ezw.wakt.title')}>
+      <p className="ezw-sheet-p">{ezT('ezw.wakt.text')}</p>
+      <div className="ezw-wakt-row">
+        <label className="ezw-wakt-time"><span className="ezw-sr">{ezT('ezw.wakt.time')}</span>
+          <select value={String(w.at - (w.at % 15))} onChange={(e) => set({ at: Number(e.target.value) })}>
+            {EZW_WAKT_SLOTS.map((m) => <option key={m} value={String(m)}>{prayerClockUi(m)}</option>)}
+          </select>
+        </label>
+        <button type="button" role="switch" aria-checked={w.on ? 'true' : 'false'} aria-label={ezT('ezw.wakt.title')} className={'ezw-switch' + (w.on ? ' is-on' : '')} onClick={() => set({ on: !w.on })}><span /></button>
+      </div>
+      <div className="ezw-chiprow">
+        {chip('daily', ezT('ezw.wakt.daily'), w.daily, { daily: !w.daily })}
+        {chip('mins', ezT('ezw.wakt.mins', { n: ezNum(15) }), w.mins === 15, { mins: w.mins === 15 ? 0 : 15 })}
+        {chip('resume', ezT('ezw.wakt.resume'), w.resume, { resume: !w.resume })}
+      </div>
+      {saved && w.on ? <p className="ezw-sheet-ok" role="status"><EzwIcon n="check" size={18} />{ezt12(w.at)}</p> : null}
+      {!ezikSchedBridge() ? <p className="ezw-sheet-note">{ezT('ezw.wakt.browser')}</p> : null}
+    </EzwSheet>
+  );
+}
+function ezt12(at) { return ezT('ezw.wakt.saved', { time: prayerClockUi(at) }); }
+// The reminder this sheet keeps, as one more feed of the shell's scheduler (the wird's own pipe): the next 21:00 (or
+// the chosen time), its title and its body with the last thing studied, isolated as the reader's own words.
+// THE KIND IS ONE THE SHELL ALREADY RINGS: murabbi-shell 1.0.4 takes three kinds (src/scheduler/core.js, TYPES: the
+// prayer call's own, daily and adhkar) and drops any other as unknownType, so the study time is a daily item and needs no
+// shell build. Its route is one of the page's own widget routes (arbaeen or yahimmak), which the tapped notification opens.
+function ezwWaktSchedItems(now) {
+  const w = ezwWaktRead();
+  if (!w.on) return [];
+  const p = ezwPathRead();
+  const out = [];
+  for (let d = 0; d < (w.daily ? 7 : 1); d++) {
+    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(w.at / 60), w.at % 60, 0, 0).getTime();
+    if (t <= now.getTime()) continue;
+    const last = p.last && p.last.title ? '⁨' + p.last.title + '⁩' : '';
+    out.push({ id: 'ezw-wakt:' + t, type: 'daily', at: t, title: ezT('ezw.wakt.title'), body: last ? ezT('ezw.wakt.bodyLast', { last: last }) : ezT('ezw.wakt.resume'), route: p.last && p.last.route === 'arbaeen' ? 'arbaeen' : 'yahimmak' });
+  }
+  return out;
+}
+
+// ---- the certificate of level one (order 3.7, frame 26); asked for the name once; kept in the wallet ----
+function ezwHijriParts() {
+  try { const t = prayerTodayParts(new Date(), prayerZoneOf(readQiblaLoc())); return { h: hijriForCivilDay(t.y, t.m, t.d, readHijriOffset()), t: t }; } catch (e) { return null; }
+}
+// The certificate's verb follows the reader: the frame's words for a man or a reader who chose no gender, the same words
+// with the feminine verb for a woman (the profile on this device, read where the app keeps it).
+function ezwReaderFemale() {
+  try { const p = JSON.parse(localStorage.getItem('child_profile') || 'null'); return !!(p && p.gender === 'female'); } catch (e) { return false; }
+}
+function EzwCertSheet({ onClose, name, ready }) {
+  useEzLang();
+  const p = useEzwPath();
+  const [nm, setNm] = useState(() => (p.cert && p.cert.name) || (typeof name === 'string' ? name.trim() : ''));
+  const cert = p.cert;
+  const issue = () => {
+    const H = ezwHijriParts();
+    const q = ezwPathRead();
+    // one level is open, so one certificate: the local sequence is 1, written as four digits
+    const seq = 1;
+    q.cert = { name: nm.trim(), at: Date.now(), hijri: H ? hijriLabel(H.h) : '', no: H && H.h ? H.h.y + '-' + String(seq).padStart(4, '0') : '' };
+    ezwPathWrite(q);
+  };
+  return (
+    <EzwSheet onClose={onClose} title={ezT('ezw.path.wallet')} wide>
+      {!cert && !ready ? (
+        <p className="ezw-sheet-p">{ezT('ezw.cert.empty')}</p>
+      ) : !cert ? (
+        <form className="ezw-certask" onSubmit={(e) => { e.preventDefault(); if (nm.trim()) issue(); }}>
+          <label className="ezw-sheet-p" htmlFor="ezw-cert-name">{ezT('ezw.cert.askName')}</label>
+          <input id="ezw-cert-name" dir="auto" value={nm} onChange={(e) => setNm(e.target.value)} maxLength={60} />
+          <button type="submit" className="ezw-btn is-wide" disabled={!nm.trim()}>{ezT('ezw.cert.issue')}</button>
+        </form>
+      ) : (
+        <article className="ezw-cert" aria-label={ezT('ezw.cert.title')}>
+          <span className="ezw-mark ezw-mark-blue ezw-cert-mark" aria-hidden="true" />
+          <h3 className="ezw-cert-t">{ezT('ezw.cert.title')}</h3>
+          <p className="ezw-cert-by">{ezT('ezw.cert.by')}</p>
+          <p className="ezw-cert-name" dir="auto">{cert.name}</p>
+          <p className="ezw-cert-what">{ezT(ezwReaderFemale() ? 'ezw.cert.whatF' : 'ezw.cert.what')}</p>
+          <p className="ezw-cert-where">{ezT('ezw.cert.where')}</p>
+          {cert.hijri ? <p className="ezw-cert-date">{prayerDigits(cert.hijri)}</p> : null}
+          {cert.no ? <p className="ezw-cert-no">{ezT('ezw.cert.no', { no: prayerDigits(cert.no) })}</p> : null}
+          <span className="ezw-seal">{ezT('ezw.cert.seal')}</span>
+        </article>
+      )}
+    </EzwSheet>
+  );
+}
+
+// ---- the chat's head: full on an empty thread, shorter on a thread, a compact bar once the thread is scrolled ----
+// Written on <html> (data-ezw-head), so no element of the chat carries a new attribute and the rail's markup is the old one.
+function useEzwChatHead(empty, screen) {
+  useEffect(() => {
+    if (!EZ_WORLDS) return undefined;
+    const root = document.documentElement;
+    let compact = false;
+    const set = (top) => {
+      compact = compact ? top > 2 : top > 40;
+      root.setAttribute('data-ezw-head', compact ? 'compact' : (empty ? 'full' : 'mid'));
+    };
+    const el = document.querySelector('.ezc-scroll');
+    // An empty thread opens at its top -- the greeting, the pearl, the first suggestions -- even where the chat's own
+    // follow effect has carried it to its end on a short screen. Once now and once after that smooth scroll has run,
+    // unless the reader has touched the page in between.
+    let touched = false;
+    const touch = () => { touched = true; };
+    const top = () => { const x = document.querySelector('.ezc-scroll'); if (x && x.scrollTop > 0) x.scrollTop = 0; };
+    if (empty) top();
+    set(el ? el.scrollTop : 0);
+    const on = (e) => { const x = e.target; if (x && x.classList && x.classList.contains('ezc-scroll')) set(x.scrollTop); };
+    document.addEventListener('scroll', on, true);
+    const evs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    evs.forEach((n) => document.addEventListener(n, touch, true));
+    const t = empty ? setTimeout(() => { if (!touched) top(); }, 650) : 0;
+    return () => {
+      clearTimeout(t);
+      evs.forEach((n) => document.removeEventListener(n, touch, true));
+      document.removeEventListener('scroll', on, true);
+    };
+  }, [empty, screen]);
+}
+// The screen a reader stands on names its world (the bar's home and chat are not hosted by any world).
+function ezwHostScreen(s) {
+  if (s !== 'home' && s !== 'chat') ezwHost(s);
+  ezZadBackHost(s); // a Zad door names its screen's opener first; the mushaf's opener is spent the moment the reader stands anywhere else
+  if (EZW_OPENER && s !== EZW_OPENER.screen) EZW_OPENER = null;
+}
+function ezwTourLast(tour) { return EZ_WORLDS && !!tour && Array.isArray(tour.steps) && tour.steps.length > 0 && tour.steps[tour.steps.length - 1].id === tour.id; }
+// ---- ADDENDUM 2 (2026-12-09): THE FRAMES THE FIRST PASS CUT, BUILT ----
+// Frames 12-13 (the adhkar reader), 22-25 (the Yahimmak lesson), 29 (the Forty), 23 (the voice cleaner, on the Forty's
+// sharh audio only) and 42 (the feedback sheet). Each is drawn only while EZ_WORLDS is true, from the very values and
+// handlers the base screen resolves; with the switch off the base screens run untouched. No verse, dhikr, hadith or
+// lesson word is written here: every one is read from the data the base screen already reads, as a text child.
+
+// ---- the adhkar reader (frames 12, 13) ----
+// THE OWNER'S DECISION OF ITEM 99 (12 Sep 2026: the handoff's 2-a, and step 5 of the preview the owner passed, "the verse and its
+// reference, and nothing third") is kept as it is: when the last dhikr of a group of more than one is finished, the closing
+// block holds the Qur'anic phrase between its ornate brackets and its reference, and nothing third -- no button, no
+// summary, no counter, no share. The way on stays the back arrow and the zero under a finished card. So frame 13's green
+// line and its button are not drawn. The block stands where the base puts it: in the strip's place under the last card,
+// so the last dhikr stays on the screen above it and can be read again; the block is brought into view at once when it appears (no animation). Every handler below is the base reader's own (AdhkarCategoryV2's view object): one
+// increment (countAndGo, for the ring and the card alike), the one zero, the arrows, the audio, the favourite, the share.
+const EZW_AR_ON = { background: 'var(--ezw-blue)', color: '#FFFFFF' };
+function EzwAdhkarReader({ v }) {
+  useEzLang();
+  const items = v.items, d = v.d, len = items ? items.length : 0;
+  const remain = Math.max(0, v.target - v.count);
+  const sealed = len > 1 && v.catDone >= len && v.idx >= len - 1;
+  const sealRef = useRef(null);
+  useEffect(()=>{const door=EZ_ZAD_DOOR;if(!EZ_ZAD || !sealed || !door || door.route!=='adhkar' || door.group!==v.cat.id)return;const timer=setTimeout(()=>{ezZadMark(door.day,door.period,door.row);ez110Go(door.origin || 'chat');},1200);return ()=>clearTimeout(timer);},[sealed,v.cat.id]);
+  useEffect(() => {
+    if (!sealed || !sealRef.current) return;
+    // at once, never animated: the page keeps exactly one animated scroll, the chat's own (chat-ux guard, rules 15-17)
+    try { sealRef.current.scrollIntoView({ block: 'center' }); } catch (e) {}
+  }, [sealed]);
+  const title = adhkarTitleShown(v.cat.title);
+  return (
+    <div className="ezw-ar adhkar3" data-ezw-screen="adhkar-reader">
+      <header className="ezw-ar-head">
+        <button type="button" className="ezw-softbtn" onClick={v.onBack} aria-label={A2_BACK}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-ar-titles"><span className="ezw-ar-sec">{ezT('module.adhkar')}</span><span className="ezw-ar-title">{title}</span></span>
+        <span className="ezw-ar-pos">{len > 0 ? toArabicDigits(v.idx + 1) + '/' + toArabicDigits(len) : ''}</span>
+      </header>
+      {items !== null && len > 0 ? (
+        <div className="ezw-ar-bar" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={len} aria-valuenow={v.catDone}>
+          <span style={{ width: Math.round((v.catDone / len) * 100) + '%' }} />
+        </div>
+      ) : null}
+      <div className="ezw-ar-body">
+        {items === null ? <div className="ezw-ar-empty">...</div>
+          : (len === 0 || !d) ? <div className="ezw-ar-empty">{A2_EMPTY}</div>
+          : (
+            <>
+              <button type="button" className="ezw-ar-card" onClick={v.onBead} aria-label={A3G_REMAIN + ' ' + toArabicDigits(remain)}>
+                <span className="ezw-ar-text" dir="rtl">{d.text}</span>
+                <span className="ezw-ar-meta">
+                  {v.target > 1 ? <span className="ezw-ar-rep">{a2Repeat(v.target)}</span> : null}
+                  <span className="ezw-ar-src">{A2_SOURCE}</span>
+                </span>
+              </button>
+              {sealed ? (
+                <div className="ezw-ar-seal" role="status" aria-live="polite" ref={sealRef}>
+                  <span className="ezw-ar-seal-text">{A3G_SEAL}</span>
+                  <span className="ezw-ar-seal-ref">{A3G_SEAL_REF}</span>
+                </div>
+              ) : (
+                <>
+                <button type="button" className={'ezw-ar-ring' + (v.full ? ' is-full' : '')} onClick={v.onCount}
+                  aria-label={A2_COUNT_ARIA} aria-disabled={v.full ? 'true' : 'false'}>
+                  <EzwRing size={150} stroke={9} frac={v.target ? v.count / v.target : 0}>
+                    <span className="ezw-ar-num">{v.full ? A2_DONE : toArabicDigits(v.count)}</span>
+                    <span className="ezw-ar-left">{A3G_REMAIN} {toArabicDigits(remain)} {A3G_OF} {toArabicDigits(v.target)}</span>
+                  </EzwRing>
+                </button>
+                {v.full ? (
+                  <div className="ezw-ar-done" role="status" aria-live="polite">
+                    <span className="ezw-ar-done-t">{A2_ICON_CHECK}<span>{A2_DONE} {toArabicDigits(v.target)} / {toArabicDigits(v.target)}</span></span>
+                    <button type="button" className="ezw-chipbtn" onClick={v.onZero}>{A3G_ZERO}</button>
+                    {v.idx < len - 1 ? <button type="button" className="ezw-chipbtn is-on" onClick={v.onNext}>{A2_NEXT}</button> : null}
+                  </div>
+                ) : <p className="ezw-ar-hint">{ezT('ezw.adhkar.hint')}</p>}
+                </>
+              )}
+            </>
+          )}
+        <div className="ezw-ar-note" role="status" aria-live="polite">{v.note}</div>
+      </div>
+      {items !== null && len > 0 && d ? (
+        <nav className="ezw-ar-dock">
+          <button type="button" onClick={v.onPrev} disabled={v.idx <= 0} aria-label={A2_PREV}>{A2_ICON_BACK}</button>
+          <A3AudioBtn d={d} playing={v.playing} onAudio={v.onAudio} style={{}} styleOn={EZW_AR_ON} />
+          <button type="button" onClick={v.onFav} aria-label={v.isFav ? A2_FAV_DEL : A2_FAV_ADD} aria-pressed={v.isFav ? 'true' : 'false'}
+            className={v.isFav ? 'is-on' : ''}>{v.isFav ? A2_ICON_HEART_ON : A2_ICON_HEART}</button>
+          <button type="button" onClick={v.onShare} aria-label={A2_SHARE}>{A2_ICON_SHARE}</button>
+          <button type="button" onClick={v.onNext} disabled={v.idx >= len - 1} aria-label={A2_NEXT}>{A2_ICON_ONWARD}</button>
+        </nav>
+      ) : null}
+    </div>
+  );
+}
+
+// ---- one audio card (frames 22-25, 29): play, the title, a wave that fills with the time, the time ----
+// NO SPEED CHIP, though the frames draw one: the memorizer guard (tools/memorizer86-check.cjs, phase 2, item 86) lets
+// app.jsx set an audio speed in one place only, the memorizer's recitation, and never touch the default speed. A chip
+// here would be a second writer, so the card plays at the file's own speed, as the base's native players did.
+// The file still streams from its own host and is never stored by the worker. One element per card, and the card is
+// keyed by its file, so leaving the lesson or the hadith unmounts the element and the browser stops it. The playing time
+// counts toward the path's study time while the app is in the background (EZW_PATH_AUDIO; the foreground clock covers
+// the rest). THE VOICE CLEANER (frame 23) is offered only where the caller asks for it -- the Forty's sharh -- and only
+// while the file answers with CORS (crossOrigin="anonymous"): a file that then fails to load loses the switch and is
+// played again exactly as before, without crossOrigin. It is a Web Audio chain on this one element: a high-pass at 90 Hz
+// (rumble), a low-pass at 7.6 kHz (hiss), a gentle presence lift at 2.6 kHz and a soft compressor. Its choice, and the
+// fact that its one-line hint was seen, live in the path's own record (ezik_path_v1): no new storage key.
+const EZW_WAVE = [0.42, 0.66, 0.34, 0.88, 0.52, 0.78, 0.4, 0.62, 1, 0.5, 0.74, 0.3, 0.84, 0.58, 0.44, 0.94, 0.5, 0.7, 0.36, 0.8, 0.54, 0.9, 0.4, 0.64];
+function ezwClock(sec) {
+  const n = Math.max(0, Math.floor(Number(sec) || 0)), h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), r = n % 60;
+  const two = (x) => String(x).padStart(2, '0');
+  return ezNum((h ? h + ':' + two(m) : two(m)) + ':' + two(r));
+}
+function ezwVoiceSet(patch) { const p = ezwPathRead(); ezwPathWrite({ ...p, ...patch }); }
+function EzwAudioCard({ src, title, sub, credit, creditUrl, cleaner, onBad, label, onFinish }) {
+  useEzLang();
+  const ref = useRef(null);
+  const graphRef = useRef(null);
+  const wantRef = useRef(false);
+  const [cors, setCors] = useState(!!cleaner);
+  const [playing, setPlaying] = useState(false);
+  const [t, setT] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [voice, setVoice] = useState(() => !!ezwPathRead().voice);
+  const [hint, setHint] = useState(false);
+  const route = (on) => { const g = graphRef.current; if (!g) return; try { g.src.disconnect(); } catch (e) {} try { g.src.connect(on ? g.head : g.ctx.destination); } catch (e) {} };
+  const ensureGraph = () => {
+    if (graphRef.current || !ref.current || !cors) return graphRef.current;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      const ctx = new AC();
+      const node = ctx.createMediaElementSource(ref.current);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90; hp.Q.value = 0.7;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7600; lp.Q.value = 0.7;
+      const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2600; pk.Q.value = 0.9; pk.gain.value = 4;
+      const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -26; cp.knee.value = 10; cp.ratio.value = 3.5; cp.attack.value = 0.004; cp.release.value = 0.18;
+      const mk = ctx.createGain(); mk.gain.value = 1.2;
+      hp.connect(lp); lp.connect(pk); pk.connect(cp); cp.connect(mk); mk.connect(ctx.destination);
+      graphRef.current = { ctx: ctx, src: node, head: hp };
+      route(voice);
+    } catch (e) { graphRef.current = null; }
+    return graphRef.current;
+  };
+  const dropGraph = () => { const g = graphRef.current; graphRef.current = null; if (g) { try { g.ctx.close(); } catch (e) {} } };
+  // the path's audio clock is told once per start and once per stop; a card unmounted while it plays (the element is gone
+  // and its own pause event never reaches React) stops the count here
+  const countRef = useRef(false);
+  const counting = (on) => { if (on === countRef.current) return; countRef.current = on; ezwPathAudio(on ? 1 : -1); };
+  useEffect(() => () => { counting(false); dropGraph(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (!el.paused) { el.pause(); return; }
+    wantRef.current = true;
+    if (cleaner && cors && voice) ensureGraph();
+    const g = graphRef.current;
+    if (g && g.ctx.state === 'suspended') { try { g.ctx.resume(); } catch (e) {} }
+    const p = el.play();
+    if (p && p.catch) p.catch(() => {});
+  };
+  const onError = () => {
+    if (cors && cleaner) { dropGraph(); setCors(false); return; }   // the file refused CORS: the switch goes, the file plays as before
+    wantRef.current = false;
+    if (onBad) onBad();
+  };
+  // after a CORS refusal the element is rebuilt without crossOrigin; a play the reader had asked for carries over
+  useEffect(() => {
+    if (cors || !wantRef.current) return;
+    const el = ref.current;
+    if (el) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
+  }, [cors]);
+  const flipVoice = () => {
+    const nv = !voice;
+    setVoice(nv);
+    const p = ezwPathRead();
+    ezwVoiceSet({ voice: nv, voiceHint: true });
+    if (nv && !p.voiceHint) setHint(true);
+    if (nv && ref.current && !ref.current.paused) ensureGraph();
+    route(nv);
+  };
+  useEffect(() => { if (!hint) return undefined; const id = setTimeout(() => setHint(false), 4500); return () => clearTimeout(id); }, [hint]);
+  const frac = dur > 0 ? Math.min(1, t / dur) : 0;
+  const lit = Math.round(frac * EZW_WAVE.length);
+  const showVoice = !!cleaner && cors;
+  return (
+    <div className="ezw-au">
+      <div className="ezw-card ezw-au-card">
+        <button type="button" className={'ezw-au-play' + (playing ? ' is-on' : '')} onClick={toggle}
+          aria-label={ezT(playing ? 'yahimmak.audio.stop' : 'yahimmak.audio.play') + (label ? ': ' + label : '')}>
+          <EzwIcon n={playing ? 'pause' : 'play'} size={22} />
+        </button>
+        <span className="ezw-au-mid">
+          <span className="ezw-au-title">{title}</span>
+          {sub ? <span className="ezw-au-sub">{sub}</span> : null}
+          <span className={'ezw-au-wave' + (playing ? ' is-on' : '')} aria-hidden="true">
+            {EZW_WAVE.map((h, i) => <span key={i} className={i < lit ? 'is-lit' : ''} style={{ height: Math.round(6 + h * 20) + 'px' }} />)}
+          </span>
+        </span>
+        <audio ref={ref} key={cors ? 'c' : 'p'} preload="none" src={src} crossOrigin={cors ? 'anonymous' : undefined}
+          aria-label={label || title}
+          onPlay={() => { setPlaying(true); counting(true); }} onPause={() => { setPlaying(false); counting(false); }}
+          onEnded={() => { wantRef.current = false; setPlaying(false); counting(false); onFinish?.(); }}
+          onTimeUpdate={(e) => setT(e.currentTarget.currentTime || 0)}
+          onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
+          onDurationChange={(e) => setDur(e.currentTarget.duration || 0)} onError={onError} />
+      </div>
+      <div className="ezw-au-row">
+        <span className="ezw-au-time"><bdi dir="ltr">{ezwClock(t)} / {ezwClock(dur)}</bdi></span>
+        {showVoice ? (
+          <span className="ezw-au-voice">
+            <span className="ezw-au-vlabel" id="ezw-au-voice-l">{ezT('ezw.audio.cleaner')}</span>
+            <button type="button" role="switch" aria-checked={voice ? 'true' : 'false'} aria-labelledby="ezw-au-voice-l"
+              className={'ezw-switch' + (voice ? ' is-on' : '')} onClick={flipVoice}><span /></button>
+          </span>
+        ) : null}
+      </div>
+      {showVoice && hint ? <div className="ezw-au-hint" role="status">{ezT('ezw.audio.cleanerHint')}</div> : null}
+      {credit ? (creditUrl
+        ? <a className="ezw-au-credit" href={creditUrl} target="_blank" rel="noopener noreferrer" data-ez-keep="1">{credit}</a>
+        : <span className="ezw-au-credit" data-ez-keep="1">{credit}</span>) : null}
+    </div>
+  );
+}
+
+// ---- the Yahimmak lesson (frames 22, 24, 25) ----
+// One page: the header and the station chips, the lesson's own interactive cards as the hero (the very YH_CARD
+// components, stepped as before), the sheikh's audio card (every clip of the lesson, the bad-file fallback to its page,
+// the credit), the tabs «الدرس» (the book's own pages for the lesson, each with its page and its note) and «الملخّص» (the
+// lesson's summary and its reference line); «التفريغ» is not drawn because no transcript exists in the data. Then the
+// check (every question of the lesson, its feedback and its witness page), and «اعتمادٌ والانتقالُ للمجلس التالي», which
+// is the base lesson's own finish (onDone: the lesson marked done, the path's session recorded) followed by the next lesson.
+function EzwYhLesson({ L, P, next, done, onDone, go: given, onBack, byN }) {
+  useEzLang();
+  useEzwPathClock(true);
+  const [step, setStep] = useState(0);
+  const [tab, setTab] = useState('lesson');
+  const [ans, setAns] = useState({});
+  const [cur, setCur] = useState(0);
+  const [bad, setBad] = useState({});
+  // PATHFILL6 D: a surah row of this lesson is read in the mushaf's own reader over the lesson (the Zad on); the reader
+  // takes one entry, and the phone's back or its own arrow return to this lesson. With the Zad off the row opens the
+  // mushaf screen through the section, as before.
+  const [reading, setReading] = useState(null);
+  useEzikBackLayer(reading != null, () => setReading(null));
+  // SIMPLE1 K: from the tap on a surah until the reader has drawn its page, the lesson page's own layer stands over the
+  // reader's frame -- a top line with the back arrow and the surah's name, and a quiet loading mark. The reader is not
+  // touched: the layer reads the frame's current page from outside and steps away once that page's image has drawn.
+  // SIMPLE1 Z: drawn means loaded and decoded (the reader decodes its pages asynchronously: a loaded page stood white for
+  // a second on a cold phone), and pages 1 and 2 wait too: their stage (list-only: a tap opens the list) draws an image.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (reading == null || !MUSHAF_LAB_ON) return undefined;   // the paged reader draws itself; no frame to watch
+    setDrawn(false);
+    let page = 0, live = true, timer = 0;
+    const t0 = Date.now();
+    const onMsg = (e) => { if (e.origin === window.location.origin && e.data && e.data.type === 'mushaf-lab:page') page = Number(e.data.page) || 0; };
+    window.addEventListener('message', onMsg);
+    const done = () => requestAnimationFrame(() => requestAnimationFrame(() => { if (live) setDrawn(true); }));
+    const look = () => {
+      if (!live) return;
+      let ok = Date.now() - t0 > 12000;
+      let im = null;
+      try {
+        const doc = document.querySelector('iframe[src^="/mushaf-lab/"]')?.contentDocument;
+        const st = doc && page ? doc.querySelector('.stage[data-p="' + page + '"]') : null;
+        im = st && st.querySelector('img');
+      } catch (e) { ok = true; }
+      if (ok) done();
+      else if (im && im.complete && im.naturalWidth > 0) { Promise.resolve(im.decode ? im.decode() : null).then(done, done); timer = setTimeout(done, Math.max(0, 12000 - (Date.now() - t0))); }
+      else timer = setTimeout(look, 100);
+    };
+    look();
+    return () => { live = false; clearTimeout(timer); window.removeEventListener('message', onMsg); };
+  }, [reading]);
+  const go = EZ_ZAD ? { ...given, surah: (k) => setReading(k) } : given;
+  const n = L.cards.length;
+  const card = L.cards[Math.min(step, n - 1)] || null;
+  const Card = card ? YH_CARD[card.type] : null;
+  const asks = ezZadStatements(L.quiz);
+  const right = asks.filter((q) => ans[q.id] === q.answer).length;
+  const pages = Object.keys(P.pages).map(Number).filter((p) => Array.isArray(L.pages) && p >= L.pages[0] && p <= L.pages[1]);
+  const pub = (u) => ezikFatwaPublicUrl(u);
+  const clips = Array.isArray(L.audio) ? L.audio : [];
+  const clip = clips[cur] || null;
+  const clipOk = !!clip && !bad[clip.src] && !!pub(clip.src);
+  const stationOpen = (st) => {
+    const ls = (st.lessons || []).map(byN).filter(Boolean);
+    const to = ls.find((x) => done.indexOf(x.n) < 0) || ls[0];
+    if (to && to.n !== L.n) go.lesson(to.n);
+  };
+  const approve = () => { onDone(L.n); if (next) go.lesson(next.n); else go.view('home'); };
+  const clipName = (a) => (a.kind === 'faida' ? ezT('yahimmak.audio.faida') + ': ' : '') + a.title;
+  if (reading != null && !MUSHAF_LAB_ON) return <PagedMushaf startSurah={reading} startPage={null} onExit={ezikGoBack} />;
+  return (
+    <div className="ezw-yh ezhome" data-ezw-screen="yahimmak-lesson">
+      {reading != null ? <MushafLabFrame startSurah={reading} startPage={null} onExit={ezikGoBack} /> : null}
+      {reading != null && !drawn ? (
+        <div className="ezw-yh-wait" data-ezw-wait="">
+          <header className="ezw-yh-head">
+            <button type="button" className="ezw-softbtn" onClick={ezikGoBack} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+            <span className="ezw-yh-titles"><span className="ezw-yh-t">{SURAH_NAMES[Number(reading)] || ''}</span></span>
+          </header>
+          <div className="ezw-yh-waitmark" role="status" aria-label={ezT('common.loading')}><i /></div>
+        </div>) : null}
+      <header className="ezw-yh-head">
+        <button type="button" className="ezw-softbtn" onClick={onBack} aria-label={ezT('common.back')}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-yh-titles"><span className="ezw-yh-t">{ezT('yahimmak.title')}</span>
+          <span className="ezw-yh-sub">{[P.book.title, P.book.author].filter(Boolean).join(' · ')}</span></span>
+      </header>
+      <div className="ezw-yh-scroll">
+        <div className="ezw-yh-stations" role="list">
+          {P.stations.filter((st) => (st.lessons || []).some((x) => byN(x))).map((st) => (
+            <button key={st.id} type="button" role="listitem" className={'ezw-tabbtn' + (st.id === L.station ? ' is-on' : '')}
+              aria-current={st.id === L.station ? 'true' : undefined} onClick={() => stationOpen(st)}>{st.title}</button>
+          ))}
+        </div>
+        <h1 className="ezw-yh-h1">{ezT('yahimmak.lessonOrd', { ord: yhOrd(L) })} {'·'} {L.title}</h1>
+        {EZ_ZAD && done.includes(L.n) && ezZadClip(L) ? <button type="button" data-zad-gift-lesson={L.n} className="ezw-btn" onClick={()=>ezZadShow('gift',{n:L.n})}>{ezZadT('gift')}</button> : null}
+        {Card ? (
+          <section className="ezw-yh-hero" aria-label={card.title}>
+            <div className="ezw-yh-steps" aria-hidden="true">{L.cards.map((x, k) => <span key={k} className={k === step ? 'is-on' : k < step ? 'is-done' : ''} />)}</div>
+            <h2 className="ezw-yh-h2">{card.title}</h2>
+            <Card key={card.id} c={card} go={go} />
+            {n > 1 ? (
+              <div className="ezw-yh-nav">
+                <button type="button" className="ezw-chipbtn" disabled={step <= 0} onClick={() => setStep(Math.max(0, step - 1))}>{ezT('yahimmak.prev')}</button>
+                <span className="ezw-yh-stepof">{ezT('yahimmak.stepOf', { n: toArabicDigits(step + 1), m: toArabicDigits(n) })}</span>
+                <button type="button" className="ezw-chipbtn is-on" disabled={step >= n - 1} onClick={() => setStep(Math.min(n - 1, step + 1))}>{ezT('yahimmak.next')}</button>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+        {clips.length ? (
+          <section className="ezw-yh-audio" aria-label={ezT('yahimmak.audio.head')}>
+            {clipOk ? (
+              <EzwAudioCard key={clip.src} src={pub(clip.src)} title={ezT('yahimmak.audio.head') + ' · ' + ezT('yahimmak.audio.sheikh')}
+                sub={clipName(clip)} label={clip.title} credit={P.credit && P.credit.text ? P.credit.text : ''} creditUrl={P.credit ? pub(P.credit.url) : ''}
+                onBad={() => setBad({ ...bad, [clip.src]: true })} />
+            ) : null}
+            {clips.length > 1 ? (
+              <div className="ezw-yh-clips">{clips.map((a, i) => (
+                <button key={a.src} type="button" className={'ezw-yh-clip' + (i === cur ? ' is-on' : '')} aria-pressed={i === cur ? 'true' : 'false'} onClick={() => setCur(i)}>
+                  <EzwIcon n={i === cur ? 'headph' : 'play'} size={16} />
+                  <span className="ezw-yh-clip-t">{clipName(a)}</span>
+                  {a.duration ? <bdi dir="ltr" className="ezw-yh-clip-d">{toArabicDigits(a.duration)}</bdi> : null}
+                </button>
+              ))}</div>
+            ) : null}
+            {clip && (!clipOk || pub(clip.page_url)) && pub(clip.page_url)
+              ? <a className="ezw-au-credit" href={pub(clip.page_url)} target="_blank" rel="noopener noreferrer">{ezT('yahimmak.audio.page')}</a> : null}
+          </section>
+        ) : null}
+        <div className="ezw-seg is-wide" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'lesson' ? 'true' : 'false'} className={'ezw-seg-b' + (tab === 'lesson' ? ' is-on' : '')} onClick={() => setTab('lesson')}>{ezT('ezw.yh.tabLesson')}</button>
+          {L.summary ? <button type="button" role="tab" aria-selected={tab === 'sum' ? 'true' : 'false'} className={'ezw-seg-b' + (tab === 'sum' ? ' is-on' : '')} onClick={() => setTab('sum')}>{ezT('ezw.yh.tabSummary')}</button> : null}
+        </div>
+        {tab === 'sum' && L.summary ? (
+          <section className="ezw-yh-panel" role="tabpanel">
+            <p className="ezw-yh-sum"><b>{ezT('ezw.yh.tabSummary')}:</b> <span>{L.summary.text}</span></p>
+            <span className="ezw-yh-ref">{ezT(L.summary.kind === 'verbatim' ? 'yahimmak.refBook' : 'yahimmak.ref', { book: P.book.title, ord: yhOrd(L) })}</span>
+          </section>
+        ) : (
+          <section className="ezw-yh-panel" role="tabpanel">
+            <span className="ezw-yh-ref">{ezT('yahimmak.fromBook')}{L.book_heading ? ' · ' + L.book_heading : ''}</span>
+            {pages.map((p) => (
+              <div key={p} className="ezw-yh-page">
+                <p className="ezw-yh-ptext" data-ez-keep="1">{P.pages[p]}</p>
+                {P.notes[p] ? <span className="ezw-yh-pnote" data-ez-keep="1">{P.notes[p]}</span> : null}
+                <span className="ezw-yh-pchip">{ezT('yahimmak.page', { n: toArabicDigits(p) })}</span>
+              </div>
+            ))}
+            <span className="ezw-yh-ref">{[P.book.title, P.book.author].filter(Boolean).join(' · ')}</span>
+          </section>
+        )}
+        {asks.length ? (
+          <section className="ezw-card ezw-yh-quiz" aria-label={ezT('yahimmak.quiz')}>
+            <span className="ezw-yh-kick"><EzwIcon n="sparkle" size={18} />{ezT('yahimmak.quiz')}</span>
+            {asks.map((q) => {
+              const a = ans[q.id];
+              const w = Array.isArray(q.witness) && q.witness[0] ? q.witness[0].page : null;
+              return (
+                <div key={q.id} className="ezw-yh-q">
+                  <p className="ezw-yh-qt">{q.q}</p>
+                  <div className="ezw-yh-opts">{[true, false].map((val) => (
+                    <button key={String(val)} type="button" disabled={a !== undefined} onClick={() => setAns({ ...ans, [q.id]: val })}
+                      className={'ezw-yh-opt' + (a !== undefined && val === q.answer ? ' is-right' : '') + (a === val && val !== q.answer ? ' is-wrong' : '')}>
+                      {ezT(val ? 'yahimmak.true' : 'yahimmak.false')}</button>
+                  ))}</div>
+                  {a !== undefined ? (
+                    <div role="status" className={'ezw-yh-fb' + (a === q.answer ? ' is-ok' : ' is-no')}>
+                      <span>{a === q.answer ? '✓ ' : ''}{ezT(a === q.answer ? 'yahimmak.ok' : 'yahimmak.no')} {a === q.answer ? q.fb_ok : q.fb_no}</span>
+                      {w != null ? <span className="ezw-yh-pchip">{ezT('yahimmak.page', { n: toArabicDigits(w) })}</span> : null}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+            {!L.calm && asks.every((q) => ans[q.id] !== undefined)
+              ? <div role="status" className="ezw-yh-tally">{ezT('yahimmak.tally', { n: toArabicDigits(right), m: toArabicDigits(asks.length) })}</div> : null}
+          </section>
+        ) : null}
+        <button type="button" className="ezw-yh-approve" onClick={approve}>{ezT(next ? 'ezw.yh.approve' : 'yahimmak.finish')}</button>
+      </div>
+    </div>
+  );
+}
+
+// ---- the Forty (frame 29, and frame 23's cleaner on its sharh audio) ----
+// The base reader's content, every piece of it: the hadith's own text (a text child, kept from translation, scaled by the
+// pinch as before), its numbering (the entry's number over the book's count) and its attribution line; the explanation
+// with its heading, the narrator note, the audio with its credit, the source link and the two moves. The tabs are the
+// frame's: «المتن» · «الشرح» · «الراوي»; a tab the hadith has no text for is not drawn. The pinch is the base reader's,
+// kept to the same stored scale (readArbTextScale / writeArbTextScale / arbClampScale).
+function EzwArbaeenReader({ doc, h, i, total, withSharh, sharh, sharhFailed, onPrev, onNext, onBack }) {
+  useEzLang();
+  useEzwPathClock(true);
+  const [tab, setTab] = useState('matn');
+  const [textScale, setTextScale] = useState(readArbTextScale);
+  const scaleRef = useRef(textScale);
+  const rootRef = useRef(null);
+  const boxRef = useRef(null);
+  const anchorRef = useRef(null);
+  useEffect(() => { setTab(ezZadDoorValue('arbaeen','sharh')?'sharh':'matn'); const b = boxRef.current; if (b) b.scrollTop = 0; }, [h.n]);
+  useEffect(() => {
+    const root = rootRef.current, box = boxRef.current;
+    if (!root || !box) return undefined;
+    let pinch = null, saveTimer = null;
+    const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+    const scaleTo = (nx, clientY) => {
+      const sc = arbClampScale(nx);
+      if (sc === scaleRef.current) return;
+      const r = box.getBoundingClientRect();
+      const y = Math.min(Math.max(clientY - r.top, 0), box.clientHeight);
+      anchorRef.current = { y: y, at: (box.scrollTop + y) / (box.scrollHeight || 1) };
+      scaleRef.current = sc;
+      setTextScale(sc);
+    };
+    const onStart = (e) => { if (e.touches.length !== 2) return; pinch = { d0: gap(e.touches), s0: scaleRef.current }; if (e.cancelable) e.preventDefault(); };
+    const onMove = (e) => { if (!pinch || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); scaleTo(pinch.s0 * gap(e.touches) / pinch.d0, (e.touches[0].clientY + e.touches[1].clientY) / 2); };
+    const onEnd = (e) => { if (!pinch || e.touches.length >= 2) return; pinch = null; writeArbTextScale(scaleRef.current); };
+    const onWheel = (e) => { if (!e.ctrlKey) return; e.preventDefault(); scaleTo(scaleRef.current * Math.exp(-e.deltaY / 200), e.clientY); clearTimeout(saveTimer); saveTimer = setTimeout(() => writeArbTextScale(scaleRef.current), 400); };
+    const onGesture = (e) => { if (e.cancelable) e.preventDefault(); };
+    root.addEventListener('touchstart', onStart, { passive: false });
+    root.addEventListener('touchmove', onMove, { passive: false });
+    root.addEventListener('touchend', onEnd);
+    root.addEventListener('touchcancel', onEnd);
+    root.addEventListener('wheel', onWheel, { passive: false });
+    root.addEventListener('gesturestart', onGesture, { passive: false });
+    root.addEventListener('gesturechange', onGesture, { passive: false });
+    return () => {
+      clearTimeout(saveTimer);
+      root.removeEventListener('touchstart', onStart);
+      root.removeEventListener('touchmove', onMove);
+      root.removeEventListener('touchend', onEnd);
+      root.removeEventListener('touchcancel', onEnd);
+      root.removeEventListener('wheel', onWheel);
+      root.removeEventListener('gesturestart', onGesture);
+      root.removeEventListener('gesturechange', onGesture);
+    };
+  }, []);
+  React.useLayoutEffect(() => {
+    const a = anchorRef.current, box = boxRef.current;
+    anchorRef.current = null;
+    if (a && box) box.scrollTop = a.at * box.scrollHeight - a.y;
+  }, [textScale]);
+  const first = !(i > 0);
+  const last = !(i < total - 1);
+  const book = (doc && doc.book_title) || '';
+  const page = (h.page_citable && h.page_start != null)
+    ? (h.page_end != null && h.page_end !== h.page_start ? toArabicDigits(h.page_start) + '-' + toArabicDigits(h.page_end) : toArabicDigits(h.page_start))
+    : '';
+  const item = (withSharh && sharh && sharh.items && sharh.items[String(h.n)]) || null;
+  const credit = (sharh && sharh.audio_credit) || null;
+  const audioUrl = (item && item.audio) ? ezikFatwaPublicUrl(item.audio.url) : '';
+  const creditUrl = credit ? ezikFatwaPublicUrl(credit.url) : '';
+  const sourceUrl = ezikFatwaPublicUrl(h.source_url);
+  const sharhParas = (item && Array.isArray(item.sharh)) ? item.sharh : [];
+  const rawiParas = (item && Array.isArray(item.rawi)) ? item.rawi : [];
+  const sharhOpen = withSharh && (!!item || !sharh);
+  const sharhHead = (item && item.sharh_by) ? ezT('arbaeen.sharhBy', { name: item.sharh_by }) : ezT('arbaeen.sharh');
+  const topic = arbaeenTopic(h);
+  const fs = (base) => Math.round(base * textScale * 10) / 10 + 'px';
+  const show = tab === 'sharh' && sharhOpen ? 'sharh' : tab === 'rawi' && rawiParas.length ? 'rawi' : 'matn';
+  return (
+    <div ref={rootRef} className="ezw-arb" data-ezw-screen="arbaeen-reader" style={{ touchAction: 'pan-y' }}>
+      <header className="ezw-yh-head">
+        <button type="button" className="ezw-softbtn" onClick={onBack} aria-label={A2_BACK}><EzwIcon n="back" size={20} /></button>
+        <span className="ezw-yh-titles"><span className="ezw-yh-t">{ezT('module.arbaeen')}</span>
+          {withSharh ? <span className="ezw-yh-sub">{ezT('ezw.arb.sub')}</span> : null}</span>
+      </header>
+      <div ref={boxRef} className="ezw-yh-scroll" style={{ touchAction: 'pan-y', overflowAnchor: 'none' }}>
+        <div className="ezw-arb-titlerow">
+          <h1 className="ezw-yh-h1">{h.title && topic && topic !== h.title ? h.title + ' · ' + topic : (topic || h.title)}</h1>
+          <span className="ezw-arb-pos">{toArabicDigits(h.n)} / {toArabicDigits((doc && doc.count) || 0)}</span>
+        </div>
+        {sharhOpen || rawiParas.length ? (
+          <div className="ezw-seg is-wide" role="tablist">
+            <button type="button" role="tab" aria-selected={show === 'matn' ? 'true' : 'false'} className={'ezw-seg-b' + (show === 'matn' ? ' is-on' : '')} onClick={() => setTab('matn')}>{ezT('ezw.arb.matn')}</button>
+            {sharhOpen ? <button type="button" role="tab" aria-selected={show === 'sharh' ? 'true' : 'false'} className={'ezw-seg-b' + (show === 'sharh' ? ' is-on' : '')} onClick={() => setTab('sharh')}>{ezT('arbaeen.sharh')}</button> : null}
+            {rawiParas.length ? <button type="button" role="tab" aria-selected={show === 'rawi' ? 'true' : 'false'} className={'ezw-seg-b' + (show === 'rawi' ? ' is-on' : '')} onClick={() => setTab('rawi')}>{ezT('arbaeen.rawi')}</button> : null}
+          </div>
+        ) : null}
+        {show === 'matn' ? (
+          <section className="ezw-arb-panel" role="tabpanel">
+            <div className="ezw-arb-text" style={{ fontSize: fs(19) }} data-ez-keep="1" dir="rtl">{h.text}</div>
+            <div className="ezw-arb-attr">{book}{book && h.title ? ' — ' : ''}{h.title}{page ? ' — ' + page : ''}</div>
+          </section>
+        ) : null}
+        {show === 'sharh' ? (
+          <section className="ezw-arb-panel" role="tabpanel">
+            <h2 className="ezw-arb-h2">{sharhHead}</h2>
+            {item
+              ? sharhParas.map((p, k) => <p key={k} className="ezw-arb-para" style={{ fontSize: fs(17) }} data-ez-keep="1" dir="rtl">{p}</p>)
+              : <p className="ezw-arb-wait">{sharhFailed ? ezT('arbaeen.sharhOffline') : '...'}</p>}
+          </section>
+        ) : null}
+        {show === 'rawi' ? (
+          <section className="ezw-arb-panel" role="tabpanel">
+            <h2 className="ezw-arb-h2">{ezT('arbaeen.rawi')}</h2>
+            {rawiParas.map((p, k) => <p key={k} className="ezw-arb-para" style={{ fontSize: fs(17) }} data-ez-keep="1" dir="rtl">{p}</p>)}
+          </section>
+        ) : null}
+        {audioUrl ? (
+          <EzwAudioCard key={h.n} src={audioUrl} onFinish={EZ_ZAD ? ()=>ezZadMatnMark('arbaeen','audio',h.n) : undefined} title={sharhHead} label={ezT('arbaeen.audioAria')} cleaner
+            credit={credit && credit.text ? credit.text : ''} creditUrl={creditUrl} />
+        ) : null}
+        {sourceUrl ? <a className="ezw-au-credit ezw-arb-src" href={sourceUrl} target="_blank" rel="noopener noreferrer">{ezT('arbaeen.source')}</a> : null}
+        <div className="ezw-arb-moves">
+          <button type="button" className="ezw-chipbtn" onClick={onPrev} disabled={first} aria-disabled={first ? 'true' : 'false'}>{ezT('arbaeen.prev')}</button>
+          <button type="button" className="ezw-chipbtn is-on" onClick={onNext} disabled={last} aria-disabled={last ? 'true' : 'false'}>{ezT('arbaeen.next')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- the feedback sheet (frame 42): the existing flow and its existing fields, drawn as a sheet ----
+// EzikFeedbackSheet keeps every field, check, draft, send path and its answer list; only the frame around them changes.
+// The base mounts it as a page of its own, so the sheet stands over the worlds' page colour, dimmed; the dim and the
+// handle close it through the same onBack its back button calls. No place chips: no existing field carries a place.
+function EzwFbShell({ title, onBack, backLabel, children }) {
+  useEzLang();
+  if (!EZ_WORLDS) return <EzShell title={title} onBack={onBack} backLabel={backLabel}>{children}</EzShell>;
+  return (
+    <div className="ezw-fbwrap" data-ezw-screen="feedback">
+      <button type="button" className="ezw-fbdim" onClick={onBack} aria-label={backLabel} />
+      <section className="ezw-fbsheet" role="dialog" aria-modal="true" aria-label={title}>
+        <span className="ezw-handle" aria-hidden="true" />
+        <div className="ezw-fbtop">
+          <h1 className="ezw-sheet-t">{title}</h1>
+          <button type="button" className="ezw-softbtn" onClick={onBack} aria-label={backLabel}><EzwIcon n="x" size={18} /></button>
+        </div>
+        <div className="ezw-fbbody">{children}</div>
+      </section>
+    </div>
+  );
+}
+// ===== WORLDS END =====
+
 // INTRO TOUR V1 START
 const EZ_TOUR_SEEN = 'ezik.tour.v1.seen';
 const EZ_TOUR_STEPS = [
@@ -22086,6 +27299,7 @@ function ezTourMarkSeen() {
   try { window.localStorage.setItem(EZ_TOUR_SEEN, '1'); } catch (_) {}
 }
 function ezTourStations(policy) {
+  if (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) return ezwTourStations(policy);
   return EZ_TOUR_STEPS.map(step => ({ ...step, sections: step.sections.filter(id => ezPanelAvailability(policy, id).state !== 'hidden') })).filter(step => step.sections.length);
 }
 function ezTourBootHeld() {
@@ -22117,7 +27331,8 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     origin.current = screen; focus.current = document.activeElement;
     scroll.current = chat.area.current?.scrollTop ?? null;
     chat.pin.current = false;
-    setTour({ id: 'welcome', steps: ezTourStations(policy) });
+    const steps0 = ezTourStations(policy);
+    setTour({ id: (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) && steps0.length ? steps0[0].id : 'welcome', steps: steps0 });
   };
   const defer = () => { boot.current.deferred = true; };
   React.useLayoutEffect(() => {
@@ -22143,8 +27358,9 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     restoring.current = false;
   });
   const move = delta => {
-    const steps = ezTourStations(policy), order = ['welcome', ...steps.map(s => s.id), 'finish'];
+    const steps = ezTourStations(policy), order = (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) ? steps.map(s => s.id) : ['welcome', ...steps.map(s => s.id), 'finish'];
     let at = order.indexOf(tour.id);
+    if ((typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) && (at < 0 || at + delta >= order.length)) { close(); return; }
     if (at < 0) {
       const old = EZ_TOUR_STEPS.findIndex(s => s.id === tour.id);
       at = delta > 0 ? order.findIndex(id => id === 'finish' || EZ_TOUR_STEPS.findIndex(s => s.id === id) > old) - 1 :
@@ -22152,6 +27368,7 @@ function useEzikIntroTour(screen, setScreen, policy, chat) {
     }
     const id = order[Math.max(0, Math.min(order.length - 1, at + delta))];
     const step = steps.find(s => s.id === id);
+    if (step && step.before) step.before();
     setScreen(step ? step.screen : id === 'finish' ? 'chat' : origin.current);
     setTour({ id, steps });
   };
@@ -22161,7 +27378,7 @@ function EzikIntroTour({ tour, onMove, onClose }) {
   const box = useRef(null), [rects, setRects] = useState([]), [bubbleHeight, setBubbleHeight] = useState(300);
   const step = tour.steps.find(s => s.id === tour.id);
   const ids = step ? step.sections : tour.id === 'finish' ? ['info'] : [];
-  const titleKey = 'tour.' + tour.id + '.title', textKey = 'tour.' + tour.id + '.text';
+  const zadTour = EZ_WORLDS && EZ_ZAD, titleKey = zadTour && tour.id === 'wDay' ? 'ez110.nav.menu' : 'tour.' + tour.id + '.title', textKey = zadTour && ['wEzik','wDay','wPath'].includes(tour.id) ? 'zad.tour'+(['wEzik','wDay','wPath'].indexOf(tour.id)+1) : 'tour.' + tour.id + '.text';
   useEffect(() => {
     const targets = ids.map(id => ezTourTarget(id)).filter(Boolean);
     targets[0]?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
@@ -22190,12 +27407,12 @@ function EzikIntroTour({ tour, onMove, onClose }) {
     </svg>
     {first ? <span className="ez-tour-arrow" style={{ top: below ? top - 7 : top + bubbleHeight - 7, left: left + Math.max(18, Math.min(Math.min(380, w - 24) - 28, first.x + first.width / 2 - left)) }} aria-hidden="true" /> : null}
     <section ref={box} role="dialog" aria-modal="true" aria-labelledby="ez-tour-title" aria-describedby="ez-tour-text" className="ez-tour-bubble" style={{ top, left }}>
-      {step ? <><div>{ezT('tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
-      <h2 id="ez-tour-title">{ezT(titleKey)}</h2><p id="ez-tour-text">{ezT(textKey)}</p>
+      {step ? <><div>{ezT(EZ_WORLDS ? (EZ_ZAD ? 'zad.ratio' : 'ezw.tour.counter') : 'tour.counter', { n: ezNum(tour.steps.indexOf(step) + 1), total: ezNum(tour.steps.length) })}</div><div className="ez-tour-dots" aria-hidden="true">{tour.steps.map(s => <span key={s.id} className={s.id === tour.id ? 'active' : ''} />)}</div></> : null}
+      {EZ_WORLDS && EZ_ZAD ? ezZadTourHead(ezT(titleKey)) : <h2 id="ez-tour-title">{ezT(titleKey)}</h2>}<p id="ez-tour-text">{ezT(textKey)}</p>
       <div className="ez-tour-actions">
         {tour.id !== 'finish' ? <button type="button" onClick={onClose}>{ezT('tour.skip')}</button> : null}
-        {tour.id !== 'welcome' ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}
-        <button type="button" onClick={tour.id === 'finish' ? onClose : () => onMove(1)}>{ezT('tour.' + (tour.id === 'welcome' ? 'start' : tour.id === 'finish' ? 'finish' : 'next'))}</button>
+        {tour.id !== 'welcome' && !(EZ_WORLDS && tour.steps[0] && tour.steps[0].id === tour.id) ? <button type="button" onClick={() => onMove(-1)}>{ezT('tour.prev')}</button> : null}
+        {ezwTourLast(tour) ? <button type="button" onClick={onClose}>{ezT('tour.finish')}</button> : <button type="button" onClick={tour.id === 'finish' ? onClose : () => onMove(1)}>{ezT('tour.' + (tour.id === 'welcome' ? 'start' : tour.id === 'finish' ? 'finish' : 'next'))}</button>}
       </div>
     </section>
   </div>, document.body);
@@ -22234,6 +27451,8 @@ function App() {
   // are stacked cards while the reader is not writing and a scrolling row of pills while they
   // are. Nothing else reads it, it is never stored, and it is not part of any payload.
   const [composerFocused, setComposerFocused] = useState(false);
+  // SIMPLE1 A: the chat shown again reads the field's focus again (a field hidden while focused gets no blur)
+  useEffect(() => { if (EZ_WORLDS && EZ_ZAD && screen === 'chat' && composerFocused && document.activeElement !== inputElRef.current) setComposerFocused(false); }, [screen]);
   const [depthMode, setDepthMode] = useState('brief'); // 'brief' | 'detailed' | 'scholar' — adult-only 3-state cycle
   const SCHOLAR_ENABLED = true; // scholar (طالب العلم) = adult-only 3rd depth state; ENABLED. Set false to hide it (cycle -> brief/detailed only). Server accepts scholar regardless of this flag.
   const [pendingImage, setPendingImage] = useState(null); // { media_type, data } or null
@@ -23218,13 +28437,16 @@ function App() {
       // S91: the entry the pop just spent BELONGED to the layer that has now closed, so there is
       // nothing to put back. The section's own entry was never touched and is still underneath,
       // which is exactly what a native wrapper reads when it asks whether it can go back.
+      // PATHFILL2-E (item 5): under Zad, the layer a Zad home door opened also spends its screen's entry (ezZadBackAfterLayer).
+      if (EZ_ZAD) ezZadBackAfterLayer(cur);
       return true;
     }
     // 2. The screen itself leaves, to its own parent from the table -- never to the chat by default.
     const dest = ezikBackDestination(cur);
     if (!dest || dest === cur) return false;
     if (EZIK_SHEET_SCREENS.indexOf(cur) !== -1) sheetOriginRef.current.pop();   // spend this sheet's opener, not another's
-    if (viaPop) backNavRef.current = true;   // the entry is gone: do not push a replacement
+    // ORDER WORLDS (3.1): a world root that would stand on the chat's own entry gets one, so its back reaches the chat
+    if (viaPop) { if (!ezwRootEntryNeeded(dest)) backNavRef.current = true; }   // the entry is gone: do not push a replacement
     else histReplaceRef.current = true;      // a visible press moves within the entry it stands on
     setScreen(dest);
     return true;
@@ -23232,6 +28454,8 @@ function App() {
   // The destination this screen's back resolves to, read without spending anything -- both the
   // resolver above and the visible-press path below ask it, so they cannot disagree.
   const ezikBackDestination = (cur) => {
+    // ORDER WORLDS (addendum 1): the mushaf's back returns to where the reader came from (ezwBackOpener)
+    const backFrom = ezwBackOpener(cur); if (backFrom) return backFrom;
     const origins = sheetOriginRef.current;
     const isSheet = EZIK_SHEET_SCREENS.indexOf(cur) !== -1;
     return ezikBackTarget(cur, isSheet ? origins[origins.length - 1] : null);
@@ -23302,6 +28526,11 @@ function App() {
   // application back to close the menu and runs the action inside the closer -- after the pop that
   // spent the entry, so any screen the action then opens pushes its own entry cleanly on top.
   const drawerNavRef = useRef(null);
+  useEzikBackLayer(EZ_WORLDS && EZ_ZAD && attachMenuOpen, () => setAttachMenuOpen(false));
+  const closeAttachMenu = () => {
+    if (EZ_WORLDS && EZ_ZAD && ezikHistBack()) return;
+    setAttachMenuOpen(false);
+  };
   useEzikBackLayer(drawerOpen, () => {
     setDrawerOpen(false);
     setChatPendingDelete(null);        // a half-asked delete never survives the menu closing
@@ -23444,6 +28673,12 @@ function App() {
   // harmless step on the device back, which then resolves through the table as usual.
   const [widgetSeq, setWidgetSeq] = useState(0);
   const [homeEpoch, setHomeEpoch] = useState(0);
+  // ORDER WORLDS: the screen a reader stands on names the world its back lands on; the chat's head follows the thread
+  useEffect(() => { ezwHostScreen(screen); }, [screen]);
+  useEffect(() => { if (EZ_WORLDS && EZ_ZAD) ezZadVisit(asmaaOpen?'asmaa':sunanOpen?'sunan-day':yahimmakOpen?'yahimmak':dimaOpen?'dima':screen); }, [screen,asmaaOpen,sunanOpen,yahimmakOpen,dimaOpen]);
+  // ORDER WORLDS: the row above each answer (the small pearl, and the depth pill on the newest answer)
+  const ezwHead = (i, m) => (EZ_WORLDS && m && m.role === 'assistant' ? <EzwAnswerHead pill={i === (streamingText !== null ? messages.length : messages.length - 1)} depth={depthMode} onDepth={setDepthMode} adult={caps.band === 'adult'} busy={isLoading || streamingText !== null} scholar={SCHOLAR_ENABLED} /> : null);
+  useEzwChatHead(messages.length === 0 && streamingText === null, screen);
   const widgetChatFocusRef = useRef(false);
   useEffect(() => {
     const bump = () => setWidgetSeq((n) => n + 1);
@@ -23460,6 +28695,7 @@ function App() {
     if (cur === 'onboarding') return;
     // Notification aliases open the index, preserving the cancellation of group deep links.
     const route = requested === 'adhkar_sabah' || requested === 'adhkar_masaa' ? 'adhkar' : requested;
+    ezwHost(route);
     // A widget can reopen the current section without changing React's screen state.
     try { if (window.logSection) window.logSection(route); } catch (_) {}
     if (route !== 'chat') ez110TakeBarNav();
@@ -23526,6 +28762,18 @@ function App() {
     }
     if (!rooted) ezikHistPush({ screen });
   }, [screen]);
+  // PATHFILL4 C: back from the library onto the text page that opened it. Declared after the effect above, so its first
+  // run (on 'loading') has passed before the flag is set and the boot's landing is the one that takes it. The boot landed on the Path world; the entry it
+  // stands on is the one the reader left from, so the world takes it in place (no new entry), the app's count of entries is
+  // the one written there, and the Path pages are put back on the entries they kept. Zad only; any other boot finds nothing.
+  useEffect(() => {
+    if (!EZ_ZAD) return;
+    const rec = ezZadTakeChain();
+    if (!rec) return;
+    if (Number.isInteger(rec.depth) && rec.depth > histDepthRef.current) histDepthRef.current = rec.depth;
+    histReplaceRef.current = true;
+    ezZadChainPut(rec.chain, true);
+  }, []);
 
   // Stop audio when leaving a screen. App never unmounts on a screen switch, so playing
   // Audio() objects in audioRef survive; this cleanup fires on every `screen` transition.
@@ -24047,6 +29295,7 @@ function App() {
   // So it resets AND lands on the chat. From the chat, setScreen('chat') is the screen already
   // showing, so that path is byte-for-byte the behaviour it had.
   const startChatFromMenu = () => { newChat(); setScreen('chat'); };
+  useEffect(()=>{if(!EZ_WORLDS || !EZ_ZAD)return;const fill=e=>{setInput(e.detail);setTimeout(()=>document.querySelector('.ezc-dock textarea')?.focus(),80);};window.addEventListener('ezik-zad-draft',fill);return ()=>window.removeEventListener('ezik-zad-draft',fill);},[]);
   // ITEM 108 (ORDER-108C B5): «ask Ezik» from the library page. library.html leaves the question
   // in this tab's sessionStorage (never in a URL) and navigates here; the first time the chat is
   // on screen it is taken ONCE, a fresh thread is opened and the question waits in the composer,
@@ -24059,6 +29308,16 @@ function App() {
     if (!q) return;
     newChat();
     setInput(q);
+  }, [prefillScreen]);
+  // ORDER WORLDS 3.5 (frame 33): the library reader's page question waits in the composer FOCUSED, a space after its
+  // colon, and is never sent. The library sets a one-time mark beside the question (the B5 slot above is unchanged).
+  useEffect(() => {
+    if (!EZ_WORLDS || prefillScreen !== 'chat') return;
+    let mark = null;
+    try { mark = window.sessionStorage.getItem('ezw_ask_focus_v1'); window.sessionStorage.removeItem('ezw_ask_focus_v1'); } catch (e) { mark = null; }
+    if (!mark) return;
+    setInput((x) => (/:$/.test(x) ? x + ' ' : x));
+    widgetChatFocusRef.current = true;
   }, [prefillScreen]);
   // ORDER-108D D2: a tap on a book-source link notes the open conversation before the page
   // leaves (capture phase, so it runs before the navigation), and a back-forward-cache restore
@@ -24825,6 +30084,8 @@ function App() {
   // restores the Web Speech path untouched.
   const DICTATE_CLOUD = false; // OFF until the silent failure after the second tap is measured (call mode is unaffected)
   const inputElRef = useRef(null);
+  // SIMPLE1 ADD3 1: the field's placeholder stays on one line, whole: it steps down when the field is narrower than its words
+  useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD ? ezZadFitPlaceholder : null, ta => ta.getAttribute('placeholder'));
   // A widget starts an empty thread; focus waits until both gates allow the composer to mount.
   // This is ordinary DOM focus. Whether a shell WebView opens its keyboard is a device measure.
   useEffect(() => {
@@ -26265,6 +31526,10 @@ function App() {
       try { localStorage.removeItem(EZIK_VISUAL_THEME_KEY_V1); } catch (e) {}
       // ITEM 110 -- the redesign's device keys go too: the preview code, the identity, the digits.
       try { localStorage.removeItem(EZ110_UNLOCK_KEY); } catch (e) {}
+      // ORDER WORLDS -- the path's record (sessions, study time, the certificate's name, the study-time choice) and the library
+      // reading position and section list the library world reads go too: the owner's rule, every device key is wiped.
+      try { localStorage.removeItem(EZW_ZAD_KEY); } catch (e) {}
+      if (EZ_WORLDS) { try { localStorage.removeItem(EZW_PATH_KEY); localStorage.removeItem('ezlib_pos_v1'); localStorage.removeItem('ezlib_cats_v1'); } catch (e) {} try { window.sessionStorage.removeItem(EZW_BACK_KEY); } catch (e) {} }
       try { localStorage.removeItem(EZ110_IDENTITY_KEY); } catch (e) {}
       try { localStorage.removeItem(EZ110_DIGITS_KEY); } catch (e) {}
       // ROUND 3: and the bar's two chosen slots (§3-2)
@@ -26412,6 +31677,13 @@ function App() {
             order of the entries, the handlers they call, the ids they carry and the store they
             read are untouched; only the surface they sit on is new. */}
         <div className="ezc-drawer" role="dialog" aria-modal="true">
+          {EZ_WORLDS ? <EzwDrawerMenu name={profile?.name} fbUnseen={fbUnseen} unread={inboxUnread}
+            onSettings={() => closeDrawerWith(() => openEzikSheet('settings'))} onAbout={() => closeDrawerWith(() => setAboutOpen(true))}
+            onSources={() => closeDrawerWith(() => setSourcesOpen(true))} onInvite={onMenuShare} onFeedback={() => closeDrawerWith(() => setFeedbackOpen(true))}
+            onTour={() => closeDrawerWith(() => { if (screen !== 'chat') setScreen('chat'); introTour.open(); })}
+            owner={inboxUnread !== null || !!(panelViewer && panelViewer === readAuthSession()?.session)} ownerLabel={ezT(inboxUnread !== null ? 'menu.inbox' : 'inbox.tabUsage')}
+            ownerTail={inboxUnread !== null ? ezT('ezw.drawer.owner') : null} onInbox={() => closeDrawerWith(() => setInboxOpen(true))}
+            onNotif={(k) => closeDrawerWith(() => { ezwPrayerStartSet(k === 'prayer' ? 'settings' : ''); ez110Go(k); })} /> : null}
           <div className="ezc-drawer-head">
             <span className="ezc-drawer-arch" aria-hidden="true" />
             <span>{ezT('app.name')}</span>
@@ -26778,7 +32050,7 @@ function App() {
     <>
       {introTour.node}<EzikProfileConflict />
       <EzPanelCampaign profile={profile} document={panel} screen={screen} />
-      <Home profile={profile} onOpenMenu={openDrawer} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} key={homeEpoch} />
+      <Home profile={profile} onOpenMenu={openDrawer} favPk={favPk} onOpenMemorize={() => setScreen('memorize')} onOpenAdhkar={() => setScreen('adhkar')} onOpenSunan={() => setSunanOpen(true)} onOpenYahimmak={() => setYahimmakOpen(true)} onOpenDima={() => setDimaOpen(true)} onOpenArbaeen={() => setScreen('arbaeen')} onOpenMushaf={() => setScreen('mushaf')} onOpenFatwa={() => setScreen('fatwa')} onOpenLessons={() => setScreen('lessons')} onOpenAsmaa={() => setAsmaaOpen(true)} onOpenSettings={() => openEzikSheet('settings')} key={homeEpoch} />
       {ezikDrawer()}
     </>
   );
@@ -26820,6 +32092,12 @@ function App() {
   // nested layer (drill / open surah / opened adhkar category) closes first and the section is
   // retained, and only a back taken from the section's own top level goes home.
   if (screen === 'memorize') return <MemorizeScreen profile={profile} onExit={goEzikBack} onPlayVerse={playVerseManual} onPlaySurah={playSurahManual} onStopAudio={cancelAudio} />;
+  if (EZ_WORLDS && EZ_ZAD && screen === 'mushaf' && ezZadDoorValue('mushaf','page')) {
+    const door=EZ_ZAD_DOOR, pg=door.page, page=EZ_ZAD_CONTENT.layout?.p?.find(p=>p.n===pg);
+    const surah=door.surah || Number(page?.l?.find(l=>l.w?.length)?.w[0].split(':')[0]) || readMushafLastPage()?.s || 1;
+    const leave=()=>{ez110Go(door.origin || 'chat');};
+    return MUSHAF_LAB_ON?<MushafLabFrame startSurah={surah} startPage={pg} onExit={leave}/>:<PagedMushaf startSurah={surah} startPage={pg} onExit={leave}/>;
+  }
   if (screen === 'mushaf') return <MushafScreen selected={selectedSurah} setSelected={setSelectedSurah} onBack={goEzikBack} onPlaySurah={playSurahManual} onStopAudio={cancelAudio} />;
   if (screen === 'adhkar') return <AdhkarScreen onBack={goEzikBack} key={homeEpoch} />;
   // ITEM 89: a feature section, in NEITHER screen register -- exactly like the adhkar line
@@ -26907,6 +32185,7 @@ function App() {
           single button, the same openDrawer handler, the same accessible name. What it gained is
           a title, and the title is the real one -- see ezcTitle above. */}
       <div className="ezc-rail">
+        {EZ_WORLDS && !EZ_ZAD ? <EzwChatSky /> : null}
         <div className="ezc-rail-inner">
           <button data-ezik-topbar="menu" onClick={openDrawer} className="ezc-icon" aria-label={'\u0641\u062a\u062d \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062c\u0627\u0646\u0628\u064a\u0629'}
             {...(uiLang === 'ar' ? null : { 'aria-label': ezT('navigation.openMenu') })}>
@@ -26918,6 +32197,7 @@ function App() {
           </button>
           <span className="ezc-brand">
             <span className="ezc-brand-arch" aria-hidden="true" />
+            {EZ_WORLDS ? (EZ_ZAD ? <EzZadMark /> : <EzwGreeting name={profile?.name} />) : null}
             {ezcTitle ? <span className="ezc-brand-text" dir="auto" style={{ unicodeBidi: 'isolate' }}>{ezcTitle}</span> : null}
           </span>
           {/* ITEM 05-B -- THE WAY BACK TO THE SHELF, AT THE VISUAL TOP-LEFT.
@@ -26940,8 +32220,11 @@ function App() {
               <path d="M5 9.5V21h14V9.5" />
             </svg>
           </button>
-          <button type="button" data-ezik-topbar="tour" className="ezc-icon ez-tour-info" onClick={introTour.open} aria-label={ezT('tour.info')}><span aria-hidden="true">ⓘ</span></button>
+          {EZ_WORLDS && EZ_ZAD ? <EzZadTop circle={messages.length > 0 || streamingText !== null || composerFocused || input !== ''} /> : (
+            <button type="button" data-ezik-topbar="tour" className="ezc-icon ez-tour-info" onClick={introTour.open} aria-label={ezT('tour.info')}><span aria-hidden="true">ⓘ</span></button>
+          )}
         </div>
+        {EZ_WORLDS && !EZ_ZAD ? <EzwChatChips /> : null}
       </div>
 
       <div ref={messagesAreaRef} onScroll={onMessagesScroll} className={'ezc-scroll' + (pinnedAskIndex == null ? '' : ' ezc-askpinned')} style={s.messagesArea}>
@@ -26958,6 +32241,7 @@ function App() {
         {messages.length === 0 && streamingText === null && (
           <div className="ezc-empty"></div>
         )}
+        {EZ_WORLDS && messages.length === 0 && streamingText === null ? <EzwEmpty suggestions={sectionSuggestions} /> : null}
         {(streamingText !== null ? [...messages, { role: 'assistant', content: streamingText, liveOffer: streamingLiveOffer }] : messages).map((m, i) => (
           /* STREAM-P4 §٣/١: a zero-height marker immediately BEFORE the pinned question, which
              is what the pin measures against. It is a bare element rather than a ref threaded
@@ -26966,6 +32250,7 @@ function App() {
              that on every message in the thread, to locate one of them. */
           <React.Fragment key={i}>
             {i === pinnedAskIndex && <div ref={pinAnchorRef} aria-hidden="true" data-ezik-ask-pin="" />}
+            {ezwHead(i, m)}
             <MessageBubble index={i} streaming={streamingText !== null && i === messages.length} readingStatus={i === messages.length ? readingStatus : null} searchingSources={i === messages.length && searchingSources} tashkeel={tashkeelOn} onToggleTashkeel={cbToggleTashkeel} message={m} onSuggestionClick={cbSuggestion} onLiveSearch={cbLiveSearch} liveSearchBusy={!!m.liveOffer && isLoading} onPlayVerse={cbPlayVerse} onPlaySurah={cbPlaySurah} onStopAudio={cbStopAudio} onPlayMessage={cbPlayMessage} age={profile?.age} onReport={cbReport} onQuote={cbQuote} onFavorite={cbFavorite} isFavorite={favFlags[i]} onFavoriteAyah={cbFavoriteAyah} ayahFavIds={ayahFavIds} defaultOpen={i === messages.length || streamedOpen.has(i)} foldEpoch={threadEpoch} lessonRows={m && m.lessonRows ? m.lessonRows : null} />
           </React.Fragment>
         ))}
@@ -27036,6 +32321,7 @@ function App() {
           the last reply -- there is no fixed positioning and no floating control on this screen.
           Nothing inside it was rewired: every handler, every disabled test and the Enter /
           Shift+Enter contract are the ones that shipped. */}
+      {EZ_WORLDS && EZ_ZAD && messages.length === 0 && streamingText === null && !composerFocused && input === '' ? <EzZadLine /> : null}
       <div className="ezc-dock">
         <div className="ezc-dock-inner">
       {/* ROUND 3 §3-8, «ب» only: the gender card -- once per install while no gender is chosen, never in the run that
@@ -27188,6 +32474,7 @@ function App() {
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
           enterKeyHint={enterSends ? 'send' : 'enter'}
+          placeholder={EZ_WORLDS ? ezT('ezw.chat.placeholder') : undefined} {...(EZ_WORLDS && EZ_ZAD ? {placeholder:ezZadT('composer')} : {})}
           style={s.input}
           disabled={isLoading || isListening}
         />
@@ -27317,17 +32604,17 @@ function App() {
             {attachMenuOpen && (
               <>
                 {/* backdrop: closes menu on outside click */}
-                <div onClick={() => setAttachMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
+                <div onClick={closeAttachMenu} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
                 {/* menu: opens above the button (the tool row is at the bottom) */}
                 <div style={{ position: 'absolute', bottom: '120%', left: 0, zIndex: 41, background: 'var(--white)', border: '1px solid var(--line)', borderRadius: 12, boxShadow: 'var(--a3-lift)', padding: 6, minWidth: 168, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <button
-                    onClick={() => { setAttachMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}
+                    onClick={() => { closeAttachMenu(); if (fileInputRef.current) fileInputRef.current.click(); }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 15, color: 'var(--ink)', width: '100%', textAlign: 'right' }}
                   >
                     <span style={{ fontSize: 18 }}>{'\uD83D\uDDBC\uFE0F'}</span><span>{ezT('chat.attachImage')}</span>
                   </button>
                   <button
-                    onClick={() => { setAttachMenuOpen(false); if (docInputRef.current) docInputRef.current.click(); }}
+                    onClick={() => { closeAttachMenu(); if (docInputRef.current) docInputRef.current.click(); }}
                     style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 15, color: 'var(--ink)', width: '100%', textAlign: 'right' }}
                   >
                     <span style={{ fontSize: 18 }}>{'\uD83D\uDCC4'}</span><span>{ezT('chat.attachFile')}</span>
@@ -27336,7 +32623,7 @@ function App() {
               </>
             )}
             <button
-              onClick={() => setAttachMenuOpen(v => !v)}
+              onClick={EZ_WORLDS && EZ_ZAD ? (attachMenuOpen ? closeAttachMenu : () => setAttachMenuOpen(true)) : () => setAttachMenuOpen(v => !v)}
               disabled={isLoading || isListening}
               style={{ ...s.toolBtn, opacity: (isLoading || isListening) ? 0.4 : 1 }}
               aria-label={'\u0625\u0631\u0641\u0627\u0642 \u0645\u0644\u0641 \u0623\u0648 \u0635\u0648\u0631\u0629'}
@@ -27353,7 +32640,8 @@ function App() {
         </div>
       </div>
       {/* ITEM 110: the bottom bar of the lit identity, on the empty thread only (board B2). */}
-      {ez110.id && messages.length === 0 && streamingText === null ? <Ez110Nav active="chat" /> : null}
+      {EZ_WORLDS ? <EzwBar active="chat" typing={!EZ_ZAD && composerFocused} onWorld={() => setScreen('home')} onMushaf={() => setScreen('mushaf')} /> : null}
+      {!EZ_WORLDS && ez110.id && messages.length === 0 && streamingText === null ? <Ez110Nav active="chat" /> : null}
       {/* S118: the one menu, defined once above the screen ladder. */}
       {ezikDrawer()}
       {reportFor && <ReportModal onClose={() => setReportFor(null)} onSubmit={submitReport} />}
@@ -30166,9 +35454,9 @@ function EzikFeedbackSheet({ onBack, onSignIn, onSeen }) {
   };
 
   return (
-    <EzShell title={ezT('menu.feedback')} onBack={onBack} backLabel={ezT('common.back')}>
+    <EzwFbShell title={ezT('menu.feedback')} onBack={onBack} backLabel={ezT('common.back')}>
       {done ? (
-        <div role="status" style={s.artNote}>{ezT('feedback.thanks')}</div>
+        <div role="status" style={s.artNote}>{ezT(EZ_WORLDS ? 'ezw.fb.sent' : 'feedback.thanks')}</div>
       ) : (
         <>
           <EzShellGroup title={ezT('feedback.typeLabel')}>
@@ -30185,7 +35473,7 @@ function EzikFeedbackSheet({ onBack, onSignIn, onSeen }) {
             <textarea className="ezhome-focus" dir="auto" rows="8" value={text}
               maxLength={String(EZIK_FB_TEXT_CAP)} onChange={(e) => setText(e.target.value)}
               aria-label={ezT('feedback.textLabel')} style={s.artTextarea} />
-            <div role="status" style={s.artNote}>{ezT('feedback.remaining', { n: remaining })}</div>
+            <div role="status" style={s.artNote}>{ezT('feedback.remaining', { n: EZ_ZAD ? ezNum(remaining) : remaining })}</div>
           </EzShellGroup>
 
           <EzShellGroup title={ezT('feedback.contactLabel')} hint={ezT('feedback.contactHint')}>
@@ -30256,7 +35544,7 @@ function EzikFeedbackSheet({ onBack, onSignIn, onSeen }) {
           ) : null}
         </>
       )}
-    </EzShell>
+    </EzwFbShell>
   );
 }
 
@@ -31892,7 +37180,7 @@ function Onboarding({ onStart }) {
             choice lives from then on. */}
         <EzLangControl variant="onboarding" />
         <div className="ezonb-crest" style={s.welcomeLogoSquare}>
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--a3-blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
+          <span className="ezw-mark ezw-mark-blue" aria-hidden="true" />
         </div>
         <div style={s.welcomeTitle}>{ezT('app.name')}</div>
         <div style={s.welcomeGreeting}>{ezT('entry.sub')}</div>
@@ -32083,7 +37371,7 @@ function SpendGate({ onUnlock, onExit }) {
 // ayah -- so what is shown is never offered as the tafsir of this ayah alone. None of the
 // references shipped today is such a case; the path exists because the file may carry one.
 function AyahTafsirScreen({ onBack }) {
-  const v = getDailyVerse();
+  const v = ezZadDailyVerse();
   const [db, setDb] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -32106,7 +37394,7 @@ function AyahTafsirScreen({ onBack }) {
         {rec && rec.tafsir_text ? (
           <>
             {/* the book's own words, as a text child. No pass is made over them. */}
-            <p style={s.asmaaPara}>{rec.tafsir_text}</p>
+            <p style={s.asmaaPara}>{EZ_ZAD ? ezZadTafsirShown(rec) : rec.tafsir_text}</p>
             {/* THE ATTRIBUTION: the book, and the page ONLY when the corpus marked it citable. */}
             <div style={s.asmaaRef}>{rec.book_title}{rec.page ? ' \u2014 ' + rec.page : ''}</div>
           </>
@@ -32146,7 +37434,7 @@ function EzShell({ title, onBack, backLabel, lead, actions, children }) {
         </div>
       </div>
       <div style={s.ezshScroll}>
-        <div className="ezsh-wrap">{children}</div>
+        <div className="ezsh-wrap">{EZ_WORLDS && EZ_ZAD ? <EzZadSectionLine title={title}/> : null}{children}</div>
       </div>
     </div>
   );
@@ -37383,6 +42671,9 @@ function ezikWirdOwnItems(now) {
       });
     }
   }
+  // ORDER WORLDS (3.7, frame 30): the study-time reminder rides this tier as the shell's own daily kind; it is read only
+  // with the switch lit, and only where the switch exists (the scheduler's measuring sandbox loads this function alone)
+  if (typeof EZ_WORLDS !== 'undefined' && EZ_WORLDS) return items.concat(ezwWaktSchedItems(now));
   return items;
 }
 
@@ -37451,6 +42742,7 @@ function ezikPrayerAlertFeed() {
 // under every tier, still fit the ceiling -- and every tier is cut at the same midnight. With both off nothing
 // is touched and the window is the seven days it always was.
 function ezikSchedWindow(tiers, now) {
+  if (typeof EZ_ZAD !== 'undefined' && EZ_WORLDS && EZ_ZAD) tiers=ezZadScheduleTiers(tiers,now);
   if (!prayerAlertsOn(readPrayerPrefs())) return { days: ADHAN_WINDOW_DAYS, tiers: tiers };
   const loc = readQiblaLoc();
   const place = prayerZoneOf(loc);
@@ -39040,6 +44332,8 @@ function PrayerSheet({ onClose, onOpenCompass }) {
   // PRAYER REBUILD (29 October 2026): the calendar (panel 4), a layer of this sheet like the settings
   const [calOpen, setCalOpen] = useState(false);
   useEzikBackLayer(calOpen, () => setCalOpen(false));
+  // ORDER WORLDS: «يومي»'s gear, city and calendar open this section on its own settings or calendar layer, once
+  React.useLayoutEffect(() => { if (ezwTakePrayerStart('settings')) setSetOpen(true); else if (ezwTakePrayerStart('calendar')) setCalOpen(true); }, []);
   // PRAYER REBUILD (29 October 2026): the converter (panel 5), a layer over the first page or over the calendar; a
   // hand-off from it ("the times of this day") spends its own entry and, when the calendar stands beneath, that one too
   const [convOpen, setConvOpen] = useState(false);
@@ -40507,6 +45801,8 @@ function EzikWirdAlerts() {
   // The sign is drawn, never printed from the number: toArabicDigits would leave a latin hyphen
   // in front of Arabic-Indic digits, and a minus that reads as a dash is a minus nobody trusts.
   const offsetText = (n) => (n < 0 ? '−' : (n > 0 ? '+' : '')) + ezikBrowseNum(Math.abs(n));
+  const zadView=arguments[0]?.zadView;
+  if (typeof EZ_ZAD!=='undefined' && EZ_WORLDS && EZ_ZAD && zadView) return <EzZadReminders view={zadView} authorize={fn=>{if(shell)requestThen(fn);else fn();}} said={said}/>;
   return (
     <EzShellGroup title={ezT('reminders.alerts.title')} hint={ezT('reminders.alerts.hint')}>
       {shell ? null : <div style={s.settingsHint}>{ezT('reminders.noShell')}</div>}
@@ -40518,6 +45814,7 @@ function EzikWirdAlerts() {
       ) : null}
       {EZIK_FIX_LIT && said === 'settings' ? <div style={s.qiblaNote}>{ezT('fix.notify.settings')}</div> : null}
       {WIRD_ALERTS.map((a) => {
+        if(typeof EZ_ZAD!=='undefined' && EZ_WORLDS && EZ_ZAD && ['sabah','masaa'].includes(a.id))return null;
         const cur = rec[a.id] || { on: true, offset: 0 };
         return (
           <div key={a.id}>
@@ -42491,7 +47788,7 @@ const Mem86Test = ({ counts, held, ranges, prefs, onPref, isFemale, onSimilar, o
       <span style={s.mem86Pill}>{ezT('mem86.q.n', { n: toArabicDigits(run.st.shown + 1) })}</span>
       <span style={s.mem86Pill}>{ezT('mem86.q.errs', { n: toArabicDigits(errCount) })}</span>
       <span style={s.mem86Pill}>{ezT('mem86.res.pct', { n: toArabicDigits(score) })}</span>
-      <span style={s.mem86Pill}>{ezT('mem86.q.streak', { n: toArabicDigits(run.st.streak) }) + (run.st.streak >= 3 ? ' ★' : '')}</span>
+      <span data-ezik-streak="" style={s.mem86Pill}>{ezT('mem86.q.streak', { n: toArabicDigits(run.st.streak) }) + (run.st.streak >= 3 ? ' ★' : '')}</span>
       {run.cfg.tLimit === 'time' ? <span style={s.mem86Pill}>{ezT('mem86.minN', { n: toArabicDigits(Math.max(0, Math.ceil((run.cfg.tMins * 60000 - ms) / 60000))) })}</span> : null}
       {run.cfg.tLimit !== 'none' ? <span style={s.mem86Bar} aria-hidden="true"><span style={{ ...s.mem86BarFill, width: Math.min(100, Math.round(100 * limitPct)) + '%' }} /></span> : null}
     </div>
@@ -42859,8 +48156,8 @@ const Mem86Plans = ({ counts, held, ranges, onOpen }) => {
         })}
       </section>
       <section style={s.mem86Card}>
-        <div style={s.mem86H}>{ezT('mem86.streak.title')}</div>
-        <div style={s.mem86Row}>
+        <div data-ezik-streak="" style={s.mem86H}>{ezT('mem86.streak.title')}</div>
+        <div data-ezik-streak="" style={s.mem86Row}>
           <span style={s.mem86Pill}>{ezT('mem86.streak.cur', { n: toArabicDigits(streak.cur) })}</span>
           <span style={s.mem86Pill}>{ezT('mem86.streak.best', { n: toArabicDigits(streak.best) })}</span>
         </div>
@@ -42971,7 +48268,7 @@ const Mem86Stats = ({ counts, held }) => {
       <div style={s.mem86Big}>{toArabicDigits(total)}</div>
       <div style={s.mem86Note}>{ezT('mem86.stats.held', { n: toArabicDigits(total), of: toArabicDigits(MEM86_TOTAL_AYAT), p: mem86Rate(pct) })}</div>
       <span style={s.mem86Bar} aria-hidden="true"><span style={{ ...s.mem86BarFill, width: Math.min(100, pct) + '%' }} /></span>
-      <div style={s.mem86Row}>
+      <div data-ezik-streak="" style={s.mem86Row}>
         <span style={s.mem86Pill}>{ezT('mem86.streak.cur', { n: toArabicDigits(streak.cur) })}</span>
         <span style={s.mem86Pill}>{ezT('mem86.streak.best', { n: toArabicDigits(streak.best) })}</span>
       </div>
@@ -47561,7 +52858,9 @@ const s = {
   // YAHIMMAK -- «يهمّك». Every colour is an --a3-* token EzShell puts in scope, so each identity, light
   // and dark, paints it; the hero takes the next-prayer card's own classes. No transition anywhere,
   // so a reader who asked for reduced motion is given none. Every target is at least 44px.
-  yhStack: { display: 'flex', flexDirection: 'column', gap: 12 },
+  // PATHFILL6 C6: with the Zad on a stack is a grid of one column: a choice's flex 1 (for choices side by side) no longer
+  // makes every item of a column as tall as the average one, so a long item keeps its text inside its box
+  yhStack: EZ_ZAD ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 } : { display: 'flex', flexDirection: 'column', gap: 12 },
   yhRow: { display: 'flex', gap: 8, alignItems: 'stretch' },
   yhRowStart: { display: 'flex', gap: 10, alignItems: 'center' },
   yhRowBetween: { display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
@@ -47574,6 +52873,8 @@ const s = {
   yhPrompt: { margin: 0, fontSize: 14, lineHeight: 1.8, color: 'var(--a3-muted)' },
   yhItemText: { fontSize: 15.5, fontWeight: 700, lineHeight: 1.7, color: 'var(--a3-ink)', overflowWrap: 'anywhere' },
   yhSubLine: { display: 'block', fontSize: 13, lineHeight: 1.8, color: 'var(--a3-muted)', fontWeight: 500, overflowWrap: 'anywhere' },
+  // PATHFILL6 C5: the line under a filled choice's label, in the choice's own colour (the Zad on)
+  yhSubOn: { display: 'block', fontSize: 13, lineHeight: 1.8, color: 'inherit', opacity: 0.9, fontWeight: 500, overflowWrap: 'anywhere' },
   yhBig: { fontSize: 17, fontWeight: 700, lineHeight: 1.7, overflowWrap: 'anywhere' },
   yhSub: { fontSize: 14, fontWeight: 600, lineHeight: 1.8, overflowWrap: 'anywhere' },
   yhMsg: { minHeight: 22, fontSize: 14, fontWeight: 600, lineHeight: 1.8, color: 'var(--a3-ink)' },
@@ -48227,6 +53528,7 @@ ErrorBoundary.prototype.copyDetails = function () {
   }
 };
 ErrorBoundary.prototype.render = function () {
+  if (!this.state.error && typeof EzZadHost === 'function' && EZ_WORLDS && EZ_ZAD) return React.createElement(React.Fragment, null, this.props.children, React.createElement(EzZadHost));
   if (!this.state.error) return this.props.children;
   var parts = this.errorParts();
   return React.createElement('main', {
