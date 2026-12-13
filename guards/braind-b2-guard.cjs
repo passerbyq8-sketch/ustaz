@@ -329,7 +329,9 @@ RULES.P0D = async ({ B2, UNITS, TK, LAD }) => {
   ok('a report in one Sahih is said to be sound because that Sahih carries it', one === 'تخريج الحديث: مسلم' + B2.B2_SAHIH_HEAD_ONE + '.' && bukhari === 'تخريج الحديث: البخاري' + B2.B2_SAHIH_HEAD_ONE + '.' && SOUND.test(one), one + ' | ' + bukhari);
   ok('BRAIND2_P0D=off: the Sahih heads are the collector alone, as at the end of batch 1',
     head({ parenthetical: LAD.AGREED_UPON }, OFF) === 'تخريج الحديث: البخاري ومسلم.' && head({ parenthetical: 'مسلم' }, OFF) === 'تخريج الحديث: مسلم.');
-  const lower = head({ parenthetical: 'الترمذي', gradeNotSaid: true });
+  const collectorOnly = { parenthetical: 'الترمذي', gradeNotSaid: true };
+  const lower = head(collectorOnly);
+  ok('the B2 head for a stored collector-only entry follows BRAIND_B2', lower.length > 0 && head(collectorOnly, { BRAIND_B2: 'off' }) === '');
   const graded = head({ parenthetical: 'الترمذي · حسن', ruledBy: 'صحيح الجامع', grade: 'حسن' });
   ok('a lower collector is never said to be sound by this rule (on = off)', lower === head({ parenthetical: 'الترمذي', gradeNotSaid: true }, OFF) && !SOUND.test(lower)
     && graded === head({ parenthetical: 'الترمذي · حسن', ruledBy: 'صحيح الجامع', grade: 'حسن' }, OFF), lower + ' | ' + graded);
