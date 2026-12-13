@@ -929,7 +929,10 @@ SCENES['zad-sky'] = async () => {
   const city = c.q('.ezw-loc');
   ok('the city chip names the calculator city', city && city.textContent.includes(c.read("ezT('place.default')")));
   const dateText = c.read('ezZadDate(ezwPrayerNow(new Date()).today)');
-  ok('the sky shows the local civil date', dateText && c.q('.ezw-daysky-mid').textContent.includes(dateText));
+  const date = c.q('.ezw-daysky-mid > span:last-child');
+  const lines = date?.querySelectorAll('.ez-zad-joined-line') || [];
+  const shown = lines.length ? [...lines].map(line => line.textContent) : [date?.textContent || ''];
+  t('the sky shows both parts of the local civil date in order', shown.flatMap(line => line.split(' \u00b7 ')), dateText.split(' \u00b7 '));
   await c.click(c.q('[data-zad-tile="prayer"]'));
   await c.waitFor(() => c.q('[data-ezik-prayer="fajr"] .ez110-prow-time'));
   const keys = ['fajr','sunrise','dhuhr','asr','maghrib','isha'];
