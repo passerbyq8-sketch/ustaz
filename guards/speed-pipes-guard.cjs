@@ -270,7 +270,7 @@ function libraryPlain(markup) {
   // ---------------------------------------------------------------- W3b (WASL) the stored answer itself, then the explanation
   // On the before-writing path: when the judge says a fatwa's OWN question or title asks the reader's question (the value 2,
   // strictly) and a floor on the issue's words agrees, the answer opens with that fatwa as lib/full-fatwa.js serverOwnedBlock
-  // writes it, named to its mufti, with its page card; then the writer explains, citing it. The store answers from its own
+  // writes it and names its mufti. LV7 places the page link after the explanation, or beside the opening when off. The store uses its own
   // recorded replies (fixtures-speed-wasl-fatwas.json); the judge and the writer are fakes; the judge's 2 is given to the
   // candidate a strict judge would mark, and to an off-question one in the control, where the floor must refuse it.
   {
@@ -298,12 +298,12 @@ function libraryPlain(markup) {
     };
     const textOf = (t) => t.writes.join('').split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => { try { return JSON.parse(l.slice(6)); } catch { return null; } })
       .filter((f) => f && f.type === 'content_block_delta').map((f) => f.delta.text).join('');
-    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay) => {
+    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, env = process.env) => {
       const t = target();
       const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
       let listing = '';
       const out = await mod.runBw2Turn({
-        question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}),
+        env, question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}),
         cards: { buildSourceTag: ASKM.buildSourceTag, buildBookTag: ASKM.buildBookTag, encyclopediaCards: false, max: 3 },
         deps: {
           ...(gradingHead ? { gradingHeadForQuestion: gradingHead } : {}),
@@ -331,13 +331,18 @@ function libraryPlain(markup) {
       ['ghanam', 'هل تجزئ زكاة الغنم نقدا؟', 'حكم إخراج القيمة في زكاة الغنم', 'binbaz.org.sa', 14611],
     ];
     for (const [name, q, title, host, id] of cases) {
-      const r = await turn(q, title);
       const rec = storeRecord(host, id);
-      const card = r.text.indexOf('https://' + host + '/fatwas/' + id);
-      ok('W3b ' + name + ': the answer opens with the stored fatwa ' + host + ' ' + id + ' letter for letter (its question and answer), named to its mufti, its page card, then the writer\'s explanation',
-        !!rec && shows(r.text, rec) && r.text.includes('ابن باز') && card > 0 && r.text.indexOf('تبيّن الفتوى') > card
-        && (r.text.match(/نص الفتوى/gu) || []).length === 1 && r.out.telemetry.directFatwa === true,
-        ascii(JSON.stringify({ rec: !!rec, head: r.text.slice(0, 60), card, direct: r.out.telemetry.directFatwa })));
+      for (const lv7 of ['on', 'off']) {
+        const r = await turn(q, title, null, BW2, replay, { ...process.env, BRAIND2_LV7: lv7 });
+        const url = 'https://' + host + '/fatwas/' + id;
+        const card = r.text.indexOf(url);
+        const explanation = r.text.indexOf('تبيّن الفتوى');
+        const ordered = lv7 === 'off' ? card < explanation : explanation < card && r.text.trimEnd().endsWith('</source>');
+        ok('W3b ' + name + ' LV7 ' + lv7 + ': the stored question, answer, mufti and explanation share one page link in the selected position',
+          !!rec && shows(r.text, rec) && r.text.includes('ابن باز') && explanation >= 0 && card > 0 && card === r.text.lastIndexOf(url) && ordered
+          && (r.text.match(/نص الفتوى/gu) || []).length === 1 && r.out.telemetry.directFatwa === true,
+          ascii(JSON.stringify({ rec: !!rec, head: r.text.slice(0, 60), card, direct: r.out.telemetry.directFatwa })));
+      }
     }
     const ctl = await turn('ما حكم تغطية المرآة في غرفة النوم؟', 'الحمام المغربي للمرأة في الأماكن المخصصة للنساء');
     ok('W3b control: a question with no stored answer shows no block even when the judge marks a fatwa 2 (the floor refuses an off-question title)',
