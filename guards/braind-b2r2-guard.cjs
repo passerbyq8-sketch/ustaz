@@ -158,8 +158,12 @@ RULES.R2B = async ({ B2, BW, FF, FX }) => {
     ok(mode + ': the label of the mufti stands above the writer\'s words as before', on.run.text.includes(BW.BW2_DIRECT_MUFTI + F.rows[0].publisher));
     ok(mode + ': the writer still receives the fatwa\'s row, and its instruction about the fatwa is the tier\'s -- cited by its owner, not told again, not spoken of as a thing shown',
       Number.isInteger(ref) && on.inBody(F.rows[0].answer.slice(0, 60)) && on.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)) && !on.inBody(BW.bw2DirectRule(ref)), String(ref));
-    ok(mode + ': a sentence of the writer that cites the fatwa by its owner\'s name is released under the block (the fatwa is not told again)',
-      on.run.units.some((u) => u.status === 'released') && on.run.text.includes('أفتى ابن باز بصحة الوقف على النفس') && on.run.text.indexOf('أفتى ابن باز بصحة') > on.run.text.indexOf(BW.BW2_DIRECT_MUFTI), JSON.stringify((on.run.units || []).map((u) => [u.status, u.statusReason])));
+    const beforeRepeat = await turn(mode, { BRAIND2_LV8: 'off' });
+    ok(mode + ': LV8 off keeps the original owner-attributed sentence below the opening',
+      beforeRepeat.run.units.some((u) => u.status === 'released') && beforeRepeat.run.text.includes('أفتى ابن باز بصحة الوقف على النفس') && beforeRepeat.run.text.indexOf('أفتى ابن باز بصحة') > beforeRepeat.run.text.indexOf(BW.BW2_DIRECT_MUFTI), JSON.stringify((beforeRepeat.run.units || []).map((u) => [u.status, u.statusReason])));
+    ok(mode + ': LV8 holds the writer sentence that repeats the displayed ruling and owner',
+      on.run.units.some((u) => u.status === 'held' && u.statusReason === 'heldRepeat') && !on.run.units.some((u) => u.status === 'released')
+      && shownOf(on.run.text) === shownOf(beforeRepeat.run.text) && on.body === beforeRepeat.body && on.calls.length === beforeRepeat.calls.length);
     ok(mode + ': nothing is added before the first text -- the same calls of the reader model and of the writer as without the rule', on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0);
     ok(mode + ', BRAIND2_R2B=off: the fatwa is printed whole and the writer is told the line that is not the tier\'s (since rule R2E the one that cites the fatwa by its owner; with R2E off too, batch 2\'s)', outsideExpansion(off.run.text).includes(whole) && !off.run.text.includes('<fatwafull ')
       && off.inBody(B2.b2DirectBriefRule(ref, F.rows[0].publisher)) && !off.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)) && (await turn(mode, { BRAIND2_R2B: 'off', BRAIND2_R2E: 'off' })).inBody(BW.bw2DirectRule(ref)));
