@@ -601,13 +601,14 @@ html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] {grid-te
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button {grid-column:span 2;}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
 @media (max-height:700px) and (max-width:370px) {
+  html[data-ez-zad] .ez-zad-day.ezw-day {row-gap:8px;}
   html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {height:108px;}
   html[data-ez-zad] .ez-zad-day-arc {height:151px;}
   html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {top:93px;padding-top:9px;}
   html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:26px;line-height:1.08;}
-  html[data-ez-zad] .ez-zad-dima-weather {flex-basis:100px;height:58px;}
+  html[data-ez-zad] .ez-zad-dima-weather {flex-basis:88px;height:51px;}
   html[data-ez-zad] .ez-zad-dima-surface:has(.is-complete) .ez-zad-dima-weather {height:37px;}
-  html[data-ez-zad] .ez-zad-dima-weather > span {top:-8px;inset-inline-end:4px;transform:scale(.49);}
+  html[data-ez-zad] .ez-zad-dima-weather > span {top:-7px;inset-inline-end:4px;transform:scale(.43);}
 }
 
 
