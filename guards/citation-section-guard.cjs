@@ -26,6 +26,7 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
     let text = '';
     const releaser = createBw2Releaser({
       rows,
+      env: { BRAIND2_D5: 'on' },
       mode: 'deep',
       holdUncitedRulings: true,
       emit: (piece) => { text += piece; return true; },
@@ -39,11 +40,12 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
     return { text, summary };
   }
 
-  await check('BRAIND2_D5 default on and explicit off switch', () => {
-    assert.equal(citationSectionOn({}), true);
+  await check('BRAIND2_D5 requires an explicit on value', () => {
     assert.equal(citationSectionOn({ BRAIND2_D5: 'on' }), true);
-    assert.equal(citationSectionOn({ BRAIND2_D5: 'off' }), false);
-    assert.equal(citationSectionOn({ BRAIND2_D5: 'OFF' }), false);
+    assert.equal(citationSectionOn({}), false);
+    for (const value of ['off', '', 'ON', ' on ', 'true']) {
+      assert.equal(citationSectionOn({ BRAIND2_D5: value }), false);
+    }
   });
 
   await check('headings and announcing lead-ins release with cited section, hold on rollback or empty section', async () => {
@@ -56,7 +58,9 @@ const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
     const body = 'يشترط عند المالكية قبض رأس مال السلم في مجلس العقد قبل التفرق [[1]].';
     const writer = heading + '\n\n' + body;
 
-    const off = await runReleaser(writer, [row], { useCitationSection: false });
+    const off = await runReleaser(writer, [row], { env: { BRAIND2_D5: 'off' } });
+    const unset = await runReleaser(writer, [row], { env: {} });
+    assert.equal(unset.text, off.text);
     assert.equal(off.text.includes('## أولا'), false);
     assert.equal(off.text.includes('قبض رأس مال السلم'), true);
 
