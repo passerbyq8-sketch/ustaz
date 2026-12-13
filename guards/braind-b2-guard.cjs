@@ -342,7 +342,7 @@ RULES.P0D = async ({ B2, UNITS, TK, LAD }) => {
   const fatwa = (text, n) => ({ kind: 'fatwa', title: 'فضل البشاشة', url: 'https://offline.invalid/b2/p0d-' + n, publisher: 'جهة الفتوى', text });
   const WRITER = 'معنى الحديث أن البشاشة في وجه المسلم من المعروف [[1]].';
   const drive = async (row, env = {}) => {
-    const run = await driveTurn({ question: Q2, rows: [row], writer: WRITER, env, lead: LEAD, takhrij: async (text) => ({ text, entries: [], problems: [], reason: 'guard_library_silent' }) });
+    const run = await driveTurn({ question: Q2, rows: [row], writer: WRITER, env: { BRAIND2_LV1: 'off', ...env }, lead: LEAD, takhrij: async (text) => ({ text, entries: [], problems: [], reason: 'guard_library_silent' }) });
     return oneLine(run.text.split('\n')[0]);
   };
   const OWNER_ROW = fatwa('هذا الحديث رواه الترمذي من حديث أبي ذر، وصححه الألباني في صحيح الجامع، ومعناه أن البشاشة في وجه المسلم من المعروف.', 1);
@@ -357,6 +357,11 @@ RULES.P0D = async ({ B2, UNITS, TK, LAD }) => {
   const silentOn = await drive(SILENT_ROW); const silentOff = await drive(SILENT_ROW, OFF);
   ok('no pinned row says anything of its grade: batch 1\'s head stands (on = off)', silentOn === LEAD && silentOff === LEAD, silentOn);
   ok('the pointer is never written with the rule on', ![ownerOn, bareOn, silentOn].some((h) => h.includes(SEE_BELOW)));
+
+  const scoped = { BRAIND2_LV1: 'on' };
+  const grounded = fatwa(MATN2 + OWNER_ROW.text.slice(OWNER_ROW.text.indexOf('\u060c')), 4);
+  ok('the scoped head needs the asked wording and a bounded grade', (await drive(grounded, scoped)) === ownerOn
+    && (await drive(OWNER_ROW, scoped)) === ownerOff && (await drive(NO_OWNER_ROW, scoped)) === bareOff);
 
   // 3. the reading of a row's grade, alone
   const claims = (text, asked = '') => UNITS.rowGradeClaims(text, asked).map((c) => c.verb + ' ' + c.owner).join(' + ');
