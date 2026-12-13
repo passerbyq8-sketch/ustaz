@@ -2630,10 +2630,10 @@ html[data-ez-worlds][data-ez-zad] .ez-zad-mark img.ez-zad-mark-dark, html[data-e
 html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark img.ez-zad-mark-dark {display:block;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink {display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--s1-muted);font:500 14px/1.4 var(--ezw-font);white-space:nowrap;cursor:pointer;}
 /* L: a long prayer name (Oromo at 360) wraps onto a second line; the clock and the time never shrink, nothing is cut */
-html[data-ez-worlds][data-ez-zad] .ezc-brand {flex:1 0 auto;}   /* the mark keeps its 34 px; the same layout wherever nothing overflows */
+html[data-ez-worlds][data-ez-zad] .ezc-brand {flex:1 1 auto;min-width:34px;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend {min-width:0;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink {min-width:0;}
-html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink > span {white-space:normal;text-align:start;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink > span {white-space:nowrap;text-align:start;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink > svg, html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink > bdi {flex:none;}
 /* N (ADDENDUM-1): the reference's bar -- 84 px, a hairline on top, five equal places, icons 22 px, labels 13 px; the
    centre is a 48 px blue circle with the white mark inside the bar; the place shown is blue and bold */
@@ -2704,20 +2704,32 @@ html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > .ez-hit 
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner > .ez-hit > div:last-child > button:first-child,
 html[data-ez-worlds][data-ez-zad][data-ezw-head] .ezc-dock-inner > .ez-hit > div:last-child > button:first-child {display:flex;grid-column:1 / -1;justify-self:end;}
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner .ezc-note {font-size:12px;line-height:1.5;color:var(--s1-faint);text-align:center;padding-top:0;}
-/* A (ADDENDUM-1): the top line's end -- the Zad circle (a 32 px ring in a 44 px target) beside the next prayer.
-   Its room is always kept; it shows and hides by opacity and scale only, 200 ms, at once under reduced motion. */
-html[data-ez-worlds][data-ez-zad] .ez-zad-topend {display:flex;align-items:center;gap:2px;}
-html[data-ez-worlds][data-ez-zad] .ez-zad-ring {position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--s1-blue);cursor:pointer;opacity:0;transform:scale(.6);visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 200ms ease,visibility 0s linear 200ms;}
-html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on {opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity 200ms ease,transform 200ms ease,visibility 0s;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend {display:flex;align-items:center;gap:2px;flex:none;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring {position:relative;flex:none;display:inline-flex;align-items:center;justify-content:flex-start;min-width:44px;height:44px;padding:0;border:0;background:none;color:var(--s1-blue);font-family:var(--ezw-font);white-space:nowrap;cursor:pointer;visibility:hidden;pointer-events:none;isolation:isolate;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on {visibility:visible;pointer-events:auto;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring::before,.ez-zad-ring::after {content:"";position:absolute;inset:4px 0;border-radius:18px;z-index:-1;pointer-events:none;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring::before {background:#f3f6fd;box-shadow:inset 0 0 0 1px #c9d6ee;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on::after {animation:ez-zad-pill-pulse 360ms ease-out both;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring-face {position:relative;display:grid;place-items:center;flex:none;width:34px;height:34px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring-face > * {grid-area:1 / 1;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-ring-bg {fill:var(--s1-soft);stroke:var(--s1-line2);stroke-width:3;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-ring-fill {fill:none;stroke:var(--s1-blue);stroke-width:3;stroke-linecap:round;}
-html[data-ez-worlds][data-ez-zad] .ez-zad-ring > span {position:absolute;font:700 14px/1 var(--ezw-font);color:var(--s1-blue);}
-html[data-ez-worlds][data-ez-zad] .ez-zad-ring-ok {position:absolute;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring-face b {font:700 14px/1 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring-word {padding-inline:2px 12px;font-size:14px;font-weight:600;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on .ez-zad-ring-word {animation:ez-zad-pill-word 200ms ease both;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit] .ez-zad-nextlink > svg {display:none;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend:is([data-zad-pill-fit=small],[data-zad-pill-fit=compact]) .ez-zad-ring-word {font-size:12.5px;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] {max-width:var(--ez-zad-pill-room);}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] .ez-zad-nextlink {display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding-inline:4px;gap:0;font-size:11px;line-height:1.15;}
+html[data-ez-worlds][data-ez-zad] .ez-zad-topend[data-zad-pill-fit=compact] .ez-zad-nextlink > span {white-space:normal;}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-ring::before {background:var(--s1-soft);box-shadow:inset 0 0 0 1px var(--s1-line2);}
+@keyframes ez-zad-pill-word {from {opacity:0;} to {opacity:1;}}
+@keyframes ez-zad-pill-pulse {from {box-shadow:0 0 0 0 var(--s1-blue);opacity:.35;} to {box-shadow:0 0 0 8px var(--s1-blue);opacity:0;}}
 html[data-ez-worlds][data-ez-zad] .ez-zad-line {animation:ez-zad-line-in 200ms ease;}
 @keyframes ez-zad-line-in {from {opacity:0;transform:translateY(6px);} to {opacity:1;transform:none;}}
 html[data-ez-worlds][data-ez-zad] .ez-zad-greet[hidden] {display:none;}
 @media (prefers-reduced-motion: reduce) {
-  html[data-ez-worlds][data-ez-zad] .ez-zad-ring, html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on {transition:none;}
+  html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on::after, html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on .ez-zad-ring-word {animation:none;}
   html[data-ez-worlds][data-ez-zad] .ez-zad-line {animation:none;}
 }
 

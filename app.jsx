@@ -2920,6 +2920,7 @@ const EZ_I18N = {
     'zad.tour2': "يومي: مواعيدك الخمسة وأقسام يومك.",
     'zad.tour3': "الطريق: مصباحٌ لكل مجلس، وثلاثة طرق لطلب العلم.",
     'chat.greeting.sub': "اسأل عزك عمّا تريد",
+    'chat.zadring.word': "زادك",
     'chat.zadline.title': "زادُ {period}",
     'chat.zadline.one': "عمل واحد قبل {prayer}",
     'chat.zadline.two': "عملان قبل {prayer}",
@@ -5328,6 +5329,7 @@ const EZ_I18N = {
     'zad.tour2': "My Day holds your five appointments and daily sections.",
     'zad.tour3': "The Road has a lamp for each lesson and three paths of study.",
     'chat.greeting.sub': "Ask Ezik whatever you wish",
+    'chat.zadring.word': "Your provision",
     'chat.zadline.title': "{period} provision",
     'chat.zadline.one': "One deed before {prayer}",
     'chat.zadline.two': "Two deeds before {prayer}",
@@ -23451,20 +23453,55 @@ function ezZadLineWords(m) {
   const left=m.rows.filter(r=>!r.complete).length;
   return {left,title:ezT('chat.zadline.title',{period:ezZadPrayer(m.period.id)}),rest:left?ezZadLineCount(left,ezZadPrayer(m.period.next)):ezT('ez110.order.done')};
 }
-// ADDENDUM-1 A: the top line's end -- the Zad circle on the inner side of the next prayer. Its room is kept from the
-// first paint whatever the state, so the top line never moves; it shows only where the line over the field does not.
+// Reserve the full pill in the rail, including when the reader is at rest.
+function ezZadFitPill(end) {
+  const rail = end.parentElement;
+  if (!rail.clientWidth || typeof getComputedStyle !== 'function') return;
+  const menu = rail.querySelector('[data-ezik-topbar=menu]');
+  const mark = rail.querySelector('.ez-zad-mark');
+  if (!menu || !mark) return;
+  const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
+  const room = rail.clientWidth - menu.offsetWidth - mark.offsetWidth - 2 * gap;
+  delete end.dataset.zadPillFit;
+  if (end.getBoundingClientRect().width <= room + 0.5) return;
+  end.dataset.zadPillFit = 'clock';
+  if (end.getBoundingClientRect().width <= room + 0.5) return;
+  end.dataset.zadPillFit = 'small';
+  if (end.getBoundingClientRect().width <= room + 0.5) return;
+  end.style.setProperty('--ez-zad-pill-room', room + 'px');
+  end.dataset.zadPillFit = 'compact';
+}
 function EzZadTop({circle}) {
-  return <span className="ez-zad-topend"><EzZadRing on={circle}/><EzZadNextLink /></span>;
+  const ref = useRef(null);
+  React.useLayoutEffect(() => {
+    const end = ref.current;
+    const fit = () => { if (end.isConnected) ezZadFitPill(end); };
+    fit();
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    resize?.observe(end.parentElement);
+    if (!resize) window.addEventListener('resize', fit);
+    const content = typeof MutationObserver === 'function' ? new MutationObserver(fit) : null;
+    content?.observe(end, { childList:true, characterData:true, subtree:true });
+    document.fonts?.ready.then(fit);
+    return () => {
+      if (resize) resize.disconnect(); else window.removeEventListener('resize', fit);
+      content?.disconnect();
+    };
+  }, []);
+  return <span ref={ref} className="ez-zad-topend"><EzZadRing on={circle}/><EzZadNextLink /></span>;
 }
 function EzZadRing({on}) {
   useEzLang(); const m=useZadAppointment();
-  if(!m || !m.rows.length) return <span className="ez-zad-ring" aria-hidden="true"/>;
+  const word = <span className="ez-zad-ring-word" aria-hidden="true">{ezT('chat.zadring.word')}</span>;
+  if(!m || !m.rows.length) return <span className="ez-zad-ring" aria-hidden="true"><span className="ez-zad-ring-face"/>{word}</span>;
   const w=ezZadLineWords(m), total=m.rows.length, done=total-w.left, C=2*Math.PI*13;
   return <button type="button" className={'ez-zad-ring'+(on?' is-on':'')} data-zad-ring={m.period.id} data-zad-left={w.left}
     aria-label={w.title+ezT('yahimmak.sep')+w.rest} aria-hidden={on?undefined:'true'} tabIndex={on?undefined:-1} onMouseDown={e=>e.preventDefault()} onClick={()=>ezZadOpenDay(m.period.id)}>
-    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><circle className="ez-zad-ring-bg" cx="16" cy="16" r="13"/>
-      {done?<circle className="ez-zad-ring-fill" cx="16" cy="16" r="13" strokeDasharray={(done===total?C+1:C*done/total).toFixed(1)+' '+(C+1).toFixed(1)} transform="rotate(-90 16 16)"/>:null}</svg>
-    {w.left?<span aria-hidden="true">{ezNum(w.left)}</span>:<svg className="ez-zad-ring-ok" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>}
+    <span className="ez-zad-ring-face" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 32 32"><circle className="ez-zad-ring-bg" cx="16" cy="16" r="13"/>
+        {done?<circle className="ez-zad-ring-fill" cx="16" cy="16" r="13" strokeDasharray={(done===total?C+1:C*done/total).toFixed(1)+' '+(C+1).toFixed(1)} transform="rotate(-90 16 16)"/>:null}</svg>
+      {w.left?<b>{ezNum(w.left)}</b>:<svg className="ez-zad-ring-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>}
+    </span>{word}
   </button>;
 }
 function EzZadLine() {
