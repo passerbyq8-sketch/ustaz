@@ -3,6 +3,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
@@ -42,6 +43,59 @@ function lift(names) {
   }).join('\n');
 }
 function js(value) { return JSON.parse(JSON.stringify(value)); }
+const SKY_CITATION_START = {
+  ar: '10cd02b51f4a99d428dd41dc8dd5bfd084aff667fcf8178362540e6e709114bc',
+  en: '7e9d2104798b8b05e0499cd0f27c8e5ab859356be46f66bd425c44330e91534b',
+  fr: 'a476cae0fccef3be33acf5a823ab91d48a8f4a4276ce9bf19bca0d6b74e54854',
+  fa: '55e0937ea126ca8889f0f0aa7bf087f9d88ff5e16717c8d618e81782ee4660df',
+  ur: 'cb2959d89bc470b202b3cc0a39ad9d810c99c8a24a3b3437481b216a15def46d',
+  id: '47c36fcb4a486fd07105db4a668121c8024f6e16247e46d10c0b4d792b2c0efe',
+  ha: 'bd4a5a2f403fde9033a5aa427d312c4de373904ddbdd19c3218d1e8c7cdf3b6b',
+  sw: '56c32a02648eed362344afbbe632acf24fa7541ecf73c9d692d57aaf52b15e36',
+  zh: '268575b7dab1798a53d2cd70918d309fbf4dcd98c18ffb57c3d10cca44a46cda',
+  de: '22a488c1d7adfc928197b307dac0e8b9c88d9d92e9f24279c22cf635f359bead',
+  hi: '44d65a5da66945dfc954f386ba5e0a9facb750a894f549974fff5c1aa163b824',
+  ps: '1637d667544896f8444720d1b3e2059aafa0715845e9bf51e9bda3483af4b532',
+  uz: '4fd61ffb15ddd7ed41fe870dca224be689eaea9eac480aee6e08b0d592a5c59f',
+  am: 'b2db0d8e30591fecb4c3c0b11627851d720c0290b78ec53eb35c16675296d46d',
+  om: '22c29b081557ec1fc61f09a87da6549bbe77468c99cc827a6783a3ddeda3d0b9',
+  tr: '8a9ab4be517bc5290b30434553ea2760df193f8c9e9ddacbf87e059f8e40dd1e',
+  es: '6ab932e0179d9419b1eaddfeed748230820f071ee62354421e0b399cbbbee833'
+};
+function checkSkyCitation() {
+  // Pin the one-line render using the current app dictionaries and digit rules.
+  const start = SKY_CITATION_START;
+  const code = lift(['EZ_LANGUAGE_TABLE', 'EZ_LANG_FALLBACK', 'EZ_I18N', 'EZ_DIGIT_BASE', 'ezLangEntry', 'ezNum', 'ezT', 'ezZadT',
+    'ezZadJoinedLines', 'EzZadJoined', 'ezZadHadithCiteText', 'EzZadHadithCite']);
+  const renderSource = fromRoot('@babel/core').transformSync(code, {
+    presets: [[fromRoot('@babel/preset-react'), { runtime: 'classic' }]], configFile: false, babelrc: false
+  }).code;
+  const React = fromRoot('react');
+  let fit;
+  const env = vm.createContext({ React, useRef: () => ({}), useState: () => [fit, value => { fit = value(fit); }],
+    useEzZadFit: (ref, update) => update({ clientWidth: 292 }), getComputedStyle: () => ({ fontSize: '12px' }),
+    ezZadTextWidth: text => text.length * 6 });
+  vm.runInContext(renderSource + `\nconst EZ_LANGUAGES = EZ_LANGUAGE_TABLE;
+    const EZ_LANG_DIR = Object.fromEntries(EZ_LANGUAGES.map(row => [row.code, row.dir]));
+    this.dictionaries = EZ_I18N;
+    this.direction = code => EZ_LANG_DIR[code];
+    this.render = () => EzZadHadithCite();`, env);
+  const server = fromRoot('react-dom/server');
+  for (const [locale, hash] of Object.entries(start)) {
+    if (locale !== 'ar' && locale !== 'en') {
+      env.dictionaries[locale] = JSON.parse(fs.readFileSync(path.join(root, 'lang', locale + '.json'), 'utf8'));
+    }
+    env.EZ_LANG = locale;
+    fit = null;
+    server.renderToStaticMarkup(env.render()); // Measure once before rendering the fitted citation.
+    const markup = server.renderToStaticMarkup(env.render());
+    assert(markup.startsWith(`<cite dir="${env.direction(locale)}">`), locale + ' citation direction');
+    const content = markup.replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/\s*\u00b7\s*/g, '\u00b7');
+    assert.equal(createHash('sha256').update(content).digest('hex'), hash, locale + ' start-head citation');
+  }
+  assert.equal(Object.keys(start).length, 17);
+  assert(top.get('EzZadRoad').includes('<EzZadHadithCite/>'), 'the visible road uses the pinned citation');
+}
 const dateKey = date => date.toISOString().slice(0, 10);
 const base = Date.parse('2026-12-10T00:00:00Z'); // Thursday
 const dayMs = 86400000;
@@ -1950,6 +2004,7 @@ async function main() {
     assert(!/\.ez-zad-dima(?!\.is-night)[^\n{]*\{[^}]*--dima-home-[\w-]+:/.test(css),'implicit light palette inherited');
     assert(land.includes('dimaReadStore()') && land.includes('dimaLogFor(store,key)') && land.includes('<DimaPlant'));
   });
+  await test('SKY3 T1: the visible hadith citation matches the start head in all 17 locales', checkSkyCitation);
   await test('SIMPLE1 ADDENDUM-2 P: the main page opens on its grid, no heading, named by the page, equal gaps', () => checkMainGrid());
   await test('mutant killed: a heading back, the grid after the card, the name gone, an uneven gap, the lean back', () => {
     const day = top.get('EzZadDay'), zcss = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');

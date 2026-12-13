@@ -46,7 +46,10 @@ html[data-ez-worlds][data-ez-zad] .ezc-rail:has(.ez-zad-head) .ezw-greet .ezw-gr
 html[data-ez-zad] .ez-zad-overlay {position:fixed;inset:0;z-index:9000;display:flex;justify-content:center;background:#f4f9ff;overflow-y:auto;overscroll-behavior:contain;}
 html[data-ez-zad] .ez-zad-page {width:min(100%,640px);min-height:100%;height:max-content;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere;outline:none;}
 html[data-ez-zad] .ez-zad-pagehead {display:flex;align-items:center;gap:12px;}
-html[data-ez-zad] .ez-zad-dot-phrase {display:inline-block;white-space:nowrap;}
+html[data-ez-zad] :is(.ez-zad-joined,.ez-zad-joined-line) {display:block;min-width:0;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;}
+/* Preserve the group's natural width when its visible text fits on more than one line. */
+html[data-ez-zad] .ez-zad-joined[data-width-text]::before {content:attr(data-width-text);display:block;inline-size:max-content;max-inline-size:100%;height:0;overflow:hidden;visibility:hidden;white-space:nowrap;}
+html[data-ez-zad] .ez-zad-count-phrase {white-space:nowrap;}
 html[data-ez-zad] .ez-zad-page h1 {font:800 23px/1.5 var(--ezw-font);margin:0;}
 html[data-ez-zad] .ez-zad-page h2,html[data-ez-zad] .ez-zad-page h3 {margin:2px 0;}
 html[data-ez-zad] .ez-zad-page p {line-height:1.75;margin:6px 0;}
@@ -516,8 +519,9 @@ html[data-ez-zad] .ez-zad-sky-branches {position:relative;flex:1;min-height:250p
 html[data-ez-zad] .ez-zad-sky-branches > button {display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:44px;padding:0;color:#fff;border:0;background:none;pointer-events:none;}
 html[data-ez-zad] .ez-zad-sky-card {position:relative;z-index:2;min-height:78px;margin-inline:2px;padding:5px 3px;box-sizing:border-box;display:grid;align-content:center;justify-items:center;gap:3px;text-align:center;
   color:#fff;background:#1b2c4e;border:1px solid #52658a;border-radius:14px;pointer-events:auto;}
-html[data-ez-zad] .ez-zad-sky-card b {font:700 14px/1.25 var(--ezw-font);overflow-wrap:break-word;}
-html[data-ez-zad] .ez-zad-sky-card small {font:400 10.5px/1.4 var(--ezw-font);color:#d9e4fb;overflow-wrap:break-word;}
+html[data-ez-zad] .ez-zad-sky-card b {font:700 14px/1.25 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-sky-card small {font:400 10.5px/1.4 var(--ezw-font);color:#d9e4fb;}
+@media (max-width:355px) {html[data-ez-zad] .ez-zad-sky-card b {font-size:12px;}}
 html[data-ez-zad] .ez-zad-sky-card i {font:500 11.5px/1.4 var(--ezw-font);padding:0 6px;border-radius:10px;border:1px solid #8d7e62;color:#ffe5ac;}
 html[data-ez-zad] .ez-zad-sky-plane {position:relative;}
 html[data-ez-zad] .ez-zad-sky-branch {position:absolute;top:0;width:300%;height:100%;pointer-events:none;overflow:visible;}
@@ -543,9 +547,14 @@ html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.e
 }
 html[data-ez-zad] .ez-zad-sky-science-land {container-type:inline-size;}
 html[data-ez-zad] .ez-zad-sky-science {width:48px;height:58px;}
-html[data-ez-zad] .ez-zad-sky-science > span {inset-block:calc(50% + 20px) auto;left:calc(50% + var(--ez-zad-tag-shift));translate:-50% 0;max-inline-size:22cqw;box-sizing:border-box;overflow-wrap:anywhere;text-align:center;font-size:11px;line-height:1.2;padding:3px 5px;background:#1c2f53;color:#fff;}
+html[data-ez-zad] .ez-zad-sky-science > span {inset-block:calc(50% + 20px) auto;box-sizing:border-box;text-align:center;font-size:12px;line-height:1.2;padding:3px 5px;background:#1c2f53;color:#fff;}
+html[data-ez-zad] .ez-zad-sky-science > span > em {font-style:normal;}
+html[data-ez-zad] .ez-zad-sky-science[data-tag-side=west] > span {right:calc(50% - var(--ez-zad-tag-west-edge));max-inline-size:var(--ez-zad-tag-west-width);}
+html[data-ez-zad] .ez-zad-sky-science[data-tag-side=east] > span {left:calc(50% + var(--ez-zad-tag-east-edge));max-inline-size:var(--ez-zad-tag-east-width);}
 html[data-ez-zad] .ez-zad-sky-science.is-empty > svg {opacity:.6;}
-html[data-ez-zad] .ez-zad-sky-science small {display:block;margin-top:2px;font-size:10px;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-sky-science small {display:block;margin-top:2px;font-size:12px;font-weight:400;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-sky-science-land .ez-zad-gate > span {max-inline-size:140px;white-space:normal;text-align:center;}
+html[data-ez-zad] .ez-zad-sky-science-land .ez-zad-gate :is(.ez-zad-joined,.ez-zad-joined-line) {padding:0;background:none;color:inherit;}
 html[data-ez-worlds][data-ez-zad] .is-sheet [data-zad-screen=pathScience] {background:var(--ezw-page);color:var(--s1-ink);}
 html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead {color:var(--s1-ink);}
 html[data-ez-zad] .ez-zad-sky-selective {min-height:0;flex:1;overflow:auto;padding:7px 14px 15px;}
@@ -610,6 +619,15 @@ html[data-ez-zad] .ez-zad-dima .dimaHomeMeet {margin:0;}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] {grid-template-columns:repeat(8,minmax(0,1fr));}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button {grid-column:span 2;}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
+html[data-ez-zad] :is([data-sky-root],.ez-zad-day,[data-zad-screen=pathScience]) {overflow-wrap:normal;word-break:normal;hyphens:none;}
+html[data-ez-zad] [data-sky-root] > header cite {text-align:right;}
+html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead-copy {min-width:0;flex:1;}
+html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead-copy small {display:block;color:var(--s1-ink);font:600 13px/1.3 var(--ezw-font);}
+html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead button {flex:none;}
+html[data-ez-worlds][data-ez-zad] :is([data-zad-screen=pathScience],.ez-zad-sky-selective) .ez-path-row:has(.ez-path-chips.is-row) {flex-wrap:wrap;}
+html[data-ez-worlds][data-ez-zad] :is([data-zad-screen=pathScience],.ez-zad-sky-selective) .ez-path-row:has(.ez-path-chips.is-row) .ez-path-rowt {flex:1 1 100px;}
+html[data-ez-worlds][data-ez-zad] :is([data-zad-screen=pathScience],.ez-zad-sky-selective) .ez-path-chips.is-row {max-inline-size:100%;margin-inline-start:auto;flex-wrap:wrap;}
+html[data-ez-worlds][data-ez-zad] :is([data-zad-screen=pathScience],.ez-zad-sky-selective) .ez-path-chips.is-row i {flex:none;white-space:nowrap;}
 @media (max-height:700px) and (max-width:370px) {
   html[data-ez-zad] .ez-zad-day.ezw-day {row-gap:8px;}
   html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {min-height:108px;padding-top:39px;}
