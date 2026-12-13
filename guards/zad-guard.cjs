@@ -1156,7 +1156,8 @@ function checkAdd3(day = top.get('EzZadDay'), fitSize = top.get('ezZadFitSize'),
   assert(tabs && tabs.includes("ezZadFitSize(l.textContent || '', cs, room, false)") && tabs.includes('const room = t.clientWidth - '), 'ADD3 3 (Z): a bar label steps down to its tab\'s width, by its longest word');
   assert(names.includes('let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;') && names.includes("ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)"), 'ADD3 3: where 11 px is too wide the grid steps down a column');
   assert(day.includes("rows.some(r=>r.id==='sahifa' && !r.complete)") && day.includes('z.active.some(a=>a.id===p.id)') && day.includes("{pageRow?null:<button type=\"button\" onClick={()=>ezZadShow('sahifa')}>{ezZadT('sahifa')}</button>}"), 'ADD3 4: the wide button stands aside while the row\'s own is on screen');
-  assert(day.includes('<EzwIcon n="pin" size={17}/><span>{prayerCityName(P.loc||readQiblaLoc())}</span></button>') && css.includes('.ez-zad-day .ezw-loc > span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;') && css.includes('.ez-zad-day .ezw-daysky-acts {flex:none;}'), 'ADD3 5: the city on one line, the title and the buttons kept');
+  assert(day.includes('place=prayerCityName(P.loc||readQiblaLoc())') && day.includes('<EzwIcon n="pin" size={17}/><span>{place}</span></button>') && css.includes('.ez-zad-day .ezw-loc > span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;') && css.includes('.ez-zad-day .ezw-daysky-acts {flex:none;}'), 'ADD3 5: named cities keep their one-line ellipsis and the title and buttons keep their space');
+  assert(day.includes("defaultPlace?' is-default-place':''") && day.includes("place===ezT('place.default') || place===ezT('place.here')") && css.includes('.ezw-loc.is-default-place > span {overflow:visible;white-space:normal;text-overflow:clip;'), 'SKY3 ADD2: the default location can wrap without ellipsis');
 }
 // SIMPLE1 ADDENDUM-4: the page's buttons (white ground, border, 12 px corners) are not the night road's: since the road is
 // card 1's page the page-button rule outweighed the lamp's own; both page-button rules stand aside inside the road. The
@@ -2031,13 +2032,14 @@ async function main() {
   await test('mutant killed: the inner back layer armed on a direct entry', () => {
     assert.throws(() => checkFortyDirect(change(top.get('ArbaeenScreen'), / && !direct, \(\) => setSelIdx/, ', () => setSelIdx')), { name: 'AssertionError' });
   });
-  await test('SIMPLE1 ADDENDUM-3: the pill on the Zad line\'s edges, its placeholder whole, the ring the pill\'s, names unbroken, one door to today\'s page, the city on one line', () => checkAdd3());
+  await test('SIMPLE1 ADDENDUM-3 and SKY3 ADDENDUM-2: labels fit, today has one door and location labels follow their own wrapping rules', () => checkAdd3());
   await test('mutant killed: a size under 11, words broken anywhere, the wide button beside the row, the city wrapping, a 1 px ring, the line on its own edge, the placeholder unfitted, no column step', () => {
     const day = top.get('EzZadDay'), fit = top.get('ezZadFitSize'), names = top.get('ezZadFitNames'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
     assert.throws(() => checkAdd3(day, change(fit, /Math\.max\(11, /, 'Math.max(6, ')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, names, change(css, /hyphens:manual;\}/, 'hyphens:auto;}')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(change(day, / && !r\.complete\)/, ')')), { name: 'AssertionError' });
-    assert.throws(() => checkAdd3(change(day, /<span>\{prayerCityName\(P\.loc\|\|readQiblaLoc\(\)\)\}<\/span>/, '{prayerCityName(P.loc||readQiblaLoc())}')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(day, fit, names, change(css, /(\.ezw-loc > span \{[^}]*?)white-space:nowrap;/, '$1white-space:normal;')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd3(change(day, /defaultPlace\?' is-default-place':''/, "defaultPlace?'':''")), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, names, change(css, /(:has\(textarea:focus\) > \.ez-hit > div:first-child \{)border-block-width:2px;/, '$1border-block-width:1px;')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, names, change(css, /\.ez-zad-line \{margin-inline:calc\(max\(12px, \(100% - var\(--ezc-measure, 880px\)\) \/ 2\) \+ 4px\);\}/, '.ez-zad-line {margin-inline:16px;}')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, names, css, change(source, /\n  useEzZadFit\(inputElRef, [^\n]*/, '')), { name: 'AssertionError' });
