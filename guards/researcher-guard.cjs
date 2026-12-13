@@ -3699,13 +3699,16 @@ function cc10GradeForms() {
     const ctx = { opened: new Map([[c.ref, item]]), proofs: [], mode: 'scholar', cards: wireCards };
     for (let mask = 0; mask < 16; mask++) {
       const env = Object.fromEntries(['W1','W2','W3','W7'].map((rule, i) => ['BRAIND2_' + rule, mask & (1 << i) ? 'on' : 'off']));
-      assert.equal(verdict(c.raw, ctx, env), 'grade_not_proved', c.id);
+      assert.equal(verdict(c.raw, ctx, { ...env, BRAIND2_LV4: 'on' }), 'grade_not_proved', c.id);
       assert.equal(verdict(c.raw, ctx, { ...env, BRAIND2_LV4: 'off' }), 'passed', c.id);
+      assert.equal(verdict(c.raw, ctx, env), 'passed', c.id);
     }
     const unrelated = { ...ctx, opened: new Map([...ctx.opened, [9, w1.sources[5]]]) };
     const extraMark = '[[' + c.ref + ']][[9]]';
-    assert.equal(verdict(c.raw.replaceAll('[[' + c.ref + ']]', extraMark), unrelated), 'grade_not_proved', c.id);
-    const kept = paragraphs.keepPassingPart(c.raw, ctx, raw => ask(raw, ctx));
+    const strict = { BRAIND2_LV4: 'on' };
+    assert.equal(verdict(c.raw, ctx, { BRAIND2_LV4: 'other' }), 'passed', c.id);
+    assert.equal(verdict(c.raw.replaceAll('[[' + c.ref + ']]', extraMark), unrelated, strict), 'grade_not_proved', c.id);
+    const kept = paragraphs.keepPassingPart(c.raw, ctx, raw => ask(raw, ctx, strict));
     assert.equal(kept ? kept.of - kept.removed.length : 0, c.keptGroups, c.id);
     if (kept) assert.deepEqual(kept.removed, [1], c.id);
   }
