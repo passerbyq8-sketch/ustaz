@@ -24746,8 +24746,12 @@ function EzZadSkyStructured({data, ready, view}) {
     delete view.science;
     ezZadPush('pathScience',{science,year:year || EZ_PATH_YEAR_KEPT});
   },[ready,loaded,view]);
-  const step=100, height=entries.length*step+180;
-  const xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*step});
+  const step=100, gateGap=34, group=EZ_PATH_SCIENCES.length+1;
+  const height=entries.length*step+3*gateGap+180;
+  const xy=i=>{
+    const year=Math.floor(i/group), afterGate=Math.max(0,Math.min(1,i-year*group));
+    return {x:170+76*Math.sin(i*.59),y:height-70-i*step-gateGap*(year+afterGate)};
+  };
   const road=Array.from({length:entries.length*12+1},(_,i)=>{
     const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);
   }).join(' ');
@@ -24761,7 +24765,7 @@ function EzZadSkyStructured({data, ready, view}) {
       const {x,y}=xy(i);
       if(!item.sc)return <div key={item.key} data-sky-year={item.year} className="ez-zad-gate" style={{left:(x/340*100)+'%',top:y}}><span dir="auto">{ezZadT('year'+item.year)}</span></div>;
       const side=(i-item.year)%2?1:-1, lamp=x+43*side;
-      const roadBesideTag=[0,24,48,72].map(n=>xy(i-n/step).x);
+      const roadBesideTag=[0,24,48,72,96,112].map(n=>xy(i-n/step).x);
       const clearance=side===1?Math.max(...roadBesideTag)+46:Math.min(...roadBesideTag)-46;
       const tag=Math.max(38,Math.min(302,side===1?Math.max(lamp+13,clearance):Math.min(lamp-13,clearance)));
       const style={left:(lamp/340*100)+'%',top:y,'--ez-zad-tag-shift':((tag-lamp)/340*100)+'cqw'};

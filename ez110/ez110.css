@@ -2918,14 +2918,14 @@ html[data-ez-zad] .ez-zad-sky-group-name small {display:block;margin-top:2px;col
 
 
 /* SKY3 daytime header and Dima banner. */
-html[data-ez-zad] .ez-zad-day .ezw-daysky.ez-zad-day-scene {padding:10px 0 0;min-height:272px;border-radius:0 0 28px 28px;background-image:var(--ez-zad-day-gradient)!important;}
+html[data-ez-zad] .ez-zad-day .ezw-daysky.ez-zad-day-scene {padding:10px 0 0;min-height:272px;border-radius:0 0 28px 28px;background-image:var(--ez-zad-day-gradient)!important;container-type:inline-size;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top {padding-inline:14px;min-height:44px;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-top > b {color:#fff;}
 html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {position:static;height:165px;}
 html[data-ez-zad] .ez-zad-day-arc {position:absolute;width:100%;height:208px;inset:0;overflow:visible;pointer-events:none;}
-html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {position:absolute;top:122px;left:50%;translate:-50% 0;display:flex;align-items:center;width:max-content;max-width:45%;min-height:76px;margin:0;padding:7px 0 0;gap:0;background:transparent;color:#fff;text-shadow:0 1px 3px #07152b;border:0;}
+html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {position:absolute;top:122px;left:50%;translate:-50% 0;display:flex;align-items:center;width:max-content;max-width:45%;min-height:76px;margin:0;padding:9px 0 0;gap:0;background:transparent;color:#fff;text-shadow:0 1px 3px #07152b;border:0;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:34px;line-height:1.2;}
-html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-label {font-size:13.5px;}
+html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-label {max-inline-size:30cqw;font-size:13px;line-height:1.2;}
 html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-mid > span:last-child {font-size:11.5px;}
 html[data-ez-zad] .ez-zad-day-prayers {box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0 12px 10px;}
 html[data-ez-zad] .ez-zad-day-prayers > div {display:grid;align-content:center;justify-items:center;min-height:44px;color:#fff;font-size:11px;line-height:1.2;text-align:center;padding:2px;box-sizing:border-box;}
@@ -2933,10 +2933,11 @@ html[data-ez-zad] .ez-zad-day-prayers b {font-weight:600;line-height:1.15;}
 html[data-ez-zad] .ez-zad-day-prayers bdi {font-size:11px;white-space:nowrap;direction:ltr;}
 html[data-ez-zad] .ez-zad-day-prayers .is-passed {color:#e8edf9;}
 html[data-ez-zad] .ez-zad-day-prayers .is-next {border-radius:22px;background:#fff3;box-shadow:inset 0 0 0 1px #fff6;}
-html[data-ez-zad] .ez-zad-dima {display:block;width:100%;height:auto;min-height:0;margin:0;padding:0 0 72px;border:0;direction:inherit;text-align:start;background:var(--dima-home-sky);overflow:visible;box-sizing:border-box;}
+html[data-ez-zad] .ez-zad-dima {display:block;width:100%;height:auto;min-height:0;margin:0;padding:0 0 77px;border:0;direction:inherit;text-align:start;background:var(--dima-home-sky);overflow:visible;box-sizing:border-box;}
 html[data-ez-zad] .ez-zad-dima::before {content:"";position:absolute;inset-inline:0;bottom:100%;height:10px;background:linear-gradient(transparent,var(--dima-home-sky));pointer-events:none;}
 html[data-ez-zad] .ez-zad-dima-surface {display:flex;flex-wrap:wrap;align-items:flex-start;}
 html[data-ez-zad] .ez-zad-dima-weather {position:relative;order:1;flex:0 0 130px;height:77px;margin-inline-start:auto;overflow:hidden;}
+html[data-ez-zad] .ez-zad-dima-surface:has(.is-complete) .ez-zad-dima-weather {height:48px;}
 html[data-ez-zad] .ez-zad-dima-weather > span {position:absolute;top:-11px;inset-inline-end:7px;width:192px;height:132px;transform:scale(.64);transform-origin:top right;}
 html[data-ez-zad] .ez-zad-dima-weather:dir(rtl) > span {transform-origin:top left;}
 html[data-ez-zad] .ez-zad-dima .dimaHomePlants {left:16px;right:16px;bottom:22px;width:auto;height:48px;box-sizing:border-box;justify-content:space-between;direction:ltr;flex-direction:row-reverse;}
@@ -2955,11 +2956,12 @@ html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] {grid-te
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button {grid-column:span 2;}
 html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
 @media (max-height:700px) and (max-width:370px) {
-  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {height:119px;}
-  html[data-ez-zad] .ez-zad-day-arc {height:162px;}
-  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {top:97px;padding-top:8px;}
-  html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:28px;}
+  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ez-zad-day-skyband {height:108px;}
+  html[data-ez-zad] .ez-zad-day-arc {height:151px;}
+  html[data-ez-zad] .ez-zad-day .ez-zad-day-scene .ezw-daysky-mid {top:93px;padding-top:9px;}
+  html[data-ez-zad] .ez-zad-day-scene .ezw-daysky-cd {font-size:26px;line-height:1.08;}
   html[data-ez-zad] .ez-zad-dima-weather {flex-basis:100px;height:58px;}
+  html[data-ez-zad] .ez-zad-dima-surface:has(.is-complete) .ez-zad-dima-weather {height:37px;}
   html[data-ez-zad] .ez-zad-dima-weather > span {top:-8px;inset-inline-end:4px;transform:scale(.49);}
 }
 
