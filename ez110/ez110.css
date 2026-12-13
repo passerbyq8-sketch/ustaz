@@ -2738,7 +2738,7 @@ html[data-ez-worlds][data-ez-zad] .ez-zad-greet[hidden] {display:none;}
    the three road cards, chips with lamps (gold in its soft ring when finished, a hollow ring when not) ---- */
 html[data-ez-worlds][data-ez-zad] {--s1-gold:#E9B93B;--s1-gold-ring:rgba(233,185,59,.24);--s1-warm-bg:#FFFBEF;--s1-warm-line:#EBD9A4;--s1-hollow:#B4C0DA;}
 html[data-ez-worlds][data-ez-zad][data-theme="dark"] {--s1-warm-bg:rgba(233,185,59,.13);--s1-warm-line:rgba(233,185,59,.5);--s1-hollow:var(--ezw-muted);}
-html[data-ez-worlds][data-ez-zad] .ezw-root[data-ezw-world="path"] .ezw-scroll {overflow-y:auto;display:block;background:var(--s1-surface);}
+html[data-ez-worlds][data-ez-zad] .ezw-root[data-ezw-world="path"] .ezw-scroll {overflow:hidden;display:flex;flex-direction:column;background:#0a1735;}
 html[data-ez-worlds][data-ez-zad] .ez-path-home {max-width:660px;margin:0 auto;color:var(--s1-ink);font-family:var(--ezw-font);}
 html[data-ez-worlds][data-ez-zad] .ez-path-head {height:calc(60px + var(--ez-safe-t, env(safe-area-inset-top, 0px)));box-sizing:border-box;display:flex;align-items:center;gap:4px;padding:var(--ez-safe-t, env(safe-area-inset-top, 0px)) 12px 0;border-bottom:1px solid var(--s1-line);}
 html[data-ez-worlds][data-ez-zad] .ez-path-menu {width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:12px;background:none;color:var(--s1-ink);cursor:pointer;}
@@ -2844,6 +2844,66 @@ html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark {flex:1;display:grid;place-it
 html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark i {display:block;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:3px solid var(--ezw-line);border-top-color:var(--ezw-blue);animation:ezw-yh-spin 1s linear infinite;}
 @keyframes ezw-yh-spin {to {transform:rotate(360deg);}}
 @media (prefers-reduced-motion: reduce) {html[data-ez-worlds][data-ez-zad] .ezw-yh-waitmark i {animation:none;}}
+
+
+/* SKY3 path. The world keeps its bar around the shared night landscape. */
+html[data-ez-zad] [data-sky-root] {flex:1;min-height:0;height:auto;width:100%;display:flex;flex-direction:column;overflow:hidden;margin:0 auto;}
+html[data-ez-zad] [data-sky-root] > header {position:relative;flex:none;min-height:122px;}
+html[data-ez-zad] [data-sky-root] > header blockquote {overflow-wrap:anywhere;}
+html[data-ez-zad] [data-sky-root] .ez-zad-roadscroll {flex:1;min-height:0;overflow:auto;}
+html[data-ez-zad] [data-sky-root] button {touch-action:manipulation;}
+html[data-ez-zad] .ez-zad-sky-tabbox {flex:none;margin:8px 12px;}
+html[data-ez-zad] .ez-zad-sky-tabs {display:flex;align-items:center;gap:4px;white-space:nowrap;}
+html[data-ez-zad] .ez-zad-sky-tabs button {
+  flex:none;min-height:44px;padding:0 8px;border:1px solid #52658a;border-radius:22px;background:#1b2c4e;color:#dce7ff;
+  font:500 13px/1.15 var(--ezw-font);
+}
+html[data-ez-zad] .ez-zad-sky-tabs button[aria-current] {background:#ffe7b3;border-color:#cfac62;color:#513709;}
+html[data-ez-zad] .ez-zad-sky-tabs .ez-zad-sky-reset {min-width:44px;display:flex;align-items:center;justify-content:center;gap:5px;margin-inline-start:auto;}
+html[data-ez-zad] .ez-zad-sky-tabs[data-fit] .ez-zad-sky-reset span {display:none;}
+html[data-ez-zad] .ez-zad-sky-tabs[data-fit=small] button {padding-inline:6px;font-size:12px;}
+html[data-ez-zad] .ez-zad-sky-status {color:#dce7ff;text-align:center;margin-block:24px;}
+html[data-ez-zad] .ez-zad-sky-overview {min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column;padding:0 12px 7px;background-image:radial-gradient(circle,#b9ceff 0.75px,transparent 1px),radial-gradient(circle,#839aca 0.65px,transparent 1px);background-size:137px 113px,119px 137px;background-position:19px 25px,41px 13px;}
+html[data-ez-zad] .ez-zad-sky-overview > p {text-align:center;margin:9px auto;color:#c8d5ef;font:400 12.5px/1.5 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-sky-branches {position:relative;flex:1;min-height:250px;max-height:515px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block-end:30px;}
+html[data-ez-zad] .ez-zad-sky-branches > button {position:relative;display:flex;align-items:flex-start;padding:0 2px;color:#fff;border:0;background:none;pointer-events:none;min-width:44px;}
+html[data-ez-zad] .ez-zad-sky-card {position:relative;z-index:2;min-height:78px;width:100%;padding:5px 3px;box-sizing:border-box;display:grid;align-content:center;justify-items:center;gap:3px;text-align:center;
+  color:#fff;background:#1b2c4e;border:1px solid #52658a;border-radius:14px;pointer-events:auto;}
+html[data-ez-zad] .ez-zad-sky-card b {font:700 14px/1.25 var(--ezw-font);overflow-wrap:break-word;}
+html[data-ez-zad] .ez-zad-sky-card small {font:400 10.5px/1.4 var(--ezw-font);color:#d9e4fb;overflow-wrap:break-word;}
+html[data-ez-zad] .ez-zad-sky-card i {font:500 11.5px/1.4 var(--ezw-font);padding:0 6px;border-radius:10px;border:1px solid #8d7e62;color:#ffe5ac;}
+html[data-ez-zad] .ez-zad-sky-branch {position:absolute;top:64px;width:300%;height:calc(100% - 62px);pointer-events:none;overflow:visible;}
+html[data-ez-zad] :is(.ez-zad-sky-track-bed,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-track-hit) {fill:none;stroke-linecap:round;}
+html[data-ez-zad] .ez-zad-sky-track-bed {stroke:#344a79;stroke-width:9;}
+html[data-ez-zad] .ez-zad-sky-track-dash {stroke:#adbfe5;stroke-width:1;stroke-dasharray:.02 .025;}
+html[data-ez-zad] .ez-zad-sky-frontier {stroke:#d7b76f;stroke-width:7;}
+html[data-ez-zad] .ez-zad-sky-track-hit {stroke:transparent;stroke-width:20;pointer-events:stroke;}
+html[data-ez-zad] .ez-zad-sky-marks {pointer-events:none;color:#aabff4;}
+html[data-ez-zad] .ez-zad-sky-mark-hits {position:absolute;z-index:1;top:64px;width:300%;height:calc(100% - 62px);pointer-events:none;}
+html[data-ez-zad] .ez-zad-sky-mark-hits > span {position:absolute;width:14px;height:18px;transform:translate(-50%,-50%);pointer-events:auto;}
+html[data-ez-zad] .ez-zad-sky-start {position:absolute;inset-inline:0;bottom:0;text-align:center;color:#ffe5ac;font:600 12.5px/1.4 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-sky-start::before {content:"";display:block;margin:0 auto 2px;width:11px;height:11px;border-radius:999px;background:#ffe1a1;box-shadow:0 0 15px #ffd978;}
+html[data-ez-zad] .is-drawing .ez-zad-sky-track-bed {stroke-dasharray:1;animation:ez-zad-sky-draw 1s ease-out both;}
+html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:ez-zad-sky-marks 160ms 900ms both;}
+@keyframes ez-zad-sky-draw {from {stroke-dashoffset:1;} to {stroke-dashoffset:0;}}
+@keyframes ez-zad-sky-marks {from {opacity:0;} to {opacity:1;}}
+@media (prefers-reduced-motion:reduce) {
+  html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-bed,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:none;}
+}
+html[data-ez-zad] .ez-zad-sky-science {max-width:42%;min-width:44px;}
+html[data-ez-zad] .ez-zad-sky-science.is-empty > svg {opacity:.6;}
+html[data-ez-zad] .ez-zad-sky-science small {font-size:11px;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-sky-selective {min-height:0;flex:1;overflow:auto;padding:7px 14px 15px;}
+html[data-ez-zad] .ez-zad-sky-selective .ez-path-search {display:flex;align-items:center;gap:8px;min-height:44px;margin-block-end:9px;padding:0 13px;border:1px solid #52658a;border-radius:22px;background:#1b2c4e;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-sky-selective .ez-path-search input {flex:1;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:inherit;font:400 16px/1.4 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-sky-selective .ez-path-search input::placeholder {color:#c8d5ef;}
+html[data-ez-zad] .ez-zad-sky-selective .ez-path-none {color:#dce7ff;}
+html[data-ez-zad] .ez-zad-sky-groups {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px;}
+html[data-ez-zad] .ez-zad-sky-groups button {min-width:44px;min-height:54px;padding:3px;text-align:start;color:#dce7ff;border:1px solid #385077;background:#152749;border-radius:12px;}
+html[data-ez-zad] .ez-zad-sky-groups b {display:block;font:600 12.5px/1.2 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-sky-stars,html[data-ez-zad] .ez-zad-sky-stars span {display:flex;flex-wrap:wrap;align-items:center;gap:3px;}
+html[data-ez-zad] .ez-zad-sky-stars small {font-size:11.5px;}
+
 
 /* PATHFILL4 D: the dark theme. The Zad surfaces that were drawn light (the chat card and its strip, the daily page's
    card, the light pages and sheets) take the worlds' own dark tokens. The night pages (.is-night), the road, the skies and

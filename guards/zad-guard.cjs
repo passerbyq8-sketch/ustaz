@@ -782,7 +782,7 @@ function checkRoadWithoutQuran(code = source, view = lift(['EZ_ZAD_OFF_ROAD', 'E
   // every road screen reads the view; what lies outside the road reads the data
   const reads = [['EzZadRoad', 'P=ezZadRoad(data.lesson), state=useEzwPath()'], ['EzZadRoad', '<b>{ezNum(ezZadRoadNo(P,L.n))}</b>'],
     // SIMPLE1 H: the fork and the short test left; the road is drawn as its own page, and it reads the view itself
-    ['EzZadDetail', "if(view.id==='road')return <EzZadPage id=\"road\" title={ezT('yahimmak.title')} dark head={false}><EzZadRoad v={view} back={ezZadReturn}/></EzZadPage>;"],
+    ['EzZadSkyPath', '<EzZadRoad v={{...v,station:view?.station}} sky={{track,specialCount,body}}/>'],
     ['EzZadDetail', '<EzZadCertificate P={ezZadRoad(data.lesson)} name={view.name}/>'], ['EzZadDetail', 'const P=ezZadRoad(data.lesson), L=P?.lessons.find(x=>x.n===view.n)||m?.lesson;'],
     ['EzZadDetail', '<EzZadGift key={view.id+view.n} view={view} P={data.lesson}/>'], ['EzZadDetail', '<EzZadChallenge P={data.lesson}/>'],
     ['useZadAppointment', 'ezZadModel(z,period,{...data,road:ezZadRoad(data.lesson)},record)'],
@@ -1166,7 +1166,7 @@ function checkAdd4(css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad
   assert(css.includes('html[data-ez-zad] .ez-zad-page button' + NOT + ' {font:700 15px/1.4') && css.includes('html[data-ez-zad] .ez-zad-page button' + NOT + ':disabled {'), 'ADD4: the page-button rules stand aside inside the road');
   assert(!/\.ez-zad-page button(?!:not\(:where\(\.ez-zad-road \*\)\))[\s,{:]/.test(css), 'ADD4: no page-button rule reaches the road');
   assert(/html\[data-ez-zad\] \.ez-zad-lamp \{[^}]*border:0;background:transparent;/.test(css), 'ADD4: the lamp draws no ground of its own');
-  assert(road.includes(".filter(([id])=>!(back && id==='roads')).map(") && road.includes('className="ez-zad-roadback" onClick={back}'), 'ADD4: the arrow stays, the header\'s Path icon leaves where the arrow is');
+  assert(road.includes(".filter(([id])=>!((back || sky) && id==='roads')).map(") && road.includes('className="ez-zad-roadback" onClick={back}'), 'ADD4: the arrow stays, the header\'s Path icon leaves where the arrow is');
 }
 // SIMPLE1 Z: the night road is card 1's page. A lesson, the map or the sort opened on it parks the road (not a lamp's
 // sheet); the lesson page is a layer over the home screen, so ezZadVisit (the layer-aware place) puts the park back; and an
@@ -1284,12 +1284,12 @@ function checkDailyPool(model = top.get('ezZadModel'), list = top.get('EZ_ZAD_NO
   for (const id of out) assert(!asked.has(id), id + ' is never the daily question');
   assert.equal(asked.size, all.length - out.length, 'every other entry still comes');
 }
-function checkPathStack(code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']),
+function checkPathStack(code = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZadNewPage', 'ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']),
   pages = { study: top.get('EzPathRow') + '\n' + top.get('EzZadPathHome') + '\n' + top.get('EzPathStructured') + '\n' + top.get('EzPathSelective'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
     exam: top.get('EzZadMatnExam'), detail: top.get('EzZadDetail'), host: top.get('EzZadHost'), hook: top.get('useEzZadBackLayer'),
     ret: top.get('ezZadReturn'), native: top.get('ezZadNative'), hostScreen: top.get('ezZadBackHost'), app: source }) {
   // PATHFILL4 C: a Path page opened from another keeps it and takes one entry; the arrow and the back both go one page up
-  const env = { pushes: 0, toPath: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, EZ_PATH_YEAR: { small: 1, middle: 2, large: 3 }, histDepthRef: { current: 0 }, ezZadNotify() {},
+  const env = { pushes: 0, toPath: 0, EZ_ZAD_VIEW: null, EZ_ZAD_HELD: false, ezZadAfterSkyBack: null, EZ_PATH_YEAR: { small: 1, middle: 2, large: 3 }, histDepthRef: { current: 0 }, ezZadNotify() {},
     ezZadToPath() { env.toPath++; }, ezikHistPush() { env.pushes++; return true; } };
   vm.runInNewContext(code + '\nthis.view = () => EZ_ZAD_VIEW; this.held = () => EZ_ZAD_HELD; this.reset = () => { EZ_ZAD_VIEW = null; };', env);
   const at = () => { const v = env.view(); return v ? v.id + (v.year ? ':' + v.year : '') : 'first'; };
@@ -1316,7 +1316,7 @@ function checkPathStack(code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadClose', 
   env.reset(); env.ezZadShow('roads'); assert.equal(env.toPath, 1, 'the fork: the three cards'); assert.equal(at(), 'first');
   env.ezZadShow('method', { level: 'middle' }); assert.equal(at(), 'structured:2', 'the years at a level: that year of the structured track');
   // the pages that open the stack, and the arrows that spend it
-  assert(/onClick=\{\(\) => \{ ezPathKeepScroll\(\); ezZadPush\('matn', \{ key: item\.t \}\); \}\}/.test(pages.study), 'a track\'s text row opens the text page on the stack');
+  assert(/const openText = \(\) => \{ ezPathKeepScroll\(\); ezZadPush\('matn', \{ key: item\.t \}\); \};/.test(pages.study) && (pages.study.match(/onClick=\{openText\}/g)||[]).length===2, 'a track\'s text row opens the text page on the stack');
   assert(/const open = \(id, o = \{\}\) => ezZadShow\(id, \{ name: v\.name, \.\.\.o \}\);/.test(pages.study), 'the three cards open the first page of a stack');
   assert(!/close=/.test(pages.study), 'the tracks keep the default arrow');
   for (const id of ['localMatn', 'recordedMatn', 'matnExam']) assert(new RegExp("ezZadPush\\('" + id + "',\\{key:item\\.t\\}\\)").test(pages.matn), id + ' opens on the stack');
@@ -1336,7 +1336,7 @@ function checkPathStack(code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadClose', 
 // PATHFILL5 A: every Path entry is written, when it is pushed, with the chain of the page it holds and the app's count of
 // entries; the Read tap makes no history call between the press and the navigation (a replaceState there let Chrome's back
 // button skip the text page's entry); the boot that comes back keeps the record on its entry for the next trip.
-function checkEntryChains(code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']),
+function checkEntryChains(code = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZadNewPage', 'ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']),
   pages = { matn: top.get('EzZadMatn'), hook: top.get('useEzZadBackLayer'), take: top.get('ezZadTakeChain') }) {
   const env = { EZ_ZAD_VIEW: null, EZ_PATH_YEAR: { small: 1, middle: 2, large: 3 }, histDepthRef: { current: 0 }, states: [], ezZadNotify() {}, ezZadToPath() {},
     ezikHistPush(state) { env.states.push(state); env.histDepthRef.current++; return true; } };
@@ -1862,8 +1862,8 @@ async function main() {
   });
   await test('PATHFILL4 C: a Path page returns to the page that opened it, by the arrow and by the back alike', () => checkPathStack());
   await test('mutant killed: the Path pages forget where they came from', () => {
-    const code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']);
-    assert.throws(() => checkPathStack(change(code, /if \(EZ_ZAD_VIEW && ezZadChain\(\)\[0\]\?\.id === 'road'\) \{ const \{ id: to, \.\.\.rest \} = page; ezZadPush\(to, rest\); return; \}/, '')), { name: 'AssertionError' });
+    const code = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZadNewPage', 'ezZadShow', 'ezZadClose', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadChainPut', 'ezZadEntry']);
+    assert.throws(() => checkPathStack(change(code, /if \(ezZadSkyTrack\(\) && !EZ_ZAD_SKY_TRACKS\.includes\(page\.id\)\) \{ const \{ id: to, \.\.\.rest \} = page; ezZadPush\(to, rest\); return; \}/, '')), { name: 'AssertionError' });
     assert.throws(() => checkPathStack(change(code, /if \(from && !ezikHistPush\(\{ layer: true, \.\.\.ezZadEntry\(ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)\) \}\)\)/, 'if (false)')), { name: 'AssertionError' });
     assert.throws(() => checkPathStack(change(code, /EZ_ZAD_VIEW = \(v && v\.back\) \|\| null;/, 'EZ_ZAD_VIEW = null;')), { name: 'AssertionError' });
     const pages = { study: top.get('EzPathRow') + '\n' + top.get('EzZadPathHome') + '\n' + top.get('EzPathStructured') + '\n' + top.get('EzPathSelective'), matn: top.get('EzZadMatn'), recorded: top.get('EzZadRecordings'), local: top.get('EzZadLocalMatn'),
@@ -1879,7 +1879,7 @@ async function main() {
   });
   await test('PATHFILL5 A: every Path entry holds its own page; the Read tap makes no history call', () => checkEntryChains());
   await test('mutant killed: the Read tap writes its entry again, an entry pushed bare, or the record spent at the boot', () => {
-    const code = lift(['ezZadNewPage', 'ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']);
+    const code = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZadNewPage', 'ezZadShow', 'ezZadPush', 'ezZadUp', 'ezZadChain', 'ezZadEntry']);
     const pages = { matn: top.get('EzZadMatn'), hook: top.get('useEzZadBackLayer'), take: top.get('ezZadTakeChain') };
     assert.throws(() => checkEntryChains(code, { ...pages, matn: change(pages.matn, /ez110NoteReturn\('home'\);/, "ez110NoteReturn('home');try{window.history.replaceState({...window.history.state,ezZadChain:{chain:ezZadChain()}},'');}catch(e){}") }), { name: 'AssertionError' });
     assert.throws(() => checkEntryChains(change(code, /, \.\.\.ezZadEntry\(ezZadChain\(\)\.concat\(\{ id, \.\.\.options \}\)\)/, '')), { name: 'AssertionError' });
@@ -1980,6 +1980,20 @@ async function main() {
     assert.throws(() => checkPathHome(...at(6, change(args[6], /ezZadMatnMark\(t, 'exam'\);/, "ezZadMatnMark(t, 'exam'); else if (m && m.exam === true && !ezPathPassed(m.lastScore)) m.exam = false;"))), { name: 'AssertionError' });
     assert.throws(() => checkPathHome(...args, change(css, /(\.ez-path-chips\.is-row i\.is-on \{)background:var\(--s1-lit-bg\);color:var\(--s1-lit\);/, '$1background:var(--s1-warm-bg);color:var(--s1-gold);')), { name: 'AssertionError' });
   });
+  await test('SKY3: the Path world draws one night landscape with its navigation bar', () => {
+    assert(top.get('EzwHome').includes('<EzZadSkyPath v={v}/>'));
+    assert(top.get('EzwHome').includes('<EzwBar active={world} onMushaf={v.onOpenMushaf} />'));
+    assert(!top.get('EzZadDetail').includes('<EzPathStructured') && !top.get('EzZadDetail').includes('<EzPathSelective'));
+    assert(top.get('EzZadRoad').includes('data-sky-root={sky?.track}'));
+    assert(top.get('EzZadSkyTabs').includes('aria-current={id===track?'));
+    assert(top.get('ezZadSwitchSky').includes('history.replaceState'));
+    assert(top.get('EzZadSkyOverview').includes('path.home.progress.aria'));
+    assert(top.get('EzZadSkyOverview').includes('ezPathStationDone'));
+    assert(top.get('EzZadSkyOverview').includes('ezPathSciDone'));
+    assert(top.get('EzZadSkyStructured').includes('ezPathFinishable'));
+    assert(top.get('EzZadSkyScienceSheet').includes('<EzPathRow'));
+    assert(top.get('EzZadSkySelective').includes('ezPathFold(t.ar).includes(want)'));
+  });
   await test('SIMPLE1 J: the night road draws its lamps once its header is final; the quote\'s face read by its own status', () => checkRoadStill());
   await test('mutant killed: the face taken as loaded, a quote shown without its face past the wait, the lamps drawn before the header', () => {
     const fontIn = top.get('ezZadQuoteFontIn'), ready = top.get('useEzZadRoadReady'), road = top.get('EzZadRoad');
@@ -2021,7 +2035,7 @@ async function main() {
     const css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8'), road = top.get('EzZadRoad');
     assert.throws(() => checkAdd4(change(css, /\.ez-zad-page button:not\(:where\(\.ez-zad-road \*\)\) \{font/, '.ez-zad-page button {font')), { name: 'AssertionError' });
     assert.throws(() => checkAdd4(change(css, /\.ez-zad-page button:not\(:where\(\.ez-zad-road \*\)\):disabled/, '.ez-zad-page button:disabled')), { name: 'AssertionError' });
-    assert.throws(() => checkAdd4(css, change(road, /\.filter\(\(\[id\]\)=>!\(back && id==='roads'\)\)/, '')), { name: 'AssertionError' });
+    assert.throws(() => checkAdd4(css, change(road, /\.filter\(\(\[id\]\)=>!\(\(back \|\| sky\) && id==='roads'\)\)/, '')), { name: 'AssertionError' });
   });
   await test('SIMPLE1 Z: back from a lesson, the map or the sort opened on the night road lands on the road, by one entry each', () => checkParkRoad());
   await test('mutant killed: the sheet parked with the road, the park never put back after a layer, the history call back before a layer', () => {
