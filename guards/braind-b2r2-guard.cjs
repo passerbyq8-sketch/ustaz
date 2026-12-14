@@ -705,7 +705,7 @@ RULES.R2G = async ({ B2, FX }) => {
     ok('... every turn that mends a seam counts it (an opening held at the head is counted as every held unit is), and with the rule off nothing is counted', counted === FX.R2G_FIXTURES.filter((f) => f.seam !== 'their-at-the-head' && f.mends !== false).length && uncounted === 0, counted + '/' + uncounted);
     ok('... and every sentence the fixtures say stands, stands', lost.length === 0, JSON.stringify(lost));
   }
-  // 6. ORDER CURE R6 (CC6), cure E1 (option A, the owner's word of 8 December), the default: no card follows a unit. The answer's cards
+  // 6. ORDER CURE R6 (CC6), cure E1 (option A, the owner's word of 8 December), when enabled: no card follows a unit. The answer's cards
   // stand together after its last unit, in the order of first citation; a unit whose source has a card names it in its own line, once
   // per run of units on one source; a passage under a view's own label stays under it (the label is its view). The seams the rule
   // mends are read again on that place.
@@ -715,7 +715,7 @@ RULES.R2G = async ({ B2, FX }) => {
     const markOf = (rows) => ' — ' + String((rows.find((row) => row.kind === 'lib_book') || {}).bookTitle || '');
     {
       const f = fx('cards-in-a-row');
-      const r = await drive(f, {});
+      const r = await drive(f, { BRAIND2_E1: 'on' });
       const c = cardsIn(r.run.text);
       const last = lists(r.run.text).pop() || { at: -1, n: 0 };
       ok('E1: two passages of one book whose pages overlap are ONE card with the wider span, counted once, in the list after the last unit',
@@ -723,7 +723,7 @@ RULES.R2G = async ({ B2, FX }) => {
     }
     {
       const f = fx('a-mark-in-an-exchange');
-      const r = await drive(f, {});
+      const r = await drive(f, { BRAIND2_E1: 'on' });
       const name = markOf(r.rows);
       const last = lists(r.run.text).pop() || { at: -1, n: 0 };
       ok('E1: the source\'s name is never set between a reported question and its question mark; it is written once, and the card follows the last unit',
@@ -732,7 +732,7 @@ RULES.R2G = async ({ B2, FX }) => {
     }
     {
       const f = fx('a-view-with-no-heading');
-      const r = await drive(f, {});
+      const r = await drive(f, { BRAIND2_E1: 'on' });
       const all = lists(r.run.text);
       const last = all[all.length - 1] || { at: -1, n: 0 };
       const firstCard = r.run.text.indexOf('<book');
@@ -792,7 +792,7 @@ RULES.R2F = async ({ B2, BW, FX }) => {
   {
     const f = fx('a-view-written-again');
     const off = await run(f, f.good, OFF);
-    const good = await run(f, f.good);
+    const good = await run(f, f.good, { BRAIND2_E1: 'on' });
     const bad = await run(f, f.bad);
     const none = await run(f, []);
     const raw = await run(f, [], {}, 'raw');

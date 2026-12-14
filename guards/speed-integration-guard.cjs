@@ -117,7 +117,7 @@ async function makeServer(root) {
     'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
     'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE',
-    'BRAIND2_E1']; // ORDER CURE R6 (CC6), cure E1: reset between scenarios (sourced runs with it off, sourcedE1 with the default)
+    'BRAIND2_E1']; // ORDER CURE R6 (CC6), cure E1: reset between scenarios (sourced runs with it off, sourcedE1 with it on)
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -334,7 +334,7 @@ const SCENARIOS = () => ({
   // owner's option A; it runs with BRAIND2_E1=off, the tree before E1. sourcedE1 (I2-E1) pins the new place: the cards under the
   // whole answer, after its last unit.
   sourced: { server: { records: [REC_1, REC_2], writer: WRITER_SOURCED, env: { BRAIND2_E1: 'off' } } },
-  sourcedE1: { server: { records: [REC_1, REC_2], writer: WRITER_SOURCED } },
+  sourcedE1: { server: { records: [REC_1, REC_2], writer: WRITER_SOURCED, env: { BRAIND2_E1: 'on' } } },
   // The offer's chain (I3a-I3e) is what a reader gets with BW2_CONTINUE=off; by default (I3f) the same empty
   // table goes on to today's path by itself and no offer is made (SPEED PIPES fix 3).
   empty: { server: { records: [], judgeKeep: false, writer: WRITER_SOURCED, env: { BW2_CONTINUE: 'off' } } },

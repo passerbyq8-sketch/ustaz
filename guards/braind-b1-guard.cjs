@@ -210,7 +210,7 @@ RULES.A3 = async () => {
   const status = (t) => t.units.map((u) => u.status + ':' + (u.statusReason || '')).join(' | ');
   const cardAt = (t) => t.text.indexOf('book="' + BOOK.hanafi + '"');
 
-  const on = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child });
+  const on = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'on' } });
   const was = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
   ok('A3 turn: the parent is held but its passage is shown, and the unit after it cites a pinned row of its own -> it is judged by its own checks and released',
     on.net.fetch === 0 && status(on) === 'released: | held:heldUnsupportedGroup | released:' && on.text.includes(childWords), status(on) + ' ' + on.text);

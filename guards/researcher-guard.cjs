@@ -493,7 +493,9 @@ async function e1SourcesUnderSection() {
     assert.ok(one.ok && head.ok && head.kind==='heading' && two.ok,'e1 fixture: '+[one.reason,head.reason,two.reason].join(','));
     return {parts:[one,head,two].map(k=>paragraphs.renderParagraph(k,c,d)), tail:paragraphs.flushSectionSources(c,d)};
   };
-  const on=run({}), off=run({BRAIND2_E1:'off'});
+  const on=run({BRAIND2_E1:'on'}), off=run({BRAIND2_E1:'off'});
+  assert.deepEqual(run({}), off);
+  for (const value of ['invalid', 'ON', ' on ']) assert.deepEqual(run({BRAIND2_E1:value}), off);
   const split=(s)=>{const at=s.indexOf('\n\n<book ');return at<0?[s,'']:[s.slice(0,at),s.slice(at+2)];};
   assert.ok(!on.parts[0].includes('<book ') && on.parts[1].startsWith('<book ') && on.parts[1].includes('page="99001"') && on.parts[1].endsWith(heading),'E1: the first section card stands in front of the next heading');
   assert.ok(!on.parts[2].includes('<book ') && on.tail.startsWith('<book ') && !on.tail.includes('page="99001"'),'E1: the last section card comes after its last paragraph, at the end');
@@ -549,7 +551,7 @@ async function e2ListsAndExcerpts() {
     const q=await tools.execute('read_page',{handle:p.handle,direction:'next'});
     const quote=(page,ref)=>'قال الكاتب: «'+page.slice(0,-1)+'» [['+ref+']].';
     const run=(env)=>{
-      const c={...context(tools.opened,tools.proofs),env}, d=new Set();
+      const c={...context(tools.opened,tools.proofs),env:{ BRAIND2_E1:'on', ...env }}, d=new Set();
       const parts=[quote(spec.pages[0],p.ref),quote(spec.pages[1],q.ref)].map(raw=>{const k=paragraphs.checkParagraph(raw,c); assert.ok(k.ok,'e2 book fixture: '+k.reason); return paragraphs.renderParagraph(k,c,d);});
       return [...parts,paragraphs.flushSectionSources(c,d)].join('\n\n');
     };
@@ -2886,7 +2888,7 @@ async function f2BookListedAbove() {
   const second = '# \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0646\u064a', third = '# \u0627\u0644\u0642\u0648\u0644 \u0627\u0644\u062b\u0627\u0644\u062b';
   // (a) two sections, one book: the second section's card shows only its new page
   const two = (env) => {
-    const c = { ...context(tools.opened, tools.proofs), env }, d = new Set();
+    const c = { ...context(tools.opened, tools.proofs), env: { BRAIND2_E1: 'on', ...env } }, d = new Set();
     const one = paragraphs.checkParagraph(quote(spec.pages[0], p.ref), c), head = paragraphs.checkSectionHeading(second, [q.ref], c), next = paragraphs.checkParagraph(quote(spec.pages[1], q.ref), c);
     assert.ok(one.ok && head.ok && next.ok, 'f2 fixture: ' + [one.reason, head.reason, next.reason].join(','));
     return { parts: [one, head, next].map(k => paragraphs.renderParagraph(k, c, d)), tail: paragraphs.flushSectionSources(c, d) };
@@ -2900,7 +2902,7 @@ async function f2BookListedAbove() {
     && a.tail.replace(/\s+author="[^"]*"/u, '') === a.tail && aOff.tail.replace(/\s+author="[^"]*"/u, '') === a.tail);
   // (b) the edge: a section with no prose whose heading cites the book's next page -- its card waits for the next list
   const edge = (env) => {
-    const c = { ...context(tools.opened, tools.proofs), env }, d = new Set();
+    const c = { ...context(tools.opened, tools.proofs), env: { BRAIND2_E1: 'on', ...env } }, d = new Set();
     const ks = [paragraphs.checkParagraph(quote(spec.pages[0], p.ref), c), paragraphs.checkSectionHeading(second + ' [[' + q.ref + ']]', [q.ref], c),
       paragraphs.checkSectionHeading(third, [], c), paragraphs.checkParagraph(quote(spec.pages[0], p.ref).replace('[[', ' [[').replace(' [[', '[['), c)];
     assert.ok(ks.every(k => k.ok), 'f2 edge fixture: ' + ks.map(k => k.reason).join(','));
@@ -3206,7 +3208,7 @@ async function f5ListClosesTheAnswer() {
       continueWhenNotCovered: true, reading,
       pregather: { question: Q, runtime: 'STORED_FIQH', gathered: Promise.resolve(gathered), preTakhrij: null, events: [], startedAt: Date.now(),
         key: BW.bw2GatherKey(Q, reading.parts), cancel() {}, cancelGather() {}, cancelTakhrij() {} },
-      env,
+      env: { BRAIND2_E1: 'on', ...env },
       deps: {
         now: Date.now, fetchImpl: noNetwork,
         // the judge keeps every page as on the matter
@@ -3900,7 +3902,7 @@ async function ckBrokenCare() {
   const {PATIENT_REFERRAL_SENTENCE,SUICIDE_COMFORT_SENTENCE} = await load('policy/core.js');
   const {B1_REFERRAL_FALLBACK} = await load('braind-b1.js');
   let faults = 0;
-  const run = await ckBrokenWriter({onEvent:(f,closing)=>{
+  const run = await ckBrokenWriter({extraEnv:{BRAIND2_E1:'on'},onEvent:(f,closing)=>{
     if (closing && !faults && f.type === 'content_block_delta' && f.delta.text.includes('<book')) {
       faults++; throw Error('fixture held source interrupted once');
     }
