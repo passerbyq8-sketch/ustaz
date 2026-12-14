@@ -2909,13 +2909,13 @@ html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.e
   html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-halo,.ez-zad-sky-track-bed,.ez-zad-sky-track-inner,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:none;}
 }
 html[data-ez-zad] .ez-zad-doctor-land {container-type:inline-size;}
-html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate {width:136px;min-height:58px;height:auto;padding:8px 0 3px;}
+html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate {translate:-50% -50%;transform:none;width:136px;min-height:58px;height:auto;padding:8px 0 3px;}
 html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate span {box-sizing:border-box;width:min(178px,52cqw);white-space:normal;text-align:center;}
 html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate small,
 html[data-ez-zad] .ez-zad-doctor-station small {display:block;font-weight:500;line-height:1.35;}
 html[data-ez-zad] .ez-zad-doctor-lamp > span {top:calc(50% + 17px);bottom:auto;box-sizing:border-box;max-inline-size:min(150px,var(--doctor-tag-width));text-align:center;white-space:normal;}
 html[data-ez-zad] .ez-zad-doctor-lamp[data-lit="0"] > span {background:#1c2f53;color:#dce7ff;}
-html[data-ez-zad] .ez-zad-doctor-station {position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:4px 9px;border:0;border-radius:12px;background:#243960;color:#f2ce79;display:grid;justify-items:center;gap:3px;width:max-content;max-inline-size:144px;text-align:center;font:700 12px/1.4 var(--ezw-font);cursor:pointer;}
+html[data-ez-zad] .ez-zad-doctor-station {position:absolute;translate:-50% -50%;min-width:44px;min-height:44px;padding:4px 9px;border:0;border-radius:12px;background:#243960;color:#f2ce79;display:grid;justify-items:center;gap:3px;width:max-content;max-inline-size:144px;text-align:center;font:700 12px/1.4 var(--ezw-font);cursor:pointer;}
 html[data-ez-zad] .ez-zad-doctor-station small {color:#dce7ff;}
 html[data-ez-zad] .ez-zad-doctor-station small:empty {display:none;}
 html[data-ez-zad] .ez-zad-doctor-station[data-lit="1"] .ez-zad-doctor-seal {filter:drop-shadow(0 0 8px #d9ad58);}
