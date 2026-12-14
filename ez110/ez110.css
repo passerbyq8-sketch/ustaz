@@ -2704,11 +2704,13 @@ html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > .ez-hit 
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > div:has(> textarea),
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > .ez-hit > div:first-child {border-color:var(--s1-blue);}
 html[data-ez-worlds][data-ez-zad] .ezc-meta {position:relative;grid-column:1 / -1;display:flex;align-items:center;gap:8px 6px;min-inline-size:0;margin-inline:1px;}
+html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) .ezc-meta {margin-inline:2px;}
 html[data-ez-worlds][data-ez-zad] .ezc-meta > button {height:28px !important;flex:none !important;padding-inline:10px !important;line-height:26px !important;overflow:visible !important;text-overflow:clip !important;}
 html[data-ez-worlds][data-ez-zad] .ezc-meta > .ezc-note,
 html[data-ez-worlds][data-ez-zad] .ezc-meta-probe {padding:0;font-size:12px;line-height:1.5;color:var(--s1-muted);text-align:start;word-break:normal;overflow-wrap:normal;hyphens:none;}
 html[data-ez-worlds][data-ez-zad] .ezc-meta:not([data-fit=single]) > .ezc-note {font-size:11px;}
 html[data-ez-worlds][data-ez-zad] .ezc-meta[data-fit=stacked] {flex-direction:column;align-items:flex-start;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta[data-fit=stacked] > .ezc-note {align-self:stretch;}
 html[data-ez-worlds][data-ez-zad] .ezc-meta-probe {position:absolute;inset:0 auto auto 0;width:0;visibility:hidden;overflow:hidden;pointer-events:none;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend {display:flex;align-items:center;gap:2px;flex:none;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-ring {position:relative;flex:none;display:inline-flex;align-items:center;justify-content:flex-start;min-width:44px;height:44px;padding:0;border:0;background:none;color:var(--s1-blue);font-family:var(--ezw-font);white-space:nowrap;cursor:pointer;visibility:hidden;pointer-events:none;isolation:isolate;}

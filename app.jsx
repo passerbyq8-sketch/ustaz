@@ -540,6 +540,27 @@ function useEzLang() {
 // here and no translated string is ever handed to innerHTML. ---------------------------
 const EZ_I18N = {
   ar: {
+    'dr1.year1.name': "\u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u00b7 \u0627\u0644\u062a\u062d\u0635\u064a\u0644",
+    'dr1.year2.name': "\u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u062b\u0627\u0646\u064a\u0629 \u00b7 \u0627\u0644\u062a\u0623\u0635\u064a\u0644",
+    'dr1.year3.name': "\u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u062b\u0627\u0644\u062b\u0629 \u00b7 \u0627\u0644\u062a\u062e\u0635\u0635",
+    'dr1.year1.line': "\u0645\u062a\u0648\u0646 \u0644\u0644\u0645\u0628\u062a\u062f\u0626\u064a\u0646",
+    'dr1.year2.line': "\u0645\u062a\u0648\u0646 \u0645\u062a\u0648\u0633\u0637\u0629",
+    'dr1.year3.line': "\u0643\u062a\u0628 \u0645\u0639\u0645\u0651\u0642\u0629 \u0641\u064a \u062a\u062e\u0635\u0651\u0635 \u0648\u0627\u062d\u062f",
+    'dr1.exam.title': "\u0627\u062e\u062a\u0628\u0627\u0631 \u0627\u0644\u0633\u0646\u0629",
+    'dr1.exam.sub': "\u0645\u0646 \u0623\u0633\u0626\u0644\u0629 \u0643\u062a\u0628 \u0647\u0630\u0647 \u0627\u0644\u0633\u0646\u0629",
+    'dr1.exam.passed': "\u0627\u062c\u062a\u0632\u062a \u0627\u062e\u062a\u0628\u0627\u0631 \u0627\u0644\u0633\u0646\u0629",
+    'dr1.track.choose': "\u0627\u062e\u062a\u0631 \u062a\u062e\u0635\u0651\u0635\u0643",
+    'dr1.track.choose.sub': "\u062a\u062e\u0635\u0651\u0635 \u0648\u0627\u062d\u062f \u0645\u0646 \u0623\u0631\u0628\u0639\u0629\u060c \u0648\u062a\u0642\u062f\u0631 \u062a\u063a\u064a\u0651\u0631\u0647 \u0645\u062a\u0649 \u0634\u0626\u062a",
+    'dr1.track.change': "\u063a\u064a\u0651\u0631 \u0627\u0644\u062a\u062e\u0635\u0651\u0635",
+    'dr1.track.tafsir': "\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0648\u0639\u0644\u0648\u0645 \u0627\u0644\u0642\u0631\u0622\u0646",
+    'dr1.track.hadith': "\u0627\u0644\u062d\u062f\u064a\u062b \u0648\u0639\u0644\u0648\u0645\u0647",
+    'dr1.track.fiqh': "\u0627\u0644\u0641\u0642\u0647 \u0648\u0623\u0635\u0648\u0644\u0647",
+    'dr1.track.aqeedah': "\u0627\u0644\u0639\u0642\u064a\u062f\u0629",
+    'dr1.sci.adab': "\u0627\u0644\u0622\u062f\u0627\u0628",
+    'dr1.sci.nahw': "\u0627\u0644\u0646\u062d\u0648",
+    'dr1.cert.year.title': "\u0634\u0647\u0627\u062f\u0629 \u0625\u062a\u0645\u0627\u0645 {year}",
+    'dr1.cert.grad.title': "\u0634\u0647\u0627\u062f\u0629 \u0627\u0644\u062a\u062e\u0631\u0651\u062c \u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u0645\u0646\u0647\u062c\u064a",
+    'dr1.cert.grad.line': "\u0623\u062a\u0645\u0651 \u0627\u0644\u0633\u0646\u0648\u0627\u062a \u0627\u0644\u062b\u0644\u0627\u062b \u0648\u062a\u062e\u0635\u0651\u0635 \u0641\u064a {track}",
     'tour.info': "جولة تعريفية بأقسام التطبيق",
     'tour.counter': "{n} من {total}",
     'tour.start': "ابدأ الجولة",
@@ -3017,6 +3038,27 @@ const EZ_I18N = {
     // ZAD ar dictionary end
   },
   en: {
+    'dr1.year1.name': "Year one \u00b7 Tahsil",
+    'dr1.year2.name': "Year two \u00b7 Ta\u2019sil",
+    'dr1.year3.name': "Year three \u00b7 Takhassus",
+    'dr1.year1.line': "Texts for beginners",
+    'dr1.year2.line': "Intermediate texts",
+    'dr1.year3.line': "In-depth books in one specialization",
+    'dr1.exam.title': "Year exam",
+    'dr1.exam.sub': "Questions from this year\u2019s books",
+    'dr1.exam.passed': "You passed the year exam",
+    'dr1.track.choose': "Choose your specialization",
+    'dr1.track.choose.sub': "Pick one of four specializations. You can change it anytime.",
+    'dr1.track.change': "Change specialization",
+    'dr1.track.tafsir': "Tafsir and Quranic sciences",
+    'dr1.track.hadith': "Hadith and its sciences",
+    'dr1.track.fiqh': "Fiqh and its principles",
+    'dr1.track.aqeedah': "Creed",
+    'dr1.sci.adab': "Adab",
+    'dr1.sci.nahw': "Grammar",
+    'dr1.cert.year.title': "Certificate of completion \u00b7 {year}",
+    'dr1.cert.grad.title': "Structured path graduation certificate",
+    'dr1.cert.grad.line': "Completed all three years and specialized in {track}",
     'tour.info': "Tour of the app sections",
     'tour.counter': "{n} of {total}",
     'tour.start': "Start tour",
@@ -23083,11 +23125,6 @@ function ezZadStar(rows, done) {
 }
 
 
-for (const [locale, entries] of Object.entries({
-  ar: {"dr1.year1.name": "\u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u00b7 \u0627\u0644\u062a\u062d\u0635\u064a\u0644","dr1.year2.name": "\u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u062b\u0627\u0646\u064a\u0629 \u00b7 \u0627\u0644\u062a\u0623\u0635\u064a\u0644","dr1.year3.name": "\u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u062b\u0627\u0644\u062b\u0629 \u00b7 \u0627\u0644\u062a\u062e\u0635\u0635","dr1.year1.line": "\u0645\u062a\u0648\u0646 \u0644\u0644\u0645\u0628\u062a\u062f\u0626\u064a\u0646","dr1.year2.line": "\u0645\u062a\u0648\u0646 \u0645\u062a\u0648\u0633\u0637\u0629","dr1.year3.line": "\u0643\u062a\u0628 \u0645\u0639\u0645\u0651\u0642\u0629 \u0641\u064a \u062a\u062e\u0635\u0651\u0635 \u0648\u0627\u062d\u062f","dr1.exam.title": "\u0627\u062e\u062a\u0628\u0627\u0631 \u0627\u0644\u0633\u0646\u0629","dr1.exam.sub": "\u0645\u0646 \u0623\u0633\u0626\u0644\u0629 \u0643\u062a\u0628 \u0647\u0630\u0647 \u0627\u0644\u0633\u0646\u0629","dr1.exam.passed": "\u0627\u062c\u062a\u0632\u062a \u0627\u062e\u062a\u0628\u0627\u0631 \u0627\u0644\u0633\u0646\u0629","dr1.track.choose": "\u0627\u062e\u062a\u0631 \u062a\u062e\u0635\u0651\u0635\u0643","dr1.track.choose.sub": "\u062a\u062e\u0635\u0651\u0635 \u0648\u0627\u062d\u062f \u0645\u0646 \u0623\u0631\u0628\u0639\u0629\u060c \u0648\u062a\u0642\u062f\u0631 \u062a\u063a\u064a\u0651\u0631\u0647 \u0645\u062a\u0649 \u0634\u0626\u062a","dr1.track.change": "\u063a\u064a\u0651\u0631 \u0627\u0644\u062a\u062e\u0635\u0651\u0635","dr1.track.tafsir": "\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0648\u0639\u0644\u0648\u0645 \u0627\u0644\u0642\u0631\u0622\u0646","dr1.track.hadith": "\u0627\u0644\u062d\u062f\u064a\u062b \u0648\u0639\u0644\u0648\u0645\u0647","dr1.track.fiqh": "\u0627\u0644\u0641\u0642\u0647 \u0648\u0623\u0635\u0648\u0644\u0647","dr1.track.aqeedah": "\u0627\u0644\u0639\u0642\u064a\u062f\u0629","dr1.sci.adab": "\u0627\u0644\u0622\u062f\u0627\u0628","dr1.sci.nahw": "\u0627\u0644\u0646\u062d\u0648","dr1.cert.year.title": "\u0634\u0647\u0627\u062f\u0629 \u0625\u062a\u0645\u0627\u0645 {year}","dr1.cert.grad.title": "\u0634\u0647\u0627\u062f\u0629 \u0627\u0644\u062a\u062e\u0631\u0651\u062c \u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u0645\u0646\u0647\u062c\u064a","dr1.cert.grad.line": "\u0623\u062a\u0645\u0651 \u0627\u0644\u0633\u0646\u0648\u0627\u062a \u0627\u0644\u062b\u0644\u0627\u062b \u0648\u062a\u062e\u0635\u0651\u0635 \u0641\u064a {track}"},
-  en: {"dr1.year1.name": "Year one \u00b7 Tahsil","dr1.year2.name": "Year two \u00b7 Ta\u2019sil","dr1.year3.name": "Year three \u00b7 Takhassus","dr1.year1.line": "Texts for beginners","dr1.year2.line": "Intermediate texts","dr1.year3.line": "In-depth books in one specialization","dr1.exam.title": "Year exam","dr1.exam.sub": "Questions from this year\u2019s books","dr1.exam.passed": "You passed the year exam","dr1.track.choose": "Choose your specialization","dr1.track.choose.sub": "Pick one of four specializations. You can change it anytime.","dr1.track.change": "Change specialization","dr1.track.tafsir": "Tafsir and Quranic sciences","dr1.track.hadith": "Hadith and its sciences","dr1.track.fiqh": "Fiqh and its principles","dr1.track.aqeedah": "Creed","dr1.sci.adab": "Adab","dr1.sci.nahw": "Grammar","dr1.cert.year.title": "Certificate of completion \u00b7 {year}","dr1.cert.grad.title": "Structured path graduation certificate","dr1.cert.grad.line": "Completed all three years and specialized in {track}"}
-})) Object.assign(EZ_I18N[locale], entries);
-
 const ezDr1T = (id, vars) => ezT('dr1.' + id, vars);
 const ezZadT = (id, vars) => ezT('zad.' + id, vars);
 const ezZadPrayer = id => id === 'friday' ? ezZadT('friday') : ezT('widget.prayer.' + id);
@@ -24105,6 +24142,7 @@ function EzZadDimaLand({onOpen,night}) {
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
   const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
+  const showWomen = v.modules?.some(module=>module?.id==='women');
   useEffect(()=>{const f=EZ_ZAD_DAY_FOCUS;if(!f || !m)return;EZ_ZAD_DAY_FOCUS='';requestAnimationFrame(()=>document.querySelector('[data-zad-period="'+f+'"]')?.scrollIntoView({block:'start'}));},[!!m]);
   const minute=useEzZadSkyMoment(), now=new Date(minute*60000);
   const z=m?.z, T=ezZadSectionTimes(now), P=ezwPrayerNow(now),settings=()=>{ezZadDeepArm();ezwPrayerStartSet('settings');v.onOpenPrayer();};
@@ -24132,7 +24170,7 @@ function EzZadDay({v}) {
     <EzZadDayArc P={P}/><div className="ez-zad-day-skyband"><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && <EzZadJoined text={ezZadDate(P.today)}/>}</span></button></div>
     {z && P.ok && <EzZadPrayers P={P} T={T}/>}
     {ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima} night={P.arc?.body==='moon'}/>}</header>
-    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id) && (id!=='women' || !ezWomenSectionHidden(v.gender))).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}>{typeof icon==='string'?<EzwIcon n={icon} size={22}/>:icon}<b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id) && (id!=='women' || showWomen)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}>{typeof icon==='string'?<EzwIcon n={icon} size={22}/>:icon}<b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     {m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
       const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
@@ -24501,6 +24539,9 @@ function EzZadMatn({doc,view}) {
     {written && <button type="button" className="ez-path-written" data-zad-step="writtenStep" data-zad-written={item.sharh_book_id} onClick={()=>openBook(item.sharh_book_id)}>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></svg>
       <span dir="auto">{ezT('path.text.written',{title:written.title})}</span></button>}
+    {!written && item.doctorBook && <div className="ez-path-step" data-zad-written-later="">
+      <div className="ez-path-stept"><h2>{ezZadT('writtenStep')}</h2><small>{ezZadT('later')}</small></div>
+    </div>}
   </EzZadPage>;
 }
 // SIMPLE1 D-F (the owner's decision of 12 Dec 2026, the sheikh's order of nine sciences, ref3/path-sciences-order.json):
@@ -24876,7 +24917,7 @@ function EzZadDoctorFork({top, selected, onChoose}) {
   </section>;
 }
 function EzZadSkyStructured({data, ready, view}) {
-  const {mutun:doc}=data, scroll=useRef(null);
+  const {mutun:doc}=data, scroll=useRef(null), forkOffset=useRef(null);
   const loaded=!!doc && ezPathReady(data);
   const record=ezZadRead();
   const track=EZ_ZAD_DOCTOR_TRACKS.includes(record.doctorTrack)?record.doctorTrack:null;
@@ -24901,6 +24942,13 @@ function EzZadSkyStructured({data, ready, view}) {
     delete view.doctorBook;
     if(EZ_ZAD_DOCTOR_BOOKS.some(book=>book.id===key))ezZadPush('matn',{key,doctor:true});
   },[ready,loaded,view]);
+  React.useLayoutEffect(()=>{
+    const road=scroll.current;
+    if(forkOffset.current===null || !road)return;
+    const fork=road.querySelector('[data-zad-doctor-fork]');
+    road.scrollTop+=fork.getBoundingClientRect().top-road.getBoundingClientRect().top-forkOffset.current;
+    forkOffset.current=null;
+  },[track]);
   if(!loaded)return <p className="ez-zad-sky-status" role="status">{ezT('common.loading')}</p>;
   const open=(id,options)=>{
     if(view) view.doctorScroll=scroll.current.scrollTop;
@@ -24909,13 +24957,8 @@ function EzZadSkyStructured({data, ready, view}) {
   const choose=choice=>{
     const road=scroll.current;
     const fork=road.querySelector('[data-zad-doctor-fork]');
-    const offset=fork.getBoundingClientRect().top-road.getBoundingClientRect().top;
+    forkOffset.current=fork.getBoundingClientRect().top-road.getBoundingClientRect().top;
     ezZadWriteProfile(profile=>{profile.doctorTrack=choice;});
-    requestAnimationFrame(()=>{
-      if(!road.isConnected) return;
-      const next=road.querySelector('[data-zad-doctor-fork]');
-      road.scrollTop+=next.getBoundingClientRect().top-road.getBoundingClientRect().top-offset;
-    });
   };
   const passed=year=>record.doctorExams?.[ezZadDoctorExamKey(year,track)]?.passed===true;
   const spacing=132, forkIndex=entries.findIndex(e=>e.type==='fork');
@@ -24959,10 +25002,11 @@ function EzZadSkyStructured({data, ready, view}) {
       const graduation=type==='graduation';
       const label=graduation?ezDr1T('cert.grad.title'):ezDr1T('exam.title');
       const active=graduation?ezZadDoctorAward(year,track,true,record).complete:ezZadDoctorExamPool(data.exams,year,track).length>0;
+      const markerLit=graduation?active:lit;
       return <button type="button" key={key} className="ez-zad-doctor-station" style={style}
-        data-zad-doctor-exam={graduation?undefined:year} data-zad-doctor-graduation={graduation?'':undefined} data-lit={lit?'1':'0'}
+        data-zad-doctor-exam={graduation?undefined:year} data-zad-doctor-graduation={graduation?'':undefined} data-lit={markerLit?'1':'0'}
         onClick={()=>open(graduation?'doctorCertificate':'doctorExam',{year,track,graduation,name:view?.name})}>
-        <EzZadDoctorSeal lit={lit}/><span dir="auto">{label}<small>{active?(lit&&!graduation?ezDr1T('exam.passed'):null):ezZadT('later')}</small></span>
+        <EzZadDoctorSeal lit={markerLit}/><span dir="auto">{label}<small>{active?(lit&&!graduation?ezDr1T('exam.passed'):null):ezZadT('later')}</small></span>
       </button>;
     })}
   </div></div>;
@@ -25164,7 +25208,9 @@ function EzZadDoctorExam({view,exams}) {
   const passedMessage=<><p role="status">{ezDr1T('exam.passed')}</p><button type="button" onClick={certificate}>{award?.title}</button></>;
   if(deck) return <EzZadQuiz deck={deck} title={title} finish={ezZadReturn} exam={'doctor-'+examKey} onScore={score} yearResult={passed?passedMessage:null}/>;
   return <EzZadPage id="doctorExam" title={title} subtitle={ezDr1T('exam.sub')}>
-    {pool.length?<button type="button" onClick={begin}>{ezZadT('begin')}</button>:<p data-zad-doctor-exam-later="">{exams?ezZadT('later'):ezT('common.loading')}</p>}
+    {pool.length?<button type="button" onClick={begin}>{ezZadT('begin')}</button>
+      :EZ_ZAD_FAILED.exams?<button type="button" onClick={()=>ezZadLoad('exams').catch(()=>{})}>{ezT('common.retry')}</button>
+      :<p data-zad-doctor-exam-later="">{exams?ezZadT('later'):ezT('common.loading')}</p>}
     {passed && passedMessage}
   </EzZadPage>;
 }
@@ -27631,6 +27677,7 @@ function EzZadComposerMeta({children, notice}) {
   React.useLayoutEffect(() => {
     const row = rowRef.current;
     const probe = probeRef.current;
+    if (typeof getComputedStyle !== 'function' || !row?.getBoundingClientRect || !probe?.getBoundingClientRect) return;
     const chip = row.querySelector('button');
     const fit = () => {
       if (!row.isConnected) return;
@@ -27656,7 +27703,7 @@ function EzZadComposerMeta({children, notice}) {
     observer?.observe(row);
     observer?.observe(chip);
     if (!observer) window.addEventListener('resize', fit);
-    document.fonts?.ready.then(fit);
+    document.fonts?.ready?.then(fit);
     fit();
     return () => {
       observer?.disconnect();
@@ -32370,8 +32417,9 @@ function App() {
   const caps = deriveCaps(profile?.age);
   const directConvoAllowed = caps.band === 'young' ? !directConvoLocked : true;
   const standingNotice = ezT(standingNoticeKey(caps.band));
-  const ComposerMeta = EZ_WORLDS && EZ_ZAD ? EzZadComposerMeta : React.Fragment;
-  const composerMetaProps = EZ_WORLDS && EZ_ZAD ? {notice: standingNotice} : {};
+  const useZadComposer = EZ_WORLDS && EZ_ZAD;
+  const ComposerMeta = useZadComposer ? EzZadComposerMeta : React.Fragment;
+  const composerMetaProps = useZadComposer ? {notice: standingNotice} : {};
 
   // S112: what the top rail says. It is the REAL title -- the one the store filed for the
   // conversation that is open, read off the list the menu already holds -- and the app's own
@@ -32892,7 +32940,7 @@ function App() {
         </div>
       </div>
 
-      {!(EZ_WORLDS && EZ_ZAD) && <div className="ezc-note">{standingNotice}</div>}
+      {!useZadComposer && <div className="ezc-note">{standingNotice}</div>}
         </div>
       </div>
       {/* ITEM 110: the bottom bar of the lit identity, on the empty thread only (board B2). */}

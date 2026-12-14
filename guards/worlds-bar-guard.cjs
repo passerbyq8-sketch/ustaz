@@ -175,6 +175,7 @@ const ZAD_SEAMS = [
   "screen === 'chat' && composerFocused && document.activeElement",
   // SIMPLE1 ADDENDUM-3 1: the field's placeholder fitted to one line (nothing measured with the switch off)
   'useEzZadFit(inputElRef, EZ_WORLDS && EZ_ZAD',
+  'const useZadComposer =',
 ];
 function zadOutside(src, lit) {
   const start = src.indexOf('// ===== WORLDS START ====='), end = src.indexOf('// ===== WORLDS END =====');

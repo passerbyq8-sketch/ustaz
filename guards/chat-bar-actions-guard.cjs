@@ -175,7 +175,12 @@ ok('B0: attachment dismissal owns the shared back layer',
   ATTACH_SKY3.every(([current]) => ROW.split(current).length === 2)
   && SRC.includes('useEzikBackLayer(EZ_WORLDS && EZ_ZAD && attachMenuOpen, () => setAttachMenuOpen(false));')
   && SRC.includes('if (EZ_WORLDS && EZ_ZAD && ezikHistBack()) return;'));
-const originalRow = ATTACH_SKY3.reduce((source, [current, original]) => source.replace(current, original), ROW);
+// DR1 wraps the existing mode control so it can share a row with the standing notice.
+const modeWrapper = ['          <ComposerMeta {...composerMetaProps}>\n', '          </ComposerMeta>\n'];
+const noticeGuard = '{!useZadComposer && ';
+ok('B0: the depth control keeps a single layout wrapper', modeWrapper.every(line => ROW.split(line).length === 2) && ROW.endsWith(noticeGuard));
+const unwrappedRow = modeWrapper.reduce((source, line) => source.replace(line, ''), ROW).replace(/\{!useZadComposer && $/, '');
+const originalRow = ATTACH_SKY3.reduce((source, [current, original]) => source.replace(current, original), unwrappedRow);
 const rowSha = crypto.createHash('sha256').update(Buffer.from(originalRow, 'utf8')).digest('hex');
 ok('B0: the composer control row matches its seal outside the four attachment handlers',
   rowSha === ROW_DIGEST,
