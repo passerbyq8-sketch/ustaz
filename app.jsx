@@ -27419,6 +27419,51 @@ function EzikIntroTour({ tour, onMove, onClose }) {
 }
 // INTRO TOUR V1 END
 
+function EzZadComposerMeta({children, notice}) {
+  const rowRef = useRef(null);
+  const probeRef = useRef(null);
+  React.useLayoutEffect(() => {
+    const row = rowRef.current;
+    const probe = probeRef.current;
+    const chip = row.querySelector('button');
+    const fit = () => {
+      if (!row.isConnected) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap);
+      const room = Math.max(0, row.getBoundingClientRect().width - chip.getBoundingClientRect().width - gap);
+      probe.style.width = 'max-content';
+      probe.style.fontSize = '12px';
+      let layout = 'single';
+      if (probe.getBoundingClientRect().width > room) {
+        probe.style.fontSize = '11px';
+        layout = 'small';
+        if (probe.getBoundingClientRect().width > room) {
+          probe.style.width = `${room}px`;
+          const twoLines = 2 * parseFloat(getComputedStyle(probe).lineHeight);
+          layout = probe.scrollWidth <= room + 0.5 && probe.getBoundingClientRect().height <= twoLines + 0.5
+            ? 'double' : 'stacked';
+        }
+      }
+      row.dataset.fit = layout;
+      probe.style.width = '0';
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    observer?.observe(row);
+    observer?.observe(chip);
+    if (!observer) window.addEventListener('resize', fit);
+    document.fonts?.ready.then(fit);
+    fit();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [notice]);
+  return <span className="ezc-meta" ref={rowRef} data-fit="stacked">
+    {children}
+    <span className="ezc-note">{notice}</span>
+    <span className="ezc-meta-probe" ref={probeRef} aria-hidden="true">{notice}</span>
+  </span>;
+}
+
 function App() {
   const panel = useEzikPanelSettings();
   // S100: mounted here and not only in Settings, because the 'storage' event fires in the
@@ -32118,6 +32163,9 @@ function App() {
   // allowed (the lock does not apply to them).
   const caps = deriveCaps(profile?.age);
   const directConvoAllowed = caps.band === 'young' ? !directConvoLocked : true;
+  const standingNotice = ezT(standingNoticeKey(caps.band));
+  const ComposerMeta = EZ_WORLDS && EZ_ZAD ? EzZadComposerMeta : React.Fragment;
+  const composerMetaProps = EZ_WORLDS && EZ_ZAD ? {notice: standingNotice} : {};
 
   // S112: what the top rail says. It is the REAL title -- the one the store filed for the
   // conversation that is open, read off the list the menu already holds -- and the app's own
@@ -32549,6 +32597,7 @@ function App() {
               tiers keep their EXISTING 18+ visibility -- a non-adult sees the chip fixed on
               موجز and cannot cycle into them. For an adult the cycle is byte-for-byte the
               one that shipped, except that item 84 lifted the token requirement from it. */}
+          <ComposerMeta {...composerMetaProps}>
           <button
             onClick={() => {
               if (caps.band !== 'adult') return;                  // 18+ visibility on the deep tiers is unchanged
@@ -32599,6 +32648,7 @@ function App() {
           >
             {depthMode === 'brief' ? ezT('chat.depthBrief') : depthMode === 'detailed' ? ezT('chat.depthDetailed') : ezT('chat.depthScholar')}
           </button>
+          </ComposerMeta>
           {caps.upload && (
           <div style={{ position: 'relative', display: 'inline-flex' }}>
             {attachMenuOpen && (
@@ -32636,7 +32686,7 @@ function App() {
         </div>
       </div>
 
-      <div className="ezc-note">{ezT(standingNoticeKey(caps.band))}</div>
+      {!(EZ_WORLDS && EZ_ZAD) && <div className="ezc-note">{standingNotice}</div>}
         </div>
       </div>
       {/* ITEM 110: the bottom bar of the lit identity, on the empty thread only (board B2). */}

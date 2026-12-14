@@ -348,11 +348,13 @@ html[data-ez-worlds][data-ez-zad] .ezc-dock-inner textarea:focus {outline:none;}
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > .ez-hit > div:last-child > div,
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > div:has(> textarea),
 html[data-ez-worlds][data-ez-zad] .ezc-dock-inner:has(textarea:focus) > .ez-hit > div:first-child {border-color:var(--s1-blue);}
-/* B (ADDENDUM-1): the depth chip stays in live's place -- its own line under the field, on the field's far side, in
-   every state of the chat (the worlds sheet's thread rule that hid it gives way: the answer head draws no copy) */
-html[data-ez-worlds][data-ez-zad] .ezc-dock-inner > .ez-hit > div:last-child > button:first-child,
-html[data-ez-worlds][data-ez-zad][data-ezw-head] .ezc-dock-inner > .ez-hit > div:last-child > button:first-child {display:flex;grid-column:1 / -1;justify-self:end;}
-html[data-ez-worlds][data-ez-zad] .ezc-dock-inner .ezc-note {font-size:12px;line-height:1.5;color:var(--s1-faint);text-align:center;padding-top:0;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta {position:relative;grid-column:1 / -1;display:flex;align-items:center;gap:8px 6px;min-inline-size:0;margin-inline:1px;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta > button {height:28px !important;flex:none !important;padding-inline:10px !important;line-height:26px !important;overflow:visible !important;text-overflow:clip !important;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta > .ezc-note,
+html[data-ez-worlds][data-ez-zad] .ezc-meta-probe {padding:0;font-size:12px;line-height:1.5;color:var(--s1-muted);text-align:start;word-break:normal;overflow-wrap:normal;hyphens:none;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta:not([data-fit=single]) > .ezc-note {font-size:11px;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta[data-fit=stacked] {flex-direction:column;align-items:flex-start;}
+html[data-ez-worlds][data-ez-zad] .ezc-meta-probe {position:absolute;inset:0 auto auto 0;width:0;visibility:hidden;overflow:hidden;pointer-events:none;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-topend {display:flex;align-items:center;gap:2px;flex:none;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-ring {position:relative;flex:none;display:inline-flex;align-items:center;justify-content:flex-start;min-width:44px;height:44px;padding:0;border:0;background:none;color:var(--s1-blue);font-family:var(--ezw-font);white-space:nowrap;cursor:pointer;visibility:hidden;pointer-events:none;isolation:isolate;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-ring.is-on {visibility:visible;pointer-events:auto;}
