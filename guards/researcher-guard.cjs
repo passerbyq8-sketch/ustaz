@@ -3258,8 +3258,8 @@ async function f5ListClosesTheAnswer() {
   assert.ok(sOn.sent.endsWith(maliki + '\n' + sList + '\n\n' + OFFER) && sOn.sent.length === sOff.sent.length, 'F5 (scholar): the line, the list, then the offer -- R2C\'s offer alone stands under the list');
   // 4. rule A2's school passage (the Maliki book kept, the writer leaving it): before the cure the list, the passage under its lead,
   // then the Hanbali line; with the cure the line, the list, then the passage -- its lead over its own card alone
-  const pOn = await run({}, 'brief', rowsB);
-  const pOff = await run({ BRAIND2_F5: 'off' }, 'brief', rowsB);
+  const pOn = await run({ BRAIND_A2: 'on' }, 'brief', rowsB);
+  const pOff = await run({ BRAIND_A2: 'on', BRAIND2_F5: 'off' }, 'brief', rowsB);
   const lead = B1.schoolPassageLead(label('maliki'));
   const pCards = cardsOf(pOff.sent);
   assert.ok(pCards.length === 3 && pOff.sent.endsWith(pCards[0] + '\n' + pCards[1] + '\n\n' + lead + '\n' + pCards[2] + '\n\n' + hanbali), 'F5 off (passage): the list, the passage under its lead, then the line, as before');

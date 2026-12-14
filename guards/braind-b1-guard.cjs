@@ -142,6 +142,8 @@ RULES.A1 = async ({ B1, BW, UNITS, LOOP, CL }) => {
 };
 
 // ---- A2: a held unit whose bound row exists leaves its passage, not a hole ---------------------------------------------------
+const driveWithPassage = (turn) => driveTurn({ ...turn, env: { BRAIND_A2: 'on', ...turn.env } });
+
 RULES.A2 = async ({ B1, BW, UNITS }) => {
   const enc = encRow('ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط.');
   const hanafi = ownRow('hanafi', 'ولا يجوز المسح على العمامة والقلنسوة لأنه لا حرج في نزعهما.');
@@ -154,41 +156,41 @@ RULES.A2 = async ({ B1, BW, UNITS }) => {
   const off = { BRAIND_A2: 'off' };
 
   // 1. the held unit's bound passage, in the answer, once
-  const on = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others });
-  const was = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others, env: off });
+  const on = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others });
+  const was = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others, env: off });
   ok('A2 turn: a unit drafted on a pinned row is held -> the row\'s own passage is shown as its card, under the book and its author',
     on.net.fetch === 0 && on.held.length === 1 && on.held[0].statusReason === 'heldUnsupportedGroup' && hanafiCard(on.text).length === 1
     && hanafiCard(on.text)[0].includes('matn="' + Buffer.from(hanafi.text, 'utf8').toString('base64') + '"') && hanafiCard(on.text)[0].includes('author="'), on.text);
   ok('A2 turn: ...the held sentence itself stays held (no check is loosened) and code writes no line of its own there',
     !on.text.includes('ذهب الحنفية إلى أنه لا يجوز') && !on.text.includes(leadLine) && on.released.length === was.released.length && on.held.length === was.held.length);
   ok('A2 turn: ...with BRAIND_A2=off nothing of the row is shown, as before the batch', hanafiCard(was.text).length === 0 && books(was.text).length === 0, was.text);
-  const twice = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others + '\n\nوذهب الحنفية والمالكية إلى المنع مطلقا [[2]].' });
+  const twice = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit + '\n\n' + others + '\n\nوذهب الحنفية والمالكية إلى المنع مطلقا [[2]].' });
   ok('A2 turn: two held units on one row leave its passage once', twice.held.length === 2 && hanafiCard(twice.text).length === 1, JSON.stringify(twice.held.map((u) => u.statusReason)) + twice.text);
-  const unbound = await driveTurn({ question: Q_TURBAN, rows: [enc], writer: others + '\n\nوذهب الحنفية إلى أنه لا يجوز المسح على العمامة.' });
+  const unbound = await driveWithPassage({ question: Q_TURBAN, rows: [enc], writer: others + '\n\nوذهب الحنفية إلى أنه لا يجوز المسح على العمامة.' });
   ok('A2 turn: a held unit with no bound row leaves nothing', unbound.held.length === 1 && books(unbound.text).length === 0, JSON.stringify(unbound.held.map((u) => u.statusReason)) + unbound.text);
 
   // 2. the school whose "no text was found" line rule A1 withholds
-  const ledger = await driveTurn({ question: Q_TURBAN, rows, writer: others });
-  const ledgerWas = await driveTurn({ question: Q_TURBAN, rows, writer: others, env: off });
-  const ledgerA1Off = await driveTurn({ question: Q_TURBAN, rows, writer: others, env: { BRAIND_A1: 'off' } });
+  const ledger = await driveWithPassage({ question: Q_TURBAN, rows, writer: others });
+  const ledgerWas = await driveWithPassage({ question: Q_TURBAN, rows, writer: others, env: off });
+  const ledgerA1Off = await driveWithPassage({ question: Q_TURBAN, rows, writer: others, env: { BRAIND_A1: 'off' } });
   ok('A2 turn: the school\'s own book is pinned and nothing was written of it -> one plain line naming the owner, and the passage under it',
     ledger.text.includes(leadLine + '\n' + hanafiCard(ledger.text)[0]) && hanafiCard(ledger.text).length === 1, ledger.text);
   ok('A2 turn: ...off, rule A1 alone leaves silence there (no line, no passage)', !ledgerWas.text.includes(leadLine) && books(ledgerWas.text).length === 0);
   ok('A2 turn: ...and with rule A1 off the ledger\'s own line stands and no passage is added', ledgerA1Off.text.includes('لم أقفْ في هذا البحثِ على نصٍّ لمذهبِ الحنفية') && !ledgerA1Off.text.includes(leadLine));
-  const sibling = await driveTurn({ question: Q_WITR, rows: [encRow('ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر، وذهب الحنفية إلى أنه لا يجوز إلا من عذر.', 'ENC-B1-2'),
+  const sibling = await driveWithPassage({ question: Q_WITR, rows: [encRow('ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر، وذهب الحنفية إلى أنه لا يجوز إلا من عذر.', 'ENC-B1-2'),
     ownRow('shafii', 'ويجوز الوتر على الراحلة في السفر لأنه نفل كغيره من النوافل.', 3)],
     writer: 'ذهب المالكية والحنابلة إلى جواز الوتر على الراحلة في السفر [[1]].\n\nوذهب الحنفية إلى أنه لا يجوز إلا من عذر [[1]].' });
   ok('A2 turn: the same on an unseen sibling (another matter, another school)', sibling.text.includes(B1.schoolPassageLead(LABEL.shafii)) && books(sibling.text).some((tag) => tag.includes('book="' + BOOK.shafii + '"')), sibling.text);
   ok('A2 the lead is one fixed line with the owner\'s label in it and nothing else', B1.B1_SCHOOL_PASSAGE_LEAD === 'من كتب <label>:' && leadLine === 'من كتب الحنفية:');
 
   // 3. nothing substantive was released
-  const only = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit });
-  const onlyWas = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit, env: off });
+  const only = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit });
+  const onlyWas = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit, env: off });
   ok('A2 turn: every unit was held but one was drafted on a pinned row, and the turn cannot hand over -> the passage is the answer, not "I did not find"',
     only.released.length === 0 && hanafiCard(only.text).length === 1 && !only.text.includes(BW.BW2_NOT_COVERED) && only.continued === false, only.text);
   ok('A2 turn: ...off, the fixed sentence as before the batch', onlyWas.text.includes(BW.BW2_NOT_COVERED) && books(onlyWas.text).length === 0, onlyWas.text);
-  const handed = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit, handOver: true });
-  const handedWas = await driveTurn({ question: Q_TURBAN, rows, writer: heldUnit, handOver: true, env: off });
+  const handed = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit, handOver: true });
+  const handedWas = await driveWithPassage({ question: Q_TURBAN, rows, writer: heldUnit, handOver: true, env: off });
   ok('A2 turn: a turn that can still hand over to the older route does, with nothing sent, exactly as before',
     handed.continued === true && handed.text === '' && handedWas.continued === true && handedWas.text === '');
   const src = read('lib/bw2-units.js');
@@ -210,28 +212,28 @@ RULES.A3 = async () => {
   const status = (t) => t.units.map((u) => u.status + ':' + (u.statusReason || '')).join(' | ');
   const cardAt = (t) => t.text.indexOf('book="' + BOOK.hanafi + '"');
 
-  const on = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'on' } });
-  const was = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
+  const on = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'on' } });
+  const was = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
   ok('A3 turn: the parent is held but its passage is shown, and the unit after it cites a pinned row of its own -> it is judged by its own checks and released',
     on.net.fetch === 0 && status(on) === 'released: | held:heldUnsupportedGroup | released:' && on.text.includes(childWords), status(on) + ' ' + on.text);
   // ORDER CURE R6 (CC6), cure E1 (option A, 8 December): the passage a held unit leaves without a label of its own goes to the list of
   // cards under the whole answer; before E1 it stood in the held unit's place. The old place is pinned with BRAIND2_E1=off.
   ok('A3 turn: ...the parent\'s passage is shown, in the list of cards under the answer (CC6 E1)', cardAt(on) > on.text.indexOf(childWords) && on.text.indexOf(childWords) > 0, on.text);
-  const onBeforeE1 = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'off' } });
+  const onBeforeE1 = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'off' } });
   ok('A3 turn: ...with BRAIND2_E1=off the parent\'s passage stands before it, in its place', cardAt(onBeforeE1) > 0 && cardAt(onBeforeE1) < onBeforeE1.text.indexOf(childWords), onBeforeE1.text);
   ok('A3 turn: ...with BRAIND_A3=off it is held through its parent, as before the batch',
     status(was) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld' && !was.text.includes(childWords), status(was));
-  const ownCheck = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعللوا ذلك بأنه لا حرج في نزع العمامة والقلنسوة [[2]].' });
+  const ownCheck = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعللوا ذلك بأنه لا حرج في نزع العمامة والقلنسوة [[2]].' });
   ok('A3 turn: judged on its own is not released on trust -- a unit whose speaker is not on the page is held by that check',
     status(ownCheck) === 'released: | held:heldUnsupportedGroup | held:heldDependentOpening', status(ownCheck));
   const bare = 'وذهب الحنفية إلى أنه لا يجوز المسح على العمامة.';
-  const unshown = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + bare + ' ' + child });
+  const unshown = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + bare + ' ' + child });
   ok('A3 turn: a parent that left nothing (no bound row) keeps the old rule whole: what leans on it is held with it',
     status(unshown) === 'released: | held:heldUncitedAttribution | held:heldDependentOnHeld' && !unshown.text.includes(childWords), status(unshown));
-  const noPassage = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A2: 'off' } });
+  const noPassage = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A2: 'off' } });
   ok('A3 turn: with rule A2 off the parent\'s passage is not shown, so the unit is held with it',
     status(noPassage) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld', status(noPassage));
-  const noRow = await driveTurn({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعلى هذا فلا حرج في نزع العمامة عند الوضوء.' });
+  const noRow = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعلى هذا فلا حرج في نزع العمامة عند الوضوء.' });
   ok('A3 turn: a unit with no row of its own is held as before', noRow.units[2].status === 'held', status(noRow));
   const src = read('lib/bw2-units.js');
   ok('A3 the owner\'s rule of 8 November is the check above and is not touched (evidence of a view not shown is held with it)',
@@ -822,14 +824,21 @@ RULES.D3 = async ({ B1, BW }) => {
   console.log('-- 0. the switches');
   ok('every rule of the batch has a guard block here', B1.B1_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B1.B1_RULES.includes(name)),
     JSON.stringify({ rules: B1.B1_RULES, blocks: Object.keys(RULES) }));
+  const optIn = ['A2'];
   for (const name of B1.B1_RULES) {
+    if (optIn.includes(name)) {
+      const key = 'BRAIND_' + name;
+      ok(name + ' requires literal on', B1.b1RuleOn(name, { [key]: 'on' }) &&
+        [{}, ...['off', 'invalid', 'ON', ' on '].map(value => ({ [key]: value }))].every(env => !B1.b1RuleOn(name, env)));
+      continue;
+    }
     ok(name + ' is on by default, and off only by its own server setting BRAIND_' + name + '=off',
       B1.b1RuleOn(name, {}) === true && B1.b1RuleOn(name, { ['BRAIND_' + name]: 'off' }) === false && B1.b1RuleOn(name, { ['BRAIND_' + name]: ' OFF ' }) === false
       && B1.b1RuleOn(name, { ['BRAIND_' + name]: 'on' }) === true && B1.b1RuleOn(name, { BRAIND_OTHER: 'off' }) === true);
   }
   ok('a name that is not a rule of the batch is never on', B1.b1RuleOn('ZZ', {}) === false);
   ok('b1Switches gives every rule its state', JSON.stringify(Object.keys(B1.b1Switches({}))) === JSON.stringify([...B1.B1_RULES])
-    && Object.values(B1.b1Switches({})).every((v) => v === true));
+    && Object.entries(B1.b1Switches({})).every(([name, on]) => on === !optIn.includes(name)));
   for (const name of B1.B1_RULES) {
     console.log('-- rule ' + name);
     await RULES[name](mods);

@@ -1602,7 +1602,7 @@ RULES.P2D = async ({ B2, BW, RP }) => {
       else { const row = later ? later({ query, school, ids }) : null; if (row) ctx.table.add(row); }
       return { text: '', added: [], calls: 1 };
     };
-    const run = await driveTurn({ question: Q, rows, writer: WRITER, env: { BRAIND2_P2B: 'off', ...env }, mode, reading: READING, libOn, deps: { runTool },
+    const run = await driveTurn({ question: Q, rows, writer: WRITER, env: { BRAIND_A2: 'on', BRAIND2_P2B: 'off', ...env }, mode, reading: READING, libOn, deps: { runTool },
       ask: async (call) => {
         const system = String((call && call.system) || '');
         if (system === BW.BW2_WORDING_SYSTEM) { model.wording.push(String(call.user || '')); return typeof wording === 'function' ? wording(call) : JSON.stringify({ w: wording || {} }); }
@@ -2182,8 +2182,8 @@ async function cureE5({ BW, UNITS, TK, LAD }) {
   ok('a name that is not a rule of the batch is never on', B2.b2RuleOn('ZZ', {}) === false);
   ok('b2Switches gives every rule its state', JSON.stringify(Object.keys(B2.b2Switches({}))) === JSON.stringify([...B2.B2_RULES])
     && Object.entries(B2.b2Switches({})).every(([name, value]) => value === (name !== 'P0A')));
-  ok('batch 1 keeps its own rules and settings (nothing of BRAIND_<RULE> is renamed)', B1.B1_RULES.every((name) => B1.b1RuleOn(name, {}) === true && B1.b1RuleOn(name, { ['BRAIND_' + name]: 'off' }) === false
-    && B1.b1RuleOn(name, { ['BRAIND2_' + name]: 'off' }) === true));
+  ok('batch 1 keeps its own rules and settings (nothing of BRAIND_<RULE> is renamed)', B1.B1_RULES.every((name) => B1.b1RuleOn(name, { ['BRAIND_' + name]: 'on' }) && !B1.b1RuleOn(name, { ['BRAIND_' + name]: 'off' })
+    && B1.b1RuleOn(name, { ['BRAIND2_' + name]: 'off' }) === B1.b1RuleOn(name, {})));
   for (const name of B2.B2_RULES) {
     console.log('-- rule ' + name);
     await RULES[name](mods);

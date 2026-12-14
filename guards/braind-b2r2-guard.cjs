@@ -575,6 +575,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
 // NOT MENDED, AND SAID: «the first view» whose second is held and leaves nothing stays as it left -- nothing that has left is
 // taken back (lib/finalized-sse-writer.js) -- and the fixture of that shape proves the sentence is not withdrawn.
 RULES.R2G = async ({ B2, FX }) => {
+  const drivePassages = (fixture, env) => drive(fixture, { BRAIND_A2: 'on', ...env });
   const OFF = { BRAIND2_R2G: 'off' };
   const fx = (id) => FX.R2G_FIXTURES.find((f) => f.id === id);
   const cardsIn = (text) => [...String(text || '').matchAll(/<book\b[^>]*\bref="([^"]*)"[^>]*>([^<]*)<\/book>/gu)].map((m) => ({ ref: m[1], title: m[2], at: m.index, end: m.index + m[0].length }));
@@ -583,7 +584,7 @@ RULES.R2G = async ({ B2, FX }) => {
   // ORDER CURE R6 (CC6), cure E1 (option A, 8 December): the seams were measured, and are mended, where every card stood under its
   // unit. The block proves the rule both ways on that place (BRAIND2_E1=off); section 6 reads the same fixtures with E1 on.
   const E1OFF = { BRAIND2_E1: 'off' };
-  const both = async (id) => { const f = fx(id); return { f, on: await drive(f, { ...E1OFF }), off: await drive(f, { ...OFF, ...E1OFF }) }; };
+  const both = async (id) => { const f = fx(id); return { f, on: await drivePassages(f, { ...E1OFF }), off: await drivePassages(f, { ...OFF, ...E1OFF }) }; };
 
   // 1. the readers of shape
   {
@@ -691,7 +692,7 @@ RULES.R2G = async ({ B2, FX }) => {
     let sameCalls = true; let sameOpening = true; let fetches = 0; let counted = 0; let uncounted = 0; let lost = [];
     for (const f of FX.R2G_FIXTURES) {
       // (driven with the later rule R2F off: it asks for a held sentence again, and this rule changes which sentences are held; its calls are counted by its own block)
-      const on = await drive(f, { BRAIND2_R2F: 'off', ...E1OFF }); const off = await drive(f, { ...OFF, BRAIND2_R2F: 'off', ...E1OFF });
+      const on = await drivePassages(f, { BRAIND2_R2F: 'off', ...E1OFF }); const off = await drivePassages(f, { ...OFF, BRAIND2_R2F: 'off', ...E1OFF });
       if (JSON.stringify(on.calls.map(callText)) !== JSON.stringify(off.calls.map(callText)) || on.body !== off.body || on.run.writerCalls !== off.run.writerCalls) sameCalls = false;
       const first = (r) => prose(r.run.text).split('\n').find((line) => line.trim()) || '';
       if (f.seam !== 'their-at-the-head' && first(on) !== first(off)) sameOpening = false;
@@ -715,7 +716,7 @@ RULES.R2G = async ({ B2, FX }) => {
     const markOf = (rows) => ' — ' + String((rows.find((row) => row.kind === 'lib_book') || {}).bookTitle || '');
     {
       const f = fx('cards-in-a-row');
-      const r = await drive(f, { BRAIND2_E1: 'on' });
+      const r = await drivePassages(f, { BRAIND2_E1: 'on' });
       const c = cardsIn(r.run.text);
       const last = lists(r.run.text).pop() || { at: -1, n: 0 };
       ok('E1: two passages of one book whose pages overlap are ONE card with the wider span, counted once, in the list after the last unit',
@@ -723,7 +724,7 @@ RULES.R2G = async ({ B2, FX }) => {
     }
     {
       const f = fx('a-mark-in-an-exchange');
-      const r = await drive(f, { BRAIND2_E1: 'on' });
+      const r = await drivePassages(f, { BRAIND2_E1: 'on' });
       const name = markOf(r.rows);
       const last = lists(r.run.text).pop() || { at: -1, n: 0 };
       ok('E1: the source\'s name is never set between a reported question and its question mark; it is written once, and the card follows the last unit',
@@ -732,7 +733,7 @@ RULES.R2G = async ({ B2, FX }) => {
     }
     {
       const f = fx('a-view-with-no-heading');
-      const r = await drive(f, { BRAIND2_E1: 'on' });
+      const r = await drivePassages(f, { BRAIND2_E1: 'on' });
       const all = lists(r.run.text);
       const last = all[all.length - 1] || { at: -1, n: 0 };
       const firstCard = r.run.text.indexOf('<book');
@@ -764,7 +765,7 @@ RULES.R2F = async ({ B2, BW, FX }) => {
     const hit = (list || []).find((x) => String(call.user || '').includes(x.has));
     return JSON.stringify({ s: hit ? hit.s : '' });
   };
-  const run = (f, list, env = {}, how = '') => drive(f, env, { ask: standIn(list, how) });
+  const run = (f, list, env = {}, how = '') => drive(f, { BRAIND_A2: 'on', ...env }, { ask: standIn(list, how) });
   const asked = (r) => r.calls.filter(isRewrite);
 
   // 1. the bounds and the readers
