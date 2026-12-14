@@ -15,7 +15,7 @@ async function run() {
   const claim = 'ذكر الفقيه أهمية المعروف، واستدل بقوله عليه السلام: «' + words + '»';
   const row = (text) => ({ kind: 'encyclopedia', title: 'بيان المعروف', publisher: 'المفتي', text });
   const drive = (writer, source, env = {}, takhrij = undefined) => driveTurn({
-    question: 'ما منزلة المعروف؟', mode: 'detailed', rows: [row(source)], writer: writer + ' [[1]].', env, takhrij,
+    question: 'ما منزلة المعروف؟', mode: 'detailed', rows: [row(source)], writer: writer + ' [[1]].', env: { BRAIND2_P0A: 'on', ...env }, takhrij,
   });
   let passed = 0;
   const checked = async (name, test) => { await test(); passed += 1; console.log('PASS ' + name); };

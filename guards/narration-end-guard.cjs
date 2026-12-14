@@ -67,13 +67,13 @@ async function main() {
   assert.ok(afterStored.text.startsWith(storedBlock+'\n\n'),'stored quote and expansion stay byte-identical');
   assert.ok(afterStored.text.slice(storedBlock.length).indexOf('(')>afterStored.text.slice(storedBlock.length).indexOf(rest),'writer prose resumes after stored expansion');
   const cited = 'يذكر المؤلف فضل الحرص على ما ينفع. '+prefix+'«'+full+'» رواه مسلم، وهذا ما ذكره المؤلف.';
-  const side = await driveTurn({question:'ما أثر حسن الخلق في حفظ اللسان؟',env:{TAKHRIJ_V1:'on'},rows:[{kind:'fatwa',title:'أثر حفظ اللسان',url:'https://offline.invalid/matn',publisher:'ابن باز',scholarId:'binbaz',text:cited}],
+  const side = await driveTurn({question:'ما أثر حسن الخلق في حفظ اللسان؟',env:{TAKHRIJ_V1:'on',BRAIND2_P0A:'on'},rows:[{kind:'fatwa',title:'أثر حفظ اللسان',url:'https://offline.invalid/matn',publisher:'ابن باز',scholarId:'binbaz',text:cited}],
     writer:'يذكر المؤلف فضل الحرص على ما ينفع [[1]]. '+sentence+' [[1]].',takhrij:async text=>({text,entries:[],problems:[]})});
   const j3Credit = side.text.indexOf('أخرجه مسلم، نقله ابن باز');
   const continuation = side.text.indexOf(rest);
   assert.ok(continuation>=0 && !side.text.includes(B2_ROW_COLLECTOR_LEAD) && j3Credit>=continuation+rest.length && side.net.fetch===0,
     'cited-row completion (J3 on) '+JSON.stringify({j3Credit,continuation,held:side.held.map(u=>u.statusReason)}));
-  const sideOff = await driveTurn({question:'ما أثر حسن الخلق في حفظ اللسان؟',env:{TAKHRIJ_V1:'on',BRAIND2_J3:'off'},rows:[{kind:'fatwa',title:'أثر حفظ اللسان',url:'https://offline.invalid/matn',publisher:'ابن باز',scholarId:'binbaz',text:cited}],
+  const sideOff = await driveTurn({question:'ما أثر حسن الخلق في حفظ اللسان؟',env:{TAKHRIJ_V1:'on',BRAIND2_P0A:'on',BRAIND2_J3:'off'},rows:[{kind:'fatwa',title:'أثر حفظ اللسان',url:'https://offline.invalid/matn',publisher:'ابن باز',scholarId:'binbaz',text:cited}],
     writer:'يذكر المؤلف فضل الحرص على ما ينفع [[1]]. '+sentence+' [[1]].',takhrij:async text=>({text,entries:[],problems:[]})});
   const rowCredit = sideOff.text.indexOf('('+B2_ROW_COLLECTOR_LEAD);
   const continuationOff = sideOff.text.indexOf(rest);

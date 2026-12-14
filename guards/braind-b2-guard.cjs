@@ -65,21 +65,24 @@ RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
     const run = await driveTurn({ question, rows, writer, env: pinnedEnv, takhrij: (text) => TK.applyTakhrij(text, { env: { TAKHRIJ_V1: 'on', ...pinnedEnv }, lookup: lib(kind) }) });
     return { text: oneLine(run.text), units: run.units, lookups };
   };
+  const ON = { BRAIND2_P0A: 'on' };
   const OFF = { BRAIND2_P0A: 'off' };
   const LEAD = B2.B2_ROW_COLLECTOR_LEAD;
   const has = (text, piece) => TK.foldArabic(text).includes(TK.foldArabic(piece));
   ok('the ladder still has the two stand-in books (a Sunan collector, a grader)', !!SUNAN && !!GRADER, JSON.stringify({ sunan: !!SUNAN, grader: !!GRADER }));
 
   // 1. no row and no library names a collector: the sentence is held
-  const bareOn = await drive([fatwa(ROW_PLAIN, 1)], WRITER, 'silent');
+  const bareOn = await drive([fatwa(ROW_PLAIN, 1)], WRITER, 'silent', ON);
+  const bareUnset = await drive([fatwa(ROW_PLAIN, 1)], WRITER, 'silent');
   const bareOff = await drive([fatwa(ROW_PLAIN, 1)], WRITER, 'silent', OFF);
   ok('a narration no row and no library credits is not released (the sentence is held, reason unsupported_matn)',
     !has(bareOn.text, M) && bareOn.units.some((u) => u.status === 'held' && /UnsupportedMatn/i.test(String(u.statusReason || ''))) && !bareOn.text.includes(LEAD), bareOn.text);
+  ok('unset P0A releases the same reader text as off', bareUnset.text === bareOff.text);
   ok('BRAIND2_P0A=off: the same narration goes out bare, as at the end of batch 1', has(bareOff.text, M) && !UNITS.unitNamesCollector(bareOff.text), bareOff.text);
   ok('the first sentence, which carries no narration, is released both ways', has(bareOn.text, 'من أجل القربات') && has(bareOff.text, 'من أجل القربات'));
 
   // 2. the cited row itself names the collector: said as that row's word
-  const rowOn = await drive([fatwa(ROW_CREDIT, 2)], WRITER, 'silent');
+  const rowOn = await drive([fatwa(ROW_CREDIT, 2)], WRITER, 'silent', ON);
   const rowOff = await drive([fatwa(ROW_CREDIT, 2)], WRITER, 'silent', OFF);
   ok('the collector the cited row names is written after the narration as the row\'s word', rowOn.text.includes('«' + M + '» (' + LEAD + 'مسلم)'), rowOn.text);
   ok('BRAIND2_P0A=off: the row\'s word is not written and the narration goes out bare', has(rowOff.text, M) && !rowOff.text.includes(LEAD), rowOff.text);
@@ -87,13 +90,13 @@ RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
     JSON.stringify({ rowOn: rowOn.lookups, rowOff: rowOff.lookups, bareOn: bareOn.lookups, bareOff: bareOff.lookups }));
 
   // 3. the library confirmed a collector: its own parentheses stand, and the row's word is not added
-  const libOn = await drive([fatwa(ROW_CREDIT, 3)], WRITER, 'collector');
+  const libOn = await drive([fatwa(ROW_CREDIT, 3)], WRITER, 'collector', ON);
   const libOff = await drive([fatwa(ROW_CREDIT, 3)], WRITER, 'collector', OFF);
   ok('a narration the library credits keeps the library\'s parentheses and takes no row word', has(libOn.text, M) && has(libOn.text, SUNAN.display) && !libOn.text.includes(LEAD), libOn.text);
   ok('the rule changes nothing of an answer the library credits (on = off)', libOn.text === libOff.text, libOn.text + ' | ' + libOff.text);
 
   // 4. only a grader's book carries it and states no ruling (batch 1 rule B2 writes no parentheses): held, not released bare
-  const graderOn = await drive([fatwa(ROW_PLAIN, 4)], WRITER, 'grader-only');
+  const graderOn = await drive([fatwa(ROW_PLAIN, 4)], WRITER, 'grader-only', ON);
   const graderOff = await drive([fatwa(ROW_PLAIN, 4)], WRITER, 'grader-only', OFF);
   ok('a narration only a grader\'s book carries, with no collector named, is not released bare', !has(graderOn.text, M) || UNITS.unitNamesCollector(graderOn.text), graderOn.text);
   ok('BRAIND2_P0A=off: batch 1 behaviour for the grader-only narration is unchanged', has(graderOff.text, M), graderOff.text);
@@ -102,14 +105,14 @@ RULES.P0A = async ({ B2, UNITS, TK, LAD }) => {
   const ASKED_Q = 'ما صحة حديث «' + M + '»؟';
   const ASKED_ROW = fatwa('سئل عن حديث «' + M + '» فأجاب: هذا حديث صحيح، وهو أصل في التعاون على الخير.', 5);
   const ASKED_WRITER = 'حديث «' + M + '» قال عنه المفتي: هذا حديث صحيح، وهو أصل في التعاون على الخير [[1]].';
-  const askedOn = await drive([ASKED_ROW], ASKED_WRITER, 'silent', {}, ASKED_Q);
+  const askedOn = await drive([ASKED_ROW], ASKED_WRITER, 'silent', ON, ASKED_Q);
   const askedOff = await drive([ASKED_ROW], ASKED_WRITER, 'silent', OFF, ASKED_Q);
   ok('the narration the question asks about is not touched (on = off)', askedOn.text === askedOff.text && !askedOn.text.includes(LEAD), askedOn.text + ' | ' + askedOff.text);
 
   // 6. two narrations in one sentence, each credited by the row: each takes its own words, in its own place
   const TWO_ROW = fatwa('تفريج الكرب من أجل القربات، قال النبي صلى الله عليه وسلم: «' + M + '» رواه مسلم، وقال: «' + M2 + '» رواه مسلم.', 6);
   const TWO_WRITER = 'تفريج الكرب من أجل القربات [[1]]. قال النبي صلى الله عليه وسلم: «' + M + '»، وقال: «' + M2 + '» [[1]].';
-  const twoOn = await drive([TWO_ROW], TWO_WRITER, 'silent');
+  const twoOn = await drive([TWO_ROW], TWO_WRITER, 'silent', ON);
   ok('two narrations of one sentence each take the row\'s word after their own quotation',
     twoOn.text.includes('«' + M + '» (' + LEAD + 'مسلم)') && twoOn.text.includes('«' + M2 + '» (' + LEAD + 'مسلم)') && count(twoOn.text, LEAD) === 2, twoOn.text);
 
@@ -2165,6 +2168,11 @@ async function cureE5({ BW, UNITS, TK, LAD }) {
   ok('every rule of the batch has a guard block here', B2.B2_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B2.B2_RULES.includes(name)),
     JSON.stringify({ rules: B2.B2_RULES, blocks: Object.keys(RULES) }));
   for (const name of B2.B2_RULES) {
+    if (name === 'P0A') {
+      ok('P0A enables only on the literal on value', B2.b2RuleOn(name, { BRAIND2_P0A: 'on' })
+        && !B2.b2RuleOn(name, {}) && ['off', 'invalid', 'ON', ' on '].every(value => !B2.b2RuleOn(name, { BRAIND2_P0A: value })));
+      continue;
+    }
     ok(name + ' is on by default, and off only by its own server setting BRAIND2_' + name + '=off',
       B2.b2RuleOn(name, {}) === true && B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'off' }) === false && B2.b2RuleOn(name, { ['BRAIND2_' + name]: ' OFF ' }) === false
       && B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'on' }) === true && B2.b2RuleOn(name, { BRAIND2_OTHER: 'off' }) === true
@@ -2173,7 +2181,7 @@ async function cureE5({ BW, UNITS, TK, LAD }) {
   }
   ok('a name that is not a rule of the batch is never on', B2.b2RuleOn('ZZ', {}) === false);
   ok('b2Switches gives every rule its state', JSON.stringify(Object.keys(B2.b2Switches({}))) === JSON.stringify([...B2.B2_RULES])
-    && Object.values(B2.b2Switches({})).every((v) => v === true));
+    && Object.entries(B2.b2Switches({})).every(([name, value]) => value === (name !== 'P0A')));
   ok('batch 1 keeps its own rules and settings (nothing of BRAIND_<RULE> is renamed)', B1.B1_RULES.every((name) => B1.b1RuleOn(name, {}) === true && B1.b1RuleOn(name, { ['BRAIND_' + name]: 'off' }) === false
     && B1.b1RuleOn(name, { ['BRAIND2_' + name]: 'off' }) === true));
   for (const name of B2.B2_RULES) {
