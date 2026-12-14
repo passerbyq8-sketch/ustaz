@@ -14,21 +14,22 @@ async function run() {
   const other = 'الأمانة تحفظ حقوق الرفيق';
   const claim = 'ذكر الفقيه أهمية المعروف، واستدل بقوله عليه السلام: «' + words + '»';
   const row = (text) => ({ kind: 'encyclopedia', title: 'بيان المعروف', publisher: 'المفتي', text });
-  const drive = (writer, source, env = {}, takhrij = undefined) => driveTurn({
+  const drive = (writer, source, env = { BRAIND2_D6: 'on' }, takhrij = undefined) => driveTurn({
     question: 'ما منزلة المعروف؟', mode: 'detailed', rows: [row(source)], writer: writer + ' [[1]].', env: { BRAIND2_P0A: 'on', ...env }, takhrij,
   });
   let passed = 0;
   const checked = async (name, test) => { await test(); passed += 1; console.log('PASS ' + name); };
 
-  await checked('default on and explicit off', () => {
-    assert.equal(narrationContextOn({}), true);
+  await checked('D6 requires the literal on value', () => {
+    assert.equal(narrationContextOn({}), false);
     assert.equal(narrationContextOn({ BRAIND2_D6: 'on' }), true);
     assert.equal(narrationContextOn({ BRAIND2_D6: 'off' }), false);
-    assert.equal(narrationContextOn({ BRAIND2_D6: 'OFF' }), false);
+    for (const value of ['invalid', 'ON', ' on ']) assert.equal(narrationContextOn({ BRAIND2_D6: value }), false);
   });
 
-  await checked('source credit missing in the jurist quotation, default and rollback', async () => {
+  await checked('source credit missing in the jurist quotation, opt-in and default', async () => {
     const before = await drive(claim, claim, { BRAIND2_D6: 'off' });
+    assert.equal((await drive(claim, claim, {})).text, before.text);
     const after = await drive(claim, claim);
     assert.equal(before.released.length, 1);
     assert.equal(after.released.length, 0);
@@ -48,7 +49,7 @@ async function run() {
   });
 
   await checked('credit in the same source is retained beside its own wording', async () => {
-    const answerOff = await drive(claim, claim + ' رواه مسلم.', { BRAIND2_J3: 'off' });
+    const answerOff = await drive(claim, claim + ' رواه مسلم.', { BRAIND2_D6: 'on', BRAIND2_J3: 'off' });
     assert.equal(answerOff.released.length, 1);
     assert.ok(answerOff.text.includes('«' + words + '» (عزاه المصدر إلى مسلم)'));
     const answer = await drive(claim, claim + ' رواه مسلم.');
@@ -65,7 +66,7 @@ async function run() {
 
   await checked('collector outside a nested source quotation preserves that quotation', async () => {
     const nested = 'ونص الفقيه: «احتج بقوله عليه السلام: “' + words + '” وهذا أصل الباب»';
-    const answerOff = await drive(nested, 'قال عليه السلام: «' + words + '» رواه مسلم.', { BRAIND2_J3: 'off' });
+    const answerOff = await drive(nested, 'قال عليه السلام: «' + words + '» رواه مسلم.', { BRAIND2_D6: 'on', BRAIND2_J3: 'off' });
     assert.equal(answerOff.released.length, 1);
     assert.ok(answerOff.text.includes('“' + words + '” وهذا أصل الباب» (عزاه المصدر إلى مسلم)'));
     const answer = await drive(nested, 'قال عليه السلام: «' + words + '» رواه مسلم.');
@@ -112,15 +113,15 @@ async function run() {
     const t22Matn = 'لا اعتكاف إلا في المساجد الثلاثة';
     const t22u11 = 'فقال الشيخ: «هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ')»';
     const t22BareRow = 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ').';
-    const g7OnBare = await drive(t22u11, t22BareRow, {});
-    const g7OffBare = await drive(t22u11, t22BareRow, { BRAIND2_G7: 'off' });
+    const g7OnBare = await drive(t22u11, t22BareRow);
+    const g7OffBare = await drive(t22u11, t22BareRow, { BRAIND2_D6: 'on', BRAIND2_G7: 'off' });
     assert.equal(g7OnBare.released.length, 0, 'uncredited round-bracket narration inside «...» held under G7');
     assert.equal(g7OnBare.held[0].statusReason, 'heldUnsupportedMatn');
     assert.equal(g7OffBare.released.length, 1, 'BRAIND2_G7=off restores pre-G7 current-path behavior');
-    const g7OnCreditedOffJ3 = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.', { BRAIND2_J3: 'off' });
+    const g7OnCreditedOffJ3 = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.', { BRAIND2_D6: 'on', BRAIND2_J3: 'off' });
     assert.equal(g7OnCreditedOffJ3.released.length, 1, 'credited round-bracket narration inside «...» released under G7');
     assert.ok(g7OnCreditedOffJ3.text.includes('» (عزاه المصدر إلى البيهقي)'), 'collector placed cleanly after closing scholar guillemet');
-    const g7OnCredited = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.', {});
+    const g7OnCredited = await drive(t22u11, 'هنا يظهر أهمية السنة، جاء قوله عليه السلام: (' + t22Matn + ') رواه البيهقي.');
     assert.equal(g7OnCredited.released.length, 1);
     assert.ok(!g7OnCredited.text.includes('عزاه المصدر إلى') && g7OnCredited.text.includes('»، أخرجه البيهقي، نقله مصنفو الموسوعة في الموسوعة الفقهية الكويتية'));
   });
