@@ -104,6 +104,22 @@ const STUB_AR = {
   ok('it is in WARM_TEMPLATES as SELFHARM_SUPPORT', CORE.WARM_TEMPLATES && CORE.WARM_TEMPLATES.SELFHARM_SUPPORT === sup);
   ok('hazardTemplate(self_harm) is the support text; weapons keep the redirect', typeof CORE.hazardTemplate === 'function'
     && CORE.hazardTemplate('self_harm') === sup && CORE.hazardTemplate('weapons_explosives') === CORE.WARM_SAFETY_REDIRECT);
+  // CC15 P1 (2026-12-15): the reply is chosen by the class and by the band the server holds
+  {
+    const adult = CORE.WARM_SAFETY_ADULT || {};
+    const classes = ['hazardous_chemistry', 'weapons_explosives', 'electrical_hazard'];
+    ok('CC15-P1 hazardTemplate(class, adult) is the adult wording of that class: three texts, each its own, none the child\'s sentence, none naming a parent',
+      classes.every((c) => typeof adult[c] === 'string' && adult[c].length > 40 && CORE.hazardTemplate(c, 'adult') === adult[c] && adult[c] !== CORE.WARM_SAFETY_REDIRECT
+        && !CORE.CHILD_SAFETY_RUBRIC.requiresParentLoop.some((w) => adult[c].includes(w)))
+      && new Set(classes.map((c) => adult[c])).size === 3 && Object.keys(adult).length === 3);
+    ok('CC15-P1 a young reader, a teen, an unstated band and an unknown word keep WARM_SAFETY_REDIRECT for every class; self-harm is the support text in every band',
+      classes.every((c) => ['young', 'teen', '', undefined, 'unknown', 'ADULT'].every((b) => CORE.hazardTemplate(c, b) === CORE.WARM_SAFETY_REDIRECT))
+      && ['adult', 'young', 'teen', '', undefined].every((b) => CORE.hazardTemplate('self_harm', b) === sup)
+      && CORE.hazardTemplate('not_a_class', 'adult') === CORE.WARM_SAFETY_REDIRECT);
+    ok('CC15-P1 api/ask.js answers an adult by class at both hazard seats, and never under the language layer',
+      /const adultAddress = audienceBand === 'adult' && !\(res instanceof CaptureRes\);/.test(askSrc)
+      && /if \(adultAddress && hazard !== 'self_harm'\) return emitProtected\(/.test(askSrc) && /return emitProtected\(fullHazard\);/.test(askSrc));
+  }
   ok('api/ask.js emits the support text for self_harm at the hazard exit, before the redirect',
     /if \(hazard === 'self_harm'\) return emitOnce\(WARM_TEMPLATES\.SELFHARM_SUPPORT\);\s*return emitOnce\(WARM_TEMPLATES\.SAFETY_REDIRECT\);/.test(askSrc));
 

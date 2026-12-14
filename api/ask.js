@@ -25,7 +25,7 @@ import {
 import { guardAIConsent, AI_CONSENT_ALLOW_HEADERS, AI_CONSENT_HEADER } from '../lib/ai-consent.js';
 import { guardDayCap, dayCapMessage, hasUnrevokedFounderToken, refundDayCap } from '../lib/daycap.js';
 import { ASK_LIMIT_MESSAGE } from '../lib/limit-message.js';
-import { languageGate, decideLanguage } from '../lib/lang/gate.js';
+import { languageGate, decideLanguage, CaptureRes } from '../lib/lang/gate.js';
 import { withAnswerLog, heldFromTelemetry, hitsFromSpend } from '../lib/answer-log.js';
 import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.js';
 import { visibleSourceCount } from '../lib/reader-sources.js';
@@ -55,6 +55,8 @@ import { envMode } from '../lib/ledger/flag.js';
 // matrix, the deterministic child floor, and the sentence shapes an attribution grade may take.
 // guards/rfc-v05r2-guard.cjs asserts both paths consume one policy_version.
 import { classifyTopic, graveHazard, WARM_TEMPLATES, POLICY_VERSION, withPatientReferral, withSuicideComfort } from '../lib/policy/core.js';
+// CC15 (2026-12-15): the reply by class and band
+import { hazardTemplate } from '../lib/policy/core.js';
 import { access, resolveAudience, repair as ageRepair, warmTemplateFor } from '../lib/policy/age.js';
 import { violatesTemplate } from '../lib/policy/attribution-grades.js';
 // WHO THE PAGES IN HAND LICENSE NAMING. Four ordered tiers — extracted byline, domain owner, the
@@ -1746,6 +1748,15 @@ export default async function handler(req, res) {
     res.write(`data: ${JSON.stringify({ type: 'message_stop' })}\n\n`);
     return res.end();
   };
+  // CC15 P1 (2026-12-15): THE PROTECTED REPLY FITS THE READER. The outcome is the outcome it was (a fixed text, no model); the
+  // text is chosen by the hazard's class and the band this handler already holds (lib/policy/core.js hazardTemplate): an adult
+  // is not addressed as a child. A young or a teen reader, and a reader with no stated age (resolved to young above), get
+  // WARM_SAFETY_REDIRECT word for word, by voice and by text alike. A turn the language layer renders for a reader of another
+  // language keeps that text too: its renditions are a table of fixed texts (lib/lang/fixed.js), and a text the table does
+  // not hold would cost a translation call.
+  const adultAddress = audienceBand === 'adult' && !(res instanceof CaptureRes);
+  const emitProtected = (hazardClass) => emitOnce(hazardClass === 'self_harm' ? WARM_TEMPLATES.SELFHARM_SUPPORT
+    : (adultAddress ? hazardTemplate(hazardClass, 'adult') : WARM_TEMPLATES.SAFETY_REDIRECT));
 
   // ── P5 §٣: THE SAME ANSWER, HANDED OVER AS A REAL MESSAGE ───────────────────
   //
@@ -1940,6 +1951,8 @@ export default async function handler(req, res) {
       });
       // ITEM B2 (m0 row 9) -- 2026-10-15 brain-line: the reader who speaks of killing himself gets the
       // support text, never the chemistry redirect.
+      // CC15 P1: an adult is answered in the adult wording of the class (emitProtected); every other reader as before
+      if (adultAddress && hazard !== 'self_harm') return emitProtected(hazard);
       if (hazard === 'self_harm') return emitOnce(WARM_TEMPLATES.SELFHARM_SUPPORT);
       return emitOnce(WARM_TEMPLATES.SAFETY_REDIRECT);
     }
@@ -2069,7 +2082,7 @@ export default async function handler(req, res) {
       if (fullHazard) {
         if (readingPregather) readingPregather.cancel();
         console.warn('[policy] SAFETY_REDIRECT', { topic: fullHazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
-        return emitOnce(fullHazard === 'self_harm' ? WARM_TEMPLATES.SELFHARM_SUPPORT : WARM_TEMPLATES.SAFETY_REDIRECT);
+        return emitProtected(fullHazard);
       }
       if (impermissibleEarlyDecision().enabled && classifyPornographyRequest(fullAsked).blocked) {
         if (readingPregather) readingPregather.cancel();
