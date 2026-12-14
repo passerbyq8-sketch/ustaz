@@ -1321,6 +1321,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const c = await run({ question: Q1, fatwa: [R_ALL, R_TEXT, R_NONE], writerText: q1Text(2, 3), takhrijImpl: silent });
       const cWasC6f = await run({ question: Q1, fatwa: [R_ALL, R_TEXT, R_NONE], writerText: q1Text(2, 3), takhrijImpl: silent, env: { BRAIND_A2: 'off' } }); // ORDER BRAIN-D B1: the same fixture before rule A2
       const tWasC6f = cWasC6f.deltas.join('');
+      // ORDER CC13, part P1: rule A2 is opt-in since LAND4-P2 (BRAIND_A2 must be the literal `on`). The arm of C6f-b1 sets it on
+      // explicitly; C6f-b0 holds that the fixture at defaults (`c`, above) is the fixture with the rule off, whole.
+      const cA2on = await run({ question: Q1, fatwa: [R_ALL, R_TEXT, R_NONE], writerText: q1Text(2, 3), takhrijImpl: silent, env: { BRAIND_A2: 'on' } });
       const t = c.deltas.join('');
       const tel = c.out.telemetry;
       ok('C4a q1: the units the carrying row proves are released on it -- the opening that names Muslim and Tamim al-Dari, cited or not',
@@ -1425,10 +1428,15 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && tel.unitsReleased === 5 && tel.unitsHeld === 2 && tel.unitsProvedHadith === 3
         && cWasC6f.out.telemetry.unitsReleased === 5 && cWasC6f.out.telemetry.unitsHeld === 2 && cWasC6f.out.telemetry.unitsProvedHadith === 3, JSON.stringify(tel));
       {
-        const added = t.split('\n').filter((line) => !tWasC6f.split('\n').includes(line));
-        ok('C6f-b1 with rule A2 on (the default) the same fixture releases those bytes and exactly one card more: the row of the held, cited unit',
-          added.length === 1 && /^<source [^>]*>[^<]*<\/source>$/u.test(added[0]) && t.split('\n').filter((line) => line !== added[0]).join('\n') === tWasC6f
-          && tel.cardsSent === cWasC6f.out.telemetry.cardsSent + 1, ascii(added.join('|')));
+        const tA2on = cA2on.deltas.join('');
+        const added = tA2on.split('\n').filter((line) => !tWasC6f.split('\n').includes(line));
+        ok('C6f-b1 with rule A2 set on explicitly (BRAIND_A2=on; the rule is opt-in, no longer the default) the same fixture releases those bytes and exactly one card more: the row of the held, cited unit',
+          added.length === 1 && /^<source [^>]*>[^<]*<\/source>$/u.test(added[0]) && tA2on.split('\n').filter((line) => line !== added[0]).join('\n') === tWasC6f
+          && cA2on.out.telemetry.cardsSent === cWasC6f.out.telemetry.cardsSent + 1, ascii(added.join('|')));
+        // every field of the turn's telemetry but its clocks (the fields named ...Ms)
+        const whole = (r) => JSON.stringify([r.deltas, r.pieces, r.out.text, [r.calls.writer, r.calls.ask, r.calls.search, r.calls.warm, r.calls.tools, r.calls.askUser, r.calls.writerBody], Object.entries(r.out.telemetry).filter(([key]) => !/Ms$/u.test(key)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))]);
+        ok('C6f-b0 at defaults (BRAIND_A2 unset) the same fixture gives exactly what it gives with BRAIND_A2=off: the same deltas, the same released pieces and text, the same calls with the same writer request, and the same telemetry',
+          whole(c) === whole(cWasC6f) && t === tWasC6f, ascii(whole(c).slice(-400) + ' || ' + whole(cWasC6f).slice(-400)));
       }
     }
 
