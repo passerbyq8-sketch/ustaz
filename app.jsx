@@ -23917,9 +23917,9 @@ function ezZadFitPlaceholder(ta) {
   if (ta.style.getPropertyValue('--ezc-ph') !== v) { if (v) ta.style.setProperty('--ezc-ph', v); else ta.style.removeProperty('--ezc-ph'); }
 }
 // Fit the longest word within its tile, preserving the four-column menu.
-function ezZadFitNames(root) {
+function ezZadFitNames(root, selector='[data-zad-tile] > b') {
   if (!root || !root.isConnected) return;
-  const names = [...root.querySelectorAll('[data-zad-tile] > b')];
+  const names = [...root.querySelectorAll(selector)];
   for (const b of names) b.style.removeProperty('font-size');
   for (const b of names) {
     const t = b.parentElement, tcs = getComputedStyle(t), room = t.clientWidth - parseFloat(tcs.paddingLeft) - parseFloat(tcs.paddingRight);
@@ -24244,7 +24244,7 @@ function EzZadCertificate({P,matn,name,award}) {
     ezZadWriteProfile(r=>ezZadStoreCertificate(r,key,reader));
   };
   useEffect(()=>{if(complete && !certificate && name?.trim())issue();},[complete,!!certificate,key,name]);
-  return <EzZadPage id="wallet" title={ezT('ezw.path.wallet')} dark>
+  return <EzZadPage id={award?'doctorCertificate':'wallet'} title={ezT('ezw.path.wallet')} dark>
     {!complete && !certificate?<p>{ezT('ezw.cert.empty')}</p>:<article className="ez-zad-certificate"><EzZadLamp lit/><h2>{title}</h2>
     <p>{ezZadT('attest')}</p>{certificate?<h2 dir="auto">{certificate.name}</h2>:<form onSubmit={e=>{e.preventDefault();issue();}}><label>{ezT('ezw.cert.askName')}<input dir="auto" value={nm} maxLength={80} onChange={e=>setName(e.target.value)}/></label><button disabled={!nm.trim()}>{ezT('ezw.cert.issue')}</button></form>}
     {award ? <p>{award.line}</p> : <><p>{matn?matn.ar:ezZadPlural('certificate',P.lessons.length)}</p><h3 dir="rtl">{matn?matn.author:P.book.title}</h3></>}
@@ -24846,6 +24846,8 @@ function EzZadDoctorSeal({lit}) {
 }
 function EzZadDoctorFork({top, selected, onChoose}) {
   const [pending,setPending]=useState(null);
+  const branches=useRef(null);
+  useEzZadFit(branches, root=>ezZadFitNames(root,'[data-zad-doctor-track] > span'), EZ_LANG);
   const rtl=EZ_LANG_DIR[EZ_LANG]==='rtl';
   return <section className="ez-zad-doctor-fork" style={{top}} data-zad-doctor-fork="" data-track={selected || ''}>
     <div className="ez-zad-doctor-fork-copy" dir={rtl?'rtl':'ltr'}>
@@ -24863,9 +24865,9 @@ function EzZadDoctorFork({top, selected, onChoose}) {
         </g>;
       })}
     </svg>
-    <div className="ez-zad-doctor-branches" dir={rtl?'rtl':'ltr'}>
+    <div className="ez-zad-doctor-branches" dir={rtl?'rtl':'ltr'} ref={branches}>
       {EZ_ZAD_DOCTOR_TRACKS.map(track=><button type="button" key={track} data-zad-doctor-track={track} aria-pressed={selected===track}
-        onClick={()=>{if(track!==selected) { if (selected) setPending(track); else onChoose(track); }}}>{ezDr1T('track.'+track)}</button>)}
+        onClick={()=>{if(track!==selected) { if (selected) setPending(track); else onChoose(track); }}}><span>{ezDr1T('track.'+track)}</span></button>)}
     </div>
     {pending && <div className="ez-zad-doctor-change" role="group" aria-label={ezDr1T('track.change')} dir={rtl?'rtl':'ltr'}>
       <button type="button" onClick={()=>{onChoose(pending);setPending(null);}}>{ezDr1T('track.change')}</button>
@@ -25186,7 +25188,8 @@ function EzZadQuiz({deck,title,finish,exam,onScore,yearResult}) {
     :<><h2 data-zad-score={exam?'':undefined}>{ezZadT('ratio',{n:ezNum(score),total:ezNum(deck.length)})}</h2>
       {ezPathPassed({correct:score,total:deck.length}) && yearResult}
       <button onClick={()=>finish(answers.every((v,j)=>v===deck[j].answer))}>{ezT('common.back')}</button></>;
-  return <EzZadPage id={exam?'matnExam':'challenge'} title={title} titleLang={exam && !exam.startsWith('doctor-')?'ar':undefined} close={exam?finish:ezZadReturn}>
+  const yearExam=exam?.startsWith('doctor-');
+  return <EzZadPage id={yearExam?'doctorExam':exam?'matnExam':'challenge'} title={title} titleLang={exam && !yearExam?'ar':undefined} close={exam?finish:ezZadReturn}>
     {exam?<div data-zad-exam={exam} className="ez-zad-matn-exam">{body}</div>:body}
   </EzZadPage>;
 }

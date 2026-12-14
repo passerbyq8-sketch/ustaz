@@ -569,6 +569,7 @@ html[data-ez-zad] .ez-zad-doctor-fork button {min-width:0;min-height:44px;paddin
 html[data-ez-zad] .ez-zad-doctor-fork button[aria-pressed=true] {border-color:#d9b869;color:#ffe7b3;background:#293e71;}
 html[data-ez-zad] .ez-zad-doctor-change {position:absolute;inset-inline:4px;top:151px;display:flex;justify-content:center;gap:6px;z-index:1;}
 html[data-ez-zad] .ez-zad-doctor-change > button {padding-inline:8px;color:#fff;}
+html[data-ez-zad] :is([data-zad-screen=doctorExam],[data-zad-screen=doctorCertificate]) {overflow-wrap:normal;word-break:normal;hyphens:none;}
 html[data-ez-worlds][data-ez-zad] .is-sheet [data-zad-screen=pathScience] {background:var(--ezw-page);color:var(--s1-ink);}
 html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead {color:var(--s1-ink);}
 html[data-ez-zad] .ez-zad-sky-selective {min-height:0;flex:1;overflow:auto;padding:7px 14px 15px;}
