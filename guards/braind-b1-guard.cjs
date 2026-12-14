@@ -384,7 +384,7 @@ RULES.B1 = async () => {
   ok('B1: nothing left the machine', [a, aOff, b, bOff, c, d, e].every((run) => run.net.fetch === 0));
 
   // 4. the switch and the source
-  ok('B1 switch: the rule is listed and on by default', B1M.B1_RULES.includes('B1') && B1M.b1RuleOn('B1', {}) === true && B1M.b1RuleOn('B1', { BRAIND_B1: 'off' }) === false);
+  ok('B1 switch: the registered rule requires opt-in', B1M.B1_RULES.includes('B1') && B1M.b1RuleOn('B1', { BRAIND_B1: 'on' }) === true && B1M.b1RuleOn('B1', {}) === false && B1M.b1RuleOn('B1', { BRAIND_B1: 'off' }) === false);
   const units = read('lib/bw2-units.js'); const bw = read('lib/before-writing-v2.js');
   ok('B1 source: the record is handed to the releaser only while the rule is on, and the releaser makes no library call for it',
     /records: b1RuleOn\('B1', env\) \?/u.test(bw) && /const keepByRecord = \(needs\) => \{\s*\n\s*if \(!\(b1 && b1\.B1\)/u.test(units)
@@ -825,7 +825,7 @@ RULES.D3 = async ({ B1, BW }) => {
   console.log('-- 0. the switches');
   ok('every rule of the batch has a guard block here', B1.B1_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B1.B1_RULES.includes(name)),
     JSON.stringify({ rules: B1.B1_RULES, blocks: Object.keys(RULES) }));
-  const optIn = ['A2', 'A3'];
+  const optIn = ['A2', 'A3', 'B1'];
   for (const name of B1.B1_RULES) {
     if (optIn.includes(name)) {
       const key = 'BRAIND_' + name;
