@@ -23898,24 +23898,19 @@ function ezZadFitPlaceholder(ta) {
   const size = ezZadFitSize(ta.getAttribute('placeholder') || '', cs, room, true), v = size ? size + 'px' : '';
   if (ta.style.getPropertyValue('--ezc-ph') !== v) { if (v) ta.style.setProperty('--ezc-ph', v); else ta.style.removeProperty('--ezc-ph'); }
 }
-// the tiles' names: where one word cannot fit its tile even at 11 px (a long word of some languages on a narrow phone),
-// the grid steps down instead, from four columns to three, then two -- the same tiles in the same order, more rows
+// Fit the longest word within its tile, preserving the four-column menu.
 function ezZadFitNames(root) {
   if (!root || !root.isConnected) return;
   const names = [...root.querySelectorAll('[data-zad-tile] > b')];
-  delete root.dataset.zadGridCentered;
-  root.style.removeProperty('grid-template-columns'); for (const b of names) b.style.removeProperty('font-size');
-  if (!names.length) return;
-  const rs = getComputedStyle(root), cols = String(rs.gridTemplateColumns || '').split(' ').filter(Boolean).length || 4, gap = parseFloat(rs.columnGap) || 0;
-  const inner = root.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight), ts = getComputedStyle(names[0].parentElement);
-  const edge = parseFloat(ts.paddingLeft) + parseFloat(ts.paddingRight) + parseFloat(ts.borderLeftWidth) + parseFloat(ts.borderRightWidth);
-  const widest = Math.max(...names.map(b => ezZadTextWidth(b.textContent || '', getComputedStyle(b), 11, false)));
-  let n = cols; while (n > 2 && (inner - (n - 1) * gap) / n - edge - 1 < widest) n--;
-  if (n !== cols) root.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))';
-  if(n===4 && names.length===11)root.dataset.zadGridCentered='';
+  for (const b of names) b.style.removeProperty('font-size');
   for (const b of names) {
     const t = b.parentElement, tcs = getComputedStyle(t), room = t.clientWidth - parseFloat(tcs.paddingLeft) - parseFloat(tcs.paddingRight);
-    const size = ezZadFitSize(b.textContent || '', getComputedStyle(b), room, false);
+    const style = getComputedStyle(b), text = b.textContent || '';
+    let size = ezZadFitSize(text, style, room, false);
+    if (size === 11) {
+      const widest = ezZadTextWidth(text, style, size, false);
+      if (widest > room - 1) size = Math.floor(size * (room - 1) / widest * 2) / 2;
+    }
     if (size) b.style.fontSize = size + 'px';
   }
 }
@@ -24103,6 +24098,13 @@ function EzZadDay({v}) {
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
     ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
+    ['arbaeen','module.arbaeen',EZH_ICON_ARBAEEN,v.onOpenArbaeen],
+    ['asmaa','asmaa.title',EZH_ICON_ASMAA,v.onOpenAsmaa],
+    ['yahimmak','yahimmak.title',EZH_ICON_YAHIMMAK,v.onOpenYahimmak],
+    ['fatwa','module.fatwa',EZH_ICON_FATWA,v.onOpenFatwa],
+    ['lessons','module.lessons',EZH_ICON_LESSONS,v.onOpenLessons],
+    ['articles','module.articles',EZH_ICON_ARTICLES,v.onOpenArticles],
+    ['women','module.women',EZH_ICON_WOMEN,v.onOpenWomen],
   ];
   // SIMPLE1 ADD3 4: the card's "today's page" row and the wide button under the card open the same page (today's); the
   // wide button stands aside while the row's own button is on screen (the open period's row, the day not yet folded)
@@ -24112,7 +24114,7 @@ function EzZadDay({v}) {
     <EzZadDayArc P={P}/><div className="ez-zad-day-skyband"><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && <EzZadJoined text={ezZadDate(P.today)}/>}</span></button></div>
     {z && P.ok && <EzZadPrayers P={P} T={T}/>}
     {ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima} night={P.arc?.body==='moon'}/>}</header>
-    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id)).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}><EzwIcon n={icon} size={22}/><b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
+    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id) && (id!=='women' || !ezWomenSectionHidden(v.gender))).map(([id,label,icon,go])=><button type="button" key={id} data-zad-tile={id} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}>{typeof icon==='string'?<EzwIcon n={icon} size={22}/>:icon}<b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     {m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
       const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);

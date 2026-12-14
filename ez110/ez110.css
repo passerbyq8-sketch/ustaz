@@ -2973,9 +2973,11 @@ html[data-ez-zad] .ez-zad-dima-copy.is-complete .dimaHomeDoneBadge {height:auto;
 html[data-ez-zad] .ez-zad-dima-copy.is-complete .dimaHomeDoneBadge > svg {flex:none;}
 html[data-ez-zad] .ez-zad-dima-status {display:flex;align-items:center;gap:8px;}
 html[data-ez-zad] .ez-zad-dima .dimaHomeMeet {margin:0;}
-html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] {grid-template-columns:repeat(8,minmax(0,1fr));}
-html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button {grid-column:span 2;}
-html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles[data-zad-grid-centered] > button:nth-child(9) {grid-column:2 / span 2;}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles {grid-template-columns:repeat(8,minmax(0,1fr));}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles > button {grid-column:span 2;}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles > button:nth-child(4n+1):nth-last-child(3) {grid-column:2 / span 2;}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles > button:nth-child(4n+1):nth-last-child(2) {grid-column:3 / span 2;}
+html[data-ez-zad] .ez-zad-daybody .ez-zad-tiles > button:nth-child(4n+1):last-child {grid-column:4 / span 2;}
 html[data-ez-zad] :is([data-sky-root],.ez-zad-day,[data-zad-screen=pathScience]) {overflow-wrap:normal;word-break:normal;hyphens:none;}
 html[data-ez-zad] [data-sky-root] > header cite {text-align:right;}
 html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead-copy {min-width:0;flex:1;}
