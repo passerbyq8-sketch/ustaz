@@ -197,7 +197,7 @@ const questions = [
   // append-only, and the note must follow the encyclopedia and disagreement tails.
   const ruling = A('627 644 645 633 623 644 629 20 641 64a 647 627 20 62e 644 627 641 60c 20 648 627 644 631 627 62c 62d 20 623 646 647 20 64a 62c 648 632 2e');
   const record = { id: 'F-b4-attribution', term: A('628 631 20 627 644 648 627 644 62f 64a 646'), part: 8, snippet: ruling };
-  async function deliverBw2(withCard) {
+  async function deliverBw2(withCard, more = {}) {
     const target = makeTarget();
     const facade = SSE.createFinalizedSseResponse(target, {
       finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [], replaced: false, drops: [], degraded: [] }),
@@ -227,7 +227,7 @@ const questions = [
     const out = await BW.runBw2Turn({
       question, messages: [{ role: 'user', content: question }], mode: 'brief', band: 'adult',
       system: 'SYSTEM', model: 'B4-stub', maxTokens: 1024, providerUrl: 'https://stub.invalid/v1/messages', headers: {},
-      wire, requestedIdentity: asked, env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, deps,
+      wire, requestedIdentity: asked, env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', ...more }, deps,
       cards: { max: 3, encyclopediaCards: withCard,
         buildBookTag: () => ({ tag: card.tag }), buildSourceTag: () => ({ tag: '<source url="https://example.invalid/b4"></source>' }) },
     });
@@ -242,9 +242,19 @@ const questions = [
   // narrowed disagreement marker AND two released views). The encyclopedia line and the order of the tails are what this
   // row was protecting, and both are unchanged; the khilaf half is now asserted as the absence it has become.
   // Owner decision of 2026-12-10: the list closes the brief answer, immediately below the single identity note.
-  ok('B4 BW2 with reader card: one long note above the closing card and no encyclopedia or one-view khilaf line',
-    bw2.shown.slice(0, bw2.shown.lastIndexOf(card.tag)).trimEnd().endsWith(longNote) && bw2.shown.trimEnd().endsWith(card.tag) && occurrences(bw2.shown, longNote) === 1 && !bw2.shown.includes(encyc)
-    && !!khilaf && !bw2.shown.includes(khilaf), [bw2.shown.includes(encyc), bw2.shown.includes(khilaf)].join('/'));
+  // ORDER CC13, part P1: the list closes the answer by rule E1, opt-in since LAND4-P1 (BRAIND2_E1 must be the literal `on`). This
+  // arm sets it on explicitly; the check after it holds that the fixture at defaults is the fixture with the rule off, whole.
+  const bw2E1 = await deliverBw2(true, { BRAIND2_E1: 'on' });
+  ok('B4 BW2 with reader card and rule E1 set on explicitly (BRAIND2_E1=on; the rule is opt-in): one long note above the closing card and no encyclopedia or one-view khilaf line',
+    bw2E1.shown.slice(0, bw2E1.shown.lastIndexOf(card.tag)).trimEnd().endsWith(longNote) && bw2E1.shown.trimEnd().endsWith(card.tag) && occurrences(bw2E1.shown, longNote) === 1 && !bw2E1.shown.includes(encyc)
+    && !!khilaf && !bw2E1.shown.includes(khilaf) && bw2E1.out.telemetry.cardsSent > 0, [bw2E1.shown.includes(encyc), bw2E1.shown.includes(khilaf)].join('/'));
+  {
+    // every field of the turn's telemetry but its clocks (the fields named ...Ms)
+    const whole = (r) => JSON.stringify([r.shown, r.pieces, r.out.text, r.ended, Object.entries(r.out.telemetry).filter(([key]) => !/Ms$/u.test(key)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))]);
+    const bw2E1off = await deliverBw2(true, { BRAIND2_E1: 'off' });
+    ok('B4 BW2 with reader card at defaults (BRAIND2_E1 unset) gives exactly what it gives with BRAIND2_E1=off: the same shown answer, the same released pieces and text, the same telemetry',
+      whole(bw2) === whole(bw2E1off) && whole(bw2) !== whole(bw2E1), whole(bw2).slice(-300) + ' || ' + whole(bw2E1off).slice(-300));
+  }
   ok('B4 BW2 final answer equals the released deltas byte-for-byte', bw2.shown === bw2.pieces
     && bw2.out.text === bw2.pieces && bw2.ended === 1);
   const bw2NoCard = await deliverBw2(false);
