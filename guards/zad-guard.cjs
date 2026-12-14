@@ -649,7 +649,8 @@ async function checkStepStates(state = top.get('ezZadStepState'), page = top.get
   assert(page.includes('const stepState=step=>ezZadStepState(step,source,EZ_ZAD_FAILED);') && page.includes('{steps.map(step=>{const st=stepState(step);') && page.includes('data-zad-step-state={st}'), 'card state from the shared rule');
   assert(page.includes(`<small dir="auto" role={st==='loading'?'status':undefined}>{step.active?step.sub:st==='loading'?ezT('common.loading'):st==='later'?ezZadT('later'):''}</small>`), 'loading as a status, later only when final, nothing written beside a retry');
   assert(page.includes(`:st==='retry'?<button type="button" data-zad-step-retry={step.key} onClick={retry}>{ezT('common.retry')}</button>:null}`), 'retry branch');
-  assert.equal(page.split("ezZadT('later')").length, 2, 'later is written once');
+  assert.equal(page.split("ezZadT('later')").length, 3, 'later is used by the core steps and the separate written commentary row');
+  assert(/\{!written && item\.doctorBook && <div[^>]+data-zad-written-later="">\s*<div[^>]+><h2>\{ezZadT\('writtenStep'\)\}<\/h2><small>\{ezZadT\('later'\)\}<\/small>/.test(page), 'the doctor’s written commentary shows later when unavailable');
   assert(page.includes('const retry=()=>{steps.forEach(s=>(s.wait||[]).forEach(k=>ezZadLoad(k).catch(()=>{})));ezZadNotify();};'), 'one retry asks again for every file the page waits for');
   // the two tracks load the path data before a text page is opened from them
   assert(source.includes("const EZ_PATH_SRC = ['recordings', 'exams', 'sharh'];") && tracks.structured.includes('const src = useZadSources(EZ_PATH_SRC);') && tracks.selective.includes('const src = useZadSources(EZ_PATH_SRC);'), 'both tracks preload the path data');
