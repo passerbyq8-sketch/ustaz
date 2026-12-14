@@ -231,7 +231,7 @@ async function main() {
     const iAwait = at('await sorterRun.promise');
     const iShadow = at('const currentRuntime = runtimeAfterSorter(');
     const iShadowRoute = at("const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';", iShadow);
-    const iTopic = at('const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute);');
+    const iTopic = at('const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute'); // (CC15 P4: a fourth argument follows the route)
     const iStored = at('const storedContextLexical = resolveStoredContext(');
     ok('F1 the two lexical lines are exactly as they were (several guards pin them) and the sorter\'s plan is made right after them, before the early exits',
       iLex > 0 && iRoute > iLex && iPlan > iRoute && iPlan < iQuote && askSource.split('const currentRuntime = classifyReligiousRuntime(currentQuestionText, currentPlan, route);').length === 2);
@@ -252,7 +252,8 @@ async function main() {
       /generalizeSystemBlocks\(system, depthInstruction, effectiveDepth\)/.test(askSource) && (askSource.match(/buildTodayBlock\(/g) || []).length === 1
       // POSTSHIP ITEM 8 (a) -- 2026-10-24: the instruction call also carries the schools rule on a fiqh runtime; the general
       // system is still the one handed to the free brain, exactly as this check asks.
-      && /system: appendDepthBlock\(generalSystem \|\| system, buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\)/.test(askSource)
+      // CC15 P2/P3/P4: the same call, inside one more appendDepthBlock that adds the turn's note (lib/request-plan.js writerTurnNote; '' on every other turn)
+      && /system: appendDepthBlock\(appendDepthBlock\(generalSystem \|\| system, buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource)
       && /\n          system,\n          model,\n          maxTokens,\n          usePremium,\n          effort: round2Effort,\n          providerUrl: ANTHROPIC_URL,/.test(askSource));
     ok('F9 the classifyImpermissibleRequest site is untouched', /const impermissible = effectiveRoute === 'GEN'/.test(askSource));
     ok('F10 the route log keeps base fields and closed tags only in the final answer-log note',

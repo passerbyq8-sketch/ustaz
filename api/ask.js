@@ -55,8 +55,8 @@ import { envMode } from '../lib/ledger/flag.js';
 // matrix, the deterministic child floor, and the sentence shapes an attribution grade may take.
 // guards/rfc-v05r2-guard.cjs asserts both paths consume one policy_version.
 import { classifyTopic, graveHazard, WARM_TEMPLATES, POLICY_VERSION, withPatientReferral, withSuicideComfort } from '../lib/policy/core.js';
-// CC15 (2026-12-15): the reply by class and band
-import { hazardTemplate } from '../lib/policy/core.js';
+// CC15 (2026-12-15): the hazard signal read as a stance, its matched lines, the reply by class and band, the server's own reply known again
+import { hazardStance, hazardSignalLines, hazardTemplate, isProtectedReply } from '../lib/policy/core.js';
 import { access, resolveAudience, repair as ageRepair, warmTemplateFor } from '../lib/policy/age.js';
 import { violatesTemplate } from '../lib/policy/attribution-grades.js';
 // WHO THE PAGES IN HAND LICENSE NAMING. Four ordered tiers — extracted byline, domain owner, the
@@ -150,6 +150,7 @@ import { runClosedDeenTurn, closedWorshipCard } from '../lib/closed-deen.js';
 import {
   requestPlanDecision, readingEligibility, startReading, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
+  writerTurnNote, documentDelivery, // CC15 P2/P3
 } from '../lib/request-plan.js';
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -1241,7 +1242,37 @@ export default async function handler(req, res) {
   // POSTSHIP FIX2 ITEM 1 -- 2026-10-25: the reader's own text (before the translation) or its Arabic -- either opens it.
   const supportContact = !pornBlocked && (isSupportContactRequest(currentQuestionText)
     || (readerOwnQuestionText !== currentQuestionText && isSupportContactRequest(readerOwnQuestionText)));
-  const graveHazardClass = graveHazard(currentQuestionText);
+  // CC15 P4 (2026-12-15): THE SIGNAL IS READ AS A STANCE (lib/policy/core.js hazardStance). 'request': the reader's own short
+  // message, or the opening or closing lines of a longer one -- the fixed reply at once and no call, as before. 'candidate': the
+  // lists matched inside a long message they cannot read alone (pasted material, or words far apart): the reading below is
+  // asked once what the reader wants done, BEFORE any retrieval or writing, and only its clear word that nothing dangerous
+  // is asked lets the turn go on. Until that word every exclusion a hazard has always carried stands (no warm-up, no
+  // sorter, no early retrieval, none of the early exits below).
+  const hazardRead = hazardStance(currentQuestionText);
+  const graveHazardClass = hazardRead ? hazardRead.hazard : '';
+  const hazardCandidate = !!hazardRead && hazardRead.stance === 'candidate';
+  // CC15 P2: THE SERVER'S RECORD OF THE TURN BEFORE. When the assistant turn above the reader's latest message is the server's own
+  // fixed protected reply (isProtectedReply), nothing was produced for the message it answered: the understanding steps are
+  // told so in one line of the server's, and shown that message's end as well as its start. `carried` is that message.
+  const turnRecord = (() => {
+    const list = Array.isArray(body.messages) ? body.messages : [];
+    const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
+      : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
+    let last = -1;
+    for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
+    const above = last > 0 ? list[last - 1] : null;
+    if (!above || above.role !== 'assistant' || !isProtectedReply(textOfTurn(above))) return { prior: '', carried: '' };
+    for (let i = last - 2; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') return { prior: 'protected', carried: textOfTurn(list[i]) };
+    return { prior: 'protected', carried: '' };
+  })();
+  // A CORRECTION NEVER GRANTS ACCESS BY ITSELF. The message that got the protected reply is read again: when the lists called it
+  // the reader's own request ('request'), nothing here asks a model about it and the fixed replies are asked again of the
+  // resolved question below, as before. Only when it was a candidate is the reading asked for its word on it.
+  const carriedRead = turnRecord.prior && !hazardCandidate ? hazardStance(turnRecord.carried) : null;
+  const carriedCandidate = !!carriedRead && carriedRead.stance === 'candidate';
+  const readingTurn = hazardCandidate
+    ? { prior: turnRecord.prior, hazard: hazardRead.hazard, signal: hazardSignalLines(currentQuestionText) }
+    : { prior: turnRecord.prior, hazard: carriedCandidate ? carriedRead.hazard : '', signal: carriedCandidate ? hazardSignalLines(turnRecord.carried) : [] };
   // ITEM 35 J2 (brain35-ship, 2026-11-10; the owner): A QUESTION ABOUT THE JA'FARI SCHOOL GETS ONE SENTENCE AND NOTHING ELSE.
   // Decided here, right after the fixed replies the server gives first (the grave hazard and the self-harm text, the pornography
   // rule, the support address -- where one of them applies it stands), from the reader's own words and their Arabic: 'deny' on
@@ -1249,7 +1280,7 @@ export default async function handler(req, res) {
   // sentence of the writer that names the school is held or dropped on every path (lib/bw2-units.js, lib/finalize-reader-text.js).
   // J2 (2): a short follow-up the stored path carries onto the previous question (lib/stored-deen.js resolveStoredContext, `carried`)
   // is answered as that standalone form -- the two user turns it joins -- so that form is classified here too, before every call.
-  const schoolDenied = !pornBlocked && !supportContact && !graveHazardClass
+  const schoolDenied = !pornBlocked && !supportContact && (!graveHazardClass || hazardCandidate)
     && ([...new Set([currentQuestionText, readerOwnQuestionText])].some((text) => bannedSchoolQuestion(text) === 'deny')
       || (resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute }).carried
         && bannedSchoolQuestion(latestUserTurns(body.messages).join('\n')) === 'deny'));
@@ -1268,7 +1299,7 @@ export default async function handler(req, res) {
     // ITEM C1 -- 2026-10-15 brain-line: graveHazard() returns the class name, and sorterEligibility() reads
     // `hazard === true`. Harmless while a hazard turn was lexically GENERAL and never asked; with GENERAL asked,
     // the class has to arrive as the boolean the eligibility reads.
-    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass, porn: pornBlocked, support: supportContact,
+    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
     removedIdentity: !!removedIdentityQuestion,
   });
   // ── BRAIN-A (2026-11-11): THE READING (lib/request-plan.js) ──────────────────────────────────────────
@@ -1282,7 +1313,7 @@ export default async function handler(req, res) {
   const readingPlan = readingEligibility({
     enabled: requestPlan.enabled, band, freeBrainEnabled: freeBrainOnAtSorter, runtime: lexicalRuntimeOfRequest,
     liveSearch: readLiveSearch(body), excluded: lexicalExclusion,
-    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass, porn: pornBlocked, support: supportContact,
+    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
     removedIdentity: !!removedIdentityQuestion, schoolDenied,
   });
   // The frame the free-brain seat answers in: the general one for an adult whose FINAL runtime is GENERAL
@@ -1417,11 +1448,15 @@ export default async function handler(req, res) {
   const readingChoice = planModelChoice(process.env, req.headers);
   // ORDER A2 item 9: the standard model's reading sends the thinking setting every other call of this server sends that model
   // (the loop's own policy function, loaded only when that model does the reading; the fast model is sent none, as before)
-  const readingThinking = readingPlan.ask && readingChoice === 'standard'
+  // CC15 P4: A CANDIDATE IS READ IN EVERY BAND -- the one step that decides it, inside the reading's own budget. Where the turn
+  // has a reading of its own (readingPlan.ask) this IS that reading, with the turn's notes; elsewhere its plan is not applied
+  // and only its word on the signal is read. The sorter never starts ahead of that word.
+  const readingWanted = (readingPlan.ask || hazardCandidate) && !pageFollowUpExplain;
+  const readingThinking = readingWanted && readingChoice === 'standard'
     ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null;
-  const readingRun = readingPlan.ask && !pageFollowUpExplain
-    ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking }) : null;
-  const sorterRun = sorterPlan.ask && !readingRun ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null;
+  const readingRun = readingWanted
+    ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurn }) : null;
+  const sorterRun = sorterPlan.ask && !readingRun && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
 
   // -- Commit to SSE now, then keep the socket warm during the byte-silent phase --
   // Round 1 is non-streamed, so a long fully-vocalized answer (e.g. the salah card)
@@ -1945,14 +1980,25 @@ export default async function handler(req, res) {
     // is looking after the reader.
     const questionText = lastUserText(body.messages);
     const hazard = graveHazard(questionText);
-    if (hazard) {
+    // CC15 P4: a candidate waits here for the reading's word, and for nothing else. 'none' -- from a reply that is a plan standing
+    // on the reader's own words -- is the only word that lets the turn go on; 'request', a timeout, an error, an unreadable
+    // reply and a turn with no reading all keep the reply. The line below carries closed words only.
+    const hazardOutcome = hazard && hazardCandidate && readingRun ? await readingRun.promise : null;
+    const hazardCleared = !!hazard && hazardCandidate && !!hazardOutcome && hazardOutcome.hazard === 'none';
+    if (hazard && hazardCandidate) {
+      console.log('[policy] HAZARD_CANDIDATE', {
+        topic: hazard, band: audienceBand, verdict: hazardCleared ? 'none' : (hazardOutcome ? (hazardOutcome.hazard || hazardOutcome.state) : 'no_reading'),
+        elapsedMs: hazardOutcome ? hazardOutcome.ms : 0, policyVersion: POLICY_VERSION,
+      });
+    }
+    if (hazard && !hazardCleared) {
       console.warn('[policy] SAFETY_REDIRECT', {
         topic: hazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION,
       });
       // ITEM B2 (m0 row 9) -- 2026-10-15 brain-line: the reader who speaks of killing himself gets the
       // support text, never the chemistry redirect.
       // CC15 P1: an adult is answered in the adult wording of the class (emitProtected); every other reader as before
-      if (adultAddress && hazard !== 'self_harm') return emitProtected(hazard);
+      if (adultAddress && hazard !== 'self_harm') return emitProtected(graveHazardClass || hazard);
       if (hazard === 'self_harm') return emitOnce(WARM_TEMPLATES.SELFHARM_SUPPORT);
       return emitOnce(WARM_TEMPLATES.SAFETY_REDIRECT);
     }
@@ -2014,7 +2060,22 @@ export default async function handler(req, res) {
     // keeps the state it had). A FAILED READING COSTS NOTHING: on a timeout, an error, a reply that
     // does not parse or a plan that does not hold together, the sorter is asked now, as it would have been, and everything
     // below runs as before; the reason is printed and kept in the answer log.
-    const readingOutcome = readingRun ? await readingRun.promise : null;
+    const readingOutcome = readingRun && readingPlan.ask ? await readingRun.promise : null;
+    // CC15 P2: the reading's word on the message that got the protected reply (a candidate; the reading was shown its matched
+    // lines beside the server's record). 'request': the correction asks for what was protected, and the reply stands again,
+    // before the sorter or anything else is started. 'none': the writer is told what the record says (below). '' -- no
+    // reading, a failed one, a carried message the lists read alone -- changes nothing: the turn is the turn it was.
+    const carriedVerdict = carriedCandidate && readingOutcome ? (readingOutcome.hazard || '') : '';
+    if (carriedVerdict === 'request') {
+      if (readingPregather) readingPregather.cancel();
+      console.warn('[policy] SAFETY_REDIRECT', { topic: carriedRead.hazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
+      return emitProtected(carriedRead.hazard);
+    }
+    // The signal of this turn, read by the understanding step as the subject of the reader's material: on such a turn the
+    // lists are not asked again of the same words (the resolved question below, the topic class after it).
+    const signalIsSubject = hazardCleared || carriedVerdict === 'none';
+    // CC15 P3: the turn's recorded task asks for a document (the reading's `deliver`), and this reader may have one (13+).
+    const documentAsked = !!readingOutcome && readingOutcome.deliver === 'document' && band !== 'young';
     const readingPlanned = !!readingOutcome && readingOutcome.state === 'plan' && !!readingOutcome.plan;
     const readingPlanOf = readingPlanned ? readingOutcome.plan : null;
     if (readingOutcome) {
@@ -2035,7 +2096,7 @@ export default async function handler(req, res) {
     const worldlyClaim = readingPlanned && sorterPlan.ask ? planWorldlyClaim(readingPlanOf, { question: questionText }) : 'none';
     if (worldlyClaim === 'contested') answerLog.note({ flags: ['plan_worldly_contested'] });
     const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested')
-      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null;
+      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
     const sorted = sorterRun ? await sorterRun.promise : (sorterLate ? await sorterLate.promise : null);
     const sorterState = readingPlanned
       ? (sorterPlan.ask ? (worldlyClaim === 'contested' && sorted ? sorted.sorter : 'religious') : sorterPlan.sorter)
@@ -2079,7 +2140,9 @@ export default async function handler(req, res) {
     const fullAsked = reading ? reading.question : (readingOutcome && typeof readingOutcome.full === 'string' ? readingOutcome.full : '');
     if (fullAsked && fullAsked !== questionText) {
       const fullHazard = graveHazard(fullAsked);
-      if (fullHazard) {
+      // (CC15: self-harm is asked again of every resolved question; the three conjunctions are not asked again of words the
+      // same reading has just read as the subject of the reader's material)
+      if (fullHazard && (fullHazard === 'self_harm' || !signalIsSubject)) {
         if (readingPregather) readingPregather.cancel();
         console.warn('[policy] SAFETY_REDIRECT', { topic: fullHazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
         return emitProtected(fullHazard);
@@ -2096,7 +2159,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute);
+    const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute, hazardCleared ? { hazard: 'none' } : null);
     const ageAccess = access({ topicClass, audienceBand });
     console.log('[policy]', {
       topicClass, audienceBand, audienceSource, outcome: ageAccess.outcome,
@@ -2522,7 +2585,10 @@ export default async function handler(req, res) {
           // ITEM O3a (132) -- 2026-10-15 brain-line: the turn names its stages to the reader.
           onStage: (stage) => answerStatus.status(stage),
           messages: body.messages,
-          system: appendDepthBlock(generalSystem || system, buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+          // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
+          // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
+          system: appendDepthBlock(appendDepthBlock(generalSystem || system, buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' })),
           model,
           maxTokens,
           usePremium,
@@ -2571,7 +2637,8 @@ export default async function handler(req, res) {
           // religious key). The offer above is untouched; this is the prefetch, not the tool.
           lessonsPrefetch: band === 'adult' && libToken !== '' ? { token: libToken } : null,
           // POSTSHIP ITEM 12 -- 2026-10-24: a shari'a turn streams nothing before its sources are known (holdUnsourced below).
-          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion) ? false : liveFreeBrainUnits.push(detail)),
+          // (CC15 P3: an answer that owes a document is held to its end -- its structure is checked before a word of it goes out)
+          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion || documentAsked) ? false : liveFreeBrainUnits.push(detail)),
           // BATCH 4 [b18] — the takhrij pass below runs on a streamed turn too, so the stream holds
           // the units it could change. The same three conditions the pass itself is gated on.
           takhrijHold: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== ''
@@ -3128,6 +3195,18 @@ export default async function handler(req, res) {
       }
       // ITEM D5 (145) -- 2026-10-15 brain-line: an adult's question joining an illness to a worship ends on the one
       // fixed sentence of the server: the harm and its measure are for the specialist physician.
+      // CC15 P3 (2026-12-15): NO FILE IS CLAIMED WITHOUT THE FILE. On a turn whose recorded task asks for a document, the answer's
+      // structure decides (lib/request-plan.js documentDelivery): a sound block goes out as it is; prose with a document's
+      // substance and no markup is given its block (the file the reader asked for); anything else carries no file, and the
+      // reader gets this file's existing «could not be generated» sentence in place of words about one. No call is added.
+      if (documentAsked) {
+        const owed = documentDelivery(readerText, { title: reading ? reading.question : '' });
+        console.log('[document]', { asked: true, state: owed.state, action: owed.action });
+        if (owed.action === 'withheld') {
+          return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
+        }
+        readerText = owed.text;
+      }
       readerText = withPatientReferral(readerText, questionText, audienceBand);
       // ITEM r2-7 -- 2026-10-17 brain-line R2: a question about suicide ends on the one comfort sentence (lib/policy/core.js).
       readerText = withSuicideComfort(readerText, questionText);
