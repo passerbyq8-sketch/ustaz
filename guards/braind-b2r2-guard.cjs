@@ -165,8 +165,8 @@ RULES.R2B = async ({ B2, BW, FF, FX }) => {
       on.run.units.some((u) => u.status === 'held' && u.statusReason === 'heldRepeat') && !on.run.units.some((u) => u.status === 'released')
       && shownOf(on.run.text) === shownOf(beforeRepeat.run.text) && on.body === beforeRepeat.body && on.calls.length === beforeRepeat.calls.length);
     ok(mode + ': nothing is added before the first text -- the same calls of the reader model and of the writer as without the rule', on.calls.length === off.calls.length && on.run.writerCalls === off.run.writerCalls && on.run.net.fetch === 0);
-    ok(mode + ', BRAIND2_R2B=off: the fatwa is printed whole and the writer is told the line that is not the tier\'s (since rule R2E the one that cites the fatwa by its owner; with R2E off too, batch 2\'s)', outsideExpansion(off.run.text).includes(whole) && !off.run.text.includes('<fatwafull ')
-      && off.inBody(B2.b2DirectBriefRule(ref, F.rows[0].publisher)) && !off.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)) && (await turn(mode, { BRAIND2_R2B: 'off', BRAIND2_R2E: 'off' })).inBody(BW.bw2DirectRule(ref)));
+    ok(mode + ', BRAIND2_R2B=off: the fatwa is printed whole and the writer is told the line that is not the tier\'s (with rule R2E on the one that cites the fatwa by its owner; with R2E absent or off, batch 2\'s)', outsideExpansion(off.run.text).includes(whole) && !off.run.text.includes('<fatwafull ')
+      && (await turn(mode, { ...OFF, BRAIND2_R2E: 'on' })).inBody(B2.b2DirectBriefRule(ref, F.rows[0].publisher)) && off.inBody(BW.bw2DirectRule(ref)) && !off.inBody(B2.b2DirectTierRule(ref, mode, F.rows[0].publisher)) && (await turn(mode, { BRAIND2_R2B: 'off', BRAIND2_R2E: 'off' })).inBody(BW.bw2DirectRule(ref)));
   }
   {
     const on = await turn('brief', {});
@@ -430,6 +430,7 @@ RULES.R2D = async ({ B2, BW, RP, FX }) => {
 // المثبتة». Those are names the instructions use between the server and the writer. STAND-INS: every row and every word "the
 // writer" writes (guards/helpers/braind-b2r2-fixtures.mjs R2E_FIXTURES, R2E_TURN).
 RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
+  const ON = { BRAIND2_R2E: 'on' };
   const OFF = { BRAIND2_R2E: 'off' };
   const MARKS = new RegExp('[' + String.fromCharCode(0x64b) + '-' + String.fromCharCode(0x652) + String.fromCharCode(0x670) + String.fromCharCode(0x640) + ']', 'gu');
   const fold = (t) => String(t || '').replace(MARKS, '').replace(/[أإآٱ]/gu, 'ا').replace(/\s+/gu, ' ');
@@ -508,7 +509,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
   // 3. the turn: what the writer is sent
   for (const mode of ['deep', 'scholar']) {
     const f = turnOf({ ...fx('no-label'), mode });
-    const on = await drive(f);
+    const on = await drive(f, ON);
     const off = await drive(f, OFF);
     ok(mode + ': the fixture reaches the fault -- with BRAIND2_R2E=off the writer is sent batch 2\'s block, which names «the comparative book»', off.inBody(B2.B2_CROSS_HEAD) && sentTo(off).some(carriesTheLabel) && off.t.crossSchools === 1);
     ok(mode + ': the writer is sent the block with every page under its own book\'s name', on.inBody(B2.B2R2_CROSS_HEAD) && !on.inBody(B2.B2_CROSS_HEAD) && on.inBody('«متن في فروع الحنابلة».') && on.inBody(B2.B2R2_CROSS_OTHERS + ' ')
@@ -523,7 +524,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
   {
     // a stored fatwa opens a brief answer: the writer's line cites it by its owner
     const f = { ...FX.R2D_FIXTURES.find((x) => x.id === 'a-stored-fatwa-opens-the-answer') };
-    const on = await drive(f);
+    const on = await drive(f, ON);
     const off = await drive(f, OFF);
     const ref = (on.run.rows || []).find((r) => r && r.kind === 'fatwa');
     ok('brief, a stored fatwa opens the answer: the writer is told to cite it by its owner\'s name; with BRAIND2_R2E=off he is told it is «shown before his words»',
@@ -533,7 +534,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
   // 4. the release check
   let labelled = 0; let labelledOut = 0; let plain = 0; let plainOut = 0;
   for (const f of FX.R2E_FIXTURES) {
-    const on = await drive(turnOf(f));
+    const on = await drive(turnOf(f), ON);
     const off = await drive(turnOf(f), OFF);
     const rel = (r) => (r.run.units || []).filter((u) => u.status === 'released');
     const withLabel = (r) => rel(r).filter((u) => B2.b2WorkshopLabel(u.text) !== '').length;
@@ -552,8 +553,21 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
   {
     // the scholars' own phrase passes the check in a driven turn
     const f = turnOf({ id: 'the-scholars-own-phrase', mode: 'scholar', writer: 'السمسرة جائزة عند جمهور الفقهاء، والنصوص المثبتة لجواز الإجارة تشملها [[2]].' });
-    const on = await drive(f);
+    const on = await drive(f, ON);
     ok('«the texts that establish» a thing is the scholars\' phrase: the unit is not held for it', on.t.workshopLabelsHeld === undefined && on.run.text === (await drive(f, OFF)).run.text, JSON.stringify((on.run.units || []).map((u) => u.status + ':' + (u.statusReason || ''))));
+  }
+
+  {
+    // ORDER CC12, part P1: the rule requires the literal value on. The same two turns under every other value are the off turns, whole.
+    const told = turnOf({ ...fx('no-label'), mode: 'deep' });
+    const named = turnOf(FX.R2E_FIXTURES.find((f) => f.labelled));
+    const shape = (r) => JSON.stringify([r.body, r.run.text, (r.run.units || []).map((u) => [u.status, u.statusReason || '']), r.t.workshopLabelsHeld === undefined ? null : r.t.workshopLabelsHeld, r.calls.length]);
+    const toldOff = shape(await drive(told, OFF)); const namedOff = shape(await drive(named, OFF));
+    const others = [{}, { BRAIND2_R2E: 'invalid' }, { BRAIND2_R2E: 'ON' }, { BRAIND2_R2E: ' on ' }];
+    let same = 0;
+    for (const env of others) if (shape(await drive(told, env)) === toldOff && shape(await drive(named, env)) === namedOff) same += 1;
+    ok('the setting absent, invalid, ON or padded: the writer is sent what he is sent with it off, and the same units are released and held', same === others.length, same + '/' + others.length);
+    ok('literal on alone changes what the writer is sent and holds the unit that carries the workshop\'s name', shape(await drive(told, ON)) !== toldOff && shape(await drive(named, ON)) !== namedOff);
   }
 
   // 5. the seats
@@ -575,7 +589,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
 // NOT MENDED, AND SAID: «the first view» whose second is held and leaves nothing stays as it left -- nothing that has left is
 // taken back (lib/finalized-sse-writer.js) -- and the fixture of that shape proves the sentence is not withdrawn.
 RULES.R2G = async ({ B2, FX }) => {
-  const drivePassages = (fixture, env) => drive(fixture, { BRAIND2_R2G: 'on', BRAIND_A2: 'on', BRAIND_A3: 'on', ...env });
+  const drivePassages = (fixture, env) => drive(fixture, { BRAIND2_R2E: 'on', BRAIND2_R2G: 'on', BRAIND_A2: 'on', BRAIND_A3: 'on', ...env });
   const OFF = { BRAIND2_R2G: 'off' };
   const fx = (id) => FX.R2G_FIXTURES.find((f) => f.id === id);
   const cardsIn = (text) => [...String(text || '').matchAll(/<book\b[^>]*\bref="([^"]*)"[^>]*>([^<]*)<\/book>/gu)].map((m) => ({ ref: m[1], title: m[2], at: m.index, end: m.index + m[0].length }));
@@ -857,9 +871,9 @@ RULES.R2F = async ({ B2, BW, FX }) => {
   ok('every rule of the round has a guard block here', B2.B2R2_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B2.B2R2_RULES.includes(name)),
     JSON.stringify({ rules: B2.B2R2_RULES, blocks: Object.keys(RULES) }));
   for (const name of B2.B2R2_RULES) {
-    if (name === 'R2G') {
-      ok('R2G requires literal on', B2.b2RuleOn(name, { BRAIND2_R2G: 'on' }) &&
-        [{}, ...['off', 'invalid', 'ON', ' on '].map(value => ({ BRAIND2_R2G: value }))].every(env => !B2.b2RuleOn(name, env)));
+    if (name === 'R2E' || name === 'R2G') {
+      ok(name + ' requires literal on', B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'on' }) &&
+        [{}, ...['off', 'invalid', 'ON', ' on '].map(value => ({ ['BRAIND2_' + name]: value }))].every(env => !B2.b2RuleOn(name, env)));
       continue;
     }
     ok(name + ' is on by default, and off only by its own server setting BRAIND2_' + name + '=off',
@@ -870,7 +884,7 @@ RULES.R2F = async ({ B2, BW, FX }) => {
   ok('the round names no rule of batch 2 again, and batch 2\'s list is what it was', B2.B2R2_RULES.every((name) => !B2.B2_RULES.includes(name))
     && JSON.stringify(Object.keys(B2.b2Switches({}))) === JSON.stringify([...B2.B2_RULES]));
   ok('b2r2Switches gives every rule of the round its state', JSON.stringify(Object.keys(B2.b2r2Switches({}))) === JSON.stringify([...B2.B2R2_RULES])
-    && Object.entries(B2.b2r2Switches({})).every(([name, on]) => on === (name !== 'R2G'))
+    && Object.entries(B2.b2r2Switches({})).every(([name, on]) => on === (name !== 'R2E' && name !== 'R2G'))
     && B2.B2R2_RULES.every((name) => B2.b2r2Switches({ ['BRAIND2_' + name]: 'off' })[name] === false));
   ok('a name that is a rule of neither list is never on', B2.b2RuleOn('ZZ', {}) === false && B2.b2RuleOn('R2Z', {}) === false);
   for (const name of B2.B2R2_RULES) {
