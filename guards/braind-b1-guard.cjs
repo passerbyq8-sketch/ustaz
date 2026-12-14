@@ -202,6 +202,7 @@ RULES.A2 = async ({ B1, BW, UNITS }) => {
 
 // ---- A3: a unit with rows of its own is judged on its own when its parent is shown ------------------------------------------
 RULES.A3 = async () => {
+  const driveChild = (turn) => driveWithPassage({ ...turn, env: { BRAIND_A3: 'on', ...turn.env } });
   const enc = encRow('ذهب المالكية والشافعية إلى أنه لا يجزئ المسح على العمامة وحدها، وذهب الحنابلة إلى جواز المسح عليها بشروط.');
   const hanafi = ownRow('hanafi', 'ولا يجوز المسح على العمامة والقلنسوة لأنه لا حرج في نزعهما.');
   const rows = [enc, hanafi];
@@ -212,28 +213,28 @@ RULES.A3 = async () => {
   const status = (t) => t.units.map((u) => u.status + ':' + (u.statusReason || '')).join(' | ');
   const cardAt = (t) => t.text.indexOf('book="' + BOOK.hanafi + '"');
 
-  const on = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'on' } });
-  const was = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
+  const on = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'on' } });
+  const was = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A3: 'off' } });
   ok('A3 turn: the parent is held but its passage is shown, and the unit after it cites a pinned row of its own -> it is judged by its own checks and released',
     on.net.fetch === 0 && status(on) === 'released: | held:heldUnsupportedGroup | released:' && on.text.includes(childWords), status(on) + ' ' + on.text);
   // ORDER CURE R6 (CC6), cure E1 (option A, 8 December): the passage a held unit leaves without a label of its own goes to the list of
   // cards under the whole answer; before E1 it stood in the held unit's place. The old place is pinned with BRAIND2_E1=off.
   ok('A3 turn: ...the parent\'s passage is shown, in the list of cards under the answer (CC6 E1)', cardAt(on) > on.text.indexOf(childWords) && on.text.indexOf(childWords) > 0, on.text);
-  const onBeforeE1 = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'off' } });
+  const onBeforeE1 = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND2_E1: 'off' } });
   ok('A3 turn: ...with BRAIND2_E1=off the parent\'s passage stands before it, in its place', cardAt(onBeforeE1) > 0 && cardAt(onBeforeE1) < onBeforeE1.text.indexOf(childWords), onBeforeE1.text);
   ok('A3 turn: ...with BRAIND_A3=off it is held through its parent, as before the batch',
     status(was) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld' && !was.text.includes(childWords), status(was));
-  const ownCheck = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعللوا ذلك بأنه لا حرج في نزع العمامة والقلنسوة [[2]].' });
+  const ownCheck = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعللوا ذلك بأنه لا حرج في نزع العمامة والقلنسوة [[2]].' });
   ok('A3 turn: judged on its own is not released on trust -- a unit whose speaker is not on the page is held by that check',
     status(ownCheck) === 'released: | held:heldUnsupportedGroup | held:heldDependentOpening', status(ownCheck));
   const bare = 'وذهب الحنفية إلى أنه لا يجوز المسح على العمامة.';
-  const unshown = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + bare + ' ' + child });
+  const unshown = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + bare + ' ' + child });
   ok('A3 turn: a parent that left nothing (no bound row) keeps the old rule whole: what leans on it is held with it',
     status(unshown) === 'released: | held:heldUncitedAttribution | held:heldDependentOnHeld' && !unshown.text.includes(childWords), status(unshown));
-  const noPassage = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A2: 'off' } });
+  const noPassage = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' ' + child, env: { BRAIND_A2: 'off' } });
   ok('A3 turn: with rule A2 off the parent\'s passage is not shown, so the unit is held with it',
     status(noPassage) === 'released: | held:heldUnsupportedGroup | held:heldDependentOnHeld', status(noPassage));
-  const noRow = await driveWithPassage({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعلى هذا فلا حرج في نزع العمامة عند الوضوء.' });
+  const noRow = await driveChild({ question: Q_TURBAN, rows, writer: first + '\n\n' + parent + ' وعلى هذا فلا حرج في نزع العمامة عند الوضوء.' });
   ok('A3 turn: a unit with no row of its own is held as before', noRow.units[2].status === 'held', status(noRow));
   const src = read('lib/bw2-units.js');
   ok('A3 the owner\'s rule of 8 November is the check above and is not touched (evidence of a view not shown is held with it)',
@@ -824,7 +825,7 @@ RULES.D3 = async ({ B1, BW }) => {
   console.log('-- 0. the switches');
   ok('every rule of the batch has a guard block here', B1.B1_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B1.B1_RULES.includes(name)),
     JSON.stringify({ rules: B1.B1_RULES, blocks: Object.keys(RULES) }));
-  const optIn = ['A2'];
+  const optIn = ['A2', 'A3'];
   for (const name of B1.B1_RULES) {
     if (optIn.includes(name)) {
       const key = 'BRAIND_' + name;

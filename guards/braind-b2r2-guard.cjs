@@ -575,7 +575,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
 // NOT MENDED, AND SAID: «the first view» whose second is held and leaves nothing stays as it left -- nothing that has left is
 // taken back (lib/finalized-sse-writer.js) -- and the fixture of that shape proves the sentence is not withdrawn.
 RULES.R2G = async ({ B2, FX }) => {
-  const drivePassages = (fixture, env) => drive(fixture, { BRAIND_A2: 'on', ...env });
+  const drivePassages = (fixture, env) => drive(fixture, { BRAIND_A2: 'on', BRAIND_A3: 'on', ...env });
   const OFF = { BRAIND2_R2G: 'off' };
   const fx = (id) => FX.R2G_FIXTURES.find((f) => f.id === id);
   const cardsIn = (text) => [...String(text || '').matchAll(/<book\b[^>]*\bref="([^"]*)"[^>]*>([^<]*)<\/book>/gu)].map((m) => ({ ref: m[1], title: m[2], at: m.index, end: m.index + m[0].length }));
