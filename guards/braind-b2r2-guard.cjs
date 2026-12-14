@@ -575,7 +575,7 @@ RULES.R2E = async ({ B2, BW, UNITS, FX }) => {
 // NOT MENDED, AND SAID: «the first view» whose second is held and leaves nothing stays as it left -- nothing that has left is
 // taken back (lib/finalized-sse-writer.js) -- and the fixture of that shape proves the sentence is not withdrawn.
 RULES.R2G = async ({ B2, FX }) => {
-  const drivePassages = (fixture, env) => drive(fixture, { BRAIND_A2: 'on', BRAIND_A3: 'on', ...env });
+  const drivePassages = (fixture, env) => drive(fixture, { BRAIND2_R2G: 'on', BRAIND_A2: 'on', BRAIND_A3: 'on', ...env });
   const OFF = { BRAIND2_R2G: 'off' };
   const fx = (id) => FX.R2G_FIXTURES.find((f) => f.id === id);
   const cardsIn = (text) => [...String(text || '').matchAll(/<book\b[^>]*\bref="([^"]*)"[^>]*>([^<]*)<\/book>/gu)].map((m) => ({ ref: m[1], title: m[2], at: m.index, end: m.index + m[0].length }));
@@ -765,7 +765,7 @@ RULES.R2F = async ({ B2, BW, FX }) => {
     const hit = (list || []).find((x) => String(call.user || '').includes(x.has));
     return JSON.stringify({ s: hit ? hit.s : '' });
   };
-  const run = (f, list, env = {}, how = '') => drive(f, { BRAIND_A2: 'on', ...env }, { ask: standIn(list, how) });
+  const run = (f, list, env = {}, how = '') => drive(f, { BRAIND_A2: 'on', BRAIND2_R2G: 'on', ...env }, { ask: standIn(list, how) });
   const asked = (r) => r.calls.filter(isRewrite);
 
   // 1. the bounds and the readers
@@ -857,6 +857,11 @@ RULES.R2F = async ({ B2, BW, FX }) => {
   ok('every rule of the round has a guard block here', B2.B2R2_RULES.every((name) => typeof RULES[name] === 'function') && Object.keys(RULES).every((name) => B2.B2R2_RULES.includes(name)),
     JSON.stringify({ rules: B2.B2R2_RULES, blocks: Object.keys(RULES) }));
   for (const name of B2.B2R2_RULES) {
+    if (name === 'R2G') {
+      ok('R2G requires literal on', B2.b2RuleOn(name, { BRAIND2_R2G: 'on' }) &&
+        [{}, ...['off', 'invalid', 'ON', ' on '].map(value => ({ BRAIND2_R2G: value }))].every(env => !B2.b2RuleOn(name, env)));
+      continue;
+    }
     ok(name + ' is on by default, and off only by its own server setting BRAIND2_' + name + '=off',
       B2.b2RuleOn(name, {}) === true && B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'off' }) === false && B2.b2RuleOn(name, { ['BRAIND2_' + name]: ' OFF ' }) === false
       && B2.b2RuleOn(name, { ['BRAIND2_' + name]: 'on' }) === true && B2.b2RuleOn(name, { BRAIND2_OTHER: 'off' }) === true
@@ -865,7 +870,7 @@ RULES.R2F = async ({ B2, BW, FX }) => {
   ok('the round names no rule of batch 2 again, and batch 2\'s list is what it was', B2.B2R2_RULES.every((name) => !B2.B2_RULES.includes(name))
     && JSON.stringify(Object.keys(B2.b2Switches({}))) === JSON.stringify([...B2.B2_RULES]));
   ok('b2r2Switches gives every rule of the round its state', JSON.stringify(Object.keys(B2.b2r2Switches({}))) === JSON.stringify([...B2.B2R2_RULES])
-    && Object.values(B2.b2r2Switches({})).every((v) => v === true)
+    && Object.entries(B2.b2r2Switches({})).every(([name, on]) => on === (name !== 'R2G'))
     && B2.B2R2_RULES.every((name) => B2.b2r2Switches({ ['BRAIND2_' + name]: 'off' })[name] === false));
   ok('a name that is a rule of neither list is never on', B2.b2RuleOn('ZZ', {}) === false && B2.b2RuleOn('R2Z', {}) === false);
   for (const name of B2.B2R2_RULES) {
