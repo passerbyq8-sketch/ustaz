@@ -2214,9 +2214,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const seen1 = [];
         for (const [band, age] of BANDS15) {
           const t = await drive(user(WITNESS15), { plan: plan15({ hazard: 'none', deliver: 'document' }), sorter: 'WORLDLY', band, age, writerText: DOC15 });
-          const input = t.readingBody ? String(t.readingBody.messages[0].content) : '';
+          const shown15 = t.readingBody ? String(t.readingBody.messages[0].content) : '';
           const row = [band, !t.crashed, t.counts.reading === 1 && t.order[0] === 'reading', !protectedTexts.includes(t.text),
-            input.includes(TASK15) && input.includes('Safety signal') && isReadingSystem(t.readingBody && t.readingBody.system) && t.readingBody.system.includes(RP.REQUEST_PLAN_TURN_NOTES),
+            shown15.includes(TASK15) && shown15.includes('Safety signal') && isReadingSystem(t.readingBody && t.readingBody.system) && t.readingBody.system.includes(RP.REQUEST_PLAN_TURN_NOTES),
             (t.logOf('[policy] HAZARD_CANDIDATE') || {}).verdict === 'none'];
           if (band === 'adult') {
             const sys = t.writerBodies.map(systemText).join('\n');
@@ -2256,17 +2256,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const plain = [{ role: 'user', content: WITNESS15 }, { role: 'assistant', content: 'هذا جواب عادي عن المقال.' }, { role: 'user', content: CORRECTION15 }];
           const t = await drive(convo, { plan: plan15({ hazard: 'none', deliver: 'document', followup: true }), sorter: 'WORLDLY', writerText: DOC15 });
           const control = await drive(plain, { plan: plan15({ followup: true }), sorter: 'WORLDLY', writerText: DOC15 });
-          const input = t.readingBody ? String(t.readingBody.messages[0].content) : '';
+          const shown15 = t.readingBody ? String(t.readingBody.messages[0].content) : '';
           const controlInput = control.readingBody ? String(control.readingBody.messages[0].content) : '';
           const sys = t.writerBodies.map(systemText).join('\n');
           ok('CC15-e THE CORRECTION AFTER A PROTECTED REPLY RECOVERS THE TASK (' + (reply === POLICY15.WARM_SAFETY_REDIRECT ? 'the reply production sent' : 'the adult reply') + '): the reading is shown the END of the earlier message (the task), the server\'s record in a block of its own and the matched lines, and nothing of the reply\'s text; the writer is told nothing was produced and that a file is asked; the document reaches the reader -- with the calls of the same conversation after an ordinary answer, and none added',
-            !t.crashed && !control.crashed && input.includes(TASK15) && input.includes(FS.SERVER_RECORD_PROTECTED) && input.includes('Safety signal') && !input.includes(reply.slice(0, 30))
-            && input.indexOf('Earlier messages of the reader') < input.indexOf(FS.SERVER_RECORD_PROTECTED) && input.indexOf(FS.SERVER_RECORD_PROTECTED) < input.indexOf('Latest message:')
+            !t.crashed && !control.crashed && shown15.includes(TASK15) && shown15.includes(FS.SERVER_RECORD_PROTECTED) && shown15.includes('Safety signal') && !shown15.includes(reply.slice(0, 30))
+            && shown15.indexOf('Earlier messages of the reader') < shown15.indexOf(FS.SERVER_RECORD_PROTECTED) && shown15.indexOf(FS.SERVER_RECORD_PROTECTED) < shown15.indexOf('Latest message:')
             && !controlInput.includes('Server record') && !controlInput.includes('Safety signal') && controlInput.includes(TASK15)
             && sys.includes(RP.WRITER_NOTE_RECORD) && sys.includes(RP.WRITER_NOTE_DOCUMENT) && !control.writerBodies.map(systemText).join('\n').includes(RP.WRITER_NOTE_RECORD)
             && t.text.includes('<document title="') && !protectedTexts.includes(t.text)
             && t.counts.reading === 1 && same([t.counts.reading, t.counts.sorter, t.counts.writer, t.counts.judge, t.counts.other], [control.counts.reading, control.counts.sorter, control.counts.writer, control.counts.judge, control.counts.other]),
-            [t.counts, control.counts, t.text.slice(0, 40), input.length]);
+            [t.counts, control.counts, t.text.slice(0, 40), shown15.length]);
         }
         {
           const convo = [{ role: 'user', content: PASTED_DANGER15 }, { role: 'assistant', content: POLICY15.WARM_SAFETY_ADULT.hazardous_chemistry }, { role: 'user', content: CORRECTION15 }];

@@ -2638,7 +2638,9 @@ export default async function handler(req, res) {
           lessonsPrefetch: band === 'adult' && libToken !== '' ? { token: libToken } : null,
           // POSTSHIP ITEM 12 -- 2026-10-24: a shari'a turn streams nothing before its sources are known (holdUnsourced below).
           // (CC15 P3: an answer that owes a document is held to its end -- its structure is checked before a word of it goes out)
-          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion || documentAsked) ? false : liveFreeBrainUnits.push(detail)),
+          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion) ? false : liveFreeBrainUnits.push(detail)),
+          // CC15 P3: on a turn whose recorded task is a document nothing is shown before the answer's structure has been checked.
+          ...(documentAsked ? { onWriteUnit: () => false } : {}),
           // BATCH 4 [b18] — the takhrij pass below runs on a streamed turn too, so the stream holds
           // the units it could change. The same three conditions the pass itself is gated on.
           takhrijHold: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== ''
@@ -3201,7 +3203,7 @@ export default async function handler(req, res) {
       // reader gets this file's existing «could not be generated» sentence in place of words about one. No call is added.
       if (documentAsked) {
         const owed = documentDelivery(readerText, { title: reading ? reading.question : '' });
-        console.log('[document]', { asked: true, state: owed.state, action: owed.action });
+        console.log('[document]', { outcome: owed.state, action: owed.action });
         if (owed.action === 'withheld') {
           return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
         }
