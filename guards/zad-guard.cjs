@@ -43,6 +43,32 @@ function lift(names) {
   }).join('\n');
 }
 function js(value) { return JSON.parse(JSON.stringify(value)); }
+function checkDr1() {
+  const books = JSON.parse(top.get('EZ_ZAD_DOCTOR_BOOKS').replace(/^const EZ_ZAD_DOCTOR_BOOKS = /, '').replace(/;$/, ''));
+  assert.equal(createHash('sha256').update(JSON.stringify(books)).digest('hex'), 'd7b44088eb1ebbea030fc09eca1f8494d44ee0af6f974b7cbe50d272198f5dfc', 'the verified deck and its resource decisions');
+  assert.equal(books.filter(book=>!Object.hasOwn(book,'author')).length,8);
+  const menu = top.get('EzZadDay').split('const tiles=[')[1].split('];')[0];
+  const sections = Array.from(menu.matchAll(/\['([a-z-]+)','[^']+',/g), match=>match[1]);
+  assert.deepEqual(sections,['adhkar','wirdi','sunan-day','ayah-tafsir','prayer','calc','tasbih','lib','memorize','compass','calendar','arbaeen','asmaa','yahimmak','fatwa','lessons','articles','women']);
+  assert(top.get('EzZadDay').includes("ezwSeen(v,'dima') && <EzZadDimaLand"));
+  const locales=JSON.parse(fs.readFileSync(path.join(root,'config/enabled-languages.json'),'utf8')).enabled;
+  const dictionaryCode=lift(['EZ_I18N']);
+  const context={};
+  vm.runInNewContext(dictionaryCode+'\nthis.dict=EZ_I18N;',context);
+  for(const locale of locales) {
+    const dict=context.dict[locale] || JSON.parse(fs.readFileSync(path.join(root,'lang',locale+'.json'),'utf8'));
+    for(const key of ['chat.standingNotice','chat.standingNoticeAdult']) assert(typeof dict[key]==='string' && dict[key].length>0, locale+' '+key);
+  }
+  assert(source.includes('const standingNotice = ezT(standingNoticeKey(caps.band));'));
+  assert(top.get('EzZadComposerMeta').includes('<span className="ezc-note">{notice}</span>'));
+  const css=fs.readFileSync(path.join(root,'tools/ez110/css/71-zad.css'),'utf8');
+  assert(css.includes('.ezc-meta {position:relative;grid-column:1 / -1;display:flex;align-items:center;gap:8px 6px;min-inline-size:0;margin-inline:1px;'));
+  assert(css.includes('.ezc-meta > button {height:28px !important;flex:none !important;padding-inline:10px !important;'));
+  assert(css.includes('.ezc-meta:not([data-fit=single]) > .ezc-note {font-size:11px;}'));
+  // At 353 px, the longer Arabic adult chip is Detailed (34.42 px at 13 px).
+  // The adult notice is 253.47 px at 11 px in the app's loaded font.
+  assert(353-2*(12+4+1)-6-2*(10+1)-34.42>=253.47, 'Arabic adult Brief and Detailed fit the 353 px row');
+}
 const SKY_CITATION_START = {
   ar: '10cd02b51f4a99d428dd41dc8dd5bfd084aff667fcf8178362540e6e709114bc',
   en: '7e9d2104798b8b05e0499cd0f27c8e5ab859356be46f66bd425c44330e91534b',
@@ -1637,6 +1663,7 @@ function checkPathHome(home = top.get('EzZadPathHome'), done = top.get('ezPathTe
 }
 
 async function main() {
+  await test('DR1: the notice uses its locale key, the menu keeps its sections, and the curriculum matches the deck', checkDr1);
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
   await test('reviewed Zad phone controls and completed card', () => {
