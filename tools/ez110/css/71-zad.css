@@ -547,16 +547,28 @@ html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.e
 @media (prefers-reduced-motion:reduce) {
   html[data-ez-zad] .is-drawing :is(.ez-zad-sky-track-halo,.ez-zad-sky-track-bed,.ez-zad-sky-track-inner,.ez-zad-sky-track-dash,.ez-zad-sky-frontier,.ez-zad-sky-marks) {animation:none;}
 }
-html[data-ez-zad] .ez-zad-sky-science-land {container-type:inline-size;}
-html[data-ez-zad] .ez-zad-sky-science {width:48px;height:58px;}
-html[data-ez-zad] .ez-zad-sky-science > span {inset-block:calc(50% + 20px) auto;box-sizing:border-box;text-align:center;font-size:12px;line-height:1.2;padding:3px 5px;background:#1c2f53;color:#fff;}
-html[data-ez-zad] .ez-zad-sky-science > span > em {font-style:normal;}
-html[data-ez-zad] .ez-zad-sky-science[data-tag-side=west] > span {right:calc(50% - var(--ez-zad-tag-west-edge));max-inline-size:var(--ez-zad-tag-west-width);}
-html[data-ez-zad] .ez-zad-sky-science[data-tag-side=east] > span {left:calc(50% + var(--ez-zad-tag-east-edge));max-inline-size:var(--ez-zad-tag-east-width);}
-html[data-ez-zad] .ez-zad-sky-science.is-empty > svg {opacity:.6;}
-html[data-ez-zad] .ez-zad-sky-science small {display:block;margin-top:2px;font-size:12px;font-weight:400;color:#dce7ff;}
-html[data-ez-zad] .ez-zad-sky-science-land .ez-zad-gate > span {max-inline-size:140px;white-space:normal;text-align:center;}
-html[data-ez-zad] .ez-zad-sky-science-land .ez-zad-gate :is(.ez-zad-joined,.ez-zad-joined-line) {padding:0;background:none;color:inherit;}
+html[data-ez-zad] .ez-zad-doctor-land {container-type:inline-size;}
+html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate {width:136px;min-height:58px;height:auto;padding:8px 0 3px;}
+html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate span {box-sizing:border-box;width:min(178px,52cqw);white-space:normal;text-align:center;}
+html[data-ez-zad] .ez-zad-doctor-land .ez-zad-gate small,
+html[data-ez-zad] .ez-zad-doctor-station small {display:block;font-weight:500;line-height:1.35;}
+html[data-ez-zad] .ez-zad-doctor-lamp > span {top:calc(50% + 17px);bottom:auto;box-sizing:border-box;max-inline-size:min(150px,var(--doctor-tag-width));text-align:center;white-space:normal;}
+html[data-ez-zad] .ez-zad-doctor-lamp[data-lit="0"] > span {background:#1c2f53;color:#dce7ff;}
+html[data-ez-zad] .ez-zad-doctor-station {position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:4px 9px;border:0;border-radius:12px;background:#243960;color:#f2ce79;display:grid;justify-items:center;gap:3px;width:max-content;max-inline-size:144px;text-align:center;font:700 12px/1.4 var(--ezw-font);cursor:pointer;}
+html[data-ez-zad] .ez-zad-doctor-station small {color:#dce7ff;}
+html[data-ez-zad] .ez-zad-doctor-station small:empty {display:none;}
+html[data-ez-zad] .ez-zad-doctor-station[data-lit="1"] .ez-zad-doctor-seal {filter:drop-shadow(0 0 8px #d9ad58);}
+html[data-ez-zad] .ez-zad-doctor-fork {position:absolute;inset-inline:0;height:176px;text-align:center;}
+html[data-ez-zad] .ez-zad-doctor-fork > svg {position:absolute;inset:56px 0 0;width:100%;height:120px;pointer-events:none;}
+html[data-ez-zad] .ez-zad-doctor-fork g {opacity:.4;}
+html[data-ez-zad] .ez-zad-doctor-fork .is-chosen {opacity:1;}
+html[data-ez-zad] .ez-zad-doctor-fork-copy {display:grid;gap:2px;max-width:260px;margin:auto;padding:2px 8px;border-radius:12px;background:#101f42;color:#eef3ff;font:700 15px/1.3 var(--ezw-font);}
+html[data-ez-zad] .ez-zad-doctor-fork-copy small {color:#dce7ff;font-size:12px;font-weight:500;}
+html[data-ez-zad] .ez-zad-doctor-branches {position:absolute;top:91px;inset-inline:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-inline:2px;}
+html[data-ez-zad] .ez-zad-doctor-fork button {min-width:0;min-height:44px;padding:4px;border:1px solid #52658a;border-radius:10px;background:#1b2c4e;color:#c5d3ed;font:600 12px/1.25 var(--ezw-font);cursor:pointer;white-space:normal;}
+html[data-ez-zad] .ez-zad-doctor-fork button[aria-pressed=true] {border-color:#d9b869;color:#ffe7b3;background:#293e71;}
+html[data-ez-zad] .ez-zad-doctor-change {position:absolute;inset-inline:4px;top:151px;display:flex;justify-content:center;gap:6px;z-index:1;}
+html[data-ez-zad] .ez-zad-doctor-change > button {padding-inline:8px;color:#fff;}
 html[data-ez-worlds][data-ez-zad] .is-sheet [data-zad-screen=pathScience] {background:var(--ezw-page);color:var(--s1-ink);}
 html[data-ez-worlds][data-ez-zad] [data-zad-screen=pathScience] .ez-zad-pagehead {color:var(--s1-ink);}
 html[data-ez-zad] .ez-zad-sky-selective {min-height:0;flex:1;overflow:auto;padding:7px 14px 15px;}

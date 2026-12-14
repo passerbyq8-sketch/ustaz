@@ -1375,7 +1375,7 @@ function checkPathStack(code = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZa
   assert(/const openText = \(\) => \{ ezPathKeepScroll\(\); ezZadPush\('matn', \{ key: item\.t \}\); \};/.test(pages.study) && (pages.study.match(/onClick=\{openText\}/g)||[]).length===2, 'a track\'s text row opens the text page on the stack');
   assert(/const open = \(id, o = \{\}\) => ezZadShow\(id, \{ name: v\.name, \.\.\.o \}\);/.test(pages.study), 'the three cards open the first page of a stack');
   assert(!/close=/.test(pages.study), 'the tracks keep the default arrow');
-  for (const id of ['localMatn', 'recordedMatn', 'matnExam']) assert(new RegExp("ezZadPush\\('" + id + "',\\{key:item\\.t\\}\\)").test(pages.matn), id + ' opens on the stack');
+  for (const id of ['localMatn', 'recordedMatn', 'matnExam']) assert(new RegExp("ezZadPush\\('" + id + "',\\{key:item\\.t,doctor:view\\.doctor\\}\\)").test(pages.matn), id + ' opens on the stack with the structured book identity');
   assert(!/close=/.test(pages.recorded) && !/close=/.test(pages.local), 'the recorded sheet and the local reader keep the default arrow');
   assert(/finish=\{\(\)=>ezZadReturn\(\)\}/.test(pages.exam), 'the test returns by the arrow');
   assert(!/close=\{\(\)=>ezZadShow\('matn'/.test(pages.detail), 'no page jumps to the text page past its entry');
@@ -1527,7 +1527,11 @@ function checkAuthorsShort(table = top.get('EZ_ZAD_AUTHOR_SHORT'), author = top.
   const sorted = JSON.stringify(Object.fromEntries(Object.keys(t).sort().map(k => [k, t[k]])));
   assert.equal(require('node:crypto').createHash('sha256').update(sorted).digest('hex'), 'ddaa88f3b5eb8b7c48e6199e387ee8e3dc64f2c37aac1ea0c69cf4664ffbb9ec', 'the lead\'s short forms (v2), unchanged');
   assert.deepEqual(Object.keys(t).sort(), ['T09', 'T11', 'T17', 'T24'], 'the three lines and T24\'s');
-  assert.equal(author, 'const ezZadAuthor = (item, book) => EZ_ZAD_AUTHOR_SHORT[item.t] || book?.author;');
+  const showAuthor=vm.runInNewContext(author+'\nezZadAuthor', {EZ_ZAD_AUTHOR_SHORT:t});
+  assert.equal(showAuthor({t:'T09'},{author:'catalog'}),t.T09);
+  assert.equal(showAuthor({t:'T08'},{author:'catalog'}),'catalog');
+  assert.equal(showAuthor({t:'T09',doctorBook:{author:'deck'}},{author:'catalog'}),'deck');
+  assert.equal(showAuthor({t:'D02',doctorBook:{}},{author:'catalog'}),undefined);
   assert(page.includes('{ezZadAuthor(item,matn) && <p className="ez-path-author" dir="rtl" lang="ar">{ezZadAuthor(item,matn)}</p>}'), 'the text page');
   assert(top.get('EzZadLocalMatn').includes('{data.source.card_lines.map((line,i)=><div key={i}>{line.label}{line.value}</div>)}'), 'the reader keeps the source\'s card');
 }
@@ -2061,8 +2065,8 @@ async function main() {
     assert(top.get('ezZadSwitchSky').includes('history.replaceState'));
     assert(top.get('EzZadSkyOverview').includes('path.home.progress.aria'));
     assert(top.get('EzZadSkyOverview').includes('ezPathStationDone'));
-    assert(top.get('EzZadSkyOverview').includes('ezPathSciDone'));
-    assert(top.get('EzZadSkyStructured').includes('ezPathFinishable'));
+    assert(top.get('EzZadSkyOverview').includes('EZ_ZAD_DOCTOR_BOOKS.map'));
+    assert(top.get('EzZadSkyStructured').includes('ezPathTextDone(item,data,record)'));
     assert(top.get('EzZadSkyScienceSheet').includes('<EzPathRow'));
     assert(top.get('EzZadSkySelective').includes('ezPathFold(t.ar).includes(want)'));
   });
@@ -2089,7 +2093,7 @@ async function main() {
     assert.throws(() => checkFortyDirect(change(top.get('ArbaeenScreen'), / && !direct, \(\) => setSelIdx/, ', () => setSelIdx')), { name: 'AssertionError' });
   });
   await test('SIMPLE1 ADDENDUM-3 and SKY3 ADDENDUM-2: labels fit, today has one door and location labels follow their own wrapping rules', () => checkAdd3());
-  await test('mutant killed: a size under 11, words broken anywhere, the wide button beside the row, the city wrapping, a 1 px ring, the line on its own edge, the placeholder unfitted, no column step', () => {
+  await test('mutant killed: a tab size under 11, words broken anywhere, wide button beside the row, city wrapping, a 1 px ring, the line on its own edge, or an unfitted placeholder or tile', () => {
     const day = top.get('EzZadDay'), fit = top.get('ezZadFitSize'), names = top.get('ezZadFitNames'), css = fs.readFileSync(path.join(root, 'tools/ez110/css/71-zad.css'), 'utf8');
     assert.throws(() => checkAdd3(day, change(fit, /Math\.max\(11, /, 'Math.max(6, ')), { name: 'AssertionError' });
     assert.throws(() => checkAdd3(day, fit, names, change(css, /hyphens:manual;\}/, 'hyphens:auto;}')), { name: 'AssertionError' });
