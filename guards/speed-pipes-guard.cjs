@@ -332,12 +332,15 @@ function libraryPlain(markup) {
     ];
     for (const [name, q, title, host, id] of cases) {
       const rec = storeRecord(host, id);
-      for (const lv7 of ['on', 'off']) {
-        const r = await turn(q, title, null, BW2, replay, { ...process.env, BRAIND2_LV7: lv7 });
+      for (const lv7 of [undefined, 'off', 'on', 'invalid', 'ON', ' on ']) {
+        const env = { ...process.env };
+        if (lv7 === undefined) delete env.BRAIND2_LV7;
+        else env.BRAIND2_LV7 = lv7;
+        const r = await turn(q, title, null, BW2, replay, env);
         const url = 'https://' + host + '/fatwas/' + id;
         const card = r.text.indexOf(url);
         const explanation = r.text.indexOf('تبيّن الفتوى');
-        const ordered = lv7 === 'off' ? card < explanation : explanation < card && r.text.trimEnd().endsWith('</source>');
+        const ordered = lv7 === 'on' ? explanation < card && r.text.trimEnd().endsWith('</source>') : card < explanation;
         ok('W3b ' + name + ' LV7 ' + lv7 + ': the stored question, answer, mufti and explanation share one page link in the selected position',
           !!rec && shows(r.text, rec) && r.text.includes('ابن باز') && explanation >= 0 && card > 0 && card === r.text.lastIndexOf(url) && ordered
           && (r.text.match(/نص الفتوى/gu) || []).length === 1 && r.out.telemetry.directFatwa === true,
