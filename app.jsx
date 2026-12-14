@@ -27679,6 +27679,8 @@ function EzZadComposerMeta({children, notice}) {
     const probe = probeRef.current;
     if (typeof getComputedStyle !== 'function' || !row?.getBoundingClientRect || !probe?.getBoundingClientRect) return;
     const chip = row.querySelector('button');
+    let active = true;
+    let frame = 0;
     const fit = () => {
       if (!row.isConnected) return;
       const gap = parseFloat(getComputedStyle(row).columnGap);
@@ -27699,15 +27701,22 @@ function EzZadComposerMeta({children, notice}) {
       row.dataset.fit = layout;
       probe.style.width = '0';
     };
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    // Changing the row's height during observer delivery can trigger a resize loop.
+    const schedule = () => {
+      if (!active || frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; fit(); });
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     observer?.observe(row);
     observer?.observe(chip);
-    if (!observer) window.addEventListener('resize', fit);
-    document.fonts?.ready?.then(fit);
+    if (!observer) window.addEventListener('resize', schedule);
+    document.fonts?.ready?.then(schedule);
     fit();
     return () => {
+      active = false;
+      if (frame) cancelAnimationFrame(frame);
       observer?.disconnect();
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', schedule);
     };
   }, [notice]);
   return <span className="ezc-meta" ref={rowRef} data-fit="stacked">
