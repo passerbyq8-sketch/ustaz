@@ -10935,7 +10935,7 @@ const times=/*#__PURE__*/React.createElement(PrayerTimesPanel,{loc:loc,day:day,o
 // an empty title and draws an empty brand. The back control keeps its ACCESSIBLE name -- that is
 // not a letter on the screen, it is what a screen reader announces, and taking it would make the
 // one control on the page nameless to anyone who cannot see the arrow.
-function CompassSheet({onClose}){const[loc,setLoc]=useState(readQiblaLoc);return/*#__PURE__*/React.createElement(EzShell,{title:'',onBack:onClose,backLabel:QIBLA_BACK},/*#__PURE__*/React.createElement(QiblaPanel,{loc:loc,onLoc:setLoc,full:true}));}// ============================================================
+function CompassSheet({onClose}){const[loc,setLoc]=useState(readQiblaLoc);return/*#__PURE__*/React.createElement(EzShell,{title:ezT('c.QIBLA_TITLE'),onBack:onClose,backLabel:QIBLA_BACK},/*#__PURE__*/React.createElement(QiblaPanel,{loc:loc,onLoc:setLoc,full:true}));}// ============================================================
 // ITEM 124-1 -- THE PLACES LIST AND THE SEARCH OVER IT
 // ============================================================
 // places.json is built from GeoNames' cities15000 (Creative Commons Attribution 4.0; the file carries

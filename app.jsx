@@ -44838,7 +44838,7 @@ function PrayerSheet({ onClose, onOpenCompass }) {
 function CompassSheet({ onClose }) {
   const [loc, setLoc] = useState(readQiblaLoc);
   return (
-    <EzShell title={''} onBack={onClose} backLabel={QIBLA_BACK}>
+    <EzShell title={ezT('c.QIBLA_TITLE')} onBack={onClose} backLabel={QIBLA_BACK}>
       <QiblaPanel loc={loc} onLoc={setLoc} full />
     </EzShell>
   );

@@ -22,6 +22,12 @@ const checks = {
     assert.match(app, /tab === 'fatwa'[^\n]+<FatwaScreen onBack=\{null\}/);
     assert.match(app, /tab === 'lessons'[^\n]+<LessonsScreen key=\{lsnKey\} onBack=\{ezikGoBack\}/);
   },
+  F2() {
+    const compass = app.slice(app.indexOf('function CompassSheet('), app.indexOf('\n}', app.indexOf('function CompassSheet(')));
+    assert.match(compass, /<EzShell title=\{ezT\('c\.QIBLA_TITLE'\)\}/);
+    assert.match(compass, /<QiblaPanel loc=\{loc\} onLoc=\{setLoc\} full/);
+    assert.match(app, /<QiblaPanel loc=\{loc\} onLoc=\{setLoc\} \/>/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
