@@ -81,6 +81,10 @@ const checks = {
   F8() {
     assert.match(app, /\['sunan-day','sunan\.title','clock',v\.onOpenSunan\]/);
     assert.match(app, /<EzShell title=\{ezT\('sunan\.title'\)\}/);
+    const fit = app.slice(app.indexOf('function ezZadFitNames('), app.indexOf('function ezZadFitTrackNames('));
+    assert.match(fit, /sunnahText\.nodeValue = ezT\('ezw\.sunnah\.title'\);[\s\S]*?legacyHeights = legacy\.map[\s\S]*?finally \{[\s\S]*?sunnahText\.nodeValue = sunnahTitle;/);
+    assert.match(fit, /if \(sunnah\) fitHeight\(sunnah, sameHeight \? target : legacyHeights\[legacy\.indexOf\(sunnah\)\]\);/);
+    assert.match(fit, /size > 11;[\s\S]*?Math\.min\(2 \* parseFloat\(css\.lineHeight\), target - chrome\)/);
   },
 };
 

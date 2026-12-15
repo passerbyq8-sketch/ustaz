@@ -23962,6 +23962,10 @@ function ezZadFitNames(root) {
   const names = [...root.querySelectorAll('[data-zad-tile] > b')];
   if (!names.length) return;
   const legacy = names.filter(label => !label.parentElement.hasAttribute('data-zad-restored'));
+  const restored = names.filter(label => label.parentElement.hasAttribute('data-zad-restored'));
+  const sunnah = root.querySelector('[data-zad-tile="sunan-day"] > b');
+  const sunnahText = sunnah?.firstChild;
+  const sunnahTitle = sunnahText?.nodeValue;
   const rs = getComputedStyle(root), ts = getComputedStyle(names[0].parentElement);
   const inner = root.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight);
   const gap = parseFloat(rs.columnGap) || 0;
@@ -23978,21 +23982,7 @@ function ezZadFitNames(root) {
     const size = ezZadFitSize(label.textContent, getComputedStyle(label), room, false);
     if (size) label.style.fontSize = size + 'px';
   };
-  for (const label of names) {
-    label.style.removeProperty('font-size');
-    label.parentElement.style.removeProperty('--zad-tile-height');
-  }
-  // Measure the previous grid with its own columns and rows before adding the restored tiles.
-  root.dataset.zadMeasure = '';
-  root.dataset.zadColumns = columns(legacy);
-  legacy.forEach(fit);
-  const legacyHeights = legacy.map(label => label.parentElement.getBoundingClientRect().height);
-  delete root.dataset.zadMeasure;
-  root.dataset.zadColumns = columns(names);
-  legacy.forEach((label, i) => label.parentElement.style.setProperty('--zad-tile-height', legacyHeights[i] + 'px'));
-  const sameHeight = rs.gridAutoRows === '1fr';
-  const target = sameHeight ? Math.max(...legacyHeights) : Infinity;
-  for (const label of names.filter(label => label.parentElement.hasAttribute('data-zad-restored'))) {
+  const fitHeight = (label, target) => {
     fit(label);
     const tile = label.parentElement, css = getComputedStyle(label);
     // The tile's remaining height (icon, gap and padding) is independent of its label.
@@ -24004,7 +23994,58 @@ function ezZadFitNames(root) {
       if (height <= Math.min(2 * parseFloat(css.lineHeight), target - chrome) + 0.5) break;
       label.style.fontSize = Math.max(11, size - 0.5) + 'px';
     }
+  };
+  const keepLegacyHeights = heights => legacy.forEach((label, i) =>
+    label.parentElement.style.setProperty('--zad-tile-height', heights[i] + 'px'));
+  for (const label of names) {
+    label.style.removeProperty('font-size');
+    label.parentElement.style.removeProperty('--zad-tile-height');
   }
+  for (const label of restored) {
+    label.parentElement.style.removeProperty('align-self');
+    label.parentElement.style.removeProperty('min-block-size');
+  }
+  const sameHeight = rs.gridAutoRows === '1fr';
+  const finalColumns = columns(names);
+  // Measure the previous grid with its original Sunnah label and without the restored tiles.
+  let legacyHeights, restoredHeights;
+  root.dataset.zadMeasure = '';
+  try {
+    if (sunnahText) sunnahText.nodeValue = ezT('ezw.sunnah.title');
+    root.dataset.zadColumns = columns(legacy);
+    legacy.forEach(fit);
+    legacyHeights = legacy.map(label => label.parentElement.getBoundingClientRect().height);
+    const previousColumns = columns(names);
+    if (!sameHeight && previousColumns !== finalColumns) {
+      // A different column count changes which restored tiles share a row below 340 px.
+      delete root.dataset.zadMeasure;
+      root.dataset.zadColumns = previousColumns;
+      keepLegacyHeights(legacyHeights);
+      restored.forEach(label => fitHeight(label, Infinity));
+      restoredHeights = restored.map(label => label.parentElement.getBoundingClientRect().height);
+      restored.forEach(label => label.style.removeProperty('font-size'));
+      sunnah.style.removeProperty('font-size');
+      sunnah.parentElement.style.removeProperty('--zad-tile-height');
+    }
+  } finally {
+    if (sunnahText) {
+      sunnahText.nodeValue = sunnahTitle;
+      sunnah.style.removeProperty('font-size');
+    }
+    delete root.dataset.zadMeasure;
+  }
+  root.dataset.zadColumns = finalColumns;
+  const target = sameHeight ? Math.max(...legacyHeights) : Infinity;
+  if (sunnah) fitHeight(sunnah, sameHeight ? target : legacyHeights[legacy.indexOf(sunnah)]);
+  restored.forEach((label, i) => {
+    const height = restoredHeights?.[i];
+    fitHeight(label, height ?? target);
+    if (height != null) {
+      label.parentElement.style.alignSelf = 'start';
+      label.parentElement.style.minBlockSize = height + 'px';
+    }
+  });
+  keepLegacyHeights(legacyHeights);
 }
 function ezZadFitTrackNames(root) {
   for (const label of root.querySelectorAll('[data-zad-doctor-track] > span')) {
