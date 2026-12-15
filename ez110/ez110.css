@@ -2354,6 +2354,8 @@ html[data-ez-worlds] .ezw-fbbody section.ezsh-group:nth-of-type(4) > .adhkar3 > 
 
 /* ==== 71-zad.css ==== */
 /* Prayer provision. All selectors belong to the new view. */
+/* The Menu re-fits its tile labels on return while restoring the saved position. */
+html[data-ez-zad] [data-ezw-world="day"] > .ezw-scroll {overflow-anchor:none;}
 html[data-ez-zad] .ez-zad-home, html[data-ez-zad] .ez-zad-page {--zad-ink:#102955;--zad-muted:#49607d;--zad-blue:#254fc1;--zad-line:#dde6f2;--zad-surface:#fff;color:var(--zad-ink);font-family:var(--ezw-font);text-align:start;}
 html[data-ez-zad] .ez-zad-home {width:min(100%,660px);box-sizing:border-box;margin:0 auto;padding:12px 4px 8px;}
 html[data-ez-zad] .ezc-scroll:has(.ez-zad-home) {background:#f4f9ff;}

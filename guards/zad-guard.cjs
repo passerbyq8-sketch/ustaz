@@ -1701,6 +1701,8 @@ function checkPathHome(home = top.get('EzZadPathHome'), done = top.get('ezPathTe
 }
 
 async function main() {
+  await test('FIX1: section navigation, headings, recordings, progress and reader controls',
+    require(path.join(root, 'guards/fix1-guard.cjs')));
   await test('DR1: the notice uses its locale key, the menu keeps its sections, and the curriculum matches the deck', checkDr1);
   await test('CERT1: road marks reflect passed year exams, the chosen track, and previously stored certificates', checkDoctorCertificateMarks);
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));

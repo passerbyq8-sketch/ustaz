@@ -1480,10 +1480,5 @@
     "name": "zad",
     "script": "guards/zad-guard.cjs",
     "args": ""
-  },
-  {
-    "name": "fix1",
-    "script": "guards/fix1-guard.cjs",
-    "args": ""
   }
 ]

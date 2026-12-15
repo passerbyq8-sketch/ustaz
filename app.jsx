@@ -23598,7 +23598,6 @@ function ezZadDoorValue(route,key) {
 }
 function ezZadVisit(screen) {
   ezZadParkHost(screen); // SIMPLE1 Z: a layer (the lesson page, over the home screen) never changes the host screen; its close puts the park back
-  if (screen === 'chat') EZ_ZAD_MENU_SCROLL = null;
   if (EZ_ZAD_MENU_SECTION && screen !== EZ_ZAD_MENU_SECTION) EZ_ZAD_MENU_SECTION = '';
   ezZadSection(screen);
   const d=EZ_ZAD_DOOR;
@@ -25471,6 +25470,7 @@ function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZI
 function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
 function ezZadBackHost(s) {
   ezZadParkHost(s); // PATHFILL4 C: back from an app section opened on a text page puts the Path pages back
+  if (EZ_ZAD && s === 'chat') EZ_ZAD_MENU_SCROLL = null;
   const b = EZ_ZAD_BACK;
   if (!b) return;
   if (!b.screen) { if (s !== b.from) { b.screen = s; EZW_OPENER = { screen: s, from: b.from }; } return; }
@@ -26503,20 +26503,38 @@ function EzwHome(v) {
   // SIMPLE1 N: back from the Mushaf the bar's tab opened lands on the world it was pressed in, before the first paint
   React.useLayoutEffect(() => { const w = ezwTakeMushafWorld(); if (w) ezwSetWorld(w); }, []);
   const scrollRef = useRef(null);
+  const menuPress = useRef(null);
   const [wakt, setWakt] = useState(false);
   const [cert, setCert] = useState(null);
   useEzikBackLayer(wakt, () => setWakt(false));
   useEzikBackLayer(!!cert, () => setCert(null));
   // SIMPLE1 N: the Library is a page under the main page now (its tile); back from it returns to the main page
   useEzikBackLayer(EZ_ZAD && world === 'lib', () => ezwSetWorld('day'));
-  const rememberMenuScroll = () => { EZ_ZAD_MENU_SCROLL = scrollRef.current?.scrollTop ?? 0; };
+  const captureMenuPress = () => {
+    const press = { scrollTop: scrollRef.current.scrollTop };
+    menuPress.current = press;
+    requestAnimationFrame(() => { if (menuPress.current === press) menuPress.current = null; });
+  };
+  const rememberMenuScroll = () => { EZ_ZAD_MENU_SCROLL = menuPress.current?.scrollTop ?? scrollRef.current.scrollTop; };
   React.useLayoutEffect(() => {
     if (!EZ_ZAD || world !== 'day') return;
     const scroll = scrollRef.current;
-    scroll.scrollTop = EZ_ZAD_MENU_SCROLL ?? 0;
+    const offset = EZ_ZAD_MENU_SCROLL;
     EZ_ZAD_MENU_SCROLL = null;
+    const menu = scroll.firstElementChild;
+    let releaseHeight = 0;
+    if (offset > 0) {
+      // Label fitting can briefly shorten the Menu and clamp scrollTop before its first paint.
+      menu.style.minHeight = menu.offsetHeight + 'px';
+      releaseHeight = requestAnimationFrame(() => {
+        releaseHeight = requestAnimationFrame(() => { menu.style.minHeight = ''; });
+      });
+    }
+    scroll.scrollTop = offset ?? 0;
     return () => {
-      if (EZW_WORLD === 'day') EZ_ZAD_MENU_SCROLL = scroll.scrollTop;
+      if (EZW_WORLD === 'day') EZ_ZAD_MENU_SCROLL = menuPress.current?.scrollTop ?? scroll.scrollTop;
+      cancelAnimationFrame(releaseHeight);
+      if (releaseHeight) menu.style.minHeight = '';
     };
   }, [world]);
   useEffect(() => {
@@ -26524,7 +26542,7 @@ function EzwHome(v) {
   }, [world]);
   return (
     <div className="ezhome ezw-root" data-ezw-world={world}>
-      <div className="ezw-scroll" ref={scrollRef}>
+      <div className="ezw-scroll" ref={scrollRef} onClickCapture={EZ_ZAD && world === 'day' ? captureMenuPress : undefined}>
         {world === 'path' ? (EZ_ZAD ? <EzZadSkyPath v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
           : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v} rememberMenuScroll={rememberMenuScroll}/> : <EzwDay v={v} />}
       </div>

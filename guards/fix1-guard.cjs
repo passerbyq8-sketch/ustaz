@@ -69,8 +69,12 @@ const checks = {
   },
   F7() {
     const home = app.slice(app.indexOf('function EzwHome('), app.indexOf('// ---- WORLDS, PART TWO'));
-    assert.match(home, /React\.useLayoutEffect\(\(\) => \{\s+if \(!EZ_ZAD \|\| world !== 'day'\) return;\s+const scroll = scrollRef\.current;\s+scroll\.scrollTop = EZ_ZAD_MENU_SCROLL \?\? 0;\s+EZ_ZAD_MENU_SCROLL = null;/);
-    assert.match(home, /if \(EZW_WORLD === 'day'\) EZ_ZAD_MENU_SCROLL = scroll\.scrollTop/);
+    assert.match(home, /React\.useLayoutEffect\(\(\) => \{\s+if \(!EZ_ZAD \|\| world !== 'day'\) return;\s+const scroll = scrollRef\.current;\s+const offset = EZ_ZAD_MENU_SCROLL;\s+EZ_ZAD_MENU_SCROLL = null;/);
+    assert.match(home, /scroll\.scrollTop = offset \?\? 0;/);
+    assert.match(home, /menu\.style\.minHeight = menu\.offsetHeight \+ 'px';[\s\S]+requestAnimationFrame\(\(\) => \{ menu\.style\.minHeight = ''; \}\)/);
+    assert.match(read('tools/ez110/css/71-zad.css'), /\[data-ezw-world="day"\] > \.ezw-scroll \{overflow-anchor:none;\}/);
+    assert.match(home, /if \(EZW_WORLD === 'day'\) EZ_ZAD_MENU_SCROLL = menuPress\.current\?\.scrollTop \?\? scroll\.scrollTop/);
+    assert.match(home, /onClickCapture=\{EZ_ZAD && world === 'day' \? captureMenuPress : undefined\}/);
     assert.match(app, /rememberMenuScroll\(\);ezwSetWorld\('lib'\)/);
     assert.match(app, /if \(EZ_ZAD && k === 'day'\) EZ_ZAD_MENU_SCROLL = null/);
   },
@@ -80,7 +84,12 @@ const checks = {
   },
 };
 
-for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
-  checks[part]();
-  console.log('FIX1 ' + part + ' PASS');
+function runFix1Checks(parts = Object.keys(checks)) {
+  for (const part of parts) {
+    checks[part]();
+    console.log('FIX1 ' + part + ' PASS');
+  }
 }
+
+if (require.main === module) runFix1Checks(process.argv.length > 2 ? process.argv.slice(2) : undefined);
+module.exports = runFix1Checks;
