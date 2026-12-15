@@ -1280,7 +1280,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan = '', sorter = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null } = {}) {
+    async function drive(messages, { plan = '', sorter = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0 } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1298,6 +1298,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const sha = (text) => crypto.createHash('sha256').update(String(text || '')).digest('hex').slice(0, 16);
       let readingModel = '';
       let readingBody = null;
+      const times = { readingAnswered: null, firstSearch: null, firstWriter: null }; // (CC19-o: what left before the reading had answered)
       const writerBodies = [];
       globalThis.fetch = async (url, init) => {
         const u = String(url);
@@ -1309,7 +1310,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (u.startsWith(FC.FATWA_BASE)) {
           const pathname = new URL(u).pathname;
           if (init && init.method === 'GET' && ['/api/v1/health', '/api/v1/scholars'].includes(pathname)) return jsonResponse(u, {}, 503);
-          counts.fatwa += 1;
+          counts.fatwa += 1; if (times.firstSearch === null) times.firstSearch = performance.now();
           return jsonResponse(u, { ok: true, schemaVersion: FC.FATWA_SCHEMA, results: [], scholars: [], pagination: { total: 0 }, counts: { scholars: 0 } });
         }
         if (u.includes('api.anthropic.com')) {
@@ -1321,6 +1322,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               await new Promise((resolve) => { const t = setTimeout(resolve, 9000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); });
               const gone = new Error('aborted'); gone.name = 'AbortError'; throw gone;
             }
+            if (planDelayMs) await new Promise((resolve) => { setTimeout(resolve, planDelayMs); });
+            times.readingAnswered = performance.now();
             return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           }
           if (b.system === FS.FRONT_SORTER_SYSTEM) {
@@ -1339,7 +1342,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // (a worldly part's general-knowledge call opens on its fixed rule: counted apart, so a row can say none was made)
           if (JSON.stringify(b.messages || []).includes(BW.BW2_WORLDLY_RULE.slice(0, 40))) counts.worldly = (counts.worldly || 0) + 1;
           if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
-          if (b.system !== BW.BW2_JUDGE_SYSTEM) writerBodies.push(b);
+          if (b.system !== BW.BW2_JUDGE_SYSTEM) { writerBodies.push(b); if (times.firstWriter === null) times.firstWriter = performance.now(); }
           // (CC17) a writer told that the turn is work on a text the reader gave answers with `taskText`, every other writer with `writerText`
           // (CC18: either may be a function of the request it answers, so a stand-in can act on what it is SHOWN)
           const toldWork = taskText !== null && JSON.stringify(b.system || '').includes(RP.WRITER_TASK_NOTE_HEAD);
@@ -1389,7 +1392,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const logOf = (tag) => (logs.find((a) => a[0] === tag) || [])[1] || null;
       const reads = frames.filter((f) => f.type === 'ezik_status' && f.stage === 'read');
       // (ORDER BRAIN-B-R2: and the request, whose answer log the handler's own wrapper attached -- rows R2j to R2l read its flags)
-      return { res, req, counts, order, calls, logs, logOf, crashed, frames, text, reads, readingModel, readingBody, sorterAsked, sorterTold, writerBodies };
+      return { res, req, counts, order, calls, logs, logOf, crashed, frames, text, reads, readingModel, readingBody, sorterAsked, sorterTold, writerBodies, times };
     }
     const user = (q) => [{ role: 'user', content: q }];
     const idealOf = (id) => JSON.stringify(byId[id].ideal);
@@ -2306,6 +2309,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const bare = (d) => d.order.filter((k) => !['reading', 'sorter'].includes(k));
         ok('CC19-k A RELIGIOUS QUESTION KEEPS ITS ANSWER, whatever one model says of it: read as religious it asks no second witness; read as worldly, the witness says RELIGIOUS and the turn is the switch-off turn; its first search left before any model had spoken',
           !right19.crashed && !wrong19.crashed && right19.counts.sorter === 0 && right19.text === offR.text && wrong19.text === offR.text && same(bare(right19), bare(offR)) && same(bare(wrong19), bare(offR)) && stages19(right19)[0] === 'retrieve', [right19.order, wrong19.order, offR.order, stages19(right19)]);
+
+        // o. nothing of a religious turn waits for the reading that did not wait before
+        const slow = []; const before19 = (d, key) => d.times[key] !== null && (d.times.readingAnswered === null || d.times[key] < d.times.readingAnswered);
+        for (const [who, key] of [[{}, 'firstSearch'], [{ band: 'teen', age: 15 }, 'firstWriter'], [{ band: 'young', age: 9 }, 'firstWriter']]) { const d = await drive(user(riba), { plan: ruling19, planDelayMs: 400, ...who }); slow.push([who.band || 'adult', !d.crashed && d.counts.reading === 1, before19(d, key)]); }
+        ok('CC19-o NOTHING OF A RELIGIOUS TURN WAITS FOR THE UNDERSTANDING: with a reading that takes 400 ms, an adult\'s first search of the sources, and the first call of a teen\'s and a child\'s road, have left before it answers',
+          slow.length === 3 && slow.every((row) => row.slice(1).every(Boolean)), slow);
 
         // l. two halves through the real handler
         const halfWriter = (b) => { const last = JSON.stringify(b.messages); return last.includes('المطار') && last.includes('أجمع') ? 'جواب الرسالة كلها.' : (last.includes('المطار') ? 'كن في المطار قبل ثلاث ساعات.' : WRITER_TEXT); };
