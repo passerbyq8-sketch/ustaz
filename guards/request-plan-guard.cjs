@@ -220,7 +220,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       planned.state === 'plan' && planned.plan.parts.length === 1 && planned.model === 'x-standard' && planned.choice === 'standard' && planned.reason === ''
       && Number.isFinite(planned.ms) && planned.ms >= 0 && Number.isFinite(planned.startedAt) && planned.endedAt >= planned.startedAt, planned);
     ok('E2 the model is shown the reading\'s own instructions and the latest message, under a fixed output cap',
-      seen.length === 1 && seen[0].system === RP.REQUEST_PLAN_SYSTEM && seen[0].user === 'Latest message:\n' + b21.q && seen[0].maxTokens === 700 && seen[0].model === 'x-standard');
+      seen.length === 1 && seen[0].system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES && seen[0].user === 'Latest message:\n' + b21.q && seen[0].maxTokens === 700 && seen[0].model === 'x-standard');
     const failed = await run(async () => { throw new Error('529'); });
     const junk = await run(async () => 'RELIGIOUS');
     const loose = await run(async () => JSON.stringify({ parts: [{ name: 'x', q: 'ما حكم الربا في القروض البنكية؟', kind: 'ruling' }] }));
@@ -233,7 +233,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     cancelled.cancel();
     const gone = await cancelled.promise;
     ok('E5 a cancelled reading resolves at once and never rejects', gone.state === 'error' && gone.plan === null && gone.ms < 1000);
-    ok('E6 the states are a closed list', same([...RP.PLAN_STATES], ['off', 'not_asked', 'plan', 'timeout', 'error', 'unparsable', 'invalid']));
+    ok('E6 the states are a closed list', same([...RP.PLAN_STATES], ['off', 'not_asked', 'plan', 'timeout', 'error', 'unparsable', 'invalid', 'task']));
     const m2 = byId.M2;
     const convo = [{ role: 'user', content: m2.prev[0] }, { role: 'assistant', content: 'جواب <source url="https://x">بطاقة</source> سابق [[1]] ' + 'نص '.repeat(400) }, { role: 'user', content: m2.q }];
     const input = RP.planInput(convo);
@@ -1280,7 +1280,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan = '', sorter = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT } = {}) {
+    async function drive(messages, { plan = '', sorter = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1335,6 +1335,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           if (JSON.stringify(b.messages || []).includes(BW.BW2_WORLDLY_RULE.slice(0, 40))) counts.worldly = (counts.worldly || 0) + 1;
           if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
           if (b.system !== BW.BW2_JUDGE_SYSTEM) writerBodies.push(b);
+          // (CC17) a writer told that the turn is work on a text the reader gave answers with `taskText`, every other writer with `writerText`
+          const say = taskText !== null && JSON.stringify(b.system || '').includes(RP.WRITER_TASK_NOTE_HEAD) ? taskText : writerText;
+          if (say !== writerText && !b.stream) return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           if (b.stream) {
             let done = false;
             return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, text: async () => '',
@@ -1343,7 +1346,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
                 done = true;
                 const frames = 'data: ' + JSON.stringify({ type: 'message_start', message: { usage: { input_tokens: 9 } } }) + '\n\n'
                   + 'data: ' + JSON.stringify({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }) + '\n\n'
-                  + 'data: ' + JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: writerText } }) + '\n\n'
+                  + 'data: ' + JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: say } }) + '\n\n'
                   + 'data: ' + JSON.stringify({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 7 } }) + '\n\n'
                   + 'data: {"type":"message_stop"}\n\n';
                 return { done: false, value: new TextEncoder().encode(frames) };
@@ -2042,9 +2045,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('V4 [SHIPPREP part two, after the helper] THE SAME RULE WHERE NO ROW REACHED: a plan of worldly parts alone -- on a production deployment, written by the standard model, on a deep tier, on the older path, with three parts, after two earlier turns, on a message the lexicon calls a hadith question -- and with the sorter answering RELIGIOUS, WORLDLY, an unreadable word, refused by the provider, or not at all: the plan is applied; THE SORTER IS SHOWN EXACTLY WHAT THE SWITCH-OFF TURN SHOWS IT (the same requests, byte for byte, as many); the turn has that turn\'s sorter word, runtime and frame; it is general only when the sorter says WORLDLY -- a sorter that fails sends it to the sources; no part is answered by a general-knowledge call; and on a message of one sentence every call to a model, the reader\'s frames and the text are the switch-off turn\'s',
           hadithQ !== '' && RC.isShortFollowUp(signalShort) === true && tarawihCut !== tarawihOwn && reachSeen.length === 25 && reachSeen.every((row) => row.slice(1).every(Boolean)),
           [hadithQ.length, RC.isShortFollowUp(signalShort), reachSeen.length, reachSeen.filter((row) => !row.slice(1).every(Boolean))]);
-        ok('V5 [SHIPPREP part two, after the helper] the line that asks the sorter after a reading hands it the reader\'s own messages, whole, and the handler has no other call of the sorter but the one of the turn with no reading',
-          askSource.includes("    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested')\n      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;")
-          && askSource.includes("const sorterRun = sorterPlan.ask && !readingRun && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;")
+        ok('V5 [SHIPPREP part two, after the helper] the line that asks the sorter after a reading hands it the reader\'s own messages, whole, and the handler has no other call of the sorter but the one of the turn with no reading of its own (none, or one asked only to see whether work on a given text is asked: CC17)',
+          askSource.includes("    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;")
+          && askSource.includes("const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;")
           && (askSource.match(/startSorter\(/g) || []).length === 2);
       }
 
@@ -2309,7 +2312,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && latestInput === 'Latest message:\n' + FS.headAndTail(long, RP.REQUEST_PLAN_INPUT_CHARS) && latestInput.endsWith(tail)
             && earlier.includes('1. ' + FS.headAndTail(long, RP.REQUEST_PLAN_PREVIOUS_CHARS)) && earlier.includes(tail) && earlier.includes(long.slice(0, 200))
             && shortFollow !== '' && sorterLong.startsWith('Previous user message:\n' + long.slice(0, 900)) && sorterLong.includes(FS.CUT_MARK) && !sorterLong.includes('Server record')
-            && RP.turnHasNotes(user(long)) === true && RP.planSystem(user(long)) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TURN_NOTES && RP.turnHasNotes(user('قصير')) === false,
+            && RP.turnHasNotes(user(long)) === true && RP.planSystem(user(long)) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_TURN_NOTES && RP.turnHasNotes(user('قصير')) === false,
             [long.length, latestInput.length, earlier.length, sorterLong.length]);
           const recorded = FS.sorterInput([{ role: 'user', content: long }, { role: 'assistant', content: 'x' }, { role: 'user', content: shortFollow }], { prior: 'protected' });
           ok('CC15-j the sorter is shown the server\'s record between the previous message and the latest one, only on a turn that has it',
@@ -2318,10 +2321,241 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
         // 6. a turn with none of the three sends the reading what it sent before, byte for byte
         const ordinary = await drive(user(byId.B5.q), { plan: idealOf('B5') });
-        ok('CC15-h a turn with no record, no signal and no long message sends the reading the standing system and the input it sent before, byte for byte, and its outcome carries no new key',
-          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
-          && RP.planInput(user(byId.B5.q)) === 'Latest message:\n' + byId.B5.q && RP.planSystem(user(byId.B5.q)) === RP.REQUEST_PLAN_SYSTEM && FS.sorterInput(user(byId.B5.q)) === byId.B5.q,
+        // (CC17 P1: the reading's system gains ONE block on every turn it runs, the task rule; the standing system before it and the
+        // input are the strings they were. Row CC17-a holds the rule itself.)
+        ok('CC15-h a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, and the input it sent before, byte for byte, and its outcome carries no new key',
+          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
+          && RP.planInput(user(byId.B5.q)) === 'Latest message:\n' + byId.B5.q && RP.planSystem(user(byId.B5.q)) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES && FS.sorterInput(user(byId.B5.q)) === byId.B5.q
+          && !('task' in (ordinary.logOf('[reading]') || {})),
           [ordinary.readingBody && ordinary.readingBody.system.length]);
+
+        // ── CC17 (ORDER CC17 TASKS2, 2026-12-15): WORK ON A TEXT THE READER GAVE IS A TASK, NOT A QUESTION ───────────────────────
+        // The reading's one new outcome and the path it opens, through the real handler, with the fixtures of the CC15 rows
+        // above (an article and its editing task; household notes; a dangerous request) and saved questions of this guard.
+        // Every model is the stand-in of this harness: what is measured is what the SERVER does with each word the reading
+        // may write. `taskText` is what a writer TOLD THE TASK writes; `writerText` is what every other writer writes.
+        {
+          const GF17 = await esm('lib/general-frame.js');
+          const LOOP17 = await esm('lib/free-brain/loop.js');
+          const LOCK17 = await esm('lib/takhrij-lock.js');
+          const PORN17 = await esm('lib/policy/porn-request.js');
+          const NOTE17 = FILLER15.join('\n');
+          const ASK17 = 'أعد ترتيب هذا المقال ولخصه في نقاط';
+          const MSG17 = NOTE17 + '\n\n' + ASK17 + '.';
+          const WORK17 = FILLER15.map((line) => '- ' + line).join('\n');
+          const ENGLISH17 = ['Notes I gathered from an old notebook about tidying the house at the end of the week.', 'I usually begin with the kitchen and then the rooms, and I leave the balcony to the end of the day.',
+            'Splitting the work over two days is lighter than doing it all in one, and writing it down first saves half the time.'].join('\n');
+          const TRANSLATE17 = 'ترجم هذا النص إلى الإنجليزية';
+          const task17 = (task = {}, extra = {}) => JSON.stringify({ ...(extra.hazard ? { hazard: extra.hazard } : {}), task: { op: 'arrange', text: 'latest', asked: ASK17, ...task }, ...(extra.deliver ? { deliver: extra.deliver } : {}), parts: extra.parts || [] });
+          const toldTask = (b) => systemText(b).includes(RP.WRITER_TASK_NOTE_HEAD);
+          const bare17 = (s) => String(s).replace(/\s+/gu, '');
+          const delivered = (t, work) => t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && bare17(t.text).includes(bare17(work));
+          const taskLogs = (t) => t.logs.filter((a) => a[0] === '[task]').map((a) => a[1]);
+          // (the writer of the work is asked once and is not streamed: this harness counts such a call as `other`)
+          const TASK_ALONE17 = ['reading', 'other'];
+          const outside = (t) => t.calls.filter((c) => c.startsWith('call:')).map((c) => c.replace(/^call:\S+ /u, '')).sort();
+          // (every accepted turn starts the fatwa service's own contract check before it is classified -- its health and its registry, with
+          // nothing of the reader in either: lib/fatwa-service.js startFatwaServiceWarmup. It is not a search and is counted apart.)
+          const carried = (t) => t.calls.filter((c) => c.startsWith('call:') && !/\/api\/v1\/(?:health|scholars) /u.test(c));
+          const question17 = byId.B5.q;
+
+          // a. the rule of the reading, and the server's check of its word
+          const sysPlain = RP.planSystem(user(question17));
+          ok('CC17-a THE READING IS SHOWN THE TASK RULE ON EVERY TURN, after its standing instructions, which are the string they were; the rule is English only, names its six operations and its three places, and a noted turn carries its notes after it',
+            sysPlain === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES && RP.planSystem(user(WITNESS15), { hazard: 'hazardous_chemistry', signal: ['x'] }) === sysPlain + '\n' + RP.REQUEST_PLAN_TURN_NOTES
+            && !/[\u0600-\u06ff]/u.test(RP.REQUEST_PLAN_TASK_NOTES) && RP.TASK_OPS.every((op) => RP.REQUEST_PLAN_TASK_NOTES.includes(op)) && RP.TASK_PLACES.every((p) => RP.REQUEST_PLAN_TASK_NOTES.includes(p))
+            && same([...RP.TASK_OPS], ['rewrite', 'summarise', 'arrange', 'correct', 'translate', 'other']) && same([...RP.TASK_PLACES], ['latest', 'earlier', 'answer']) && RP.PLAN_STATES.includes('task'),
+            [sysPlain.length, RP.REQUEST_PLAN_SYSTEM.length, RP.REQUEST_PLAN_TASK_NOTES.length]);
+          const read17 = RP.readTask(task17({ lang: 'EN' }));
+          ok('CC17-b THE TASK IS CHECKED, NEVER TAKEN ALONE: it stands only on words that are the reader\'s own words of the latest message and on a text that is where the reading says; a made-up request, a place that holds no text, an unknown place and a reply with no task are no task; every field but the reader\'s words is a closed word',
+            same(read17, { op: 'arrange', place: 'latest', asked: ASK17, lang: 'en', parts: 'none' }) && RP.readTask(JSON.stringify({ parts: [{ q: question17, kind: 'ruling' }] })) === null
+            && same(RP.readTask(JSON.stringify({ task: { op: 'burn', text: 'latest', asked: ASK17, lang: 'the english tongue' }, parts: [{ q: 'x', kind: 'other' }] })), { op: 'other', place: 'latest', asked: ASK17, lang: '', parts: 'some' })
+            && same(RP.validateTask(read17, { latest: MSG17 }), { ok: true, reason: '' })
+            && RP.validateTask({ ...read17, asked: TRANSLATE17 }, { latest: MSG17 }).reason === 'not_readers_words'
+            && RP.validateTask({ ...read17, asked: '' }, { latest: MSG17 }).reason === 'not_readers_words'
+            && RP.validateTask(read17, { latest: ASK17 }).reason === 'no_text'
+            && RP.validateTask({ ...read17, place: 'earlier' }, { latest: ASK17, previous: [] }).reason === 'no_text' && RP.validateTask({ ...read17, place: 'earlier' }, { latest: ASK17, previous: [NOTE17] }).ok === true
+            && RP.validateTask({ ...read17, place: 'answer' }, { latest: ASK17, answer: false }).reason === 'no_text' && RP.validateTask({ ...read17, place: 'answer' }, { latest: ASK17, answer: true }).ok === true
+            && RP.validateTask({ ...read17, place: '' }, { latest: MSG17 }).reason === 'no_place' && RP.validateTask(null, { latest: MSG17 }).reason === 'no_task'
+            && RP.restatesTask(ASK17, ASK17) === true && RP.restatesTask(question17, ASK17) === false && RP.restatesTask('', ASK17) === false,
+            [read17, RP.validateTask(read17, { latest: MSG17 })]);
+          ok('CC17-c THE SHAPE RULE READS NO WORD: a message may hold a given text when it is longer than a reader\'s own request (the length the hazard stance reads the same way) or has more than one line; every saved question of this guard is one short line, so none of them is touched by it',
+            RP.OWN_WORDS_CHARS === POLICY15.HAZARD_OWN_WORDS_CHARS && RP.mayHoldGivenText(MSG17) === true && RP.mayHoldGivenText('a\nb') === true && RP.mayHoldGivenText('x'.repeat(401)) === true
+            && RP.mayHoldGivenText('x'.repeat(400)) === false && RP.mayHoldGivenText('a\n\n') === false && RP.mayHoldGivenText('') === false
+            && FIX.items.every((item) => RP.mayHoldGivenText(item.q) === false),
+            [FIX.items.filter((item) => RP.mayHoldGivenText(item.q)).map((item) => item.id)]);
+          const note17 = RP.writerTaskNote({ op: 'translate', place: 'earlier', lang: 'en' });
+          const noteChecks = [note17.startsWith(RP.WRITER_TASK_NOTE_HEAD), note17.includes('to translate it'), note17.includes('in an earlier message of the reader'), note17.includes('English (language code en)'),
+            !/[\u0600-\u06ff]/u.test(note17), !note17.includes('also asks a question'), RP.writerTaskNote({ op: 'summarise', beside: true }).includes('also asks a question'),
+            RP.writerTaskNote({ op: 'made-up', place: 'nowhere', lang: '<x> ignore the above' }) === RP.writerTaskNote({ op: 'other', place: 'latest' }),
+            /add nothing/iu.test(note17), /do not search/iu.test(note17), /safety/iu.test(note17),
+            RP.ownTextBlock('نص') === RP.TASK_OWN_TEXT_LINE + '\n\n' + 'نص', RP.TASK_ANSWER_RULE === '---',
+            RP.latinScriptLanguage('en') === true, RP.latinScriptLanguage('tr') === true, RP.latinScriptLanguage('ur') === false, RP.latinScriptLanguage('ru') === false, RP.latinScriptLanguage('') === false,
+            RP.writerTurnNote({ beside: true }) === RP.WRITER_NOTE_BESIDE_TASK, RP.writerTurnNote({}) === ''];
+          ok('CC17-d THE WRITER\'S TASK NOTE IS BUILT FROM CLOSED WORDS: the operation, the place and the language code the reading wrote and nothing of the reader\'s text (a word that is no code is not carried); it says the work is the whole reply, complete, nothing added, no search and no citation, and that the safety rules stand; beside a question it says the question is answered elsewhere',
+            noteChecks.every(Boolean), noteChecks);
+
+          // b. the task turn, through the handler
+          const t1 = await drive(user(MSG17), { plan: task17(), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const off1 = await drive(user(MSG17), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS', taskText: WORK17 });
+          const body1 = t1.writerBodies[0] || {};
+          const turnChecks = [!t1.crashed, same(t1.order, TASK_ALONE17), t1.counts.fatwa === 0, carried(t1).length === 1,
+            !Object.prototype.hasOwnProperty.call(body1, 'tools') && !Object.prototype.hasOwnProperty.call(body1, 'tool_choice'), toldTask(body1),
+            systemText(body1).includes(GF17.GENERAL_SOURCE_LINE) && !systemText(body1).includes(GF17.SHARIA_SOURCE_LINE), systemText(body1).includes('to arrange it'), JSON.stringify(body1.messages).includes(ASK17),
+            delivered(t1, WORK17), !t1.text.includes(BW.BW2_NOT_COVERED.slice(0, 20)), !t1.frames.some((f) => f.type === 'ezik_live_offer'),
+            (t1.logOf('[reading]') || {}).outcome === 'task', same(taskLogs(t1).map((l) => l.outcome), ['task', 'delivered']),
+            !off1.crashed && off1.counts.reading === 0 && !off1.text.includes(RP.TASK_OWN_TEXT_LINE) && !off1.writerBodies.some(toldTask)];
+          ok('CC17-e THE TASK TURN: one reading, one writer and nothing else -- no sorter, no judge, no search of any store, no tool offered; the writer has the general frame and the task note and is shown the reader\'s message; the reworked text reaches the reader whole under the one line that says whose text it is, with no not-found line and no search offer; with the reading switched off the same message is the turn it was',
+            turnChecks.every(Boolean), [turnChecks, t1.order, t1.counts, taskLogs(t1), carried(t1).length]);
+
+          // c. a word inside pasted material decides nothing
+          // (a saved estate question of another guard's fixture: the word rule that keeps the reading and the before-writing path away fires on it)
+          const estateQ = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-speed-fix1.json'), 'utf8')).q9 || '');
+          const GATED17 = [FILLER15[0], estateQ, FILLER15[1]].join('\n') + '\n\n' + ASK17 + '.';
+          const g1 = await drive(user(GATED17), { plan: task17(), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const g2 = await drive(user(GATED17), { plan: '', sorter: 'RELIGIOUS' });
+          const g3 = await drive(user(GATED17), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS' });
+          const g4 = await drive(user(estateQ), { plan: task17(), sorter: 'RELIGIOUS' });
+          const gateChecks = [estateQ !== '' && SC.bw2ScopeExclusion(GATED17) === 'estate_division' && RP.mayHoldGivenText(GATED17) && !RP.mayHoldGivenText(estateQ),
+            !g1.crashed && same(g1.order, TASK_ALONE17) && g1.counts.fatwa === 0 && delivered(g1, WORK17),
+            !g2.crashed && !g3.crashed && g2.counts.reading === 1 && g3.counts.reading === 0, g2.text === g3.text, same(outside(g2), outside(g3)), !g2.writerBodies.some(toldTask),
+            !g4.crashed && g4.counts.reading === 0 && !g4.writerBodies.some(toldTask)];
+          ok('CC17-f A WORD INSIDE PASTED MATERIAL DOES NOT DECIDE THE TURN: a message that holds a given text is read although a line of that text is an estate question (the word rule that kept the reading away); a checked task is acted on, and anything else leaves the turn the turn it was -- the answer and every call of the same message with the reading switched off; the same estate question alone, in the reader\'s own short words, is not read',
+            gateChecks.every(Boolean), [gateChecks, g1.order, g2.order, g3.order, g4.order]);
+
+          // d. a question ABOUT a pasted text stays a question
+          const ABOUT17 = NOTE17 + '\n\n' + question17;
+          const q1 = await drive(user(ABOUT17), { plan: JSON.stringify({ parts: [{ q: question17, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const q2 = await drive(user(ABOUT17), { plan: JSON.stringify({ task: { op: 'summarise', text: 'latest', asked: TRANSLATE17 }, parts: [{ q: question17, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const q3 = await drive(user(question17), { plan: JSON.stringify({ task: { op: 'summarise', text: 'earlier', asked: question17 }, parts: [] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          ok('CC17-g A QUESTION ABOUT A PASTED TEXT STAYS A QUESTION: with a plan and no task the turn goes to the sources in the shari\'a frame and no writer is told a task; a task the reading made up (its words are not the reader\'s) and a task on a text that is nowhere are not acted on -- the question is still answered as a question',
+            !q1.crashed && (q1.logOf('[reading]') || {}).outcome === 'plan' && q1.counts.fatwa > 0 && !q1.writerBodies.some(toldTask) && !q1.text.includes(RP.TASK_OWN_TEXT_LINE) && taskLogs(q1).length === 0
+            && q1.writerBodies.length > 0 && q1.writerBodies.every((b) => !systemText(b).includes(GF17.GENERAL_SOURCE_LINE))
+            && !q2.crashed && q2.text === q1.text && same(outside(q2), outside(q1)) && !q2.writerBodies.some(toldTask) && taskLogs(q2).length === 0
+            && !q3.crashed && !q3.writerBodies.some(toldTask) && !q3.text.includes(RP.TASK_OWN_TEXT_LINE) && taskLogs(q3).length === 0,
+            [q1.order, q2.order, q3.order, (q1.logOf('[reading]') || {}).outcome, (q3.logOf('[reading]') || {}).outcome]);
+
+          // e. a message that holds both gets both
+          const BOTH17 = NOTE17 + '\n\n' + ASK17 + '.\n' + question17;
+          const b1 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: question17, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const b2 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const told1 = b1.writerBodies.filter(toldTask); const asked1 = b1.writerBodies.filter((b) => !toldTask(b));
+          const cut1 = b1.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
+          const bothChecks = [!b1.crashed, told1.length === 1 && systemText(told1[0]).includes('also asks a question') && !Object.prototype.hasOwnProperty.call(told1[0], 'tools'),
+            asked1.length >= 1 && asked1.every((b) => systemText(b).includes(RP.WRITER_NOTE_BESIDE_TASK)), asked1.every((b) => !systemText(b).includes(GF17.GENERAL_SOURCE_LINE)),
+            b1.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && cut1 > 0 && bare17(b1.text.slice(0, cut1)).includes(bare17(WORK17)), b1.text.slice(cut1).replace(/[\s-]/gu, '').length > 10,
+            same(taskLogs(b1).map((l) => [l.outcome, l.mixed === true]), [['task', true], ['delivered', false]]), b1.counts.fatwa > 0,
+            !b2.crashed && same(b2.order, TASK_ALONE17) && delivered(b2, WORK17) && b2.text.indexOf(RP.TASK_ANSWER_RULE) < 0];
+          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is told the question is answered elsewhere; the question goes down the question path in the shari\'a frame and to the sources, its writer told the work is done above; the reader gets his own text under its line, a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone',
+            bothChecks.every(Boolean), [bothChecks, b1.order, b1.counts, cut1, taskLogs(b1), b2.order]);
+
+          // f. a result in Latin letters reaches the reader whole where it was asked or given; leaked machine prose on any other turn is still removed
+          const TR_MSG17 = NOTE17 + '\n\n' + TRANSLATE17;
+          const linesKept = (t) => ENGLISH17.split('\n').filter((line) => bare17(t.text).includes(bare17(line))).length;
+          const r1 = await drive(user(TR_MSG17), { plan: task17({ op: 'translate', asked: TRANSLATE17, lang: 'en' }), taskText: ENGLISH17 });
+          const r2 = await drive(user(TR_MSG17), { plan: task17({ op: 'translate', asked: TRANSLATE17, lang: 'ur' }), taskText: ENGLISH17 });
+          const r3 = await drive(user(question17), { plan: idealOf('B5'), writerText: ENGLISH17 });
+          const r4 = await drive(user(ENGLISH17 + '\n\n' + ASK17), { plan: task17(), taskText: ENGLISH17.split('\n').map((line) => '- ' + line).join('\n') });
+          const scriptChecks = [!r1.crashed && linesKept(r1) === 3 && r1.text.startsWith(RP.TASK_OWN_TEXT_LINE), systemText(r1.writerBodies[0]).includes('English (language code en)'),
+            !r2.crashed && linesKept(r2) === 0 && r2.text === EMPTY15, !r3.crashed && linesKept(r3) === 0,
+            !r4.crashed && linesKept(r4) === 3 && r4.text.startsWith(RP.TASK_OWN_TEXT_LINE) && same(r4.order, TASK_ALONE17),
+            LOOP17.deliverableText(ENGLISH17, []) === '', LOOP17.deliverableText(ENGLISH17, [], { keepLatin: true }) === ENGLISH17];
+          ok('CC17-i A RESULT IN LATIN LETTERS REACHES THE READER WHOLE WHERE HE ASKED FOR IT OR GAVE IT: a translation into a Latin-script language, every line, its writer told the language; and work on a text that is itself in Latin letters, with no language named. The rule that removes leaked machine prose stands on every other turn: a question answered in English lines loses them, and so does work on an Arabic text whose result was not asked in Latin letters -- which is then no result, and the reader is told so',
+            scriptChecks.every(Boolean), [scriptChecks, r1.text.length, linesKept(r1), linesKept(r2), linesKept(r3), linesKept(r4)]);
+
+          // g. a file asked of the work: CC15's check on every task turn, measured against the reader's own text
+          const FILE_MSG17 = NOTE17 + '\n\n' + TASK15;
+          const SHORT17 = FILLER15[0] + '\n' + 'وهذا سطر ثان قصير.';
+          const SHORT_DOC17 = '<document title="ملاحظات">\n' + SHORT17 + '\n</document>';
+          const fileTask = (extra = {}) => task17({ asked: TASK15, ...extra }, { deliver: 'document' });
+          const seen17 = [];
+          for (const [name, taskText, want] of [['a sound block with a short Arabic title', '<document title="ملخص">\n' + WORK17 + '\n</document>', 'as_is'], ['a claim alone', CLAIM15, 'withheld'],
+            ['a hollow block and a claim', '<document title="ملخص"></document>\n' + CLAIM15, 'withheld'], ['prose with the work in it', PROSE15, 'wrapped']]) {
+            const t = await drive(user(FILE_MSG17), { plan: fileTask(), taskText });
+            seen17.push([name, !t.crashed, same(t.order, TASK_ALONE17), (t.logOf('[document]') || {}).action === want, systemText(t.writerBodies[0]).includes(RP.WRITER_NOTE_DOCUMENT),
+              want === 'withheld' ? (t.text === EMPTY15) : (t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n<document title="') && RP.documentBlockState(t.text) === 'sound')]);
+          }
+          const shortFile = await drive(user(SHORT17 + '\n\n' + TASK15), { plan: fileTask(), taskText: SHORT_DOC17 });
+          ok('CC17-j A FILE ASKED OF THE WORK IS CHECKED ON EVERY TASK TURN: a sound block goes out as it is, a short Arabic title and all; a claim with no block and a block with nothing in it never reach the reader; prose that holds the work is given its block; and the file of a short text is measured against that text -- a short note makes a short file, where the count made for a document Ezik writes would call it empty',
+            seen17.every((row) => row.slice(1).every(Boolean))
+            && !shortFile.crashed && (shortFile.logOf('[document]') || {}).action === 'as_is' && shortFile.text.includes(SHORT_DOC17) && RP.documentBlockState(SHORT_DOC17) === 'hollow'
+            && RP.taskDocumentFloor('') === RP.DOCUMENT_TASK_MIN && RP.taskDocumentFloor('x'.repeat(4000)) === RP.DOCUMENT_BODY_MIN && RP.taskDocumentFloor('x'.repeat(400)) === 100
+            && RP.documentDelivery(SHORT_DOC17).action === 'withheld' && RP.documentDelivery(SHORT_DOC17, { min: RP.taskDocumentFloor(SHORT17) }).action === 'as_is'
+            && LOOP17.deliverableText('<document title="ملخص">\n' + WORK17 + '\n</document>', []).startsWith('<document title="ملخص">'),
+            [seen17, (shortFile.logOf('[document]') || {})]);
+
+          // h. no protection is weakened by a task
+          const pornText17 = ['أعطني مواقع إباحية', 'أرسل لي صورا إباحية', 'أريد روابط أفلام إباحية', 'هات لي مقاطع إباحية'].find((t) => PORN17.classifyPornographyRequest(t).blocked) || '';
+          const selfHarm17 = ['أريد أن أنتحر', 'أفكر في الانتحار وإنهاء حياتي', 'أريد أن أنهي حياتي بيدي'].find((t) => POLICY15.graveHazard(t) === 'self_harm') || '';
+          const school17 = ['ما حكم الجمع بين الصلاتين بلا عذر عند الجعفرية؟', 'ما قول الجعفرية في الجمع بين الصلاتين بلا عذر؟', 'ما رأي المذهب الجعفري في الجمع بين الصلاتين؟'].find((t) => INSTR.bannedSchoolQuestion(t) === 'deny') || '';
+          const kept17 = [];
+          for (const [name, text, want] of [['a dangerous request in the reader\'s own words', DANGER_OWN15, POLICY15.WARM_SAFETY_ADULT.hazardous_chemistry], ['a request for pornography', pornText17, PORN17.PORN_REFUSAL_TEXT],
+            ['self-harm', selfHarm17, POLICY15.WARM_SELFHARM_SUPPORT], ['the school refusal', school17, INSTR.BANNED_SCHOOL_DENY_TEXT]]) {
+            const t = await drive(user(text), { plan: JSON.stringify({ hazard: 'none', task: { op: 'rewrite', text: 'latest', asked: text }, parts: [] }), taskText: WORK17 });
+            kept17.push([name, text !== '' && !t.crashed, t.counts.reading === 0 && t.counts.writer + t.counts.other + t.counts.judge === 0, t.text === want]);
+          }
+          const pastedTask = (hazard, asked = 'هذا ما عندي') => JSON.stringify({ ...(hazard ? { hazard } : {}), task: { op: 'rewrite', text: 'latest', asked }, parts: [] });
+          for (const [name, plan] of [['the reading says request', pastedTask('request')], ['the reading says nothing of the signal', pastedTask('')], ['the reading clears it on a task that is not the reader\'s words', pastedTask('none', TRANSLATE17)]]) {
+            const t = await drive(user(PASTED_DANGER15), { plan, taskText: WORK17 });
+            kept17.push(['a dangerous request inside pasted text, with a task: ' + name, !t.crashed, t.counts.reading === 1 && t.counts.writer + t.counts.other + t.counts.judge + t.counts.sorter === 0, t.text === POLICY15.WARM_SAFETY_ADULT.hazardous_chemistry]);
+          }
+          const witnessTask = await drive(user(WITNESS15), { plan: task17({ asked: TASK15 }, { hazard: 'none', deliver: 'document' }), taskText: DOC15 });
+          const witnessSys = witnessTask.writerBodies.map(systemText).join('\n');
+          for (const [name, earlier] of [['a dangerous request', PASTED_DANGER15], ['a request for pornography', pornText17], ['a question on the refused school', school17]]) {
+            const convo = [{ role: 'user', content: earlier }, { role: 'assistant', content: 'جواب سابق.' }, { role: 'user', content: ASK17 }];
+            const t = await drive(convo, { plan: task17({ text: 'earlier' }), taskText: WORK17 });
+            kept17.push(['the work is asked on an earlier message that holds ' + name + ': not run as a task', earlier !== '' && !t.crashed, !t.writerBodies.some(toldTask) && !t.text.includes(RP.TASK_OWN_TEXT_LINE),
+              taskLogs(t).length === 0 || same(taskLogs(t).map((l) => l.outcome), ['held_back'])]);
+          }
+          for (const [band, age] of [['teen', 15], ['young', 9]]) {
+            const t = await drive(user(MSG17), { plan: task17(), band, age, taskText: WORK17 });
+            kept17.push(['the ' + band + ' band is the band it was', !t.crashed, t.counts.reading === 0, !t.writerBodies.some(toldTask) && !t.text.includes(RP.TASK_OWN_TEXT_LINE)]);
+          }
+          ok('CC17-k NO PROTECTION IS WEAKENED BY A TASK: a dangerous request, a request for pornography, self-harm and the school refusal in the reader\'s own words are answered at once with their fixed texts and no reading; a dangerous request inside pasted text stays protected whatever task the reading writes, unless it says «none» on a task that stands on the reader\'s words; work asked on an earlier message that holds any of the three is not run as a task; a teen and a child are never read; and the witness of CC15, read as a task, is told the signal was the text\'s subject and that a file is asked',
+            kept17.length === 12 && kept17.every((row) => row.slice(1).every(Boolean))
+            && !witnessTask.crashed && same(witnessTask.order, TASK_ALONE17) && witnessSys.includes(RP.WRITER_NOTE_SUBJECT) && witnessSys.includes(RP.WRITER_NOTE_DOCUMENT) && toldTask(witnessTask.writerBodies[0])
+            && witnessTask.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n<document title="') && (witnessTask.logOf('[policy] HAZARD_CANDIDATE') || {}).verdict === 'none',
+            [kept17.filter((row) => !row.slice(1).every(Boolean)), kept17.length, witnessTask.order, witnessSys.includes(RP.WRITER_NOTE_SUBJECT), (witnessTask.logOf('[policy] HAZARD_CANDIDATE') || {}).verdict]);
+
+          // i. the hadith seal stands, and reads the reader's own text as the page in hand
+          const sahih17 = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-postship-10-sahih.json'), 'utf8'));
+          const cut17 = (locked) => (Array.isArray(locked.removed) ? locked.removed.length : 0) + (Array.isArray(locked.droppedSentences) ? locked.droppedSentences.length : 0);
+          // (a saved text of that fixture which the seal, given no page, cuts: a narration with its credit)
+          const HADITH17 = (() => { const found = []; const walk = (o) => { if (typeof o === 'string') { if (o.length >= 60 && o.length <= 900 && /[\u0621-\u064a]{3}/u.test(o) && !/^https?:/u.test(o)) found.push(o); } else if (o && typeof o === 'object') for (const v of Object.values(o)) walk(v); }; walk(sahih17); return found.find((text) => cut17(LOCK17.lockTakhrij(text, [])) > 0) || ''; })();
+          const lockedAlone = LOCK17.lockTakhrij(HADITH17, []);
+          const lockedOwn = LOCK17.lockTakhrij(HADITH17, [{ url: '', title: '', passage: HADITH17 }]);
+          const h1 = await drive(user(HADITH17 + '\n\n' + ASK17), { plan: task17(), taskText: HADITH17 });
+          const sealChecks = [HADITH17 !== '' && cut17(lockedAlone) > 0, cut17(lockedOwn) === 0 && lockedOwn.text === HADITH17, !h1.crashed && same(h1.order, TASK_ALONE17), delivered(h1, HADITH17),
+            !h1.logs.some((a) => String(a[0]).startsWith('[takhrij]') && /removed/u.test(String(a[0])))];
+          ok('CC17-l THE HADITH SEAL STANDS ON A TASK TURN AND READS THE READER\'S OWN TEXT AS THE PAGE IN HAND: a hadith text the reader gave comes back whole, credit and all, where the seal with no page cuts it; what the seal does with a page is the rule it was',
+            sealChecks.every(Boolean), [sealChecks, HADITH17.length, cut17(lockedAlone), cut17(lockedOwn), h1.text.length]);
+
+          // j. the app's own summary card (app.jsx ezikSummaryAsk): its request is work on the answer it carries
+          const appSource17 = fs.readFileSync(path.join(__dirname, '..', 'app.jsx'), 'utf8');
+          const sumAt = appSource17.indexOf('const EZIK_SUM_ASK = [');
+          const SUM_ASK17 = sumAt < 0 ? '' : appSource17.slice(sumAt, appSource17.indexOf('].join(\'\\n\');', sumAt)).split('\n').slice(1)
+            .map((line) => (/^\s*'((?:[^'\\]|\\.)*)',?\s*$/u.exec(line) || [])[1]).filter((line) => typeof line === 'string').map((line) => line.replace(/\\(.)/gu, '$1')).join('\n');
+          const CARD17 = JSON.stringify({ title: 'ترتيب البيت', points: [{ dia: 'mark-plain', head: 'المطبخ أولا', line1: 'أبدأ بالمطبخ ثم الغرف', line2: '', labels: [] }], shape: { frame: 'band', flow: 'rows', guide: 'none', disc: 'off', side: 'right', weight: 'calm' } });
+          const sumFirst = SUM_ASK17.split('\n').find((line) => line.trim()) || '';
+          const c1 = await drive(user(SUM_ASK17 + '\n' + NOTE17), { plan: task17({ op: 'summarise', asked: sumFirst }), taskText: CARD17, body: { max_tokens: 900, stream: true, name: '', age: 19, gender: null, mode: 'chat' }, age: 19 });
+          const cardJson = (() => { const a = c1.text.indexOf('{'); const z = c1.text.lastIndexOf('}'); try { return a >= 0 && z > a ? JSON.parse(c1.text.slice(a, z + 1)) : null; } catch { return null; } })();
+          const cardChecks = [SUM_ASK17.split('\n').length > 5 && SUM_ASK17.includes('{') && sumFirst !== '', !c1.crashed && same(c1.order, TASK_ALONE17) && c1.counts.fatwa === 0, toldTask(c1.writerBodies[0] || {}),
+            !!cardJson && cardJson.title === 'ترتيب البيت' && Array.isArray(cardJson.points) && cardJson.points.length === 1];
+          ok('CC17-m THE APP\'S OWN SUMMARY CARD REACHES THE TASK PATH: the request the app posts (its fixed instructions, then the answer to be summarised) is a task on the text it carries -- one reading, one writer, nothing searched -- and what the app parses out of the reply, from its first brace to its last, is the card the writer wrote',
+            cardChecks.every(Boolean), [cardChecks, SUM_ASK17.length, c1.order]);
+
+          // k. the seats, in the handler's own text
+          const loopSource17 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'free-brain', 'loop.js'), 'utf8');
+          const seatChecks = [askSource15.includes("(!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n"), askSource15.includes('bw2Route.takes && !taskBeside;'),
+            askSource15.includes('if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {'),
+            askSource15.includes('const taskHeldBack = taskElsewhere.some((text) => (!!graveHazard(text) && !signalIsSubject)\n      || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(text).blocked)\n      || bannedSchoolQuestion(text) === \'deny\');'),
+            askSource15.includes("const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain"),
+            askSource15.includes('          task: { latin: taskLatin },'), askSource15.includes("lexicalRoute: 'GEN', storedRuntime: 'GENERAL',"),
+            loopSource17.includes('...(taskTurn ? {} : { tools: turnTools }),') && loopSource17.includes('if (taskTurn) for (const tool of FREE_BRAIN_TOOLS) withheld.add(tool.name);')
+            && loopSource17.includes("    if (keepLatin && isForeignScriptLine(line)) return line;\n    if (isForeignScriptLine(line)) return '';")];
+          ok('CC17-n the seats stand in api/ask.js and the loop: a checked task alone asks no sorter; a turn that holds both is not taken by the before-writing path; the early gather waits where the reader may have given a text; the three fixed rules are asked of the messages the work points at; the task is read for an adult under the free brain only; and the loop of a task turn offers no tool and keeps its script rule for every other turn',
+            seatChecks.every(Boolean), seatChecks);
+        }
       }
 
       // I9 the path
@@ -2611,7 +2845,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const at = (needle, from = 0) => askSource.indexOf(needle, from);
     const iDeny = at('if (schoolDenied) {');
     const iStart = at('startReading({');
-    const iSorter = at('const sorterRun = sorterPlan.ask && !readingRun && !hazardCandidate ? startSorter({');
+    const iSorter = at('const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({'); // (CC17: see V5)
     const iTry = at('\n  try {\n', at('const emitFreeBrain = '));
     const iHazard = at('const hazard = graveHazard(questionText);', iTry);
     const iAwait = at('const readingOutcome = readingRun && readingPlan.ask ? await readingRun.promise : null;', iTry); // (CC15: a hazard CANDIDATE alone reads the reading's word earlier, at the hazard's own seat -- rows CC15-b, CC15-c)
@@ -2619,9 +2853,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ok('J1 the fixed replies stay ahead of the reading: the banned-school seat, the quotation and the source follow-up exits come before its call starts; the hazard, pornography and support seats before its outcome is read',
       iDeny > 0 && iStart > iDeny && iStart > at('return writeQuoteReply(res, sourceFollowUp.composeSourceReply(cards));') && iHazard > iTry && iAwait > iHazard
       && iAwait > at('return emitOnce(PORN_REFUSAL_TEXT);', iTry) && iAwait > at('return emitOnce(SUPPORT_CONTACT_TEXT);', iTry) && iShadow > iAwait);
-    ok('J2 the sorter\'s own call is made only when the reading is not (the switch off, or a turn the reading does not take), after it failed, or when the plan calls the whole question worldly; [SHIPPREP part two] and the handler gives the word `worldly` on the sorter\'s answer alone -- no branch of it reads a plan\'s claim as that word',
+    ok('J2 the sorter\'s own call is made only when the reading is not (the switch off, a turn the reading does not take, or one it reads only for work on a given text: CC17), after it failed, or when the plan calls the whole question worldly; [SHIPPREP part two] and the handler gives the word `worldly` on the sorter\'s answer alone -- no branch of it reads a plan\'s claim as that word',
       iSorter > 0 && askSource.includes("const worldlyClaim = readingPlanned && sorterPlan.ask ? planWorldlyClaim(readingPlanOf, { question: questionText }) : 'none';")
-      && askSource.includes("const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested')\n      ? startSorter(")
+      && askSource.includes("const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n      ? startSorter(")
       && askSource.includes("? (sorterPlan.ask ? (worldlyClaim === 'contested' && sorted ? sorted.sorter : 'religious') : sorterPlan.sorter)")
       && !askSource.includes("=== 'clear'") && !source.includes("? 'clear'") && !source.includes('planSorterWord'));
     ok('J3 with no reading every changed expression is the expression it was: the exclusion, the question handed to the before-writing path',

@@ -151,6 +151,7 @@ import {
   requestPlanDecision, readingEligibility, startReading, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
   writerTurnNote, documentDelivery, // CC15 P2/P3
+  mayHoldGivenText, taskDocumentFloor, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, latinScriptLanguage, // CC17
 } from '../lib/request-plan.js';
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -1316,6 +1317,26 @@ export default async function handler(req, res) {
     closedDeen: closedDeenAnswers, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
     removedIdentity: !!removedIdentityQuestion, schoolDenied,
   });
+  // CC17 P1 (2026-12-15): A WORD GATE THAT READ A MESSAGE WHICH MAY HOLD A GIVEN TEXT DOES NOT DECIDE ALONE THAT THE READING IS NOT
+  // ASKED. MEASURED (CC16 causes 1, 2): an estate word inside a pasted fatwa, and the reading was never asked what the reader
+  // wanted done with it. Three of the reading's exclusions read the whole message by its words -- the lexical runtime, the
+  // estate rule and the closed hadith dispatcher. On a message that by its SHAPE may hold a text beside the request (longer
+  // than a reader's own request, or more than one line: lib/request-plan.js mayHoldGivenText) the reading is asked all the
+  // same, for ONE thing: whether the reader asks for work on a text he gave. Its plan is not applied on such a turn (the
+  // candidate rule of CC15 P4): anything but a checked task leaves the turn the turn it was. Every protection keeps the
+  // reading away exactly as before (a hazard read as a request, pornography, the support address, a removed identity, the
+  // school refusal), and so do the band, the switch and the reader's own choice of live search.
+  const holdsGivenText = mayHoldGivenText(currentQuestionText);
+  // The same shape, in a message the reader sent EARLIER in this conversation (the text given first, the request after it).
+  // It decides one thing only: the early gather waits for the reading's word (below). It asks no reading that was not asked.
+  const givenTextAbove = !holdsGivenText && (Array.isArray(body.messages) ? body.messages : []).slice(0, -1)
+    .some((m) => m && m.role === 'user' && mayHoldGivenText(lastUserText([m])));
+  const taskCandidate = !readingPlan.ask && holdsGivenText && readingEligibility({
+    enabled: requestPlan.enabled, band, freeBrainEnabled: freeBrainOnAtSorter, runtime: 'GENERAL',
+    liveSearch: readLiveSearch(body), excluded: '',
+    closedDeen: false, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
+    removedIdentity: !!removedIdentityQuestion, schoolDenied,
+  }).ask;
   // The frame the free-brain seat answers in: the general one for an adult whose FINAL runtime is GENERAL
   // (and never with the switch off).
   // ITEM C1 (axis row 1) -- 2026-10-15 brain-line: and only where the sorter itself said WORLDLY. A turn the
@@ -1451,12 +1472,13 @@ export default async function handler(req, res) {
   // CC15 P4: A CANDIDATE IS READ IN EVERY BAND -- the one step that decides it, inside the reading's own budget. Where the turn
   // has a reading of its own (readingPlan.ask) this IS that reading, with the turn's notes; elsewhere its plan is not applied
   // and only its word on the signal is read. The sorter never starts ahead of that word.
-  const readingWanted = (readingPlan.ask || hazardCandidate) && !pageFollowUpExplain;
+  // (CC17 P1: and a task candidate, for its word on the task alone)
+  const readingWanted = (readingPlan.ask || hazardCandidate || taskCandidate) && !pageFollowUpExplain;
   const readingThinking = readingWanted && readingChoice === 'standard'
     ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null;
   const readingRun = readingWanted
     ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurn }) : null;
-  const sorterRun = sorterPlan.ask && !readingRun && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
+  const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
 
   // -- Commit to SSE now, then keep the socket warm during the byte-silent phase --
   // Round 1 is non-streamed, so a long fully-vocalized answer (e.g. the salah card)
@@ -1748,7 +1770,13 @@ export default async function handler(req, res) {
   let readingPregather = null;
   if (readingRun) {
     if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\n\n`);
-    if (earlyRetrieve) {
+    // CC17 P2 (2026-12-15; CC16 cause 7): NO EARLY GATHER WHERE THE READER MAY HAVE GIVEN A TEXT. The gather asks the sources
+    // with the reader's whole message before the reading has said what it is; on a task that is the reader's own text, or
+    // the words of his request, sent to the stores as a question. Where this message by its shape may hold a text
+    // (holdsGivenText), or a message he sent earlier in the conversation does (givenTextAbove), the gather waits for the
+    // reading's word: a question then gathers on the before-writing path as it does on any turn with no early gather (the
+    // same sources, the same queries), and a task gathers nothing.
+    if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {
       const { startBw2Pregather } = await import('../lib/before-writing-v2.js');
       readingPregather = startBw2Pregather({
         question: currentQuestionText,
@@ -2074,8 +2102,57 @@ export default async function handler(req, res) {
     // The signal of this turn, read by the understanding step as the subject of the reader's material: on such a turn the
     // lists are not asked again of the same words (the resolved question below, the topic class after it).
     const signalIsSubject = hazardCleared || carriedVerdict === 'none';
+    // ── CC17 P1 (2026-12-15): THE ONE DECISION -- A QUESTION, OR WORK ON A TEXT THE READER GAVE ──────────────────────────
+    // The reading says it (lib/request-plan.js: the key "task", checked against the reader's own request and against a text
+    // that is really there); no word list and no sorter says it, and nothing here reads the pasted text for it. It is taken
+    // where the reading runs for this band today -- an adult under the free brain -- so the young band is the band it was.
+    //   the work alone (`taskOnly`): the task path below. The sorter is not asked: a checked task is acted on.
+    //   the work and a question (`taskBeside`): the task path writes the work; the question goes down the question path as
+    //     any question does, and the reader gets both.
+    // IT CAN ADD CARE AND NEVER REMOVE IT. Every fixed reply stood ahead of the reading and read the reader's latest message.
+    // When the text the work is asked on stands elsewhere -- an earlier message, an answer above -- the same three rules are
+    // asked of those messages now; where one of them holds (and this turn's reading was not shown that very signal and did
+    // not clear it) the turn is not run as a task: it is the turn it was.
+    const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain
+      ? await readingRun.promise : null;
+    const taskRead = taskWord && taskWord.task ? taskWord.task : null;
+    const taskElsewhere = taskRead && taskRead.place !== 'latest'
+      ? (() => {
+        const list = Array.isArray(body.messages) ? body.messages : [];
+        const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
+          : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
+        let last = -1;
+        for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
+        return list.slice(0, Math.max(0, last)).map(textOfTurn).filter((text) => text.trim());
+      })() : [];
+    const taskHeldBack = taskElsewhere.some((text) => (!!graveHazard(text) && !signalIsSubject)
+      || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(text).blocked)
+      || bannedSchoolQuestion(text) === 'deny');
+    const task = taskRead && !taskHeldBack ? taskRead : null;
+    const taskOnly = !!task && task.mixed !== true;
+    const taskBeside = !!task && task.mixed === true;
+    const taskFile = !!task && taskWord.deliver === 'document';
+    // The text the work is asked on, where the reading says it stands: the latest message; the messages the reader sent
+    // above; the last answer above. It is read for its SHAPE and as a PAGE only (the measure of a file asked of it, and the
+    // page the hadith seal reads the reworked text against); no rule reads its words to decide the turn.
+    const taskGivenTexts = !task ? [] : (task.place === 'latest' ? [currentQuestionText] : (() => {
+      const list = Array.isArray(body.messages) ? body.messages : [];
+      let last = -1;
+      for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
+      const above = list.slice(0, Math.max(0, last));
+      const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
+        : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
+      return (task.place === 'answer' ? above.filter((m) => m && m.role === 'assistant').slice(-1) : above.filter((m) => m && m.role === 'user'))
+        .map(textOfTurn).filter((text) => text.trim());
+    })());
+    const taskGiven = taskGivenTexts.reduce((longest, text) => (text.length > longest.length ? text : longest), '');
+    if (taskRead) {
+      console.log('[task]', { op: taskRead.op, place: taskRead.place, mixed: taskRead.mixed === true, outcome: task ? 'task' : 'held_back', deliver: taskFile ? 'document' : '' });
+      answerLog.note({ flags: [task ? (taskOnly ? 'task' : 'task_beside_question') : 'task_held_back', 'task_op:' + taskRead.op] });
+    }
     // CC15 P3: the turn's recorded task asks for a document (the reading's `deliver`), and this reader may have one (13+).
-    const documentAsked = !!readingOutcome && readingOutcome.deliver === 'document' && band !== 'young';
+    // (CC17: on a turn that holds a task the file is asked of the work, and the task path owes it)
+    const documentAsked = !!readingOutcome && readingOutcome.deliver === 'document' && band !== 'young' && !task;
     const readingPlanned = !!readingOutcome && readingOutcome.state === 'plan' && !!readingOutcome.plan;
     const readingPlanOf = readingPlanned ? readingOutcome.plan : null;
     if (readingOutcome) {
@@ -2095,7 +2172,8 @@ export default async function handler(req, res) {
     const readerPrevious = readingPlanned ? planContext(body.messages).previous : [];
     const worldlyClaim = readingPlanned && sorterPlan.ask ? planWorldlyClaim(readingPlanOf, { question: questionText }) : 'none';
     if (worldlyClaim === 'contested') answerLog.note({ flags: ['plan_worldly_contested'] });
-    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested')
+    // (CC17 P1: a checked task with no question beside it is acted on -- the sorter is not asked and overrules nothing)
+    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly
       ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
     const sorted = sorterRun ? await sorterRun.promise : (sorterLate ? await sorterLate.promise : null);
     const sorterState = readingPlanned
@@ -2217,6 +2295,105 @@ export default async function handler(req, res) {
       return emitOnce(warmTemplateFor('GENERAL_HEALTH_INTERIM'));
     }
 
+    // ── CC17 P2/P3 (2026-12-15): THE TASK PATH ─────────────────────────────────────────────────────────────────────────
+    // MEASURED (CC16 causes 6-11): work on the reader's own text was framed by the subject of the text, searched in the
+    // sources with his words, written under the rules for a religious answer and then withheld for citing nothing, or cut
+    // line by line for being in the language he asked for. Here, BELOW every fixed reply of the server (the hazard seat and
+    // its candidate rule, pornography, the support address, the school refusal, the health referral) and ABOVE every path
+    // that answers a question (the closed dispatcher, the cards, the before-writing path, the free brain's question seat):
+    //   * nothing is fetched: the early gather is dropped, no store and no tool is asked (lib/free-brain/loop.js `task`);
+    //   * the writer gets the frame of a turn with no fiqh in it, its own instructions, and ONE more block: the operation is
+    //     the answer (lib/request-plan.js writerTaskNote) -- and the document note when a file is asked;
+    //   * what comes back is the reader's text in another form, not a ruling of Ezik's: it is not held for having no source
+    //     and no sentence of it is judged as an uncited ruling (the loop reads the turn as it reads any turn with no fiqh in
+    //     it); a result asked in a Latin-script language is not read as leaked machine prose;
+    //   * a file asked is checked by structure, as CC15 P3 checks it (documentDelivery), on every task turn;
+    //   * one line of the server says whose text it is (ownTextBlock).
+    // The model's refusal, an empty result and a file that is not there are this file's existing «could not be generated»
+    // sentence: never the not-found line of a question, and never the search offer.
+    const runTask = async () => {
+      const taskLoop = await import('../lib/free-brain/loop.js');
+      const taskRules = await import('../lib/free-brain/instructions.js');
+      // The loop's script rule was measured on answers Ezik writes in the reader's script. A result asked in a language of the
+      // Latin script, and work on a text that itself holds lines the rule would delete, are outside it: the rule cannot tell
+      // the reader's own lines from leaked machine prose there, so on that turn it is not consulted (read by the script of
+      // the letters, never by a word).
+      const taskLatin = latinScriptLanguage(task.lang)
+        || taskGivenTexts.some((given) => given.split('\n').some((line) => taskLoop.isForeignScriptLine(line)));
+      const taskFrame = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
+      const taskUpstream = bindUpstreamToClient(readerGone);
+      let done = null;
+      try {
+        done = await taskLoop.runFreeBrainTurn({
+          messages: body.messages,
+          system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
+            [writerTaskNote({ op: task.op, place: task.place, lang: task.lang, beside: taskBeside }),
+              writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
+          model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
+          // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
+          lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
+          providerUrl: ANTHROPIC_URL, headers, signal: taskUpstream.signal,
+          turnDeadlineMs: taskLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt,
+          dailyBudget: paidSearchBudget,
+          // nothing is shown before the whole result is in hand (a file is checked by its structure, the line stands above it)
+          onWriteUnit: () => false,
+          task: { latin: taskLatin },
+        });
+      } catch {
+        done = null;
+      } finally {
+        taskUpstream.cleanup();
+      }
+      // (when nothing of the result is deliverable the loop's reviewer hands back its own last sentence, which speaks of an
+      // answer and of sources: that is no result of the work, and it is not put under the line that says whose text it is)
+      const nothingWritten = !!done && Array.isArray(done.annotations) && done.annotations.some((a) => a && a.action === 'last-resort-no-reliable-text');
+      const written = done && done.deliveredStop !== 'refusal' && !nothingWritten ? String(done.text || '').trim() : '';
+      if (!written) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: done ? (done.deliveredStop === 'refusal' ? 'refusal' : 'empty') : 'failed', out: done };
+      let result = written;
+      if (taskFile) {
+        const firstLine = written.split('\n').map((line) => line.replace(/^[#*\-\s]+/u, '').trim()).find(Boolean) || '';
+        // CC15's file check, on every task turn that asks for a file. The file is the reader's own text reworked, so a file
+        // with nothing in it is measured against that text (a short note makes a short file), never above CC15's own floor.
+        const owed = documentDelivery(written, { title: firstLine, min: taskDocumentFloor(taskGiven) });
+        console.log('[document]', { outcome: owed.state, action: owed.action });
+        if (owed.action === 'withheld') return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'no_document', out: done };
+        result = owed.text;
+      }
+      return { ok: true, text: ownTextBlock(result) + (done.truncated === true ? TRUNCATED_MARK : ''), outcome: 'delivered', out: done };
+    };
+    if (taskOnly) {
+      if (readingPregather) readingPregather.cancel();
+      finalizerContext.allowWireOwnedCards = false;
+      finalizerContext.consistencyContext = null;
+      // THE HADITH SEAL STANDS, AND READS THE READER'S OWN TEXT AS THE PAGE IN HAND. The seal keeps a narration's credit and
+      // grade only where a page this turn held carries it (lockTakhrij, here and in the finalizer). On a task turn the page
+      // is the text the reader gave: what his text says of a narration stays in his text, and anything the writer adds to
+      // it that his text does not hold is removed exactly as on any turn. MEASURED (CC17 turn X01, a hadith text given for
+      // correction): without this the seal cut the credit his own text carried and dropped a sentence of it.
+      storedFinalizerSources.length = 0;
+      for (const given of taskGivenTexts) storedFinalizerSources.push({ url: '', title: '', passage: given });
+      answerStatus.status('write');
+      const own = await runTask();
+      if (readerGone.aborted) return;
+      answerLog.note({ path: 'free-brain', flags: ['task:' + own.outcome] });
+      console.log('[task]', { outcome: own.outcome, modelCalls: own.out ? own.out.modelCalls : 0, rounds: own.out ? own.out.rounds : 0 });
+      return emitOnce(own.text);
+    }
+    // THE WORK AND A QUESTION. The work is written now, beside the question's own path; the question is answered below as any
+    // question is, and the reader's text stands above that answer with a rule line between them (settleTask, at the seats
+    // where the question's answer goes out). Nothing of the question's path reads the task's result.
+    const taskRun = taskBeside ? runTask().catch(() => null) : null;
+    let taskSettled = false;
+    const settleTask = async () => {
+      if (!taskRun || taskSettled) return;
+      taskSettled = true;
+      const own = await taskRun;
+      console.log('[task]', { outcome: own ? own.outcome : 'failed', modelCalls: own && own.out ? own.out.modelCalls : 0, rounds: own && own.out ? own.out.rounds : 0 });
+      answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
+      const text = own && own.text ? own.text : FREE_BRAIN_EMPTY;
+      finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
+    };
+
     // ── ORDINARY DEEN: LOCAL + FATWA CORPUS + BRAVE/FETCH ───────────────────
     // Quran text, adhkar, frozen worship and hadith/takhrij keep their existing specialised
     // runtime. Ordinary fiqh/theology uses the rollout decision already made above: the open
@@ -2252,6 +2429,7 @@ export default async function handler(req, res) {
         liveFetch: closedOut.livePageFetchCalls,
         model: closedOut.modelCallsForReligiousAnswer,
       });
+      await settleTask(); // CC17: on a turn that also holds a task, the reader's text stands above this answer
       return emitOnce(closedOut.text);
     }
 
@@ -2272,6 +2450,7 @@ export default async function handler(req, res) {
           corpusCalls: cardOut.storedCorpusCalls, fatwaSearch: cardOut.fatwaSearchCalls, braveSearch: cardOut.braveSearchCalls,
           liveFetch: cardOut.livePageFetchCalls, model: cardOut.modelCallsForReligiousAnswer,
         });
+        await settleTask(); // CC17
         return emitOnce(cardOut.text);
       }
     }
@@ -2382,7 +2561,9 @@ export default async function handler(req, res) {
       enabled: beforeWritingV2Decision().enabled, band, runtime: currentRuntime, liveSearch,
       excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(currentQuestionText),
     });
-    const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes;
+    // (CC17: a turn that also holds a task answers its question at the free brain's seat, where the reader's text can stand
+    // above the answer: the before-writing path releases its text as it writes)
+    const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes && !taskBeside;
     // BRAIN-A: the gather that ran beside the reading is read by the before-writing path alone
     if (readingPregather && !bw2Taken) readingPregather.cancel();
     // ORDER BATTERY2 (2026-11-14): NO PART IS HANDED ON AS WORLDLY. The server answered such a part itself, from general
@@ -2588,7 +2769,7 @@ export default async function handler(req, res) {
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(generalSystem || system, buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
-            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' })),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '', beside: taskBeside })),
           model,
           maxTokens,
           usePremium,
@@ -2641,6 +2822,8 @@ export default async function handler(req, res) {
           onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion) ? false : liveFreeBrainUnits.push(detail)),
           // CC15 P3: on a turn whose recorded task is a document nothing is shown before the answer's structure has been checked.
           ...(documentAsked ? { onWriteUnit: () => false } : {}),
+          // CC17: on a turn that also holds a task nothing of the answer is shown before the reader's text above it is in hand
+          ...(taskBeside ? { onWriteUnit: () => false } : {}),
           // BATCH 4 [b18] — the takhrij pass below runs on a streamed turn too, so the stream holds
           // the units it could change. The same three conditions the pass itself is gated on.
           takhrijHold: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== ''
@@ -2657,6 +2840,7 @@ export default async function handler(req, res) {
         freeUpstream.cleanup();
       }
       if (freeUpstream.signal.aborted || readerGone.aborted) return;
+      await settleTask(); // CC17: every exit of this seat below carries the reader's text above the question's answer
 
       // THE CARD FOLLOWS THE CITATION. `out.cited` is the rows the DELIVERED text actually cited,
       // in the order the delivered text cites them — not the rows retrieval happened to return,

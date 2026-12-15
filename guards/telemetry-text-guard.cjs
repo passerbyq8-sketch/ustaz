@@ -317,8 +317,23 @@ const SORTER_FIELDS = [
 // One closed word on the [route] line: none | porn_blocked (lib/policy/porn-request.js IMPERMISSIBLE_STATES).
 // Never the question, never a fingerprint, never the matched word.
 const IMPERMISSIBLE_FIELDS = ['impermissible'];
+// -- RULE B, CONTINUED: WORK ON A TEXT THE READER GAVE (order CC17 TASKS2, 2026-12-15) --
+//
+// The [task] line of api/ask.js: what the reading's checked task was, in closed words the server holds itself
+// (lib/request-plan.js TASK_OPS, TASK_PLACES). NEVER the reader's request, never a word of his text, never the
+// language he named (the code the model wrote is not printed), never a fingerprint of any of them.
+const TASK_FIELDS = [
+  // closed enum -- rewrite | summarise | arrange | correct | translate | other (readTask folds anything else to `other`).
+  'op',
+  // closed enum -- latest | earlier | answer: where the given text stands.
+  'place',
+  // boolean -- the message also asks a question.
+  'mixed',
+  // closed enum -- '' | document: a file was asked of the work.
+  'deliver',
+];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
-  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS]);
+  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS]);
 const NEWLINE = String.fromCharCode(10);
 
 // -- RULE B FOR THE ANSWER LOG (ITEM O1 / 91, 2026-10-15 brain-line) --
