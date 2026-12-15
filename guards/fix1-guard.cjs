@@ -28,6 +28,11 @@ const checks = {
     assert.match(compass, /<QiblaPanel loc=\{loc\} onLoc=\{setLoc\} full/);
     assert.match(app, /<QiblaPanel loc=\{loc\} onLoc=\{setLoc\} \/>/);
   },
+  F3() {
+    const css = read('tools/ez110/css/71-zad.css');
+    assert.match(css, /\.ez-zad-recordings \.ez-zad-audio > div > button \{[^}]*flex:none;white-space:nowrap;overflow-wrap:normal;/);
+    assert.match(css, /\.ez-zad-recordings \.ez-zad-audio > div > span \{min-width:0;overflow-wrap:anywhere;/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
