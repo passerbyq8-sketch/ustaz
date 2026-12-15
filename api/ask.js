@@ -2802,6 +2802,7 @@ export default async function handler(req, res) {
           // CC18 A3: beside the work the writer of the question is shown the conversation without the request for the work; it has
           // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
           messages: taskBeside ? questionMessages(body.messages, task) : body.messages,
+          beside: taskBeside ? { text: withoutPlaces(taskLatest, [...task.places.asked, ...task.places.question]), question: task.places.question.map(([from, to]) => taskLatest.slice(from, to)).join(' ') } : null,
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(generalSystem || system, buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),

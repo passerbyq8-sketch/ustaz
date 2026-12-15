@@ -2691,6 +2691,20 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC18-j THE SERVER ADDS NO SENTENCE OF ITS OWN TO THE READER\'S TEXT: the ledger\'s sentences («who graded it was not found», «no text was found for the school of …») are what this loop would append to such a message read as a question, and the word «conditions» in it asks no list; on a task turn the reworked text is what the writer wrote, whole, not marked unfinished and not written again, alone and beside a question',
             ledger18.length >= 2 && !d1.crashed && same(d1.order, TASK_ALONE17) && d1.text === RP.ownTextBlock(REWORDED18) && !d2.crashed && above2 === RP.ownTextBlock(REWORDED18),
             [ledger18.length, d1.order, d1.text.length, RP.ownTextBlock(REWORDED18).length, d2.order, above2.length]);
+          // the question beside it: the same two doors read the question's own words
+          const EID18 = 'ما سنن عيد الفطر؟'; const GRADE18 = 'ما صحة حديث «الكلمة الطيبة صدقة»؟';
+          const PLAIN18 = 'قال رسول الله ﷺ: «الكلمة الطيبة صدقة».\n' + NOTE17; const SHORT18 = 'هل هذا الحديث صحيح؟'; // (the question leans on the text's hadith)
+          const ledgerOf18 = (question) => LEDGER18.completionLedger({ question, released: WRITER_TEXT });
+          const besides = async (question, given = GRADED18) => { const t = await drive(user(given + '\n\n' + ASK17 + '، و' + question), { plan: task17({ question }, { parts: [{ q: question, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: REWORDED18, writerText: WRITER_TEXT }); return { t, below: t.text.split('\n\n' + RP.TASK_ANSWER_RULE)[1] || '' }; };
+          const be1 = await besides(EID18);
+          const LOOP18 = await esm('lib/free-brain/loop.js');
+          const closes = (given, question) => LOOP18.appendBesideLedger(WRITER_TEXT, given + '\n' + question, { text: given, question });
+          const askWired = fs.readFileSync(path.join(REPO, 'lib', 'free-brain', 'loop.js'), 'utf8').includes('(besideText ? (text, asked) => appendBesideLedger(text, asked, besideText) : appendCompletionLedgerRules)');
+          const besideChecks = [ledgerOf18(GRADED18).length >= 2, ledgerOf18(EID18).length === 0, ledgerOf18(GRADE18).length >= 1, !be1.t.crashed && be1.below.trim() !== '' && ledgerOf18(GRADED18).every((s) => !be1.t.text.includes(s)),
+            LOOP18.appendCompletionLedger(WRITER_TEXT, GRADED18 + '\n' + EID18) !== WRITER_TEXT, closes(GRADED18, EID18) === WRITER_TEXT, closes(GRADED18, GRADE18) === WRITER_TEXT + '\n\n' + ledgerOf18(GRADE18)[0],
+            ledgerOf18(PLAIN18).length === 0 && ledgerOf18(SHORT18).length === 0 && closes(PLAIN18, SHORT18) === WRITER_TEXT + '\n\n' + ledgerOf18(GRADE18)[0], askWired, askSource15.includes('beside: taskBeside ? { text: withoutPlaces(')];
+          ok('CC18-n AND THE ANSWER BESIDE IT CLOSES ON WHAT THE QUESTION ASKED: asked for the sunnahs of the feast beside a text that tells a hadith and names schools, the answer carries none of the ledger\'s sentences the TEXT would have asked for; asked for the grade of a hadith, named or standing in the text, the answer still says what was not found',
+            besideChecks.every(Boolean), [besideChecks, ledgerOf18(GRADED18).length, ledgerOf18(GRADE18).length, be1.t.order, be1.below.length]);
           // the loop's review on a task: the reader's text is the source of what the reader wrote
           const LETTER18 = 'ذكر جدي أن البيت الكبير بني قبل سنين طويلة.\nقال أحمد لأخيه: سأزورك غدا.\nقالت أم المؤمنين عائشة رضي الله عنها: كان رسول الله ﷺ يحب التيمن.\nسعر الدولار اليوم 0.307 دينار، وسعر الذهب 25 دينارا للغرام.';
           const FALSE18 = ['قال الشيخ ابن باز رحمه الله: لا حرج في ذلك.', 'سعر الفضة اليوم 0.450 دينار للغرام.'];
