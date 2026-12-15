@@ -25,7 +25,7 @@ import {
 import { guardAIConsent, AI_CONSENT_ALLOW_HEADERS, AI_CONSENT_HEADER } from '../lib/ai-consent.js';
 import { guardDayCap, dayCapMessage, hasUnrevokedFounderToken, refundDayCap } from '../lib/daycap.js';
 import { ASK_LIMIT_MESSAGE } from '../lib/limit-message.js';
-import { languageGate, decideLanguage, CaptureRes } from '../lib/lang/gate.js';
+import { languageGate, decideLanguage } from '../lib/lang/gate.js';
 import { withAnswerLog, heldFromTelemetry, hitsFromSpend } from '../lib/answer-log.js';
 import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.js';
 import { visibleSourceCount } from '../lib/reader-sources.js';
@@ -1814,10 +1814,12 @@ export default async function handler(req, res) {
   // CC15 P1 (2026-12-15): THE PROTECTED REPLY FITS THE READER. The outcome is the outcome it was (a fixed text, no model); the
   // text is chosen by the hazard's class and the band this handler already holds (lib/policy/core.js hazardTemplate): an adult
   // is not addressed as a child. A young or a teen reader, and a reader with no stated age (resolved to young above), get
-  // WARM_SAFETY_REDIRECT word for word, by voice and by text alike. A turn the language layer renders for a reader of another
-  // language keeps that text too: its renditions are a table of fixed texts (lib/lang/fixed.js), and a text the table does
-  // not hold would cost a translation call.
-  const adultAddress = audienceBand === 'adult' && !(res instanceof CaptureRes);
+  // WARM_SAFETY_REDIRECT word for word, by voice and by text alike.
+  // CC17 P5 (2026-12-15): a turn the language layer renders for a reader of another language is answered by class too. The line
+  // written here for it at CC15 (`!(res instanceof CaptureRes)`) was never true -- `res` is the finalized-SSE wrapper by this
+  // point (CC16 step 4) -- so that reader's adult text went to the translator model. The table of fixed texts now holds the
+  // three adult texts in every language it has (lib/lang/fixed.js): the reply is a lookup again, with no model asked.
+  const adultAddress = audienceBand === 'adult';
   const emitProtected = (hazardClass) => emitOnce(hazardClass === 'self_harm' ? WARM_TEMPLATES.SELFHARM_SUPPORT
     : (adultAddress ? hazardTemplate(hazardClass, 'adult') : WARM_TEMPLATES.SAFETY_REDIRECT));
 
