@@ -43,6 +43,22 @@ const checks = {
     assert.match(app, /roadLessonTotal=ezT\(road\.lessons\.length > 10 \? 'yahimmak\.countMany'/);
     assert.match(app, /ezT\('yahimmak\.progress', \{ n: toArabicDigits\(done\.length\), m: toArabicDigits\(lessons\.length\)/);
   },
+  F5() {
+    const library = read('library.html');
+    const formatter = library.match(/  function BT\(t, displayBookId\) \{[\s\S]+?\n  \}/)[0];
+    const vm = require('node:vm');
+    const title = vm.runInNewContext(formatter + '\nBT', { NM: String, D: String });
+    assert.equal(title('(19) Title', 'FC-940166'), 'Title');
+    assert.equal(title('025-Title', 'FC-940079'), 'Title');
+    assert.equal(title('(\u0661\u0669) Title', 'other'), 'Title');
+    assert.equal(title('Title (19) continuation', 'other'), 'Title (19) continuation');
+    assert.equal(title('(19)Title', 'other'), '(19)Title');
+    assert.equal(title('0025-Title', 'other'), '0025-Title');
+    assert.equal(title('(19) Title', 'FC-940163'), '(19) Title');
+    assert.equal(title('(19) Title'), '(19) Title');
+    assert.match(library, /BT\(h\.title\) \+ ' · ' \+ where/);
+    assert.match(library, /book: BT\(book\.title\), where:/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
