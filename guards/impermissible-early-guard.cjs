@@ -574,10 +574,13 @@ async function main() {
   // ------------------------------------------------------------------------------------------------ M (api/ask.js mutants)
   {
     const mutFile = path.join(REPO, 'api', '.mut-impermissible-early-ask.mjs');
-    const askMutant = async (name, from, to) => {
+    // (`also`: a second seam of the same fault, where two seats read the same decision)
+    const askMutant = async (name, from, to, also = null) => {
       const n = askSource.split(from).length - 1;
-      ok('M applied ' + name + ' (seam found once)', n === 1, String(n));
-      fs.writeFileSync(mutFile, askSource.split(from).join(to));
+      const n2 = also ? askSource.split(also[0]).length - 1 : 1;
+      ok('M applied ' + name + ' (seam found once)', n === 1 && n2 === 1, String(n) + '/' + String(n2));
+      const once = askSource.split(from).join(to);
+      fs.writeFileSync(mutFile, also ? once.split(also[0]).join(also[1]) : once);
       return import(pathToFileURL(mutFile).href + '?m=' + name);
     };
     const saved2 = {};
@@ -586,7 +589,10 @@ async function main() {
       const mq = await askMutant('quote-before-rule', "libToken !== '' && !pornBlocked) {", "libToken !== '') {");
       const dq = await drive(FIX.quote.porn[0].q, { env: LIBON, handler: mq.default });
       ok('M10 KILLED: with the quote exit ahead of the rule a pornography quote request is served by the library, not refused', dq.text !== PR.PORN_REFUSAL_TEXT);
-      const mm = await askMutant('minors-reblocked', "if (impermissible.blocked && !(impermissible.kind === 'pornography' && impermissibleEarlyDecision().enabled)) {", 'if (impermissible.blocked) {');
+      const mm = await askMutant('minors-reblocked', "if (impermissible.blocked && !(impermissible.kind === 'pornography' && impermissibleEarlyDecision().enabled)) {", 'if (impermissible.blocked) {',
+        // ORDER CC19 U6 (2026-12-15): the same decision is read at a second seat, before any call leaves (it keeps the reading away from a
+        // turn the counsel answers). The old classifier deciding again decides at both, and then no model is called, as the row says.
+        [" && !(impermissibleForWarmup.kind === 'pornography' && impermissibleEarlyDecision().enabled);", ';']);
       const dm = await drive(FIX.minors[0].q, { band: FIX.minors[0].band, age: FIX.minors[0].age, handler: mm.default });
       ok('M11 KILLED: with the old classifier blocking again, a minor\'s question gets the counsel and no model call',
         dm.text === COUNSEL_YOUNG && dm.calls.filter((url) => String(url).includes('api.anthropic.com')).length === 0);

@@ -1493,7 +1493,7 @@ export default async function handler(req, res) {
     enabled: requestPlan.enabled, sorterEnabled: frontSorter.enabled, freeBrainEnabled: freeBrainOnAtSorter, band: audienceBand === band ? band : '',
     runtime: lexicalRuntimeOfRequest, runtimes: [...SORTED_RUNTIMES, 'GENERAL'], liveSearch: readLiveSearch(body), excluded: lexicalExclusion,
     closedDeen: closedDeenAnswers, hazard: !!graveHazardClass, porn: pornBlocked, support: supportContact,
-    removedIdentity: !!removedIdentityQuestion || !!removedPersonQuestion, schoolDenied, prior: turnRecord.prior,
+    removedIdentity: !!removedIdentityQuestion || !!removedPersonQuestion, schoolDenied, counsel: impermissibleCounselForWarmup, prior: turnRecord.prior,
   });
   let besideCall = null; // its call, aborted when the road has answered without it
   const besideReading = !besideRead ? null : (readingRun ? readingRun.promise : (async () => (besideCall = startReading({
