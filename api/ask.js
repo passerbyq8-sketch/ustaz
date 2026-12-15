@@ -152,6 +152,7 @@ import {
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
   writerTurnNote, documentDelivery, // CC15 P2/P3
   mayHoldGivenText, taskDocumentFloor, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, latinScriptLanguage, // CC17
+  taskShortfall, // CC18
 } from '../lib/request-plan.js';
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -2149,8 +2150,8 @@ export default async function handler(req, res) {
     })());
     const taskGiven = taskGivenTexts.reduce((longest, text) => (text.length > longest.length ? text : longest), '');
     if (taskRead) {
-      console.log('[task]', { op: taskRead.op, place: taskRead.place, mixed: taskRead.mixed === true, outcome: task ? 'task' : 'held_back', deliver: taskFile ? 'document' : '' });
-      answerLog.note({ flags: [task ? (taskOnly ? 'task' : 'task_beside_question') : 'task_held_back', 'task_op:' + taskRead.op] });
+      console.log('[task]', { op: taskRead.ops.join('+'), place: taskRead.place, mixed: taskRead.mixed === true, outcome: task ? 'task' : 'held_back', deliver: taskFile ? 'document' : '' });
+      answerLog.note({ flags: [task ? (taskOnly ? 'task' : 'task_beside_question') : 'task_held_back', ...taskRead.ops.map((op) => 'task_op:' + op)] });
     }
     // CC15 P3: the turn's recorded task asks for a document (the reading's `deliver`), and this reader may have one (13+).
     // (CC17: on a turn that holds a task the file is asked of the work, and the task path owes it)
@@ -2313,6 +2314,10 @@ export default async function handler(req, res) {
     //   * one line of the server says whose text it is (ownTextBlock).
     // The model's refusal, an empty result and a file that is not there are this file's existing «could not be generated»
     // sentence: never the not-found line of a question, and never the search offer.
+    // CC18 A1: EVERY OPERATION ASKED. The writer is told each of them, and what it wrote is measured by its shape against the given
+    // text (lib/request-plan.js taskShortfall: a summary is shorter, a rewriting is no copy, headings are there, a translation
+    // is in its script). When one is missing the work is written ONCE more, told which; the second version is taken only when
+    // fewer are missing from it. A result with nothing missing -- and every text too short to judge -- costs no call.
     const runTask = async () => {
       const taskLoop = await import('../lib/free-brain/loop.js');
       const taskRules = await import('../lib/free-brain/instructions.js');
@@ -2323,33 +2328,41 @@ export default async function handler(req, res) {
       const taskLatin = latinScriptLanguage(task.lang)
         || taskGivenTexts.some((given) => given.split('\n').some((line) => taskLoop.isForeignScriptLine(line)));
       const taskFrame = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
-      const taskUpstream = bindUpstreamToClient(readerGone);
-      let done = null;
-      try {
-        done = await taskLoop.runFreeBrainTurn({
-          messages: body.messages,
-          system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
-            [writerTaskNote({ op: task.op, place: task.place, lang: task.lang, beside: taskBeside }),
-              writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
-          model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
-          // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
-          lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
-          providerUrl: ANTHROPIC_URL, headers, signal: taskUpstream.signal,
-          turnDeadlineMs: taskLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt,
-          dailyBudget: paidSearchBudget,
-          // nothing is shown before the whole result is in hand (a file is checked by its structure, the line stands above it)
-          onWriteUnit: () => false,
-          task: { latin: taskLatin },
-        });
-      } catch {
-        done = null;
-      } finally {
-        taskUpstream.cleanup();
-      }
-      // (when nothing of the result is deliverable the loop's reviewer hands back its own last sentence, which speaks of an
-      // answer and of sources: that is no result of the work, and it is not put under the line that says whose text it is)
-      const nothingWritten = !!done && Array.isArray(done.annotations) && done.annotations.some((a) => a && a.action === 'last-resort-no-reliable-text');
-      const written = done && done.deliveredStop !== 'refusal' && !nothingWritten ? String(done.text || '').trim() : '';
+      const writeTask = async (again) => {
+        const taskUpstream = bindUpstreamToClient(readerGone);
+        let done = null;
+        try {
+          done = await taskLoop.runFreeBrainTurn({
+            messages: body.messages,
+            system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
+              [writerTaskNote({ ops: task.ops, place: task.place, lang: task.lang, beside: taskBeside, again }),
+                writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
+            model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
+            // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
+            lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
+            providerUrl: ANTHROPIC_URL, headers, signal: taskUpstream.signal,
+            turnDeadlineMs: taskLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt,
+            dailyBudget: paidSearchBudget,
+            // nothing is shown before the whole result is in hand (a file is checked by its structure, the line stands above it)
+            onWriteUnit: () => false,
+            task: { latin: taskLatin },
+          });
+        } catch {
+          done = null;
+        } finally {
+          taskUpstream.cleanup();
+        }
+        // (when nothing of the result is deliverable the loop's reviewer hands back its own last sentence, which speaks of an
+        // answer and of sources: that is no result of the work, and it is not put under the line that says whose text it is)
+        const nothingWritten = !!done && Array.isArray(done.annotations) && done.annotations.some((a) => a && a.action === 'last-resort-no-reliable-text');
+        const written = done && done.deliveredStop !== 'refusal' && !nothingWritten ? String(done.text || '').trim() : '';
+        return { done, written, missing: taskShortfall({ ops: task.ops, given: taskGiven, result: written, lang: task.lang }) };
+      };
+      const first = await writeTask([]);
+      const second = first.missing.length && !readerGone.aborted ? await writeTask(first.missing) : null;
+      const taken = second && second.written && second.missing.length < first.missing.length ? second : first;
+      if (second) console.log('[task]', { again: first.missing.join('+'), missing: taken.missing.join('+') });
+      const { done, written } = taken;
       if (!written) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: done ? (done.deliveredStop === 'refusal' ? 'refusal' : 'empty') : 'failed', out: done };
       let result = written;
       if (taskFile) {

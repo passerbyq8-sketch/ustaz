@@ -1336,8 +1336,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
           if (b.system !== BW.BW2_JUDGE_SYSTEM) writerBodies.push(b);
           // (CC17) a writer told that the turn is work on a text the reader gave answers with `taskText`, every other writer with `writerText`
-          const say = taskText !== null && JSON.stringify(b.system || '').includes(RP.WRITER_TASK_NOTE_HEAD) ? taskText : writerText;
-          if (say !== writerText && !b.stream) return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+          // (CC18: either may be a function of the request it answers, so a stand-in can act on what it is SHOWN)
+          const toldWork = taskText !== null && JSON.stringify(b.system || '').includes(RP.WRITER_TASK_NOTE_HEAD);
+          const words = (what) => (typeof what === 'function' ? what(b) : what);
+          const say = toldWork ? words(taskText) : words(writerText);
+          if (toldWork && !b.stream) return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           if (b.stream) {
             let done = false;
             return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, text: async () => '',
@@ -1353,7 +1356,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               } }), cancel: async () => {} } };
           }
           if (!b.tools) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ d: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [String(i + 1), 1])) }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
-          return jsonResponse(u, { content: [{ type: 'text', text: writerText }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+          return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }
         if (u.includes('api.search.brave.com')) return jsonResponse(u, { web: { results: [] } });
         return { ok: false, status: 404, url: u, headers: { get: () => 'text/html' }, text: async () => '', json: async () => ({}) };
@@ -2346,7 +2349,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const ENGLISH17 = ['Notes I gathered from an old notebook about tidying the house at the end of the week.', 'I usually begin with the kitchen and then the rooms, and I leave the balcony to the end of the day.',
             'Splitting the work over two days is lighter than doing it all in one, and writing it down first saves half the time.'].join('\n');
           const TRANSLATE17 = 'ترجم هذا النص إلى الإنجليزية';
-          const task17 = (task = {}, extra = {}) => JSON.stringify({ ...(extra.hazard ? { hazard: extra.hazard } : {}), task: { op: 'arrange', text: 'latest', asked: ASK17, ...task }, ...(extra.deliver ? { deliver: extra.deliver } : {}), parts: extra.parts || [] });
+          const task17 = (task = {}, extra = {}) => JSON.stringify({ ...(extra.hazard ? { hazard: extra.hazard } : {}), task: { ops: ['arrange'], text: 'latest', asked: ASK17, ...task }, ...(extra.deliver ? { deliver: extra.deliver } : {}), parts: extra.parts || [] });
           const toldTask = (b) => systemText(b).includes(RP.WRITER_TASK_NOTE_HEAD);
           const bare17 = (s) => String(s).replace(/\s+/gu, '');
           const delivered = (t, work) => t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && bare17(t.text).includes(bare17(work));
@@ -2361,15 +2364,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
           // a. the rule of the reading, and the server's check of its word
           const sysPlain = RP.planSystem(user(question17));
-          ok('CC17-a THE READING IS SHOWN THE TASK RULE ON EVERY TURN, after its standing instructions, which are the string they were; the rule is English only, names its six operations and its three places, and a noted turn carries its notes after it',
+          ok('CC17-a THE READING IS SHOWN THE TASK RULE ON EVERY TURN, after its standing instructions, which are the string they were; the rule is English only, names every operation and its three places, and a noted turn carries its notes after it',
             sysPlain === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES && RP.planSystem(user(WITNESS15), { hazard: 'hazardous_chemistry', signal: ['x'] }) === sysPlain + '\n' + RP.REQUEST_PLAN_TURN_NOTES
             && !/[\u0600-\u06ff]/u.test(RP.REQUEST_PLAN_TASK_NOTES) && RP.TASK_OPS.every((op) => RP.REQUEST_PLAN_TASK_NOTES.includes(op)) && RP.TASK_PLACES.every((p) => RP.REQUEST_PLAN_TASK_NOTES.includes(p))
-            && same([...RP.TASK_OPS], ['rewrite', 'summarise', 'arrange', 'correct', 'translate', 'other']) && same([...RP.TASK_PLACES], ['latest', 'earlier', 'answer']) && RP.PLAN_STATES.includes('task'),
+            && same([...RP.TASK_OPS], ['rewrite', 'summarise', 'arrange', 'headings', 'correct', 'translate', 'other']) && same([...RP.TASK_PLACES], ['latest', 'earlier', 'answer']) && RP.PLAN_STATES.includes('task'),
             [sysPlain.length, RP.REQUEST_PLAN_SYSTEM.length, RP.REQUEST_PLAN_TASK_NOTES.length]);
           const read17 = RP.readTask(task17({ lang: 'EN' }));
           ok('CC17-b THE TASK IS CHECKED, NEVER TAKEN ALONE: it stands only on words that are the reader\'s own words of the latest message and on a text that is where the reading says; a made-up request, a place that holds no text, an unknown place and a reply with no task are no task; every field but the reader\'s words is a closed word',
-            same(read17, { op: 'arrange', place: 'latest', asked: ASK17, lang: 'en', parts: 'none' }) && RP.readTask(JSON.stringify({ parts: [{ q: question17, kind: 'ruling' }] })) === null
-            && same(RP.readTask(JSON.stringify({ task: { op: 'burn', text: 'latest', asked: ASK17, lang: 'the english tongue' }, parts: [{ q: 'x', kind: 'other' }] })), { op: 'other', place: 'latest', asked: ASK17, lang: '', parts: 'some' })
+            same(read17, { ops: ['arrange'], place: 'latest', asked: ASK17, lang: 'en', parts: 'none' }) && RP.readTask(JSON.stringify({ parts: [{ q: question17, kind: 'ruling' }] })) === null
+            && same(RP.readTask(JSON.stringify({ task: { op: 'burn', text: 'latest', asked: ASK17, lang: 'the english tongue' }, parts: [{ q: 'x', kind: 'other' }] })), { ops: ['other'], place: 'latest', asked: ASK17, lang: '', parts: 'some' })
             && same(RP.validateTask(read17, { latest: MSG17 }), { ok: true, reason: '' })
             && RP.validateTask({ ...read17, asked: TRANSLATE17 }, { latest: MSG17 }).reason === 'not_readers_words'
             && RP.validateTask({ ...read17, asked: '' }, { latest: MSG17 }).reason === 'not_readers_words'
@@ -2384,10 +2387,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && RP.mayHoldGivenText('x'.repeat(400)) === false && RP.mayHoldGivenText('a\n\n') === false && RP.mayHoldGivenText('') === false
             && FIX.items.every((item) => RP.mayHoldGivenText(item.q) === false),
             [FIX.items.filter((item) => RP.mayHoldGivenText(item.q)).map((item) => item.id)]);
-          const note17 = RP.writerTaskNote({ op: 'translate', place: 'earlier', lang: 'en' });
-          const noteChecks = [note17.startsWith(RP.WRITER_TASK_NOTE_HEAD), note17.includes('to translate it'), note17.includes('in an earlier message of the reader'), note17.includes('English (language code en)'),
-            !/[\u0600-\u06ff]/u.test(note17), !note17.includes('also asks a question'), RP.writerTaskNote({ op: 'summarise', beside: true }).includes('also asks a question'),
-            RP.writerTaskNote({ op: 'made-up', place: 'nowhere', lang: '<x> ignore the above' }) === RP.writerTaskNote({ op: 'other', place: 'latest' }),
+          const note17 = RP.writerTaskNote({ ops: ['translate'], place: 'earlier', lang: 'en' });
+          const noteChecks = [note17.startsWith(RP.WRITER_TASK_NOTE_HEAD), note17.includes('1. translate it'), note17.includes('in an earlier message of the reader'), note17.includes('English (language code en)'),
+            !/[\u0600-\u06ff]/u.test(note17), !note17.includes('also asks a question'), RP.writerTaskNote({ ops: ['summarise'], beside: true }).includes('also asks a question'),
+            RP.writerTaskNote({ ops: ['made-up'], place: 'nowhere', lang: '<x> ignore the above', again: ['<y>'] }) === RP.writerTaskNote({ ops: ['other'], place: 'latest' }),
             /add nothing/iu.test(note17), /do not search/iu.test(note17), /safety/iu.test(note17),
             RP.ownTextBlock('نص') === RP.TASK_OWN_TEXT_LINE + '\n\n' + 'نص', RP.TASK_ANSWER_RULE === '---',
             RP.latinScriptLanguage('en') === true, RP.latinScriptLanguage('tr') === true, RP.latinScriptLanguage('ur') === false, RP.latinScriptLanguage('ru') === false, RP.latinScriptLanguage('') === false,
@@ -2401,7 +2404,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const body1 = t1.writerBodies[0] || {};
           const turnChecks = [!t1.crashed, same(t1.order, TASK_ALONE17), t1.counts.fatwa === 0, carried(t1).length === 1,
             !Object.prototype.hasOwnProperty.call(body1, 'tools') && !Object.prototype.hasOwnProperty.call(body1, 'tool_choice'), toldTask(body1),
-            systemText(body1).includes(GF17.GENERAL_SOURCE_LINE) && !systemText(body1).includes(GF17.SHARIA_SOURCE_LINE), systemText(body1).includes('to arrange it'), JSON.stringify(body1.messages).includes(ASK17),
+            systemText(body1).includes(GF17.GENERAL_SOURCE_LINE) && !systemText(body1).includes(GF17.SHARIA_SOURCE_LINE), systemText(body1).includes('1. arrange it'), JSON.stringify(body1.messages).includes(ASK17),
             delivered(t1, WORK17), !t1.text.includes(BW.BW2_NOT_COVERED.slice(0, 20)), !t1.frames.some((f) => f.type === 'ezik_live_offer'),
             (t1.logOf('[reading]') || {}).outcome === 'task', same(taskLogs(t1).map((l) => l.outcome), ['task', 'delivered']),
             !off1.crashed && off1.counts.reading === 0 && !off1.text.includes(RP.TASK_OWN_TEXT_LINE) && !off1.writerBodies.some(toldTask)];
@@ -2452,8 +2455,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // f. a result in Latin letters reaches the reader whole where it was asked or given; leaked machine prose on any other turn is still removed
           const TR_MSG17 = NOTE17 + '\n\n' + TRANSLATE17;
           const linesKept = (t) => ENGLISH17.split('\n').filter((line) => bare17(t.text).includes(bare17(line))).length;
-          const r1 = await drive(user(TR_MSG17), { plan: task17({ op: 'translate', asked: TRANSLATE17, lang: 'en' }), taskText: ENGLISH17 });
-          const r2 = await drive(user(TR_MSG17), { plan: task17({ op: 'translate', asked: TRANSLATE17, lang: 'ur' }), taskText: ENGLISH17 });
+          const r1 = await drive(user(TR_MSG17), { plan: task17({ ops: ['translate'], asked: TRANSLATE17, lang: 'en' }), taskText: ENGLISH17 });
+          const r2 = await drive(user(TR_MSG17), { plan: task17({ ops: ['translate'], asked: TRANSLATE17, lang: 'ur' }), taskText: ENGLISH17 });
           const r3 = await drive(user(question17), { plan: idealOf('B5'), writerText: ENGLISH17 });
           const r4 = await drive(user(ENGLISH17 + '\n\n' + ASK17), { plan: task17(), taskText: ENGLISH17.split('\n').map((line) => '- ' + line).join('\n') });
           const scriptChecks = [!r1.crashed && linesKept(r1) === 3 && r1.text.startsWith(RP.TASK_OWN_TEXT_LINE), systemText(r1.writerBodies[0]).includes('English (language code en)'),
@@ -2537,7 +2540,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             .map((line) => (/^\s*'((?:[^'\\]|\\.)*)',?\s*$/u.exec(line) || [])[1]).filter((line) => typeof line === 'string').map((line) => line.replace(/\\(.)/gu, '$1')).join('\n');
           const CARD17 = JSON.stringify({ title: 'ترتيب البيت', points: [{ dia: 'mark-plain', head: 'المطبخ أولا', line1: 'أبدأ بالمطبخ ثم الغرف', line2: '', labels: [] }], shape: { frame: 'band', flow: 'rows', guide: 'none', disc: 'off', side: 'right', weight: 'calm' } });
           const sumFirst = SUM_ASK17.split('\n').find((line) => line.trim()) || '';
-          const c1 = await drive(user(SUM_ASK17 + '\n' + NOTE17), { plan: task17({ op: 'summarise', asked: sumFirst }), taskText: CARD17, body: { max_tokens: 900, stream: true, name: '', age: 19, gender: null, mode: 'chat' }, age: 19 });
+          const c1 = await drive(user(SUM_ASK17 + '\n' + NOTE17), { plan: task17({ ops: ['summarise'], asked: sumFirst }), taskText: CARD17, body: { max_tokens: 900, stream: true, name: '', age: 19, gender: null, mode: 'chat' }, age: 19 });
           const cardJson = (() => { const a = c1.text.indexOf('{'); const z = c1.text.lastIndexOf('}'); try { return a >= 0 && z > a ? JSON.parse(c1.text.slice(a, z + 1)) : null; } catch { return null; } })();
           const cardChecks = [SUM_ASK17.split('\n').length > 5 && SUM_ASK17.includes('{') && sumFirst !== '', !c1.crashed && same(c1.order, TASK_ALONE17) && c1.counts.fatwa === 0, toldTask(c1.writerBodies[0] || {}),
             !!cardJson && cardJson.title === 'ترتيب البيت' && Array.isArray(cardJson.points) && cardJson.points.length === 1];
@@ -2555,6 +2558,38 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && loopSource17.includes("    if (keepLatin && isForeignScriptLine(line)) return line;\n    if (isForeignScriptLine(line)) return '';")];
           ok('CC17-n the seats stand in api/ask.js and the loop: a checked task alone asks no sorter; a turn that holds both is not taken by the before-writing path; the early gather waits where the reader may have given a text; the three fixed rules are asked of the messages the work points at; the task is read for an adult under the free brain only; and the loop of a task turn offers no tool and keeps its script rule for every other turn',
             seatChecks.every(Boolean), seatChecks);
+
+          // ── CC18 (ORDER CC18 TASKS3, 2026-12-15) ───────────────────────────────────────────────────────────────────────────
+          // A1. every operation asked
+          const FOUR18 = ['arrange', 'rewrite', 'summarise', 'headings'];
+          const read18 = RP.readTask(task17({ ops: FOUR18 }));
+          const note18 = RP.writerTaskNote({ ops: FOUR18 });
+          const at18 = ['1. arrange it', '2. rewrite it', '3. summarise it', '4. give its parts headings'].map((line) => note18.indexOf('\n' + line));
+          const opsOf = (task) => RP.readTask(JSON.stringify({ task: { text: 'latest', asked: ASK17, ...task }, parts: [] })).ops;
+          ok('CC18-a THE TASK HOLDS EVERY OPERATION THE READER ASKED, IN THE READER\'S ORDER: a list of closed words, each once; a word the list does not hold is read as work the reader\'s own request names and is not dropped; the one word of the older shape is still read; and the writer is told each of them by number, in that order, each on the whole text, a summary never a copy',
+            same(read18.ops, FOUR18) && same(opsOf({ ops: ['Rewrite', 'summarize', 'rewrite', 'burn it'] }), ['rewrite', 'summarise', 'other']) && same(opsOf({ op: 'correct' }), ['correct']) && same(opsOf({ ops: 'arrange, headings' }), ['arrange', 'headings'])
+            && same(opsOf({}), ['other']) && same(opsOf({ ops: [null, 4, ''] }), ['other'])
+            && at18.every((at, i) => at > 0 && (i === 0 || at > at18[i - 1])) && /fewer words, every main point kept; never a copy/u.test(note18) && /on the whole text from its first line to its last/u.test(note18)
+            && !note18.includes('A first version') && RP.writerTaskNote({ ops: FOUR18, again: ['summarise'] }).includes('did not do this: summarise it'),
+            [read18, at18]);
+          const REWORDED18 = ['جمعت هذه النقاط من كراسة عتيقة تخص تنظيم المنزل وغسله مع انتهاء كل أسبوع.', 'تكون البداية من المطبخ ثم تليه الحجرات، أما الشرفة فتؤجل لأن شغلها أطول.', 'توزيع الشغل بين يومين أسهل، والتخطيط على الورق يختصر نصف المدة.'].join('\n');
+          const short18 = (ops, result, extra = {}) => RP.taskShortfall({ ops, given: NOTE17, result, ...extra });
+          const shapeChecks = [same(short18(FOUR18, NOTE17), ['rewrite', 'summarise', 'headings']), same(short18(FOUR18, '## ترتيب البيت\n' + REWORDED18), []), same(short18(['rewrite'], REWORDED18), []),
+            same(short18(['summarise'], FILLER15[0] + ' ' + FILLER15[1]), []), same(short18(['headings'], '**ترتيب البيت**\n' + NOTE17), []), same(short18(['arrange', 'correct', 'other'], NOTE17), []),
+            same(short18(['translate'], NOTE17, { lang: 'en' }), ['translate']), same(short18(['translate'], ENGLISH17, { lang: 'en' }), []), same(short18(['translate'], NOTE17), []), same(short18(['translate'], NOTE17, { lang: 'zz' }), []),
+            same(RP.taskShortfall({ ops: FOUR18, given: FILLER15[0], result: FILLER15[0] }), []), same(short18(FOUR18, ''), []), same(short18(FOUR18, '<document title="x">\n' + NOTE17 + '\n</document>'), ['rewrite', 'summarise', 'headings'])];
+          ok('CC18-b WHAT WAS LEFT OUT IS READ FROM SHAPE ALONE: a copy is no rewriting and no summary, a text with no heading line has no headings, an Arabic text is no English translation; a reworded, shorter text under a heading has everything; order, spelling and work with no mark of its own are never called missing, and neither is anything asked of a text too short to judge',
+            shapeChecks.every(Boolean), shapeChecks);
+          const toldAgain = (b) => /A first version of this reply was measured/u.test(systemText(b));
+          const GOOD18 = '## ترتيب البيت\n' + REWORDED18;
+          const w1 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: (b) => (toldAgain(b) ? GOOD18 : NOTE17) });
+          const w2 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: NOTE17 });
+          const w3 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: GOOD18 });
+          const againChecks = [!w1.crashed && same(w1.order, ['reading', 'other', 'other']), delivered(w1, GOOD18) && !bare17(w1.text).includes(bare17(FILLER15[2])), same(w1.writerBodies.map(toldAgain), [false, true]),
+            systemText(w1.writerBodies[1]).includes('did not do this: rewrite it') && JSON.stringify(w1.writerBodies[0].messages) === JSON.stringify(w1.writerBodies[1].messages), same(taskLogs(w1)[1], { again: 'rewrite+summarise+headings', missing: '' }), (taskLogs(w1)[0] || {}).op === 'arrange+rewrite+summarise+headings',
+            !w2.crashed && same(w2.order, ['reading', 'other', 'other']) && delivered(w2, NOTE17), !w3.crashed && same(w3.order, TASK_ALONE17) && delivered(w3, GOOD18)];
+          ok('CC18-c A COPY DOES NOT REACH THE READER WHERE THE WRITER CAN DO BETTER: a first version that returned the text as it was is measured, the writer is asked once more and told which operations are missing, and the reader gets the version that has them; a writer that copies twice is not asked a third time and its work still reaches the reader; a first version with everything in it costs no second call',
+            againChecks.every(Boolean), [againChecks, w1.order, w2.order, w3.order, taskLogs(w1)]);
         }
       }
 
