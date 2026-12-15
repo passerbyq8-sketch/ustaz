@@ -73,8 +73,8 @@ const checks = {
     assert.match(home, /scroll\.scrollTop = offset \?\? 0;/);
     assert.match(home, /menu\.style\.minHeight = menu\.offsetHeight \+ 'px';[\s\S]+requestAnimationFrame\(\(\) => \{ menu\.style\.minHeight = ''; \}\)/);
     assert.match(read('tools/ez110/css/71-zad.css'), /\[data-ezw-world="day"\] > \.ezw-scroll \{overflow-anchor:none;\}/);
-    assert.match(home, /if \(EZW_WORLD === 'day'\) EZ_ZAD_MENU_SCROLL = menuPress\.current\?\.scrollTop \?\? scroll\.scrollTop/);
-    assert.match(home, /onClickCapture=\{EZ_ZAD && world === 'day' \? captureMenuPress : undefined\}/);
+    assert.match(home, /if \(EZW_WORLD === 'day'\) EZ_ZAD_MENU_SCROLL = scroll\.scrollTop/);
+    assert.match(home, /if \(releaseHeight\) \{\s+cancelAnimationFrame\(releaseHeight\)/);
     assert.match(app, /rememberMenuScroll\(\);ezwSetWorld\('lib'\)/);
     assert.match(app, /if \(EZ_ZAD && k === 'day'\) EZ_ZAD_MENU_SCROLL = null/);
   },
