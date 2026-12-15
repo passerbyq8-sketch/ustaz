@@ -23356,6 +23356,9 @@ function ezZadRoad(P) {
 }
 // a lesson's number on the road: its place among the road's lessons, counted from one
 function ezZadRoadNo(P, n) { return (P?.lessons || []).findIndex(L => L.n === n) + 1; }
+function ezZadRoadLessonCount(lessons, approved) {
+  return lessons.filter(lesson => approved.includes(lesson.n)).length;
+}
 function ezZadModel(z, period, data, record) {
   const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
   const lessons=data.lesson?.lessons || [], approved=yahimmakRead().done || [], road=data.road?.lessons || lessons;
@@ -24397,7 +24400,7 @@ function EzZadRoad({v,back,sky}) {
   React.useLayoutEffect(()=>{const root=viewport.current,el=(v.station && root?.querySelector('[data-zad-gate="'+v.station+'"]')) || current.current;if(ready && el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length,ready,sky?.track,v.station]);
   const entries=[];for(const station of stations){entries.push({station});for(const n of station.lessons){const L=lessons.find(x=>x.n===n);if(L)entries.push({L});}}
   const height=entries.length*86+180,xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
-  const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
+  const count=ezZadRoadLessonCount(lessons,approved), frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
   const road=(end)=>Array.from({length:Math.max(1,end*12+1)},(_,i)=>{const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);}).join(' ');
   const simple=!sky || sky.track==='road', ratio=sky?.specialCount || [count,lessons.length];
   return <div className="ez-zad-road" data-zad-road="" data-sky-root={sky?.track}><header><div>{back && <button type="button" className="ez-zad-roadback" onClick={back} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>}<h1>{ezT('ezw.w.path')}</h1>{(!sky || sky.track) && <b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(ratio[0]),total:ezNum(ratio[1])})}</b>}</div>
@@ -24891,12 +24894,16 @@ function EzZadSkyOverview({v, data, road, ready}) {
     texts.map(t=>({key:t.t,lit:ezPathTextDone(t,data,record),faint:['later','undecided'].includes(ezZadTextState(t,doc.books))}))
   ];
   const keys=[['yahimmak.title','zad.simpleSub'],['zad.method','zad.methodSub'],['zad.elective','zad.electiveSub']];
+  const roadLessonTotal=ezT(road.lessons.length > 10 ? 'yahimmak.countMany' : 'yahimmak.countN', {n:ezNum(road.lessons.length)});
   const rtl = EZ_LANG_DIR[EZ_LANG] === 'rtl';
   return <div className={'ez-zad-sky-overview'+(draw?' is-drawing':'')} data-zad-path-home="">
     <p>{ezT('path.home.lead')}</p>
     <div className="ez-zad-sky-branches">
       {keys.map(([heading,sub],i)=>{
-        const mark=marks[i], count=mark.filter(m=>m.lit).length, title=ezT(heading), parts={done:ezNum(count),total:ezNum(mark.length)};
+        const mark=marks[i], title=ezT(heading);
+        const parts=i===0
+          ? {done:ezNum(ezZadRoadLessonCount(road.lessons,approved)),total:roadLessonTotal}
+          : {done:ezNum(mark.filter(m=>m.lit).length),total:ezNum(mark.length)};
         const lane=rtl?2-i:i, [a,b,x]=EZ_ZAD_SKY_BRANCHES[lane], [c,d]=lane===1?[410,290]:[440,410];
         const roadPath=`M195 524 C${a} ${c} ${b} ${d} ${x} 166`;
         const prefix=i===0?mark.findIndex(m=>!m.lit):0;

@@ -33,6 +33,16 @@ const checks = {
     assert.match(css, /\.ez-zad-recordings \.ez-zad-audio > div > button \{[^}]*flex:none;white-space:nowrap;overflow-wrap:normal;/);
     assert.match(css, /\.ez-zad-recordings \.ez-zad-audio > div > span \{min-width:0;overflow-wrap:anywhere;/);
   },
+  F4() {
+    const vm = require('node:vm');
+    const countCode = app.match(/function ezZadRoadLessonCount\(lessons, approved\) \{[\s\S]*?\n\}/)[0];
+    const count = vm.runInNewContext(countCode + '\nezZadRoadLessonCount');
+    assert.equal(count([{n: 2}, {n: 3}, {n: 4}], [1, 2, 2, 4, 99]), 2);
+    assert.match(app, /const count=ezZadRoadLessonCount\(lessons,approved\)/);
+    assert.match(app, /done:ezNum\(ezZadRoadLessonCount\(road.lessons,approved\)\),total:roadLessonTotal/);
+    assert.match(app, /roadLessonTotal=ezT\(road\.lessons\.length > 10 \? 'yahimmak\.countMany'/);
+    assert.match(app, /ezT\('yahimmak\.progress', \{ n: toArabicDigits\(done\.length\), m: toArabicDigits\(lessons\.length\)/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
