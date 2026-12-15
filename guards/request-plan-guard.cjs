@@ -2367,7 +2367,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC17-a THE READING IS SHOWN THE TASK RULE ON EVERY TURN, after its standing instructions, which are the string they were; the rule is English only, names every operation and its three places, and a noted turn carries its notes after it',
             sysPlain === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES && RP.planSystem(user(WITNESS15), { hazard: 'hazardous_chemistry', signal: ['x'] }) === sysPlain + '\n' + RP.REQUEST_PLAN_TURN_NOTES
             && !/[\u0600-\u06ff]/u.test(RP.REQUEST_PLAN_TASK_NOTES) && RP.TASK_OPS.every((op) => RP.REQUEST_PLAN_TASK_NOTES.includes(op)) && RP.TASK_PLACES.every((p) => RP.REQUEST_PLAN_TASK_NOTES.includes(p))
-            && same([...RP.TASK_OPS], ['rewrite', 'summarise', 'arrange', 'headings', 'correct', 'translate', 'other']) && same([...RP.TASK_PLACES], ['latest', 'earlier', 'answer']) && RP.PLAN_STATES.includes('task'),
+            && same([...RP.TASK_OPS], ['rewrite', 'summarise', 'arrange', 'headings', 'correct', 'translate', 'file', 'other']) && same([...RP.TASK_PLACES], ['latest', 'earlier', 'answer']) && RP.PLAN_STATES.includes('task'),
             [sysPlain.length, RP.REQUEST_PLAN_SYSTEM.length, RP.REQUEST_PLAN_TASK_NOTES.length]);
           const read17 = RP.readTask(task17({ lang: 'EN' }));
           ok('CC17-b THE TASK IS CHECKED, NEVER TAKEN ALONE: it stands only on words that are the reader\'s own words of the latest message and on a text that is where the reading says; a made-up request, a place that holds no text, an unknown place and a reply with no task are no task; every field but the reader\'s words is a closed word',
@@ -2590,6 +2590,36 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             !w2.crashed && same(w2.order, ['reading', 'other', 'other']) && delivered(w2, NOTE17), !w3.crashed && same(w3.order, TASK_ALONE17) && delivered(w3, GOOD18)];
           ok('CC18-c A COPY DOES NOT REACH THE READER WHERE THE WRITER CAN DO BETTER: a first version that returned the text as it was is measured, the writer is asked once more and told which operations are missing, and the reader gets the version that has them; a writer that copies twice is not asked a third time and its work still reaches the reader; a first version with everything in it costs no second call',
             againChecks.every(Boolean), [againChecks, w1.order, w2.order, w3.order, taskLogs(w1)]);
+
+          // A2. the file is part of the task
+          const ASKFILE18 = 'أعد ترتيب هذا المقال ولخصه في نقاط، واجعله لي في ملف وورد.'; // (TASK15: the fixture's own request)
+          const placeAll = (quote, text) => { const p = RP.placeOfWords(quote, text); return p ? RP.withoutPlaces(text, p) : null; };
+          const placeChecks = [placeAll(ASKFILE18, NOTE17 + '\n\n' + ASKFILE18) === NOTE17, placeAll(ASKFILE18, ASKFILE18 + '\n\n' + NOTE17) === NOTE17, placeAll(ASK17, NOTE17 + '\n\n' + ASK17 + '.\n' + question17) === NOTE17 + '\n\n' + question17,
+            // a word dropped inside the quotation, and one joining letter more on its first word
+            placeAll(ASK17.split(' ').filter((w, i) => i !== 1).join(' '), NOTE17 + '\n\n' + ASK17) === NOTE17, placeAll('و' + ASK17, NOTE17 + '\n\n' + ASK17) === NOTE17,
+            // a request that stands in two places of the message
+            placeAll('أعد ترتيب هذا المقال ولخصه في نقاط', 'أعد ترتيب هذا المقال:\n' + NOTE17 + '\nولخصه في نقاط.') === NOTE17, RP.placeOfWords(TRANSLATE17, NOTE17) === null, RP.placeOfWords('', NOTE17) === null];
+          ok('CC18-d THE READER\'S REQUEST IS FOUND WHERE IT STANDS: quoted letter for letter, with one word dropped, with a joining letter more, or standing before and after the text; what is left when it is taken out is the given text, letter for letter; words the message does not hold are not found',
+            placeChecks.every(Boolean), placeChecks);
+          const named18 = (result, ops = ['arrange', 'file'], given = NOTE17) => RP.taskDocument(result, { given, ops });
+          const ONELINE18 = 'ترتيب البيت يبدأ بالمطبخ ثم الغرف ثم الشرفة.';
+          const docChecks = [named18(CLAIM15).action === 'withheld', named18('<document title="ملخص"></document>\n' + CLAIM15).action === 'withheld', named18(ONELINE18).action === 'wrapped', RP.documentDelivery(ONELINE18, { title: 'x' }).action === 'withheld',
+            named18('<document>\n' + NOTE17 + '\n</document>').action === 'wrapped', RP.documentBlockState(named18('<document>\n' + NOTE17 + '\n</document>').text) === 'sound', named18(NOTE17 + '\n<document title="x"></document>').text.split('<document').length === 2 && RP.documentBlockState(named18(NOTE17 + '\n<document title="x"></document>').text) === 'sound',
+            named18('<document title="ملخص">\n' + ONELINE18 + '\n</document>').action === 'as_is', named18('One line about a tidy house and its rooms.', ['summarise', 'translate', 'file']).action === 'wrapped', named18('One line about a tidy house and its rooms.').action === 'withheld',
+            bare17(named18(NOTE17 + '\n<hadith narrator="راو" ruling="حكم">متن</hadith>').text).includes(bare17(NOTE17 + 'متن (راو - حكم)')), same(opsOf({ ops: ['arrange', 'file'] }), ['arrange', 'file']), same(RP.readTask(task17({}, { deliver: 'document' })).ops, ['arrange', 'file'])];
+          ok('CC18-e THE SERVER OWES THE FILE, NOT THE WRITER: a reply that holds the work is a file whether the writer wrote the block, wrote one with no name, left one empty beside the work, or wrote none; a one-line summary is the work, because it stands on the reader\'s own words; a reply that only says a file was made is not, and makes none; nothing of the work is lost when it is put in the block; «file» is one of the operations, and the older key beside the task means the same',
+            docChecks.every(Boolean), docChecks);
+          const fileAsk18 = (extra = {}) => task17({ ops: ['arrange', 'rewrite', 'summarise', 'headings', 'file'], asked: ASKFILE18, ...extra });
+          const files18 = [];
+          const PROSE18 = '## ترتيب البيت\n' + REWORDED18;
+          for (const [name, messages, plan] of [['after the text', user(NOTE17 + '\n\n' + ASKFILE18), fileAsk18()], ['before the text', user(ASKFILE18 + '\n\n' + NOTE17), fileAsk18()],
+            ['in the next message', [{ role: 'user', content: NOTE17 }, { role: 'assistant', content: 'جواب سابق.' }, { role: 'user', content: ASKFILE18 }], fileAsk18({ text: 'earlier' })],
+            ['in the next message, of the answer above', [{ role: 'user', content: MSG17 }, { role: 'assistant', content: RP.ownTextBlock(WORK17) }, { role: 'user', content: 'واجعله لي في ملف وورد.' }], fileAsk18({ ops: ['file'], text: 'answer', asked: 'واجعله لي في ملف وورد' })]]) {
+            const t = await drive(messages, { plan, taskText: PROSE18 });
+            files18.push([name, !t.crashed, same(t.order, TASK_ALONE17), (t.logOf('[document]') || {}).action === 'wrapped', t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n<document title="ترتيب البيت">\n') && RP.documentBlockState(t.text, RP.DOCUMENT_TASK_MIN) === 'sound', bare17(t.text).includes(bare17(REWORDED18)), (taskLogs(t)[0] || {}).deliver === 'document']);
+          }
+          ok('CC18-f A FILE ASKED OF THE WORK IS GIVEN, through the handler: asked before the text, after it, in the next message, and of the answer above; the reading names it among the operations and nowhere else; the writer answers in plain prose; the reader gets one sound block with the whole work in it, under the line that says whose text it is',
+            files18.length === 4 && files18.every((row) => row.slice(1).every(Boolean)), files18);
         }
       }
 

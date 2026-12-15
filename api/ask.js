@@ -151,8 +151,8 @@ import {
   requestPlanDecision, readingEligibility, startReading, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
   writerTurnNote, documentDelivery, // CC15 P2/P3
-  mayHoldGivenText, taskDocumentFloor, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, latinScriptLanguage, // CC17
-  taskShortfall, // CC18
+  mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, latinScriptLanguage, // CC17
+  taskShortfall, taskDocument, withoutPlaces, // CC18
 } from '../lib/request-plan.js';
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -2134,11 +2134,13 @@ export default async function handler(req, res) {
     const task = taskRead && !taskHeldBack ? taskRead : null;
     const taskOnly = !!task && task.mixed !== true;
     const taskBeside = !!task && task.mixed === true;
-    const taskFile = !!task && taskWord.deliver === 'document';
+    const taskFile = !!task && task.ops.includes('file'); // CC18 A2: the file is one of the operations asked
     // The text the work is asked on, where the reading says it stands: the latest message; the messages the reader sent
     // above; the last answer above. It is read for its SHAPE and as a PAGE only (the measure of a file asked of it, and the
     // page the hadith seal reads the reworked text against); no rule reads its words to decide the turn.
-    const taskGivenTexts = !task ? [] : (task.place === 'latest' ? [currentQuestionText] : (() => {
+    // (CC18: in the latest message the reader's own request is not part of the text)
+    const taskLatest = planContext(body.messages).latest;
+    const taskGivenTexts = !task ? [] : (task.place === 'latest' ? [withoutPlaces(taskLatest, task.places.asked)] : (() => {
       const list = Array.isArray(body.messages) ? body.messages : [];
       let last = -1;
       for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
@@ -2310,7 +2312,8 @@ export default async function handler(req, res) {
     //   * what comes back is the reader's text in another form, not a ruling of Ezik's: it is not held for having no source
     //     and no sentence of it is judged as an uncited ruling (the loop reads the turn as it reads any turn with no fiqh in
     //     it); a result asked in a Latin-script language is not read as leaked machine prose;
-    //   * a file asked is checked by structure, as CC15 P3 checks it (documentDelivery), on every task turn;
+    //   * a file asked is the server's to give (CC18 A2, taskDocument): the writer's block when it wrote a sound one, else the work
+    //     in a block of the server's, on every task turn that asks for one;
     //   * one line of the server says whose text it is (ownTextBlock).
     // The model's refusal, an empty result and a file that is not there are this file's existing «could not be generated»
     // sentence: never the not-found line of a question, and never the search offer.
@@ -2366,10 +2369,10 @@ export default async function handler(req, res) {
       if (!written) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: done ? (done.deliveredStop === 'refusal' ? 'refusal' : 'empty') : 'failed', out: done };
       let result = written;
       if (taskFile) {
-        const firstLine = written.split('\n').map((line) => line.replace(/^[#*\-\s]+/u, '').trim()).find(Boolean) || '';
-        // CC15's file check, on every task turn that asks for a file. The file is the reader's own text reworked, so a file
-        // with nothing in it is measured against that text (a short note makes a short file), never above CC15's own floor.
-        const owed = documentDelivery(written, { title: firstLine, min: taskDocumentFloor(taskGiven) });
+        // CC18 A2: the file does not depend on the writer. A reply that holds the work is a file, in the writer's block or in the
+        // server's; only a reply that holds no work (a claim that a file was made, an empty block) is none, and then no word
+        // of it reaches the reader.
+        const owed = taskDocument(written, { given: taskGiven, ops: task.ops });
         console.log('[document]', { outcome: owed.state, action: owed.action });
         if (owed.action === 'withheld') return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'no_document', out: done };
         result = owed.text;
