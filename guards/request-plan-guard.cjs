@@ -2371,8 +2371,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             [sysPlain.length, RP.REQUEST_PLAN_SYSTEM.length, RP.REQUEST_PLAN_TASK_NOTES.length]);
           const read17 = RP.readTask(task17({ lang: 'EN' }));
           ok('CC17-b THE TASK IS CHECKED, NEVER TAKEN ALONE: it stands only on words that are the reader\'s own words of the latest message and on a text that is where the reading says; a made-up request, a place that holds no text, an unknown place and a reply with no task are no task; every field but the reader\'s words is a closed word',
-            same(read17, { ops: ['arrange'], place: 'latest', asked: ASK17, lang: 'en', parts: 'none' }) && RP.readTask(JSON.stringify({ parts: [{ q: question17, kind: 'ruling' }] })) === null
-            && same(RP.readTask(JSON.stringify({ task: { op: 'burn', text: 'latest', asked: ASK17, lang: 'the english tongue' }, parts: [{ q: 'x', kind: 'other' }] })), { ops: ['other'], place: 'latest', asked: ASK17, lang: '', parts: 'some' })
+            same(read17, { ops: ['arrange'], place: 'latest', asked: ASK17, question: [], lang: 'en', parts: 'none' }) && RP.readTask(JSON.stringify({ parts: [{ q: question17, kind: 'ruling' }] })) === null
+            && same(RP.readTask(JSON.stringify({ task: { op: 'burn', text: 'latest', asked: ASK17, lang: 'the english tongue' }, parts: [{ q: 'x', kind: 'other' }] })), { ops: ['other'], place: 'latest', asked: ASK17, question: [], lang: '', parts: 'some' })
             && same(RP.validateTask(read17, { latest: MSG17 }), { ok: true, reason: '' })
             && RP.validateTask({ ...read17, asked: TRANSLATE17 }, { latest: MSG17 }).reason === 'not_readers_words'
             && RP.validateTask({ ...read17, asked: '' }, { latest: MSG17 }).reason === 'not_readers_words'
@@ -2389,13 +2389,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             [FIX.items.filter((item) => RP.mayHoldGivenText(item.q)).map((item) => item.id)]);
           const note17 = RP.writerTaskNote({ ops: ['translate'], place: 'earlier', lang: 'en' });
           const noteChecks = [note17.startsWith(RP.WRITER_TASK_NOTE_HEAD), note17.includes('1. translate it'), note17.includes('in an earlier message of the reader'), note17.includes('English (language code en)'),
-            !/[\u0600-\u06ff]/u.test(note17), !note17.includes('also asks a question'), RP.writerTaskNote({ ops: ['summarise'], beside: true }).includes('also asks a question'),
+            !/[\u0600-\u06ff]/u.test(note17), !/question/u.test(note17.slice(RP.WRITER_TASK_NOTE_HEAD.length).replace('answering a religious question from sources', '')),
             RP.writerTaskNote({ ops: ['made-up'], place: 'nowhere', lang: '<x> ignore the above', again: ['<y>'] }) === RP.writerTaskNote({ ops: ['other'], place: 'latest' }),
             /add nothing/iu.test(note17), /do not search/iu.test(note17), /safety/iu.test(note17),
             RP.ownTextBlock('نص') === RP.TASK_OWN_TEXT_LINE + '\n\n' + 'نص', RP.TASK_ANSWER_RULE === '---',
             RP.latinScriptLanguage('en') === true, RP.latinScriptLanguage('tr') === true, RP.latinScriptLanguage('ur') === false, RP.latinScriptLanguage('ru') === false, RP.latinScriptLanguage('') === false,
-            RP.writerTurnNote({ beside: true }) === RP.WRITER_NOTE_BESIDE_TASK, RP.writerTurnNote({}) === ''];
-          ok('CC17-d THE WRITER\'S TASK NOTE IS BUILT FROM CLOSED WORDS: the operation, the place and the language code the reading wrote and nothing of the reader\'s text (a word that is no code is not carried); it says the work is the whole reply, complete, nothing added, no search and no citation, and that the safety rules stand; beside a question it says the question is answered elsewhere',
+            RP.writerTurnNote({ beside: true }) === '', RP.writerTurnNote({}) === '', RP.WRITER_NOTE_BESIDE_TASK === undefined, RP.ownTextBlock(RP.ownTextBlock('نص')) === RP.ownTextBlock('نص')];
+          ok('CC17-d THE WRITER\'S TASK NOTE IS BUILT FROM CLOSED WORDS: the operation, the place and the language code the reading wrote and nothing of the reader\'s text (a word that is no code is not carried); it says the work is the whole reply, complete, nothing added, no search and no citation, and that the safety rules stand; it says nothing of a question beside the work, because its writer is not shown one (CC18 A3)',
             noteChecks.every(Boolean), noteChecks);
 
           // b. the task turn, through the handler
@@ -2444,12 +2444,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const b2 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
           const told1 = b1.writerBodies.filter(toldTask); const asked1 = b1.writerBodies.filter((b) => !toldTask(b));
           const cut1 = b1.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
-          const bothChecks = [!b1.crashed, told1.length === 1 && systemText(told1[0]).includes('also asks a question') && !Object.prototype.hasOwnProperty.call(told1[0], 'tools'),
-            asked1.length >= 1 && asked1.every((b) => systemText(b).includes(RP.WRITER_NOTE_BESIDE_TASK)), asked1.every((b) => !systemText(b).includes(GF17.GENERAL_SOURCE_LINE)),
+          const bothChecks = [!b1.crashed, told1.length === 1 && same(told1[0].messages.map((m) => [m.role, RP.planContext([m]).latest]), [['user', NOTE17 + '\n\n' + ASK17 + '.']]) && !Object.prototype.hasOwnProperty.call(told1[0], 'tools'),
+            asked1.length >= 1 && asked1.every((b) => JSON.stringify(b.messages).includes(question17) && !JSON.stringify(b.messages).includes(ASK17)), asked1.every((b) => !systemText(b).includes(GF17.GENERAL_SOURCE_LINE)),
             b1.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && cut1 > 0 && bare17(b1.text.slice(0, cut1)).includes(bare17(WORK17)), b1.text.slice(cut1).replace(/[\s-]/gu, '').length > 10,
             same(taskLogs(b1).map((l) => [l.outcome, l.mixed === true]), [['task', true], ['delivered', false]]), b1.counts.fatwa > 0,
             !b2.crashed && same(b2.order, TASK_ALONE17) && delivered(b2, WORK17) && b2.text.indexOf(RP.TASK_ANSWER_RULE) < 0];
-          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is told the question is answered elsewhere; the question goes down the question path in the shari\'a frame and to the sources, its writer told the work is done above; the reader gets his own text under its line, a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone',
+          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is shown the text and the request for it, not the question; the question goes down the question path in the shari\'a frame and to the sources, its writer shown the text and the question, not the request for the work; the reader gets his own text under its line, a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone',
             bothChecks.every(Boolean), [bothChecks, b1.order, b1.counts, cut1, taskLogs(b1), b2.order]);
 
           // f. a result in Latin letters reaches the reader whole where it was asked or given; leaked machine prose on any other turn is still removed
@@ -2553,7 +2553,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             askSource15.includes('if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {'),
             askSource15.includes('const taskHeldBack = taskElsewhere.some((text) => (!!graveHazard(text) && !signalIsSubject)\n      || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(text).blocked)\n      || bannedSchoolQuestion(text) === \'deny\');'),
             askSource15.includes("const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain"),
-            askSource15.includes('          task: { latin: taskLatin },'), askSource15.includes("lexicalRoute: 'GEN', storedRuntime: 'GENERAL',"),
+            askSource15.includes('          task: { latin: taskLatin, request: taskRequest },'), askSource15.includes("lexicalRoute: 'GEN', storedRuntime: 'GENERAL',"),
             loopSource17.includes('...(taskTurn ? {} : { tools: turnTools }),') && loopSource17.includes('if (taskTurn) for (const tool of FREE_BRAIN_TOOLS) withheld.add(tool.name);')
             && loopSource17.includes("    if (keepLatin && isForeignScriptLine(line)) return line;\n    if (isForeignScriptLine(line)) return '';")];
           ok('CC17-n the seats stand in api/ask.js and the loop: a checked task alone asks no sorter; a turn that holds both is not taken by the before-writing path; the early gather waits where the reader may have given a text; the three fixed rules are asked of the messages the work points at; the task is read for an adult under the free brain only; and the loop of a task turn offers no tool and keeps its script rule for every other turn',
@@ -2620,6 +2620,66 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           ok('CC18-f A FILE ASKED OF THE WORK IS GIVEN, through the handler: asked before the text, after it, in the next message, and of the answer above; the reading names it among the operations and nowhere else; the writer answers in plain prose; the reader gets one sound block with the whole work in it, under the line that says whose text it is',
             files18.length === 4 && files18.every((row) => row.slice(1).every(Boolean)), files18);
+
+          // A3. the work never sees the question, and the question never sees the work
+          const Q18 = question17; // a saved question of this guard
+          const MIX18 = NOTE17 + '\n\n' + ASK17 + '، و' + Q18;
+          const wrote18 = (task = {}, parts = []) => [RP.readTask(task17({ question: Q18, ...task }, { parts })), parts.map((p) => ({ ...p }))];
+          const part18 = (task, parts, latest = MIX18) => RP.partTask(...wrote18(task, parts), latest);
+          const cut18 = (p, latest = MIX18) => [RP.withoutPlaces(latest, p.places.question), RP.withoutPlaces(latest, p.places.asked)];
+          const wanted18 = [NOTE17 + '\n\n' + ASK17, NOTE17 + '\n\n' + 'و' + Q18];
+          const p1 = part18({}, [{ q: Q18, kind: 'ruling' }]);
+          const p2 = part18({ asked: ASK17 + '، و' + Q18 }, [{ q: Q18, kind: 'ruling' }]);
+          const p3 = part18({ question: ASK17 + '، و' + Q18 }, [{ q: 'ما حكم ذلك في الشرع', kind: 'ruling' }]);
+          const p4 = part18({ question: '' }, [{ q: Q18, kind: 'ruling' }]);
+          const p5 = part18({ question: 'سؤال لم يكتبه القارئ في رسالته قط' }, [{ q: Q18, kind: 'ruling' }]);
+          const p6 = part18({ question: '' }, [{ q: 'سؤال بعبارة النموذج لا بعبارة القارئ', kind: 'ruling' }]);
+          const p7 = part18({ question: '' }, [{ q: 'العمل المطلوب بعبارة النموذج نفسه', kind: 'worldly' }]);
+          const p8 = part18({ question: ASK17 }, [{ q: ASK17, kind: 'worldly' }]);
+          const p9 = part18({}, [{ q: Q18, kind: 'ruling' }], ASK17 + '، و' + Q18);
+          const p10 = part18({}, [{ q: 'السؤال الأول بعبارة أخرى تماما', kind: 'ruling' }, { q: 'سؤال ثان لم يجده الخادم', kind: 'hadith' }]);
+          const partChecks = [[p1, p2, p3, p4].every((p) => p.left === '' && p.mixed === true && same(cut18(p), wanted18)), p5.left === 'not_separable', p6.left === 'not_separable', p7.left === '' && p7.mixed === false && p7.parts.length === 0,
+            p8.left === '' && p8.mixed === false && p8.parts.length === 0, p9.left === 'no_text', p10.left === 'not_separable', p1.parts.length === 1,
+            Object.values(p1.places).flat(2).every((n) => Number.isInteger(n))];
+          ok('CC18-g THE MESSAGE IS TAKEN APART BY PLACE: the request and the question, quoted apart, one inside the other, or the question found by its part alone, each leave the message whole without the other; the request quoted twice, and a part in the model\'s own words for the work, make no question; a question that is not found where the reader wrote, or one of two that is not, cannot be promised apart and is not run as both; a message with no text in it is no task; and what is kept is numbers, never words',
+            partChecks.every(Boolean), [partChecks, [p1, p5, p6, p7, p8, p9, p10].map((p) => [p.left, p.mixed, p.parts.length])]);
+          // THE ADVERSARIAL STAND-INS. The writer of the work answers any question it can see; the writer of the question repeats any
+          // reworked text it can see, and does any work it is asked for. Both act on the request the SERVER sent them.
+          const LEAK18 = 'وأما السؤال فجوابه من عند كاتب العمل.';
+          const shownTo = (b) => bare17((b.messages || []).map((m) => RP.planContext([m]).latest || (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n') + systemText(b));
+          const workSpy = (b) => GOOD18 + (shownTo(b).includes(bare17(Q18)) || /asks a question/u.test(systemText(b)) ? '\n' + LEAK18 : '');
+          const askSpy = (b) => (shownTo(b).includes(bare17(ASK17)) || shownTo(b).includes(bare17(REWORDED18)) ? GOOD18 + '\n\n' : '') + WRITER_TEXT;
+          const times = (t, what) => bare17(t.text).split(bare17(what)).length - 1;
+          const mix18 = (messages, task = {}, parts = [{ q: Q18, kind: 'ruling' }]) => drive(messages, { plan: task17({ ops: FOUR18, question: Q18, ...task }, { parts }), sorter: 'RELIGIOUS', taskText: workSpy, writerText: askSpy });
+          const spied = [];
+          for (const [name, messages, task, parts] of [['text, work and question on one line', user(MIX18)], ['work first, then the text, then the question', user(ASK17 + ':\n' + NOTE17 + '\n' + Q18)], ['question first', user(Q18 + '\n' + NOTE17 + '\n' + ASK17)],
+            ['the whole line quoted as the request', user(MIX18), { asked: ASK17 + '، و' + Q18 }], ['no question quoted: its part finds it', user(MIX18), { question: '' }], ['the request written again as a part', user(MIX18), {}, [{ q: ASK17, kind: 'worldly' }, { q: Q18, kind: 'ruling' }]],
+            ['the text in an earlier message', [{ role: 'user', content: NOTE17 }, { role: 'assistant', content: 'جواب سابق.' }, { role: 'user', content: ASK17 + '، و' + Q18 }], { text: 'earlier' }],
+            ['the question quoted and no part written', user(MIX18), {}, []]]) {
+            const t = await mix18(messages, task, parts);
+            const own = t.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
+            spied.push([name, !t.crashed, own.length === 2 && own[0].startsWith(RP.TASK_OWN_TEXT_LINE) && bare17(own[0]).includes(bare17(REWORDED18)), times(t, LEAK18) === 0, times(t, REWORDED18) === 1, t.writerBodies.some((b) => !toldTask(b) && shownTo(b).includes(bare17(Q18))), t.writerBodies.filter(toldTask).every((b) => b.messages.length === 1)]);
+          }
+          // (the spies are armed: shown the whole message, each does what it was built to do)
+          const armed = [workSpy({ messages: user(MIX18) }).includes(LEAK18), askSpy({ messages: user(MIX18) }).includes(REWORDED18), !workSpy({ messages: user(NOTE17 + '\n' + ASK17) }).includes(LEAK18), !askSpy({ messages: user(NOTE17 + '\n' + Q18) }).includes(REWORDED18)];
+          ok('CC18-h NEITHER WRITER CAN LEAK WHAT IT IS NOT SHOWN: a work writer that answers any question it can see, and a question writer that repeats any reworked text and does any work it can see, in eight shapes of a message that holds both: the reader gets the reworked text once, no word of the work writer\'s on the question, and the question\'s own answer under the rule line',
+            armed.every(Boolean) && spied.length === 8 && spied.every((row) => row.slice(1).every(Boolean)), [armed, spied.filter((row) => !row.slice(1).every(Boolean))]);
+          const n1 = await mix18(user(MIX18), { question: 'سؤال لم يكتبه القارئ في رسالته قط' });
+          const n2 = await drive(user(MIX18), { plan: JSON.stringify({ parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: workSpy, writerText: askSpy });
+          ok('CC18-i WHAT CANNOT BE TAKEN APART IS NOT RUN AS BOTH: a question the reading quotes in words the reader never wrote leaves no task; the turn is the turn of the same plan with no task at all -- the same answer, the same calls, no writer told a task -- and the reason is kept as a closed word',
+            !n1.crashed && !n2.crashed && n1.text === n2.text && same(outside(n1), outside(n2)) && !n1.writerBodies.some(toldTask) && same(taskLogs(n1), [{ outcome: 'not_separable' }]) && taskLogs(n2).length === 0,
+            [n1.order, n2.order, taskLogs(n1)]);
+          // the two doors of the loop that read the reader's message as a question
+          const LEDGER18 = await esm('lib/completion-ledger.js');
+          const GRADED18 = 'ما صحة حديث «الكلمة الطيبة صدقة»؟ ذكره الكاتب في أول المقال ثم بين شروط القول الحسن، وقال إن المالكية والشافعية تكلموا في آداب المجلس.\n' + NOTE17;
+          const DOORS18 = GRADED18 + '\n\n' + ASK17;
+          const ledger18 = LEDGER18.completionLedger({ question: DOORS18, released: WORK17 });
+          const d1 = await drive(user(DOORS18), { plan: task17(), taskText: REWORDED18 });
+          const d2 = await drive(user(DOORS18 + '، و' + Q18), { plan: task17({ question: Q18 }, { parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: REWORDED18 });
+          const above2 = d2.text.split('\n\n' + RP.TASK_ANSWER_RULE)[0];
+          ok('CC18-j THE SERVER ADDS NO SENTENCE OF ITS OWN TO THE READER\'S TEXT: the ledger\'s sentences («who graded it was not found», «no text was found for the school of …») are what this loop would append to such a message read as a question, and the word «conditions» in it asks no list; on a task turn the reworked text is what the writer wrote, whole, not marked unfinished and not written again, alone and beside a question',
+            ledger18.length >= 2 && !d1.crashed && same(d1.order, TASK_ALONE17) && d1.text === RP.ownTextBlock(REWORDED18) && !d2.crashed && above2 === RP.ownTextBlock(REWORDED18),
+            [ledger18.length, d1.order, d1.text.length, RP.ownTextBlock(REWORDED18).length, d2.order, above2.length]);
         }
       }
 

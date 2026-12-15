@@ -323,7 +323,7 @@ const IMPERMISSIBLE_FIELDS = ['impermissible'];
 // (lib/request-plan.js TASK_OPS, TASK_PLACES). NEVER the reader's request, never a word of his text, never the
 // language he named (the code the model wrote is not printed), never a fingerprint of any of them.
 const TASK_FIELDS = [
-  // closed words joined by '+' -- rewrite | summarise | arrange | headings | correct | translate | other (readTask folds anything
+  // closed words joined by '+' -- rewrite | summarise | arrange | headings | correct | translate | file | other (readTask folds anything
   // else to `other`): every operation asked, in the order asked (CC18).
   'op',
   // closed words of the same list, joined by '+' -- the operations a first version was measured to lack, and those the version

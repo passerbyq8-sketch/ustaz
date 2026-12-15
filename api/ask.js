@@ -152,7 +152,7 @@ import {
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
   writerTurnNote, documentDelivery, // CC15 P2/P3
   mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, latinScriptLanguage, // CC17
-  taskShortfall, taskDocument, withoutPlaces, // CC18
+  taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
 } from '../lib/request-plan.js';
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -2111,7 +2111,8 @@ export default async function handler(req, res) {
     // where the reading runs for this band today -- an adult under the free brain -- so the young band is the band it was.
     //   the work alone (`taskOnly`): the task path below. The sorter is not asked: a checked task is acted on.
     //   the work and a question (`taskBeside`): the task path writes the work; the question goes down the question path as
-    //     any question does, and the reader gets both.
+    //     any question does, and the reader gets both. Each writer is shown the given text and its own part of the request, and
+    //     nothing of the other's (CC18 A3: lib/request-plan.js workMessages, questionMessages).
     // IT CAN ADD CARE AND NEVER REMOVE IT. Every fixed reply stood ahead of the reading and read the reader's latest message.
     // When the text the work is asked on stands elsewhere -- an earlier message, an answer above -- the same three rules are
     // asked of those messages now; where one of them holds (and this turn's reading was not shown that very signal and did
@@ -2148,9 +2149,12 @@ export default async function handler(req, res) {
       const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
         : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
       return (task.place === 'answer' ? above.filter((m) => m && m.role === 'assistant').slice(-1) : above.filter((m) => m && m.role === 'user'))
-        .map(textOfTurn).filter((text) => text.trim());
+        .map((m) => withoutOwnTextLine(textOfTurn(m))).filter(Boolean);
     })());
     const taskGiven = taskGivenTexts.reduce((longest, text) => (text.length > longest.length ? text : longest), '');
+    // CC18 A3: a turn that holds the work and a question is run as both only when the two stand apart in the message; otherwise it
+    // is the turn it was, and the reason is kept (a closed word: lib/request-plan.js partTask)
+    if (taskWord && taskWord.taskLeft) { console.log('[task]', { outcome: taskWord.taskLeft }); answerLog.note({ flags: ['task_' + taskWord.taskLeft] }); }
     if (taskRead) {
       console.log('[task]', { op: taskRead.ops.join('+'), place: taskRead.place, mixed: taskRead.mixed === true, outcome: task ? 'task' : 'held_back', deliver: taskFile ? 'document' : '' });
       answerLog.note({ flags: [task ? (taskOnly ? 'task' : 'task_beside_question') : 'task_held_back', ...taskRead.ops.map((op) => 'task_op:' + op)] });
@@ -2331,14 +2335,18 @@ export default async function handler(req, res) {
       const taskLatin = latinScriptLanguage(task.lang)
         || taskGivenTexts.some((given) => given.split('\n').some((line) => taskLoop.isForeignScriptLine(line)));
       const taskFrame = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
+      // CC18 A3: beside a question the writer of the work is shown the text and the request for the work, and nothing else
+      const taskTexts = taskGivenTexts.filter(mayHoldGivenText);
+      const taskShown = taskBeside ? workMessages(body.messages, task, taskTexts.length ? taskTexts : [taskGiven]) : body.messages;
+      const taskRequest = task.places.asked.map(([from, to]) => taskLatest.slice(from, to)).join(' ');
       const writeTask = async (again) => {
         const taskUpstream = bindUpstreamToClient(readerGone);
         let done = null;
         try {
           done = await taskLoop.runFreeBrainTurn({
-            messages: body.messages,
+            messages: taskShown,
             system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
-              [writerTaskNote({ ops: task.ops, place: task.place, lang: task.lang, beside: taskBeside, again }),
+              [writerTaskNote({ ops: task.ops, place: taskBeside ? 'latest' : task.place, lang: task.lang, again }),
                 writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
             model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
             // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
@@ -2348,7 +2356,7 @@ export default async function handler(req, res) {
             dailyBudget: paidSearchBudget,
             // nothing is shown before the whole result is in hand (a file is checked by its structure, the line stands above it)
             onWriteUnit: () => false,
-            task: { latin: taskLatin },
+            task: { latin: taskLatin, request: taskRequest },
           });
         } catch {
           done = null;
@@ -2783,11 +2791,13 @@ export default async function handler(req, res) {
         out = await runFreeBrainTurn({
           // ITEM O3a (132) -- 2026-10-15 brain-line: the turn names its stages to the reader.
           onStage: (stage) => answerStatus.status(stage),
-          messages: body.messages,
+          // CC18 A3: beside the work the writer of the question is shown the conversation without the request for the work; it has
+          // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
+          messages: taskBeside ? questionMessages(body.messages, task) : body.messages,
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(generalSystem || system, buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
-            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '', beside: taskBeside })),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' })),
           model,
           maxTokens,
           usePremium,
