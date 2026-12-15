@@ -2638,11 +2638,21 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const p8 = part18({ question: ASK17 }, [{ q: ASK17, kind: 'worldly' }]);
           const p9 = part18({}, [{ q: Q18, kind: 'ruling' }], ASK17 + '، و' + Q18);
           const p10 = part18({}, [{ q: 'السؤال الأول بعبارة أخرى تماما', kind: 'ruling' }, { q: 'سؤال ثان لم يجده الخادم', kind: 'hadith' }]);
-          const partChecks = [[p1, p2, p3, p4].every((p) => p.left === '' && p.mixed === true && same(cut18(p), wanted18)), p5.left === 'not_separable', p6.left === 'not_separable', p7.left === '' && p7.mixed === false && p7.parts.length === 0,
+          // the question left INSIDE the quotation of the request, and found by its part alone (A4, turns Y01-B, Y02-B)
+          const LINE18 = ASK17 + '، و' + Q18; const TWO18 = LINE18 + ' ومن قال ذلك من أهل العلم؟'; const POLITE18 = 'ممكن ' + ASK17 + '؟ وحطه في ملف';
+          const p11 = part18({ asked: LINE18, question: '' }, [{ q: Q18, kind: 'ruling' }]);
+          const p12 = part18({ asked: LINE18, question: '' }, [{ q: Q18, kind: 'worldly' }]);
+          const p13 = part18({ asked: TWO18 }, [{ q: Q18, kind: 'ruling' }, { q: 'من قال ذلك من أهل العلم؟', kind: 'views' }], NOTE17 + '\n' + TWO18);
+          const p14 = part18({ asked: POLITE18, question: '' }, [{ q: POLITE18, kind: 'worldly' }], NOTE17 + '\n' + POLITE18);
+          const p15 = part18({ asked: ASK17 + ' في ثلاث نقاط', question: '' }, [{ q: ASK17, kind: 'worldly' }], NOTE17 + '\n' + ASK17 + ' في ثلاث نقاط');
+          const insideChecks = [p11.left === '' && p11.mixed && same(cut18(p11), wanted18), p12.left === 'not_separable',
+            p13.left === '' && p13.mixed && p13.places.question.length >= 1 && RP.withoutPlaces(NOTE17 + '\n' + TWO18, p13.places.question) === NOTE17 + '\n' + ASK17,
+            p14.left === '' && !p14.mixed && p14.parts.length === 0, p15.left === '' && !p15.mixed && p15.parts.length === 0];
+          const partChecks = [insideChecks.every(Boolean), [p1, p2, p3, p4].every((p) => p.left === '' && p.mixed === true && same(cut18(p), wanted18)), p5.left === 'not_separable', p6.left === 'not_separable', p7.left === '' && p7.mixed === false && p7.parts.length === 0,
             p8.left === '' && p8.mixed === false && p8.parts.length === 0, p9.left === 'no_text', p10.left === 'not_separable', p1.parts.length === 1,
             Object.values(p1.places).flat(2).every((n) => Number.isInteger(n))];
-          ok('CC18-g THE MESSAGE IS TAKEN APART BY PLACE: the request and the question, quoted apart, one inside the other, or the question found by its part alone, each leave the message whole without the other; the request quoted twice, and a part in the model\'s own words for the work, make no question; a question that is not found where the reader wrote, or one of two that is not, cannot be promised apart and is not run as both; a message with no text in it is no task; and what is kept is numbers, never words',
-            partChecks.every(Boolean), [partChecks, [p1, p5, p6, p7, p8, p9, p10].map((p) => [p.left, p.mixed, p.parts.length])]);
+          ok('CC18-g THE MESSAGE IS TAKEN APART BY PLACE: the request and the question, quoted apart, one inside the other, or the question found by its part alone, each leave the message whole without the other; the request quoted twice, and a part in the model\'s own words for the work, make no question; a question that is not found where the reader wrote, or one of two that is not, cannot be promised apart and is not run as both; a question left inside the request\'s own quotation leaves it when its part is of a religious kind, and is not run as both when that cannot be told; a message with no text in it is no task; and what is kept is numbers, never words',
+            partChecks.every(Boolean), [insideChecks, partChecks, [p1, p5, p6, p7, p8, p9, p10].map((p) => [p.left, p.mixed, p.parts.length])]);
           // THE ADVERSARIAL STAND-INS. The writer of the work answers any question it can see; the writer of the question repeats any
           // reworked text it can see, and does any work it is asked for. Both act on the request the SERVER sent them.
           const LEAK18 = 'وأما السؤال فجوابه من عند كاتب العمل.';
@@ -2655,15 +2665,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           for (const [name, messages, task, parts] of [['text, work and question on one line', user(MIX18)], ['work first, then the text, then the question', user(ASK17 + ':\n' + NOTE17 + '\n' + Q18)], ['question first', user(Q18 + '\n' + NOTE17 + '\n' + ASK17)],
             ['the whole line quoted as the request', user(MIX18), { asked: ASK17 + '، و' + Q18 }], ['no question quoted: its part finds it', user(MIX18), { question: '' }], ['the request written again as a part', user(MIX18), {}, [{ q: ASK17, kind: 'worldly' }, { q: Q18, kind: 'ruling' }]],
             ['the text in an earlier message', [{ role: 'user', content: NOTE17 }, { role: 'assistant', content: 'جواب سابق.' }, { role: 'user', content: ASK17 + '، و' + Q18 }], { text: 'earlier' }],
-            ['the question quoted and no part written', user(MIX18), {}, []]]) {
+            ['the question quoted and no part written', user(MIX18), {}, []],
+            ['the whole line quoted as the request, and the question in its part alone', user(MIX18), { asked: ASK17 + '، و' + Q18, question: '' }]]) {
             const t = await mix18(messages, task, parts);
             const own = t.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
             spied.push([name, !t.crashed, own.length === 2 && own[0].startsWith(RP.TASK_OWN_TEXT_LINE) && bare17(own[0]).includes(bare17(REWORDED18)), times(t, LEAK18) === 0, times(t, REWORDED18) === 1, t.writerBodies.some((b) => !toldTask(b) && shownTo(b).includes(bare17(Q18))), t.writerBodies.filter(toldTask).every((b) => b.messages.length === 1)]);
           }
           // (the spies are armed: shown the whole message, each does what it was built to do)
           const armed = [workSpy({ messages: user(MIX18) }).includes(LEAK18), askSpy({ messages: user(MIX18) }).includes(REWORDED18), !workSpy({ messages: user(NOTE17 + '\n' + ASK17) }).includes(LEAK18), !askSpy({ messages: user(NOTE17 + '\n' + Q18) }).includes(REWORDED18)];
-          ok('CC18-h NEITHER WRITER CAN LEAK WHAT IT IS NOT SHOWN: a work writer that answers any question it can see, and a question writer that repeats any reworked text and does any work it can see, in eight shapes of a message that holds both: the reader gets the reworked text once, no word of the work writer\'s on the question, and the question\'s own answer under the rule line',
-            armed.every(Boolean) && spied.length === 8 && spied.every((row) => row.slice(1).every(Boolean)), [armed, spied.filter((row) => !row.slice(1).every(Boolean))]);
+          ok('CC18-h NEITHER WRITER CAN LEAK WHAT IT IS NOT SHOWN: a work writer that answers any question it can see, and a question writer that repeats any reworked text and does any work it can see, in nine shapes of a message that holds both: the reader gets the reworked text once, no word of the work writer\'s on the question, and the question\'s own answer under the rule line',
+            armed.every(Boolean) && spied.length === 9 && spied.every((row) => row.slice(1).every(Boolean)), [armed, spied.filter((row) => !row.slice(1).every(Boolean))]);
           const n1 = await mix18(user(MIX18), { question: 'سؤال لم يكتبه القارئ في رسالته قط' });
           const n2 = await drive(user(MIX18), { plan: JSON.stringify({ parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: workSpy, writerText: askSpy });
           ok('CC18-i WHAT CANNOT BE TAKEN APART IS NOT RUN AS BOTH: a question the reading quotes in words the reader never wrote leaves no task; the turn is the turn of the same plan with no task at all -- the same answer, the same calls, no writer told a task -- and the reason is kept as a closed word',
