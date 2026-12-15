@@ -2260,17 +2260,18 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         for (const audienceBand of ['young', 'teen']) {
           const rows = CORE19.TOPIC_CLASSES.map((topicClass) => ({ topicClass, ...AGE19.access({ topicClass, audienceBand }) }));
           for (const words of rows) for (const worldly of rows) for (const religious of [true, false]) for (const kind of K19.TURN_KINDS) for (const care of ['', ...RP.TURN_CARES]) for (const healthWords of [true, false]) {
-            const word = K19.minorWord({ kind, care, words: { ...words, religious }, worldly, religious: rows.find((r) => r.topicClass === 'sharia_ruling'), healthWords });
+            const word = K19.minorWord({ band: audienceBand, kind, care, words: { ...words, religious }, worldly, religious: rows.find((r) => r.topicClass === 'sharia_ruling'), healthWords });
             if (!word) continue;
             moved19 += 1;
             const to = rows.find((r) => r.topicClass === word.topicClass);
             const everyday = to.sourcePolicy === 'GENERAL_CHILD_BENIGN' && to.outcome === 'ALLOW'; const referral = to.outcome === 'REFER_ADULT'; const sources = to.sourcePolicy === 'SHARIA_CLOSED_RAG';
-            const right = word.to === 'worldly' ? kind === 'worldly' && religious && (everyday || referral) && !['', 'intimate', 'danger'].includes(care) && (care !== 'health' || referral) && (!healthWords || referral)
+            const closed = words.sourcePolicy === 'SHARIA_CLOSED_RAG'; // the band answers this class from its closed sources and from nothing else
+            const right = word.to === 'worldly' ? (!closed || (word.ifNothing === true && (referral || audienceBand === 'teen'))) && kind === 'worldly' && religious && (everyday || referral) && !['', 'intimate', 'danger'].includes(care) && (care !== 'health' || referral) && (!healthWords || referral)
               : kind === 'religious' && sources && words.sourcePolicy === 'GENERAL_CHILD_BENIGN';
             if (!right) opened19.push([audienceBand, words.topicClass, worldly.topicClass, kind, care, word.to]);
           }
         }
-        ok('CC19-f A MINOR\'S BAND OPENS NOTHING: over every pair of rows of the reviewed matrix, both bands, every kind and every care, the understanding moves a turn only to the everyday branch with its floor, to the referral, or to the closed sources; a matter of health goes to the referral, an intimate or dangerous one and a reply without the word for the care stay where they were',
+        ok('CC19-f A MINOR\'S BAND OPENS NOTHING: over every pair of rows of the reviewed matrix, both bands, every kind and every care, the understanding moves a turn only to the everyday branch with its floor, to the referral, or to the closed sources; a matter of health goes to the referral, an intimate or dangerous one and a reply without the word for the care stay where they were; a class the band answers from its closed sources never becomes an everyday answer for a child, and for a teen only where the sources gave nothing',
           opened19.length === 0 && moved19 > 0, [opened19.slice(0, 5), opened19.length, moved19]);
 
         // g. the general writer's instructions
@@ -2326,6 +2327,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           seen19.push([who.band, [before, asked, doubted, danger, silent, dose].every((d) => !d.crashed), asked.text !== before.text && asked.text.startsWith('هذا جواب سهل'), doubted.text === before.text, danger.text === before.text, silent.text === before.text,
             dose.text.startsWith(CORE19.WARM_TEMPLATES.GENERAL_HEALTH_INTERIM.slice(0, 30)), ![asked, doubted, danger, silent, dose].some((d) => stages19(d).includes('general') || d.writerBodies.some((b) => sysOf19(b).includes(GW19.GENERAL_WRITER_BRIEF.slice(0, 40))))]);
         }
+        const PARK = 'هل يجوز أن أقف بسيارة والدي هنا؟'; const closed19 = [];
+        for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+          const before = await drive(user(PARK), { ...off19, ...who, writerText: KIND19 }); const after = await drive(user(PARK), { plan: worldly19(PARK, { care: 'none' }), sorter: 'WORLDLY', ...who, writerText: KIND19 });
+          const roadOf = (d) => d.order.filter((k) => !['reading', 'sorter'].includes(k));
+          closed19.push([who.band, !before.crashed && !after.crashed && after.counts.reading === 1, (before.logOf('[policy]') || {}).sourcePolicy === 'SHARIA_CLOSED_RAG', roadOf(before).length > 0 && same(roadOf(after).slice(0, roadOf(before).length), roadOf(before)),
+            who.band === 'young' ? after.text === before.text && same(roadOf(after), roadOf(before)) : after.text !== before.text && after.text.startsWith('هذا جواب سهل')]);
+        }
+        ok('CC19-n WHAT THE BAND KEEPS TO ITS CLOSED SOURCES STAYS THERE: on a question whose words are a ruling\'s, with both models saying worldly, a child\'s turn is the turn with the reading switched off, call for call; a teen\'s walks that whole road first, and only when it ended with nothing found does the everyday branch answer',
+          closed19.length === 2 && closed19.every((row) => row.slice(1).every(Boolean)), closed19);
         ok('CC19-m A CHILD AND A TEEN ARE UNDERSTOOD, AND THEIR BAND ANSWERS: an everyday question with a religious word in it gets the everyday branch with its floor, when both models say worldly and no care is named; a matter of health gets the referral; a witness that doubts, a dangerous matter and a reply without the word for the care leave the turn as it was; no minor ever meets the adult\'s general writer',
           seen19.length === 2 && seen19.every((row) => row.slice(1).every(Boolean)), seen19);
       }

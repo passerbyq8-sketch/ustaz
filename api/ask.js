@@ -2250,7 +2250,7 @@ export default async function handler(req, res) {
         const lines = understoodLines(read);
         if (band === 'adult') return kind === 'worldly' && await askWitness(body.messages, lines) ? { to: 'worldly', kind, state: 'worldly' } : null;
         const word = minorWord({
-          kind, care: read.said ? read.said.care : '', healthWords: namesHealth(questionText),
+          band, kind, care: read.said ? read.said.care : '', healthWords: namesHealth(questionText),
           words: { ...rowOf(classifyTopic(questionText, currentPlan, lexicalRuntimeOfRequest === 'GENERAL' ? 'GEN' : 'DEEN')), religious: lexicalRuntimeOfRequest !== 'GENERAL' },
           worldly: rowOf(classifyTopic(questionText, currentPlan, 'GEN', { turn: 'worldly' })),
           religious: rowOf(classifyTopic(questionText, currentPlan, 'DEEN', { turn: 'religious' })),
@@ -3065,8 +3065,9 @@ export default async function handler(req, res) {
         freeUpstream.cleanup();
       }
       if (freeUpstream.signal.aborted || readerGone.aborted) return;
-      if (onRoad && besideWord.pending && holdUnsourced && !(out && Array.isArray(out.cited) && out.cited.length)) await besideWord.heard();
-      if (onRoad && besideWord.word) { leaveRoad(); continue turnPass; }
+      const nothingFound = holdUnsourced && !(out && Array.isArray(out.cited) && out.cited.length) && !liveFreeBrainUnits.opened;
+      if (onRoad && besideWord.pending && nothingFound) await besideWord.heard();
+      if (onRoad && (besideWord.word || (wordIfNothing && nothingFound))) { leaveRoad(); continue turnPass; }
       if (onRoad) besideWord.close();
       await settleTask(); // CC17: every exit of this seat below carries the reader's text above the question's answer
 
