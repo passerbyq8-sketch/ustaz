@@ -2919,6 +2919,7 @@ html[data-ez-zad] .ez-zad-doctor-station {position:absolute;translate:-50% -50%;
 html[data-ez-zad] .ez-zad-doctor-station small {color:#dce7ff;}
 html[data-ez-zad] .ez-zad-doctor-station small:empty {display:none;}
 html[data-ez-zad] .ez-zad-doctor-station[data-lit="1"] .ez-zad-doctor-seal {filter:drop-shadow(0 0 8px #d9ad58);}
+html[data-ez-zad] .ez-zad-doctor-certificate-mark[data-lit="0"] {background:#1c2f53;color:#dce7ff;cursor:default;}
 html[data-ez-zad] .ez-zad-doctor-fork {position:absolute;inset-inline:0;height:176px;text-align:center;}
 html[data-ez-zad] .ez-zad-doctor-fork > svg {position:absolute;inset:56px 0 0;width:100%;height:120px;pointer-events:none;}
 html[data-ez-zad] .ez-zad-doctor-fork g {opacity:.4;}

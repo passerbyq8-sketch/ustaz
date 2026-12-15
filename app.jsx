@@ -23824,7 +23824,7 @@ function EzZadDetail({view}) {
   if(view.id==='doctorExam')return <EzZadDoctorExam key={ezZadDoctorExamKey(view.year,view.track)} view={view} exams={data.exams}/>;
   if(view.id==='doctorCertificate') {
     const award = ezZadDoctorAward(view.year,view.track,view.graduation);
-    return award && <EzZadCertificate key={award.key} award={award} name={view.name}/>;
+    return award?.earned && <EzZadCertificate key={award.key} award={award} name={view.name}/>;
   }
   if(view.id==='appointments' || view.id==='response')return <EzikWirdAlerts zadView={view}/>;
   if(view.id==='pathScience')return <EzZadSkyScienceSheet doc={ezZadDoctorShelf(data.mutun)} view={view}/>;
@@ -24328,7 +24328,7 @@ function EzZadCertificate({P,matn,name,award}) {
     const reader=nm.trim();if(!complete || !reader)return;
     ezZadWriteProfile(r=>ezZadStoreCertificate(r,key,reader));
   };
-  useEffect(()=>{if(complete && !certificate && name?.trim())issue();},[complete,!!certificate,key,name]);
+  useEffect(()=>{if(!award && complete && !certificate && name?.trim())issue();},[!!award,complete,!!certificate,key,name]);
   return <EzZadPage id={award?'doctorCertificate':'wallet'} title={ezT('ezw.path.wallet')} dark>
     {!complete && !certificate?<p>{ezT('ezw.cert.empty')}</p>:<article className="ez-zad-certificate"><EzZadLamp lit/><h2>{title}</h2>
     <p>{ezZadT('attest')}</p>{certificate?<h2 dir="auto">{certificate.name}</h2>:<form onSubmit={e=>{e.preventDefault();issue();}}><label>{ezT('ezw.cert.askName')}<input dir="auto" value={nm} maxLength={80} onChange={e=>setName(e.target.value)}/></label><button disabled={!nm.trim()}>{ezT('ezw.cert.issue')}</button></form>}
@@ -24940,12 +24940,25 @@ function EzZadSkyScienceSheet({doc, view}) {
       :<div className="ez-path-row is-later" data-state="none">{science.g==='f'?ezT('path.row.later.f'):ezZadT('later')}</div>}
   </EzZadPage>;
 }
-function EzZadDoctorSeal({lit}) {
+function EzZadDoctorSeal({lit, muted=false}) {
+  const outline=muted?'#a2b1cc':'#f2ce79';
   return <svg aria-hidden="true" viewBox="0 0 36 44" width="26" height="32" className="ez-zad-doctor-seal">
-    <path d="m11 26-2 15 9-5 9 5-2-15" fill="#856132" stroke="#f2ce79" strokeWidth="1.5"/>
-    <path d="m18 2 4 4 6-.8 1.4 5.5 5 3-2 5 2 5-5 3-1.4 5.5-6-.8-4 4-4-4-6 .8-1.4-5.5-5-3 2-5-2-5 5-3L8 5.2l6 .8Z" fill={lit?'#efbc56':'#513b26'} stroke="#f2ce79" strokeWidth="1.5"/>
-    {lit?<path d="m12 18 4 4 8-8" fill="none" stroke="#513709" strokeWidth="2" strokeLinecap="round"/>:<circle cx="18" cy="18" r="4" fill="#f2ce79"/>}
+    <path d="m11 26-2 15 9-5 9 5-2-15" fill={muted?'#1c2f53':'#856132'} stroke={outline} strokeWidth="1.5"/>
+    <path d="m18 2 4 4 6-.8 1.4 5.5 5 3-2 5 2 5-5 3-1.4 5.5-6-.8-4 4-4-4-6 .8-1.4-5.5-5-3 2-5-2-5 5-3L8 5.2l6 .8Z" fill={lit?'#efbc56':muted?'#263d73':'#513b26'} stroke={outline} strokeWidth="1.5"/>
+    {lit?<path d="m12 18 4 4 8-8" fill="none" stroke="#513709" strokeWidth="2" strokeLinecap="round"/>:<circle cx="18" cy="18" r="4" fill={outline}/>}
   </svg>;
+}
+function EzZadDoctorCertificateMark({award, style, onOpen}) {
+  const {earned, graduation, year, title}=award;
+  const props={
+    className:'ez-zad-doctor-station ez-zad-doctor-certificate-mark',
+    style,
+    'data-zad-doctor-certificate':graduation?undefined:year,
+    'data-zad-doctor-graduation':graduation?'':undefined,
+    'data-lit':earned?'1':'0'
+  };
+  const label=<><EzZadDoctorSeal lit={earned} muted={!earned}/><span dir="auto">{title}</span></>;
+  return earned?<button type="button" {...props} onClick={onOpen}>{label}</button>:<div {...props}>{label}</div>;
 }
 function EzZadDoctorFork({top, selected, onChoose}) {
   const [pending,setPending]=useState(null);
@@ -24986,6 +24999,7 @@ function EzZadSkyStructured({data, ready, view}) {
   const yearStops=(year,choice)=>[
     ...ezZadDoctorYearBooks(year,choice).map(book=>({type:'book',key:book.id,book})),
     {type:'exam',key:'exam'+year,year},
+    {type:'certificate',key:'certificate'+year,year},
   ];
   const entries=[
     {type:'gate',key:'gate1',year:1}, ...yearStops(1),
@@ -25061,14 +25075,17 @@ function EzZadSkyStructured({data, ready, view}) {
           <EzZadLamp lit={done} size={22}/><span lang="ar" dir="rtl">{book.ar}</span>
         </button>;
       }
-      const graduation=type==='graduation';
-      const label=graduation?ezDr1T('cert.grad.title'):ezDr1T('exam.title');
-      const active=graduation?ezZadDoctorAward(year,track,true,record).complete:ezZadDoctorExamPool(data.exams,year,track).length>0;
-      const markerLit=graduation?active:lit;
+      if(type==='certificate' || type==='graduation'){
+        const graduation=type==='graduation';
+        const award=ezZadDoctorAward(year,track,graduation,record);
+        return <EzZadDoctorCertificateMark key={key} award={award} style={style}
+          onOpen={()=>open('doctorCertificate',{year,track,graduation,name:view?.name})}/>;
+      }
+      const active=ezZadDoctorExamPool(data.exams,year,track).length>0;
       return <button type="button" key={key} className="ez-zad-doctor-station" style={style}
-        data-zad-doctor-exam={graduation?undefined:year} data-zad-doctor-graduation={graduation?'':undefined} data-lit={markerLit?'1':'0'}
-        onClick={()=>open(graduation?'doctorCertificate':'doctorExam',{year,track,graduation,name:view?.name})}>
-        <EzZadDoctorSeal lit={markerLit}/><span dir="auto">{label}<small>{active?(lit&&!graduation?ezDr1T('exam.passed'):null):ezZadT('later')}</small></span>
+        data-zad-doctor-exam={year} data-lit={lit?'1':'0'}
+        onClick={()=>open('doctorExam',{year,track,name:view?.name})}>
+        <EzZadDoctorSeal lit={lit}/><span dir="auto">{ezDr1T('exam.title')}<small>{active?(lit?ezDr1T('exam.passed'):null):ezZadT('later')}</small></span>
       </button>;
     })}
   </div></div>;
@@ -25220,14 +25237,15 @@ function ezZadDoctorAward(year, track, graduation, record=ezZadRead()) {
   const yearName=ezDr1T('year'+year+'.name');
   const trackName=year===3?ezDr1T('track.'+track):'';
   const passed=key=>record.doctorExams?.[key]?.passed===true;
-  return {key,year,track,graduation,complete:passed(examKey) && (!graduation || (passed('1') && passed('2'))),
+  const complete=passed(examKey) && (!graduation || (passed('1') && passed('2')));
+  return {key,year,track,graduation,complete,earned:complete || !!record.certificates?.[key],
     title:graduation?ezDr1T('cert.grad.title'):ezDr1T('cert.year.title',{year:yearName}),
     line:graduation?ezDr1T('cert.grad.line',{track:trackName}):trackName || ezDr1T('year'+year+'.line')};
 }
 function ezZadDoctorAwards(record) {
   return [ezZadDoctorAward(1,null,false,record),ezZadDoctorAward(2,null,false,record),
     ...EZ_ZAD_DOCTOR_TRACKS.flatMap(track=>[ezZadDoctorAward(3,track,false,record),ezZadDoctorAward(3,track,true,record)])]
-    .filter(award=>award.complete || record.certificates?.[award.key]);
+    .filter(award=>award.earned);
 }
 function ezZadDoctorExamPool(exams, year, track) {
   const books=ezZadDoctorYearBooks(year,track);
@@ -25254,7 +25272,7 @@ function EzZadDoctorExam({view,exams}) {
   };
   const score=(correct,total)=>ezZadWriteProfile(record=>{
     const exams=record.doctorExams || (record.doctorExams={});
-    const pass=ezPathPassed({correct,total});
+    const pass=total===10 && ezPathPassed({correct,total});
     exams[examKey]={lastScore:{correct,total},passed:pass || exams[examKey]?.passed===true};
     const reader=name?.trim();
     if (pass && reader) {

@@ -71,6 +71,41 @@ function checkDr1() {
   // The adult notice is 253.47 px at 11 px in the app's loaded font.
   assert(353-2*(12+4+1)-6-2*(10+1)-34.42>=253.47, 'Arabic adult Brief and Detailed fit the 353 px row');
 }
+function checkDoctorCertificateMarks() {
+  const code=lift(['EZ_ZAD_DOCTOR_TRACKS','ezZadDoctorExamKey','ezZadDoctorAward','EzZadDoctorCertificateMark']);
+  const babel=fromRoot('@babel/core');
+  const compiled=babel.transformSync(code,{
+    babelrc:false,configFile:false,presets:[[fromRoot('@babel/preset-react'),{runtime:'classic'}]]
+  }).code;
+  const {award,mark}=vm.runInNewContext(compiled+'\n({award:ezZadDoctorAward,mark:EzZadDoctorCertificateMark});',{
+    ezDr1T:key=>key,
+    EzZadDoctorSeal:()=>{},
+    React:{createElement:(type,props,...children)=>({type,props,children})}
+  });
+  const passed={passed:true,lastScore:{correct:8,total:10}};
+  const none={matn:{T01:{read:true,listen:true,exam:true,lastScore:{correct:10,total:10}}}};
+  const year1={doctorExams:{'1':passed}};
+  for(const track of ['tafsir','hadith','fiqh','aqeedah']){
+    const all={doctorExams:{'1':passed,'2':passed,['3-'+track]:passed}};
+    for(const [record,expected] of [[none,[false,false,false,false]],[year1,[true,false,false,false]],[all,[true,true,true,true]]]){
+      for(const [i,earned] of expected.entries()){
+        const year=Math.min(i+1,3), graduation=i===3, station=award(year,track,graduation,record);
+        assert.equal(station.earned,earned);
+        const onOpen=()=>station.key;
+        const element=mark({award:station,style:{top:50},onOpen});
+        assert.equal(element.type,earned?'button':'div');
+        assert.equal(element.props.onClick,earned?onOpen:undefined);
+        assert.equal(element.props.tabIndex,undefined);
+        assert.equal(element.props['data-lit'],earned?'1':'0');
+        assert.equal(element.children[0].children[1].children[0],station.title);
+        assert.equal(element.children[0].children.length,2);
+      }
+    }
+    const awardKey='doctor-graduation-'+track;
+    assert.equal(award(3,track,true,{certificates:{[awardKey]:{name:'Stored Reader'}}}).earned,true);
+    assert.equal(award(3,track,true,{doctorExams:{'1':passed,'2':passed,'3-other':passed}}).earned,false);
+  }
+}
 const SKY_CITATION_START = {
   ar: '10cd02b51f4a99d428dd41dc8dd5bfd084aff667fcf8178362540e6e709114bc',
   en: '7e9d2104798b8b05e0499cd0f27c8e5ab859356be46f66bd425c44330e91534b',
@@ -1667,6 +1702,7 @@ function checkPathHome(home = top.get('EzZadPathHome'), done = top.get('ezPathTe
 
 async function main() {
   await test('DR1: the notice uses its locale key, the menu keeps its sections, and the curriculum matches the deck', checkDr1);
+  await test('CERT1: road marks reflect passed year exams, the chosen track, and previously stored certificates', checkDoctorCertificateMarks);
   await test('weekday, Friday overlap, all inclusions and exclusions at the adhan, known prayer place', () => checkClock(sandbox()));
   await test('rendered rows, exact order, missing sources, Asr question substitution', () => checkRows(sandbox()));
   await test('reviewed Zad phone controls and completed card', () => {
