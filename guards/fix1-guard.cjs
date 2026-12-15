@@ -74,6 +74,10 @@ const checks = {
     assert.match(app, /rememberMenuScroll\(\);ezwSetWorld\('lib'\)/);
     assert.match(app, /if \(EZ_ZAD && k === 'day'\) EZ_ZAD_MENU_SCROLL = null/);
   },
+  F8() {
+    assert.match(app, /\['sunan-day','sunan\.title','clock',v\.onOpenSunan\]/);
+    assert.match(app, /<EzShell title=\{ezT\('sunan\.title'\)\}/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {

@@ -24213,7 +24213,7 @@ function EzZadDay({v,rememberMenuScroll}) {
   const place=prayerCityName(P.loc||readQiblaLoc()), defaultPlace=place===ezT('place.default') || place===ezT('place.here');
   const tiles=[
     ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],
-    ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
+    ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','sunan.title','clock',v.onOpenSunan],
     ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
     ['lib','ezw.w.lib','books',()=>{rememberMenuScroll();ezwSetWorld('lib');}],['memorize','module.memorize','headph',v.onOpenMemorize],
