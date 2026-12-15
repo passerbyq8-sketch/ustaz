@@ -1297,7 +1297,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const sorterAsked = []; const sorterTold = [];
       const sha = (text) => crypto.createHash('sha256').update(String(text || '')).digest('hex').slice(0, 16);
       let readingModel = '';
-      let readingBody = null;
+      let readingBody = null; let readingSignal = null;
       const times = { readingAnswered: null, firstSearch: null, firstWriter: null }; // (CC19-o: what left before the reading had answered)
       const writerBodies = [];
       globalThis.fetch = async (url, init) => {
@@ -1316,7 +1316,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (u.includes('api.anthropic.com')) {
           const b = JSON.parse(init.body);
           if (isReadingSystem(b.system)) {
-            counts.reading += 1; order.push('reading'); readingModel = b.model; readingBody = b;
+            counts.reading += 1; order.push('reading'); readingModel = b.model; readingBody = b; readingSignal = (init && init.signal) || null;
             if (plan === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500);
             if (plan === '@never') {
               await new Promise((resolve) => { const t = setTimeout(resolve, 9000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); });
@@ -1392,7 +1392,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const logOf = (tag) => (logs.find((a) => a[0] === tag) || [])[1] || null;
       const reads = frames.filter((f) => f.type === 'ezik_status' && f.stage === 'read');
       // (ORDER BRAIN-B-R2: and the request, whose answer log the handler's own wrapper attached -- rows R2j to R2l read its flags)
-      return { res, req, counts, order, calls, logs, logOf, crashed, frames, text, reads, readingModel, readingBody, sorterAsked, sorterTold, writerBodies, times };
+      return { res, req, counts, order, calls, logs, logOf, crashed, frames, text, reads, readingModel, readingBody, readingSignal, sorterAsked, sorterTold, writerBodies, times };
     }
     const user = (q) => [{ role: 'user', content: q }];
     const idealOf = (id) => JSON.stringify(byId[id].ideal);
@@ -2240,9 +2240,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const bothReply = (worldly, parts = bothParts) => JSON.stringify({ turn: 'both', worldly, parts });
         const readBoth = async (reply, q = BOTH19) => { const o = await RP.startReading({ messages: user(q), ask: async () => reply, env: {}, timeoutMs: 300 }).promise; return { o, kind: K19.kindOfTurn(o), halves: K19.halvesOfTurn(o, q, RP.placeOfWords) }; };
         const apart = await readBoth(bothReply([TRIP])); const invented = await readBoth(bothReply(['متى تقلع الطائرة غدا؟'])); const noQuote = await readBoth(JSON.stringify({ turn: 'both', parts: bothParts })); const swallowed = await readBoth(bothReply([BOTH19]));
-        ok('CC19-c a message of two halves is taken apart BY PLACE: the worldly half is the reader\'s quoted words, the religious half is the message without them; words that are not in the message, no words, or words that hold the whole message take nothing apart',
-          apart.kind === 'both' && !!apart.halves && TRIP.startsWith(apart.halves.worldly) && apart.halves.religious === PRAY && invented.kind === 'both' && invented.halves === null && noQuote.halves === null && swallowed.halves === null,
-          [apart.kind, apart.o.reason, apart.halves && [apart.halves.worldly.length, apart.halves.religious.length], invented.halves, noQuote.halves, swallowed.halves]);
+        const oneLeft = await readBoth(bothReply([BOTH19.split(' ').slice(0, -1).join(' ')]));
+        ok('CC19-c a message of two halves is taken apart BY PLACE: the worldly half is the reader\'s quoted words, the religious half is the message without them; words that are not in the message, no words, words that hold the whole message, or words that leave one word of the religious half take nothing apart',
+          apart.kind === 'both' && !!apart.halves && TRIP.startsWith(apart.halves.worldly) && apart.halves.religious === PRAY && invented.kind === 'both' && invented.halves === null && noQuote.halves === null && swallowed.halves === null && oneLeft.kind === 'both' && oneLeft.halves === null,
+          [apart.kind, apart.o.reason, apart.halves && [apart.halves.worldly.length, apart.halves.religious.length], invented.halves, noQuote.halves, swallowed.halves, oneLeft.kind, oneLeft.halves]);
 
         // d. the second witness's input
         const told19 = FS.sorterInput(user(riba), { understood: ['سؤال'] });
@@ -2315,6 +2316,26 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         for (const [who, key] of [[{}, 'firstSearch'], [{ band: 'teen', age: 15 }, 'firstWriter'], [{ band: 'young', age: 9 }, 'firstWriter']]) { const d = await drive(user(riba), { plan: ruling19, planDelayMs: 400, ...who }); slow.push([who.band || 'adult', !d.crashed && d.counts.reading === 1, before19(d, key)]); }
         ok('CC19-o NOTHING OF A RELIGIOUS TURN WAITS FOR THE UNDERSTANDING: with a reading that takes 400 ms, an adult\'s first search of the sources, and the first call of a teen\'s and a child\'s road, have left before it answers',
           slow.length === 3 && slow.every((row) => row.slice(1).every(Boolean)), slow);
+
+        // p. an answer that has gone out is the answer: the wire that holds the road, and a fixed reply that goes before the reading has answered
+        const wire19 = async (first) => {
+          let say = () => {}; const beside = K19.createBesideWord(new Promise((resolve) => { say = resolve; })); const got = [];
+          const real = { status: (x) => { got.push('status ' + x); return true; }, delta: (x) => { got.push('text ' + x); return true; }, liveOffer: () => { got.push('offer'); return true; }, replace: (x) => { got.push('replace ' + x); return true; }, finish: () => { got.push('end'); return true; }, sent: '', opened: false, dead: false };
+          const wire = K19.holdRoadWire(real, beside); wire.status('a'); wire.status('b'); const quiet = got.length === 0;
+          if (first === 'word') { say({ to: 'worldly' }); await beside.heard(); }
+          wire.delta('one'); if (first === 'road') { say({ to: 'worldly' }); await Promise.resolve(); await Promise.resolve(); }
+          wire.delta('two'); wire.replace('three'); wire.liveOffer(); wire.finish();
+          return { quiet, got, word: beside.word, left: beside.signal.aborted, dead: wire.dead };
+        };
+        const roadFirst = await wire19('road'); const wordFirst = await wire19('word'); const gone19p = [];
+        for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+          const d = await drive(user(doseQ), { plan: worldly19(doseQ, { care: 'health' }), sorter: 'WORLDLY', planDelayMs: 400, ...who }); const atEnd = [d.res.writes.length, lateCalls.length]; const dropped = !!d.readingSignal && d.readingSignal.aborted === true;
+          await new Promise((resolve) => { setTimeout(resolve, 500); });
+          gone19p.push([who.band, !d.crashed && d.text.startsWith(CORE19.WARM_TEMPLATES.GENERAL_HEALTH_INTERIM.slice(0, 30)), d.counts.reading === 1 && dropped, d.res.ended === 1 && same([d.res.writes.length, lateCalls.length], atEnd)]);
+        }
+        ok('CC19-p AN ANSWER THAT HAS GONE OUT IS THE ANSWER: once the road has given its first text a later word turns nothing, and what was held before it goes out first and in its order; a road left before it spoke reaches the reader with nothing; a fixed reply that goes out before the reading has answered drops the reading\'s call, and after it nothing is written and nothing is asked',
+          roadFirst.quiet && same(roadFirst.got, ['status a', 'status b', 'text one', 'text two', 'replace three', 'offer', 'end']) && roadFirst.word === null && roadFirst.left === false && roadFirst.dead === false
+          && wordFirst.quiet && wordFirst.got.length === 0 && !!wordFirst.word && wordFirst.left === true && wordFirst.dead === true && gone19p.length === 2 && gone19p.every((row) => row.slice(1).every(Boolean)), [roadFirst, wordFirst, gone19p]);
 
         // l. two halves through the real handler
         const halfWriter = (b) => { const last = JSON.stringify(b.messages); return last.includes('المطار') && last.includes('أجمع') ? 'جواب الرسالة كلها.' : (last.includes('المطار') ? 'كن في المطار قبل ثلاث ساعات.' : WRITER_TEXT); };
