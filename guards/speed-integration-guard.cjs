@@ -486,7 +486,7 @@ async function main(args) {
       // ORDER CC19 U3 (2026-12-15): the provisional «searching the sources» is gone from a general question's wire; «general» alone stands where
       // «retrieve, general» stood, and every other byte is compared as before.
       ok('I4b general alone replaces the off wire\'s write status, with no retrieve before it; all other bytes match',
-        !!off && !onWire.includes(provisionalRetrieve) && JSON.stringify(statusOrder) === '["general"]'
+        !!off && onWire.length > 0 && !onWire.includes(provisionalRetrieve) && JSON.stringify(statusOrder) === '["general"]'
           && JSON.stringify(offStatuses) === '["write"]'
           && onWire.replace(provisionalGeneral, '') === off.writes.join('').replace(offWrite, ''),
         ascii(JSON.stringify({ on: s && sha(onWire), off: off && sha(off.writes.join('')), statusOrder, offStatuses })));
