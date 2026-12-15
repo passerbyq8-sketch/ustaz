@@ -483,10 +483,12 @@ async function main(args) {
       const onWire = s ? s.writes.join('') : '';
       const statusOrder = frames.filter((f) => f.type === 'ezik_status').map((f) => f.stage);
       const offStatuses = off ? framesOf(off.writes).filter((f) => f.type === 'ezik_status').map((f) => f.stage) : [];
-      ok('I4b retrieve/general replaces only the off wire\'s write status; all other bytes match',
-        !!off && onWire.startsWith(provisionalRetrieve) && JSON.stringify(statusOrder) === '["retrieve","general"]'
+      // ORDER CC19 U3 (2026-12-15): the provisional «searching the sources» is gone from a general question's wire; «general» alone stands where
+      // «retrieve, general» stood, and every other byte is compared as before.
+      ok('I4b general alone replaces the off wire\'s write status, with no retrieve before it; all other bytes match',
+        !!off && !onWire.includes(provisionalRetrieve) && JSON.stringify(statusOrder) === '["general"]'
           && JSON.stringify(offStatuses) === '["write"]'
-          && onWire.replace(provisionalRetrieve, '').replace(provisionalGeneral, '') === off.writes.join('').replace(offWrite, ''),
+          && onWire.replace(provisionalGeneral, '') === off.writes.join('').replace(offWrite, ''),
         ascii(JSON.stringify({ on: s && sha(onWire), off: off && sha(off.writes.join('')), statusOrder, offStatuses })));
       ok('I4c the client\'s request body equals production\'s for the same question',
         !!seen[0] && JSON.stringify(seen[0].body) === JSON.stringify(base.body), ascii(JSON.stringify({ now: seen[0] && sha(JSON.stringify(seen[0].body)), prod: sha(JSON.stringify(base.body)) })));

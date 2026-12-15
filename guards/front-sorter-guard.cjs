@@ -253,7 +253,7 @@ async function main() {
       // POSTSHIP ITEM 8 (a) -- 2026-10-24: the instruction call also carries the schools rule on a fiqh runtime; the general
       // system is still the one handed to the free brain, exactly as this check asks.
       // CC15 P2/P3/P4: the same call, inside one more appendDepthBlock that adds the turn's note (lib/request-plan.js writerTurnNote; '' on every other turn)
-      && /system: appendDepthBlock\(appendDepthBlock\(generalSystem \|\| system, buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource)
+      && /system: appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource)
       && /\n          system,\n          model,\n          maxTokens,\n          usePremium,\n          effort: round2Effort,\n          providerUrl: ANTHROPIC_URL,/.test(askSource));
     ok('F9 the classifyImpermissibleRequest site is untouched', /const impermissible = effectiveRoute === 'GEN'/.test(askSource));
     ok('F10 the route log keeps base fields and closed tags only in the final answer-log note',
@@ -407,13 +407,18 @@ async function main() {
   // QAF gap 4: drive the real handler with a deliberately slow sorter, measuring
   // actual socket writes from request entry, including the WORLDLY correction.
   for (const sorter of ['RELIGIOUS', 'WORLDLY']) {
-    const d = await drive(msgs(t1), { sorter, sorterDelayMs: 700 });
+    const asked19 = [];
+    const d = await drive(msgs(t1), { sorter, sorterDelayMs: 700, store: (u) => { if (u.includes('/fatwas/search')) asked19.push(performance.now()); return null; } });
     const frames = d.res.writes.flatMap((s, i) => s.split('\n\n').filter((line) => line.startsWith('data: '))
       .map((line) => ({ ...JSON.parse(line.slice(6)), ms: d.res.timestamps[i] })));
     const statuses = frames.filter((f) => f.type === 'ezik_status');
-    ok('QAF4 ' + sorter + ': first retrieve frame within 500 ms, before slow sorter',
-      !d.crashed && statuses[0]?.stage === 'retrieve' && statuses[0].ms <= 500);
-    if (sorter === 'WORLDLY') ok('QAF4 WORLDLY: later status corrects the provisional retrieval', statuses.some((f) => f.stage === 'general' && f.ms >= 650));
+    // ORDER CC19 U3 (2026-12-15): this row asked the first «searching the sources» within 500 ms, before the sorter had spoken, on both words. The
+    // order: the reader is shown no such frame until the turn is known to be religious. The SEARCH still starts at once (held here by the
+    // time of its first call), so a religious turn loses nothing but the early word for it.
+    ok('QAF4 ' + sorter + ': the search of the sources itself started before the sorter had spoken', d.sorterAnsweredAt !== null && asked19.some((at) => at < d.sorterAnsweredAt));
+    const searching = statuses.filter((f) => f.stage === 'retrieve');
+    if (sorter === 'RELIGIOUS') ok('QAF4 RELIGIOUS: the first retrieve frame comes with the decision, and not before it', !d.crashed && searching.length > 0 && searching[0].ms >= 650);
+    else ok('QAF4 WORLDLY: no retrieve frame at all; the general stage comes with the decision', !d.crashed && searching.length === 0 && statuses.some((f) => f.stage === 'general' && f.ms >= 650));
     console.log('QAF_GAP4_TIMING ' + JSON.stringify({ sorter, statuses }));
   }
   const deepBody = { depth: 'deep' };
