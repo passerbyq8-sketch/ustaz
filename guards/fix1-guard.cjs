@@ -1,0 +1,30 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const app = read('app.jsx');
+
+const checks = {
+  F1() {
+    for (const section of ['arbaeen', 'fatwa', 'lessons']) {
+      assert.match(app, new RegExp("\\['" + section + "',[^\\n]+ezZadOpenMenuSection\\('" + section + "',v\\.onOpen"));
+    }
+    assert.match(app, /function ezZadOpenMenuSection\(screen, open\) \{\s+return \(\) => \{\s+EZ_ZAD_MENU_SECTION = screen;\s+open\(\)/);
+    assert.match(app, /function ezZadBackToMenu\(screen, dest\) \{\s+if \(screen !== EZ_ZAD_MENU_SECTION \|\| dest !== 'home'\) return;\s+EZ_ZAD_MENU_SECTION = '';\s+ezwSetWorld\('day'\)/);
+    const resolve = app.slice(app.indexOf('const resolveEzikBack ='), app.indexOf('const ezikBackDestination ='));
+    assert.match(resolve, /if \(closeEzikNested\(\)\)[\s\S]+const dest = ezikBackDestination\(cur\)/);
+    assert.match(resolve, /if \(EZ_ZAD\) ezZadBackToMenu\(cur, dest\)/);
+    assert.match(app, /id: 'arbaeen',[^\n]+go: v\.onOpenArbaeen/);
+    assert.match(app, /tab === 'fatwa'[^\n]+<FatwaScreen onBack=\{null\}/);
+    assert.match(app, /tab === 'lessons'[^\n]+<LessonsScreen key=\{lsnKey\} onBack=\{ezikGoBack\}/);
+  },
+};
+
+for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
+  checks[part]();
+  console.log('FIX1 ' + part + ' PASS');
+}

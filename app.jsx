@@ -23595,6 +23595,7 @@ function ezZadDoorValue(route,key) {
 }
 function ezZadVisit(screen) {
   ezZadParkHost(screen); // SIMPLE1 Z: a layer (the lesson page, over the home screen) never changes the host screen; its close puts the park back
+  if (EZ_ZAD_MENU_SECTION && screen !== EZ_ZAD_MENU_SECTION) EZ_ZAD_MENU_SECTION = '';
   ezZadSection(screen);
   const d=EZ_ZAD_DOOR;
   if(!d) return;
@@ -24186,6 +24187,18 @@ function EzZadDimaLand({onOpen,night}) {
 }
 
 
+let EZ_ZAD_MENU_SECTION = '';
+function ezZadOpenMenuSection(screen, open) {
+  return () => {
+    EZ_ZAD_MENU_SECTION = screen;
+    open();
+  };
+}
+function ezZadBackToMenu(screen, dest) {
+  if (screen !== EZ_ZAD_MENU_SECTION || dest !== 'home') return;
+  EZ_ZAD_MENU_SECTION = '';
+  ezwSetWorld('day');
+}
 function EzZadDay({v}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
   const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
@@ -24201,11 +24214,11 @@ function EzZadDay({v}) {
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
     ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
-    ['arbaeen','module.arbaeen',EZH_ICON_ARBAEEN,v.onOpenArbaeen,true],
+    ['arbaeen','module.arbaeen',EZH_ICON_ARBAEEN,ezZadOpenMenuSection('arbaeen',v.onOpenArbaeen),true],
     ['asmaa','asmaa.title',EZH_ICON_ASMAA,v.onOpenAsmaa,true],
     ['yahimmak','yahimmak.title',EZH_ICON_YAHIMMAK,v.onOpenYahimmak,true],
-    ['fatwa','module.fatwa',EZH_ICON_FATWA,v.onOpenFatwa,true],
-    ['lessons','module.lessons',EZH_ICON_LESSONS,v.onOpenLessons,true],
+    ['fatwa','module.fatwa',EZH_ICON_FATWA,ezZadOpenMenuSection('fatwa',v.onOpenFatwa),true],
+    ['lessons','module.lessons',EZH_ICON_LESSONS,ezZadOpenMenuSection('lessons',v.onOpenLessons),true],
     ['articles','module.articles',EZH_ICON_ARTICLES,v.onOpenArticles,true],
     ['women','module.women',EZH_ICON_WOMEN,v.onOpenWomen,true],
   ];
@@ -28831,6 +28844,7 @@ function App() {
     // 2. The screen itself leaves, to its own parent from the table -- never to the chat by default.
     const dest = ezikBackDestination(cur);
     if (!dest || dest === cur) return false;
+    if (EZ_ZAD) ezZadBackToMenu(cur, dest);
     if (EZIK_SHEET_SCREENS.indexOf(cur) !== -1) sheetOriginRef.current.pop();   // spend this sheet's opener, not another's
     // ORDER WORLDS (3.1): a world root that would stand on the chat's own entry gets one, so its back reaches the chat
     if (viaPop) { if (!ezwRootEntryNeeded(dest)) backNavRef.current = true; }   // the entry is gone: do not push a replacement
