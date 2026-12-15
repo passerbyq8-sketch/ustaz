@@ -151,7 +151,7 @@ import {
   requestPlanDecision, readingEligibility, startReading, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
   writerTurnNote, documentDelivery, // CC15 P2/P3
-  mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, latinScriptLanguage, // CC17
+  mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, finishBesideWork, latinScriptLanguage, // CC17
   taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
 } from '../lib/request-plan.js';
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
@@ -1697,9 +1697,16 @@ export default async function handler(req, res) {
     return true;
   };
   res = createFinalizedSseResponse(res, {
-    finalize: (input) => {
+    finalize: function finishText(input, part = '') {
       if (bw2Delivery) {
         return { ok: true, text: String(input.text == null ? '' : input.text), problems: [], replaced: false, drops: [], degraded: [] };
+      }
+      // CC18 A4: a turn that holds a task and a question passes this seat twice, the work and the answer apart (finishBesideWork).
+      // What the seal refused is the answer: the seat does not refuse the work with it.
+      if (finalizerContext.taskWork && !part) return finishBesideWork(input, finalizerContext.taskWork, finishText);
+      if (part === 'work' && takhrijSealRefused) {
+        takhrijSealRefused = false;
+        try { return finishText(input, part); } finally { takhrijSealRefused = true; }
       }
       // [111-e55] — the seal refused this answer (see `seal`), so the seat refuses it as its own.
       const result = takhrijSealRefused
@@ -2356,7 +2363,7 @@ export default async function handler(req, res) {
             dailyBudget: paidSearchBudget,
             // nothing is shown before the whole result is in hand (a file is checked by its structure, the line stands above it)
             onWriteUnit: () => false,
-            task: { latin: taskLatin, request: taskRequest },
+            task: { latin: taskLatin, request: taskRequest, given: taskGivenTexts },
           });
         } catch {
           done = null;
@@ -2418,6 +2425,7 @@ export default async function handler(req, res) {
       answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
       const text = own && own.text ? own.text : FREE_BRAIN_EMPTY;
       finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
+      finalizerContext.taskWork = { text, given: taskGivenTexts }; // CC18 A4: the last check reads the two apart (finishBesideWork)
     };
 
     // ── ORDINARY DEEN: LOCAL + FATWA CORPUS + BRAVE/FETCH ───────────────────

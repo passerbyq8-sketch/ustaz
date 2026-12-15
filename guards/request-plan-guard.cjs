@@ -2553,7 +2553,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             askSource15.includes('if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {'),
             askSource15.includes('const taskHeldBack = taskElsewhere.some((text) => (!!graveHazard(text) && !signalIsSubject)\n      || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(text).blocked)\n      || bannedSchoolQuestion(text) === \'deny\');'),
             askSource15.includes("const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain"),
-            askSource15.includes('          task: { latin: taskLatin, request: taskRequest },'), askSource15.includes("lexicalRoute: 'GEN', storedRuntime: 'GENERAL',"),
+            askSource15.includes('          task: { latin: taskLatin, request: taskRequest, given: taskGivenTexts },'), askSource15.includes("lexicalRoute: 'GEN', storedRuntime: 'GENERAL',"),
             loopSource17.includes('...(taskTurn ? {} : { tools: turnTools }),') && loopSource17.includes('if (taskTurn) for (const tool of FREE_BRAIN_TOOLS) withheld.add(tool.name);')
             && loopSource17.includes("    if (keepLatin && isForeignScriptLine(line)) return line;\n    if (isForeignScriptLine(line)) return '';")];
           ok('CC17-n the seats stand in api/ask.js and the loop: a checked task alone asks no sorter; a turn that holds both is not taken by the before-writing path; the early gather waits where the reader may have given a text; the three fixed rules are asked of the messages the work points at; the task is read for an adult under the free brain only; and the loop of a task turn offers no tool and keeps its script rule for every other turn',
@@ -2691,6 +2691,49 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC18-j THE SERVER ADDS NO SENTENCE OF ITS OWN TO THE READER\'S TEXT: the ledger\'s sentences («who graded it was not found», «no text was found for the school of …») are what this loop would append to such a message read as a question, and the word «conditions» in it asks no list; on a task turn the reworked text is what the writer wrote, whole, not marked unfinished and not written again, alone and beside a question',
             ledger18.length >= 2 && !d1.crashed && same(d1.order, TASK_ALONE17) && d1.text === RP.ownTextBlock(REWORDED18) && !d2.crashed && above2 === RP.ownTextBlock(REWORDED18),
             [ledger18.length, d1.order, d1.text.length, RP.ownTextBlock(REWORDED18).length, d2.order, above2.length]);
+          // the loop's review on a task: the reader's text is the source of what the reader wrote
+          const LETTER18 = 'ذكر جدي أن البيت الكبير بني قبل سنين طويلة.\nقال أحمد لأخيه: سأزورك غدا.\nقالت أم المؤمنين عائشة رضي الله عنها: كان رسول الله ﷺ يحب التيمن.\nسعر الدولار اليوم 0.307 دينار، وسعر الذهب 25 دينارا للغرام.';
+          const FALSE18 = ['قال الشيخ ابن باز رحمه الله: لا حرج في ذلك.', 'سعر الفضة اليوم 0.450 دينار للغرام.'];
+          const l1 = await drive(user(LETTER18 + '\n' + NOTE17 + '\n\n' + ASK17), { plan: task17(), taskText: LETTER18 + '\n' + NOTE17 });
+          const l2 = await drive(user(NOTE17 + '\n\n' + ASK17), { plan: task17(), taskText: FALSE18[0] + '\n' + NOTE17 });
+          const l3 = await drive(user(NOTE17 + '\n\n' + ASK17), { plan: task17(), taskText: FALSE18[1] + '\n' + NOTE17 });
+          const REVIEW18 = await esm('lib/output-reviewer.js');
+          const reviewed18 = (text) => REVIEW18.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'chat' });
+          const bare18 = reviewed18(LETTER18); const kept18 = RP.keepReadersWords(bare18, [LETTER18]);
+          const letterChecks = [LETTER18.split('\n').every((line) => !bare18.text.includes(line)), !l1.crashed && l1.text === RP.ownTextBlock(LETTER18 + '\n' + NOTE17), !l2.crashed && !l2.text.includes(FALSE18[0]) && !l2.text.includes('ابن باز') && l2.text.includes(FILLER15[0]), !l3.crashed && !l3.text.includes('0.450'),
+            kept18.text === LETTER18 && kept18.annotations.every((a) => a.input === a.output) && kept18.verdict.sentences.every((row) => row.action === RP.READERS_OWN_WORDS),
+            RP.keepReadersWords(bare18, []) === bare18, RP.keepReadersWords(bare18, [NOTE17]) === bare18, RP.keepReadersWords(reviewed18('قال أحمد لأخيه: سأزورك غدا.'), ['Ahmed said to his brother: I will visit you tomorrow.']).text === 'قال أحمد لأخيه: سأزورك غدا.'];
+          ok('CC18-m THE READER\'S OWN WORDS ARE NOT A CLAIM OF EZIK\'S: «my grandfather mentioned», «Ahmad said to his brother», «the Mother of the Believers said» and the reader\'s own prices, each of which the loop\'s review rewrites when it is said with no source, stand in the reader\'s reworked text as they were written; a scholar or a price the writer adds, which the reader\'s text does not hold, is taken out as on any turn; a translation keeps the names it carries over',
+            letterChecks.every(Boolean), [letterChecks, l1.text.length, l1.order, l2.order]);
+          // the last check reads the two apart: the reader's credits against the reader's text, the answer's against its own pages
+          const MATN18 = 'وعن أبي هريرة رضي الله عنه قال: قال رسول الله ﷺ: «من حسن إسلام المرء تركه ما لا يعنيه».';
+          const CREDIT18 = 'رواه الترمذي وقال حسن.';
+          const ADDED18 = 'متفق عليه.';
+          const HADITH18 = MATN18 + ' ' + CREDIT18 + '\n' + NOTE17;
+          const credits = async (taskText, writerText) => {
+            const t = await drive(user(HADITH18 + '\n' + ASK17 + '، و' + Q18), { plan: task17({ question: Q18 }, { parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText, writerText });
+            return { t, own: t.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n') };
+          };
+          const cr1 = await credits(HADITH18, WRITER_TEXT);
+          const cr2 = await credits(HADITH18, WRITER_TEXT + '\n\n' + MATN18 + ' ' + CREDIT18);
+          const cr3 = await credits(MATN18 + ' ' + ADDED18 + '\n' + NOTE17, WRITER_TEXT);
+          const creditChecks = [[cr1, cr2, cr3].every((c) => !c.t.crashed && c.own.length === 2), bare17(cr1.own[0]) === bare17(RP.ownTextBlock(HADITH18)), (cr1.own[1] || '') !== '',
+            bare17(cr2.own[0]) === bare17(RP.ownTextBlock(HADITH18)), !(cr2.own[1] || '').includes('الترمذي'), !cr3.own[0].includes(ADDED18.slice(0, -1)), cr3.own[0].includes(FILLER15[0])];
+          ok('CC18-k THE LAST CHECK READS THE WORK AND THE ANSWER APART: on a turn that holds both, what the reader\'s own text says of a narration stays in the reader\'s text, whole; the answer beside it does not borrow that credit from the reader\'s text; and a credit the writer adds to the work, which the reader\'s text does not hold, is removed as on any turn',
+            creditChecks.every(Boolean), [creditChecks, cr1.own.map((p) => p.length), cr2.own.map((p) => p.length), cr3.own.map((p) => p.length)]);
+          const seen18 = [];
+          const seat18 = (answer) => (input, part) => { seen18.push([part, input.text, (input.sources || []).map((s) => s.passage)]); return part === 'answer' ? answer : { ok: true, text: input.text, problems: [], drops: [{ stage: part }], degraded: [], replaced: false }; };
+          const head18 = 'WORK\n\n' + RP.TASK_ANSWER_RULE;
+          const beside18 = (text, answer) => { seen18.length = 0; return RP.finishBesideWork({ text, sources: [{ passage: 'PAGE' }] }, { text: 'WORK', given: ['GIVEN'] }, seat18(answer)); };
+          const st1 = beside18(head18 + '\n\nANSWER', { ok: true, text: 'ANSWER', problems: [], drops: [{ stage: 'a' }], degraded: [], replaced: false }); const saw1 = seen18.slice();
+          const st2 = beside18(head18 + '\n\nANSWER', { ok: false, text: 'REFUSAL', problems: ['P'], drops: [], degraded: [], replaced: true });
+          const st3 = beside18(head18 + '\n\nANSWER', { ok: true, text: '', problems: [], drops: [], degraded: [], replaced: true });
+          const st4 = beside18(head18, null); const saw4 = seen18.slice();
+          const st5 = beside18('ANOTHER SHAPE', null); const saw5 = seen18.slice();
+          const apartChecks = [st1.ok && st1.text === head18 + '\n\nANSWER' && st1.drops.length === 2, same(saw1, [['answer', 'ANSWER', ['PAGE']], ['work', 'WORK', ['GIVEN']]]), !st2.ok && st2.text === head18 + '\n\nREFUSAL' && same(st2.problems, ['P']),
+            st3.ok && st3.text === head18, st4.text === head18 && same(saw4.map((x) => x[0]), ['whole']), st5.text === 'ANOTHER SHAPE' && same(saw5.map((x) => x[0]), ['whole'])];
+          ok('CC18-l AND WHAT IT SAYS OF THE ANSWER IS WHAT IT SAYS OF THE TURN: a refused answer leaves the work standing and the turn refused; an answer with nothing left is the empty answer the stream\'s writer already knows; a text with nothing under the work, or of another shape, is read whole as before',
+            apartChecks.every(Boolean), [apartChecks, st1, st2, st3]);
         }
       }
 
