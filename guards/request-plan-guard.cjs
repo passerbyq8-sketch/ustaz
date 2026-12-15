@@ -2585,10 +2585,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const w1 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: (b) => (toldAgain(b) ? GOOD18 : NOTE17) });
           const w2 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: NOTE17 });
           const w3 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: GOOD18 });
+          const w4 = await drive(user(MSG17), { plan: task17({ ops: FOUR18 }), taskText: (b) => (toldAgain(b) ? NOTE17 : REWORDED18) }); // (the second version is the worse one)
           const againChecks = [!w1.crashed && same(w1.order, ['reading', 'other', 'other']), delivered(w1, GOOD18) && !bare17(w1.text).includes(bare17(FILLER15[2])), same(w1.writerBodies.map(toldAgain), [false, true]),
             systemText(w1.writerBodies[1]).includes('did not do this: rewrite it') && JSON.stringify(w1.writerBodies[0].messages) === JSON.stringify(w1.writerBodies[1].messages), same(taskLogs(w1)[1], { again: 'rewrite+summarise+headings', missing: '' }), (taskLogs(w1)[0] || {}).op === 'arrange+rewrite+summarise+headings',
-            !w2.crashed && same(w2.order, ['reading', 'other', 'other']) && delivered(w2, NOTE17), !w3.crashed && same(w3.order, TASK_ALONE17) && delivered(w3, GOOD18)];
-          ok('CC18-c A COPY DOES NOT REACH THE READER WHERE THE WRITER CAN DO BETTER: a first version that returned the text as it was is measured, the writer is asked once more and told which operations are missing, and the reader gets the version that has them; a writer that copies twice is not asked a third time and its work still reaches the reader; a first version with everything in it costs no second call',
+            !w2.crashed && same(w2.order, ['reading', 'other', 'other']) && delivered(w2, NOTE17), !w3.crashed && same(w3.order, TASK_ALONE17) && delivered(w3, GOOD18),
+            !w4.crashed && same(w4.order, ['reading', 'other', 'other']) && delivered(w4, REWORDED18)];
+          ok('CC18-c A COPY DOES NOT REACH THE READER WHERE THE WRITER CAN DO BETTER: a first version that returned the text as it was is measured, the writer is asked once more and told which operations are missing, and the reader gets the version that has them; a writer that copies twice is not asked a third time and its work still reaches the reader; a second version that lacks more than the first is not taken; a first version with everything in it costs no second call',
             againChecks.every(Boolean), [againChecks, w1.order, w2.order, w3.order, taskLogs(w1)]);
 
           // A2. the file is part of the task
@@ -2618,8 +2620,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             const t = await drive(messages, { plan, taskText: PROSE18 });
             files18.push([name, !t.crashed, same(t.order, TASK_ALONE17), (t.logOf('[document]') || {}).action === 'wrapped', t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n<document title="ترتيب البيت">\n') && RP.documentBlockState(t.text, RP.DOCUMENT_TASK_MIN) === 'sound', bare17(t.text).includes(bare17(REWORDED18)), (taskLogs(t)[0] || {}).deliver === 'document']);
           }
-          ok('CC18-f A FILE ASKED OF THE WORK IS GIVEN, through the handler: asked before the text, after it, in the next message, and of the answer above; the reading names it among the operations and nowhere else; the writer answers in plain prose; the reader gets one sound block with the whole work in it, under the line that says whose text it is',
-            files18.length === 4 && files18.every((row) => row.slice(1).every(Boolean)), files18);
+          // (a reply that only repeats the reader's own request is no work: the request is not part of the given text)
+          const echo18 = await drive(user(NOTE17 + '\n\n' + ASKFILE18), { plan: fileAsk18(), taskText: 'أعدت ترتيب هذا المقال ولخصته في نقاط وجعلته لك في ملف وورد.' });
+          files18.push(['a reply that repeats the request', !echo18.crashed, !echo18.text.includes('<document'), !echo18.text.includes('وورد'), (echo18.logOf('[document]') || {}).action === 'withheld']);
+          ok('CC18-f A FILE ASKED OF THE WORK IS GIVEN, through the handler: asked before the text, after it, in the next message, and of the answer above; the reading names it among the operations and nowhere else; the writer answers in plain prose; the reader gets one sound block with the whole work in it, under the line that says whose text it is; a reply made of the words of the request alone makes no file',
+            files18.length === 5 && files18.every((row) => row.slice(1).every(Boolean)), files18);
 
           // A3. the work never sees the question, and the question never sees the work
           const Q18 = question17; // a saved question of this guard
@@ -2645,7 +2650,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const p13 = part18({ asked: TWO18 }, [{ q: Q18, kind: 'ruling' }, { q: 'من قال ذلك من أهل العلم؟', kind: 'views' }], NOTE17 + '\n' + TWO18);
           const p14 = part18({ asked: POLITE18, question: '' }, [{ q: POLITE18, kind: 'worldly' }], NOTE17 + '\n' + POLITE18);
           const p15 = part18({ asked: ASK17 + ' في ثلاث نقاط', question: '' }, [{ q: ASK17, kind: 'worldly' }], NOTE17 + '\n' + ASK17 + ' في ثلاث نقاط');
-          const insideChecks = [p11.left === '' && p11.mixed && same(cut18(p11), wanted18), p12.left === 'not_separable',
+          // (a religious part that no mark of the reader's sets apart is what the work is about, and stays in the request)
+          const ABOUT18 = 'لخص لي شروط الوضوء من هذا النص في نقاط'; const p16 = part18({ asked: ABOUT18, question: '' }, [{ q: 'شروط الوضوء', kind: 'ruling' }], NOTE17 + '\n' + ABOUT18);
+          const insideChecks = [p16.mixed === false && same(p16.places.question, []), p11.left === '' && p11.mixed && same(cut18(p11), wanted18), p12.left === 'not_separable',
             p13.left === '' && p13.mixed && p13.places.question.length >= 1 && RP.withoutPlaces(NOTE17 + '\n' + TWO18, p13.places.question) === NOTE17 + '\n' + ASK17,
             p14.left === '' && !p14.mixed && p14.parts.length === 0, p15.left === '' && !p15.mixed && p15.parts.length === 0];
           const partChecks = [insideChecks.every(Boolean), [p1, p2, p3, p4].every((p) => p.left === '' && p.mixed === true && same(cut18(p), wanted18)), p5.left === 'not_separable', p6.left === 'not_separable', p7.left === '' && p7.mixed === false && p7.parts.length === 0,
