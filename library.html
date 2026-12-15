@@ -213,13 +213,12 @@ html[data-ez-worlds] .vlist .item[data-sp]::after{content:"";position:absolute;i
 html[dir="ltr"][data-ez-worlds] .vlist .item[data-sp]::after{transform:rotate(-45deg)}
 html[data-ez-worlds] .item[data-sp="0"]{--sp:#1F5F7A}html[data-ez-worlds] .item[data-sp="1"]{--sp:#5B44C6}html[data-ez-worlds] .item[data-sp="2"]{--sp:#2E7D57}
 html[data-ez-worlds] .item[data-sp="3"]{--sp:#B4473C}html[data-ez-worlds] .item[data-sp="4"]{--sp:#C77A17}html[data-ez-worlds] .item[data-sp="5"]{--sp:#2F6DB5}
-/* frame 33: the reader on its paper, the title and the author over it, the controls in one scrolling row */
+/* frame 33: the reader on its paper, the title and the author over it, and the wrapping controls */
 html[data-ez-worlds]:not([data-mode="night"]):not([data-mode="sepia"]) .rd{background:#F3EEE2}
 html[data-ez-worlds] .top.ezw-rdtop{flex-wrap:wrap;row-gap:8px;padding-bottom:6px}
 html[data-ez-worlds] .top.ezw-rdtop h1{font-size:19px}
 html[data-ez-worlds] .top.ezw-rdtop h1[data-sub]::after{font-size:12.5px}
-html[data-ez-worlds] .ezw-rdtools{order:3;flex:1 1 100%;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
-html[data-ez-worlds] .ezw-rdtools::-webkit-scrollbar{display:none}
+html[data-ez-worlds] .ezw-rdtools{order:3;flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 4px}
 html[data-ez-worlds] .ezw-rdtools .ibtn{flex:none;height:44px;min-width:44px;padding:0 14px;font-size:13.5px;background:var(--vt-surface);box-shadow:var(--ezw-card)}
 html[data-ez-worlds] .ezw-rdtools .ibtn[aria-pressed="true"]{background:var(--vt-accent);color:var(--vt-on-accent)}
 html[data-ez-worlds] .ezw-rdtools .ezw-ask{background:var(--ezw-blue);color:#FFFFFF;font-weight:700}
@@ -1482,7 +1481,7 @@ html[data-ez-worlds] .selbar{top:calc(118px + env(safe-area-inset-top))}
     ]);
     // ORDER WORLDS 3.5 (frame 33): «اسأل عزك عن الصفحة» opens Ezik's chat with this page named in the composer, focused and
     // NEVER sent: it is the page's own B5 hook (askEzik), and the mark beside it only asks the chat to focus the composer.
-    // In the new look the same buttons, with their own handlers, move into one row that scrolls sideways.
+    // The same buttons keep their handlers and wrap when the reader is narrow.
     if (EZW_ON) {
       var ezwTools = el('div', { class: 'ezw-rdtools' });
       ezwTools.appendChild(el('button', { class: 'ibtn ezw-ask', type: 'button', text: T('ask_page'), on: { click: function () {

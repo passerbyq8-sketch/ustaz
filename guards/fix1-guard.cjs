@@ -59,6 +59,14 @@ const checks = {
     assert.match(library, /BT\(h\.title\) \+ ' · ' \+ where/);
     assert.match(library, /book: BT\(book\.title\), where:/);
   },
+  F6() {
+    const library = read('library.html');
+    const row = library.match(/\.ezw-rdtools\{([^}]+)\}/)[1];
+    assert.match(row, /display:flex;flex-wrap:wrap/);
+    assert.doesNotMatch(row, /overflow-x|scrollbar/);
+    assert.match(library, /ezwTools\.appendChild\(el\('button', \{ class: 'ibtn ezw-ask'/);
+    assert.match(library, /slice\.call\(top\.children, 2\)\.forEach\(function \(b\) \{ ezwTools\.appendChild\(b\); \}\)/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {
