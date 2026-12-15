@@ -101,7 +101,7 @@ function zadMushafDoor(src) {
     && /<EzwBar active=\{world\} onMushaf=\{v\.onOpenMushaf\} \/>/.test(home)
     && /<EzwBar active="chat" [^\n]*onMushaf=\{\(\) => setScreen\('mushaf'\)\} \/>/.test(src)
     && /onOpenMushaf=\{\(\) => setScreen\('mushaf'\)\}/.test(src)
-    && !/\['mushaf',/.test(day) && /\['lib','ezw\.w\.lib','books',\(\)=>ezwSetWorld\('lib'\)\]/.test(day)
+    && !/\['mushaf',/.test(day) && /\['lib','ezw\.w\.lib','books',\(\)=>\{rememberMenuScroll\(\);ezwSetWorld\('lib'\);\}\]/.test(day)
     && /data-ezik-tour-entry=\{id==='lib'\?'wLib':undefined\}/.test(day);
 }
 function bKunuz(src) {
@@ -478,7 +478,7 @@ ok('B5 the bar is drawn on the world roots only (two places)', bBarPlaces(SRC));
   ok('Z14 the Library back in the Zad bar is detected', !zadBar(SRC.replace("{ k: 'mushaf', icon: 'book', key: 'module.mushaf' },", "{ k: 'lib', icon: 'books', key: 'ezw.w.lib' },")));
   ok('Z15 the Mushaf tab is its tile\'s own door on both screens, and the Library\'s tile holds the Mushaf\'s place in the grid', zadMushafDoor(SRC));
   ok('Z15 a Mushaf tab with a door of its own is detected', !zadMushafDoor(SRC.replace("if (k === 'mushaf') { if (onMushaf) { ezwMushafFrom(active); onMushaf(); } return; }", "if (k === 'mushaf') { ez110Go('mushaf'); return; }")));
-  ok('Z15 the Mushaf tile left in the grid is detected', !zadMushafDoor(SRC.replace("['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')]", "['mushaf','module.mushaf','book',v.onOpenMushaf]")));
+  ok('Z15 the Mushaf tile left in the grid is detected', !zadMushafDoor(SRC.replace("['lib','ezw.w.lib','books',()=>{rememberMenuScroll();ezwSetWorld('lib');}]", "['mushaf','module.mushaf','book',v.onOpenMushaf]")));
 }
 { const r = bOff(SRC); ok('B6 with the switch off nothing of the worlds is drawn (seams pinned at ' + SEAMS + ')', r.ok, r.why); }
 { const r = bKeys(SRC, LANGS); ok('B7 every worlds word is a dictionary key in ar, en and all ' + LANGS.length + ' language files', r.ok, r.why); }

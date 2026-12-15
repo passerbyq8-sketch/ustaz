@@ -67,6 +67,13 @@ const checks = {
     assert.match(library, /ezwTools\.appendChild\(el\('button', \{ class: 'ibtn ezw-ask'/);
     assert.match(library, /slice\.call\(top\.children, 2\)\.forEach\(function \(b\) \{ ezwTools\.appendChild\(b\); \}\)/);
   },
+  F7() {
+    const home = app.slice(app.indexOf('function EzwHome('), app.indexOf('// ---- WORLDS, PART TWO'));
+    assert.match(home, /React\.useLayoutEffect\(\(\) => \{\s+if \(!EZ_ZAD \|\| world !== 'day'\) return;\s+const scroll = scrollRef\.current;\s+scroll\.scrollTop = EZ_ZAD_MENU_SCROLL \?\? 0;\s+EZ_ZAD_MENU_SCROLL = null;/);
+    assert.match(home, /if \(EZW_WORLD === 'day'\) EZ_ZAD_MENU_SCROLL = scroll\.scrollTop/);
+    assert.match(app, /rememberMenuScroll\(\);ezwSetWorld\('lib'\)/);
+    assert.match(app, /if \(EZ_ZAD && k === 'day'\) EZ_ZAD_MENU_SCROLL = null/);
+  },
 };
 
 for (const part of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks)) {

@@ -23526,7 +23526,7 @@ function ezZadLineCount(n, prayer) {
 }
 // the Zad line's door: the Day page with that period's provision open and in view (EzZadDay reads it once)
 let EZ_ZAD_DAY_FOCUS = '';
-function ezZadOpenDay(period) { EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
+function ezZadOpenDay(period) { EZ_ZAD_MENU_SCROLL = null; EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
 const EZ_S1_FWD = <svg className="ez-s1-fwd" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 6l-6 6 6 6"/></svg>;
 function ezZadLineWords(m) {
   const left=m.rows.filter(r=>!r.complete).length;
@@ -23598,6 +23598,7 @@ function ezZadDoorValue(route,key) {
 }
 function ezZadVisit(screen) {
   ezZadParkHost(screen); // SIMPLE1 Z: a layer (the lesson page, over the home screen) never changes the host screen; its close puts the park back
+  if (screen === 'chat') EZ_ZAD_MENU_SCROLL = null;
   if (EZ_ZAD_MENU_SECTION && screen !== EZ_ZAD_MENU_SECTION) EZ_ZAD_MENU_SECTION = '';
   ezZadSection(screen);
   const d=EZ_ZAD_DOOR;
@@ -24202,7 +24203,7 @@ function ezZadBackToMenu(screen, dest) {
   EZ_ZAD_MENU_SECTION = '';
   ezwSetWorld('day');
 }
-function EzZadDay({v}) {
+function EzZadDay({v,rememberMenuScroll}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
   const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
   const showWomen = v.modules?.some(module=>module?.id==='women');
@@ -24215,7 +24216,7 @@ function EzZadDay({v}) {
     ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
     ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
-    ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
+    ['lib','ezw.w.lib','books',()=>{rememberMenuScroll();ezwSetWorld('lib');}],['memorize','module.memorize','headph',v.onOpenMemorize],
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
     ['arbaeen','module.arbaeen',EZH_ICON_ARBAEEN,ezZadOpenMenuSection('arbaeen',v.onOpenArbaeen),true],
     ['asmaa','asmaa.title',EZH_ICON_ASMAA,v.onOpenAsmaa,true],
@@ -25719,6 +25720,7 @@ function EzwBar({ active, onWorld, typing, onMushaf }) {
     if (k === 'kunuz') { ezwNoteWorldBack(active); ez110Go('treasure'); return; }
     // SIMPLE1 N: the Mushaf's tab is its tile's own door (the screen's handler, passed in by the screen that draws the bar)
     if (k === 'mushaf') { if (onMushaf) { ezwMushafFrom(active); onMushaf(); } return; }
+    if (EZ_ZAD && k === 'day') EZ_ZAD_MENU_SCROLL = null;
     ezwSetWorld(k);
     if (onWorld) onWorld(k);
   };
@@ -26495,6 +26497,7 @@ function EzwSheet({ title, onClose, children, wide }) {
 }
 
 // ---- THE HOME SCREEN OF THE WORLDS: «يومي», «الطريق» or «المكتبة», with the bar ----
+let EZ_ZAD_MENU_SCROLL = null;
 function EzwHome(v) {
   const world = useEzwWorld();
   // SIMPLE1 N: back from the Mushaf the bar's tab opened lands on the world it was pressed in, before the first paint
@@ -26506,12 +26509,24 @@ function EzwHome(v) {
   useEzikBackLayer(!!cert, () => setCert(null));
   // SIMPLE1 N: the Library is a page under the main page now (its tile); back from it returns to the main page
   useEzikBackLayer(EZ_ZAD && world === 'lib', () => ezwSetWorld('day'));
-  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [world]);
+  const rememberMenuScroll = () => { EZ_ZAD_MENU_SCROLL = scrollRef.current?.scrollTop ?? 0; };
+  React.useLayoutEffect(() => {
+    if (!EZ_ZAD || world !== 'day') return;
+    const scroll = scrollRef.current;
+    scroll.scrollTop = EZ_ZAD_MENU_SCROLL ?? 0;
+    EZ_ZAD_MENU_SCROLL = null;
+    return () => {
+      if (EZW_WORLD === 'day') EZ_ZAD_MENU_SCROLL = scroll.scrollTop;
+    };
+  }, [world]);
+  useEffect(() => {
+    if ((!EZ_ZAD || world !== 'day') && scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [world]);
   return (
     <div className="ezhome ezw-root" data-ezw-world={world}>
       <div className="ezw-scroll" ref={scrollRef}>
         {world === 'path' ? (EZ_ZAD ? <EzZadSkyPath v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
-          : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v}/> : <EzwDay v={v} />}
+          : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v} rememberMenuScroll={rememberMenuScroll}/> : <EzwDay v={v} />}
       </div>
       <EzwBar active={world} onMushaf={v.onOpenMushaf} />
       {wakt ? <EzwWaktSheet onClose={ezikGoBack} /> : null}
