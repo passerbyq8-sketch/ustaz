@@ -2606,14 +2606,17 @@ export default async function handler(req, res) {
       const owedOf = (version) => version.missing.length + version.lost.length;
       const second = owedOf(first) && !readerGone.aborted ? await writeTask(first.missing, first.lost.map((piece) => piece.text)) : null;
       const taken = second && second.written && owedOf(second) < owedOf(first) ? second : first;
-      // (an arrangement alone may say a sentence in fewer words: it is asked again and its form is left to it. What holds little of the text is no
-      // version of it: a correction that came back so is not delivered as one, and a file of it is the file's own check below)
+      // (an arrangement has no order of the given text to put a sentence back into, and may be a table: what it still lacks stands under it.
+      // What holds little of the text is no version of it: a correction that came back so is not delivered as one, and a file of it is the
+      // file's own check below)
       const whole = !taken.lost.length || holdsMost(taskOwnText, taken.lost);
-      const back = whole && task.ops.some((op) => op !== 'arrange') ? partsLost(taken.lost) : [];
+      const arranged = task.ops.every((op) => op === 'arrange');
+      const back = whole && !(arranged && taskFile) ? partsLost(taken.lost) : [];
       if (second) console.log('[task]', { again: [...first.missing, ...(first.lost.length ? ['text'] : [])].join('+'), missing: [...taken.missing, ...(back.length ? ['text'] : [])].join('+') });
       const done = taken.done;
       if (taken.written && !whole && task.ops.includes('correct')) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'not_whole', out: done };
-      const written = back.length && taken.written ? withPartsBack(taskOwnText, taken.written, back) : taken.written;
+      const written = !back.length || !taken.written ? taken.written
+        : (arranged ? taken.written + '\n\n' + back.map((piece) => piece.text).join('\n') : withPartsBack(taskOwnText, taken.written, back));
       if (!written) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: done ? (done.deliveredStop === 'refusal' ? 'refusal' : 'empty') : 'failed', out: done };
       let result = written;
       if (taskFile) {
