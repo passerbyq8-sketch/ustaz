@@ -153,8 +153,10 @@ import {
   writerTurnNote, documentDelivery, // CC15 P2/P3
   mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, finishBesideWork, latinScriptLanguage, // CC17
   taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
+  givenTextOf, keepsWholeText, // CC21
   placeOfWords, messagesWithLatest, // CC19
 } from '../lib/request-plan.js';
+import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
 // so a deployment with FREE_BRAIN_V1 off never loads a byte of them.
@@ -2471,14 +2473,18 @@ export default async function handler(req, res) {
       const taskTexts = taskGivenTexts.filter(mayHoldGivenText);
       const taskShown = taskBeside ? workMessages(body.messages, task, taskTexts.length ? taskTexts : [taskGiven]) : body.messages;
       const taskRequest = task.places.asked.map(([from, to]) => taskLatest.slice(from, to)).join(' ');
-      const writeTask = async (again) => {
+      // CC21 F1: THE READER'S TEXT, END TO END. Work that keeps the text (its language corrected, its order, its headings, the file of it) gives back
+      // every sentence of it: what was written is compared with what was given, piece by piece (lib/given-text.js). A piece that
+      // is missing is asked for once more; one that is missing again is put back in its place in the reader's own words.
+      const taskOwnText = task.place === 'latest' && keepsWholeText(task.ops) ? givenTextOf(taskLatest, task) : '';
+      const writeTask = async (again, lost = []) => {
         const taskUpstream = bindUpstreamToClient(readerGone);
         let done = null;
         try {
           done = await taskLoop.runFreeBrainTurn({
             messages: taskShown,
             system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
-              [writerTaskNote({ ops: task.ops, place: taskBeside ? 'latest' : task.place, lang: task.lang, again }),
+              [writerTaskNote({ ops: task.ops, place: taskBeside ? 'latest' : task.place, lang: task.lang, again, lost, unplaced: task.unplaced === true }),
                 writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
             model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
             // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
@@ -2499,13 +2505,21 @@ export default async function handler(req, res) {
         // answer and of sources: that is no result of the work, and it is not put under the line that says whose text it is)
         const nothingWritten = !!done && Array.isArray(done.annotations) && done.annotations.some((a) => a && a.action === 'last-resort-no-reliable-text');
         const written = done && done.deliveredStop !== 'refusal' && !nothingWritten ? String(done.text || '').trim() : '';
-        return { done, written, missing: taskShortfall({ ops: task.ops, given: taskGiven, result: written, lang: task.lang }) };
+        return { done, written, missing: taskShortfall({ ops: task.ops, given: taskGiven, result: written, lang: task.lang }),
+          lost: taskOwnText ? partsMissing(taskOwnText, written, { asks: task.asks || [] }) : [] };
       };
       const first = await writeTask([]);
-      const second = first.missing.length && !readerGone.aborted ? await writeTask(first.missing) : null;
-      const taken = second && second.written && second.missing.length < first.missing.length ? second : first;
-      if (second) console.log('[task]', { again: first.missing.join('+'), missing: taken.missing.join('+') });
-      const { done, written } = taken;
+      const owedOf = (version) => version.missing.length + version.lost.length;
+      const second = owedOf(first) && !readerGone.aborted ? await writeTask(first.missing, first.lost.map((piece) => piece.text)) : null;
+      const taken = second && second.written && owedOf(second) < owedOf(first) ? second : first;
+      // (an arrangement alone may say a sentence in fewer words: it is asked again and its form is left to it. What holds little of the text is no
+      // version of it: a correction that came back so is not delivered as one, and a file of it is the file's own check below)
+      const whole = !taken.lost.length || holdsMost(taskOwnText, taken.lost);
+      const back = whole && task.ops.some((op) => op !== 'arrange') ? partsLost(taken.lost) : [];
+      if (second) console.log('[task]', { again: [...first.missing, ...(first.lost.length ? ['text'] : [])].join('+'), missing: [...taken.missing, ...(back.length ? ['text'] : [])].join('+') });
+      const done = taken.done;
+      if (taken.written && !whole && task.ops.includes('correct')) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'not_whole', out: done };
+      const written = back.length && taken.written ? withPartsBack(taskOwnText, taken.written, back) : taken.written;
       if (!written) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: done ? (done.deliveredStop === 'refusal' ? 'refusal' : 'empty') : 'failed', out: done };
       let result = written;
       if (taskFile) {

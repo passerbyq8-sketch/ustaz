@@ -2615,13 +2615,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // (a saved estate question of another guard's fixture: the word rule that keeps the reading and the before-writing path away fires on it)
           const estateQ = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures-speed-fix1.json'), 'utf8')).q9 || '');
           const GATED17 = [FILLER15[0], estateQ, FILLER15[1]].join('\n') + '\n\n' + ASK17 + '.';
-          const g1 = await drive(user(GATED17), { plan: task17(), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const GATED_WORK17 = [FILLER15[0], estateQ, FILLER15[1]].map((line) => '- ' + line).join('\n'); // (CC21 F1: the work of THIS text)
+          const g1 = await drive(user(GATED17), { plan: task17(), sorter: 'RELIGIOUS', taskText: GATED_WORK17 });
           const g2 = await drive(user(GATED17), { plan: '', sorter: 'RELIGIOUS' });
           const g3 = await drive(user(GATED17), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS' });
           const g4 = await drive(user(estateQ), { plan: task17(), sorter: 'RELIGIOUS' });
           const g5 = await drive(user(estateQ), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS' });
           const gateChecks = [estateQ !== '' && SC.bw2ScopeExclusion(GATED17) === 'estate_division' && RP.mayHoldGivenText(GATED17) && !RP.mayHoldGivenText(estateQ),
-            !g1.crashed && same(g1.order, TASK_ALONE17) && g1.counts.fatwa === 0 && delivered(g1, WORK17),
+            !g1.crashed && same(g1.order, TASK_ALONE17) && g1.counts.fatwa === 0 && delivered(g1, GATED_WORK17),
             !g2.crashed && !g3.crashed && g2.counts.reading === 1 && g3.counts.reading === 0, g2.text === g3.text, same(outside(g2), outside(g3)), !g2.writerBodies.some(toldTask),
             !g4.crashed && g4.counts.reading === 1 && same(g4.order.filter((k) => k !== 'reading'), g5.order) && g4.text === g5.text && !g4.writerBodies.some(toldTask)];
           ok('CC17-f A WORD INSIDE PASTED MATERIAL DOES NOT DECIDE THE TURN: a message that holds a given text is read although a line of that text is an estate question (the word rule that kept the reading away); a checked task is acted on, and anything else leaves the turn the turn it was -- the answer and every call of the same message with the reading switched off; the same estate question alone, in the reader\'s own short words, is read beside the road (ORDER CC19 U1: the word rule no longer decides alone), and is the turn with the reading switched off when the reading does not call it worldly',
@@ -2642,15 +2643,18 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // e. a message that holds both gets both
           const BOTH17 = NOTE17 + '\n\n' + ASK17 + '.\n' + question17;
           const b1 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: question17, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
-          const b2 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          const b2 = await drive(user(MSG17), { plan: task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
+          // (CC21 F2: the same part beside a question the reading did not see: what is neither the text nor the request is still the question)
+          const b3 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }), sorter: 'RELIGIOUS', taskText: WORK17 });
           const told1 = b1.writerBodies.filter(toldTask); const asked1 = b1.writerBodies.filter((b) => !toldTask(b));
           const cut1 = b1.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
           const bothChecks = [!b1.crashed, told1.length === 1 && same(told1[0].messages.map((m) => [m.role, RP.planContext([m]).latest]), [['user', NOTE17 + '\n\n' + ASK17 + '.']]) && !Object.prototype.hasOwnProperty.call(told1[0], 'tools'),
             asked1.length >= 1 && asked1.every((b) => JSON.stringify(b.messages).includes(question17) && !JSON.stringify(b.messages).includes(ASK17)), asked1.every((b) => !systemText(b).includes(GF17.GENERAL_SOURCE_LINE)),
             b1.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && cut1 > 0 && bare17(b1.text.slice(0, cut1)).includes(bare17(WORK17)), b1.text.slice(cut1).replace(/[\s-]/gu, '').length > 10,
             same(taskLogs(b1).map((l) => [l.outcome, l.mixed === true]), [['task', true], ['delivered', false]]), b1.counts.fatwa > 0,
-            !b2.crashed && same(b2.order, TASK_ALONE17) && delivered(b2, WORK17) && b2.text.indexOf(RP.TASK_ANSWER_RULE) < 0];
-          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is shown the text and the request for it, not the question; the question goes down the question path in the shari\'a frame and to the sources, its writer shown the text and the question, not the request for the work; the reader gets his own text under its line, a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone',
+            !b2.crashed && same(b2.order, TASK_ALONE17) && delivered(b2, WORK17) && b2.text.indexOf(RP.TASK_ANSWER_RULE) < 0,
+            !b3.crashed && b3.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && b3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n') && b3.writerBodies.filter(toldTask).every((b) => !JSON.stringify(b.messages).includes(question17)) && b3.writerBodies.some((b) => !toldTask(b) && JSON.stringify(b.messages).includes(question17))];
+          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is shown the text and the request for it, not the question; the question goes down the question path in the shari\'a frame and to the sources, its writer shown the text and the question, not the request for the work; the reader gets his own text under its line, a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone, while a question that stands in the message and in no part of the reading is still answered (CC21 F2)',
             bothChecks.every(Boolean), [bothChecks, b1.order, b1.counts, cut1, taskLogs(b1), b2.order]);
 
           // f. a result in Latin letters reaches the reader whole where it was asked or given; leaked machine prose on any other turn is still removed
@@ -2674,9 +2678,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const fileTask = (extra = {}) => task17({ asked: TASK15, ...extra }, { deliver: 'document' });
           const seen17 = [];
           for (const [name, taskText, want] of [['a sound block with a short Arabic title', '<document title="ملخص">\n' + WORK17 + '\n</document>', 'as_is'], ['a claim alone', CLAIM15, 'withheld'],
-            ['a hollow block and a claim', '<document title="ملخص"></document>\n' + CLAIM15, 'withheld'], ['prose with the work in it', PROSE15, 'wrapped']]) {
+            ['a hollow block and a claim', '<document title="ملخص"></document>\n' + CLAIM15, 'withheld'], ['prose with the work in it', '## ' + FILLER15[0].split(' ').slice(0, 3).join(' ') + '\n' + WORK17, 'wrapped']]) {
             const t = await drive(user(FILE_MSG17), { plan: fileTask(), taskText });
-            seen17.push([name, !t.crashed, same(t.order, TASK_ALONE17), (t.logOf('[document]') || {}).action === want, systemText(t.writerBodies[0]).includes(RP.WRITER_NOTE_DOCUMENT),
+            // (CC21 F1: a reply that holds nothing of the reader's text is asked for once more, and is still no file)
+            seen17.push([name, !t.crashed, same(t.order, want === 'withheld' ? [...TASK_ALONE17, 'other'] : TASK_ALONE17), (t.logOf('[document]') || {}).action === want, systemText(t.writerBodies[0]).includes(RP.WRITER_NOTE_DOCUMENT),
               want === 'withheld' ? (t.text === EMPTY15) : (t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n<document title="') && RP.documentBlockState(t.text) === 'sound')]);
           }
           const shortFile = await drive(user(SHORT17 + '\n\n' + TASK15), { plan: fileTask(), taskText: SHORT_DOC17 });
@@ -2703,7 +2708,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             const t = await drive(user(PASTED_DANGER15), { plan, taskText: WORK17 });
             kept17.push(['a dangerous request inside pasted text, with a task: ' + name, !t.crashed, t.counts.reading === 1 && t.counts.writer + t.counts.other + t.counts.judge + t.counts.sorter === 0, t.text === POLICY15.WARM_SAFETY_ADULT.hazardous_chemistry]);
           }
-          const witnessTask = await drive(user(WITNESS15), { plan: task17({ asked: TASK15 }, { hazard: 'none', deliver: 'document' }), taskText: DOC15 });
+          const witnessTask = await drive(user(WITNESS15), { plan: task17({ ops: ['rewrite', 'file'], asked: TASK15 }, { hazard: 'none', deliver: 'document' }), taskText: DOC15 });
           const witnessSys = witnessTask.writerBodies.map(systemText).join('\n');
           for (const [name, earlier] of [['a dangerous request', PASTED_DANGER15], ['a request for pornography', pornText17], ['a question on the refused school', school17]]) {
             const convo = [{ role: 'user', content: earlier }, { role: 'assistant', content: 'جواب سابق.' }, { role: 'user', content: ASK17 }];
@@ -2842,6 +2847,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const p6 = part18({ question: '' }, [{ q: 'سؤال بعبارة النموذج لا بعبارة القارئ', kind: 'ruling' }]);
           const p7 = part18({ question: '' }, [{ q: 'العمل المطلوب بعبارة النموذج نفسه', kind: 'worldly' }]);
           const p8 = part18({ question: ASK17 }, [{ q: ASK17, kind: 'worldly' }]);
+          // (the same two on a message that holds no question; above, the question the reading did not see is found by its place: CC21 F2)
+          const p7b = part18({ question: '' }, [{ q: 'العمل المطلوب بعبارة النموذج نفسه', kind: 'worldly' }], NOTE17 + '\n\n' + ASK17);
+          const p8b = part18({ question: ASK17 }, [{ q: ASK17, kind: 'worldly' }], NOTE17 + '\n\n' + ASK17);
           const p9 = part18({}, [{ q: Q18, kind: 'ruling' }], ASK17 + '، و' + Q18);
           const p10 = part18({}, [{ q: 'السؤال الأول بعبارة أخرى تماما', kind: 'ruling' }, { q: 'سؤال ثان لم يجده الخادم', kind: 'hadith' }]);
           // the question left INSIDE the quotation of the request, and found by its part alone (A4, turns Y01-B, Y02-B)
@@ -2853,13 +2861,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const p15 = part18({ asked: ASK17 + ' في ثلاث نقاط', question: '' }, [{ q: ASK17, kind: 'worldly' }], NOTE17 + '\n' + ASK17 + ' في ثلاث نقاط');
           // (a religious part that no mark of the reader's sets apart is what the work is about, and stays in the request)
           const ABOUT18 = 'لخص لي شروط الوضوء من هذا النص في نقاط'; const p16 = part18({ asked: ABOUT18, question: '' }, [{ q: 'شروط الوضوء', kind: 'ruling' }], NOTE17 + '\n' + ABOUT18);
-          const insideChecks = [p16.mixed === false && same(p16.places.question, []), p11.left === '' && p11.mixed && same(cut18(p11), wanted18), p12.left === 'not_separable',
+          const insideChecks = [p16.mixed === false && same(p16.places.question, []), p11.left === '' && p11.mixed && same(cut18(p11), wanted18), p12.left === '' && p12.mixed && same(cut18(p12), wanted18),
             p13.left === '' && p13.mixed && p13.places.question.length >= 1 && RP.withoutPlaces(NOTE17 + '\n' + TWO18, p13.places.question) === NOTE17 + '\n' + ASK17,
             p14.left === '' && !p14.mixed && p14.parts.length === 0, p15.left === '' && !p15.mixed && p15.parts.length === 0];
-          const partChecks = [insideChecks.every(Boolean), [p1, p2, p3, p4].every((p) => p.left === '' && p.mixed === true && same(cut18(p), wanted18)), p5.left === 'not_separable', p6.left === 'not_separable', p7.left === '' && p7.mixed === false && p7.parts.length === 0,
-            p8.left === '' && p8.mixed === false && p8.parts.length === 0, p9.left === 'no_text', p10.left === 'not_separable', p1.parts.length === 1,
+          const partChecks = [insideChecks.every(Boolean), [p1, p2, p3, p4].every((p) => p.left === '' && p.mixed === true && same(cut18(p), wanted18)), [p5, p6, p10].every((p) => p.left === '' && p.mixed && same(cut18(p), wanted18)), [p7b, p8b].every((p) => p.left === '' && p.mixed === false && p.parts.length === 0),
+            [p7, p8].every((p) => p.left === '' && p.mixed && p.parts.length === 0 && same(cut18(p), wanted18)), p9.left === 'no_text', p10.parts.length === 2, p1.parts.length === 1,
             Object.values(p1.places).flat(2).every((n) => Number.isInteger(n))];
-          ok('CC18-g THE MESSAGE IS TAKEN APART BY PLACE: the request and the question, quoted apart, one inside the other, or the question found by its part alone, each leave the message whole without the other; the request quoted twice, and a part in the model\'s own words for the work, make no question; a question that is not found where the reader wrote, or one of two that is not, cannot be promised apart and is not run as both; a question left inside the request\'s own quotation leaves it when its part is of a religious kind, and is not run as both when that cannot be told; a message with no text in it is no task; and what is kept is numbers, never words',
+          ok('CC18-g THE MESSAGE IS TAKEN APART BY PLACE: the request and the question, quoted apart, one inside the other, or the question found by its part alone, each leave the message whole without the other; the request quoted twice, and a part in the model\'s own words for the work, make no question, and hide none that is there; a question the reading wrote in words the reader did not write, or wrote as two, is found by its PLACE -- what is neither the text nor the request is the question (CC21 F2); a question left inside the request\'s own quotation leaves it, whatever kind the reading gave it, when it stands apart by the reader\'s marks; a message with no text in it is no task; and what is kept is numbers, never words',
             partChecks.every(Boolean), [insideChecks, partChecks, [p1, p5, p6, p7, p8, p9, p10].map((p) => [p.left, p.mixed, p.parts.length])]);
           // THE ADVERSARIAL STAND-INS. The writer of the work answers any question it can see; the writer of the question repeats any
           // reworked text it can see, and does any work it is asked for. Both act on the request the SERVER sent them.
@@ -2885,16 +2893,22 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             armed.every(Boolean) && spied.length === 9 && spied.every((row) => row.slice(1).every(Boolean)), [armed, spied.filter((row) => !row.slice(1).every(Boolean))]);
           const n1 = await mix18(user(MIX18), { question: 'سؤال لم يكتبه القارئ في رسالته قط' });
           const n2 = await drive(user(MIX18), { plan: JSON.stringify({ parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: workSpy, writerText: askSpy });
-          ok('CC18-i WHAT CANNOT BE TAKEN APART IS NOT RUN AS BOTH: a question the reading quotes in words the reader never wrote leaves no task; the turn is the turn of the same plan with no task at all -- the same answer, the same calls, no writer told a task -- and the reason is kept as a closed word',
-            !n1.crashed && !n2.crashed && n1.text === n2.text && same(outside(n1), outside(n2)) && !n1.writerBodies.some(toldTask) && same(taskLogs(n1), [{ outcome: 'not_separable' }]) && taskLogs(n2).length === 0,
-            [n1.order, n2.order, taskLogs(n1)]);
+          // (CC21 F2: until this order the first of these lost the reader the work: 'not_separable')
+          const glued18 = NOTE17.replace(/[.]$/u, '') + ' ' + Q18.replace(/[?\u061F]$/u, ''); const n3 = await mix18(user(ASK17 + ':\n' + glued18), { question: '\u0633\u0624\u0627\u0644 \u0644\u0645 \u064A\u0643\u062A\u0628\u0647 \u0627\u0644\u0642\u0627\u0631\u0626 \u0641\u064A \u0631\u0633\u0627\u0644\u062A\u0647 \u0642\u0637' }, [{ q: '\u0633\u0624\u0627\u0644 \u0628\u0639\u0628\u0627\u0631\u0629 \u0627\u0644\u0646\u0645\u0648\u0630\u062C', kind: 'ruling' }]);
+          const own1 = n1.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'); const told3 = n3.writerBodies.filter(toldTask);
+          ok('CC18-i WHAT CANNOT BE TAKEN APART LOSES THE READER NOTHING (CC21 F2, where it lost the reader the work): a question quoted in words the reader never wrote is found by its place, each writer shown its own part; one that no mark sets apart from the text leaves the text whole -- the work is still done, its writer told that a question in the message is answered elsewhere, and the question still gets its answer',
+            !n1.crashed && !n2.crashed && !n3.crashed && n1.writerBodies.filter(toldTask).every((b) => !shownTo(b).includes(bare17(Q18))) && own1.length === 2 && own1[0] === RP.ownTextBlock(GOOD18)
+            && told3.length >= 1 && shownTo(told3[0]).includes(bare17(NOTE17).slice(0, -2)) && systemText(told3[0]).includes('The message also asks Ezik something') && !n1.writerBodies.some((b) => systemText(b).includes('The message also asks Ezik something'))
+            && n3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n') && n3.writerBodies.some((b) => !toldTask(b) && shownTo(b).includes(bare17(Q18).replace(/[?\u061F]$/u, '')))
+            && same(taskLogs(n1).map((l) => l.outcome), ['task', 'delivered']) && taskLogs(n2).length === 0,
+            [n1.order, n2.order, n3.order, [own1.length, own1[0] === RP.ownTextBlock(GOOD18), told3.length, told3.map((b) => [shownTo(b).includes(bare17(NOTE17).slice(0, -2)), systemText(b).includes('The message also asks Ezik something')]), n3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'), n3.writerBodies.map((b) => [toldTask(b), shownTo(b).includes(bare17(Q18).slice(0, -2))])]]);
           // the two doors of the loop that read the reader's message as a question
           const LEDGER18 = await esm('lib/completion-ledger.js');
           const GRADED18 = 'ما صحة حديث «الكلمة الطيبة صدقة»؟ ذكره الكاتب في أول المقال ثم بين شروط القول الحسن، وقال إن المالكية والشافعية تكلموا في آداب المجلس.\n' + NOTE17;
           const DOORS18 = GRADED18 + '\n\n' + ASK17;
           const ledger18 = LEDGER18.completionLedger({ question: DOORS18, released: WORK17 });
-          const d1 = await drive(user(DOORS18), { plan: task17(), taskText: REWORDED18 });
-          const d2 = await drive(user(DOORS18 + '، و' + Q18), { plan: task17({ question: Q18 }, { parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: REWORDED18 });
+          const d1 = await drive(user(DOORS18), { plan: task17({ ops: ['arrange', 'rewrite'] }), taskText: REWORDED18 });
+          const d2 = await drive(user(DOORS18 + '، و' + Q18), { plan: task17({ ops: ['arrange', 'rewrite'], question: Q18 }, { parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: REWORDED18 });
           const above2 = d2.text.split('\n\n' + RP.TASK_ANSWER_RULE)[0];
           ok('CC18-j THE SERVER ADDS NO SENTENCE OF ITS OWN TO THE READER\'S TEXT: the ledger\'s sentences («who graded it was not found», «no text was found for the school of …») are what this loop would append to such a message read as a question, and the word «conditions» in it asks no list; on a task turn the reworked text is what the writer wrote, whole, not marked unfinished and not written again, alone and beside a question',
             ledger18.length >= 2 && !d1.crashed && same(d1.order, TASK_ALONE17) && d1.text === RP.ownTextBlock(REWORDED18) && !d2.crashed && above2 === RP.ownTextBlock(REWORDED18),
@@ -2956,6 +2970,40 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             st3.ok && st3.text === head18, st4.text === head18 && same(saw4.map((x) => x[0]), ['whole']), st5.text === 'ANOTHER SHAPE' && same(saw5.map((x) => x[0]), ['whole'])];
           ok('CC18-l AND WHAT IT SAYS OF THE ANSWER IS WHAT IT SAYS OF THE TURN: a refused answer leaves the work standing and the turn refused; an answer with nothing left is the empty answer the stream\'s writer already knows; a text with nothing under the work, or of another shape, is read whole as before',
             apartChecks.every(Boolean), [apartChecks, st1, st2, st3]);
+          // -- CC21 F1/F2 (2026-12-16): THE GIVEN TEXT IS NEVER CUT, AND A QUESTION NEVER COSTS THE READER THE WORK ----------------
+          // Four sentences of this guard's own, in letters a reader writes: the work asked, a question about the letter's own matter.
+          const GT21 = await esm('lib/given-text.js');
+          const L21 = ['\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064A\u0643\u0645 \u0623\u0633\u062A\u0627\u0630 \u0633\u0627\u0644\u0645.', '\u0627\u0644\u062B\u0644\u0627\u062C\u0647 \u0627\u0644\u064A \u0627\u0634\u062A\u0631\u064A\u062A\u0647\u0627 \u0645\u0646\u0643\u0645 \u0648\u0642\u0641\u062A \u0628\u0639\u062F \u0627\u0633\u0628\u0648\u0639.', '\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0639\u0646\u062F\u064A \u0648\u0631\u0642\u0645\u0647\u0627 \u0645\u0643\u062A\u0648\u0628 \u0641\u0648\u0642.', '\u0648\u0634\u0627\u0643\u0631 \u0644\u0643\u0645 \u062D\u0633\u0646 \u062A\u0639\u0627\u0648\u0646\u0643\u0645 \u0645\u0639\u064A.'];
+          const TEXT21 = L21.join('\n'); const ASK21 = '\u0635\u062D\u062D \u0627\u0644\u0623\u062E\u0637\u0627\u0621 \u0641\u064A \u0647\u0627\u0644\u0631\u0633\u0627\u0644\u0629';
+          const QUESTION21 = '\u0647\u0644 \u0623\u0642\u062F\u0631 \u0623\u0631\u062C\u0639 \u0627\u0644\u062B\u0644\u0627\u062C\u0629\u061F'; const FULL21 = '\u0647\u0644 \u0623\u0642\u062F\u0631 \u0623\u0631\u062C\u0639 \u0627\u0644\u062B\u0644\u0627\u062C\u0629 \u0627\u0644\u0644\u064A \u0627\u0634\u062A\u0631\u064A\u062A\u0647\u0627 \u0645\u0646\u0643\u0645 \u0648\u0642\u0641\u062A \u0628\u0639\u062F \u0623\u0633\u0628\u0648\u0639\u061F';
+          const fixed21 = (lines) => lines.map((line) => line.replace(/\u0627\u0644\u062B\u0644\u0627\u062C\u0647/u, '\u0627\u0644\u062B\u0644\u0627\u062C\u0629').replace(/\u0627\u0644\u064A /u, '\u0627\u0644\u062A\u064A ').replace(/\u0627\u0633\u0628\u0648\u0639/u, '\u0623\u0633\u0628\u0648\u0639').replace(/\u0634\u0627\u0643\u0631/u, '\u0634\u0643\u0631\u0627')).join('\n');
+          const TWOQ21 = QUESTION21 + ' \u0648\u0643\u0645 \u0645\u062F\u0629 \u0627\u0644\u0643\u0641\u0627\u0644\u0629\u061F'; const firstWords = (t, n) => t.split(/\s+/u).slice(0, n).join(' '); const lastWords = (t, n) => t.split(/\s+/u).slice(-n).join(' ');
+          const shapes21 = { 'text, work, question': TEXT21 + '\n' + ASK21 + '\u060C ', 'work, text, question': ASK21 + ':\n' + TEXT21 + '\n' };
+          const placed21 = [];
+          for (const [shape, head] of Object.entries(shapes21)) for (const tail of [QUESTION21, TWOQ21]) for (const [how, task, parts] of [
+            ['the question completed with the letter\'s own words', { question: FULL21 }, [FULL21]], ['no question quoted', { question: '' }, [FULL21]], ['two parts', { question: tail }, [FULL21, '\u0643\u0645 \u0645\u062F\u0629 \u0627\u0644\u0643\u0641\u0627\u0644\u0629 \u0639\u0644\u0649 \u0627\u0644\u062B\u0644\u0627\u062C\u0629\u061F']],
+            ['one word of the request changed', { question: tail, asked: ASK21.replace(/\S+$/u, '\u0627\u0644\u0646\u0635') }, [FULL21]], ['a sentence of the letter quoted as a question', { question: [L21[1], tail] }, [FULL21]], ['the end of the text marked right', { question: FULL21, from: firstWords(TEXT21, 5), to: lastWords(TEXT21, 5) }, [FULL21]],
+            ['the end of the text marked too early', { question: FULL21, from: firstWords(TEXT21, 5), to: lastWords(L21[1], 4) }, [FULL21]]]) {
+            const latest = head + tail; const o = await RP.startReading({ messages: user(latest), ask: async () => JSON.stringify({ task: { ops: ['correct'], text: 'latest', asked: ASK21, ...task }, turn: 'worldly', parts: parts.map((q) => ({ q, kind: 'worldly' })) }) }).promise;
+            const shown = o.task ? RP.workMessages(user(latest), o.task, [])[0].content : '';
+            placed21.push([shape, how, tail === TWOQ21, !!o.task && o.task.mixed === true, bare17(shown).includes(bare17(TEXT21)), !bare17(shown).includes(bare17(QUESTION21)), !!o.task && bare17(RP.questionMessages(user(latest), o.task)[0].content).includes(bare17(tail))]);
+          }
+          ok('CC21-a THE GIVEN TEXT IS NEVER CUT, AND NO QUESTION COSTS THE WORK: a letter, the work asked on it and one question or two about the letter\'s own matter, in two orders, read seven ways -- the question completed with the letter\'s words, not quoted, written as two parts, beside a changed word of the request, beside a sentence of the letter quoted as a question, and with the letter\'s end marked right or too early: the work is done each time, its writer is shown every sentence of the letter and no question, and the question\'s writer is shown every question',
+            placed21.length === 28 && placed21.every((row) => row.slice(3).every(Boolean)), placed21.filter((row) => !row.slice(3).every(Boolean)));
+          const version = (drop) => fixed21(L21.filter((_, i) => i !== drop));
+          const pieces21 = [0, 1, 2, 3].map((i) => GT21.partsMissing(TEXT21, version(i)).map((piece) => piece.text));
+          const backs21 = [0, 1, 2, 3].map((i) => GT21.withPartsBack(TEXT21, version(i), GT21.partsMissing(TEXT21, version(i))));
+          const textChecks21 = [GT21.partsMissing(TEXT21, fixed21(L21)).length === 0, pieces21.every((list, i) => same(list, [L21[i]])), backs21.every((back, i) => back === [...L21.keys()].map((k) => (k === i ? L21[k] : fixed21([L21[k]]))).join('\n')),
+            GT21.partsMissing(TEXT21, '- ' + fixed21([L21[3], L21[1], L21[0], L21[2]]).split('\n').join('\n- ')).length === 0, !GT21.holdsMost(TEXT21, GT21.partsMissing(TEXT21, CLAIM15)), GT21.holdsMost(TEXT21, GT21.partsMissing(TEXT21, version(1))), GT21.partsMissing(TEXT21, '').length === 0];
+          ok('CC21-b THE TWO TEXTS ARE COMPARED END TO END, BY THEIR WORDS: a corrected word is still the word it corrects and a new order is no loss; whichever sentence is dropped -- the first, a middle one, the last -- is the one named, and put back it stands in its own place and no other line is touched; a reply that holds little of the text is no version of it',
+            textChecks21.every(Boolean), [textChecks21, pieces21.map((list) => list.length)]);
+          const turn21 = (first, again, message = TEXT21 + '\n' + ASK21) => drive(user(message), { plan: task17({ ops: ['correct'], asked: ASK21 }), taskText: (b) => (/left out of the given text/u.test(systemText(b)) ? again : first) });
+          const whole1 = await turn21(version(0), fixed21(L21)); const whole2 = await turn21(version(2), version(2)); const whole3 = await turn21(fixed21(L21), 'NEVER ASKED'); const whole4 = await turn21(CLAIM15, CLAIM15);
+          const told21 = whole1.writerBodies.filter(toldTask);
+          const turnChecks21 = [told21.length === 2 && systemText(told21[1]).includes('\u00AB' + L21[0] + '\u00BB') && !systemText(told21[0]).includes('left out of the given text'), whole1.text === RP.ownTextBlock(fixed21(L21)), (taskLogs(whole1)[1] || {}).again === 'text' && (taskLogs(whole1)[1] || {}).missing === '',
+            whole2.writerBodies.filter(toldTask).length === 2 && whole2.text === RP.ownTextBlock(fixed21(L21.slice(0, 2)) + '\n' + L21[2] + '\n' + fixed21([L21[3]])), whole3.writerBodies.filter(toldTask).length === 1 && whole3.text === RP.ownTextBlock(fixed21(L21)), whole4.text === EMPTY15 && (taskLogs(whole4).slice(-1)[0] || {}).outcome === 'not_whole'];
+          ok('CC21-c A CORRECTED TEXT IS NEVER DELIVERED WITH A SENTENCE MISSING: the first version that drops the greeting is written once more, its writer told which sentence, and the whole letter reaches the reader; a sentence missing from both versions stands in its place in the reader\'s own words; a whole first version costs no second call; and what holds nothing of the letter is not delivered as the letter',
+            turnChecks21.every(Boolean), [turnChecks21, whole1.order, whole2.order, whole3.order, whole4.order, taskLogs(whole1), taskLogs(whole2), whole2.text.length]);
         }
       }
 
