@@ -153,7 +153,7 @@ import {
   writerTurnNote, documentDelivery, // CC15 P2/P3
   mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, finishBesideWork, latinScriptLanguage, // CC17
   taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
-  givenTextOf, keepsWholeText, // CC21
+  givenTextOf, keepsWholeText, questionAlone, // CC21
   placeOfWords, messagesWithLatest, // CC19
 } from '../lib/request-plan.js';
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
@@ -2229,8 +2229,11 @@ export default async function handler(req, res) {
     const wordsDisagree = turnKind === 'worldly' && lexicalRuntimeOfRequest !== 'GENERAL';
     // (CC21 F3: an adult's witness is asked with the form that does not lean, and may say it cannot tell: lib/front-sorter.js WITNESS_SYSTEM)
     const witnessTurn = (lines) => ({ ...readingTurn, understood: lines, ...(band === 'adult' ? { open: true } : {}) });
+    // (CC21 F4: the witness of a question beside a text is shown the question alone, with what the reading understood by it: a short question
+    // may lean on the text, and the text decides nothing)
+    const witnessShown = taskBeside ? questionAlone(body.messages, task) : body.messages;
     const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly
-      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: wordsDisagree ? witnessTurn(understoodLines(readingOutcome)) : readingTurn }) : null;
+      ? startSorter({ messages: witnessShown, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: wordsDisagree || taskBeside ? witnessTurn(understoodLines(readingOutcome)) : readingTurn }) : null;
     // THE SECOND WITNESS ON A TURN THAT DID NOT ASK ONE. A ruling word or a word of the canonical-store rule sent the turn down the
     // religious road at once; it still goes at once, and the witness is asked beside it. The same for a message the reading
     // takes apart into two halves (U5): the witness is asked of the worldly half alone, and its religious half is gathered now.
@@ -2296,12 +2299,11 @@ export default async function handler(req, res) {
         return said;
       };
       if (!readingOutcome || !readingPlan.ask) return null;
-      const asked = taskBeside ? questionMessages(body.messages, task) : body.messages;
-      if (!sorterLate && saysWorldly(readingOutcome)) return async () => (await askWitness(asked, understoodLines(readingOutcome)) ? WORLDLY_WORD() : null);
+      if (!sorterLate && saysWorldly(readingOutcome)) return async () => (await askWitness(witnessShown, understoodLines(readingOutcome)) ? WORLDLY_WORD() : null);
       const halves = turnKind === 'both' && !task ? halvesOfTurn(readingOutcome, planContext(body.messages).latest, placeOfWords) : null;
       // (a doubt with no worldly word of the reading's own in it: the witness, and where it says worldly the reading once more. Two words, or the road)
       if (!halves) return sorterLate || doubtOfTurn(readingOutcome) !== 'open' ? null : async () => {
-        if (!await askWitness(asked, understoodLines(readingOutcome))) return null;
+        if (!await askWitness(witnessShown, understoodLines(readingOutcome))) return null;
         return saysWorldly(await readAgain()) ? WORLDLY_WORD() : null;
       };
       return async () => {
@@ -2326,7 +2328,7 @@ export default async function handler(req, res) {
     // (and a witness that said worldly beside a reading with no worldly word of its own: the reading is asked once more, as below the cue)
     if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
     if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
-      openBeside(async () => (await askWitness(taskBeside ? questionMessages(body.messages, task) : body.messages, understoodLines(readingOutcome), 'worldly', 1) ? WORLDLY_WORD() : null));
+      openBeside(async () => (await askWitness(witnessShown, understoodLines(readingOutcome), 'worldly', 1) ? WORLDLY_WORD() : null));
     }
     const sortedWord = sorted && sorted.sorter === 'unsure' ? 'religious' : (sorted ? sorted.sorter : ''); // (it cannot tell: the sources)
     const sorterFirst = readingPlanned

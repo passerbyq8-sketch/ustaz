@@ -1280,7 +1280,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0 } = {}) {
+    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1328,6 +1328,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           }
           if (b.system === FS.FRONT_SORTER_SYSTEM || b.system === FS.WITNESS_SYSTEM) { // (CC21 F3: and the form the second witness is asked with)
+            if (witnessSeen) witnessSeen.push(b);
             counts.sorter += 1; order.push('sorter'); if (b.system === FS.WITNESS_SYSTEM) counts.witness = (counts.witness || 0) + 1; // (CC21 F3: its form is its own, its calls are counted apart)
             // (ORDER CC19 U2: where the words say religious and the reading worldly, the reading's note stands under the message: counted apart, and
             // the rest of the request is compared as it was)
@@ -2080,8 +2081,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('V4 [SHIPPREP part two, after the helper] THE SAME RULE WHERE NO ROW REACHED: a plan of worldly parts alone -- on a production deployment, written by the standard model, on a deep tier, on the older path, with three parts, after two earlier turns, on a message the lexicon calls a hadith question -- and with the sorter answering RELIGIOUS, WORLDLY, an unreadable word, refused by the provider, or not at all: the plan is applied; THE SORTER IS SHOWN EXACTLY WHAT THE SWITCH-OFF TURN SHOWS IT (the same requests, byte for byte, as many; where the lexicon says religious, with the note of what was understood under them: ORDER CC19 U2; one that failed or was silent is asked once more, beside the road: CC21 F3); the turn has that turn\'s sorter word, runtime and frame; it is general only when the sorter says WORLDLY -- a sorter that fails sends it to the sources; no part is answered by a general-knowledge call; and on a message of one sentence every call to a model, the reader\'s frames and the text are the switch-off turn\'s (on WORLDLY as many calls, the writer under its own instructions: ORDER CC19 U4)',
           hadithQ !== '' && RC.isShortFollowUp(signalShort) === true && tarawihCut !== tarawihOwn && reachSeen.length === 25 && reachSeen.every((row) => row.slice(1).every(Boolean)),
           [hadithQ.length, RC.isShortFollowUp(signalShort), reachSeen.length, reachSeen.filter((row) => !row.slice(1).every(Boolean))]);
-        ok('V5 [SHIPPREP part two, after the helper] the line that asks the sorter after a reading hands it the reader\'s own messages, whole, and the handler has no other call of the sorter but the one of the turn with no reading of its own (none, or one asked only to see whether work on a given text is asked: CC17)',
-          askSource.includes("    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: wordsDisagree ? witnessTurn(understoodLines(readingOutcome)) : readingTurn }) : null;")
+        ok('V5 [SHIPPREP part two, after the helper] the line that asks the sorter after a reading hands it the reader\'s own messages, whole (a question beside a given text: the question alone, CC21 F4), and the handler has no other call of the sorter but the one of the turn with no reading of its own (none, or one asked only to see whether work on a given text is asked: CC17)',
+          askSource.includes("    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n      ? startSorter({ messages: witnessShown, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: wordsDisagree || taskBeside ? witnessTurn(understoodLines(readingOutcome)) : readingTurn }) : null;")
+          && askSource.includes('const witnessShown = taskBeside ? questionAlone(body.messages, task) : body.messages;')
           && askSource.includes("const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;")
           && (askSource.match(/startSorter\(/g) || []).length === 3
           // (CC19 U2: the third is the second witness, asked beside the road: one seat, the reader's own messages or the worldly half of them)
@@ -3020,7 +3022,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             apartChecks.every(Boolean), [apartChecks, st1, st2, st3]);
           // -- CC21 F1/F2 (2026-12-16): THE GIVEN TEXT IS NEVER CUT, AND A QUESTION NEVER COSTS THE READER THE WORK ----------------
           // Four sentences of this guard's own, in letters a reader writes: the work asked, a question about the letter's own matter.
-          const GT21 = await esm('lib/given-text.js');
+          const GT21 = await esm('lib/given-text.js'); const GW21 = await esm('lib/general-writer.js'); const hasCue21 = (text) => FS.hasRulingCue(text);
           const L21 = ['\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064A\u0643\u0645 \u0623\u0633\u062A\u0627\u0630 \u0633\u0627\u0644\u0645.', '\u0627\u0644\u062B\u0644\u0627\u062C\u0647 \u0627\u0644\u064A \u0627\u0634\u062A\u0631\u064A\u062A\u0647\u0627 \u0645\u0646\u0643\u0645 \u0648\u0642\u0641\u062A \u0628\u0639\u062F \u0627\u0633\u0628\u0648\u0639.', '\u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0639\u0646\u062F\u064A \u0648\u0631\u0642\u0645\u0647\u0627 \u0645\u0643\u062A\u0648\u0628 \u0641\u0648\u0642.', '\u0648\u0634\u0627\u0643\u0631 \u0644\u0643\u0645 \u062D\u0633\u0646 \u062A\u0639\u0627\u0648\u0646\u0643\u0645 \u0645\u0639\u064A.'];
           const TEXT21 = L21.join('\n'); const ASK21 = '\u0635\u062D\u062D \u0627\u0644\u0623\u062E\u0637\u0627\u0621 \u0641\u064A \u0647\u0627\u0644\u0631\u0633\u0627\u0644\u0629';
           const QUESTION21 = '\u0647\u0644 \u0623\u0642\u062F\u0631 \u0623\u0631\u062C\u0639 \u0627\u0644\u062B\u0644\u0627\u062C\u0629\u061F'; const FULL21 = '\u0647\u0644 \u0623\u0642\u062F\u0631 \u0623\u0631\u062C\u0639 \u0627\u0644\u062B\u0644\u0627\u062C\u0629 \u0627\u0644\u0644\u064A \u0627\u0634\u062A\u0631\u064A\u062A\u0647\u0627 \u0645\u0646\u0643\u0645 \u0648\u0642\u0641\u062A \u0628\u0639\u062F \u0623\u0633\u0628\u0648\u0639\u061F';
@@ -3052,6 +3054,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             whole2.writerBodies.filter(toldTask).length === 2 && whole2.text === RP.ownTextBlock(fixed21(L21.slice(0, 2)) + '\n' + L21[2] + '\n' + fixed21([L21[3]])), whole3.writerBodies.filter(toldTask).length === 1 && whole3.text === RP.ownTextBlock(fixed21(L21)), whole4.text === EMPTY15 && (taskLogs(whole4).slice(-1)[0] || {}).outcome === 'not_whole'];
           ok('CC21-c A CORRECTED TEXT IS NEVER DELIVERED WITH A SENTENCE MISSING: the first version that drops the greeting is written once more, its writer told which sentence, and the whole letter reaches the reader; a sentence missing from both versions stands in its place in the reader\'s own words; a whole first version costs no second call; and what holds nothing of the letter is not delivered as the letter',
             turnChecks21.every(Boolean), [turnChecks21, whole1.order, whole2.order, whole3.order, whole4.order, taskLogs(whole1), taskLogs(whole2), whole2.text.length]);
+          // -- CC21 F4: the witness of a question beside a text sees the question alone
+          const PRAY21 = '\u0628\u0633\u0645 \u0627\u0644\u0644\u0647 \u0627\u0644\u0631\u062D\u0645\u0646 \u0627\u0644\u0631\u062D\u064A\u0645\n' + TEXT21 + '\n\u062C\u0632\u0627\u0643\u0645 \u0627\u0644\u0644\u0647 \u062E\u064A\u0631\u0627\u060C \u0648\u0627\u0644\u062D\u0645\u062F \u0644\u0644\u0647.'; const alone21 = [];
+          for (const [name, message, task, cue] of [['a greeting in God\'s name and no ruling word', PRAY21 + '\n' + ASK21 + '\u060C \u0648' + QUESTION21, {}, false], ['two questions', PRAY21 + '\n' + ASK21 + '\u060C \u0648' + TWOQ21, { question: TWOQ21 }, false],
+            ['a ruling word in the letter itself', PRAY21 + '\n\u0644\u0627 \u064A\u062C\u0648\u0632 \u0623\u0646 \u062A\u062A\u0623\u062E\u0631\u0648\u0627.\n' + ASK21 + '\u060C \u0648' + QUESTION21, {}, true]]) {
+            const seen = []; const d = await drive(user(message), { plan: task17({ ops: ['correct'], asked: ASK21, question: QUESTION21, ...task }, { turn: 'worldly', parts: [{ q: FULL21, kind: 'worldly' }] }), sorter: 'WORLDLY', taskText: fixed21(PRAY21.split('\n')), witnessSeen: seen });
+            const shown = seen.map((b) => String(b.messages[0].content).split('\n\n' + FS.WITNESS_UNDERSTOOD_HEAD)[0]);
+            alone21.push([name, !d.crashed, seen.length === 1 && seen[0].system === FS.WITNESS_SYSTEM && String(seen[0].messages[0].content).includes('- ' + FULL21), shown.length === 1 && shown[0].includes(QUESTION21.slice(0, -1)) && !L21.some((line) => shown[0].includes(line)) && !shown[0].includes(ASK21) && shown[0].length < 80,
+              d.writerBodies.some((b) => !toldTask(b) && systemText(b).includes(GW21.GENERAL_WRITER_BRIEF.slice(0, 40))), (RP.planContext(user(message)).latest !== '' && hasCue21(message)) === cue]);
+          }
+          ok('CC21-h THE WITNESS OF A QUESTION BESIDE A TEXT SEES THE QUESTION ALONE: a letter that opens in God\'s name and closes on a thanks in it, work asked on it and a worldly question or two, with and without a ruling word in the letter: the witness is shown the reader\'s question and what was understood by it, not a line of the letter and not the request for the work; its word then sends the question to the general writer',
+            alone21.length === 3 && alone21.every((row) => row.slice(1).every(Boolean)), alone21);
         }
       }
 
