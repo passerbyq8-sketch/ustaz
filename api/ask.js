@@ -2244,9 +2244,9 @@ export default async function handler(req, res) {
     // fails is asked ONCE more: beside the road it has the time the road takes, and its silence is not a word for either side.
     const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0 }; // what the turn's one log line says
     const heardWitness = (said) => { turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; return said.sorter; };
-    const askWitness = async (messages, lines, says = 'worldly', times = 2, more = {}) => {
+    const askWitness = async (messages, lines, says = 'worldly', times = band === 'adult' ? 2 : 1, more = {}) => { // (a reader who is not an adult: one asking, in the time it had, as before)
       for (let time = 0; time < times; time += 1) {
-        const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: WITNESS_BESIDE_MS, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
+        const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: band === 'adult' ? WITNESS_BESIDE_MS : undefined, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
         besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
         if (turnTold.witness === 'none') turnTold.witness = 'pending'; // (asked; if the road speaks first, its word was never heard)
         const said = await witness.promise;
