@@ -1486,7 +1486,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const junkPreview = await drive(user(byId.B5.q), { plan: '', sorter: 'RELIGIOUS', env: PREVIEW });
       const strip =(frames) => frames.filter((f) => !(f.type === 'ezik_status' && f.stage === 'read'));
       // the route line without its one measured duration (the sorter's milliseconds differ from run to run)
-      const routeOf = (d) => { const r = { ...(d.logOf('[route]') || {}) }; delete r.sorterMs; return r; };
+      // (the last line: a road left for another decision prints the decision's own line after it)
+      const routeOf = (d) => { const r = { ...(d.logsOf('[route]').at(-1) || {}) }; delete r.sorterMs; return r; };
       const firstDifference = (a, b, ra, rb) => { const i = a.findIndex((f, n) => !same(f, b[n])); return { frames: [a.length, b.length], at: i, on: i >= 0 ? a[i] : null, off: i >= 0 ? b[i] : null, routeOn: ra, routeOff: rb }; };
       ok('I4a a reply that is no plan: the sorter is asked, as it would have been, and the turn is the turn of the switch-off configuration -- the same frames, the same text',
         !junk.crashed && junk.counts.reading === 1 && junk.counts.sorter === 1 && junk.order.indexOf('sorter') > junk.order.indexOf('reading') && junkPreview.reads.length === 2 && junkPreview.reads[1].outcome === 'fallback'
@@ -1497,7 +1498,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const junkWorldly = await drive(user(names), { plan: '', sorter: 'WORLDLY' });
       const offWorldly = await drive(user(names), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
       ok('I4c the same for a worldly verdict: after a failed reading the sorter\'s WORLDLY makes the turn general, as with the switch off',
-        junkWorldly.logOf('[route]').runtime === 'GENERAL' && junkWorldly.logOf('[route]').sorter === 'worldly' && same(routeOf(junkWorldly), routeOf(offWorldly)) && junkWorldly.text === offWorldly.text
+        routeOf(junkWorldly).runtime === 'GENERAL' && routeOf(junkWorldly).sorter === 'worldly' && same(routeOf(junkWorldly), routeOf(offWorldly)) && junkWorldly.text === offWorldly.text
         // (CC19 U3: but for the provisional «searching the sources», which this turn no longer shows before the decision)
         && !strip(junkWorldly.frames).some(searching19) && same(asSets(strip(junkWorldly.frames)), asSets(offWorldly.frames).filter((f) => !searching19(f))));
       ok('I4d the switch off: no reading call, no reading frame, the sorter as before', off.counts.reading === 0 && off.reads.length === 0 && off.counts.sorter === 1 && off.logOf('[reading]') === null);
@@ -1532,7 +1533,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const failedW = await drive(convo, { plan: '', sorter: 'WORLDLY' });
         readingsAsked += failedReading.counts.reading;
         const note = (list, a, b) => {
-          if (!a.crashed && !b.crashed && digest(a) === digest(b)) return;
+          if (!a.crashed && !b.crashed && (digest(a) === digest(b) || (a.counts.reading === 2 && once21(digest(a)) === once21(digest(b))))) return; // (CC21 F6: a lost reading is asked again beside the road)
           const [x, y] = [JSON.parse(digest(a)), JSON.parse(digest(b))];
           const where = Object.keys(x).filter((k) => !same(x[k], y[k]));
           const i = x.frames.findIndex((f, n) => !same(f, y.frames[n]));
@@ -1544,7 +1545,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         // the sorter says WORLDLY: what the reader is sent, the route and every MODEL call are compared whole; the source calls apart
         const seen = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')) }); };
         const sourceCalls = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com'));
-        if (offW.crashed || failedW.crashed || seen(failedW) !== seen(offW)) unequal.worldly.push(item.id);
+        if (offW.crashed || failedW.crashed || (failedW.counts.reading === 2 ? once21(seen(failedW)) !== once21(seen(offW)) : seen(failedW) !== seen(offW))) unequal.worldly.push(item.id);
         const [had, has] = [sourceCalls(offW), sourceCalls(failedW)];
         const extra = [...has];
         for (const c of had) { const i = extra.indexOf(c); if (i < 0) unequal.dropped.push(item.id + ':missing'); else extra.splice(i, 1); }
@@ -1552,7 +1553,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (extra.length) gathersDropped.push(item.id);
       }
       ok('I4e control: the switch-off turn of each of the ' + FIX.items.length + ' questions, driven twice, is the same turn (the comparison below compares like with like)', unequal.control.length === 0, unequal.control);
-      ok('I4f A FAILED READING COSTS NOTHING, on every one of them: the turn after a reply that is no plan is the switch-off turn -- the same frames (the reader\'s own status frames among them), the same text, the same route, the same calls to every source and model',
+      ok('I4f A FAILED READING COSTS THE ROAD NOTHING, on every one of them (CC21 F6: where nobody else is asked it is asked once more, beside the road): the turn after a reply that is no plan is the switch-off turn -- the same frames (the reader\'s own status frames among them), the same text, the same route, the same calls to every source and model',
         unequal.failed.length === 0 && readingsAsked >= 40, [unequal.failed, readingsAsked]);
       ok('I4g ...and when the sorter\'s word is then WORLDLY: the same frames, the same text, the same route, the same calls to every model',
         unequal.worldly.length === 0, unequal.worldly);
@@ -2390,6 +2391,31 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const noteRows = [RP.REQUEST_PLAN_NOTHING_NOTES, FS.WITNESS_NOTHING_NOTE].map((note) => /does not ask about religion, or that the sources do not hold its answer/.test(note));
         ok('CC21-j NOTHING FOUND IS ASKED ABOUT BEFORE IT IS SAID: through the real handler, with the stores\' path and without it: a page the judge drops is in no writer\'s request, and one it keeps is; where nothing fits and the understanding had called the question worldly, the reading and the witness are asked once more, told that nothing was found and both things that can mean; two worldly words send the question to the general writer, any other answer leaves it on its sources, and a question first understood as religious is not asked about again; the turn still has one line',
           seen21.every((row) => row.slice(1).every(Boolean)) && noteRows.every(Boolean), [seen21.filter((row) => !row.slice(1).every(Boolean)), noteRows]);
+        // -- CC21 F6 (2026-12-16): THE READING IS CHECKED BY THE READER'S WORDS IT QUOTES, AND A LOST ONE IS ASKED AGAIN --------------------
+        const DIA21 = '\u0648\u0634 \u0623\u0633\u0648\u064A \u0628\u0627\u0644\u062C\u0648\u0627\u0644 \u0644\u0627 \u0637\u0627\u062D \u0628\u0627\u0644\u0645\u0648\u064A\u0629\u060C \u062D\u0631\u0627\u0645 \u0623\u0634\u063A\u0644\u0647 \u0639\u0644\u0649 \u0637\u0648\u0644\u061F'; const MSA21 = '\u0645\u0627\u0630\u0627 \u064A\u0641\u0639\u0644 \u0645\u0646 \u0633\u0642\u0637 \u0647\u0627\u062A\u0641\u0647 \u0641\u064A \u0627\u0644\u0645\u0627\u0621\u061F'; const FAR21 = '\u0645\u0627 \u062D\u0643\u0645 \u0627\u0644\u0645\u0639\u0627\u0632\u0641 \u0648\u0627\u0644\u063A\u0646\u0627\u0621\u061F';
+        const plan21 = (part, turn = 'worldly') => JSON.stringify({ turn, parts: [{ q: MSA21, kind: 'worldly', ...part }] }); const check21 = (part, latest = DIA21, previous = []) => RP.validatePlan(RP.parsePlan(plan21(part)), { question: latest, previous });
+        const quoted21 = check21({ words: DIA21 }); const half21 = DIA21.split('\u060C')[0]; const wrongWord21 = DIA21.split(' ').map((w, i) => (i === 3 ? '\u0644\u0645\u0627' : w)).join(' ');
+        const quoteRows = [check21({}).reason === 'ungrounded', quoted21.ok && quoted21.plan.parts[0].q === DIA21.slice(0, -1) && quoted21.plan.parts[0].read === MSA21, check21({ words: half21 }).plan.parts[0].q === half21, check21({ words: wrongWord21 }).ok, check21({ words: FAR21 }).reason === 'ungrounded', check21({ words: MSA21 }).reason === 'ungrounded',
+          check21({ words: '' }).reason === 'ungrounded' && check21({ words: '\u0648\u0634' }).reason === 'ungrounded' && check21({ words: { a: 1 } }).reason === 'ungrounded', check21({ q: FAR21, words: DIA21 }).plan.parts[0].q === DIA21.slice(0, -1), check21({ q: DIA21, words: FAR21 }).ok && check21({ q: DIA21, words: FAR21 }).plan.parts[0].read === undefined,
+          same(K19.understoodLines({ plan: quoted21.plan }), [MSA21]), RP.REQUEST_PLAN_KIND_NOTES.includes('- "words", in a part: ONLY when')];
+        ok('CC21-k THE READING IS CHECKED BY THE READER\'S WORDS IT QUOTES, not by how it rewords them: a dialect question said in standard Arabic is a plan when its quotation stands in the message (one changed word allowed), and refused as before with no quotation, with one that is not there, or with its own wording as the quotation; the question it then holds is the reader\'s own words, so what a reading invents is never searched with, and its wording is only what the second witness is told',
+          quoteRows.every(Boolean), quoteRows);
+        const LOST21 = [['timeout', { state: 'timeout' }, true], ['error', { state: 'error' }, true], ['unparsable', { state: 'unparsable' }, true], ['ungrounded', { state: 'invalid', reason: 'ungrounded' }, true], ['refused by the server', { state: 'invalid', reason: 'worldly_beside_other' }, false], ['a plan', { state: 'plan', plan: { parts: [] } }, false], ['said religious', { state: 'invalid', reason: 'ungrounded', said: { turn: 'religious' } }, false], ['a task', { state: 'unparsable', task: {} }, false], ['none', null, false]];
+        const againRows = LOST21.map(([name, outcome, want]) => [name, K19.lostReading(outcome) === want]); const worldlyDia = plan21({ words: DIA21 }); const religiousDia = plan21({ kind: 'ruling', words: DIA21 }, 'religious'); const offDia = await drive(user(DIA21), { ...off19 });
+        for (const [name, plans, sorter, want, reads, witness] of [['lost, then worldly twice', ['@500', '@500', worldlyDia], 'WORLDLY', true, 3, 1], ['no plan, then worldly twice', ['', worldlyDia], 'WORLDLY', true, 2, 1], ['not on the reader\'s words, then worldly twice', [plan21({}), worldlyDia], 'WORLDLY', true, 2, 1], ['lost, then the witness religious', ['', worldlyDia], 'RELIGIOUS', false, 2, 1], ['lost, then read as religious', ['', religiousDia], 'WORLDLY', false, 2, 0], ['lost twice', [''], 'WORLDLY', false, 2, 0], ['said religious, not on the reader\'s words', [plan21({}, 'religious'), worldlyDia], 'WORLDLY', false, 1, 0]]) {
+          const d = await drive(user(DIA21), { plan: inTurn(...plans), sorter, env: {} }); const line = d.logsOf('[turn]');
+          againRows.push([name, !d.crashed, toldGeneral(d) === want, d.counts.reading === reads, (d.counts.witness || 0) === witness, want || d.text === offDia.text, line.length === 1 && line[0].outcome === (want ? 'worldly' : 'stands')]);
+        }
+        ok('CC21-l A LOST READING IS ASKED AGAIN, BESIDE THE ROAD: late, failed, unreadable or not standing on the reader\'s words; its worldly word then needs the second witness\'s like any other, and on every other word the turn is the turn it was; a reading the server read and does not apply, and one that said religious, are not asked again',
+          FS.hasRulingCue(DIA21) && againRows.every((row) => row.slice(1).every(Boolean)), againRows.filter((row) => !row.slice(1).every(Boolean)));
+        const loneRows = []; const PLAINDIA21 = '\u0648\u0634 \u0623\u0633\u0648\u064A \u0628\u0627\u0644\u062C\u0648\u0627\u0644 \u0644\u0627 \u0637\u0627\u062D \u0628\u0627\u0644\u0645\u0648\u064A\u0629\u061F'; const mine21 = (turn, kind) => JSON.stringify({ turn, parts: [{ q: PLAINDIA21, kind }] }); const offLone = await drive(user(PLAINDIA21), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS' }); const offGen = await drive(user(PLAINDIA21), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
+        for (const [name, plans, want, reads, outcome] of [['lost, then read as religious', ['', mine21('religious', 'ruling')], 'sources', 2, 'stands'], ['lost, then read as worldly', ['', mine21('worldly', 'worldly')], 'general writer', 2, 'worldly'], ['lost twice', [''], 'before', 2, 'one_word'], ['religious of the turn, worldly of the part', [mine21('religious', 'worldly')], 'sources', 1, 'stands'],
+          ['said religious, not on the reader\'s words', [plan21({}, 'religious')], 'sources', 1, 'stands'], ['said worldly, not on the reader\'s words', [plan21({})], 'before', 1, 'one_word']]) {
+          const d = await drive(user(PLAINDIA21), { plan: inTurn(...plans), sorter: 'WORLDLY', env: {} }); const line = d.logsOf('[turn]'); const route = d.logsOf('[route]').at(-1) || {}; const general = route.runtime === 'GENERAL';
+          loneRows.push([name, !d.crashed, want === 'sources' ? !general && d.text === offLone.text : general && toldGeneral(d) === (want === 'general writer') && (want !== 'before' || d.text === offGen.text), d.counts.reading === reads, line.length === 1 && line[0].outcome === outcome]);
+        }
+        ok('CC21-m ONE WORD DOES NOT OUTVOTE THE OTHER: with no ruling word in the message and a witness that says worldly, a reading whose word for the turn is religious keeps the sources whatever kind it wrote and whether or not its plan held, and a lost reading is asked again and heard before they are left; lost twice, the turn is the turn one word made it before, and the line says so',
+          !FS.hasRulingCue(PLAINDIA21) && loneRows.length === 6 && loneRows.every((row) => row.slice(1).every(Boolean)), loneRows);
         // a religious question two ways: the reading right, and the reading wrong
         const right19 = await drive(user(riba), { plan: ruling19, sorter: 'WORLDLY' }); const wrong19 = await drive(user(riba), { plan: worldly19(riba), sorter: 'RELIGIOUS' }); const offR = await drive(user(riba), { ...off19 });
         const bare = (d) => d.order.filter((k) => !['reading', 'sorter'].includes(k));
@@ -2701,8 +2727,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const g5 = await drive(user(estateQ), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS' });
           const gateChecks = [estateQ !== '' && SC.bw2ScopeExclusion(GATED17) === 'estate_division' && RP.mayHoldGivenText(GATED17) && !RP.mayHoldGivenText(estateQ),
             !g1.crashed && same(g1.order, TASK_ALONE17) && g1.counts.fatwa === 0 && delivered(g1, GATED_WORK17),
-            !g2.crashed && !g3.crashed && g2.counts.reading === 1 && g3.counts.reading === 0, g2.text === g3.text, same(outside(g2), outside(g3)), !g2.writerBodies.some(toldTask),
-            !g4.crashed && g4.counts.reading === 1 && same(g4.order.filter((k) => k !== 'reading'), g5.order) && g4.text === g5.text && !g4.writerBodies.some(toldTask)];
+            !g2.crashed && !g3.crashed && g2.counts.reading === 2 && g3.counts.reading === 0, g2.text === g3.text, same(outside(g2), outside(g3)), !g2.writerBodies.some(toldTask),
+            !g4.crashed && g4.counts.reading === 2 && same(g4.order.filter((k) => k !== 'reading'), g5.order) && g4.text === g5.text && !g4.writerBodies.some(toldTask)];
           ok('CC17-f A WORD INSIDE PASTED MATERIAL DOES NOT DECIDE THE TURN: a message that holds a given text is read although a line of that text is an estate question (the word rule that kept the reading away); a checked task is acted on, and anything else leaves the turn the turn it was -- the answer and every call of the same message with the reading switched off; the same estate question alone, in the reader\'s own short words, is read beside the road (ORDER CC19 U1: the word rule no longer decides alone), and is the turn with the reading switched off when the reading does not call it worldly',
             gateChecks.every(Boolean), [gateChecks, g1.order, g2.order, g3.order, g4.order]);
 
