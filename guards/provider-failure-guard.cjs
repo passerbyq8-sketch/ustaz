@@ -178,7 +178,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')).join('\n');
   function kindOf(b) {
     if (typeof b.system === 'string' && b.system.startsWith(RPMOD.REQUEST_PLAN_SYSTEM)) return 'reading'; // (CC17: the task rule stands after it on every turn)
-    if (b.system === FS.FRONT_SORTER_SYSTEM) return 'sorter';
+    if ([FS.FRONT_SORTER_SYSTEM, FS.WITNESS_SYSTEM].filter(Boolean).includes(b.system)) return 'sorter'; // (CC21 F3: the witness of a doubt has instructions of its own)
     if (b.system === BW.BW2_JUDGE_SYSTEM) return 'judge';
     return b.stream ? 'stream' : b.tools ? 'round' : 'write';
   }
@@ -360,13 +360,15 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       frames: turn.frames.filter((f) => !(f && f.type === 'content_block_delta' && f.delta && String(f.delta.text || '') !== '' && String(f.delta.text || '').replace(UNREACHED_RE, '') === ''))
         .map((f) => (f && f.type === 'ezik_replace' ? { ...f, text: String(f.text || '').replace(UNREACHED_RE, '') }
           : (f && f.type === 'content_block_delta' && f.delta ? { ...f, delta: { ...f.delta, text: String(f.delta.text || '').replace(UNREACHED_RE, '') } } : f))),
-      logs: turn.logs.map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
-    const added = [];
+      // (CC21 F3: the turn's one `[turn]` line is written on every turn that heard a reading or a witness, with the reading switch off too; row T2 holds its words)
+      logs: turn.logs.filter((entry) => entry[1] !== '[turn]').map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
+    const added = []; const turnLines = [];
     for (const pair of HEALTHY) {
       const name = pair.join('/');
       const now = await healthyTurn(pair);
       const then = fixture.turns[name];
       const less = lessItem1(now);
+      turnLines.push([name, ...now.logs.filter((entry) => entry[1] === '[turn]').map((entry) => entry[2])]);
       if (less.text !== now.text) added.push(name);
       const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
       const logDiff = then && diff.includes('logs') ? less.logs.map((entry, i) => [i, entry, then.logs[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b))
@@ -375,6 +377,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     }
     ok('T1 [round 3 item 1] the turns whose not-found line now names the unreached library and lessons are the religious ones of this 404 stub, each once',
       added.length > 0 && added.every((n) => n.endsWith('/RELIGIOUS')), added.join(','));
+    ok('T2 [CC21 F3] the one line these turns add holds six closed fields and nothing of the reader\'s: no reading was heard, what the witness said, and what was decided; a turn that asked neither adds none',
+      turnLines.length === HEALTHY.length && turnLines.filter(([, line]) => line).length === 5 && turnLines.every(([name, line, more]) => more === undefined && (line === undefined ? name === 'M2/RELIGIOUS'
+        : same(line, { kind: 'unsure', outcome: name.endsWith('/WORLDLY') ? 'one_word' : 'stands', said: 'none', parts: 'none', witness: name.endsWith('/WORLDLY') ? 'worldly' : 'religious', witnessMs: 0 }))), turnLines);
     ok('T0 the recorded turns are not empty shells (each has frames, a text and at least one model call)',
       Object.values(fixture.turns).every((t) => t.frames.length > 3 && t.text.length > 0 && t.calls.some((c) => c.startsWith('model '))));
   }
@@ -404,11 +409,24 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       const want = [...(readingAsked ? ['reading'] : []), 'sorter', 'judge', 'round', 'write'].map((call) => call + ':' + status + ':' + type);
       ok('H ' + label + ', ' + config + ': the reader gets the apology and nothing else', turn.crashed === '' && turn.text === LOST_TEXT, turn.text);
       ok('H ' + label + ', ' + config + ': neither the not-found sentence nor the offer to search', !turn.text.includes(NOT_FOUND) && !turn.offer);
-      ok('H ' + label + ', ' + config + ': every call was asked ' + times + ' time(s)' + (times === 1 ? ' (a 400 is never tried again)' : ' (tried once more)'),
-        Object.values(turn.asked).every((n) => n === times) && (turn.asked.reading || 0) === (readingAsked ? times : 0) && turn.asked.judge === times && turn.asked.round === times && turn.asked.write === times, turn.asked);
+      // (CC21 F6: a reading that was LOST is asked again beside the road, and that is a second call with its own second try. A call refused as
+      // sent is not lost: a 400 is asked once, whoever would ask again)
+      const readings = !readingAsked ? 0 : times === 1 ? 1 : 2 * times;
+      ok('H ' + label + ', ' + config + ': every call was asked ' + times + ' time(s)' + (times === 1 ? ' (a 400 is never tried again)' : ' (tried once more)') + (readings > times ? ', and the lost reading is asked for once more' : ''),
+        Object.entries(turn.asked).every(([call, n]) => n === (call === 'reading' ? readings : times)) && (turn.asked.reading || 0) === readings && turn.asked.judge === times && turn.asked.round === times && turn.asked.write === times, turn.asked);
       ok('H ' + label + ', ' + config + ': each failed call is logged as call:status:type', want.every((w) => tokens.includes(w)) && tokens.every((t) => TOKEN.test(t)), tokens);
       ok('H ' + label + ', ' + config + ': the log says the turn was lost, and the answer log carries the one closed flag', lostSaid(turn) && turn.flags.includes(LOST_FLAG), turn.flags);
       ok('H ' + label + ', ' + config + ': neither the key, nor the reader\'s words, nor the provider\'s message is in those lines', !leak(turn, q));
+    }
+  }
+  {
+    // CC21: the witness of a worldly question, refused or failing, beside a road that has its sources. The reading says worldly.
+    const q = byId.B21.q;
+    const worldlyPlan = JSON.stringify({ turn: 'worldly', parts: [{ q, kind: 'worldly' }] });
+    for (const [label, does, times] of [['400', 400, 1], ['a failed connection', 'throw', 4]]) {
+      const turn = await drive(user(q), { plan: worldlyPlan, provider: (kind) => (kind === 'sorter' ? does : 'ok') });
+      ok('H4 [CC21] the witness of a worldly reading, ' + label + ': asked ' + times + ' time(s)' + (times === 1 ? ' (refused as sent, it is not asked again)' : ' (a witness that failed is asked once more, each call with its own second try)') + ', and the turn keeps its sources',
+        turn.crashed === '' && turn.asked.reading === 1 && turn.asked.sorter === times && turn.asked.judge >= 1 && turn.text.length > 8, turn.asked);
     }
   }
   {

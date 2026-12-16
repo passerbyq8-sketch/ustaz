@@ -33,7 +33,7 @@ import { routeLogFields } from '../lib/route-log.js';
 import { createContinuationRelay } from '../lib/continuation.js';
 import { installAnswerStatus } from '../lib/answer-status.js';
 // ORDER A2 item 8 (2026-11-11): a provider failure is told honestly (the apology, the closed flag, the failed calls' status and type)
-import { PROVIDER_CALLS, PROVIDER_LOST_FLAG, isProviderFailureWord, providerFailureToken } from '../lib/provider-call.js';
+import { PROVIDER_CALLS, PROVIDER_LOST_FLAG, isProviderFailureWord, providerFailureToken, providerRefusedAsSent } from '../lib/provider-call.js';
 // ITEM 58 -- the address line from the gender the asker wrote in «ملفّك», behind SYNC_SWITCH.
 import { addresseeFor, addressLineFor } from '../lib/sync/memory.js';
 import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, isRulingFrame } from '../lib/route-classify.js';
@@ -180,7 +180,7 @@ import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/sup
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
 // CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
-import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading } from '../lib/turn-kind.js';
+import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
 import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
@@ -2253,7 +2253,7 @@ export default async function handler(req, res) {
         if (!besideOpen.pending) return false;
         const word = heardWitness(said);
         if (word !== 'timeout' && word !== 'error') return word === says;
-        if (readerGone.aborted) return false;
+        if (readerGone.aborted || providerRefusedAsSent(said.provider)) return false; // (refused as sent: it would be refused again)
       }
       return false;
     };
@@ -2275,9 +2275,10 @@ export default async function handler(req, res) {
     // said or that it was silent, in what time, and what was decided. Closed words and a number; nothing of the reader's.
     let turnNoted = false;
     const noteTurn = (kind, outcome) => {
-      if (turnNoted || (!turnTold.read && turnTold.witness === 'none')) return;
+      if (turnNoted || (!turnTold.read && !besideReading && turnTold.witness === 'none')) return;
       turnNoted = true;
-      turnNote({ kind, outcome, ...readingWords(turnTold.read), witness: turnTold.witness, witnessMs: turnTold.witnessMs });
+      // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
+      turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs });
     };
     const rowOf = (topic) => ({ topicClass: topic, ...access({ topicClass: topic, audienceBand }) });
     // CC21 F6: a lost reading is asked again beside the road, and its worldly word then needs the witness's like any other.
@@ -2292,7 +2293,7 @@ export default async function handler(req, res) {
         const read = await besideReading;
         const kind = kindOfTurn(read);
         turnTold.read = read;
-        if (band === 'adult' && lostReading(read) && !readerGone.aborted && besideOpen && besideOpen.pending) return lostAsked();
+        if (band === 'adult' && mayReadAgain(read) && !readerGone.aborted && besideOpen && besideOpen.pending) return lostAsked();
         if (!read || read.task || readerGone.aborted || !besideOpen || !besideOpen.pending) return null; // (the road has answered: nothing more is asked)
         const lines = understoodLines(read);
         if (band === 'adult') return saysWorldly(read) && await askWitness(body.messages, lines) ? WORLDLY_WORD() : null;
@@ -2308,7 +2309,7 @@ export default async function handler(req, res) {
         return said;
       };
       if (!readingOutcome || !readingPlan.ask) return null;
-      if (!sorterLate && lostReading(readingOutcome)) return lostAsked;
+      if (!sorterLate && mayReadAgain(readingOutcome)) return lostAsked;
       if (!sorterLate && saysWorldly(readingOutcome)) return async () => (await askWitness(witnessShown, understoodLines(readingOutcome)) ? WORLDLY_WORD() : null);
       const halves = turnKind === 'both' && !task ? halvesOfTurn(readingOutcome, planContext(body.messages).latest, placeOfWords) : null;
       // (a doubt with no worldly word of the reading's own in it: the witness, and where it says worldly the reading once more. Two words, or the road)
@@ -2348,15 +2349,15 @@ export default async function handler(req, res) {
     if (sorted) heardWitness(sorted);
     // (CC21 F3: a witness that was waited for and gave no word is asked once more, beside the road that starts now. A silence is not a <<religious>>)
     const mayAskBeside = !besideWord && !!sorterLate && !readerGone.aborted && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
-    const witnessLost = !!sorted && (sorted.sorter === 'timeout' || sorted.sorter === 'error');
+    const witnessLost = !!sorted && (sorted.sorter === 'timeout' || sorted.sorter === 'error') && !providerRefusedAsSent(sorted.provider);
     // (and a witness that said worldly beside a reading with no worldly word of its own: the reading is asked once more, as below the cue)
     if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
-    if (mayAskBeside && witnessLost && lostReading(readingOutcome)) openBeside(lostAsked); // (both were lost)
+    if (mayAskBeside && witnessLost && mayReadAgain(readingOutcome)) openBeside(lostAsked); // (both were lost)
     // (CC21 F6: the reading was lost and the witness said worldly alone. The reading is asked again and HEARD before the sources are left: its religious
     // word keeps them, its worldly word is the second of two; lost a second time, the turn is the turn one word made it before. It is waited
     // for, and no road is walked meanwhile: the sources' own search has been running beside the first reading.)
     const readingSaid = readingOutcome && readingOutcome.said ? readingOutcome.said.turn : '';
-    const oneWord = mayAskBeside && sorted.sorter === 'worldly' && lostReading(readingOutcome) && readingSaid !== 'worldly';
+    const oneWord = mayAskBeside && sorted.sorter === 'worldly' && mayReadAgain(readingOutcome) && readingSaid !== 'worldly';
     const secondRead = oneWord ? await readAgain() : null;
     // (CC21 F3c: and a witness that was waited for and says worldly beside a reading that holds a worldly word of its own: those are the two)
     const heardWord = saysWorldly(secondRead) || (band === 'adult' && !!sorterLate && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'worldly') ? WORLDLY_WORD() : null;
