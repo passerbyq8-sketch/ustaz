@@ -421,11 +421,12 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   }
   {
     // CC21: the witness of a worldly question, refused or failing, beside a road that has its sources. The reading says worldly.
-    const q = byId.B21.q;
-    const worldlyPlan = JSON.stringify({ turn: 'worldly', parts: [{ q, kind: 'worldly' }] });
-    for (const [label, does, times] of [['400', 400, 1], ['a failed connection', 'throw', 4]]) {
+    // Two seats ask it: waited for before any road, and beside a road that a ruling word sent on at once.
+    const cued = EXPECTED.items.find((item) => item.q && !(item.prev || []).length && FS.hasRulingCue(item.q));
+    for (const [seat, q] of [['waited for', byId.B21.q], ['beside the road', cued.q]]) for (const [label, does, times] of [['400', 400, 1], ['a failed connection', 'throw', 4]]) {
+      const worldlyPlan = JSON.stringify({ turn: 'worldly', parts: [{ q, kind: 'worldly' }] });
       const turn = await drive(user(q), { plan: worldlyPlan, provider: (kind) => (kind === 'sorter' ? does : 'ok') });
-      ok('H4 [CC21] the witness of a worldly reading, ' + label + ': asked ' + times + ' time(s)' + (times === 1 ? ' (refused as sent, it is not asked again)' : ' (a witness that failed is asked once more, each call with its own second try)') + ', and the turn keeps its sources',
+      ok('H4 [CC21] the witness of a worldly reading, ' + seat + ', ' + label + ': asked ' + times + ' time(s)' + (times === 1 ? ' (refused as sent, it is not asked again)' : ' (a witness that failed is asked once more, each call with its own second try)') + ', and the turn keeps its sources',
         turn.crashed === '' && turn.asked.reading === 1 && turn.asked.sorter === times && turn.asked.judge >= 1 && turn.text.length > 8, turn.asked);
     }
   }
