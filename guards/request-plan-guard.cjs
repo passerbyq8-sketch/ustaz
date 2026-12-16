@@ -3150,6 +3150,31 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           ok('CC21-h THE WITNESS OF A QUESTION BESIDE A TEXT SEES THE QUESTION ALONE: a letter that opens in God\'s name and closes on a thanks in it, work asked on it and a worldly question or two, with and without a ruling word in the letter: the witness is shown the reader\'s question and what was understood by it, not a line of the letter and not the request for the work; its word then sends the question to the general writer',
             alone21.length === 3 && alone21.every((row) => row.slice(1).every(Boolean)), alone21);
+          // -- CC21 F3c: the reading's word for the turn is heard where its part was thrown away
+          const FAR21 = '\u0645\u0627 \u0637\u0631\u064A\u0642\u0629 \u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u062B\u0645\u0646 \u062C\u0647\u0627\u0632 \u0645\u0646\u0632\u0644\u064A \u0645\u0639\u0637\u0648\u0628 \u0645\u0646 \u0627\u0644\u0645\u062A\u062C\u0631\u061F'; const heard21 = [];
+          for (const [name, ruling, said, parts, word, road] of [
+            ['its wording is not the reader\'s, with a ruling word', true, 'worldly', [{ q: FAR21, kind: 'worldly' }], 'WORLDLY', 'general'], ['no part written, with a ruling word', true, 'worldly', [], 'WORLDLY', 'general'], ['its wording is not the reader\'s, no ruling word', false, 'worldly', [{ q: FAR21, kind: 'worldly' }], 'WORLDLY', 'general'],
+            ['the witness says religious', true, 'worldly', [{ q: FAR21, kind: 'worldly' }], 'RELIGIOUS', 'sources'], ['the witness cannot tell', true, 'worldly', [], 'UNSURE', 'sources'],
+            ['the reading says religious', true, 'religious', [{ q: FAR21, kind: 'worldly' }], 'WORLDLY', 'sources'], ['the reading is unsure', true, 'unsure', [{ q: FAR21, kind: 'worldly' }], 'WORLDLY', 'sources'], ['the reading wrote no word for the turn', true, '', [{ q: FAR21, kind: 'worldly' }], 'WORLDLY', 'sources']]) {
+            const message = (ruling ? TEXT21 + '\n\u0644\u0627 \u064A\u062C\u0648\u0632 \u0623\u0646 \u062A\u062A\u0623\u062E\u0631\u0648\u0627.' : TEXT21) + '\n' + ASK21 + '\u060C \u0648' + QUESTION21; const seen = [];
+            const d = await drive(user(message), { plan: JSON.stringify({ ...JSON.parse(task17({ ops: ['correct'], asked: ASK21, question: QUESTION21 }, { parts })), ...(said ? { turn: said } : {}) }), sorter: word, taskText: fixed21(message.split('\n').slice(0, -1)), witnessSeen: seen });
+            const general = d.writerBodies.some((b) => !toldTask(b) && systemText(b).includes(GW21.GENERAL_WRITER_BRIEF.slice(0, 40)));
+            heard21.push([name, !d.crashed, general === (road === 'general'), road === 'general' || d.counts.fatwa > 0, word !== 'WORLDLY' || road !== 'general' || (seen.length === 1 && String(seen[0].messages[0].content).replace(/^\u0648|\u061F$/gu, '') === QUESTION21.slice(0, -1))]);
+          }
+          ok('CC21-r THE WORD OF A READING WHOSE PART WAS THROWN AWAY IS HEARD: work on a letter and a worldly question beside it, the question written in words that are not the reader\'s or not written at all, with and without a ruling word in the letter: the reading still said the turn is worldly, so the witness is asked, of the reader\'s question alone and with no note of what was understood; two worldly words give the question to the general writer, and on any other word of either one it keeps its sources',
+            heard21.length === 8 && heard21.every((row) => row.slice(1).every(Boolean)), heard21.filter((row) => !row.slice(1).every(Boolean)));
+          // -- CC21 F2c: two questions in one sentence, and the words that lead into the questions
+          const apart21 = []; const TWO21 = ['\u0647\u0644 \u0623\u0642\u062F\u0631 \u0623\u0631\u062C\u0639 \u0627\u0644\u062B\u0644\u0627\u062C\u0629', '\u0634\u0646\u0648 \u0627\u0644\u0623\u0648\u0631\u0627\u0642 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629']; const LEAD21 = '\u0648\u0639\u0646\u062F\u064A \u0633\u0624\u0627\u0644\u064A\u0646: ';
+          for (const [how, message, quotes] of [
+            ['two in one sentence, on a line of their own', ASK21 + ':\n' + TEXT21 + '\n\u0648\u0639\u0644\u0645\u064A\u0646\u064A ' + TWO21[0] + ' \u0648' + TWO21[1] + '\u061F', TWO21],
+            ['led into on the line of the request', ASK21 + '. ' + LEAD21 + QUESTION21 + ' ' + TWO21[1] + '\u061F\n\n' + TEXT21, [QUESTION21, TWO21[1] + '\u061F']], ['the same, in other words', ASK21 + '. ' + LEAD21 + QUESTION21 + ' ' + TWO21[1] + '\u061F\n\n' + TEXT21, [FAR21]]]) {
+            const o = await RP.startReading({ messages: user(message), ask: async () => task17({ ops: ['correct'], asked: ASK21, question: quotes }, { turn: 'worldly', parts: quotes.map((q) => ({ q, kind: 'worldly' })) }) }).promise;
+            const shown = o.task ? RP.workMessages(user(message), o.task, [])[0].content : ''; const asked = o.task ? RP.questionMessages(user(message), o.task)[0].content : '';
+            apart21.push([how, !!o.task && o.task.mixed === true && o.task.unplaced !== true, shown.includes(TEXT21) && shown.includes(ASK21), !shown.includes(QUESTION21) && !shown.includes(TWO21[0]) && !shown.includes(TWO21[1]), (how.startsWith('two') ? asked.includes(TWO21[0]) : asked.includes(QUESTION21)) && asked.includes(TWO21[1])]);
+          }
+          const plainLine21 = L21.map((line) => line.slice(0, -1)).join(' '); const misread21 = await RP.startReading({ messages: user(ASK21 + ':\n' + plainLine21 + ' ' + TWO21[0]), ask: async () => task17({ ops: ['correct'], asked: ASK21, question: [L21[0].slice(0, -1), TWO21[0]] }, { turn: 'worldly', parts: [{ q: TWO21[0], kind: 'worldly' }] }) }).promise;
+          ok('CC21-s TWO QUESTIONS IN ONE SENTENCE ARE BOTH QUESTIONS, and the few words that lead into them are no text: neither reaches the writer of the work, and the letter reaches it whole; a sentence of the letter quoted as a question, where no mark sets the two apart, is still the letter\'s',
+            apart21.length === 3 && apart21.every((row) => row.slice(1).every(Boolean)) && !!misread21.task && RP.workMessages(user(ASK21 + ':\n' + plainLine21 + ' ' + TWO21[0]), misread21.task, [])[0].content.includes(plainLine21), apart21.filter((row) => !row.slice(1).every(Boolean)));
         }
       }
 

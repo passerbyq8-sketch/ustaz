@@ -2358,7 +2358,8 @@ export default async function handler(req, res) {
     const readingSaid = readingOutcome && readingOutcome.said ? readingOutcome.said.turn : '';
     const oneWord = mayAskBeside && sorted.sorter === 'worldly' && lostReading(readingOutcome) && readingSaid !== 'worldly';
     const secondRead = oneWord ? await readAgain() : null;
-    const heardWord = saysWorldly(secondRead) ? WORLDLY_WORD() : null;
+    // (CC21 F3c: and a witness that was waited for and says worldly beside a reading that holds a worldly word of its own: those are the two)
+    const heardWord = saysWorldly(secondRead) || (band === 'adult' && !!sorterLate && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'worldly') ? WORLDLY_WORD() : null;
     if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
       openBeside(async () => (await askWitness(witnessShown, understoodLines(readingOutcome), 'worldly', 1) ? WORLDLY_WORD() : null));
     }
