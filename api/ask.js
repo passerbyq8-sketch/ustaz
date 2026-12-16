@@ -2260,10 +2260,11 @@ export default async function handler(req, res) {
     // The reading asked once more beside the road. Its outcome, or null when the road answered first.
     const readAgain = async (more = {}) => {
       const call = startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
-        thinking: readingThinking, timeoutMs: READING_BESIDE_MS, turn: { ...readingTurn, again: true, ...more } });
-      besideOpen.onSettled(() => call.cancel());
+        thinking: readingThinking, timeoutMs: besideOpen ? READING_BESIDE_MS : 0, turn: { ...readingTurn, again: true, ...more } });
+      const beside = besideOpen; // (none: it is waited for, before any road)
+      if (beside) beside.onSettled(() => call.cancel());
       const read = await call.promise;
-      if (!besideOpen.pending || readerGone.aborted) return null;
+      if ((beside && !beside.pending) || readerGone.aborted) return null;
       turnTold.read = read;
       return read;
     };
@@ -2352,16 +2353,12 @@ export default async function handler(req, res) {
     if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
     if (mayAskBeside && witnessLost && lostReading(readingOutcome)) openBeside(lostAsked); // (both were lost)
     // (CC21 F6: the reading was lost and the witness said worldly alone. The reading is asked again and HEARD before the sources are left: its religious
-    // word keeps them, its worldly word is the second of two; lost a second time, the turn is the turn one word made it before.)
+    // word keeps them, its worldly word is the second of two; lost a second time, the turn is the turn one word made it before. It is waited
+    // for, and no road is walked meanwhile: the sources' own search has been running beside the first reading.)
     const readingSaid = readingOutcome && readingOutcome.said ? readingOutcome.said.turn : '';
     const oneWord = mayAskBeside && sorted.sorter === 'worldly' && lostReading(readingOutcome) && readingSaid !== 'worldly';
-    if (oneWord) {
-      openBeside(async () => {
-        const read = await readAgain();
-        if (saysWorldly(read)) return WORLDLY_WORD();
-        return lostReading(read) ? { to: 'one_word', kind: 'unsure', state: 'worldly' } : null;
-      });
-    }
+    const secondRead = oneWord ? await readAgain() : null;
+    const heardWord = saysWorldly(secondRead) ? WORLDLY_WORD() : null;
     if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
       openBeside(async () => (await askWitness(witnessShown, understoodLines(readingOutcome), 'worldly', 1) ? WORLDLY_WORD() : null));
     }
@@ -2371,14 +2368,14 @@ export default async function handler(req, res) {
       : (sorted ? sortedWord : sorterPlan.sorter);
     // (CC19 U2: the sorter alone does not make a turn worldly against a reading that understood a religious thing in it)
     // (CC21: nor against a reading whose word for the turn is religious, whatever the kind it wrote beside it and whether its plan held)
-    const sorterAgreed = sorterFirst === 'worldly' && (turnKind === 'religious' || turnKind === 'both' || readingSaid === 'religious' || oneWord) ? 'religious' : sorterFirst;
+    const sorterAgreed = sorterFirst === 'worldly' && (turnKind === 'religious' || turnKind === 'both' || readingSaid === 'religious' || (oneWord && !lostReading(secondRead))) ? 'religious' : sorterFirst;
     // ── CC19: ONE PASS OF THE TURN, AND AT MOST ONE MORE ────────────────────────────────────────────────────────────────
     // Everything from here to the handler's end is the road. Without a beside word it is walked once, as before. With one, the road
     // of before starts now, and when the word turns the turn BEFORE ANYTHING OF THE ROAD WAS SHOWN the road is left (its calls
     // are aborted, what it set is put back) and walked again on the decision. A road that has begun to speak stands.
     // (The block is not indented, so that every line of the road is the line it was.)
     const roadContext = { ...finalizerContext, sourceCards: [...finalizerContext.sourceCards], readerCards: [...finalizerContext.readerCards] };
-    let turnWord = besideWord ? besideWord.word : null;
+    let turnWord = heardWord || (besideWord ? besideWord.word : null);
     let roadLeft = false;
     let taskStarted = null; // the work of a turn that also asks is done once, whichever road answers the question
     const leaveRoad = () => {
