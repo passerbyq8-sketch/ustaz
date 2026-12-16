@@ -1280,7 +1280,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null } = {}) {
+    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1 } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1306,7 +1306,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (init && init.signal && init.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
         // every outbound call, as what was asked of whom: the reading's own apart, so that two configurations can be compared without it
         // (`store:` is the limiter's own counter store, keyed by the device of the request: not a source and not a model)
-        calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && isReadingSystem(JSON.parse(init.body).system) ? 'reading:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === FS.WITNESS_SYSTEM ? 'witness:' : 'call:'))) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
+        // (CC21 F5: the two calls asked once more because the sources held nothing are counted apart, under `again`, and are in no other list)
+        const again21 = u.includes('api.anthropic.com') && String(init.body).includes('found no page that answers it');
+        if (!again21) calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && isReadingSystem(JSON.parse(init.body).system) ? 'reading:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === FS.WITNESS_SYSTEM ? 'witness:' : 'call:'))) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
         if (u.startsWith(FC.FATWA_BASE)) {
           const pathname = new URL(u).pathname;
           if (init && init.method === 'GET' && ['/api/v1/health', '/api/v1/scholars'].includes(pathname)) return jsonResponse(u, {}, 503);
@@ -1316,7 +1318,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (u.includes('api.anthropic.com')) {
           const b = JSON.parse(init.body);
           if (isReadingSystem(b.system)) {
-            counts.reading += 1; order.push('reading'); readingModel = b.model; readingBody = b; readingSignal = (init && init.signal) || null;
+            if (again21) counts.again = (counts.again || 0) + 1; else { counts.reading += 1; order.push('reading'); } readingModel = b.model; readingBody = b; readingSignal = (init && init.signal) || null;
             const plan = typeof planOf === 'function' ? planOf() : planOf; // (CC21 F3: a reading asked twice may say two things)
             if (plan === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500);
             if (plan === '@never') {
@@ -1329,6 +1331,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           if (b.system === FS.FRONT_SORTER_SYSTEM || b.system === FS.WITNESS_SYSTEM) { // (CC21 F3: and the form the second witness is asked with)
             if (witnessSeen) witnessSeen.push(b);
+            if (again21) { counts.again = (counts.again || 0) + 1; const word = typeof sorterOf === 'function' ? sorterOf() : sorterOf; return /^@/.test(word) ? jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500) : jsonResponse(u, { content: [{ type: 'text', text: word }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); }
             counts.sorter += 1; order.push('sorter'); if (b.system === FS.WITNESS_SYSTEM) counts.witness = (counts.witness || 0) + 1; // (CC21 F3: its form is its own, its calls are counted apart)
             // (ORDER CC19 U2: where the words say religious and the reading worldly, the reading's note stands under the message: counted apart, and
             // the rest of the request is compared as it was)
@@ -1368,7 +1371,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           // (CC19: a minor's everyday branch is a plain call under the reader's own system: it is answered by the writer's stand-in when a row gives it one)
           if (!b.tools && Array.isArray(b.system) && band !== 'adult' && writerText !== WRITER_TEXT) return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
-          if (!b.tools) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ d: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [String(i + 1), 1])) }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+          if (!b.tools) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ d: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [String(i + 1), judgeKeeps])) }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }
         if (u.includes('api.search.brave.com')) return jsonResponse(u, { web: { results: [] } });
@@ -2087,7 +2090,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           && askSource.includes("const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;")
           && (askSource.match(/startSorter\(/g) || []).length === 3
           // (CC19 U2: the third is the second witness, asked beside the road: one seat, the reader's own messages or the worldly half of them)
-          && askSource.includes("turn: says === 'worldly' ? witnessTurn(lines) : readingTurn });") && askSource.includes("if (word !== 'timeout' && word !== 'error') return word === says;"));
+          && askSource.includes("turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });") && askSource.includes("if (word !== 'timeout' && word !== 'error') return word === says;"));
       }
 
       // I6 the fixed sentence for a follow-up
@@ -2362,6 +2365,31 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         }
         ok('CC21-g A SILENCE IS NOT A WORD: a witness that failed or gave no word is asked once more and once only, beside the road -- where the reader was made to wait for it the first time too; its second word decides as a first one would, and with no word at all the turn is on its sources',
           lostRows.every((row) => row.slice(1).every(Boolean)), lostRows);
+        // -- CC21 F5 (2026-12-16): A PAGE IS CHECKED BEFORE IT IS SHOWN, AND <<nothing found>> IS ASKED ABOUT BEFORE IT IS SAID ------------
+        const TOOLS21 = await esm('lib/free-brain/tools.js'); const ENC21 = await esm('lib/encyclopedia.js'); const recs21 = ((await ENC21.searchStoredCorpus(COFFEE, { limit: 6 })).records || []).filter((r) => r.snippet.trim()).slice(0, 3);
+        const judge21 = async (reply, options = {}) => { const asked = []; const kept = await BW.checkEncyclopediaPages(recs21, { question: COFFEE, ask: async (o) => { asked.push(o); if (reply instanceof Error) throw reply; return reply; }, env: {}, ...options }); return [kept.map((r) => recs21.indexOf(r)), asked]; };
+        const [some21, someAsked] = await judge21('{"d":{"1":0,"2":1,"3":0}}'); const [known21, knownAsked] = await judge21('{"d":{"1":1,"2":1}}', { pages: { [recs21[0].id]: false } }); const [all21, allAsked] = await judge21('', { pages: Object.fromEntries(recs21.map((r, i) => [r.id, i === 2])) });
+        const rowOf21 = (r) => TOOLS21.encyclopediaRow(r); const rows21 = recs21.map(rowOf21);
+        const pageRows = [recs21.length === 3, same(some21, [1]) && someAsked.length === 1 && someAsked[0].system === BW.BW2_JUDGE_SYSTEM && someAsked[0].user.startsWith('Reader question:\n' + COFFEE), same(known21, [1, 2]) && knownAsked.length === 1 && !knownAsked[0].user.includes('[3]'), same(all21, [2]) && allAsked.length === 0,
+          same(BW.judgedPages(rows21, { outcome: 'complete', kept: [rows21[1]] }), Object.fromEntries(recs21.map((r, i) => [r.id, i === 1]))) && BW.judgedPages(rows21, { outcome: 'incomplete', kept: [] }) === null && BW.judgedPages(rows21, { outcome: 'failed', unjudged: true, kept: [] }) === null && BW.judgedPages([{ kind: 'fatwa' }], { outcome: 'complete', kept: [] }) === null,
+          same(await TOOLS21.checkedEncyclopedia(recs21, {}, 'q'), recs21), same(await TOOLS21.checkedEncyclopedia(recs21, { checkPages: async (list) => [list[2], list[0]] }, 'q'), [recs21[0], recs21[2]]), (await TOOLS21.checkedEncyclopedia(recs21, { checkPages: async () => { throw new Error('x'); } }, 'q')).length === 0, (await judge21(new Error('down')))[0].length <= 3];
+        ok('CC21-i AN ENCYCLOPEDIA PAGE IS A CANDIDATE: the check of the before-writing path, the same judge with the same words, is put to the encyclopedia\'s pages on the path that had none; what that judge decided on this turn already is not asked twice; a check that fails gives no page, and where the caller hands no check down the pages are those of before',
+          pageRows.every(Boolean), pageRows);
+        const PUB21 = rows21[0].publisher; const withPages = (d) => d.writerBodies.some((b) => JSON.stringify(b.messages).includes(PUB21)); const toldGeneral = (d) => d.writerBodies.some((b) => sysOf19(b).includes(GW19.GENERAL_WRITER_BRIEF.slice(0, 40)));
+        const says21 = (turn, kind) => JSON.stringify({ turn, parts: [{ q: COFFEE, kind }] }); const inTurn = (...list) => { let n = 0; return () => { n += 1; return list[Math.min(n, list.length) - 1]; }; };
+        const seen21 = [];
+        for (const [name, env] of [['the stores\' path first', { ENCYC_V1: 'on' }], ['the older path', { ENCYC_V1: 'on', BEFORE_WRITING_V2: 'off' }]]) {
+          const kept = await drive(user(COFFEE), { plan: says21('religious', 'ruling'), sorter: 'RELIGIOUS', env, writerText: '' }); const dropped = await drive(user(COFFEE), { plan: says21('religious', 'ruling'), sorter: 'RELIGIOUS', env, writerText: '', judgeKeeps: 0 });
+          seen21.push([name + ': the pages', !kept.crashed && !dropped.crashed, withPages(kept), !withPages(dropped), dropped.writerBodies.length >= 1, !kept.counts.again && !dropped.counts.again]);
+          for (const [what, plans, words, want, again] of [['both say worldly the second time', [says21('worldly', 'worldly')], ['RELIGIOUS', 'WORLDLY'], true, 2], ['the witness stays with religious', [says21('worldly', 'worldly')], ['RELIGIOUS'], false, 2], ['the witness cannot tell', [says21('worldly', 'worldly')], ['RELIGIOUS', 'UNSURE'], false, 2],
+            ['the second reading is religious', [says21('worldly', 'worldly'), says21('religious', 'ruling')], ['RELIGIOUS', 'WORLDLY'], false, 2], ['the second reading is lost', [says21('worldly', 'worldly'), '@500'], ['RELIGIOUS', 'WORLDLY'], false, null], ['the first reading was religious', [says21('religious', 'ruling')], ['WORLDLY'], false, 0]]) {
+            const d = await drive(user(COFFEE), { plan: inTurn(...plans), sorter: inTurn(...words), env, judgeKeeps: 0 }); const lines = d.logsOf('[turn]');
+            seen21.push([name + ': ' + what, !d.crashed, toldGeneral(d) === want, again === null ? d.counts.again >= 2 : (d.counts.again || 0) === again, lines.length === 1 && lines[0].outcome === (want ? 'worldly' : 'stands')]);
+          }
+        }
+        const noteRows = [RP.REQUEST_PLAN_NOTHING_NOTES, FS.WITNESS_NOTHING_NOTE].map((note) => /does not ask about religion, or that the sources do not hold its answer/.test(note));
+        ok('CC21-j NOTHING FOUND IS ASKED ABOUT BEFORE IT IS SAID: through the real handler, with the stores\' path and without it: a page the judge drops is in no writer\'s request, and one it keeps is; where nothing fits and the understanding had called the question worldly, the reading and the witness are asked once more, told that nothing was found and both things that can mean; two worldly words send the question to the general writer, any other answer leaves it on its sources, and a question first understood as religious is not asked about again; the turn still has one line',
+          seen21.every((row) => row.slice(1).every(Boolean)) && noteRows.every(Boolean), [seen21.filter((row) => !row.slice(1).every(Boolean)), noteRows]);
         // a religious question two ways: the reading right, and the reading wrong
         const right19 = await drive(user(riba), { plan: ruling19, sorter: 'WORLDLY' }); const wrong19 = await drive(user(riba), { plan: worldly19(riba), sorter: 'RELIGIOUS' }); const offR = await drive(user(riba), { ...off19 });
         const bare = (d) => d.order.filter((k) => !['reading', 'sorter'].includes(k));

@@ -1839,6 +1839,7 @@ export default async function handler(req, res) {
     return cards;
   };
 
+  let noteAtEnd = null; // CC21 F5: the turn's one [turn] line, where the decision may still be asked about again
   let besideOpen = null; // CC19: the word that is asked beside this turn's road (below); an answer that goes out closes it
   const emitOnce = (text) => {
     if (besideOpen) besideOpen.close();
@@ -2243,9 +2244,9 @@ export default async function handler(req, res) {
     // fails is asked ONCE more: beside the road it has the time the road takes, and its silence is not a word for either side.
     const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0 }; // what the turn's one log line says
     const heardWitness = (said) => { turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; return said.sorter; };
-    const askWitness = async (messages, lines, says = 'worldly', times = 2) => {
+    const askWitness = async (messages, lines, says = 'worldly', times = 2, more = {}) => {
       for (let time = 0; time < times; time += 1) {
-        const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: WITNESS_BESIDE_MS, turn: says === 'worldly' ? witnessTurn(lines) : readingTurn });
+        const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: WITNESS_BESIDE_MS, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
         besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
         if (turnTold.witness === 'none') turnTold.witness = 'pending'; // (asked; if the road speaks first, its word was never heard)
         const said = await witness.promise;
@@ -2257,9 +2258,9 @@ export default async function handler(req, res) {
       return false;
     };
     // The reading asked once more beside the road. Its outcome, or null when the road answered first.
-    const readAgain = async () => {
+    const readAgain = async (more = {}) => {
       const call = startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
-        thinking: readingThinking, turn: { ...readingTurn, again: true } });
+        thinking: readingThinking, turn: { ...readingTurn, again: true, ...more } });
       besideOpen.onSettled(() => call.cancel());
       const read = await call.promise;
       if (!besideOpen.pending || readerGone.aborted) return null;
@@ -2320,6 +2321,20 @@ export default async function handler(req, res) {
       besideWord.onSettled(() => { if (besideCall) besideCall.cancel(); });
     };
     if (besideAsked) openBeside(besideAsked);
+    // CC21 F5: NOTHING IN THE STORES FITS, AND THE UNDERSTANDING HAD CALLED IT WORLDLY. Before the reader is told that nothing was found the two are
+    // asked once more, at the same time, each told that the sources were searched and hold nothing on it -- which can mean
+    // either thing, and they are told that too. The sources are left on two agreeing words, as at the start; on any other the not-found line stands.
+    let askedOnceMore = false;
+    const mayAskOnceMore = () => band === 'adult' && !askedOnceMore && frontSorter.enabled && !taskOnly && !hazardCandidate && !turnRecord.prior && !carriedVerdict
+      && !readerGone.aborted && !(besideWord && (besideWord.pending || besideWord.word)) && saysWorldly(turnTold.read);
+    const askOnceMore = () => {
+      askedOnceMore = true;
+      const lines = understoodLines(turnTold.read);
+      openBeside(async () => {
+        const [read, witness] = await Promise.all([readAgain({ nothing: true }), askWitness(witnessShown, lines, 'worldly', 1, { nothing: true })]);
+        return witness && saysWorldly(read) ? WORLDLY_WORD() : null;
+      });
+    };
     const sorted = sorterRun ? await sorterRun.promise : (sorterLate ? await sorterLate.promise : null);
     if (sorted) heardWitness(sorted);
     // (CC21 F3: a witness that was waited for and gave no word is asked once more, beside the road that starts now. A silence is not a <<religious>>)
@@ -2355,7 +2370,7 @@ export default async function handler(req, res) {
       roadLeft = true;
     };
     turnPass: for (;;) {
-    const onRoad = !turnWord && !!besideWord; // the road of before, walked beside the word
+    let onRoad = !turnWord && !!besideWord; // the road of before, walked beside the word
     const sorterState = turnWord ? turnWord.state : sorterAgreed;
     const halves = turnWord && turnWord.halves ? turnWord.halves : null;
     const currentRuntime = runtimeAfterSorter(lexicalRuntimeOfRequest, sorterState);
@@ -2365,9 +2380,14 @@ export default async function handler(req, res) {
     const worldlyTurn = band === 'adult' && sorterState === 'worldly' && (turnWord ? turnWord.to : turnKind) === 'worldly';
     if ((worldlyTurn || halves) && readingPregather) readingPregather.cancel(); // U3: what the early search finds is dropped
     if (retrieveHeld && currentRuntime !== 'GENERAL' && !taskOnly && !(onRoad && besideWord.pending)) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
+    const noteStands = () => noteTurn(besideWord && turnTold.read ? kindOfTurn(turnTold.read) : turnKind, wordIfNothing ? 'if_nothing' : 'stands');
     if (turnWord) noteTurn(turnWord.kind, turnWord.to);
-    else if (!besideWord) noteTurn(turnKind, worldlyTurn ? 'worldly' : 'stands');
-    else besideWord.onSettled((word) => { if (!word) noteTurn(turnTold.read ? kindOfTurn(turnTold.read) : turnKind, wordIfNothing ? 'if_nothing' : 'stands'); });
+    else if (worldlyTurn) noteTurn(turnKind, 'worldly');
+    else {
+      // (a decision that may still be asked about again is told when the turn ends)
+      const tell = () => { if (mayAskOnceMore()) noteAtEnd = noteStands; else noteStands(); };
+      if (besideWord) besideWord.onSettled((word) => { if (!word) tell(); }); else tell();
+    }
     if ((earlyRetrieve || (turnWord && worldlyTurn)) && currentRuntime === 'GENERAL') {
       res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'general' })}\n\n`);
     }
@@ -3018,6 +3038,7 @@ export default async function handler(req, res) {
       bw2HandOver = bw2Out.handOver || null;
       const searchAgain = () => { try { res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`); } catch { /* a status line never fails a turn */ } };
       if (onRoad) besideWord.onSettled((word) => { if (!word) searchAgain(); }); else searchAgain();
+      if (mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5: asked beside the road that goes on
     }
     if (freeBrain.enabled && !childBenignReserved) {
       // Lazy for the reason the head of this file gives about retrieve(): the loop reaches
@@ -3050,6 +3071,16 @@ export default async function handler(req, res) {
       // an answer that would reach the reader with no source card becomes this path's approved not-found sentence and the offer.
       const holdUnsourced = currentRuntime !== 'GENERAL' && !generalSystem;
       const freeUpstream = bindUpstreamToClient(readerGone);
+      const pageCheck = (call) => async (records, query) => {
+        const { checkEncyclopediaPages } = await import('../lib/before-writing-v2.js');
+        const earlier = body.messages.filter((m) => m && m.role === 'user').length > 1;
+        return checkEncyclopediaPages(records, {
+          question: halves ? halves.religious : (readingForPath ? readingForPath.question : (taskBeside ? questionAlone(body.messages, task).at(-1).content : questionText)),
+          // (a follow-up that no reading completed: the words the writer searched with say what it is about)
+          parts: !readingForPath && !halves && earlier && query ? [{ text: query }] : [],
+          pages: bw2HandOver && bw2HandOver.pages, providerUrl: ANTHROPIC_URL, headers, env: process.env, ...call,
+        });
+      };
       let out;
       try {
         out = await runFreeBrainTurn({
@@ -3097,6 +3128,9 @@ export default async function handler(req, res) {
           // ENCYC_V1 -- the encyclopedia's first-second offer: the switch and an adult band, every
           // depth; the loop adds the religious key. False means "as before": no search, no rows.
           encycPrefetch: encycValue === 'on' && band === 'adult',
+          // CC21 F5 -- and the check its pages pass first: the question the before-writing path's judge asks of every page, put to
+          // the same judge with the same question. What that judge already decided on this turn is not asked again.
+          checkPages: band === 'adult' ? pageCheck({ signal: freeUpstream.signal }) : null,
           // ITEM 37/١ — THE LESSONS RIDE THE LIBRARY'S TWO CONDITIONS AND NOT A THIRD RULE. The
           // owner's order names the depth half («تُعرَضُ في المفصّل وطالبِ العلم، ولا تُعرَضُ في
           // الموجز») and says to read the rest off `search_library`'s own contract in the code,
@@ -3135,6 +3169,7 @@ export default async function handler(req, res) {
       }
       if (freeUpstream.signal.aborted || readerGone.aborted) return;
       const nothingFound = holdUnsourced && !(out && Array.isArray(out.cited) && out.cited.length) && !liveFreeBrainUnits.opened;
+      if (nothingFound && mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5: a road that did not come through the stores' path first
       if (onRoad && besideWord.pending && nothingFound) await besideWord.heard();
       if (onRoad && (besideWord.word || (wordIfNothing && nothingFound))) { leaveRoad(); continue turnPass; }
       if (onRoad) besideWord.close();
@@ -3756,6 +3791,7 @@ export default async function handler(req, res) {
       if (storedUpstream.signal.aborted || readerGone.aborted) return;
       // CC19 U6: a minor whose words are religious and whose class is an everyday one ends here with «nothing stored» before any model was
       // asked; the understanding is heard first. An answer that was found goes out at once, as before.
+      if (storedOut.outcome !== 'ANSWER' && mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5
       if (onRoad && besideWord.pending && storedOut.outcome !== 'ANSWER') await besideWord.heard();
       if (onRoad && (besideWord.word || (wordIfNothing && storedOut.outcome !== 'ANSWER'))) { leaveRoad(); continue turnPass; }
       if (onRoad) besideWord.close();
@@ -6036,6 +6072,8 @@ export default async function handler(req, res) {
     }
     try { res.write(`data: ${JSON.stringify({ type: 'error', error: { message: 'server error' } })}\n\n`); } catch {}
     res.end();
+  } finally {
+    if (noteAtEnd) noteAtEnd();
   }
   }, decideLanguage);
   });
