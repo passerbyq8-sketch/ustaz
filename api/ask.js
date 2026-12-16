@@ -171,7 +171,7 @@ import { createBw2Diagnostic, bw2DiagnosticEnabled } from '../lib/bw2-diagnostic
 // THE FRONT SORTER AND THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01). One fast-model call
 // separates a worldly request that carries a religious-looking word from a religious one BEFORE it is
 // framed; a turn that ends GENERAL is then answered in the general frame. Both modules are pure.
-import { frontSorterDecision, sorterEligibility, startSorter, runtimeAfterSorter, SORTED_RUNTIMES } from '../lib/front-sorter.js';
+import { frontSorterDecision, sorterEligibility, startSorter, runtimeAfterSorter, SORTED_RUNTIMES, WITNESS_BESIDE_MS } from '../lib/front-sorter.js';
 // The hard rule for pornography (order EZIK-IMPERMISSIBLE-ORDER-2026-10-01): a request for the content is answered with a fixed text,
 // for every reader, with no model call; a QUESTION about it (its ruling, its harm, quitting it) goes on to its own path.
 import { impermissibleEarlyDecision, classifyPornographyRequest, classifyYoungPornographyDoubt, PORN_REFUSAL_TEXT } from '../lib/policy/porn-request.js';
@@ -180,7 +180,7 @@ import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/sup
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
 // CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
-import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, besideEligibility, minorWord } from '../lib/turn-kind.js';
+import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords } from '../lib/turn-kind.js';
 import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
@@ -2227,7 +2227,8 @@ export default async function handler(req, res) {
     // the words disagrees the sorter is asked exactly as it was, with nothing added.
     const turnKind = kindOfTurn(readingOutcome);
     const wordsDisagree = turnKind === 'worldly' && lexicalRuntimeOfRequest !== 'GENERAL';
-    const witnessTurn = (lines) => ({ ...readingTurn, understood: lines });
+    // (CC21 F3: an adult's witness is asked with the form that does not lean, and may say it cannot tell: lib/front-sorter.js WITNESS_SYSTEM)
+    const witnessTurn = (lines) => ({ ...readingTurn, understood: lines, ...(band === 'adult' ? { open: true } : {}) });
     const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly
       ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: wordsDisagree ? witnessTurn(understoodLines(readingOutcome)) : readingTurn }) : null;
     // THE SECOND WITNESS ON A TURN THAT DID NOT ASK ONE. A ruling word or a word of the canonical-store rule sent the turn down the
@@ -2235,22 +2236,54 @@ export default async function handler(req, res) {
     // takes apart into two halves (U5): the witness is asked of the worldly half alone, and its religious half is gathered now.
     // For a reader who is not an adult the understanding itself comes beside the road (U6), and lib/turn-kind.js minorWord says
     // what it may change: never to a row of the band's matrix that is more open than the one the turn stood in.
-    const askWitness = async (messages, lines, says = 'worldly') => {
-      const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: says === 'worldly' ? witnessTurn(lines) : readingTurn });
-      besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
-      return (await witness.promise).sorter === says;
+    // CC21 F3: a reading that does not agree with itself is asked about in the same way (doubtOfTurn), and a witness that is silent or
+    // fails is asked ONCE more: beside the road it has the time the road takes, and its silence is not a word for either side.
+    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0 }; // what the turn's one log line says
+    const heardWitness = (said) => { turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; return said.sorter; };
+    const askWitness = async (messages, lines, says = 'worldly', times = 2) => {
+      for (let time = 0; time < times; time += 1) {
+        const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: WITNESS_BESIDE_MS, turn: says === 'worldly' ? witnessTurn(lines) : readingTurn });
+        besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
+        if (turnTold.witness === 'none') turnTold.witness = 'pending'; // (asked; if the road speaks first, its word was never heard)
+        const said = await witness.promise;
+        if (!besideOpen.pending) return false;
+        const word = heardWitness(said);
+        if (word !== 'timeout' && word !== 'error') return word === says;
+        if (readerGone.aborted) return false;
+      }
+      return false;
     };
+    // The reading asked once more beside the road. Its outcome, or null when the road answered first.
+    const readAgain = async () => {
+      const call = startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
+        thinking: readingThinking, turn: { ...readingTurn, again: true } });
+      besideOpen.onSettled(() => call.cancel());
+      const read = await call.promise;
+      if (!besideOpen.pending || readerGone.aborted) return null;
+      turnTold.read = read;
+      return read;
+    };
+    const WORLDLY_WORD = (kind = 'worldly') => ({ to: 'worldly', kind, state: 'worldly' });
     let wordIfNothing = null; // a word that is used only when the road of before ends with nothing found
     const turnNote = (fields) => console.log('[turn]', fields);
+    // CC21 F3: one line a turn, when the decision stands: what the reading said (its word for the turn, the kind of its parts), what the witness
+    // said or that it was silent, in what time, and what was decided. Closed words and a number; nothing of the reader's.
+    let turnNoted = false;
+    const noteTurn = (kind, outcome) => {
+      if (turnNoted || (!turnTold.read && turnTold.witness === 'none')) return;
+      turnNoted = true;
+      turnNote({ kind, outcome, ...readingWords(turnTold.read), witness: turnTold.witness, witnessMs: turnTold.witnessMs });
+    };
     const rowOf = (topic) => ({ topicClass: topic, ...access({ topicClass: topic, audienceBand }) });
     const besideAsked = (() => {
       if (!frontSorter.enabled || taskOnly || hazardCandidate || turnRecord.prior || carriedVerdict) return null;
       if (besideReading) return async () => {
         const read = await besideReading;
         const kind = kindOfTurn(read);
+        turnTold.read = read;
         if (!read || read.task || readerGone.aborted || !besideOpen || !besideOpen.pending) return null; // (the road has answered: nothing more is asked)
         const lines = understoodLines(read);
-        if (band === 'adult') return kind === 'worldly' && await askWitness(body.messages, lines) ? { to: 'worldly', kind, state: 'worldly' } : null;
+        if (band === 'adult') return saysWorldly(read) && await askWitness(body.messages, lines) ? WORLDLY_WORD() : null;
         const word = minorWord({
           band, kind, care: read.said ? read.said.care : '', healthWords: namesHealth(questionText),
           words: { ...rowOf(classifyTopic(questionText, currentPlan, lexicalRuntimeOfRequest === 'GENERAL' ? 'GEN' : 'DEEN')), religious: lexicalRuntimeOfRequest !== 'GENERAL' },
@@ -2263,10 +2296,14 @@ export default async function handler(req, res) {
         return said;
       };
       if (!readingOutcome || !readingPlan.ask) return null;
-      if (turnKind === 'worldly' && !sorterLate) return async () => (await askWitness(taskBeside ? questionMessages(body.messages, task) : body.messages, understoodLines(readingOutcome))
-        ? { to: 'worldly', kind: turnKind, state: 'worldly' } : null);
+      const asked = taskBeside ? questionMessages(body.messages, task) : body.messages;
+      if (!sorterLate && saysWorldly(readingOutcome)) return async () => (await askWitness(asked, understoodLines(readingOutcome)) ? WORLDLY_WORD() : null);
       const halves = turnKind === 'both' && !task ? halvesOfTurn(readingOutcome, planContext(body.messages).latest, placeOfWords) : null;
-      if (!halves) return null;
+      // (a doubt with no worldly word of the reading's own in it: the witness, and where it says worldly the reading once more. Two words, or the road)
+      if (!halves) return sorterLate || doubtOfTurn(readingOutcome) !== 'open' ? null : async () => {
+        if (!await askWitness(asked, understoodLines(readingOutcome))) return null;
+        return saysWorldly(await readAgain()) ? WORLDLY_WORD() : null;
+      };
       return async () => {
         const gather = gatherFor ? gatherFor(halves.religious) : null;
         if (await askWitness(messagesWithLatest(body.messages, halves.worldly), understoodLines(readingOutcome, 'worldly'))) return { to: 'both', kind: turnKind, state: 'religious', halves: { ...halves, understood: understoodLines(readingOutcome, 'worldly') }, gather };
@@ -2274,13 +2311,27 @@ export default async function handler(req, res) {
         return null;
       };
     })();
-    const besideWord = besideAsked ? createBesideWord(Promise.resolve().then(besideAsked)) : null;
-    besideOpen = besideWord;
-    if (besideWord) besideWord.onSettled(() => { if (besideCall) besideCall.cancel(); });
+    let besideWord = null;
+    const openBeside = (asking) => {
+      besideWord = createBesideWord(Promise.resolve().then(asking));
+      besideOpen = besideWord;
+      besideWord.onSettled(() => { if (besideCall) besideCall.cancel(); });
+    };
+    if (besideAsked) openBeside(besideAsked);
     const sorted = sorterRun ? await sorterRun.promise : (sorterLate ? await sorterLate.promise : null);
+    if (sorted) heardWitness(sorted);
+    // (CC21 F3: a witness that was waited for and gave no word is asked once more, beside the road that starts now. A silence is not a <<religious>>)
+    const mayAskBeside = !besideWord && !!sorterLate && !readerGone.aborted && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
+    const witnessLost = !!sorted && (sorted.sorter === 'timeout' || sorted.sorter === 'error');
+    // (and a witness that said worldly beside a reading with no worldly word of its own: the reading is asked once more, as below the cue)
+    if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
+    if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
+      openBeside(async () => (await askWitness(taskBeside ? questionMessages(body.messages, task) : body.messages, understoodLines(readingOutcome), 'worldly', 1) ? WORLDLY_WORD() : null));
+    }
+    const sortedWord = sorted && sorted.sorter === 'unsure' ? 'religious' : (sorted ? sorted.sorter : ''); // (it cannot tell: the sources)
     const sorterFirst = readingPlanned
-      ? (sorterPlan.ask ? (worldlyClaim === 'contested' && sorted ? sorted.sorter : 'religious') : sorterPlan.sorter)
-      : (sorted ? sorted.sorter : sorterPlan.sorter);
+      ? (sorterPlan.ask ? (worldlyClaim === 'contested' && sorted ? sortedWord : 'religious') : sorterPlan.sorter)
+      : (sorted ? sortedWord : sorterPlan.sorter);
     // (CC19 U2: the sorter alone does not make a turn worldly against a reading that understood a religious thing in it)
     const sorterAgreed = sorterFirst === 'worldly' && (turnKind === 'religious' || turnKind === 'both') ? 'religious' : sorterFirst;
     // ── CC19: ONE PASS OF THE TURN, AND AT MOST ONE MORE ────────────────────────────────────────────────────────────────
@@ -2312,7 +2363,9 @@ export default async function handler(req, res) {
     const worldlyTurn = band === 'adult' && sorterState === 'worldly' && (turnWord ? turnWord.to : turnKind) === 'worldly';
     if ((worldlyTurn || halves) && readingPregather) readingPregather.cancel(); // U3: what the early search finds is dropped
     if (retrieveHeld && currentRuntime !== 'GENERAL' && !taskOnly && !(onRoad && besideWord.pending)) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
-    if (turnKind !== 'unsure' || turnWord) turnNote({ kind: turnWord ? turnWord.kind : turnKind, outcome: turnWord ? turnWord.to : (worldlyTurn ? 'worldly' : 'stands') });
+    if (turnWord) noteTurn(turnWord.kind, turnWord.to);
+    else if (!besideWord) noteTurn(turnKind, worldlyTurn ? 'worldly' : 'stands');
+    else besideWord.onSettled((word) => { if (!word) noteTurn(turnTold.read ? kindOfTurn(turnTold.read) : turnKind, wordIfNothing ? 'if_nothing' : 'stands'); });
     if ((earlyRetrieve || (turnWord && worldlyTurn)) && currentRuntime === 'GENERAL') {
       res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'general' })}\n\n`);
     }

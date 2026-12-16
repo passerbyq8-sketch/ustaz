@@ -77,6 +77,10 @@ const DENIED_SOURCES = [
 // Every field name a delivery path may print. Opaque identifiers, counts, flags, and fixed
 // vocabularies only. A name arriving here without a reason is the failure this list exists for.
 const ALLOWED_FIELDS = [
+  // CC21 F3 -- [turn], the turn's one decision line. `said` and `parts` are the reading's own closed words for the turn (TURN_KINDS,
+  // PLAN_KINDS, 'mixed', 'none'); `witness` is the second witness's closed word or that it was silent or failed; `witnessMs` is a
+  // number. None of the four can hold a word of the reader's.
+  'said', 'parts', 'witness', 'witnessMs',
   // Numeric counts, milliseconds, billed tokens, and a closed numeric fallback code.
   'rerank_used', 'rerank_ms', 'rerank_units', 'rerank_fallback_code', 'rerank_timeouts', 'rerank_errors',
   // ع-٤٩ — 'books' is a COUNT: `bookCards.length` on [free-brain/cited-delivery], the number of
