@@ -2242,8 +2242,13 @@ export default async function handler(req, res) {
     // what it may change: never to a row of the band's matrix that is more open than the one the turn stood in.
     // CC21 F3: a reading that does not agree with itself is asked about in the same way (doubtOfTurn), and a witness that is silent or
     // fails is asked ONCE more: beside the road it has the time the road takes, and its silence is not a word for either side.
-    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0 }; // what the turn's one log line says
-    const heardWitness = (said) => { turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; return said.sorter; };
+    // CC22 W2: A REPLY THAT CAME IS NOT ASKED FOR AGAIN. One that held none of the words is the model's reply to this very request, and at
+    // temperature 0 it would come again: this code spent two calls a turn on it, and a third where nothing was found. The witness is asked
+    // once more only after a call that failed or ran out of its time and was not refused as sent; after a reply that could not be read
+    // nothing on this turn asks it again.
+    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false }; // what the turn's one log line says
+    const heardWitness = (said) => { turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; if (said.sorter === 'error' && said.shape) turnTold.unread = true; return said.sorter; };
+    const witnessLostCall = (said) => said.sorter === 'timeout' || (said.sorter === 'error' && !said.shape && !providerRefusedAsSent(said.provider));
     const askWitness = async (messages, lines, says = 'worldly', times = band === 'adult' ? 2 : 1, more = {}) => { // (a reader who is not an adult: one asking, in the time it had, as before)
       for (let time = 0; time < times; time += 1) {
         const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: band === 'adult' ? WITNESS_BESIDE_MS : undefined, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
@@ -2253,7 +2258,7 @@ export default async function handler(req, res) {
         if (!besideOpen.pending) return false;
         const word = heardWitness(said);
         if (word !== 'timeout' && word !== 'error') return word === says;
-        if (readerGone.aborted || providerRefusedAsSent(said.provider)) return false; // (refused as sent: it would be refused again)
+        if (readerGone.aborted || !witnessLostCall(said)) return false; // (refused as sent, or a reply with no word: it would be the same again)
       }
       return false;
     };
@@ -2336,7 +2341,7 @@ export default async function handler(req, res) {
     // either thing, and they are told that too. The sources are left on two agreeing words, as at the start; on any other the not-found line stands.
     let askedOnceMore = false;
     const mayAskOnceMore = () => band === 'adult' && !askedOnceMore && frontSorter.enabled && !taskOnly && !hazardCandidate && !turnRecord.prior && !carriedVerdict
-      && !readerGone.aborted && !(besideWord && (besideWord.pending || besideWord.word)) && saysWorldly(turnTold.read);
+      && !readerGone.aborted && !(besideWord && (besideWord.pending || besideWord.word)) && !turnTold.unread && saysWorldly(turnTold.read);
     const askOnceMore = () => {
       askedOnceMore = true;
       const lines = understoodLines(turnTold.read);
@@ -2349,7 +2354,7 @@ export default async function handler(req, res) {
     if (sorted) heardWitness(sorted);
     // (CC21 F3: a witness that was waited for and gave no word is asked once more, beside the road that starts now. A silence is not a <<religious>>)
     const mayAskBeside = !besideWord && !!sorterLate && !readerGone.aborted && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
-    const witnessLost = !!sorted && (sorted.sorter === 'timeout' || sorted.sorter === 'error') && !providerRefusedAsSent(sorted.provider);
+    const witnessLost = !!sorted && witnessLostCall(sorted);
     // (and a witness that said worldly beside a reading with no worldly word of its own: the reading is asked once more, as below the cue)
     if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
     if (mayAskBeside && witnessLost && mayReadAgain(readingOutcome)) openBeside(lostAsked); // (both were lost)
