@@ -365,7 +365,7 @@ ORDER WORLDS 2026-12-09 (side/worlds-20261209, order EZIK-ORDER-WORLDS-2026-12-0
 
 ORDER ZAD 2026-12-10 adds the offline `zad` appointment regression to the 294 inherited gates. The expected pre-self-check count increases by one. The measured clean-head results are recorded in the session report.
 
-ORDER CREDIT-KEY 2026-12-17 (side/credit-key-20261217, order ORDER-CREDIT-KEY-2026-12-17): one gate joined -- `creditkey` (guards/credit-key-guard.cjs: the credit key serves first, the call it refuses goes out again under the main key, the credit key rests, nothing is sent twice once text is on the reader's page, no key and no provider message in any output, no key read and no send outside lib/provider-key.js; no network) -- 295 -> 296. CURRENT_RECON moves by one with it.
+ORDER CREDIT-KEY 2026-12-17 (side/credit-key-20261217, order ORDER-CREDIT-KEY-2026-12-17): one gate joined -- `creditkey` (guards/credit-key-guard.cjs: the credit key serves first, the call it refuses goes out again under the main key, the credit key rests, the retry above never sees the refusal, a call whose reply has begun is never sent again, no key and no provider message in any output, no key read and no send outside lib/provider-key.js; no network) -- 295 -> 296. CURRENT_RECON moves by one with it.
 
 Expected signature for the current integrated roster. INTEG7 includes the independent usage gate. CURRENT_RECON records measured 375/0/0 pre-self-check counts from the clean-tree Order T1B focused audit. The audit adds its own pass after this record matches. This expected signature is not a full-run success claim.
 
