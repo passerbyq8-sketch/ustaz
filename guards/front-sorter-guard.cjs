@@ -104,10 +104,25 @@ async function main() {
   ok('C5 the switch: on unless off/false/0', ['off', 'false', '0', ' OFF '].every((v) => FS.frontSorterDecision({ FRONT_SORTER_V1: v }).enabled === false)
     && ['', 'on', 'true', '1', 'junk'].every((v) => FS.frontSorterDecision({ FRONT_SORTER_V1: v }).enabled === true) && FS.frontSorterDecision({}).enabled === true);
   // the answer is read
-  const rd = FS.readSorterAnswer;
+  const rd = (raw, options) => FS.readSorterReply(raw, options).sorter;
   ok('C6 WORLDLY in any case with punctuation is worldly', ['WORLDLY', 'worldly', 'Worldly.', ' WORLDLY\n', '"WORLDLY"', 'WORLDLY!'].every((v) => rd(v) === 'worldly'));
   ok('C7 RELIGIOUS is religious', ['RELIGIOUS', 'religious.', 'Religious\n'].every((v) => rd(v) === 'religious'));
-  ok('C8 anything else is not worldly (error)', ['', 'maybe', 'WORLDLY RELIGIOUS', 'This is worldly', 'NOT WORLDLY', null, undefined, 5].every((v) => rd(v) === 'error'));
+  ok('C8 anything else is not worldly (error)', ['', 'maybe', 'This is worldly', 'NOT WORLDLY', null, undefined, 5].every((v) => rd(v) === 'error'));
+  // CC22 W1 (2026-12-17): the leading word decides, whatever follows it, and a word that stands later decides nothing
+  {
+    const open = { open: true }; const rs = FS.readSorterReply; const shapes = [];
+    const want = (raw, sorter, shape, options) => { const got = rs(raw, options); if (got.sorter !== sorter || got.shape !== shape || rd(raw, options) !== sorter) shapes.push([raw, options || null, got]); };
+    for (const word of ['WORLDLY', 'RELIGIOUS', 'UNSURE']) for (const options of [open, undefined]) {
+      const known = word !== 'UNSURE' || options === open; const is = known ? word.toLowerCase() : 'error';
+      for (const alone of [word, word.toLowerCase() + '.', ' ' + word + '\n', '"' + word + '"', '**' + word + '**', '\n\n- ' + word + ' !']) want(alone, is, known ? 'word' : 'no_word', options);
+      for (const more of [word + '\n\nThe user asks', word + ' - because it is', word + ': a question about', '**' + word + '** The note', word + ', not RELIGIOUS', word + ' or WORLDLY', word + '/RELIGIOUS']) want(more, is, known ? 'word_more' : 'no_word', options);
+      for (const later of ['The answer is ' + word, 'Classification: ' + word, 'This is not ' + word.toLowerCase(), 'Not ' + word, 'non-' + word.toLowerCase(), word + 'ness', word.slice(0, -1), 'I would say\n' + word]) want(later, 'error', 'no_word', options);
+    }
+    for (const nothing of ['', '   ', '\n', null, undefined, 5, {}]) want(nothing, 'error', 'empty', open);
+    for (const marks of ['...', '**', '7']) want(marks, 'error', 'no_word', open);
+    ok('CC22-a A REPLY IS READ BY ITS LEADING WORD: the word alone, in any case and between any marks, and the word with any text after it are that word, in both forms; a word of the three that stands later, is denied, is cut short or is part of another word decides nothing for either side; UNSURE is a word only where it was offered; and the shape of every reply is one of four closed words',
+      shapes.length === 0 && FS.REPLY_SHAPES.join() === 'word,word_more,no_word,empty', shapes.slice(0, 6));
+  }
   // the input
   const sIn = FS.sorterInput;
   ok('C9 a single message: its first 2000 characters', sIn(msgs('abc')) === 'abc' && sIn(msgs('x'.repeat(2500))).length === 2000);
@@ -699,8 +714,8 @@ async function main() {
     const m4 = await mutate('verdict', "return sorter === 'worldly' ? 'GENERAL' : lexicalRuntime;", "return sorter === 'religious' ? 'GENERAL' : lexicalRuntime;");
     ok('M4 KILLED: an inverted verdict makes RELIGIOUS general', m4.runtimeAfterSorter('STORED_FIQH', 'religious') === 'GENERAL' && FS.runtimeAfterSorter('STORED_FIQH', 'religious') === 'STORED_FIQH');
     // M5: a doubt reads as worldly
-    const m5 = await mutate('doubt', "  return 'error';\n}\n\n// The non-streaming", "  return 'worldly';\n}\n\n// The non-streaming");
-    ok('M5 KILLED: an unreadable answer read as worldly', m5.readSorterAnswer('maybe') === 'worldly' && FS.readSorterAnswer('maybe') === 'error');
+    const m5 = await mutate('doubt', "return { sorter: 'error', shape: 'no_word' };", "return { sorter: 'worldly', shape: 'no_word' };");
+    ok('M5 KILLED: an unreadable answer read as worldly', m5.readSorterReply('maybe').sorter === 'worldly' && rd('maybe') === 'error');
     // M6: the switch is off by default
     const m6 = await mutate('switch', "return { enabled: !(raw === 'off' || raw === 'false' || raw === '0') };", "return { enabled: raw === 'on' };");
     ok('M6 KILLED: a switch that is off unless named on', m6.frontSorterDecision({}).enabled === false && FS.frontSorterDecision({}).enabled === true);
