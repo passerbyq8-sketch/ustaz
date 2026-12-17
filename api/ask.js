@@ -2246,17 +2246,27 @@ export default async function handler(req, res) {
     // temperature 0 it would come again: this code spent two calls a turn on it, and a third where nothing was found. The witness is asked
     // once more only after a call that failed or ran out of its time and was not refused as sent; after a reply that could not be read
     // nothing on this turn asks it again.
-    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false }; // what the turn's one log line says
-    const heardWitness = (said) => { turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; if (said.sorter === 'error' && said.shape) turnTold.unread = true; return said.sorter; };
+    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [] }; // what the turn's one log line says
+    // CC22 W3: EACH ASKING LEAVES ONE CLOSED WORD IN THAT LINE. LIVE7's line said 'error' for a reply that could not be read, for a refusal and for
+    // a lost connection alike. Now it is the shape of the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one:
+    // the provider's status and type as the [provider] line writes them, 'timeout', 'failed' (no status and no type), or 'cancelled' (the
+    // road or the reader did not wait for it). NEVER THE REPLY ITSELF: it can quote the reader.
+    const askingOf = () => { const asking = { end: 'cancelled' }; turnTold.askings.push(asking); return asking; };
+    const heardWitness = (said, asking) => {
+      asking.end = said.shape || (said.sorter === 'timeout' ? 'timeout' : (said.provider ? providerFailureToken('sorter', said.provider) : 'failed'));
+      turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; if (said.sorter === 'error' && said.shape) turnTold.unread = true;
+      return said.sorter;
+    };
     const witnessLostCall = (said) => said.sorter === 'timeout' || (said.sorter === 'error' && !said.shape && !providerRefusedAsSent(said.provider));
     const askWitness = async (messages, lines, says = 'worldly', times = band === 'adult' ? 2 : 1, more = {}) => { // (a reader who is not an adult: one asking, in the time it had, as before)
       for (let time = 0; time < times; time += 1) {
         const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: band === 'adult' ? WITNESS_BESIDE_MS : undefined, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
         besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
         if (turnTold.witness === 'none') turnTold.witness = 'pending'; // (asked; if the road speaks first, its word was never heard)
+        const asking = askingOf();
         const said = await witness.promise;
         if (!besideOpen.pending) return false;
-        const word = heardWitness(said);
+        const word = heardWitness(said, asking);
         if (word !== 'timeout' && word !== 'error') return word === says;
         if (readerGone.aborted || !witnessLostCall(said)) return false; // (refused as sent, or a reply with no word: it would be the same again)
       }
@@ -2283,7 +2293,8 @@ export default async function handler(req, res) {
       if (turnNoted || (!turnTold.read && !besideReading && turnTold.witness === 'none')) return;
       turnNoted = true;
       // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
-      turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs });
+      turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs,
+        asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none' });
     };
     const rowOf = (topic) => ({ topicClass: topic, ...access({ topicClass: topic, audienceBand }) });
     // CC21 F6: a lost reading is asked again beside the road, and its worldly word then needs the witness's like any other.
@@ -2351,7 +2362,7 @@ export default async function handler(req, res) {
       });
     };
     const sorted = sorterRun ? await sorterRun.promise : (sorterLate ? await sorterLate.promise : null);
-    if (sorted) heardWitness(sorted);
+    if (sorted) heardWitness(sorted, askingOf());
     // (CC21 F3: a witness that was waited for and gave no word is asked once more, beside the road that starts now. A silence is not a <<religious>>)
     const mayAskBeside = !besideWord && !!sorterLate && !readerGone.aborted && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
     const witnessLost = !!sorted && witnessLostCall(sorted);

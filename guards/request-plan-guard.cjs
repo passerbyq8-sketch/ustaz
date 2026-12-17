@@ -1339,6 +1339,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             sorterAsked.push(sha(init.body)); // WHAT the sorter was shown, by hash: two turns that ask it the same thing have the same list
             const sorter = typeof sorterOf === 'function' ? sorterOf() : sorterOf;
             if (sorter === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500);
+            if (sorter === '@odd') return { ...jsonResponse(u, {}), json: async () => { throw 'x'; } }; // (an error that carries neither a status nor a type)
             if (sorter === '@400') return jsonResponse(u, { type: 'error', error: { type: 'invalid_request_error', message: 'stand-in' } }, 400);
             if (sorter === '@never') {
               await new Promise((resolve) => { const t = setTimeout(resolve, 4000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); });
@@ -2400,6 +2401,21 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           shown22.length === turns22.length * 13 + 4 && shown22.every((row) => row.slice(1).every(Boolean)), shown22.filter((row) => !row.slice(1).every(Boolean)));
         const young22 = []; for (const band of ['young', 'teen']) for (const word of ['WORLDLY', 'RELIGIOUS']) { const plan = JSON.stringify({ turn: 'worldly', care: 'none', parts: [{ q: COFFEE, kind: 'worldly' }] }); const options = { plan, band, age: band === 'young' ? 10 : 16, env: {} };
           const clean = await drive(user(COFFEE), { ...options, sorter: word }); const more = await drive(user(COFFEE), { ...options, sorter: word + '\n\nThe user asks' }); young22.push([band + '/' + word, !clean.crashed && !more.crashed, clean.text === more.text && clean.text.length > 0, same(clean.order, more.order), clean.counts.sorter === more.counts.sorter]); }
+        // CC22 W3: the turn's one line says what came back from each asking
+        const told22 = []; const SECRET22 = 'zamzam-quote-22'; PC22.__setProviderRetryPauseForTest(0);
+        const closed22 = /^(?:none|(?:word|word_more|no_word|empty|timeout|failed|cancelled|sorter:\d{1,3}:[a-z0-9_]*)(?:\+(?:word|word_more|no_word|empty|timeout|failed|cancelled|sorter:\d{1,3}:[a-z0-9_]*))*)$/u;
+        for (const [name, q, words, witness, asked, replies] of [
+          ['the word alone', COFFEE, ['WORLDLY'], 'worldly', 1, 'word'], ['the word and more', COFFEE, ['WORLDLY\n\n' + SECRET22], 'worldly', 1, 'word_more'], ['no word', COFFEE, [SECRET22 + ' is WORLDLY'], 'error', 1, 'no_word'], ['an empty reply', COFFEE, [''], 'error', 1, 'empty'],
+          ['refused as sent', COFFEE, ['@400'], 'error', 1, 'sorter:400:invalid_request_error'], ['failed twice', COFFEE, ['@500'], 'error', 2, 'sorter:500:api_error+sorter:500:api_error'], ['failed, then the word', COFFEE, ['@500', '@500', 'RELIGIOUS'], 'religious', 2, 'sorter:500:api_error+word'], ['an error with no name', COFFEE, ['@odd', 'WORLDLY'], 'worldly', 2, 'failed+word'],
+          ['the road spoke first', COFFEE, ['@never'], 'pending', 1, 'cancelled'], ['waited for: the word and more', RUG22, ['RELIGIOUS: ' + SECRET22], 'religious', 1, 'word_more'], ['waited for: no word', RUG22, [SECRET22], 'error', 1, 'no_word'], ['waited for: refused as sent', RUG22, ['@400'], 'error', 1, 'sorter:400:invalid_request_error'],
+          ['waited for: out of its time, then the road spoke first', RUG22, ['@never'], 'timeout', 2, 'timeout+cancelled']]) {
+          let n = 0; const d = await drive(user(q), { plan: worldly19(q), sorter: () => { n += 1; return words[Math.min(n, words.length) - 1]; } }); const lines = d.logsOf('[turn]'); const line = lines[0] || {};
+          told22.push([name, !d.crashed && lines.length === 1, line.witness === witness && line.asked === asked && line.replies === replies, closed22.test(line.replies), !JSON.stringify(d.logs).includes(SECRET22), [line.witness, line.asked, line.replies]]);
+        }
+        { const d = await drive(user(COFFEE), { plan: plan22(COFFEE, 'religious', 'ruling') }); const line = d.logOf('[turn]') || {}; told22.push(['nobody was asked', !d.crashed, line.witness === 'none' && line.asked === 0 && line.replies === 'none', closed22.test(line.replies), true]); }
+        PC22.__setProviderRetryPauseForTest(null);
+        ok('CC22-e THE TURN\'S ONE LINE SAYS WHAT CAME BACK FROM EACH ASKING OF THE WITNESS, in closed words: the word alone, the word and more, no word, empty; or the provider\'s status and type as the [provider] line writes them, a time-out, a failure with no name, a call the road did not wait for; and how many askings there were. No line of the turn holds a word of the reply: it can quote the reader',
+          told22.length === 14 && told22.every((row) => row.slice(1, 5).every(Boolean)), told22.filter((row) => !row.slice(1, 5).every(Boolean)));
         ok('CC22-d ...and the same reader reads the witness of a child\'s and a teen\'s turn: the word and more gives the turn the word alone gives', young22.every((row) => row.slice(1).every(Boolean)), young22);
         // -- CC21 F5 (2026-12-16): A PAGE IS CHECKED BEFORE IT IS SHOWN, AND <<nothing found>> IS ASKED ABOUT BEFORE IT IS SAID ------------
         const TOOLS21 = await esm('lib/free-brain/tools.js'); const ENC21 = await esm('lib/encyclopedia.js'); const recs21 = ((await ENC21.searchStoredCorpus(COFFEE, { limit: 6 })).records || []).filter((r) => r.snippet.trim()).slice(0, 3);

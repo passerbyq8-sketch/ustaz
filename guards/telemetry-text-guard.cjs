@@ -81,6 +81,10 @@ const ALLOWED_FIELDS = [
   // PLAN_KINDS, 'mixed', 'none'); `witness` is the second witness's closed word or that it was silent or failed; `witnessMs` is a
   // number. None of the four can hold a word of the reader's.
   'said', 'parts', 'witness', 'witnessMs',
+  // CC22 W3 -- the same line. `asked` is a COUNT, how many times the witness was asked. `replies` is one closed word for each: the shape of
+  // the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one (the provider's status and closed type, 'timeout',
+  // 'failed', 'cancelled'). The reply itself can quote the reader and is never printed: guards/request-plan-guard.cjs CC22-e drives it.
+  'asked', 'replies',
   // Numeric counts, milliseconds, billed tokens, and a closed numeric fallback code.
   'rerank_used', 'rerank_ms', 'rerank_units', 'rerank_fallback_code', 'rerank_timeouts', 'rerank_errors',
   // ع-٤٩ — 'books' is a COUNT: `bookCards.length` on [free-brain/cited-delivery], the number of

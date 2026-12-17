@@ -377,9 +377,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     }
     ok('T1 [round 3 item 1] the turns whose not-found line now names the unreached library and lessons are the religious ones of this 404 stub, each once',
       added.length > 0 && added.every((n) => n.endsWith('/RELIGIOUS')), added.join(','));
-    ok('T2 [CC21 F3] the one line these turns add holds six closed fields and nothing of the reader\'s: no reading was heard, what the witness said, and what was decided; a turn that asked neither adds none',
+    ok('T2 [CC21 F3] the one line these turns add holds eight closed fields and nothing of the reader\'s: no reading was heard, what the witness said, how many times it was asked and what came back (CC22 W3), and what was decided; a turn that asked neither adds none',
       turnLines.length === HEALTHY.length && turnLines.filter(([, line]) => line).length === 5 && turnLines.every(([name, line, more]) => more === undefined && (line === undefined ? name === 'M2/RELIGIOUS'
-        : same(line, { kind: 'unsure', outcome: name.endsWith('/WORLDLY') ? 'one_word' : 'stands', said: 'none', parts: 'none', witness: name.endsWith('/WORLDLY') ? 'worldly' : 'religious', witnessMs: 0 }))), turnLines);
+        : same(line, { kind: 'unsure', outcome: name.endsWith('/WORLDLY') ? 'one_word' : 'stands', said: 'none', parts: 'none', witness: name.endsWith('/WORLDLY') ? 'worldly' : 'religious', witnessMs: 0, asked: 1, replies: 'word' }))), turnLines);
     ok('T0 the recorded turns are not empty shells (each has frames, a text and at least one model call)',
       Object.values(fixture.turns).every((t) => t.frames.length > 3 && t.text.length > 0 && t.calls.some((c) => c.startsWith('model '))));
   }
