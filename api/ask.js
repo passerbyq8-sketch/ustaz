@@ -30,11 +30,11 @@ import { withAnswerLog, heldFromTelemetry, hitsFromSpend } from '../lib/answer-l
 import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.js';
 import { visibleSourceCount } from '../lib/reader-sources.js';
 import { routeLogFields } from '../lib/route-log.js';
+import { anthropicFetch, providerKey } from '../lib/provider-key.js';
 import { createContinuationRelay } from '../lib/continuation.js';
 import { installAnswerStatus } from '../lib/answer-status.js';
 // ORDER A2 item 8 (2026-11-11): a provider failure is told honestly (the apology, the closed flag, the failed calls' status and type)
 import { PROVIDER_CALLS, PROVIDER_LOST_FLAG, isProviderFailureWord, providerFailureToken } from '../lib/provider-call.js';
-import { anthropicFetch, providerKey } from '../lib/provider-key.js';
 // ITEM 58 -- the address line from the gender the asker wrote in «ملفّك», behind SYNC_SWITCH.
 import { addresseeFor, addressLineFor } from '../lib/sync/memory.js';
 import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, isRulingFrame } from '../lib/route-classify.js';
