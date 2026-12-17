@@ -2,11 +2,12 @@
 //
 // lib/provider-key.js is the one place that reads an Anthropic key and sends a call to Anthropic. What is proved here, with no network
 // and no real key:
-//   U  the module alone: unset it is a pass-through; a healthy credit key serves; a credit key that is spent (402, the word
-//      `billing_error`, the 400 that says so), refused (401, 403) or limited (429) moves the SAME call to the main key at once and is
-//      parked (30 minutes; a limit, 1); another 400, 404, 413, 500, 529 and a failed connection do not move it; a reply that has
-//      begun is never asked for twice; neither a key nor the provider's message comes out
-//   P  under lib/provider-call.js, the layer above: it never sees a refusal of the credit key, and its one retry is what it was
+//   U  the module alone: unset it is a pass-through; a healthy credit key serves; ANY 4xx of the credit key moves the same call to the
+//      main key at once, whatever its words, and the key then rests (spent or refused 30 minutes; a limit 1; a 404 not at all; any
+//      other 4xx 5 minutes, if the main key served that call); 500, 529 and a failed connection are handed on as they came; the main
+//      key's reply is fetch's own object, unread; a reply that has begun is never asked for twice; the module prints and keeps nothing
+//   P  under lib/provider-call.js, the layer above: it never sees a 4xx of the credit key, its one retry is what it was, and a call
+//      both keys refuse reads to the byte as it reads with the variable unset
 //   C  each module that sends a call by itself (the translator, the ledger, the reranker, the two plain providers, tashkeel)
 //   H  the real api/ask.js: the reader's text and frames are the same whichever key served, and the answer log says which did
 //   S  the sweep of api/ and lib/: no key read and no send to Anthropic outside the module
@@ -37,14 +38,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // -- the stand-ins. Not keys: words that can be looked for in every output.
 const MAIN = ['guard', 'main', 'stand-in'].join('-');
 const CREDIT = ['guard', 'credit', 'stand-in'].join('-');
-const SAID = ['PROVIDER', 'MESSAGE', 'MUST', 'NOT', 'TRAVEL'].join('-');
+const SAID = ['PROVIDER', 'SAID', 'SO'].join('-');            // in the messages of the main key's refusals
+const SAID_CREDIT = ['CREDIT', 'REFUSED', 'SO'].join('-');    // in the messages of the credit key's refusals
 const ENV_MAIN = 'ANTHROPIC_API_KEY';
 const ENV_CREDIT = ENV_MAIN + '_CREDIT';
 const URL_ = 'https://api.anthropic.com/v1/messages';
 // the provider's own sentences, as its documentation gives them, and what this guard adds to find them again
-const EXHAUSTED = 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. ' + SAID;
-const LIMIT_SET = 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC. ' + SAID;
-const LIMIT_SPACE = 'You have reached your specified workspace API usage limits. ' + SAID;
+const EXHAUSTED = 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. ' + SAID_CREDIT;
+const LIMIT_SET = 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC. ' + SAID_CREDIT;
+const LIMIT_SPACE = 'You have reached your specified workspace API usage limits. ' + SAID_CREDIT;
+// a spent credit in words the module does not know
+const UNKNOWN_WORDS = 'The balance of this account is too low to make API requests. ' + SAID_CREDIT;
 const MINUTE = 60 * 1000;
 const TYPES = { 400: 'invalid_request_error', 401: 'authentication_error', 402: 'billing_error', 403: 'permission_error', 404: 'not_found_error', 413: 'request_too_large', 429: 'rate_limit_error', 500: 'api_error', 529: 'overloaded_error' };
 const errorBody = (status, message, type) => JSON.stringify({ type: 'error', error: { type: type || TYPES[status] || 'api_error', message: message || SAID }, request_id: 'req_' + SAID });
@@ -52,13 +56,19 @@ const reply = (status, message, type) => {
   const body = status === 200 ? '{"content":[{"type":"text","text":"fine"}],"stop_reason":"end_turn","usage":{"output_tokens":1}}' : errorBody(status, message, type);
   return { ok: status === 200, status, headers: { get: () => null }, text: async () => body, json: async () => JSON.parse(body) };
 };
-// [what, status, message, how long the credit key rests, the error word where it is not the status's own]
-const REFUSALS = [['the 400 of a spent credit', 400, EXHAUSTED, 30 * MINUTE], ['a 402', 402, '', 30 * MINUTE], ['the word billing_error under a 400', 400, '', 30 * MINUTE, 'billing_error'],
+// [what, status, message, how long the credit key rests once the main key has served the call, the error word where it is not the status's own]
+const REFUSALS = [['the 400 of a spent credit', 400, EXHAUSTED, 30 * MINUTE], ['a 402', 402, SAID_CREDIT, 30 * MINUTE], ['the word billing_error under a 400', 400, SAID_CREDIT, 30 * MINUTE, 'billing_error'],
+  ['the word billing_error under a 409', 409, SAID_CREDIT, 30 * MINUTE, 'billing_error'],
   ['the 400 of a spend limit the organisation set', 400, LIMIT_SET, 30 * MINUTE], ['the 400 of a workspace\'s spend limit', 400, LIMIT_SPACE, 30 * MINUTE],
-  ['a 401', 401, '', 30 * MINUTE], ['a 403', 403, '', 30 * MINUTE], ['a 429', 429, '', MINUTE]];
+  ['a 401', 401, SAID_CREDIT, 30 * MINUTE], ['a 403', 403, SAID_CREDIT, 30 * MINUTE], ['a 429', 429, SAID_CREDIT, MINUTE],
+  ['a spent credit in words that are on no list', 400, UNKNOWN_WORDS, 5 * MINUTE], ['another 400', 400, 'messages: text content blocks must be non-empty ' + SAID_CREDIT, 5 * MINUTE],
+  ['a 413', 413, SAID_CREDIT, 5 * MINUTE], ['a 422', 422, SAID_CREDIT, 5 * MINUTE], ['a 404', 404, SAID_CREDIT, 0]];
+/** Does the credit key rest after this refusal whatever the main key then says? (the others rest only once it has served the call) */
+const ownFault = (park) => park === 30 * MINUTE || park === MINUTE;
 
 const realNow = Date.now;
 const realFetch = globalThis.fetch;
+const realWarn = console.warn;
 let clock = realNow();
 const keyOf = (init) => { const k = init && init.headers && init.headers['x-api-key']; return k === CREDIT ? 'credit' : k === MAIN ? 'main' : 'other'; };
 const savedEnv = { [ENV_MAIN]: process.env[ENV_MAIN], [ENV_CREDIT]: process.env[ENV_CREDIT] };
@@ -90,6 +100,8 @@ async function unitRows(K) {
   const fresh = () => { clock += 3 * 60 * MINUTE; Date.now = () => clock; };  // past any parking
   const keysOf = (sent) => sent.map((s) => s.key).join(' ');
   const textOf = async (r) => (r ? String(await r.text()) + JSON.stringify(r.ok ? '' : await r.json()) : '');
+  // the refused body is read beside the second send and nothing waits for it: let that reading end before the clock moves or the next call starts
+  const settled = () => new Promise((r) => { setImmediate(r); });
   const timers = { n: 0 };
   const realTimeout = globalThis.setTimeout;
 
@@ -139,8 +151,15 @@ async function unitRows(K) {
     globalThis.setTimeout = (...a) => { timers.n += 1; return realTimeout(...a); };
     const got = await K.withServedKeyLog((w) => words.push(w), () => K.anthropicFetch(URL_, initOf()));
     globalThis.setTimeout = realTimeout;
+    await settled();
     row('U5 ' + label + ': the same call goes out again at once under the main key and its answer comes back (no timer, the same body); the word is main',
       keysOf(sent) === 'credit main' && sent[0].init.body === sent[1].init.body && got.ok === true && timers.n === 0 && same(words, ['main']), [keysOf(sent), words, timers.n]);
+    if (!park) {
+      const at = provider(() => 200);
+      await K.anthropicFetch(URL_, initOf());
+      row('U6 ' + label + ': the credit key does not rest (the main key served the call): the next call tries it', keysOf(at) === 'credit', keysOf(at));
+      continue;
+    }
     clock += park - 1;
     const rest = provider(() => 200);
     await K.anthropicFetch(URL_, initOf());
@@ -158,6 +177,7 @@ async function unitRows(K) {
     const held = new Promise((r) => { release = r; });
     const slow = K.anthropicFetch(URL_, initOf(), { fetchImpl: async (url, init) => { if (keyOf(init) === 'credit') { await held; return reply(429); } return reply(200); } });
     await K.anthropicFetch(URL_, initOf());
+    await settled();
     release();
     await slow;
     clock += 2 * MINUTE;
@@ -166,26 +186,46 @@ async function unitRows(K) {
     row('U8 a rate limit that arrives late does not shorten the rest an exhausted credit began', keysOf(sent) === 'main', keysOf(sent));
   }
 
-  for (const status of [401, 402, 403, 429]) {
+  for (const status of [401, 402, 403, 404, 429]) {
     fresh();
     let read = 0; let gone = 0;
     const dead = () => { read += 1; return new Promise(() => {}); };  // a body that never arrives
     globalThis.fetch = async (url, init) => (keyOf(init) === 'credit' ? { ok: false, status, headers: {}, text: dead, json: dead, body: { cancel: async () => { gone += 1; throw new Error('x'); } } } : reply(200));
     const got = await K.anthropicFetch(URL_, initOf());
-    row('U8b a ' + status + ' moves the call by its status: not a byte of the refused reply is read, and it is let go', got.ok === true && read === 0 && gone === 1, [read, gone]);
+    row('U8b a ' + status + ' is decided by its status: not a byte of the refused reply is read, and it is let go', got.ok === true && read === 0 && gone === 1, [read, gone]);
+  }
+  {
+    // the move waits for nothing: a 400 whose body never arrives, then one whose body is a gateway's page
+    fresh();
+    const bodies = [() => new Promise(() => {}), async () => '<html>credit balance is too low</html>', async () => { throw new TypeError('terminated'); }, () => { throw new TypeError('used'); }];
+    const seen = [];
+    for (const body of bodies) {
+      fresh();
+      globalThis.fetch = async (url, init) => (keyOf(init) === 'credit' ? { ok: false, status: 400, headers: {}, text: body } : reply(200));
+      const got = await K.anthropicFetch(URL_, initOf());
+      await settled();
+      clock += 5 * MINUTE - 1;
+      const rest = provider(() => 200);
+      await K.anthropicFetch(URL_, initOf());
+      clock += 1;
+      const again = provider(() => 200);
+      await K.anthropicFetch(URL_, initOf());
+      seen.push([got.ok, keysOf(rest), keysOf(again)]);
+    }
+    row('U8c a 400 whose body never arrives, is no JSON, breaks off or cannot be read: the call moves all the same and waits for nothing; 5 minutes of rest', seen.every((x) => same(x, [true, 'main', 'credit'])), seen);
   }
 
-  // -- what does not move a call
-  for (const [label, step] of [['another 400', [400, 'messages: text content blocks must be non-empty ' + SAID]], ['a 400 whose body is not JSON', 'page'], ['the spent-credit sentence under another word than invalid_request_error', [400, EXHAUSTED, 'api_error']], ['a 404', 404], ['a 413', 413], ['a 500', 500], ['a 529', 529]]) {
+  // -- what is handed on as it came
+  for (const status of [500, 503, 529]) {
     fresh();
-    const status = step === 'page' ? 400 : Array.isArray(step) ? step[0] : step;
-    const sent = step === 'page' ? [] : provider(() => step);
-    if (step === 'page') globalThis.fetch = async (url, init) => { sent.push({ key: keyOf(init) }); return { ok: false, status: 400, headers: {}, text: async () => '<html>credit balance is too low</html>', json: async () => { throw new SyntaxError('x'); } }; };
+    let read = 0;
+    const own = { ok: false, status, headers: {}, text: async () => { read += 1; return ''; }, json: async () => { read += 1; return {}; } };
+    const sent = [];
+    globalThis.fetch = async (url, init) => { sent.push({ key: keyOf(init) }); return own; };
     const got = await K.anthropicFetch(URL_, initOf());
     const next = provider(() => 200);
     await K.anthropicFetch(URL_, initOf());
-    row('U9 ' + label + ' under the credit key: one send, it comes back with its status and its closed word, the credit key is not parked',
-      keysOf(sent) === 'credit' && got.ok === false && got.status === status && (step === 'page' ? (await got.json()).error.type === '' : (await got.json()).error.type === (Array.isArray(step) && step[2] ? step[2] : TYPES[status])) && keysOf(next) === 'credit', [keysOf(sent), keysOf(next)]);
+    row('U9 a ' + status + ' under the credit key: one send, the provider\'s own response object handed on unread, no rest', keysOf(sent) === 'credit' && got === own && read === 0 && keysOf(next) === 'credit', [keysOf(sent), read, keysOf(next)]);
   }
   {
     fresh();
@@ -214,12 +254,35 @@ async function unitRows(K) {
     row('U11 text of the call reached the reader and its stream was then lost: the call is not sent again (one send), the loss is the caller\'s as it was, the credit key is not parked',
       keysOf(sent) === 'credit' && page === 'the first sentence' && lost === 'terminated' && keysOf(next) === 'credit', [keysOf(sent), lost]);
   }
-  for (const [label, status, message, , type] of REFUSALS) {
-    fresh();
-    const sent = provider((key) => (key === 'credit' ? [status, message, type] : 529));
-    const got = await K.anthropicFetch(URL_, initOf());
-    row('U12 ' + label + ', and the main key answers 529: the caller is told the main key\'s 529 and nothing of the credit key\'s refusal; two sends, no third',
-      keysOf(sent) === 'credit main' && got.ok === false && got.status === 529 && (await got.json()).error.type === 'overloaded_error', [keysOf(sent), got.status]);
+  for (const [label, status, message, park, type] of REFUSALS) {
+    for (const main of [400, 529]) {
+      fresh();
+      let read = 0;
+      const own = { ok: false, status: main, headers: {}, text: async () => { read += 1; return ''; }, json: async () => { read += 1; return {}; } };
+      const sent = [];
+      globalThis.fetch = async (url, init) => { const key = keyOf(init); sent.push({ key }); return key === 'credit' ? reply(status, message, type) : own; };
+      const got = await K.anthropicFetch(URL_, initOf());
+      await settled();
+      const next = provider(() => 200);
+      await K.anthropicFetch(URL_, initOf());
+      row('U12 ' + label + ', and the main key answers ' + main + ': the caller gets the main key\'s own response object, unread; two sends, no third; ' + (ownFault(park) ? 'the credit key rests' : 'no rest, for the main key did not serve the call either'),
+        keysOf(sent) === 'credit main' && got === own && read === 0 && keysOf(next) === (ownFault(park) ? 'main' : 'credit'), [keysOf(sent), got.status, read, keysOf(next)]);
+    }
+  }
+  {
+    // the platform's own Response: the refusal of the main key, to the byte
+    const bytes = Uint8Array.from([0x7b, 0x22, 0x65, 0x22, 0x3a, 0xff, 0x00, 0x0a, 0x7d, 0x20]);
+    const refusal = () => new Response(bytes, { status: 400, statusText: 'Bad Request', headers: { 'content-type': 'application/json', 'request-id': 'req_1', 'x-should-retry': 'false' } });
+    const taken = async (credit) => {
+      fresh(); setKeys(MAIN, credit);
+      const sent = [];
+      globalThis.fetch = async (url, init) => { const key = keyOf(init); sent.push({ key }); return key === 'credit' ? new Response(errorBody(400, SAID_CREDIT), { status: 400 }) : refusal(); };
+      const got = await K.anthropicFetch(URL_, initOf());
+      return { keys: keysOf(sent), reply: JSON.stringify([got.ok, got.status, got.statusText, [...got.headers], got.bodyUsed, [...new Uint8Array(await got.arrayBuffer())]]) };
+    };
+    const unset = await taken(undefined);
+    const now = await taken(CREDIT);
+    row('U12b a 400 from both keys: the main key\'s reply arrives as it does with the variable unset -- status, headers and body, byte for byte, unread', unset.keys === 'main' && now.keys === 'credit main' && now.reply === unset.reply && now.reply.includes('255'), [now.reply, unset.reply]);
   }
   {
     // the reader left while the credit key was being refused: fetch itself ends a call whose signal is aborted
@@ -232,23 +295,26 @@ async function unitRows(K) {
     row('U13 a call whose reader left while it was being refused ends as an abandoned call ends today (AbortError), with no second send', keysOf(sent) === 'credit' && !!thrown && thrown.name === 'AbortError', [keysOf(sent), thrown && thrown.name]);
   }
 
-  // -- nothing of the provider's message, nothing of a key
+  // -- the module prints nothing and hands on nothing of the credit key's refusal
   {
-    const out = [];
-    const keep = { log: console.log, warn: console.warn, error: console.error, info: console.info };
-    for (const level of Object.keys(keep)) console[level] = (...a) => out.push(a.map(String).join(' '));
+    const printed = [];
+    const back = [];
+    const keep = { log: console.log, warn: console.warn, error: console.error, info: console.info, debug: console.debug };
+    for (const level of Object.keys(keep)) console[level] = (...a) => printed.push(a.map(String).join(' '));
+    const words = [];
     try {
-      for (const step of [[400, EXHAUSTED], [400, SAID], [400, LIMIT_SET], [402, SAID], [400, SAID, 'billing_error'], [401, SAID], [403, SAID], [429, SAID], [500, SAID], [529, SAID]]) {
-        fresh();
-        provider(() => step);
-        const got = await K.anthropicFetch(URL_, initOf());
-        out.push(await textOf(got));
-        out.push(JSON.stringify(got));
+      for (const [, status, message, , type] of REFUSALS) {
+        for (const main of [200, 400, 529]) {
+          fresh();
+          provider((key) => (key === 'credit' ? [status, message, type] : (main === 200 ? 200 : [main, SAID])));
+          const got = await K.withServedKeyLog((w) => words.push(w), () => K.anthropicFetch(URL_, initOf()));
+          back.push(await textOf(got));
+        }
       }
     } finally { Object.assign(console, keep); }
-    const all = out.join('\n');
-    row('U14 both keys refused, every way: what comes back has the closed word and neither the message, nor a key, nor the request id; nothing is printed',
-      all.includes('invalid_request_error') && !all.includes(SAID) && !all.includes(MAIN) && !all.includes(CREDIT) && !/credit balance|usage limits/i.test(all) && out.length === 20, all.slice(0, 200));
+    const all = back.join('\n');
+    row('U14 the credit key refused, every way, the main key answering or refusing: the module prints nothing; what comes back holds nothing of the credit key\'s refusal and no key; the words it notes are main alone',
+      printed.length === 0 && back.length === 3 * REFUSALS.length && !all.includes(SAID_CREDIT) && !all.includes(MAIN) && !all.includes(CREDIT) && all.includes(SAID) && words.every((w) => w === 'main') && words.length === REFUSALS.length, [printed.length, words.length]);
   }
   {
     fresh();
@@ -318,7 +384,7 @@ function sweep(files) {
 
   console.log('\n=== U. THE MODULE ALONE (' + MODULE + ') ===');
   for (const [name, cond, detail] of await unitRows(K)) ok(name, cond, detail);
-  ok('U19 the two rests are 30 minutes and 1 minute', K.CREDIT_PARK_REFUSED_MS === 30 * MINUTE && K.CREDIT_PARK_LIMITED_MS === MINUTE);
+  ok('U19 the three rests are 30 minutes, 1 minute and 5 minutes', K.CREDIT_PARK_REFUSED_MS === 30 * MINUTE && K.CREDIT_PARK_LIMITED_MS === MINUTE && K.CREDIT_PARK_UNEXPLAINED_MS === 5 * MINUTE);
 
   // -------------------------------------------------------------------------------------------------------------- P
   console.log('\n=== P. UNDER lib/provider-call.js: ITS OWN RETRY IS WHAT IT WAS ===');
@@ -331,6 +397,10 @@ function sweep(files) {
     const sent = provider(() => status);
     const got = await PC.providerFetch(URL_, initOf());
     ok('P1 a ' + status + ' under the credit key is tried once more, under the same key, and comes back as ' + status + ' with its closed word', keysOf(sent) === 'credit credit' && got.status === status && got.providerType === TYPES[status], keysOf(sent));
+    fresh();
+    const once = provider((key, nth) => (nth === 1 ? status : 200));
+    const then = await PC.providerFetch(URL_, initOf());
+    ok('P1b a ' + status + ' under the credit key, once: the one retry runs and is answered', keysOf(once) === 'credit credit' && then.ok === true, keysOf(once));
   }
   {
     fresh();
@@ -338,12 +408,23 @@ function sweep(files) {
     let thrown = null;
     try { await PC.providerFetch(URL_, initOf()); } catch (e) { thrown = e; }
     ok('P2 a connection that fails is tried once more, then rejects marked `connection`', keysOf(sent) === 'credit credit' && same(PC.providerFailureOf(thrown), { status: 0, type: 'connection' }), keysOf(sent));
-    fresh();
-    const other = provider(() => [400, SAID]);
-    const got = await PC.providerFetch(URL_, initOf());
-    ok('P3 another 400 is asked once, under the credit key', keysOf(other) === 'credit' && got.status === 400 && got.providerType === 'invalid_request_error', keysOf(other));
   }
-  for (const [label, status, message, , type] of REFUSALS) {
+  for (const main of [400, 401, 403, 404, 413, 429, 529]) {
+    // what the layer above hands its caller when the main key refuses, with the variable unset and with it set
+    const taken = async (credit, step) => {
+      fresh(); setKeys(MAIN, credit);
+      const sent = provider((key) => (key === 'credit' ? step : [main, SAID]));
+      const got = await PC.providerFetch(URL_, initOf());
+      return { sent: sent.filter((c) => c.key === 'main').length, all: sent.length, told: JSON.stringify([got.ok, got.status, got.providerType, await got.text()]) };
+    };
+    const unset = await taken(undefined);
+    const same4 = await taken(CREDIT, [400, SAID_CREDIT]);
+    const spent = await taken(CREDIT, [400, EXHAUSTED]);
+    ok('P3 the main key refuses with ' + main + ', after another 400 or a spent credit under the credit key: the layer above hands on what it hands on with the variable unset, the provider\'s message in it, and asks the main key as many times (' + unset.sent + ')',
+      same4.told === unset.told && spent.told === unset.told && same4.sent === unset.sent && spent.sent === unset.sent && unset.told.includes(SAID) && unset.sent === ([429, 529].includes(main) ? 2 : 1) && (main !== 400 || same4.all === 2), [unset, same4, spent]);
+  }
+  setKeys(MAIN, CREDIT);
+  for (const [label, status, message, park, type] of REFUSALS) {
     for (const [how, options] of [['a caller that allows a second try', {}], ['a caller that allows none', { retry: false }], ['a caller with text already on the reader\'s page', { retry: () => false }]]) {
       fresh();
       const sent = provider((key) => (key === 'credit' ? [status, message, type] : 200));
@@ -353,8 +434,10 @@ function sweep(files) {
     fresh();
     let asked = 0;
     const spent = provider((key, nth) => (key === 'credit' ? [status, message, type] : (nth === 2 ? 529 : 200)));
+    // (a credit key that does not rest is asked again before the retry's send; the main key is asked twice either way)
+    const want = ownFault(park) ? 'credit main main' : 'credit main credit main';
     const after = await PC.providerFetch(URL_, initOf(), { retry: () => { asked += 1; return true; } });
-    ok('P5 ' + label + ', then a 529 from the main key: the one retry was not spent by the move -- it runs on the main key as it does today, and is answered', keysOf(spent) === 'credit main main' && after.ok === true && asked === 1, [keysOf(spent), asked]);
+    ok('P5 ' + label + ', then a 529 from the main key: the one retry was not spent by the move -- it runs on the main key as it does today, and is answered', keysOf(spent) === want && after.ok === true && asked === 1, [keysOf(spent), asked]);
   }
   {
     fresh();
@@ -406,16 +489,18 @@ function sweep(files) {
       a && b && c && keysOf(unset) === 'main' && keysOf(healthy) === 'credit' && keysOf(moved) === 'credit main' && moved[0].init.body === moved[1].init.body && unset[0].init.body === healthy[0].init.body, [a, b, c, keysOf(unset), keysOf(healthy), keysOf(moved)]);
   }
   {
-    fresh();
-    const said = [];
-    const keep = { error: console.error, warn: console.warn, log: console.log };
-    for (const level of Object.keys(keep)) console[level] = (...a) => said.push(a.map(String).join(' '));
-    let body = null;
-    try { provider((key) => (key === 'credit' ? [400, EXHAUSTED] : [400, SAID])); body = await tashkeel(); } finally { Object.assign(console, keep); }
-    const all = said.join('\n') + JSON.stringify(body);
-    const own = said.filter((l) => l.startsWith('[tashkeel]'));
-    ok('C2 tashkeel, both keys refused: the original text goes back, the log keeps the status and the closed word, and neither the provider\'s message nor a key',
-      body && body.text === 'fine' && own.length === 1 && all.includes('upstream 400') && all.includes('invalid_request_error') && !all.includes(SAID) && !all.includes(MAIN) && !all.includes(CREDIT) && !/credit balance/i.test(all), own);
+    const lost = async (credit) => {
+      fresh(); setKeys(MAIN, credit);
+      const said = [];
+      const keep = { error: console.error, warn: console.warn, log: console.log };
+      for (const level of Object.keys(keep)) console[level] = (...a) => said.push(a.map(String).join(' '));
+      let body = null;
+      try { provider((key) => (key === 'credit' ? [400, EXHAUSTED] : [400, SAID])); body = await tashkeel(); } finally { Object.assign(console, keep); }
+      return { body: JSON.stringify(body), own: said.filter((l) => l.startsWith('[tashkeel]')), all: said.join('\n') + JSON.stringify(body) };
+    };
+    const unset = await lost(undefined);
+    const now = await lost(CREDIT);
+    ok('C2 tashkeel, both keys refused: the original text goes back and its one log line is the line of the unset variable, word for word; no key in either', now.body === unset.body && now.own.length === 1 && same(now.own, unset.own) && now.body.includes('"text":"fine"') && !now.all.includes(MAIN) && !now.all.includes(CREDIT), [now.own, unset.own]);
   }
 
   // -------------------------------------------------------------------------------------------------------------- H
@@ -501,7 +586,9 @@ function sweep(files) {
     const out = JSON.stringify([res.writes, res.jsonBody || null, logs, record]);
     return { crashed, calls, asked, text, kinds, logs, record, flags: record.flags || [], out, keyFlags: (record.flags || []).filter((f) => f.startsWith('key:')).sort() };
   }
-  const clean = (turn) => ![MAIN, CREDIT, SAID].some((w) => turn.out.includes(w)) && !/credit balance|usage limits/i.test(turn.out);
+  const clean = (turn) => ![MAIN, CREDIT].some((w) => turn.out.includes(w));  // no key, in any output
+  /** The lines that tell of a refused call, word for word: each site's own error line, and the turn's [provider] line. */
+  const told = (turn) => turn.logs.filter((l) => / upstream |^\[provider\]/.test(l)).sort();
   const lineHeads = (turn) => turn.logs.map((l) => l.split(' ')[0]).sort();
   const off = { REQUEST_PLAN_V1: 'off' };
   const keysIn = (turn) => [...new Set(turn.calls.map((c) => c.key))].sort().join(' ');
@@ -515,22 +602,28 @@ function sweep(files) {
     const healthy = await drive(q, { env, sorter });
     ok('H2 ' + label + ', the credit healthy: every call under the credit key, the reader gets the same text and frames, the log says key:credit',
       healthy.crashed === '' && keysIn(healthy) === 'credit' && healthy.text === unset.text && same(healthy.kinds, unset.kinds) && healthy.calls.length === unset.calls.length && same(healthy.keyFlags, ['key:credit']) && same(lineHeads(healthy), lineHeads(unset)), [keysIn(healthy), healthy.keyFlags, healthy.text === unset.text]);
-    for (const [what, status, message, , type] of REFUSALS) {
+    for (const [what, status, message, park, type] of REFUSALS) {
       fresh();
       const moved = await drive(q, { env, sorter, does: (kind, key) => (key === 'credit' ? [status, message, type] : 'ok') });
       const refused = moved.calls.filter((c) => c.key === 'credit');
-      ok('H3 ' + label + ', ' + what + ': the refused call goes out again under the main key, the rest go straight there, the reader gets the same text and frames, the log says key:main, the console prints the same lines, and nothing of the message, a key or a failure word is anywhere',
+      ok('H3 ' + label + ', ' + what + ': the refused call goes out again under the main key, the rest go straight there, the reader gets the same text and frames, the log says key:main, the console prints the same lines, no failure word is written, and no key is anywhere',
         moved.crashed === '' && refused.length >= 1 && refused.every((r) => moved.calls.some((c) => c.key === 'main' && c.body === r.body)) && moved.calls.filter((c) => c.key === 'main').length === unset.calls.length
         && moved.text === unset.text && same(moved.kinds, unset.kinds) && same(moved.keyFlags, ['key:main']) && same(lineHeads(moved), lineHeads(unset)) && same(moved.flags.filter((f) => !f.startsWith('key:')).sort(), [...unset.flags].sort()) && clean(moved), [refused.length, moved.keyFlags, moved.text === unset.text, clean(moved)]);
       const parked = await drive(q, { env, sorter });
-      ok('H4 ' + label + ', ' + what + ', the next turn: the credit key is resting, no call is made under it', keysIn(parked) === 'main' && same(parked.keyFlags, ['key:main']) && parked.text === unset.text, [keysIn(parked), parked.keyFlags]);
+      const rests = park ? 'main' : 'credit';
+      ok('H4 ' + label + ', ' + what + ', the next turn: ' + (park ? 'the credit key is resting, no call is made under it' : 'the credit key is not resting, it serves'), keysIn(parked) === rests && same(parked.keyFlags, ['key:' + rests]) && parked.text === unset.text, [keysIn(parked), parked.keyFlags]);
     }
     fresh();
     const unsetLost = await drive(q, { credit: null, env, sorter, does: () => [400, SAID] });
     fresh();
-    const lost = await drive(q, { env, sorter, does: (kind, key) => (key === 'credit' ? [400, EXHAUSTED] : [400, SAID]) });
-    ok('H5 ' + label + ', both keys refused: the reader gets what he gets today when the main key is refused, and no line, frame or record holds the message or a key',
-      lost.crashed === '' && lost.text === unsetLost.text && same(lost.kinds, unsetLost.kinds) && same(lineHeads(lost), lineHeads(unsetLost)) && lost.keyFlags.length === 0 && clean(lost), [lost.text === unsetLost.text, lost.keyFlags, clean(lost)]);
+    for (const [what, message] of [['the credit spent', EXHAUSTED], ['another 400 under the credit key', SAID_CREDIT]]) {
+      fresh();
+      const lost = await drive(q, { env, sorter, does: (kind, key) => (key === 'credit' ? [400, message] : [400, SAID]) });
+      ok('H5 ' + label + ', ' + what + ', the main key refusing too: the reader gets what he gets with the variable unset, every line that tells of a refused call is the same word for word, the flags are the same, the main key is asked as often, and no key is anywhere',
+        lost.crashed === '' && lost.text === unsetLost.text && same(lost.kinds, unsetLost.kinds) && told(unsetLost).length > 0 && same(told(lost), told(unsetLost)) && same(lineHeads(lost), lineHeads(unsetLost)) && same([...lost.flags].sort(), [...unsetLost.flags].sort())
+        && lost.calls.filter((c) => c.key === 'main').length === unsetLost.calls.length && clean(lost), [told(lost), told(unsetLost), lost.flags]);
+    }
+    if (label === 'the older route') ok('H5b and the line api/ask.js itself writes there still carries the provider\'s own message, as it does today', told(unsetLost).some((l) => l.startsWith('[ask] ') && l.includes(SAID)), told(unsetLost));
   }
   {
     // a card of the server's is on the reader's page before the judge and the writer are asked (guards/provider-failure-guard.cjs D5)
@@ -554,9 +647,18 @@ function sweep(files) {
     ok('H7 text of the writer\'s call arrived and its stream then ended on the provider\'s error: the call is not sent again under either key, and the turn is the unset one\'s',
       cutNow.crashed === '' && cutNow.asked.stream === 1 && cutUnset.asked.stream === 1 && cutNow.text === cutUnset.text && same(cutNow.kinds, cutUnset.kinds) && cutNow.calls.every((c) => c.key === 'credit') && clean(cutNow), [cutNow.asked, cutNow.text === cutUnset.text]);
     fresh();
-    const other = await drive(byId.B21.q, { env, does: () => [400, SAID] });
-    ok('H8 another 400 under the credit key: each call is asked once and never under the main key (the provider refused the request as sent), and the closed failure words are those of today',
-      other.crashed === '' && other.calls.length > 0 && other.calls.every((c) => c.key === 'credit') && Object.values(other.asked).every((n) => n === 1) && other.logs.some((l) => l.includes('judge:400:invalid_request_error')) && clean(other), [other.asked, other.calls.map((c) => c.key)]);
+    const otherUnset = await drive(byId.B21.q, { credit: null, env, does: () => [400, SAID] });
+    fresh();
+    const other = await drive(byId.B21.q, { env, does: (kind, key) => [400, key === 'credit' ? SAID_CREDIT : SAID] });
+    const next = await drive(byId.B21.q, { env });
+    ok('H8 a request both keys refuse as sent: each call goes out once per key, the layers above count one refusal each, as today, and the credit key does not rest',
+      other.crashed === '' && other.calls.filter((c) => c.key === 'credit').length === otherUnset.calls.length && other.calls.filter((c) => c.key === 'main').length === otherUnset.calls.length
+      && other.logs.some((l) => l.includes('judge:400:invalid_request_error')) && same(told(other), told(otherUnset)) && keysIn(next) === 'credit' && clean(other), [other.asked, otherUnset.asked, keysIn(next)]);
+    fresh();
+    const whole = await drive(byId.B21.q, { credit: null, env });
+    fresh();
+    const five = await drive(byId.B21.q, { env, does: (kind, key, nth) => (nth === 1 ? 500 : 'ok') });
+    ok('H8b a 500 on the first try of every call under the credit key: the one retry runs, under the same key, and the reader gets the whole answer', five.crashed === '' && keysIn(five) === 'credit' && Object.values(five.asked).every((x) => x === 2) && five.text === whole.text && same(five.keyFlags, ['key:credit']), [five.asked, keysIn(five)]);
     fresh();
     const tried = await drive(byId.B21.q, { env, does: (kind, key, nth) => (key === 'credit' ? [400, EXHAUSTED] : (kind === 'judge' && nth === 2 ? 529 : 'ok')) });
     const judge = tried.calls.filter((c) => c.kind === 'judge').map((c) => c.key);
@@ -576,7 +678,8 @@ function sweep(files) {
   ok('S3 a file that speaks to Anthropic calls no platform fetch of its own', found.bare.length === 0, found.bare);
   const SEATS = ['api/ask.js', 'api/tashkeel.js', 'lib/provider-call.js', 'lib/free-brain/loop.js', 'lib/before-writing-v2.js', 'lib/front-sorter.js', 'lib/request-plan.js', 'lib/lang/model.js', 'lib/ledger/model.js', 'lib/rerank/index.js', 'lib/stored-deen.js', 'lib/hybrid-deen.js'];
   ok('S4 the sweep sees the seats it is about (it is not green because it found nothing)', same(Object.keys(found.through).sort(), [...SEATS].sort()), found.through);
-  ok('S5 the module prints nothing', !/console\s*\./.test(code(files[MODULE])));
+  ok('S5 the module prints nothing, and the one thing it keeps between calls is a time', !/console\s*[.[]|process\s*\.\s*std|throw\b/.test(code(files[MODULE])) && same(code(files[MODULE]).match(/^(?:let|var)\b.*$/gm), ['let parkedUntil = 0;'])
+    && same(code(files[MODULE]).match(/^const \w+ = new \w+/gm), ['const servedLog = new AsyncLocalStorage']), code(files[MODULE]).match(/^(?:let|var|const \w+ = new)\b.*$/gm));
   console.log('  INFO  sends through the module, by file: ' + Object.entries(found.through).map(([f, n]) => f + ' ' + n).join(' | '));
 
   // -------------------------------------------------------------------------------------------------------------- M
@@ -587,28 +690,35 @@ function sweep(files) {
     ['the spent-credit sentence is not recognised', '\\bcredit balance (?:is )?too low\\b|', ''],
     ['the spend limit\'s sentence is not recognised', '|\\breached your specified (?:workspace )?API usage limits\\b', ''],
     ['a workspace\'s spend limit is not recognised', '(?:workspace )?API', 'API'],
-    ['every 400 moves the call', " && EXHAUSTED_RE.test(String(message || ''))", ''],
-    ['the sentence is taken under any word', " && type === 'invalid_request_error'", ''],
-    ['the word billing_error does not move', "type === 'billing_error' || ", ''],
-    ['a 401 does not move', 'status === 401 || ', ''],
+    ['every 400 is taken as a spent credit', " && EXHAUSTED_RE.test(String(error.message || ''))", ''],
+    ['the word billing_error is not recognised', "error.type === 'billing_error' || ", ''],
+    ['a 401 is not decided by its status', 'status === 401 || ', ''],
     ['a 402 is not decided by its status', 'status === 402 || ', ''],
-    ['a 403 does not move', ' || status === 403 ?', ' ?'],
-    ['a 429 does not move', 'status === 429 ? CREDIT_PARK_LIMITED_MS : 0', '0'],
-    ['a 5xx moves', 'status === 429 ?', 'status === 429 || status >= 500 ?'],
+    ['a 403 is not decided by its status', " || status === 403) park", ') park'],
+    ['a 429 is not decided by its status', 'else if (status === 429) park(CREDIT_PARK_LIMITED_MS);', ''],
+    ['a 404 rests the key', 'else if (status !== 404) {', 'else {'],
+    ['only a known refusal moves the call', 'first.status >= 400 && first.status < 500', '[401, 402, 403, 429].includes(first.status)'],
+    ['a 404 does not move the call', 'first.status >= 400 && first.status < 500', 'first.status >= 400 && first.status < 500 && first.status !== 404'],
+    ['a 5xx moves', 'first.status < 500', 'first.status < 600'],
     ['a limit rests thirty minutes', 'CREDIT_PARK_LIMITED_MS = 60 * 1000', 'CREDIT_PARK_LIMITED_MS = 30 * 60 * 1000'],
     ['a spent credit rests one minute', 'CREDIT_PARK_REFUSED_MS = 30 * 60 * 1000', 'CREDIT_PARK_REFUSED_MS = 60 * 1000'],
-    ['nothing is parked', 'parkedUntil = Math.max(parkedUntil, Date.now() + rest);', ''],
-    ['a late limit shortens the rest', 'Math.max(parkedUntil, Date.now() + rest)', 'Date.now() + rest'],
-    ['the body of a refusal the status decides is read', 'let rest = restByStatus(first.status);', 'await first.text(); let rest = restByStatus(first.status);'],
-    ['the refused reply is not let go', 'const gone = first.body &&', 'const gone = false &&'],
-    ['the credit key\'s refusal reaches the caller', 'parkedUntil = Math.max(parkedUntil, Date.now() + rest);', "parkedUntil = Math.max(parkedUntil, Date.now() + rest); return closedReply(first, '');"],
-    ['another refusal moves the call too', 'if (!rest) return closedReply(first, body);', ''],
+    ['an unexplained refusal rests thirty minutes', 'CREDIT_PARK_UNEXPLAINED_MS = 5 * 60 * 1000', 'CREDIT_PARK_UNEXPLAINED_MS = 30 * 60 * 1000'],
+    ['an unexplained refusal never rests', 'if (unexplained) park(CREDIT_PARK_UNEXPLAINED_MS);', ''],
+    ['a 404 rests once the main key has served', 'if (unexplained) park(', 'park('],
+    ['an unexplained refusal rests though the main key refused too', '    return true;\n', '    park(CREDIT_PARK_UNEXPLAINED_MS); return true;\n'],
+    ['nothing is parked', 'parkedUntil = Math.max(parkedUntil, Date.now() + ms);', ''],
+    ['a late limit shortens the rest', 'Math.max(parkedUntil, Date.now() + ms)', 'Date.now() + ms'],
+    ['the move waits for the refused body', 'unexplained = restAfter(first);', 'if (![401, 402, 403, 404, 429].includes(first.status)) await first.clone?.().text?.() ?? await first.text().catch(() => {}); unexplained = restAfter(first);'],
+    ['the body of a refusal the status decides is read', 'const { status } = response;', 'const { status } = response; try { response.text().catch(() => {}); } catch { /* used */ }'],
+    ['the refused reply is not let go', '  letGo(response);\n', ''],
+    ['the credit key\'s refusal reaches the caller', 'unexplained = restAfter(first);', 'restAfter(first); return first;'],
+    ['the main key\'s refusal is read and rebuilt', '  return reply;\n}', '  if (reply && !reply.ok) { const body = await reply.text(); return { ok: false, status: reply.status, headers: reply.headers, text: async () => body, json: async () => JSON.parse(body) }; }\n  return reply;\n}'],
+    ['the credit key\'s 5xx is read', '      return first;\n', '      if (first && !first.ok) await first.text();\n      return first;\n'],
     ['the credit key is not put in the header', "'x-api-key': credit.key", "'x-api-key': init.headers['x-api-key']"],
-    ['the main key\'s refusal comes back with its message', 'return closedReply(reply, await bodyOf(reply));', 'return reply;'],
-    ['the credit key\'s refusal comes back with its message', 'return closedReply(first, body);', 'return { ...first, text: async () => body };'],
+    ['the refusal is printed', 'unexplained = restAfter(first);', "unexplained = restAfter(first); console.warn('refused');"],
     ['a blank credit key is taken as one', "if (!key || key === String(mainOf(env) || '').trim()) return null;", ''],
     ['a key no header can carry is sent', 'credit.usable && ', ''],
-    ['the words are exchanged', "served('credit'); return first;", "served('main'); return first;"],
+    ['the words are exchanged', "served('credit');", "served('main');"],
   ];
   let n = 0;
   for (const [name, from, to] of mutants) {
@@ -618,9 +728,10 @@ function sweep(files) {
     const file = path.join(dir, 'm' + n + '.mjs');
     fs.writeFileSync(file, source.split(from).join(to), 'utf8');
     let red = [];
+    console.warn = () => {};  // one mutant prints
     const K2 = await import(pathToFileURL(file).href);
     try { red = (await Promise.race([unitRows(K2), new Promise((r) => { setTimeout(() => r([['hung', false]]), 4000); })])).filter(([, cond]) => !cond).map(([rowName]) => rowName.split(' ')[0]); } catch (e) { red = ['threw ' + e.message]; }
-    Date.now = realNow; globalThis.fetch = realFetch;
+    Date.now = realNow; globalThis.fetch = realFetch; console.warn = realWarn;
     ok('M KILLED: ' + name, red.length > 0, 'the mutant survived');
   }
   const plant = (rel, line) => sweep({ ...files, [rel]: files[rel] + '\n' + line + '\n' });
