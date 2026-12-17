@@ -1480,5 +1480,10 @@
     "name": "zad",
     "script": "guards/zad-guard.cjs",
     "args": ""
+  },
+  {
+    "name": "creditkey",
+    "script": "guards/credit-key-guard.cjs",
+    "args": ""
   }
 ]

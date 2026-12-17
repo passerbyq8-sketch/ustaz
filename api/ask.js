@@ -34,6 +34,8 @@ import { createContinuationRelay } from '../lib/continuation.js';
 import { installAnswerStatus } from '../lib/answer-status.js';
 // ORDER A2 item 8 (2026-11-11): a provider failure is told honestly (the apology, the closed flag, the failed calls' status and type)
 import { PROVIDER_CALLS, PROVIDER_LOST_FLAG, isProviderFailureWord, providerFailureToken } from '../lib/provider-call.js';
+// ORDER CREDIT-KEY (2026-12-17): the one sender of a call to Anthropic, and the one reader of its keys.
+import { anthropicFetch, providerKey } from '../lib/provider-key.js';
 // ITEM 58 -- the address line from the gender the asker wrote in «ملفّك», behind SYNC_SWITCH.
 import { addresseeFor, addressLineFor } from '../lib/sync/memory.js';
 import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, isRulingFrame } from '../lib/route-classify.js';
@@ -495,7 +497,7 @@ async function rankCandidates(question, candidates, model, headers) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), RANK_TIMEOUT_MS);
   try {
-    const r = await fetch(ANTHROPIC_URL, {
+    const r = await anthropicFetch(ANTHROPIC_URL, {
       method: 'POST',
       headers,
       signal: ctl.signal,
@@ -891,7 +893,7 @@ export default async function handler(req, res) {
   // day cap -> GLOBAL window -> model. The four shape refusals below name themselves with one
   // response header, X-Murabbi-Refused: shape, so a deployment can be told apart from the
   // outside; the body already says the same, so nothing new is disclosed.
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = providerKey();
   if (!apiKey) {
     return res.status(500).json({ error: 'ANTHROPIC_API_KEY غير مضبوط' });
   }
@@ -3453,7 +3455,7 @@ export default async function handler(req, res) {
     if (ageAccess.sourcePolicy === 'GENERAL_CHILD_BENIGN'
       && !worldPass
       && (audienceBand === 'young' || audienceBand === 'teen')) {
-      const gc = await fetch(ANTHROPIC_URL, {
+      const gc = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -3601,7 +3603,7 @@ export default async function handler(req, res) {
       if (!idCards.length) {
         console.warn('[name-presence] identity page carries no encodable card — falling through');
       } else {
-        const ir = await fetch(ANTHROPIC_URL, {
+        const ir = await anthropicFetch(ANTHROPIC_URL, {
           method: 'POST',
           headers,
           body: JSON.stringify({
@@ -3857,7 +3859,7 @@ export default async function handler(req, res) {
             };
           }
         }
-        const wr = await fetch(ANTHROPIC_URL, {
+        const wr = await anthropicFetch(ANTHROPIC_URL, {
           method: 'POST',
           headers,
           body: JSON.stringify({
@@ -4256,7 +4258,7 @@ export default async function handler(req, res) {
         '- لا تكتبْ وسمَ <source> ولا أيَّ رابط؛ التطبيقُ يُضيفُ بطاقةَ المصدر بنفسه.',
       ].join('\n');
 
-      const ra = await fetch(ANTHROPIC_URL, {
+      const ra = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -4565,7 +4567,7 @@ export default async function handler(req, res) {
             '- إن لم تُجبِ المادّةُ عن السؤال، فقلْ ذلك صراحةً ولا تنسبْ إليه شيئًا.',
             '- لا تكتبْ وسمَ <source> ولا أيَّ رابط؛ التطبيقُ يُضيفُ بطاقةَ المصدر بنفسه.',
           ].join('\n');
-          const re = await fetch(ANTHROPIC_URL, {
+          const re = await anthropicFetch(ANTHROPIC_URL, {
             method: 'POST',
             headers,
             body: JSON.stringify({
@@ -4626,7 +4628,7 @@ export default async function handler(req, res) {
       const upstream = bindUpstreamToClient(readerGone);
       let g;
       try {
-        g = await fetch(ANTHROPIC_URL, {
+        g = await anthropicFetch(ANTHROPIC_URL, {
           method: 'POST',
           headers,
           signal: upstream.signal,
@@ -4741,7 +4743,7 @@ export default async function handler(req, res) {
 
     answerStatus.status('retrieve');
     // ── ROUND 1 (DEEN): non-streamed, WITH tools, search FORCED ────────────
-    const r1 = await fetch(ANTHROPIC_URL, {
+    const r1 = await anthropicFetch(ANTHROPIC_URL, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -5007,7 +5009,7 @@ export default async function handler(req, res) {
           if (judgeSpent) throw new Error('judge already spent this request');
           judgeSpent = true;
           console.log('[transfer] judge call', { model: STANDARD_MODEL });
-          const jr = await fetch(ANTHROPIC_URL, {
+          const jr = await anthropicFetch(ANTHROPIC_URL, {
             method: 'POST', headers,
             body: JSON.stringify({
               model: STANDARD_MODEL, max_tokens: 8, stream: false,
@@ -5126,7 +5128,7 @@ export default async function handler(req, res) {
         supporting: supporting.length,
       });
 
-      const rc = await fetch(ANTHROPIC_URL, {
+      const rc = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -5205,7 +5207,7 @@ export default async function handler(req, res) {
         '- لا تُصدرْ حكمًا على شخصٍ حيٍّ بتكفيرٍ أو تبديعٍ أو تفسيقٍ ولا تتحدّثْ عن نيّته.',
         '- إن اختلفتِ المصادر، فاذكرِ الاختلافَ منسوبًا لأصحابه دون ترجيح.',
       ].join('\n');
-      const ra2 = await fetch(ANTHROPIC_URL, {
+      const ra2 = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -5254,7 +5256,7 @@ export default async function handler(req, res) {
     // تيمية يرى…». What does not: his speech, a quotation of him, a bare «يرى ابن تيمية», and any
     // «لم أقف» in a branch where nothing of his was ever searched.
     if (attributionUnverified) {
-      const r2b = await fetch(ANTHROPIC_URL, {
+      const r2b = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -5301,7 +5303,7 @@ export default async function handler(req, res) {
     // IT BUFFERS, like every other checked exit here, and for the same reason the claim route
     // does: units cannot be verified after the reader has already read them.
     if (anchorModeEnabled()) {
-      const ar = await fetch(ANTHROPIC_URL, {
+      const ar = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -5347,7 +5349,7 @@ export default async function handler(req, res) {
     const upstream = bindUpstreamToClient(readerGone);
     let r2;
     try {
-      r2 = await fetch(ANTHROPIC_URL, {
+      r2 = await anthropicFetch(ANTHROPIC_URL, {
         method: 'POST',
         headers,
         signal: upstream.signal,

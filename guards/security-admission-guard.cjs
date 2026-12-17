@@ -420,8 +420,8 @@ const absImports = (rel, s) => {
       "return res.status(400).json({ error: 'messages array required' });",
       async (m) => rows.shape(m.default));
     await killed('ask: the throttle is back above the body parse', 'api/ask.js',
-      '  const apiKey = process.env.ANTHROPIC_API_KEY;\n',
-      "  await checkAskLimit(req.headers['x-real-ip'] || 'unknown');\n  const apiKey = process.env.ANTHROPIC_API_KEY;\n",
+      '  const apiKey = providerKey();\n',
+      "  await checkAskLimit(req.headers['x-real-ip'] || 'unknown');\n  const apiKey = providerKey();\n",
       async (m) => rows.shape(m.default));
     await killed('ask: a per-IP refusal still asks the global', 'api/ask.js',
       '  if (!ok) { return sendThrottleMessage(); }',

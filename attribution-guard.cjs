@@ -523,7 +523,7 @@ const user = (t) => [{ role: 'user', content: t }];
   const body = ask.slice(ask.indexOf('export default async function handler'));
   ok('the request is planned before any upstream call in the request path',
     body.indexOf('const plan = planAsk(') > -1
-    && body.indexOf('const plan = planAsk(') < body.indexOf('await fetch(ANTHROPIC_URL'));
+    && body.indexOf('const plan = planAsk(') < body.indexOf('await anthropicFetch(ANTHROPIC_URL'));
   // A NAME OVERRIDES THE ROUTE. It no longer ENDS the request — that was the defect — but it
   // must still keep an attributed question off the unsourced GEN path, which is how the
   // original inverted fatwa was produced.

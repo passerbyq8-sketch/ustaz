@@ -33,7 +33,7 @@ async function main() {
   const capAccepted = askSource.indexOf('if (!cap.allowed)');
   const translationReturn = askSource.indexOf('if (typeof req.__langTranslateQuestion');
   const handlerStart = askSource.indexOf('export default async function handler(req, res)');
-  const firstModelCall = askSource.indexOf('fetch(ANTHROPIC_URL', handlerStart);
+  const firstModelCall = askSource.indexOf('anthropicFetch(ANTHROPIC_URL', handlerStart);
   ok('the best-effort Fatwa warmup starts after request caps and translation, before model work',
     SOURCE.includes('export function startFatwaServiceWarmup(options = {})')
       && SOURCE.includes('void verifyFatwaService(options).catch(() => {})')
