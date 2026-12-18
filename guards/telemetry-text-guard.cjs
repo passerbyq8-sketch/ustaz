@@ -252,6 +252,8 @@ const BW2_FIELDS = [
   // the judge: duration, rows it kept, whether its decision set covered every candidate, rows kept
   // by the lexical fallback, and the closed enum none|complete|incomplete|failed.
   'judgeMs', 'judgeKept', 'judgeComplete', 'unjudgedKept', 'judgeOutcome',
+  // (CC24 C4) boolean -- the judge gave the kept rows an order and the writer was shown them in it (a turn of one question). A flag.
+  'judgeOrdered',
   // an array drawn only from the closed enum hanafi|maliki|shafii|hanbali (lib/before-writing-v2.js
   // BW2_SCHOOLS): which schools' books kept rows. Source metadata, never text.
   'schools',

@@ -3029,7 +3029,7 @@ export default async function handler(req, res) {
           // (ORDER BRAIN-B-R3 item 1) a source whose call failed and that brought no row: never read as an empty one
           fatwaFailed: t.fatwaFailed === true, libraryFailed: t.libraryFailed === true, lessonsFailed: t.lessonsFailed === true,
           judgeMs: t.judgeMs, judgeKept: t.judgeKept, judgeComplete: t.judgeComplete,
-          unjudgedKept: t.unjudgedKept, judgeOutcome: t.judgeOutcome,
+          unjudgedKept: t.unjudgedKept, judgeOutcome: t.judgeOutcome, judgeOrdered: t.judgeOrdered,
           schools: t.schools,
           writerCalls: t.writerCalls, writerMs: t.writerMs, writerOutcome: t.writerOutcome,
           firstReleaseMs: t.firstReleaseMs,

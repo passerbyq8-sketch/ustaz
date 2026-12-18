@@ -3398,6 +3398,106 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('F-D2i MUTANT KILLED: with the support filter removed variant M signs the steps block with the al-Adawi mark again', !!mm && afterSteps(mm.text).includes(MARK_ADAWI_D2I), mm ? ascii(afterSteps(mm.text)) : 'no module');
       }
     }
+    // ---------------------------------------------------------------- CC24 C4 (2026-12-18): THE OPENING OF A RELIGIOUS ANSWER HAS AN OWNER
+    // MEASURED (CC23 D1 f, D5): the reply opened on another man's case (LIVE8 C1, E5), and a reply whose first sentence was held began with
+    // the sentence that leaned on it (LIVE7 A6, A7, D1, D9; the second grid's row 6). The judge gives the kept rows their order, the
+    // writer is shown them in it and told what opens the reply, and the release holds the sentence that leaned on a held first unit.
+    {
+      const three24 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
+      const P24 = (raw, keep) => JSON.stringify(BW2.parseJudgeOrder(raw, keep));
+      ok('CC24-C4a parseJudgeOrder: the kept candidates in the judge\'s order; one it does not name comes after, in the gathering\'s order; a dropped, unknown or repeated number is not read',
+        P24('{"d":{"1":1,"2":0,"3":2},"o":[3,1]}', [1, 3]) === '{"order":[3,1],"given":true}'
+        && P24('{"d":{"1":1,"2":1,"3":1},"o":[3]}', [1, 2, 3]) === '{"order":[3,1,2],"given":true}'
+        && P24('{"d":{"1":1,"2":0,"3":1},"o":[2,"3",3,9,1]}', [1, 3]) === '{"order":[3,1],"given":true}');
+      ok('CC24-C4b parseJudgeOrder: no order, an unreadable one, or one that names no kept candidate is the gathering\'s order and NOT given',
+        P24('{"d":{"1":1,"2":0,"3":1}}', [1, 3]) === '{"order":[1,3],"given":false}'
+        && P24('{"d":{"1":1,"3":1},"o":"3,1"}', [1, 3]) === '{"order":[1,3],"given":false}'
+        && P24('{"d":{"1":1,"3":1},"o":[2,7]}', [1, 3]) === '{"order":[1,3],"given":false}'
+        && P24('I think 3 then 1', [1, 3]) === '{"order":[1,3],"given":false}' && P24(null, []) === '{"order":[],"given":false}');
+      const jl24 = BW2.BW2_JUDGE_SYSTEM.split('\n');
+      const orderLine24 = jl24.find((l) => l.startsWith('Then put the candidates you kept in ORDER')) || '';
+      ok('CC24-C4c the judge is asked the order in words, after its decisions, inside the same JSON and with no example message; the decision line still asks for every candidate and the budget is the one of before',
+        jl24.indexOf(orderLine24) === jl24.length - 1 && /the most direct first/u.test(orderLine24) && orderLine24.includes('"o":[3,1]') && !/[\u0600-\u06ff]/u.test(orderLine24)
+        && jl24.some((l) => l.startsWith('Decide EVERY candidate')) && BW2.judgeMaxTokens(20) === 304, [jl24.indexOf(orderLine24), jl24.length]);
+      const lastText24 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      const all24 = '{"d":{"1":1,"2":1,"3":1}';
+      const plain24 = await run({ fatwa: three24, judge: () => all24 + '}', writerText: MASAH_RULING + ' [[1]].' });
+      const same24 = await run({ fatwa: three24, judge: () => all24 + ',"o":[1,2,3]}', writerText: MASAH_RULING + ' [[1]].' });
+      const turned24 = await run({ fatwa: three24, judge: () => all24 + ',"o":[3,1,2]}', writerText: MASAH_RULING + ' [[1]].' });
+      const rule24 = BW2.bw2OrderRule();
+      const [tp, ts, tt] = [plain24, same24, turned24].map(lastText24);
+      const heads24 = (t) => [...t.matchAll(/^\[\[(\d+)\]\] /gmu)].map((m) => m[1]).join('');
+      ok('CC24-C4d a judge that gives no order: the writer is told nothing of an order (its request is the request of before) and the log says so',
+        !tp.includes(BW2.BW2_ORDER_NOTE) && plain24.out.telemetry.judgeOrdered === false && heads24(tp) === '123', heads24(tp));
+      ok('CC24-C4e an order equal to the gathering\'s: the writer\'s request is the request of before plus the one rule, once, and nothing else moved',
+        ts.split(rule24).length === 2 && ts.split('\n' + rule24).join('') === tp && same24.out.telemetry.judgeOrdered === true, [ts.length, tp.length, rule24.length].join(','));
+      ok('CC24-C4f the judge\'s order [3,1,2] reaches the writer: the rows stand in that order, each under its own number, none dropped, and the reply is told to open from the first',
+        heads24(tt) === '312' && heads24(ts) === '123' && /^\[\[3\]\] [^\n]*ZZ-THIRD/mu.test(tt) && tt.includes('[[2]] ') && tt.includes(ROW_F2.title)
+        && tt.split(rule24).length === 2 && tt.includes(BW2.BW2_ORDER_OPENING) && turned24.out.telemetry.judgeOrdered === true && turned24.out.telemetry.pinnedRows === 3
+        && tt.length === ts.length, heads24(tt));
+      ok('CC24-C4g the rule: the order, then what opens the reply, then the neighbouring case; after the server\'s own block the order and the neighbouring case alone (the block opened the answer)',
+        rule24 === [BW2.BW2_ORDER_NOTE, BW2.BW2_ORDER_OPENING, BW2.BW2_ORDER_NEIGHBOUR].join(' ') && BW2.bw2OrderRule({ afterBlock: true }) === [BW2.BW2_ORDER_NOTE, BW2.BW2_ORDER_NEIGHBOUR].join(' ')
+        && !BW2.BW2_WRITE_RULES.includes(BW2.BW2_ORDER_NOTE) && !BW2.BW2_WRITE_RULES_BRAIN35.includes(BW2.BW2_ORDER_NOTE));
+      const rk24 = [{ ref: 1 }, { ref: 2 }, { ref: 3 }, { ref: 4 }];
+      ok('CC24-C4h rowsInJudgeOrder: the same row objects, placed ones first by their place, the others after in the gathering\'s order; no place at all returns the list itself',
+        BW2.rowsInJudgeOrder(rk24, new Map([[rk24[3], 0], [rk24[1], 1]])).map((r) => r.ref).join('') === '4213' && BW2.rowsInJudgeOrder(rk24, new Map()) === rk24
+        && BW2.rowsInJudgeOrder(rk24, new Map([[rk24[2], 0]])).every((r) => rk24.includes(r)));
+      const Q2P24 = 'ما حكم المسح على الجوارب؟ وما حكم من أكل ناسيا في رمضان؟';
+      const parted24 = await run({ question: Q2P24, fatwa: three24, judge: () => all24 + ',"o":[3,1,2]}', writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C4i a turn written in parts keeps its composition: the rows by the gathering, no order rule, the log says not ordered',
+        BW2.questionParts(Q2P24).length === 2 && !lastText24(parted24).includes(BW2.BW2_ORDER_NOTE) && parted24.out.telemetry.judgeOrdered === false, String(BW2.questionParts(Q2P24).length));
+      const askSrc24 = read('api/ask.js');
+      ok('CC24-C4j the turn\'s [bw2] line carries judgeOrdered, a boolean, name for name', /judgeOrdered: t\.judgeOrdered/u.test(askSrc24.slice(askSrc24.indexOf("console.log('[bw2]', {"))) && typeof turned24.out.telemetry.judgeOrdered === 'boolean');
+
+      // the release: a reply does not begin with a sentence that leaned on a held first unit
+      const UN24 = await esm('lib/bw2-units.js');
+      const play24 = async (rows, writer, question, extra = {}) => {
+        const out = [];
+        const r = UN24.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, question, holdUncitedRulings: true, ...extra });
+        r.push(writer + '\n');
+        const s = await r.end();
+        return { text: out.join(''), holds: s.holds };
+      };
+      const EYE_ROWS = [{ ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
+        fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم.' }];
+      const EYE_Q = 'هل قطرة العين تفطّر الصايم؟';
+      const EYE_S1 = 'يجوز للصائم استعمال قطرة العين ولا يفسد صومه بها.';
+      const EYE_S2 = 'وأما إذا وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم';
+      const row6 = await play24(EYE_ROWS, EYE_S1 + ' ' + EYE_S2, EYE_Q);
+      ok('CC24-C4k [the second grid\'s row 6] the first sentence, a ruling with no mark, is held, and the sentence joined to it that names nothing of the question is held WITH it: the reply does not begin in the middle',
+        row6.text === '' && row6.holds.uncited_ruling === 1 && row6.holds.dependent_on_held === 1, ascii(JSON.stringify(row6)));
+      const row7 = await play24(EYE_ROWS, EYE_S1.replace(/\.$/u, ' [[1]].') + ' ' + EYE_S2, EYE_Q);
+      ok('CC24-C4l [row 7, the control] the first sentence cited: both go out, nothing held', row7.text.includes('طعمها') && row7.text.startsWith('يجوز') && !row7.holds.dependent_on_held, ascii(JSON.stringify(row7.holds)));
+      const names24 = await play24(EYE_ROWS, EYE_S1 + ' وأما قطرة العين التي يجد الصائم طعمها فالأحوط له أن يقضي ذلك اليوم [[1]].', EYE_Q);
+      ok('CC24-C4m a joined sentence that itself names what the reader asked goes out with its letter trimmed, as before', names24.text.startsWith('أما قطرة العين') && !names24.holds.dependent_on_held, ascii(JSON.stringify(names24.holds)));
+      const bare24 = await play24(EYE_ROWS, EYE_S1 + ' إذا وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم [[1]].', EYE_Q);
+      ok('CC24-C4n a sentence the writer did not join by a letter is not read by this rule (as before)', bare24.text.startsWith('إذا وجد طعمها') && !bare24.holds.dependent_on_held, ascii(JSON.stringify(bare24.holds)));
+      const noq24 = await play24(EYE_ROWS, EYE_S1 + ' ' + EYE_S2, '');
+      ok('CC24-C4o with no question given the rule is silent (as before)', noq24.text.startsWith('أما إذا وجد') && !noq24.holds.dependent_on_held, ascii(JSON.stringify(noq24.holds)));
+      const above24 = await play24(EYE_ROWS, EYE_S1 + ' ' + EYE_S2, EYE_Q, { aboveText: 'نص الفتوى: قطرة العين لا تفطر الصائم.', answeredAbove: true });
+      ok('CC24-C4p under the server\'s own block the writer\'s sentence is not the reply\'s opening: not read by this rule', !above24.holds.dependent_on_held, ascii(JSON.stringify(above24.holds)));
+      const TRAVEL_ROWS = [{ ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'الجمع بين الصلاتين في السفر', url: 'https://binbaz.org.sa/fatwas/2402',
+        fullText: 'للمسافر أن يجمع بين الظهر والعصر وبين المغرب والعشاء. وإذا نوى الإقامة أربعة أيام فأكثر أتم ولم يجمع.' }];
+      const TRAVEL_Q = 'هل يجوز الجمع بين الصلاتين للمسافر؟';
+      const TRAVEL_S1 = 'يجوز للمسافر أن يجمع بين الظهر والعصر.';
+      const TRAVEL_S2 = 'فإن نوى الإقامة أربعة أيام فأكثر أتم';
+      const sib24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '.', TRAVEL_Q);
+      ok('CC24-C4q sibling (another subject, another joining letter): the joined sentence with no source of its own is held with the held first unit, nothing goes out', sib24.text === '' && sib24.holds.uncited_ruling === 1 && sib24.holds.dependent_on_held === 1, ascii(JSON.stringify(sib24)));
+      const sibCited24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + ' [[1]].', TRAVEL_Q);
+      ok('CC24-C4q2 the same sentence with a row of its own stands on that row: out with its letter trimmed, as the owner decided on 2 Oct (3.4h); no source is dropped by this rule', sibCited24.text.startsWith('إن نوى الإقامة') && !sibCited24.holds.dependent_on_held, ascii(JSON.stringify(sibCited24.holds)));
+      const sibNames24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' فإن أقام المسافر أربعة أيام فأكثر أتم.', TRAVEL_Q);
+      ok('CC24-C4r sibling: the same sentence naming the traveller the reader asked about goes out (a welded preposition does not hide the word)', sibNames24.text.includes('المسافر') && !sibNames24.holds.dependent_on_held, ascii(JSON.stringify(sibNames24.holds)));
+      const sibThen24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '. والمسافر يجمع بين المغرب والعشاء كذلك [[1]].', TRAVEL_Q);
+      ok('CC24-C4s the reply then begins at the first sentence that stands on the question or on a row', sibThen24.holds.dependent_on_held === 1 && sibThen24.text.startsWith('المسافر يجمع بين المغرب والعشاء'), ascii(JSON.stringify(sibThen24.holds)));
+      const sibTwo24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '. ولا شيء عليه في ذلك.', TRAVEL_Q);
+      ok('CC24-C4s2 two joined sentences with no source after a held first unit: both held, the reply is not opened by either', sibTwo24.text === '' && sibTwo24.holds.dependent_on_held === 2, ascii(JSON.stringify(sibTwo24.holds)));
+      const gate24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '.', TRAVEL_Q, { askedNarrator: 'أبو هريرة' });
+      ok('CC24-C4s3 a turn that waits for an asked narrator keeps its own opening rule: this rule is silent there', !gate24.holds.dependent_on_held, ascii(JSON.stringify(gate24.holds)));
+      ok('CC24-C4t the two readings: a joining letter is the one the release trims; a word of the question is found bare of what is welded before it',
+        UN24.joinedOpening('وأما إذا وجد') && UN24.joinedOpening('فإن نوى') && !UN24.joinedOpening('إذا وجد') && !UN24.joinedOpening('وجد طعمها') && !UN24.joinedOpening('')
+        && UN24.namesTheQuestion('أقام المسافر', UN24.questionWordKeys(TRAVEL_Q)) && !UN24.namesTheQuestion('نوى الإقامة أربعة أيام', UN24.questionWordKeys(TRAVEL_Q))
+        && UN24.namesTheQuestion('أي كلام', UN24.questionWordKeys('')) === true);
+    }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
   }

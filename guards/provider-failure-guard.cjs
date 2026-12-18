@@ -175,7 +175,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const ERR = { 400: 'invalid_request_error', 429: 'rate_limit_error', 500: 'api_error', 529: 'overloaded_error' };
   const KEY = 'guard-not-a-real-key';
   // (ORDER BRAIN-B-R3 items 7 and 6, and item 7's correction of part D) the judge's instructions without the line each of those items added
-  const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')).join('\n');
+  const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')
+    // (CC24 C4) and without the line that asks the kept candidates' order: the stand-in judge of these turns gives none, so the writer's request is the recorded one byte for byte
+    && !line.startsWith('Then put the candidates you kept in ORDER')).join('\n');
   function kindOf(b) {
     if (typeof b.system === 'string' && b.system.startsWith(RPMOD.REQUEST_PLAN_SYSTEM)) return 'reading'; // (CC17: the task rule stands after it on every turn)
     if ([FS.FRONT_SORTER_SYSTEM, FS.WITNESS_SYSTEM].filter(Boolean).includes(b.system)) return 'sorter'; // (CC21 F3: the witness of a doubt has instructions of its own)
@@ -353,7 +355,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // additions are item 1's and are taken out before the comparison; everything else must still equal the recorded turn, and
     // row T1 holds that the additions are exactly these.
     const UNREACHED_RE = /\n\nوتعذّر الوصولُ الآن إلى [^\n]*?، فلم يُبحث فيها هذه المرة\./gu;
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed'];
+    // (CC24 C4) and the [bw2] line says whether the judge gave an order (`judgeOrdered`, a boolean; false on every one of these turns: row T3)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered'];
     const lessItem1 = (turn) => ({ ...turn,
       text: String(turn.text).replace(UNREACHED_RE, ''),
       // (a delta that is the sentence alone goes; a replace frame or a delta that carries it keeps the rest of its text)
@@ -362,13 +365,14 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
           : (f && f.type === 'content_block_delta' && f.delta ? { ...f, delta: { ...f.delta, text: String(f.delta.text || '').replace(UNREACHED_RE, '') } } : f))),
       // (CC21 F3: the turn's one `[turn]` line is written on every turn that heard a reading or a witness, with the reading switch off too; row T2 holds its words)
       logs: turn.logs.filter((entry) => entry[1] !== '[turn]').map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
-    const added = []; const turnLines = [];
+    const added = []; const turnLines = []; const orderFlags = [];
     for (const pair of HEALTHY) {
       const name = pair.join('/');
       const now = await healthyTurn(pair);
       const then = fixture.turns[name];
       const less = lessItem1(now);
       turnLines.push([name, ...now.logs.filter((entry) => entry[1] === '[turn]').map((entry) => entry[2])]);
+      orderFlags.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2] && entry[2].judgeOrdered));
       if (less.text !== now.text) added.push(name);
       const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
       const logDiff = then && diff.includes('logs') ? less.logs.map((entry, i) => [i, entry, then.logs[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b))
@@ -380,6 +384,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     ok('T2 [CC21 F3] the one line these turns add holds eight closed fields and nothing of the reader\'s: no reading was heard, what the witness said, how many times it was asked and what came back (CC22 W3), and what was decided; a turn that asked neither adds none',
       turnLines.length === HEALTHY.length && turnLines.filter(([, line]) => line).length === 5 && turnLines.every(([name, line, more]) => more === undefined && (line === undefined ? name === 'M2/RELIGIOUS'
         : same(line, { kind: 'unsure', outcome: name.endsWith('/WORLDLY') ? 'one_word' : 'stands', said: 'none', parts: 'none', witness: name.endsWith('/WORLDLY') ? 'worldly' : 'religious', witnessMs: 0, asked: 1, replies: 'word' }))), turnLines);
+    ok('T3 [CC24 C4] the [bw2] line of these turns says the judge gave no order (the stand-in judge gives none): judgeOrdered is false wherever the line is written, so nothing else of the turn moved',
+      orderFlags.length > 0 && orderFlags.every((v) => v === false), JSON.stringify(orderFlags));
     ok('T0 the recorded turns are not empty shells (each has frames, a text and at least one model call)',
       Object.values(fixture.turns).every((t) => t.frames.length > 3 && t.text.length > 0 && t.calls.some((c) => c.startsWith('model '))));
   }
