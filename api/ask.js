@@ -2750,6 +2750,20 @@ export default async function handler(req, res) {
       finalizerContext.taskWork = { text, given: taskGivenTexts }; // CC18 A4: the last check reads the two apart (finishBesideWork)
     };
 
+    // CC24 C9: THE WORK, FOR THE SEAT THAT RELEASES ITS ANSWER AS IT WRITES. The same work, the same line and the same log as settleTask; its own last
+    // check is made here, against the text the reader gave (at the other seat the facade makes it: finishBesideWork), because what this seat
+    // sends is not checked again. `answerWaits`: an answer stands ready to go out under the divider (else the line promises none).
+    const workHead = async (answerWaits) => {
+      taskSettled = true;
+      const own = await taskRun;
+      console.log('[task]', { outcome: own ? own.outcome : 'failed', modelCalls: own && own.out ? own.out.modelCalls : 0, rounds: own && own.out ? own.out.rounds : 0 });
+      answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
+      if (!(own && own.ok === true && own.text)) return own && own.text ? own.text : FREE_BRAIN_EMPTY;
+      const said = finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts.map((passage) => ({ url: '', title: '', passage })), takhrijProven: [] });
+      if (!said.ok || !String(said.text || '').trim()) return FREE_BRAIN_EMPTY;
+      return answerWaits ? ownTextAbove(said.text) : ownTextBlock(said.text);
+    };
+
     // ── ORDINARY DEEN: LOCAL + FATWA CORPUS + BRAVE/FETCH ───────────────────
     // Quran text, adhkar, frozen worship and hadith/takhrij keep their existing specialised
     // runtime. Ordinary fiqh/theology uses the rollout decision already made above: the open
@@ -2915,13 +2929,19 @@ export default async function handler(req, res) {
     // part served by the card beside another part, go to the before-writing path (lib/request-plan.js exclusionAfterPlan).
     const bw2Route = beforeWritingV2Takes({
       enabled: beforeWritingV2Decision().enabled, band, runtime: currentRuntime, liveSearch,
-      excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(halves ? halves.religious : currentQuestionText),
+      // (CC24 C9: of a turn that holds a text and a question, the question's own words are read: the reader's text is no request for a frozen text)
+      excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(halves ? halves.religious : (taskBeside ? questionAlone(body.messages, task).at(-1).content : currentQuestionText)),
     });
-    // (CC17: a turn that also holds a task answers its question at the free brain's seat, where the reader's text can stand
-    // above the answer: the before-writing path releases its text as it writes)
-    const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes && !taskBeside;
+    // CC24 C9 (2026-12-18): A RELIGIOUS QUESTION BESIDE A TEXT TAKES THIS PATH LIKE ANY OTHER. MEASURED (CC23 D6-c; LIVE8 D2, LIVE7 C2): since CC17 a turn
+    // that also holds a task answered its question at the free brain's seat alone, because this path releases its text as it writes and the
+    // reader's text must stand above the answer. That seat's search was asked the reader's whole paragraph and found nothing fitting; the path
+    // that serves a hadith question (production ran it for the same message) was barred. The reader's text now stands above the answer here
+    // too: the answer's text is held behind it (lib/turn-kind.js secondHalfWire) until the work is in hand. A message of two halves that also
+    // holds a task keeps the seat it had.
+    const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes && !(taskBeside && halves);
+    const workFirst = bw2Taken && taskBeside;
     // BRAIN-A: the gather that ran beside the reading is read by the before-writing path alone
-    if (readingPregather && !bw2Taken) readingPregather.cancel();
+    if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel(); // (CC24 C9: beside a text the path gathers for the question's own words)
     if (halves && turnWord.gather && !bw2Taken) turnWord.gather.cancel();
     // ORDER BATTERY2 (2026-11-14): NO PART IS HANDED ON AS WORLDLY. The server answered such a part itself, from general
     // knowledge under the GENERAL frame; where its reply was not delivered the reader was sent a line that named no part, and
@@ -2970,6 +2990,8 @@ export default async function handler(req, res) {
       let secondWire = null;
       const createBw2Wire = (...args) => {
         const wire = bw2Wire(...args);
+        // CC24 C9: the answer of a question beside a text is held behind the reader's text, as a religious half is behind a worldly part asked first
+        if (workFirst) { keptWire = wire; secondWire = secondHalfWire(wire); return secondWire.wire; }
         if (halves) {
           keptWire = wire;
           if (!worldlyFirst) return keepWireOpen(wire);
@@ -2982,7 +3004,7 @@ export default async function handler(req, res) {
       const turnWire = createBw2Wire(res, { onOpen: clearKeepAlive });
       let headOut = null; // the worldly part going out first, then the divider in front of the religious half
       const sendHead = async () => {
-        const worldly = await halfRun;
+        const worldly = workFirst ? await workHead(secondWire.wire.opened) : await halfRun;
         halfHead.live = false;
         if (readerGone.aborted || keptWire.dead) return false;
         if (!halfHead.sent) keptWire.delta(worldly);
@@ -2992,6 +3014,8 @@ export default async function handler(req, res) {
         return true;
       };
       if (worldlyFirst) { if (headStreams) headOut = sendHead(); else secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); }); }
+      // (CC24 C9: the work goes out whole once the answer has its first text, so an answer that finds nothing can still hand the turn on)
+      if (workFirst) secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); });
       const diagnostic = createBw2Diagnostic(req, { question: questionText,
         consent: req.headers?.[AI_CONSENT_HEADER] || '', requestStartedAt });
       if (diagnostic) res.setBw2Diagnostic(diagnostic);
@@ -3018,9 +3042,10 @@ export default async function handler(req, res) {
         bw2Out = await runBw2Turn({
           // BRAIN-A: with a reading, the FULL question (a follow-up's standalone form); retrieval, the judge, the unit checks
           // and the ledger read it where they read the last message alone
-          question: halves ? halves.religious : (readingForPath ? readingForPath.question : questionText),
+          // (CC24 C9: beside a text the question is the question's own words -- the judge, the unit checks and the ledger read no question into the reader's text)
+          question: halves ? halves.religious : (workFirst ? questionAlone(body.messages, task).at(-1).content : (readingForPath ? readingForPath.question : questionText)),
           diagnostic,
-          messages: body.messages, // (CC24 C6: a religious half's writer is shown the whole message too; `whole` below names its part)
+          messages: workFirst ? questionMessages(body.messages, task) : body.messages, // (CC24 C6: a religious half's writer is shown the whole message too; `whole` below names its part)
           mode: readRequestedDepth(body.depth) || 'brief',
           band,
           system,
@@ -3048,12 +3073,14 @@ export default async function handler(req, res) {
           onLessonRows: (rows) => { if (!(onRoad && besideWord.word)) finalizerContext.lessonRows = rows; },
           // BRAIN-A: what the reading settled (null: none), and the gather that ran beside it
           reading: readingForPath,
-          pregather: halves ? turnWord.gather : readingPregather,
+          pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),
           // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
           // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
           understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),
           // CC24 C6: the religious part of a message of two halves is judged and written with the whole message in view, its own part named
-          whole: halves ? { message: halves.whole, rule: halfReligiousNote(halfNamed(halves, 'religious')) } : null,
+          // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
+          whole: halves ? { message: halves.whole, rule: halfReligiousNote(halfNamed(halves, 'religious')) }
+            : (workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null),
         });
       } finally {
         bw2Upstream.cleanup();
@@ -3120,11 +3147,11 @@ export default async function handler(req, res) {
       if (bw2Out && Array.isArray(bw2Out.providerFailures) && bw2Out.providerFailures.length) {
         console.warn('[provider]', { degraded: bw2Out.providerFailures, outcome: t && t.providerLost ? 'lost' : 'failed' });
       }
-      if (keptWire && worldlyFirst && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
+      if (keptWire && (worldlyFirst || workFirst) && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
         if (!headOut) headOut = sendHead();
         await headOut;
         if (readerGone.aborted) return;
-        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome });
+        if (halves) console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome });
         return keptWire.finish();
       }
       if (keptWire && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {

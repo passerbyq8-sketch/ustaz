@@ -3063,10 +3063,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && bare11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE && empty11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE
               && full11.text === RP.ownTextAbove(X11) + '\n\n' + RP.TASK_ANSWER_RULE + '\n\nANSWER',
               [sha11(RP.TASK_OWN_TEXT_LINE), bare11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE, empty11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE, full11.text.length]);
-            const told11 = (b) => systemText(b).includes(RP.WRITER_BESIDE_TEXT_HEAD);
+            const told11 = (b) => (systemText(b) + '\n' + JSON.stringify(b.messages)).includes(RP.WRITER_BESIDE_TEXT_HEAD); // (CC24 C9: on the gather-then-write path the note stands among the path's rules, in the request's last message)
             const above11 = b1.text.slice(0, cut1); const below11 = b1.text.slice(cut1);
             ok('CC24-C11c THROUGH THE REAL HANDLER, an adult\'s message of a text and a question: every request of the question\'s writer carries the note with the question named in the reader\'s words, and the work\'s writer carries none of it; the reply opens on the joining seat\'s line, whose one more sentence stands once and only above the divider; the answer under the divider holds neither sentence; and a turn of work alone has the line it had, with no such note to anyone',
-              asked1.length >= 1 && asked1.every((b) => told11(b) && systemText(b).includes('nothing else: \u00AB' + question17.replace(/[?\u061F]$/u, ''))) && told1.every((b) => !told11(b))
+              asked1.length >= 1 && asked1.every((b) => told11(b) && (systemText(b) + '\n' + JSON.stringify(b.messages)).includes('nothing else: \u00AB' + question17.replace(/[?\u061F]$/u, ''))) && told1.every((b) => !told11(b))
               && b1.text.split(RP.TASK_OWN_TEXT_SCOPE).length === 2 && above11.startsWith(RP.TASK_OWN_TEXT_ABOVE + '\n\n') && !below11.includes(RP.TASK_OWN_TEXT_LINE) && !below11.includes(RP.TASK_OWN_TEXT_SCOPE)
               && b1.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2
               && b2.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && !b2.text.includes(RP.TASK_OWN_TEXT_SCOPE) && !b2.writerBodies.some(told11),
@@ -3078,6 +3078,31 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             }
             ok('CC24-C11d A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED: the same message under either band carries no note of this part to any writer and no sentence of it to the reader; where the reader\'s text stands above an answer it stands under the line it had',
               minors11.length === 2 && minors11.every((row) => row.slice(1).every(Boolean)), minors11);
+          }
+          // e3. CC24 C9 (2026-12-18): A RELIGIOUS QUESTION BESIDE A TEXT TAKES THE GATHER-THEN-WRITE PATH LIKE ANY OTHER, THE READER'S TEXT ABOVE. MEASURED (CC23
+          // D6-c; LIVE8 D2, LIVE7 C2): since CC17 such a question went to the tool loop alone, whose search was asked the reader's whole paragraph.
+          {
+            const judge9 = (b1.judgeBodies || []).map((b) => JSON.stringify(b.messages)); const bw9 = b1.logOf('[bw2]');
+            ok('CC24-C9a THE QUESTION BESIDE A TEXT IS GATHERED FOR, JUDGED AND WRITTEN ON THE PATH OF ANY RELIGIOUS QUESTION: the stores are asked and the judge is called; the judge is given the question\'s own words as the question, with the reader\'s message in view; the writer of the answer is the path\'s writer and carries the note that says which is the reader\'s text and which the question; the reader\'s text stands above the answer under the joining seat\'s line, one divider between them; and the work is done once',
+              !b1.crashed && !!bw9 && b1.counts.judge >= 1 && b1.counts.fatwa > 0 && judge9.length >= 1 && judge9.every((text) => text.includes('The reader\'s whole message') && text.includes(question17.slice(0, 20)))
+              && asked1.length >= 1 && asked1.every((b) => JSON.stringify(b.messages).includes(RP.WRITER_BESIDE_TEXT_HEAD) && !JSON.stringify(b.messages).includes(ASK17))
+              && b1.text.startsWith(RP.TASK_OWN_TEXT_ABOVE + '\n\n') && b1.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2 && bare17(b1.text.slice(0, cut1)).includes(bare17(WORK17))
+              && b1.text.slice(cut1).replace(/[\s-]/gu, '').length > 10 && same(taskLogs(b1).map((l) => l.outcome), ['task', 'delivered']) && told1.length === 1,
+              [!!bw9, b1.counts, judge9.length, asked1.length, b1.order, taskLogs(b1).map((l) => l.outcome)]);
+            const none9 = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: question17, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: WORK17, judgeKeeps: 0 });
+            const cut9 = none9.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
+            ok('CC24-C9b WHERE NOTHING FITS THE READER LOSES NOTHING: a judge that keeps no row leaves the reader\'s text where it was -- above the divider, whole, under its line, written once -- and something of the server\'s under it; the line that says whose text it is stands once; and the turn does not crash',
+              !none9.crashed && cut9 > 0 && none9.text.startsWith(RP.TASK_OWN_TEXT_LINE) && bare17(none9.text.slice(0, cut9)).includes(bare17(WORK17)) && none9.text.split(RP.TASK_OWN_TEXT_LINE).length === 2
+              && none9.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2 && none9.text.slice(cut9).replace(/[\s-]/gu, '').length > 10 && none9.writerBodies.filter(toldTask).length === 1,
+              [none9.crashed, cut9, none9.order, none9.counts, taskLogs(none9).map((l) => l.outcome), none9.text.split(RP.TASK_OWN_TEXT_LINE).length]);
+            const bwSource9 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'before-writing-v2.js'), 'utf8');
+            ok('CC24-C9c the seats, in the handler\'s own text: the answer of a question beside a text is held behind the reader\'s text and released when the work is in hand; the work has its own last check, against the text the reader gave, before it is sent; the gather started beside the reading for the whole message is not read; and the lookup of a quoted text\'s grade reads the message the question is a part of',
+              askSource15.includes('if (workFirst) { keptWire = wire; secondWire = secondHalfWire(wire); return secondWire.wire; }') && askSource15.includes('if (workFirst) secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); });')
+              && askSource15.includes("const said = finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts.map((passage) => ({ url: '', title: '', passage })), takhrijProven: [] });")
+              && askSource15.includes('return answerWaits ? ownTextAbove(said.text) : ownTextBlock(said.text);') && askSource15.includes('pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),')
+              && askSource15.includes('if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel();')
+              && bwSource9.includes(": (whole && typeof whole === 'object' && typeof whole.message === 'string' && whole.message.trim() ? whole.message : '');"),
+              []);
           }
           // f. a result in Latin letters reaches the reader whole where it was asked or given; leaked machine prose on any other turn is still removed
           const TR_MSG17 = NOTE17 + '\n\n' + TRANSLATE17;
@@ -3177,14 +3202,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
           // k. the seats, in the handler's own text
           const loopSource17 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'free-brain', 'loop.js'), 'utf8');
-          const seatChecks = [askSource15.includes("(!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n"), askSource15.includes('bw2Route.takes && !taskBeside;'),
+          const seatChecks = [askSource15.includes("(!readingPlanned || worldlyClaim === 'contested') && !taskOnly\n"), askSource15.includes('bw2Route.takes && !(taskBeside && halves);') && askSource15.includes('const workFirst = bw2Taken && taskBeside;'),
             askSource15.includes('if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {'),
             askSource15.includes('const taskHeldBack = taskElsewhere.some((text) => (!!graveHazard(text) && !signalIsSubject)\n      || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(text).blocked)\n      || bannedSchoolQuestion(text) === \'deny\');'),
             askSource15.includes("const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain"),
             askSource15.includes('          task: { latin: taskLatin, request: taskRequest, given: taskGivenTexts },'), askSource15.includes("lexicalRoute: 'GEN', storedRuntime: 'GENERAL',"),
             loopSource17.includes('...(taskTurn ? {} : { tools: turnTools }),') && loopSource17.includes('if (taskTurn) for (const tool of FREE_BRAIN_TOOLS) withheld.add(tool.name);')
             && loopSource17.includes("    if (keepLatin && isForeignScriptLine(line)) return line;\n    if (isForeignScriptLine(line)) return '';")];
-          ok('CC17-n the seats stand in api/ask.js and the loop: a checked task alone asks no sorter; a turn that holds both is not taken by the before-writing path; the early gather waits where the reader may have given a text; the three fixed rules are asked of the messages the work points at; the task is read for an adult under the free brain only; and the loop of a task turn offers no tool and keeps its script rule for every other turn',
+          ok('CC17-n the seats stand in api/ask.js and the loop: a checked task alone asks no sorter; a turn that holds both takes the before-writing path with the reader\'s text first (CC24 C9), unless it is also a message of two halves; the early gather waits where the reader may have given a text; the three fixed rules are asked of the messages the work points at; the task is read for an adult under the free brain only; and the loop of a task turn offers no tool and keeps its script rule for every other turn',
             seatChecks.every(Boolean), seatChecks);
 
           // ── CC18 (ORDER CC18 TASKS3, 2026-12-15) ───────────────────────────────────────────────────────────────────────────
@@ -3787,8 +3812,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       && askSource.includes("const sortedWord = sorted && sorted.sorter === 'unsure' ? 'religious' : (sorted ? sorted.sorter : '');")
       && !askSource.includes("=== 'clear'") && !source.includes("? 'clear'") && !source.includes('planSorterWord'));
     ok('J3 with no reading every changed expression is the expression it was: the exclusion, the question handed to the before-writing path',
-      askSource.includes('excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(halves ? halves.religious : currentQuestionText),')
-      && askSource.includes('question: halves ? halves.religious : (readingForPath ? readingForPath.question : questionText),') // (CC19 U5: halves is null on every turn that is not taken apart)
+      askSource.includes('excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(halves ? halves.religious : (taskBeside ? questionAlone(body.messages, task).at(-1).content : currentQuestionText)),')
+      && askSource.includes('question: halves ? halves.religious : (workFirst ? questionAlone(body.messages, task).at(-1).content : (readingForPath ? readingForPath.question : questionText)),') // (CC19 U5: halves is null on every turn that is not taken apart; CC24 C9: workFirst and taskBeside are false on every turn that holds no text beside its question)
       && askSource.includes('const reading = readingPlanned ? readingOf(readingPlanOf, { question: questionText, previous: readerPrevious }) : null;'));
     ok('J6 the reading\'s two frames are written only where the deployment is a preview (both writes stand behind the one test)',
       askSource.includes("if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\\n\\n`);")
