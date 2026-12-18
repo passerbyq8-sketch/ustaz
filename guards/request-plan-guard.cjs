@@ -2950,6 +2950,34 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC17-d THE WRITER\'S TASK NOTE IS BUILT FROM CLOSED WORDS: the operation, the place and the language code the reading wrote and nothing of the reader\'s text (a word that is no code is not carried); it says the work is the whole reply, complete, nothing added, no search and no citation, and that the safety rules stand; it says nothing of a question beside the work, because its writer is not shown one (CC18 A3)',
             noteChecks.every(Boolean), noteChecks);
 
+          // a2. CC24 C3 (2026-12-18): THE WORK PHRASE IS BOUNDED BY THE READER'S REQUEST, AND THE RESULT KEEPS THE READER'S REGISTER. MEASURED (CC23 D6-a):
+          // asked to correct the spelling of a text in a dialect, the writer changed the dialect's words: the closed phrase said «its language and spelling».
+          {
+            const sha3 = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+            const V3 = [{ ops: ['correct'] }, { ops: ['correct', 'rewrite'], place: 'earlier', lang: 'en' }, { ops: ['summarise', 'headings', 'arrange', 'translate', 'file', 'other'], again: ['correct'], lost: ['x y'], unplaced: true }];
+            const own3 = RP.writerTaskNote({ ops: ['correct'], own: true }); const plain3 = RP.writerTaskNote({ ops: ['correct'] });
+            const NARROW3 = '1. correct it, in what the reader\'s own request names and in nothing else: whatever the request does not name stays exactly as the reader wrote it';
+            ok('CC24-C3a THE WORK PHRASE SAYS WHAT THE READER\'S OWN REQUEST SAYS AND NO MORE, AND THE READER\'S REGISTER IS KEPT (the turn of an adult): the phrase of a correction is bounded by the request and no longer says «its language and spelling»; one line says the result keeps the reader\'s words, dialect and manner unless the request asks for another, and that the instructions\' check of standard Arabic is for the writer\'s own replies; every other line of the note, and the phrase of every other work, is the line it was; a first version measured short is told the same bounded phrase; closed English words only',
+              own3.split('\n')[1] === NARROW3 && !own3.includes('correct its language and spelling') && plain3.split('\n')[1] === '1. correct its language and spelling'
+              && own3.split(RP.WRITER_TASK_REGISTER_LINE).length === 2 && RP.WRITER_TASK_REGISTER_LINE.includes('unless the reader\'s own request asks for another') && RP.WRITER_TASK_REGISTER_LINE.includes('A word of a dialect is not a mistake to be corrected')
+              && RP.WRITER_TASK_REGISTER_LINE.includes('are for replies of your own, not for the reader\'s text')
+              && same(own3.split('\n').filter((l) => l !== RP.WRITER_TASK_REGISTER_LINE && !l.startsWith('1. ')), plain3.split('\n').filter((l) => !l.startsWith('1. ')))
+              && ['rewrite', 'summarise', 'arrange', 'headings', 'translate', 'file', 'other'].every((op) => RP.writerTaskNote({ ops: [op], own: true }).split('\n')[1] === RP.writerTaskNote({ ops: [op] }).split('\n')[1])
+              && RP.writerTaskNote({ ops: ['rewrite'], again: ['correct'], own: true }).includes('did not do this: correct it, in what the reader\'s own request names and in nothing else')
+              && !/[\u0600-\u06ff\u00ab\u00bb]/u.test(own3) && !/question/u.test(own3.slice(RP.WRITER_TASK_NOTE_HEAD.length).replace('answering a religious question from sources', '')),
+              [own3.split('\n')[1], own3.split('\n').length, plain3.split('\n').length]);
+            ok('CC24-C3b A YOUNG OR A TEEN READER\'S NOTE IS THE NOTE IT WAS, LETTER FOR LETTER: without the word of an adult\'s turn the note of every work, alone or with others, asked again or with a piece lost, is byte for byte the note before this part; and only the word `true` is that word',
+              sha3(V3.map((v) => RP.writerTaskNote(v)).join('\n@\n')) === '4e933b7b3ed53cf2' && V3.every((v) => [false, 'yes', 1, null, undefined].every((own) => RP.writerTaskNote({ ...v, own }) === RP.writerTaskNote(v))),
+              [sha3(V3.map((v) => RP.writerTaskNote(v)).join('\n@\n'))]);
+            const fix3 = task17({ ops: ['correct'] }); const work3 = (t) => t.writerBodies.filter(toldTask).map(systemText);
+            const adult3 = await drive(user(MSG17), { plan: fix3, sorter: 'RELIGIOUS', taskText: WORK17 });
+            const teen3 = await drive(user(MSG17), { plan: fix3, sorter: 'RELIGIOUS', taskText: WORK17, band: 'teen', age: 15 });
+            const young3 = await drive(user(MSG17), { plan: fix3, sorter: 'RELIGIOUS', taskText: WORK17, band: 'young', age: 9 });
+            ok('CC24-C3c THROUGH THE REAL HANDLER: the writer of an adult\'s work is told the bounded phrase and the register line, and the reader\'s text comes back under its own line as before; the writer of a teen\'s and of a young reader\'s work, wherever such a turn has one, is told what it was told before this part',
+              !adult3.crashed && work3(adult3).length >= 1 && work3(adult3).every((sys) => sys.includes(NARROW3) && sys.split(RP.WRITER_TASK_REGISTER_LINE).length === 2 && !sys.includes('correct its language and spelling')) && delivered(adult3, WORK17)
+              && [teen3, young3].every((t) => !t.crashed && work3(t).every((sys) => sys.includes('1. correct its language and spelling') && !sys.includes(RP.WRITER_TASK_REGISTER_LINE) && !sys.includes('in what the reader\'s own request names'))),
+              [work3(adult3).length, work3(teen3).length, work3(young3).length, adult3.crashed, teen3.crashed, young3.crashed]);
+          }
           // b. the task turn, through the handler
           const t1 = await drive(user(MSG17), { plan: task17(), sorter: 'RELIGIOUS', taskText: WORK17 });
           const off1 = await drive(user(MSG17), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS', taskText: WORK17 });

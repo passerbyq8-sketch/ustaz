@@ -2603,7 +2603,7 @@ export default async function handler(req, res) {
           done = await taskLoop.runFreeBrainTurn({
             messages: taskShown,
             system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
-              [writerTaskNote({ ops: task.ops, place: taskBeside ? 'latest' : task.place, lang: task.lang, again, lost, unplaced: task.unplaced === true }),
+              [writerTaskNote({ ops: task.ops, place: taskBeside ? 'latest' : task.place, lang: task.lang, again, lost, unplaced: task.unplaced === true, own: band === 'adult' }), // (CC24 C3: `own`)
                 writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
             model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
             // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
