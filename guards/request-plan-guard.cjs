@@ -1300,6 +1300,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       let readingBody = null; let readingSignal = null;
       const times = { readingAnswered: null, firstSearch: null, firstWriter: null }; // (CC19-o: what left before the reading had answered)
       const writerBodies = [];
+      const judgeBodies = []; // (CC24 C13: what the judge was asked)
       globalThis.fetch = async (url, init) => {
         const u = String(url);
         // (CC19: a call whose signal is already aborted never leaves, as with the real one: a road that was left asks nothing more)
@@ -1349,7 +1350,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           // (a worldly part's general-knowledge call opens on its fixed rule: counted apart, so a row can say none was made)
           if (JSON.stringify(b.messages || []).includes(BW.BW2_WORLDLY_RULE.slice(0, 40))) counts.worldly = (counts.worldly || 0) + 1;
-          if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
+          if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); judgeBodies.push(b); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
           if (b.system !== BW.BW2_JUDGE_SYSTEM) { writerBodies.push(b); if (times.firstWriter === null) times.firstWriter = performance.now(); }
           // (CC17) a writer told that the turn is work on a text the reader gave answers with `taskText`, every other writer with `writerText`
           // (CC18: either may be a function of the request it answers, so a stand-in can act on what it is SHOWN)
@@ -1401,7 +1402,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const logsOf = (tag) => logs.filter((a) => a[0] === tag).map((a) => a[1]);
       const reads = frames.filter((f) => f.type === 'ezik_status' && f.stage === 'read');
       // (ORDER BRAIN-B-R2: and the request, whose answer log the handler's own wrapper attached -- rows R2j to R2l read its flags)
-      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingSignal, sorterAsked, sorterTold, writerBodies, times };
+      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times };
     }
     const user = (q) => [{ role: 'user', content: q }];
     const idealOf = (id) => JSON.stringify(byId[id].ideal);
@@ -1575,6 +1576,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ...['P1', 'P3', 'P6', 'P7', 'P8', 'B4', 'B9'].map((id) => ({ id, q: byId[id].q, prev: byId[id].prev, raw: byId[id].ideal })),
           { id: 'B19+B4', q: byId.B19.q + ' ' + byId.B4.q, prev: [], raw: planWith([...byId.B19.ideal.parts, ...byId.B4.ideal.parts]) },
         ];
+        // CC24 C13 (2026-12-18): A PLAN THE SERVER DOES NOT APPLY STILL GIVES THE SEARCH AND THE JUDGE EACH PART'S COMPLETED QUESTION. Until this
+        // order these rows held that such a turn asked every source and every model exactly what the switch-off turn asks (ORDER A3). The
+        // lead's decision (EZIK-ORDER-CC24, part C13) moves that: what the READER IS SENT is still the switch-off turn frame for frame
+        // (frames, text, route), each model is asked as often, every source call of the switch-off turn is made -- and the calls beside
+        // them are queries to the sources (the completed questions). `sent13` is the digest without its calls; `beside13` the source calls.
+        const sent13 = (d) => { const o = JSON.parse(digest(d)); return JSON.stringify({ ...o, calls: [] }); };
+        const models13 = (d) => JSON.parse(digest(d)).calls.filter((c) => c.includes('api.anthropic.com')).length;
+        const beside13 = (on, off) => { const src = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com')); const extra = [...src(on)]; let missing = 0; for (const c of src(off)) { const i = extra.indexOf(c); if (i < 0) missing += 1; else extra.splice(i, 1); } return { missing, other: extra.filter((c) => !c.startsWith('call:GET ' + FC.FATWA_BASE)).length, extra: extra.length }; };
+        const understood13 = (d) => d.judgeBodies.map((b) => { const c = String(b.messages[0].content); const at = c.indexOf('\n\nThe question as it was understood, each part with its subject'); return at < 0 ? [] : c.slice(at, c.indexOf('\n\nCandidates (')).split('\n').filter((l) => /^\d+\. /u.test(l)).map((l) => l.replace(/^\d+\. /u, '')); });
+        const beside = []; const judged13 = [];
         const differs = [];
         const lines = [];
         const asked = [];
@@ -1591,12 +1602,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // (CC21 F3: a reading that says <<both>> with no two halves is a doubt, and a doubt is asked of the second witness beside the road: where the words sent the
           // turn to the sources with no sorter asked there is one call of it, and nothing else of the turn moves)
           asked.push(onTurn.counts.reading === 1 && offTurn.counts.reading === 0 && onTurn.counts.sorter - (onTurn.counts.witness || 0) === offTurn.counts.sorter && (onTurn.counts.witness || 0) <= 1 && onTurn.counts.writer === offTurn.counts.writer);
-          if (onTurn.crashed || offTurn.crashed || (onTurn.counts.witness ? once21(digest(onTurn)) !== once21(digest(offTurn)) : digest(onTurn) !== digest(offTurn))) differs.push(x.id);
+          if (onTurn.crashed || offTurn.crashed || (onTurn.counts.witness ? once21(sent13(onTurn)) !== once21(sent13(offTurn)) : sent13(onTurn) !== sent13(offTurn)) || models13(onTurn) !== models13(offTurn)) differs.push(x.id);
+          beside.push({ id: x.id, ...beside13(onTurn, offTurn) });
+          judged13.push({ id: x.id, asked: RP.partsAskedOf ? RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(x.raw)), { question: x.q, previous: x.prev }).plan, 'written_parts', x.q) : null, seen: understood13(onTurn), off: understood13(offTurn), bw2: (onTurn.logOf('[bw2]') || {}).understoodParts });
           // (after the round's helper, finding 2) the sorter's word WORLDLY -- it is asked only where the patterns do not decide. What the
           // reader is sent, the route and every MODEL call are compared whole; the source calls apart.
           const offW = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
           const onW = await drive(convo, { plan: JSON.stringify(x.raw), sorter: 'WORLDLY' });
-          const whole = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')) }); };
+          // (CC24 C13: the model calls are compared by how many they are -- where the turn still takes the sources the judge is shown the completed questions)
+          const whole = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')).length }); };
           const srcs = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com'));
           if (offW.crashed || onW.crashed || (onW.counts.witness ? once21(whole(onW)) !== once21(whole(offW)) : whole(onW) !== whole(offW))) worldlyDiffers.push(x.id);
           const extra = [...srcs(onW)];
@@ -1604,10 +1618,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           if (extra.some((c) => !c.startsWith('call:GET ' + FC.FATWA_BASE))) sourceOther.push(x.id);
           if (extra.length) gatherDropped.push(x.id);
         }
-        ok('N5d [A3 item 1, after its helper] ...and when the sorter\'s word is then WORLDLY: the same frames, the same text, the same route, the same calls to every model; every source call of the switch-off turn is made, and the only calls it did not make are the queries of the gather that ran beside the reading and was dropped -- the cost stated for a failed reading (I4h), which a plan that is not applied shares',
+        ok('N5d [A3 item 1, after its helper] ...and when the sorter\'s word is then WORLDLY: the same frames, the same text, the same route, as many calls to the models; every source call of the switch-off turn is made, and the only calls it did not make are queries to the sources -- the gather that ran beside the reading and was dropped (I4h), and since CC24 C13 the completed questions where the turn still takes the sources',
           worldlyDiffers.length === 0 && sourceMissing.length === 0 && sourceOther.length === 0 && gatherDropped.length > 0, [worldlyDiffers, sourceMissing, sourceOther, gatherDropped]);
-        ok('N5 [A3 item 1] THROUGH THE REAL HANDLER, on each of them (' + shaped.length + '): the reading is asked once, its plan is not applied, and the turn is the switch-off turn frame for frame -- what the reader is sent (the reader\'s own status frames among them), the text, the route, every call to a source and to a model; the sorter and the writer are asked as often as with the switch off, but for the one call of the second witness where the reading left the kind open (CC21 F3)',
-          shaped.length === 13 && differs.length === 0 && asked.every(Boolean), [differs, asked]);
+        ok('N5 [A3 item 1] THROUGH THE REAL HANDLER, on each of them (' + shaped.length + '): the reading is asked once, its plan is not applied, and what the reader is sent is the switch-off turn frame for frame (the reader\'s own status frames among them), the text, the route; every source call of the switch-off turn is made and each model is asked as often, but for the one call of the second witness where the reading left the kind open (CC21 F3). [CC24 C13] The calls beside them are queries to the fatwa store alone',
+          shaped.length === 13 && differs.length === 0 && asked.every(Boolean) && beside.every((b) => b.missing === 0 && b.other === 0), [differs, asked, beside.filter((b) => b.missing || b.other)]);
+        ok('CC24-C13a [the lead\'s decision, part C13] on each of them the completed question of every part the writer answers is asked of the sources wherever the turn takes the gather-then-write path (12 of the ' + shaped.length + ': calls beside the switch-off turn\'s; the card beside two rulings takes the tool loop, which searches for itself, and asks nothing more), the judge is shown them under their own heading wherever it is asked, the [bw2] line carries their count and nothing of them, and the switch-off turn shows the judge none',
+          judged13.every((j, i) => Array.isArray(j.asked) && j.asked.length >= 2 && (j.bw2 == null ? beside[i].extra === 0 && j.seen.length === 0 : beside[i].extra > 0 && j.bw2 === j.asked.length) && j.seen.every((list) => same(list, j.asked)) && j.off.every((list) => list.length === 0))
+          && judged13.filter((j) => j.bw2 != null).length === 12 && judged13.some((j) => j.seen.length > 0), [beside.filter((b) => !b.extra).map((b) => b.id), judged13.filter((j) => !(Array.isArray(j.asked) && j.bw2 === j.asked.length)).map((j) => [j.id, j.bw2, j.asked && j.asked.length])]);
         ok('N5a [A3 item 1] ...and the [reading] line says why, in closed words: invalid, written_parts, no part and no kind',
           lines.every((line) => line === 'invalid:written_parts:0:null'), lines);
         const shown = await drive(user(CAPI['F-P7'].q), { plan: JSON.stringify(CAPI['F-P7'].plan), env: PREVIEW, headers: { 'x-ezik-diag': '1' } });
@@ -1630,7 +1647,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           { id: 'M2', prev: byId.M2.prev, q: byId.M2.q, raw: byId.M2.ideal },
           { id: 'P5b', prev: byId.P5b.prev, q: byId.P5b.q, raw: byId.P5b.ideal },
         ];
-        const fuDiffers = []; const fuLines = []; const fuAsked = []; const fuWorldly = []; const fuMissing = []; const fuOther = [];
+        const fuDiffers = []; const fuLines = []; const fuAsked = []; const fuWorldly = []; const fuMissing = []; const fuOther = []; const fuBeside = []; const fuJudged = [];
         for (const x of fuTwo) {
           const convo = convoOf({ prev: x.prev, q: x.q });
           const offTurn = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' } });
@@ -1638,19 +1655,26 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const line = onTurn.logOf('[reading]') || {};
           fuLines.push(String(line.outcome) + ':' + String(line.reason) + ':' + String(line.count) + ':' + String(line.kind));
           fuAsked.push(onTurn.counts.reading === 1 && offTurn.counts.reading === 0 && onTurn.counts.sorter === offTurn.counts.sorter && onTurn.counts.writer === offTurn.counts.writer);
-          if (onTurn.crashed || offTurn.crashed || digest(onTurn) !== digest(offTurn)) fuDiffers.push(x.id);
+          if (onTurn.crashed || offTurn.crashed || sent13(onTurn) !== sent13(offTurn) || models13(onTurn) !== models13(offTurn)) fuDiffers.push(x.id);
+          fuBeside.push({ id: x.id, ...beside13(onTurn, offTurn) });
+          fuJudged.push({ id: x.id, asked: RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(x.raw)), { question: x.q, previous: x.prev }).plan, 'followup_written_parts', x.q), seen: understood13(onTurn), bw2: (onTurn.logOf('[bw2]') || {}).understoodParts,
+            // nothing of a follow-up's completed questions is in a frame or a console line (they are the question the server resolved from the earlier turns)
+            leaked: (() => { const all = JSON.stringify(onTurn.frames) + JSON.stringify(onTurn.logs); const asked = RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(x.raw)), { question: x.q, previous: x.prev }).plan, 'followup_written_parts', x.q) || []; return asked.filter((q) => q !== x.q && !x.q.includes(q) && all.includes(q)); })() });
           const offW = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
           const onW = await drive(convo, { plan: JSON.stringify(x.raw), sorter: 'WORLDLY' });
-          const whole = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')) }); };
+          const whole = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')).length }); }; // (CC24 C13: as many model calls)
           const srcs = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com'));
           if (offW.crashed || onW.crashed || whole(onW) !== whole(offW)) fuWorldly.push(x.id);
           const extra = [...srcs(onW)];
           for (const c of srcs(offW)) { const i = extra.indexOf(c); if (i < 0) fuMissing.push(x.id); else extra.splice(i, 1); }
           if (extra.some((c) => !c.startsWith('call:GET ' + FC.FATWA_BASE))) fuOther.push(x.id);
         }
-        ok('N5c [A3-CAPTURE section 4] THROUGH THE REAL HANDLER, a FOLLOW-UP whose plan has two or more parts (' + fuTwo.length + ': three that are not the capture\'s questions -- two parts, three parts, a card\'s act beside a ruling -- and the fixture\'s M2 and P5b): the reading is asked once, its plan is not applied, and the turn is the switch-off turn frame for frame -- what the reader is sent, the text, the route, every call to a source and to a model; the [reading] line says why in closed words (invalid, followup_written_parts, no part and no kind)',
-          fuTwo.length === 5 && fuDiffers.length === 0 && fuAsked.every(Boolean) && fuLines.every((line) => line === 'invalid:followup_written_parts:0:null'), [fuDiffers, fuAsked, fuLines]);
-        ok('N5e [A3-CAPTURE section 4] ...and when the sorter\'s word is then WORLDLY: the same frames, the same text, the same route, the same calls to every model; every source call of the switch-off turn is made, and any call beside them is a query of the gather that ran beside the reading (the cost of a failed reading, I4h)',
+        ok('N5c [A3-CAPTURE section 4] THROUGH THE REAL HANDLER, a FOLLOW-UP whose plan has two or more parts (' + fuTwo.length + ': three that are not the capture\'s questions -- two parts, three parts, a card\'s act beside a ruling -- and the fixture\'s M2 and P5b): the reading is asked once, its plan is not applied, and what the reader is sent is the switch-off turn frame for frame -- the frames, the text, the route; every source call of the switch-off turn is made and each model is asked as often; the [reading] line says why in closed words (invalid, followup_written_parts, no part and no kind). [CC24 C13] The calls beside them are queries to the fatwa store alone',
+          fuTwo.length === 5 && fuDiffers.length === 0 && fuAsked.every(Boolean) && fuLines.every((line) => line === 'invalid:followup_written_parts:0:null') && fuBeside.every((b) => b.missing === 0 && b.other === 0), [fuDiffers, fuAsked, fuLines, fuBeside.filter((b) => b.missing || b.other)]);
+        ok('CC24-C13b [part C13] a FOLLOW-UP of two or more parts: each part\'s completed question -- which names the subject the bare follow-up words do not -- is asked of the sources and shown to the judge wherever the turn takes the gather-then-write path (4 of the 5; the fixture\'s M2 does not take it); the [bw2] line carries their count; and no frame and no console line holds a word of them',
+          fuJudged.every((j, i) => Array.isArray(j.asked) && j.asked.length >= 2 && (j.bw2 == null ? fuBeside[i].extra === 0 && j.seen.length === 0 : fuBeside[i].extra > 0 && j.bw2 === j.asked.length && j.seen.length === 1) && j.seen.every((list) => same(list, j.asked)) && j.leaked.length === 0) && fuJudged.filter((j) => j.bw2 != null).length === 4,
+          [fuBeside.filter((b) => !b.extra).map((b) => b.id), fuJudged.map((j) => [j.id, j.bw2, j.asked && j.asked.length, j.seen.length, j.leaked.length])]);
+        ok('N5e [A3-CAPTURE section 4] ...and when the sorter\'s word is then WORLDLY: the same frames, the same text, the same route, as many calls to the models; every source call of the switch-off turn is made, and any call beside them is a query to the sources: the gather that ran beside the reading (the cost of a failed reading, I4h) or, since CC24 C13, a completed question',
           fuWorldly.length === 0 && fuMissing.length === 0 && fuOther.length === 0, [fuWorldly, fuMissing, fuOther]);
         // the SAME conversations with ONE part in the follow-up: applied as before the round -- the [reading] line says plan, one part,
         // and the sources are asked the question the server resolved (every source call of the switch-off turn of a message with

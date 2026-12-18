@@ -3001,6 +3001,9 @@ export default async function handler(req, res) {
           // BRAIN-A: what the reading settled (null: none), and the gather that ran beside it
           reading: readingForPath,
           pregather: halves ? turnWord.gather : readingPregather,
+          // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
+          // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
+          understood: band === 'adult' && !halves && !readingForPath && readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null,
         });
       } finally {
         bw2Upstream.cleanup();
@@ -3029,7 +3032,7 @@ export default async function handler(req, res) {
           // (ORDER BRAIN-B-R3 item 1) a source whose call failed and that brought no row: never read as an empty one
           fatwaFailed: t.fatwaFailed === true, libraryFailed: t.libraryFailed === true, lessonsFailed: t.lessonsFailed === true,
           judgeMs: t.judgeMs, judgeKept: t.judgeKept, judgeComplete: t.judgeComplete,
-          unjudgedKept: t.unjudgedKept, judgeOutcome: t.judgeOutcome, judgeOrdered: t.judgeOrdered,
+          unjudgedKept: t.unjudgedKept, judgeOutcome: t.judgeOutcome, judgeOrdered: t.judgeOrdered, understoodParts: t.understoodParts,
           schools: t.schools,
           writerCalls: t.writerCalls, writerMs: t.writerMs, writerOutcome: t.writerOutcome,
           firstReleaseMs: t.firstReleaseMs,

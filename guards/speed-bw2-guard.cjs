@@ -184,6 +184,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     const deps = {
       runTool: (name, input, ctx) => {
         calls.tools.push(name);
+        (calls.queries = calls.queries || []).push(name + ':' + String((input && input.query) || '')); // (CC24 C13: what each source was asked)
         const source = name === 'search_fatawa' ? 'fatwa' : name === 'search_library' ? 'library'
           : name === 'search_lessons' ? 'lessons' : name;
         if (hang[source]) return new Promise(() => {});
@@ -254,6 +255,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // ITEM O-1 (brain35, 2026-11-06): telemetry.continued is written only on a turn that hands over, so a row about the
       // reason it handed over has to ask for that.
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
+      understood: opts.understood || null, // (CC24 C13)
       deps,
     });
     const frames = framesOf(target);
@@ -3497,6 +3499,43 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         UN24.joinedOpening('وأما إذا وجد') && UN24.joinedOpening('فإن نوى') && !UN24.joinedOpening('إذا وجد') && !UN24.joinedOpening('وجد طعمها') && !UN24.joinedOpening('')
         && UN24.namesTheQuestion('أقام المسافر', UN24.questionWordKeys(TRAVEL_Q)) && !UN24.namesTheQuestion('نوى الإقامة أربعة أيام', UN24.questionWordKeys(TRAVEL_Q))
         && UN24.namesTheQuestion('أي كلام', UN24.questionWordKeys('')) === true);
+    }
+    // ---------------------------------------------------------------- CC24 C13 (2026-12-18): A PLAN THE SERVER DOES NOT APPLY STILL GIVES THE SEARCH AND THE JUDGE EACH PART'S COMPLETED QUESTION
+    // MEASURED (CC23 D8 rows 1 and 2; the second grid's rows 8 and 10): the second part of «ما حكم صلاة الوتر؟ وكم ركعة هي؟» was searched with one
+    // word, and a follow-up's store was asked words that do not name the worship. How the answer is composed is not touched.
+    {
+      const WITR_Q = 'ما حكم صلاة الوتر؟ وكم ركعة هي؟';
+      const WITR_ASKED = ['ما حكم صلاة الوتر؟', 'كم ركعة صلاة الوتر؟'];
+      const plain13 = await run({ question: WITR_Q, writerText: MASAH_RULING + ' [[1]].' });
+      const told13 = await run({ question: WITR_Q, understood: WITR_ASKED, writerText: MASAH_RULING + ' [[1]].' });
+      const fat = (r) => (r.calls.queries || []).filter((q) => q.startsWith('search_fatawa:')).map((q) => q.slice('search_fatawa:'.length));
+      const beside13 = fat(told13).slice(); for (const q of fat(plain13)) { const i = beside13.indexOf(q); if (i >= 0) beside13.splice(i, 1); }
+      ok('CC24-C13c the completed question of each part is asked of the fatwa store beside the turn\'s own queries: every query of before is still made, and the ones beside them name the part\'s subject (the second part was «ركعة» alone)',
+        fat(plain13).every((q) => fat(told13).includes(q)) && beside13.length === 2 && beside13.every((q) => q.includes('الوتر')) && fat(plain13).some((q) => !q.includes('الوتر')), ascii(JSON.stringify([fat(plain13).length, beside13.length])));
+      const blockHead13 = 'The question as it was understood, each part with its subject (keep a candidate that answers any one of them):';
+      ok('CC24-C13d the judge is shown the completed questions under their own heading, after the turn\'s own parts and before the candidates; the turn of before shows none',
+        told13.calls.askUser.includes('\n\n' + blockHead13 + '\n1. ' + WITR_ASKED[0] + '\n2. ' + WITR_ASKED[1] + '\n\nCandidates (') && !plain13.calls.askUser.includes(blockHead13)
+        && told13.calls.askUser.indexOf('Parts of the question') > 0 && told13.calls.askUser.indexOf('Parts of the question') < told13.calls.askUser.indexOf(blockHead13)
+        && told13.calls.askUser.split(blockHead13).join('').replace('\n\n\n1. ' + WITR_ASKED[0] + '\n2. ' + WITR_ASKED[1], '') === plain13.calls.askUser, ascii(told13.calls.askUser.slice(0, 120)));
+      const statusOf = (r) => r.frames.filter((f) => f.type === 'ezik_status').map((f) => f.stage).join(',');
+      ok('CC24-C13e how the answer is composed is not touched: the reader\'s status frames, the parts told to the writer, the text and the count of parts are the turn of before; the [bw2] telemetry carries the count of completed questions, a number',
+        statusOf(told13) === statusOf(plain13) && told13.deltas.join('') === plain13.deltas.join('') && told13.out.telemetry.parts === plain13.out.telemetry.parts && plain13.out.telemetry.parts === 2
+        && told13.out.telemetry.understoodParts === 2 && plain13.out.telemetry.understoodParts === 0 && told13.calls.writer === 1 && told13.calls.ask === 1, JSON.stringify([told13.out.telemetry.parts, told13.out.telemetry.understoodParts]));
+      const one13 = await run({ understood: ['ما حكم المسح على الجوارب للمسافر؟', 'كم مدة المسح على الجوارب؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const base13 = await run({ writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C13f a turn whose own words make no parts (a follow-up\'s bare words): the completed questions are still asked and shown to the judge, their rows join the turn under no part, and the turn stays a turn of no parts',
+        one13.out.telemetry.parts === 0 && one13.out.telemetry.understoodParts === 2 && fat(one13).length === fat(base13).length + 2 && one13.calls.askUser.includes(blockHead13) && !one13.calls.askUser.includes('Parts of the question')
+        && one13.deltas.join('') === base13.deltas.join(''), JSON.stringify([one13.out.telemetry.parts, fat(one13).length, fat(base13).length]));
+      const none13 = await run({ understood: [], writerText: MASAH_RULING + ' [[1]].' });
+      const blank13 = await run({ understood: ['', '   '], writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C13g no completed question, or only empty ones: the turn of before -- the same queries, the same request to the judge and to the writer',
+        [none13, blank13].every((r) => JSON.stringify(r.calls.queries) === JSON.stringify(base13.calls.queries) && r.calls.askUser === base13.calls.askUser && JSON.stringify(r.calls.writerBody) === JSON.stringify(base13.calls.writerBody) && r.out.telemetry.understoodParts === 0));
+      const many13 = await run({ understood: ['س١ عن المسح', 'س٢ عن المسح', 'س٣ عن المسح', 'س٤ عن المسح', 'س٥ عن المسح', 'س٦ عن المسح', 'س٧ عن المسح'], writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C13h at most as many completed questions as a question has parts (QUESTION_PARTS_MAX) are asked and shown', many13.out.telemetry.understoodParts === BW2.QUESTION_PARTS_MAX && !many13.calls.askUser.includes('س٦ عن المسح'));
+      const askSrc13 = read('api/ask.js');
+      ok('CC24-C13i the handler hands them to the turn for an adult only, never beside a reading that is applied or a turn of two halves, and prints their count alone',
+        /understood: band === 'adult' && !halves && !readingForPath && readingOutcome && Array\.isArray\(readingOutcome\.partsAsked\) \? readingOutcome\.partsAsked : null,/u.test(askSrc13) && /understoodParts: t\.understoodParts/u.test(askSrc13)
+        && askSrc13.split('partsAsked').length === 3);
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));

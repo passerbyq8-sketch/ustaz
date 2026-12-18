@@ -254,6 +254,8 @@ const BW2_FIELDS = [
   'judgeMs', 'judgeKept', 'judgeComplete', 'unjudgedKept', 'judgeOutcome',
   // (CC24 C4) boolean -- the judge gave the kept rows an order and the writer was shown them in it (a turn of one question). A flag.
   'judgeOrdered',
+  // (CC24 C13) integer -- how many completed questions of a plan the server did not apply were asked of the sources (0 to 5). A count.
+  'understoodParts',
   // an array drawn only from the closed enum hanafi|maliki|shafii|hanbali (lib/before-writing-v2.js
   // BW2_SCHOOLS): which schools' books kept rows. Source metadata, never text.
   'schools',
