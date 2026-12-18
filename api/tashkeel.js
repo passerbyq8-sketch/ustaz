@@ -14,6 +14,7 @@
 
 import { checkAudioLimit, applyCorsOrigin } from '../lib/ratelimit.js';
 import { guardAIConsent, AI_CONSENT_ALLOW_HEADERS } from '../lib/ai-consent.js';
+import { anthropicFetch, providerKey } from '../lib/provider-key.js';
 
 // Hard input cap: skip diacritization for oversized text so we never spend Haiku
 // credits on abuse/bugs. Returns the original text (status 200) unchanged so the
@@ -82,7 +83,7 @@ export default async function handler(req, res) {
   // Apple 5.1.1(i): this route sends the reader's text to Anthropic. No consent, no send.
   if (!guardAIConsent(req, res)) return;
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = providerKey();
   if (!apiKey) {
     return res.status(500).json({
       error: 'ANTHROPIC_API_KEY غير مضبوط في Vercel'
@@ -168,7 +169,7 @@ export default async function handler(req, res) {
 ابدأ مباشرة بالنص المشكّل بدون أي مقدمة أو تعليق.`;
 
   try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    const response = await anthropicFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

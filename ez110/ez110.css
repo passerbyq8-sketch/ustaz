@@ -2354,6 +2354,8 @@ html[data-ez-worlds] .ezw-fbbody section.ezsh-group:nth-of-type(4) > .adhkar3 > 
 
 /* ==== 71-zad.css ==== */
 /* Prayer provision. All selectors belong to the new view. */
+/* The Menu re-fits its tile labels on return while restoring the saved position. */
+html[data-ez-zad] [data-ezw-world="day"] > .ezw-scroll {overflow-anchor:none;}
 html[data-ez-zad] .ez-zad-home, html[data-ez-zad] .ez-zad-page {--zad-ink:#102955;--zad-muted:#49607d;--zad-blue:#254fc1;--zad-line:#dde6f2;--zad-surface:#fff;color:var(--zad-ink);font-family:var(--ezw-font);text-align:start;}
 html[data-ez-zad] .ez-zad-home {width:min(100%,660px);box-sizing:border-box;margin:0 auto;padding:12px 4px 8px;}
 html[data-ez-zad] .ezc-scroll:has(.ez-zad-home) {background:#f4f9ff;}
@@ -2596,7 +2598,8 @@ html[data-ez-zad] .ez-zad-recordings li button {display:flex;gap:.6rem;width:100
 html[data-ez-zad] .ez-zad-recordings li button span[dir] {flex:1;min-width:0;}
 html[data-ez-zad] .ez-zad-recordings li [aria-current=true] {border-color:var(--zad-blue);}
 html[data-ez-zad] .ez-zad-recordings .ez-zad-audio input {width:100%;height:44px;margin:0;}
-html[data-ez-zad] .ez-zad-recordings .ez-zad-audio button {width:auto;min-width:44px;gap:4px;flex-wrap:wrap;}
+html[data-ez-zad] .ez-zad-recordings .ez-zad-audio > div > button {width:auto;min-width:44px;gap:4px;flex-wrap:nowrap;flex:none;white-space:nowrap;overflow-wrap:normal;}
+html[data-ez-zad] .ez-zad-recordings .ez-zad-audio > div > span {min-width:0;overflow-wrap:anywhere;}
 
 html[data-ez-zad] .ez-zad-matn-exam {display:grid;gap:12px;min-width:0;}
 html[data-ez-zad] .ez-zad-matn-exam blockquote {margin:8px 0;padding-inline-start:12px;border-inline-start:2px solid var(--zad-line);white-space:pre-wrap;}

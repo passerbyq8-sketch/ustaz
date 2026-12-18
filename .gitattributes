@@ -1210,3 +1210,6 @@ fixtures/brain-a-excerpt-binbaz-13610.json text eol=lf
 guards/worlds-bar-guard.cjs text eol=lf
 guards/zad-guard.cjs text eol=lf
 guards/worlds-census-guard.cjs text eol=lf
+# ORDER CREDIT-KEY (2026-12-17): the one sender of a call to Anthropic, and its gate `creditkey`.
+lib/provider-key.js text eol=lf
+guards/credit-key-guard.cjs text eol=lf

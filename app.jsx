@@ -23356,6 +23356,9 @@ function ezZadRoad(P) {
 }
 // a lesson's number on the road: its place among the road's lessons, counted from one
 function ezZadRoadNo(P, n) { return (P?.lessons || []).findIndex(L => L.n === n) + 1; }
+function ezZadRoadLessonCount(lessons, approved) {
+  return lessons.filter(lesson => approved.includes(lesson.n)).length;
+}
 function ezZadModel(z, period, data, record) {
   const day = record.days[z.day] || {}, done = day.done?.[period.id] || {};
   const lessons=data.lesson?.lessons || [], approved=yahimmakRead().done || [], road=data.road?.lessons || lessons;
@@ -23523,7 +23526,7 @@ function ezZadLineCount(n, prayer) {
 }
 // the Zad line's door: the Day page with that period's provision open and in view (EzZadDay reads it once)
 let EZ_ZAD_DAY_FOCUS = '';
-function ezZadOpenDay(period) { EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
+function ezZadOpenDay(period) { EZ_ZAD_MENU_SCROLL = null; EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
 const EZ_S1_FWD = <svg className="ez-s1-fwd" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 6l-6 6 6 6"/></svg>;
 function ezZadLineWords(m) {
   const left=m.rows.filter(r=>!r.complete).length;
@@ -23595,6 +23598,7 @@ function ezZadDoorValue(route,key) {
 }
 function ezZadVisit(screen) {
   ezZadParkHost(screen); // SIMPLE1 Z: a layer (the lesson page, over the home screen) never changes the host screen; its close puts the park back
+  if (EZ_ZAD_MENU_SECTION && screen !== EZ_ZAD_MENU_SECTION) EZ_ZAD_MENU_SECTION = '';
   ezZadSection(screen);
   const d=EZ_ZAD_DOOR;
   if(!d) return;
@@ -23958,6 +23962,10 @@ function ezZadFitNames(root) {
   const names = [...root.querySelectorAll('[data-zad-tile] > b')];
   if (!names.length) return;
   const legacy = names.filter(label => !label.parentElement.hasAttribute('data-zad-restored'));
+  const restored = names.filter(label => label.parentElement.hasAttribute('data-zad-restored'));
+  const sunnah = root.querySelector('[data-zad-tile="sunan-day"] > b');
+  const sunnahText = sunnah?.firstChild;
+  const sunnahTitle = sunnahText?.nodeValue;
   const rs = getComputedStyle(root), ts = getComputedStyle(names[0].parentElement);
   const inner = root.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight);
   const gap = parseFloat(rs.columnGap) || 0;
@@ -23974,21 +23982,7 @@ function ezZadFitNames(root) {
     const size = ezZadFitSize(label.textContent, getComputedStyle(label), room, false);
     if (size) label.style.fontSize = size + 'px';
   };
-  for (const label of names) {
-    label.style.removeProperty('font-size');
-    label.parentElement.style.removeProperty('--zad-tile-height');
-  }
-  // Measure the previous grid with its own columns and rows before adding the restored tiles.
-  root.dataset.zadMeasure = '';
-  root.dataset.zadColumns = columns(legacy);
-  legacy.forEach(fit);
-  const legacyHeights = legacy.map(label => label.parentElement.getBoundingClientRect().height);
-  delete root.dataset.zadMeasure;
-  root.dataset.zadColumns = columns(names);
-  legacy.forEach((label, i) => label.parentElement.style.setProperty('--zad-tile-height', legacyHeights[i] + 'px'));
-  const sameHeight = rs.gridAutoRows === '1fr';
-  const target = sameHeight ? Math.max(...legacyHeights) : Infinity;
-  for (const label of names.filter(label => label.parentElement.hasAttribute('data-zad-restored'))) {
+  const fitHeight = (label, target) => {
     fit(label);
     const tile = label.parentElement, css = getComputedStyle(label);
     // The tile's remaining height (icon, gap and padding) is independent of its label.
@@ -24000,7 +23994,58 @@ function ezZadFitNames(root) {
       if (height <= Math.min(2 * parseFloat(css.lineHeight), target - chrome) + 0.5) break;
       label.style.fontSize = Math.max(11, size - 0.5) + 'px';
     }
+  };
+  const keepLegacyHeights = heights => legacy.forEach((label, i) =>
+    label.parentElement.style.setProperty('--zad-tile-height', heights[i] + 'px'));
+  for (const label of names) {
+    label.style.removeProperty('font-size');
+    label.parentElement.style.removeProperty('--zad-tile-height');
   }
+  for (const label of restored) {
+    label.parentElement.style.removeProperty('align-self');
+    label.parentElement.style.removeProperty('min-block-size');
+  }
+  const sameHeight = rs.gridAutoRows === '1fr';
+  const finalColumns = columns(names);
+  // Measure the previous grid with its original Sunnah label and without the restored tiles.
+  let legacyHeights, restoredHeights;
+  root.dataset.zadMeasure = '';
+  try {
+    if (sunnahText) sunnahText.nodeValue = ezT('ezw.sunnah.title');
+    root.dataset.zadColumns = columns(legacy);
+    legacy.forEach(fit);
+    legacyHeights = legacy.map(label => label.parentElement.getBoundingClientRect().height);
+    const previousColumns = columns(names);
+    if (!sameHeight && previousColumns !== finalColumns) {
+      // A different column count changes which restored tiles share a row below 340 px.
+      delete root.dataset.zadMeasure;
+      root.dataset.zadColumns = previousColumns;
+      keepLegacyHeights(legacyHeights);
+      restored.forEach(label => fitHeight(label, Infinity));
+      restoredHeights = restored.map(label => label.parentElement.getBoundingClientRect().height);
+      restored.forEach(label => label.style.removeProperty('font-size'));
+      sunnah.style.removeProperty('font-size');
+      sunnah.parentElement.style.removeProperty('--zad-tile-height');
+    }
+  } finally {
+    if (sunnahText) {
+      sunnahText.nodeValue = sunnahTitle;
+      sunnah.style.removeProperty('font-size');
+    }
+    delete root.dataset.zadMeasure;
+  }
+  root.dataset.zadColumns = finalColumns;
+  const target = sameHeight ? Math.max(...legacyHeights) : Infinity;
+  if (sunnah) fitHeight(sunnah, sameHeight ? target : legacyHeights[legacy.indexOf(sunnah)]);
+  restored.forEach((label, i) => {
+    const height = restoredHeights?.[i];
+    fitHeight(label, height ?? target);
+    if (height != null) {
+      label.parentElement.style.alignSelf = 'start';
+      label.parentElement.style.minBlockSize = height + 'px';
+    }
+  });
+  keepLegacyHeights(legacyHeights);
 }
 function ezZadFitTrackNames(root) {
   for (const label of root.querySelectorAll('[data-zad-doctor-track] > span')) {
@@ -24186,7 +24231,19 @@ function EzZadDimaLand({onOpen,night}) {
 }
 
 
-function EzZadDay({v}) {
+let EZ_ZAD_MENU_SECTION = '';
+function ezZadOpenMenuSection(screen, open) {
+  return () => {
+    EZ_ZAD_MENU_SECTION = screen;
+    open();
+  };
+}
+function ezZadBackToMenu(screen, dest) {
+  if (screen !== EZ_ZAD_MENU_SECTION || dest !== 'home') return;
+  EZ_ZAD_MENU_SECTION = '';
+  ezwSetWorld('day');
+}
+function EzZadDay({v,rememberMenuScroll}) {
   useEzLang();const m=useZadAppointment(null,true),[peek,setPeek]=useState(()=>EZ_ZAD_DAY_FOCUS);
   const tilesRef=useRef(null);useEzZadFit(tilesRef,ezZadFitNames,el=>el.textContent); // SIMPLE1 ADD3 3
   const showWomen = v.modules?.some(module=>module?.id==='women');
@@ -24196,16 +24253,16 @@ function EzZadDay({v}) {
   const place=prayerCityName(P.loc||readQiblaLoc()), defaultPlace=place===ezT('place.default') || place===ezT('place.here');
   const tiles=[
     ['adhkar','module.adhkar','sunrise',v.onOpenAdhkar],
-    ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','ezw.sunnah.title','clock',v.onOpenSunan],
+    ['wirdi','khatmah.labelWird','book',()=>v.onOpenWird(true)],['sunan-day','sunan.title','clock',v.onOpenSunan],
     ['ayah-tafsir','zad.ayah','book',()=>ez110Go('ayah-tafsir')],['prayer','widget.prayer.title','sun',v.onOpenPrayer],
     ['calc','ez110.name.calc','calc',()=>v.onOpenCalc(true)],['tasbih','tasbih.card.title','beads',()=>v.onOpenTasbih(true)],
-    ['lib','ezw.w.lib','books',()=>ezwSetWorld('lib')],['memorize','module.memorize','headph',v.onOpenMemorize],
+    ['lib','ezw.w.lib','books',()=>{rememberMenuScroll();ezwSetWorld('lib');}],['memorize','module.memorize','headph',v.onOpenMemorize],
     ['compass','c.QIBLA_TITLE','compass',v.onOpenQibla],['calendar','ezw.tool.calendar','calendar',()=>{ezZadDeepArm();ezwPrayerStartSet('calendar');v.onOpenPrayer();}],
-    ['arbaeen','module.arbaeen',EZH_ICON_ARBAEEN,v.onOpenArbaeen,true],
+    ['arbaeen','module.arbaeen',EZH_ICON_ARBAEEN,ezZadOpenMenuSection('arbaeen',v.onOpenArbaeen),true],
     ['asmaa','asmaa.title',EZH_ICON_ASMAA,v.onOpenAsmaa,true],
     ['yahimmak','yahimmak.title',EZH_ICON_YAHIMMAK,v.onOpenYahimmak,true],
-    ['fatwa','module.fatwa',EZH_ICON_FATWA,v.onOpenFatwa,true],
-    ['lessons','module.lessons',EZH_ICON_LESSONS,v.onOpenLessons,true],
+    ['fatwa','module.fatwa',EZH_ICON_FATWA,ezZadOpenMenuSection('fatwa',v.onOpenFatwa),true],
+    ['lessons','module.lessons',EZH_ICON_LESSONS,ezZadOpenMenuSection('lessons',v.onOpenLessons),true],
     ['articles','module.articles',EZH_ICON_ARTICLES,v.onOpenArticles,true],
     ['women','module.women',EZH_ICON_WOMEN,v.onOpenWomen,true],
   ];
@@ -24384,7 +24441,7 @@ function EzZadRoad({v,back,sky}) {
   React.useLayoutEffect(()=>{const root=viewport.current,el=(v.station && root?.querySelector('[data-zad-gate="'+v.station+'"]')) || current.current;if(ready && el && root)root.scrollTop=el.offsetTop-root.clientHeight*.56;},[lessons.length,ready,sky?.track,v.station]);
   const entries=[];for(const station of stations){entries.push({station});for(const n of station.lessons){const L=lessons.find(x=>x.n===n);if(L)entries.push({L});}}
   const height=entries.length*86+180,xy=i=>({x:170+76*Math.sin(i*.59),y:height-70-i*86});
-  const count=lessons.filter(L=>approved.includes(L.n)).length, frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
+  const count=ezZadRoadLessonCount(lessons,approved), frontier=next?entries.findIndex(e=>e.L?.n===next.n)-1:entries.length;
   const road=(end)=>Array.from({length:Math.max(1,end*12+1)},(_,i)=>{const {x,y}=xy(i/12);return (i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);}).join(' ');
   const simple=!sky || sky.track==='road', ratio=sky?.specialCount || [count,lessons.length];
   return <div className="ez-zad-road" data-zad-road="" data-sky-root={sky?.track}><header><div>{back && <button type="button" className="ez-zad-roadback" onClick={back} aria-label={ezT('common.back')}>{A2_ICON_BACK}</button>}<h1>{ezT('ezw.w.path')}</h1>{(!sky || sky.track) && <b className="ez-zad-roadcount">{ezZadT('ratio',{n:ezNum(ratio[0]),total:ezNum(ratio[1])})}</b>}</div>
@@ -24878,12 +24935,16 @@ function EzZadSkyOverview({v, data, road, ready}) {
     texts.map(t=>({key:t.t,lit:ezPathTextDone(t,data,record),faint:['later','undecided'].includes(ezZadTextState(t,doc.books))}))
   ];
   const keys=[['yahimmak.title','zad.simpleSub'],['zad.method','zad.methodSub'],['zad.elective','zad.electiveSub']];
+  const roadLessonTotal=ezT(road.lessons.length > 10 ? 'yahimmak.countMany' : 'yahimmak.countN', {n:ezNum(road.lessons.length)});
   const rtl = EZ_LANG_DIR[EZ_LANG] === 'rtl';
   return <div className={'ez-zad-sky-overview'+(draw?' is-drawing':'')} data-zad-path-home="">
     <p>{ezT('path.home.lead')}</p>
     <div className="ez-zad-sky-branches">
       {keys.map(([heading,sub],i)=>{
-        const mark=marks[i], count=mark.filter(m=>m.lit).length, title=ezT(heading), parts={done:ezNum(count),total:ezNum(mark.length)};
+        const mark=marks[i], title=ezT(heading);
+        const parts=i===0
+          ? {done:ezNum(ezZadRoadLessonCount(road.lessons,approved)),total:roadLessonTotal}
+          : {done:ezNum(mark.filter(m=>m.lit).length),total:ezNum(mark.length)};
         const lane=rtl?2-i:i, [a,b,x]=EZ_ZAD_SKY_BRANCHES[lane], [c,d]=lane===1?[410,290]:[440,410];
         const roadPath=`M195 524 C${a} ${c} ${b} ${d} ${x} 166`;
         const prefix=i===0?mark.findIndex(m=>!m.lit):0;
@@ -25450,6 +25511,7 @@ function ezZadLayerRoute(route) { return !!(EZIK_RESUME_APP_LAYERS[route] || EZI
 function ezZadGo(route) { ezZadBackArm(ezZadLayerRoute(route)); ez110Go(route); }
 function ezZadBackHost(s) {
   ezZadParkHost(s); // PATHFILL4 C: back from an app section opened on a text page puts the Path pages back
+  if (EZ_ZAD && s === 'chat') EZ_ZAD_MENU_SCROLL = null;
   const b = EZ_ZAD_BACK;
   if (!b) return;
   if (!b.screen) { if (s !== b.from) { b.screen = s; EZW_OPENER = { screen: s, from: b.from }; } return; }
@@ -25699,6 +25761,7 @@ function EzwBar({ active, onWorld, typing, onMushaf }) {
     if (k === 'kunuz') { ezwNoteWorldBack(active); ez110Go('treasure'); return; }
     // SIMPLE1 N: the Mushaf's tab is its tile's own door (the screen's handler, passed in by the screen that draws the bar)
     if (k === 'mushaf') { if (onMushaf) { ezwMushafFrom(active); onMushaf(); } return; }
+    if (EZ_ZAD && k === 'day') EZ_ZAD_MENU_SCROLL = null;
     ezwSetWorld(k);
     if (onWorld) onWorld(k);
   };
@@ -26475,6 +26538,7 @@ function EzwSheet({ title, onClose, children, wide }) {
 }
 
 // ---- THE HOME SCREEN OF THE WORLDS: «يومي», «الطريق» or «المكتبة», with the bar ----
+let EZ_ZAD_MENU_SCROLL = null;
 function EzwHome(v) {
   const world = useEzwWorld();
   // SIMPLE1 N: back from the Mushaf the bar's tab opened lands on the world it was pressed in, before the first paint
@@ -26486,12 +26550,38 @@ function EzwHome(v) {
   useEzikBackLayer(!!cert, () => setCert(null));
   // SIMPLE1 N: the Library is a page under the main page now (its tile); back from it returns to the main page
   useEzikBackLayer(EZ_ZAD && world === 'lib', () => ezwSetWorld('day'));
-  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [world]);
+  const rememberMenuScroll = () => { EZ_ZAD_MENU_SCROLL = scrollRef.current.scrollTop; };
+  React.useLayoutEffect(() => {
+    if (!EZ_ZAD || world !== 'day') return;
+    const scroll = scrollRef.current;
+    const offset = EZ_ZAD_MENU_SCROLL;
+    EZ_ZAD_MENU_SCROLL = null;
+    const menu = scroll.firstElementChild;
+    let releaseHeight = 0;
+    if (offset > 0 && menu.offsetHeight > 0) {
+      // Label fitting can briefly shorten the Menu and clamp scrollTop before its first paint.
+      menu.style.minHeight = menu.offsetHeight + 'px';
+      releaseHeight = requestAnimationFrame(() => {
+        releaseHeight = requestAnimationFrame(() => { menu.style.minHeight = ''; });
+      });
+    }
+    scroll.scrollTop = offset ?? 0;
+    return () => {
+      if (EZW_WORLD === 'day') EZ_ZAD_MENU_SCROLL = scroll.scrollTop;
+      if (releaseHeight) {
+        cancelAnimationFrame(releaseHeight);
+        menu.style.minHeight = '';
+      }
+    };
+  }, [world]);
+  useEffect(() => {
+    if ((!EZ_ZAD || world !== 'day') && scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [world]);
   return (
     <div className="ezhome ezw-root" data-ezw-world={world}>
       <div className="ezw-scroll" ref={scrollRef}>
         {world === 'path' ? (EZ_ZAD ? <EzZadSkyPath v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
-          : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v}/> : <EzwDay v={v} />}
+          : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v} rememberMenuScroll={rememberMenuScroll}/> : <EzwDay v={v} />}
       </div>
       <EzwBar active={world} onMushaf={v.onOpenMushaf} />
       {wakt ? <EzwWaktSheet onClose={ezikGoBack} /> : null}
@@ -28831,6 +28921,7 @@ function App() {
     // 2. The screen itself leaves, to its own parent from the table -- never to the chat by default.
     const dest = ezikBackDestination(cur);
     if (!dest || dest === cur) return false;
+    if (EZ_ZAD) ezZadBackToMenu(cur, dest);
     if (EZIK_SHEET_SCREENS.indexOf(cur) !== -1) sheetOriginRef.current.pop();   // spend this sheet's opener, not another's
     // ORDER WORLDS (3.1): a world root that would stand on the chat's own entry gets one, so its back reaches the chat
     if (viaPop) { if (!ezwRootEntryNeeded(dest)) backNavRef.current = true; }   // the entry is gone: do not push a replacement
@@ -44824,7 +44915,7 @@ function PrayerSheet({ onClose, onOpenCompass }) {
 function CompassSheet({ onClose }) {
   const [loc, setLoc] = useState(readQiblaLoc);
   return (
-    <EzShell title={''} onBack={onClose} backLabel={QIBLA_BACK}>
+    <EzShell title={ezT('c.QIBLA_TITLE')} onBack={onClose} backLabel={QIBLA_BACK}>
       <QiblaPanel loc={loc} onLoc={setLoc} full />
     </EzShell>
   );
