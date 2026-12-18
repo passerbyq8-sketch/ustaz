@@ -2661,11 +2661,50 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC24-C6h A ' + who.band.toUpperCase() + ' READER\'S TURN IS NOT MOVED: the same message with the same reading is the turn it is with the reading switched off -- the same text, no general writer, no divider, no line of two halves',
             !before6.crashed && !after6.crashed && after6.text === before6.text && !after6.writerBodies.some(isGeneral6) && !after6.text.includes(RULE6) && after6.logOf('[halves]') === null, [after6.text === before6.text, after6.order]);
         }
-        ok('CC24-C6i the reading is asked to carry the asker\'s situation into the question of the part, in words of understanding: one line, with no example and no list of cases; every other line of its instructions is the line it was',
+        ok('CC24-C6i the reading is asked to carry the asker\'s situation into the question of the part, in words of understanding: one line, with no example and no list of cases; every other line of its instructions is the line it was (CC24 C7 moved two of them: row C7c)',
           RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => l.startsWith('- "q" carries the asker\'s own situation too')).length === 1
-          && crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16) === 'a59c3162b60f7346',
+          && crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16) === 'b6f29f2942f85652',
           crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16));
 
+        // l2. CC24 C7 (2026-12-18): THE READING'S INSTRUCTIONS LEAN TO NEITHER SIDE. MEASURED (CC23 D3): three live permission questions about an exam
+        // and a laboratory were read «unsure, part ruling»; the instructions leaned in four places. One test for both directions, a ground for doubt,
+        // doubt said as doubt, the kind of the part of a doubt. No word of a reader and no example was added: the model is told a rule to understand.
+        {
+          const SYS7 = RP.REQUEST_PLAN_SYSTEM; const KIND7 = RP.REQUEST_PLAN_KIND_NOTES; const sha7 = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+          const one7 = (text, head) => { const found = text.split('\n').filter((l) => l.startsWith(head)); return found.length === 1 ? found[0] : ''; };
+          const OLD_WORLDLY7 = 'worldly (not a religious matter at all: a fact of the world, a calculation, a letter, a table)';
+          const NEW_WORLDLY7 = 'worldly (what is asked is not the religion\'s to answer: a fact of the world, a calculation, a letter, a table, or whether a thing is safe, possible, or within the rule of a person, a place or a procedure)';
+          const OLD_ONEWAY7 = 'When you are not sure that a part is worldly, it is not worldly.';
+          const NEW_ONEWAY7 = 'When you cannot tell whether a part is worldly, do not write it worldly, and do not take that for a decision that it is religious: the kind of the turn, below, has a word for a doubt.';
+          const test7 = one7(KIND7, '- ONE test decides it, the same in both directions: whose rule decides the answer.');
+          const ground7 = one7(KIND7, '- Doubt needs a ground in the message itself'); const said7 = one7(KIND7, '- With such a ground, when you still cannot tell which rule the reader asks about: unsure.');
+          const agree7 = one7(KIND7, '- The "kind" of every part agrees with "turn"');
+          ok('CC24-C7a ONE TEST, SAID FOR BOTH DIRECTIONS: the reading is asked whose rule decides the answer -- the religion\'s, or that of a person, a place or a procedure -- once, with both ends named in the one line; the line that made any conceivable religious sense enough is gone, and so is the line that pushed every unsure part off the worldly side; what worldly is names the rule of a person, a place or a procedure too',
+            test7.includes('The religion\'s rule') && test7.includes(': religious. The rule of a person, a place or a procedure: worldly.') && !KIND7.includes('may be asking what the religion says') && !(SYS7 + KIND7).includes('it is not worldly')
+            && !SYS7.includes(OLD_ONEWAY7) && SYS7.split(NEW_ONEWAY7).length === 2 && !SYS7.includes(OLD_WORLDLY7) && SYS7.split(NEW_WORLDLY7).length === 2,
+            [test7.length, KIND7.includes('may be asking'), (SYS7 + KIND7).includes('it is not worldly'), SYS7.split(NEW_ONEWAY7).length, SYS7.split(NEW_WORLDLY7).length]);
+          ok('CC24-C7b DOUBT NEEDS A GROUND IN THE MESSAGE, AND IS SAID AS DOUBT: the ground is something of the message that points to the religion\'s view (a worship, or one being performed; sin, reward, what is valid before God), and a word of permission that could in theory be religious is named as no ground; with a ground and still no telling, the word is unsure, pushed to neither side; and the part of an unsure turn has its kind said (no worldly part, the form it would have as a religious question, which decides nothing)',
+            ground7.includes('something in it that points to the religion\'s view') && ground7.includes('is NOT a ground') && ground7.includes('with no ground in the message, the test above decides and there is no doubt')
+            && said7.includes('Say a doubt as a doubt.') && said7.includes('Do not push it to religious and do not push it to worldly') && said7.includes('not yours to decide')
+            && agree7.includes('every part worldly for worldly; a worldly part and another for both; no worldly part for religious.') && agree7.includes('For unsure: no worldly part') && agree7.includes('is not a decision that the message is religious'),
+            [ground7.length, said7.length, agree7.length]);
+          const back7 = SYS7.split(NEW_WORLDLY7).join(OLD_WORLDLY7).split(NEW_ONEWAY7).join(OLD_ONEWAY7).split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n');
+          const rest7 = KIND7.split('\n').filter((l) => ![test7, ground7, said7, agree7].includes(l));
+          const NEW7 = [NEW_WORLDLY7, NEW_ONEWAY7, test7, ground7, said7, agree7].join('\n');
+          ok('CC24-C7c NOTHING ELSE OF THE READING MOVED, AND NO CASE WAS WRITTEN INTO IT: with the two lines put back its instructions are the instructions before this part, every other line of the notes of the turn is the line it was, the notes of a task and of a minor are untouched; the new lines hold no Arabic letter, no quoted phrase and no worked example; and the note of a reading asked ONCE MORE on an open doubt is byte for byte what it was (the second asking is not changed by this part)',
+            sha7(back7) === 'a59c3162b60f7346' && rest7.length === 8 && sha7(rest7.join('\n')) === '759d4941678c0f6d' && sha7(RP.REQUEST_PLAN_AGAIN_NOTES) === '387b2a1ad559a4c1'
+            && !/[\u0600-\u06ff\u00ab\u00bb]/u.test(NEW7) && !/e\.g\.|for example|such as|->/iu.test(NEW7)
+            && RP.planSystem(user('x y z'), { again: true }).endsWith(RP.REQUEST_PLAN_AGAIN_NOTES),
+            [sha7(back7), rest7.length, sha7(rest7.join('\n')), sha7(RP.REQUEST_PLAN_AGAIN_NOTES), /[\u0600-\u06ff\u00ab\u00bb]/u.test(NEW7), /e\.g\.|for example|such as|->/iu.test(NEW7)]);
+          // (what a doubt DOES is the server's, and it is what it was: an unsure reading whose part has a religious form is an open doubt -- on its sources, the
+          // witness asked beside -- and never a worldly word; a reading that says worldly of a worldly part is a worldly word with no doubt in it)
+          const read7 = (turn, kinds) => ({ state: 'plan', plan: { parts: kinds.map((kind) => ({ q: 'x y', kind })) }, said: { turn, worldly: null } });
+          ok('CC24-C7d WHAT A DOUBT DOES IS THE SERVER\'S, AND IT IS UNCHANGED: a reading that says unsure and writes its part in a religious form, as the new line asks, is an open doubt -- never a worldly word of the reading, never a turn for the general writer on its own; one that says worldly of a worldly part holds no doubt; and one that says religious keeps the turn on its sources whatever its parts say',
+            ['ruling', 'manner', 'definition', 'evidence', 'other'].every((kind) => K19.doubtOfTurn(read7('unsure', [kind])) === 'open' && !K19.saysWorldly(read7('unsure', [kind])) && K19.kindOfTurn(read7('unsure', [kind])) !== 'worldly')
+            && K19.kindOfTurn(read7('worldly', ['worldly'])) === 'worldly' && K19.doubtOfTurn(read7('worldly', ['worldly'])) === ''
+            && ['ruling', 'worldly', 'other'].every((kind) => K19.doubtOfTurn(read7('religious', [kind])) === '' && !K19.saysWorldly(read7('religious', [kind]))),
+            [K19.doubtOfTurn(read7('unsure', ['ruling'])), K19.kindOfTurn(read7('unsure', ['ruling'])), K19.kindOfTurn(read7('worldly', ['worldly']))]);
+        }
         // m. the young and the teen through the real handler
         const CLOCK = 'متى تفتح محلات المباركية بعد صلاة العصر؟'; const KIND19 = 'هذا جواب سهل قصير: تفتح أكثر المحلات أبوابها في العصر، ويزورها الناس في المساء لأن الجو يصير ألطف والأنوار جميلة.';
         const seen19 = [];
