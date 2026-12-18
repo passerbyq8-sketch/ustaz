@@ -348,8 +348,18 @@ const TASK_FIELDS = [
   // closed enum -- '' | document: a file was asked of the work.
   'deliver',
 ];
+// CC24 C6 (2026-12-18): the one line of a turn of two halves, api/ask.js `[halves]`. Closed words and a count; nothing of the reader's.
+const HALVES_FIELDS = [
+  // closed enum -- worldly | religious: which part the reader asked first (lib/turn-kind.js halvesOfTurn).
+  'first',
+  // closed enum -- whole | streamed: how the worldly part went out when it stood first.
+  'head',
+  // closed enum -- written | empty | refused | failed: what became of the worldly part.
+  'worldly',
+  // (`asked`, a count of completed questions, and `path`, bw2 | loop, are names already reviewed above)
+];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
-  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS]);
+  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS]);
 const NEWLINE = String.fromCharCode(10);
 
 // -- RULE B FOR THE ANSWER LOG (ITEM O1 / 91, 2026-10-15 brain-line) --

@@ -1357,6 +1357,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const toldWork = taskText !== null && JSON.stringify(b.system || '').includes(RP.WRITER_TASK_NOTE_HEAD);
           const words = (what) => (typeof what === 'function' ? what(b) : what);
           const say = toldWork ? words(taskText) : words(writerText);
+          if (say === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500); // (CC24 C6: a writer whose every call fails)
           if (toldWork && !b.stream) return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           if (b.stream) {
             let done = false;
@@ -2576,13 +2577,94 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           && wordFirst.quiet && wordFirst.got.length === 0 && !!wordFirst.word && wordFirst.left === true && wordFirst.dead === true && gone19p.length === 2 && gone19p.every((row) => row.slice(1).every(Boolean)), [roadFirst, wordFirst, gone19p]);
 
         // l. two halves through the real handler
-        const halfWriter = (b) => { const last = JSON.stringify(b.messages); return last.includes('المطار') && last.includes('أجمع') ? 'جواب الرسالة كلها.' : (last.includes('المطار') ? 'كن في المطار قبل ثلاث ساعات.' : WRITER_TEXT); };
+        // CC24 C6 (2026-12-18): ONE REPLY FOR A MESSAGE OF TWO HALVES. Until this order row CC19-l held that neither writer was shown the other's
+        // half. The lead's decision (EZIK-ORDER-CC24, part C6) moves that: each writer is shown the reader's WHOLE message and told which
+        // part is its own; the parts go out in the reader's order under the one divider; a worldly part that is not written leaves a line
+        // that names it. The stand-in writers below answer by the instructions they are given, since both now see both halves.
+        const isGeneral6 = (b) => sysOf19(b).includes(GW19.GENERAL_WRITER_BRIEF.slice(0, 40));
+        const AIRPORT6 = 'كن في المطار قبل ثلاث ساعات.';
+        const halfWriter = (b) => (isGeneral6(b) ? AIRPORT6 : WRITER_TEXT);
         const twoW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter });
-        const seesBoth = (d) => d.writerBodies.filter((b) => { const m = JSON.stringify(b.messages); return m.includes('المطار') && m.includes('أجمع'); }).length;
-        const [airportAt, ruleAt] = [twoW.text.indexOf('كن في المطار'), twoW.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n')];
-        ok('CC19-l TWO HALVES, TWO WRITERS: the worldly half is answered by the general writer, the religious half goes to the sources on its own words, a rule stands between them, and neither writer is shown the other\'s half',
-          !twoW.crashed && airportAt >= 0 && ruleAt > 0 && twoW.writerBodies.length >= 2 && twoW.writerBodies.filter((b) => JSON.stringify(b.messages).includes('المطار')).every((b) => sysOf19(b).includes(GW19.GENERAL_WRITER_BRIEF.slice(0, 40)) && !JSON.stringify(b.messages).includes('أجمع'))
-          && twoW.writerBodies.some((b) => !JSON.stringify(b.messages).includes('المطار')) && seesBoth(twoW) === 0, [twoW.order, airportAt, ruleAt, twoW.text.slice(0, 200), seesBoth(twoW)]);
+        const lastUser6 = (b) => { const m = b.messages.filter((x) => x.role === 'user').at(-1); return typeof m.content === 'string' ? m.content : m.content.map((c) => c.text || '').join('\n'); };
+        const general6 = twoW.writerBodies.filter(isGeneral6); const religious6 = twoW.writerBodies.filter((b) => !isGeneral6(b));
+        const RULE6 = '\n\n' + RP.TASK_ANSWER_RULE + '\n\n';
+        const [airportAt, ruleAt] = [twoW.text.indexOf(AIRPORT6), twoW.text.indexOf(RULE6)];
+        ok('CC19-l [moved by CC24 C6] TWO HALVES, TWO WRITERS, ONE REPLY: the worldly half is answered by the general writer, the religious half goes to the sources, one rule stands between them, and each writer is shown the reader\'s whole message',
+          !twoW.crashed && airportAt >= 0 && ruleAt > 0 && twoW.text.split(RULE6).length === 2 && general6.length >= 1 && religious6.length >= 1
+          && general6.every((b) => lastUser6(b) === BOTH19) && religious6.every((b) => lastUser6(b).includes(BOTH19)), [twoW.order, airportAt, ruleAt, twoW.text.slice(0, 200)]);
+        const PRAY6 = 'هل أجمع الظهر مع العصر؟'; const TRIP6 = 'ورحلتي الساعة أربع العصر، متى لازم أكون في المطار؟'; const SECOND6 = PRAY6 + ' ' + TRIP6;
+        const parts6 = [{ name: 'الجمع', q: 'هل أجمع الظهر مع العصر قبل رحلتي؟', kind: 'ruling' }, { name: 'وقت الحضور', q: 'رحلتي الساعة أربع العصر، متى لازم أكون في المطار؟', kind: 'worldly' }];
+        const asked6 = await readBoth(bothReply([TRIP6], parts6), SECOND6);
+        const first6 = await readBoth(bothReply([TRIP]));
+        const lost6 = await readBoth(bothReply([TRIP6], [{ ...parts6[0], q: 'ما حكم الجمع بين الصلاتين لمن خشي فوات الطائرة في المطار الدولي؟' }, parts6[1]]), SECOND6);
+        ok('CC24-C6a THE PLAN IS KEPT: the halves carry the completed question of each part (what the search, the judge and the writers are given), which half the reader asked first, and the whole message; a part whose wording failed the reading\'s own check gives no completed question, and the words cut by place serve for it',
+          !!asked6.halves && same(asked6.halves.asked, { worldly: [parts6[1].q], religious: [parts6[0].q] }) && asked6.halves.first === 'religious' && asked6.halves.whole === SECOND6
+          && !!first6.halves && first6.halves.first === 'worldly' && same(first6.halves.asked.religious, ['هل أجمع الظهر مع العصر؟']) && first6.halves.religious === PRAY
+          && K19.halfNamed(asked6.halves, 'religious') === parts6[0].q && K19.halfNamed({ worldly: 'ألف باء', religious: 'جيم دال', asked: { worldly: [], religious: [] } }, 'religious') === 'جيم دال'
+          && (lost6.halves === null || lost6.halves.asked.religious.length === 0), [asked6.halves && asked6.halves.asked, asked6.halves && asked6.halves.first, first6.halves && first6.halves.first, lost6.halves && lost6.halves.asked]);
+        const secondW = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter });
+        ok('CC24-C6b IN THE READER\'S ORDER, under the one divider: the worldly part that was asked first stands first, the one that was asked second stands second',
+          !twoW.crashed && airportAt === 0 && ruleAt === AIRPORT6.length && twoW.text.slice(ruleAt + RULE6.length).trim().length > 20 && !twoW.text.slice(ruleAt + RULE6.length).includes(AIRPORT6)
+          && !secondW.crashed && secondW.text.split(RULE6).length === 2 && secondW.text.endsWith(RULE6 + AIRPORT6) && secondW.text.slice(0, secondW.text.indexOf(RULE6)).trim().length > 20
+          && secondW.text.slice(0, secondW.text.indexOf(RULE6)) === twoW.text.slice(ruleAt + RULE6.length),
+          [airportAt, ruleAt, secondW.text.indexOf(AIRPORT6), secondW.text.indexOf(RULE6)]);
+        const g6 = secondW.writerBodies.filter(isGeneral6); const r6 = secondW.writerBodies.filter((b) => !isGeneral6(b));
+        ok('CC24-C6c EACH WRITER IS TOLD WHICH PART IS ITS OWN: the general writer\'s instructions end with the note that names the worldly part by its completed question and says the other part is answered beside it from the sources; the religious writer\'s request holds the note that names the religious part; neither note is in the other\'s request',
+          g6.length >= 1 && r6.length >= 1 && g6.every((b) => sysOf19(b).endsWith(K19.halfWorldlyNote(parts6[1].q)) && !JSON.stringify(b).includes(K19.halfReligiousNote(parts6[0].q).slice(-60)))
+          && r6.every((b) => lastUser6(b).includes(K19.halfReligiousNote(parts6[0].q)) && !JSON.stringify(b).includes(K19.halfWorldlyNote(parts6[1].q).slice(-60))),
+          [g6.length, r6.length]);
+        const judge6 = secondW.judgeBodies.map((b) => String(b.messages[0].content));
+        const offSecond = await drive(user(SECOND6), { env: { REQUEST_PLAN_V1: 'off' }, writerText: halfWriter });
+        ok('CC24-C6d THE ASKER\'S SITUATION REACHES THE SEARCH AND THE JUDGE: the judge of the religious part is asked for that part, is shown its completed question and the reader\'s whole message; and the completed question is asked of the fatwa store beside the part\'s own words',
+          judge6.length >= 1 && judge6.some((c) => c.includes("The reader's whole message") && c.includes('\n' + SECOND6 + '\n\nCandidates (') && c.includes('1. ' + parts6[0].q) && c.startsWith('Reader question:\n' + PRAY6))
+          && secondW.counts.fatwa > 0 && (secondW.logOf('[bw2]') || {}).understoodParts === 1, [judge6.length, secondW.counts.fatwa, (secondW.logOf('[bw2]') || {}).understoodParts, offSecond.counts.fatwa]);
+        const failW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: (b) => (isGeneral6(b) ? '@500' : WRITER_TEXT) });
+        const failSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: (b) => (isGeneral6(b) ? '@500' : WRITER_TEXT) });
+        const lineOf = (halves) => K19.halfNotAnswered(halves.worldly);
+        const EMPTY6 = (fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8').match(/const FREE_BRAIN_EMPTY = '([^']+)';/u) || ['', ''])[1]; // (the bare line of before)
+        ok('CC24-C6e A WORLDLY PART THAT IS NOT WRITTEN LEAVES A LINE THAT NAMES IT: in its own place in the reader\'s order stands the line that quotes the reader\'s words for that part; the bare line of before is nowhere in the reply, and the religious part is answered all the same',
+          !failW.crashed && !failSecond.crashed && failW.text.startsWith(lineOf(first6.halves) + RULE6) && failW.text.slice((lineOf(first6.halves) + RULE6).length) === twoW.text.slice(ruleAt + RULE6.length) && failSecond.text.endsWith(RULE6 + lineOf(asked6.halves))
+          && failSecond.text.slice(0, failSecond.text.indexOf(RULE6)) === secondW.text.slice(0, secondW.text.indexOf(RULE6)) && lineOf(first6.halves).includes('«' + first6.halves.worldly + '»')
+          && EMPTY6.length > 10 && [failW, failSecond].every((d) => !d.text.includes(EMPTY6) && ['empty', 'failed', 'refused'].includes((d.logOf('[halves]') || {}).worldly)),
+          [failW.text.startsWith(lineOf(first6.halves) + RULE6), failSecond.text.endsWith(RULE6 + lineOf(asked6.halves)), EMPTY6.length, (failW.logOf('[halves]') || {}).worldly, (failSecond.logOf('[halves]') || {}).worldly]);
+        const streamW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, env: { STREAM_V1: 'on' } });
+        const streamSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter, env: { STREAM_V1: 'on' } });
+        ok('CC24-C6f WITH THE STREAMING ROW ON the reply is the same reply: the same parts in the same order under the one divider; and the [halves] line says, in closed words, which part came first, by which path the religious part was written and what became of the worldly part',
+          !streamW.crashed && !streamSecond.crashed && streamW.text === twoW.text && streamSecond.text === secondW.text
+          && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written' }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written' })
+          && ['whole', 'streamed'].includes((streamW.logOf('[halves]') || {}).head), [streamW.text === twoW.text, streamSecond.text === secondW.text, twoW.logOf('[halves]'), streamW.logOf('[halves]')]);
+        {
+          // the wire of the half that stands second: nothing of it goes out before the first half, and it reads back its own text alone
+          const sentAll = []; let text = ''; const real = { status: () => true, delta: (p) => { sentAll.push(['delta', p]); text += p; return true; }, replace: (t) => { sentAll.push(['replace', t]); text = t; return true; }, liveOffer: () => true, finish: () => true, get sent() { return text; }, get opened() { return text !== ''; }, get dead() { return false; } };
+          const second = K19.secondHalfWire(real); let told = 0; second.onFirst(() => { told += 1; });
+          second.wire.delta('ألف '); second.wire.delta('باء'); const heldSent = second.wire.sent; const heldOut = sentAll.length; const heldOpened = second.wire.opened;
+          real.delta('الجزء الأول'); second.open('\n\n---\n\n'); second.wire.delta(' جيم'); const ownSent = second.wire.sent; second.wire.replace('بديل'); const finished = second.wire.finish();
+          const late = K19.secondHalfWire({ ...real, delta: real.delta, get sent() { return text; } }); text = ''; sentAll.length = 0; late.open('LEAD'); const quiet = sentAll.length; late.wire.delta('x');
+          ok('CC24-C6g the second half\'s wire: what the half releases is kept until the first half is out, then goes out after the divider; the half reads back its own text alone, a replacement of its text leaves the first half and the divider standing, the half does not end the stream, and a divider is not sent before the half has a word',
+            heldSent === 'ألف باء' && heldOut === 0 && heldOpened === true && told === 1 && ownSent === 'ألف باء جيم' && finished === true
+            && quiet === 0 && same(sentAll, [['delta', 'LEAD'], ['delta', 'x']]), [heldSent, heldOut, told, ownSent, quiet]);
+          const sentB = []; let textB = ''; const realB = { status: () => true, delta: (p) => { sentB.push(['delta', p]); textB += p; return true; }, replace: (t) => { sentB.push(['replace', t]); textB = t; return true; }, liveOffer: () => true, finish: () => true, get sent() { return textB; }, get opened() { return textB !== ''; }, get dead() { return false; } };
+          const secondB = K19.secondHalfWire(realB); secondB.wire.delta('قديم'); realB.delta('أول'); secondB.open('|'); secondB.wire.replace('جديد');
+          ok('CC24-C6g2 ...a replacement after the half is out replaces the half alone', textB === 'أول|جديد' && secondB.wire.sent === 'جديد', [textB]);
+        }
+        // (the religious part answered by the tool loop: its own path kept no row and handed the turn on)
+        const loopFirst = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, judgeKeeps: 0 });
+        const loopSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter, judgeKeeps: 0 });
+        ok('CC24-C6j THE READER\'S ORDER HOLDS WHERE THE TOOL LOOP ANSWERS THE RELIGIOUS PART: a worldly part asked first stands above the answer, one asked second stands under the answer after the one divider (the server-owned tail), and the loop\'s writer too is shown the whole message with its part named',
+          !loopFirst.crashed && !loopSecond.crashed && (loopFirst.logOf('[halves]') || {}).path === 'loop' && (loopSecond.logOf('[halves]') || {}).path === 'loop'
+          && loopFirst.text.startsWith(AIRPORT6 + RULE6) && loopFirst.text.split(RULE6).length === 2 && loopFirst.text.length > (AIRPORT6 + RULE6).length + 10
+          && loopSecond.text.endsWith(RULE6 + AIRPORT6) && loopSecond.text.split(RULE6).length === 2 && loopSecond.text.indexOf(RULE6) > 10
+          && loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).every((b) => JSON.stringify(b.messages).includes(TRIP6.slice(0, 20)) && sysOf19(b).includes(K19.halfReligiousNote(parts6[0].q))),
+          [(loopFirst.logOf('[halves]') || {}).path, (loopSecond.logOf('[halves]') || {}).path, loopFirst.text.startsWith(AIRPORT6 + RULE6), loopSecond.text.endsWith(RULE6 + AIRPORT6), loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).length]);
+        for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+          const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });
+          ok('CC24-C6h A ' + who.band.toUpperCase() + ' READER\'S TURN IS NOT MOVED: the same message with the same reading is the turn it is with the reading switched off -- the same text, no general writer, no divider, no line of two halves',
+            !before6.crashed && !after6.crashed && after6.text === before6.text && !after6.writerBodies.some(isGeneral6) && !after6.text.includes(RULE6) && after6.logOf('[halves]') === null, [after6.text === before6.text, after6.order]);
+        }
+        ok('CC24-C6i the reading is asked to carry the asker\'s situation into the question of the part, in words of understanding: one line, with no example and no list of cases; every other line of its instructions is the line it was',
+          RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => l.startsWith('- "q" carries the asker\'s own situation too')).length === 1
+          && crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16) === 'a59c3162b60f7346',
+          crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16));
 
         // m. the young and the teen through the real handler
         const CLOCK = 'متى تفتح محلات المباركية بعد صلاة العصر؟'; const KIND19 = 'هذا جواب سهل قصير: تفتح أكثر المحلات أبوابها في العصر، ويزورها الناس في المساء لأن الجو يصير ألطف والأنوار جميلة.';

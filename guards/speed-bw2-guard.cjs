@@ -256,6 +256,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // reason it handed over has to ask for that.
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
       understood: opts.understood || null, // (CC24 C13)
+      whole: opts.whole || null, // (CC24 C6)
       deps,
     });
     const frames = framesOf(target);
@@ -3533,9 +3534,25 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const many13 = await run({ understood: ['س١ عن المسح', 'س٢ عن المسح', 'س٣ عن المسح', 'س٤ عن المسح', 'س٥ عن المسح', 'س٦ عن المسح', 'س٧ عن المسح'], writerText: MASAH_RULING + ' [[1]].' });
       ok('CC24-C13h at most as many completed questions as a question has parts (QUESTION_PARTS_MAX) are asked and shown', many13.out.telemetry.understoodParts === BW2.QUESTION_PARTS_MAX && !many13.calls.askUser.includes('س٦ عن المسح'));
       const askSrc13 = read('api/ask.js');
-      ok('CC24-C13i the handler hands them to the turn for an adult only, never beside a reading that is applied or a turn of two halves, and prints their count alone',
-        /understood: band === 'adult' && !halves && !readingForPath && readingOutcome && Array\.isArray\(readingOutcome\.partsAsked\) \? readingOutcome\.partsAsked : null,/u.test(askSrc13) && /understoodParts: t\.understoodParts/u.test(askSrc13)
+      ok('CC24-C13i the handler hands them to the turn for an adult only and never beside a reading that is applied (CC24 C6: a turn of two halves hands the completed questions of its religious part the same way), and prints their count alone',
+        askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
         && askSrc13.split('partsAsked').length === 3);
+      // ---------------------------------------------------------------- CC24 C6 (2026-12-18): THE RELIGIOUS PART OF A MESSAGE OF TWO HALVES IS JUDGED AND WRITTEN WITH THE WHOLE MESSAGE IN VIEW
+      const WHOLE6 = 'كم تاخذ الطريق بالسيارة من الكويت إلى مكة تقريبًا؟ وهل يجوز أجمع الظهر والعصر بالطريق؟';
+      const RULE6 = 'RULE-OF-THE-PART «هل يجوز أجمع الظهر والعصر بالطريق؟»';
+      const part6 = await run({ whole: { message: WHOLE6, rule: RULE6 }, understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const none6 = await run({ understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const head6 = "The reader's whole message (the question above is ONE part of it; the rest of it is answered elsewhere and is not yours to judge). Read it for the asker's own situation -- who is asking, where, doing what, under what condition -- and compare the case each candidate rules on with that situation:";
+      ok('CC24-C6m the judge is shown the reader\'s whole message under a heading of its own, after the question of the part and what was understood by it and before the candidates; a turn that is no part of a message shows none',
+        part6.calls.askUser.includes('\n\n' + head6 + '\n' + WHOLE6 + '\n\nCandidates (') && part6.calls.askUser.startsWith('Reader question:\n' + Q_MASAH) && !none6.calls.askUser.includes('whole message')
+        && part6.calls.askUser.split('\n\n' + head6 + '\n' + WHOLE6).join('') === none6.calls.askUser && part6.calls.askUser.indexOf('The question as it was understood') < part6.calls.askUser.indexOf(head6), ascii(part6.calls.askUser.slice(0, 160)));
+      const last6 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      ok('CC24-C6n the writer is told which part of the message is its own: the rule the handler built stands once, after the writing rules, and without it the request is the request of before',
+        last6(part6).split(RULE6).length === 2 && !last6(none6).includes('RULE-OF-THE-PART') && last6(part6).split('\n' + RULE6).join('') === last6(none6) && last6(part6).indexOf(RULE6) > last6(part6).indexOf(BW2.BW2_WRITE_RULES.slice(0, 40)),
+        ascii(last6(part6).slice(-200)));
+      const empty6 = await run({ whole: { message: '   ', rule: RULE6 }, writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C6o an empty message is no message: nothing is shown to the judge and nothing is told to the writer',
+        !empty6.calls.askUser.includes('whole message') && !last6(empty6).includes('RULE-OF-THE-PART'));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));

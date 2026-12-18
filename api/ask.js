@@ -166,7 +166,7 @@ import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-
 // row at the same 1200 under the name SNIPPET_CHARS. That number is the one that actually binds
 // what arrives; LIB_MAX_CHARS_PER_HIT_CEILING caps a request parameter this tree never sends.
 import { LIB_MAX_CHARS_PER_HIT_DEFAULT } from '../lib/lib-contract.js';
-import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision } from '../lib/free-brain/flag.js';
+import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision, streamDecision } from '../lib/free-brain/flag.js';
 import { bw2ScopeExclusion } from '../lib/bw2-scope.js';
 import { createBw2Diagnostic, bw2DiagnosticEnabled } from '../lib/bw2-diagnostic.js';
 // THE FRONT SORTER AND THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01). One fast-model call
@@ -181,7 +181,7 @@ import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/sup
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
 // CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
-import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
+import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfNamed, halfReligiousNote, halfWorldlyNote, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
 import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
@@ -1681,6 +1681,7 @@ export default async function handler(req, res) {
     sourceCards: [],
     readerPrefix: '',
     readerSuffix: '',
+    readerTail: '', // CC24 C6: the part of a two-part message the reader asked second (lib/finalized-sse-writer.js)
     readerCards: [],
     readerCardPrefix: '',
     allowWireOwnedCards: true,
@@ -2677,8 +2678,22 @@ export default async function handler(req, res) {
     // where the question's answer goes out). Nothing of the question's path reads the task's result.
     if (taskBeside && !taskStarted) taskStarted = runTask().catch(() => null);
     const taskRun = taskStarted;
-    // CC19 U5: THE WORLDLY HALF OF A MESSAGE THAT HOLDS TWO, written by the general writer from its own words alone (lib/turn-kind.js
-    // halvesOfTurn). It sees the conversation above and nothing of the religious half, and the religious half's writer sees nothing of it.
+    // CC19 U5: THE WORLDLY HALF OF A MESSAGE THAT HOLDS TWO, written by the general writer (lib/turn-kind.js halvesOfTurn).
+    // CC24 C6 (2026-12-18): ONE REPLY, WHOSE HALVES KNOW EACH OTHER. MEASURED (CC23 D1): each writer saw its own words alone, so the man who
+    // asked about joining prayers «on the road» was answered as a man on any road, the religious half always came first, and a worldly
+    // half that was not written left the bare line «could not complete the answer». Now: each writer is shown the reader's WHOLE message and
+    // told which part is its own (halfWorldlyNote, halfReligiousNote); the religious part is still gathered, judged, written and held by
+    // its own path, and no line of the worldly writer enters it; the parts go out in the reader's order under the one divider; and a
+    // worldly part that is not written leaves a line that says WHICH part, in the reader's own words (halfNotAnswered).
+    const halfLine = halves ? halfNotAnswered(halves.worldly) : '';
+    // (the worldly part's own text on the wire: only where it stands first and the streaming row is on -- the gather-then-write seat below)
+    const halfHead = { wire: null, live: false, sent: '', outcome: 'written' };
+    const pushHalf = ({ piece, text }) => {
+      if (!halfHead.live || !halfHead.wire || text !== halfHead.sent + piece) return false;
+      if (!halfHead.wire.delta(piece)) return false;
+      halfHead.sent = text;
+      return true;
+    };
     const halfRun = !halves ? null : (async () => {
       const halfLoop = await import('../lib/free-brain/loop.js');
       const { buildGeneralWriterInstruction } = await import('../lib/free-brain/instructions.js');
@@ -2688,13 +2703,13 @@ export default async function handler(req, res) {
       let done = null;
       try {
         done = await halfLoop.runFreeBrainTurn({
-          messages: messagesWithLatest(body.messages, halves.worldly),
-          // (a word of the half may point back to the other half: the reading's own full wording of the question stands under the instructions)
-          system: appendDepthBlock(halfFrame.blocks, [buildGeneralWriterInstruction(), ...(halves.understood.length ? ['السؤالُ كما فُهِمَ كاملًا: ' + halves.understood.join(' ')] : [])].join('\n\n')),
+          messages: body.messages,
+          // (CC24 C6: the whole message, with its own part named and the other part said to be answered beside it from the sources)
+          system: appendDepthBlock(halfFrame.blocks, [buildGeneralWriterInstruction(), halfWorldlyNote(halfNamed(halves, 'worldly'))].join('\n\n')),
           model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode, lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
           providerUrl: ANTHROPIC_URL, headers, signal: halfUpstream.signal,
           turnDeadlineMs: halfLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt, dailyBudget: paidSearchBudget,
-          onWriteUnit: () => false,
+          onWriteUnit: (detail) => pushHalf(detail),
         });
       } finally {
         halfUpstream.cleanup();
@@ -2704,16 +2719,20 @@ export default async function handler(req, res) {
         const printed = enforceLiveNumberSourcing(text, { sources: Array.isArray(done.live?.sources) ? done.live.sources : [] });
         text = printed.emptied ? liveSearchNotice({ worldWanted: true, answeredFromLive: false }) : printed.text;
       }
-      if (!text) return FREE_BRAIN_EMPTY;
+      if (!text) { halfHead.outcome = done && done.deliveredStop === 'refusal' ? 'refused' : 'empty'; return halfLine; }
       const tags = halfLoop.pickReaderCards(done.cited, MAX_SOURCES, (row) => buildSourceTag({ url: row.url, title: row.title, kind: row.kind || row.sourceKind || 'card' })).map((card) => card && card.tag).filter(Boolean);
-      const said = finalizeReaderText({ text, question: halves.worldly, fallbackText: FREE_BRAIN_EMPTY, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
+      const said = finalizeReaderText({ text, question: halves.worldly, fallbackText: halfLine, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
       return withSuicideComfort(withPatientReferral(said.text, halves.worldly, audienceBand), halves.worldly) + (done.truncated === true ? TRUNCATED_MARK : '') + (tags.length ? '\n\n' + tags.join('') : '');
-    })().catch(() => FREE_BRAIN_EMPTY);
+    })().catch(() => { halfHead.outcome = 'failed'; return halfLine; });
     let taskSettled = false;
     const settleTask = async () => {
       if (halfRun && !taskSettled) {
         taskSettled = true;
         const text = await halfRun;
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome });
+        // CC24 C6: IN THE READER'S ORDER. A worldly part the reader asked second stands under the answer and its cards, after the divider
+        // (lib/finalized-sse-writer.js readerTail): the last check then reads the answer alone, as on a turn of one question.
+        if (halves.first === 'religious') { finalizerContext.readerTail = '\n\n' + TASK_ANSWER_RULE + '\n\n' + text; return; }
         finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
         finalizerContext.taskWork = { text, given: [] };
         return;
@@ -2939,11 +2958,37 @@ export default async function handler(req, res) {
       const { runBw2Turn: bw2Road, createBw2Wire: bw2Wire } = await import('../lib/before-writing-v2.js');
       const runBw2Turn = besideRoad(bw2Road);
       let keptWire = null; // CC19 U5: the religious half is written first, and the stream stays open for the worldly half
+      // CC24 C6: IN THE READER'S ORDER. Where the worldly part was asked FIRST the religious half is held behind it (secondHalfWire): with the
+      // streaming row off the worldly text goes out whole once the religious half has its first text (so a half that finds nothing can
+      // still hand the turn on, nothing having been sent); with the row on it goes out as it is written, and the religious half then ends
+      // on this path with its own line -- a turn cannot be handed on under text the reader already holds.
+      const worldlyFirst = !!halves && halves.first === 'worldly';
+      const headStreams = worldlyFirst && streamDecision(process.env).enabled;
+      let secondWire = null;
       const createBw2Wire = (...args) => {
         const wire = bw2Wire(...args);
-        if (halves) { keptWire = wire; return keepWireOpen(wire); }
+        if (halves) {
+          keptWire = wire;
+          if (!worldlyFirst) return keepWireOpen(wire);
+          secondWire = secondHalfWire(wire);
+          if (headStreams) { halfHead.wire = wire; halfHead.live = true; }
+          return secondWire.wire;
+        }
         return onRoad ? holdRoadWire(wire, besideWord) : wire;
       };
+      const turnWire = createBw2Wire(res, { onOpen: clearKeepAlive });
+      let headOut = null; // the worldly part going out first, then the divider in front of the religious half
+      const sendHead = async () => {
+        const worldly = await halfRun;
+        halfHead.live = false;
+        if (readerGone.aborted || keptWire.dead) return false;
+        if (!halfHead.sent) keptWire.delta(worldly);
+        else if (worldly.startsWith(halfHead.sent)) keptWire.delta(worldly.slice(halfHead.sent.length));
+        else keptWire.replace(worldly); // (the part's last check changed what had gone out: the text on the screen is replaced by the checked one)
+        secondWire.open('\n\n' + TASK_ANSWER_RULE + '\n\n');
+        return true;
+      };
+      if (worldlyFirst) { if (headStreams) headOut = sendHead(); else secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); }); }
       const diagnostic = createBw2Diagnostic(req, { question: questionText,
         consent: req.headers?.[AI_CONSENT_HEADER] || '', requestStartedAt });
       if (diagnostic) res.setBw2Diagnostic(diagnostic);
@@ -2972,7 +3017,7 @@ export default async function handler(req, res) {
           // and the ledger read it where they read the last message alone
           question: halves ? halves.religious : (readingForPath ? readingForPath.question : questionText),
           diagnostic,
-          messages: halves ? messagesWithLatest(body.messages, halves.religious) : body.messages,
+          messages: body.messages, // (CC24 C6: a religious half's writer is shown the whole message too; `whole` below names its part)
           mode: readRequestedDepth(body.depth) || 'brief',
           band,
           system,
@@ -2988,13 +3033,13 @@ export default async function handler(req, res) {
           lessonsToken: band === 'adult' ? libToken : '',
           takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
           cards: { buildSourceTag, buildBookTag, encyclopediaCards: encycValue === 'on', max: MAX_SOURCES },
-          wire: createBw2Wire(res, { onOpen: clearKeepAlive }),
+          wire: turnWire,
           requestStartedAt,
           requestedIdentity,
           takhrijNote,
           truncatedMark: TRUNCATED_MARK,
           runtime: currentRuntime,
-          continueWhenNotCovered: bw2ContinueDecision().enabled,
+          continueWhenNotCovered: bw2ContinueDecision().enabled && !headStreams,
           aiConsentVersion: req.headers?.[AI_CONSENT_HEADER] || '',
           // SPEED W6B B5: the lessons block under the answer is the lessons it rests on (lib/finalized-sse-writer.js).
           onLessonRows: (rows) => { if (!(onRoad && besideWord.word)) finalizerContext.lessonRows = rows; },
@@ -3003,7 +3048,9 @@ export default async function handler(req, res) {
           pregather: halves ? turnWord.gather : readingPregather,
           // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
           // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
-          understood: band === 'adult' && !halves && !readingForPath && readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null,
+          understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),
+          // CC24 C6: the religious part of a message of two halves is judged and written with the whole message in view, its own part named
+          whole: halves ? { message: halves.whole, rule: halfReligiousNote(halfNamed(halves, 'religious')) } : null,
         });
       } finally {
         bw2Upstream.cleanup();
@@ -3070,9 +3117,17 @@ export default async function handler(req, res) {
       if (bw2Out && Array.isArray(bw2Out.providerFailures) && bw2Out.providerFailures.length) {
         console.warn('[provider]', { degraded: bw2Out.providerFailures, outcome: t && t.providerLost ? 'lost' : 'failed' });
       }
+      if (keptWire && worldlyFirst && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
+        if (!headOut) headOut = sendHead();
+        await headOut;
+        if (readerGone.aborted) return;
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome });
+        return keptWire.finish();
+      }
       if (keptWire && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
         const worldly = await halfRun;
         if (readerGone.aborted) return;
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome });
         keptWire.delta((String(keptWire.sent || '') ? '\n\n' + TASK_ANSWER_RULE + '\n\n' : '') + worldly);
         return keptWire.finish();
       }
@@ -3130,6 +3185,8 @@ export default async function handler(req, res) {
           pages: bw2HandOver && bw2HandOver.pages, providerUrl: ANTHROPIC_URL, headers, env: process.env, ...call,
         });
       };
+      // CC24 C6: the loop's writer of the religious part of a message of two halves is shown the whole message, and told which part is its own
+      const halfTail = halves ? (writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) ? '\n\n' : '') + halfReligiousNote(halfNamed(halves, 'religious')) : '';
       let out;
       try {
         out = await runFreeBrainTurn({
@@ -3137,12 +3194,12 @@ export default async function handler(req, res) {
           onStage: (stage) => tellStage(stage),
           // CC18 A3: beside the work the writer of the question is shown the conversation without the request for the work; it has
           // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
-          messages: halves ? messagesWithLatest(body.messages, halves.religious) : (taskBeside ? questionMessages(body.messages, task) : body.messages),
+          messages: halves ? body.messages : (taskBeside ? questionMessages(body.messages, task) : body.messages), // (CC24 C6: the whole message; the note below names the part)
           beside: taskBeside ? { text: withoutPlaces(taskLatest, [...task.places.asked, ...task.places.question]), question: task.places.question.map(([from, to]) => taskLatest.slice(from, to)).join(' ') } : null,
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction() : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
-            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' })),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail),
           model,
           maxTokens,
           usePremium,
