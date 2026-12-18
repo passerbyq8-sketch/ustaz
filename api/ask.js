@@ -2951,11 +2951,17 @@ export default async function handler(req, res) {
     // can still reach this line is a plan made of worldly parts alone in a turn that is religious all the same (the sorter said
     // so, or was not to be asked): its parts are the writer's, under the religious rules, and nothing is answered from
     // general knowledge in a turn the sorter called religious (the frame is no longer derived here at all).
-    const readingForPath = reading && !halves ? {
+    // (CC24 C9, second) BESIDE A TEXT THE READING IS READ OVER THE QUESTION ALONE. MEASURED (the owner's own case, CC24-evidence/AC-OWNER-CASE): a
+    // question of one part is searched with the reader's own words (ORDER A2 item 3), and beside a text the reader's own words were the WHOLE
+    // message: the store was asked word windows of the reader's letter and no row answered the question. The path's question is already the
+    // question alone (below); what the sources are asked, the card decision and the reader's words the releaser reads are now the question's too.
+    // The reader's text is quoted material: nothing is searched in it.
+    const pathReading = (reading) => ({
       ...reading,
       parts: reading.parts.map((p) => (p.served === 'worldly' ? { ...p, served: '' } : p)),
       worldlySystem: null,
-    } : null;
+    });
+    const readingForPath = reading && !halves ? pathReading(workFirst ? readingOf(readingPlanOf, { question: questionAlone(body.messages, task).at(-1).content, previous: readerPrevious }) : reading) : null;
     // THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01, part 2): the system of an adult whose final runtime
     // is GENERAL, derived from the very system built above (so the date block is not built twice) and chosen
     // where the free brain is called. Null means the shari'a frame, exactly as before.

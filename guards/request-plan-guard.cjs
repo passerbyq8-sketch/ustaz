@@ -3128,6 +3128,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               !none9.crashed && cut9 > 0 && none9.text.startsWith(RP.TASK_OWN_TEXT_LINE) && bare17(none9.text.slice(0, cut9)).includes(bare17(WORK17)) && none9.text.split(RP.TASK_OWN_TEXT_LINE).length === 2
               && none9.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2 && none9.text.slice(cut9).replace(/[\s-]/gu, '').length > 10 && none9.writerBodies.filter(toldTask).length === 1,
               [none9.crashed, cut9, none9.order, none9.counts, taskLogs(none9).map((l) => l.outcome), none9.text.split(RP.TASK_OWN_TEXT_LINE).length]);
+            // (CC24 C9, second) MEASURED on the owner's own case: a valid reading of one part is searched with the reader's own words, and beside a
+            // text those were the whole message -- the store was asked word windows of the reader's text. Every source asked by its address is read here.
+            const words9 = (text) => fold(String(text)).split(/\s+/u).filter((w) => w.length >= 4);
+            const own9 = new Set([...words9(question17), ...words9(ASK17)]); const text9 = [...new Set(words9(NOTE17))].filter((w) => !own9.has(w));
+            const asked9 = b1.calls.filter((c) => c.startsWith('call:') && !c.includes('api.anthropic.com') && !/\/api\/v1\/(?:health|scholars) /u.test(c)).map((c) => { try { return fold(decodeURIComponent(c.split(' ')[1].replace(/\+/gu, ' '))); } catch { return fold(c.split(' ')[1]); } });
+            const store9 = b1.calls.filter((c) => c.startsWith('call:GET ' + FC.FATWA_BASE) && c.includes('/search')).map((c) => fold(new URL(c.split(' ')[1]).searchParams.get('q') || ''));
+            ok('CC24-C9d BESIDE A TEXT THE SOURCES ARE ASKED THE QUESTION AND NEVER THE READER\'S TEXT, ALSO WHERE THE READING IS VALID: with a valid reading of one part beside a text, the fatwa store is asked, every query of it holds a word of the question, and no source that is asked by its address is asked a word that stands only in the reader\'s text; the reading the path reads is the reading of the question alone',
+              (b1.logOf('[reading]') || {}).outcome === 'plan' && store9.length > 0 && text9.length >= 10 && store9.every((q) => words9(q).some((w) => [...own9].some((o) => o.includes(w) || w.includes(o))))
+              && asked9.every((u) => !text9.some((w) => u.includes(w)))
+              && askSource15.includes('const readingForPath = reading && !halves ? pathReading(workFirst ? readingOf(readingPlanOf, { question: questionAlone(body.messages, task).at(-1).content, previous: readerPrevious }) : reading) : null;'),
+              [(b1.logOf('[reading]') || {}).outcome, store9.length, text9.length, asked9.length, asked9.filter((u) => text9.some((w) => u.includes(w))).length]);
             const bwSource9 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'before-writing-v2.js'), 'utf8');
             ok('CC24-C9c the seats, in the handler\'s own text: the answer of a question beside a text is held behind the reader\'s text and released when the work is in hand; the work has its own last check, against the text the reader gave, before it is sent; the gather started beside the reading for the whole message is not read; and the lookup of a quoted text\'s grade reads the message the question is a part of',
               askSource15.includes('if (workFirst) { keptWire = wire; secondWire = secondHalfWire(wire); return secondWire.wire; }') && askSource15.includes('if (workFirst) secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); });')
