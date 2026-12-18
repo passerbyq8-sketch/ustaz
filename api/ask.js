@@ -168,7 +168,7 @@ import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-
 // row at the same 1200 under the name SNIPPET_CHARS. That number is the one that actually binds
 // what arrives; LIB_MAX_CHARS_PER_HIT_CEILING caps a request parameter this tree never sends.
 import { LIB_MAX_CHARS_PER_HIT_DEFAULT } from '../lib/lib-contract.js';
-import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision, streamDecision } from '../lib/free-brain/flag.js';
+import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision, streamDecision, holdUnsourcedStatementsDecision } from '../lib/free-brain/flag.js';
 import { bw2ScopeExclusion } from '../lib/bw2-scope.js';
 import { createBw2Diagnostic, bw2DiagnosticEnabled } from '../lib/bw2-diagnostic.js';
 // THE FRONT SORTER AND THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01). One fast-model call
@@ -3181,7 +3181,7 @@ export default async function handler(req, res) {
       // linkedom/Readability only if the model actually calls a web tool, and a turn that
       // answers a sum from memory must not pay for loading them.
       const {
-        runFreeBrainTurn: freeBrainRoad, shouldAppendC3NotCovered, pickReaderCards, pickBookCards, reviewerEvidence, encyclopediaTail,
+        runFreeBrainTurn: freeBrainRoad, shouldAppendC3NotCovered, notCoveredDelivery, pickReaderCards, pickBookCards, reviewerEvidence, encyclopediaTail,
         turnDeadlineMs, // ITEM O-3 (brain35, 2026-11-06): the turn's own deadline, read from the environment once per turn
         citedDeliveryLedger, pickEncyclopediaCards,
       } = await import('../lib/free-brain/loop.js');
@@ -3230,6 +3230,8 @@ export default async function handler(req, res) {
           // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
           messages: halves ? body.messages : (taskBeside ? questionMessages(body.messages, task) : body.messages), // (CC24 C6: the whole message; the note below names the part)
           beside: taskBeside ? { text: withoutPlaces(taskLatest, [...task.places.asked, ...task.places.question]), question: task.places.question.map(([from, to]) => taskLatest.slice(from, to)).join(' ') } : null,
+          // CC24 C10: on a shari'a turn of an adult the hold of unsourced text reads statements, not the reply as a whole (lib/free-brain/loop.js)
+          holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction() : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
@@ -3854,9 +3856,19 @@ export default async function handler(req, res) {
       // not-covered sentence, and the search offer goes out with it, as before writing ends the same case.
       if (!(worldlyTurn && !removedPersonQuestion) && shouldAppendC3NotCovered(out, removedPersonQuestion, freeBrainVisibleSourceCount)) {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
-        readerText = (String(readerText || '').trim() ? String(readerText).trim() + '\n\n' : '') + BW2_NOT_COVERED;
         out.degraded.push('unsourced_ruling:not_covered');
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
+        // CC24 C10 (2026-12-18): THE LINE NEVER STANDS UNDER A TEXT DELIVERED AS THE ANSWER. MEASURED (CC23 D4, LIVE8 E6): two seats decided apart -- one
+        // let the text out, this one said under it that nothing was found. One decision now, by what the reader is given (lib/free-brain/loop.js
+        // notCoveredDelivery): a text that stands stands without the line; where none stands the line stands alone. The search offer goes out
+        // in both, as it did. A young or a teen reader's turn ends as it did.
+        const notCoveredEnds = notCoveredDelivery({ band, text: readerText, held: holdUnsourced, visibleSources: freeBrainVisibleSourceCount });
+        if (notCoveredEnds === 'line') {
+          answerLog.note({ flags: ['unsourced_withheld'] });
+          return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
+        }
+        if (notCoveredEnds === 'both') readerText = (String(readerText || '').trim() ? String(readerText).trim() + '\n\n' : '') + BW2_NOT_COVERED;
+        else out.degraded.push('unsourced_ruling:line_not_written');
       }
       // ITEM D5 (145) -- 2026-10-15 brain-line: an adult's question joining an illness to a worship ends on the one
       // fixed sentence of the server: the harm and its measure are for the specialist physician.
