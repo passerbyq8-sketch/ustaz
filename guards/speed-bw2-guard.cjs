@@ -581,7 +581,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const sha8 = (x) => require('crypto').createHash('sha256').update(String(x), 'utf8').digest('hex');
       const RULE9_SHA = '87234515e9481a28c033aa9f0b734cbb2a4d5a3f1c00d3b31f18da827ebf1415';
-      const DIRECT7_SHA = '03887cea7ba74d420a91364bed3d5743e4af62f9c1c066be8b9b0de61dd08eeb';
+      // CC24 C5 (2026-12-18): the sentence of FIX 48 item 8 told the writer to begin with the fatwa's ruling and explain it, under a block that had
+      // just given the reader that ruling: the ruling was said twice (CC23 D5; LIVE8 E2, E3). The pin moves to the sentence of C5.
+      const DIRECT7_BEFORE_C5 = '03887cea7ba74d420a91364bed3d5743e4af62f9c1c066be8b9b0de61dd08eeb';
+      const DIRECT7_SHA = '504d1e8e66ca4201feb9a903cdcb806c3f7fa37b0ed605d37c8bec2a6035a52e';
       const lines8 = BW2.BW2_WRITE_RULES.split(String.fromCharCode(10));
       const rule9 = lines8[4]; // ORDER 50 item 2: a tenth rule follows the ninth
       ok('FIX48-8a the writer\'s rules end with a ninth: the views of the scholars, from the rows, each with its own speaker, before the explanation (pinned by sha256)',
@@ -591,6 +594,22 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         sha8(direct7) === DIRECT7_SHA && (direct7.match(/\[\[7\]\]/gu) || []).length === 2 && !/(?<!\[)\[\d+\](?!\])/u.test(direct7) && !direct7.includes('[[1]]'), sha8(direct7));
       // not one trace of the old phrase in the module, in the rules, or in the direct rule the writer receives: the comparison is on the letters (marks removed)
       const strip8 = (t) => String(t).replace(/[\u064b-\u0652\u0670\u0640]/g, '');
+      {
+        const letters7 = strip8(direct7);
+        const c5Holds = (text) => { const t = strip8(text); return !t.includes('\u0648\u0627\u0628\u062f\u0623 \u0628\u062d\u0643\u0645\u0647\u0627') && !t.includes('\u0648\u0627\u0634\u0631\u062d\u0647') && t.includes('\u0648\u0642\u062f \u0628\u0644\u063a \u0627\u0644\u0633\u0627\u0626\u0644 \u062d\u0643\u0645\u0647\u0627 \u0645\u0646\u0647\u0627') && t.includes('\u0648\u0644\u0627 \u062d\u0643\u0645\u0647\u0627') && t.includes('\u0645\u0627 \u0644\u0645 \u062a\u0642\u0644\u0647'); };
+        ok('CC24-C5a AFTER THE SERVER\'S FATWA BLOCK THE WRITER ADDS WHAT THE BLOCK DOES NOT SAY: the sentence tells the writer the ruling has reached the reader from the block, forbids saying the text or the ruling again, and asks for what the block did not say, each from its row with its mark -- and no longer orders it to begin with the ruling and explain it',
+          sha8(direct7) !== DIRECT7_BEFORE_C5 && c5Holds(direct7) && letters7.indexOf('\u0648\u0644\u0627 \u062d\u0643\u0645\u0647\u0627') < letters7.indexOf('\u0645\u0627 \u0644\u0645 \u062a\u0642\u0644\u0647'), sha8(direct7));
+        const srcC5 = fs.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8'); const tmpC5 = path.join(REPO, 'lib', '.mut-cc24-c5.mjs');
+        try {
+          const BT5 = String.fromCharCode(96); const NL5 = String.fromCharCode(10);
+          const at = srcC5.indexOf('export function bw2DirectRule'); const from = srcC5.indexOf('  return ' + BT5, at); const to = srcC5.indexOf(NL5, from);
+          const before = '\u0627\u0644\u0641\u062a\u0648\u0649 [[${ref}]] \u0645\u0639\u0631\u0648\u0636\u0629\u064c \u0628\u0646\u0635\u0650\u0651\u0647\u0627 \u0642\u0628\u0644\u064e \u0643\u0644\u0627\u0645\u0650\u0643: \u0641\u0644\u0627 \u062a\u064f\u0639\u0650\u062f\u0652 \u0646\u0635\u064e\u0651\u0647\u0627\u060c \u0648\u0644\u0627 \u062a\u064f\u0634\u0650\u0631\u0652 \u0625\u0644\u0649 \u0645\u0648\u0636\u0639\u0650\u0647\u0627\u060c \u0648\u0627\u0628\u062f\u0623\u0652 \u0628\u062d\u0643\u0645\u0650\u0647\u0627 \u0648\u0627\u0634\u0631\u062d\u0652\u0647 \u0628\u0645\u0639\u0627\u0646\u064a\u0643\u060c \u0648\u0627\u0633\u062a\u0634\u0647\u062f\u0652 \u0628\u0647\u0627 [[${ref}]].';
+          fs.writeFileSync(tmpC5, srcC5.slice(0, from) + '  return ' + BT5 + before + BT5 + ';' + srcC5.slice(to));
+          const M5 = await import(require('url').pathToFileURL(tmpC5).href + '?m=cc24-c5');
+          ok('CC24-C5 MUTANT KILLED: with the sentence of before back (begin with its ruling and explain it) the writer is ordered to restate, its sha is the old pin, and row C5a fails',
+            at > 0 && from > at && sha8(M5.bw2DirectRule(7)) === DIRECT7_BEFORE_C5 && !c5Holds(M5.bw2DirectRule(7)));
+        } finally { try { fs.rmSync(tmpC5, { force: true }); } catch { /* nothing to clean */ } }
+      }
       const OLD_PHRASE = /\u0641\u0648\u0642\s*\u062c\u0648\u0627\u0628/u;
       const srcM = fs.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
       ok('FIX48-8c no trace of the old phrase ("above my answer") in the module, in the rules, or in the direct rule the writer receives',
