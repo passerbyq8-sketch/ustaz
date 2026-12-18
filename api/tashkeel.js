@@ -14,7 +14,7 @@
 
 import { checkAudioLimit, applyCorsOrigin } from '../lib/ratelimit.js';
 import { guardAIConsent, AI_CONSENT_ALLOW_HEADERS } from '../lib/ai-consent.js';
-import { anthropicFetch, providerKey } from '../lib/provider-key.js';
+import { anthropicFetch, providerKey, refusalWords } from '../lib/provider-key.js';
 
 // Hard input cap: skip diacritization for oversized text so we never spend Haiku
 // credits on abuse/bugs. Returns the original text (status 200) unchanged so the
@@ -195,7 +195,8 @@ export default async function handler(req, res) {
       // (150 chars of them), and a provider's 4xx body is where a key, an org id or an account
       // detail turns up. The diagnosis is kept where a diagnosis belongs — the server log — and
       // the client gets a code and a fixed sentence.
-      console.error('[tashkeel] upstream ' + response.status + ': ' + errorText.slice(0, 200));
+      // (CC24 M1: and in the log they are closed words -- the status, the provider's error type, and whether the credit is spent -- not its text)
+      console.error('[tashkeel] upstream ' + refusalWords(response.status, errorText));
       // عند الفشل، نُرجع النص الأصلي كاحتياط لكي لا ينقطع الصوت
       return res.status(200).json({
         text: text,

@@ -500,7 +500,9 @@ function sweep(files) {
     };
     const unset = await lost(undefined);
     const now = await lost(CREDIT);
-    ok('C2 tashkeel, both keys refused: the original text goes back and its one log line is the line of the unset variable, word for word; no key in either', now.body === unset.body && now.own.length === 1 && same(now.own, unset.own) && now.body.includes('"text":"fine"') && !now.all.includes(MAIN) && !now.all.includes(CREDIT), [now.own, unset.own]);
+    // (CC24 M1: the line is closed words -- the status, the provider's error type, whether the credit is spent -- and holds none of the provider's message)
+    ok('C2 tashkeel, both keys refused: the original text goes back and its one log line is the line of the unset variable, word for word -- closed words, with not a word of the provider\'s message; no key in either', now.body === unset.body && now.own.length === 1 && same(now.own, unset.own) && now.body.includes('"text":"fine"') && !now.all.includes(MAIN) && !now.all.includes(CREDIT)
+      && /^\[tashkeel\] upstream status=400 type=[a-z_]+ credit=not_spent$/.test(now.own[0]) && !now.all.includes(SAID) && !unset.all.includes(SAID) && !now.all.includes(SAID_CREDIT), [now.own, unset.own]);
   }
 
   // -------------------------------------------------------------------------------------------------------------- H
@@ -627,7 +629,15 @@ function sweep(files) {
         lost.crashed === '' && lost.text === unsetLost.text && same(lost.kinds, unsetLost.kinds) && told(unsetLost).length > 0 && same(told(lost), told(unsetLost)) && same(lineHeads(lost), lineHeads(unsetLost)) && same([...lost.flags].sort(), [...unsetLost.flags].sort())
         && lost.calls.filter((c) => c.key === 'main').length === unsetLost.calls.length && clean(lost), [told(lost), told(unsetLost), lost.flags]);
     }
-    if (label === 'the older route') ok('H5b and the line api/ask.js itself writes there still carries the provider\'s own message, as it does today', told(unsetLost).some((l) => l.startsWith('[ask] ') && l.includes(SAID)), told(unsetLost));
+    // (CC24 M1: this row pinned that the line carried the provider's message; by the lead's ruling it writes closed words and the message is not written)
+    if (label === 'the older route') ok('H5b [moved by CC24 M1] and the line api/ask.js itself writes there says the status, the provider\'s error type and whether the credit is spent, in closed words -- and no line of the turn carries the provider\'s own message',
+      told(unsetLost).some((l) => l.startsWith('[ask] ') && / upstream status=400 type=[a-z_]+ credit=not_spent$/.test(l)) && !unsetLost.logs.some((l) => l.includes(SAID)), told(unsetLost));
+    if (label === 'the older route') {
+      fresh();
+      const spentMain = await drive(q, { credit: null, env, sorter, does: () => [400, EXHAUSTED] });
+      ok('H5c [CC24 M1] and where the refusal says the credit is spent, the line says so in its one closed word -- still without the provider\'s sentence',
+        told(spentMain).some((l) => l.startsWith('[ask] ') && / upstream status=400 type=[a-z_]+ credit=spent$/.test(l)) && !spentMain.logs.some((l) => l.includes('credit balance') || l.includes(SAID_CREDIT)), told(spentMain));
+    }
   }
   {
     // a card of the server's is on the reader's page before the judge and the writer are asked (guards/provider-failure-guard.cjs D5)

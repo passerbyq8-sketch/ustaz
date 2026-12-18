@@ -30,7 +30,7 @@ import { withAnswerLog, heldFromTelemetry, hitsFromSpend } from '../lib/answer-l
 import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.js';
 import { visibleSourceCount } from '../lib/reader-sources.js';
 import { routeLogFields } from '../lib/route-log.js';
-import { anthropicFetch, providerKey } from '../lib/provider-key.js';
+import { anthropicFetch, providerKey, refusalWords } from '../lib/provider-key.js'; // (CC24 M1: a refused call is logged in closed words)
 import { createContinuationRelay } from '../lib/continuation.js';
 import { installAnswerStatus } from '../lib/answer-status.js';
 // ORDER A2 item 8 (2026-11-11): a provider failure is told honestly (the apology, the closed flag, the failed calls' status and type)
@@ -4247,7 +4247,7 @@ export default async function handler(req, res) {
       if (onRoad) besideWord.close();
       if (!gc.ok) {
         const errText = await gc.text().catch(() => '');
-        console.error('[policy] child upstream', gc.status, errText.slice(0, 200));
+        console.error('[policy] child upstream', refusalWords(gc.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${gc.status}` } })}\n\n`);
         return res.end();
@@ -4399,7 +4399,7 @@ export default async function handler(req, res) {
         });
         if (!ir.ok) {
           const errText = await ir.text().catch(() => '');
-          console.error('[name-presence] upstream', ir.status, errText.slice(0, 200));
+          console.error('[name-presence] upstream', refusalWords(ir.status, errText));
           clearKeepAlive();
           res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ir.status}` } })}\n\n`);
           return res.end();
@@ -4658,7 +4658,7 @@ export default async function handler(req, res) {
         });
         if (!wr.ok) {
           const errText = await wr.text().catch(() => '');
-          console.error('[world-search] upstream', wr.status, errText.slice(0, 200));
+          console.error('[world-search] upstream', refusalWords(wr.status, errText));
           clearKeepAlive();
           res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${wr.status}` } })}\n\n`);
           return res.end();
@@ -5051,7 +5051,7 @@ export default async function handler(req, res) {
       });
       if (!ra.ok) {
         const errText = await ra.text().catch(() => '');
-        console.error('[attribution] upstream', ra.status, errText.slice(0, 200));
+        console.error('[attribution] upstream', refusalWords(ra.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ra.status}` } })}\n\n`);
         return res.end();
@@ -5422,7 +5422,7 @@ export default async function handler(req, res) {
       if (!g.ok) {
         upstream.cleanup();
         const errText = await g.text().catch(() => '');
-        console.error('[ask] gen upstream', g.status, errText.slice(0, 300));
+        console.error('[ask] gen upstream', refusalWords(g.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${g.status}` } })}\n\n`);
         return res.end();
@@ -5544,7 +5544,7 @@ export default async function handler(req, res) {
 
     if (!r1.ok) {
       const errText = await r1.text().catch(() => '');
-      console.error('[ask] round1 upstream', r1.status, errText.slice(0, 300));
+      console.error('[ask] round1 upstream', refusalWords(r1.status, errText));
       clearKeepAlive();
       res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${r1.status}` } })}\n\n`);
       return res.end();
@@ -5924,7 +5924,7 @@ export default async function handler(req, res) {
       });
       if (!rc.ok) {
         const errText = await rc.text().catch(() => '');
-        console.error('[claim] upstream', rc.status, errText.slice(0, 200));
+        console.error('[claim] upstream', refusalWords(rc.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${rc.status}` } })}\n\n`);
         return res.end();
@@ -6000,7 +6000,7 @@ export default async function handler(req, res) {
       });
       if (!ra2.ok) {
         const errText = await ra2.text().catch(() => '');
-        console.error('[about] upstream', ra2.status, errText.slice(0, 200));
+        console.error('[about] upstream', refusalWords(ra2.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ra2.status}` } })}\n\n`);
         return res.end();
@@ -6045,7 +6045,7 @@ export default async function handler(req, res) {
       });
       if (!r2b.ok) {
         const errText = await r2b.text().catch(() => '');
-        console.error('[consistency] upstream', r2b.status, errText.slice(0, 200));
+        console.error('[consistency] upstream', refusalWords(r2b.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${r2b.status}` } })}\n\n`);
         return res.end();
@@ -6093,7 +6093,7 @@ export default async function handler(req, res) {
       });
       if (!ar.ok) {
         const errText = await ar.text().catch(() => '');
-        console.error('[anchor] upstream', ar.status, errText.slice(0, 200));
+        console.error('[anchor] upstream', refusalWords(ar.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ar.status}` } })}\n\n`);
         return res.end();
@@ -6150,7 +6150,7 @@ export default async function handler(req, res) {
     if (!r2.ok) {
       upstream.cleanup();
       const errText = await r2.text().catch(() => '');
-      console.error('[ask] round2 upstream', r2.status, errText.slice(0, 300));
+      console.error('[ask] round2 upstream', refusalWords(r2.status, errText));
       clearKeepAlive();
       res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${r2.status}` } })}\n\n`);
       return res.end();

@@ -588,6 +588,55 @@ const sweep = (source, file) => {
     const benign = askSource.replace(anchor, anchor + "\n        pages: 0,");
     ok('control: the sweep is not simply failing everything',
       benign !== askSource && sweep(benign, 'api/ask.js').length === 0);
+
+    // ── M. CC24 M1 (2026-12-18): A REFUSED PROVIDER CALL IS LOGGED IN CLOSED WORDS ────────────────────────────────────────────
+    // The twelve lines that tell of a provider's refusal wrote the first 200 to 300 characters of the refused reply. The lead's ruling: the
+    // provider's message text is no longer written; each line writes the status, the provider's error type from a closed list, and one closed
+    // word that tells a spent credit (or a reached spending limit) from every other refusal (lib/provider-key.js refusalWords).
+    {
+      const PK = await import(require('url').pathToFileURL(path.join(REPO, 'lib/provider-key.js')).href);
+      const upstreamLines = (source) => source.split(/\r?\n/).filter((line) => /console\.(?:error|warn|log)\(\s*'\[[a-z-]+\][^']*upstream/.test(line));
+      const closedLine = (line) => /console\.error\('\[[a-z-]+\] [a-z0-9 ]*upstream ?'(?:, | \+ )refusalWords\(\w+\.status, \w+\)\);\s*$/.test(line) || /console\.error\('\[[a-z-]+\] upstream', \w+\.status\);\s*$/.test(line);
+      const perFile = DELIVERY_FILES.map((file) => [file, upstreamLines(fs.readFileSync(path.join(API_DIR, file), 'utf8'))]);
+      const PROVIDER_FILES = ['ask.js', 'tashkeel.js']; // the two delivery files that hold the twelve lines of the handoff
+      const lines = perFile.filter(([file]) => PROVIDER_FILES.includes(file)).flatMap(([, list]) => list);
+      // a log line handed the text of a refused reply anywhere but inside refusalWords, in ANY delivery file
+      const handsText = (source) => source.split(/\r?\n/).filter((line) => /console\.(?:error|warn|log)\(/.test(line) && /\b(?:errText|errorText)\b/.test(line.replace(/refusalWords\(\w+\.status, \w+\)/g, '')));
+      const withWords = lines.filter((line) => line.includes('refusalWords('));
+      ok('M1a every line of a delivery path that tells of a refused provider call writes closed words only -- the twelve of the handoff (eleven in api/ask.js, one in api/tashkeel.js) through refusalWords, and none hands the log a slice of the refused reply',
+        lines.length >= 12 && lines.every(closedLine) && withWords.length === 12
+        && perFile.find(([file]) => file === 'ask.js')[1].filter((line) => line.includes('refusalWords(')).length === 11
+        && perFile.find(([file]) => file === 'tashkeel.js')[1].filter((line) => line.includes('refusalWords(')).length === 1
+        && PROVIDER_FILES.every((file) => DELIVERY_FILES.includes(file))
+        && !DELIVERY_FILES.some((file) => handsText(fs.readFileSync(path.join(API_DIR, file), 'utf8')).length > 0),
+        JSON.stringify([lines.length, withWords.length, lines.filter((line) => !closedLine(line)).map((line) => line.trim().slice(0, 90))]));
+      const SECRET = 'MESSAGE-TEXT-OF-THE-PROVIDER req_011CXYZ org-4411';
+      const body = (type, message) => JSON.stringify({ type: 'error', error: { type, message }, request_id: 'req_011CXYZ' });
+      const CLOSED = /^status=\d{1,3} type=(?:invalid_request_error|authentication_error|billing_error|permission_error|not_found_error|request_too_large|rate_limit_error|api_error|timeout_error|overloaded_error|other|none) credit=(?:spent|not_spent)$/;
+      const samples = [
+        [400, body('invalid_request_error', SECRET), 'status=400 type=invalid_request_error credit=not_spent'],
+        [400, body('invalid_request_error', 'Your credit balance is too low to access the Anthropic API. ' + SECRET), 'status=400 type=invalid_request_error credit=spent'],
+        [400, body('invalid_request_error', 'You have reached your specified workspace API usage limits. ' + SECRET), 'status=400 type=invalid_request_error credit=spent'],
+        [402, body('billing_error', SECRET), 'status=402 type=billing_error credit=spent'],
+        [429, body('rate_limit_error', SECRET), 'status=429 type=rate_limit_error credit=not_spent'],
+        [529, body('overloaded_error', SECRET), 'status=529 type=overloaded_error credit=not_spent'],
+        [401, body(SECRET, SECRET), 'status=401 type=other credit=not_spent'],
+        [500, '<html>' + SECRET + '</html>', 'status=500 type=none credit=not_spent'],
+        [403, '', 'status=403 type=none credit=not_spent'],
+        ['x', null, 'status=0 type=none credit=not_spent'],
+      ];
+      ok('M1b the words are closed: the status, the provider\'s error type from a closed list (a type not on it is `other`, none at all is `none`), and the one word that tells a spent credit or a reached spending limit from every other refusal -- and not one character of the provider\'s message, whatever the body is',
+        typeof PK.refusalWords === 'function' && samples.every(([status, text, want]) => { const got = PK.refusalWords(status, text); return got === want && CLOSED.test(got) && !got.includes('MESSAGE') && !got.includes('req_') && !got.includes('org-'); }),
+        typeof PK.refusalWords === 'function' ? JSON.stringify(samples.map(([status, text]) => PK.refusalWords(status, text))) : 'no function');
+      // mutants of the sweep: the old line put back in the handler, and in tashkeel
+      const askNow = fs.readFileSync(path.join(API_DIR, 'ask.js'), 'utf8');
+      const oldAsk = askNow.replace("console.error('[ask] gen upstream', refusalWords(g.status, errText));", "console.error('[ask] gen upstream', g.status, errText.slice(0, 300));");
+      const tashNow = fs.readFileSync(path.join(API_DIR, 'tashkeel.js'), 'utf8');
+      const oldTash = tashNow.replace("console.error('[tashkeel] upstream ' + refusalWords(response.status, errorText));", "console.error('[tashkeel] upstream ' + response.status + ': ' + errorText.slice(0, 200));");
+      ok('M1c MUTANTS KILLED: with the old line back in the handler, or in tashkeel, the sweep of M1a finds it',
+        oldAsk !== askNow && oldTash !== tashNow && !upstreamLines(oldAsk).every(closedLine) && !upstreamLines(oldTash).every(closedLine) && upstreamLines(askNow).every(closedLine) && upstreamLines(tashNow).every(closedLine)
+        && handsText(oldAsk).length === 1 && handsText(oldTash).length === 1 && handsText(askNow).length === 0 && handsText(tashNow).length === 0);
+    }
   } catch (error) {
     ok('guard completed without exception', false, error?.stack || String(error));
   }
