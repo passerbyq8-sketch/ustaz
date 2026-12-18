@@ -156,6 +156,7 @@ import {
   taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
   givenTextOf, keepsWholeText, questionAlone, READING_BESIDE_MS, // CC21
   writerBesideTextNote, questionWords, ownTextAbove, // CC24 C11
+  takenAsHowTo, // CC24 C8
   placeOfWords, messagesWithLatest, // CC19
 } from '../lib/request-plan.js';
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
@@ -3067,7 +3068,8 @@ export default async function handler(req, res) {
           takhrijNote,
           truncatedMark: TRUNCATED_MARK,
           runtime: currentRuntime,
-          continueWhenNotCovered: bw2ContinueDecision().enabled && !headStreams,
+          // CC24 C8: a how-to of a worship with no card ends on this path -- rows, or the plain not-found line; never the steps of a writer with no row
+          continueWhenNotCovered: bw2ContinueDecision().enabled && !headStreams && !(reading && takenAsHowTo(lexicalExclusion, readingPlanOf, { question: questionText })),
           aiConsentVersion: req.headers?.[AI_CONSENT_HEADER] || '',
           // SPEED W6B B5: the lessons block under the answer is the lessons it rests on (lib/finalized-sse-writer.js).
           onLessonRows: (rows) => { if (!(onRoad && besideWord.word)) finalizerContext.lessonRows = rows; },

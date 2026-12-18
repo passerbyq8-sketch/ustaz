@@ -311,13 +311,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       && [byId.M2.q, byId.M1.q, byId.B19.q, 'هل الدعاء بين الأذان والإقامة مستجاب؟', 'ما حكم الدعاء بعد الصلاة جماعة؟'].every((q) => SC.asksStoreText(q) === false),
       asksText.map((q) => SC.asksStoreText(q)));
     const mentions = 'هل الدعاء بين الأذان والإقامة مستجاب؟';
-    ok('G3c3 a question that only MENTIONS supplication is lifted by a kind the main path answers, and by nothing else: `other`, a text kind, a worldly word the patterns refuse and a manner part with no card keep the route it had',
+    ok('G3c3 a question that only MENTIONS supplication is lifted by a kind the main path answers, and by nothing else: `other`, a text kind and a worldly word the patterns refuse keep the route it had (a manner part with no card kept it too until CC24 C8: rows CC24-C8a..c)',
       SC.bw2ScopeExclusion(mentions) === 'canonical_store' && ['ruling', 'evidence', 'views', 'hadith', 'tafsir', 'definition'].every((kind) => excl('canonical_store', plan(kind, mentions), mentions) === '')
-      && ['other', 'dhikr_text', 'quran_text', 'worldly', 'manner'].every((kind) => excl('canonical_store', plan(kind, mentions), mentions) === 'canonical_store')
+      && ['other', 'dhikr_text', 'quran_text', 'worldly'].every((kind) => excl('canonical_store', plan(kind, mentions), mentions) === 'canonical_store') && excl('canonical_store', plan('manner', mentions), mentions) === ''
       && same([...RP.PLAN_PATH_KINDS], ['ruling', 'evidence', 'views', 'hadith', 'tafsir', 'definition', 'biography', 'collection']));
-    ok('G3d a manner request the fixed card does not serve keeps the route it had, whether the plan names an act for it or not',
+    ok('G3d [moved by CC24 C8] a manner request the fixed card does not serve: where the reading names a card worship for it, it keeps the route it had (round 4, row R4b); where the reading names none and production\'s lists tie its words to none, it takes the main path',
       excl('canonical_store', plan('manner', 'ما صفة صلاة الجنازة؟', { act: 'salah' }), 'ما صفة صلاة الجنازة؟') === 'canonical_store'
-      && excl('canonical_store', plan('manner', 'كيف أصلي صلاة الكسوف؟', { act: '' }), 'كيف أصلي صلاة الكسوف؟') === 'canonical_store');
+      && excl('canonical_store', plan('manner', 'كيف أصلي صلاة الكسوف؟', { act: '' }), 'كيف أصلي صلاة الكسوف؟') === '');
     ok('G3e the plan adds no exclusion and touches no other: an estate division stays, an unexcluded question stays, and with no plan the patterns\' word stands',
       excl('estate_division', planOf('M2'), byId.M2.q) === 'estate_division' && excl('', plan('dhikr_text', 'ما نص دعاء السفر؟'), 'ما نص دعاء السفر؟') === ''
       && excl('canonical_store', null, byId.M2.q) === 'canonical_store' && excl('', null, '') === '');
@@ -1842,7 +1842,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             same(allWorldly, ['canonical_store', 'canonical_store']) && RP.exclusionAfterPlan('canonical_store', checkedOf(others[2]).plan, { question: others[2].q }) === ''
             // (ORDER BRAIN-B-R2 part D: the line reads the card decision, and a verified part about a worship that has a card lifts the
             // rule too -- rows R2m to R2o; a worldly part still never does)
-            && source.includes("return plan.parts.every((p, i) => decision.served[i] === 'worship' || PLAN_PATH_KINDS.includes(p.kind) || verifiedWorship(p)) ? '' : 'canonical_store';")
+            && source.includes("return plan.parts.every((p, i) => decision.served[i] === 'worship' || PLAN_PATH_KINDS.includes(p.kind) || verifiedWorship(p) || howToWithNoCard(p)) ? '' : 'canonical_store';") // (CC24 C8: and a how-to with no card)
             && !RP.PLAN_VERIFIED_LIFT_KINDS.includes('worldly'), allWorldly);
           ok('W9 [BATTERY2 section 5] the two lines that hold it: the plan\'s closed reason reads the served kinds and the parts\' kinds, and the handler hands no part on as worldly and derives no frame for one',
             source.includes("if (served.includes('worldly') && plan.parts.some((p) => p.kind !== 'worldly')) return 'worldly_beside_other';")
@@ -2666,6 +2666,39 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           && crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16) === 'b6f29f2942f85652',
           crypto.createHash('sha256').update(RP.REQUEST_PLAN_SYSTEM.split('\n').filter((l) => !l.startsWith('- "q" carries the asker\'s own situation too')).join('\n')).digest('hex').slice(0, 16));
 
+        // l1. CC24 C8 (2026-12-18): A HOW-TO OF A WORSHIP THAT HAS NO CARD TAKES THE GATHER-THEN-WRITE PATH. MEASURED (CC23 D4; LIVE8 E6, LIVE7 D6): such a
+        // question kept the route its words had, the tool loop, where the steps were written from the writer's own knowledge and the server then said
+        // nothing was found, under them.
+        {
+          const SC8 = await esm('lib/bw2-scope.js');
+          const HOW8 = ['كيف أصلي صلاة الكسوف؟', 'كيف أصلي صلاة الاستخارة؟', 'ما صفة صلاة الاستسقاء؟', 'كيف تصلى صلاة الجنازة؟'];
+          const CARD8 = ['كيف أتوضأ؟', 'كيف أصلي؟']; const TEXT8 = ['اكتب لي دعاء الاستخارة', 'ما هو دعاء الاستخارة؟'];
+          const one8 = (q, more = {}) => ({ parts: [{ q, kind: 'manner', ...more }] });
+          const after8 = (q, plan = one8(q)) => RP.exclusionAfterPlan(SC8.bw2ScopeExclusion(q), plan, { question: q });
+          ok('CC24-C8a THE RULE, AND WHAT IT LEAVES ALONE: a part of kind manner that neither the reading\'s word for the act nor production\'s word lists tie to a worship with a card lifts the canonical-text rule -- the eclipse prayer, istikhara, the rain prayer, the funeral prayer; a how-to of a worship that HAS a card is served its card as before and is no such part; a request for a frozen text keeps the rule first, by the reader\'s own words, whatever the reading calls it; a part the reading ties to a card worship, a part of another kind and a part beside one that does not lift, lift nothing',
+            HOW8.every((q) => SC8.bw2ScopeExclusion(q) === 'canonical_store' && RP.howToWithNoCard(one8(q).parts[0]) === true && after8(q) === '' && RP.takenAsHowTo('canonical_store', one8(q), { question: q }) === true)
+            && CARD8.every((q) => RP.howToWithNoCard(one8(q).parts[0]) === false && RP.takenAsHowTo('canonical_store', one8(q), { question: q }) === false && RP.cardDecision(one8(q), { question: q }).served[0] === 'worship')
+            && TEXT8.every((q) => SC8.asksStoreText(q) === true && after8(q) === 'canonical_store' && RP.takenAsHowTo('canonical_store', one8(q), { question: q }) === false)
+            && RP.howToWithNoCard({ q: HOW8[0], kind: 'manner', act: 'salah' }) === false && RP.howToWithNoCard({ q: HOW8[0], kind: 'other' }) === false && RP.howToWithNoCard({ q: HOW8[0], kind: 'dhikr_text' }) === false && RP.howToWithNoCard(null) === false
+            && after8(HOW8[0], { parts: [{ q: HOW8[0], kind: 'manner' }, { q: 'x y', kind: 'other' }] }) === 'canonical_store' && after8(HOW8[0], { parts: [{ q: HOW8[0], kind: 'manner' }, { q: 'x y', kind: 'ruling' }] }) === ''
+            && RP.takenAsHowTo('', one8(HOW8[0]), { question: HOW8[0] }) === false && RP.takenAsHowTo('canonical_store', { parts: [{ q: 'x y', kind: 'ruling' }] }, { question: 'x y' }) === false && RP.takenAsHowTo('canonical_store', null, { question: 'x' }) === false,
+            [HOW8.map((q) => [SC8.bw2ScopeExclusion(q), RP.howToWithNoCard(one8(q).parts[0]), after8(q)]), CARD8.map((q) => [RP.howToWithNoCard(one8(q).parts[0]), RP.cardDecision(one8(q), { question: q }).served[0]]), TEXT8.map((q) => [SC8.asksStoreText(q), after8(q)])]);
+          const plan8 = JSON.stringify({ turn: 'religious', parts: [{ q: HOW8[0], kind: 'manner' }] });
+          const rows8 = await drive(user(HOW8[0]), { plan: plan8, sorter: 'RELIGIOUS' });
+          const none8 = await drive(user(HOW8[0]), { plan: plan8, sorter: 'RELIGIOUS', judgeKeeps: 0 });
+          const off8 = await drive(user(HOW8[0]), { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'RELIGIOUS' });
+          const tooled8 = (t) => t.writerBodies.filter((b) => Array.isArray(b.tools) && b.tools.length).length;
+          ok('CC24-C8b THROUGH THE REAL HANDLER: the how-to of the eclipse prayer is gathered for and judged before a word is written, and its writer is the path\'s writer, with no tool to search by itself; where the judge keeps no row the reader gets the path\'s plain not-found line and nothing else -- no writer is asked at all, the turn is not handed to the writer that writes from its own knowledge, and no steps stand above the line; with the reading switched off the turn is the turn it was',
+            !rows8.crashed && !!rows8.logOf('[bw2]') && rows8.counts.judge >= 1 && rows8.counts.fatwa > 0 && tooled8(rows8) === 0 && rows8.text.trim().length > 0
+            && !none8.crashed && !!none8.logOf('[bw2]') && !(none8.logOf('[bw2]') || {}).continued && none8.writerBodies.length === 0 && none8.text.trim().startsWith(BW.BW2_NOT_COVERED.trim()) && !/<steps|^\s*\d+[.)]\s/mu.test(none8.text)
+            && !off8.crashed && off8.logOf('[bw2]') === null,
+            [!!rows8.logOf('[bw2]'), rows8.counts, tooled8(rows8), !!none8.logOf('[bw2]'), (none8.logOf('[bw2]') || {}).continued, none8.writerBodies.length, none8.text.trim() === BW.BW2_NOT_COVERED.trim(), none8.text.length, off8.logOf('[bw2]') === null, off8.order]);
+          const ruling8 = await drive(user(byId.B5.q), { plan: JSON.stringify({ parts: [{ q: byId.B5.q, kind: 'ruling' }] }), sorter: 'RELIGIOUS', judgeKeeps: 0 });
+          ok('CC24-C8c ONLY THE HOW-TO ENDS ON THE PATH: a ruling question whose judge keeps no row is still handed on as before this part (the path\'s line says why it went on), and the seat that decides it reads the reading\'s plan and the reader\'s own words',
+            !ruling8.crashed && !!(ruling8.logOf('[bw2]') || {}).continued
+            && askSource.includes('continueWhenNotCovered: bw2ContinueDecision().enabled && !headStreams && !(reading && takenAsHowTo(lexicalExclusion, readingPlanOf, { question: questionText })),'),
+            [ruling8.crashed, (ruling8.logOf('[bw2]') || {}).continued, ruling8.order]);
+        }
         // l2. CC24 C7 (2026-12-18): THE READING'S INSTRUCTIONS LEAN TO NEITHER SIDE. MEASURED (CC23 D3): three live permission questions about an exam
         // and a laboratory were read «unsure, part ruling»; the instructions leaned in four places. One test for both directions, a ground for doubt,
         // doubt said as doubt, the kind of the part of a doubt. No word of a reader and no example was added: the model is told a rule to understand.
