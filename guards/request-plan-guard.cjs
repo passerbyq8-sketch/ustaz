@@ -3030,13 +3030,55 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const cut1 = b1.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n');
           const bothChecks = [!b1.crashed, told1.length === 1 && same(told1[0].messages.map((m) => [m.role, RP.planContext([m]).latest]), [['user', NOTE17 + '\n\n' + ASK17 + '.']]) && !Object.prototype.hasOwnProperty.call(told1[0], 'tools'),
             asked1.length >= 1 && asked1.every((b) => JSON.stringify(b.messages).includes(question17) && !JSON.stringify(b.messages).includes(ASK17)), asked1.every((b) => !systemText(b).includes(GF17.GENERAL_SOURCE_LINE)),
-            b1.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && cut1 > 0 && bare17(b1.text.slice(0, cut1)).includes(bare17(WORK17)), b1.text.slice(cut1).replace(/[\s-]/gu, '').length > 10,
+            b1.text.startsWith(RP.TASK_OWN_TEXT_ABOVE + '\n\n') && cut1 > 0 && bare17(b1.text.slice(0, cut1)).includes(bare17(WORK17)), b1.text.slice(cut1).replace(/[\s-]/gu, '').length > 10,
             same(taskLogs(b1).map((l) => [l.outcome, l.mixed === true]), [['task', true], ['delivered', false]]), b1.counts.fatwa > 0,
             !b2.crashed && same(b2.order, TASK_ALONE17) && delivered(b2, WORK17) && b2.text.indexOf(RP.TASK_ANSWER_RULE) < 0,
-            !b3.crashed && b3.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && b3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n') && b3.writerBodies.filter(toldTask).every((b) => !JSON.stringify(b.messages).includes(question17)) && b3.writerBodies.some((b) => !toldTask(b) && JSON.stringify(b.messages).includes(question17))];
-          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is shown the text and the request for it, not the question; the question goes down the question path in the shari\'a frame and to the sources, its writer shown the text and the question, not the request for the work; the reader gets his own text under its line, a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone, while a question that stands in the message and in no part of the reading is still answered (CC21 F2)',
+            !b3.crashed && b3.text.startsWith(RP.TASK_OWN_TEXT_ABOVE + '\n\n') && b3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n') && b3.writerBodies.filter(toldTask).every((b) => !JSON.stringify(b.messages).includes(question17)) && b3.writerBodies.some((b) => !toldTask(b) && JSON.stringify(b.messages).includes(question17))];
+          ok('CC17-h A MESSAGE THAT HOLDS A TASK AND A QUESTION GETS BOTH: one writer does the work and is shown the text and the request for it, not the question; the question goes down the question path in the shari\'a frame and to the sources, its writer shown the text and the question, not the request for the work; the reader gets his own text under its line (CC24 C11: the line that says where the answer is), a rule line, then the question\'s answer; and a part that only repeats the request for the work makes no question -- the turn is the task alone, while a question that stands in the message and in no part of the reading is still answered (CC21 F2)',
             bothChecks.every(Boolean), [bothChecks, b1.order, b1.counts, cut1, taskLogs(b1), b2.order]);
 
+
+          // e2. CC24 C11 (2026-12-18): THE WRITER OF THE QUESTION IS TOLD WHOSE THE TEXT IS, AND THE LINE COVERS WHAT STANDS ABOVE THE DIVIDER. MEASURED (CC23
+          // D6-b, D6-d): shown the reader's letter with the question at its tail, the question's writer answered the letter too; and the line «this is your
+          // text ..., not an answer from Ezik and not a fatwa» stood over a reply that held a sourced answer under the rule line.
+          {
+            const sha11 = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+            const note11 = RP.writerBesideTextNote(question17); const lines11 = note11.split('\n');
+            const odd11 = RP.writerBesideTextNote('a \u00ABb\u00BB\nc'); const none11 = RP.writerBesideTextNote('');
+            ok('CC24-C11a THE WRITER OF THE QUESTION IS TOLD WHICH IS WHICH: its note says the message holds a text of the reader\'s own and a question; that the text is quoted material, the reader\'s own writing, already returned above the reply and not addressed to the writer -- not to be answered, continued, corrected, repeated or commented on; it names the question in the reader\'s words, once, as one line inside one pair of marks; and with no words for the question it says the same in closed words. English but for the quoted question',
+              lines11.length === 4 && lines11[0] === RP.WRITER_BESIDE_TEXT_HEAD && lines11[1].includes('quoted material') && lines11[1].includes('ALREADY returned to the reader, above your reply') && lines11[1].includes('It is not addressed to you')
+              && lines11[1].includes('Do not answer it, do not continue it, do not correct it, do not repeat it and do not comment on it.')
+              && lines11[2] === '- The question to you is this, and your reply answers it and nothing else: \u00AB' + question17 + '\u00BB' && note11.split(question17).length === 2
+              && odd11.split('\n').length === 4 && odd11.split('\n')[2].endsWith('\u00ABa b c\u00BB') && none11.split('\n')[2] === '- Your reply answers the reader\'s question and nothing else.' && !/[\u0600-\u06ff\u00ab\u00bb]/u.test(none11),
+              [lines11.length, odd11.split('\n')[2].slice(-12), none11.split('\n')[2]]);
+            const X11 = 'x y\n\nz'; const seen11 = []; const finish11 = (answer) => (input, part) => { seen11.push([part, input.text]); return part === 'answer' ? answer : { ok: true, text: input.text, problems: [], drops: [], degraded: [], replaced: false }; };
+            const head11 = RP.ownTextAbove(X11) + '\n\n' + RP.TASK_ANSWER_RULE;
+            const bare11 = RP.finishBesideWork({ text: head11 }, { text: RP.ownTextAbove(X11), given: [] }, finish11(null));
+            const empty11 = RP.finishBesideWork({ text: head11 + '\n\nANSWER' }, { text: RP.ownTextAbove(X11), given: [] }, finish11({ ok: true, text: '', problems: [], drops: [], degraded: [], replaced: false }));
+            const full11 = RP.finishBesideWork({ text: head11 + '\n\nANSWER' }, { text: RP.ownTextAbove(X11), given: [] }, finish11({ ok: true, text: 'ANSWER', problems: [], drops: [], degraded: [], replaced: false }));
+            ok('CC24-C11b THE LINE IS THE LINE IT WAS, AND WHERE AN ANSWER FOLLOWS ONE SENTENCE SAYS WHERE: the line of a turn of work alone is byte for byte what it was; the joining seat\'s line is that line and one sentence after it; a text carries one line or the other and never two, whichever it came with; and where nothing came to stand under the divider after all -- nothing written, or an answer the last check emptied -- the reader gets the line of a turn of work alone, which promises no answer',
+              sha11(RP.TASK_OWN_TEXT_LINE) === 'c0b93b5a08153b96' && RP.TASK_OWN_TEXT_ABOVE === RP.TASK_OWN_TEXT_LINE + ' ' + RP.TASK_OWN_TEXT_SCOPE && RP.TASK_OWN_TEXT_SCOPE.length > 10
+              && RP.ownTextAbove(X11) === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + X11 && RP.ownTextBlock(X11) === RP.TASK_OWN_TEXT_LINE + '\n\n' + X11 && RP.ownTextAbove('') === ''
+              && RP.withoutOwnTextLine(RP.ownTextAbove(X11)) === X11 && RP.withoutOwnTextLine(RP.ownTextBlock(X11)) === X11 && RP.ownTextBlock(RP.ownTextAbove(X11)) === RP.ownTextBlock(X11) && RP.ownTextAbove(RP.ownTextBlock(X11)) === RP.ownTextAbove(X11) && RP.ownTextAbove(RP.ownTextAbove(X11)) === RP.ownTextAbove(X11)
+              && bare11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE && empty11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE
+              && full11.text === RP.ownTextAbove(X11) + '\n\n' + RP.TASK_ANSWER_RULE + '\n\nANSWER',
+              [sha11(RP.TASK_OWN_TEXT_LINE), bare11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE, empty11.text === RP.ownTextBlock(X11) + '\n\n' + RP.TASK_ANSWER_RULE, full11.text.length]);
+            const told11 = (b) => systemText(b).includes(RP.WRITER_BESIDE_TEXT_HEAD);
+            const above11 = b1.text.slice(0, cut1); const below11 = b1.text.slice(cut1);
+            ok('CC24-C11c THROUGH THE REAL HANDLER, an adult\'s message of a text and a question: every request of the question\'s writer carries the note with the question named in the reader\'s words, and the work\'s writer carries none of it; the reply opens on the joining seat\'s line, whose one more sentence stands once and only above the divider; the answer under the divider holds neither sentence; and a turn of work alone has the line it had, with no such note to anyone',
+              asked1.length >= 1 && asked1.every((b) => told11(b) && systemText(b).includes('nothing else: \u00AB' + question17.replace(/[?\u061F]$/u, ''))) && told1.every((b) => !told11(b))
+              && b1.text.split(RP.TASK_OWN_TEXT_SCOPE).length === 2 && above11.startsWith(RP.TASK_OWN_TEXT_ABOVE + '\n\n') && !below11.includes(RP.TASK_OWN_TEXT_LINE) && !below11.includes(RP.TASK_OWN_TEXT_SCOPE)
+              && b1.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2
+              && b2.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n') && !b2.text.includes(RP.TASK_OWN_TEXT_SCOPE) && !b2.writerBodies.some(told11),
+              [asked1.length, asked1.map(told11), told1.map(told11), b1.text.split(RP.TASK_OWN_TEXT_SCOPE).length, b2.text.includes(RP.TASK_OWN_TEXT_SCOPE)]);
+            const minors11 = [];
+            for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
+              const t = await drive(user(BOTH17), { plan: task17({}, { parts: [{ q: question17, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: WORK17, ...who });
+              minors11.push([who.band, !t.crashed, !t.text.includes(RP.TASK_OWN_TEXT_SCOPE), !t.writerBodies.some(told11), !t.text.includes(RP.TASK_OWN_TEXT_LINE) || t.text.startsWith(RP.TASK_OWN_TEXT_LINE + '\n\n')]);
+            }
+            ok('CC24-C11d A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED: the same message under either band carries no note of this part to any writer and no sentence of it to the reader; where the reader\'s text stands above an answer it stands under the line it had',
+              minors11.length === 2 && minors11.every((row) => row.slice(1).every(Boolean)), minors11);
+          }
           // f. a result in Latin letters reaches the reader whole where it was asked or given; leaked machine prose on any other turn is still removed
           const TR_MSG17 = NOTE17 + '\n\n' + TRANSLATE17;
           const linesKept = (t) => ENGLISH17.split('\n').filter((line) => bare17(t.text).includes(bare17(line))).length;
@@ -3277,11 +3319,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const glued18 = NOTE17.replace(/[.]$/u, '') + ' ' + Q18.replace(/[?\u061F]$/u, ''); const n3 = await mix18(user(ASK17 + ':\n' + glued18), { question: '\u0633\u0624\u0627\u0644 \u0644\u0645 \u064A\u0643\u062A\u0628\u0647 \u0627\u0644\u0642\u0627\u0631\u0626 \u0641\u064A \u0631\u0633\u0627\u0644\u062A\u0647 \u0642\u0637' }, [{ q: '\u0633\u0624\u0627\u0644 \u0628\u0639\u0628\u0627\u0631\u0629 \u0627\u0644\u0646\u0645\u0648\u0630\u062C', kind: 'ruling' }]);
           const own1 = n1.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'); const told3 = n3.writerBodies.filter(toldTask);
           ok('CC18-i WHAT CANNOT BE TAKEN APART LOSES THE READER NOTHING (CC21 F2, where it lost the reader the work): a question quoted in words the reader never wrote is found by its place, each writer shown its own part; one that no mark sets apart from the text leaves the text whole -- the work is still done, its writer told that a question in the message is answered elsewhere, and the question still gets its answer',
-            !n1.crashed && !n2.crashed && !n3.crashed && n1.writerBodies.filter(toldTask).every((b) => !shownTo(b).includes(bare17(Q18))) && own1.length === 2 && own1[0] === RP.ownTextBlock(GOOD18)
+            !n1.crashed && !n2.crashed && !n3.crashed && n1.writerBodies.filter(toldTask).every((b) => !shownTo(b).includes(bare17(Q18))) && own1.length === 2 && own1[0] === RP.ownTextAbove(GOOD18)
             && told3.length >= 1 && shownTo(told3[0]).includes(bare17(NOTE17).slice(0, -2)) && systemText(told3[0]).includes('The message also asks Ezik something') && !n1.writerBodies.some((b) => systemText(b).includes('The message also asks Ezik something'))
             && n3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n') && n3.writerBodies.some((b) => !toldTask(b) && shownTo(b).includes(bare17(Q18).replace(/[?\u061F]$/u, '')))
             && same(taskLogs(n1).map((l) => l.outcome), ['task', 'delivered']) && taskLogs(n2).length === 0,
-            [n1.order, n2.order, n3.order, [own1.length, own1[0] === RP.ownTextBlock(GOOD18), told3.length, told3.map((b) => [shownTo(b).includes(bare17(NOTE17).slice(0, -2)), systemText(b).includes('The message also asks Ezik something')]), n3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'), n3.writerBodies.map((b) => [toldTask(b), shownTo(b).includes(bare17(Q18).slice(0, -2))])]]);
+            [n1.order, n2.order, n3.order, [own1.length, own1[0] === RP.ownTextAbove(GOOD18), told3.length, told3.map((b) => [shownTo(b).includes(bare17(NOTE17).slice(0, -2)), systemText(b).includes('The message also asks Ezik something')]), n3.text.includes('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'), n3.writerBodies.map((b) => [toldTask(b), shownTo(b).includes(bare17(Q18).slice(0, -2))])]]);
           // the two doors of the loop that read the reader's message as a question
           const LEDGER18 = await esm('lib/completion-ledger.js');
           const GRADED18 = 'ما صحة حديث «الكلمة الطيبة صدقة»؟ ذكره الكاتب في أول المقال ثم بين شروط القول الحسن، وقال إن المالكية والشافعية تكلموا في آداب المجلس.\n' + NOTE17;
@@ -3291,8 +3333,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const d2 = await drive(user(DOORS18 + '، و' + Q18), { plan: task17({ ops: ['arrange', 'rewrite'], question: Q18 }, { parts: [{ q: Q18, kind: 'ruling' }] }), sorter: 'RELIGIOUS', taskText: REWORDED18 });
           const above2 = d2.text.split('\n\n' + RP.TASK_ANSWER_RULE)[0];
           ok('CC18-j THE SERVER ADDS NO SENTENCE OF ITS OWN TO THE READER\'S TEXT: the ledger\'s sentences («who graded it was not found», «no text was found for the school of …») are what this loop would append to such a message read as a question, and the word «conditions» in it asks no list; on a task turn the reworked text is what the writer wrote, whole, not marked unfinished and not written again, alone and beside a question',
-            ledger18.length >= 2 && !d1.crashed && same(d1.order, TASK_ALONE17) && d1.text === RP.ownTextBlock(REWORDED18) && !d2.crashed && above2 === RP.ownTextBlock(REWORDED18),
-            [ledger18.length, d1.order, d1.text.length, RP.ownTextBlock(REWORDED18).length, d2.order, above2.length]);
+            ledger18.length >= 2 && !d1.crashed && same(d1.order, TASK_ALONE17) && d1.text === RP.ownTextBlock(REWORDED18) && !d2.crashed && above2 === RP.ownTextAbove(REWORDED18),
+            [ledger18.length, d1.order, d1.text.length, RP.ownTextAbove(REWORDED18).length, d2.order, above2.length]);
           // the question beside it: the same two doors read the question's own words
           const EID18 = 'ما سنن عيد الفطر؟'; const GRADE18 = 'ما صحة حديث «الكلمة الطيبة صدقة»؟';
           const PLAIN18 = 'قال رسول الله ﷺ: «الكلمة الطيبة صدقة».\n' + NOTE17; const SHORT18 = 'هل هذا الحديث صحيح؟'; // (the question leans on the text's hadith)
@@ -3333,8 +3375,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const cr1 = await credits(HADITH18, WRITER_TEXT);
           const cr2 = await credits(HADITH18, WRITER_TEXT + '\n\n' + MATN18 + ' ' + CREDIT18);
           const cr3 = await credits(MATN18 + ' ' + ADDED18 + '\n' + NOTE17, WRITER_TEXT);
-          const creditChecks = [[cr1, cr2, cr3].every((c) => !c.t.crashed && c.own.length === 2), bare17(cr1.own[0]) === bare17(RP.ownTextBlock(HADITH18)), (cr1.own[1] || '') !== '',
-            bare17(cr2.own[0]) === bare17(RP.ownTextBlock(HADITH18)), !(cr2.own[1] || '').includes('الترمذي'), !cr3.own[0].includes(ADDED18.slice(0, -1)), cr3.own[0].includes(FILLER15[0])];
+          const creditChecks = [[cr1, cr2, cr3].every((c) => !c.t.crashed && c.own.length === 2), bare17(cr1.own[0]) === bare17(RP.ownTextAbove(HADITH18)), (cr1.own[1] || '') !== '',
+            bare17(cr2.own[0]) === bare17(RP.ownTextAbove(HADITH18)), !(cr2.own[1] || '').includes('الترمذي'), !cr3.own[0].includes(ADDED18.slice(0, -1)), cr3.own[0].includes(FILLER15[0])];
           ok('CC18-k THE LAST CHECK READS THE WORK AND THE ANSWER APART: on a turn that holds both, what the reader\'s own text says of a narration stays in the reader\'s text, whole; the answer beside it does not borrow that credit from the reader\'s text; and a credit the writer adds to the work, which the reader\'s text does not hold, is removed as on any turn',
             creditChecks.every(Boolean), [creditChecks, cr1.own.map((p) => p.length), cr2.own.map((p) => p.length), cr3.own.map((p) => p.length)]);
           const seen18 = [];
@@ -3397,7 +3439,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const onlyWork21 = []; for (const q of [ASK21, '\u0645\u0645\u0643\u0646 ' + ASK21 + '\u061F']) { const message = TEXT21 + '\n\u0644\u0648 \u0633\u0645\u062D\u062A ' + q; const o = await RP.startReading({ messages: user(message), ask: async () => foldedPlan('\u0644\u0648 \u0633\u0645\u062D\u062A ' + q, q) }).promise; onlyWork21.push(!!o.task && o.task.mixed !== true); }
           const sacred21 = await drive(user(TEXT21 + '\n' + ASK21 + '\n' + QUESTION21), { plan: foldedPlan(ASK21 + ' ' + QUESTION21, QUESTION21, 'ruling'), sorter: 'RELIGIOUS', taskText: fixed21(L21) });
           ok('CC21-p A QUESTION QUOTED WITH THE REQUEST IS STILL A QUESTION: on the next line, in one breath with no mark, across the text, or with a word of the reader\'s left out between them, its words are told from the request by where they stand; the work is done on the whole letter and the question has its own writer; one of a religious kind has the sources under the work; and a request written again as a part, a courtesy before it, is the request alone',
-            folded21.length === 5 && folded21.every((row) => row.slice(1).every(Boolean)) && onlyWork21.every(Boolean) && !sacred21.crashed && sacred21.text.startsWith(RP.ownTextBlock(fixed21(L21))) && sacred21.counts.fatwa > 0 && sacred21.text.length > RP.ownTextBlock(fixed21(L21)).length && !sacred21.writerBodies.some((b) => systemText(b).includes(GW21.GENERAL_WRITER_BRIEF.slice(0, 40))),
+            folded21.length === 5 && folded21.every((row) => row.slice(1).every(Boolean)) && onlyWork21.every(Boolean) && !sacred21.crashed && sacred21.text.startsWith(RP.ownTextAbove(fixed21(L21))) && sacred21.counts.fatwa > 0 && sacred21.text.length > RP.ownTextAbove(fixed21(L21)).length && !sacred21.writerBodies.some((b) => systemText(b).includes(GW21.GENERAL_WRITER_BRIEF.slice(0, 40))),
             [folded21.filter((row) => !row.slice(1).every(Boolean)), onlyWork21, sacred21.counts, sacred21.text.length]);
           // -- CC21 F1: a sentence found by chance, and an arrangement that lacks one twice
           const CHANCE21 = ['\u0643\u062A\u0628\u0646\u0627 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0635\u0628\u0627\u062D\u0627.', '\u0643\u062A\u0627\u0628\u0629 \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0628\u0627\u0644\u0635\u0628\u0627\u062D:']; const chanced21 = GT21.partsMissing(CHANCE21[0] + '\n' + TEXT21, CHANCE21[1] + '\n' + TEXT21).map((piece) => piece.text);

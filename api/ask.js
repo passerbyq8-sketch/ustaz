@@ -155,6 +155,7 @@ import {
   mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, finishBesideWork, latinScriptLanguage, // CC17
   taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
   givenTextOf, keepsWholeText, questionAlone, READING_BESIDE_MS, // CC21
+  writerBesideTextNote, questionWords, ownTextAbove, // CC24 C11
   placeOfWords, messagesWithLatest, // CC19
 } from '../lib/request-plan.js';
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
@@ -2742,7 +2743,9 @@ export default async function handler(req, res) {
       const own = await taskRun;
       console.log('[task]', { outcome: own ? own.outcome : 'failed', modelCalls: own && own.out ? own.out.modelCalls : 0, rounds: own && own.out ? own.out.rounds : 0 });
       answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
-      const text = own && own.text ? own.text : FREE_BRAIN_EMPTY;
+      // CC24 C11: THE LINE IS THIS SEAT'S. An answer follows under the divider, so the line above the reader's text says so (lib/request-plan.js
+      // ownTextAbove); a young or a teen reader's turn keeps the line it had.
+      const text = own && own.text ? (own.ok === true && band === 'adult' ? ownTextAbove(own.text) : own.text) : FREE_BRAIN_EMPTY;
       finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
       finalizerContext.taskWork = { text, given: taskGivenTexts }; // CC18 A4: the last check reads the two apart (finishBesideWork)
     };
@@ -3186,7 +3189,9 @@ export default async function handler(req, res) {
         });
       };
       // CC24 C6: the loop's writer of the religious part of a message of two halves is shown the whole message, and told which part is its own
-      const halfTail = halves ? (writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) ? '\n\n' : '') + halfReligiousNote(halfNamed(halves, 'religious')) : '';
+      // CC24 C11: and the writer of a question that stands beside the reader's own text is told which is which, and what is asked of it
+      const partNote = halves ? halfReligiousNote(halfNamed(halves, 'religious')) : (taskBeside && band === 'adult' ? writerBesideTextNote(questionWords(body.messages, task)) : '');
+      const halfTail = partNote ? (writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) ? '\n\n' : '') + partNote : '';
       let out;
       try {
         out = await runFreeBrainTurn({
