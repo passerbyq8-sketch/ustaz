@@ -521,7 +521,11 @@ function sweep(files) {
     'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', ENV_MAIN, ENV_CREDIT];
   const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   const jsonResponse = (url, o, status = 200) => ({ ok: status >= 200 && status < 300, status, url: String(url), headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) }, json: async () => o, text: async () => JSON.stringify(o) });
-  const kindOf = (b) => (b.system === PLAN.REQUEST_PLAN_SYSTEM ? 'reading' : b.system === SORTER.FRONT_SORTER_SYSTEM ? 'sorter' : b.system === BW.BW2_JUDGE_SYSTEM ? 'judge' : b.stream ? 'stream' : b.tools ? 'round' : 'write');
+  // (CC24 M0, 2026-12-18: on the branch of CC17 to CC22 the reading's instructions are REQUEST_PLAN_SYSTEM and the notes that stand after it
+  // (lib/request-plan.js, planSystem), so the reading is known by how its instructions BEGIN, as guards/provider-failure-guard.cjs knows it.
+  // Read by equality, the reading was taken for a writer's call: row H6 then refused the reading itself under the credit key, the credit key
+  // rested from the turn's first call, and the log could name one key only.)
+  const kindOf = (b) => (typeof b.system === 'string' && b.system.startsWith(PLAN.REQUEST_PLAN_SYSTEM) ? 'reading' : b.system === SORTER.FRONT_SORTER_SYSTEM ? 'sorter' : b.system === BW.BW2_JUDGE_SYSTEM ? 'judge' : b.stream ? 'stream' : b.tools ? 'round' : 'write');
   let seq = 0;
   /** One turn through the real handler. `does(kind, key, nthOfKind)`: 'ok', a status, or [status, message, word]. */
   async function drive(question, { credit = CREDIT /* null: not set */, does = () => 'ok', plan = '', sorter = 'RELIGIOUS', env = {}, streamError = false } = {}) {
