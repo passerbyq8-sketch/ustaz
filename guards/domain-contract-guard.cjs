@@ -45,6 +45,9 @@ const THE_SAME_WORD = [
   ['lam-and-the-article', 'للطقس اليوم في الرياض حرارة مرتفعة جدا.'],
   ['conjunction', 'ونتيجة المباراة حاليا هدفان مقابل هدف.'],
   ['possessive-on-the-plural', 'وأخبارها الآن أن المباراة انتهت بالتعادل.'],
+  // (CC25 Wb: the longest forms that may stand attached -- five letters before, three after -- are inside the bound of the reading)
+  ['the-longest-particles-before', 'وبالأسهم اليوم ارتفعت السوق ارتفاعا كبيرا.'],
+  ['the-longest-pronoun-after', 'عرض التاجران الذهب بسعرهما اليوم في السوق.'],
 ];
 
 const stableInput = {
@@ -188,6 +191,15 @@ const keepsStableGeneral = (module) => {
         && everySentence.filter((text) => firesNow(module, text)).length >= THE_SAME_WORD.length);
     const readsWordsRight = (mod) => LETTERS_INSIDE_ANOTHER_WORD.every(([, text]) => !firesNow(mod, text)) && THE_SAME_WORD.every(([, text]) => firesNow(mod, text));
     ok('[CC25 W] the two sets are read right together', readsWordsRight(module));
+    // CC25 Wb: THE READING OF A WORD IS BOUNDED. One run of letters with no space was walked whole once for every match in it -- the square
+    // of its length, on a text a model wrote (measured: 12,000 letters 1.4 s; 30,000 about nine). Nothing that may stand attached is longer
+    // than a few letters, so the walk stops there and the match is refused: the same answers, in a time that grows with the length alone.
+    const longRun = 'سهم'.repeat(10000) + ' اليوم';
+    const runStarted = Date.now();
+    const runFired = firesNow(module, longRun);
+    const runMs = Date.now() - runStarted;
+    ok('[CC25 Wb] THE READING OF A WORD IS BOUNDED: one run of 30,000 letters with no space is no match, and is read in under three seconds',
+      firedBeforeW(longRun) && runFired === false && runMs < 3000, 'ms ' + runMs);
     const lettersMutant = await runMutant({
       sourceFile: REVIEWER,
       name: 'letters-inside-another-word-match-again',
