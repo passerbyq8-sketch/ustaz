@@ -33,6 +33,8 @@ const LETTERS_INSIDE_ANOTHER_WORD = [
   ['daily', 'المصروفات اليومية ترفع سعر الخدمة على صاحب المحل.'],
   ['themselves', 'الناس اليوم أحوج إلى أن يراجعوا أنفسهم في ذلك.'],
   ['the-two-days', 'في اليومين الأولين تظهر نتيجة الدواء على المريض.'],
+  // (CC25 FAULTS: a word that carries the article takes no pronoun -- «اليومي» is the adjective "daily", not «اليوم» with a pronoun)
+  ['daily-with-the-article', 'المشي اليومي يحسن نتيجة التحليل عند المريض.'],
 ];
 // THE SAME WORD with what may be attached to it -- a particle, the article, a possessive pronoun, its plural, the feminine of an adjective:
 // each of these fired before and still fires.
@@ -45,6 +47,9 @@ const THE_SAME_WORD = [
   ['lam-and-the-article', 'للطقس اليوم في الرياض حرارة مرتفعة جدا.'],
   ['conjunction', 'ونتيجة المباراة حاليا هدفان مقابل هدف.'],
   ['possessive-on-the-plural', 'وأخبارها الآن أن المباراة انتهت بالتعادل.'],
+  // (CC25 FAULTS: a conjunction, and a preposition, before a marker that itself begins with the article)
+  ['conjunction-before-the-article', 'والآن سعر النفط تسعون دولارا للبرميل.'],
+  ['preposition-before-the-article', 'يتغير سعر الصرف باليوم الواحد أكثر من مرة.'],
   // (CC25 Wb: the longest forms that may stand attached -- five letters before, three after -- are inside the bound of the reading)
   ['the-longest-particles-before', 'وبالأسهم اليوم ارتفعت السوق ارتفاعا كبيرا.'],
   ['the-longest-pronoun-after', 'عرض التاجران الذهب بسعرهما اليوم في السوق.'],
