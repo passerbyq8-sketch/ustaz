@@ -131,7 +131,7 @@ import { createFinalizedSseResponse } from '../lib/finalized-sse-writer.js';
 // §١ — `askInFlight` beside it, from the same module and for the same reason: the wrapper is the
 // one seat every request to this handler passes through, so it is the only place that can say
 // whether a request that never closed was open beside the one that collapsed.
-import { guardEmptyAnswer, askInFlight } from '../lib/empty-answer.js';
+import { guardEmptyAnswer, askInFlight, emptySeatOf } from '../lib/empty-answer.js';
 // قرار ١ب: OFF by default. The import is unconditional and the BEHAVIOUR is flagged — a
 // conditional import would make the flag decide what the module graph is, which is a second
 // thing that can differ between environments.
@@ -2211,6 +2211,9 @@ export default async function handler(req, res) {
         outcome: readingOutcome.state, reason: readingOutcome.reason || null, elapsedMs: readingOutcome.ms, model: readingOutcome.choice,
         kind: readingPlanOf ? (new Set(readingPlanOf.parts.map((p) => p.kind)).size === 1 ? readingPlanOf.parts[0].kind : 'mixed') : null,
         count: readingPlanOf ? readingPlanOf.parts.length : 0,
+        // CC25 L2: an unparsable reply in closed words and a number -- the provider's stop reason, its output tokens, how the reply began
+        // (lib/request-plan.js replyRecord). Never the reply. A reading asked again leaves a second [reading] line, marked `again` (readAgain).
+        ...(readingOutcome.reply ? { stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began } : {}),
       });
       answerLog.note({ flags: planLogFlags(readingOutcome) });
     }
@@ -2286,7 +2289,14 @@ export default async function handler(req, res) {
       const beside = besideOpen; // (none: it is waited for, before any road)
       if (beside) beside.onSettled(() => call.cancel());
       const read = await call.promise;
-      if ((beside && !beside.pending) || readerGone.aborted) return null;
+      // CC25 L2: THE SECOND ASKING LEAVES ITS OWN LINE, so the log says the reading was asked again and how that ended: the closed outcome
+      // of the second reply, or `cancelled` where the road or the reader did not wait for it. Closed words and numbers, as the first line.
+      const unheard = (beside && !beside.pending) || readerGone.aborted;
+      const readPlan = !unheard && read.state === 'plan' && read.plan ? read.plan : null;
+      console.log('[reading]', { outcome: unheard ? 'cancelled' : read.state, reason: unheard ? null : (read.reason || null), elapsedMs: read.ms, model: read.choice,
+        kind: readPlan ? (new Set(readPlan.parts.map((p) => p.kind)).size === 1 ? readPlan.parts[0].kind : 'mixed') : null, count: readPlan ? readPlan.parts.length : 0, again: true,
+        ...(!unheard && read.reply ? { stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began } : {}) });
+      if (unheard) return null;
       turnTold.read = read;
       return read;
     };
@@ -2418,6 +2428,9 @@ export default async function handler(req, res) {
     let onRoad = !turnWord && !!besideWord; // the road of before, walked beside the word
     const sorterState = turnWord ? turnWord.state : sorterAgreed;
     const halves = turnWord && turnWord.halves ? turnWord.halves : null;
+    // CC25 L3: WHAT EACH HALF'S WRITER AND THE JUDGE ARE GIVEN AS THE READER'S MESSAGE, in closed words for the [halves] line: `own_question` (the
+    // reading's completed question of the half), `own_words` (the half's own words, cut from the message), `whole` (the whole message).
+    const halvesGiven = halves ? { religious: 'whole', judge: 'whole', worldly: 'whole' } : null;
     const currentRuntime = runtimeAfterSorter(lexicalRuntimeOfRequest, sorterState);
     const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';
     // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
@@ -2731,7 +2744,9 @@ export default async function handler(req, res) {
       if (halfRun && !taskSettled) {
         taskSettled = true;
         const text = await halfRun;
-        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome });
+        // (CC25 L3: the tool loop has no judge; the divider stands between the two parts on this seat whatever their order)
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome,
+          religiousGiven: halvesGiven.religious, judgeGiven: 'none', worldlyGiven: halvesGiven.worldly, divider: true, firstBy: halves.firstBy });
         // CC24 C6: IN THE READER'S ORDER. A worldly part the reader asked second stands under the answer and its cards, after the divider
         // (lib/finalized-sse-writer.js readerTail): the last check then reads the answer alone, as on a turn of one question.
         if (halves.first === 'religious') { finalizerContext.readerTail = '\n\n' + TASK_ANSWER_RULE + '\n\n' + text; return; }
@@ -3089,6 +3104,11 @@ export default async function handler(req, res) {
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
           whole: halves ? { message: halves.whole, rule: halfReligiousNote(halfNamed(halves, 'religious')) }
             : (workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null),
+          // CC25 L1: THE LINE THAT SAYS WHY, once a turn, after the judge: every candidate in the order the judge was shown them (kind, the
+          // store's record id, characters the judge saw, characters the writer is given, the judge's decision, its place in the judge's
+          // order) and every search of the turn (source, part, the form asked, words asked, hits). Strings built of numbers, record ids
+          // and closed words by lib/before-writing-v2.js bw2WhyOf: no word of the reader, of a source or of the model.
+          onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),
         });
       } finally {
         bw2Upstream.cleanup();
@@ -3149,6 +3169,8 @@ export default async function handler(req, res) {
           // (lib/before-writing-v2.js BW2_KHILAF_TRIGGERS / BW2_FOOTER_SUPPRESSED_REASONS). Never text.
           khilafTrigger: t.khilafTrigger,
           answerFooterSuppressedReason: t.answerFooterSuppressedReason,
+          // CC25 L4: the seat that ended the turn on the not-found line or on the apology alone, one closed word (BW2_END_SEATS); null otherwise
+          endSeat: t.endSeat,
         });
       }
       // ORDER A2 item 8: the judge's and the writer's calls the provider refused, each `call:status:type`
@@ -3157,15 +3179,17 @@ export default async function handler(req, res) {
       }
       if (keptWire && (worldlyFirst || workFirst) && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
         if (!headOut) headOut = sendHead();
-        await headOut;
+        const headSent = await headOut; // (CC25 L3: true where the worldly part and the divider after it went out)
         if (readerGone.aborted) return;
-        if (halves) console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome });
+        if (halves) console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome,
+          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: headSent === true, firstBy: halves.firstBy });
         return keptWire.finish();
       }
       if (keptWire && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
         const worldly = await halfRun;
         if (readerGone.aborted) return;
-        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome });
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome,
+          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: !!String(keptWire.sent || ''), firstBy: halves.firstBy });
         keptWire.delta((String(keptWire.sent || '') ? '\n\n' + TASK_ANSWER_RULE + '\n\n' : '') + worldly);
         return keptWire.finish();
       }
@@ -3495,6 +3519,9 @@ export default async function handler(req, res) {
         stop_reason: out.deliveredStop ?? undefined, truncated: out.truncated ?? undefined,
         out_tokens: out.terminalWriteUsage ? out.terminalWriteUsage.outTokens : undefined,
       });
+      // CC25 L4: a turn the loop left with no text names the seat that emptied it, one closed word read from the loop's own record
+      // (lib/empty-answer.js emptySeatOf: provider | refusal | reviewer_reject | hollow_withheld | deadline | no_text); null on a turn that has a text.
+      const emptySeat = !out.text ? emptySeatOf({ degraded: out.degraded, stop: out.deliveredStop, providerFailed: isProviderFailureWord(out.failure) }) : null;
       console.log('[free-brain/turn]', {
         domain: out.domain,
         rounds: out.rounds,
@@ -3531,6 +3558,9 @@ export default async function handler(req, res) {
         degraded: out.degraded,
         injectionMarkers: out.injectionMarkers.length,
         elapsedMs: out.elapsedMs,
+        // CC25 L4: the seat that emptied the reply (above), or null. An exit below this line that ends the turn on the apology or on the
+        // not-found line alone writes its own word ([free-brain/end]): this line is already written when those are decided.
+        endSeat: emptySeat,
       });
       // §٢ (C) — `=== true` and never a truthy test. `null` is «I do not know whether it finished»
       // and marking an answer incomplete on the strength of not knowing is the same invention as
@@ -3613,6 +3643,7 @@ export default async function handler(req, res) {
           degraded: out.degraded,
           inFlight: askInFlight(),
           elapsedMs: out.elapsedMs,
+          seat: emptySeat, // CC25 L4: the same word as the turn line's `endSeat`
         });
         readerText = FREE_BRAIN_EMPTY;
       }
@@ -3632,6 +3663,7 @@ export default async function handler(req, res) {
       if (providerLost) {
         answerLog.note({ flags: [PROVIDER_LOST_FLAG] });
         out.degraded.push('provider_lost:apology');
+        console.log('[free-brain/end]', { seat: 'provider_lost', ends: 'apology' }); // CC25 L4
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
       }
       const takhrij = takhrijDecision();
@@ -3823,12 +3855,15 @@ export default async function handler(req, res) {
       // reader gets the apology every empty turn of this path gets.
       if (worldlyTurn && !removedPersonQuestion && (out.deliveredStop === 'refusal' || !String(readerText || '').trim() || !!(out.verdict && out.verdict.usedLastResort === true))) {
         out.degraded.push('worldly:apology');
+        // CC25 L4: which of the three made a worldly turn end on the apology -- the model refused, no text was left, or the reviewer's last resort
+        console.log('[free-brain/end]', { seat: out.deliveredStop === 'refusal' ? 'worldly_refusal' : (!String(readerText || '').trim() ? 'worldly_empty' : 'worldly_last_resort'), ends: 'apology' });
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
       }
       if (out.deliveredStop === 'refusal') {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
         answerLog.note({ flags: ['refusal_fallback'] });
         out.degraded.push('refusal:not_covered');
+        console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' }); // CC25 L4
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
@@ -3854,6 +3889,7 @@ export default async function handler(req, res) {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
         answerLog.note({ flags: ['unsourced_withheld'] });
         out.degraded.push('unsourced:not_covered');
+        console.log('[free-brain/end]', { seat: 'unsourced', ends: 'not_found' }); // CC25 L4
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
@@ -3871,6 +3907,7 @@ export default async function handler(req, res) {
         const notCoveredEnds = notCoveredDelivery({ band, text: readerText, held: holdUnsourced, visibleSources: freeBrainVisibleSourceCount });
         if (notCoveredEnds === 'line') {
           answerLog.note({ flags: ['unsourced_withheld'] });
+          console.log('[free-brain/end]', { seat: 'unsourced_ruling', ends: 'not_found' }); // CC25 L4
           return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
         }
         if (notCoveredEnds === 'both') readerText = (String(readerText || '').trim() ? String(readerText).trim() + '\n\n' : '') + BW2_NOT_COVERED;
@@ -3886,6 +3923,7 @@ export default async function handler(req, res) {
         const owed = documentDelivery(readerText, { title: reading ? reading.question : '' });
         console.log('[document]', { outcome: owed.state, action: owed.action });
         if (owed.action === 'withheld') {
+          console.log('[free-brain/end]', { seat: 'document_withheld', ends: 'apology' }); // CC25 L4
           return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
         }
         readerText = owed.text;

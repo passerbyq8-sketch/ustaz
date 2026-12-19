@@ -358,8 +358,36 @@ const HALVES_FIELDS = [
   'worldly',
   // (`asked`, a count of completed questions, and `path`, bw2 | loop, are names already reviewed above)
 ];
+// CC25 L (2026-12-19): THE LOG SAYS WHY. Every name below is a number, a record id, a boolean or a closed word; section N holds each one.
+const WHY_FIELDS = [
+  // [bw2/why] -- integer: how many candidates the judge was shown (`rows` lists them, at most BW2_WHY_MAX).
+  'shown',
+  // [bw2/why] -- an array of strings, one a search, each built by lib/before-writing-v2.js bw2WhyOf of closed words and counts alone:
+  // `<source> part=<whole|n> form=<own_words|completed> words=<n> hits=<n|late>`. The count of words asked, never the words.
+  // (`rows`, the candidates -- `<kind> <record id> seen=<n> given=<n> d=<0|1|2|none> o=<n|none>` -- and `searched`, their count, are names
+  // reviewed above; the record id is the store's own where it is an id -- letters, digits and id punctuation, no space, at most 64 -- and `other` where it is not: row N1b.)
+  'searches',
+  // [reading] -- closed enum: the provider's stop reason of an unparsable reply (lib/request-plan.js READING_STOPS, or other | none).
+  'stop',
+  // [reading] -- closed enum: how an unparsable reply began -- object | fenced | prose | empty (READING_BEGAN). Never the reply.
+  // (`outTokens`, the provider's count, and `again`, a boolean here -- this line is the reading's second asking -- are names reviewed above.)
+  'began',
+  // [halves] -- closed enum each: what the religious half's writer, the judge and the worldly half's writer were given as the reader's
+  // message -- own_question | own_words | whole (lib/turn-kind.js HALF_GIVEN), and `none` for the judge on the seat that has none.
+  'religiousGiven', 'judgeGiven', 'worldlyGiven',
+  // [halves] -- boolean: the divider between the two parts was sent.
+  'divider',
+  // [halves] -- closed enum: the rule that set `first` (lib/turn-kind.js FIRST_RULES).
+  'firstBy',
+  // [bw2], [free-brain/turn] -- closed enum or null: the seat that ended the turn on the not-found line or on the apology alone
+  // (lib/before-writing-v2.js BW2_END_SEATS; lib/empty-answer.js EMPTY_SEATS).
+  'endSeat',
+  // [free-brain/empty], [free-brain/end] -- the same closed word, on the line the seat itself writes; and what the turn ended on:
+  // apology | not_found.
+  'seat', 'ends',
+];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
-  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS]);
+  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS]);
 const NEWLINE = String.fromCharCode(10);
 
 // -- RULE B FOR THE ANSWER LOG (ITEM O1 / 91, 2026-10-15 brain-line) --
@@ -636,6 +664,118 @@ const sweep = (source, file) => {
       ok('M1c MUTANTS KILLED: with the old line back in the handler, or in tashkeel, the sweep of M1a finds it',
         oldAsk !== askNow && oldTash !== tashNow && !upstreamLines(oldAsk).every(closedLine) && !upstreamLines(oldTash).every(closedLine) && upstreamLines(askNow).every(closedLine) && upstreamLines(tashNow).every(closedLine)
         && handsText(oldAsk).length === 1 && handsText(oldTash).length === 1 && handsText(askNow).length === 0 && handsText(tashNow).length === 0);
+    }
+    // ── N. CC25 L (2026-12-19): THE LOG SAYS WHY ───────────────────────────────────────────────────────────────────────────────────
+    // MEASURED (LIVE10): the judge kept 0 of 12 candidates and no line said which; a reading came back unparsable and the line said that
+    // word alone; a worldly answer of 1,248 characters ended on the apology behind seven codes. Four additions, each a field or a line of
+    // numbers, record ids and closed words. One row a field; the builders are driven with a marker in every place a text could ride.
+    {
+      const url = (rel) => require('url').pathToFileURL(path.join(REPO, rel)).href;
+      const BW = await import(url('lib/before-writing-v2.js'));
+      const RP = await import(url('lib/request-plan.js'));
+      const TK = await import(url('lib/turn-kind.js'));
+      const EA = await import(url('lib/empty-answer.js'));
+      const askNow = fs.readFileSync(path.join(API_DIR, 'ask.js'), 'utf8');
+      const callsOf = (source, tag) => scan.consoleCalls(source).filter((c) => c.text.includes("'" + tag + "'"));
+      const keysOf = (source, tag) => callsOf(source, tag).map((c) => [...new Set(scan.objectKeys(c.text))].sort().join(','));
+      const TEXT = 'READER-TEXT-MARKER-7C1D \u0645\u0627 \u062d\u0643\u0645';
+
+      // L1 -- [bw2/why]
+      const whyCalls = callsOf(askNow, '[bw2/why]');
+      ok('N1a [L1] the line that says why is printed once, in the path\'s own callback, and prints four names straight from what bw2WhyOf built: shown, rows, searched, searches',
+        whyCalls.length === 1 && askNow.includes("onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),")
+        && keysOf(askNow, '[bw2/why]')[0] === 'rows,searched,searches,shown', JSON.stringify(keysOf(askNow, '[bw2/why]')));
+      const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|other) words=\d+ hits=(?:\d+|late)$/;
+      const dirty = [
+        { kind: 'fatwa', recordId: 'binbaz:1234', title: TEXT, text: TEXT, passage: TEXT, publisher: TEXT, url: 'https://x.invalid/' + TEXT },
+        { kind: TEXT, recordId: TEXT, title: TEXT },
+        { kind: 'lib_book', recordId: 'lib:77/p.3' },
+        { kind: 'lesson' },
+      ];
+      const why = BW.bw2WhyOf({ candidates: dirty, judged: { seen: [900, TEXT, 12, -4], decisions: [2, TEXT, 0, null], places: [1, TEXT, null, 0] },
+        given: (row) => (row === dirty[0] ? 3500 : TEXT),
+        searches: [{ source: 'fatwa', part: 'whole', form: 'own_words', words: 7, hits: 3 }, { source: TEXT, part: TEXT, form: TEXT, words: TEXT, hits: null },
+          { source: 'library', part: 2, form: 'completed', words: 5, hits: 0 }] });
+      ok('N1b [L1] a candidate is "kind id seen given d o" and nothing else: a kind off the closed list is "other", an id is printed only where it is one (a text that stood in for an id is "other", no id is "none"), a count that is not a number is 0, a decision off 0/1/2 is "none"',
+        why.shown === 4 && why.rows.length === 4 && why.rows.every((line) => CAND.test(line))
+        && why.rows[0] === 'fatwa binbaz:1234 seen=900 given=3500 d=2 o=1' && why.rows[1] === 'other other seen=0 given=0 d=none o=none'
+        && why.rows[2] === 'lib_book lib:77/p.3 seen=12 given=0 d=0 o=none' && why.rows[3] === 'lesson none seen=0 given=0 d=none o=none', JSON.stringify(why.rows));
+      ok('N1c [L1] a search is "source part form words hits" and nothing else: the count of words asked and never a word, a source or a form off its closed list is "other", a search that had not answered is "late"',
+        why.searched === 3 && why.searches.every((line) => SEARCH.test(line)) && why.searches[0] === 'fatwa part=whole form=own_words words=7 hits=3'
+        && why.searches[1] === 'other part=whole form=other words=0 hits=late' && why.searches[2] === 'library part=2 form=completed words=5 hits=0', JSON.stringify(why.searches));
+      ok('N1d [L1] THE RUNTIME TOOTH: with a marker and Arabic letters in every field of every candidate and search, the whole line is ASCII and holds no word of the marker',
+        /^[\x20-\x7e]*$/.test(JSON.stringify(why)) && !/READER|TEXT-MARKER/.test(JSON.stringify(why)) && !/[\u0600-\u06ff]/.test(JSON.stringify(why))
+        && Object.isFrozen(BW.BW2_WHY_KINDS) && Object.isFrozen(BW.BW2_SEARCH_FORMS) && BW.BW2_WHY_MAX === 40, JSON.stringify(why).slice(0, 300));
+      const many = BW.bw2WhyOf({ candidates: Array.from({ length: 55 }, (_, i) => ({ kind: 'fatwa', recordId: 'r' + i })), searches: Array.from({ length: 50 }, () => ({ source: 'fatwa', part: 'whole', form: 'own_words', words: 1, hits: 1 })) });
+      ok('N1e [L1] the line is bounded: at most BW2_WHY_MAX candidates and searches are listed, and the two counts still say how many there were', many.shown === 55 && many.rows.length === 40 && many.searched === 50 && many.searches.length === 40);
+
+      // L2 -- [reading]
+      const readingKeys = keysOf(askNow, '[reading]');
+      ok('N2a [L2] an unparsable reading says three things more, each from the outcome\'s own closed record: stop, outTokens, began -- on the first asking\'s line and on the second\'s, which is marked "again" and says "cancelled" where it was not waited for',
+        readingKeys.length === 2 && readingKeys.every((keys) => ['began', 'outTokens', 'stop'].every((k) => keys.split(',').includes(k)))
+        && readingKeys.filter((keys) => keys.split(',').includes('again')).length === 1
+        && askNow.split('{ stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began }').length === 2
+        && askNow.split('{ stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began }').length === 2
+        && askNow.includes("outcome: unheard ? 'cancelled' : read.state"), JSON.stringify(readingKeys));
+      const began = (raw) => RP.replyBegan(raw);
+      ok('N2b [L2] how a reply began is one of four words whatever it holds: object, fenced, prose, empty',
+        began('{"parts":[') === 'object' && began('  \n{') === 'object' && began('```json\n{') === 'fenced' && began(TEXT) === 'prose' && began('') === 'empty' && began('  \n ') === 'empty' && began(null) === 'empty'
+        && JSON.stringify(RP.READING_BEGAN) === '["object","fenced","prose","empty"]' && Object.isFrozen(RP.READING_BEGAN));
+      const rec = (raw, meta) => JSON.stringify(RP.replyRecord(raw, meta));
+      ok('N2c [L2] the record of an unreadable reply is closed: the provider\'s stop reason from its list (another is "other", none is "none"), its output tokens as a whole number or null, the opening word -- and no character of the reply',
+        rec(TEXT, { stop: 'max_tokens', outTokens: 700 }) === '{"stop":"max_tokens","outTokens":700,"began":"prose"}'
+        && rec('{' + TEXT, { stop: TEXT, outTokens: TEXT }) === '{"stop":"other","outTokens":null,"began":"object"}'
+        && rec('', { stop: '', outTokens: null }) === '{"stop":"none","outTokens":null,"began":"empty"}' && rec(TEXT, null) === '{"stop":"none","outTokens":null,"began":"prose"}'
+        && rec('{', { stop: 'end_turn', outTokens: 41.9 }) === '{"stop":"end_turn","outTokens":41,"began":"object"}' && Object.isFrozen(RP.READING_STOPS));
+
+      // L3 -- [halves]
+      const TEN = 'asked,divider,first,firstBy,head,judgeGiven,path,religiousGiven,worldly,worldlyGiven';
+      const halvesKeys = keysOf(askNow, '[halves]');
+      ok('N3a [L3] each of the three seats that write the [halves] line says what the two writers and the judge were given, whether the divider was sent, and which rule set "first"',
+        halvesKeys.length === 3 && halvesKeys.every((keys) => keys === TEN), JSON.stringify(halvesKeys));
+      const givenAt = askNow.indexOf('const halvesGiven = ');
+      const givenWords = [...askNow.slice(givenAt, askNow.indexOf(';\n', givenAt)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+      ok('N3b [L3] the words are closed: what a half is given is one of HALF_GIVEN (and "none" for the judge on the seat that has none), the rule is one of FIRST_RULES and comes from halvesOfTurn itself',
+        givenAt > 0 && givenWords.length >= 3 && givenWords.every((w) => TK.HALF_GIVEN.includes(w)) && JSON.stringify(TK.HALF_GIVEN) === '["own_question","own_words","whole"]'
+        && askNow.split("judgeGiven: 'none'").length === 2 && askNow.split('firstBy: halves.firstBy').length === 4
+        && Object.isFrozen(TK.FIRST_RULES) && TK.FIRST_RULES.every((w) => /^[a-z_]+$/.test(w))
+        && /firstBy: /.test(fs.readFileSync(path.join(REPO, 'lib', 'turn-kind.js'), 'utf8')), JSON.stringify(givenWords));
+
+      // L4 -- the seat that ended a turn
+      const bw2At = askNow.indexOf("console.log('[bw2]', {");
+      const bw2Block = askNow.slice(bw2At, askNow.indexOf('});', bw2At));
+      const libNow = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+      ok('N4a [L4] the [bw2] line prints endSeat straight from the telemetry object, and every seat of the path that writes it writes a word of BW2_END_SEATS through bw2EndSeat',
+        bw2Block.includes('endSeat: t.endSeat,') && (libNow.match(/telemetry\.endSeat = /g) || []).length === 5 && (libNow.match(/telemetry\.endSeat = bw2EndSeat\(/g) || []).length === 5
+        && libNow.includes('endSeat: null, // CC25 L4') && BW.bw2EndSeat('judge_none') === 'judge_none' && BW.bw2EndSeat(TEXT) === 'other' && BW.bw2EndSeat(undefined) === 'other'
+        && Object.isFrozen(BW.BW2_END_SEATS) && BW.BW2_END_SEATS.every((w) => /^[a-z_]+$/.test(w)));
+      const seat = (degraded, stop, providerFailed) => EA.emptySeatOf({ degraded, stop, providerFailed });
+      const B5 = ['reject_withheld:0', 'reject_retry:still_cut:1', 'reject_retry_ms:6124', 'empty_answer:no_prose:0', 'empty_retry:budget_spent:reject_retry', 'empty_answer_withheld:0', 'delivery_short:reject_unrepaired:not_told_because_nothing_was_delivered'];
+      ok('N4b [L4] the seat that emptied a reply is one closed word read from the loop\'s own record: LIVE10 B5\'s seven codes say reviewer_reject; a hollow answer withheld, a deadline, a refusal and a lost call each say their own; anything else is no_text',
+        seat(B5, 'end_turn', false) === 'reviewer_reject' && seat(['empty_answer:no_prose:14', 'empty_answer_withheld:14'], 'end_turn', false) === 'hollow_withheld'
+        && seat(['deadline_turn_no_write'], null, false) === 'deadline' && seat(B5, 'refusal', false) === 'refusal' && seat(B5, 'end_turn', true) === 'provider'
+        && seat([], 'end_turn', false) === 'no_text' && seat([TEXT, 'reject_withheld:01'], TEXT, 'yes') === 'no_text' && seat(null, null, null) === 'no_text'
+        && Object.isFrozen(EA.EMPTY_SEATS) && [B5, [], [TEXT]].every((codes) => EA.EMPTY_SEATS.includes(seat(codes, null, false))));
+      ok('N4c [L4] the word stands on the two lines the loop\'s seat already writes: endSeat on [free-brain/turn], seat on [free-brain/empty], both the one word computed outside the print',
+        askNow.split('endSeat: emptySeat,').length === 2 && askNow.split('seat: emptySeat,').length === 2
+        && askNow.split('const emptySeat = !out.text ? emptySeatOf({ degraded: out.degraded, stop: out.deliveredStop, providerFailed: isProviderFailureWord(out.failure) }) : null;').length === 2);
+      const endCalls = callsOf(askNow, '[free-brain/end]');
+      const END_SEATS = ['provider_lost', 'worldly_refusal', 'worldly_empty', 'worldly_last_resort', 'refusal', 'unsourced', 'unsourced_ruling', 'document_withheld'];
+      const endWords = endCalls.flatMap((c) => [...c.text.matchAll(/(?:seat|\?|:) '([a-z_]+)'/g)].map((m) => m[1]));
+      ok('N4d [L4] the six exits below the turn line that end a turn on the apology or on the not-found line alone each write one line of two closed words: the seat, and what the turn ended on',
+        endCalls.length === 6 && keysOf(askNow, '[free-brain/end]').every((keys) => keys === 'ends,seat')
+        && endWords.every((w) => END_SEATS.includes(w) || w === 'apology' || w === 'not_found') && END_SEATS.every((w) => endWords.includes(w))
+        && endCalls.every((c) => /ends: '(?:apology|not_found)'/.test(c.text)), JSON.stringify(endWords));
+
+      // mutants of this section (in memory)
+      const leak = askNow.replace('{ shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }', '{ shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches, asked: questionText }');
+      const dropped = askNow.replace(' divider: true, firstBy: halves.firstBy });', ' firstBy: halves.firstBy });');
+      const endText = askNow.replace("console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' });", "console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found', replyText: readerText });");
+      ok('N5 MUTANTS KILLED: the reader\'s question put on the [bw2/why] line is a denied source; a [halves] seat that loses its divider field no longer has the ten names; a [free-brain/end] line handed the reply prints an unreviewed name',
+        leak !== askNow && sweep(leak, 'api/ask.js').some((x) => x.rule === 'A')
+        && dropped !== askNow && !keysOf(dropped, '[halves]').every((keys) => keys === TEN)
+        && endText !== askNow && sweep(endText, 'api/ask.js').some((x) => x.rule === 'B'));
     }
   } catch (error) {
     ok('guard completed without exception', false, error?.stack || String(error));

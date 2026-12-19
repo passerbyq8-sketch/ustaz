@@ -257,6 +257,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
       understood: opts.understood || null, // (CC24 C13)
       whole: opts.whole || null, // (CC24 C6)
+      ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
       deps,
     });
     const frames = framesOf(target);
@@ -3419,6 +3420,74 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const mm = MI ? await playD2I(MI, [ADAWI_D2I], [STEPS1_D2I]) : null;
         ok('F-D2i MUTANT KILLED: with the support filter removed variant M signs the steps block with the al-Adawi mark again', !!mm && afterSteps(mm.text).includes(MARK_ADAWI_D2I), mm ? ascii(afterSteps(mm.text)) : 'no module');
       }
+    }
+    // ---------------------------------------------------------------- CC25 L1, L4 (2026-12-19): THE LOG SAYS WHY
+    // MEASURED (LIVE10 A2): the judge kept 0 of 12 candidates and the turn's lines could not say which candidates, what the judge saw of
+    // each, or what the stores had been asked. The path tells its caller once a turn, after the judge (`onWhy`, bw2WhyOf): every candidate
+    // in the order shown, every search. And a turn that ends on the not-found line or the apology alone names its seat (`endSeat`).
+    {
+      const three25 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
+      const CAND25 = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=(\d+) given=(\d+) d=(0|1|2|none) o=(\d+|none)$/;
+      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|other) words=(\d+) hits=(\d+|late)$/;
+      const withWhy = async (opts) => { const said = []; const seen = { deps: null }; const r = await run({ ...opts, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))) }); return { r, said, seen }; };
+      const fields = (line) => { const m = CAND25.exec(line); return m ? { seen: Number(m[1]), given: Number(m[2]), d: m[3], o: m[4] } : null; };
+
+      const kept = await withWhy({ fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
+      const kf = kept.said.length === 1 ? kept.said[0].rows.map(fields) : [];
+      ok('CC25-L1a one line a turn: three candidates in the order the judge was shown them, each with what the judge saw and what the writer is given in characters, the decision the judge wrote and its place in the judge\'s order; the one it dropped is given nothing and has no place',
+        kept.said.length === 1 && kept.said[0].shown === 3 && kf.length === 3 && kf.every(Boolean)
+        && kf[0].d === '1' && kf[0].o === '2' && kf[0].seen > 0 && kf[0].given > 0
+        && kf[1].d === '0' && kf[1].o === 'none' && kf[1].seen > 0 && kf[1].given === 0
+        && kf[2].d === '1' && kf[2].o === '1' && kf[2].seen > 0 && kf[2].given > 0 && / 42 seen=/.test(kept.said[0].rows[2]), JSON.stringify(kept.said));
+      const ks = kept.said.length === 1 ? kept.said[0].searches.map((line) => SEARCH25.exec(line)) : [];
+      ok('CC25-L1b ...and every search of the turn: its source, the part it served, the form asked (the reader\'s own words here), the count of words asked and the hits -- as many records as the stores were asked, and the fatwa store\'s say three hits',
+        ks.length >= 1 && ks.every(Boolean) && kept.said[0].searched === ks.length && ks.every((m) => m[1] === 'own_words' && Number(m[2]) > 0)
+        && kept.said[0].searches.some((line) => /^fatwa part=whole form=own_words words=\d+ hits=3$/.test(line))
+        && kept.said[0].searches.filter((line) => line.startsWith('fatwa ')).length === kept.r.calls.tools.filter((name) => name === 'search_fatawa').length, JSON.stringify(kept.said[0] && kept.said[0].searches));
+      const plain = await run({ fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC25-L1c THE LINE CHANGES NOTHING: with it and without it the judge\'s request, the writer\'s request, what the stores were asked and the text sent are the same, byte for byte',
+        JSON.stringify(plain.calls.writerBody) === JSON.stringify(kept.r.calls.writerBody) && plain.calls.askUser === kept.r.calls.askUser
+        && JSON.stringify(plain.calls.queries) === JSON.stringify(kept.r.calls.queries) && plain.deltas.join('') === kept.r.deltas.join('') && plain.deltas.join('').length > 0);
+      const words = (kept.said[0] ? kept.said[0].rows.concat(kept.said[0].searches) : []).join('\n');
+      ok('CC25-L1d the line holds no letter outside ASCII and no word of the question, of a row\'s title or of its text',
+        words.length > 0 && /^[\x20-\x7e\n]*$/.test(words) && !words.includes('ZZ-THIRD') && !/[\u0600-\u06ff]/.test(words));
+
+      const none = await withWhy({ fatwa: three25, judge: 'none', writerText: 'x', continueWhenNotCovered: true });
+      ok('CC25-L1e a turn the judge keeps nothing of, handed on to the next path, still says why -- once, every candidate decided 0 and given nothing -- and names no end seat (it did not end here)',
+        none.r.out.continued === true && none.said.length === 1 && none.said[0].shown === 3 && none.said[0].rows.map(fields).every((x) => x && x.d === '0' && x.given === 0 && x.o === 'none')
+        && none.r.out.telemetry.endSeat === null && none.r.calls.writer === 0, JSON.stringify(none.said));
+      const ended = await withWhy({ fatwa: three25, judge: 'none', writerText: 'x' });
+      ok('CC25-L4a the same turn with no path to hand on to ends on the not-found line, says why once, and its end seat is judge_none',
+        ended.said.length === 1 && ended.r.out.telemetry.endSeat === 'judge_none' && ended.r.deltas.join('').includes(NOT_COVERED) && ended.r.calls.writer === 0, String(ended.r.out.telemetry.endSeat));
+      const empty = await withWhy({ fatwa: [], writerText: 'x' });
+      ok('CC25-L4b no row at all: the line lists no candidate and every search with 0 hits, and the end seat is no_rows',
+        empty.said.length === 1 && empty.said[0].shown === 0 && empty.said[0].rows.length === 0 && empty.said[0].searches.length >= 1 && empty.said[0].searches.every((line) => / hits=0$/.test(line))
+        && empty.r.out.telemetry.endSeat === 'no_rows', JSON.stringify(empty.said));
+      const failed = await withWhy({ fatwa: three25, judge: () => 'no json at all', writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC25-L1f a judge whose reply cannot be read: every candidate\'s decision is "none" and the line still says what it was shown',
+        failed.said.length === 1 && failed.said[0].rows.map(fields).every((x) => x && x.d === 'none' && x.o === 'none' && x.seen > 0), JSON.stringify(failed.said));
+      const answered = await withWhy({ fatwa: three25, writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC25-L4c a turn that answers names no end seat', answered.r.out.telemetry.endSeat === null && answered.said.length === 1 && answered.r.deltas.join('').length > 0);
+      const marker = await withWhy({ fatwa: three25, writerText: NOT_COVERED });
+      ok('CC25-L4d a writer that wrote its own not-found mark and nothing else: the end seat is marker',
+        marker.r.out.telemetry.endSeat === 'marker' && marker.said.length === 1, String(marker.r.out.telemetry.endSeat));
+      const unsourced = await withWhy({ fatwa: three25, writerText: MASAH_RULING + '.' });
+      ok('CC25-L4e what the writer wrote carried no source and was withdrawn (or nothing of it was released): the end seat says which, a word of BW2_END_SEATS',
+        ['unsourced', 'none_released'].includes(unsourced.r.out.telemetry.endSeat) && BW2.BW2_END_SEATS.includes(unsourced.r.out.telemetry.endSeat), String(unsourced.r.out.telemetry.endSeat));
+
+      const done = await withWhy({ fatwa: three25, writerText: MASAH_RULING + ' [[1]].', questionForm: 'completed', understood: ['ZZ-UNDERSTOOD first part asked whole', 'ZZ-UNDERSTOOD second part asked whole'] });
+      const ds = done.said.length === 1 ? done.said[0].searches : [];
+      ok('CC25-L1g the form is the caller\'s word for the question and "completed" for each completed question of a plan not applied, which are listed under their part\'s number; a word off the closed list is the reader\'s own words',
+        ds.filter((line) => / part=whole form=completed /.test(line)).length >= 1 && !ds.some((line) => / part=whole form=own_words /.test(line))
+        && ds.some((line) => /^fatwa part=1 form=completed words=\d+ hits=\d+$/.test(line)) && ds.some((line) => /^fatwa part=2 form=completed words=\d+ hits=\d+$/.test(line))
+        && !ds.join('\n').includes('ZZ-UNDERSTOOD')
+        && (await withWhy({ fatwa: three25, writerText: MASAH_RULING + ' [[1]].', questionForm: 'ZZ-OTHER' })).said[0].searches.every((line) => / form=own_words /.test(line)), JSON.stringify(ds));
+      const askSrc25 = read('api/ask.js');
+      const bwSrc25 = read('lib/before-writing-v2.js');
+      ok('CC25-L1h the handler hands the path the callback and prints what it is told; the path says it before the writer is called, at a hand-over and at every end (finish)',
+        askSrc25.includes("onWhy: (why) => console.log('[bw2/why]', {") && (bwSrc25.match(/^\s*sayWhy\(\);/gmu) || []).length === 3
+        && bwSrc25.indexOf('  sayWhy();\n  diagnostic?.pinned(') > 0 && bwSrc25.indexOf('  sayWhy();\n  diagnostic?.pinned(') < bwSrc25.indexOf('payload = await callWriter('));
+      ok('CC25-L4f the [bw2] line carries endSeat name for name', /endSeat: t\.endSeat,/u.test(askSrc25.slice(askSrc25.indexOf("console.log('[bw2]', {"))));
     }
     // ---------------------------------------------------------------- CC24 C4 (2026-12-18): THE OPENING OF A RELIGIOUS ANSWER HAS AN OWNER
     // MEASURED (CC23 D1 f, D5): the reply opened on another man's case (LIVE8 C1, E5), and a reply whose first sentence was held began with

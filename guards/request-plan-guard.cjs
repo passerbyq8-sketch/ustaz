@@ -234,6 +234,30 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const gone = await cancelled.promise;
     ok('E5 a cancelled reading resolves at once and never rejects', gone.state === 'error' && gone.plan === null && gone.ms < 1000);
     ok('E6 the states are a closed list', same([...RP.PLAN_STATES], ['off', 'not_asked', 'plan', 'timeout', 'error', 'unparsable', 'invalid', 'task']));
+    // CC25 L2 (2026-12-19): AN UNREADABLE REPLY LEAVES A CLOSED RECORD. MEASURED (LIVE10 B4, D2): the [reading] line said `unparsable` and nothing of
+    // whether the reply was cut by its budget or was never an object. The outcome carries the provider's stop reason, its output tokens and one
+    // word for how the reply began (replyRecord); the call fills the first two (defaultAsk, through `meta`). Never a character of the reply.
+    {
+      const cut = await run(async ({ meta }) => { meta.stop = 'max_tokens'; meta.outTokens = 700; return '{"parts":[{"name":"ZZ-NAME'; });
+      const prose = await run(async ({ meta }) => { meta.stop = 'end_turn'; meta.outTokens = 12; return 'ZZ-PROSE the reader asks two things'; });
+      const fenced = await run(async () => '```json\n{"parts": [');
+      const blank = await run(async () => '   ');
+      ok('E6a [CC25 L2] an unparsable reading carries { stop, outTokens, began } and nothing of the reply: a reply cut by its budget says max_tokens and that it began as an object; prose says prose; a caller that fills no meta says none and null',
+        cut.state === 'unparsable' && same(cut.reply, { stop: 'max_tokens', outTokens: 700, began: 'object' })
+        && prose.state === 'unparsable' && same(prose.reply, { stop: 'end_turn', outTokens: 12, began: 'prose' })
+        && fenced.state === 'unparsable' && same(fenced.reply, { stop: 'none', outTokens: null, began: 'fenced' })
+        && blank.state === 'unparsable' && same(blank.reply, { stop: 'none', outTokens: null, began: 'empty' })
+        && same(junk.reply, { stop: 'none', outTokens: null, began: 'prose' }) && !JSON.stringify([cut.reply, prose.reply]).includes('ZZ-'), [cut.reply, prose.reply, fenced.reply, blank.reply]);
+      ok('E6b [CC25 L2] no other outcome carries the record: a plan, a plan that is not valid, a failed call and a call that never returned have none',
+        [planned, loose, failed, hung].every((o) => !('reply' in o)), [planned, loose, failed, hung].map((o) => Object.keys(o).includes('reply')));
+      // through the real call: the provider's own stop reason and output tokens reach the record
+      const viaCall = async (payload) => RP.startReading({ messages: msgs, providerUrl: 'https://x.invalid', headers: {}, env: {}, timeoutMs: 300,
+        provider: { fetch: async () => ({ ok: true, status: 200, json: async () => payload }), error: (word) => new Error(word), failureOf: () => null } }).promise;
+      const real = await viaCall({ stop_reason: 'max_tokens', usage: { input_tokens: 900, output_tokens: 700 }, content: [{ type: 'text', text: '{"turn":"religious","parts":[{"name":"ZZ' }] });
+      const odd = await viaCall({ stop_reason: 'ZZ-STOP', content: [{ type: 'text', text: 'ZZ no object' }] });
+      ok('E6c [CC25 L2] through the reading\'s own call the provider\'s stop reason and output tokens are the record\'s: max_tokens and 700 for a reply cut inside its object; a stop reason off the provider\'s list is `other`, a reply with no usage has null tokens',
+        real.state === 'unparsable' && same(real.reply, { stop: 'max_tokens', outTokens: 700, began: 'object' }) && odd.state === 'unparsable' && same(odd.reply, { stop: 'other', outTokens: null, began: 'prose' }), [real.state, real.reply, odd.state, odd.reply]);
+    }
     const m2 = byId.M2;
     const convo = [{ role: 'user', content: m2.prev[0] }, { role: 'assistant', content: 'جواب <source url="https://x">بطاقة</source> سابق [[1]] ' + 'نص '.repeat(400) }, { role: 'user', content: m2.q }];
     const input = RP.planInput(convo);
@@ -2647,9 +2671,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           [failW.text.startsWith(lineOf(first6.halves) + RULE6), failSecond.text.endsWith(RULE6 + lineOf(asked6.halves)), EMPTY6.length, (failW.logOf('[halves]') || {}).worldly, (failSecond.logOf('[halves]') || {}).worldly]);
         const streamW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, env: { STREAM_V1: 'on' } });
         const streamSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter, env: { STREAM_V1: 'on' } });
-        ok('CC24-C6f WITH THE STREAMING ROW ON the reply is the same reply: the same parts in the same order under the one divider; and the [halves] line says, in closed words, which part came first, by which path the religious part was written and what became of the worldly part',
+        // (CC25 L3: the line also says what each half's writer and the judge were given as the reader's message, whether the divider was sent, and which rule set `first`)
+        const L25 = { religiousGiven: 'whole', judgeGiven: 'whole', worldlyGiven: 'whole', divider: true, firstBy: 'first_letter' };
+        ok('CC24-C6f WITH THE STREAMING ROW ON the reply is the same reply: the same parts in the same order under the one divider; and the [halves] line says, in closed words, which part came first, by which path the religious part was written and what became of the worldly part -- and [CC25 L3] what each writer and the judge were given, that the divider was sent, and which rule set the order',
           !streamW.crashed && !streamSecond.crashed && streamW.text === twoW.text && streamSecond.text === secondW.text
-          && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written' }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written' })
+          && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', ...L25 }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', ...L25 })
           && ['whole', 'streamed'].includes((streamW.logOf('[halves]') || {}).head), [streamW.text === twoW.text, streamSecond.text === secondW.text, twoW.logOf('[halves]'), streamW.logOf('[halves]')]);
         {
           // the wire of the half that stands second: nothing of it goes out before the first half, and it reads back its own text alone
