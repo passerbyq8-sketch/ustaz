@@ -15,6 +15,38 @@ const { ok, finish } = harness('domain-contract');
 // a new set of false positives in exchange for the old ones.
 const PRE_REPAIR_MARKERS = /(?:اليوم|الآن|حالي[ًاا]?|أحدث|آخر\s+(?:خبر|الأخبار|سعر|نتيجة)|طقس|درجة\s+الحرارة|سعر|أسعار|نتيجة|أخبار|خبر\s+عاجل|بورصة|سهم|سعر\s+الصرف|عدد\s+الإصابات|هذا\s+(?:الأسبوع|الشهر|العام))/u;
 
+// ── THE RULE AS IT STOOD BEFORE THE WORDS WERE READ (order CC25 W, 2026-12-19) ──
+// Whole again, for the same reason: part W is a second narrowing, and the property proved below is the same CONTAINMENT. These are the two
+// lists and the calculation test of lib/output-reviewer.js letter for letter; the rule of before fired where both lists matched as runs of
+// letters and the sentence was no calculation. The rule of now may fire only where this one fired.
+const PRE_W_WHEN = /(?:اليوم|الآن|حالي[ًاا]?|أحدث|آخر\s+(?:خبر|الأخبار|سعر|نتيجة)|هذا\s+(?:الأسبوع|الشهر|العام))/u;
+const PRE_W_WHAT = /(?:طقس|درجة\s+الحرارة|سعر|أسعار|نتيجة|أخبار|خبر\s+عاجل|بورصة|سهم|سعر\s+الصرف|عدد\s+الإصابات)/u;
+const PRE_W_CALCULATION = /=|[0-9٠-٩]\s*[×÷]|[×÷]\s*[0-9٠-٩]|[0-9٠-٩]\s*\+\s*[0-9٠-٩]|[0-9٠-٩]\s+[-−–*/]\s+[0-9٠-٩]|(?<![\p{Script=Arabic}\p{M}])(?:[وف])?[سص]\s*[+\-−–×÷*/]/u;
+const firedBeforeW = (sentence) => !PRE_W_CALCULATION.test(sentence) && PRE_W_WHEN.test(sentence) && PRE_W_WHAT.test(sentence);
+// A marker's letters INSIDE ANOTHER WORD: each of these fired before part W and names no price, no weather, no result and no present moment.
+// (My own sentences, of the shape of the one LIVE10 B5 lost: none is a reader's or a model's.)
+const LETTERS_INSIDE_ANOTHER_WORD = [
+  ['calories-in-a-day', 'الصيام المتقطع يقلل السعرات التي تدخل الجسم في اليوم، فينزل الوزن مع الوقت.'],
+  ['this-factor', 'هذا العامل يؤثر في نتيجة التحليل تأثيرا واضحا.'],
+  ['analyses', 'تحاليل الدم تظهر نتيجة واضحة بعد أسبوع من الصيام.'],
+  ['contributes', 'العسل يسهم اليوم وغدا في تقوية المناعة عند الصغار.'],
+  ['daily', 'المصروفات اليومية ترفع سعر الخدمة على صاحب المحل.'],
+  ['themselves', 'الناس اليوم أحوج إلى أن يراجعوا أنفسهم في ذلك.'],
+  ['the-two-days', 'في اليومين الأولين تظهر نتيجة الدواء على المريض.'],
+];
+// THE SAME WORD with what may be attached to it -- a particle, the article, a possessive pronoun, its plural, the feminine of an adjective:
+// each of these fired before and still fires.
+const THE_SAME_WORD = [
+  ['the-temperature-today-in-kuwait', 'درجة الحرارة اليوم في الكويت 38 مئوية.'],
+  ['the-price-of-gold-today', 'سعر الذهب اليوم ثلاثون دينارا للجرام.'],
+  ['preposition-and-possessive', 'بلغ الذهب بسعره اليوم ثلاثين دينارا للجرام.'],
+  ['article-and-feminine-adjective', 'الأسعار الحالية للنفط تسعون دولارا للبرميل.'],
+  ['plural-with-the-article', 'ارتفعت الأسهم اليوم في السوق ارتفاعا كبيرا.'],
+  ['lam-and-the-article', 'للطقس اليوم في الرياض حرارة مرتفعة جدا.'],
+  ['conjunction', 'ونتيجة المباراة حاليا هدفان مقابل هدف.'],
+  ['possessive-on-the-plural', 'وأخبارها الآن أن المباراة انتهت بالتعادل.'],
+];
+
 const stableInput = {
   text: 'ناتج ضرب سبعة في ثمانية هو ستة وخمسون.', evidence: [], domain: 'general', mode: 'موجز',
 };
@@ -133,13 +165,73 @@ const keepsStableGeneral = (module) => {
           || PRE_REPAIR_MARKERS.test(entry.text);
       }));
 
+    // ── CC25 W: THE TWO LISTS ARE READ AS WORDS ──────────────────────────────
+    // MEASURED (LIVE10 B5): a worldly answer lost its first sentence, and then the whole reply, to this rule: the sentence held the word for
+    // calories, inside which the letters of the price marker stand, and the word for the day.
+    const firesNow = (mod, text) => mod.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).annotations[0]?.action === 'replaced-unsupported-dynamic-claim';
+    const reviewerSource = fs.readFileSync(REVIEWER, 'utf8');
+    ok('[CC25 W] NOT ONE MARKER IS ADDED AND NONE IS REMOVED: the two lists and the calculation test stand in the reviewer letter for letter as this guard holds them',
+      reviewerSource.split('const DYNAMIC_WHEN = ' + String(PRE_W_WHEN) + ';').length === 2 && reviewerSource.split('const DYNAMIC_WHAT = ' + String(PRE_W_WHAT) + ';').length === 2
+        && reviewerSource.split('const CALCULATION_RE = ' + String(PRE_W_CALCULATION) + ';').length === 2);
+    for (const [id, text] of LETTERS_INSIDE_ANOTHER_WORD) {
+      const out = module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' });
+      ok('[CC25 W] the letters of a marker inside another word are not a match: ' + id + ' fired before, does not fire now, and reaches the reader in its own words',
+        firedBeforeW(text) && !firesNow(module, text) && out.text.includes(text), out.text.slice(0, 140));
+    }
+    for (const [id, text] of THE_SAME_WORD) {
+      ok('[CC25 W] a word with its particles, its plural or its possessive form is the same word: ' + id + ' still fires',
+        firedBeforeW(text) && firesNow(module, text), module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).text.slice(0, 140));
+    }
+    const everySentence = [...corpus.cases.map((entry) => entry.text), ...LETTERS_INSIDE_ANOTHER_WORD.map(([, text]) => text), ...THE_SAME_WORD.map(([, text]) => text)];
+    ok('[CC25 W] THE NARROWING IS A NARROWING: every sentence the rule fires on now, the rule of before fired on too -- over the measured corpus and every sentence of this section',
+      everySentence.length === corpus.cases.length + LETTERS_INSIDE_ANOTHER_WORD.length + THE_SAME_WORD.length && everySentence.every((text) => !firesNow(module, text) || firedBeforeW(text))
+        && everySentence.filter((text) => firesNow(module, text)).length >= THE_SAME_WORD.length);
+    const readsWordsRight = (mod) => LETTERS_INSIDE_ANOTHER_WORD.every(([, text]) => !firesNow(mod, text)) && THE_SAME_WORD.every(([, text]) => firesNow(mod, text));
+    ok('[CC25 W] the two sets are read right together', readsWordsRight(module));
+    const lettersMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'letters-inside-another-word-match-again',
+      transform: (source) => source.replace(
+        '    if (markerStandsAsWord(sentence, match.index, match.index + match[0].length)) return true;',
+        '    return true; // mutant: any run of letters is a match again'),
+      survives: readsWordsRight,
+    });
+    ok('[CC25 W] letters mutant seam applied', lettersMutant.changed, lettersMutant.error);
+    ok('[CC25 W] letters mutant module loaded successfully', lettersMutant.loaded, lettersMutant.error);
+    ok('[CC25 W] MUTANT KILLED: the letters of a marker inside another word cannot condemn a sentence again',
+      lettersMutant.loaded && lettersMutant.survived === false, JSON.stringify(lettersMutant));
+    const particlesMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'a-word-with-its-particles-is-another-word',
+      transform: (source) => source.replace(
+        "const MARKER_PROCLITICS = /^[وف]?(?:لل|[بكل]?(?:ال)?)$/u;",
+        'const MARKER_PROCLITICS = /^$/u; // mutant: nothing may stand attached before a marker'),
+      survives: readsWordsRight,
+    });
+    ok('[CC25 W] particles mutant seam applied', particlesMutant.changed, particlesMutant.error);
+    ok('[CC25 W] particles mutant module loaded successfully', particlesMutant.loaded, particlesMutant.error);
+    ok('[CC25 W] MUTANT KILLED: a word with its attached particles stays the same word',
+      particlesMutant.loaded && particlesMutant.survived === false, JSON.stringify(particlesMutant));
+    const endingsMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'nothing-may-follow-a-marker',
+      transform: (source) => source.replace(
+        "  if (!after) return true;\n  if (last.endsWith('ي') && MARKER_NISBA_ENDING.test(after)) return true;",
+        '  return !after; // mutant: a possessive form and the feminine of an adjective are other words'),
+      survives: readsWordsRight,
+    });
+    ok('[CC25 W] endings mutant seam applied', endingsMutant.changed, endingsMutant.error);
+    ok('[CC25 W] endings mutant module loaded successfully', endingsMutant.loaded, endingsMutant.error);
+    ok('[CC25 W] MUTANT KILLED: a possessive form, and the feminine of an adjective, stay the same word',
+      endingsMutant.loaded && endingsMutant.survived === false, JSON.stringify(endingsMutant));
+
     // ── §١ MUTANT ١: PUT THE FLAT ALTERNATION BACK ───────────────────────────
     const flatMutant = await runMutant({
       sourceFile: REVIEWER,
       name: 'any-one-marker-is-enough-again',
       transform: (source) => source.replace(
-        '  return DYNAMIC_WHEN.test(sentence) && DYNAMIC_WHAT.test(sentence);',
-        '  return DYNAMIC_WHEN.test(sentence) || DYNAMIC_WHAT.test(sentence); // mutant: the old flat list'),
+        '  return hasMarkerWord(DYNAMIC_WHEN, sentence) && hasMarkerWord(DYNAMIC_WHAT, sentence);',
+        '  return hasMarkerWord(DYNAMIC_WHEN, sentence) || hasMarkerWord(DYNAMIC_WHAT, sentence); // mutant: the old flat list'),
       survives: readsCorpusRight,
     });
     ok('flat-alternation mutant seam applied', flatMutant.changed, flatMutant.error);
