@@ -1626,6 +1626,24 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('CC24-C13a [the lead\'s decision, part C13] on each of them the completed question of every part the writer answers is asked of the sources wherever the turn takes the gather-then-write path (12 of the ' + shaped.length + ': calls beside the switch-off turn\'s; the card beside two rulings takes the tool loop, which searches for itself, and asks nothing more), the judge is shown them under their own heading wherever it is asked, the [bw2] line carries their count and nothing of them, and the switch-off turn shows the judge none',
           judged13.every((j, i) => Array.isArray(j.asked) && j.asked.length >= 2 && (j.bw2 == null ? beside[i].extra === 0 && j.seen.length === 0 : beside[i].extra > 0 && j.bw2 === j.asked.length) && j.seen.every((list) => same(list, j.asked)) && j.off.every((list) => list.length === 0))
           && judged13.filter((j) => j.bw2 != null).length === 12 && judged13.some((j) => j.seen.length > 0), [beside.filter((b) => !b.extra).map((b) => b.id), judged13.filter((j) => !(Array.isArray(j.asked) && j.bw2 === j.asked.length)).map((j) => [j.id, j.bw2, j.asked && j.asked.length])]);
+        // CC24 C13, from the measure's deliberate faults: the row above is an adult's turn. THE SAME PLANS UNDER THE BAND OF A TEEN AND OF A YOUNG READER.
+        const minors13 = [];
+        for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
+          for (const x of shaped) {
+            const convo = convoOf({ prev: x.prev, q: x.q });
+            const off = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' }, ...who });
+            const on = await drive(convo, { plan: JSON.stringify(x.raw), ...who });
+            const b = beside13(on, off);
+            minors13.push({ band: who.band, id: x.id, judged: on.judgeBodies.length, path: !!on.logOf('[bw2]'), extra: b.extra, bw2: (on.logOf('[bw2]') || {}).understoodParts,
+              ok: !on.crashed && !off.crashed && b.missing === 0 && b.other === 0 && b.extra === 0 && understood13(on).every((list) => list.length === 0) && !((on.logOf('[bw2]') || {}).understoodParts > 0) });
+          }
+        }
+        ok('CC24-C13c [part C13: an adult\'s turn] A YOUNG OR A TEEN READER\'S TURN OF SUCH A PLAN IS NOT MOVED: on each of them, under either band, every call to the sources is a call of the switch-off turn and there is none beside them; the judge, wherever it is asked, is shown no completed question; and the [bw2] line counts none',
+          minors13.length === 2 * shaped.length && minors13.every((m) => m.ok), [minors13.filter((m) => !m.ok).map((m) => [m.band, m.id, m.extra, m.bw2])]);
+        const asPlan13 = (band) => RP.readingEligibility({ enabled: true, band, freeBrainEnabled: true, runtime: 'STORED_FIQH' }).ask;
+        ok('CC24-C13d ...AND TWO LOCKS STAND ABOVE THE SEAT OF THAT PART: the reading is read as a plan on an adult\'s turn alone (asked so for an adult, never for a teen or a young reader); and the gather-then-write path takes an adult\'s turn alone -- under either band not one of these turns asks the judge and none writes the path\'s line. The words `an adult\'s turn` where the completed questions are handed to the path are one lock more behind them',
+          asPlan13('adult') === true && asPlan13('teen') === false && asPlan13('young') === false && minors13.length === 2 * shaped.length && minors13.every((m) => m.judged === 0 && m.path === false),
+          [asPlan13('adult'), asPlan13('teen'), asPlan13('young'), minors13.filter((m) => m.judged > 0 || m.path).map((m) => [m.band, m.id, m.judged])]);
         ok('N5a [A3 item 1] ...and the [reading] line says why, in closed words: invalid, written_parts, no part and no kind',
           lines.every((line) => line === 'invalid:written_parts:0:null'), lines);
         const shown = await drive(user(CAPI['F-P7'].q), { plan: JSON.stringify(CAPI['F-P7'].plan), env: PREVIEW, headers: { 'x-ezik-diag': '1' } });
@@ -3010,6 +3028,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               !adult3.crashed && work3(adult3).length >= 1 && work3(adult3).every((sys) => sys.includes(NARROW3) && sys.split(RP.WRITER_TASK_REGISTER_LINE).length === 2 && !sys.includes('correct its language and spelling')) && delivered(adult3, WORK17)
               && [teen3, young3].every((t) => !t.crashed && work3(t).every((sys) => sys.includes('1. correct its language and spelling') && !sys.includes(RP.WRITER_TASK_REGISTER_LINE) && !sys.includes('in what the reader\'s own request names'))),
               [work3(adult3).length, work3(teen3).length, work3(young3).length, adult3.crashed, teen3.crashed, young3.crashed]);
+            // CC24, from the measure's deliberate faults: what keeps a young or a teen reader's turn from this part and from the note beside a text (C11) is the
+            // seats above them both -- the reading is read as a plan, and its word of work taken, on an adult's turn alone. The words `an adult's turn` in the two seats below are one lock more.
+            ok('CC24-C3d THE WORK ROAD IS AN ADULT\'S ROAD: the same message under the band of a teen and of a young reader has no writer of work at all, so no line of this part and no note beside a text (C11) reaches such a turn; the handler\'s own text takes the reading\'s word of work on an adult\'s turn alone, behind the reading\'s own lock (CC24-C13d)',
+              !teen3.crashed && !young3.crashed && work3(adult3).length >= 1 && work3(teen3).length === 0 && work3(young3).length === 0
+              && fs.readFileSync(path.join(__dirname, '..', 'api', 'ask.js'), 'utf8').split("const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain").length === 2,
+              [work3(adult3).length, work3(teen3).length, work3(young3).length]);
           }
           // b. the task turn, through the handler
           const t1 = await drive(user(MSG17), { plan: task17(), sorter: 'RELIGIOUS', taskText: WORK17 });
@@ -3128,6 +3152,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               !none9.crashed && cut9 > 0 && none9.text.startsWith(RP.TASK_OWN_TEXT_LINE) && bare17(none9.text.slice(0, cut9)).includes(bare17(WORK17)) && none9.text.split(RP.TASK_OWN_TEXT_LINE).length === 2
               && none9.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2 && none9.text.slice(cut9).replace(/[\s-]/gu, '').length > 10 && none9.writerBodies.filter(toldTask).length === 1,
               [none9.crashed, cut9, none9.order, none9.counts, taskLogs(none9).map((l) => l.outcome), none9.text.split(RP.TASK_OWN_TEXT_LINE).length]);
+            // CC24 C11, from the measure's deliberate faults: since C9 the rows above meet the note on the gather-then-write path. THE TOOL LOOP'S OWN SEAT, where the path hands the turn on.
+            const loop9 = none9.writerBodies.filter((b) => !toldTask(b)); const all9 = (b) => systemText(b) + '\n' + JSON.stringify(b.messages);
+            ok('CC24-C11e WHERE THE PATH HANDS THE TURN ON, THE TOOL LOOP\'S WRITER IS TOLD TOO: with no row kept the question\'s writer is the tool loop\'s, and every request of it carries the note that says which is the reader\'s text and which the question, the question named in the reader\'s words; the work\'s writer carries none of it',
+              loop9.length >= 1 && loop9.every((b) => all9(b).includes(RP.WRITER_BESIDE_TEXT_HEAD) && all9(b).includes('nothing else: \u00AB' + question17.replace(/[?\u061F]$/u, ''))) && none9.writerBodies.filter(toldTask).every((b) => !all9(b).includes(RP.WRITER_BESIDE_TEXT_HEAD)),
+              [loop9.length, loop9.map((b) => all9(b).includes(RP.WRITER_BESIDE_TEXT_HEAD)), none9.writerBodies.length]);
             // (CC24 C9, second) MEASURED on the owner's own case: a valid reading of one part is searched with the reader's own words, and beside a
             // text those were the whole message -- the store was asked word windows of the reader's text. Every source asked by its address is read here.
             const words9 = (text) => fold(String(text)).split(/\s+/u).filter((w) => w.length >= 4);
