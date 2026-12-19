@@ -2399,12 +2399,25 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           stood.length === 4 && stood.every((row) => row.slice(1).every(Boolean)), stood);
         // -- CC24 C1 (2026-12-18): THE BRIEF KEEPS THE UNDERSTANDING FROM THE READER --
         const brief24 = bare19(GW19.GENERAL_WRITER_BRIEF); const sha24 = (text) => crypto.createHash('sha256').update(String(text)).digest('hex');
-        const before24 = GW19.GENERAL_WRITER_BRIEF.split('\n').filter((line) => !GW19.GENERAL_WRITER_OWN_LINES.some((words) => bare19(line).includes(words))).join('\n');
         const rule7 = BW.BW2_WRITE_RULES.split('\n').find((line) => line.includes('بلا تشكيل')) || ''; const clause7 = rule7.slice(rule7.indexOf('اكتب'), rule7.indexOf('؛'));
-        ok('CC24-C1 WHAT WAS UNDERSTOOD IS THE APP\'S OWN KNOWLEDGE: the brief tells the writer that the understanding is not said to the reader -- the reply begins with the answer and names neither the kind of the question nor the sense a word of it was taken in, unless the reader asked -- and gives the general writer the unvowelled line in the religious writer\'s own words (the seventh writing rule, its first clause); each of the two lines stands once, every line the brief had before is there letter for letter, and the request of an adult\'s worldly turn carries both',
-          GW19.GENERAL_WRITER_OWN_LINES.length === 2 && GW19.GENERAL_WRITER_OWN_LINES.every((words) => brief24.split(words).length === 2) && clause7.length > 20 && brief24.includes(clause7)
-          && sha24(before24) === '75cf462d706163fa0d35f44846e893187e097e1c1e3fdbdc9b1bb66dce9c195c' && !!lastWriter && GW19.GENERAL_WRITER_OWN_LINES.every((words) => bare19(sysOf19(lastWriter)).split(words).length === 2),
-          [GW19.GENERAL_WRITER_OWN_LINES.map((words) => brief24.split(words).length - 1), clause7.length, sha24(before24).slice(0, 12)]);
+        // CC25 S4 (2026-12-19): THIS ROW IS MOVED, AND WHY. Until this order it held two own lines: the unvowelled line, and the line that told the
+        // writer that what was understood is not said to the reader. MEASURED (LIVE10 B1): the reply still opened by saying what the matter
+        // belongs to -- a line that forbids naming a thing names it. The lead's decision (EZIK-ORDER-CC25, part S4): the forbidding line goes
+        // together with what it forbade, and the brief says what to do. One own line is left; row CC25-S4 holds the brief as it now is.
+        ok('CC24-C1 [moved by CC25 S4] the general writer has the unvowelled line in the religious writer\'s own words (the seventh writing rule, its first clause): it stands once in the brief and once in the request of an adult\'s worldly turn; the line that forbade telling the reader what was understood is gone with what it forbade',
+          GW19.GENERAL_WRITER_OWN_LINES.length === 1 && GW19.GENERAL_WRITER_OWN_LINES.every((words) => brief24.split(words).length === 2) && clause7.length > 20 && brief24.includes(clause7)
+          && !brief24.includes('وهذا الفهم') && !!lastWriter && GW19.GENERAL_WRITER_OWN_LINES.every((words) => bare19(sysOf19(lastWriter)).split(words).length === 2),
+          [GW19.GENERAL_WRITER_OWN_LINES.map((words) => brief24.split(words).length - 1), clause7.length]);
+        const lines25 = GW19.GENERAL_WRITER_BRIEF.split('\n'); const bullets25 = lines25.filter((line) => line.startsWith('- ')); const prot25 = GW19.GENERAL_WRITER_PROTECTIONS;
+        const protAt25 = prot25.map((words) => bullets25.findIndex((line) => bare19(line).includes(words)));
+        // (words of the lines that went: how the message was understood, the kind of the question, the sense of its words, what it is not, what the reader is not told)
+        const GONE25 = ['فهمت رسالة القارئ', 'من أمور الدنيا', 'شؤون الدنيا', 'ألفاظ الإذن', 'بمعناها في الحياة اليومية', 'وليس مما يقال للقارئ', 'من أي نوع سؤاله', 'ولا تعتذر', 'لا يطلب له مصدر شرعي'];
+        ok('CC25-S4 THE BRIEF SAYS WHAT TO DO, AND THE PROTECTIONS STAND AFTER IT: its heading names no kind of question; no line says how the message was understood, what kind of question it is, in which sense a word of it was taken, what it is not, or what the reader must not be told; the first line is to answer what was asked, directly and in full, from knowledge; the direction rule, the usual-figure rule, the rule to say what is not known and the unvowelled line are the lines they were, letter for letter, and so is the line that keeps a ruling, a verse, a hadith and a scholar\'s saying out of memory and searches first when the reader asks what the religion says; the live figure keeps its condition; every protection stands once, after every line that says what to do; and the request of an adult\'s worldly turn opens with this brief',
+          lines25[0] === '═══ هذا الردّ ═══' && lines25[1] === '' && bullets25.length === 7 && bare19(bullets25[0]) === '- أجب القارئ عما سأل عنه، مباشرة وكاملا، من معرفتك.'
+          && GONE25.every((words) => !brief24.includes(words)) && sha24([lines25[3], lines25[4], lines25[5], lines25[6], lines25[7]].join('\n')).slice(0, 16) === 'fdb54a249502ba7a'
+          && prot25.length === 3 && prot25.every((words) => brief24.split(words).length === 2) && same(protAt25, [5, 5, 6]) && bare19(bullets25[4]).includes(GW19.GENERAL_WRITER_OWN_LINES[0])
+          && sha24(GW19.GENERAL_WRITER_BRIEF) === 'b550a0fe3262a407de252538909cc903bc1c54c49e94dce69f99934f1395d9a8' && !!lastWriter && sysOf19(lastWriter).startsWith(GW19.GENERAL_WRITER_BRIEF),
+          [lines25[0].length, bullets25.length, GONE25.filter((words) => brief24.includes(words)).length, protAt25, sha24(GW19.GENERAL_WRITER_BRIEF).slice(0, 12)]);
         // -- CC24 C2 (2026-12-18): AN ADULT'S WORLDLY REPLY LOSES WHAT SERVES A REPLY READ ALOUD --
         const cuts24 = GW19.GENERAL_WRITER_CUTS; const kept24 = new Set(writer19.text.split('\n')); const bareWriter24 = bare19(writer19.text);
         const goneOf24 = [...new Set(cuts24.map((cut) => cut.heading))].map((heading) => sections19.find((x) => headOf19(x).includes(heading)).split('\n').filter((line) => line.trim() && !/^\d{1,3} = /u.test(line) && !kept24.has(line)));
@@ -2622,7 +2635,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         // CC24 C6 (2026-12-18): ONE REPLY FOR A MESSAGE OF TWO HALVES. Until this order row CC19-l held that neither writer was shown the other's
         // half. The lead's decision (EZIK-ORDER-CC24, part C6) moves that: each writer is shown the reader's WHOLE message and told which
         // part is its own; the parts go out in the reader's order under the one divider; a worldly part that is not written leaves a line
-        // that names it. The stand-in writers below answer by the instructions they are given, since both now see both halves.
+        // that names it. The stand-in writers below answer by the instructions they are given.
+        // CC25 S1/S2 (2026-12-19) moves it again: a writer is shown only what it answers (rows CC19-l, CC24-C6c, C6d, C6j and CC25-S1 below).
         const isGeneral6 = (b) => sysOf19(b).includes(GW19.GENERAL_WRITER_BRIEF.slice(0, 40));
         const AIRPORT6 = 'كن في المطار قبل ثلاث ساعات.';
         const halfWriter = (b) => (isGeneral6(b) ? AIRPORT6 : WRITER_TEXT);
@@ -2631,19 +2645,33 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const general6 = twoW.writerBodies.filter(isGeneral6); const religious6 = twoW.writerBodies.filter((b) => !isGeneral6(b));
         const RULE6 = '\n\n' + RP.TASK_ANSWER_RULE + '\n\n';
         const [airportAt, ruleAt] = [twoW.text.indexOf(AIRPORT6), twoW.text.indexOf(RULE6)];
-        ok('CC19-l [moved by CC24 C6] TWO HALVES, TWO WRITERS, ONE REPLY: the worldly half is answered by the general writer, the religious half goes to the sources, one rule stands between them, and each writer is shown the reader\'s whole message',
+        // CC25 S1/S2 (2026-12-19): THIS ROW IS MOVED AGAIN, AND WHY. CC24 C6 showed each writer the reader's whole message and told it which part was
+        // its own and that the other part is answered elsewhere. MEASURED (LIVE10 A1): the religious writer's first sentence then spoke of the
+        // other request. The lead's decision (EZIK-ORDER-CC25, part S): a writer is shown only what it answers -- its half's own question (the
+        // reading's completed question, which carries the asker's situation) -- and no note about another request.
+        ok('CC19-l [moved by CC24 C6, and by CC25 S1/S2] TWO HALVES, TWO WRITERS, ONE REPLY: the worldly half is answered by the general writer, the religious half goes to the sources, one rule stands between them, and each writer\'s message is its own half\'s question: no request of one holds a word of the other',
           !twoW.crashed && airportAt >= 0 && ruleAt > 0 && twoW.text.split(RULE6).length === 2 && general6.length >= 1 && religious6.length >= 1
-          && general6.every((b) => lastUser6(b) === BOTH19) && religious6.every((b) => lastUser6(b).includes(BOTH19)), [twoW.order, airportAt, ruleAt, twoW.text.slice(0, 200)]);
+          && general6.every((b) => lastUser6(b) === TRIP && !JSON.stringify(b.messages).includes('أجمع')) && religious6.every((b) => lastUser6(b).includes('هل أجمع الظهر مع العصر؟') && !JSON.stringify(b.messages).includes(TRIP.slice(0, 20))),
+          [twoW.order, airportAt, ruleAt, general6.map((b) => lastUser6(b) === TRIP), religious6.map((b) => JSON.stringify(b.messages).includes(TRIP.slice(0, 20)))]);
         const PRAY6 = 'هل أجمع الظهر مع العصر؟'; const TRIP6 = 'ورحلتي الساعة أربع العصر، متى لازم أكون في المطار؟'; const SECOND6 = PRAY6 + ' ' + TRIP6;
         const parts6 = [{ name: 'الجمع', q: 'هل أجمع الظهر مع العصر قبل رحلتي؟', kind: 'ruling' }, { name: 'وقت الحضور', q: 'رحلتي الساعة أربع العصر، متى لازم أكون في المطار؟', kind: 'worldly' }];
         const asked6 = await readBoth(bothReply([TRIP6], parts6), SECOND6);
         const first6 = await readBoth(bothReply([TRIP]));
         const lost6 = await readBoth(bothReply([TRIP6], [{ ...parts6[0], q: 'ما حكم الجمع بين الصلاتين لمن خشي فوات الطائرة في المطار الدولي؟' }, parts6[1]]), SECOND6);
-        ok('CC24-C6a THE PLAN IS KEPT: the halves carry the completed question of each part (what the search, the judge and the writers are given), which half the reader asked first, and the whole message; a part whose wording failed the reading\'s own check gives no completed question, and the words cut by place serve for it',
-          !!asked6.halves && same(asked6.halves.asked, { worldly: [parts6[1].q], religious: [parts6[0].q] }) && asked6.halves.first === 'religious' && asked6.halves.whole === SECOND6
-          && !!first6.halves && first6.halves.first === 'worldly' && same(first6.halves.asked.religious, ['هل أجمع الظهر مع العصر؟']) && first6.halves.religious === PRAY
-          && K19.halfNamed(asked6.halves, 'religious') === parts6[0].q && K19.halfNamed({ worldly: 'ألف باء', religious: 'جيم دال', asked: { worldly: [], religious: [] } }, 'religious') === 'جيم دال'
+        ok('CC24-C6a THE PLAN IS KEPT: the halves carry the completed question of each part (what the search, the judge and the writers are given -- [CC25 S1] each half\'s writer as the reader\'s message, in one closed word: own_question, or own_words where the plan gave none), which half the reader asked first and by which rule, and the whole message; a part whose wording failed the reading\'s own check gives no completed question, and the words cut by place serve for it',
+          !!asked6.halves && same(asked6.halves.asked, { worldly: [parts6[1].q], religious: [parts6[0].q] }) && asked6.halves.first === 'religious' && asked6.halves.firstBy === 'plan_order' && asked6.halves.whole === SECOND6
+          && !!first6.halves && first6.halves.first === 'worldly' && first6.halves.firstBy === 'plan_order' && same(first6.halves.asked.religious, ['هل أجمع الظهر مع العصر؟']) && first6.halves.religious === PRAY
+          && same(K19.halfGiven(asked6.halves, 'religious'), { text: parts6[0].q, given: 'own_question' }) && same(K19.halfGiven(asked6.halves, 'worldly'), { text: parts6[1].q, given: 'own_question' })
+          && same(K19.halfGiven({ worldly: 'ألف باء', religious: 'جيم دال', asked: { worldly: [], religious: [] } }, 'religious'), { text: 'جيم دال', given: 'own_words' })
           && (lost6.halves === null || lost6.halves.asked.religious.length === 0), [asked6.halves && asked6.halves.asked, asked6.halves && asked6.halves.first, first6.halves && first6.halves.first, lost6.halves && lost6.halves.asked]);
+        // CC25 S3: the order of asking is the plan's order of parts
+        const SIT25 = 'أنا مسافر بكرة من الكويت لجاكرتا،'; const ZONE25 = 'كم فرق التوقيت بينهم؟'; const SEAT25 = 'وهل يجوز أصلي الفرض وأنا قاعد على الكرسي بالطيارة؟'; const FLY25 = [SIT25, ZONE25, SEAT25].join(' ');
+        const zone25 = { name: 'فرق التوقيت', q: ZONE25, kind: 'worldly' }; const seat25 = { name: 'الصلاة قاعدا', q: 'هل يجوز أصلي الفرض وأنا قاعد على الكرسي بالطيارة؟', kind: 'ruling' };
+        const asked25 = await readBoth(bothReply([ZONE25], [zone25, seat25]), FLY25); const turned25 = await readBoth(bothReply([ZONE25], [seat25, zone25]), FLY25); const oneKind25 = await readBoth(bothReply([ZONE25], [seat25]), FLY25);
+        const pair25 = (r) => (r.halves ? [r.halves.first, r.halves.firstBy] : null);
+        ok('CC25-S3 THE ORDER OF THE TWO HALVES IS THE READER\'S ORDER OF ASKING, read from the plan: a message that opens with a sentence about the asker, then asks the worldly thing, then the religious one, has the worldly half first -- the kind of the first part the plan lists -- where the first letter outside the worldly words says religious; a plan that lists the religious part first has the religious half first; a plan that does not list a part of each half cannot be read for the order, and the rule of before stands; the halves say which rule decided, in one of two closed words',
+          same(pair25(asked25), ['worldly', 'plan_order']) && same(pair25(turned25), ['religious', 'plan_order']) && same(pair25(oneKind25), ['religious', 'first_letter']) && same([...K19.FIRST_RULES], ['plan_order', 'first_letter']),
+          [pair25(asked25), pair25(turned25), pair25(oneKind25), oneKind25.kind]);
         const secondW = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter });
         ok('CC24-C6b IN THE READER\'S ORDER, under the one divider: the worldly part that was asked first stands first, the one that was asked second stands second',
           !twoW.crashed && airportAt === 0 && ruleAt === AIRPORT6.length && twoW.text.slice(ruleAt + RULE6.length).trim().length > 20 && !twoW.text.slice(ruleAt + RULE6.length).includes(AIRPORT6)
@@ -2651,15 +2679,27 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           && secondW.text.slice(0, secondW.text.indexOf(RULE6)) === twoW.text.slice(ruleAt + RULE6.length),
           [airportAt, ruleAt, secondW.text.indexOf(AIRPORT6), secondW.text.indexOf(RULE6)]);
         const g6 = secondW.writerBodies.filter(isGeneral6); const r6 = secondW.writerBodies.filter((b) => !isGeneral6(b));
-        ok('CC24-C6c EACH WRITER IS TOLD WHICH PART IS ITS OWN: the general writer\'s instructions end with the note that names the worldly part by its completed question and says the other part is answered beside it from the sources; the religious writer\'s request holds the note that names the religious part; neither note is in the other\'s request',
-          g6.length >= 1 && r6.length >= 1 && g6.every((b) => sysOf19(b).endsWith(K19.halfWorldlyNote(parts6[1].q)) && !JSON.stringify(b).includes(K19.halfReligiousNote(parts6[0].q).slice(-60)))
-          && r6.every((b) => lastUser6(b).includes(K19.halfReligiousNote(parts6[0].q)) && !JSON.stringify(b).includes(K19.halfWorldlyNote(parts6[1].q).slice(-60))),
-          [g6.length, r6.length]);
+        const INS25 = await esm('lib/free-brain/instructions.js'); const NOTE25 = K19.HALF_RELIGIOUS_NOTE;
+        ok('CC24-C6c [moved by CC25 S1/S2] NO WRITER IS TOLD OF ANOTHER REQUEST: the general writer\'s instructions end with its own instructions -- no note after them -- and its message is the worldly part\'s completed question; the religious writer\'s message is the religious part\'s completed question, with the one note that says where the asker\'s situation is read; that note names no request and quotes nothing, the notes of before are gone, and no request of one writer holds a word of the other\'s question',
+          g6.length >= 1 && r6.length >= 1 && g6.every((b) => sysOf19(b).endsWith(INS25.buildGeneralWriterInstruction()) && lastUser6(b) === parts6[1].q && !JSON.stringify(b).includes(NOTE25) && !JSON.stringify(b.messages).includes('أجمع'))
+          && r6.every((b) => lastUser6(b).includes(parts6[0].q) && lastUser6(b).split(NOTE25).length === 2 && !JSON.stringify(b.messages).includes(TRIP6.slice(0, 20)) && !JSON.stringify(b.messages).includes('المطار'))
+          && NOTE25.length > 40 && !/طلبان|الطلب|الآخر|الأخرى|«/u.test(bare19(NOTE25)) && typeof K19.halfWorldlyNote === 'undefined' && typeof K19.halfReligiousNote === 'undefined' && typeof K19.halfNamed === 'undefined',
+          [g6.length, r6.length, NOTE25.length, g6.map((b) => [sysOf19(b).endsWith(INS25.buildGeneralWriterInstruction()), lastUser6(b) === parts6[1].q]), r6.map((b) => [lastUser6(b).includes(parts6[0].q), lastUser6(b).split(NOTE25).length, JSON.stringify(b.messages).includes('المطار')])]);
         const judge6 = secondW.judgeBodies.map((b) => String(b.messages[0].content));
         const offSecond = await drive(user(SECOND6), { env: { REQUEST_PLAN_V1: 'off' }, writerText: halfWriter });
-        ok('CC24-C6d THE ASKER\'S SITUATION REACHES THE SEARCH AND THE JUDGE: the judge of the religious part is asked for that part, is shown its completed question and the reader\'s whole message; and the completed question is asked of the fatwa store beside the part\'s own words',
-          judge6.length >= 1 && judge6.some((c) => c.includes("The reader's whole message") && c.includes('\n' + SECOND6 + '\n\nCandidates (') && c.includes('1. ' + parts6[0].q) && c.startsWith('Reader question:\n' + PRAY6))
-          && secondW.counts.fatwa > 0 && (secondW.logOf('[bw2]') || {}).understoodParts === 1, [judge6.length, secondW.counts.fatwa, (secondW.logOf('[bw2]') || {}).understoodParts, offSecond.counts.fatwa]);
+        const head6 = (c) => c.slice(0, Math.max(0, c.indexOf('\n\nCandidates (')));
+        ok('CC24-C6d [moved by CC25 S1] THE ASKER\'S SITUATION REACHES THE SEARCH AND THE JUDGE: the judge of the religious part is shown that part\'s completed question as the reader\'s question, and the one line that has it compare the case each candidate rules on with the asker\'s situation as that question states it; no whole message and no word of the other request stands above its candidates; and the completed question is asked of the fatwa store beside the part\'s own words',
+          judge6.length >= 1 && judge6.some((c) => c.startsWith('Reader question:\n' + parts6[0].q + '\n') && c.includes('1. ' + parts6[0].q) && head6(c).split('Compare the case each candidate rules on with that situation.').length === 2)
+          && judge6.every((c) => !c.includes("The reader's whole message") && !head6(c).includes(TRIP6.slice(0, 20)) && !head6(c).includes('المطار'))
+          && secondW.counts.fatwa > 0 && (secondW.logOf('[bw2]') || {}).understoodParts === 1, [judge6.length, secondW.counts.fatwa, (secondW.logOf('[bw2]') || {}).understoodParts, offSecond.counts.fatwa, judge6.map((c) => head6(c).length)]);
+        // (the plan gives the religious part no completed question -- its wording does not stand on the reader's words, and the words it quotes do: CC21 F6)
+        const ownW = await drive(user(SECOND6), { plan: bothReply([TRIP6], [{ ...parts6[0], q: 'ما حكم الجمع بين الصلاتين لمن خشي فوات الطائرة في المطار الدولي؟', words: PRAY6 }, parts6[1]]), sorter: 'WORLDLY', writerText: halfWriter });
+        const ownJudge = ownW.judgeBodies.map((b) => String(b.messages[0].content)); const ownR = ownW.writerBodies.filter((b) => !isGeneral6(b)); const ownG = ownW.writerBodies.filter(isGeneral6);
+        ok('CC25-S1 WHERE THE PLAN GAVE THE HALF NO COMPLETED QUESTION, THE HALF\'S OWN WORDS STAND, as they were cut by place: the judge\'s reader question and the religious writer\'s message are the message without the worldly words -- no word of the other request -- with the same note and the same line of the judge; the worldly writer still has its own completed question; and the [halves] line says, in closed words, what each was given',
+          !ownW.crashed && ownJudge.length >= 1 && ownJudge.some((c) => c.startsWith('Reader question:\n' + PRAY6) && head6(c).includes('Compare the case each candidate rules on with that situation.')) && ownJudge.every((c) => !head6(c).includes('المطار') && !c.includes("The reader's whole message"))
+          && ownR.length >= 1 && ownR.every((b) => lastUser6(b).includes(PRAY6) && lastUser6(b).split(NOTE25).length === 2 && !JSON.stringify(b.messages).includes('المطار')) && ownG.length >= 1 && ownG.every((b) => lastUser6(b) === parts6[1].q)
+          && (ownW.logOf('[halves]') || {}).religiousGiven === 'own_words' && (ownW.logOf('[halves]') || {}).judgeGiven === 'own_words' && (ownW.logOf('[halves]') || {}).worldlyGiven === 'own_question',
+          [ownW.crashed, ownJudge.map((c) => c.slice(0, 40).length), ownR.length, ownG.length, ownW.logOf('[halves]')]);
         const failW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: (b) => (isGeneral6(b) ? '@500' : WRITER_TEXT) });
         const failSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: (b) => (isGeneral6(b) ? '@500' : WRITER_TEXT) });
         const lineOf = (halves) => K19.halfNotAnswered(halves.worldly);
@@ -2672,7 +2712,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const streamW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, env: { STREAM_V1: 'on' } });
         const streamSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter, env: { STREAM_V1: 'on' } });
         // (CC25 L3: the line also says what each half's writer and the judge were given as the reader's message, whether the divider was sent, and which rule set `first`)
-        const L25 = { religiousGiven: 'whole', judgeGiven: 'whole', worldlyGiven: 'whole', divider: true, firstBy: 'first_letter' };
+        // (CC25 S1/S2/S3: each was given its own completed question, and the plan's order of parts set which half is first)
+        const L25 = { religiousGiven: 'own_question', judgeGiven: 'own_question', worldlyGiven: 'own_question', divider: true, firstBy: 'plan_order' };
         ok('CC24-C6f WITH THE STREAMING ROW ON the reply is the same reply: the same parts in the same order under the one divider; and the [halves] line says, in closed words, which part came first, by which path the religious part was written and what became of the worldly part -- and [CC25 L3] what each writer and the judge were given, that the divider was sent, and which rule set the order',
           !streamW.crashed && !streamSecond.crashed && streamW.text === twoW.text && streamSecond.text === secondW.text
           && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', ...L25 }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', ...L25 })
@@ -2694,11 +2735,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         // (the religious part answered by the tool loop: its own path kept no row and handed the turn on)
         const loopFirst = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, judgeKeeps: 0 });
         const loopSecond = await drive(user(SECOND6), { plan: bothReply([TRIP6], parts6), sorter: 'WORLDLY', writerText: halfWriter, judgeKeeps: 0 });
-        ok('CC24-C6j THE READER\'S ORDER HOLDS WHERE THE TOOL LOOP ANSWERS THE RELIGIOUS PART: a worldly part asked first stands above the answer, one asked second stands under the answer after the one divider (the server-owned tail), and the loop\'s writer too is shown the whole message with its part named',
+        ok('CC24-C6j THE READER\'S ORDER HOLDS WHERE THE TOOL LOOP ANSWERS THE RELIGIOUS PART: a worldly part asked first stands above the answer, one asked second stands under the answer after the one divider (the server-owned tail), and [moved by CC25 S1] the loop\'s writer too is given the half\'s own question -- no word of the other request in its messages -- with the note that names no other request',
           !loopFirst.crashed && !loopSecond.crashed && (loopFirst.logOf('[halves]') || {}).path === 'loop' && (loopSecond.logOf('[halves]') || {}).path === 'loop'
           && loopFirst.text.startsWith(AIRPORT6 + RULE6) && loopFirst.text.split(RULE6).length === 2 && loopFirst.text.length > (AIRPORT6 + RULE6).length + 10
           && loopSecond.text.endsWith(RULE6 + AIRPORT6) && loopSecond.text.split(RULE6).length === 2 && loopSecond.text.indexOf(RULE6) > 10
-          && loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).every((b) => JSON.stringify(b.messages).includes(TRIP6.slice(0, 20)) && sysOf19(b).includes(K19.halfReligiousNote(parts6[0].q))),
+          && loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).every((b) => !JSON.stringify(b.messages).includes(TRIP6.slice(0, 20)) && JSON.stringify(b.messages).includes(parts6[0].q) && sysOf19(b).split(K19.HALF_RELIGIOUS_NOTE).length === 2)
+          && same([(loopFirst.logOf('[halves]') || {}).religiousGiven, (loopFirst.logOf('[halves]') || {}).judgeGiven, (loopFirst.logOf('[halves]') || {}).firstBy], ['own_question', 'none', 'plan_order']),
           [(loopFirst.logOf('[halves]') || {}).path, (loopSecond.logOf('[halves]') || {}).path, loopFirst.text.startsWith(AIRPORT6 + RULE6), loopSecond.text.endsWith(RULE6 + AIRPORT6), loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).length]);
         for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
           const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });

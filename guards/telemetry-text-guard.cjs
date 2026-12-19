@@ -373,7 +373,7 @@ const WHY_FIELDS = [
   // (`outTokens`, the provider's count, and `again`, a boolean here -- this line is the reading's second asking -- are names reviewed above.)
   'began',
   // [halves] -- closed enum each: what the religious half's writer, the judge and the worldly half's writer were given as the reader's
-  // message -- own_question | own_words | whole (lib/turn-kind.js HALF_GIVEN), and `none` for the judge on the seat that has none.
+  // message -- own_question | own_words (lib/turn-kind.js HALF_GIVEN), and `none` for the judge on the seat that has none.
   'religiousGiven', 'judgeGiven', 'worldlyGiven',
   // [halves] -- boolean: the divider between the two parts was sent.
   'divider',
@@ -735,9 +735,12 @@ const sweep = (source, file) => {
       ok('N3a [L3] each of the three seats that write the [halves] line says what the two writers and the judge were given, whether the divider was sent, and which rule set "first"',
         halvesKeys.length === 3 && halvesKeys.every((keys) => keys === TEN), JSON.stringify(halvesKeys));
       const givenAt = askNow.indexOf('const halvesGiven = ');
-      const givenWords = [...askNow.slice(givenAt, askNow.indexOf(';\n', givenAt)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+      // (CC25 S1/S2: the words are no longer literals of the handler: they come from lib/turn-kind.js halfGiven, which returns one of the two)
+      const givenLine = askNow.slice(givenAt, askNow.indexOf(';\n', givenAt));
+      const givenWords = [TK.halfGiven({ worldly: 'a b', religious: 'c d', asked: { worldly: ['q one'], religious: [] } }, 'worldly').given, TK.halfGiven({ worldly: 'a b', religious: 'c d', asked: { worldly: ['q one'], religious: [] } }, 'religious').given, TK.halfGiven(null, 'religious').given];
       ok('N3b [L3] the words are closed: what a half is given is one of HALF_GIVEN (and "none" for the judge on the seat that has none), the rule is one of FIRST_RULES and comes from halvesOfTurn itself',
-        givenAt > 0 && givenWords.length >= 3 && givenWords.every((w) => TK.HALF_GIVEN.includes(w)) && JSON.stringify(TK.HALF_GIVEN) === '["own_question","own_words","whole"]'
+        givenAt > 0 && givenLine === 'const halvesGiven = halves ? { religious: religiousAsked.given, judge: religiousAsked.given, worldly: worldlyAsked.given } : null' && JSON.stringify(givenWords) === '["own_question","own_words","own_words"]'
+        && givenWords.every((w) => TK.HALF_GIVEN.includes(w)) && JSON.stringify(TK.HALF_GIVEN) === '["own_question","own_words"]' && Object.isFrozen(TK.HALF_GIVEN)
         && askNow.split("judgeGiven: 'none'").length === 2 && askNow.split('firstBy: halves.firstBy').length === 4
         && Object.isFrozen(TK.FIRST_RULES) && TK.FIRST_RULES.every((w) => /^[a-z_]+$/.test(w))
         && /firstBy: /.test(fs.readFileSync(path.join(REPO, 'lib', 'turn-kind.js'), 'utf8')), JSON.stringify(givenWords));

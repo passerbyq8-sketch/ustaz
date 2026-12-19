@@ -183,7 +183,7 @@ import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/sup
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
 // CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
-import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfNamed, halfReligiousNote, halfWorldlyNote, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
+import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfGiven, HALF_RELIGIOUS_NOTE, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
 import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
@@ -2429,8 +2429,12 @@ export default async function handler(req, res) {
     const sorterState = turnWord ? turnWord.state : sorterAgreed;
     const halves = turnWord && turnWord.halves ? turnWord.halves : null;
     // CC25 L3: WHAT EACH HALF'S WRITER AND THE JUDGE ARE GIVEN AS THE READER'S MESSAGE, in closed words for the [halves] line: `own_question` (the
-    // reading's completed question of the half), `own_words` (the half's own words, cut from the message), `whole` (the whole message).
-    const halvesGiven = halves ? { religious: 'whole', judge: 'whole', worldly: 'whole' } : null;
+    // reading's completed question of the half), `own_words` (the half's own words, cut from the message).
+    // CC25 S1/S2: each half's writer, and the religious half's judge, is given the half's OWN question (lib/turn-kind.js halfGiven): no request
+    // of one half holds a word of the other, and no note names another request.
+    const religiousAsked = halves ? halfGiven(halves, 'religious') : null;
+    const worldlyAsked = halves ? halfGiven(halves, 'worldly') : null;
+    const halvesGiven = halves ? { religious: religiousAsked.given, judge: religiousAsked.given, worldly: worldlyAsked.given } : null;
     const currentRuntime = runtimeAfterSorter(lexicalRuntimeOfRequest, sorterState);
     const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';
     // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
@@ -2700,6 +2704,10 @@ export default async function handler(req, res) {
     // told which part is its own (halfWorldlyNote, halfReligiousNote); the religious part is still gathered, judged, written and held by
     // its own path, and no line of the worldly writer enters it; the parts go out in the reader's order under the one divider; and a
     // worldly part that is not written leaves a line that says WHICH part, in the reader's own words (halfNotAnswered).
+    // CC25 S1/S2 (2026-12-19): A WRITER IS SHOWN ONLY WHAT IT ANSWERS. MEASURED (LIVE10 A1): shown the whole message and a note that named the
+    // other request and forbade mentioning it, the religious writer's first sentence spoke of the other request. Now each writer's message is
+    // its half's OWN question -- the reading's completed question, which carries the asker's situation, or the half's own words where the
+    // plan gave none (halfGiven) -- and no note names another request. The reader's order, the divider and the line of a part not written stay.
     const halfLine = halves ? halfNotAnswered(halves.worldly) : '';
     // (the worldly part's own text on the wire: only where it stands first and the streaming row is on -- the gather-then-write seat below)
     const halfHead = { wire: null, live: false, sent: '', outcome: 'written' };
@@ -2718,9 +2726,9 @@ export default async function handler(req, res) {
       let done = null;
       try {
         done = await halfLoop.runFreeBrainTurn({
-          messages: body.messages,
-          // (CC24 C6: the whole message, with its own part named and the other part said to be answered beside it from the sources)
-          system: appendDepthBlock(halfFrame.blocks, [buildGeneralWriterInstruction(), halfWorldlyNote(halfNamed(halves, 'worldly'))].join('\n\n')),
+          // (CC25 S2: its own question is the reader's message of this request; the instructions hold no note about another request)
+          messages: messagesWithLatest(body.messages, worldlyAsked.text),
+          system: appendDepthBlock(halfFrame.blocks, buildGeneralWriterInstruction()),
           model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode, lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
           providerUrl: ANTHROPIC_URL, headers, signal: halfUpstream.signal,
           turnDeadlineMs: halfLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt, dailyBudget: paidSearchBudget,
@@ -3067,7 +3075,7 @@ export default async function handler(req, res) {
           // (CC24 C9: beside a text the question is the question's own words -- the judge, the unit checks and the ledger read no question into the reader's text)
           question: halves ? halves.religious : (workFirst ? questionAlone(body.messages, task).at(-1).content : (readingForPath ? readingForPath.question : questionText)),
           diagnostic,
-          messages: workFirst ? questionMessages(body.messages, task) : body.messages, // (CC24 C6: a religious half's writer is shown the whole message too; `whole` below names its part)
+          messages: workFirst ? questionMessages(body.messages, task) : (halves ? messagesWithLatest(body.messages, religiousAsked.text) : body.messages), // (CC25 S1: a religious half's writer is given the half's own question)
           mode: readRequestedDepth(body.depth) || 'brief',
           band,
           system,
@@ -3100,10 +3108,10 @@ export default async function handler(req, res) {
           // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
           // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
           understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),
-          // CC24 C6: the religious part of a message of two halves is judged and written with the whole message in view, its own part named
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
-          whole: halves ? { message: halves.whole, rule: halfReligiousNote(halfNamed(halves, 'religious')) }
-            : (workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null),
+          whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
+          // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
+          own: halves ? { message: religiousAsked.text, rule: HALF_RELIGIOUS_NOTE } : null,
           // CC25 L1: THE LINE THAT SAYS WHY, once a turn, after the judge: every candidate in the order the judge was shown them (kind, the
           // store's record id, characters the judge saw, characters the writer is given, the judge's decision, its place in the judge's
           // order) and every search of the turn (source, part, the form asked, words asked, hits). Strings built of numbers, record ids
@@ -3247,9 +3255,9 @@ export default async function handler(req, res) {
           pages: bw2HandOver && bw2HandOver.pages, providerUrl: ANTHROPIC_URL, headers, env: process.env, ...call,
         });
       };
-      // CC24 C6: the loop's writer of the religious part of a message of two halves is shown the whole message, and told which part is its own
+      // CC25 S1: the loop's writer of the religious half of a message of two is given the half's own question, and the note that names no other request
       // CC24 C11: and the writer of a question that stands beside the reader's own text is told which is which, and what is asked of it
-      const partNote = halves ? halfReligiousNote(halfNamed(halves, 'religious')) : (taskBeside && band === 'adult' ? writerBesideTextNote(questionWords(body.messages, task)) : '');
+      const partNote = halves ? HALF_RELIGIOUS_NOTE : (taskBeside && band === 'adult' ? writerBesideTextNote(questionWords(body.messages, task)) : '');
       const halfTail = partNote ? (writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) ? '\n\n' : '') + partNote : '';
       let out;
       try {
@@ -3258,7 +3266,7 @@ export default async function handler(req, res) {
           onStage: (stage) => tellStage(stage),
           // CC18 A3: beside the work the writer of the question is shown the conversation without the request for the work; it has
           // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
-          messages: halves ? body.messages : (taskBeside ? questionMessages(body.messages, task) : body.messages), // (CC24 C6: the whole message; the note below names the part)
+          messages: halves ? messagesWithLatest(body.messages, religiousAsked.text) : (taskBeside ? questionMessages(body.messages, task) : body.messages), // (CC25 S1: the half's own question)
           beside: taskBeside ? { text: withoutPlaces(taskLatest, [...task.places.asked, ...task.places.question]), question: task.places.question.map(([from, to]) => taskLatest.slice(from, to)).join(' ') } : null,
           // CC24 C10: on a shari'a turn of an adult the hold of unsourced text reads statements, not the reply as a whole (lib/free-brain/loop.js)
           holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,

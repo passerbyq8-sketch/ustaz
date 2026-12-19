@@ -257,6 +257,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
       understood: opts.understood || null, // (CC24 C13)
       whole: opts.whole || null, // (CC24 C6)
+      own: opts.own || null, // (CC25 S1)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
       deps,
     });
@@ -3626,6 +3627,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
         && askSrc13.split('partsAsked').length === 3);
       // ---------------------------------------------------------------- CC24 C6 (2026-12-18): THE RELIGIOUS PART OF A MESSAGE OF TWO HALVES IS JUDGED AND WRITTEN WITH THE WHOLE MESSAGE IN VIEW
+      // (CC25 S1, 2026-12-19: a message of two halves no longer hands the whole message to this path -- rows CC25-S1a..d below. The whole-message
+      // mechanism of these three rows now serves a question that stands beside a reader's own text alone: CC24 C9.)
       const WHOLE6 = 'كم تاخذ الطريق بالسيارة من الكويت إلى مكة تقريبًا؟ وهل يجوز أجمع الظهر والعصر بالطريق؟';
       const RULE6 = 'RULE-OF-THE-PART «هل يجوز أجمع الظهر والعصر بالطريق؟»';
       const part6 = await run({ whole: { message: WHOLE6, rule: RULE6 }, understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
@@ -3641,6 +3644,30 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const empty6 = await run({ whole: { message: '   ', rule: RULE6 }, writerText: MASAH_RULING + ' [[1]].' });
       ok('CC24-C6o an empty message is no message: nothing is shown to the judge and nothing is told to the writer',
         !empty6.calls.askUser.includes('whole message') && !last6(empty6).includes('RULE-OF-THE-PART'));
+      // ---------------------------------------------------------------- CC25 S1 (2026-12-19): A HALF IS JUDGED AND WRITTEN OVER ITS OWN QUESTION
+      // MEASURED (LIVE10 A1): shown the reader's whole message and a note that named the other request, the religious writer spoke of the other
+      // request. Now the judge's reader question is the half's own question (the reading's completed question, which carries the asker's
+      // situation), one line has it compare each candidate's case with that situation, and nothing of the other request is in either request.
+      const OWN25 = 'هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟';
+      const NOTE25 = 'NOTE-OF-THE-HALF';
+      const own25 = await run({ own: { message: OWN25, rule: NOTE25 }, understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const plain25 = await run({ understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const line25 = "The question above states the asker's own situation wherever the reader gave one -- who is asking, where, doing what, under what condition. Compare the case each candidate rules on with that situation.";
+      const last25 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      ok('CC25-S1a the judge of a half is shown the half\'s own question as the reader\'s question, and one line -- after what was understood, before the candidates -- that has it compare the case each candidate rules on with the asker\'s situation as that question states it; no whole message is shown, and the line names no other request',
+        own25.calls.askUser.startsWith('Reader question:\n' + OWN25 + '\n') && own25.calls.askUser.split('\n\n' + line25 + '\n\nCandidates (').length === 2 && !own25.calls.askUser.includes('whole message')
+        && own25.calls.askUser.indexOf('The question as it was understood') < own25.calls.askUser.indexOf(line25) && !/other|elsewhere|part of/iu.test(line25), ascii(own25.calls.askUser.slice(0, 160)));
+      ok('CC25-S1b ...and nothing else of the judge\'s request moves: with the line taken out and the reader question put back, it is the request of a turn that is no half; the search asks what it asked',
+        own25.calls.askUser.split('\n\n' + line25).join('').replace('Reader question:\n' + OWN25, 'Reader question:\n' + Q_MASAH) === plain25.calls.askUser && JSON.stringify(own25.calls.queries) === JSON.stringify(plain25.calls.queries));
+      ok('CC25-S1c the writer of a half is given the note the handler built: it stands once, after the writing rules, and without it the request is the request of before',
+        last25(own25).split(NOTE25).length === 2 && !last25(plain25).includes(NOTE25) && last25(own25).split('\n' + NOTE25).join('') === last25(plain25) && last25(own25).indexOf(NOTE25) > last25(own25).indexOf(BW2.BW2_WRITE_RULES.slice(0, 40)),
+        ascii(last25(own25).slice(-120)));
+      const empty25 = await run({ own: { message: '   ', rule: NOTE25 }, understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const askSrc25 = read('api/ask.js');
+      ok('CC25-S1d an empty question is no question -- the judge\'s request and the writer\'s are those of before -- and the handler hands a half\'s own question to this path, never the whole message: the whole message is handed for a question beside a reader\'s text alone',
+        empty25.calls.askUser === plain25.calls.askUser && !last25(empty25).includes(NOTE25)
+        && askSrc25.includes("own: halves ? { message: religiousAsked.text, rule: HALF_RELIGIOUS_NOTE } : null,") && askSrc25.includes("          whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,")
+        && !askSrc25.includes('halves.whole') && askSrc25.split('messagesWithLatest(body.messages, religiousAsked.text)').length === 3 && askSrc25.split('messagesWithLatest(body.messages, worldlyAsked.text)').length === 2);
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
