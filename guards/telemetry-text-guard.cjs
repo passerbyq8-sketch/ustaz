@@ -610,18 +610,18 @@ const sweep = (source, file) => {
         && PROVIDER_FILES.every((file) => DELIVERY_FILES.includes(file))
         && !DELIVERY_FILES.some((file) => handsText(fs.readFileSync(path.join(API_DIR, file), 'utf8')).length > 0),
         JSON.stringify([lines.length, withWords.length, lines.filter((line) => !closedLine(line)).map((line) => line.trim().slice(0, 90))]));
-      const SECRET = 'MESSAGE-TEXT-OF-THE-PROVIDER req_011CXYZ org-4411';
+      const REFUSED_TEXT = 'MESSAGE-TEXT-OF-THE-PROVIDER req_011CXYZ org-4411';
       const body = (type, message) => JSON.stringify({ type: 'error', error: { type, message }, request_id: 'req_011CXYZ' });
       const CLOSED = /^status=\d{1,3} type=(?:invalid_request_error|authentication_error|billing_error|permission_error|not_found_error|request_too_large|rate_limit_error|api_error|timeout_error|overloaded_error|other|none) credit=(?:spent|not_spent)$/;
       const samples = [
-        [400, body('invalid_request_error', SECRET), 'status=400 type=invalid_request_error credit=not_spent'],
-        [400, body('invalid_request_error', 'Your credit balance is too low to access the Anthropic API. ' + SECRET), 'status=400 type=invalid_request_error credit=spent'],
-        [400, body('invalid_request_error', 'You have reached your specified workspace API usage limits. ' + SECRET), 'status=400 type=invalid_request_error credit=spent'],
-        [402, body('billing_error', SECRET), 'status=402 type=billing_error credit=spent'],
-        [429, body('rate_limit_error', SECRET), 'status=429 type=rate_limit_error credit=not_spent'],
-        [529, body('overloaded_error', SECRET), 'status=529 type=overloaded_error credit=not_spent'],
-        [401, body(SECRET, SECRET), 'status=401 type=other credit=not_spent'],
-        [500, '<html>' + SECRET + '</html>', 'status=500 type=none credit=not_spent'],
+        [400, body('invalid_request_error', REFUSED_TEXT), 'status=400 type=invalid_request_error credit=not_spent'],
+        [400, body('invalid_request_error', 'Your credit balance is too low to access the Anthropic API. ' + REFUSED_TEXT), 'status=400 type=invalid_request_error credit=spent'],
+        [400, body('invalid_request_error', 'You have reached your specified workspace API usage limits. ' + REFUSED_TEXT), 'status=400 type=invalid_request_error credit=spent'],
+        [402, body('billing_error', REFUSED_TEXT), 'status=402 type=billing_error credit=spent'],
+        [429, body('rate_limit_error', REFUSED_TEXT), 'status=429 type=rate_limit_error credit=not_spent'],
+        [529, body('overloaded_error', REFUSED_TEXT), 'status=529 type=overloaded_error credit=not_spent'],
+        [401, body(REFUSED_TEXT, REFUSED_TEXT), 'status=401 type=other credit=not_spent'],
+        [500, '<html>' + REFUSED_TEXT + '</html>', 'status=500 type=none credit=not_spent'],
         [403, '', 'status=403 type=none credit=not_spent'],
         ['x', null, 'status=0 type=none credit=not_spent'],
       ];
