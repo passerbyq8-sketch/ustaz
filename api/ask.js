@@ -3135,6 +3135,11 @@ export default async function handler(req, res) {
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
           formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
+          // CC28 P: the phrases the reading filed each religious part under, each set beside its part's checked question (an adult's turn, a
+          // plan applied or not): they ask the fatwa store beside today's queries and are used for nothing else. On a turn of two halves:
+          // the sets of the religious half's own questions. Never printed: the [bw2] line carries four counts.
+          phrases: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.phrasesAsked)
+            ? (halves ? readingOutcome.phrasesAsked.filter((set) => halves.asked.religious.includes(set.q)) : readingOutcome.phrasesAsked) : null,
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
           whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
           // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
@@ -3199,6 +3204,8 @@ export default async function handler(req, res) {
           // the asked hadith was read: none | question | completed | given_text (never the hadith)
           heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,
           partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2
+          // CC28 P5: the phrases the reading gave, those the custody check dropped, those asked of the fatwa store, those still out at the budget
+          phrasesGiven: t.phrasesGiven, phrasesDropped: t.phrasesDropped, phrasesAsked: t.phrasesAsked, phrasesLate: t.phrasesLate,
           blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
           tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,

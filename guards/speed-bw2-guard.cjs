@@ -189,6 +189,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           : name === 'search_lessons' ? 'lessons' : name;
         if (hang[source]) return new Promise(() => {});
         const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input) : fatwa) : source === 'library' ? library : source === 'lessons' ? lessons : []; // (CC26: a store that answers by what it was asked)
+        if (rows === null) return new Promise(() => {}); // (CC28 P4: ...or does not answer it at all)
         const added = rows.map((row) => ctx.table.add({ ...row }));
         return Promise.resolve({ text: '', added, calls: 1 });
       },
@@ -256,6 +257,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // reason it handed over has to ask for that.
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
       understood: opts.understood || null, // (CC24 C13)
+      phrases: opts.phrases === undefined ? null : opts.phrases, ...(opts.band ? { band: opts.band } : {}), // (CC28 P)
       formAsked: opts.formAsked || null, ...(opts.pregatherOf ? { pregather: opts.pregatherOf(deps) } : {}), // (CC27 B2)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
@@ -3440,7 +3442,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const three25 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
       const CAND25 = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=(\d+) given=(\d+) d=(0|1|2|none) o=(\d+|none)$/;
-      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|pointed|other) words=(\d+) hits=(\d+|late)$/;
+      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|pointed|phrase|other) words=(\d+) hits=(\d+|late)$/;
       const withWhy = async (opts) => { const said = []; const seen = { deps: null }; const r = await run({ ...opts, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))) }); return { r, said, seen }; };
       const fields = (line) => { const m = CAND25.exec(line); return m ? { seen: Number(m[1]), given: Number(m[2]), d: m[3], o: m[4] } : null; };
 
@@ -3637,6 +3639,111 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('CC24-C13i the handler hands them to the turn for an adult only and never beside a reading that is applied (CC24 C6: a turn of two halves hands the completed questions of its religious part the same way), and prints their count alone',
         askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
         && askSrc13.split('partsAsked').length === 3);
+      // ---------------------------------------------------------------- CC28 P (2026-12-20): THE FATWA STORE IS ASKED IN THE JURIST'S PHRASE THE READING GIVES
+      // MEASURED (CC27 E, 26 real questions on the real store): the store matches every word asked, letter for letter; the reader's own words brought a
+      // fatwa on the asker's very case for 4 of 26, a jurist's bare phrase for 16. The message and the phrases of these rows are the example of the
+      // reading's note (invented: none of the 26, no witness's words). The rows the store holds under a phrase are copies of a stand-in row.
+      {
+        const P_Q = '\u0630\u0628\u062d\u062a \u0623\u0636\u062d\u064a\u062a\u064a \u0642\u0628\u0644 \u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u064a\u062f\u060c \u062a\u062c\u0632\u064a \u0648\u0644\u0627 \u0644\u0627\u061f'; const P_Q2 = '\u0648\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u0623\u0643\u0644 \u0645\u0646 \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629\u061f';
+        const P_FILED = ['\u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629', '\u0648\u0642\u062a \u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629', '\u0627\u0644\u0630\u0628\u062d \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629'];
+        const P_OTHER = '\u0632\u0643\u0627\u0629 \u0627\u0644\u0641\u0637\u0631'; const P_ONE = '\u0627\u0644\u0623\u0636\u062d\u064a\u0629'; const P_LONG = '\u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u064a\u062f';
+        const [P_VERB, P_NOUN, P_PRAYV, P_PRAYN, P_ARMQ, P_ARMP] = ['\u0623\u0635\u0648\u0645 \u0643\u0644 \u0627\u062b\u0646\u064a\u0646 \u0648\u062e\u0645\u064a\u0633', '\u0635\u064a\u0627\u0645 \u0627\u0644\u062a\u0637\u0648\u0639', '\u0623\u0635\u0644\u064a \u0648\u0623\u0646\u0627 \u062a\u0639\u0628\u0627\u0646', '\u0635\u0644\u0627\u0629 \u0627\u0644\u0645\u0631\u064a\u0636', '\u0648\u0635\u0644 \u0627\u0644\u0634\u0639\u0631 \u0628\u0634\u0639\u0631 \u0645\u0633\u062a\u0639\u0627\u0631', '\u0635\u0644\u0627\u0629 \u0627\u0644\u062c\u0645\u0627\u0639\u0629'];
+        const PR = (n) => ({ ...ROW_F2, url: 'https://binbaz.org.sa/fatwas/9' + n, recordId: '9' + n, title: ROW_F2.title + ' ' + n });
+        // a store that answers today's words with its two rows and each phrase with three of its own: the first phrase's first row is a row today's
+        // words bring too, and the second phrase's second row is the first phrase's second
+        const byPhrase = { [P_FILED[0]]: [ROW_F1, PR(11), PR(12)], [P_FILED[1]]: [PR(21), PR(11), PR(23)], [P_FILED[2]]: [PR(31), PR(32), PR(33)] };
+        const storeP = (input) => byPhrase[String((input && input.query) || '')] || [ROW_F1, ROW_F2];
+        const WRP = MASAH_RULING + ' [[1]].';
+        const whyP = () => { const said = []; return { said, onWhy: (w) => said.push(w) }; };
+        const askedP = (r, tool) => (r.calls.queries || []).filter((q) => q.startsWith(tool + ':')).map((q) => q.slice(tool.length + 1));
+        const sortedP = (list) => JSON.stringify(list.slice().sort());
+        const idsP = (w) => (w.said[0] ? w.said[0].rows.map((line) => line.split(' ').slice(0, 2).join(' ')) : []);
+        const linesP = (w) => (w.said[0] ? w.said[0].searches.filter((line) => / form=phrase /u.test(line)) : []);
+        const countsP = (r) => [r.out.telemetry.phrasesGiven, r.out.telemetry.phrasesDropped, r.out.telemetry.phrasesAsked, r.out.telemetry.phrasesLate];
+        const SETS = [{ q: P_Q, filed: P_FILED }];
+        const BROUGHT = ['fatwa 921', 'fatwa 931', 'fatwa 911', 'fatwa 932']; // the first row of each phrase, then the second of each, a record once
+        const [w0, w1] = [whyP(), whyP()];
+        const plainP = await run({ question: P_Q, fatwa: storeP, library: [ROW_L1], libOn: true, writerText: WRP, onWhy: w0.onWhy });
+        const withP = await run({ question: P_Q, fatwa: storeP, library: [ROW_L1], libOn: true, writerText: WRP, onWhy: w1.onWhy, phrases: SETS });
+        ok('CC28-P3a THE GATHER ASKS THE PHRASES, a turn of one question: each phrase is asked once, of the fatwa store and of no other source, beside the queries of the same turn without phrases, which are all still asked; each phrase search gives its first two rows, the phrases in turns, A ROW TAKEN ONCE BY ITS RECORD (the row today\'s words brought stays where it stood, the row two phrases share is one candidate); they stand after today\'s fatwa rows and before the other sources; a phrase\'s third row is no candidate; the line that says why holds one search a phrase under the closed word phrase, with its count of words and hits; the turn counts three given, none dropped, three asked, none late -- and the turn without phrases counts none',
+          P_FILED.every((p) => askedP(withP, 'search_fatawa').filter((q) => q === p).length === 1) && (withP.calls.queries || []).filter((q) => P_FILED.some((p) => q.endsWith(':' + p))).every((q) => q.startsWith('search_fatawa:'))
+          && sortedP(askedP(withP, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plainP, 'search_fatawa')) && sortedP(askedP(withP, 'search_library')) === sortedP(askedP(plainP, 'search_library')) && askedP(plainP, 'search_library').length > 0
+          && JSON.stringify(idsP(w1)) === JSON.stringify([...idsP(w0).filter((id) => id.startsWith('fatwa ')), ...BROUGHT, ...idsP(w0).filter((id) => !id.startsWith('fatwa '))]) && idsP(w0).some((id) => !id.startsWith('fatwa ')) && ['fatwa 912', 'fatwa 923', 'fatwa 933'].every((id) => !idsP(w1).includes(id))
+          && JSON.stringify(linesP(w1)) === JSON.stringify(P_FILED.map((p) => 'fatwa part=1 form=phrase words=' + p.split(' ').length + ' hits=3')) && linesP(w0).length === 0
+          && JSON.stringify(countsP(withP)) === '[3,0,3,0]' && JSON.stringify(countsP(plainP)) === '[0,0,0,0]' && BW2.BW2_PHRASE_ROWS === 2,
+          ascii(JSON.stringify([idsP(w1), linesP(w1), countsP(withP), askedP(withP, 'search_fatawa').length, askedP(plainP, 'search_fatawa').length])));
+        const everywhereP = (r, w) => [String(r.calls.askUser || ''), JSON.stringify(r.calls.writerBody || {}), r.target.writes.join(''), JSON.stringify(w.said), JSON.stringify(r.out.telemetry)];
+        ok('CC28-P2b A PHRASE IS USED ONLY TO ASK THE FATWA STORE: not one of the three is in what the judge is shown, in the writer\'s request, in a frame sent to the reader, in the line that says why or in the turn\'s telemetry; what a phrase brought is a candidate like any other -- the judge is shown four candidates more, under the reader\'s own question -- and the reply the reader is sent is the reply of the turn without phrases',
+          P_FILED.every((p) => everywhereP(withP, w1).every((text) => !text.includes(p))) && String(withP.calls.askUser).includes('Candidates (' + idsP(w1).length + ')') && idsP(w1).length === idsP(w0).length + 4
+          && String(withP.calls.askUser).split('\n\nCandidates (')[0] === String(plainP.calls.askUser).split('\n\nCandidates (')[0] && withP.deltas.join('') === plainP.deltas.join('') && withP.deltas.join('').length > 0,
+          ascii(JSON.stringify([idsP(w1).length, idsP(w0).length, withP.deltas.join('').length])));
+        // today's words fill the turn's cap of fatwa rows
+        const SIX = [ROW_F1, ROW_F2, PR(41), PR(42), PR(43), PR(44), PR(45)];
+        const storeFull = (input) => byPhrase[String((input && input.query) || '')] || SIX;
+        const [w2, w3] = [whyP(), whyP()];
+        await run({ question: P_Q, fatwa: storeFull, writerText: WRP, onWhy: w2.onWhy });
+        await run({ question: P_Q, fatwa: storeFull, writerText: WRP, onWhy: w3.onWhy, phrases: SETS });
+        const fatwasP = (w) => idsP(w).filter((id) => id.startsWith('fatwa '));
+        ok('CC28-P3b THE CAPS DO NOT THROW THE GAIN AWAY: where today\'s words fill the turn\'s cap of fatwa rows, the rows of the phrases are candidates all the same -- the first two rows of each phrase, beside the capped rows and not in their place -- and today\'s rows are the rows they were',
+          fatwasP(w2).length === BW2.BW2_CAPS.fatwa && JSON.stringify(fatwasP(w3)) === JSON.stringify([...fatwasP(w2), ...BROUGHT]) && BW2.BW2_CAPS.fatwa === 6,
+          ascii(JSON.stringify([fatwasP(w2), fatwasP(w3)])));
+        // two questions, a plan the server did not apply: the phrases of one part, none for the other
+        const P_MSG = P_Q + ' ' + P_Q2; const [w4, w5, w6] = [whyP(), whyP(), whyP()];
+        const twoPlain = await run({ question: P_MSG, understood: [P_Q, P_Q2], fatwa: storeP, writerText: WRP, onWhy: w4.onWhy });
+        const twoWith = await run({ question: P_MSG, understood: [P_Q, P_Q2], fatwa: storeP, writerText: WRP, onWhy: w5.onWhy, phrases: SETS });
+        const twoSecond = await run({ question: P_MSG, understood: [P_Q, P_Q2], fatwa: storeP, writerText: WRP, onWhy: w6.onWhy, phrases: [{ q: P_Q2, filed: P_FILED }] });
+        ok('CC28-P3c A PART WITH PHRASES AND ONE WITHOUT, a message of two questions whose plan the server did not apply: the phrases filed under the first question are asked as searches of part 1 and no phrase search is made for the second; filed under the second, they are searches of part 2; the other queries of the turn are the queries of the same turn without phrases; the rows the phrases brought are candidates, a record once',
+          twoWith.out.telemetry.understoodParts === 2 && linesP(w5).length === 3 && linesP(w5).every((line) => line.startsWith('fatwa part=1 form=phrase ')) && linesP(w6).length === 3 && linesP(w6).every((line) => line.startsWith('fatwa part=2 form=phrase ')) && linesP(w4).length === 0
+          && sortedP(askedP(twoWith, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(twoPlain, 'search_fatawa')) && BROUGHT.every((id) => idsP(w5).includes(id) && idsP(w6).includes(id)) && idsP(w5).length === idsP(w4).length + 4
+          && new Set(idsP(w5)).size === idsP(w5).length && JSON.stringify(countsP(twoWith)) === '[3,0,3,0]' && JSON.stringify(countsP(twoSecond)) === '[3,0,3,0]' && JSON.stringify(countsP(twoPlain)) === '[0,0,0,0]',
+          ascii(JSON.stringify([linesP(w5), linesP(w6), idsP(w5).length, idsP(w4).length, twoWith.out.telemetry.understoodParts])));
+        // the custody
+        const w7 = whyP();
+        const custP = await run({ question: P_Q, fatwa: storeP, writerText: WRP, onWhy: w7.onWhy, phrases: [{ q: P_Q, filed: [P_OTHER, P_ONE, P_LONG, P_FILED[0]] }] });
+        const noneP = await run({ question: P_Q, fatwa: storeP, writerText: WRP, phrases: [{ q: P_Q, filed: [P_OTHER, P_ONE, P_LONG] }] });
+        const baseP = await run({ question: P_Q, fatwa: storeP, writerText: WRP });
+        const keptP = BW2.bw2PhrasesKept([{ q: P_Q, filed: [P_OTHER, P_ONE, P_LONG, ...P_FILED, P_FILED[0]] }]);
+        ok('CC28-P2a THE CUSTODY: a phrase is asked only when it is two or three words and shares a content word, by stem, with its part\'s checked question. A PHRASE ON ANOTHER SUBJECT IS DROPPED, COUNTED AND NOT ASKED -- no source is asked it -- and so is a phrase of one word, of more than three, and one given twice; a set with no question, a field that is no list and no sets at all give nothing; where every phrase is dropped no search is made and the turn is the turn without phrases: the same queries, the same request to the judge, the same reply',
+          BW2.bw2PhraseStands(P_OTHER, P_Q) === false && P_FILED.every((p) => BW2.bw2PhraseStands(p, P_Q)) && keptP.given === 7 && keptP.dropped === 4 && keptP.sets.length === 1 && JSON.stringify(keptP.sets[0].phrases) === JSON.stringify(P_FILED) && keptP.sets[0].q === P_Q
+          && BW2.bw2PhrasesKept([{ q: '', filed: P_FILED }]).sets.length === 0 && BW2.bw2PhrasesKept([{ q: '', filed: P_FILED }]).dropped === 3 && BW2.bw2PhrasesKept(null).given === 0 && BW2.bw2PhrasesKept([{ q: P_Q, filed: 'x' }]).given === 0 && BW2.bw2PhrasesKept([{ q: P_Q, filed: [7, null, ''] }]).given === 0
+          && JSON.stringify(countsP(custP)) === '[4,3,1,0]' && linesP(w7).length === 1 && [P_OTHER, P_ONE, P_LONG].every((p) => !(custP.calls.queries || []).some((q) => q.endsWith(':' + p))) && askedP(custP, 'search_fatawa').filter((q) => q === P_FILED[0]).length === 1
+          && JSON.stringify(countsP(noneP)) === '[3,3,0,0]' && sortedP(noneP.calls.queries || []) === sortedP(baseP.calls.queries || []) && String(noneP.calls.askUser) === String(baseP.calls.askUser) && noneP.deltas.join('') === baseP.deltas.join('')
+          && JSON.stringify(BW2.BW2_PHRASE_WORDS) === '{"min":2,"max":3}',
+          ascii(JSON.stringify([keptP.given, keptP.dropped, countsP(custP), countsP(noneP), linesP(w7)])));
+        ok('CC28-P2c the stem of the custody joins a reader\'s verb to the jurist\'s noun of the same root (the letter of person off the verb, the weak letters out: I fast / the fast, I pray / the prayer) where no other word of the two is shared; and two words of the same letters whose first letter differs are not one stem (to join hair / the prayer)',
+          BW2.bw2PhraseStands(P_NOUN, P_VERB) === true && BW2.bw2PhraseStands(P_PRAYN, P_PRAYV) === true && BW2.bw2PhraseStands(P_ARMP, P_ARMQ) === false && BW2.bw2PhraseStands(P_NOUN, P_PRAYV) === false && BW2.bw2PhraseStands('', P_Q) === false && BW2.bw2PhraseStands(P_FILED[0], '') === false,
+          JSON.stringify([BW2.bw2PhraseStands(P_NOUN, P_VERB), BW2.bw2PhraseStands(P_PRAYN, P_PRAYV), BW2.bw2PhraseStands(P_ARMP, P_ARMQ)]));
+        // the time: a store that never answers a phrase
+        const lateStore = (input) => (P_FILED.includes(String((input && input.query) || '')) ? null : [ROW_F1, ROW_F2]);
+        const w8 = whyP(); const t8 = Date.now();
+        const lateP = await run({ question: P_Q, fatwa: lateStore, writerText: WRP, onWhy: w8.onWhy, phrases: SETS, budget: 300 });
+        const lateMs = Date.now() - t8; const t9 = Date.now();
+        const onTimeP = await run({ question: P_Q, fatwa: lateStore, writerText: WRP, budget: 300 });
+        const onTimeMs = Date.now() - t9;
+        // the same store, and a gather that began beside the reading 250 ms before the turn did (its start set back by that much: the reading's time)
+        const w9 = whyP(); const t10 = Date.now();
+        const lateBeside = await run({ question: P_Q, fatwa: lateStore, writerText: WRP, onWhy: w9.onWhy, phrases: SETS, budget: 300, pregatherOf: (deps) => { const pre = BW2.startBw2Pregather({ question: P_Q, band: 'adult', env: { BW2_RETRIEVAL_MS: '300', BW2_JUDGE_MS: '400' }, deps }); return { ...pre, startedAt: pre.startedAt - 250 }; } });
+        const besideMs = Date.now() - t10;
+        // ...and a store that answers the first phrase and never the other two: what answered is kept
+        const partStore = (input) => { const q = String((input && input.query) || ''); return q === P_FILED[0] ? [PR(51), PR(52)] : (P_FILED.includes(q) ? null : [ROW_F1, ROW_F2]); };
+        const w10 = whyP(); const partLate = await run({ question: P_Q, fatwa: partStore, writerText: WRP, onWhy: w10.onWhy, phrases: SETS, budget: 300 });
+        ok('CC28-P4b ...THE BUDGET IS THE GATHER\'S OWN, COUNTED FROM WHERE THE TURN\'S GATHER BEGAN: where the gather began beside the reading 250 ms before the turn, the turn waits for the phrases only what is left of the 300 -- it ends sooner than the turn whose gather began with it, three asked and three late all the same, the same request to the judge; AND WHAT ANSWERED IN TIME IS KEPT: of three phrases one answered -- its two rows are candidates, two searches are late',
+          JSON.stringify(countsP(lateBeside)) === '[3,0,3,3]' && lateBeside.out.telemetry.pregather === BW2.BW2_PREGATHER.reused && String(lateBeside.calls.askUser) === String(onTimeP.calls.askUser) && besideMs < lateMs - 100 && besideMs < 250
+          && JSON.stringify(countsP(partLate)) === '[3,0,3,2]' && idsP(w10).includes('fatwa 951') && idsP(w10).includes('fatwa 952') && linesP(w10).filter((line) => / hits=late$/u.test(line)).length === 2 && linesP(w10).filter((line) => / hits=2$/u.test(line)).length === 1,
+          ascii(JSON.stringify([countsP(lateBeside), lateBeside.out.telemetry.pregather, besideMs, lateMs, countsP(partLate), linesP(w10)])));
+        ok('CC28-P4 A PHRASE SEARCH THAT IS LATE IS LEFT, AND THE TURN IS THE TURN OF TODAY: with a store that never answers a phrase, the turn waits for the phrases no longer than the gather\'s own budget and goes on -- three asked, three late, each search written with the word late; the judge is shown what it is shown on the turn without phrases and the reader is sent the same reply',
+          JSON.stringify(countsP(lateP)) === '[3,0,3,3]' && linesP(w8).length === 3 && linesP(w8).every((line) => / form=phrase words=\d+ hits=late$/u.test(line)) && String(lateP.calls.askUser) === String(onTimeP.calls.askUser) && lateP.deltas.join('') === onTimeP.deltas.join('') && lateP.deltas.join('').length > 0
+          && lateMs >= 280 && lateMs < onTimeMs + 300 + 400,
+          ascii(JSON.stringify([countsP(lateP), linesP(w8), lateMs, onTimeMs])));
+        // no phrase, and a reader who is not an adult
+        const sameTurn = (a, b) => sortedP(a.calls.queries || []) === sortedP(b.calls.queries || []) && String(a.calls.askUser) === String(b.calls.askUser) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.deltas.join('') === b.deltas.join('') && JSON.stringify(countsP(a)) === '[0,0,0,0]';
+        const emptiesP = [];
+        for (const phrases of [null, [], [{ q: P_Q, filed: [] }], 'x', [null, 7]]) emptiesP.push(sameTurn(await run({ question: P_Q, fatwa: storeP, library: [ROW_L1], libOn: true, writerText: WRP, phrases }), plainP));
+        const minorsP = [];
+        for (const band of ['young', 'teen']) { const off = await run({ question: P_Q, fatwa: storeP, writerText: WRP, band }); const on = await run({ question: P_Q, fatwa: storeP, writerText: WRP, band, phrases: SETS }); minorsP.push(sameTurn(on, off) && !P_FILED.some((p) => (on.calls.queries || []).some((q) => q.endsWith(':' + p)))); }
+        ok('CC28-P0 WITH NO PHRASE THE TURN IS THE TURN OF BEFORE: handed nothing, an empty list, a set with no phrase or a value that is no list of sets, the turn asks the same queries, shows the judge and sends the writer the same request and the reader the same reply, and counts none; AND A READER WHO IS NOT AN ADULT IS NOT MOVED: handed the same phrases under the young band and the teen band, the turn asks none of them and is the turn without them',
+          emptiesP.length === 5 && emptiesP.every(Boolean) && minorsP.length === 2 && minorsP.every(Boolean), JSON.stringify([emptiesP, minorsP]));
+      }
       // ---------------------------------------------------------------- CC27 B2 (2026-12-20): A REQUEST ABOUT THE FORM OF THE ANSWER IS NOT A QUESTION
       // MEASURED (LIVE12 message 1): two questions and a request to set the two answers in a table; the reading listed two questions, its plan was
       // not applied, and the cut made the request a third part -- searched, shown to the judge, and closed with the line that no text was found on it.
@@ -4038,9 +4145,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           sourcesOf(pointedOf(beside)) === 'encyclopedia,fatwa,lessons,library' && sourcesOf(pointedOf(none)) === 'encyclopedia,fatwa,lessons,library' && pointedOf(beside).every((line) => SEARCH_H.test(line) && line.includes(' part=1 ') && line.includes(' words=' + OWN_H.split(' ').length + ' '))
           && askedOwn(beside) === 'search_fatawa,search_lessons,search_library' && OWN_H.split(' ').length === 8 && !JSON.stringify(beside.said).includes(MATN_H.split(' ')[2]),
           ascii(JSON.stringify([sourcesOf(pointedOf(beside)), sourcesOf(pointedOf(none)), askedOwn(beside), pointedOf(beside)])));
-        ok('CC26-H4b ...and nowhere else: with no text beside the question, and where the question names its own hadith, no search of that form is asked',
+        // (CC28 P5: this row held the closed words of a search's form as three; `phrase` is the fourth -- a phrase the reading filed the part under)
+        ok('CC26-H4b [moved by CC28 P5] ...and nowhere else: with no text beside the question, and where the question names its own hadith, no search of that form is asked',
           pointedOf(alone).length === 0 && askedOwn(alone) === '' && pointedOf(named).length === 0 && named.t.askedHadith === 'question'
-          && Object.isFrozen(BW2.BW2_SEARCH_FORMS) && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed', ascii(JSON.stringify([pointedOf(alone).length, pointedOf(named).length, named.t.askedHadith])));
+          && Object.isFrozen(BW2.BW2_SEARCH_FORMS) && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase', ascii(JSON.stringify([pointedOf(alone).length, pointedOf(named).length, named.t.askedHadith])));
         // the closed words of the opening
         const RH1 = { ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
           fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم. وأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه.' };

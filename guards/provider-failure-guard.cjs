@@ -361,7 +361,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed']; // (blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate']; // (blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
@@ -402,7 +402,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       orderFlags.length > 0 && orderFlags.every((v) => v === false), JSON.stringify(orderFlags));
     {
       const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
-      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`)
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`)
       ok('T4 [CC25 L1, L4] what these turns add and nothing else: one [bw2/why] line on every turn that wrote a [bw2] line and none elsewhere, its four fields in the closed shape (a candidate: kind, record id, two counts, decision, place; a search: source, part, form, words, hits); `endSeat` on every [bw2] and [free-brain/turn] line, null or a closed word; and one [free-brain/end] line on each of the two turns the tool loop wrote with no source, which ended on the not-found line',
         whySaid.length === HEALTHY.length && whySaid.some(([, bw2]) => bw2 === 1) && whySaid.every(([, bw2, line, more]) => more === undefined && (bw2 === 1 ? !!line : line === undefined)
           && (!line || (same(Object.keys(line), ['shown', 'rows', 'searched', 'searches']) && line.shown === line.rows.length && line.searched === line.searches.length && line.rows.every((row) => CAND.test(row)) && line.searches.length > 0 && line.searches.every((row) => SEARCH.test(row)))))
