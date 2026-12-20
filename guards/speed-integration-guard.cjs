@@ -104,6 +104,7 @@ async function makeServer(root) {
   const ASK = await esm('api/ask.js');
   const FC = await esm('lib/fatwa-contract.js');
   const FSORT = await esm('lib/front-sorter.js');
+  const RP26 = await esm('lib/request-plan.js'); // (CC26 T: the stand-in's reading, below)
   const LEDGER_REDIS = await esm('lib/ledger/redis.js');
   const DAYCAP = await esm('lib/daycap.js');
   const FLAG = await esm('lib/ledger/flag.js');
@@ -167,6 +168,13 @@ async function makeServer(root) {
         // ITEM C1 -- 2026-10-15 brain-line (the owner's word in the session: fix the fake sorter, keep every
         // assertion): a scenario may state the front sorter's verdict; unstated, the call reads as before (the
         // judge's JSON, which the sorter reads as an error).
+        // CC26 T (2026-12-20): THE STAND-IN'S READING SAYS WORLDLY WHERE THE ROW SCRIPTS A WORLDLY TURN. This stand-in gave the reading a reply that is no
+        // plan, so every reading was lost, and lost again when asked again; until CC26 T such a turn left the sources on the witness's ONE worldly word.
+        // Two words leave them now, so where the witness is scripted WORLDLY the reading says its own: worldly of the turn, in a wording that does not
+        // stand on the reader's words (no plan is applied; the turn is the general turn this row has always read). Every other call is answered as before.
+        if (scenario.sorter === 'WORLDLY' && typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
+          return json(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: 'مسألة من أمور الدنيا بصياغة ليست من كلام السائل', kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+        }
         if (b.system === FSORT.FRONT_SORTER_SYSTEM && scenario.sorter) {
           return json(u, { content: [{ type: 'text', text: scenario.sorter }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }

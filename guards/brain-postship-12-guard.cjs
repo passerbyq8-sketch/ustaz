@@ -27,6 +27,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
 
 (async () => {
   const BW = await esm('lib/before-writing-v2.js');
+  const RP26 = await esm('lib/request-plan.js'); const READING_OTHER_WORDS = 'مسألة من أمور الدنيا بصياغة ليست من كلام السائل'; // (CC26 T: the stand-in's reading, below)
   const NOT_FOUND = BW.BW2_NOT_COVERED;
   // The harness of guards/impermissible-early-guard.cjs section E (drive(), the day-cap store, the fake model), copied.
   const ASKMOD = await esm('api/ask.js');
@@ -143,6 +144,11 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
             } }), cancel: async () => {} } };
         }
         const system = typeof b.system === 'string' ? b.system : '';
+        // CC26 T (2026-12-20): THE STAND-IN'S READING SAYS WORLDLY WHERE THE ROW SCRIPTS A WORLDLY TURN. This stand-in gave the reading a reply that is no
+        // plan, so every reading was lost, and lost again when asked again; until CC26 T such a turn left the sources on the witness's ONE worldly word.
+        // Two words leave them now, so where the witness is scripted WORLDLY the reading says its own: worldly of the turn, in a wording that does not
+        // stand on the reader's words (no plan is applied; the turn is the general turn this row has always read). Every other call is answered as before.
+        if (FAKE.sorter === 'WORLDLY' && system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: READING_OTHER_WORDS, kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         if (system.startsWith('You are the routing step')) return jsonResponse(u, { content: [{ type: 'text', text: FAKE.sorter || 'RELIGIOUS' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         return jsonResponse(u, { content: [{ type: 'text', text: FAKE.text }], stop_reason: FAKE.stop, usage: { input_tokens: 1, output_tokens: 1 } });
       }

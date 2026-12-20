@@ -52,6 +52,7 @@ async function main() {
   const SP = await esm('lib/system-prompt.js');
   const SCOPE = await esm('lib/bw2-scope.js');
   const BW = await esm('lib/before-writing-v2.js');
+  const RP26 = await esm('lib/request-plan.js');
   const FB = await esm('lib/free-brain/instructions.js');
   const ASKMOD = await esm('api/ask.js');
   const askSource = fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
@@ -333,6 +334,8 @@ async function main() {
   // scenario: { sorter: 'WORLDLY'|'RELIGIOUS'|'hang'|'http'|'junk' }, env, band, age, depth, messages
   // (`store`, row E2b alone -- the owner's named decision R16 of 11 November 2026: a function that answers the fatwa store's URLs
   // with recorded replies that hold rows; absent, the store is the empty one every other row has always had)
+  // (CC26 T: what the stand-in's reading asks, in words that are not the reader's)
+  const READING_OTHER_WORDS = 'مسألة من أمور الدنيا بصياغة ليست من كلام السائل';
   async function drive(messages, { sorter = 'RELIGIOUS', sorterDelayMs = 0, env = {}, band = 'adult', age = 35, body = {}, store = null } = {}) {
     for (const k of ENV_KEYS) delete process.env[k];
     process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
@@ -378,6 +381,14 @@ async function main() {
         }
         if (b.system === BW.BW2_JUDGE_SYSTEM) counts.judge += 1; else counts.other += 1;
         model.push(b);
+        // CC26 T (2026-12-20): THE STAND-IN'S READING SAYS WORLDLY WHERE THE ROW SCRIPTS A WORLDLY TURN. This stand-in answered the reading with the
+        // judge's reply, which is no plan: every reading was lost, and lost again when it was asked again. Until CC26 T a turn then left the sources
+        // on the witness's ONE worldly word, and the rows below that script a WORLDLY witness read that turn. Two words leave the sources now, so on
+        // those drives the reading says its own: worldly of the turn, in a wording that does not stand on the reader's words (no plan is applied, the
+        // turn is the general frame the witness's word gives, as these rows have always read it). Every other drive is answered as before.
+        if (sorter === 'WORLDLY' && typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
+          return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: READING_OTHER_WORDS, kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+        }
         if (b.stream) {
           let done = false;
           return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, text: async () => '',

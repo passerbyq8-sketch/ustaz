@@ -398,6 +398,9 @@ const KEEP_FIELDS = [
   'rewrite',
   // [halves] -- the same object of four names, or null: what the worldly part of a turn of two parts kept (that part writes no turn line).
   'worldlyKept',
+  // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
+  // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
+  'secondReading',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
@@ -811,6 +814,11 @@ const sweep = (source, file) => {
       ok('O1b [K] the worldly part of a turn of two parts writes no turn line, so the same four names stand on each of the three [halves] seats under `worldlyKept`, read from that part\'s own record and null where the live-number rule emptied it',
         askNow.split('worldly: halfHead.outcome, worldlyKept: halfHead.kept,').length === 4 && askNow.split('halfHead.kept = keptHalf;').length === 2 && askNow.split('if (printed.emptied) keptHalf = null;').length === 2
         && askNow.split("let keptHalf = text && done.reviewKept ? { actions: done.reviewKept.actions, struck: done.reviewKept.sentences, sound: done.reviewKept.sound, rewrite: (done.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null;").length === 2);
+      const turnLine = callsOf(askNow, '[turn]');
+      ok('O4 [T] the [turn] line says which case decided after a lost reading and a worldly witness: one of four closed words, set in one place from the second reading\'s closed outcome and printed only where it was set',
+        turnLine.length === 1 && askNow.split("...(turnTold.second ? { secondReading: turnTold.second } : {}) });").length === 2 && askNow.split('turnTold.second = ').length === 2
+        && askNow.split("if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));").length === 2
+        && askNow.split("askings: [], second: '' };").length === 2);
       ok('O3 [K] MUTANT KILLED: a `kept` handed the answer\'s text prints an unreviewed name',
         keptText !== askNow && sweep(keptText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
     }

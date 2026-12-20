@@ -2256,7 +2256,7 @@ export default async function handler(req, res) {
     // brings says nothing of the other. A reply that could not be read to the form WITH the note of what the reading understood ends the
     // asking on this turn (`unread`: nothing asks the witness again, not where nothing was found either). One to the form WITHOUT the note
     // leaves the other form to be asked once, as before this order: a request the model has not answered.
-    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [] }; // what the turn's one log line says
+    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [], second: '' }; // what the turn's one log line says
     // CC22 W3: EACH ASKING LEAVES ONE CLOSED WORD IN THAT LINE. LIVE7's line said 'error' for a reply that could not be read, for a refusal and for
     // a lost connection alike. Now it is the shape of the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one:
     // the provider's status and type as the [provider] line writes them, 'timeout', 'failed' (no status and no type), or 'cancelled' (the
@@ -2311,7 +2311,7 @@ export default async function handler(req, res) {
       turnNoted = true;
       // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
       turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs,
-        asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none' });
+        asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none', ...(turnTold.second ? { secondReading: turnTold.second } : {}) });
     };
     const rowOf = (topic) => ({ topicClass: topic, ...access({ topicClass: topic, audienceBand }) });
     // CC21 F6: a lost reading is asked again beside the road, and its worldly word then needs the witness's like any other.
@@ -2389,11 +2389,17 @@ export default async function handler(req, res) {
     if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
     if (mayAskBeside && witnessLost && mayReadAgain(readingOutcome)) openBeside(lostAsked); // (both were lost)
     // (CC21 F6: the reading was lost and the witness said worldly alone. The reading is asked again and HEARD before the sources are left: its religious
-    // word keeps them, its worldly word is the second of two; lost a second time, the turn is the turn one word made it before. It is waited
-    // for, and no road is walked meanwhile: the sources' own search has been running beside the first reading.)
+    // word keeps them, its worldly word is the second of two. It is waited for, and no road is walked meanwhile: the sources' own search has
+    // been running beside the first reading.)
+    // CC26 T (2026-12-20): TWO WORDS TO LEAVE THE SOURCES, HERE TOO. MEASURED (CC25 R5, step 4b): lost a second time, the turn was the turn the
+    // witness's ONE worldly word made it -- the one place where the sources were left on a single word. Now a second reading that is lost too
+    // leaves the turn with the sources, like every word of it that is not worldly. Nothing else of this road moves.
     const readingSaid = readingOutcome && readingOutcome.said ? readingOutcome.said.turn : '';
     const oneWord = mayAskBeside && sorted.sorter === 'worldly' && mayReadAgain(readingOutcome) && readingSaid !== 'worldly';
     const secondRead = oneWord ? await readAgain() : null;
+    // (CC26 T: which case decided, in one closed word for the [turn] line -- the second reading said worldly, the second of two words; it was
+    // lost too; it said anything else; or the reader left before it answered. The word is there only on a turn that asked it at this seat.)
+    if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));
     // (CC21 F3c: and a witness that was waited for and says worldly beside a reading that holds a worldly word of its own: those are the two)
     const heardWord = saysWorldly(secondRead) || (band === 'adult' && !!sorterLate && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'worldly') ? WORLDLY_WORD() : null;
     if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
@@ -2405,7 +2411,7 @@ export default async function handler(req, res) {
       : (sorted ? sortedWord : sorterPlan.sorter);
     // (CC19 U2: the sorter alone does not make a turn worldly against a reading that understood a religious thing in it)
     // (CC21: nor against a reading whose word for the turn is religious, whatever the kind it wrote beside it and whether its plan held)
-    const sorterAgreed = sorterFirst === 'worldly' && (turnKind === 'religious' || turnKind === 'both' || readingSaid === 'religious' || (oneWord && !lostReading(secondRead))) ? 'religious' : sorterFirst;
+    const sorterAgreed = sorterFirst === 'worldly' && (turnKind === 'religious' || turnKind === 'both' || readingSaid === 'religious' || oneWord) ? 'religious' : sorterFirst;
     // ── CC19: ONE PASS OF THE TURN, AND AT MOST ONE MORE ────────────────────────────────────────────────────────────────
     // Everything from here to the handler's end is the road. Without a beside word it is walked once, as before. With one, the road
     // of before starts now, and when the word turns the turn BEFORE ANYTHING OF THE ROAD WAS SHOWN the road is left (its calls
