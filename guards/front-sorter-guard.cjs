@@ -269,7 +269,8 @@ async function main() {
       // POSTSHIP ITEM 8 (a) -- 2026-10-24: the instruction call also carries the schools rule on a fiqh runtime; the general
       // system is still the one handed to the free brain, exactly as this check asks.
       // CC15 P2/P3/P4: the same call, inside one more appendDepthBlock that adds the turn's note (lib/request-plan.js writerTurnNote; '' on every other turn)
-      && /system: appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource)
+      // CC28 T2: the same call, inside one more appendDepthBlock that adds the form the reader asked the answer in (bw2WorldlyFormRule; '' on every other turn)
+      && /system: appendDepthBlock\(appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource) && askSource.includes(' + halfTail), worldlyForm),\n')
       && /\n          system,\n          model,\n          maxTokens,\n          usePremium,\n          effort: round2Effort,\n          providerUrl: ANTHROPIC_URL,/.test(askSource));
     ok('F9 the classifyImpermissibleRequest site is untouched', /const impermissible = effectiveRoute === 'GEN'/.test(askSource));
     ok('F10 the route log keeps base fields and closed tags only in the final answer-log note',

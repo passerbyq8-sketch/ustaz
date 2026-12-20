@@ -3734,8 +3734,83 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('CC27-B2i an adult\'s turn alone: the handler holds the cut and hands the reading\'s form for an adult and for no one else, the turn writes the form\'s line for an adult alone, and the handler prints the count and the closed words alone',
           askSrc27.includes("        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,\n")
           && askSrc27.includes("          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,\n")
-          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 6
+          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 10 // (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b)
           && bwSrc27.includes("  const formRule = band === 'adult' ? bw2FormRule(formAsked) : '';\n") && bwSrc27.includes("partsDropped: ownCut.dropped, formAsked: (band === 'adult' ? bw2FormsOf(formAsked) : []).join(',') || 'none',"));
+        // ---------------------------------------------------------------- CC28 T (2026-12-20): THE WRITER IS TAUGHT THE TABLE
+        // MEASURED (LIVE13 message 1): the form reached the writer by its name alone (formAsked table; tablesSent 0, tablesBoxed 0) and the writer put
+        // "the table" in a steps card; in LIVE12 it put the lines of pipes inside a board box. No line of the writer's request said how a table is
+        // written for this page. T1: the form line says the shape. T2: the same form reaches the worldly writer. T3: a table the writer still puts
+        // inside a board tag goes out as the table itself. The texts of these rows are invented for them: no witness's words.
+        {
+          const sha28 = (t) => require('crypto').createHash('sha256').update(String(t)).digest('hex').slice(0, 16);
+          const SEVEN28 = { evidence: '437451407a9cba86', brief: 'b386014964208bb8', detailed: '589c345d25e1ad10', numbered: 'd1487b41c0a18f1c', list: '3c5e3852dbc2ea50', bare: '4d1c86f8efca54b4', examples: '0ef3317611c2609b' };
+          const SHAPE = BW2.BW2_TABLE_SHAPE; const MARK = BW2.BW2_TABLE_MARK;
+          const tableLine = BW2.bw2FormRule(['table']);
+          const head28 = tableLine.slice(0, Math.max(0, tableLine.length - (' ' + SHAPE + ' ' + MARK).length));
+          ok('CC28-T1a where the reading names the form table, the line that tells the writer the form also says how a table is written for this page: the line of before (by its hash at the launch head), then the shape, then where a text\'s mark stands -- one line still; the other seven forms keep the line they had, byte for byte (their hashes at the launch head), alone and beside each other',
+            Object.entries(SEVEN28).every(([f, h]) => sha28(BW2.bw2FormRule([f])) === h) && sha28(head28) === '54e795e95c64ee49' && tableLine === head28 + ' ' + SHAPE + ' ' + MARK
+            && BW2.bw2FormRule(['brief', 'table']).endsWith(' ' + SHAPE + ' ' + MARK) && !BW2.bw2FormRule(['brief', 'numbered']).includes(SHAPE) && !BW2.bw2FormRule(['brief', 'numbered']).includes(MARK) && !tableLine.includes('\n'),
+            ascii(JSON.stringify([sha28(head28), tableLine.length])));
+          ok('CC28-T1b the shape is said in the page\'s own terms and no more: the pipe and the three dashes are shown once each, in quotes, and nothing else of a row -- no example row, no subject of a real matter, no digit, no tag; the two sentences are pinned by their hashes (the annex of the order lists them whole)',
+            sha28(SHAPE) === '07be77e1b0df9a6b' && sha28(MARK) === 'bd939ed63ff24020' && SHAPE.split('|').length === 2 && SHAPE.includes('\u00ab|\u00bb') && SHAPE.split('---').length === 2 && SHAPE.includes('\u00ab---\u00bb')
+            && !/[0-9\u0660-\u0669\[\]<>]/u.test(SHAPE + MARK) && !MARK.includes('|') && !MARK.includes('-'),
+            ascii(JSON.stringify([sha28(SHAPE), sha28(MARK)])));
+          const H1 = '\u0627\u0644\u0645\u0633\u0623\u0644\u0629'; const H2 = '\u0627\u0644\u062d\u0643\u0645';
+          const TABLE28 = ['| ' + H1 + ' | ' + H2 + ' |', '|---|---|', '| ' + H1 + ' | ' + MASAH_RULING + ' [[1]] |', '| ' + H2 + ' | ' + MASAH_RULING + ' [[1]] |'];
+          const sentOf = (r) => r.deltas.join('');
+          const pipeLines = (r) => sentOf(r).split('\n').filter((line) => line.startsWith('|'));
+          const shapeIn = (r) => ruleOf(r).includes(JSON.stringify(SHAPE).slice(1, 60));
+          const tableTurn = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['table'], fatwa: rowsOf, writerText: TABLE28.join('\n') });
+          ok('CC28-T1c in a turn: the writer\'s request holds the table line whole, after the rule of the parts; a writer that answers in that shape is sent as ONE TABLE -- the header, the rule row right under it, and both rows, each on its own line -- and the turn counts it (tablesSent 1, tablesBoxed 0); the turn told another form, and the turn told none, hold no word of the shape',
+            ruleOf(tableTurn).includes(JSON.stringify(tableLine).slice(1, -1)) && ruleOf(tableTurn).indexOf('### ') < ruleOf(tableTurn).indexOf(JSON.stringify(SHAPE).slice(1, 60))
+            && tableTurn.out.telemetry.formAsked === 'table' && tableTurn.out.telemetry.tablesSent === 1 && tableTurn.out.telemetry.tablesBoxed === 0
+            && sentOf(tableTurn).includes(TABLE28[0] + '\n' + TABLE28[1] + '\n| ' + H1 + ' | ') && pipeLines(tableTurn).length === 4 && !shapeIn(told27) && !shapeIn(before27) && told27.out.telemetry.tablesSent === 0,
+            ascii(JSON.stringify([tableTurn.out.telemetry.formAsked, tableTurn.out.telemetry.tablesSent, tableTurn.out.telemetry.tablesBoxed, pipeLines(tableTurn).length, shapeIn(told27), shapeIn(before27)])));
+          const wTable = BW2.bw2WorldlyFormRule(['table']); const wNum = BW2.bw2WorldlyFormRule(['numbered']);
+          ok('CC28-T2a the same form reaches the worldly writer as one line built of the same closed words: the form\'s fixed name between the line\'s two fixed halves; for a table the same shape sentence after it and no word of a mark (that writer holds no numbered texts); no form, or a word the vocabulary does not know, gives no line; and the line says what to do -- it holds none of the religious line\'s words about a text that is searched',
+            sha28(wNum) === 'cd9ba52a3bc2bf1e' && sha28(wTable) === '42de2e42d9d90e13' && wNum.includes('(' + BW2.BW2_FORM_NAMES.numbered + ')') && wTable.endsWith(' ' + SHAPE) && !wTable.includes(MARK) && !wNum.includes(SHAPE)
+            && wTable.startsWith(wNum.split('(')[0]) && BW2.bw2WorldlyFormRule([]) === '' && BW2.bw2WorldlyFormRule(null) === '' && BW2.bw2WorldlyFormRule(['zzz']) === '' && !wTable.includes('\n')
+            && BW2.bw2WorldlyFormRule(['table', 'brief']).includes(BW2.BW2_FORM_NAMES.table + '\u060c ' + BW2.BW2_FORM_NAMES.brief) && !wNum.includes(BW2.bw2FormRule(['numbered']).split('): ')[1].slice(0, 20)),
+            ascii(JSON.stringify([sha28(wNum), sha28(wTable)])));
+          ok('CC28-T2b the handler hands it on an adult\'s worldly turn alone: the line is built only where the worldly writer\'s own frame stands, for an adult, from a checked plan\'s closed words, and it is one more block of that writer\'s request and of no other',
+            askSrc27.includes("      const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length\n        ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';\n")
+            && askSrc27.includes(" + halfTail), worldlyForm),\n") && askSrc27.split('worldlyForm').length === 3 && askSrc27.split('bw2WorldlyFormRule').length === 3,
+            JSON.stringify([askSrc27.split('worldlyForm').length, askSrc27.split('bw2WorldlyFormRule').length]));
+          // T3: the board tag that holds a table
+          const T28 = ['| a | b |', '|---|---|', '| 1 | 2 |', '| 3 | 4 |'];
+          const board = (inner) => '<board>\n' + inner + '\n</board>';
+          const ub = BW2.bw2BoardTable;
+          ok('CC28-T3a a board tag that holds ONE TABLE BY THE PAGE\'S OWN TEST AND NOTHING ELSE gives its lines; a board that holds anything else gives nothing -- a sum, a table and one more line, a line and then a table, an empty line between two rows, a rule row of another number of columns, a header the page reads as a heading, a board with text after it on its line, two boards; a table in no board gives nothing; AND A STEPS CARD IS NEVER READ AS A TABLE, whatever it holds',
+            JSON.stringify(ub(board(T28.join('\n')))) === JSON.stringify(T28) && JSON.stringify(ub(board(T28.slice(0, 2).join('\n')))) === JSON.stringify(T28.slice(0, 2))
+            && ub(board('12 + 30 = 42')) === null && ub(board(T28.join('\n') + '\nx = 2')) === null && ub(board('x\n' + T28.join('\n'))) === null
+            && ub(board(T28.slice(0, 3).join('\n') + '\n\n' + T28[3])) === null && ub(board('| a | b |\n|---|\n| 1 |')) === null && ub(board('# a | b\n|---|---|\n| 1 | 2 |')) === null
+            && ub(board(T28.join('\n')) + ' x.') === null && ub(board(T28.join('\n')) + '\n' + board(T28.join('\n'))) === null && ub(T28.join('\n')) === null && ub('') === null && ub(null) === null
+            && ub('<steps>\n' + T28.join('\n') + '\n</steps>') === null && ub('<steps title="t">\n1. a\n2. b\n</steps>') === null && ub('<document title="t">\n' + T28.join('\n') + '\n</document>') === null);
+          ok('CC28-T3b a line of that table which does not open with a pipe is given one (the release knows a row by it; the page reads the same cells either way), and nothing else of a line changes but the space around it',
+            JSON.stringify(ub(board('a | b\n---|---\n1 | 2'))) === JSON.stringify(['| a | b', '| ---|---', '| 1 | 2']) && JSON.stringify(ub(board('  | a | b |  \n|---|---|\n| 1 | 2 |'))) === JSON.stringify(['| a | b |', '|---|---|', '| 1 | 2 |']));
+          const UNITS28 = await esm('lib/bw2-units.js');
+          const cut28 = (text, unbox, step = 0) => { const c = UNITS28.createUnitCutter(null, { unbox }); const out = []; if (step) { for (let i = 0; i < text.length; i += step) out.push(...c.push(text.slice(i, i + step))); } else out.push(...c.push(text)); out.push(...c.end()); return JSON.stringify(out.map((u) => [u.sep, u.body, u.row === true])); };
+          const BOXED = 'Intro line.\n\n' + board(T28.join('\n')) + '\n\nAfter.';
+          const asRows = JSON.stringify([['', 'Intro line.', false], ['\n\n', T28[0], true], ['\n', T28[1], true], ['\n', T28[2], true], ['\n', T28[3], true], ['\n\n\n\n', 'After.', false]]);
+          ok('CC28-T3c the cutter, handed that test, puts such a board back as the table\'s lines -- each a row of a table, on lines of their own, an empty line after them -- whole or streamed a few characters at a time, at the head of the text and after a sentence on the same line; with no test handed (every caller of before), and for a board that holds a sum, it cuts what it cut before',
+            cut28(BOXED, ub) === asRows && cut28(BOXED, ub, 7) === asRows && cut28(BOXED, ub, 1) === asRows
+            && cut28(BOXED, null) === JSON.stringify([['', 'Intro line.', false], ['\n\n', board(T28.join('\n')), false], ['\n\n', 'After.', false]]) && cut28(BOXED, null) === JSON.stringify(JSON.parse(cut28(BOXED, undefined)))
+            && JSON.parse(cut28(board(T28.join('\n')) + '\nAfter.', ub))[0].join('|') === ['', T28[0], true].join('|') && JSON.parse(cut28('Intro line. ' + board(T28.join('\n')), ub))[1][0].includes('\n') && JSON.parse(cut28('Intro line. ' + board(T28.join('\n')), ub))[1][2] === true
+            && cut28('Intro.\n\n' + board('12 + 30 = 42') + '\n\nAfter.', ub) === cut28('Intro.\n\n' + board('12 + 30 = 42') + '\n\nAfter.', null),
+            ascii(cut28(BOXED, ub).slice(0, 200)));
+          const boardTurn = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['table'], fatwa: rowsOf, writerText: board(TABLE28.join('\n')) });
+          const sumTurn = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['table'], fatwa: rowsOf, writerText: WR + '\n\n' + board('12 + 30 = 42') });
+          ok('CC28-T3d in a turn: a table the writer put inside a board tag is sent as the table itself -- the same reader\'s text, byte for byte, as when the writer wrote the table bare; no board tag is sent; the turn counts one table sent and one the writer had boxed (tablesSent 1, tablesBoxed 1: tablesBoxed counts what the WRITER sent boxed); a board that holds a sum goes out as written and is counted in neither',
+            sentOf(boardTurn) === sentOf(tableTurn) && !sentOf(boardTurn).includes('board>') && boardTurn.out.telemetry.tablesSent === 1 && boardTurn.out.telemetry.tablesBoxed === 1
+            && sentOf(sumTurn).includes(board('12 + 30 = 42')) && sumTurn.out.telemetry.tablesSent === 0 && sumTurn.out.telemetry.tablesBoxed === 0,
+            ascii(JSON.stringify([sentOf(boardTurn) === sentOf(tableTurn), boardTurn.out.telemetry.tablesSent, boardTurn.out.telemetry.tablesBoxed, sentOf(sumTurn).includes('<board>'), sumTurn.out.telemetry.tablesSent, sumTurn.out.telemetry.tablesBoxed])));
+          const unitsSrc28 = read('lib/bw2-units.js');
+          ok('CC28-T3e an adult\'s turn alone, and the release alone: the turn hands the test to its releaser for an adult and for no one else, the releaser hands it to its cutter, the cutter asks it of a whole unit that is no row, and the count of what the writer boxed is read off what the writer wrote',
+            bwSrc27.includes("    unbox: band === 'adult' ? bw2BoardTable : null,\n") && bwSrc27.split('bw2BoardTable').length === 4 && unitsSrc28.includes('  const cutter = createUnitCutter(byRef, { unbox });\n')
+            && unitsSrc28.includes("      const tableLines = !pipeLine && typeof unbox === 'function' ? unbox(body) : null;\n") && unitsSrc28.split('unbox(').length === 2
+            && bwSrc27.includes("  writerBoxed = bw2TablesOf(String(releaser.written || '')).boxed; // CC28 T3\n") && unitsSrc28.includes('    get written() { return raw; },\n'),
+            JSON.stringify([bwSrc27.split('bw2BoardTable').length, unitsSrc28.split('unbox(').length]));
+        }
       }
       // ---------------------------------------------------------------- CC24 C6 (2026-12-18): THE RELIGIOUS PART OF A MESSAGE OF TWO HALVES IS JUDGED AND WRITTEN WITH THE WHOLE MESSAGE IN VIEW
       // (CC25 S1, 2026-12-19: a message of two halves no longer hands the whole message to this path -- rows CC25-S1a..d below. The whole-message

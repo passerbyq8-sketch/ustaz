@@ -1756,6 +1756,27 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC27-B2n a form is taken only from a plan that passed its check: a reply that names the form and whose questions are on another subject than the reader\'s message is read, fails the check of the reader\'s own words, and its outcome carries no form (the same reply with its own questions carries it)',
             !!strayParsed && same(strayParsed.c.form, ['numbered']) && strayCheck.ok === false && oStray.state === 'invalid' && oStray.reason === 'ungrounded' && !('formAsked' in oStray) && same(oAdult.formAsked, ['numbered']),
             [!!strayParsed, strayCheck.ok, oStray.state, oStray.reason, Object.keys(oStray).includes('formAsked')]);
+          // ---------------------------------------------------------------- CC28 T2 (2026-12-20): THE SAME FORM REACHES THE WORLDLY WRITER
+          // Through the real handler. The message is invented for this row (a comparison asked in a table): no witness's words.
+          const WQ28 = '\u0642\u0627\u0631\u0646 \u0644\u064a \u0628\u064a\u0646 \u0627\u0644\u0633\u0641\u0631 \u0628\u0627\u0644\u0633\u064a\u0627\u0631\u0629 \u0648\u0627\u0644\u0633\u0641\u0631 \u0628\u0627\u0644\u0642\u0637\u0627\u0631 \u0645\u0646 \u0646\u0627\u062d\u064a\u0629 \u0627\u0644\u0631\u0627\u062d\u0629 \u0648\u0627\u0644\u0645\u0631\u0648\u0646\u0629'; const WM28 = WQ28 + '\u060c \u0648\u0631\u062a\u0628 \u0644\u064a \u0627\u0644\u062c\u0648\u0627\u0628 \u0641\u064a \u062c\u062f\u0648\u0644.';
+          const rawW = (form) => ({ turn: 'worldly', worldly: [WM28], parts: [{ name: '\u0627\u0644\u0633\u0641\u0631 \u0628\u0627\u0644\u0633\u064a\u0627\u0631\u0629 \u0648\u0627\u0644\u0633\u0641\u0631 \u0628\u0627\u0644\u0642\u0637\u0627\u0631', q: WQ28, kind: 'worldly' }], ...(form ? { c: { form } } : {}) });
+          const GW28 = await esm('lib/general-writer.js');
+          const sysOf28 = (d) => { const b = d.writerBodies.at(-1); return b && Array.isArray(b.system) ? b.system.map((x) => x.text) : []; };
+          const WLINE = BW.bw2WorldlyFormRule(['table']);
+          const wOn = await drive(user(WM28), { plan: JSON.stringify(rawW(['table'])), sorter: 'WORLDLY', writerText: '\u0627\u0644\u0633\u064a\u0627\u0631\u0629 \u0623\u0643\u062b\u0631 \u0645\u0631\u0648\u0646\u0629\u060c \u0648\u0627\u0644\u0642\u0637\u0627\u0631 \u0623\u0643\u062b\u0631 \u0631\u0627\u062d\u0629 \u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u0637\u0648\u064a\u0644.' });
+          const wPlain = await drive(user(WM28), { plan: JSON.stringify(rawW(null)), sorter: 'WORLDLY', writerText: '\u0627\u0644\u0633\u064a\u0627\u0631\u0629 \u0623\u0643\u062b\u0631 \u0645\u0631\u0648\u0646\u0629\u060c \u0648\u0627\u0644\u0642\u0637\u0627\u0631 \u0623\u0643\u062b\u0631 \u0631\u0627\u062d\u0629 \u0641\u064a \u0627\u0644\u0637\u0631\u064a\u0642 \u0627\u0644\u0637\u0648\u064a\u0644.' });
+          const wMinors = [];
+          for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
+            const on = await drive(user(WM28), { plan: JSON.stringify(rawW(['table'])), sorter: 'WORLDLY', ...who });
+            const off = await drive(user(WM28), { plan: JSON.stringify(rawW(null)), sorter: 'WORLDLY', ...who });
+            wMinors.push([who.band, !on.crashed && !off.crashed, JSON.stringify(on.writerBodies).includes(JSON.stringify(BW.BW2_TABLE_SHAPE).slice(1, 60)), JSON.stringify(on.writerBodies) === JSON.stringify(off.writerBodies), on.text === off.text]);
+          }
+          ok('CC28-T2c THROUGH THE REAL HANDLER, a worldly question the reader asks in a table: the turn takes the worldly writer (its own brief first; no judge, no [bw2] line), and that writer\'s request is the request of the same turn whose reading names no form PLUS ONE BLOCK, the last -- the line of the closed word with the shape of a table; the reader\'s message is in both, whole; a teen and a young reader\'s writer is told no such line and is asked what it was asked',
+            !wOn.crashed && !wPlain.crashed && wOn.counts.judge === 0 && !wOn.logOf('[bw2]') && sysOf28(wOn).length === sysOf28(wPlain).length + 1 && sysOf28(wOn).at(-1) === WLINE
+            && same(sysOf28(wOn).slice(0, -1), sysOf28(wPlain)) && sysOf28(wOn)[0].startsWith(GW28.GENERAL_WRITER_BRIEF) && same(wOn.writerBodies.at(-1).messages, wPlain.writerBodies.at(-1).messages)
+            && JSON.stringify(wOn.writerBodies.at(-1).messages).includes(JSON.stringify(WM28).slice(1, -1)) && !JSON.stringify(wPlain.writerBodies).includes(JSON.stringify(BW.BW2_TABLE_SHAPE).slice(1, 60))
+            && wMinors.length === 2 && wMinors.every((m) => m[1] === true && m[2] === false && m[3] === true && m[4] === true),
+            [wOn.crashed, wOn.counts.judge, sysOf28(wOn).length, sysOf28(wPlain).length, sysOf28(wOn).at(-1) === WLINE, wMinors]);
         }
         ok('N5a [A3 item 1] ...and the [reading] line says why, in closed words: invalid, written_parts, no part and no kind',
           lines.every((line) => line === 'invalid:written_parts:0:null'), lines);

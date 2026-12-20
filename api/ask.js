@@ -3200,7 +3200,7 @@ export default async function handler(req, res) {
           heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,
           partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2
           blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
-          tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent, and tables inside a box it draws as raw lines (a code fence, a board tag)
+          tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,
           heldEvidenceOfHeldStance: t.heldEvidenceOfHeldStance, // ITEM 35-D4 C6 (b) (brain35-5 Z7): a count, no text
           heldBannedSchool: t.heldBannedSchool, // ITEM 35 J (brain35-5e): a count, no text
@@ -3292,6 +3292,12 @@ export default async function handler(req, res) {
       // CC24 C11: and the writer of a question that stands beside the reader's own text is told which is which, and what is asked of it
       const partNote = halves ? HALF_RELIGIOUS_NOTE : (taskBeside && band === 'adult' ? writerBesideTextNote(questionWords(body.messages, task)) : '');
       const halfTail = partNote ? (writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) ? '\n\n' : '') + partNote : '';
+      // CC28 T2: THE FORM THE READER ASKED THE ANSWER IN REACHES THE WORLDLY WRITER TOO. On an adult's worldly turn the reading's closed words
+      // (readingOutcome.formAsked, a checked plan's) become one more line of the writer's request, built of the closed words' fixed names
+      // (lib/before-writing-v2.js bw2WorldlyFormRule); a table there is written in the shape the religious writer is told. '' on every other
+      // turn, and appendDepthBlock hands its input back.
+      const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length
+        ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';
       let out;
       try {
         out = await runFreeBrainTurn({
@@ -3305,8 +3311,8 @@ export default async function handler(req, res) {
           holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
-          system: appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction() : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
-            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail),
+          system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction() : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail), worldlyForm),
           model,
           maxTokens,
           usePremium,

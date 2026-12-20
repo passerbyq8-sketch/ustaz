@@ -484,28 +484,33 @@ function libraryPlain(markup) {
         fence: (body) => { const n = rowB1(body); return '```\n' + tableB1(n) + '\n```\n\n' + proseB1(n); },
         board: (body) => { const n = rowB1(body); return '<board>\n' + tableB1(n) + '\n</board>\n\n' + proseB1(n); },
         none: (body) => proseB1(rowB1(body)),
+        sum: (body) => proseB1(rowB1(body)) + '\n\n<board>\n12 + 30 = 42\n</board>', // (CC28 T3: a board that holds anything but a table)
       };
       const turnsB1 = {};
       for (const [name, cite] of Object.entries(writes)) turnsB1[name] = await turn(qB1, titleB1, null, BW2, replay, { cite });
       const telB1 = (name) => turnsB1[name].out.telemetry;
       const drawnB1 = (name) => pageB1(turnsB1[name].text);
-      ok('CC27-B1c in a turn the two counts say what the page draws: a bare table is sent and drawn (1, 0); a table the writer put in a board tag goes out in its box and the page draws raw lines (0, 1); a turn with no table counts none; and the stored fatwa\'s block still opens each reply',
+      // CC28 T3 (2026-12-20): THESE THREE ROWS ARE MOVED, AND WHY. They held that no cure was made: a table in a board tag went out in its box, and
+      // tablesBoxed counted the boxes still in what was sent. The cure is made now (lib/before-writing-v2.js bw2BoardTable; lib/bw2-units.js
+      // createUnitCutter): such a board goes out as the table itself, and tablesBoxed counts what the WRITER sent boxed, whatever the release sent.
+      ok('CC27-B1c [moved by CC28 T3] in a turn the two counts say what the page draws and what the writer boxed: a bare table is sent and drawn (1, 0); A TABLE THE WRITER PUT IN A BOARD TAG GOES OUT AS THE TABLE ITSELF -- the same reader\'s text as the bare table\'s, one table drawn and no board box, counted as one sent and one the writer had boxed (1, 1), where before CC28 the tag went out and the page drew raw lines (0, 1); a turn with no table counts none; and the stored fatwa\'s block still opens each reply',
         telB1('bare').tablesSent === 1 && telB1('bare').tablesBoxed === 0 && drawnB1('bare').tables === 1
-        && telB1('board').tablesSent === 0 && telB1('board').tablesBoxed === 1 && drawnB1('board').tables === 0 && drawnB1('board').boards === 1
+        && telB1('board').tablesSent === 1 && telB1('board').tablesBoxed === 1 && drawnB1('board').tables === 1 && drawnB1('board').boards === 0 && !turnsB1.board.text.includes('board>') && turnsB1.board.text === turnsB1.bare.text
         && telB1('none').tablesSent === 0 && telB1('none').tablesBoxed === 0 && drawnB1('none').tables === 0
         && Object.keys(turnsB1).every((name) => telB1(name).directFatwa === true && telB1(name).tablesSent === drawnB1(name).tables),
         ascii(JSON.stringify(Object.keys(turnsB1).map((name) => [name, telB1(name).tablesSent, telB1(name).tablesBoxed, drawnB1(name), telB1(name).directFatwa]))));
-      ok('CC27-B1d a table the writer put inside a code fence: whatever the release sends of it, the counts say what the page draws -- the tables sent are the tables drawn, and a table still inside its fence is counted as boxed',
-        telB1('fence').tablesSent === drawnB1('fence').tables && telB1('fence').tablesSent + telB1('fence').tablesBoxed === 1 && (telB1('fence').tablesBoxed === 1) === (drawnB1('fence').raw === 1),
+      ok('CC27-B1d [moved by CC28 T3] a table the writer put inside a code fence: the tables sent are the tables the page draws (the release holds the two fence lines back, so one), and tablesBoxed says the writer had boxed it (one), whatever the release sent of the fence',
+        telB1('fence').tablesSent === drawnB1('fence').tables && telB1('fence').tablesSent === 1 && telB1('fence').tablesBoxed === 1 && drawnB1('fence').raw === 0,
         ascii(JSON.stringify([telB1('fence').tablesSent, telB1('fence').tablesBoxed, drawnB1('fence')])));
       const bwSrcB1 = fsB1.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
       const askSrcB1 = fsB1.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
-      ok('CC27-B1e a count and nothing else: the counter is called at the turn\'s one exit and its result goes to the two fields only; the [bw2] line carries both; no cure is made -- a board tag the writer wrote is in the reply as written',
-        bwSrcB1.split('bw2TablesOf(').length === 3 && bwSrcB1.includes("    { const tables = bw2TablesOf(String(wire.sent || '')); telemetry.tablesSent = tables.sent; telemetry.tablesBoxed = tables.boxed; }")
+      ok('CC27-B1e [moved by CC28 T3] the two counts are counts: the counter is called at the turn\'s one exit on what was sent and once on what the writer wrote, and its results go to the two fields only; the [bw2] line carries both; and the one cure is the board that holds a table -- A BOARD THAT HOLDS ANYTHING ELSE IS IN THE REPLY AS WRITTEN (a sum: the tag whole, the page draws its box, and it is counted in neither field)',
+        bwSrcB1.split('bw2TablesOf(').length === 4 && bwSrcB1.includes("    { const tables = bw2TablesOf(String(wire.sent || '')); telemetry.tablesSent = tables.sent; telemetry.tablesBoxed = writerBoxed === null ? tables.boxed : writerBoxed; }")
+        && bwSrcB1.includes("  writerBoxed = bw2TablesOf(String(releaser.written || '')).boxed; // CC28 T3\n")
         && /tablesSent: t\.tablesSent, tablesBoxed: t\.tablesBoxed/u.test(askSrcB1.slice(askSrcB1.indexOf("console.log('[bw2]', {")))
-        && turnsB1.board.text.includes('<board>\n| المسألة | الحكم باختصار |\n|---|---|\n') && turnsB1.board.text.includes('\n</board>')
+        && turnsB1.sum.text.includes('<board>\n12 + 30 = 42\n</board>') && telB1('sum').tablesSent === 0 && telB1('sum').tablesBoxed === 0 && drawnB1('sum').boards === 1 && drawnB1('sum').tables === 0
         && Number.isInteger(telB1('none').tablesSent) && Number.isInteger(telB1('none').tablesBoxed),
-        ascii(JSON.stringify([bwSrcB1.split('bw2TablesOf(').length, turnsB1.board.text.includes('<board>')])));
+        ascii(JSON.stringify([bwSrcB1.split('bw2TablesOf(').length, turnsB1.sum.text.includes('<board>'), telB1('sum').tablesSent, telB1('sum').tablesBoxed])));
     }
     // FIX 48 item 6: a grade question that quotes a text and is ALSO answered by a stored fatwa: the head is the first line, the stored fatwa opens right under it, once each.
     {
