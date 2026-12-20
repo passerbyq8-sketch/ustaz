@@ -1404,6 +1404,12 @@ async function mutate({ file, name, transform, check }) {
     ok('CC26-K3 ...and no verdict of another domain is kept, a sound sentence beside the cut or not',
       loop.keptWithStruck(rvF(TWO)) === null && loop.keptWithStruck({ ...rvG(FIGURE + ' ' + PLAIN), domain: 'mixed' }) === null
       && loop.keptWithStruck(null) === null && loop.keptWithStruck('unreviewed') === null);
+    // (CC26 measure: the deliberate fault that let a struck sentence of another domain keep left every row green; this row holds the clause)
+    ok('CC26-K3b ...nor a general verdict whose struck sentence is itself of another domain: a religious sentence the reviewer cut inside a general answer opens the door as before, whatever stands sound beside it',
+      (() => { const v = rvG(FIGURE + ' ' + PLAIN); const cut = (row) => row && row.action === 'replaced-unsupported-dynamic-claim';
+        const moved = { ...v, sentences: v.sentences.map((row) => (cut(row) ? { ...row, domain: 'fiqh' } : row)) };
+        return loop.keptWithStruck(v) !== null && v.sentences.filter(cut).length === 1 && v.sentences.every((row) => row.domain === 'general')
+          && loop.keptWithStruck(moved) === null; })());
     ok('CC26-K4 the exported count is the rule of before: the general verdict still counts its cut there',
       loop.rejectedCount(rvG(FIGURE + ' ' + PLAIN)) === 1 && loop.rejectedCount(rvF(TWO)) === 1);
 

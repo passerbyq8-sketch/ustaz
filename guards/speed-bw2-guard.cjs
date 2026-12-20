@@ -188,7 +188,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const source = name === 'search_fatawa' ? 'fatwa' : name === 'search_library' ? 'library'
           : name === 'search_lessons' ? 'lessons' : name;
         if (hang[source]) return new Promise(() => {});
-        const rows = source === 'fatwa' ? fatwa : source === 'library' ? library : source === 'lessons' ? lessons : [];
+        const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input) : fatwa) : source === 'library' ? library : source === 'lessons' ? lessons : []; // (CC26: a store that answers by what it was asked)
         const added = rows.map((row) => ctx.table.add({ ...row }));
         return Promise.resolve({ text: '', added, calls: 1 });
       },
@@ -3721,9 +3721,12 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const cutB = (text) => { const c = UN26.createUnitCutter(null); return [...c.push(text), ...c.end()]; };
         const unitsB = cutB(LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n\nخاتمة قصيرة.');
         const midB = cutB('الفرق بين أ | ب واضح. والثاني كذلك.');
+        const stopB = cutB(LEAD26 + ' | ' + LEAD26 + ' ' + LEAD26);
         ok('CC26-B1 THE CUTTER: a line that begins with a pipe is one unit to its line end, marked as a row -- a full stop inside a cell does not cut it; the head of the writer\'s text is the start of a line; a pipe in the middle of a sentence makes no row, and the sentences around a table are cut as before',
           unitsB.length === 6 && unitsB.filter((u) => u.row === true).map((u) => u.body).join('\n') === [HEAD26, RULE26, R1_26, R3_26].join('\n') && unitsB[0].row === undefined && unitsB[5].row === undefined
           && cutB(HEAD26 + '\n' + RULE26)[0].row === true && midB.length === 2 && midB.every((u) => u.row === undefined)
+          // (CC26 measure: a pipe that opens a sentence in the MIDDLE of a line -- after a full stop, no line break before it -- is no row either)
+          && stopB.length === 3 && stopB.every((u) => u.row === undefined) && stopB[1].body.startsWith('| ')
           && UN26.pipeLineEnd('| a. b |\nx') === 8 && UN26.pipeLineEnd('| a. b |') === -1 && UN26.pipeLineEnd('| a. b |', true) === 8,
           ascii(JSON.stringify(unitsB.map((u) => [u.body.length, u.row === true]))));
         const TABLE3 = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R2_26, R3_26].join('\n') + '\n';
@@ -3764,10 +3767,13 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const HEADED = LEAD26 + '\n\n### مقارنة\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n';
         const headed = await playB(UN26, HEADED); const noRule = await playB(UN26, LEAD26 + '\n\n' + [HEAD26, R1_26].join('\n') + '\n');
         const apart = await playB(UN26, LEAD26 + '\n\n' + HEAD26 + '\n\n' + [RULE26, R1_26].join('\n') + '\n');
+        // (CC26 measure: a rule that holds another number of columns than the line above it is no table's rule -- the client draws none of it)
+        const narrow = await playB(UN26, LEAD26 + '\n\n' + [HEAD26, '|---|', R1_26].join('\n') + '\n');
         ok('CC26-B6 a heading above a table goes out above it (the header is no title that takes the heading\'s place); a line of pipes with no rule under it is the line it was -- it goes out as text, and no table is made of it; and a rule after an empty line makes no table',
           headed.text.includes('### مقارنة\n\n' + want3) && Object.keys(headed.holds).length === 0 && clientTables(headed.text).length === 1
-          && noRule.text.endsWith(HEAD26 + '\n' + bare26(R1_26)) && clientTables(noRule.text).length === 0 && clientTables(apart.text).length === 0 && !apart.text.includes(RULE26),
-          ascii(JSON.stringify({ headed: headed.holds, noRule: noRule.holds, apart: apart.holds })));
+          && noRule.text.endsWith(HEAD26 + '\n' + bare26(R1_26)) && clientTables(noRule.text).length === 0 && clientTables(apart.text).length === 0 && !apart.text.includes(RULE26)
+          && clientTables(narrow.text).length === 0 && !narrow.text.includes('|---|') && narrow.text.includes(HEAD26),
+          ascii(JSON.stringify({ headed: headed.holds, noRule: noRule.holds, apart: apart.holds, narrow: narrow.holds })));
         // the negative witnesses: a twin of lib/bw2-units.js beside it, one clause of the table's handling taken out
         const twinB = async (needle, replacement) => {
           if (srcB.split(needle).length !== 2) return null;
@@ -3841,6 +3847,13 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const OWN_H = BW2.hadithOwnWords(MATN_H);
         const askedOwn = (x) => (x.r.calls.queries || []).filter((q) => q.endsWith(':' + OWN_H)).map((q) => q.split(':')[0]).sort().join(',');
         const named = await runH({ question: 'من روى حديث «' + MATN_H + '»؟' });
+        // (CC26 measure: the rows that search brought are evidence of the turn -- a store that holds the hadith's fatwa only under the hadith's own words)
+        const onlyOwn = await runH({ whole: WHOLE_H, understood: DONE_H, fatwa: (input) => (String((input && input.query) || '') === OWN_H ? [ROW_H] : []) });
+        const bare = await runH({ whole: WHOLE_H, understood: DONE_H, fatwa: () => [] });
+        ok('CC26-H4c THE ROWS THAT SEARCH BROUGHT REACH THE JUDGE AND THE WRITER: a store that answers nothing to the question\'s own words and holds the fatwa only under the hadith\'s own words -- the row is a candidate of the turn, the reply that cites it is released; with a store that answers nothing at all, nothing is',
+          (onlyOwn.said[0].rows || []).length === 1 && /^fatwa 2600 seen=\d+ given=\d+ d=1 /.test(onlyOwn.said[0].rows[0]) && onlyOwn.text.includes(OPEN_H) && onlyOwn.t.unitsReleased >= 1
+          && (bare.said[0] ? (bare.said[0].rows || []).length === 0 : true) && !bare.text.includes(OPEN_H),
+          ascii(JSON.stringify({ only: onlyOwn.said[0] && onlyOwn.said[0].rows, released: onlyOwn.t.unitsReleased, bare: bare.said[0] && bare.said[0].rows, bareOut: bare.text.length })));
         ok('CC26-H4 EVERY SOURCE IS ASKED WHAT THE QUESTION POINTS AT: beside a text, one search of each source -- the fatwa store, the library, the encyclopedia, the lessons -- is asked the hadith in its own words (the form word "pointed" on the line that says why, with the count of words and never the words), whether the hadith was read from the completed question or from the given text',
           sourcesOf(pointedOf(beside)) === 'encyclopedia,fatwa,lessons,library' && sourcesOf(pointedOf(none)) === 'encyclopedia,fatwa,lessons,library' && pointedOf(beside).every((line) => SEARCH_H.test(line) && line.includes(' part=1 ') && line.includes(' words=' + OWN_H.split(' ').length + ' '))
           && askedOwn(beside) === 'search_fatawa,search_lessons,search_library' && OWN_H.split(' ').length === 8 && !JSON.stringify(beside.said).includes(MATN_H.split(' ')[2]),
