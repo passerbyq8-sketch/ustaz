@@ -3199,6 +3199,7 @@ export default async function handler(req, res) {
           // the asked hadith was read: none | question | completed | given_text (never the hadith)
           heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,
           partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2
+          blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
           heldEmptyHeading: t.heldEmptyHeading,
           heldEvidenceOfHeldStance: t.heldEvidenceOfHeldStance, // ITEM 35-D4 C6 (b) (brain35-5 Z7): a count, no text
           heldBannedSchool: t.heldBannedSchool, // ITEM 35 J (brain35-5e): a count, no text

@@ -410,6 +410,9 @@ const KEEP_FIELDS = [
   // CC27 B2, [bw2] -- closed words: the form the reader asked the answer in, as the reading named it -- words of lib/request-plan.js PLAN_FORMS
   // (evidence | brief | detailed | numbered | list | table | bare | examples) joined by commas, or `none`. Never the reader's words for it.
   'formAsked',
+  // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
+  // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
+  'blockWhy',
   // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
   // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
   'secondReading',

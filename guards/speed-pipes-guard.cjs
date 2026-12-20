@@ -287,24 +287,28 @@ function libraryPlain(markup) {
     };
     const textOf = (t) => t.writes.join('').split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => { try { return JSON.parse(l.slice(6)); } catch { return null; } })
       .filter((f) => f && f.type === 'content_block_delta').map((f) => f.delta.text).join('');
-    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay) => {
+    // (CC27 C) more: { order(d) -> the judge's "o"; understood: the questions a reading listed in a plan not applied; cite(body, plain) -> the writer's text }
+    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, more = {}) => {
       const t = target();
       const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
       let listing = '';
       const out = await mod.runBw2Turn({
-        question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}),
+        question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}), ...(more.understood ? { understood: more.understood } : {}), ...(more.library ? { libFlagValue: 'on', libToken: 't' } : {}),
         cards: { buildSourceTag: ASKM.buildSourceTag, buildBookTag: ASKM.buildBookTag, encyclopediaCards: false, max: 3 },
         deps: {
           ...(gradingHead ? { gradingHeadForQuestion: gradingHead } : {}),
-          runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore })
+            : (name === 'search_library' && more.library ? Promise.resolve({ text: '', added: more.library.map((row) => ctx.table.add({ ...row })), calls: 1 }) : Promise.resolve({ text: '', added: [], calls: 0 }))),
           searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
           ask: async ({ user }) => {
             listing = user;
             const d = {};
             for (const m of user.matchAll(/^\[(\d+)\] fatwa: (.*)$/gmu)) d[m[1]] = markTitle && m[2].trim() === markTitle ? 2 : 1;
-            return JSON.stringify({ d });
+            if (more.library) for (const m of user.matchAll(/^\[(\d+)\] book: /gmu)) d[m[1]] = 1; // (CC27 C: a book's row is kept)
+            if (more.seen) more.seen.books = [...user.matchAll(/^\[(\d+)\] book: /gmu)].map((m) => Number(m[1]));
+            return JSON.stringify({ d, ...(more.order ? { o: more.order(d, more.seen) } : {}) });
           },
-          callWriter: async ({ onText, body }) => { onText('تبيّن الفتوى الحكم [[1]].'); return { stop_reason: 'end_turn', usage: {}, body }; },
+          callWriter: async ({ onText, body }) => { onText(more.cite ? more.cite(body, 'تبيّن الفتوى الحكم [[1]].') : 'تبيّن الفتوى الحكم [[1]].'); return { stop_reason: 'end_turn', usage: {}, body }; },
         },
       });
       return { out, text: textOf(t), listing };
@@ -331,6 +335,82 @@ function libraryPlain(markup) {
     const ctl = await turn('ما حكم تغطية المرآة في غرفة النوم؟', 'الحمام المغربي للمرأة في الأماكن المخصصة للنساء');
     ok('W3b control: a question with no stored answer shows no block even when the judge marks a fatwa 2 (the floor refuses an off-question title)',
       !ctl.text.includes('نص الفتوى') && ctl.out.telemetry.directFatwa !== true, ascii(ctl.text.slice(0, 80)));
+    // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
+    // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
+    // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message
+    // of two questions, listed by a reading whose plan the server does not apply, opened with the stored fatwa of one of them.
+    {
+      const [, q27, title27, host27, id27] = cases[0];
+      const HEAD27 = '## \u0646\u0635 \u0627\u0644\u0641\u062a\u0648\u0649';
+      const page27 = 'https://' + host27 + '/fatwas/' + id27;
+      const nums27 = (d) => Object.keys(d).map(Number).sort((a, b) => a - b);
+      const top27 = (d) => nums27(d).filter((n) => d[n] === 2);
+      const rest27 = (d) => nums27(d).filter((n) => d[n] === 1);
+      const firstOrder = (d) => [...top27(d), ...rest27(d)];
+      const secondOrder = (d) => [rest27(d)[0], ...top27(d), ...rest27(d).slice(1)];
+      // the writer cites the stored fatwa's row by the number its own request gives that row
+      const bodyText27 = (body) => { const last = body.messages.at(-1); return (Array.isArray(last.content) ? last.content : [{ text: last.content }]).map((c) => c.text).join('\n'); };
+      const cite27 = (body, plain) => { const m = new RegExp('^\\[\\[(\\d+)\\]\\] [^\\n]*' + title27.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'mu').exec(bodyText27(body)); return m ? plain.replace('[[1]]', '[[' + m[1] + ']]') : 'ZZ-NO-ROW'; };
+      const why27 = (r) => r.out.telemetry.blockWhy;
+      // (this harness draws no card under a cited sentence; the citation is read where it shows: the row in the writer's request under its
+      // own number and in the judge's place, the citing sentence released, the fatwa counted among the reader's sources)
+      const seen27 = { text: '' };
+      const citeSeen27 = (body, plain) => { seen27.text = bodyText27(body); return cite27(body, plain); };
+      const heads27 = (t) => [...t.matchAll(/^\[\[(\d+)\]\] ([^\n]*)/gmu)].map((m) => [m[1], m[2].includes(title27)]);
+      const cited27 = (r) => r.out.telemetry.unitsReleased === 1 && r.out.telemetry.unitsHeld === 0 && r.out.telemetry.readerSourceCount === 1 && !r.text.includes('ZZ-NO-ROW');
+      const noOrder = await turn(q27, title27);
+      const first = await turn(q27, title27, null, BW2, replay, { order: firstOrder });
+      const behind = await turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 });
+      const behindHeads = heads27(seen27.text);
+      const behindPlain = await turn(q27, title27, null, BW2, replay, { order: secondOrder });
+      ok('CC27-Ca a stored fatwa whose row is FIRST in the judge\'s order opens the reply with its block, byte for byte the reply of a judge that gave no order; the word says which of the two it was',
+        first.text === noOrder.text && first.text.startsWith(HEAD27) && first.out.telemetry.directFatwa === true && why27(first) === 'shown' && why27(noOrder) === 'shown_no_order' && noOrder.out.telemetry.directFatwa === true,
+        ascii(JSON.stringify([first.text.length, noOrder.text.length, why27(first), why27(noOrder)])));
+      ok('CC27-Cb the same fatwa with the same top mark, SECOND in the judge\'s order: no block opens the reply -- it opens with the writer\'s answer -- and the fatwa is still a row the writer cites, its page card with the citation',
+        !behind.text.includes(HEAD27.slice(3)) && behind.out.telemetry.directFatwa !== true && why27(behind) === 'not_first' && !behind.text.includes('ZZ-NO-ROW')
+        && cited27(behind) && behindHeads.length === noOrder.out.telemetry.pinnedRows && behindHeads[1][1] === true && !behindHeads[0][1] && noOrder.text.split('\n').includes(behind.text.split('\n')[0]) && noOrder.text.includes(page27)
+        && behind.out.telemetry.pinnedRows === noOrder.out.telemetry.pinnedRows
+        && !behindPlain.text.includes(HEAD27.slice(3)) && why27(behindPlain) === 'not_first',
+        ascii(JSON.stringify([why27(behind), behind.out.telemetry.directFatwa, cited27(behind), behindHeads.map((h) => h[0] + (h[1] ? '*' : '')).join(','), behind.out.telemetry.pinnedRows, noOrder.out.telemetry.pinnedRows])));
+      const other27 = cases[1][1];
+      const twoRead = await turn(q27, title27, null, BW2, replay, { understood: [q27, other27], order: firstOrder, cite: cite27 });
+      const twoReadNoOrder = await turn(q27, title27, null, BW2, replay, { understood: [q27, other27] });
+      const oneRead = await turn(q27, title27, null, BW2, replay, { understood: [q27] });
+      ok('CC27-Cc a turn whose reading understood TWO questions for the writer, in a plan the server does not apply: no block opens the reply, with an order or without one, and the fatwa stays a row; a reading of ONE question is opened by its stored fatwa as before',
+        !twoRead.text.includes(HEAD27.slice(3)) && twoRead.out.telemetry.directFatwa !== true && why27(twoRead) === 'understood_parts' && twoRead.out.telemetry.understoodParts === 2 && cited27(twoRead)
+        && !twoReadNoOrder.text.includes(HEAD27.slice(3)) && why27(twoReadNoOrder) === 'understood_parts'
+        && oneRead.text.startsWith(HEAD27) && oneRead.out.telemetry.understoodParts === 1 && why27(oneRead) === 'shown_no_order',
+        ascii(JSON.stringify([why27(twoRead), twoRead.out.telemetry.understoodParts, cited27(twoRead), why27(twoReadNoOrder), why27(oneRead)])));
+      // the shape of LIVE12 message 5: a book's text first in the judge's order, the fatwa with the top mark second. (An invented row of a
+      // book; what the row says is not read by this rule -- its place in the judge's order is.)
+      const BOOK27 = { kind: 'lib_book', title: '\u0627\u0644\u0645\u063a\u0646\u064a \u2014 \u062c4 \u2014 \u0635249', url: '', bookTitle: '\u0627\u0644\u0645\u063a\u0646\u064a', author: '\u0627\u0628\u0646 \u0642\u062f\u0627\u0645\u0629', publisher: '\u0627\u0628\u0646 \u0642\u062f\u0627\u0645\u0629', recordId: 'FC-003727:0249', locator: '\u062c4 \u2014 \u0635249',
+        text: '\u0648\u062a\u062c\u0628 \u0627\u0644\u0632\u0643\u0627\u0629 \u0641\u064a \u0639\u0631\u0648\u0636 \u0627\u0644\u062a\u062c\u0627\u0631\u0629 \u0625\u0630\u0627 \u0628\u0644\u063a\u062a \u0642\u064a\u0645\u062a\u0647\u0627 \u0646\u0635\u0627\u0628\u0627 \u0648\u062d\u0627\u0644 \u0639\u0644\u064a\u0647\u0627 \u0627\u0644\u062d\u0648\u0644.' };
+      const bookSeen = { books: [] };
+      const bookFirst = (d, seen) => [...(seen ? seen.books : []), ...top27(d), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
+      const afterBook = await turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeen, order: bookFirst, cite: citeSeen27 });
+      const afterBookHeads = heads27(seen27.text);
+      const bookSeenTop = { books: [] };
+      const fatwaFirst = (d, seen) => [...top27(d), ...(seen ? seen.books : []), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
+      const beforeBook = await turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeenTop, order: fatwaFirst });
+      ok('CC27-Cf [the shape of LIVE12 message 5] a book\'s row FIRST in the judge\'s order and the top-marked fatwa second: the reply opens with the writer\'s answer, no block, and the fatwa is a row the writer cites; with the same rows and the fatwa first, its block opens the reply',
+        bookSeen.books.length === 1 && afterBook.out.telemetry.libraryHits === 1 && !afterBook.text.includes(HEAD27.slice(3)) && afterBook.out.telemetry.directFatwa !== true && why27(afterBook) === 'not_first'
+        && cited27(afterBook) && afterBookHeads.length === noOrder.out.telemetry.pinnedRows + 1 && afterBookHeads[0][1] === false && afterBookHeads[1][1] === true && noOrder.text.split('\n').includes(afterBook.text.split('\n')[0])
+        && beforeBook.text.startsWith(HEAD27) && why27(beforeBook) === 'shown' && beforeBook.out.telemetry.libraryHits === 1,
+        ascii(JSON.stringify([bookSeen.books, afterBook.out.telemetry.libraryHits, why27(afterBook), cited27(afterBook), afterBookHeads.map((h) => h[0] + (h[1] ? '*' : '')).join(','), why27(beforeBook)])));
+      const unmarked = await turn(q27, null);
+      const askSrc27 = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
+      const bwSrc27 = require('fs').readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
+      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name',
+        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 11 && new Set(BW2.BW2_BLOCK_WHY).size === 11
+        && [noOrder, first, behind, behindPlain, twoRead, twoReadNoOrder, oneRead, afterBook, beforeBook, unmarked, ctl].every((r) => BW2.BW2_BLOCK_WHY.includes(why27(r)))
+        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 6,
+        ascii(JSON.stringify([why27(unmarked), why27(ctl), bwSrc27.split('telemetry.blockWhy = ').length])));
+      ok('CC27-Ce nothing else of the block moved: the gate reads the applied reading\'s parts and the understood ones, the floor is the one of before, and the judge is asked what it was asked',
+        bwSrc27.includes("  if (band === 'adult' && !judged.unjudged && !partedTurn && !understoodTurn) {\n") && bwSrc27.includes('  const understoodTurn = understoodParts.length > 1;\n')
+        && bwSrc27.includes('      if (rec && recordUsableAsFatwa(rec) && directMatchFloor(question, row.title, rec.question).ok) {\n')
+        && bwSrc27.includes("        if (held && judgeOrderGiven && judgeRank.get(held) !== 0) { telemetry.blockWhy = 'not_first'; continue; }\n")
+        && require('crypto').createHash('sha256').update(BW2.BW2_JUDGE_SYSTEM).digest('hex').slice(0, 16) === '5ead5cebafe0a005');
+    }
     // FIX 48 item 6: a grade question that quotes a text and is ALSO answered by a stored fatwa: the head is the first line, the stored fatwa opens right under it, once each.
     {
       const HEADW = 'THE-HEAD-OF-THE-ASKED-TEXT.';

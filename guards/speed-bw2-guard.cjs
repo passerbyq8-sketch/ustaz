@@ -1775,6 +1775,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         if (k === 'heldOpeningRules') return typeof v !== 'string' || (v !== '' && v.split(',').some((word) => !UNITS_T10.BW2_OPENING_RULES.includes(word)));
         // (CC27 B2) the form the answer was asked in: `none`, or closed words of the form names joined by commas
         if (k === 'formAsked') return typeof v !== 'string' || (v !== 'none' && v.split(',').some((word) => !Object.keys(BW2.BW2_FORM_NAMES).includes(word)));
+        // (CC27 C) why the stored fatwa's block opened the reply or did not: one closed word
+        if (k === 'blockWhy') return !BW2.BW2_BLOCK_WHY.includes(v);
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
