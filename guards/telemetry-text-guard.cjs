@@ -386,8 +386,21 @@ const WHY_FIELDS = [
   // apology | not_found.
   'seat', 'ends',
 ];
+// CC26 K (2026-12-20): A GENERAL ANSWER THAT KEPT ITS SOUND SENTENCES SAYS SO. On [free-brain/turn], under `kept` (a name reviewed above), an
+// object of four names, or null. Section O holds each one.
+const KEEP_FIELDS = [
+  // an object: the reviewer's action name -> how many sentences it struck. The names are the three of lib/free-brain/loop.js
+  // REJECTABLE_ACTIONS and no other (keptWithStruck copies a name only from that list); the values are integers.
+  'actions',
+  // integer: how many sentences the reviewer struck in the delivered answer.   integer: how many it left as the writer wrote them.
+  'struck', 'sound',
+  // closed enum: asked | not_asked -- whether the turn's rewriting call was spent at the reject door.
+  'rewrite',
+  // [halves] -- the same object of four names, or null: what the worldly part of a turn of two parts kept (that part writes no turn line).
+  'worldlyKept',
+];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
-  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS]);
+  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
 const NEWLINE = String.fromCharCode(10);
 
 // -- RULE B FOR THE ANSWER LOG (ITEM O1 / 91, 2026-10-15 brain-line) --
@@ -730,7 +743,8 @@ const sweep = (source, file) => {
         && rec('{', { stop: 'end_turn', outTokens: 41.9 }) === '{"stop":"end_turn","outTokens":41,"began":"object"}' && Object.isFrozen(RP.READING_STOPS));
 
       // L3 -- [halves]
-      const TEN = 'asked,divider,first,firstBy,head,judgeGiven,path,religiousGiven,worldly,worldlyGiven';
+      // (CC26 K: an eleventh name, `worldlyKept`, on each of the three seats: section O)
+      const TEN = 'asked,divider,first,firstBy,head,judgeGiven,path,religiousGiven,worldly,worldlyGiven,worldlyKept';
       const halvesKeys = keysOf(askNow, '[halves]');
       ok('N3a [L3] each of the three seats that write the [halves] line says what the two writers and the judge were given, whether the divider was sent, and which rule set "first"',
         halvesKeys.length === 3 && halvesKeys.every((keys) => keys === TEN), JSON.stringify(halvesKeys));
@@ -779,6 +793,26 @@ const sweep = (source, file) => {
         leak !== askNow && sweep(leak, 'api/ask.js').some((x) => x.rule === 'A')
         && dropped !== askNow && !keysOf(dropped, '[halves]').every((keys) => keys === TEN)
         && endText !== askNow && sweep(endText, 'api/ask.js').some((x) => x.rule === 'B'));
+
+      // ── O. CC26 K (2026-12-20): A GENERAL ANSWER THAT KEPT ITS SOUND SENTENCES SAYS SO, IN CLOSED WORDS AND NUMBERS ──
+      const turnCall = callsOf(askNow, '[free-brain/turn]');
+      ok('O1 [K] the [free-brain/turn] line carries `kept` once, built from the loop\'s own record alone: the actions, how many sentences were struck, how many stand, and one of two words for the rewrite',
+        turnCall.length === 1 && askNow.split("kept: out.reviewKept ? { actions: out.reviewKept.actions, struck: out.reviewKept.sentences, sound: out.reviewKept.sound, rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null,").length === 2
+        && turnCall[0].text.includes('kept: out.reviewKept ?') && ['actions', 'struck', 'sound', 'rewrite'].every((k) => scan.objectKeys(turnCall[0].text).includes(k)));
+      const row = (action, more = {}) => ({ sentence: 1, domain: 'general', action, evidenceId: null, ...more });
+      const dirtyVerdict = { domain: 'general', sentences: [row('replaced-unsupported-dynamic-claim', { before: TEXT, after: TEXT }), row('removed-unsupported-attribution', { before: TEXT }),
+        row(TEXT), row('tagged-stable-general-knowledge', { before: TEXT })], counts: { [TEXT]: 3 } };
+      const keptRecord = loop.keptWithStruck(dirtyVerdict);
+      ok('O2 [K] THE RUNTIME TOOTH: with a marker and Arabic letters in every row of the verdict, the record holds the names of the door\'s own list and integers, and no word of the marker',
+        keptRecord && JSON.stringify(Object.keys(keptRecord).sort()) === '["actions","sentences","sound"]'
+        && JSON.stringify(keptRecord.actions) === '{"replaced-unsupported-dynamic-claim":1,"removed-unsupported-attribution":1}' && keptRecord.sentences === 2 && keptRecord.sound === 2
+        && /^[\x20-\x7e]*$/.test(JSON.stringify(keptRecord)) && !/READER|TEXT-MARKER/.test(JSON.stringify(keptRecord)), JSON.stringify(keptRecord));
+      const keptText = askNow.replace("rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null,", "rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked', struckText: out.text } : null,");
+      ok('O1b [K] the worldly part of a turn of two parts writes no turn line, so the same four names stand on each of the three [halves] seats under `worldlyKept`, read from that part\'s own record and null where the live-number rule emptied it',
+        askNow.split('worldly: halfHead.outcome, worldlyKept: halfHead.kept,').length === 4 && askNow.split('halfHead.kept = keptHalf;').length === 2 && askNow.split('if (printed.emptied) keptHalf = null;').length === 2
+        && askNow.split("let keptHalf = text && done.reviewKept ? { actions: done.reviewKept.actions, struck: done.reviewKept.sentences, sound: done.reviewKept.sound, rewrite: (done.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null;").length === 2);
+      ok('O3 [K] MUTANT KILLED: a `kept` handed the answer\'s text prints an unreviewed name',
+        keptText !== askNow && sweep(keptText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
     }
   } catch (error) {
     ok('guard completed without exception', false, error?.stack || String(error));

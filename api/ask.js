@@ -2710,7 +2710,8 @@ export default async function handler(req, res) {
     // plan gave none (halfGiven) -- and no note names another request. The reader's order, the divider and the line of a part not written stay.
     const halfLine = halves ? halfNotAnswered(halves.worldly) : '';
     // (the worldly part's own text on the wire: only where it stands first and the streaming row is on -- the gather-then-write seat below)
-    const halfHead = { wire: null, live: false, sent: '', outcome: 'written' };
+    // (CC26 K: `kept` is the worldly part's own record of a struck sentence beside sound ones -- closed words and counts, or null)
+    const halfHead = { wire: null, live: false, sent: '', outcome: 'written', kept: null };
     const pushHalf = ({ piece, text }) => {
       if (!halfHead.live || !halfHead.wire || text !== halfHead.sent + piece) return false;
       if (!halfHead.wire.delta(piece)) return false;
@@ -2738,11 +2739,16 @@ export default async function handler(req, res) {
         halfUpstream.cleanup();
       }
       let text = done && done.deliveredStop !== 'refusal' && !(done.verdict && done.verdict.usedLastResort === true) ? String(done.text || '').trim() : '';
+      // CC26 K: the worldly part writes no [free-brain/turn] line, so what it kept beside a struck sentence stands on the [halves] line, in the
+      // same four names. A part the live-number rule emptied is not the reviewed text and says nothing.
+      let keptHalf = text && done.reviewKept ? { actions: done.reviewKept.actions, struck: done.reviewKept.sentences, sound: done.reviewKept.sound, rewrite: (done.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null;
       if (text && liveWorldV2Enabled() && asksLiveNumber(halves.worldly)) {
         const printed = enforceLiveNumberSourcing(text, { sources: Array.isArray(done.live?.sources) ? done.live.sources : [] });
         text = printed.emptied ? liveSearchNotice({ worldWanted: true, answeredFromLive: false }) : printed.text;
+        if (printed.emptied) keptHalf = null;
       }
       if (!text) { halfHead.outcome = done && done.deliveredStop === 'refusal' ? 'refused' : 'empty'; return halfLine; }
+      halfHead.kept = keptHalf;
       const tags = halfLoop.pickReaderCards(done.cited, MAX_SOURCES, (row) => buildSourceTag({ url: row.url, title: row.title, kind: row.kind || row.sourceKind || 'card' })).map((card) => card && card.tag).filter(Boolean);
       const said = finalizeReaderText({ text, question: halves.worldly, fallbackText: halfLine, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
       return withSuicideComfort(withPatientReferral(said.text, halves.worldly, audienceBand), halves.worldly) + (done.truncated === true ? TRUNCATED_MARK : '') + (tags.length ? '\n\n' + tags.join('') : '');
@@ -2753,7 +2759,7 @@ export default async function handler(req, res) {
         taskSettled = true;
         const text = await halfRun;
         // (CC25 L3: the tool loop has no judge; the divider stands between the two parts on this seat whatever their order)
-        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome,
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
           religiousGiven: halvesGiven.religious, judgeGiven: 'none', worldlyGiven: halvesGiven.worldly, divider: true, firstBy: halves.firstBy });
         // CC24 C6: IN THE READER'S ORDER. A worldly part the reader asked second stands under the answer and its cards, after the divider
         // (lib/finalized-sse-writer.js readerTail): the last check then reads the answer alone, as on a turn of one question.
@@ -3189,14 +3195,14 @@ export default async function handler(req, res) {
         if (!headOut) headOut = sendHead();
         const headSent = await headOut; // (CC25 L3: true where the worldly part and the divider after it went out)
         if (readerGone.aborted) return;
-        if (halves) console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome,
+        if (halves) console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
           religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: headSent === true, firstBy: halves.firstBy });
         return keptWire.finish();
       }
       if (keptWire && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
         const worldly = await halfRun;
         if (readerGone.aborted) return;
-        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome,
+        console.log('[halves]', { first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
           religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: !!String(keptWire.sent || ''), firstBy: halves.firstBy });
         keptWire.delta((String(keptWire.sent || '') ? '\n\n' + TASK_ANSWER_RULE + '\n\n' : '') + worldly);
         return keptWire.finish();
@@ -3569,6 +3575,10 @@ export default async function handler(req, res) {
         // CC25 L4: the seat that emptied the reply (above), or null. An exit below this line that ends the turn on the apology or on the
         // not-found line alone writes its own word ([free-brain/end]): this line is already written when those are decided.
         endSeat: emptySeat,
+        // CC26 K: a general answer that kept its sound sentences beside a struck one says so in closed words and numbers: the reviewer's
+        // action(s) by name with their counts, how many sentences they struck, how many stand untouched, and whether a rewrite was asked.
+        // null on every other turn.
+        kept: out.reviewKept ? { actions: out.reviewKept.actions, struck: out.reviewKept.sentences, sound: out.reviewKept.sound, rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null,
       });
       // §٢ (C) — `=== true` and never a truthy test. `null` is «I do not know whether it finished»
       // and marking an answer incomplete on the strength of not knowing is the same invention as

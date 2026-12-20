@@ -2716,7 +2716,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const L25 = { religiousGiven: 'own_question', judgeGiven: 'own_question', worldlyGiven: 'own_question', divider: true, firstBy: 'plan_order' };
         ok('CC24-C6f WITH THE STREAMING ROW ON the reply is the same reply: the same parts in the same order under the one divider; and the [halves] line says, in closed words, which part came first, by which path the religious part was written and what became of the worldly part -- and [CC25 L3] what each writer and the judge were given, that the divider was sent, and which rule set the order',
           !streamW.crashed && !streamSecond.crashed && streamW.text === twoW.text && streamSecond.text === secondW.text
-          && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', ...L25 }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', ...L25 })
+          && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: null, ...L25 }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: null, ...L25 })
           && ['whole', 'streamed'].includes((streamW.logOf('[halves]') || {}).head), [streamW.text === twoW.text, streamSecond.text === secondW.text, twoW.logOf('[halves]'), streamW.logOf('[halves]')]);
         {
           // the wire of the half that stands second: nothing of it goes out before the first half, and it reads back its own text alone
@@ -2731,6 +2731,25 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const sentB = []; let textB = ''; const realB = { status: () => true, delta: (p) => { sentB.push(['delta', p]); textB += p; return true; }, replace: (t) => { sentB.push(['replace', t]); textB = t; return true; }, liveOffer: () => true, finish: () => true, get sent() { return textB; }, get opened() { return textB !== ''; }, get dead() { return false; } };
           const secondB = K19.secondHalfWire(realB); secondB.wire.delta('قديم'); realB.delta('أول'); secondB.open('|'); secondB.wire.replace('جديد');
           ok('CC24-C6g2 ...a replacement after the half is out replaces the half alone', textB === 'أول|جديد' && secondB.wire.sent === 'جديد', [textB]);
+        }
+        {
+          // CC26 K (2026-12-20): THE WORLDLY PART KEEPS ITS SOUND SENTENCES. Its writer opens on a changing figure that no source states and goes on
+          // with a sentence that is sound: before, the part ended empty and the reader got the line that says it was not answered.
+          const FIGURE26 = 'سعر الذهب اليوم ثلاثون دينارا للجرام.';
+          const LOOP26 = await esm('lib/output-reviewer.js');
+          const keptW = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: (b) => (isGeneral6(b) ? FIGURE26 + ' ' + AIRPORT6 : WRITER_TEXT) });
+          // (the rewriting call is the one whose messages already hold the struck draft. This stand-in answers a call that carries no tools with the
+          // judge's reply, so what the rewrite wrote is not read here: guards/reject-door-guard.cjs row CC26-K10 holds the door of such a turn)
+          const ofWorldly26 = (b) => isGeneral6(b) || JSON.stringify(b.messages).includes(FIGURE26);
+          const struckAll = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: (b) => (ofWorldly26(b) ? FIGURE26 : WRITER_TEXT) });
+          const head26 = keptW.text.slice(0, Math.max(0, keptW.text.indexOf(RULE6)));
+          ok('CC26-K THE WORLDLY PART OF A TURN OF TWO PARTS KEEPS ITS SOUND SENTENCES: its writer opens on a changing figure no source states and goes on with a sound sentence -- the part goes out with the reviewer\'s fixed line in the figure\'s place and the sound sentence as written, the general writer is asked once (no rewrite), the religious part under the divider is the part it was, and the [halves] line says what was kept in closed words; a part whose every sentence is struck keeps nothing: the rewriting call is asked, as before',
+            !keptW.crashed && keptW.text.split(RULE6).length === 2 && head26.includes(AIRPORT6) && !head26.includes(FIGURE26) && head26.includes(LOOP26.REVIEW_DYNAMIC_UNSOURCED)
+            && keptW.text.slice(keptW.text.indexOf(RULE6)) === twoW.text.slice(twoW.text.indexOf(RULE6)) && keptW.writerBodies.filter(ofWorldly26).length === 1
+            && same(keptW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: { actions: { 'replaced-unsupported-dynamic-claim': 1 }, struck: 1, sound: 1, rewrite: 'not_asked' }, ...L25 })
+            && !struckAll.crashed && (struckAll.logOf('[halves]') || {}).worldlyKept === null && !struckAll.text.includes(FIGURE26)
+            && struckAll.writerBodies.filter(ofWorldly26).length === 2,
+            [keptW.crashed, head26.length, keptW.writerBodies.filter(ofWorldly26).length, struckAll.writerBodies.filter(ofWorldly26).length, (struckAll.logOf('[halves]') || {}).worldlyKept, (keptW.logOf('[halves]') || {}).worldlyKept]);
         }
         // (the religious part answered by the tool loop: its own path kept no row and handed the turn on)
         const loopFirst = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, judgeKeeps: 0 });

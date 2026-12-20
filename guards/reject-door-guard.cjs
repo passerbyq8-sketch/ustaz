@@ -1378,6 +1378,124 @@ async function mutate({ file, name, transform, check }) {
       vc.counts['removed-unsupported-attribution'] === 1);
   }
 
+  console.log('\n=== CC26 K · A WORLDLY ANSWER KEEPS ITS SOUND SENTENCES (2026-12-20) ===');
+  // ═══════════════════════════════════════════════════════════════════════════
+  // MEASURED (LIVE10 B5; CC25 R1): on a reply of the general domain one sentence was replaced by the reviewer's fixed line, the door
+  // spent the rewrite, the rewrite was struck again, and the text before the struck sentence was nothing: the apology. The owner's
+  // decision of 20 December: a worldly answer from which one sentence is struck reaches the reader with the rest; the religious side
+  // stays as it is. These rows drive an adult's turn (the band the rule is bound for) on the general road and on the religious one.
+  {
+    const FIGURE = 'سعر الذهب اليوم ثلاثون دينارا للجرام.';
+    const PLAIN = 'الذهب معدن ثمين يستعمل في الحلي.';
+    const PLAIN_TWO = 'ويحفظ في مكان جاف بعيدا عن الرطوبة.';
+    const FIXED = RV.REVIEW_DYNAMIC_UNSOURCED;
+    const general = (script, extra = {}) => drive(loop, script, { lexicalRoute: 'GEN', band: 'adult', ...extra });
+    const rvG = (text) => RV.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).verdict;
+    const rvF = (text) => RV.reviewAnswer({ text, evidence: [], domain: 'fiqh', mode: 'عادي' }).verdict;
+    const msOut = (list) => (list || []).map((d) => d.replace(/^reject_retry_ms:\d+$/u, 'reject_retry_ms:N'));
+
+    // the rule itself, read off the reviewer's own verdicts
+    const keptOne = loop.keptWithStruck(rvG(FIGURE + ' ' + PLAIN));
+    ok('CC26-K1 a general verdict with one replaced sentence beside a sound one is kept: the action by name, one sentence, one sound',
+      keptOne && keptOne.sentences === 1 && keptOne.sound === 1
+      && JSON.stringify(keptOne.actions) === '{"replaced-unsupported-dynamic-claim":1}', JSON.stringify(keptOne));
+    ok('CC26-K2 ...a general verdict whose every sentence is struck is not kept',
+      loop.keptWithStruck(rvG(FIGURE)) === null && loop.keptWithStruck(rvG(NAMED)) === null);
+    ok('CC26-K3 ...and no verdict of another domain is kept, a sound sentence beside the cut or not',
+      loop.keptWithStruck(rvF(TWO)) === null && loop.keptWithStruck({ ...rvG(FIGURE + ' ' + PLAIN), domain: 'mixed' }) === null
+      && loop.keptWithStruck(null) === null && loop.keptWithStruck('unreviewed') === null);
+    ok('CC26-K4 the exported count is the rule of before: the general verdict still counts its cut there',
+      loop.rejectedCount(rvG(FIGURE + ' ' + PLAIN)) === 1 && loop.rejectedCount(rvF(TWO)) === 1);
+
+    // (a) the three places a struck sentence can stand
+    const first = await general([FIGURE + ' ' + PLAIN + ' ' + PLAIN_TWO, CLEAN_REWRITE]);
+    ok('CC26-K5 a general answer that OPENS on a changing figure reaches the reader: the fixed line, then every other sentence as written',
+      first.text === [FIXED, PLAIN, PLAIN_TWO].join('\n'), JSON.stringify(first.text));
+    ok('CC26-K6 ...on ONE provider call: the rewrite is not asked, and the door leaves no word in the log',
+      first.modelCalls === 1 && first.rejectRetries === 0 && first.rejectWithheld === false && first.bodies.length === 1
+      && first.rewriteBudget.spent === 0 && !(first.degraded || []).some((d) => /^(?:reject_|delivery_short|empty_)/u.test(d)),
+      JSON.stringify([first.modelCalls, first.rejectRetries, first.rewriteBudget, first.degraded]));
+    ok('CC26-K7 ...and it is delivered as an answer that finished, with the record of what was kept',
+      first.truncated === false && first.reviewKept && first.reviewKept.sentences === 1 && first.reviewKept.sound === 2
+      && first.reviewKept.actions['replaced-unsupported-dynamic-claim'] === 1, JSON.stringify([first.truncated, first.reviewKept]));
+    const middle = await general([PLAIN + ' ' + FIGURE + ' ' + PLAIN_TWO, CLEAN_REWRITE]);
+    const last = await general([PLAIN + ' ' + PLAIN_TWO + ' ' + FIGURE, CLEAN_REWRITE]);
+    ok('CC26-K8 the same in the middle and at the end: nothing after the struck sentence is lost',
+      middle.text === [PLAIN, FIXED, PLAIN_TWO].join('\n') && last.text === [PLAIN, PLAIN_TWO, FIXED].join('\n')
+      && middle.modelCalls === 1 && last.modelCalls === 1, JSON.stringify([middle.text, last.text]));
+    const credit = await general([PLAIN + '\n' + NAMED, CLEAN_REWRITE]);
+    ok('CC26-K9 a general answer whose credit the reviewer took out goes out with the credit out and the other sentence as written',
+      credit.text.startsWith(PLAIN) && credit.text.includes(CLAIM.replace(/\.$/u, '')) && !credit.text.includes('ابن باز')
+      && credit.modelCalls === 1 && credit.reviewKept && credit.reviewKept.actions['removed-unsupported-attribution'] === 1,
+      JSON.stringify([credit.text, credit.modelCalls, credit.reviewKept]));
+
+    // where every sentence is struck the door stands, and the reply is empty for api/ask.js's apology
+    const allStruck = await general([FIGURE, FIGURE]);
+    ok('CC26-K10 a general answer whose EVERY sentence is struck takes the door of before: one rewrite, nothing delivered',
+      allStruck.text === '' && allStruck.rejectRetries === 1 && allStruck.modelCalls === 2 && allStruck.reviewKept === null
+      && (allStruck.degraded || []).includes('reject_withheld:0'), JSON.stringify([allStruck.text, allStruck.degraded]));
+
+    // (b) the religious side, exactly as before
+    const religious = await drive(loop, [TWO, TWO], { band: 'adult' });
+    ok('CC26-K11 a religious answer with a removed attribution ends exactly as before: the text before the cut, withheld, one rewrite',
+      religious.text === SOUND_HEAD && religious.rejectWithheld === true && religious.rejectRetries === 1
+      && religious.modelCalls === 2 && religious.truncated === true && religious.reviewKept === null
+      && JSON.stringify(msOut(religious.degraded)) === JSON.stringify(msOut(withheld.degraded)),
+      JSON.stringify([religious.text, religious.degraded, withheld.degraded]));
+    const religiousFirst = await drive(loop, [NAMED, NAMED], { band: 'adult' });
+    ok('CC26-K12 ...and one whose cut is its first sentence still delivers nothing',
+      religiousFirst.text === '' && religiousFirst.rejectRetries === 1 && religiousFirst.reviewKept === null,
+      JSON.stringify([religiousFirst.text, religiousFirst.degraded]));
+
+    // the two turns the rule is not bound for
+    const teen = await general([FIGURE + ' ' + PLAIN, FIGURE + ' ' + PLAIN], { band: 'teen' });
+    const young = await general([FIGURE + ' ' + PLAIN, FIGURE + ' ' + PLAIN], { band: 'young' });
+    ok('CC26-K13 a teen reader\'s and a young reader\'s turn keep the door of before, request for request',
+      teen.rejectRetries === 1 && teen.modelCalls === 2 && teen.text === '' && teen.reviewKept === null
+      && young.rejectRetries === 1 && young.modelCalls === 2 && young.text === '' && young.reviewKept === null,
+      JSON.stringify([teen.text, teen.modelCalls, young.text, young.modelCalls]));
+    const work = await general([FIGURE + ' ' + PLAIN, FIGURE + ' ' + PLAIN], { task: { latin: false, request: 'رتب النص', given: [PLAIN] } });
+    ok('CC26-K14 ...and so does a turn that is work on a text the reader gave',
+      work.rejectRetries === 1 && work.modelCalls === 2 && work.reviewKept === null,
+      JSON.stringify([work.text, work.modelCalls, work.degraded]));
+
+    // (c) the log: api/ask.js's turn line says it in closed words
+    const turnLine = /console\.log\('\[free-brain\/turn\]', \{[\s\S]*?\n {6}\}\);/u.exec(askSource);
+    ok('CC26-K15 the [free-brain/turn] line carries `kept`: the actions by name, the sentences struck, the sound ones, and whether a rewrite was asked',
+      Boolean(turnLine) && /\n {8}kept: out\.reviewKept \? \{ actions: out\.reviewKept\.actions, struck: out\.reviewKept\.sentences, sound: out\.reviewKept\.sound, rewrite: \(out\.rejectRetries \|\| 0\) > 0 \? 'asked' : 'not_asked' \} : null,\n/u.test(turnLine[0])
+      && /\n {8}endSeat: emptySeat,\n/u.test(turnLine[0]));
+    ok('CC26-K16 ...and what the loop hands it holds closed words and numbers only: no word of the answer',
+      JSON.stringify(Object.keys(first.reviewKept).sort()) === '["actions","sentences","sound"]'
+      && Object.keys(first.reviewKept.actions).every((name) => mirrorNames.includes(name))
+      && Object.values(first.reviewKept.actions).every(Number.isInteger));
+
+    // THE NEGATIVE WITNESSES: each takes one clause of the rule out of a COPY of loop.js
+    const BIND = "  const keepsSound = !taskTurn && band === 'adult';";
+    const kMutant = (name, transform, check) => mutate({ file: LOOP, name, transform, check });
+    const off = await kMutant('cc26-k-off', (src) => src.replace(BIND, '  const keepsSound = false;'),
+      async (twin) => { const o = await drive(twin, [FIGURE + ' ' + PLAIN + ' ' + PLAIN_TWO, CLEAN_REWRITE], { lexicalRoute: 'GEN', band: 'adult' }); return { calls: o.modelCalls, text: o.text }; });
+    ok('CC26-KM1 with the rule off, the general answer that opens on a figure is rewritten again and CC26-K5 and CC26-K6 go red',
+      off.changed && off.loaded && off.result.calls === 2 && off.result.text !== [FIXED, PLAIN, PLAIN_TWO].join('\n'), JSON.stringify(off));
+    const anyDomain = await kMutant('cc26-k-any-domain',
+      (src) => src.replace("  if (!verdict || typeof verdict !== 'object' || verdict.domain !== 'general') return null;", "  if (!verdict || typeof verdict !== 'object') return null;")
+        .replace("  if (!struck.length || struck.some((row) => row.domain !== 'general')) return null;", '  if (!struck.length) return null;'),
+      async (twin) => { const o = await drive(twin, [TWO, TWO], { band: 'adult' }); return { calls: o.modelCalls, text: o.text, withheld: o.rejectWithheld }; });
+    ok('CC26-KM2 with the domain test out, the religious answer goes out cut and joined, and CC26-K11 goes red',
+      anyDomain.changed && anyDomain.loaded && anyDomain.result.calls === 1 && anyDomain.result.text !== SOUND_HEAD, JSON.stringify(anyDomain));
+    const noSound = await kMutant('cc26-k-no-sound', (src) => src.replace('  if (sound < 1) return null;\n', ''),
+      async (twin) => { const o = await drive(twin, [FIGURE, FIGURE], { lexicalRoute: 'GEN', band: 'adult' }); return { calls: o.modelCalls, text: o.text }; });
+    ok('CC26-KM3 with the sound-sentence test out, an answer struck whole goes out as the fixed line alone, and CC26-K10 goes red',
+      noSound.changed && noSound.loaded && noSound.result.calls === 1 && noSound.result.text === FIXED, JSON.stringify(noSound));
+    const anyBand = await kMutant('cc26-k-any-band', (src) => src.replace(BIND, '  const keepsSound = !taskTurn;'),
+      async (twin) => { const o = await drive(twin, [FIGURE + ' ' + PLAIN, FIGURE + ' ' + PLAIN], { lexicalRoute: 'GEN', band: 'teen' }); return { calls: o.modelCalls }; });
+    ok('CC26-KM4 with the band test out, a teen reader\'s turn loses its rewrite request, and CC26-K13 goes red',
+      anyBand.changed && anyBand.loaded && anyBand.result.calls === 1, JSON.stringify(anyBand));
+    const anyTurn = await kMutant('cc26-k-any-turn', (src) => src.replace(BIND, "  const keepsSound = band === 'adult';"),
+      async (twin) => { const o = await drive(twin, [FIGURE + ' ' + PLAIN, FIGURE + ' ' + PLAIN], { lexicalRoute: 'GEN', band: 'adult', task: { latin: false, request: 'رتب النص', given: [PLAIN] } }); return { calls: o.modelCalls }; });
+    ok('CC26-KM5 with the task test out, a work turn loses its rewrite request, and CC26-K14 goes red',
+      anyTurn.changed && anyTurn.loaded && anyTurn.result.calls === 1, JSON.stringify(anyTurn));
+  }
+
   console.log('\n' + (failures ? 'FAILED: ' + failures + ' of ' + checks + ' checks failed.'
     : 'OK: ' + checks + '/' + checks + ' checks passed.'));
   process.exit(failures ? 1 : 0);
