@@ -54,6 +54,35 @@ const THE_SAME_WORD = [
   ['the-longest-particles-before', 'وبالأسهم اليوم ارتفعت السوق ارتفاعا كبيرا.'],
   ['the-longest-pronoun-after', 'عرض التاجران الذهب بسعرهما اليوم في السوق.'],
 ];
+// ── A SUPPOSED CASE IS NOT A CLAIM ABOUT THE PRESENT (order CC27 D, 2026-12-20) ──
+// A third narrowing, proved as the two before it: the rule of before is run beside the rule of now (this file with the one line of part D
+// taken out) and the containment is asserted. The first sentence is the one LIVE12 lost (message 3, sentence 7, whole in the
+// [free-brain/redactions] line of its log); the others are mine, in other subjects: none is a reader's or a model's.
+const SUPPOSED_NOT_A_CLAIM = [
+  ['live12-message3-sentence7', 'فمثالٌ يوضّحُ الفرق: لو أنّ كيلو التفّاحِ غلا هذا الأسبوعَ بسببِ عطلٍ في الشاحناتِ الناقلة، فهذا ارتفاعُ سعرٍ محدود، يزولُ بزوالِ سببه.'],
+  ['sibling-weather', 'لو أنّ الطقس اليوم ماطرٌ في مدينتك، فهذه حالةٌ عارضة لا تغيّر مناخ البلد.'],
+  ['sibling-match-result', 'ولو خسر فريقك مباراته هذا الأسبوع، فهذه نتيجةٌ لا تدل وحدها على مستواه.'],
+  ['sibling-share', 'فلو هبط سهمُ شركةٍ الآن بسبب إشاعة، فذلك هبوطٌ مؤقت يزول بزوالها.'],
+  ['sibling-no-comma', 'لو تعطّل الموقع الآن لتأخرت أخبار المباراة عن الناس.'],
+];
+// EVERYTHING ELSE FIRES AS BEFORE: a claim with no supposition, a supposition that states a figure, and a claim that stands outside what
+// the sentence supposes -- before it, after a particle that opens a statement, after the answer of the supposition, after another mark.
+const SUPPOSED_STILL_FIRES = [
+  ['the-weather-today-is-rainy', 'الطقس اليوم ماطر في الكويت.'],
+  ['the-price-of-gold-today-with-its-figure', 'سعر الذهب اليوم ثلاثون دينارا للجرام.'],
+  ['supposed-with-a-figure-in-digits', 'لو بلغ سعر الذهب اليوم 30 دينارا للجرام، فهذا ارتفاع كبير.'],
+  ['supposed-with-a-figure-in-words', 'لو أنّ سعر الذهب اليوم ثلاثون دينارا للجرام، فهذا سعر مرتفع.'],
+  ['supposed-with-a-fraction', 'لو زاد سعر الخبز اليوم نصف دينار، فهذه زيادة ظاهرة.'],
+  ['supposed-with-a-percentage', 'لو ارتفع سعر النفط هذا الشهر بنسبة 5%، فهذا ارتفاع محدود.'],
+  ['the-claim-stands-before-the-supposition', 'الطقس اليوم ماطر، ولو خرجت فخذ مظلتك.'],
+  ['the-present-marker-stands-outside-the-supposed-clause', 'لو ارتفع سعر الخبز، فلا تشتر منه اليوم.'],
+  ['the-claim-stands-after-a-statement-particle', 'لو سألتني لقلت لك إن سعر الذهب اليوم مرتفع جدا.'],
+  ['the-claim-stands-in-a-reason-after-the-supposition', 'لو خرجت الآن لأخذت مظلتي، لأن الطقس ماطر جدا.'],
+  ['the-claim-stands-after-the-answer', 'لو تأخرت الآن فلا بأس، فهذا يسير، والطقس ماطر جدا.'],
+  ['the-claim-stands-after-but', 'لو خرجت الآن فلا بأس عليك لكن الطقس ماطر جدا.'],
+  ['another-sentence-mark-ends-the-supposition', 'لو سألتني الآن لقلت: الطقس ماطر جدا.'],
+  ['no-supposition-at-all', 'ارتفعت الأسهم اليوم في السوق ارتفاعا كبيرا.'],
+];
 
 const stableInput = {
   text: 'ناتج ضرب سبعة في ثمانية هو ستة وخمسون.', evidence: [], domain: 'general', mode: 'موجز',
@@ -241,6 +270,52 @@ const keepsStableGeneral = (module) => {
     ok('[CC25 W] endings mutant module loaded successfully', endingsMutant.loaded, endingsMutant.error);
     ok('[CC25 W] MUTANT KILLED: a possessive form, and the feminine of an adjective, stay the same word',
       endingsMutant.loaded && endingsMutant.survived === false, JSON.stringify(endingsMutant));
+
+    // ── CC27 D: A SUPPOSED CASE IS NOT A CLAIM ABOUT THE PRESENT ─────────────
+    // MEASURED (LIVE12 message 3): the reader asked for a difference with a clear example, and the example's sentence -- «لو أنّ ...», a
+    // case its own writer only supposed -- was replaced by the line about a dated source.
+    for (const [id, text] of SUPPOSED_NOT_A_CLAIM) {
+      const out = module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' });
+      ok('[CC27 D] a sentence that only supposes -- its present moment inside what it supposes, no figure in it -- is no claim: ' + id + ' does not fire and reaches the reader in its own words',
+        !firesNow(module, text) && out.text.includes(text), out.text.slice(0, 140));
+    }
+    for (const [id, text] of SUPPOSED_STILL_FIRES) {
+      ok('[CC27 D] everything else fires as before: ' + id + ' still fires', firesNow(module, text), module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).text.slice(0, 140));
+    }
+    const readsSupposedRight = (mod) => SUPPOSED_NOT_A_CLAIM.every(([, text]) => !firesNow(mod, text)) && SUPPOSED_STILL_FIRES.every(([, text]) => firesNow(mod, text));
+    ok('[CC27 D] the two sets are read right together', readsSupposedRight(module));
+    // THE RULE OF BEFORE is this file with the one line of part D taken out: it is run beside the rule of now, and it is the first mutant.
+    const everyD = [...everySentence, ...SUPPOSED_NOT_A_CLAIM.map(([, text]) => text), ...SUPPOSED_STILL_FIRES.map(([, text]) => text)];
+    let firedBeforeD = null;
+    const supposedMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'a-supposed-case-is-a-claim-again',
+      transform: (source) => source.replace('  if (onlySupposes(sentence)) return false; // (CC27 D)\n', ''),
+      survives: (mod) => { firedBeforeD = everyD.map((text) => firesNow(mod, text)); return readsSupposedRight(mod); },
+    });
+    ok('[CC27 D] supposed-case mutant seam applied', supposedMutant.changed, supposedMutant.error);
+    ok('[CC27 D] supposed-case mutant module loaded successfully', supposedMutant.loaded, supposedMutant.error);
+    ok('[CC27 D] MUTANT KILLED: a supposed case cannot be taken from the reader as a claim again',
+      supposedMutant.loaded && supposedMutant.survived === false, JSON.stringify(supposedMutant));
+    ok('[CC27 D] THE NARROWING IS A NARROWING: every sentence the rule fires on now, the rule of before fired on too -- over the measured corpus and every sentence of the three sections -- and each supposed sentence fired before',
+      Array.isArray(firedBeforeD) && firedBeforeD.length === everyD.length && everyD.every((text, i) => !firesNow(module, text) || firedBeforeD[i] === true)
+        && SUPPOSED_NOT_A_CLAIM.every(([, text]) => firedBeforeD[everyD.indexOf(text)] === true) && SUPPOSED_STILL_FIRES.every(([, text]) => firedBeforeD[everyD.indexOf(text)] === true),
+      JSON.stringify(firedBeforeD && firedBeforeD.filter(Boolean).length));
+    ok('[CC27 D] nothing else of the rule moved: its test is the calculation, then the supposition, then the two lists read as words -- and the supposition test holds no word of the two lists',
+      reviewerSource.includes('function isVariableClaim(sentence) {\n  if (CALCULATION_RE.test(sentence)) return false;\n  if (onlySupposes(sentence)) return false; // (CC27 D)\n  return hasMarkerWord(DYNAMIC_WHEN, sentence) && hasMarkerWord(DYNAMIC_WHAT, sentence);\n}')
+        && reviewerSource.split('onlySupposes(').length === 3);
+    for (const [name, from, to, kills] of [
+      ['a-supposed-figure-is-no-figure', '  if (FIGURE_SIGN.test(sentence) || NUMBER_WORD.test(bareLetters(sentence))) return false;\n', '', 'a supposition that states a figure still fires'],
+      ['the-present-marker-may-stand-anywhere', 'when.every(([a, b]) => a >= from && b <= supposedEnd)', 'when.every(() => true)', 'the present moment must stand inside what the sentence supposes'],
+      ['the-changing-thing-may-stand-anywhere', ' && what.every(([a, b]) => a >= from && b <= answerEnd);', ';', 'a claim that stands outside the supposition and its answer still fires'],
+      ['a-statement-particle-ends-nothing', '    end = match.index;\n    break;\n', '', 'a claim that stands after a particle that opens a statement still fires'],
+      ['another-mark-ends-nothing', '  if (left) end = from + left.index;\n', '', 'a claim that stands after another sentence mark still fires'],
+    ]) {
+      const mutant = await runMutant({ sourceFile: REVIEWER, name, transform: (source) => source.replace(from, to), survives: readsSupposedRight });
+      ok('[CC27 D] ' + name + ' mutant seam applied', mutant.changed, mutant.error);
+      ok('[CC27 D] ' + name + ' mutant module loaded successfully', mutant.loaded, mutant.error);
+      ok('[CC27 D] MUTANT KILLED: ' + kills, mutant.loaded && mutant.survived === false, JSON.stringify(mutant));
+    }
 
     // ── §١ MUTANT ١: PUT THE FLAT ALTERNATION BACK ───────────────────────────
     const flatMutant = await runMutant({
