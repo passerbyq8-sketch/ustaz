@@ -1746,6 +1746,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && BW.questionParts(exMsg).length === 2 && BW.bw2CutKept(BW.questionParts(exMsg), oAdult.partsAsked).dropped === 1 && BW.bw2CutKept(BW.questionParts(exMsg), oAdult.partsAsked).parts.length === 0
             && !/جدول|الضحى|التشهد|صلاة/u.test(exMsg) && RP.PLAN_FORMS.every((w) => RP.REQUEST_PLAN_FORM_NOTES.includes(w + ' (')),
             [noteF.length, exParsed && exParsed.parts.length, oAdult.state, oAdult.reason, oAdult.formAsked, Object.keys(oYoung).includes('formAsked'), oTwo.formAsked]);
+          // (CC27 measure: the deliberate fault that took `checked.ok` out of the line that reads the form left every row green.) A FORM IS TAKEN ONLY
+          // FROM A PLAN THAT PASSED ITS CHECK: the same reply with its two questions put on another subject (a message of the worked examples, which
+          // shares no word with this one) is read, names the form, fails the check of the reader's own words (ungrounded) -- and gives no form.
+          const foreignQ = RP.REQUEST_PLAN_KIND_EXAMPLES.split('\n')[3]; const exObj = JSON.parse(exPlan);
+          const strayPlan = JSON.stringify({ turn: exObj.turn, parts: exObj.parts.map((p) => ({ q: foreignQ, kind: p.kind })), c: exObj.c });
+          const strayParsed = RP.parsePlan(strayPlan); const strayCheck = strayParsed ? RP.validatePlan(strayParsed, { question: exMsg, previous: [] }) : { ok: null };
+          const oStray = await outOf({ adult: true }, strayPlan);
+          ok('CC27-B2n a form is taken only from a plan that passed its check: a reply that names the form and whose questions are on another subject than the reader\'s message is read, fails the check of the reader\'s own words, and its outcome carries no form (the same reply with its own questions carries it)',
+            !!strayParsed && same(strayParsed.c.form, ['numbered']) && strayCheck.ok === false && oStray.state === 'invalid' && oStray.reason === 'ungrounded' && !('formAsked' in oStray) && same(oAdult.formAsked, ['numbered']),
+            [!!strayParsed, strayCheck.ok, oStray.state, oStray.reason, Object.keys(oStray).includes('formAsked')]);
         }
         ok('N5a [A3 item 1] ...and the [reading] line says why, in closed words: invalid, written_parts, no part and no kind',
           lines.every((line) => line === 'invalid:written_parts:0:null'), lines);

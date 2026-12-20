@@ -3677,6 +3677,19 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && !told27.deltas.join('').includes(ABSENT27) && !told27.deltas.join('').includes(cut27[2].title)
           && fat27(told27).filter((q) => fat27(before27).includes(q)).length >= 2 && told27.out.telemetry.understoodParts === 2 && told27.calls.writer === 1,
           ascii(JSON.stringify([told27.out.telemetry.parts, told27.out.telemetry.partsDropped, part3(wT), part3(wB), formAsked27(told27).length, formAsked27(before27).length, partsShown(told27)])));
+        // (CC27 measure: the deliberate fault that sent the rows of the reading's questions to the pieces BY THEIR NUMBER left every row green.)
+        // THE ROWS A QUESTION BROUGHT JOIN THE PIECE THAT QUESTION TOOK, in whatever order the reading lists its questions: the store holds a text
+        // on the SECOND question alone, and the reading lists the second question first.
+        const SECOND_WORD = '\u0627\u0644\u062c\u0645\u0639\u0629'; // (a word of the second question alone)
+        const onlySecond = (input) => { const q = String((input && input.query) || ''); return q.includes(SECOND_WORD) && !FORM_WORDS.some((w) => q.includes(w)) ? [ROW_F2] : []; };
+        const swapped27 = await run({ question: FORM_Q, understood: [F_Q2, F_Q1], formAsked: ['numbered'], fatwa: onlySecond, writerText: WR });
+        const inOrder27 = await run({ question: FORM_Q, understood: [F_Q1, F_Q2], formAsked: ['numbered'], fatwa: onlySecond, writerText: WR });
+        const absentOf27 = (i) => BW2.questionPartSentence(cut27[i], []).replace(/\.$/u, '');
+        const says27 = (r, i) => r.deltas.join('').includes(absentOf27(i));
+        ok('CC27-B2o the rows a question brought join the piece that question took, in whatever order the reading lists its questions: with a text on the second question alone and the reading listing the second question first, the line that no text was found names the FIRST question and never the second or the request -- the same reader\'s text as when the reading lists them in the reader\'s order',
+          cut27[0].title !== cut27[1].title && swapped27.out.telemetry.parts === 2 && swapped27.out.telemetry.partsDropped === 1 && says27(swapped27, 0) && !says27(swapped27, 1) && !says27(swapped27, 2)
+          && says27(inOrder27, 0) && !says27(inOrder27, 1) && !says27(inOrder27, 2) && swapped27.deltas.join('') === inOrder27.deltas.join(''),
+          ascii(JSON.stringify([swapped27.out.telemetry.parts, swapped27.out.telemetry.partsDropped, says27(swapped27, 0), says27(swapped27, 1), says27(swapped27, 2), says27(inOrder27, 0), says27(inOrder27, 1), swapped27.deltas.join('') === inOrder27.deltas.join('')])));
         const ruleOf = (r) => JSON.stringify(r.calls.writerBody || {});
         const LINE27 = BW2.bw2FormRule(['numbered']);
         ok('CC27-B2d the form reaches the writer as the form to write in: its request holds one line built of the closed word\'s fixed name (and not one word of the reader\'s for it), after the rule of the parts; the [bw2] telemetry carries the closed word; the turn of before holds no such line; a form the vocabulary does not know adds none',
