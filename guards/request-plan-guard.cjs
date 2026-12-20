@@ -1775,6 +1775,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && RP.planSystem(user('x y z'), { adult: true }).endsWith('\n' + RP.REQUEST_PLAN_FILED_NOTES) && RP.planSystem(user('x y z'), { adult: true }).split('"filed"').length > 2 && !RP.planSystem(user('x y z'), { adult: true, minor: true }).includes('"filed"') && !RP.planSystem(user('x y z')).includes('"filed"')
               && RP.PLAN_FILED_MAX === 3,
               [noteP.length, pFiled.map((p) => p.split(' ').length), oA.state, Object.keys(oMinor).includes('phrasesAsked'), RP.REQUEST_PLAN_FILED_NOTES.length]);
+            // the cap of the reply, by the turn: what the reading's own call is handed
+            const capOf = async (turn) => { let seen = null; const r = RP.startReading({ messages: user(pMsg), turn, ask: async (a) => { seen = a.maxTokens; return pPlan; }, providerUrl: 'http://x.invalid', headers: {}, env: {} }); if (r.promise) await r.promise; else await r; return seen; };
+            const capsP = [await capOf({ adult: true }), await capOf({ adult: true, minor: true }), await capOf({ adult: false, minor: true }), await capOf({})];
+            ok('CC28-P1c THE REPLY HAS ROOM FOR THE PHRASES: an adult\'s reading is asked with a cap of 1000 tokens (a reply cut by its cap is a reading lost, and the 700 of before were set for a plan with no phrase); a young reader\'s, a teen\'s and a turn of no band write no phrase and are asked with the 700 of before, and the cap of before stands as it was',
+              same(capsP, [1000, 700, 700, 700]) && RP.REQUEST_PLAN_FILED_MAX_TOKENS === 1000 && RP.REQUEST_PLAN_MAX_TOKENS === 700, capsP);
+            // (CC28 measure: the deliberate fault that left the signs in a phrase turned no row red.) A PHRASE IS READ AS ITS LETTERS: the note's three
+            // phrases, written inside quotation marks with a comma, in brackets with a question mark and a vowel mark inside each word, and with a tatweel
+            // inside a word and a full stop
+            const signedP = ['\u00ab' + pFiled[0] + '\u00bb\u060c', '(' + pFiled[1].split(' ').map((w) => w[0] + '\u064e' + w.slice(1)).join(' ') + ')\u061f', pFiled[2][0] + '\u0640' + pFiled[2].slice(1) + ' .'];
+            ok('CC28-P1d a phrase is read as its letters and digits: written inside quotation marks, with a comma, in brackets, with a question mark, with a vowel mark inside a word or a tatweel inside one, each of the note\'s three phrases is read as the note writes it',
+              same(RP.readFiled(JSON.stringify({ parts: [{ q: pMsg, filed: signedP }] })), [{ q: pMsg, filed: pFiled }]) && signedP.every((p, i) => p !== pFiled[i]), signedP.map((p) => p.length));
             const [oHadith, oWorldly, oStray, oLong, oJunk] = [
               await outP({ adult: true }, JSON.stringify({ turn: 'religious', parts: [{ q: P_HADITH, kind: 'hadith', filed: pFiled }] }), P_HADITH),
               await outP({ adult: true }, JSON.stringify({ turn: 'worldly', parts: [{ q: P_WORLD, kind: 'worldly', filed: pFiled }] }), P_WORLD),

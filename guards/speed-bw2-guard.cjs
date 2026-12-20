@@ -3710,6 +3710,13 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && JSON.stringify(countsP(noneP)) === '[3,3,0,0]' && sortedP(noneP.calls.queries || []) === sortedP(baseP.calls.queries || []) && String(noneP.calls.askUser) === String(baseP.calls.askUser) && noneP.deltas.join('') === baseP.deltas.join('')
           && JSON.stringify(BW2.BW2_PHRASE_WORDS) === '{"min":2,"max":3}',
           ascii(JSON.stringify([keptP.given, keptP.dropped, countsP(custP), countsP(noneP), linesP(w7)])));
+        // (CC28 measure: the deliberate fault that took the least count of words out left every row green -- the one-word phrase above shares no word
+        // with the question either, so the custody of the stem dropped it.) A WORD OF THE QUESTION ITSELF, ALONE, IS NO PHRASE:
+        const P_ONE_OWN = P_FILED.flatMap((p) => p.split(' ')).find((w) => BW2.bw2PhraseStands(w, P_Q)) || '';
+        const ownKept = BW2.bw2PhrasesKept([{ q: P_Q, filed: [P_ONE_OWN] }]);
+        ok('CC28-P2e a phrase of one word is dropped by its count of words and not by its subject: one word that shares its stem with the reader\'s question (the custody of the stem lets it stand) is given alone -- dropped, counted, and no set is kept',
+          P_ONE_OWN !== '' && P_ONE_OWN.split(' ').length === 1 && BW2.bw2PhraseStands(P_ONE_OWN, P_Q) === true && ownKept.given === 1 && ownKept.dropped === 1 && ownKept.sets.length === 0,
+          ascii(JSON.stringify([P_ONE_OWN.length, ownKept.given, ownKept.dropped, ownKept.sets.length])));
         ok('CC28-P2c the stem of the custody joins a reader\'s verb to the jurist\'s noun of the same root (the letter of person off the verb, the weak letters out: I fast / the fast, I pray / the prayer) where no other word of the two is shared; and two words of the same letters whose first letter differs are not one stem (to join hair / the prayer)',
           BW2.bw2PhraseStands(P_NOUN, P_VERB) === true && BW2.bw2PhraseStands(P_PRAYN, P_PRAYV) === true && BW2.bw2PhraseStands(P_ARMP, P_ARMQ) === false && BW2.bw2PhraseStands(P_NOUN, P_PRAYV) === false && BW2.bw2PhraseStands('', P_Q) === false && BW2.bw2PhraseStands(P_FILED[0], '') === false,
           JSON.stringify([BW2.bw2PhraseStands(P_NOUN, P_VERB), BW2.bw2PhraseStands(P_PRAYN, P_PRAYV), BW2.bw2PhraseStands(P_ARMP, P_ARMQ)]));

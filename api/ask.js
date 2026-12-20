@@ -3136,10 +3136,10 @@ export default async function handler(req, res) {
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
           formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
           // CC28 P: the phrases the reading filed each religious part under, each set beside its part's checked question (an adult's turn, a
-          // plan applied or not): they ask the fatwa store beside today's queries and are used for nothing else. On a turn of two halves:
-          // the sets of the religious half's own questions. Never printed: the [bw2] line carries four counts.
-          phrases: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.phrasesAsked)
-            ? (halves ? readingOutcome.phrasesAsked.filter((set) => halves.asked.religious.includes(set.q)) : readingOutcome.phrasesAsked) : null,
+          // plan applied or not): they ask the fatwa store beside today's queries and are used for nothing else. The reading gives them on an
+          // adult's turn alone and for no worldly part (lib/request-plan.js), and the turn asks them for an adult alone: this line hands on what
+          // it was given. Never printed: the [bw2] line carries four counts.
+          phrases: readingOutcome && Array.isArray(readingOutcome.phrasesAsked) ? readingOutcome.phrasesAsked : null,
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
           whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
           // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
