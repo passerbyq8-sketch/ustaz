@@ -3668,6 +3668,122 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         empty25.calls.askUser === plain25.calls.askUser && !last25(empty25).includes(NOTE25)
         && askSrc25.includes("own: halves ? { message: religiousAsked.text, rule: HALF_RELIGIOUS_NOTE } : null,") && askSrc25.includes("          whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,")
         && !askSrc25.includes('halves.whole') && askSrc25.split('messagesWithLatest(body.messages, religiousAsked.text)').length === 3 && askSrc25.split('messagesWithLatest(body.messages, worldlyAsked.text)').length === 2);
+
+      // ---------------------------------------------------------------- CC26 B (2026-12-20): A TABLE PASSES THE RELEASE WHOLE
+      // MEASURED (CC25 R2; LIVE10 G1): the header and the rows of a table went out, the line of pipes and dashes under the header was withheld
+      // as empty, a row was cut at a stop inside a cell, and the reader was sent rows of pipes no client draws. Now the lines of a table are one
+      // block: the rule goes out with its header and is never judged, a row is one unit to its line end, a withheld row is taken out whole, a
+      // withheld header withholds the block, and nothing is put between two rows.
+      {
+        const UN26 = await esm('lib/bw2-units.js');
+        const srcB = read('lib/bw2-units.js'); const appB = read('app.jsx');
+        const ROWS26 = [{ ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
+          fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم. وأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه.' }];
+        const Q26 = 'هل قطرة العين تفطّر الصايم؟ وقطرة الأنف؟ اعرضها في جدول';
+        const HEAD26 = '| النوع | الحكم |'; const RULE26 = '|---|---|';
+        const R1_26 = '| قطرة العين | لا تفطر الصائم. والأحوط القضاء إن وجد طعمها في حلقه [[1]] |';
+        const R2_26 = '| قطرة الأذن | يجوز للصائم استعمال قطرة الأذن ولا يفسد صومه بها |';
+        const R3_26 = '| قطرة الأنف | تفطر الصائم إذا وصلت إلى حلقه [[1]] |';
+        const LEAD26 = 'الصحيح أن قطرة العين لا تفطر الصائم [[1]].';
+        const bare26 = (row) => row.replace(/\s*\[\[\d+\]\]/gu, '');
+        const playB = async (mod, writer, { step = 0, extra = {} } = {}) => {
+          const out = [];
+          const r = mod.createBw2Releaser({ rows: ROWS26, emit: (p) => { out.push(p); return true; }, question: Q26, holdUncitedRulings: true, ...extra });
+          if (step) for (const piece of writer.match(new RegExp('[\\s\\S]{1,' + step + '}', 'gu'))) r.push(piece); else r.push(writer);
+          const s = await r.end();
+          return { text: out.join(''), pieces: out, holds: s.holds, released: s.released, held: s.held, cards: s.cardsSent };
+        };
+        // THE CLIENT'S OWN TEST, read from app.jsx (ezMdTableAt): a header line with a pipe, the very next line the rule, the same number of columns;
+        // the rows are the lines that follow with a pipe, up to an empty line.
+        const SEP_SRC = 'const EZ_MD_TABLE_SEP = /^\\s*\\|?\\s*:?-{1,}:?\\s*(\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$/;';
+        const CLIENT_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+        const splitRow = (row) => { let r = String(row).trim(); if (r.charAt(0) === '|') r = r.slice(1); if (r.charAt(r.length - 1) === '|') r = r.slice(0, -1); return r.split('|').map((c) => c.trim()); };
+        const clientTables = (text) => { const lines = String(text).replace(/\r\n?/g, '\n').split('\n'); const found = [];
+          for (let i = 0; i < lines.length; i += 1) {
+            if (!lines[i].trim() || i + 1 >= lines.length) continue;
+            const head = lines[i]; const sep = lines[i + 1];
+            if (head.indexOf('|') === -1 || sep.indexOf('-') === -1 || !CLIENT_SEP.test(sep) || splitRow(sep).length !== splitRow(head).length) continue;
+            const rows = []; let k = i + 2; while (k < lines.length && lines[k].trim() && lines[k].indexOf('|') !== -1) { rows.push(splitRow(lines[k])); k += 1; }
+            found.push({ head: splitRow(head), rows }); i = k - 1;
+          }
+          return found; };
+        ok('CC26-B0 what the client needs to draw a table is read from app.jsx, and this guard\'s test is that test: the line under the header must match the client\'s own pattern and hold the header\'s number of columns, and the rows are the lines with a pipe that follow with no empty line between',
+          appB.split(SEP_SRC).length === 2 && appB.includes('function ezMdTableAt(lines, i) {') && appB.includes('if (align.length !== cells.length) return null;')
+          && appB.includes("while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1 && !EZ_MD_HR.test(lines[i])) {")
+          && srcB.includes('const TABLE_RULE_RE = /^\\|?\\s*:?-{1,}:?\\s*(?:\\|\\s*:?-{1,}:?\\s*)*\\|?$/u;'));
+        // the cutter
+        const cutB = (text) => { const c = UN26.createUnitCutter(null); return [...c.push(text), ...c.end()]; };
+        const unitsB = cutB(LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n\nخاتمة قصيرة.');
+        const midB = cutB('الفرق بين أ | ب واضح. والثاني كذلك.');
+        ok('CC26-B1 THE CUTTER: a line that begins with a pipe is one unit to its line end, marked as a row -- a full stop inside a cell does not cut it; the head of the writer\'s text is the start of a line; a pipe in the middle of a sentence makes no row, and the sentences around a table are cut as before',
+          unitsB.length === 6 && unitsB.filter((u) => u.row === true).map((u) => u.body).join('\n') === [HEAD26, RULE26, R1_26, R3_26].join('\n') && unitsB[0].row === undefined && unitsB[5].row === undefined
+          && cutB(HEAD26 + '\n' + RULE26)[0].row === true && midB.length === 2 && midB.every((u) => u.row === undefined)
+          && UN26.pipeLineEnd('| a. b |\nx') === 8 && UN26.pipeLineEnd('| a. b |') === -1 && UN26.pipeLineEnd('| a. b |', true) === 8,
+          ascii(JSON.stringify(unitsB.map((u) => [u.body.length, u.row === true]))));
+        const TABLE3 = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R2_26, R3_26].join('\n') + '\n';
+        const three = await playB(UN26, TABLE3);
+        const want3 = [HEAD26, RULE26, bare26(R1_26), bare26(R3_26)].join('\n');
+        const t3 = clientTables(three.text);
+        ok('CC26-B2 A TABLE OF THREE ROWS, ONE OF THEM AN UNCITED RULING: the reader\'s text is a table of two rows with its header and its rule -- the uncited row is taken out whole (held as an uncited ruling, as the writer\'s rules hold it), the row with a stop inside a cell is one row, no line is empty inside the table, and the client\'s own test reads one table of two columns and two rows',
+          three.text.endsWith(want3) && three.holds.uncited_ruling === 1 && Object.keys(three.holds).length === 1 && three.held === 1 && three.released === 4
+          && t3.length === 1 && t3[0].head.length === 2 && t3[0].rows.length === 2 && t3[0].rows.every((r) => r.length === 2) && !three.text.includes('قطرة الأذن'),
+          ascii(JSON.stringify({ holds: three.holds, released: three.released, tables: t3.map((t) => [t.head.length, t.rows.length]) })));
+        const TABLE2 = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n';
+        const whole = await playB(UN26, TABLE2); const stepped = await playB(UN26, TABLE2, { step: 5 }); const steppedThree = await playB(UN26, TABLE3, { step: 3 });
+        ok('CC26-B3 A TABLE WITH EVERY ROW CITED PASSES WHOLE: header, rule and both rows, nothing held; the rule goes out in the same send as its header and no check reads it (nothing is held as empty); and the text is the same text when the writer\'s reply arrives a few letters at a time',
+          whole.text.endsWith(want3) && whole.held === 0 && Object.keys(whole.holds).length === 0 && whole.released === 4 && clientTables(whole.text).length === 1 && clientTables(whole.text)[0].rows.length === 2
+          && whole.pieces.some((p) => p.endsWith(HEAD26 + '\n' + RULE26)) && stepped.text === whole.text && steppedThree.text === three.text,
+          ascii(JSON.stringify({ holds: whole.holds, released: whole.released, pieces: whole.pieces.length, stepped: stepped.text === whole.text })));
+        // a row whose cell holds two sentences, the mark after the second: cut at the stop, the first sentence was a ruling with no mark
+        const R1_STOP = '| قطرة العين | يجوز للصائم استعمال قطرة العين ولا يفسد صومه بها. والأحوط القضاء إن وجد طعمها في حلقه [[1]] |';
+        const TABLE_STOP = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_STOP, R3_26].join('\n') + '\n';
+        const stopRow = await playB(UN26, TABLE_STOP);
+        ok('CC26-B3b A ROW IS JUDGED WHOLE: a cell of two sentences with its mark after the second is one cited row -- the first sentence is not read alone as a ruling with no mark -- and the row goes out whole',
+          stopRow.text.endsWith([HEAD26, RULE26, bare26(R1_STOP), bare26(R3_26)].join('\n')) && stopRow.held === 0 && clientTables(stopRow.text).length === 1 && clientTables(stopRow.text)[0].rows.length === 2,
+          ascii(JSON.stringify(stopRow.holds)));
+        const HELD_HEAD = '| يجوز للصائم استعمال قطرة الأذن ولا يفسد صومه بها | الحكم |';
+        const headless = await playB(UN26, LEAD26 + '\n\n' + [HELD_HEAD, RULE26, R1_26, R3_26].join('\n') + '\n\nوأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه [[1]].\n');
+        ok('CC26-B4 A HELD HEADER HOLDS THE BLOCK: a header the writer\'s rules withhold takes its rule and every row with it -- no line of pipes reaches the reader, the rows are held as leaning on a held line -- and the sentence after the table goes out as before',
+          !/\|/u.test(headless.text) && headless.holds.uncited_ruling === 1 && headless.holds.dependent_on_held === 2 && headless.text.startsWith(bare26(LEAD26)) && headless.text.includes('وأما قطرة الأنف') && clientTables(headless.text).length === 0,
+          ascii(JSON.stringify(headless.holds)));
+        const cardsB = { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 5 };
+        const noLead = await playB(UN26, [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n\nوأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه [[1]].\n', { extra: { cards: cardsB } });
+        const linesB = noLead.text.split('\n'); const cardAt = linesB.findIndex((l) => l.includes('<source'));
+        const MARK_IN_CELL = / \u2014 [^|\n]{2,40} \|$/u;
+        const tB5 = clientTables(noLead.text);
+        ok('CC26-B5 NOTHING STANDS BETWEEN TWO ROWS: on a turn that shows cards, the card of a row\'s source goes out when the table has ended, after an empty line; the row that cites that source again names it INSIDE its last cell, before the closing pipe -- no row grows a cell -- so the client still reads one table of two rows of two cells; a table that opens the reply opens it',
+          noLead.cards === 1 && cardAt > 4 && linesB[cardAt - 1] === '' && linesB.slice(0, 4).map((l) => l.replace(MARK_IN_CELL, ' |')).join('\n') === want3 && linesB.slice(0, 4).every((l) => l.trim().endsWith('|'))
+          && linesB.slice(2, 4).filter((l) => MARK_IN_CELL.test(l)).length === 1 && !MARK_IN_CELL.test(linesB[0])
+          && tB5.length === 1 && tB5[0].rows.length === 2 && tB5[0].rows.every((r) => r.length === 2), ascii(JSON.stringify({ cards: noLead.cards, cardAt, lines: linesB.length, cells: tB5.map((t) => t.rows.map((r) => r.length)) })));
+        const HEADED = LEAD26 + '\n\n### مقارنة\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n';
+        const headed = await playB(UN26, HEADED); const noRule = await playB(UN26, LEAD26 + '\n\n' + [HEAD26, R1_26].join('\n') + '\n');
+        const apart = await playB(UN26, LEAD26 + '\n\n' + HEAD26 + '\n\n' + [RULE26, R1_26].join('\n') + '\n');
+        ok('CC26-B6 a heading above a table goes out above it (the header is no title that takes the heading\'s place); a line of pipes with no rule under it is the line it was -- it goes out as text, and no table is made of it; and a rule after an empty line makes no table',
+          headed.text.includes('### مقارنة\n\n' + want3) && Object.keys(headed.holds).length === 0 && clientTables(headed.text).length === 1
+          && noRule.text.endsWith(HEAD26 + '\n' + bare26(R1_26)) && clientTables(noRule.text).length === 0 && clientTables(apart.text).length === 0 && !apart.text.includes(RULE26),
+          ascii(JSON.stringify({ headed: headed.holds, noRule: noRule.holds, apart: apart.holds })));
+        // the negative witnesses: a twin of lib/bw2-units.js beside it, one clause of the table's handling taken out
+        const twinB = async (needle, replacement) => {
+          if (srcB.split(needle).length !== 2) return null;
+          const tmp = path.join(REPO, 'lib', '.mut-b26-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.mjs');
+          fs.writeFileSync(tmp, srcB.replace(needle, replacement));
+          try { return await import(pathToFileURL(tmp).href + '?m=' + Date.now()); } catch (e) { return null; } finally { fs.rmSync(tmp, { force: true }); }
+        };
+        const noCut = await twinB("const end = pipeLine ? pipeLineEnd(rest, final) : findUnitEnd(rest, final);", "const end = findUnitEnd(rest, final);");
+        const noTail = await twinB("if (!send(sep + value + (current.row && current.tail ? current.tail : ''))) return;", "if (!send(sep + value)) return;");
+        const noBlock = await twinB("if (!table.out) { diagnostic?.enter(unit); hold('dependent_on_held', unit); return; }", "");
+        const cardsNow = await twinB("if (betweenRows) table.plans.push(cardPlan); else emitCards(cardPlan);", "emitCards(cardPlan);");
+        const titled = await twinB("if (!current.row && (isHeadingUnit(current.body) || isPlainTitleUnit(current.body))) {", "if (isHeadingUnit(current.body) || isPlainTitleUnit(current.body)) {");
+        const markOut = await twinB("const closing = current.row ? /\\s*\\|\\s*$/u.exec(value) : null;", "const closing = null;");
+        const wMark = markOut && await playB(markOut, [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n', { extra: { cards: cardsB } });
+        const wB = [noCut && await playB(noCut, TABLE_STOP), noTail && await playB(noTail, TABLE2), noBlock && await playB(noBlock, LEAD26 + '\n\n' + [HELD_HEAD, RULE26, R1_26, R3_26].join('\n') + '\n'),
+          cardsNow && await playB(cardsNow, [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n', { extra: { cards: cardsB } }), titled && await playB(titled, HEADED)];
+        const cardBetween = (t) => { const l = String(t).split('\n'); const c = l.findIndex((x) => x.includes('<source')); return c >= 0 && l.slice(c + 1).some((x) => x.trim().startsWith('|')); };
+        const witB = !wB.every(Boolean) ? [] : [!wB[0].text.includes(bare26(R1_STOP)) && wB[0].holds.uncited_ruling >= 1, clientTables(wB[1].text).length === 0, /\|/u.test(wB[2].text), cardBetween(wB[3].text) && !cardBetween(noLead.text), !wB[4].text.includes('### مقارنة\n\n' + want3),
+          !!wMark && clientTables(wMark.text).some((t) => t.rows.some((r) => r.length === 3))];
+        ok('CC26-BM NEGATIVE WITNESSES, each a twin with one clause out: the cutter\'s clause out -- the row of two sentences is cut at its stop and its first sentence is held as a ruling with no mark; the rule\'s send out -- the client reads no table; the held header\'s clause out -- rows go out under no header; the cards\' wait out -- a card stands between two rows; the title clause out -- the heading above the table is lost; the mark\'s clause out -- the mark stands after the closing pipe and the client reads a row of three cells',
+          wB.every(Boolean) && witB.length === 6 && witB.every(Boolean), ascii(JSON.stringify({ loaded: wB.map(Boolean), caught: witB })));
+      }
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
