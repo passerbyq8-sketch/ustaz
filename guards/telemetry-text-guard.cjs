@@ -407,6 +407,10 @@ const KEEP_FIELDS = [
   // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
   // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
   'secondReading',
+  // CC27 A3. [reading] -- an integer or null: the provider's own count of the tokens that reading's call read from its cache (beside inTokens and
+  // outTokens, reviewed above, which the line now carries on every asking). Taken through readingSpent (lib/request-plan.js), which gives a whole
+  // number or null whatever it is handed. Row N2a2.
+  'cacheReadTokens',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
@@ -740,6 +744,13 @@ const sweep = (source, file) => {
         && askNow.split('{ stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began }').length === 2
         && askNow.split('{ stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began }').length === 2
         && askNow.includes("outcome: unheard ? 'cancelled' : read.state"), JSON.stringify(readingKeys));
+      // CC27 A3 (2026-12-20): what a reading spent, on both [reading] lines, under three literal names (so the review of names above reads them)
+      ok('N2a2 [CC27 A3] each of the two [reading] lines carries the three counts of what that reading spent under literal names -- inTokens, outTokens, cacheReadTokens -- each taken from the outcome through readingSpent, which gives a whole number or null whatever it is handed',
+        readingKeys.length === 2 && readingKeys.every((keys) => ['inTokens', 'outTokens', 'cacheReadTokens'].every((k) => keys.split(',').includes(k)))
+        && askNow.split('inTokens: spentFirst.inTokens, outTokens: spentFirst.outTokens, cacheReadTokens: spentFirst.cacheReadTokens,').length === 2 && askNow.split('const spentFirst = readingSpent(readingOutcome);').length === 2
+        && askNow.split('inTokens: spentAgain.inTokens, outTokens: spentAgain.outTokens, cacheReadTokens: spentAgain.cacheReadTokens,').length === 2 && askNow.split('const spentAgain = readingSpent(read);').length === 2
+        && JSON.stringify(RP.readingSpent({ spent: { inTokens: TEXT, outTokens: { text: TEXT }, cacheReadTokens: [TEXT] } })) === '{"inTokens":null,"outTokens":null,"cacheReadTokens":null}'
+        && JSON.stringify(RP.readingSpent({ spent: { inTokens: 1500.7, outTokens: 44, cacheReadTokens: 0 } })) === '{"inTokens":1500,"outTokens":44,"cacheReadTokens":0}' && JSON.stringify(RP.readingSpent({ spent: TEXT })) === '{"inTokens":null,"outTokens":null,"cacheReadTokens":null}', JSON.stringify(readingKeys));
       const began = (raw) => RP.replyBegan(raw);
       ok('N2b [L2] how a reply began is one of four words whatever it holds: object, fenced, prose, empty',
         began('{"parts":[') === 'object' && began('  \n{') === 'object' && began('```json\n{') === 'fenced' && began(TEXT) === 'prose' && began('') === 'empty' && began('  \n ') === 'empty' && began(null) === 'empty'

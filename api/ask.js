@@ -158,6 +158,7 @@ import {
   writerBesideTextNote, questionWords, ownTextAbove, // CC24 C11
   takenAsHowTo, // CC24 C8
   placeOfWords, messagesWithLatest, // CC19
+  readingSpent, // CC27 A3
 } from '../lib/request-plan.js';
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
@@ -1484,10 +1485,13 @@ export default async function handler(req, res) {
   // and only its word on the signal is read. The sorter never starts ahead of that word.
   // (CC17 P1: and a task candidate, for its word on the task alone)
   const readingWanted = (readingPlan.ask || hazardCandidate || taskCandidate) && !pageFollowUpExplain;
+  // CC27 A2: the reading of an ADULT's message is shown the worked examples of the kind rule (lib/request-plan.js planSystem: `adult`); a young or
+  // a teen reader's reading is the request it was. The sorter and the witness are handed `readingTurn` itself, as before.
+  const readingTurnOf = (more = {}) => ({ ...readingTurn, ...(band === 'adult' ? { adult: true } : {}), ...more });
   const readingThinking = readingWanted && readingChoice === 'standard'
     ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null;
   const readingRun = readingWanted
-    ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurn }) : null;
+    ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurnOf() }) : null;
   const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
 
   // CC19 U1/U6 (2026-12-15): THE READING RUNS FOR EVERY AGE, AND NO TURN WAITS FOR IT THAT DID NOT WAIT BEFORE. The turns the reading of
@@ -1504,7 +1508,7 @@ export default async function handler(req, res) {
   const besideReading = !besideRead ? null : (readingRun ? readingRun.promise : (async () => (besideCall = startReading({
     messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
     thinking: readingChoice === 'standard' ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null,
-    turn: { ...readingTurn, minor: band !== 'adult' },
+    turn: readingTurnOf({ minor: band !== 'adult' }),
   })).promise)().catch(() => null));
 
   // -- Commit to SSE now, then keep the socket warm during the byte-silent phase --
@@ -2207,12 +2211,16 @@ export default async function handler(req, res) {
     const readingPlanned = !!readingOutcome && readingOutcome.state === 'plan' && !!readingOutcome.plan;
     const readingPlanOf = readingPlanned ? readingOutcome.plan : null;
     if (readingOutcome) {
+      const spentFirst = readingSpent(readingOutcome); // CC27 A3
       console.log('[reading]', {
         outcome: readingOutcome.state, reason: readingOutcome.reason || null, elapsedMs: readingOutcome.ms, model: readingOutcome.choice,
         kind: readingPlanOf ? (new Set(readingPlanOf.parts.map((p) => p.kind)).size === 1 ? readingPlanOf.parts[0].kind : 'mixed') : null,
         count: readingPlanOf ? readingPlanOf.parts.length : 0,
         // CC25 L2: an unparsable reply in closed words and a number -- the provider's stop reason, its output tokens, how the reply began
         // (lib/request-plan.js replyRecord). Never the reply. A reading asked again leaves a second [reading] line, marked `again` (readAgain).
+        // CC27 A3: what the reading spent -- input tokens, output tokens, tokens read from cache (the provider's own counts; null where the call
+        // returned none: a timeout, a failed call). With `model` on this line, the price of a reading is stated from the log.
+        inTokens: spentFirst.inTokens, outTokens: spentFirst.outTokens, cacheReadTokens: spentFirst.cacheReadTokens,
         ...(readingOutcome.reply ? { stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began } : {}),
       });
       answerLog.note({ flags: planLogFlags(readingOutcome) });
@@ -2285,7 +2293,7 @@ export default async function handler(req, res) {
     // The reading asked once more beside the road. Its outcome, or null when the road answered first.
     const readAgain = async (more = {}) => {
       const call = startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
-        thinking: readingThinking, timeoutMs: besideOpen ? READING_BESIDE_MS : 0, turn: { ...readingTurn, again: true, ...more } });
+        thinking: readingThinking, timeoutMs: besideOpen ? READING_BESIDE_MS : 0, turn: readingTurnOf({ again: true, ...more }) });
       const beside = besideOpen; // (none: it is waited for, before any road)
       if (beside) beside.onSettled(() => call.cancel());
       const read = await call.promise;
@@ -2293,8 +2301,10 @@ export default async function handler(req, res) {
       // of the second reply, or `cancelled` where the road or the reader did not wait for it. Closed words and numbers, as the first line.
       const unheard = (beside && !beside.pending) || readerGone.aborted;
       const readPlan = !unheard && read.state === 'plan' && read.plan ? read.plan : null;
+      const spentAgain = readingSpent(read); // CC27 A3: what the second asking spent, heard or not
       console.log('[reading]', { outcome: unheard ? 'cancelled' : read.state, reason: unheard ? null : (read.reason || null), elapsedMs: read.ms, model: read.choice,
         kind: readPlan ? (new Set(readPlan.parts.map((p) => p.kind)).size === 1 ? readPlan.parts[0].kind : 'mixed') : null, count: readPlan ? readPlan.parts.length : 0, again: true,
+        inTokens: spentAgain.inTokens, outTokens: spentAgain.outTokens, cacheReadTokens: spentAgain.cacheReadTokens,
         ...(!unheard && read.reply ? { stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began } : {}) });
       if (unheard) return null;
       turnTold.read = read;

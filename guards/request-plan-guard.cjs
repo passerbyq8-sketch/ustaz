@@ -1304,7 +1304,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1 } = {}) {
+    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1, planUsage = { input_tokens: 1, output_tokens: 1 } } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1352,7 +1352,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             }
             if (planDelayMs) await new Promise((resolve) => { setTimeout(resolve, planDelayMs); });
             times.readingAnswered = performance.now();
-            return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+            return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', ...(planUsage ? { usage: typeof planUsage === 'function' ? planUsage() : planUsage } : {}) });
           }
           if (b.system === FS.FRONT_SORTER_SYSTEM || b.system === FS.WITNESS_SYSTEM) { // (CC21 F3: and the form the second witness is asked with)
             if (witnessSeen) witnessSeen.push(b);
@@ -1466,8 +1466,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       ok('I1c on PRODUCTION (and wherever the deployment is not a preview) no reading frame is written: for a plain question the stream with the reading is, frame for frame, the stream without it',
         b5.reads.length === 0 && same(shape(b5), shape(b5Off)) && b5.text === b5Off.text, [shape(b5), shape(b5Off)]);
       const readingLog = b5.logOf('[reading]');
-      ok('I1d the [reading] line is closed words and numbers under reviewed field names (no word of the question)',
-        !!readingLog && same(Object.keys(readingLog).sort(), ['count', 'elapsedMs', 'kind', 'model', 'outcome', 'reason']) && readingLog.outcome === 'plan' && readingLog.kind === 'ruling' && readingLog.count === 1 && readingLog.model === 'fast'
+      // CC27 A3 (2026-12-20): THIS ROW IS MOVED, AND WHY. It held six field names. The lead's order (EZIK-ORDER-CC27, part A3): every [reading] line carries
+      // what that reading spent -- input tokens, output tokens, tokens read from cache -- so that the price of a model as the reader can be stated from a
+      // log. Three names more, each a number (or null); rows CC27-A3a and A3b hold them.
+      ok('I1d [moved by CC27 A3] the [reading] line is closed words and numbers under reviewed field names (no word of the question): the six of before and the three counts of what the reading spent',
+        !!readingLog && same(Object.keys(readingLog).sort(), ['cacheReadTokens', 'count', 'elapsedMs', 'inTokens', 'kind', 'model', 'outTokens', 'outcome', 'reason']) && [readingLog.inTokens, readingLog.outTokens, readingLog.cacheReadTokens].every((n) => n === null || Number.isInteger(n)) && readingLog.outcome === 'plan' && readingLog.kind === 'ruling' && readingLog.count === 1 && readingLog.model === 'fast'
         && !/[؀-ۿ]/u.test(JSON.stringify(readingLog)), readingLog);
       const route = b5.logOf('[route]');
       ok('I1e the route line reads as it always did (the sorter\'s word is the plan\'s): a religious turn on the before-writing path',
@@ -2426,13 +2429,56 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const lines25 = GW19.GENERAL_WRITER_BRIEF.split('\n'); const bullets25 = lines25.filter((line) => line.startsWith('- ')); const prot25 = GW19.GENERAL_WRITER_PROTECTIONS;
         const protAt25 = prot25.map((words) => bullets25.findIndex((line) => bare19(line).includes(words)));
         // (words of the lines that went: how the message was understood, the kind of the question, the sense of its words, what it is not, what the reader is not told)
-        const GONE25 = ['فهمت رسالة القارئ', 'من أمور الدنيا', 'شؤون الدنيا', 'ألفاظ الإذن', 'بمعناها في الحياة اليومية', 'وليس مما يقال للقارئ', 'من أي نوع سؤاله', 'ولا تعتذر', 'لا يطلب له مصدر شرعي'];
-        ok('CC25-S4 THE BRIEF SAYS WHAT TO DO, AND THE PROTECTIONS STAND AFTER IT: its heading names no kind of question; no line says how the message was understood, what kind of question it is, in which sense a word of it was taken, what it is not, or what the reader must not be told; the first line is to answer what was asked, directly and in full, from knowledge; the direction rule, the usual-figure rule, the rule to say what is not known and the unvowelled line are the lines they were, letter for letter, and so is the line that keeps a ruling, a verse, a hadith and a scholar\'s saying out of memory and searches first when the reader asks what the religion says; the live figure keeps its condition; every protection stands once, after every line that says what to do; and the request of an adult\'s worldly turn opens with this brief',
-          lines25[0] === '═══ هذا الردّ ═══' && lines25[1] === '' && bullets25.length === 7 && bare19(bullets25[0]) === '- أجب القارئ عما سأل عنه، مباشرة وكاملا، من معرفتك.'
-          && GONE25.every((words) => !brief24.includes(words)) && sha24([lines25[3], lines25[4], lines25[5], lines25[6], lines25[7]].join('\n')).slice(0, 16) === 'fdb54a249502ba7a'
-          && prot25.length === 3 && prot25.every((words) => brief24.split(words).length === 2) && same(protAt25, [5, 5, 6]) && bare19(bullets25[4]).includes(GW19.GENERAL_WRITER_OWN_LINES[0])
-          && sha24(GW19.GENERAL_WRITER_BRIEF) === 'b550a0fe3262a407de252538909cc903bc1c54c49e94dce69f99934f1395d9a8' && !!lastWriter && sysOf19(lastWriter).startsWith(GW19.GENERAL_WRITER_BRIEF),
+        // CC27 A1 (2026-12-20): THIS ROW IS MOVED, AND WHY. It held that the brief had seven lines and that the words of the permission line
+        // («the words of permission», «in their everyday sense») were gone with the lines that described the message. MEASURED (LIVE12 message 4):
+        // the reading said worldly, the witness agreed, and the writer still searched the fatwas and wrote a ruling: S4 had taken out, with the
+        // lines that DESCRIBED the message, the one line that told the writer what to DO with a word of permission. The lead's decision
+        // (EZIK-ORDER-CC27, part A1): that line returns as it stood, among the lines that say what to do; nothing else S4 removed returns. So
+        // the brief has eight lines, the five that follow are the lines they were (the same hash, one line lower), every protection stands
+        // one line lower, and the two words of the returned line leave the list of what is gone. Row CC27-A1 holds the returned line.
+        const GONE25 = ['فهمت رسالة القارئ', 'من أمور الدنيا', 'شؤون الدنيا', 'وليس مما يقال للقارئ', 'من أي نوع سؤاله', 'ولا تعتذر', 'لا يطلب له مصدر شرعي'];
+        ok('CC25-S4 [moved by CC27 A1] THE BRIEF SAYS WHAT TO DO, AND THE PROTECTIONS STAND AFTER IT: its heading names no kind of question; no line says how the message was understood, what kind of question it is, what it is not, or what the reader must not be told; the first line is to answer what was asked, directly and in full, from knowledge; the direction rule, the usual-figure rule, the rule to say what is not known and the unvowelled line are the lines they were, letter for letter, and so is the line that keeps a ruling, a verse, a hadith and a scholar\'s saying out of memory and searches first when the reader asks what the religion says; the live figure keeps its condition; every protection stands once, after every line that says what to do; and the request of an adult\'s worldly turn opens with this brief',
+          lines25[0] === '═══ هذا الردّ ═══' && lines25[1] === '' && bullets25.length === 8 && bare19(bullets25[0]) === '- أجب القارئ عما سأل عنه، مباشرة وكاملا، من معرفتك.'
+          && GONE25.every((words) => !brief24.includes(words)) && sha24([lines25[4], lines25[5], lines25[6], lines25[7], lines25[8]].join('\n')).slice(0, 16) === 'fdb54a249502ba7a'
+          && prot25.length === 3 && prot25.every((words) => brief24.split(words).length === 2) && same(protAt25, [6, 6, 7]) && bare19(bullets25[5]).includes(GW19.GENERAL_WRITER_OWN_LINES[0])
+          && sha24(GW19.GENERAL_WRITER_BRIEF) === '35bfd57c9d953c89fb1051d90e47083fda9b9d2cd2cdc9b4d6811f307f6539f5' && !!lastWriter && sysOf19(lastWriter).startsWith(GW19.GENERAL_WRITER_BRIEF),
           [lines25[0].length, bullets25.length, GONE25.filter((words) => brief24.includes(words)).length, protAt25, sha24(GW19.GENERAL_WRITER_BRIEF).slice(0, 12)]);
+        // -- CC27 A1 (2026-12-20): THE WORD OF PERMISSION HAS ITS INSTRUCTION AGAIN --
+        const perm27 = GW19.GENERAL_WRITER_PERMISSION_LINE; const permLine27 = bullets25[perm27.at] || ''; const young27 = [];
+        for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const d = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', ...who }); young27.push(!d.crashed && d.writerBodies.length > 0 && d.writerBodies.every((b) => !sysOf19(b).includes(permLine27))); }
+        ok('CC27-A1 the instruction on words of permission stands in the brief again, letter for letter as it stood before CC25 S4 (its hash), as the second line, among the lines that say what to do and above every protection; it stands once; the request of an adult\'s worldly turn holds it once; none of the other lines CC25 S4 removed is back (how the message was understood, the kind of the question, what it is not, what the reader must not be told); and a young or a teen reader\'s writer is never sent it',
+          perm27.at === 1 && permLine27.startsWith('- ') && sha24(permLine27).slice(0, 16) === perm27.sha16 && perm27.sha16 === '5ac0490a83eeb642' && GW19.GENERAL_WRITER_BRIEF.split(permLine27).length === 2
+          && protAt25.every((at) => at > perm27.at) && GONE25.every((words) => !brief24.includes(words)) && !!lastWriter && sysOf19(lastWriter).split(permLine27).length === 2 && young27.length === 2 && young27.every(Boolean),
+          [perm27.at, sha24(permLine27).slice(0, 16), permLine27.length, protAt25, young27]);
+        // -- CC27 A2 (2026-12-20): THE READING'S WORKED EXAMPLES AGREE WITH ITS TEST --
+        const ex27 = RP.REQUEST_PLAN_KIND_EXAMPLES.split('\n'); const pairs27 = ex27.flatMap((line, i) => (line.startsWith('{') ? [[ex27[i - 1], line]] : [])); const read27 = [];
+        for (const [msg, plan] of pairs27) { const o = await RP.startReading({ messages: user(msg), ask: async () => plan, providerUrl: 'x', headers: {}, turn: { adult: true } }).promise; read27.push([o.state, o.said ? o.said.turn : '', o.plan ? o.plan.parts.map((p) => p.kind).join(',') : '', JSON.parse(plan).parts[0].q === msg]); }
+        const PERMIT27 = ['\u064A\u062C\u0648\u0632', '\u062D\u0643\u0645', '\u0645\u0633\u0645\u0648\u062D']; const OURS27 = ['\u0645\u0643\u062A\u0628', '\u0645\u0633\u062A\u0634\u0641', '\u0627\u062E\u062A\u0628\u0627\u0631', '\u0637\u064A\u0627\u0631', '\u0642\u0637\u0627\u0631', '\u062C\u0648\u0627\u0644'];
+        const sysAdult27 = RP.planSystem(user('x y z'), { adult: true }); const sysPlain27 = RP.planSystem(user('x y z'));
+        const adult27 = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY' }); const minors27 = [];
+        for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const d = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', ...who }); minors27.push([who.band, !d.crashed, d.counts.reading, !!d.readingBody && !d.readingBody.system.includes(RP.REQUEST_PLAN_KIND_EXAMPLES) && !d.readingBody.system.includes('Examples of the test'), !!d.readingBody && d.readingBody.system === sysPlain27 + '\n' + RP.REQUEST_PLAN_MINOR_NOTES]); }
+        ok('CC27-A2 the reading\'s worked examples show a word of permission or of ruling asking the rule of a place, of a procedure and of a person (turn worldly, kind worldly: three), and one message that holds a ground while the rule asked cannot be told (turn unsure, its part a ruling); each example is a plan the server itself reads as written, its question the reader\'s own message; each message holds a word of permission and none is a case of ours (a library, a hospital, an examination, an aircraft, a train, a phone); the examples stand after the kind rule on an adult\'s turn only, through the handler too; the kind rule and the standing system are the strings they were (their hashes: row CC24-C7); and a young or a teen reader\'s reading is sent no example: its system is the standing one with the minor\'s note, as before',
+          pairs27.length === 4 && same(read27.map((row) => row.slice(0, 3)), [['plan', 'worldly', 'worldly'], ['plan', 'worldly', 'worldly'], ['plan', 'worldly', 'worldly'], ['plan', 'unsure', 'ruling']]) && read27.every((row) => row[3])
+          && pairs27.every(([msg]) => PERMIT27.some((w) => msg.includes(w)) && !OURS27.some((w) => msg.includes(w))) && new Set(pairs27.map(([msg]) => PERMIT27.find((w) => msg.includes(w)))).size === 3
+          && sysAdult27 === sysPlain27 + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES && sysPlain27 === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && RP.planSystem(user('x y z'), { adult: true, minor: true }) === sysPlain27 + '\n' + RP.REQUEST_PLAN_MINOR_NOTES
+          && RP.planSystem(user('x y z'), { adult: true, again: true }) === sysAdult27 + '\n' + RP.REQUEST_PLAN_AGAIN_NOTES && !RP.REQUEST_PLAN_KIND_NOTES.includes('Examples of the test') && !RP.REQUEST_PLAN_SYSTEM.includes('Examples of the test')
+          && !adult27.crashed && !!adult27.readingBody && adult27.readingBody.system === sysAdult27 && minors27.length === 2 && minors27.every((row) => row[1] && row[2] === 1 && row[3] && row[4]),
+          [read27, minors27, sysAdult27.length - sysPlain27.length]);
+        // -- CC27 A3 (2026-12-20): EVERY [reading] LINE SAYS WHAT THE READING SPENT --
+        const spent27 = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', planUsage: { input_tokens: 4321, output_tokens: 57, cache_read_input_tokens: 3072, cache_creation_input_tokens: 9 } });
+        const noUsage27 = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', planUsage: null }); const lost27 = await drive(user(COFFEE), { plan: '@500', sorter: 'WORLDLY' });
+        let n27 = 0; const twice27 = await drive(user(COFFEE), { plan: () => { n27 += 1; return n27 === 1 ? 'ZZ-PROSE no plan here' : worldly19(COFFEE); }, sorter: 'WORLDLY', planUsage: () => (n27 === 1 ? { input_tokens: 700, output_tokens: 12 } : { input_tokens: 800, output_tokens: 21, cache_read_input_tokens: 640 }) });
+        const line27 = (d) => d.logsOf('[reading]').map((l) => [l.inTokens, l.outTokens, l.cacheReadTokens, l.again === true]);
+        ok('CC27-A3a every [reading] line carries what that reading spent -- inTokens, outTokens, cacheReadTokens, the provider\'s own counts: a reading that spent 4321, 57 and 3072 says so; a reply with no usage and a call that failed say null three times; with no cache read the count is 0; a reading whose reply could not be read and that was asked again leaves two lines, each with its own three counts, and nothing of the reply',
+          !spent27.crashed && same(line27(spent27), [[4321, 57, 3072, false]]) && !noUsage27.crashed && same(line27(noUsage27), [[null, null, null, false]]) && !lost27.crashed && line27(lost27).length >= 1 && line27(lost27).every((row) => row[0] === null && row[1] === null && row[2] === null)
+          && !twice27.crashed && same(line27(twice27), [[700, 12, 0, false], [800, 21, 640, true]]) && !JSON.stringify(twice27.logsOf('[reading]')).includes('ZZ-'),
+          [line27(spent27), line27(noUsage27), line27(lost27), line27(twice27)]);
+        const o27 = await RP.startReading({ messages: user('x y z'), ask: async ({ meta }) => { meta.inTokens = 12.9; meta.outTokens = 'ZZ-WORD'; meta.cacheReadTokens = -4; return worldly19('x y z'); }, providerUrl: 'x', headers: {} }).promise;
+        const bare27 = await RP.startReading({ messages: user('x y z'), ask: async () => worldly19('x y z'), providerUrl: 'x', headers: {} }).promise;
+        ok('CC27-A3b the counts are numbers or null and nothing else: a count that is no number, or below zero, is null; a fraction is cut to its whole; an outcome whose call filled none carries no `spent` at all (a caller\'s own stand-in: the outcome is the one it was) and its line says null three times',
+          same(o27.spent, { inTokens: 12, outTokens: null, cacheReadTokens: null }) && same(RP.readingSpent(o27), { inTokens: 12, outTokens: null, cacheReadTokens: null }) && !('spent' in bare27) && same(RP.readingSpent(bare27), { inTokens: null, outTokens: null, cacheReadTokens: null })
+          && same(RP.readingSpent(null), { inTokens: null, outTokens: null, cacheReadTokens: null }) && same(RP.readingSpent({ spent: { inTokens: 'ZZ', outTokens: 7, cacheReadTokens: 0 } }), { inTokens: null, outTokens: 7, cacheReadTokens: 0 }) && RP.spentRecord({}) === null,
+          [o27.spent, Object.keys(bare27).includes('spent')]);
         // -- CC24 C2 (2026-12-18): AN ADULT'S WORLDLY REPLY LOSES WHAT SERVES A REPLY READ ALOUD --
         const cuts24 = GW19.GENERAL_WRITER_CUTS; const kept24 = new Set(writer19.text.split('\n')); const bareWriter24 = bare19(writer19.text);
         const goneOf24 = [...new Set(cuts24.map((cut) => cut.heading))].map((heading) => sections19.find((x) => headOf19(x).includes(heading)).split('\n').filter((line) => line.trim() && !/^\d{1,3} = /u.test(line) && !kept24.has(line)));
@@ -3054,8 +3100,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const ordinary = await drive(user(byId.B5.q), { plan: idealOf('B5') });
         // (CC17 P1: the reading's system gains ONE block on every turn it runs, the task rule; the standing system before it and the
         // input are the strings they were. Row CC17-a holds the rule itself.)
-        ok('CC15-h a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, and the input it sent before, byte for byte, and its outcome carries no new key',
-          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
+        // CC27 A2 (2026-12-20): THIS ROW IS MOVED, AND WHY. It held that an ADULT's ordinary turn sends the reading the standing system, the task rule and
+        // the kind rule, and nothing after them. The lead's order (EZIK-ORDER-CC27, part A2): the kind rule's worked examples stand after it on an adult's
+        // turn (REQUEST_PLAN_KIND_EXAMPLES). The three blocks before them are the strings they were, and so is the input; a system built with no turn (and a
+        // young or a teen reader's, row CC27-A2) has no examples.
+        ok('CC15-h [moved by CC27 A2] a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, the kind rule and (an adult\'s turn) its worked examples, and the input it sent before, byte for byte, and its outcome carries no new key',
+          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
           && RP.planInput(user(byId.B5.q)) === 'Latest message:\n' + byId.B5.q && RP.planSystem(user(byId.B5.q)) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && FS.sorterInput(user(byId.B5.q)) === byId.B5.q
           && !('task' in (ordinary.logOf('[reading]') || {})),
           [ordinary.readingBody && ordinary.readingBody.system.length]);
@@ -4200,7 +4250,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         fast.state === 'plan' && bodies[2].temperature === 0 && !('thinking' in bodies[2]) && !('output_config' in bodies[2]) && bare.state === 'plan' && !('thinking' in bodies[3]) && !('temperature' in bodies[3]));
       ok('K19 [item 9] the handler hands the reading that policy for the standard model only (the loop is loaded for it only then)',
         askSource.includes("const readingThinking = readingWanted && readingChoice === 'standard'\n    ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null;")
-        && askSource.includes('standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurn })'));
+        // (CC27 A2: the reading's turn is built at its own seat -- readingTurnOf adds `adult` for an adult's message and nothing else; the policy handed in is the same)
+        && askSource.includes('standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurnOf() })'));
     }
   }
 
