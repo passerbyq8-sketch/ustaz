@@ -1714,12 +1714,14 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const late = await lateRun([SIDE_C, SIDE2, ANS_OWN, AFTER].join('\n'));
       ok('P3 two deferred units precede the opener and the later unit in exact writer order',
         exactProse(late, [noWaw(SIDE), SIDE2, ANS_OWN, AFTER]) && late.out.telemetry.unitsReleased === 4
-        && late.out.telemetry.unitsHeld === 0 && late.out.telemetry.unitsProvedHadith === 1 && late.out.telemetry.heldDependentOpening === 0,
+        && late.out.telemetry.unitsHeld === 0 && late.out.telemetry.unitsProvedHadith === 1 && late.out.telemetry.heldDependentOpening === 0
+        && late.out.telemetry.heldOpeningRules === '', // (CC26 H: the wait's closed word goes with its provisional hold)
         ascii(prose(late).join('|')) + ' ' + JSON.stringify(late.out.telemetry));
       const never = await lateRun([SIDE_C, SIDE2].join('\n'));
       ok('P4 without an opening proof both deferred units remain held through end of turn',
         never.deltas.join('') === NOT_COVERED && hasOffer(never) && never.out.telemetry.unitsReleased === 0
-        && never.out.telemetry.unitsProvedHadith === 0 && never.out.telemetry.unitsHeld === 2 && never.out.telemetry.heldDependentOpening === 2,
+        && never.out.telemetry.unitsProvedHadith === 0 && never.out.telemetry.unitsHeld === 2 && never.out.telemetry.heldDependentOpening === 2
+        && never.out.telemetry.heldOpeningRules === 'awaits_hadith,awaits_hadith', // (CC26 H: each hold with its closed word)
         JSON.stringify(never.out.telemetry));
 
       // Question 3: the question's own credit ("fi al-sahihayn") was read into the hadith, so the takhrij looked up a text
@@ -1761,11 +1763,15 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         // re-cut 2026-11-09 (brain35-5e F-D5, R2): the reviewer's khilaf trigger (lib/output-reviewer.js khilafTriggerFor: both,
         // source, opinions, prose) and its footer suppression reason (truncated), each plus 'none'
         khilafTrigger: ['none', 'both', 'source', 'opinions', 'prose'], answerFooterSuppressedReason: ['none', 'truncated'] };
+      const UNITS_T10 = await esm('lib/bw2-units.js');
       const bad = Object.entries(t).filter(([k, v]) => {
         if (typeof v === 'number') return !Number.isFinite(v);
         if (typeof v === 'boolean' || v === null) return false;
         if (k === 'schools') return !Array.isArray(v) || v.some((s) => !BW2.BW2_SCHOOLS.includes(s));
         if (ENUMS[k]) return !ENUMS[k].includes(v);
+        // (CC26 H) where the asked hadith was read: one closed word; the rules of the opening that held a unit: closed words joined by commas
+        if (k === 'askedHadith') return !BW2.BW2_ASKED_HADITH_FROM.includes(v);
+        if (k === 'heldOpeningRules') return typeof v !== 'string' || (v !== '' && v.split(',').some((word) => !UNITS_T10.BW2_OPENING_RULES.includes(word)));
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
@@ -3429,7 +3435,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const three25 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
       const CAND25 = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=(\d+) given=(\d+) d=(0|1|2|none) o=(\d+|none)$/;
-      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|other) words=(\d+) hits=(\d+|late)$/;
+      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|pointed|other) words=(\d+) hits=(\d+|late)$/;
       const withWhy = async (opts) => { const said = []; const seen = { deps: null }; const r = await run({ ...opts, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))) }); return { r, said, seen }; };
       const fields = (line) => { const m = CAND25.exec(line); return m ? { seen: Number(m[1]), given: Number(m[2]), d: m[3], o: m[4] } : null; };
 
@@ -3783,6 +3789,99 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           !!wMark && clientTables(wMark.text).some((t) => t.rows.some((r) => r.length === 3))];
         ok('CC26-BM NEGATIVE WITNESSES, each a twin with one clause out: the cutter\'s clause out -- the row of two sentences is cut at its stop and its first sentence is held as a ruling with no mark; the rule\'s send out -- the client reads no table; the held header\'s clause out -- rows go out under no header; the cards\' wait out -- a card stands between two rows; the title clause out -- the heading above the table is lost; the mark\'s clause out -- the mark stands after the closing pipe and the client reads a row of three cells',
           wB.every(Boolean) && witB.length === 6 && witB.every(Boolean), ascii(JSON.stringify({ loaded: wB.map(Boolean), caught: witB })));
+      }
+
+      // ---------------------------------------------------------------- CC26 H (2026-12-20): A HADITH QUESTION BESIDE A TEXT
+      // MEASURED (LIVE10 D3; CC25 R4): the reader gave a text that holds a hadith and asked beside it who narrated "this hadith". Beside a
+      // text the path is given the question's own words, which name no hadith: the release knew no asked hadith and held the reply's
+      // opening, the log gave one count for the eight rules of the opening, and with a reading of one part no source was asked the hadith.
+      {
+        const UNH = await esm('lib/bw2-units.js');
+        const srcUH = read('lib/bw2-units.js'); const srcBH = read('lib/before-writing-v2.js'); const askH = read('api/ask.js');
+        const MATN_H = 'من حسن إسلام المرء تركه ما لا يعنيه';
+        const TEXT_H = 'قال رسول الله ﷺ: «' + MATN_H + '». وهذا الحديث أصل عظيم في الأدب، ومعناه أن المسلم يترك ما لا يهمه من أقوال الناس وأفعالهم، وينشغل بما ينفعه في دينه ودنياه.';
+        const Q_H = 'من روى هذا الحديث؟ وهل هو صحيح؟';
+        const WHOLE_H = { message: TEXT_H + '\n' + Q_H, rule: 'RULE-BESIDE-A-TEXT' };
+        const DONE_H = ['من روى حديث «' + MATN_H + '»؟', 'هل حديث «' + MATN_H + '» صحيح؟'];
+        const ROW_H = { kind: 'fatwa', title: 'من روى حديث من حسن إسلام المرء تركه ما لا يعنيه', url: 'https://binbaz.org.sa/fatwas/2600', publisher: IBN_BAZ, scholarId: 'binbaz', recordId: '2600',
+          text: 'السؤال: من روى حديث «' + MATN_H + '»؟ الجواب: هذا الحديث رواه الترمذي وابن ماجه من حديث أبي هريرة رضي الله عنه، وهو من الأحاديث التي عليها مدار الأدب في الإسلام.',
+          passage: 'السؤال: من روى حديث «' + MATN_H + '»؟\nالجواب: هذا الحديث رواه الترمذي وابن ماجه من حديث أبي هريرة رضي الله عنه، وهو من الأحاديث التي عليها مدار الأدب في الإسلام.' };
+        const OPEN_H = 'هذا الحديث رواه الترمذي وابن ماجه من حديث أبي هريرة رضي الله عنه';
+        const runH = async (extra) => { const said = []; const r = await run({ question: Q_H, fatwa: [ROW_H], writerText: OPEN_H + ' [[1]].', libOn: true, lessonsOn: true, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))), ...extra }); return { r, said, t: r.out.telemetry, text: r.deltas.join('') }; };
+        const beside = await runH({ whole: WHOLE_H, understood: DONE_H });
+        const alone = await runH({});
+        ok('CC26-H1 A HADITH QUESTION BESIDE A TEXT, THE REPLY OPENS ON THAT HADITH: the release is told the asked hadith from the reading\'s completed question, and the opening is released -- the [bw2] line says the asked hadith was read from the completed question and no unit was held by a rule of the opening',
+          beside.text.includes(OPEN_H) && beside.t.unitsReleased === 1 && beside.t.unitsHeld === 0 && beside.t.heldDependentOpening === 0 && beside.t.heldOpeningRules === '' && beside.t.askedHadith === 'completed',
+          ascii(JSON.stringify([beside.t.unitsReleased, beside.t.unitsHeld, beside.t.heldOpeningRules, beside.t.askedHadith])));
+        ok('CC26-H1b [negative witness] the same question and the same reply with no text beside them: the question names no hadith, so the opening is held as before -- and the line now says WHICH rule held it',
+          !alone.text.includes(OPEN_H) && alone.t.heldDependentOpening === 1 && alone.t.heldOpeningRules === 'this_hadith' && alone.t.askedHadith === 'none',
+          ascii(JSON.stringify([alone.t.unitsReleased, alone.t.unitsHeld, alone.t.heldOpeningRules, alone.t.askedHadith])));
+        const none = await runH({ whole: WHOLE_H, understood: ['من روى هذا الحديث؟', 'هل هو صحيح؟'] });
+        const noReading = await runH({ whole: WHOLE_H });
+        ok('CC26-H2 WHERE THE READING COMPLETED NONE, FROM THE GIVEN TEXT: parts written in the reader\'s own words name no hadith, and a turn with no completed question has none to read -- the asked hadith is the one in the given text, and the opening is released',
+          none.text.includes(OPEN_H) && none.t.askedHadith === 'given_text' && none.t.heldOpeningRules === '' && noReading.text.includes(OPEN_H) && noReading.t.askedHadith === 'given_text',
+          ascii(JSON.stringify([none.t.askedHadith, none.t.heldOpeningRules, noReading.t.askedHadith])));
+        const P = BW2.pointedHadithOf;
+        // a given text is prose: a quoted title and the bare word in a sentence are no hadith, though a QUESTION's two forms would read them as one
+        const PROSE_H = 'كان حديث المدير طويلا في الاجتماع عن «خطة السنة القادمة» وما فيها.';
+        ok('CC26-H3 the rule, as a function: the question\'s own hadith first, wherever it is asked; beside a text the completed question\'s, else the hadith the given text itself quotes (a quoted title or the bare word in running prose is none); with no text beside the question, none -- and no word of the question is read to decide that it points at the text (a question about another matter beside the same text is told the same hadith)',
+          JSON.stringify(P({ question: 'ما صحة حديث «اطلبوا العلم ولو في الصين»؟', besideText: true, completed: DONE_H, givenText: TEXT_H })) === JSON.stringify({ matn: 'اطلبوا العلم ولو في الصين', from: 'question' })
+          && P({ question: Q_H, besideText: true, completed: DONE_H, givenText: '' }).from === 'completed' && P({ question: Q_H, besideText: true, completed: DONE_H, givenText: '' }).matn === MATN_H
+          && P({ question: Q_H, besideText: true, completed: [], givenText: TEXT_H }).from === 'given_text' && P({ question: Q_H, besideText: true, completed: ['هل هو صحيح؟'], givenText: TEXT_H }).matn === MATN_H
+          && JSON.stringify(P({ question: Q_H, besideText: false, completed: DONE_H, givenText: TEXT_H })) === JSON.stringify({ matn: '', from: 'none' })
+          && JSON.stringify(P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H })) === JSON.stringify({ matn: '', from: 'none' }) && UNH.askedHadithOf(PROSE_H) !== '' && UNH.quotedHadithOf(PROSE_H) === '' && UNH.quotedHadithOf(TEXT_H) === MATN_H
+          && P({ question: 'هل يجوز الجمع بين المغرب والعشاء في السفر؟', besideText: true, completed: [], givenText: TEXT_H }).from === 'given_text'
+          && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+          && srcBH.includes("const pointed = pointedHadithOf({ question, besideText: !!wholeGiven && band === 'adult',") && srcBH.includes('    askedMatn: pointed.matn,\n') && srcBH.split('askedMatn: askedHadithOf(question)').length === 1,
+          ascii(JSON.stringify([P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H }), P({ question: Q_H, besideText: true, completed: [], givenText: TEXT_H }).from])));
+        // the searches
+        const SEARCH_H = /^(?:fatwa|library|encyclopedia|lessons) part=\d+ form=pointed words=\d+ hits=(?:\d+|late)$/;
+        const pointedOf = (x) => ((x.said[0] || {}).searches || []).filter((line) => / form=pointed /.test(line));
+        const sourcesOf = (lines) => [...new Set(lines.map((line) => line.split(' ')[0]))].sort().join(',');
+        const OWN_H = BW2.hadithOwnWords(MATN_H);
+        const askedOwn = (x) => (x.r.calls.queries || []).filter((q) => q.endsWith(':' + OWN_H)).map((q) => q.split(':')[0]).sort().join(',');
+        const named = await runH({ question: 'من روى حديث «' + MATN_H + '»؟' });
+        ok('CC26-H4 EVERY SOURCE IS ASKED WHAT THE QUESTION POINTS AT: beside a text, one search of each source -- the fatwa store, the library, the encyclopedia, the lessons -- is asked the hadith in its own words (the form word "pointed" on the line that says why, with the count of words and never the words), whether the hadith was read from the completed question or from the given text',
+          sourcesOf(pointedOf(beside)) === 'encyclopedia,fatwa,lessons,library' && sourcesOf(pointedOf(none)) === 'encyclopedia,fatwa,lessons,library' && pointedOf(beside).every((line) => SEARCH_H.test(line) && line.includes(' part=1 ') && line.includes(' words=' + OWN_H.split(' ').length + ' '))
+          && askedOwn(beside) === 'search_fatawa,search_lessons,search_library' && OWN_H.split(' ').length === 8 && !JSON.stringify(beside.said).includes(MATN_H.split(' ')[2]),
+          ascii(JSON.stringify([sourcesOf(pointedOf(beside)), sourcesOf(pointedOf(none)), askedOwn(beside), pointedOf(beside)])));
+        ok('CC26-H4b ...and nowhere else: with no text beside the question, and where the question names its own hadith, no search of that form is asked',
+          pointedOf(alone).length === 0 && askedOwn(alone) === '' && pointedOf(named).length === 0 && named.t.askedHadith === 'question'
+          && Object.isFrozen(BW2.BW2_SEARCH_FORMS) && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed', ascii(JSON.stringify([pointedOf(alone).length, pointedOf(named).length, named.t.askedHadith])));
+        // the closed words of the opening
+        const RH1 = { ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
+          fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم. وأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه.' };
+        const RH2 = { ref: 2, kind: 'fatwa', publisher: 'ابن عثيمين', title: 'قطرة الأنف للصائم', url: 'https://binothaimeen.net/content/1',
+          fullText: 'السؤال: ما حكم قطرة الأنف للصائم؟ الجواب: قطرة الأنف تفطر الصائم إذا وصلت إلى المعدة، فلا يجوز للصائم أن يقطر في أنفه.' };
+        const playH = async (mod, writer, extra = {}) => { const out = []; const r = mod.createBw2Releaser({ rows: [RH1, RH2], emit: (p) => { out.push(p); return true; }, question: 'هل قطرة العين تفطّر الصايم؟', holdUncitedRulings: true, ...extra }); r.push(writer + '\n'); const s = await r.end(); return { openings: s.openings, holds: s.holds, released: s.released }; };
+        const S1_H = 'الصحيح أن قطرة العين لا تفطر الصائم [[1]].';
+        const TEN = [
+          ['backref', 'ورجح أن قطرة العين لا تفطر الصائم [[1]].', {}],
+          ['implicit', 'وعللوا ذلك بأن قطرة العين لا تصل إلى الجوف [[1]].', {}],
+          ['this_hadith', 'هذا الحديث رواه الترمذي وابن ماجه [[1]].', {}],
+          ['held_hadith', 'قال رسول الله ﷺ: «من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه».\n\nوفي الحديث دلالة على فضل الصيام [[1]].', {}],
+          ['head', 'ولذلك فإن قطرة العين لا تفطر الصائم [[1]].', {}],
+          ['no_subject', 'خالفه الملا علي القاري فرد تصحيح المعنى [[1]].', {}],
+          ['implied_speaker', 'قال ابن باز إن قطرة العين لا تفطر الصائم [[1]]. وعللوا ذلك بأن قطرة الأنف تصل إلى المعدة [[2]].', {}],
+          ['speech', 'هل قطرة العين تفطر الصائم [[1]]؟ فأجاب: الصحيح أن قطرة العين لا تفطر الصائم [[1]].', {}],
+          ['awaits_hadith', S1_H, { askedMatn: MATN_H, sourceQuestion: true }],
+          ['awaits_narrator', S1_H, { askedNarrator: 'أبو هريرة' }],
+        ];
+        const tenGot = [];
+        for (const [word, writer, extra] of TEN) { const r = await playH(UNH, writer, extra); tenGot.push([word, r.openings.join(), r.holds.dependent_opening || 0]); }
+        ok('CC26-H5 EACH RULE OF THE OPENING HAS ITS CLOSED WORD: the eight rules and the two waits that hold under the same word are each driven through the release, and each hold leaves its own word and no other -- one closed word a hold',
+          tenGot.every(([word, got, n]) => got === word && n === 1) && Object.isFrozen(UNH.BW2_OPENING_RULES) && UNH.BW2_OPENING_RULES.join() === TEN.map((row) => row[0]).join()
+          && UNH.BW2_OPENING_RULES.every((word) => /^[a-z_]+$/.test(word)), JSON.stringify(tenGot));
+        const SEATS = [['backref-opening', 'backref'], ['implicit-opening', 'implicit'], ['hadith-opening', 'this_hadith'], ['held-matn-opening', 'held_hadith'], ['dependent-opening', 'head'], ['subjectless-opening', 'no_subject'], ['implicit-speaker', 'implied_speaker']];
+        ok('CC26-H5b in the source: every seat that holds under dependent_opening says its rule -- ten seats, no bare hold of that word left but the helper\'s own, each named rule beside its closed word, the wait\'s word undone with its provisional hold -- and the summary, the telemetry and the [bw2] line carry them name for name',
+          (srcUH.match(/holdOpening\('[a-z_]+'/g) || []).length === 10 && srcUH.split("hold('dependent_opening'").length === 2 && srcUH.includes("const holdOpening = (rule, unit, deferredAsked = false) => { openings.push(rule); return hold('dependent_opening', unit, deferredAsked); };")
+          && SEATS.every(([seat, word]) => new RegExp("diagnostic\\.test\\('" + seat + "',[^\\n]*\\{ holdOpening\\('" + word + "', current\\); return; \\}").test(srcUH))
+          && srcUH.includes("{ const at = openings.lastIndexOf('awaits_hadith'); if (at >= 0) openings.splice(at, 1); }") && srcUH.includes('        openings: [...openings],')
+          && srcBH.includes("telemetry.heldOpeningRules = (Array.isArray(summary.openings) ? summary.openings : []).filter((word) => BW2_OPENING_RULES.includes(word)).join(',');")
+          && askH.includes('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n'));
+        const two = await playH(UNH, 'ولذلك فإن قطرة العين لا تفطر الصائم [[1]].\n\n' + S1_H + '\n\nوهل قطرة الأنف تفطر الصائم [[2]]؟ فأجاب: تفطر الصائم إذا وصلت إلى المعدة [[2]].');
+        ok('CC26-H5c two holds in one reply leave two words, in the order held; a reply with no such hold leaves none',
+          two.openings.join() === 'head,speech' && two.holds.dependent_opening === 2 && (await playH(UNH, S1_H)).openings.length === 0, JSON.stringify(two));
       }
     }
   } catch (error) {

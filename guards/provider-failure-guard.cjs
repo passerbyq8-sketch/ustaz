@@ -359,7 +359,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC24 C13) and how many completed questions of a plan not applied were searched (`understoodParts`, a count; 0 on these turns: row T3)
     // (CC25 L4) and the seat that ended a turn on the not-found line or the apology alone (`endSeat` on [bw2] and [free-brain/turn]: row T4)
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept'];
+    // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith'];
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
@@ -371,7 +372,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
           : (f && f.type === 'content_block_delta' && f.delta ? { ...f, delta: { ...f.delta, text: String(f.delta.text || '').replace(UNREACHED_RE, '') } } : f))),
       // (CC21 F3: the turn's one `[turn]` line is written on every turn that heard a reading or a witness, with the reading switch off too; row T2 holds its words)
       logs: turn.logs.filter((entry) => entry[1] !== '[turn]' && !CC25_LINES.includes(entry[1])).map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
-    const added = []; const turnLines = []; const orderFlags = []; const whySaid = []; const endSaid = []; const endSeats = []; const keptSaid = [];
+    const added = []; const turnLines = []; const orderFlags = []; const whySaid = []; const endSaid = []; const endSeats = []; const keptSaid = []; const openingSaid = [];
     for (const pair of HEALTHY) {
       const name = pair.join('/');
       const now = await healthyTurn(pair);
@@ -384,6 +385,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       endSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/end]').map((entry) => name + ' ' + JSON.stringify(entry[2])));
       endSeats.push(...now.logs.filter((entry) => ['[bw2]', '[free-brain/turn]'].includes(entry[1])).map((entry) => (entry[2] && 'endSeat' in entry[2] ? entry[2].endSeat : 'absent')));
       keptSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/turn]').map((entry) => (entry[2] && 'kept' in entry[2] ? entry[2].kept : 'absent')));
+      openingSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'heldOpeningRules' in entry[2] ? entry[2].heldOpeningRules : 'absent', entry[2] && 'askedHadith' in entry[2] ? entry[2].askedHadith : 'absent']));
       const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
       const logDiff = then && diff.includes('logs') ? less.logs.map((entry, i) => [i, entry, then.logs[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b))
         .map(([i, a, b]) => i + ':' + String(a && a[0]) + ':' + String(a && a[1]).slice(0, 30) + ':' + JSON.stringify(a && a[2] && typeof a[2] === 'object' ? a[2] : '').replace(/[^ -~]/g, '~').slice(0, 120) + ':' + (a || []).map((v, k) => (v && typeof v === 'object' ? Object.keys(v).filter((key) => JSON.stringify(v[key]) !== JSON.stringify(b && b[k] && b[k][key])).join('+') : (JSON.stringify(v) === JSON.stringify(b && b[k]) ? '' : 'v' + k))).filter(Boolean).join('/')) : [];
@@ -398,7 +400,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       orderFlags.length > 0 && orderFlags.every((v) => v === false), JSON.stringify(orderFlags));
     {
       const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
-      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|other) words=\d+ hits=(?:\d+|late)$/;
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`)
       ok('T4 [CC25 L1, L4] what these turns add and nothing else: one [bw2/why] line on every turn that wrote a [bw2] line and none elsewhere, its four fields in the closed shape (a candidate: kind, record id, two counts, decision, place; a search: source, part, form, words, hits); `endSeat` on every [bw2] and [free-brain/turn] line, null or a closed word; and one [free-brain/end] line on each of the two turns the tool loop wrote with no source, which ended on the not-found line',
         whySaid.length === HEALTHY.length && whySaid.some(([, bw2]) => bw2 === 1) && whySaid.every(([, bw2, line, more]) => more === undefined && (bw2 === 1 ? !!line : line === undefined)
           && (!line || (same(Object.keys(line), ['shown', 'rows', 'searched', 'searches']) && line.shown === line.rows.length && line.searched === line.searches.length && line.rows.every((row) => CAND.test(row)) && line.searches.length > 0 && line.searches.every((row) => SEARCH.test(row)))))
@@ -407,6 +409,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     }
     ok('T5 [CC26 K] the one field these turns add to [free-brain/turn] is `kept`, and it is null on every one of them: no reply of theirs holds a struck sentence, so nothing else of the turn moved',
       keptSaid.length > 0 && keptSaid.every((v) => v === null), JSON.stringify(keptSaid));
+    ok('T6 [CC26 H] the two names these turns add to the [bw2] line are closed words, and they say what these turns always did: the two rulings held nothing at the opening and asked of no hadith (the empty string, none); the turn that asks of a hadith by its words read it from the question itself, and with a store that answers nothing its opening waited for that hadith and was held (awaits_hadith) -- no text stands beside any of these questions, so none read it from a completed question or a given text',
+      JSON.stringify(openingSaid) === JSON.stringify([['B21/RELIGIOUS', '', 'none'], ['P9/RELIGIOUS', '', 'none'], ['B1/RELIGIOUS', 'awaits_hadith', 'question']]), JSON.stringify(openingSaid));
     ok('T0 the recorded turns are not empty shells (each has frames, a text and at least one model call)',
       Object.values(fixture.turns).every((t) => t.frames.length > 3 && t.text.length > 0 && t.calls.some((c) => c.startsWith('model '))));
   }

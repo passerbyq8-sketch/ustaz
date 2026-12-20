@@ -3180,6 +3180,9 @@ export default async function handler(req, res) {
           heldTakhrijEmptiedFrame: t.heldTakhrijEmptiedFrame,
           heldGradeRuleFailed: t.heldGradeRuleFailed, heldGradeEmptied: t.heldGradeEmptied, heldRepeat: t.heldRepeat, heldDependentOnHeld: t.heldDependentOnHeld,
           heldDependentOpening: t.heldDependentOpening, heldDanglingLeadIn: t.heldDanglingLeadIn, heldNotCovered: t.heldNotCovered, heldNotCoveredSentence: t.heldNotCoveredSentence,
+          // CC26 H: which rule of the opening held each unit held under dependent_opening (closed words, comma-joined, '' when none), and where
+          // the asked hadith was read: none | question | completed | given_text (never the hadith)
+          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,
           heldEmptyHeading: t.heldEmptyHeading,
           heldEvidenceOfHeldStance: t.heldEvidenceOfHeldStance, // ITEM 35-D4 C6 (b) (brain35-5 Z7): a count, no text
           heldBannedSchool: t.heldBannedSchool, // ITEM 35 J (brain35-5e): a count, no text

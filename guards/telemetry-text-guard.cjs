@@ -363,7 +363,7 @@ const WHY_FIELDS = [
   // [bw2/why] -- integer: how many candidates the judge was shown (`rows` lists them, at most BW2_WHY_MAX).
   'shown',
   // [bw2/why] -- an array of strings, one a search, each built by lib/before-writing-v2.js bw2WhyOf of closed words and counts alone:
-  // `<source> part=<whole|n> form=<own_words|completed> words=<n> hits=<n|late>`. The count of words asked, never the words.
+  // `<source> part=<whole|n> form=<own_words|completed|pointed> words=<n> hits=<n|late>`. The count of words asked, never the words.
   // (`rows`, the candidates -- `<kind> <record id> seen=<n> given=<n> d=<0|1|2|none> o=<n|none>` -- and `searched`, their count, are names
   // reviewed above; the record id is the store's own where it is an id -- letters, digits and id punctuation, no space, at most 64 -- and `other` where it is not: row N1b.)
   'searches',
@@ -398,6 +398,12 @@ const KEEP_FIELDS = [
   'rewrite',
   // [halves] -- the same object of four names, or null: what the worldly part of a turn of two parts kept (that part writes no turn line).
   'worldlyKept',
+  // CC26 H, [bw2] -- a string: which rule of the opening held each unit held under dependent_opening, closed words of lib/bw2-units.js
+  // BW2_OPENING_RULES joined by commas in the order held, '' when none was (row O5).
+  'heldOpeningRules',
+  // CC26 H, [bw2] -- closed enum: where the asked hadith was read -- none | question | completed | given_text
+  // (lib/before-writing-v2.js BW2_ASKED_HADITH_FROM). Never the hadith (row O5).
+  'askedHadith',
   // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
   // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
   'secondReading',
@@ -702,7 +708,7 @@ const sweep = (source, file) => {
         whyCalls.length === 1 && askNow.includes("onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),")
         && keysOf(askNow, '[bw2/why]')[0] === 'rows,searched,searches,shown', JSON.stringify(keysOf(askNow, '[bw2/why]')));
       const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
-      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|other) words=\d+ hits=(?:\d+|late)$/;
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`)
       const dirty = [
         { kind: 'fatwa', recordId: 'binbaz:1234', title: TEXT, text: TEXT, passage: TEXT, publisher: TEXT, url: 'https://x.invalid/' + TEXT },
         { kind: TEXT, recordId: TEXT, title: TEXT },
@@ -819,6 +825,18 @@ const sweep = (source, file) => {
         turnLine.length === 1 && askNow.split("...(turnTold.second ? { secondReading: turnTold.second } : {}) });").length === 2 && askNow.split('turnTold.second = ').length === 2
         && askNow.split("if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));").length === 2
         && askNow.split("askings: [], second: '' };").length === 2);
+      // CC26 H: the two names of the [bw2] line
+      const UN_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/bw2-units.js')).href); const BW_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/before-writing-v2.js')).href); const bwSrcO5 = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+      const openText = askNow.replace('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n', '          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith, askedHadithText: t.askedHadithText,\n');
+      ok('O5 [H] the [bw2] line says which rule of the opening held a unit and where the asked hadith was read: two names, each printed once and straight from the telemetry, each a closed word or closed words joined by commas -- the list of ten rules and the list of four seats are frozen, and the telemetry is written from them in one place each',
+        askNow.split('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n').length === 2 && askNow.split('heldOpeningRules').length === 3 && askNow.split('askedHadith').length === 3
+        && Object.isFrozen(UN_O5.BW2_OPENING_RULES) && UN_O5.BW2_OPENING_RULES.length === 10 && UN_O5.BW2_OPENING_RULES.every((word) => /^[a-z_]+$/.test(word))
+        && Object.isFrozen(BW_O5.BW2_ASKED_HADITH_FROM) && BW_O5.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+        && bwSrcO5.split('telemetry.heldOpeningRules = ').length === 2 && bwSrcO5.split('telemetry.askedHadith = pointed.from;').length === 2
+        && bwSrcO5.includes("telemetry.heldOpeningRules = (Array.isArray(summary.openings) ? summary.openings : []).filter((word) => BW2_OPENING_RULES.includes(word)).join(',');")
+        && BW_O5.pointedHadithOf({ question: TEXT, besideText: true, completed: [TEXT], givenText: TEXT }).from === 'none');
+      ok('O5b [H] MUTANT KILLED: a [bw2] line handed the asked hadith itself prints an unreviewed name',
+        openText !== askNow && sweep(openText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
       ok('O3 [K] MUTANT KILLED: a `kept` handed the answer\'s text prints an unreviewed name',
         keptText !== askNow && sweep(keptText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
     }
