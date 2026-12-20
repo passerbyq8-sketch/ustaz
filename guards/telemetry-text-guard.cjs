@@ -404,6 +404,12 @@ const KEEP_FIELDS = [
   // CC26 H, [bw2] -- closed enum: where the asked hadith was read -- none | question | completed | given_text
   // (lib/before-writing-v2.js BW2_ASKED_HADITH_FROM). Never the hadith (row O5).
   'askedHadith',
+  // CC27 B2, [bw2] -- an integer: how many pieces the cut made of the reader's words were none of the reading's questions and so were no
+  // part of the turn (lib/before-writing-v2.js bw2CutKept). A count; never a piece's words.
+  'partsDropped',
+  // CC27 B2, [bw2] -- closed words: the form the reader asked the answer in, as the reading named it -- words of lib/request-plan.js PLAN_FORMS
+  // (evidence | brief | detailed | numbered | list | table | bare | examples) joined by commas, or `none`. Never the reader's words for it.
+  'formAsked',
   // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
   // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
   'secondReading',

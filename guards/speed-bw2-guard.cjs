@@ -256,6 +256,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // reason it handed over has to ask for that.
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
       understood: opts.understood || null, // (CC24 C13)
+      formAsked: opts.formAsked || null, ...(opts.pregatherOf ? { pregather: opts.pregatherOf(deps) } : {}), // (CC27 B2)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
@@ -1772,6 +1773,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         // (CC26 H) where the asked hadith was read: one closed word; the rules of the opening that held a unit: closed words joined by commas
         if (k === 'askedHadith') return !BW2.BW2_ASKED_HADITH_FROM.includes(v);
         if (k === 'heldOpeningRules') return typeof v !== 'string' || (v !== '' && v.split(',').some((word) => !UNITS_T10.BW2_OPENING_RULES.includes(word)));
+        // (CC27 B2) the form the answer was asked in: `none`, or closed words of the form names joined by commas
+        if (k === 'formAsked') return typeof v !== 'string' || (v !== 'none' && v.split(',').some((word) => !Object.keys(BW2.BW2_FORM_NAMES).includes(word)));
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
@@ -3632,6 +3635,93 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('CC24-C13i the handler hands them to the turn for an adult only and never beside a reading that is applied (CC24 C6: a turn of two halves hands the completed questions of its religious part the same way), and prints their count alone',
         askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
         && askSrc13.split('partsAsked').length === 3);
+      // ---------------------------------------------------------------- CC27 B2 (2026-12-20): A REQUEST ABOUT THE FORM OF THE ANSWER IS NOT A QUESTION
+      // MEASURED (LIVE12 message 1): two questions and a request to set the two answers in a table; the reading listed two questions, its plan was
+      // not applied, and the cut made the request a third part -- searched, shown to the judge, and closed with the line that no text was found on it.
+      // The message below is invented for these rows (another subject, another form): no witness's words.
+      {
+        const F_Q1 = '\u0645\u0627 \u062d\u0643\u0645 \u0635\u064a\u0627\u0645 \u064a\u0648\u0645 \u0627\u0644\u0634\u0643\u061f'; const F_Q2 = '\u0647\u0644 \u064a\u062c\u0648\u0632 \u0625\u0641\u0631\u0627\u062f \u064a\u0648\u0645 \u0627\u0644\u062c\u0645\u0639\u0629 \u0628\u0627\u0644\u0635\u064a\u0627\u0645\u061f'; const F_FORM = '\u062b\u0645 \u0636\u0639 \u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0645\u0631\u0642\u0645\u0629 \u0645\u0646 \u0633\u0637\u0631\u064a\u0646';
+        const FORM_Q = F_Q1 + ' ' + '\u0648' + F_Q2 + ' ' + F_FORM + '.';
+        const F_ASKED = [F_Q1, F_Q2];
+        const FORM_WORDS = ["\u0642\u0627\u0626\u0645\u0629","\u0627\u0644\u062e\u0644\u0627\u0635\u0629","\u0645\u0631\u0642\u0645\u0629","\u0633\u0637\u0631\u064a\u0646"];
+        const cut27 = BW2.questionParts(FORM_Q);
+        const kept27 = BW2.bw2CutKept(cut27, F_ASKED);
+        ok('CC27-B2a the cut makes three pieces of two questions and a request about the form; each of the reading\'s two questions lies in the piece that says it, the request holds neither; with no reading\'s questions, or where every piece holds one, the cut stands as it is -- and the count of questions decides nothing: a question said twice still leaves the request out; A QUESTION WHOSE PIECE CANNOT BE TOLD leaves the whole cut standing, for then nothing is known of which piece is no question; the questions in the other order lie in the same pieces; one question for three pieces leaves no parts at all; and the cut handed in is not changed',
+          cut27.length === 3 && kept27.parts.length === 2 && kept27.dropped === 1 && kept27.parts[0] === cut27[0] && kept27.parts[1] === cut27[1] && JSON.stringify(kept27.places) === '[0,1]'
+          && BW2.bw2CutKept(cut27, []).parts === cut27 && BW2.bw2CutKept(cut27, []).dropped === 0 && BW2.bw2CutKept(cut27, null).places === null
+          && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_FORM]).parts === cut27 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_FORM]).dropped === 0 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_Q1]).dropped === 1 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_Q1]).parts.length === 2
+          && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, Q_MASAH]).parts === cut27 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, Q_MASAH]).dropped === 0
+          && JSON.stringify(BW2.bw2CutKept(cut27, [F_Q2, F_Q1]).places) === '[1,0]' && BW2.bw2CutKept(cut27, [F_Q2, F_Q1]).parts[0] === cut27[0]
+          && BW2.bw2CutKept(cut27, [F_Q1]).parts.length === 0 && BW2.bw2CutKept(cut27, [F_Q1]).dropped === 2 && cut27.length === 3 && BW2.BW2_CUT_SHARE === 0.5,
+          JSON.stringify([cut27.length, kept27.parts.length, kept27.dropped, kept27.places]));
+        // a store that answers each of the two questions and holds nothing on the request
+        const rowsOf = (input) => (FORM_WORDS.some((w) => String((input && input.query) || '').includes(w)) ? [] : [ROW_F1, ROW_F2]);
+        const WR = MASAH_RULING + ' [[1]].';
+        const fat27 = (r) => (r.calls.queries || []).filter((q) => q.startsWith('search_fatawa:')).map((q) => q.slice('search_fatawa:'.length));
+        const formAsked27 = (r) => (r.calls.queries || []).filter((q) => FORM_WORDS.some((w) => q.includes(w)));
+        const partsShown = (r) => { const m = /\n\nParts of the question \(keep a candidate that answers any one of them\):\n((?:\d+\. [^\n]*\n?)+)/u.exec(String(r.calls.askUser || '')); return m ? m[1].trim().split('\n').length : 0; };
+        const ABSENT27 = BW2.questionPartSentence(cut27[2], []).replace(/\.$/u, ''); // (the line that no text was found on the request, up to its name)
+        // (the whole message is still asked whole, in the reader's own words, and those hold the request's words: what is counted is the searches made FOR A PART)
+        const whyOf = () => { const said = []; return { said, onWhy: (w) => said.push(w) }; };
+        const part3 = (w) => (w.said[0] ? w.said[0].searches.filter((line) => / part=3 /u.test(line)).length : -1);
+        const [wB, wT, wH, wL] = [whyOf(), whyOf(), whyOf(), whyOf()];
+        const before27 = await run({ question: FORM_Q, fatwa: rowsOf, writerText: WR, onWhy: wB.onWhy });
+        const told27 = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['numbered'], fatwa: rowsOf, writerText: WR, onWhy: wT.onWhy });
+        ok('CC27-B2b [control: the turn of before, no reading] the request is the third part: the store is asked its words, the judge is shown three parts, and the reader\'s text ends on the line that no text was found on it',
+          before27.out.telemetry.parts === 3 && part3(wB) > 0 && formAsked27(before27).length > 1 && partsShown(before27) === 3 && before27.deltas.join('').includes(ABSENT27)
+          && before27.out.telemetry.partsDropped === 0 && before27.out.telemetry.formAsked === 'none', ascii(JSON.stringify([before27.out.telemetry.parts, formAsked27(before27).length, partsShown(before27), before27.out.telemetry.partsDropped])));
+        ok('CC27-B2c with the reading\'s two questions the request is no part: no search is made for it (the line that says why has no third part, and the only query left that holds a word of it is the whole message\'s own), the judge is shown two parts, no line of the reader\'s text says that nothing was found on it, the turn counts two parts and one piece left out; each of the two questions is still asked in the reader\'s own words and completed',
+          told27.out.telemetry.parts === 2 && told27.out.telemetry.partsDropped === 1 && part3(wT) === 0 && formAsked27(told27).length === formAsked27(before27).length - 1 && partsShown(told27) === 2
+          && !told27.deltas.join('').includes(ABSENT27) && !told27.deltas.join('').includes(cut27[2].title)
+          && fat27(told27).filter((q) => fat27(before27).includes(q)).length >= 2 && told27.out.telemetry.understoodParts === 2 && told27.calls.writer === 1,
+          ascii(JSON.stringify([told27.out.telemetry.parts, told27.out.telemetry.partsDropped, part3(wT), part3(wB), formAsked27(told27).length, formAsked27(before27).length, partsShown(told27)])));
+        const ruleOf = (r) => JSON.stringify(r.calls.writerBody || {});
+        const LINE27 = BW2.bw2FormRule(['numbered']);
+        ok('CC27-B2d the form reaches the writer as the form to write in: its request holds one line built of the closed word\'s fixed name (and not one word of the reader\'s for it), after the rule of the parts; the [bw2] telemetry carries the closed word; the turn of before holds no such line; a form the vocabulary does not know adds none',
+          LINE27.length > 0 && LINE27.includes(BW2.BW2_FORM_NAMES.numbered) && ruleOf(told27).includes(JSON.stringify(LINE27).slice(1, -1)) && !ruleOf(before27).includes(JSON.stringify(LINE27).slice(1, 40))
+          && told27.out.telemetry.formAsked === 'numbered' && ruleOf(told27).indexOf('### ') < ruleOf(told27).indexOf(JSON.stringify(LINE27).slice(1, 40))
+          && BW2.bw2FormRule(['zzz']) === '' && BW2.bw2FormRule(null) === '' && BW2.bw2FormRule(['table', 'brief', 'table']).includes(BW2.BW2_FORM_NAMES.table + '\u060c ' + BW2.BW2_FORM_NAMES.brief)
+          && BW2.bw2FormsOf(['table', 'x', 'table']).join() === 'table' && Object.isFrozen(BW2.BW2_FORM_NAMES) && Object.keys(BW2.BW2_FORM_NAMES).join() === (await esm('lib/request-plan.js')).PLAN_FORMS.join(),
+          ascii(JSON.stringify([LINE27.length, told27.out.telemetry.formAsked])));
+        // two real questions and no request about the form: the cut has as many pieces as the reading has questions, and stands
+        const TWO_Q = F_Q1 + ' ' + '\u0648' + F_Q2;
+        const two27 = await run({ question: TWO_Q, understood: F_ASKED, fatwa: rowsOf, writerText: WR });
+        const twoForm27 = await run({ question: TWO_Q, understood: F_ASKED, formAsked: [], fatwa: rowsOf, writerText: WR });
+        ok('CC27-B2e TWO REAL QUESTIONS WITH NO REQUEST ABOUT THE FORM ARE THE TURN THEY WERE: the cut stands (two parts, none left out), no line about a form is in the writer\'s request, and an empty list of forms changes not one query, not the judge\'s request, not the writer\'s, not a byte of the text',
+          two27.out.telemetry.parts === 2 && two27.out.telemetry.partsDropped === 0 && two27.out.telemetry.formAsked === 'none' && !ruleOf(two27).includes(JSON.stringify(LINE27).slice(1, 40))
+          && JSON.stringify(two27.calls.queries) === JSON.stringify(twoForm27.calls.queries) && two27.calls.askUser === twoForm27.calls.askUser && ruleOf(two27) === ruleOf(twoForm27) && two27.deltas.join('') === twoForm27.deltas.join(''),
+          JSON.stringify([two27.out.telemetry.parts, two27.out.telemetry.partsDropped]));
+        // THE GATHER BESIDE THE READING HOLDS THE PIECES OF THE CUT (startBw2Pregather holdCut)
+        const preEnv = { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' };
+        const seenAtStart = [];
+        const held = (deps) => { const pre = BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true }); seenAtStart.push([pre.cutHeld, pre.key.parts]); return pre; };
+        const heldTold = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['numbered'], fatwa: rowsOf, writerText: WR, pregatherOf: held, onWhy: wH.onWhy });
+        const heldLost = await run({ question: FORM_Q, fatwa: rowsOf, writerText: WR, pregatherOf: held, onWhy: wL.onWhy });
+        const sorted = (list) => [...list].sort();
+        ok('CC27-B2f the gather that runs beside the reading holds the pieces of the cut: it is marked so and its key says it asked no part; once the reading has given its two questions the turn asks the two pieces that are questions, alone, and never the request -- the same queries as the turn with no early gather, the same request to the judge and to the writer, the same text',
+          seenAtStart.length === 2 && seenAtStart.every(([h, parts]) => h === true && parts === '[]') && part3(wH) === 0 && formAsked27(heldTold).length === formAsked27(told27).length
+          && JSON.stringify(sorted(heldTold.calls.queries)) === JSON.stringify(sorted(told27.calls.queries)) && heldTold.calls.askUser === told27.calls.askUser && ruleOf(heldTold) === ruleOf(told27)
+          && heldTold.deltas.join('') === told27.deltas.join('') && heldTold.out.telemetry.partsDropped === 1 && heldTold.out.telemetry.pregather === BW2.BW2_PREGATHER.reused,
+          ascii(JSON.stringify([seenAtStart, part3(wH), formAsked27(heldTold).length, heldTold.calls.queries.length, told27.calls.queries.length])));
+        ok('CC27-B2g WHERE NO READING STANDS THE TURN IS AS BEFORE: after a held gather and no reading\'s questions every piece is asked, the request too -- the same queries as the turn of before, the same request to the judge and to the writer, the same text, three parts',
+          part3(wL) === part3(wB) && formAsked27(heldLost).length === formAsked27(before27).length && JSON.stringify(sorted(heldLost.calls.queries)) === JSON.stringify(sorted(before27.calls.queries)) && heldLost.calls.askUser === before27.calls.askUser
+          && ruleOf(heldLost) === ruleOf(before27) && heldLost.deltas.join('') === before27.deltas.join('') && heldLost.out.telemetry.parts === 3 && heldLost.out.telemetry.partsDropped === 0,
+          ascii(JSON.stringify([formAsked27(heldLost).length, heldLost.calls.queries.length, before27.calls.queries.length, heldLost.out.telemetry.parts])));
+        // a gather that is told the reading's questions when it starts (the religious half of a message of two) holds nothing and asks the two pieces at once
+        const atStart = (() => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true, asked: F_ASKED }); return { pre, calls }; })();
+        const plainStart = (() => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps }); return { pre, calls }; })();
+        const [gA, gP] = [await atStart.pre.gathered, await plainStart.pre.gathered];
+        ok('CC27-B2h a gather that is given the reading\'s questions when it starts holds nothing: it asks the two pieces that are questions at once and never the request; a gather that is told nothing (a young or a teen reader\'s, and every caller of before) is the gather it was -- three pieces, the request among them, its key the question\'s own',
+          atStart.pre.cutHeld === false && Array.isArray(gA.parts) && gA.parts.length === 2 && !gA.searches.some((x) => x.part === 3) && gA.searches.some((x) => x.part === 2)
+          && plainStart.pre.cutHeld === false && gP.parts.length === 3 && gP.searches.some((x) => x.part === 3) && plainStart.pre.key.parts === BW2.bw2GatherKey(FORM_Q).parts,
+          ascii(JSON.stringify([atStart.pre.cutHeld, gA.parts.length, plainStart.pre.cutHeld, gP.parts.length])));
+        const askSrc27 = read('api/ask.js'); const bwSrc27 = read('lib/before-writing-v2.js');
+        ok('CC27-B2i an adult\'s turn alone: the handler holds the cut and hands the reading\'s form for an adult and for no one else, the turn writes the form\'s line for an adult alone, and the handler prints the count and the closed words alone',
+          askSrc27.includes("        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,\n")
+          && askSrc27.includes("          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,\n")
+          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 6
+          && bwSrc27.includes("  const formRule = band === 'adult' ? bw2FormRule(formAsked) : '';\n") && bwSrc27.includes("partsDropped: ownCut.dropped, formAsked: (band === 'adult' ? bw2FormsOf(formAsked) : []).join(',') || 'none',"));
+      }
       // ---------------------------------------------------------------- CC24 C6 (2026-12-18): THE RELIGIOUS PART OF A MESSAGE OF TWO HALVES IS JUDGED AND WRITTEN WITH THE WHOLE MESSAGE IN VIEW
       // (CC25 S1, 2026-12-19: a message of two halves no longer hands the whole message to this path -- rows CC25-S1a..d below. The whole-message
       // mechanism of these three rows now serves a question that stands beside a reader's own text alone: CC24 C9.)

@@ -1821,8 +1821,10 @@ export default async function handler(req, res) {
     // same sources, the same queries), and a task gathers nothing.
     if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {
       const { startBw2Pregather } = await import('../lib/before-writing-v2.js');
-      gatherFor = (question) => startBw2Pregather({
-        question,
+      // CC27 B2: on an adult's turn the pieces the cut makes of the reader's words wait for the reading's word (`holdCut`); where that
+      // word is known when the gather starts -- the religious half of a message of two -- it is given (`asked`) and nothing waits
+      gatherFor = (question, asked = null) => startBw2Pregather({
+        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -2361,7 +2363,7 @@ export default async function handler(req, res) {
         return saysWorldly(await readAgain()) ? WORLDLY_WORD() : null;
       };
       return async () => {
-        const gather = gatherFor ? gatherFor(halves.religious) : null;
+        const gather = gatherFor ? gatherFor(halves.religious, halves.asked.religious) : null;
         if (await askWitness(messagesWithLatest(body.messages, halves.worldly), understoodLines(readingOutcome, 'worldly'))) return { to: 'both', kind: turnKind, state: 'religious', halves: { ...halves, understood: understoodLines(readingOutcome, 'worldly') }, gather };
         if (gather) gather.cancel();
         return null;
@@ -3130,6 +3132,9 @@ export default async function handler(req, res) {
           // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
           // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
           understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),
+          // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
+          // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
+          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
           whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
           // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
@@ -3193,6 +3198,7 @@ export default async function handler(req, res) {
           // CC26 H: which rule of the opening held each unit held under dependent_opening (closed words, comma-joined, '' when none), and where
           // the asked hadith was read: none | question | completed | given_text (never the hadith)
           heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,
+          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2
           heldEmptyHeading: t.heldEmptyHeading,
           heldEvidenceOfHeldStance: t.heldEvidenceOfHeldStance, // ITEM 35-D4 C6 (b) (brain35-5 Z7): a count, no text
           heldBannedSchool: t.heldBannedSchool, // ITEM 35 J (brain35-5e): a count, no text

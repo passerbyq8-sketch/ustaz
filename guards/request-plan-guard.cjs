@@ -1560,6 +1560,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const convoOf = (item) => [...item.prev.flatMap((p) => [{ role: 'user', content: p }, { role: 'assistant', content: 'جواب سابق.' }]), { role: 'user', content: item.q }];
       const unequal = { control: [], failed: [], worldly: [], dropped: [] };
       const gathersDropped = []; const stayed = [];
+      // CC27 B2: THE PIECES OF A COMPOUND QUESTION WAIT FOR THE READING'S WORD. Where the cut makes pieces of the reader's words (questionParts), the
+      // gather beside the reading no longer asks them; the turn asks them once the reading has ended -- every piece when the reading is lost, as
+      // here -- in a gather of its own. That gather opens the fatwa store once more: ONE more health and ONE more scholars lookup, and no other
+      // call. `lessOwnGather` takes exactly those two out of a turn's calls; `heldIds` are the questions it was needed on.
+      const OWN_GATHER_RE = [/^call:GET https?:\/\/[^/ ]+\/api\/v1\/health(?: |$)/, /^call:GET https?:\/\/[^/ ]+\/api\/v1\/scholars(?: |$)/];
+      const lessOwnCalls = (calls) => { const left = [...calls]; let took = 0; for (const re of OWN_GATHER_RE) { const i = left.findIndex((c) => re.test(c)); if (i >= 0) { left.splice(i, 1); took += 1; } } return took === 2 ? left : calls; };
+      const lessOwnGather = (text) => { const o = JSON.parse(text); return JSON.stringify({ ...o, calls: lessOwnCalls(o.calls) }); };
+      const heldIds = []; const heldPlain = [];
       let readingsAsked = 0;
       for (const item of FIX.items) {
         const convo = convoOf(item);
@@ -1569,8 +1577,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const offW = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
         const failedW = await drive(convo, { plan: '', sorter: 'WORLDLY' });
         readingsAsked += failedReading.counts.reading;
-        const note = (list, a, b) => {
-          if (!a.crashed && !b.crashed && (digest(a) === digest(b) || (a.counts.reading === 2 && once21(digest(a)) === once21(digest(b))))) return; // (CC21 F6: a lost reading is asked again beside the road)
+        const cutPieces = BW.questionParts(item.q).length;
+        const note = (list, a, b, held = false) => {
+          if (!a.crashed && !b.crashed && (digest(a) === digest(b) || (a.counts.reading === 2 && once21(digest(a)) === once21(digest(b))))) { if (held) heldPlain.push(item.id); return; } // (CC21 F6: a lost reading is asked again beside the road)
+          // (CC27 B2: a compound question's pieces, asked in a gather of their own: the two lookups aside, the same turn)
+          if (held && !a.crashed && !b.crashed && JSON.parse(digest(a)).calls.length === JSON.parse(digest(b)).calls.length + 2 && once21(lessOwnGather(digest(a))) === once21(digest(b))) { heldIds.push(item.id); return; }
           const [x, y] = [JSON.parse(digest(a)), JSON.parse(digest(b))];
           const where = Object.keys(x).filter((k) => !same(x[k], y[k]));
           const i = x.frames.findIndex((f, n) => !same(f, y.frames[n]));
@@ -1578,7 +1589,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           list.push(list.length ? item.id : { id: item.id, crashed: String(a.crashed || b.crashed || ''), where, frames: [x.frames.length, y.frames.length], frame: [x.frames[i], y.frames[i]], onlyFirst: only(x.calls, y.calls), onlySecond: only(y.calls, x.calls), routes: where.includes('route') ? [x.route, y.route] : null });
         };
         note(unequal.control, offA, offB);
-        note(unequal.failed, failedReading, offA);
+        note(unequal.failed, failedReading, offA, cutPieces > 0);
         // the sorter says WORLDLY: what the reader is sent, the route and every MODEL call are compared whole; the source calls apart
         const seen = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')) }); };
         const sourceCalls = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com'));
@@ -1592,11 +1603,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const extra = [...has];
         for (const c of had) { const i = extra.indexOf(c); if (i < 0) unequal.dropped.push(item.id + ':missing'); else extra.splice(i, 1); }
         if (extra.some((c) => !c.startsWith('call:GET ' + FC.FATWA_BASE))) unequal.dropped.push(item.id + ':other');
-        if (extra.length) gathersDropped.push(item.id);
+        // (CC27 B2: on a question that kept the sources, the two lookups of the pieces' own gather are no dropped gather)
+        const ownOnly = cutPieces > 0 && stayed.includes(item.id) && extra.length === 2 && lessOwnCalls(extra).length === 0;
+        if (extra.length && !ownOnly) gathersDropped.push(item.id);
       }
       ok('I4e control: the switch-off turn of each of the ' + FIX.items.length + ' questions, driven twice, is the same turn (the comparison below compares like with like)', unequal.control.length === 0, unequal.control);
-      ok('I4f A FAILED READING COSTS THE ROAD NOTHING, on every one of them (CC21 F6: where nobody else is asked it is asked once more, beside the road): the turn after a reply that is no plan is the switch-off turn -- the same frames (the reader\'s own status frames among them), the same text, the same route, the same calls to every source and model',
-        unequal.failed.length === 0 && readingsAsked >= 40, [unequal.failed, readingsAsked]);
+      ok('I4f [moved by CC27 B2] A FAILED READING COSTS THE ROAD NOTHING, on every one of them (CC21 F6: where nobody else is asked it is asked once more, beside the road): the turn after a reply that is no plan is the switch-off turn -- the same frames (the reader\'s own status frames among them), the same text, the same route, the same calls to every source and model; on a question the cut makes pieces of, the pieces are asked once the reading has ended, in a gather of their own, and that is one more health and one more scholars lookup of the fatwa store and nothing else (a compound question whose pieces were not held -- no gather ran beside its reading, or it takes another road -- is the switch-off turn whole)',
+        unequal.failed.length === 0 && readingsAsked >= 40 && heldIds.length > 0 && heldIds.every((id) => BW.questionParts(FIX.items.find((x) => x.id === id).q).length > 0), [unequal.failed, readingsAsked, heldIds, heldPlain]);
+      console.log('  NOTE  I4f the pieces of a compound question were asked after a lost reading, in a gather of their own, on ' + heldIds.length + ' of ' + FIX.items.length + ' questions: ' + heldIds.join(' '));
       ok('I4g [moved by CC26 T] ...and when the sorter\'s word is then WORLDLY: where the second reading was asked before the sources were left and was lost too, ONE word does not leave them -- the turn is the switch-off turn whose witness says religious: the same frames, the same text, the same route, the same calls to every model; on every other question it is the switch-off turn of that worldly word, as before',
         unequal.worldly.length === 0 && stayed.length > 0 && stayed.length < FIX.items.length, [unequal.worldly, stayed.length]);
       console.log('  NOTE  I4g a reading lost twice beside a worldly witness kept the sources on ' + stayed.length + ' of ' + FIX.items.length + ' questions: ' + stayed.join(' '));
@@ -1686,6 +1700,53 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('CC24-C13d ...AND TWO LOCKS STAND ABOVE THE SEAT OF THAT PART: the reading is read as a plan on an adult\'s turn alone (asked so for an adult, never for a teen or a young reader); and the gather-then-write path takes an adult\'s turn alone -- under either band not one of these turns asks the judge and none writes the path\'s line. The words `an adult\'s turn` where the completed questions are handed to the path are one lock more behind them',
           asPlan13('adult') === true && asPlan13('teen') === false && asPlan13('young') === false && minors13.length === 2 * shaped.length && minors13.every((m) => m.judged === 0 && m.path === false),
           [asPlan13('adult'), asPlan13('teen'), asPlan13('young'), minors13.filter((m) => m.judged > 0 || m.path).map((m) => [m.band, m.id, m.judged])]);
+        // ---------------------------------------------------------------- CC27 B2 (2026-12-20): A REQUEST ABOUT THE FORM OF THE ANSWER IS NOT A QUESTION
+        // Through the real handler. MEASURED (LIVE12 message 1): the reading listed two questions, its plan was not applied (written_parts), and the cut
+        // of the reader's words made the request for a table a third part: searched, judged, and closed with the line that no text was found on it.
+        // The message of these rows is invented (another subject, another form). The stand-in sources of this guard bring the path few rows, so what
+        // the judge and the writer are shown is held by the rows of guards/speed-bw2-guard.cjs (CC27-B2b..h); here: the searches, the log, the bands.
+        {
+          const F1 = '\u0645\u0627 \u062d\u0643\u0645 \u0635\u064a\u0627\u0645 \u064a\u0648\u0645 \u0627\u0644\u0634\u0643\u061f'; const F2 = '\u0647\u0644 \u064a\u062c\u0648\u0632 \u0625\u0641\u0631\u0627\u062f \u064a\u0648\u0645 \u0627\u0644\u062c\u0645\u0639\u0629 \u0628\u0627\u0644\u0635\u064a\u0627\u0645\u061f'; const FQ = F1 + ' ' + '\u0648' + F2 + ' ' + '\u062b\u0645 \u0636\u0639 \u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0645\u0631\u0642\u0645\u0629 \u0645\u0646 \u0633\u0637\u0631\u064a\u0646' + '.';
+          const rawForm = { turn: 'religious', parts: [{ name: '\u0635\u064a\u0627\u0645 \u064a\u0648\u0645 \u0627\u0644\u0634\u0643', q: F1, kind: 'ruling' }, { name: '\u0625\u0641\u0631\u0627\u062f \u0627\u0644\u062c\u0645\u0639\u0629 \u0628\u0627\u0644\u0635\u064a\u0627\u0645', q: F2, kind: 'ruling' }], c: { form: ['numbered'] } };
+          const part3 = (d) => (((d.logOf('[bw2/why]') || {}).searches) || []).filter((line) => / part=3 /u.test(line)).length;
+          const bwLine = (d) => d.logOf('[bw2]') || {};
+          const offF = await drive(user(FQ), { env: { REQUEST_PLAN_V1: 'off' } });
+          const onF = await drive(user(FQ), { plan: JSON.stringify(rawForm) });
+          const lostF = await drive(user(FQ), { plan: '' });
+          const readF = onF.logOf('[reading]') || {};
+          ok('CC27-B2j THROUGH THE REAL HANDLER, two questions and a request about the form: the reading is asked once and its plan is not applied (written_parts); NO SEARCH IS MADE FOR THE REQUEST -- the line that says why has no third part, where the switch-off turn and the turn of a lost reading each have its searches, as many as each other; the [bw2] line says one piece of the cut was left out and names the form by its closed word, and on the other two turns it says none and none',
+            !onF.crashed && !offF.crashed && !lostF.crashed && onF.counts.reading === 1 && readF.outcome === 'invalid' && readF.reason === 'written_parts'
+            && part3(offF) > 0 && part3(lostF) === part3(offF) && part3(onF) === 0 && ((onF.logOf('[bw2/why]') || {}).searches || []).some((line) => / part=2 form=own_words /u.test(line)) && ((onF.logOf('[bw2/why]') || {}).searches || []).some((line) => / part=2 form=completed /u.test(line))
+            && bwLine(onF).partsDropped === 1 && bwLine(onF).formAsked === 'numbered' && bwLine(offF).partsDropped === 0 && bwLine(offF).formAsked === 'none' && bwLine(lostF).partsDropped === 0 && bwLine(lostF).formAsked === 'none',
+            [onF.crashed, readF.outcome, readF.reason, part3(offF), part3(lostF), part3(onF), bwLine(onF).partsDropped, bwLine(onF).formAsked, bwLine(offF).partsDropped, bwLine(lostF).partsDropped]);
+          const LINE = BW.bw2FormRule(['numbered']);
+          const told = (d) => JSON.stringify(d.writerBodies).includes(JSON.stringify(LINE).slice(1, -1));
+          ok('CC27-B2k ...and the writer\'s request holds the form as one line of its rules, built of the closed word\'s fixed name; the writer of the switch-off turn and of the turn of a lost reading is told no such line; the reader\'s own message is in all three, whole',
+            onF.counts.writer >= 1 && told(onF) && offF.counts.writer >= 1 && !told(offF) && !told(lostF) && [onF, offF, lostF].every((d) => JSON.stringify(d.writerBodies).includes(JSON.stringify(FQ).slice(1, -1))),
+            [onF.counts.writer, told(onF), offF.counts.writer, told(offF), told(lostF)]);
+          const minorsF = [];
+          for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
+            const off = await drive(user(FQ), { env: { REQUEST_PLAN_V1: 'off' }, ...who });
+            const on = await drive(user(FQ), { plan: JSON.stringify(rawForm), ...who });
+            const b = beside13(on, off);
+            minorsF.push([who.band, !on.crashed && !off.crashed, b.missing, b.extra, sent13(on) === sent13(off), !on.readingBody || !on.readingBody.system.includes(RP.REQUEST_PLAN_FORM_NOTES), told(on), bwLine(on).partsDropped || 0, bwLine(on).formAsked || 'none']);
+          }
+          ok('CC27-B2l A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED: the same message and the same reply of the reading under either band -- what the reader is sent is the switch-off turn frame for frame, every call to the sources is a call of the switch-off turn and there is none beside them, no reading of theirs is shown the note on the form, their writer is told no line about a form, and nothing counts a piece left out',
+            minorsF.length === 2 && minorsF.every((m) => m[1] === true && m[2] === 0 && m[3] === 0 && m[4] === true && m[5] === true && m[6] === false && m[7] === 0 && m[8] === 'none'), minorsF);
+          const noteF = RP.REQUEST_PLAN_FORM_NOTES.split('\n'); const exMsg = noteF.at(-2); const exPlan = noteF.at(-1);
+          const outOf = async (turn, reply) => { const r = RP.startReading({ messages: user(exMsg), turn, ask: async () => reply, providerUrl: 'http://x.invalid', headers: {}, env: {} }); return r.promise ? await r.promise : await r; };
+          const [oAdult, oYoung, oPlain, oBad, oTwo, oNone] = [await outOf({ adult: true }, exPlan), await outOf({ adult: true, minor: true }, exPlan), await outOf({}, exPlan), await outOf({ adult: true }, exPlan.replace('"numbered"', '"sonnet"')), await outOf({ adult: true }, exPlan.replace('["numbered"]', '["table","brief","table"]')), await outOf({ adult: true }, exPlan.replace(',"c":{"form":["numbered"]}', ''))];
+          const exParsed = RP.parsePlan(exPlan);
+          ok('CC27-B2m the reading names the form in a closed field: the note stands after the worked examples on an adult\'s turn alone (rows CC27-A2, CC15-h hold the whole request); its one example is a message of two questions and a request for numbered points, whose plan the server reads as two questions and the form numbered and does not apply (written_parts); the outcome carries the form as closed words for an adult -- none for a reader who is not one, none when the reply names none, none for a word outside the vocabulary, each word once -- and the example is no witness of ours (no table, no prayer)',
+            noteF[0] === '' && noteF.length === 6 && !!exParsed && exParsed.parts.length === 2 && same(exParsed.c.form, ['numbered']) && RP.validatePlan(exParsed, { question: exMsg, previous: [] }).ok === true
+            && RP.planNotApplied(RP.validatePlan(exParsed, { question: exMsg, previous: [] }).plan, { question: exMsg }) === 'written_parts'
+            && same(oAdult.formAsked, ['numbered']) && oAdult.state === 'invalid' && oAdult.reason === 'written_parts' && same(oAdult.partsAsked, exParsed.parts.map((p) => p.q))
+            && !('formAsked' in oYoung) && !('formAsked' in oPlain) && !('formAsked' in oBad) && !('formAsked' in oNone) && same(oTwo.formAsked, ['table', 'brief'])
+            // (the cut joins this example's short second question to the first: two pieces beside two questions, and the request is still the piece no question takes)
+            && BW.questionParts(exMsg).length === 2 && BW.bw2CutKept(BW.questionParts(exMsg), oAdult.partsAsked).dropped === 1 && BW.bw2CutKept(BW.questionParts(exMsg), oAdult.partsAsked).parts.length === 0
+            && !/جدول|الضحى|التشهد|صلاة/u.test(exMsg) && RP.PLAN_FORMS.every((w) => RP.REQUEST_PLAN_FORM_NOTES.includes(w + ' (')),
+            [noteF.length, exParsed && exParsed.parts.length, oAdult.state, oAdult.reason, oAdult.formAsked, Object.keys(oYoung).includes('formAsked'), oTwo.formAsked]);
+        }
         ok('N5a [A3 item 1] ...and the [reading] line says why, in closed words: invalid, written_parts, no part and no kind',
           lines.every((line) => line === 'invalid:written_parts:0:null'), lines);
         const shown = await drive(user(CAPI['F-P7'].q), { plan: JSON.stringify(CAPI['F-P7'].plan), env: PREVIEW, headers: { 'x-ezik-diag': '1' } });
@@ -2460,7 +2521,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('CC27-A2 the reading\'s worked examples show a word of permission or of ruling asking the rule of a place, of a procedure and of a person (turn worldly, kind worldly: three), and one message that holds a ground while the rule asked cannot be told (turn unsure, its part a ruling); each example is a plan the server itself reads as written, its question the reader\'s own message; each message holds a word of permission and none is a case of ours (a library, a hospital, an examination, an aircraft, a train, a phone); the examples stand after the kind rule on an adult\'s turn only, through the handler too; the kind rule and the standing system are the strings they were (their hashes: row CC24-C7); and a young or a teen reader\'s reading is sent no example: its system is the standing one with the minor\'s note, as before',
           pairs27.length === 4 && same(read27.map((row) => row.slice(0, 3)), [['plan', 'worldly', 'worldly'], ['plan', 'worldly', 'worldly'], ['plan', 'worldly', 'worldly'], ['plan', 'unsure', 'ruling']]) && read27.every((row) => row[3])
           && pairs27.every(([msg]) => PERMIT27.some((w) => msg.includes(w)) && !OURS27.some((w) => msg.includes(w))) && new Set(pairs27.map(([msg]) => PERMIT27.find((w) => msg.includes(w)))).size === 3
-          && sysAdult27 === sysPlain27 + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES && sysPlain27 === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && RP.planSystem(user('x y z'), { adult: true, minor: true }) === sysPlain27 + '\n' + RP.REQUEST_PLAN_MINOR_NOTES
+          && sysAdult27 === sysPlain27 + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES /* (CC27 B2: then the note on the form of the answer) */ && sysPlain27 === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && RP.planSystem(user('x y z'), { adult: true, minor: true }) === sysPlain27 + '\n' + RP.REQUEST_PLAN_MINOR_NOTES
           && RP.planSystem(user('x y z'), { adult: true, again: true }) === sysAdult27 + '\n' + RP.REQUEST_PLAN_AGAIN_NOTES && !RP.REQUEST_PLAN_KIND_NOTES.includes('Examples of the test') && !RP.REQUEST_PLAN_SYSTEM.includes('Examples of the test')
           && !adult27.crashed && !!adult27.readingBody && adult27.readingBody.system === sysAdult27 && minors27.length === 2 && minors27.every((row) => row[1] && row[2] === 1 && row[3] && row[4]),
           [read27, minors27, sysAdult27.length - sysPlain27.length]);
@@ -3104,8 +3165,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         // the kind rule, and nothing after them. The lead's order (EZIK-ORDER-CC27, part A2): the kind rule's worked examples stand after it on an adult's
         // turn (REQUEST_PLAN_KIND_EXAMPLES). The three blocks before them are the strings they were, and so is the input; a system built with no turn (and a
         // young or a teen reader's, row CC27-A2) has no examples.
-        ok('CC15-h [moved by CC27 A2] a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, the kind rule and (an adult\'s turn) its worked examples, and the input it sent before, byte for byte, and its outcome carries no new key',
-          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
+        ok('CC15-h [moved by CC27 A2, B2] a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, the kind rule and (an adult\'s turn) its worked examples and the note on the form of the answer, and the input it sent before, byte for byte, and its outcome carries no new key',
+          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
           && RP.planInput(user(byId.B5.q)) === 'Latest message:\n' + byId.B5.q && RP.planSystem(user(byId.B5.q)) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && FS.sorterInput(user(byId.B5.q)) === byId.B5.q
           && !('task' in (ordinary.logOf('[reading]') || {})),
           [ordinary.readingBody && ordinary.readingBody.system.length]);
