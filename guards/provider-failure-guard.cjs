@@ -361,7 +361,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy']; // (blockWhy: CC27 C, the closed word of the stored fatwa's block)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed']; // (blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];

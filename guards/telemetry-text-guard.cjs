@@ -413,6 +413,10 @@ const KEEP_FIELDS = [
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',
+  // CC27 B1, [bw2] -- two counts: the tables the page draws from what the release sent, and the tables that stand inside a box the page draws as raw
+  // lines (a code fence, a board tag) -- lib/before-writing-v2.js bw2TablesOf, the page's own test. Counts; never a cell's words.
+  'tablesSent',
+  'tablesBoxed',
   // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
   // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
   'secondReading',

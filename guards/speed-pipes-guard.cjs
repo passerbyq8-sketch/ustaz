@@ -411,6 +411,102 @@ function libraryPlain(markup) {
         && bwSrc27.includes("        if (held && judgeOrderGiven && judgeRank.get(held) !== 0) { telemetry.blockWhy = 'not_first'; continue; }\n")
         && require('crypto').createHash('sha256').update(BW2.BW2_JUDGE_SYSTEM).digest('hex').slice(0, 16) === '5ead5cebafe0a005');
     }
+    // ---------------------------------------------------------------- CC27 B1 (2026-12-20): THE TABLE THE READER DID NOT SEE -- A MEASURE AND TWO COUNTS
+    // MEASURED (LIVE12 message 1): the reader asked for a table and the page showed none. The fact from the live page (what the page
+    // held where the table should have been) had not reached this order when part B1 was built, so NO CURE IS MADE HERE: the release sends
+    // what it sent before, byte for byte. What is new is two counts on the [bw2] line -- tablesSent, the tables the page draws from what
+    // the turn sent; tablesBoxed, the tables that stand inside a box the page draws as raw lines (a code fence, a board tag) -- counted by
+    // the page's own test (lib/before-writing-v2.js bw2TablesOf; app.jsx ezMdBlocks and parseRichMessage, read here and never changed).
+    {
+      const fsB1 = require('fs');
+      const vmB1 = require('vm');
+      const ReactB1 = require('react');
+      const jsxB1 = fsB1.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
+      // the client's own block pass, lifted as guards/c1-prose-direction-guard.cjs lifts it
+      const fromB1 = jsxB1.indexOf('const EZ_MD_INLINE = [');
+      const toB1 = jsxB1.indexOf('// The component the bubble renders.', fromB1);
+      const passB1 = vmB1.runInNewContext(jsxB1.slice(fromB1, toB1) + '\nezMdBlocks', { React: ReactB1, s: {} });
+      const isTableB1 = (el) => ReactB1.isValidElement(el) && el.type === 'div' && ReactB1.Children.toArray(el.props.children).some((kid) => ReactB1.isValidElement(kid) && kid.type === 'table');
+      const isRawB1 = (el) => ReactB1.isValidElement(el) && el.type === 'pre';
+      // the client's own patterns, read out of app.jsx
+      const literalB1 = (name) => { const m = new RegExp('^const ' + name + ' = (/.*/[a-z]*);$', 'mu').exec(jsxB1); return m ? vmB1.runInNewContext(m[1]) : null; };
+      const sameB1 = (mine, name) => { const theirs = literalB1(name); return !!theirs && theirs.source === mine.source && theirs.flags === mine.flags; };
+      const namesAt = jsxB1.indexOf('const KNOWN_TAG_NAMES = Object.freeze([');
+      const namesB1 = vmB1.runInNewContext(jsxB1.slice(jsxB1.indexOf('[', namesAt), jsxB1.indexOf(']);', namesAt) + 1));
+      const tagLine = jsxB1.split('\n').find((line) => line.includes('const tagPattern = new RegExp(`'));
+      const tagB1 = tagLine ? vmB1.runInNewContext('const KNOWN_TAGS = ' + JSON.stringify(namesB1.join('|')) + ';\n' + tagLine + '\ntagPattern') : null;
+      ok('CC27-B1a the test is the page\'s own, letter for letter: the seven patterns of the block pass and the pattern that cuts a reply at its card tags are read out of app.jsx and are the ones the count uses',
+        sameB1(BW2.BW2_MD_HR, 'EZ_MD_HR') && sameB1(BW2.BW2_MD_HEAD, 'EZ_MD_HEAD') && sameB1(BW2.BW2_MD_UL, 'EZ_MD_UL') && sameB1(BW2.BW2_MD_OL, 'EZ_MD_OL')
+        && sameB1(BW2.BW2_MD_QUOTE, 'EZ_MD_QUOTE') && sameB1(BW2.BW2_MD_FENCE, 'EZ_MD_FENCE') && sameB1(BW2.BW2_MD_TABLE_SEP, 'EZ_MD_TABLE_SEP')
+        && JSON.stringify(namesB1) === JSON.stringify(BW2.BW2_PAGE_TAG_NAMES) && !!tagB1 && tagB1.source === BW2.BW2_PAGE_TAG.source && tagB1.flags === BW2.BW2_PAGE_TAG.flags,
+        ascii(JSON.stringify([namesB1.length, tagB1 && tagB1.source === BW2.BW2_PAGE_TAG.source])));
+      // what the page draws from a reply: the reply cut at its tags by the client's own pattern, the block pass on every run of text
+      const pageB1 = (reply) => {
+        let tables = 0; let raw = 0; let boards = 0; let at = 0;
+        const run = (piece) => { for (const el of passB1(piece)) { if (isTableB1(el)) tables += 1; if (isRawB1(el)) raw += 1; } };
+        const tag = new RegExp(tagB1.source, 'g');
+        for (let m = tag.exec(reply); m; m = tag.exec(reply)) { run(reply.slice(at, m.index)); if ((m[1] || m[3]) === 'board') boards += 1; at = m.index + m[0].length; }
+        run(reply.slice(at));
+        return { tables, raw, boards };
+      };
+      const T2 = ['| المسألة | الحكم باختصار |', '|---|---|', '| حكم الصلاة | سنة مؤكدة |', '| عدد ركعاتها | أقلها ركعتان |'].join('\n');
+      const CARD = '<source site="example.org" url="https://example.org/1">فتوى</source>';
+      const stated = [
+        ['a bare table', 'تمهيد.\n\n' + T2 + '\n\nخاتمة.', 1, 0],
+        ['a table right under a line of prose', 'تمهيد:\n' + T2, 1, 0],
+        ['two tables', T2 + '\n\n' + T2, 2, 0],
+        ['a table inside a code fence', '```\n' + T2 + '\n```', 0, 1],
+        ['a table inside a fence that names a language', '```markdown\n' + T2 + '\n```\n\nخاتمة.', 0, 1],
+        ['a table inside a board tag', '<board>\n' + T2 + '\n</board>', 0, 1],
+        ['a fence that holds code', '```js\nconst a = 1;\n```', 0, 0],
+        ['a board that holds a sum', '<board>\n12 + 30 = 42\n</board>', 0, 0],
+        ['a header with no rule row', '| المسألة | الحكم |\n| حكم الصلاة | سنة |', 0, 0],
+        ['a rule row of another number of columns', '| المسألة | الحكم |\n|---|\n| حكم الصلاة |', 0, 0],
+        ['a card between the header and its rule row', '| المسألة | الحكم |\n' + CARD + '\n|---|---|\n| حكم الصلاة | سنة |', 0, 0],
+        ['a card after the table', T2 + '\n\n' + CARD + '\n\nخاتمة.', 1, 0],
+        ['a table whose rule row has not come yet', '| المسألة | الحكم |\n|--', 0, 0],
+        ['a table under a list', '- بند أول\n- بند ثان\n' + T2, 1, 0],
+        ['a bare table and a fenced one', T2 + '\n\n```\n' + T2 + '\n```', 1, 1],
+        ['no table at all', 'جواب من سطرين.\n\nوسطر ثان.', 0, 0],
+      ];
+      const countsB1 = stated.map(([name, reply, sent, boxed]) => { const mine = BW2.bw2TablesOf(reply); const page = pageB1(reply); return { name, mine, page, good: mine.sent === sent && mine.boxed === boxed && page.tables === mine.sent }; });
+      ok('CC27-B1b on ' + stated.length + ' stated replies the count of tables sent is the number of tables the page\'s own pass draws, and a table inside a code fence or a board tag is counted as boxed and drawn as raw lines, not as a table',
+        countsB1.every((c) => c.good) && pageB1('```\n' + T2 + '\n```').raw === 1 && pageB1('<board>\n' + T2 + '\n</board>').boards === 1,
+        ascii(JSON.stringify(countsB1.filter((c) => !c.good).map((c) => [c.name, c.mine, c.page]))));
+      // in a turn: the stored fatwa's block first, then the writer's table -- bare, in a code fence, in a board tag
+      const [, qB1, titleB1] = cases[0];
+      const bodyTextB1 = (body) => { const last = body.messages.at(-1); return (Array.isArray(last.content) ? last.content : [{ text: last.content }]).map((c) => c.text).join('\n'); };
+      const rowB1 = (body) => { const m = new RegExp('^\\[\\[(\\d+)\\]\\] [^\\n]*' + titleB1.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'mu').exec(bodyTextB1(body)); return m ? m[1] : '1'; };
+      const tableB1 = (n) => ['| المسألة | الحكم باختصار |', '|---|---|', '| حكم المسألة | كما في الفتوى [[' + n + ']] |', '| دليلها | ما ذكره المفتي [[' + n + ']] |'].join('\n');
+      const proseB1 = (n) => 'وهذا ما قرره المفتي في جوابه [[' + n + ']].';
+      const writes = {
+        bare: (body) => { const n = rowB1(body); return tableB1(n) + '\n\n' + proseB1(n); },
+        fence: (body) => { const n = rowB1(body); return '```\n' + tableB1(n) + '\n```\n\n' + proseB1(n); },
+        board: (body) => { const n = rowB1(body); return '<board>\n' + tableB1(n) + '\n</board>\n\n' + proseB1(n); },
+        none: (body) => proseB1(rowB1(body)),
+      };
+      const turnsB1 = {};
+      for (const [name, cite] of Object.entries(writes)) turnsB1[name] = await turn(qB1, titleB1, null, BW2, replay, { cite });
+      const telB1 = (name) => turnsB1[name].out.telemetry;
+      const drawnB1 = (name) => pageB1(turnsB1[name].text);
+      ok('CC27-B1c in a turn the two counts say what the page draws: a bare table is sent and drawn (1, 0); a table the writer put in a board tag goes out in its box and the page draws raw lines (0, 1); a turn with no table counts none; and the stored fatwa\'s block still opens each reply',
+        telB1('bare').tablesSent === 1 && telB1('bare').tablesBoxed === 0 && drawnB1('bare').tables === 1
+        && telB1('board').tablesSent === 0 && telB1('board').tablesBoxed === 1 && drawnB1('board').tables === 0 && drawnB1('board').boards === 1
+        && telB1('none').tablesSent === 0 && telB1('none').tablesBoxed === 0 && drawnB1('none').tables === 0
+        && Object.keys(turnsB1).every((name) => telB1(name).directFatwa === true && telB1(name).tablesSent === drawnB1(name).tables),
+        ascii(JSON.stringify(Object.keys(turnsB1).map((name) => [name, telB1(name).tablesSent, telB1(name).tablesBoxed, drawnB1(name), telB1(name).directFatwa]))));
+      ok('CC27-B1d a table the writer put inside a code fence: whatever the release sends of it, the counts say what the page draws -- the tables sent are the tables drawn, and a table still inside its fence is counted as boxed',
+        telB1('fence').tablesSent === drawnB1('fence').tables && telB1('fence').tablesSent + telB1('fence').tablesBoxed === 1 && (telB1('fence').tablesBoxed === 1) === (drawnB1('fence').raw === 1),
+        ascii(JSON.stringify([telB1('fence').tablesSent, telB1('fence').tablesBoxed, drawnB1('fence')])));
+      const bwSrcB1 = fsB1.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
+      const askSrcB1 = fsB1.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
+      ok('CC27-B1e a count and nothing else: the counter is called at the turn\'s one exit and its result goes to the two fields only; the [bw2] line carries both; no cure is made -- a board tag the writer wrote is in the reply as written',
+        bwSrcB1.split('bw2TablesOf(').length === 3 && bwSrcB1.includes("    { const tables = bw2TablesOf(String(wire.sent || '')); telemetry.tablesSent = tables.sent; telemetry.tablesBoxed = tables.boxed; }")
+        && /tablesSent: t\.tablesSent, tablesBoxed: t\.tablesBoxed/u.test(askSrcB1.slice(askSrcB1.indexOf("console.log('[bw2]', {")))
+        && turnsB1.board.text.includes('<board>\n| المسألة | الحكم باختصار |\n|---|---|\n') && turnsB1.board.text.includes('\n</board>')
+        && Number.isInteger(telB1('none').tablesSent) && Number.isInteger(telB1('none').tablesBoxed),
+        ascii(JSON.stringify([bwSrcB1.split('bw2TablesOf(').length, turnsB1.board.text.includes('<board>')])));
+    }
     // FIX 48 item 6: a grade question that quotes a text and is ALSO answered by a stored fatwa: the head is the first line, the stored fatwa opens right under it, once each.
     {
       const HEADW = 'THE-HEAD-OF-THE-ASKED-TEXT.';
