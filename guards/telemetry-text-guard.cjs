@@ -427,6 +427,13 @@ const KEEP_FIELDS = [
   'phraseOutTokens',
   'phrasesLibAsked',
   'phrasesLibLate',
+  // CC30 F2, [bw2] -- four integers: the searches of the fatwa store asked any word, best first (the rank service), those that could not be asked and
+  // were followed by today's request, those asked today's way at once because the rank service had failed in the last five minutes, and the
+  // longest time a ranked search took (ms) -- lib/before-writing-v2.js bw2RankSum, lib/free-brain/tools.js countRank. Counts; never a word.
+  'fatwaRankAsked',
+  'fatwaRankFellBack',
+  'fatwaRankClosed',
+  'fatwaRankMs',
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',

@@ -3240,6 +3240,9 @@ export default async function handler(req, res) {
           // asked of the library and those still out at the budget
           phraseCall: t.phraseCall, phraseCallMs: t.phraseCallMs, phraseInTokens: t.phraseInTokens, phraseOutTokens: t.phraseOutTokens,
           phrasesLibAsked: t.phrasesLibAsked, phrasesLibLate: t.phrasesLibLate,
+          // CC30 F2: the searches of the fatwa store asked any word, best first; those that fell back to today's request; those asked today's way
+          // at once (the rank service had failed in the last five minutes); the longest of them (ms)
+          fatwaRankAsked: t.fatwaRankAsked, fatwaRankFellBack: t.fatwaRankFellBack, fatwaRankClosed: t.fatwaRankClosed, fatwaRankMs: t.fatwaRankMs,
           blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
           tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,

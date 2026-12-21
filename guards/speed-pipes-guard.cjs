@@ -47,8 +47,11 @@ function owner4Child() {
     const BW2 = await L('lib/before-writing-v2.js');
     const TOOLS = await L('lib/free-brain/tools.js');
     const STORE = JSON.parse(fs.readFileSync(A.fixture, 'utf8'));
+    // (CC30 F2: the rank service is not deployed: its host answers at once with a 404, as a host with no deployment does, and the turn asks
+    // today's request -- the request these rows replay)
+    const RANK = new URL((await L('lib/fatwa-service.js')).FATWA_RANK_BASE).host;
     const t0 = Date.now();
-    const calls = { health: 0, scholars: 0, searches: [] };
+    const calls = { health: 0, scholars: 0, searches: [], rank: 0 };
     const at = (ms, signal) => new Promise((resolve, reject) => {
       const t = setTimeout(resolve, Math.max(0, t0 + ms - Date.now()));
       if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(new Error('aborted')); }, { once: true });
@@ -60,6 +63,7 @@ function owner4Child() {
     };
     const fetchImpl = async (u, init) => {
       const url = new URL(String(u));
+      if (url.host === RANK) { calls.rank += 1; return { ok: false, status: 404, url: String(u), headers: { get: () => 'text/plain' }, text: async () => 'not found' }; }
       const signal = init && init.signal;
       const check = /\/api\/v1\/(health|scholars)$/.exec(url.pathname);
       if (check) {
@@ -78,7 +82,7 @@ function owner4Child() {
       searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null,
     } });
     const ids = g.results.fatwa.map((r) => String(r.recordId || r.id || r.url || '').replace(/^fatwa:/, ''));
-    process.stdout.write(JSON.stringify({ report: g.report.fatwa, ids, health: calls.health, scholars: calls.scholars, searches: calls.searches }) + '\n');
+    process.stdout.write(JSON.stringify({ report: g.report.fatwa, ids, health: calls.health, scholars: calls.scholars, searches: calls.searches, rank: calls.rank }) + '\n');
     process.exit(0);
   })();
 }
@@ -168,8 +172,9 @@ function libraryPlain(markup) {
       seen.push({ name, query: input.query, books: Array.isArray(ctx.bookIds) ? ctx.bookIds.join(',') : '' });
       return { text: '', added: [], calls: 1 };
     };
+    // (CC30 F2: the request of before, which this row describes -- the store asked any word is rows CC30-F2a..d)
     await BW2.gatherBw2({
-      question: Q1, libFlagValue: 'on', libToken: 't', budgetMs: 800,
+      question: Q1, libFlagValue: 'on', libToken: 't', budgetMs: 800, rankFatwas: false,
       deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true },
     });
     const lib = seen.filter((s) => s.name === 'search_library');
@@ -252,7 +257,8 @@ function libraryPlain(markup) {
       none.every((x) => FT.fatwaTitleQueries(x).length === 0), ascii(JSON.stringify(none.map((x) => FT.fatwaTitleQueries(x)))));
     const asked = [];
     const runTool = async (name, input) => { if (name === 'search_fatawa') asked.push(input.query); return { text: '', added: [], calls: 1 }; };
-    await BW2.gatherBw2({ question: OWNER, budgetMs: 800, deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
+    // (CC30 F2: the request of before, which this row describes)
+    await BW2.gatherBw2({ question: OWNER, budgetMs: 800, rankFatwas: false, deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
     ok('W3a4 the before-writing path asks them beside fatwaQueries', q.every((x) => asked.includes(x)) && BW2.fatwaQueries(OWNER).every((x) => asked.includes(x)), ascii(JSON.stringify(asked)));
   }
 
@@ -413,6 +419,146 @@ function libraryPlain(markup) {
         teenF.length > 0 && !hasF(teenF) && !hasF(loopF) && JSON.stringify(teenF.map((r) => r.recordId)) === JSON.stringify(loopF.map((r) => r.recordId)) && hasF(bw2F) && bw2F.some((r) => r.collectionName === COLL_F),
         ascii(JSON.stringify({ asked: askedF.length, teen: teenF.length, teenHas: hasF(teenF), loopHas: hasF(loopF), bw2: bw2F.length, bw2Has: hasF(bw2F) })));
     }
+    // ---------------------------------------------------------------- CC30 F2 (2026-12-21): THE FATWA STORE ASKED ANY WORD, BEST FIRST
+    // MEASURED (CC29 E2; CC30 F2 through the gather on Q): the store's search wants every word it is sent, so 17 of 32 questions died on one word
+    // and 57 of 258 searches came back empty; one index of the whole store asked any word, best first (the rank service), brought the very-case
+    // fatwa to the judge for 16 of 32 (9 today) with no empty search. The rank service answers uids, best first; the records come from the store's
+    // own route for named records and pass every check a searched record passes. A ranked search that cannot be asked is followed, in the same
+    // turn, by TODAY'S REQUEST, and for five minutes the gather asks today's way at once. The switch: lib/cures.js CC30_F2_ANY_WORD (unset: on).
+    // The rank service and the store's named records stand in below from the store's own recorded replies (every record they hold, by uid).
+    {
+      const FSV2 = await esm('lib/fatwa-service.js');
+      const FC2 = await esm('lib/fatwa-contract.js');
+      const [, q2, title2, host2, id2] = cases[0];
+      const RANK2 = new URL(FSV2.FATWA_RANK_BASE).host;
+      const pool2 = new Map();
+      for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool2.set(String(r.uid), r); }
+      const json2 = (u, status, body) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, text: async () => body, json: async () => JSON.parse(body) });
+      // (each request is written down: the rank's words and phrases, the named records asked, a search's words)
+      const rankStore = ({ order = [], status = 200, build = FC2.FATWA_EXPECTED_TOTAL, log = [] } = {}) => async (u) => {
+        const url = new URL(String(u));
+        if (url.host === RANK2) {
+          log.push('rank q=' + url.searchParams.get('q') + ' also=' + (url.searchParams.get('also') || ''));
+          if (status !== 200) return json2(u, status, '{"ok":false}');
+          return json2(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: build, indexSha256: 'x' }, query: {}, results: order.map((uid, k) => ({ uid, score: 99 - k })) }));
+        }
+        if (url.pathname === '/api/v1/fatwas/browse' && url.searchParams.get('uids')) {
+          log.push('records ' + url.searchParams.get('uids'));
+          const results = url.searchParams.get('uids').split(',').map((uid) => pool2.get(uid));
+          return results.every(Boolean) ? json2(u, 200, JSON.stringify({ ok: true, schemaVersion: FC2.FATWA_SCHEMA, results })) : json2(u, 404, '{"ok":false}');
+        }
+        if (url.pathname === '/api/v1/fatwas/search') log.push('search q=' + url.searchParams.get('q'));
+        return replay(u);
+      };
+      const withF2 = async (word, fn) => { const keep = process.env.CC30_F2_ANY_WORD; if (word === null) delete process.env.CC30_F2_ANY_WORD; else process.env.CC30_F2_ANY_WORD = word;
+        try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F2_ANY_WORD; else process.env.CC30_F2_ANY_WORD = keep; } };
+      const open2 = () => FSV2.__fatwaTest.openRank();
+      const fatwaRows2 = (listing) => [...String(listing).matchAll(/^\[\d+\] fatwa: (.*)$/gmu)].map((m) => m[1].trim());
+      const rec2 = storeRecord(host2, id2);
+      const uid2 = rec2 ? String(rec2.uid) : '';
+      // the order the rank service gives: records of the store the topic test admits for this question, the case's own third, the rest reversed
+      const admitted2 = [...pool2.values()].filter((r) => String(r.uid) !== uid2 && !!FSV2.__fatwaTest.normalizeRecord(r, { resolvedTopic: q2, currentQuestion: q2 }, false, true)).map((r) => String(r.uid)).reverse();
+      const order2 = [...admitted2.slice(0, 2), uid2, ...admitted2.slice(2, 5)];
+      const titleOf2 = (uid) => String(pool2.get(uid).title).replace(/\s+/gu, ' ').trim();
+      const log2 = []; open2();
+      const on2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: log2 })));
+      const shown2 = fatwaRows2(on2.listing);
+      const t2 = on2.out.telemetry;
+      ok('CC30-F2a THE STORE IS ASKED THE QUESTION WHOLE, ANY WORD, AND ITS RECORDS COME BEST FIRST: one ranked request carries the reader\'s question whole (no word chosen by its place, no title form, no part cut by the patterns), its records are asked of the store by name in the rank\'s order and nothing is searched; the judge is shown them in that order (not re-sorted), and the case\'s own record opens the reply letter for letter as a searched one does',
+        !!rec2 && admitted2.length >= 5 && log2.filter((l) => l.startsWith('rank ')).length === 1 && log2[0] === 'rank q=' + q2.replace(/\s+/gu, ' ').trim() + ' also='
+        && log2.includes('records ' + order2.join(',')) && !log2.some((l) => l.startsWith('search '))
+        && JSON.stringify(shown2) === JSON.stringify(order2.slice(0, 4).map(titleOf2)) && shows(on2.text, rec2) && t2.directFatwa === true
+        && t2.fatwaRankAsked === 1 && t2.fatwaRankFellBack === 0 && t2.fatwaRankClosed === 0,
+        ascii(JSON.stringify({ rec: !!rec2, admitted: admitted2.length, log: log2.map((l) => l.slice(0, 12)), shown: shown2.length, same: JSON.stringify(shown2) === JSON.stringify(order2.slice(0, 4).map(titleOf2)), direct: t2.directFatwa, asked: t2.fatwaRankAsked })));
+      // the switch off, and a rank service that fails: TODAY'S REQUEST, in the same turn, every byte the judge and the reader get the same
+      const logOff = []; open2();
+      const off2 = await withF2('off', () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: logOff })));
+      const logDown = []; open2();
+      const down2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, status: 503, log: logDown })));
+      const logShut = [];
+      const shut2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: logShut }))); // (within the five minutes)
+      // (and a ranked search asked of the tool inside them -- a gather that began before the door closed -- sends nothing, brings nothing, and is
+      // counted as asked today's way at once, not as asked)
+      const shutCounts = { asked: 0, fellBack: 0, closed: 0, ms: 0 }; const shutLog = [];
+      const shutTool = await withF2(null, () => TOOLS.runTool('search_fatawa', { query: q2 }, { band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: shutCounts, fetchImpl: rankStore({ order: order2, log: shutLog }) }));
+      const logOther = []; open2();
+      const other2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, build: FC2.FATWA_EXPECTED_TOTAL - 1, log: logOther })));
+      const searchesOf = (log) => log.filter((l) => l.startsWith('search '));
+      const same2 = (a, b) => a.listing === b.listing && a.text === b.text;
+      ok('CC30-F2b A RANKED SEARCH THAT CANNOT BE ASKED IS FOLLOWED BY TODAY\'S REQUEST IN THE SAME TURN: with the switch off nothing is ranked; a rank service that fails (503), or that answers an index of another count of records than the store the app pins, leaves the turn the turn of the switch off -- the same searches in the same order, the same judge\'s listing, the same reply -- counted; and for the next five minutes the gather asks today\'s way at once, counted, the rank service not asked',
+        !logOff.some((l) => l.startsWith('rank ')) && searchesOf(logOff).length >= 2 && !logOff.some((l) => l.startsWith('records '))
+        && logDown.filter((l) => l.startsWith('rank ')).length === 1 && JSON.stringify(searchesOf(logDown)) === JSON.stringify(searchesOf(logOff)) && same2(down2, off2)
+        && down2.out.telemetry.fatwaRankFellBack === 1 && off2.out.telemetry.fatwaRankAsked === 0 && off2.out.telemetry.fatwaRankClosed === 0
+        && !logShut.some((l) => l.startsWith('rank ')) && JSON.stringify(searchesOf(logShut)) === JSON.stringify(searchesOf(logOff)) && same2(shut2, off2) && shut2.out.telemetry.fatwaRankClosed >= 1 && shut2.out.telemetry.fatwaRankAsked === 0
+        && shutTool.rank === 'closed' && (shutTool.added || []).length === 0 && shutLog.length === 0 && shutCounts.asked === 0 && shutCounts.closed === 1
+        && logOther.filter((l) => l.startsWith('rank ')).length === 1 && JSON.stringify(searchesOf(logOther)) === JSON.stringify(searchesOf(logOff)) && same2(other2, off2) && other2.out.telemetry.fatwaRankFellBack === 1,
+        ascii(JSON.stringify({ off: logOff.length, down: [logDown.length, down2.out.telemetry.fatwaRankFellBack, same2(down2, off2)], shut: [logShut.length, shut2.out.telemetry.fatwaRankClosed, same2(shut2, off2)], other: [other2.out.telemetry.fatwaRankFellBack, same2(other2, off2)] })));
+      // a question the rank service refuses for its words (400) falls back too, and closes nothing: the next turn is ranked again
+      const log400 = []; open2();
+      const r400 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, status: 400, log: log400 })));
+      const logAfter = [];
+      const after400 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: logAfter })));
+      ok('CC30-F2c A QUESTION THE RANK SERVICE REFUSES FOR ITS WORDS (400) IS ASKED TODAY\'S WAY AND CLOSES NOTHING: that turn is the turn of the switch off, and the next is ranked again',
+        same2(r400, off2) && r400.out.telemetry.fatwaRankFellBack === 1 && logAfter.filter((l) => l.startsWith('rank ')).length === 1 && after400.out.telemetry.fatwaRankClosed === 0 && after400.listing === on2.listing,
+        ascii(JSON.stringify({ r400: same2(r400, off2), after: logAfter.length, closed: after400.out.telemetry.fatwaRankClosed })));
+      // a part of a reading, and the phrases a part was filed under: its own sentence whole; the phrases beside it, in one search
+      const empty2 = { report: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, []])) };
+      const words2 = q2.split(/\s+/u).filter((w) => /^\p{L}+$/u.test(w));
+      const PH2 = [words2.slice(0, 2), words2.slice(2, 4), words2.slice(4, 6)].map((w) => w.join(' ')); // (three phrases of the question's own words)
+      const partGather = (parts, store) => BW2.gatherBw2({ question: q2, budgetMs: 5000, plan: { parts, chapter: null, single: null }, reuse: empty2,
+        deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: store }) : Promise.resolve({ text: '', added: [], calls: 0 })), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
+      const FQ2 = 'fatwaQuery-of-today';
+      const logP = []; open2();
+      const gP = await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: FQ2 }], rankStore({ order: order2, log: logP })));
+      const logPd = []; open2();
+      await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: FQ2 }], rankStore({ order: order2, status: 503, log: logPd })));
+      const logF = []; open2();
+      const gF = await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: '', phrases: PH2 }], rankStore({ order: order2, log: logF })));
+      const logFd = []; open2();
+      const gFd = await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: '', phrases: PH2 }], rankStore({ order: order2, status: 503, log: logFd })));
+      const idsOf = (g) => (g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '').replace(/^fatwa:/u, ''));
+      ok('CC30-F2d A PART ASKS THE STORE ITS OWN SENTENCE WHOLE, AND ITS PHRASES GO BESIDE IT IN ONE SEARCH: the rank service is asked the part\'s sentence (not today\'s query of it) and, for the phrases it was filed under, the sentence with the phrases beside it once; their rows come in the rank\'s order and each phrase is answered; where the ranked search cannot be asked, the part\'s query of today is searched, and each phrase alone, as today',
+        words2.length >= 6 && JSON.stringify(logP.filter((l) => l.startsWith('rank '))) === JSON.stringify(['rank q=' + q2.replace(/\s+/gu, ' ').trim() + ' also=']) && !logP.some((l) => l.startsWith('search '))
+        && JSON.stringify(idsOf(gP)) === JSON.stringify(order2.slice(0, Math.min(4, BW2.BW2_CAPS.part)))
+        && JSON.stringify(searchesOf(logPd)) === JSON.stringify(['search q=' + FQ2])
+        && JSON.stringify(logF.filter((l) => l.startsWith('rank '))) === JSON.stringify(['rank q=' + q2.replace(/\s+/gu, ' ').trim() + ' also=' + PH2.join('|')]) && !logF.some((l) => l.startsWith('search '))
+        && JSON.stringify(idsOf(gF)) === JSON.stringify(order2.slice(0, 4)) && gF.phrases.asked === 3 && gF.phrases.late === 0 && gF.fatwaRank.asked === 1
+        && JSON.stringify(searchesOf(logFd)) === JSON.stringify(PH2.map((p) => 'search q=' + p)) && gFd.fatwaRank.fellBack === 1,
+        ascii(JSON.stringify({ p: logP.length, pIds: idsOf(gP).length, pd: searchesOf(logPd).length, f: logF.length, fIds: idsOf(gF).length, asked: gF.phrases.asked, fd: searchesOf(logFd).length })));
+      // only the before-writing gather asks the rank service; and it is sent the question whole up to the service's own cap, not today's
+      const toolRank = async (ctxMore, query) => { const log = []; open2(); const table = TOOLS.createEvidenceTable();
+        await TOOLS.runTool('search_fatawa', { query }, { band: 'adult', table, degraded: [], spend: [], failures: {}, fetchImpl: rankStore({ order: order2, log }), ...ctxMore }); return log; };
+      const loopLog = await withF2(null, () => toolRank({}, q2));
+      const teenLog = await withF2(null, () => toolRank({ band: 'teen' }, q2));
+      let long2 = q2; while (long2.length < 330) long2 += ' ' + q2;
+      const longLog = await withF2(null, () => toolRank({ rankFatwas: true, rankCounts: { asked: 0, fellBack: 0, closed: 0, ms: 0 } }, long2));
+      const longSent = (longLog.find((l) => l.startsWith('rank q=')) || '').replace(/^rank q=/u, '').replace(/ also=$/u, '');
+      const longWant = long2.replace(/\s+/gu, ' ').trim().slice(0, FSV2.FATWA_RANK_QUERY_CHARS);
+      ok('CC30-F2e ONLY THE BEFORE-WRITING GATHER ASKS THE RANK SERVICE, AND IT SENDS THE QUESTION WHOLE: the fatwa tool asked as the free-brain loop asks it (an adult\'s turn the before-writing path does not take, a teen reader\'s turn) searches the store today\'s way and sends nothing to the rank service; asked by the gather, a question longer than today\'s cut of 240 characters goes to the rank service whole, up to its own cap',
+        !loopLog.some((l) => l.startsWith('rank ')) && loopLog.some((l) => l.startsWith('search ')) && !teenLog.some((l) => l.startsWith('rank ')) && teenLog.some((l) => l.startsWith('search '))
+        && long2.replace(/\s+/gu, ' ').trim().length > 240 && longSent.length > 240 && longSent === longWant,
+        ascii(JSON.stringify({ loop: loopLog.map((l) => l.slice(0, 6)), teen: teenLog.map((l) => l.slice(0, 6)), long: longSent.length, want: longWant.length })));
+      // the store's own check failing beside a rank service that fails: the turn of today asks its searches all the same (and finds nothing the
+      // check has not passed), so the ranked search that failed is followed by them -- the word of how it was asked rides on the failure
+      const checkDown = (inner) => async (u, init) => { const url = new URL(String(u)); if (/\/api\/v1\/(health|scholars)$/u.test(url.pathname)) return json2(u, 503, '{"ok":false}');
+        if (url.host === RANK2) await new Promise((r) => setTimeout(r, 40)); return inner(u, init); };
+      open2(); FSV2.__fatwaTest.forgetCheck();
+      let errC = null;
+      try { await FSV2.__fatwaTest.searchFatwasWithVerification({ resolvedTopic: q2, currentQuestion: q2 }, { rank: true, fetchImpl: checkDown(rankStore({ order: order2, status: 503 })) }); } catch (error) { errC = error; }
+      const logC = []; open2(); FSV2.__fatwaTest.forgetCheck();
+      const countsC = { asked: 0, fellBack: 0, closed: 0, ms: 0 };
+      const outC = await withF2(null, () => TOOLS.runTool('search_fatawa', { query: q2 }, { band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: countsC, fetchImpl: checkDown(rankStore({ order: order2, status: 503, log: logC })) }));
+      const logG = []; open2(); FSV2.__fatwaTest.forgetCheck();
+      const gG = await withF2(null, () => BW2.gatherBw2({ question: q2, budgetMs: 5000, deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: checkDown(rankStore({ order: order2, status: 503, log: logG })) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+        searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      open2(); FSV2.__fatwaTest.forgetCheck();
+      ok('CC30-F2f A FAILED CHECK OF THE STORE DOES NOT HIDE A RANKED SEARCH THAT COULD NOT BE ASKED: where the store\'s own check fails and the rank service fails too, the failure says how the search was asked (fell back), the fatwa tool says it and counts it, and the gather asks today\'s searches after it as the turn of today asks them',
+        !!errC && !!errC.fatwaRank && errC.fatwaRank.outcome === 'fell_back' && outC.rank === 'fell_back' && countsC.asked === 1 && countsC.fellBack === 1 && logC.filter((l) => l.startsWith('rank ')).length === 1
+        && searchesOf(logG).length >= 1 && gG.fatwaRank.fellBack >= 1,
+        ascii(JSON.stringify({ err: !!errC && (errC.fatwaRank || null), tool: outC.rank || null, counts: countsC, gather: [searchesOf(logG).length, gG.fatwaRank] })));
+      open2();
+    }
+
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
     // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message
@@ -928,8 +1074,9 @@ function libraryPlain(markup) {
       if (ctx.signal && ctx.signal.aborted) return done();
       if (ctx.signal) ctx.signal.addEventListener('abort', done, { once: true }); else setTimeout(done, 1500);
     });
+    // (CC30 F2: the members of the request of before, which these rows describe, one late at a time)
     const gather = (question, late, extra = {}) => BW2.gatherBw2({
-      question, libFlagValue: 'on', libToken: 't', lessonsToken: 'l', budgetMs: 300,
+      question, libFlagValue: 'on', libToken: 't', lessonsToken: 'l', budgetMs: 300, rankFatwas: false,
       deps: {
         runTool: async (name, input, ctx) => {
           if (late(name, input, ctx)) return lateUntilAbort(ctx);

@@ -143,6 +143,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const BW = await esm('lib/before-writing-v2.js');
   const ASKMOD = await esm('api/ask.js');
   const FC = await esm('lib/fatwa-contract.js');
+  const FSV = await esm('lib/fatwa-service.js'); // (CC30 F2: the rank service's address)
   const LEDGER_REDIS = await esm('lib/ledger/redis.js');
   const DAYCAP = await esm('lib/daycap.js');
   const FLAG = await esm('lib/ledger/flag.js');
@@ -363,11 +364,15 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
+    // (CC30 F2) and the store asked any word, best first: the rank service's one request (this stub answers it 404, as a host with no deployment
+    // does), after which the turn asks today's request -- the same calls as before, row T-F2 -- and its four counts on [bw2]
+    const RANK_CALL = 'other GET ' + FSV.FATWA_RANK_BASE + '/';
     const lessItem1 = (turn) => ({ ...turn,
+      calls: turn.calls.filter((c) => !String(c).startsWith(RANK_CALL)),
       text: String(turn.text).replace(UNREACHED_RE, ''),
       // (a delta that is the sentence alone goes; a replace frame or a delta that carries it keeps the rest of its text)
       frames: turn.frames.filter((f) => !(f && f.type === 'content_block_delta' && f.delta && String(f.delta.text || '') !== '' && String(f.delta.text || '').replace(UNREACHED_RE, '') === ''))
@@ -376,6 +381,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       // (CC21 F3: the turn's one `[turn]` line is written on every turn that heard a reading or a witness, with the reading switch off too; row T2 holds its words)
       logs: turn.logs.filter((entry) => entry[1] !== '[turn]' && !CC25_LINES.includes(entry[1])).map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
     const added = []; const turnLines = []; const orderFlags = []; const whySaid = []; const endSaid = []; const endSeats = []; const keptSaid = []; const openingSaid = []; const formSaid = [];
+    const rankSaid = []; // (CC30 F2)
+    FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
     for (const pair of HEALTHY) {
       const name = pair.join('/');
       const now = await healthyTurn(pair);
@@ -389,12 +396,23 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       endSeats.push(...now.logs.filter((entry) => ['[bw2]', '[free-brain/turn]'].includes(entry[1])).map((entry) => (entry[2] && 'endSeat' in entry[2] ? entry[2].endSeat : 'absent')));
       keptSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/turn]').map((entry) => (entry[2] && 'kept' in entry[2] ? entry[2].kept : 'absent')));
       openingSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'heldOpeningRules' in entry[2] ? entry[2].heldOpeningRules : 'absent', entry[2] && 'askedHadith' in entry[2] ? entry[2].askedHadith : 'absent']));
+      rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
       formSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'partsDropped' in entry[2] ? entry[2].partsDropped : 'absent', entry[2] && 'formAsked' in entry[2] ? entry[2].formAsked : 'absent']));
       const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
       const logDiff = then && diff.includes('logs') ? less.logs.map((entry, i) => [i, entry, then.logs[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b))
         .map(([i, a, b]) => i + ':' + String(a && a[0]) + ':' + String(a && a[1]).slice(0, 30) + ':' + JSON.stringify(a && a[2] && typeof a[2] === 'object' ? a[2] : '').replace(/[^ -~]/g, '~').slice(0, 120) + ':' + (a || []).map((v, k) => (v && typeof v === 'object' ? Object.keys(v).filter((key) => JSON.stringify(v[key]) !== JSON.stringify(b && b[k] && b[k][key])).join('+') : (JSON.stringify(v) === JSON.stringify(b && b[k]) ? '' : 'v' + k))).filter(Boolean).join('/')) : [];
       ok('T ' + name + ': frames, text, calls and console lines equal the recorded turn (item 1\'s sentence and log fields aside)', diff.length === 0 && now.crashed === '', diff.join(',') + (logDiff.length ? ' ' + logDiff.join(' ; ') : ''));
     }
+    // (CC30 F2) the first turn that asks the store asks the rank service -- once for each ranked search it starts before the first refusal comes --
+    // is refused, and asks today's request; for five minutes after it every turn asks today's way at once -- and each turn says so on its [bw2]
+    // line (every ranked search fell back or was asked today's way at once)
+    const firstRank = rankSaid.findIndex((r) => r[1] > 0);
+    const rankLines = rankSaid.flatMap((r) => r.slice(2));
+    ok('T-F2 [CC30 F2] where the rank service has no deployment the turn is the turn of before: it is asked only in the first turn that asks the store, each ranked search of that turn refused once and followed by today\'s request, and no turn asks it again inside five minutes; each [bw2] line counts its ranked searches as fallen back or asked today\'s way at once, and nothing else of the turn moves (rows T above)',
+      firstRank >= 0 && rankSaid.every((r, i) => i === firstRank || r[1] === 0) && rankSaid[firstRank].length === 3 && rankSaid[firstRank][2][1] === rankSaid[firstRank][1]
+      && rankLines.every(([asked, fell]) => asked === fell) && rankSaid.filter((r, i) => i !== firstRank && r.length === 3).every((r) => r[2][0] === 0 && r[2][2] >= 1)
+      && rankSaid.filter((r, i) => i !== firstRank && r.length === 3).length >= 1,
+      JSON.stringify(rankSaid));
     ok('T1 [round 3 item 1] the turns whose not-found line now names the unreached library and lessons are the religious ones of this 404 stub, each once',
       added.length > 0 && added.every((n) => n.endsWith('/RELIGIOUS')), added.join(','));
     ok('T2 [CC21 F3] the one line these turns add holds eight closed fields and nothing of the reader\'s: no reading was heard, what the witness said, how many times it was asked and what came back (CC22 W3), and what was decided; a turn that asked neither adds none',

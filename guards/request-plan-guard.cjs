@@ -664,9 +664,18 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // What the fatwa store is asked is the first three and the last three subject words of the question it is GIVEN (fatwaQueries;
     // the store matches every word). Given the full question those are its words, not the last message's -- and for this one
     // they still do not name the prayer. Wordings by source kind, in the scholars' own terms, are batch B's (order 3.2).
-    ok('H2b2 the fatwa store is asked the words of the full question, by the same first-three / last-three rule as before',
-      same(full.calls.queries.filter((q) => q.startsWith('search_fatawa:')).slice(0, 2).map((q) => q.slice('search_fatawa:'.length)), BW.fatwaQueries(rP5b.question))
-      && !same(BW.fatwaQueries(rP5b.question), BW.fatwaQueries(p5b.q)), full.calls.queries);
+    // CC30 F2: that rule is the request of before, asked with the switch off (or when the rank service cannot be asked); with it on (row H2b3) the
+    // store is asked the full question itself, whole, any word
+    const fullOff = makeDeps({ rows: [] });
+    { const keep = process.env.CC30_F2_ANY_WORD; process.env.CC30_F2_ANY_WORD = 'off';
+      try { await turn({ question: rP5b.question, messages: convo, reading: rP5b, deps: fullOff.deps, lib: true }); } finally { if (keep === undefined) delete process.env.CC30_F2_ANY_WORD; else process.env.CC30_F2_ANY_WORD = keep; } }
+    ok('H2b2 the fatwa store is asked the words of the full question, by the same first-three / last-three rule as before (the switch of CC30 F2 off)',
+      same(fullOff.calls.queries.filter((q) => q.startsWith('search_fatawa:')).slice(0, 2).map((q) => q.slice('search_fatawa:'.length)), BW.fatwaQueries(rP5b.question))
+      && !same(BW.fatwaQueries(rP5b.question), BW.fatwaQueries(p5b.q)), fullOff.calls.queries);
+    const fatwaAsked = full.calls.queries.filter((q) => q.startsWith('search_fatawa:')).map((q) => q.slice('search_fatawa:'.length));
+    ok('H2b3 CC30 F2: the fatwa store is asked the full question itself, whole, first -- not the follow-up\'s own words, and no word of it chosen by its place',
+      fatwaAsked.length > 0 && fold(fatwaAsked[0]) === fold(rP5b.question) && fold(rP5b.question) !== fold(p5b.q) && !fatwaAsked.some((q) => BW.fatwaQueries(rP5b.question).includes(q)),
+      fatwaAsked);
     const judged = makeDeps({ rows: [fatwaRow('حديث صلاة التسابيح', 'حديث صلاة التسابيح صححه جماعة من أهل العلم وضعفه آخرون.', 5)], writerText: 'حديث صلاة التسابيح صححه جماعة من أهل العلم وضعفه آخرون [[1]].' });
     const p5bTurn = await turn({ question: rP5b.question, messages: convo, reading: rP5b, deps: judged.deps });
     // ORDER A3 (2026-11-12), THE NARROWING: P5b's plan has two parts for the writer. The question the turn uses stays the one the server
