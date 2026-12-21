@@ -3245,6 +3245,8 @@ export default async function handler(req, res) {
           fatwaRankAsked: t.fatwaRankAsked, fatwaRankFellBack: t.fatwaRankFellBack, fatwaRankClosed: t.fatwaRankClosed, fatwaRankMs: t.fatwaRankMs,
           // CC30 F3: the fatwa rows the turn's searches brought (ranked once) and those the cut left out
           fatwaPooled: t.fatwaPooled, fatwaCut: t.fatwaCut,
+          // CC30 L1: the library's searches asked for their pool and those asked today's way after it; the pool's further passages ranked, and those cut
+          libPoolAsked: t.libPoolAsked, libPoolFellBack: t.libPoolFellBack, libPooled: t.libPooled, libCut: t.libCut,
           blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
           tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,

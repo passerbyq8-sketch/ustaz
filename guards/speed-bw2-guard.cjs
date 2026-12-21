@@ -3647,6 +3647,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // fatwa on the asker's very case for 4 of 26, a jurist's bare phrase for 16. The message and the phrases of these rows are the example of the
       // reading's note (invented: none of the 26, no witness's words). The rows the store holds under a phrase are copies of a stand-in row.
       {
+        const keepL1ofP = process.env.CC30_L1_LIBRARY_POOL; process.env.CC30_L1_LIBRARY_POOL = 'off'; // (CC30 L1: these rows pin today's library caps too)
         const keepF3ofP = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off'; // (CC30 F3: these rows pin today's caps -- each phrase search gives its first two rows; guards/speed-pipes-guard.cjs CC30-F3a..F3d hold the ranked cut)
         const P_Q = '\u0630\u0628\u062d\u062a \u0623\u0636\u062d\u064a\u062a\u064a \u0642\u0628\u0644 \u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u064a\u062f\u060c \u062a\u062c\u0632\u064a \u0648\u0644\u0627 \u0644\u0627\u061f'; const P_Q2 = '\u0648\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u0623\u0643\u0644 \u0645\u0646 \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629\u061f';
         const P_FILED = ['\u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629', '\u0648\u0642\u062a \u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629', '\u0627\u0644\u0630\u0628\u062d \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629'];
@@ -3796,6 +3797,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             lost30.length === 4 && lost30.every((row) => row.slice(1).every(Boolean)), JSON.stringify(lost30));
           const minor30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, band: 'teen', phraseRunOf: (deps) => BW2.startBw2Phrases({ call: Promise.resolve(OUT30), question: P_Q, band: 'teen', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, go: true }) });
           if (keepF3ofP === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3ofP; // (CC30 F3)
+          if (keepL1ofP === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keepL1ofP; // (CC30 L1)
           ok('CC30-P0b a run handed to a teen reader\'s turn asks nothing: no phrase of any source', P_FILED.every((p) => !(minor30.calls.queries || []).some((q) => q.endsWith(':' + p))), ascii(JSON.stringify(minor30.calls.queries || [])));
         }
       }

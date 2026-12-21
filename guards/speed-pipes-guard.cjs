@@ -682,6 +682,135 @@ function libraryPlain(markup) {
         ascii(JSON.stringify({ on: shownT(tOn).length, off: shownT(tOff).length, pooled: tOn.out.telemetry.fatwaPooled, cut: tOn.out.telemetry.fatwaCut, rec: !!rec3, direct: tOn.out.telemetry.directFatwa, card: tOn.text.includes('https://' + host3 + '/fatwas/' + id3) })));
       FSV3.__fatwaTest.openRank();
     }
+    // ---------------------------------------------------------------- CC30 L1 (2026-12-21): THE LIBRARY'S POOL, RANKED ONCE BESIDE THE FATWAS
+    // MEASURED (CC29 E4; CC30 L1): the library's engine weighs max(5 x rows asked, 50) passages for a search and returned the first four; the copy
+    // of the service under _cc30 answers `pool: true` with all it weighed, at today's cost. The gather asks the pool, keeps every passage with its
+    // list and place, and the turn ranks the library's passages once and cuts them with the fatwas to the judge's measure (the floors first:
+    // six fatwas, four passages; then one of each in turn). A pool the service cannot answer (the service as deployed refuses the key) is
+    // followed at once by today's request, and for five minutes the library is asked today's way. The switch: lib/cures.js CC30_L1_LIBRARY_POOL.
+    {
+      const WQL = require('./fixtures-speed-wasl.json');
+      const LS = await esm('lib/lib-service.js');
+      const base3 = WQL.w1.search.hits;
+      // (twelve passages: the three recorded ones, each again under other ids -- the pool a search weighed, best first)
+      const twelve = Array.from({ length: 12 }, (_, k) => ({ ...base3[k % 3], atom_id: String(base3[k % 3].atom_id).replace(/:(\d+)$/u, (m, n) => ':' + String(Number(n) + 100 * k).padStart(n.length, '0')) }));
+      const libReply = (u, status, hits) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) },
+        text: async () => JSON.stringify(status === 200 ? { ...WQL.w1.search, hits } : { error: { code: 'invalid_request' } }), json: async () => (status === 200 ? { ...WQL.w1.search, hits } : { error: { code: 'invalid_request' } }) });
+      // knows: the copy (answers the pool); !knows: the service as deployed (refuses the key)
+      const libStub = (knows, log = []) => async (u, init) => {
+        const body = JSON.parse(String(init && init.body || '{}')); log.push(body.pool === true ? 'pool' : 'today');
+        if (body.pool === true) return knows ? libReply(u, 200, twelve) : libReply(u, 400, []);
+        return libReply(u, 200, twelve.slice(0, Number(body.limit) || 10));
+      };
+      const withL1 = async (word, fn) => { const keep = process.env.CC30_L1_LIBRARY_POOL; if (word === null) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = word;
+        try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keep; } };
+      // the client: the key goes only where it is asked; absent, the body of before, byte for byte
+      const bodies = [];
+      const spy = async (u, init) => { bodies.push(String(init && init.body || '')); return libReply(u, 200, twelve.slice(0, 4)); };
+      await LS.searchLibrary('x y', { flagValue: 'on', token: 't', fetchImpl: spy, limit: 4, maxCharsPerHit: 2000 });
+      await LS.searchLibrary('x y', { flagValue: 'on', token: 't', fetchImpl: spy, limit: 4, maxCharsPerHit: 2000, pool: true });
+      await LS.searchLibrary('x y', { flagValue: 'on', token: 't', fetchImpl: spy, limit: 4, maxCharsPerHit: 2000, pool: 'yes' });
+      ok('CC30-L1a THE LIBRARY IS ASKED ITS POOL ONLY WHERE THE CALLER ASKS IT: the body carries pool: true then and only then; otherwise it is the body of before, byte for byte',
+        bodies[0] === JSON.stringify({ q: 'x y', limit: 4, max_chars_per_hit: 2000 }) && bodies[1] === JSON.stringify({ q: 'x y', limit: 4, max_chars_per_hit: 2000, pool: true }) && bodies[2] === bodies[0],
+        ascii(JSON.stringify(bodies.map((b) => b.length))));
+      // the tool: every passage of a pool, its places written; a refused pool asked today's way at once, then the door shut
+      TOOLS.__libPoolTest.open();
+      const libCtx = (fetchImpl) => ({ libFlagValue: 'on', libToken: 't', fetchImpl, resultCap: 4, maxCharsPerHit: 2000, keepFullText: true, poolLibrary: true, libPool: { lists: 0, seen: new Map() }, libPoolCounts: { asked: 0, fellBack: 0, closed: 0 },
+        table: { rows: [], add(row) { this.rows.push(row); return row; }, byRef() { return null; } }, spend: [], degraded: [], failures: {} });
+      const logU = []; const cU = libCtx(libStub(true, logU));
+      const used = await TOOLS.runTool('search_library', { query: 'x y' }, cU);
+      const logR = []; const cR = libCtx(libStub(false, logR));
+      const refused = await TOOLS.runTool('search_library', { query: 'x y' }, cR);
+      const logS = []; const cS = libCtx(libStub(true, logS));
+      const shut = await TOOLS.runTool('search_library', { query: 'x y' }, cS);
+      TOOLS.__libPoolTest.open();
+      ok('CC30-L1b THE TOOL KEEPS EVERY PASSAGE OF A POOL AND SAYS WHERE EACH STOOD: twelve rows, not four, each written in the pool with its list and its place; where the service refuses the pool, today\'s request at once in the same call (four rows), the door then shut: the next search is asked today\'s way at once, and each is counted',
+        used.libPool === 'used' && used.added.length === 12 && JSON.stringify(logU) === '["pool"]' && cU.libPool.lists === 1 && cU.libPool.seen.size === 12
+        && twelve.every((h, k) => JSON.stringify(cU.libPool.seen.get('lib:' + h.atom_id)) === JSON.stringify([[1, k + 1]])) && cU.libPoolCounts.asked === 1 && cU.libPoolCounts.fellBack === 0
+        && !refused.libPool && refused.added.length === 4 && JSON.stringify(logR) === '["pool","today"]' && cR.libPoolCounts.asked === 1 && cR.libPoolCounts.fellBack === 1 && cR.libPool.lists === 0
+        && !shut.libPool && shut.added.length === 4 && JSON.stringify(logS) === '["today"]' && cS.libPoolCounts.closed === 1 && cS.libPoolCounts.asked === 0,
+        ascii(JSON.stringify({ used: used.added.length, logU, refused: refused.added.length, logR, countsR: cR.libPoolCounts, shut: shut.added.length, logS, countsS: cS.libPoolCounts })));
+      // the cut: the passages a search keeps today stay, as the turn's rows of today; the fatwas are cut as before; the pool's further passages,
+      // ranked once, take what the request still holds, best first, right after the last library row of today
+      const fx = (id) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 'f' + id, text: 'x', passage: 'x', url: 'https://binbaz.org.sa/fatwas/' + id });
+      const bx = (id, text = 'y') => ({ kind: 'lib_book', recordId: 'lib:' + id, title: 'b' + id, bookTitle: 'b' + id, text, passage: text });
+      const enc = (id) => ({ kind: 'encyclopedia', recordId: 'enc:' + id, title: 'e' + id, text: 'z', passage: 'z' });
+      const poolL = (prefix, lists, caps = []) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = prefix + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); }));
+        return { lists: lists.length, seen, caps: [0, ...caps] }; };
+      const fIds = Array.from({ length: 20 }, (_, k) => 'F' + k); const bIds = Array.from({ length: 20 }, (_, k) => 'B' + k);
+      // (the library's first search keeps four today; a second search keeps one: B0, and puts B12 and B9 after it -- two searches found them)
+      const libPools = [poolL('lib:', [bIds, ['B0', 'B12', 'B9']], [4, 1])];
+      const rowsL = [...fIds.map((id) => fx(id)), enc(1), bx('B9'), ...['B0', 'B1', 'B2', 'B3'].map((id) => bx(id)), ...bIds.filter((id) => !['B0', 'B1', 'B2', 'B3', 'B9'].includes(id)).map((id) => bx(id)), enc(2)];
+      const cutL = BW2.bw2FatwaCut(rowsL, [poolL('fatwa:t:', [fIds])], { question: 'q', libraryPools: libPools });
+      const titlesL = cutL.rows.map((r) => r.title);
+      const noLib = BW2.bw2FatwaCut(rowsL, [poolL('fatwa:t:', [fIds])], { question: 'q' });
+      // (35 rows: two others and today's four, twenty fatwas, then nine further passages -- B9 and B12 first, found by two searches, then the first search's order)
+      const expectL = [...fIds.map((id) => 'f' + id), 'e1', 'bB0', 'bB1', 'bB2', 'bB3', 'bB9', 'bB12', 'bB4', 'bB5', 'bB6', 'bB7', 'bB8', 'bB10', 'bB11', 'e2'];
+      ok('CC30-L1c THE LIBRARY\'S FURTHER PASSAGES TAKE WHAT THE JUDGE\'S REQUEST STILL HOLDS: the passages a search keeps today stay in their places, counted first; the fatwas are cut as before; the pool\'s further passages, ranked once (two searches before one), fill what is left, best first, right after the last library row of today; with no library pool, the cut of before',
+        JSON.stringify(titlesL) === JSON.stringify(expectL) && cutL.libPooled === 16 && cutL.libCut === 7 && cutL.pooled === 20 && cutL.cut === 0
+        && JSON.stringify(noLib.rows.map((r) => r.title)) === JSON.stringify([...fIds.slice(0, BW2.BW2_F3_JUDGE_ROWS - 22).map((id) => 'f' + id), ...rowsL.slice(20).map((r) => r.title)]) && noLib.libPooled === 0, // (no pool: 22 other rows, the fatwas fill the 13 left)
+        ascii(JSON.stringify({ titles: titlesL.slice(20), libPooled: cutL.libPooled, libCut: cutL.libCut })));
+      // the gather and the turn: the pool kept and ranked; the switch off, today's caps and today's body
+      const gatherL = (word, knows, log) => withL1(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false,
+        deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(knows, log) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      TOOLS.__libPoolTest.open();
+      const gLog = []; const gOn = await gatherL(null, true, gLog);
+      TOOLS.__libPoolTest.open();
+      const gLogOff = []; const gOff = await gatherL('off', true, gLogOff);
+      TOOLS.__libPoolTest.open();
+      const gLogR = []; const gR = await gatherL(null, false, gLogR);
+      TOOLS.__libPoolTest.open();
+      const libIds = (g) => g.results.library.map((r) => r.recordId);
+      // (a part's phrases asked of the library: each keeps its pool, as the turn's own searches do; two a phrase with the switch off)
+      const emptyL = { report: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, []])) };
+      const phraseL = (word) => withL1(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false, phraseLibrary: true, partForm: 'phrase', reuse: emptyL,
+        plan: { parts: [{ text: WQL.w1.question, title: '', query: '', fatwaQuery: '', phrases: ['phrase one', 'phrase two'] }], chapter: null, single: null },
+        deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(true) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      TOOLS.__libPoolTest.open();
+      const phOn = await phraseL(null);
+      TOOLS.__libPoolTest.open();
+      const phOff = await phraseL('off');
+      TOOLS.__libPoolTest.open();
+      const phIds = (g) => [...new Set((g && g.parts && g.parts[0] ? g.parts[0].rows : []).filter((r) => r.kind === 'lib_book').map((r) => r.recordId))];
+      ok('CC30-L1d THE GATHER ASKS THE LIBRARY ITS POOL AND KEEPS IT WHOLE: every library search carries the key, the twelve passages reach the turn (no cap of four), each in the gather\'s pool; with the switch off, no key and today\'s caps; where the service refuses the key, today\'s request and today\'s caps',
+        gLog.length >= 1 && gLog.every((w) => w === 'pool') && libIds(gOn).length === 12 && (gOn.libraryPools || []).length === 1 && gOn.libraryPools[0].lists === gLog.length && gOn.libraryPools[0].caps.filter((c) => Number.isInteger(c) && c > 0).length === gLog.length && gOn.libraryPools[0].caps[1] === BW2.BW2_CAPS.library && gOn.libPoolCounts.asked === gLog.length
+        && gLogOff.every((w) => w === 'today') && libIds(gOff).length <= BW2.BW2_CAPS.library && (gOff.libraryPools || []).length === 0
+        && JSON.stringify(libIds(gR)) === JSON.stringify(libIds(gOff)) && gR.libPoolCounts.fellBack >= 1 && gR.libPoolCounts.fellBack + gR.libPoolCounts.closed === gLogOff.length
+        && phIds(phOn).length === 12 && phIds(phOff).length === BW2.BW2_PHRASE_ROWS,
+        ascii(JSON.stringify({ log: gLog.length, on: libIds(gOn).length, lists: gOn.libraryPools && gOn.libraryPools[0] && gOn.libraryPools[0].lists, off: libIds(gOff).length, logOff: gLogOff.length, r: libIds(gR).length, countsR: gR.libPoolCounts, phOn: phIds(phOn).length, phOff: phIds(phOff).length })));
+      // (L1e) through the turn: the judge is shown the library's passages ranked once and cut, and the [bw2] line counts them; off, the turn of before
+      const SSEL = await esm('lib/finalized-sse-writer.js');
+      const ASKL = await esm('api/ask.js');
+      const turnL = (word) => withL1(word, async () => {
+        const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+        const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+        let listing = '';
+        const out = await BW2.runBw2Turn({
+          question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band: 'adult', libFlagValue: 'on', libToken: 't',
+          cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 },
+          env: { ...process.env, CC30_F2_ANY_WORD: 'off' },
+          deps: {
+            runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(true) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+            ask: async ({ user }) => { listing = user; const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          },
+        });
+        return { out, listing };
+      });
+      TOOLS.__libPoolTest.open();
+      const tlOn = await turnL(null);
+      TOOLS.__libPoolTest.open();
+      const tlOff = await turnL('off');
+      TOOLS.__libPoolTest.open();
+      const booksShown = (t) => [...String(t.listing).matchAll(/^\[\d+\] book: /gmu)].length;
+      ok('CC30-L1e THE JUDGE IS SHOWN THE LIBRARY\'S PASSAGES RANKED ONCE AND CUT: through the turn, more than today\'s four when the request can hold them, and the [bw2] line counts the searches asked for their pool and the further passages ranked and cut; with the switch off, the four of before and no count',
+        booksShown(tlOn) > BW2.BW2_CAPS.library && tlOn.out.telemetry.libPooled === 12 - BW2.BW2_CAPS.library && tlOn.out.telemetry.libCut === 12 - booksShown(tlOn) && tlOn.out.telemetry.libPoolAsked >= 1 && tlOn.out.telemetry.libPoolFellBack === 0
+        && booksShown(tlOff) <= BW2.BW2_CAPS.library && tlOff.out.telemetry.libPooled === 0 && tlOff.out.telemetry.libPoolAsked === 0,
+        ascii(JSON.stringify({ on: booksShown(tlOn), off: booksShown(tlOff), t: [tlOn.out.telemetry.libPoolAsked, tlOn.out.telemetry.libPooled, tlOn.out.telemetry.libCut], tOff: [tlOff.out.telemetry.libPoolAsked, tlOff.out.telemetry.libPooled] })));
+    }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
     // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message

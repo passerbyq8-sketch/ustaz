@@ -1421,6 +1421,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       };
       const res = makeRes();
       seq += 1;
+      if (TOOLS.__libPoolTest) TOOLS.__libPoolTest.open(); // (CC30 L1: each drive begins with the library's pool door open; see speed-pipes CC30-L1b)
       const req = {
         method: 'POST',
         headers: { 'x-murabbi-device': 'request-plan-guard-' + String(seq).padStart(4, '0'), 'x-real-ip': '10.47.0.' + seq,

@@ -438,6 +438,13 @@ const KEEP_FIELDS = [
   // (lib/before-writing-v2.js bw2FatwaCut; 0 and 0 where the switch is off). Counts; never a word.
   'fatwaPooled',
   'fatwaCut',
+  // CC30 L1, [bw2] -- four integers: the library's searches asked for every passage they weighed (the pool), those asked today's way after
+  // it, the pool's further passages ranked (beyond what each search keeps today) and those the cut left out (lib/free-brain/tools.js runLibrary,
+  // lib/before-writing-v2.js bw2FatwaCut). Counts.
+  'libPoolAsked',
+  'libPoolFellBack',
+  'libPooled',
+  'libCut',
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',
