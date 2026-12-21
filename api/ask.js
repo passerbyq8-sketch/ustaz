@@ -149,7 +149,7 @@ import { bannedSchoolQuestion, BANNED_SCHOOL_DENY_TEXT } from '../lib/free-brain
 import { runClosedDeenTurn, closedWorshipCard } from '../lib/closed-deen.js';
 // BRAIN-A (2026-11-11): the reading -- one model step before retrieval writes a request plan in place of the sorter's one word.
 import {
-  requestPlanDecision, readingEligibility, startReading, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
+  requestPlanDecision, readingEligibility, startReading, startPhraseCall, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
   writerTurnNote, documentDelivery, // CC15 P2/P3
   mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, finishBesideWork, latinScriptLanguage, // CC17
@@ -160,6 +160,7 @@ import {
   placeOfWords, messagesWithLatest, // CC19
   readingSpent, // CC27 A3
 } from '../lib/request-plan.js';
+import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -1811,8 +1812,24 @@ export default async function handler(req, res) {
   // reading has cost the turn nothing; a failed reading uses this gather as it is.
   let readingPregather = null;
   let gatherFor = null; // CC19 U5: the same gather, for the religious half of a message that holds two
+  // CC30 P2 (2026-12-21): THE PHRASES ARE ASKED FOR BESIDE THE READING, IN A CALL OF THEIR OWN. On an adult's turn the before-writing path may
+  // take, with the switch of part P on (lib/cures.js): one small call of the fast model is shown the reader's last message alone and writes
+  // the wording a jurist files its questions under (lib/request-plan.js startPhraseCall; budget 2000 ms). Its phrases ask the fatwa store
+  // and the library as soon as they come where the early gather below runs; where that gather waits for the reading's word (the message
+  // may hold a text) they wait for the path's own decision (`go`, below). A young or a teen reader's turn makes no such call. Nothing of it
+  // is printed: the [bw2] line carries its closed word, its time and counts.
+  let phraseCallRun = null;
+  let phraseEarly = null;
+  const dropPhrases = () => { if (phraseEarly) phraseEarly.cancel(); if (phraseCallRun) phraseCallRun.cancel(); };
   if (readingRun) {
     if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\n\n`);
+    // (an adult's turn only: earlyRetrieve is false on any other, as the before-writing path takes an adult's turn alone -- lib/free-brain/flag.js
+    // beforeWritingV2Takes; a test of the band here was a clause no row could tell from its absence, the deliberate fault of CC30 P showed)
+    if (earlyRetrieve && cureOn('P')) {
+      phraseCallRun = startPhraseCall({ message: currentQuestionText, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, signal: readerGone });
+      const { startBw2Phrases } = await import('../lib/before-writing-v2.js');
+      phraseEarly = startBw2Phrases({ call: phraseCallRun.promise, question: currentQuestionText, band, libFlagValue, libToken, signal: readerGone, go: !holdsGivenText && !givenTextAbove });
+    }
     // CC17 P2 (2026-12-15; CC16 cause 7): NO EARLY GATHER WHERE THE READER MAY HAVE GIVEN A TEXT. The gather asks the sources
     // with the reader's whole message before the reading has said what it is; on a task that is the reader's own text, or
     // the words of his request, sent to the stores as a question. Where this message by its shape may hold a text
@@ -2147,6 +2164,7 @@ export default async function handler(req, res) {
     const carriedVerdict = carriedCandidate && readingOutcome ? (readingOutcome.hazard || '') : '';
     if (carriedVerdict === 'request') {
       if (readingPregather) readingPregather.cancel();
+      dropPhrases();
       console.warn('[policy] SAFETY_REDIRECT', { topic: carriedRead.hazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
       return emitProtected(carriedRead.hazard);
     }
@@ -2459,6 +2477,7 @@ export default async function handler(req, res) {
     // it was before: the general frame of lib/general-frame.js, every seat as it stood.)
     const worldlyTurn = band === 'adult' && sorterState === 'worldly' && (turnWord ? turnWord.to : turnKind) === 'worldly';
     if ((worldlyTurn || halves) && readingPregather) readingPregather.cancel(); // U3: what the early search finds is dropped
+    if (worldlyTurn) dropPhrases(); // (CC30 P2: a worldly turn asks no phrase; the religious half of a message of two keeps those of its message)
     if (retrieveHeld && currentRuntime !== 'GENERAL' && !taskOnly && !(onRoad && besideWord.pending)) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
     const noteStands = () => noteTurn(besideWord && turnTold.read ? kindOfTurn(turnTold.read) : turnKind, wordIfNothing ? 'if_nothing' : 'stands');
     if (turnWord) noteTurn(turnWord.kind, turnWord.to);
@@ -2510,16 +2529,19 @@ export default async function handler(req, res) {
       // same reading has just read as the subject of the reader's material)
       if (fullHazard && (fullHazard === 'self_harm' || !signalIsSubject)) {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         console.warn('[policy] SAFETY_REDIRECT', { topic: fullHazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
         return emitProtected(fullHazard);
       }
       if (impermissibleEarlyDecision().enabled && classifyPornographyRequest(fullAsked).blocked) {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         console.warn('[policy] IMPERMISSIBLE_EARLY', { kind: 'pornography', band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
         return emitOnce(PORN_REFUSAL_TEXT);
       }
       if (bannedSchoolQuestion(fullAsked) === 'deny') {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         answerLog.note({ path: 'canned', flags: ['school_denied'] });
         return emitOnce(BANNED_SCHOOL_DENY_TEXT);
       }
@@ -2694,6 +2716,7 @@ export default async function handler(req, res) {
     };
     if (taskOnly) {
       if (readingPregather) readingPregather.cancel();
+      dropPhrases();
       finalizerContext.allowWireOwnedCards = false;
       finalizerContext.consistencyContext = null;
       // THE HADITH SEAL STANDS, AND READS THE READER'S OWN TEXT AS THE PAGE IN HAND. The seal keeps a narration's credit and
@@ -2860,6 +2883,7 @@ export default async function handler(req, res) {
       const cardOut = closedWorshipCard(reading.parts[0].act);
       if (cardOut) {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         finalizerContext.allowWireOwnedCards = false;
         finalizerContext.consistencyContext = null;
         answerLog.note({ path: 'closed', ...sourceNoteFields(readerSources('closed', cardOut.finalizerSources), ['plan_card_only']) });
@@ -2990,6 +3014,9 @@ export default async function handler(req, res) {
     const workFirst = bw2Taken && taskBeside;
     // BRAIN-A: the gather that ran beside the reading is read by the before-writing path alone
     if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel(); // (CC24 C9: beside a text the path gathers for the question's own words)
+    // CC30 P2: the phrases are the before-writing path's alone, and a question beside a text asks none (they were written of the whole message,
+    // the reader's text with it); where the path takes the turn their searches may begin, if they have not
+    if (phraseEarly) { if (!bw2Taken || workFirst) dropPhrases(); else phraseEarly.go(); }
     if (halves && turnWord.gather && !bw2Taken) turnWord.gather.cancel();
     // ORDER BATTERY2 (2026-11-14): NO PART IS HANDED ON AS WORLDLY. The server answered such a part itself, from general
     // knowledge under the GENERAL frame; where its reply was not delivered the reader was sent a line that named no part, and
@@ -3140,6 +3167,9 @@ export default async function handler(req, res) {
           // adult's turn alone and for no worldly part (lib/request-plan.js), and the turn asks them for an adult alone: this line hands on what
           // it was given. Never printed: the [bw2] line carries four counts.
           phrases: readingOutcome && Array.isArray(readingOutcome.phrasesAsked) ? readingOutcome.phrasesAsked : null,
+          // CC30 P2: the phrases of the call beside the reading, their searches already asked or being asked (above); with it the reading gives no
+          // `phrases` (lib/request-plan.js readingFiled). Null with the switch of part P off, and on every turn that made no such call.
+          phraseRun: workFirst ? null : phraseEarly,
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
           whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
           // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
@@ -3206,6 +3236,10 @@ export default async function handler(req, res) {
           partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2
           // CC28 P5: the phrases the reading gave, those the custody check dropped, those asked of the fatwa store, those still out at the budget
           phrasesGiven: t.phrasesGiven, phrasesDropped: t.phrasesDropped, phrasesAsked: t.phrasesAsked, phrasesLate: t.phrasesLate,
+          // CC30 P3: how the call of the phrases ended (a closed word), its time and the provider's counts of what it spent; CC30 L2: the phrases
+          // asked of the library and those still out at the budget
+          phraseCall: t.phraseCall, phraseCallMs: t.phraseCallMs, phraseInTokens: t.phraseInTokens, phraseOutTokens: t.phraseOutTokens,
+          phrasesLibAsked: t.phrasesLibAsked, phrasesLibLate: t.phrasesLibLate,
           blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
           tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,

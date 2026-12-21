@@ -417,6 +417,16 @@ const KEEP_FIELDS = [
   'phrasesDropped',
   'phrasesAsked',
   'phrasesLate',
+  // CC30 P3, [bw2] -- a closed word: how the call that writes the phrases ended -- one of lib/before-writing-v2.js BW2_PHRASE_CALL_WORDS (none |
+  // phrases | nothing | unreadable | timeout | error | pending); an integer or null: how long it took (ms); two integers or null: the provider's
+  // own counts of what it read and wrote (lib/request-plan.js startPhraseCall). CC30 L2: two integers -- the phrases asked of the library, and
+  // those whose library search had not answered inside the gather's budget. Closed words and counts; never a phrase.
+  'phraseCall',
+  'phraseCallMs',
+  'phraseInTokens',
+  'phraseOutTokens',
+  'phrasesLibAsked',
+  'phrasesLibLate',
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',

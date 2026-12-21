@@ -179,6 +179,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC24 C4) and without the line that asks the kept candidates' order: the stand-in judge of these turns gives none, so the writer's request is the recorded one byte for byte
     && !line.startsWith('Then put the candidates you kept in ORDER')).join('\n');
   function kindOf(b) {
+    if (RPMOD.PHRASE_CALL_SYSTEM && b.system === RPMOD.PHRASE_CALL_SYSTEM) return 'phrase'; // (CC30 P2: the call of the phrases, beside an adult's reading)
     if (typeof b.system === 'string' && b.system.startsWith(RPMOD.REQUEST_PLAN_SYSTEM)) return 'reading'; // (CC17: the task rule stands after it on every turn)
     if ([FS.FRONT_SORTER_SYSTEM, FS.WITNESS_SYSTEM].filter(Boolean).includes(b.system)) return 'sorter'; // (CC21 F3: the witness of a doubt has instructions of its own)
     if (b.system === BW.BW2_JUDGE_SYSTEM) return 'judge';
@@ -238,6 +239,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
           return { ok: true, status: 200, url: u, headers: { get: () => 'text/html' }, text: async () => page, json: async () => JSON.parse(page) };
         }
         if (does !== 'ok' && does !== 'stream_error') return jsonResponse(u, { type: 'error', error: { type: ERR[does] || 'api_error', message: 'the request said: ' + String(init.body).slice(0, 200) } }, does);
+        if (kind === 'phrase') return jsonResponse(u, { content: [{ type: 'text', text: 'NONE' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); // (CC30 P2: it writes no phrase)
         if (kind === 'reading') return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         if (kind === 'sorter') return jsonResponse(u, { content: [{ type: 'text', text: sorter }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         if (b.stream) {
@@ -361,7 +363,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate']; // (blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];

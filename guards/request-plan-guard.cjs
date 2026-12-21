@@ -100,9 +100,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const imports = (source.match(/^import .* from '([^']+)';/gm) || []).map((line) => /from '([^']+)'/.exec(line)[1]).sort();
     // (ORDER A-TAKHRIJ, 2026-11-13: a fifth import, the takhrij's own reader of a question -- a sentence the takhrij answers is never the
     // server's to answer as worldly, rows TW1 to TW4. It is still driven without the handler: lib/takhrij.js imports nothing of api/.)
-    ok('A8 it imports four leaves and the takhrij\'s question reader, and nothing else (a guard drives it without the handler)',
-      same(imports, ['./bw2-scope.js', './front-sorter.js', './question-terms.js', './route-classify.js', './takhrij.js'])
-      && !/from '\.\.\/api\//.test(fs.readFileSync(path.join(REPO, 'lib', 'takhrij.js'), 'utf8')), imports);
+    // (ORDER CC30, 2026-12-21: a sixth, the one place the switch of each of the order's cures is read -- lib/cures.js, a leaf that imports nothing)
+    ok('A8 it imports four leaves, the takhrij\'s question reader and the switches of the cures, and nothing else (a guard drives it without the handler)',
+      same(imports, ['./bw2-scope.js', './cures.js', './front-sorter.js', './question-terms.js', './route-classify.js', './takhrij.js'])
+      && !/from '\.\.\/api\//.test(fs.readFileSync(path.join(REPO, 'lib', 'takhrij.js'), 'utf8')) && !/^import /m.test(fs.readFileSync(path.join(REPO, 'lib', 'cures.js'), 'utf8')), imports);
   }
 
   // ------------------------------------------------------------------------------------------------ B
@@ -1248,7 +1249,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const ENV_KEYS = ['BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN', 'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1',
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
-      'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL'];
+      'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -1304,7 +1306,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1, planUsage = { input_tokens: 1, output_tokens: 1 } } = {}) {
+    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1, planUsage = { input_tokens: 1, output_tokens: 1 }, phrases: phraseOf = RP.PHRASE_CALL_NONE } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1325,6 +1327,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const times = { readingAnswered: null, firstSearch: null, firstWriter: null }; // (CC19-o: what left before the reading had answered)
       const writerBodies = [];
       const judgeBodies = []; // (CC24 C13: what the judge was asked)
+      const phraseBodies = []; // (CC30 P2: what the call of the phrases was asked; it answers `phrases` -- the one word NONE unless a row gives lines)
       globalThis.fetch = async (url, init) => {
         const u = String(url);
         // (CC19: a call whose signal is already aborted never leaves, as with the real one: a road that was left asks nothing more)
@@ -1333,7 +1336,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         // (`store:` is the limiter's own counter store, keyed by the device of the request: not a source and not a model)
         // (CC21 F5: the two calls asked once more because the sources held nothing are counted apart, under `again`, and are in no other list)
         const again21 = u.includes('api.anthropic.com') && String(init.body).includes('found no page that answers it');
-        if (!again21) calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && isReadingSystem(JSON.parse(init.body).system) ? 'reading:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === FS.WITNESS_SYSTEM ? 'witness:' : 'call:'))) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
+        if (!again21) calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && isReadingSystem(JSON.parse(init.body).system) ? 'reading:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === FS.WITNESS_SYSTEM ? 'witness:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === RP.PHRASE_CALL_SYSTEM ? 'phrase:' : 'call:')))) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
         if (u.startsWith(FC.FATWA_BASE)) {
           const pathname = new URL(u).pathname;
           if (init && init.method === 'GET' && ['/api/v1/health', '/api/v1/scholars'].includes(pathname)) return jsonResponse(u, {}, 503);
@@ -1372,6 +1375,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             }
             return jsonResponse(u, { content: [{ type: 'text', text: sorter }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           }
+          // (CC30 P2: the call of the phrases, beside the reading on an adult's turn: counted apart, answered with the row's `phrases`)
+          if (b.system === RP.PHRASE_CALL_SYSTEM) { counts.phrase = (counts.phrase || 0) + 1; phraseBodies.push(b); const said = typeof phraseOf === 'function' ? phraseOf(b) : phraseOf; if (said === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500); if (said === '@never') { await new Promise((resolve) => { const t = setTimeout(resolve, 9000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); }); const gone = new Error('aborted'); gone.name = 'AbortError'; throw gone; } return jsonResponse(u, { content: [{ type: 'text', text: said }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); }
           // (a worldly part's general-knowledge call opens on its fixed rule: counted apart, so a row can say none was made)
           if (JSON.stringify(b.messages || []).includes(BW.BW2_WORLDLY_RULE.slice(0, 40))) counts.worldly = (counts.worldly || 0) + 1;
           if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); judgeBodies.push(b); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
@@ -1427,7 +1432,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const logsOf = (tag) => logs.filter((a) => a[0] === tag).map((a) => a[1]);
       const reads = frames.filter((f) => f.type === 'ezik_status' && f.stage === 'read');
       // (ORDER BRAIN-B-R2: and the request, whose answer log the handler's own wrapper attached -- rows R2j to R2l read its flags)
-      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times };
+      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times, phraseBodies };
     }
     const user = (q) => [{ role: 'user', content: q }];
     const idealOf = (id) => JSON.stringify(byId[id].ideal);
@@ -1760,11 +1765,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // The reading's side, and the turn through the real handler. The message and the phrases are the example of the reading's note (invented:
           // none of the 26 questions of the measure, no witness's words). What the judge is shown of the rows a phrase brought is held by the rows of
           // guards/speed-bw2-guard.cjs (CC28-P3a..P0); here: the field, the searches, the log, the bands.
+          // CC30 P (2026-12-21): THESE ROWS NOW HOLD THE SWITCH OFF. The reading writes the phrases only where the switch of part P (lib/cures.js,
+          // CC30_P_PHRASES) is off -- the head is then 24617ce9 for that part -- and every reading, cap, plan and turn below is asked with it off
+          // (OFFP). With it on (unset) the reading is e8256493's and the phrases come from a call of their own: rows CC30-P1..P4.
           {
+            const OFFP = Object.freeze({ CC30_P_PHRASES: 'off' });
             const noteP = RP.REQUEST_PLAN_FILED_NOTES.split('\n'); const pMsg = noteP.at(-2); const pPlan = noteP.at(-1); const pObj = JSON.parse(pPlan); const pFiled = pObj.parts[0].filed; const pParsed = RP.parsePlan(pPlan);
             const P2 = '\u0648\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u0623\u0643\u0644 \u0645\u0646 \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629\u061f'; const P2NAME = '\u0627\u0644\u0623\u0643\u0644 \u0645\u0646 \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629'; const P_HADITH = '\u0645\u0627 \u062f\u0631\u062c\u0629 \u062d\u062f\u064a\u062b \u0637\u0644\u0628 \u0627\u0644\u0639\u0644\u0645 \u0641\u0631\u064a\u0636\u0629\u061f'; const P_WORLD = '\u0643\u0645 \u064a\u0633\u062a\u063a\u0631\u0642 \u062a\u062c\u062f\u064a\u062f \u062c\u0648\u0627\u0632 \u0627\u0644\u0633\u0641\u0631\u061f'; const P_OTHER = '\u0632\u0643\u0627\u0629 \u0627\u0644\u0641\u0637\u0631'; const P_ONE = '\u0627\u0644\u0623\u0636\u062d\u064a\u0629';
             const bareOf = (raw) => { const o = JSON.parse(raw); return JSON.stringify({ ...o, parts: o.parts.map(({ filed: _filed, ...rest }) => rest) }); };
-            const outP = async (turn, reply, msg = pMsg) => { const r = RP.startReading({ messages: user(msg), turn, ask: async () => reply, providerUrl: 'http://x.invalid', headers: {}, env: {} }); return r.promise ? await r.promise : await r; };
+            const outP = async (turn, reply, msg = pMsg) => { const r = RP.startReading({ messages: user(msg), turn, ask: async () => reply, providerUrl: 'http://x.invalid', headers: {}, env: OFFP }); return r.promise ? await r.promise : await r; };
             const [oA, oBare, oMinor, oNoBand] = [await outP({ adult: true }, pPlan), await outP({ adult: true }, bareOf(pPlan)), await outP({ adult: true, minor: true }, pPlan), await outP({}, pPlan)];
             const restP = ({ phrasesAsked: _p, ms: _m, startedAt: _s, endedAt: _e, ...rest }) => rest;
             ok('CC28-P1a THE READING GIVES THE WORDING A JURIST FILES THE MATTER UNDER, in one closed field of the reply it already writes: the note stands last in the instruction of an adult\'s turn and nowhere in a young reader\'s, a teen\'s or a turn of no band (rows CC27-A2, CC15-h hold the whole instruction); its one example is a plan the server reads as written, whose question is the reader\'s own message, and its three phrases are two or three words each and each stands on that message by a word; THE PHRASES ARE READ APART FROM THE PLAN -- the plan read from a reply with the field is, key for key, the plan read from the same reply without it, and no part carries them -- and they leave the reading in a field of their own, each set beside its part\'s checked question: for an adult, never for a reader who is not one; the rest of the outcome is the outcome of the reply without the field',
@@ -1772,11 +1781,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && pFiled.length === 3 && pFiled.every((p) => p.split(' ').length >= 2 && p.split(' ').length <= 3 && BW.bw2PhraseStands(p, pMsg))
               && same(pParsed, RP.parsePlan(bareOf(pPlan))) && !JSON.stringify(pParsed).includes('filed') && same(RP.readFiled(pPlan), [{ q: pMsg, filed: pFiled }]) && same(RP.readFiled(bareOf(pPlan)), [])
               && oA.state === 'plan' && same(oA.phrasesAsked, [{ q: pMsg, filed: pFiled }]) && !('phrasesAsked' in oBare) && same(restP(oA), restP(oBare)) && !('phrasesAsked' in oMinor) && !('phrasesAsked' in oNoBand)
-              && RP.planSystem(user('x y z'), { adult: true }).endsWith('\n' + RP.REQUEST_PLAN_FILED_NOTES) && RP.planSystem(user('x y z'), { adult: true }).split('"filed"').length > 2 && !RP.planSystem(user('x y z'), { adult: true, minor: true }).includes('"filed"') && !RP.planSystem(user('x y z')).includes('"filed"')
+              && RP.planSystem(user('x y z'), { adult: true }, OFFP).endsWith('\n' + RP.REQUEST_PLAN_FILED_NOTES) && RP.planSystem(user('x y z'), { adult: true }, OFFP).split('"filed"').length > 2 && !RP.planSystem(user('x y z'), { adult: true, minor: true }, OFFP).includes('"filed"') && !RP.planSystem(user('x y z'), null, OFFP).includes('"filed"')
               && RP.PLAN_FILED_MAX === 3,
               [noteP.length, pFiled.map((p) => p.split(' ').length), oA.state, Object.keys(oMinor).includes('phrasesAsked'), RP.REQUEST_PLAN_FILED_NOTES.length]);
             // the cap of the reply, by the turn: what the reading's own call is handed
-            const capOf = async (turn) => { let seen = null; const r = RP.startReading({ messages: user(pMsg), turn, ask: async (a) => { seen = a.maxTokens; return pPlan; }, providerUrl: 'http://x.invalid', headers: {}, env: {} }); if (r.promise) await r.promise; else await r; return seen; };
+            const capOf = async (turn, env = OFFP) => { let seen = null; const r = RP.startReading({ messages: user(pMsg), turn, ask: async (a) => { seen = a.maxTokens; return pPlan; }, providerUrl: 'http://x.invalid', headers: {}, env }); if (r.promise) await r.promise; else await r; return seen; };
             const capsP = [await capOf({ adult: true }), await capOf({ adult: true, minor: true }), await capOf({ adult: false, minor: true }), await capOf({})];
             ok('CC28-P1c THE REPLY HAS ROOM FOR THE PHRASES: an adult\'s reading is asked with a cap of 1000 tokens (a reply cut by its cap is a reading lost, and the 700 of before were set for a plan with no phrase); a young reader\'s, a teen\'s and a turn of no band write no phrase and are asked with the 700 of before, and the cap of before stands as it was',
               same(capsP, [1000, 700, 700, 700]) && RP.REQUEST_PLAN_FILED_MAX_TOKENS === 1000 && RP.REQUEST_PLAN_MAX_TOKENS === 700, capsP);
@@ -1802,7 +1811,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             const countsP = (d) => { const l = bwLine(d); return [l.phrasesGiven, l.phrasesDropped, l.phrasesAsked, l.phrasesLate]; };
             // (the part's name holds the first phrase as its own first words, so the two phrases that are words of nothing else are looked for)
             const nowhereP = (d) => pFiled.slice(1).every((p) => !JSON.stringify(d.judgeBodies).includes(p) && !JSON.stringify(d.writerBodies).includes(p) && !JSON.stringify(d.frames).includes(p) && !String(d.text).includes(p) && !JSON.stringify(d.logs).includes(p));
-            const onP = await drive(user(pMsg), { plan: pPlan }); const bareP = await drive(user(pMsg), { plan: bareOf(pPlan) }); const lostP = await drive(user(pMsg), { plan: '' }); const offP = await drive(user(pMsg), { env: { REQUEST_PLAN_V1: 'off' } });
+            const onP = await drive(user(pMsg), { plan: pPlan, env: OFFP }); const bareP = await drive(user(pMsg), { plan: bareOf(pPlan), env: OFFP }); const lostP = await drive(user(pMsg), { plan: '', env: OFFP }); const offP = await drive(user(pMsg), { env: { REQUEST_PLAN_V1: 'off', ...OFFP } });
             const bP = beside13(onP, bareP);
             ok('CC28-P3d THROUGH THE REAL HANDLER, an adult\'s question whose reading filed it under three phrases: the reading is asked once, its instruction holds the note once, and the fatwa store is asked each phrase once -- every call of the same turn without the field is made and none is missing, the three searches are the only searches beside them, and no call beside them goes anywhere but the fatwa store (its own check of itself, two calls, may be asked once more: a gather that starts after the first check ended asks it again where the check is not cached); the line that says why holds them under the closed word phrase; the [bw2] line counts three given, none dropped, three asked, none late; THE PHRASES ARE IN NO REQUEST TO THE JUDGE OR THE WRITER, IN NO FRAME SENT TO THE READER AND IN NO CONSOLE LINE; and the turn of the same reply without the field, of a lost reading and of the switch off ask no phrase and count none',
               !onP.crashed && !bareP.crashed && !lostP.crashed && !offP.crashed && onP.counts.reading === 1 && !!onP.readingBody && onP.readingBody.system.split(RP.REQUEST_PLAN_FILED_NOTES).length === 2
@@ -1811,23 +1820,105 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && [bareP, lostP, offP].every((d) => phraseLinesP(d).length === 0 && pFiled.every((p) => !fatwaAskedP(d).includes(p))) && same(countsP(bareP), [0, 0, 0, 0]) && same(countsP(lostP), [0, 0, 0, 0]) && same(countsP(offP), [0, 0, 0, 0]),
               [onP.crashed, onP.counts.reading, (onP.logOf('[reading]') || {}).outcome, bP, phraseLinesP(onP), countsP(onP), countsP(bareP), countsP(lostP), nowhereP(onP)]);
             const pMsg2 = pMsg + ' ' + P2; const pTwo = JSON.stringify({ turn: 'religious', parts: [pObj.parts[0], { name: P2NAME, q: P2, kind: 'ruling' }] });
-            const twoP = await drive(user(pMsg2), { plan: pTwo }); const twoBare = await drive(user(pMsg2), { plan: bareOf(pTwo) }); const readTwo = twoP.logOf('[reading]') || {}; const bTwo = beside13(twoP, twoBare);
+            const twoP = await drive(user(pMsg2), { plan: pTwo, env: OFFP }); const twoBare = await drive(user(pMsg2), { plan: bareOf(pTwo), env: OFFP }); const readTwo = twoP.logOf('[reading]') || {}; const bTwo = beside13(twoP, twoBare);
             ok('CC28-P3e A PLAN THE SERVER DOES NOT APPLY STILL GIVES THEM, and a part with phrases stands beside one without: two questions, the reading files the first under three phrases and the second under none, its plan is not applied (written_parts) -- the three phrases are asked as searches of part 1, no phrase search is made for part 2, every call of the same turn without the field is made, and the [bw2] line counts three given and three asked',
               !twoP.crashed && !twoBare.crashed && readTwo.outcome === 'invalid' && readTwo.reason === 'written_parts' && phraseLinesP(twoP).length === 3 && phraseLinesP(twoP).every((line) => line.startsWith('fatwa part=1 form=phrase ')) && same(countsP(twoP), [3, 0, 3, 0])
               && bTwo.missing === 0 && bTwo.other === 0 && fatwaAskedP(twoP).length === fatwaAskedP(twoBare).length + 3 && bTwo.extra >= 3 && bTwo.extra <= 5 && phraseLinesP(twoBare).length === 0 && same(countsP(twoBare), [0, 0, 0, 0]) && bwLine(twoP).understoodParts === 2 && nowhereP(twoP),
               [twoP.crashed, readTwo.outcome, readTwo.reason, phraseLinesP(twoP), countsP(twoP), bTwo, bwLine(twoP).understoodParts]);
             // the custody through the handler: the reading files the question under a phrase on another subject and a phrase of one word
-            const strayP = await drive(user(pMsg), { plan: JSON.stringify({ ...pObj, parts: [{ ...pObj.parts[0], filed: [P_OTHER, P_ONE] }] }) }); const bStray = beside13(strayP, bareP);
+            const strayP = await drive(user(pMsg), { plan: JSON.stringify({ ...pObj, parts: [{ ...pObj.parts[0], filed: [P_OTHER, P_ONE] }] }), env: OFFP }); const bStray = beside13(strayP, bareP);
             ok('CC28-P2d THE CUSTODY THROUGH THE REAL HANDLER: a reading that files the question under a phrase on another subject and under a single word -- both are dropped and counted, the store is asked neither, not one call is made beside those of the turn without the field, and what the reader is sent is that turn frame for frame',
               !strayP.crashed && same(countsP(strayP), [2, 2, 0, 0]) && phraseLinesP(strayP).length === 0 && !fatwaAskedP(strayP).includes(P_OTHER) && !fatwaAskedP(strayP).includes(P_ONE) && bStray.missing === 0 && bStray.extra === 0 && sent13(strayP) === sent13(bareP),
               [strayP.crashed, countsP(strayP), bStray]);
             const minorsP = [];
             for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
-              const off = await drive(user(pMsg), { plan: bareOf(pPlan), ...who }); const on = await drive(user(pMsg), { plan: pPlan, ...who }); const b = beside13(on, off);
+              const off = await drive(user(pMsg), { plan: bareOf(pPlan), env: OFFP, ...who }); const on = await drive(user(pMsg), { plan: pPlan, env: OFFP, ...who }); const b = beside13(on, off);
               minorsP.push([who.band, !on.crashed && !off.crashed, b.missing, b.extra, sent13(on) === sent13(off), !on.readingBody || !on.readingBody.system.includes('"filed"'), phraseLinesP(on).length, pFiled.some((p) => fatwaAskedP(on).includes(p)), digest(on) === digest(off)]);
             }
             ok('CC28-P0 A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED: the same message and a reply of the reading that carries the field, under either band -- no reading of theirs is shown the note, no phrase is asked, every call to the sources is a call of the turn whose reply carries no field and there is none beside them, and the whole turn (frames, text, route and calls) is that turn',
               minorsP.length === 2 && minorsP.every((m) => m[1] === true && m[2] === 0 && m[3] === 0 && m[4] === true && m[5] === true && m[6] === 0 && m[7] === false && m[8] === true), minorsP);
+          }
+          // ---------------------------------------------------------------- CC30 P (2026-12-21): THE READING IS e8256493's AGAIN; THE PHRASES COME FROM A CALL OF THEIR OWN
+          // MEASURED (LIVE14): the reading that also wrote the phrases ran into its budget (message 1: 3519 ms of 3500) and the turn lost its plan with
+          // them; and a reply fenced as code was refused whole (message 2). The message and the phrases below are invented for these rows: none is a
+          // question of the audit, none a witness's words. The switch of part P is lib/cures.js CC30_P_PHRASES (unset: on).
+          {
+            const OFFP30 = Object.freeze({ CC30_P_PHRASES: 'off' });
+            const M30 = 'نسيت أسمّي قبل الوضوء وتذكرت بعد ما خلصت، وضوئي صحيح؟';
+            const NAME30 = 'نسيان التسمية في الوضوء';
+            const PH30 = ['التسمية في الوضوء', 'سنن الوضوء'];
+            const plan30 = JSON.stringify({ turn: 'religious', parts: [{ name: NAME30, q: M30, kind: 'ruling' }] });
+            const filedPlan30 = JSON.stringify({ turn: 'religious', parts: [{ name: NAME30, q: M30, kind: 'ruling', filed: PH30 }] });
+            const reply30 = PH30.join(' | ');
+            // -- P1: the reading
+            const sysOn30 = RP.planSystem(user('x y z'), { adult: true }, {}); const sysOff30 = RP.planSystem(user('x y z'), { adult: true }, OFFP30);
+            const read30 = async (turn, env) => { let cap = null; const r = RP.startReading({ messages: user(M30), turn, ask: async (a) => { cap = a.maxTokens; return filedPlan30; }, providerUrl: 'http://x.invalid', headers: {}, env }); const o = r.promise ? await r.promise : await r; return { cap, state: o.state, phrases: 'phrasesAsked' in o }; };
+            const [rOn30, rOff30, rTeen30] = [await read30({ adult: true }, {}), await read30({ adult: true }, OFFP30), await read30({ adult: true, minor: true }, OFFP30)];
+            ok('CC30-P1a THE READING IS THE READING OF e8256493 AGAIN: with the switch of part P on (unset) an adult\'s reading is asked the standing system, the task rule, the kind rule, its worked examples and the note on the form -- and no note on the wording a matter is filed under -- with the cap of 700 tokens every reading has, and a key "filed" its reply writes unasked is read by nothing. With the switch off the note stands last and the cap is 1000, as at 24617ce9, and the phrases the reply writes are read; a teen\'s reading is not moved by either',
+              sysOn30 === RP.planSystem(user('x y z'), null, {}) + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES && !sysOn30.includes(RP.REQUEST_PLAN_FILED_NOTES) && sysOff30 === sysOn30 + '\n' + RP.REQUEST_PLAN_FILED_NOTES
+              && rOn30.cap === 700 && rOn30.state === 'plan' && rOn30.phrases === false && rOff30.cap === 1000 && rOff30.state === 'plan' && rOff30.phrases === true && rTeen30.cap === 700 && rTeen30.phrases === false
+              && RP.readingFiled({ adult: true }, {}) === false && RP.readingFiled({ adult: true }, OFFP30) === true && RP.readingFiled({ adult: true, minor: true }, OFFP30) === false,
+              [rOn30, rOff30, rTeen30, sysOn30.length, sysOff30.length]);
+            // -- P2: the reply of the call, and the call
+            const rp30 = (raw) => RP.readPhraseReply(raw); const [PA, PB] = PH30;
+            ok('CC30-P2a THE REPLY OF THE PHRASE CALL IS LINES: one list of phrases a line, three at most a line and six in all, each once in its line, a list mark or a number before a line no word of it, quotation marks and brackets no part of a phrase; the one word NONE alone is no phrase (none); a reply with no letter is neither',
+              same(rp30(PA + ' | ' + PB), { none: false, lines: [[PA, PB]] }) && same(rp30('1. ' + PA + '\n- ' + PB), { none: false, lines: [[PA], [PB]] })
+              && same(rp30('NONE'), { none: true, lines: [] }) && same(rp30(' none \n'), { none: true, lines: [] }) && same(rp30(''), { none: false, lines: [] }) && same(rp30('```\n```'), { none: false, lines: [] })
+              && rp30([1, 2, 3].map(() => [PA, PB, PA + ' x', PB + ' y'].join(' | ')).join('\n')).lines.flat().length === RP.PHRASE_CALL_MAX && rp30(PA + ' | ' + PA + ' | ' + PB).lines[0].length === 2
+              && rp30([PA, PB, PA + ' x', PB + ' y'].join(' | ')).lines[0].length === RP.PLAN_FILED_MAX && same(rp30('\u00ab' + PA + '\u00bb\u060c | (' + PB + ')\u061f'), { none: false, lines: [[PA, PB]] })
+              && RP.PHRASE_CALL_MAX === 6 && RP.PHRASE_CALL_MS === 2000 && RP.PHRASE_CALL_MAX_TOKENS === 150,
+              JSON.stringify(rp30(PA + ' | ' + PB)).length);
+            const call30 = async (ask, extra = {}) => { const seen = []; const run = RP.startPhraseCall({ message: M30, ask: async (a) => { seen.push(a); return ask(a); }, providerUrl: 'http://x.invalid', headers: {}, env: {}, ...extra }); return { out: await run.promise, seen }; };
+            const okC30 = await call30(async () => reply30); const noneC30 = await call30(async () => 'NONE'); const junkC30 = await call30(async () => '...'); const errC30 = await call30(async () => { throw new Error('stand-in'); });
+            const t30 = Date.now(); const lateC30 = await call30(() => new Promise(() => {}), { timeoutMs: 120 }); const lateMs30 = Date.now() - t30;
+            const emptyC30 = await (async () => { let asked = 0; const r = RP.startPhraseCall({ message: '   ', ask: async () => { asked += 1; return reply30; }, providerUrl: 'http://x.invalid', headers: {} }); return { out: await r.promise, asked }; })();
+            const cutC30 = await (async () => { const r = RP.startPhraseCall({ message: M30, ask: () => new Promise(() => {}), providerUrl: 'http://x.invalid', headers: {} }); r.cancel(); return r.promise; })();
+            const a30 = okC30.seen[0] || {};
+            ok('CC30-P2b THE CALL OF ITS OWN: the fast model of the reading, the short instruction, the reader\'s message alone, a cap of 150 tokens, deterministic; it ends in one closed word -- phrases (a set a line of its reply, each beside the reader\'s message), nothing (NONE), unreadable (no line), error (the call failed), timeout (its own budget ran out) -- and never rejects; an empty message makes no call; a cancelled call is left',
+              a30.system === RP.PHRASE_CALL_SYSTEM && a30.user === M30 && a30.maxTokens === 150 && a30.deterministic === true && a30.model === RP.planModelId('fast', { env: {} })
+              && okC30.out.state === 'phrases' && same(okC30.out.sets, [{ q: M30, filed: PH30 }]) && Number.isFinite(okC30.out.ms)
+              && noneC30.out.state === 'nothing' && same(noneC30.out.sets, []) && junkC30.out.state === 'unreadable' && errC30.out.state === 'error' && lateC30.out.state === 'timeout' && lateMs30 >= 100 && lateMs30 < 1500
+              && emptyC30.out.state === 'nothing' && emptyC30.asked === 0 && cutC30.state === 'error' && same(RP.PHRASE_CALL_STATES, ['phrases', 'nothing', 'unreadable', 'timeout', 'error']),
+              [okC30.out.state, noneC30.out.state, junkC30.out.state, errC30.out.state, lateC30.out.state, lateMs30, emptyC30.out.state, cutC30.state]);
+            // -- P2/P3 through the real handler
+            const fatwaQ30 = (d) => JSON.parse(digest(d)).calls.filter((c) => c.startsWith('call:GET ' + FC.FATWA_BASE) && c.includes('/fatwas/search')).map((c) => { try { return new URL(c.split(' ')[1]).searchParams.get('q') || ''; } catch { return ''; } });
+            const phraseLines30 = (d) => (((d.logOf('[bw2/why]') || {}).searches) || []).filter((line) => / form=phrase /u.test(line));
+            const counts30 = (d) => { const l = bwLine(d); return [l.phraseCall, l.phrasesGiven, l.phrasesDropped, l.phrasesAsked, l.phrasesLate]; };
+            const where30 = (d) => Object.entries({ judge: d.judgeBodies, writer: d.writerBodies, frames: d.frames, text: String(d.text), logs: d.logs }).filter(([, v]) => PH30.some((p) => JSON.stringify(v).includes(p))).map(([k]) => k); const nowhere30 = (d) => where30(d).length === 0;
+                        const extraP30 = (on, off) => { const src = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com')); const extra = [...src(on)]; for (const c of src(off)) { const i = extra.indexOf(c); if (i >= 0) extra.splice(i, 1); } return extra.map((c) => { try { const u = new URL(c.split(' ')[1]); return u.pathname + ' ' + [...u.searchParams.keys()].join(',') + ' ' + PH30.indexOf(u.searchParams.get('q') || ''); } catch { return 'unread'; } }); };
+            const on30 = await drive(user(M30), { plan: plan30, phrases: reply30 }); const none30 = await drive(user(M30), { plan: plan30 });
+            const off30 = await drive(user(M30), { plan: filedPlan30, env: OFFP30, phrases: reply30 }); const b30 = beside13(on30, none30); const pb30 = on30.phraseBodies[0] || {};
+            ok('CC30-P2c THROUGH THE REAL HANDLER, an adult\'s question: the call of the phrases is made once, beside the reading, shown the reader\'s message alone (its instruction, the cap of 150); the reading is asked without the note and with the cap of 700; each phrase the call wrote is asked of the fatwa store, under the closed word phrase, and the [bw2] line says the call\'s word and counts two given, none dropped, two asked, none late; beside the turn whose call wrote NONE, every call to the sources is made and the only ones more are the phrase searches (and the store\'s health and list, which the stand-in never answers and so are asked again), the judge and the writer are sent that turn\'s requests byte for byte (a phrase stands in them only where a source\'s own text holds it, as in that turn), no frame and no console line holds a phrase that turn\'s do not, and the reader is sent that turn frame for frame. WITH THE SWITCH OFF no such call is made and the reading writes the phrases as at 24617ce9',
+              !on30.crashed && !none30.crashed && !off30.crashed && on30.counts.phrase === 1 && pb30.system === RP.PHRASE_CALL_SYSTEM && Array.isArray(pb30.messages) && pb30.messages.length === 1 && pb30.messages[0].content === M30 && pb30.max_tokens === 150
+              && !!on30.readingBody && !on30.readingBody.system.includes(RP.REQUEST_PLAN_FILED_NOTES) && on30.readingBody.max_tokens === 700
+              && PH30.every((p) => fatwaQ30(on30).includes(p)) && extraP30(on30, none30).every((p) => /^\/api\/v1\/fatwas\/search q,scholar,page,limit,view [01]$/.test(p) || ['/api/v1/health  -1', '/api/v1/scholars  -1'].includes(p)) && phraseLines30(on30).length === 2 && same(counts30(on30), ['phrases', 2, 0, 2, 0]) && same(where30(on30), where30(none30)) && JSON.stringify(on30.judgeBodies) === JSON.stringify(none30.judgeBodies) && JSON.stringify(on30.writerBodies) === JSON.stringify(none30.writerBodies)
+              && none30.counts.phrase === 1 && same(counts30(none30), ['nothing', 0, 0, 0, 0]) && phraseLines30(none30).length === 0 && b30.missing === 0 && b30.other === 0 && b30.extra >= 2 && sent13(on30) === sent13(none30)
+              && !off30.counts.phrase && !!off30.readingBody && off30.readingBody.system.endsWith('\n' + RP.REQUEST_PLAN_FILED_NOTES) && off30.readingBody.max_tokens === 1000 && same(counts30(off30), ['none', 2, 0, 2, 0]),
+              [on30.crashed, on30.counts.phrase, counts30(on30), counts30(none30), counts30(off30), b30, phraseLines30(on30).length, where30(on30), where30(none30), extraP30(on30, none30), sent13(on30) === sent13(none30), JSON.stringify(on30.judgeBodies) === JSON.stringify(none30.judgeBodies)]);
+            const lost30 = await drive(user(M30), { plan: plan30, phrases: '@never' }); const err30 = await drive(user(M30), { plan: plan30, phrases: '@500' });
+            const bl30 = beside13(lost30, none30); const be30 = beside13(err30, none30);
+            ok('CC30-P2d A LOST PHRASE CALL LEAVES THE TURN OF e8256493: a call that never answers ends on its own budget (timeout) and one the provider refuses ends in error; the turn asks every source what the turn asks whose call wrote NONE and nothing more, and sends the reader that turn frame for frame',
+              !lost30.crashed && !err30.crashed && bwLine(lost30).phraseCall === 'timeout' && bwLine(err30).phraseCall === 'error' && bl30.missing === 0 && bl30.extra === 0 && be30.missing === 0 && be30.extra === 0
+              && sent13(lost30) === sent13(none30) && sent13(err30) === sent13(none30) && phraseLines30(lost30).length === 0,
+              [bwLine(lost30).phraseCall, bwLine(err30).phraseCall, bl30, be30]);
+            // where an earlier message of the conversation holds a text, the turn's gather waits for the reading's word, and so do the phrases' searches
+            const above30 = [{ role: 'user', content: 'سطر أول من نص أرسلته.\nسطر ثان من النص نفسه.' }, { role: 'assistant', content: 'نعم.' }, { role: 'user', content: M30 }];
+            const ab30 = await drive(above30, { plan: plan30, phrases: reply30 }); const abNone30 = await drive(above30, { plan: plan30 });
+            ok('CC30-P2f WHERE AN EARLIER MESSAGE HOLDS A TEXT the phrases\' searches wait for the path\'s own word, as the turn\'s gather does, and are made once the before-writing path takes the turn: the call is made beside the reading, each phrase is asked of the fatwa store and the [bw2] line counts two asked; beside the turn whose call wrote NONE, nothing is missing',
+              !ab30.crashed && !abNone30.crashed && ab30.counts.phrase === 1 && PH30.every((p) => fatwaQ30(ab30).includes(p)) && same(counts30(ab30), ['phrases', 2, 0, 2, 0]) && beside13(ab30, abNone30).missing === 0 && !PH30.some((p) => fatwaQ30(abNone30).includes(p)),
+              [ab30.crashed, ab30.counts.phrase, counts30(ab30), counts30(abNone30), beside13(ab30, abNone30)]);
+            const minors30 = [];
+            for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) { const d = await drive(user(M30), { plan: plan30, phrases: reply30, ...who }); minors30.push([who.band, !d.crashed, d.counts.phrase || 0, phraseLines30(d).length, PH30.some((p) => fatwaQ30(d).includes(p))]); }
+            ok('CC30-P0 A YOUNG OR A TEEN READER\'S TURN MAKES NO PHRASE CALL and asks no phrase', minors30.length === 2 && minors30.every((m) => m[1] === true && m[2] === 0 && m[3] === 0 && m[4] === false), minors30);
+            // -- P4: the fence
+            const fence30 = '```json\n' + plan30 + '\n```';
+            const shapes30 = { plain: fence30, sentenceBrace: fence30 + '\nNote: {x}', twoBlocks: fence30 + '\n```json\n{"a":1}\n```', proseFirst: 'Here: {x}\n' + fence30 };
+            const parsed30 = (word) => { const keep = process.env.CC30_P_PHRASES; if (word) process.env.CC30_P_PHRASES = word; else delete process.env.CC30_P_PHRASES; try { return Object.fromEntries(Object.entries(shapes30).map(([k, v]) => [k, !!RP.parsePlan(v)])); } finally { if (keep === undefined) delete process.env.CC30_P_PHRASES; else process.env.CC30_P_PHRASES = keep; } };
+            const fOn30 = parsed30(''); const fOff30 = parsed30('off');
+            ok('CC30-P4a A REPLY IN A CODE FENCE IS READ BY ITS FENCE, AND NOTHING ELSE OF THE READER MOVES: the shapes refused at 24617ce9 -- a fenced object with a brace after the fence closes (a sentence with a brace under it, a second fenced block) -- are read as the plan inside the first fence; one fenced object alone is read as before; a reply that begins with anything else is read as before (here: refused); with the switch of part P off every shape is read as at 24617ce9',
+              same(fOn30, { plain: true, sentenceBrace: true, twoBlocks: true, proseFirst: false }) && same(fOff30, { plain: true, sentenceBrace: false, twoBlocks: false, proseFirst: false })
+              && RP.fencedBody('```json\n{"a":1}\n```\nx') === '{"a":1}\n' && RP.fencedBody('{"a":1}') === null && RP.fencedBody('```') === null && RP.fencedBody('  ```\n{"a":1}') === '{"a":1}',
+              [fOn30, fOff30]);
           }
           // ---------------------------------------------------------------- CC28 T2 (2026-12-20): THE SAME FORM REACHES THE WORLDLY WRITER
           // Through the real handler. The message is invented for this row (a comparison asked in a table): no witness's words.
@@ -2643,7 +2734,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('CC27-A2 the reading\'s worked examples show a word of permission or of ruling asking the rule of a place, of a procedure and of a person (turn worldly, kind worldly: three), and one message that holds a ground while the rule asked cannot be told (turn unsure, its part a ruling); each example is a plan the server itself reads as written, its question the reader\'s own message; each message holds a word of permission and none is a case of ours (a library, a hospital, an examination, an aircraft, a train, a phone); the examples stand after the kind rule on an adult\'s turn only, through the handler too; the kind rule and the standing system are the strings they were (their hashes: row CC24-C7); and a young or a teen reader\'s reading is sent no example: its system is the standing one with the minor\'s note, as before',
           pairs27.length === 4 && same(read27.map((row) => row.slice(0, 3)), [['plan', 'worldly', 'worldly'], ['plan', 'worldly', 'worldly'], ['plan', 'worldly', 'worldly'], ['plan', 'unsure', 'ruling']]) && read27.every((row) => row[3])
           && pairs27.every(([msg]) => PERMIT27.some((w) => msg.includes(w)) && !OURS27.some((w) => msg.includes(w))) && new Set(pairs27.map(([msg]) => PERMIT27.find((w) => msg.includes(w)))).size === 3
-          && sysAdult27 === sysPlain27 + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES /* (CC27 B2: then the note on the form of the answer) */ + '\n' + RP.REQUEST_PLAN_FILED_NOTES /* (CC28 P1: then the note on the wording the matter is filed under) */ && sysPlain27 === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && RP.planSystem(user('x y z'), { adult: true, minor: true }) === sysPlain27 + '\n' + RP.REQUEST_PLAN_MINOR_NOTES
+          && sysAdult27 === sysPlain27 + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES /* (CC27 B2: then the note on the form of the answer; CC28 P1 put the note on the wording the matter is filed under after it, and CC30 P1 takes it out again: the switch of part P off puts it back, row CC30-P1a) */ && sysPlain27 === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && RP.planSystem(user('x y z'), { adult: true, minor: true }) === sysPlain27 + '\n' + RP.REQUEST_PLAN_MINOR_NOTES
           && RP.planSystem(user('x y z'), { adult: true, again: true }) === sysAdult27 + '\n' + RP.REQUEST_PLAN_AGAIN_NOTES && !RP.REQUEST_PLAN_KIND_NOTES.includes('Examples of the test') && !RP.REQUEST_PLAN_SYSTEM.includes('Examples of the test')
           && !adult27.crashed && !!adult27.readingBody && adult27.readingBody.system === sysAdult27 && minors27.length === 2 && minors27.every((row) => row[1] && row[2] === 1 && row[3] && row[4]),
           [read27, minors27, sysAdult27.length - sysPlain27.length]);
@@ -3290,8 +3381,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         // CC28 P1 (2026-12-20): THIS ROW IS MOVED AGAIN, AND WHY. It held that an adult's ordinary turn sends the reading nothing after the note on the form. The
         // lead's order (EZIK-ORDER-CC28, part P1): one note more stands last on an adult's turn -- the wording a jurist files the matter under
         // (REQUEST_PLAN_FILED_NOTES). Every block before it is the string it was, and so is the input; rows CC28-P1a..P0 hold the note.
-        ok('CC15-h [moved by CC27 A2, B2 and CC28 P1] a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, the kind rule and (an adult\'s turn) its worked examples, the note on the form of the answer and the note on the wording the matter is filed under, and the input it sent before, byte for byte, and its outcome carries no new key',
-          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES + '\n' + RP.REQUEST_PLAN_FILED_NOTES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
+        // CC30 P1 (2026-12-21): AND MOVED BACK. The lead's order (EZIK-ORDER-CC30, part P1): the reading is the reading of e8256493 again -- the note on the
+        // wording the matter is filed under is no part of it; the phrases come from a call of their own. With the switch of part P off the note stands
+        // last again, as at 24617ce9 (row CC30-P1a).
+        ok('CC15-h [moved by CC27 A2, B2 and CC28 P1, and back by CC30 P1] a turn with no record, no signal and no long message sends the reading the standing system, then the task rule every turn carries, the kind rule and (an adult\'s turn) its worked examples and the note on the form of the answer, and the input it sent before, byte for byte, and its outcome carries no new key',
+          !ordinary.crashed && ordinary.readingBody.system === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES + '\n' + RP.REQUEST_PLAN_KIND_EXAMPLES + '\n' + RP.REQUEST_PLAN_FORM_NOTES && ordinary.readingBody.messages[0].content === 'Latest message:\n' + byId.B5.q
           && RP.planInput(user(byId.B5.q)) === 'Latest message:\n' + byId.B5.q && RP.planSystem(user(byId.B5.q)) === RP.REQUEST_PLAN_SYSTEM + '\n' + RP.REQUEST_PLAN_TASK_NOTES + '\n' + RP.REQUEST_PLAN_KIND_NOTES && FS.sorterInput(user(byId.B5.q)) === byId.B5.q
           && !('task' in (ordinary.logOf('[reading]') || {})),
           [ordinary.readingBody && ordinary.readingBody.system.length]);

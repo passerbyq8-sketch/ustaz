@@ -188,7 +188,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const source = name === 'search_fatawa' ? 'fatwa' : name === 'search_library' ? 'library'
           : name === 'search_lessons' ? 'lessons' : name;
         if (hang[source]) return new Promise(() => {});
-        const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input) : fatwa) : source === 'library' ? library : source === 'lessons' ? lessons : []; // (CC26: a store that answers by what it was asked)
+        const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input) : fatwa) : source === 'library' ? (typeof library === 'function' ? library(input) : library) : source === 'lessons' ? lessons : []; // (CC30 L2: the library too may answer by what it was asked) // (CC26: a store that answers by what it was asked)
         if (rows === null) return new Promise(() => {}); // (CC28 P4: ...or does not answer it at all)
         const added = rows.map((row) => ctx.table.add({ ...row }));
         return Promise.resolve({ text: '', added, calls: 1 });
@@ -259,6 +259,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       understood: opts.understood || null, // (CC24 C13)
       phrases: opts.phrases === undefined ? null : opts.phrases, ...(opts.band ? { band: opts.band } : {}), // (CC28 P)
       formAsked: opts.formAsked || null, ...(opts.pregatherOf ? { pregather: opts.pregatherOf(deps) } : {}), // (CC27 B2)
+      ...(opts.phraseRunOf ? { phraseRun: opts.phraseRunOf(deps) } : {}), // (CC30 P2: the phrases of the call beside the reading)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
@@ -1779,6 +1780,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         if (k === 'formAsked') return typeof v !== 'string' || (v !== 'none' && v.split(',').some((word) => !Object.keys(BW2.BW2_FORM_NAMES).includes(word)));
         // (CC27 C) why the stored fatwa's block opened the reply or did not: one closed word
         if (k === 'blockWhy') return !BW2.BW2_BLOCK_WHY.includes(v);
+        // (CC30 P3) how the call that writes the phrases ended: one closed word
+        if (k === 'phraseCall') return !BW2.BW2_PHRASE_CALL_WORDS.includes(v);
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
@@ -3750,6 +3753,49 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         for (const band of ['young', 'teen']) { const off = await run({ question: P_Q, fatwa: storeP, writerText: WRP, band }); const on = await run({ question: P_Q, fatwa: storeP, writerText: WRP, band, phrases: SETS }); minorsP.push(sameTurn(on, off) && !P_FILED.some((p) => (on.calls.queries || []).some((q) => q.endsWith(':' + p)))); }
         ok('CC28-P0 WITH NO PHRASE THE TURN IS THE TURN OF BEFORE: handed nothing, an empty list, a set with no phrase or a value that is no list of sets, the turn asks the same queries, shows the judge and sends the writer the same request and the reader the same reply, and counts none; AND A READER WHO IS NOT AN ADULT IS NOT MOVED: handed the same phrases under the young band and the teen band, the turn asks none of them and is the turn without them',
           emptiesP.length === 5 && emptiesP.every(Boolean) && minorsP.length === 2 && minorsP.every(Boolean), JSON.stringify([emptiesP, minorsP]));
+        // ---------------------------------------------------------------- CC30 P (2026-12-21): THE PHRASES COME FROM A CALL OF THEIR OWN
+        // The reading no longer writes them (lib/request-plan.js startPhraseCall writes them beside it); api/ask.js hands the turn a run of their
+        // searches (startBw2Phrases). These rows hand the turn that run with the call's outcome as a stand-in, on the stores of the rows above. With
+        // the switch of part L2 on (unset) each phrase asks the library too (CC30 L2).
+        {
+          const LR30 = (n) => ({ ...ROW_L1, recordId: 'FC-0099' + n + ':0001', title: ROW_L1.title + ' ' + n });
+          const libByPhrase30 = { [P_FILED[0]]: [ROW_L1, LR30(11), LR30(12)], [P_FILED[1]]: [LR30(21), LR30(11), LR30(23)], [P_FILED[2]]: [LR30(31), LR30(32), LR30(33)] };
+          const libStore30 = (input) => libByPhrase30[String((input && input.query) || '')] || [ROW_L1];
+          const OUT30 = { state: 'phrases', sets: SETS, ms: 7, spent: { inTokens: 300, outTokens: 40, cacheReadTokens: null } };
+          const runOf30 = (outcome, env = {}) => (deps) => BW2.startBw2Phrases({ call: typeof outcome === 'function' ? outcome() : Promise.resolve(outcome), question: P_Q, band: 'adult', libFlagValue: 'on', libToken: 'guard-token', env, deps, go: true });
+          const tel30 = (r) => { const t = r.out.telemetry; return [t.phraseCall, t.phraseCallMs, t.phraseInTokens, t.phraseOutTokens, t.phrasesGiven, t.phrasesDropped, t.phrasesAsked, t.phrasesLate, t.phrasesLibAsked, t.phrasesLibLate]; };
+          const libLines30 = (w) => (w.said[0] ? w.said[0].searches.filter((line) => /^library part=1 form=phrase /u.test(line)) : []);
+          const [v0, v1, v2] = [whyP(), whyP(), whyP()];
+          const plain30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: v0.onWhy });
+          const with30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: v1.onWhy, phraseRunOf: runOf30(OUT30) });
+          const noLib30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: v2.onWhy, phraseRunOf: runOf30(OUT30, { CC30_L2_PHRASES_LIBRARY: 'off' }) });
+          const LIB_BROUGHT30 = ['lib_book FC-009921:0001', 'lib_book FC-009931:0001', 'lib_book FC-009911:0001', 'lib_book FC-009932:0001']; // the first of each phrase, then the second; a passage once
+          const libOf30 = (w) => idsP(w).filter((id) => id.startsWith('lib_book '));
+          ok('CC30-P3a THE PHRASES OF THE CALL ASK THE FATWA STORE AND THE LIBRARY: handed the run of a call that wrote three phrases, each phrase is asked once of the fatwa store and once of the library, beside every query of the turn without phrases; the fatwa rows they bring are the rows CC28 brought, in the same place; the library rows are the first two of each phrase, the phrases in turns, A PASSAGE TAKEN ONCE (the one the turn\'s own search brought stays where it stood), after the turn\'s own library rows; a phrase\'s third row is no candidate; the line that says why holds one library search a phrase under the closed word phrase; the [bw2] line says the call\'s word, its time and its spend, three given, none dropped, three asked of each source and none late',
+            P_FILED.every((p) => askedP(with30, 'search_fatawa').filter((q) => q === p).length === 1 && askedP(with30, 'search_library').filter((q) => q === p).length === 1)
+            && sortedP(askedP(with30, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plain30, 'search_fatawa')) && sortedP(askedP(with30, 'search_library').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plain30, 'search_library')) && askedP(plain30, 'search_library').length > 0
+            && JSON.stringify(idsP(v1).filter((id) => id.startsWith('fatwa '))) === JSON.stringify([...idsP(v0).filter((id) => id.startsWith('fatwa ')), ...BROUGHT])
+            && JSON.stringify(libOf30(v1)) === JSON.stringify([...libOf30(v0), ...LIB_BROUGHT30]) && libOf30(v0).length > 0 && ['lib_book FC-009912:0001', 'lib_book FC-009923:0001', 'lib_book FC-009933:0001'].every((id) => !idsP(v1).includes(id))
+            && JSON.stringify(libLines30(v1)) === JSON.stringify(P_FILED.map((p) => 'library part=1 form=phrase words=' + p.split(' ').length + ' hits=3'))
+            && JSON.stringify(tel30(with30)) === JSON.stringify(['phrases', 7, 300, 40, 3, 0, 3, 0, 3, 0]) && JSON.stringify(tel30(plain30)) === JSON.stringify(['none', null, null, null, 0, 0, 0, 0, 0, 0]),
+            ascii(JSON.stringify([idsP(v1), libLines30(v1), tel30(with30), tel30(plain30), askedP(with30, 'search_library').length])));
+          ok('CC30-P3b WITH THE SWITCH OF PART L2 OFF the phrases ask the fatwa store alone, as in CC28: no phrase is asked of the library, the library rows are the turn\'s own, the fatwa rows the phrases bring are the same, and the [bw2] line counts none asked of the library',
+            P_FILED.every((p) => !askedP(noLib30, 'search_library').includes(p)) && sortedP(askedP(noLib30, 'search_library')) === sortedP(askedP(plain30, 'search_library'))
+            && JSON.stringify(libOf30(v2)) === JSON.stringify(libOf30(v0)) && JSON.stringify(idsP(v2).filter((id) => id.startsWith('fatwa '))) === JSON.stringify(idsP(v1).filter((id) => id.startsWith('fatwa ')))
+            && JSON.stringify(tel30(noLib30)) === JSON.stringify(['phrases', 7, 300, 40, 3, 0, 3, 0, 0, 0]),
+            ascii(JSON.stringify([libOf30(v2), tel30(noLib30)])));
+          // a call that ended on its own budget, that failed, that wrote NONE, and one that never answers inside the turn's wait
+          const lost30 = [];
+          for (const [word, outcome] of [['timeout', { state: 'timeout', sets: [], ms: 2000 }], ['error', { state: 'error', sets: [], ms: 500 }], ['nothing', { state: 'nothing', sets: [], ms: 90 }], ['pending', () => new Promise(() => {})]]) {
+            const w = whyP(); const t0 = Date.now();
+            const r = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: w.onWhy, phraseRunOf: runOf30(outcome) });
+            lost30.push([word, r.out.telemetry.phraseCall === word, P_FILED.every((p) => !(r.calls.queries || []).some((q) => q.endsWith(':' + p))), JSON.stringify(idsP(w)) === JSON.stringify(idsP(v0)), r.deltas.join('') === plain30.deltas.join(''), Date.now() - t0 < 5000]);
+          }
+          ok('CC30-P2e A LOST PHRASE CALL LEAVES THE TURN OF TODAY: a call that ended on its own budget, that failed, that wrote NONE, or that had not answered when the turn stopped waiting (the end of its gather\'s budget) -- the [bw2] line says which in its closed word, no phrase is asked of any source, the judge is shown the candidates of the turn without phrases and the reader is sent its reply',
+            lost30.length === 4 && lost30.every((row) => row.slice(1).every(Boolean)), JSON.stringify(lost30));
+          const minor30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, band: 'teen', phraseRunOf: (deps) => BW2.startBw2Phrases({ call: Promise.resolve(OUT30), question: P_Q, band: 'teen', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, go: true }) });
+          ok('CC30-P0b a run handed to a teen reader\'s turn asks nothing: no phrase of any source', P_FILED.every((p) => !(minor30.calls.queries || []).some((q) => q.endsWith(':' + p))), ascii(JSON.stringify(minor30.calls.queries || [])));
+        }
       }
       // ---------------------------------------------------------------- CC27 B2 (2026-12-20): A REQUEST ABOUT THE FORM OF THE ANSWER IS NOT A QUESTION
       // MEASURED (LIVE12 message 1): two questions and a request to set the two answers in a table; the reading listed two questions, its plan was
