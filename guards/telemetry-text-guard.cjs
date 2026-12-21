@@ -445,6 +445,8 @@ const KEEP_FIELDS = [
   'libPoolFellBack',
   'libPooled',
   'libCut',
+  'phraseLibRanked',
+  'phraseLibCut',
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',

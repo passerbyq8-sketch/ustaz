@@ -3786,6 +3786,13 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             && JSON.stringify(libOf30(v2)) === JSON.stringify(libOf30(v0)) && JSON.stringify(idsP(v2).filter((id) => id.startsWith('fatwa '))) === JSON.stringify(idsP(v1).filter((id) => id.startsWith('fatwa ')))
             && JSON.stringify(tel30(noLib30)) === JSON.stringify(['phrases', 7, 300, 40, 3, 0, 3, 0, 0, 0]),
             ascii(JSON.stringify([libOf30(v2), tel30(noLib30)])));
+          // (CC30 L2: the turn hands the phrases' library passages to the cut and counts them. These rows run with the gather's own ranking of the
+          // fatwas off -- see above -- so no fatwa is ranked here; the cut's rule is held by guards/speed-pipes-guard.cjs CC30-L2a and L2b.)
+          const f3off30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, phraseRunOf: runOf30(OUT30), env: { CC30_F3_RANK_THEN_CUT: 'off' } });
+          const lib30 = (r) => [r.out.telemetry.phraseLibRanked, r.out.telemetry.phraseLibCut];
+          ok('CC30-L2d THE TURN GIVES THE PHRASES\' LIBRARY PASSAGES TO THE CUT AND COUNTS THEM: the four passages the phrases brought are ranked (the passage the turn\'s own search brought, which a phrase put first too, is the turn\'s row and not one of them) and, the request holding them all, none is left out; with the switch of F3 off the cut is not asked and none is counted, the judge shown the same request; with the switch of L2 off, and with no phrase, none',
+            JSON.stringify(lib30(with30)) === '[4,0]' && JSON.stringify(lib30(f3off30)) === '[0,0]' && String(f3off30.calls.askUser) === String(with30.calls.askUser) && JSON.stringify(lib30(noLib30)) === '[0,0]' && JSON.stringify(lib30(plain30)) === '[0,0]',
+            ascii(JSON.stringify([lib30(with30), lib30(f3off30), lib30(noLib30), lib30(plain30), String(f3off30.calls.askUser) === String(with30.calls.askUser)])));
           // a call that ended on its own budget, that failed, that wrote NONE, and one that never answers inside the turn's wait
           const lost30 = [];
           for (const [word, outcome] of [['timeout', { state: 'timeout', sets: [], ms: 2000 }], ['error', { state: 'error', sets: [], ms: 500 }], ['nothing', { state: 'nothing', sets: [], ms: 90 }], ['pending', () => new Promise(() => {})]]) {

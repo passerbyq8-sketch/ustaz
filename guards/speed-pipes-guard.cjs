@@ -816,6 +816,67 @@ function libraryPlain(markup) {
         booksShown(tlOn) > BW2.BW2_CAPS.library && tlOn.out.telemetry.libPooled === 12 - BW2.BW2_CAPS.library && tlOn.out.telemetry.libCut === 12 - booksShown(tlOn) && tlOn.out.telemetry.libPoolAsked >= 1 && tlOn.out.telemetry.libPoolFellBack === 0
         && booksShown(tlOff) <= BW2.BW2_CAPS.library && tlOff.out.telemetry.libPooled === 0 && tlOff.out.telemetry.libPoolAsked === 0,
         ascii(JSON.stringify({ on: booksShown(tlOn), off: booksShown(tlOff), t: [tlOn.out.telemetry.libPoolAsked, tlOn.out.telemetry.libPooled, tlOn.out.telemetry.libCut], tOff: [tlOff.out.telemetry.libPoolAsked, tlOff.out.telemetry.libPooled] })));
+      // ---------------------------------------------------------------- CC30 L2 (2026-12-21): THE PHRASES' LIBRARY PASSAGES TAKE THE MEASURE BY TURNS
+      // MEASURED (CC30 L2, l2/g on Q): counted with the turn's other rows, ahead of the fatwas, the passages the phrases brought from the library
+      // showed the judge a very-case library passage for 27 questions of 32 against 17 and left it a very-case fatwa for 20 against 24, the
+      // request at up to 42 rows. Now they are ranked once by their own lists and take the judge's measure by turns with the fatwas above the
+      // fatwas' floor of six: a passage, a fatwa, a passage ... each only while the request holds it. A passage one of the turn's own searches
+      // keeps today stays a row of today whoever else brought it, and so does a passage of the takhrij lookup.
+      {
+        const eN = (from, n) => Array.from({ length: n }, (_, k) => enc(from + k));
+        const titles = (cut) => cut.rows.map((r) => r.title);
+        const fPool = () => [poolL('fatwa:t:', [fIds])];
+        // three phrases, two passages each; P1 stands second in two lists -- ranked first; then the first of each phrase, then P3
+        const phrasePool = poolL('lib:', [['P0', 'P1'], ['P2', 'P3'], ['P4', 'P1']]);
+        // (22 other rows: 18 of the encyclopedia and the library's four of today, asked today's way -- no pool holds them)
+        const rowsT = [...fIds.map((id) => fx(id)), ...eN(1, 9), ...['B0', 'B1', 'B2', 'B3'].map((id) => bx(id)), ...['P0', 'P2', 'P4', 'P1', 'P3'].map((id) => bx(id)), ...eN(10, 9)];
+        const ownT = new Set(['B0', 'B1', 'B2', 'B3'].map((id) => 'lib:' + id));
+        const cutT = BW2.bw2FatwaCut(rowsT, fPool(), { question: 'q', phrasePools: [phrasePool], ownLibraryIds: ownT });
+        const expectT = [...fIds.slice(0, 9).map((id) => 'f' + id), ...eN(1, 9).map((r) => r.title), 'bB0', 'bB1', 'bB2', 'bB3', 'bP0', 'bP2', 'bP4', 'bP1', ...eN(10, 9).map((r) => r.title)];
+        // (with no places given the phrases' passages are five more of the turn's other rows, as part P built them: 27 other rows, the fatwas fill the 8 left)
+        const cutN = BW2.bw2FatwaCut(rowsT, fPool(), { question: 'q' });
+        // (a passage of the takhrij lookup with a phrase's record: the turn's row, one more of the other rows -- one phrase passage fewer fits)
+        const takhrijP = { ...bx('P0'), takhrijBeforeWriting: true };
+        const cutTk = BW2.bw2FatwaCut([...rowsT, takhrijP], fPool(), { question: 'q', phrasePools: [phrasePool], ownLibraryIds: ownT });
+        // (a passage the turn's own search brought today's way, which a phrase also put first: a row of today -- one phrase passage, P1, is ranked)
+        const cutOwn = BW2.bw2FatwaCut(rowsT, fPool(), { question: 'q', phrasePools: [poolL('lib:', [['B2', 'P1']])], ownLibraryIds: ownT });
+        ok('CC30-L2a THE PHRASES\' LIBRARY PASSAGES AND THE FATWAS TAKE THE JUDGE\'S MEASURE BY TURNS: after the fatwas\' floor of six, a passage a phrase brought (ranked once by the phrases\' own lists: one two phrases brought before one a single phrase put first), then a fatwa, each while the request holds it -- 35 rows: nine fatwas and four of the five passages, each passage in its place (where three fit, the one two phrases brought is among them and the first of the third phrase is not); with no places given, the cut of before (the passages among the turn\'s other rows); a passage of the takhrij lookup and a passage the turn\'s own search keeps today are the turn\'s rows whoever else brought them',
+          JSON.stringify(titles(cutT)) === JSON.stringify(expectT) && cutT.pooled === 20 && cutT.cut === 11 && cutT.phrasePooled === 5 && cutT.phraseCut === 1 && cutT.rows.length === BW2.BW2_F3_JUDGE_ROWS
+          && JSON.stringify(titles(cutN)) === JSON.stringify([...fIds.slice(0, 8).map((id) => 'f' + id), ...rowsT.slice(20).map((r) => r.title)]) && cutN.phrasePooled === 0 && cutN.phraseCut === 0
+          && cutTk.rows.includes(takhrijP) && cutTk.phrasePooled === 5 && cutTk.phraseCut === 2 && cutTk.rows.length === BW2.BW2_F3_JUDGE_ROWS && titles(cutTk).includes('bP1') && !titles(cutTk).includes('bP4')
+          && cutOwn.phrasePooled === 1 && cutOwn.phraseCut === 0 && titles(cutOwn).includes('bB2') && titles(cutOwn).filter((t) => /^f/u.test(t)).length === 8,
+          ascii(JSON.stringify({ t: titles(cutT).filter((t) => /^b/u.test(t)), f: titles(cutT).filter((t) => /^f/u.test(t)).length, counts: [cutT.cut, cutT.phrasePooled, cutT.phraseCut], n: titles(cutN).filter((t) => /^f/u.test(t)).length, tk: [cutTk.phrasePooled, cutTk.phraseCut], own: [cutOwn.phrasePooled, cutOwn.phraseCut] })));
+        // the pool on: the turn's own search weighed B0..B5 and keeps four today (B4, B5 further passages); the phrases' own gather weighed P0 P1 P9 /
+        // P2 P3 / B2 P1 and keeps two a phrase (P9 a further passage); B2 is a row of today that a phrase also put first
+        const ownPool = poolL('lib:', [['B0', 'B1', 'B2', 'B3', 'B4', 'B5']], [4]);
+        const phraseOwnPool = poolL('lib:', [['P0', 'P1', 'P9'], ['P2', 'P3'], ['B2', 'P1']], [2, 2, 2]);
+        const phrasePoolM = poolL('lib:', [['P0', 'P1'], ['P2', 'P3'], ['B2', 'P1']]);
+        const rowsM = [...fIds.map((id) => fx(id)), ...eN(1, 10), ...['B0', 'B1', 'B2', 'B3', 'B4', 'B5'].map((id) => bx(id)), ...['P0', 'P2', 'P1', 'P3', 'P9'].map((id) => bx(id)), ...eN(11, 10)];
+        const ownM = new Set(['B0', 'B1', 'B2', 'B3', 'B4', 'B5'].map((id) => 'lib:' + id));
+        const cutM = BW2.bw2FatwaCut(rowsM, fPool(), { question: 'q', libraryPools: [ownPool, phraseOwnPool], phrasePools: [phrasePoolM], phraseLibraryPools: [phraseOwnPool], ownLibraryIds: ownM });
+        const expectM = [...fIds.slice(0, 8).map((id) => 'f' + id), ...eN(1, 10).map((r) => r.title), 'bB0', 'bB1', 'bB2', 'bB3', 'bP0', 'bP2', 'bP1', ...eN(11, 10).map((r) => r.title)];
+        // (B4 is a further passage of the turn's own search; a phrase put it first: it is the phrase's passage, by turns, not one of what is left)
+        const cutM2 = BW2.bw2FatwaCut(rowsM, fPool(), { question: 'q', libraryPools: [ownPool, phraseOwnPool], phrasePools: [poolL('lib:', [['B4', 'P0']])], phraseLibraryPools: [phraseOwnPool], ownLibraryIds: ownM });
+        ok('CC30-L2b WITH THE LIBRARY\'S POOL ON THE SAME RULE HOLDS: the rows of today are those the turn\'s OWN searches keep (the caps of the phrases\' own gather make no passage a row of today); a row of today a phrase also put first stays a row of today; the phrases\' two passages each take the measure by turns with the fatwas; and the further passages -- the own search\'s and the phrases\' third -- take only what is left after both (here nothing); a passage the turn\'s own search weighed below its cap, which a phrase put first, is the phrase\'s passage -- it takes its turn, and when the phrases have no more the fatwas go on',
+          JSON.stringify(titles(cutM)) === JSON.stringify(expectM) && cutM.cut === 12 && cutM.phrasePooled === 4 && cutM.phraseCut === 1 && cutM.libPooled === 3 && cutM.libCut === 3
+          && cutM2.phrasePooled === 2 && cutM2.phraseCut === 0 && cutM2.libPooled === 5 && cutM2.cut === 11 && titles(cutM2).includes('bB4') && titles(cutM2).includes('bP0') && cutM2.rows.length === BW2.BW2_F3_JUDGE_ROWS,
+          ascii(JSON.stringify({ b: titles(cutM).filter((t) => /^b/u.test(t)), f: titles(cutM).filter((t) => /^f/u.test(t)).length, counts: [cutM.cut, cutM.phrasePooled, cutM.phraseCut, cutM.libPooled, cutM.libCut] })));
+        // the request full by its characters: 19 wide rows of the encyclopedia (a window of 900 each), the six fatwas of the floor, the library's row
+        // of today -- over 17,100 characters; a phrase's wide passage does not fit, the own search's further passage (one character) does
+        const wideText = 'w '.repeat(700);
+        const wideEnc = Array.from({ length: 19 }, (_, k) => ({ ...enc(100 + k), text: wideText, passage: wideText }));
+        const rowsW = [...fIds.slice(0, 6).map((id) => fx(id)), ...wideEnc, bx('B0'), bx('B5'), bx('PW', wideText)];
+        const cutW = BW2.bw2FatwaCut(rowsW, [poolL('fatwa:t:', [fIds.slice(0, 6)])], { question: 'q', libraryPools: [poolL('lib:', [['B0', 'B5']], [1])], phrasePools: [poolL('lib:', [['PW']])], ownLibraryIds: new Set(['lib:B0', 'lib:B5']) });
+        ok('CC30-L2e A PHRASE\'S PASSAGE THE REQUEST DOES NOT HOLD IS LEFT OUT AND TAKES NO PLACE: where the request is full by its characters, the phrase\'s wide passage is left out and counted, and the library\'s further passage that still fits stands right after the turn\'s last library row of today -- the passage left out, though it stood last, is not that row',
+          JSON.stringify(titles(cutW).slice(-2)) === JSON.stringify(['bB0', 'bB5']) && !titles(cutW).includes('bPW') && cutW.phrasePooled === 1 && cutW.phraseCut === 1 && cutW.libPooled === 1 && cutW.libCut === 0 && cutW.cut === 0 && cutW.chars <= BW2.BW2_F3_JUDGE_CHARS && cutW.chars + BW2.BW2_WINDOW_CHARS > BW2.BW2_F3_JUDGE_CHARS,
+          ascii(JSON.stringify({ last: titles(cutW).slice(-3), counts: [cutW.phrasePooled, cutW.phraseCut, cutW.libPooled, cutW.libCut, cutW.cut], chars: cutW.chars })));
+        // the gather says where each phrase's passages stood, with the pool or without it; a gather whose phrases do not ask the library says nothing
+        const placesSaid = (g) => (g && g.phraseLibPool ? JSON.stringify([g.phraseLibPool.lists, [...g.phraseLibPool.seen.entries()]]) : 'null');
+        const wantPlaces = JSON.stringify([2, [['lib:' + twelve[0].atom_id, [[1, 1], [2, 1]]], ['lib:' + twelve[1].atom_id, [[1, 2], [2, 2]]]]]);
+        ok('CC30-L2c THE GATHER SAYS WHERE EACH PHRASE\'S LIBRARY PASSAGES STOOD: a list a phrase, the two rows a phrase keeps, each passage by its list and its place -- the same with the library\'s pool on (the pool\'s further passages are not among them) and off; a gather whose phrases do not ask the library says none',
+          placesSaid(phOn) === wantPlaces && placesSaid(phOff) === wantPlaces && gOn.phraseLibPool === null,
+          ascii(JSON.stringify([placesSaid(phOn).length, placesSaid(phOff).length, wantPlaces.length, gOn.phraseLibPool === null])));
+      }
     }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
