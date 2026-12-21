@@ -73,6 +73,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCod
   const rec = storeRecord('binbaz.org.sa', 5348);
   ok('the stored record of the W3 b fixture is there', !!rec && !!rec.content && !!rec.content.question && !!rec.content.answer);
   if (rec) {
+    const keepF3 = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off'; // (CC30 F3: the stand-in judge marks every fatwa of the fixture's title; the one ranking of F3 puts another record of that title first -- guards/speed-pipes-guard.cjs CC30-F3d holds the block under it)
     const copied = 'وقد سئل الشيخ عن ذلك.\n\nالسؤال: ' + rec.content.question + '\n\nالجواب: ' + rec.content.answer + ' [[1]]';
     console.log('-- 1. the writer copies the fatwa shown above it');
     const r = await turn(Q, TITLE, copied);
@@ -98,6 +99,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCod
     ok('CC24-C5c [driven] a writer that finds nothing to add writes nothing, and the turn ends answered by the block: the block once, its page card, and no not-found line',
       silent.out.telemetry.directFatwa === true && silent.text.startsWith('## ') && silent.text.includes('https://binbaz.org.sa/fatwas/5348') && !silent.text.includes(BW2.BW2_NOT_COVERED.trim())
       && silent.text.split('## ').length === 2, ascii(silent.text.slice(0, 120)));
+    if (keepF3 === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3; // (CC30 F3)
   }
   console.log('-- 3. two records, one text (case b) / two fatwas');
   const HD = await esm('lib/hybrid-deen.js');

@@ -320,6 +320,9 @@ function libraryPlain(markup) {
       return { out, text: textOf(t), listing };
     };
     const letters = (s) => String(s || '').replace(/\s+/gu, '');
+    // (CC30 F3: a row of the request of before -- today's cut, each search's four and the turn's six -- the switch of F3 off for it)
+    const f3Off = async (fn) => { const keep = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off';
+      try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keep; } };
     // POSTSHIP ITEM 9 -- 2026-10-24: in the brief answer (this harness asks no depth) a long block is an excerpt and its whole text
     // rides beside it for the «النص الكامل» button; letter for letter is now read over the excerpt and that carried text together.
     const fullOf = (text) => { const m = /<fatwafull matn="([^"]+)">/u.exec(text); return m ? Buffer.from(m[1], 'base64').toString('utf8') : ''; };
@@ -330,7 +333,7 @@ function libraryPlain(markup) {
       ['ghanam', 'هل تجزئ زكاة الغنم نقدا؟', 'حكم إخراج القيمة في زكاة الغنم', 'binbaz.org.sa', 14611],
     ];
     for (const [name, q, title, host, id] of cases) {
-      const r = await turn(q, title);
+      const r = await f3Off(() => turn(q, title)); // (CC30 F3: today's cut; under F3 the opening is row CC30-F3d)
       const rec = storeRecord(host, id);
       const card = r.text.indexOf('https://' + host + '/fatwas/' + id);
       ok('W3b ' + name + ': the answer opens with the stored fatwa ' + host + ' ' + id + ' letter for letter (its question and answer), named to its mufti, its page card, then the writer\'s explanation',
@@ -430,6 +433,8 @@ function libraryPlain(markup) {
       const FSV2 = await esm('lib/fatwa-service.js');
       const FC2 = await esm('lib/fatwa-contract.js');
       const [, q2, title2, host2, id2] = cases[0];
+      // (CC30 F3: these rows are F2's, with today's cut -- each search's four, the turn's six, a part's two; F3's own rows follow this block)
+      const keepF3of2 = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off';
       const RANK2 = new URL(FSV2.FATWA_RANK_BASE).host;
       const pool2 = new Map();
       for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool2.set(String(r.uid), r); }
@@ -557,8 +562,126 @@ function libraryPlain(markup) {
         && searchesOf(logG).length >= 1 && gG.fatwaRank.fellBack >= 1,
         ascii(JSON.stringify({ err: !!errC && (errC.fatwaRank || null), tool: outC.rank || null, counts: countsC, gather: [searchesOf(logG).length, gG.fatwaRank] })));
       open2();
+      if (keepF3of2 === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3of2;
     }
 
+    // ---------------------------------------------------------------- CC30 F3 (2026-12-21): CUT AFTER RANKING
+    // MEASURED (CC29 C; CC30 F2 on Q): each search of the store was cut before anything was weighed against the turn -- 4 kept a search, 6 in all,
+    // two a part and two a phrase, a record refused unless 2 of the first 5 topic terms stood in its title or question -- and the very-case
+    // fatwa came back and was cut for 6 questions of 32. Every fatwa the turn's searches bring is now kept, ranked once (reciprocal rank over the
+    // lists that brought it), and cut to what the judge's request can hold (lib/before-writing-v2.js BW2_F3_*: 18,000 characters of windows and
+    // 35 rows, measured on the judge's live calls; never fewer than 6 fatwas). The switch: lib/cures.js CC30_F3_RANK_THEN_CUT (unset: on).
+    {
+      const FSV3 = await esm('lib/fatwa-service.js');
+      const FC3 = await esm('lib/fatwa-contract.js');
+      const [, q3, title3, host3, id3] = cases[0];
+      const RANK3 = new URL(FSV3.FATWA_RANK_BASE).host;
+      const pool3 = new Map();
+      for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool3.set(String(r.uid), r); }
+      const json3 = (u, status, body) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, text: async () => body, json: async () => JSON.parse(body) });
+      const rankStore3 = (order, log = []) => async (u) => {
+        const url = new URL(String(u));
+        if (url.host === RANK3) { log.push('rank'); return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: FC3.FATWA_EXPECTED_TOTAL, indexSha256: 'x' }, query: {}, results: order.map((uid, k) => ({ uid, score: 99 - k })) })); }
+        if (url.pathname === '/api/v1/fatwas/browse' && url.searchParams.get('uids')) { log.push('records'); return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: FC3.FATWA_SCHEMA, results: url.searchParams.get('uids').split(',').map((uid) => pool3.get(uid)) })); }
+        if (url.pathname === '/api/v1/fatwas/search') log.push('search');
+        return replay(u);
+      };
+      const withF3 = async (word, fn) => { const keep = process.env.CC30_F3_RANK_THEN_CUT; if (word === null) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = word;
+        try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keep; } };
+      // one ranking: a record two lists both put high stands above one that one list put first; a record no list holds stands after them; the other
+      // rows keep their places after the fatwas
+      const fr = (id, text = 'x') => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 't' + id, text, passage: text, url: 'https://binbaz.org.sa/fatwas/' + id });
+      const lib = (id) => ({ kind: 'lib_book', title: 'b' + id, bookTitle: 'b' + id, text: 'y', passage: 'y', url: 'https://lib.example/' + id });
+      const poolOf = (lists) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = 'fatwa:t:' + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); })); return { lists: lists.length, seen }; };
+      const unit = BW2.bw2FatwaCut([fr('A'), lib(1), fr('B'), fr('C'), lib(2), fr('D'), fr('E')], [poolOf([['A', 'B', 'C'], ['B', 'D']])], { question: q3 });
+      // (two records each first in a list of its own score alike: the one that stood first among the turn's rows stays first)
+      const tie = BW2.bw2FatwaCut([fr('P'), fr('Q'), fr('R')], [poolOf([['Q', 'R'], ['P']])], { question: q3 });
+      ok('CC30-F3a THE TURN\'S FATWAS ARE RANKED ONCE: each record by the places it holds in every list that brought it (a record two searches both put high stands above the one a single search put first, then by its place), two that score alike in the order they stood, and after the ranked fatwas every other row in its place -- a fatwa no list holds among them, kept as today and not ranked',
+        JSON.stringify(unit.rows.map((r) => r.title)) === JSON.stringify(['tB', 'tA', 'tD', 'tC', 'b1', 'b2', 'tE']) && unit.ranked === true && unit.pooled === 4 && unit.cut === 0
+        && JSON.stringify(tie.rows.map((r) => r.title)) === JSON.stringify(['tP', 'tQ', 'tR']),
+        JSON.stringify(unit.rows.map((r) => r.title)));
+      // the cut: what the other rows leave of 18,000 characters of windows and 35 rows, best first, never fewer than 6
+      const long = (n) => Array.from({ length: n }, () => q3).join(' ');
+      const many = Array.from({ length: 30 }, (_, k) => fr('F' + k, long(12)));
+      const manyPool = [poolOf([many.map((_, k) => 'F' + k)])];
+      const someOthers = Array.from({ length: 9 }, (_, k) => ({ ...lib(k), text: long(12), passage: long(12) }));
+      const UN3 = await esm('lib/bw2-units.js');
+      const wOf = (r) => BW2.issueWindow(UN3.pinnedTextOf(r), BW2.issueTerms(q3)).length;
+      const cutA = BW2.bw2FatwaCut([...many, ...someOthers], manyPool, { question: q3 });
+      const keptA = cutA.rows.filter((r) => r.kind === 'fatwa');
+      const nextA = many[keptA.length];
+      const crowd = Array.from({ length: 40 }, (_, k) => ({ ...lib('c' + k), text: long(12), passage: long(12) }));
+      const cutB = BW2.bw2FatwaCut([...many, ...crowd], manyPool, { question: q3 });
+      // (short rows: the count of rows binds before the characters -- the fatwas fill what twenty other rows leave of the rows' measure)
+      const shortF = Array.from({ length: 30 }, (_, k) => fr('S' + k, 'x'));
+      const shortO = Array.from({ length: 20 }, (_, k) => ({ ...lib('s' + k), text: 'y', passage: 'y' }));
+      const cutR = BW2.bw2FatwaCut([...shortF, ...shortO], [poolOf([shortF.map((_, k) => 'S' + k)])], { question: q3 });
+      ok('CC30-F3b THE CUT IS WHAT THE JUDGE\'S REQUEST CAN HOLD: the fatwas, best first, fill what the turn\'s other rows leave of ' + BW2.BW2_F3_JUDGE_CHARS + ' characters of windows and ' + BW2.BW2_F3_JUDGE_ROWS + ' rows (the next one would not fit), in their ranked order; where the other rows leave nothing, the ' + BW2.BW2_F3_FATWA_FLOOR + ' best stand all the same',
+        keptA.length > BW2.BW2_F3_FATWA_FLOOR && keptA.length < many.length && JSON.stringify(keptA.map((r) => r.title)) === JSON.stringify(many.slice(0, keptA.length).map((r) => r.title))
+        && cutA.chars <= BW2.BW2_F3_JUDGE_CHARS && keptA.length + someOthers.length <= BW2.BW2_F3_JUDGE_ROWS && !!nextA && cutA.cut === many.length - keptA.length
+        && (cutA.chars + wOf(nextA) > BW2.BW2_F3_JUDGE_CHARS || keptA.length + someOthers.length + 1 > BW2.BW2_F3_JUDGE_ROWS)
+        && cutA.chars === [...keptA, ...someOthers].reduce((n, r) => n + wOf(r), 0)
+        && cutB.rows.filter((r) => r.kind === 'fatwa').length === BW2.BW2_F3_FATWA_FLOOR && cutB.rows.length === BW2.BW2_F3_FATWA_FLOOR + crowd.length
+        && cutR.rows.filter((r) => r.kind === 'fatwa').length === BW2.BW2_F3_JUDGE_ROWS - shortO.length && cutR.chars < BW2.BW2_F3_JUDGE_CHARS,
+        ascii(JSON.stringify({ keptA: keptA.length, chars: cutA.chars, cutA: cutA.cut, keptB: cutB.rows.filter((r) => r.kind === 'fatwa').length, keptR: cutR.rows.filter((r) => r.kind === 'fatwa').length })));
+      // the gather keeps every fatwa a search brought, and says where each stood; the switch off keeps four a search and six in all, as before
+      // (the rank's order: the record of the case third, and no other record of its title -- the one the judge marks first opens the answer)
+      const rec3 = storeRecord(host3, id3);
+      const uid3 = rec3 ? String(rec3.uid) : '';
+      const sameTitle3 = (uid) => String(pool3.get(uid).title).replace(/\s+/gu, ' ').trim() === String(title3).replace(/\s+/gu, ' ').trim();
+      const others3 = [...pool3.keys()].filter((uid) => uid !== uid3 && !sameTitle3(uid));
+      const order12 = [...others3.slice(0, 2), uid3, ...others3.slice(2, 11)];
+      const gatherF3 = (word) => withF3(word, () => BW2.gatherBw2({ question: q3, budgetMs: 5000, deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: rankStore3(order12) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+        searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      FSV3.__fatwaTest.openRank();
+      const gOn = await gatherF3(null);
+      FSV3.__fatwaTest.openRank();
+      const gOff = await gatherF3('off');
+      const idsG = (g) => g.results.fatwa.map((r) => String(r.recordId || '').replace(/^fatwa:/u, ''));
+      // (a part of a reading: its own sentence ranked, all twelve of its rows kept where the turn cuts after ranking; two, as today, with the switch off)
+      const empty3 = { report: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, []])) };
+      const partF3 = (word) => withF3(word, () => BW2.gatherBw2({ question: q3, budgetMs: 5000, plan: { parts: [{ text: q3, title: '', query: '', fatwaQuery: 'fatwaQuery-of-today' }], chapter: null, single: null }, reuse: empty3,
+        deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: rankStore3(order12) }) : Promise.resolve({ text: '', added: [], calls: 0 })), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } }));
+      FSV3.__fatwaTest.openRank();
+      const pOn = await partF3(null);
+      FSV3.__fatwaTest.openRank();
+      const pOff = await partF3('off');
+      const partIds = (g) => (g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '').replace(/^fatwa:/u, ''));
+      const poolG = gOn.fatwaPools && gOn.fatwaPools[0];
+      ok('CC30-F3c THE GATHER KEEPS EVERY FATWA ITS SEARCHES BRING, AND SAYS WHERE EACH STOOD: the ranked search\'s twelve records all reach the turn in the rank\'s order -- none refused for its words, no keep of four, no cap of six -- each written in the gather\'s pool with its list and its place; a part keeps all its search brought, not two; with the switch off, four a search and two a part, as before',
+        JSON.stringify(idsG(gOn)) === JSON.stringify(order12) && !!poolG && poolG.lists === 1 && order12.every((uid, k) => JSON.stringify(poolG.seen.get('fatwa:' + uid)) === JSON.stringify([[1, k + 1]]))
+        && idsG(gOff).length <= 4 && (gOff.fatwaPools || []).length === 0 && idsG(gOff).every((uid) => order12.includes(uid))
+        && JSON.stringify(partIds(pOn)) === JSON.stringify(order12) && JSON.stringify(partIds(pOff)) === JSON.stringify(order12.slice(0, BW2.BW2_CAPS.part)),
+        ascii(JSON.stringify({ on: idsG(gOn).length, off: idsG(gOff).length, lists: poolG && poolG.lists, partOn: partIds(pOn).length, partOff: partIds(pOff).length })));
+      // (a part's phrases: where the turn cuts after ranking, each keeps all its search brought -- the one ranked search of the part's sentence and its
+      // phrases, or each phrase's own search; two a phrase with the switch off, as before)
+      const phRows = (tag) => [1, 2, 3].map((k) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + tag + k, title: 't' + tag + k, url: 'https://binbaz.org.sa/fatwas/' + (tag === 'phone' ? 70 : 80) + k, text: 'x', passage: 'x' }));
+      const phraseF3 = (word, ranked) => withF3(word, () => BW2.gatherBw2({ question: q3, budgetMs: 5000, rankFatwas: ranked, partForm: 'phrase', reuse: empty3,
+        plan: { parts: [{ text: q3, title: '', query: '', fatwaQuery: '', phrases: ['ph one', 'ph two'] }], chapter: null, single: null },
+        deps: { runTool: (name, input, ctx) => (name !== 'search_fatawa' ? Promise.resolve({ text: '', added: [], calls: 0 })
+          : (ranked ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: rankStore3(order12) }) : Promise.resolve({ text: '', added: phRows(String(input.query).replace(/\s+/gu, '')).map((row) => ctx.table.add(row)), calls: 1 }))),
+        searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } }));
+      const phIds = (g) => [...new Set((g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '')))];
+      const ph = {};
+      for (const [k, word, ranked] of [['rOn', null, true], ['rOff', 'off', true], ['tOn', null, false], ['tOff', 'off', false]]) { FSV3.__fatwaTest.openRank(); ph[k] = phIds(await phraseF3(word, ranked)); }
+      ok('CC30-F3e A PART\'S PHRASES KEEP ALL THEIR SEARCHES BROUGHT: the ranked search of the part\'s sentence and its phrases gives all twelve, each phrase\'s own search all three; with the switch off two a phrase, as before',
+        ph.rOn.length === 12 && JSON.stringify(ph.rOff) === JSON.stringify(order12.slice(0, 4).map((uid) => 'fatwa:' + uid)) && ph.tOn.length === 6 && ph.tOff.length === 4,
+        JSON.stringify({ rOn: ph.rOn.length, rOff: ph.rOff.length, tOn: ph.tOn.length, tOff: ph.tOff.length }));
+      // through the turn: the judge is shown the fatwas ranked and cut, and the [bw2] line counts them; the switch off is the turn of before
+      FSV3.__fatwaTest.openRank();
+      const tOn = await withF3(null, () => turn(q3, title3, null, BW2, rankStore3(order12)));
+      FSV3.__fatwaTest.openRank();
+      const tOff = await withF3('off', () => turn(q3, title3, null, BW2, rankStore3(order12)));
+      const shownT = (t) => [...String(t.listing).matchAll(/^\[\d+\] fatwa: (.*)$/gmu)].map((m) => m[1].trim());
+      const titleOf3 = (uid) => String(pool3.get(uid).title).replace(/\s+/gu, ' ').trim();
+      ok('CC30-F3d THE JUDGE IS SHOWN THE TURN\'S FATWAS RANKED ONCE AND CUT: through the turn, more than the six of before when the request can hold them, in the ranked order, and the [bw2] line counts what was gathered and what the cut left out; with the switch off, the fewer of before; the fatwa the judge marks first still opens the answer, letter for letter, with its own page card',
+        shownT(tOn).length > BW2.BW2_F3_FATWA_FLOOR && JSON.stringify(shownT(tOn)) === JSON.stringify(order12.slice(0, shownT(tOn).length).map(titleOf3))
+        && tOn.out.telemetry.fatwaPooled === 12 && tOn.out.telemetry.fatwaCut === 12 - shownT(tOn).length
+        && shownT(tOff).length < shownT(tOn).length && tOff.out.telemetry.fatwaPooled === 0 && tOff.out.telemetry.fatwaCut === 0
+        && !!rec3 && shows(tOn.text, rec3) && tOn.text.includes('https://' + host3 + '/fatwas/' + id3) && tOn.out.telemetry.directFatwa === true,
+        ascii(JSON.stringify({ on: shownT(tOn).length, off: shownT(tOff).length, pooled: tOn.out.telemetry.fatwaPooled, cut: tOn.out.telemetry.fatwaCut, rec: !!rec3, direct: tOn.out.telemetry.directFatwa, card: tOn.text.includes('https://' + host3 + '/fatwas/' + id3) })));
+      FSV3.__fatwaTest.openRank();
+    }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
     // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message
@@ -2434,6 +2557,7 @@ function libraryPlain(markup) {
     const g = await BW2.gatherBw2({
       question: '\u0645\u0627 \u062d\u0643\u0645 \u0635\u064a\u0627\u0645 \u064a\u0648\u0645 \u0627\u0644\u062c\u0645\u0639\u0629 \u0648\u062d\u062f\u0647\u061f', budgetMs: 800,
       deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true },
+      poolFatwas: false, // (CC30 F3: the fill of today and its cap of six; under F3 the turn ranks and cuts: rows CC30-F3a..d)
     });
     const order = g.results.fatwa.map((r) => r.url.slice(-2)).join(',');
     ok('P2d two answering queries take turns in the six places (question 10 kept its three carrying rows)',

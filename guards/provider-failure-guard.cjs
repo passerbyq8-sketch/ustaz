@@ -364,7 +364,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs', 'fatwaPooled', 'fatwaCut']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
@@ -382,6 +382,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       logs: turn.logs.filter((entry) => entry[1] !== '[turn]' && !CC25_LINES.includes(entry[1])).map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
     const added = []; const turnLines = []; const orderFlags = []; const whySaid = []; const endSaid = []; const endSeats = []; const keptSaid = []; const openingSaid = []; const formSaid = [];
     const rankSaid = []; // (CC30 F2)
+    const poolSaid = []; // (CC30 F3)
     FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
     for (const pair of HEALTHY) {
       const name = pair.join('/');
@@ -396,6 +397,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       endSeats.push(...now.logs.filter((entry) => ['[bw2]', '[free-brain/turn]'].includes(entry[1])).map((entry) => (entry[2] && 'endSeat' in entry[2] ? entry[2].endSeat : 'absent')));
       keptSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/turn]').map((entry) => (entry[2] && 'kept' in entry[2] ? entry[2].kept : 'absent')));
       openingSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'heldOpeningRules' in entry[2] ? entry[2].heldOpeningRules : 'absent', entry[2] && 'askedHadith' in entry[2] ? entry[2].askedHadith : 'absent']));
+      poolSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaPooled, entry[2].fatwaCut])); // (CC30 F3)
       rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
       formSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'partsDropped' in entry[2] ? entry[2].partsDropped : 'absent', entry[2] && 'formAsked' in entry[2] ? entry[2].formAsked : 'absent']));
       const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
@@ -407,6 +409,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // is refused, and asks today's request; for five minutes after it every turn asks today's way at once -- and each turn says so on its [bw2]
     // line (every ranked search fell back or was asked today's way at once)
     const firstRank = rankSaid.findIndex((r) => r[1] > 0);
+    // (CC30 F3) every [bw2] line says how many fatwa rows its turn's searches brought (ranked once) and how many the cut left out
+    ok('T-F3 [CC30 F3] every [bw2] line of the handler says the fatwa rows its turn ranked once and those the cut to the judge\'s measure left out: two counts, the second never above the first',
+      poolSaid.length >= 1 && poolSaid.every(([pooled, cut]) => Number.isInteger(pooled) && Number.isInteger(cut) && pooled >= 0 && cut >= 0 && cut <= pooled), JSON.stringify(poolSaid));
     const rankLines = rankSaid.flatMap((r) => r.slice(2));
     ok('T-F2 [CC30 F2] where the rank service has no deployment the turn is the turn of before: it is asked only in the first turn that asks the store, each ranked search of that turn refused once and followed by today\'s request, and no turn asks it again inside five minutes; each [bw2] line counts its ranked searches as fallen back or asked today\'s way at once, and nothing else of the turn moves (rows T above)',
       firstRank >= 0 && rankSaid.every((r, i) => i === firstRank || r[1] === 0) && rankSaid[firstRank].length === 3 && rankSaid[firstRank][2][1] === rankSaid[firstRank][1]

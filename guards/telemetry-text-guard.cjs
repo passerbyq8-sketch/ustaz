@@ -434,6 +434,10 @@ const KEEP_FIELDS = [
   'fatwaRankFellBack',
   'fatwaRankClosed',
   'fatwaRankMs',
+  // CC30 F3, [bw2] -- two integers: the fatwa rows the turn's searches brought, ranked once, and those the cut to the judge's measure left out
+  // (lib/before-writing-v2.js bw2FatwaCut; 0 and 0 where the switch is off). Counts; never a word.
+  'fatwaPooled',
+  'fatwaCut',
   // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
   // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
   'blockWhy',
