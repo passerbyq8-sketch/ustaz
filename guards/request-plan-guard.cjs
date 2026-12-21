@@ -1676,7 +1676,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           asked.push(onTurn.counts.reading === 1 && offTurn.counts.reading === 0 && onTurn.counts.sorter - (onTurn.counts.witness || 0) === offTurn.counts.sorter && (onTurn.counts.witness || 0) <= 1 && onTurn.counts.writer === offTurn.counts.writer);
           if (onTurn.crashed || offTurn.crashed || (onTurn.counts.witness ? once21(sent13(onTurn)) !== once21(sent13(offTurn)) : sent13(onTurn) !== sent13(offTurn)) || models13(onTurn) !== models13(offTurn)) differs.push(x.id);
           beside.push({ id: x.id, ...beside13(onTurn, offTurn) });
-          judged13.push({ id: x.id, asked: RP.partsAskedOf ? RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(x.raw)), { question: x.q, previous: x.prev }).plan, 'written_parts', x.q) : null, seen: understood13(onTurn), off: understood13(offTurn), bw2: (onTurn.logOf('[bw2]') || {}).understoodParts });
+          judged13.push({ id: x.id, asked: RP.partsAskedOf ? RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(x.raw)), { question: x.q, previous: x.prev }).plan, 'written_parts', x.q) : null, seen: understood13(onTurn), off: understood13(offTurn), bw2: (onTurn.logOf('[bw2]') || {}).understoodParts, by: (onTurn.logOf('[bw2]') || {}).shelvesBy, byOff: (offTurn.logOf('[bw2]') || {}).shelvesBy });
           // (after the round's helper, finding 2) the sorter's word WORLDLY -- it is asked only where the patterns do not decide. What the
           // reader is sent, the route and every MODEL call are compared whole; the source calls apart.
           const offW = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
@@ -1697,6 +1697,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         ok('CC24-C13a [the lead\'s decision, part C13] on each of them the completed question of every part the writer answers is asked of the sources wherever the turn takes the gather-then-write path (12 of the ' + shaped.length + ': calls beside the switch-off turn\'s; the card beside two rulings takes the tool loop, which searches for itself, and asks nothing more), the judge is shown them under their own heading wherever it is asked, the [bw2] line carries their count and nothing of them, and the switch-off turn shows the judge none',
           judged13.every((j, i) => Array.isArray(j.asked) && j.asked.length >= 2 && (j.bw2 == null ? beside[i].extra === 0 && j.seen.length === 0 : beside[i].extra > 0 && j.bw2 === j.asked.length) && j.seen.every((list) => same(list, j.asked)) && j.off.every((list) => list.length === 0))
           && judged13.filter((j) => j.bw2 != null).length === 12 && judged13.some((j) => j.seen.length > 0), [beside.filter((b) => !b.extra).map((b) => b.id), judged13.filter((j) => !(Array.isArray(j.asked) && j.bw2 === j.asked.length)).map((j) => [j.id, j.bw2, j.asked && j.asked.length])]);
+        ok('CC30-L3h THE HANDLER HANDS THE TURN THE KINDS OF A PLAN IT DID NOT APPLY: on each of those adult turns that reach the gather-then-write path the [bw2] line says the shelves were decided by the reading; on the same turn with no reading, by the classifier',
+          judged13.filter((j) => j.bw2 != null).length === 12 && judged13.filter((j) => j.bw2 != null).every((j) => j.by === 'reading') && judged13.filter((j) => j.byOff != null).length > 0 && judged13.filter((j) => j.byOff != null).every((j) => j.byOff === 'classifier'),
+          judged13.map((j) => [j.id, j.by, j.byOff]));
         // CC24 C13, from the measure's deliberate faults: the row above is an adult's turn. THE SAME PLANS UNDER THE BAND OF A TEEN AND OF A YOUNG READER.
         const minors13 = [];
         for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
@@ -1761,6 +1764,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && BW.questionParts(exMsg).length === 2 && BW.bw2CutKept(BW.questionParts(exMsg), oAdult.partsAsked).dropped === 1 && BW.bw2CutKept(BW.questionParts(exMsg), oAdult.partsAsked).parts.length === 0
             && !/جدول|الضحى|التشهد|صلاة/u.test(exMsg) && RP.PLAN_FORMS.every((w) => RP.REQUEST_PLAN_FORM_NOTES.includes(w + ' (')),
             [noteF.length, exParsed && exParsed.parts.length, oAdult.state, oAdult.reason, oAdult.formAsked, Object.keys(oYoung).includes('formAsked'), oTwo.formAsked]);
+          ok('CC30-L3g THE OUTCOME OF A PLAN THE SERVER DOES NOT APPLY CARRIES ITS PARTS\' KINDS BESIDE THEIR QUESTIONS: for the note\'s own example of two questions, as many kinds as questions and in their order, each the kind, the needs and the sources the reading wrote and nothing else',
+            Array.isArray(oAdult.partKinds) && Array.isArray(oAdult.partsAsked) && oAdult.partKinds.length === oAdult.partsAsked.length
+            && same(oAdult.partKinds.map((k) => k.kind), RP.validatePlan(exParsed, { question: exMsg, previous: [] }).plan.parts.map((p) => p.kind))
+            && oAdult.partKinds.every((k) => Object.keys(k).join() === 'kind,needs,source' && RP.PLAN_KINDS.includes(k.kind) && Array.isArray(k.needs) && Array.isArray(k.source)),
+            [oAdult.partKinds]);
           // (CC27 measure: the deliberate fault that took `checked.ok` out of the line that reads the form left every row green.) A FORM IS TAKEN ONLY
           // FROM A PLAN THAT PASSED ITS CHECK: the same reply with its two questions put on another subject (a message of the worked examples, which
           // shares no word with this one) is read, names the form, fails the check of the reader's own words (ungrounded) -- and gives no form.

@@ -877,6 +877,151 @@ function libraryPlain(markup) {
           placesSaid(phOn) === wantPlaces && placesSaid(phOff) === wantPlaces && gOn.phraseLibPool === null,
           ascii(JSON.stringify([placesSaid(phOn).length, placesSaid(phOff).length, wantPlaces.length, gOn.phraseLibPool === null])));
       }
+      // ---------------------------------------------------------------- CC30 L3 (2026-12-21): THE SHELVES A QUESTION IS ASKED OF
+      // The tafsir books and the takhrij ladder's books are asked for the question itself: by the kinds the reading wrote of the parts the
+      // writer answers, and where no reading wrote any by the product's own classifiers; the ladder's passages are ranked by the owner's ladder
+      // before their cap (lib/before-writing-v2.js bw2ShelvesOf, bw2LadderRanked, prewriteTakhrij rankRows). Switch CC30_L3_SHELVES.
+      {
+        const RP3 = await esm('lib/request-plan.js'); const SP3 = await esm('lib/source-purpose.js'); const BU3 = await esm('lib/bw2-units.js'); const TL3 = await esm('lib/takhrij-ladder.js');
+        const QT = 'ما تفسير قوله تعالى: ﴿وجعلنا من الماء كل شيء حي﴾؟';      // the meaning of a verse
+        const QH = 'من روى حديث «إنما الأعمال بالنيات»؟';                      // who narrated a hadith it names
+        const QF = 'ما حكم المسح على الجوربين في الوضوء؟';                     // a ruling
+        const MATN3 = BU3.askedHadithOf(QH);
+        // (the fixtures are read by the product's own classifiers as these rows need them: a precondition of every row below)
+        const fxOk = SP3.classifyPurpose(QT) === 'tafsir' && SP3.classifyPurpose(QF) === 'fatwa' && BU3.asksHadithSource(QH) === true && !BU3.asksHadithSource(QF) && !BU3.asksHadithSource(QT) && !!MATN3;
+        const S3 = (o) => { const s = BW2.bw2ShelvesOf(o); return JSON.stringify([s.by, s.tafsir, s.takhrij]); };
+        ok('CC30-L3a THE SHELVES ARE DECIDED IN ONE PLACE: where the reading wrote the kinds of the parts the writer answers, the tafsir books are asked when a part is of kind tafsir and the ladder\'s books when a part of kind hadith needs the narrator, the collector, the grade, its graders or its flaw, or names the takhrij books as its source -- whatever the classifiers say of the words; where no reading wrote any, the product\'s own classifiers decide: the purpose tafsir, and a question that asks the source or the grade of the hadith it names; the needs are words of the reading\'s own closed list',
+          fxOk
+          && S3({ question: QT }) === '["classifier",true,false]' && S3({ question: QH }) === '["classifier",false,true]' && S3({ question: QF }) === '["classifier",false,false]'
+          && S3({ question: QT, parts: [] }) === '["classifier",true,false]' && S3({ question: QT, parts: [null, {}] }) === '["classifier",true,false]'
+          && S3({ question: QT, parts: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }] }) === '["reading",false,false]'
+          && S3({ question: QF, parts: [{ kind: 'ruling', needs: [], source: [] }, { kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }] }) === '["reading",true,false]'
+          && BW2.BW2_TAKHRIJ_NEEDS.length === 5 && BW2.BW2_TAKHRIJ_NEEDS.every((need) => S3({ question: QF, parts: [{ kind: 'hadith', needs: ['text', need], source: [] }] }) === '["reading",false,true]')
+          && S3({ question: QF, parts: [{ kind: 'hadith', needs: ['text'], source: ['takhrij'] }] }) === '["reading",false,true]'
+          && S3({ question: QH, parts: [{ kind: 'hadith', needs: ['text', 'meaning'], source: ['hadith'] }] }) === '["reading",false,false]'
+          && S3({ question: QH, parts: [{ kind: 'ruling', needs: ['narrator'], source: ['takhrij'] }] }) === '["reading",false,false]'
+          && BW2.BW2_TAKHRIJ_NEEDS.every((need) => RP3.PLAN_NEEDS.includes(need)) && RP3.PLAN_KINDS.includes('tafsir') && RP3.PLAN_KINDS.includes('hadith') && RP3.PLAN_SOURCES.includes('takhrij')
+          && JSON.stringify(BW2.BW2_SHELVES_BY) === '["off","reading","classifier"]',
+          ascii(JSON.stringify([fxOk, S3({ question: QT }), S3({ question: QH }), S3({ question: QF })])));
+        // the ladder's passages: the engine's order, and the owner's
+        const idOfN = (n) => TL3.TAKHRIJ_LADDER.find((r) => r.n === n).ids[0];
+        const lad = (n, k) => ({ kind: 'lib_book', recordId: 'lib:' + idOfN(n) + ':000' + k + ':001', subjectId: idOfN(n), title: 'LAD' + n + '.' + k, bookTitle: 'LAD' + n + '.' + k, text: MATN3, fullText: MATN3, passage: MATN3 });
+        const outside = { kind: 'lib_book', recordId: 'lib:FC-999999:0001:001', subjectId: 'FC-999999', title: 'OUT', bookTitle: 'OUT', text: MATN3, fullText: MATN3, passage: MATN3 };
+        const engine = [lad(12, 0), lad(35, 0), lad(3, 0), lad(12, 1), lad(1, 0), lad(3, 1), outside, lad(2, 0)];
+        const names = (rows) => rows.map((r) => r.title).join(' ');
+        const lookups3 = [];
+        const deps3 = {
+          runTool: async () => ({ text: '', added: engine.map((r) => ({ ...r })), calls: 1 }),
+          runnerLookup: (runTool) => async (matns, opts) => { lookups3.push((opts && opts.bookIds ? opts.bookIds.length : TL3.TAKHRIJ_LADDER_IDS.length)); await runTool('search_library', { query: String(matns[0] || '') }, {}); return []; },
+          gradingHeadForQuestion: async () => null,
+        };
+        const pwOn = await BW2.prewriteTakhrij({ question: QH, includeRows: true, gradeHeadWanted: false, budgetMs: 800, env: {}, libFlagValue: 'on', libToken: 't', deps: deps3, rankRows: true });
+        const pwOff = await BW2.prewriteTakhrij({ question: QH, includeRows: true, gradeHeadWanted: false, budgetMs: 800, env: {}, libFlagValue: 'on', libToken: 't', deps: deps3 });
+        ok('CC30-L3b THE LADDER\'S PASSAGES ARE RANKED BEFORE THEIR CAP: one passage a ladder row, the rows in the owner\'s order (the two Shaykhs first, by the ladder\'s own numbers), then the second passage of each -- a book outside the ladder last of its round; the lookup before writing keeps the first three of the ladder\'s passages that carry the asked hadith and counts those it left out; with no ranking asked it keeps every one, in the engine\'s order, as before',
+          fxOk && BW2.BW2_TAKHRIJ_ROWS === BW2.BW2_CAPS.hadith
+          && names(BW2.bw2LadderRanked(engine)) === 'LAD1.0 LAD2.0 LAD3.0 LAD12.0 LAD35.0 OUT LAD3.1 LAD12.1' && BW2.bw2LadderRanked(null).length === 0
+          && names(pwOn.rows) === 'LAD1.0 LAD2.0 LAD3.0' && pwOn.cut === 4 && pwOn.rows.every((r) => r.takhrijBeforeWriting === true)
+          && names(pwOff.rows) === 'LAD12.0 LAD35.0 LAD3.0 LAD12.1 LAD1.0 LAD3.1 LAD2.0' && pwOff.cut === undefined,
+          ascii(JSON.stringify([names(BW2.bw2LadderRanked(engine)), names(pwOn.rows), pwOn.cut, names(pwOff.rows)])));
+        // the gather beside the reading: no reading has spoken -- the classifiers decide whether the ladder is asked, and the lookup is ranked
+        const pre3 = async (question, runtime, env, band = 'adult') => {
+          const pre = BW2.startBw2Pregather({ question, runtime, band, libFlagValue: 'on', libToken: 't', takhrijWired: true, env: { BW2_RETRIEVAL_MS: '600', ...env },
+            deps: { ...deps3, runTool: async (name) => (name === 'search_library' ? deps3.runTool() : { text: '', added: [], calls: 0 }), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true } });
+          const found = pre.preTakhrij ? await pre.preTakhrij : null; await pre.gathered; pre.cancel();
+          return [JSON.parse(pre.takhrijKey)[1], found ? found.rows.length : -1];
+        };
+        const preRows = [await pre3(QH, 'STORED_FIQH', {}), await pre3(QH, 'STORED_FIQH', { CC30_L3_SHELVES: 'off' }), await pre3(QH, 'STORED_FIQH', {}, 'teen'), await pre3(QF, 'STORED_FIQH', {}), await pre3(QH, 'HADITH', {}), await pre3(QH, 'HADITH', { CC30_L3_SHELVES: 'off' })];
+        ok('CC30-L3c THE GATHER BESIDE THE READING ASKS THE LADDER FOR A QUESTION THAT ASKS WHO NARRATED A HADITH, whatever the runtime word: its lookup brings the ladder\'s passages, ranked and cut to three; with the switch off, or for a reader who is not an adult, the lookup brings no passage (the head\'s lookup alone, as before); a ruling question asks nothing; and where the runtime word is HADITH the ladder is asked as before -- three passages with the switch on, every passage with it off',
+          JSON.stringify(preRows) === JSON.stringify([[true, 3], [false, 0], [false, 0], [false, -1], [true, 3], [true, 7]]), JSON.stringify(preRows));
+        // through the turn
+        const turn3 = async ({ question, env = {}, band = 'adult', runtime = 'STORED_FIQH', understood = null, understoodKinds = null, pregather = false, takhrijWired = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const bodies = []; let listing = ''; const lookups = []; let heads = 0;
+          const fetch3 = async (u, init) => { const body = JSON.parse(String(init && init.body || '{}')); bodies.push(body); return libReply(u, 200, twelve.slice(0, Math.min(12, Number(body.limit) || 10))); };
+          const deps = {
+            runTool: (name, input, ctx) => (name !== 'search_library' ? Promise.resolve({ text: '', added: [], calls: 0 })
+              : (input && input.query === '#ladder' ? Promise.resolve({ text: '', added: engine.map((r) => ({ ...r })), calls: 1 }) : TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetch3 }))),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+            ask: async ({ user }) => { listing = user; const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+            runnerLookup: (runTool) => async () => { lookups.push(1); await runTool('search_library', { query: '#ladder' }, {}); return []; },
+            gradingHeadForQuestion: async () => { heads += 1; return null; }, applyTakhrij: async (text) => ({ text, entries: [] }),
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '800', ...env };
+          const out = await BW2.runBw2Turn({
+            question, messages: [{ role: 'user', content: question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: 'on', libToken: 't', runtime, takhrijWired,
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, understood, understoodKinds,
+            ...(pregather ? { pregather: BW2.startBw2Pregather({ question, runtime, band, libFlagValue: 'on', libToken: 't', takhrijWired, env: turnEnv, deps }) } : {}),
+            deps,
+          });
+          const tafsirBodies = bodies.filter((b) => b.filters && JSON.stringify(b.filters.book_ids) === JSON.stringify(BW2.TAFSIR_BOOK_IDS)).length;
+          const ladShown = [...String(listing).matchAll(/LAD(\d+)\.(\d)/gu)].map((m) => m[0]);
+          return { tel: [out.telemetry.tafsirAsked, out.telemetry.takhrijAsked, out.telemetry.takhrijCut, out.telemetry.shelvesBy], tafsirBodies, lookups: lookups.length, ladShown: [...new Set(ladShown)].join(' '), pregather: out.telemetry.pregather, heads };
+        };
+        const keepL1of3 = process.env.CC30_L1_LIBRARY_POOL; process.env.CC30_L1_LIBRARY_POOL = 'off'; // (the gather's own reading of L1: these rows count today's library requests)
+        let tT; let tTOff; let tTTeen; let tF; let tTPre; let tTKinds; let tFKinds; let tTPreOff;
+        try {
+          tT = await turn3({ question: QT });
+          tTOff = await turn3({ question: QT, env: { CC30_L3_SHELVES: 'off' } });
+          tTTeen = await turn3({ question: QT, band: 'teen' });
+          tF = await turn3({ question: QF });
+          tTPre = await turn3({ question: QT, pregather: true });
+          tTPreOff = await turn3({ question: QT, pregather: true, env: { CC30_L3_SHELVES: 'off' } });
+          // (a plan the server did not apply hands its parts' kinds beside their completed questions: they decide, not the words)
+          tTKinds = await turn3({ question: QT, understood: [QT, QF], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }] });
+          tFKinds = await turn3({ question: QF, understood: [QF, QT], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }] });
+        } finally { if (keepL1of3 === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keepL1of3; }
+        ok('CC30-L3d THE TAFSIR BOOKS ARE ASKED WHEN THE QUESTION IS THE MEANING OF A VERSE, WITH NO READING: the turn asks the four approved tafsir books once, beside its other library requests, and says who decided (classifier); where the gather beside the reading is reused they are asked then, alone, once; with the switch off, for a reader who is not an adult, or for a ruling question, they are not asked; and the kinds of a plan that was not applied decide over the words -- a verse question whose parts the reading called rulings asks none, a ruling question with a part the reading called tafsir asks them',
+          fxOk
+          && tT.tafsirBodies === 1 && JSON.stringify(tT.tel) === '[true,false,0,"classifier"]'
+          && tTOff.tafsirBodies === 0 && JSON.stringify(tTOff.tel) === '[false,false,0,"off"]'
+          && tTTeen.tafsirBodies === 0 && JSON.stringify(tTTeen.tel) === '[false,false,0,"off"]'
+          && tF.tafsirBodies === 0 && JSON.stringify(tF.tel) === '[false,false,0,"classifier"]'
+          && tTPre.tafsirBodies === 1 && tTPre.tel[0] === true && tTPre.pregather === BW2.BW2_PREGATHER.reused
+          && tTPreOff.tafsirBodies === 0 && tTPreOff.pregather === BW2.BW2_PREGATHER.reused
+          && tTKinds.tafsirBodies === 0 && JSON.stringify(tTKinds.tel) === '[false,false,0,"reading"]'
+          && tFKinds.tafsirBodies === 1 && JSON.stringify(tFKinds.tel) === '[true,false,0,"reading"]',
+          ascii(JSON.stringify([tT, tTOff, tTTeen, tF, tTPre, tTPreOff, tTKinds, tFKinds])));
+        const hOn = await turn3({ question: QH, takhrijWired: true });
+        const hOff = await turn3({ question: QH, takhrijWired: true, env: { CC30_L3_SHELVES: 'off' } });
+        const hTeen = await turn3({ question: QH, takhrijWired: true, band: 'teen' });
+        const hUnwired = await turn3({ question: QH, takhrijWired: false });
+        const hHadithOn = await turn3({ question: QH, takhrijWired: true, runtime: 'HADITH' });
+        const hHadithOff = await turn3({ question: QH, takhrijWired: true, runtime: 'HADITH', env: { CC30_L3_SHELVES: 'off' } });
+        const hKinds = await turn3({ question: QF, takhrijWired: true, understood: [QF, QH], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'hadith', needs: ['narrator'], source: ['takhrij'] }] });
+        // (the gather beside the reading asked the ladder by the classifiers' word; the reading then called both parts rulings)
+        const hPreKinds = await turn3({ question: QH, takhrijWired: true, pregather: true, understood: [QH, QF], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }] });
+        const hPre = await turn3({ question: QH, takhrijWired: true, pregather: true });
+        ok('CC30-L3e THE LADDER\'S BOOKS ARE ASKED FOR THE QUESTION ITSELF WHEN IT ASKS WHO NARRATED A HADITH: on a turn the word test calls fiqh the lookup before writing runs once and the judge is shown the first three of the ladder\'s passages in the owner\'s order, the rest counted as left out; with the switch off, for a reader who is not an adult, or where the takhrij is not wired, no passage of the ladder is shown and none is counted; where the runtime word is HADITH the ladder is asked as before -- three passages with the switch on, all seven with it off; and a part the reading called a hadith that needs its narrator asks the ladder on a ruling question; THE LOOKUP BESIDE THE READING IS THE TURN\'S: asked once where the turn agrees, and where the reading then says the question is not of that kind it is still not asked again -- its passages are left unread',
+          fxOk
+          && hOn.lookups === 1 && hOn.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && JSON.stringify(hOn.tel) === '[false,true,4,"classifier"]'
+          && hOff.ladShown === '' && JSON.stringify(hOff.tel) === '[false,false,0,"off"]'
+          && hTeen.ladShown === '' && JSON.stringify(hTeen.tel) === '[false,false,0,"off"]'
+          && hUnwired.lookups === 0 && hUnwired.ladShown === '' && hUnwired.tel[1] === false
+          && hHadithOn.lookups === 1 && hHadithOn.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && hHadithOn.tel[1] === true && hHadithOn.tel[2] === 4
+          && hHadithOff.lookups === 1 && hHadithOff.ladShown.split(' ').length === 7 && hHadithOff.tel[1] === true && hHadithOff.tel[2] === 0 && hHadithOff.tel[3] === 'off'
+          && hKinds.lookups === 1 && hKinds.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && JSON.stringify(hKinds.tel) === '[false,true,4,"reading"]'
+          && hPre.lookups === 1 && hPre.heads === 1 && hPre.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && JSON.stringify(hPre.tel) === '[false,true,4,"classifier"]'
+          && hPreKinds.lookups === 1 && hPreKinds.heads === 1 && hPreKinds.ladShown === '' && JSON.stringify(hPreKinds.tel) === '[false,false,0,"reading"]',
+          ascii(JSON.stringify([hOn, hOff, hTeen, hUnwired, hHadithOn, hHadithOff, hKinds, hPre, hPreKinds])));
+        // the reading's own words of each part of a plan the server does not apply, beside its completed questions
+        const plan3 = { followup: false, full: '', parts: [{ q: QF, name: 'a', kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { q: QT, name: 'b', kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }] };
+        const asked3 = RP3.partsAskedOf(plan3, 'written_parts', QF + ' ' + QT);
+        const kinds3 = RP3.partKindsOf(plan3, 'written_parts', QF + ' ' + QT);
+        // (a part the server answers itself is no part the writer answers: it has no question among those handed, and no kind beside them)
+        const QW = 'كم يبعد القمر عن الأرض؟';
+        const plan3w = { followup: false, full: '', parts: [plan3.parts[0], { q: QW, name: 'w', kind: 'worldly', needs: [], source: [] }, plan3.parts[1]] };
+        const msg3w = QF + ' ' + QW + ' ' + QT;
+        const served3w = RP3.servedKinds(plan3w, { question: msg3w });
+        const asked3w = RP3.partsAskedOf(plan3w, 'written_parts', msg3w);
+        const kinds3w = RP3.partKindsOf(plan3w, 'written_parts', msg3w);
+        ok('CC30-L3f A PLAN THE SERVER DOES NOT APPLY HANDS ITS PARTS\' KINDS BESIDE THEIR COMPLETED QUESTIONS: the kind, the needs and the sources the reading wrote of each part the writer answers, as many as the questions and in their order -- a part the server answers itself has neither a question nor a kind among them; none where no question is handed',
+          Array.isArray(asked3) && asked3.length === 2 && JSON.stringify(kinds3) === JSON.stringify([{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }])
+          && RP3.partKindsOf(plan3, '', QF) === null && RP3.partKindsOf(null, 'written_parts', QF) === null && RP3.partKindsOf({ parts: [plan3.parts[0]] }, 'written_parts', QF) === null
+          && served3w.filter(Boolean).length === 1 && !!served3w[1] && Array.isArray(asked3w) && asked3w.length === 2 && Array.isArray(kinds3w) && kinds3w.length === 2 && kinds3w[0].kind === 'ruling' && kinds3w[1].kind === 'tafsir',
+          ascii(JSON.stringify([asked3 && asked3.length, kinds3, served3w, asked3w && asked3w.length, kinds3w])));
+      }
     }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the

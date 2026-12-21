@@ -3159,6 +3159,9 @@ export default async function handler(req, res) {
           // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
           // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
           understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),
+          // CC30 L3: beside them, what the reading wrote of each of those parts in its own closed words (kind, needs, sources): the shelves of the
+          // library are decided by them. A turn of two halves hands none (the product's own classifiers decide there).
+          understoodKinds: band !== 'adult' || readingForPath || halves ? null : (readingOutcome && Array.isArray(readingOutcome.partKinds) ? readingOutcome.partKinds : null),
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
           formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
@@ -3249,6 +3252,9 @@ export default async function handler(req, res) {
           libPoolAsked: t.libPoolAsked, libPoolFellBack: t.libPoolFellBack, libPooled: t.libPooled, libCut: t.libCut,
           // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
           phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
+          // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
+          // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
+          tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,
           blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
           tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,

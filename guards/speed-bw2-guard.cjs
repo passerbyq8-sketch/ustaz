@@ -1782,6 +1782,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         if (k === 'blockWhy') return !BW2.BW2_BLOCK_WHY.includes(v);
         // (CC30 P3) how the call that writes the phrases ended: one closed word
         if (k === 'phraseCall') return !BW2.BW2_PHRASE_CALL_WORDS.includes(v);
+        // (CC30 L3) who decided the shelves: one closed word
+        if (k === 'shelvesBy') return !BW2.BW2_SHELVES_BY.includes(v);
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
