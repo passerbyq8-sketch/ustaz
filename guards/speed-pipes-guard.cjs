@@ -335,6 +335,84 @@ function libraryPlain(markup) {
     const ctl = await turn('ما حكم تغطية المرآة في غرفة النوم؟', 'الحمام المغربي للمرأة في الأماكن المخصصة للنساء');
     ok('W3b control: a question with no stored answer shows no block even when the judge marks a fatwa 2 (the floor refuses an off-question title)',
       !ctl.text.includes('نص الفتوى') && ctl.out.telemetry.directFatwa !== true, ascii(ctl.text.slice(0, 80)));
+    // ---------------------------------------------------------------- CC30 F1 (2026-12-21): A FATWA OF THE STORE WITH NO LINK IS USED, WITH WHAT IT CARRIES
+    // MEASURED (CC29 F, the census of CC30 F1): 45,834 of the store's 126,269 records carry no link (every one of them a collection's name and its
+    // scholar's); the app refused each of them (normalizeRecord), so the probe brought back none of 109. The owner's rule: no text is refused for
+    // lacking a link; beside it goes what it carries. The record below is the recorded store's own fatwa of the first case, its link taken away
+    // and a collection's name given, as the store holds such records; the switch of part F1 is lib/cures.js CC30_F1_NO_LINK (unset: on).
+    {
+      const [, qF, titleF, hostF, idF] = cases[0];
+      const COLL_F = '\u0645\u062c\u0645\u0648\u0639 \u0641\u062a\u0627\u0648\u0649 \u0648\u0645\u0642\u0627\u0644\u0627\u062a \u0645\u062a\u0646\u0648\u0639\u0629';
+      const pageF = 'https://' + hostF + '/fatwas/' + idF;
+      const isF = (r) => String(r.id) === String(idF) && String((r.source && r.source.url) || '').includes(hostF);
+      const unlinkF = (body, coll = COLL_F, every = false) => { let j = null; try { j = JSON.parse(body); } catch { return body; } if (!j || !Array.isArray(j.results)) return body;
+        return JSON.stringify({ ...j, results: j.results.map((r) => (every || isF(r) ? { ...r, source: { ...r.source, url: '', canonicalUrl: '' }, collection: { ...(r.collection || {}), name: coll } } : r)) }); };
+      const askedF = []; // (the queries whose recorded reply holds the record, as the turns below asked them)
+      const storeOf = (coll, every = false) => async (u) => { const r = await replay(u); if (!r.ok || !String(u).includes('/fatwas/search')) return r; const raw = await r.text(); if (raw.includes('"' + idF + '"') || raw.includes(':' + idF + ',')) askedF.push(new URL(String(u)).searchParams.get('q') || ''); const body = unlinkF(raw, coll, every); return { ...r, text: async () => body, json: async () => JSON.parse(body) }; };
+      const withF1 = async (word, fn) => { const keep = process.env.CC30_F1_NO_LINK; if (word === null) delete process.env.CC30_F1_NO_LINK; else process.env.CC30_F1_NO_LINK = word; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F1_NO_LINK; else process.env.CC30_F1_NO_LINK = keep; } };
+      const recF = storeRecord(hostF, idF);
+      const linkedF = await turn(qF, titleF);
+      const onF = await withF1(null, () => turn(qF, titleF, null, BW2, storeOf(COLL_F)));
+      const offF = await withF1('off', () => turn(qF, titleF, null, BW2, storeOf(COLL_F)));
+      const bareF = await withF1(null, () => turn(qF, titleF, null, BW2, storeOf('')));
+      const everyF = await withF1(null, () => turn(qF, titleF, null, BW2, storeOf(COLL_F, true))); // (every record of the store's replies without its link)
+      const chipF = /<book author="([^"]*)"[^>]*>([^<]*)<\/book>/u.exec(onF.text);
+      ok('CC30-F1a A FATWA WITH NO LINK OPENS THE REPLY AS ITS LINKED TWIN DOES: its block letter for letter, named to its mufti, and under the chip of a book -- its collection\'s name and its scholar\'s, the scholar of the mufti line -- where its twin has its page card; no link is written. With the switch of part F1 off the record is refused as at 24617ce9 and opens nothing; with no collection\'s name nothing is invented beside it: the block and the mufti line, no chip',
+        !!recF && shows(linkedF.text, recF) && linkedF.text.includes(pageF) && shows(onF.text, recF) && onF.out.telemetry.directFatwa === true && !onF.text.includes(pageF)
+        && !!chipF && chipF[2] === COLL_F && chipF[1].length > 2 && onF.text.includes(BW2.BW2_DIRECT_MUFTI + chipF[1]) && !/<source /u.test(onF.text.split('\n\n').slice(0, 4).join('\n\n'))
+        && !shows(offF.text, recF) && offF.out.telemetry.directFatwa !== true
+        && shows(everyF.text, recF) && everyF.out.telemetry.directFatwa === true && !/https?:\/\//u.test(everyF.text)
+        && shows(bareF.text, recF) && bareF.out.telemetry.directFatwa === true && !/<book /u.test(bareF.text.split(BW2.BW2_DIRECT_MUFTI)[1] ? bareF.text.split(BW2.BW2_DIRECT_MUFTI)[1].split('\n\n')[0] : '') && !bareF.text.includes(pageF),
+        ascii(JSON.stringify({ rec: !!recF, on: onF.out.telemetry.directFatwa, chip: !!chipF, off: offF.out.telemetry.directFatwa, every: everyF.out.telemetry.directFatwa, everyShows: shows(everyF.text, recF), bare: bareF.out.telemetry.directFatwa })));
+      // not the opening block: the judge is shown it, the writer is told what it carries, and a sentence that names its scholar and cites it stands
+      const writerText = (body) => (Array.isArray(body && body.messages) ? body.messages : []).map((m) => (typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.map((b) => b.text || '').join('\n') : ''))).join('\n') + '\n' + JSON.stringify((body && body.system) || '');
+      const seenF = {};
+      const citeF = (body) => {
+        const said = writerText(body);
+        const m = new RegExp('\\[\\[(\\d+)\\]\\] \u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F).exec(said);
+        seenF.label = !!m; seenF.ref = m ? Number(m[1]) : 0; seenF.name = m ? m[2].trim() : '';
+        const words = String(recF.content.answer || '').replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ');
+        seenF.sentence = '\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + seenF.name + ': ' + words;
+        return m ? seenF.sentence + ' [[' + seenF.ref + ']].' : '\u0644\u0627 \u0634\u064a\u0621 [[1]].';
+      };
+      const unitF = await withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F), { cite: citeF }));
+      const chipU = new RegExp('<book author="' + (seenF.name || '#') + '"[^>]*>' + COLL_F + '</book>', 'u').exec(unitF.text);
+      ok('CC30-F1b ...AND WHERE IT IS NOT THE OPENING BLOCK: the judge is shown it among the fatwas under its title, the writer\'s evidence names it a fatwa of its scholar with its collection named as a book, and a sentence that names that scholar and cites it goes out whole -- the name is not struck (the reviewer licenses it by the record\'s own id) -- with the chip of its collection and scholar under it, and no link',
+        new RegExp('^\\[\\d+\\] fatwa: ' + titleF.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&') + '$', 'mu').test(unitF.listing) && seenF.label === true && seenF.ref > 0 && seenF.name.length > 2
+        && unitF.text.includes(seenF.sentence) && !!chipU && unitF.text.indexOf(chipU[0]) > unitF.text.indexOf(seenF.sentence) && !unitF.text.includes(pageF) && unitF.out.telemetry.directFatwa !== true,
+        ascii(JSON.stringify({ label: seenF.label, ref: seenF.ref, sent: unitF.text.includes(seenF.sentence || '#'), chip: !!chipU, text: unitF.text.slice(0, 120) })));
+      // many such fatwas cited: their chips stop at the turn's cap of cards, as the chips of books do
+      const seenE = { refs: [] };
+      const citeE = (body) => {
+        const said = writerText(body);
+        const re = new RegExp('\\[\\[(\\d+)\\]\\] \u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F + '\\n[^\\n:]*: ([^\\n]+)', 'gu');
+        const parts = [];
+        for (const m of said.matchAll(re)) { seenE.refs.push(Number(m[1])); parts.push('\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + m[2].trim() + ': ' + m[3].replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ') + ' [[' + m[1] + ']].'); }
+        return parts.length ? parts.join(' ') : '\u0644\u0627 \u0634\u064a\u0621 [[1]].';
+      };
+      const unitE = await withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }));
+      const chipsE = [...unitE.text.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
+      ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards (three here), as the chips of books do; the reply carries no link',
+        seenE.refs.length >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text),
+        ascii(JSON.stringify({ cited: seenE.refs.length, chips: chipsE })));
+      // the record itself, through the adapter's own reader
+      const FSVF = await esm('lib/fatwa-service.js');
+      const ctxF = { resolvedTopic: recF.title, currentQuestion: recF.title };
+      const elsewhere = { ...recF, source: { ...recF.source, url: 'https://example.invalid/fatwa/1', canonicalUrl: '' } };
+      const [aF, bF, cF, dF] = [FSVF.__fatwaTest.normalizeRecord(elsewhere, ctxF), FSVF.__fatwaTest.normalizeRecord(elsewhere, ctxF, false, true), FSVF.__fatwaTest.normalizeRecord(recF, ctxF), FSVF.__fatwaTest.normalizeRecord(recF, ctxF, false, true)];
+      const collF = String(recF.collection && recF.collection.name || '').replace(/\s+/gu, ' ').trim().slice(0, 180);
+      ok('CC30-F1c THE HOST CHECK STAYS FOR A LINK: a record whose link fails it is refused where records with no link are not asked for, and kept WITHOUT that link where they are -- the link dropped, never the record -- with its collection\'s name beside it; a linked record is the same record either way and carries no new field',
+        aF === null && !!bF && bF.url === '' && !JSON.stringify(bF).includes('example.invalid') && collF.length > 0 && bF.collectionName === collF && !!cF && JSON.stringify(cF) === JSON.stringify(dF) && !('collectionName' in cF) && cF.url.includes(hostF),
+        ascii(JSON.stringify({ a: aF === null, b: !!bF && bF.url, coll: !!bF && bF.collectionName === collF, same: !!cF && JSON.stringify(cF) === JSON.stringify(dF) })));
+      // the free-brain path (the path of a young or a teen reader's turn, and of any turn the before-writing path does not take) asks as before
+      const toolF = async (more) => { const table = TOOLS.createEvidenceTable(); const ctx = { band: more.band, fetchImpl: storeOf(COLL_F), degraded: [], spend: [], failures: {}, table, ...(more.ctx || {}) };
+        const out = await withF1(null, () => TOOLS.runTool('search_fatawa', { query: askedF.find((q) => q) || qF }, ctx)); return (out.added || []).filter((r) => r && r.kind === 'fatwa'); };
+      const teenF = await toolF({ band: 'teen' }); const loopF = await toolF({ band: 'adult' }); const bw2F = await toolF({ band: 'adult', ctx: { noLinkFatwas: true } });
+      const hasF = (rows) => rows.some((r) => String(r.recordId || '').endsWith(':' + idF) && !r.url);
+      ok('CC30-F1d ONLY THE BEFORE-WRITING GATHER ASKS FOR A RECORD WITH NO LINK: the fatwa tool asked as the free-brain loop asks it -- a teen reader\'s turn, an adult\'s turn that path does not take -- refuses the record as before; asked as that gather asks it, the record comes, with its collection\'s name and no link',
+        teenF.length > 0 && !hasF(teenF) && !hasF(loopF) && JSON.stringify(teenF.map((r) => r.recordId)) === JSON.stringify(loopF.map((r) => r.recordId)) && hasF(bw2F) && bw2F.some((r) => r.collectionName === COLL_F),
+        ascii(JSON.stringify({ asked: askedF.length, teen: teenF.length, teenHas: hasF(teenF), loopHas: hasF(loopF), bw2: bw2F.length, bw2Has: hasF(bw2F) })));
+    }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
     // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message
