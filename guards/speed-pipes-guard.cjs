@@ -750,6 +750,12 @@ function libraryPlain(markup) {
         JSON.stringify(titlesL) === JSON.stringify(expectL) && cutL.libPooled === 16 && cutL.libCut === 7 && cutL.pooled === 20 && cutL.cut === 0
         && JSON.stringify(noLib.rows.map((r) => r.title)) === JSON.stringify([...fIds.slice(0, BW2.BW2_F3_JUDGE_ROWS - 22).map((id) => 'f' + id), ...rowsL.slice(20).map((r) => r.title)]) && noLib.libPooled === 0, // (no pool: 22 other rows, the fatwas fill the 13 left)
         ascii(JSON.stringify({ titles: titlesL.slice(20), libPooled: cutL.libPooled, libCut: cutL.libCut })));
+      // (L1f) the takhrij lookup's passage, which a search of the turn also weighed below its cap (B15 is a further passage of the first search)
+      const takhrijRow = { ...bx('B15'), takhrijBeforeWriting: true };
+      const cutK = BW2.bw2FatwaCut([...rowsL, takhrijRow], [poolL('fatwa:t:', [fIds])], { question: 'q', libraryPools: libPools });
+      ok('CC30-L1f A PASSAGE THE TAKHRIJ LOOKUP BROUGHT IS NEVER A FURTHER PASSAGE: the ladder\'s passage of the asked hadith stays the turn\'s row, in its place, though a search of the turn weighed the same passage below its cap; it is counted with the turn\'s other rows and the further passages fill what is left (one fewer), after it',
+        cutK.rows.filter((r) => r === takhrijRow).length === 1 && cutK.rows.indexOf(takhrijRow) === cutK.rows.length - 9 && cutK.libPooled === 16 && cutK.libCut === 8 && cutK.pooled === 20 && cutK.cut === 0 && cutK.rows.length === BW2.BW2_F3_JUDGE_ROWS,
+        ascii(JSON.stringify({ rows: cutK.rows.length, at: cutK.rows.indexOf(takhrijRow), libPooled: cutK.libPooled, libCut: cutK.libCut })));
       // the gather and the turn: the pool kept and ranked; the switch off, today's caps and today's body
       const gatherL = (word, knows, log) => withL1(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false,
         deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(knows, log) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
