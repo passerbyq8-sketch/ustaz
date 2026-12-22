@@ -49,7 +49,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
     'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG',
     'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
-    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'IMPERMISSIBLE_EARLY_V1'];
+    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'IMPERMISSIBLE_EARLY_V1', 'CC30_E1_PREBUILT_INDEX'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -93,6 +93,10 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
     process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
     process.env.LEDGER_RAG = 'off';
     process.env.FREE_BRAIN_V1 = 'on';
+    // (CC30 E1: the turns of this guard are turns that find NO source row -- every source a stand-in but the encyclopedia, which the first turns
+    // of a process found cold. With the switch of E1 on its index opens from the prebuilt file and those turns have rows; they run with the
+    // switch off, the configuration they describe. A row may still set it.)
+    process.env.CC30_E1_PREBUILT_INDEX = 'off';
     Object.assign(process.env, extraEnv);
     // the answer log's record is read where it lands: an in-memory store behind lib/ledger/redis.js's own test seam
     const written = [];

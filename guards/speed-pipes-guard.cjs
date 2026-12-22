@@ -1022,6 +1022,127 @@ function libraryPlain(markup) {
           && served3w.filter(Boolean).length === 1 && !!served3w[1] && Array.isArray(asked3w) && asked3w.length === 2 && Array.isArray(kinds3w) && kinds3w.length === 2 && kinds3w[0].kind === 'ruling' && kinds3w[1].kind === 'tafsir',
           ascii(JSON.stringify([asked3 && asked3.length, kinds3, served3w, asked3w && asked3w.length, kinds3w])));
       }
+      // ---------------------------------------------------------------- CC30 E1 (2026-12-22): THE ENCYCLOPEDIA'S INDEX OPENS FROM ITS PREBUILT FILE
+      // The index is written once (tools/build-encyc-index.mjs -> lib/data/fiqh-search.index.json.gz) and opened from that file where the
+      // before-writing path of an adult's turn asks for it; the gather waits for it inside its own budget (lib/encyclopedia.js openPrebuilt,
+      // warmEncyclopedia; lib/before-writing-v2.js encyclopediaWaitsInBudget, gatherBw2 encycWait). Switch CC30_E1_PREBUILT_INDEX.
+      {
+        const fsE = require('fs'); const zlibE = require('zlib'); const cryptoE = require('crypto'); const osE = require('os'); const { spawnSync: spawnE } = require('child_process');
+        const ENC = await esm('lib/encyclopedia.js');
+        const recPath = path.join(REPO, 'lib/data/fiqh-search.json.gz'); const ixPath = path.join(REPO, 'lib/data/fiqh-search.index.json.gz');
+        const recGz = fsE.readFileSync(recPath);
+        const ixText = fsE.existsSync(ixPath) ? zlibE.gunzipSync(fsE.readFileSync(ixPath)).toString('utf8') : '';
+        const headE = ixText ? JSON.parse(ixText.slice(0, ixText.indexOf('\n'))) : null;
+        const records = JSON.parse(zlibE.gunzipSync(recGz).toString('utf8'));
+        const wantText = await ENC.encycIndexText(recGz);
+        const vercelE = JSON.parse(fsE.readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+        const bundled = String(((vercelE.functions || {})['api/ask.js'] || {}).includeFiles || '');
+        ok('CC30-E1a THE PREBUILT INDEX IS THIS RECORDS FILE\'S: its head line names the format, the SHA-256 of lib/data/fiqh-search.json.gz as it is on disk and the count of its records; the file holds exactly the text the product writes for these records today (the head, then the index MiniSearch builds from them with the product\'s own options) -- a records file or an option that changes reddens this row until tools/build-encyc-index.mjs is run; and the function that answers a question bundles the file beside the records',
+          !!headE && Object.keys(headE).join() === 'format,records,count' && headE.format === ENC.ENCYC_INDEX_FORMAT && headE.records === cryptoE.createHash('sha256').update(recGz).digest('hex') && headE.count === records.length
+          && ixText === wantText && JSON.stringify(ENC.ENCYC_OPENED) === '["none","prebuilt","built"]'
+          && bundled.includes('fiqh-search.index.json.gz') && bundled.includes('fiqh-search.json.gz') && bundled.includes('fiqh-articles.bin'),
+          ascii(JSON.stringify([headE && headE.format, headE && headE.count, records.length, ixText.length, wantText.length, ixText === wantText, bundled])));
+        // one fresh process, six fresh copies of the module (each has its own memo), each opened once from its own working folder (a folder
+        // with NO prebuilt file cannot be made here -- the module finds the repository's own beside itself; that case is measured on a tree
+        // without the file: CC30-evidence/AC-E1.txt)
+        const tmpE = fsE.mkdtempSync(path.join(osE.tmpdir(), 'cc30-e1-'));
+        const folder = (name, text) => { const dir = path.join(tmpE, name, 'lib', 'data'); fsE.mkdirSync(dir, { recursive: true }); fsE.copyFileSync(recPath, path.join(dir, 'fiqh-search.json.gz')); if (text !== null) fsE.writeFileSync(path.join(dir, 'fiqh-search.index.json.gz'), text); return path.join(tmpE, name); };
+        const body = ixText.slice(ixText.indexOf('\n') + 1);
+        const headed = (h) => zlibE.gzipSync(Buffer.from(JSON.stringify(h) + '\n' + body, 'utf8'), { level: 1 });
+        const cases = [
+          ['asked', REPO, true], ['not_asked', REPO, false],
+          ['other_records', folder('other_records', headed({ ...headE, records: '0'.repeat(64) })), true],
+          ['other_format', folder('other_format', headed({ ...headE, format: headE ? headE.format + 1 : 0 })), true],
+          ['other_count', folder('other_count', headed({ ...headE, count: headE ? headE.count + 1 : 0 })), true],
+          ['not_a_file', folder('not_a_file', Buffer.from('not a gzip file')), true],
+        ];
+        const probes = [100, 900, 2000].map((k) => records[k % records.length].term);
+        const childCode = [
+          'import { pathToFileURL } from "node:url";',
+          'const [cases, probes, modulePath] = JSON.parse(process.argv[1]);',
+          'const out = [];',
+          'for (const [name, cwd, asked] of cases) {',
+          '  process.chdir(cwd);',
+          '  const ENC = await import(pathToFileURL(modulePath).href + "?case=" + name);',
+          '  const before = ENC.encyclopediaOpened();',
+          '  const ok = asked ? await ENC.warmEncyclopedia({ prebuilt: true }) : await ENC.warmEncyclopedia();',
+          '  const found = [];',
+          '  for (const q of probes) { const got = await ENC.searchStoredCorpus(q, { limit: 6 }); found.push([got.recordCount, got.records.map((r) => r.id + ":" + r.part + ":" + r.snippet.length + ":" + r.text.length).join(",")]); }',
+          '  out.push([name, before, ok, ENC.encyclopediaOpened(), ENC.encyclopediaReady(), JSON.stringify(found)]);',
+          '}',
+          'console.log("E1CASES " + JSON.stringify(out));',
+        ].join('\n');
+        const ran = spawnE(process.execPath, ['--input-type=module', '-e', childCode, JSON.stringify([cases, probes, path.join(REPO, 'lib/encyclopedia.js')])], { cwd: REPO, encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024 });
+        try { fsE.rmSync(tmpE, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
+        const lineE = String(ran.stdout || '').split('\n').find((l) => l.startsWith('E1CASES '));
+        const got = lineE ? JSON.parse(lineE.slice(8)) : [];
+        const word = Object.fromEntries(got.map((g) => [g[0], g[3]]));
+        const answers = got.map((g) => g[5]);
+        ok('CC30-E1b THE INDEX IS OPENED FROM THE PREBUILT FILE ONLY WHERE THE CALLER ASKS AND ONLY WHERE THE FILE IS THESE RECORDS\': in a fresh process a caller that asks for it opens the prebuilt index and one that does not builds as before; a file whose head names another records file, another format or another count, and a file that is no gzip file are each followed by the build of before, in the same call; and the index answers the same either way -- the same records in the same order, the same count, the same stored text -- for three entry titles of the records file',
+          got.length === 6 && got.every((g) => g[1] === 'none' && g[2] === true && g[4] === true)
+          && word.asked === 'prebuilt' && word.not_asked === 'built' && word.other_records === 'built' && word.other_format === 'built' && word.other_count === 'built' && word.not_a_file === 'built'
+          && answers.every((a) => a === answers[0]) && JSON.parse(answers[0] || '[]').length === 3 && JSON.parse(answers[0] || '[]').every((f) => f[0] === records.length && f[1].split(',').length >= 1 && f[1] !== ''),
+          ascii(JSON.stringify([ran.status, got.map((g) => g.slice(0, 5)), answers.map((a) => a === answers[0]), String(ran.stderr || '').slice(0, 120)])));
+        // the gather: the wait
+        const gatherE = async ({ encycWait, warmMs, budgetMs = 900, opened = 'prebuilt', reuse = null }) => {
+          let ready = false; const warmed = []; const t0 = Date.now();
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs, encycColdMs: 300, ...(encycWait === undefined ? {} : { encycWait }), ...(reuse ? { reuse, plan: { parts: [], chapter: null, single: null } } : {}),
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }), encyclopediaReady: () => ready,
+              warmEncyclopedia: (...args) => { warmed.push(args.length ? JSON.stringify(args[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, warmMs); }); },
+              searchStoredCorpus: async () => ({ records: [{ id: 'F00001', term: 't', part: 1, snippet: 's', text: 'x' }] }),
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }), encyclopediaOpened: () => opened } });
+          return { rows: ((out.results || {}).encyclopedia || []).length, cold: out.encyclopediaCold === true, index: out.encycIndex, warmed: warmed.join('|'), ms: Date.now() - t0, out };
+        };
+        const gOn = await gatherE({ encycWait: true, warmMs: 450 });
+        const gOff = await gatherE({ encycWait: false, warmMs: 450 });
+        const gBare = await gatherE({ warmMs: 450 });
+        const gLate = await gatherE({ encycWait: true, warmMs: 4000, budgetMs: 500 });
+        const gOdd = await gatherE({ encycWait: true, warmMs: 10, opened: 'somewhere' });
+        const gKept = await gatherE({ encycWait: true, warmMs: 10, opened: 'built', reuse: gOn.out });
+        const waits = [['adult', {}], ['adult', { CC30_E1_PREBUILT_INDEX: 'off' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'false' }], ['adult', { CC30_E1_PREBUILT_INDEX: '0' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'on' }], ['teen', {}], ['young', {}], [undefined, {}]].map(([band, env]) => BW2.encyclopediaWaitsInBudget(band, env));
+        ok('CC30-E1c THE GATHER WAITS FOR THE INDEX INSIDE ITS OWN BUDGET: where the wait is asked an index that opens in 450 ms -- past the 300 ms of before -- is waited for, its search is asked and its rows come, and the index is asked for from its prebuilt file; where it is not asked (the switch off, or a caller that names no wait) the encyclopedia is cold after 300 ms and asked nothing, and the index is asked for as before, with no word; an index that does not open by the gather\'s own deadline leaves the encyclopedia cold AT that deadline and holds the gather no longer; the gather says how the process opened its index in one closed word, an unknown word reads none, and a gather that takes another\'s sources takes its word; the wait is asked on an adult\'s turn with the switch on, and never for a young or a teen reader',
+          gOn.rows === 1 && gOn.cold === false && gOn.warmed === '{"prebuilt":true}' && gOn.index === 'prebuilt' && gOn.ms >= 440 && gOn.ms < 900
+          && gOff.rows === 0 && gOff.cold === true && gOff.warmed === 'bare' && gOff.ms >= 290 && gOff.ms < 440
+          && gBare.rows === 0 && gBare.cold === true && gBare.warmed === 'bare'
+          && gLate.rows === 0 && gLate.cold === true && gLate.warmed === '{"prebuilt":true}' && gLate.ms >= 490 && gLate.ms < 1500
+          && gOdd.index === 'none' && gOdd.rows === 1 && gKept.index === 'prebuilt'
+          && JSON.stringify(waits) === '[true,false,false,false,true,false,false,false]',
+          ascii(JSON.stringify([[gOn.rows, gOn.cold, gOn.warmed, gOn.index, gOn.ms], [gOff.rows, gOff.cold, gOff.warmed, gOff.ms], [gBare.cold, gBare.warmed], [gLate.rows, gLate.cold, gLate.ms], gOdd.index, gKept.index, waits])));
+        // the turn and the gather beside the reading: every request for the index of an adult's turn names the prebuilt file
+        const turnE = async ({ env = {}, band = 'adult', pregather = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          let ready = false; const warmed = [];
+          const deps = {
+            runTool: async () => ({ text: '', added: [], calls: 0 }),
+            encyclopediaReady: () => ready,
+            warmEncyclopedia: (...args) => { warmed.push(args.length ? JSON.stringify(args[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 450); }); },
+            searchStoredCorpus: async () => ({ records: [{ id: 'F00001', term: 't', part: 1, snippet: 's', text: 'x' }] }),
+            encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet, bookTitle: 'e' }), encyclopediaOpened: () => 'prebuilt',
+            ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, ...(pre ? { pregather: pre } : {}), deps,
+          });
+          return { warmed: [...new Set(warmed)].join('|'), calls: warmed.length, cold: out.telemetry.encyclopediaCold, index: out.telemetry.encycIndex };
+        };
+        const tOn = await turnE({});
+        const tOff = await turnE({ env: { CC30_E1_PREBUILT_INDEX: 'off' } });
+        const tTeen = await turnE({ band: 'teen' });
+        const tPre = await turnE({ pregather: true });
+        const tPreOff = await turnE({ pregather: true, env: { CC30_E1_PREBUILT_INDEX: 'off' } });
+        ok('CC30-E1d THROUGH THE TURN: on an adult\'s turn every request for the index names its prebuilt file -- the turn\'s first one too, for the first request of a process decides how its index opens -- the turn\'s own gather and the gather beside the reading both wait for an index that opens in 450 ms and the encyclopedia is not cold; with the switch off, and on a turn that is not an adult\'s, every request is the request of before and the encyclopedia is cold after 300 ms; the turn says how the index was opened in the closed word',
+          tOn.calls >= 2 && tOn.warmed === '{"prebuilt":true}' && tOn.cold === false && tOn.index === 'prebuilt'
+          && tOff.calls >= 2 && tOff.warmed === 'bare' && tOff.cold === true
+          && tTeen.calls >= 2 && tTeen.warmed === 'bare' && tTeen.cold === true
+          && tPre.calls >= 2 && tPre.warmed === '{"prebuilt":true}' && tPre.cold === false && tPre.index === 'prebuilt'
+          && tPreOff.warmed === 'bare' && tPreOff.cold === true,
+          ascii(JSON.stringify([tOn, tOff, tTeen, tPre, tPreOff])));
+      }
     }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
@@ -3255,7 +3376,9 @@ function libraryPlain(markup) {
       // BRAIN-A (2026-11-11; order EZIK-ORDER-BRAIN-A section 5): P3d reads the FIRST model call of the turn as today's path's first
       // round (`d.model[0].tool_choice`). With the reading on, the first model call is the reading's. The row describes today's
       // readers and runs in the fallback configuration, the reading switch off; no expected value is changed.
-      const d = await drive(Q2, { env: { REQUEST_PLAN_V1: 'off' } });
+      // (CC30 E1: and its premise is a turn that finds NO source row -- the first turn of this process, which found the encyclopedia cold. With
+      // the switch of E1 on the index opens from its prebuilt file and that turn has rows; the row runs with the switch off, as it describes.)
+      const d = await drive(Q2, { env: { REQUEST_PLAN_V1: 'off', CC30_E1_PREBUILT_INDEX: 'off' } });
       const t = d.logOf('[bw2]');
       const worked = d.model.filter((b) => b.system !== BW2.BW2_JUDGE_SYSTEM);
       // POSTSHIP ITEM 12 -- 2026-10-24: the turn still goes on by itself; the free brain's answer (the fake writer cites nothing)

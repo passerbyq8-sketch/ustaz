@@ -3222,6 +3222,7 @@ export default async function handler(req, res) {
           markerSeen: t.markerSeen, takhrijLookups: t.takhrijLookups, takhrijMs: t.takhrijMs,
           takhrijMatched: t.takhrijMatched, pinnedRows: t.pinnedRows, pinnedChars: t.pinnedChars,
           encyclopediaCold: t.encyclopediaCold,
+          encycIndex: t.encycIndex, // CC30 E1: how this process opened the encyclopedia's index (a closed word: none, prebuilt, built)
           // SPEED FIX 3, C4: units released by a hadith proof.
           unitsProvedHadith: t.unitsProvedHadith,
           heldEmpty: t.heldEmpty, heldToolAnnouncement: t.heldToolAnnouncement, heldReviewFailed: t.heldReviewFailed, heldUnsupportedAttribution: t.heldUnsupportedAttribution,

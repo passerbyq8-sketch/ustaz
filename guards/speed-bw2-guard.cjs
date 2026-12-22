@@ -1225,7 +1225,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const TOL = 250;
       const REC = { id: 'E1', term: '\u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628', part: 1, snippet: MASAH_RULING, text: MASAH_RULING + '\u060c ' + MASAH_TERM };
-      const cold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), hang: { encyclopedia: true }, budget: 1500, writerText: U.s1 });
+      // (CC30 E1: C2a, C2b and C2d pin the wait of before -- 300 ms, BW2_ENCYC_COLD_MS -- which is the turn with the switch of E1 off; with it on
+      // the wait is the gather's own deadline: guards/speed-pipes-guard.cjs rows CC30-E1c and E1d)
+      const cold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), hang: { encyclopedia: true }, budget: 1500, writerText: U.s1, env: { CC30_E1_PREBUILT_INDEX: 'off' } });
       const ct = cold.out.telemetry;
       ok('C2a a cold encyclopedia that never finishes building costs at most BW2_ENCYC_COLD_MS (300) + ' + TOL + ' ms, not the budget',
         cold.calls.writerAt !== null && cold.calls.writerAt <= 300 + TOL && ct.encyclopediaCold === true && ct.encyclopediaTimedOut === false
@@ -1236,7 +1238,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('C2c control: a WARM encyclopedia whose search hangs still waits the retrieval budget, as before',
         hung.calls.writerAt >= 1500 && hung.out.telemetry.encyclopediaTimedOut === true && hung.out.telemetry.encyclopediaCold === false,
         String(hung.calls.writerAt));
-      const envCold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), budget: 1500, writerText: U.s1, env: { BW2_ENCYC_COLD_MS: '60' } });
+      const envCold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), budget: 1500, writerText: U.s1, env: { BW2_ENCYC_COLD_MS: '60', CC30_E1_PREBUILT_INDEX: 'off' } });
       ok('C2d BW2_ENCYC_COLD_MS sets the wait (default 300)', envCold.calls.writerAt <= 60 + TOL && BW2.encyclopediaColdMs({}) === 300
         && BW2.BW2_ENCYC_COLD_MS_DEFAULT === 300 && BW2.encyclopediaColdMs({ BW2_ENCYC_COLD_MS: '60' }) === 60, String(envCold.calls.writerAt));
       let built = false;
@@ -1784,6 +1786,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         if (k === 'phraseCall') return !BW2.BW2_PHRASE_CALL_WORDS.includes(v);
         // (CC30 L3) who decided the shelves: one closed word
         if (k === 'shelvesBy') return !BW2.BW2_SHELVES_BY.includes(v);
+        // (CC30 E1) how the process opened the encyclopedia's index: one closed word
+        if (k === 'encycIndex') return !['none', 'prebuilt', 'built'].includes(v);
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
