@@ -3809,6 +3809,58 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           }
           ok('CC30-P2e A LOST PHRASE CALL LEAVES THE TURN OF TODAY: a call that ended on its own budget, that failed, that wrote NONE, or that had not answered when the turn stopped waiting (the end of its gather\'s budget) -- the [bw2] line says which in its closed word, no phrase is asked of any source, the judge is shown the candidates of the turn without phrases and the reader is sent its reply',
             lost30.length === 4 && lost30.every((row) => row.slice(1).every(Boolean)), JSON.stringify(lost30));
+          // ---------------------------------------------------------------- CC31 H (2026-12-22): THE RELIGIOUS HALF IS ASKED ITS OWN PHRASES
+          // startBw2HalfPhrases: the run handed to the religious half of a message of two. Where the first call (the whole message's) did not end in
+          // phrases, the call is made once more (`askAgain`, the caller's) and ITS phrases are the run. These rows hand the turn that run on the stores
+          // of the rows above; what the handler shows the second call is held by the request-plan guard (rows CC31-Ha to He).
+          {
+            const NOTHING31 = { state: 'nothing', sets: [], ms: 5, spent: { inTokens: 280, outTokens: 5, cacheReadTokens: null } };
+            const halfOf31 = (first, second, more = {}) => { const box = { asked: 0, run: null }; box.of = (deps) => { const firstCall = typeof first === 'function' ? first() : Promise.resolve(first); const early = BW2.startBw2Phrases({ call: firstCall, question: P_Q, band: more.band || 'adult', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, go: true }); box.run = BW2.startBw2HalfPhrases({ early, earlyCall: firstCall, question: P_Q, band: more.band || 'adult', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, ...(more.noAsk ? {} : { askAgain: () => { box.asked += 1; return typeof second === 'function' ? second() : Promise.resolve(second); } }) }); return box.run; }; return box; };
+            const again31 = (r) => { const t = r.out.telemetry; return [t.phraseAgain, t.phraseAgainMs, t.phraseAgainInTokens, t.phraseAgainOutTokens]; };
+            const w31 = whyP(); const second31 = halfOf31(NOTHING31, OUT30);
+            const half31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: w31.onWhy, phraseRunOf: second31.of });
+            ok('CC31-H1a THE SECOND CALL\'S PHRASES ARE THE RUN: handed the run of a half whose first call wrote NONE and whose second call wrote three phrases, the call is asked for once, each phrase is asked once of the fatwa store and once of the library beside every query of the turn without phrases, the candidates the judge is shown are those of a turn whose FIRST call wrote those phrases (the rows they bring stand in the half\'s pool), and the [bw2] line says the first call\'s own word and numbers (nothing), the second call\'s (phrases, its time and the provider\'s counts), and three given, none dropped, three asked of each source',
+              second31.asked === 1 && P_FILED.every((p) => askedP(half31, 'search_fatawa').filter((q) => q === p).length === 1 && askedP(half31, 'search_library').filter((q) => q === p).length === 1)
+              && sortedP(askedP(half31, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plain30, 'search_fatawa')) && JSON.stringify(idsP(w31)) === JSON.stringify(idsP(v1)) && idsP(v1).length > idsP(v0).length
+              && JSON.stringify(tel30(half31)) === JSON.stringify(['nothing', 5, 280, 5, 3, 0, 3, 0, 3, 0]) && JSON.stringify(again31(half31)) === JSON.stringify(['phrases', 7, 300, 40])
+              && second31.run.state.again.made === true && second31.run.state.again.call === OUT30 && half31.deltas.join('') === with30.deltas.join(''),
+              ascii(JSON.stringify([second31.asked, tel30(half31), again31(half31), idsP(w31).length, idsP(v1).length, idsP(v0).length])));
+            const first31 = halfOf31(OUT30, OUT30); const wF31 = whyP();
+            const firstGave31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: wF31.onWhy, phraseRunOf: first31.of });
+            const none31 = halfOf31(NOTHING31, OUT30, { noAsk: true }); const noAsk31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, phraseRunOf: none31.of });
+            ok('CC31-H1b ONE SUCH CALL, AND ONLY WHERE THE FIRST GAVE NO PHRASE: where the first call ended in phrases the second is never asked for -- the run is the first run (each phrase asked once, the same candidates, the same [bw2] numbers as the turn of CC30) and the turn holds no word of a second call; a run given no second call to make is the first run too',
+              first31.asked === 0 && first31.run.state.again.made === false && JSON.stringify(tel30(firstGave31)) === JSON.stringify(tel30(with30)) && !('phraseAgain' in firstGave31.out.telemetry)
+              && P_FILED.every((p) => askedP(firstGave31, 'search_fatawa').filter((q) => q === p).length === 1) && JSON.stringify(idsP(wF31)) === JSON.stringify(idsP(v1))
+              && none31.run.state.again.made === false && !('phraseAgain' in noAsk31.out.telemetry) && noAsk31.out.telemetry.phraseCall === 'nothing' && noAsk31.deltas.join('') === plain30.deltas.join(''),
+              ascii(JSON.stringify([first31.asked, tel30(firstGave31), 'phraseAgain' in firstGave31.out.telemetry, none31.run.state.again.made, noAsk31.out.telemetry.phraseCall])));
+            // a second call that ended on its own budget, that failed, that wrote NONE, that never answers inside the turn's wait; and a first call that never answers
+            const lost31 = [];
+            for (const [word, outcome] of [['timeout', { state: 'timeout', sets: [], ms: 2000 }], ['error', { state: 'error', sets: [], ms: 500 }], ['nothing', { state: 'nothing', sets: [], ms: 90 }], ['pending', () => new Promise(() => {})]]) {
+              const w = whyP(); const t0 = Date.now(); const box = halfOf31(NOTHING31, outcome);
+              const r = await Promise.race([run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: w.onWhy, phraseRunOf: box.of }), new Promise((resolve) => setTimeout(() => resolve(null), 9000))]); // (a turn that waits on is a failed row, not a guard that hangs)
+              if (r === null) { lost31.push([word, false]); continue; }
+              lost31.push([word, box.asked === 1, r.out.telemetry.phraseCall === 'nothing', r.out.telemetry.phraseAgain === word, P_FILED.every((p) => !(r.calls.queries || []).some((q) => q.endsWith(':' + p))), JSON.stringify(idsP(w)) === JSON.stringify(idsP(v0)), r.deltas.join('') === plain30.deltas.join(''), Date.now() - t0 < 5000]);
+            }
+            const stuck31 = halfOf31(() => new Promise(() => {}), OUT30); const t31 = Date.now();
+            const firstStuck31 = await Promise.race([run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, phraseRunOf: stuck31.of }), new Promise((resolve) => setTimeout(() => resolve(null), 9000))]); // (as above: a failed row, not a guard that hangs)
+            ok('CC31-H1c A LOST SECOND CALL LEAVES THE TURN OF BEFORE, AND THE TURN WAITS NO LONGER: a second call that ended on its own budget, that failed, that wrote NONE, or that had not answered when the turn stopped waiting (the end of its gather\'s budget) -- asked for once, the [bw2] line says which in its closed word beside the first call\'s nothing, no phrase is asked of any source, the judge is shown the candidates of the turn without phrases and the reader is sent its reply; and where the FIRST call has not answered by then no second call is made (pending, no word of a second)',
+              lost31.length === 4 && lost31.every((row) => row.slice(1).every(Boolean))
+              && stuck31.asked === 0 && !!firstStuck31 && firstStuck31.out.telemetry.phraseCall === 'pending' && !('phraseAgain' in firstStuck31.out.telemetry) && firstStuck31.deltas.join('') === plain30.deltas.join('') && Date.now() - t31 < 5000,
+              JSON.stringify([lost31, stuck31.asked, firstStuck31 ? [firstStuck31.out.telemetry.phraseCall, 'phraseAgain' in firstStuck31.out.telemetry] : 'the turn waited on']));
+            // a reader who is not an adult; a run that is cancelled before the first call answers
+            const teen31 = halfOf31(NOTHING31, OUT30, { band: 'teen' }); const teenRun31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, band: 'teen', phraseRunOf: teen31.of });
+            let release31 = () => {}; const held31 = new Promise((resolve) => { release31 = resolve; }); let asked31c = 0;
+            const cancelled31 = BW2.startBw2HalfPhrases({ early: null, earlyCall: held31, question: P_Q, band: 'adult', env: {}, deps: {}, askAgain: () => { asked31c += 1; return Promise.resolve(OUT30); } });
+            cancelled31.cancel(); release31(NOTHING31); const foundC31 = await cancelled31.found; await new Promise((resolve) => setTimeout(resolve, 20));
+            let release31s = () => {}; const held31s = new Promise((resolve) => { release31s = resolve; }); let asked31s = 0;
+            const stopped31 = BW2.startBw2HalfPhrases({ early: null, earlyCall: held31s, question: P_Q, band: 'adult', env: {}, deps: {}, askAgain: () => { asked31s += 1; return Promise.resolve(OUT30); } });
+            stopped31.stop(); const foundS31 = await stopped31.found; release31s(NOTHING31); await new Promise((resolve) => setTimeout(resolve, 20));
+            ok('CC31-H1d AN ADULT ALONE, AND A RUN THAT WAS STOPPED OR CANCELLED ASKS NOTHING: handed to a teen reader\'s turn the run makes no second call and asks no phrase of any source; a run cancelled before its first call answers makes no second call when that call does answer, and its found is nothing; a run the turn stopped waiting for before its first call answered gives nothing at once and makes no second call when that call answers later (no call is paid for a turn that has gone on)',
+              teen31.asked === 0 && P_FILED.every((p) => !(teenRun31.calls.queries || []).some((q) => q.endsWith(':' + p))) && !('phraseAgain' in teenRun31.out.telemetry)
+              && asked31c === 0 && foundC31 === null && cancelled31.state.again.made === false
+              && asked31s === 0 && foundS31 === null && stopped31.state.again.made === false,
+              ascii(JSON.stringify([teen31.asked, asked31c, foundC31 === null, cancelled31.state.again.made, asked31s, foundS31 === null, stopped31.state.again.made])));
+          }
           const minor30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, band: 'teen', phraseRunOf: (deps) => BW2.startBw2Phrases({ call: Promise.resolve(OUT30), question: P_Q, band: 'teen', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, go: true }) });
           if (keepF3ofP === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3ofP; // (CC30 F3)
           if (keepL1ofP === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keepL1ofP; // (CC30 L1)

@@ -1822,6 +1822,7 @@ export default async function handler(req, res) {
   // is printed: the [bw2] line carries its closed word, its time and counts.
   let phraseCallRun = null;
   let phraseEarly = null;
+  let phraseHalf = null; // CC31 H: the phrases of the religious half of a message of two (made at the seat that lets the phrases go: no drop comes after it)
   const dropPhrases = () => { if (phraseEarly) phraseEarly.cancel(); if (phraseCallRun) phraseCallRun.cancel(); };
   if (readingRun) {
     if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\n\n`);
@@ -3095,6 +3096,20 @@ export default async function handler(req, res) {
     // CC30 P2: the phrases are the before-writing path's alone, and a question beside a text asks none (they were written of the whole message,
     // the reader's text with it); where the path takes the turn their searches may begin, if they have not
     if (phraseEarly) { if (!bw2Taken || workFirst) dropPhrases(); else phraseEarly.go(); }
+    // CC31 H (2026-12-22): THE RELIGIOUS HALF OF A MESSAGE OF TWO IS ASKED ITS OWN PHRASES. MEASURED (LIVE16 message 3): the call of the phrases wrote
+    // NONE of the whole message (a worldly question, then a ruling question) and the religious half was gathered with no phrase. Now, where the turn is
+    // of two halves and the path takes it, the call is made ONCE more if the first did not end in phrases: shown the religious half's own question
+    // alone (what halfGiven gives that half), the same instruction, model, cap, budget and sender (startPhraseCall). Its phrases pass the custody of
+    // CC30 P3 against the half's question, ask the fatwa store and the library beside the half's gather, and are shown to no one; the half's turn
+    // waits for them no later than the end of its own gather's budget. One such call a turn; a turn that is not of two halves makes none.
+    // One switch, CC31_H_HALF_PHRASES (lib/cures.js; off: the head before this cure).
+    if (halves && bw2Taken && !workFirst && phraseEarly && phraseCallRun && cureOn('H')) {
+      const { startBw2HalfPhrases } = await import('../lib/before-writing-v2.js');
+      phraseHalf = startBw2HalfPhrases({
+        early: phraseEarly, earlyCall: phraseCallRun.promise, question: religiousAsked.text, band, libFlagValue, libToken, signal: readerGone,
+        askAgain: () => startPhraseCall({ message: religiousAsked.text, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, signal: readerGone }).promise,
+      });
+    }
     if (halves && turnWord.gather && !bw2Taken) turnWord.gather.cancel();
     // ORDER BATTERY2 (2026-11-14): NO PART IS HANDED ON AS WORLDLY. The server answered such a part itself, from general
     // knowledge under the GENERAL frame; where its reply was not delivered the reader was sent a line that named no part, and
@@ -3253,7 +3268,7 @@ export default async function handler(req, res) {
           phrases: readingOutcome && Array.isArray(readingOutcome.phrasesAsked) ? readingOutcome.phrasesAsked : null,
           // CC30 P2: the phrases of the call beside the reading, their searches already asked or being asked (above); with it the reading gives no
           // `phrases` (lib/request-plan.js readingFiled). Null with the switch of part P off, and on every turn that made no such call.
-          phraseRun: workFirst ? null : phraseEarly,
+          phraseRun: workFirst ? null : (phraseHalf || phraseEarly), // (CC31 H: the religious half's own run, where the turn is of two halves)
           // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
           whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
           // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
@@ -3325,6 +3340,9 @@ export default async function handler(req, res) {
           // asked of the library and those still out at the budget
           phraseCall: t.phraseCall, phraseCallMs: t.phraseCallMs, phraseInTokens: t.phraseInTokens, phraseOutTokens: t.phraseOutTokens,
           phrasesLibAsked: t.phrasesLibAsked, phrasesLibLate: t.phrasesLibLate,
+          // CC31 H: only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: how that call
+          // ended (a closed word), its time and the provider's counts; the four counts above are then of that call's phrases
+          ...(t.phraseAgain ? { phraseAgain: t.phraseAgain, phraseAgainMs: t.phraseAgainMs, phraseAgainInTokens: t.phraseAgainInTokens, phraseAgainOutTokens: t.phraseAgainOutTokens } : {}),
           // CC30 F2: the searches of the fatwa store asked any word, best first; those that fell back to today's request; those asked today's way
           // at once (the rank service had failed in the last five minutes); the longest of them (ms)
           fatwaRankAsked: t.fatwaRankAsked, fatwaRankFellBack: t.fatwaRankFellBack, fatwaRankClosed: t.fatwaRankClosed, fatwaRankMs: t.fatwaRankMs,

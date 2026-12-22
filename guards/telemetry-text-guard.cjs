@@ -485,6 +485,10 @@ const KEEP_FIELDS = [
   // word for what became of them (half | part | half_part | left); placedBy, on [halves] alone: one closed word for what placed the worldly half
   // (quoted | plan_parts | stretch). Literals of api/ask.js; never a word of a piece. Rows CC31-Dc to Dh (request-plan guard).
   'piecesOut', 'piecesTo', 'placedBy',
+  // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
+  // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
+  // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).
+  'phraseAgain', 'phraseAgainMs', 'phraseAgainInTokens', 'phraseAgainOutTokens',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);

@@ -1259,7 +1259,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -3659,6 +3659,70 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && askD.split("return inHalf === all.length ? 'half' : (inHalf === 0 ? 'part' : 'half_part');").length === 2 && askD.split("(readingPlanned ? 'left' : 'part')").length === 2
             && bwD.split("{ keepUnheld: keepUnheld === true && band === 'adult' }").length === 3,
             [CUD.CURES.D, askD.split("cureOn('D')").length, askD.split('keepUnheld: keepPieces,').length, askD.split('...halvesPlaced, first: halves.first,').length, bwD.split("{ keepUnheld: keepUnheld === true && band === 'adult' }").length]);
+        }
+        // l7. ORDER CC31 H (2026-12-22): THE RELIGIOUS HALF OF A MESSAGE OF TWO IS ASKED ITS OWN PHRASES. MEASURED (LIVE16 message 3, a worldly question
+        // then a ruling question): phraseCall nothing (the call wrote NONE of the whole message); the turn went out as two halves and the religious half
+        // was gathered with no phrase. Now, where the turn is of two halves and the first call did not end in phrases, the call is made ONCE more, shown
+        // the religious half's own question alone. The phrase call's stand-in below answers by WHAT IT IS SHOWN: NONE of a message that holds the worldly
+        // half's words, its lines of any other. The message is the fixture's own message of two (rows CC24-C6, CC30-U2), not the measured one.
+        {
+          const H31 = 'CC31_H_HALF_PHRASES';
+          const P1 = 'الجمع بين الصلاتين'; const P2 = 'جمع الظهر والعصر'; const P_LONG = 'حكم الجمع بين الصلاتين للمسافر'; const P_OTHER = 'موعد الحضور للمطار';
+          const LINES = [P1, P2, P_LONG, P_OTHER].join('\n');
+          const WORLD = TRIP.split(' ').slice(0, 3).join(' '); // (words of the worldly half alone)
+          const sawWhole = (b) => JSON.stringify(b.messages).includes(WORLD);
+          const byShownH = (second) => (b) => (sawWhole(b) ? RP.PHRASE_CALL_NONE : second);
+          const half = K19.halfGiven(K19.halvesOfTurn({ plan: null, refused: { parts: bothParts }, said: { turn: 'both', care: '', worldly: RP.placeOfWords(TRIP, BOTH19) } }, BOTH19, RP.placeOfWords), 'religious');
+          const turnH = (phrases, more = {}) => drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, phrases, ...more });
+          const bwOf = (d) => d.logOf('[bw2]') || {};
+          const askedOf = (d, phrase) => d.calls.filter((c) => { try { return decodeURIComponent(c.replace(/\+/g, ' ')).includes(phrase); } catch { return c.includes(phrase); } }).length; // (the searches whose address holds the phrase)
+          const shownTo = (d, phrase) => [d.text, JSON.stringify(d.writerBodies), JSON.stringify(d.judgeBodies), d.res.writes.join(''), JSON.stringify(d.logs)].filter((t) => t.includes(phrase)).length;
+          const sameReply = (a, b) => !a.crashed && !b.crashed && a.text === b.text && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && JSON.stringify(a.judgeBodies) === JSON.stringify(b.judgeBodies);
+          const offH = { env: { [H31]: 'off' } };
+          const on = await turnH(byShownH(LINES)); const off = await turnH(byShownH(LINES), offH);
+          const [pb1, pb2] = on.phraseBodies; const userOf = (b) => (b && b.messages && b.messages[0] ? (typeof b.messages[0].content === 'string' ? b.messages[0].content : JSON.stringify(b.messages[0].content)) : '');
+          ok('CC31-Ha THROUGH THE REAL HANDLER, A MESSAGE OF TWO WHOSE FIRST CALL WROTE NONE: with the row off one call of the phrases is made, of the whole message, and no phrase is asked; with the row not set the call is made ONCE more -- the same instruction, model, cap and temperature, and its message is the religious half\'s own question alone (what halfGiven gives that half: no word of the worldly half) -- its phrases pass the custody against THAT question (of four lines: one of five words is dropped by the count, one that shares a word with the worldly half alone is dropped, two are asked), each of the two is asked of the fatwa store, and the [bw2] line says in closed words that the first call ended in nothing, the second in phrases, its time and the provider\'s counts, and 4 given, 2 dropped, 2 asked, none late',
+            !off.crashed && off.phraseBodies.length === 1 && sawWhole(off.phraseBodies[0]) && bwOf(off).phraseCall === 'nothing' && !('phraseAgain' in bwOf(off)) && bwOf(off).phrasesAsked === 0 && askedOf(off, P1) === 0
+            && !on.crashed && on.phraseBodies.length === 2 && sawWhole(pb1) && !sawWhole(pb2) && half.given === 'own_question' && userOf(pb2) === half.text && !userOf(pb2).includes(WORLD)
+            && pb2.system === RP.PHRASE_CALL_SYSTEM && pb2.system === pb1.system && pb2.model === pb1.model && pb2.max_tokens === pb1.max_tokens && pb2.max_tokens === RP.PHRASE_CALL_MAX_TOKENS && pb2.temperature === pb1.temperature && !pb2.tools
+            && BW.bw2PhraseStands(P_OTHER, BOTH19) === true && BW.bw2PhraseStands(P_OTHER, half.text) === false
+            && bwOf(on).phraseCall === 'nothing' && bwOf(on).phraseAgain === 'phrases' && Number.isFinite(bwOf(on).phraseAgainMs) && bwOf(on).phraseAgainInTokens === 1 && bwOf(on).phraseAgainOutTokens === 1
+            && bwOf(on).phrasesGiven === 4 && bwOf(on).phrasesDropped === 2 && bwOf(on).phrasesAsked === 2 && bwOf(on).phrasesLate === 0
+            && askedOf(on, P1) >= 1 && askedOf(on, P2) >= 1 && askedOf(on, P_LONG) === 0 && askedOf(on, P_OTHER) === 0 && !!on.logOf('[halves]') && on.logOf('[halves]').path === 'bw2',
+            [off.phraseBodies.length, bwOf(off).phraseCall, 'phraseAgain' in bwOf(off), on.phraseBodies.length, userOf(pb2) === half.text, bwOf(on).phraseCall, bwOf(on).phraseAgain, bwOf(on).phrasesGiven, bwOf(on).phrasesDropped, bwOf(on).phrasesAsked, bwOf(on).phrasesLate, askedOf(on, P1), askedOf(on, P2), askedOf(on, P_LONG), askedOf(on, P_OTHER)]);
+          ok('CC31-Hb THE PHRASES ARE SHOWN TO NO ONE: not one of the four lines stands in the reader\'s text, in a request to the writer of either half or to the judge, in a frame sent to the reader, or in a line of the log -- and the reply, every request to a writer and to the judge are those of the row off (the store stand-in holds no row: what the phrases bring is held by speed-bw2 rows CC30-P and CC31-H1)',
+            [P1, P2, P_LONG, P_OTHER].every((p) => shownTo(on, p) === 0) && sameReply(on, off) && same(on.logOf('[halves]'), off.logOf('[halves]')),
+            [[P1, P2, P_LONG, P_OTHER].map((p) => shownTo(on, p)), sameReply(on, off)]);
+
+          const none = await turnH(byShownH(RP.PHRASE_CALL_NONE)); const failed = await turnH(byShownH('@500')); const late = await turnH(byShownH('@never'));
+          ok('CC31-Hc A SECOND CALL THAT SAYS NONE, FAILS OR IS LATE LEAVES THE TURN OF BEFORE: the call is made once more (a failed request is sent again by the sender itself, as for every call) and the line says how it ended (nothing; error; timeout, or pending where the turn stopped waiting first), no phrase is asked of the store, and the reply, every request to a writer and to the judge and the [halves] line are those of the row off; the turn does not wait for a late call beyond its own gather',
+            [none, failed, late].every((d) => !d.crashed && d.phraseBodies.length >= 2 && d.phraseBodies.filter(sawWhole).length === 1 && d.phraseBodies.filter((b) => !sawWhole(b)).every((b) => userOf(b) === half.text) && bwOf(d).phrasesAsked === 0 && bwOf(d).phrasesGiven === 0 && askedOf(d, P1) === 0 && sameReply(d, off) && same(d.logOf('[halves]'), off.logOf('[halves]')))
+            && bwOf(none).phraseAgain === 'nothing' && bwOf(failed).phraseAgain === 'error' && ['timeout', 'pending'].includes(bwOf(late).phraseAgain),
+            [[none, failed, late].map((d) => [d.crashed ? 'crashed' : 'ran', d.phraseBodies.length, bwOf(d).phraseAgain, bwOf(d).phrasesAsked, sameReply(d, off)])]);
+
+          // -- no second call: the first call gave phrases; a turn that is not of two halves; a reader who is not an adult
+          const first = await turnH(() => [P1, P2].join('\n'));
+          const one = await drive(user(PRAY), { plan: JSON.stringify({ turn: 'religious', parts: [bothParts[1]] }), phrases: () => RP.PHRASE_CALL_NONE }); const oneOff = await drive(user(PRAY), { plan: JSON.stringify({ turn: 'religious', parts: [bothParts[1]] }), phrases: () => RP.PHRASE_CALL_NONE, ...offH });
+          const minorsH = [];
+          for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const a = await turnH(byShownH(LINES), who); const b = await turnH(byShownH(LINES), { ...who, ...offH }); minorsH.push([who.band, !a.crashed && !b.crashed && a.phraseBodies.length === 0 && a.text === b.text && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && same(a.order, b.order) && !('phraseAgain' in bwOf(a))]); }
+          ok('CC31-Hd ONE SUCH CALL A TURN, AND ONLY WHERE THE ORDER GIVES IT: where the first call ended in phrases no second call is made and those phrases are asked as before (the line holds no word of a second call); a turn of one ruling question whose call wrote NONE makes no second call -- its word stands, the turn is the turn of the row off; a young and a teen reader\'s turn makes no call of the phrases at all and is the turn of the row off',
+            !first.crashed && first.phraseBodies.length === 1 && bwOf(first).phraseCall === 'phrases' && !('phraseAgain' in bwOf(first)) && bwOf(first).phrasesAsked === 2 && askedOf(first, P1) >= 1
+            && !one.crashed && one.phraseBodies.length === 1 && bwOf(one).phraseCall === 'nothing' && !('phraseAgain' in bwOf(one)) && one.logOf('[halves]') === null && sameReply(one, oneOff) && same(one.order, oneOff.order)
+            && minorsH.length === 2 && minorsH.every((r) => r[1]),
+            [first.phraseBodies.length, bwOf(first).phraseCall, 'phraseAgain' in bwOf(first), bwOf(first).phrasesAsked, one.phraseBodies.length, bwOf(one).phraseCall, sameReply(one, oneOff), minorsH]);
+
+          const wordsH = [];
+          for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const d = await turnH(byShownH(LINES), { env: { [H31]: word } }); const isOff = ['off', 'false', '0'].includes(word.trim().toLowerCase()); wordsH.push([word, isOff ? (d.phraseBodies.length === 1 && !('phraseAgain' in bwOf(d)) && bwOf(d).phrasesAsked === 0) : (d.phraseBodies.length === 2 && bwOf(d).phraseAgain === 'phrases' && bwOf(d).phrasesAsked === 2)]); }
+          const askH = require('fs').readFileSync(require('path').join(__dirname, '..', 'api', 'ask.js'), 'utf8'); const bwH = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'before-writing-v2.js'), 'utf8');
+          const CUH = await esm('lib/cures.js');
+          ok('CC31-He ONE SWITCH, AND THE SEAMS: the row set to off, false or 0 (in any case, with spaces around) gives the turn of before -- one call, no word of a second on the line; any other word gives the second call; the switch is one row of lib/cures.js read once in the handler, where the path is known to take a turn of two halves that is no work on a text and the first call was made; the second call is startPhraseCall itself, shown the half\'s own question; the half\'s turn is handed that run (made at the seat that lets the phrases go: no drop of the phrases comes after it)',
+            wordsH.length === 8 && wordsH.every((r) => r[1]) && CUH.CURES.H.row === H31 && CUH.CURES.H.on === true && askH.split("cureOn('H')").length === 2 && !bwH.includes("cureOn('H'")
+            && askH.split("if (halves && bw2Taken && !workFirst && phraseEarly && phraseCallRun && cureOn('H')) {").length === 2
+            && askH.split("askAgain: () => startPhraseCall({ message: religiousAsked.text, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, signal: readerGone }).promise,").length === 2
+            && askH.split('early: phraseEarly, earlyCall: phraseCallRun.promise, question: religiousAsked.text, band, libFlagValue, libToken, signal: readerGone,').length === 2
+            && askH.split('phraseRun: workFirst ? null : (phraseHalf || phraseEarly),').length === 2
+            && askH.split('...(t.phraseAgain ? { phraseAgain: t.phraseAgain, phraseAgainMs: t.phraseAgainMs, phraseAgainInTokens: t.phraseAgainInTokens, phraseAgainOutTokens: t.phraseAgainOutTokens } : {}),').length === 2,
+            [wordsH, CUH.CURES.H, askH.split("cureOn('H')").length]);
         }
         for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
           const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });
