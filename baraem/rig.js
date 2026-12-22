@@ -112,7 +112,7 @@
     tf(P.torso, H[0], H[1], p.t); tf(P.head, N[0], N[1], p.hd);
     var tr = p.turn;
     P.hair.setAttribute('cx', (-36 + (tr > 0 ? -22 * tr : 31 * -tr)).toFixed(2)); P.hair.setAttribute('cy', (46 + (tr > 0 ? 5 * tr : -5 * -tr)).toFixed(2));
-    P.ear.setAttribute('cx', (-2 + (tr > 0 ? -18 * tr : 17 * -tr)).toFixed(2)); P.ear.setAttribute('opacity', (1 - Math.max(0, tr) * 0.85).toFixed(2));
+    P.ear.setAttribute('cx', (-2 + (tr > 0 ? -18 * tr : 17 * -tr)).toFixed(2)); P.ear.setAttribute('opacity', (tr > 0 ? 1 - tr * 0.85 : 1 + tr).toFixed(2));   // turned away, the back of the head is plain: no mark that could read as an eye
     function arm(u, f, hn, su, sf, up, fo, ha, back) {
       var s = [S[0] + (back ? 2 : 0), S[1]], du = dir(u), E = [s[0] + L.upper * su * du[0], s[1] + L.upper * su * du[1]], df = dir(f), W = [E[0] + L.fore * sf * df[0], E[1] + L.fore * sf * df[1]];
       tf(up, s[0], s[1], u, su); tf(fo, E[0], E[1], f, sf); tf(ha, W[0], W[1], hn); return W;

@@ -95,7 +95,7 @@
   };
 
   // ---------- data ----------
-  function getJSON(url) { return fetch(url, { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  function getJSON(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
   var lazy = {};
   B.data = function (name) {
     var urls = { adhkar: '/adhkar.json', quran: '/quran-uthmani.json', tables: '/mushaf-lab/data/tables.json' };
@@ -158,11 +158,9 @@
   function readMarks(m) { B.marks = (m && m.clips) || {}; }
   B.clipMarks = function (id) { var c = B.clip(id), m = c && B.marks[c.key]; return m && c.sha && m.sha === c.sha ? m : null; };
   B.clip = function (id) {
-    var v = B.companion(), c = B.clips[v] && B.clips[v][id], k;
-    if (c) return c;
-    if (/^w\.greet\./.test(id) && id !== 'w.greet.generic') return null;   // a named greeting lives only in the voice of its gender
-    for (k in B.clips) if (B.clips[k][id]) return B.clips[k][id];
-    return null;
+    // the companion's own voice, or nothing: a clip the manifest does not list for this voice is a missing clip
+    // (the words still show, with the audio.missing chip); the other voice never stands in, its words may differ
+    var v = B.companion(); return (B.clips[v] && B.clips[v][id]) || null;
   };
 
   // ---------- the voice: one element, one clip at a time ----------
@@ -542,15 +540,17 @@
   // The words (content.json) and the clips (the manifest, by id) are data read at run time: replacing a line of the
   // content file, or a clip file with its manifest row, changes what the child reads and hears with no change here.
   var rawWords = {};
-  function getText(url) { return fetch(url, { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }); }
-  function loadWords() {
+  function getText(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }); }
+  // The words (content.json) come first: the first screen needs nothing else. The clip list and its pause marks are
+  // read beside them and are awaited only where a clip is first played (the welcome), so they never hold the first screen.
+  function loadContent() { return getText(B.BASE + 'content.json?v=' + B.V).then(function (x) { if (x !== rawWords.c) { B.content = JSON.parse(x); rawWords.c = x; } }); }
+  function loadPack() {
     return Promise.all([
-      getText(B.BASE + 'content.json?v=' + B.V).then(function (x) { if (x !== rawWords.c) { B.content = JSON.parse(x); rawWords.c = x; } }),
-      getText(B.BASE + 'audio/AUDIO-MANIFEST.json?v=' + B.V).then(function (x) { if (x !== rawWords.m) { readManifest(JSON.parse(x)); rawWords.m = x; } })
-        .then(function () { return getText(B.BASE + 'audio/marks.json?v=' + B.V).then(function (x) { if (x !== rawWords.k) { readMarks(JSON.parse(x)); rawWords.k = x; } }).catch(function () {}); })
-        .catch(function () { if (!rawWords.m) B.packIn = false; })
+      getText(B.BASE + 'audio/AUDIO-MANIFEST.json?v=' + B.V).then(function (x) { if (x !== rawWords.m) { readManifest(JSON.parse(x)); rawWords.m = x; } }).catch(function () { if (!rawWords.m) B.packIn = false; }),
+      getText(B.BASE + 'audio/marks.json?v=' + B.V).then(function (x) { if (x !== rawWords.k) { readMarks(JSON.parse(x)); rawWords.k = x; } }).catch(function () {})
     ]);
   }
+  B.packReady = Promise.resolve();
   function boot() {
     stage = document.getElementById('stage'); sheetEl = document.getElementById('sheet'); audio = document.getElementById('voice');
     var veil = document.getElementById('veil');
@@ -566,10 +566,11 @@
     var first = B.child() ? 'welcome' : 'entry';
     var pics = first === 'entry' ? ['entry', 'comp-hamza', 'comp-hind'] : ['entry', 'comp-' + B.companion()];
     var t0 = now();
-    loadWords().then(function () {
+    B.packReady = loadPack();
+    loadContent().then(function () {
       // the words and the clip list are the owner's to replace: read them once more a little later, so a copy the app's
       // service worker answered from its store is overtaken by the one it fetched behind it
-      setTimeout(function () { loadWords().catch(function () {}); }, 4000);
+      setTimeout(function () { loadContent().catch(function () {}); loadPack(); }, 4000);
       document.title = B.t('kids.door.title') || document.title;
       var fonts = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 20px "Baloo Bhaijaan 2"', B.t('kids.door.title')), new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
       return Promise.race([Promise.all([B.preload(pics), fonts]), new Promise(function (r) { setTimeout(r, 2200); })]);

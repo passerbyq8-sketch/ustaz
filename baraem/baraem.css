@@ -3,10 +3,10 @@
 
 @font-face { font-family: 'Baloo Bhaijaan 2'; font-style: normal; font-weight: 400 800; font-display: swap;
   src: url('/baraem/fonts/BalooBhaijaan2-arabic.woff2?v=1') format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
 @font-face { font-family: 'Baloo Bhaijaan 2'; font-style: normal; font-weight: 400 800; font-display: swap;
   src: url('/baraem/fonts/BalooBhaijaan2-latin.woff2?v=1') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+  unicode-range: U+0000-001F, U+0021-009F, U+00A1-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* The verses: the repo's own Amiri Quran (OFL, served from /fonts/). */
 @font-face { font-family: 'Amiri Quran'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('/fonts/_Xmo-Hk0rD6DbUL4_vH8Zp5v5i2ssg.woff2') format('woff2');
@@ -214,6 +214,10 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .read .w { transition: opacity .3s ease; }
 .read.track .w { opacity: .5; } .read.track .w.said { opacity: 1; }
 .read.reveal .w { opacity: 0; } .read.reveal .w.said { opacity: 1; }
+/* words that appear as they are spoken: the band of the spoken sentence lies only under the words already said,
+   so no empty band waits on the line below */
+.read.reveal .s.now { background: none; }
+.read.reveal .s.now .w.said { background: #FBE2A5; box-shadow: .16em 0 0 #FBE2A5, -.16em 0 0 #FBE2A5; }
 .read.dhikr { color: var(--read-2); }
 .read.dhikr.c2 { color: var(--read-4); } .read.dhikr.c3 { color: var(--read-5); } .read.dhikr.c4 { color: var(--read-3); }
 .read.dhikr .s { color: inherit !important; }

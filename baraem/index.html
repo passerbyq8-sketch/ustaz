@@ -9,11 +9,18 @@
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
 <title>Baraem Ezik</title>
+<link rel="icon" type="image/png" href="/icon-192.png">
 <!-- Baraem Ezik: the children's section (KIDS1, a decision build on a preview).
      Every word on a screen is live text read at run time from content.json, adhkar.json and the app's Quran file.
      The child's name, age and choice never leave this device. This page registers no service worker. -->
 <link rel="preload" href="/baraem/fonts/BalooBhaijaan2-arabic.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/baraem/img/entry.webp?v=k1a" as="image" type="image/webp">
+<link rel="preload" href="/baraem/content.json?v=k1a" as="fetch" crossorigin>
+<script>
+/* the first screen's companion pictures start loading with the page: both for the entry, one for a child who returns */
+(function () { try { var c = JSON.parse(localStorage.getItem("baraem_child_v1") || "null"), n = c ? [c.gender === "girl" ? "hind" : "hamza"] : ["hamza", "hind"];
+  n.forEach(function (k) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.href = "/baraem/img/comp-" + k + ".webp?v=k1a"; document.head.appendChild(l); }); } catch (e) {} })();
+</script>
 <link rel="stylesheet" href="/baraem/baraem.css?v=k1a">
 <style>
   /* first paint: Ezik's own blue, so entering starts from where the child was */

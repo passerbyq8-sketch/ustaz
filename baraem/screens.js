@@ -65,13 +65,18 @@
     var child = B.child(); if (!child) return B.screens.entry({});
     var first = !!(p && p.first) || !B.LS.get(B.KEY.seen, false);
     var comp = B.companion(), w = B.content.welcome[comp], slug = B.nameSlug(child.name, child.gender);
-    if (slug && B.packIn && !B.clip('w.greet.' + slug)) slug = null;
-    var lines = [{ id: slug ? 'w.greet.' + slug : 'w.greet.generic', text: slug ? w.greetNamed.replace('{name}', child.name) : w.greetGeneric }];
-    if (first) lines.push({ id: 'w.intro', text: w.intro });
+    var lines = [];
+    // the lines are chosen when the clip list has been read: a listed name whose clip is not in the pack gets the general greeting
+    function choose() {
+      if (slug && B.packIn && !B.clip('w.greet.' + slug)) slug = null;
+      lines = [{ id: slug ? 'w.greet.' + slug : 'w.greet.generic', text: slug ? w.greetNamed.replace('{name}', child.name) : w.greetGeneric }];
+      if (first) lines.push({ id: 'w.intro', text: w.intro });
+      el.setAttribute('data-greet', lines[0].id);
+    }
     var said = h('p', { class: 'read reveal said', 'aria-live': 'polite' });
     var chipBox = h('div', { class: 'tap-hint' });
     var foot = h('div', { class: 'welcome-foot' });
-    var el = h('section', { 'data-tap': 'skip', 'data-greet': lines[0].id },
+    var el = h('section', { 'data-tap': 'skip' },
       h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }),
       chipBox,
       h('div', { class: 'body' }, h('div', { class: 'card bubble' }, said)),
@@ -94,7 +99,7 @@
       });
     }
     el.addEventListener('click', function () { leave(); });
-    return { el: el, enter: next, leave: function () { gone = true; clearTimeout(timer); }, hide: function () { if (ctl && !ctl.done) ctl.pause(); }, unhide: function () { if (ctl && !ctl.done && !ctl.blocked) ctl.resume(); } };
+    return { el: el, enter: function () { B.packReady.then(function () { if (!gone) { choose(); next(); } }); }, leave: function () { gone = true; clearTimeout(timer); }, hide: function () { if (ctl && !ctl.done) ctl.pause(); }, unhide: function () { if (ctl && !ctl.done && !ctl.blocked) ctl.resume(); } };
   };
 
   // ---------- the home: one tree, six fruits ----------
