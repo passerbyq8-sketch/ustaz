@@ -16710,6 +16710,32 @@ function ezikClearLibrary() {
     if (idb && typeof idb.deleteDatabase === 'function') idb.deleteDatabase(EZLIB_NOTES_DB);
   } catch (e) {}
 }
+// ORDER KIDS2 (PART X) -- THE CHILDREN'S SECTION'S OWN STORE. The section is a page of this origin that keeps the
+// child's name, age, choice of boy or girl, progress, settings and colouring under localStorage keys that all begin
+// with BARAEM_STORE_PREFIX, and a parent's recorded message in the one database BARAEM_VOICE_DB. "Delete all my data"
+// sweeps both -- by prefix, because the names are the section's own (B.KEY and B.DB in its core file), not this
+// file's; tools/delete-truth-measure.cjs holds the two files to each other and presses the button on a seeded store.
+const BARAEM_STORE_PREFIX = 'baraem_';
+const BARAEM_VOICE_DB = 'baraem-voice-v1';
+function ezikClearBaraem() {
+  try {
+    const mine = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (typeof k === 'string' && k.indexOf(BARAEM_STORE_PREFIX) === 0) mine.push(k);
+    }
+    mine.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+  } catch (e) {}
+  try {
+    const ss = window.sessionStorage, tab = [];
+    for (let i = 0; i < ss.length; i++) { const k = ss.key(i); if (typeof k === 'string' && k.indexOf(BARAEM_STORE_PREFIX) === 0) tab.push(k); }
+    tab.forEach((k) => { try { ss.removeItem(k); } catch (e) {} });
+  } catch (e) {}
+  try {
+    const idb = typeof window !== 'undefined' ? window.indexedDB : null;
+    if (idb && typeof idb.deleteDatabase === 'function') idb.deleteDatabase(BARAEM_VOICE_DB);
+  } catch (e) {}
+}
 // The book's id is the library's own (FC- and six digits), carried by the server on the card and
 // never derived here; volume and page arrive only when the server already called the page citable.
 function ezikLibraryHref(bookId, vol, page) {
@@ -31908,6 +31934,9 @@ function App() {
       // ITEM 108 (ORDER-108C B4) -- AND THE LIBRARY'S OWN STORE: its notes database
       // (IndexedDB ezik-library-v1) and every localStorage key under its ezlib_ prefix.
       ezikClearLibrary();
+      // ORDER KIDS2 (PART X) -- AND THE CHILDREN'S SECTION'S OWN STORE: every key under BARAEM_STORE_PREFIX
+      // (the child's name, age, choice, progress, settings, colouring) and its one database (a parent's message).
+      ezikClearBaraem();
       localStorage.removeItem(WIRD_TARGET_KEY);
       localStorage.removeItem(WIRD_DAY_KEY);
       // ITEM 75 RIDER 1 (owner ruling, 2026-09-10) -- THE OTHER HALF OF THE TWO FEATURES THE
