@@ -214,7 +214,7 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .read .w { transition: opacity .3s ease; }
 .read.track .w { opacity: .5; } .read.track .w.said { opacity: 1; }
 .read.reveal .w { opacity: 0; } .read.reveal .w.said { opacity: 1; }
-.read.dhikr { font-weight: 700; color: var(--read-2); }
+.read.dhikr { color: var(--read-2); }
 .read.dhikr.c2 { color: var(--read-4); } .read.dhikr.c3 { color: var(--read-5); } .read.dhikr.c4 { color: var(--read-3); }
 .read.dhikr .s { color: inherit !important; }
 .read.small { font-size: calc(18 * var(--u)); line-height: 1.9; font-weight: 600; color: var(--ink-soft); }
@@ -231,6 +231,9 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .dh-ic { width: calc(96 * var(--u)); height: calc(96 * var(--u)); border-radius: 50%; background: var(--honey) var(--grain); display: grid; place-items: center; color: #7A4B00; box-shadow: inset 0 -6px 0 var(--honey-deep), 0 10px 16px rgba(42, 40, 80, .2); animation: float 5s ease-in-out infinite; }
 .dh-ic svg { width: 56%; height: 56%; }
 .dh-card { padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); }
+.dh-card .read.dhikr { font-size: calc(29 * var(--u)); line-height: 1.8; }
+.dh-intro { display: flex; flex-direction: column; align-items: center; }
+.dh-intro .read.small { font-size: calc(17 * var(--u)); line-height: 1.85; }
 .dh-acts { display: flex; justify-content: center; align-items: center; gap: calc(12 * var(--u)); flex-wrap: wrap; margin-top: auto; padding-top: calc(4 * var(--u)); }
 
 /* ---------- stories: five shelves ---------- */
@@ -334,23 +337,47 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .keep { font-size: calc(18 * var(--u)); font-weight: 800; color: var(--apricot-deep); margin: 0; line-height: 1.5; }
 
 /* ---------- the prayer ---------- */
+/* ADDENDUM 1: light and simple. Under the figure comes the dhikr, the largest text; under it the sentence of the
+   movement, whole and quiet, three lines at most, following the voice. The step's number and title sit in the bar. */
 .scr-prayer { background: var(--paper-2); }
 .pr-scene { height: min(43%, calc(100cqw * 1.02)); background: #F3E9D2; }
 .pr-scene svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100% - var(--sat) - 60 * var(--u)); overflow: visible; }
-.pr-text { justify-content: flex-start; padding-top: calc(10 * var(--u)); }
-.pr-head { display: flex; align-items: center; gap: calc(10 * var(--u)); justify-content: center; flex-wrap: wrap; margin-bottom: calc(2 * var(--u)); flex: 0 0 auto; }
-.pr-num { width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: 50%; background: var(--teal) var(--grain); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: calc(19 * var(--u)); box-shadow: inset 0 -3px 0 var(--teal-deep); flex: 0 0 auto; line-height: 1; padding-top: calc(2 * var(--u)); --ic2: var(--teal); }
+.pill.pr-head { gap: calc(8 * var(--u)); padding-inline: calc(6 * var(--u)) calc(16 * var(--u)); max-width: 100%; }
+.pr-num { width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 50%; background: var(--teal) var(--grain); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: calc(16 * var(--u)); box-shadow: inset 0 -2px 0 var(--teal-deep); flex: 0 0 auto; line-height: 1; padding-top: calc(2 * var(--u)); --ic2: var(--teal); }
 .pr-num svg { width: 56%; height: 56%; margin-top: calc(-2 * var(--u)); }
-.pr-title { margin: 0; font-size: calc(22 * var(--u)); font-weight: 800; line-height: 1.45; color: var(--teal-deep); }
-.pr-inner { width: 100%; display: flex; flex-direction: column; transition: opacity .3s ease; }
-.pr-inner .read, .pr-inner .quran { margin: 0; }
-.pr-inner .read.dhikr { font-size: calc(22 * var(--u)); line-height: 2; }
-.pr-inner .quran { font-size: calc(25 * var(--u)); line-height: 2.15; }
-.rec-line { display: inline-flex; align-items: center; gap: calc(6 * var(--u)); font-size: var(--fs-help); font-weight: 700; color: var(--leaf-deep); }
+.pr-title { font-size: calc(17 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--teal-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pr-text { justify-content: flex-start; padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(2 * var(--u)); gap: calc(4 * var(--u)); }
+.pr-chips { display: flex; justify-content: center; flex: 0 0 auto; }
+.pr-chips:empty { display: none; }
+.pr-main { flex: 1 1 auto; }
+.pr-main-in { width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); transition: opacity .3s ease; }
+.pr-cap { flex: 0 0 auto; height: calc(96 * var(--u) + 12px); }
+.pr-cap-in { width: 100%; display: flex; flex-direction: column; align-items: center; transition: opacity .3s ease; }
+.pr-nodhikr .pr-main { display: none; }
+.pr-nodhikr .pr-cap { margin-block: auto; }
+.pr-quran .pr-cap { height: calc(34 * var(--u)); }
+.pr-main-in .read, .pr-main-in .quran, .pr-cap-in .read { margin: 0; }
+.pr-main-in .quran { font-size: calc(25 * var(--u)); line-height: 2.15; }
+.pr-cap-in .read.small { font-size: calc(17 * var(--u)); line-height: 1.85; }
+.rec-line { display: inline-flex; align-items: center; justify-content: center; gap: calc(6 * var(--u)); font-size: var(--fs-help); font-weight: 700; color: var(--leaf-deep); margin: 0; }
 .rec-line svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
 .story-ctl .btn { min-height: calc(46 * var(--u)); font-size: calc(17 * var(--u)); padding: 0 calc(20 * var(--u)); }
 .story-ctl .btn[aria-pressed="true"] { box-shadow: 0 2px 0 var(--leaf-deep), 0 5px 8px rgba(46, 125, 91, .28); transform: translateY(3px); }
 .scene.paused .rain { opacity: .2; }
+@media (max-height: 700px) { .pr-scene { height: min(38%, calc(100cqw * 1.02)); } }
+
+/* a dhikr on a child's screen: its own words only, large and airy, each run up to a comma on its own line */
+.dh { display: flex; flex-flow: row wrap; align-items: center; justify-content: center; column-gap: calc(12 * var(--u)); width: 100%; }
+.read.dhikr { font-size: calc(26 * var(--u)); line-height: 1.85; font-weight: 700; }
+.read.dhikr.big { font-size: calc(31 * var(--u)); line-height: 1.72; }
+.read.dhikr .cl { display: block; }
+.read.dhikr .s, .read.dhikr .s.now { background: none; padding: 0; }
+.dh .read { width: auto; max-width: 100%; flex: 0 1 auto; }
+.read.dhikr .w, .read.dhikr.track .w { opacity: 1; transition: color .25s ease; }
+.read.dhikr.track .w.said { color: var(--apricot-deep); }
+.rep { display: inline-flex; align-items: center; gap: calc(7 * var(--u)); direction: rtl; flex: 0 0 auto; }
+.rep i { width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; box-shadow: inset 0 0 0 calc(2.5 * var(--u)) var(--leaf); transition: background-color .3s ease, transform .3s ease; }
+.rep i.on { background: var(--leaf); transform: scale(1.18); }
 
 /* ---------- shells: games, garden, parents ---------- */
 .field { position: relative; flex: 1 1 auto; min-height: 0; z-index: 2; }

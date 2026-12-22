@@ -72,7 +72,7 @@
     home: '<path d="M4 11.2L12 4l8 7.2V19a1.5 1.5 0 01-1.5 1.5H14v-5.6h-4v5.6H5.500A1.5 1.5 0 014 19z" fill="currentColor"/>',
     mosque: '<path d="M6 20v-7.2a6 6 0 0112 0V20z" fill="currentColor"/><path d="M12 3.2v3.2M3.5 20h17M19 9v11M5 9v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.2 20v-3a1.8 1.8 0 013.6 0v3z" style="fill:var(--ic2,#fff)" opacity=".85"/>',
     drop: '<path d="M12 3.2c3.4 4.3 6 7.4 6 10.6a6 6 0 01-12 0c0-3.2 2.6-6.300 6-10.600z" fill="currentColor"/>',
-    book: '<path d="M4 5.5c2.600-1 5.400-1 8 .6 2.600-1.600 5.400-1.600 8-.6v13c-2.600-1-5.400-1-8 .6-2.600-1.600-5.400-1.600-8-.6z" fill="currentColor"/><path d="M12 6.300v12.600" style="stroke:var(--ic2,#fff)" stroke-width="1.5" opacity=".8"/>',
+    book: '<path d="M3 6.2c3-1.5 6.2-1.3 9 .9 2.8-2.2 6-2.4 9-.9v12.3c-3-1.3-6.2-1-9 1.2-2.8-2.2-6-2.5-9-1.2z" fill="currentColor"/><path d="M12 7.4v12.2M5.6 9.6c1.500-.4 3-.2 4.400.5M5.600 12.600c1.500-.4 3-.2 4.400.5M14 10.100c1.400-.7 2.900-.9 4.400-.5M14 13.100c1.400-.7 2.900-.9 4.400-.5" style="stroke:var(--ic2,#fff)" stroke-width="1.200" fill="none" stroke-linecap="round" opacity=".9"/>',
     lantern: '<path d="M9 6.500h6l2 4.300v6.400l-2 2.300H9l-2-2.300v-6.400z" fill="currentColor"/><path d="M12 2.500v4M9.500 21h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 11v5" style="stroke:var(--ic2,#fff)" stroke-width="2" stroke-linecap="round" opacity=".85"/>',
     palm: '<path d="M12 21c-.5-4 0-7 .6-10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M12.600 11C10 7.500 6.500 7 3.500 8.500c3-.2 5 .6 6.300 2.200M12.600 11c.4-4 3.200-6.400 7.400-6.300-2.700.9-4.400 2.600-5 4.600M12.600 11c3-1.600 6-1 8 1.600-2.400-1-4.600-.9-6.400.4M12.600 11c-1.800-3.400-1-6.300.9-8.400-.4 2.600.1 4.600 1.300 6" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
     flag: '<path d="M6 21V4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M6 5h11.500l-2.400 3.700 2.400 3.800H6z" fill="currentColor"/>',
@@ -102,7 +102,29 @@
     if (!lazy[name]) lazy[name] = getJSON(urls[name]).catch(function (e) { lazy[name] = null; throw e; });
     return lazy[name];
   };
-  B.adhkarText = function (id) { return B.data('adhkar').then(function (a) { var r = (a.adhkar || []).filter(function (x) { return x.id === id; })[0]; if (!r) throw new Error('no dhikr ' + id); return r.text; }); };
+  // ADDENDUM 1. The nine adhkar this build shows are drawn as the characters between their enclosing brackets, outer
+  // spaces trimmed: no brackets, no trailing full stop, no note. The cut is made here, at display time, from the unchanged
+  // string of adhkar.json. The shape is checked, never guessed: one text inside one pair of brackets (single or double),
+  // no bracket inside it, and after it nothing, or one full stop, or (items 33 and 41) the note that says how many times.
+  // An item of another shape, or another item, gives null and is not drawn. This is no general cleaner.
+  var NINE = [1, 27, 33, 38, 39, 41, 48, 52, 53];
+  B.dhikrInner = function (id, text) {
+    if (NINE.indexOf(id) < 0 || typeof text !== 'string') return null;
+    var m = /^\s*(\(\(?)([^()]*)(\)\)?)([^()]*)$/.exec(text);
+    if (!m || m[1].length !== m[3].length) return null;
+    var tail = m[4].trim();
+    if (tail && tail !== '.' && id !== 33 && id !== 41) return null;
+    var inner = m[2].trim();
+    return inner || null;
+  };
+  B.dhikrOf = function (data, id) {
+    var r = ((data && data.adhkar) || []).filter(function (x) { return x.id === id; })[0], inner = r ? B.dhikrInner(id, r.text) : null;
+    if (inner == null) { try { console.warn('baraem: dhikr ' + id + ' is not of the expected shape and is not drawn'); } catch (e) {} return null; }
+    return { id: id, text: inner, repeat: Number(r.repeat) > 1 ? Number(r.repeat) : 1 };
+  };
+  B.dhikr = function (id) { return B.data('adhkar').then(function (a) { var d = B.dhikrOf(a, id); if (!d) throw new Error('no dhikr ' + id); return d; }); };
+  // the dots that count a dhikr said more than once: they fill one by one as the voice says it
+  B.repDots = function (n) { var box = h('span', { class: 'rep pg', 'data-rep': String(n), 'aria-hidden': 'true' }), i; for (i = 0; i < n; i++) box.appendChild(h('i')); return box; };
   B.ayah = function (s, a) { return B.data('quran').then(function (q) { var v = q[s + ':' + a]; if (typeof v !== 'string') throw new Error('no ayah'); return v; }); };
 
   // a typed name against the content file's list: diacritics, tatweel and spaces out; alef forms, ta marbuta/ha, alef maqsura/ya folded
@@ -121,12 +143,13 @@
   B.packIn = false;
   function readManifest(m) {
     var rows = Array.isArray(m) ? m : (m && (m.clips || m.files || m.items)) || [];
+    B.clips = {}; B.packIn = false;
     rows.forEach(function (r) {
       if (!r || !r.id || !r.file) return;
       var f = String(r.file).replace(/\\/g, '/').replace(/^\.?\//, '').replace(/^audio\//, '');
       if (f.indexOf('/') < 0 && r.voice) f = r.voice + '/' + f;
       var voice = r.voice || f.split('/')[0];
-      (B.clips[voice] = B.clips[voice] || {})[r.id] = { url: B.BASE + 'audio/' + f + '?v=' + B.V, seconds: Number(r.seconds) || 0, key: f.replace(/\.[a-z0-9]+$/i, ''), sha: String(r.sha256 || '').slice(0, 12).toLowerCase() };
+      (B.clips[voice] = B.clips[voice] || {})[r.id] = { url: B.BASE + 'audio/' + f + '?v=' + (String(r.sha256 || '').slice(0, 12).toLowerCase() || B.V), seconds: Number(r.seconds) || 0, key: f.replace(/\.[a-z0-9]+$/i, ''), sha: String(r.sha256 || '').slice(0, 12).toLowerCase() };
       B.packIn = true;
     });
   }
@@ -287,23 +310,24 @@
   // spoken(i, len) says whether character i belongs to what the voice reads (for a dhikr: only what stands inside its brackets).
   function buildWords(el, text, opts) {
     opts = opts || {}; el.textContent = '';
-    var units = [], re = /(\s+)|([^\s]+)/g, m, sent = null, lo = -1, hi = text.length;
-    if (opts.inside) { lo = text.indexOf('('); hi = text.lastIndexOf(')'); if (lo < 0 || hi <= lo) { lo = -1; hi = text.length; } }
-    function open() { sent = h('span', { class: 's' }); el.appendChild(sent); }
+    var units = [], re = /(\s+)|([^\s]+)/g, m, sent = null, cl = null, fresh = true;
+    function open() { sent = h('span', { class: 's' }); el.appendChild(sent); cl = null; fresh = true; }
     open();
     while ((m = re.exec(text))) {
-      if (m[1]) { sent.appendChild(document.createTextNode(m[1])); continue; }
+      if (m[1]) { (opts.clauses && fresh ? sent : (cl || sent)).appendChild(document.createTextNode(m[1])); continue; }
       var word = m[2], w = h('span', { class: 'w', text: word });
-      sent.appendChild(w);
-      var isIn = m.index > lo && m.index < hi;
-      units.push({ el: w, sent: sent, w: isIn ? weightOf(word.replace(/[()]/g, '')) : 0 });
+      // opts.clauses: each run up to a comma is its own line (a block inside the sentence); the characters do not change
+      if (opts.clauses && fresh) { cl = h('span', { class: 'cl' }); sent.appendChild(cl); fresh = false; }
+      (cl || sent).appendChild(w);
+      units.push({ el: w, sent: sent, w: weightOf(word) });
+      if (opts.clauses && /\u060C$/.test(word)) fresh = true;
       if (!opts.oneSentence && /[.!?\u061F:\u2026]$/.test(word) && re.lastIndex < text.length) open();
     }
     return units;
   }
   // A narration: blocks on the screen, and the order in which the voice goes through them (a block may be spoken more than once).
   B.Narration = function () { this.blocks = []; this.line = []; this.total = 0; this.cum = []; };
-  B.Narration.prototype.block = function (el, text, opts) { var b = { el: el, text: text, units: buildWords(el, text, opts), passes: 0 }; this.blocks.push(b); return b; };
+  B.Narration.prototype.block = function (el, text, opts) { var b = { el: el, text: text, units: buildWords(el, text, opts), passes: 0, dots: (opts && opts.dots) || null }; this.blocks.push(b); return b; };
   B.Narration.prototype.speak = function (b) { var self = this, pass = b.passes++; b.units.forEach(function (u, i) { self.line.push({ b: b, i: i, pass: pass, w: u.w }); }); };
   B.Narration.prototype.seal = function () { var t = 0, c = []; this.line.forEach(function (x) { t += x.w; c.push(t); }); this.total = t; this.cum = c; this.at = -2; return this; };
   B.Narration.prototype.seconds = function () { return Math.max(2.4, this.total * 0.085 + 0.6); };
@@ -321,6 +345,7 @@
       if (idx >= n) upTo = b.passes ? b.units.length - 1 : -1;
       else if (idx >= 0) { for (k = idx; k >= 0; k--) if (this.line[k].b === b) { upTo = this.line[k].i; break; } }
       b.units.forEach(function (u, i) { var said = i <= upTo; if (u.said !== said) { u.said = said; u.el.classList.toggle('said', said); } });
+      if (b.dots) { var pn = 0; if (idx >= n) pn = b.passes; else if (idx >= 0) { for (k = idx; k >= 0; k--) if (this.line[k].b === b) { pn = this.line[k].pass + 1; break; } } for (k = 0; k < b.dots.children.length; k++) b.dots.children[k].classList.toggle('on', k < pn); }
       var seen = [];
       b.units.forEach(function (u) { if (seen.indexOf(u.sent) < 0) { seen.push(u.sent); u.sent.classList.toggle('now', u.sent === nowSent); } });
     }, this);
@@ -378,6 +403,7 @@
   };
   B.Narration.prototype.all = function () { this.at = -2; this.set(1); };
   B.Narration.prototype.none = function () { this.at = -2; this.set(0); };
+  B.Narration.prototype.rest = function () { this.all(); this.blocks.forEach(function (b) { if (b.dots) for (var k = 0; k < b.dots.children.length; k++) b.dots.children[k].classList.remove('on'); }); };
 
   // ---------- pages of reading: long text is shown a page at a time, never scrolled under the child's eyes ----------
   // box: a fixed-height window; inner: the text inside it. A page is a run of whole lines. The page changes only
@@ -387,20 +413,33 @@
     var H = this.box.clientHeight, ir = this.inner.getBoundingClientRect(), els = this.inner.querySelectorAll('.w, .pg'), lines = [], i, pad = 6;
     this.items = []; clearTimeout(this.tm); this.inner.style.opacity = '1';
     for (i = 0; i < els.length; i++) {
-      var r = els[i].getBoundingClientRect(); if (!r.height) continue;
+     var rs = els[i].getClientRects(), ri, firstLine = null;
+     for (ri = 0; ri < rs.length; ri++) {
+      var r = rs[ri]; if (!r.height || !r.width) continue;
       var top = r.top - ir.top, bottom = r.bottom - ir.top, last = lines[lines.length - 1];
-      if (last && top < last.bottom - (bottom - top) * 0.6) { last.top = Math.min(last.top, top); last.bottom = Math.max(last.bottom, bottom); } else { last = { top: top, bottom: bottom }; lines.push(last); }
-      this.items.push({ el: els[i], line: last });
+      if (last && top < last.bottom - (bottom - top) * 0.6) { last.top = Math.min(last.top, top); last.bottom = Math.max(last.bottom, bottom); } else { last = { top: top, bottom: bottom, key: els[i].closest ? els[i].closest('.cl, .pgk') : null }; lines.push(last); }
+      if (!firstLine) firstLine = last;
+     }
+     if (firstLine) this.items.push({ el: els[i], line: firstLine });
     }
+    // lines that belong to one clause of a dhikr, or to one part of a step, stay together on a page when they fit
+    var chunks = [], lastKey = null;
+    lines.forEach(function (ln) { var key = ln.key || ln; if (!chunks.length || key !== lastKey) chunks.push([]); chunks[chunks.length - 1].push(ln); lastKey = key; });
     var groups = [], cur = null;
-    lines.forEach(function (ln) { if (!cur || ln.bottom - cur[0].top + 2 * pad > H) { cur = [ln]; groups.push(cur); } else cur.push(ln); ln.page = groups.length - 1; });
+    function fits(first, lastL) { return lastL.bottom - first.top + 2 * pad <= H; }
+    chunks.forEach(function (ch) {
+      if (cur && fits(cur[0], ch[ch.length - 1])) { ch.forEach(function (ln) { cur.push(ln); }); return; }
+      if (fits(ch[0], ch[ch.length - 1])) { cur = ch.slice(); groups.push(cur); return; }
+      ch.forEach(function (ln) { if (!cur || !fits(cur[0], ln)) { cur = [ln]; groups.push(cur); } else cur.push(ln); });
+    });
+    groups.forEach(function (g, k) { g.forEach(function (ln) { ln.page = k; }); });
     // a page is cut half-way between its last line and the next page's first line, so no sliver of a neighbour shows
     var pages = groups.map(function (g, k) {
       var first = g[0], lastL = g[g.length - 1], prev = k ? groups[k - 1][groups[k - 1].length - 1] : null, next = k < groups.length - 1 ? groups[k + 1][0] : null;
       return { top: prev ? (prev.bottom + first.top) / 2 : first.top - pad, bottom: next ? (lastL.bottom + next.top) / 2 : lastL.bottom + pad };
     });
     if (!pages.length) pages.push({ top: 0, bottom: 0 });
-    this.pages = pages; this.H = H; if (this.cur >= pages.length) this.cur = pages.length - 1; this.show(this.cur, true);
+    this.lines = lines; this.pages = pages; this.H = H; if (this.cur >= pages.length) this.cur = pages.length - 1; this.show(this.cur, true);
     return pages.length;
   };
   B.Pager.prototype.show = function (k, now) {
@@ -500,6 +539,18 @@
   B.missingChip = function () { return h('span', { class: 'chip soft', 'data-chip': 'audio-missing' }, B.icon('mute'), B.t('audio.missing')); };
 
   // ---------- start ----------
+  // The words (content.json) and the clips (the manifest, by id) are data read at run time: replacing a line of the
+  // content file, or a clip file with its manifest row, changes what the child reads and hears with no change here.
+  var rawWords = {};
+  function getText(url) { return fetch(url, { credentials: 'omit' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }); }
+  function loadWords() {
+    return Promise.all([
+      getText(B.BASE + 'content.json?v=' + B.V).then(function (x) { if (x !== rawWords.c) { B.content = JSON.parse(x); rawWords.c = x; } }),
+      getText(B.BASE + 'audio/AUDIO-MANIFEST.json?v=' + B.V).then(function (x) { if (x !== rawWords.m) { readManifest(JSON.parse(x)); rawWords.m = x; } })
+        .then(function () { return getText(B.BASE + 'audio/marks.json?v=' + B.V).then(function (x) { if (x !== rawWords.k) { readMarks(JSON.parse(x)); rawWords.k = x; } }).catch(function () {}); })
+        .catch(function () { if (!rawWords.m) B.packIn = false; })
+    ]);
+  }
   function boot() {
     stage = document.getElementById('stage'); sheetEl = document.getElementById('sheet'); audio = document.getElementById('voice');
     var veil = document.getElementById('veil');
@@ -515,10 +566,10 @@
     var first = B.child() ? 'welcome' : 'entry';
     var pics = first === 'entry' ? ['entry', 'comp-hamza', 'comp-hind'] : ['entry', 'comp-' + B.companion()];
     var t0 = now();
-    Promise.all([
-      getJSON(B.BASE + 'content.json?v=' + B.V).then(function (c) { B.content = c; }),
-      getJSON(B.BASE + 'audio/AUDIO-MANIFEST.json?v=' + B.V).then(readManifest).then(function () { return getJSON(B.BASE + 'audio/marks.json?v=' + B.V).then(readMarks).catch(function () {}); }).catch(function () { B.packIn = false; })
-    ]).then(function () {
+    loadWords().then(function () {
+      // the words and the clip list are the owner's to replace: read them once more a little later, so a copy the app's
+      // service worker answered from its store is overtaken by the one it fetched behind it
+      setTimeout(function () { loadWords().catch(function () {}); }, 4000);
       document.title = B.t('kids.door.title') || document.title;
       var fonts = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 20px "Baloo Bhaijaan 2"', B.t('kids.door.title')), new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
       return Promise.race([Promise.all([B.preload(pics), fonts]), new Promise(function (r) { setTimeout(r, 2200); })]);

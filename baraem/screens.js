@@ -188,7 +188,10 @@
 
   // ---------- one dhikr, complete: the waking dhikr ----------
   B.screens.dhikr = function () {
-    var D = B.content.dhikr, intro = h('p', { class: 'read small' }), body = h('p', { class: 'read dhikr', 'data-dhikr': String(D.adhkarId) });
+    // ADDENDUM 1: the dhikr is drawn as the characters between its brackets and nothing else, first and largest on the card;
+    // the sentence that introduces it stays whole and quiet under it
+    var D = B.content.dhikr, intro = h('div', { class: 'dh-intro' }), body = h('p', { class: 'read dhikr', 'data-dhikr': String(D.adhkarId) }), bodyWrap = h('div', { class: 'dh' }, body), tracked = [body];
+    function track(on) { tracked.forEach(function (n) { n.classList.toggle('track', on); }); }
     var chipBox = h('span'), acts = h('div', { class: 'dh-acts' }), nar = null, ctl = null, state = 'idle', gone = false;
     function paint() {
       acts.textContent = '';
@@ -201,27 +204,29 @@
     }
     function listen() {
       if (!nar || gone) return;
-      intro.classList.add('track'); body.classList.add('track'); nar.none(); state = 'playing'; paint();
+      track(true); nar.none(); state = 'playing'; paint();
       ctl = B.sayNar(D.id, nar, {
-        end: function () { nar.all(); state = 'done'; paint(); },
+        end: function () { nar.all(); track(false); state = 'done'; paint(); },
         missing: function () { if (!chipBox.firstChild) chipBox.appendChild(B.missingChip()); },
         blocked: function () { state = 'paused'; paint(); }
       });
     }
     function toggle() { if (!ctl || ctl.done) return; if (state === 'playing') { ctl.pause(); state = 'paused'; } else { ctl.resume(); state = 'playing'; } paint(); }
-    B.adhkarText(D.adhkarId).then(function (text) {
+    B.dhikr(D.adhkarId).then(function (d) {
       if (gone) return;
-      nar = new B.Narration();
-      D.parts.forEach(function (part) {
-        if (typeof part === 'string') nar.speak(nar.block(intro, part));
-        else if (part && part.adhkar === D.adhkarId) nar.speak(nar.block(body, text, { inside: true, oneSentence: true }));
+      nar = new B.Narration(); var blk = null, dotsEl = d.repeat > 1 ? B.repDots(d.repeat) : null;
+      if (dotsEl) bodyWrap.appendChild(dotsEl);
+      (D.parts || []).forEach(function (part) {
+        if (typeof part === 'string') { var c = h('p', { class: 'read small' }); intro.appendChild(c); tracked.push(c); nar.speak(nar.block(c, part)); }
+        else if (part && part.adhkar === D.adhkarId) { if (!blk) blk = nar.block(body, d.text, { oneSentence: true, clauses: true, dots: dotsEl }); nar.speak(blk); }
       });
-      nar.seal(); paint();
+      if (!blk) nar.block(body, d.text, { oneSentence: true, clauses: true, dots: dotsEl });
+      nar.seal(); nar.rest(); paint();
     }).catch(function () { if (!gone) { body.textContent = ''; acts.textContent = ''; acts.appendChild(h('button', { class: 'btn quiet', type: 'button', onclick: function () { B.go('dhikr', null, { replace: true }); } }, icon('replay'))); } });
     var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('adhkar') }), B.bar(t('adhkar.title')),
       h('div', { class: 'body' },
         h('div', { class: 'dh-head' }, h('span', { class: 'dh-ic' }, icon('sunrise')), h('h2', { class: 'pill', style: 'margin:0', text: t(D.titleKey) })),
-        h('div', { class: 'card dh-card' }, intro, body, h('p', { class: 'src-line' }, icon('book'), h('span', { text: t('adhkar.source') }))),
+        h('div', { class: 'card dh-card' }, bodyWrap, intro, h('p', { class: 'src-line' }, icon('book'), h('span', { text: t('adhkar.source') }))),
         acts));
     return { el: el, leave: function () { gone = true; }, hide: function () { if (ctl && !ctl.done && state === 'playing') { ctl.pause(); state = 'paused'; paint(); } } };
   };
