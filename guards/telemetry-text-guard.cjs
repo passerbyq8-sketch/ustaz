@@ -450,6 +450,8 @@ const KEEP_FIELDS = [
   'lessonsTextAsked',
   'lessonsTextFellBack',
   'lessonsUnderstood',
+  'lessonRowsRanked',
+  'lessonRowsKept',
   'tafsirAsked',
   'takhrijAsked',
   'takhrijCut',

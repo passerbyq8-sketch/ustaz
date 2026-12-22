@@ -1476,6 +1476,135 @@ function libraryPlain(markup) {
         && same({ ...vLoose, sent: 0 }, { ...vOn, sent: 0 })
         && vTeen.keys === 'limit,q:' && vTeen.asked === 0 && vTeen.understood === 0 && !vTeen.writerRule && vYoung.keys === 'limit,q:' && vYoung.asked === 0 && vYoung.understood === 0 && !vYoung.writerRule,
         ascii(JSON.stringify({ asks, vOn, vOff, vAll, vOld, vTeen, vYoung })));
+
+      // ---------------------------------------------------------------- CC30 S2 (2026-12-22): THE ROWS ASKED AND KEPT, ONCE A ROW HAS A TEXT
+      // MEASURED (s2/g/s2-probe.json, 45 searches of Q on the service's copy): of the first three rows of each search 21 of 135 carry a text, of
+      // the first five 50 of 225, of the first ten 105 of 450. Where the service gives the passage that matched, a search is asked ten rows; its
+      // rows of today stay; its further rows that carry a text are ranked once and take what the judge's request still holds, after the fatwas
+      // and the library's passages.
+      {
+        // ten hits: titles of units marked search only, units marked for understanding, citable units
+        const USE10 = ['search_only', 'search_only', 'search_understanding', 'search_understanding', 'citation', 'search_only', 'search_understanding', 'search_only', 'search_understanding', 'citation'];
+        const HITS10 = USE10.map((usage, k) => hit('H' + k, usage, usage === 'citation' ? 1 : 0));
+        // 'text': the copy; 'today': the key unread. A second search of the same turn is answered in another order (the first row last).
+        const stub10 = (kind, log = [], calls = { n: 0 }) => async (u, init) => {
+          const raw = String(init && init.body || '{}'); const body = JSON.parse(raw); log.push(raw); calls.n += 1;
+          const order = calls.n === 1 ? HITS10 : [...HITS10.slice(1), HITS10[0]]; const list = order.slice(0, Number(body.limit) || 5);
+          const word = body.passage === 'understanding' || body.passage === 'all' ? body.passage : '';
+          if (kind === 'today' || !word) return reply(u, envelope(list));
+          return reply(u, envelope(list.map((h) => ({ ...h, passage: h.citation_allowed === 0 && h.usage === 'search_understanding' ? PASSAGE + ' ' + h.unit_id : '' })), { passages: word, text_build: 'b' }));
+        };
+        const run10 = async (kind, word, rowsAsked) => { const log = []; const c = { ...lesCtx(stub10(kind, log), word), ...(rowsAsked === undefined ? {} : { lessonsRows: rowsAsked }) }; const out = await TS1.runTool('search_lessons', { query: 'x y' }, c); return { limit: JSON.parse(log[0]).limit, ids: out.added.map((r) => r.title.replace('lesson ', '')), passages: out.passages, sent: log.length }; };
+        const a10 = await run10('text', 'understanding', 10); const a7 = await run10('text', 'understanding', 7); const a3 = await run10('text', 'understanding', 3); const aNone = await run10('text', 'understanding');
+        const aNoWord = await run10('text', '', 10); const aToday = await run10('today', 'understanding', 10); const aOdd = await run10('text', 'understanding', 7.5);
+        const ids10 = HITS10.map((h) => h.unit_id);
+        ok('CC30-S2a THE ROWS ASKED: the lessons runner asks more than today\'s five only where its caller says how many AND asks for the passage, and reads the further rows only from a reply that says which passages it gave -- asked ten, the copy\'s ten rows are read and the reply\'s word is handed on; asked seven, seven; asked fewer than five, or a number that is no whole number, or no number, or no passage word: today\'s five; from the service of today, asked ten, the first five are kept and no word is handed on',
+          a10.limit === 10 && same(a10.ids, ids10) && a10.passages === 'understanding' && a7.limit === 7 && same(a7.ids, ids10.slice(0, 7)) && a3.limit === TS1.MAX_RESULTS_PER_CALL && same(a3.ids, ids10.slice(0, 5)) && aNone.limit === 5 && same(aNone.ids, ids10.slice(0, 5))
+          && aNoWord.limit === 5 && same(aNoWord.ids, ids10.slice(0, 5)) && aNoWord.passages === undefined && aToday.limit === 10 && same(aToday.ids, ids10.slice(0, 5)) && aToday.passages === undefined && aOdd.limit === 5 && TS1.MAX_RESULTS_PER_CALL === 5
+          && [a10, a7, a3, aNone, aNoWord, aToday, aOdd].every((r) => r.sent === 1),
+          ascii(JSON.stringify({ a10: [a10.limit, a10.ids.length], a7: [a7.limit, a7.ids.length], a3: [a3.limit, a3.ids.length], none: [aNone.limit, aNone.ids.length], noWord: [aNoWord.limit, aNoWord.ids.length], today: [aToday.limit, aToday.ids.length], odd: aOdd.limit })));
+
+        // the cut
+        const fz = (id) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 'f' + id, text: 'x', passage: 'x', url: 'https://binbaz.org.sa/fatwas/' + id });
+        const lz = (id, text = 'a passage', more = {}) => ({ kind: 'lesson', recordId: 'lesson:' + id, title: 'l' + id, text, fullText: text, url: 'https://lessons.example/' + id, ...more });
+        const ez = (id) => ({ kind: 'encyclopedia', recordId: 'enc:' + id, title: 'e' + id, text: 'z', passage: 'z' });
+        const poolZ = (prefix, lists) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = prefix + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); })); return { lists: lists.length, seen, caps: [0] }; };
+        // two lessons searches: the first keeps L0 L1 L2 today and puts L3 L4 L5 L6 after them; the second keeps L3 and L9 today and puts L6 and L4 after them
+        // (so L3 is a row of today, whoever put it further; L4 and L6 were found by two searches -- L4 at places 5 and 4, L6 at 7 and 3: the sum of
+        // the reciprocals puts L4 first -- and L5 by one)
+        const lessonPool = { lists: 2, seen: new Map([['lesson:L3', [[0, 4]]], ['lesson:L4', [[0, 5], [1, 4]]], ['lesson:L5', [[0, 6]]], ['lesson:L6', [[0, 7], [1, 3]]]]), today: new Set(['lesson:L0', 'lesson:L1', 'lesson:L2', 'lesson:L3', 'lesson:L9']), rows: [] };
+        const f8 = Array.from({ length: 8 }, (_, k) => 'F' + k); const rowsZ = [...f8.map(fz), ez(1), lz('L0', ''), lz('L1', ''), lz('L2'), lz('L3'), lz('L9', ''), ez(2), lz('L5'), lz('L4'), lz('L6')];
+        const cutZ = BS1.bw2FatwaCut(rowsZ, [poolZ('fatwa:t:', [f8])], { question: 'q', lessonPools: [lessonPool] });
+        const cutZ0 = BS1.bw2FatwaCut(rowsZ, [poolZ('fatwa:t:', [f8])], { question: 'q' });
+        // a request the fatwas fill: 40 fatwas, each window as long as the measure allows a row
+        const f40 = Array.from({ length: 40 }, (_, k) => 'G' + k); const rowsFull = [...f40.map(fz), lz('L0', ''), lz('L5'), lz('L4')];
+        const cutFull = BS1.bw2FatwaCut(rowsFull, [poolZ('fatwa:t:', [f40])], { question: 'q', lessonPools: [lessonPool] });
+        const lessonsOf = (cut) => cut.rows.filter((r) => r.kind === 'lesson').map((r) => r.title);
+        ok('CC30-S2b THE LESSONS\' FURTHER ROWS TAKE WHAT THE JUDGE\'S REQUEST STILL HOLDS: the rows a lessons search keeps today stay in their places -- a row one search keeps today is a row of today though another search put it further; the further rows are ranked once across the searches (two searches before one) and stand, best first, right after the turn\'s last lesson row of today; every fatwa is kept as before; where the fatwas fill the request no further row is kept and each is counted; with no lessons pool, the cut of before',
+          same(cutZ.rows.map((r) => r.title), [...f8.map((id) => 'f' + id), 'e1', 'lL0', 'lL1', 'lL2', 'lL3', 'lL9', 'lL4', 'lL6', 'lL5', 'e2']) && cutZ.lessonPooled === 3 && cutZ.lessonCut === 0 && cutZ.pooled === 8 && cutZ.cut === 0
+          && same(cutZ0.rows.map((r) => r.title), [...f8.map((id) => 'f' + id), ...rowsZ.slice(8).map((r) => r.title)]) && (cutZ0.lessonPooled || 0) === 0
+          && same(lessonsOf(cutFull), ['lL0']) && cutFull.lessonPooled === 2 && cutFull.lessonCut === 2 && cutFull.rows.length === BS1.BW2_F3_JUDGE_ROWS && cutFull.rows.filter((r) => r.kind === 'fatwa').length === BS1.BW2_F3_JUDGE_ROWS - 1,
+          ascii(JSON.stringify({ z: cutZ.rows.map((r) => r.title).slice(8), pooled: cutZ.lessonPooled, cut: cutZ.lessonCut, full: [lessonsOf(cutFull), cutFull.lessonPooled, cutFull.lessonCut, cutFull.rows.length] })));
+
+        // the switch, and through the turn
+        const asked10 = [BS1.lessonsRowsAsked('adult', {}), BS1.lessonsRowsAsked('adult', { CC30_S2_LESSON_ROWS: 'off' }), BS1.lessonsRowsAsked('adult', { CC30_S1_LESSON_TEXT: 'off' }), BS1.lessonsRowsAsked('adult', { CC30_F3_RANK_THEN_CUT: 'off' }),
+          BS1.lessonsRowsAsked('teen', {}), BS1.lessonsRowsAsked('young', {}), BS1.lessonsRowsAsked('adult', { CC30_S2_LESSON_ROWS: '0' }), BS1.lessonsRowsAsked('adult', { CC30_S2_LESSON_ROWS: 'false' }), BS1.lessonsRowsAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' })];
+        const turnR = async ({ env = {}, band = 'adult', kind = 'text' }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSE1.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const log = []; const calls = { n: 0 }; let listing = ''; let writerSaw = '';
+          const deps = {
+            runTool: (name, input, ctx) => (name === 'search_lessons' ? TS1.runTool(name, input, { ...ctx, fetchImpl: stub10(kind, log, calls) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            encyclopediaReady: () => true, warmEncyclopedia: async () => true, searchStoredCorpus: async () => ({ records: [] }), encyclopediaOpened: () => 'prebuilt',
+            ask: async ({ user }) => { listing = String(user); const d = {}; for (const mm of user.matchAll(/^\[(\d+)\] /gmu)) d[mm[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ body, onText }) => { writerSaw = JSON.stringify(body && body.messages); onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const out = await BS1.runBw2Turn({
+            question: WQS.w1.question, messages: [{ role: 'user', content: WQS.w1.question }], wire: BS1.createBw2Wire(facade), band, libFlagValue: '', libToken: '', lessonsToken: 'tk', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASK1.buildSourceTag, buildBookTag: ASK1.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, deps,
+          });
+          const tel = out.telemetry; const shown = [...listing.matchAll(/^\[\d+\] lesson: lesson (H\d)/gmu)].map((m) => m[1]);
+          return { limits: [...new Set(log.map((b) => JSON.parse(b).limit + ':' + (JSON.parse(b).passage || '')))].join('|'), sent: log.length, shown, ranked: tel.lessonRowsRanked, kept: tel.lessonRowsKept, understood: tel.lessonsUnderstood, fellBack: tel.lessonsTextFellBack,
+            writerRows: [...new Set([...writerSaw.matchAll(/lesson (H\d)/gu)].map((m) => m[1]))] };
+        };
+        const rOn = await turnR({}); const rOff = await turnR({ env: { CC30_S2_LESSON_ROWS: 'off' } }); const rNoF3 = await turnR({ env: { CC30_F3_RANK_THEN_CUT: 'off' } }); const rNoS1 = await turnR({ env: { CC30_S1_LESSON_TEXT: 'off' } });
+        const rToday = await turnR({ kind: 'today' }); const rTeen = await turnR({ band: 'teen' }); const rYoung = await turnR({ band: 'young' });
+        ok('CC30-S2c THROUGH THE TURN: on an adult\'s turn every lessons search asks ten rows with the passage word; its first three rows are the turn\'s lesson rows as today, in their order, and its further rows that carry a text -- a passage read as understanding, a citable unit\'s quote -- follow them, a further row with no text is not shown, and the turn counts what it ranked and what it kept; with the switch off, or with F3\'s cut or S1\'s passage off, each search asks today\'s five and the judge is shown today\'s three; from the service of today, asked ten, the judge is shown today\'s three and every request is counted as fallen back; a turn that is not an adult\'s asks five and no word',
+          same(asked10, [BS1.BW2_LESSONS_ASKED, 0, 0, 0, 0, 0, 0, 0, BS1.BW2_LESSONS_ASKED]) && BS1.BW2_LESSONS_ASKED === 10
+          && rOn.limits === '10:understanding' && rOn.sent === 1 && same(rOn.shown, ['H0', 'H1', 'H2', 'H3', 'H4', 'H6', 'H8', 'H9']) && rOn.ranked === 5 && rOn.kept === 5 && rOn.understood === 4 && rOn.fellBack === 0 && same(rOn.writerRows, ['H2', 'H3', 'H4', 'H6', 'H8', 'H9']) && same(rOff.writerRows, ['H2'])
+          && rOff.limits === '5:understanding' && same(rOff.shown, ['H0', 'H1', 'H2']) && rOff.ranked === 0 && rOff.kept === 0 && rOff.understood === 1
+          && rNoF3.limits === '5:understanding' && same(rNoF3.shown, ['H0', 'H1', 'H2']) && rNoF3.ranked === 0 && rNoS1.limits === '5:' && same(rNoS1.shown, ['H0', 'H1', 'H2']) && rNoS1.ranked === 0 && rNoS1.understood === 0
+          && rToday.limits === '10:understanding' && same(rToday.shown, ['H0', 'H1', 'H2']) && rToday.ranked === 0 && rToday.fellBack === rToday.sent && rToday.understood === 0
+          && rTeen.limits === '5:' && rTeen.ranked === 0 && rYoung.limits === '5:' && rYoung.ranked === 0,
+          ascii(JSON.stringify({ asked10, rOn, rOff, rNoF3, rNoS1, rToday, rTeen, rYoung })));
+
+        // the joining: each pool row once, none the candidates already hold; the part a row keeps
+        const jr = (id, qpart) => ({ kind: 'lesson', recordId: 'lesson:' + id, url: 'https://lessons.example/' + id, title: id, text: 't', ...(qpart === undefined ? {} : { qpart }) });
+        const poolOwn = { rows: [jr('A', 1), jr('B', 0), jr('E', 5)] }; const poolOther = { rows: [jr('A', 0), jr('C', 1), jr('D')] };
+        const candsJ = [{ kind: 'lesson', recordId: 'lesson:B', url: 'https://lessons.example/B', title: 'B' }, { kind: 'fatwa', url: 'https://f.example/1', title: 'F' }];
+        const joined = BS1.bw2LessonPoolRows(candsJ, [poolOwn, poolOther], { ownPools: [poolOwn], single: false, parts: 2 });
+        const joinedOne = BS1.bw2LessonPoolRows(candsJ, [poolOwn, poolOther], { ownPools: [poolOwn], single: true, parts: 2 });
+        const partOf = (row) => (Number.isInteger(row.qpart) ? row.qpart : null);
+        ok('CC30-S2d THE POOLS\' ROWS JOIN THE TURN ONCE: a row the candidates already hold -- one a search keeps today -- is not taken again, and a row two pools hold is taken once; a row of the turn\'s own gather keeps the part that asked for it where the turn has that part, a row of another gather is evidence of the whole turn; on a turn of one applied part every row is that part\'s; no pool, no row; the candidates are not written',
+          same(joined.map((r) => r.title), ['A', 'E', 'C', 'D']) && same(joined.map(partOf), [1, null, null, null]) && same(joinedOne.map((r) => r.title), ['A', 'E', 'C', 'D']) && same(joinedOne.map(partOf), [0, 0, 0, 0])
+          && same(BS1.bw2LessonPoolRows(candsJ, [], {}), []) && same(BS1.bw2LessonPoolRows(candsJ, [poolOwn]).map(partOf), [null, null]) && candsJ.length === 2,
+          ascii(JSON.stringify({ joined: joined.map((r) => r.title + ':' + partOf(r)), one: joinedOne.map(partOf) })));
+
+        // the pool the gather writes: two parts' searches (the second answered in another order: H3 first), the reply of today, a late answer
+        const ORDER_B = [HITS10[3], HITS10[0], HITS10[1], HITS10[2], ...HITS10.slice(4)];
+        const stubQ = (kind, log = []) => async (u, init) => {
+          const raw = String(init && init.body || '{}'); const body = JSON.parse(raw); log.push(raw);
+          const list = (String(body.q).includes('zz') ? ORDER_B : HITS10).slice(0, Number(body.limit) || 5);
+          const word = body.passage === 'understanding' || body.passage === 'all' ? body.passage : '';
+          if (kind === 'today' || !word) return reply(u, envelope(list));
+          return reply(u, envelope(list.map((h) => ({ ...h, passage: h.citation_allowed === 0 && h.usage === 'search_understanding' ? PASSAGE + ' ' + h.unit_id : '' })), { passages: word, text_build: 'b' }));
+        };
+        const emptyR = { report: Object.fromEntries(BS1.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BS1.BW2_SOURCES.map((name) => [name, []])) };
+        const TWO_PARTS = [{ text: 'aa bb', title: '', query: 'aa bb', fatwaQuery: '' }, { text: 'zz cc', title: '', query: 'zz cc', fatwaQuery: '' }];
+        const gatherR = async ({ rowsAsked = 10, kind = 'text', delayMs = 0, budgetMs = 5000, reuse = emptyR, parts = TWO_PARTS } = {}) => {
+          const log = []; const base = stubQ(kind, log);
+          const fetchImpl = delayMs ? async (u, init) => { await new Promise((r) => setTimeout(r, delayMs)); return base(u, init); } : base;
+          const g = await BS1.gatherBw2({ question: 'x y', budgetMs, lessonsToken: 'tk', lessonsPassage: 'understanding', lessonsRows: rowsAsked, reuse, plan: { parts, chapter: null, single: null },
+            deps: { runTool: (name, input, ctx) => (name === 'search_lessons' ? TS1.runTool(name, input, { ...ctx, fetchImpl }) : Promise.resolve({ text: '', added: [], calls: 0 })), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
+          const pool = (g.lessonPools || [])[g.lessonPools ? g.lessonPools.length - 1 : 0] || null; const unit = (row) => String(row.title).replace('lesson ', '');
+          const idOf = {}; for (const part of (g.parts || [])) for (const row of (part.rows || [])) idOf[unit(row)] = String(row.recordId); if (pool) for (const row of pool.rows) idOf[unit(row)] = String(row.recordId);
+          return { g, log, pool, idOf, limits: [...new Set(log.map((b) => JSON.parse(b).limit))].join(','), partRows: (g.parts || []).map((part) => (part.rows || []).filter((row) => row.kind === 'lesson').map(unit)),
+            rows: pool ? pool.rows.map(unit).sort() : null, today: pool ? [...pool.today].map((id) => Object.keys(idOf).find((k) => idOf[k] === id) || '?').sort() : null,
+            places: pool ? Object.fromEntries(Object.keys(idOf).filter((k) => pool.seen.has(idOf[k])).sort().map((k) => [k, pool.seen.get(idOf[k]).map(([, place]) => place).sort().join('+')])) : null };
+        };
+        const gTwo = await gatherR(); const gOld = await gatherR({ kind: 'today' }); const gNone = await gatherR({ rowsAsked: 0 });
+        const gRe = await gatherR({ reuse: gTwo.g, parts: [TWO_PARTS[1]] });
+        const gLate = await gatherR({ delayMs: 900, budgetMs: 300 }); await new Promise((r) => setTimeout(r, 1100));
+        ok('CC30-S2e THE GATHER WRITES THE POOL OF THE FURTHER ROWS: each search keeps its rows of today as today (a part\'s two) and writes them as rows of today; each row beyond them that carries a text is written once, with its place in every search that put it there -- a row with no text is not written, and a row one search keeps today is written as today though the other put it further; the reply of today writes no further row; asked no more rows, the gather has no pool and asks five; a gather that reuses another hands on that gather\'s pools, then its own; an answer that lands after the gather closed writes nothing',
+          gTwo.limits === '10' && gTwo.log.length === 2 && same(gTwo.partRows, [['H0', 'H1'], ['H3', 'H0']]) && gTwo.pool.lists === 2 && same(gTwo.today, ['H0', 'H1', 'H3'])
+          && same(gTwo.rows, ['H2', 'H3', 'H4', 'H6', 'H8', 'H9']) && same(gTwo.places, { H2: '3+4', H3: '4', H4: '5+5', H6: '7+7', H8: '9+9', H9: '10+10' }) && gTwo.pool.rows.every((row) => row.fullText === row.text && row.text !== '')
+          && gOld.limits === '10' && same(gOld.partRows, [['H0', 'H1'], ['H3', 'H0']]) && same(gOld.rows, []) && gOld.pool.seen.size === 0 && same(gOld.today, ['H0', 'H1', 'H3'])
+          && gNone.limits === '5' && gNone.pool === null && same(gNone.partRows, gTwo.partRows) && same(gNone.g.lessonPools, [])
+          && gRe.g.lessonPools.length === 2 && gRe.g.lessonPools[0] === gTwo.pool && gRe.pool !== gTwo.pool && gRe.pool.lists === 1 && same(gRe.today, ['H0', 'H3']) && gTwo.pool.lists === 2
+          && gLate.log.length === 2 && gLate.pool.lists === 0 && gLate.pool.seen.size === 0 && gLate.pool.today.size === 0 && gLate.pool.rows.length === 0,
+          ascii(JSON.stringify({ two: [gTwo.limits, gTwo.log.length, gTwo.partRows, gTwo.today, gTwo.rows, gTwo.places], old: [gOld.rows, gOld.today], none: [gNone.limits, gNone.pool === null], late: gLate.pool && [gLate.log.length, gLate.pool.lists, gLate.pool.seen.size, gLate.pool.today.size] })));
+      }
     }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
