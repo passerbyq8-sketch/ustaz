@@ -1,153 +1,173 @@
-/* Baraem Ezik (KIDS1) - the prayer, complete: fourteen steps and Al-Fatiha.
-   The figure is the vector rig of rig.js. Each step's words come from content.json; each dhikr is drawn from
-   adhkar.json by its id, as the characters between its enclosing brackets and nothing else (ADDENDUM 1), cut at
-   display time from the unchanged string. On a step the dhikr is the largest text, right under the figure; the
-   sentence that describes the movement stays whole, quiet, in a caption of three lines at most that follows the voice; Al-Fatiha is shown from the app's Quran file and heard only from the
-   app's reciter. Two ways: step by step by taps, and play-all from the first step to the salam.
+/* Baraem Ezik (KIDS2) - the prayer, step by step: Fajr in fifteen steps (q1..q15), then one board for the other prayers (q16).
+   The figure is the section's own rig (rig.js): a boy or a girl on one skeleton, by the child's own choice at the entry.
+   Every sentence comes from content.json; every dhikr is the exact slice the content file gives, checked against
+   /adhkar.json before it is drawn; Al-Fatiha comes from the app's Quran file and is heard only from the app's reciter.
    No Arabic literal in this file. */
 (function () {
   'use strict';
   var B = window.BRM, h = B.h, t = B.t, icon = B.icon, NS = 'http://www.w3.org/2000/svg';
 
+  // where the figure stands on the painted stage (a square of 200 units): its ankle, the ground under it, its standing height
+  var FIG = { x: 62, gy: 166, h: 104 };
+  var POSE = { taslim: 'julus' };   // the step of the two salams starts from the sitting, hands flat on the thighs
+
   B.screens.prayer = function () {
-    var PR = B.content.prayer, steps = PR.steps, F = PR.fatiha;
-    var order = []; steps.forEach(function (s) { order.push(s.id); if (s.id === F.afterStep) order.push('fatiha'); });
-    var svg = document.createElementNS(NS, 'svg'), rig = null;
-    var stage = h('div', { class: 'scene pr-scene' }, h('div', { class: 'pl pr-room', style: 'position:absolute;inset:0;background:' + B.url('prayer') + ' 50% 62% / cover no-repeat' }));
-    stage.appendChild(svg);
-    var dots = h('div', { class: 'dots pr-dots' }); steps.forEach(function () { dots.appendChild(h('i')); });
-    var num = h('span', { class: 'pr-num' }), title = h('span', { class: 'pr-title' }), chipBox = h('span', { class: 'pr-chips' });
-    var main = h('div', { class: 'pr-main-in' }), mainBox = h('div', { class: 'pager pr-main' }, main), mainPager = new B.Pager(mainBox, main);
-    var cap = h('div', { class: 'pr-cap-in' }), capBox = h('div', { class: 'pager pr-cap' }, cap), capPager = new B.Pager(capBox, cap);
+    var PR = B.content.prayer, steps = PR.steps, F = PR.fatiha, child = B.child() || {}, skin = child.gender === 'girl' ? 'girl' : 'boy';
+    var order = []; steps.forEach(function (s) { order.push(s.id); if (F && s.id === F.afterStep) order.push('fatiha'); });
+    var P = B.P(), idx = 0;
+    if (P.prayer.at && order.indexOf(P.prayer.at) > 0) idx = order.indexOf(P.prayer.at);
+
+    // ----- the stage -----
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 200 200'); svg.setAttribute('class', 'pr-fig'); svg.setAttribute('aria-hidden', 'true');
+    var board = h('div', { class: 'pr-board panel', hidden: true });
+    var sq = h('div', { class: 'pr-sq', style: 'background-image:' + B.url('stage') }, B.img('mat', 'pr-mat'), svg, board);
+    var stage = h('div', { class: 'pr-stage' }, sq, h('div', { class: 'pr-top' }, B.bar(t('prayer.title'))));
+    var rig = B.Rig(svg, { skin: skin, x: FIG.x, gy: FIG.gy, h: FIG.h, pose: 'stand' });
+    // ----- the card -----
+    var num = h('b', { class: 'pr-n' }), ttl = h('h2', { class: 'pr-t' }), body = h('div', { class: 'pg-in' }), pagerBox = h('div', { class: 'pager' }, body), pager = new B.Pager(pagerBox, body), more = h('div', { class: 'pg-more' });
+    var dots = h('div', { class: 'dots' }); steps.forEach(function () { dots.appendChild(h('i')); });
     function cb(act, ic, label, main) { return h('button', { class: 'cb' + (main ? ' main' : ''), type: 'button', 'data-act': act, 'aria-label': label, title: label }, icon(ic)); }
-    var bPrev = cb('prev', 'prev', t('player.prev')), bMain = cb('listen', 'play', t('player.listen'), true), bNext = cb('next', 'next', t('player.next')), bReplay = cb('replay', 'replay', t('player.replay'));
-    var bAll = h('button', { class: 'btn leaf', type: 'button', 'data-act': 'playall', 'aria-pressed': 'false' }, icon('play'), h('span', { text: t('player.playall') }));
-    // the bar carries the step's number and its title, so that nothing stands between the figure and the dhikr
-    var bar = B.bar(t('prayer.title')), pill = bar.querySelector('.pill');
-    if (pill) { pill.textContent = ''; pill.classList.add('pr-head'); pill.setAttribute('aria-label', t('prayer.title')); pill.appendChild(num); pill.appendChild(title); }
-    var top = h('div', { class: 'scene-top' }, bar);
-    var el = h('section', null, stage, top,
-      h('div', { class: 'story-text pr-text' }, chipBox, mainBox, capBox),
-      h('div', { class: 'story-ctl' }, dots, h('div', { class: 'ctl-row' }, bReplay, bPrev, bMain, bNext), bAll));
-    B.pagers = { main: mainPager, cap: capPager };   // read by the session's checks
-    var gone = false, idx = 0, ctl = null, timer = null, token = 0, all = false, state = 'idle', adhkar = null, quran = null, nar = null, cues = [], tracked = [];
+    var bPrev = cb('prev', 'prev', t('player.prev')), bMain = cb('pause', 'pause', t('player.pause'), true), bNext = cb('next', 'next', t('player.next')), bReplay = cb('replay', 'replay', t('player.replay'));
+    var bAll = h('button', { class: 'label pr-all', type: 'button', 'data-act': 'playall', 'aria-pressed': 'false' }, icon('loop'), h('span', { text: t('player.playall') }));
+    var card = h('div', { class: 'panel orn pr-card' }, h('div', { class: 'pr-head' }, num, ttl, bAll), pagerBox, more);
+    var el = h('section', null, stage, card, h('div', { class: 'story-ctl' }, dots, h('div', { class: 'ctl-row' }, bPrev, bReplay, bMain, bNext)));
+    el.setAttribute('data-skin', skin);
 
-    function paintMain() {
-      var playing = state === 'playing'; bMain.textContent = ''; bMain.appendChild(icon(playing ? 'pause' : 'play'));
-      bMain.setAttribute('data-act', playing ? 'pause' : (state === 'paused' ? 'resume' : 'listen'));
-      bMain.setAttribute('aria-label', t(playing ? 'player.pause' : (state === 'paused' ? 'player.resume' : 'player.listen')));
-      bAll.setAttribute('aria-pressed', String(all)); bAll.classList.toggle('quiet', !all); bAll.classList.toggle('leaf', all);
-    }
-    function paintDots() { var si = 0; steps.forEach(function (s, n) { var oi = order.indexOf(s.id); dots.children[n].className = oi < idx ? 'done' : ((oi === idx || (order[idx] === 'fatiha' && s.id === F.afterStep)) ? 'now' : ''); si++; }); }
+    var gone = false, token = 0, ctl = null, timer = null, nar = null, paused = false, all = false, ended = false, cues = [];
     function clear() { token++; clearTimeout(timer); if (ctl) { ctl.stop(); ctl = null; } cues = []; }
-    function stepNumber(i) { var n = 0, k; for (k = 0; k <= i; k++) if (order[k] !== 'fatiha') n++; return n; }
+    function setMain(mode) {   // pause | resume | next
+      bMain.textContent = ''; bMain.appendChild(icon(mode === 'pause' ? 'pause' : mode === 'resume' ? 'play' : 'next'));
+      bMain.setAttribute('data-act', mode); bMain.setAttribute('aria-label', t(mode === 'pause' ? 'player.pause' : mode === 'resume' ? 'player.resume' : 'player.next'));
+      bMain.classList.toggle('pulse', mode === 'next');
+    }
+    function paintDots() {
+      var id = order[idx], at = steps.map(function (s) { return s.id; }).indexOf(id === 'fatiha' ? F.afterStep : id);
+      steps.forEach(function (s, n) { dots.children[n].className = n < at ? 'done' : (n === at ? 'now' : ''); });
+    }
+    function pages() { more.textContent = ''; if (pager.pages.length > 1) pager.pages.forEach(function (p, k) { more.appendChild(h('i', { class: k === pager.cur ? 'on' : '' })); }); }
+    pager.onpage = function () { pages(); };
 
-    function track(on) { tracked.forEach(function (n) { n.classList.toggle('track', on); }); }
-    function layout() { mainPager.cur = 0; capPager.cur = 0; mainPager.layout(); capPager.layout(); }
-    function follow() { var e = nar && nar.currentEl(); if (e) { mainPager.follow(e); capPager.follow(e); } }
-    function render(i) {
-      var id = order[i]; main.textContent = ''; cap.textContent = ''; chipBox.textContent = ''; nar = new B.Narration(); tracked = [];
-      el.classList.toggle('pr-quran', id === 'fatiha');
-      if (id === 'fatiha') {
-        num.textContent = B.num(stepNumber(i)); title.textContent = t('prayer.fatiha.label');
-        var q = h('p', { class: 'quran', 'data-surah': String(F.surah) }), a;
-        for (a = F.ayahFrom; a <= F.ayahTo; a++) {
-          q.appendChild(h('span', { class: 'ay pg', 'data-ayah': F.surah + ':' + a, text: quran[F.surah + ':' + a] || '' }));
-          q.appendChild(h('span', { class: 'n', text: B.num(a) })); q.appendChild(document.createTextNode(' '));
-        }
-        main.appendChild(q);
-        cap.appendChild(h('p', { class: 'rec-line pg pgk' }, icon('sound'), h('span', { text: t('prayer.reciter') })));
-        el.classList.remove('pr-nodhikr');
-        return;
-      }
-      var s = steps.filter(function (x) { return x.id === id; })[0], blocks = {}, colour = 0;
-      num.textContent = B.num(stepNumber(i)); title.textContent = s.title;
-      // a dhikr: its inner string, large, each run up to a comma on its own line; dots when it is said more than once
-      function dhikrBlock(aid) {
-        if (blocks[aid] !== undefined) return blocks[aid];
-        var d = B.dhikrOf(adhkar, aid); if (!d) { blocks[aid] = null; return null; }
-        var pEl = h('p', { class: 'read dhikr c' + (++colour) + (d.text.length <= 40 ? ' big' : ''), 'data-dhikr': String(aid) }), wrap = h('div', { class: 'dh pgk' }, pEl), dotsEl = null;
-        if (d.repeat > 1) { dotsEl = B.repDots(d.repeat); wrap.appendChild(dotsEl); }
-        main.appendChild(wrap); tracked.push(pEl);
-        blocks[aid] = nar.block(pEl, d.text, { oneSentence: true, clauses: true, dots: dotsEl });
-        return blocks[aid];
-      }
-      (s.showAdhkar || []).forEach(dhikrBlock);   // drawn in the step's own order, said or not
-      (s.parts || []).forEach(function (part) {
-        if (typeof part === 'string') { var c = h('p', { class: 'read small pgk' }); cap.appendChild(c); tracked.push(c); nar.speak(nar.block(c, part)); }
-        else if (part && part.adhkar != null) { var b = dhikrBlock(part.adhkar); if (b) nar.speak(b); }
+    // the board of the other prayers: each prayer's rak'ahs as dots, with a small mark where a tashahhud is sat
+    function drawBoard() {
+      board.textContent = ''; board.appendChild(h('h3', { class: 'pr-bt', text: t('prayer.rest.title') }));
+      (PR.restBoard || []).forEach(function (r) {
+        var row = h('div', { class: 'pr-rk' }), i;
+        for (i = 1; i <= r.rakaat; i++) { row.appendChild(h('i', { class: 'rk' })); if (i === 2 || (i === r.rakaat && r.rakaat > 2)) row.appendChild(h('i', { class: 'ts' })); }
+        board.appendChild(h('div', { class: 'pr-row', 'data-rakaat': String(r.rakaat) }, h('b', { text: r.name }), row, h('span', { text: r.label })));
       });
-      el.classList.toggle('pr-nodhikr', !main.firstChild);
-      nar.seal();
     }
-    function poseFor(id) { if (id === 'fatiha') return 'qiyam'; var s = steps.filter(function (x) { return x.id === id; })[0]; return s.pose === 'taslim' ? 'tashahhud' : s.pose; }
-    function show(i, play) {
-      if (gone) return; clear(); idx = Math.max(0, Math.min(order.length - 1, i));
-      var id = order[idx]; render(idx); layout(); paintDots();
-      bPrev.disabled = idx === 0; bNext.disabled = idx === order.length - 1;
-      rig.to(poseFor(id), B.reduced() ? 500 : 1300);
-      el.setAttribute('data-step', id); el.setAttribute('data-pose', poseFor(id));
-      if (play) speak(); else { state = 'idle'; track(false); nar.rest(); paintMain(); }
+    function showBoard(on) {
+      if (on && !board.firstChild) drawBoard();
+      board.hidden = !on; svg.style.opacity = on ? '0' : '1'; sq.querySelector('.pr-mat').style.opacity = on ? '0' : '1';
     }
-    function after(my) {
-      if (my !== token) return; state = 'idle'; paintMain();
-      if (!all) return;
-      if (idx >= order.length - 1) { all = false; paintMain(); chipBox.textContent = ''; chipBox.appendChild(h('span', { class: 'chip', 'data-chip': 'done' }, icon('star'), t('prayer.done'))); return; }
-      timer = setTimeout(function () { if (my === token) show(idx + 1, true); }, 900);
-    }
-    function speak() {
-      clear(); var my = token, id = order[idx]; state = 'playing'; paintMain(); chipBox.textContent = '';
-      var missing = function () { if (!chipBox.querySelector('[data-chip="audio-missing"]')) chipBox.appendChild(B.missingChip()); };
-      if (id === 'fatiha') {
-        var ays = main.querySelectorAll('.ay'), list = [], a; for (a = F.ayahFrom; a <= F.ayahTo; a++) list.push(a);
-        ctl = B.recite(F.surah, list, {
-          est: function (k) { return Math.max(4, (ays[k] ? ays[k].textContent.length : 30) * 0.11); },
-          ayah: function (k) { ays.forEach(function (n, j) { n.classList.toggle('now', j === k); }); mainPager.follow(ays[k]); },
-          end: function () { ays.forEach(function (n) { n.classList.remove('now'); }); after(my); },
-          missing: missing, blocked: function () { state = 'paused'; paintMain(); }
+
+    // one step: its sentences, and each dhikr as its exact slice in large coloured type (with a counter when it is repeated)
+    function buildStep(st) {
+      return Promise.all((st.showAdhkar || []).map(function (sl) { return B.slice(sl); })).then(function (texts) {
+        var left = (st.showAdhkar || []).map(function (sl, i) { return { sl: sl, text: texts[i] }; }), k = 0;
+        body.textContent = ''; nar = new B.Narration();
+        st.parts.forEach(function (part) {
+          if (typeof part === 'string') { var p = h('p', { class: 'read pgk' }); body.appendChild(p); nar.speak(nar.block(p, part)); return; }
+          var e = null, i; for (i = 0; i < left.length; i++) if (left[i] && left[i].sl.item === part.adhkar) { e = left[i]; left[i] = null; break; }
+          if (!e) return;
+          if (e.text == null) { nar.silent(e.sl.text); return; }                 // a slice that does not match its source is not drawn
+          var box = h('div', { class: 'pgk pr-dh' }), d = h('p', { class: 'read dhikr' + (k % 3 ? ' k' + (k % 3 + 1) : ''), 'data-item': String(e.sl.item) }), cnt = e.sl.count > 1 ? B.counter(e.sl.count, { voice: 'all' }) : null;
+          k++; box.appendChild(d); if (cnt) box.appendChild(cnt.el); body.appendChild(box);
+          nar.speak(nar.block(d, e.text, { phrases: true, dots: cnt }));
         });
-        return;
-      }
-      var s = steps.filter(function (x) { return x.id === id; })[0];
-      track(true); nar.none(); mainPager.show(0, true); capPager.show(0, true);
-      if (s.pose === 'taslim') {   // the two salams: the head turns right with the first, left with the second, then back
-        var st = nar.sentenceStarts();
-        cues = [{ at: 0, pose: 'taslim-right' }, { at: st.length > 2 ? st[2] : 0.4, pose: 'taslim-left' }, { at: st.length > 4 ? st[4] : 0.8, pose: 'julus' }].map(function (c) { return { at: c.at, pose: c.pose, done: false }; });
-      }
-      ctl = B.sayNar(id, nar, {
-        frac: function (f) {
-          follow();
-          cues.forEach(function (c) { if (!c.done && f >= c.at && (f > 0 || c.at === 0)) { c.done = true; rig.to(c.pose, 1100); el.setAttribute('data-pose', c.pose); } });
-        },
-        end: function () { nar.all(); track(false); after(my); },
-        missing: missing, blocked: function () { state = 'paused'; paintMain(); }
+        nar.seal(); nar.none(); pager.cur = 0; pager.layout(); pages();
       });
+    }
+    function done(my) {   // a step has been read to its end
+      if (my !== token) return; if (nar) nar.all();
+      cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } });
+      if (idx >= order.length - 1) return finish();
+      if (all && !paused) timer = setTimeout(function () { if (my === token) go(idx + 1); }, 1000);
+      else setMain('next');
+    }
+    function finish() {
+      ended = true; all = false; bAll.setAttribute('aria-pressed', 'false'); setMain('next'); bMain.classList.remove('pulse'); bMain.disabled = true;
+      P.prayer.at = null; P.prayer.done = (P.prayer.done || 0) + 1; B.save(); B.count('prayer', 1);
+      el.setAttribute('data-done', '1');
+      var got = B.earn('prayer', 'walk:' + B.today(), t('prayer.title'));
+      if (!got) B.sheet({ name: 'prayer-done', icon: 'star', title: t('prayer.done'), actions: [{ label: t('player.restart'), icon: 'restart', act: 'restart', run: function () { go(0); } }, { label: t('common.back'), cls: 'quiet', act: 'sheet-back', run: function () { B.back(); } }] });
+    }
+    function say(st, my) {
+      // a step whose clip is not in the pack: no listen control, the words stay as they are, the walk goes on in reading time
+      var has = B.hasClip(st.id); bReplay.hidden = !has; card.classList.toggle('silent', !has); if (!has) { setMain('next'); bMain.classList.remove('pulse'); }
+      // the step of the two salams: the head turns to the right with the first, to the left with the second
+      if (st.pose === 'taslim') {
+        var ss = nar.sentenceStarts();
+        if (ss.length >= 4) cues = [{ at: ss[1], run: function () { rig.to('taslim-right', 800); } }, { at: ss[3], run: function () { rig.to('taslim-left', 1100); } }];
+        else cues = [{ at: 0.3, run: function () { rig.to('taslim-right', 800); } }, { at: 0.62, run: function () { rig.to('taslim-left', 1100); } }];
+        cues.push({ at: 0.97, run: function () { timer = setTimeout(function () { if (my === token) rig.to('julus', 900); }, 1300); } });
+      }
+      ctl = B.sayNar(st.id, nar, {
+        frac: function (f) { pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
+        end: function () { done(my); },
+        blocked: function () { paused = true; setMain('resume'); }
+      });
+      if (paused && has && ctl) ctl.pause();
+    }
+    function fatiha(my) {
+      num.textContent = ''; num.hidden = true; ttl.textContent = t('prayer.fatiha.label'); bReplay.hidden = false; card.classList.remove('silent');
+      var ay = [], a; for (a = F.ayahFrom; a <= F.ayahTo; a++) ay.push(a);
+      B.verses([F]).then(function (vs) {
+        if (my !== token || gone) return;
+        body.textContent = ''; nar = null;
+        var q = h('p', { class: 'quran pgk', 'data-surah': String(F.surah) }), spans = [];
+        vs.forEach(function (v) {
+          var s = h('span', { class: 'ay', 'data-ayah': v.s + ':' + v.a });
+          v.text.split(' ').forEach(function (w, i) { if (i) s.appendChild(document.createTextNode(' ')); s.appendChild(h('span', { class: 'pg', text: w })); });   // the verse's own words, each in a span so a page breaks between lines
+          q.appendChild(s); q.appendChild(h('span', { class: 'n pg', text: B.num(v.a) })); q.appendChild(document.createTextNode(' ')); spans.push(s);
+        });
+        body.appendChild(q); body.appendChild(h('p', { class: 'src-line pgk' }, icon('sound'), h('span', { class: 'pg', text: t('prayer.reciter') })));
+        pager.cur = 0; pager.layout(); pages();
+        ctl = B.recite(F.surah, ay, {
+          est: function (i) { return Math.max(4, vs[i].text.length * 0.11); },
+          ayah: function (i) { spans.forEach(function (s, k) { s.classList.toggle('now', k === i); }); pager.follow(spans[i].querySelector('.pg')); },
+          end: function () { spans.forEach(function (s) { s.classList.remove('now'); }); done(my); },
+          blocked: function () { paused = true; setMain('resume'); }
+        });
+        if (paused && ctl) ctl.pause();
+      }).catch(function () { if (my === token) done(my); });
+    }
+    function go(i) {
+      if (gone) return; clear(); B.lineStop();
+      idx = Math.max(0, Math.min(order.length - 1, i)); var id = order[idx], my = token;
+      ended = false; paused = false; bMain.disabled = false; el.removeAttribute('data-done');
+      P.prayer.at = id === 'fatiha' ? F.afterStep : id; B.save();
+      el.setAttribute('data-step', id); paintDots(); bPrev.disabled = idx === 0; bNext.disabled = idx === order.length - 1; setMain('pause');
+      if (id === 'fatiha') { showBoard(false); rig.to('qiyam', 500); return fatiha(my); }
+      var st = steps.filter(function (s) { return s.id === id; })[0];
+      num.hidden = false; num.textContent = B.num(st.n); ttl.textContent = st.title;
+      if (st.pose === 'board') showBoard(true); else { showBoard(false); rig.to(POSE[st.pose] || st.pose, 1000); }
+      buildStep(st).then(function () { if (my !== token || gone) return; timer = setTimeout(function () { if (my === token) say(st, my); }, st.pose === 'board' ? 300 : 700); });
     }
     bMain.addEventListener('click', function () {
-      if (state === 'playing') { if (ctl) ctl.pause(); clearTimeout(timer); state = 'paused'; paintMain(); }
-      else if (state === 'paused' && ctl && !ctl.done) { ctl.resume(); state = 'playing'; paintMain(); }
-      else speak();
+      var mode = bMain.getAttribute('data-act');
+      if (mode === 'next') { if (!ended) go(idx + 1); return; }
+      if (mode === 'pause') { paused = true; clearTimeout(timer); if (ctl && !ctl.done) ctl.pause(); setMain('resume'); }
+      else { paused = false; setMain('pause'); if (ctl && !ctl.done) ctl.resume(); else go(idx); }
     });
-    bNext.addEventListener('click', function () { show(idx + 1, true); });
-    bPrev.addEventListener('click', function () { show(idx - 1, true); });
-    bReplay.addEventListener('click', function () { show(idx, true); });
+    bNext.addEventListener('click', function () { go(idx + 1); });
+    bPrev.addEventListener('click', function () { go(idx - 1); });
+    bReplay.addEventListener('click', function () { go(idx); });
     bAll.addEventListener('click', function () {
-      if (all) { all = false; if (ctl && state === 'playing') ctl.pause(); clearTimeout(timer); state = (ctl && !ctl.done) ? 'paused' : 'idle'; paintMain(); return; }
-      all = true; show(0, true);   // from the first step to the salam, with no more taps
+      all = !all; bAll.setAttribute('aria-pressed', String(all));
+      if (all && (ended || bMain.getAttribute('data-act') === 'next')) go(ended ? 0 : idx + 1);
+      else if (all && paused) { paused = false; setMain('pause'); if (ctl && !ctl.done) ctl.resume(); }
     });
-    mainBox.addEventListener('click', function () { if (mainPager.pages.length > 1) mainPager.show((mainPager.cur + 1) % mainPager.pages.length); });
-    capBox.addEventListener('click', function () { if (capPager.pages.length > 1) capPager.show((capPager.cur + 1) % capPager.pages.length); });
-    var onResize = function () { if (!gone && adhkar) { mainPager.layout(); capPager.layout(); } };
+    pagerBox.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
+    var onResize = function () { if (!gone) { pager.layout(); pages(); } };
     window.addEventListener('resize', onResize);
     return {
-      el: el,
-      enter: function () {
-        rig = new B.Rig(svg, { h: 400, gy: 368 }); paintMain();
-        Promise.all([B.data('adhkar'), B.data('quran')]).then(function (r) { if (gone) return; adhkar = r[0]; quran = r[1]; show(0, false); })
-          .catch(function () { if (gone) return; main.textContent = ''; main.appendChild(h('button', { class: 'btn quiet', type: 'button', onclick: function () { B.go('prayer', null, { replace: true }); } }, icon('replay'))); });
-      },
-      leave: function () { gone = true; clear(); if (rig) cancelAnimationFrame(rig.raf); window.removeEventListener('resize', onResize); },
-      hide: function () { all = false; if (ctl && state === 'playing') { ctl.pause(); state = 'paused'; } clearTimeout(timer); paintMain(); }
+      el: el, rig: rig,
+      enter: function () { B.preload(['stage', 'mat']); go(idx); },
+      leave: function () { gone = true; clear(); rig.stop(); window.removeEventListener('resize', onResize); },
+      hide: function () { if (!paused && !ended) { paused = true; clearTimeout(timer); if (ctl && !ctl.done) ctl.pause(); setMain('resume'); } else B.stopVoice(); },
+      // the checks' own way in: jump to a step, read where the walk is
+      test: { go: function (id) { go(order.indexOf(id)); }, state: function () { return { idx: idx, id: order[idx], all: all, paused: paused, ended: ended, pose: rig.pose(), moving: rig.moving(), order: order }; } }
     };
   };
 })();

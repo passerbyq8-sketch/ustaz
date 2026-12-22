@@ -1,137 +1,293 @@
-/* Baraem Ezik (KIDS1) - the prayer figure: one vector rig, drawn for this section.
-   A faceless child in a thobe and a cap, seen from the side, facing the qibla on the screen's right.
-   Every pose is a set of joint values; the figure goes from one pose to the next by moving its joints (the legs by
-   reach from hip to foot, so the feet stay on the ground while it moves). Nothing here is a picture file.
-   Details each pose must hold:
-     ruku     - the back level, the head in line with it, the legs straight, the hands on the knees
-     qiyam    - the right hand over the left on the chest, the head bowed a little toward the place of sujud
-     sujud    - seven parts on the ground: the forehead with the nose, both palms, both knees, and the tips of both feet
-                (each foot stands on its toes: the toes bent on the mat, the heel up); the forearms lifted, only the palms down
-     julus    - sitting on the left foot, the right foot upright on its bent toes, the hands on the thighs
-     tashahhud- the same sitting, the right forefinger raised
-     taslim   - the same sitting, the head turned to the right (toward the viewer), then to the left (away) */
+/* Baraem Ezik (KIDS2) - the prayer figures: one skeleton, two skins, drawn in vector so a posture is exact on every phone.
+   A calm young person seen from the right side, facing the qibla (the right of the stage). No face is drawn: the head
+   is one plain shape of skin paper, with no eye, no mouth, no nose, no brow.
+   The boy wears a thobe and a cap. The girl wears a long loose skirt and a long head cover with sleeves that falls as
+   one cape from the crown to the hips: no waist, no line of a leg or of the chest in any pose. Both share every joint
+   angle of every pose.
+   Rendering follows STYLE.md 2: every piece is a cut of matte paper with the plates' fine grain, lit from the top right
+   (a lighter rim toward the light, a soft shade away from it), a short shadow under each layer, and the figure stands
+   on a contact shadow. */
 (function () {
   'use strict';
-  var B = window.BRM, NS = 'http://www.w3.org/2000/svg';
-  var L = { thigh: 82, shin: 80, torso: 86, neck: 100, upper: 60, fore: 54, head: 34, r: 32 };
-  var COL = { thobe: '#FDFBF4', thobeShade: '#E9E2D0', thobeFar: '#D9D0BA', skin: '#E9B98C', skinFar: '#D8A578', hair: '#3A2A22', cap: '#FFFFFF', capLine: '#DDD6C4', mat: '#2D9CA8', matEdge: '#F6C445', matDeep: '#1F7480' };
+  var B = window.BRM, NS = 'http://www.w3.org/2000/svg', D2R = Math.PI / 180;
+  function S(tag, at) { var e = document.createElementNS(NS, tag), k; if (at) for (k in at) if (at[k] != null) e.setAttribute(k, at[k]); for (var i = 2; i < arguments.length; i++) if (arguments[i]) e.appendChild(arguments[i]); return e; }
+  // a direction: 0 = up, 90 = forward (the figure faces +x), 180 = down, 270 = backward; y grows downward on the screen
+  function dir(a) { return [Math.sin(a * D2R), -Math.cos(a * D2R)]; }
+  function add(p, d, len) { return [p[0] + d[0] * len, p[1] + d[1] * len]; }
+  function ang(a, b) { return Math.atan2(b[0] - a[0], -(b[1] - a[1])) / D2R; }   // the direction from a to b, in the units of dir()
+  function f1(n) { return (Math.round(n * 100) / 100).toString(); }
+  function lerp2(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
 
-  //  angles: 0 = down, 90 = toward the qibla, 180 = up, -90 = backward (the rig is drawn facing left and mirrored)
-  var STAND = { c: -8, H: [0, -172], A: [0, -10], ft: 90, tb: 0, A2: [3, -10], ft2: 90, tb2: 0, t: 180, hd: 180, turn: 0, fing: 0,
-    u: 3, f: 6, hn: 6, su: 1, sf: 1, u2: -3, f2: 2, hn2: 2, su2: 1, sf2: 1, sh: [-6, 50] };
-  function pose(over) { var o = {}, k; for (k in STAND) o[k] = STAND[k]; for (k in over) o[k] = over[k]; return o; }
-  var SIT = { c: -58, H: [-16.9, -50], A: [-14, -30], ft: 15, tb: 75, A2: [-12.5, -22], ft2: -86, t: 178, hd: 180, u: -5.9, f: 63.4, hn: 76, u2: -3, f2: 60, hn2: 74, sh: [-56, 80] };
-  function sit(over) { var o = pose(SIT), k; for (k in over) o[k] = over[k]; return o; }
+  // lengths, in hundredths of the standing height (a young person: the head is a little more than a sixth of the height)
+  var L = { shin: 23.5, thigh: 23, torso: 26, neck: 2.6, head: 8.4, sh: 2.2, ua: 16, fa: 14.5, hand: 7.6 };
+  var STAND = 4 + L.shin + L.thigh + L.torso + L.neck + 2 * L.head;   // the top of the head when standing
+
+  // Poses. a: the ankle [x, height above the ground]; angles of shin (ankle to knee), thigh (knee to hip), torso (hip to
+  // neck), head (neck to the head's centre); thS: the thigh's seen length (1 = side on); foot and toes: the foot's turn
+  // from flat and the toes' bend back; arm: either { ua, fa } angles or { to: [x, height] from a named joint };
+  // armS: the arm's seen length (an arm that points at the viewer or across the body looks shorter); hand: its
+  // direction; hs: its shape; yaw: -1 the head turned away (to its left), 0 in profile, +1 toward the viewer (its right).
   var POSES = {
-    stand: pose({}),
-    takbir: pose({ u: 62, su: 0.82, f: 178, hn: 180, u2: 56, su2: 0.82, f2: 174, hn2: 178 }),
-    qiyam: pose({ hd: 169, u: -6, f: 130, hn: 150, sf: 0.63, u2: -4, f2: 124, hn2: 140, sf2: 0.55 }),
-    ruku: pose({ c: -50, H: [17, -171], t: 90, hd: 92, u: -43.8, f: -43.8, hn: -25, u2: -42, f2: -42, hn2: -25, sh: [-36, 88] }),
-    itidal: pose({}),
-    sujud: pose({ c: -118, H: [-85.4, -101.6], A: [-14, -30], ft: 15, tb: 75, A2: [-10, -30], ft2: 15, tb2: 75, t: 45.4, hd: 96,
-      u: -92.7, su: 0.5, f: 48, sf: 1, hn: 90, u2: -94, su2: 0.44, f2: 50, sf2: 0.98, hn2: 90, sh: [-118, 122] }),
-    julus: sit({}),
-    tashahhud: sit({ fing: 1 }),
-    'taslim-right': sit({ turn: 1 }),
-    'taslim-left': sit({ turn: -1 })
+    stand:  { a: [0, 4], foot: 0, toes: 0, shin: 0, thigh: 0, thS: 1, torso: 0, head: 0, arm: { ua: 176, fa: 172 }, armS: 1, hand: 176, hs: 'rest', yaw: 0 },
+    takbir: { a: [0, 4], foot: 0, toes: 0, shin: 0, thigh: 0, thS: 1, torso: 0, head: 0, arm: { ua: 136, fa: 4 }, armS: 0.9, hand: 2, hs: 'open', yaw: 0, far: 1 },
+    qiyam:  { a: [0, 4], foot: 0, toes: 0, shin: 0, thigh: 0, thS: 1, torso: 0, head: 5, arm: { ua: 184, fa: 62 }, armS: 0.62, hand: 28, hs: 'flat', yaw: 0 },
+    ruku:   { a: [0, 4], foot: 0, toes: 0, shin: -3, thigh: -4, thS: 1, torso: 90, head: 92, arm: { to: [2.4, -0.5], at: 'knee', bend: 1 }, armS: 1, hand: 192, hs: 'grip', yaw: 0 },
+    kneel:  { a: [0, 6.2], foot: 52, toes: -52, shin: 97, thigh: -10, thS: 1, torso: 30, head: 28, arm: { ua: 126, fa: 118 }, armS: 0.9, hand: 120, hs: 'flat', yaw: 0 },
+    sujud:  { a: [0, 6.2], foot: 52, toes: -52, shin: 97, thigh: -10, thS: 1, torso: 111, head: 138, arm: { to: [-6.5, 1.3], at: 'headground', bend: -1 }, armS: 0.6, hand: 92, hs: 'flat', yaw: 0 },
+    julus:  { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: 0, seat: 1 },
+    tashahhud: { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'point', yaw: 0, seat: 1 },
+    'taslim-right': { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: 1, seat: 1 },
+    'taslim-left': { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: -1, seat: 1 }
   };
-  POSES.taslim = POSES['taslim-right'];
+  // between two poses the body goes through these (a person kneels before the forehead goes down, and on the way up)
+  var VIA = { 'stand>sujud': ['kneel'], 'sujud>stand': ['kneel'], 'stand>julus': ['kneel'], 'stand>tashahhud': ['kneel'], 'julus>stand': ['kneel'], 'tashahhud>stand': ['kneel'],
+    'takbir>sujud': ['kneel'], 'qiyam>sujud': ['kneel'], 'itidal>sujud': ['kneel'], 'ruku>sujud': ['stand', 'kneel'], 'sujud>ruku': ['kneel', 'stand'], 'sujud>takbir': ['kneel'], 'sujud>qiyam': ['kneel'] };
+  POSES.itidal = POSES.stand;
 
-  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag), k; for (k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
-  function capsule(w0, w1, len) { return 'M' + (-w0) + ' 0A' + w0 + ' ' + w0 + ' 0 0 1 ' + w0 + ' 0L' + w1 + ' ' + len + 'A' + w1 + ' ' + w1 + ' 0 0 1 ' + (-w1) + ' ' + len + 'Z'; }
-  function dir(deg) { var r = deg * Math.PI / 180; return [-Math.sin(r), Math.cos(r)]; }
-  function ang(dx, dy) { return Math.atan2(-dx, dy) * 180 / Math.PI; }
-  function lerp(a, b, k) { return a + (b - a) * k; }
-  function mix(a, b, k) { var o = {}, key; for (key in a) { var x = a[key], y = b[key]; o[key] = Array.isArray(x) ? [lerp(x[0], y[0], k), lerp(x[1], y[1], k)] : lerp(x, y, k); } return o; }
-  function ease(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
-
-  B.Rig = function (svg, opt) {
-    opt = opt || {};
-    this.svg = svg; this.cx = opt.cx || 200; this.gy = opt.gy || 330; this.cur = pose({}); this.name = 'stand'; this.raf = 0;
-    svg.setAttribute('viewBox', '0 0 400 ' + (opt.h || 360)); svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-    var defs = el('defs', {}, svg), id = 'brm' + Math.round(Math.random() * 1e6);
-    var cp = el('clipPath', { id: id + 'h' }, defs); el('circle', { cx: 0, cy: L.head, r: L.r }, cp);
-    var gr = el('linearGradient', { id: id + 'g', x1: 0, y1: 0, x2: 1, y2: 0 }, defs); el('stop', { offset: 0, 'stop-color': COL.thobeShade }, gr); el('stop', { offset: 0.55, 'stop-color': COL.thobe }, gr); el('stop', { offset: 1, 'stop-color': '#FFFFFF' }, gr);
-    var gT = 'url(#' + id + 'g)';
-    var f = el('filter', { id: id + 's', x: '-30%', y: '-30%', width: '160%', height: '160%' }, defs);
-    el('feDropShadow', { dx: 0, dy: 1.6, stdDeviation: 1.3, 'flood-color': '#3C3228', 'flood-opacity': 0.3 }, f);
-    var root = this.root = el('g', {}, svg), sh = 'url(#' + id + 's)';
-    this.shadow = el('ellipse', { cy: 2, ry: 7, fill: '#2A2850', opacity: 0.16 }, root);
-    // the prayer mat, seen from the side
-    var mat = el('g', {}, root);
-    el('rect', { x: -238, y: -3, width: 290, height: 11, rx: 5.5, fill: COL.matDeep }, mat);
-    el('rect', { x: -238, y: -4, width: 290, height: 8, rx: 4, fill: COL.mat }, mat);
-    el('rect', { x: -226, y: -2.2, width: 266, height: 1.8, rx: 0.9, fill: COL.matEdge, opacity: 0.95 }, mat);
-    var P = this.parts = {};
-    function part(name, d, fill, extra) { var g = el('g', { filter: sh }, root); if (d) el('path', { d: d, fill: fill }, g); P[name] = g; if (extra) extra(g); return g; }
-    // a foot is a sole (heel to the ball) and its toes, which bend at the ball: flat when standing, bent on the mat with
-    // the heel up in sujud and for the upright foot of the sitting
-    var soleD = 'M-7 -7Q-8 -10 0 -10L5 -10Q10 -10 10 -5L10 22Q10 29 3 29Q-4.5 29 -5 22Z', toeD = 'M-6.5 -3Q-6.5 -7 0 -7Q7 -7 7 -3L7 9Q7 16 1 16Q-5 16 -5.5 9Z';
-    function foot(name, fill) { part(name, soleD, fill, function (g) { var t = el('g', {}, g); el('path', { d: toeD, fill: fill }, t); P[name + 'Toes'] = t; }); }
-    function hand(g, fill, withFinger) {
-      el('ellipse', { cx: 0, cy: 10, rx: 8, ry: 11.5, fill: fill }, g);
-      el('circle', { cx: -6.5, cy: 7, r: 4, fill: fill }, g);
+  // the joints of a pose (ground at y = 0, up is negative y), with the arm resolved to two angles
+  function solve(P) {
+    var J = {}, s = P.armS == null ? 1 : P.armS;
+    J.ankle = [P.a[0], -P.a[1]];
+    J.knee = add(J.ankle, dir(P.shin), L.shin);
+    J.hip = add(J.knee, dir(P.thigh), L.thigh * (P.thS == null ? 1 : P.thS));
+    J.neck = add(J.hip, dir(P.torso), L.torso);
+    J.sho = add(J.neck, dir(P.torso), -L.sh);
+    J.head = add(J.neck, dir(P.head), L.neck + L.head);
+    var ua = P.arm.ua, fa = P.arm.fa;
+    if (P.arm.to) {   // the wrist is asked to be at a place: the elbow is found, once, and kept as two angles
+      var base = P.arm.at === 'knee' ? J.knee : P.arm.at === 'headground' ? [J.head[0], 0] : J.sho, T = [base[0] + P.arm.to[0], base[1] - P.arm.to[1]];
+      var a = L.ua * s, b = L.fa * s, dx = T[0] - J.sho[0], dy = T[1] - J.sho[1], d = Math.max(Math.abs(a - b) + 0.2, Math.min(a + b - 0.05, Math.sqrt(dx * dx + dy * dy)));
+      var th = Math.atan2(dy, dx), A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), ea = th + (P.arm.bend || 1) * A;
+      var E = [J.sho[0] + Math.cos(ea) * a, J.sho[1] + Math.sin(ea) * a]; ua = ang(J.sho, E); fa = ang(E, T);
     }
-    part('fUpper', capsule(11.5, 10.5, L.upper), COL.thobeFar); part('fFore', capsule(10.5, 9, L.fore), COL.thobeFar); part('fHand', null, null, function (g) { hand(g, COL.skinFar); });
-    part('fShin', capsule(21, 17, L.shin), COL.thobeFar); foot('fFoot', COL.skinFar); part('fThigh', capsule(23, 21, L.thigh), COL.thobeFar);
-    part('torso', 'M-26 -14Q-27 -22 0 -22Q27 -22 26 -14L27 80Q27 101 0 101Q-27 101 -27 80Z', gT);
-    part('head', null, null, function (g) {
-      el('rect', { x: -8, y: -6, width: 16, height: 20, rx: 7, fill: COL.skinFar }, g);
-      el('circle', { cx: 0, cy: L.head, r: L.r, fill: COL.skin }, g);
-      var hc = el('g', { 'clip-path': 'url(#' + id + 'h)' }, g);
-      P.hair = el('circle', { cx: -36, cy: 46, r: 36, fill: COL.hair }, hc);
-      P.ear = el('ellipse', { cx: -2, cy: 29, rx: 5, ry: 7.2, fill: COL.skinFar }, g);
-      el('path', { d: 'M-27 50Q-28 73 0 73Q28 73 27 50Z', fill: COL.cap }, g);
-      el('path', { d: 'M-26.5 52L26.5 52', stroke: COL.capLine, 'stroke-width': 1.8, fill: 'none' }, g);
-    });
-    part('nShin', capsule(21, 17, L.shin), gT); foot('nFoot', COL.skin); part('nThigh', capsule(23, 21, L.thigh), gT);
-    part('nUpper', capsule(11.5, 10.5, L.upper), COL.thobe); part('nFore', capsule(10.5, 9, L.fore), COL.thobe);
-    part('nHand', null, null, function (g) { hand(g, COL.skin); });
-    P.finger = el('path', { d: capsule(3.3, 2.9, 21), fill: COL.skin }, el('g', { filter: sh }, root)); P.fingerG = P.finger.parentNode;
-    this.draw(this.cur);
-  };
-  function tf(g, x, y, deg, sy) { g.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') rotate(' + deg.toFixed(2) + ')' + (sy != null && sy !== 1 ? ' scale(1 ' + sy.toFixed(3) + ')' : '')); }
-  function knee(H, A) {
-    var dx = A[0] - H[0], dy = A[1] - H[1], d = Math.sqrt(dx * dx + dy * dy), max = L.thigh + L.shin - 0.3;
-    if (d > max) { dx *= max / d; dy *= max / d; d = max; }
-    if (d < 4) d = 4;
-    var a = Math.acos(Math.max(-1, Math.min(1, (L.thigh * L.thigh + d * d - L.shin * L.shin) / (2 * L.thigh * d)))), phi = Math.atan2(dy, dx);
-    var k1 = [H[0] + L.thigh * Math.cos(phi + a), H[1] + L.thigh * Math.sin(phi + a)], k2 = [H[0] + L.thigh * Math.cos(phi - a), H[1] + L.thigh * Math.sin(phi - a)];
-    return k1[0] < k2[0] ? k1 : k2;   // the knee bends toward the qibla
+    return { ax: P.a[0], ay: P.a[1], foot: P.foot, toes: P.toes, shin: P.shin, thigh: P.thigh, thS: P.thS == null ? 1 : P.thS, torso: P.torso, head: P.head, ua: ua, fa: fa, armS: s, hand: P.hand, yaw: P.yaw || 0, hs: P.hs, far: P.far ? 1 : 0, seat: P.seat ? 1 : 0 };
   }
-  B.Rig.prototype.draw = function (p) {
-    var P = this.parts, H = p.H;
-    this.root.setAttribute('transform', 'translate(' + (this.cx + p.c).toFixed(2) + ' ' + this.gy + ') scale(-1 1)');
-    this.shadow.setAttribute('cx', p.sh[0].toFixed(1)); this.shadow.setAttribute('rx', p.sh[1].toFixed(1));
-    function leg(A, ft, tb, th, sn, foot, toes) {
-      var K = knee(H, A);
-      tf(th, H[0], H[1], ang(K[0] - H[0], K[1] - H[1])); tf(sn, K[0], K[1], ang(A[0] - K[0], A[1] - K[1])); tf(foot, A[0], A[1], ft); tf(toes, 2.5, 22.5, tb);
-    }
-    leg(p.A2, p.ft2, p.tb2, P.fThigh, P.fShin, P.fFoot, P.fFootToes); leg(p.A, p.ft, p.tb, P.nThigh, P.nShin, P.nFoot, P.nFootToes);
-    var td = dir(p.t), S = [H[0] + L.torso * td[0], H[1] + L.torso * td[1]], N = [H[0] + L.neck * td[0], H[1] + L.neck * td[1]];
-    tf(P.torso, H[0], H[1], p.t); tf(P.head, N[0], N[1], p.hd);
-    var tr = p.turn;
-    P.hair.setAttribute('cx', (-36 + (tr > 0 ? -22 * tr : 31 * -tr)).toFixed(2)); P.hair.setAttribute('cy', (46 + (tr > 0 ? 5 * tr : -5 * -tr)).toFixed(2));
-    P.ear.setAttribute('cx', (-2 + (tr > 0 ? -18 * tr : 17 * -tr)).toFixed(2)); P.ear.setAttribute('opacity', (tr > 0 ? 1 - tr * 0.85 : 1 + tr).toFixed(2));   // turned away, the back of the head is plain: no mark that could read as an eye
-    function arm(u, f, hn, su, sf, up, fo, ha, back) {
-      var s = [S[0] + (back ? 2 : 0), S[1]], du = dir(u), E = [s[0] + L.upper * su * du[0], s[1] + L.upper * su * du[1]], df = dir(f), W = [E[0] + L.fore * sf * df[0], E[1] + L.fore * sf * df[1]];
-      tf(up, s[0], s[1], u, su); tf(fo, E[0], E[1], f, sf); tf(ha, W[0], W[1], hn); return W;
-    }
-    arm(p.u2, p.f2, p.hn2, p.su2, p.sf2, P.fUpper, P.fFore, P.fHand, true);
-    var W = arm(p.u, p.f, p.hn, p.su, p.sf, P.nUpper, P.nFore, P.nHand, false);
-    var hd = dir(p.hn), base = [W[0] + 13 * hd[0], W[1] + 13 * hd[1]];
-    tf(P.fingerG, base[0], base[1], lerp(p.hn, 118, p.fing), Math.max(0.001, p.fing)); P.fingerG.setAttribute('opacity', p.fing > 0.04 ? 1 : 0);
+  var NUM = ['ax', 'ay', 'foot', 'toes', 'shin', 'thigh', 'thS', 'torso', 'head', 'ua', 'fa', 'armS', 'hand', 'yaw', 'far', 'seat'];
+  function near(a, b) { while (b - a > 180) b -= 360; while (b - a < -180) b += 360; return b; }   // the short way round
+  function mix(A, Bp, t) {
+    var o = {}; NUM.forEach(function (k) { var x = A[k], y = Bp[k]; if (k === 'ua' || k === 'fa' || k === 'hand') y = near(x, y); o[k] = x + (y - x) * t; });
+    o.hs = t < 0.5 ? A.hs : Bp.hs; return o;
+  }
+  function joints(V) {
+    var J = {};
+    J.ankle = [V.ax, -V.ay]; J.knee = add(J.ankle, dir(V.shin), L.shin); J.hip = add(J.knee, dir(V.thigh), L.thigh * V.thS);
+    J.neck = add(J.hip, dir(V.torso), L.torso); J.sho = add(J.neck, dir(V.torso), -L.sh); J.mid = add(J.hip, dir(V.torso), L.torso * 0.5); J.head = add(J.neck, dir(V.head), L.neck + L.head);
+    J.elbow = add(J.sho, dir(V.ua), L.ua * V.armS); J.wrist = add(J.elbow, dir(V.fa), L.fa * V.armS); J.tip = add(J.wrist, dir(V.hand), L.hand);
+    return J;
+  }
+
+  // the outline of round papers laid over each other: the convex hull of circles [x, y, r]
+  function hull(cs) {
+    var pts = [], i, k, n = 20;
+    cs.forEach(function (c) { for (k = 0; k < n; k++) { var a = k / n * Math.PI * 2; pts.push([c[0] + Math.cos(a) * c[2], c[1] + Math.sin(a) * c[2]]); } });
+    pts.sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });
+    function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    var lo = [], up = [];
+    for (i = 0; i < pts.length; i++) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], pts[i]) <= 0) lo.pop(); lo.push(pts[i]); }
+    for (i = pts.length - 1; i >= 0; i--) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], pts[i]) <= 0) up.pop(); up.push(pts[i]); }
+    var h = lo.slice(0, -1).concat(up.slice(0, -1));
+    return 'M' + h.map(function (p) { return f1(p[0]) + ' ' + f1(p[1]); }).join('L') + 'Z';
+  }
+  function c3(p, r) { return [p[0], p[1], r]; }
+  // a soft fold: a thin tapered shape from a to b, bowed by k, w wide at its middle
+  function fold(a, b, k, w) {
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len, ny = dx / len;
+    var c1 = [mx + nx * k, my + ny * k], c2 = [mx + nx * (k + w), my + ny * (k + w)];
+    return 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'Q' + f1(c1[0]) + ' ' + f1(c1[1]) + ' ' + f1(b[0]) + ' ' + f1(b[1]) + 'Q' + f1(c2[0]) + ' ' + f1(c2[1]) + ' ' + f1(a[0]) + ' ' + f1(a[1]) + 'Z';
+  }
+  function seg(a, b) { return 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'L' + f1(b[0]) + ' ' + f1(b[1]); }
+  function rot(deg, at) { return 'translate(' + f1(at[0]) + ' ' + f1(at[1]) + ') rotate(' + f1(deg) + ')'; }
+
+  var SKINS = {
+    boy: { cloth: '#F8F3E7', fold: '#CFC6B2', trim: '#E4DAC4', skin: '#DDA57B', skinShade: '#C48B62', hair: '#3B2A22', cap: '#FFFDF7', capBand: '#DDD3BD' },
+    girl: { cloth: '#E58C9B', fold: '#BF6379', trim: '#F7E3D2', cape: '#F6EBDA', capeFold: '#D5C3A7', skin: '#DDA57B', skinShade: '#C48B62' }
   };
-  B.Rig.prototype.set = function (name) { cancelAnimationFrame(this.raf); this.name = name; this.cur = pose(POSES[name] || POSES.stand); this.draw(this.cur); };
-  B.Rig.prototype.to = function (name, ms, done) {
-    var self = this, from = this.cur, target = pose(POSES[name] || POSES.stand), t0 = performance.now();
-    cancelAnimationFrame(this.raf); this.name = name;
-    if (ms == null) ms = 1300;
-    function step(now) {
-      var k = Math.min(1, (now - t0) / ms); self.cur = mix(from, target, ease(k)); self.draw(self.cur);
-      if (k < 1) self.raf = requestAnimationFrame(step); else { self.cur = target; if (done) done(); }
+
+  var seq = 0;
+  // B.Rig(svg, { skin: 'boy' | 'girl', x: the ankle's x in the svg's units, gy: the ground's y, h: the standing height in the svg's units })
+  B.Rig = function (svg, o) {
+    var id = 'brmrig' + (++seq), k = (o.h || 100) / STAND, girl = o.skin === 'girl', C = SKINS[girl ? 'girl' : 'boy'];
+    var defs = S('defs');
+    // one paper for every piece: a fine grain, a shade away from the light, a rim of light toward it, a short shadow below
+    (function () {
+      var f = S('filter', { id: id + 'p', x: '-30%', y: '-30%', width: '160%', height: '160%', 'color-interpolation-filters': 'sRGB' });
+      f.appendChild(S('feTurbulence', { type: 'fractalNoise', baseFrequency: '2.6', numOctaves: '2', seed: '11', result: 'n' }));
+      f.appendChild(S('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .18  0 0 0 .2 -.05', result: 'g0' }));
+      f.appendChild(S('feComposite', { in: 'g0', in2: 'SourceAlpha', operator: 'in', result: 'grain' }));
+      f.appendChild(S('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: '1.1', result: 'b' }));
+      f.appendChild(S('feOffset', { in: 'b', dx: '1.5', dy: '-1.5', result: 'bo' }));
+      f.appendChild(S('feComposite', { in: 'SourceAlpha', in2: 'bo', operator: 'out', result: 'sh0' }));
+      f.appendChild(S('feColorMatrix', { in: 'sh0', type: 'matrix', values: '0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .22  0 0 0 .26 0', result: 'shade' }));
+      f.appendChild(S('feOffset', { in: 'b', dx: '-1.1', dy: '1.1', result: 'bo2' }));
+      f.appendChild(S('feComposite', { in: 'SourceAlpha', in2: 'bo2', operator: 'out', result: 'hi0' }));
+      f.appendChild(S('feColorMatrix', { in: 'hi0', type: 'matrix', values: '0 0 0 0 1  0 0 0 0 1  0 0 0 0 .95  0 0 0 .42 0', result: 'rim' }));
+      f.appendChild(S('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: '0.9', result: 'db' }));
+      f.appendChild(S('feOffset', { in: 'db', dx: '-0.9', dy: '1.1', result: 'dbo' }));
+      f.appendChild(S('feColorMatrix', { in: 'dbo', type: 'matrix', values: '0 0 0 0 .2  0 0 0 0 .15  0 0 0 0 .25  0 0 0 .36 0', result: 'drop' }));
+      var m = S('feMerge'); ['drop', 'SourceGraphic', 'shade', 'rim', 'grain'].forEach(function (n) { m.appendChild(S('feMergeNode', { in: n })); }); f.appendChild(m);
+      defs.appendChild(f);
+    })();
+    var soft = S('filter', { id: id + 's', x: '-40%', y: '-300%', width: '180%', height: '700%' }); soft.appendChild(S('feGaussianBlur', { stdDeviation: '1.6 0.7' })); defs.appendChild(soft);
+    var clipH = S('clipPath', { id: id + 'h' }); clipH.appendChild(S('circle', { cx: 0, cy: 0, r: L.head })); defs.appendChild(clipH);
+    var clipG = S('clipPath', { id: id + 'g' }); clipG.appendChild(S('rect', { x: -300, y: -300, width: 600, height: 300.7 })); defs.appendChild(clipG);   // nothing goes into the ground
+    svg.appendChild(defs);
+    var root = S('g', { 'data-rig': o.skin || 'boy' }); svg.appendChild(root);
+    var P = 'url(#' + id + 'p)', GC = 'url(#' + id + 'g)';
+    function layer(clip) { var e = S('g', { filter: P, 'clip-path': clip ? GC : null }); root.appendChild(e); return e; }
+    function path(parent, fill, extra) { var e = S('path', { fill: fill }); if (extra) for (var x in extra) e.setAttribute(x, extra[x]); parent.appendChild(e); return e; }
+    // layers, back to front
+    var shadow = S('g', { filter: 'url(#' + id + 's)' }); root.appendChild(shadow);
+    var shEls = [0, 1, 2, 3, 4, 5].map(function () { var e = S('ellipse', { fill: 'rgba(70,50,30,.3)' }); shadow.appendChild(e); return e; });
+    var farG = layer(false), farSleeve = path(farG, girl ? C.capeFold : C.fold), farHand = S('g'); farG.appendChild(farHand);
+    var footG = layer(true), farFoot = S('g'), nearFoot = S('g'); footG.appendChild(farFoot); footG.appendChild(nearFoot);
+    var bodyG = layer(true), pLow = path(bodyG, C.cloth), pUp = path(bodyG, C.cloth), pTor = path(bodyG, C.cloth),
+      pF1 = path(bodyG, C.fold, { opacity: '.5' }), pF2 = path(bodyG, C.fold, { opacity: '.4' }), pF3 = path(bodyG, C.fold, { opacity: '.36' }),
+      pHem = path(bodyG, 'none', { stroke: C.trim, 'stroke-width': girl ? '1.5' : '1', 'stroke-linecap': 'round' });
+    var neckG = layer(false), neckP = path(neckG, C.skin);
+    var hd = S('g', { filter: P }); root.appendChild(hd);
+    var capeG = girl ? layer(true) : null, pCape = girl ? path(capeG, C.cape) : null, pCF = girl ? path(capeG, C.capeFold, { opacity: '.5' }) : null, pCF2 = girl ? path(capeG, C.capeFold, { opacity: '.4' }) : null,
+      pCHem = girl ? path(capeG, 'none', { stroke: C.capeFold, 'stroke-width': '.7', 'stroke-linecap': 'round', opacity: '.7' }) : null;
+    var faceG = girl ? S('g', { filter: P }) : null; if (faceG) root.appendChild(faceG);
+    var armG = layer(false), pUA = path(armG, girl ? C.cape : C.cloth), pFA = path(armG, girl ? C.cape : C.cloth), pEF = path(armG, girl ? C.capeFold : C.fold, { opacity: '.42' }),
+      pCuff = path(armG, 'none', { stroke: girl ? C.capeFold : C.trim, 'stroke-width': '1', 'stroke-linecap': 'round' });
+    var handG = layer(false), hand = S('g'); handG.appendChild(hand);
+
+    // a hand, drawn pointing down its own y axis from the wrist; shapes: rest, open, flat, grip, point
+    function drawHand(host, shape, col, shade) {
+      host.textContent = '';
+      function finger(x, y, w, len, a) { host.appendChild(S('rect', { x: f1(x - w / 2), y: f1(y), width: f1(w), height: f1(len), rx: f1(w / 2), fill: col, transform: 'rotate(' + a + ' ' + f1(x) + ' ' + f1(y) + ')' })); }
+      function crease(x, y, len, a) { host.appendChild(S('path', { d: 'M' + f1(x) + ' ' + f1(y) + 'v' + f1(len), stroke: shade, 'stroke-width': '.3', 'stroke-linecap': 'round', opacity: '.8', transform: 'rotate(' + a + ' ' + f1(x) + ' ' + f1(y) + ')' })); }
+      var i;
+      if (shape === 'point') {
+        host.appendChild(S('rect', { x: -2.3, y: 0, width: 4.6, height: 4.5, rx: 2.1, fill: col }));           // the palm, the other fingers closed
+        finger(1.1, 3, 1.35, 4.9, -22);                                                                // the forefinger, raised
+        for (i = 0; i < 3; i++) host.appendChild(S('circle', { cx: f1(-1.5 + i * 1.05), cy: 4.3, r: 0.75, fill: col }));
+        crease(-0.95, 3.7, 0.9, 0); crease(0.1, 3.7, 0.9, 0);
+        finger(-1.9, 1.3, 1.3, 2.5, 34);
+        return;
+      }
+      host.appendChild(S('rect', { x: -2.35, y: 0, width: 4.7, height: 4.6, rx: 2, fill: col }));
+      var spread = shape === 'open' ? 6.5 : shape === 'rest' ? 2.5 : 1.2, len = shape === 'grip' ? 2.9 : 3.5, lens = [len - 0.7, len, len + 0.2, len - 0.3];
+      for (i = 0; i < 4; i++) finger(-1.62 + i * 1.08, 3.6, 1.1, lens[i], (i - 1.5) * -spread);
+      finger(shape === 'open' ? -2.3 : -2.05, 1.3, 1.25, 2.8, shape === 'open' ? 44 : 24);                  // the thumb
+      for (i = 0; i < 3; i++) crease(-1.08 + i * 1.08, 4.4, len - 1.3, (i - 1) * -spread);
     }
-    this.raf = requestAnimationFrame(step);
+    // a bare foot, drawn flat and pointing forward from the ankle at its origin; the toes turn at the ball
+    function drawFoot(host, col, shade) {
+      host.textContent = '';
+      host.appendChild(S('path', { d: 'M-2.4 -1.8C-3.8 0 -3.9 3.2 -2.5 3.75L6.9 3.75C8.1 3.7 8.1 1.5 6.9 1L2.7 -1.9Z', fill: col }));
+      var t = S('g'); t.appendChild(S('path', { d: 'M-0.4 -1.3C1.7 -1.5 3.6 -0.8 3.7 0.6C3.7 1.4 3.1 1.4 2.3 1.4L-0.4 1.4Z', fill: col }));
+      t.appendChild(S('path', { d: 'M1.35 -0.8v1.9M2.5 -0.4v1.6', stroke: shade, 'stroke-width': '.28', 'stroke-linecap': 'round' }));
+      host.appendChild(t); host._toes = t;
+    }
+    drawFoot(nearFoot, C.skin, C.skinShade); drawFoot(farFoot, C.skinShade, C.skinShade);
+    var curHs = null, curFarHs = null;
+    // the head, in its own frame (origin at its centre, up along the neck)
+    var hFace, hEar, hEar2;
+    if (!girl) {
+      hd.appendChild(S('circle', { cx: 0, cy: 0, r: L.head, fill: C.hair }));
+      var cg = S('g', { 'clip-path': 'url(#' + id + 'h)' }); hFace = S('ellipse', { cy: 1.2, ry: 8.6, fill: C.skin }); cg.appendChild(hFace); hd.appendChild(cg);
+      hEar = S('ellipse', { cy: 1.4, rx: 1.35, ry: 1.9, fill: C.skinShade }); hEar2 = S('ellipse', { cy: 1.4, rx: 1.35, ry: 1.9, fill: C.skinShade }); hd.appendChild(hEar); hd.appendChild(hEar2);
+      hd.appendChild(S('path', { d: 'M-8.55 -2.6C-9 -12.2 9 -12.2 8.55 -2.6Q0 -5 -8.55 -2.6Z', fill: C.cap }));                    // the cap
+      hd.appendChild(S('path', { d: 'M-8.55 -2.6Q0 -5 8.55 -2.6L8.5 -4.1Q0 -6.5 -8.5 -4.1Z', fill: C.capBand }));
+    } else {
+      var fgc = S('g', { 'clip-path': 'url(#' + id + 'h)' }); hFace = S('ellipse', { cy: 0.9, ry: 6.6, fill: C.skin }); fgc.appendChild(hFace); faceG.appendChild(fgc);
+    }
+
+    var cur = solve(POSES.stand), name = 'stand', raf = null;
+    function draw(V) {
+      var J = joints(V), i, nT = dir(V.torso + 90), nS = dir(V.shin + 90);
+      root.setAttribute('transform', 'translate(' + f1(o.x || 0) + ' ' + f1(o.gy || 0) + ') scale(' + f1(k) + ')');
+      // feet: the near (right) one at the ankle; the far (left) one a little ahead of it, or lying flat under the body in a sitting
+      nearFoot.setAttribute('transform', 'translate(' + f1(J.ankle[0]) + ' ' + f1(J.ankle[1]) + ') rotate(' + f1(V.foot) + ')'); nearFoot._toes.setAttribute('transform', 'translate(6.9 2.35) rotate(' + f1(V.toes) + ')');
+      var se = Math.max(0, Math.min(1, V.seat));
+      farFoot.setAttribute('transform', 'translate(' + f1(J.ankle[0] + 2.4 - 3.4 * se) + ' ' + f1(J.ankle[1] - 0.3 + se * (-J.ankle[1] - 2.3)) + ') rotate(' + f1(V.foot + se * (176 - V.foot)) + ')');
+      farFoot._toes.setAttribute('transform', 'translate(6.9 2.35) rotate(' + f1(V.toes * (1 - se)) + ')');
+      // the garment: three cuts of one paper, the lowest with a straight hem
+      var hemC = lerp2(J.knee, J.ankle, girl ? 0.95 : 0.9), hw = girl ? 12 : 8.4, hemA = add(hemC, nS, hw), hemB = add(hemC, nS, -hw), rK = girl ? 8.8 : 6.7, rH = girl ? 8.7 : 7.1;
+      pLow.setAttribute('d', hull([c3(J.knee, rK), c3(hemA, 1.3), c3(hemB, 1.3)]));
+      pUp.setAttribute('d', hull([c3(J.hip, rH), c3(J.knee, rK)]));
+      if (!girl) pTor.setAttribute('d', hull([c3(add(J.sho, nT, 0.2), 5.8), c3(add(lerp2(J.sho, J.mid, 0.6), nT, 0.9), 6.4), c3(J.mid, 6.6), c3(J.hip, rH)]));
+      else pTor.setAttribute('d', hull([c3(J.mid, 8), c3(J.hip, rH)]));
+      var inset = dir(V.shin + 180);
+      pHem.setAttribute('d', seg(add(add(hemC, nS, hw - 1.2), inset, -1.9), add(add(hemC, nS, -(hw - 1.2)), inset, -1.9)));
+      pHem.setAttribute('opacity', f1(Math.max(0, Math.min(1, Math.abs(nS[0]) * 1.6 - 0.6))));   // the hem's trim shows where the hem hangs level; folded under a sitting it is out of sight
+      pF1.setAttribute('d', fold(add(J.hip, nT, 2.6), add(hemC, nS, hw * 0.45), 1.6, 1.5));
+      pF2.setAttribute('d', fold(lerp2(J.hip, J.knee, 0.45), add(hemC, nS, -hw * 0.5), -1.4, -1.3));
+      pF3.setAttribute('d', girl ? '' : fold(add(lerp2(J.sho, J.mid, 0.5), nT, -2.2), add(J.hip, nT, -3), -0.8, -1));
+      // the neck and the head
+      neckP.setAttribute('d', girl ? '' : hull([c3(J.neck, 2.9), c3(lerp2(J.neck, J.head, 0.42), 2.8)]));
+      var ht = 'translate(' + f1(J.head[0]) + ' ' + f1(J.head[1]) + ') rotate(' + f1(V.head) + ')', y = V.yaw, ay = Math.abs(y);
+      if (!girl) {
+        hd.setAttribute('transform', ht);
+        hFace.setAttribute('cx', f1(3.4 * (1 - ay))); hFace.setAttribute('rx', f1(y < 0 ? 7.2 * (1 + y) : 7.2 + 0.6 * y));
+        hEar.setAttribute('cx', f1(-1.9 - 5.9 * ay)); hEar.setAttribute('opacity', f1(y < 0 ? 1 + y * 0.25 : 1)); hEar2.setAttribute('cx', '7.8'); hEar2.setAttribute('opacity', f1(Math.max(0, y)));
+      } else {
+        // the head cover: one cape from the crown over the shoulders and the upper arms down to the hips
+        var capeC = lerp2(J.mid, J.hip, 0.72), cw = 7.4, cA = add(capeC, nT, cw), cB = add(capeC, nT, -cw);
+        pCape.setAttribute('d', hull([c3(J.head, 9.7), c3(add(J.neck, nT, -0.6), 8.4), c3(cA, 3.6), c3(cB, 3.6)]));
+        pCF.setAttribute('d', fold(add(J.neck, nT, 4.4), add(capeC, nT, cw * 0.55), 1.5, 1.5));
+        pCF2.setAttribute('d', fold(add(J.sho, nT, -4.6), add(capeC, nT, -cw * 0.6), -1, -1.2));
+        var cin = dir(V.torso);
+        pCHem.setAttribute('d', seg(add(add(capeC, nT, cw + 0.6), cin, -1.2), add(add(capeC, nT, -(cw + 0.6)), cin, -1.2)));
+        faceG.setAttribute('transform', ht);
+        hFace.setAttribute('cx', f1(4 * (1 - ay))); hFace.setAttribute('rx', f1(y < 0 ? 5 * (1 + y) : 5 + 0.7 * y));
+      }
+      // the near arm: sleeve, cuff, hand
+      var rU = girl ? 4.3 : 4.1, rE = girl ? 4 : 3.7, rW = girl ? 3.6 : 3.3, cuffAt = lerp2(J.elbow, J.wrist, 0.84), cd = dir(V.fa + 90);
+      pUA.setAttribute('d', hull([c3(J.sho, rU), c3(J.elbow, rE)]));
+      pFA.setAttribute('d', hull([c3(J.elbow, rE), c3(add(cuffAt, cd, rW - 0.9), 0.9), c3(add(cuffAt, cd, -(rW - 0.9)), 0.9)]));
+      var cuffIn = lerp2(J.elbow, J.wrist, 0.75);
+      pCuff.setAttribute('d', seg(add(cuffIn, cd, rW - 0.6), add(cuffIn, cd, -(rW - 0.6))));
+      pEF.setAttribute('d', fold(lerp2(J.sho, J.elbow, 0.55), lerp2(J.elbow, J.wrist, 0.45), 1.2, 0.9));
+      if (V.hs !== curHs) { drawHand(hand, V.hs, C.skin, C.skinShade); curHs = V.hs; }
+      hand.setAttribute('transform', rot(V.hand - 180, lerp2(J.elbow, J.wrist, 0.9)));
+      // the far arm shows only where both hands are raised
+      farG.setAttribute('opacity', f1(V.far));
+      if (V.far > 0.02) {
+        var off = [3.4, -0.5], fs = [J.sho[0] + 1.2, J.sho[1]], fe = [J.elbow[0] + off[0], J.elbow[1] + off[1]], fw = [J.wrist[0] + off[0], J.wrist[1] + off[1]];
+        farSleeve.setAttribute('d', hull([c3(fs, rU), c3(fe, rE)]) + hull([c3(fe, rE), c3(lerp2(fe, fw, 0.84), rW)]));
+        if (curFarHs !== V.hs) { drawHand(farHand, V.hs, C.skinShade, C.skinShade); curFarHs = V.hs; }
+        farHand.setAttribute('transform', rot(V.hand - 180, lerp2(fe, fw, 0.9)));
+      }
+      // the contact shadow: one soft pool under the figure, and a darker touch under each thing that rests on the ground
+      var con = [[J.ankle[0] + 2.5, 6.5]];
+      if (-J.knee[1] < 9) con.push([J.knee[0], 6]);
+      if (-J.wrist[1] < 5) con.push([J.tip[0] - 3, 5]);
+      if (-J.head[1] < 11) con.push([J.head[0], 6.5]);
+      if (-J.hip[1] < 18) con.push([J.hip[0], 8]);
+      var xs = con.map(function (c) { return c[0]; }), x0 = Math.min.apply(null, xs) - (girl ? 4 : 2), x1 = Math.max.apply(null, xs) + (girl ? 4 : 2);
+      shEls[0].setAttribute('cx', f1((x0 + x1) / 2 - 2.5)); shEls[0].setAttribute('cy', '1.1'); shEls[0].setAttribute('rx', f1((x1 - x0) / 2 + 12)); shEls[0].setAttribute('ry', '3.2'); shEls[0].setAttribute('fill', 'rgba(70,50,30,.22)');
+      for (i = 1; i < shEls.length; i++) { var c = con[i - 1]; if (c) { shEls[i].setAttribute('cx', f1(c[0] - 1)); shEls[i].setAttribute('cy', '0.8'); shEls[i].setAttribute('rx', f1(c[1])); shEls[i].setAttribute('ry', '1.5'); shEls[i].setAttribute('opacity', '1'); } else shEls[i].setAttribute('opacity', '0'); }
+      root.setAttribute('data-pose', name);
+    }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+    function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+    var api = {
+      pose: function () { return name; },
+      moving: function () { return !!raf; },
+      set: function (n) { stop(); if (!POSES[n]) n = 'stand'; name = n; cur = solve(POSES[n]); draw(cur); return api; },
+      // move into a pose from the pose it is in, through the body's own way there; done() when it stands still
+      to: function (n, ms, done) {
+        stop(); if (!POSES[n]) n = 'stand';
+        if (n === name || !ms || B.reduced()) { api.set(n); if (done) done(); return api; }
+        var via = (VIA[name + '>' + n] || []).map(function (x) { return solve(POSES[x]); }), keys = [cur].concat(via, [solve(POSES[n])]), segs = keys.length - 1, t0 = performance.now(), total = ms * (1 + 0.45 * via.length);
+        name = n;
+        (function step(now) {
+          var t = Math.min(1, Math.max(0, (now - t0) / total)), u = ease(t) * segs, si = Math.min(segs - 1, Math.floor(u));
+          cur = mix(keys[si], keys[si + 1], u - si); draw(cur);
+          if (t < 1) raf = requestAnimationFrame(step); else { raf = null; cur = keys[segs]; draw(cur); if (done) done(); }
+        })(t0);
+        return api;
+      },
+      // what the checks read: the joints of the pose now, in the rig's own units (ground at 0, heights positive)
+      joints: function () { var J = joints(cur), out = {}; Object.keys(J).forEach(function (q) { out[q] = [Math.round(J[q][0] * 10) / 10, Math.round(-J[q][1] * 10) / 10]; }); out.top = Math.round((-J.head[1] + L.head) * 10) / 10; out.stand = STAND; return out; },
+      box: function () { try { return root.getBBox(); } catch (e) { return null; } },
+      stop: stop
+    };
+    api.set(o.pose || 'stand');
+    return api;
   };
-  B.Rig.POSES = POSES;
+  B.Rig.POSES = Object.keys(POSES);
+  B.Rig.STAND = STAND;
 })();

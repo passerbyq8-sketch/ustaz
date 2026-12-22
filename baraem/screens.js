@@ -1,6 +1,5 @@
-/* Baraem Ezik (KIDS1) - the entry, the welcome, the home tree, the shells and the one dhikr.
-   No Arabic literal here: titles and lines come from content.json (B.t), names of surahs from the app's own table,
-   the dhikr from adhkar.json by its id. */
+/* Baraem Ezik (KIDS2) - the entry, the welcome and the home tree.
+   No Arabic literal here: titles and lines come from content.json (B.t). */
 (function () {
   'use strict';
   var B = window.BRM, h = B.h, t = B.t, icon = B.icon;
@@ -10,6 +9,46 @@
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }).replace(/[^0-9]/g, '');
   }
   function clampAge(n) { n = Math.round(Number(n)); if (!isFinite(n)) return null; return Math.max(3, Math.min(18, n)); }
+  B.digits = digits;
+
+  // The sections that are built to their end in this build. A fruit that is not here is not drawn (the tree closes over
+  // the gap); nothing in the section leads to a screen that is not here.
+  B.BUILT = { prayer: 1, adhkar: 1, stories: 1 };
+  B.has = function (k) { return !!B.BUILT[k]; };
+
+  // A counter for a dhikr that is said more than once: paper dots up to ten, above ten a ring with the number left.
+  // A tap counts one. The voice counts too: opt.voice 'all' fills the whole counter as the voice says the dhikr (the
+  // prayer's steps), otherwise the voice's one reading counts as one. A counter never goes back.
+  B.counter = function (n, opt) {
+    opt = opt || {}; var on = 0, el, i, num = null, arc = null, CIRC = 2 * Math.PI * 54;
+    function label() { return B.fill(t('adhkar.count.of'), { done: B.num(on), total: B.num(n) }); }
+    if (n <= 10) { el = h('button', { class: 'cnt pg', type: 'button', 'data-act': 'count' }); for (i = 0; i < n; i++) el.appendChild(h('i')); }
+    else {
+      var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), tr = document.createElementNS(NS, 'circle'); arc = document.createElementNS(NS, 'circle');
+      svg.setAttribute('viewBox', '0 0 132 132'); [tr, arc].forEach(function (c, k) { c.setAttribute('cx', '66'); c.setAttribute('cy', '66'); c.setAttribute('r', '54'); c.setAttribute('class', k ? 'fl' : 'tr'); svg.appendChild(c); });
+      arc.setAttribute('stroke-dasharray', CIRC.toFixed(1)); num = h('b');
+      el = h('button', { class: 'ring pg' + (opt.small ? ' small' : ''), type: 'button', 'data-act': 'count' }, svg, num);
+    }
+    function paint() {
+      el.setAttribute('data-count', String(n)); el.setAttribute('data-on', String(on)); el.setAttribute('aria-label', label());
+      if (num) { num.textContent = B.num(n - on); arc.setAttribute('stroke-dashoffset', (CIRC * (1 - on / n)).toFixed(1)); }
+      else for (i = 0; i < n; i++) el.children[i].classList.toggle('on', i < on);
+    }
+    function set(v, sound) { v = Math.max(on, Math.min(n, v)); if (v === on) return; on = v; paint(); if (sound) B.sfx.pop(); if (on === n) { el.classList.add('full'); if (opt.full) opt.full(); } if (opt.change) opt.change(on); }
+    el.addEventListener('click', function (e) { e.stopPropagation(); set(on + 1, true); });
+    paint();
+    return { el: el, n: n, on: function () { return on; }, tap: function () { set(on + 1, true); }, set: function (v) { set(v, false); },
+      fill: function (f) { set(opt.voice === 'all' ? Math.ceil(f * n - 1e-6) : (f >= 1 ? 1 : 0), false); } };
+  };
+
+  // a companion: three painted frames of one child (standing, and the hand raised two ways). It breathes and sways;
+  // wave() raises the hand and waves it once. Never a tap target.
+  B.comp = function (who, cls) {
+    var inner = h('div', null, B.img('comp-' + who, 'w0'), B.img('comp-' + who + '-w1', 'w1'), B.img('comp-' + who + '-w2', 'w2'));
+    var el = h('div', { class: 'cmp ' + (cls || ''), 'aria-hidden': 'true' }, h('span', { class: 'cmp-shadow' }), inner);
+    el.wave = function () { if (B.reduced()) return; el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave'); };
+    return el;
+  };
 
   // ---------- first entry: name, age, boy or girl ----------
   B.screens.entry = function (p) {
@@ -39,13 +78,13 @@
       if (!gender) { [boy, girl].forEach(function (b) { b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }); ok = false; }
       if (!ok) return;
       B.LS.set(B.KEY.child, { name: n, age: age, gender: gender });   // this device only
-      if (changing) B.backThen('welcome', { first: false }); else B.go('welcome', { first: true }, { replace: true });
+      if (changing) B.backThen(p.to || 'welcome', { first: false }); else B.go('welcome', { first: true }, { replace: true });
     }
     var el = h('section', null,
       h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }),
       changing ? h('div', { style: 'position:absolute;top:0;left:0;right:0;z-index:6' }, B.bar('')) : null,
       h('div', { class: 'body' },
-        h('form', { class: 'card entry-card', novalidate: true, onsubmit: function (e) { e.preventDefault(); start(); } },
+        h('form', { class: 'panel orn entry-card', novalidate: true, onsubmit: function (e) { e.preventDefault(); start(); } },
           h('h1', { class: 'entry-title', text: t('entry.title') }),
           h('label', { class: 'f-label', for: 'k-name', text: t('entry.name.label') }), name,
           h('label', { class: 'f-label', for: 'k-age' }, t('entry.age.label'), h('small', { text: t('entry.age.hint') })),
@@ -60,7 +99,7 @@
     return { el: el };
   };
 
-  // ---------- the welcome: the companion greets, the words appear as they are spoken ----------
+  // ---------- the welcome: the companion waves and greets; the words are all there, the spoken sentence is marked ----------
   B.screens.welcome = function (p) {
     var child = B.child(); if (!child) return B.screens.entry({});
     var first = !!(p && p.first) || !B.LS.get(B.KEY.seen, false);
@@ -68,224 +107,96 @@
     var lines = [];
     // the lines are chosen when the clip list has been read: a listed name whose clip is not in the pack gets the general greeting
     function choose() {
-      if (slug && B.packIn && !B.clip('w.greet.' + slug)) slug = null;
+      if (slug && !B.clip('w.greet.' + slug)) slug = null;
       lines = [{ id: slug ? 'w.greet.' + slug : 'w.greet.generic', text: slug ? w.greetNamed.replace('{name}', child.name) : w.greetGeneric }];
       if (first) lines.push({ id: 'w.intro', text: w.intro });
       el.setAttribute('data-greet', lines[0].id);
     }
-    var said = h('p', { class: 'read reveal said', 'aria-live': 'polite' });
-    var chipBox = h('div', { class: 'tap-hint' });
-    var foot = h('div', { class: 'welcome-foot' });
+    var said = h('p', { class: 'read said', 'aria-live': 'polite' });
+    var foot = h('div', { class: 'welcome-foot' }), fig = B.comp(comp);
     var el = h('section', { 'data-tap': 'skip' },
       h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }),
-      chipBox,
-      h('div', { class: 'body' }, h('div', { class: 'card bubble' }, said)),
-      B.img('comp-' + comp, 'comp'), foot);
+      h('div', { class: 'body' }, h('div', { class: 'panel orn bubble' }, said, h('i', { class: 'tail' }))),
+      fig, foot);
     var i = -1, ctl = null, timer = null, gone = false, nar = null;
-    function leave() { if (gone) return; gone = true; clearTimeout(timer); if (ctl) ctl.stop(); B.LS.set(B.KEY.seen, true); B.go('home', null, { replace: true }); }
+    function leave() { if (gone) return; gone = true; clearTimeout(timer); if (ctl) ctl.stop(); if (B.voiceNote) B.voiceNote.stop(); B.LS.set(B.KEY.seen, true); B.go('home', null, { replace: true }); }
+    function afterGreeting(then) {   // a message the parents recorded is played once, after the greeting (the parents' corner)
+      if (i === 0 && B.voiceNote && B.voiceNote.pending()) B.voiceNote.playOnce(then); else then();
+    }
     function next() {
       if (gone) return; i++;
       if (i >= lines.length) { timer = setTimeout(leave, 900); return; }
       nar = new B.Narration(); var b = nar.block(said, lines[i].text); nar.speak(b); nar.seal(); nar.none();
+      if (i === 0) fig.wave();
       ctl = B.sayNar(lines[i].id, nar, {
-        end: function () { nar.all(); timer = setTimeout(next, 550); },
-        missing: function () { if (!chipBox.firstChild) chipBox.appendChild(B.missingChip()); },
+        end: function () { nar.rest(); timer = setTimeout(function () { afterGreeting(next); }, 550); },
+        missing: function () { nar.rest(); },
         blocked: function (c) {
-          // the browser wants a tap before any sound: the words show at once, and a tap on "listen" starts the voice
-          nar.all(); foot.textContent = '';
-          foot.appendChild(h('button', { class: 'btn leaf', type: 'button', 'data-act': 'listen', onclick: function (e) { e.stopPropagation(); foot.textContent = ''; nar.none(); c.resume(); } }, icon('sound'), t('player.listen')));
+          // the browser wants a tap before any sound: the words are there, and a tap on "listen" starts the voice
+          nar.rest(); foot.textContent = '';
+          foot.appendChild(h('button', { class: 'btn leaf', type: 'button', 'data-act': 'listen', onclick: function (e) { e.stopPropagation(); foot.textContent = ''; nar.none(); fig.wave(); c.resume(); } }, icon('sound'), t('player.listen')));
           foot.appendChild(h('button', { class: 'btn', type: 'button', 'data-act': 'start', onclick: function (e) { e.stopPropagation(); leave(); } }, t('entry.start')));
         }
       });
     }
     el.addEventListener('click', function () { leave(); });
-    return { el: el, enter: function () { B.packReady.then(function () { if (!gone) { choose(); next(); } }); }, leave: function () { gone = true; clearTimeout(timer); }, hide: function () { if (ctl && !ctl.done) ctl.pause(); }, unhide: function () { if (ctl && !ctl.done && !ctl.blocked) ctl.resume(); } };
+    return { el: el, enter: function () { B.packReady.then(function () { if (!gone) { choose(); next(); } }); if (B.has('parents')) B.need('parents').catch(function () {}); }, leave: function () { gone = true; clearTimeout(timer); }, hide: function () { if (ctl && !ctl.done) ctl.pause(); }, unhide: function () { if (ctl && !ctl.done && !ctl.blocked) ctl.resume(); } };
   };
 
-  // ---------- the home: one tree, six fruits ----------
+  // ---------- the home: one tree, its fruits ----------
+  // each section's fruit, its picture and the colour its screen opens from
   var FRUITS = [
-    { k: 'hafiz', img: 5, x: 31, y: 24.6, d: 5.2, dl: 0 },
-    { k: 'adhkar', img: 1, x: 68.5, y: 26.4, d: 4.6, dl: -1.3 },
-    { k: 'prayer', img: 3, x: 26, y: 38.6, d: 5.6, dl: -2.1 },
-    { k: 'stories', img: 4, x: 61, y: 39.8, d: 4.9, dl: -0.6 },
-    { k: 'games', img: 2, x: 37.5, y: 52.2, d: 5.4, dl: -3 },
-    { k: 'garden', img: 6, x: 72, y: 52.8, d: 4.4, dl: -1.8 }
+    { k: 'hafiz', img: 5, c: '#3E8FC2', d: 5.2, dl: 0 },
+    { k: 'adhkar', img: 1, c: '#F6C445', d: 4.6, dl: -1.3 },
+    { k: 'prayer', img: 3, c: '#E5594F', d: 5.6, dl: -2.1 },
+    { k: 'stories', img: 4, c: '#7B4A9E', d: 4.9, dl: -0.6 },
+    { k: 'games', img: 2, c: '#F58A3C', d: 5.4, dl: -3 },
+    { k: 'garden', img: 6, c: '#E77FA6', d: 4.4, dl: -1.8 }
   ];
+  // where the fruits hang, by how many are shown: a hidden fruit leaves no gap, the others take the crown between them
+  var SPOTS = {
+    6: [[31, 24.6], [68.5, 26.4], [26, 38.6], [61, 39.8], [37.5, 52.2], [72, 52.8]],
+    5: [[31, 25], [68.5, 26.5], [26.5, 40.5], [63, 40.5], [49, 52.5]],
+    4: [[32, 27.5], [67, 27.5], [33, 46], [67, 46]],
+    3: [[50, 25.5], [30.5, 43], [69, 43]],
+    2: [[33, 34], [67, 34]],
+    1: [[50, 35]]
+  };
+  B.sections = function () { var hid = B.settings().hidden; return FRUITS.filter(function (f) { return B.has(f.k) && !hid[f.k]; }); };
+  B.sectionKeys = FRUITS.map(function (f) { return f.k; });
   B.screens.home = function () {
     var child = B.child(); if (!child) return B.screens.entry({});
     var world = h('div', { class: 'world', style: 'background-image:' + B.url('home') });
-    FRUITS.forEach(function (f) {
-      world.appendChild(h('button', { class: 'fruit', type: 'button', 'data-go': f.k, style: 'left:' + f.x + '%;top:' + f.y + '%;--d:' + f.d + 's;--dl:' + f.dl + 's', onclick: function () { B.go(f.k); } },
-        B.img('fruit-' + f.img), h('b', { text: t('home.' + f.k) })));
+    var shown = B.sections(); if (!shown.length) shown = [FRUITS[0]];
+    var spots = SPOTS[shown.length], btns = {};
+    function place() {   // where each fruit hangs, in px inside #app, for the opening and closing circle
+      var app = document.getElementById('app').getBoundingClientRect();
+      shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });
+    }
+    shown.forEach(function (f, i) {
+      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;--d:' + f.d + 's;--dl:' + f.dl + 's',
+        onclick: function () { place(); B.sfx.pop(); B.go(f.k, null, { iris: B.fruitAt[f.k] }); } },
+        B.img('fruit-' + f.img), h('b', { text: t('home.' + f.k) }));
+      btns[f.k] = b; world.appendChild(b);
     });
-    world.appendChild(B.img('comp-' + B.companion(), 'home-comp'));
+    var fig = B.comp(B.companion()); world.appendChild(fig);
+    var P = B.P(), stars = P.stars > 0 ? h('span', { class: 'label honey home-stars', 'data-stars': String(P.stars) }, icon('star'), h('span', { text: B.num(P.stars) })) : null;
     var el = h('section', null, world,
-      B.muteButton('home-mute'),
+      B.muteButton('home-mute'), stars,
       h('div', { class: 'home-top' },
         h('h1', { class: 'pill home-title', style: 'margin:0', text: t('kids.door.title') }),
         h('button', { class: 'home-who', type: 'button', 'data-act': 'change', 'aria-label': t('entry.change'), onclick: function () { B.go('entry', { change: true }); } }, h('span', { text: child.name }), icon('pencil'))),
       h('div', { class: 'home-foot' },
-        h('button', { class: 'mini', type: 'button', 'data-go': 'parents', onclick: function () { B.go('parents'); } }, icon('shield'), h('span', { text: t('home.parents') })),
+        B.has('parents') ? h('button', { class: 'mini', type: 'button', 'data-go': 'parents', onclick: function () { B.go('parents'); } }, icon('shield'), h('span', { text: t('home.parents') })) : h('span'),
         h('button', { class: 'mini', type: 'button', 'data-act': 'exit', onclick: function () { B.backToEzik(); } }, h('span', { text: t('home.exit') }), icon('door'))));
-    return { el: el };
-  };
-
-  // ---------- the memorizer: thirty parts, from the last down to the first, on a night sky ----------
-  var ZIG = [50, 73, 58, 30, 22, 44, 70, 76, 52, 27];
-  B.screens.hafiz = function () {
-    var U = Math.min(window.innerWidth, 460) / 390, gap = 124 * U, top = 70 * U, n = 30, H = top + gap * (n - 1) + 110 * U;
-    var map = h('div', { class: 'map', style: 'height:' + Math.round(H) + 'px' }), pts = [], i;
-    for (i = 0; i < n; i++) pts.push({ x: ZIG[i % ZIG.length], y: top + gap * i });
-    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path'), d = '', W = Math.min(window.innerWidth, 460);
-    pts.forEach(function (q, k) { var x = q.x / 100 * W; if (!k) d += 'M' + x + ' ' + q.y; else { var pr = pts[k - 1], px = pr.x / 100 * W, my = (pr.y + q.y) / 2; d += ' C' + px + ' ' + my + ' ' + x + ' ' + my + ' ' + x + ' ' + q.y; } });
-    svg.setAttribute('class', 'path'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Math.round(H)); svg.setAttribute('preserveAspectRatio', 'none');
-    path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', '#FFF1C9'); path.setAttribute('stroke-opacity', '.5'); path.setAttribute('stroke-width', String(4 * U)); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-dasharray', (2 * U) + ' ' + (13 * U));
-    svg.appendChild(path); map.appendChild(svg);
-    for (i = 0; i < 26; i++) map.appendChild(h('img', { class: 'twinkle', alt: '', src: B.BASE + 'img/star' + (i % 2 ? '-pale' : '') + '.webp?v=' + B.V, style: 'left:' + ((i * 37 + 11) % 92 + 2) + '%;top:' + Math.round(((i * 53 + 7) % 100) / 100 * H) + 'px;--d:' + (2.6 + (i % 5) * 0.7) + 's;--dl:-' + (i % 7) * 0.6 + 's;width:' + Math.round((10 + (i % 4) * 4) * U) + 'px' }));
-    pts.forEach(function (q, k) {
-      var juz = 30 - k, open = juz === 30;
-      map.appendChild(h('button', { class: 'node ' + (open ? 'open' : 'locked'), type: 'button', 'data-juz': String(juz), style: 'left:' + q.x + '%;top:' + q.y + 'px',
-        onclick: function () { if (open) B.go('juz'); else B.sheet({ art: B.img('lock'), chip: false, title: t('hafiz.locked.title'), body: t('hafiz.locked.body') }); } },
-        h('span', { class: 'disc' }, B.img(open ? 'node-open' : 'node-locked'), h('b', { text: B.num(juz) }), open ? null : B.img('lock', 'lk')),
-        h('span', { text: open ? t('hafiz.juz30') : (t('hafiz.juz') + ' ' + B.num(juz)) })));
-    });
-    var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('hafiz') }), B.bar(t('hafiz.title')), h('div', { class: 'map-scroll' }, map));
-    return { el: el };
-  };
-  // part 30: its surahs from An-Nas up to An-Naba, names from the app's own table
-  B.screens.juz = function () {
-    var U = Math.min(window.innerWidth, 460) / 390, first = 114, last = 78, n = first - last + 1, gap = 84 * U, top = 52 * U, H = top + gap * (n - 1) + 90 * U;
-    var map = h('div', { class: 'map', style: 'height:' + Math.round(H) + 'px' }), xs = [50, 66, 40, 60, 34, 56, 44, 68, 38], i;
-    for (i = 0; i < 22; i++) map.appendChild(h('img', { class: 'twinkle', alt: '', src: B.BASE + 'img/star' + (i % 2 ? '-pale' : '') + '.webp?v=' + B.V, style: 'left:' + ((i * 41 + 5) % 92 + 2) + '%;top:' + Math.round(((i * 47 + 3) % 100) / 100 * H) + 'px;--d:' + (2.6 + (i % 5) * 0.7) + 's;--dl:-' + (i % 7) * 0.6 + 's;width:' + Math.round((10 + (i % 4) * 4) * U) + 'px' }));
-    var nodes = [];
-    for (i = 0; i < n; i++) (function (k) {
-      var s = first - k, nameEl = h('b', { text: '' });
-      var b = h('button', { class: 'snode', type: 'button', 'data-surah': String(s), style: 'left:' + xs[k % xs.length] + '%;top:' + (top + gap * k) + 'px',
-        onclick: function () { B.sheet({ icon: 'book', title: t('hafiz.surah.soon'), body: t('soon.body') }); } }, h('i', { text: B.num(s) }), nameEl);
-      nodes.push({ s: s, el: nameEl }); map.appendChild(b);
-    })(i);
-    B.data('tables').then(function (tb) { nodes.forEach(function (x) { var nm = tb && tb.names && tb.names[x.s - 1]; if (nm) x.el.textContent = nm; }); }).catch(function () {});
-    var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('hafiz') }), B.bar(t('hafiz.juz30')), h('div', { class: 'map-scroll' }, map));
-    return { el: el };
-  };
-
-  // ---------- adhkar: its home ----------
-  B.screens.adhkar = function () {
-    function occ(o) {
-      return h('button', { class: 'occ' + (o.big ? ' big' : ''), type: 'button', 'data-occ': o.k, style: 'left:' + o.x + '%;top:' + o.y + '%;--c:' + o.c + ';--d:' + o.d + 's;--dl:' + o.dl + 's', onclick: o.go },
-        h('span', { class: 'ball' }, icon(o.icon), o.soon ? h('span', { class: 'chip', text: t('soon.chip') }) : null), o.label ? h('b', { text: o.label }) : null);
-    }
-    var soon = function () { B.soon({ icon: 'sun' }); };
-    var field = h('div', { class: 'adh-field' },
-      occ({ k: 'morning', big: true, x: 30, y: 24, c: 'var(--apricot)', icon: 'sun', d: 5.2, dl: 0, soon: true, label: t('adhkar.morning'), go: soon }),
-      occ({ k: 'sleep', x: 76, y: 17, c: 'var(--plum)', icon: 'moon', d: 4.6, dl: -1.2, soon: true, go: soon }),
-      occ({ k: 'food', x: 70, y: 49, c: 'var(--coral)', icon: 'bowl', d: 5.6, dl: -2.2, soon: true, go: soon }),
-      occ({ k: 'house', x: 24, y: 60, c: 'var(--teal)', icon: 'home', d: 4.9, dl: -0.7, soon: true, go: soon }),
-      occ({ k: 'mosque', x: 60, y: 82, c: 'var(--leaf)', icon: 'mosque', d: 5.3, dl: -3, soon: true, go: soon }));
-    var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('adhkar') }), B.bar(t('adhkar.title')),
-      h('div', { class: 'body' },
-        h('button', { class: 'card adh-banner', type: 'button', 'data-go': 'dhikr', onclick: function () { B.go('dhikr'); } },
-          h('span', { class: 'ic' }, icon('sunrise')),
-          h('span', null, h('b', { text: t('adhkar.wake') }), h('span', { class: 'chip' }, icon('sound'), t('player.listen')))),
-        field));
-    return { el: el };
-  };
-
-  // ---------- one dhikr, complete: the waking dhikr ----------
-  B.screens.dhikr = function () {
-    // ADDENDUM 1: the dhikr is drawn as the characters between its brackets and nothing else, first and largest on the card;
-    // the sentence that introduces it stays whole and quiet under it
-    var D = B.content.dhikr, intro = h('div', { class: 'dh-intro' }), body = h('p', { class: 'read dhikr', 'data-dhikr': String(D.adhkarId) }), bodyWrap = h('div', { class: 'dh' }, body), tracked = [body];
-    function track(on) { tracked.forEach(function (n) { n.classList.toggle('track', on); }); }
-    var chipBox = h('span'), acts = h('div', { class: 'dh-acts' }), nar = null, ctl = null, state = 'idle', gone = false;
-    function paint() {
-      acts.textContent = '';
-      if (state === 'idle' || state === 'done') acts.appendChild(h('button', { class: 'btn leaf', type: 'button', 'data-act': 'listen', onclick: listen }, icon(state === 'done' ? 'replay' : 'sound'), t(state === 'done' ? 'player.replay' : 'player.listen')));
-      else {
-        acts.appendChild(h('button', { class: 'btn', type: 'button', 'data-act': state === 'playing' ? 'pause' : 'resume', onclick: toggle }, icon(state === 'playing' ? 'pause' : 'play'), t(state === 'playing' ? 'player.pause' : 'player.resume')));
-        acts.appendChild(h('button', { class: 'btn quiet', type: 'button', 'data-act': 'replay', onclick: listen }, icon('replay'), t('player.replay')));
-      }
-      acts.appendChild(chipBox);
-    }
-    function listen() {
-      if (!nar || gone) return;
-      track(true); nar.none(); state = 'playing'; paint();
-      ctl = B.sayNar(D.id, nar, {
-        end: function () { nar.all(); track(false); state = 'done'; paint(); },
-        missing: function () { if (!chipBox.firstChild) chipBox.appendChild(B.missingChip()); },
-        blocked: function () { state = 'paused'; paint(); }
-      });
-    }
-    function toggle() { if (!ctl || ctl.done) return; if (state === 'playing') { ctl.pause(); state = 'paused'; } else { ctl.resume(); state = 'playing'; } paint(); }
-    B.dhikr(D.adhkarId).then(function (d) {
-      if (gone) return;
-      nar = new B.Narration(); var blk = null, dotsEl = d.repeat > 1 ? B.repDots(d.repeat) : null;
-      if (dotsEl) bodyWrap.appendChild(dotsEl);
-      (D.parts || []).forEach(function (part) {
-        if (typeof part === 'string') { var c = h('p', { class: 'read small' }); intro.appendChild(c); tracked.push(c); nar.speak(nar.block(c, part)); }
-        else if (part && part.adhkar === D.adhkarId) { if (!blk) blk = nar.block(body, d.text, { oneSentence: true, clauses: true, dots: dotsEl }); nar.speak(blk); }
-      });
-      if (!blk) nar.block(body, d.text, { oneSentence: true, clauses: true, dots: dotsEl });
-      nar.seal(); nar.rest(); paint();
-    }).catch(function () { if (!gone) { body.textContent = ''; acts.textContent = ''; acts.appendChild(h('button', { class: 'btn quiet', type: 'button', onclick: function () { B.go('dhikr', null, { replace: true }); } }, icon('replay'))); } });
-    var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('adhkar') }), B.bar(t('adhkar.title')),
-      h('div', { class: 'body' },
-        h('div', { class: 'dh-head' }, h('span', { class: 'dh-ic' }, icon('sunrise')), h('h2', { class: 'pill', style: 'margin:0', text: t(D.titleKey) })),
-        h('div', { class: 'card dh-card' }, bodyWrap, intro, h('p', { class: 'src-line' }, icon('book'), h('span', { text: t('adhkar.source') }))),
-        acts));
-    return { el: el, leave: function () { gone = true; }, hide: function () { if (ctl && !ctl.done && state === 'playing') { ctl.pause(); state = 'paused'; paint(); } } };
-  };
-
-  // ---------- stories: five shelves ----------
-  B.screens.stories = function () {
-    var shelves = [
-      { k: 'prophets', icon: 'lantern', c: ['#7B55B5', '#2D9CA8', '#EE6C5B', '#4FB06D'], ics: ['palm', 'moon', 'star', 'drop'] },
-      { k: 'quran', icon: 'book', c: ['#2D9CA8', '#F58A3C', '#7B55B5'], ics: ['book', 'star', 'sun'] },
-      { k: 'sunnah', icon: 'palm', c: ['#4FB06D', '#E77FA6', '#2D9CA8'], ics: ['palm', 'heart', 'mosque'] },
-      { k: 'heroes', icon: 'flag', c: ['#EE6C5B', '#7B55B5', '#F58A3C'], ics: ['flag', 'star', 'shield'] },
-      { k: 'manners', icon: 'heart', c: ['#E77FA6', '#4FB06D', '#2D9CA8'], ics: ['heart', 'hand', 'sprout'] }
-    ], tilt = [-3, 2.4, -1.6, 3, -2.2];
-    var box = h('div', { class: 'shelves' });
-    shelves.forEach(function (s, si) {
-      var row = h('div', { class: 'row' });
-      if (s.k === 'prophets') row.appendChild(h('button', { class: 'book ready', type: 'button', 'data-go': 'story', style: '--r:-2deg', onclick: function () { B.go('story'); } },
-        h('span', { class: 'cov', style: 'background-image:' + B.url('y1') + ';background-position:50% 38%' }), h('b', { text: t('story.yunus.title') })));
-      s.c.forEach(function (col, i) {
-        row.appendChild(h('button', { class: 'book', type: 'button', 'data-soon': s.k + '-' + i, style: '--c:' + col + ';--r:' + tilt[(i + si) % tilt.length] + 'deg', onclick: function () { B.soon({ icon: s.icon }); } },
-          h('span', { class: 'big' }, icon(s.ics[i % s.ics.length])), h('span', { class: 'chip', text: t('soon.chip') })));
-      });
-      box.appendChild(h('div', { class: 'shelf', 'data-shelf': s.k }, h('h3', null, icon(s.icon), h('span', { text: t('stories.' + s.k) })), row, h('div', { class: 'plank' })));
-    });
-    var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('stories') }), B.bar(t('stories.title')), box);
-    return { el: el };
-  };
-
-  // ---------- games, the garden, the parents' corner: designed first screens, everything inside opens the coming-soon sheet ----------
-  B.screens.games = function () {
-    var balls = [['puzzle', 28, 22, '#EE6C5B'], ['shapes', 70, 30, '#2D9CA8'], ['letters', 34, 50, '#7B55B5'], ['match', 72, 60, '#F58A3C'], ['star', 40, 78, '#4FB06D']];
-    var field = h('div', { class: 'field' });
-    balls.forEach(function (b, i) {
-      field.appendChild(h('button', { class: 'g-ball', type: 'button', 'data-soon': 'game-' + b[0], style: 'left:' + b[1] + '%;top:' + b[2] + '%;--c:' + b[3] + ';--d:' + (4.4 + i * 0.4) + 's;--dl:-' + i * 0.9 + 's', onclick: function () { B.soon({ icon: b[0] }); } },
-        h('span', { class: 'ball' }, icon(b[0])), h('span', { class: 'chip', text: t('soon.chip') })));
-    });
-    return { el: h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('games') }), B.bar(t('games.title')), field) };
-  };
-  B.screens.garden = function () {
-    var field = h('div', { class: 'field' }), soon = function () { B.soon({ icon: 'sprout' }); };
-    [[20, 47], [77, 44], [62, 70], [86, 82]].forEach(function (q, i) {
-      field.appendChild(h('button', { class: 'spot', type: 'button', 'data-soon': 'spot-' + i, 'aria-label': t('soon.chip'), style: 'left:' + q[0] + '%;top:' + q[1] + '%;--dl:-' + i * 0.8 + 's', onclick: soon }));
-    });
-    var stars = h('span', { class: 'gd-stars' }); for (var i = 0; i < 5; i++) stars.appendChild(B.img('star'));
-    field.appendChild(h('button', { class: 'card gd-card', type: 'button', 'data-soon': 'garden-card', onclick: soon }, stars, h('span', { class: 'chip', text: t('soon.chip') })));
-    return { el: h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('garden') }), B.bar(t('garden.title')), field) };
-  };
-  B.screens.parents = function () {
-    var rows = [['chart', '#2D9CA8'], ['clock', '#F58A3C'], ['shield', '#4FB06D'], ['gear', '#7B55B5']], list = h('div', { class: 'p-list' });
-    list.appendChild(h('p', { class: 'p-head' }, h('span', { class: 'chip', text: t('soon.chip') })));
-    rows.forEach(function (r) {
-      list.appendChild(h('button', { class: 'card p-row', type: 'button', 'data-soon': 'parents-' + r[0], style: '--c:' + r[1], onclick: function () { B.soon({ icon: r[0] }); } },
-        h('span', { class: 'ic' }, icon(r[0])), h('span', { class: 'bars' }, h('i'), h('i')), h('span', { class: 'chip soft', text: t('soon.chip') })));
-    });
-    return { el: h('section', null, B.bar(t('parents.title')), list) };
+    var tm = null, onResize = function () { place(); };
+    window.addEventListener('resize', onResize);
+    return { el: el,
+      enter: function () {
+        requestAnimationFrame(place); tm = setTimeout(function () { place(); fig.wave(); }, 700);
+        // the sections' code is fetched now, behind the drawn home, so a fruit opens at once
+        setTimeout(function () { shown.forEach(function (f) { B.need(f.k).catch(function () {}); }); if (B.has('parents')) B.need('parents').catch(function () {}); }, 1200);
+      },
+      leave: function () { clearTimeout(tm); window.removeEventListener('resize', onResize); } };
   };
 })();
