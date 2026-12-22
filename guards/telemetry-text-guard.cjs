@@ -478,6 +478,9 @@ const KEEP_FIELDS = [
   // outTokens, reviewed above, which the line now carries on every asking). Taken through readingSpent (lib/request-plan.js), which gives a whole
   // number or null whatever it is handed. Row N2a2.
   'cacheReadTokens',
+  // CC31 S. [free-brain] -- one closed word, plan_lifted, there only on a turn whose checked plan (read, and not applied for how an answer of parts
+  // is composed) lifted the canonical-store rule: a literal of api/ask.js, never a word of the plan or of the reader. Row CC31-Sb (request-plan guard).
+  'storeRule',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);

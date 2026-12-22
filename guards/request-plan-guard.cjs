@@ -1259,7 +1259,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -1990,7 +1990,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         for (const x of fuTwo) {
           const convo = convoOf({ prev: x.prev, q: x.q });
           const offTurn = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' } });
-          const onTurn = await drive(convo, { plan: JSON.stringify(x.raw) });
+          // (CC31 S: the fixture's M2 holds a word of supplication, and a plan of two parts now lifts the store rule for it -- rows N5c, C13b and N5e describe
+          // its turn as it was, so its drives set that cure's row off; row CC31-Se drives it as it ships)
+          const s31 = x.id === 'M2' ? { CC31_S_PLAN_SCOPE: 'off' } : {};
+          const onTurn = await drive(convo, { plan: JSON.stringify(x.raw), env: s31 });
           const line = onTurn.logOf('[reading]') || {};
           fuLines.push(String(line.outcome) + ':' + String(line.reason) + ':' + String(line.count) + ':' + String(line.kind));
           fuAsked.push(onTurn.counts.reading === 1 && offTurn.counts.reading === 0 && onTurn.counts.sorter === offTurn.counts.sorter && onTurn.counts.writer === offTurn.counts.writer);
@@ -2000,7 +2003,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             // nothing of a follow-up's completed questions is in a frame or a console line (they are the question the server resolved from the earlier turns)
             leaked: (() => { const all = JSON.stringify(onTurn.frames) + JSON.stringify(onTurn.logs); const asked = RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(x.raw)), { question: x.q, previous: x.prev }).plan, 'followup_written_parts', x.q) || []; return asked.filter((q) => q !== x.q && !x.q.includes(q) && all.includes(q)); })() });
           const offW = await drive(convo, { env: { REQUEST_PLAN_V1: 'off' }, sorter: 'WORLDLY' });
-          const onW = await drive(convo, { plan: JSON.stringify(x.raw), sorter: 'WORLDLY' });
+          const onW = await drive(convo, { plan: JSON.stringify(x.raw), sorter: 'WORLDLY', env: s31 });
           const whole = (d) => { const o = settled19(JSON.parse(digest(d))); return JSON.stringify({ ...o, calls: o.calls.filter((c) => c.includes('api.anthropic.com')).length }); }; // (CC24 C13: as many model calls)
           const srcs = (d) => JSON.parse(digest(d)).calls.filter((c) => !c.includes('api.anthropic.com'));
           if (offW.crashed || onW.crashed || whole(onW) !== whole(offW)) fuWorldly.push(x.id);
@@ -3433,6 +3436,93 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && askSrc30.split("const worldlyTableOut = cureOn('U3');").length === 2 && askSrc30.split('worldlyTableOut = ').length === 2,
             [minorsLoopU3, askSrc30.split('turnShape = ').length, askSrc30.split('halfShape = ').length]);
         }
+        // l5. ORDER CC31 S (2026-12-22): THE STORE RULE HEARS A PLAN THAT WAS READ AND NOT APPLIED. MEASURED (LIVE15 message 2): who narrated a hadith and
+        // how sound it is, the hadith's own words holding a word of supplication; the reading wrote two parts of kind hadith, the plan was not applied
+        // (written_parts), the rule read the reader's words alone and the turn went to the tool loop. Now such a plan is heard as an applied one is.
+        {
+          const S31 = 'CC31_S_PLAN_SCOPE';
+          const SC31 = await esm('lib/bw2-scope.js'); const CU31 = await esm('lib/cures.js');
+          const askSrc31 = require('fs').readFileSync(require('path').join(__dirname, '..', 'api', 'ask.js'), 'utf8');
+          const rpSrc31 = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'request-plan.js'), 'utf8');
+          const M31 = 'حديث «الدعاء هو العبادة» منو رواه؟ وهل هو صحيح؟';
+          const hadith31 = { turn: 'religious', parts: [{ q: 'حديث «الدعاء هو العبادة» منو رواه؟', kind: 'hadith', name: 'راوي حديث الدعاء هو العبادة' }, { q: 'هل حديث «الدعاء هو العبادة» صحيح؟', kind: 'hadith', name: 'درجة حديث الدعاء هو العبادة' }] };
+          const other31 = { turn: 'religious', parts: [hadith31.parts[0], { ...hadith31.parts[1], kind: 'other' }] };
+          const TEXT31 = 'أعطني دعاء الاستخارة كاملًا. وما حكم صلاة الاستخارة في وقت النهي؟';
+          const text31 = { turn: 'religious', parts: [{ q: 'أعطني دعاء الاستخارة كاملًا.', kind: 'ruling', name: 'دعاء الاستخارة' }, { q: 'وما حكم صلاة الاستخارة في وقت النهي؟', kind: 'ruling', name: 'صلاة الاستخارة في وقت النهي' }] };
+          const CARD31 = 'كيف أصلي صلاة الظهر؟ وما حكم من نسي التشهد الأول؟ وما حكم من زاد ركعة ناسيًا؟';
+          const card31 = { turn: 'religious', parts: [
+            { q: 'كيف أصلي صلاة الظهر؟', kind: 'manner', name: 'صفة صلاة الظهر', act: 'salah', aspect: 'how_to', asked: 'كيف أصلي', src: ['كيف أصلي صلاة الظهر؟'] },
+            { q: 'وما حكم من نسي التشهد الأول؟', kind: 'ruling', name: 'نسيان التشهد الأول', src: ['وما حكم من نسي التشهد الأول؟'] },
+            { q: 'وما حكم من زاد ركعة ناسيًا؟', kind: 'ruling', name: 'زيادة ركعة', src: ['وما حكم من زاد ركعة ناسيًا؟'] }] };
+          const ESTATE31 = 'توفي رجل وترك زوجة وابنين وبنتًا، كم نصيب الزوجة من التركة؟ وكم نصيب كل ابن؟';
+          const estate31 = { turn: 'religious', parts: [{ q: 'توفي رجل وترك زوجة وابنين وبنتًا، كم نصيب الزوجة من التركة؟', kind: 'ruling', name: 'نصيب الزوجة' }, { q: 'توفي رجل وترك زوجة وابنين وبنتًا، كم نصيب كل ابن؟', kind: 'ruling', name: 'نصيب الابن' }] };
+          const FOLLOW31 = [{ role: 'user', content: 'ما صحة حديث «الدعاء مخ العبادة»؟' }, { role: 'assistant', content: 'هذا جواب اختبار.' }, { role: 'user', content: 'ومن رواه؟ وهل ورد دعاء بمعناه في الصحيحين؟' }];
+          const follow31 = { followup: true, turn: 'religious', parts: [{ q: 'من روى حديث «الدعاء مخ العبادة»؟', kind: 'hadith', name: 'راوي حديث الدعاء مخ العبادة' }, { q: 'هل ورد حديث بمعنى «الدعاء مخ العبادة» في الصحيحين؟', kind: 'hadith', name: 'حديث بمعناه في الصحيحين' }] };
+          // what the reading's own check makes of a reply, and the rule's answer for it
+          const checked31 = (messages, reply) => { const ctx = RP.planContext(messages); const c = RP.validatePlan(RP.parsePlan(JSON.stringify(reply)), { question: ctx.latest, previous: ctx.previous }); const why = c.ok ? RP.planNotApplied(c.plan, { question: ctx.latest }) : ''; return { ok: c.ok, plan: c.plan, why, latest: ctx.latest, lifts: c.ok ? RP.composedPlanLifts(c.plan, why, { question: ctx.latest }) : null }; };
+          const cM = checked31(user(M31), hadith31); const cO = checked31(user(M31), other31); const cT = checked31(user(TEXT31), text31); const cC = checked31(user(CARD31), card31); const cE = checked31(user(ESTATE31), estate31); const cF = checked31(FOLLOW31, follow31);
+          ok('CC31-Sa THE RULE: a checked plan that is not applied for one of the two composing reasons (written_parts, followup_written_parts) lifts the canonical-store rule where an applied plan of the same parts would -- two parts of kind hadith, of a first message and of a follow-up; it lifts nothing for another reason or for none, where a part is of a kind no path answers, where the reader\'s own words ask a frozen text, where a part is one the fixed card serves, where the rule the words set is another rule, and for no plan',
+            same(RP.PLAN_COMPOSED_REASONS, ['written_parts', 'followup_written_parts'])
+            && cM.ok && cM.why === 'written_parts' && SC31.bw2ScopeExclusion(cM.latest) === 'canonical_store' && cM.lifts === true
+            && cF.ok && cF.why === 'followup_written_parts' && SC31.bw2ScopeExclusion(cF.latest) === 'canonical_store' && cF.lifts === true
+            && ['', 'quran_beside_served', 'worldly_beside_other', 'unparsable'].every((why) => RP.composedPlanLifts(cM.plan, why, { question: cM.latest }) === false)
+            && cO.ok && cO.why === 'written_parts' && cO.lifts === false
+            && cT.ok && cT.why === 'written_parts' && SC31.asksStoreText(cT.latest) === true && cT.lifts === false
+            && cC.ok && cC.why === 'written_parts' && RP.cardDecision(cC.plan, { question: cC.latest }).served[0] === 'worship' && RP.exclusionAfterPlan('canonical_store', cC.plan, { question: cC.latest }) === '' && cC.lifts === false
+            && cE.ok && cE.why === 'written_parts' && SC31.bw2ScopeExclusion(cE.latest) === 'estate_division' && RP.exclusionAfterPlan('canonical_store', cE.plan, { question: cE.latest }) === '' && cE.lifts === false
+            && RP.composedPlanLifts(null, 'written_parts', { question: cM.latest }) === false && RP.composedPlanLifts({ parts: [] }, 'written_parts', { question: cM.latest }) === false,
+            [[cM.ok, cM.why, cM.lifts], [cF.ok, cF.why, cF.lifts], [cO.why, cO.lifts], [cT.why, cT.lifts], [cC.why, cC.lifts], [cE.why, SC31.bw2ScopeExclusion(cE.latest), cE.lifts]]);
+          const tooled31 = (t) => t.writerBodies.filter((b) => Array.isArray(b.tools) && b.tools.length).length;
+          const fb31 = (t) => t.logOf('[free-brain]') || {};
+          const onM = await drive(user(M31), { plan: JSON.stringify(hadith31), sorter: 'RELIGIOUS' });
+          const offM = await drive(user(M31), { plan: JSON.stringify(hadith31), sorter: 'RELIGIOUS', env: { [S31]: 'off' } });
+          ok('CC31-Sb THROUGH THE REAL HANDLER: the message whose two parts of kind hadith were read and not applied is gathered for and judged before a word is written, and its writer is the path\'s writer with no tool to search by itself; the reading\'s line says what it said before (invalid, written_parts), the path is told the plan\'s two questions, and the line of the path chosen says in one closed word that the plan lifted the rule',
+            !onM.crashed && !!onM.logOf('[bw2]') && onM.counts.judge >= 1 && onM.counts.fatwa > 0 && tooled31(onM) === 0 && onM.text.trim().length > 0
+            && (onM.logOf('[reading]') || {}).outcome === 'invalid' && (onM.logOf('[reading]') || {}).reason === 'written_parts'
+            && (onM.logOf('[bw2]') || {}).understoodParts === 2 && fb31(onM).bw2 === true && fb31(onM).storeRule === 'plan_lifted',
+            [!!onM.logOf('[bw2]'), onM.counts, tooled31(onM), onM.logOf('[reading]'), (onM.logOf('[bw2]') || {}).understoodParts, fb31(onM).bw2, fb31(onM).storeRule]);
+          ok('CC31-Sc THE SWITCH: with the row ' + S31 + ' off the same turn is the turn of before -- no gather, no judge, the tool loop\'s writer, and the line of the path chosen holds no such word; the row is read in lib/cures.js (not set: on) and at one place in the reading, and the seat that chooses the path reads the reading\'s one word and nothing else of the plan',
+            !offM.crashed && offM.logOf('[bw2]') === null && offM.counts.judge === 0 && tooled31(offM) >= 1 && fb31(offM).bw2 === false && !('storeRule' in fb31(offM))
+            && CU31.CURES.S.row === S31 && CU31.CURES.S.on === true && CU31.cureOn('S', {}) === true && CU31.cureOn('S', { [S31]: 'off' }) === false && CU31.cureOn('S', { [S31]: 'on' }) === true
+            && rpSrc31.split("cureOn('S', env)").length === 2 && askSrc31.split("cureOn('S'").length === 1
+            && askSrc31.split("const planLifts = !reading && !halves && !taskBeside && lexicalExclusion === 'canonical_store' && !!readingOutcome && readingOutcome.storeRule === 'lifted';").length === 2
+            && askSrc31.split("      ...(planLifts ? { excluded: '' } : {}), // CC31 S\n    });").length === 2 && askSrc31.split('planLifts').length === 4 && askSrc31.split('storeRule').length === 4,
+            [offM.logOf('[bw2]') === null, offM.counts, tooled31(offM), fb31(offM), rpSrc31.split("cureOn('S', env)").length, askSrc31.split('planLifts').length, askSrc31.split('storeRule').length]);
+          const kept31 = [];
+          for (const [name, msgs, reply] of [['text', user(TEXT31), text31], ['card', user(CARD31), card31], ['other', user(M31), other31], ['estate', user(ESTATE31), estate31]]) {
+            const a = await drive(msgs, { plan: JSON.stringify(reply), sorter: 'RELIGIOUS' }); const b = await drive(msgs, { plan: JSON.stringify(reply), sorter: 'RELIGIOUS', env: { [S31]: 'off' } });
+            kept31.push([name, !a.crashed && !b.crashed && a.logOf('[bw2]') === null && !('storeRule' in fb31(a)) && fb31(a).bw2 === false && a.text === b.text && same(a.order, b.order) && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies), (a.logOf('[reading]') || {}).reason]);
+          }
+          ok('CC31-Sd WHAT KEEPS THE RULE, THROUGH THE REAL HANDLER: a request for the text of a supplication beside a ruling question, whatever the plan calls its parts; a how-to of a worship that has a card beside two ruling questions (the turn keeps the road that hands the card); the hadith message with one part of a kind no path answers; a division of an estate in two questions (a turn that does not wait for the reading) -- each is the turn it is with the row off: the same requests of the writer, the same order, the same reply, and no gather',
+            kept31.length === 4 && kept31.every((r) => r[1] === true) && kept31.slice(0, 3).every((r) => r[2] === 'written_parts'), kept31);
+          const onF = await drive(FOLLOW31, { plan: JSON.stringify(follow31), sorter: 'RELIGIOUS' });
+          const said31 = JSON.stringify(onF.logs);
+          const m2Convo31 = [{ role: 'user', content: byId.M2.prev[0] }, { role: 'assistant', content: 'جواب سابق.' }, { role: 'user', content: byId.M2.q }];
+          const m2Now = await drive(m2Convo31, { plan: JSON.stringify(byId.M2.ideal) });
+          const m2Asked = RP.partsAskedOf(RP.validatePlan(RP.parsePlan(JSON.stringify(byId.M2.ideal)), { question: byId.M2.q, previous: byId.M2.prev }).plan, 'followup_written_parts', byId.M2.q) || [];
+          ok('CC31-Se A FOLLOW-UP OF TWO PARTS: read, checked and not applied (followup_written_parts), it takes the gather road as the first message does -- and so does the fixture\'s M2 with its plan of two parts (rows N5c, C13b, N5e and I9 hold its turn of before, the row off), the path told its completed questions; and its parts are in no console line -- neither a part\'s question nor its name, and of M2 no completed question in a frame or a line',
+            !onF.crashed && !!onF.logOf('[bw2]') && onF.counts.judge >= 1 && tooled31(onF) === 0 && (onF.logOf('[reading]') || {}).reason === 'followup_written_parts' && fb31(onF).storeRule === 'plan_lifted'
+            && !m2Now.crashed && fb31(m2Now).bw2 === true && fb31(m2Now).storeRule === 'plan_lifted' && (m2Now.logOf('[reading]') || {}).reason === 'followup_written_parts' && m2Asked.length >= 2 && (m2Now.logOf('[bw2]') || {}).understoodParts === m2Asked.length
+            && m2Asked.filter((q) => q !== byId.M2.q && !byId.M2.q.includes(q)).every((q) => !(JSON.stringify(m2Now.frames) + JSON.stringify(m2Now.logs)).includes(q))
+            && follow31.parts.every((p) => !said31.includes(p.q) && !said31.includes(p.name)) && hadith31.parts.every((p) => !JSON.stringify(onM.logs).includes(p.q) && !JSON.stringify(onM.logs).includes(p.name)),
+            [!!onF.logOf('[bw2]'), onF.counts, (onF.logOf('[reading]') || {}).reason, fb31(onF).storeRule, fb31(m2Now).bw2, (m2Now.logOf('[bw2]') || {}).understoodParts, m2Asked.length]);
+          const lost31 = await drive(user(M31), { plan: '@500', sorter: 'RELIGIOUS' }); const junk31 = await drive(user(M31), { plan: '', sorter: 'RELIGIOUS' });
+          const minors31 = [];
+          for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+            const a = await drive(user(M31), { plan: JSON.stringify(hadith31), sorter: 'RELIGIOUS', ...who }); const b = await drive(user(M31), { plan: JSON.stringify(hadith31), sorter: 'RELIGIOUS', ...who, env: { [S31]: 'off' } });
+            const sent = (d) => d.calls.filter((c) => !c.startsWith('store:'));
+            minors31.push([who.band, !a.crashed && !b.crashed && a.text === b.text && same(a.order, b.order) && same(sent(a), sent(b)) && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && !('storeRule' in fb31(a)), sent(a).length]);
+          }
+          // the reading itself, asked for a reader who is no adult: its outcome holds no such word (the word is decided where the plan is)
+          const outOf31 = async (turn, env = {}) => { const r = RP.startReading({ messages: user(M31), turn, ask: async () => JSON.stringify(hadith31), providerUrl: 'http://x.invalid', headers: {}, env }); return r.promise ? await r.promise : await r; };
+          const oAdult = await outOf31({ adult: true }); const oMinor = await outOf31({ adult: true, minor: true }); const oNone = await outOf31(null); const oNot = await outOf31({ adult: false }); const oOff = await outOf31({ adult: true }, { [S31]: 'off' });
+          ok('CC31-Sf ONLY WHERE A PLAN WAS READ, AND ONLY AN ADULT\'S TURN: a reading that the provider refused or that wrote no plan lifts nothing (the turn of before, no gather); a young and a teen reader\'s turn is the same turn with the row not set and off, request for request; and the reading\'s outcome holds the word for an adult\'s turn alone -- not for a minor\'s, not where no turn is given, not with the row off',
+            !lost31.crashed && lost31.logOf('[bw2]') === null && !('storeRule' in fb31(lost31)) && !junk31.crashed && junk31.logOf('[bw2]') === null && !('storeRule' in fb31(junk31))
+            && minors31.length === 2 && minors31.every((r) => r[1] === true)
+            && oAdult.state === 'invalid' && oAdult.reason === 'written_parts' && oAdult.storeRule === 'lifted'
+            && oMinor.reason === 'written_parts' && !('storeRule' in oMinor) && oNone.reason === 'written_parts' && !('storeRule' in oNone) && oNot.reason === 'written_parts' && !('storeRule' in oNot) && oOff.reason === 'written_parts' && !('storeRule' in oOff),
+            [lost31.logOf('[bw2]') === null, junk31.logOf('[bw2]') === null, minors31, oAdult.storeRule, 'storeRule' in oMinor, 'storeRule' in oNone, 'storeRule' in oNot, 'storeRule' in oOff]);
+        }
         for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
           const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });
           ok('CC24-C6h A ' + who.band.toUpperCase() + ' READER\'S TURN IS NOT MOVED: the same message with the same reading is the turn it is with the reading switched off -- the same text, no general writer, no divider, no line of two halves',
@@ -4355,14 +4445,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       // I9 the path
       const m2 = byId.M2;
       const m2Convo = [{ role: 'user', content: m2.prev[0] }, { role: 'assistant', content: 'جواب سابق عن الحرم.' }, { role: 'user', content: m2.q }];
-      const m2On = await drive(m2Convo, { plan: idealOf('M2') });
+      const m2On = await drive(m2Convo, { plan: idealOf('M2'), env: { CC31_S_PLAN_SCOPE: 'off' } }); // (CC31 S: the row describes the turn before that cure; row CC31-Se drives it as it ships)
       const m2Off = await drive(m2Convo, { env: { REQUEST_PLAN_V1: 'off' } });
       // (ORDER A3-CAPTURE, section 4: M2's plan has two parts, so it is not applied and M2 keeps production's path. What the row held --
       // a follow-up the word «الدعاء» keeps off the main path is taken by the before-writing path once it is read as the fiqh
       // question it is -- is held on the same conversation with ONE part in the follow-up's plan.)
       const m2One = JSON.stringify({ followup: true, full: '', parts: [byId.M2.ideal.parts.find((p) => p.q.includes('الدعاء')) || byId.M2.ideal.parts[0]], c: {} });
       const m2OneOn = await drive(m2Convo, { plan: m2One });
-      ok('I9 M2: the word «الدعاء» keeps the follow-up off the main path (the switch off: the older path). With its two-part plan the plan is not applied and the path is production\'s; read with ONE part as the fiqh question it is, the before-writing path takes it',
+      ok('I9 [moved by CC31 S] M2: the word «الدعاء» keeps the follow-up off the main path (the switch off: the older path). With its two-part plan the plan is not applied and, with the row of CC31 S off, the path is production\'s (not set: row CC31-Se); read with ONE part as the fiqh question it is, the before-writing path takes it',
         !m2On.crashed && !m2OneOn.crashed && m2Off.logOf('[free-brain]').bw2 === false && m2On.logOf('[free-brain]').bw2 === false && (m2On.logOf('[reading]') || {}).reason === 'followup_written_parts'
         && m2OneOn.logOf('[free-brain]').bw2 === true && m2OneOn.counts.fatwa > 0 && (m2OneOn.logOf('[reading]') || {}).outcome === 'plan',
         [m2Off.logOf('[free-brain]'), m2On.logOf('[free-brain]'), m2OneOn.logOf('[free-brain]'), (m2On.logOf('[reading]') || {}).reason]);

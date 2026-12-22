@@ -3022,10 +3022,15 @@ export default async function handler(req, res) {
     // before. With one, that rule stands only where the request really is one for a frozen text (a dhikr, a supplication, a
     // verse) or is a manner request the fixed card does not serve; a fiqh question that mentions supplication, and a manner
     // part served by the card beside another part, go to the before-writing path (lib/request-plan.js exclusionAfterPlan).
+    // CC31 S: a checked plan that was not applied for a reason about COMPOSING an answer of parts is heard by the rule as an applied plan is
+    // (lib/request-plan.js composedPlanLifts gave the reading's outcome the one word `storeRule`). Only on the turn of the reader's whole message:
+    // a message of two halves and a question beside a text read their own words below, as before.
+    const planLifts = !reading && !halves && !taskBeside && lexicalExclusion === 'canonical_store' && !!readingOutcome && readingOutcome.storeRule === 'lifted';
     const bw2Route = beforeWritingV2Takes({
       enabled: beforeWritingV2Decision().enabled, band, runtime: currentRuntime, liveSearch,
       // (CC24 C9: of a turn that holds a text and a question, the question's own words are read: the reader's text is no request for a frozen text)
       excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(halves ? halves.religious : (taskBeside ? questionAlone(body.messages, task).at(-1).content : currentQuestionText)),
+      ...(planLifts ? { excluded: '' } : {}), // CC31 S
     });
     // CC24 C9 (2026-12-18): A RELIGIOUS QUESTION BESIDE A TEXT TAKES THIS PATH LIKE ANY OTHER. MEASURED (CC23 D6-c; LIVE8 D2, LIVE7 C2): since CC17 a turn
     // that also holds a task answered its question at the free brain's seat alone, because this path releases its text as it writes and the
@@ -3075,6 +3080,7 @@ export default async function handler(req, res) {
       enabled: freeBrain.enabled, reason: freeBrain.reason, childBenignReserved,
       lexicalRoute: effectiveRoute, band, audienceBand, bw2: bw2Taken, liveSearch,
       runtime: currentRuntime, frame: answerFrame,
+      ...(planLifts ? { storeRule: 'plan_lifted' } : {}), // CC31 S: a closed word, only on a turn whose plan lifted the rule
     });
     // PIPES fix 3: set when the before-writing path found no text in our own sources and handed the turn on
     // unfinished; today's path below then runs as the live offer would have run it, with no button.
