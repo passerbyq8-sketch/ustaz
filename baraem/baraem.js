@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k1a';
+  B.V = 'k1b';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
 
@@ -579,7 +579,8 @@
       show(first, {});
       B.bootMs = Math.round(now() - t0);
       requestAnimationFrame(function () { veil.classList.add('open'); setTimeout(function () { veil.classList.add('gone'); }, 800); });
-    }).catch(function () {
+    }).catch(function (e) {
+      try { console.error('baraem: the first screen could not open', e); } catch (x) {}
       // the content file did not arrive: leave the way back open, never a dead screen
       veil.classList.add('open'); setTimeout(function () { veil.classList.add('gone'); }, 800);
       stage.appendChild(h('div', { class: 'scr on', style: 'align-items:center;justify-content:center;gap:16px' },
@@ -588,5 +589,11 @@
     });
   }
   B.boot = boot;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { if (B.autoBoot !== false) boot(); }); else setTimeout(function () { if (B.autoBoot !== false) boot(); }, 0);
+  // The page's scripts are deferred: this file runs while the document is still 'interactive', BEFORE the screens' files
+  // behind it. So the start waits for DOMContentLoaded (which comes after every deferred script has run), never for a
+  // timer: a timer could fire between two deferred scripts and open a screen that does not exist yet.
+  var started = false;
+  function start() { if (started) return; started = true; if (B.autoBoot !== false) boot(); }
+  if (document.readyState === 'complete') setTimeout(start, 0);
+  else { document.addEventListener('DOMContentLoaded', start); window.addEventListener('load', start); }
 })();
