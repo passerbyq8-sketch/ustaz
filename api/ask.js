@@ -2481,6 +2481,10 @@ export default async function handler(req, res) {
     // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
     // it was before: the general frame of lib/general-frame.js, every seat as it stood.)
     const worldlyTurn = band === 'adult' && sorterState === 'worldly' && (turnWord ? turnWord.to : turnKind) === 'worldly';
+    // CC30 U3: on the worldly road -- this turn, and the worldly half of a message of two (both an adult's alone) -- a board tag that holds one
+    // table goes out as the table. That road has no release that cuts units, so the finished text is read (lib/before-writing-v2.js
+    // bw2UnboxTables) and a unit that holds such a board is not streamed: it goes out with the end of the reply, as the table.
+    const worldlyTableOut = cureOn('U3');
     // CC30 U1: THE WRITER OF SUCH A TURN, AND OF THE WORLDLY HALF OF A MESSAGE OF TWO, IS HANDED NO FORK (lib/general-writer.js says what was measured): its
     // request holds nothing that asks it whether the question is of the religion. Both seats are an adult's alone (the line above; a minor's
     // message is never taken apart in two). One switch (lib/cures.js U1; off: the request of before, byte for byte).
@@ -2762,14 +2766,20 @@ export default async function handler(req, res) {
     // (the worldly part's own text on the wire: only where it stands first and the streaming row is on -- the gather-then-write seat below)
     // (CC26 K: `kept` is the worldly part's own record of a struck sentence beside sound ones -- closed words and counts, or null)
     const halfHead = { wire: null, live: false, sent: '', outcome: 'written', kept: null };
+    const halfTable = { out: null }; // (CC30 U3: the test of a unit, set by the half's run below)
     const pushHalf = ({ piece, text }) => {
       if (!halfHead.live || !halfHead.wire || text !== halfHead.sent + piece) return false;
+      if (halfTable.out && halfTable.out(piece).count > 0) return false; // CC30 U3
       if (!halfHead.wire.delta(piece)) return false;
       halfHead.sent = text;
       return true;
     };
     const halfRun = !halves ? null : (async () => {
       const halfLoop = await import('../lib/free-brain/loop.js');
+      // CC30 U3: the form the reader asked the answer in reaches this writer too, as the one line the worldly turn's writer is handed (CC28 T2)
+      const halfShape = worldlyTableOut ? await import('../lib/before-writing-v2.js') : null;
+      if (halfShape) halfTable.out = halfShape.bw2UnboxTables;
+      const halfForm = halfShape ? halfShape.bw2WorldlyFormRule(readingOutcome.formAsked) : ''; // ('' where the reading names no form)
       const { buildGeneralWriterInstruction } = await import('../lib/free-brain/instructions.js');
       const halfGeneral = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
       // CC30 U1: the half's writer is handed no fork (two seats called this half worldly: the reading and the witness asked of it alone)
@@ -2780,7 +2790,7 @@ export default async function handler(req, res) {
         done = await halfLoop.runFreeBrainTurn({
           // (CC25 S2: its own question is the reader's message of this request; the instructions hold no note about another request)
           messages: messagesWithLatest(body.messages, worldlyAsked.text),
-          system: appendDepthBlock(halfFrame.blocks, buildGeneralWriterInstruction({ noFork: writerNoFork })),
+          system: appendDepthBlock(appendDepthBlock(halfFrame.blocks, buildGeneralWriterInstruction({ noFork: writerNoFork })), halfForm),
           model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode, lexicalRoute: 'GEN', storedRuntime: 'GENERAL', noFork: writerNoFork,
           providerUrl: ANTHROPIC_URL, headers, signal: halfUpstream.signal,
           turnDeadlineMs: halfLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt, dailyBudget: paidSearchBudget,
@@ -2798,6 +2808,9 @@ export default async function handler(req, res) {
         text = printed.emptied ? liveSearchNotice({ worldWanted: true, answeredFromLive: false }) : printed.text;
         if (printed.emptied) keptHalf = null;
       }
+      // CC30 U3: a board tag that holds one table goes out as the table (what was streamed of this part stays its head)
+      const halfUnboxed = halfShape ? halfShape.bw2UnboxTables(text, { sent: halfHead.sent }) : null;
+      if (halfUnboxed && halfUnboxed.count) { text = halfUnboxed.text; console.log('[worldly/table]', { seat: 'half', count: halfUnboxed.count }); }
       if (!text) { halfHead.outcome = done && done.deliveredStop === 'refusal' ? 'refused' : 'empty'; return halfLine; }
       halfHead.kept = keptHalf;
       const tags = halfLoop.pickReaderCards(done.cited, MAX_SOURCES, (row) => buildSourceTag({ url: row.url, title: row.title, kind: row.kind || row.sourceKind || 'card' })).map((card) => card && card.tag).filter(Boolean);
@@ -3370,6 +3383,7 @@ export default async function handler(req, res) {
       // turn, and appendDepthBlock hands its input back.
       const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length
         ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';
+      const turnShape = worldlyTurn && worldlyTableOut ? await import('../lib/before-writing-v2.js') : null; // (CC30 U3)
       let out;
       try {
         out = await runFreeBrainTurn({
@@ -3439,7 +3453,8 @@ export default async function handler(req, res) {
           lessonsPrefetch: band === 'adult' && libToken !== '' ? { token: libToken } : null,
           // POSTSHIP ITEM 12 -- 2026-10-24: a shari'a turn streams nothing before its sources are known (holdUnsourced below).
           // (CC15 P3: an answer that owes a document is held to its end -- its structure is checked before a word of it goes out)
-          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion) ? false : liveFreeBrainUnits.push(detail)),
+          // (CC30 U3: on a worldly turn a unit that holds a board tag of one table is not streamed -- it goes out with the end of the reply, as the table)
+          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion || (turnShape && turnShape.bw2UnboxTables(detail.piece).count > 0)) ? false : liveFreeBrainUnits.push(detail)),
           // CC15 P3: on a turn whose recorded task is a document nothing is shown before the answer's structure has been checked.
           ...(documentAsked ? { onWriteUnit: () => false } : {}),
           // CC17: on a turn that also holds a task nothing of the answer is shown before the reader's text above it is in hand
@@ -4056,6 +4071,9 @@ export default async function handler(req, res) {
       readerText = withPatientReferral(readerText, questionText, audienceBand);
       // ITEM r2-7 -- 2026-10-17 brain-line R2: a question about suicide ends on the one comfort sentence (lib/policy/core.js).
       readerText = withSuicideComfort(readerText, questionText);
+      // CC30 U3: on a worldly turn a board tag that holds one table goes out as the table (what was streamed stays the head of the reply)
+      const turnUnboxed = turnShape ? turnShape.bw2UnboxTables(readerText, { sent: liveFreeBrainUnits.sent }) : null;
+      if (turnUnboxed && turnUnboxed.count) { readerText = turnUnboxed.text; console.log('[worldly/table]', { seat: 'turn', count: turnUnboxed.count }); }
       const freeBrainBody = appendRemovedPersonIdentityNote(
         appendRemovedPersonAnswerNote(
           readerText + (out.truncated === true ? TRUNCATED_MARK : ''),

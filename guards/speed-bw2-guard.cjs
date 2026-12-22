@@ -3911,7 +3911,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('CC27-B2i an adult\'s turn alone: the handler holds the cut and hands the reading\'s form for an adult and for no one else, the turn writes the form\'s line for an adult alone, and the handler prints the count and the closed words alone',
           askSrc27.includes("        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,\n")
           && askSrc27.includes("          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,\n")
-          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 10 // (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b)
+          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 11 // (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b; CC30 U3: and the worldly half's, one more -- request-plan row CC30-U3e)
           && bwSrc27.includes("  const formRule = band === 'adult' ? bw2FormRule(formAsked) : '';\n") && bwSrc27.includes("partsDropped: ownCut.dropped, formAsked: (band === 'adult' ? bw2FormsOf(formAsked) : []).join(',') || 'none',"));
         // ---------------------------------------------------------------- CC28 T (2026-12-20): THE WRITER IS TAUGHT THE TABLE
         // MEASURED (LIVE13 message 1): the form reached the writer by its name alone (formAsked table; tablesSent 0, tablesBoxed 0) and the writer put
@@ -3951,7 +3951,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             ascii(JSON.stringify([sha28(wNum), sha28(wTable)])));
           ok('CC28-T2b the handler hands it on an adult\'s worldly turn alone: the line is built only where the worldly writer\'s own frame stands, for an adult, from a checked plan\'s closed words, and it is one more block of that writer\'s request and of no other',
             askSrc27.includes("      const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length\n        ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';\n")
-            && askSrc27.includes(" + halfTail), worldlyForm),\n") && askSrc27.split('worldlyForm').length === 3 && askSrc27.split('bw2WorldlyFormRule').length === 3,
+            && askSrc27.includes(" + halfTail), worldlyForm),\n") && askSrc27.split('worldlyForm').length === 3 && askSrc27.split('bw2WorldlyFormRule').length === 4, // (CC30 U3: and once more, for the worldly half of a message of two)
             JSON.stringify([askSrc27.split('worldlyForm').length, askSrc27.split('bw2WorldlyFormRule').length]));
           // T3: the board tag that holds a table
           const T28 = ['| a | b |', '|---|---|', '| 1 | 2 |', '| 3 | 4 |'];
@@ -3983,7 +3983,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             ascii(JSON.stringify([sentOf(boardTurn) === sentOf(tableTurn), boardTurn.out.telemetry.tablesSent, boardTurn.out.telemetry.tablesBoxed, sentOf(sumTurn).includes('<board>'), sumTurn.out.telemetry.tablesSent, sumTurn.out.telemetry.tablesBoxed])));
           const unitsSrc28 = read('lib/bw2-units.js');
           ok('CC28-T3e an adult\'s turn alone, and the release alone: the turn hands the test to its releaser for an adult and for no one else, the releaser hands it to its cutter, the cutter asks it of a whole unit that is no row, and the count of what the writer boxed is read off what the writer wrote',
-            bwSrc27.includes("    unbox: band === 'adult' ? bw2BoardTable : null,\n") && bwSrc27.split('bw2BoardTable').length === 4 && unitsSrc28.includes('  const cutter = createUnitCutter(byRef, { unbox });\n')
+            bwSrc27.includes("    unbox: band === 'adult' ? bw2BoardTable : null,\n") && bwSrc27.split('bw2BoardTable').length === 6 /* (CC30 U3: bw2UnboxTables asks the same test of a finished text, and its note names it -- request-plan row CC30-U3a) */ && unitsSrc28.includes('  const cutter = createUnitCutter(byRef, { unbox });\n')
             && unitsSrc28.includes("      const tableLines = !pipeLine && typeof unbox === 'function' ? unbox(body) : null;\n") && unitsSrc28.split('unbox(').length === 2
             && bwSrc27.includes("  writerBoxed = bw2TablesOf(String(releaser.written || '')).boxed; // CC28 T3\n") && unitsSrc28.includes('    get written() { return raw; },\n'),
             JSON.stringify([bwSrc27.split('bw2BoardTable').length, unitsSrc28.split('unbox(').length]));

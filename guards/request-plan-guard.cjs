@@ -1259,7 +1259,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -3323,6 +3323,115 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const oneSame = !oneOn.crashed && !oneOff.crashed && oneOn.text === oneOff.text && JSON.stringify(oneOn.writerBodies) === JSON.stringify(oneOff.writerBodies) && same(oneOn.order, oneOff.order) && oneOn.logOf('[halves]') === null && oneOff.logOf('[halves]') === null;
           ok('CC30-U2e NO OTHER TURN IS MOVED: a young and a teen reader\'s turn on the same message with the same reading is the turn of the row off -- every request, the reply, no general writer, no line of two halves; the message whose reading says both and quotes its worldly words is the same turn with the row off; and a message whose reading writes one worldly part that stands on a part of it only -- parts that are not mixed -- is not taken apart: the turn of the row off, every request and the reply',
             minorsU2.length === 2 && minorsU2.every((r) => r[1]) && asTwo(quotedOn) && same(quotedOn.order, twoW.order) && oneSame, [minorsU2, asTwo(quotedOn), oneSame, (oneOn.logOf('[turn]') || {}).outcome]);
+        }
+        // ---------------------------------------------------------------- CC30 U3 (2026-12-22): ON THE WORLDLY ROAD A BOARD TAG THAT HOLDS ONE TABLE GOES OUT AS THE TABLE
+        // MEASURED (LIVE14 message 2, the preview): a worldly comparison asked in a table; the page found no table and six raw lines in a box
+        // (a header, a rule row, four rows) -- the worldly writer had put its table inside a board tag, and on that road no release cuts units.
+        // Now the finished text of an adult's worldly turn, and of the worldly half of a message of two, is read: a board tag that holds one
+        // table and nothing else goes out as the table's lines; a unit that holds such a board is not streamed; and the worldly half's
+        // writer is handed the form the reader asked for. The sentences and the cells below are invented for these rows.
+        {
+          const U3 = 'CC30_U3_WORLDLY_TABLE';
+          const BW30 = await esm('lib/before-writing-v2.js');
+          const S_A = '\u0647\u0630\u0647 \u0645\u0642\u0627\u0631\u0646\u0629 \u0645\u062e\u062a\u0635\u0631\u0629 \u0628\u064a\u0646 \u0627\u0644\u062e\u064a\u0627\u0631\u064a\u0646.';
+          const S_B = '\u0648\u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u0623\u0646 \u0627\u0644\u0627\u062e\u062a\u064a\u0627\u0631 \u064a\u0631\u062c\u0639 \u0625\u0644\u0649 \u062d\u0627\u062c\u062a\u0643.';
+          const ROWS30 = ['| \u0627\u0644\u0648\u062c\u0647 | \u0627\u0644\u0623\u0648\u0644 | \u0627\u0644\u062b\u0627\u0646\u064a |', '|---|---|---|', '| \u0627\u0644\u0633\u0639\u0631 | \u0623\u0639\u0644\u0649 | \u0623\u0642\u0644 |', '| \u0627\u0644\u0635\u064a\u0627\u0646\u0629 | \u0623\u0642\u0644 | \u0623\u0639\u0644\u0649 |'];
+          const TABLE30 = ROWS30.join('\n'); const BOARD30 = '<board>\n' + TABLE30 + '\n</board>'; const SUM30 = '<board>\n1 + 2 = 3\n</board>';
+          const boxed30 = S_A + '\n\n' + BOARD30 + '\n\n' + S_B; const free30 = S_A + '\n\n' + TABLE30 + '\n\n' + S_B; const summed30 = S_A + '\n\n' + SUM30 + '\n\n' + S_B;
+          const askSrc30 = require('fs').readFileSync(require('path').join(__dirname, '..', 'api', 'ask.js'), 'utf8');
+          const un = (t) => BW30.bw2UnboxTables(t); const oneBreak = (t) => String(t).split('\n\n').join('\n'); const drawn = (t) => BW30.bw2TablesOf(t);
+          ok('CC30-U3a A FINISHED TEXT IS READ FOR A BOARD TAG THAT HOLDS ONE TABLE: such a board is put back as the table\'s lines with an empty line before them and after them, and counted -- between two sentences, on the line under a sentence, on a sentence\'s own line, at the head of the text, at its end, alone, with a title on the tag, and with rows that open with no pipe (each is given one); two such boards are two tables; a board that holds a sum, a board that holds a table and a sentence, and a table in no board stay as they are, letter for letter, and count nothing; of a text that holds both kinds only the table\'s board goes; no text and an empty one give an empty text; AND WHAT THE READER WAS ALREADY SENT STAYS THE HEAD: handed the sentence before the board as sent, the table is put back; handed a head that the putting back would move -- the board\'s own opening, or the line break under the sentence where the table takes an empty line -- nothing is put back and the text handed in comes back with 0; and the handler hands it, at its two seats, what that seat sent',
+            same(un(boxed30), { text: free30, count: 1 }) && same(un(S_A + '\n' + BOARD30 + '\n' + S_B), { text: free30, count: 1 }) && same(un(S_A + ' ' + BOARD30 + ' ' + S_B), { text: free30, count: 1 })
+            && same(un(BOARD30 + '\n\n' + S_B), { text: TABLE30 + '\n\n' + S_B, count: 1 }) && same(un(S_A + '\n\n' + BOARD30), { text: S_A + '\n\n' + TABLE30, count: 1 }) && same(un('\n' + BOARD30 + '\n'), { text: TABLE30, count: 1 })
+            && same(un(S_A + '\n\n<board title="x">\n' + TABLE30 + '\n</board>\n\n' + S_B), { text: free30, count: 1 })
+            && same(un(S_A + '\n\n<board>\n' + ROWS30.map((r) => r.slice(2)).join('\n') + '\n</board>\n\n' + S_B).text.split('\n').slice(2, 6), ROWS30.map((r) => '| ' + r.slice(2)))
+            && same(un(boxed30 + '\n\n' + BOARD30), { text: free30 + '\n\n' + TABLE30, count: 2 })
+            && same(un(summed30), { text: summed30, count: 0 }) && same(un(S_A + '\n\n<board>\n' + TABLE30 + '\n' + S_B + '\n</board>'), { text: S_A + '\n\n<board>\n' + TABLE30 + '\n' + S_B + '\n</board>', count: 0 }) && same(un(free30), { text: free30, count: 0 })
+            && same(un(summed30 + '\n\n' + BOARD30 + '\n\n' + S_A), { text: summed30 + '\n\n' + TABLE30 + '\n\n' + S_A, count: 1 }) && same(un(BOARD30 + '\n\n' + SUM30), { text: TABLE30 + '\n\n' + SUM30, count: 1 })
+            && same(un(null), { text: '', count: 0 }) && same(un(''), { text: '', count: 0 })
+            && same(BW30.bw2UnboxTables(boxed30, { sent: S_A }), { text: free30, count: 1 }) && same(BW30.bw2UnboxTables(boxed30, { sent: '' }), { text: free30, count: 1 }) && same(BW30.bw2UnboxTables(boxed30, { sent: null }), { text: free30, count: 1 })
+            && same(BW30.bw2UnboxTables(boxed30, { sent: S_A + '\n\n<board>' }), { text: boxed30, count: 0 }) && same(BW30.bw2UnboxTables(S_A + '\n' + BOARD30 + '\n' + S_B, { sent: S_A + '\n' + BOARD30 }), { text: S_A + '\n' + BOARD30 + '\n' + S_B, count: 0 })
+            && same(BW30.bw2UnboxTables(S_A + '\n\n\n' + BOARD30, { sent: S_A + '\n\n\n' }), { text: S_A + '\n\n\n' + BOARD30, count: 0 })
+            && askSrc30.includes("turnShape.bw2UnboxTables(readerText, { sent: liveFreeBrainUnits.sent })") && askSrc30.includes("halfShape.bw2UnboxTables(text, { sent: halfHead.sent })") && askSrc30.split('bw2UnboxTables(').length === 4,
+            [un(boxed30).count, un(boxed30).text === free30, un(summed30).count, un(boxed30 + '\n\n' + BOARD30).count]);
+
+          // through the real handler: an adult's worldly turn whose writer puts its table inside a board tag
+          const wPlan30 = worldly19(COFFEE); const turn30 = (text, more = {}) => drive(user(COFFEE), { plan: wPlan30, sorter: 'WORLDLY', writerText: text, ...more });
+          const tOn30 = await turn30(boxed30); const tOff30 = await turn30(boxed30, { env: { [U3]: 'off' } }); const tFree30 = await turn30(free30);
+          const tSum30 = await turn30(summed30); const tSumOff30 = await turn30(summed30, { env: { [U3]: 'off' } });
+          ok('CC30-U3b THROUGH THE REAL HANDLER, AN ADULT\'S WORLDLY TURN WHOSE WRITER PUTS ITS TABLE INSIDE A BOARD TAG: with the row off the reply holds the board tag, as before; with the row not set the reply holds no board tag and the table\'s lines stand between two empty lines -- by the page\'s own test the reply now draws one table and holds none in a box, where the reply of the row off draws none and holds one in a box -- and but for those two empty lines it is, letter for letter, the reply of the same turn whose writer wrote the table in no board; one [worldly/table] line says the seat and the count (turn, 1); every request of the turn is the request of the row off; a board that holds a sum goes out as the board it was either way, and no line is written',
+            !tOn30.crashed && !tOff30.crashed && !tFree30.crashed && tOff30.text.includes('<board>') && tOff30.text.includes('</board>') && !tOn30.text.includes('board>') && oneBreak(tOn30.text) === tFree30.text && tOn30.text !== tFree30.text && tOn30.text.includes('\n\n' + TABLE30 + '\n\n') && same(drawn(tOn30.text), { sent: 1, boxed: 0 }) && same(drawn(tOff30.text), { sent: 0, boxed: 1 })
+            && same(tOn30.logsOf('[worldly/table]'), [{ seat: 'turn', count: 1 }]) && tOff30.logsOf('[worldly/table]').length === 0 && tFree30.logsOf('[worldly/table]').length === 0
+            && JSON.stringify(tOn30.writerBodies) === JSON.stringify(tOff30.writerBodies) && same(tOn30.order, tOff30.order)
+            && !tSum30.crashed && tSum30.text === tSumOff30.text && tSum30.text.includes(SUM30) && tSum30.logsOf('[worldly/table]').length === 0,
+            [tOff30.text.includes('<board>'), tOn30.text.includes('board>'), oneBreak(tOn30.text) === tFree30.text, drawn(tOn30.text), drawn(tOff30.text), tOn30.logsOf('[worldly/table]'), tSum30.text === tSumOff30.text]);
+
+          // streamed: the provider's stand-in sends the writer's text in one piece; the units before the board go out as they are cut
+          const deltas30 = (d) => d.frames.filter((f) => f.type === 'content_block_delta').map((f) => f.delta.text);
+          const sOn30 = await turn30(boxed30, { env: { STREAM_V1: 'on' } }); const sOff30 = await turn30(boxed30, { env: { STREAM_V1: 'on', [U3]: 'off' } }); const sSum30 = await turn30(summed30, { env: { STREAM_V1: 'on' } }); const sSumOff30 = await turn30(summed30, { env: { STREAM_V1: 'on', [U3]: 'off' } });
+          ok('CC30-U3c THE SAME TURN STREAMED: with the row off the board\'s unit is sent as it is cut (a piece of what is sent holds the board tag); with the row not set no piece sent holds a board tag, what was sent before the end is the head of the reply, nothing is replaced, and the reply is the reply of the turn that is not streamed -- the table\'s lines; a board that holds a sum is streamed as before, piece for piece',
+            !sOn30.crashed && !sOff30.crashed && deltas30(sOff30).some((p) => p.includes('<board>')) && deltas30(sOn30).length >= 2 && !deltas30(sOn30).some((p) => p.includes('board>')) && deltas30(sOn30)[0] === S_A
+            && !sOn30.frames.some((f) => f.type === 'ezik_replace') && sOn30.text === tOn30.text && deltas30(sOn30).join('') === tOn30.text && same(sOn30.logsOf('[worldly/table]'), [{ seat: 'turn', count: 1 }])
+            && !sSum30.crashed && same(deltas30(sSum30), deltas30(sSumOff30)) && deltas30(sSum30).some((p) => p.includes('<board>')),
+            [deltas30(sOff30).length, deltas30(sOn30).length, deltas30(sOn30).some((p) => p.includes('board>')), sOn30.text === tOn30.text, deltas30(sSum30).length]);
+
+          // the worldly half of a message of two: its text, and the form the reader asked for
+          const halfBoxed30 = (b) => (isGeneral6(b) ? boxed30 : WRITER_TEXT); const halfFree30 = (b) => (isGeneral6(b) ? free30 : WRITER_TEXT);
+          const formed30 = (form) => JSON.stringify({ turn: 'both', worldly: [TRIP], parts: bothParts, ...(form ? { c: { form } } : {}) });
+          const two30 = (plan, writerText, more = {}) => drive(user(BOTH19), { plan, sorter: 'WORLDLY', writerText, ...more });
+          const hOn30 = await two30(formed30(null), halfBoxed30); const hOff30 = await two30(formed30(null), halfBoxed30, { env: { [U3]: 'off' } }); const hFree30 = await two30(formed30(null), halfFree30);
+          const hsOn30 = await two30(formed30(null), halfBoxed30, { env: { STREAM_V1: 'on' } }); const hsFree30 = await two30(formed30(null), halfFree30, { env: { STREAM_V1: 'on' } });
+          ok('CC30-U3d THE WORLDLY HALF OF A MESSAGE OF TWO: its writer puts its table inside a board tag -- with the row off the reply holds the board tag; with the row not set the reply holds no board tag, draws one table by the page\'s own test and, but for the two empty lines around the table, is the reply of the same message whose half wrote the table in no board; one [worldly/table] line says half and 1, and every writer\'s request and the [halves] line are those of the row off; streamed, no piece sent holds a board tag and the reply holds the table\'s lines',
+            !hOn30.crashed && !hOff30.crashed && !hFree30.crashed && hOff30.text.includes('<board>') && !hOn30.text.includes('board>') && oneBreak(hOn30.text) === oneBreak(hFree30.text) && hOn30.text.includes('\n\n' + TABLE30 + '\n\n') && drawn(hOn30.text).sent === 1 && drawn(hOn30.text).boxed === 0 && drawn(hOff30.text).boxed === 1
+            && same(hOn30.logsOf('[worldly/table]'), [{ seat: 'half', count: 1 }]) && hOff30.logsOf('[worldly/table]').length === 0 && JSON.stringify(hOn30.writerBodies) === JSON.stringify(hOff30.writerBodies) && same(hOn30.logOf('[halves]'), hOff30.logOf('[halves]'))
+            && !hsOn30.crashed && !deltas30(hsOn30).some((p) => p.includes('board>')) && !hsOn30.text.includes('board>') && hsOn30.text.includes('\n\n' + TABLE30 + '\n\n') && oneBreak(hsOn30.text) === oneBreak(hsFree30.text) && same(hsOn30.logsOf('[worldly/table]'), [{ seat: 'half', count: 1 }]),
+            [hOff30.text.includes('<board>'), hOn30.text.includes('board>'), oneBreak(hOn30.text) === oneBreak(hFree30.text), drawn(hOn30.text), drawn(hOff30.text), hOn30.logsOf('[worldly/table]'), deltas30(hsOn30).length, oneBreak(hsOn30.text) === oneBreak(hsFree30.text)]);
+
+          const FLINE30 = BW30.bw2WorldlyFormRule(['table']);
+          const sysOfB30 = (b) => (Array.isArray(b.system) ? b.system.map((x) => x.text) : []);
+          const fOn30 = await two30(formed30(['table']), halfWriter); const fOff30 = await two30(formed30(['table']), halfWriter, { env: { [U3]: 'off' } }); const fNone30 = await two30(formed30(null), halfWriter); const fNoneOff30 = await two30(formed30(null), halfWriter, { env: { [U3]: 'off' } });
+          const gOn30 = fOn30.writerBodies.filter(isGeneral6); const gOff30 = fOff30.writerBodies.filter(isGeneral6);
+          ok('CC30-U3e THE FORM THE READER ASKED FOR REACHES THE WORLDLY HALF: where the reading names the form table, the half\'s writer\'s request is the request of the row off PLUS ONE BLOCK, the last -- the worldly turn\'s own line of that form (bw2WorldlyFormRule), with the shape of a table -- and its message is the same; the religious half\'s requests are the requests of the row off, byte for byte, and so is the reply; with the row off no request of the half holds the line; where the reading names no form every request of the turn is the request of the row off',
+            !fOn30.crashed && !fOff30.crashed && FLINE30.length > 20 && gOn30.length >= 1 && gOn30.length === gOff30.length
+            && gOn30.every((b, i) => sysOfB30(b).length === sysOfB30(gOff30[i]).length + 1 && sysOfB30(b).at(-1) === FLINE30 && same(sysOfB30(b).slice(0, -1), sysOfB30(gOff30[i])) && same(b.messages, gOff30[i].messages))
+            && !JSON.stringify(gOff30).includes(JSON.stringify(BW30.BW2_TABLE_SHAPE).slice(1, 60))
+            && JSON.stringify(fOn30.writerBodies.filter((b) => !isGeneral6(b))) === JSON.stringify(fOff30.writerBodies.filter((b) => !isGeneral6(b))) && fOn30.text === fOff30.text
+            && !fNone30.crashed && JSON.stringify(fNone30.writerBodies) === JSON.stringify(fNoneOff30.writerBodies) && fNone30.text === fNoneOff30.text && same(fNone30.order, fNoneOff30.order),
+            [gOn30.length, gOff30.length, gOn30.map((b) => sysOfB30(b).at(-1) === FLINE30), fOn30.text === fOff30.text, JSON.stringify(fNone30.writerBodies) === JSON.stringify(fNoneOff30.writerBodies)]);
+
+          const wordsU3 = [];
+          for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const d = await turn30(boxed30, { env: { [U3]: word } }); const isOff = ['off', 'false', '0'].includes(word.trim().toLowerCase()); wordsU3.push([word, !d.crashed && d.text === (isOff ? tOff30.text : tOn30.text)]); }
+          const minorsU3 = [];
+          for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+            const a = await turn30(boxed30, who); const b = await turn30(boxed30, { ...who, env: { [U3]: 'off' } });
+            const c = await two30(formed30(['table']), halfBoxed30, who); const e = await two30(formed30(['table']), halfBoxed30, { ...who, env: { [U3]: 'off' } });
+            minorsU3.push([who.band, !a.crashed && !b.crashed && a.text === b.text && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && same(a.order, b.order) && a.logsOf('[worldly/table]').length === 0,
+              !c.crashed && !e.crashed && c.text === e.text && JSON.stringify(c.writerBodies) === JSON.stringify(e.writerBodies) && same(c.order, e.order) && c.logsOf('[worldly/table]').length === 0 && !JSON.stringify(c.writerBodies).includes(JSON.stringify(BW30.BW2_TABLE_SHAPE).slice(1, 60))]);
+          }
+          // an adult's turn of the religion whose writer puts a table inside a board tag: the before-writing road's own release, not this cure's
+          const rOn30 = await drive(user(PRAY), { plan: JSON.stringify({ turn: 'religious', parts: [bothParts[1]] }), sorter: 'RELIGIOUS', writerText: boxed30 }); const rOff30 = await drive(user(PRAY), { plan: JSON.stringify({ turn: 'religious', parts: [bothParts[1]] }), sorter: 'RELIGIOUS', writerText: boxed30, env: { [U3]: 'off' } });
+          ok('CC30-U3f ONE SWITCH, AND NO OTHER TURN IS MOVED: the row set to off, false or 0 (in any case, with spaces around) gives the reply of before; set to on, true, 1 or any other word, the table; a young and a teen reader\'s turn on the same question and on the same message of two with the same writer\'s text is the turn of the row off -- every request, the reply, no [worldly/table] line, no form line; and an adult\'s turn of the religion with the same writer\'s text is the turn of the row off',
+            wordsU3.length === 8 && wordsU3.every((r) => r[1]) && minorsU3.length === 2 && minorsU3.every((r) => r[1] && r[2])
+            && !rOn30.crashed && !rOff30.crashed && rOn30.text === rOff30.text && JSON.stringify(rOn30.writerBodies) === JSON.stringify(rOff30.writerBodies) && same(rOn30.order, rOff30.order) && rOn30.logsOf('[worldly/table]').length === 0,
+            [wordsU3, minorsU3, rOn30.text === rOff30.text]);
+
+          // THE TOOL LOOP OF ANOTHER TURN IS NOT READ. A young and a teen reader's turn of the religion is written by the same tool loop as an adult's
+          // worldly turn. In this guard's stand-in such a turn's writer makes no tool round, so its reply is the server's own line and holds no
+          // board either way: the row drives the two turns (the reply and the requests of the row off, no line) AND pins the seam -- the loop's
+          // finished text and its streamed units are read only where the turn is an adult's worldly turn. (The drive harness's writer cites a
+          // row: there the four turns give one reply with the row not set, with it off and at the head before, and another under the fault.)
+          const minorsLoopU3 = [];
+          for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+            const planR = JSON.stringify({ turn: 'religious', parts: [bothParts[1]] }); const turnR = (env) => drive(user(PRAY), { plan: planR, sorter: 'RELIGIOUS', writerText: boxed30, ...who, ...(env ? { env } : {}) });
+            const a = await turnR(null); const b = await turnR({ [U3]: 'off' });
+            minorsLoopU3.push([who.band, !a.crashed && !b.crashed && a.text === b.text && same(a.order, b.order) && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && a.logsOf('[worldly/table]').length === 0, a.writerBodies.length]);
+          }
+          ok('CC30-U3g THE TOOL LOOP OF ANOTHER TURN IS NOT READ: the loop\'s finished text and its streamed units are read for a board only where the turn is an adult\'s worldly turn -- the seat that reads them is made once, under that condition and the switch, and the half\'s seat once, under the switch, inside the turn of two halves; a young and a teen reader\'s turn of the religion, written by the same loop with the same writer\'s text, is the turn of the row off -- every request, the reply -- and writes no [worldly/table] line',
+            minorsLoopU3.length === 2 && minorsLoopU3.every((r) => r[1] && r[2] >= 1)
+            && askSrc30.split("const turnShape = worldlyTurn && worldlyTableOut ? await import('../lib/before-writing-v2.js') : null;").length === 2 && askSrc30.split('turnShape = ').length === 2
+            && askSrc30.split("const halfShape = worldlyTableOut ? await import('../lib/before-writing-v2.js') : null;").length === 2 && askSrc30.split('halfShape = ').length === 2
+            && askSrc30.split("const worldlyTableOut = cureOn('U3');").length === 2 && askSrc30.split('worldlyTableOut = ').length === 2,
+            [minorsLoopU3, askSrc30.split('turnShape = ').length, askSrc30.split('halfShape = ').length]);
         }
         for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
           const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });
