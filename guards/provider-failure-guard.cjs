@@ -368,7 +368,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs', 'fatwaPooled', 'fatwaCut', 'libPoolAsked', 'libPoolFellBack', 'libPooled', 'libCut', 'phraseLibRanked', 'phraseLibCut', 'lessonsTextAsked', 'lessonsTextFellBack', 'lessonsUnderstood', 'lessonRowsRanked', 'lessonRowsKept', 'tafsirAsked', 'takhrijAsked', 'takhrijCut', 'shelvesBy', 'encycIndex']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs', 'fatwaPooled', 'fatwaCut', 'libPoolAsked', 'libPoolFellBack', 'libPooled', 'libCut', 'phraseLibRanked', 'phraseLibCut', 'lessonsTextAsked', 'lessonsTextFellBack', 'lessonsUnderstood', 'lessonRowsRanked', 'lessonRowsKept', 'pagesAsked', 'pagesRead', 'pagesGiven', 'tafsirAsked', 'takhrijAsked', 'takhrijCut', 'shelvesBy', 'encycIndex']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
@@ -391,6 +391,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     const phraseLibSaid = []; // (CC30 L2)
     const lessonsSaid = []; // (CC30 S1)
     const lessonRowsSaid = []; // (CC30 S2)
+    const pagesSaid = []; // (CC30 L4)
     const shelvesSaid = []; // (CC30 L3)
     const encycSaid = []; // (CC30 E1)
     FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
@@ -412,6 +413,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       phraseLibSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].phraseLibRanked, entry[2].phraseLibCut])); // (CC30 L2)
       lessonsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].lessonsTextAsked, entry[2].lessonsTextFellBack, entry[2].lessonsUnderstood])); // (CC30 S1)
       lessonRowsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].lessonRowsRanked, entry[2].lessonRowsKept])); // (CC30 S2)
+      pagesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].pagesAsked, entry[2].pagesRead, entry[2].pagesGiven])); // (CC30 L4)
       shelvesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].tafsirAsked, entry[2].takhrijAsked, entry[2].takhrijCut, entry[2].shelvesBy])); // (CC30 L3)
       encycSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2].encycIndex)); // (CC30 E1)
       rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
@@ -431,6 +433,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC30 L3) every [bw2] line says which shelves the question was asked of and who decided
     ok('T-L3 [CC30 L3] every [bw2] line of the handler says whether the tafsir books were asked, whether the ladder\'s books were asked for the question before writing, how many of the ladder\'s passages the cap left out, and who decided -- two booleans, a count, and one of three closed words',
       shelvesSaid.length >= 1 && shelvesSaid.every(([tafsir, takhrij, cut, by]) => typeof tafsir === 'boolean' && typeof takhrij === 'boolean' && Number.isInteger(cut) && cut >= 0 && ['off', 'reading', 'classifier'].includes(by)), JSON.stringify(shelvesSaid));
+    // (CC30 L4) every [bw2] line says the pages asked, the kept passages whose page came back and those given
+    ok('T-L4 [CC30 L4] every [bw2] line of the handler says the library passages whose page was asked, the kept ones whose page came back, and those the writer was given with the page before them: three counts, each never above the one before it',
+      pagesSaid.length >= 1 && pagesSaid.every(([asked, read, given]) => [asked, read, given].every((n) => Number.isInteger(n) && n >= 0) && read <= asked && given <= read), JSON.stringify(pagesSaid));
     // (CC30 S2) every [bw2] line says how many further lesson rows the cut ranked and how many of them it kept
     ok('T-S2 [CC30 S2] every [bw2] line of the handler says the lessons\' further rows that carry a text the cut ranked, and those of them the judge\'s request held: two counts, the second never above the first',
       lessonRowsSaid.length >= 1 && lessonRowsSaid.every(([ranked, kept]) => [ranked, kept].every((n) => Number.isInteger(n) && n >= 0) && kept <= ranked), JSON.stringify(lessonRowsSaid));

@@ -3281,6 +3281,9 @@ export default async function handler(req, res) {
           lessonsTextAsked: t.lessonsTextAsked, lessonsTextFellBack: t.lessonsTextFellBack, lessonsUnderstood: t.lessonsUnderstood,
           // CC30 S2: the lessons' further rows that carry a text the cut ranked, and those of them the judge's request held
           lessonRowsRanked: t.lessonRowsRanked, lessonRowsKept: t.lessonRowsKept,
+          // CC30 L4: the library passages whose printed page was asked beside the judge's call, the kept passages whose page came back in
+          // time, and those of them the writer was given with what their page holds before them
+          pagesAsked: t.pagesAsked, pagesRead: t.pagesRead, pagesGiven: t.pagesGiven,
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
           // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
           tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,

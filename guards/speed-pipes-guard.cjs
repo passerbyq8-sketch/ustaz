@@ -1605,6 +1605,139 @@ function libraryPlain(markup) {
           && gLate.log.length === 2 && gLate.pool.lists === 0 && gLate.pool.seen.size === 0 && gLate.pool.today.size === 0 && gLate.pool.rows.length === 0,
           ascii(JSON.stringify({ two: [gTwo.limits, gTwo.log.length, gTwo.partRows, gTwo.today, gTwo.rows, gTwo.places], old: [gOld.rows, gOld.today], none: [gNone.limits, gNone.pool === null], late: gLate.pool && [gLate.log.length, gLate.pool.lists, gLate.pool.seen.size, gLate.pool.today.size] })));
       }
+
+      // ---------------------------------------------------------------- CC30 L4 (2026-12-22): THE PAGE BEFORE A PASSAGE THAT BEGINS IN THE MIDDLE OF ITS SECTION
+      // MEASURED (CC29's ladder: no road reads a page of a book; l4/g: of 3,000 passages of the index taken at random the 2,161 numbered above 1 in
+      // their section all follow the passage numbered one less; on Q 131 pages asked on 54 turns, 120 passages given what their page holds before them).
+      {
+        const lp = (id, more = {}) => ({ kind: 'lib_book', recordId: 'lib:' + id, subjectId: String(id).split(':')[0], title: 'B ' + id, bookTitle: 'B', text: 'p', fullText: 'p', locatorSpan: { volume: '2', pageStart: '17', pageEnd: '17' }, ...more });
+        const partsOf = ['FC-000001:0005:001', 'FC-000001:0005:002', 'FC-000001:12345:4731'].map((id) => BS1.bw2SectionPartOf(lp(id)));
+        const noPart = [{ recordId: 'FC-000001:0005:002' }, { recordId: 'lib:FC-1:5:2' }, { recordId: 'lib:FC-000001:0005' }, { recordId: 'lib:FC-000001:0005:002:1' }, { recordId: 'fatwa:FC-000001:0005:002' }, { recordId: 'lib:FC-000001:0005:002 ' }, {}, null].map((row) => BS1.bw2SectionPartOf(row));
+        const keys = [lp('FC-000001:0005:002'), lp('FC-000001:0005:002', { locatorSpan: { pageStart: '9' } }), lp('FC-000001:0005:002', { locatorSpan: { volume: 'x', pageStart: 9 } }), lp('FC-000001:0005:001')].map((row) => BS1.bw2PageKeyOf(row));
+        const noKey = [lp('FC-000001:0005:002', { locatorSpan: undefined }), lp('FC-000001:0005:002', { locatorSpan: { volume: '2' } }), lp('FC-000001:0005:002', { locatorSpan: { volume: '2', pageStart: '0' } }), lp('FC-000001:0005:002', { locatorSpan: { volume: '2', pageStart: '1.5' } }),
+          lp('FC-000001:0005:002', { locatorSpan: { volume: '2', pageStart: 'x' } }), lp('FC-000001:0005:002', { subjectId: 'FC-1' }), lp('FC-000001:0005:002', { subjectId: '' }), lp('FC-000001:0005:002', { subjectId: 'xFC-000001' }), lp('FC-000001:0005:002', { kind: 'fatwa' }), null].map((row) => BS1.bw2PageKeyOf(row));
+        ok('CC30-L4a WHICH PASSAGE, WHICH PAGE: a library passage\'s id ends with its number inside its heading\'s section, and that number is read from an id of exactly the library\'s shape (any other id says 0: no part); the page routes are named a book id of the library\'s shape, the passage\'s first printed page as a whole number above zero and its volume where it is one (else none) -- a row that is no library passage, a book id of another shape, or no printed page number names no page',
+          same(partsOf, [1, 2, 4731]) && noPart.every((n) => n === 0)
+          && same(keys, [{ bookId: 'FC-000001', page: 17, vol: 2 }, { bookId: 'FC-000001', page: 9, vol: null }, { bookId: 'FC-000001', page: 9, vol: null }, { bookId: 'FC-000001', page: 17, vol: 2 }]) && noKey.every((k) => k === null),
+          ascii(JSON.stringify({ partsOf, noPart, keys, noKey })));
+
+        // the page before a passage: the page holds the lead, then the passage's opening in other white space; the passage runs on beyond the page's end
+        const LEAD = 'one two three. four five six.';
+        const OWN = 'seven  eight\nnine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty and more';
+        const PAGE = LEAD + '\n' + 'seven eight nine\n\nten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen';
+        const whole = BS1.bw2PageBefore(PAGE, '  ' + OWN + ' \n');
+        const room = (n) => BS1.bw2PageBefore(PAGE, OWN, OWN.length + 1 + n);
+        const SHORT = 'ten eleven';
+        ok('CC30-L4b THE PAGE BEFORE A PASSAGE: the passage is found in its page by its own opening (' + BS1.BW2_PAGE_ANCHOR + ' characters, every run of white space read as one space) and is given WHOLE in the letters the library returned, after a line break, with the page\'s letters that stand before it; where the room ends the nearest letters are kept and the cut word is left out; a passage shorter than the opening is found whole; the place is the page\'s own (its white space is not moved); nothing is given where the opening does not stand in the page (or only a part of it), where the page holds nothing before it, where no room is left, or where the room holds no whole word',
+          BS1.bw2PagePlaceOf(PAGE, OWN) === LEAD.length + 1 && whole === LEAD + '\n' + OWN && whole.endsWith(OWN)
+          && room(12) === 'five six.\n' + OWN && room(10) === 'six.\n' + OWN && room(12).length <= OWN.length + 1 + 12 && room(3) === null && room(0) === null && room(-5) === null
+          && BS1.bw2PageBefore('nine. ' + SHORT, SHORT) === 'nine.\n' + SHORT && BS1.bw2PagePlaceOf('nine. ' + SHORT, SHORT) === 6
+          && BS1.bw2PagePlaceOf('one  two\n\nthree ' + SHORT, SHORT) === 16 && BS1.bw2PageBefore('one  two\n\nthree ' + SHORT, SHORT) === 'one  two\n\nthree\n' + SHORT
+          && BS1.bw2PageBefore(PAGE.slice(LEAD.length + 1), OWN) === null && BS1.bw2PagePlaceOf(PAGE.slice(LEAD.length + 1), OWN) === 0
+          && BS1.bw2PageBefore(LEAD + ' other words entirely', OWN) === null && BS1.bw2PagePlaceOf(LEAD + ' other words entirely', OWN) === -1
+          && BS1.bw2PagePlaceOf(LEAD + '\nseven eight nine ten', OWN) === -1 && BS1.bw2PagePlaceOf('', OWN) === -1 && BS1.bw2PagePlaceOf(PAGE, '') === -1 && BS1.bw2PageBefore(PAGE, '') === null
+          && BS1.bw2PageBefore(LEAD + '\n' + OWN, OWN, BS1.BW_ROW_CHARS) === BS1.bw2PageBefore(LEAD + '\n' + OWN, OWN) && BS1.BW2_PAGE_ANCHOR === 60,
+          ascii(JSON.stringify({ place: BS1.bw2PagePlaceOf(PAGE, OWN), whole: whole === LEAD + '\n' + OWN, r12: room(12) && room(12).slice(0, 12), r10: room(10) && room(10).slice(0, 8), r3: room(3), r0: room(0) })));
+
+        // the reads: which are started, what a settle gives
+        const P2 = (id, more = {}) => lp(id, { text: 'card ' + id, fullText: 'OWN ' + id + ' ' + OWN, ...more });
+        const cA = P2('FC-000002:0001:002'); const c1 = P2('FC-000002:0001:001'); const cNoPage = P2('FC-000002:0002:003', { locatorSpan: undefined });
+        const cC = P2('FC-000003:0001:002', { locatorSpan: { pageStart: '5' } }); const cD = P2('FC-000004:0001:004'); const cE = P2('FC-000005:0001:005');
+        const cands = [{ kind: 'fatwa', recordId: 'fatwa:x:1', title: 'f', text: 't' }, c1, cA, cNoPage, cC, cD, cE];
+        const pageA = 'LEAD-A words here.\n' + cA.fullText;
+        const asks = [];
+        const readPage = async (at, opts) => {
+          asks.push([at.bookId, at.page, at.vol, opts.flagValue, opts.timeoutMs]);
+          if (at.bookId === 'FC-000004') return { ok: false, reason: 'not_found' };
+          if (at.bookId === 'FC-000003') return { ok: true, page: { body: 'another page' } };
+          return { ok: true, page: { body: pageA } };
+        };
+        const started = BS1.startBw2PageReads({ candidates: cands, libFlagValue: 'on', readPage });
+        const tA = { ...cA }; const tC = { ...cC }; const tD = { ...cD };
+        const settled = await started.settle(new Map([[cA, tA], [cC, tC], [cD, tD]]));
+        const startedNone = BS1.startBw2PageReads({ candidates: cands, libFlagValue: 'on', readPage });
+        const settledNone = await startedNone.settle(new Map()); const settledNull = await BS1.startBw2PageReads({ candidates: cands, libFlagValue: 'on', readPage }).settle(null);
+        // a later part whose part before it is itself a kept row: the writer already holds those letters
+        const cB = P2('FC-000002:0001:003'); const cFar = P2('FC-000002:0001:005'); const cOther = P2('FC-000002:0009:002'); const pageB = (row) => 'LEAD-B words here.\n' + row.fullText;
+        const runB = async (cs, keptCs) => { const ts = new Map(keptCs.map((c) => [c, { ...c }])); let k = 0; const r = await BS1.startBw2PageReads({ candidates: cs, libFlagValue: 'on', readPage: async () => ({ ok: true, page: { body: pageB(cs[k++]) } }) }).settle(ts); return [r.asked, r.read, r.given, ...keptCs.map((c) => ts.get(c).pageBefore === true)]; };
+        const heldRuns = [await runB([cA, cB], [cA, cB]), await runB([cA, cB], [cB]), await runB([cB, cFar], [cB, cFar]), await runB([cB, cOther], [cB, cOther]), await runB([cA, cB, cFar], [cA, cB, cFar])];
+        const empties = [BS1.startBw2PageReads({ candidates: [c1, cNoPage], readPage }).asked, BS1.startBw2PageReads({ candidates: null, readPage }).asked, BS1.startBw2PageReads({ readPage }).asked];
+        ok('CC30-L4c THE READS: a page is asked for the first ' + BS1.BW2_PAGE_READS + ' library passages, in the order the judge is shown them, that are a later part of their section and whose printed page can be named -- the first passage of a section is not asked, a later part with no printed page is not asked and takes no place of the ' + BS1.BW2_PAGE_READS + ', a fatwa is not asked; each read is handed the book, the page, the volume, the library\'s flag and the time it may take; after the judge a kept passage whose page came back and holds its opening is given the page\'s letters before it -- its row of the table alone is written (the text the writer reads; the card\'s text and the candidate stay) -- and a page that does not hold the opening, or did not come back, leaves the row as it was; a passage whose part before it -- the same book, the same section, the number one less -- is itself a kept row is given nothing (the writer already holds those letters), and is given its page where that part is not kept, is two parts back, or is of another section; the counts are the pages asked, the kept passages whose page came back, and those given; no kept passage, nothing waited for',
+          started.asked === 3 && same(asks.slice(0, 3), [['FC-000002', 17, 2, 'on', BS1.BW2_PAGE_MS], ['FC-000003', 5, null, 'on', BS1.BW2_PAGE_MS], ['FC-000004', 17, 2, 'on', BS1.BW2_PAGE_MS]])
+          && same(settled, { asked: 3, read: 2, given: 1 }) && tA.fullText === 'LEAD-A words here.\n' + cA.fullText && tA.pageBefore === true && tA.text === cA.text && cA.pageBefore === undefined && cA.fullText === 'OWN FC-000002:0001:002 ' + OWN
+          && tC.fullText === cC.fullText && tC.pageBefore === undefined && tD.fullText === cD.fullText && tD.pageBefore === undefined
+          && same(heldRuns, [[2, 2, 1, true, false], [2, 1, 1, true], [2, 2, 2, true, true], [2, 2, 2, true, true], [3, 3, 2, true, false, true]])
+          && same(settledNone, { asked: 3, read: 0, given: 0 }) && same(settledNull, { asked: 3, read: 0, given: 0 }) && same(empties, [0, 0, 0]) && BS1.BW2_PAGE_READS === 3 && BS1.BW2_PAGE_MS === 1500,
+          ascii(JSON.stringify({ heldRuns, asked: started.asked, settled, a: [tA.fullText.length, tA.pageBefore], settledNone, empties })));
+
+        // late, failing and odd reads
+        let clock = 1000;
+        const slow = (ms, reply) => () => new Promise((resolve) => setTimeout(() => resolve(reply), ms));
+        const lateRun = BS1.startBw2PageReads({ candidates: [cA], libFlagValue: 'on', now: () => clock, readPage: slow(150, { ok: true, page: { body: pageA } }) });
+        clock += BS1.BW2_PAGE_MS; const tLate = { ...cA }; const lateSettled = await lateRun.settle(new Map([[cA, tLate]]));
+        const inTime = BS1.startBw2PageReads({ candidates: [cA], libFlagValue: 'on', readPage: slow(30, { ok: true, page: { body: pageA } }) }); const tIn = { ...cA }; const inSettled = await inTime.settle(new Map([[cA, tIn]]));
+        const odd = async (readPageX) => { const t = { ...cA }; const r = await BS1.startBw2PageReads({ candidates: [cA], libFlagValue: 'on', readPage: readPageX }).settle(new Map([[cA, t]])); return [r.asked, r.read, r.given, t.fullText === cA.fullText]; };
+        const odds = [await odd(async () => { throw new Error('x'); }), await odd(() => { throw new Error('y'); }), await odd(async () => null), await odd(async () => ({ ok: true })), await odd(async () => ({ ok: true, page: { body: 7 } })),
+          await odd(async () => ({ ok: 1, page: { body: pageA } })), await odd(async () => ({ ok: true, page: { body: cA.fullText } }))];
+        await new Promise((r) => setTimeout(r, 200));
+        ok('CC30-L4d THE FALL BACK IS THE ROW OF TODAY: a page that lands after the time the reads may take (counted from their start, beside the judge) is not waited for and its row stays; one inside the time is given; a read that throws, answers nothing, answers without a page, with a page that is no text, or with a word other than its yes, leaves the row as it was and nothing is thrown; a page that begins with the passage holds nothing before it and gives nothing',
+          same(lateSettled, { asked: 1, read: 0, given: 0 }) && tLate.fullText === cA.fullText && tLate.pageBefore === undefined && same(inSettled, { asked: 1, read: 1, given: 1 }) && tIn.pageBefore === true
+          && same(odds, [[1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 1, 0, true]]),
+          ascii(JSON.stringify({ lateSettled, inSettled, odds })));
+
+        // the switch, and through the turn
+        const askedL4 = [BS1.pageAroundAsked('adult', {}), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: 'off' }), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: '0' }), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: 'false' }),
+          BS1.pageAroundAsked('teen', {}), BS1.pageAroundAsked('young', {}), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: 'on' }), BS1.pageAroundAsked('adult', { CC30_L1_LIBRARY_POOL: 'off', CC30_L3_SHELVES: 'off' })];
+        const QL4 = WQS.w1.question;
+        const LATER = lp('FC-000007:0003:002', { title: 'LATERBOOK', bookTitle: 'LATERBOOK', text: QL4 + ' PASSMARK', fullText: QL4 + ' PASSMARK and the rest of the later passage' });
+        const FIRST = lp('FC-000008:0001:001', { title: 'FIRSTBOOK', bookTitle: 'FIRSTBOOK', text: QL4 + ' FIRSTMARK', fullText: QL4 + ' FIRSTMARK and the rest of the first passage', locatorSpan: { volume: '1', pageStart: '3', pageEnd: '3' } });
+        const turnP = async ({ env = {}, band = 'adult', libToken = 't', keep = true, page = 'LEADMARK the words of the page before.\n' + LATER.fullText } = {}) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSE1.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const pageAsks = []; let listing = ''; let writerSaw = ''; let libCalls = 0;
+          const deps = {
+            runTool: async (name, input, ctx) => {
+              if (name !== 'search_library') return { text: '', added: [], calls: 0 };
+              libCalls += 1;
+              if (libCalls === 1) { ctx.table.add({ ...FIRST }); ctx.table.add({ ...LATER }); }
+              return { text: '', added: [], calls: 1 };
+            },
+            readPage: async (at) => { pageAsks.push(at.bookId + ':' + at.page + ':' + at.vol); return { ok: true, page: { body: page } }; },
+            encyclopediaReady: () => true, warmEncyclopedia: async () => true, searchStoredCorpus: async () => ({ records: [] }), encyclopediaOpened: () => 'prebuilt',
+            ask: async ({ user }) => { listing = String(user); const d = {}; if (keep) for (const mm of user.matchAll(/^\[(\d+)\] /gmu)) d[mm[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ body, onText }) => { writerSaw = JSON.stringify(body); onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const out = await BS1.runBw2Turn({
+            question: QL4, messages: [{ role: 'user', content: QL4 }], wire: BS1.createBw2Wire(facade), band, libFlagValue: 'on', libToken, lessonsToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASK1.buildSourceTag, buildBookTag: ASK1.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, deps,
+          });
+          const tel = out.telemetry;
+          return { pageAsks, counts: [tel.pagesAsked, tel.pagesRead, tel.pagesGiven], judgeLead: listing.includes('LEADMARK'), judgePass: listing.includes('PASSMARK'), judgeFirst: listing.includes('FIRSTMARK'),
+            writerLead: writerSaw.includes('LEADMARK the words of the page before.'), writerPass: writerSaw.includes('PASSMARK and the rest of the later passage'), writerFirst: writerSaw.includes('FIRSTMARK'), leadFirst: writerSaw.indexOf('LEADMARK') >= 0 && writerSaw.indexOf('LEADMARK') < writerSaw.indexOf('PASSMARK') };
+        };
+        const pOn = await turnP(); const pOff = await turnP({ env: { CC30_L4_PAGE_AROUND: 'off' } }); const pTeen = await turnP({ band: 'teen' }); const pYoung = await turnP({ band: 'young' });
+        const pNoToken = await turnP({ libToken: '' }); const pNotKept = await turnP({ keep: false }); const pOther = await turnP({ page: 'LEADMARK the words of the page before.\nanother passage' });
+        ok('CC30-L4e THROUGH THE TURN: on an adult\'s turn the page of the library passage that is a later part of its section is asked once, beside the judge\'s call -- the judge is shown the passage as before and none of the page -- and where the judge keeps the passage the writer\'s request holds the page\'s letters before the passage and then the passage whole; the first passage of a section is not asked and reaches the writer as before; the turn counts one page asked, one come back, one given; with the switch off, on a teen\'s or a young reader\'s turn, or with no library token, no page is asked and the writer is given no letter of the page; a passage the judge does not keep is given nothing; a page that does not hold the passage gives nothing and the passage reaches the writer as before',
+          same(askedL4, [true, false, false, false, false, false, true, true])
+          && same(pOn.pageAsks, ['FC-000007:17:2']) && same(pOn.counts, [1, 1, 1]) && !pOn.judgeLead && pOn.judgePass && pOn.judgeFirst && pOn.writerLead && pOn.writerPass && pOn.writerFirst && pOn.leadFirst
+          && same(pOff.pageAsks, []) && same(pOff.counts, [0, 0, 0]) && !pOff.writerLead && pOff.writerPass && pOff.writerFirst && pOff.judgePass
+          && same(pTeen.pageAsks, []) && same(pTeen.counts, [0, 0, 0]) && !pTeen.writerLead && same(pYoung.pageAsks, []) && same(pYoung.counts, [0, 0, 0]) && !pYoung.writerLead
+          && same(pNoToken.pageAsks, []) && same(pNoToken.counts, [0, 0, 0]) && !pNoToken.writerLead
+          && same(pNotKept.pageAsks, ['FC-000007:17:2']) && same(pNotKept.counts, [1, 0, 0]) && pNotKept.judgePass && !pNotKept.writerLead
+          && same(pOther.pageAsks, ['FC-000007:17:2']) && same(pOther.counts, [1, 1, 0]) && !pOther.writerLead && pOther.writerPass,
+          ascii(JSON.stringify({ nt: [pNoToken.pageAsks, pNoToken.counts, pNoToken.writerLead], nk: [pNotKept.pageAsks, pNotKept.counts, pNotKept.writerLead], ot: [pOther.pageAsks, pOther.counts, pOther.writerLead, pOther.writerPass], teen: [pTeen.pageAsks, pTeen.counts, pTeen.writerLead], young: [pYoung.pageAsks, pYoung.counts, pYoung.writerLead], off: [pOff.pageAsks, pOff.counts, pOff.writerLead, pOff.writerPass, pOff.writerFirst, pOff.judgePass], on: [pOn.pageAsks, pOn.counts, pOn.judgeLead, pOn.writerLead, pOn.leadFirst] })));
+
+        // the log line and the source's own seams
+        const askSrcL4 = require('fs').readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8'); const bwSrcL4 = require('fs').readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const curesSrcL4 = require('fs').readFileSync(path.join(REPO, 'lib', 'cures.js'), 'utf8');
+        ok('CC30-L4f THE LOG LINE AND THE SEAMS: the [bw2] line carries the three counts; the reads are started before the judge is asked and settled after its kept rows are known, only where the turn asks them, the library is on and its token is there; the switch is one row of the cures\' table; the page is read by the library\'s own page reader and no other address',
+          askSrcL4.split('pagesAsked: t.pagesAsked, pagesRead: t.pagesRead, pagesGiven: t.pagesGiven,').length === 2
+          && bwSrcL4.split("const pageReads = pageAroundAsked(band, env) && libFlagValue === 'on' && typeof libToken === 'string' && libToken !== ''").length === 2
+          && bwSrcL4.indexOf('const pageReads = pageAroundAsked(band, env)') < bwSrcL4.indexOf('if (pageReads) telemetry.pagesAsked = pageReads.asked;') && bwSrcL4.indexOf('if (pageReads) telemetry.pagesAsked = pageReads.asked;') < bwSrcL4.indexOf('const judged = await judgeBw2({\n    question, rows: candidates, budgetMs: judgeBudgetMs(env), ask: deps.ask,')
+          && bwSrcL4.indexOf('const judged = await judgeBw2({\n    question, rows: candidates, budgetMs: judgeBudgetMs(env), ask: deps.ask,') < bwSrcL4.indexOf('const pages = await pageReads.settle(tableRowOf);')
+          && bwSrcL4.split("(await import('./lib-service.js')).readLibraryPage").length === 2 && !/fetch\(/u.test(bwSrcL4.slice(bwSrcL4.indexOf('export function startBw2PageReads'), bwSrcL4.indexOf('/** The title or heading the judge sees above the window')))
+          && curesSrcL4.split("L4: Object.freeze({ row: 'CC30_L4_PAGE_AROUND', on: true }),").length === 2);
+      }
     }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
