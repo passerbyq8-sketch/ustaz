@@ -1,5 +1,5 @@
 {
- "note": "Arabic string literals of app.jsx that the English interface does NOT cover through the dictionary (c./x./f./p. entries): data, scripture, normalisers, model prompts, speech formatting, voice lines (voice is deferred) and the rest. The guard lang fails on a literal that is not here and not covered: a new interface string goes into the dictionary, a new data literal goes here with its reason. Generated 2026-10-06 by tools in the session folder. 2026-10-06 (finish): the entries of category stored-content-kept-arabic are works, scholars and sources that the owner ruled stay Arabic (stored content is not translated outside an answer); they are named here, so the count that can only fall is the count of the OTHER categories. The home-banner-kept-arabic entries are approved Dima banner phrases kept in Arabic; only the banner title uses the interface dictionary.",
+ "note": "Arabic string literals of app.jsx that the English interface does NOT cover through the dictionary (c./x./f./p. entries): data, scripture, normalisers, model prompts, speech formatting, voice lines (voice is deferred) and the rest. The guard lang fails on a literal that is not here and not covered: a new interface string goes into the dictionary, a new data literal goes here with its reason. Generated 2026-10-06 by tools in the session folder. 2026-10-06 (finish): the entries of category stored-content-kept-arabic are works, scholars and sources that the owner ruled stay Arabic (stored content is not translated outside an answer); they are named here, so the count that can only fall is the count of the OTHER categories. The home-banner-kept-arabic entries are approved Dima banner phrases kept in Arabic; only the banner title uses the interface dictionary. 2026-12-22 (ORDER KIDS1): the two lines of the door to the children's section (the content file's kids.door.title and kids.door.sub, copied by code); the section is Arabic only in this build and the door is drawn only in the Arabic interface, so they are named here and not given 24 dictionary rows.",
  "literals": [
   {
    "text": "(?:ا[ً-ْٰـ]*)?",
@@ -2118,6 +2118,14 @@
   {
    "text": "ابن عثيمين",
    "cat": "stored-content-kept-arabic"
+  },
+  {
+   "text": "براعم عزك",
+   "cat": "other"
+  },
+  {
+   "text": "عالَمُ الصغار: قرآن وصلاة وأذكار وقصص",
+   "cat": "other"
   }
  ]
 }
