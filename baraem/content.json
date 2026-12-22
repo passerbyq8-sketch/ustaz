@@ -1,0 +1,569 @@
+{
+ "about": "Content for EZIK-ORDER-KIDS1. Arabic strings are used letter for letter. Narration lines were written by the lead and wait for the sharia reviewers; do not correct or reword them, report doubts instead.",
+ "copy": {
+  "kids.door.title": "براعم عزك",
+  "kids.door.sub": "عالَمُ الصغار: قرآن وصلاة وأذكار وقصص",
+  "entry.title": "أهلًا بك في براعم عزك",
+  "entry.name.label": "ما اسمُك؟",
+  "entry.name.placeholder": "اكتب اسمك هنا",
+  "entry.age.label": "كم عمرُك؟",
+  "entry.age.hint": "من ٣ إلى ١٨",
+  "entry.gender.label": "أنا",
+  "entry.gender.boy": "ولد",
+  "entry.gender.girl": "بنت",
+  "entry.start": "هيّا نبدأ",
+  "entry.privacy": "اسمُك وعمرُك يبقيان في هذا الجهاز فقط",
+  "entry.change": "تغيير الاسم",
+  "home.hafiz": "المحفّظ الصغير",
+  "home.adhkar": "أذكاري",
+  "home.prayer": "أتعلّم الصلاة",
+  "home.stories": "قصص",
+  "home.games": "ألعاب",
+  "home.garden": "حديقتي",
+  "home.parents": "ركن الوالدين",
+  "home.exit": "العودة إلى عزك",
+  "soon.chip": "قريبًا",
+  "soon.title": "نجهّزه لك",
+  "soon.body": "هذا الجزء من براعم عزك يأتي قريبًا إن شاء الله",
+  "audio.missing": "الصوت قريبًا",
+  "player.listen": "اسمع",
+  "player.pause": "توقّف",
+  "player.resume": "أكمل",
+  "player.replay": "أعِد",
+  "player.next": "التالي",
+  "player.prev": "السابق",
+  "player.restart": "من البداية",
+  "player.playall": "شغّل الكل",
+  "hafiz.title": "المحفّظ الصغير",
+  "hafiz.juz": "الجزء",
+  "hafiz.juz30": "جزء عمّ",
+  "hafiz.locked.title": "هذا الجزء مقفل",
+  "hafiz.locked.body": "يُفتح باختبار قصير من عشرة أسئلة من الجزء الذي قبله، أو حين تُتمّ الجزء الذي قبله مع المحفّظ",
+  "hafiz.surah.soon": "التحفيظ يأتي قريبًا",
+  "adhkar.title": "أذكاري",
+  "adhkar.wake": "ذكر الاستيقاظ من النوم",
+  "adhkar.morning": "أذكار الصباح والمساء",
+  "adhkar.source": "من حصن المسلم",
+  "prayer.title": "أتعلّم الصلاة",
+  "prayer.fatiha.label": "سورة الفاتحة",
+  "prayer.reciter": "بصوت القارئ",
+  "prayer.done": "أحسنت، تمّت الصلاة",
+  "stories.title": "قصص",
+  "stories.prophets": "قصص الأنبياء",
+  "stories.quran": "قصص القرآن",
+  "stories.sunnah": "قصص من السنة",
+  "stories.heroes": "أبطال صغار",
+  "stories.manners": "أخلاقي",
+  "story.yunus.title": "قصة يونس عليه السلام",
+  "story.yunus.ayah": "سورة الأنبياء، الآية ٨٧",
+  "story.dark.1": "ظلمة الليل",
+  "story.dark.2": "ظلمة البحر",
+  "story.dark.3": "ظلمة بطن الحوت",
+  "story.end.keep": "دعاء نحفظه",
+  "games.title": "ألعاب",
+  "garden.title": "حديقتي",
+  "parents.title": "ركن الوالدين"
+ },
+ "names": {
+  "note": "A typed name is matched after removing diacritics, tatweel and spaces, and folding alef forms, ta marbuta/ha and alef maqsura/ya. 'spoken' is only the text the voice was given.",
+  "boy": [
+   {
+    "slug": "hamza",
+    "written": "حمزة",
+    "spoken": "حَمْزَةْ"
+   },
+   {
+    "slug": "muhammad",
+    "written": "محمد",
+    "spoken": "مُحَمَّدْ"
+   },
+   {
+    "slug": "abdullah",
+    "written": "عبدالله",
+    "spoken": "عَبْدَ اللهْ"
+   },
+   {
+    "slug": "ahmad",
+    "written": "أحمد",
+    "spoken": "أَحْمَدْ"
+   },
+   {
+    "slug": "ali",
+    "written": "علي",
+    "spoken": "عَلِيّْ"
+   },
+   {
+    "slug": "omar",
+    "written": "عمر",
+    "spoken": "عُمَرْ"
+   },
+   {
+    "slug": "khalid",
+    "written": "خالد",
+    "spoken": "خَالِدْ"
+   },
+   {
+    "slug": "fahad",
+    "written": "فهد",
+    "spoken": "فَهْدْ"
+   },
+   {
+    "slug": "yusuf",
+    "written": "يوسف",
+    "spoken": "يُوسُفْ"
+   },
+   {
+    "slug": "salman",
+    "written": "سلمان",
+    "spoken": "سَلْمَانْ"
+   },
+   {
+    "slug": "musaed",
+    "written": "مساعد",
+    "spoken": "مُسَاعِدْ"
+   },
+   {
+    "slug": "nasser",
+    "written": "ناصر",
+    "spoken": "نَاصِرْ"
+   }
+  ],
+  "girl": [
+   {
+    "slug": "hind",
+    "written": "هند",
+    "spoken": "هِنْدْ"
+   },
+   {
+    "slug": "fatima",
+    "written": "فاطمة",
+    "spoken": "فَاطِمَةْ"
+   },
+   {
+    "slug": "maryam",
+    "written": "مريم",
+    "spoken": "مَرْيَمْ"
+   },
+   {
+    "slug": "aisha",
+    "written": "عائشة",
+    "spoken": "عَائِشَةْ"
+   },
+   {
+    "slug": "sara",
+    "written": "سارة",
+    "spoken": "سَارَةْ"
+   },
+   {
+    "slug": "noura",
+    "written": "نورة",
+    "spoken": "نُورَةْ"
+   },
+   {
+    "slug": "reem",
+    "written": "ريم",
+    "spoken": "رِيمْ"
+   },
+   {
+    "slug": "dana",
+    "written": "دانة",
+    "spoken": "دَانَةْ"
+   },
+   {
+    "slug": "lulwa",
+    "written": "لولوة",
+    "spoken": "لُولْوَةْ"
+   },
+   {
+    "slug": "shaikha",
+    "written": "شيخة",
+    "spoken": "شَيْخَةْ"
+   },
+   {
+    "slug": "jana",
+    "written": "جنى",
+    "spoken": "جَنَى"
+   },
+   {
+    "slug": "hessa",
+    "written": "حصة",
+    "spoken": "حِصَّةْ"
+   }
+  ]
+ },
+ "companions": {
+  "boy": {
+   "id": "hamza",
+   "name": "حمزة"
+  },
+  "girl": {
+   "id": "hind",
+   "name": "هند"
+  }
+ },
+ "welcome": {
+  "hamza": {
+   "greetGeneric": "السَّلَامُ عَلَيْكُمْ يَا صَدِيقِي!",
+   "greetNamed": "السَّلَامُ عَلَيْكُمْ يَا {name}!",
+   "intro": "أَنَا حَمْزَةُ، رَفِيقُكَ فِي بَرَاعِمِ عِزِّكْ. هُنَا نَحْفَظُ الْقُرْآنَ، وَنَتَعَلَّمُ الصَّلَاةَ وَالْأَذْكَارَ، وَنَسْمَعُ أَجْمَلَ الْقِصَصِ. اِخْتَرْ ثَمَرَةً مِنَ الشَّجَرَةِ، وَهَيَّا نَبْدَأْ!"
+  },
+  "hind": {
+   "greetGeneric": "السَّلَامُ عَلَيْكُمْ يَا صَدِيقَتِي!",
+   "greetNamed": "السَّلَامُ عَلَيْكُمْ يَا {name}!",
+   "intro": "أَنَا هِنْدُ، رَفِيقَتُكِ فِي بَرَاعِمِ عِزِّكْ. هُنَا نَحْفَظُ الْقُرْآنَ، وَنَتَعَلَّمُ الصَّلَاةَ وَالْأَذْكَارَ، وَنَسْمَعُ أَجْمَلَ الْقِصَصِ. اِخْتَارِي ثَمَرَةً مِنَ الشَّجَرَةِ، وَهَيَّا نَبْدَأْ!"
+  }
+ },
+ "dhikr": {
+  "id": "d1",
+  "adhkarId": 1,
+  "titleKey": "adhkar.wake",
+  "parts": [
+   "هَذَا ذِكْرُ الِاسْتِيقَاظِ مِنَ النَّوْمِ. إِذَا اسْتَيْقَظْنَا قُلْنَا:",
+   {
+    "adhkar": 1
+   }
+  ]
+ },
+ "story": {
+  "id": "yunus",
+  "titleKey": "story.yunus.title",
+  "segments": [
+   {
+    "id": "y1",
+    "label": "بحر واسع وسفينة وحوت",
+    "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ يُونُسَ عَلَيْهِ السَّلَامُ. فِيهَا بَحْرٌ وَاسِعٌ، وَسَفِينَةٌ كَبِيرَةٌ، وَحُوتٌ عَظِيمٌ.",
+    "scene": "Title scene. Night sea under a large moon, a big wooden sailing ship far off, calm long waves. The story title sits in live text. Slow parallax of sea layers, moon glow breathing.",
+    "ambience": "sea-calm"
+   },
+   {
+    "id": "y2",
+    "label": "الدعوة",
+    "narration": "أَرْسَلَ اللهُ يُونُسَ عَلَيْهِ السَّلَامُ إِلَى قَوْمِهِ، يَدْعُوهُمْ إِلَى عِبَادَةِ اللهِ وَحْدَهُ. فَلَمْ يَسْتَجِيبُوا لَهُ فِي أَوَّلِ الْأَمْرِ.",
+    "scene": "A large old town by day on low hills: clay houses, palms, a wide road, a river or wells. No person and no animal in the picture. Soft camera drift across the town, palm leaves swaying.",
+    "ambience": "day-wind"
+   },
+   {
+    "id": "y3",
+    "label": "إلى البحر",
+    "narration": "فَخَرَجَ يُونُسُ عَلَيْهِ السَّلَامُ مِنْ عِنْدِهِمْ غَاضِبًا مِنْهُمْ، وَمَشَى حَتَّى وَصَلَ إِلَى الْبَحْرِ، فَرَكِبَ سَفِينَةً مَمْلُوءَةً بِالنَّاسِ وَالْمَتَاعِ.",
+    "scene": "A road leaving the town toward a harbour at sunset; the big ship at the quay with its load of crates and jars; nobody drawn. Then the ship pulls away from the quay.",
+    "ambience": "harbour"
+   },
+   {
+    "id": "y4",
+    "label": "العاصفة والقرعة",
+    "narration": "وَفِي وَسَطِ الْبَحْرِ اشْتَدَّتِ الْأَمْوَاجُ وَثَقُلَتِ السَّفِينَةُ. فَاقْتَرَعَ أَهْلُهَا لِيُخَفِّفُوا حِمْلَهَا، فَوَقَعَتِ الْقُرْعَةُ عَلَى يُونُسَ عَلَيْهِ السَّلَامُ، فَأُلْقِيَ فِي الْبَحْرِ.",
+    "scene": "Open sea at night in a storm: tall waves, rain, the ship pitching and rolling, soft lightning in the clouds (no hard white flashes). Nobody drawn, nothing shown falling: at the last sentence the camera only sinks from the ship down to the dark water.",
+    "ambience": "storm"
+   },
+   {
+    "id": "y5",
+    "label": "في بطن الحوت",
+    "narration": "فَابْتَلَعَهُ حُوتٌ عَظِيمٌ بِأَمْرِ اللهِ. وَصَارَ يُونُسُ عَلَيْهِ السَّلَامُ فِي ظُلُمَاتٍ ثَلَاثٍ: ظُلْمَةِ اللَّيْلِ، وَظُلْمَةِ الْبَحْرِ، وَظُلْمَةِ بَطْنِ الْحُوتِ.",
+    "scene": "Under water. A very large whale seen from the side and a little from above as a dark shape gliding slowly: no eye, no mouth line, no face. Light rays fade as the picture goes down. The three darknesses appear as three live-text labels, one after another, each with a deeper tone of the scene.",
+    "ambience": "deep"
+   },
+   {
+    "id": "y6",
+    "label": "التسبيح والدعاء",
+    "narration": "وَهُنَاكَ فِي الظُّلُمَاتِ، سَبَّحَ يُونُسُ رَبَّهُ وَدَعَاهُ، كَمَا أَخْبَرَنَا اللهُ فِي الْقُرْآنِ الْكَرِيمِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+    "scene": "The deepest dark, then one small warm light grows in the middle of it. After the narration the verse card opens (see quranMoment).",
+    "ambience": "deep-quiet"
+   },
+   {
+    "id": "y7",
+    "label": "النجاة",
+    "narration": "فَاسْتَجَابَ اللهُ لَهُ وَنَجَّاهُ مِنَ الْغَمِّ. وَأَلْقَاهُ الْحُوتُ عَلَى الشَّاطِئِ وَهُوَ مَرِيضٌ ضَعِيفٌ، فَأَنْبَتَ اللهُ عَلَيْهِ شَجَرَةً مِنْ يَقْطِينٍ تُظِلُّهُ.",
+    "scene": "Dawn on an open sandy shore, calm sea, the whale's back far away leaving. A gourd plant grows on the sand with wide leaves and makes a patch of shade; nobody is drawn under it. The plant's growth is animated.",
+    "ambience": "shore-dawn"
+   },
+   {
+    "id": "y8",
+    "label": "إيمان قومه",
+    "narration": "ثُمَّ أَرْسَلَهُ اللهُ إِلَى قَوْمِهِ، وَكَانُوا مِئَةَ أَلْفٍ أَوْ يَزِيدُونَ، فَآمَنُوا، فَكَشَفَ اللهُ عَنْهُمُ الْعَذَابَ وَمَتَّعَهُمْ.",
+    "scene": "The town of scene y2 again in warm morning light, greener, many windows lit, calm sky. Nobody drawn.",
+    "ambience": "day-calm"
+   },
+   {
+    "id": "y9",
+    "label": "ماذا نتعلم",
+    "narration": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: إِذَا أَصَابَنَا هَمٌّ أَوْ ضِيقٌ، دَعَوْنَا اللهَ وَسَبَّحْنَاهُ، فَهُوَ يَسْمَعُنَا وَيُنَجِّينَا. وَنَحْفَظُ دُعَاءَ يُونُسَ عَلَيْهِ السَّلَامُ وَنَدْعُو بِهِ.",
+    "scene": "Closing card on the calm night sea of y1. Under the lesson line, the verse of the Quran moment again from the app's Quran source, with a button to hear it from the reciter and a button to replay the story.",
+    "ambience": "sea-calm"
+   }
+  ],
+  "quranMoment": {
+   "after": "y6",
+   "surah": 21,
+   "ayah": 87,
+   "labelKey": "story.yunus.ayah",
+   "rule": "Text from the app's own Quran source, sound from the app's own reciter. The child voice never recites it. The story waits until the recitation ends or the child taps next."
+  }
+ },
+ "prayer": {
+  "note": "Two rak'ahs. Wording of the movements is the lead's and waits for the reviewers. Every dhikr text comes from adhkar.json by id.",
+  "steps": [
+   {
+    "id": "p0",
+    "title": "قبل الصلاة",
+    "pose": "stand",
+    "parts": [
+     "هَيَّا نَتَعَلَّمْ صِفَةَ الصَّلَاةِ خُطْوَةً خُطْوَةً. نَتَوَضَّأُ، وَنَسْتَقْبِلُ الْقِبْلَةَ، وَنَنْوِي الصَّلَاةَ بِقُلُوبِنَا."
+    ],
+    "showAdhkar": []
+   },
+   {
+    "id": "p1",
+    "title": "تكبيرة الإحرام",
+    "pose": "takbir",
+    "parts": [
+     "نَرْفَعُ أَيْدِيَنَا وَنَقُولُ: اللهُ أَكْبَرُ."
+    ],
+    "showAdhkar": []
+   },
+   {
+    "id": "p2",
+    "title": "دعاء الاستفتاح",
+    "pose": "qiyam",
+    "parts": [
+     "نَضَعُ الْيَدَ الْيُمْنَى عَلَى الْيُسْرَى عَلَى الصَّدْرِ، وَنَنْظُرُ إِلَى مَوْضِعِ السُّجُودِ، وَنَقُولُ دُعَاءَ الِاسْتِفْتَاحِ:",
+     {
+      "adhkar": 27
+     }
+    ],
+    "showAdhkar": [
+     27
+    ]
+   },
+   {
+    "id": "p3",
+    "title": "سورة الفاتحة",
+    "pose": "qiyam",
+    "parts": [
+     "ثُمَّ نَسْتَعِيذُ بِاللهِ مِنَ الشَّيْطَانِ الرَّجِيمِ، وَنَقْرَأُ سُورَةَ الْفَاتِحَةِ."
+    ],
+    "showAdhkar": []
+   },
+   {
+    "id": "p3b",
+    "title": "بعد الفاتحة",
+    "pose": "qiyam",
+    "parts": [
+     "وَبَعْدَ الْفَاتِحَةِ نَقْرَأُ مَا تَيَسَّرَ مِنَ الْقُرْآنِ، مِثْلَ سُورَةٍ قَصِيرَةٍ."
+    ],
+    "showAdhkar": []
+   },
+   {
+    "id": "p4",
+    "title": "الركوع",
+    "pose": "ruku",
+    "parts": [
+     "ثُمَّ نُكَبِّرُ وَنَرْكَعُ. نَضَعُ أَيْدِيَنَا عَلَى رُكَبِنَا، وَنَجْعَلُ ظُهُورَنَا مُسْتَوِيَةً، وَنَقُولُ ثَلَاثَ مَرَّاتٍ:",
+     {
+      "adhkar": 33
+     },
+     {
+      "adhkar": 33
+     },
+     {
+      "adhkar": 33
+     }
+    ],
+    "showAdhkar": [
+     33
+    ]
+   },
+   {
+    "id": "p5",
+    "title": "الرفع من الركوع",
+    "pose": "itidal",
+    "parts": [
+     "ثُمَّ نَرْفَعُ مِنَ الرُّكُوعِ وَنَقُولُ:",
+     {
+      "adhkar": 38
+     },
+     "فَإِذَا اعْتَدَلْنَا قَائِمِينَ قُلْنَا:",
+     {
+      "adhkar": 39
+     }
+    ],
+    "showAdhkar": [
+     38,
+     39
+    ]
+   },
+   {
+    "id": "p6",
+    "title": "السجود",
+    "pose": "sujud",
+    "parts": [
+     "ثُمَّ نُكَبِّرُ وَنَسْجُدُ عَلَى سَبْعَةِ أَعْضَاءٍ: الْجَبْهَةِ مَعَ الْأَنْفِ، وَالْيَدَيْنِ، وَالرُّكْبَتَيْنِ، وَأَطْرَافِ الْقَدَمَيْنِ. وَنَقُولُ ثَلَاثَ مَرَّاتٍ:",
+     {
+      "adhkar": 41
+     },
+     {
+      "adhkar": 41
+     },
+     {
+      "adhkar": 41
+     }
+    ],
+    "showAdhkar": [
+     41
+    ]
+   },
+   {
+    "id": "p7",
+    "title": "الجلسة بين السجدتين",
+    "pose": "julus",
+    "parts": [
+     "ثُمَّ نُكَبِّرُ وَنَجْلِسُ مُطْمَئِنِّينَ، وَنَقُولُ:",
+     {
+      "adhkar": 48
+     }
+    ],
+    "showAdhkar": [
+     48
+    ]
+   },
+   {
+    "id": "p8",
+    "title": "السجدة الثانية",
+    "pose": "sujud",
+    "parts": [
+     "ثُمَّ نُكَبِّرُ وَنَسْجُدُ السَّجْدَةَ الثَّانِيَةَ، وَنَقُولُ فِيهَا مِثْلَ مَا قُلْنَا فِي الْأُولَى."
+    ],
+    "showAdhkar": [
+     41
+    ]
+   },
+   {
+    "id": "p9",
+    "title": "الركعة الثانية",
+    "pose": "qiyam",
+    "parts": [
+     "ثُمَّ نَقُومُ إِلَى الرَّكْعَةِ الثَّانِيَةِ، فَنَقْرَأُ الْفَاتِحَةَ وَسُورَةً قَصِيرَةً، ثُمَّ نَرْكَعُ وَنَسْجُدُ كَمَا فَعَلْنَا فِي الرَّكْعَةِ الْأُولَى."
+    ],
+    "showAdhkar": []
+   },
+   {
+    "id": "p10",
+    "title": "التشهّد",
+    "pose": "tashahhud",
+    "parts": [
+     "وَبَعْدَ السَّجْدَةِ الثَّانِيَةِ نَجْلِسُ لِلتَّشَهُّدِ، وَنُشِيرُ بِالسَّبَّابَةِ، وَنَقُولُ:",
+     {
+      "adhkar": 52
+     }
+    ],
+    "showAdhkar": [
+     52
+    ]
+   },
+   {
+    "id": "p11",
+    "title": "الصلاة على النبي ﷺ",
+    "pose": "tashahhud",
+    "parts": [
+     "ثُمَّ نُصَلِّي عَلَى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، فَنَقُولُ:",
+     {
+      "adhkar": 53
+     }
+    ],
+    "showAdhkar": [
+     53
+    ]
+   },
+   {
+    "id": "p12",
+    "title": "التسليم",
+    "pose": "taslim",
+    "parts": [
+     "ثُمَّ نُسَلِّمُ عَنِ الْيَمِينِ: السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ. وَعَنِ الْيَسَارِ: السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ. وَبِهَذَا تَمَّتْ صَلَاةٌ مِنْ رَكْعَتَيْنِ، مِثْلُ صَلَاةِ الْفَجْرِ."
+    ],
+    "showAdhkar": []
+   }
+  ],
+  "fatiha": {
+   "afterStep": "p3",
+   "surah": 1,
+   "ayahFrom": 1,
+   "ayahTo": 7,
+   "rule": "Shown from the app's Quran source and played from the app's reciter, never by the child voice."
+  }
+ },
+ "audio": {
+  "voices": {
+   "hamza": {
+    "for": "boy",
+    "engineVoice": "Zephyr"
+   },
+   "hind": {
+    "for": "girl",
+    "engineVoice": "Laomedeia"
+   }
+  },
+  "layout": "audio/<voice>/<clipId>.<ext> with audio/AUDIO-MANIFEST.json listing every clip: id, voice, file, seconds, sha256, text",
+  "clipIds": {
+   "welcome": [
+    "w.greet.generic",
+    "w.intro",
+    "w.greet.hamza",
+    "w.greet.muhammad",
+    "w.greet.abdullah",
+    "w.greet.ahmad",
+    "w.greet.ali",
+    "w.greet.omar",
+    "w.greet.khalid",
+    "w.greet.fahad",
+    "w.greet.yusuf",
+    "w.greet.salman",
+    "w.greet.musaed",
+    "w.greet.nasser",
+    "w.greet.hind",
+    "w.greet.fatima",
+    "w.greet.maryam",
+    "w.greet.aisha",
+    "w.greet.sara",
+    "w.greet.noura",
+    "w.greet.reem",
+    "w.greet.dana",
+    "w.greet.lulwa",
+    "w.greet.shaikha",
+    "w.greet.jana",
+    "w.greet.hessa"
+   ],
+   "dhikr": [
+    "d1"
+   ],
+   "story": [
+    "y1",
+    "y2",
+    "y3",
+    "y4",
+    "y5",
+    "y6",
+    "y7",
+    "y8",
+    "y9"
+   ],
+   "prayer": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p3b",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9",
+    "p10",
+    "p11",
+    "p12"
+   ]
+  },
+  "note": "A greet clip for a name exists only in the voice of its gender. A part written as {\"adhkar\": n} was spoken from the text of adhkar.json item n without its brackets and without its repeat note."
+ }
+}

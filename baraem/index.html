@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF3D6">
+<meta name="color-scheme" content="light only">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>Baraem Ezik</title>
+<!-- Baraem Ezik: the children's section (KIDS1, a decision build on a preview).
+     Every word on a screen is live text read at run time from content.json, adhkar.json and the app's Quran file.
+     The child's name, age and choice never leave this device. This page registers no service worker. -->
+<link rel="preload" href="/baraem/fonts/BalooBhaijaan2-arabic.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/baraem/img/entry.webp?v=k1a" as="image" type="image/webp">
+<link rel="stylesheet" href="/baraem/baraem.css?v=k1a">
+<style>
+  /* first paint: Ezik's own blue, so entering starts from where the child was */
+  html, body { margin: 0; height: 100%; background: #2455E8; }
+  #app { position: fixed; inset: 0; }
+  #veil { position: absolute; inset: 0; z-index: 90; background: transparent; }
+</style>
+</head>
+<body>
+<div id="app" data-screen="boot">
+  <div id="stage"></div>
+  <div id="sheet" hidden></div>
+  <div id="veil" aria-hidden="true"><i></i><i></i></div>
+</div>
+<audio id="voice" preload="none" playsinline></audio>
+<script src="/baraem/baraem.js?v=k1a" defer></script>
+<script src="/baraem/screens.js?v=k1a" defer></script>
+<script src="/baraem/rig.js?v=k1a" defer></script>
+<script src="/baraem/story.js?v=k1a" defer></script>
+<script src="/baraem/prayer.js?v=k1a" defer></script>
+</body>
+</html>
