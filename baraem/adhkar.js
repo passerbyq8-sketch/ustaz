@@ -187,8 +187,9 @@
       counter = B.counter(n, { full: function () { if (ended) mainMode(bMain, 'next'); } });
       return h('div', { class: 'pgk ad-dh ad-cnt' }, counter.el, h('span', { class: 'read small ad-hint pg', text: t('adhkar.count.hint') }));
     }
-    function buildDhikr(it) {
+    function buildDhikr(it, my) {
       return B.slice({ text: it.text, start: it.start, item: it.item }, it.source).then(function (text) {
+        if (my !== token || gone) return false;   // the child has moved on: this draw writes nothing
         if (text == null) return false;
         var d = h('p', { class: 'read dhikr', 'data-slice': key + ':' + it.item });
         body.textContent = ''; body.appendChild(h('div', { class: 'pgk ad-dh' }, d));
@@ -197,9 +198,10 @@
         return true;
       });
     }
-    function buildQuran(it) {
+    function buildQuran(it, my) {
       var many = it.verses.length > 1;
       return Promise.all([B.verses(it.verses), many ? Promise.all(it.verses.map(function (r) { return B.surahName(r.surah).catch(function () { return ''; }); })) : Promise.resolve([])]).then(function (res) {
+        if (my !== token || gone) return false;
         var vs = res[0], names = res[1], q = null, lastS = null;
         body.textContent = ''; ays = []; verses = vs;
         vs.forEach(function (v) {
@@ -248,14 +250,15 @@
       place.textContent = B.fill(t('adhkar.count.of'), { done: B.num(idx + 1), total: B.num(items.length) });
       bar.style.width = ((idx + 1) / items.length * 100).toFixed(1) + '%'; bPrev.disabled = idx === 0; qline.hidden = it.kind !== 'quran';
       card.classList.remove('silent'); counter = null; ended = false; mainMode(bMain, 'resume');
-      (it.kind === 'quran' ? buildQuran(it) : buildDhikr(it)).then(function (ok) {
+      body.textContent = ''; ays = []; more.textContent = ''; el.removeAttribute('data-drawn');   // never the last item's words under this item's number
+      (it.kind === 'quran' ? buildQuran(it, my) : buildDhikr(it, my)).then(function (ok) {
         if (my !== token || gone) return;
         if (!ok) {   // not drawn: step over it, in the direction of travel
           if (dir < 0 && idx > 0) return show(idx - 1, -1);
           if (idx < items.length - 1) return show(idx + 1, 1);
           return finish();
         }
-        pager.cur = 0; pager.layout(); pages();
+        el.setAttribute('data-drawn', '1'); pager.cur = 0; pager.layout(); pages();
         // the lines said only the first time: the door's own, the Quran hint, the counter's hint; then the item itself
         var q = [[key, L[key]]]; if (it.kind === 'quran') q.push(['a.quran', L.quran]); else if (it.count > 1) q.push(['a.count', L.count]);
         waiting = true;
@@ -284,7 +287,7 @@
     window.addEventListener('resize', onResize);
     return {
       el: el,
-      enter: function () { show(idx, 1); },
+      enter: function () { ['split', 'quran', 'tables'].forEach(function (k) { B.data(k).catch(function () {}); }); show(idx, 1); },   // the door's files are asked for as it opens
       leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); },
       hide: function () { if (ctl && !ctl.done && !paused) { paused = true; ctl.pause(); mainMode(bMain, 'resume'); } },
       // the checks' own way in

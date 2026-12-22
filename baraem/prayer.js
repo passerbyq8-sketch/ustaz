@@ -62,8 +62,9 @@
     }
 
     // one step: its sentences, and each dhikr as its exact slice in large coloured type (with a counter when it is repeated)
-    function buildStep(st) {
+    function buildStep(st, my) {
       return Promise.all((st.showAdhkar || []).map(function (sl) { return B.slice(sl); })).then(function (texts) {
+        if (my !== token || gone) return;   // the child has moved on: this draw writes nothing
         var left = (st.showAdhkar || []).map(function (sl, i) { return { sl: sl, text: texts[i] }; }), k = 0;
         body.textContent = ''; nar = new B.Narration();
         st.parts.forEach(function (part) {
@@ -112,6 +113,7 @@
     function fatiha(my) {
       num.textContent = ''; num.hidden = true; ttl.textContent = t('prayer.fatiha.label'); bReplay.hidden = false; card.classList.remove('silent');
       var ay = [], a; for (a = F.ayahFrom; a <= F.ayahTo; a++) ay.push(a);
+      body.textContent = '';   // never the last step's words under this name
       B.verses([F]).then(function (vs) {
         if (my !== token || gone) return;
         body.textContent = ''; nar = null;
@@ -142,7 +144,8 @@
       var st = steps.filter(function (s) { return s.id === id; })[0];
       num.hidden = false; num.textContent = B.num(st.n); ttl.textContent = st.title;
       if (st.pose === 'board') showBoard(true); else { showBoard(false); rig.to(POSE[st.pose] || st.pose, 1000); }
-      buildStep(st).then(function () { if (my !== token || gone) return; timer = setTimeout(function () { if (my === token) say(st, my); }, st.pose === 'board' ? 300 : 700); });
+      body.textContent = '';   // never the last step's words under this step's name
+      buildStep(st, my).then(function () { if (my !== token || gone) return; timer = setTimeout(function () { if (my === token) say(st, my); }, st.pose === 'board' ? 300 : 700); });
     }
     bMain.addEventListener('click', function () {
       var mode = bMain.getAttribute('data-act');
