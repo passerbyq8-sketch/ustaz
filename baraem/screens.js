@@ -82,8 +82,7 @@
       if (gone) return; i++;
       if (i >= lines.length) { timer = setTimeout(leave, 900); return; }
       nar = new B.Narration(); var b = nar.block(said, lines[i].text); nar.speak(b); nar.seal(); nar.none();
-      ctl = B.say(lines[i].id, nar.seconds(), {
-        time: function (tt, d) { nar.set(d ? tt / d : 0); },
+      ctl = B.sayNar(lines[i].id, nar, {
         end: function () { nar.all(); timer = setTimeout(next, 550); },
         missing: function () { if (!chipBox.firstChild) chipBox.appendChild(B.missingChip()); },
         blocked: function (c) {
@@ -203,8 +202,7 @@
     function listen() {
       if (!nar || gone) return;
       intro.classList.add('track'); body.classList.add('track'); nar.none(); state = 'playing'; paint();
-      ctl = B.say(D.id, nar.seconds(), {
-        time: function (tt, d) { nar.set(d ? tt / d : 0); },
+      ctl = B.sayNar(D.id, nar, {
         end: function () { nar.all(); state = 'done'; paint(); },
         missing: function () { if (!chipBox.firstChild) chipBox.appendChild(B.missingChip()); },
         blocked: function () { state = 'paused'; paint(); }

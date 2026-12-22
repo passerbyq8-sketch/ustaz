@@ -97,9 +97,9 @@
         var st = nar.sentenceStarts();
         cues = [{ at: 0, pose: 'taslim-right' }, { at: st.length > 2 ? st[2] : 0.4, pose: 'taslim-left' }, { at: st.length > 4 ? st[4] : 0.8, pose: 'julus' }].map(function (c) { return { at: c.at, pose: c.pose, done: false }; });
       }
-      ctl = B.say(id, nar.seconds(), {
-        time: function (tt, d) {
-          var f = d ? tt / d : 0; nar.set(f); pager.follow(nar.currentEl());
+      ctl = B.sayNar(id, nar, {
+        frac: function (f) {
+          pager.follow(nar.currentEl());
           cues.forEach(function (c) { if (!c.done && f >= c.at && (f > 0 || c.at === 0)) { c.done = true; rig.to(c.pose, 1100); el.setAttribute('data-pose', c.pose); } });
         },
         end: function () { nar.all(); after(my); },

@@ -35,24 +35,26 @@
       var m = h('div', { style: 'position:absolute;inset:0;-webkit-mask-image:linear-gradient(to right,transparent 46%,#000 62%);mask-image:linear-gradient(to right,transparent 46%,#000 62%)' }, wave('wave-n3', 67.5, { d: 8, dx: 4, hv: 4 }));
       m.firstChild.style.filter = 'hue-rotate(-12deg) saturate(.62) brightness(1.42)';
       w.appendChild(m);
-    }, start: function (S) { S.cam(0.42, 0); S.cam(0.5, 22); }, cues: function (S, R, st) { return [{ at: st.length > 1 ? st[st.length - 1] : 0.6, run: function () { R.ship.classList.add('on'); } }]; } },
+    }, start: function (S) { S.cam(0.42, 0); S.cam(0.5, 22); }, cues: function (S, R, st, br) { return [{ at: br.length ? br[br.length - 1] : 0.6, run: function () { R.ship.classList.add('on'); } }]; } },
     y4: { pics: ['y4', 'ship', 'wave-s1', 'wave-s2', 'wave-s3'], cam: 0.86, build: function (w, R) {
       w.appendChild(pl('y4')); w.appendChild(box('glow lightning', -8, 6, 84, 30)); w.appendChild(h('div', { class: 'deepext' }));
       w.appendChild(wave('wave-s1', 61.5, { d: 6.5, dx: 7, hv: 7, dy: 3.4 }));
       w.appendChild(ob('ship', 25, 49.5, 48, '', 'pitch'));
-      w.appendChild(wave('wave-s2', 67.5, { d: 5.6, dx: 9, dl: -2, hv: 9, dy: 2.9, flip: true })); w.appendChild(wave('wave-s3', 74.5, { d: 4.8, dx: 11, dl: -3.5, hv: 10, dy: 2.6 }));
+      w.appendChild(wave('wave-s2', 67.5, { d: 5.6, dx: 9, dl: -2, hv: 9, dy: 2.9, flip: true })); var w3 = wave('wave-s3', 74.5, { d: 4.8, dx: 11, dl: -3.5, hv: 10, dy: 2.6 }); w3.style.webkitMaskImage = w3.style.maskImage = 'linear-gradient(#000 62%, transparent 96%)'; w.appendChild(w3);
       R.rain = h('div', null, h('div', { class: 'rain' }), h('div', { class: 'rain r2' })); R.rain.style.cssText = 'position:absolute;inset:0;transition:opacity 5s ease'; w.appendChild(R.rain);
     }, start: function (S) { S.cam(0.86, 0); },
       // the last sentence: the camera only goes down, from the ship to the dark water
-      cues: function (S, R, st) { return [{ at: st.length > 1 ? st[st.length - 1] + (1 - st[st.length - 1]) * 0.45 : 0.8, run: function () { S.cam(2.15, 9); R.rain.style.opacity = '0'; } }]; } },
+      cues: function (S, R, st, br) { var last = st[st.length - 1] || 0, inLast = br.filter(function (x) { return x > last + 0.01; }), at = inLast.length ? inLast[0] : last + (1 - last) * 0.45; return [{ at: at, run: function () { S.cam(2.15, 6.5); R.rain.style.opacity = '0'; } }]; } },
     y5: { pics: ['y5', 'whale'], cam: 0, build: function (w, R) {
       w.appendChild(pl('y5'));
       w.appendChild(h('div', { class: 'ob glide', style: 'left:0;top:36%;width:112%;animation-delay:-13s' }, h('div', null, B.img('whale'))));
       R.shade = h('div', { class: 'shade' }); w.appendChild(R.shade);
     }, start: function (S) { S.cam(0, 0); S.cam(0.9, 22); },
-      cues: function (S, R, st) {
-        var a = st.length > 2 ? st[2] : 0.55, span = 1 - a, darks = S.darks.children, o = [0.24, 0.42, 0.58];
-        return [0, 1, 2].map(function (i) { return { at: a + span * i / 3.1, run: function () { darks[i].classList.add('on'); R.shade.style.opacity = String(o[i]); } }; });
+      cues: function (S, R, st, br) {
+        // each darkness is named as the voice names it: the last sentence's start, then its two commas
+        var a = st.length > 2 ? st[st.length - 1] : 0.55, span = 1 - a, darks = S.darks.children, o = [0.24, 0.42, 0.58], inLast = br.filter(function (x) { return x > a + 0.01; });
+        var at = inLast.length >= 2 ? [a, inLast[0], inLast[1]] : [a, a + span / 3.1, a + span * 2 / 3.1];
+        return [0, 1, 2].map(function (i) { return { at: at[i], run: function () { darks[i].classList.add('on'); R.shade.style.opacity = String(o[i]); } }; });
       }, overlay: 'darks' },
     y6: { pics: ['y6'], cam: 0.4, build: function (w, R) { w.appendChild(pl('y6')); R.warm = box('glow warm', 3, 17, 94); w.appendChild(R.warm); },
       start: function (S, R) { S.cam(0.4, 0); requestAnimationFrame(function () { requestAnimationFrame(function () { R.warm.classList.add('on'); }); }); } },
@@ -66,16 +68,16 @@
           h('div', { class: sway ? 'leafsway' : '', style: 'transform-origin:' + ox + '% ' + oy + '%;--dl:-' + (delay % 3) + 's' }, B.img(name)));
         R.grow.push(d); w.appendChild(d);
       }
-      g('gourd-vine', 47, 56.5, 17, 50, 100, 0, 4.5, false);
-      g('gourd-leaf5', 26, 70.5, 23, 82, 96, 2.2, 1.8, true);
-      g('gourd-leaf2', 55, 63, 28, 4, 22, 3.1, 1.9, true);
-      g('gourd-leaf1', 31, 55, 27, 56, 98, 4.0, 1.9, true);
-      g('gourd-leaf4', 58, 50.5, 23, 22, 96, 4.9, 1.8, true);
-      g('gourd-leaf3', 43, 47.5, 25, 22, 97, 5.7, 1.9, true);
-      g('gourd-fruit1', 57, 76.5, 12.5, 50, 100, 7.0, 1.6, false);
-      g('gourd-fruit2', 44, 80.5, 8.5, 50, 100, 7.8, 1.5, false);
+      g('gourd-vine', 47, 56.5, 17, 50, 100, 0, 2.7, false);
+      g('gourd-leaf5', 26, 70.5, 23, 82, 96, 1.21, 1.08, true);
+      g('gourd-leaf2', 55, 63, 28, 4, 22, 1.71, 1.14, true);
+      g('gourd-leaf1', 31, 55, 27, 56, 98, 2.2, 1.14, true);
+      g('gourd-leaf4', 58, 50.5, 23, 22, 96, 2.7, 1.08, true);
+      g('gourd-leaf3', 43, 47.5, 25, 22, 97, 3.14, 1.14, true);
+      g('gourd-fruit1', 57, 76.5, 12.5, 50, 100, 3.85, 1, false);
+      g('gourd-fruit2', 44, 80.5, 8.5, 50, 100, 4.29, 1, false);
     }, start: function (S, R) { S.cam(0.46, 0); S.cam(0.62, 16); requestAnimationFrame(function () { requestAnimationFrame(function () { R.back.classList.add('on'); }); }); },
-      cues: function (S, R, st) { return [{ at: st.length > 1 ? st[1] : 0.4, run: function () { R.grow.forEach(function (d) { d.classList.add('on'); }); R.shadePatch.classList.add('on'); } }]; } },
+      cues: function (S, R, st, br) { return [{ at: br.length ? br[br.length - 1] : 0.4, run: function () { R.grow.forEach(function (d) { d.classList.add('on'); }); R.shadePatch.classList.add('on'); } }]; } },
     y8: { pics: ['y8', 'palm-1', 'palm-2'], cam: 0.22, build: function (w) {
       w.appendChild(pl('y8', 'drift')); w.appendChild(box('glow sunrays', 24, -8, 68));
       w.appendChild(ob('palm-1', -10, 51, 36, 'palm', null)); w.appendChild(ob('palm-2', 74, 48, 34, 'palm', null)).style.setProperty('--dl', '-2.5s');
@@ -140,10 +142,10 @@
       var nx = order[idx + 1]; if (SCENES[nx]) B.preload(SCENES[nx].pics); else if (nx === 'verse' || nx === 'end') B.data('quran').catch(function () {});
       nar = new B.Narration(); nar.speak(nar.block(read, seg.narration)); nar.seal(); nar.none();
       pager.cur = 0; pager.layout();
-      cues = (s.def.cues ? s.def.cues(s.api, s.R, nar.sentenceStarts()) : []).map(function (c) { return { at: c.at, run: c.run, done: false }; });
-      ctl = B.say(seg.id, nar.seconds(), {
-        time: function (tt, d) {
-          var f = d ? tt / d : 0; nar.set(f); pager.follow(nar.currentEl());
+      cues = (s.def.cues ? s.def.cues(s.api, s.R, nar.sentenceStarts(), nar.breaks()) : []).map(function (c) { return { at: c.at, run: c.run, done: false }; });
+      ctl = B.sayNar(seg.id, nar, {
+        frac: function (f) {
+          pager.follow(nar.currentEl());
           cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } });
         },
         end: function () { if (my !== token) return; nar.all(); cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } }); timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1100); },

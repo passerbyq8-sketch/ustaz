@@ -288,7 +288,7 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 @keyframes rain { from { transform: translate(0, -64px); } to { transform: translate(-16px, 0); } }
 .lightning { background: radial-gradient(ellipse at center, rgba(214, 224, 255, .55) 0%, rgba(214, 224, 255, .12) 45%, rgba(214, 224, 255, 0) 70%); animation: lightning 9s ease-in-out infinite; opacity: 0; }
 @keyframes lightning { 0%, 38%, 62%, 100% { opacity: 0; } 46% { opacity: .5; } 50% { opacity: .28; } 54% { opacity: .55; } }
-.deepext { position: absolute; left: 0; right: 0; top: 99.5%; height: 70%; background: linear-gradient(#12305A 0%, #0D2745 30%, #07162B 100%); }
+.deepext { position: absolute; left: 0; right: 0; top: 99.5%; height: 70%; background: linear-gradient(#143537 0%, #123247 20%, #0D2745 50%, #07162B 100%); }
 .shade { position: absolute; inset: 0; background: #050B1C; opacity: 0; transition: opacity 3.5s ease; pointer-events: none; }
 .glide { animation: glide 46s linear infinite; }
 @keyframes glide { from { transform: translateX(120%); } to { transform: translateX(-160%); } }

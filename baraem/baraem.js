@@ -126,10 +126,14 @@
       var f = String(r.file).replace(/\\/g, '/').replace(/^\.?\//, '').replace(/^audio\//, '');
       if (f.indexOf('/') < 0 && r.voice) f = r.voice + '/' + f;
       var voice = r.voice || f.split('/')[0];
-      (B.clips[voice] = B.clips[voice] || {})[r.id] = { url: B.BASE + 'audio/' + f + '?v=' + B.V, seconds: Number(r.seconds) || 0 };
+      (B.clips[voice] = B.clips[voice] || {})[r.id] = { url: B.BASE + 'audio/' + f + '?v=' + B.V, seconds: Number(r.seconds) || 0, key: f.replace(/\.[a-z0-9]+$/i, ''), sha: String(r.sha256 || '').slice(0, 12).toLowerCase() };
       B.packIn = true;
     });
   }
+  // the real pauses of each clip (audio/marks.json, made from the files themselves); used only while a clip's sha256 still matches
+  B.marks = {};
+  function readMarks(m) { B.marks = (m && m.clips) || {}; }
+  B.clipMarks = function (id) { var c = B.clip(id), m = c && B.marks[c.key]; return m && c.sha && m.sha === c.sha ? m : null; };
   B.clip = function (id) {
     var v = B.companion(), c = B.clips[v] && B.clips[v][id], k;
     if (c) return c;
@@ -187,6 +191,16 @@
     return ctl;
   }
   B.say = function (clipId, est, cb) { var c = B.clip(clipId); return play({ id: clipId, url: c && c.url, seconds: c && c.seconds, est: est }, cb); };
+  // a clip read against its words: the marker follows the clip's real pauses when they are known
+  // cb = { frac(f, t, dur), end, missing, blocked }
+  B.sayNar = function (clipId, nar, cb) {
+    cb = cb || {}; nar.warp(B.clipMarks(clipId)); B.lastNar = nar;
+    var ctl = B.say(clipId, nar.seconds(), {
+      time: function (t, d) { var f = (nar.anch && ctl && !ctl.sim) ? (t >= d ? 1 : nar.fracAt(t)) : (d ? t / d : 0); nar.set(f); if (cb.frac) cb.frac(f, t, d); },
+      end: cb.end, missing: cb.missing, blocked: cb.blocked
+    });
+    return ctl;
+  };
   // the app's reciter, verse after verse; cb = { ayah(i), time, end, missing }
   B.recite = function (surah, ayahs, cb) {
     cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false };
@@ -311,6 +325,56 @@
       b.units.forEach(function (u) { if (seen.indexOf(u.sent) < 0) { seen.push(u.sent); u.sent.classList.toggle('now', u.sent === nowSent); } });
     }, this);
     return idx;
+  };
+  // Real pauses: each sentence boundary is tied to the pause of the clip that falls where the words say it should, so the
+  // marker cannot drift further than one sentence. Without marks the marker runs in proportion to the letters.
+  // every place the voice may breathe: a sentence's end, a repeat of a dhikr, and a comma, colon or full stop inside a sentence
+  B.Narration.prototype.breaks = function () {
+    var out = [], self = this, n = this.line.length;
+    this.line.forEach(function (x, i) {
+      if (i >= n - 1 || !x.w) return;
+      var u = x.b.units[x.i], nx = self.line[i + 1], end = nx.b !== x.b || nx.pass !== x.pass || nx.b.units[nx.i].sent !== u.sent;
+      if (end || /[\u060C\u061B\u061F:.!)]\s*$/.test(u.el.textContent)) { var f = self.cum[i] / (self.total || 1); if (f > 0 && f < 1 && out[out.length - 1] !== f) out.push(f); }
+    });
+    return out;
+  };
+  // ties boundaries (fractions inside f0..f1) to pauses (inside t0..t1), in order, each to the pause nearest to where the
+  // letters say it falls, measured in voiced time; a boundary with no pause in reach stays untied
+  function tie(fr, f0, f1, t0, t1, P, tolMax) {
+    var n = fr.length, m = P.length, k, j, none = fr.map(function () { return null; }); if (!n || !m) return none;
+    var gone = 0, u = P.map(function (p) { var x = p[0] - t0 - gone; gone += p[1] - p[0]; return x; }), V = Math.max(0.1, t1 - t0 - gone), tol = Math.max(0.6, Math.min(tolMax, V * 0.16)), SKIP = tol * 0.75, f = [], from = [];
+    for (k = 0; k <= n; k++) { f.push([]); from.push([]); for (j = 0; j <= m; j++) { f[k].push(Infinity); from[k].push(null); } }
+    for (j = 0; j <= m; j++) f[0][j] = 0;
+    for (k = 0; k < n; k++) for (j = 0; j <= m; j++) {
+      var base = f[k][j]; if (base === Infinity) continue;
+      if (base + SKIP < f[k + 1][j]) { f[k + 1][j] = base + SKIP; from[k + 1][j] = [j, -1]; }
+      for (var q = j; q < m; q++) { var dv = Math.abs((fr[k] - f0) / (f1 - f0) * V - u[q]); if (dv > tol) continue; var c = base + dv - 0.5 * Math.min(0.8, P[q][1] - P[q][0]); if (c < f[k + 1][q + 1]) { f[k + 1][q + 1] = c; from[k + 1][q + 1] = [j, q]; } }
+    }
+    var bj = 0; for (j = 1; j <= m; j++) if (f[n][j] < f[n][bj]) bj = j;
+    for (k = n, j = bj; k > 0; k--) { var fr2 = from[k][j]; if (!fr2) break; if (fr2[1] >= 0) none[k - 1] = P[fr2[1]]; j = fr2[0]; }
+    return none;
+  }
+  // Real pauses: first each sentence's end is tied to its pause in the clip, then the commas between two tied ends, so
+  // the marker cannot drift further than one phrase. Without marks the marker runs in proportion to the letters.
+  B.Narration.prototype.warp = function (mk) {
+    this.anch = null; if (!mk || !mk.d) return this;
+    var P = mk.p || [], s0 = mk.s0 || 0, s1 = mk.s1 || mk.d, sb = this.sentenceStarts().slice(1), all = this.breaks(), A = [{ a: s0, b: s0, f: 0 }], i;
+    tie(sb, 0, 1, s0, s1, P, 4).forEach(function (p, k) { if (p) A.push({ a: p[0], b: p[1], f: sb[k] }); });
+    A.push({ a: s1, b: s1, f: 1 });
+    var more = [];
+    for (i = 1; i < A.length; i++) {
+      var L = A[i - 1], R = A[i], fr = all.filter(function (x) { return x > L.f + 1e-9 && x < R.f - 1e-9; }), Pin = P.filter(function (p) { return p[0] > L.b - 1e-9 && p[1] < R.a + 1e-9 && p !== undefined && !(p[0] === L.a && p[1] === L.b) && !(p[0] === R.a && p[1] === R.b); });
+      tie(fr, L.f, R.f, L.b, R.a, Pin, 1.2).forEach(function (p, k) { if (p) more.push({ a: p[0], b: p[1], f: fr[k] }); });
+    }
+    A = A.concat(more).sort(function (x, y) { return x.a - y.a; });
+    var out = []; A.forEach(function (x) { out.push([x.a, x.f]); if (x.b > x.a) out.push([x.b, x.f]); });
+    this.anch = out; this.tied = A.length - 2; return this;
+  };
+  B.Narration.prototype.fracAt = function (t) {
+    var a = this.anch, i; if (!a) return 0;
+    if (t <= a[0][0]) return t <= 0 ? 0 : 1e-6; if (t >= a[a.length - 1][0]) return 1;
+    for (i = 1; i < a.length; i++) if (t <= a[i][0]) { var w = a[i][0] - a[i - 1][0]; return Math.max(1e-6, w > 0 ? a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (t - a[i - 1][0]) / w : a[i][1]); }
+    return 1;
   };
   B.Narration.prototype.all = function () { this.at = -2; this.set(1); };
   B.Narration.prototype.none = function () { this.at = -2; this.set(0); };
@@ -453,7 +517,7 @@
     var t0 = now();
     Promise.all([
       getJSON(B.BASE + 'content.json?v=' + B.V).then(function (c) { B.content = c; }),
-      getJSON(B.BASE + 'audio/AUDIO-MANIFEST.json?v=' + B.V).then(readManifest).catch(function () { B.packIn = false; })
+      getJSON(B.BASE + 'audio/AUDIO-MANIFEST.json?v=' + B.V).then(readManifest).then(function () { return getJSON(B.BASE + 'audio/marks.json?v=' + B.V).then(readMarks).catch(function () {}); }).catch(function () { B.packIn = false; })
     ]).then(function () {
       document.title = B.t('kids.door.title') || document.title;
       var fonts = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('700 20px "Baloo Bhaijaan 2"', B.t('kids.door.title')), new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
