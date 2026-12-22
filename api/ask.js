@@ -3270,6 +3270,7 @@ export default async function handler(req, res) {
           // CC30 F2: the searches of the fatwa store asked any word, best first; those that fell back to today's request; those asked today's way
           // at once (the rank service had failed in the last five minutes); the longest of them (ms)
           fatwaRankAsked: t.fatwaRankAsked, fatwaRankFellBack: t.fatwaRankFellBack, fatwaRankClosed: t.fatwaRankClosed, fatwaRankMs: t.fatwaRankMs,
+          fatwaNearAsked: t.fatwaNearAsked, fatwaNearFellBack: t.fatwaNearFellBack, fatwaNearClosed: t.fatwaNearClosed, fatwaNearMs: t.fatwaNearMs, // (CC30 M)
           // CC30 F3: the fatwa rows the turn's searches brought (ranked once) and those the cut left out
           fatwaPooled: t.fatwaPooled, fatwaCut: t.fatwaCut,
           // CC30 L1: the library's searches asked for their pool and those asked today's way after it; the pool's further passages ranked, and those cut

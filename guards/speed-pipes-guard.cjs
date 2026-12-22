@@ -303,6 +303,7 @@ function libraryPlain(markup) {
         cards: { buildSourceTag: ASKM.buildSourceTag, buildBookTag: ASKM.buildBookTag, encyclopediaCards: false, max: 3 },
         deps: {
           ...(gradingHead ? { gradingHeadForQuestion: gradingHead } : {}),
+          ...(more.near ? { nearTool: (name, input, ctx) => TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore }) } : {}), // (CC30 M: the search by meaning, by the product's own runner over the same store)
           runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore })
             : (name === 'search_library' && more.library ? Promise.resolve({ text: '', added: more.library.map((row) => ctx.table.add({ ...row })), calls: 1 }) : Promise.resolve({ text: '', added: [], calls: 0 }))),
           searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
@@ -681,6 +682,204 @@ function libraryPlain(markup) {
         && !!rec3 && shows(tOn.text, rec3) && tOn.text.includes('https://' + host3 + '/fatwas/' + id3) && tOn.out.telemetry.directFatwa === true,
         ascii(JSON.stringify({ on: shownT(tOn).length, off: shownT(tOff).length, pooled: tOn.out.telemetry.fatwaPooled, cut: tOn.out.telemetry.fatwaCut, rec: !!rec3, direct: tOn.out.telemetry.directFatwa, card: tOn.text.includes('https://' + host3 + '/fatwas/' + id3) })));
       FSV3.__fatwaTest.openRank();
+
+      // ---------------------------------------------------------------- CC30 M (2026-12-22): BY MEANING, BESIDE
+      // MEASURED (CC29 E3): by the words of the question the very-case fatwa stands in the first 12 for 24 questions of 32, by its meaning for 27,
+      // the two lists side by side for 28. A small service (fatwa-near) holds the model and the store's vectors and answers a question with the
+      // uids of its nearest records; the gather asks it BESIDE the search by words, its records are one more list of the gather's pool, and the
+      // turn ranks every list once (F3). Where it cannot be asked the turn is the turn of the words alone. The switch: lib/cures.js
+      // CC30_M_MEANING_BESIDE (unset: on).
+      {
+        const NEAR3 = new URL(FSV3.FATWA_NEAR_BASE).host;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const withM = async (word, fn) => { const keep = process.env.CC30_M_MEANING_BESIDE; if (word === null) delete process.env.CC30_M_MEANING_BESIDE; else process.env.CC30_M_MEANING_BESIDE = word;
+          try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_M_MEANING_BESIDE; else process.env.CC30_M_MEANING_BESIDE = keep; } };
+        const openM = () => { FSV3.__fatwaTest.openRank(); FSV3.__fatwaTest.openNear(); };
+        // (the store with both services beside it; every request is written down)
+        const bothStore = ({ rank = order12, near = [], nearStatus = 200, nearBuild = FC3.FATWA_EXPECTED_TOTAL, nearSchema = 'fatwa-near-1', nearType = '', nearWait = 0, nearThrows = false, recordsFail = false, log = [] } = {}) => async (u) => {
+          const url = new URL(String(u));
+          if (url.host === NEAR3) {
+            log.push('near ' + url.pathname + ' q=' + url.searchParams.get('q') + ' limit=' + url.searchParams.get('limit') + ' scholar=' + (url.searchParams.get('scholar') || ''));
+            if (nearWait) await new Promise((r) => setTimeout(r, nearWait));
+            if (nearThrows) throw new Error('no such host');
+            if (nearStatus !== 200) return json3(u, nearStatus, '{"ok":false}');
+            const res = json3(u, 200, JSON.stringify({ ok: true, schemaVersion: nearSchema, build: { records: nearBuild, vectorsSha256: 'x' }, query: {}, results: near.map((uid, k) => ({ uid, score: 0.9 - k / 100 })) }));
+            return nearType ? { ...res, headers: { get: () => nearType } } : res;
+          }
+          if (url.host === RANK3) { log.push('rank'); return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: FC3.FATWA_EXPECTED_TOTAL, indexSha256: 'x' }, query: {}, results: rank.map((uid, k) => ({ uid, score: 99 - k })) })); }
+          if (url.pathname === '/api/v1/fatwas/browse' && url.searchParams.get('uids')) {
+            log.push('records ' + url.searchParams.get('uids') + ' view=' + url.searchParams.get('view'));
+            if (recordsFail && url.searchParams.get('uids') === near.join(',')) return json3(u, 500, '{"ok":false}');
+            return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: FC3.FATWA_SCHEMA, results: url.searchParams.get('uids').split(',').map((uid) => pool3.get(uid)) }));
+          }
+          if (url.pathname === '/api/v1/fatwas/search') log.push('search');
+          return replay(u);
+        };
+        const ctxQ = { resolvedTopic: q3, currentQuestion: q3 };
+        const sentQ = FSV3.__fatwaTest.cleanText(q3, 400);
+        const admitted = (uid) => !!FSV3.__fatwaTest.normalizeRecord(pool3.get(uid), ctxQ, false, true, true);
+        const byWords = (uid) => !!FSV3.__fatwaTest.normalizeRecord(pool3.get(uid), ctxQ, false, true);
+        // the near service's list: a record the rank's list holds sixth, then records the rank's list does not hold -- first among them one the
+        // test of the question's words refuses (a record near by meaning may share no word with the question)
+        const spare = others3.filter((uid) => !order12.includes(uid) && admitted(uid));
+        const noWord = spare.filter((uid) => !byWords(uid));
+        const nearList = [order12[5], ...[...noWord.slice(0, 1), ...spare.filter((uid) => !noWord.slice(0, 1).includes(uid))].slice(0, 3)];
+        const nearNew = nearList.slice(1);
+        const idsOf = (o) => (o.records || []).map((r) => String(r.id || '').replace(/^fatwa:/u, ''));
+        const okCheck = async () => ({ status: 'OK' });
+        const nearOf = (store, extra = {}, verify = okCheck, ctx = ctxQ) => FSV3.searchFatwasNear(ctx, { fetchImpl: store, keepNoLink: true, ...extra }, verify);
+        // ---- Ma: the service's reply is checked, its records are the store's
+        openM(); const logA = [];
+        const used = await nearOf(bothStore({ near: nearList, log: logA }));
+        const named3 = String((rec3 && rec3.scholar && rec3.scholar.id) || '');
+        const entry3 = (FC3.FATWA_SCHOLARS || []).find((e) => e.id === named3);
+        openM(); const logN = [];
+        await nearOf(bothStore({ near: [uid3], log: logN }), {}, okCheck, { ...ctxQ, resolvedScholar: { id: String((entry3 && entry3.canonicalId) || ''), display: String((entry3 && entry3.name) || '') } });
+        openM(); const logShape = [];
+        const shape = await nearOf(bothStore({ near: ['not a uid', nearList[1], nearList[1]], log: logShape }));
+        openM(); const logNone = [];
+        const none = await nearOf(bothStore({ near: [], log: logNone }));
+        const long3 = (q3 + ' ').repeat(60).slice(0, 300).trim();
+        const sentLong = FSV3.__fatwaTest.cleanText(long3, 400);
+        openM(); const logLong = [];
+        await nearOf(bothStore({ near: nearList, log: logLong }), {}, okCheck, { resolvedTopic: long3, currentQuestion: long3 });
+        const fails = {};
+        for (const [k, opts] of [['http500', { nearStatus: 500 }], ['schema', { nearSchema: 'fatwa-near-0' }], ['build', { nearBuild: FC3.FATWA_EXPECTED_TOTAL - 1 }], ['type', { nearType: 'text/html' }], ['throws', { nearThrows: true }]]) {
+          openM(); const l1 = []; const l2 = [];
+          const first = await nearOf(bothStore({ near: nearList, log: l1, ...opts }));
+          const shut = FSV3.fatwaNearOpen() === false;
+          const second = await nearOf(bothStore({ near: nearList, log: l2 }));
+          fails[k] = [first.near.outcome, first.records.length, first.calls, l1.length, shut, second.near.outcome, second.records.length, second.calls, l2.length].join();
+        }
+        openM();
+        const refused = await nearOf(bothStore({ near: nearList, nearStatus: 400 }));
+        const afterRefused = FSV3.fatwaNearOpen();
+        const ended = await nearOf(bothStore({ near: nearList, nearThrows: true }), { signal: AbortSignal.abort() });
+        const afterEnded = FSV3.fatwaNearOpen();
+        const noRecords = await nearOf(bothStore({ near: nearList, recordsFail: true }));
+        const unchecked = await nearOf(bothStore({ near: nearList }), {}, async () => ({ status: 'UNVERIFIED' }));
+        let checkThrew = null;
+        try { checkThrew = await nearOf(bothStore({ near: nearList }), {}, async () => { throw new Error('check'); }); } catch { checkThrew = { records: [], near: { outcome: 'THREW' } }; }
+        const afterStore = FSV3.fatwaNearOpen();
+        ok('CC30-Ma THE NEAR SERVICE IS ASKED THE QUESTION WHOLE AND ITS RECORDS ARE THE STORE\'S OWN: one request carries the question whole (a long one to the service\'s own cap, not to a search of today\'s), the count of records wanted and (a named scholar) his id; its uids are asked of the store by its route for named records and come back in the service\'s order, nearest first -- a record that shares no word with the question among them; a uid of no shape is not asked and one twice is asked once; a reply of another schema, of another store\'s count, of no JSON type, a refusal (500) and a failed connection each bring no record, say fell_back and close the service for five minutes (the next search asks nothing and says closed); a question it refuses for its words (400) and the turn\'s own end close nothing; where its uids came and the store\'s records or the store\'s own check did not, no record and the word no_store; it never throws',
+          nearList.length === 4 && noWord.length >= 1 && nearNew.includes(noWord[0]) && same(idsOf(used), nearList) && used.near.outcome === 'used' && used.calls === 1
+          && same(logA, ['near /api/v1/fatwas/near q=' + sentQ + ' limit=12 scholar=', 'records ' + nearList.join(',') + ' view=full'])
+          && !!named3 && logN[0] === 'near /api/v1/fatwas/near q=' + sentQ + ' limit=12 scholar=' + named3
+          && sentLong.length > 240 && logLong[0] === 'near /api/v1/fatwas/near q=' + sentLong + ' limit=12 scholar='
+          && same(logShape.slice(1), ['records ' + nearList[1] + ' view=full']) && same(idsOf(shape), [nearList[1]])
+          && same(idsOf(none), []) && none.near.outcome === 'used' && logNone.length === 1
+          && Object.values(fails).every((v) => v === 'fell_back,0,1,1,true,closed,0,0,0')
+          && refused.near.outcome === 'fell_back' && afterRefused === true && ended.near.outcome === 'fell_back' && afterEnded === true
+          && noRecords.near.outcome === 'no_store' && noRecords.records.length === 0 && unchecked.near.outcome === 'no_store' && unchecked.records.length === 0 && checkThrew.near.outcome === 'no_store' && afterStore === true,
+          ascii(JSON.stringify({ spare: spare.length, noWord: noWord.length, used: idsOf(used).length, logA: logA.length, logN: (logN[0] || '').slice(-24).replace(/[^\x20-\x7e]/g, '~'), shape: [logShape.length, idsOf(shape).length], none: [none.near.outcome, logNone.length], fails: Object.values(fails).filter((v) => v === 'fell_back,0,1,1,true,closed,0,0,0').length, refused: [refused.near.outcome, afterRefused], ended: [ended.near.outcome, afterEnded], store: [noRecords.near.outcome, unchecked.near.outcome, checkThrew.near.outcome, afterStore] })));
+        // ---- Mb: the gather asks by meaning beside the words, each list its own
+        const gatherM = (word, store, extra = {}) => withM(word, () => BW2.gatherBw2({ question: q3, budgetMs: extra.budgetMs || 5000, ...(extra.plan ? { plan: extra.plan, reuse: empty3 } : {}),
+          deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: store }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            ...(extra.noNearTool ? {} : { nearTool: (name, input, ctx) => TOOLS.runTool(name, input, { ...ctx, fetchImpl: store }) }),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+        const byTurns = (lists) => { const out = []; for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i += 1) for (const l of lists) if (l[i] && !out.includes(l[i])) out.push(l[i]); return out; };
+        const nearsOf = (log) => log.filter((line) => line.startsWith('near '));
+        const meaningOf = (g) => (g.searches || []).filter((s) => s.form === 'meaning');
+        const countsOf = (g) => { const n = (g && g.fatwaNear) || {}; return [n.asked, n.fellBack, n.closed]; }; // (a gather that hands no counts on is a row's failure, not the guard's crash)
+        openM(); const logB = [];
+        const gM = await gatherM(null, bothStore({ near: nearList, log: logB }));
+        const poolM = gM.fatwaPools && gM.fatwaPools[0];
+        const placesM = (uid) => ((poolM && poolM.seen.get('fatwa:' + uid)) || []).map(([, place]) => place).sort((a, b) => a - b);
+        const listsM = (uid) => new Set(((poolM && poolM.seen.get('fatwa:' + uid)) || []).map(([list]) => list)).size;
+        openM(); const logOffM = [];
+        const gMoff = await gatherM('off', bothStore({ near: nearList, log: logOffM }));
+        openM(); const logF3 = [];
+        const gMnoPool = await withF3('off', () => gatherM(null, bothStore({ near: nearList, log: logF3 })));
+        openM(); const logOwn = [];
+        const gMown = await gatherM(null, bothStore({ near: nearList, log: logOwn }), { noNearTool: true });
+        openM(); const logDown = []; const logShut = [];
+        const gMdown = await gatherM(null, bothStore({ near: nearList, nearStatus: 500, log: logDown }));
+        const gMshut = await gatherM(null, bothStore({ near: nearList, log: logShut }));
+        openM();
+        const lateFrom = Date.now();
+        const gMlate = await gatherM(null, bothStore({ near: nearList, nearWait: 900 }), { budgetMs: 300 });
+        const lateMs = Date.now() - lateFrom;
+        await new Promise((r) => setTimeout(r, 700)); openM();
+        // (a part of a reading: its own sentence asked by meaning; not asked where it is the question the gather asks whole, nor where the part asks no fatwa)
+        const sentence3 = q3 + ' ' + q3.split(/\s+/u)[0];
+        const partM = (text, fatwaQuery, log) => gatherM(null, bothStore({ near: nearList, log }), { plan: { parts: [{ text, title: '', query: '', fatwaQuery }], chapter: null, single: null } });
+        const logP1 = []; const logP2 = []; const logP3 = [];
+        const p1 = await partM(sentence3, 'fatwaQuery-of-today', logP1); openM();
+        const p2 = await partM(q3, 'fatwaQuery-of-today', logP2); openM();
+        const p3 = await partM(sentence3, '', logP3); openM();
+        const partIdsM = (g) => [...new Set((g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '').replace(/^fatwa:/u, '')))];
+        ok('CC30-Mb THE GATHER ASKS BY MEANING BESIDE THE WORDS, AND EACH LIST IS ITS OWN: one request to the near service carries the question whole beside the one ranked request; its records reach the turn after the first of the words\' (by turns, a record of both once) and stand in the gather\'s pool as one more list, marked as asked by meaning -- a record both lists hold has its place in each; the search is written with the closed word meaning and counted; with the switch off, with the turn\'s fatwas not pooled (F3 off), or for a caller that hands its own runner and none for this search, nothing is asked of it and the gather is the gather of before; a service that fails leaves the rows of the words alone, counted, and the next gather asks nothing of it; one that answers after the gather\'s deadline is not waited for; a part\'s own sentence is asked by meaning where it is not the question asked whole and where the part asks the fatwa store',
+          same(idsG(gM), byTurns([order12, nearList])) && !!poolM && poolM.lists === 2 && same(placesM(order12[5]), [1, 6]) && listsM(order12[5]) === 2 && same(placesM(nearNew[0]), [2]) && same(placesM(order12[0]), [1]) && poolM.near instanceof Set && poolM.near.size === 1 && (poolM.seen.get('fatwa:' + nearNew[0]) || []).every(([list]) => poolM.near.has(list)) && (poolM.seen.get('fatwa:' + order12[0]) || []).every(([list]) => !poolM.near.has(list)) && !(gMoff.fatwaPools[0].near instanceof Set)
+          && same(nearsOf(logB), ['near /api/v1/fatwas/near q=' + sentQ + ' limit=12 scholar=']) && logB.filter((l) => l === 'rank').length === 1 && logB.filter((l) => l.startsWith('records ')).length === 2
+          && same(meaningOf(gM), [{ source: 'fatwa', part: 'whole', form: 'meaning', words: q3.split(/\s+/u).filter(Boolean).length, hits: nearList.length }]) && same(countsOf(gM), [1, 0, 0])
+          && same(idsG(gMoff), order12) && nearsOf(logOffM).length === 0 && gMoff.fatwaPools[0].lists === 1 && meaningOf(gMoff).length === 0 && same(countsOf(gMoff), [0, 0, 0])
+          && nearsOf(logF3).length === 0 && same(countsOf(gMnoPool), [0, 0, 0]) && logF3.filter((l) => l === 'rank').length === logOffM.filter((l) => l === 'rank').length && meaningOf(gMnoPool).length === 0 && nearsOf(logOwn).length === 0 && same(idsG(gMown), order12) && same(countsOf(gMown), [0, 0, 0])
+          && same(idsG(gMdown), order12) && nearsOf(logDown).length === 1 && same(countsOf(gMdown), [1, 1, 0]) && same(idsG(gMshut), order12) && nearsOf(logShut).length === 0 && same(countsOf(gMshut), [0, 0, 1]) && meaningOf(gMshut).length === 0
+          && same(idsG(gMlate), order12) && gMlate.report.fatwa.timedOut === false && lateMs < 800
+          && same(nearsOf(logP1), ['near /api/v1/fatwas/near q=' + FSV3.__fatwaTest.cleanText(sentence3, 400) + ' limit=12 scholar=']) && nearNew.every((uid) => partIdsM(p1).includes(uid)) && same(meaningOf(p1).map((s) => [s.part, s.hits]), [[1, nearList.length]])
+          && nearsOf(logP2).length === 0 && nearsOf(logP3).length === 0 && !nearNew.some((uid) => partIdsM(p2).includes(uid)),
+          ascii(JSON.stringify({ on: idsG(gM).length, lists: poolM && poolM.lists, both: placesM(order12[5]), nears: nearsOf(logB).length, meaning: meaningOf(gM).length, counts: countsOf(gM), off: [idsG(gMoff).length, nearsOf(logOffM).length], noPool: nearsOf(logF3).length, own: nearsOf(logOwn).length, down: countsOf(gMdown), shut: countsOf(gMshut), late: [idsG(gMlate).length, lateMs], parts: [nearsOf(logP1).length, partIdsM(p1).length, nearsOf(logP2).length, nearsOf(logP3).length] })));
+        // ---- Mc: through the turn, the one ranking
+        openM(); const logT = [];
+        const tM = await withM(null, () => turn(q3, title3, null, BW2, bothStore({ near: nearList, log: logT }), { near: true }));
+        openM();
+        const tMoff = await withM('off', () => turn(q3, title3, null, BW2, bothStore({ near: nearList }), { near: true }));
+        openM();
+        const tMdown = await withM(null, () => turn(q3, title3, null, BW2, bothStore({ near: nearList, nearThrows: true }), { near: true }));
+        openM();
+        // (the words' order is the rank's own here -- one list -- and the meaning's the near service's: by turns, the words' first)
+        const expectM = byTurns([order12, nearList]);
+        // (and the cut itself, two lists of words and one of meaning: a record of both words' lists stands first among the words, and the meaning's first takes the second turn whatever the words' lists agree on)
+        const frM = (id) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 't' + id, text: 'x', passage: 'x', url: 'https://binbaz.org.sa/fatwas/' + id });
+        const poolWM = (lists, near) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = 'fatwa:t:' + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); })); return { lists: lists.length, seen, ...(near ? { near: new Set(near) } : {}) }; };
+        const rowsWM = ['A', 'B', 'C', 'D', 'M', 'N'].map(frM);
+        const sideBySide = BW2.bw2FatwaCut(rowsWM, [poolWM([['A', 'B', 'C'], ['B', 'C', 'D'], ['M', 'C', 'N']], [3])], { question: q3 }).rows.map((r) => r.title);
+        const oneSum = BW2.bw2FatwaCut(rowsWM, [poolWM([['A', 'B', 'C'], ['B', 'C', 'D'], ['M', 'C', 'N']], null)], { question: q3 }).rows.map((r) => r.title);
+        const twoPools = BW2.bw2FatwaCut(rowsWM, [poolWM([['A', 'B', 'C'], ['B', 'C', 'D']], null), poolWM([['M', 'C', 'N']], [1])], { question: q3 }).rows.map((r) => r.title);
+        const nearT = (t) => [t.out.telemetry.fatwaNearAsked, t.out.telemetry.fatwaNearFellBack, t.out.telemetry.fatwaNearClosed];
+        ok('CC30-Mc THE WORDS\' ORDER AND THE MEANING\'S ORDER STAND SIDE BY SIDE: through the turn the judge is shown the fatwas by turns -- the first of the words, the first of the meaning, the second of each, a record of both at its earlier turn -- the records only the meaning brought among them; in the cut itself the words\' lists are summed as before among themselves and the meaning\'s among themselves, so the meaning\'s first takes the second turn whatever the words\' lists agree on, where with no list marked the one sum of before stands; the pools of several gathers are read the same way; and the [bw2] line counts the searches by meaning; with the switch off the judge\'s listing is the listing of before, letter for letter, and nothing is counted; with the service gone the listing is that same listing and the turn says one search asked and one that brought nothing; the fatwa of the case still opens the answer, letter for letter',
+          same(shownT(tM), expectM.slice(0, shownT(tM).length).map(titleOf3)) && shownT(tM)[0] === titleOf3(order12[0]) && shownT(tM)[1] === titleOf3(order12[5]) && shownT(tM)[3] === titleOf3(nearNew[0])
+          && same(sideBySide, ['tB', 'tM', 'tC', 'tA', 'tN', 'tD']) && same(oneSum, ['tC', 'tB', 'tA', 'tM', 'tD', 'tN']) && same(twoPools, sideBySide) && shownT(tM).length > shownT(tMoff).length && nearNew.every((uid) => shownT(tM).includes(titleOf3(uid)))
+          && tM.out.telemetry.fatwaPooled === 12 + nearNew.length && same(nearT(tM), [1, 0, 0]) && Number.isInteger(tM.out.telemetry.fatwaNearMs) && nearsOf(logT).length === 1
+          && tMoff.listing === tOn.listing && same(nearT(tMoff), [0, 0, 0]) && tMoff.out.telemetry.fatwaPooled === 12
+          && tMdown.listing === tOn.listing && same(nearT(tMdown), [1, 1, 0])
+          && !!rec3 && shows(tM.text, rec3) && tM.out.telemetry.directFatwa === true && tMoff.text === tOn.text,
+          ascii(JSON.stringify({ on: shownT(tM).length, off: shownT(tMoff).length, first: shownT(tM)[0] === titleOf3(order12[0]), sideBySide, oneSum, pooled: tM.out.telemetry.fatwaPooled, near: nearT(tM), offSame: tMoff.listing === tOn.listing, down: [tMdown.listing === tOn.listing, nearT(tMdown)], direct: tM.out.telemetry.directFatwa })));
+        // ---- Md: only the before-writing gather's own search is by meaning
+        const tbl = () => ({ rows: [], add(row) { this.rows.push(row); return row; }, byRef() { return null; } });
+        const logL = []; const logQ = []; const logY = [];
+        const asLoop = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { band: 'adult', table: tbl(), spend: [], degraded: [], fetchImpl: bothStore({ near: nearList, log: logL }) });
+        const noPool = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { band: 'adult', nearFatwas: true, table: tbl(), spend: [], degraded: [], fetchImpl: bothStore({ near: nearList, log: logQ }) });
+        const asTeen = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { band: 'teen', table: tbl(), spend: [], degraded: [], fetchImpl: bothStore({ near: nearList, log: logY }) });
+        const pooledCtx = { band: 'adult', nearFatwas: true, poolFatwas: true, fatwaPool: { lists: 0, seen: new Map() }, nearCounts: { asked: 0, fellBack: 0, closed: 0, ms: 0 }, noLinkFatwas: true, table: tbl(), spend: [], degraded: [] };
+        const logG = []; openM();
+        const asGather = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { ...pooledCtx, fetchImpl: bothStore({ near: nearList, log: logG }) });
+        const logW = [];
+        const asWords = await TOOLS.runTool('search_fatawa', { query: q3 }, { ...pooledCtx, fatwaPool: { lists: 0, seen: new Map() }, table: tbl(), fetchImpl: bothStore({ near: nearList, log: logW }) });
+        openM(); const logGL = [];
+        await TOOLS.runTool('search_fatawa', { query: long3, near: true }, { ...pooledCtx, fatwaPool: { lists: 0, seen: new Map() }, table: tbl(), fetchImpl: bothStore({ near: nearList, log: logGL }) });
+        const noLink3 = others3.filter((uid) => admitted(uid) && !FSV3.__fatwaTest.normalizeRecord(pool3.get(uid), ctxQ, false, false, true));
+        const linkRun = async (keep) => (noLink3.length ? (await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { ...pooledCtx, noLinkFatwas: keep, fatwaPool: { lists: 0, seen: new Map() }, table: tbl(), fetchImpl: bothStore({ near: [noLink3[0]] }) })).added.length : -1);
+        openM(); const kept3 = await linkRun(true); openM(); const refused3 = await linkRun(false);
+        openM();
+        ok('CC30-Md ONLY THE BEFORE-WRITING GATHER\'S OWN SEARCH IS BY MEANING: the fatwa tool asked as the free-brain loop asks it (an adult\'s turn, a teen reader\'s) sends nothing to the near service whatever its input says, nor does a gather that does not pool its fatwas; asked by the gather that pools them, its records are rows as a searched record\'s are, written in the gather\'s pool as one list and counted, its question sent whole, and a record with no link kept where the gather keeps such records and refused where it does not; and the gather\'s searches by words send nothing to it',
+          nearsOf(logL).length === 0 && asLoop.near === undefined && nearsOf(logQ).length === 0 && noPool.near === undefined && nearsOf(logY).length === 0 && asTeen.near === undefined
+          && nearsOf(logG).length === 1 && asGather.near === 'used' && same(asGather.added.map((r) => String(r.recordId).replace(/^fatwa:/u, '')), nearList) && asGather.added.every((r) => r.kind === 'fatwa' && !!r.fatwaRecord)
+          && nearsOf(logW).length === 0 && asWords.near === undefined
+          && nearsOf(logGL)[0] === 'near /api/v1/fatwas/near q=' + sentLong + ' limit=12 scholar=' && noLink3.length >= 1 && kept3 === 1 && refused3 === 0,
+          ascii(JSON.stringify({ loop: nearsOf(logL).length, noPool: nearsOf(logQ).length, teen: nearsOf(logY).length, gather: [nearsOf(logG).length, asGather.near, asGather.added.length], words: nearsOf(logW).length, long: (nearsOf(logGL)[0] || '').length, noLink: [noLink3.length, kept3, refused3] })));
+        // ---- Me: the seams
+        const srcOf = (f) => require('fs').readFileSync(path.join(REPO, f), 'utf8');
+        const CU = await esm('lib/cures.js');
+        const count = (s, a) => s.split(a).length - 1;
+        ok('CC30-Me THE SEAMS OF PART M: one switch, CC30_M_MEANING_BESIDE, read in lib/cures.js and asked once (unset: on; off: nothing is asked by meaning); the near service\'s name stands under the app\'s own domain; the search form meaning is one of the closed forms; a caller that hands its own runner hands its own for this search or none is asked; the [bw2] line carries the four counts',
+          count(srcOf('lib/cures.js'), 'CC30_M_MEANING_BESIDE') === 1 && CU.cureOn('M', {}) === true && CU.cureOn('M', { CC30_M_MEANING_BESIDE: 'off' }) === false && CU.cureOn('M', { CC30_M_MEANING_BESIDE: '0' }) === false
+          && count(srcOf('lib/before-writing-v2.js'), "cureOn('M')") === 1 && count(srcOf('lib/before-writing-v2.js'), 'const nearTool = deps.nearTool || (deps.runTool ? null : realRunTool);') === 1
+          && FSV3.FATWA_NEAR_BASE === 'https://fatwa-near.ezik.app' && new URL(FSV3.FATWA_NEAR_BASE).hostname.endsWith('.ezik.app')
+          && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase,meaning'
+          && count(srcOf('api/ask.js'), 'fatwaNearAsked: t.fatwaNearAsked, fatwaNearFellBack: t.fatwaNearFellBack, fatwaNearClosed: t.fatwaNearClosed, fatwaNearMs: t.fatwaNearMs,') === 1,
+          ascii(JSON.stringify({ row: count(srcOf('lib/cures.js'), 'CC30_M_MEANING_BESIDE'), on: CU.cureOn('M', {}), asked: count(srcOf('lib/before-writing-v2.js'), "cureOn('M')"), forms: BW2.BW2_SEARCH_FORMS.length })));
+      }
     }
     // ---------------------------------------------------------------- CC30 L1 (2026-12-21): THE LIBRARY'S POOL, RANKED ONCE BESIDE THE FATWAS
     // MEASURED (CC29 E4; CC30 L1): the library's engine weighs max(5 x rows asked, 50) passages for a search and returned the first four; the copy

@@ -363,7 +363,7 @@ const WHY_FIELDS = [
   // [bw2/why] -- integer: how many candidates the judge was shown (`rows` lists them, at most BW2_WHY_MAX).
   'shown',
   // [bw2/why] -- an array of strings, one a search, each built by lib/before-writing-v2.js bw2WhyOf of closed words and counts alone:
-  // `<source> part=<whole|n> form=<own_words|completed|pointed|phrase> words=<n> hits=<n|late>`. The count of words asked, never the words. (CC28 P5: `phrase`.)
+  // `<source> part=<whole|n> form=<own_words|completed|pointed|phrase|meaning> words=<n> hits=<n|late>`. The count of words asked, never the words. (CC28 P5: `phrase`.)
   // (`rows`, the candidates -- `<kind> <record id> seen=<n> given=<n> d=<0|1|2|none> o=<n|none>` -- and `searched`, their count, are names
   // reviewed above; the record id is the store's own where it is an id -- letters, digits and id punctuation, no space, at most 64 -- and `other` where it is not: row N1b.)
   'searches',
@@ -455,6 +455,10 @@ const KEEP_FIELDS = [
   'pagesAsked',
   'pagesRead',
   'pagesGiven',
+  'fatwaNearAsked',
+  'fatwaNearFellBack',
+  'fatwaNearClosed',
+  'fatwaNearMs',
   'tafsirAsked',
   'takhrijAsked',
   'takhrijCut',
@@ -775,7 +779,7 @@ const sweep = (source, file) => {
         whyCalls.length === 1 && askNow.includes("onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),")
         && keysOf(askNow, '[bw2/why]')[0] === 'rows,searched,searches,shown', JSON.stringify(keysOf(askNow, '[bw2/why]')));
       const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
-      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`)
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|meaning|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`; CC30 M: `meaning`)
       const dirty = [
         { kind: 'fatwa', recordId: 'binbaz:1234', title: TEXT, text: TEXT, passage: TEXT, publisher: TEXT, url: 'https://x.invalid/' + TEXT },
         { kind: TEXT, recordId: TEXT, title: TEXT },

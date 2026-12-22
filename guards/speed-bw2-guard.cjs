@@ -3451,7 +3451,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const three25 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
       const CAND25 = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=(\d+) given=(\d+) d=(0|1|2|none) o=(\d+|none)$/;
-      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|pointed|phrase|other) words=(\d+) hits=(\d+|late)$/;
+      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|pointed|phrase|meaning|other) words=(\d+) hits=(\d+|late)$/; // (CC30 M: `meaning`)
       const withWhy = async (opts) => { const said = []; const seen = { deps: null }; const r = await run({ ...opts, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))) }); return { r, said, seen }; };
       const fields = (line) => { const m = CAND25.exec(line); return m ? { seen: Number(m[1]), given: Number(m[2]), d: m[3], o: m[4] } : null; };
 
@@ -4218,7 +4218,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         // (CC28 P5: this row held the closed words of a search's form as three; `phrase` is the fourth -- a phrase the reading filed the part under)
         ok('CC26-H4b [moved by CC28 P5] ...and nowhere else: with no text beside the question, and where the question names its own hadith, no search of that form is asked',
           pointedOf(alone).length === 0 && askedOwn(alone) === '' && pointedOf(named).length === 0 && named.t.askedHadith === 'question'
-          && Object.isFrozen(BW2.BW2_SEARCH_FORMS) && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase', ascii(JSON.stringify([pointedOf(alone).length, pointedOf(named).length, named.t.askedHadith])));
+          && Object.isFrozen(BW2.BW2_SEARCH_FORMS) && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase,meaning', ascii(JSON.stringify([pointedOf(alone).length, pointedOf(named).length, named.t.askedHadith])));
         // the closed words of the opening
         const RH1 = { ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
           fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم. وأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه.' };

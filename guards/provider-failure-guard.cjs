@@ -368,15 +368,18 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
     // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
     // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs', 'fatwaPooled', 'fatwaCut', 'libPoolAsked', 'libPoolFellBack', 'libPooled', 'libCut', 'phraseLibRanked', 'phraseLibCut', 'lessonsTextAsked', 'lessonsTextFellBack', 'lessonsUnderstood', 'lessonRowsRanked', 'lessonRowsKept', 'pagesAsked', 'pagesRead', 'pagesGiven', 'tafsirAsked', 'takhrijAsked', 'takhrijCut', 'shelvesBy', 'encycIndex']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs', 'fatwaPooled', 'fatwaCut', 'libPoolAsked', 'libPoolFellBack', 'libPooled', 'libCut', 'phraseLibRanked', 'phraseLibCut', 'lessonsTextAsked', 'lessonsTextFellBack', 'lessonsUnderstood', 'lessonRowsRanked', 'lessonRowsKept', 'pagesAsked', 'pagesRead', 'pagesGiven', 'fatwaNearAsked', 'fatwaNearFellBack', 'fatwaNearClosed', 'fatwaNearMs', 'tafsirAsked', 'takhrijAsked', 'takhrijCut', 'shelvesBy', 'encycIndex']; // (phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
     // (CC30 F2) and the store asked any word, best first: the rank service's one request (this stub answers it 404, as a host with no deployment
     // does), after which the turn asks today's request -- the same calls as before, row T-F2 -- and its four counts on [bw2]
     const RANK_CALL = 'other GET ' + FSV.FATWA_RANK_BASE + '/';
+    // (CC30 M) and the store asked by meaning, beside the words: the near service's one request (this stub answers it 404, as a host with no deployment
+    // does), which brings nothing and closes the service for five minutes -- the same calls as before, row T-M -- and its four counts on [bw2]
+    const NEAR_CALL = 'other GET ' + FSV.FATWA_NEAR_BASE + '/';
     const lessItem1 = (turn) => ({ ...turn,
-      calls: turn.calls.filter((c) => !String(c).startsWith(RANK_CALL)),
+      calls: turn.calls.filter((c) => !String(c).startsWith(RANK_CALL) && !String(c).startsWith(NEAR_CALL)),
       text: String(turn.text).replace(UNREACHED_RE, ''),
       // (a delta that is the sentence alone goes; a replace frame or a delta that carries it keeps the rest of its text)
       frames: turn.frames.filter((f) => !(f && f.type === 'content_block_delta' && f.delta && String(f.delta.text || '') !== '' && String(f.delta.text || '').replace(UNREACHED_RE, '') === ''))
@@ -392,6 +395,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     const lessonsSaid = []; // (CC30 S1)
     const lessonRowsSaid = []; // (CC30 S2)
     const pagesSaid = []; // (CC30 L4)
+    const nearSaid = []; // (CC30 M)
     const shelvesSaid = []; // (CC30 L3)
     const encycSaid = []; // (CC30 E1)
     FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
@@ -414,6 +418,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       lessonsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].lessonsTextAsked, entry[2].lessonsTextFellBack, entry[2].lessonsUnderstood])); // (CC30 S1)
       lessonRowsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].lessonRowsRanked, entry[2].lessonRowsKept])); // (CC30 S2)
       pagesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].pagesAsked, entry[2].pagesRead, entry[2].pagesGiven])); // (CC30 L4)
+      nearSaid.push([name, now.calls.filter((c) => String(c).startsWith(NEAR_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaNearAsked, entry[2].fatwaNearFellBack, entry[2].fatwaNearClosed, entry[2].fatwaNearMs])]); // (CC30 M)
       shelvesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].tafsirAsked, entry[2].takhrijAsked, entry[2].takhrijCut, entry[2].shelvesBy])); // (CC30 L3)
       encycSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2].encycIndex)); // (CC30 E1)
       rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
@@ -433,6 +438,13 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC30 L3) every [bw2] line says which shelves the question was asked of and who decided
     ok('T-L3 [CC30 L3] every [bw2] line of the handler says whether the tafsir books were asked, whether the ladder\'s books were asked for the question before writing, how many of the ladder\'s passages the cap left out, and who decided -- two booleans, a count, and one of three closed words',
       shelvesSaid.length >= 1 && shelvesSaid.every(([tafsir, takhrij, cut, by]) => typeof tafsir === 'boolean' && typeof takhrij === 'boolean' && Number.isInteger(cut) && cut >= 0 && ['off', 'reading', 'classifier'].includes(by)), JSON.stringify(shelvesSaid));
+    // (CC30 M) every [bw2] line says the searches by meaning asked, those that brought nothing, those not asked, and the longest
+    const firstNear = nearSaid.findIndex((r) => r[1] > 0); const nearLines = nearSaid.flatMap((r) => r.slice(2));
+    ok('T-M [CC30 M] where the near service has no deployment the turn is the turn of before: it is asked only in the first turn that gathers fatwas, each search by meaning of that turn refused once and bringing nothing, and no turn asks it again inside five minutes -- a later gather counts itself as one that asked nothing of it; every [bw2] line holds the four counts (asked, brought nothing, not asked, the longest in milliseconds), the second never above the first; and nothing else of the turn moves (rows T above)',
+      firstNear >= 0 && nearSaid.every((r, i) => i === firstNear || r[1] === 0) && nearSaid[firstNear].length === 3 && nearSaid[firstNear][2][0] === nearSaid[firstNear][1] && nearSaid[firstNear][2][1] === nearSaid[firstNear][1]
+      && nearLines.length >= 2 && nearLines.every((four) => four.length === 4 && four.every((n) => Number.isInteger(n) && n >= 0) && four[1] <= four[0])
+      && nearSaid.filter((r, i) => i !== firstNear && r.length === 3).length >= 1 && nearSaid.filter((r, i) => i !== firstNear && r.length === 3).every((r) => r[2][0] === 0 && r[2][2] >= 1),
+      JSON.stringify(nearSaid));
     // (CC30 L4) every [bw2] line says the pages asked, the kept passages whose page came back and those given
     ok('T-L4 [CC30 L4] every [bw2] line of the handler says the library passages whose page was asked, the kept ones whose page came back, and those the writer was given with the page before them: three counts, each never above the one before it',
       pagesSaid.length >= 1 && pagesSaid.every(([asked, read, given]) => [asked, read, given].every((n) => Number.isInteger(n) && n >= 0) && read <= asked && given <= read), JSON.stringify(pagesSaid));
@@ -466,7 +478,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       orderFlags.length > 0 && orderFlags.every((v) => v === false), JSON.stringify(orderFlags));
     {
       const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
-      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`)
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|meaning|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`; CC30 M: `meaning`)
       ok('T4 [CC25 L1, L4] what these turns add and nothing else: one [bw2/why] line on every turn that wrote a [bw2] line and none elsewhere, its four fields in the closed shape (a candidate: kind, record id, two counts, decision, place; a search: source, part, form, words, hits); `endSeat` on every [bw2] and [free-brain/turn] line, null or a closed word; and one [free-brain/end] line on each of the two turns the tool loop wrote with no source, which ended on the not-found line',
         whySaid.length === HEALTHY.length && whySaid.some(([, bw2]) => bw2 === 1) && whySaid.every(([, bw2, line, more]) => more === undefined && (bw2 === 1 ? !!line : line === undefined)
           && (!line || (same(Object.keys(line), ['shown', 'rows', 'searched', 'searches']) && line.shown === line.rows.length && line.searched === line.searches.length && line.rows.every((row) => CAND.test(row)) && line.searches.length > 0 && line.searches.every((row) => SEARCH.test(row)))))
