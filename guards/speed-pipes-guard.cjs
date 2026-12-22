@@ -1336,6 +1336,147 @@ function libraryPlain(markup) {
           ascii(JSON.stringify([uOn, uOff, uE1Off, uTeen, uPre, uPreOff, UNIT.length])));
       }
     }
+    // ---------------------------------------------------------------- CC30 S1 (2026-12-22): A LESSON HAS ITS TEXT
+    // MEASURED (CC29): the lessons index holds the words of 90,074 transcripts and the text of none; on Q the judge was shown 108 lesson rows and
+    // 2 carried a text. The service's copy (C:/EZIK-LIB/_cc30/lessons-text) answers one request key more, `passage`, with the passage of the
+    // unit's own text that matched, only where the unit's labels allow. THE LABELS STAND: a citable unit is quoted from its snippet as today; a
+    // unit marked for search and understanding gives its passage as understanding; a unit marked search only stays a title and a link unless
+    // the owner's row is on. The key is sent on an adult's gather alone; the service of today does not read it and its reply is today's.
+    {
+      const LSA = await esm('api/lessons-search.js');
+      const TS1 = await esm('lib/free-brain/tools.js');
+      const BS1 = await esm('lib/before-writing-v2.js');
+      const SSE1 = await esm('lib/finalized-sse-writer.js');
+      const ASK1 = await esm('api/ask.js');
+      const cryptoS1 = require('crypto');
+      const WQS = require('./fixtures-speed-wasl.json');
+      const DASH = ' \u2014 ';
+      const LABEL = '\u062a\u0641\u0631\u064a\u063a \u062f\u0631\u0633';
+      const PASSAGE = 'the sheikh explains the matter in his lesson and states its ruling, in his own words, at some length.';
+      const hit = (id, usage, citable) => ({ unit_id: id, scholar_id: 'scholar ' + id, title: 'lesson ' + id, url: 'https://lessons.example/' + id, tier: 'B', usage, citation_allowed: citable, content_type: 'lesson', snippet: citable === 1 ? 'citable quote ' + id : '', score: 9.5 });
+      const HITS = [hit('U1', 'search_understanding', 0), hit('C1', 'citation', 1), hit('O1', 'search_only', 0)];
+      const reply = (u, payload) => ({ ok: true, status: 200, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) }, json: async () => payload, text: async () => JSON.stringify(payload) });
+      const envelope = (hits, more = {}) => ({ index_version: 'v', refused: false, refused_reason: null, degraded_reason: null, hits_dropped: 0, hits, ...more });
+      // 'text': the copy (the labels decide); 'loose': a service that hands a passage on every hit; 'today': the key unread; 'none': a copy that serves no text
+      const lessonsStub = (kind, log = []) => async (u, init) => {
+        const raw = String(init && init.body || '{}'); const body = JSON.parse(raw); log.push(raw);
+        const word = body.passage === 'understanding' || body.passage === 'all' ? body.passage : '';
+        if (kind === 'today' || !word) return reply(u, envelope(HITS));
+        if (kind === 'none') return reply(u, envelope(HITS.map((h) => ({ ...h, passage: '' })), { passages: 'none', text_build: null }));
+        const allowed = (h) => kind === 'loose' || (h.citation_allowed === 0 && (h.usage === 'search_understanding' || (word === 'all' && h.usage === 'search_only')));
+        return reply(u, envelope(HITS.map((h) => ({ ...h, passage: allowed(h) ? PASSAGE + ' ' + h.unit_id : '' })), { passages: word, text_build: 'b' }));
+      };
+
+      // the one caller: the key goes only where one of its two words is asked; the reader's route never sends it and never returns the field
+      const bodies = [];
+      const spy = async (u, init) => { bodies.push(String(init && init.body || '')); return reply(u, envelope(HITS)); };
+      for (const passage of [undefined, 'understanding', 'all', 'yes', true]) await LSA.fetchLessonsPayload('x y', { token: 't', limit: 5, fetchImpl: spy, ...(passage === undefined ? {} : { passage }) });
+      const keepFetch = globalThis.fetch; const keepTok = process.env.SEARCH_API_TOKEN; const routeBodies = [];
+      const routeRes = { code: 0, body: null, headers: {}, status(c) { this.code = c; return this; }, json(o) { this.body = o; return this; }, setHeader(k, v) { this.headers[k] = v; } };
+      globalThis.fetch = async (u, init) => { routeBodies.push(String(init && init.body || '')); return reply(u, envelope(HITS.map((h) => ({ ...h, passage: PASSAGE })), { passages: 'all', text_build: 'b' })); };
+      process.env.SEARCH_API_TOKEN = 't';
+      try { await LSA.default({ method: 'POST', body: { q: 'x y', limit: 5, passage: 'all' } }, routeRes); }
+      finally { globalThis.fetch = keepFetch; if (keepTok === undefined) delete process.env.SEARCH_API_TOKEN; else process.env.SEARCH_API_TOKEN = keepTok; }
+      ok('CC30-S1a THE KEY GOES ONLY WHERE IT IS ASKED: the body carries passage only for one of its two words, and is otherwise the body of before, byte for byte; the reader\'s route never sends the key and returns neither a passage nor a snippet, whatever it is asked and whatever the service answers',
+        bodies[0] === JSON.stringify({ q: 'x y', limit: 5 }) && bodies[1] === JSON.stringify({ q: 'x y', limit: 5, passage: 'understanding' }) && bodies[2] === JSON.stringify({ q: 'x y', limit: 5, passage: 'all' }) && bodies[3] === bodies[0] && bodies[4] === bodies[0]
+        && routeBodies.length === 1 && routeBodies[0] === bodies[0] && routeRes.code === 200 && Object.keys(routeRes.body).join(',') === 'hits' && routeRes.body.hits.length === 3 && routeRes.body.hits.every((h) => !('passage' in h) && !('snippet' in h)),
+        ascii(JSON.stringify({ bodies: bodies.map((b) => b.length), route: routeBodies.map((b) => b.length), code: routeRes.code })));
+
+      // the reply: a reply that does not say which passages it gave is the reply of today
+      const pOld = envelope(HITS.map((h) => ({ ...h, passage: PASSAGE })));
+      const pNew = envelope(HITS.map((h, k) => ({ ...h, passage: k === 0 ? PASSAGE : '', extra: 1 })), { passages: 'understanding', text_build: 'b' });
+      const pNone = envelope(HITS.map((h) => ({ ...h, passage: PASSAGE })), { passages: 'none' });
+      const sOld = LSA.shapeBrainPassageResponse(pOld); const sNew = LSA.shapeBrainPassageResponse(pNew); const sNone = LSA.shapeBrainPassageResponse(pNone);
+      ok('CC30-S1b A REPLY THAT DOES NOT SAY WHICH PASSAGES IT GAVE IS THE REPLY OF TODAY: no passage is read from it though its hits carry one, and a copy that says it served none is read the same; a reply that says so keeps that word and the passage of each hit that carries one, and no field beside the measured ten',
+        JSON.stringify(sOld) === JSON.stringify(LSA.shapeBrainResponse(pOld)) && JSON.stringify(sNone) === JSON.stringify(LSA.shapeBrainResponse(pNone)) && !('passages' in sOld) && sOld.hits.every((h) => !('passage' in h))
+        && sNew.passages === 'understanding' && Object.keys(sNew).sort().join(',') === 'hits,passages' && sNew.hits[0].passage === PASSAGE && !('passage' in sNew.hits[1]) && !('passage' in sNew.hits[2]) && sNew.hits.every((h) => !('extra' in h))
+        && JSON.stringify(sNew.hits.map(({ passage, ...rest }) => rest)) === JSON.stringify(LSA.shapeBrainResponse(pNew).hits),
+        ascii(JSON.stringify({ old: Object.keys(sOld), neu: Object.keys(sNew), first: Object.keys(sNew.hits[0]).length })));
+
+      // the tool: the labels decide, whatever the service hands
+      const lesCtx = (fetchImpl, word) => ({ lessonsToken: 't', fetchImpl, ...(word ? { lessonsPassage: word } : {}), lessonsTextCounts: { asked: 0, fellBack: 0, closed: 0 },
+        table: { rows: [], add(row) { this.rows.push(row); return row; }, byRef() { return null; } }, spend: [], degraded: [], failures: {} });
+      const runL = async (kind, word) => { const log = []; const c = lesCtx(lessonsStub(kind, log), word); const out = await TS1.runTool('search_lessons', { query: 'x y' }, c); return { rows: out.added, log, counts: c.lessonsTextCounts, text: out.text }; };
+      const tToday = await runL('today', '');
+      const tText = await runL('text', 'understanding');
+      const tAll = await runL('text', 'all');
+      const tLoose = await runL('loose', 'understanding');
+      const tLooseAll = await runL('loose', 'all');
+      const tOld = await runL('today', 'understanding');
+      const tNone = await runL('none', 'understanding');
+      const tOdd = await runL('text', 'everything');
+      const textsOf = (r) => r.rows.map((row) => row.text); const usesOf = (r) => r.rows.map((row) => row.use || '');
+      const pOf = (usage, citable, word) => TS1.lessonPassageOf({ usage, citation_allowed: citable, passage: PASSAGE }, word);
+      ok('CC30-S1c THE LABELS DECIDE IN THE TOOL: asked for the passage, a unit marked for search and understanding gives its passage and its row says so; a citable unit is quoted from its snippet as today and never carries a passage, though the service hands one; a unit marked search only stays a title unless the word is all; the service of today, and a copy that serves no text, give the rows of today and are counted; a caller that asks no word, or another word, sends the request of today and is not counted',
+        JSON.stringify(tToday.log) === JSON.stringify([JSON.stringify({ q: 'x y', limit: TS1.MAX_RESULTS_PER_CALL })]) && tToday.counts.asked === 0 && JSON.stringify(textsOf(tToday)) === JSON.stringify(['', 'citable quote C1', '']) && usesOf(tToday).join('') === ''
+        && JSON.parse(tText.log[0]).passage === 'understanding' && JSON.stringify(textsOf(tText)) === JSON.stringify([PASSAGE + ' U1', 'citable quote C1', '']) && JSON.stringify(usesOf(tText)) === JSON.stringify(['understanding', '', '']) && tText.counts.asked === 1 && tText.counts.fellBack === 0
+        && JSON.parse(tAll.log[0]).passage === 'all' && JSON.stringify(textsOf(tAll)) === JSON.stringify([PASSAGE + ' U1', 'citable quote C1', PASSAGE + ' O1']) && JSON.stringify(usesOf(tAll)) === JSON.stringify(['understanding', '', 'understanding'])
+        && JSON.stringify(textsOf(tLoose)) === JSON.stringify(textsOf(tText)) && JSON.stringify(usesOf(tLoose)) === JSON.stringify(usesOf(tText)) && JSON.stringify(textsOf(tLooseAll)) === JSON.stringify(textsOf(tAll)) && JSON.stringify(usesOf(tLooseAll)) === JSON.stringify(usesOf(tAll))
+        && JSON.stringify(tOld.rows) === JSON.stringify(tToday.rows) && tOld.text === tToday.text && tOld.counts.asked === 1 && tOld.counts.fellBack === 1
+        && JSON.stringify(tNone.rows) === JSON.stringify(tToday.rows) && tNone.counts.asked === 1 && tNone.counts.fellBack === 1
+        && JSON.stringify(tOdd.log) === JSON.stringify(tToday.log) && JSON.stringify(tOdd.rows) === JSON.stringify(tToday.rows) && tOdd.counts.asked === 0
+        && pOf('search_understanding', 0, 'understanding') === PASSAGE && pOf('search_understanding', 1, 'all') === '' && pOf('search_understanding', undefined, 'all') === '' && pOf('search_only', 0, 'understanding') === '' && pOf('search_only', 0, 'all') === PASSAGE && pOf('citation', 0, 'all') === '' && TS1.lessonPassageOf(null, 'all') === '',
+        ascii(JSON.stringify({ today: usesOf(tToday), text: usesOf(tText), all: usesOf(tAll), loose: usesOf(tLoose), old: tOld.counts, none: tNone.counts, odd: tOdd.counts })));
+
+      // the writer: the label and the rule, only where a transcript read as understanding is among the rows
+      const rowU = { kind: 'lesson', title: 'T', publisher: 'P', text: 'x', fullText: 'x', use: 'understanding', ref: 1 };
+      const rowC = { kind: 'lesson', title: 'T', publisher: 'P', text: 'x', fullText: 'x', ref: 2 };
+      const rowE = { kind: 'lesson', title: 'T', publisher: 'P', text: '', fullText: '', use: 'understanding', ref: 3 };
+      const rowF = { kind: 'fatwa', title: 'F', publisher: 'S', text: 'y', fullText: 'y', use: 'understanding', ref: 4 };
+      const ONE = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0642\u0646\u0648\u062a \u0639\u0646\u062f \u0627\u0644\u062d\u0646\u0627\u0628\u0644\u0629';
+      const RULE = BS1.BW2_LESSON_UNDERSTANDING_RULE;
+      const rulesWith = BS1.bw2RulesFor([rowF, rowU], 'q', []); const rulesNo = BS1.bw2RulesFor([rowF, rowC], 'q', []); const rulesEmpty = BS1.bw2RulesFor([rowF, rowE], 'q', []);
+      const rulesOne = BS1.bw2RulesFor([rowF, rowU], ONE, []); const rulesOneNo = BS1.bw2RulesFor([rowF, rowC], ONE, []);
+      ok('CC30-S1d THE WRITER IS TOLD WHAT A TRANSCRIPT IS: a lesson row read as understanding is named a transcript, then its scholar, then its title, and one rule line -- the package\'s rule for the label and the product\'s rule for a lesson\'s words, pinned by its hash -- closes the rules, on a question about one school too; a lesson row quoted as today, a row with no text and a row of another kind are named as before and bring no line',
+        BS1.sourceLabel(rowU) === [LABEL, 'P', 'T'].join(DASH) && BS1.sourceLabel(rowC) === ['T', 'P'].join(DASH) && BS1.sourceLabel(rowE) === ['T', 'P'].join(DASH) && BS1.sourceLabel(rowF) === BS1.sourceLabel({ ...rowF, use: undefined })
+        && BS1.BW2_LESSON_TRANSCRIPT_LABEL === LABEL && cryptoS1.createHash('sha256').update(RULE).digest('hex') === 'f9f5dc17ea11bf5a95e12d14db7ef92dc2807b944e4dcd0705ca7e928de71b87'
+        && rulesWith === rulesNo + '\n' + RULE && rulesEmpty === rulesNo && rulesOne === rulesOneNo + '\n' + RULE && rulesOneNo !== rulesNo && !rulesNo.includes(RULE)
+        && BS1.bw2RulesFor([rowF], 'q', []) === rulesNo
+        && BS1.renderPinnedEvidence([rowU]).startsWith('[[1]] ' + LABEL + DASH + 'P' + DASH + 'T\n') && BS1.lessonUnderstood(rowU) === true && BS1.lessonUnderstood(rowC) === false && BS1.lessonUnderstood(rowE) === false && BS1.lessonUnderstood(rowF) === false,
+        ascii(JSON.stringify({ label: BS1.sourceLabel(rowU).length, rule: RULE.length, withLen: rulesWith.length, noLen: rulesNo.length, one: rulesOne.length - rulesOneNo.length })));
+
+      // the switches, the gather and the turn
+      const asks = [BS1.lessonsPassageAsked('adult', {}), BS1.lessonsPassageAsked('adult', { CC30_S1_LESSON_TEXT: 'off' }), BS1.lessonsPassageAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' }),
+        BS1.lessonsPassageAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'yes' }), BS1.lessonsPassageAsked('adult', { CC30_S1_LESSON_TEXT: 'off', CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' }),
+        BS1.lessonsPassageAsked('teen', {}), BS1.lessonsPassageAsked('young', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' }), BS1.lessonsPassageAsked('adult', { CC30_S1_LESSON_TEXT: '0' }), BS1.lessonsPassageAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: '1' })];
+      const turnL = async ({ env = {}, band = 'adult', kind = 'text' }) => {
+        const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+        const facade = SSE1.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+        const log = []; let listing = ''; let writerSaw = '';
+        const deps = {
+          runTool: (name, input, ctx) => (name === 'search_lessons' ? TS1.runTool(name, input, { ...ctx, fetchImpl: lessonsStub(kind, log) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          encyclopediaReady: () => true, warmEncyclopedia: async () => true, searchStoredCorpus: async () => ({ records: [] }), encyclopediaOpened: () => 'prebuilt',
+          ask: async ({ user }) => { listing = String(user); const d = {}; for (const mm of user.matchAll(/^\[(\d+)\] /gmu)) d[mm[1]] = 1; return JSON.stringify({ d }); },
+          callWriter: async ({ body, onText }) => { writerSaw = JSON.stringify(body && body.messages); onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+        };
+        const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+        const out = await BS1.runBw2Turn({
+          question: WQS.w1.question, messages: [{ role: 'user', content: WQS.w1.question }], wire: BS1.createBw2Wire(facade), band, libFlagValue: '', libToken: '', lessonsToken: 'tk', runtime: 'STORED_FIQH',
+          cards: { buildSourceTag: ASK1.buildSourceTag, buildBookTag: ASK1.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, deps,
+        });
+        const tel = out.telemetry;
+        return { keys: [...new Set(log.map((b) => Object.keys(JSON.parse(b)).sort().join(',') + ':' + (JSON.parse(b).passage || '')))].join('|'), sent: log.length, asked: tel.lessonsTextAsked, fellBack: tel.lessonsTextFellBack, understood: tel.lessonsUnderstood,
+          judgeU: listing.includes(PASSAGE + ' U1'), judgeO: listing.includes(PASSAGE + ' O1'), judgeC: listing.includes('citable quote C1'),
+          writerLabel: writerSaw.includes(LABEL + DASH + 'scholar U1' + DASH + 'lesson U1'), writerOnly: writerSaw.includes(LABEL + DASH + 'scholar O1'), writerRule: writerSaw.includes(RULE), writerC: writerSaw.includes('lesson C1' + DASH + 'scholar C1') };
+      };
+      const vOn = await turnL({});
+      const vOff = await turnL({ env: { CC30_S1_LESSON_TEXT: 'off' } });
+      const vAll = await turnL({ env: { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' } });
+      const vOld = await turnL({ kind: 'today' });
+      const vLoose = await turnL({ kind: 'loose' });
+      const vTeen = await turnL({ band: 'teen' });
+      const vYoung = await turnL({ band: 'young', env: { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' } });
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      ok('CC30-S1e THROUGH THE TURN: on an adult\'s turn every lessons request carries the key and the turn counts them; the judge is shown the passage of the unit marked for understanding and the writer reads it under the transcript\'s label with the rule line, the citable unit quoted as today, the unit marked search only a title the writer is not shown; with the owner\'s row on that unit\'s passage is read too; from the service of today the rows are today\'s and every request is counted as fallen back; with the switch off, and on a turn that is not an adult\'s, every request is the request of before and nothing is counted; one word decides, read in lib/cures.js',
+        same(asks, ['understanding', '', 'all', 'understanding', '', '', '', '', 'all'])
+        && vOn.keys === 'limit,passage,q:understanding' && vOn.sent >= 1 && vOn.asked === vOn.sent && vOn.fellBack === 0 && vOn.understood === 1 && vOn.judgeU && !vOn.judgeO && vOn.judgeC && vOn.writerLabel && !vOn.writerOnly && vOn.writerRule && vOn.writerC
+        && vOff.keys === 'limit,q:' && vOff.asked === 0 && vOff.fellBack === 0 && vOff.understood === 0 && !vOff.judgeU && vOff.judgeC && !vOff.writerLabel && !vOff.writerRule && vOff.writerC
+        && vAll.keys === 'limit,passage,q:all' && vAll.understood === 2 && vAll.judgeU && vAll.judgeO && vAll.writerLabel && vAll.writerOnly && vAll.writerRule
+        && vOld.keys === 'limit,passage,q:understanding' && vOld.asked === vOld.sent && vOld.fellBack === vOld.sent && vOld.understood === 0 && !vOld.judgeU && !vOld.writerLabel && !vOld.writerRule && vOld.writerC
+        && same({ ...vLoose, sent: 0 }, { ...vOn, sent: 0 })
+        && vTeen.keys === 'limit,q:' && vTeen.asked === 0 && vTeen.understood === 0 && !vTeen.writerRule && vYoung.keys === 'limit,q:' && vYoung.asked === 0 && vYoung.understood === 0 && !vYoung.writerRule,
+        ascii(JSON.stringify({ asks, vOn, vOff, vAll, vOld, vTeen, vYoung })));
+    }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
     // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
     // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message
