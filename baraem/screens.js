@@ -13,7 +13,7 @@
 
   // The sections that are built to their end in this build. A fruit that is not here is not drawn (the tree closes over
   // the gap); nothing in the section leads to a screen that is not here.
-  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1 };
+  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1, parents: 1 };
   B.has = function (k) { return !!B.BUILT[k]; };
 
   // A counter for a dhikr that is said more than once: paper dots up to ten, above ten a ring with the number left.
@@ -174,7 +174,7 @@
       shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });
     }
     shown.forEach(function (f, i) {
-      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;--d:' + f.d + 's;--dl:' + f.dl + 's',
+      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;z-index:' + (2 + shown.length - 1 - i) + ';--d:' + f.d + 's;--dl:' + f.dl + 's',
         onclick: function () { place(); B.sfx.pop(); B.go(f.k, null, { iris: B.fruitAt[f.k] }); } },
         B.img('fruit-' + f.img), h('b', { text: t('home.' + f.k) }));
       btns[f.k] = b; world.appendChild(b);

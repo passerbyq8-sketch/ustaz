@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2b';
+  B.V = 'k2c';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
 
@@ -707,7 +707,7 @@
     var body = h('div', { class: 'reward' }, h('p', { class: 'stars-line' }, B.icon('star'), h('span', { text: B.plural('star', r.stars) })), said);
     var nar = new B.Narration(); nar.speak(nar.block(said, text)); nar.seal(); nar.none();
     var sh = B.sheet({ name: 'reward', art: art, title: r.title || B.fill(B.t('garden.tree'), { what: r.label }), body: body, onclose: function () { B.stopVoice(); }, after: r.then || null,
-      actions: (B.has && B.has('garden') ? [{ label: B.t('home.garden'), icon: 'tree', cls: 'leaf', act: 'to-garden', run: function () { B.go('garden'); } }] : []).concat([{ label: B.t('common.close'), cls: 'quiet', act: 'reward-close', run: r.then || null }]) });
+      actions: (B.has && B.has('garden') && !B.settings().hidden.garden ? [{ label: B.t('home.garden'), icon: 'tree', cls: 'leaf', act: 'to-garden', run: function () { B.go('garden'); } }] : []).concat([{ label: B.t('common.close'), cls: 'quiet', act: 'reward-close', run: r.then || null }]) });
     B.sfx.leaves(); B.burst(sh.card, 'stars', 9);
     setTimeout(function () { if (B.sheetIsOpen() && text) B.sayNar((B.content.garden || {}).line || 'fb.tree', nar, { end: function () { nar.rest(); }, missing: function () { nar.rest(); }, blocked: function (c) { c.stop(); nar.rest(); } }); }, 700);
   };
@@ -727,7 +727,11 @@
     return { start: function () { if (!tm) tm = setInterval(tick, 1000); }, flush: flush, used: used, over: over, check: check,
       add: function (sec) { pend += sec; flush(); check(); } };   // add(): the hook of the checks; no control of the section calls it
   })();
-  B.gate = function (name) { return (name !== 'timeup' && name !== 'parents' && name !== 'entry' && B.child() && B.clock.over()) ? 'timeup' : null; };
+  var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
+  B.gate = function (name) {
+    if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && B.child() && B.clock.over()) return 'timeup';
+    return (SEC_OF[name] && B.settings().hidden[SEC_OF[name]]) ? 'home' : null;   // a section the parents hid is never opened
+  };
 
   // ---------- start ----------
   // The words (content.json) and the clips (the manifest, by id) are data read at run time: replacing a line of the
