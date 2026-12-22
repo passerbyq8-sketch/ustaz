@@ -89,7 +89,7 @@
       ended = true; all = false; bAll.setAttribute('aria-pressed', 'false'); setMain('next'); bMain.classList.remove('pulse'); bMain.disabled = true;
       P.prayer.at = null; P.prayer.done = (P.prayer.done || 0) + 1; B.save(); B.count('prayer', 1);
       el.setAttribute('data-done', '1');
-      var got = B.earn('prayer', 'walk:' + B.today(), t('prayer.title'));
+      var got = B.earn('prayer', 'walk', t('prayer.title'), { title: t('prayer.done') });   // the first whole walk plants its tree
       if (!got) B.sheet({ name: 'prayer-done', icon: 'star', title: t('prayer.done'), actions: [{ label: t('player.restart'), icon: 'restart', act: 'restart', run: function () { go(0); } }, { label: t('common.back'), cls: 'quiet', act: 'sheet-back', run: function () { B.back(); } }] });
     }
     function say(st, my) {

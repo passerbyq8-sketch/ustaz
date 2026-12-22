@@ -695,14 +695,14 @@
     var P = B.P(), key = kind + ':' + id + (a.oncePer === 'day' ? ':' + B.today() : '');
     if (P.got[key]) return false;
     P.got[key] = 1; P.trees.push({ k: kind, l: label || '', d: B.today() }); P.stars += a.stars; B.save();
-    if (!(opt && opt.quiet)) B.reward({ kind: kind, label: label || '', stars: a.stars, then: opt && opt.then });
+    if (!(opt && opt.quiet)) B.reward({ kind: kind, label: label || '', stars: a.stars, then: opt && opt.then, title: opt && opt.title });
     return true;
   };
   B.reward = function (r) {
     var said = h('p', { class: 'read' }), art = h('div', { class: 'grow-tree' }, B.img('tree-' + (1 + (B.P().trees.length - 1) % 6))), text = B.lineText((B.content.garden || {}).line || 'fb.tree');
     var body = h('div', { class: 'reward' }, h('p', { class: 'stars-line' }, B.icon('star'), h('span', { text: B.plural('star', r.stars) })), said);
     var nar = new B.Narration(); nar.speak(nar.block(said, text)); nar.seal(); nar.none();
-    var sh = B.sheet({ name: 'reward', art: art, title: B.fill(B.t('garden.tree'), { what: r.label }), body: body, onclose: function () { B.stopVoice(); },
+    var sh = B.sheet({ name: 'reward', art: art, title: r.title || B.fill(B.t('garden.tree'), { what: r.label }), body: body, onclose: function () { B.stopVoice(); },
       actions: (B.has && B.has('garden') ? [{ label: B.t('home.garden'), icon: 'tree', cls: 'leaf', act: 'to-garden', run: function () { B.go('garden'); } }] : []).concat([{ label: B.t('common.close'), cls: 'quiet', act: 'reward-close', run: r.then || null }]) });
     B.sfx.leaves(); B.burst(sh.card, 'stars', 9);
     setTimeout(function () { if (B.sheetIsOpen() && text) B.sayNar((B.content.garden || {}).line || 'fb.tree', nar, { end: function () { nar.rest(); }, missing: function () { nar.rest(); }, blocked: function (c) { c.stop(); nar.rest(); } }); }, 700);
