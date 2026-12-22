@@ -13,7 +13,7 @@
 
   // The sections that are built to their end in this build. A fruit that is not here is not drawn (the tree closes over
   // the gap); nothing in the section leads to a screen that is not here.
-  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1 };
+  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1 };
   B.has = function (k) { return !!B.BUILT[k]; };
 
   // A counter for a dhikr that is said more than once: paper dots up to ten, above ten a ring with the number left.

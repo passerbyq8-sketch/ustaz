@@ -465,7 +465,7 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .hz-node.hint .hz-disc { animation: hz-hint 1.5s ease-out 2; }
 @keyframes hz-hint { 0% { box-shadow: 0 0 0 0 rgba(255, 241, 201, .8); } 100% { box-shadow: 0 0 0 calc(26 * var(--u)) rgba(255, 241, 201, 0); } }
 
-.hz-units { overflow-y: auto; padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(var(--sab) + 18 * var(--u)); gap: calc(12 * var(--u)); scrollbar-width: none; overscroll-behavior: contain; }
+.hz-units { overflow-y: auto; padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(var(--sab) + 18 * var(--u)); gap: calc(12 * var(--u)); scrollbar-width: none; overscroll-behavior: contain; }
 .hz-unit { flex: 0 0 auto; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "n tt go" "prog prog prog"; align-items: center; gap: calc(6 * var(--u)) calc(12 * var(--u)); padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(14 * var(--u));
   text-align: start; border-radius: calc(24 * var(--u)); transition: transform .16s var(--in); }
 .hz-unit::before { inset: calc(6 * var(--u)); border-radius: calc(19 * var(--u)); }
@@ -641,6 +641,9 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .gm-ayah { align-items: stretch; }
 .gm-ayah .hz-wait { align-self: center; }
 .wu-cap.idle { visibility: hidden; }
+
+.cl-svg .cl-halo { fill: none !important; stroke: transparent !important; pointer-events: stroke; }
+.cl-page .cl-halo { display: none; }
 
 /* ---------- the garden ---------- */
 .gd-head { position: relative; z-index: 3; display: flex; justify-content: center; gap: calc(10 * var(--u)); flex: 0 0 auto; padding: calc(2 * var(--u)) 0 calc(4 * var(--u)); }
