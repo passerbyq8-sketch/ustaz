@@ -259,6 +259,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       understood: opts.understood || null, // (CC24 C13)
       phrases: opts.phrases === undefined ? null : opts.phrases, ...(opts.band ? { band: opts.band } : {}), // (CC28 P)
       formAsked: opts.formAsked || null, ...(opts.pregatherOf ? { pregather: opts.pregatherOf(deps) } : {}), // (CC27 B2)
+      ...(opts.keepUnheld === undefined ? {} : { keepUnheld: opts.keepUnheld }), // (CC31 D2)
       ...(opts.phraseRunOf ? { phraseRun: opts.phraseRunOf(deps) } : {}), // (CC30 P2: the phrases of the call beside the reading)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
@@ -3647,7 +3648,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const askSrc13 = read('api/ask.js');
       ok('CC24-C13i the handler hands them to the turn for an adult only and never beside a reading that is applied (CC24 C6: a turn of two halves hands the completed questions of its religious part the same way), and prints their count alone',
         askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
-        && askSrc13.split('partsAsked').length === 3);
+        && askSrc13.split('partsAsked').length === 5); // (CC31 D: the handler reads the reading's questions once more, to count the pieces none of them took -- 2 more mentions, request-plan rows CC31-Dc, Dh)
       // ---------------------------------------------------------------- CC28 P (2026-12-20): THE FATWA STORE IS ASKED IN THE JURIST'S PHRASE THE READING GIVES
       // MEASURED (CC27 E, 26 real questions on the real store): the store matches every word asked, letter for letter; the reader's own words brought a
       // fatwa on the asker's very case for 4 of 26, a jurist's bare phrase for 16. The message and the phrases of these rows are the example of the
@@ -3907,11 +3908,57 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           atStart.pre.cutHeld === false && Array.isArray(gA.parts) && gA.parts.length === 2 && !gA.searches.some((x) => x.part === 3) && gA.searches.some((x) => x.part === 2)
           && plainStart.pre.cutHeld === false && gP.parts.length === 3 && gP.searches.some((x) => x.part === 3) && plainStart.pre.key.parts === BW2.bw2GatherKey(FORM_Q).parts,
           ascii(JSON.stringify([atStart.pre.cutHeld, gA.parts.length, plainStart.pre.cutHeld, gP.parts.length])));
+        // ---------------------------------------------------------------- CC31 D2/D4 (2026-12-22): A PIECE THAT HOLDS NONE OF THE READING'S QUESTIONS IS KEPT WHERE THE TURN IS TOLD TO
+        // MEASURED (LIVE15 message 3): formAsked none, partsDropped 2 -- the two pieces the cut left out were a question. The handler tells the turn to keep
+        // such a piece where the reading names no form (api/ask.js piecesKept; request-plan rows CC31-Da to Dh hold the handler). Here, the turn itself,
+        // on the message of the rows above: told to keep, its third piece is a part again -- searched, shown to the judge, named by the absence line.
+        {
+          const [wK, wP] = [whyOf(), whyOf()];
+          const keptD = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, onWhy: wK.onWhy });
+          const plainD = await run({ question: FORM_Q, understood: F_ASKED, fatwa: rowsOf, writerText: WR, onWhy: wP.onWhy });
+          ok('CC31-D2a TOLD TO KEEP, THE PIECE NO QUESTION TOOK IS A PART AGAIN: it is searched (the line that says why has a third part), the judge is shown three parts, the reader\'s text names it by the line that no text was found on it, the turn counts three parts and none left out, and the reading\'s two questions are still asked completed (understoodParts 2); NOT TOLD, the turn is the turn of CC27 B2 -- two parts, one piece left out, no search for it, no line on it',
+            keptD.out.telemetry.parts === 3 && keptD.out.telemetry.partsDropped === 0 && keptD.out.telemetry.understoodParts === 2 && part3(wK) > 0 && partsShown(keptD) === 3 && keptD.deltas.join('').includes(ABSENT27)
+            && formAsked27(keptD).length === formAsked27(before27).length && fat27(told27).every((q) => fat27(keptD).includes(q)) && keptD.calls.writer === 1
+            && plainD.out.telemetry.parts === 2 && plainD.out.telemetry.partsDropped === 1 && part3(wP) === 0 && partsShown(plainD) === 2 && !plainD.deltas.join('').includes(ABSENT27)
+            && JSON.stringify(sorted(plainD.calls.queries)) === JSON.stringify(sorted((await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: false, fatwa: rowsOf, writerText: WR })).calls.queries)),
+            ascii(JSON.stringify([keptD.out.telemetry.parts, keptD.out.telemetry.partsDropped, keptD.out.telemetry.understoodParts, part3(wK), partsShown(keptD), keptD.deltas.join('').includes(ABSENT27), plainD.out.telemetry.parts, plainD.out.telemetry.partsDropped, part3(wP), partsShown(plainD)])));
+          // each question's rows still join the piece it took: a text on the second question alone, the reading listing the second question first
+          const swappedD = await run({ question: FORM_Q, understood: [F_Q2, F_Q1], keepUnheld: true, fatwa: onlySecond, writerText: WR });
+          const inOrderD = await run({ question: FORM_Q, understood: [F_Q1, F_Q2], keepUnheld: true, fatwa: onlySecond, writerText: WR });
+          ok('CC31-D2b ...AND EACH QUESTION\'S ROWS STILL JOIN THE PIECE THAT QUESTION TOOK, in whatever order the reading lists its questions: with a text on the second question alone and the reading listing it first, the lines that no text was found name the first question and the kept piece and never the second -- the same reader\'s text as when the reading lists them in the reader\'s order',
+            swappedD.out.telemetry.parts === 3 && swappedD.out.telemetry.partsDropped === 0 && says27(swappedD, 0) && !says27(swappedD, 1) && says27(swappedD, 2)
+            && says27(inOrderD, 0) && !says27(inOrderD, 1) && says27(inOrderD, 2) && swappedD.deltas.join('') === inOrderD.deltas.join(''),
+            ascii(JSON.stringify([swappedD.out.telemetry.parts, swappedD.out.telemetry.partsDropped, says27(swappedD, 0), says27(swappedD, 1), says27(swappedD, 2), says27(inOrderD, 0), says27(inOrderD, 1), says27(inOrderD, 2), swappedD.deltas.join('') === inOrderD.deltas.join('')])));
+          // ...and where the store answers the reading's COMPLETED question alone (a word the reader did not write, which the reading added), the rows it brings
+          // stand under the piece that question took: no line says that nothing was found on the second question
+          const ADDED = '\u0631\u0645\u0636\u0627\u0646'; const COMPLETED = [F_Q1, F_Q2.replace('\u064a\u062c\u0648\u0632 ', '\u064a\u062c\u0648\u0632 \u0641\u064a ' + ADDED + ' ')]; // (the searches are asked by a question's first content words: the added word is written near its head)
+          const onlyCompleted = (input) => { const q = String((input && input.query) || ''); return q.includes(ADDED) ? [ROW_F2] : []; };
+          const completedD = await run({ question: FORM_Q, understood: COMPLETED, keepUnheld: true, fatwa: onlyCompleted, writerText: WR });
+          ok('CC31-D2d THE ROWS OF A COMPLETED QUESTION STAND UNDER THE PIECE IT TOOK, where pieces are kept: the store answers the second question in the reading\'s completed wording alone (a word the reader did not write) -- the turn still counts three parts and none left out, TWO of them with no text (the text stands under the second question\'s piece, not under no part), the lines that no text was found name the first question and the kept piece, and no line says so of the second',
+            !FORM_Q.includes(ADDED) && COMPLETED[1] !== F_Q2 && (completedD.calls.queries || []).some((q) => q.includes(ADDED)) && BW2.bw2CutKept(cut27, COMPLETED, { keepUnheld: true }).places.join() === '0,1' && completedD.out.telemetry.parts === 3 && completedD.out.telemetry.partsDropped === 0
+            && says27(completedD, 0) && !says27(completedD, 1) && says27(completedD, 2) && completedD.out.telemetry.emptyParts === 2 && completedD.out.telemetry.judgeKept === 1,
+            ascii(JSON.stringify([completedD.out.telemetry.parts, completedD.out.telemetry.partsDropped, says27(completedD, 0), says27(completedD, 1), says27(completedD, 2), (completedD.calls.queries || []).filter((q) => q.includes(ADDED)).length, completedD.out.telemetry.emptyParts, completedD.out.telemetry.judgeKept])));
+          // the gather is told the same word as the turn; a reader who is not an adult is never served
+          const startD = (more) => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, env: preEnv, deps, holdCut: true, asked: F_ASKED, ...more }); return { pre, calls }; };
+          const [sAdult, sTeen, sYoung] = [startD({ band: 'adult', keepUnheld: true }), startD({ band: 'teen', keepUnheld: true }), startD({ band: 'young', keepUnheld: true })];
+          const [gAdult, gTeen, gYoung] = [await sAdult.pre.gathered, await sTeen.pre.gathered, await sYoung.pre.gathered];
+          const heldD = (deps) => BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true });
+          const heldKept = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, pregatherOf: heldD });
+          const givenKept = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, pregatherOf: (deps) => BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true, asked: F_ASKED, keepUnheld: true }) });
+          const teenKept = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, band: 'teen', fatwa: rowsOf, writerText: WR });
+          const teenPlain = await run({ question: FORM_Q, understood: F_ASKED, band: 'teen', fatwa: rowsOf, writerText: WR });
+          ok('CC31-D2c THE GATHER IS TOLD THE SAME WORD AS THE TURN, AND AN ADULT ALONE IS SERVED: a gather given the reading\'s questions and told to keep asks all three pieces at once (three parts, a search for the third), and the turn that takes it, and the turn that takes a gather which held the cut, send the reader the text of the turn with no early gather; the same gather for a teen and for a young reader is the gather of CC27 B2 (two parts, no search for the third), and a teen\'s turn told to keep is the teen\'s turn that was not told -- the same queries, the same text',
+            sAdult.pre.cutHeld === false && gAdult.parts.length === 3 && gAdult.searches.some((x) => x.part === 3) && [gTeen, gYoung].every((g) => g.parts.length === 2 && !g.searches.some((x) => x.part === 3))
+            && heldKept.deltas.join('') === keptD.deltas.join('') && heldKept.out.telemetry.parts === 3 && heldKept.out.telemetry.partsDropped === 0 && heldKept.out.telemetry.pregather === BW2.BW2_PREGATHER.reused
+            && givenKept.deltas.join('') === keptD.deltas.join('') && givenKept.out.telemetry.parts === 3 && givenKept.out.telemetry.pregather === BW2.BW2_PREGATHER.reused
+            && teenKept.deltas.join('') === teenPlain.deltas.join('') && JSON.stringify(sorted(teenKept.calls.queries)) === JSON.stringify(sorted(teenPlain.calls.queries)) && teenKept.out.telemetry.partsDropped === teenPlain.out.telemetry.partsDropped && teenKept.out.telemetry.parts === teenPlain.out.telemetry.parts,
+            ascii(JSON.stringify([sAdult.pre.cutHeld, gAdult.parts.length, gTeen.parts.length, gYoung.parts.length, heldKept.deltas.join('') === keptD.deltas.join(''), heldKept.out.telemetry.pregather, givenKept.deltas.join('') === keptD.deltas.join(''), givenKept.out.telemetry.pregather, teenKept.out.telemetry.parts, teenKept.out.telemetry.partsDropped, teenPlain.out.telemetry.partsDropped])));
+        }
         const askSrc27 = read('api/ask.js'); const bwSrc27 = read('lib/before-writing-v2.js');
         ok('CC27-B2i an adult\'s turn alone: the handler holds the cut and hands the reading\'s form for an adult and for no one else, the turn writes the form\'s line for an adult alone, and the handler prints the count and the closed words alone',
           askSrc27.includes("        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,\n")
           && askSrc27.includes("          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,\n")
-          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 11 // (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b; CC30 U3: and the worldly half's, one more -- request-plan row CC30-U3e)
+          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 12 // (CC31 D1: pieces are kept only where the reading names no form -- 1 more mentions, request-plan rows CC31-Df, Dh) (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b; CC30 U3: and the worldly half's, one more -- request-plan row CC30-U3e)
           && bwSrc27.includes("  const formRule = band === 'adult' ? bw2FormRule(formAsked) : '';\n") && bwSrc27.includes("partsDropped: ownCut.dropped, formAsked: (band === 'adult' ? bw2FormsOf(formAsked) : []).join(',') || 'none',"));
         // ---------------------------------------------------------------- CC28 T (2026-12-20): THE WRITER IS TAUGHT THE TABLE
         // MEASURED (LIVE13 message 1): the form reached the writer by its name alone (formAsked table; tablesSent 0, tablesBoxed 0) and the writer put

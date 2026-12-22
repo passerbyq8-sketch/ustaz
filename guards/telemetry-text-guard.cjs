@@ -481,6 +481,10 @@ const KEEP_FIELDS = [
   // CC31 S. [free-brain] -- one closed word, plan_lifted, there only on a turn whose checked plan (read, and not applied for how an answer of parts
   // is composed) lifted the canonical-store rule: a literal of api/ask.js, never a word of the plan or of the reader. Row CC31-Sb (request-plan guard).
   'storeRule',
+  // CC31 D5. [turn] and [halves] -- piecesOut: a count, the pieces of the reader's words that hold none of the reading's questions; piecesTo: one closed
+  // word for what became of them (half | part | half_part | left); placedBy, on [halves] alone: one closed word for what placed the worldly half
+  // (quoted | plan_parts | stretch). Literals of api/ask.js; never a word of a piece. Rows CC31-Dc to Dh (request-plan guard).
+  'piecesOut', 'piecesTo', 'placedBy',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);

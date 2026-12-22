@@ -1259,7 +1259,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -3117,7 +3117,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const L25 = { religiousGiven: 'own_question', judgeGiven: 'own_question', worldlyGiven: 'own_question', divider: true, firstBy: 'plan_order' };
         ok('CC24-C6f WITH THE STREAMING ROW ON the reply is the same reply: the same parts in the same order under the one divider; and the [halves] line says, in closed words, which part came first, by which path the religious part was written and what became of the worldly part -- and [CC25 L3] what each writer and the judge were given, that the divider was sent, and which rule set the order',
           !streamW.crashed && !streamSecond.crashed && streamW.text === twoW.text && streamSecond.text === secondW.text
-          && same(twoW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: null, ...L25 }) && same(secondW.logOf('[halves]'), { first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: null, ...L25 })
+          && same(twoW.logOf('[halves]'), { placedBy: 'quoted', first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: null, ...L25 }) && same(secondW.logOf('[halves]'), { placedBy: 'quoted', first: 'religious', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: null, ...L25 })
           && ['whole', 'streamed'].includes((streamW.logOf('[halves]') || {}).head), [streamW.text === twoW.text, streamSecond.text === secondW.text, twoW.logOf('[halves]'), streamW.logOf('[halves]')]);
         {
           // the wire of the half that stands second: nothing of it goes out before the first half, and it reads back its own text alone
@@ -3147,7 +3147,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ok('CC26-K THE WORLDLY PART OF A TURN OF TWO PARTS KEEPS ITS SOUND SENTENCES: its writer opens on a changing figure no source states and goes on with a sound sentence -- the part goes out with the reviewer\'s fixed line in the figure\'s place and the sound sentence as written, the general writer is asked once (no rewrite), the religious part under the divider is the part it was, and the [halves] line says what was kept in closed words; a part whose every sentence is struck keeps nothing: the rewriting call is asked, as before',
             !keptW.crashed && keptW.text.split(RULE6).length === 2 && head26.includes(AIRPORT6) && !head26.includes(FIGURE26) && head26.includes(LOOP26.REVIEW_DYNAMIC_UNSOURCED)
             && keptW.text.slice(keptW.text.indexOf(RULE6)) === twoW.text.slice(twoW.text.indexOf(RULE6)) && keptW.writerBodies.filter(ofWorldly26).length === 1
-            && same(keptW.logOf('[halves]'), { first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: { actions: { 'replaced-unsupported-dynamic-claim': 1 }, struck: 1, sound: 1, rewrite: 'not_asked' }, ...L25 })
+            && same(keptW.logOf('[halves]'), { placedBy: 'quoted', first: 'worldly', asked: 1, path: 'bw2', head: 'whole', worldly: 'written', worldlyKept: { actions: { 'replaced-unsupported-dynamic-claim': 1 }, struck: 1, sound: 1, rewrite: 'not_asked' }, ...L25 })
             && !struckAll.crashed && (struckAll.logOf('[halves]') || {}).worldlyKept === null && !struckAll.text.includes(FIGURE26)
             && struckAll.writerBodies.filter(ofWorldly26).length === 2,
             [keptW.crashed, head26.length, keptW.writerBodies.filter(ofWorldly26).length, struckAll.writerBodies.filter(ofWorldly26).length, (struckAll.logOf('[halves]') || {}).worldlyKept, (keptW.logOf('[halves]') || {}).worldlyKept]);
@@ -3303,7 +3303,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const uOff = await drive(user(BOTH19), { plan: mixedPlan30('religious'), sorter: 'WORLDLY', writerText: halfWriter, env: { [U2]: 'off' } });
           const uWit = await drive(user(BOTH19), { plan: mixedPlan30('religious'), sorter: 'RELIGIOUS', writerText: halfWriter });
           const tOn = uOn.logOf('[turn]') || {}; const tOff = uOff.logOf('[turn]') || {}; const tWit = uWit.logOf('[turn]') || {};
-          const asTwo = (d) => !d.crashed && d.text === twoW.text && JSON.stringify(d.writerBodies) === JSON.stringify(twoW.writerBodies) && same(d.logOf('[halves]'), twoW.logOf('[halves]'));
+          const asTwo = (d) => !d.crashed && d.text === twoW.text && JSON.stringify(d.writerBodies) === JSON.stringify(twoW.writerBodies) && same({ ...d.logOf('[halves]'), placedBy: undefined }, { ...twoW.logOf('[halves]'), placedBy: undefined }); // (CC31 D5: but the one word that says who placed the half, row CC31-Dg)
           ok('CC30-U2c THROUGH THE REAL HANDLER, THE READING OF LIVE14\'S MESSAGE 8: with the row off the turn is the turn that was measured but for the sorter, which this message asks first at its own seat -- unsure, it stands, said religious, parts mixed, no general writer, no line of two halves; with the row not set the witness is asked once more, of the worldly half alone, it says worldly, and the turn is the turn of the same message read as both with its worldly words quoted -- every writer\'s request byte for byte, the reply, the [halves] line; where the witness says religious the turn is the turn of the row off',
             !uOff.crashed && tOff.kind === 'unsure' && tOff.outcome === 'stands' && tOff.said === 'religious' && tOff.parts === 'mixed' && uOff.logOf('[halves]') === null && !uOff.writerBodies.some(isGeneral6)
             && asTwo(uOn) && tOn.kind === 'unsure' && tOn.outcome === 'both' && tOn.said === 'religious' && tOn.parts === 'mixed' && tOn.witness === 'worldly' && tOn.asked === tOff.asked + 1 && uOn.writerBodies.some(isGeneral6)
@@ -3522,6 +3522,143 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && oAdult.state === 'invalid' && oAdult.reason === 'written_parts' && oAdult.storeRule === 'lifted'
             && oMinor.reason === 'written_parts' && !('storeRule' in oMinor) && oNone.reason === 'written_parts' && !('storeRule' in oNone) && oNot.reason === 'written_parts' && !('storeRule' in oNot) && oOff.reason === 'written_parts' && !('storeRule' in oOff),
             [lost31.logOf('[bw2]') === null, junk31.logOf('[bw2]') === null, minors31, oAdult.storeRule, 'storeRule' in oMinor, 'storeRule' in oNone, 'storeRule' in oNot, 'storeRule' in oOff]);
+        }
+        // l6. ORDER CC31 D (2026-12-22): NO QUESTION OF THE READER'S IS LEFT OUT WITHOUT A WORD. MEASURED (LIVE15 message 3): two rulings on one worship,
+        // then a worldly question in two clauses; [reading] invalid written_parts; [turn] kind unsure, said both, parts ruling, witness religious; no
+        // [halves] line; [bw2] understoodParts 2, partsDropped 2, formAsked none -- the worldly question was absent from the answer, with no absence line.
+        // Now, on an adult's turn that is no task: where the reading names a form the cut of CC27 B2 stands (D1); where it names none a piece that holds
+        // none of its questions is kept (D2); where the reading's word is both, or it quoted worldly words, and its plan holds no worldly part, the turn is
+        // tried as two halves -- the quoted words, else the ONE stretch -- on the witness's word for that half alone (D3); else the stretch is a part
+        // again (D4); the [turn] and [halves] lines say it in closed words (D5). The message below is a sibling of the measured one, not its words.
+        {
+          const D31 = 'CC31_D_PIECE_KEPT';
+          const RA = 'هل يجوز أن أجمع الظهر مع العصر في السفر؟'; const RB = 'وهل أقصر الصلاة قبل أن أغادر المدينة؟';
+          const WA = 'ومتى يجب أن أكون في المطار لرحلة الساعة أربع؟'; const WB = 'وكم وزن الحقيبة المسموح به على الطائرة؟';
+          const core = (s) => s.replace(/^و/u, '').replace('؟', '');
+          const MSG = [RA, RB, WA, WB].join(' '); const MSGW = [core(WA) + '؟', WB, 'و' + RA, RB].join(' '); const SPLIT = [RA, WA, RB, WB].join(' '); const ONE = [RA, RB, WB].join(' ');
+          const rParts = [{ name: 'الجمع', q: core(RA), kind: 'ruling' }, { name: 'القصر', q: core(RB), kind: 'ruling' }];
+          const asked31 = rParts.map((p) => p.q);
+          const planD = (turn, more = {}) => JSON.stringify({ ...(turn ? { turn } : {}), ...more, parts: rParts });
+
+          // -- the cut
+          const cut31 = BW.questionParts(MSG);
+          const b2 = BW.bw2CutKept(cut31, asked31); const kept31 = BW.bw2CutKept(cut31, asked31, { keepUnheld: true }); const out31 = BW.bw2PiecesOut(MSG, asked31);
+          const outSplit = BW.bw2PiecesOut(SPLIT, asked31); const outOne = BW.bw2PiecesOut(ONE, asked31);
+          const allAsked = cut31.map((p) => p.text);
+          ok('CC31-Da THE CUT KEEPS WHAT NO QUESTION TOOK, WHERE IT IS TOLD TO: of the four pieces of the message the reading\'s two questions take two; not told, the cut of CC27 B2 is what it was (two pieces, two left out) -- with no option, with an empty one and with keepUnheld false, to the letter; told, every piece stays in its place, none is dropped, each question keeps the piece it took, and the two that hold no question are named by their indexes as ONE stretch; the same two pieces with a question between them are two stretches; one piece out is one stretch of one; where every piece holds a question, where the reading gave none and for a message of one question nothing is out, and the cut is the cut of before whatever the option',
+            cut31.length === 4 && b2.parts.length === 2 && b2.dropped === 2 && same(BW.bw2CutKept(cut31, asked31, {}), b2) && same(BW.bw2CutKept(cut31, asked31, { keepUnheld: false }), b2) && !('unheld' in b2)
+            && kept31.dropped === 0 && same(kept31.parts, cut31) && same(kept31.places, [0, 1]) && same(kept31.unheld, [2, 3]) && same(kept31.stretches, [[2, 3]])
+            && !!out31 && out31.count === 2 && same(out31.stretches, [[cut31[2].text, cut31[3].text]])
+            && !!outSplit && outSplit.count === 2 && outSplit.stretches.length === 2 && outSplit.stretches.every((s) => s.length === 1)
+            && !!outOne && outOne.count === 1 && same(outOne.stretches, [[cut31[3].text]])
+            && BW.bw2PiecesOut(MSG, allAsked) === null && BW.bw2PiecesOut(MSG, []) === null && BW.bw2PiecesOut(MSG, null) === null && BW.bw2PiecesOut(RA, [core(RA)]) === null
+            && same(BW.bw2CutKept(cut31, allAsked, { keepUnheld: true }), BW.bw2CutKept(cut31, allAsked)) && same(BW.bw2CutKept(cut31, [], { keepUnheld: true }), BW.bw2CutKept(cut31, [])),
+            [cut31.length, b2.parts.length, b2.dropped, kept31.dropped, kept31.places, kept31.unheld, kept31.stretches, out31 && out31.count, outSplit && outSplit.stretches.length, outOne && outOne.count]);
+
+          // -- the half placed by the stretch
+          const outD = (turn, worldly = [], more = {}) => ({ state: 'invalid', reason: 'written_parts', refused: { parts: rParts, ...more }, said: turn === null ? null : { turn, care: '', worldly } });
+          const headAt = RP.placeOfWords(cut31[2].text, MSG); const tailAt = RP.placeOfWords(cut31[3].text, MSG);
+          const at31 = headAt && tailAt ? [[headAt[0][0], tailAt[tailAt.length - 1][1]]] : null;
+          const quoteAt = RP.placeOfWords(core(WA), MSG);
+          const hPlain = K19.halvesOfTurn(outD('both'), MSG, RP.placeOfWords); const hParts = K19.halvesOfTurn(outD('both'), MSG, RP.placeOfWords, { fromParts: true });
+          const hPlaced = at31 ? K19.halvesOfTurn(outD('both'), MSG, RP.placeOfWords, { places: at31 }) : null;
+          const hQuoted = K19.halvesOfTurn(outD('both', quoteAt), MSG, RP.placeOfWords); const hQuotedPlaced = K19.halvesOfTurn(outD('both', quoteAt), MSG, RP.placeOfWords, { places: at31 });
+          const hBad = K19.halvesOfTurn(outD('both', null), MSG, RP.placeOfWords, { places: at31 }); const hFollow = K19.halvesOfTurn(outD('both', [], { followup: true }), MSG, RP.placeOfWords, { places: at31 });
+          const hEmpty = K19.halvesOfTurn(outD('both'), MSG, RP.placeOfWords, { places: [] }); const hAll = K19.halvesOfTurn(outD('both'), MSG, RP.placeOfWords, { places: [[0, MSG.length]] });
+          const hInner = K19.halvesOfTurn(outD('both'), MSG, RP.placeOfWords, { places: [[0, headAt ? headAt[0][0] : 0]] });
+          ok('CC31-Db THE HALF PLACED BY THE STRETCH: a plan of two ruling parts and no quotation gives no halves -- as before, and asked by the parts too; given the place of the one stretch the worldly half is the reader\'s words that stand there, the other half the message without them, the half asked first the reader\'s first (by the first letter: the plan lists no part of each half), and the religious half is asked the plan\'s two questions; a quotation that stands is read first -- the same halves with the place given or not; a quotation that was written and does not stand is no half whatever place is given; a follow-up, no place, a place that is the whole message and a place that holds a ruling part\'s own words give none',
+            !!at31 && hPlain === null && hParts === null && !!hPlaced && hPlaced.worldly === RP.wordsAtPlaces(MSG, at31) && hPlaced.religious === RP.withoutPlaces(MSG, at31) && hPlaced.worldly.includes(core(WA)) && hPlaced.worldly.includes(core(WB))
+            && !hPlaced.worldly.includes(core(RA)) && !hPlaced.religious.includes(core(WB)) && hPlaced.first === 'religious' && hPlaced.firstBy === 'first_letter' && same(hPlaced.asked, { worldly: [], religious: asked31 })
+            && !!hQuoted && same(hQuotedPlaced, hQuoted) && hQuoted.worldly.includes(core(WA)) && !hQuoted.worldly.includes(core(WB))
+            && hBad === null && hFollow === null && hEmpty === null && hAll === null && hInner === null,
+            [!!at31, hPlain === null, hParts === null, hPlaced && [hPlaced.first, hPlaced.firstBy, hPlaced.asked.religious.length], !!hQuoted, same(hQuotedPlaced, hQuoted), hBad, hFollow, hEmpty, hAll, hInner]);
+
+          // -- through the real handler. The witness answers by WHAT IT IS SHOWN: religious of a message that holds a ruling question's words, worldly of any other
+          const shown = (seen) => () => (JSON.stringify(seen[seen.length - 1].messages).includes(core(RA)) || JSON.stringify(seen[seen.length - 1].messages).includes(core(RB)) ? 'RELIGIOUS' : 'WORLDLY');
+          const ofHalf = (seen) => seen.filter((b) => { const m = JSON.stringify(b.messages); return !m.includes(core(RA)) && !m.includes(core(RB)); });
+          const run = async (message, plan, more = {}) => { const seen = []; const d = await drive(user(message), { plan, sorter: shown(seen), witnessSeen: seen, writerText: halfWriter, ...more }); return { d, seen, turn: d.logOf('[turn]') || {}, halves: d.logOf('[halves]'), bw: d.logOf('[bw2]') || {}, general: d.writerBodies.filter(isGeneral6), religious: d.writerBodies.filter((b) => !isGeneral6(b)) }; };
+          const lineOf31 = (line) => ({ ...line, witnessMs: 0 }); // (a line but for its one time)
+          const sameTurn = (a, b) => !a.crashed && !b.crashed && a.text === b.text && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && JSON.stringify(a.judgeBodies) === JSON.stringify(b.judgeBodies) && same(a.order, b.order);
+          const off = { env: { [D31]: 'off' } };
+          const on = await run(MSG, planD('both')); const offD = await run(MSG, planD('both'), off);
+          ok('CC31-Dc THROUGH THE REAL HANDLER, THE READING OF LIVE15\'S MESSAGE 3 (the word both, two ruling parts, no quotation), THE WITNESS BY WHAT IT IS SHOWN: with the row off the turn is the turn that was measured -- it stands, no line of two halves, no general writer, [bw2] partsDropped 2 -- and its lines hold none of the new words; with the row not set the witness is asked of the stretch ALONE and not of the whole message (its request holds the two worldly pieces and no word of either ruling question), it says worldly, and the turn is a turn of two halves: the general writer is given the stretch and no ruling question, the other writer the plan\'s two questions and no word of the stretch, the [halves] line says placedBy stretch, piecesOut 2, piecesTo half, asked 2, and the [turn] line says outcome both, piecesOut 2, piecesTo half',
+            !offD.d.crashed && (offD.d.logOf('[reading]') || {}).reason === 'written_parts' && offD.turn.outcome === 'stands' && offD.turn.said === 'both' && offD.halves === null && offD.general.length === 0 && offD.bw.partsDropped === 2
+            && !('piecesOut' in offD.turn) && !('piecesTo' in offD.turn) && ofHalf(offD.seen).length === 0
+            && !on.d.crashed && on.turn.outcome === 'both' && on.turn.said === 'both' && on.turn.piecesOut === 2 && on.turn.piecesTo === 'half' && on.turn.asked >= 1 && offD.seen.length >= 1 && offD.turn.witness === 'religious'
+            && !!on.halves && on.halves.placedBy === 'stretch' && on.halves.piecesOut === 2 && on.halves.piecesTo === 'half' && on.halves.asked === 2 && on.halves.first === 'religious' && on.halves.religiousGiven === 'own_question' && on.halves.worldlyGiven === 'own_words'
+            && ofHalf(on.seen).length === 1 && JSON.stringify(ofHalf(on.seen)[0].messages).includes(core(WA)) && JSON.stringify(ofHalf(on.seen)[0].messages).includes(core(WB))
+            && on.general.length >= 1 && on.general.every((b) => lastUser6(b).includes(core(WA)) && lastUser6(b).includes(core(WB)) && !lastUser6(b).includes(core(RA)) && !lastUser6(b).includes(core(RB)))
+            && on.religious.length >= 1 && on.religious.every((b) => lastUser6(b).includes(core(RA)) && lastUser6(b).includes(core(RB)) && !lastUser6(b).includes(core(WA)) && !lastUser6(b).includes(core(WB)))
+            && on.d.text.includes(AIRPORT6) && on.bw.partsDropped === 0,
+            [offD.turn.outcome, offD.halves === null, offD.bw.partsDropped, offD.seen.length, on.turn.outcome, on.turn.piecesTo, on.halves && [on.halves.placedBy, on.halves.piecesOut, on.halves.piecesTo, on.halves.asked, on.halves.first, on.halves.religiousGiven, on.halves.worldlyGiven], ofHalf(on.seen).length, on.general.length, on.religious.length, on.bw.partsDropped, on.d.text.includes(AIRPORT6)]);
+
+          // -- D4: the witness says religious of the stretch, or is late, or fails: the four pieces are four parts again
+          const partsOf = (r) => r.d.judgeBodies.concat(r.d.writerBodies).map((b) => JSON.stringify(b.messages)).filter((m) => m.includes(core(WB))).length;
+          const rel = await run(MSG, planD('both'), { sorter: 'RELIGIOUS' }); const relOff = await run(MSG, planD('both'), { sorter: 'RELIGIOUS', ...off });
+          const late = await run(MSG, planD('both'), { sorter: '@never' }); const failed = await run(MSG, planD('both'), { sorter: '@500' });
+          const searchesOf = (r) => r.d.calls.filter((c) => c.startsWith('call:') && c.includes(FC.FATWA_BASE)).length;
+          ok('CC31-Dd WHERE THE WITNESS DOES NOT SAY WORLDLY OF THE STRETCH THE FOUR PIECES ARE FOUR PARTS: a witness that says religious, one that is late and one that fails (the road does not wait for either: its word is not heard) -- no line of two halves, no general writer, the [turn] line says it stands, piecesOut 2, piecesTo part, and [bw2] partsDropped 0 where the row off says 2; the store is asked more searches than with the row off (the two pieces are searched), and with the row off the turn is the turn of before',
+            [rel, late, failed].every((r) => !r.d.crashed && r.halves === null && r.general.length === 0 && r.turn.outcome === 'stands' && r.turn.piecesOut === 2 && r.turn.piecesTo === 'part' && r.bw.partsDropped === 0 && r.bw.understoodParts === 2)
+            && rel.turn.witness === 'religious' && ['pending', 'timeout'].includes(late.turn.witness) && ['pending', 'error'].includes(failed.turn.witness)
+            && !relOff.d.crashed && relOff.bw.partsDropped === 2 && relOff.halves === null && !('piecesOut' in relOff.turn) && searchesOf(rel) > searchesOf(relOff) && sameTurn(relOff.d, offD.d),
+            [rel.turn, late.turn.witness, late.turn.piecesTo, failed.turn.witness, failed.turn.piecesTo, rel.bw.partsDropped, relOff.bw.partsDropped, searchesOf(rel), searchesOf(relOff), partsOf(rel), partsOf(relOff)]);
+
+          // -- the worldly question first; a quotation; a quotation that does not stand; two stretches; another word for the turn
+          const first = await run(MSGW, planD('both'));
+          const quoted = await run(MSG, planD('both', { worldly: [core(WA) + '؟ ' + WB.replace('؟', '')] })); const quotedOff = await run(MSG, planD('both', { worldly: [core(WA) + '؟ ' + WB.replace('؟', '')] }), off);
+          const badQuote = await run(MSG, planD('both', { worldly: ['كلمات ليست في رسالة القارئ أبدا'] }));
+          // (a quotation of ONE of the two pieces: the other stays in the religious half's words, and is a part of that half)
+          const quotedOne = await run(MSG, planD('both', { worldly: [core(WA)] })); const quotedOneForm = await run(MSG + ' ' + 'ورتب الجواب في جدول.', planD('both', { worldly: [core(WA)], c: { form: ['table'] } }));
+          // (a plan that HOLDS a worldly part whose question does not stand in the message in a row: CC30 U2 cannot place it, and this cure never places a half for such a plan)
+          const mixedOne = await run(MSG, JSON.stringify({ turn: 'both', parts: [...rParts, { name: 'c', q: 'وقت الحضور إلى المطار لرحلة الساعة أربع', kind: 'worldly' }] }));
+          const split = await run(SPLIT, planD('both')); const saidRel = await run(MSG, planD('religious')); const oneOut = await run(ONE, planD('religious')); const oneOff = await run(ONE, planD('religious'), off);
+          ok('CC31-De THE SAME MESSAGE WITH THE WORLDLY QUESTION FIRST is the same turn of two halves, the worldly half first; WHERE THE READING QUOTED THE WORLDLY WORDS the half is the quotation (placedBy quoted) and with the row off that turn stands as it did; where it quoted ONE of the two pieces the half is that piece, the other is a part of the religious half (piecesTo half_part, partsDropped 0) and is searched -- more searches than the same turn whose reading names a form, where the cut of B2 leaves it out; A PLAN THAT HOLDS A WORLDLY PART is never placed by the stretch (its worldly part cannot be placed in the message: no halves, and the piece no question took is a part); a quotation that is not in the message, two stretches, and a reading whose word for the turn is religious with no quotation are no halves: the pieces are parts (piecesTo part, partsDropped 0); A READING THAT SAYS RELIGIOUS, NAMES NO FORM AND LEAVES ONE PIECE OUT: no witness is asked of a half, the piece is a part (piecesOut 1, piecesTo part, partsDropped 0) where the row off drops it (partsDropped 1)',
+            !first.d.crashed && !!first.halves && first.halves.first === 'worldly' && first.halves.placedBy === 'stretch' && first.halves.piecesTo === 'half' && first.turn.outcome === 'both' && first.general.length >= 1 && first.d.text.indexOf(AIRPORT6) === 0
+            && !quoted.d.crashed && !!quoted.halves && quoted.halves.placedBy === 'quoted' && quoted.halves.piecesOut === 2 && quoted.halves.piecesTo === 'half' && quoted.turn.outcome === 'both' && quotedOff.halves === null && quotedOff.turn.outcome === 'stands' && quotedOff.bw.partsDropped === 2
+            && !quotedOne.d.crashed && !!quotedOne.halves && quotedOne.halves.placedBy === 'quoted' && quotedOne.halves.piecesOut === 2 && quotedOne.halves.piecesTo === 'half_part' && quotedOne.turn.piecesTo === 'half_part' && quotedOne.bw.partsDropped === 0
+            && !quotedOneForm.d.crashed && !!quotedOneForm.halves && quotedOneForm.halves.placedBy === 'quoted' && !('piecesOut' in quotedOneForm.halves) && quotedOneForm.bw.partsDropped === 2 && searchesOf(quotedOne) > searchesOf(quotedOneForm)
+            && !mixedOne.d.crashed && K19.mixedParts({ refused: { parts: [...rParts, { q: 'x', kind: 'worldly' }] } }) === true && mixedOne.halves === null && mixedOne.turn.outcome === 'stands' && mixedOne.turn.piecesOut === 1 && mixedOne.turn.piecesTo === 'part' && ofHalf(mixedOne.seen).length === 0
+            && [badQuote, split, saidRel].every((r) => !r.d.crashed && r.halves === null && r.general.length === 0 && r.turn.outcome === 'stands' && r.turn.piecesOut === 2 && r.turn.piecesTo === 'part' && r.bw.partsDropped === 0) && ofHalf(badQuote.seen).length === 0 && ofHalf(split.seen).length === 0 && ofHalf(saidRel.seen).length === 0
+            && !oneOut.d.crashed && oneOut.halves === null && oneOut.turn.piecesOut === 1 && oneOut.turn.piecesTo === 'part' && oneOut.bw.partsDropped === 0 && ofHalf(oneOut.seen).length === 0 && oneOut.turn.asked === oneOff.turn.asked && oneOff.bw.partsDropped === 1 && !('piecesOut' in oneOff.turn),
+            [first.halves && [first.halves.first, first.halves.placedBy], quoted.halves && quoted.halves.placedBy, quotedOff.turn.outcome, quotedOne.halves && [quotedOne.halves.placedBy, quotedOne.halves.piecesTo], quotedOne.turn.piecesTo, quotedOne.bw.partsDropped, quotedOneForm.halves && quotedOneForm.halves.placedBy, quotedOneForm.bw.partsDropped, searchesOf(quotedOne), searchesOf(quotedOneForm), [badQuote, split, saidRel].map((r) => [r.turn.outcome, r.turn.piecesTo, r.bw.partsDropped, r.halves === null]), oneOut.turn, oneOut.bw.partsDropped, oneOff.bw.partsDropped]);
+
+          // -- D1: a form named
+          const FORM = ' ' + 'ورتب الجواب في جدول.';
+          const form = await run(MSG + FORM, planD('both', { c: { form: ['table'] } })); const formOff = await run(MSG + FORM, planD('both', { c: { form: ['table'] } }), off);
+          ok('CC31-Df WHERE THE READING NAMES A FORM THE CUT OF CC27 B2 STANDS AS IT IS: the same message with a request for a table and a reading that names the form -- no piece is kept, no half is tried, the lines hold none of the new words, and the turn is the turn of the row off: every request to the judge and the writer, the reply, the order of the calls, the [bw2] line\'s partsDropped (3) and formAsked (table)',
+            !form.d.crashed && form.bw.formAsked === 'table' && form.bw.partsDropped === 3 && form.halves === null && !('piecesOut' in form.turn) && ofHalf(form.seen).length === 0 && sameTurn(form.d, formOff.d) && same(lineOf31(form.turn), lineOf31(formOff.turn)) && form.bw.formAsked === formOff.bw.formAsked && form.bw.partsDropped === formOff.bw.partsDropped && form.bw.understoodParts === formOff.bw.understoodParts,
+            [form.bw.formAsked, form.bw.partsDropped, form.halves === null, sameTurn(form.d, formOff.d), same(lineOf31(form.turn), lineOf31(formOff.turn))]);
+
+          // -- the switch, the bands, the lines of the turns the cure does not place
+          const wordsD = [];
+          for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await run(MSG, planD('both'), { env: { [D31]: word } }); const isOff = ['off', 'false', '0'].includes(word.trim().toLowerCase()); wordsD.push([word, isOff ? sameTurn(r.d, offD.d) && r.halves === null && !('piecesOut' in r.turn) : sameTurn(r.d, on.d) && same(r.halves, on.halves)]); }
+          const minorsD = [];
+          for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const a = await run(MSG, planD('both'), who); const b = await run(MSG, planD('both'), { ...who, ...off }); minorsD.push([who.band, sameTurn(a.d, b.d) && a.halves === null && a.general.length === 0 && !('piecesOut' in a.turn) && ofHalf(a.seen).length === 0 && same(lineOf31(a.turn), lineOf31(b.turn))]); }
+          const mixedOn = await drive(user(BOTH19), { plan: JSON.stringify({ turn: 'religious', parts: bothParts }), sorter: 'WORLDLY', writerText: halfWriter });
+          const mixedOff = await drive(user(BOTH19), { plan: JSON.stringify({ turn: 'religious', parts: bothParts }), sorter: 'WORLDLY', writerText: halfWriter, ...off });
+          const twoOff = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, ...off });
+          const keysOf31 = (line) => Object.keys(line || {}).sort().join();
+          ok('CC31-Dg ONE SWITCH, NO OTHER READER, AND THE WORD FOR EVERY HALF: the row set to off, false or 0 (in any case, with spaces around) gives the turn of before; any other word the turn of two halves; a young and a teen reader\'s turn on the same message with the same reading is the turn of the row off -- every request, the reply, the [turn] line, no half asked of the witness; and a turn of two halves the cure did not place says who placed its worldly half -- quoted where the reading quoted it, plan_parts where its worldly parts\' own questions did (CC30 U2) -- as ONE more name on its [halves] line and nothing else: with the row off the line holds the names of before, and every request and the reply are the same either way',
+            wordsD.length === 8 && wordsD.every((r) => r[1]) && minorsD.length === 2 && minorsD.every((r) => r[1])
+            && (twoW.logOf('[halves]') || {}).placedBy === 'quoted' && (mixedOn.logOf('[halves]') || {}).placedBy === 'plan_parts' && !('piecesOut' in (twoW.logOf('[halves]') || {})) && !('piecesOut' in (twoW.logOf('[turn]') || {}))
+            && !!twoOff.logOf('[halves]') && !('placedBy' in twoOff.logOf('[halves]')) && !!mixedOff.logOf('[halves]') && !('placedBy' in mixedOff.logOf('[halves]'))
+            && keysOf31(twoW.logOf('[halves]')) === keysOf31({ ...twoOff.logOf('[halves]'), placedBy: 1 }) && same({ ...twoW.logOf('[halves]'), placedBy: undefined }, { ...twoOff.logOf('[halves]'), placedBy: undefined })
+            && sameTurn(twoW, twoOff) && sameTurn(mixedOn, mixedOff) && same(lineOf31(twoW.logOf('[turn]')), lineOf31(twoOff.logOf('[turn]'))),
+            [wordsD, minorsD, (twoW.logOf('[halves]') || {}).placedBy, (mixedOn.logOf('[halves]') || {}).placedBy, keysOf31(twoOff.logOf('[halves]')), sameTurn(twoW, twoOff), sameTurn(mixedOn, mixedOff)]);
+
+          // -- the seams: one switch read in one place, the gather and the turn told alike, a task and a minor never
+          const askD = require('fs').readFileSync(require('path').join(__dirname, '..', 'api', 'ask.js'), 'utf8');
+          const bwD = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'before-writing-v2.js'), 'utf8');
+          const CUD = await esm('lib/cures.js');
+          ok('CC31-Dh THE SEAMS: the switch is one row of lib/cures.js, read once in the handler and nowhere in the gather\'s own file; the cure is an adult\'s turn that is no task and has a reading\'s outcome; pieces are kept only where the reading names no form; the gather of a half and the turn are told the same word; the closed words of the two lines are literals of the handler',
+            CUD.CURES.D.row === D31 && CUD.CURES.D.on === true && askD.split("cureOn('D')").length === 2 && !bwD.includes("cureOn('D'") && !bwD.includes(D31)
+            && askD.split("const pieceCure = band === 'adult' && cureOn('D') && !!readingOutcome && !task;").length === 2
+            && askD.split('const piecesKept = pieceCure && bw2FormsOf(readingOutcome.formAsked).length === 0;').length === 2 && askD.split('keepPieces = piecesKept;').length === 2
+            && askD.split('keepUnheld: keepPieces,').length === 2 && askD.split('keepUnheld: piecesKept,').length === 2 && askD.split('...halvesPlaced, first: halves.first,').length === 4
+            && askD.split("halfBy = 'quoted';").length === 2 && askD.split("halfBy = 'stretch';").length === 2 && askD.split("'plan_parts'").length === 2
+            && askD.split("return inHalf === all.length ? 'half' : (inHalf === 0 ? 'part' : 'half_part');").length === 2 && askD.split("(readingPlanned ? 'left' : 'part')").length === 2
+            && bwD.split("{ keepUnheld: keepUnheld === true && band === 'adult' }").length === 3,
+            [CUD.CURES.D, askD.split("cureOn('D')").length, askD.split('keepUnheld: keepPieces,').length, askD.split('...halvesPlaced, first: halves.first,').length, bwD.split("{ keepUnheld: keepUnheld === true && band === 'adult' }").length]);
         }
         for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
           const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });
