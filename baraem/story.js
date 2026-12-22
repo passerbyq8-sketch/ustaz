@@ -99,19 +99,43 @@
   };
 
   // A pack that brings its own pictures (stories/<id>/art.json): each segment is one painted plate that the camera
-  // travels over slowly, with the layers the file lists. Kinds of layer: glow (a breathing light), ob (a cut-out picture).
+  // travels over slowly, with the layers the file lists. Kinds of layer: glow (a breathing light), fx (a drawn effect
+  // named by its class), wave (a band of water), plate (a second painting over the first), and a cut-out picture.
+  // A picture named "img:<name>" is one of the section's own. A layer with "at" (a share of the part's narration,
+  // 0 to 1) takes the class "on" at that moment. "taps" (from, to) knocks wood at uneven moments between two shares.
   function packScene(id, a) {
-    a = a || {}; var cam = a.cam || [0.3, 0.6], pre = 'stories/' + id + '/';
-    function src(n) { return B.BASE + pre + n + '.webp?v=' + B.V; }
-    return { urls: [src(a.pic)].concat((a.layers || []).filter(function (l) { return l.pic; }).map(function (l) { return src(l.pic); })), cam: cam[0],
-      build: function (w) {
+    a = a || {}; var cam = a.cam || [0.3, 0.6], pre = 'stories/' + id + '/', layers = a.layers || [];
+    function src(n) { return n.indexOf('img:') === 0 ? B.BASE + 'img/' + n.slice(4) + '.webp?v=' + B.V : B.BASE + pre + n + '.webp?v=' + B.V; }
+    function st(l) { return (l.style ? l.style + ';' : '') + (l.dur ? '--gd:' + l.dur + 's;' : '') + (l.dl ? '--dl:' + l.dl + 's;' : ''); }
+    return { urls: [src(a.pic)].concat(layers.filter(function (l) { return l.pic; }).map(function (l) { return src(l.pic); })), cam: cam[0], amb: a.amb || null,
+      build: function (w, R) {
+        R.timed = []; R.w = w;
         var p = h('div', { class: 'pl', style: 'background-image:url(' + src(a.pic) + ')' }); w.appendChild(a.still ? p : h('div', { class: 'pl drift', style: 'background:none' }, p));
-        (a.layers || []).forEach(function (l) {
-          if (l.kind === 'glow') w.appendChild(box('glow ' + (l.cls || 'sunrays'), l.x, l.y, l.w, l.h));
-          else if (l.pic) w.appendChild(h('div', { class: 'ob ' + (l.cls || ''), style: 'left:' + l.x + '%;top:' + l.y + '%;width:' + l.w + '%' }, h('div', { class: l.inner || '' }, h('img', { src: src(l.pic), alt: '', draggable: 'false' }))));
+        layers.forEach(function (l) {
+          var e;
+          if (l.kind === 'glow') e = box('glow ' + (l.cls || 'sunrays'), l.x, l.y, l.w, l.h, st(l));
+          else if (l.kind === 'fx') e = l.x == null ? h('div', { class: l.cls || '', style: st(l) || null }) : box(l.cls || '', l.x, l.y, l.w, l.h, st(l));
+          else if (l.kind === 'plate') e = h('div', { class: 'pl ' + (l.cls || ''), style: 'background-image:url(' + src(l.pic) + ');' + st(l) });
+          else if (l.kind === 'wave') e = h('div', { class: 'wave ' + (l.cls || ''), style: 'top:' + l.y + '%;--d:' + (l.d || 9) + 's;--dx:' + (l.dx || 5) + '%;--dl:' + (l.dl || 0) + 's;--dy:' + (l.dy || 4.5) + 's;--hv:' + (l.hv || 5) + '%' }, h('div', null, h('img', { src: src(l.pic), alt: '', draggable: 'false', style: l.flip ? 'transform:scaleX(-1)' : null })));
+          else if (l.pic) e = h('div', { class: 'ob ' + (l.cls || ''), style: 'left:' + l.x + '%;top:' + l.y + '%;width:' + l.w + '%;' + st(l) }, h('div', { class: l.inner || '' }, h('img', { src: src(l.pic), alt: '', draggable: 'false', style: l.flip ? 'transform:scaleX(-1)' : null })));
+          if (!e) return; w.appendChild(e); if (typeof l.at === 'number') R.timed.push({ at: l.at, el: e });
         });
       },
-      start: function (S) { S.cam(cam[0], 0); S.cam(cam[1], a.sec || 24); } };
+      start: function (S) { S.cam(cam[0], 0); S.cam(cam[1], a.sec || 24); },
+      cues: function (S, R) {
+        var list = (R.timed || []).map(function (x) { return { at: x.at, run: function () { x.el.classList.add('on'); } }; });
+        if (a.taps) {
+          var on = false, w = R.w;
+          var knock = function () {
+            if (!on || !w.isConnected) return;
+            if (!document.hidden && !(w.closest && w.closest('.paused'))) B.sfx.wood();
+            setTimeout(knock, Math.random() < 0.3 ? 240 : 620 + Math.random() * 1100);
+          };
+          list.push({ at: a.taps[0], run: function () { if (!on) { on = true; knock(); } } });
+          list.push({ at: a.taps[1], run: function () { on = false; } });
+        }
+        return list;
+      } };
   }
   function loadUrls(urls) { return Promise.all(urls.map(function (u) { return new Promise(function (res) { var i = new Image(); i.onload = i.onerror = function () { res(); }; i.src = u; }); })); }
 
@@ -219,7 +243,7 @@
       if (cur === 'end') return endCard(my);
       var seg = segs.filter(function (s) { return s.id === cur; })[0];
       lblB.textContent = seg.label || '';
-      var s = showScene(cur); B.sfx.amb(seg.ambience);
+      var s = showScene(cur); B.sfx.amb(B.sfx.knows(seg.ambience) ? seg.ambience : (s.def.amb || 'day-calm'));   // a name the section has no sound for: the closest plain one
       var nx = order[idx + 1]; if (nx && nx !== 'end' && nx.indexOf('verse:') !== 0) picsOf(sceneOf(nx)); else B.data('quran').catch(function () {});
       nar = new B.Narration(); nar.speak(nar.block(read, seg.narration)); nar.seal(); nar.none();
       pager.cur = 0; pager.layout(); pages();
@@ -261,7 +285,7 @@
     }
     // the last card: what we learned, the verse again with a button for the reciter, the sources, and the way back to the start
     function endCard(my) {
-      B.sfx.amb('sea-calm');
+      B.sfx.amb(pack.scenes === 'yunus' ? 'sea-calm' : 'day-calm');
       var m = endVerse(), st = P.story[id] || (P.story[id] = {}), first = !st.done;
       st.done = (st.done || 0) + 1; st.at = null; B.save(); if (first) B.count('stories', 1);
       (m ? versesOf(m) : Promise.resolve([])).then(function (vs) {

@@ -359,6 +359,7 @@
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
         s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.5, 0.09);
       },
+      knows: function (name) { return !!recipes[name]; },
       amb: function (name) {
         if (name === ambName) return; stopAmb(); if (!name || !recipes[name] || !ensure()) return;
         var bus = ctx.createGain(); bus.gain.value = 0; bus.connect(master); bus.gain.setTargetAtTime(1, ctx.currentTime, 0.8);

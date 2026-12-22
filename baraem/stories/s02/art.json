@@ -1,0 +1,37 @@
+{
+ "about": "The pictures of story s02: one painted plate for each part, with the layers that move over it. Nobody is drawn; the far animals are flat shapes with no face.",
+ "scenes": {
+  "1": {"pic":"n1","cam":[0.08,0.4],"sec":13,"layers": [
+     {"kind":"fx","cls":"rain soft"}]},
+  "2": {"pic":"n2","cam":[0.12,0.46],"sec":13,"layers": [
+     {"kind":"glow","cls":"sunrays","x":44,"y":-6,"w":62}]},
+  "3": {"pic":"n2","still":true,"cam":[0.3,0.36],"sec":14,"layers": [
+     {"kind":"fx","cls":"season"},
+     {"kind":"fx","cls":"orb sun","x":10,"y":15,"w":15},
+     {"kind":"fx","cls":"cycle"},
+     {"kind":"fx","cls":"orb moon","x":10,"y":15,"w":13}]},
+  "4": {"pic":"n4","cam":[0.28,0.6],"sec":12,"layers": [
+     {"kind":"glow","cls":"sunrays","x":10,"y":31,"w":50}]},
+  "5": {"pic":"n4","still":true,"cam":[0.42,0.6],"sec":14,"amb":"day-calm","taps":[0.04,0.93],"layers": [
+     {"kind":"plate","pic":"n5","cls":"rise","at":0.03,"dur":10}]},
+  "6": {"pic":"n6","cam":[0.34,0.66],"sec":16,"layers": [
+     {"pic":"pairs","cls":"walk","x":-46,"y":64.2,"w":44,"at":0.02,"dur":15,"style":"--to:136%"},
+     {"kind":"fx","cls":"gather","at":0.05,"dur":13}]},
+  "7": {"pic":"n7","cam":[0.2,0.5],"sec":15,"layers": [
+     {"kind":"fx","cls":"glow lightning","x":18,"y":12,"w":70},
+     {"pic":"ark","cls":"","inner":"pitch","x":30,"y":50.5,"w":40},
+     {"kind":"wave","pic":"img:wave-s3","y":60.5,"d":7,"dx":6,"hv":5},
+     {"kind":"fx","cls":"rain"},
+     {"kind":"fx","cls":"rain r2"}]},
+  "8": {"pic":"n8","cam":[0.3,0.52],"sec":17,"layers": [
+     {"pic":"ark","cls":"leave","inner":"bob","x":72,"y":49.5,"w":15,"at":0.04,"dur":15},
+     {"kind":"fx","cls":"swell","at":0.14,"dur":13,"style":"--to:-84%"},
+     {"kind":"fx","cls":"rain"}]},
+  "9": {"pic":"n9","cam":[0.52,0.26],"sec":14,"layers": [
+     {"kind":"fx","cls":"sink","at":0.04,"dur":11,"style":"--top:57%"},
+     {"kind":"glow","cls":"sunrays","x":30,"y":6,"w":66}]},
+  "10": {"pic":"n10","cam":[0.22,0.42],"sec":18,"layers": [
+     {"kind":"glow","cls":"sunrays","x":18,"y":14,"w":64},
+     {"pic":"marks","cls":"glide","x":62,"y":25,"w":13}]}
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "id": "s02",
+ "shelf": "prophets",
+ "n": 2,
+ "title": "قصة نوح عليه السلام",
+ "source": [
+  "القرآن الكريم: سورة هود (الآيات ٢٥ إلى ٤٨)، وسورة نوح، وسورة القمر (الآيات ٩ إلى ١٥)، وسورة العنكبوت (الآيتان ١٤ و١٥)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "سفينة وطوفان",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ نُوحٍ عَلَيْهِ السَّلَامُ. فِيهَا سَفِينَةٌ عَظِيمَةٌ، وَمَطَرٌ غَزِيرٌ، وَمَوْجٌ كَالْجِبَالِ.",
+   "scene": "Title scene. A wide green valley at dusk under heavy grey clouds; a very large wooden ship stands on dry land on a low hill, far from any sea. The first drops of rain. The story title sits in live text. Slow drift of the clouds. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "الدعوة",
+   "narration": "أَرْسَلَ اللهُ نُوحًا عَلَيْهِ السَّلَامُ إِلَى قَوْمِهِ، وَكَانُوا يَعْبُدُونَ الْأَصْنَامَ. فَدَعَاهُمْ إِلَى عِبَادَةِ اللهِ وَحْدَهُ.",
+   "scene": "An old town in a valley by day: stone and clay houses, a wide square. Far off in the square stand a few tall plain stones (the idols) as bare pillars with no face, no limbs and no features. No person and no animal in the picture. Soft camera drift.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "صبر طويل",
+   "narration": "وَلَبِثَ فِيهِمْ أَلْفَ سَنَةٍ إِلَّا خَمْسِينَ عَامًا، يَدْعُوهُمْ لَيْلًا وَنَهَارًا، سِرًّا وَجَهْرًا، وَلَا يَمَلُّ.",
+   "scene": "The same town through a long time: day turns to night and to day again, the sun and the moon cross the sky, trees go from leaf to bare branch and back. Slow, calm. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الأمر بصنع السفينة",
+   "narration": "لَكِنَّ أَكْثَرَهُمْ لَمْ يَسْتَجِيبُوا، وَمَا آمَنَ مَعَهُ إِلَّا قَلِيلٌ. فَأَمَرَهُ اللهُ أَنْ يَصْنَعَ سَفِينَةً.",
+   "scene": "A bare hill outside the town at dawn: a clearing with stacked timber planks, coils of rope, wooden pegs and simple tools laid on a log. The town small in the distance. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "صنع السفينة",
+   "narration": "فَأَخَذَ نُوحٌ عَلَيْهِ السَّلَامُ يَصْنَعُ السَّفِينَةَ مِنَ الْأَلْوَاحِ وَالْمَسَامِيرِ. وَكُلَّمَا مَرَّ بِهِ قَوْمُهُ سَخِرُوا مِنْهُ، وَهُوَ صَابِرٌ يُطِيعُ أَمْرَ رَبِّهِ.",
+   "scene": "The ship's ribs and hull rising on the hill inside a simple wooden scaffold; planks appear one after another so the hull grows while the part is read. Dry land all around, the town far below. Nobody drawn: no builder and no onlookers.",
+   "ambience": "wood-taps"
+  },
+  {
+   "id": "6",
+   "label": "الركوب",
+   "narration": "ثُمَّ جَاءَ أَمْرُ اللهِ. فَأَمَرَ اللهُ نُوحًا أَنْ يَحْمِلَ فِي السَّفِينَةِ مِنْ كُلِّ نَوْعٍ مِنَ الْحَيَوَانِ زَوْجَيْنِ اثْنَيْنِ، وَأَنْ يَحْمِلَ مَعَهُ الْمُؤْمِنِينَ. فَرَكِبُوا فِيهَا بِاسْمِ اللهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The finished ship with a wide open door and a ramp; dark heavy clouds gather. Far away on the plain, small pairs of animals walk toward the ramp as plain dark silhouettes seen from far (no eyes, no mouths, no faces). No person drawn. After the narration the first verse card opens (quranMoments).",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "الطوفان",
+   "narration": "وَانْهَمَرَ الْمَطَرُ مِنَ السَّمَاءِ، وَتَفَجَّرَتِ الْأَرْضُ عُيُونًا، وَارْتَفَعَ الْمَاءُ ارْتِفَاعًا عَظِيمًا. وَجَرَتِ السَّفِينَةُ بِهِمْ فِي مَوْجٍ كَالْجِبَالِ، وَاللهُ يَحْفَظُهَا.",
+   "scene": "Rain pours from the whole sky, springs burst from the ground and the water rises over the plain; then open water with waves as tall as mountains and the ship riding them steadily. Soft lightning inside the clouds, no hard flashes. Nobody drawn.",
+   "ambience": "storm"
+  },
+  {
+   "id": "8",
+   "label": "لا عاصم إلا الله",
+   "narration": "وَكَانَ لِنُوحٍ ابْنٌ لَمْ يُؤْمِنْ. فَنَادَاهُ نُوحٌ لِيَرْكَبَ مَعَهُمْ، فَأَبَى وَقَالَ: سَأَصْعَدُ إِلَى جَبَلٍ يَحْمِينِي مِنَ الْمَاءِ. وَلَكِنْ لَا يُنَجِّي مِنْ أَمْرِ اللهِ إِلَّا اللهُ، فَكَانَ مِنَ الْمُغْرَقِينَ.",
+   "scene": "A high rocky mountain peak standing in the rising flood, waves climbing its sides, the ship far off and moving away. Mist and water slowly cover the peak. Nobody drawn anywhere: no figure on the mountain, none on the ship.",
+   "ambience": "storm"
+  },
+  {
+   "id": "9",
+   "label": "انتهاء الطوفان",
+   "narration": "ثُمَّ أَمَرَ اللهُ الْأَرْضَ أَنْ تَبْلَعَ مَاءَهَا، وَالسَّمَاءَ أَنْ تَكُفَّ عَنِ الْمَطَرِ. فَذَهَبَ الْمَاءُ، وَاسْتَقَرَّتِ السَّفِينَةُ عَلَى جَبَلٍ اسْمُهُ الْجُودِيُّ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The rain stops, the clouds open, the water sinks and the land appears again; the ship comes to rest on a broad mountain in calm light. Nobody drawn. After the narration the second verse card opens (quranMoments).",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "10",
+   "label": "السلامة",
+   "narration": "وَنَزَلَ نُوحٌ عَلَيْهِ السَّلَامُ وَمَنْ مَعَهُ بِسَلَامٍ وَبَرَكَاتٍ مِنَ اللهِ. وَهَكَذَا نَجَّى اللهُ نُوحًا وَالْمُؤْمِنِينَ.",
+   "scene": "Morning: the ship resting on the mountain with its ramp down, green returning on the slopes, clear sky, a few birds far away as tiny marks. Add no symbol that is not in the text (no rainbow). Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 11,
+   "ayahFrom": 41,
+   "ayahTo": 41,
+   "label": "سورة هود، الآية ٤١"
+  },
+  {
+   "after": "9",
+   "surah": 11,
+   "ayahFrom": 44,
+   "ayahTo": 44,
+   "label": "سورة هود، الآية ٤٤"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَصْبِرَ عَلَى فِعْلِ الْخَيْرِ وَلَوْ طَالَ الْوَقْتُ، وَأَنْ نُطِيعَ اللهَ وَلَوْ سَخِرَ مِنَّا النَّاسُ، فَاللهُ يُنَجِّي عِبَادَهُ الْمُؤْمِنِينَ.",
+ "lessonScene": "Closing card on the calm morning of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 29,
+  "ayahFrom": 15,
+  "ayahTo": 15,
+  "label": "سورة العنكبوت، الآية ١٥"
+ },
+ "clips": {
+  "segments": "st.s02.<segment id>",
+  "lesson": "st.s02.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source'; the wording waits for the sharia reviewers and for a pass against the two books the owner chose.",
+  "Nobody is drawn in any scene. The idols of scene 2 are bare standing stones. Animals in scene 6 are far, plain silhouettes with no faces.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one."
+ ]
+}

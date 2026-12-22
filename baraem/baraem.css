@@ -320,6 +320,33 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .sail { transition: transform 22s cubic-bezier(.35, 0, .6, 1); } .sail.on { transform: translate(38%, -15%) scale(.46); }
 .sunrays { background: radial-gradient(circle, rgba(255, 236, 170, .55) 0%, rgba(255, 236, 170, .15) 40%, rgba(255, 236, 170, 0) 68%); animation: glow 9s ease-in-out infinite; }
 
+/* ---------- what a pack's scenes may ask for (stories/<id>/art.json) ---------- */
+/* a second painting that rises over the first from the ground up */
+.sw .rise { -webkit-mask-image: linear-gradient(to top, #000 0 44%, transparent 50% 100%); mask-image: linear-gradient(to top, #000 0 44%, transparent 50% 100%); -webkit-mask-size: 100% 200%; mask-size: 100% 200%; -webkit-mask-position: 0 0; mask-position: 0 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; transition: -webkit-mask-position var(--gd, 30s) linear, mask-position var(--gd, 30s) linear; }
+.sw .rise.on { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+/* day into night and into day again, with the sun and the moon crossing */
+.sw .cycle { position: absolute; inset: 0; background: #0B1436; opacity: 0; pointer-events: none; animation: cycle 8s ease-in-out infinite; }
+@keyframes cycle { 0%, 34% { opacity: 0; } 48%, 80% { opacity: .64; } 94%, 100% { opacity: 0; } }
+.sw .season { position: absolute; inset: 0; background: #A8742F; opacity: 0; pointer-events: none; animation: season 16s ease-in-out infinite; }
+@keyframes season { 0%, 100% { opacity: 0; } 50% { opacity: .24; } }
+.sw .orb { border-radius: 50%; opacity: 0; pointer-events: none; }
+.sw .orb.sun { background: radial-gradient(circle, #FFF1C2 0 30%, rgba(255, 226, 150, .55) 44%, rgba(255, 226, 150, 0) 70%); animation: orb-sun 8s linear infinite; }
+.sw .orb.moon { background: radial-gradient(circle, #F6F3DF 0 26%, rgba(240, 238, 214, .4) 40%, rgba(240, 238, 214, 0) 66%); animation: orb-moon 8s linear infinite; }
+@keyframes orb-sun { 0% { transform: translate(-170%, 90%); opacity: 0; } 4% { opacity: 1; } 19% { transform: translate(200%, 0); opacity: 1; } 36% { transform: translate(570%, 90%); opacity: 1; } 40%, 100% { transform: translate(570%, 90%); opacity: 0; } }
+@keyframes orb-moon { 0%, 44% { transform: translate(-190%, 90%); opacity: 0; } 48% { opacity: 1; } 64% { transform: translate(230%, 0); opacity: 1; } 80% { transform: translate(650%, 90%); opacity: 1; } 84%, 100% { transform: translate(650%, 90%); opacity: 0; } }
+/* clouds that gather, a far line that walks, water that climbs and water that sinks */
+.sw .gather { position: absolute; inset: 0; background: linear-gradient(#141A2E 0%, rgba(20, 26, 46, .62) 46%, rgba(20, 26, 46, .18) 100%); opacity: 0; pointer-events: none; transition: opacity var(--gd, 22s) ease-in; }
+.sw .gather.on { opacity: .5; }
+.sw .walk { transition: transform var(--gd, 40s) linear; }
+.sw .walk.on { transform: translateX(var(--to, 60%)); }
+.sw .swell { position: absolute; left: 0; right: 0; top: 100%; height: 75%; pointer-events: none; background: linear-gradient(rgba(206, 220, 228, 0) 0%, rgba(206, 220, 228, .86) 12%, rgba(104, 146, 158, .95) 30%, #1F5560 100%); transition: transform var(--gd, 30s) ease-in; }
+.sw .swell.on { transform: translateY(var(--to, -86%)); }
+.sw .sink { position: absolute; left: 0; right: 0; top: var(--top, 62%); height: 46%; pointer-events: none; background: linear-gradient(rgba(118, 176, 178, 0) 0%, rgba(108, 170, 172, .9) 9%, rgba(78, 146, 152, .97) 100%); transition: transform var(--gd, 26s) ease-out; }
+.sw .sink.on { transform: translateY(105%); }
+.sw .rain.soft { opacity: .2; }
+.sw .leave { transition: transform var(--gd, 16s) linear, opacity var(--gd, 16s) ease-in; }
+.sw .leave.on { transform: translate(var(--tx, 90%), var(--ty, -6%)) scale(.5); opacity: 0; }
+
 /* ---------- the story's words and controls ---------- */
 .story-text { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; margin: calc(-16 * var(--u)) calc(12 * var(--u)) 0; padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)); }
 .story-text .lbl { display: flex; align-items: center; gap: calc(8 * var(--u)); min-height: calc(28 * var(--u)); margin-bottom: calc(2 * var(--u)); flex: 0 0 auto; }

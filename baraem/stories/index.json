@@ -1,6 +1,11 @@
 {
  "packs": [
   {
+   "id": "s02",
+   "shelf": "prophets",
+   "bytes": 544234
+  },
+  {
    "id": "s17",
    "shelf": "prophets",
    "bytes": 691500
