@@ -139,7 +139,7 @@
       else play();
     });
     bReplay.addEventListener('click', play);
-    pagerBox.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
+    card.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
     var onResize = function () { if (!gone && nar) { pager.layout(); pages(); } };
     window.addEventListener('resize', onResize);
     return {
@@ -282,7 +282,7 @@
     });
     bNext.addEventListener('click', next);
     bPrev.addEventListener('click', function () { show(idx - 1, -1); });
-    pagerBox.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
+    card.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
     var onResize = function () { if (!gone) { pager.layout(); pages(); } };
     window.addEventListener('resize', onResize);
     return {

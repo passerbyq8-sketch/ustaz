@@ -161,7 +161,7 @@
       if (all && (ended || bMain.getAttribute('data-act') === 'next')) go(ended ? 0 : idx + 1);
       else if (all && paused) { paused = false; setMain('pause'); if (ctl && !ctl.done) ctl.resume(); }
     });
-    pagerBox.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
+    card.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) return; if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
     var onResize = function () { if (!gone) { pager.layout(); pages(); } };
     window.addEventListener('resize', onResize);
     return {

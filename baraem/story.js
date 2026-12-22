@@ -292,7 +292,7 @@
     bPrev.addEventListener('click', function () { go(idx - 1); });
     bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
     bRestart.addEventListener('click', function () { go(0); });
-    pagerBox.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
+    pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
     var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } };
     window.addEventListener('resize', onResize);
     function start() {
