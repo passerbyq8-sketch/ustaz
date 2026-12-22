@@ -154,7 +154,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const ENV_KEYS = ['BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN', 'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1',
     'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
     'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
-    'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL'];
+    'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', 'CC30_E2_SECTIONS'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -202,6 +202,10 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     process.env.BRAVE_API_KEY = KEY;
     process.env.LEDGER_RAG = 'off';
     process.env.FREE_BRAIN_V1 = 'on';
+    // (CC30 E2: the turns recorded for this guard are turns whose encyclopedia is the records' -- the index this guard opens before its first turn;
+    // with the switch of E2 on an adult's turn reads the encyclopedia by its sections and its rows are other rows. They run with it off, the
+    // configuration they were recorded in. A row may still set it.)
+    process.env.CC30_E2_SECTIONS = 'off';
     Object.assign(process.env, env);
     LEDGER_REDIS.__setRedisForTest(null);
     FLAG.__resetFlagCacheForTest();
@@ -418,8 +422,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // line (every ranked search fell back or was asked today's way at once)
     const firstRank = rankSaid.findIndex((r) => r[1] > 0);
     // (CC30 E1) every [bw2] line says how the process opened the encyclopedia's index
-    ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of three closed words (none, prebuilt, built)',
-      encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built'].includes(word)), JSON.stringify(encycSaid));
+    ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of four closed words (none, prebuilt, built; CC30 E2: sections)',
+      encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built', 'sections'].includes(word)), JSON.stringify(encycSaid));
     // (CC30 L3) every [bw2] line says which shelves the question was asked of and who decided
     ok('T-L3 [CC30 L3] every [bw2] line of the handler says whether the tafsir books were asked, whether the ladder\'s books were asked for the question before writing, how many of the ladder\'s passages the cap left out, and who decided -- two booleans, a count, and one of three closed words',
       shelvesSaid.length >= 1 && shelvesSaid.every(([tafsir, takhrij, cut, by]) => typeof tafsir === 'boolean' && typeof takhrij === 'boolean' && Number.isInteger(cut) && cut >= 0 && ['off', 'reading', 'classifier'].includes(by)), JSON.stringify(shelvesSaid));

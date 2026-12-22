@@ -1039,7 +1039,7 @@ function libraryPlain(markup) {
         const bundled = String(((vercelE.functions || {})['api/ask.js'] || {}).includeFiles || '');
         ok('CC30-E1a THE PREBUILT INDEX IS THIS RECORDS FILE\'S: its head line names the format, the SHA-256 of lib/data/fiqh-search.json.gz as it is on disk and the count of its records; the file holds exactly the text the product writes for these records today (the head, then the index MiniSearch builds from them with the product\'s own options) -- a records file or an option that changes reddens this row until tools/build-encyc-index.mjs is run; and the function that answers a question bundles the file beside the records',
           !!headE && Object.keys(headE).join() === 'format,records,count' && headE.format === ENC.ENCYC_INDEX_FORMAT && headE.records === cryptoE.createHash('sha256').update(recGz).digest('hex') && headE.count === records.length
-          && ixText === wantText && JSON.stringify(ENC.ENCYC_OPENED) === '["none","prebuilt","built"]'
+          && ixText === wantText && JSON.stringify(ENC.ENCYC_OPENED.slice(0, 3)) === '["none","prebuilt","built"]'
           && bundled.includes('fiqh-search.index.json.gz') && bundled.includes('fiqh-search.json.gz') && bundled.includes('fiqh-articles.bin'),
           ascii(JSON.stringify([headE && headE.format, headE && headE.count, records.length, ixText.length, wantText.length, ixText === wantText, bundled])));
         // one fresh process, six fresh copies of the module (each has its own memo), each opened once from its own working folder (a folder
@@ -1122,7 +1122,8 @@ function libraryPlain(markup) {
             ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
             callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
           };
-          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          // (CC30 E2: these rows are the turn whose encyclopedia is the records' -- E2's switch off; with it on: rows CC30-E2d and E2e)
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', CC30_E2_SECTIONS: 'off', BW2_RETRIEVAL_MS: '900', ...env };
           const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
           const out = await BW2.runBw2Turn({
             question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
@@ -1142,6 +1143,197 @@ function libraryPlain(markup) {
           && tPre.calls >= 2 && tPre.warmed === '{"prebuilt":true}' && tPre.cold === false && tPre.index === 'prebuilt'
           && tPreOff.warmed === 'bare' && tPreOff.cold === true,
           ascii(JSON.stringify([tOn, tOff, tTeen, tPre, tPreOff])));
+      }
+      // ---------------------------------------------------------------- CC30 E2 (2026-12-22): THE ENCYCLOPEDIA IS SEARCHED BY ITS ARTICLES' OWN SECTIONS
+      // Every article of lib/data/fiqh-articles.bin is cut by its own numbered sections into units of about the judge's window
+      // (lib/encyclopedia-sections.js cutArticle) and indexed (tools/build-encyc-sections.mjs -> lib/data/fiqh-sections.index.json.gz); the
+      // before-writing path of an adult's turn searches the units and the judge is shown the unit that matched, whole
+      // (lib/encyclopedia.js searchSections; lib/before-writing-v2.js encyclopediaSectionsAsked, gatherBw2 encycSections). Switch CC30_E2_SECTIONS.
+      {
+        const fsS = require('fs'); const zlibS = require('zlib'); const cryptoS = require('crypto'); const osS = require('os'); const { spawnSync: spawnS } = require('child_process');
+        const ENC = await esm('lib/encyclopedia.js'); const SEC = await esm('lib/encyclopedia-sections.js');
+        const recPath = path.join(REPO, 'lib/data/fiqh-search.json.gz'); const artPath = path.join(REPO, 'lib/data/fiqh-articles.bin'); const secPath = path.join(REPO, 'lib/data/fiqh-sections.index.json.gz');
+        const recGz = fsS.readFileSync(recPath); const artBin = fsS.readFileSync(artPath);
+        const secText = fsS.existsSync(secPath) ? zlibS.gunzipSync(fsS.readFileSync(secPath)).toString('utf8') : '';
+        const headS = secText ? JSON.parse(secText.slice(0, secText.indexOf('\n'))) : null;
+        const records = JSON.parse(zlibS.gunzipSync(recGz).toString('utf8'));
+        const sha = (b) => cryptoS.createHash('sha256').update(b).digest('hex');
+        const wantText = await ENC.encycSectionsText(recGz, artBin);
+        const vercelS = JSON.parse(fsS.readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+        const bundled = String(((vercelS.functions || {})['api/ask.js'] || {}).includeFiles || '');
+        // the archive, cut again here: every article's units
+        let unitsAll = 0; let longest = 0; let disorder = 0; let withArticle = 0; let bare = 0; let chars = 0; let covered = 0;
+        for (const record of records) {
+          const text = SEC.articleFromBytes(artBin, Number(String(record.id).slice(1)));
+          const units = text ? SEC.cutArticle(text) : [];
+          if (!units.length) { bare += 1; continue; }
+          withArticle += 1; chars += text.length; let prev = 0;
+          for (const u of units) { unitsAll += 1; covered += u.end - u.start; longest = Math.max(longest, u.end - u.start); if (u.start < prev || u.end <= u.start || text.slice(u.start, u.end) !== text.slice(u.start, u.end).trim()) disorder += 1; prev = u.end; }
+        }
+        const entryIds = new Set(((headS && headS.entries) || []).map((e) => e[0]));
+        ok('CC30-E2a THE SECTIONS FILE IS THESE FILES\': its head line names the format, the SHA-256 of lib/data/fiqh-search.json.gz and of lib/data/fiqh-articles.bin as they are on disk, the cutter\'s window and the count of its units, and lists every entry that has an article (its number, title and volume); the file holds exactly the text the product writes for these two files today -- a file, the cutter or an option that changes reddens this row until tools/build-encyc-sections.mjs is run; an entry with no article (a bare headword) has no unit and is not listed; cut again here, every article\'s units stand in the article\'s order, none overlaps another, none is longer than the window, each is its text with no blank edge, and together they hold more than 99 of 100 of the articles\' characters; and the function that answers a question bundles the file beside the records and the articles',
+          !!headS && Object.keys(headS).join() === 'format,records,articles,size,count,entries' && headS.format === ENC.ENCYC_SECTIONS_FORMAT && headS.records === sha(recGz) && headS.articles === sha(artBin)
+          && headS.size === SEC.SECTION_CHARS && headS.count === unitsAll && headS.entries.length === withArticle && withArticle + bare === records.length && bare > 0
+          && records.every((r) => entryIds.has(Number(String(r.id).slice(1))) === (SEC.articleFromBytes(artBin, Number(String(r.id).slice(1))) !== ''))
+          && secText === wantText && disorder === 0 && longest <= SEC.SECTION_CHARS && covered / chars > 0.99
+          && JSON.stringify(ENC.ENCYC_OPENED) === '["none","prebuilt","built","sections"]'
+          && bundled.includes('fiqh-sections.index.json.gz') && bundled.includes('fiqh-search.json.gz') && bundled.includes('fiqh-articles.bin'),
+          ascii(JSON.stringify([headS && headS.format, headS && headS.count, unitsAll, withArticle, bare, records.length, longest, disorder, Math.round(covered / chars * 1000) / 10, secText.length, wantText.length, secText === wantText, bundled])));
+
+        // the cut, on a text written here (Latin letters: the cutter reads an article's marks, not its words)
+        const sent = (word, n) => Array.from({ length: n }, (_, i) => word + ' sentence number ' + (i + 1) + ' of this section says something plain.').join(' ');
+        const fixture = [
+          'TITLE', 'Group one:', '1 - ' + sent('alpha', 3), 'a second paragraph of section one.',
+          'Group two:', 'Sub group:', '2 - ' + sent('beta', 2), '7 - a list item that is not the next number.', '8 - another list item.',
+          '3 - ' + sent('gamma', 30),
+          '4 - ' + sent('delta', 12), 'A heading inside:', sent('epsilon', 9),
+          '5 - short.',
+        ].join('\n\n');
+        const unitsF = SEC.cutArticle(fixture); const textF = (u) => fixture.slice(u.start, u.end);
+        const ofN = (n) => unitsF.filter((u) => u.n === n);
+        const three = ofN(3); const four = ofN(4);
+        const plain = 'No numbered section here.\n\n' + sent('zeta', 4) + '\n\n' + sent('eta', 30);
+        const unitsP = SEC.cutArticle(plain);
+        ok('CC30-E2b THE CUT IS THE ARTICLE\'S OWN: a paragraph that opens with the next number of the article\'s run and a dash opens a section, and a number that is not the next one (a list inside a section) opens none; the entry\'s title line and the headings that stand right before a numbered paragraph go with that section, so no unit is a heading alone; a section no longer than the window is one unit, whole; a longer one is cut into the least number of pieces that holds it, each no longer than the window and none too short to stand alone, each ending at the end of a paragraph or of a sentence, and never right after a heading; an article with no numbered section is cut the same way as one section numbered 0; the units stand in order with no overlap; and the cut is pure -- the same text gives the same units',
+          JSON.stringify([...new Set(unitsF.map((u) => u.n))]) === '[1,2,3,4,5]'
+          && ofN(1).length === 1 && textF(ofN(1)[0]).startsWith('TITLE\n\nGroup one:\n\n1 - alpha') && textF(ofN(1)[0]).endsWith('a second paragraph of section one.')
+          && ofN(2).length === 1 && textF(ofN(2)[0]).startsWith('Group two:\n\nSub group:\n\n2 - beta') && textF(ofN(2)[0]).includes('7 - a list item') && textF(ofN(2)[0]).endsWith('8 - another list item.')
+          && three.length === Math.ceil((fixture.indexOf('\n\n4 - ') - fixture.indexOf('3 - gamma')) / SEC.SECTION_CHARS) && three.every((u, i) => u.k === i + 1 && u.end - u.start <= SEC.SECTION_CHARS && u.end - u.start >= SEC.SECTION_TAIL_CHARS && textF(u).endsWith('.'))
+          && four.length >= 2 && four.every((u) => u.end - u.start <= SEC.SECTION_CHARS && u.end - u.start >= SEC.SECTION_TAIL_CHARS && !textF(u).endsWith('A heading inside:')) && four.some((u) => textF(u).includes('A heading inside:\n\nepsilon'))
+          && ofN(5).length === 1 && textF(ofN(5)[0]) === '5 - short.'
+          && unitsF.every((u, i) => i === 0 || u.start >= unitsF[i - 1].end) && unitsF.every((u) => u.end - u.start <= SEC.SECTION_CHARS)
+          && unitsP.length >= 3 && unitsP.every((u, i) => u.n === 0 && u.k === i + 1 && u.end - u.start <= SEC.SECTION_CHARS) && plain.slice(unitsP[0].start, unitsP[0].end).startsWith('No numbered section here.')
+          && JSON.stringify(SEC.cutArticle(fixture)) === JSON.stringify(unitsF) && SEC.cutArticle('').length === 0 && SEC.cutArticle('   \n\n  ').length === 0,
+          ascii(JSON.stringify([unitsF.map((u) => [u.n, u.k, u.end - u.start]), unitsP.map((u) => [u.n, u.k, u.end - u.start])])));
+
+        // the search, in one fresh process: fresh copies of the module (each has its own memo), each opened once from its own working folder
+        const tmpS = fsS.mkdtempSync(path.join(osS.tmpdir(), 'cc30-e2-'));
+        const bodyS = secText.slice(secText.indexOf('\n') + 1);
+        const folderS = (name, bytes) => { const dir = path.join(tmpS, name, 'lib', 'data'); fsS.mkdirSync(dir, { recursive: true }); fsS.writeFileSync(path.join(dir, 'fiqh-sections.index.json.gz'), bytes); return path.join(tmpS, name); };
+        const headedS = (h) => zlibS.gzipSync(Buffer.from(JSON.stringify(h) + '\n' + bodyS, 'utf8'), { level: 1 });
+        const casesS = [
+          ['asked', REPO, true], ['not_asked', REPO, false],
+          ['other_records', folderS('other_records', headedS({ ...headS, records: '0'.repeat(64) })), true],
+          ['other_articles', folderS('other_articles', headedS({ ...headS, articles: '0'.repeat(64) })), true],
+          ['other_format', folderS('other_format', headedS({ ...headS, format: headS ? headS.format + 1 : 0 })), true],
+          ['other_window', folderS('other_window', headedS({ ...headS, size: headS ? headS.size + 1 : 0 })), true],
+          ['other_count', folderS('other_count', headedS({ ...headS, count: headS ? headS.count + 1 : 0 })), true],
+          ['not_a_file', folderS('not_a_file', Buffer.from('not a gzip file')), true],
+        ];
+        const withArt = records.filter((r) => entryIds.has(Number(String(r.id).slice(1))));
+        const bareRec = records.find((r) => !entryIds.has(Number(String(r.id).slice(1))));
+        const probesS = [100, 900, 1700].map((k) => withArt[k % withArt.length].term).concat(bareRec ? [bareRec.term] : []);
+        const childS = [
+          'import { pathToFileURL } from "node:url";',
+          'const [cases, probes, modulePath, sectionsPath] = JSON.parse(process.argv[1]);',
+          'const SEC = await import(pathToFileURL(sectionsPath).href);',
+          'const out = [];',
+          'for (const [name, cwd, asked] of cases) {',
+          '  process.chdir(cwd);',
+          '  const ENC = await import(pathToFileURL(modulePath).href + "?case=" + name);',
+          '  const before = [ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+          '  const ok = asked ? await ENC.warmEncyclopedia({ sections: true }) : await ENC.warmEncyclopedia();',
+          '  const found = [];',
+          '  for (const q of probes) {',
+          '    const got = await ENC.searchStoredCorpus(q, asked ? { limit: 6, sections: true } : { limit: 6 });',
+          '    found.push([got.recordCount, got.records.length, new Set(got.records.map((r) => r.id)).size, got.records.every((r) => ENC.isStoredCorpusRecord(r)),',
+          '      got.records.map((r) => [r.id, "section" in r ? r.section : null, "piece" in r ? r.piece : null, r.snippet.length, r.snippet === r.text, "section" in r ? (() => { const text = SEC.articleByNumber(Number(r.id.slice(1))); const u = SEC.cutArticle(text).find((x) => x.n === r.section && x.k === r.piece); return !!u && text.slice(u.start, u.end) === r.snippet; })() : null, typeof r.term === "string" && r.term !== "", Number.isInteger(r.part)])]);',
+          '  }',
+          '  out.push([name, before, ok, ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true }), ENC.encyclopediaOpened(), ENC.encyclopediaReady(), found]);',
+          '}',
+          'console.log("E2CASES " + JSON.stringify(out));',
+        ].join('\n');
+        const ranS = spawnS(process.execPath, ['--input-type=module', '-e', childS, JSON.stringify([casesS, probesS, path.join(REPO, 'lib/encyclopedia.js'), path.join(REPO, 'lib/encyclopedia-sections.js')])], { cwd: REPO, encoding: 'utf8', timeout: 240000, maxBuffer: 32 * 1024 * 1024 });
+        try { fsS.rmSync(tmpS, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
+        const lineS = String(ranS.stdout || '').split('\n').find((l) => l.startsWith('E2CASES '));
+        const gotS = lineS ? JSON.parse(lineS.slice(8)) : [];
+        const caseS = Object.fromEntries(gotS.map((g) => [g[0], g]));
+        const rowsOf = (g) => (g ? g[7].flatMap((f) => f[4]) : []);
+        const bySections = (g) => !!g && g[2] === true && g[3] === 'sections' && g[4] === true && g[5] === 'none' && g[6] === false
+          && g[7].every((f) => f[0] === withArticle && f[1] <= 6 && f[1] === f[2] && f[3] === true) && g[7].slice(0, 3).every((f) => f[1] >= 1)
+          && rowsOf(g).length >= 3 && rowsOf(g).every((r) => Number.isInteger(r[1]) && r[1] >= 0 && Number.isInteger(r[2]) && r[2] >= 1 && r[3] >= 1 && r[3] <= SEC.SECTION_CHARS && r[4] === true && r[5] === true && r[6] === true && r[7] === true);
+        const byRecords = (g, askedIt) => !!g && g[2] === true && ['built', 'prebuilt'].includes(g[3]) && g[4] === askedIt && g[6] === true
+          && g[7].every((f) => f[0] === records.length && f[3] === true) && rowsOf(g).length >= 3 && rowsOf(g).every((r) => r[1] === null && r[2] === null);
+        const answersS = (g) => JSON.stringify(g ? g[7] : null);
+        const fallbacks = ['other_records', 'other_articles', 'other_format', 'other_window', 'other_count', 'not_a_file'];
+        ok('CC30-E2c THE SEARCH BY SECTIONS: in a fresh process a caller that asks for the sections is answered from them -- the records\' own index is not opened at all -- each row one unit of one article: its entry\'s number, title and volume, the section and the piece, and for its text the unit itself -- the characters the cutter gives that section and piece of the article, letter for letter -- never longer than the window; one row an article, never more rows than asked, each a stored record of the encyclopedia; the count it reports is the count of the articles; a bare headword\'s title brings no row of its own entry; a caller that does not ask is answered from the records exactly as before (no section, the records\' count) and is not told the sections are open; and a sections file whose head names another records file, other articles, another format, another window or another count, and a file that is no gzip file, are each answered from the records in the same call, the same rows as the caller that does not ask',
+          gotS.length === 8 && gotS.every((g) => g[1][0] === 'none' && g[1][1] === false)
+          && bySections(caseS.asked) && byRecords(caseS.not_asked, false) && caseS.not_asked[3] === 'built'
+          && (!bareRec || !rowsOf({ 7: [caseS.asked[7][3]] }).some((r) => r[0] === bareRec.id))
+          && fallbacks.every((name) => byRecords(caseS[name], true) && answersS(caseS[name]) === answersS(caseS.not_asked)),
+          ascii(JSON.stringify([ranS.status, gotS.map((g) => [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7].map((f) => f.slice(0, 4))]), String(ranS.stderr || '').slice(0, 160)])));
+
+        // the gather: what it asks of the encyclopedia, and what the judge is shown
+        const UNIT = '3 - ' + sent('theta', 13);
+        const gatherS = async ({ encycSections, encycWait, plan = null, open = false }) => {
+          // (a part's search is asked only of an index that is already open, as before: `open`)
+          let ready = open === true; const warmed = []; const readyArgs = []; const searched = []; const openedArgs = [];
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs: 900, encycColdMs: 300,
+            ...(encycWait === undefined ? {} : { encycWait }), ...(encycSections === undefined ? {} : { encycSections }), ...(plan ? { plan } : {}),
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }),
+              encyclopediaReady: (...a) => { readyArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return ready; },
+              warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 40); }); },
+              searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: UNIT, text: UNIT, section: 3, piece: 1 }] }; },
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }),
+              encyclopediaOpened: (...a) => { openedArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return a.length && a[0] && a[0].sections === true ? 'sections' : 'prebuilt'; } } });
+          const rows = (out.results || {}).encyclopedia || [];
+          return { rows: rows.length, full: rows.length ? rows[0].fullText === UNIT : null, index: out.encycIndex, warmed: [...new Set(warmed)].join('|'), ready: [...new Set(readyArgs)].join('|'), searched: [...new Set(searched)].join('|'), opened: [...new Set(openedArgs)].join('|') };
+        };
+        const twoParts = { parts: [{ text: 'first part', title: '', query: 'first part', fatwaQuery: 'first part' }, { text: 'second part', title: '', query: 'second part', fatwaQuery: 'second part' }], chapter: null, single: null };
+        const sOn = await gatherS({ encycSections: true, encycWait: true });
+        const sOnNoWait = await gatherS({ encycSections: true, encycWait: false });
+        const sOff = await gatherS({ encycSections: false, encycWait: true });
+        const sBare = await gatherS({});
+        const sParts = await gatherS({ encycSections: true, encycWait: true, plan: twoParts, open: true });
+        const sPartsOff = await gatherS({ encycWait: true, plan: twoParts, open: true });
+        const asks = [['adult', {}], ['adult', { CC30_E2_SECTIONS: 'off' }], ['adult', { CC30_E2_SECTIONS: 'false' }], ['adult', { CC30_E2_SECTIONS: '0' }], ['adult', { CC30_E2_SECTIONS: 'on' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'off' }], ['teen', {}], ['young', {}], [undefined, {}]].map(([band, env]) => BW2.encyclopediaSectionsAsked(band, env));
+        ok('CC30-E2d THE GATHER ASKS THE ENCYCLOPEDIA BY ITS SECTIONS: where it is asked to, every word it says to the encyclopedia names the sections -- is it open, open it (from the prebuilt file where the wait of E1 is asked too, and without it where not), the whole question\'s search of six and each part\'s search of three, and how it was opened -- and the row keeps the unit whole; where it is not asked (the switch off, or a caller that names nothing) every word is the word of before; the sections are asked on an adult\'s turn with the switch on, whatever E1\'s switch says, and never for a young or a teen reader',
+          sOn.rows === 1 && sOn.full === true && sOn.index === 'sections' && sOn.warmed === '{"prebuilt":true,"sections":true}' && sOn.ready === '{"sections":true}' && sOn.searched === '{"limit":6,"sections":true}' && sOn.opened === '{"sections":true}'
+          && sOnNoWait.warmed === '{"prebuilt":false,"sections":true}' && sOnNoWait.searched === '{"limit":6,"sections":true}'
+          && sOff.rows === 1 && sOff.index === 'prebuilt' && sOff.warmed === '{"prebuilt":true}' && sOff.ready === 'bare' && sOff.searched === '{"limit":6}' && sOff.opened === 'bare'
+          && sBare.warmed === 'bare' && sBare.ready === 'bare' && (sBare.searched === '' || sBare.searched === '{"limit":6}') && sBare.opened === 'bare'
+          && sParts.searched.split('|').sort().join('|') === '{"limit":3,"sections":true}|{"limit":6,"sections":true}' && sParts.ready === '{"sections":true}' && sParts.warmed === ''
+          && sPartsOff.searched.split('|').sort().join('|') === '{"limit":3}|{"limit":6}' && sPartsOff.ready === 'bare' && sPartsOff.warmed === ''
+          && JSON.stringify(asks) === '[true,false,false,false,true,true,false,false,false]',
+          ascii(JSON.stringify([sOn, sOnNoWait, sOff, sBare, sParts, sPartsOff, asks])));
+
+        // the turn and the gather beside the reading; and the judge is shown the unit whole
+        const turnS = async ({ env = {}, band = 'adult', pregather = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          let ready = false; const warmed = []; const searched = []; let listing = '';
+          const deps = {
+            runTool: async () => ({ text: '', added: [], calls: 0 }),
+            encyclopediaReady: () => ready,
+            warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 40); }); },
+            searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: UNIT, text: UNIT, section: 3, piece: 1 }] }; },
+            encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet, bookTitle: 'e' }),
+            encyclopediaOpened: (...a) => (a.length && a[0] && a[0].sections === true ? 'sections' : 'prebuilt'),
+            ask: async ({ user }) => { listing = String(user); const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, ...(pre ? { pregather: pre } : {}), deps,
+          });
+          return { warmed: [...new Set(warmed)].join('|'), searched: [...new Set(searched)].join('|'), index: out.telemetry.encycIndex, whole: listing.includes(UNIT.replace(/\s+/gu, ' ')) };
+        };
+        const uOn = await turnS({});
+        const uOff = await turnS({ env: { CC30_E2_SECTIONS: 'off' } });
+        const uE1Off = await turnS({ env: { CC30_E1_PREBUILT_INDEX: 'off' } });
+        const uTeen = await turnS({ band: 'teen' });
+        const uPre = await turnS({ pregather: true });
+        const uPreOff = await turnS({ pregather: true, env: { CC30_E2_SECTIONS: 'off' } });
+        ok('CC30-E2e THROUGH THE TURN: on an adult\'s turn every request to the encyclopedia names its sections -- the turn\'s first one too, the turn\'s own gather and the gather beside the reading -- the judge is shown the unit that matched, whole (a unit is never longer than its window), and the turn says the index it read in the closed word; with the switch off, and on a turn that is not an adult\'s, every request is the request of before; with E1\'s switch off the sections are asked without the prebuilt records',
+          uOn.warmed === '{"prebuilt":true,"sections":true}' && uOn.searched === '{"limit":6,"sections":true}' && uOn.index === 'sections' && uOn.whole === true && UNIT.length > 700 && UNIT.length <= SEC.SECTION_CHARS
+          && uOff.warmed === '{"prebuilt":true}' && uOff.searched === '{"limit":6}' && uOff.index === 'prebuilt'
+          && uE1Off.warmed === '{"prebuilt":false,"sections":true}' && uE1Off.searched === '{"limit":6,"sections":true}'
+          && uTeen.warmed === 'bare' && (uTeen.searched === '' || uTeen.searched === '{"limit":6}')
+          && uPre.warmed === '{"prebuilt":true,"sections":true}' && uPre.searched === '{"limit":6,"sections":true}' && uPre.index === 'sections'
+          && uPreOff.warmed === '{"prebuilt":true}' && uPreOff.searched === '{"limit":6}',
+          ascii(JSON.stringify([uOn, uOff, uE1Off, uTeen, uPre, uPreOff, UNIT.length])));
       }
     }
     // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
@@ -3378,7 +3570,7 @@ function libraryPlain(markup) {
       // readers and runs in the fallback configuration, the reading switch off; no expected value is changed.
       // (CC30 E1: and its premise is a turn that finds NO source row -- the first turn of this process, which found the encyclopedia cold. With
       // the switch of E1 on the index opens from its prebuilt file and that turn has rows; the row runs with the switch off, as it describes.)
-      const d = await drive(Q2, { env: { REQUEST_PLAN_V1: 'off', CC30_E1_PREBUILT_INDEX: 'off' } });
+      const d = await drive(Q2, { env: { REQUEST_PLAN_V1: 'off', CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' } });
       const t = d.logOf('[bw2]');
       const worked = d.model.filter((b) => b.system !== BW2.BW2_JUDGE_SYSTEM);
       // POSTSHIP ITEM 12 -- 2026-10-24: the turn still goes on by itself; the free brain's answer (the fake writer cites nothing)
