@@ -1259,7 +1259,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -1321,7 +1321,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
       process.env.LEDGER_RAG = 'off';
       process.env.FREE_BRAIN_V1 = 'on';
+      // CC30 U1: THE ROWS OF THIS GUARD DESCRIBE THE WORLDLY WRITER'S REQUEST OF BEFORE (its brief whole, its instruction, the frozen tools), so its drives
+      // set the cure's row off; rows CC30-U1a to U1h drive the cure as it ships. A row whose value is null is a row that is not set.
+      process.env.CC30_U1_NO_FORK = 'off';
       Object.assign(process.env, env);
+      for (const k of Object.keys(env)) if (env[k] === null) delete process.env[k];
       LEDGER_REDIS.__setRedisForTest(null);
       FLAG.__resetFlagCacheForTest();
       LEGACY.__resetLegacyFlagCacheForTest();
@@ -3137,6 +3141,91 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           && loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).every((b) => !JSON.stringify(b.messages).includes(TRIP6.slice(0, 20)) && JSON.stringify(b.messages).includes(parts6[0].q) && sysOf19(b).split(K19.HALF_RELIGIOUS_NOTE).length === 2)
           && same([(loopFirst.logOf('[halves]') || {}).religiousGiven, (loopFirst.logOf('[halves]') || {}).judgeGiven, (loopFirst.logOf('[halves]') || {}).firstBy], ['own_question', 'none', 'plan_order']),
           [(loopFirst.logOf('[halves]') || {}).path, (loopSecond.logOf('[halves]') || {}).path, loopFirst.text.startsWith(AIRPORT6 + RULE6), loopSecond.text.endsWith(RULE6 + AIRPORT6), loopSecond.writerBodies.filter((b) => !isGeneral6(b) && Array.isArray(b.tools) && b.tools.length).length]);
+        // -- CC30 U1 (2026-12-22): THE WRITER OF A TURN TWO SEATS CALLED WORLDLY IS HANDED NO FORK --
+        // MEASURED (LIVE14 message 3; CC28's measure O1): the worldly reply still opened by saying what kind of question it was, twice cured by an
+        // instruction and twice failed; no line invites that sentence -- the writer is handed a fork (a shari'a question: search first; a general
+        // one: answer directly; two tools for the shari'a question alone; search first when the reader asks what the religion says) and carries
+        // it out aloud. On a turn two seats already called worldly, and on the worldly half of a message of two, the request now holds no line
+        // of that fork and no tool whose description is that fork. THE DRIVES OF THIS GUARD SET THE ROW CC30_U1_NO_FORK OFF (drive(), above):
+        // their rows describe the request of before. The rows here drive the cure as it ships -- the row not set (a value of null) -- and each
+        // word of the switch.
+        {
+          const TL30 = await esm('lib/free-brain/tools.js'); const U1 = 'CC30_U1_NO_FORK';
+          const FORK30 = GW19.GENERAL_WRITER_FORK_SENTENCE; const NF30 = GW19.GENERAL_WRITER_BRIEF_NO_FORK; const B30 = GW19.GENERAL_WRITER_BRIEF;
+          const lb30 = B30.split('\n'); const ln30 = NF30.split('\n'); const differ30 = lb30.map((l, i) => (l === ln30[i] ? -1 : i)).filter((i) => i >= 0);
+          const framed30 = GF19.generalizeSystemText(SP19.buildSystemPrompt('x', 30, 'male', 'chat')); const w30 = GW19.generalWriterText(framed30.text); const wn30 = GW19.generalWriterText(framed30.text, { noFork: true });
+          ok('CC30-U1a THE NO-FORK BRIEF IS THE BRIEF WITHOUT ONE SENTENCE: the second sentence of the line that keeps a ruling, a verse, a hadith and a scholar\'s saying out of the answer (search first when the reader asks what the religion says) is not there, and every other letter is the brief\'s -- the same lines in the same order, the line it stood in ending where its first sentence ends; that first sentence and the live figure\'s condition each stand once; under it the prompt\'s sections are the sections of the brief of before, letter for letter; asked without the word, the text is the text of before',
+            FORK30.length === 127 && B30.split(FORK30).length === 2 && NF30 === B30.split(FORK30).join('') && lb30.length === ln30.length && differ30.length === 1 && lb30[differ30[0]] === ln30[differ30[0]] + FORK30
+            && bare19(ln30[differ30[0]]).includes(GW19.GENERAL_WRITER_PROTECTIONS[0]) && same([...GW19.GENERAL_WRITER_PROTECTIONS_NO_FORK], [GW19.GENERAL_WRITER_PROTECTIONS[0], GW19.GENERAL_WRITER_PROTECTIONS[2]])
+            && GW19.GENERAL_WRITER_PROTECTIONS_NO_FORK.every((words) => bare19(NF30).split(words).length === 2) && !bare19(NF30).includes(GW19.GENERAL_WRITER_PROTECTIONS[1]) && bare19(FORK30).includes(GW19.GENERAL_WRITER_PROTECTIONS[1])
+            && sha24(NF30) === 'dbc50e6855672f1f19636c942c9059b7a760499f48c79fcd9364633874af4637' && sha24(B30) === '65419db0636fe2c5514d76d2c367e468a0a7c2f32916e3d4ff1fc424e78d8042'
+            && w30.replaced && wn30.replaced && w30.text.startsWith(B30) && wn30.text.startsWith(NF30) && wn30.text.slice(NF30.length) === w30.text.slice(B30.length) && wn30.dropped === w30.dropped
+            && GW19.generalWriterText(framed30.text, {}).text === w30.text && GW19.generalWriterBlocks([{ type: 'text', text: framed30.text }], { noFork: true }).blocks[0].text === wn30.text && GW19.generalWriterBlocks([{ type: 'text', text: framed30.text }]).blocks[0].text === w30.text,
+            [FORK30.length, differ30, lb30.length, ln30.length, sha24(NF30).slice(0, 16), wn30.replaced, wn30.text.length, w30.text.length]);
+          // the instruction, with the live world's lines and without them
+          const insOf30 = (live) => { const keep = process.env.LIVE_WORLD_V2; if (live) process.env.LIVE_WORLD_V2 = 'on'; else delete process.env.LIVE_WORLD_V2; const pair = [FB19.buildGeneralWriterInstruction(), FB19.buildGeneralWriterInstruction({ noFork: true }), FB19.buildGeneralWriterInstruction({})]; if (keep === undefined) delete process.env.LIVE_WORLD_V2; else process.env.LIVE_WORLD_V2 = keep; return pair; };
+          const read30 = [false, true].map((live) => {
+            const [d, n, plain] = insOf30(live); const dl = d.split('\n'); const nl = n.split('\n'); const gone = dl.filter((l) => !nl.includes(l)); const came = nl.filter((l) => !dl.includes(l)); const at = dl.indexOf(gone[1]);
+            // the lines of before with the first of the three out, the second replaced by the line that came and the third out: the no-fork instruction
+            const made = dl.filter((l) => l !== gone[0] && l !== gone[2]).map((l) => (l === gone[1] ? came[0] : l)).join('\n'); const label = gone.length === 3 && came.length === 1 ? gone[1].slice(2, gone[1].length - came[0].length + 2) : '';
+            return { d, n, gone, came, label: label.length, sha: sha24(n), held: gone.length === 3 && came.length === 1 && made === n && plain === d && at > 0 && dl[at - 1] === gone[0] && gone[1].startsWith('- ') && came[0].startsWith('- ') && gone[1] === '- ' + label + came[0].slice(2)
+              && label.endsWith(': ') && label.length > 4 && label.length < 20 && gone[2].includes('search_fatawa') && gone[2].includes('search_sources') && !n.includes('search_fatawa') && !n.includes('search_sources') && n.includes('- search_live:')
+              && n.includes(FB19.NO_JAFARI_SCHOOL_RULE) && songs19.split('\n').filter((l) => bare19(l).includes('أغنية')).every((l) => n.includes(l)) };
+          });
+          ok('CC30-U1b THE NO-FORK INSTRUCTION IS THE INSTRUCTION WITHOUT THE FORK: of the governing rule the line of a shari\'a question is not there and the general line stands without the label that named it one of two kinds -- what it says to do is the line\'s, letter for letter, in its place; of the tools the line of the two fatwa tools is not there; every other line is the line of before in its order -- the citation rules, what is open, the persona with its line on a song, the school rule; so with the live world\'s lines as without them (the exchange-rate line stays under the general line); neither fatwa tool is named anywhere in it',
+            read30.every((r) => r.held) && read30[0].sha === '52773690cd1e194ceeb12611fbd0f3db8c78bc8d1a6f1f137e173260ed589667' && read30[1].sha === 'f5f67222dbedde6cfe3fc236313177a2d03231b50372f7949d701f57a1549b43' && read30[1].n !== read30[0].n && read30[1].n.includes('search_live كما'),
+            read30.map((r) => [r.held, r.gone.length, r.came.length, r.label, r.sha.slice(0, 16)]));
+          const live30 = TL30.FREE_BRAIN_TOOLS.find((t) => t.name === 'search_live'); const wt30 = TL30.WORLDLY_TOOLS;
+          ok('CC30-U1c THE TOOLS OF SUCH A TURN: one tool, the live search of the frozen list -- its name, its input and its description to the end of the sentence that takes no ruling from the open web; the last sentence, which named the two fatwa tools for a shari\'a matter, is not there; the frozen list itself is the list it was',
+            wt30.length === 1 && wt30[0].name === 'search_live' && same(wt30[0].input_schema, live30.input_schema) && same(Object.keys(wt30[0]), Object.keys(live30)) && live30.description === wt30[0].description + TL30.WORLDLY_LIVE_LAST_SENTENCE
+            && TL30.WORLDLY_LIVE_LAST_SENTENCE.length === 82 && Object.isFrozen(wt30) && Object.isFrozen(wt30[0]) && !/search_fatawa|search_sources|search_library|search_lessons/u.test(JSON.stringify(wt30))
+            && sha24(JSON.stringify(wt30)) === '797b3db6a313613b2f6ee438229ec14d383d39838f075da099dc000550bb5609' && sha24(JSON.stringify(TL30.FREE_BRAIN_TOOLS)) === 'ee35365a8e6108a95e65b2e96796a1084f0a34faaf96e0babd7b8bff4a90c6a6',
+            [wt30.length, wt30[0] && wt30[0].name, TL30.WORLDLY_LIVE_LAST_SENTENCE.length, sha24(JSON.stringify(wt30)).slice(0, 16), sha24(JSON.stringify(TL30.FREE_BRAIN_TOOLS)).slice(0, 16)]);
+          // through the real handler
+          const namesOf30 = (b) => (b.tools || []).map((t) => t.name); const [insD30, insN30] = [read30[0].d, read30[0].n];
+          const noForkBody30 = (b) => sysOf19(b).startsWith(NF30) && sysOf19(b).includes(insN30) && !sysOf19(b).includes(FORK30.trim()) && !sysOf19(b).includes(read30[0].gone[0]) && !/search_fatawa|search_sources|search_library|search_lessons/u.test(JSON.stringify(b))
+            && Array.isArray(b.tools) && b.tools.length === 1 && b.tools[0].name === 'search_live' && b.tools[0].description === wt30[0].description && same(b.tools[0].input_schema, wt30[0].input_schema);
+          const forkBody30 = (b) => sysOf19(b).startsWith(B30) && sysOf19(b).includes(insD30) && sysOf19(b).includes(FORK30.trim()) && namesOf30(b).includes('search_fatawa') && namesOf30(b).includes('search_sources') && namesOf30(b).includes('search_live')
+            && b.tools.every((t) => TL30.FREE_BRAIN_TOOLS.some((f) => f.name === t.name && f.description === t.description));
+          const onW = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', env: { [U1]: null } }); const offW = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY' });
+          ok('CC30-U1d THROUGH THE REAL HANDLER, AN ADULT\'S WORLDLY TURN WITH THE ROW NOT SET: the writer\'s request opens with the no-fork brief and holds the no-fork instruction; the fork\'s sentence, the governing line of a shari\'a question and the name of a fatwa, a sources, a library or a lessons tool stand nowhere in it; the one tool it is offered is the live search, as the list above gives it; its messages are the messages of the turn with the row off, the request is shorter by exactly the lines that went, and the reply is the same reply; no judge is asked and there is no [bw2] line',
+            !onW.crashed && !offW.crashed && onW.writerBodies.length >= 1 && onW.writerBodies.length === offW.writerBodies.length && onW.writerBodies.every(noForkBody30) && offW.writerBodies.every(forkBody30)
+            && same(onW.writerBodies.map((b) => b.messages), offW.writerBodies.map((b) => b.messages)) && onW.text === offW.text && onW.text === WRITER_TEXT && onW.counts.judge === 0 && !onW.logOf('[bw2]') && same(onW.order, offW.order)
+            && sysOf19(onW.writerBodies.at(-1)).length === sysOf19(offW.writerBodies.at(-1)).length - FORK30.length - (insD30.length - insN30.length),
+            [onW.crashed, onW.writerBodies.length, onW.writerBodies.map(noForkBody30), offW.writerBodies.map(forkBody30), onW.writerBodies.map(namesOf30), sysOf19(onW.writerBodies.at(-1) || {}).length, sysOf19(offW.writerBodies.at(-1) || {}).length, onW.text === offW.text]);
+          const words30 = [];
+          for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const d = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', env: { [U1]: word } }); const want = ['off', 'false', '0', ' OFF '].includes(word) ? offW : onW; words30.push([word, !d.crashed && JSON.stringify(d.writerBodies) === JSON.stringify(want.writerBodies) && d.text === want.text]); }
+          ok('CC30-U1e ONE SWITCH: the row set to off, false or 0 (in any case, with spaces around) gives the request of before, byte for byte; set to on, true, 1 or any other word it gives the request of the row not set, byte for byte',
+            words30.length === 8 && words30.every((r) => r[1]) && JSON.stringify(onW.writerBodies) !== JSON.stringify(offW.writerBodies), words30);
+          // the worldly half of a message of two
+          const onH = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, env: { [U1]: null } });
+          const gOn30 = onH.writerBodies.filter(isGeneral6); const rOn30 = onH.writerBodies.filter((b) => !isGeneral6(b)); const gOff30 = twoW.writerBodies.filter(isGeneral6); const rOff30 = twoW.writerBodies.filter((b) => !isGeneral6(b));
+          ok('CC30-U1f THE WORLDLY HALF OF A MESSAGE OF TWO IS HANDED NO FORK EITHER: its writer\'s request opens with the no-fork brief and ends with the no-fork instruction, names no fatwa tool and is offered the live search alone; its message is the message of the row off; the religious half\'s requests are the requests of the row off, byte for byte, and so are the reply and the [halves] line',
+            !onH.crashed && !twoW.crashed && gOn30.length >= 1 && gOn30.length === gOff30.length && gOn30.every((b) => noForkBody30(b) && sysOf19(b).endsWith(insN30)) && gOff30.every((b) => forkBody30(b) && sysOf19(b).endsWith(insD30))
+            && same(gOn30.map((b) => b.messages), gOff30.map((b) => b.messages)) && rOn30.length >= 1 && JSON.stringify(rOn30) === JSON.stringify(rOff30) && onH.text === twoW.text && same(onH.logOf('[halves]'), twoW.logOf('[halves]')) && same(onH.order, twoW.order),
+            [onH.crashed, gOn30.length, gOff30.length, gOn30.map(noForkBody30), gOff30.map(forkBody30), rOn30.length, JSON.stringify(rOn30) === JSON.stringify(rOff30), onH.text === twoW.text]);
+          // a young and a teen reader; an adult's turn of the religion
+          const still30 = [];
+          for (const [name, msg, opts] of [['young worldly', COFFEE, { plan: worldly19(COFFEE), sorter: 'WORLDLY', band: 'young', age: 9 }], ['teen worldly', COFFEE, { plan: worldly19(COFFEE), sorter: 'WORLDLY', band: 'teen', age: 15 }],
+            ['young two', BOTH19, { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, band: 'young', age: 9 }], ['teen two', BOTH19, { plan: bothReply([TRIP]), sorter: 'WORLDLY', writerText: halfWriter, band: 'teen', age: 15 }],
+            ['adult religious', PRAY, {}], ['adult religious, the tool loop', PRAY, { judgeKeeps: 0 }], ['adult, the reading off', COFFEE, { ...off19 }]]) {
+            const a = await drive(user(msg), { ...opts, env: { ...(opts.env || {}), [U1]: null } }); const b = await drive(user(msg), opts);
+            still30.push([name, !a.crashed && !b.crashed && a.text.length > 0 && JSON.stringify(a.writerBodies) === JSON.stringify(b.writerBodies) && a.text === b.text && same(a.order, b.order)
+              && a.writerBodies.every((x) => !sysOf19(x).startsWith(NF30) && (!Array.isArray(x.tools) || x.tools.every((t) => TL30.FREE_BRAIN_TOOLS.some((f) => f.name === t.name && f.description === t.description)))), a.writerBodies.length]);
+          }
+          ok('CC30-U1g NO OTHER TURN IS MOVED: a young and a teen reader\'s turn on the same worldly question and on the same message of two, an adult\'s turn of the religion on the before-writing road and on the tool loop, and an adult\'s turn with the reading off -- each with the row not set is the turn with the row off: every writer\'s request byte for byte (a minor\'s message of two reaches no writer here, either way), the same calls in the same order, the same reply; none opens with the no-fork brief and every tool offered is a tool of the frozen list, letter for letter',
+            still30.length === 7 && still30.every((r) => r[1]) && still30.filter((r) => r[2] > 0).length >= 5, still30);
+          // what stops a credit on a worldly turn today
+          const PLAIN30 = 'يستغرق تجديد جواز السفر في الغالب من ثلاثة أيام إلى أسبوعين بحسب البلد والموسم.';
+          const HAD30 = ' قال رسول الله صلى الله عليه وسلم: «السفر قطعة من العذاب» رواه البخاري ومسلم.'; const SCH30 = ' قال الشيخ ابن باز رحمه الله: لا يجوز السفر إلى بلاد الكفار إلا لحاجة.'; const RUL30 = ' ولا يجوز السفر إلى بلد يُمنع فيه المسلم من إقامة دينه.';
+          const stops30 = [];
+          for (const [name, text] of [['plain', PLAIN30], ['hadith', PLAIN30 + HAD30], ['scholar', PLAIN30 + SCH30], ['ruling', PLAIN30 + RUL30]]) {
+            const a = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', writerText: text, env: { [U1]: null } }); const b = await drive(user(COFFEE), { plan: worldly19(COFFEE), sorter: 'WORLDLY', writerText: text });
+            stops30.push([name, !a.crashed && !b.crashed && a.text === b.text && a.text.includes(PLAIN30.slice(0, 30)), a.text.includes('رواه البخاري'), a.text.includes('ابن باز'), a.text.includes(RUL30.trim().slice(2, 30))]);
+          }
+          ok('CC30-U1h WHAT TAKES A CREDIT OFF A WORLDLY REPLY TODAY STILL TAKES IT OFF: the stand-in writer writes, against its brief, a hadith under a credit no row of the turn carries, a saying under a scholar\'s name, and a plain sentence of ruling; with the row not set the reply is the reply of the row off, letter for letter -- the credit is off the hadith, the scholar\'s name is gone, and the plain sentence of ruling goes out as it does with the row off (no step of this road reads a reply for one: it is the brief\'s line that forbids it, and that line is kept, row CC30-U1a)',
+            stops30.length === 4 && stops30.every((r) => r[1]) && stops30[0][2] === false && stops30[1][2] === false && stops30[2][3] === false && stops30[3][4] === true, stops30);
+        }
         for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
           const before6 = await drive(user(BOTH19), { ...off19, ...who, writerText: halfWriter }); const after6 = await drive(user(BOTH19), { plan: bothReply([TRIP]), sorter: 'WORLDLY', ...who, writerText: halfWriter });
           ok('CC24-C6h A ' + who.band.toUpperCase() + ' READER\'S TURN IS NOT MOVED: the same message with the same reading is the turn it is with the reading switched off -- the same text, no general writer, no divider, no line of two halves',

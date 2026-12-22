@@ -270,7 +270,10 @@ async function main() {
       // system is still the one handed to the free brain, exactly as this check asks.
       // CC15 P2/P3/P4: the same call, inside one more appendDepthBlock that adds the turn's note (lib/request-plan.js writerTurnNote; '' on every other turn)
       // CC28 T2: the same call, inside one more appendDepthBlock that adds the form the reader asked the answer in (bw2WorldlyFormRule; '' on every other turn)
-      && /system: appendDepthBlock\(appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource) && askSource.includes(' + halfTail), worldlyForm),\n')
+      // CC30 U1: the same call; the general writer's instruction is asked with the turn's no-fork word, and the loop is told that word only where the
+      // general writer's frame is the system (a frame that was not replaced keeps the free brain's instruction and every tool it names)
+      && askSource.includes('          noFork: !!generalWriter && writerNoFork,\n') && askSource.includes("    const writerNoFork = cureOn('U1');\n")
+      && /system: appendDepthBlock\(appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\{ noFork: writerNoFork \}\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource) && askSource.includes(' + halfTail), worldlyForm),\n')
       && /\n          system,\n          model,\n          maxTokens,\n          usePremium,\n          effort: round2Effort,\n          providerUrl: ANTHROPIC_URL,/.test(askSource));
     ok('F9 the classifyImpermissibleRequest site is untouched', /const impermissible = effectiveRoute === 'GEN'/.test(askSource));
     ok('F10 the route log keeps base fields and closed tags only in the final answer-log note',

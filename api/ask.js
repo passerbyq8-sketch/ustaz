@@ -2476,6 +2476,10 @@ export default async function handler(req, res) {
     // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
     // it was before: the general frame of lib/general-frame.js, every seat as it stood.)
     const worldlyTurn = band === 'adult' && sorterState === 'worldly' && (turnWord ? turnWord.to : turnKind) === 'worldly';
+    // CC30 U1: THE WRITER OF SUCH A TURN, AND OF THE WORLDLY HALF OF A MESSAGE OF TWO, IS HANDED NO FORK (lib/general-writer.js says what was measured): its
+    // request holds nothing that asks it whether the question is of the religion. Both seats are an adult's alone (the line above; a minor's
+    // message is never taken apart in two). One switch (lib/cures.js U1; off: the request of before, byte for byte).
+    const writerNoFork = cureOn('U1');
     if ((worldlyTurn || halves) && readingPregather) readingPregather.cancel(); // U3: what the early search finds is dropped
     if (worldlyTurn) dropPhrases(); // (CC30 P2: a worldly turn asks no phrase; the religious half of a message of two keeps those of its message)
     if (retrieveHeld && currentRuntime !== 'GENERAL' && !taskOnly && !(onRoad && besideWord.pending)) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
@@ -2763,15 +2767,16 @@ export default async function handler(req, res) {
       const halfLoop = await import('../lib/free-brain/loop.js');
       const { buildGeneralWriterInstruction } = await import('../lib/free-brain/instructions.js');
       const halfGeneral = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
-      const halfFrame = halfGeneral.replaced ? generalWriterBlocks(halfGeneral.blocks) : halfGeneral;
+      // CC30 U1: the half's writer is handed no fork (two seats called this half worldly: the reading and the witness asked of it alone)
+      const halfFrame = halfGeneral.replaced ? generalWriterBlocks(halfGeneral.blocks, { noFork: writerNoFork }) : halfGeneral;
       const halfUpstream = bindUpstreamToClient(readerGone);
       let done = null;
       try {
         done = await halfLoop.runFreeBrainTurn({
           // (CC25 S2: its own question is the reader's message of this request; the instructions hold no note about another request)
           messages: messagesWithLatest(body.messages, worldlyAsked.text),
-          system: appendDepthBlock(halfFrame.blocks, buildGeneralWriterInstruction()),
-          model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode, lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
+          system: appendDepthBlock(halfFrame.blocks, buildGeneralWriterInstruction({ noFork: writerNoFork })),
+          model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode, lexicalRoute: 'GEN', storedRuntime: 'GENERAL', noFork: writerNoFork,
           providerUrl: ANTHROPIC_URL, headers, signal: halfUpstream.signal,
           turnDeadlineMs: halfLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt, dailyBudget: paidSearchBudget,
           onWriteUnit: (detail) => pushHalf(detail),
@@ -3045,7 +3050,7 @@ export default async function handler(req, res) {
     // CC19 U4: and a turn two models understood as worldly has a writer of its own (lib/general-writer.js): the general frame's blocks
     // with a brief of its own in front and every protection of the prompt kept word for word. Where the prompt is not the one
     // that file knows, the general frame of before stands.
-    const writerFrame = generalSystem && worldlyTurn ? generalWriterBlocks(generalSystem) : null;
+    const writerFrame = generalSystem && worldlyTurn ? generalWriterBlocks(generalSystem, { noFork: writerNoFork }) : null; // (CC30 U1: its brief holds no fork)
     const generalWriter = writerFrame && writerFrame.replaced ? writerFrame.blocks : null;
     const answerFrame = generalSystem ? 'general' : 'sharia';
     console.log('[free-brain]', {
@@ -3369,11 +3374,13 @@ export default async function handler(req, res) {
           // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
           messages: halves ? messagesWithLatest(body.messages, religiousAsked.text) : (taskBeside ? questionMessages(body.messages, task) : body.messages), // (CC25 S1: the half's own question)
           beside: taskBeside ? { text: withoutPlaces(taskLatest, [...task.places.asked, ...task.places.question]), question: task.places.question.map(([from, to]) => taskLatest.slice(from, to)).join(' ') } : null,
+          // CC30 U1: the writer of a turn two seats called worldly is offered the live search alone (lib/free-brain/tools.js WORLDLY_TOOLS)
+          noFork: !!generalWriter && writerNoFork,
           // CC24 C10: on a shari'a turn of an adult the hold of unsourced text reads statements, not the reply as a whole (lib/free-brain/loop.js)
           holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
-          system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction() : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+          system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
             writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail), worldlyForm),
           model,
           maxTokens,
