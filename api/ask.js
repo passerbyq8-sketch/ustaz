@@ -185,7 +185,7 @@ import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/sup
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
 // CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
-import { kindOfTurn, understoodLines, halvesOfTurn, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfGiven, HALF_RELIGIOUS_NOTE, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
+import { kindOfTurn, understoodLines, halvesOfTurn, mixedParts, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfGiven, HALF_RELIGIOUS_NOTE, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
 import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
@@ -2374,7 +2374,12 @@ export default async function handler(req, res) {
       if (!readingOutcome || !readingPlan.ask) return null;
       if (!sorterLate && mayReadAgain(readingOutcome)) return lostAsked;
       if (!sorterLate && saysWorldly(readingOutcome)) return async () => (await askWitness(witnessShown, understoodLines(readingOutcome)) ? WORLDLY_WORD() : null);
-      const halves = turnKind === 'both' && !task ? halvesOfTurn(readingOutcome, planContext(body.messages).latest, placeOfWords) : null;
+      // CC30 U2: an adult's checked plan of mixed parts is taken apart whatever word the reading wrote for the turn, and where it quoted no worldly
+      // words the half is placed by its worldly parts' own questions (lib/turn-kind.js mixedParts, halvesOfTurn fromParts). The witness is asked of
+      // the worldly half alone, as below; without its worldly word the turn is the turn of before. (This seat is reached only where the reading was
+      // asked before the road -- an adult's turn alone, lib/request-plan.js readingEligibility: a young or a teen reader's turn never comes here.)
+      const mixedPlan = cureOn('U2');
+      const halves = (turnKind === 'both' || (mixedPlan && mixedParts(readingOutcome))) && !task ? halvesOfTurn(readingOutcome, planContext(body.messages).latest, placeOfWords, { fromParts: mixedPlan }) : null;
       // (a doubt with no worldly word of the reading's own in it: the witness, and where it says worldly the reading once more. Two words, or the road)
       if (!halves) return sorterLate || doubtOfTurn(readingOutcome) !== 'open' ? null : async () => {
         if (!await askWitness(witnessShown, understoodLines(readingOutcome))) return null;
