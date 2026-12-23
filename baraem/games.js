@@ -27,7 +27,7 @@
     var P = B.P(); P.games[k] = (P.games[k] || 0) + 1; B.save(); B.count('games', 1); F.el.setAttribute('data-done', String(P.games[k]));
     var card = h('div', { class: 'panel orn gm-end' }, h('div', { class: 'gm-end-art' }, B.img('star')), h('h2', { text: title(k) }),
       h('div', { class: 'gm-end-acts' },
-        h('button', { class: 'btn leaf', type: 'button', 'data-act': 'again', onclick: function () { B.lineStop(); F.el.removeAttribute('data-done'); again(); } }, icon('replay'), h('span', { text: t('games.again') })),
+        h('button', { class: 'btn leaf', type: 'button', 'data-act': 'again', onclick: function () { B.lineStop(); F.el.removeAttribute('data-done'); again(); } }, icon('again'), h('span', { text: t('games.again') })),
         h('button', { class: 'btn quiet', type: 'button', 'data-act': 'end-back', text: t('common.back'), onclick: function () { B.back(); } })));
     F.body.textContent = ''; F.body.appendChild(card); B.burst(card, 'stars', 10); B.sfx.leaves();
     if (!B.earn('game', k, title(k))) B.fb('right');
@@ -76,7 +76,7 @@
       [a, b].forEach(function (p) { slots[p].firstChild.classList.add('yes'); });
     }
     function win() {
-      locked = true; sel = -1; paint(); slots.forEach(function (s) { s.classList.add('ok'); }); check.hidden = true; hint.hidden = true; B.sfx.leaves(); B.burst(F.body, 'stars', 9);
+      locked = true; sel = -1; paint(); slots.forEach(function (s) { s.classList.add('ok'); }); check.hidden = true; hint.style.visibility = 'hidden'; B.sfx.leaves(); B.burst(F.body, 'stars', 9);
       F.el.setAttribute('data-won', '1'); tm = setTimeout(function () { read(0); }, 900);
     }
     // the order is right: the companion reads the seven steps, one after another
@@ -120,7 +120,7 @@
     function start() {
       clearTimeout(tm); if (ctl) { ctl.stop(); ctl = null; } locked = false; sel = -1; F.el.removeAttribute('data-won'); F.el.removeAttribute('data-reading');
       do { order = shuffle(steps.map(function (s, i) { return i; })); } while (N > 1 && order.every(function (si, pos) { return si === pos; }));
-      check.hidden = false; hint.hidden = false; capP.textContent = ''; capD.textContent = ''; capD.hidden = true; cap.classList.remove('silent'); cap.classList.add('idle');
+      check.hidden = false; hint.style.visibility = ''; capP.textContent = ''; capD.textContent = ''; capD.hidden = true; cap.classList.remove('silent'); cap.classList.add('idle');
       F.body.textContent = ''; F.body.appendChild(hint); F.body.appendChild(grid); F.body.appendChild(cap); draw();
     }
     return { el: F.el,

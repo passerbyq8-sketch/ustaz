@@ -246,7 +246,7 @@
     function versesOf(m) { var key = m.surah + ':' + m.ayahFrom + '-' + m.ayahTo; if (!verses[key]) verses[key] = B.verses([m]).catch(function () { return []; }); return verses[key]; }
     function travel(sw) { return Math.max(0, sw.offsetHeight - scene.clientHeight); }
     function setPaused(v) {
-      paused = v; scene.classList.toggle('paused', v); bMain.textContent = ''; bMain.appendChild(icon(v ? 'play' : 'pause')); bMain.setAttribute('data-act', v ? 'resume' : 'pause'); bMain.setAttribute('aria-label', t(v ? 'player.resume' : 'player.pause'));
+      paused = v; scene.classList.toggle('paused', v); bMain.textContent = ''; bMain.appendChild(icon(v ? 'play' : 'pause')); bMain.setAttribute('data-act', v ? 'resume' : 'pause'); bMain.setAttribute('aria-label', t(v ? 'player.resume' : 'player.pause')); bMain.title = bMain.getAttribute('aria-label');
       // freeze everything that moves in the scene, the camera's slow travel included, and let it go on from the same place
       var held = false;
       try { scene.getAnimations({ subtree: true }).forEach(function (an) { if (v) an.pause(); else if (an.playState === 'paused') an.play(); }); held = true; } catch (e) {}

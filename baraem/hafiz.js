@@ -141,7 +141,7 @@
     }
     function mainMode(m) {   // listen | pause | resume
       bMain.textContent = ''; bMain.appendChild(icon(m === 'pause' ? 'pause' : m === 'resume' ? 'play' : 'sound'));
-      bMain.setAttribute('data-act', m); bMain.setAttribute('aria-label', t(m === 'pause' ? 'player.pause' : m === 'resume' ? 'player.resume' : 'hafiz.learn.listen'));
+      bMain.setAttribute('data-act', m); bMain.setAttribute('aria-label', t(m === 'pause' ? 'player.pause' : m === 'resume' ? 'player.resume' : 'hafiz.learn.listen')); bMain.title = bMain.getAttribute('aria-label');
     }
     function paintKnow() {
       var known = isKnown(s, cur);

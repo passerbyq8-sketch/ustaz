@@ -25,7 +25,7 @@
   function ink(root) { var n = 0, list = root.querySelectorAll('.read.dhikr .s'), i; for (i = 0; i < list.length; i++) list[i].classList.add('c' + (1 + (n++ % 6))); }
   function mainMode(b, m) {   // pause | resume | listen | next
     b.textContent = ''; b.appendChild(icon(m === 'pause' ? 'pause' : m === 'resume' ? 'play' : m === 'next' ? 'next' : 'sound'));
-    b.setAttribute('data-act', m); b.setAttribute('aria-label', t(m === 'pause' ? 'player.pause' : m === 'resume' ? 'player.resume' : m === 'next' ? 'adhkar.next' : 'player.listen'));
+    b.setAttribute('data-act', m); b.setAttribute('aria-label', t(m === 'pause' ? 'player.pause' : m === 'resume' ? 'player.resume' : m === 'next' ? 'adhkar.next' : 'player.listen')); b.title = b.getAttribute('aria-label');
     b.classList.toggle('pulse', m === 'next');
   }
   function gone404() { return { el: h('section'), enter: function () { B.back(); } }; }
