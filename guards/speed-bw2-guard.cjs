@@ -270,6 +270,18 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     return { out, frames, deltas: deltasOf(frames), calls, target, pieces };
   }
 
+  // CC32 N (2026-12-23): THE PARTS OF A TURN AS THAT TURN NAMES THEM TO A READER. On an adult's turn whose reading understood the questions of a turn of two
+  // parts or more, a part is named by its question (lib/before-writing-v2.js bw2PartQuestions, runBw2Turn); on any other turn by the cut's short title.
+  // The rows that find the server's line of a part, or the rule that lists the parts, find them by the name the turn gives -- this is the turn's own rule,
+  // written here once (the cut the reading's questions leave, their places in it, the names).
+  const partsAsNamed = (question, understood = [], { keepUnheld = false } = {}) => {
+    const asked = (Array.isArray(understood) ? understood : []).map((q) => String(q || '').replace(/\s+/gu, ' ').trim()).filter(Boolean);
+    const kept = BW2.bw2CutKept(BW2.questionParts(question), asked, { keepUnheld });
+    if (!asked.length || kept.parts.length < 2) return kept.parts;
+    const named = BW2.bw2PartQuestions(question, kept.parts, asked.map((text) => ({ text })), Array.isArray(kept.places) ? kept.places : null);
+    return kept.parts.map((p, k) => ({ ...p, shortTitle: p.title, title: named[k].name, byQuestion: true, asked: named[k].asked }));
+  };
+
   const firstDeltaIndex = (frames) => frames.findIndex((f) => f.type === 'content_block_delta');
   const statusIdx = (frames) => frames.map((f, i) => (f.type === 'ezik_status' ? i : -1)).filter((i) => i >= 0);
 
@@ -356,7 +368,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // TWO PARTS, THE SECOND DEPENDS ON THE FIRST: the second part's own words name no subject; its completed question names the first part's
       const Q2 = 'ما حكم صلاة الوتر؟ وهل ثبت فيها حديث؟';
       const DONE2 = ['ما حكم صلاة الوتر؟', 'هل ثبت في صلاة الوتر حديث؟'];
-      const cut2 = BW2.questionParts(Q2);
+      const cut2 = partsAsNamed(Q2, DONE2); // (CC32 N: read by the name the turn gives -- partsAsNamed)
       const witrStore = (input) => (asked(input).includes(WITR) ? [P_A, P_B] : []);
       const WRP = 'صلاة الوتر سنة مؤكدة [[1]].';
       const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, ''); // (the server's line that no text was found on a part, up to its name)
@@ -392,7 +404,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ascii(JSON.stringify([tel(teenOnP), tel(teenOffP), tel(youngOnP), tel(youngOffP)])));
       // THE LINE STAYS WHERE IT IS TRUE: a second part of another subject whose searches bring rows the judge keeps none of, or bring nothing
       const Q3 = 'ما حكم صلاة الوتر؟ وما حكم بيع التورق؟';
-      const cut3 = BW2.questionParts(Q3);
+      const cut3 = BW2.questionParts(Q3); const named3 = partsAsNamed(Q3, cut3.map((p) => p.text)); // (CC32 N: read by the name the turn gives -- partsAsNamed)
       const twoStore = (rowsOfSecond) => (input) => [...(asked(input).includes(WITR) ? [P_A] : []), ...(asked(input).includes(TAWARRUQ) ? rowsOfSecond : [])];
       const keepsWitr = (count, user) => JSON.stringify({ d: Object.fromEntries([...String(user).matchAll(/(?:^|\n)\[(\d+)\] ([\s\S]*?)(?=\n\n\[\d+\] |$)/gu)].map((m) => [m[1], m[2].includes(WITR) ? 1 : 0])) });
       const stays = [];
@@ -403,12 +415,12 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       }
       ok('CC32-Pe THE LINE STAYS WHERE IT IS TRUE: a part whose own searches bring rows the judge keeps none of, and a part whose searches bring nothing, is an empty part with the row not set as with it off -- the same text to the letter with the server\'s line on that part once, the same writer\'s and judge\'s requests, one empty part, and no shared part',
         cut3.length === 2 && stays.length === 2 && stays.every((s) => s.same && s.on.out.telemetry.emptyParts === 1 && s.off.out.telemetry.emptyParts === 1 && s.on.out.telemetry.partsShared === 0
-          && s.on.deltas.join('').split(lineOf(cut3[1])).length === 2 && !says(s.on, cut3[0]) && s.on.out.telemetry.judgeKept === 1),
-        ascii(JSON.stringify(stays.map((s) => [s.same, tel(s.on), tel(s.off), s.on.deltas.join('').split(lineOf(cut3[1])).length - 1]))));
+          && s.on.deltas.join('').split(lineOf(named3[1])).length === 2 && !says(s.on, named3[0]) && s.on.out.telemetry.judgeKept === 1),
+        ascii(JSON.stringify(stays.map((s) => [s.same, tel(s.on), tel(s.off), s.on.deltas.join('').split(lineOf(named3[1])).length - 1]))));
       // THREE PARTS: the third depends on the first, and the second is of another subject
       const Q4 = 'ما حكم زكاة الفطر؟ وما حكم صلاة العيد؟ وكم مقدارها عن كل فرد؟';
       const DONE4 = ['ما حكم زكاة الفطر؟', 'ما حكم صلاة العيد؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
-      const cut4 = BW2.questionParts(Q4);
+      const cut4 = partsAsNamed(Q4, DONE4); // (CC32 N: read by the name the turn gives -- partsAsNamed)
       const threeStore = (rowsOfSecond) => (input) => [...(asked(input).includes(FITR) ? [P_F] : []), ...(asked(input).includes(EID) ? rowsOfSecond : [])];
       const WR4 = 'زكاة الفطر واجبة وقدرها صاع من قوت البلد [[1]].';
       const t3On = await run({ question: Q4, understood: DONE4, fatwa: threeStore([P_E]), writerText: WR4 });
@@ -423,7 +435,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // (the FIRST part's searches bring nothing, the second has the row, the third rests on the second: the part first noted beside the row is the second)
       const Q6 = 'ما حكم صلاة العيد؟ وما حكم زكاة الفطر؟ وكم مقدارها عن كل فرد؟';
       const DONE6 = ['ما حكم صلاة العيد؟', 'ما حكم زكاة الفطر؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
-      const cut6 = BW2.questionParts(Q6);
+      const cut6 = partsAsNamed(Q6, DONE6); // (CC32 N: read by the name the turn gives -- partsAsNamed)
       const firstDryOn = await run({ question: Q6, understood: DONE6, fatwa: threeStore([]), writerText: WR4 });
       ok('CC32-Pg A SHARED ROW IS A ROW OF THE PARTS THAT BROUGHT IT AND OF NO OTHER: the same three parts where the second part\'s searches bring nothing -- with the row not set the second part alone is empty and keeps its line, once, the third is not empty by the shared row and has no line; with the row off both are empty and both have their lines; and where it is the FIRST part whose searches bring nothing and the third rests on the second, the first part alone is empty and has its line, the third is not empty by the shared row',
         t3DryOn.out.telemetry.emptyParts === 1 && t3DryOn.out.telemetry.partsShared === 1 && t3DryOn.deltas.join('').split(lineOf(cut4[1])).length === 2 && !says(t3DryOn, cut4[2]) && !says(t3DryOn, cut4[0])
@@ -433,7 +445,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // three parts that all rest on the first part's rows: the second and the third are each not empty by the shared row
       const Q5 = 'ما حكم زكاة الفطر؟ وهل يجوز تعجيلها قبل العيد بيومين؟ وكم مقدارها عن كل فرد؟';
       const DONE5 = ['ما حكم زكاة الفطر؟', 'هل يجوز تعجيل زكاة الفطر قبل يوم العيد بيومين؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
-      const cut5 = BW2.questionParts(Q5);
+      const cut5 = partsAsNamed(Q5, DONE5); // (CC32 N: read by the name the turn gives -- partsAsNamed)
       const fitrOnly = (input) => (asked(input).includes(FITR) ? [P_F] : []);
       const allOn = await run({ question: Q5, understood: DONE5, fatwa: fitrOnly, writerText: WR4 });
       const allOff = await run({ question: Q5, understood: DONE5, fatwa: fitrOnly, writerText: WR4, env: OFFP });
@@ -548,6 +560,188 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && !unitsSrcQ.includes('CC32_Q_QUOTE_WHOLE') && !unitsSrcQ.includes("cureOn('Q'"),
         ascii(JSON.stringify([tq(teenOn), tq(teenOff), tq(sOff), bwSrcQ.split('quoteWhole').length])));
     }
+    // ---------------------------------------------------------------- CC32 N (2026-12-23): A PART IS NAMED BY ITS QUESTION, WHOLE
+    // MEASURED (LIVE17 messages 3 and 6; CC32 N0 on b5ed95a0): the short title takes the question word off a part's head and cuts it at five words, so
+    // a reader saw a heading that began in the middle of a question, and the server's line that no text was found named two words that say nothing
+    // of what was asked. The questions of these rows are invented (other subjects than the look's). The store of each row answers by what it is asked.
+    {
+      const OFFN = { CC32_N_PART_NAME: 'off' };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const QMARK = '\u061f'; const DOTS = '\u2026'; const CM = '\u060c';
+      const len = (s) => [...s].length;
+      const fatN = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const N_A = fatN(3301, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة لا ينبغي تركها.');
+      const N_B = fatN(3302, 'الدليل على سنية صلاة الوتر', 'ثبت في السنة المواظبة على صلاة الوتر في الحضر والسفر.');
+      const askedN = (input) => String((input && input.query) || '');
+      const WITRN = 'الوتر'; const TAWARRUQN = 'التورق';
+      const sentN = (r) => r.deltas.join('');
+      const headingsOf = (text) => String(text).split('\n').filter((line) => /^###\s/u.test(line));
+      const tn = (r) => [r.out.telemetry.parts, r.out.telemetry.emptyParts, r.out.telemetry.unitsReleased, r.out.telemetry.unitsHeld, r.out.telemetry.heldUncitedRuling || 0, r.out.telemetry.heldEmptyHeading || 0];
+      // ---- the name (bw2PartName), the reader's own words of a part (bw2OwnPartQuestions), the question a part is named by (bw2PartQuestions)
+      const SHORTQ = 'هل يجوز الجمع بين الصلاتين في السفر؟';
+      const C1 = 'ما حكم من سافر إلى بلد بعيد ثم نوى الإقامة فيه'; const C2 = 'وهل يقصر الصلاة في تلك المدة'; const C3 = 'وما الدليل على ذلك من السنة النبوية الصحيحة؟';
+      const LONG3 = C1 + CM + ' ' + C2 + CM + ' ' + C3;
+      const NOMARK = 'ما حكم من سافر إلى بلد بعيد ثم نوى الإقامة فيه مدة طويلة وهل يقصر الصلاة في تلك المدة أم يتم صلاته كلها؟';
+      const INNUM = 'ما حكم من ملك 2,500 دينار ومضى عليها عام كامل وأخرج عنها 2.5 بالمئة ثم زاد ماله في أثناء العام زيادة كبيرة؟';
+      const TWOQ = 'ما حكم من سافر إلى بلد بعيد ثم نوى الإقامة فيه مدة طويلة؟ فهل يقصر الصلاة في تلك المدة أم يتم صلاته كلها أم ماذا يفعل؟';
+      const firstWord = (s) => String(s).trim().split(' ')[0];
+      const Q2N = 'ما حكم صلاة الوتر؟ وهل ثبت فيها حديث؟';
+      const DONE2N = ['ما حكم صلاة الوتر؟', 'هل ثبت في صلاة الوتر حديث؟'];
+      const cut2N = BW2.questionParts(Q2N);
+      const done = (list) => list.map((text) => ({ text }));
+      const own2 = BW2.bw2OwnPartQuestions(Q2N, cut2N);
+      const pq = (understood, places) => BW2.bw2PartQuestions(Q2N, cut2N, done(understood), places).map((x) => x.whole);
+      ok('CC32-Na THE NAME IS THE QUESTION WHOLE (N1): a question no longer than a heading carries is its own name to the letter, question mark and first word kept; a longer one is cut at its END, before the last clause mark that leaves it no longer than that, and closed with the ellipsis mark -- never in the middle of a clause; one with no clause mark, or whose only marks stand inside a number, stays whole; one cut after an inner question mark keeps that mark; the length is 80',
+        BW2.BW2_PART_NAME_MAX === 80 && len(SHORTQ) <= 80 && BW2.bw2PartName(SHORTQ) === SHORTQ && BW2.bw2PartName('  ' + SHORTQ.replace(' ', '   ') + ' ') === SHORTQ
+        && len(LONG3) > 80 && len(C1 + CM + ' ' + C2) < 80 && BW2.bw2PartName(LONG3) === C1 + CM + ' ' + C2 + DOTS
+        && len(NOMARK) > 80 && BW2.bw2PartName(NOMARK) === NOMARK && len(INNUM) > 80 && BW2.bw2PartName(INNUM) === INNUM
+        && len(TWOQ) > 80 && BW2.bw2PartName(TWOQ) === TWOQ.slice(0, TWOQ.indexOf(QMARK) + 1) + DOTS
+        && [SHORTQ, LONG3, NOMARK, INNUM, TWOQ].every((q) => firstWord(BW2.bw2PartName(q)) === firstWord(q)),
+        ascii(JSON.stringify([len(SHORTQ), len(LONG3), len(C1 + CM + ' ' + C2), len(BW2.bw2PartName(LONG3)), len(NOMARK), len(INNUM), len(TWOQ), len(BW2.bw2PartName(TWOQ))])));
+      ok('CC32-Nb THE QUESTION A PART IS NAMED BY (N1): the cut takes the question marks off the parts and the reader\'s own words of each part are given back with the mark the reader wrote; a part takes the completed question that stands at it -- by the place the reading\'s questions took, in whatever order the reading lists them, else part by part where they are as many -- and a part no completed question stands at takes the reader\'s own words; a completed question with no question mark takes the reader\'s; a part the reader did not end on a question mark is not said to be asked',
+        cut2N.length === 2 && cut2N.every((p) => !/[\u061f?]/u.test(p.text)) && same(own2, ['ما حكم صلاة الوتر؟', 'هل ثبت فيها حديث؟'])
+        && same(pq(DONE2N, null), DONE2N) && same(pq([DONE2N[1], DONE2N[0]], [1, 0]), DONE2N) && same(pq([DONE2N[1], DONE2N[0]], null), [DONE2N[1], DONE2N[0]])
+        && same(pq(DONE2N, []), own2) && same(pq([DONE2N[0]], null), own2) && same(pq([DONE2N[1]], [1]), [own2[0], DONE2N[1]])
+        && same(pq(DONE2N.map((q) => q.replace(QMARK, '')), null), DONE2N)
+        && same(BW2.bw2PartQuestions(Q2N, cut2N, done(DONE2N), null).map((x) => x.asked), [true, true])
+        && same(BW2.bw2PartQuestions(Q2N.replace(/\u061f$/u, '.'), cut2N, [], null).map((x) => x.asked), [true, false])
+        && same(BW2.bw2PartQuestions(Q2N, cut2N, done(DONE2N), null).map((x) => x.name), DONE2N),
+        ascii(JSON.stringify([cut2N.length, own2.length, pq(DONE2N, null).length])));
+      // ---- the turn: the writer is told the parts by their questions, and nothing else of the turn's requests is moved
+      const witrN = (input) => (askedN(input).includes(WITRN) ? [N_A, N_B] : []);
+      const WRN = 'صلاة الوتر سنة مؤكدة [[1]].';
+      const named2 = partsAsNamed(Q2N, DONE2N);
+      const ruleInN = (r, rule) => JSON.stringify(r.calls.writerBody || {}).includes(JSON.stringify(rule).slice(1, -1));
+      const withoutN = (r, rule) => JSON.stringify(r.calls.writerBody || {}).split(JSON.stringify(rule).slice(1, -1)).join('<RULE>');
+      const RULE_NEW = BW2.bw2PartsRule(named2, []); const RULE_OLD = BW2.bw2PartsRule(cut2N, []);
+      const tOn = await run({ question: Q2N, understood: DONE2N, fatwa: witrN, writerText: WRN });
+      const tOff = await run({ question: Q2N, understood: DONE2N, fatwa: witrN, writerText: WRN, env: OFFN });
+      ok('CC32-Nc THE WRITER IS TOLD THE PARTS BY THEIR QUESTIONS, AND NOTHING ELSE IS MOVED (N1, N4): on an adult\'s turn whose reading understood two questions the rule of the parts lists each part\'s question whole as its heading -- the completed question, not the short title -- and the rule\'s other words are the words it had; the writer\'s request is the switch-off request but for those names, the judge is asked the very request, every source is asked the very things, and as many rows are kept',
+        named2.length === 2 && same(named2.map((p) => p.title), DONE2N) && cut2N.every((p, k) => p.title !== DONE2N[k]) && RULE_NEW.includes('### ' + DONE2N[0] + '\n### ' + DONE2N[1])
+        && RULE_NEW.split('### ' + DONE2N[0]).join('### ' + cut2N[0].title).split('### ' + DONE2N[1]).join('### ' + cut2N[1].title) === RULE_OLD
+        && ruleInN(tOn, RULE_NEW) && !ruleInN(tOn, RULE_OLD) && ruleInN(tOff, RULE_OLD) && !ruleInN(tOff, RULE_NEW) && withoutN(tOn, RULE_NEW) === withoutN(tOff, RULE_OLD) && withoutN(tOn, RULE_NEW).includes('<RULE>')
+        && tOn.calls.askUser === tOff.calls.askUser && tOn.calls.askUser.length > 0 && JSON.stringify(tOn.calls.queries) === JSON.stringify(tOff.calls.queries)
+        && tOn.out.telemetry.judgeKept === tOff.out.telemetry.judgeKept && tOn.calls.writer === 1 && sentN(tOn) === sentN(tOff),
+        ascii(JSON.stringify([named2.length, ruleInN(tOn, RULE_NEW), ruleInN(tOff, RULE_OLD), withoutN(tOn, RULE_NEW) === withoutN(tOff, RULE_OLD), tOn.calls.askUser === tOff.calls.askUser, tn(tOn), tn(tOff)])));
+      // ---- the release: the heading that is a part's own question is a LABEL
+      const BODY1 = 'صلاة الوتر سنة مؤكدة [[1]].'; const BODY2 = 'ثبتت المواظبة على صلاة الوتر في الحضر والسفر [[2]].';
+      const HEAD1 = '### ' + DONE2N[0]; const HEAD2 = '### ' + DONE2N[1];
+      const WR_HEADS = HEAD1 + '\n' + BODY1 + '\n\n' + HEAD2 + '\n' + BODY2;
+      const hOn = await run({ question: Q2N, understood: DONE2N, fatwa: witrN, writerText: WR_HEADS });
+      // a question that holds a word of a ruling
+      const Q7 = 'هل يجوز الجمع بين الصلاتين في السفر؟ وكم مدة قصر الصلاة؟';
+      const DONE7 = ['هل يجوز الجمع بين الصلاتين في السفر؟', 'كم مدة قصر الصلاة في السفر؟'];
+      const SAFAR = 'السفر';
+      const N_S1 = fatN(3311, 'حكم الجمع بين الصلاتين في السفر', 'الجمع بين الصلاتين في السفر مشروع عند الحاجة.');
+      const N_S2 = fatN(3312, 'مدة قصر الصلاة في السفر', 'المسافر له القصر مدة سفره ما لم ينو الإقامة.');
+      const safarN = (input) => (askedN(input).includes(SAFAR) || askedN(input).includes('القصر') || askedN(input).includes('الجمع') ? [N_S1, N_S2] : []);
+      const SB1 = 'الجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].'; const SB2 = 'للمسافر القصر مدة سفره [[2]].';
+      const H71 = '### ' + DONE7[0]; const H72 = '### ' + DONE7[1];
+      const WR7 = H71 + '\n' + SB1 + '\n\n' + H72 + '\n' + SB2;
+      const rOn = await run({ question: Q7, understood: DONE7, fatwa: safarN, writerText: WR7 });
+      ok('CC32-Nd THE HEADING THAT IS A PART\'S OWN QUESTION REACHES THE READER (N1; the whole turn, an adult): a writer that writes each heading its rule lists and a sentence with its citation under it -- the reader is sent two headings, each its part\'s question whole on a line of its own, and no third; a question that holds a word of a ruling is not read as a ruling (nothing held; the control -- such a line where none was handed -- is row CC32-Ne, at the release itself)',
+        same(headingsOf(sentN(hOn)), [HEAD1, HEAD2]) && sentN(hOn).includes(HEAD1 + '\n' + BODY1.replace(' [[1]]', '')) && hOn.out.telemetry.unitsHeld === 0
+        && same(headingsOf(sentN(rOn)), [H71, H72]) && rOn.out.telemetry.unitsHeld === 0 && !(rOn.out.telemetry.heldUncitedRuling > 0),
+        ascii(JSON.stringify([headingsOf(sentN(hOn)).length, tn(hOn), headingsOf(sentN(rOn)).length, tn(rOn)])));
+      // the label at the release itself
+      const UNN = await esm('lib/bw2-units.js');
+      const rowsN = [{ ...N_S1, ref: 1 }, { ...N_S2, ref: 2 }];
+      const playN = async (writer, more = {}) => { const out = []; const r = UNN.createBw2Releaser({ rows: rowsN, emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, partQuestions: [H71, H72], ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held }; };
+      const UNCITED = 'يجب على المسافر أن يقصر صلاته.'; // (a ruling with no citation: held)
+      const lone = await playN(H71 + '\n' + SB1 + '\n\n' + H72 + '\n' + UNCITED);
+      const spelled = await playN('###  ' + DONE7[0].replace(QMARK, '') + ' [[1]]\n' + SB1);
+      const plainLine = await playN(DONE7[0] + '\n' + SB1);
+      const notHanded = await playN(H71 + '\n' + SB1, { partQuestions: null });
+      const another = await playN('### هل يجوز الجمع بين الصلاتين في الحضر؟\n' + SB1);
+      const twoLabels = await playN(H71 + '\n' + H72 + '\n' + SB2);
+      ok('CC32-Ne THE LABEL WAITS, AND IT IS THE SERVER\'S OWN LINE (the release itself): a part\'s question in its heading waits for the first unit under it that goes out -- where the unit under it is held the heading is not sent and is counted an empty heading; the writer\'s spelling of the line (no question mark, a citation after it, two spaces) goes out as the line the server handed; a line that is the question with no heading mark is no label, and neither is a heading that is another question nor any heading where no line was handed -- each is read as a sentence and held as the uncited ruling it reads as; a part\'s question with nothing under it before the next part\'s question is not sent and is counted an empty heading',
+        twoLabels.text.split('\n')[0] === H72 && !twoLabels.text.includes(H71) && twoLabels.holds.empty_heading === 1 && twoLabels.held === 1
+        && lone.text.includes(H71 + '\n') && !lone.text.includes(H72) && !lone.text.includes(UNCITED.slice(0, 12)) && lone.holds.empty_heading === 1 && lone.holds.uncited_ruling === 1
+        && spelled.text.split('\n')[0] === H71 && !spelled.text.split('\n')[0].includes('[[') && spelled.held === 0
+        && !plainLine.text.includes(DONE7[0]) && plainLine.holds.uncited_ruling === 1
+        && !notHanded.text.includes(H71) && notHanded.holds.uncited_ruling === 1 && !another.text.includes('###') && another.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([lone.holds, lone.released, spelled.holds, spelled.released, plainLine.holds, notHanded.holds, another.holds, twoLabels.holds, twoLabels.released, twoLabels.held])));
+      // a question that holds a quotation and more words after it; a question that holds a word of a report, with a saying under it
+      const HQ = '### ما معنى قول «الدين النصيحة» عند أهل العلم؟';
+      const quoted = await playN(HQ + '\n' + SB1, { partQuestions: [HQ] });
+      const quotedOff = await playN(HQ + '\n' + SB1, { partQuestions: null });
+      const HR = '### هل ثبت حديث عن الجمع بين الصلاتين في السفر؟';
+      const SAYING = 'قال الشيخ ابن باز: الجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].';
+      const report = await playN(HR + '\n' + SAYING, { partQuestions: [HR] });
+      const reportOff = await playN(HR + '\n' + SAYING, { partQuestions: null });
+      ok('CC32-Nf THE LABEL IS ONE LINE AND NO PART OF THE WRITER\'S SENTENCES (the release itself): a part\'s question that holds a quotation with words after it is not taken apart as a heading welded to a paragraph -- the reader is sent the line whole; one that holds a word of a report and ends on its question mark opens no reported exchange with the saying under it -- the heading and the saying are two units, the saying judged alone; [control: no line handed] the first is taken apart at the closing mark and the second is joined to the saying under it',
+        quoted.text.split('\n')[0] === HQ && quoted.held === 0 && quotedOff.text.split('\n')[0] !== HQ
+        && report.text.split('\n')[0] === HR && report.released === 2 && report.held === 0 && reportOff.released !== 2,
+        ascii(JSON.stringify([quoted.released, quoted.held, quoted.holds, quotedOff.released, quotedOff.holds, report.released, report.held, report.holds, reportOff.released, reportOff.holds])));
+      // ---- the server's line that no text was found on a part (N3)
+      const Q3N = 'ما حكم صلاة الوتر؟ وما حكم بيع التورق؟';
+      const DONE3N = ['ما حكم صلاة الوتر؟', 'ما حكم بيع التورق؟'];
+      const cut3N = BW2.questionParts(Q3N); const named3 = partsAsNamed(Q3N, DONE3N);
+      const witrOnly = (input) => (askedN(input).includes(WITRN) && !askedN(input).includes(TAWARRUQN) ? [N_A] : []);
+      const LINE_NEW = 'لم أقف على نصٍّ يجيب عن: «' + DONE3N[1] + '»'; // (the wording of the order, up to the names of what was searched)
+      const LINE_OLD_SHORT = 'لم أقف على نصٍّ في ' + (cut3N[1] ? cut3N[1].title : ''); const LINE_OLD_NAMED = 'لم أقف على نصٍّ في ' + DONE3N[1];
+      const NOT_FOUND = 'لم أقف';
+      const count = (text, piece) => String(text).split(piece).length - 1;
+      const eOn = await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN });
+      const eOff = await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, env: OFFN });
+      const SRC = ['فتاوى', 'مكتبة'];
+      const forms = BW2.partSentenceForms(named3[1], SRC);
+      ok('CC32-Ng THE SERVER\'S LINE NAMES THE PART BY ITS QUESTION (N3): the line of a part named by its question is, to the letter, the wording of the order -- with the names of what was searched, and with none -- and the line of any other part is the line it was; an empty part of an adult\'s turn whose reading understood the questions gets that line once, and the older wording nowhere; [control: the row off] the older wording with the short title, once',
+        named3.length === 2 && named3[1].byQuestion === true && named3[1].title === DONE3N[1] && named3[1].shortTitle === cut3N[1].title
+        && BW2.questionPartSentence(named3[1], SRC) === LINE_NEW + ' فيما بُحث فيه (' + SRC.join('، ') + ').' && BW2.questionPartSentence(named3[1], []) === LINE_NEW + '.'
+        && BW2.questionPartSentence(cut3N[1], SRC) === LINE_OLD_SHORT + ' فيما بُحث فيه (' + SRC.join('، ') + ').' && BW2.questionPartSentence(cut3N[1], []) === LINE_OLD_SHORT + '.'
+        && eOn.out.telemetry.emptyParts === 1 && count(sentN(eOn), LINE_NEW) === 1 && count(sentN(eOn), NOT_FOUND) === 1 && !sentN(eOn).includes(LINE_OLD_SHORT)
+        && eOff.out.telemetry.emptyParts === 1 && count(sentN(eOff), LINE_OLD_SHORT) === 1 && count(sentN(eOff), NOT_FOUND) === 1 && !sentN(eOff).includes(LINE_NEW),
+        ascii(JSON.stringify([named3.length, tn(eOn), count(sentN(eOn), LINE_NEW), count(sentN(eOn), NOT_FOUND), tn(eOff), count(sentN(eOff), LINE_OLD_SHORT), count(sentN(eOff), NOT_FOUND)])));
+      const wrote = [];
+      for (const line of [LINE_NEW + '.', LINE_OLD_NAMED + '.', LINE_OLD_SHORT + '.', forms[0], forms[1], forms[2]]) wrote.push(await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN + '\n\n' + line }));
+      ok('CC32-Nh NO SECOND LINE UNDER THE FIRST (N3): what recognises the server\'s line recognises it in the wording of now and in the two older ones -- the older wording with the part\'s question and with its short title -- each with and without the names of what was searched, and no other part\'s line; a writer that itself writes any of them under its answer: the reader is sent ONE line that no text was found on that part, the server\'s, in the wording of now',
+        forms.length === 3 && forms[0] === BW2.questionPartSentence(named3[1], SRC) && forms[1] === LINE_OLD_NAMED + ' فيما بُحث فيه (' + SRC.join('، ') + ').' && forms[2] === LINE_OLD_SHORT + ' فيما بُحث فيه (' + SRC.join('، ') + ').'
+        && same(BW2.partSentenceForms(cut3N[1], SRC), [BW2.questionPartSentence(cut3N[1], SRC)])
+        && forms.every((f) => BW2.carriesPartSentence('نص الجواب.\n\n' + f, named3[1], SRC)) && !forms.some((f) => BW2.carriesPartSentence('نص الجواب.\n\n' + f, named3[0], SRC))
+        && !BW2.carriesPartSentence('نص الجواب.', named3[1], SRC)
+        && wrote.length === 6 && wrote.every((r) => count(sentN(r), NOT_FOUND) === 1 && count(sentN(r), LINE_NEW) === 1 && !sentN(r).includes(LINE_OLD_SHORT) && !sentN(r).includes(LINE_OLD_NAMED)),
+        ascii(JSON.stringify([forms.length, wrote.map((r) => [count(sentN(r), NOT_FOUND), count(sentN(r), LINE_NEW)])])));
+      // ---- the valve reads the answer without the parts' own questions (N1)
+      const Q8 = 'ما حكم صلاة الوتر في السفر؟ وما حكم صلاة الضحى في السفر؟';
+      const DONE8 = ['ما حكم صلاة الوتر في السفر؟', 'ما حكم صلاة الضحى في السفر؟'];
+      const DUHA = 'الضحى';
+      const named8 = partsAsNamed(Q8, DONE8);
+      const witrNotDuha = (input) => (askedN(input).includes(WITRN) && !askedN(input).includes(DUHA) ? [N_A] : []);
+      const H81 = '### ' + DONE8[0]; const WRN_PLAIN = WRN.replace(' [[1]]', '');
+      const LINE8 = 'لم أقف على نصٍّ يجيب عن: «' + DONE8[1] + '»';
+      const vOn = await run({ question: Q8, understood: DONE8, fatwa: witrNotDuha, writerText: H81 + '\n' + WRN });
+      ok('CC32-Nk THE VALVE READS THE ANSWER WITHOUT THE PARTS\' OWN QUESTIONS (N1): the heading of one part is the reader\'s question and no answer to another part -- where the first part\'s question holds two words of the empty second part\'s question, the server\'s line for the second part is still written, once, under the first part\'s heading and answer; [control: the valve itself] read with that heading it takes the second part for answered, read without it it does not',
+        named8.length === 2 && named8[1] && BW2.partSentenceWanted(named8[1], H81 + '\n' + WRN_PLAIN) === false && BW2.partSentenceWanted(named8[1], WRN_PLAIN) === true
+        && vOn.out.telemetry.emptyParts === 1 && same(headingsOf(sentN(vOn)), [H81]) && count(sentN(vOn), LINE8) === 1 && count(sentN(vOn), NOT_FOUND) === 1,
+        ascii(JSON.stringify([named8.length, named8[1] ? [BW2.partSentenceWanted(named8[1], H81 + '\n' + WRN_PLAIN), BW2.partSentenceWanted(named8[1], WRN_PLAIN)] : null, tn(vOn), headingsOf(sentN(vOn)).length, count(sentN(vOn), LINE8), count(sentN(vOn), NOT_FOUND)])));
+      // ---- the turns that are not named by their questions
+      const ONEQ = 'ما حكم صلاة الوتر؟';
+      const pairs = [
+        [await run({ question: ONEQ, understood: [ONEQ], fatwa: witrN, writerText: WRN }), await run({ question: ONEQ, understood: [ONEQ], fatwa: witrN, writerText: WRN, env: OFFN })], // one part (N2)
+        [await run({ question: Q3N, fatwa: witrOnly, writerText: WRN }), await run({ question: Q3N, fatwa: witrOnly, writerText: WRN, env: OFFN })], // no reading
+        [await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'teen' }), await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'teen', env: OFFN })],
+        [await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'young' }), await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'young', env: OFFN })],
+      ];
+      const CURES_N = await esm('lib/cures.js');
+      const bwSrcN = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const unitsSrcN = fs.readFileSync(path.join(REPO, 'lib', 'bw2-units.js'), 'utf8');
+      ok('CC32-Ni A TURN OF ONE PART, A TURN WITH NO READING AND A YOUNG OR A TEEN READER\'S TURN ARE NAMED AS BEFORE, AND ONE SWITCH (N2): each is the switch-off turn -- the same text to the letter, the same writer\'s request, the same judge\'s request -- and a turn of one part is sent no heading made of its question; the row is CC32_N_PART_NAME under the key N, on where it is not set, off by off, false and 0; it is read once, in the turn, for an adult whose reading understood the questions of a turn of two parts or more that is no chapter and no plan of its own; the release is handed the lines and reads no switch',
+        pairs.every(([a, b]) => sentN(a) === sentN(b) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser) && !sentN(pairs[0][0]).includes('###')
+        && count(sentN(pairs[1][0]), LINE_OLD_SHORT) === 1 && !sentN(pairs[1][0]).includes(LINE_NEW)
+        && CURES_N.CURES.N && CURES_N.CURES.N.row === 'CC32_N_PART_NAME' && CURES_N.cureOn('N', {}) === true && ['off', 'false', '0'].every((v) => CURES_N.cureOn('N', { CC32_N_PART_NAME: v }) === false)
+        && bwSrcN.split("cureOn('N', env)").length === 2
+        && bwSrcN.split("  const partNameOn = band === 'adult' && cureOn('N', env) && !reading && understoodParts.length > 0 && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);\n").length === 2
+        && bwSrcN.split("    partQuestions: partNameOn ? qparts.filter((p) => p && p.asked).map((p) => '### ' + p.title) : null,\n").length === 2
+        && !unitsSrcN.includes('CC32_N_PART_NAME') && !unitsSrcN.includes("cureOn('N'") && unitsSrcN.split('partQuestionOf(').length === 4,
+        ascii(JSON.stringify([pairs.map(([a, b]) => [sentN(a) === sentN(b), JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody)]), bwSrcN.split("cureOn('N', env)").length, unitsSrcN.split('partQuestionOf(').length])));
+      ok('CC32-Nj THE SEATS AFTER THE WRITER READ THE LINE BY ITS THREE WORDINGS, AND THE SHORT TITLE STAYS ON THE PART (N3; a row of seams, and said as one): through a turn a seat cannot be shown an older wording -- on a turn of parts the release holds every unit of the writer that holds the words of that line before the seat reads the text sent (row CC32-Nh: the writer\'s own line is held and the reply holds one line) -- so the two seats and the part are pinned in the code itself: each seat asks what recognises the three wordings, and the turn keeps the short title beside the name',
+        bwSrcN.split("      if (carriesPartSentence(String(wire.sent || ''), p, searched)) return;").length === 2
+        && bwSrcN.split("    if (!carriesPartSentence(String(wire.sent || ''), p, searched) && partSentenceWanted(p, answerText())) { releaser.append(sentence); absenceAppended = true; }\n").length === 2
+        && bwSrcN.split("({ ...p, shortTitle: p.title, title: named[k].name, byQuestion: true, asked: named[k].asked })").length === 2
+        && bwSrcN.split('carriesPartSentence(').length === 4,
+        ascii(JSON.stringify([bwSrcN.split('carriesPartSentence(').length, bwSrcN.split('shortTitle: p.title').length])));
+    }
+
     // ---------------------------------------------------------------- T2
     {
       const r = await run({ writerText: [U.s1, U.bad, U.s3].join(' ') });
@@ -4161,12 +4355,16 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const onlySecond = (input) => { const q = String((input && input.query) || ''); return q.includes(SECOND_WORD) && !FORM_WORDS.some((w) => q.includes(w)) ? [ROW_F2] : []; };
         const swapped27 = await run({ question: FORM_Q, understood: [F_Q2, F_Q1], formAsked: ['numbered'], fatwa: onlySecond, writerText: WR });
         const inOrder27 = await run({ question: FORM_Q, understood: [F_Q1, F_Q2], formAsked: ['numbered'], fatwa: onlySecond, writerText: WR });
-        const absentOf27 = (i) => BW2.questionPartSentence(cut27[i], []).replace(/\.$/u, '');
-        const says27 = (r, i) => r.deltas.join('').includes(absentOf27(i));
+        // (CC32 N, 2026-12-23: THE ROWS BELOW ARE READ AGAIN -- CC27-B2o, CC31-D2a, CC31-D2b, CC31-D2d. They found the server's line by the short title of
+        // the cut's piece. On a turn whose reading understood the questions the line names the part by its question (part N), so the line of a turn
+        // is found by the name THAT turn gives its parts: `understood` and `keep` are the turn's own. A piece that is no part of the turn is still
+        // looked for by its short title. What each row asserts is as it was.)
+        const absentOf27 = (i, understood = null, keep = false) => BW2.questionPartSentence((understood && partsAsNamed(FORM_Q, understood, { keepUnheld: keep })[i]) || cut27[i], []).replace(/\.$/u, '');
+        const says27 = (r, i, understood = null, keep = false) => r.deltas.join('').includes(absentOf27(i, understood, keep));
         ok('CC27-B2o the rows a question brought join the piece that question took, in whatever order the reading lists its questions: with a text on the second question alone and the reading listing the second question first, the line that no text was found names the FIRST question and never the second or the request -- the same reader\'s text as when the reading lists them in the reader\'s order',
-          cut27[0].title !== cut27[1].title && swapped27.out.telemetry.parts === 2 && swapped27.out.telemetry.partsDropped === 1 && says27(swapped27, 0) && !says27(swapped27, 1) && !says27(swapped27, 2)
-          && says27(inOrder27, 0) && !says27(inOrder27, 1) && !says27(inOrder27, 2) && swapped27.deltas.join('') === inOrder27.deltas.join(''),
-          ascii(JSON.stringify([swapped27.out.telemetry.parts, swapped27.out.telemetry.partsDropped, says27(swapped27, 0), says27(swapped27, 1), says27(swapped27, 2), says27(inOrder27, 0), says27(inOrder27, 1), swapped27.deltas.join('') === inOrder27.deltas.join('')])));
+          cut27[0].title !== cut27[1].title && swapped27.out.telemetry.parts === 2 && swapped27.out.telemetry.partsDropped === 1 && says27(swapped27, 0, [F_Q2, F_Q1]) && !says27(swapped27, 1, [F_Q2, F_Q1]) && !says27(swapped27, 2, [F_Q2, F_Q1])
+          && says27(inOrder27, 0, [F_Q1, F_Q2]) && !says27(inOrder27, 1, [F_Q1, F_Q2]) && !says27(inOrder27, 2, [F_Q1, F_Q2]) && swapped27.deltas.join('') === inOrder27.deltas.join(''),
+          ascii(JSON.stringify([swapped27.out.telemetry.parts, swapped27.out.telemetry.partsDropped, says27(swapped27, 0, [F_Q2, F_Q1]), says27(swapped27, 1, [F_Q2, F_Q1]), says27(swapped27, 2, [F_Q2, F_Q1]), says27(inOrder27, 0, [F_Q1, F_Q2]), says27(inOrder27, 1, [F_Q1, F_Q2]), swapped27.deltas.join('') === inOrder27.deltas.join('')])));
         const ruleOf = (r) => JSON.stringify(r.calls.writerBody || {});
         const LINE27 = BW2.bw2FormRule(['numbered']);
         ok('CC27-B2d the form reaches the writer as the form to write in: its request holds one line built of the closed word\'s fixed name (and not one word of the reader\'s for it), after the rule of the parts; the [bw2] telemetry carries the closed word; the turn of before holds no such line; a form the vocabulary does not know adds none',
@@ -4216,18 +4414,18 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           const keptD = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, onWhy: wK.onWhy });
           const plainD = await run({ question: FORM_Q, understood: F_ASKED, fatwa: rowsOf, writerText: WR, onWhy: wP.onWhy });
           ok('CC31-D2a TOLD TO KEEP, THE PIECE NO QUESTION TOOK IS A PART AGAIN: it is searched (the line that says why has a third part), the judge is shown three parts, the reader\'s text names it by the line that no text was found on it, the turn counts three parts and none left out, and the reading\'s two questions are still asked completed (understoodParts 2); NOT TOLD, the turn is the turn of CC27 B2 -- two parts, one piece left out, no search for it, no line on it',
-            keptD.out.telemetry.parts === 3 && keptD.out.telemetry.partsDropped === 0 && keptD.out.telemetry.understoodParts === 2 && part3(wK) > 0 && partsShown(keptD) === 3 && keptD.deltas.join('').includes(ABSENT27)
+            keptD.out.telemetry.parts === 3 && keptD.out.telemetry.partsDropped === 0 && keptD.out.telemetry.understoodParts === 2 && part3(wK) > 0 && partsShown(keptD) === 3 && says27(keptD, 2, F_ASKED, true)
             && formAsked27(keptD).length === formAsked27(before27).length && fat27(told27).every((q) => fat27(keptD).includes(q)) && keptD.calls.writer === 1
-            && plainD.out.telemetry.parts === 2 && plainD.out.telemetry.partsDropped === 1 && part3(wP) === 0 && partsShown(plainD) === 2 && !plainD.deltas.join('').includes(ABSENT27)
+            && plainD.out.telemetry.parts === 2 && plainD.out.telemetry.partsDropped === 1 && part3(wP) === 0 && partsShown(plainD) === 2 && !plainD.deltas.join('').includes(ABSENT27) && !says27(plainD, 2, F_ASKED, true)
             && JSON.stringify(sorted(plainD.calls.queries)) === JSON.stringify(sorted((await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: false, fatwa: rowsOf, writerText: WR })).calls.queries)),
-            ascii(JSON.stringify([keptD.out.telemetry.parts, keptD.out.telemetry.partsDropped, keptD.out.telemetry.understoodParts, part3(wK), partsShown(keptD), keptD.deltas.join('').includes(ABSENT27), plainD.out.telemetry.parts, plainD.out.telemetry.partsDropped, part3(wP), partsShown(plainD)])));
+            ascii(JSON.stringify([keptD.out.telemetry.parts, keptD.out.telemetry.partsDropped, keptD.out.telemetry.understoodParts, part3(wK), partsShown(keptD), says27(keptD, 2, F_ASKED, true), plainD.out.telemetry.parts, plainD.out.telemetry.partsDropped, part3(wP), partsShown(plainD)])));
           // each question's rows still join the piece it took: a text on the second question alone, the reading listing the second question first
           const swappedD = await run({ question: FORM_Q, understood: [F_Q2, F_Q1], keepUnheld: true, fatwa: onlySecond, writerText: WR });
           const inOrderD = await run({ question: FORM_Q, understood: [F_Q1, F_Q2], keepUnheld: true, fatwa: onlySecond, writerText: WR });
           ok('CC31-D2b ...AND EACH QUESTION\'S ROWS STILL JOIN THE PIECE THAT QUESTION TOOK, in whatever order the reading lists its questions: with a text on the second question alone and the reading listing it first, the lines that no text was found name the first question and the kept piece and never the second -- the same reader\'s text as when the reading lists them in the reader\'s order',
-            swappedD.out.telemetry.parts === 3 && swappedD.out.telemetry.partsDropped === 0 && says27(swappedD, 0) && !says27(swappedD, 1) && says27(swappedD, 2)
-            && says27(inOrderD, 0) && !says27(inOrderD, 1) && says27(inOrderD, 2) && swappedD.deltas.join('') === inOrderD.deltas.join(''),
-            ascii(JSON.stringify([swappedD.out.telemetry.parts, swappedD.out.telemetry.partsDropped, says27(swappedD, 0), says27(swappedD, 1), says27(swappedD, 2), says27(inOrderD, 0), says27(inOrderD, 1), says27(inOrderD, 2), swappedD.deltas.join('') === inOrderD.deltas.join('')])));
+            swappedD.out.telemetry.parts === 3 && swappedD.out.telemetry.partsDropped === 0 && says27(swappedD, 0, [F_Q2, F_Q1], true) && !says27(swappedD, 1, [F_Q2, F_Q1], true) && says27(swappedD, 2, [F_Q2, F_Q1], true)
+            && says27(inOrderD, 0, [F_Q1, F_Q2], true) && !says27(inOrderD, 1, [F_Q1, F_Q2], true) && says27(inOrderD, 2, [F_Q1, F_Q2], true) && swappedD.deltas.join('') === inOrderD.deltas.join(''),
+            ascii(JSON.stringify([swappedD.out.telemetry.parts, swappedD.out.telemetry.partsDropped, says27(swappedD, 0, [F_Q2, F_Q1], true), says27(swappedD, 1, [F_Q2, F_Q1], true), says27(swappedD, 2, [F_Q2, F_Q1], true), says27(inOrderD, 0, [F_Q1, F_Q2], true), says27(inOrderD, 1, [F_Q1, F_Q2], true), says27(inOrderD, 2, [F_Q1, F_Q2], true), swappedD.deltas.join('') === inOrderD.deltas.join('')])));
           // ...and where the store answers the reading's COMPLETED question alone (a word the reader did not write, which the reading added), the rows it brings
           // stand under the piece that question took: no line says that nothing was found on the second question
           const ADDED = '\u0631\u0645\u0636\u0627\u0646'; const COMPLETED = [F_Q1, F_Q2.replace('\u064a\u062c\u0648\u0632 ', '\u064a\u062c\u0648\u0632 \u0641\u064a ' + ADDED + ' ')]; // (the searches are asked by a question's first content words: the added word is written near its head)
@@ -4235,8 +4433,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           const completedD = await run({ question: FORM_Q, understood: COMPLETED, keepUnheld: true, fatwa: onlyCompleted, writerText: WR });
           ok('CC31-D2d THE ROWS OF A COMPLETED QUESTION STAND UNDER THE PIECE IT TOOK, where pieces are kept: the store answers the second question in the reading\'s completed wording alone (a word the reader did not write) -- the turn still counts three parts and none left out, TWO of them with no text (the text stands under the second question\'s piece, not under no part), the lines that no text was found name the first question and the kept piece, and no line says so of the second',
             !FORM_Q.includes(ADDED) && COMPLETED[1] !== F_Q2 && (completedD.calls.queries || []).some((q) => q.includes(ADDED)) && BW2.bw2CutKept(cut27, COMPLETED, { keepUnheld: true }).places.join() === '0,1' && completedD.out.telemetry.parts === 3 && completedD.out.telemetry.partsDropped === 0
-            && says27(completedD, 0) && !says27(completedD, 1) && says27(completedD, 2) && completedD.out.telemetry.emptyParts === 2 && completedD.out.telemetry.judgeKept === 1,
-            ascii(JSON.stringify([completedD.out.telemetry.parts, completedD.out.telemetry.partsDropped, says27(completedD, 0), says27(completedD, 1), says27(completedD, 2), (completedD.calls.queries || []).filter((q) => q.includes(ADDED)).length, completedD.out.telemetry.emptyParts, completedD.out.telemetry.judgeKept])));
+            && says27(completedD, 0, COMPLETED, true) && !says27(completedD, 1, COMPLETED, true) && says27(completedD, 2, COMPLETED, true) && completedD.out.telemetry.emptyParts === 2 && completedD.out.telemetry.judgeKept === 1,
+            ascii(JSON.stringify([completedD.out.telemetry.parts, completedD.out.telemetry.partsDropped, says27(completedD, 0, COMPLETED, true), says27(completedD, 1, COMPLETED, true), says27(completedD, 2, COMPLETED, true), (completedD.calls.queries || []).filter((q) => q.includes(ADDED)).length, completedD.out.telemetry.emptyParts, completedD.out.telemetry.judgeKept])));
           // the gather is told the same word as the turn; a reader who is not an adult is never served
           const startD = (more) => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, env: preEnv, deps, holdCut: true, asked: F_ASKED, ...more }); return { pre, calls }; };
           const [sAdult, sTeen, sYoung] = [startD({ band: 'adult', keepUnheld: true }), startD({ band: 'teen', keepUnheld: true }), startD({ band: 'young', keepUnheld: true })];
