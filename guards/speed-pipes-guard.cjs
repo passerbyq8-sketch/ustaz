@@ -294,6 +294,8 @@ function libraryPlain(markup) {
     const textOf = (t) => t.writes.join('').split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => { try { return JSON.parse(l.slice(6)); } catch { return null; } })
       .filter((f) => f && f.type === 'content_block_delta').map((f) => f.delta.text).join('');
     // (CC27 C) more: { order(d) -> the judge's "o"; understood: the questions a reading listed in a plan not applied; cite(body, plain) -> the writer's text }
+    // (CC31 A: what a request to the rank or to the near service asks -- the JSON body of a POST, or, with A's switch off, the query of the address)
+    const askedA = (url, init) => { if (init && String(init.method || 'GET').toUpperCase() === 'POST') { let b = null; try { b = JSON.parse(String(init.body || '')); } catch { b = null; } return (name) => (b && b[name] !== undefined && b[name] !== null ? String(b[name]) : null); } return (name) => url.searchParams.get(name); };
     const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, more = {}) => {
       const t = target();
       const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
@@ -441,10 +443,11 @@ function libraryPlain(markup) {
       for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool2.set(String(r.uid), r); }
       const json2 = (u, status, body) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, text: async () => body, json: async () => JSON.parse(body) });
       // (each request is written down: the rank's words and phrases, the named records asked, a search's words)
-      const rankStore = ({ order = [], status = 200, build = FC2.FATWA_EXPECTED_TOTAL, log = [] } = {}) => async (u) => {
+      const rankStore = ({ order = [], status = 200, build = FC2.FATWA_EXPECTED_TOTAL, log = [] } = {}) => async (u, init) => {
         const url = new URL(String(u));
         if (url.host === RANK2) {
-          log.push('rank q=' + url.searchParams.get('q') + ' also=' + (url.searchParams.get('also') || ''));
+          const asked = askedA(url, init); // (CC31 A)
+          log.push('rank q=' + asked('q') + ' also=' + (asked('also') || ''));
           if (status !== 200) return json2(u, status, '{"ok":false}');
           return json2(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: build, indexSha256: 'x' }, query: {}, results: order.map((uid, k) => ({ uid, score: 99 - k })) }));
         }
@@ -696,10 +699,11 @@ function libraryPlain(markup) {
           try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_M_MEANING_BESIDE; else process.env.CC30_M_MEANING_BESIDE = keep; } };
         const openM = () => { FSV3.__fatwaTest.openRank(); FSV3.__fatwaTest.openNear(); };
         // (the store with both services beside it; every request is written down)
-        const bothStore = ({ rank = order12, near = [], nearStatus = 200, nearBuild = FC3.FATWA_EXPECTED_TOTAL, nearSchema = 'fatwa-near-1', nearType = '', nearWait = 0, nearThrows = false, recordsFail = false, log = [] } = {}) => async (u) => {
+        const bothStore = ({ rank = order12, near = [], nearStatus = 200, nearBuild = FC3.FATWA_EXPECTED_TOTAL, nearSchema = 'fatwa-near-1', nearType = '', nearWait = 0, nearThrows = false, recordsFail = false, log = [] } = {}) => async (u, init) => {
           const url = new URL(String(u));
           if (url.host === NEAR3) {
-            log.push('near ' + url.pathname + ' q=' + url.searchParams.get('q') + ' limit=' + url.searchParams.get('limit') + ' scholar=' + (url.searchParams.get('scholar') || ''));
+            const asked = askedA(url, init); // (CC31 A)
+            log.push('near ' + url.pathname + ' q=' + asked('q') + ' limit=' + asked('limit') + ' scholar=' + (asked('scholar') || ''));
             if (nearWait) await new Promise((r) => setTimeout(r, nearWait));
             if (nearThrows) throw new Error('no such host');
             if (nearStatus !== 200) return json3(u, nearStatus, '{"ok":false}');
@@ -879,6 +883,83 @@ function libraryPlain(markup) {
           && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase,meaning'
           && count(srcOf('api/ask.js'), 'fatwaNearAsked: t.fatwaNearAsked, fatwaNearFellBack: t.fatwaNearFellBack, fatwaNearClosed: t.fatwaNearClosed, fatwaNearMs: t.fatwaNearMs,') === 1,
           ascii(JSON.stringify({ row: count(srcOf('lib/cures.js'), 'CC30_M_MEANING_BESIDE'), on: CU.cureOn('M', {}), asked: count(srcOf('lib/before-writing-v2.js'), "cureOn('M')"), forms: BW2.BW2_SEARCH_FORMS.length })));
+        // ---------------------------------------------------------------- CC31 A (2026-12-22): THE QUESTION TRAVELS IN THE BODY, NOT IN THE ADDRESS
+        // MEASURED (the review): the reader's question, whole, and the phrases stood in the ADDRESS of the request to the rank service and to the
+        // near service, and a host keeps the address of every request in its own log. Both services answer the same route by POST with a JSON
+        // body of the query's own names and the app asks these two by POST only (lib/fatwa-service.js readRank, rankedPayload, nearUids).
+        // Switch CC31_A_QUESTION_IN_BODY.
+        {
+          const withA = async (word, fn) => { const keep = process.env.CC31_A_QUESTION_IN_BODY; if (word === null) delete process.env.CC31_A_QUESTION_IN_BODY; else process.env.CC31_A_QUESTION_IN_BODY = word;
+            try { return await fn(); } finally { if (keep === undefined) delete process.env.CC31_A_QUESTION_IN_BODY; else process.env.CC31_A_QUESTION_IN_BODY = keep; } };
+          // the store with both services beside it, writing down HOW each of the two was asked: the method, the address's query, the body
+          const storeA = ({ getOnly = false, refuse = 0, seen = [], searched = [] } = {}) => { const inner = bothStore({ near: nearList }); return async (u, init = {}) => {
+            const url = new URL(String(u));
+            if (url.host === RANK3 || url.host === NEAR3) {
+              const method = String(init.method || 'GET').toUpperCase();
+              seen.push({ who: url.host === RANK3 ? 'rank' : 'near', method, path: url.pathname, query: url.search, type: String((init.headers || {})['Content-Type'] || ''), body: typeof init.body === 'string' ? init.body : null, redirect: String(init.redirect || '') });
+              // (a service that knows GET only, as the two are deployed today: the answer of Python's own server to a method it has no handler for)
+              if (getOnly && method !== 'GET') return { ok: false, status: 501, url: String(u), redirected: false, headers: { get: () => 'text/html;charset=utf-8' }, text: async () => '<html><body>Unsupported method</body></html>', json: async () => { throw new Error('not json'); } };
+              if (refuse) return json3(u, refuse, '{"ok":false}');
+            } else if (url.pathname === '/api/v1/fatwas/search') searched.push(1);
+            return inner(u, init);
+          }; };
+          const ALSO = ['first phrase here', 'second | phrase'];
+          const ctxS = { ...ctxQ, resolvedScholar: { id: String((entry3 && entry3.canonicalId) || ''), display: String((entry3 && entry3.name) || '') } };
+          const rankA = async (store, ctx = ctxQ) => { try { const r = await FSV3.__fatwaTest.searchFatwasWithVerification(ctx, { rank: true, also: ALSO, fetchImpl: store, keepNoLink: true }, okCheck); return { outcome: r.rank && r.rank.outcome, records: (r.records || []).map((x) => String(x.id)) }; } catch (error) { const v = error && error.verification; return { outcome: (v && v.rank && v.rank.outcome) || (error && error.fatwaRank && error.fatwaRank.outcome) || 'threw', records: [] }; } };
+          const nearA = async (store, ctx = ctxQ) => { const n = await FSV3.searchFatwasNear(ctx, { fetchImpl: store, keepNoLink: true }, okCheck); return { outcome: n.near.outcome, calls: n.calls, records: (n.records || []).map((x) => String(x.id)) }; };
+          const both = async (word, opts = {}, ctx = ctxQ) => { const seen = []; openM(); const r = await withA(word, () => rankA(storeA({ ...opts, seen }), ctx)); const n = await withA(word, () => nearA(storeA({ ...opts, seen }), ctx)); return { seen, r, n, open: [FSV3.fatwaRankOpen(), FSV3.fatwaNearOpen()] }; };
+          const paramsOf = (e) => { if (e.method === 'POST') { try { const b = JSON.parse(e.body); return Object.fromEntries(Object.entries(b).map(([k, v]) => [k, String(v)])); } catch { return null; } } return Object.fromEntries(new URLSearchParams(e.query)); };
+          const keysOf = (e) => { try { return Object.keys(JSON.parse(e.body)).join(); } catch { return 'no body'; } };
+          const one = (run, who) => run.seen.filter((e) => e.who === who);
+
+          const aOn = await both(null); const aOff = await both('off'); const aOnS = await both(null, {}, ctxS); const aOffS = await both('off', {}, ctxS);
+          ok('CC31-Aa THE TWO SERVICES ARE ASKED BY POST AND THE ADDRESS IS THE ROUTE ALONE: one request to the rank service and one to the near service, each a POST to its own route with NO query in the address, a JSON body and the content type that says so, a redirect refused as before; the body holds the names of the query and no other -- q, also, limit, scholar for the rank; q, limit, scholar for the near -- with the very values the address carried with the switch off (the question whole as cleaned, the phrases joined by the bar with a bar inside a phrase taken out, the limit of twelve, a named scholar own id); the answer is read as before: the same word of how it went and the same records either way',
+            one(aOn, 'rank').length === 1 && one(aOn, 'near').length === 1 && aOn.seen.every((e) => e.method === 'POST' && e.query === '' && e.type === 'application/json' && e.redirect === 'error' && typeof e.body === 'string')
+            && one(aOn, 'rank')[0].path === '/api/v1/fatwas/rank' && one(aOn, 'near')[0].path === '/api/v1/fatwas/near'
+            && keysOf(one(aOn, 'rank')[0]) === 'q,also,limit' && keysOf(one(aOn, 'near')[0]) === 'q,limit' && keysOf(one(aOnS, 'rank')[0]) === 'q,also,limit,scholar' && keysOf(one(aOnS, 'near')[0]) === 'q,limit,scholar'
+            && one(aOff, 'rank').length === 1 && one(aOff, 'near').length === 1 && aOff.seen.every((e) => e.method === 'GET' && e.query.startsWith('?q=') && e.body === null && e.type === '')
+            && same(paramsOf(one(aOn, 'rank')[0]), paramsOf(one(aOff, 'rank')[0])) && same(paramsOf(one(aOn, 'near')[0]), paramsOf(one(aOff, 'near')[0]))
+            && same(paramsOf(one(aOnS, 'rank')[0]), paramsOf(one(aOffS, 'rank')[0])) && same(paramsOf(one(aOnS, 'near')[0]), paramsOf(one(aOffS, 'near')[0]))
+            && paramsOf(one(aOn, 'rank')[0]).q === sentQ && paramsOf(one(aOn, 'rank')[0]).also.split('|').length === 2 && paramsOf(one(aOn, 'rank')[0]).also.split('|')[0] === 'first phrase here' && /^second\s+phrase$/u.test(paramsOf(one(aOn, 'rank')[0]).also.split('|')[1])
+            && paramsOf(one(aOn, 'rank')[0]).limit === '12' && JSON.parse(one(aOn, 'rank')[0].body).limit === 12 && paramsOf(one(aOnS, 'rank')[0]).scholar === named3 && named3 !== ''
+            && aOn.r.outcome === 'used' && aOn.n.outcome === 'used' && same(aOn.r, aOff.r) && same(aOn.n, aOff.n) && aOn.n.records.length >= 1 && same(aOn.open, [true, true]),
+            ascii(JSON.stringify([aOn.seen.map((e) => [e.who, e.method, e.query.length, e.type, keysOf(e)]), aOff.seen.map((e) => [e.who, e.method, e.query.length > 0]), aOn.r.outcome, aOn.n.outcome, aOn.r.records.length, aOff.r.records.length, aOn.n.records.length, aOnS.seen.map(keysOf)])));
+
+          // a service that knows GET only (the two as deployed today)
+          const gOn = await both(null, { getOnly: true });
+          const gSeen2 = []; const gAgainR = await withA(null, () => rankA(storeA({ seen: gSeen2 }))); const gAgainN = await withA(null, () => nearA(storeA({ seen: gSeen2 })));
+          const gOff = await both('off', { getOnly: true });
+          // through the tool, as the gather asks it: the ranked search that fell back is followed by today's request, and counted
+          openM(); const tSeen = []; const tSearched = []; const tCounts = { asked: 0, fellBack: 0, closed: 0, ms: 0 };
+          await withA(null, () => TOOLS.runTool('search_fatawa', { query: q3 }, { band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: tCounts, fetchImpl: storeA({ getOnly: true, seen: tSeen, searched: tSearched }) }));
+          const rOn = await both(null, { refuse: 400 });
+          const r413 = await both(null, { refuse: 413 });
+          ok('CC31-Ab THE FALL BACK IS THE ONE OF BEFORE: a service that knows GET only answers the POST with no schema -- for that turn it is a service that is not there: the ranked search says fell_back and brings no record, the search by meaning says fell_back and brings none, each asked ONCE, and for five minutes neither is asked again (the next ask says closed and sends nothing); asked through the tool as the gather asks it, the ranked search that fell back is counted (asked 1, fell back 1); with the switch off the same service is asked by GET and answers as before; a POST the service refuses for its words (400) falls back and closes nothing, as before; any other refusal closes',
+            one(gOn, 'rank').length === 1 && one(gOn, 'near').length === 1 && gOn.seen.every((e) => e.method === 'POST' && e.query === '')
+            && gOn.r.outcome === 'fell_back' && gOn.r.records.length === 0 && gOn.n.outcome === 'fell_back' && gOn.n.records.length === 0 && gOn.n.calls === 1 && same(gOn.open, [false, false])
+            && gAgainR.outcome === 'closed' && gAgainN.outcome === 'closed' && gSeen2.length === 0
+            && gOff.r.outcome === 'used' && gOff.n.outcome === 'used' && gOff.seen.every((e) => e.method === 'GET') && same(gOff.open, [true, true]) && same(gOff.r, aOff.r) && same(gOff.n, aOff.n)
+            && tSeen.filter((e) => e.who === 'rank').length === 1 && tSeen.every((e) => e.method === 'POST' && e.query === '') && tCounts.asked === 1 && tCounts.fellBack === 1 && tCounts.closed === 0
+            && rOn.r.outcome === 'fell_back' && rOn.n.outcome === 'fell_back' && same(rOn.open, [true, true])
+            && r413.r.outcome === 'fell_back' && r413.n.outcome === 'fell_back' && same(r413.open, [false, false]),
+            ascii(JSON.stringify([gOn.seen.map((e) => [e.who, e.method, e.query.length]), gOn.r.outcome, gOn.n, gOn.open, gAgainR.outcome, gAgainN.outcome, gSeen2.length, gOff.r.outcome, gOff.n.outcome, gOff.open, tSeen.length, tCounts, tSearched.length, rOn.r.outcome, rOn.n.outcome, rOn.open, r413.open])));
+
+          // through the turn: every request of a whole gather turn to the two hosts
+          const turnA = async (word, opts = {}) => { const seen = []; const searched = []; openM(); const got = await withA(word, () => turn(q3, title3, null, BW2, storeA({ ...opts, seen, searched }), { near: true })); return { seen, searched: searched.length, listed: String(got.listing || '').length > 0 }; };
+          const tOnRun = await turnA(null); const tOffRun = await turnA('off'); const tGetRun = await turnA(null, { getOnly: true });
+          const tOnA = tOnRun.seen; const tOffA = tOffRun.seen;
+          openM();
+          const fsvA = srcOf('lib/fatwa-service.js');
+          ok('CC31-Ac THROUGH THE TURN, AND THE SEAMS: in a whole gather turn every request to the rank service and to the near service is a POST whose address holds no query -- the ranked search and each search by meaning -- and with the switch off every one is the GET of before with its query, name for name and value for value; against two services that know GET only the turn goes on as the turn of today: each is asked by POST and by nothing else, the store is searched today own way after the ranked search fell back, and the judge is still shown a listing; one switch, CC31_A_QUESTION_IN_BODY, read in lib/cures.js and asked at the two senders and nowhere else (unset: on); a POST is never sent to an address that holds a query',
+            tOnA.filter((e) => e.who === 'rank').length >= 1 && tOnA.filter((e) => e.who === 'near').length >= 1 && tOnA.every((e) => e.method === 'POST' && e.query === '' && typeof e.body === 'string' && e.type === 'application/json')
+            && tOffA.length === tOnA.length && tOffA.every((e) => e.method === 'GET' && e.query.startsWith('?q=') && e.body === null)
+            && same(tOnA.map(paramsOf), tOffA.map(paramsOf))
+            && tGetRun.seen.filter((e) => e.who === 'rank').length >= 1 && tGetRun.seen.filter((e) => e.who === 'near').length >= 1 && tGetRun.seen.every((e) => e.method === 'POST' && e.query === '') && tGetRun.searched >= 1 && tGetRun.listed === true && tOnRun.searched === 0
+            && count(srcOf('lib/cures.js'), 'CC31_A_QUESTION_IN_BODY') === 1 && CU.cureOn('A', {}) === true && CU.cureOn('A', { CC31_A_QUESTION_IN_BODY: 'off' }) === false && CU.cureOn('A', { CC31_A_QUESTION_IN_BODY: '0' }) === false
+            && count(fsvA, "cureOn('A')") === 2 && count(fsvA, "if (body !== null && url.search !== '') throw new Error('fatwa_rank_path_refused');") === 1
+            && ['lib/free-brain/tools.js', 'lib/before-writing-v2.js', 'api/ask.js'].every((f) => !srcOf(f).includes("cureOn('A'")),
+            ascii(JSON.stringify([tOnA.map((e) => [e.who, e.method, e.query.length]), tOffA.map((e) => [e.who, e.method, e.query.length > 0]), tGetRun.seen.map((e) => [e.who, e.method, e.query.length]), tGetRun.searched, tGetRun.listed, tOnRun.searched, count(srcOf('lib/cures.js'), 'CC31_A_QUESTION_IN_BODY'), count(fsvA, "cureOn('A')")])));
+        }
       }
     }
     // ---------------------------------------------------------------- CC30 L1 (2026-12-21): THE LIBRARY'S POOL, RANKED ONCE BESIDE THE FATWAS

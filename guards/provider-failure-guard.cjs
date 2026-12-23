@@ -190,6 +190,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     ok('R1 the experimental unit reader is absent from the application', !fs.existsSync(path.join(REPO, 'lib/unit-source-reader.js')));
   }
   let seq = 0;
+  const twoHosts = []; // (CC31 A: how the rank and the near service were asked -- the method, whether the address held a query, the body's names)
   /**
    * One turn through the real handler. `provider(kind, nthOfKind)` says what the provider does for that call:
    *   'ok' | a status (400, 429, 500, 529) | 'throw' (the connection fails) | 'drop' (the reply's headers arrive, its body cannot
@@ -266,6 +267,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
         if (!b.tools) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ d: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [String(i + 1), 1])) }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         return jsonResponse(u, { content: [{ type: 'text', text: WRITER_TEXT }], stop_reason: roundStop(asked[kind]), usage: { input_tokens: 1, output_tokens: 1 } });
       }
+      if (u.startsWith(FSV.FATWA_RANK_BASE + '/') || u.startsWith(FSV.FATWA_NEAR_BASE + '/')) { let names = ''; try { names = Object.keys(JSON.parse(String((init && init.body) || ''))).join(); } catch { names = 'no body'; } twoHosts.push([(init && init.method) || 'GET', u.includes('?'), names]); }
       calls.push('other ' + ((init && init.method) || 'GET') + ' ' + u.split('?')[0] + ' ' + sha(u + '|' + ((init && init.body) || '')));
       if (u.includes('api.search.brave.com')) return jsonResponse(u, { web: { results: [] } });
       return { ok: false, status: 404, url: u, headers: { get: () => 'text/html' }, text: async () => '', json: async () => ({}) };
@@ -374,10 +376,11 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
     // (CC30 F2) and the store asked any word, best first: the rank service's one request (this stub answers it 404, as a host with no deployment
     // does), after which the turn asks today's request -- the same calls as before, row T-F2 -- and its four counts on [bw2]
-    const RANK_CALL = 'other GET ' + FSV.FATWA_RANK_BASE + '/';
+    // (CC31 A: by POST, the address the route alone -- row T-A1)
+    const RANK_CALL = 'other POST ' + FSV.FATWA_RANK_BASE + '/';
     // (CC30 M) and the store asked by meaning, beside the words: the near service's one request (this stub answers it 404, as a host with no deployment
     // does), which brings nothing and closes the service for five minutes -- the same calls as before, row T-M -- and its four counts on [bw2]
-    const NEAR_CALL = 'other GET ' + FSV.FATWA_NEAR_BASE + '/';
+    const NEAR_CALL = 'other POST ' + FSV.FATWA_NEAR_BASE + '/';
     const lessItem1 = (turn) => ({ ...turn,
       calls: turn.calls.filter((c) => !String(c).startsWith(RANK_CALL) && !String(c).startsWith(NEAR_CALL)),
       text: String(turn.text).replace(UNREACHED_RE, ''),
@@ -435,6 +438,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC30 E1) every [bw2] line says how the process opened the encyclopedia's index
     ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of the closed words (none, prebuilt, built; CC30 E2: sections; CC31 I: the seven words of a caller answered apart)',
       encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built', 'sections', 'apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held'].includes(word)), JSON.stringify(encycSaid));
+    // (CC31 A) the rank service and the near service are asked by POST and their address is the route alone
+    ok('T-A1 [CC31 A] every request of the handler to the rank service and to the near service is a POST whose address holds no query and whose body is a JSON object that opens with q and holds none but the names q, also, limit, scholar',
+      twoHosts.length >= 2 && twoHosts.every((x) => x[0] === 'POST' && x[1] === false && x[2].split(',')[0] === 'q' && x[2].split(',').every((k) => ['q', 'also', 'limit', 'scholar'].includes(k))), JSON.stringify(twoHosts.slice(0, 8)));
     // (CC31 I) this guard opens the records' index on the serving thread before its first turn, and its turns ask for the records alone (E2 off):
     // the gather is told apart, finds the index it asks for already held by this thread, starts no worker and says so
     ok('T-I1 [CC31 I] a process whose serving thread already holds the records index starts no worker for a gather that asks for the records alone: every [bw2] line of these turns says here_held',
