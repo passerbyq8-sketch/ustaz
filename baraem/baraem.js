@@ -291,20 +291,27 @@
   };
   // the app's reciter, verse after verse; cb = { ayah(i), time, end, missing, base }
   // cb.base: another folder of the same host to try first; a verse whose file does not load there is read by the app's reciter instead
+  // cb.lead: { surah, ayah, on(), off() } one verse read once before the list (the basmala before a surah's first verse), from the
+  // same folder with the same fallback; it is not one of the verses: cb.ayah is not called for it, and a lead that cannot be loaded is passed over
   B.recite = function (surah, ayahs, cb) {
-    cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false };
+    cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false }, lead = cb.lead || null, led = false;
     function p3(n) { return ('00' + n).slice(-3); }
+    function leadOff() { if (ctl.lead) { ctl.lead = false; if (lead.off) lead.off(); } }
     function next() {
-      if (ctl.done) return; i++;
+      if (ctl.done) return;
+      if (lead && !led) { led = true; ctl.lead = true; if (lead.on) lead.on(); one(cb.base || B.RECITER, lead); return; }
+      leadOff(); i++;
       if (i >= ayahs.length) { ctl.done = true; if (cb.end) cb.end(ctl); return; }
       if (cb.ayah) cb.ayah(i);
       one(cb.base || B.RECITER);
     }
-    function one(base) {
-      ctl.inner = play({ id: 'quran.' + surah + '.' + ayahs[i], url: base + p3(surah) + p3(ayahs[i]) + '.mp3', est: cb.est ? cb.est(i) : 8 }, {
-        time: cb.time, end: next,
+    function one(base, L) {
+      var su = L ? L.surah : surah, a = L ? L.ayah : ayahs[i];
+      ctl.inner = play({ id: 'quran.' + su + '.' + a, url: base + p3(su) + p3(a) + '.mp3', est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
+        time: L ? null : cb.time, end: next,
         missing: function (c) {
-          if (base !== B.RECITER && !ctl.done) { c.stop(); ctl.fell = (ctl.fell || 0) + 1; one(B.RECITER); return; }
+          if (base !== B.RECITER && !ctl.done) { c.stop(); ctl.fell = (ctl.fell || 0) + 1; one(B.RECITER, L); return; }
+          if (L) { c.stop(); if (!ctl.done) next(); return; }
           ctl.missing = true; if (cb.missing) cb.missing(c);
         },
         blocked: function (c) { ctl.paused = true; if (cb.blocked) cb.blocked(c); }
@@ -313,7 +320,7 @@
     }
     ctl.pause = function () { ctl.paused = true; if (ctl.inner) ctl.inner.pause(); };
     ctl.resume = function () { ctl.paused = false; if (ctl.inner) ctl.inner.resume(); };
-    ctl.stop = function () { if (ctl.done) return; ctl.done = true; if (ctl.inner) ctl.inner.stop(); };
+    ctl.stop = function () { if (ctl.done) return; ctl.done = true; leadOff(); if (ctl.inner) ctl.inner.stop(); };
     next(); return ctl;
   };
 

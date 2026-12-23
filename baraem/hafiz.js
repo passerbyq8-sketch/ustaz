@@ -114,6 +114,9 @@
     return { el: el, leave: function () { gone = true; } };
   };
 
+  // the file read before a verse: the basmala (surah 1, verse 1) before verse 1 of every surah but the first and the ninth
+  B.leadBefore = function (surah, ayah) { return Number(ayah) === 1 && Number(surah) !== 1 && Number(surah) !== 9 ? '001001' : 'none'; };
+
   // ---------- memorizing a unit, verse by verse ----------
   B.screens.learn = function (p) {
     var n = Number(p && p.juz), s = Number(p && p.s); if (!(n >= 1 && n <= 30) || !(s >= 1 && s <= 114)) return goneBack();
@@ -146,13 +149,19 @@
       el.setAttribute('data-heard', heard ? '1' : '0'); el.setAttribute('data-known', known ? '1' : '0');
     }
     function paintProg() { var k = unitCount(u); bar.style.width = (k / total * 100).toFixed(1) + '%'; el.setAttribute('data-marked', String(k)); }
-    function stop() { token++; clearTimeout(tm); if (ctl) { ctl.stop(); ctl = null; } ay.classList.remove('now'); waiting = false; }
+    function stop() { token++; clearTimeout(tm); if (ctl) { ctl.stop(); ctl = null; } ay.classList.remove('now'); bas.classList.remove('now'); waiting = false; }
     function wake() { if (!heard) { heard = true; paintKnow(); if (!isKnown(s, cur)) { knowB.classList.remove('wake'); void knowB.offsetWidth; knowB.classList.add('wake'); } } }
-    function play() {
-      stop(); if (gone || closing) return; var my = token, list = [], i, text = Q[s + ':' + cur];
+    // first: the reading that opens a verse (not "listen" again). Before verse 1 of a surah that opens with the basmala, the
+    // basmala is read once from the same folder and its line is the lit line; it is not a verse and nothing counts it.
+    function play(first) {
+      stop(); if (gone || closing) return; var my = token, list = [], i, text = Q[s + ':' + cur], lead = null;
       for (i = 0; i < x.loop; i++) list.push(cur);
-      mainMode('pause'); ay.classList.add('now');
+      if (first && B.leadBefore(s, cur) !== 'none') lead = { surah: 1, ayah: 1,
+        on: function () { if (my === token) { ay.classList.remove('now'); bas.classList.add('now'); } },
+        off: function () { bas.classList.remove('now'); if (my === token) ay.classList.add('now'); } };
+      mainMode('pause'); if (!lead) ay.classList.add('now');
       ctl = B.recite(s, list, {
+        lead: lead,
         base: B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
         est: function () { return Math.max(3, text.length * 0.1); },
         ayah: function (k) { if (my === token && k > 0) wake(); },   // the first reading has ended
@@ -168,12 +177,12 @@
       lab.textContent = B.fill(t('hafiz.learn.ayah'), { n: B.num(cur) });
       place.textContent = B.fill(t('hafiz.test.count'), { n: B.num(cur - u.from + 1), total: B.num(total) });
       ay.textContent = text; ay.setAttribute('data-ayah', s + ':' + cur); num.textContent = B.num(cur);
-      bas.hidden = !(cur === 1 && s !== 1 && s !== 9); if (!bas.hidden) bas.textContent = Q['1:1'];   // the opening line of a surah, from the same file
+      bas.hidden = B.leadBefore(s, cur) === 'none'; bas.textContent = ''; if (!bas.hidden) bas.appendChild(h('span', { class: 'b', text: Q['1:1'] }));   // the opening line of a surah, from the same file
       vbox.scrollTop = 0; knowB.classList.remove('wake'); paintKnow(); paintProg(); mainMode('listen');
       bPrev.disabled = cur === u.from;
       if (auto === false) return;
       var my = token; waiting = true;
-      var go = function () { if (my !== token || gone) return; waiting = false; tm = setTimeout(function () { if (my === token) play(); }, 320); };
+      var go = function () { if (my !== token || gone) return; waiting = false; tm = setTimeout(function () { if (my === token) play(true); }, 320); };
       if (!L.learnIntro || !B.firstLine('h.learn', L.learnIntro, { end: go })) go();
     }
     function nextUnknown(after) { var a; for (a = after + 1; a <= u.to; a++) if (!isKnown(s, a)) return a; for (a = u.from; a <= after; a++) if (!isKnown(s, a)) return a; return 0; }
@@ -204,7 +213,7 @@
     hideB.addEventListener('click', function () { hidden = !hidden; paintHide(); B.sfx.paper(); });
     bMain.addEventListener('click', function () {
       if (closing) return; var m = bMain.getAttribute('data-act');
-      if (waiting) { B.lineStop(); return play(); }
+      if (waiting) { B.lineStop(); return play(true); }
       if (m === 'pause' && ctl && !ctl.done) { ctl.pause(); mainMode('resume'); }
       else if (m === 'resume' && ctl && !ctl.done) { ctl.resume(); mainMode('pause'); }
       else play();

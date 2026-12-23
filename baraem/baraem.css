@@ -361,6 +361,18 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 /* a wash of one colour that comes or goes, a second plate that fades in, a shadow that crosses, sand in the wind, stars, rings on water */
 .sw .tint { position: absolute; inset: 0; pointer-events: none; background: var(--c, #0B1436); opacity: var(--o, .5); transition: opacity var(--gd, 8s) ease; }
 .sw .tint.on { opacity: var(--o2, 0); }
+/* live words over a painting: a number in the section's paper badge, a dhikr line on a paper strip (never painted in) */
+.sw .live { position: absolute; z-index: 5; transform: translate(-50%, -50%); display: grid; place-items: center; background-color: var(--paper); background-image: var(--grain); box-shadow: 0 4px 0 var(--line), -3px 9px 14px rgba(20, 10, 40, .35), inset 0 1px 0 #fff; transition: opacity .8s ease, transform .8s var(--in); }
+.sw .live.num { width: calc(84 * var(--u)); height: calc(84 * var(--u)); border-radius: 50%; background-color: var(--honey); box-shadow: 0 5px 0 var(--honey-deep), -3px 10px 14px rgba(20, 10, 40, .35), inset 0 2px 0 rgba(255, 255, 255, .5); }
+.sw .live.num b { font-size: calc(52 * var(--u)); font-weight: 800; line-height: 1; color: #4A3200; }
+.sw .live.line { padding: calc(4 * var(--u)) calc(22 * var(--u)); border-radius: calc(18 * var(--u)); white-space: nowrap; }
+.sw .live.line b { font-size: calc(34 * var(--u)); font-weight: 700; line-height: 1.9; color: var(--read-2); }
+.sw .live.wait { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+.sw .live.wait.on { opacity: 1; transform: translate(-50%, -50%); }
+/* small far stones that fall as dots, once asked for */
+.sw .hail { position: absolute; left: 0; right: 0; top: -12%; height: 86%; pointer-events: none; opacity: 0; transition: opacity 2.4s ease; background-image: radial-gradient(circle, rgba(58, 44, 40, .9) 0 1.3px, rgba(58, 44, 40, 0) 2px), radial-gradient(circle, rgba(58, 44, 40, .75) 0 1px, rgba(58, 44, 40, 0) 1.7px), radial-gradient(circle, rgba(58, 44, 40, .6) 0 .8px, rgba(58, 44, 40, 0) 1.4px); background-size: 41px 56px, 29px 56px, 53px 56px; background-position: 0 0, 13px 21px, 31px 40px; -webkit-mask-image: linear-gradient(#000 0 82%, transparent 100%); mask-image: linear-gradient(#000 0 82%, transparent 100%); animation: hail .8s linear infinite; }
+.sw .hail.on { opacity: .85; }
+@keyframes hail { from { transform: translateY(-56px); } to { transform: translateY(0); } }
 .sw .xfade { opacity: 0; transition: opacity var(--gd, 3s) ease; }
 .sw .xfade.on { opacity: 1; }
 .sw .sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(22, 24, 38, .56) 0%, rgba(22, 24, 38, .5) 46%, rgba(22, 24, 38, 0) 64%); transform: translateX(-72%); transition: transform var(--gd, 12s) linear; }
@@ -412,6 +424,9 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .vcard .panel { width: 100%; padding: calc(26 * var(--u)) calc(18 * var(--u)) calc(20 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(10 * var(--u)); transform: translateY(18px) scale(.97); transition: transform .6s var(--in); max-height: 100%; overflow-y: auto; }
 .vcard.on .panel { transform: none; }
 .vcard .acts { display: flex; gap: calc(10 * var(--u)); flex-wrap: wrap; justify-content: center; }
+/* the hadith card: words cut by the build from the app's own file, read by the child, never spoken */
+.vcard .hadith { margin: 0; font-size: calc(20 * var(--u)); font-weight: 600; line-height: 1.95; text-align: center; color: #1B3528; word-spacing: .06em; }
+.vcard .hadith.long { font-size: calc(17.5 * var(--u)); line-height: 1.9; }
 .keep { font-size: calc(21 * var(--u)); font-weight: 800; color: var(--apricot-deep); margin: 0; line-height: 1.7; text-align: center; }
 
 /* ---------- the stories: shelves of painted covers ---------- */
@@ -557,6 +572,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .hz-vin, .hz-qin { margin: auto 0; width: 100%; text-align: center; }
 .hz-q { font-size: calc(31 * var(--u)); line-height: 2.2; }
 .hz-bas { font-size: calc(22 * var(--u)); line-height: 2; color: var(--leaf-deep); margin-bottom: calc(2 * var(--u)); }
+.hz-bas .b { border-radius: calc(10 * var(--u)); padding: 0 calc(4 * var(--u)); transition: background-color .3s ease; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hz-bas.now .b { background: var(--mark); }
 .hz-vwrap.hid .hz-vbox { visibility: hidden; }
 .hz-cover { position: absolute; inset: calc(2 * var(--u)); border-radius: calc(18 * var(--u)); background: var(--paper-2) var(--grain); box-shadow: inset 0 2px 6px rgba(120, 90, 30, .3); display: grid; place-items: center; color: var(--line-deep); }
 .hz-cover svg { width: calc(64 * var(--u)); height: calc(64 * var(--u)); }
