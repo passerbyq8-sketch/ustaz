@@ -341,10 +341,10 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const record = (turn) => ({ crashed: turn.crashed, status: turn.status, frames: asSets(walk(turn.frames)), text: turn.text, calls: [...turn.calls].sort(), logs: turn.logs.map((entry) => entry.map(plain)) });
   // the questions: three of the expected-plan fixture, each once as a religious turn and once as a worldly one, the switch off
   const HEALTHY = [['B21', 'RELIGIOUS'], ['B21', 'WORLDLY'], ['P9', 'RELIGIOUS'], ['P9', 'WORLDLY'], ['B1', 'RELIGIOUS'], ['M2', 'RELIGIOUS']];
-  const healthyTurn = async ([id, sorter]) => {
+  const healthyTurn = async ([id, sorter], more = {}) => {
     const item = byId[id];
     const messages = [...item.prev.flatMap((p) => [{ role: 'user', content: p }, { role: 'assistant', content: byId.B22.ideal.parts[0].name + '.' }]), { role: 'user', content: item.q }];
-    return record(await drive(messages, { sorter, env: { REQUEST_PLAN_V1: 'off' }, device: 'provider-failure-guard-healthy-' + id + '-' + sorter }));
+    return record(await drive(messages, { sorter, env: { REQUEST_PLAN_V1: 'off', ...more }, device: 'provider-failure-guard-healthy-' + id + '-' + sorter }));
   };
   if (RECORD) {
     const out = { note: 'The healthy-provider turns of the handler of the tree named by `tree`, the reading switch off; written by guards/provider-failure-guard.cjs --record. Durations are zeroed.', tree: path.basename(REPO), turns: {} };
@@ -399,6 +399,12 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     const lessonRowsSaid = []; // (CC30 S2)
     const pagesSaid = []; // (CC30 L4)
     const nearSaid = []; // (CC30 M)
+    // (CC31 T) and the titles a source's event named: an adult's turn names none (lib/before-writing-v2.js statusTitlesNamed). The recorded turns
+    // named them, so the recorded titles are set aside before the comparison and row T-T1 holds what the turns of now say and that the
+    // recorded frames come back to the letter with the switch off.
+    const titlesAside = (frames) => frames.map((f) => (f && f.type === 'ezik_status' && Array.isArray(f.titles) ? { ...f, titles: [] } : f));
+    const titlesNamed = (frames) => frames.filter((f) => f && f.type === 'ezik_status' && Array.isArray(f.titles) && f.titles.length > 0).length;
+    const titleSaid = [];
     const shelvesSaid = []; // (CC30 L3)
     const encycSaid = []; // (CC30 E1)
     FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
@@ -426,7 +432,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       encycSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2].encycIndex)); // (CC30 E1)
       rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
       formSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'partsDropped' in entry[2] ? entry[2].partsDropped : 'absent', entry[2] && 'formAsked' in entry[2] ? entry[2].formAsked : 'absent']));
-      const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
+      if (then) titleSaid.push([name, titlesNamed(now.frames), titlesNamed(then.frames)]); // (CC31 T)
+      const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(k === 'frames' ? titlesAside(then[k]) : then[k]));
       const logDiff = then && diff.includes('logs') ? less.logs.map((entry, i) => [i, entry, then.logs[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b))
         .map(([i, a, b]) => i + ':' + String(a && a[0]) + ':' + String(a && a[1]).slice(0, 30) + ':' + JSON.stringify(a && a[2] && typeof a[2] === 'object' ? a[2] : '').replace(/[^ -~]/g, '~').slice(0, 120) + ':' + (a || []).map((v, k) => (v && typeof v === 'object' ? Object.keys(v).filter((key) => JSON.stringify(v[key]) !== JSON.stringify(b && b[k] && b[k][key])).join('+') : (JSON.stringify(v) === JSON.stringify(b && b[k]) ? '' : 'v' + k))).filter(Boolean).join('/')) : [];
       ok('T ' + name + ': frames, text, calls and console lines equal the recorded turn (item 1\'s sentence and log fields aside)', diff.length === 0 && now.crashed === '', diff.join(',') + (logDiff.length ? ' ' + logDiff.join(' ; ') : ''));
@@ -436,6 +443,14 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // line (every ranked search fell back or was asked today's way at once)
     const firstRank = rankSaid.findIndex((r) => r[1] > 0);
     // (CC30 E1) every [bw2] line says how the process opened the encyclopedia's index
+    {
+      // (CC31 T) the first recorded turn that named titles, driven with the switch off: its frames are the recorded frames to the letter
+      const named = titleSaid.find((row) => row[2] > 0);
+      const offTurn = named ? lessItem1(await healthyTurn(named[0].split('/'), { CC31_T_STATUS_TITLES: 'off' })) : null;
+      ok('T-T1 [CC31 T] on an adult\'s turn a source\'s event names no title: in every one of these turns no status frame names a title, where the recorded turns named titles in some; nothing else of the frames moved (the rows above); and with the switch off the frames of such a turn are the recorded frames to the letter',
+        titleSaid.length === HEALTHY.length && titleSaid.every((row) => row[1] === 0) && !!named && !!offTurn && JSON.stringify(offTurn.frames) === JSON.stringify(fixture.turns[named[0]].frames) && titlesNamed(offTurn.frames) === named[2],
+        JSON.stringify(titleSaid).slice(0, 300) + ' off ' + (offTurn ? titlesNamed(offTurn.frames) : 'none'));
+    }
     ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of the closed words (none, prebuilt, built; CC30 E2: sections; CC31 I: the seven words of a caller answered apart)',
       encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built', 'sections', 'apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held'].includes(word)), JSON.stringify(encycSaid));
     // (CC31 A) the rank service and the near service are asked by POST and their address is the route alone

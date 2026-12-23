@@ -301,6 +301,43 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       })());
     }
 
+    // ---------------------------------------------------------------- CC31 T (2026-12-22): THE STATUS LINE NAMES NO TITLE THAT IS NOT A ROW OF THE TURN
+    // MEASURED (LIVE15 message 3, LIVE16 messages 2 and 3): the status line named titles that have nothing to do with the question. A source's
+    // event carried the titles of its search's raw rows, and since CC30 F3 the ranking comes after every list is in. The rows that pass it are
+    // not known at a source event's moment, the page reads titles from a source's own event alone, and the events may not move: so on an
+    // adult's turn no title is sent -- the same events, in the same order, with the same counts, each with an empty list.
+    {
+      const WT = [U.s1, U.plain, U.s3].join(' ');
+      const OFFT = { CC31_T_STATUS_TITLES: 'off' };
+      const statusOf = (r) => r.frames.filter((f) => f.type === 'ezik_status');
+      const sourcesOf = (r) => statusOf(r).filter((f) => BW2.BW2_SOURCES.includes(f.stage));
+      const bare = (frames) => JSON.stringify(frames.map((f) => { const g = { ...f }; delete g.titles; return g; }));
+      const named = (frames) => frames.filter((f) => Array.isArray(f.titles) && f.titles.length > 0).length;
+      const tOn = await run({ writerText: WT });
+      const tOff = await run({ writerText: WT, env: OFFT });
+      ok('CC31-T1a AN ADULT TURN NAMES NO TITLE: every source event of an adult turn carries an empty list of titles, where with the switch off the same events carry the titles of the search raw rows; the events are the same events in the same order with the same counts, the frames after them and the reply the same',
+        sourcesOf(tOn).length === 4 && sourcesOf(tOn).every((f) => Array.isArray(f.titles) && f.titles.length === 0) && named(sourcesOf(tOff)) >= 1
+        && bare(statusOf(tOn)) === bare(statusOf(tOff)) && tOn.deltas.join('') === tOff.deltas.join('')
+        && JSON.stringify(tOn.frames.filter((f) => f.type !== 'ezik_status')) === JSON.stringify(tOff.frames.filter((f) => f.type !== 'ezik_status')),
+        ascii(JSON.stringify([sourcesOf(tOn).map((f) => [f.stage, f.hits, (f.titles || []).length]), sourcesOf(tOff).map((f) => [f.stage, f.hits, (f.titles || []).length])])));
+      const [teenOn, teenOff, youngOn, youngOff] = [await run({ writerText: WT, band: 'teen' }), await run({ writerText: WT, band: 'teen', env: OFFT }), await run({ writerText: WT, band: 'young' }), await run({ writerText: WT, band: 'young', env: OFFT })];
+      ok('CC31-T1b A YOUNG OR A TEEN READER TURN IS NOT MOVED: its status events are byte for byte those of the switch off, titles and all',
+        JSON.stringify(statusOf(teenOn)) === JSON.stringify(statusOf(teenOff)) && JSON.stringify(statusOf(youngOn)) === JSON.stringify(statusOf(youngOff))
+        && named(sourcesOf(teenOn)) >= 1 && named(sourcesOf(teenOn)) === named(sourcesOf(tOff)) && named(sourcesOf(youngOn)) === named(sourcesOf(tOff)),
+        ascii(JSON.stringify([named(sourcesOf(teenOn)), named(sourcesOf(youngOn)), named(sourcesOf(tOff))])));
+      const preEnvT = { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' };
+      const besideOn = await run({ writerText: WT, pregatherOf: (deps) => BW2.startBw2Pregather({ question: Q_MASAH, band: 'adult', env: preEnvT, deps }) });
+      const besideOff = await run({ writerText: WT, env: OFFT, pregatherOf: (deps) => BW2.startBw2Pregather({ question: Q_MASAH, band: 'adult', env: { ...preEnvT, ...OFFT }, deps }) });
+      ok('CC31-T1c THE EVENTS OF THE GATHER THAT RAN BESIDE THE READING NAME NO TITLE EITHER: where the turn takes that gather its events are given to the page as the turn takes it -- the same events with the same counts, each with an empty list; with the switch off they carry the raw rows titles as before',
+        besideOn.out.telemetry.pregather === BW2.BW2_PREGATHER.reused && besideOff.out.telemetry.pregather === BW2.BW2_PREGATHER.reused
+        && sourcesOf(besideOn).length === 4 && named(sourcesOf(besideOn)) === 0 && named(sourcesOf(besideOff)) >= 1 && bare(statusOf(besideOn)) === bare(statusOf(besideOff)),
+        ascii(JSON.stringify([besideOn.out.telemetry.pregather, sourcesOf(besideOn).map((f) => [f.stage, f.hits, (f.titles || []).length]), named(sourcesOf(besideOff))])));
+      const CURES_T = await esm('lib/cures.js');
+      ok('CC31-T1d THE SWITCH AND WHO IT IS FOR: the row is CC31_T_STATUS_TITLES, on where it is not set, off by off, false and 0; titles are named for a young and a teen reader whatever the row says, and for an adult only with the row off',
+        CURES_T.CURES.T && CURES_T.CURES.T.row === 'CC31_T_STATUS_TITLES' && BW2.statusTitlesNamed('adult', {}) === false && ['off', 'false', '0'].every((v) => BW2.statusTitlesNamed('adult', { CC31_T_STATUS_TITLES: v }) === true)
+        && BW2.statusTitlesNamed('teen', {}) === true && BW2.statusTitlesNamed('young', {}) === true && BW2.statusTitlesNamed('teen', OFFT) === true);
+    }
+
     // ---------------------------------------------------------------- T2
     {
       const r = await run({ writerText: [U.s1, U.bad, U.s3].join(' ') });
