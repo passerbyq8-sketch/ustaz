@@ -5,7 +5,7 @@
   'use strict';
   var B = window.BRM, h = B.h, t = B.t, icon = B.icon;
   B.screens.garden = function () {
-    var P = B.P(), trees = P.trees || [], land = h('div', { class: 'gd-land' }), rows = h('div', { class: 'gd-rows' });
+    var P = B.P(), trees = P.trees || [], land = h('div', { class: 'gd-land say-before' }), rows = h('div', { class: 'gd-rows' });
     var head = h('div', { class: 'gd-head' },
       h('span', { class: 'label gd-count' }, icon('tree'), h('span', { text: B.plural('tree', trees.length) })),
       h('span', { class: 'label honey gd-stars' }, icon('star'), h('span', { text: B.plural('star', P.stars) })));

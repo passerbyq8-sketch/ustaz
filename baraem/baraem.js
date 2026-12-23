@@ -671,23 +671,58 @@
   };
 
   // ---------- the companion's lines: a small paper bubble, the words marked while the voice says them ----------
+  // The bubble is not laid over the screen. It stands in a strip of the screen's own column (above the bottom controls when the
+  // screen has them, before a child the screen marks with say-before, else at its foot), so the section is laid out outside it
+  // from the first frame. When the line is over the
+  // strip folds to the small companion, who says the line again on a tap. The section takes the freed room only when that moves
+  // nothing a finger could be aiming at; otherwise the strip keeps its height until the screen is left.
   var lineEl = null, lineCtl = null, lineTm = null;
+  function slotFor() {
+    var host = live && live.el, k, i, s = null, ctl = null; if (!host) return null;
+    for (k = host.children, i = 0; i < k.length; i++) { if (k[i].classList.contains('say-slot')) s = k[i]; if (!ctl && (k[i].classList.contains('story-ctl') || k[i].classList.contains('say-before'))) ctl = k[i]; }
+    if (s) return s;
+    var mini = h('button', { class: 'say-mini', type: 'button', 'data-act': 'say-again', 'aria-label': B.t('player.replay'), title: B.t('player.replay') }, B.img('face-' + B.companion()), B.icon('sound'));
+    s = h('div', { class: 'say-slot' + (ctl ? '' : ' foot') }, mini);
+    mini.addEventListener('click', function (e) { e.stopPropagation(); var id = s.getAttribute('data-line'); if (id) B.line(id); });
+    if (ctl) host.insertBefore(s, ctl); else host.appendChild(s);
+    return s;
+  }
+  function foldSlot(s) {
+    var host = s.parentNode; if (!host) return;
+    var H = s.offsetHeight, els = host.querySelectorAll('button, a, input, [role="button"]'), at = [], i, r, moved = false;
+    for (i = 0; i < els.length; i++) { if (s.contains(els[i])) { at.push(null); continue; } r = els[i].getBoundingClientRect(); at.push([r.left, r.top]); }
+    s.classList.remove('saying', 'held'); s.classList.add('folded'); s.style.minHeight = '';
+    for (i = 0; i < els.length && !moved; i++) { if (!at[i]) continue; r = els[i].getBoundingClientRect(); if (Math.abs(r.left - at[i][0]) > 0.5 || Math.abs(r.top - at[i][1]) > 0.5) moved = true; }
+    if (moved) { s.style.minHeight = H + 'px'; s.classList.add('held'); }
+  }
   B.lineText = function (id) { var L = (B.content.lines || {})[id]; return L ? (L[B.companion()] || '') : ''; };
-  B.lineStop = function (leaving) {
+  // leaving: the screen is going, its strip goes with it. again: another line takes the bubble's place at once.
+  function stopLine(leaving, again) {
     var sure = lineSure; lineSure = null; if (leaving) lineHeld = null; else if (sure) { if (document.visibilityState === 'visible') setTimeout(sure, 0); else lineHeld = sure; }
     clearTimeout(lineTm); if (lineCtl) { var c = lineCtl; lineCtl = null; c.stop(); }
-    if (lineEl) { var e = lineEl; lineEl = null; e.classList.remove('on'); setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 320); }
-  };
+    if (lineEl) {
+      var e = lineEl, s = e.parentNode, inSlot = !!(s && s.classList && s.classList.contains('say-slot')); lineEl = null;
+      if (again && inSlot) { s.removeChild(e); return; }
+      e.classList.remove('on'); if (inSlot && !leaving) foldSlot(s);
+      setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 320);
+    }
+  }
+  B.lineStop = function (leaving) { stopLine(leaving, false); };
   // opt: { end(), hold ms, sure: the end runs even when the line is stopped from outside, unless its screen has left }
   var lineSure = null, lineHeld = null;
   B.lineResume = function () { var s = lineHeld; lineHeld = null; if (s) setTimeout(s, 0); };
   B.line = function (id, opt) {
-    opt = opt || {}; B.lineStop(); var text = B.lineText(id); if (!text) { if (opt.end) opt.end(); return null; }
-    var p = h('p', { class: 'read' }), box = h('div', { class: 'say paper', 'data-line': id, role: 'status' }, B.img('face-' + B.companion(), 'say-face'), p), ended = false;
+    opt = opt || {}; var text = B.lineText(id); if (!text) { stopLine(false, false); if (opt.end) opt.end(); return null; }
+    stopLine(false, true);
+    var p = h('p', { class: 'read' }), box = h('div', { class: 'say paper', 'data-line': id, role: 'status' }, B.img('face-' + B.companion(), 'say-face'), p), ended = false, slot = slotFor(), old, i;
     function end() { if (ended) return; ended = true; if (lineSure === end) lineSure = null; if (lineEl === box) B.lineStop(); if (opt.end) opt.end(); }
     if (opt.sure) lineSure = end;
     box.addEventListener('click', function (e) { e.stopPropagation(); end(); });
-    document.getElementById('app').appendChild(box); lineEl = box; void box.offsetWidth; box.classList.add('on');
+    if (slot) {
+      for (old = slot.querySelectorAll('.say'), i = 0; i < old.length; i++) slot.removeChild(old[i]);   // a bubble that was still fading
+      slot.setAttribute('data-line', id); slot.classList.remove('folded'); slot.classList.add('saying'); slot.insertBefore(box, slot.firstChild);
+    } else { box.classList.add('float'); document.getElementById('app').appendChild(box); }
+    lineEl = box; void box.offsetWidth; box.classList.add('on');
     var nar = new B.Narration(); nar.speak(nar.block(p, text)); nar.seal(); nar.none();
     lineCtl = B.sayNar(id, nar, {
       end: function () { nar.rest(); lineTm = setTimeout(end, opt.hold == null ? 1300 : opt.hold); },

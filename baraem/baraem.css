@@ -161,9 +161,21 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .sheet-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10 * var(--u)); margin-top: calc(8 * var(--u)); width: 100%; }
 .sheet-acts .btn { flex: 1 1 42%; min-width: 42%; }
 
-/* ---------- the companion's line: a small paper bubble ---------- */
-.say { position: absolute; left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(var(--sab) + 14 * var(--u)); z-index: 55; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(10 * var(--u)) calc(14 * var(--u)); border-radius: calc(24 * var(--u));
-  box-shadow: 0 4px 0 var(--line), -4px 12px 22px rgba(42, 40, 80, .28), inset 0 0 0 calc(5 * var(--u)) var(--paper), inset 0 0 0 calc(6.2 * var(--u)) var(--line); opacity: 0; transform: translateY(14px); transition: opacity .28s var(--in), transform .28s var(--in); }
+/* ---------- the companion's line: a paper bubble in a place of its own ---------- */
+/* the strip is a row of the screen's column: the section is laid out outside it. Folded, it holds the small companion. */
+.say-slot { position: relative; z-index: 6; flex: 0 0 auto; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(8 * var(--u)); }
+.say-slot.foot { padding-bottom: calc(var(--sab) + 12 * var(--u)); }
+.say-slot.folded > .say { position: absolute; left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(8 * var(--u)); pointer-events: none; }
+.say-slot.folded.foot > .say { bottom: calc(var(--sab) + 12 * var(--u)); }
+.say-mini { display: none; position: relative; align-self: flex-start; width: calc(48 * var(--u)); height: calc(48 * var(--u)); min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; background-color: var(--paper); background-image: var(--grain); box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .2), inset 0 0 0 calc(2.5 * var(--u)) var(--paper); }
+.say-slot.folded > .say-mini { display: block; animation: say-in .3s var(--in) both; }
+.say-mini:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.say-mini img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 12%; }
+.say-mini svg { position: absolute; inset-inline-end: calc(-5 * var(--u)); bottom: calc(-3 * var(--u)); width: calc(21 * var(--u)); height: calc(21 * var(--u)); padding: calc(3.5 * var(--u)); border-radius: 50%; background: var(--honey); color: var(--ink); box-shadow: 0 1.5px 0 var(--honey-deep); }
+@keyframes say-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.say.float { position: absolute; left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(var(--sab) + 14 * var(--u)); z-index: 55; transform: translateY(14px); }
+.say { position: relative; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(10 * var(--u)) calc(14 * var(--u)); border-radius: calc(24 * var(--u));
+  box-shadow: 0 4px 0 var(--line), -4px 12px 22px rgba(42, 40, 80, .28), inset 0 0 0 calc(5 * var(--u)) var(--paper), inset 0 0 0 calc(6.2 * var(--u)) var(--line); opacity: 0; transform: translateY(calc(6 * var(--u))); transition: opacity .28s var(--in), transform .28s var(--in); }   /* the way in stays inside the strip's own foot */
 .say.on { opacity: 1; transform: none; }
 .say .say-face { width: calc(58 * var(--u)); height: calc(58 * var(--u)); flex: 0 0 auto; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: var(--paper-2); box-shadow: 0 2px 0 var(--line); }
 .say .read { flex: 1 1 auto; font-size: calc(19 * var(--u)); line-height: 1.8; text-align: start; font-weight: 700; }
