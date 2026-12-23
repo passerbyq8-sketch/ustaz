@@ -13,6 +13,9 @@
   B.V = 'k2d';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
+  // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
+  // (app.jsx MEM86_KIDS_RECITER), on the same host and with the same file names. Only the little memorizer's learning asks for it.
+  B.TEACHER = 'https://everyayah.com/data/Minshawy_Teacher_128kbps/';
 
   // ---------- small helpers ----------
   B.h = function (tag, attrs) {
@@ -286,7 +289,8 @@
     });
     return ctl;
   };
-  // the app's reciter, verse after verse; cb = { ayah(i), time, end, missing }
+  // the app's reciter, verse after verse; cb = { ayah(i), time, end, missing, base }
+  // cb.base: another folder of the same host to try first; a verse whose file does not load there is read by the app's reciter instead
   B.recite = function (surah, ayahs, cb) {
     cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false };
     function p3(n) { return ('00' + n).slice(-3); }
@@ -294,9 +298,15 @@
       if (ctl.done) return; i++;
       if (i >= ayahs.length) { ctl.done = true; if (cb.end) cb.end(ctl); return; }
       if (cb.ayah) cb.ayah(i);
-      ctl.inner = play({ id: 'quran.' + surah + '.' + ayahs[i], url: B.RECITER + p3(surah) + p3(ayahs[i]) + '.mp3', est: cb.est ? cb.est(i) : 8 }, {
+      one(cb.base || B.RECITER);
+    }
+    function one(base) {
+      ctl.inner = play({ id: 'quran.' + surah + '.' + ayahs[i], url: base + p3(surah) + p3(ayahs[i]) + '.mp3', est: cb.est ? cb.est(i) : 8 }, {
         time: cb.time, end: next,
-        missing: function (c) { ctl.missing = true; if (cb.missing) cb.missing(c); },
+        missing: function (c) {
+          if (base !== B.RECITER && !ctl.done) { c.stop(); ctl.fell = (ctl.fell || 0) + 1; one(B.RECITER); return; }
+          ctl.missing = true; if (cb.missing) cb.missing(c);
+        },
         blocked: function (c) { ctl.paused = true; if (cb.blocked) cb.blocked(c); }
       });
       if (ctl.paused && !ctl.inner.blocked) ctl.inner.pause();

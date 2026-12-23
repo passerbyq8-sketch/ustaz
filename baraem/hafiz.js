@@ -153,6 +153,7 @@
       for (i = 0; i < x.loop; i++) list.push(cur);
       mainMode('pause'); ay.classList.add('now');
       ctl = B.recite(s, list, {
+        base: B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
         est: function () { return Math.max(3, text.length * 0.1); },
         ayah: function (k) { if (my === token && k > 0) wake(); },   // the first reading has ended
         end: function () { if (my !== token) return; ay.classList.remove('now'); mainMode('listen'); wake(); },
