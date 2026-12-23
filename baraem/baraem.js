@@ -98,9 +98,11 @@
     play: '<path d="M8 5.2v13.6a1 1 0 001.5.86l11-6.8a1 1 0 000-1.72l-11-6.8A1 1 0 008 5.2z" fill="currentColor" transform="translate(-1.5 0)"/>',
     pause: '<rect x="6" y="5" width="4.4" height="14" rx="1.6" fill="currentColor"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6" fill="currentColor"/>',
     replay: '<path d="M18.4 8.2A7.6 7.6 0 104.6 13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" transform="rotate(200 12 12)"/><path d="M4.2 4.4v5h5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    next: '<path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 6v12" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
-    prev: '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 6v12" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
-    restart: '<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 12 12)"/>',
+    // next and previous: one plain rounded arrow-head each, no bar beside it. Arabic order: forward points left, back points right.
+    // restart: an arrow that turns back, a shape of its own beside the arrow-heads and the round arrow of "say again".
+    next: '<path d="M14.8 5.2L8 12l6.8 6.8" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    prev: '<path d="M9.2 5.2L16 12l-6.8 6.8" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    restart: '<path d="M16.4 17.2H9.6a4.6 4.6 0 010-9.2h6.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.4 4.5L17.2 8l-3.8 3.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
     star: '<path d="M12 3.2l2.5 5.4 5.9.7-4.4 4 1.2 5.8L12 16.3 6.8 19.1 8 13.3l-4.4-4 5.9-.7z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
     shield: '<path d="M12 3l7.5 2.8v5.6c0 4.4-3 8-7.5 9.6-4.5-1.6-7.5-5.2-7.5-9.6V5.8z" fill="currentColor"/><path d="M8.6 12.2l2.5 2.5 4.5-5" fill="none" style="stroke:var(--ic2,#fff)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
