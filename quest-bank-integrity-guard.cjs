@@ -2123,7 +2123,8 @@ const SEALED = {
   // DR1 updates the preview cache and the shared app shell sizes.
   // 2026-12-22 ORDER KIDS1 (side/kids-20261222, the one door of the children's section in the menu page; the section itself is the folder baraem/ and is not in CORE): app.js 3153800 -> 3154847; ez110/ez110.css 309929 -> 309929; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4741280 -> 4742327; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
   // 2026-12-22 ORDER KIDS2 (side/kids-20261222, part X: the reset routine also sweeps the children's section's own keys and its one database; the section itself is the folder baraem/ and is not in CORE): app.js 3154847 -> 3156375; ez110/ez110.css 309929 -> 309929; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4742327 -> 4743855; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
-  'sw.js': '13e48be1913f5a40bb9112060bc804805946b972465dd32136424be000548e4a',
+  // 2026-12-23 ORDER KIDS2 ADDENDUM-2 B1 (side/kids-20261222: the door of the children's section stands in the chat's top line where the app's mark stood, Arabic interface; the menu page's card is gone; the badge's rules are in ez110.css): app.js 3156375 -> 3157452; ez110/ez110.css 309929 -> 312801; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4743855 -> 4747804; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
+  'sw.js': 'fdf95b1f8edd382be677fc816bb00f795a5b476c9adc0d00b8f1778e951dd71d',
 };
 
 // ---------------------------------------------------------------------------
@@ -3331,12 +3332,12 @@ async function compare(bankPath) {
       { n: 9996, of: 'fonts/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2' },
       { n: 10584, of: 'fonts/Iurf6YBj_oCad4k1l5anHrFpiQ.woff2' },
       // UI-LIB 44-5. The three item-110 stylesheets CORE now names, stated in the worker's byte table and re-derived here.
-      { n: 309929, of: 'ez110/ez110.css' },
+      { n: 312801, of: 'ez110/ez110.css' },
       { n: 4698, of: 'ez110/ez110-safe.css' },
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3156375, of: 'app.js' },
+      { n: 3157452, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },

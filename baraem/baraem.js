@@ -620,7 +620,9 @@
   });
   B.backToEzik = function () {
     B.clock.flush();
-    try { if (!sessionStorage.getItem('ezik_resume_thread_v1')) sessionStorage.setItem('ezik_resume_section_v1', 'home'); } catch (e) {}
+    // the door stands in the chat's top line: with no record Ezik lands on the chat, so none is written; a 'home' record this
+    // tab still holds from the days of the menu page's card is dropped
+    try { if (sessionStorage.getItem('ezik_resume_section_v1') === 'home') sessionStorage.removeItem('ezik_resume_section_v1'); } catch (e) {}
     location.href = '/';
   };
 

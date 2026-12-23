@@ -23531,6 +23531,18 @@ function EzZadHeader({thread}) {
 function EzZadMark() {
   return <span className="ez-zad-mark" role="img" aria-label={ezT('app.name')}><img src="/ezik-mark.png" alt="" width="34" height="37" className="ez-zad-mark-light"/><img src="/ezik-mark-white.png" alt="" width="34" height="37" className="ez-zad-mark-dark"/></span>;
 }
+// KIDS2 ADDENDUM-2 B1 (the owner's decision of 23 Dec 2026): THE DOOR OF THE CHILDREN'S SECTION STANDS WHERE THE APP'S MARK
+// STOOD IN THIS TOP LINE, in the Arabic interface (the section is Arabic only; every other language keeps the mark). It is one
+// link to the section's own page: its emblem is the section's sprout in the section's colours, its words are the section's
+// name, the same string the menu page's card carried (that card is gone: this is the one door). The chat is where the boot
+// lands when no record steers it, so the way back needs no note; a stale record is dropped so it cannot steer the return.
+// The mark itself carried no action. With the reminder pill shown beside it on a narrow phone the badge folds to its emblem
+// (71-zad.css), so the pill and the next prayer keep their places and their full form.
+function EzKidsDoor() {
+  return <a className="ez-kids-door" href="/baraem/" data-kids-door="" aria-label={'براعم عزك'} onClick={ezikClearResume}>
+    <span className="ez-kids-door-emblem" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M7.2 21.4h9.6" fill="none" stroke="#D9923F" strokeWidth="2.2" strokeLinecap="round"/><g className="ez-kids-door-sprout"><path d="M12 21v-9" fill="none" stroke="#2E7D5B" strokeWidth="2.4" strokeLinecap="round"/><path d="M12 13C12 9 9 6.5 4.5 6.5c0 4 3 6.5 7.5 6.5z" fill="#3F9E63"/><path d="M12 11c0-3.5 2.6-6 7-6 0 3.8-2.6 6-7 6z" fill="#63BD7E"/></g></svg></span>
+    <span className="ez-kids-door-name" data-kids-door-name="" aria-hidden="true">{'براعم عزك'}</span></a>;
+}
 function EzZadNextLink() {
   useEzLang(); useZadRefresh(); useEzwTick(30000);
   const P=ezwPrayerNow(new Date()), id=P.ok && ezZadNow() ? P.next : null; // the next prayer the old countdown named
@@ -23563,10 +23575,11 @@ function ezZadFitPill(end) {
   const rail = end.parentElement;
   if (!rail.clientWidth || typeof getComputedStyle !== 'function') return;
   const menu = rail.querySelector('[data-ezik-topbar=menu]');
-  const mark = rail.querySelector('.ez-zad-mark');
-  if (!menu || !mark) return;
+  const mark = rail.querySelector('.ez-zad-mark'), door = rail.querySelector('[data-kids-door]');
+  if (!menu || !(mark || door)) return;
   const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
-  const room = rail.clientWidth - menu.offsetWidth - mark.offsetWidth - 2 * gap;
+  // the section's badge counts as its folded width (its emblem's 44 px box): beside a pill it folds, it does not push
+  const room = rail.clientWidth - menu.offsetWidth - (mark ? mark.offsetWidth : 44) - 2 * gap;
   delete end.dataset.zadPillFit;
   if (end.getBoundingClientRect().width <= room + 0.5) return;
   end.dataset.zadPillFit = 'clock';
@@ -24300,7 +24313,7 @@ function EzZadDay({v,rememberMenuScroll}) {
     <EzZadDayArc P={P}/><div className="ez-zad-day-skyband"><button className="ezw-daysky-mid" onClick={v.onOpenPrayer}>{z && <EzwCountdown/>}<span>{P.today && <EzZadJoined text={ezZadDate(P.today)}/>}</span></button></div>
     {z && P.ok && <EzZadPrayers P={P} T={T}/>}
     {ezwSeen(v,'dima') && <EzZadDimaLand onOpen={v.onOpenDima} night={P.arc?.body==='moon'}/>}</header>
-    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id) && (id!=='women' || showWomen)).map(([id,label,icon,go,restored])=><button type="button" key={id} data-zad-tile={id} data-zad-restored={restored?'':undefined} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}>{typeof icon==='string'?<EzwIcon n={icon} size={22}/>:icon}<b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}{EZ_LANG==='ar' && <a className="ez-zad-kids" href="/baraem/" data-zad-kids="" onClick={()=>{ez110NoteReturn('home');ezwNoteWorldBack('day');}} style={{gridColumn:'1 / -1',display:'flex',alignItems:'center',gap:12,minHeight:68,padding:'10px 16px',borderRadius:18,textDecoration:'none',color:'#2A2850',background:'linear-gradient(120deg,#FFF6DD 0%,#FFE4BC 58%,#FFD3C2 100%)',boxShadow:'0 2px 0 rgba(214,150,70,.45), 0 6px 14px rgba(42,40,80,.10)'}}><img src="/baraem/img/fruit-5.webp" alt="" width="43" height="46" loading="lazy" decoding="async" style={{flex:'0 0 auto',width:43,height:46}}/><span style={{display:'flex',flexDirection:'column',minWidth:0,textAlign:'start'}}><b style={{fontSize:17,fontWeight:800,lineHeight:1.5}}>{'براعم عزك'}</b><span style={{fontSize:13,lineHeight:1.6,opacity:.85}}>{'عالَمُ الصغار: قرآن وصلاة وأذكار وقصص'}</span></span></a>}</div>
+    <div className="ez-zad-page ez-zad-daybody"><div className="ez-zad-tiles" role="group" aria-label={ezT('ez110.nav.menu')} ref={tilesRef}>{tiles.filter(([id])=>ezwSeen(v,id) && (id!=='women' || showWomen)).map(([id,label,icon,go,restored])=><button type="button" key={id} data-zad-tile={id} data-zad-restored={restored?'':undefined} data-ezik-tour-entry={id==='lib'?'wLib':undefined} onClick={go}>{typeof icon==='string'?<EzwIcon n={icon} size={22}/>:icon}<b>{id==='prayer'?ez110Name('prayer'):ezT(label)}</b></button>)}</div>
     {m?<section className="ez-zad-card ez-zad-timeline">{z.periods.map(p=>{
       const open=z.active.some(a=>a.id===p.id), future=p.start>Date.now(), selected=open || peek===p.id;
       const model=ezZadModel(z,p,m.data,m.record), stored=m.day.done?.[p.id]||{}, star=ezZadStar(m.day.rows?.[p.id]||p.rows,stored);
@@ -32708,7 +32721,7 @@ function App() {
           </button>
           <span className="ezc-brand">
             <span className="ezc-brand-arch" aria-hidden="true" />
-            {EZ_WORLDS ? (EZ_ZAD ? <EzZadMark /> : <EzwGreeting name={profile?.name} />) : null}
+            {EZ_WORLDS ? (EZ_ZAD ? (uiLang === 'ar' ? <EzKidsDoor /> : <EzZadMark />) : <EzwGreeting name={profile?.name} />) : null}
             {ezcTitle ? <span className="ezc-brand-text" dir="auto" style={{ unicodeBidi: 'isolate' }}>{ezcTitle}</span> : null}
           </span>
           {/* ITEM 05-B -- THE WAY BACK TO THE SHELF, AT THE VISUAL TOP-LEFT.
