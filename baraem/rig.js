@@ -26,7 +26,7 @@
   // neck), head (neck to the head's centre); thS: the thigh's seen length (1 = side on); foot and toes: the foot's turn
   // from flat and the toes' bend back; arm: either { ua, fa } angles or { to: [x, height] from a named joint };
   // armS: the arm's seen length (an arm that points at the viewer or across the body looks shorter); hand: its
-  // direction; hs: its shape; yaw: -1 the head turned away (to its left), 0 in profile, +1 toward the viewer (its right).
+  // direction; hs: its shape; far: the far arm is seen too (fhs: the far hand's shape, fo: how far its wrist lies from the near one [x, down], and the share of that at the elbow); yaw: -1 the head turned away (to its left), 0 in profile, +1 toward the viewer (its right).
   var POSES = {
     stand:  { a: [0, 4], foot: 0, toes: 0, shin: 0, thigh: 0, thS: 1, torso: 0, head: 0, arm: { ua: 176, fa: 172 }, armS: 1, hand: 176, hs: 'rest', yaw: 0 },
     takbir: { a: [0, 4], foot: 0, toes: 0, shin: 0, thigh: 0, thS: 1, torso: 0, head: 0, arm: { ua: 136, fa: 4 }, armS: 0.9, hand: 2, hs: 'open', yaw: 0, far: 1 },
@@ -34,13 +34,14 @@
     ruku:   { a: [0, 4], foot: 0, toes: 0, shin: -3, thigh: -4, thS: 1, torso: 90, head: 92, arm: { to: [2.4, -0.5], at: 'knee', bend: 1 }, armS: 1, hand: 192, hs: 'grip', yaw: 0 },
     kneel:  { a: [0, 6.2], foot: 52, toes: -52, shin: 97, thigh: -10, thS: 1, torso: 30, head: 28, arm: { ua: 126, fa: 118 }, armS: 0.9, hand: 120, hs: 'flat', yaw: 0 },
     sujud:  { a: [0, 6.2], foot: 52, toes: -52, shin: 97, thigh: -10, thS: 1, torso: 111, head: 138, arm: { to: [-6.5, 1.3], at: 'headground', bend: -1 }, armS: 0.6, hand: 92, hs: 'flat', yaw: 0 },
-    julus:  { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: 0, seat: 1 },
+    julus:  { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'point', far: 1, fhs: 'flat', fo: [7.6, 0.9, 0.25], yaw: 0, seat: 1 },
+    sit:    { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: 0, seat: 1 },
     tashahhud: { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'point', yaw: 0, seat: 1 },
     'taslim-right': { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: 1, seat: 1 },
     'taslim-left': { a: [0, 6.2], foot: 50, toes: -50, shin: 97, thigh: -64, thS: 0.86, torso: 2, head: 2, arm: { to: [-8.6, 6.6], at: 'knee', bend: -1 }, armS: 0.9, hand: 100, hs: 'flat', yaw: -1, seat: 1 }
   };
   // between two poses the body goes through these (a person kneels before the forehead goes down, and on the way up)
-  var VIA = { 'stand>sujud': ['kneel'], 'sujud>stand': ['kneel'], 'stand>julus': ['kneel'], 'stand>tashahhud': ['kneel'], 'julus>stand': ['kneel'], 'tashahhud>stand': ['kneel'],
+  var VIA = { 'stand>sujud': ['kneel'], 'sujud>stand': ['kneel'], 'stand>julus': ['kneel'], 'stand>tashahhud': ['kneel'], 'julus>stand': ['kneel'], 'tashahhud>stand': ['kneel'], 'stand>sit': ['kneel'], 'sit>stand': ['kneel'],
     'takbir>sujud': ['kneel'], 'qiyam>sujud': ['kneel'], 'itidal>sujud': ['kneel'], 'ruku>sujud': ['stand', 'kneel'], 'sujud>ruku': ['kneel', 'stand'], 'sujud>takbir': ['kneel'], 'sujud>qiyam': ['kneel'] };
   POSES.itidal = POSES.stand;
 
@@ -60,13 +61,13 @@
       var th = Math.atan2(dy, dx), A = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), ea = th + (P.arm.bend || 1) * A;
       var E = [J.sho[0] + Math.cos(ea) * a, J.sho[1] + Math.sin(ea) * a]; ua = ang(J.sho, E); fa = ang(E, T);
     }
-    return { ax: P.a[0], ay: P.a[1], foot: P.foot, toes: P.toes, shin: P.shin, thigh: P.thigh, thS: P.thS == null ? 1 : P.thS, torso: P.torso, head: P.head, ua: ua, fa: fa, armS: s, hand: P.hand, yaw: P.yaw || 0, hs: P.hs, far: P.far ? 1 : 0, seat: P.seat ? 1 : 0 };
+    return { ax: P.a[0], ay: P.a[1], foot: P.foot, toes: P.toes, shin: P.shin, thigh: P.thigh, thS: P.thS == null ? 1 : P.thS, torso: P.torso, head: P.head, ua: ua, fa: fa, armS: s, hand: P.hand, yaw: P.yaw || 0, hs: P.hs, fhs: P.fhs || P.hs, fox: P.fo ? P.fo[0] : 3.4, foy: P.fo ? P.fo[1] : -0.5, foe: P.fo ? P.fo[2] : 1, far: P.far ? 1 : 0, seat: P.seat ? 1 : 0 };
   }
-  var NUM = ['ax', 'ay', 'foot', 'toes', 'shin', 'thigh', 'thS', 'torso', 'head', 'ua', 'fa', 'armS', 'hand', 'yaw', 'far', 'seat'];
+  var NUM = ['ax', 'ay', 'foot', 'toes', 'shin', 'thigh', 'thS', 'torso', 'head', 'ua', 'fa', 'armS', 'hand', 'yaw', 'far', 'seat', 'fox', 'foy', 'foe'];
   function near(a, b) { while (b - a > 180) b -= 360; while (b - a < -180) b += 360; return b; }   // the short way round
   function mix(A, Bp, t) {
     var o = {}; NUM.forEach(function (k) { var x = A[k], y = Bp[k]; if (k === 'ua' || k === 'fa' || k === 'hand') y = near(x, y); o[k] = x + (y - x) * t; });
-    o.hs = t < 0.5 ? A.hs : Bp.hs; return o;
+    o.hs = t < 0.5 ? A.hs : Bp.hs; o.fhs = t < 0.5 ? A.fhs : Bp.fhs; return o;
   }
   function joints(V) {
     var J = {};
@@ -242,12 +243,13 @@
       pEF.setAttribute('d', fold(lerp2(J.sho, J.elbow, 0.55), lerp2(J.elbow, J.wrist, 0.45), 1.2, 0.9));
       if (V.hs !== curHs) { drawHand(hand, V.hs, C.skin, C.skinShade); curHs = V.hs; }
       hand.setAttribute('transform', rot(V.hand - 180, lerp2(J.elbow, J.wrist, 0.9)));
-      // the far arm shows only where both hands are raised
+      // the far arm shows where both hands are raised, and in the sitting between the two prostrations, where the far (left)
+      // hand lies flat on its thigh while the near (right) hand points with the forefinger
       farG.setAttribute('opacity', f1(V.far));
       if (V.far > 0.02) {
-        var off = [3.4, -0.5], fs = [J.sho[0] + 1.2, J.sho[1]], fe = [J.elbow[0] + off[0], J.elbow[1] + off[1]], fw = [J.wrist[0] + off[0], J.wrist[1] + off[1]];
+        var off = [V.fox, V.foy - (girl ? 1.7 * V.seat : 0)], fs = [J.sho[0] + 1.2, J.sho[1]], fe = [J.elbow[0] + off[0] * V.foe, J.elbow[1] + off[1] * V.foe], fw = [J.wrist[0] + off[0], J.wrist[1] + off[1]];
         farSleeve.setAttribute('d', hull([c3(fs, rU), c3(fe, rE)]) + hull([c3(fe, rE), c3(lerp2(fe, fw, 0.84), rW)]));
-        if (curFarHs !== V.hs) { drawHand(farHand, V.hs, C.skinShade, C.skinShade); curFarHs = V.hs; }
+        if (curFarHs !== V.fhs) { drawHand(farHand, V.fhs, C.skinShade, C.skinShade); curFarHs = V.fhs; }
         farHand.setAttribute('transform', rot(V.hand - 180, lerp2(fe, fw, 0.9)));
       }
       // the contact shadow: one soft pool under the figure, and a darker touch under each thing that rests on the ground

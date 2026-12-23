@@ -9,7 +9,7 @@
 
   // where the figure stands on the painted stage (a square of 200 units): its ankle, the ground under it, its standing height
   var FIG = { x: 62, gy: 166, h: 104 };
-  var POSE = { taslim: 'julus' };   // the step of the two salams starts from the sitting, hands flat on the thighs
+  var POSE = { taslim: 'sit' };   // the step of the two salams starts from the sitting, hands flat on the thighs
 
   B.screens.prayer = function () {
     var PR = B.content.prayer, steps = PR.steps, F = PR.fatiha, child = B.child() || {}, skin = child.gender === 'girl' ? 'girl' : 'boy';
@@ -101,7 +101,7 @@
         var ss = nar.sentenceStarts();
         if (ss.length >= 4) cues = [{ at: ss[1], run: function () { rig.to('taslim-right', 800); } }, { at: ss[3], run: function () { rig.to('taslim-left', 1100); } }];
         else cues = [{ at: 0.3, run: function () { rig.to('taslim-right', 800); } }, { at: 0.62, run: function () { rig.to('taslim-left', 1100); } }];
-        cues.push({ at: 0.97, run: function () { timer = setTimeout(function () { if (my === token) rig.to('julus', 900); }, 1300); } });
+        cues.push({ at: 0.97, run: function () { timer = setTimeout(function () { if (my === token) rig.to('sit', 900); }, 1300); } });
       }
       ctl = B.sayNar(st.id, nar, {
         frac: function (f) { pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
