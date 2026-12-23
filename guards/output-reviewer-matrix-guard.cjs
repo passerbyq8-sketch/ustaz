@@ -1359,6 +1359,56 @@ function quantityContradiction(parts) {
       ok('Y1 attribution-lookahead mutant seam applied and module loaded', attributionMutant.changed && attributionMutant.loaded, attributionMutant.error);
       ok('MUTANT KILLED: without the lookahead «لا يصح أن ينسب …» is the family ضعيف again and Q7\'s second unit frames', attributionMutant.loaded && attributionMutant.survived === false, JSON.stringify(attributionMutant));
     }
+    // ── CC31 F (2026-12-22; LIVE16 message 2) · THE FRAME IS NOT PUT ABOVE VIEWS THE READER IS ALREADY SHOWN ──
+    // MEASURED: under the heading that asks whether the hadith is sound the reader saw the frame and, directly under it, the writer's own line
+    // that opens the views («في الحكم على هذا الحديث أقوال:») and then five graders' rulings one after another. That line ends on a colon, so
+    // it goes out as ONE unit with the first ruling; the ruling's family differed from a grader's verb released above, and the line holds no
+    // word of EXPLICIT_VIEW_FRAME. The cure reads the structure: a RULING WITH ITS GRADER'S NAME is a speech frame of the reviewer's own name
+    // reader whose reported words open on a grade word of the family table, or a grader's verb of the verb table with its doer after it. No
+    // frame (a) before a unit that itself reports the rulings of two or more named graders, nor (b) where what was released showed two
+    // families for that matn in two different sentences. The strings are a SIBLING hadith, not the look's. Every row above stays as it was.
+    {
+      const QF = 'ما درجة حديث «طلب العلم فريضة على كل مسلم»؟ ومن رواه؟';
+      const SF1 = 'حديث «طلب العلم فريضة على كل مسلم» رواه ابن ماجه من حديث أنس بن مالك.';
+      const SF2 = 'وقال السيوطي: صحيح بمجموع طرقه.';
+      const SF3 = 'وفي إسناده حفص بن سليمان، ضعفه الأكثرون.';
+      const UF = 'في الحكم على هذا الحديث أقوال:\nفقال المزي: حديث حسن بمجموع طرقه.';
+      const ONE = 'وهو حديث ضعيف عند البيهقي.';
+      const OPPOSITE = 'وصححه السيوطي في الجامع الصغير.';
+      const framedF = (mod, value, priorText, more = {}) => mod.frameHadithGradeDisagreement(value, { question: QF, priorText, ...more }) !== value;
+      const shownAbove = [SF1, SF2, SF3].join('\n');
+      const oneAbove = [SF1, ONE].join('\n');
+      ok('CC31-Fa TWO FAMILIES ALREADY SHOWN ABOVE, NO FRAME: a named grader ruling (sahih) and a grader verb (daif) released in two sentences, then the line that opens the views joined to a third grader ruling (hasan) -> no frame; the same call told the switch is off -> the frame as before; and with the named ruling above taken out (one family above, one grader in the unit) -> the frame stays',
+        !framedF(module, UF, shownAbove) && framedF(module, UF, shownAbove, { shownViews: false }) && framedF(module, UF, [SF1, SF3].join('\n')));
+      const TWO = 'وصححه السيوطي في الجامع الصغير، وقال المزي: حسن بمجموع طرقه.';
+      ok('CC31-Fb A UNIT THAT ITSELF REPORTS TWO NAMED GRADERS, NO FRAME: one released grade above (daif), a unit that says one grader graded it sahih (a verb with its doer) and another said hasan (a speech frame that opens on the grade) -> no frame; told the switch is off -> the frame as before',
+        !framedF(module, TWO, oneAbove) && framedF(module, TWO, oneAbove, { shownViews: false }));
+      ok('CC31-Fc THE CASE THE FRAME WAS BUILT FOR KEEPS IT: one released grade (daif), then a unit that brings ONE opposite grade by one grader, nothing between -> the frame, with the switch on and off',
+        framedF(module, OPPOSITE, oneAbove) && framedF(module, OPPOSITE, oneAbove, { shownViews: false }));
+      ok('CC31-Fd ONE GRADER NAMED TWICE IS ONE GRADER: a unit that reports the same grader by a verb and by a speech frame -> the frame stays',
+        framedF(module, 'وصححه السيوطي في الجامع الصغير، وقال السيوطي: صحيح بشواهده.', oneAbove));
+      ok('CC31-Fe A SPEECH FRAME WHOSE WORDS DO NOT OPEN ON A GRADE IS NO RULING: two named speakers who say something else, and an unattributed grade in the same unit -> the frame stays',
+        framedF(module, 'وقال العقيلي: الرواية في هذا الباب فيها لين، وقال البزار: لا نعلمه إلا من هذا الوجه، وهو حديث صحيح بشواهده.', oneAbove));
+      const HEADF = 'حديث «طلب العلم فريضة على كل مسلم» لا يصح عن النبي صلى الله عليه وسلم، فهو حديث موضوع.';
+      ok('CC31-Ff ONE SENTENCE WITH TWO GRADE WORDS IS ONE REPORT (35-D3 D2 holds): a released head that says in ONE sentence it is not established and is fabricated, then one opposite grade -> the frame stays; and a sentence that grades nothing, released after that head, shows no family of its own (the frame stays)',
+        framedF(module, OPPOSITE, HEADF) && framedF(module, OPPOSITE, HEADF + '\n' + 'ورواه الطبراني في المعجم الكبير.'));
+      const OTHER = ['حديث «اطلبوا العلم ولو بالصين» قال ابن حبان: باطل لا أصل له.', 'وضعفه البيهقي.', 'وأما حديث «طلب العلم فريضة على كل مسلم» فهو حديث حسن عند المزي.'].join('\n');
+      ok('CC31-Fg THE VIEWS SHOWN MUST BE OF THE SAME MATN: two families released in two sentences about ANOTHER hadith, one grade about this one, then one opposite grade about this one -> the frame stays',
+        framedF(module, 'وضعفه البيهقي في شعب الإيمان.', OTHER));
+      ok('CC31-Fh A NEGATED GRADE WORD IS ITS GRADER RULING AND SHOWS NO FAMILY: a unit where one grader says it is not sahih and another graded it sahih names two graders -> no frame; above, a negated ruling and one grader verb show ONE family -> the frame stays before the third',
+        !framedF(module, 'وقال الدارقطني: غير صحيح، وصححه السيوطي في الجامع الصغير.', oneAbove) && framedF(module, UF, [SF1, 'وقال الدارقطني: غير صحيح.', SF3].join('\n')));
+      ok('CC31-Fj A FAMILY SHOWN WITHOUT A NAME IS SHOWN TOO: above, a named ruling (sahih) and in another sentence a grader verb with no doer after it (daif), or a grade said of the hadith in plain words (daif) -> two families were shown, no frame before the third',
+        !framedF(module, UF, [SF1, SF2, 'وقد جزم بعضهم بضعفه.'].join('\n')) && !framedF(module, UF, [SF1, SF2, ONE].join('\n')));
+      ok('CC31-Fk A SPEAKER WHO NAMES NOBODY IS NOT A NAMED GRADER: a unit where one grader graded it sahih and «بعض أهل العلم» said hasan names ONE grader -> the frame stays',
+        framedF(module, 'وصححه السيوطي في الجامع الصغير، وقال بعض أهل العلم: حسن بمجموع طرقه.', oneAbove));
+      ok('CC31-Fl THE COLON MUST BE THE SPEECH FRAME OWN: a speaker whose words run on past a comma to a colon that belongs to another clause reports no ruling by that colon -- the unit names one grader and the frame stays',
+        framedF(module, 'وقال البزار لا نعلمه إلا من هذا الوجه، والحكم عليه: ضعيف جدا، وصححه السيوطي.', oneAbove));
+      const CURESF = await import(pathToFileURL(path.join(ROOT, 'lib', 'cures.js')).href + '?f=' + Date.now());
+      const seatF = fs.readFileSync(path.join(ROOT, 'lib', 'bw2-units.js'), 'utf8');
+      ok('CC31-Fi THE SWITCH: the row is CC31_F_FRAME_ONCE, on where it is not set, off by off, false and 0; the release seat hands it to the frame (the reviewer reads no state) and to nothing else of the unit',
+        CURESF.CURES.F && CURESF.CURES.F.row === 'CC31_F_FRAME_ONCE' && CURESF.cureOn('F', {}) === true && ['off', 'false', '0'].every((v) => CURESF.cureOn('F', { CC31_F_FRAME_ONCE: v }) === false)
+        && occurrences(seatF, "framingContext), { ...framingContext, shownViews: cureOn('F') });") === 1 && occurrences(seatF, "cureOn('F')") === 1);
+    }
     // ── brain35-4 Y2 (2026-11-07; FIX3 FOUND 3; owner: "yes to the four") · «اختلفوا في <matter>» IS A DECLARED KHILAF ──
     // MEASURED (FIX3 H6c.AFTER.out.txt, live Q12): after X10 the two stance sentences are two views (releasedViewsIn=2) and the
     // trigger on the LIVE Mawsu'a row is still null: KHILAF_SOURCE_MARKERS read «في هذه المسألة خلاف», «خلاف بين أهل العلم»,
