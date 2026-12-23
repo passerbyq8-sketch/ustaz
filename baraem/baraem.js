@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2c';
+  B.V = 'k2d';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
 

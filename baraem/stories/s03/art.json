@@ -1,0 +1,24 @@
+{
+ "about": "The pictures of story s03: one painted plate for each part, with the layers that move over it. Nobody is drawn; the far herd is flat shapes with no face; the idols are bare standing stones.",
+ "scenes": {
+  "1": {"pic":"h1","cam":[0.06,0.36],"sec":9,"layers": [
+     {"kind":"glow","cls":"sunrays","x":0,"y":22,"w":50}]},
+  "2": {"pic":"h2","cam":[0.08,0.46],"sec":13},
+  "3": {"pic":"h3","cam":[0.1,0.5],"sec":12,"layers": [
+     {"pic":"herd","cls":"","x":3,"y":33.6,"w":17}]},
+  "4": {"pic":"h4","cam":[0.14,0.52],"sec":12,"layers": [
+     {"kind":"glow","cls":"sunrays","x":18,"y":24,"w":44}]},
+  "5": {"pic":"h5","still":true,"cam":[0.72,0.04],"sec":10},
+  "6": {"pic":"h2","still":true,"cam":[0.18,0.26],"sec":10,"layers": [
+     {"kind":"fx","cls":"orb sun","x":10,"y":13,"w":15},
+     {"kind":"fx","cls":"dusk"}]},
+  "7": {"pic":"h7","cam":[0.06,0.42],"sec":10,"layers": [
+     {"kind":"fx","cls":"sweep","at":0.03,"dur":9}]},
+  "8": {"pic":"h8","cam":[0.26,0.5],"sec":15,"layers": [
+     {"kind":"fx","cls":"tint","at":0.58,"dur":4,"style":"--c:#4A3A26;--o:.5;--o2:0"},
+     {"kind":"fx","cls":"sandwind","at":0.58,"dur":4},
+     {"kind":"fx","cls":"sandwind s2","at":0.58,"dur":5}]},
+  "9": {"pic":"h9","cam":[0.12,0.44],"sec":8,"layers": [
+     {"kind":"glow","cls":"sunrays","x":46,"y":28,"w":44}]}
+ }
+}

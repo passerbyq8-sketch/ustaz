@@ -346,6 +346,25 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .sw .rain.soft { opacity: .2; }
 .sw .leave { transition: transform var(--gd, 16s) linear, opacity var(--gd, 16s) ease-in; }
 .sw .leave.on { transform: translate(var(--tx, 90%), var(--ty, -6%)) scale(.5); opacity: 0; }
+/* a wash of one colour that comes or goes, a second plate that fades in, a shadow that crosses, sand in the wind, stars, rings on water */
+.sw .tint { position: absolute; inset: 0; pointer-events: none; background: var(--c, #0B1436); opacity: var(--o, .5); transition: opacity var(--gd, 8s) ease; }
+.sw .tint.on { opacity: var(--o2, 0); }
+.sw .xfade { opacity: 0; transition: opacity var(--gd, 3s) ease; }
+.sw .xfade.on { opacity: 1; }
+.sw .sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(22, 24, 38, .56) 0%, rgba(22, 24, 38, .5) 46%, rgba(22, 24, 38, 0) 64%); transform: translateX(-72%); transition: transform var(--gd, 12s) linear; }
+.sw .sweep.on { transform: translateX(10%); }
+.sw .sandwind { position: absolute; inset: -12% -45%; pointer-events: none; opacity: .8; background-image: repeating-linear-gradient(180deg, rgba(240, 220, 172, 0) 0 21px, rgba(240, 220, 172, .5) 22px 23.5px, rgba(240, 220, 172, 0) 24.5px 53px); -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0 8px, #000 26px 44px, transparent 62px 130px); mask-image: repeating-linear-gradient(90deg, transparent 0 8px, #000 26px 44px, transparent 62px 130px); animation: sandwind .8s linear infinite; transition: opacity var(--gd, 4s) ease; }
+.sw .sandwind.s2 { opacity: .42; animation-duration: 1.3s; background-size: 100% 171%; background-position: 0 17px; }
+.sw .sandwind.on { opacity: 0; }
+@keyframes sandwind { from { transform: rotate(-4deg) translateX(-130px); } to { transform: rotate(-4deg) translateX(0); } }
+.sw .dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#3B2A55 0%, #A85A3A 100%); opacity: 0; animation: dusk 8s ease-in-out infinite; }
+@keyframes dusk { 0%, 28% { opacity: 0; } 48%, 68% { opacity: .46; } 88%, 100% { opacity: 0; } }
+.sw .stars { position: absolute; left: 0; right: 0; top: 0; height: 40%; pointer-events: none; opacity: .9; background-image: radial-gradient(circle, #FFF6D6 0 1.2px, rgba(255, 246, 214, 0) 1.9px), radial-gradient(circle, #FFF6D6 0 1px, rgba(255, 246, 214, 0) 1.7px), radial-gradient(circle, #FFFFFF 0 1.5px, rgba(255, 255, 255, 0) 2.2px); background-size: 97px 83px, 61px 71px, 139px 113px; background-position: 12px 20px, 40px 8px, 70px 50px; -webkit-mask-image: linear-gradient(#000 0 70%, transparent 100%); mask-image: linear-gradient(#000 0 70%, transparent 100%); transition: opacity var(--gd, 6s) ease; }
+.sw .stars.late { opacity: 0; }
+.sw .stars.late.on { opacity: .9; }
+.sw .ripple { border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); opacity: 0; pointer-events: none; animation: ripple var(--d, 3.2s) ease-out var(--dl, 0s) infinite; }
+@keyframes ripple { 0% { transform: scale(.12); opacity: .95; } 100% { transform: scale(1); opacity: 0; } }
+.sw .winlight { border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 214, 130, .95) 0%, rgba(255, 190, 96, .5) 30%, rgba(255, 190, 96, 0) 68%); animation: glow 5s ease-in-out infinite; }
 
 /* ---------- the story's words and controls ---------- */
 .story-text { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; margin: calc(-16 * var(--u)) calc(12 * var(--u)) 0; padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)); }
@@ -377,8 +396,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 /* ---------- the stories: shelves of painted covers ---------- */
 .scr-stories .body { overflow-y: auto; padding: calc(4 * var(--u)) 0 calc(var(--sab) + 20 * var(--u)); gap: calc(16 * var(--u)); }
 .shelf { position: relative; padding: 0 calc(14 * var(--u)); }
-.shelf-t { display: inline-flex; margin: 0 calc(4 * var(--u)) calc(8 * var(--u)); }
-.shelf-row { position: relative; display: flex; gap: calc(12 * var(--u)); overflow-x: auto; padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(16 * var(--u)); scrollbar-width: none; scroll-snap-type: x proximity; }
+.shelf-t { display: inline-flex; margin: 0 calc(4 * var(--u)) calc(4 * var(--u)); }
+.shelf-row { position: relative; display: flex; gap: calc(12 * var(--u)); overflow-x: auto; margin: 0 calc(-14 * var(--u)); padding: calc(8 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u)); scroll-padding: 0 calc(18 * var(--u)); scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .shelf::after { content: ''; position: absolute; left: calc(8 * var(--u)); right: calc(8 * var(--u)); bottom: 0; height: calc(13 * var(--u)); border-radius: calc(5 * var(--u)); background: #A9744B var(--grain); box-shadow: 0 4px 0 #7E5433, -3px 9px 10px rgba(20, 10, 40, .4), inset 0 2px 0 rgba(255, 255, 255, .25); }
 .cover { position: relative; z-index: 1; flex: 0 0 auto; width: calc(132 * var(--u)); scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--u)); transition: transform .16s var(--in); }
