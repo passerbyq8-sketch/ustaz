@@ -1791,6 +1791,7 @@ function libraryPlain(markup) {
           refuses: workerI('refuses', ["parentPort.on('message', () => {});", "parentPort.postMessage({ type: 'ready', ok: false, opened: 'none' });"]),
           odd_word: workerI('odd_word', [FAKE, ANSWERS, "parentPort.postMessage({ type: 'ready', ok: true, opened: 'somewhere' });"]),
           dies_on_search: workerI('dies_on_search', ["parentPort.on('message', () => { process.exit(1); });", "parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' });"]),
+          never: workerI('never', ["parentPort.on('message', () => {});"]),
         };
         const HEAD = [
           'import { pathToFileURL } from "node:url";',
@@ -1898,6 +1899,36 @@ function libraryPlain(markup) {
             'out.wordLast = ENC.encyclopediaOpened({ sections: true, apart: true });',
             'out.state = ENC.encyclopediaApartState();',
           ],
+          // (CC31 I, the repair) a process with nothing else to wait for: held by its worker while it opens and while its search is unanswered, then it ends by itself
+          ends_itself: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'const one = await ENC.searchStoredCorpus(A.probes[0], S6);',
+            'out.fake = [one.records.length, one.records[0] && one.records[0].id];',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) a process that had its worker opened and asked it nothing: an open worker with nothing to answer holds nobody
+          ends_open: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) a worker that never says its word: once the gather has stopped waiting the process is not held by it
+          ends_after_late: [
+            'ENC.warmEncyclopedia(SA);',
+            'await wait(150);',
+            'out.late = ENC.encyclopediaLate();',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) the same, the wait ended in the very instant the worker was asked for -- before its thread was there
+          ends_late_at_once: [
+            'ENC.warmEncyclopedia(SA);',
+            'out.late = ENC.encyclopediaLate();',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
           // this thread holds the records index before an apart caller asks: for the records no worker is started, for the sections one is
           here_first: [
             'out.other = sig(await ENC.searchStoredCorpus(A.probes[0], { limit: 6 }));',
@@ -1912,11 +1943,13 @@ function libraryPlain(markup) {
             'out.state2 = ENC2.encyclopediaApartState();',
           ],
         };
-        const childI = (label, name, worker) => new Promise((resolve) => {
-          const code = [...HEAD, ...CODE[name], ...TAIL].join('\n');
+        // (`bare`: the case is given no ticking clock and is not ended by the row -- it ends by itself or it does not)
+        const childI = (label, name, worker, bare) => new Promise((resolve) => {
+          const began = Date.now();
+          const code = (bare ? [...HEAD.filter((l) => !l.startsWith('let longest')), ...CODE[name], 'console.log("ICASE " + JSON.stringify(out));'] : [...HEAD, ...CODE[name], ...TAIL]).join('\n');
           const arg = JSON.stringify({ probes: probesI, module: path.join(REPO, 'lib/encyclopedia.js'), bw2: path.join(REPO, 'lib/before-writing-v2.js'), worker });
           let so = ''; let se = ''; let done = false;
-          const end = (status) => { if (done) return; done = true; clearTimeout(timer); const line = so.split('\n').find((l) => l.startsWith('ICASE ')); let got = null; try { got = line ? JSON.parse(line.slice(6)) : null; } catch { got = null; } resolve({ status, got: got || {}, err: se.replace(/[^\x20-\x7e]/g, '~').slice(0, 200) }); };
+          const end = (status) => { if (done) return; done = true; clearTimeout(timer); const line = so.split('\n').find((l) => l.startsWith('ICASE ')); let got = null; try { got = line ? JSON.parse(line.slice(6)) : null; } catch { got = null; } resolve({ status, ms: Date.now() - began, got: got || {}, err: se.replace(/[^\x20-\x7e]/g, '~').slice(0, 200) }); };
           // (the child is a FILE of its own: a worker thread is handed the options its process was started with, and a process started from a
           // string of code hands on an option no thread can take)
           const file = path.join(tmpI, 'child-' + label + '.mjs'); fsI.writeFileSync(file, code);
@@ -1927,9 +1960,10 @@ function libraryPlain(markup) {
         });
         const jobsI = [['here', 'here', ''], ['apart', 'apart', ''], ['late_gather', 'late_gather', ''], ['one_copy', 'one_copy', ''],
           ['unstarted', 'falls', ''], ['throws', 'falls', wk.throws], ['refuses', 'falls', wk.refuses], ['odd_word', 'falls', wk.odd_word],
-          ['dies_on_search', 'dies_on_search', wk.dies_on_search], ['unanswered', 'unanswered', wk.ready_late], ['here_first', 'here_first', wk.ready_at_once]];
+          ['dies_on_search', 'dies_on_search', wk.dies_on_search], ['unanswered', 'unanswered', wk.ready_late], ['here_first', 'here_first', wk.ready_at_once],
+          ['ends_itself', 'ends_itself', wk.ready_late, true], ['ends_after_late', 'ends_after_late', wk.never, true], ['ends_open', 'ends_open', wk.ready_at_once, true], ['ends_late_at_once', 'ends_late_at_once', wk.never, true]];
         const R = {};
-        for (let i = 0; i < jobsI.length; i += 3) for (const [name, ran] of await Promise.all(jobsI.slice(i, i + 3).map(([name, code, worker]) => childI(name, code, worker).then((ran) => [name, ran])))) R[name] = ran;
+        for (let i = 0; i < jobsI.length; i += 3) for (const [name, ran] of await Promise.all(jobsI.slice(i, i + 3).map(([name, code, worker, bare]) => childI(name, code, worker, bare).then((ran) => [name, ran])))) R[name] = ran;
         try { fsI.rmSync(tmpI, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
         const G = (name) => R[name].got;
         const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -2053,6 +2087,13 @@ function libraryPlain(markup) {
         ok('CC31-Ii THE SECTIONS ASKED APART ARE WAITED FOR TO THE GATHER OWN DEADLINE: with the prebuilt row off and the sections on, an open that takes 500 ms is waited for where the gather asks apart -- past the 300 ms of the cold wait, inside the gather own budget -- and the whole question is asked, the turn not cold; where it does not ask apart the cold wait ends at 300 ms as before (the turn cold, nothing asked); and asked apart with no sections asked (the records alone, the prebuilt row off) the cold wait stands as before',
           same([wApart.whole, wApart.cold], [1, false]) && same([wHere.whole, wHere.cold], [0, true]) && same([wRecords.whole, wRecords.cold], [0, true]),
           ascii(JSON.stringify([wApart, wHere, wRecords])));
+
+        ok('CC31-Ij A PROCESS THAT ASKED APART ENDS BY ITSELF, AND NOT BEFORE IT IS ANSWERED: a process with no clock of its own and nothing else to wait for is held by its worker while the worker opens (1,200 ms) and while its search is unanswered -- it is told the worker is open and is given the worker own record -- and then ends with status 0, nobody ending it; a process that had its worker opened and asked it nothing ends the same way; a process whose worker never says its word, once the gather has stopped waiting, builds its records in steps and ends by itself with status 0 while that worker is still opening -- told so 150 ms after it asked, and told so in the very instant it asked, before the worker thread was there; each inside 30 s',
+          R.ends_itself.status === 0 && R.ends_itself.ms < 30000 && same([G('ends_itself').warm, G('ends_itself').word, G('ends_itself').fake, (G('ends_itself').state || {}).state], [true, 'apart_sections', [1, 'FAKE1'], 'open'])
+            && R.ends_open.status === 0 && R.ends_open.ms < 30000 && same([G('ends_open').warm, (G('ends_open').state || {}).state, (G('ends_open').state || {}).asked], [true, 'open', 0])
+            && R.ends_after_late.status === 0 && R.ends_after_late.ms < 30000 && same([G('ends_after_late').late, G('ends_after_late').built, G('ends_after_late').word, (G('ends_after_late').state || {}).state], [true, true, 'steps_unanswered', 'opening'])
+            && R.ends_late_at_once.status === 0 && R.ends_late_at_once.ms < 30000 && same([G('ends_late_at_once').late, G('ends_late_at_once').built, G('ends_late_at_once').word, (G('ends_late_at_once').state || {}).state], [true, true, 'steps_unanswered', 'opening']),
+          ascii(JSON.stringify(['ends_itself', 'ends_open', 'ends_after_late', 'ends_late_at_once'].map((n) => [n, R[n].status, R[n].ms, G(n), R[n].err.slice(0, 80)]))));
 
         // through the turn
         const turnI = async ({ env = {}, band = 'adult', pregather = false }) => {
