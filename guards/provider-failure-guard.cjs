@@ -433,8 +433,12 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // line (every ranked search fell back or was asked today's way at once)
     const firstRank = rankSaid.findIndex((r) => r[1] > 0);
     // (CC30 E1) every [bw2] line says how the process opened the encyclopedia's index
-    ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of four closed words (none, prebuilt, built; CC30 E2: sections)',
-      encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built', 'sections'].includes(word)), JSON.stringify(encycSaid));
+    ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of the closed words (none, prebuilt, built; CC30 E2: sections; CC31 I: the seven words of a caller answered apart)',
+      encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built', 'sections', 'apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held'].includes(word)), JSON.stringify(encycSaid));
+    // (CC31 I) this guard opens the records' index on the serving thread before its first turn, and its turns ask for the records alone (E2 off):
+    // the gather is told apart, finds the index it asks for already held by this thread, starts no worker and says so
+    ok('T-I1 [CC31 I] a process whose serving thread already holds the records index starts no worker for a gather that asks for the records alone: every [bw2] line of these turns says here_held',
+      encycSaid.length >= 1 && encycSaid.every((word) => word === 'here_held'), JSON.stringify(encycSaid));
     // (CC30 L3) every [bw2] line says which shelves the question was asked of and who decided
     ok('T-L3 [CC30 L3] every [bw2] line of the handler says whether the tafsir books were asked, whether the ladder\'s books were asked for the question before writing, how many of the ladder\'s passages the cap left out, and who decided -- two booleans, a count, and one of three closed words',
       shelvesSaid.length >= 1 && shelvesSaid.every(([tafsir, takhrij, cut, by]) => typeof tafsir === 'boolean' && typeof takhrij === 'boolean' && Number.isInteger(cut) && cut >= 0 && ['off', 'reading', 'classifier'].includes(by)), JSON.stringify(shelvesSaid));

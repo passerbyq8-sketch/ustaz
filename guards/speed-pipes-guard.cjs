@@ -1322,7 +1322,8 @@ function libraryPlain(markup) {
             callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
           };
           // (CC30 E2: these rows are the turn whose encyclopedia is the records' -- E2's switch off; with it on: rows CC30-E2d and E2e)
-          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', CC30_E2_SECTIONS: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          // (CC31 I: and the turn that opens its index on the serving thread -- I's switch off; with it on: row CC31-If)
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', CC30_E2_SECTIONS: 'off', CC31_I_INDEX_APART: 'off', BW2_RETRIEVAL_MS: '900', ...env };
           const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
           const out = await BW2.runBw2Turn({
             question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
@@ -1375,7 +1376,7 @@ function libraryPlain(markup) {
           && headS.size === SEC.SECTION_CHARS && headS.count === unitsAll && headS.entries.length === withArticle && withArticle + bare === records.length && bare > 0
           && records.every((r) => entryIds.has(Number(String(r.id).slice(1))) === (SEC.articleFromBytes(artBin, Number(String(r.id).slice(1))) !== ''))
           && secText === wantText && disorder === 0 && longest <= SEC.SECTION_CHARS && covered / chars > 0.99
-          && JSON.stringify(ENC.ENCYC_OPENED) === '["none","prebuilt","built","sections"]'
+          && JSON.stringify(ENC.ENCYC_OPENED.slice(0, 4)) === '["none","prebuilt","built","sections"]'
           && bundled.includes('fiqh-sections.index.json.gz') && bundled.includes('fiqh-search.json.gz') && bundled.includes('fiqh-articles.bin'),
           ascii(JSON.stringify([headS && headS.format, headS && headS.count, unitsAll, withArticle, bare, records.length, longest, disorder, Math.round(covered / chars * 1000) / 10, secText.length, wantText.length, secText === wantText, bundled])));
 
@@ -1511,7 +1512,8 @@ function libraryPlain(markup) {
             ask: async ({ user }) => { listing = String(user); const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
             callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
           };
-          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          // (CC31 I: the turn that opens its index on the serving thread -- I's switch off; with it on: row CC31-If)
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', CC31_I_INDEX_APART: 'off', BW2_RETRIEVAL_MS: '900', ...env };
           const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
           const out = await BW2.runBw2Turn({
             question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
@@ -1533,6 +1535,350 @@ function libraryPlain(markup) {
           && uPre.warmed === '{"prebuilt":true,"sections":true}' && uPre.searched === '{"limit":6,"sections":true}' && uPre.index === 'sections'
           && uPreOff.warmed === '{"prebuilt":true}' && uPreOff.searched === '{"limit":6}',
           ascii(JSON.stringify([uOn, uOff, uE1Off, uTeen, uPre, uPreOff, UNIT.length])));
+      }
+      // ---------------------------------------------------------------- CC31 I (2026-12-22): THE INDEXES ARE OPENED APART FROM THE SERVING THREAD
+      // MEASURED (LIVE15, three cold instances): opened on the serving thread, the prebuilt records index held the process 661 to 707 ms in one
+      // stretch and the sections index about 1,580 ms; a reply that arrived in that stretch was not read and was then thrown away as late (the
+      // phrases, twice of two). On an adult's turn the gather asks the encyclopedia APART: one worker thread of Node opens what E1 and E2 ask
+      // and answers the searches by message (lib/encyclopedia.js startApart, lib/encyclopedia-worker.js); where it does not serve, the records'
+      // index is built on this thread in steps, as 24617ce9 built it. Switch CC31_I_INDEX_APART (lib/before-writing-v2.js encyclopediaApartAsked).
+      {
+        const fsI = require('fs'); const osI = require('os'); const zlibI = require('zlib'); const { spawn: spawnI } = require('child_process');
+        const ENCI = await esm('lib/encyclopedia.js'); // (read for its constant words alone: these rows open nothing in this process)
+        const CUI = await esm('lib/cures.js');
+        const srcI = (f) => fsI.readFileSync(path.join(REPO, f), 'utf8');
+        const countI = (s, a) => s.split(a).length - 1;
+        const recordsI = JSON.parse(zlibI.gunzipSync(fsI.readFileSync(path.join(REPO, 'lib/data/fiqh-search.json.gz'))).toString('utf8'));
+        const probesI = [100, 900, 2000].map((k) => recordsI[k % recordsI.length].term);
+        const tmpI = fsI.mkdtempSync(path.join(osI.tmpdir(), 'cc31-i-'));
+        // stand-in workers (each a file of its own): what a worker may do that is not the product's own
+        const FAKE = "const fake = { id: 'FAKE1', term: 't', part: 1, snippet: 's', text: 'x', sourceType: 'stored_fiqh_encyclopedia_record', publisher: 'p', attributedTo: null };";
+        const ANSWERS = "parentPort.on('message', (m) => { if (m && m.type === 'search') parentPort.postMessage({ type: 'found', id: m.id, records: [fake], queryTokens: ['a'], recordCount: 7 }); });";
+        const workerI = (name, lines) => { const p = path.join(tmpI, name + '.mjs'); fsI.writeFileSync(p, ["import { parentPort } from 'node:worker_threads';", ...lines].join('\n')); return p; };
+        const wk = {
+          ready_at_once: workerI('ready_at_once', [FAKE, ANSWERS, "parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' });"]),
+          ready_late: workerI('ready_late', [FAKE, ANSWERS, "setTimeout(() => parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' }), 1200);"]),
+          throws: workerI('throws', ["throw new Error('this worker cannot open');"]),
+          refuses: workerI('refuses', ["parentPort.on('message', () => {});", "parentPort.postMessage({ type: 'ready', ok: false, opened: 'none' });"]),
+          odd_word: workerI('odd_word', [FAKE, ANSWERS, "parentPort.postMessage({ type: 'ready', ok: true, opened: 'somewhere' });"]),
+          dies_on_search: workerI('dies_on_search', ["parentPort.on('message', () => { process.exit(1); });", "parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' });"]),
+        };
+        const HEAD = [
+          'import { pathToFileURL } from "node:url";',
+          'import { createHash } from "node:crypto";',
+          'const A = JSON.parse(process.argv[2]);',
+          'globalThis.fetch = () => Promise.reject(new Error("no network in this row"));',
+          'const ENC = await import(pathToFileURL(A.module).href);',
+          'const sig = (found) => [found.recordCount, found.queryTokens.length, found.records.map((r) => r.id).join(","), createHash("sha256").update(JSON.stringify(found.records)).digest("hex").slice(0, 16), found.records.length > 0 && found.records.every((r) => ENC.isStoredCorpusRecord(r) && Object.isFrozen(r))];',
+          'const wait = (ms) => new Promise((r) => setTimeout(r, ms));',
+          'const until = async (test, ms) => { const end = Date.now() + ms; while (!test() && Date.now() < end) await wait(20); return test(); };',
+          'let longest = 0; let last = performance.now(); const tick = setInterval(() => { const now = performance.now(); if (now - last > longest) longest = now - last; last = now; }, 2);',
+          'const SA = { prebuilt: true, sections: true, apart: true, deps: { workerFile: A.worker } };',
+          'const S6 = { limit: 6, sections: true, apart: true };',
+          'const out = {};',
+        ];
+        const TAIL = ['clearInterval(tick);', 'console.log("ICASE " + JSON.stringify(out));', 'setTimeout(() => process.exit(0), 300).unref();'];
+        const CODE = {
+          // this thread, as every other caller is answered: the sections, and the records
+          here: [
+            'out.sections = []; for (const q of A.probes) out.sections.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, sections: true })));',
+            'out.longest = Math.round(longest);',
+            'out.word = [ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaApartState().state];',
+            'out.records = []; for (const q of A.probes) out.records.push(sig(await ENC.searchStoredCorpus(q, { limit: 6 })));',
+          ],
+          // the product own worker, the sections: a cold process, then the gather itself
+          apart: [
+            'out.before = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true, apart: true }), ENC.encyclopediaReady({ sections: true, apart: true }), ENC.encyclopediaApartState().state];',
+            'out.warm = await ENC.warmEncyclopedia({ prebuilt: true, sections: true, apart: true });',
+            'out.longest = Math.round(longest);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.ready = ENC.encyclopediaReady({ sections: true, apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, S6)));',
+            'const BW2 = await import(pathToFileURL(A.bw2).href);',
+            'const g = await BW2.gatherBw2({ question: A.probes[0], band: "adult", libFlagValue: "", budgetMs: 3000, encycColdMs: 300, encycWait: true, encycSections: true, encycApart: true, deps: { runTool: async () => ({ text: "", added: [], calls: 0 }) } });',
+            'out.gather = [((g.results || {}).encyclopedia || []).length, g.encyclopediaCold === true, g.encycIndex];',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady(), ENC.encyclopediaReady({ sections: true })];',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // the gather on a cold process whose budget ends before the worker is open
+          late_gather: [
+            'const BW2 = await import(pathToFileURL(A.bw2).href);',
+            'const g = await BW2.gatherBw2({ question: A.probes[0], band: "adult", libFlagValue: "", budgetMs: 120, encycColdMs: 300, encycWait: true, encycSections: true, encycApart: true, deps: { runTool: async () => ({ text: "", added: [], calls: 0 }) } });',
+            'out.gather = [((g.results || {}).encyclopedia || []).length, g.encyclopediaCold === true, g.encycIndex];',
+            'out.stateLate = ENC.encyclopediaApartState();',
+            'out.opened = await until(() => ENC.encyclopediaApartState().state === "open", 20000);',
+            'const g2 = await BW2.gatherBw2({ question: A.probes[0], band: "adult", libFlagValue: "", budgetMs: 3000, encycColdMs: 300, encycWait: true, encycSections: true, encycApart: true, deps: { runTool: async () => ({ text: "", added: [], calls: 0 }) } });',
+            'out.gather2 = [((g2.results || {}).encyclopedia || []).length, g2.encyclopediaCold === true, g2.encycIndex];',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // the records alone (E2 off), then another caller builds the same index on this thread: one copy
+          one_copy: [
+            'out.warm = await ENC.warmEncyclopedia({ prebuilt: true, apart: true });',
+            'out.word = ENC.encyclopediaOpened({ apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, apart: true })));',
+            'out.hereBefore = [ENC.encyclopediaOpened(), ENC.encyclopediaReady()];',
+            'out.stateBefore = ENC.encyclopediaApartState();',
+            'out.other = sig(await ENC.searchStoredCorpus(A.probes[0], { limit: 6 }));',
+            'out.hereAfter = [ENC.encyclopediaOpened(), ENC.encyclopediaReady()];',
+            'out.readyAfter = ENC.encyclopediaReady({ apart: true });',
+            'out.wordAfter = ENC.encyclopediaOpened({ apart: true });',
+            'out.foundAfter = []; for (const q of A.probes) out.foundAfter.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, apart: true })));',
+            'await until(() => ENC.encyclopediaApartState().exited, 5000);',
+            'out.stateAfter = ENC.encyclopediaApartState();',
+            'out.warmAfter = await ENC.warmEncyclopedia({ prebuilt: true, apart: true });',
+            'out.stateLast = ENC.encyclopediaApartState();',
+          ],
+          // a worker that does not serve from the start: no file, one that throws, one that says it could not open, one that says an unknown word
+          falls: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.longest = Math.round(longest);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.ready = ENC.encyclopediaReady({ sections: true, apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, S6)));',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'if (A.worker) await until(() => ENC.encyclopediaApartState().exited, 5000);',
+            'out.state = ENC.encyclopediaApartState();',
+            'out.late = ENC.encyclopediaLate();',
+          ],
+          // a worker that says it is open and dies when it is asked
+          dies_on_search: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, S6)));',
+            'out.wordAfter = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'await until(() => ENC.encyclopediaApartState().exited, 5000);',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // a worker that has not said it is open when the wait ends, and opens after
+          unanswered: [
+            'const warm = ENC.warmEncyclopedia(SA);',
+            'await wait(150);',
+            'out.early = [ENC.encyclopediaReady({ sections: true, apart: true }), ENC.encyclopediaOpened({ sections: true, apart: true }), ENC.encyclopediaOpened()];',
+            'out.late = [ENC.encyclopediaLate(), ENC.encyclopediaLate()];',
+            'out.wordLate = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.warm = await warm;',
+            'out.wordOpen = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'const one = await ENC.searchStoredCorpus(A.probes[0], S6);',
+            'out.fake = [one.records.length, one.records[0] && one.records[0].id, one.recordCount, ENC.isStoredCorpusRecord(one.records[0]), Object.isFrozen(one.records[0])];',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.longest = Math.round(longest);',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'out.wordLast = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // this thread holds the records index before an apart caller asks: for the records no worker is started, for the sections one is
+          here_first: [
+            'out.other = sig(await ENC.searchStoredCorpus(A.probes[0], { limit: 6 }));',
+            'out.warm = await ENC.warmEncyclopedia({ prebuilt: true, apart: true, deps: { workerFile: A.worker } });',
+            'out.word = ENC.encyclopediaOpened({ apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, apart: true })));',
+            'const ENC2 = await import(pathToFileURL(A.module).href + "?case=two");',
+            'await ENC2.searchStoredCorpus(A.probes[0], { limit: 6 });',
+            'out.warm2 = await ENC2.warmEncyclopedia(SA);',
+            'out.word2 = ENC2.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state2 = ENC2.encyclopediaApartState();',
+          ],
+        };
+        const childI = (label, name, worker) => new Promise((resolve) => {
+          const code = [...HEAD, ...CODE[name], ...TAIL].join('\n');
+          const arg = JSON.stringify({ probes: probesI, module: path.join(REPO, 'lib/encyclopedia.js'), bw2: path.join(REPO, 'lib/before-writing-v2.js'), worker });
+          let so = ''; let se = ''; let done = false;
+          const end = (status) => { if (done) return; done = true; clearTimeout(timer); const line = so.split('\n').find((l) => l.startsWith('ICASE ')); let got = null; try { got = line ? JSON.parse(line.slice(6)) : null; } catch { got = null; } resolve({ status, got: got || {}, err: se.replace(/[^\x20-\x7e]/g, '~').slice(0, 200) }); };
+          // (the child is a FILE of its own: a worker thread is handed the options its process was started with, and a process started from a
+          // string of code hands on an option no thread can take)
+          const file = path.join(tmpI, 'child-' + label + '.mjs'); fsI.writeFileSync(file, code);
+          const p = spawnI(process.execPath, [file, arg], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+          const timer = setTimeout(() => { try { p.kill(); } catch { /* it is gone */ } end(-2); }, 60000);
+          p.stdout.on('data', (d) => { so += d; }); p.stderr.on('data', (d) => { se += d; });
+          p.on('close', (status) => end(status)); p.on('error', () => end(-1));
+        });
+        const jobsI = [['here', 'here', ''], ['apart', 'apart', ''], ['late_gather', 'late_gather', ''], ['one_copy', 'one_copy', ''],
+          ['unstarted', 'falls', ''], ['throws', 'falls', wk.throws], ['refuses', 'falls', wk.refuses], ['odd_word', 'falls', wk.odd_word],
+          ['dies_on_search', 'dies_on_search', wk.dies_on_search], ['unanswered', 'unanswered', wk.ready_late], ['here_first', 'here_first', wk.ready_at_once]];
+        const R = {};
+        for (let i = 0; i < jobsI.length; i += 3) for (const [name, ran] of await Promise.all(jobsI.slice(i, i + 3).map(([name, code, worker]) => childI(name, code, worker).then((ran) => [name, ran])))) R[name] = ran;
+        try { fsI.rmSync(tmpI, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
+        const G = (name) => R[name].got;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const sigsOk = (list) => Array.isArray(list) && list.length === 3 && list.every((f) => Array.isArray(f) && f[0] > 0 && f[1] >= 1 && f[2] !== '' && f[4] === true);
+        const diagI = (names, keys) => ascii(JSON.stringify(names.map((n) => [n, R[n].status, ...keys.map((k) => (k === 'found' || k === 'sections' || k === 'records' || k === 'foundAfter' ? (G(n)[k] || []).map((f) => [f[0], f[1], String(f[2]).split(',').length, f[3], f[4]]) : G(n)[k])), R[n].err.slice(0, 60)])));
+
+        ok('CC31-Ia THE INDEX IS OPENED AND SEARCHED APART: in a fresh process a caller that asks apart for the prebuilt file and the sections is answered by the worker thread -- the closed word is apart_sections, and THIS thread opens nothing: not the records index, not the sections (its own words stay none and not ready), and while the worker opens no stretch of this thread runs to half a second; what the worker answers is what this thread answers another caller for the same three searches of six -- the same records in the same order, key for key and letter for letter, the same count and tokens, each a stored record of the encyclopedia, frozen; and the gather itself, asked apart on that process, gets the encyclopedia rows of the sections and is not cold',
+          same(G('apart').before, ['none', 'none', false, 'none']) && G('apart').warm === true && G('apart').longest < 500 && G('apart').word === 'apart_sections' && G('apart').ready === true
+          && sigsOk(G('apart').found) && sigsOk(G('here').sections) && same(G('apart').found, G('here').sections) && !same(G('here').sections, G('here').records) && same(G('here').word, ['sections', 'none'])
+          && Array.isArray(G('apart').gather) && G('apart').gather[0] >= 1 && G('apart').gather[1] === false && G('apart').gather[2] === 'apart_sections'
+          && same(G('apart').here, ['none', 'none', false, false])
+          && !!G('apart').state && G('apart').state.state === 'open' && G('apart').state.opened === 'sections' && G('apart').state.fell === '' && G('apart').state.asked >= 4 && G('apart').state.exited === false,
+          diagI(['apart', 'here'], ['before', 'warm', 'longest', 'word', 'ready', 'found', 'sections', 'gather', 'here', 'state']));
+
+        ok('CC31-Ib NO INDEX IS HELD TWICE: a caller that asks apart for the records alone is answered by the worker from the prebuilt file (apart_prebuilt; this thread holds nothing) with the records this thread gives another caller; once another caller has built the records index on this thread, the worker is ENDED -- its thread exits -- the word is here_held, the apart caller is answered from this thread with the same records and no search more is sent to the worker, and a later request to open starts no second worker; where this thread held the records index BEFORE the first apart caller asked for it, no worker is started at all (here_held, no search sent), and one IS started for a caller that asks for the sections, which this thread does not hold',
+          G('one_copy').warm === true && G('one_copy').word === 'apart_prebuilt' && sigsOk(G('one_copy').found) && sigsOk(G('here').records) && same(G('one_copy').found, G('here').records)
+          && same(G('one_copy').hereBefore, ['none', false]) && !!G('one_copy').stateBefore && G('one_copy').stateBefore.state === 'open' && G('one_copy').stateBefore.opened === 'prebuilt' && G('one_copy').stateBefore.asked === 3 && G('one_copy').stateBefore.exited === false
+          && same(G('one_copy').other, G('here').records[0]) && same(G('one_copy').hereAfter, ['built', true]) && G('one_copy').readyAfter === true && G('one_copy').wordAfter === 'here_held'
+          && same(G('one_copy').foundAfter, G('here').records)
+          && !!G('one_copy').stateAfter && G('one_copy').stateAfter.state === 'gone' && G('one_copy').stateAfter.fell === 'held' && G('one_copy').stateAfter.asked === 3 && G('one_copy').stateAfter.exited === true
+          && G('one_copy').warmAfter === true && same(G('one_copy').stateLast, G('one_copy').stateAfter)
+          && same(G('here_first').other, G('here').records[0]) && G('here_first').warm === true && G('here_first').word === 'here_held'
+          && !!G('here_first').state && G('here_first').state.state === 'gone' && G('here_first').state.fell === 'held' && G('here_first').state.asked === 0 && G('here_first').state.exited === false
+          && same(G('here_first').found, G('here').records)
+          && G('here_first').warm2 === true && G('here_first').word2 === 'apart_sections' && !!G('here_first').state2 && G('here_first').state2.state === 'open' && G('here_first').state2.fell === '',
+          diagI(['one_copy', 'here_first'], ['warm', 'word', 'found', 'hereBefore', 'stateBefore', 'hereAfter', 'readyAfter', 'wordAfter', 'stateAfter', 'warmAfter', 'state', 'warm2', 'word2', 'state2']));
+
+        const fell = (name, word, why) => G(name).warm === true && G(name).word === word && G(name).ready === true && sigsOk(G(name).found) && same(G(name).found, G('here').records)
+          && same(G(name).here, ['built', 'built', false]) && G(name).longest < 800 && !!G(name).state && G(name).state.state === 'gone' && G(name).state.fell === why && G(name).state.asked === 0 && G(name).late === false;
+        ok('CC31-Ic THE FALL BACK: a worker that cannot be started (no file), one that throws as it starts, one that says it could not open and one that says a word that is no index are each followed, in the same call, by the records index built on THIS thread in steps -- the build of 24617ce9: no stretch of it runs to 0.8 s where the build in one run takes two -- and the apart caller, who asked for the sections, is answered from those records (the records another caller is given), the sections index is not opened here, no search is sent to the worker, and the closed word says which: steps_unstarted, steps_died; a worker that says it is open and dies when it is asked: that search and the next are answered from the records built in steps and the word turns from apart_sections to steps_died; a thread that was started has ended in every such case',
+          fell('unstarted', 'steps_unstarted', 'unstarted') && G('unstarted').state.exited === false
+          && fell('throws', 'steps_died', 'died') && G('throws').state.exited === true
+          && fell('refuses', 'steps_died', 'died') && G('refuses').state.exited === true
+          && fell('odd_word', 'steps_died', 'died') && G('odd_word').state.exited === true
+          && G('dies_on_search').warm === true && G('dies_on_search').word === 'apart_sections' && sigsOk(G('dies_on_search').found) && same(G('dies_on_search').found, G('here').records)
+          && G('dies_on_search').wordAfter === 'steps_died' && same(G('dies_on_search').here, ['built', 'built', false])
+          && !!G('dies_on_search').state && G('dies_on_search').state.state === 'gone' && G('dies_on_search').state.fell === 'died' && G('dies_on_search').state.asked === 1 && G('dies_on_search').state.exited === true,
+          diagI(['unstarted', 'throws', 'refuses', 'odd_word', 'dies_on_search'], ['warm', 'word', 'wordAfter', 'ready', 'found', 'here', 'longest', 'state', 'late']));
+
+        ok('CC31-Id A WORKER THAT HAS NOT ANSWERED WHEN THE WAIT ENDS: before it says it is open the apart caller is not ready and the word is none; told that the wait has ended (encyclopediaLate, once: the second telling does nothing) the word is steps_unanswered and the records index is built on this thread in steps for the turns that follow; the worker is left to finish, and from the moment it says it is open it serves -- the word is apart_sections and the search is the worker own answer, marked and frozen as a stored record -- while this thread holds the RECORDS it built and not the sections: two indexes, neither twice; and the gather itself on a cold process whose budget ends before the worker is open is cold with no row, says steps_unanswered, and the next gather on that process is answered by the worker with its rows',
+          same(G('unanswered').early, [false, 'none', 'none']) && same(G('unanswered').late, [true, false]) && G('unanswered').wordLate === 'steps_unanswered' && G('unanswered').warm === true
+          && G('unanswered').wordOpen === 'apart_sections' && same(G('unanswered').fake, [1, 'FAKE1', 7, true, true]) && G('unanswered').built === true && G('unanswered').longest < 800
+          && same(G('unanswered').here, ['built', 'built', false]) && G('unanswered').wordLast === 'apart_sections'
+          && !!G('unanswered').state && G('unanswered').state.state === 'open' && G('unanswered').state.fell === 'unanswered' && G('unanswered').state.asked === 1 && G('unanswered').state.exited === false
+          && same(G('late_gather').gather, [0, true, 'steps_unanswered']) && !!G('late_gather').stateLate && G('late_gather').stateLate.fell === 'unanswered' && G('late_gather').opened === true
+          && Array.isArray(G('late_gather').gather2) && G('late_gather').gather2[0] >= 1 && G('late_gather').gather2[1] === false && G('late_gather').gather2[2] === 'apart_sections'
+          && G('late_gather').built === true && same(G('late_gather').here, ['built', 'built', false]) && !!G('late_gather').state && G('late_gather').state.state === 'open' && G('late_gather').state.opened === 'sections',
+          diagI(['unanswered', 'late_gather'], ['early', 'late', 'wordLate', 'warm', 'wordOpen', 'fake', 'built', 'longest', 'here', 'wordLast', 'state', 'gather', 'stateLate', 'opened', 'gather2']));
+
+        // the gather: every word it says to the encyclopedia
+        const uniqI = (list) => [...new Set(list)].join('|');
+        const gatherI = async ({ encycApart, encycSections = true, encycWait = true, plan = null, open = false, warmMs = 40, budgetMs = 900, word = null }) => {
+          let ready = open === true; const warmed = []; const readyArgs = []; const searched = []; const openedArgs = []; let late = 0;
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs, encycColdMs: 300, encycWait, encycSections,
+            ...(encycApart === undefined ? {} : { encycApart }), ...(plan ? { plan } : {}),
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }),
+              encyclopediaReady: (...a) => { readyArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return ready; },
+              warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, warmMs); }); },
+              searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: 's', text: 'x' }] }; },
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }),
+              encyclopediaOpened: (...a) => { openedArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return word || (a.length && a[0] && a[0].apart === true ? 'apart_sections' : 'sections'); },
+              encyclopediaLate: () => { late += 1; return true; } } });
+          return { rows: ((out.results || {}).encyclopedia || []).length, cold: out.encyclopediaCold === true, index: out.encycIndex, warmed: uniqI(warmed), ready: uniqI(readyArgs), searched: uniqI(searched.sort()), opened: uniqI(openedArgs), late };
+        };
+        const twoPartsI = { parts: [{ text: 'first part', title: '', query: 'first part', fatwaQuery: 'first part' }, { text: 'second part', title: '', query: 'second part', fatwaQuery: 'second part' }], chapter: null, single: null };
+        const iOn = await gatherI({ encycApart: true });
+        const iOff = await gatherI({ encycApart: false });
+        const iBare = await gatherI({});
+        const iRecords = await gatherI({ encycApart: true, encycSections: false });
+        const iParts = await gatherI({ encycApart: true, plan: twoPartsI, open: true });
+        const iLate = await gatherI({ encycApart: true, warmMs: 4000, budgetMs: 500, word: 'steps_unanswered' });
+        const iLateOff = await gatherI({ encycApart: false, warmMs: 4000, budgetMs: 500 });
+        const wordsI = [];
+        for (const word of ['apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held', 'somewhere']) wordsI.push((await gatherI({ encycApart: true, word })).index);
+        const asksI = [['adult', {}], ['adult', { CC31_I_INDEX_APART: 'off' }], ['adult', { CC31_I_INDEX_APART: 'false' }], ['adult', { CC31_I_INDEX_APART: '0' }], ['adult', { CC31_I_INDEX_APART: 'on' }],
+          ['adult', { CC30_E1_PREBUILT_INDEX: 'off' }], ['adult', { CC30_E2_SECTIONS: 'off' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' }], ['teen', {}], ['young', {}], [undefined, {}]].map(([band, env]) => BW2.encyclopediaApartAsked(band, env));
+        ok('CC31-Ie THE GATHER ASKS THE ENCYCLOPEDIA APART: where it is asked to, every word it says to the encyclopedia names it -- is it open, open it, the whole question search of six and each part search of three, and how it was opened -- with every option of before beside; where it is not asked (the switch off, or a caller that names nothing) every word is the word of before; a wait that ends before the encyclopedia is open tells it so ONCE (and only where it was asked apart), the turn goes on cold with no row and its closed word is the one it is given; each of the seven new closed words reaches the gather own word and a word that is none of them is none; and the asking is an adult turn with the switch not off AND one of the two files asked for (E1 prebuilt, E2 sections): with both of those off the index is built in steps on this thread as before and no worker is asked',
+          iOn.rows === 1 && iOn.cold === false && iOn.index === 'apart_sections' && iOn.warmed === '{"prebuilt":true,"sections":true,"apart":true}' && iOn.ready === '{"sections":true,"apart":true}' && iOn.searched === '{"limit":6,"sections":true,"apart":true}' && iOn.opened === '{"sections":true,"apart":true}' && iOn.late === 0
+          && iOff.rows === 1 && iOff.index === 'sections' && iOff.warmed === '{"prebuilt":true,"sections":true}' && iOff.ready === '{"sections":true}' && iOff.searched === '{"limit":6,"sections":true}' && iOff.opened === '{"sections":true}' && iOff.late === 0
+          && same(iBare, iOff)
+          && iRecords.warmed === '{"prebuilt":true,"apart":true}' && iRecords.ready === '{"apart":true}' && iRecords.searched === '{"limit":6,"apart":true}' && iRecords.opened === '{"apart":true}'
+          && iParts.searched === '{"limit":3,"sections":true,"apart":true}|{"limit":6,"sections":true,"apart":true}' && iParts.ready === '{"sections":true,"apart":true}' && iParts.warmed === ''
+          && iLate.rows === 0 && iLate.cold === true && iLate.late === 1 && iLate.index === 'steps_unanswered' && iLate.searched === ''
+          && iLateOff.rows === 0 && iLateOff.cold === true && iLateOff.late === 0 && iLateOff.index === 'sections'
+          && same(wordsI, ['apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held', 'none'])
+          && same(asksI, [true, false, false, false, true, true, true, false, false, false, false]),
+          ascii(JSON.stringify([iOn, iOff, iRecords, iParts, iLate, iLateOff, wordsI, asksI])));
+
+        // ---- Ih: a part's search waits for the worker's word (found by the stand-in drives of the first build)
+        const gatherP = async ({ encycApart, warmMs = 40, budgetMs = 900, fallen = '', linger = 0, stuck = false, encycWait = true, encycSections = true }) => {
+          let ready = false; let warms = 0; const searched = []; let closedAt = 0; const lateSearch = [];
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs, encycColdMs: 300, encycWait, encycSections, encycApart, plan: twoPartsI,
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }),
+              encyclopediaReady: () => ready,
+              warmEncyclopedia: () => { warms += 1; return new Promise((resolve) => { setTimeout(() => { ready = stuck !== true; resolve(true); }, warmMs); }); },
+              searchStoredCorpus: async (q, o) => { searched.push(o.limit); if (closedAt) lateSearch.push(o.limit); return { records: [{ id: 'F0000' + o.limit, term: 't', part: 1, snippet: 's', text: 'x' }] }; },
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }),
+              encyclopediaOpened: (o) => (fallen || (ready ? (o && o.apart === true ? 'apart_sections' : 'sections') : 'none')),
+              encyclopediaLate: () => true } });
+          closedAt = Date.now();
+          if (linger) await new Promise((resolve) => setTimeout(resolve, linger));
+          return { whole: searched.filter((n) => n === 6).length, parts: searched.filter((n) => n === 3).length, warms, cold: out.encyclopediaCold === true, late: lateSearch.length,
+            partRows: (out.results && Array.isArray(out.results.parts) ? out.results.parts : []).length };
+        };
+        const pApart = await gatherP({ encycApart: true });
+        const pHere = await gatherP({ encycApart: false });
+        const pFallen = await gatherP({ encycApart: true, fallen: 'steps_died', warmMs: 4000, budgetMs: 300 });
+        const pClosed = await gatherP({ encycApart: true, warmMs: 500, budgetMs: 150, linger: 600 });
+        const pStuck = await gatherP({ encycApart: true, stuck: true });
+        ok('CC31-Ih A PART SEARCH WAITS FOR THE WORKER WORD: asked apart on a cold process, where the worker has not yet said its word (the closed word is none) each part of the plan waits for it and asks its search of three once it is open -- the two parts and the whole question are all asked, by one more call to open and no more; on the serving thread (not asked apart) a part asks only an index that is open at that line, as before: the whole question waits and is asked, the parts ask nothing; where the worker has fallen back (its closed word is not none) the parts do not wait and ask nothing; a wait that outlasts the gather asks nothing after the gather has closed; and a part asks only an index that IS open once the word has come (a word that it opened, from an encyclopedia that then says it is not open, asks no part)',
+          same([pApart.whole, pApart.parts, pApart.warms, pApart.cold], [1, 2, 2, false])
+          && same([pHere.whole, pHere.parts, pHere.warms, pHere.cold], [1, 0, 1, false])
+          && same([pFallen.whole, pFallen.parts, pFallen.warms, pFallen.cold], [0, 0, 1, true])
+          && same([pClosed.whole, pClosed.parts, pClosed.cold, pClosed.late], [0, 0, true, 0]) && pClosed.warms === 2
+          && same([pStuck.whole, pStuck.parts, pStuck.warms], [1, 0, 2]),
+          ascii(JSON.stringify([pApart, pHere, pFallen, pClosed, pStuck])));
+        // ---- Ii: the sections asked apart are waited for to the gather's own deadline (found by the drives of the final build)
+        const wApart = await gatherP({ encycApart: true, encycWait: false, warmMs: 500 });
+        const wHere = await gatherP({ encycApart: false, encycWait: false, warmMs: 500 });
+        const wRecords = await gatherP({ encycApart: true, encycWait: false, encycSections: false, warmMs: 500 });
+        ok('CC31-Ii THE SECTIONS ASKED APART ARE WAITED FOR TO THE GATHER OWN DEADLINE: with the prebuilt row off and the sections on, an open that takes 500 ms is waited for where the gather asks apart -- past the 300 ms of the cold wait, inside the gather own budget -- and the whole question is asked, the turn not cold; where it does not ask apart the cold wait ends at 300 ms as before (the turn cold, nothing asked); and asked apart with no sections asked (the records alone, the prebuilt row off) the cold wait stands as before',
+          same([wApart.whole, wApart.cold], [1, false]) && same([wHere.whole, wHere.cold], [0, true]) && same([wRecords.whole, wRecords.cold], [0, true]),
+          ascii(JSON.stringify([wApart, wHere, wRecords])));
+
+        // through the turn
+        const turnI = async ({ env = {}, band = 'adult', pregather = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          let ready = false; const warmed = []; const searched = [];
+          const deps = {
+            runTool: async () => ({ text: '', added: [], calls: 0 }),
+            encyclopediaReady: () => ready,
+            warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 40); }); },
+            searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: 'one plain sentence of an entry.', text: 'one plain sentence of an entry.' }] }; },
+            encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet, bookTitle: 'e' }),
+            encyclopediaOpened: (...a) => (a.length && a[0] && a[0].apart === true ? (a[0].sections === true ? 'apart_sections' : 'apart_prebuilt') : (a.length && a[0] && a[0].sections === true ? 'sections' : 'prebuilt')),
+            ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, ...(pre ? { pregather: pre } : {}), deps,
+          });
+          return { warmed: uniqI(warmed), calls: warmed.length, searched: uniqI(searched), index: out.telemetry.encycIndex, cold: out.telemetry.encyclopediaCold };
+        };
+        const vOn = await turnI({});
+        const vOff = await turnI({ env: { CC31_I_INDEX_APART: 'off' } });
+        const vE2Off = await turnI({ env: { CC30_E2_SECTIONS: 'off' } });
+        const vBothOff = await turnI({ env: { CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' } });
+        const vTeen = await turnI({ band: 'teen' });
+        const vPre = await turnI({ pregather: true });
+        const vPreOff = await turnI({ pregather: true, env: { CC31_I_INDEX_APART: 'off' } });
+        ok('CC31-If THROUGH THE TURN: on an adult turn every request to the encyclopedia names apart -- the turn first one too, for the first request of a process decides where its index opens -- the turn own gather and the gather beside the reading, and the turn says the closed word it was given; with the switch off every request is the request of before, word for word; with E2 off the records alone are asked apart; with E1 and E2 both off, and on a turn that is not an adult turn, nothing names apart',
+          vOn.calls >= 2 && vOn.warmed === '{"prebuilt":true,"sections":true,"apart":true}' && vOn.searched === '{"limit":6,"sections":true,"apart":true}' && vOn.index === 'apart_sections' && vOn.cold === false
+          && vOff.calls >= 2 && vOff.warmed === '{"prebuilt":true,"sections":true}' && vOff.searched === '{"limit":6,"sections":true}' && vOff.index === 'sections'
+          && vE2Off.warmed === '{"prebuilt":true,"apart":true}' && vE2Off.searched === '{"limit":6,"apart":true}' && vE2Off.index === 'apart_prebuilt'
+          && vBothOff.calls >= 2 && vBothOff.warmed === 'bare' && !vBothOff.searched.includes('apart')
+          && vTeen.calls >= 2 && vTeen.warmed === 'bare' && !vTeen.searched.includes('apart')
+          && vPre.warmed === '{"prebuilt":true,"sections":true,"apart":true}' && vPre.searched === '{"limit":6,"sections":true,"apart":true}' && vPre.index === 'apart_sections'
+          && vPreOff.warmed === '{"prebuilt":true,"sections":true}' && vPreOff.searched === '{"limit":6,"sections":true}',
+          ascii(JSON.stringify([vOn, vOff, vE2Off, vBothOff, vTeen, vPre, vPreOff])));
+
+        const curesI = srcI('lib/cures.js'); const bwI = srcI('lib/before-writing-v2.js'); const encI = srcI('lib/encyclopedia.js'); const wkI = srcI('lib/encyclopedia-worker.js');
+        const vercelI = JSON.parse(srcI('vercel.json')); const bundledI = String(((vercelI.functions || {})['api/ask.js'] || {}).includeFiles || '');
+        const importsI = wkI.split('\n').filter((l) => /^import /.test(l)).join('|');
+        const others = ['lib/free-brain/tools.js', 'lib/free-brain/loop.js', 'lib/bw2-rerank.js', 'lib/stored-deen.js', 'api/ask.js'].map((f) => /\bapart:\s*true/u.test(srcI(f)));
+        ok('CC31-Ig THE SEAMS OF PART I: one switch, CC31_I_INDEX_APART, read in lib/cures.js and asked once (unset: on); the gather is told at each of its six seats; the closed words of how the index was opened are the four of before and the seven of this part, in that order; the worker is one thread of Node started in one place (node:worker_threads, no native module), its file imports that module and the encyclopedia own and nothing else, and it is one of the files of the function that answers a question, beside the four data files; no other caller of the encyclopedia names apart',
+          countI(curesI, 'CC31_I_INDEX_APART') === 1 && CUI.cureOn('I', {}) === true && CUI.cureOn('I', { CC31_I_INDEX_APART: 'off' }) === false && CUI.cureOn('I', { CC31_I_INDEX_APART: '0' }) === false
+          && countI(bwI, "cureOn('I', env)") === 1 && countI(bwI, 'encycApart: encyclopediaApartAsked(band, env)') === 6
+          && JSON.stringify(ENCI.ENCYC_OPENED) === '["none","prebuilt","built","sections","apart_sections","apart_prebuilt","apart_built","steps_unstarted","steps_died","steps_unanswered","here_held"]'
+          && JSON.stringify(ENCI.ENCYC_APART_FELL) === '["unstarted","died","unanswered","held"]'
+          && countI(encI, "import('node:worker_threads')") === 1 && countI(encI, 'new Worker(') === 1 && countI(encI, "join(process.cwd(), 'lib', 'encyclopedia-worker.js')") === 1 && countI(encI, "join(HERE, 'encyclopedia-worker.js')") === 1
+          && importsI === "import { parentPort, workerData } from 'node:worker_threads';|import { warmEncyclopedia, searchStoredCorpus, encyclopediaOpened } from './encyclopedia.js';"
+          && bundledI.includes('encyclopedia-worker.js') && bundledI.includes('fiqh-search.json.gz') && bundledI.includes('fiqh-search.index.json.gz') && bundledI.includes('fiqh-sections.index.json.gz') && bundledI.includes('fiqh-articles.bin')
+          && others.every((named) => named === false),
+          ascii(JSON.stringify([countI(curesI, 'CC31_I_INDEX_APART'), countI(bwI, "cureOn('I', env)"), countI(bwI, 'encycApart: encyclopediaApartAsked(band, env)'), ENCI.ENCYC_OPENED.length, countI(encI, 'new Worker('), importsI.length, bundledI, others])));
       }
     }
     // ---------------------------------------------------------------- CC30 S1 (2026-12-22): A LESSON HAS ITS TEXT
