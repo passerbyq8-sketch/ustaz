@@ -461,6 +461,93 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && askSrcP.split('partsShared').length === 4 && askSrcP.split('emptyParts').length === 3);
     }
 
+    // ---------------------------------------------------------------- CC32 Q (2026-12-23): A QUOTATION IS ONE UNIT IN WHATEVER MARKS IT IS WRITTEN
+    // MEASURED (LIVE17 message 5; CC32 Q0 on b5ed95a0): a saying written in straight marks or in curly marks was cut at a stop inside it; its
+    // first half (the speaker and the opening of the saying) was held and its second half went out alone -- a closing mark with no opening and
+    // no speaker. The sayings of these rows are invented (their wording is this guard's, not a source's).
+    {
+      const OFFQ = { CC32_Q_QUOTE_WHOLE: 'off' };
+      const UQ = await esm('lib/bw2-units.js');
+      const cutQ = (text, quoteWhole, step = 0) => { const c = UQ.createUnitCutter(null, quoteWhole === undefined ? {} : { quoteWhole }); const got = []; if (step) { for (let i = 0; i < text.length; i += step) got.push(...c.push(text.slice(i, i + step))); } else got.push(...c.push(text)); got.push(...c.end()); return got.map((u) => u.body); };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const DQ = '"'; const CO = '\u201c'; const CC = '\u201d';
+      const SAID = 'وقال ' + IBN_BAZ + ': ';
+      const IN1 = 'المسح على الخفين جائز. لا حرج فيه'; // (the words of the saying: a stop stands inside them)
+      const TAIL = '، وذكر أن ذلك ثابت [[1]].';
+      const NEXT = 'وهذه جملة أخرى بعدها [[1]].';
+      const straight = SAID + DQ + IN1 + DQ + TAIL; const curly = SAID + CO + IN1 + CC + TAIL; const guil = SAID + '«' + IN1 + '»' + TAIL;
+      const asks = SAID + DQ + 'هل يجوز المسح؟ نعم يجوز' + DQ + TAIL; const dots = SAID + DQ + 'يجوز المسح على الخفين... إلى مدة معلومة' + DQ + TAIL;
+      ok('CC32-Qa A SAYING IN STRAIGHT OR CURLY MARKS IS ONE UNIT (Q1): told that a quotation is whole, the cutter ends no unit at a stop, a question mark or a run of dots inside the marks -- the saying with its speaker and its citation is one unit and the sentence after it is its own; told nothing it cuts each at the mark inside, as before',
+        [straight, curly, asks, dots].every((t) => same(cutQ(t + ' ' + NEXT, true), [t, NEXT]))
+        && [straight, curly, asks, dots].every((t) => cutQ(t + ' ' + NEXT, false).length === 3 && same(cutQ(t + ' ' + NEXT, false), cutQ(t + ' ' + NEXT, undefined)))
+        && same(cutQ(straight + ' ' + NEXT, false)[0], SAID + DQ + 'المسح على الخفين جائز.'),
+        ascii(JSON.stringify([straight, curly, asks, dots].map((t) => [cutQ(t + ' ' + NEXT, true).length, cutQ(t + ' ' + NEXT, false).length]))));
+      const two = SAID + DQ + IN1 + DQ + '، ثم قال: ' + DQ + 'وهذا ثابت. وهو المعتمد' + DQ + ' [[1]].';
+      const closedThenStop = SAID + DQ + IN1 + DQ + '.';
+      ok('CC32-Qb THE NEXT STRAIGHT MARK CLOSES (Q1): two sayings in straight marks in one sentence are one unit and the sentence after them is its own; a stop that stands after the closing mark ends the unit as any stop does',
+        same(cutQ(two + ' ' + NEXT, true), [two, NEXT]) && same(cutQ(closedThenStop + ' ' + NEXT, true), [closedThenStop, NEXT]),
+        ascii(JSON.stringify([cutQ(two + ' ' + NEXT, true).length, cutQ(closedThenStop + ' ' + NEXT, true).length])));
+      const guilOpenStraight = '«نص ' + DQ + 'أوله. ثم آخره» [[1]]. ' + NEXT;            // (one straight mark inside guillemets, never closed)
+      const guilPair = '«قال له ' + DQ + 'اذهب. ثم عد' + DQ + ' فذهب» [[1]]. ' + NEXT;      // (a pair of straight marks inside guillemets)
+      const quranOpenCurly = '\ufd3f نص ' + CO + ' أوله. ثم آخره \ufd3e [[1]]. ' + NEXT;      // (a curly opening mark inside the Quranic brackets, never closed)
+      const guilInside = SAID + DQ + 'قال «نعم. هو كذلك» ثم مضى. وانتهى' + DQ + TAIL;       // (guillemets inside a saying in straight marks)
+      ok('CC32-Qc INSIDE GUILLEMETS OR THE QURANIC BRACKETS NEITHER MARK IS READ (Q3): a straight or a curly mark that stands inside them opens nothing -- the units are the units of a cutter told nothing, to the letter; guillemets inside a saying in straight marks are held with it',
+        [guilOpenStraight, guilPair, quranOpenCurly, guil + ' ' + NEXT].every((t) => same(cutQ(t, true), cutQ(t, false)))
+        && cutQ(guilOpenStraight, true).length === 2 && cutQ(guilPair, true).length === 2 && cutQ(quranOpenCurly, true).length === 2
+        && same(cutQ(guil + ' ' + NEXT, true), [guil, NEXT]) && same(cutQ(guilInside + ' ' + NEXT, true), [guilInside, NEXT]),
+        ascii(JSON.stringify([guilOpenStraight, guilPair, quranOpenCurly, guilInside + ' ' + NEXT].map((t) => [cutQ(t, true).length, cutQ(t, false).length]))));
+      const afterLetter = 'وتمام النص السابق' + DQ + ' ثم جملة تنتهي هنا. ' + NEXT;            // (a closing mark whose opening is not in the unit)
+      const noSpace = 'قال:' + DQ + IN1 + DQ + ' [[1]]. ' + NEXT;
+      const bracket = 'ورد في الجواب (' + DQ + IN1 + DQ + ') [[1]]. ' + NEXT;
+      const head = DQ + IN1 + DQ + ' [[1]]. ' + NEXT;
+      ok('CC32-Qd WHERE A STRAIGHT MARK OPENS (Q2): at the head of a unit and after a space, an opening bracket or a colon; a straight mark that stands after a letter opens nothing -- the stop after it ends the unit as before',
+        same(cutQ(afterLetter, true), cutQ(afterLetter, false)) && cutQ(afterLetter, true).length === 2
+        && [noSpace, bracket, head].every((t) => cutQ(t, true).length === 2 && cutQ(t, true)[1] === NEXT && cutQ(t, false).length === 3),
+        ascii(JSON.stringify([afterLetter, noSpace, bracket, head].map((t) => [cutQ(t, true).length, cutQ(t, false).length]))));
+      const openLine = SAID + DQ + 'المسح على الخفين جائز. لا حرج فيه، وذلك ثابت [[1]].';     // (a straight mark that is never closed)
+      const waits = (text) => { const c = UQ.createUnitCutter(null, { quoteWhole: true }); return c.push(text).length; };
+      const atBreak = (text) => { const c = UQ.createUnitCutter(null, { quoteWhole: true }); return c.push(text + '\n').map((u) => u.body); };
+      ok('CC32-Qe A MARK THAT IS NEVER CLOSED HOLDS NOTHING PAST ITS LINE (Q1): the unit ends at its line break and the next line is cut as before; while the text is arriving a unit whose quotation is open gives nothing, as one with an open guillemet gives nothing, and its line break gives it at once -- no unit waits past its line break',
+        same(cutQ(openLine + '\n' + NEXT + ' ' + NEXT, true), [openLine, NEXT, NEXT])
+        && waits(openLine + ' ') === 0 && waits(SAID + '«' + IN1 + ' [[1]]. ') === 0 && waits(SAID + CO + IN1 + ' [[1]]. ') === 0
+        && same(atBreak(openLine), [openLine]) && same(atBreak(SAID + CO + IN1 + ' [[1]].'), [SAID + CO + IN1 + ' [[1]].']),
+        ascii(JSON.stringify([cutQ(openLine + '\n' + NEXT + ' ' + NEXT, true).length, waits(openLine + ' '), atBreak(openLine).length])));
+      const arriving = [straight + ' ' + NEXT, curly + ' ' + NEXT, two + ' ' + NEXT, guilInside + ' ' + NEXT, openLine + '\n' + NEXT, afterLetter, guilOpenStraight, dots + ' ' + NEXT, asks + '\n' + NEXT];
+      ok('CC32-Qf THE SAME UNITS HOWEVER THE TEXT ARRIVES (Q1): each text of these rows, arriving one character at a time and in pieces of 3, 7 and 14, gives the units it gives whole',
+        arriving.every((t) => [1, 3, 7, 14].every((step) => same(cutQ(t, true, step), cutQ(t, true)))),
+        ascii(JSON.stringify(arriving.map((t) => [1, 3, 7, 14].map((step) => cutQ(t, true, step).length)))));
+      // THE WHOLE TURN: one row, whose text holds the saying; it is the named speaker's own, or another scholar's
+      const rowOf = (publisher, scholarId, n) => ({ kind: 'fatwa', title: 'حكم المسح على الخفين', url: 'https://binbaz.org.sa/fatwas/' + n, publisher, scholarId, recordId: String(n), text: 'السؤال: ما حكم المسح على الخفين؟ الجواب: ' + IN1 + '، وذلك ثابت.', passage: 'السؤال: ما حكم المسح على الخفين؟ الجواب: ' + IN1 + '، وذلك ثابت.' });
+      const SPEAKERS = rowOf(IBN_BAZ, 'binbaz', 3301); const ANOTHERS = rowOf('ابن عثيمين', 'binothaimeen', 3302);
+      const sent = (r) => r.deltas.join('');
+      const tq = (r) => [r.out.telemetry.unitsReleased, r.out.telemetry.unitsHeld, r.out.telemetry.heldUnsupportedAttribution];
+      const HALF2 = 'لا حرج فيه' + DQ; // (the second half of the saying: its closing mark with no opening and no speaker)
+      const sOn = await run({ fatwa: [SPEAKERS], writerText: straight }); const sOff = await run({ fatwa: [SPEAKERS], writerText: straight, env: OFFQ });
+      const cOn = await run({ fatwa: [SPEAKERS], writerText: curly }); const cOff = await run({ fatwa: [SPEAKERS], writerText: curly, env: OFFQ });
+      const gOn = await run({ fatwa: [SPEAKERS], writerText: guil }); const gOff = await run({ fatwa: [SPEAKERS], writerText: guil, env: OFFQ });
+      ok('CC32-Qg THE SAYING IS JUDGED WITH ITS CITATION AND RELEASED (the whole turn, an adult): a named speaker, the saying in straight marks with a stop inside them, the citation after the closing mark, a row that is that speaker\'s and holds the words -- one unit, released, and the reader is sent the saying whole with its speaker; the same in curly marks; with the row off the first half is held and the second half goes out alone, as measured; a saying in guillemets is sent as it was, to the letter, either way',
+        same(tq(sOn), [1, 0, 0]) && sent(sOn).includes(SAID + DQ + IN1 + DQ) && same(tq(cOn), [1, 0, 0]) && sent(cOn).includes(SAID + CO + IN1 + CC)
+        && same(tq(sOff), [1, 1, 1]) && sent(sOff).includes(HALF2) && !sent(sOff).includes(SAID) && same(tq(cOff), [1, 1, 1]) && !sent(cOff).includes(SAID)
+        && same(tq(gOn), [1, 0, 0]) && sent(gOn) === sent(gOff) && same(tq(gOn), tq(gOff)),
+        ascii(JSON.stringify([tq(sOn), tq(sOff), tq(cOn), tq(cOff), tq(gOn), tq(gOff)])));
+      const nOn = await run({ fatwa: [ANOTHERS], writerText: straight }); const nOff = await run({ fatwa: [ANOTHERS], writerText: straight, env: OFFQ });
+      const nCurly = await run({ fatwa: [ANOTHERS], writerText: curly });
+      ok('CC32-Qh A SAYING NO ROW SUPPORTS IS HELD WHOLE (the whole turn, an adult): the row is another scholar\'s -- the unit is held with its reason and NO part of the saying reaches the reader, no closing mark and no tail; with the row off its second half reaches the reader, as measured',
+        same(tq(nOn), [0, 1, 1]) && !sent(nOn).includes('لا حرج فيه') && !sent(nOn).includes(DQ) && same(tq(nCurly), [0, 1, 1]) && !sent(nCurly).includes('لا حرج فيه') && !sent(nCurly).includes(CC)
+        && sent(nOff).includes(HALF2),
+        ascii(JSON.stringify([tq(nOn), tq(nOff), tq(nCurly)])));
+      const teenOn = await run({ fatwa: [SPEAKERS], writerText: straight, band: 'teen' }); const teenOff = await run({ fatwa: [SPEAKERS], writerText: straight, band: 'teen', env: OFFQ });
+      const CURES_Q = await esm('lib/cures.js');
+      const bwSrcQ = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const unitsSrcQ = fs.readFileSync(path.join(REPO, 'lib', 'bw2-units.js'), 'utf8');
+      ok('CC32-Qi AN ADULT\'S TURN ALONE, AND ONE SWITCH (Q3): a teen reader\'s turn is cut as before whatever the row says; the row is CC32_Q_QUOTE_WHOLE under the key Q, on where it is not set, off by off, false and 0; the turn hands its releaser the word for an adult and for no one else, the releaser hands it to its cutter, the cutter to the one function that finds a unit\'s end, and the release reads no row of the environment for it',
+        sent(teenOn) === sent(teenOff) && same(tq(teenOn), tq(teenOff)) && same(tq(teenOn), tq(sOff)) && sent(teenOn) === sent(sOff)
+        && CURES_Q.CURES.Q && CURES_Q.CURES.Q.row === 'CC32_Q_QUOTE_WHOLE' && CURES_Q.cureOn('Q', {}) === true && ['off', 'false', '0'].every((v) => CURES_Q.cureOn('Q', { CC32_Q_QUOTE_WHOLE: v }) === false)
+        && bwSrcQ.split("    quoteWhole: band === 'adult' && cureOn('Q', env),\n").length === 2 && bwSrcQ.split('quoteWhole').length === 2
+        && unitsSrcQ.split('  const cutter = createUnitCutter(byRef, { unbox, quoteWhole });\n').length === 2
+        && unitsSrcQ.split('      const end = pipeLine ? pipeLineEnd(rest, final) : findUnitEnd(rest, final, quoteWhole);\n').length === 2
+        && !unitsSrcQ.includes('CC32_Q_QUOTE_WHOLE') && !unitsSrcQ.includes("cureOn('Q'"),
+        ascii(JSON.stringify([tq(teenOn), tq(teenOff), tq(sOff), bwSrcQ.split('quoteWhole').length])));
+    }
     // ---------------------------------------------------------------- T2
     {
       const r = await run({ writerText: [U.s1, U.bad, U.s3].join(' ') });
@@ -4242,7 +4329,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             ascii(JSON.stringify([sentOf(boardTurn) === sentOf(tableTurn), boardTurn.out.telemetry.tablesSent, boardTurn.out.telemetry.tablesBoxed, sentOf(sumTurn).includes('<board>'), sumTurn.out.telemetry.tablesSent, sumTurn.out.telemetry.tablesBoxed])));
           const unitsSrc28 = read('lib/bw2-units.js');
           ok('CC28-T3e an adult\'s turn alone, and the release alone: the turn hands the test to its releaser for an adult and for no one else, the releaser hands it to its cutter, the cutter asks it of a whole unit that is no row, and the count of what the writer boxed is read off what the writer wrote',
-            bwSrc27.includes("    unbox: band === 'adult' ? bw2BoardTable : null,\n") && bwSrc27.split('bw2BoardTable').length === 6 /* (CC30 U3: bw2UnboxTables asks the same test of a finished text, and its note names it -- request-plan row CC30-U3a) */ && unitsSrc28.includes('  const cutter = createUnitCutter(byRef, { unbox });\n')
+            bwSrc27.includes("    unbox: band === 'adult' ? bw2BoardTable : null,\n") && bwSrc27.split('bw2BoardTable').length === 6 /* (CC30 U3: bw2UnboxTables asks the same test of a finished text, and its note names it -- request-plan row CC30-U3a) */ && unitsSrc28.includes('  const cutter = createUnitCutter(byRef, { unbox, quoteWhole });\n') /* (CC32 Q1: the releaser hands its cutter the turn's word of the quotations too) */
             && unitsSrc28.includes("      const tableLines = !pipeLine && typeof unbox === 'function' ? unbox(body) : null;\n") && unitsSrc28.split('unbox(').length === 2
             && bwSrc27.includes("  writerBoxed = bw2TablesOf(String(releaser.written || '')).boxed; // CC28 T3\n") && unitsSrc28.includes('    get written() { return raw; },\n'),
             JSON.stringify([bwSrc27.split('bw2BoardTable').length, unitsSrc28.split('unbox(').length]));
@@ -4397,7 +4484,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           fs.writeFileSync(tmp, srcB.replace(needle, replacement));
           try { return await import(pathToFileURL(tmp).href + '?m=' + Date.now()); } catch (e) { return null; } finally { fs.rmSync(tmp, { force: true }); }
         };
-        const noCut = await twinB("const end = pipeLine ? pipeLineEnd(rest, final) : findUnitEnd(rest, final);", "const end = findUnitEnd(rest, final);");
+        const noCut = await twinB("const end = pipeLine ? pipeLineEnd(rest, final) : findUnitEnd(rest, final, quoteWhole);", "const end = findUnitEnd(rest, final, quoteWhole);") /* (CC32 Q1: the line as it stands now) */;
         const noTail = await twinB("if (!send(sep + value + (current.row && current.tail ? current.tail : ''))) return;", "if (!send(sep + value)) return;");
         const noBlock = await twinB("if (!table.out) { diagnostic?.enter(unit); hold('dependent_on_held', unit); return; }", "");
         const cardsNow = await twinB("if (betweenRows) table.plans.push(cardPlan); else emitCards(cardPlan);", "emitCards(cardPlan);");
