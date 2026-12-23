@@ -3351,6 +3351,8 @@ export default async function handler(req, res) {
           fatwaPooled: t.fatwaPooled, fatwaCut: t.fatwaCut,
           // CC30 L1: the library's searches asked for their pool and those asked today's way after it; the pool's further passages ranked, and those cut
           libPoolAsked: t.libPoolAsked, libPoolFellBack: t.libPoolFellBack, libPooled: t.libPooled, libCut: t.libCut,
+          // CC31 B: the library searches that did not send the pool key because it was refused inside the last five minutes (a number; with the switch of B off, no such key)
+          ...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),
           // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
           phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
           // CC30 S1: the lessons searches asked for the passage that matched, those the service answered as the service of before, and the lesson

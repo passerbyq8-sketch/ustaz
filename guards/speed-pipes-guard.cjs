@@ -1096,6 +1096,154 @@ function libraryPlain(markup) {
         booksShown(tlOn) > BW2.BW2_CAPS.library && tlOn.out.telemetry.libPooled === 12 - BW2.BW2_CAPS.library && tlOn.out.telemetry.libCut === 12 - booksShown(tlOn) && tlOn.out.telemetry.libPoolAsked >= 1 && tlOn.out.telemetry.libPoolFellBack === 0
         && booksShown(tlOff) <= BW2.BW2_CAPS.library && tlOff.out.telemetry.libPooled === 0 && tlOff.out.telemetry.libPoolAsked === 0,
         ascii(JSON.stringify({ on: booksShown(tlOn), off: booksShown(tlOff), t: [tlOn.out.telemetry.libPoolAsked, tlOn.out.telemetry.libPooled, tlOn.out.telemetry.libCut], tOff: [tlOff.out.telemetry.libPoolAsked, tlOff.out.telemetry.libPooled] })));
+      // ---------------------------------------------------------------- CC31 B (2026-12-22): THE POOL KEY IS SENT ONCE WHILE NOTHING IS KNOWN OF THE LIBRARY
+      // MEASURED (LIVE15, LIVE16: libPoolFellBack 2 on every gather turn): the library as deployed refuses the key (400) and each library search
+      // of a gather asks again today's way in the same call. The five minutes were already kept (CC30 L1b); a gather starts its library searches
+      // side by side, each read the door as open before any had been refused, and each sent the key. Told `libPoolOnce`, one search alone sends
+      // it while nothing is known and those that start meanwhile wait for its word; the [bw2] line counts the keys not sent.
+      {
+        const withB = async (word, fn) => { const keep = process.env.CC31_B_POOL_MEMORY; if (word === null) delete process.env.CC31_B_POOL_MEMORY; else process.env.CC31_B_POOL_MEMORY = word;
+          try { return await fn(); } finally { if (keep === undefined) delete process.env.CC31_B_POOL_MEMORY; else process.env.CC31_B_POOL_MEMORY = keep; } };
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        // a stand-in library that takes time to answer: `log` holds what was asked as it is asked, and a dot as each answer goes out
+        const libSlow = (knows, log, ms = 40) => async (u, init) => {
+          const body = JSON.parse(String(init && init.body || '{}')); log.push(body.pool === true ? 'pool' : 'today');
+          await new Promise((resolve) => setTimeout(resolve, ms)); log.push('.');
+          if (body.pool === true) return knows ? libReply(u, 200, twelve) : libReply(u, 400, []);
+          return libReply(u, 200, twelve.slice(0, Number(body.limit) || 10));
+        };
+        const sideBySide = async (knows, once, { n = 2, log = [], signals = [] } = {}) => {
+          const ctxs = Array.from({ length: n }, (_x, k) => ({ ...libCtx(libSlow(knows, log)), libPoolOnce: once, ...(signals[k] ? { signal: signals[k] } : {}) }));
+          // (a search that never ends is a row's red and not a guard that hangs: three seconds, then the searches are told as not ended)
+          const outs = await Promise.race([Promise.all(ctxs.map((c) => TOOLS.runTool('search_library', { query: 'x y' }, c))), new Promise((resolve) => setTimeout(() => resolve(null), 3000))]);
+          if (!outs) { TOOLS.__libPoolTest.open(); return { log: log.join(' ') + ' NOT_ENDED', rows: [], pooled: [], counts: [] }; }
+          return { log: log.join(' '), rows: outs.map((o) => (o && Array.isArray(o.added) ? o.added.length : -1)), pooled: outs.map((o) => (o && o.libPool === 'used' ? 1 : 0)), counts: ctxs.map((c) => [c.libPoolCounts.asked, c.libPoolCounts.fellBack, c.libPoolCounts.closed]) };
+        };
+        TOOLS.__libPoolTest.open();
+        const refOnce = await sideBySide(false, true);
+        TOOLS.__libPoolTest.open();
+        const refToday = await sideBySide(false, false);
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Ba A LIBRARY THAT REFUSES THE KEY IS SENT IT ONCE: two library searches side by side, nothing yet known of the library -- told to send it once, ONE search sends the key, and when it is refused both ask the way of today at once (the search that waited does not wait for the other search own second request), four rows each, the waiting search counted as a key not sent; not told (the switch off), each sends the key and each falls back, as CC30 did',
+          refOnce.log === 'pool . today today . .' && same(refOnce.rows, [4, 4]) && same(refOnce.counts, [[1, 1, 0], [0, 0, 1]])
+          && refToday.log.startsWith('pool pool . ') && refToday.log.split(' ').filter((w) => w === 'pool').length === 2 && refToday.log.split(' ').filter((w) => w === 'today').length === 2 && same(refToday.rows, [4, 4]) && same(refToday.counts, [[1, 1, 0], [1, 1, 0]]),
+          ascii(JSON.stringify([refOnce, refToday])));
+        TOOLS.__libPoolTest.open();
+        const accLog = [];
+        const accFirst = await sideBySide(true, true, { log: accLog });
+        const accNext = await sideBySide(true, true, { log: accLog });
+        TOOLS.__libPoolTest.open();
+        const accToday = await sideBySide(true, false);
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bb A LIBRARY THAT TAKES THE KEY IS ASKED AS CC30 ASKS IT: both searches send the key and both keep their pool of twelve -- while nothing is known the second waits for the first word and then sends it; once the library has taken the key no search waits (the next two are both asked before either is answered); not told, both at once as CC30',
+          accFirst.log === 'pool . pool .' && same(accFirst.rows, [12, 12]) && same(accFirst.pooled, [1, 1]) && same(accFirst.counts, [[1, 0, 0], [1, 0, 0]])
+          && accNext.log === 'pool . pool . pool pool . .' && same(accNext.pooled, [1, 1]) && same(accNext.counts, [[1, 0, 0], [1, 0, 0]])
+          && accToday.log === 'pool pool . .' && same(accToday.pooled, [1, 1]),
+          ascii(JSON.stringify([accFirst, accNext, accToday])));
+        // five minutes of an injected clock
+        const realNow = Date.now; let skew = 0;
+        let clock = null;
+        try {
+          Date.now = () => realNow() + skew;
+          TOOLS.__libPoolTest.open();
+          const first = await sideBySide(false, true);
+          const soon = await sideBySide(false, true);
+          skew = TOOLS.LIB_POOL_CLOSED_MS - 2000;
+          const almost = await sideBySide(false, true);
+          skew = TOOLS.LIB_POOL_CLOSED_MS + 2000;
+          const after = await sideBySide(false, true);
+          const afterSoon = await sideBySide(false, true);
+          clock = { first, soon, almost, after, afterSoon };
+        } finally { Date.now = realNow; }
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bc THE NEXT TURNS DO NOT SEND THE KEY UNTIL FIVE MINUTES HAVE PASSED: after a refusal the next searches ask the way of today at once and each is counted as a key not sent -- at once, and two seconds short of five minutes of an injected clock; two seconds past them ONE search sends the key again (refused: the door shut again, and the searches after it send none)',
+          !!clock && clock.first.log === 'pool . today today . .'
+          && clock.soon.log === 'today today . .' && same(clock.soon.counts, [[0, 0, 1], [0, 0, 1]]) && same(clock.soon.rows, [4, 4])
+          && clock.almost.log === 'today today . .' && same(clock.almost.counts, [[0, 0, 1], [0, 0, 1]])
+          && clock.after.log === 'pool . today today . .' && same(clock.after.counts, [[1, 1, 0], [0, 0, 1]])
+          && clock.afterSoon.log === 'today today . .',
+          ascii(JSON.stringify(clock)));
+        // the library took the key, then refuses it: after the five minutes ONE search asks again
+        let turned = null;
+        try {
+          skew = 0; Date.now = () => realNow() + skew;
+          TOOLS.__libPoolTest.open();
+          const took = await sideBySide(true, true);
+          const refusedNow = await sideBySide(false, true);
+          skew = TOOLS.LIB_POOL_CLOSED_MS + 2000;
+          const later = await sideBySide(false, true);
+          turned = { took, refusedNow, later };
+        } finally { Date.now = realNow; }
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bh A LIBRARY THAT TOOK THE KEY AND THEN REFUSES IT IS ASKED ONCE AFTER THE FIVE MINUTES: while the library is known to take the key no search waits, so the two searches that meet the refusal both sent it (as CC30); the refusal is remembered, and two seconds past the five minutes ONE search sends the key and the other waits for its word',
+          !!turned && same(turned.took.pooled, [1, 1]) && turned.refusedNow.log.startsWith('pool pool . ') && same(turned.refusedNow.counts, [[1, 1, 0], [1, 1, 0]])
+          && turned.later.log === 'pool . today today . .' && same(turned.later.counts, [[1, 1, 0], [0, 0, 1]]),
+          ascii(JSON.stringify(turned)));
+        const gone = new AbortController(); gone.abort();
+        const left = await sideBySide(false, true, { signals: [gone.signal] });
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bd A SEARCH THAT WAS ABANDONED SAYS NOTHING OF THE LIBRARY: where the search that was asking has been left by its own caller, the door is not shut by it and the search that waited asks in its place -- it sends the key itself, is refused, and asks the way of today (four rows)',
+          left.rows[1] === 4 && same(left.counts[1], [1, 1, 0]) && left.counts[0][1] === 0,
+          ascii(JSON.stringify(left)));
+        // the gather tells the tool; the switch off is CC30
+        const gatherB = (word, knows, log) => withB(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false,
+          plan: { parts: [{ text: 'part one', title: '', query: 'part one', fatwaQuery: '' }, { text: 'part two', title: '', query: 'part two', fatwaQuery: '' }], chapter: null, single: null },
+          deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libSlow(knows, log, 20) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+        const keys = (log) => log.filter((w) => w === 'pool').length; const todays = (log) => log.filter((w) => w === 'today').length;
+        TOOLS.__libPoolTest.open();
+        const gbLog = []; const gbOn = await gatherB(null, false, gbLog);
+        TOOLS.__libPoolTest.open();
+        const gbLogOff = []; const gbOff = await gatherB('off', false, gbLogOff);
+        TOOLS.__libPoolTest.open();
+        const gbLogAcc = []; const gbAcc = await gatherB(null, true, gbLogAcc);
+        TOOLS.__libPoolTest.open();
+        const gbLogAccOff = []; const gbAccOff = await gatherB('off', true, gbLogAccOff);
+        TOOLS.__libPoolTest.open();
+        const idsB = (g) => JSON.stringify(g.results.library.map((r) => r.recordId));
+        ok('CC31-Be THE GATHER TELLS ITS LIBRARY SEARCHES: against a library that refuses the key a gather of a question and two parts sends the key ONCE and asks every search the way of today -- the same searches and the same rows as with the switch off, which sends the key once for every search that starts before the first refusal; the gather counts the keys not sent; against a library that takes the key every search carries it, with the switch on and off, and the rows are the same',
+          keys(gbLog) === 1 && todays(gbLog) === todays(gbLogOff) && keys(gbLogOff) >= 2 && idsB(gbOn) === idsB(gbOff)
+          && gbOn.libPoolCounts.asked === 1 && gbOn.libPoolCounts.fellBack === 1 && gbOn.libPoolCounts.closed === todays(gbLog) - 1
+          && gbOff.libPoolCounts.asked === keys(gbLogOff) && gbOff.libPoolCounts.fellBack === keys(gbLogOff)
+          && todays(gbLogAcc) === 0 && keys(gbLogAcc) === keys(gbLogAccOff) && keys(gbLogAcc) >= 2 && idsB(gbAcc) === idsB(gbAccOff) && gbAcc.libPoolCounts.asked === keys(gbLogAcc) && gbAcc.libPoolCounts.closed === 0,
+          ascii(JSON.stringify({ on: [keys(gbLog), todays(gbLog), gbOn.libPoolCounts], off: [keys(gbLogOff), todays(gbLogOff), gbOff.libPoolCounts], acc: [keys(gbLogAcc), todays(gbLogAcc), gbAcc.libPoolCounts], accOff: [keys(gbLogAccOff), gbAccOff.libPoolCounts] })));
+        // through the turn: the count on the turn's own record, and the line of the handler
+        const turnB = (word, knows) => withB(word, async () => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band: 'adult', libFlagValue: 'on', libToken: 't',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 },
+            env: { ...process.env, CC30_F2_ANY_WORD: 'off' },
+            deps: {
+              runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(knows) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+              searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+              ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+              callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+            },
+          });
+          return out.telemetry;
+        });
+        TOOLS.__libPoolTest.open();
+        const tb1 = await turnB(null, false);
+        const tb2 = await turnB(null, false);
+        TOOLS.__libPoolTest.open();
+        const tbOff = await turnB('off', false);
+        TOOLS.__libPoolTest.open();
+        const tbAcc = await turnB(null, true);
+        TOOLS.__libPoolTest.open();
+        const askSrc = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
+        ok('CC31-Bf THE TURN COUNTS THE KEYS NOT SENT: against a library that refuses the key the first turn asks for the pool once and falls back once, and the next turn, inside the five minutes, asks for none and counts every library search as a key not sent; a library that takes the key counts none; with the switch off the turn record holds no such count, and the handler line names it only where the turn record holds it',
+          tb1.libPoolAsked === 1 && tb1.libPoolFellBack === 1 && Number.isInteger(tb1.libPoolClosed)
+          && tb2.libPoolAsked === 0 && tb2.libPoolFellBack === 0 && tb2.libPoolClosed >= 1 && tb2.libPoolClosed === tb1.libPoolClosed + 1
+          && tbAcc.libPoolClosed === 0 && tbAcc.libPoolAsked >= 1 && tbAcc.libPoolFellBack === 0
+          && !('libPoolClosed' in tbOff) && tbOff.libPoolAsked === tbOff.libPoolFellBack && tbOff.libPoolAsked >= 1
+          && askSrc.split("...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),").length === 2,
+          ascii(JSON.stringify({ t1: [tb1.libPoolAsked, tb1.libPoolFellBack, tb1.libPoolClosed], t2: [tb2.libPoolAsked, tb2.libPoolFellBack, tb2.libPoolClosed], acc: [tbAcc.libPoolAsked, tbAcc.libPoolFellBack, tbAcc.libPoolClosed], off: [tbOff.libPoolAsked, tbOff.libPoolFellBack, tbOff.libPoolClosed] })));
+        const CURES_B = await esm('lib/cures.js');
+        ok('CC31-Bg THE SWITCH AND THE FIVE MINUTES: the row is CC31_B_POOL_MEMORY, on where it is not set, off by off, false and 0; a refusal is remembered for five minutes',
+          TOOLS.LIB_POOL_CLOSED_MS === 5 * 60 * 1000 && CURES_B.CURES.B && CURES_B.CURES.B.row === 'CC31_B_POOL_MEMORY' && CURES_B.cureOn('B', {}) === true && ['off', 'false', '0'].every((v) => CURES_B.cureOn('B', { CC31_B_POOL_MEMORY: v }) === false));
+      }
       // ---------------------------------------------------------------- CC30 L2 (2026-12-21): THE PHRASES' LIBRARY PASSAGES TAKE THE MEASURE BY TURNS
       // MEASURED (CC30 L2, l2/g on Q): counted with the turn's other rows, ahead of the fatwas, the passages the phrases brought from the library
       // showed the judge a very-case library passage for 27 questions of 32 against 17 and left it a very-case fatwa for 20 against 24, the

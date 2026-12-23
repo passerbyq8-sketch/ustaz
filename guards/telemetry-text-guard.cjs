@@ -443,6 +443,7 @@ const KEEP_FIELDS = [
   // lib/before-writing-v2.js bw2FatwaCut). Counts.
   'libPoolAsked',
   'libPoolFellBack',
+  'libPoolClosed', // CC31 B: the library searches that did not send the pool key (a number)
   'libPooled',
   'libCut',
   'phraseLibRanked',
