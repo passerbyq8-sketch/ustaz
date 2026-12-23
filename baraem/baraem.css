@@ -623,8 +623,13 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .gm-end-acts { display: flex; flex-direction: column; gap: calc(10 * var(--u)); width: 100%; }
 
 /* the wudu order */
-.wu-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10 * var(--u)) calc(9 * var(--u)); direction: rtl; flex: 0 0 auto; width: 100%; }
-.wu-slot { position: relative; width: calc(83 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(5 * var(--u)); }
+/* three cards in a row, so each picture is read at once on a narrow phone. The check button stands beside the seventh card, in the
+   place the third row leaves free: the rows, the words' panel and the companion's strip then stand in one 360 x 740 screen. */
+.gm-wudu { gap: calc(8 * var(--u)); overflow-y: auto; scrollbar-width: none; } .gm-wudu::-webkit-scrollbar { display: none; }
+.has-say > .gm-wudu { padding-bottom: calc(4 * var(--u)); }   /* the strip under it keeps the screen's safe foot */
+.gm-wudu .gm-hint { margin: calc(2 * var(--u)) 0 0; }
+.wu-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(8 * var(--u)) calc(9 * var(--u)); direction: rtl; flex: 0 0 auto; width: 100%; }
+.wu-slot { position: relative; width: calc(112 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(5 * var(--u)); }
 .wu-card { position: relative; width: 100%; aspect-ratio: 1; border-radius: calc(18 * var(--u)); overflow: hidden; background: var(--paper-2); box-shadow: 0 0 0 calc(4 * var(--u)) var(--paper), 0 3px 0 calc(4 * var(--u)) var(--line), -3px 9px 12px rgba(20, 10, 40, .28); touch-action: none; transition: transform .16s var(--in), box-shadow .2s ease; }
 .wu-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .wu-card.drag { z-index: 6; transition: none; box-shadow: 0 0 0 calc(4 * var(--u)) var(--paper), -6px 18px 22px rgba(20, 10, 40, .4); }
@@ -633,11 +638,12 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .wu-slot.no .wu-card { box-shadow: 0 0 0 calc(4 * var(--u)) #F3B9AC, 0 3px 0 calc(4 * var(--u)) #E2A090, -3px 9px 12px rgba(20, 10, 40, .28); animation: nope .34s ease 1; }
 .wu-slot.now .wu-card { transform: scale(1.08); box-shadow: 0 0 0 calc(4 * var(--u)) var(--honey), 0 3px 0 calc(4 * var(--u)) var(--honey-deep), -3px 14px 16px rgba(20, 10, 40, .32); }
 .wu-n { min-width: calc(26 * var(--u)); height: calc(24 * var(--u)); padding: .12em calc(6 * var(--u)) 0; border-radius: 999px; background: var(--paper) var(--grain); box-shadow: 0 2px 0 var(--line); font-weight: 800; font-size: calc(15 * var(--u)); line-height: 1.5; text-align: center; }
-.wu-cap { width: 100%; flex: 0 0 auto; min-height: calc(118 * var(--u)); padding: calc(16 * var(--u)) calc(16 * var(--u)); display: flex; flex-direction: column; justify-content: center; }
+.wu-cap { width: 100%; flex: 0 0 auto; min-height: calc(109 * var(--u)); padding: calc(10 * var(--u)) calc(16 * var(--u)); display: flex; flex-direction: column; justify-content: center; }
 .wu-cap > * { position: relative; }
 .wu-text { font-size: calc(19 * var(--u)); line-height: 1.8; }
 .wu-dh { font-size: calc(25 * var(--u)); line-height: 1.8; }
-.wu-check { flex: 0 0 auto; min-width: 64%; }
+.wu-check { flex: 0 0 calc(233 * var(--u)); min-width: 0; align-self: center; margin-bottom: calc(29 * var(--u)); }   /* two cards and their gap wide, level with the card beside it */
+.wu-check[hidden] { display: inline-flex !important; visibility: hidden; }   /* when the order is right it leaves without moving the seventh card */
 
 /* the pairs */
 .mt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(10 * var(--u)); width: 100%; flex: 0 0 auto; direction: rtl; }

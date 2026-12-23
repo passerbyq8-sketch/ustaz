@@ -46,7 +46,7 @@
   B.screens.game = function (p) { var k = p && p.k; return GAMES[k] ? GAMES[k]() : goneBack(); };
   var GAMES = {};
 
-  // ---------- 1. the wudu: seven cards to put in order ----------
+  // ---------- 1. the wudu: seven cards to put in order, three in a row ----------
   GAMES.wudu = function () {
     var F = frame('wudu', 'gm-wudu'), steps = (G().wudu || {}).steps || [], N = steps.length, gone = false, order = [], sel = -1, locked = false, ctl = null, tm = null, slots = [], dh = {}, drag = null, skipClick = false;
     var grid = h('div', { class: 'wu-grid' }), capP = h('p', { class: 'read wu-text' }), capD = h('p', { class: 'read dhikr wu-dh', hidden: true }), cap = h('div', { class: 'panel wu-cap idle' }, capP, capD);
@@ -68,6 +68,7 @@
         var st = steps[si], slot = h('div', { class: 'wu-slot', 'data-pos': String(pos) }, h('button', { class: 'wu-card', type: 'button', 'data-step': st.id, 'aria-label': st.text }, B.img('g-' + st.id)), h('span', { class: 'wu-n', text: B.num(pos + 1) }));
         slots.push(slot); grid.appendChild(slot);
       });
+      grid.appendChild(check);   // beside the seventh card, in the room the third row leaves
       paint();
     }
     function swap(a, b) {
@@ -120,7 +121,7 @@
       clearTimeout(tm); if (ctl) { ctl.stop(); ctl = null; } locked = false; sel = -1; F.el.removeAttribute('data-won'); F.el.removeAttribute('data-reading');
       do { order = shuffle(steps.map(function (s, i) { return i; })); } while (N > 1 && order.every(function (si, pos) { return si === pos; }));
       check.hidden = false; hint.hidden = false; capP.textContent = ''; capD.textContent = ''; capD.hidden = true; cap.classList.remove('silent'); cap.classList.add('idle');
-      F.body.textContent = ''; F.body.appendChild(hint); F.body.appendChild(grid); F.body.appendChild(cap); F.body.appendChild(check); draw();
+      F.body.textContent = ''; F.body.appendChild(hint); F.body.appendChild(grid); F.body.appendChild(cap); draw();
     }
     return { el: F.el,
       enter: function () {

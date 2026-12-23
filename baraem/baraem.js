@@ -685,6 +685,7 @@
     s = h('div', { class: 'say-slot' + (ctl ? '' : ' foot') }, mini);
     mini.addEventListener('click', function (e) { e.stopPropagation(); var id = s.getAttribute('data-line'); if (id) B.line(id); });
     if (ctl) host.insertBefore(s, ctl); else host.appendChild(s);
+    host.classList.add('has-say');
     return s;
   }
   function foldSlot(s) {
