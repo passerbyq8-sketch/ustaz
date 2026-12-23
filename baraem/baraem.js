@@ -609,13 +609,25 @@
     if (opt && opt.replace) history.replaceState(st, ''); else history.pushState(st, '');
     show(name, params, false, opt);
   };
-  B.back = function () { history.back(); };
+  // A step back the child asked for (the section's own back button) is marked, so it is never mistaken for one the browser
+  // made by itself. A live screen may name a test (B.holdPop): when it says a step back was not asked for - the browser
+  // turning a sideways drag into its own 'back' - the section steps forward again at once and the screen never leaves.
+  var askedPop = false, popHold = null, popSkip = 0, popSkipT = null;
+  B.heldPops = [];
+  B.holdPop = function (fn) { popHold = fn || null; };
+  B.back = function () { askedPop = true; history.back(); };
   // go back one step, then show another screen in that step's place (changing the child from the home)
   var afterPop = null;
   B.backThen = function (name, params) { afterPop = { k: name, p: params || null }; history.back(); };
   B.current = function () { return liveName; };
   B.live = function () { return live; };
   window.addEventListener('popstate', function (e) {
+    var asked = askedPop; askedPop = false;
+    if (popSkip) { popSkip = 0; clearTimeout(popSkipT); return; }   // the step forward that undid a step nobody asked for
+    if (!asked && popHold && !sheetOpen && !sheetClosing && !afterPop) {
+      var why = null; try { why = popHold(e); } catch (x) {}
+      if (why) { B.heldPops.push(why); popSkip = 1; clearTimeout(popSkipT); popSkipT = setTimeout(function () { popSkip = 0; }, 1500); history.forward(); return; }
+    }
     if (sheetClosing) { sheetClosing = false; var f = afterSheet; afterSheet = null; if (f) f(); return; }
     if (sheetOpen) { var af = sheetEl._after; sheetEl._after = null; closeSheet(true); if (e.state && e.state.k === liveName && !e.state.sheet) { if (af) af(); return; } }
     if (afterPop) { var ap = afterPop; afterPop = null; history.replaceState(ap, ''); show(ap.k, ap.p, true); return; }

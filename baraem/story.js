@@ -172,6 +172,32 @@
     var info = h('button', { class: 'ib', type: 'button', 'data-act': 'sources', 'aria-label': t('stories.sources.title'), onclick: sources }, icon('info'));
     var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('stories') }),
       B.bar(t('stories.title'), { end: info }), body);
+    // A sideways drag on the shelves must never become the browser's own step back. Two holds: (1) a sideways drag that the
+    // touched row cannot follow (the row is at that end, or it holds too few covers to move) is taken from the browser at its
+    // first move, so the browser has no drag to turn into anything; an up-and-down drag is left alone. (2) If the browser
+    // steps back all the same while a sideways drag is on, or just after it, the section steps forward again (B.holdPop).
+    // When the phone itself takes the touch away for a gesture of its own (touchcancel), the step that follows is a real one
+    // and is left alone.
+    var drag = { on: false, x: 0, y: 0, mode: '', row: null, far: 0, end: 0 };
+    function rowCan(row, dx) {
+      if (!row) return false; var max = row.scrollWidth - row.clientWidth; if (max < 2) return false;
+      var pos = Math.abs(row.scrollLeft), more = getComputedStyle(row).direction === 'rtl' ? dx > 0 : dx < 0;   // does this drag ask for more of the row?
+      return more ? pos < max - 1 : pos > 1;
+    }
+    function dragEnd() { if (drag.on) { drag.on = false; drag.end = Date.now(); } }
+    function dragLost() { drag.on = false; drag.end = 0; drag.mode = 'free'; el.setAttribute('data-drag', 'lost'); }
+    body.addEventListener('touchstart', function (e) { var c = e.touches[0]; drag.on = true; drag.x = c.clientX; drag.y = c.clientY; drag.mode = ''; drag.far = 0; drag.row = e.target && e.target.closest ? e.target.closest('.shelf-row') : null; }, { passive: true });
+    body.addEventListener('touchmove', function (e) {
+      if (!drag.on) return; var c = e.touches[0], dx = c.clientX - drag.x, dy = c.clientY - drag.y;
+      if (Math.abs(dx) > drag.far) drag.far = Math.abs(dx);
+      if (!drag.mode) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; drag.mode = Math.abs(dy) > Math.abs(dx) ? 'free' : (rowCan(drag.row, dx) ? 'row' : 'hold'); el.setAttribute('data-drag', drag.mode); }
+      if (drag.mode === 'hold' && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    body.addEventListener('touchend', dragEnd, { passive: true }); body.addEventListener('touchcancel', dragLost, { passive: true });
+    function notAsked() {
+      var since = drag.on ? 0 : Date.now() - drag.end;
+      return (drag.on || since < 500) && drag.mode && drag.mode !== 'free' && drag.far > 24 ? { scr: 'stories', mode: drag.mode, ms: since, far: Math.round(drag.far) } : null;
+    }
     function draw() {
       var have = {}, P = B.P(); shownPacks().forEach(function (p) { have[p.id] = p; });
       body.textContent = ''; shownShelves = [];
@@ -189,7 +215,7 @@
       });
       el.setAttribute('data-shelves', String(shownShelves.length)); info.hidden = !shownShelves.length;
     }
-    return { el: el, enter: function () { B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); } };
+    return { el: el, enter: function () { B.holdPop(notAsked); B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); }, leave: function () { B.holdPop(null); } };
   };
 
   // ---------- the player ----------
