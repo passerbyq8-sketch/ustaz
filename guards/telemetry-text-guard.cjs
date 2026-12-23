@@ -489,6 +489,9 @@ const KEEP_FIELDS = [
   // CC32 K4. [turn] and [halves], beside piecesOut -- stretchesAsked: a count (0 to 3), how many stretches of such pieces the witness was asked of,
   // each alone. A number of api/ask.js; never a word of a piece. Rows CC32-Kb to Kd (request-plan guard).
   'stretchesAsked',
+  // CC32 P3. [bw2] -- emptyParts: a count, the parts of the turn no row the writer was given answers; partsShared: a count, the parts that are
+  // not empty by a row another part's search brought first. Two numbers; no word of a question, a part or a row.
+  'emptyParts', 'partsShared',
   // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
   // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
   // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).

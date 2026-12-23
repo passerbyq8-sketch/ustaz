@@ -3405,6 +3405,8 @@ export default async function handler(req, res) {
           libPoolAsked: t.libPoolAsked, libPoolFellBack: t.libPoolFellBack, libPooled: t.libPooled, libCut: t.libCut,
           // CC31 B: the library searches that did not send the pool key because it was refused inside the last five minutes (a number; with the switch of B off, no such key)
           ...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),
+          // CC32 P3: the parts of the turn no row the writer was given answers, and the parts that are not empty by a shared row alone (two counts; with the switch off the line holds neither)
+          ...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),
           // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
           phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
           // CC30 S1: the lessons searches asked for the passage that matched, those the service answered as the service of before, and the lesson

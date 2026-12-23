@@ -618,7 +618,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     };
     // `lib: true` -- the library is wired (its flag on and a token), so the library's own queries are seen beside the fatwa store's
     const LIB = { libFlagValue: 'on', libToken: 'guard-token' };
-    const turn = async ({ question, messages, reading = null, pregather = null, deps, continueWhenNotCovered = false, lib = false, startedAgoMs = 0 }) => {
+    const turn = async ({ question, messages, reading = null, pregather = null, deps, continueWhenNotCovered = false, lib = false, startedAgoMs = 0, env = {} }) => {
       const { target, wire } = makeWire();
       const pieces = [];
       const realDelta = wire.delta.bind(wire);
@@ -626,7 +626,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const out = await BW.runBw2Turn({
         question, messages: messages || [{ role: 'user', content: question }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
         providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: lib ? LIB.libFlagValue : '', libToken: lib ? LIB.libToken : '', lessonsToken: '',
-        takhrijWired: false, cards, wire, requestStartedAt: Date.now() - startedAgoMs, env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, runtime: 'STORED_FIQH',
+        takhrijWired: false, cards, wire, requestStartedAt: Date.now() - startedAgoMs, env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', ...env }, runtime: 'STORED_FIQH',
         continueWhenNotCovered, deps, reading, pregather,
       });
       const frames = framesOf(target);
@@ -739,6 +739,22 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     ok('H3i ...and when the writer\'s text for the first part has no source: that text is withdrawn, the absence is said by name, and the card still goes out',
       b19TailBare.out.telemetry.unsourcedWithheld === true && !b19TailBare.text.includes('مسألة معروفة') && b19TailBare.text.includes('لم أقف على نصٍّ في ' + second.parts[0].title)
       && b19TailBare.text.includes('<worship id="tayammum"></worship>') && !b19TailBare.text.includes(BW.BW2_NOT_COVERED), b19TailBare.text);
+
+    // CC32 P (2026-12-23), done-when 3: A PART OPENED BY ITS NAME WITH NOTHING RELEASED UNDER IT IS SAID ABSENT AS BEFORE. The reading's one written
+    // part beside a part the server answers: every row of the turn is that part's own, so the row of part P moves nothing of it.
+    {
+      const HELD = 'قال ابن باز إن التيمم يشرع عند فقد الماء.';
+      const namedText = '### ' + second.parts[0].title + '\n\n' + HELD + '\n';
+      const cOn = makeDeps({ rows: whenRows, writerText: namedText }); const cOff = makeDeps({ rows: whenRows, writerText: namedText });
+      const certOn = await turn({ question: byId.B19.q, reading: second, deps: cOn.deps, continueWhenNotCovered: true });
+      const certOff = await turn({ question: byId.B19.q, reading: second, deps: cOff.deps, continueWhenNotCovered: true, env: { CC32_P_PART_ROWS: 'off' } });
+      const ABSENT_NAMED = 'لم أقف على نصٍّ في ' + second.parts[0].title;
+      ok('CC32-Pk A PART OPENED BY ITS NAME WITH NOTHING RELEASED UNDER IT (the reading\'s one written part, its sentence withheld): the server says the part absent by its name, once, and the card still goes out -- the same text to the letter, the same writer\'s request and the same counts with the row of part P not set as with it off; the turn counts no shared part',
+        certOn.text === certOff.text && certOn.text.split(ABSENT_NAMED).length === 2 && !certOn.text.includes(HELD.slice(0, 12)) && certOn.text.includes('<worship id="tayammum"></worship>')
+        && JSON.stringify(cOn.calls.writerBody) === JSON.stringify(cOff.calls.writerBody) && cOn.calls.writer === 1 && certOn.out.telemetry.emptyParts === certOff.out.telemetry.emptyParts
+        && certOn.out.telemetry.partsShared === 0 && certOff.out.telemetry.partsShared === undefined,
+        [certOn.text === certOff.text, certOn.text.split(ABSENT_NAMED).length - 1, certOn.out.telemetry.emptyParts, certOn.out.telemetry.partsShared, certOff.out.telemetry.partsShared, cOn.calls.writer, certOn.text.includes(HELD.slice(0, 12))]);
+    }
 
     // H4 -- P9: both halves, the worldly one from general knowledge, with no card and no religious attribution
     const rP9 = { ...readingFor('P9'), worldlySystem: 'GENERAL-FRAME' };
@@ -1741,6 +1757,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
             && part3(offF) > 0 && part3(lostF) === part3(offF) && part3(onF) === 0 && ((onF.logOf('[bw2/why]') || {}).searches || []).some((line) => / part=2 form=own_words /u.test(line)) && ((onF.logOf('[bw2/why]') || {}).searches || []).some((line) => / part=2 form=completed /u.test(line))
             && bwLine(onF).partsDropped === 1 && bwLine(onF).formAsked === 'numbered' && bwLine(offF).partsDropped === 0 && bwLine(offF).formAsked === 'none' && bwLine(lostF).partsDropped === 0 && bwLine(lostF).formAsked === 'none',
             [onF.crashed, readF.outcome, readF.reason, part3(offF), part3(lostF), part3(onF), bwLine(onF).partsDropped, bwLine(onF).formAsked, bwLine(offF).partsDropped, bwLine(lostF).partsDropped]);
+          // CC32 P3 (2026-12-23): THE [bw2] LINE HOLDS THE TWO COUNTS OF PART P, through the real handler, and neither with its row off
+          const offP = await drive(user(FQ), { plan: JSON.stringify(rawForm), env: { CC32_P_PART_ROWS: 'off' } });
+          ok('CC32-Pl THROUGH THE REAL HANDLER (P3): the [bw2] line of an adult\'s turn that reached the writer holds emptyParts and partsShared, numbers both, with the row of part P not set; with the row off the line holds neither and is otherwise the line it was (the same names in the same order), and the reader is sent the same text',
+            !offP.crashed && Number.isInteger(bwLine(onF).emptyParts) && Number.isInteger(bwLine(onF).partsShared) && !('emptyParts' in bwLine(offP)) && !('partsShared' in bwLine(offP))
+            && same(Object.keys(bwLine(onF)).filter((k) => k !== 'emptyParts' && k !== 'partsShared'), Object.keys(bwLine(offP))) && Object.keys(bwLine(offP)).length > 10 && onF.text === offP.text,
+            [offP.crashed, bwLine(onF).emptyParts, bwLine(onF).partsShared, 'emptyParts' in bwLine(offP), 'partsShared' in bwLine(offP), Object.keys(bwLine(onF)).length, Object.keys(bwLine(offP)).length, onF.text === offP.text]);
           const LINE = BW.bw2FormRule(['numbered']);
           const told = (d) => JSON.stringify(d.writerBodies).includes(JSON.stringify(LINE).slice(1, -1));
           ok('CC27-B2k ...and the writer\'s request holds the form as one line of its rules, built of the closed word\'s fixed name; the writer of the switch-off turn and of the turn of a lost reading is told no such line; the reader\'s own message is in all three, whole',

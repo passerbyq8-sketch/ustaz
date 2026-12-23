@@ -338,6 +338,129 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && BW2.statusTitlesNamed('teen', {}) === true && BW2.statusTitlesNamed('young', {}) === true && BW2.statusTitlesNamed('teen', OFFT) === true);
     }
 
+    // ---------------------------------------------------------------- CC32 P (2026-12-23): A ROW TWO PARTS' SEARCHES BOTH BROUGHT IS A ROW OF BOTH
+    // MEASURED (LIVE17 message 3; CC32 P0 on b5ed95a0): a question of two parts whose second depends on the first. The completed second part's
+    // search returns the very records the first part's search returns; a row kept the tag of the FIRST part that brought it, so the second part
+    // had no row, the writer was told it has no text, and the server wrote that no text was found on it under an answer that answers it. The
+    // questions of these rows are invented (another subject than the look's). The store of each row answers by what it is asked.
+    {
+      const OFFP = { CC32_P_PART_ROWS: 'off' };
+      const WITR = 'الوتر'; const TAWARRUQ = 'التورق'; const FITR = 'الفطر'; const EID = 'العيد';
+      const fat = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const P_A = fat(3201, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة لا ينبغي تركها.');
+      const P_B = fat(3202, 'الدليل على سنية صلاة الوتر', 'ثبت في السنة المواظبة على صلاة الوتر في الحضر والسفر.');
+      const P_T = fat(3203, 'حكم بيع السلم', 'بيع السلم جائز بشروطه المعروفة عند أهل العلم.');
+      const P_F = fat(3204, 'حكم زكاة الفطر وقدرها', 'زكاة الفطر واجبة وقدرها صاع من قوت البلد عن كل فرد.');
+      const P_E = fat(3205, 'حكم صلاة العيد', 'صلاة العيد مشروعة مؤكدة.');
+      const asked = (input) => String((input && input.query) || '');
+      // TWO PARTS, THE SECOND DEPENDS ON THE FIRST: the second part's own words name no subject; its completed question names the first part's
+      const Q2 = 'ما حكم صلاة الوتر؟ وهل ثبت فيها حديث؟';
+      const DONE2 = ['ما حكم صلاة الوتر؟', 'هل ثبت في صلاة الوتر حديث؟'];
+      const cut2 = BW2.questionParts(Q2);
+      const witrStore = (input) => (asked(input).includes(WITR) ? [P_A, P_B] : []);
+      const WRP = 'صلاة الوتر سنة مؤكدة [[1]].';
+      const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, ''); // (the server's line that no text was found on a part, up to its name)
+      const says = (r, part) => r.deltas.join('').includes(lineOf(part));
+      const ruleIn = (r, rule) => JSON.stringify(r.calls.writerBody || {}).includes(JSON.stringify(rule).slice(1, -1));
+      const without = (r, rule) => JSON.stringify(r.calls.writerBody || {}).split(JSON.stringify(rule).slice(1, -1)).join('<RULE>');
+      const tel = (r) => [r.out.telemetry.parts, r.out.telemetry.emptyParts, r.out.telemetry.partsShared, r.out.telemetry.judgeKept, r.out.telemetry.pinnedRows];
+      const pOn = await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP });
+      const pOff = await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, env: OFFP });
+      // (the same store, silent to the whole message's own search: the row is new to the list at the first part, and the second part is the first to be noted beside it)
+      const partsStore = (input) => (asked(input).includes(WITR) && asked(input) !== Q2 ? [P_A, P_B] : []);
+      const newOn = await run({ question: Q2, understood: DONE2, fatwa: partsStore, writerText: WRP });
+      const newOff = await run({ question: Q2, understood: DONE2, fatwa: partsStore, writerText: WRP, env: OFFP });
+      const RULE_BOTH = cut2.length === 2 ? BW2.bw2PartsRule([cut2[0], cut2[1]], []) : '';
+      const RULE_ONE = cut2.length === 2 ? BW2.bw2PartsRule([cut2[0]], [cut2[1]]) : '';
+      ok('CC32-Pa [control: the switch off, the turn of before] the cause: the second part\'s completed question brings the very rows the first part brought, and the second part is an empty part -- the writer is told it has no text, the server writes that no text was found on it under the answer, and the turn counts no shared part',
+        cut2.length === 2 && pOff.out.telemetry.parts === 2 && pOff.out.telemetry.emptyParts === 1 && pOff.out.telemetry.partsShared === undefined && says(pOff, cut2[1]) && !says(pOff, cut2[0])
+        && ruleIn(pOff, RULE_ONE) && !ruleIn(pOff, RULE_BOTH) && pOff.out.telemetry.judgeKept === 2, ascii(JSON.stringify([cut2.length, tel(pOff), says(pOff, cut2[1]), ruleIn(pOff, RULE_ONE)])));
+      ok('CC32-Pb A ROW TWO PARTS\' SEARCHES BOTH BROUGHT IS A ROW OF BOTH (P1): the same turn with the row not set -- no part is empty, one part is not empty by a shared row alone, the writer is told BOTH parts by name and no part "has no text", and no line of the reader\'s text says that no text was found on the second part; the same where the whole message\'s own search brings nothing and the row is new to the list at the first part',
+        pOn.out.telemetry.parts === 2 && pOn.out.telemetry.emptyParts === 0 && pOn.out.telemetry.partsShared === 1 && !says(pOn, cut2[1]) && !says(pOn, cut2[0])
+        && ruleIn(pOn, RULE_BOTH) && !ruleIn(pOn, RULE_ONE) && pOn.deltas.join('') !== '' && pOff.deltas.join('').startsWith(pOn.deltas.join('').trimEnd())
+        && newOn.calls.queries.includes('search_fatawa:' + Q2) && newOn.out.telemetry.emptyParts === 0 && newOn.out.telemetry.partsShared === 1 && !says(newOn, cut2[1]) && ruleIn(newOn, RULE_BOTH) && newOff.out.telemetry.emptyParts === 1 && says(newOff, cut2[1]),
+        ascii(JSON.stringify([tel(pOn), says(pOn, cut2[1]), ruleIn(pOn, RULE_BOTH), ruleIn(pOn, RULE_ONE), tel(newOn), tel(newOff), says(newOn, cut2[1])])));
+      ok('CC32-Pc NOTHING ELSE READS IT: the judge is asked the very request of the switch-off turn (the same rows in the same order), the writer is given the same rows once each (its request is the switch-off request but for the rule of the parts), the same sources are asked the same things, and as many rows are kept and pinned',
+        pOn.calls.askUser === pOff.calls.askUser && pOn.calls.askUser.length > 0 && without(pOn, RULE_BOTH) === without(pOff, RULE_ONE) && without(pOn, RULE_BOTH).includes('<RULE>')
+        && JSON.stringify(pOn.calls.queries) === JSON.stringify(pOff.calls.queries) && pOn.out.telemetry.judgeKept === pOff.out.telemetry.judgeKept && pOn.out.telemetry.pinnedRows === pOff.out.telemetry.pinnedRows && pOn.calls.writer === 1,
+        ascii(JSON.stringify([pOn.calls.askUser === pOff.calls.askUser, without(pOn, RULE_BOTH) === without(pOff, RULE_ONE), tel(pOn), tel(pOff)])));
+      const [teenOnP, teenOffP, youngOnP, youngOffP] = [await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'teen' }), await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'teen', env: OFFP }),
+        await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'young' }), await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'young', env: OFFP })];
+      ok('CC32-Pd A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED: given the same rows, its text, its writer\'s request, its judge\'s request and its counts are those of the switch-off turn, and it counts no shared part',
+        [[teenOnP, teenOffP], [youngOnP, youngOffP]].every(([a, b]) => a.deltas.join('') === b.deltas.join('') && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser
+          && a.out.telemetry.emptyParts === b.out.telemetry.emptyParts && a.out.telemetry.partsShared === undefined && b.out.telemetry.partsShared === undefined),
+        ascii(JSON.stringify([tel(teenOnP), tel(teenOffP), tel(youngOnP), tel(youngOffP)])));
+      // THE LINE STAYS WHERE IT IS TRUE: a second part of another subject whose searches bring rows the judge keeps none of, or bring nothing
+      const Q3 = 'ما حكم صلاة الوتر؟ وما حكم بيع التورق؟';
+      const cut3 = BW2.questionParts(Q3);
+      const twoStore = (rowsOfSecond) => (input) => [...(asked(input).includes(WITR) ? [P_A] : []), ...(asked(input).includes(TAWARRUQ) ? rowsOfSecond : [])];
+      const keepsWitr = (count, user) => JSON.stringify({ d: Object.fromEntries([...String(user).matchAll(/(?:^|\n)\[(\d+)\] ([\s\S]*?)(?=\n\n\[\d+\] |$)/gu)].map((m) => [m[1], m[2].includes(WITR) ? 1 : 0])) });
+      const stays = [];
+      for (const rowsOfSecond of [[P_T], []]) {
+        const on = await run({ question: Q3, understood: [...cut3.map((p) => p.text)], fatwa: twoStore(rowsOfSecond), judge: keepsWitr, writerText: WRP });
+        const off = await run({ question: Q3, understood: [...cut3.map((p) => p.text)], fatwa: twoStore(rowsOfSecond), judge: keepsWitr, writerText: WRP, env: OFFP });
+        stays.push({ on, off, same: on.deltas.join('') === off.deltas.join('') && JSON.stringify(on.calls.writerBody) === JSON.stringify(off.calls.writerBody) && on.calls.askUser === off.calls.askUser });
+      }
+      ok('CC32-Pe THE LINE STAYS WHERE IT IS TRUE: a part whose own searches bring rows the judge keeps none of, and a part whose searches bring nothing, is an empty part with the row not set as with it off -- the same text to the letter with the server\'s line on that part once, the same writer\'s and judge\'s requests, one empty part, and no shared part',
+        cut3.length === 2 && stays.length === 2 && stays.every((s) => s.same && s.on.out.telemetry.emptyParts === 1 && s.off.out.telemetry.emptyParts === 1 && s.on.out.telemetry.partsShared === 0
+          && s.on.deltas.join('').split(lineOf(cut3[1])).length === 2 && !says(s.on, cut3[0]) && s.on.out.telemetry.judgeKept === 1),
+        ascii(JSON.stringify(stays.map((s) => [s.same, tel(s.on), tel(s.off), s.on.deltas.join('').split(lineOf(cut3[1])).length - 1]))));
+      // THREE PARTS: the third depends on the first, and the second is of another subject
+      const Q4 = 'ما حكم زكاة الفطر؟ وما حكم صلاة العيد؟ وكم مقدارها عن كل فرد؟';
+      const DONE4 = ['ما حكم زكاة الفطر؟', 'ما حكم صلاة العيد؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
+      const cut4 = BW2.questionParts(Q4);
+      const threeStore = (rowsOfSecond) => (input) => [...(asked(input).includes(FITR) ? [P_F] : []), ...(asked(input).includes(EID) ? rowsOfSecond : [])];
+      const WR4 = 'زكاة الفطر واجبة وقدرها صاع من قوت البلد [[1]].';
+      const t3On = await run({ question: Q4, understood: DONE4, fatwa: threeStore([P_E]), writerText: WR4 });
+      const t3Off = await run({ question: Q4, understood: DONE4, fatwa: threeStore([P_E]), writerText: WR4, env: OFFP });
+      ok('CC32-Pf THREE PARTS, THE THIRD DEPENDS ON THE FIRST: with the row off the third part is the empty one and the server\'s line names it; with the row not set no part is empty, one part is not empty by a shared row alone, and no line names the third part -- the second part\'s own row is its own on both',
+        cut4.length === 3 && t3Off.out.telemetry.emptyParts === 1 && says(t3Off, cut4[2]) && !says(t3Off, cut4[1]) && t3On.out.telemetry.emptyParts === 0 && t3On.out.telemetry.partsShared === 1
+        && !says(t3On, cut4[2]) && !says(t3On, cut4[1]) && !says(t3On, cut4[0]) && t3On.calls.askUser === t3Off.calls.askUser,
+        ascii(JSON.stringify([cut4.length, tel(t3On), tel(t3Off), says(t3Off, cut4[2]), says(t3On, cut4[2])])));
+      // ...and where the second part's searches bring nothing: a shared row of the first and the third part is no row of the second
+      const t3DryOn = await run({ question: Q4, understood: DONE4, fatwa: threeStore([]), writerText: WR4 });
+      const t3DryOff = await run({ question: Q4, understood: DONE4, fatwa: threeStore([]), writerText: WR4, env: OFFP });
+      // (the FIRST part's searches bring nothing, the second has the row, the third rests on the second: the part first noted beside the row is the second)
+      const Q6 = 'ما حكم صلاة العيد؟ وما حكم زكاة الفطر؟ وكم مقدارها عن كل فرد؟';
+      const DONE6 = ['ما حكم صلاة العيد؟', 'ما حكم زكاة الفطر؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
+      const cut6 = BW2.questionParts(Q6);
+      const firstDryOn = await run({ question: Q6, understood: DONE6, fatwa: threeStore([]), writerText: WR4 });
+      ok('CC32-Pg A SHARED ROW IS A ROW OF THE PARTS THAT BROUGHT IT AND OF NO OTHER: the same three parts where the second part\'s searches bring nothing -- with the row not set the second part alone is empty and keeps its line, once, the third is not empty by the shared row and has no line; with the row off both are empty and both have their lines; and where it is the FIRST part whose searches bring nothing and the third rests on the second, the first part alone is empty and has its line, the third is not empty by the shared row',
+        t3DryOn.out.telemetry.emptyParts === 1 && t3DryOn.out.telemetry.partsShared === 1 && t3DryOn.deltas.join('').split(lineOf(cut4[1])).length === 2 && !says(t3DryOn, cut4[2]) && !says(t3DryOn, cut4[0])
+        && t3DryOff.out.telemetry.emptyParts === 2 && says(t3DryOff, cut4[1]) && says(t3DryOff, cut4[2])
+        && cut6.length === 3 && firstDryOn.out.telemetry.emptyParts === 1 && firstDryOn.out.telemetry.partsShared === 1 && says(firstDryOn, cut6[0]) && !says(firstDryOn, cut6[1]) && !says(firstDryOn, cut6[2]),
+        ascii(JSON.stringify([tel(t3DryOn), tel(t3DryOff), t3DryOn.deltas.join('').split(lineOf(cut4[1])).length - 1, says(t3DryOn, cut4[2]), cut6.length, tel(firstDryOn), says(firstDryOn, cut6[0]), says(firstDryOn, cut6[2])])));
+      // three parts that all rest on the first part's rows: the second and the third are each not empty by the shared row
+      const Q5 = 'ما حكم زكاة الفطر؟ وهل يجوز تعجيلها قبل العيد بيومين؟ وكم مقدارها عن كل فرد؟';
+      const DONE5 = ['ما حكم زكاة الفطر؟', 'هل يجوز تعجيل زكاة الفطر قبل يوم العيد بيومين؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
+      const cut5 = BW2.questionParts(Q5);
+      const fitrOnly = (input) => (asked(input).includes(FITR) ? [P_F] : []);
+      const allOn = await run({ question: Q5, understood: DONE5, fatwa: fitrOnly, writerText: WR4 });
+      const allOff = await run({ question: Q5, understood: DONE5, fatwa: fitrOnly, writerText: WR4, env: OFFP });
+      ok('CC32-Ph A ROW THREE PARTS BROUGHT IS A ROW OF THE THREE: the second and the third part each rest on the first part\'s row -- with the row not set no part is empty and two are not empty by a shared row alone; with the row off two are empty',
+        cut5.length === 3 && allOn.out.telemetry.emptyParts === 0 && allOn.out.telemetry.partsShared === 2 && !says(allOn, cut5[1]) && !says(allOn, cut5[2]) && allOff.out.telemetry.emptyParts === 2,
+        ascii(JSON.stringify([cut5.length, tel(allOn), tel(allOff)])));
+      // A ROW ONLY ITS OWN PART BROUGHT, AND A ROW NO PART BROUGHT (the store is asked a part in its own words, and the whole message whole)
+      const ownOnly = (input) => (cut3.length === 2 && asked(input) === cut3[0].text ? [P_A] : []);
+      const ownOn = await run({ question: Q3, fatwa: ownOnly, writerText: WRP });
+      const ownOff = await run({ question: Q3, fatwa: ownOnly, writerText: WRP, env: OFFP });
+      const wholeOnly = (input) => (asked(input).includes(WITR) && asked(input).includes(TAWARRUQ) ? [P_A] : []);
+      const wholeOn = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP });
+      const wholeOff = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: OFFP });
+      ok('CC32-Pi THE TAG STANDS AND THE WHOLE QUESTION\'S SEARCH IS NO PART\'S SEARCH: a row that only its own part\'s search brought is that part\'s row as before (one empty part, the other; no shared part), and a row that only the search of the whole question brought is no part\'s row (both parts empty, no shared part) -- each the switch-off turn to the letter',
+        ownOn.calls.queries.some((q) => q === 'search_fatawa:' + cut3[0].text) && ownOn.out.telemetry.judgeKept === 1 && ownOn.out.telemetry.emptyParts === 1 && ownOn.out.telemetry.partsShared === 0 && says(ownOn, cut3[1]) && !says(ownOn, cut3[0])
+        && ownOn.deltas.join('') === ownOff.deltas.join('') && JSON.stringify(ownOn.calls.writerBody) === JSON.stringify(ownOff.calls.writerBody)
+        && wholeOn.out.telemetry.judgeKept === 1 && wholeOn.out.telemetry.emptyParts === 2 && wholeOn.out.telemetry.partsShared === 0 && wholeOn.deltas.join('') === wholeOff.deltas.join('') && JSON.stringify(wholeOn.calls.writerBody) === JSON.stringify(wholeOff.calls.writerBody),
+        ascii(JSON.stringify([tel(ownOn), tel(ownOff), tel(wholeOn), tel(wholeOff), ownOn.deltas.join('') === ownOff.deltas.join(''), wholeOn.deltas.join('') === wholeOff.deltas.join('')])));
+      const CURES_P = await esm('lib/cures.js');
+      const askSrcP = fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8');
+      ok('CC32-Pj THE SWITCH AND THE LOG (P3): the row is CC32_P_PART_ROWS under the key PR, on where it is not set, off by off, false and 0; the turn\'s two counts are numbers, and the [bw2] line of api/ask.js holds emptyParts and partsShared together, only where the turn counted the shared parts (with the switch off the line holds neither)',
+        CURES_P.CURES.PR && CURES_P.CURES.PR.row === 'CC32_P_PART_ROWS' && CURES_P.cureOn('PR', {}) === true && ['off', 'false', '0'].every((v) => CURES_P.cureOn('PR', { CC32_P_PART_ROWS: v }) === false)
+        && Number.isInteger(pOn.out.telemetry.emptyParts) && Number.isInteger(pOn.out.telemetry.partsShared)
+        && askSrcP.split('...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),').length === 2
+        && askSrcP.split('partsShared').length === 4 && askSrcP.split('emptyParts').length === 3);
+    }
+
     // ---------------------------------------------------------------- T2
     {
       const r = await run({ writerText: [U.s1, U.bad, U.s3].join(' ') });
