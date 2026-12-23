@@ -51735,6 +51735,13 @@ function MemorizeScreen({ profile, onExit, onPlayVerse, onPlaySurah, onStopAudio
     for (let k = 0; k < prefs.repA; k++) {
       if (runIdRef.current !== myRun) return; // stopped / mode switched / screen left / restarted
       setAdnanAyah(a);
+      // KIDS3 K7: a surah is opened with the basmala. Before the first hearing of verse 1 in a round (never on a repeat of
+      // the verse, never in the one-verse replay) the same folder's 001001 plays first; surah 1 (its verse 1 is the basmala)
+      // and surah 9 (it has none) stay as they were. It is not a verse: nothing is counted and no pause follows it.
+      if (a === 1 && k === 0 && selectedSurah !== 1 && selectedSurah !== 9) {
+        try { await onPlayVerse(1, 1, prefs.speed, prefs.kids ? MEM86_KIDS_RECITER : undefined); } catch (e) {}
+        if (runIdRef.current !== myRun) return;
+      }
       const t0 = performance.now();
       try { await onPlayVerse(selectedSurah, a, prefs.speed, prefs.kids ? MEM86_KIDS_RECITER : undefined); } catch (e) {} // resolves when the ayah audio ENDS
       if (runIdRef.current !== myRun) return;

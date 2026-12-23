@@ -12576,7 +12576,10 @@ setAdnanRunning(false);};const startAdnan=async()=>{if(!ready||!selectedSurah||!
 if(adnanTimeoutRef.current){clearTimeout(adnanTimeoutRef.current);adnanTimeoutRef.current=null;}const myRun=++runIdRef.current;// local cancel token for THIS run
 setAdnanRunning(true);// Item 86 (memorizer): the range may end before the surah does; each ayah and the whole range repeat.
 const last=adnanEnd>=startAyah?Math.min(adnanEnd,surahCount):surahCount;for(let round=0;round<prefs.repR;round++)for(let a=startAyah;a<=last;a++)for(let k=0;k<prefs.repA;k++){if(runIdRef.current!==myRun)return;// stopped / mode switched / screen left / restarted
-setAdnanAyah(a);const t0=performance.now();try{await onPlayVerse(selectedSurah,a,prefs.speed,prefs.kids?MEM86_KIDS_RECITER:undefined);}catch(e){}// resolves when the ayah audio ENDS
+setAdnanAyah(a);// KIDS3 K7: a surah is opened with the basmala. Before the first hearing of verse 1 in a round (never on a repeat of
+// the verse, never in the one-verse replay) the same folder's 001001 plays first; surah 1 (its verse 1 is the basmala)
+// and surah 9 (it has none) stay as they were. It is not a verse: nothing is counted and no pause follows it.
+if(a===1&&k===0&&selectedSurah!==1&&selectedSurah!==9){try{await onPlayVerse(1,1,prefs.speed,prefs.kids?MEM86_KIDS_RECITER:undefined);}catch(e){}if(runIdRef.current!==myRun)return;}const t0=performance.now();try{await onPlayVerse(selectedSurah,a,prefs.speed,prefs.kids?MEM86_KIDS_RECITER:undefined);}catch(e){}// resolves when the ayah audio ENDS
 if(runIdRef.current!==myRun)return;const elapsed=performance.now()-t0;// Item 86: with the children's recording the repetition is already in the audio, so only the short pause follows.
 const pause=prefs.kids?ADNAN_PAUSE_FLOOR:Math.min(ADNAN_PAUSE_CEIL,Math.max(ADNAN_PAUSE_FLOOR,elapsed*ADNAN_PAUSE_FACTOR));await new Promise(r=>{adnanTimeoutRef.current=setTimeout(r,pause);});if(runIdRef.current!==myRun)return;}if(runIdRef.current===myRun){setAdnanRunning(false);setAdnanAyah(null);}// natural completion
 };const repeatAyah=async()=>{const a=adnanAyah||startAyah;stopAdnan();// halt the loop + audio + pending pause first
