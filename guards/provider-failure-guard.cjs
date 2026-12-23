@@ -374,6 +374,12 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
     // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
     const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
+    // (CC33 W5) one line more on a turn where the server's line of absence was weighed ([absence]: a turn the gather road handed on, or a turn of
+    // parts it answered itself), and two counts more on [free-brain/redactions] -- what the older road's two holds removed. The line is taken out and
+    // the two counts are set aside before the comparison; row T-W5 holds what they say on these turns.
+    const CC33_LINES = ['[absence]'];
+    const CC33_REDACTION_KEYS = ['removedRulings', 'removedStatements'];
+    const lessRemoved = (entry) => { if (entry[1] !== '[free-brain/redactions]' || typeof entry[2] !== 'string') return entry; try { const o = JSON.parse(entry[2]); for (const k of CC33_REDACTION_KEYS) delete o[k]; return [entry[0], entry[1], JSON.stringify(o), ...entry.slice(3)]; } catch { return entry; } };
     // (CC30 F2) and the store asked any word, best first: the rank service's one request (this stub answers it 404, as a host with no deployment
     // does), after which the turn asks today's request -- the same calls as before, row T-F2 -- and its four counts on [bw2]
     // (CC31 A: by POST, the address the route alone -- row T-A1)
@@ -389,7 +395,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
         .map((f) => (f && f.type === 'ezik_replace' ? { ...f, text: String(f.text || '').replace(UNREACHED_RE, '') }
           : (f && f.type === 'content_block_delta' && f.delta ? { ...f, delta: { ...f.delta, text: String(f.delta.text || '').replace(UNREACHED_RE, '') } } : f))),
       // (CC21 F3: the turn's one `[turn]` line is written on every turn that heard a reading or a witness, with the reading switch off too; row T2 holds its words)
-      logs: turn.logs.filter((entry) => entry[1] !== '[turn]' && !CC25_LINES.includes(entry[1])).map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
+      logs: turn.logs.filter((entry) => entry[1] !== '[turn]' && !CC25_LINES.includes(entry[1]) && !CC33_LINES.includes(entry[1])).map(lessRemoved).map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
     const added = []; const turnLines = []; const orderFlags = []; const whySaid = []; const endSaid = []; const endSeats = []; const keptSaid = []; const openingSaid = []; const formSaid = [];
     const rankSaid = []; // (CC30 F2)
     const poolSaid = []; // (CC30 F3)
@@ -408,6 +414,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     const shelvesSaid = []; // (CC30 L3)
     const encycSaid = []; // (CC30 E1)
     const partsSaid = []; // (CC32 P3)
+    const absenceSaid = []; const removedSaid = []; // (CC33 W5)
     FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
     for (const pair of HEALTHY) {
       const name = pair.join('/');
@@ -432,6 +439,8 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       shelvesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].tafsirAsked, entry[2].takhrijAsked, entry[2].takhrijCut, entry[2].shelvesBy])); // (CC30 L3)
       encycSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2].encycIndex)); // (CC30 E1)
       partsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].emptyParts, entry[2].partsShared])); // (CC32 P3)
+      absenceSaid.push([name, ...now.logs.filter((entry) => entry[1] === '[absence]').map((entry) => entry[2])]); // (CC33 W5)
+      removedSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/redactions]').map((entry) => { try { const o = JSON.parse(entry[2]); return [name, o.removedRulings, o.removedStatements, Object.keys(o).join(',')]; } catch { return [name, 'unread']; } })); // (CC33 W5)
       rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
       formSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'partsDropped' in entry[2] ? entry[2].partsDropped : 'absent', entry[2] && 'formAsked' in entry[2] ? entry[2].formAsked : 'absent']));
       if (then) titleSaid.push([name, titlesNamed(now.frames), titlesNamed(then.frames)]); // (CC31 T)
@@ -458,6 +467,12 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // (CC32 P3) the [bw2] line of an adult's turn that reached the writer holds the two counts of the parts together
     ok('T-P3 [CC32 P3] every [bw2] line of these turns holds the two counts of the parts together -- the parts with no row of their own search, and the parts that rest on a row another part\'s search brought first -- each a count; no part of these turns rests on such a row (0)',
       partsSaid.length >= 1 && partsSaid.every(([empty, shared]) => Number.isInteger(empty) && empty >= 0 && shared === 0), JSON.stringify(partsSaid));
+    // (CC33 W5) the record of what the older road's holds removed, and the line of the seat that weighs the server's line of absence
+    ok('T-W5 [CC33 W5] every [free-brain/redactions] line of these turns holds the two counts of what the older road\'s holds removed, each a count, standing after `destructive` and before `carried` (none was removed on these turns: 0 and 0); the turn the gather road handed on with a word that is no finding about the sources (B1/RELIGIOUS: none_released) writes ONE [absence] line -- seat handed, that word, not asked, why not_a_finding, no line -- and no other of these turns writes one',
+      removedSaid.length >= 1 && removedSaid.every(([, rulings, statements, keys]) => rulings === 0 && statements === 0 && String(keys).startsWith('destructive,removedRulings,removedStatements,carried'))
+      && absenceSaid.length === HEALTHY.length && absenceSaid.every(([name, ...lines]) => (name === 'B1/RELIGIOUS'
+        ? lines.length === 1 && lines[0].seat === 'handed' && lines[0].first === 'none_released' && lines[0].asked === false && lines[0].why === 'not_a_finding' && lines[0].line === 'none' && lines[0].lines === 0 && lines[0].words === '' && lines[0].state === ''
+        : lines.length === 0)), JSON.stringify([absenceSaid.map(([name, ...lines]) => [name, lines.length, lines[0] && lines[0].first, lines[0] && lines[0].why]), removedSaid.map((r) => r.slice(0, 3))]));
     // (CC31 A) the rank service and the near service are asked by POST and their address is the route alone
     ok('T-A1 [CC31 A] every request of the handler to the rank service and to the near service is a POST whose address holds no query and whose body is a JSON object that opens with q and holds none but the names q, also, limit, scholar',
       twoHosts.length >= 2 && twoHosts.every((x) => x[0] === 'POST' && x[1] === false && x[2].split(',')[0] === 'q' && x[2].split(',').every((k) => ['q', 'also', 'limit', 'scholar'].includes(k))), JSON.stringify(twoHosts.slice(0, 8)));

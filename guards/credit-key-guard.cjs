@@ -690,7 +690,8 @@ function sweep(files) {
   ok('S1 no file of api/ or lib/ reads an Anthropic key but ' + MODULE, found.reads.length === 0, found.reads);
   ok('S2 no file of api/ or lib/ sends to Anthropic but through it (or through providerFetch, which does)', found.sends.length === 0, found.sends);
   ok('S3 a file that speaks to Anthropic calls no platform fetch of its own', found.bare.length === 0, found.bare);
-  const SEATS = ['api/ask.js', 'api/tashkeel.js', 'lib/provider-call.js', 'lib/free-brain/loop.js', 'lib/before-writing-v2.js', 'lib/front-sorter.js', 'lib/request-plan.js', 'lib/lang/model.js', 'lib/ledger/model.js', 'lib/rerank/index.js', 'lib/stored-deen.js', 'lib/hybrid-deen.js'];
+  // (CC33 W: lib/absence-check.js -- the check of a reply that is about to go out -- is a seat that sends through the module, the thirteenth)
+  const SEATS = ['api/ask.js', 'api/tashkeel.js', 'lib/provider-call.js', 'lib/free-brain/loop.js', 'lib/before-writing-v2.js', 'lib/front-sorter.js', 'lib/request-plan.js', 'lib/lang/model.js', 'lib/ledger/model.js', 'lib/rerank/index.js', 'lib/stored-deen.js', 'lib/hybrid-deen.js', 'lib/absence-check.js'];
   ok('S4 the sweep sees the seats it is about (it is not green because it found nothing)', same(Object.keys(found.through).sort(), [...SEATS].sort()), found.through);
   ok('S5 the module prints nothing, and the one thing it keeps between calls is a time', !/console\s*[.[]|process\s*\.\s*std|throw\b/.test(code(files[MODULE])) && same(code(files[MODULE]).match(/^(?:let|var)\b.*$/gm), ['let parkedUntil = 0;'])
     && same(code(files[MODULE]).match(/^const \w+ = new \w+/gm), ['const servedLog = new AsyncLocalStorage']), code(files[MODULE]).match(/^(?:let|var|const \w+ = new)\b.*$/gm));

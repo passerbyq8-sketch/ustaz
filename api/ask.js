@@ -163,6 +163,8 @@ import {
 import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
 import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
 import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
+import { startAbsenceCheck, ABSENCE_FINDINGS } from '../lib/absence-check.js'; // CC33 W: the one check of a reply, before the server says that no text answers a question
+import { bw2SearchedJoined, bw2AbsenceOpen, questionPartSentence as absenceLineOf } from '../lib/before-writing-v2.js'; // CC33 W: the server's line of a question, and where both roads searched
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -3314,6 +3316,16 @@ export default async function handler(req, res) {
     let bw2Continued = false;
     // SPEED W6A A2: what the before-writing path gathered for this turn, handed on with it (null when it was not).
     let bw2HandOver = null;
+    // CC33 W (2026-12-23): WHERE THE SOURCES DO NOT ANSWER WHAT WAS ASKED, THE SERVER SAYS SO -- ON TWO WORDS, as a worldly turn needs two. The first is
+    // the gather road's own finding; the second is ONE check of the reply the reader is about to get (lib/absence-check.js: a fast call by the
+    // model and the client the witness uses, with a budget of its own). `absenceAsk` is that asking: on an adult's turn that is no work on a
+    // text, with the switch on (CC33_W_ABSENCE_SAID, read in lib/cures.js); null on every other turn, and then nothing of this part acts.
+    // `bw2Absence` is the finding of a turn the gather road handed on: its closed word, the turn's questions and where that road searched.
+    const absenceAsk = band === 'adult' && cureOn('W') && !task
+      ? (given) => startAbsenceCheck({ ...given, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null;
+    let bw2Absence = null;
+    // (W5) the [absence] line of a handed-on turn that ends before its reply stands: the closed word says why the check was not asked
+    const absenceEnds = (why) => { if (bw2Absence) console.log('[absence]', { seat: 'handed', first: bw2Absence.word, asked: false, why: ABSENCE_FINDINGS.includes(bw2Absence.word) ? why : 'not_a_finding', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 }); };
     if (bw2Taken) {
       const { runBw2Turn: bw2Road, createBw2Wire: bw2Wire } = await import('../lib/before-writing-v2.js');
       const runBw2Turn = besideRoad(bw2Road);
@@ -3421,6 +3433,7 @@ export default async function handler(req, res) {
           // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
           keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
           stretchRun: stretchGiven, // CC33 R
+          absenceCheck: absenceAsk, // CC33 W6 (Addendum 1): the check, for a turn of two parts or more this road answers itself whose release held the writer's own sentence of absence
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
           formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
@@ -3547,6 +3560,8 @@ export default async function handler(req, res) {
           endSeat: t.endSeat,
         });
       }
+      // CC33 W5: what the seat of the absence did on a turn this road answered itself (closed words and counts; lib/before-writing-v2.js runBw2Turn)
+      if (bw2Out && bw2Out.absenceNote) console.log('[absence]', { ...bw2Out.absenceNote });
       // ORDER A2 item 8: the judge's and the writer's calls the provider refused, each `call:status:type`
       if (bw2Out && Array.isArray(bw2Out.providerFailures) && bw2Out.providerFailures.length) {
         console.warn('[provider]', { degraded: bw2Out.providerFailures, outcome: t && t.providerLost ? 'lost' : 'failed' });
@@ -3576,6 +3591,8 @@ export default async function handler(req, res) {
       bw2Delivery = false;
       bw2Continued = true;
       bw2HandOver = bw2Out.handOver || null;
+      // CC33 W1: THE FIRST WORD -- the closed word this road handed the turn on with, its questions, where it searched (given only where the asking is)
+      bw2Absence = absenceAsk && bw2Out.absence ? { word: String((t && t.continued) || ''), parts: Array.isArray(bw2Out.absence.parts) ? bw2Out.absence.parts : [], searched: bw2Out.absence.searched || null } : null;
       const searchAgain = () => { try { res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`); } catch { /* a status line never fails a turn */ } };
       if (onRoad) besideWord.onSettled((word) => { if (!word) searchAgain(); }); else searchAgain();
       if (mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5: asked beside the road that goes on
@@ -3877,8 +3894,12 @@ export default async function handler(req, res) {
         }));
       const destructive = (Array.isArray(out.verdict?.sentences) ? out.verdict.sentences : [])
         .filter((row) => row && /^(?:removed-|replaced-|last-resort)/u.test(String(row.action || '')));
+      // CC33 W5: THE STATEMENTS THIS ROAD REMOVED FOR HAVING NO SOURCE ARE ON ITS RECORD. MEASURED (LIVE18 message 10): two rulings and four statements
+      // were removed, `degraded` counted them and this line said destructive 0. Their counts, never their text (an adult's turn, the switch on).
+      const removedCount = (word) => (Array.isArray(out.degraded) ? out.degraded : []).reduce((sum, entry) => { const at = String(entry).startsWith(word + ':') ? Number(String(entry).slice(word.length + 1)) : 0; return sum + (Number.isInteger(at) && at > 0 ? at : 0); }, 0);
       console.log('[free-brain/redactions]', JSON.stringify({
         destructive: destructive.length,
+        ...(band === 'adult' && cureOn('W') ? { removedRulings: removedCount('unsourced_ruling_removed'), removedStatements: removedCount('unsourced_statement_removed') } : {}),
         carried: redactions.length,
         // Said out loud rather than left as a silent empty array: a turn that cut something and
         // recorded nothing is the state this item exists to end, and it must be visible as such.
@@ -4052,6 +4073,7 @@ export default async function handler(req, res) {
         answerLog.note({ flags: [PROVIDER_LOST_FLAG] });
         out.degraded.push('provider_lost:apology');
         console.log('[free-brain/end]', { seat: 'provider_lost', ends: 'apology' }); // CC25 L4
+        absenceEnds('no_reply'); // CC33 W5
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
       }
       const takhrij = takhrijDecision();
@@ -4252,6 +4274,7 @@ export default async function handler(req, res) {
         answerLog.note({ flags: ['refusal_fallback'] });
         out.degraded.push('refusal:not_covered');
         console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' }); // CC25 L4
+        absenceEnds('no_reply'); // CC33 W5
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
@@ -4278,6 +4301,7 @@ export default async function handler(req, res) {
         answerLog.note({ flags: ['unsourced_withheld'] });
         out.degraded.push('unsourced:not_covered');
         console.log('[free-brain/end]', { seat: 'unsourced', ends: 'not_found' }); // CC25 L4
+        absenceEnds('no_source'); // CC33 W5: the reply does not stand -- the server's not-found line and the offer, as before
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
@@ -4296,6 +4320,7 @@ export default async function handler(req, res) {
         if (notCoveredEnds === 'line') {
           answerLog.note({ flags: ['unsourced_withheld'] });
           console.log('[free-brain/end]', { seat: 'unsourced_ruling', ends: 'not_found' }); // CC25 L4
+          absenceEnds('no_source'); // CC33 W5
           return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
         }
         if (notCoveredEnds === 'both') readerText = (String(readerText || '').trim() ? String(readerText).trim() + '\n\n' : '') + BW2_NOT_COVERED;
@@ -4312,6 +4337,7 @@ export default async function handler(req, res) {
         console.log('[document]', { outcome: owed.state, action: owed.action });
         if (owed.action === 'withheld') {
           console.log('[free-brain/end]', { seat: 'document_withheld', ends: 'apology' }); // CC25 L4
+          absenceEnds('no_reply'); // CC33 W5
           return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
         }
         readerText = owed.text;
@@ -4322,6 +4348,47 @@ export default async function handler(req, res) {
       // CC30 U3: on a worldly turn a board tag that holds one table goes out as the table (what was streamed stays the head of the reply)
       const turnUnboxed = turnShape ? turnShape.bw2UnboxTables(readerText, { sent: liveFreeBrainUnits.sent }) : null;
       if (turnUnboxed && turnUnboxed.count) { readerText = turnUnboxed.text; console.log('[worldly/table]', { seat: 'turn', count: turnUnboxed.count }); }
+      // CC33 W2, W3 (2026-12-23): THE SECOND WORD AND THE LINE. MEASURED (LIVE18 message 10; CC33 W0 on 45916fb8): the reader asked who said a saying and
+      // in which book; the gather road's writer wrote its marker over 14 kept rows and the turn was handed on; this road's draft opened on its own
+      // sentence that no such saying was found, which the hold of unsourced statements removed (CC24 C10: a writer's sentence with no mark does not
+      // go out -- NOT TOUCHED), and the reader got cited lines about the subject and no word that what he asked was not found.
+      // On a turn the gather road handed on with a FINDING about the sources (marker, judge_none, no_rows: a call that failed or was cut short is
+      // no finding), whose reply here STANDS (it shows a source and is about to go out, not cut at the token cap), the check is asked once: the
+      // turn's questions that carry no line of the server already, and the reply as the reader will get it. For each question it calls
+      // not_answered the server's own line is written, once, in the wording CC32 N leaves it, naming where the search ran on both roads: BEFORE
+      // the reply where nothing of it has gone out, AFTER it where it has begun to go out. answered, unsure, late, failed, a reply that cannot
+      // be read: nothing is added. The check never changes or removes a word of the reply. The reply waits for the check inside its budget.
+      let absenceUnits = out.readerUnits;
+      if (bw2Absence) {
+        const note = { seat: 'handed', first: bw2Absence.word, asked: false, why: '', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 };
+        const open = bw2AbsenceOpen(readerText, bw2Absence.parts);
+        if (!ABSENCE_FINDINGS.includes(bw2Absence.word)) note.why = 'not_a_finding';
+        else if (out.truncated === true) note.why = 'cut';
+        else if (!String(readerText || '').trim() || freeBrainVisibleSourceCount === 0) note.why = 'no_source';
+        else if (!open.length) note.why = 'carried';
+        else {
+          const run = absenceAsk({ questions: open.map((p) => p.ask), reply: readerText, signal: readerGone });
+          if (!run) note.why = 'no_reply';
+          else {
+            note.asked = true;
+            const said = await run.promise;
+            if (readerGone.aborted) return;
+            Object.assign(note, { state: said.state, words: said.words.map((w) => w || 'none').join('+'), ms: said.ms, inTokens: said.inTokens, outTokens: said.outTokens });
+            const olderRows = Array.isArray(out.evidence) ? out.evidence : [];
+            const olderHas = (kind) => (olderRows.some((row) => row && row.kind === kind) ? [1] : []);
+            const where = bw2SearchedJoined(bw2Absence.searched, { fatwa: olderRows.filter((row) => row && row.kind === 'fatwa').map((row) => ({ publisher: String(row.publisher || '') })),
+              library: olderHas('lib_book'), encyclopedia: olderHas('encyclopedia'), lessons: olderHas('lesson') });
+            const lines = open.filter((_p, i) => said.words[i] === 'not_answered').map((p) => absenceLineOf(p, where));
+            if (lines.length) {
+              const text = lines.join('\n\n');
+              if (liveFreeBrainUnits.opened) { readerText = String(readerText).replace(/\s+$/u, '') + '\n\n' + text; note.line = 'after'; }
+              else { absenceUnits = Array.isArray(out.readerUnits) && out.readerUnits.length ? [text + '\n', ...out.readerUnits] : out.readerUnits; readerText = text + '\n\n' + readerText; note.line = 'before'; }
+              note.lines = lines.length;
+            }
+          }
+        }
+        console.log('[absence]', note);
+      }
       const freeBrainBody = appendRemovedPersonIdentityNote(
         appendRemovedPersonAnswerNote(
           readerText + (out.truncated === true ? TRUNCATED_MARK : ''),
@@ -4332,7 +4399,7 @@ export default async function handler(req, res) {
         removedIdentityQuestion,
       );
       if (takhrijDisclosureOnce(freeBrainBody, takhrijNote)) out.degraded.push('takhrij:limit_declared');
-      return emitFreeBrain(freeBrainBody, out.readerUnits);
+      return emitFreeBrain(freeBrainBody, absenceUnits); // (CC33 W3: the units, with the server's line before them where it stands before the reply)
     }
 
     if (storedContext.runtime === 'STORED_FIQH') {

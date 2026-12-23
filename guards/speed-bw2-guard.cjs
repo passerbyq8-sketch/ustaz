@@ -262,6 +262,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ...(opts.keepUnheld === undefined ? {} : { keepUnheld: opts.keepUnheld }), // (CC31 D2)
       ...(opts.phraseRunOf ? { phraseRun: opts.phraseRunOf(deps) } : {}), // (CC30 P2: the phrases of the call beside the reading)
       ...(opts.stretchRunOf ? { stretchRun: opts.stretchRunOf(deps) } : {}), // (CC33 R: the stretches that are being read)
+      ...(opts.absenceCheck ? { absenceCheck: opts.absenceCheck } : {}), // (CC33 W6: the asking of the check of a reply)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
@@ -528,6 +529,186 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && JSON.stringify(headsOfR(valve)) === JSON.stringify([HV]) && valve.deltas.join('').split(lineW).length === 2 && valve.deltas.join('').includes(BODY_V),
         ascii(JSON.stringify([numberOf(probeV, R_W.title), BW2.partSentenceWanted(partNamed(QW_DONE), HV + '\n' + BODY_V + '.'), BW2.partSentenceWanted(partNamed(QW_DONE), BODY_V + '.'), valve.out.telemetry.stretchParts, valve.out.telemetry.parts, valve.out.telemetry.emptyParts, headsOfR(valve).length, valve.deltas.join('').split(lineW).length - 1])));
       runB.cancel();
+    }
+
+    // ---------------------------------------------------------------- CC33 W (2026-12-23; Addendum 1): THE SERVER SAYS THE ABSENCE ON TWO WORDS
+    // MEASURED (CC33 R5 on 45916fb8): on a turn of two parts the gather road answers itself, the writer's own sentence that no text answers the
+    // second part is held by the release, with its heading where it stood under one, and no line is written for that part: the reader is told
+    // nothing of the second question. W6: that holding is the first word; the second is one check of the reply (lib/absence-check.js), asked
+    // once when the reply is complete, of the parts that carry no line of the server; for each part it calls not_answered the server's line is
+    // appended, once. Here: the check itself, the helpers of the line, and the turn (runBw2Turn) with a stand-in for the model the check asks.
+    // The handler's side -- the turn the gather road handed on -- is in the request-plan guard (rows CC33-Wa to Wi; the rows here are CC33-Wq to Wy). The questions are invented.
+    {
+      const OFFW = { CC33_W_ABSENCE_SAID: 'off' };
+      const AC = await esm('lib/absence-check.js');
+      const FSW = await esm('lib/front-sorter.js'); const UNITS_W = await esm('lib/bw2-units.js');
+      const sameW = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const WITR = 'الوتر'; const FITR = 'الفطر';
+      const fatW = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const W_W = fatW(3401, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة وليست واجبة.');
+      const W_F = fatW(3402, 'زكاة الفطر على الصغير', 'تجب زكاة الفطر على الصغير والكبير من المسلمين.');
+      const QA = 'ما حكم صلاة الوتر؟'; const QB = 'وهل تجب زكاة الفطر على الصغير؟'; const QB_DONE = 'هل تجب زكاة الفطر على الصغير؟';
+      const MSG = QA + ' ' + QB; const UND = [QA, QB_DONE];
+      const asked = (input) => String((input && input.query) || '');
+      const store = (input) => (asked(input).includes(FITR) && !asked(input).includes(WITR) ? [W_F] : (asked(input).includes(WITR) ? [W_W] : []));
+      const witrOnly = (input) => (asked(input).includes(WITR) && !asked(input).includes(FITR) ? [W_W] : []);
+      const [PA, PB] = partsAsNamed(MSG, UND);
+      const headOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, ''); // (the line of a part up to where it names the sources)
+      const linesOf = (r, part) => r.deltas.join('').split(headOf(part)).length - 1;
+      const numberOf = (r, title) => { const m = new RegExp('\\[(\\d+)\\] fatwa: ' + title).exec(r.calls.askUser || ''); return m ? Number(m[1]) : 0; };
+      // the check as the caller hands it (api/ask.js): the real asking, with a stand-in for the model
+      const checkOf = (say, seen) => (given) => AC.startAbsenceCheck({ ...given, timeoutMs: 250, env: {}, ask: async (call) => {
+        seen.push({ given, call });
+        if (say === '@fail') throw new Error('stand-in');
+        if (say === '@never') return new Promise((resolve) => { if (call.signal) call.signal.addEventListener('abort', () => resolve(''), { once: true }); });
+        return { text: typeof say === 'function' ? say(call) : say, inTokens: 31, outTokens: 9 };
+      } });
+      const SAYS = (a, b) => JSON.stringify({ 1: a, 2: b });
+      const two = (more = {}) => run({ question: MSG, understood: UND, fatwa: store, ...more });
+
+      // -- the check itself
+      const sent = [];
+      const provider = { fetch: async (url, init) => { sent.push({ url, init, body: JSON.parse(init.body) }); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'Here: {"1":"answered","2":"NOT_ANSWERED","3":"perhaps"} done' }], usage: { input_tokens: 44, output_tokens: 12 } }) }; }, error: (m) => new Error(m), failureOf: () => null };
+      const REPLY_W = 'صلاة الوتر سنة مؤكدة [[3]].\n\n<source site="binbaz.org.sa" url="https://binbaz.org.sa/fatwas/3401">حكم صلاة الوتر</source>';
+      const real = await AC.startAbsenceCheck({ questions: [QA, ' ', QB_DONE, 'ثالث؟'], reply: REPLY_W, providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: { h: '1' }, env: {}, provider }).promise;
+      const b0 = (sent[0] || {}).body || {};
+      const late = await AC.startAbsenceCheck({ questions: [QA], reply: 'x', timeoutMs: 40, env: {}, ask: () => new Promise(() => {}) }).promise;
+      const failed = await AC.startAbsenceCheck({ questions: [QA], reply: 'x', env: {}, ask: async () => { throw new Error('stand-in'); } }).promise;
+      const prose = await AC.startAbsenceCheck({ questions: [QA, QB_DONE], reply: 'x', env: {}, ask: async () => 'I cannot tell.' }).promise;
+      const SYSTEM_SHA = require('crypto').createHash('sha256').update(AC.ABSENCE_CHECK_SYSTEM).digest('hex');
+      ok('CC33-Wy THE CHECK OF A REPLY (lib/absence-check.js; W2): one call -- the witness\'s model, the check\'s own instruction and token cap, temperature 0, not streamed, no tool, one message that numbers the questions (each on one line, the empty ones out) and then gives the reply with its tags and its marks of rows taken out; its answer is read as the first JSON object, each key a closed word in any case, and a value that is none of the three is no word; it returns the state, the words, the time and the provider\'s token counts; a call that does not answer inside its budget is late, a call that throws is failed, prose with no object is unreadable -- and in each of those every word is empty; no question or no reply: nothing is asked; no more than five questions; the instruction is the one the annex of the report holds (its hash)',
+        sent.length === 1 && sent[0].url === 'https://api.anthropic.invalid/v1/messages' && sent[0].init.method === 'POST' && sameW(sent[0].init.headers, { h: '1' })
+        && b0.model === FSW.sorterModel({}) && b0.system === AC.ABSENCE_CHECK_SYSTEM && b0.max_tokens === AC.ABSENCE_CHECK_MAX_TOKENS && AC.ABSENCE_CHECK_MAX_TOKENS === 80 && b0.temperature === 0 && !('stream' in b0) && !('tools' in b0)
+        && sameW(Object.keys(b0).sort(), ['max_tokens', 'messages', 'model', 'system', 'temperature']) && b0.messages.length === 1 && b0.messages[0].role === 'user'
+        && b0.messages[0].content === 'QUESTIONS:\n1. ' + QA + '\n2. ' + QB_DONE + '\n3. ثالث؟\n\nREPLY:\nصلاة الوتر سنة مؤكدة.\n\nحكم صلاة الوتر'
+        && real.state === 'word' && sameW(real.words, ['answered', 'not_answered', '']) && real.inTokens === 44 && real.outTokens === 12 && Number.isInteger(real.ms)
+        && late.state === 'late' && sameW(late.words, ['']) && failed.state === 'failed' && sameW(failed.words, ['']) && prose.state === 'unreadable' && sameW(prose.words, ['', ''])
+        && AC.startAbsenceCheck({ questions: [], reply: 'x' }) === null && AC.startAbsenceCheck({ questions: [' '], reply: 'x' }) === null && AC.startAbsenceCheck({ questions: [QA], reply: ' <a> [[1]] ' }) === null
+        && AC.absenceCheckQuestions(['1', '2', '3', '4', '5', '6', '7']).length === 5 && AC.ABSENCE_CHECK_QUESTIONS_MAX === 5 && AC.ABSENCE_CHECK_MS === 4000
+        && sameW(AC.readAbsenceCheckReply('{"1":"unsure","2":"answered"}', 2), { words: ['unsure', 'answered'], read: true }) && sameW(AC.readAbsenceCheckReply('{"2":"answered"}', 2), { words: ['', 'answered'], read: true })
+        && AC.readAbsenceCheckReply('{"1":1}', 1).read === false && AC.readAbsenceCheckReply('["answered"]', 1).read === false && AC.readAbsenceCheckReply('{"1":"answered"', 1).read === false && AC.readAbsenceCheckReply(null, 1).read === false
+        && SYSTEM_SHA === '1a1aa5eeb9b09863bdb03a48a0a4cf172b5bfce7c98e3eeed31e731a521fa4d5',
+        ascii(JSON.stringify([sent.length, b0.model, b0.max_tokens, Object.keys(b0).sort(), real, late.state, failed.state, prose.state, SYSTEM_SHA])));
+
+      // -- the helpers of the line
+      const plain = BW2.bw2AbsencePart({ text: ' هل   تجب زكاة الفطر على الصغير؟ ' }); const named = BW2.bw2AbsencePart(PB);
+      const planOwn = BW2.bw2AbsencePart({ text: QB_DONE, title: 'زكاة الفطر' });
+      const LINE_IBN = BW2.questionPartSentence(PB, [IBN_BAZ]); const LINE_NONE = BW2.questionPartSentence(PB, []);
+      const OLD_SHORT = BW2.questionPartSentence({ ...PB, byQuestion: false, title: PB.shortTitle }, [IBN_BAZ]);
+      const rowsOf = (publisher) => [{ publisher }];
+      ok('CC33-Wx THE LINE\'S OWN HELPERS (W3): a part the turn names by its question keeps its name, and the question the check is asked of is that name; any other part -- a bare question, a plan\'s own part -- is named by its question whole, its old name kept as its short title; a text carries the line of a part whatever sources that line names, in the wording of now and in the older wording with the short title, and a text that carries the line of another part does not; of a turn\'s parts the open ones are those the text carries no line for, and none where the text already carries the server\'s own sentence that its sources hold no text; where the search ran is the scholars of the fatwa rows and the three other sources that answered, and two roads\' are joined with each name once',
+        named.byQuestion === true && named.title === PB.title && named.ask === PB.title && named.shortTitle === PB.shortTitle
+        && plain.byQuestion === true && plain.title === QB_DONE && plain.ask === QB_DONE && plain.asked === true && plain.shortTitle === BW2.shortPartTitle(QB_DONE)
+        && planOwn.title === QB_DONE && planOwn.shortTitle === 'زكاة الفطر' && BW2.questionPartSentence(planOwn, []) === BW2.questionPartSentence(plain, [])
+        && LINE_IBN !== LINE_NONE && BW2.carriesAbsenceLine('نص. ' + LINE_IBN, named) === true && BW2.carriesAbsenceLine(LINE_NONE, named) === true && BW2.carriesAbsenceLine(OLD_SHORT, named) === true
+        && BW2.carriesAbsenceLine(LINE_IBN, BW2.bw2AbsencePart(PA)) === false && BW2.carriesAbsenceLine('', named) === false
+        && sameW(BW2.bw2AbsenceOpen(LINE_IBN, [BW2.bw2AbsencePart(PA), named]).map((p) => p.ask), [PA.title]) && BW2.bw2AbsenceOpen('نص.', [BW2.bw2AbsencePart(PA), named]).length === 2
+        && BW2.bw2AbsenceOpen('نص. ' + NOT_COVERED, [BW2.bw2AbsencePart(PA), named]).length === 0 && BW2.bw2AbsenceOpen('نص.', [null, { ask: '' }]).length === 0
+        && sameW(BW2.bw2SearchedOf({ fatwa: [{ publisher: IBN_BAZ, text: 'x' }], library: [{ a: 1 }, { a: 2 }], encyclopedia: [], lessons: null }), { fatwa: [{ publisher: IBN_BAZ }], library: [1], encyclopedia: [], lessons: [] })
+        && sameW(BW2.bw2SearchedJoined({ fatwa: rowsOf(IBN_BAZ), library: [1], encyclopedia: [], lessons: [] }, { fatwa: rowsOf(IBN_BAZ), library: [], encyclopedia: [1], lessons: [] }),
+          BW2.searchedSourceNames({ fatwa: rowsOf(IBN_BAZ), library: [1], encyclopedia: [1], lessons: [] }))
+        && BW2.bw2SearchedJoined(null, null).length === 0,
+        ascii(JSON.stringify([named.ask === PB.title, plain.title === QB_DONE, plain.shortTitle, BW2.carriesAbsenceLine(LINE_NONE, named), BW2.carriesAbsenceLine(OLD_SHORT, named), BW2.bw2AbsenceOpen(LINE_IBN, [BW2.bw2AbsencePart(PA), named]).length, BW2.bw2SearchedJoined({ fatwa: rowsOf(IBN_BAZ), library: [1] }, { encyclopedia: [1] }).length])));
+
+      // -- the turn: the cause, the row off, the two words
+      const probe = await two();
+      const ANS_A = W_W.text.replace(/\.$/u, '') + ' [[' + numberOf(probe, W_W.title) + ']].'; const ANS_B = W_F.text.replace(/\.$/u, '') + ' [[' + numberOf(probe, W_F.title) + ']].';
+      const ABSENT = 'أما زكاة الفطر على الصغير فلم أقف في النصوص المعروضة على ما يبين حكمها.';
+      const WT_HELD = ANS_A + '\n\n' + ABSENT; const WT_HEAD = '### ' + PA.title + '\n' + ANS_A + '\n\n### ' + PB.title + '\n' + ABSENT;
+      const WT_BOTH = '### ' + PA.title + '\n' + ANS_A + '\n\n### ' + PB.title + '\n' + ANS_B;
+      const none = await two({ writerText: WT_HELD }); const noneHead = await two({ writerText: WT_HEAD });
+      const seenOff = []; const off = await two({ writerText: WT_HELD, env: OFFW, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenOff) });
+      ok('CC33-Wq [control: no asking handed in, and the switch off] THE CAUSE (Addendum 1): a turn of two parts, each with a row of its own; the writer answers the first and writes its own sentence that it found nothing on the second -- the release holds that sentence, no part is empty, the reader is sent the first answer and NO line and no word of the second question; under headings the second heading is held too; with the switch off and an asking handed in, the asking is never made and the reply is that reply to the letter',
+        none.out.telemetry.parts === 2 && none.out.telemetry.emptyParts === 0 && none.out.telemetry.heldNotCoveredSentence === 1 && !(none.out.telemetry.heldEmptyHeading > 0)
+        && none.deltas.join('').includes(W_W.text.replace(/\.$/u, '')) && linesOf(none, PB) === 0 && linesOf(none, PA) === 0 && !none.deltas.join('').includes(FITR) && !('absenceNote' in none.out)
+        && noneHead.out.telemetry.heldNotCoveredSentence === 1 && noneHead.out.telemetry.heldEmptyHeading === 1 && linesOf(noneHead, PB) === 0 && !noneHead.deltas.join('').includes(FITR)
+        && seenOff.length === 0 && off.deltas.join('') === none.deltas.join('') && !('absenceNote' in off.out) && sameW(off.calls.writerBody, none.calls.writerBody),
+        ascii(JSON.stringify([none.out.telemetry.parts, none.out.telemetry.emptyParts, none.out.telemetry.heldNotCoveredSentence, none.out.telemetry.heldEmptyHeading, linesOf(none, PB), none.deltas.join('').includes(FITR), noneHead.out.telemetry.heldNotCoveredSentence, noneHead.out.telemetry.heldEmptyHeading, seenOff.length, off.deltas.join('') === none.deltas.join('')])));
+
+      const seenOn = []; const on = await two({ writerText: WT_HELD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenOn) });
+      const seenHead = []; const onHead = await two({ writerText: WT_HEAD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenHead) });
+      const tail = on.deltas.join('').startsWith(none.deltas.join('')) ? on.deltas.join('').slice(none.deltas.join('').length) : '';
+      const givenOn = (seenOn[0] || {}).given || {}; const callOn = (seenOn[0] || {}).call || {};
+      ok('CC33-Wr THE SERVER SAYS IT WHERE TWO WORDS AGREE (W6): the same turn with the asking handed in -- the check is asked ONCE, after the writer\'s last unit, of both parts\' questions whole in the reader\'s order and of the reply as the reader got it (its card and its marks taken out, the held sentence not in it); it calls the second not_answered and the server\'s line of THAT part is appended after the reply, once, naming the question whole and where the search ran; what stands before the line is the reply of the turn with no asking, to the letter; the note says seat own, the first word held_sentence, the words, the time, the tokens, the line after; under headings the first word is held_both and the line is appended once',
+        seenOn.length === 1 && sameW(givenOn.questions, [PA.title, PB.title]) && givenOn.reply === none.deltas.join('') && String(callOn.user || '').startsWith('QUESTIONS:\n1. ' + PA.title + '\n2. ' + PB.title + '\n\nREPLY:\n')
+        && !String(callOn.user).includes('[[') && !String(callOn.user).includes('<') && !String(callOn.user).includes(ABSENT.slice(0, 20)) && callOn.system === AC.ABSENCE_CHECK_SYSTEM && callOn.maxTokens === AC.ABSENCE_CHECK_MAX_TOKENS
+        && tail.trim().startsWith(headOf(PB)) && tail.includes(IBN_BAZ) && linesOf(on, PB) === 1 && linesOf(on, PA) === 0 && on.deltas.join('').trim().endsWith(tail.trim())
+        && sameW({ ...on.out.absenceNote, ms: 0 }, { seat: 'own', first: 'held_sentence', asked: true, why: '', state: 'word', words: 'answered+not_answered', ms: 0, inTokens: 31, outTokens: 9, line: 'after', lines: 1 }) && Number.isInteger(on.out.absenceNote.ms)
+        && sameW(on.calls.writerBody, none.calls.writerBody) && on.calls.askUser === none.calls.askUser
+        && seenHead.length === 1 && onHead.out.absenceNote.first === 'held_both' && onHead.out.absenceNote.lines === 1 && linesOf(onHead, PB) === 1 && onHead.deltas.join('').startsWith(noneHead.deltas.join('')),
+        ascii(JSON.stringify([seenOn.length, sameW(givenOn.questions, [PA.title, PB.title]), givenOn.reply === none.deltas.join(''), tail.trim().startsWith(headOf(PB)), tail.includes(IBN_BAZ), linesOf(on, PB), on.out.absenceNote, seenHead.length, onHead.out.absenceNote && onHead.out.absenceNote.first, linesOf(onHead, PB)])));
+
+      // -- every other word of the check adds nothing
+      const others = [];
+      for (const [name, say, state, words] of [['answered twice', SAYS('answered', 'answered'), 'word', 'answered+answered'], ['unsure', SAYS('answered', 'unsure'), 'word', 'answered+unsure'], ['late', '@never', 'late', 'none+none'], ['failed', '@fail', 'failed', 'none+none'],
+        ['unreadable', 'I cannot tell.', 'unreadable', 'none+none'], ['a word that is none of the three', SAYS('answered', 'no'), 'word', 'answered+none'], ['one key of two', JSON.stringify({ 1: 'answered' }), 'word', 'answered+none']]) {
+        const seen = []; const r = await two({ writerText: WT_HELD, absenceCheck: checkOf(say, seen) }); const n = r.out.absenceNote || {};
+        others.push([name, seen.length === 1 && r.deltas.join('') === none.deltas.join('') && n.seat === 'own' && n.asked === true && n.state === state && n.words === words && n.line === 'none' && n.lines === 0, n.state, n.words, r.deltas.join('') === none.deltas.join('')]);
+      }
+      ok('CC33-Ws EVERY OTHER WORD OF THE CHECK ADDS NOTHING (W6): the check says answered of both parts, unsure of the second, comes late, fails, writes prose and no object, writes a word that is none of the three, or gives one key of two -- the reply is the reply of the turn with no asking, to the letter; the check was asked once and the note says its state and its words; no line is appended',
+        others.every((x) => x[1] === true), ascii(JSON.stringify(others)));
+
+      // -- nothing held: the check is not asked
+      const seenBoth = []; const both = await two({ writerText: WT_BOTH, absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenBoth) }); const bothNone = await two({ writerText: WT_BOTH });
+      const seenEmpty = []; const empty = await two({ fatwa: witrOnly, writerText: '### ' + PA.title + '\n' + ANS_A.replace(/\[\[\d+\]\]/u, '[[1]]'), absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenEmpty) });
+      const emptyNone = await two({ fatwa: witrOnly, writerText: '### ' + PA.title + '\n' + ANS_A.replace(/\[\[\d+\]\]/u, '[[1]]') });
+      ok('CC33-Wt WHERE NOTHING WAS HELD THE CHECK IS NOT ASKED (W6): the writer answers both parts under their headings and the release holds nothing -- the asking is never made though its stand-in would call both parts not_answered, no line is appended, the reply is the reply of the turn with no asking and the note says nothing_held; a part that is EMPTY by the count of rows gets the line today\'s rule writes, once, with no check asked',
+        seenBoth.length === 0 && both.deltas.join('') === bothNone.deltas.join('') && linesOf(both, PA) + linesOf(both, PB) === 0 && both.deltas.join('').includes(W_F.text.replace(/\.$/u, ''))
+        && sameW(both.out.absenceNote, { seat: 'own', first: 'none', asked: false, why: 'nothing_held', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 })
+        && seenEmpty.length === 0 && empty.out.telemetry.emptyParts === 1 && linesOf(empty, PB) === 1 && empty.deltas.join('') === emptyNone.deltas.join('') && empty.out.absenceNote.why === 'nothing_held',
+        ascii(JSON.stringify([seenBoth.length, both.deltas.join('') === bothNone.deltas.join(''), both.out.absenceNote, seenEmpty.length, empty.out.telemetry.emptyParts, linesOf(empty, PB), empty.deltas.join('') === emptyNone.deltas.join('')])));
+
+      // -- a line today's rules wrote stands, and no second line is written under it
+      const WT_EMPTY_HELD = '### ' + PA.title + '\n' + ANS_A.replace(/\[\[\d+\]\]/u, '[[1]]') + '\n\n' + ABSENT;
+      const seenUnder = []; const under = await two({ fatwa: witrOnly, writerText: WT_EMPTY_HELD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenUnder) });
+      const underNone = await two({ fatwa: witrOnly, writerText: WT_EMPTY_HELD });
+      const seenUnderNot = []; const underNot = await two({ fatwa: witrOnly, writerText: WT_EMPTY_HELD, absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenUnderNot) });
+      ok('CC33-Wu A LINE TODAY\'S RULES WROTE STANDS, THE CHECK IS NOT ASKED ABOUT THAT PART AND NO SECOND LINE IS WRITTEN UNDER IT (W6): the second part is empty by the count of rows and the writer writes its own sentence of absence too -- the release holds the sentence and today\'s rule writes the line of the second part; the check is asked of the FIRST part alone; where its stand-in calls a second question not_answered the reply still holds the second part\'s line ONCE and is the reply of the turn with no asking; where it calls the first not_answered the first part\'s line is appended, once, after the second\'s',
+        underNone.out.telemetry.emptyParts === 1 && underNone.out.telemetry.heldNotCoveredSentence === 1 && linesOf(underNone, PB) === 1
+        && seenUnder.length === 1 && sameW(seenUnder[0].given.questions, [PA.title]) && under.deltas.join('') === underNone.deltas.join('') && linesOf(under, PB) === 1 && under.out.absenceNote.words === 'answered' && under.out.absenceNote.lines === 0
+        && seenUnderNot.length === 1 && linesOf(underNot, PB) === 1 && linesOf(underNot, PA) === 1 && underNot.deltas.join('').indexOf(headOf(PB)) < underNot.deltas.join('').indexOf(headOf(PA)) && underNot.out.absenceNote.lines === 1,
+        ascii(JSON.stringify([underNone.out.telemetry.emptyParts, underNone.out.telemetry.heldNotCoveredSentence, linesOf(underNone, PB), seenUnder.length, seenUnder[0] && seenUnder[0].given.questions.length, under.deltas.join('') === underNone.deltas.join(''), linesOf(under, PB), seenUnderNot.length, linesOf(underNot, PA), underNot.out.absenceNote])));
+
+      // -- one question asked twice: two parts, one line (FOUND BY A FAULT THAT SURVIVED THE FIRST PASS: the seat's own second look at what has gone out, before it
+      // appends a line, was driven by no row -- the parts the check is asked of are those that carry no line when it is asked, and two of them can be one question)
+      const MSG3 = QA + ' ' + QB + ' ' + QB; const UND3 = [QA, QB_DONE, QB_DONE];
+      const SAYS3 = JSON.stringify({ 1: 'answered', 2: 'not_answered', 3: 'not_answered' });
+      const seenTwice = []; const twice = await run({ question: MSG3, understood: UND3, fatwa: store, writerText: WT_HELD, absenceCheck: checkOf(SAYS3, seenTwice) });
+      const twiceNone = await run({ question: MSG3, understood: UND3, fatwa: store, writerText: WT_HELD });
+      ok('CC33-Wz ONE QUESTION ASKED TWICE IS GIVEN ONE LINE (W6): the reader asks the second question twice -- three parts, two of them one question; the writer answers the first and writes its own sentence that it found nothing, which the release holds; the check is asked once, of the three, and calls the second and the third not_answered -- the server\'s line of that question is appended ONCE (the second look at what has gone out stops the line of the third), after the reply of the turn with no asking, and the note counts one line',
+        twiceNone.out.telemetry.parts === 3 && twiceNone.out.telemetry.heldNotCoveredSentence === 1 && linesOf(twiceNone, PB) === 0
+        && seenTwice.length === 1 && seenTwice[0].given.questions.length === 3 && seenTwice[0].given.questions[1] === seenTwice[0].given.questions[2]
+        && linesOf(twice, PB) === 1 && linesOf(twice, PA) === 0 && twice.deltas.join('').startsWith(twiceNone.deltas.join(''))
+        && twice.out.absenceNote.words === 'answered+not_answered+not_answered' && twice.out.absenceNote.lines === 1 && twice.out.absenceNote.line === 'after',
+        ascii(JSON.stringify([twiceNone.out.telemetry.parts, twiceNone.out.telemetry.heldNotCoveredSentence, seenTwice.length, seenTwice[0] && seenTwice[0].given.questions.length, linesOf(twice, PB), twice.out.absenceNote])));
+
+      // -- a turn of one part, and a young or a teen reader
+      const seenOne = []; const oneText = W_W.text.replace(/\.$/u, '') + ' [[1]].\n\n' + ABSENT;
+      const one = await run({ question: QA, understood: [QA], fatwa: store, writerText: oneText, absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenOne) });
+      const oneNone = await run({ question: QA, understood: [QA], fatwa: store, writerText: oneText });
+      const minors = [];
+      for (const band of ['teen', 'young']) { const seen = []; const a = await two({ writerText: WT_HELD, band, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seen) }); const b = await two({ writerText: WT_HELD, band }); minors.push([band, seen.length === 0 && a.deltas.join('') === b.deltas.join('') && !('absenceNote' in a.out) && sameW(a.calls.writerBody, b.calls.writerBody)]); }
+      const turnSrc = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+      ok('CC33-Wv A TURN OF ONE PART IS NEVER TAKEN AT THIS SEAT, NOR A YOUNG OR A TEEN READER\'S TURN (W6): one question whose writer answers it and adds a sentence of absence -- the asking is never made and the reply is the reply of the turn with no asking; a teen and a young reader\'s turn of two parts with the asking handed in is the turn with none, in the reply and in the writer\'s request, and carries no note; the seat stands after the lines today\'s rules write and before the sentence of a source that failed, and it reads the switch of part W and the band',
+        seenOne.length === 0 && one.deltas.join('') === oneNone.deltas.join('') && !('absenceNote' in one.out) && minors.every((x) => x[1] === true)
+        && turnSrc.split("if (typeof absenceCheck === 'function' && absenceOn && qparts.length >= 2 && !(signal && signal.aborted)) {").length === 2
+        && turnSrc.split("const absenceOn = band === 'adult' && cureOn('W', env);").length === 2
+        && turnSrc.indexOf("if (typeof absenceCheck === 'function' && absenceOn && qparts.length >= 2") > turnSrc.indexOf('const sentence = questionPartSentence(p, searched);')
+        && turnSrc.indexOf("if (typeof absenceCheck === 'function' && absenceOn && qparts.length >= 2") < turnSrc.indexOf('if (absenceAppended && unreached() && !String(wire.sent || \'\').includes(unreached())) releaser.append(unreached());'),
+        ascii(JSON.stringify([seenOne.length, one.deltas.join('') === oneNone.deltas.join(''), 'absenceNote' in one.out, minors])));
+
+      // -- the hand-on carries the finding's questions and where this road searched
+      const handed = await two({ writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true }); const handedOff = await two({ writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true, env: OFFW });
+      const handedTeen = await two({ writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true, band: 'teen' });
+      const oneHanded = await run({ question: QA, understood: [QA], fatwa: store, writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true });
+      // (read so that a turn that hands on no sources fails this row by its name -- found by a fault the first pass caught by a crash of this guard and not by a row)
+      const searchedF = handed.out.absence && handed.out.absence.searched && Array.isArray(handed.out.absence.searched.fatwa) ? handed.out.absence.searched.fatwa : [];
+      ok('CC33-Ww A TURN THIS ROAD HANDS ON CARRIES ITS QUESTIONS AND WHERE IT SEARCHED (W1): handed on with the marker, the turn gives the caller its parts as the server\'s line names them -- each its question whole, in the reader\'s order -- and the sources its search ran in (the scholars of its fatwa rows, the other sources by a mark, no row); a turn of one question gives that question as the reading completed it; with the switch off, and for a teen reader, the hand-on is the object of before',
+        handed.out.continued === true && handed.out.telemetry.continued === 'marker' && !!handed.out.absence && sameW(handed.out.absence.parts.map((p) => p.ask), [PA.title, PB.title]) && handed.out.absence.parts.every((p) => p.byQuestion === true)
+        && sameW(searchedF.map((r) => Object.keys(r)), searchedF.map(() => ['publisher'])) && searchedF.length >= 1 && BW2.bw2SearchedJoined(handed.out.absence.searched, null).includes(IBN_BAZ)
+        && oneHanded.out.continued === true && sameW(oneHanded.out.absence.parts.map((p) => p.ask), [QA])
+        && handedOff.out.continued === true && !('absence' in handedOff.out) && handedTeen.out.continued === true && !('absence' in handedTeen.out),
+        ascii(JSON.stringify([handed.out.continued, handed.out.telemetry.continued, handed.out.absence && handed.out.absence.parts.length, searchedF.length, oneHanded.out.absence && oneHanded.out.absence.parts.length, 'absence' in handedOff.out, 'absence' in handedTeen.out])));
     }
 
     // ---------------------------------------------------------------- CC32 P (2026-12-23): A ROW TWO PARTS' SEARCHES BOTH BROUGHT IS A ROW OF BOTH
@@ -918,7 +1099,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         bwSrcN.split("      if (carriesPartSentence(String(wire.sent || ''), p, searched)) return;").length === 2
         && bwSrcN.split("    if (!carriesPartSentence(String(wire.sent || ''), p, searched) && partSentenceWanted(p, answerText())) { releaser.append(sentence); absenceAppended = true; }\n").length === 2
         && bwSrcN.split("({ ...p, shortTitle: p.title, title: named[k].name, byQuestion: true, asked: named[k].asked })").length === 2
-        && bwSrcN.split('carriesPartSentence(').length === 4,
+        // (CC33 W: the count is of the function's own line, the two seats and -- since part W -- the one helper that asks it of a line whatever sources it names, carriesAbsenceLine)
+        && bwSrcN.split('carriesPartSentence(').length === 5 && bwSrcN.split('  return carriesPartSentence(text, part, []);').length === 2,
         ascii(JSON.stringify([bwSrcN.split('carriesPartSentence(').length, bwSrcN.split('shortTitle: p.title').length])));
     }
 

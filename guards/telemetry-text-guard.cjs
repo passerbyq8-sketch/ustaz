@@ -500,6 +500,14 @@ const KEEP_FIELDS = [
   // CC32 P3. [bw2] -- emptyParts: a count, the parts of the turn no row the writer was given answers; partsShared: a count, the parts that are
   // not empty by a row another part's search brought first. Two numbers; no word of a question, a part or a row.
   'emptyParts', 'partsShared',
+  // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
+  // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
+  // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
+  // unreadable | late | failed), words (the check's closed words, one a question, joined by '+', or none), ms, inTokens and outTokens (numbers), line
+  // (before | after | none), lines (a count). [free-brain/redactions] -- removedRulings and removedStatements: counts of what the older road's two holds
+  // removed, summed from the loop's own counts; never their text. Literals, counts and closed words of the code; never a word of a question, of a reply
+  // or of a reader. Rows CC33-Wa to Wi (request-plan guard) and CC33-Wq to Wy (speed-bw2) hold the closed words.
+  'state', 'words', 'ms', 'line', 'lines', 'removedRulings', 'removedStatements',
   // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
   // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
   // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).

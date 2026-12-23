@@ -1331,7 +1331,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // scenario: plan = the reply to the reading ('' = junk), sorter = the sorter's word -- or how its call ends: '@500' (the provider
     // refuses it), '@never' (it does not answer; the sorter's own budget ends it); body = extra fields of the request body
     // (CC15: plan '@never' = the reading does not answer, its own budget ends it; '@500' = the provider refuses it; writerText = what the writer writes)
-    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1, planUsage = { input_tokens: 1, output_tokens: 1 }, phrases: phraseOf = RP.PHRASE_CALL_NONE } = {}) {
+    const AC33 = await esm('lib/absence-check.js'); // CC33 W: the check of a reply (its instruction is how a drive knows its request)
+    async function drive(messages, { plan: planOf = '', sorter: sorterOf = 'RELIGIOUS', env = {}, headers = {}, band = 'adult', age = 35, body = {}, writerText = WRITER_TEXT, taskText = null, planDelayMs = 0, witnessSeen = null, judgeKeeps = 1, planUsage = { input_tokens: 1, output_tokens: 1 }, phrases: phraseOf = RP.PHRASE_CALL_NONE, fatwaOf = null, check: checkOf = '' } = {}) {
       for (const k of ENV_KEYS) delete process.env[k];
       process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
       process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
@@ -1360,6 +1361,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const times = { readingAnswered: null, firstSearch: null, firstWriter: null }; // (CC19-o: what left before the reading had answered)
       const writerBodies = [];
       const judgeBodies = []; // (CC24 C13: what the judge was asked)
+      const checkBodies = []; // (CC33 W: what the check of a reply was asked; it answers `check` -- no object unless a row gives one)
       const phraseBodies = []; // (CC30 P2: what the call of the phrases was asked; it answers `phrases` -- the one word NONE unless a row gives lines)
       globalThis.fetch = async (url, init) => {
         const u = String(url);
@@ -1372,8 +1374,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (!again21) calls.push((!/^https?:/.test(u) ? 'store:' : (u.includes('api.anthropic.com') && isReadingSystem(JSON.parse(init.body).system) ? 'reading:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === FS.WITNESS_SYSTEM ? 'witness:' : (u.includes('api.anthropic.com') && JSON.parse(init.body).system === RP.PHRASE_CALL_SYSTEM ? 'phrase:' : 'call:')))) + (init && init.method ? init.method : 'GET') + ' ' + u + ' ' + sha(init && init.body));
         if (u.startsWith(FC.FATWA_BASE)) {
           const pathname = new URL(u).pathname;
+          // (CC33 W: a row whose store holds records of its own answers for itself -- its health and its scholars too; the guard's own store is down for both)
+          const ownStore = fatwaOf ? fatwaOf(u, pathname) : null;
+          if (ownStore && init && init.method === 'GET' && ['/api/v1/health', '/api/v1/scholars'].includes(pathname)) return jsonResponse(u, ownStore);
           if (init && init.method === 'GET' && ['/api/v1/health', '/api/v1/scholars'].includes(pathname)) return jsonResponse(u, {}, 503);
           counts.fatwa += 1; if (times.firstSearch === null) times.firstSearch = performance.now();
+          if (ownStore) return jsonResponse(u, ownStore);
           return jsonResponse(u, { ok: true, schemaVersion: FC.FATWA_SCHEMA, results: [], scholars: [], pagination: { total: 0 }, counts: { scholars: 0 } });
         }
         if (u.includes('api.anthropic.com')) {
@@ -1412,6 +1418,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           // (CC30 P2: the call of the phrases, beside the reading on an adult's turn: counted apart, answered with the row's `phrases`)
           if (b.system === RP.PHRASE_CALL_SYSTEM) { counts.phrase = (counts.phrase || 0) + 1; phraseBodies.push(b); const said = typeof phraseOf === 'function' ? phraseOf(b) : phraseOf; if (said === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500); if (said === '@never') { await new Promise((resolve) => { const t = setTimeout(resolve, 9000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); }); const gone = new Error('aborted'); gone.name = 'AbortError'; throw gone; } return jsonResponse(u, { content: [{ type: 'text', text: said }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); }
+          // (CC33 W: the check of a reply that is about to go out: counted apart, in no other list, answered with the row's `check`)
+          if (b.system === AC33.ABSENCE_CHECK_SYSTEM) { counts.check = (counts.check || 0) + 1; order.push('check'); checkBodies.push(b); const said = typeof checkOf === 'function' ? checkOf(b) : checkOf; if (said === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500); if (said === '@never') { await new Promise((resolve) => { const t = setTimeout(resolve, 9000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); }); const gone = new Error('aborted'); gone.name = 'AbortError'; throw gone; } return jsonResponse(u, { content: [{ type: 'text', text: said }], stop_reason: 'end_turn', usage: { input_tokens: 21, output_tokens: 8 } }); }
           // (a worldly part's general-knowledge call opens on its fixed rule: counted apart, so a row can say none was made)
           if (JSON.stringify(b.messages || []).includes(BW.BW2_WORLDLY_RULE.slice(0, 40))) counts.worldly = (counts.worldly || 0) + 1;
           if (b.system === BW.BW2_JUDGE_SYSTEM) { counts.judge += 1; order.push('judge'); judgeBodies.push(b); } else if (b.stream) { counts.writer += 1; order.push('writer'); } else { counts.other += 1; order.push('other'); }
@@ -1440,6 +1448,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           // (CC19: a minor's everyday branch is a plain call under the reader's own system: it is answered by the writer's stand-in when a row gives it one)
           if (!b.tools && Array.isArray(b.system) && band !== 'adult' && writerText !== WRITER_TEXT) return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           if (!b.tools) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ d: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [String(i + 1), judgeKeeps])) }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+          // (CC33 W: `@tool` -- the round is answered with a tool's call: the tool the handler forces, else the fatwa search, else the first tool handed; its query the head of the reader's message. `{ text, stop }` -- a reply and its stop reason)
+          if (say === '@tool' && (b.tools || []).length) { const def = (b.tool_choice && b.tool_choice.type === 'tool' ? (b.tools || []).find((x) => x.name === b.tool_choice.name) : null) || (b.tools || []).find((x) => x.name === 'search_fatwas') || b.tools[0]; const key = def && def.input_schema && Array.isArray(def.input_schema.required) && def.input_schema.required[0] ? def.input_schema.required[0] : 'query'; return jsonResponse(u, { content: [{ type: 'tool_use', id: 'toolu_guard_' + counts.other, name: def.name, input: { [key]: String(messages[messages.length - 1].content).split(/\s+/u).slice(0, 8).join(' ') } }], stop_reason: 'tool_use', usage: { input_tokens: 1, output_tokens: 1 } }); }
+          if (say && typeof say === 'object') return jsonResponse(u, { content: [{ type: 'text', text: String(say.text || '') }], stop_reason: say.stop || 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
           return jsonResponse(u, { content: [{ type: 'text', text: say }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }
         if (u.includes('api.search.brave.com')) return jsonResponse(u, { web: { results: [] } });
@@ -1468,7 +1479,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const logsOf = (tag) => logs.filter((a) => a[0] === tag).map((a) => a[1]);
       const reads = frames.filter((f) => f.type === 'ezik_status' && f.stage === 'read');
       // (ORDER BRAIN-B-R2: and the request, whose answer log the handler's own wrapper attached -- rows R2j to R2l read its flags)
-      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingBodies, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times, phraseBodies };
+      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingBodies, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times, phraseBodies, checkBodies };
     }
     const user = (q) => [{ role: 'user', content: q }];
     const idealOf = (id) => JSON.stringify(byId[id].ideal);
@@ -3952,6 +3963,154 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && twoKept.d.text === twoKeptOff.d.text && same(twoKept.d.writerBodies, twoKeptOff.d.writerBodies) && same(twoKept.d.judgeBodies, twoKeptOff.d.judgeBodies)
               && twoKept.d.counts.reading === twoKeptOff.d.counts.reading + 2 && !(twoKept.bw.stretchParts > 0) && !('stretchWaitMs' in twoKept.bw),
               [twoKept.d.crashed && String(twoKept.d.crashed.stack || twoKept.d.crashed).slice(0, 300), twoKept.turn, twoKept.bw.partsDropped, twoKept.d.text === twoKeptOff.d.text, same(twoKept.d.judgeBodies, twoKeptOff.d.judgeBodies), same(twoKept.d.writerBodies, twoKeptOff.d.writerBodies), twoKept.d.counts.reading, twoKeptOff.d.counts.reading, twoKept.bw.stretchParts, twoKept.bw.stretchWaitMs]);
+          }
+          // -- ORDER CC33 W (2026-12-23): WHERE THE SOURCES DO NOT ANSWER WHAT WAS ASKED, THE SERVER SAYS SO -- ON TWO WORDS. MEASURED (LIVE18 message 10;
+          // CC33 W0 on 45916fb8): the gather road's writer wrote its marker over 14 kept rows and handed the turn on; the older road's draft opened on
+          // its own sentence that nothing was found, which the hold of unsourced statements removed, and the reader got cited lines about the subject
+          // and no word that what he asked was not found. W1: the first word is the gather road's own finding (marker, judge_none, no_rows). W2: the
+          // second is ONE check of the reply that is about to go out (lib/absence-check.js). W3: for each question the check calls not_answered the
+          // server's line, once, before the reply. The store of these rows answers with two records of this block's own (built on a recorded row);
+          // the gather road's writer (its request is streamed) writes the marker and the older road's writer what the row gives; the check's
+          // stand-in answers what the row gives. The message is this block's own two questions, not the measured one.
+          {
+            const W33 = 'CC33_W_ABSENCE_SAID'; const offW = { [W33]: 'off' };
+            const UNITS_W = await esm('lib/bw2-units.js');
+            const STORE_W = require('./fixtures-speed-wasl-fatwas.json');
+            let bodyW = null;
+            for (const k of Object.keys(STORE_W)) { if (!k.includes('/fatwas/search')) continue; try { const b = JSON.parse(STORE_W[k].body); if (Array.isArray(b.results) && b.results.length) { bodyW = b; break; } } catch { /* the next recorded reply */ } }
+            const baseW = bodyW.results[0];
+            const rowW = (n, title, text) => ({ ...baseW, uid: baseW.scholar.id + ':' + n, id: n, title,
+              source: { ...(baseW.source || {}), url: String((baseW.source && baseW.source.url) || '') + '/own-' + n, canonicalUrl: String((baseW.source && baseW.source.canonicalUrl) || '') + '/own-' + n },
+              content: Object.fromEntries(Object.entries(baseW.content).map(([k, v]) => [k, typeof v === 'string' && v.length > 20 ? (/question/i.test(k) ? title : text) : v])) });
+            const T_JAM = 'يجوز للمسافر أن يجمع بين الظهر والعصر جمع تقديم أو جمع تأخير.';
+            const ROWS_W = [rowW(7101, 'حكم الجمع بين الظهر والعصر في السفر', T_JAM), rowW(7102, 'الجمع بين الصلاتين للمسافر', T_JAM)];
+            const fixedW = (pathname) => { for (const k of Object.keys(STORE_W)) { try { if (new URL(k.replace(/^[A-Z]+ /u, '')).pathname === pathname) return JSON.parse(STORE_W[k].body); } catch { /* the next recorded reply */ } } return null; };
+            const storeW = (_u, pathname) => (pathname.endsWith('/fatwas/search') ? { ...bodyW, results: ROWS_W, pagination: { ...(bodyW.pagination || {}), total: ROWS_W.length } } : (['/api/v1/health', '/api/v1/scholars'].includes(pathname) ? fixedW(pathname) : null));
+            const MW = [RA, RB].join(' '); const PLAN_W = JSON.stringify({ turn: 'religious', parts: rParts });
+            const Q1 = core(RA) + '\u061f'; const Q2 = core(RB) + '\u061f';
+            const MARKER_W = UNITS_W.BW2_NOT_COVERED_MARKER;
+            const OPEN_W = 'لم أقف في هذه المصادر على نص في قصر الصلاة قبل مغادرة المدينة.';
+            const CITED_W = T_JAM.replace(/\.$/u, '') + ' [[1]].';
+            // (the gather road's writer is handed no tool; the older road's is, and its first round is forced to search: it calls that tool, then writes)
+            const olderW = (text, gather = MARKER_W) => (b) => (!(b.tools || []).length ? gather : (!JSON.stringify(b.messages).includes('"tool_result"') ? '@tool' : text));
+            const partW = (q) => BW.bw2AbsencePart({ text: q, title: BW.bw2PartName(q), shortTitle: BW.shortPartTitle(q), byQuestion: true });
+            const headW = (q) => BW.questionPartSentence(partW(q), []).replace(/\.$/u, ''); // (the line of a question up to where it names the sources)
+            const linesOf = (text, q) => String(text).split(headW(q)).length - 1;
+            const SAYS = (a, b) => JSON.stringify({ 1: a, 2: b });
+            const runW = async (check, more = {}) => {
+              const { env: envMore, writer, message, plan, ...rest } = more; const seen = [];
+              const d = await drive(user(message || MW), { plan: plan || PLAN_W, sorter: 'RELIGIOUS', witnessSeen: seen, writerText: writer || olderW(OPEN_W + '\n\n' + CITED_W), fatwaOf: storeW, check, ...rest, env: { [W33]: null, ...(envMore || {}) } });
+              const red = d.logOf('[free-brain/redactions]');
+              return { d, seen, bw: d.logOf('[bw2]') || {}, absence: d.logsOf('[absence]'), end: d.logOf('[free-brain/end]'), red: typeof red === 'string' ? JSON.parse(red) : (red || {}), asked: d.counts.check || 0, checks: d.checkBodies };
+            };
+            const noteOf = (r) => { const { ms, ...rest } = r.absence[0] || {}; return rest; };
+            const sameTurnW = (a, b) => !a.d.crashed && !b.d.crashed && a.d.text === b.d.text && same(a.d.writerBodies, b.d.writerBodies) && same(a.d.judgeBodies, b.d.judgeBodies) && same(a.d.order.filter((x) => x !== 'check'), b.d.order.filter((x) => x !== 'check'));
+            const crashW = (r) => r.d.crashed && String(r.d.crashed.stack || r.d.crashed).slice(0, 300);
+
+            // -- W1, W2, W3: the cause with the row off, and the line
+            const offA = await runW(SAYS('answered', 'not_answered'), { env: offW }); const onA = await runW(SAYS('answered', 'not_answered'));
+            const cb = onA.checks[0] || {}; const shown = cb.messages && cb.messages[0] ? String(cb.messages[0].content) : '';
+            const headA = onA.d.text.endsWith('\n\n' + offA.d.text) ? onA.d.text.slice(0, onA.d.text.length - offA.d.text.length - 2) : '';
+            ok('CC33-Wa THE CAUSE WITH THE ROW OFF, AND THE SERVER\'S LINE WHERE TWO WORDS AGREE (W1, W2, W3): two ruling questions, the gather road\'s writer writes its marker over kept rows and the turn is handed on; the older road\'s reply opens on its own sentence that nothing was found on the second question and goes on with a cited line -- with the row off no check is asked, the sentence is removed and the reader is sent the cited line and no word of the second question; with the row not set the check is asked ONCE, of both questions in the reader\'s order, each whole, and of the reply as the reader will get it (no mark of a row, no tag, and not the removed sentence), by the witness\'s model, its own token cap, temperature 0, no tool and not streamed; it calls the second not_answered and the server\'s line of THAT question alone stands BEFORE the reply, once, naming where the search ran; the reply after it is the reply of the row off to the letter; the lines say it',
+              !offA.d.crashed && offA.bw.continued === 'marker' && offA.asked === 0 && offA.absence.length === 0 && offA.d.text.includes(T_JAM.replace(/\.$/u, '')) && linesOf(offA.d.text, Q2) === 0 && !offA.d.text.includes(OPEN_W.replace(/\.$/u, ''))
+              && !('removedStatements' in offA.red) && !('removedRulings' in offA.red)
+              && !onA.d.crashed && onA.bw.continued === 'marker' && onA.asked === 1 && onA.checks.length === 1
+              && cb.system === AC33.ABSENCE_CHECK_SYSTEM && cb.model === FS.sorterModel(process.env) && (!onA.seen[0] || cb.model === onA.seen[0].model) && cb.max_tokens === AC33.ABSENCE_CHECK_MAX_TOKENS && cb.temperature === 0 && !cb.stream && !cb.tools && cb.messages.length === 1
+              && shown.startsWith('QUESTIONS:\n1. ' + Q1 + '\n2. ' + Q2 + '\n\nREPLY:\n') && shown.includes(T_JAM.replace(/\.$/u, '')) && !shown.includes('[[') && !shown.includes('<') && !shown.includes(OPEN_W.replace(/\.$/u, ''))
+              && headA !== '' && headA.startsWith(headW(Q2)) && !headA.includes('\n') && headA.includes(String(baseW.scholar.shortName)) && linesOf(onA.d.text, Q2) === 1 && linesOf(onA.d.text, Q1) === 0
+              && same(onA.d.writerBodies, offA.d.writerBodies) && same(onA.d.judgeBodies, offA.d.judgeBodies)
+              && onA.absence.length === 1 && same(noteOf(onA), { seat: 'handed', first: 'marker', asked: true, why: '', state: 'word', words: 'answered+not_answered', inTokens: 21, outTokens: 8, line: 'before', lines: 1 }) && Number.isInteger(onA.absence[0].ms)
+              && onA.red.removedStatements === 1 && onA.red.removedRulings === 0 && onA.red.destructive === offA.red.destructive,
+              [crashW(offA), crashW(onA), offA.bw.continued, offA.asked, offA.d.text.length, onA.asked, onA.absence, onA.d.text.length, headA.length, headA.startsWith(headW(Q2)), headA.includes(String(baseW.scholar.shortName)), linesOf(onA.d.text, Q2), shown.length, cb.model, cb.max_tokens, onA.red, offA.red, offA.end, onA.end]);
+
+            // -- W2: every other word of the check adds nothing
+            const others = [];
+            for (const [name, check, state, words] of [['answered', SAYS('answered', 'answered'), 'word', 'answered+answered'], ['unsure', SAYS('answered', 'unsure'), 'word', 'answered+unsure'], ['unsure twice', SAYS('unsure', 'unsure'), 'word', 'unsure+unsure'],
+              ['late', '@never', 'late', 'none+none'], ['failed', '@500', 'failed', 'none+none'], ['unreadable', 'I cannot tell.', 'unreadable', 'none+none'], ['a word that is none of the three', SAYS('answered', 'perhaps'), 'word', 'answered+none'], ['one key of two', JSON.stringify({ 1: 'answered' }), 'word', 'answered+none']]) {
+              const r = await runW(check); const n = r.absence[0] || {};
+              others.push([name, sameTurnW(r, offA) && r.absence.length === 1 && n.seat === 'handed' && n.asked === true && n.state === state && n.words === words && n.line === 'none' && n.lines === 0, crashW(r), n.state, n.words, r.d.text === offA.d.text, r.asked]);
+            }
+            ok('CC33-Wb EVERY OTHER WORD OF THE CHECK ADDS NOTHING (W2): the same turn where the check says answered of both, unsure of the second, unsure of both, comes late, fails, writes prose and no object, writes a word that is none of the three, or gives one key of two -- the reply, the writer\'s requests and the judge\'s are those of the row off to the letter; the check was asked and the line says its state and its words (none where no word was read); no line is written',
+              others.every((x) => x[1] === true) && others.filter((x) => x[0] === 'failed').every((x) => x[6] >= 1), others);
+
+            // -- W3: one line a question, in the reader's order
+            const firstNot = await runW(SAYS('not_answered', 'answered')); const bothNot = await runW(SAYS('not_answered', 'not_answered'));
+            ok('CC33-Wc ONE LINE A QUESTION THE CHECK CALLS NOT ANSWERED, IN THE READER\'S ORDER (W3): the check calls the FIRST not_answered and the second answered -- one line, naming the first question whole, and none of the second; it calls both not_answered -- two lines, the first question\'s before the second\'s, each once, then the reply of the row off',
+              !firstNot.d.crashed && linesOf(firstNot.d.text, Q1) === 1 && linesOf(firstNot.d.text, Q2) === 0 && firstNot.d.text.startsWith(headW(Q1)) && firstNot.d.text.endsWith('\n\n' + offA.d.text) && noteOf(firstNot).lines === 1
+              && !bothNot.d.crashed && linesOf(bothNot.d.text, Q1) === 1 && linesOf(bothNot.d.text, Q2) === 1 && bothNot.d.text.startsWith(headW(Q1)) && bothNot.d.text.indexOf(headW(Q1)) < bothNot.d.text.indexOf(headW(Q2)) && bothNot.d.text.endsWith('\n\n' + offA.d.text)
+              && noteOf(bothNot).lines === 2 && noteOf(bothNot).line === 'before' && noteOf(bothNot).words === 'not_answered+not_answered',
+              [crashW(firstNot), crashW(bothNot), linesOf(firstNot.d.text, Q1), linesOf(firstNot.d.text, Q2), linesOf(bothNot.d.text, Q1), linesOf(bothNot.d.text, Q2), firstNot.absence, bothNot.absence]);
+
+            // -- W1: no line on the check's word alone
+            const HELD_W = 'يجب على المسافر أن يقصر الصلاة قبل أن يغادر المدينة.';
+            const noFind = await runW(SAYS('not_answered', 'not_answered'), { writer: olderW(OPEN_W + ' ' + CITED_W, HELD_W) }); const noFindOff = await runW(SAYS('not_answered', 'not_answered'), { writer: olderW(OPEN_W + ' ' + CITED_W, HELD_W), env: offW });
+            const noneKept = await runW(SAYS('not_answered', 'not_answered'), { judgeKeeps: 0 });
+            ok('CC33-Wd NO LINE ON THE CHECK\'S WORD ALONE, AND A JUDGE THAT KEPT NONE IS A FINDING (W1): the gather road\'s writer writes an uncited ruling, the release holds every unit of it and the turn is handed on with a word that is no finding about the sources -- the check is NOT asked though its stand-in would call both questions not_answered, the reply is the reply of the row off to the letter and the line says not_a_finding; where the judge kept no row (judge_none) the check is asked and the lines stand',
+              !noFind.d.crashed && !noFindOff.d.crashed && !!noFind.bw.continued && !AC33.ABSENCE_FINDINGS.includes(noFind.bw.continued) && noFind.asked === 0 && sameTurnW(noFind, noFindOff) && linesOf(noFind.d.text, Q1) + linesOf(noFind.d.text, Q2) === 0
+              && noFind.absence.length === 1 && same(noteOf(noFind), { seat: 'handed', first: noFind.bw.continued, asked: false, why: 'not_a_finding', state: '', words: '', inTokens: 0, outTokens: 0, line: 'none', lines: 0 }) && noFindOff.absence.length === 0
+              && !noneKept.d.crashed && noneKept.bw.continued === 'judge_none' && noneKept.asked === 1 && noteOf(noneKept).first === 'judge_none' && noteOf(noneKept).lines === 2 && linesOf(noneKept.d.text, Q2) === 1,
+              [crashW(noFind), crashW(noFindOff), crashW(noneKept), noFind.bw.continued, noFind.asked, noFind.absence, sameTurnW(noFind, noFindOff), noneKept.bw.continued, noneKept.asked, noneKept.absence, noneKept.d.text.length]);
+
+            // -- W2: the reply does not stand
+            const bare = await runW(SAYS('not_answered', 'not_answered'), { writer: olderW(OPEN_W + ' ' + T_JAM) }); const bareOff = await runW(SAYS('not_answered', 'not_answered'), { writer: olderW(OPEN_W + ' ' + T_JAM), env: offW });
+            ok('CC33-We A REPLY THAT DOES NOT STAND IS GIVEN NO CHECK (W2): the older road\'s reply cites no row -- it shows no source, the turn ends in the server\'s not-found sentence and the offer exactly as with the row off (the reply and every frame after the status frames), the check is not asked and the line says no_source',
+              !bare.d.crashed && !bareOff.d.crashed && bare.asked === 0 && bare.d.text === bareOff.d.text && bare.d.text.includes(BW.BW2_NOT_COVERED) && bare.d.text.split(BW.BW2_NOT_COVERED).length === 2 && linesOf(bare.d.text, Q1) + linesOf(bare.d.text, Q2) === 0
+              && same(bare.d.frames.filter((f) => f.type !== 'ezik_status'), bareOff.d.frames.filter((f) => f.type !== 'ezik_status')) && !!bare.end && bare.end.ends === 'not_found'
+              && bare.absence.length === 1 && same(noteOf(bare), { seat: 'handed', first: 'marker', asked: false, why: 'no_source', state: '', words: '', inTokens: 0, outTokens: 0, line: 'none', lines: 0 }),
+              [crashW(bare), crashW(bareOff), bare.asked, bare.d.text === bareOff.d.text, bare.d.text.length, bare.end, bare.absence]);
+
+            // -- never asked where the turn was not handed on, and not for a young or a teen reader
+            const ABSENT_W = 'أما قصر الصلاة قبل مغادرة المدينة فلم أقف في النصوص المعروضة على ما يبين حكمه.';
+            const HELD_ANS = '### ' + Q1 + '\n' + CITED_W + '\n\n### ' + Q2 + '\n' + ABSENT_W;
+            const ownHeld = await runW(SAYS('answered', 'not_answered'), { writer: olderW('', HELD_ANS) }); const ownHeldOff = await runW(SAYS('answered', 'not_answered'), { writer: olderW('', HELD_ANS), env: offW });
+            const ownAnswered = await runW(SAYS('answered', 'answered'), { writer: olderW('', HELD_ANS) });
+            const tailOwn = ownHeld.d.text.startsWith(ownHeldOff.d.text) ? ownHeld.d.text.slice(ownHeldOff.d.text.length) : '';
+            const own = await runW(SAYS('not_answered', 'not_answered'), { writer: olderW('', CITED_W) }); const ownOff = await runW(SAYS('not_answered', 'not_answered'), { writer: olderW('', CITED_W), env: offW });
+            const one = await runW(SAYS('not_answered', 'not_answered'), { message: RA, plan: JSON.stringify({ turn: 'religious', parts: [rParts[0]] }), writer: olderW('', CITED_W) });
+            const live = await runW(SAYS('not_answered', 'not_answered'), { body: { liveSearch: true }, writer: olderW(CITED_W) }); const liveOff = await runW(SAYS('not_answered', 'not_answered'), { body: { liveSearch: true }, writer: olderW(CITED_W), env: offW });
+            const minors = [];
+            for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const a = await runW(SAYS('not_answered', 'not_answered'), who); const b = await runW(SAYS('not_answered', 'not_answered'), { ...who, env: offW }); minors.push([who.band, !a.d.crashed && !b.d.crashed && a.asked === 0 && a.absence.length === 0 && a.d.text === b.d.text && same(a.d.order, b.d.order) && same(a.d.writerBodies, b.d.writerBodies), a.asked, a.absence.length]); }
+            ok('CC33-Wi THE GATHER ROAD\'S OWN TURN THROUGH THE HANDLER (Addendum 1, W6): a turn of two parts the gather road answers itself, whose writer answers the first part under its heading and writes under the second its own sentence that it found nothing -- with the row off the release holds that sentence and its heading and the reader is sent the first answer and no word of the second question; with the row not set the handler hands the asking in, the check is asked ONCE, of both parts\' questions, and where it calls the second not_answered the server\'s line of that part is appended AFTER the reply, once -- what stands before it is the reply of the row off to the letter -- and the handler prints the line of the seat (seat own, the first word, the words, line after); where the check calls both answered nothing is appended',
+              !ownHeld.d.crashed && !ownHeldOff.d.crashed && !ownHeld.bw.continued && !ownHeldOff.bw.continued && ownHeldOff.asked === 0 && ownHeldOff.absence.length === 0 && ownHeldOff.bw.heldNotCoveredSentence >= 1
+              && ownHeldOff.d.text.includes(T_JAM.replace(/\.$/u, '')) && linesOf(ownHeldOff.d.text, Q2) === 0 && !ownHeldOff.d.text.includes(ABSENT_W.slice(0, 24))
+              && ownHeld.asked === 1 && (ownHeld.checks[0].messages[0].content || '').startsWith('QUESTIONS:\n1. ' + Q1 + '\n2. ' + Q2 + '\n\nREPLY:\n') && tailOwn.trim().startsWith(headW(Q2)) && linesOf(ownHeld.d.text, Q2) === 1 && linesOf(ownHeld.d.text, Q1) === 0
+              && same(ownHeld.d.writerBodies, ownHeldOff.d.writerBodies) && same(ownHeld.d.judgeBodies, ownHeldOff.d.judgeBodies)
+              && ownHeld.absence.length === 1 && noteOf(ownHeld).seat === 'own' && ['held_sentence', 'held_both'].includes(noteOf(ownHeld).first) && noteOf(ownHeld).asked === true && noteOf(ownHeld).words === 'answered+not_answered' && noteOf(ownHeld).line === 'after' && noteOf(ownHeld).lines === 1 && noteOf(ownHeld).inTokens === 21
+              && !ownAnswered.d.crashed && ownAnswered.asked === 1 && ownAnswered.d.text === ownHeldOff.d.text && noteOf(ownAnswered).lines === 0 && noteOf(ownAnswered).line === 'none',
+              [crashW(ownHeld), crashW(ownHeldOff), crashW(ownAnswered), ownHeldOff.bw.continued, ownHeldOff.bw.heldNotCoveredSentence, ownHeldOff.bw.heldEmptyHeading, ownHeldOff.d.text.length, ownHeld.asked, tailOwn.length, linesOf(ownHeld.d.text, Q2), ownHeld.absence, ownAnswered.asked, ownAnswered.d.text === ownHeldOff.d.text]);
+            ok('CC33-Wf THE CHECK IS NEVER ASKED WHERE THE TURN WAS NOT HANDED ON AND NOTHING WAS HELD, AND NEVER FOR A YOUNG OR A TEEN READER (W1; Addendum 1): a turn of two parts the gather road answers itself with nothing held -- no check, the reply of the row off, and the line says seat own, nothing_held; a turn of one question the gather road answers -- no check and no line at all; a turn the gather road does not take (the reader asked for the live search) whose reply stands -- no check and no line though the stand-in would call the question not_answered; a young and a teen reader\'s turn on the message of two questions is the turn of the row off in every request and in the reply',
+              !own.d.crashed && !ownOff.d.crashed && !own.bw.continued && own.asked === 0 && own.d.text === ownOff.d.text && own.d.text.includes(T_JAM.replace(/\.$/u, '')) && same(own.d.order, ownOff.d.order)
+              && own.absence.length === 1 && same(noteOf(own), { seat: 'own', first: 'none', asked: false, why: 'nothing_held', state: '', words: '', inTokens: 0, outTokens: 0, line: 'none', lines: 0 }) && ownOff.absence.length === 0
+              && !one.d.crashed && !one.bw.continued && one.asked === 0 && one.absence.length === 0 && one.d.text.includes(T_JAM.replace(/\.$/u, ''))
+              && !live.d.crashed && !liveOff.d.crashed && !live.d.logOf('[bw2]') && live.asked === 0 && live.absence.length === 0 && live.d.text === liveOff.d.text && live.d.text.includes(T_JAM.replace(/\.$/u, ''))
+              && minors.every((x) => x[1] === true),
+              [crashW(own), crashW(ownOff), crashW(one), crashW(live), own.bw.continued, own.asked, own.absence, own.d.text === ownOff.d.text, one.asked, one.absence.length, one.d.text.length, live.asked, live.absence.length, live.d.text.length, !!live.d.logOf('[bw2]'), minors]);
+
+            // -- W3: no second line
+            const LINE2_W = BW.questionPartSentence(partW(Q2), []).replace(/\.$/u, '') + ' [[1]].';
+            const carried = await runW(SAYS('answered', 'not_answered'), { writer: olderW(CITED_W + '\n\n' + LINE2_W) }); const carriedOff = await runW(SAYS('answered', 'not_answered'), { writer: olderW(CITED_W + '\n\n' + LINE2_W), env: offW });
+            const cbC = carried.checks[0] || {}; const shownC = cbC.messages && cbC.messages[0] ? String(cbC.messages[0].content) : '';
+            ok('CC33-Wg NO SECOND LINE UNDER THE FIRST (W3): the older road\'s reply itself carries the line of the second question (the writer\'s own wording of it, on a cited sentence) -- the check is asked of the FIRST question alone, and no second line of the second question is written though the stand-in calls a second question not_answered: the reply is the reply of the row off to the letter, with that line in it once',
+              !carried.d.crashed && !carriedOff.d.crashed && linesOf(carriedOff.d.text, Q2) === 1 && carried.asked === 1 && shownC.startsWith('QUESTIONS:\n1. ' + Q1 + '\n\nREPLY:\n') && !shownC.includes('\n2. ')
+              && carried.d.text === carriedOff.d.text && linesOf(carried.d.text, Q2) === 1 && noteOf(carried).words === 'answered' && noteOf(carried).lines === 0 && noteOf(carried).line === 'none',
+              [crashW(carried), crashW(carriedOff), linesOf(carriedOff.d.text, Q2), carried.asked, shownC.slice(0, 12), shownC.includes('\n2. '), carried.d.text === carriedOff.d.text, carried.absence, carriedOff.d.text.length]);
+
+            // -- the seams, the switch and the closed words
+            const askW = require('fs').readFileSync(require('path').join(__dirname, '..', 'api', 'ask.js'), 'utf8');
+            const CURES_W = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'lib', 'cures.js')).href);
+            const words = [];
+            for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await runW(SAYS('answered', 'not_answered'), { env: { [W33]: word } }); words.push([word, r.asked, linesOf(r.d.text, Q2)]); }
+            ok('CC33-Wh THE SWITCH, THE SEAMS AND THE CLOSED WORDS (W1, W3, W5): the row is CC33_W_ABSENCE_SAID, on where it is not set, off by off, false and 0 in any case and with spaces around, and on by any other word; the asking is made for an adult alone and never on a turn that is work on a text; the first word of a handed-on turn is one of marker, judge_none and no_rows; where the older road\'s reply has begun to go out the line is put AFTER it and where nothing has gone out BEFORE it (a handed-on turn is a religious turn whose stream is held to its end, so through the handler the line stands before: the other arm is held here by the code); a handed-on turn that ends before its reply stands says so on its line; the closed words of the line are the lists of lib/absence-check.js',
+              CURES_W.CURES.W && CURES_W.CURES.W.row === W33 && CURES_W.CURES.W.on === true
+              && same(words, [['off', 0, 0], ['false', 0, 0], ['0', 0, 0], [' OFF ', 0, 0], ['on', 1, 1], ['true', 1, 1], ['1', 1, 1], ['x', 1, 1]])
+              && askW.split("const absenceAsk = band === 'adult' && cureOn('W') && !task").length === 2
+              && same(AC33.ABSENCE_FINDINGS, ['marker', 'judge_none', 'no_rows']) && askW.split('ABSENCE_FINDINGS.includes(bw2Absence.word)').length === 3
+              && askW.split("if (liveFreeBrainUnits.opened) { readerText = String(readerText).replace(/\\s+$/u, '') + '\\n\\n' + text; note.line = 'after'; }").length === 2
+              && askW.split("readerText = text + '\\n\\n' + readerText; note.line = 'before'; }").length === 2
+              && askW.split('absenceEnds(').length === 6 && askW.split("absenceEnds('no_source')").length === 3 && askW.split("absenceEnds('no_reply')").length === 4
+              && same(AC33.ABSENCE_SEATS, ['handed', 'own']) && same(AC33.ABSENCE_LINE, ['before', 'after', 'none']) && same(AC33.ABSENCE_CHECK_WORDS, ['answered', 'not_answered', 'unsure']) && same(AC33.ABSENCE_CHECK_STATES, ['word', 'unreadable', 'late', 'failed'])
+              && AC33.ABSENCE_WHY.includes('not_a_finding') && AC33.ABSENCE_WHY.includes('no_source') && AC33.ABSENCE_WHY.includes('nothing_held') && AC33.ABSENCE_WHY.includes('carried'),
+              [words, askW.split('absenceEnds(').length, askW.split('ABSENCE_FINDINGS.includes(bw2Absence.word)').length, askW.split("const absenceAsk = band === 'adult' && cureOn('W') && !task").length]);
           }
         }
         // l7. ORDER CC31 H (2026-12-22): THE RELIGIOUS HALF OF A MESSAGE OF TWO IS ASKED ITS OWN PHRASES. MEASURED (LIVE16 message 3, a worldly question
