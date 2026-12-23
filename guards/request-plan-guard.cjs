@@ -1275,7 +1275,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -1340,6 +1340,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       // CC30 U1: THE ROWS OF THIS GUARD DESCRIBE THE WORLDLY WRITER'S REQUEST OF BEFORE (its brief whole, its instruction, the frozen tools), so its drives
       // set the cure's row off; rows CC30-U1a to U1h drive the cure as it ships. A row whose value is null is a row that is not set.
       process.env.CC30_U1_NO_FORK = 'off';
+      // CC33 R: THE ROWS OF THIS GUARD DESCRIBE WHAT BECOMES OF A PIECE NO QUESTION OF THE READING HOLDS WITH NO READING OF ITS OWN (the cut of CC27 B2,
+      // the pieces kept by CC31 D, the halves of CC32 K) and their stand-in reading says one thing of every message it is shown; so its drives set the
+      // cure's row off, and rows CC33-Ra to Rh drive the cure as it ships (the row null: not set), with a stand-in that reads a stretch as a stretch.
+      process.env.CC33_R_PIECE_READ = 'off';
       Object.assign(process.env, env);
       for (const k of Object.keys(env)) if (env[k] === null) delete process.env[k];
       LEDGER_REDIS.__setRedisForTest(null);
@@ -1352,7 +1356,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const sorterAsked = []; const sorterTold = [];
       const sha = (text) => crypto.createHash('sha256').update(String(text || '')).digest('hex').slice(0, 16);
       let readingModel = '';
-      let readingBody = null; let readingSignal = null;
+      let readingBody = null; let readingSignal = null; const readingBodies = []; // (CC33 R: every reading's request, in order)
       const times = { readingAnswered: null, firstSearch: null, firstWriter: null }; // (CC19-o: what left before the reading had answered)
       const writerBodies = [];
       const judgeBodies = []; // (CC24 C13: what the judge was asked)
@@ -1376,7 +1380,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           const b = JSON.parse(init.body);
           if (isReadingSystem(b.system)) {
             if (again21) counts.again = (counts.again || 0) + 1; else { counts.reading += 1; order.push('reading'); } readingModel = b.model; readingBody = b; readingSignal = (init && init.signal) || null;
-            const plan = typeof planOf === 'function' ? planOf() : planOf; // (CC21 F3: a reading asked twice may say two things)
+            const plan = typeof planOf === 'function' ? planOf(b) : planOf; // (CC21 F3: a reading asked twice may say two things; CC33 R: and it may answer by what it is shown)
+            readingBodies.push(b);
+            if (plan === '@refusal') return jsonResponse(u, { content: [], stop_reason: 'refusal', usage: { input_tokens: 1, output_tokens: 0 } }); // (CC33 R: the model's own refusal)
             if (plan === '@500') return jsonResponse(u, { type: 'error', error: { type: 'api_error', message: 'stand-in' } }, 500);
             if (plan === '@never') {
               await new Promise((resolve) => { const t = setTimeout(resolve, 9000); if (init && init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); resolve(); }, { once: true }); });
@@ -1462,7 +1468,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const logsOf = (tag) => logs.filter((a) => a[0] === tag).map((a) => a[1]);
       const reads = frames.filter((f) => f.type === 'ezik_status' && f.stage === 'read');
       // (ORDER BRAIN-B-R2: and the request, whose answer log the handler's own wrapper attached -- rows R2j to R2l read its flags)
-      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times, phraseBodies };
+      return { res, req, counts, order, calls, logs, logOf, logsOf, crashed, frames, text, reads, readingModel, readingBody, readingBodies, readingSignal, sorterAsked, sorterTold, writerBodies, judgeBodies, times, phraseBodies };
     }
     const user = (q) => [{ role: 'user', content: q }];
     const idealOf = (id) => JSON.stringify(byId[id].ideal);
@@ -3773,6 +3779,156 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && [split, splitOne, splitNone, three, quotedOne, quoted, badQuote, bothClose].every((r) => 'piecesOut' in r.turn && Number.isInteger(r.turn.stretchesAsked) && (!r.halves || r.halves.stretchesAsked === r.turn.stretchesAsked))
               && [saidRel, oneOut, mixedOne, splitOff].every((r) => !('piecesOut' in r.turn) && !('stretchesAsked' in r.turn)),
               [minorsK, BW.questionParts(seven).length, askK.split("cureOn('D')").length, askK.split(', { half: true })').length, askK.includes('half_part'), wordsOfTo, joinWord.halves && [joinWord.halves.placedBy, joinWord.halves.piecesOut, joinWord.halves.piecesTo], joinWord.bw.partsDropped]);
+          }
+          // -- ORDER CC33 R (2026-12-23): A STRETCH THAT WOULD BE DROPPED OR LEFT IS READ FIRST. MEASURED (LIVE18 message 2; CC33 R0 on 45916fb8): two
+          // questions in one message; the reading wrote ONE ruling part; the second question was in no search of a part, under no heading and with
+          // no line of the server. R1: on an adult's turn that is no task, a stretch no question of the reading holds is READ -- the reading asked
+          // once more, of that stretch as the message, the reader's own words before it given as the turn before. R2: a part of a religious form
+          // its reading wrote is a part of the turn, in the reader's order; a worldly part is K's where the witness of that stretch alone was
+          // asked, and is dropped as before where no witness was; no part, no word, a part of kind other, a refusal, a late or a failed call: as
+          // before. R4: the lines say it. The stand-in reading answers by WHAT IT IS SHOWN as the latest message: the plan of the whole message
+          // where that holds the first question's words, else what the row gives for a stretch. The messages are built of this block's own
+          // questions, not of the measured words.
+          {
+            const R33 = 'CC33_R_PIECE_READ'; const SET = { [R33]: null }; const offR = { env: { [R33]: 'off' } };
+            const CLOSE_R = 'وجزاكم الله خيرا على هذا البيان';
+            const RD = 'وهل يجوز أن أجمعها مع العصر إذا كنت مريضا في بيتي؟'; const RD_FULL = 'هل يجوز أن أجمع الظهر مع العصر إذا كنت مريضا في بيتي؟';
+            const MR = [RA, RB].join(' '); const MD = [RA, RD].join(' '); const MC = [RA, RB, CLOSE_R].join(' '); const MW = [RA, WB].join(' ');
+            const RC = 'وهل يجوز المسح على الجوربين في الوضوء؟'; const M3 = [RA, RB, RC].join(' ');
+            const mark = '\u061f';
+            const shownOf = (b) => lastUser6(b); const cutAt = (s) => s.lastIndexOf('Latest message:');
+            const latestOf = (b) => { const s = shownOf(b); const at = cutAt(s); return at < 0 ? s : s.slice(at); };
+            const earlierOf = (b) => { const s = shownOf(b); const at = cutAt(s); return at < 0 ? '' : s.slice(0, at); };
+            const ONE_PART = JSON.stringify({ turn: 'religious', parts: [rParts[0]] }); const ONE_BOTH = JSON.stringify({ turn: 'both', parts: [rParts[0]] });
+            const ofB = JSON.stringify({ turn: 'religious', parts: [{ name: 'القصر', q: core(RB), kind: 'ruling' }] });
+            const ofC = JSON.stringify({ turn: 'religious', parts: [{ name: 'المسح على الجوربين', q: core(RC), kind: 'ruling' }] });
+            const reads = (first, ofStretch) => (b) => (latestOf(b).includes(core(RA)) ? first : (typeof ofStretch === 'function' ? ofStretch(b) : ofStretch));
+            const runR = async (message, first, ofStretch, more = {}) => {
+              const seen = []; const { sorterBy, env: envMore, convo, ...rest } = more;
+              const d = await drive(convo || user(message), { plan: reads(first, ofStretch), sorter: sorterBy ? sorterBy(seen) : 'RELIGIOUS', witnessSeen: seen, writerText: halfWriter, ...rest, env: { ...SET, ...(envMore || {}) } });
+              return { d, seen, turn: d.logOf('[turn]') || {}, halves: d.logOf('[halves]'), bw: d.logOf('[bw2]') || {}, readings: d.logsOf('[reading]'), general: d.writerBodies.filter(isGeneral6), religious: d.writerBodies.filter((b) => !isGeneral6(b)) };
+            };
+            const told = (r) => JSON.stringify(r.religious.map((b) => lastUser6(b))); // what the religious writer was told
+            const judged = (r) => r.d.judgeBodies.map((b) => lastUser6(b)).join('\n');
+            const stretchLine = (r) => r.readings.filter((l) => l && l.stretch === true);
+            // (the reply and every request to the judge and the writer, and the calls in order but for the one more reading)
+            const butTheReading = (a, b) => !a.d.crashed && !b.d.crashed && a.d.text === b.d.text && same(a.d.writerBodies, b.d.writerBodies) && same(a.d.judgeBodies, b.d.judgeBodies)
+              && same(a.d.order.filter((x) => x !== 'reading'), b.d.order.filter((x) => x !== 'reading')) && a.d.counts.reading === b.d.counts.reading + 1;
+            const noStretch = (r) => !('stretchesRead' in r.turn) && !('stretches' in r.turn) && !('stretchParts' in r.bw) && stretchLine(r).length === 0;
+
+            // -- R1, R2: the cause with the row off, and the cure
+            const off1 = await runR(MR, ONE_PART, ofB, offR); const on1 = await runR(MR, ONE_PART, ofB);
+            const rb1 = on1.d.readingBodies;
+            ok('CC33-Ra THE CAUSE WITH THE ROW OFF, AND A STRETCH WITH A QUESTION IS READ AND ITS QUESTION IS A PART OF THE TURN (R1, R2): two ruling questions in one message and a reading that wrote one part -- with the row off the reading is asked once, the second question is under no heading in the writer\'s request and the lines say nothing of it; with the row not set the reading is asked ONCE MORE, the judge is shown two parts -- each its question, in the reader\'s order -- the writer is told two headings, each its question whole, and the lines say it: stretchesRead 1, the word parts, piecesTo read, piecesOut 1, stretchParts 1, and a [reading] line marked as a stretch\'s',
+              !off1.d.crashed && off1.d.counts.reading === 1 && noStretch(off1) && !told(off1).includes('### ' + core(RB)) && !('piecesTo' in off1.turn) && !judged(off1).includes('2. ' + core(RB))
+              && !on1.d.crashed && on1.d.counts.reading === 2 && rb1.length === 2
+              && on1.turn.stretchesRead === 1 && on1.turn.stretches === 'parts' && on1.turn.piecesTo === 'read' && on1.turn.piecesOut === 1 && on1.bw.stretchParts === 1 && on1.bw.blockWhy === 'parts' && off1.bw.blockWhy !== 'parts' && Number.isInteger(on1.bw.stretchWaitMs)
+              && stretchLine(on1).length === 1 && stretchLine(on1)[0].outcome === 'plan' && stretchLine(on1)[0].count === 1 && stretchLine(on1)[0].kind === 'ruling' && on1.readings.length === 2
+              && judged(on1).includes('1. ' + core(RA)) && judged(on1).includes('2. ' + core(RB)) // (the judge is shown each part's question as its reading wrote it)
+              && on1.religious.length === 1 && told(on1).includes('### ' + core(RA) + mark) && told(on1).includes('### ' + core(RB) + mark) && on1.general.length === 0
+              && on1.turn.outcome === off1.turn.outcome && on1.turn.kind === off1.turn.kind,
+              [off1.d.crashed && String(off1.d.crashed.stack || off1.d.crashed).slice(0, 300), on1.d.crashed && String(on1.d.crashed.stack || on1.d.crashed).slice(0, 300), off1.d.counts, on1.d.counts, off1.turn, on1.turn, on1.bw.stretchParts, on1.bw.stretchWaitMs, on1.readings.length, stretchLine(on1), judged(on1).includes('2. ' + core(RB)), told(on1).includes('### ' + core(RA) + mark), told(on1).includes('### ' + core(RB) + mark), on1.religious.length]);
+
+            // -- R1: what the stretch's reading is asked
+            const convoBefore = [{ role: 'user', content: 'ما حكم صلاة الضحى؟' }, { role: 'assistant', content: 'هذا جواب سابق.' }, { role: 'user', content: MD }];
+            const ofD = JSON.stringify({ turn: 'religious', followup: true, parts: [{ name: 'الجمع للمريض', q: RD_FULL, kind: 'ruling' }] });
+            const dep = await runR(MD, ONE_PART, ofD); const depConvo = await runR(MD, ONE_PART, ofD, { convo: convoBefore });
+            const rbD = dep.d.readingBodies; const rbC = depConvo.d.readingBodies;
+            const sameCall = (a, b) => !!a && !!b && same(a.system, b.system) && a.model === b.model && a.max_tokens === b.max_tokens && same(a.thinking || null, b.thinking || null) && same(a.temperature, b.temperature) && same(Object.keys(a).sort(), Object.keys(b).sort());
+            ok('CC33-Rb THE STRETCH IS SHOWN TO THE READING AS A MESSAGE, WITH THE READER\'S OWN WORDS BEFORE IT AS THE TURN BEFORE (R1): the second request to the reading is the first one\'s call -- the same instruction byte for byte, model, token cap, thinking setting and fields -- its latest message is the stretch\'s own words with the mark the reader wrote and not the first question, and the first question stands above it among the reader\'s earlier messages; with a turn before in the conversation that turn stays where it was, before the words of this message; a stretch that leans on the question before it (a pronoun) is completed by its reading and the completed question is the part: the judge is shown it and the writer is told its heading',
+              !dep.d.crashed && rbD.length === 2 && sameCall(rbD[0], rbD[1]) && rbD[1].messages.length === 1
+              && latestOf(rbD[1]).includes(core(RD)) && latestOf(rbD[1]).trim().endsWith(mark) && !latestOf(rbD[1]).includes(core(RA)) && earlierOf(rbD[1]).includes(RA) && !earlierOf(rbD[0]).includes(core(RA)) && latestOf(rbD[0]).includes(MD)
+              && dep.turn.stretches === 'parts' && dep.bw.stretchParts === 1 && judged(dep).includes('2. ' + RD_FULL) && told(dep).includes('### ' + RD_FULL) && told(dep).includes('### ' + core(RA) + mark)
+              && !depConvo.d.crashed && rbC.length === 2 && sameCall(rbC[0], rbC[1]) && earlierOf(rbC[1]).includes('صلاة الضحى') && earlierOf(rbC[1]).indexOf('صلاة الضحى') < earlierOf(rbC[1]).indexOf(core(RA)) && latestOf(rbC[1]).includes(core(RD)) && !latestOf(rbC[1]).includes(core(RA))
+              && depConvo.turn.stretches === 'parts' && told(depConvo).includes('### ' + RD_FULL),
+              [dep.d.crashed && String(dep.d.crashed.stack || dep.d.crashed).slice(0, 300), rbD.length, rbD.length === 2 && sameCall(rbD[0], rbD[1]), rbD.length === 2 && [latestOf(rbD[1]).includes(core(RD)), latestOf(rbD[1]).trim().endsWith(mark), !latestOf(rbD[1]).includes(core(RA)), earlierOf(rbD[1]).includes(RA)], dep.turn, dep.bw.stretchParts, judged(dep).includes('2. ' + RD_FULL), told(dep).includes('### ' + RD_FULL), depConvo.turn, rbC.length]);
+
+            // -- R2: a closing stays out. Two rulings and a closing: the reading wrote the two rulings; the closing's own reading finds no question in it
+            const two = planD('religious');
+            const noPart = JSON.stringify({ turn: 'religious', parts: [] }); const kindOther = JSON.stringify({ turn: 'religious', parts: [{ name: 'شكر', q: core(CLOSE_R), kind: 'other' }] });
+            const noWord = JSON.stringify({ parts: [{ name: 'شكر', q: core(CLOSE_R), kind: 'ruling' }] });
+            const closeOff = await runR(MC, two, noPart, offR);
+            const closes = [];
+            for (const [name, reply, word] of [['no part', noPart, 'none'], ['a part of kind other', kindOther, 'other'], ['no word for the turn', noWord, 'none'], ['prose and no plan', 'لا سؤال في هذه العبارة.', 'none']]) {
+              const r = await runR(MC, two, reply);
+              closes.push([name, butTheReading(r, closeOff) && r.turn.stretchesRead === 1 && r.turn.stretches === word && !('piecesTo' in r.turn) && !('stretchParts' in r.bw && r.bw.stretchParts > 0) && r.bw.partsDropped === closeOff.bw.partsDropped && stretchLine(r).length === 1
+                && !told(r).includes('### ' + core(CLOSE_R)) && latestOf(r.d.readingBodies[1]).includes(core(CLOSE_R)), r.turn.stretches, r.d.counts.reading, r.bw.partsDropped]);
+            }
+            ok('CC33-Rc A CLOSING STAYS OUT (R2): two rulings and a closing, the reading wrote the two rulings -- the closing is read as a stretch and where its reading writes no part, a part of kind other, a part with no word for the turn, or prose and no plan, the turn is the turn of the row off: the reply to the letter, every request to the judge and the writer, the calls in order, with ONE more request to the reading; the closing is under no heading, it is left out by the cut as before (partsDropped the same), and the line says the word -- none, other',
+              !closeOff.d.crashed && closeOff.d.counts.reading === 1 && closeOff.bw.partsDropped === 1 && noStretch(closeOff) && closes.length === 4 && closes.every((c) => c[1] === true),
+              [closeOff.d.crashed && String(closeOff.d.crashed.stack || closeOff.d.crashed).slice(0, 300), closeOff.d.counts.reading, closeOff.bw.partsDropped, closes]);
+
+            // -- R2: a third question the plan left -- the plan is not applied (two written parts) and the cut drops the third piece
+            const third = await runR(M3, two, ofC); const thirdOff = await runR(M3, two, ofC, offR);
+            ok('CC33-Rd A QUESTION THE CUT DROPPED IS A PART BY ITS OWN READING, IN THE READER\'S ORDER (R2): three ruling questions and a reading that wrote two -- with the row off the third is dropped by the cut (partsDropped 1) and is under no heading; with the row not set it is read, the judge is shown three parts and the writer three headings, the third the stretch\'s own question, after the two; the line counts it (piecesOut 1, piecesTo read, stretchParts 1)',
+              !thirdOff.d.crashed && thirdOff.d.counts.reading === 1 && thirdOff.bw.partsDropped === 1 && noStretch(thirdOff) && !told(thirdOff).includes('### ' + core(RC))
+              && !third.d.crashed && third.d.counts.reading === 2 && third.turn.stretchesRead === 1 && third.turn.stretches === 'parts' && third.turn.piecesTo === 'read' && third.turn.piecesOut === 1 && third.bw.stretchParts === 1
+              && judged(third).includes('3. ' + core(RC)) && told(third).includes('### ' + core(RC) + mark)
+              && told(third).indexOf('### ' + core(RA)) >= 0 && told(third).indexOf('### ' + core(RA)) < told(third).indexOf('### ' + core(RB)) && told(third).indexOf('### ' + core(RB)) < told(third).indexOf('### ' + core(RC) + mark),
+              [third.d.crashed && String(third.d.crashed.stack || third.d.crashed).slice(0, 300), thirdOff.d.counts.reading, thirdOff.bw.partsDropped, third.d.counts.reading, third.turn, third.bw.stretchParts, judged(third).includes('3. ' + core(RC)), told(third).includes('### ' + core(RC) + mark)]);
+
+            // -- R2, R4: a late, a failed and a refused reading of a stretch
+            const fails = [];
+            for (const [name, reply, word, more] of [['late', '@never', 'late', 0], ['failed', '@500', 'failed', 1], ['the model refuses', '@refusal', 'refused', 0]]) {
+              const r = await runR(MR, ONE_PART, reply);
+              fails.push([name, !r.d.crashed && r.d.text === off1.d.text && same(r.d.writerBodies, off1.d.writerBodies) && same(r.d.judgeBodies, off1.d.judgeBodies) && r.d.counts.reading === 2 + more
+                && r.turn.stretchesRead === 1 && r.turn.stretches === word && !('piecesTo' in r.turn) && !(r.bw.stretchParts > 0) && stretchLine(r).length === 1, r.turn.stretches, r.d.counts.reading, r.d.text === off1.d.text]);
+            }
+            ok('CC33-Re A STRETCH WHOSE READING IS LATE, FAILS OR IS REFUSED IS LEFT AS BEFORE, AND THE LINE SAYS WHICH (R2, R4): the second question\'s reading never answers inside its budget, answers with a provider error (asked again through the provider key, as any reading), or the model refuses -- the reply and every request to the judge and the writer are those of the row off, to the letter, and the [turn] line says late, failed, refused',
+              fails.length === 3 && fails.every((f) => f[1] === true), fails);
+
+            // -- R2: a worldly part. Where K asked no witness the stretch is dropped as before; where the witness of that stretch alone was asked, its word decides
+            const ofW = JSON.stringify({ turn: 'worldly', parts: [{ name: 'وزن الحقيبة', q: core(WB), kind: 'worldly' }] });
+            const wOff = await runR(MW, ONE_PART, ofW, offR); const wOn = await runR(MW, ONE_PART, ofW);
+            const wBothRel = await runR(MW, ONE_BOTH, ofW, { sorterBy: () => 'RELIGIOUS' }); const wBothRelOff = await runR(MW, ONE_BOTH, ofW, { sorterBy: () => 'RELIGIOUS', ...offR });
+            const wBothW = await runR(MW, ONE_BOTH, ofW, { sorterBy: shown }); const wBothWOff = await runR(MW, ONE_BOTH, ofW, { sorterBy: shown, ...offR });
+            ok('CC33-Rf A STRETCH\'S READING SENDS NOTHING DOWN THE WORLDLY ROAD WITHOUT THE WITNESS (R2): a ruling question and a worldly one, the reading wrote the ruling and the word religious, so K asks no witness -- the stretch\'s own reading writes a worldly part and it is NOT a part of the turn and no general writer is asked: the turn of the row off with one more reading, the word worldly; where the reading said both and the witness, asked of that stretch alone, says religious, the worldly part is a religious part of the turn (the word parts, a heading); where the witness says worldly the turn is two halves as with the row off -- K has it -- and the word is worldly',
+              !wOff.d.crashed && wOff.general.length === 0 && noStretch(wOff)
+              && butTheReading(wOn, wOff) && wOn.general.length === 0 && wOn.halves === null && wOn.turn.stretchesRead === 1 && wOn.turn.stretches === 'worldly' && !(wOn.bw.stretchParts > 0) && !told(wOn).includes('### ' + core(WB))
+              && !wBothRelOff.d.crashed && wBothRelOff.turn.stretchesAsked === 1 && wBothRelOff.turn.piecesTo === 'left' && wBothRelOff.general.length === 0
+              && !wBothRel.d.crashed && wBothRel.turn.stretchesAsked === 1 && wBothRel.turn.stretches === 'parts' && wBothRel.turn.piecesTo === 'read' && wBothRel.bw.stretchParts === 1 && wBothRel.general.length === 0 && told(wBothRel).includes('### ' + core(WB) + mark)
+              && !wBothWOff.d.crashed && !!wBothWOff.halves && wBothWOff.general.length === 1
+              && !wBothW.d.crashed && !!wBothW.halves && wBothW.general.length === 1 && wBothW.d.text === wBothWOff.d.text && same(wBothW.d.writerBodies, wBothWOff.d.writerBodies) && wBothW.turn.stretches === 'worldly' && wBothW.turn.piecesTo === wBothWOff.turn.piecesTo && !(wBothW.bw.stretchParts > 0),
+              [wOn.d.crashed && String(wOn.d.crashed.stack || wOn.d.crashed).slice(0, 300), butTheReading(wOn, wOff), wOn.turn, wOn.general.length, wBothRelOff.turn, wBothRel.turn, wBothRel.bw.stretchParts, told(wBothRel).includes('### ' + core(WB) + mark), !!wBothWOff.halves, !!wBothW.halves, wBothW.turn, wBothW.d.text === wBothWOff.d.text]);
+
+            // -- the bands, what is not read, the seams and the closed words
+            const minorsR = [];
+            for (const [bandName, age] of [['young', 8], ['teen', 15]]) {
+              const a = await runR(MR, ONE_PART, ofB, { band: bandName, age }); const b = await runR(MR, ONE_PART, ofB, { band: bandName, age, ...offR });
+              minorsR.push([bandName, sameTurn(a.d, b.d) && a.d.counts.reading === b.d.counts.reading && same(a.d.readingBodies, b.d.readingBodies) && noStretch(a)]);
+            }
+            // (not read: the ONE stretch K keeps as a part by its own words -- D4; a plan that holds a worldly part)
+            const keptOn = await runR(MC, planD('both'), noPart, { sorterBy: () => 'RELIGIOUS' }); const keptOff = await runR(MC, planD('both'), noPart, { sorterBy: () => 'RELIGIOUS', ...offR });
+            const wPlan = JSON.stringify({ turn: 'both', parts: [{ name: 'وزن الحقيبة', q: core(WB), kind: 'worldly' }, rParts[0]] }); const MWP = [core(WB) + mark, 'و' + RA, RB].join(' ');
+            const wPlanOn = await runR(MWP, wPlan, ofB, { sorterBy: shown }); const wPlanOff = await runR(MWP, wPlan, ofB, { sorterBy: shown, ...offR });
+            const askR = require('fs').readFileSync(require('path').join(__dirname, '..', 'api', 'ask.js'), 'utf8');
+            const CURES_R = await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'lib', 'cures.js')).href);
+            ok('CC33-Rg THE BANDS, WHAT IS NOT READ, THE SEAMS AND THE CLOSED WORDS (R1, R4): a young and a teen reader\'s turn on the message of two questions is the turn of the row off, every request and the reply, and no stretch is read; the one stretch K keeps as a part by its own words (D4) and a message whose plan holds a worldly part are not read -- each the turn of the row off, no request more; one switch, CC33_R_PIECE_READ (unset: on; off, false, 0: off), read once in the handler; a stretch\'s reading is the reading\'s own call with the reading\'s own choice; a worldly part is kept only where the witness of that stretch alone was asked; the closed words of a stretch are seven and the bound of the stretches is three',
+              minorsR.length === 2 && minorsR.every((m) => m[1] === true)
+              && sameTurn(keptOn.d, keptOff.d) && keptOn.d.counts.reading === keptOff.d.counts.reading && noStretch(keptOn) && keptOn.turn.piecesTo === 'part'
+              && sameTurn(wPlanOn.d, wPlanOff.d) && wPlanOn.d.counts.reading === wPlanOff.d.counts.reading && noStretch(wPlanOn)
+              && CURES_R.CURES.R && CURES_R.CURES.R.row === R33 && CURES_R.cureOn('R', {}) === true && ['off', 'false', '0'].every((v) => CURES_R.cureOn('R', { [R33]: v }) === false)
+              && askR.split("cureOn('R')").length === 2 && askR.split("const stretchCure = band === 'adult' && cureOn('R') && !!readingOutcome && !task && earlyRetrieve && !hazardCandidate && !turnRecord.prior && !carriedVerdict;").length === 2
+              && askR.split('const call = startReading({ messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurnOf() });').length === 2
+              && askR.split("const kept = plan.parts.filter((p) => p && p.kind !== 'other' && (p.kind !== 'worldly' || witnessed));").length === 2
+              && askR.split('const askedAlone = () => stretchesAsked > 0 && !!piecesOut && stretchesAsked === piecesOut.stretches.length;').length === 2
+              && askR.split('if (stretchesOut && stretchesOut.stretches.length <= BW2_STRETCHES_MAX && !stretchOwnParts && !stretchKeptAlone && !stretchWorldlyPlan) {').length === 2
+              && askR.split('stretchRun: stretchGiven, // CC33 R').length === 2
+              && same([...BW.BW2_STRETCH_WORDS], ['parts', 'worldly', 'none', 'other', 'refused', 'late', 'failed']) && Object.isFrozen(BW.BW2_STRETCH_WORDS) && BW.BW2_STRETCHES_MAX === 3
+              && [on1, third, dep, wBothRel].every((r) => r.turn.piecesTo === 'read') && [on1, third, dep, wOn, wBothRel, wBothW].every((r) => r.turn.stretches.split('+').every((w) => BW.BW2_STRETCH_WORDS.includes(w))),
+              [minorsR, sameTurn(keptOn.d, keptOff.d), keptOn.turn, sameTurn(wPlanOn.d, wPlanOff.d), wPlanOn.d.counts.reading, wPlanOff.d.counts.reading, wPlanOn.turn, askR.split("cureOn('R')").length]);
+
+            // -- TWO STRETCHES K KEEPS AS PARTS BY THEIR OWN WORDS (D4) ARE READ BESIDE THE ROAD AND NOT JOINED A SECOND TIME. Found by a deliberate fault that survived
+            // the first pass (R.path.the_kept_piece_waits_for_it): the seat asks the readings before the witness has said its word of each stretch, so where it then
+            // calls neither worldly and the pieces stay parts of the turn, the run is not handed to the turn.
+            const partOf = (q) => JSON.stringify({ turn: 'religious', parts: [{ name: rParts[0].name, q: core(q), kind: 'ruling' }] });
+            const eachItsOwn = (b) => (latestOf(b).includes(core(WA)) ? partOf(WA) : partOf(WB));
+            const twoKept = await runR(SPLIT, planD('both'), eachItsOwn, { sorterBy: () => 'RELIGIOUS' }); const twoKeptOff = await runR(SPLIT, planD('both'), eachItsOwn, { sorterBy: () => 'RELIGIOUS', ...offR });
+            ok('CC33-Ro THE STRETCHES K KEEPS AS PARTS BY THEIR OWN WORDS ARE NOT JOINED A SECOND TIME (R1, R2): a ruling, a worldly question, a ruling, a worldly question, the reading saying both with two ruling parts, the witness calling neither worldly -- the four pieces are parts of the turn as before this order (D4: outcome stands, piecesOut 2, piecesTo part, partsDropped 0); the two stretches were read beside the road (two readings more) and each reading gave a part: none is joined -- the reply and every request to the judge and the writer are those of the row off, to the letter, and the [bw2] line holds no stretchParts and no stretchWaitMs',
+              !twoKept.d.crashed && !twoKeptOff.d.crashed && twoKept.halves === null && twoKept.turn.outcome === 'stands' && twoKept.turn.piecesTo === 'part' && twoKept.turn.piecesOut === 2 && twoKept.bw.partsDropped === 0
+              && twoKept.d.text === twoKeptOff.d.text && same(twoKept.d.writerBodies, twoKeptOff.d.writerBodies) && same(twoKept.d.judgeBodies, twoKeptOff.d.judgeBodies)
+              && twoKept.d.counts.reading === twoKeptOff.d.counts.reading + 2 && !(twoKept.bw.stretchParts > 0) && !('stretchWaitMs' in twoKept.bw),
+              [twoKept.d.crashed && String(twoKept.d.crashed.stack || twoKept.d.crashed).slice(0, 300), twoKept.turn, twoKept.bw.partsDropped, twoKept.d.text === twoKeptOff.d.text, same(twoKept.d.judgeBodies, twoKeptOff.d.judgeBodies), same(twoKept.d.writerBodies, twoKeptOff.d.writerBodies), twoKept.d.counts.reading, twoKeptOff.d.counts.reading, twoKept.bw.stretchParts, twoKept.bw.stretchWaitMs]);
           }
         }
         // l7. ORDER CC31 H (2026-12-22): THE RELIGIOUS HALF OF A MESSAGE OF TWO IS ASKED ITS OWN PHRASES. MEASURED (LIVE16 message 3, a worldly question

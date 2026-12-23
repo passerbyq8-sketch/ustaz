@@ -162,6 +162,7 @@ import {
 } from '../lib/request-plan.js';
 import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
 import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
+import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
 import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
@@ -1871,6 +1872,8 @@ export default async function handler(req, res) {
   };
 
   let noteAtEnd = null; // CC21 F5: the turn's one [turn] line, where the decision may still be asked about again
+  let stretchRun = null; // CC33 R: the stretches of the message that are being read by a reading of their own (lib/before-writing-v2.js startBw2Stretches)
+  let turnNoteHeld = null; // CC33 R4: the turn's [turn] line, held to the turn's end where a stretch is being read (its word is in that line)
   let besideOpen = null; // CC19: the word that is asked beside this turn's road (below); an answer that goes out closes it
   const emitOnce = (text) => {
     if (besideOpen) besideOpen.close();
@@ -2331,6 +2334,94 @@ export default async function handler(req, res) {
     let halfPieces = ''; // what became of the pieces on a turn of two halves (PIECES_TO)
     let stretchesAsked = 0; // (K4) how many stretches the witness was asked of
     const STRETCHES_ASKED_MAX = 3; // (K3)
+    // CC33 R1 (2026-12-23): A STRETCH THAT WOULD BE DROPPED OR LEFT IS READ FIRST. MEASURED (LIVE18 message 2; CC33 R0): two questions in one message;
+    // the reading wrote ONE ruling part and the word both, quoting nothing; the witness, asked of the second question alone, said religious; the
+    // turn stood, the plan of one part was applied, and the second question was in no search of a part, under no heading and with no line of the
+    // server (piecesOut 1, piecesTo left). What tells a second question from a closing thanks is no word of the message and not the witness's
+    // word: it is whether the reading, shown that stretch as a message, finds a question in it. So, on an adult's turn that is no task, each
+    // stretch no question of the reading holds (the cut and custody of CC31 D: bw2StretchesOut) is READ: the reading is asked once more, of that
+    // stretch as the message -- the same call, model choice, instruction, budget and thinking setting as the reading of a message -- and the
+    // reader's own words that stand before the stretch in the same message are given as the turn before it, so a stretch that leans on them is
+    // completed by the instruction's own follow-up rule. Up to three stretches (BW2_STRETCHES_MAX), side by side with each other and with what K
+    // asks of them; more: none is read, as before. The call is made here, the moment the first reading's plan is checked, beside the road.
+    // NOT READ (each as before): a plan that holds parts of its own -- a part the server serves beside the written one, a chapter's senses:
+    // the server's blocks go out before the gather ends; a plan that holds a worldly part (the witness and CC30 U2 decide that turn); and the
+    // ONE stretch of a plan the server does not apply where K keeps a piece (D4 makes it a part by its own words, or the witness sends it the
+    // worldly way: it is neither dropped nor left).
+    // R2: what comes of it is decided by that reading's checked reply (stretchHeard) and by nothing else; where K asked the witness of the stretch
+    // alone, a worldly part is the witness's to send the worldly way (K has it), and any other word of the witness leaves it a religious part.
+    const stretchCure = band === 'adult' && cureOn('R') && !!readingOutcome && !task && earlyRetrieve && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
+    const stretchPlan = stretchCure ? (readingOutcome.plan || readingOutcome.refused || null) : null;
+    const stretchLatest = stretchCure ? planContext(body.messages).latest : '';
+    const stretchQuestions = !stretchPlan || !Array.isArray(stretchPlan.parts) || !stretchPlan.parts.length ? null
+      : (Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : stretchPlan.parts.map((p) => String((p && p.q) || '')));
+    const stretchesOut = stretchQuestions ? bw2StretchesOut(stretchLatest, stretchQuestions) : null;
+    const stretchApplied = stretchesOut && readingPlanned ? readingOf(readingPlanOf, { question: questionText, previous: readerPrevious }) : null;
+    const stretchOwnParts = !!stretchApplied && (stretchApplied.chapterNamed === true || !Array.isArray(stretchApplied.parts) || stretchApplied.parts.length !== 1 || !!stretchApplied.parts[0].served);
+    const stretchKeptAlone = piecesKept && !readingPlanned && !quotedRead && !!piecesOut && piecesOut.stretches.length === 1;
+    const stretchWorldlyPlan = !!stretchPlan && Array.isArray(stretchPlan.parts) && stretchPlan.parts.some((p) => p && p.kind === 'worldly'); // (a plan that holds a worldly part: its road is the witness's and CC30 U2's)
+    const stretchKnown = (() => { let tell = () => {}; const promise = new Promise((resolve) => { tell = resolve; }); return { promise, tell }; })(); // (what K did with the stretches is known)
+    let stretchBeside = null; // the word K asked beside the road, where it asked one
+    const stretchList = [];
+    // (the turn was taken apart on the word K asked beside the road, and this stretch stands outside the religious half's words: K has it)
+    const stretchInWorldly = (texts) => { const two = stretchBeside && stretchBeside.word && stretchBeside.word.halves ? stretchBeside.word.halves : null; return !!two && texts.some((words) => !placeOfWords(words, two.religious)); };
+    if (stretchesOut && stretchesOut.stretches.length <= BW2_STRETCHES_MAX && !stretchOwnParts && !stretchKeptAlone && !stretchWorldlyPlan) {
+      const list = Array.isArray(body.messages) ? body.messages : [];
+      let lastUser = -1;
+      for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { lastUser = i; break; }
+      const earlier = list.slice(0, Math.max(0, lastUser));
+      // (R2) the witness of THIS stretch alone was asked (K3: each of two or three; K1: the one) -- and it called it worldly where the turn was then
+      // taken apart with the stretch outside the religious half's words
+      const askedAlone = () => stretchesAsked > 0 && !!piecesOut && stretchesAsked === piecesOut.stretches.length;
+      const stretchHeard = (read, texts) => {
+        const nothing = (word) => ({ word, parts: [], phrases: null });
+        if (!read) return nothing('failed');
+        if (read.state === 'timeout') return nothing('late');
+        if (read.reply && read.reply.stop === 'refusal') return nothing('refused');
+        if (read.state === 'error') return nothing(providerRefusedAsSent(read.provider) ? 'refused' : 'failed');
+        if (stretchInWorldly(texts)) return nothing('worldly'); // (K has it)
+        const plan = read.task ? null : (read.plan || read.refused || null);
+        if (!plan || !Array.isArray(plan.parts) || !plan.parts.length || !(read.said && read.said.turn)) return nothing('none');
+        const witnessed = askedAlone();
+        const kept = plan.parts.filter((p) => p && p.kind !== 'other' && (p.kind !== 'worldly' || witnessed));
+        if (kept.length) return { word: 'parts', parts: kept.map((p) => String((plan.followup === true && plan.full && plan.parts.length === 1 ? plan.full : p.q) || '')), phrases: phraseCallRun ? null : (Array.isArray(read.phrasesAsked) ? read.phrasesAsked : null) };
+        return nothing(plan.parts.some((p) => p && p.kind === 'worldly') ? 'worldly' : (plan.parts.every((p) => p && p.kind === 'other') ? 'other' : 'none'));
+      };
+      for (const stretch of stretchesOut.stretches) {
+        const head = placeOfWords(stretch.texts[0], stretchLatest); const tail = placeOfWords(stretch.texts[stretch.texts.length - 1], stretchLatest);
+        if (!head || !tail || head[0][0] >= tail[tail.length - 1][1]) continue; // (its place in the message is not known: it is left as before)
+        const from = head[0][0]; const to = tail[tail.length - 1][1];
+        const mark = /^\s*[\u061f?]/u.exec(stretchLatest.slice(to));
+        const before = stretchLatest.slice(0, from).trim();
+        const messages = [...earlier, ...(before ? [{ role: 'user', content: before }] : []), { role: 'user', content: stretchLatest.slice(from, to).trim() + (mark ? mark[0].trim() : '') }];
+        const call = startReading({ messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurnOf() });
+        const entry = { texts: stretch.texts, pieces: stretch.pieces, after: stretch.after, marked: stretch.marked, left: false };
+        entry.cancel = () => { entry.left = true; call.cancel(); };
+        // (R4) the stretch's own call, as any reading's, marked as a stretch's: numbers and closed words
+        call.promise.then((heard) => {
+          const left = entry.left || readerGone.aborted;
+          const plan = !left && heard && (heard.plan || heard.refused) ? (heard.plan || heard.refused) : null;
+          const spentStretch = readingSpent(heard);
+          console.log('[reading]', { outcome: left ? 'cancelled' : heard.state, reason: left ? null : (heard.reason || null), elapsedMs: heard.ms, model: heard.choice,
+            kind: plan && Array.isArray(plan.parts) && plan.parts.length ? (new Set(plan.parts.map((p) => p.kind)).size === 1 ? plan.parts[0].kind : 'mixed') : null, count: plan && Array.isArray(plan.parts) ? plan.parts.length : 0, stretch: true,
+            inTokens: spentStretch.inTokens, outTokens: spentStretch.outTokens, cacheReadTokens: spentStretch.cacheReadTokens,
+            ...(!left && heard.reply ? { stop: heard.reply.stop, outTokens: heard.reply.outTokens, began: heard.reply.began } : {}) });
+        }).catch(() => {});
+        entry.read = Promise.all([call.promise, stretchKnown.promise]).then(([read]) => (entry.left || readerGone.aborted ? { word: 'late', parts: [], phrases: null } : stretchHeard(read, stretch.texts))).catch(() => ({ word: 'failed', parts: [], phrases: null }));
+        stretchList.push(entry);
+      }
+      if (stretchList.length) stretchRun = startBw2Stretches({ stretches: stretchList, ownMarked: stretchesOut.ownMarked, band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '', signal: readerGone });
+    }
+    // (R4) what the [turn] line says of them: how many were read, a closed word a stretch (BW2_STRETCH_WORDS), and -- where pieces became parts by
+    // their own reading -- the word `read` in piecesTo, in the place of `left` where every piece that was left became one, beside it where some did
+    const stretchesNoted = (fields) => {
+      if (!stretchRun) return fields;
+      const said = stretchRun.state.stretches;
+      const joined = said.filter((s) => s.joined > 0).length;
+      const was = typeof fields.piecesTo === 'string' ? fields.piecesTo : '';
+      const to = !joined ? was : (was === 'left' ? (joined === said.length ? 'read' : 'read_left') : (was === 'half_left' ? (joined === stretchList.filter((s) => !stretchInWorldly(s.texts)).length ? 'half_read' : 'half_read_left') : (was || (joined === said.length ? 'read' : 'read_left'))));
+      return { ...fields, ...(to ? { piecesTo: to } : {}), ...(!was && to && stretchesOut ? { piecesOut: stretchesOut.stretches.reduce((n, s) => n + s.texts.length, 0) } : {}), stretchesRead: said.length, stretches: said.map((s) => s.word).join('+') };
+    };
     const placeOfStretch = (stretch) => { // where a stretch stands in the reader's message: from its first piece's first letter to its last piece's last
       const head = placeOfWords(stretch[0], latestRead); const tail = placeOfWords(stretch[stretch.length - 1], latestRead);
       return !head || !tail || head[0][0] >= tail[tail.length - 1][1] ? null : [head[0][0], tail[tail.length - 1][1]];
@@ -2405,7 +2496,7 @@ export default async function handler(req, res) {
     };
     const WORLDLY_WORD = (kind = 'worldly') => ({ to: 'worldly', kind, state: 'worldly' });
     let wordIfNothing = null; // a word that is used only when the road of before ends with nothing found
-    const turnNote = (fields) => console.log('[turn]', fields);
+    const turnNote = (fields) => { const say = () => console.log('[turn]', stretchRun ? stretchesNoted(fields) : fields); if (stretchRun) turnNoteHeld = say; else say(); }; // (CC33 R4: held to the turn's end where a stretch is being read -- its word is in the line)
     // CC21 F3: one line a turn, when the decision stands: what the reading said (its word for the turn, the kind of its parts), what the witness
     // said or that it was silent, in what time, and what was decided. Closed words and a number; nothing of the reader's.
     let turnNoted = false;
@@ -2500,6 +2591,8 @@ export default async function handler(req, res) {
       besideWord.onSettled(() => { if (besideCall) besideCall.cancel(); });
     };
     if (besideAsked) openBeside(besideAsked);
+    stretchBeside = besideAsked ? besideWord : null; // (CC33 R2)
+    if (stretchBeside) stretchBeside.onSettled(() => stretchKnown.tell()); else stretchKnown.tell();
     // CC21 F5: NOTHING IN THE STORES FITS, AND THE UNDERSTANDING HAD CALLED IT WORLDLY. Before the reader is told that nothing was found the two are
     // asked once more, at the same time, each told that the sources were searched and hold nothing on it -- which can mean
     // either thing, and they are told that too. The sources are left on two agreeing words, as at the start; on any other the not-found line stands.
@@ -2579,6 +2672,8 @@ export default async function handler(req, res) {
     const halvesGiven = halves ? { religious: religiousAsked.given, judge: religiousAsked.given, worldly: worldlyAsked.given } : null;
     // CC31 D5: what the worldly half was placed by (a closed word of HALF_PLACED_BY), and the pieces no question of the reading lay in: how many, and what became of them
     const halvesPlaced = halves && halves.placedBy ? { placedBy: halves.placedBy, ...(halves.piecesOut ? { piecesOut: halves.piecesOut, piecesTo: halves.piecesTo, stretchesAsked: halves.stretchesAsked } : {}) } : {}; // (CC32 K4: stretchesAsked)
+    // (CC33 R4: the word is read when the line is written -- by then it is known whether a piece left in the religious half became a part by its own reading)
+    if (stretchRun && typeof halvesPlaced.piecesTo === 'string') { const was = halvesPlaced.piecesTo; Object.defineProperty(halvesPlaced, 'piecesTo', { enumerable: true, get: () => stretchesNoted({ piecesTo: was }).piecesTo }); }
     const currentRuntime = runtimeAfterSorter(lexicalRuntimeOfRequest, sorterState);
     const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';
     // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
@@ -3143,6 +3238,13 @@ export default async function handler(req, res) {
     // holds a task keeps the seat it had.
     const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes && !(taskBeside && halves);
     const workFirst = bw2Taken && taskBeside;
+    // CC33 R: the stretches that are being read are this path's alone. Where the turn's road is known and this path does not take it, or the pieces
+    // stay parts by their own words (D4: K kept them, the plan is not applied and the turn was not taken apart), no stretch's reading is waited for: its call is told to stop. On a turn of two halves a stretch that does not
+    // stand whole in the religious half's words is the worldly half's (K has it): its reading is heard as `worldly` and gives no part (stretchHeard), so the
+    // religious half is handed the run as it is. (A second test of the same thing stood here; a deliberate fault that took it out changed nothing, and it was taken out.)
+    const stretchForPath = !!stretchRun && bw2Taken && !workFirst && !(piecesKept && !halves && !readingPlanned);
+    if (stretchRun && !stretchForPath && !(besideWord && besideWord.pending)) stretchRun.cancel();
+    const stretchGiven = stretchForPath ? stretchRun : null;
     // BRAIN-A: the gather that ran beside the reading is read by the before-writing path alone
     if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel(); // (CC24 C9: beside a text the path gathers for the question's own words)
     // CC30 P2: the phrases are the before-writing path's alone, and a question beside a text asks none (they were written of the whole message,
@@ -3310,6 +3412,7 @@ export default async function handler(req, res) {
           understoodKinds: band !== 'adult' || readingForPath || halves ? null : (readingOutcome && Array.isArray(readingOutcome.partKinds) ? readingOutcome.partKinds : null),
           // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
           keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
+          stretchRun: stretchGiven, // CC33 R
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
           formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
@@ -3407,6 +3510,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),
           // CC32 P3: the parts of the turn no row the writer was given answers, and the parts that are not empty by a shared row alone (two counts; with the switch off the line holds neither)
           ...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),
+          ...(Number.isInteger(t.stretchWaitMs) ? { stretchParts: t.stretchParts || 0, stretchWaitMs: t.stretchWaitMs } : {}), // CC33 R: the parts a stretch's own reading gave the turn, and how long the turn waited for them after its own gather
           // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
           phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
           // CC30 S1: the lessons searches asked for the passage that matched, those the service answered as the service of before, and the lesson
@@ -6549,6 +6653,8 @@ export default async function handler(req, res) {
     res.end();
   } finally {
     if (noteAtEnd) noteAtEnd();
+    if (turnNoteHeld) turnNoteHeld(); // (CC33 R4)
+    if (stretchRun) stretchRun.cancel(); // (CC33 R: nothing of it is read after the turn)
   }
   }, decideLanguage);
   });

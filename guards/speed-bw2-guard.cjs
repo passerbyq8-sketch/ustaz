@@ -261,6 +261,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       formAsked: opts.formAsked || null, ...(opts.pregatherOf ? { pregather: opts.pregatherOf(deps) } : {}), // (CC27 B2)
       ...(opts.keepUnheld === undefined ? {} : { keepUnheld: opts.keepUnheld }), // (CC31 D2)
       ...(opts.phraseRunOf ? { phraseRun: opts.phraseRunOf(deps) } : {}), // (CC30 P2: the phrases of the call beside the reading)
+      ...(opts.stretchRunOf ? { stretchRun: opts.stretchRunOf(deps) } : {}), // (CC33 R: the stretches that are being read)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
@@ -348,6 +349,185 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('CC31-T1d THE SWITCH AND WHO IT IS FOR: the row is CC31_T_STATUS_TITLES, on where it is not set, off by off, false and 0; titles are named for a young and a teen reader whatever the row says, and for an adult only with the row off',
         CURES_T.CURES.T && CURES_T.CURES.T.row === 'CC31_T_STATUS_TITLES' && BW2.statusTitlesNamed('adult', {}) === false && ['off', 'false', '0'].every((v) => BW2.statusTitlesNamed('adult', { CC31_T_STATUS_TITLES: v }) === true)
         && BW2.statusTitlesNamed('teen', {}) === true && BW2.statusTitlesNamed('young', {}) === true && BW2.statusTitlesNamed('teen', OFFT) === true);
+    }
+
+    // ---------------------------------------------------------------- CC33 R (2026-12-23): A STRETCH THAT WOULD BE DROPPED OR LEFT IS READ FIRST
+    // MEASURED (LIVE18 message 2; CC33 R0 on 45916fb8): two questions in one message, the reading wrote one ruling part, and the second question
+    // was in no search of a part, under no heading and with no line of the server. The caller (api/ask.js) asks the reading once more of each such
+    // stretch; here: where the stretches stand (bw2StretchesOut), the run that searches what a stretch's reading wrote (startBw2Stretches), and
+    // the turn that takes those questions as its parts (runBw2Turn). The questions of these rows are invented (another subject than the look's);
+    // the store answers by what it is asked. The handler's side is in the request-plan guard (rows CC33-Ra to Rg).
+    {
+      const OFFR = { CC33_R_PIECE_READ: 'off' };
+      const WITR = 'الوتر'; const FITR = 'الفطر';
+      const fatR = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const R_W = fatR(3301, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة وليست واجبة.');
+      const R_F = fatR(3302, 'زكاة الفطر على الصغير', 'تجب زكاة الفطر على الصغير والكبير من المسلمين.');
+      const QA = 'ما حكم صلاة الوتر؟'; const QB = 'وهل تجب زكاة الفطر على الصغير؟'; const QB_DONE = 'هل تجب زكاة الفطر على الصغير؟';
+      const CLOSE = 'وجزاكم الله خيرا على هذا البيان';
+      const MSG = QA + ' ' + QB; const MSG_BA = QB_DONE + ' و' + QA;
+      const asked = (input) => String((input && input.query) || '');
+      // (a search that names the second question's subject alone brings its row; the whole message's own search, which names both, brings the first question's)
+      const store = (input) => (asked(input).includes(FITR) && !asked(input).includes(WITR) ? [R_F] : (asked(input).includes(WITR) ? [R_W] : []));
+      const witrOnly = (input) => (asked(input).includes(WITR) && !asked(input).includes(FITR) ? [R_W] : []);
+      const envR = { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' };
+      // a stretch as the caller hands it: where it stands (bw2StretchesOut) and the promise of what its own reading said
+      const outOf = (message, understood) => BW2.bw2StretchesOut(message, understood);
+      const runOf = (message, understood, heard, more = {}) => (deps) => {
+        const out = outOf(message, understood); const left = [];
+        const list = out.stretches.map((s, i) => ({ ...s, read: typeof heard === 'function' ? heard(i) : Promise.resolve(heard), cancel: () => { left.push(i); } }));
+        const made = BW2.startBw2Stretches({ stretches: list, ownMarked: out.ownMarked, band: more.band || 'adult', libFlagValue: '', libToken: '', lessonsToken: '', env: { ...envR, ...(more.env || {}) }, deps });
+        (more.keep || {}).run = made; (more.keep || {}).left = left;
+        return made;
+      };
+      const PARTS_B = { word: 'parts', parts: [QB_DONE], phrases: null };
+      const nameOf = (q) => BW2.bw2PartName(q);
+      const partNamed = (q) => ({ text: q, title: nameOf(q), shortTitle: BW2.shortPartTitle(q), byQuestion: true });
+      const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, '');
+      const says = (r, part) => r.deltas.join('').includes(lineOf(part));
+      const ruleIn = (r, rule) => JSON.stringify(r.calls.writerBody || {}).includes(JSON.stringify(rule).slice(1, -1));
+      const numberOf = (r, title) => { const m = new RegExp('\\[(\\d+)\\] fatwa: ' + title).exec(r.calls.askUser || ''); return m ? Number(m[1]) : 0; };
+      const headed = (r) => '### ' + nameOf(QA) + '\n' + R_W.text.replace(/\.$/u, '') + ' [[' + numberOf(r, R_W.title) + ']].\n\n### ' + nameOf(QB_DONE) + '\n' + R_F.text.replace(/\.$/u, '') + ' [[' + numberOf(r, R_F.title) + ']].';
+      const sameTurnR = (a, b) => a.deltas.join('') === b.deltas.join('') && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser;
+
+      // -- where the stretches stand
+      const so1 = outOf(MSG, [QA]); const so2 = outOf(QA + ' ' + QB + ' ' + CLOSE, [QA, QB_DONE]); const so3 = outOf(MSG_BA, [QA]); const soNone = outOf(MSG, [QA, QB_DONE]);
+      const po1 = BW2.bw2PiecesOut(MSG, [QA]); const po2 = BW2.bw2PiecesOut(QA + ' ' + QB + ' ' + CLOSE, [QA, QB_DONE]);
+      ok('CC33-Rh WHERE THE STRETCHES STAND (bw2StretchesOut): the same cut and the same custody as the pieces of CC31 D -- of two questions with the first one read, the second is one stretch, after ONE of the reading\'s questions, and the reader wrote a question mark after it and after the turn\'s own question; a closing after two questions that were read is one stretch after TWO, with no mark; a question that stands before the one that was read is a stretch after NONE; where every piece is held there is no stretch; each stretch\'s words are the pieces bw2PiecesOut counts',
+        !!so1 && so1.stretches.length === 1 && so1.stretches[0].after === 1 && so1.stretches[0].marked === true && so1.ownMarked === true && so1.stretches[0].texts.length === 1 && Array.isArray(so1.stretches[0].pieces) && so1.stretches[0].pieces.length === 1
+        && !!po1 && JSON.stringify(po1.stretches) === JSON.stringify(so1.stretches.map((s) => s.texts))
+        && !!so2 && so2.stretches.length === 1 && so2.stretches[0].after === 2 && so2.stretches[0].marked === false && !!po2 && JSON.stringify(po2.stretches) === JSON.stringify(so2.stretches.map((s) => s.texts))
+        && !!so3 && so3.stretches.length === 1 && so3.stretches[0].after === 0
+        && soNone === null && BW2.bw2StretchesOut(QA, [QA]) === null && BW2.bw2StretchesOut(MSG, []) === null,
+        ascii(JSON.stringify([so1 && so1.stretches.map((s) => [s.after, s.marked, s.texts.length]), so1 && so1.ownMarked, so2 && so2.stretches.map((s) => [s.after, s.marked]), so3 && so3.stretches.map((s) => s.after), soNone === null])));
+
+      // -- the turn: no stretch run, the row off, the row not set
+      const probe = await run({ question: MSG, understood: [QA], fatwa: store, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+      const WR2 = headed(probe);
+      const WR1 = R_W.text.replace(/\.$/u, '') + ' [[1]].';
+      const none = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1 });
+      const offRun = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, env: OFFR, stretchRunOf: runOf(MSG, [QA], PARTS_B, { env: OFFR }) });
+      const keepOn = {}; const on = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR2, stretchRunOf: runOf(MSG, [QA], PARTS_B, { keep: keepOn }) });
+      const RULE_BOTH = BW2.bw2PartsRule([partNamed(QA), partNamed(QB_DONE)], []);
+      ok('CC33-Ri [control: the switch off, the turn of before] the cause: the second question is no part -- the turn with the row off and a run of stretches handed to it is the turn with no run at all, to the letter: the reply, the writer\'s request and the judge\'s request; the cut drops the second piece (partsDropped 1), the judge is shown no part and the writer no heading',
+        sameTurnR(offRun, none) && none.out.telemetry.partsDropped === 1 && none.out.telemetry.stretchParts === undefined && offRun.out.telemetry.stretchParts === undefined && offRun.out.telemetry.stretchWaitMs === undefined
+        && !String(none.calls.askUser).includes('2. ' + QB_DONE) && !ruleIn(none, RULE_BOTH) && !none.deltas.join('').includes('###') && none.deltas.join('') !== '',
+        ascii(JSON.stringify([sameTurnR(offRun, none), none.out.telemetry.partsDropped, none.out.telemetry.stretchParts, offRun.out.telemetry.stretchWaitMs, none.deltas.join('').length])));
+      ok('CC33-Rj WHAT A STRETCH\'S OWN READING WROTE IS A PART OF THE TURN (R2): the same turn with the row not set -- the turn\'s own question and the stretch\'s completed question are two parts in the reader\'s order; the store is asked the completed question; the judge is shown both parts and the row the stretch\'s search brought; the writer is told both headings, each its question whole; no part is empty; the reader is sent both headings and both answers; the turn counts stretchParts 1 and the searches say the part and its form; it is a turn of parts to the seat that weighs one fatwa as the whole answer (blockWhy parts; with the row off it is not)',
+        on.out.telemetry.stretchParts === 1 && Number.isInteger(on.out.telemetry.stretchWaitMs) && on.out.telemetry.parts === 2 && on.out.telemetry.emptyParts === 0
+        && on.out.telemetry.blockWhy === 'parts' && none.out.telemetry.blockWhy !== 'parts' // (a turn a stretch's reading gave a part is a turn of parts: no fatwa is weighed as the whole answer above it)
+        && String(on.calls.askUser).includes('1. ' + QA) && String(on.calls.askUser).includes('2. ' + QB_DONE) && numberOf(on, R_F.title) > 0 && numberOf(on, R_W.title) > 0 && numberOf(none, R_F.title) === 0
+        && (on.calls.queries || []).some((q) => q.startsWith('search_fatawa:') && q.includes(FITR)) && !(none.calls.queries || []).some((q) => q.startsWith('search_fatawa:') && q.includes(FITR) && !q.includes(WITR))
+        && ruleIn(on, RULE_BOTH) && on.deltas.join('').includes('### ' + nameOf(QA)) && on.deltas.join('').includes('### ' + nameOf(QB_DONE)) && on.deltas.join('').includes(R_F.text.replace(/\.$/u, '')) && on.deltas.join('').includes(R_W.text.replace(/\.$/u, ''))
+        && !says(on, partNamed(QB_DONE)) && !says(on, partNamed(QA))
+        && keepOn.run.state.stretches[0].word === 'parts' && keepOn.run.state.stretches[0].joined === 1,
+        ascii(JSON.stringify([on.out.telemetry.stretchParts, on.out.telemetry.stretchWaitMs, on.out.telemetry.parts, on.out.telemetry.emptyParts, numberOf(on, R_F.title), numberOf(on, R_W.title), ruleIn(on, RULE_BOTH), on.deltas.join('').includes('### ' + nameOf(QB_DONE)), keepOn.run && keepOn.run.state.stretches[0], on.out.telemetry.unitsReleased, on.out.telemetry.unitsHeld])));
+
+      // -- an empty part: the stretch's searches bring nothing
+      const empty = await run({ question: MSG, understood: [QA], fatwa: witrOnly, writerText: '### ' + nameOf(QA) + '\n' + WR1, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+      const RULE_ONE = BW2.bw2PartsRule([partNamed(QA)], [partNamed(QB_DONE)]);
+      ok('CC33-Rk THE LINE WHERE THE STRETCH\'S PART HAS NO TEXT (R2, as CC32 P counts an empty part): the stretch\'s searches bring nothing -- its question is still a part: the turn counts one empty part, the writer is told one heading and that the other part has no text, and the server writes, once, that no text was found on that question, named whole; the first part\'s answer goes out under its heading',
+        empty.out.telemetry.stretchParts === 1 && empty.out.telemetry.parts === 2 && empty.out.telemetry.emptyParts === 1 && ruleIn(empty, RULE_ONE) && !ruleIn(empty, RULE_BOTH)
+        && says(empty, partNamed(QB_DONE)) && empty.deltas.join('').split(lineOf(partNamed(QB_DONE))).length === 2 && !says(empty, partNamed(QA)) && empty.deltas.join('').includes(R_W.text.replace(/\.$/u, '')),
+        ascii(JSON.stringify([empty.out.telemetry.stretchParts, empty.out.telemetry.parts, empty.out.telemetry.emptyParts, ruleIn(empty, RULE_ONE), says(empty, partNamed(QB_DONE)), empty.deltas.join('').length])));
+
+      // -- nothing of a stretch whose reading wrote no part; a reading that never comes; the reader's order; the bands; the name with CC32 N off
+      const words = ['none', 'other', 'worldly', 'refused', 'failed', 'late'];
+      const quiet = [];
+      for (const word of words) { const keep = {}; const r = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, stretchRunOf: runOf(MSG, [QA], { word, parts: [], phrases: null }, { keep }) }); quiet.push([word, sameTurnR(r, none) && !(r.out.telemetry.stretchParts > 0) && keep.run.state.stretches[0].word === word]); }
+      const keepNever = {}; const t0 = Date.now();
+      const never = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, stretchRunOf: runOf(MSG, [QA], () => new Promise(() => {}), { keep: keepNever }) });
+      const neverMs = Date.now() - t0;
+      const first = await run({ question: MSG_BA, understood: [QA], fatwa: store, stretchRunOf: runOf(MSG_BA, [QA], PARTS_B) });
+      const teen = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'teen', stretchRunOf: runOf(MSG, [QA], PARTS_B) }); const teenNone = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'teen' });
+      const young = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'young', stretchRunOf: runOf(MSG, [QA], PARTS_B) }); const youngNone = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'young' });
+      const OFFN_R = { CC32_N_PART_NAME: 'off' };
+      const shortOn = await run({ question: MSG, understood: [QA], fatwa: store, env: OFFN_R, stretchRunOf: runOf(MSG, [QA], PARTS_B, { env: OFFN_R }) });
+      const RULE_SHORT = BW2.bw2PartsRule([{ text: QA, title: BW2.shortPartTitle(QA) }, { text: QB_DONE, title: BW2.shortPartTitle(QB_DONE) }], []);
+      ok('CC33-Rl A STRETCH WHOSE READING WROTE NO PART CHANGES NOTHING, AND THE TURN WAITS NO LONGER THAN ITS BUDGET (R2, R3): a reading heard as none, other, worldly, refused, failed or late -- the turn is the turn with no run, to the letter, and the run\'s word is that word; a reading that never comes: the turn goes on when the run\'s budget ends (one retrieval budget from the moment the run was made), the reply is the turn\'s with no run, the word stays late and the stretch\'s call is told to stop; a stretch that stands BEFORE the turn\'s question is the first part; a young and a teen reader\'s turn reads no run handed to it; with the switch of CC32 N off the two parts are named by their short titles',
+        quiet.length === 6 && quiet.every((q) => q[1] === true)
+        && sameTurnR(never, none) && keepNever.run.state.stretches[0].word === 'late' && keepNever.left.includes(0) && neverMs < 5000 && Number.isInteger(never.out.telemetry.stretchWaitMs) && !(never.out.telemetry.stretchParts > 0)
+        && first.out.telemetry.stretchParts === 1 && String(first.calls.askUser).includes('1. ' + QB_DONE) && String(first.calls.askUser).includes('2. ' + QA)
+        && sameTurnR(teen, teenNone) && sameTurnR(young, youngNone) && teen.out.telemetry.stretchParts === undefined && young.out.telemetry.stretchWaitMs === undefined
+        && shortOn.out.telemetry.stretchParts === 1 && ruleIn(shortOn, RULE_SHORT) && !ruleIn(shortOn, RULE_BOTH),
+        ascii(JSON.stringify([quiet, sameTurnR(never, none), keepNever.run && keepNever.run.state.stretches[0], keepNever.left, neverMs, never.out.telemetry.stretchWaitMs, first.out.telemetry.stretchParts, sameTurnR(teen, teenNone), sameTurnR(young, youngNone), shortOn.out.telemetry.stretchParts, ruleIn(shortOn, RULE_SHORT)])));
+
+      // -- the part's rows: what its completed question brought, and what the stretch's own words brought
+      const QD = 'وهل يجوز أن أصليها بعد أذان الفجر إذا نمت عنها؟'; const QD_DONE = 'هل يجوز أن أصلي صلاة الوتر بعد أذان الفجر إذا نمت عنها؟'; const FAJR = 'الفجر'; const HUKM = 'حكم';
+      const R_D = fatR(3303, 'صلاة الوتر بعد أذان الفجر', 'من نام عن الوتر صلاه بعد أذان الفجر قبل صلاة الصبح.');
+      const MSG_D = QA + ' ' + QD;
+      // (the stretch leans on the question before it: its own words name no subject, its completed question does; the whole message's own search brings nothing)
+      const leanStore = (input) => (asked(input).includes(FAJR) && asked(input).includes(WITR) && !asked(input).includes(HUKM) ? [R_D] : (asked(input).includes(WITR) && !asked(input).includes(FAJR) ? [R_W] : []));
+      const lean = await run({ question: MSG_D, understood: [QA], fatwa: leanStore, stretchRunOf: runOf(MSG_D, [QA], { word: 'parts', parts: [QD_DONE], phrases: null }) });
+      const leanNone = await run({ question: MSG_D, understood: [QA], fatwa: leanStore });
+      // (the other way: the completed question holds a word the store's record does not answer to, and the reader's own words of the stretch bring it)
+      const MUSLIM = 'المسلم'; const QB_MORE = 'هل تجب زكاة الفطر على الصغير المسلم؟';
+      const wordsStore = (input) => (asked(input).includes(FITR) && !asked(input).includes(MUSLIM) && !asked(input).includes(WITR) ? [R_F] : (asked(input).includes(WITR) ? [R_W] : []));
+      const byWords = await run({ question: MSG, understood: [QA], fatwa: wordsStore, stretchRunOf: runOf(MSG, [QA], { word: 'parts', parts: [QB_MORE], phrases: null }) });
+      ok('CC33-Rn THE ROWS OF A STRETCH\'S PART ARE WHAT ITS COMPLETED QUESTION BROUGHT AND WHAT ITS OWN WORDS BROUGHT (R2): a stretch that leans on the question before it -- its own words bring nothing and its completed question brings the record: the part is not empty and the judge is shown that record, which the turn with no run never saw; and the other way -- a completed question that brings nothing and the reader\'s own words of the stretch that bring the record: the part is not empty either',
+        lean.out.telemetry.stretchParts === 1 && lean.out.telemetry.parts === 2 && lean.out.telemetry.emptyParts === 0 && numberOf(lean, R_D.title) > 0 && numberOf(leanNone, R_D.title) === 0 && String(lean.calls.askUser).includes('2. ' + QD_DONE)
+        && (lean.calls.queries || []).some((q) => q === 'search_fatawa:' + QD_DONE) && (lean.calls.queries || []).some((q) => q.startsWith('search_fatawa:') && q.includes(FAJR) && !q.includes(WITR))
+        && byWords.out.telemetry.stretchParts === 1 && byWords.out.telemetry.emptyParts === 0 && numberOf(byWords, R_F.title) > 0 && (byWords.calls.queries || []).some((q) => q === 'search_fatawa:' + QB_MORE),
+        ascii(JSON.stringify([lean.out.telemetry.stretchParts, lean.out.telemetry.parts, lean.out.telemetry.emptyParts, numberOf(lean, R_D.title), numberOf(leanNone, R_D.title), byWords.out.telemetry.stretchParts, byWords.out.telemetry.emptyParts, numberOf(byWords, R_F.title)])));
+
+      // -- the run itself
+      const depsOf = (fatwaBy) => { const calls = { queries: [] }; return { calls, deps: { runTool: (name, input, ctx) => { calls.queries.push(name + ':' + String((input && input.query) || '')); const rows = name === 'search_fatawa' ? fatwaBy(input) : []; if (rows === null) return new Promise(() => {}); return Promise.resolve({ text: '', added: rows.map((row) => ctx.table.add({ ...row })), calls: 1 }); }, searchStoredCorpus: () => Promise.resolve({ records: [] }), warmEncyclopedia: () => Promise.resolve(true), encyclopediaReady: () => true, encyclopediaRow: TOOLS.encyclopediaRow } }; };
+      const M2S = QB_DONE + ' و' + QA + ' ' + CLOSE; // (two stretches: a question before the one that was read, a closing after it)
+      const two = outOf(M2S, [QA]);
+      const a = depsOf(store); const leftA = [];
+      const runA = BW2.startBw2Stretches({ stretches: (two ? two.stretches : []).map((s, i) => ({ ...s, read: Promise.resolve(i === 0 ? PARTS_B : { word: 'none', parts: [], phrases: null }), cancel: () => leftA.push(i) })), ownMarked: true, band: 'adult', env: envR, deps: a.deps });
+      const foundA = await runA.found; runA.stop();
+      const b = depsOf(() => null); const leftB = [];
+      const runB = BW2.startBw2Stretches({ stretches: (two ? two.stretches : []).map((s, i) => ({ ...s, read: i === 0 ? Promise.resolve(PARTS_B) : new Promise(() => {}), cancel: () => leftB.push(i) })), ownMarked: true, band: 'adult', env: envR, deps: b.deps });
+      await new Promise((resolve) => setTimeout(resolve, 30)); const midB = JSON.stringify(runB.state.stretches.map((s) => [s.word, s.searching])); runB.stop();
+      const tB = Date.now(); const foundB = await runB.found; const stopMs = Date.now() - tB;
+      const c = depsOf(store); const runC = BW2.startBw2Stretches({ stretches: (two ? two.stretches : []).map((s) => ({ ...s, read: Promise.resolve(PARTS_B), cancel: () => {} })), ownMarked: true, band: 'teen', env: envR, deps: c.deps });
+      const foundC = await runC.found; runC.cancel();
+      const many = BW2.startBw2Stretches({ stretches: Array.from({ length: 5 }, () => ({ texts: ['x'], pieces: [], after: 0, marked: false, read: Promise.resolve({ word: 'none', parts: [], phrases: null }), cancel: () => {} })), band: 'adult', env: envR, deps: depsOf(store).deps });
+      const foundMany = await many.found; many.cancel();
+      ok('CC33-Rm THE RUN THAT SEARCHES WHAT A STRETCH\'S READING WROTE (startBw2Stretches; R1, R3): of two stretches, the one whose reading wrote a part is searched -- its completed question and its own words, each in a gather of its own -- and the one whose reading wrote none is not; the run says each stretch\'s word; a run told to wait no longer leaves a stretch whose reading has not come (its call is told to stop, its word stays late) and does not stop a stretch that is being searched; a young or a teen reader\'s run searches nothing; no more stretches are read than the bound; the closed words are seven and the bound is three',
+        !!two && two.stretches.length === 2 && foundA.length === 2 && !!foundA[0] && foundA[1] === null && foundA[0].at === 0 && JSON.stringify(foundA[0].asked) === JSON.stringify([QB_DONE]) && !!foundA[0].byQuestion && !!foundA[0].byWords && foundA[0].byPhrase === null
+        && runA.state.stretches[0].word === 'parts' && runA.state.stretches[0].parts === 1 && runA.state.stretches[1].word === 'none' && a.calls.queries.filter((q) => q.startsWith('search_fatawa:') && q.includes(FITR)).length >= 2 && !a.calls.queries.some((q) => q.includes(CLOSE.slice(1, 12)))
+        && Array.isArray(foundA[0].byQuestion.parts) && foundA[0].byQuestion.parts[0].rows.some((row) => row.recordId === R_F.recordId) && foundA[0].byQuestion.searches.some((x) => x.form === 'completed') && foundA[0].byWords.searches.some((x) => x.form === 'own_words')
+        && midB === JSON.stringify([['parts', true], ['late', false]]) && foundB.length === 2 && foundB[1] === null && leftB.includes(1) && !leftB.includes(0) && runB.state.stretches[1].word === 'late' && stopMs < 2000
+        && foundC.every((x) => x === null) && c.calls.queries.length === 0
+        && foundMany.length === BW2.BW2_STRETCHES_MAX && many.state.stretches.length === 3
+        && JSON.stringify([...BW2.BW2_STRETCH_WORDS]) === JSON.stringify(['parts', 'worldly', 'none', 'other', 'refused', 'late', 'failed']) && Object.isFrozen(BW2.BW2_STRETCH_WORDS) && BW2.BW2_STRETCHES_MAX === 3,
+        ascii(JSON.stringify([two && two.stretches.length, foundA.map((x) => !!x), runA.state.stretches, a.calls.queries.length, midB, foundB.map((x) => !!x), leftB, stopMs, foundC.map((x) => !!x), c.calls.queries.length, foundMany.length])));
+      // -- TWO ROWS FOR TWO DELIBERATE FAULTS THAT SURVIVED THE FIRST PASS (CC33-evidence/faults33-R.txt): the turn hands the release the parts' own questions as
+      // labels where a stretch's reading gave a part (as CC32 N does for its own turns), and sets them aside before the valve reads the answer.
+      // (a question that holds a word of a ruling: read as a sentence it is an uncited ruling, CC32-Ne)
+      const QJ = 'هل يجوز الجمع بين الصلاتين في السفر؟'; const QK = 'وكم يوما يقصر المسافر؟'; const QK_DONE = 'كم يوما يقصر المسافر الصلاة؟';
+      const JAM = 'الجمع'; const QASR = 'يقصر';
+      const R_J = fatR(3303, 'حكم الجمع بين الصلاتين في السفر', 'الجمع بين الصلاتين في السفر رخصة عند الحاجة.');
+      const R_K = fatR(3304, 'مدة قصر المسافر', 'يقصر المسافر ما لم ينو الإقامة أكثر من أربعة أيام.');
+      const storeJ = (input) => (asked(input).includes(QASR) && !asked(input).includes(JAM) ? [R_K] : (asked(input).includes(JAM) ? [R_J] : []));
+      const MSGJ = QJ + ' ' + QK; const PARTS_K = { word: 'parts', parts: [QK_DONE], phrases: null };
+      const HOLD_R = { runtime: 'STORED_FIQH', env: { BW2_HOLD_UNCITED_RULINGS: 'on' } }; // (the turn on which a ruling with no citation is held: the heading's own word of a ruling would hold it were it read as a sentence)
+      const probeJ = await run({ question: MSGJ, understood: [QJ], fatwa: storeJ, writerText: 'x', ...HOLD_R, stretchRunOf: runOf(MSGJ, [QJ], PARTS_K, { env: HOLD_R.env }) });
+      const HJ = '### ' + nameOf(QJ); const HK = '### ' + nameOf(QK_DONE);
+      const WRJ = HJ + '\n' + R_J.text.replace(/\.$/u, '') + ' [[' + numberOf(probeJ, R_J.title) + ']].\n\n' + HK + '\n' + R_K.text.replace(/\.$/u, '') + ' [[' + numberOf(probeJ, R_K.title) + ']].';
+      const label = await run({ question: MSGJ, understood: [QJ], fatwa: storeJ, writerText: WRJ, ...HOLD_R, stretchRunOf: runOf(MSGJ, [QJ], PARTS_K, { env: HOLD_R.env }) });
+      const headsOfR = (r) => r.deltas.join('').split('\n').filter((line) => /^###\s/u.test(line));
+      ok('CC33-Rp THE HEADINGS OF A TURN A STRETCH\'S READING GAVE A PART ARE LABELS OF THE RELEASE (R2, as CC32 N): the turn\'s own question holds a word of a ruling and the stretch\'s question is the second part -- a writer that writes each heading it is told and a cited sentence under it: the reader is sent the two headings, each its question whole on a line of its own, nothing is held and no heading is read as an uncited ruling, on a turn that holds a ruling with no citation (the control -- such a line where none was handed is held -- is row CC32-Ne, at the release itself)',
+        numberOf(probeJ, R_J.title) > 0 && numberOf(probeJ, R_K.title) > 0 && label.out.telemetry.stretchParts === 1 && label.out.telemetry.parts === 2 && label.out.telemetry.emptyParts === 0
+        && JSON.stringify(headsOfR(label)) === JSON.stringify([HJ, HK]) && label.out.telemetry.unitsHeld === 0 && !(label.out.telemetry.heldUncitedRuling > 0)
+        && label.deltas.join('').includes(R_J.text.replace(/\.$/u, '')) && label.deltas.join('').includes(R_K.text.replace(/\.$/u, '')),
+        ascii(JSON.stringify([numberOf(probeJ, R_J.title), numberOf(probeJ, R_K.title), label.out.telemetry.stretchParts, label.out.telemetry.parts, headsOfR(label).length, label.out.telemetry.unitsHeld, label.out.telemetry.heldUncitedRuling || 0])));
+      // (the first part's question holds two words of the empty second part's question: the reader's question printed as a heading is no answer to another part)
+      const QV = 'ما حكم صلاة الوتر في السفر؟'; const QW = 'وما حكم صلاة الضحى في السفر؟'; const QW_DONE = 'ما حكم صلاة الضحى في السفر؟'; const DUHA = 'الضحى';
+      const MSGV = QV + ' ' + QW; const PARTS_W = { word: 'parts', parts: [QW_DONE], phrases: null };
+      const witrNotDuha = (input) => (asked(input).includes(WITR) && !asked(input).includes(DUHA) ? [R_W] : []);
+      const probeV = await run({ question: MSGV, understood: [QV], fatwa: witrNotDuha, writerText: 'x', stretchRunOf: runOf(MSGV, [QV], PARTS_W) });
+      const HV = '### ' + nameOf(QV); const BODY_V = R_W.text.replace(/\.$/u, '');
+      const valve = await run({ question: MSGV, understood: [QV], fatwa: witrNotDuha, writerText: HV + '\n' + BODY_V + ' [[' + numberOf(probeV, R_W.title) + ']].', stretchRunOf: runOf(MSGV, [QV], PARTS_W) });
+      const lineW = lineOf(partNamed(QW_DONE));
+      ok('CC33-Rq THE VALVE READS THE ANSWER WITHOUT THE PARTS\' OWN QUESTIONS ON SUCH A TURN TOO (R2, as CC32 N): the stretch\'s part has no text and the first part\'s question, printed as its heading, holds two words of it -- the server\'s line for the stretch\'s question is still written, once, under the first part\'s heading and answer; [control: the valve itself] read with that heading it takes the second part for answered, read without it it does not',
+        numberOf(probeV, R_W.title) > 0 && BW2.partSentenceWanted(partNamed(QW_DONE), HV + '\n' + BODY_V + '.') === false && BW2.partSentenceWanted(partNamed(QW_DONE), BODY_V + '.') === true
+        && valve.out.telemetry.stretchParts === 1 && valve.out.telemetry.parts === 2 && valve.out.telemetry.emptyParts === 1
+        && JSON.stringify(headsOfR(valve)) === JSON.stringify([HV]) && valve.deltas.join('').split(lineW).length === 2 && valve.deltas.join('').includes(BODY_V),
+        ascii(JSON.stringify([numberOf(probeV, R_W.title), BW2.partSentenceWanted(partNamed(QW_DONE), HV + '\n' + BODY_V + '.'), BW2.partSentenceWanted(partNamed(QW_DONE), BODY_V + '.'), valve.out.telemetry.stretchParts, valve.out.telemetry.parts, valve.out.telemetry.emptyParts, headsOfR(valve).length, valve.deltas.join('').split(lineW).length - 1])));
+      runB.cancel();
     }
 
     // ---------------------------------------------------------------- CC32 P (2026-12-23): A ROW TWO PARTS' SEARCHES BOTH BROUGHT IS A ROW OF BOTH
@@ -729,7 +909,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         pairs.every(([a, b]) => sentN(a) === sentN(b) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser) && !sentN(pairs[0][0]).includes('###')
         && count(sentN(pairs[1][0]), LINE_OLD_SHORT) === 1 && !sentN(pairs[1][0]).includes(LINE_NEW)
         && CURES_N.CURES.N && CURES_N.CURES.N.row === 'CC32_N_PART_NAME' && CURES_N.cureOn('N', {}) === true && ['off', 'false', '0'].every((v) => CURES_N.cureOn('N', { CC32_N_PART_NAME: v }) === false)
-        && bwSrcN.split("cureOn('N', env)").length === 2
+        && bwSrcN.split("cureOn('N', env)").length === 3 // (CC33 R2: read once more, where a stretch's own reading gives the turn a part -- that part is named as this turn names its parts; rows CC33-Rb, Rc)
         && bwSrcN.split("  const partNameOn = band === 'adult' && cureOn('N', env) && !reading && understoodParts.length > 0 && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);\n").length === 2
         && bwSrcN.split("    partQuestions: partNameOn ? qparts.filter((p) => p && p.asked).map((p) => '### ' + p.title) : null,\n").length === 2
         && !unitsSrcN.includes('CC32_N_PART_NAME') && !unitsSrcN.includes("cureOn('N'") && unitsSrcN.split('partQuestionOf(').length === 4,
@@ -4089,7 +4269,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const askSrc13 = read('api/ask.js');
       ok('CC24-C13i the handler hands them to the turn for an adult only and never beside a reading that is applied (CC24 C6: a turn of two halves hands the completed questions of its religious part the same way), and prints their count alone',
         askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
-        && askSrc13.split('partsAsked').length === 5); // (CC31 D: the handler reads the reading's questions once more, to count the pieces none of them took -- 2 more mentions, request-plan rows CC31-Dc, Dh)
+        && askSrc13.split('partsAsked').length === 7); // (CC33 R1: and once more, to find the stretches none of them took -- 2 more mentions, request-plan rows CC33-Ra to Rh. CC31 D: the handler reads the reading's questions once more, to count the pieces none of them took -- 2 more mentions, request-plan rows CC31-Dc, Dh)
       // ---------------------------------------------------------------- CC28 P (2026-12-20): THE FATWA STORE IS ASKED IN THE JURIST'S PHRASE THE READING GIVES
       // MEASURED (CC27 E, 26 real questions on the real store): the store matches every word asked, letter for letter; the reader's own words brought a
       // fatwa on the asker's very case for 4 of 26, a jurist's bare phrase for 16. The message and the phrases of these rows are the example of the

@@ -489,6 +489,14 @@ const KEEP_FIELDS = [
   // CC32 K4. [turn] and [halves], beside piecesOut -- stretchesAsked: a count (0 to 3), how many stretches of such pieces the witness was asked of,
   // each alone. A number of api/ask.js; never a word of a piece. Rows CC32-Kb to Kd (request-plan guard).
   'stretchesAsked',
+  // CC33 R4. [turn] -- stretchesRead: a count (1 to 3), the stretches of such pieces that were read by a reading of their own; stretches: one closed word a
+  // stretch, joined by '+' (parts | worldly | none | other | refused | late | failed: lib/before-writing-v2.js BW2_STRETCH_WORDS); piecesTo gains the word
+  // `read` (read | read_left | half_read | half_read_left: pieces that became parts by their own reading). [reading] -- stretch: true on the line of a
+  // stretch's own call, a literal. [bw2] -- stretchParts: a count, the parts a stretch's own reading gave the turn; stretchWaitMs: milliseconds, how long
+  // the turn waited for them after its own gather. Numbers and literals of api/ask.js; never a word of a stretch, of its question or of a reader. The two
+  // [turn] names are written in an object built outside the console call (this entry is the file's written review of them); rows CC33-Ra to Rh
+  // (request-plan guard) hold the closed words.
+  'stretchesRead', 'stretches', 'stretch', 'stretchParts', 'stretchWaitMs',
   // CC32 P3. [bw2] -- emptyParts: a count, the parts of the turn no row the writer was given answers; partsShared: a count, the parts that are
   // not empty by a row another part's search brought first. Two numbers; no word of a question, a part or a row.
   'emptyParts', 'partsShared',
@@ -823,15 +831,17 @@ const sweep = (source, file) => {
 
       // L2 -- [reading]
       const readingKeys = keysOf(askNow, '[reading]');
-      ok('N2a [L2] an unparsable reading says three things more, each from the outcome\'s own closed record: stop, outTokens, began -- on the first asking\'s line and on the second\'s, which is marked "again" and says "cancelled" where it was not waited for',
-        readingKeys.length === 2 && readingKeys.every((keys) => ['began', 'outTokens', 'stop'].every((k) => keys.split(',').includes(k)))
+      ok('N2a [L2] (CC33 R4: three lines now -- a stretch\'s own reading writes the third, marked "stretch") an unparsable reading says three things more, each from the outcome\'s own closed record: stop, outTokens, began -- on the first asking\'s line and on the second\'s, which is marked "again" and says "cancelled" where it was not waited for',
+        readingKeys.length === 3 && readingKeys.filter((keys) => keys.split(',').includes('stretch')).length === 1
+        && askNow.split('{ stop: heard.reply.stop, outTokens: heard.reply.outTokens, began: heard.reply.began }').length === 2 && askNow.includes("outcome: left ? 'cancelled' : heard.state") && readingKeys.every((keys) => ['began', 'outTokens', 'stop'].every((k) => keys.split(',').includes(k)))
         && readingKeys.filter((keys) => keys.split(',').includes('again')).length === 1
         && askNow.split('{ stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began }').length === 2
         && askNow.split('{ stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began }').length === 2
         && askNow.includes("outcome: unheard ? 'cancelled' : read.state"), JSON.stringify(readingKeys));
       // CC27 A3 (2026-12-20): what a reading spent, on both [reading] lines, under three literal names (so the review of names above reads them)
-      ok('N2a2 [CC27 A3] each of the two [reading] lines carries the three counts of what that reading spent under literal names -- inTokens, outTokens, cacheReadTokens -- each taken from the outcome through readingSpent, which gives a whole number or null whatever it is handed',
-        readingKeys.length === 2 && readingKeys.every((keys) => ['inTokens', 'outTokens', 'cacheReadTokens'].every((k) => keys.split(',').includes(k)))
+      ok('N2a2 [CC27 A3] (CC33 R4: and the third, of a stretch\'s own reading) each of the two [reading] lines carries the three counts of what that reading spent under literal names -- inTokens, outTokens, cacheReadTokens -- each taken from the outcome through readingSpent, which gives a whole number or null whatever it is handed',
+        readingKeys.length === 3 && readingKeys.every((keys) => ['inTokens', 'outTokens', 'cacheReadTokens'].every((k) => keys.split(',').includes(k)))
+        && askNow.split('inTokens: spentStretch.inTokens, outTokens: spentStretch.outTokens, cacheReadTokens: spentStretch.cacheReadTokens,').length === 2 && askNow.split('const spentStretch = readingSpent(heard);').length === 2
         && askNow.split('inTokens: spentFirst.inTokens, outTokens: spentFirst.outTokens, cacheReadTokens: spentFirst.cacheReadTokens,').length === 2 && askNow.split('const spentFirst = readingSpent(readingOutcome);').length === 2
         && askNow.split('inTokens: spentAgain.inTokens, outTokens: spentAgain.outTokens, cacheReadTokens: spentAgain.cacheReadTokens,').length === 2 && askNow.split('const spentAgain = readingSpent(read);').length === 2
         && JSON.stringify(RP.readingSpent({ spent: { inTokens: TEXT, outTokens: { text: TEXT }, cacheReadTokens: [TEXT] } })) === '{"inTokens":null,"outTokens":null,"cacheReadTokens":null}'
