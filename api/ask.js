@@ -2373,6 +2373,13 @@ export default async function handler(req, res) {
       // (R2) the witness of THIS stretch alone was asked (K3: each of two or three; K1: the one) -- and it called it worldly where the turn was then
       // taken apart with the stretch outside the religious half's words
       const askedAlone = () => stretchesAsked > 0 && !!piecesOut && stretchesAsked === piecesOut.stretches.length;
+      // CC33 R (repair, 2026-12-23; found by the review of part R's commit): IT CAN ADD CARE AND NEVER REMOVE IT. The fixed replies of the server are asked of
+      // the reader's last message and again of the FULL question the first reading completed for it (the block of the full question, below). A question a stretch's own reading
+      // completed -- from the reader's words before the stretch and from the turns before -- is a completed question too, and it was asked none of them.
+      // It is asked the same three, by the same tests: a completed question that a grave hazard, a request the server refuses early or the rule of the
+      // banned school would answer with a fixed text is NO PART -- its stretch is left as it was left before this part (the word refused): never
+      // searched, never shown the judge, never told the writer. Nothing here opens a door the reader's message did not open.
+      const stretchBarred = (q) => { const hazard = graveHazard(q); return (!!hazard && (hazard === 'self_harm' || !signalIsSubject)) || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(q).blocked) || bannedSchoolQuestion(q) === 'deny'; };
       const stretchHeard = (read, texts) => {
         const nothing = (word) => ({ word, parts: [], phrases: null });
         if (!read) return nothing('failed');
@@ -2384,6 +2391,7 @@ export default async function handler(req, res) {
         if (!plan || !Array.isArray(plan.parts) || !plan.parts.length || !(read.said && read.said.turn)) return nothing('none');
         const witnessed = askedAlone();
         const kept = plan.parts.filter((p) => p && p.kind !== 'other' && (p.kind !== 'worldly' || witnessed));
+        if (kept.length && [plan.full, ...plan.parts.map((p) => p && p.q)].some((q) => typeof q === 'string' && !!q && stretchBarred(q))) return nothing('refused'); // (the repair above)
         if (kept.length) return { word: 'parts', parts: kept.map((p) => String((plan.followup === true && plan.full && plan.parts.length === 1 ? plan.full : p.q) || '')), phrases: phraseCallRun ? null : (Array.isArray(read.phrasesAsked) ? read.phrasesAsked : null) };
         return nothing(plan.parts.some((p) => p && p.kind === 'worldly') ? 'worldly' : (plan.parts.every((p) => p && p.kind === 'other') ? 'other' : 'none'));
       };
