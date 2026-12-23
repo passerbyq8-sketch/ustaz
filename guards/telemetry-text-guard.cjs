@@ -483,9 +483,12 @@ const KEEP_FIELDS = [
   // is composed) lifted the canonical-store rule: a literal of api/ask.js, never a word of the plan or of the reader. Row CC31-Sb (request-plan guard).
   'storeRule',
   // CC31 D5. [turn] and [halves] -- piecesOut: a count, the pieces of the reader's words that hold none of the reading's questions; piecesTo: one closed
-  // word for what became of them (half | part | half_part | left); placedBy, on [halves] alone: one closed word for what placed the worldly half
+  // word for what became of them (half | half_left | left | part -- CC32 K4; before it: half | part | half_part | left); placedBy, on [halves] alone: one closed word for what placed the worldly half
   // (quoted | plan_parts | stretch). Literals of api/ask.js; never a word of a piece. Rows CC31-Dc to Dh (request-plan guard).
   'piecesOut', 'piecesTo', 'placedBy',
+  // CC32 K4. [turn] and [halves], beside piecesOut -- stretchesAsked: a count (0 to 3), how many stretches of such pieces the witness was asked of,
+  // each alone. A number of api/ask.js; never a word of a piece. Rows CC32-Kb to Kd (request-plan guard).
+  'stretchesAsked',
   // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
   // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
   // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).

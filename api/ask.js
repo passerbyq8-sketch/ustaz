@@ -1843,9 +1843,9 @@ export default async function handler(req, res) {
       const { startBw2Pregather } = await import('../lib/before-writing-v2.js');
       // CC27 B2: on an adult's turn the pieces the cut makes of the reader's words wait for the reading's word (`holdCut`); where that
       // word is known when the gather starts -- the religious half of a message of two -- it is given (`asked`) and nothing waits
-      gatherFor = (question, asked = null) => startBw2Pregather({
+      gatherFor = (question, asked = null, { half = false } = {}) => startBw2Pregather({
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
-        keepUnheld: keepPieces, // CC31 D2
+        keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -2302,31 +2302,60 @@ export default async function handler(req, res) {
     //       stretch is a part of the turn again;
     //   D5  the [turn] line and the [halves] line say it in closed words (piecesOut, piecesTo; placedBy).
     // One switch, CC31_D_PIECE_KEPT (lib/cures.js; off: the head before this cure).
+    // CC32 K (2026-12-23): A PIECE IS KEPT ONLY WHERE THE READING ITSELF SAID THE MESSAGE HOLDS A WORLDLY THING. MEASURED (LIVE17 message 6): two rulings and a
+    // closing thanks; the reading's word for the turn was religious and it named no form, so D2 kept the thanks as a third part -- searched, and named by
+    // the server's absence line. The preview holds both cases again (LIVE15 message 3: the pieces left out were a question). THE READING'S OWN WORD
+    // DECIDES, a third time, and behind the same switch:
+    //   K1  D2 acts only on the condition D3 reads (`worldlySaid`): the reading's word for the turn is `both`, or it quoted worldly words, and its
+    //       checked plan holds parts, none worldly. On every other turn nothing of D acts: the cut of CC27 B2 stands, on the turn and every gather;
+    //   K2  the religious half of a turn of two -- taken apart by the plan's parts (CC30 U2), by a quotation or by a stretch -- is cut as CC27 B2 cuts:
+    //       `keepUnheld` is for the turn that was NOT taken apart (D4) and for nothing else;
+    //   K3  more stretches than one, and nothing quoted: up to three stretches are each put to the witness ALONE, side by side, as the one stretch is
+    //       (the witness's own budget; a late or failed asking is no word). The stretches it calls worldly are together the worldly half, at their own
+    //       places; a stretch it does not call worldly, where it calls another so, stays in the religious half's words and is left out there by K2.
+    //       It calls none worldly, or there are more than three: D4;
+    //   K4  the lines say it: piecesTo half (every piece in the worldly half), half_left (some in it, the rest left out), left (none in it, all left
+    //       out), part (the turn was not taken apart: kept as parts); stretchesAsked, how many stretches the witness was asked of.
     const pieceCure = band === 'adult' && cureOn('D') && !!readingOutcome && !task;
     const latestRead = pieceCure ? planContext(body.messages).latest : '';
     const planRead = pieceCure ? (readingOutcome.plan || readingOutcome.refused || null) : null;
-    const piecesKept = pieceCure && bw2FormsOf(readingOutcome.formAsked).length === 0; // (D1, D2)
+    const saidRead = pieceCure ? (readingOutcome.said || null) : null;
+    const quotedRead = !!saidRead && Array.isArray(saidRead.worldly) && saidRead.worldly.length > 0;
+    // (K1) the reading itself said the message holds a worldly thing, and wrote no part for it
+    const worldlySaid = !!saidRead && (saidRead.turn === 'both' || quotedRead) && !!planRead && Array.isArray(planRead.parts) && planRead.parts.length > 0 && !planRead.parts.some((p) => p && p.kind === 'worldly');
+    const piecesKept = pieceCure && bw2FormsOf(readingOutcome.formAsked).length === 0 && worldlySaid; // (D1, D2, K1)
     keepPieces = piecesKept;
-    const questionsRead = !piecesKept ? null : (Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : (planRead && Array.isArray(planRead.parts) ? planRead.parts.map((p) => String((p && p.q) || '')) : null));
+    const questionsRead = !piecesKept ? null : (Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : planRead.parts.map((p) => String((p && p.q) || '')));
     const piecesOut = questionsRead ? bw2PiecesOut(latestRead, questionsRead) : null;
     let halfBy = ''; // what the worldly half was placed by, where this cure placed it (HALF_PLACED_BY)
     let halfPieces = ''; // what became of the pieces on a turn of two halves (PIECES_TO)
-    const halvesByPieces = () => {
-      const said = pieceCure ? (readingOutcome.said || null) : null;
-      const quoted = !!said && Array.isArray(said.worldly) && said.worldly.length > 0;
-      if (!said || !(said.turn === 'both' || quoted) || !planRead || !Array.isArray(planRead.parts) || planRead.parts.some((p) => p && p.kind === 'worldly')) return null;
-      if (quoted) { halfBy = 'quoted'; return halvesOfTurn(readingOutcome, latestRead, placeOfWords); }
-      if (!piecesOut || piecesOut.stretches.length !== 1) return null; // (no stretch, or more than one: D4. A follow-up, and a quotation that was written and does not stand: halvesOfTurn itself gives none)
-      const stretch = piecesOut.stretches[0];
+    let stretchesAsked = 0; // (K4) how many stretches the witness was asked of
+    const STRETCHES_ASKED_MAX = 3; // (K3)
+    const placeOfStretch = (stretch) => { // where a stretch stands in the reader's message: from its first piece's first letter to its last piece's last
       const head = placeOfWords(stretch[0], latestRead); const tail = placeOfWords(stretch[stretch.length - 1], latestRead);
-      if (!head || !tail || head[0][0] >= tail[tail.length - 1][1]) return null;
-      halfBy = 'stretch';
-      return halvesOfTurn(readingOutcome, latestRead, placeOfWords, { places: [[head[0][0], tail[tail.length - 1][1]]] });
+      return !head || !tail || head[0][0] >= tail[tail.length - 1][1] ? null : [head[0][0], tail[tail.length - 1][1]];
     };
-    // (D5) what became of the pieces on a turn of two: all of them stand in the worldly half, none of them, or some
-    const piecesToOf = (two) => { const all = piecesOut ? piecesOut.stretches.flat() : []; const inHalf = all.filter((words) => placeOfWords(words, two.worldly)).length; return inHalf === all.length ? 'half' : (inHalf === 0 ? 'part' : 'half_part'); };
+    const halvesAt = (places) => halvesOfTurn(readingOutcome, latestRead, placeOfWords, { places });
+    const halvesByPieces = () => {
+      if (!worldlySaid) return null;
+      if (quotedRead) { halfBy = 'quoted'; return halvesOfTurn(readingOutcome, latestRead, placeOfWords); }
+      if (!piecesOut || piecesOut.stretches.length !== 1) return null; // (no stretch: D4; more than one: K3, below. A follow-up, and a quotation that was written and does not stand: halvesOfTurn itself gives none)
+      const place = placeOfStretch(piecesOut.stretches[0]);
+      if (!place) return null;
+      halfBy = 'stretch';
+      return halvesAt([place]);
+    };
+    // (K3) two or three stretches and nothing quoted: each stretch that could be the worldly half by itself, with its place
+    const stretchesApart = () => {
+      if (!worldlySaid || quotedRead || !piecesOut || piecesOut.stretches.length < 2 || piecesOut.stretches.length > STRETCHES_ASKED_MAX) return null;
+      const each = piecesOut.stretches.map((stretch) => { const place = placeOfStretch(stretch); const alone = place ? halvesAt([place]) : null; return alone ? { place, alone } : null; }).filter(Boolean);
+      return each.length ? each : null;
+    };
+    // (D5, K4) what became of the pieces on a turn of two: a piece that does not stand whole in the religious half's words is in the worldly half; one
+    // that does is left out there (K2)
+    const piecesToOf = (two) => { const all = piecesOut ? piecesOut.stretches.flat() : []; const inHalf = all.filter((words) => !placeOfWords(words, two.religious)).length; return inHalf === all.length ? 'half' : (inHalf === 0 ? 'left' : 'half_left'); };
     const piecesNoted = (outcome) => (!piecesOut || !['stands', 'if_nothing', 'both'].includes(outcome) ? {}
-      : { piecesOut: piecesOut.count, piecesTo: outcome === 'both' ? (halfPieces || 'part') : (readingPlanned ? 'left' : 'part') });
+      : { piecesOut: piecesOut.count, piecesTo: outcome === 'both' ? (halfPieces || 'part') : (readingPlanned ? 'left' : 'part'), stretchesAsked });
     const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [], second: '' }; // what the turn's one log line says
     // CC22 W3: EACH ASKING LEAVES ONE CLOSED WORD IN THAT LINE. LIVE7's line said 'error' for a reply that could not be read, for a refusal and for
     // a lost connection alike. Now it is the shape of the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one:
@@ -2339,7 +2368,7 @@ export default async function handler(req, res) {
       return said.sorter;
     };
     const witnessLostCall = (said) => said.sorter === 'timeout' || (said.sorter === 'error' && !said.shape && !providerRefusedAsSent(said.provider));
-    const askWitness = async (messages, lines, says = 'worldly', times = band === 'adult' ? 2 : 1, more = {}) => { // (a reader who is not an adult: one asking, in the time it had, as before)
+    const askWitness = async (messages, lines, says = 'worldly', times = band === 'adult' ? 2 : 1, more = {}, heard = null) => { // (a reader who is not an adult: one asking, in the time it had, as before; `heard`: CC32 K3, the last word of THIS asking, for askings made side by side)
       for (let time = 0; time < times; time += 1) {
         const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: band === 'adult' ? WITNESS_BESIDE_MS : undefined, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
         besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
@@ -2348,6 +2377,7 @@ export default async function handler(req, res) {
         const said = await witness.promise;
         if (!besideOpen.pending) return false;
         const word = heardWitness(said, asking, says === 'worldly');
+        if (heard) heard.word = word;
         if (word !== 'timeout' && word !== 'error') return word === says;
         if (readerGone.aborted || !witnessLostCall(said)) return false; // (refused as sent, or a reply with no word: it would be the same again)
       }
@@ -2428,14 +2458,36 @@ export default async function handler(req, res) {
       // the half is the quoted words, else the one stretch no question of the reading lies in; the witness is asked of it alone, as below
       const pieceHalves = !halves ? halvesByPieces() : null;
       const two = halves || pieceHalves;
-      const placed = !pieceCure || !two ? {} : { placedBy: halves ? (readingOutcome.said && Array.isArray(readingOutcome.said.worldly) && readingOutcome.said.worldly.length ? 'quoted' : 'plan_parts') : halfBy,
-        ...(piecesOut ? { piecesOut: piecesOut.count, piecesTo: piecesToOf(two) } : {}) };
+      const byStretch = !halves && !!pieceHalves && halfBy === 'stretch';
+      const placedOf = (pair, by, asked) => ({ placedBy: by, ...(piecesOut ? { piecesOut: piecesOut.count, piecesTo: piecesToOf(pair), stretchesAsked: asked } : {}) });
+      const placed = !pieceCure || !two ? {} : placedOf(two, halves ? (readingOutcome.said && Array.isArray(readingOutcome.said.worldly) && readingOutcome.said.worldly.length ? 'quoted' : 'plan_parts') : halfBy, byStretch ? 1 : 0);
+      // CC32 K3: more stretches than one (three at most) and nothing quoted: each is put to the witness alone, side by side; the ones it calls worldly are
+      // together the worldly half, and the religious half -- the message without them -- is gathered when their word is known
+      const apart = !two ? stretchesApart() : null;
+      if (apart) return async () => {
+        stretchesAsked = apart.length;
+        const lines = understoodLines(readingOutcome, 'worldly');
+        const heard = apart.map(() => ({ word: '' }));
+        const said = await Promise.all(apart.map((stretch, i) => askWitness(messagesWithLatest(body.messages, stretch.alone.worldly), lines, 'worldly', undefined, {}, heard[i])));
+        if (!besideOpen || !besideOpen.pending) return null; // (the road answered first: D4)
+        const worldlyAt = apart.filter((stretch, i) => said[i]);
+        // (the line's one word for the witness: worldly where it said so of any stretch, else its word of the first stretch it gave one of)
+        turnTold.witness = worldlyAt.length ? 'worldly' : ((heard.find((h) => h.word) || {}).word || turnTold.witness);
+        const pair = worldlyAt.length === 1 ? worldlyAt[0].alone : (worldlyAt.length ? halvesAt(worldlyAt.map((stretch) => stretch.place)) : null);
+        if (!pair) return null; // (it called none worldly: D4)
+        halfBy = 'stretch';
+        const placedApart = placedOf(pair, halfBy, apart.length);
+        halfPieces = placedApart.piecesTo || '';
+        const gather = gatherFor ? gatherFor(pair.religious, pair.asked.religious, { half: true }) : null;
+        return { to: 'both', kind: turnKind, state: 'religious', halves: { ...pair, understood: lines, ...placedApart }, gather };
+      };
       if (!two) return sorterLate || doubtOfTurn(readingOutcome) !== 'open' ? null : async () => {
         if (!await askWitness(witnessShown, understoodLines(readingOutcome))) return null;
         return saysWorldly(await readAgain()) ? WORLDLY_WORD() : null;
       };
       return async () => {
-        const gather = gatherFor ? gatherFor(two.religious, two.asked.religious) : null;
+        if (byStretch) stretchesAsked = 1;
+        const gather = gatherFor ? gatherFor(two.religious, two.asked.religious, { half: true }) : null; // (K2)
         if (await askWitness(messagesWithLatest(body.messages, two.worldly), understoodLines(readingOutcome, 'worldly'))) { halfPieces = placed.piecesTo || ''; return { to: 'both', kind: turnKind, state: 'religious', halves: { ...two, understood: understoodLines(readingOutcome, 'worldly'), ...placed }, gather }; }
         if (gather) gather.cancel();
         return null;
@@ -2526,7 +2578,7 @@ export default async function handler(req, res) {
     const worldlyAsked = halves ? halfGiven(halves, 'worldly') : null;
     const halvesGiven = halves ? { religious: religiousAsked.given, judge: religiousAsked.given, worldly: worldlyAsked.given } : null;
     // CC31 D5: what the worldly half was placed by (a closed word of HALF_PLACED_BY), and the pieces no question of the reading lay in: how many, and what became of them
-    const halvesPlaced = halves && halves.placedBy ? { placedBy: halves.placedBy, ...(halves.piecesOut ? { piecesOut: halves.piecesOut, piecesTo: halves.piecesTo } : {}) } : {};
+    const halvesPlaced = halves && halves.placedBy ? { placedBy: halves.placedBy, ...(halves.piecesOut ? { piecesOut: halves.piecesOut, piecesTo: halves.piecesTo, stretchesAsked: halves.stretchesAsked } : {}) } : {}; // (CC32 K4: stretchesAsked)
     const currentRuntime = runtimeAfterSorter(lexicalRuntimeOfRequest, sorterState);
     const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';
     // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
@@ -3257,7 +3309,7 @@ export default async function handler(req, res) {
           // library are decided by them. A turn of two halves hands none (the product's own classifiers decide there).
           understoodKinds: band !== 'adult' || readingForPath || halves ? null : (readingOutcome && Array.isArray(readingOutcome.partKinds) ? readingOutcome.partKinds : null),
           // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
-          keepUnheld: piecesKept,
+          keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
           // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
           // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
           formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
