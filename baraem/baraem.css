@@ -78,7 +78,7 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
   box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .18), inset 0 1px 0 rgba(255, 255, 255, .9); color: var(--ink); transition: transform .16s var(--in), box-shadow .16s var(--in); flex: 0 0 auto; }
 .ib:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line), -1px 2px 5px rgba(42, 40, 80, .18); transition-duration: .09s; }
 .ib svg { width: 54%; height: 54%; }
-.pill { display: inline-flex; align-items: center; justify-content: center; min-height: calc(44 * var(--u)); padding: calc(3 * var(--u)) calc(20 * var(--u)); border-radius: 999px; background-color: var(--paper); background-image: var(--grain);
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: calc(44 * var(--u)); padding: calc(7 * var(--u)) calc(20 * var(--u)); text-wrap: balance; border-radius: 999px; background-color: var(--paper); background-image: var(--grain);
   box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .18), inset 0 0 0 calc(4 * var(--u)) var(--paper), inset 0 0 0 calc(5.2 * var(--u)) var(--line); font-weight: 800; font-size: calc(19 * var(--u)); line-height: 1.4; color: var(--ink); text-align: center; max-width: 100%; }
 .bar .pill { flex: 0 1 auto; min-width: 0; }
 
@@ -365,6 +365,15 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .sw .ripple { border-radius: 50%; border: 2px solid rgba(255, 255, 255, .8); opacity: 0; pointer-events: none; animation: ripple var(--d, 3.2s) ease-out var(--dl, 0s) infinite; }
 @keyframes ripple { 0% { transform: scale(.12); opacity: .95; } 100% { transform: scale(1); opacity: 0; } }
 .sw .winlight { border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 214, 130, .95) 0%, rgba(255, 190, 96, .5) 30%, rgba(255, 190, 96, 0) 68%); animation: glow 5s ease-in-out infinite; }
+/* a darkness that comes, stays and lifts once; ground that trembles for a moment; a far shape that is there and then is not */
+.sw .pass { position: absolute; inset: 0; pointer-events: none; background: var(--c, #141A2E); opacity: 0; }
+.sw .pass.on { animation: pass var(--gd, 7s) ease-in-out 1 both; }
+@keyframes pass { 0% { opacity: 0; } 28%, 68% { opacity: var(--o, .62); } 100% { opacity: var(--o2, 0); } }
+.sw .quake { transform: scale(1.03); }
+.sw .quake.on { animation: quake .44s linear var(--n, 6) both; }
+@keyframes quake { 0%, 100% { transform: scale(1.03) translate(0, 0); } 25% { transform: scale(1.03) translate(.5%, .18%); } 50% { transform: scale(1.03) translate(-.45%, -.14%); } 75% { transform: scale(1.03) translate(.3%, -.18%); } }
+.sw .gone { transition: opacity var(--gd, 1.6s) ease; }
+.sw .gone.on { opacity: 0; }
 
 /* ---------- the story's words and controls ---------- */
 .story-text { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; margin: calc(-16 * var(--u)) calc(12 * var(--u)) 0; padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)); }

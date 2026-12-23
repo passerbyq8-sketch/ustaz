@@ -1,0 +1,15 @@
+{
+ "about": "The pictures of story s11: one painted plate for each part, with the layers that move over it. Nobody is drawn and no hand is at the scale: the market is objects only. The idols are bare standing stones. No body is shown after the punishment. The last card stands on the level scale in morning light.",
+ "scenes": {
+  "1": {"pic":"m1","cam":[0.06,0.4],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":4,"w":60}]},
+  "2": {"pic":"m2","cam":[0.1,0.42],"sec":11},
+  "3": {"pic":"m3","cam":[0.3,0.5],"sec":6},
+  "4": {"pic":"m4","cam":[0.12,0.42],"sec":15,"layers":[{"kind":"glow","cls":"sunrays","x":-6,"y":10,"w":60}]},
+  "5": {"pic":"m5","cam":[0.2,0.5],"sec":6},
+  "6": {"pic":"m6","still":true,"cam":[0.2,0.6],"sec":9,"layers":[{"kind":"fx","cls":"ripple","x":50.5,"y":64,"w":9,"h":2.4},{"kind":"fx","cls":"ripple","x":50,"y":80,"w":11,"h":2.8,"dl":1.6}]},
+  "7": {"pic":"m7","still":true,"cam":[0.14,0.34],"sec":7,"layers":[{"kind":"fx","cls":"winlight","x":80.8,"y":41.6,"w":12}]},
+  "8": {"pic":"m3","still":true,"cam":[0.3,0.3],"sec":7,"layers":[{"kind":"plate","pic":"m3","cls":"quake","at":0.3,"style":"--n:5"},{"kind":"plate","pic":"m2","cls":"xfade","at":0.78,"dur":1.6},{"kind":"fx","cls":"pass","at":0.12,"dur":4.2,"style":"--c:#141A2E;--o:.68;--o2:.32"}]},
+  "9": {"pic":"m9","cam":[0.1,0.44],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":26,"y":28,"w":50}]},
+  "end": {"pic":"m4","still":true,"cam":[0.6,0.88],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":-6,"y":10,"w":60}]}
+ }
+}

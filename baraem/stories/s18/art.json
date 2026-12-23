@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s18: one painted plate for each part, with the layers that move over it. Nobody is drawn: no old man, no child, no cradle. No angel is drawn in any form: where the good news comes, the niche only fills with morning light. The book is closed and plain, with no writing.",
+ "scenes": {
+  "1": {"pic":"z1","cam":[0.06,0.36],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":4,"w":60}]},
+  "2": {"pic":"z2","still":true,"cam":[0.1,0.5],"sec":13,"layers":[{"kind":"fx","cls":"winlight","x":19.1,"y":43.5,"w":9}]},
+  "3": {"pic":"z3","still":true,"cam":[0.2,0.6],"sec":11,"layers":[{"kind":"fx","cls":"winlight","x":44.2,"y":74.2,"w":12}]},
+  "4": {"pic":"z3","still":true,"cam":[0.6,0.2],"sec":10,"layers":[{"kind":"plate","pic":"z4","cls":"xfade","at":0.2,"dur":3},{"kind":"glow","cls":"sunrays","x":-18,"y":-6,"w":70}]},
+  "5": {"pic":"z5","still":true,"cam":[0.1,0.34],"sec":15,"layers":[{"kind":"plate","pic":"z5g","cls":"xfade","at":0.42,"dur":4},{"kind":"glow","cls":"sunrays","x":40,"y":6,"w":56}]},
+  "6": {"pic":"z6","still":true,"cam":[0.02,0.16],"sec":14,"layers":[{"kind":"fx","cls":"cycle","style":"animation-duration:4.2s;animation-iteration-count:3"},{"kind":"fx","cls":"orb sun","x":8,"y":4,"w":12,"style":"animation-duration:4.2s;animation-iteration-count:3"},{"kind":"fx","cls":"orb moon","x":8,"y":4,"w":10,"style":"animation-duration:4.2s;animation-iteration-count:3"}]},
+  "7": {"pic":"z7h","still":true,"cam":[0.3,0.66],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":58.5,"y":59.7,"w":9},{"kind":"plate","pic":"z7","cls":"xfade","at":0.45,"dur":2}]},
+  "8": {"pic":"z8","cam":[0.2,0.56],"sec":13},
+  "9": {"pic":"z1","still":true,"cam":[0.3,0.08],"sec":10,"layers":[{"kind":"fx","cls":"tint","at":0.03,"dur":6,"style":"--c:#232A66;--o:0;--o2:.46"},{"kind":"fx","cls":"stars late","at":0.3,"dur":6},{"kind":"fx","cls":"winlight","x":60,"y":43.75,"w":8}]}
+ }
+}

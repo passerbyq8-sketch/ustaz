@@ -198,6 +198,7 @@
 
     function clipOf(seg) { return (pack.clipIds && pack.clipIds[seg.id]) || ('st.' + id + '.' + seg.id); }
     function sceneOf(sid) { if (pack.scenes === 'yunus') return SCENES[sid] || PLAIN; var a = pack.art && pack.art.scenes && pack.art.scenes[sid]; return a ? packScene(id, a) : PLAIN; }
+    function endScene() { return pack.scenes !== 'yunus' && !!(pack.art && pack.art.scenes && pack.art.scenes.end); }   // a pack may give the last card a picture of its own
     function picsOf(def) { return def.urls ? loadUrls(def.urls) : B.preload(def.pics || []); }
     function moment(k) { return (pack.quranMoments || [])[k]; }
     function endVerse() { return pack.endVerse || moment(0) || null; }
@@ -244,7 +245,7 @@
       var seg = segs.filter(function (s) { return s.id === cur; })[0];
       lblB.textContent = seg.label || '';
       var s = showScene(cur); B.sfx.amb(B.sfx.knows(seg.ambience) ? seg.ambience : (s.def.amb || 'day-calm'));   // a name the section has no sound for: the closest plain one
-      var nx = order[idx + 1]; if (nx && nx !== 'end' && nx.indexOf('verse:') !== 0) picsOf(sceneOf(nx)); else B.data('quran').catch(function () {});
+      var nx = order[idx + 1]; if (nx && nx !== 'end' && nx.indexOf('verse:') !== 0) picsOf(sceneOf(nx)); else { B.data('quran').catch(function () {}); if (nx === 'end' && endScene()) picsOf(sceneOf('end')); }
       nar = new B.Narration(); nar.speak(nar.block(read, seg.narration)); nar.seal(); nar.none();
       pager.cur = 0; pager.layout(); pages();
       cues = (s.def.cues ? s.def.cues(s.api, s.R, nar.sentenceStarts(), nar.breaks()) : []).map(function (c) { return { at: c.at, run: c.run, done: false }; });
@@ -286,6 +287,7 @@
     // the last card: what we learned, the verse again with a button for the reciter, the sources, and the way back to the start
     function endCard(my) {
       B.sfx.amb(pack.scenes === 'yunus' ? 'sea-calm' : 'day-calm');
+      if (endScene()) showScene('end');
       var m = endVerse(), st = P.story[id] || (P.story[id] = {}), first = !st.done;
       st.done = (st.done || 0) + 1; st.at = null; B.save(); if (first) B.count('stories', 1);
       (m ? versesOf(m) : Promise.resolve([])).then(function (vs) {

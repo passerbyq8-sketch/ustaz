@@ -11,14 +11,29 @@
    "bytes": 401532
   },
   {
+   "id": "s04",
+   "shelf": "prophets",
+   "bytes": 473742
+  },
+  {
    "id": "s10",
    "shelf": "prophets",
    "bytes": 411008
   },
   {
+   "id": "s11",
+   "shelf": "prophets",
+   "bytes": 498282
+  },
+  {
    "id": "s17",
    "shelf": "prophets",
    "bytes": 691500
+  },
+  {
+   "id": "s18",
+   "shelf": "prophets",
+   "bytes": 625440
   }
  ]
 }
