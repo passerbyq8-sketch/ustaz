@@ -1,0 +1,15 @@
+{
+ "about": "The pictures of story s35: one painted plate for each part, with the layers that move over it. Nobody is drawn: not the three men, not the parents, the children or the worker; the mountain path of the second part is empty. The goats and the herd are far flat shapes of one colour with every inner hole filled. The second man's deed has no picture: its part stays inside the cave. The Prophet is never drawn, in any form.",
+ "scenes": {
+  "1": {"pic":"g1","cam":[0.05,0.4],"sec":12,"layers":[{"kind":"fx","cls":"gather","at":0.05,"dur":10}]},
+  "2": {"pic":"g2","cam":[0.15,0.5],"sec":9,"layers":[{"kind":"fx","cls":"rain"},{"kind":"fx","cls":"rain r2"}]},
+  "3": {"pic":"g3","cam":[0.2,0.5],"sec":7,"layers":[{"kind":"fx","cls":"rain"},{"kind":"fx","cls":"rain r2"}]},
+  "4": {"pic":"g4","cam":[0.3,0.5],"sec":10},
+  "5": {"pic":"g5","still":true,"cam":[0.25,0.55],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":72.3,"y":47,"w":15},{"pic":"goats","cls":"","x":47.5,"y":55.2,"w":14}]},
+  "6": {"pic":"g5","still":true,"cam":[0.55,0.3],"sec":15,"layers":[{"kind":"fx","cls":"winlight","x":74.8,"y":48.4,"w":10},{"pic":"goats","cls":"","x":47.5,"y":55.2,"w":14},{"kind":"fx","cls":"tint","at":0.45,"dur":8,"style":"--c:#F7D9B0;--o:0;--o2:.12"},{"kind":"fx","cls":"xfade","x":5.4,"y":29.2,"w":13,"h":20.6,"at":0.45,"dur":8,"style":"border-radius:50%;background:radial-gradient(ellipse, rgba(255, 214, 160, .9) 0%, rgba(255, 200, 140, .55) 50%, rgba(255, 200, 140, 0) 72%)"},{"kind":"fx","cls":"xfade","x":40.5,"y":29,"w":30,"h":20,"at":0.45,"dur":8,"style":"border-radius:50%;background:radial-gradient(ellipse, rgba(255, 214, 160, .9) 0%, rgba(255, 200, 140, .55) 50%, rgba(255, 200, 140, 0) 72%)"}]},
+  "7": {"pic":"g7","cam":[0.3,0.5],"sec":7},
+  "8": {"pic":"g8","cam":[0.3,0.5],"sec":11},
+  "9": {"pic":"g9","still":true,"cam":[0.25,0.45],"sec":12,"layers":[{"kind":"plate","pic":"g9p","cls":"xfade","at":0.45,"dur":3},{"pic":"herd","cls":"xfade","x":5,"y":49.4,"w":90,"at":0.6,"dur":3}]},
+  "10": {"pic":"g10","cam":[0.1,0.4],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":2,"w":60}]}
+ }
+}

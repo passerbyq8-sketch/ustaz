@@ -1,0 +1,15 @@
+{
+ "about": "The pictures of story s21: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene. The army is only dust, far tents, banners and spear tips. The elephant is one far flat grey shape with no face; the birds are far flat dark shapes with no faces, and the stones are dots. No body is shown after the punishment. The last part shows only the night sky over the town: no house is singled out and nothing depicts the Prophet, his family or his house.",
+ "scenes": {
+  "1": {"pic":"e1","cam":[0.06,0.4],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":8,"w":60}]},
+  "2": {"pic":"e2","cam":[0.15,0.5],"sec":14},
+  "3": {"pic":"e3","still":true,"cam":[0.3,0.5],"sec":13,"layers":[{"pic":"elephant","cls":"","x":71,"y":47.6,"w":10},{"kind":"fx","cls":"sandwind s2"}]},
+  "4": {"pic":"e4","cam":[0.2,0.55],"sec":12,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "5": {"pic":"e5","cam":[0.15,0.45],"sec":13},
+  "6": {"pic":"e6","still":true,"cam":[0.08,0.5],"sec":12,"layers":[{"pic":"flock","cls":"walk","x":100,"y":21,"w":88,"at":0.04,"dur":9,"style":"--to:-106%"},{"pic":"flock2","cls":"walk","x":100,"y":37,"w":76,"at":0.3,"dur":9,"style":"--to:-118%"},{"kind":"fx","cls":"hail","at":0.55},{"kind":"fx","cls":"pass","at":0.35,"dur":9,"style":"--c:#3A2C28;--o:.3;--o2:.2"}]},
+  "7": {"pic":"e7","cam":[0.3,0.6],"sec":13,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "8": {"pic":"e8","still":true,"cam":[0.1,0.4],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":6,"w":60},{"pic":"far","cls":"glide","x":30,"y":12,"w":30,"style":"animation-duration:60s;animation-delay:-22s"}]},
+  "9": {"pic":"e9","still":true,"cam":[0,0.35],"sec":8,"layers":[{"kind":"fx","cls":"stars"},{"kind":"glow","cls":"moonglow","x":10,"y":30,"w":80}]},
+  "end": {"pic":"e8","still":true,"cam":[0.4,0.4],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":6,"w":60}]}
+ }
+}

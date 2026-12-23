@@ -1,0 +1,97 @@
+{
+ "id": "s43",
+ "shelf": "heroes",
+ "n": 43,
+ "title": "عبد الله بن عباس والكلمات النافعة",
+ "source": [
+  "الحديث التاسع عشر من الأربعين النووية، رواه الترمذي وقال: حديث حسن صحيح"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: عَبْدِ اللهِ بْنِ عَبَّاسٍ رَضِيَ اللهُ عَنْهُمَا.",
+   "scene": "Title scene. A quiet path between palm trees and low clay walls in soft morning light, the old town small in the distance. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "غلام صغير",
+   "narration": "كَانَ عَبْدُ اللهِ بْنُ عَبَّاسٍ غُلَامًا صَغِيرًا، وَهُوَ ابْنُ عَمِّ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "A simple clay house with an open wooden door and a small palm beside it, light inside, a water jar by the wall. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "خلف النبي",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، كَانَ خَلْفَ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "The path through the palms again, seen from far behind and high: only the empty path, light and long shadows of the palms. No person, no rider and no animal drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "كلمات نافعة",
+   "narration": "فَنَادَاهُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَأَخْبَرَهُ أَنَّهُ سَيُعَلِّمُهُ كَلِمَاتٍ نَافِعَةً. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A wide clear sky over the path, warm light. Nobody drawn. After the narration the hadith card opens (hadithMoments): the text is shown for the child to read, with no voice.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "احفظ أوامر الله",
+   "narration": "عَلَّمَهُ أَنْ يَحْفَظَ أَوَامِرَ اللهِ: فَيَفْعَلَ مَا أَمَرَهُ اللهُ بِهِ، وَيَتْرُكَ مَا نَهَاهُ عَنْهُ. وَمَنْ حَفِظَ أَوَامِرَ اللهِ حَفِظَهُ اللهُ.",
+   "scene": "A prayer mat laid on clean ground by a wall at dawn, a small lamp beside it. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "اسأل الله",
+   "narration": "وَعَلَّمَهُ أَنْ يَطْلُبَ حَاجَتَهُ مِنَ اللهِ، وَأَنْ يَسْتَعِينَ بِاللهِ فِي كُلِّ أُمُورِهِ.",
+   "scene": "Night sky full of stars over the palms and the low houses, calm. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "كل شيء بأمر الله",
+   "narration": "وَعَلَّمَهُ أَنَّ كُلَّ شَيْءٍ بِأَمْرِ اللهِ: فَلَا يَنْفَعُهُ أَحَدٌ وَلَا يَضُرُّهُ أَحَدٌ إِلَّا بِمَا كَتَبَهُ اللهُ.",
+   "scene": "A wide land under a great sky after rain: green shoots, a calm stream, mountains far away. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "حفظ وعلّم",
+   "narration": "فَحَفِظَ الْغُلَامُ هَذِهِ الْكَلِمَاتِ، وَعَلَّمَهَا لِلنَّاسِ، حَتَّى وَصَلَتْ إِلَيْنَا.",
+   "scene": "An open book on a low wooden stand in warm light, pages gently lifting, the palms seen through a window. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "4",
+   "source": {
+    "file": "arbaeen.json",
+    "hadith": 19,
+    "field": "text"
+   },
+   "start": 108,
+   "end": 276,
+   "chars": 168,
+   "sliceSha256": "1BE1F80FFD6567B17037E137F1340D052D2930853CE7F8D4A98A35292C03BC0A",
+   "label": "الأربعون النووية، الحديث ١٩ (رواه الترمذي)"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَحْفَظَ أَوَامِرَ اللهِ، وَأَنْ نَسْأَلَ اللهَ وَنَسْتَعِينَ بِهِ، وَأَنْ نَتَعَلَّمَ الْعِلْمَ وَنَحْنُ صِغَارٌ.",
+ "lessonScene": "Closing card on the open book of scene 8. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s43.<segment id>",
+  "lesson": "st.s43.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments: a card like the verse card, but with text only and no voice. Cut the shown text by script from the app's own file: the 'text' of hadith 19 in arbaeen.json, characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only tells what was taught.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "Written by the lead from hadith 19 of the Nawawi forty as the app holds it. Beyond the hadith's own words the story says: Ibn Abbas was the Prophet's cousin (well known, not in the hadith's text); parts 5 to 7 explain the hadith's sentences in simple words; part 8 says he taught these words to people (he is the narrator of the hadith). All of this waits for the sharia reviewers.",
+  "The Prophet and Ibn Abbas are never drawn, in any form: no figure, no shadow, no rider, no hand. Scene 3 shows only the empty path. No music.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one."
+ ]
+}

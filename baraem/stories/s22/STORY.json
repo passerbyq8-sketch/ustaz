@@ -1,0 +1,121 @@
+{
+ "id": "s22",
+ "shelf": "quran",
+ "n": 22,
+ "title": "قصة أصحاب الكهف",
+ "source": [
+  "القرآن الكريم: سورة الكهف (الآيات ٩ إلى ٢٦)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أصحاب الكهف",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ أَصْحَابِ الْكَهْفِ مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A mountain landscape at dawn; high on a rocky slope the dark mouth of a cave. The story title sits in live text. Slow drift of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "شباب مؤمنون",
+   "narration": "كَانَ أَصْحَابُ الْكَهْفِ شَبَابًا مُؤْمِنِينَ بِاللهِ، ثَبَّتَ اللهُ قُلُوبَهُمْ عَلَى الْإِيمَانِ. وَكَانَ قَوْمُهُمْ يَعْبُدُونَ غَيْرَ اللهِ.",
+   "scene": "A walled town in a valley seen from afar: flat roofs, a gate, a square with a few bare standing stones (the idols) with no face, no limbs and no features. No person drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "الثبات",
+   "narration": "فَأَعْلَنَ الشَّبَابُ أَنَّهُمْ لَا يَعْبُدُونَ إِلَّا اللهَ وَحْدَهُ، رَبَّ السَّمَاوَاتِ وَالْأَرْضِ.",
+   "scene": "A hill above the town at sunrise: a very wide sky over wide land, light spreading over mountains and fields. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "إلى الكهف",
+   "narration": "ثُمَّ تَرَكُوا قَوْمَهُمْ لِيَحْفَظُوا دِينَهُمْ، وَذَهَبُوا إِلَى كَهْفٍ فِي الْجَبَلِ، وَمَعَهُمْ كَلْبُهُمْ.",
+   "scene": "A rocky path climbing from the valley to the cave mouth, a few footprints in the dust; near the opening a dog as a far, flat shape with no face. The youths are never drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "الدعاء",
+   "narration": "وَسَأَلُوا اللهَ أَنْ يَرْحَمَهُمْ، وَأَنْ يَهْدِيَهُمْ إِلَى الصَّوَابِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "From inside the cave looking out: the wide dim hollow of rock, a soft beam of light from the opening, the valley small and far below. Nobody drawn. After the narration the verse card opens (first quranMoment).",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "النوم الطويل",
+   "narration": "فَأَنَامَهُمُ اللهُ فِي الْكَهْفِ سِنِينَ كَثِيرَةً. وَكَانَتِ الشَّمْسُ تَمِيلُ عَنْ كَهْفِهِمْ فِي الصَّبَاحِ وَفِي الْمَسَاءِ.",
+   "scene": "The cave from outside while time passes: the sun rises and leans away to one side of the opening, sets and passes on the other side, its light never entering; the seasons change on the slope (green, dry, snow on far peaks). Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "حفظ الله لهم",
+   "narration": "وَكَانَ اللهُ يُقَلِّبُهُمْ يَمِينًا وَشِمَالًا وَهُمْ نَائِمُونَ. وَكَلْبُهُمْ عِنْدَ بَابِ الْكَهْفِ، قَدْ مَدَّ ذِرَاعَيْهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The cave entrance: the dog as a flat shape with no face lying at the threshold with its forelegs stretched out; inside the cave only darkness. The sleepers are not shown. After the narration the verse card opens (second quranMoment).",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "الاستيقاظ",
+   "narration": "ثُمَّ أَيْقَظَهُمُ اللهُ. فَسَأَلَ أَحَدُهُمْ: كَمْ بَقِينَا هُنَا؟ فَظَنُّوا أَنَّهُمْ نَامُوا يَوْمًا وَاحِدًا أَوْ أَقَلَّ. ثُمَّ قَالُوا: اللهُ أَعْلَمُ.",
+   "scene": "Fresh morning light at the cave mouth seen from inside: bright opening, dust in the beam, the cave floor empty in the frame. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "الطعام",
+   "narration": "ثُمَّ أَرْسَلُوا وَاحِدًا مِنْهُمْ إِلَى الْمَدِينَةِ بِنُقُودِهِمْ، لِيَشْتَرِيَ لَهُمْ طَعَامًا طَيِّبًا. وَطَلَبُوا مِنْهُ أَنْ يَكُونَ حَذِرًا.",
+   "scene": "A few old silver coins with plain worn surfaces (no face, no figure, no writing) beside a small cloth pouch on a flat rock; beyond, the path going down toward the far town. No hand and no person drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "10",
+   "label": "آية للناس",
+   "narration": "وَأَطْلَعَ اللهُ النَّاسَ عَلَى خَبَرِهِمْ، لِيَكُونَ ذَلِكَ دَلِيلًا عَلَى أَنَّ يَوْمَ الْقِيَامَةِ آتٍ لَا شَكَّ فِيهِ.",
+   "scene": "The town from afar again, clearly changed since scene 2: other walls, newer buildings, market awnings, no standing stones; several paths lead up toward the mountain and its cave. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "11",
+   "label": "كم بقوا",
+   "narration": "وَقَدْ بَقُوا فِي كَهْفِهِمْ ثَلَاثَمِئَةِ سَنَةٍ وَتِسْعَ سِنِينَ. وَاللهُ أَعْلَمُ بِعَدَدِهِمْ.",
+   "scene": "The mountain and the cave mouth at sunset, calm; a very old wide tree on the slope where a small one stood in scene 4. Nobody drawn.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "5",
+   "surah": 18,
+   "ayahFrom": 10,
+   "ayahTo": 10,
+   "label": "سورة الكهف، الآية ١٠"
+  },
+  {
+   "after": "7",
+   "surah": 18,
+   "ayahFrom": 18,
+   "ayahTo": 18,
+   "label": "سورة الكهف، الآية ١٨"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَثْبُتَ عَلَى الْإِيمَانِ، وَأَنْ نَدْعُوَ اللهَ دَائِمًا، وَأَنَّ اللهَ يَحْفَظُ عِبَادَهُ الْمُؤْمِنِينَ.",
+ "lessonScene": "Closing card on the calm sunset of scene 11. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 18,
+  "ayahFrom": 13,
+  "ayahTo": 13,
+  "label": "سورة الكهف، الآية ١٣"
+ },
+ "clips": {
+  "segments": "st.s22.<segment id>",
+  "lesson": "st.s22.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source' only; the wording waits for the sharia reviewers. Nothing is taken from outside the verses: the youths' number is not fixed (the Quran leaves it), and the king, the town and the youths are not named.",
+  "The youths are never drawn, awake or asleep, and no hand or shadow of theirs appears. The dog is only ever a flat shape with no face. The coins of scene 9 are plain worn discs with no face, figure or writing. The idols of scene 2 are bare standing stones.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one."
+ ]
+}

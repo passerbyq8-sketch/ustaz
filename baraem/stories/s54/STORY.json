@@ -1,0 +1,86 @@
+{
+ "id": "s54",
+ "shelf": "manners",
+ "n": 54,
+ "title": "سارة تحفظ الأمانة",
+ "source": [
+  "قصة مؤلَّفة للأطفال عن خُلُق الأمانة، وخاتمتها من القرآن الكريم: سورة المؤمنون (الآية ٨)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة عن الأمانة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ عَنِ الْأَمَانَةِ. بَطَلَتُهَا بِنْتٌ اسْمُهَا سَارَةُ.",
+   "scene": "Title scene. A quiet neighbourhood street in the afternoon: low houses, a few trees, a small grocery shop at the corner with an awning. The story title sits in live text. Nobody drawn yet.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "في الطريق",
+   "narration": "فِي يَوْمٍ مِنَ الْأَيَّامِ، كَانَتْ سَارَةُ تَمْشِي مَعَ أَبِيهَا إِلَى الْبَقَّالَةِ. فَرَأَتْ عَلَى الْأَرْضِ مِحْفَظَةً صَغِيرَةً.",
+   "scene": "The pavement: a girl with a blank face in modest dress and headscarf walks beside her father, a blank-faced figure. On the ground ahead lies a small brown wallet.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "المحفظة",
+   "narration": "فَتَحَتْهَا سَارَةُ، فَوَجَدَتْ فِيهَا نُقُودًا. وَقَالَتْ فِي نَفْسِهَا: أَسْتَطِيعُ أَنْ أَشْتَرِيَ بِهَا حَلْوَى كَثِيرَةً.",
+   "scene": "Close on small hands holding the open wallet with a few folded notes and coins (plain, no faces or figures on them). In the shop window beyond, jars of sweets.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "ليست لي",
+   "narration": "ثُمَّ تَذَكَّرَتْ: هَذِهِ النُّقُودُ لَيْسَتْ لِي. صَاحِبُهَا يَبْحَثُ عَنْهَا الْآنَ وَهُوَ حَزِينٌ.",
+   "scene": "The girl from behind, the closed wallet held in both hands, looking down the empty street as if for someone; the jars of sweets now far and small.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "إلى أبيها",
+   "narration": "فَأَعْطَتِ الْمِحْفَظَةَ لِأَبِيهَا وَقَالَتْ: يَا أَبِي، هَيَّا نَبْحَثْ عَنْ صَاحِبِهَا.",
+   "scene": "The girl lifts the wallet up to her father's open hand; both blank-faced, calm posture, the shop door behind them.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "صاحب البقالة",
+   "narration": "وَسَأَلَا صَاحِبَ الْبَقَّالَةِ، فَقَالَ: هَذِهِ مِحْفَظَةُ جَارِنَا، وَقَدْ كَانَ يَبْحَثُ عَنْهَا.",
+   "scene": "Inside the small grocery: shelves, baskets of fruit, a counter. The shopkeeper, a blank-faced figure behind the counter, points gently toward a house across the street.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "فرح الجار",
+   "narration": "وَلَمَّا أَخَذَ الْجَارُ مِحْفَظَتَهُ فَرِحَ كَثِيرًا، وَقَالَ لِسَارَةَ: جَزَاكِ اللهُ خَيْرًا عَلَى أَمَانَتِكِ.",
+   "scene": "A house door across the street: the neighbour, a blank-faced older figure, receives the wallet from the girl with both hands; the father stands beside her.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "سعادة الأمانة",
+   "narration": "وَرَجَعَتْ سَارَةُ إِلَى الْبَيْتِ وَهِيَ سَعِيدَةٌ، لِأَنَّهَا أَعَادَتِ الْمِحْفَظَةَ إِلَى صَاحِبِهَا.",
+   "scene": "The street toward home at sunset: the girl and her father walking away hand in hand, seen from behind, long soft shadows, a small bag of groceries in the father's other hand.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَحْفَظَ الْأَمَانَةَ، وَأَلَّا نَأْخُذَ شَيْئًا لَيْسَ لَنَا، وَأَنْ نُعِيدَ مَا نَجِدُهُ إِلَى صَاحِبِهِ.",
+ "lessonScene": "Closing card on the sunset street of scene 8. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 23,
+  "ayahFrom": 8,
+  "ayahTo": 8,
+  "label": "سورة المؤمنون، الآية ٨"
+ },
+ "clips": {
+  "segments": "st.s54.<segment id>",
+  "lesson": "st.s54.lesson"
+ },
+ "notes": [
+  "This story is composed by the lead for children. It is not transmitted from a book or a report, and the section must say so where it shows the source. The wording waits for the sharia reviewers.",
+  "The people are the section's own paper-cut figures with blank faces: no eyes, no mouth, no features. Dress is modest. No music.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The notes and coins in the wallet are plain: no face, figure or writing on them."
+ ]
+}

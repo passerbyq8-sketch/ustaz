@@ -1,0 +1,101 @@
+{
+ "id": "s21",
+ "shelf": "quran",
+ "n": 21,
+ "title": "قصة أصحاب الفيل",
+ "source": [
+  "القرآن الكريم: سورة الفيل (الآيات ١ إلى ٥)، وسورة قريش، وسورة البقرة (الآية ١٢٧)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أصحاب الفيل",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ أَصْحَابِ الْفِيلِ، الَّتِي ذَكَرَهَا اللهُ فِي الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. The old valley of Makkah at dawn between bare rocky mountains; in the middle the Kaaba as a plain cube of dark stone, small in the wide view. The story title sits in live text. Slow drift of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "بيت الله",
+   "narration": "فِي مَكَّةَ الْمُكَرَّمَةِ بَيْتُ اللهِ الْحَرَامُ، الْكَعْبَةُ الْمُشَرَّفَةُ. بَنَاهَا نَبِيُّ اللهِ إِبْرَاهِيمُ وَابْنُهُ إِسْمَاعِيلُ عَلَيْهِمَا السَّلَامُ.",
+   "scene": "Closer: the Kaaba as a plain stone cube in the valley, soft morning light on it, low simple houses of stone and clay around at a distance, mountains behind. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الجيش",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، جَاءَ جَيْشٌ كَبِيرٌ يُرِيدُ أَنْ يَهْدِمَ الْكَعْبَةَ. وَكَانَ مَعَهُمُ الْفِيلُ، وَلِذَلِكَ سُمُّوا أَصْحَابَ الْفِيلِ.",
+   "scene": "A desert road far from the town: a long cloud of dust on the horizon, tips of banners and spears above the dust, and one elephant as a far, flat grey shape with no face and no detail. No person drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "أهل مكة",
+   "narration": "كَانَ الْجَيْشُ قَوِيًّا، وَلَمْ يَكُنْ أَهْلُ مَكَّةَ يَقْدِرُونَ عَلَى قِتَالِهِ. فَخَرَجُوا مِنْ مَكَّةَ خَوْفًا عَلَى أَنْفُسِهِمْ.",
+   "scene": "The lanes of the old town: doors closed, empty paths leading out toward the mountains, a few footprints in the sand. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "الله يحفظ بيته",
+   "narration": "وَاقْتَرَبَ الْجَيْشُ مِنْ مَكَّةَ، وَلَيْسَ عِنْدَ الْبَيْتِ مَنْ يُدَافِعُ عَنْهُ مِنَ النَّاسِ. لَكِنَّ اللهَ هُوَ الَّذِي يَحْفَظُ بَيْتَهُ.",
+   "scene": "The mouth of the valley: far tents and banners in a haze of dust on one side; on the other side, far away, the Kaaba standing alone and quiet in clear light. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "الطير",
+   "narration": "فَأَرْسَلَ اللهُ عَلَى ذَلِكَ الْجَيْشِ طُيُورًا كَثِيرَةً، جَمَاعَةً بَعْدَ جَمَاعَةٍ. تَحْمِلُ حِجَارَةً، وَتُلْقِيهَا عَلَيْهِمْ.",
+   "scene": "The sky over the dusty plain fills with flocks of birds as small far dark shapes with no faces and no detail, flock after flock; tiny stones as dots falling into the dust haze. The army is only the haze, the far tents and banners. No person, no animal close, no harm shown.",
+   "ambience": "storm"
+  },
+  {
+   "id": "7",
+   "label": "نهاية الجيش",
+   "narration": "فَهَلَكَ أَصْحَابُ الْفِيلِ، وَصَارُوا مِثْلَ وَرَقِ الزَّرْعِ الْيَابِسِ. وَلَمْ يَصِلُوا إِلَى الْكَعْبَةِ. هَيَّا نَسْتَمِعْ إِلَى السُّورَةِ.",
+   "scene": "The same plain, still: the dust settling, empty tents fallen, banners on the ground, dry straw and leaves blown by the wind. No body, no person and no elephant shown. After the narration the verse card opens (quranMoments).",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "حفظ البيت",
+   "narration": "وَهَكَذَا حَفِظَ اللهُ بَيْتَهُ الْحَرَامَ، وَكَفَى أَهْلَ مَكَّةَ شَرَّ ذَلِكَ الْجَيْشِ.",
+   "scene": "The Kaaba in clear morning light, the valley calm, the doors of the houses open again, birds far in a clean sky. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "عام الفيل",
+   "narration": "وَفِي ذَلِكَ الْعَامِ وُلِدَ نَبِيُّنَا مُحَمَّدٌ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "Night over the town: a deep blue sky full of stars above the low houses and the Kaaba, a calm soft light on the valley. No house singled out, no figure, no infant, nothing that depicts the Prophet. Nobody drawn.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "7",
+   "surah": 105,
+   "ayahFrom": 1,
+   "ayahTo": 5,
+   "label": "سورة الفيل"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ اللهَ قَادِرٌ عَلَى كُلِّ شَيْءٍ، وَأَنَّهُ يَحْفَظُ بَيْتَهُ الْحَرَامَ، وَأَنَّ الْقُوَّةَ كُلَّهَا لِلهِ.",
+ "lessonScene": "Closing card on the calm morning of scene 8. Under the lesson line, the end verses from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 106,
+  "ayahFrom": 3,
+  "ayahTo": 4,
+  "label": "سورة قريش، الآيتان ٣ و٤"
+ },
+ "clips": {
+  "segments": "st.s21.<segment id>",
+  "lesson": "st.s21.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source'. Beyond the verses' own words the story says four things: the army came to destroy the Kaaba, the people of Makkah left the town, the army did not reach the Kaaba, and the Prophet was born in that year. They follow As-Sa'di's tafsir of the surah as the lead knows it and wait for a pass against the book and for the sharia reviewers. Abraha's name and the reports about Abd al-Muttalib are left out on purpose.",
+  "The Quran moment is the whole surah, five verses (ayahFrom 1 to ayahTo 5), and the end verse is two verses. If the verse card shows one verse at a time, show them in order on the same card or as following cards; every verse comes from the app's Quran source and is read by the app's reciter.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "Nobody is drawn in any scene. The army is only dust, far tents, banners and spear tips. The elephant and the birds are far, flat shapes with no faces. No body is shown after the punishment. Scene 9 shows only the night sky over the town: nothing depicts the Prophet, his family or his house."
+ ]
+}
