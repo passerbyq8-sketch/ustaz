@@ -1,6 +1,7 @@
 /* Baraem Ezik (KIDS2) - the stories: shelves of painted covers, and one player for every story pack.
    A story is a pack (stories/<id>/STORY.json): segments with their narration, the Quran moments, the lesson. A story is
-   on a shelf only when its pack is in the build (stories/index.json); a shelf with no story is not drawn.
+   on a shelf only when its pack is in the build (stories/index.json); a shelf with no story is not drawn. A shelf the
+   content file marks as hidden is not in the section: it is not drawn and none of its stories can be opened.
    Nobody is drawn in any scene: no prophet, no companion, no person, no face. The whale of the story of Yunus is a dark
    shape with no eye and no mouth line. The narration's words come from the pack; a verse comes from the app's Quran
    file and is heard only from the app's reciter. No Arabic literal in this file. */
@@ -159,7 +160,13 @@
     }).catch(function (e) { packCache[id] = null; throw e; });
     return packCache[id];
   }
-  function shownPacks() { return (B.packs || []).filter(function (p) { return p && p.id; }); }
+  // The one switch of a shelf: "hidden": true on the shelf in the content file. A hidden shelf is not in the section at all: it is
+  // not drawn, it has no row in the sheet of sources, and none of its stories is listed or opened, whatever the index holds.
+  function shelves() { return ((B.content.stories || {}).shelves || []).filter(function (sh) { return sh && !sh.hidden; }); }
+  function shownPacks() {
+    var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { on[s.id] = 1; }); });
+    return (B.packs || []).filter(function (p) { return p && p.id && on[p.id]; });
+  }
 
   // ---------- the shelves ----------
   B.screens.stories = function () {
@@ -201,7 +208,7 @@
     function draw() {
       var have = {}, P = B.P(); shownPacks().forEach(function (p) { have[p.id] = p; });
       body.textContent = ''; shownShelves = [];
-      ((B.content.stories || {}).shelves || []).forEach(function (sh) {
+      shelves().forEach(function (sh) {
         var row = h('div', { class: 'shelf-row' }), n = 0;
         (sh.stories || []).forEach(function (s) {
           if (!have[s.id]) return; n++;
@@ -387,7 +394,14 @@
     }
     return {
       el: el,
-      enter: function () { loadPack(id).then(function (pk) { if (gone) return; pack = pk; start(); }).catch(function () { if (!gone) B.back(); }); },
+      // a story opens only when it stands on a shown shelf; any other way to it (a step of the phone's history, a call) lands on the shelves
+      enter: function () {
+        B.packsReady.then(function () {
+          if (gone) return;
+          if (!shownPacks().some(function (x) { return x.id === id; })) { B.go('stories', null, { replace: true }); return; }
+          return loadPack(id).then(function (pk) { if (gone) return; pack = pk; start(); });
+        }).catch(function () { if (!gone) B.back(); });
+      },
       leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); },
       hide: function () { if (!paused && order[idx] !== 'end') { setPaused(true); if (ctl && !ctl.done) ctl.pause(); clearTimeout(timer); } else B.stopVoice(); }
     };
