@@ -816,18 +816,18 @@
   // ---------- the day's clock: the time the section was on the screen today, and the parents' limit ----------
   B.clock = (function () {
     var tm = null, pend = 0;
-    function counts() { return document.visibilityState === 'visible' && !!B.child() && !!liveName && liveName !== 'entry' && liveName !== 'parents' && liveName !== 'timeup'; }
+    function counts() { return document.visibilityState === 'visible' && !!B.child() && !!liveName && liveName !== 'entry' && liveName !== 'parents' && liveName !== 'timeup' && liveName !== 'sources'; }
     function flush() { if (pend > 0) { var p = pend; pend = 0; B.count('sec', p); } }
     function used() { var d = B.days()[B.today()]; return ((d && Number(d.sec)) || 0) + pend; }
     function over() { var lim = B.settings().limit; return lim > 0 && used() >= lim * 60; }
-    function check() { if (over() && liveName && liveName !== 'timeup' && liveName !== 'parents' && liveName !== 'entry') { flush(); B.go('timeup', null, { replace: true }); } }
+    function check() { if (over() && liveName && liveName !== 'timeup' && liveName !== 'parents' && liveName !== 'entry' && liveName !== 'sources') { flush(); B.go('timeup', null, { replace: true }); } }
     function tick() { if (!counts()) return; pend++; if (pend >= 5) flush(); check(); }
     return { start: function () { if (!tm) tm = setInterval(tick, 1000); }, flush: flush, used: used, over: over, check: check,
       add: function (sec) { pend += sec; flush(); check(); } };   // add(): the hook of the checks; no control of the section calls it
   })();
   var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
   B.gate = function (name, params) {
-    if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && B.child() && B.clock.over()) return 'timeup';
+    if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && name !== 'sources' && B.child() && B.clock.over()) return 'timeup';   // the sources page is the parents' reading: outside the limit
     var hid = B.settings().hidden;
     if (name === 'salah') return hid.prayer ? 'home' : null;
     if (name === 'durus') return B.doorCards('durus').length ? null : 'home';

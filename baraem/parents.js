@@ -4,7 +4,9 @@
 (function () {
   'use strict';
   var B = window.BRM, h = B.h, t = B.t, icon = B.icon;
-  var keepOpen = false;   // the corner stays open across a visit to the child's own form, and across nothing else
+  // The corner stays open across a visit to a screen it opened itself (the child's own form, the sources page), and across
+  // nothing else: it remembers that screen's name, and comes back open only when that screen is the one being left.
+  var keepOpen = null;
 
   function plate() { return h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }); }
   function PR() { return B.content.parents || {}; }
@@ -53,7 +55,7 @@
   // ---------- the corner ----------
   B.screens.parents = function () {
     var body = h('div', { class: 'body pr-body' }), el = h('section', null, plate(), B.bar(t('parents.title'), { end: h('span', { style: 'width:calc(46 * var(--u))' }) }), body), gone = false, rec = null, recTm = null;
-    var opened = keepOpen; keepOpen = false;
+    var opened = !!keepOpen && B.current() === keepOpen; keepOpen = null;
     function card(title, cls) { var c = h('div', { class: 'panel pr-card ' + (cls || '') }, h('h2', { text: title })); body.appendChild(c); return c; }
     function minutes(n) { return n === 60 ? t('parents.time.hour') : B.plural('minute', n); }
 
@@ -61,7 +63,7 @@
       var c = B.child(); if (!c) return;
       var box = card(t('parents.child.title'), 'pr-child');
       box.appendChild(h('div', { class: 'pr-row' }, B.img('face-' + B.companion(), 'pr-face'), h('span', { class: 'pr-who' }, h('b', { text: c.name }), h('small', null, h('span', { text: t(c.gender === 'girl' ? 'entry.gender.girl' : 'entry.gender.boy') }), h('i', { class: 'pr-age', text: B.num(c.age) }))),
-        h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'child-edit', onclick: function () { keepOpen = true; B.go('entry', { change: true, to: 'parents' }); } }, icon('pencil'), h('span', { text: t('parents.child.edit') }))));
+        h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'child-edit', onclick: function () { keepOpen = 'entry'; B.go('entry', { change: true, to: 'parents' }); } }, icon('pencil'), h('span', { text: t('parents.child.edit') }))));
     }
     function timeCard() {
       var box = card(t('parents.time.title'), 'pr-time'), row = h('div', { class: 'pr-chips', role: 'group', 'aria-label': t('parents.time.title') }), s = B.settings();
@@ -99,7 +101,7 @@
     // the way to the sources page (the page itself is built from the lead's sources file)
     function sourcesCard() {
       var box = card(t('sources.title'), 'pr-src');
-      box.appendChild(h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'sources', onclick: function () { keepOpen = true; B.go('sources'); } }, icon('book'), h('span', { text: t('sources.open') })));
+      box.appendChild(h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'sources', onclick: function () { keepOpen = 'sources'; B.go('sources'); } }, icon('book'), h('span', { text: t('sources.open') })));
     }
     function reportCard() {
       var box = card(t('parents.report.title'), 'pr-report'), days = B.days(), sum = { time: 0, surahs: 0, adhkar: 0, stories: 0, prayer: 0, games: 0 }, d = new Date(), i, key, r, any = false;
