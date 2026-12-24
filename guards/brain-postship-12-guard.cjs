@@ -49,7 +49,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
     'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG',
     'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
-    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'IMPERMISSIBLE_EARLY_V1', 'CC30_E1_PREBUILT_INDEX', 'CC30_E2_SECTIONS'];
+    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'IMPERMISSIBLE_EARLY_V1', 'CC30_E1_PREBUILT_INDEX', 'CC30_E2_SECTIONS', 'CC33_O_OPENING'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -261,15 +261,26 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
     const Q10 = "\u0643\u064a\u0641 \u0623\u0635\u0644\u064a \u0635\u0644\u0627\u0629 \u0627\u0644\u0643\u0633\u0648\u0641\u061f";
     const LIVE10 = "\u0635\u0644\u0627\u0629 \u0627\u0644\u0643\u0633\u0648\u0641 \u0633\u0646\u0629 \u0645\u0624\u0643\u062f\u0629\u060c \u0648\u064a\u062c\u0648\u0632 \u0623\u0646 \u062a\u0635\u0644\u0649 \u0641\u064a \u0627\u0644\u0628\u064a\u062a.\n\n\u0635\u0644\u0627\u0629 \u0627\u0644\u0643\u0633\u0648\u0641 \u0631\u0643\u0639\u062a\u0627\u0646 (STAND-IN ANSWER FROM MEMORY).\n\n<steps title=\"\u0635\u0641\u0629 \u0635\u0644\u0627\u0629 \u0627\u0644\u0643\u0633\u0648\u0641\">\n1. \u062a\u0646\u0648\u064a \u0648\u062a\u0643\u0628\u0631.\n2. \u062a\u0642\u0631\u0623 \u0627\u0644\u0641\u0627\u062a\u062d\u0629.\n3. \u062a\u0631\u0643\u0639.\n</steps>\n\n\u0648\u062a\u0635\u062d \u0645\u0646\u0641\u0631\u062f\u0627 \u0641\u064a \u0627\u0644\u0628\u064a\u062a.";
     const CITED10 = "\u0648\u062a\u0635\u062d \u0645\u0646\u0641\u0631\u062f\u0627 \u0641\u064a \u0627\u0644\u0628\u064a\u062a."; const STEP10 = "1. \u062a\u0646\u0648\u064a \u0648\u062a\u0643\u0628\u0631.";
+    // (CC33 O1) the cited statement as the reader's FIRST words: every line above it is removed, so the waw that joined it to them goes with them
+    const HEAD10 = CITED10.replace(/^\u0648/u, '').replace(/\.$/u, '');
     const keepEnv = { BEFORE_WRITING_V2: 'off' };
     try {
       FAKE.rows = true; FAKE.stop = 'end_turn';
       FAKE.text = LIVE10 + ' [[1]]';
       const liveShape = await drive(Q10, keepEnv);
-      ok('CC24-C10f [driven, the tool loop] ONE CITED ROW AND UNCITED LINES: the cited statement goes out with its card; the steps no mark covers do not; and the not-found line is not written under the text',
-        !liveShape.crashed && liveShape.screen.includes(CITED10.replace(/\.$/u, '')) && /<source\b/u.test(liveShape.screen) && !liveShape.screen.includes(STEP10) && !liveShape.screen.includes('<steps')
+      // (CC33 O1, THE ROW WRITTEN AGAIN: it held the cited statement WITH the waw the writer welded to the lines before it. Those lines are removed here, so the
+      // statement is the head of what the reader sees, and a head after a removal is cleaned on this road as the head of a reply is cleaned
+      // (lib/free-brain/loop.js, lib/opening-conjunction.js cleanHeadsAfterRemoval). The row now holds the statement as the reader's first words, without that
+      // waw; row CC33-Ov below is the row as it stood, with the switch off.)
+      ok('CC24-C10f [driven, the tool loop] ONE CITED ROW AND UNCITED LINES: the cited statement goes out with its card, as the first words the reader sees and without the waw that joined it to the removed lines (CC33 O1); the steps no mark covers do not; and the not-found line is not written under the text',
+        !liveShape.crashed && liveShape.screen.trimStart().startsWith(HEAD10) && !liveShape.screen.includes(CITED10.replace(/\.$/u, '')) && /<source\b/u.test(liveShape.screen) && !liveShape.screen.includes(STEP10) && !liveShape.screen.includes('<steps')
         && !liveShape.screen.includes(NOT_FOUND.trim()) && !liveShape.screen.includes('STAND-IN ANSWER FROM MEMORY'),
         liveShape.crashed ? liveShape.crashed.message : ascii(liveShape.screen));
+      const headOff = await drive(Q10, { ...keepEnv, CC33_O_OPENING: 'off' });
+      ok('CC33-Ov [driven, the tool loop] the same turn with CC33_O_OPENING off: the cited statement goes out as the writer wrote it, its waw kept -- the reply of the commit before part O',
+        !headOff.crashed && headOff.screen.trimStart().startsWith(CITED10.replace(/\.$/u, '')) && /<source\b/u.test(headOff.screen) && !headOff.screen.includes(STEP10) && !headOff.screen.includes('<steps')
+        && !headOff.screen.includes(NOT_FOUND.trim()) && !headOff.screen.includes('STAND-IN ANSWER FROM MEMORY') && headOff.screen.length === liveShape.screen.length + 1,
+        headOff.crashed ? headOff.crashed.message : ascii(headOff.screen));
       const offShape = await drive(Q10, { ...keepEnv, HOLD_UNSOURCED_STATEMENTS: 'off' });
       ok('CC24-C10g [driven] with the switch off the reply is read as a whole, as before (the steps go out beside the one card) -- and even then the line is not written under the text: that rule has no switch',
         !offShape.crashed && offShape.screen.includes(STEP10) && /<source\b/u.test(offShape.screen) && !offShape.screen.includes(NOT_FOUND.trim()),

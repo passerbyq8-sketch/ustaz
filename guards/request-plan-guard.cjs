@@ -1275,7 +1275,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -4111,6 +4111,80 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && same(AC33.ABSENCE_SEATS, ['handed', 'own']) && same(AC33.ABSENCE_LINE, ['before', 'after', 'none']) && same(AC33.ABSENCE_CHECK_WORDS, ['answered', 'not_answered', 'unsure']) && same(AC33.ABSENCE_CHECK_STATES, ['word', 'unreadable', 'late', 'failed'])
               && AC33.ABSENCE_WHY.includes('not_a_finding') && AC33.ABSENCE_WHY.includes('no_source') && AC33.ABSENCE_WHY.includes('nothing_held') && AC33.ABSENCE_WHY.includes('carried'),
               [words, askW.split('absenceEnds(').length, askW.split('ABSENCE_FINDINGS.includes(bw2Absence.word)').length, askW.split("const absenceAsk = band === 'adult' && cureOn('W') && !task").length]);
+
+            // -- ORDER CC33 O (2026-12-23): THE FIRST WORDS A READER SEES ARE NOT JOINED TO A SENTENCE HE NEVER SAW -- through the handler, on both roads
+            // (the function, the release and the finalizer's seat are in the speed-bw2 guard, rows CC33-Oa to Oj). MEASURED (LIVE18 messages 3 and 10;
+            // CC33 O0 on 45916fb8): the older road removed the reply's first line as a statement with no source and the next line opened the reply on a
+            // fa welded to it; on the gather road the first unit under a part's heading was held and the next went out under the heading with its
+            // letter. The turn is this block's own (the store, the two questions, the older road's stand-in writer); part W's row is OFF in these
+            // rows but one, so that what differs is this part's alone.
+            const O33 = 'CC33_O_OPENING'; const offO = { [W33]: 'off', [O33]: 'off' }; const onO = { [W33]: 'off', [O33]: null }; // (a row whose value is null is a row that is not set)
+            const WELD_O = '\u0641' + CITED_W; // (the cited line, its first word welded by fa: the rest of that word is a word of the reader's message, and the word is in no list)
+            const headLine = (text) => String(text).split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#') && !l.startsWith('<')) || '';
+            const oOff = await runW(undefined, { writer: olderW(OPEN_W + '\n\n' + WELD_O), env: offO }); const oOn = await runW(undefined, { writer: olderW(OPEN_W + '\n\n' + WELD_O), env: onO });
+            const oPlain = await runW(undefined, { writer: olderW(OPEN_W + '\n\n' + CITED_W), env: onO });
+            ok('CC33-Ok THE CAUSE WITH THE ROW OFF, AND THE HEAD OF WHAT THE OLDER ROAD LEFT (O1, O2): a turn handed on; the older road\'s reply opens on a sentence with no source, which is removed, and its next line opens on a fa welded to a word no list holds -- with the row off the reader\'s first words are that welded word; with the row not set the letter goes (the rest of the word is a word of the reader\'s own message) and the reply is, to the letter, the reply of a writer that wrote that line with no fa; the writer\'s requests and the judge\'s are the same; the line of the removals counts one head cleaned, and none where the line was written with no fa; with the row off the line holds no such count',
+              !oOff.d.crashed && !oOn.d.crashed && !oPlain.d.crashed && oOff.bw.continued === 'marker' && oOn.bw.continued === 'marker'
+              && headLine(oOff.d.text).startsWith('\u0641' + T_JAM.slice(0, 20)) && !oOff.d.text.includes(OPEN_W.replace(/\.$/u, '')) && !('headsCleaned' in oOff.red)
+              && headLine(oOn.d.text).startsWith(T_JAM.slice(0, 20)) && oOn.d.text === oPlain.d.text && oOn.d.text === oOff.d.text.replace('\u0641' + T_JAM.slice(0, 20), T_JAM.slice(0, 20))
+              && oOn.red.headsCleaned === 1 && oPlain.red.headsCleaned === 0 && oOn.red.destructive === oOff.red.destructive
+              && same(oOn.d.writerBodies, oOff.d.writerBodies) && same(oOn.d.judgeBodies, oOff.d.judgeBodies) && same(oOn.d.order, oOff.d.order) && oOn.asked === 0,
+              [crashW(oOff), crashW(oOn), crashW(oPlain), oOff.bw.continued, headLine(oOff.d.text).startsWith('\u0641'), headLine(oOn.d.text).startsWith(T_JAM.slice(0, 20)), oOn.d.text === oPlain.d.text, oOn.red, oOff.red, oPlain.red, oOff.d.text.length, oOn.d.text.length]);
+            const oKept = await runW(undefined, { writer: olderW(WELD_O), env: onO }); const oKeptOff = await runW(undefined, { writer: olderW(WELD_O), env: offO });
+            const oMinors = [];
+            for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const a = await runW(undefined, { ...who, writer: olderW(OPEN_W + '\n\n' + WELD_O), env: onO }); const b = await runW(undefined, { ...who, writer: olderW(OPEN_W + '\n\n' + WELD_O), env: offO }); const ra = a.d.logOf('[free-brain/redactions]'); oMinors.push([who.band, !a.d.crashed && !b.d.crashed && a.d.text === b.d.text && same(a.d.order, b.d.order) && same(a.d.writerBodies, b.d.writerBodies) && !JSON.stringify(ra || '').includes('headsCleaned') && !('headsCleaned' in a.bw), a.d.text.length]); }
+            ok('CC33-Ol NOTHING REMOVED BEFORE THE HEAD: BYTE FOR BYTE, AND NEVER A YOUNG OR A TEEN READER (O1): the older road\'s reply opens on that welded word as its writer\'s own first line and nothing is removed -- the reply is the reply of the row off to the letter and the line counts no head; a young and a teen reader\'s turn on the same message is the turn of the row off in every request and in the reply, and no line of it holds the count',
+              !oKept.d.crashed && !oKeptOff.d.crashed && oKept.d.text === oKeptOff.d.text && headLine(oKept.d.text).startsWith('\u0641' + T_JAM.slice(0, 20)) && oKept.red.headsCleaned === 0 && same(oKept.d.order, oKeptOff.d.order)
+              && oMinors.every((x) => x[1] === true),
+              [crashW(oKept), crashW(oKeptOff), oKept.d.text === oKeptOff.d.text, headLine(oKept.d.text).startsWith('\u0641'), oKept.red, oMinors]);
+            // (with part W's row not set too: the server's line stands before the reply, and the reply after it opens without the letter)
+            const oBoth = await runW(SAYS('answered', 'not_answered'), { writer: olderW(OPEN_W + '\n\n' + WELD_O), env: { [O33]: null } });
+            ok('CC33-Om THE HEAD AFTER A LINE OF THE SERVER (O1, with W3): the same turn with both rows not set and a check that calls the second question not_answered -- the server\'s line stands before the reply and the reply under it opens without the welded letter: to the letter the turn of part W\'s own row, whose writer wrote that line with no fa',
+              !oBoth.d.crashed && oBoth.d.text === onA.d.text && linesOf(oBoth.d.text, Q2) === 1 && oBoth.red.headsCleaned === 1 && noteOf(oBoth).line === 'before',
+              [crashW(oBoth), oBoth.d.text === onA.d.text, linesOf(oBoth.d.text, Q2), oBoth.red, oBoth.absence]);
+            // -- O1: THE TAKHRIJ LOCK LIFTS THE REPLY'S FIRST SENTENCE, AND THE HEAD SEAT BELOW IT IS TOLD. MEASURED on 45916fb8 (CC33-evidence/O0d-THE-LOCK-LIFTS-THE-HEAD.txt):
+            // the older road's reply opened on an attribution the handler's lock removes (it has no proof on the turn) and the next line opened the reply on a fa
+            // welded to it; the older road removed nothing itself, and the finalizer's seat was handed the text the lock had already cut.
+            const HAD_O = '\u0631\u0648\u0649 \u0627\u0644\u0628\u062e\u0627\u0631\u064a \u0623\u0646 \u0627\u0644\u0646\u0628\u064a \ufdfa \u0642\u0627\u0644: \u00ab\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a\u00bb [[1]].'; // (an attribution of a hadith, cited to a row that is no proof of it)
+            const HAD_WORDS = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644';
+            const headSaid = (r) => r.d.logs.filter((l) => String(l[0]) === '[finalize/head]').length;
+            const lOff = await runW(undefined, { writer: olderW(HAD_O + '\n\n' + WELD_O), env: offO }); const lOn = await runW(undefined, { writer: olderW(HAD_O + '\n\n' + WELD_O), env: onO });
+            const lPlain = await runW(undefined, { writer: olderW(HAD_O + '\n\n' + CITED_W), env: onO });
+            const lMinors = [];
+            for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const a = await runW(undefined, { ...who, writer: olderW(HAD_O + '\n\n' + WELD_O), env: onO }); const b = await runW(undefined, { ...who, writer: olderW(HAD_O + '\n\n' + WELD_O), env: offO }); lMinors.push([who.band, !a.d.crashed && !b.d.crashed && a.d.text === b.d.text && same(a.d.order, b.d.order) && headSaid(a) === 0, a.d.text.length]); }
+            ok('CC33-Ou THE TAKHRIJ LOCK LIFTS THE FIRST SENTENCE AND THE HEAD SEAT IS TOLD (O1, O2, O3): a turn handed on; the older road\'s reply opens on an attribution the handler\'s lock removes and its next line on a fa welded to a word of the reader\'s message; the older road removes nothing itself -- with the row off the reader\'s first words are that welded word; with the row not set the letter goes, the reply is to the letter the reply of a writer that wrote that line with no fa, the line of the removals counts no head of the older road\'s and one line says the finalizer\'s seat cleaned a head; where the next line has no fa nothing is said; every request is the same; a young and a teen reader\'s turn is the turn of the row off and says nothing',
+              !lOff.d.crashed && !lOn.d.crashed && !lPlain.d.crashed && !lOff.d.text.includes(HAD_WORDS) && !lOn.d.text.includes(HAD_WORDS)
+              && headLine(lOff.d.text).startsWith('\u0641' + T_JAM.slice(0, 20)) && headLine(lOn.d.text).startsWith(T_JAM.slice(0, 20)) && lOn.d.text === lPlain.d.text && lOn.d.text === lOff.d.text.replace('\u0641' + T_JAM.slice(0, 20), T_JAM.slice(0, 20))
+              && lOn.red.headsCleaned === 0 && headSaid(lOn) === 1 && headSaid(lOff) === 0 && headSaid(lPlain) === 0
+              && same(lOn.d.writerBodies, lOff.d.writerBodies) && same(lOn.d.judgeBodies, lOff.d.judgeBodies) && same(lOn.d.order, lOff.d.order)
+              && lMinors.every((x) => x[1] === true),
+              [crashW(lOff), crashW(lOn), crashW(lPlain), lOff.d.text.includes(HAD_WORDS), headLine(lOff.d.text).startsWith('\u0641'), headLine(lOn.d.text).startsWith(T_JAM.slice(0, 20)), lOn.d.text === lPlain.d.text, lOn.red, headSaid(lOn), headSaid(lOff), headSaid(lPlain), lOff.d.text.length, lOn.d.text.length, lMinors]);
+            // -- the gather road's own turn through the handler: the first unit under the first part's heading is held
+            const UNC_O = 'يجب على المسافر أن يجمع بين الظهر والعصر في كل سفر.'; // (a ruling with no citation: the release holds it)
+            const G_ANS = (unit) => '### ' + Q1 + '\n' + UNC_O + ' ' + unit + '\n\n### ' + Q2 + '\n' + T_JAM.replace(/\.$/u, '') + ' [[2]].';
+            const gOff = await runW(undefined, { writer: olderW('', G_ANS(WELD_O)), env: offO }); const gOn = await runW(undefined, { writer: olderW('', G_ANS(WELD_O)), env: onO });
+            const gKept = await runW(undefined, { writer: olderW('', '### ' + Q1 + '\n' + WELD_O + '\n\n### ' + Q2 + '\n' + T_JAM.replace(/\.$/u, '') + ' [[2]].'), env: onO });
+            const gKeptOff = await runW(undefined, { writer: olderW('', '### ' + Q1 + '\n' + WELD_O + '\n\n### ' + Q2 + '\n' + T_JAM.replace(/\.$/u, '') + ' [[2]].'), env: offO });
+            const underQ1 = (text) => { const lines = String(text).split('\n'); const at = lines.findIndex((l) => l.trim() === '### ' + Q1); return at < 0 ? '' : String(lines[at + 1] || ''); };
+            const gMinors = [];
+            for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) { const a = await runW(undefined, { ...who, writer: olderW('', G_ANS(WELD_O)), env: onO }); const b = await runW(undefined, { ...who, writer: olderW('', G_ANS(WELD_O)), env: offO }); gMinors.push([who.band, !a.d.crashed && !b.d.crashed && a.d.text === b.d.text && same(a.d.order, b.d.order) && !('headsCleaned' in a.bw), a.d.text.length]); }
+            ok('CC33-On THE GATHER ROAD: THE FIRST PROSE UNDER A PART\'S HEADING AFTER A HELD UNIT (O1, O2, O3): a turn of two parts the gather road answers itself, whose writer writes under the first heading a ruling with no citation and then a cited unit that opens on the welded word -- the release holds the ruling; with the row off the reader\'s first words under that heading are the welded word; with the row not set the letter goes, every other letter of the reply is the same, the requests are the same and the turn\'s line counts one head cleaned (with the row off the line holds no count); a turn with nothing held under the heading is the turn of the row off to the letter and counts none; a young and a teen reader\'s turn is the turn of the row off',
+              !gOff.d.crashed && !gOn.d.crashed && !gOff.bw.continued && !gOn.bw.continued && gOff.bw.unitsHeld >= 1 && gOn.bw.unitsHeld === gOff.bw.unitsHeld
+              && underQ1(gOff.d.text).startsWith('\u0641' + T_JAM.slice(0, 20)) && underQ1(gOn.d.text).startsWith(T_JAM.slice(0, 20)) && gOn.d.text === gOff.d.text.replace('\u0641' + T_JAM.slice(0, 20), T_JAM.slice(0, 20))
+              && gOn.bw.headsCleaned === 1 && !('headsCleaned' in gOff.bw) && same(gOn.d.writerBodies, gOff.d.writerBodies) && same(gOn.d.judgeBodies, gOff.d.judgeBodies) && same(gOn.d.order, gOff.d.order)
+              && !gKept.d.crashed && !gKeptOff.d.crashed && gKept.d.text === gKeptOff.d.text && underQ1(gKept.d.text).startsWith('\u0641' + T_JAM.slice(0, 20)) && gKept.bw.headsCleaned === 0
+              && gMinors.every((x) => x[1] === true),
+              [crashW(gOff), crashW(gOn), gOff.bw.continued, gOff.bw.unitsHeld, underQ1(gOff.d.text).startsWith('\u0641'), underQ1(gOn.d.text).startsWith(T_JAM.slice(0, 20)), gOn.bw.headsCleaned, gOff.d.text.length, gOn.d.text.length, crashW(gKept), gKept.d.text === gKeptOff.d.text, gKept.bw.headsCleaned, gMinors]);
+            const wordsO = [];
+            for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await runW(undefined, { writer: olderW(OPEN_W + '\n\n' + WELD_O), env: { [W33]: 'off', [O33]: word } }); wordsO.push([word, headLine(r.d.text).startsWith('\u0641') ? 'kept' : (headLine(r.d.text).startsWith(T_JAM.slice(0, 20)) ? 'cleaned' : 'other')]); }
+            const loopO = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'free-brain', 'loop.js'), 'utf8');
+            ok('CC33-Oo THE SWITCH AND THE SEAMS (O1, O3): the row is CC33_O_OPENING, on where it is not set, off by off, false and 0 in any case and with spaces around, and on by any other word; the handler hands the older road its word for an adult alone, beside the hold of unsourced statements, and the older road reads the heads once, after its rules that remove, never on a turn of work on a text and never on a turn that has put bytes on the wire',
+              CURES_W.CURES.O && CURES_W.CURES.O.row === O33 && CURES_W.CURES.O.on === true
+              && same(wordsO, [['off', 'kept'], ['false', 'kept'], ['0', 'kept'], [' OFF ', 'kept'], ['on', 'cleaned'], ['true', 'cleaned'], ['1', 'cleaned'], ['x', 'cleaned']])
+              && askW.split("          cleanHeads: band === 'adult' && cureOn('O'),\n").length === 2
+              && loopO.split("  if (cleanHeads === true && !taskTurn && !streamedThisTurn && draftBeforeRemovals !== null && answer !== draftBeforeRemovals) {\n").length === 2 && !loopO.includes(O33),
+              [wordsO, askW.split("cleanHeads: band === 'adult' && cureOn('O')").length]);
+            delete process.env[O33]; delete process.env[W33]; // (the rows after this block are driven with both rows not set, as before it)
           }
         }
         // l7. ORDER CC31 H (2026-12-22): THE RELIGIOUS HALF OF A MESSAGE OF TWO IS ASKED ITS OWN PHRASES. MEASURED (LIVE16 message 3, a worldly question

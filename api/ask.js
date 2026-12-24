@@ -1654,11 +1654,18 @@ export default async function handler(req, res) {
   };
   // [111-e55] — set when the lock refused the whole answer; the finalizer seat below refuses with it.
   let takhrijSealRefused = false;
+  // CC33 O1: THE LOCK LIFTS THE HEAD OF A REPLY, AND THE HEAD SEAT BELOW WAS NOT TOLD. MEASURED on 45916fb8 (CC33-evidence/O0d-THE-LOCK-LIFTS-THE-HEAD-45916fb8.txt): the
+  // older road's reply opened on an attribution this lock removes and its next sentence on a fa welded to it -- the reader's first word was that welded
+  // word, in four shapes of four; the finalizer's seat compares the text it is HANDED with the text it returns, and it is handed the text this lock
+  // already cut. So the lock says what it did to the head: the first characters of the text it was given and of the text it left. The seat is told the
+  // head the lock left only where the two differ (finishText, `headLifted`); nothing here changes a letter of the text.
+  let sealHeads = null;
   const seal = (text) => {
     const locked = lockTakhrij(
       String(text == null ? '' : text),
       [...fetchedPages, ...storedFinalizerSources, ...takhrijProvenRows],
     );
+    sealHeads = { was: String(text == null ? '' : text).trim().slice(0, 12), now: String(locked.text == null ? '' : locked.text).trim().slice(0, 12) }; // CC33 O1
     if (locked.removed.length || locked.droppedSentences.length) {
       console.warn('[takhrij] unsupported takhrij removed:', {
         removed: locked.removed.map((r) => r.kind).join(','),
@@ -1748,8 +1755,9 @@ export default async function handler(req, res) {
       const result = takhrijSealRefused
         ? { ok: false, text: String(input.fallbackText || FINALIZER_REFUSAL), problems: ['TAKHRIJ_SEAL_REFUSED'],
           replaced: true, degraded: ['takhrij-rebuild-empty'], drops: [], outcome: 'REFUSED' }
-        : finalizeReaderText({ ...input, question: lastUserText(body && body.messages) }); // ITEM 35 J (brain35-5e): the question, for the banned-school drop
+        : finalizeReaderText({ ...input, question: lastUserText(body && body.messages), headLifted: sealHeads && sealHeads.now !== sealHeads.was ? sealHeads.now : '', headFa: band === 'adult' && cureOn('O') }); // (CC33 O2: the head seat's welded-fa rule; O1: `headLifted` -- the head the takhrij lock left where it lifted the head it was given) // ITEM 35 J (brain35-5e): the question, for the banned-school drop
       if (!result.ok) console.warn('[finalizer] reader text replaced', { problems: result.problems });
+      if (result.headCleaned === true && dropLogRoom()) console.log('[finalize/head]', JSON.stringify({ headsCleaned: 1 })); // CC33 O3: the head this seat cleaned, a count
       for (const drop of Array.isArray(result.drops) ? result.drops : []) {
         if (!dropLogRoom()) break;
         console.log('[finalize/drop]', JSON.stringify({ stage: drop.stage, kind: drop.kind, removed: drop.removed }));
@@ -3022,7 +3030,7 @@ export default async function handler(req, res) {
       if (!text) { halfHead.outcome = done && done.deliveredStop === 'refusal' ? 'refused' : 'empty'; return halfLine; }
       halfHead.kept = keptHalf;
       const tags = halfLoop.pickReaderCards(done.cited, MAX_SOURCES, (row) => buildSourceTag({ url: row.url, title: row.title, kind: row.kind || row.sourceKind || 'card' })).map((card) => card && card.tag).filter(Boolean);
-      const said = finalizeReaderText({ text, question: halves.worldly, fallbackText: halfLine, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
+      const said = finalizeReaderText({ text, question: halves.worldly, headFa: band === 'adult' && cureOn('O'), fallbackText: halfLine, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
       return withSuicideComfort(withPatientReferral(said.text, halves.worldly, audienceBand), halves.worldly) + (done.truncated === true ? TRUNCATED_MARK : '') + (tags.length ? '\n\n' + tags.join('') : '');
     })().catch(() => { halfHead.outcome = 'failed'; return halfLine; });
     let taskSettled = false;
@@ -3531,6 +3539,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),
           // CC32 P3: the parts of the turn no row the writer was given answers, and the parts that are not empty by a shared row alone (two counts; with the switch off the line holds neither)
           ...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),
+          ...(Number.isInteger(t.headsCleaned) ? { headsCleaned: t.headsCleaned } : {}), // CC33 O3: the heads the release cleaned (an adult's turn, the switch on)
           ...(Number.isInteger(t.stretchWaitMs) ? { stretchParts: t.stretchParts || 0, stretchWaitMs: t.stretchWaitMs } : {}), // CC33 R: the parts a stretch's own reading gave the turn, and how long the turn waited for them after its own gather
           // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
           phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
@@ -3662,6 +3671,8 @@ export default async function handler(req, res) {
           noFork: !!generalWriter && writerNoFork,
           // CC24 C10: on a shari'a turn of an adult the hold of unsourced text reads statements, not the reply as a whole (lib/free-brain/loop.js)
           holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,
+          // CC33 O1: the heads of the reply are read after the rules that remove (lib/free-brain/loop.js; an adult's turn, one switch)
+          cleanHeads: band === 'adult' && cureOn('O'),
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
@@ -3905,6 +3916,7 @@ export default async function handler(req, res) {
         // recorded nothing is the state this item exists to end, and it must be visible as such.
         minuteMissing: destructive.length > 0 && redactions.length === 0,
         rows: redactions,
+        ...(band === 'adult' && cureOn('O') ? { headsCleaned: Number.isInteger(out.headsCleaned) ? out.headsCleaned : 0 } : {}), // CC33 O3: the heads cleaned after a removal (the last field of the line)
       }));
       // ── THE QUESTION IS NOT AN OPERATIONAL FIELD ────────────────────────────
       //

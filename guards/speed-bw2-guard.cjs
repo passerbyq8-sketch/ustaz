@@ -1104,6 +1104,215 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ascii(JSON.stringify([bwSrcN.split('carriesPartSentence(').length, bwSrcN.split('shortTitle: p.title').length])));
     }
 
+    // ---------------------------------------------------------------- CC33 O (2026-12-23): THE FIRST WORDS A READER SEES ARE NOT JOINED TO A SENTENCE HE NEVER SAW
+    // MEASURED (LIVE18 messages 3 and 10; CC33 O0 on 45916fb8): under a part's heading the first unit was held and the next went out with the fa that
+    // joined it to the held one -- the seat that takes a conjunction off acted only where nothing at all had gone out, and the heading had; on the older
+    // road a first line was removed and the next opened the reply on a welded word no list holds. O1: one rule at every head. O2: the welded fa of a
+    // word no list holds goes where the rest of the word stands as a word of its own in the reader's message or in the reply. O3: a count.
+    // The texts of these rows are invented (another subject than the look's). The handler's side is in the request-plan guard (rows CC33-Ok to Oo).
+    {
+      const O33 = 'CC33_O_OPENING'; const OFFO = { [O33]: 'off' };
+      const OC = await esm('lib/opening-conjunction.js'); const UO = await esm('lib/bw2-units.js'); const FRO = await esm('lib/finalize-reader-text.js');
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const fatO = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const O_R1 = fatO(3311, 'حكم الجمع بين الصلاتين في السفر', 'الجمع بين الصلاتين في السفر مشروع عند الحاجة.');
+      const O_R2 = fatO(3312, 'مدة قصر الصلاة في السفر', 'المسافر له القصر مدة سفره ما لم ينو الإقامة.');
+      const QO = 'هل يجوز الجمع بين الصلاتين في السفر؟ وكم مدة قصر الصلاة؟';
+      const DONEO = ['هل يجوز الجمع بين الصلاتين في السفر؟', 'كم مدة قصر الصلاة في السفر؟'];
+      const HO1 = '### ' + DONEO[0]; const HO2 = '### ' + DONEO[1];
+      const HELD = 'يجب على المسافر أن يقصر صلاته.'; // (a ruling with no citation: the release holds it)
+      const SO1 = 'الجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].'; const SO2 = 'للمسافر القصر مدة سفره [[2]].';
+      const WELD = 'فجمع الصلاتين في السفر مشروع عند الحاجة، وهو جمع ثابت [[1]].'; // (its first word: fa welded to a word that stands again in the unit, and in no list)
+      const WELD2 = 'فقصر المسافر ثابت مدة سفره، وهو قصر مشروع [[2]].';
+      const FA_AL = 'فالجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].'; const WAW_AL = 'والجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].';
+      const ROOT = 'فرض المسافر القصر مدة سفره [[2]].'; // (a word whose fa is of its root: the rest of it is no word of the message or the reply)
+      const bare = (s) => s.replace(/ \[\[\d\]\]/g, '');
+      const noFa = (s) => s.replace(/^[\u0641\u0648]/u, '');
+      const playO = async (writer, more = {}) => { const out = []; const r = UO.createBw2Releaser({ rows: [{ ...O_R1, ref: 1 }, { ...O_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, partQuestions: [HO1, HO2], question: QO, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const both = async (writer) => [await playO(writer), await playO(writer, { headRule: true })];
+      const under1 = (unit) => HO1 + '\n' + HELD + ' ' + unit + '\n\n' + HO2 + '\n' + SO2;
+      const sent1 = (unit) => HO1 + '\n' + bare(unit) + '\n\n' + HO2 + '\n' + bare(SO2);
+
+      // ---- O2: the function
+      const sw = (t, lex = [], after = true) => OC.stripWeldedFa(t, { afterRemoval: after, lexiconOf: lex });
+      const W_IN = 'فجمع الصلاتين مشروع، وهو جمع ثابت.'; const W_ALONE = 'فجمع الصلاتين مشروع.';
+      // (ten words whose fa is of the root, each at a head after a removal; the rest of none is a word of the message or of the other nine)
+      const ROOTS = ['فتاوى اللجنة في هذا الباب كثيرة.', 'فضيلة الصبر عظيمة.', 'فتح مكة كان في رمضان.', 'فقه الصلاة باب واسع.', 'فصل في أحكام السفر.', 'فقيه البلد أفتى بذلك.', 'فضل قراءة القرآن كبير.', 'فوائد الحديث كثيرة.', 'فهرس الكتاب في آخره.', 'فائدة الحديث ظاهرة.'];
+      ok('CC33-Oa THE WELDED FA OF A WORD NO LIST HOLDS (O2; lib/opening-conjunction.js stripWeldedFa): at a head after a removal a first word that begins with fa loses that letter where the rest of the word stands as a word of its own later in the same text, elsewhere in the reply, or in the reader\'s message -- the letter goes with the vowel mark it carried, the leading space and every other letter stay; it keeps the letter where nothing was removed, where the rest of the word stands nowhere, where the rest is one letter, where the word itself stands again with its fa (doubt is not a strip), and where the text opens on a tag, a heading or a quotation mark; ten words whose fa is of the root are returned byte for byte',
+        sw(W_IN).text === noFa(W_IN) && sw(W_IN).stripped === true && sw(W_ALONE, ['', 'وهذا جمع ثابت.']).text === noFa(W_ALONE) && sw(W_ALONE, ['ما حكم جمع الصلاتين؟']).text === noFa(W_ALONE)
+        && sw('  ' + W_IN).text === '  ' + noFa(W_IN) && sw('فَجَمْعُ الصلاتين مشروع، وهو جمع ثابت.').text === 'جَمْعُ الصلاتين مشروع، وهو جمع ثابت.'
+        && sw(W_IN, [], false).text === W_IN && sw(W_IN, [], false).stripped === false && OC.stripWeldedFa(W_IN).text === W_IN
+        && sw(W_ALONE).text === W_ALONE && sw(W_ALONE).stripped === false && sw(W_ALONE, ['ما حكم الجمع؟']).text === W_ALONE
+        && sw(W_IN, ['فجمع المسافر رخصة.']).text === W_IN && sw('في السفر رخص، وهذه ي من الحروف.').stripped === false
+        && sw('### ' + W_IN).stripped === false && sw('<source n="1"></source> ' + W_IN).stripped === false && sw('\u00ab' + W_IN).stripped === false && sw('').text === '' && sw(null).text === ''
+        && ROOTS.length === 10 && ROOTS.every((t) => sw(t, [QO, ROOTS.filter((x) => x !== t).join(' ')]).text === t),
+        ascii(JSON.stringify([sw(W_IN).stripped, sw(W_ALONE).stripped, sw(W_IN, [], false).stripped, sw(W_IN, ['فجمع المسافر رخصة.']).stripped, ROOTS.map((t) => sw(t, [QO, ROOTS.filter((x) => x !== t).join(' ')]).stripped)])));
+
+      // ---- O1: the older road's seat (the reply as written, the reply as the rules that remove left it)
+      const ch = (before, after, question = '') => OC.cleanHeadsAfterRemoval(before, after, { question });
+      const L_W = 'فجمع الصلاتين مشروع عند الحاجة، وهو جمع ثابت.'; const L_LIST = 'فمن سافر جاز له الجمع.'; const L_WAW = 'والجمع بين الصلاتين مشروع.'; const TAIL = 'والله أعلم.';
+      const L_W2 = 'فقصر المسافر ثابت، وهو قصر مشروع.'; const L_ROOT = 'فقه السفر باب واسع.'; const B1 = bare(SO1); const B2 = bare(SO2);
+      const J = (...lines) => lines.join('\n\n');
+      const hd = (h1, h2) => HO1 + '\n' + h1 + '\n\n' + HO2 + '\n' + h2;
+      ok('CC33-Ob THE HEADS OF WHAT IS LEFT (O1; lib/opening-conjunction.js cleanHeadsAfterRemoval): handed the reply as its writer wrote it and the reply as the rules that remove left it -- a first line that was not the writer\'s first line loses its welded letter: a word of the closed list, a waw, and a welded fa no list holds (by the reply\'s own words, or by the reader\'s message); the lines after the head are never read; the same under a heading, under the second heading alone, and under both (the count says how many); a head the writer wrote as the head is byte for byte though a line after it was removed; with nothing removed the text is returned as it is; a word of the root keeps its letter; a welded fa whose rest stands nowhere keeps it; under a heading the writer\'s text does not hold nothing is touched; a line that opens on a tag is passed over and the prose after it is the head',
+        same(ch(J(HELD, L_W, TAIL), J(L_W, TAIL)), { text: J(noFa(L_W), TAIL), cleaned: 1 }) && same(ch(J(HELD, L_LIST, TAIL), J(L_LIST, TAIL)), { text: J(noFa(L_LIST), TAIL), cleaned: 1 })
+        && same(ch(J(HELD, L_WAW), L_WAW), { text: noFa(L_WAW), cleaned: 1 }) && same(ch(J(HELD, W_ALONE), W_ALONE, 'ما حكم جمع الصلاتين؟'), { text: noFa(W_ALONE), cleaned: 1 })
+        && same(ch(J(HELD, W_ALONE), W_ALONE), { text: W_ALONE, cleaned: 0 }) && same(ch(J(HELD, L_ROOT, TAIL), J(L_ROOT, TAIL)), { text: J(L_ROOT, TAIL), cleaned: 0 })
+        && same(ch(J(L_W, HELD, TAIL), J(L_W, TAIL)), { text: J(L_W, TAIL), cleaned: 0 }) && same(ch(J(HELD, L_W), J(HELD, L_W)), { text: J(HELD, L_W), cleaned: 0 })
+        && same(ch(hd(HELD + '\n' + L_W, B2), hd(L_W, B2)), { text: hd(noFa(L_W), B2), cleaned: 1 })
+        && same(ch(hd(B1, HELD + '\n' + L_W2), hd(B1, L_W2)), { text: hd(B1, noFa(L_W2)), cleaned: 1 })
+        && same(ch(hd(HELD + '\n' + L_W, HELD + '\n' + L_W2), hd(L_W, L_W2)), { text: hd(noFa(L_W), noFa(L_W2)), cleaned: 2 })
+        && same(ch(hd(L_W + '\n' + HELD, L_W2), hd(L_W, L_W2)), { text: hd(L_W, L_W2), cleaned: 0 })
+        && same(ch(hd(HELD + '\n' + L_W, B2), '### عنوان آخر\n' + L_W), { text: '### عنوان آخر\n' + L_W, cleaned: 0 })
+        && same(ch(J(HELD, '<source n="1"></source>', L_W), J('<source n="1"></source>', L_W)), { text: J('<source n="1"></source>', noFa(L_W)), cleaned: 1 })
+        && same(ch('', ''), { text: '', cleaned: 0 }) && same(ch(J(HELD, L_W), ''), { text: '', cleaned: 0 }),
+        ascii(JSON.stringify([ch(J(HELD, L_W, TAIL), J(L_W, TAIL)).cleaned, ch(J(HELD, L_LIST, TAIL), J(L_LIST, TAIL)).cleaned, ch(J(HELD, L_WAW), L_WAW).cleaned, ch(J(L_W, HELD, TAIL), J(L_W, TAIL)).cleaned, ch(hd(HELD + '\n' + L_W, HELD + '\n' + L_W2), hd(L_W, L_W2)).cleaned, ch(hd(HELD + '\n' + L_W, B2), '### x\n' + L_W).cleaned])));
+
+      // ---- O1 at the release: the first prose under a heading, after a unit held under that heading
+      const [cOff, cOn] = await both(under1(WELD)); const [aOff, aOn] = await both(under1(FA_AL)); const [vOff, vOn] = await both(under1(WAW_AL));
+      const [kOff, kOn] = await both(HO1 + '\n' + HELD + ' ' + HELD.replace('يجب', 'يلزم') + ' ' + WELD + '\n\n' + HO2 + '\n' + SO2);
+      ok('CC33-Oc [control: the turn\'s word not handed] THE CAUSE, AND A HEAD UNDER A HEADING AFTER A HELD UNIT (O1, O2; the release itself): two parts under their headings, the first unit of the first part held as an uncited ruling, the next opening on a welded letter -- with the turn\'s word not handed the unit goes out under the heading WITH its letter (the cause: the seat acted only where nothing had gone out, and the heading had) in each of three shapes; with the word handed the letter goes in each: a fa before the article, a waw (as at the start of a reply whose head was removed), and a fa welded to a word no list holds whose rest stands again in the unit; every other letter of the reply is the same; the release counts one head cleaned; two units held under the heading: the same',
+        cOff.text === sent1(WELD) && cOff.cleaned === undefined && cOff.holds.uncited_ruling === 1 && cOn.text === sent1(noFa(WELD)) && cOn.cleaned === 1 && cOn.held === cOff.held && cOn.released === cOff.released
+        && aOff.text === sent1(FA_AL) && aOn.text === sent1(noFa(FA_AL)) && aOn.cleaned === 1 && vOff.text === sent1(WAW_AL) && vOn.text === sent1(noFa(WAW_AL)) && vOn.cleaned === 1
+        && kOff.text === sent1(WELD) && kOff.holds.uncited_ruling === 2 && kOn.text === sent1(noFa(WELD)) && kOn.cleaned === 1,
+        ascii(JSON.stringify([cOff.text === sent1(WELD), cOff.holds, cOn.text === sent1(noFa(WELD)), cOn.cleaned, aOff.text === sent1(FA_AL), aOn.cleaned, vOff.text === sent1(WAW_AL), vOn.cleaned, kOn.cleaned, kOff.holds])));
+      const second = HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + HELD + ' ' + WELD2; const secondSent = (unit) => HO1 + '\n' + bare(SO1) + '\n\n' + HO2 + '\n' + bare(unit);
+      const [sOff, sOn] = await both(second);
+      const heldAbove = HO1 + '\n' + SO1 + ' ' + HELD + '\n\n' + HO2 + '\n' + WELD2; const [hOff, hOn] = await both(heldAbove);
+      ok('CC33-Od THE SECOND HEADING: A UNIT HELD UNDER IT, NOT ONE HELD ABOVE IT (O1): the unit held is the first under the second part\'s heading -- the next unit goes out under that heading without its letter and one head is counted; the unit held stood under the FIRST heading, after a released one -- the first prose under the second heading is the unit its writer wrote there, byte for byte, and no head is counted',
+        sOff.text === secondSent(WELD2) && sOn.text === secondSent(noFa(WELD2)) && sOn.cleaned === 1 && sOn.holds.uncited_ruling === 1
+        && hOff.text === secondSent(WELD2) && hOn.text === hOff.text && hOn.cleaned === 0 && hOn.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([sOff.text === secondSent(WELD2), sOn.text === secondSent(noFa(WELD2)), sOn.cleaned, hOn.text === hOff.text, hOn.cleaned, hOn.holds])));
+      const FA_AL2 = 'فالقصر ثابت للمسافر مدة سفره [[2]].';
+      const [lOff, lOn] = await both(HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + HELD + ' ' + FA_AL2);
+      const [l0Off, l0On] = await both(HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + SO2 + ' ' + HELD + ' ' + FA_AL2);
+      ok('CC33-Op [control: the turn\'s word not handed] A FA-AND-ARTICLE UNIT AT THE HEAD OF A LATER PART IS A HEAD, NOT A UNIT THAT LEANS (O1): under the SECOND heading the first unit is held and the next, a cited unit, opens on fa and the article -- with the word not handed it is held as leaning on the held one and its heading is dropped as empty (under the first heading of a reply the same unit went out: nothing had gone out when the rule was read); with the word handed it goes out under its heading without the letter, as at the start of a reply, and one head is counted; the same unit after a unit that WENT OUT under that heading and a held one is no head: held as before, with the word handed or not',
+        lOff.holds.dependent_on_held === 1 && lOff.holds.empty_heading === 1 && !lOff.text.includes(HO2) && lOff.text === HO1 + '\n' + bare(SO1)
+        && lOn.text === secondSent(noFa(FA_AL2)) && lOn.cleaned === 1 && !lOn.holds.dependent_on_held && !lOn.holds.empty_heading && lOn.holds.uncited_ruling === 1
+        && l0On.text === l0Off.text && l0On.holds.dependent_on_held === 1 && l0Off.holds.dependent_on_held === 1 && l0On.cleaned === 0 && l0On.text.includes(HO2 + '\n' + bare(SO2)),
+        ascii(JSON.stringify([lOff.holds, lOff.text.includes(HO2), lOn.text === secondSent(noFa(FA_AL2)), lOn.cleaned, lOn.holds, l0On.text === l0Off.text, l0On.holds, l0On.cleaned])));
+      // ---- O1: the other two kinds of heading the release holds back -- a plan's own name of a part, and a heading of the writer's own
+      const PN1 = 'الجمع في السفر'; const PN2 = 'مدة القصر';
+      const PLAN_O = { parts: [{ title: PN1, text: DONEO[0], served: '', act: '', written: 0 }, { title: PN2, text: DONEO[1], served: '', act: '', written: 1 }], reader: [QO] };
+      const playPlan = async (writer, more = {}) => { const out = []; const r = UO.createBw2Releaser({ rows: [{ ...O_R1, ref: 1 }, { ...O_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, planParts: PLAN_O, question: QO, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const playOwn = async (writer, more = {}) => { const out = []; const r = UO.createBw2Releaser({ rows: [{ ...O_R1, ref: 1 }, { ...O_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, question: QO, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const kinds = [];
+      for (const [kind, play, h1, h2] of [['a plan\'s name of a part', playPlan, '### ' + PN1, '### ' + PN2], ['a heading of the writer\'s own', playOwn, '### أحكام الجمع', '### أحكام القصر']]) {
+        const above = h1 + '\n' + SO1 + ' ' + HELD + '\n\n' + h2 + '\n' + WELD2;   // the unit held stands ABOVE the second heading
+        const underIt = h1 + '\n' + SO1 + '\n\n' + h2 + '\n' + HELD + ' ' + WELD2; // the unit held stands UNDER it
+        const aOff = await play(above); const aOn = await play(above, { headRule: true }); const uOff = await play(underIt); const uOn = await play(underIt, { headRule: true });
+        const last = (t) => t.text.trim().split('\n').filter((l) => l.trim()).slice(-1)[0];
+        kinds.push([kind, aOn.text === aOff.text, aOn.cleaned, last(aOn) === bare(WELD2), aOff.held, uOn.text !== uOff.text, uOn.cleaned, last(uOn) === bare(noFa(WELD2)), last(uOff) === bare(WELD2), uOn.text.includes(h2), aOn.text.includes(h2)]);
+      }
+      ok('CC33-Oq EVERY KIND OF HEADING THE RELEASE HOLDS BACK, AND ONLY WHAT WAS HELD UNDER IT (O1): a plan\'s own name of a part, and a heading of the writer\'s own -- where the unit held stands ABOVE the second heading (under the first) the first unit under the second heading is byte for byte with the turn\'s word handed, and no head is counted; where the unit held stands UNDER the second heading that first unit loses its welded letter, one head is counted, and the heading stands over it',
+        kinds.length === 2 && kinds.every((k) => k[1] === true && k[2] === 0 && k[3] === true && k[4] === 1 && k[5] === true && k[6] === 1 && k[7] === true && k[8] === true && k[9] === true && k[10] === true), ascii(JSON.stringify(kinds)));
+      // ---- O2: where the rest of the word is looked for, at the release -- the reader's message, and what has gone out
+      const rLONE = 'فجمع الصلاتين في السفر مشروع عند الحاجة [[1]].'; // (the rest of its first word stands nowhere else in the unit)
+      const rQ_WITH = 'ما حكم جمع الصلاتين في السفر؟ وكم مدة قصر الصلاة؟'; // (a message that holds that rest as a word of its own; QO holds it with the article only)
+      const rmOff = await playO(under1(rLONE), { question: rQ_WITH }); const rmOn = await playO(under1(rLONE), { headRule: true, question: rQ_WITH }); const rmNo = await playO(under1(rLONE), { headRule: true });
+      const rLONE2 = 'فرخصة القصر ثابتة للمسافر مدة سفره [[2]].'; const rSAID1 = 'الجمع بين الصلاتين في السفر رخصة عند الحاجة [[1]].'; // (the first part's unit holds the rest of rLONE2's first word)
+      const routTxt = HO1 + '\n' + rSAID1 + '\n\n' + HO2 + '\n' + HELD + ' ' + rLONE2; const routNo = HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + HELD + ' ' + rLONE2;
+      const rgOff = await playO(routTxt); const rgOn = await playO(routTxt, { headRule: true }); const rgNo = await playO(routNo, { headRule: true }); const rgNoOff = await playO(routNo);
+      ok('CC33-Or WHERE THE REST OF THE WORD IS LOOKED FOR AT THE RELEASE (O2): a head under a heading after a held unit, its first word a fa welded to a word that stands nowhere else in the unit -- where the READER\'S MESSAGE holds that word as a word of its own the letter goes, and where the message holds it with the article only the unit is byte for byte; where WHAT HAS GONE OUT of the reply holds it (a unit of the part before) the letter goes, and where nothing that went out holds it the unit is byte for byte',
+        rmOn.text === sent1(noFa(rLONE)) && rmOn.cleaned === 1 && rmOff.text === sent1(rLONE) && rmNo.text === sent1(rLONE) && rmNo.cleaned === 0
+        && rgOn.text === HO1 + '\n' + bare(rSAID1) + '\n\n' + HO2 + '\n' + bare(noFa(rLONE2)) && rgOn.cleaned === 1 && rgOff.text === HO1 + '\n' + bare(rSAID1) + '\n\n' + HO2 + '\n' + bare(rLONE2)
+        && rgNo.text === rgNoOff.text && rgNo.cleaned === 0 && rgNo.text.endsWith(bare(rLONE2)),
+        ascii(JSON.stringify([rmOn.text === sent1(noFa(rLONE)), rmOn.cleaned, rmOff.text === sent1(rLONE), rmNo.text === sent1(rLONE), rmNo.cleaned, rgOn.cleaned, rgOn.text.endsWith(bare(noFa(rLONE2))), rgOff.text.endsWith(bare(rLONE2)), rgNo.text === rgNoOff.text, rgNo.cleaned, rgOn.held, rmOn.held])));
+      // ---- O1: a fa-and-article unit under a heading with NOTHING held under it is read by the release's rules as before
+      const qPOINTS = 'فالقصر كما تقدم رخصة المسافر مدة سفره [[2]].'; // (it points back, and holds a word the held unit alone holds)
+      const qptAbove = HO1 + '\n' + SO1 + ' ' + HELD + '\n\n' + HO2 + '\n' + qPOINTS; const qsOff = await playO(qptAbove); const qsOn = await playO(qptAbove, { headRule: true });
+      ok('CC33-Os A FA-AND-ARTICLE UNIT UNDER A HEADING WITH NOTHING HELD UNDER IT IS READ AS BEFORE (O1): the unit held stands above the second heading; the first unit under that heading opens on a fa and the article, points back, and holds a word the held unit alone holds -- with the turn\'s word handed the reply is the reply without it to the letter, the unit goes out as written and no head is counted',
+        qsOn.text === qsOff.text && qsOn.cleaned === 0 && qsOn.released === qsOff.released && qsOn.held === qsOff.held && qsOn.text.endsWith(bare(qPOINTS)) && qsOn.text.includes(HO2),
+        ascii(JSON.stringify([qsOn.text === qsOff.text, qsOn.cleaned, qsOn.released, qsOff.released, qsOn.held, qsOff.held, qsOn.text.endsWith(bare(qPOINTS)), qsOn.text.includes(HO2), qsOn.holds, qsOff.holds])));
+      const [nOff, nOn] = await both(HO1 + '\n' + WELD + '\n\n' + HO2 + '\n' + SO2); const [qOff, qOn] = await both(HO1 + '\n' + 'فقد ثبت أن ' + SO1 + '\n\n' + HO2 + '\n' + SO2);
+      const mid = HO1 + '\n' + SO1 + ' ' + HELD + ' ' + WELD + '\n\n' + HO2 + '\n' + SO2; const [mOff, mOn] = await both(mid);
+      const [pOff, pOn] = await both(WELD);
+      ok('CC33-Oe NOTHING REMOVED BEFORE THE HEAD: BYTE FOR BYTE (O1): the first unit under a heading with nothing held under it keeps its welded letter -- a word no list holds, and the fa of the four shapes the start of a reply loses -- and so does the first unit of a reply with nothing held; a unit that follows a held one in the MIDDLE of a part, after a unit that went out, is no head and is the unit as written; in each the reply is the reply of the release that was handed no word, and no head is counted',
+        nOn.text === nOff.text && nOff.text === HO1 + '\n' + bare(WELD) + '\n\n' + HO2 + '\n' + bare(SO2) && nOn.cleaned === 0 && nOn.held === 0
+        && qOn.text === qOff.text && qOff.text.includes(HO1 + '\nفقد ثبت') && qOn.cleaned === 0
+        && mOn.text === mOff.text && mOff.text.includes(bare(SO1) + ' ' + bare(WELD)) && mOn.cleaned === 0 && mOn.holds.uncited_ruling === 1
+        && pOn.text === pOff.text && pOff.text === bare(WELD) && pOn.cleaned === 0,
+        ascii(JSON.stringify([nOn.text === nOff.text, nOn.cleaned, qOn.text === qOff.text, qOn.cleaned, mOn.text === mOff.text, mOn.cleaned, mOn.holds, pOn.text === pOff.text, pOn.cleaned])));
+      const [gOff, gOn] = await both(HELD + ' ' + WELD); const [g4Off, g4On] = await both(HELD + ' ' + FA_AL); const [gwOff, gwOn] = await both(HELD + ' ' + WAW_AL);
+      const [u4Off, u4On] = await both('فقد ثبت أن ' + SO1);
+      ok('CC33-Of THE START OF THE REPLY (O1, O2): what the seat did there it does to the letter -- after a held unit the fa before the article and the waw go, with the word handed or not, and with nothing held the fa of the four shapes goes as before; what is new there is the welded fa no list holds: after a held unit the reply opened on it and with the word handed it goes; a head cleaned at the start is counted',
+        g4Off.text === bare(noFa(FA_AL)) && g4On.text === g4Off.text && g4On.cleaned === 1 && gwOff.text === bare(noFa(WAW_AL)) && gwOn.text === gwOff.text && gwOn.cleaned === 1
+        && u4Off.text === 'قد ثبت أن ' + bare(SO1) && u4On.text === u4Off.text && u4On.cleaned === 1
+        && gOff.text === bare(WELD) && gOn.text === bare(noFa(WELD)) && gOn.cleaned === 1 && gOn.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([g4On.text === g4Off.text, g4On.cleaned, gwOn.text === gwOff.text, u4On.text === u4Off.text, gOff.text === bare(WELD), gOn.text === bare(noFa(WELD)), gOn.cleaned])));
+      const [rOff, rOn] = await both(under1(ROOT)); const DOUBT = 'فجمع الصلاتين في السفر مشروع عند الحاجة، وهو جمع ثابت، فجمع المسافر رخصة [[1]].'; const [dOff, dOn] = await both(under1(DOUBT));
+      const [r0Off, r0On] = await both(HELD + ' ' + ROOT);
+      ok('CC33-Og DOUBT IS NOT A STRIP (O2; the release): a word whose fa is of its root, first under a heading after a held unit, and at the start of a reply after a held unit, goes out byte for byte -- the rest of it is no word of the message or the reply; a welded word that stands again WITH its fa later in the unit keeps its letter; in each no head is counted',
+        rOff.text === sent1(ROOT) && rOn.text === rOff.text && rOn.cleaned === 0 && rOn.holds.uncited_ruling === 1 && r0Off.text === bare(ROOT) && r0On.text === r0Off.text && r0On.cleaned === 0
+        && dOff.text === sent1(DOUBT) && dOn.text === dOff.text && dOn.cleaned === 0,
+        ascii(JSON.stringify([rOn.text === rOff.text, rOn.cleaned, r0On.text === r0Off.text, dOn.text === dOff.text, dOn.cleaned])));
+
+      // ---- the whole turn: the turn hands the word for an adult alone, and counts
+      const safarO = (input) => { const q = String((input && input.query) || ''); return q.includes('السفر') || q.includes('القصر') || q.includes('الجمع') ? [O_R1, O_R2] : []; };
+      const sentO = (r) => r.deltas.join('');
+      const WR_O = under1(WELD);
+      // (the turn on which a ruling with no citation is held: the uncited ruling of these rows is the unit held under the heading)
+      const HOLD_O = { runtime: 'STORED_FIQH' }; const envO = (more = {}) => ({ BW2_HOLD_UNCITED_RULINGS: 'on', ...more });
+      const tOn = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, ...HOLD_O, env: envO() }); const tOff = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, ...HOLD_O, env: envO(OFFO) });
+      const tClean = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: HO1 + '\n' + WELD + '\n\n' + HO2 + '\n' + SO2, ...HOLD_O, env: envO() }); const tCleanOff = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: HO1 + '\n' + WELD + '\n\n' + HO2 + '\n' + SO2, ...HOLD_O, env: envO(OFFO) });
+      const minorsO = [];
+      for (const band of ['teen', 'young']) { const a = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, band, ...HOLD_O, env: envO() }); const b = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, band, ...HOLD_O, env: envO(OFFO) }); minorsO.push([band, sentO(a) === sentO(b) && !('headsCleaned' in a.out.telemetry) && !('headsCleaned' in b.out.telemetry) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody), sentO(a).length]); }
+      const wordsO = [];
+      for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, ...HOLD_O, env: envO({ [O33]: word }) }); wordsO.push([word, sentO(r).includes(HO1 + '\n' + bare(WELD)) ? 'kept' : (sentO(r).includes(HO1 + '\n' + bare(noFa(WELD))) ? 'cleaned' : 'other')]); }
+      const CURES_O = await esm('lib/cures.js');
+      ok('CC33-Oh THE WHOLE TURN, AN ADULT ALONE, ONE SWITCH, AND THE COUNT (O1, O3): a writer that writes two headings, an uncited ruling under the first and then a unit that opens on a welded word -- the reader of an adult\'s turn is sent that unit under its heading without the letter and the turn counts one head cleaned; with the row off the unit goes out with its letter, the turn holds no count, and the writer\'s request and the judge\'s are the same; a turn with nothing held under the heading is the switch-off turn to the letter and counts none; a young and a teen reader\'s turn is the switch-off turn and holds no count; the row is CC33_O_OPENING, on where it is not set, off by off, false and 0 in any case and with spaces around, and on by any other word',
+        sentO(tOff).includes(HO1 + '\n' + bare(WELD)) && !('headsCleaned' in tOff.out.telemetry) && sentO(tOn).includes(HO1 + '\n' + bare(noFa(WELD))) && tOn.out.telemetry.headsCleaned === 1
+        && sentO(tOn) === sentO(tOff).replace(HO1 + '\n' + bare(WELD), HO1 + '\n' + bare(noFa(WELD))) && tOn.out.telemetry.unitsHeld === tOff.out.telemetry.unitsHeld && tOn.out.telemetry.unitsHeld >= 1
+        && JSON.stringify(tOn.calls.writerBody) === JSON.stringify(tOff.calls.writerBody) && tOn.calls.askUser === tOff.calls.askUser
+        && sentO(tClean) === sentO(tCleanOff) && sentO(tClean).includes(HO1 + '\n' + bare(WELD)) && tClean.out.telemetry.headsCleaned === 0
+        && minorsO.every((x) => x[1] === true)
+        && CURES_O.CURES.O && CURES_O.CURES.O.row === O33 && CURES_O.CURES.O.on === true
+        && same(wordsO, [['off', 'kept'], ['false', 'kept'], ['0', 'kept'], [' OFF ', 'kept'], ['on', 'cleaned'], ['true', 'cleaned'], ['1', 'cleaned'], ['x', 'cleaned']]),
+        ascii(JSON.stringify([sentO(tOff).includes(HO1 + '\n' + bare(WELD)), sentO(tOn).includes(HO1 + '\n' + bare(noFa(WELD))), tOn.out.telemetry.headsCleaned, tOn.out.telemetry.unitsHeld, tOff.out.telemetry.unitsHeld, sentO(tClean) === sentO(tCleanOff), tClean.out.telemetry.headsCleaned, minorsO, wordsO])));
+
+      // ---- the finalizer's head seat (O2)
+      const LIFT = 'روى البخاري أن النبي ﷺ قال: «إنما الأعمال بالنيات». ';
+      const F_W = 'فمعناه أن صحة العمل مرتبطة بالنية، وهذا معناه عند أهل العلم.'; const F_ALONE = 'فمعناه أن صحة العمل مرتبطة بالنية.'; const F_ROOT = 'فقه هذا الحديث واسع عند أهل العلم.';
+      const fin = (text, more = {}) => FRO.finalizeReaderText({ text, kind: 'answer', sources: [], ...more });
+      const fOff = fin(LIFT + F_W); const fOn = fin(LIFT + F_W, { headFa: true }); const fKept = fin(F_W, { headFa: true }); const fRoot = fin(LIFT + F_ROOT, { headFa: true });
+      const fNone = fin(LIFT + F_ALONE, { headFa: true }); const fAsked = fin(LIFT + F_ALONE, { headFa: true, question: 'ما معناه عند العلماء؟' });
+      ok('CC33-Oi THE FINALIZER\'S HEAD SEAT (O2; lib/finalize-reader-text.js): the lock lifts the answer\'s first sentence and the next opens it on a welded fa -- with no word from the caller the answer opens on that letter (the seat takes a waw alone); with the caller\'s word the letter goes where the rest of the word stands again in the answer, or in the reader\'s question, and the seat says it cleaned a head; nothing lifted: the answer is byte for byte; a word of the root, and a welded word whose rest stands nowhere, keep their letter and nothing is said',
+        fOff.ok === true && fOff.text === F_W && !('headCleaned' in fOff) && fOn.text === noFa(F_W) && fOn.headCleaned === true && fOn.problems.includes('UNSUPPORTED_TAKHRIJ')
+        && fKept.text === F_W && fKept.replaced === false && !('headCleaned' in fKept) && fRoot.text === F_ROOT && !('headCleaned' in fRoot)
+        && fNone.text === F_ALONE && !('headCleaned' in fNone) && fAsked.text === noFa(F_ALONE) && fAsked.headCleaned === true,
+        ascii(JSON.stringify([fOff.text === F_W, fOn.text === noFa(F_W), fOn.headCleaned, fKept.text === F_W, fRoot.text === F_ROOT, fNone.text === F_ALONE, fAsked.text === noFa(F_ALONE)])));
+      // ---- the finalizer's head seat is told that the seat before it lifted the head (O1: the handler's takhrij lock, api/ask.js `seal`)
+      const zF_WAW = '\u0648' + F_W.slice(1); const zhead12 = (s) => String(s).trim().slice(0, 12);
+      const ztOn = fin(F_W, { headFa: true, headLifted: zhead12(F_W) }); const ztNoWord = fin(F_W, { headLifted: zhead12(F_W) }); const ztOther = fin(F_W, { headFa: true, headLifted: zhead12(LIFT) });
+      const ztEmpty = fin(F_W, { headFa: true, headLifted: '' }); const ztRoot = fin(F_ROOT, { headFa: true, headLifted: zhead12(F_ROOT) }); const ztAlone = fin(F_ALONE, { headFa: true, headLifted: zhead12(F_ALONE) });
+      const ztWaw = fin(zF_WAW, { headFa: true, headLifted: zhead12(zF_WAW) }); const ztWawNo = fin(zF_WAW, { headFa: true }); const ztWawNoWord = fin(zF_WAW, { headLifted: zhead12(zF_WAW) }); const ztOwnWaw = fin(LIFT + zF_WAW, { headFa: true, headLifted: zhead12(LIFT + zF_WAW) });
+      ok('CC33-Ot THE FINALIZER\'S HEAD SEAT IS TOLD THE SEAT BEFORE IT LIFTED THE HEAD (O1; lib/finalize-reader-text.js `headLifted`): this seat lifts nothing itself and is handed a text that opens on a welded fa -- told the first characters of that text as the head the lock left, with the caller\'s word of the turn, the letter goes where the rest of the word stands again and the seat says it cleaned a head; told the head with no word of the turn, told another head (a line put before the reply), or told none: byte for byte and nothing said; a word of the root and a welded word whose rest stands nowhere keep their letter; a welded waw at such a head goes by the seat\'s own rule of a head after a removal and is counted, and with no head told or no word of the turn it stays; a waw this seat takes off after a sentence it lifted ITSELF is the seat\'s rule of before and is not counted, told or not',
+        ztOn.text === noFa(F_W) && ztOn.headCleaned === true && ztNoWord.text === F_W && !('headCleaned' in ztNoWord) && ztOther.text === F_W && !('headCleaned' in ztOther) && ztEmpty.text === F_W && !('headCleaned' in ztEmpty)
+        && ztRoot.text === F_ROOT && !('headCleaned' in ztRoot) && ztAlone.text === F_ALONE && !('headCleaned' in ztAlone)
+        && ztWaw.text === noFa(F_W) && ztWaw.headCleaned === true && ztWawNo.text === zF_WAW && !('headCleaned' in ztWawNo) && ztWawNoWord.text === zF_WAW && !('headCleaned' in ztWawNoWord) && ztOwnWaw.text === noFa(F_W) && !('headCleaned' in ztOwnWaw),
+        ascii(JSON.stringify([ztOn.text === noFa(F_W), ztOn.headCleaned, ztNoWord.text === F_W, ztOther.text === F_W, ztEmpty.text === F_W, ztRoot.text === F_ROOT, ztAlone.text === F_ALONE, ztWaw.text === noFa(F_W), ztWaw.headCleaned, ztWawNo.text === zF_WAW, ztWawNoWord.text === zF_WAW, ztOwnWaw.text === noFa(F_W), 'headCleaned' in ztOwnWaw])));
+
+      // ---- the seams (a row of seams, and said as one: the older road's seat is driven through the handler in the request-plan guard, rows CC33-Ok to Oo)
+      const loopO = read('lib/free-brain/loop.js'); const askO = read('api/ask.js'); const bwO = read('lib/before-writing-v2.js'); const unitsO = read('lib/bw2-units.js'); const finO = read('lib/finalize-reader-text.js'); const openO = read('lib/opening-conjunction.js');
+      ok('CC33-Oj THE SEATS AND THE SWITCH (a row of seams): the switch is read in lib/cures.js alone and handed by the turn -- to the release for an adult (headRule), to the older road for an adult (cleanHeads), to the finalizer for an adult at its two seats that finish an answer (headFa) and never at the seat that finishes the reader\'s own text; the older road reads the heads once, after its rules that remove, never on a turn of work on a text and never on a turn that has put bytes on the wire; the release counts what is held under the heading that waits and forgets it where a heading is queued and where a unit goes out; the handler prints the three counts',
+        [loopO, askO, bwO, unitsO, finO, openO].every((src) => !src.includes(O33))
+        && bwO.split("    headRule: band === 'adult' && cureOn('O', env),\n").length === 2 && bwO.split('headRule').length === 2
+        && askO.split("          cleanHeads: band === 'adult' && cureOn('O'),\n").length === 2 && askO.split("headFa: band === 'adult' && cureOn('O')").length === 3 && askO.split('headFa').length === 3
+        && askO.split("finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts").length === 2
+        && loopO.split("  if (cleanHeads === true && !taskTurn && !streamedThisTurn && draftBeforeRemovals !== null && answer !== draftBeforeRemovals) {\n").length === 2 && loopO.split('cleanHeadsAfterRemoval(').length === 2
+        && loopO.split("    answer = cleanDanglingOpeningConnective(answer);\n    draftBeforeRemovals = answer;\n").length === 2
+        && askO.split("    sealHeads = { was: String(text == null ? '' : text).trim().slice(0, 12), now: String(locked.text == null ? '' : locked.text).trim().slice(0, 12) }; // CC33 O1\n").length === 2 && askO.split("headLifted: sealHeads && sealHeads.now !== sealHeads.was ? sealHeads.now : '', headFa: band === 'adult' && cureOn('O') });").length === 2 && askO.split('headLifted:').length === 2
+        && finO.split("  const liftedAbove = input.headFa === true && typeof input.headLifted === 'string' && input.headLifted !== '' && original.trim().slice(0, 12) === input.headLifted;\n").length === 2 && finO.split('  const headRemoved = ownRemoved || liftedAbove;\n').length === 2
+        && unitsO.split('heldUnderHead = 0;').length === 6 && unitsO.split("    if (reason !== 'empty' && reason !== 'empty_heading') heldUnderHead += 1;").length === 2
+        && unitsO.split("    const headUnder = headRule === true && !!text && (nameWaited || headingWaited) && heldUnderHead > 0;\n").length === 2
+        && unitsO.split("    if (leans === 'fa_noun' && headRule === true && (pendingHeading || pendingPart) && heldUnderHead > 0) leans = '';\n").length === 2
+        && askO.split("...(Number.isInteger(t.headsCleaned) ? { headsCleaned: t.headsCleaned } : {}),").length === 2
+        && askO.split("...(band === 'adult' && cureOn('O') ? { headsCleaned: Number.isInteger(out.headsCleaned) ? out.headsCleaned : 0 } : {}),").length === 2
+        && askO.split("if (result.headCleaned === true && dropLogRoom()) console.log('[finalize/head]', JSON.stringify({ headsCleaned: 1 }));").length === 2
+        && finO.split("input.headFa === true && headRemoved && !unjoined.stripped").length === 2,
+        ascii(JSON.stringify([bwO.split('headRule').length, askO.split('headFa').length, loopO.split('cleanHeadsAfterRemoval(').length, unitsO.split('heldUnderHead = 0;').length])));
+    }
+
     // ---------------------------------------------------------------- T2
     {
       const r = await run({ writerText: [U.s1, U.bad, U.s3].join(' ') });

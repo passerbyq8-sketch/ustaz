@@ -508,6 +508,11 @@ const KEEP_FIELDS = [
   // removed, summed from the loop's own counts; never their text. Literals, counts and closed words of the code; never a word of a question, of a reply
   // or of a reader. Rows CC33-Wa to Wi (request-plan guard) and CC33-Wq to Wy (speed-bw2) hold the closed words.
   'state', 'words', 'ms', 'line', 'lines', 'removedRulings', 'removedStatements',
+  // CC33 O3. headsCleaned -- a count: on [bw2] the heads the release cleaned (the first prose under a part's heading after a unit held under it, and
+  // the reply's own head), on [free-brain/redactions] the heads the older road's reply had cleaned after one of its removers took a line away, and on
+  // [finalize/head] the one head the finalizer's seat took a welded letter off (the literal 1). A number; never a word of the reply. Rows CC33-Oa to
+  // Op (speed-bw2) and CC33-Ok to Oo (request-plan guard) hold it.
+  'headsCleaned',
   // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
   // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
   // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).
