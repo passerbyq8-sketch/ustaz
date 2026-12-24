@@ -1465,6 +1465,172 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ascii(JSON.stringify([bwO.split('headRule').length, askO.split('headFa').length, loopO.split('cleanHeadsAfterRemoval(').length, unitsO.split('heldUnderHead = 0;').length])));
     }
 
+    // ---------------------------------------------------------------- CC34 H (2026-12-24): WHAT FOLLOWS A HELD UNIT STANDS AS A SENTENCE OR WAITS WITH IT
+    // MEASURED (LIVE19 message 8; CC34 H0 on 55b1adc4, CC34-evidence/H0-MEASURE-55b1adc4.txt): under the second heading of an answer of two parts the
+    // reader's first words were a clause that opens on the complementizer, with no verb before it -- the unit its writer wrote before it had been held.
+    // No rule of the release read such an opening; where a waw was welded to it CC33 O's seat took the waw and sent the rest. H1: after a held unit,
+    // with nothing gone out since under its heading, the particle before an article-led noun is taken where the rest is a whole sentence by the
+    // release's own tests, and a unit that opens on the particle bound to a pronoun or to ba waits with the held one. Doubt is neither. H2: the counts
+    // of before. The texts of these rows are invented (another subject than the look's).
+    {
+      const H34 = 'CC34_H_HEAD_WHOLE'; const O33 = 'CC33_O_OPENING'; const OFFH = { [H34]: 'off' };
+      const UH = await esm('lib/bw2-units.js'); const BWH = await esm('lib/before-writing-v2.js'); const CURES_H = await esm('lib/cures.js');
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const fatH = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const H_R1 = fatH(3311, '\u062d\u0643\u0645 \u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631', '\u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631 \u0645\u0634\u0631\u0648\u0639 \u0639\u0646\u062f \u0627\u0644\u062d\u0627\u062c\u0629.');
+      const H_R2 = fatH(3312, '\u0645\u062f\u0629 \u0642\u0635\u0631 \u0627\u0644\u0635\u0644\u0627\u0629 \u0641\u064a \u0627\u0644\u0633\u0641\u0631', '\u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629.');
+      const QH = '\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631\u061f \u0648\u0643\u0645 \u0645\u062f\u0629 \u0642\u0635\u0631 \u0627\u0644\u0635\u0644\u0627\u0629\u061f';
+      const DONEH = ['\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631\u061f', '\u0643\u0645 \u0645\u062f\u0629 \u0642\u0635\u0631 \u0627\u0644\u0635\u0644\u0627\u0629 \u0641\u064a \u0627\u0644\u0633\u0641\u0631\u061f'];
+      const HH1 = '### ' + DONEH[0]; const HH2 = '### ' + DONEH[1];
+      const HELDH = '\u064a\u062c\u0628 \u0639\u0644\u0649 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0623\u0646 \u064a\u0642\u0635\u0631 \u0635\u0644\u0627\u062a\u0647.'; // (a ruling with no citation: the release holds it)
+      const NCH = '\u0644\u0645 \u0623\u0642\u0641 \u0641\u064a \u0627\u0644\u0646\u0635\u0648\u0635 \u0627\u0644\u0645\u0639\u0631\u0648\u0636\u0629 \u0639\u0644\u0649 \u0646\u0635 \u0641\u064a \u0645\u062f\u0629 \u0627\u0644\u0642\u0635\u0631.'; // (the writer's own sentence that no text answers the part: held)
+      const ATTRH = '\u0648\u0627\u0644\u0630\u064a \u0639\u0644\u064a\u0647 \u062c\u0645\u0647\u0648\u0631 \u0623\u0647\u0644 \u0627\u0644\u0639\u0644\u0645.'; // (a group named with no citation: held)
+      const SH1 = '\u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631 \u0645\u0634\u0631\u0648\u0639 \u0639\u0646\u062f \u0627\u0644\u062d\u0627\u062c\u0629 [[1]].'; const SH2 = '\u0644\u0644\u0645\u0633\u0627\u0641\u0631 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 [[2]].';
+      const AN = '\u0623\u0646'; // (the complementizer, hamza above)
+      // the clause of the witness's shape: the particle, an article-led noun and what is said of it, a second clause joined by the same particle
+      const TAILH = '\u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647\u060c \u0648\u0623\u0646 \u0627\u0644\u0642\u0635\u0631 \u062b\u0627\u0628\u062a \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 [[2]].';
+      const CLH = AN + ' ' + TAILH; const WCLH = '\u0648' + CLH; const FCLH = '\u0641' + CLH;
+      const BOUNDH = '\u0623\u0646\u0647 \u064a\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 [[2]].'; // (the particle with a pronoun welded to it)
+      const BIH = '\u0628' + CLH; // (ba before the particle)
+      const AN_ALONEH = AN + ' \u0627\u0644\u0645\u0633\u0627\u0641\u0631 [[2]].'; // (nothing after the noun)
+      const AN_VERBH = '\u0623\u0646 \u064a\u0642\u0635\u0631 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 \u062b\u0627\u0628\u062a \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 [[2]].'; // (DOUBT: the bare particle before a verb)
+      const AN_BAREH = '\u0623\u0646 \u0642\u0635\u0631 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u062b\u0627\u0628\u062a \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 [[2]].'; // (DOUBT: the bare particle before a word with no article)
+      const INNAH = '\u0625\u0646 ' + TAILH; // (the particle with hamza below opens a sentence)
+      const bare = (s) => s.replace(/ \[\[\d\]\]/g, ''); const cut = (t) => String(t).replace(/\n+$/u, '');
+      const playH = async (writer, more = {}) => { const out = []; const r = UH.createBw2Releaser({ rows: [{ ...H_R1, ref: 1 }, { ...H_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, partQuestions: [HH1, HH2], question: QH, notCoveredSentence: BWH.BW2_NOT_COVERED, headRule: true, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: cut(out.join('')), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const pairH = async (writer, more = {}) => [await playH(writer, more), await playH(writer, { headWhole: true, ...more })];
+      const under2 = (units) => HH1 + '\n' + SH1 + '\n\n' + HH2 + '\n' + units;
+      const sent2 = (units) => HH1 + '\n' + bare(SH1) + '\n\n' + HH2 + '\n' + bare(units);
+      const sent1 = HH1 + '\n' + bare(SH1);
+
+      // ---- the cause (the turn's word not handed) and the cure, after each kind of held unit
+      const causes = [];
+      for (const [name, heldUnit, reason, join] of [['ruling', HELDH, 'uncited_ruling', ' '], ['absence', NCH, 'not_covered_sentence', '\n'], ['group', ATTRH, 'uncited_attribution', ' ']]) {
+        const [off, on] = await pairH(under2(heldUnit + join + CLH));
+        causes.push([name, off.text === sent2(CLH), off.cleaned, off.holds[reason], on.text === sent2(TAILH), on.cleaned, on.holds[reason], on.released === off.released, on.held === off.held, same(on.holds, off.holds)]);
+      }
+      ok('CC34-Ha [control: the turn\'s word not handed] THE CAUSE, AND THE PARTICLE TAKEN AT A HEAD AFTER A HOLD (H1; the release itself): two parts under their headings; under the second the writer\'s first unit is held -- a ruling with no citation, the writer\'s own sentence that no text answers the part, a group named with no citation -- and the next unit opens on the complementizer before an article-led noun: with no word of the turn the reader\'s first words under the heading are that clause as it was written; with the word the particle is gone and nothing else of the unit changes (a later clause keeps its own particle), one head is counted, and what is held and what goes out are counted as before',
+        same(causes, [['ruling', true, 0, 1, true, 1, 1, true, true, true], ['absence', true, 0, 1, true, 1, 1, true, true, true], ['group', true, 0, 1, true, 1, 1, true, true, true]]),
+        ascii(JSON.stringify(causes)));
+
+      // ---- a letter welded to the particle is read as the release reads a letter welded to a noun
+      const [wOff, wOn] = await pairH(under2(HELDH + ' ' + WCLH)); const [fOff, fOn] = await pairH(under2(HELDH + ' ' + FCLH));
+      const [mwOff, mwOn] = await pairH(under2(SH2 + ' ' + HELDH + ' ' + WCLH)); const [mfOff, mfOn] = await pairH(under2(SH2 + ' ' + HELDH + ' ' + FCLH)); const [mOff, mOn] = await pairH(under2(SH2 + ' ' + HELDH + ' ' + CLH));
+      const [liOff, liOn] = await pairH(under2(HELDH + '\n- ' + WCLH));
+      const [noOOff, noOOn] = await pairH(under2(HELDH + ' ' + CLH), { headRule: false }); const [noOwOff, noOwOn] = await pairH(under2(HELDH + ' ' + WCLH), { headRule: false });
+      ok('CC34-Hb A LETTER WELDED TO THE PARTICLE (H1, H2): first under a heading after a held unit a waw before the particle was taken by CC33 O\'s seat and the clause went out -- now the particle goes too and the head is counted ONCE; a fa there goes the same way (the fa before an article-led noun, which that seat takes at a head); after a unit that went out and then a held one, in the middle of a paragraph, the waw stays before the noun, the plain clause loses its particle alone, and a fa before the noun is the leaning opening of before -- the unit waits with the held one; a list item keeps its mark and its waw; with CC33 O\'s word not handed the particle is still taken and still counted, and the waw stays',
+        wOff.text === sent2(CLH) && wOff.cleaned === 1 && wOn.text === sent2(TAILH) && wOn.cleaned === 1
+        && fOff.text === sent2(FCLH) && fOff.cleaned === 0 && fOn.text === sent2(TAILH) && fOn.cleaned === 1
+        && mwOff.text === sent2(SH2 + ' ' + WCLH) && mwOn.text === sent2(SH2 + ' \u0648' + TAILH) && mwOn.cleaned === 1
+        && mOff.text === sent2(SH2 + ' ' + CLH) && mOn.text === sent2(SH2 + ' ' + TAILH) && mOn.cleaned === 1
+        && mfOff.text === sent2(SH2 + ' ' + FCLH) && mfOn.text === sent2(SH2) && mfOn.holds.dependent_on_held === 1 && mfOn.cleaned === 0
+        && liOff.text === sent2('- ' + WCLH) && liOn.text === sent2('- \u0648' + TAILH) && liOn.cleaned === 1
+        && noOOff.text === sent2(CLH) && !('cleaned' in noOOff && noOOff.cleaned !== undefined) && noOOn.text === sent2(TAILH) && noOOn.cleaned === 1
+        && noOwOff.text === sent2(WCLH) && noOwOn.text === sent2('\u0648' + TAILH) && noOwOn.cleaned === 1,
+        ascii(JSON.stringify([wOff.cleaned, wOn.text === sent2(TAILH), wOn.cleaned, fOff.text === sent2(FCLH), fOn.text === sent2(TAILH), fOn.cleaned, mwOn.text === sent2(SH2 + ' \u0648' + TAILH), mOn.text === sent2(SH2 + ' ' + TAILH), mfOn.text === sent2(SH2), mfOn.holds, liOn.text === sent2('- \u0648' + TAILH), noOOff.cleaned, noOOn.cleaned, noOwOn.text === sent2('\u0648' + TAILH)])));
+
+      // ---- where nothing can be taken the unit waits with the held one
+      const waits = [];
+      for (const [name, unit] of [['bound', BOUNDH], ['ba', BIH], ['alone', AN_ALONEH]]) { const [off, on] = await pairH(under2(HELDH + ' ' + unit)); waits.push([name, off.text === sent2(unit), off.holds.dependent_on_held || 0, on.text === sent1, on.holds.dependent_on_held, on.holds.empty_heading, on.holds.uncited_ruling, on.cleaned]); }
+      const [bsOff, bsOn] = await pairH(under2(HELDH + ' ' + BOUNDH + ' ' + SH2));
+      ok('CC34-Hc WHERE NOTHING CAN BE TAKEN THE UNIT WAITS WITH THE HELD ONE (H1, H2): after a held unit a unit that opens on the particle with a pronoun welded to it, or with ba before it, or on the particle and a noun with nothing said of it, went out as it was written -- now it is held as leaning on the held unit (the count of before), no head is counted, and the heading left with nothing under it is the empty heading of today; a whole sentence after it goes out under the heading as before',
+        same(waits, [['bound', true, 0, true, 1, 1, 1, 0], ['ba', true, 0, true, 1, 1, 1, 0], ['alone', true, 0, true, 1, 1, 1, 0]])
+        && bsOff.text === sent2(BOUNDH + ' ' + SH2) && bsOn.text === sent2(SH2) && bsOn.holds.dependent_on_held === 1 && !bsOn.holds.empty_heading && bsOn.cleaned === 0,
+        ascii(JSON.stringify([waits, bsOn.text === sent2(SH2), bsOn.holds])));
+
+      // ---- doubt is neither a strip nor a hold; a whole sentence is byte for byte
+      const doubts = [];
+      for (const [name, unit] of [['verb', AN_VERBH], ['no-article', AN_BAREH], ['hamza-below', INNAH], ['whole', SH2]]) { const [off, on] = await pairH(under2(HELDH + ' ' + unit)); doubts.push([name, off.text === sent2(unit), on.text === off.text, on.cleaned, same(on.holds, off.holds), on.released === off.released]); }
+      ok('CC34-Hd DOUBT IS NEITHER A STRIP NOR A HOLD (H1): after a held unit, a unit that opens on the bare particle before a verb (a clause that can be the subject of a whole sentence), on the bare particle before a word with no article, on the particle with hamza below, and a whole sentence that opens on a noun: each goes out byte for byte, no head is counted, and nothing more is held',
+        same(doubts, [['verb', true, true, 0, true, true], ['no-article', true, true, 0, true, true], ['hamza-below', true, true, 0, true, true], ['whole', true, true, 0, true, true]]),
+        ascii(JSON.stringify(doubts)));
+
+      // ---- nothing held before the unit: byte for byte
+      const frees = [];
+      for (const [name, writer] of [['first under the heading', under2(CLH)], ['after a unit that went out', under2(SH2 + ' ' + CLH)], ['bound, first under the heading', under2(BOUNDH)], ['the start of a reply', CLH],
+        ['held under the heading ABOVE', HH1 + '\n' + HELDH + ' ' + SH1 + '\n\n' + HH2 + '\n' + CLH], ['the heading above held all it had', HH1 + '\n' + HELDH + '\n\n' + HH2 + '\n' + CLH], ['a table\'s row', under2(HELDH + '\n| ' + AN + ' \u0627\u0644\u0645\u0633\u0627\u0641\u0631 | \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 [[2]] |')]]) {
+        const [off, on] = await pairH(writer); frees.push([name, on.text === off.text, on.cleaned === off.cleaned, same(on.holds, off.holds), on.released === off.released]);
+      }
+      const [twoOff, twoOn] = await pairH(under2(HELDH + ' ' + CLH + ' ' + BOUNDH)); const [startOff, startOn] = await pairH(HELDH + ' ' + CLH);
+      ok('CC34-He NOTHING HELD BEFORE THE UNIT: BYTE FOR BYTE (H1): the clause first under a heading with nothing held under it, after a unit that went out, a bound clause first under a heading, the clause at the start of a reply, the clause under a heading where the held unit stood under the heading ABOVE (also where that heading lost all it had and was dropped), and a row of a table: each is the reply of before to the letter and counts what it counted; THE REACH, SAID: after a held unit the clause loses its particle and goes out, and a bound clause that follows IT stands after a unit that went out -- it is byte for byte; at the start of a reply of one part, after a held unit, the particle is taken and the head counted',
+        frees.length === 7 && frees.every((x) => x[1] === true && x[2] === true && x[3] === true && x[4] === true)
+        && twoOff.text === sent2(CLH + ' ' + BOUNDH) && twoOn.text === sent2(TAILH + ' ' + BOUNDH) && twoOn.cleaned === 1
+        && startOff.text === bare(CLH) && startOn.text === bare(TAILH) && startOn.cleaned === 1 && startOn.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([frees, twoOn.text === sent2(TAILH + ' ' + BOUNDH), startOn.text === bare(TAILH), startOn.cleaned])));
+      // ---- H1: WHICH HELD UNIT COUNTS -- the release's own counter of what was held under the heading (CC33 O1), not the leaning rule's mark of the unit before.
+      // The two differ where a plan's own name of the OPEN part is written again: the line is dropped as a repeat (a held unit under the heading) and the leaning
+      // rule is told nothing leans on it. (Found by a deliberate fault that read the leaning rule's mark and was caught by the row of seams alone.)
+      const PNH1 = '\u0627\u0644\u062c\u0645\u0639 \u0641\u064a \u0627\u0644\u0633\u0641\u0631'; const PNH2 = '\u0645\u062f\u0629 \u0627\u0644\u0642\u0635\u0631';
+      const PLAN_H = { parts: [{ title: PNH1, text: DONEH[0], served: '', act: '', written: 0 }, { title: PNH2, text: DONEH[1], served: '', act: '', written: 1 }], reader: [QH] };
+      const playPlanH = async (writer, more = {}) => { const out = []; const r = UH.createBw2Releaser({ rows: [{ ...H_R1, ref: 1 }, { ...H_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, planParts: PLAN_H, question: QH, headRule: true, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: cut(out.join('')), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const lastH = (t) => t.text.trim().split('\n').filter((l) => l.trim()).slice(-1)[0];
+      const AGAIN = '### ' + PNH1 + '\n' + SH1 + '\n\n### ' + PNH2 + '\n' + SH2 + '\n### ' + PNH2 + '\n' + CLH; // the open part's name written again, then the clause
+      const ONCE = '### ' + PNH1 + '\n' + SH1 + '\n\n### ' + PNH2 + '\n' + SH2 + '\n' + CLH;                      // the same with the name written once: nothing held
+      const agOff = await playPlanH(AGAIN); const agOn = await playPlanH(AGAIN, { headWhole: true }); const onceOff = await playPlanH(ONCE); const onceOn = await playPlanH(ONCE, { headWhole: true });
+      ok('CC34-Hi WHICH HELD UNIT COUNTS IS THE RELEASE\'S OWN COUNTER OF WHAT WAS HELD UNDER THE HEADING (H1; CC33 O1), NOT THE LEANING RULE\'S MARK: under a plan\'s own name of a part a unit goes out, the name of that open part is written again -- the line is dropped as a repeat, a held unit under the heading -- and the clause follows: with the word not handed it goes out as written; with the word handed it loses its particle and one head is counted, the same units held and released; with the name written once nothing was held and the clause is byte for byte',
+        agOff.holds.repeat === 1 && agOn.holds.repeat === 1 && lastH(agOff) === bare(CLH) && agOff.cleaned === 0 && lastH(agOn) === bare(TAILH) && agOn.cleaned === 1 && agOn.held === agOff.held && agOn.released === agOff.released
+        && !onceOff.holds.repeat && onceOn.text === onceOff.text && lastH(onceOn) === bare(CLH) && onceOn.cleaned === 0,
+        ascii(JSON.stringify([agOff.holds, agOn.holds, lastH(agOff) === bare(CLH), lastH(agOn) === bare(TAILH), agOn.cleaned, agOn.held, agOff.held, onceOn.text === onceOff.text, onceOn.cleaned])));
+
+      // ---- the functions
+      const go = UH.governedOpening; const take = UH.takeGovernedParticle; const whole = UH.wholeWithoutParticle;
+      const MARKED = '\u0648\u064e\u0623\u064e\u0646\u0651\u064e \u0627\u0644\u0652\u0645\u064f\u0633\u064e\u0627\u0641\u0650\u0631\u064e \u0644\u0647 \u0627\u0644\u0642\u0635\u0631.'; // (the same with its vowel marks)
+      const kinds = [CLH, WCLH, FCLH, '- ' + WCLH, MARKED, BOUNDH, '\u0623\u0646\u0647\u0627 \u062b\u0627\u0628\u062a\u0629.', '\u0623\u0646\u0647\u0645 \u064a\u0642\u0635\u0631\u0648\u0646.', BIH, '\u0628\u0623\u0646\u0647 \u064a\u0642\u0635\u0631.', '\u0648\u0628\u0623\u0646 \u0627\u0644\u0642\u0635\u0631 \u062b\u0627\u0628\u062a.',
+        AN_VERBH, AN_BAREH, INNAH, '\u0625\u0646\u0647 \u064a\u0642\u0635\u0631.', '\u0627\u0646 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631.', SH2, '', '\u0623\u0646\u0633 \u0628\u0646 \u0645\u0627\u0644\u0643 \u0631\u0648\u0649 \u0627\u0644\u062d\u062f\u064a\u062b.', '\u0623\u0646\u062a \u0645\u0633\u0627\u0641\u0631.', AN + ' \u0627\u0644\u0649 \u0627\u0644\u0644\u0647 \u0627\u0644\u0645\u0635\u064a\u0631.', '| ' + CLH, AN + ' \u0627\u0644\u0644\u0647 \u063a\u0641\u0648\u0631 \u0631\u062d\u064a\u0645.'].map((t) => go(t));
+      // (remainders the release's own tests call not whole: one that points back at "this saying", one its no-subject rule reads, a report with no answer)
+      const REST_REFERRAL = AN + ' \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0642\u0648\u0644 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647.';
+      const REST_NOSUBJECT = AN + ' \u0627\u0644\u062d\u062c \u0623\u0643\u062b\u0631 \u0627\u0644\u0639\u0628\u0627\u062f\u0627\u062a \u0645\u0634\u0642\u0629.';
+      const REST_REPORT = AN + ' \u0627\u0644\u0634\u064a\u062e \u0633\u0626\u0644 \u0631\u062d\u0645\u0647 \u0627\u0644\u0644\u0647 \u0639\u0646 \u0645\u062f\u0629 \u0627\u0644\u0642\u0635\u0631 \u0641\u064a \u0627\u0644\u0633\u0641\u0631.';
+      ok('CC34-Hf THE THREE FUNCTIONS (H1; lib/bw2-units.js governedOpening, takeGovernedParticle, wholeWithoutParticle): the opening is "noun" for the bare particle before an article-led word -- with a welded waw or fa, after a list mark, with its vowel marks; "bound" for the particle with a pronoun on it or ba before it; and nothing for the bare particle before a verb or a word with no article, the particle with hamza below, the particle written with a bare alif, a sentence that opens on another word, a name and a pronoun that begin with the particle\'s letters, the particle before a word of the article\'s two letters and one letter more, a row of a table and an empty text (the Name is an article-led noun as any other); the particle is taken with the space after it and a list mark and a welded letter stay, and a text of another opening is returned as it is; what is left is whole only where it holds more than the noun and the release\'s own tests say so -- its leaning rule, its no-subject rule, its integrity test each call one remainder not whole',
+        same(kinds, ['noun', 'noun', 'noun', 'noun', 'noun', 'bound', 'bound', 'bound', 'bound', 'bound', 'bound', '', '', '', '', '', '', '', '', '', '', '', 'noun'])
+        && take(CLH) === TAILH && take(WCLH) === '\u0648' + TAILH && take('- ' + WCLH) === '- \u0648' + TAILH && take(MARKED) === '\u0648\u064e\u0627\u0644\u0652\u0645\u064f\u0633\u064e\u0627\u0641\u0650\u0631\u064e \u0644\u0647 \u0627\u0644\u0642\u0635\u0631.'
+        && take(BOUNDH) === BOUNDH && take(AN_VERBH) === AN_VERBH && take(INNAH) === INNAH && take('') === '' && take(null) === ''
+        && whole(CLH) === true && whole(WCLH) === true && whole('- ' + WCLH) === true && whole(bare(AN_ALONEH)) === false && whole(BOUNDH) === false && whole(SH2) === false
+        && go(REST_REFERRAL) === 'noun' && whole(REST_REFERRAL) === false && go(REST_NOSUBJECT) === 'noun' && whole(REST_NOSUBJECT) === false && go(REST_REPORT) === 'noun' && whole(REST_REPORT) === false,
+        ascii(JSON.stringify([kinds, take(CLH) === TAILH, whole(CLH), whole(bare(AN_ALONEH)), whole(REST_REFERRAL), whole(REST_NOSUBJECT), whole(REST_REPORT)])));
+
+      // ---- the whole turn: the turn hands the word for an adult alone, and counts
+      const safarH = (input) => { const q = String((input && input.query) || ''); return q.includes('\u0627\u0644\u0633\u0641\u0631') || q.includes('\u0627\u0644\u0642\u0635\u0631') || q.includes('\u0627\u0644\u062c\u0645\u0639') ? [H_R1, H_R2] : []; };
+      const sentH = (r) => r.deltas.join('');
+      const WR_H = under2(HELDH + ' ' + CLH); const WR_FREE = under2(CLH); const WR_BOUND = under2(HELDH + ' ' + BOUNDH);
+      const HOLD_H = { runtime: 'STORED_FIQH' }; const envH = (more = {}) => ({ BW2_HOLD_UNCITED_RULINGS: 'on', ...more });
+      const turnH = (writerText, env, more = {}) => run({ question: QH, understood: DONEH, fatwa: safarH, writerText, ...HOLD_H, env: envH(env), ...more });
+      const tOnH = await turnH(WR_H, {}); const tOffH = await turnH(WR_H, OFFH); const tNoO = await turnH(WR_H, { [O33]: 'off' }); const tNone = await turnH(WR_H, { [O33]: 'off', ...OFFH });
+      const tFree = await turnH(WR_FREE, {}); const tFreeOff = await turnH(WR_FREE, OFFH);
+      const tBound = await turnH(WR_BOUND, {}); const tBoundOff = await turnH(WR_BOUND, OFFH);
+      const minorsH = [];
+      for (const band of ['teen', 'young']) { const a = await turnH(WR_H, {}, { band }); const b = await turnH(WR_H, OFFH, { band }); minorsH.push([band, sentH(a) === sentH(b) && sentH(a).includes(bare(CLH)) && !('headsCleaned' in a.out.telemetry) && !('headsCleaned' in b.out.telemetry) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody)]); }
+      const wordsH = [];
+      for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await turnH(WR_H, { [H34]: word }); wordsH.push([word, sentH(r).includes(HH2 + '\n' + bare(CLH)) ? 'kept' : (sentH(r).includes(HH2 + '\n' + bare(TAILH)) ? 'taken' : 'other')]); }
+      ok('CC34-Hg THE WHOLE TURN, AN ADULT ALONE, ONE SWITCH, AND THE COUNTS (H1, H2): a writer that writes two headings and, under the second, a ruling with no citation and then a clause that opens on the complementizer -- the reader of an adult\'s turn is sent the clause under its heading without the particle and the turn counts one head cleaned; with the row off the clause goes out as it was written, no head is counted, and the writer\'s request and the judge\'s are the same; with CC33 O\'s row off and this row on the particle is taken and the head is counted, and with both off the turn holds no count; a bound clause there is held as leaning on the held unit and the turn counts it (heldDependentOnHeld); a turn with nothing held under the heading is the switch-off turn to the letter; a young and a teen reader\'s turn is the switch-off turn and holds no count; the row is CC34_H_HEAD_WHOLE, on where it is not set, off by off, false and 0 in any case and with spaces around, and on by any other word',
+        sentH(tOffH).includes(HH2 + '\n' + bare(CLH)) && tOffH.out.telemetry.headsCleaned === 0 && sentH(tOnH).includes(HH2 + '\n' + bare(TAILH)) && tOnH.out.telemetry.headsCleaned === 1
+        && sentH(tOnH) === sentH(tOffH).replace(HH2 + '\n' + bare(CLH), HH2 + '\n' + bare(TAILH)) && tOnH.out.telemetry.unitsHeld === tOffH.out.telemetry.unitsHeld && tOnH.out.telemetry.unitsHeld >= 1
+        && JSON.stringify(tOnH.calls.writerBody) === JSON.stringify(tOffH.calls.writerBody) && tOnH.calls.ask === tOffH.calls.ask
+        && sentH(tNoO) === sentH(tOnH) && tNoO.out.telemetry.headsCleaned === 1 && sentH(tNone) === sentH(tOffH) && !('headsCleaned' in tNone.out.telemetry)
+        && !sentH(tBound).includes(bare(BOUNDH)) && sentH(tBoundOff).includes(HH2 + '\n' + bare(BOUNDH)) && tBound.out.telemetry.heldDependentOnHeld === 1 && !tBoundOff.out.telemetry.heldDependentOnHeld && tBound.out.telemetry.headsCleaned === 0
+        && sentH(tFree) === sentH(tFreeOff) && sentH(tFree).includes(HH2 + '\n' + bare(CLH)) && tFree.out.telemetry.headsCleaned === 0
+        && minorsH.every((x) => x[1] === true)
+        && CURES_H.CURES.HW && CURES_H.CURES.HW.row === H34 && CURES_H.CURES.HW.on === true
+        && same(wordsH, [['off', 'kept'], ['false', 'kept'], ['0', 'kept'], [' OFF ', 'kept'], ['on', 'taken'], ['true', 'taken'], ['1', 'taken'], ['x', 'taken']]),
+        ascii(JSON.stringify([sentH(tOffH).includes(HH2 + '\n' + bare(CLH)), sentH(tOnH).includes(HH2 + '\n' + bare(TAILH)), tOnH.out.telemetry.headsCleaned, tOffH.out.telemetry.headsCleaned, tNoO.out.telemetry.headsCleaned, 'headsCleaned' in tNone.out.telemetry, tBound.out.telemetry.heldDependentOnHeld, sentH(tFree) === sentH(tFreeOff), minorsH, wordsH])));
+
+      // ---- the seams (a row of seams, and said as one)
+      const loopH = read('lib/free-brain/loop.js'); const askH = read('api/ask.js'); const bwH = read('lib/before-writing-v2.js'); const unitsH = read('lib/bw2-units.js'); const finH = read('lib/finalize-reader-text.js'); const openH = read('lib/opening-conjunction.js');
+      ok('CC34-Hh THE SEAT AND THE SWITCH (a row of seams): the switch is read in lib/cures.js alone and handed by the turn to the release for an adult (headWhole) and to no other seat -- the older road, the finalizer and the shared head functions hold no word of this part; the release reads the opening only where a unit was held before the unit with nothing gone out since under its heading, takes the particle before its leaning rule and its head seats read the unit, holds a unit whose particle cannot be taken before the rule of a unit that leans, and counts a head that lost its particle once with the heads CC33 O cleaned',
+        [loopH, askH, bwH, unitsH, finH, openH].every((src) => !src.includes(H34))
+        && bwH.split("    headWhole: band === 'adult' && cureOn('HW', env),\n").length === 2 && bwH.split('headWhole').length === 2
+        && [loopH, askH, finH, openH].every((src) => !src.includes('headWhole') && !src.includes('governedOpening') && !src.includes('takeGovernedParticle'))
+        && unitsH.split('    if (headWhole === true && heldUnderHead > 0) {\n').length === 2
+        && unitsH.split("      if (governed === 'noun' && wholeWithoutParticle(leanText)) { particleTaken = true; leanText = takeGovernedParticle(leanText); }\n      else if (governed) governedWaits = true;\n").length === 2
+        && unitsH.split("    let leans = suggestions || ownLine ? '' : dependentKind(leanText);").length === 2
+        && unitsH.split("    if (governedWaits) { diagnostic?.test('governed-after-held', true, 'dependent_on_held', null); hold('dependent_on_held', current); return; }\n    if (diagnostic ? diagnostic.test('previous-held',").length === 2
+        && unitsH.split('    const framedWas = framed;\n    if (particleTaken) framed = takeGovernedParticle(framed);\n    const headRemoved = text ? headUnder : held > 0;\n').length === 2
+        && unitsH.split('    if ((headRule === true && (!text || headUnder) && opened !== framed) || framed !== framedWas) headsCleaned += 1;\n').length === 2
+        && unitsH.split('        ...(headRule === true || (headWhole === true && headsCleaned > 0) ? { headsCleaned } : {}),').length === 2
+        && unitsH.split('  return !dependentKind(rest) && !subjectlessOpening(rest) && !sentenceIntegrity(rest).findings.length;\n').length === 2,
+        ascii(JSON.stringify([bwH.split('headWhole').length, unitsH.split('headWhole').length, unitsH.split('governedWaits').length, unitsH.split('particleTaken').length])));
+    }
+
     // ---------------------------------------------------------------- T2
     {
       const r = await run({ writerText: [U.s1, U.bad, U.s3].join(' ') });
