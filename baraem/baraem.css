@@ -832,6 +832,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .scr-lesson .pr-head { justify-content: space-between; }
 /* where a lit sentence wraps, its cloned edge can stand a few pixels past the line: the text keeps a margin inside the area that is cut, so no letter is lost */
 .scr-lesson .pager > .pg-in { box-sizing: border-box; padding: 0 calc(5 * var(--u)); }
+/* the prayer walk and the stories get the same margin from the other side: the area that is cut is wider by the two cloned ends (2 x 3u a side) and the text keeps its width, so no line of theirs wraps anew */
+.scr-prayer .pager, .scr-story .pager { box-sizing: border-box; width: calc(100% + 12 * var(--u)); margin-left: calc(-6 * var(--u)); margin-right: calc(-6 * var(--u)); padding-left: calc(6 * var(--u)); padding-right: calc(6 * var(--u)); }
 .scr-lesson .pr-card h2.pr-t { margin: 0; font-size: calc(20 * var(--u)); line-height: 1.45; }
 .ls-n { flex: 0 0 auto; }
 .scr-lesson > .bar { z-index: 22; }   /* the way back and the sound control stay in reach over a card */
