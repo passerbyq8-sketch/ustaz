@@ -47,8 +47,10 @@
   var GAMES = {};
 
   // ---------- 1. the wudu: seven cards to put in order, three in a row ----------
+  // a girl's own cards (KIDS4, A8.4): the pictures the wudu lesson shows her; the head step has no figure.
+  var WUDU_GIRL = { wu1: 1, wu3: 1, wu4: 1, wu5: 1, wu6: 1, wu7: 1 };
   GAMES.wudu = function () {
-    var F = frame('wudu', 'gm-wudu'), steps = (G().wudu || {}).steps || [], N = steps.length, gone = false, order = [], sel = -1, locked = false, ctl = null, tm = null, slots = [], dh = {}, drag = null, skipClick = false;
+    var F = frame('wudu', 'gm-wudu'), girl = (B.child() || {}).gender === 'girl', steps = (G().wudu || {}).steps || [], N = steps.length, gone = false, order = [], sel = -1, locked = false, ctl = null, tm = null, slots = [], dh = {}, drag = null, skipClick = false;
     var grid = h('div', { class: 'wu-grid' }), capP = h('p', { class: 'read wu-text' }), capD = h('p', { class: 'read dhikr wu-dh', hidden: true }), cap = h('div', { class: 'panel wu-cap idle' }, capP, capD);
     var check = h('button', { class: 'btn leaf wu-check', type: 'button', 'data-act': 'check' }, icon('check'), h('span', { text: t('games.check') }));
     var hint = h('p', { class: 'label gm-hint', text: t('games.wudu.hint') });
@@ -65,7 +67,7 @@
     function draw() {
       grid.textContent = ''; slots = [];
       order.forEach(function (si, pos) {
-        var st = steps[si], slot = h('div', { class: 'wu-slot', 'data-pos': String(pos) }, h('button', { class: 'wu-card', type: 'button', 'data-step': st.id, 'aria-label': st.text }, B.img('g-' + st.id)), h('span', { class: 'wu-n', text: B.num(pos + 1) }));
+        var st = steps[si], slot = h('div', { class: 'wu-slot', 'data-pos': String(pos) }, h('button', { class: 'wu-card', type: 'button', 'data-step': st.id, 'aria-label': st.text }, B.img('g-' + st.id + (girl && WUDU_GIRL[st.id] ? 'g' : ''))), h('span', { class: 'wu-n', text: B.num(pos + 1) }));
         slots.push(slot); grid.appendChild(slot);
       });
       grid.appendChild(check);   // beside the seventh card, in the room the third row leaves
