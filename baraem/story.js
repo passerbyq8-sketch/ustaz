@@ -249,6 +249,8 @@
     function endVerse() { return pack.endVerse === null ? null : (pack.endVerse || moment(0) || null); }   // a pack may say plainly that it ends with no verse
     // a hadith card: its words were cut by the build from one of the app's own files and checked there (stories/index.json)
     function hadiths() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
+    // the last card's source lines: the pack's own entries, then a books line the build copied into the story's row of the index
+    function sources() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (pack.source || []).concat((p && p.sourceMore) || []); }
     function isCard(k) { return k.indexOf('verse:') === 0 || k.indexOf('hadith:') === 0; }
     function cardOf(k) { return k.indexOf('verse:') === 0 ? moment(Number(k.slice(6))) : hadiths()[Number(k.slice(7))]; }
     function versesOf(m) { var key = m.surah + ':' + m.ayahFrom + '-' + m.ayahTo; if (!verses[key]) verses[key] = B.verses([m]).catch(function () { return []; }); return verses[key]; }
@@ -361,7 +363,7 @@
           h('div', { class: 'acts' },
             m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), t('story.ayah.listen')) : null,
             h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
-          (pack.source || []).length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), (pack.source || []).map(function (s) { return h('span', { text: s }); })) : null));
+          sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
         void vcard.offsetWidth; vcard.classList.add('on');
         var n2 = new B.Narration(); n2.speak(n2.block(said, lesson)); n2.seal(); n2.none();
         var lc = 'st.' + id + '.lesson';
