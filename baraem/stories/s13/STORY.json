@@ -1,0 +1,123 @@
+{
+ "id": "s13",
+ "shelf": "prophets",
+ "n": 13,
+ "title": "قصة موسى عليه السلام، الجزء الثاني: مدين والعصا",
+ "source": [
+  "القرآن الكريم: سورة القصص (الآيات ٢٠ إلى ٣٥)، وسورة طه (٩ إلى ٣٦)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي، و«قصص الأنبياء» لابن كثير"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الجزء الثاني",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى الْجُزْءِ الثَّانِي مِنْ قِصَّةِ نَبِيِّ اللهِ مُوسَى عَلَيْهِ السَّلَامُ.",
+   "scene": "Title scene. A desert road leaving the river land toward far mountains at dusk. The story title in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "الخروج من مصر",
+   "narration": "عَلِمَ مُوسَى أَنَّ كِبَارَ قَوْمِ فِرْعَوْنَ يُرِيدُونَ بِهِ سُوءًا. فَخَرَجَ مِنْ مِصْرَ خَائِفًا، وَدَعَا رَبَّهُ أَنْ يُنَجِّيَهُ مِنَ الْقَوْمِ الظَّالِمِينَ.",
+   "scene": "The city gate at night seen from outside, half open; the desert road leads away from it under the stars. Nobody drawn, no footprints.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "3",
+   "label": "ماء مدين",
+   "narration": "وَمَشَى حَتَّى وَصَلَ إِلَى بَلَدٍ اسْمُهُ مَدْيَنُ. فَوَجَدَ عِنْدَ الْبِئْرِ نَاسًا يَسْقُونَ أَغْنَامَهُمْ، وَوَجَدَ امْرَأَتَيْنِ تَقِفَانِ بَعِيدًا وَتَنْتَظِرَانِ.",
+   "scene": "A well in a dry valley by day: a stone trough, flocks of sheep as plain far shapes with no faces crowding near it; apart, on a small rise, a second small flock waits. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "سقى لهما",
+   "narration": "فَسَأَلَهُمَا عَنْ شَأْنِهِمَا، فَأَخْبَرَتَاهُ أَنَّهُمَا لَا تَسْقِيَانِ حَتَّى يَنْصَرِفَ الرُّعَاةُ، وَأَنَّ أَبَاهُمَا شَيْخٌ كَبِيرٌ. فَسَقَى لَهُمَا مُوسَى أَغْنَامَهُمَا.",
+   "scene": "The well close up: a heavy bucket on its rope, water pouring into the trough; the small flock now drinks, plain shapes with no faces. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "5",
+   "label": "دعاء في الظل",
+   "narration": "ثُمَّ جَلَسَ فِي الظِّلِّ وَدَعَا رَبَّهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A lone tree near the well casting a wide shadow on the sand at noon. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "في بيت الشيخ",
+   "narration": "فَدَعَاهُ أَبُوهُمَا لِيَشْكُرَهُ، وَطَمْأَنَهُ. ثُمَّ زَوَّجَهُ إِحْدَى ابْنَتَيْهِ، عَلَى أَنْ يَعْمَلَ عِنْدَهُ سِنِينَ. فَبَقِيَ مُوسَى فِي مَدْيَنَ يَرْعَى الْغَنَمَ.",
+   "scene": "A simple stone house with a courtyard in the valley at evening, smoke from a cooking fire, a sheepfold beside it. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "7",
+   "label": "نار في الليل",
+   "narration": "وَلَمَّا أَتَمَّ الْمُدَّةَ سَارَ بِأَهْلِهِ رَاجِعًا. وَفِي لَيْلَةٍ بَارِدَةٍ مُظْلِمَةٍ رَأَى نَارًا مِنْ بَعِيدٍ عِنْدَ جَبَلِ الطُّورِ، فَذَهَبَ إِلَيْهَا.",
+   "scene": "A dark cold night in the mountains: far off at the foot of a great mountain a single light glows. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "8",
+   "label": "النداء",
+   "narration": "وَهُنَاكَ نَادَاهُ رَبُّهُ، وَأَخْبَرَهُ أَنَّهُ اخْتَارَهُ رَسُولًا، وَأَمَرَهُ أَنْ يَعْبُدَهُ وَيُقِيمَ الصَّلَاةَ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The valley at the foot of the mountain: a tree standing in a calm, bright light that fills the valley. Nobody and nothing else drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "9",
+   "label": "العصا واليد",
+   "narration": "وَأَعْطَاهُ اللهُ مُعْجِزَتَيْنِ: عَصَاهُ تَصِيرُ حَيَّةً تَسْعَى ثُمَّ تَعُودُ كَمَا كَانَتْ، وَيَدُهُ تَخْرُجُ بَيْضَاءَ مُضِيئَةً مِنْ غَيْرِ مَرَضٍ.",
+   "scene": "On the sand in the bright light: a wooden staff lying on the ground, and beside it a long winding track in the sand. No snake drawn, no hand drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "10",
+   "label": "اذهب إلى فرعون",
+   "narration": "وَأَمَرَهُ اللهُ أَنْ يَذْهَبَ إِلَى فِرْعَوْنَ لِيَدْعُوَهُ. فَسَأَلَ مُوسَى رَبَّهُ أَنْ يَشْرَحَ صَدْرَهُ، وَأَنْ يَجْعَلَ أَخَاهُ هَارُونَ مُعِينًا لَهُ. فَاسْتَجَابَ اللهُ لَهُ.",
+   "scene": "Dawn over the mountains: the road back toward the river land, empty. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "5",
+   "surah": 28,
+   "ayahFrom": 24,
+   "ayahTo": 24,
+   "label": "سورة القصص، الآية ٢٤"
+  },
+  {
+   "after": "8",
+   "surah": 20,
+   "ayahFrom": 14,
+   "ayahTo": 14,
+   "label": "سورة طه، الآية ١٤"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُسَاعِدَ الضَّعِيفَ وَلَا نَنْتَظِرَ أَجْرًا إِلَّا مِنَ اللهِ، وَأَنْ نَدْعُوَ اللهَ فِي كُلِّ حَاجَةٍ، وَأَنْ نَسْتَعِينَ بِهِ عَلَى الْأُمُورِ الصَّعْبَةِ.",
+ "lessonScene": "Closing card on the dawn road of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 20,
+  "ayahFrom": 36,
+  "ayahTo": 36,
+  "label": "سورة طه، الآية ٣٦"
+ },
+ "clips": {
+  "segments": "st.s13.<segment id>",
+  "lesson": "st.s13.lesson"
+ },
+ "books": [
+  "FC-000103",
+  "FC-005990"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene. The light of scene 8 is plain light around a tree: no fire with a shape, no figure. The snake and the hand of scene 9 are not drawn: a staff and a track in the sand.",
+  "Why he left Egypt is told as the surah tells it at 28:20 and 21; the event before it (28:15 to 19) is left out for children.",
+  "The prophets' words are told indirectly.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

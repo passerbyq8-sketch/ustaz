@@ -1,0 +1,114 @@
+{
+ "id": "s05",
+ "shelf": "prophets",
+ "n": 5,
+ "title": "قصة إبراهيم عليه السلام والأصنام",
+ "source": [
+  "القرآن الكريم: سورة الأنبياء (الآيات ٥١ إلى ٧١)، وسورة مريم (٤١ إلى ٤٨)، وسورة الصافات (٨٣ إلى ٩٨)، وسورة الأنعام (الآية ٧٤)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "خليل الله",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ إِبْرَاهِيمَ عَلَيْهِ السَّلَامُ، خَلِيلِ اللهِ، مَعَ قَوْمِهِ وَالْأَصْنَامِ.",
+   "scene": "Title scene. An ancient walled town of clay brick on a river plain under a clear night sky full of stars. The story title in live text. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "2",
+   "label": "أصنام من حجر",
+   "narration": "كَانَ قَوْمُ إِبْرَاهِيمَ يَعْبُدُونَ أَصْنَامًا يَصْنَعُونَهَا بِأَيْدِيهِمْ. وَكَانَ أَبُوهُ يَعْبُدُهَا مَعَهُمْ.",
+   "scene": "A stone-cutter's yard by day: rough blocks, a chisel and mallet on a bench, and beside them tall plain stone pillars, smooth and blank, with no face, no limbs and no features. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الهداية",
+   "narration": "وَهَدَى اللهُ إِبْرَاهِيمَ إِلَى الْحَقِّ، فَعَرَفَ أَنَّ هَذِهِ الْأَصْنَامَ لَا تَسْمَعُ وَلَا تُبْصِرُ وَلَا تَنْفَعُ.",
+   "scene": "The blank stone pillars in a dim hall; dust lies on them, a spider web hangs between two of them, a bird flies in through a window and out again. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "دعوة بأدب",
+   "narration": "فَدَعَا أَبَاهُ بِأَدَبٍ وَلُطْفٍ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَدَعَا قَوْمَهُ. لَكِنَّهُمْ لَمْ يَسْتَجِيبُوا.",
+   "scene": "A simple clay house at dusk seen from outside: a lamp in the window, a wooden door half open, the first stars above. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "5",
+   "label": "تكسير الأصنام",
+   "narration": "وَفِي يَوْمٍ خَرَجَ الْقَوْمُ مِنَ الْبَلَدِ، فَدَخَلَ إِبْرَاهِيمُ عَلَى الْأَصْنَامِ فَكَسَّرَهَا، وَتَرَكَ أَكْبَرَهَا.",
+   "scene": "The hall again, empty and silent: the smaller blank pillars lie broken in pieces on the floor; the largest still stands, an axe leaning against it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "اسألوهم",
+   "narration": "فَلَمَّا رَجَعُوا وَرَأَوْا مَا حَدَثَ غَضِبُوا، وَسَأَلُوهُ: أَأَنْتَ فَعَلْتَ هَذَا؟ فَطَلَبَ مِنْهُمْ أَنْ يَسْأَلُوا الْأَصْنَامَ إِنْ كَانَتْ تَنْطِقُ.",
+   "scene": "The town square by day in front of the hall's open doors; through the doors the broken stones and the one standing pillar can be seen. The square is empty: nobody drawn, no shadow of anyone.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "عرفوا الحق",
+   "narration": "فَعَرَفُوا فِي أَنْفُسِهِمْ أَنَّ الْأَصْنَامَ لَا تَنْطِقُ وَلَا تَدْفَعُ عَنْ نَفْسِهَا. لَكِنَّهُمْ تَكَبَّرُوا وَأَصَرُّوا عَلَى الْبَاطِلِ.",
+   "scene": "Close on the one large blank pillar: silent, still, a crack running down it. Wind moves dust across the floor. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "النار",
+   "narration": "ثُمَّ أَوْقَدُوا نَارًا عَظِيمَةً، وَأَلْقَوْا إِبْرَاهِيمَ فِيهَا.",
+   "scene": "A very large fire on open ground outside the town at dusk, seen from far away: a tall blaze and smoke rising to the sky. No person anywhere, nothing inside the fire.",
+   "ambience": "fire"
+  },
+  {
+   "id": "9",
+   "label": "برد وسلام",
+   "narration": "لَكِنَّ اللهَ أَمَرَ النَّارَ أَنْ تَكُونَ بَرْدًا وَسَلَامًا عَلَى إِبْرَاهِيمَ، فَلَمْ تَضُرَّهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The same ground: the blaze sinks and turns pale and gentle, a cool blue light spreads at its heart, the smoke clears and the evening sky opens. Nothing and nobody shown inside the fire.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "10",
+   "label": "النجاة والهجرة",
+   "narration": "وَنَجَّاهُ اللهُ مِنْ كَيْدِهِمْ، ثُمَّ هَاجَرَ إِلَى الْأَرْضِ الْمُبَارَكَةِ.",
+   "scene": "A road leaving the town at sunrise toward green hills with olive trees far ahead. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "9",
+   "surah": 21,
+   "ayahFrom": 69,
+   "ayahTo": 69,
+   "label": "سورة الأنبياء، الآية ٦٩"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَعْبُدَ اللهَ وَحْدَهُ، وَأَنْ نَتَوَكَّلَ عَلَيْهِ فَهُوَ يَحْفَظُ عِبَادَهُ، وَأَنْ نَدْعُوَ إِلَى الْخَيْرِ بِأَدَبٍ.",
+ "lessonScene": "Closing card on the sunrise road of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 21,
+  "ayahFrom": 70,
+  "ayahTo": 70,
+  "label": "سورة الأنبياء، الآية ٧٠"
+ },
+ "clips": {
+  "segments": "st.s05.<segment id>",
+  "lesson": "st.s05.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene. The idols are blank standing stones with no face, limbs or features, whole or broken. Nothing is shown inside the fire.",
+  "The prophet's words are told indirectly; the people's question in segment 6 is the verse's own (21:62).",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

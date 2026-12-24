@@ -1,0 +1,123 @@
+{
+ "id": "s06",
+ "shelf": "prophets",
+ "n": 6,
+ "title": "قصة إبراهيم وإسماعيل عليهما السلام وبناء الكعبة",
+ "source": [
+  "القرآن الكريم: سورة الصافات (الآيات ١٠٠ إلى ١١١)، وسورة إبراهيم (٣٥ إلى ٤١)، وسورة البقرة (١٢٥ إلى ١٢٩)، وسورة الحج (الآيتان ٢٦ و٢٧)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي، و«قصص الأنبياء» لابن كثير"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الأب والابن",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ إِبْرَاهِيمَ وَابْنِهِ إِسْمَاعِيلَ عَلَيْهِمَا السَّلَامُ، وَبِنَاءِ الْكَعْبَةِ الْمُشَرَّفَةِ.",
+   "scene": "Title scene. A dry valley between bare brown mountains under a wide morning sky. The story title in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "غلام حليم",
+   "narration": "دَعَا إِبْرَاهِيمُ رَبَّهُ أَنْ يَرْزُقَهُ وَلَدًا صَالِحًا، فَبَشَّرَهُ اللهُ بِغُلَامٍ حَلِيمٍ.",
+   "scene": "A tent on a hillside at night under many stars, a small lamp glowing inside it. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "3",
+   "label": "واد بلا زرع",
+   "narration": "وَأَسْكَنَ إِبْرَاهِيمُ مِنْ أَهْلِهِ فِي وَادٍ لَيْسَ فِيهِ زَرْعٌ، عِنْدَ بَيْتِ اللهِ الْحَرَامِ. وَدَعَا رَبَّهُ أَنْ يَرْزُقَهُمْ مِنَ الثَّمَرَاتِ، وَأَنْ يَجْعَلَ قُلُوبَ النَّاسِ تَمِيلُ إِلَيْهِمْ.",
+   "scene": "The dry valley by day: rock, sand, a few thorn bushes, no water and no house; a low mound of earth in the middle of the valley. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "الرؤيا",
+   "narration": "وَلَمَّا كَبِرَ الْغُلَامُ، رَأَى إِبْرَاهِيمُ فِي الْمَنَامِ أَنَّهُ يَذْبَحُ ابْنَهُ. وَرُؤْيَا الْأَنْبِيَاءِ حَقٌّ. فَأَخْبَرَ ابْنَهُ بِمَا رَأَى.",
+   "scene": "The valley at night: the tent, a quiet moon, thin clouds passing. Nothing of the dream is shown. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "5",
+   "label": "الابن البار",
+   "narration": "فَأَجَابَهُ الِابْنُ الْبَارُّ بِأَنْ يَفْعَلَ مَا أَمَرَهُ اللهُ بِهِ، وَأَنَّهُ سَيَصْبِرُ إِنْ شَاءَ اللهُ.",
+   "scene": "A path up a rocky hill at dawn, empty, the first light on its stones. Nobody drawn, no footprints.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "الفداء",
+   "narration": "فَلَمَّا أَطَاعَا أَمْرَ اللهِ وَاسْتَسْلَمَا لَهُ، جَاءَ النِّدَاءُ مِنَ اللهِ بِأَنَّ إِبْرَاهِيمَ قَدْ صَدَّقَ الرُّؤْيَا. وَفَدَى اللهُ الْغُلَامَ بِذِبْحٍ عَظِيمٍ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The hilltop at sunrise: light pours over the rocks; far off on the slope stands a large white ram, a small plain silhouette with no face. No knife, no person, nothing else.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "رفع القواعد",
+   "narration": "وَأَمَرَ اللهُ إِبْرَاهِيمَ أَنْ يَبْنِيَ الْكَعْبَةَ. فَأَخَذَ يَرْفَعُ بِنَاءَهَا، وَابْنُهُ إِسْمَاعِيلُ يُعَاوِنُهُ.",
+   "scene": "The valley by day: the first courses of a square stone building rise on the mound; cut stones lie ready beside it, one large stone set near the wall to stand on. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "دعاء البناء",
+   "narration": "وَكَانَا يَدْعُوَانِ اللهَ وَهُمَا يَبْنِيَانِ أَنْ يَتَقَبَّلَ مِنْهُمَا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The stone building higher now, plain and simple with no cloth, in warm afternoon light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "دعوة مستجابة",
+   "narration": "وَدَعَا إِبْرَاهِيمُ لِأَهْلِ مَكَّةَ بِالْأَمْنِ وَالرِّزْقِ، وَدَعَا أَنْ يَبْعَثَ اللهُ فِيهِمْ رَسُولًا مِنْهُمْ. فَاسْتَجَابَ اللهُ دُعَاءَهُ، وَبَعَثَ نَبِيَّنَا مُحَمَّدًا صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "The valley many years later: a small town of stone houses around the finished square building, palm trees, a well, baskets of dates and fruit. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "النداء بالحج",
+   "narration": "وَأَمَرَ اللهُ إِبْرَاهِيمَ أَنْ يُنَادِيَ فِي النَّاسِ بِالْحَجِّ. فَصَارَ النَّاسُ يَأْتُونَ إِلَى الْبَيْتِ الْحَرَامِ مِنْ كُلِّ مَكَانٍ.",
+   "scene": "Roads from every side leading through the mountains to the valley; far-off caravans as tiny plain dots and lines on the roads, with no faces and no detail. The building small in the centre.",
+   "ambience": "day-wind"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 37,
+   "ayahFrom": 107,
+   "ayahTo": 107,
+   "label": "سورة الصافات، الآية ١٠٧"
+  },
+  {
+   "after": "8",
+   "surah": 2,
+   "ayahFrom": 127,
+   "ayahTo": 127,
+   "label": "سورة البقرة، الآية ١٢٧"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُطِيعَ اللهَ فِي كُلِّ أَمْرٍ، وَأَنْ نَبَرَّ وَالِدِينَا، وَأَنْ نَدْعُوَ اللهَ أَنْ يَتَقَبَّلَ مِنَّا أَعْمَالَنَا.",
+ "lessonScene": "Closing card on the valley of scene 9. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 14,
+  "ayahFrom": 40,
+  "ayahTo": 40,
+  "label": "سورة إبراهيم، الآية ٤٠"
+ },
+ "clips": {
+  "segments": "st.s06.<segment id>",
+  "lesson": "st.s06.lesson"
+ },
+ "books": [
+  "FC-000103",
+  "FC-005990"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene. Nothing of the dream or of the sacrifice is shown: no knife and no person; the ram is a far, plain silhouette with no face.",
+  "The Kaaba is drawn as the plain stone building of its first raising, with no cloth and no door ornament.",
+  "The words of the two prophets are told indirectly.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

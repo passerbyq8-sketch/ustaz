@@ -1,0 +1,114 @@
+{
+ "id": "s12",
+ "shelf": "prophets",
+ "n": 12,
+ "title": "قصة موسى عليه السلام، الجزء الأول: الطفل واليمّ",
+ "source": [
+  "القرآن الكريم: سورة القصص (الآيات ٣ إلى ١٤)، وسورة طه (٣٧ إلى ٤٠)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "كليم الله",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ مُوسَى عَلَيْهِ السَّلَامُ. وَهَذَا جُزْؤُهَا الْأَوَّلُ.",
+   "scene": "Title scene. A great river at dawn with reeds along its banks, a walled palace far off on the far bank. The story title in live text. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "2",
+   "label": "فرعون الظالم",
+   "narration": "كَانَ فِي مِصْرَ مَلِكٌ ظَالِمٌ اسْمُهُ فِرْعَوْنُ. تَكَبَّرَ فِي الْأَرْضِ، وَظَلَمَ بَنِي إِسْرَائِيلَ، وَكَانَ يَقْتُلُ أَبْنَاءَهُمُ الصِّغَارَ.",
+   "scene": "The palace with high walls and tall gates under a heavy sky; below it, small poor houses of mud brick huddled together. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "وحي إلى الأم",
+   "narration": "وَفِي ذَلِكَ الْوَقْتِ وُلِدَ مُوسَى، فَخَافَتْ عَلَيْهِ أُمُّهُ. فَأَوْحَى اللهُ إِلَيْهَا أَنْ تُرْضِعَهُ، فَإِذَا خَافَتْ عَلَيْهِ وَضَعَتْهُ فِي صُنْدُوقٍ وَأَلْقَتْهُ فِي النَّهْرِ، وَلَا تَخَافُ وَلَا تَحْزَنُ. وَوَعَدَهَا اللهُ أَنْ يَرُدَّهُ إِلَيْهَا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Inside a small mud-brick house at night: a lamp, a woven cradle basket with a blanket, a small wooden chest with its lid open beside it. Nobody drawn, no baby shown.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "4",
+   "label": "في النهر",
+   "narration": "فَفَعَلَتْ أُمُّ مُوسَى مَا أَمَرَهَا اللهُ بِهِ. وَحَمَلَ الْمَاءُ الصُّنْدُوقَ حَتَّى وَصَلَ إِلَى قَصْرِ فِرْعَوْنَ.",
+   "scene": "The river in early morning: the small closed wooden chest floats gently among the reeds, carried by the current toward the palace steps. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "5",
+   "label": "امرأة فرعون",
+   "narration": "فَأَخَذَهُ أَهْلُ الْقَصْرِ. وَرَأَتْهُ امْرَأَةُ فِرْعَوْنَ فَأَحَبَّتْهُ، وَطَلَبَتْ أَلَّا يَقْتُلُوهُ، وَقَالَتْ: عَسَى أَنْ يَنْفَعَنَا.",
+   "scene": "The palace steps at the water: the chest rests on the lowest step, its lid closed; a rich cloth laid beside it. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "6",
+   "label": "قلب الأم",
+   "narration": "وَأَصْبَحَ قَلْبُ أُمِّ مُوسَى فَارِغًا مِنْ كُلِّ شَيْءٍ إِلَّا مِنْ ذِكْرِ وَلَدِهَا، فَثَبَّتَهَا اللهُ. وَأَرْسَلَتْ أُخْتَهُ تَتْبَعُ خَبَرَهُ مِنْ بَعِيدٍ.",
+   "scene": "The small house again by day: the empty cradle basket by the window. Outside, a path runs along the river toward the palace. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "أخت موسى",
+   "narration": "وَكَانَ مُوسَى الصَّغِيرُ لَا يَقْبَلُ أَنْ يَرْضَعَ مِنْ أَيِّ مُرْضِعَةٍ. فَجَاءَتْ أُخْتُهُ وَقَالَتْ: هَلْ أَدُلُّكُمْ عَلَى أَهْلِ بَيْتٍ يَرْعَوْنَهُ لَكُمْ؟",
+   "scene": "The palace gate seen from the road, open; the path from the poor houses leads straight to it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "وعد الله حق",
+   "narration": "فَرَجَعَ مُوسَى إِلَى أُمِّهِ لِتُرْضِعَهُ، فَفَرِحَتْ وَلَمْ تَحْزَنْ، وَعَلِمَتْ أَنَّ وَعْدَ اللهِ حَقٌّ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The small house in warm evening light: the cradle basket by the lamp, a folded blanket over its edge; the window open to a calm river. Nobody drawn, no baby and no shape of one shown.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "9",
+   "label": "في قصر فرعون",
+   "narration": "وَكَبِرَ مُوسَى فِي قَصْرِ فِرْعَوْنَ. وَلَمَّا صَارَ شَابًّا قَوِيًّا آتَاهُ اللهُ عِلْمًا وَحِكْمَةً.",
+   "scene": "The palace and the river at sunrise many years later; the reeds tall, boats on the water. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "3",
+   "surah": 28,
+   "ayahFrom": 7,
+   "ayahTo": 7,
+   "label": "سورة القصص، الآية ٧"
+  },
+  {
+   "after": "8",
+   "surah": 28,
+   "ayahFrom": 13,
+   "ayahTo": 13,
+   "label": "سورة القصص، الآية ١٣"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَثِقَ بِوَعْدِ اللهِ، فَاللهُ لَا يُخْلِفُ وَعْدَهُ، وَأَنَّ اللهَ يَحْفَظُ مَنْ يَشَاءُ وَلَوْ كَانَ فِي بَيْتِ عَدُوِّهِ.",
+ "lessonScene": "Closing card on the sunrise of scene 9. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 28,
+  "ayahFrom": 14,
+  "ayahTo": 14,
+  "label": "سورة القصص، الآية ١٤"
+ },
+ "clips": {
+  "segments": "st.s12.<segment id>",
+  "lesson": "st.s12.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene: no prophet, no mother, no sister, no baby. The chest is always closed when it is on the water.",
+  "The words of Pharaoh's wife and of the sister are the verses' own meaning (28:9, 28:12).",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "id": "s08",
+ "shelf": "prophets",
+ "n": 8,
+ "title": "قصة يوسف عليه السلام، الجزء الأول: الرؤيا والبئر",
+ "source": [
+  "القرآن الكريم: سورة يوسف (الآيات ٤ إلى ٢٢)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي، و«قصص الأنبياء» لابن كثير"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أحسن القصص",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ يُوسُفَ عَلَيْهِ السَّلَامُ، وَهِيَ مِنْ أَحْسَنِ الْقِصَصِ. وَهَذَا جُزْؤُهَا الْأَوَّلُ.",
+   "scene": "Title scene. Tents of a shepherd family on a hillside at night under a sky crowded with stars, a full moon low over the hills. The story title in live text. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "2",
+   "label": "الرؤيا",
+   "narration": "رَأَى يُوسُفُ وَهُوَ صَغِيرٌ رُؤْيَا عَجِيبَةً: رَأَى أَحَدَ عَشَرَ كَوْكَبًا وَالشَّمْسَ وَالْقَمَرَ يَسْجُدُونَ لَهُ. فَقَصَّهَا عَلَى أَبِيهِ يَعْقُوبَ عَلَيْهِ السَّلَامُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The night sky alone: eleven bright stars, the sun and the moon together in one sky, glowing softly. They do not bow or take any shape; they only shine. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "3",
+   "label": "وصية الأب",
+   "narration": "فَعَرَفَ أَبُوهُ أَنَّ اللهَ سَيَخْتَارُهُ وَيُعَلِّمُهُ. وَأَوْصَاهُ أَلَّا يَقُصَّ رُؤْيَاهُ عَلَى إِخْوَتِهِ، حَتَّى لَا يَحْسُدُوهُ.",
+   "scene": "Inside a tent at dawn: a lamp, a woven rug, a staff leaning by the entrance, morning light coming in. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الحسد",
+   "narration": "وَكَانَ إِخْوَةُ يُوسُفَ يَرَوْنَ أَنَّ أَبَاهُمْ يُحِبُّ يُوسُفَ أَكْثَرَ مِنْهُمْ، فَحَسَدُوهُ. وَاتَّفَقُوا عَلَى أَنْ يُبْعِدُوهُ عَنْ أَبِيهِ.",
+   "scene": "A pasture far from the tents by day: a flock of sheep as small plain shapes with no faces, ten shepherd staffs stuck in the ground in a ring. Dark clouds gather. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "الطلب",
+   "narration": "فَطَلَبُوا مِنْ أَبِيهِمْ أَنْ يُرْسِلَهُ مَعَهُمْ لِيَلْعَبَ، وَوَعَدُوهُ أَنْ يَحْفَظُوهُ. وَكَانَ أَبُوهُمْ يَخَافُ عَلَيْهِ.",
+   "scene": "The path leading away from the tents into the open country in early morning, empty. Nobody drawn, no footprints.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "البئر",
+   "narration": "فَلَمَّا ذَهَبُوا بِهِ أَلْقَوْهُ فِي بِئْرٍ. وَأَوْحَى اللهُ إِلَيْهِ أَنَّهُ سَيُنَجِّيهِ.",
+   "scene": "An old stone well by a desert road, seen from outside: its round rim, a worn rope, the dark opening. A single beam of light falls on the well. Nothing shown inside it. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "دم كذب",
+   "narration": "وَرَجَعُوا إِلَى أَبِيهِمْ فِي الْمَسَاءِ يَبْكُونَ، وَقَالُوا: أَكَلَهُ الذِّئْبُ! وَجَاؤُوا بِقَمِيصِهِ وَعَلَيْهِ دَمٌ كَذِبٌ.",
+   "scene": "The tents at nightfall: a small shirt laid on a rug in lamplight, whole and untorn, with one small dull red mark, plain and not frightening. No wolf and nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "8",
+   "label": "صبر جميل",
+   "narration": "فَعَرَفَ يَعْقُوبُ عَلَيْهِ السَّلَامُ أَنَّهُمْ غَيْرُ صَادِقِينَ. لَكِنَّهُ صَبَرَ صَبْرًا جَمِيلًا، وَاسْتَعَانَ بِاللهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The tent from outside late at night: the lamp still burning inside, the stars turning slowly above. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "9",
+   "label": "القافلة",
+   "narration": "وَمَرَّتْ قَافِلَةٌ بِالْبِئْرِ، فَأَرْسَلُوا مَنْ يَجْلِبُ لَهُمُ الْمَاءَ، فَأَدْلَى دَلْوَهُ فِي الْبِئْرِ، فَوَجَدَ يُوسُفَ! فَأَخَذُوهُ مَعَهُمْ إِلَى مِصْرَ، وَبَاعُوهُ بِثَمَنٍ قَلِيلٍ.",
+   "scene": "The well by day: a bucket on a rope resting on the rim; beyond it a caravan as a far line of laden camels, plain silhouettes with no faces, moving toward the horizon. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "10",
+   "label": "في مصر",
+   "narration": "وَاشْتَرَاهُ عَزِيزُ مِصْرَ، وَأَوْصَى زَوْجَتَهُ أَنْ تُكْرِمَهُ. وَهَكَذَا مَكَّنَ اللهُ لِيُوسُفَ فِي الْأَرْضِ، وَآتَاهُ عِلْمًا وَحِكْمَةً لَمَّا كَبِرَ.",
+   "scene": "An ancient city on a wide river: palm trees, sailing boats, a large house with a walled garden. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "2",
+   "surah": 12,
+   "ayahFrom": 4,
+   "ayahTo": 4,
+   "label": "سورة يوسف، الآية ٤"
+  },
+  {
+   "after": "8",
+   "surah": 12,
+   "ayahFrom": 18,
+   "ayahTo": 18,
+   "label": "سورة يوسف، الآية ١٨"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ الْحَسَدَ خُلُقٌ سَيِّئٌ يَجُرُّ إِلَى الظُّلْمِ فَنَبْتَعِدُ عَنْهُ، وَأَنْ نَصْبِرَ كَمَا صَبَرَ يَعْقُوبُ عَلَيْهِ السَّلَامُ، وَأَنَّ اللهَ يَحْفَظُ عِبَادَهُ الصَّالِحِينَ.",
+ "lessonScene": "Closing card on the river city of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 12,
+  "ayahFrom": 22,
+  "ayahTo": 22,
+  "label": "سورة يوسف، الآية ٢٢"
+ },
+ "clips": {
+  "segments": "st.s08.<segment id>",
+  "lesson": "st.s08.lesson"
+ },
+ "books": [
+  "FC-000103",
+  "FC-005990"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene: no prophet, no brother, no wolf. The stars, sun and moon of scene 2 only shine; they take no shape and do not bow.",
+  "Nothing is shown inside the well. The shirt of scene 7 is whole and untorn.",
+  "The brothers' words in segment 7 are the verse's own meaning (12:17).",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

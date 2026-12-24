@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s06: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. Nothing of the dream or of the sacrifice is shown: no knife and no person. The ram of part 6 is one far flat pale shape with no face. The Kaaba is the plain stone building of its first raising, with no cloth and no door ornament. The caravans of part 10 are tiny flat dark shapes on the roads, with no faces and no detail.",
+ "scenes": {
+  "1": {"pic":"m1","cam":[0.1,0.45],"sec":13},
+  "2": {"pic":"m2","amb":"deep-quiet","still":true,"cam":[0.2,0.8],"sec":10,"layers":[{"kind":"fx","cls":"winlight","x":33,"y":65.8,"w":22}]},
+  "3": {"pic":"m3","cam":[0.25,0.6],"sec":16,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "4": {"pic":"m4","amb":"deep-quiet","still":true,"cam":[0.1,0.6],"sec":13,"layers":[{"kind":"glow","cls":"moonglow","x":52,"y":8.5,"w":30},{"kind":"fx","cls":"winlight","x":45,"y":61.8,"w":8}]},
+  "5": {"pic":"m5","cam":[0.5,0.15],"sec":11,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":-4,"w":60}]},
+  "6": {"pic":"m6","still":true,"cam":[0.3,0.55],"sec":15,"layers":[{"kind":"glow","cls":"sunrays","x":3,"y":33,"w":40},{"pic":"ram","cls":"","x":20,"y":54.4,"w":9}]},
+  "7": {"pic":"m7","cam":[0.3,0.6],"sec":12},
+  "8": {"pic":"m8","cam":[0.3,0.5],"sec":11},
+  "9": {"pic":"m9","cam":[0.3,0.6],"sec":15},
+  "10": {"pic":"m10","still":true,"cam":[0.35,0.75],"sec":12,"layers":[{"pic":"line","cls":"walk","flip":true,"x":22,"y":52.4,"w":9,"at":0.05,"dur":40,"style":"--to:50%"},{"pic":"line","cls":"walk","x":70,"y":51.6,"w":9,"at":0.05,"dur":40,"style":"--to:-50%"},{"pic":"line","cls":"walk","flip":true,"x":38,"y":76.6,"w":10,"at":0.05,"dur":40,"style":"--to:40%"}]},
+  "end": {"pic":"m9","still":true,"cam":[0.45,0.45],"sec":3}
+ }
+}

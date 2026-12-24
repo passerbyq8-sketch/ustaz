@@ -1,6 +1,11 @@
 {
  "packs": [
   {
+   "id": "s01",
+   "shelf": "prophets",
+   "bytes": 495192
+  },
+  {
    "id": "s02",
    "shelf": "prophets",
    "bytes": 544234
@@ -16,6 +21,26 @@
    "bytes": 473742
   },
   {
+   "id": "s05",
+   "shelf": "prophets",
+   "bytes": 478296
+  },
+  {
+   "id": "s06",
+   "shelf": "prophets",
+   "bytes": 533274
+  },
+  {
+   "id": "s08",
+   "shelf": "prophets",
+   "bytes": 534662
+  },
+  {
+   "id": "s09",
+   "shelf": "prophets",
+   "bytes": 643030
+  },
+  {
    "id": "s10",
    "shelf": "prophets",
    "bytes": 411008
@@ -24,6 +49,21 @@
    "id": "s11",
    "shelf": "prophets",
    "bytes": 498282
+  },
+  {
+   "id": "s12",
+   "shelf": "prophets",
+   "bytes": 578614
+  },
+  {
+   "id": "s13",
+   "shelf": "prophets",
+   "bytes": 480854
+  },
+  {
+   "id": "s14",
+   "shelf": "prophets",
+   "bytes": 490540
   },
   {
    "id": "s17",

@@ -1,0 +1,122 @@
+{
+ "id": "s14",
+ "shelf": "prophets",
+ "n": 14,
+ "title": "قصة موسى عليه السلام، الجزء الثالث: فرعون والبحر",
+ "source": [
+  "القرآن الكريم: سورة طه (الآيات ٤٢ إلى ٧٩)، وسورة الشعراء (١٠ إلى ٦٧)، وسورة الأعراف (١٠٣ إلى ١٣٧)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي، و«قصص الأنبياء» لابن كثير"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الجزء الثالث",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى الْجُزْءِ الثَّالِثِ مِنْ قِصَّةِ نَبِيِّ اللهِ مُوسَى عَلَيْهِ السَّلَامُ، مَعَ فِرْعَوْنَ.",
+   "scene": "Title scene. The palace with its high walls by the river under a hot sky. The story title in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "قول لين",
+   "narration": "ذَهَبَ مُوسَى وَأَخُوهُ هَارُونُ عَلَيْهِمَا السَّلَامُ إِلَى فِرْعَوْنَ. وَأَمَرَهُمَا اللهُ أَنْ يَقُولَا لَهُ قَوْلًا لَيِّنًا، لَعَلَّهُ يَتَذَكَّرُ أَوْ يَخْشَى.",
+   "scene": "The tall palace gates standing open; the road to them empty. Nobody drawn, no shadow of anyone.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الدعوة والمعجزتان",
+   "narration": "فَدَعَوَاهُ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَأَنْ يَتْرُكَ بَنِي إِسْرَائِيلَ وَلَا يُعَذِّبَهُمْ. وَأَرَاهُ مُوسَى الْمُعْجِزَتَيْنِ: الْعَصَا وَالْيَدَ.",
+   "scene": "A great hall with tall painted columns and an empty raised seat far at its end; in the middle of the floor a wooden staff lies in a shaft of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "جمع السحرة",
+   "narration": "لَكِنَّ فِرْعَوْنَ تَكَبَّرَ وَكَذَّبَ، وَقَالَ: هَذَا سِحْرٌ! وَجَمَعَ السَّحَرَةَ مِنْ كُلِّ الْمُدُنِ لِيَغْلِبُوا مُوسَى فِي يَوْمِ الْعِيدِ.",
+   "scene": "A wide open field outside the city in the morning, banners on poles around it, roads coming in from every side. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "الحبال والعصا",
+   "narration": "فَأَلْقَى السَّحَرَةُ حِبَالَهُمْ وَعِصِيَّهُمْ، فَخُيِّلَ إِلَى النَّاسِ أَنَّهَا تَتَحَرَّكُ. ثُمَّ أَلْقَى مُوسَى عَصَاهُ، فَإِذَا هِيَ تَبْتَلِعُ كُلَّ مَا صَنَعُوا.",
+   "scene": "The field: many ropes and sticks scattered on the ground, seeming to waver in the heat haze; then the ground is clear and a single staff lies there. No snake drawn. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "إيمان السحرة",
+   "narration": "فَعَرَفَ السَّحَرَةُ أَنَّ هَذَا لَيْسَ سِحْرًا، بَلْ هُوَ آيَةٌ مِنْ عِنْدِ اللهِ. فَسَجَدُوا وَآمَنُوا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The field in bright clear light: the single staff upright in the ground, the banners still. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "الآيات",
+   "narration": "وَازْدَادَ فِرْعَوْنُ ظُلْمًا وَعِنَادًا. فَأَرْسَلَ اللهُ عَلَيْهِ وَعَلَى قَوْمِهِ آيَاتٍ كَثِيرَةً لِيَرْجِعُوا، فَلَمْ يُؤْمِنُوا.",
+   "scene": "The river land under a dark sky: fields flooded on one side, dry and bare on the other, a swarm as a far grey cloud over the crops. Nothing shown close. Nobody drawn.",
+   "ambience": "rain"
+  },
+  {
+   "id": "8",
+   "label": "إلى البحر",
+   "narration": "ثُمَّ أَمَرَ اللهُ مُوسَى أَنْ يَخْرُجَ بِبَنِي إِسْرَائِيلَ لَيْلًا. فَتَبِعَهُمْ فِرْعَوْنُ وَجُنُودُهُ حَتَّى وَصَلُوا إِلَى الْبَحْرِ. فَخَافَ أَصْحَابُ مُوسَى، لَكِنَّ مُوسَى كَانَ وَاثِقًا بِرَبِّهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The seashore at first light: the sea ahead, wide and deep; behind, on the far horizon, a long cloud of dust rising. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "9",
+   "label": "انشقاق البحر",
+   "narration": "فَأَمَرَ اللهُ مُوسَى أَنْ يَضْرِبَ الْبَحْرَ بِعَصَاهُ، فَانْشَقَّ الْبَحْرُ، وَصَارَ فِيهِ طَرِيقٌ يَابِسٌ. فَعَبَرَ مُوسَى وَمَنْ مَعَهُ بِسَلَامٍ.",
+   "scene": "The sea parted: two towering walls of water like great mountains and a dry road of sand between them leading to the far shore. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "10",
+   "label": "النجاة",
+   "narration": "وَدَخَلَ فِرْعَوْنُ وَجُنُودُهُ وَرَاءَهُمْ، فَأَطْبَقَ عَلَيْهِمُ الْبَحْرُ فَغَرِقُوا. وَنَجَّى اللهُ مُوسَى وَالْمُؤْمِنِينَ.",
+   "scene": "The far shore in calm morning light: the sea whole again and still, the sun rising over it. Nobody and nothing in the water.",
+   "ambience": "water"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 26,
+   "ayahFrom": 47,
+   "ayahTo": 48,
+   "label": "سورة الشعراء، الآيتان ٤٧ و٤٨"
+  },
+  {
+   "after": "8",
+   "surah": 26,
+   "ayahFrom": 62,
+   "ayahTo": 62,
+   "label": "سورة الشعراء، الآية ٦٢"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ اللهَ مَعَ عِبَادِهِ الْمُؤْمِنِينَ يَنْصُرُهُمْ، وَأَنَّ عَاقِبَةَ الظُّلْمِ وَالتَّكَبُّرِ سَيِّئَةٌ، وَأَنْ نَثِقَ بِاللهِ فِي أَشَدِّ الْأَوْقَاتِ.",
+ "lessonScene": "Closing card on the calm shore of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 26,
+  "ayahFrom": 65,
+  "ayahTo": 65,
+  "label": "سورة الشعراء، الآية ٦٥"
+ },
+ "clips": {
+  "segments": "st.s14.<segment id>",
+  "lesson": "st.s14.lesson"
+ },
+ "books": [
+  "FC-000103",
+  "FC-005990"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene: no prophet, no Pharaoh, no sorcerer, no soldier. No snake is drawn: ropes, sticks and one staff only. Nothing is shown in the water at the end.",
+  "Pharaoh's word in segment 4 is the verse's own meaning (26:34). The prophets' words are told indirectly.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

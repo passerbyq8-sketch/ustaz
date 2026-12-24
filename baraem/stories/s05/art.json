@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s05: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. The idols are blank standing stones with no face, no limbs and no features, whole or broken. The square is empty. Nothing and nobody is shown inside the fire: it is a blaze seen from far, that sinks and turns pale. The bird of part 3 is one far flat dark shape with no face.",
+ "scenes": {
+  "1": {"pic":"i1","amb":"deep-quiet","cam":[0.2,0.6],"sec":12},
+  "2": {"pic":"i2","cam":[0.3,0.6],"sec":12},
+  "3": {"pic":"i3","still":true,"cam":[0.1,0.45],"sec":13,"layers":[{"pic":"bird","cls":"walk","x":-8,"y":19,"w":6,"at":0.3,"dur":8,"style":"--to:1900%"}]},
+  "4": {"pic":"i4","amb":"deep-quiet","still":true,"cam":[0.25,0.55],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":28.5,"y":50.1,"w":14}]},
+  "5": {"pic":"i5","cam":[0.3,0.6],"sec":12},
+  "6": {"pic":"i6","cam":[0.25,0.55],"sec":15,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "7": {"pic":"i7","cam":[0.15,0.5],"sec":14,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "8": {"pic":"i8","amb":"day-wind","still":true,"cam":[0,0.45],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":44,"y":31,"w":48}]},
+  "9": {"pic":"i8","amb":"deep-quiet","still":true,"cam":[0.45,0.3],"sec":12,"layers":[{"kind":"plate","pic":"i9","cls":"xfade","at":0.25,"dur":7},{"kind":"fx","cls":"xfade","x":50,"y":42,"w":34,"at":0.4,"dur":8,"style":"border-radius:50%;background:radial-gradient(circle, rgba(170, 214, 255, .5) 0%, rgba(170, 214, 255, .18) 40%, rgba(170, 214, 255, 0) 68%)"}]},
+  "10": {"pic":"i10","cam":[0.2,0.55],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":33,"w":40}]},
+  "end": {"pic":"i10","still":true,"cam":[0.4,0.4],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":33,"w":40}]}
+ }
+}
