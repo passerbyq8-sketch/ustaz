@@ -813,3 +813,80 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
   .fruit img, .cmp, .cmp > div { animation: none !important; }
   .burst { display: none; }
 }
+
+/* ================= KIDS4: the doors, the lesson, the Names, the deed of the day, the sources page ================= */
+/* a door: the games' picture cards, a little smaller so that five stand on one screen with no scroll */
+.dr-home { grid-template-columns: repeat(2, minmax(0, calc(138 * var(--u)))); justify-content: center; gap: calc(13 * var(--u)) calc(22 * var(--u)); }
+.dr-home[data-n="5"] > :last-child, .dr-home[data-n="3"] > :last-child { grid-column: 1 / -1; justify-self: center; width: calc(138 * var(--u)); }
+.dr-card b { font-size: calc(16 * var(--u)); }
+/* a lesson: the picture whole in its own frame under the top bar, then the prayer walk's card and control row; the card takes the room between the picture and the controls, and a long line turns its pages inside it */
+.scr-lesson { background: var(--paper-2) var(--grain); }
+.ls-stage { flex: 0 0 auto; display: grid; place-items: center; padding: calc(4 * var(--u)) 0 calc(6 * var(--u)); }
+.ls-sq { position: relative; width: min(calc(100cqw - 34 * var(--u)), 40cqh); aspect-ratio: 1; border-radius: calc(28 * var(--u)); overflow: hidden; background: var(--paper-2); box-shadow: 0 0 0 calc(5 * var(--u)) var(--paper), 0 4px 0 calc(5 * var(--u)) var(--line), -4px 12px 16px rgba(20, 10, 40, .2); }
+.ls-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
+.ls-pic.on { opacity: 1; }
+.ls-sq::after { content: ''; position: absolute; inset: 0; background: var(--paper-2); opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.ls-sq.dim::after { opacity: .64; }
+.ls-sq.dim .ls-pic { filter: saturate(.55); }
+.scr-lesson .pr-card { flex: 1 1 auto; min-height: 0; margin-top: calc(10 * var(--u)); }
+.scr-lesson .pr-head { justify-content: space-between; }
+/* where a lit sentence wraps, its cloned edge can stand a few pixels past the line: the text keeps a margin inside the area that is cut, so no letter is lost */
+.scr-lesson .pager > .pg-in { box-sizing: border-box; padding: 0 calc(5 * var(--u)); }
+.scr-lesson .pr-card h2.pr-t { margin: 0; font-size: calc(20 * var(--u)); line-height: 1.45; }
+.ls-n { flex: 0 0 auto; }
+.scr-lesson > .bar { z-index: 22; }   /* the way back and the sound control stay in reach over a card */
+.ls-vcard { padding-top: calc(var(--sat) + 68 * var(--u)); }
+.ls-ref { gap: calc(7 * var(--u)); }
+.ls-ayn { font-weight: 800; color: var(--leaf-deep); }
+.ls-endpic { display: block; width: 46%; aspect-ratio: 1; border-radius: calc(24 * var(--u)); overflow: hidden; background: var(--paper-2); box-shadow: 0 0 0 calc(4 * var(--u)) var(--paper), 0 3px 0 calc(4 * var(--u)) var(--line), -3px 8px 12px rgba(20, 10, 40, .24); }
+.ls-endpic img { width: 100%; height: 100%; object-fit: cover; }
+/* the Names: an opening line, the count, 99 tiles three in a row */
+.as-body { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(var(--sab) + 20 * var(--u)); gap: calc(10 * var(--u)); }
+.as-body::-webkit-scrollbar, .yw-body::-webkit-scrollbar, .sr-body::-webkit-scrollbar { display: none; }
+.as-intro { flex: 0 0 auto; display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)); border-radius: calc(22 * var(--u)); }
+.as-intro::before { display: none; }
+.as-intro > * { position: relative; }
+.as-said { flex: 1 1 auto; font-size: calc(18 * var(--u)); line-height: 1.85; text-align: start; }
+.as-listen { flex: 0 0 auto; }
+.as-bar { flex: 0 0 auto; display: flex; justify-content: center; }
+.as-count { min-height: calc(34 * var(--u)); font-size: calc(17 * var(--u)); }
+.as-grid { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(11 * var(--u)) calc(10 * var(--u)); }
+.as-tile { position: relative; min-height: calc(66 * var(--u)); padding: calc(6 * var(--u)) calc(4 * var(--u)); border-radius: calc(18 * var(--u)); background-color: var(--paper); background-image: var(--grain); box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .16); display: grid; place-items: center; transition: transform .16s var(--in); }
+.as-tile:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); transition-duration: .09s; }
+.as-tile b { font-size: calc(23 * var(--u)); font-weight: 800; line-height: 1.6; color: var(--ink); white-space: nowrap; }
+.as-tile.heard { background-color: #EDF6E2; }
+.as-tick { position: absolute; top: calc(-6 * var(--u)); inset-inline-end: calc(-4 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%; background: var(--honey) var(--grain); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 0 var(--honey-deep); }
+.as-tick svg { width: 60%; height: 60%; }
+/* one name: the name very large, its sentence, the next and the previous name */
+.is-body { padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(var(--sab) + 18 * var(--u)); gap: calc(16 * var(--u)); justify-content: center; }
+.is-card { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); padding: calc(22 * var(--u)) calc(18 * var(--u)) calc(18 * var(--u)); }
+.is-card > * { position: relative; }
+.is-name { margin: 0; font-size: calc(56 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--leaf-deep); text-align: center; white-space: nowrap; }
+.is-row { display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: calc(52 * var(--u)); }
+.is-nav { flex: 0 0 auto; display: flex; gap: calc(12 * var(--u)); justify-content: center; }
+.is-nav .btn { flex: 1 1 0; min-width: 0; padding: 0 calc(8 * var(--u)); }
+/* the deed of the day: two cards */
+.yw-body { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(var(--sab) + 16 * var(--u)); gap: calc(14 * var(--u)); }
+.yw-card { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--u)); padding: calc(20 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)); }
+.yw-card > * { position: relative; }
+.yw-t { margin: 0; font-size: calc(21 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--apricot-deep); }
+.yw-row { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); min-height: calc(54 * var(--u)); }
+.yw-mark { min-height: calc(40 * var(--u)); font-size: calc(17 * var(--u)); }
+.yw-verse { width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); border-top: 1.5px dashed var(--line); padding-top: calc(8 * var(--u)); }
+.home-yawmi { position: absolute; z-index: 4; inset-inline-start: calc(12 * var(--u)); bottom: calc(var(--sab) + 22 * var(--u) + 44px); background-color: var(--honey); background-image: var(--grain); color: #4A3200; box-shadow: 0 3px 0 var(--honey-deep), -2px 6px 10px rgba(42, 40, 80, .22); }
+.home-yawmi .yw-tick { width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-radius: 50%; background: #3F9E5E; color: #fff; display: grid; place-items: center; }
+.home-yawmi .yw-tick svg { width: 64%; height: 64%; }
+/* the sources page: plain paper, a group to a card, a book to a line */
+.scr-sources { background: var(--paper-2) var(--grain); }
+.sr-body { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(var(--sab) + 20 * var(--u)); gap: calc(12 * var(--u)); }
+.sr-intro { flex: 0 0 auto; font-size: calc(17 * var(--u)); line-height: 1.9; text-align: start; padding: 0 calc(4 * var(--u)); }
+.sr-group { flex: 0 0 auto; display: flex; flex-direction: column; gap: calc(8 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); border-radius: calc(22 * var(--u)); text-align: start; }
+.sr-group::before { display: none; }
+.sr-g { margin: 0; font-size: calc(19 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--apricot-deep); }
+.sr-row { display: flex; flex-direction: column; gap: calc(2 * var(--u)); border-top: 1.5px solid var(--line); padding-top: calc(6 * var(--u)); }
+.sr-g + .sr-row { border-top: 0; padding-top: 0; }
+.sr-row b { font-size: calc(17 * var(--u)); font-weight: 800; line-height: 1.6; color: var(--ink); }
+.sr-row span { font-size: calc(16.5 * var(--u)); font-weight: 600; line-height: 1.8; color: var(--ink); }
+/* the parents' corner: a lesson's switch under its apple's, the way to the sources page */
+.pr-swrow.sub { padding-inline-start: calc(18 * var(--u)); font-size: calc(16 * var(--u)); min-height: calc(44 * var(--u)); }
+.pr-subh { color: var(--ink-soft); font-size: calc(16 * var(--u)); }

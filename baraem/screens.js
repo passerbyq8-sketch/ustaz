@@ -13,7 +13,7 @@
 
   // The sections that are built to their end in this build. A fruit that is not here is not drawn (the tree closes over
   // the gap); nothing in the section leads to a screen that is not here.
-  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1, parents: 1 };
+  B.BUILT = { prayer: 1, adhkar: 1, stories: 1, hafiz: 1, games: 1, garden: 1, parents: 1, asma: 1, durus: 1, yawmi: 1 };
   B.has = function (k) { return !!B.BUILT[k]; };
 
   // A counter for a dhikr that is said more than once: paper dots up to ten, above ten a ring with the number left.
@@ -147,14 +147,18 @@
   // each section's fruit, its picture and the colour its screen opens from
   var FRUITS = [
     { k: 'hafiz', img: 5, c: '#3E8FC2', d: 5.2, dl: 0 },
+    { k: 'asma', img: 7, c: '#3FB5A3', d: 5, dl: -2.6 },
     { k: 'adhkar', img: 1, c: '#F6C445', d: 4.6, dl: -1.3 },
     { k: 'prayer', img: 3, c: '#E5594F', d: 5.6, dl: -2.1 },
+    { k: 'durus', img: 8, c: '#9179C9', d: 4.8, dl: -0.9 },
     { k: 'stories', img: 4, c: '#7B4A9E', d: 4.9, dl: -0.6 },
     { k: 'games', img: 2, c: '#F58A3C', d: 5.4, dl: -3 },
     { k: 'garden', img: 6, c: '#E77FA6', d: 4.4, dl: -1.8 }
   ];
   // where the fruits hang, by how many are shown: a hidden fruit leaves no gap, the others take the crown between them
   var SPOTS = {
+    8: [[31, 24.6], [68.5, 26.4], [77, 38.6], [50, 39.6], [23, 38.6], [24, 52.4], [50, 53.4], [76, 52.4]],
+    7: [[31, 24.6], [68.5, 26.4], [77, 38.6], [50, 39.6], [23, 38.6], [35, 52.6], [66, 52.8]],
     6: [[31, 24.6], [68.5, 26.4], [26, 38.6], [61, 39.8], [37.5, 52.2], [72, 52.8]],
     5: [[31, 25], [68.5, 26.5], [26.5, 40.5], [63, 40.5], [49, 52.5]],
     4: [[32, 27.5], [67, 27.5], [33, 46], [67, 46]],
@@ -162,8 +166,16 @@
     2: [[33, 34], [67, 34]],
     1: [[50, 35]]
   };
-  B.sections = function () { var hid = B.settings().hidden; return FRUITS.filter(function (f) { return B.has(f.k) && !hid[f.k]; }); };
+  // the lessons' apple has no switch of its own: it hangs while one of its lessons is shown
+  B.sections = function () { var hid = B.settings().hidden; return FRUITS.filter(function (f) { return B.has(f.k) && (f.k === 'durus' ? B.doorCards('durus').length > 0 : !hid[f.k]); }); };
   B.sectionKeys = FRUITS.map(function (f) { return f.k; });
+  // where an apple leads: a door with one card is not a door, its card opens directly
+  B.fruitTo = function (k) {
+    var c;
+    if (k === 'prayer') return B.doorCards('salah').length > 1 ? { n: 'salah', p: null } : { n: 'prayer', p: null };
+    if (k === 'durus') { c = B.doorCards('durus'); return c.length === 1 ? { n: 'lesson', p: { k: c[0] } } : { n: 'durus', p: null }; }
+    return { n: k, p: null };
+  };
   B.screens.home = function () {
     var child = B.child(); if (!child) return B.screens.entry({});
     var world = h('div', { class: 'world', style: 'background-image:' + B.url('home') });
@@ -171,18 +183,27 @@
     var spots = SPOTS[shown.length], btns = {};
     function place() {   // where each fruit hangs, in px inside #app, for the opening and closing circle
       var app = document.getElementById('app').getBoundingClientRect();
-      shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });
+      shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = B.fruitAt[B.fruitTo(f.k).n] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });
     }
     shown.forEach(function (f, i) {
       var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;z-index:' + (2 + shown.length - 1 - i) + ';--d:' + f.d + 's;--dl:' + f.dl + 's',
-        onclick: function () { place(); B.sfx.pop(); B.go(f.k, null, { iris: B.fruitAt[f.k] }); } },
+        onclick: function () { place(); B.sfx.pop(); var to = B.fruitTo(f.k); B.go(to.n, to.p, { iris: B.fruitAt[f.k] }); } },
         B.img('fruit-' + f.img), h('b', { text: t('home.' + f.k) }));
       btns[f.k] = b; world.appendChild(b);
     });
     var fig = B.comp(B.companion()); world.appendChild(fig);
     var P = B.P(), stars = P.stars > 0 ? h('span', { class: 'label honey home-stars', 'data-stars': String(P.stars) }, icon('star'), h('span', { text: B.num(P.stars) })) : null;
+    // the deed of the day: a chip; its small mark shows when both of today's cards are done, and goes at midnight (the
+    // mark is read again when the home comes back and twice a minute while it stays, so a screen left on overnight is right)
+    var yw = null, ywTick = null, ywTm = null;
+    function paintYw() { if (!yw) return; var ys = B.yawmiDone(); yw.setAttribute('data-done', ys ? '1' : '0'); yw.classList.toggle('done', ys); ywTick.hidden = !ys; }
+    if (B.has('yawmi') && !B.settings().hidden.yawmi) {
+      ywTick = h('i', { class: 'yw-tick', hidden: true }, icon('check'));
+      yw = h('button', { class: 'mini home-yawmi', type: 'button', 'data-go': 'yawmi', 'data-done': '0', onclick: function () { B.go('yawmi'); } }, icon('sun'), h('span', { text: t('home.yawmi') }), ywTick);
+      paintYw();
+    }
     var el = h('section', null, world,
-      B.muteButton('home-mute'), stars,
+      B.muteButton('home-mute'), stars, yw,
       h('div', { class: 'home-top' },
         h('h1', { class: 'pill home-title', style: 'margin:0', text: t('kids.door.title') }),
         h('button', { class: 'home-who', type: 'button', 'data-act': 'change', 'aria-label': t('entry.change'), onclick: function () { B.go('entry', { change: true }); } }, h('span', { text: child.name }), icon('pencil'))),
@@ -194,9 +215,11 @@
     return { el: el,
       enter: function () {
         requestAnimationFrame(place); tm = setTimeout(function () { place(); fig.wave(); }, 700);
+        paintYw(); if (yw) ywTm = setInterval(paintYw, 30000);
         // the sections' code is fetched now, behind the drawn home, so a fruit opens at once
-        setTimeout(function () { shown.forEach(function (f) { B.need(f.k).catch(function () {}); }); if (B.has('parents')) B.need('parents').catch(function () {}); }, 1200);
+        setTimeout(function () { shown.forEach(function (f) { B.need(B.fruitTo(f.k).n).catch(function () {}); if (f.k === 'prayer') B.need('prayer').catch(function () {}); }); if (yw) B.need('yawmi').catch(function () {}); if (B.has('parents')) B.need('parents').catch(function () {}); }, 1200);
       },
-      leave: function () { clearTimeout(tm); window.removeEventListener('resize', onResize); } };
+      unhide: function () { paintYw(); },
+      leave: function () { clearTimeout(tm); clearInterval(ywTm); window.removeEventListener('resize', onResize); } };
   };
 })();

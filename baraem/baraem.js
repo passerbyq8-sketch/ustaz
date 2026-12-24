@@ -61,7 +61,7 @@
     if (!prog) {
       prog = LS.get(B.KEY.prog, null);
       if (!prog || prog.v !== 2) prog = { v: 2 };
-      ['first', 'story', 'prayer', 'chap', 'door', 'hafiz', 'games', 'got'].forEach(function (k) { if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; });
+      ['first', 'story', 'prayer', 'chap', 'door', 'hafiz', 'games', 'got', 'lessons', 'asma', 'yawmi'].forEach(function (k) { if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; });
       if (!Array.isArray(prog.trees)) prog.trees = []; if (typeof prog.stars !== 'number') prog.stars = 0;
       var old = LS.get('baraem_story_yunus_v1', null); if (old && old.at && !prog.story.s17) prog.story.s17 = { at: old.at };
       B.OLD_KEYS.forEach(function (k) { LS.del(k); });
@@ -163,6 +163,29 @@
     if (!lazy[name]) lazy[name] = getJSON(urls[name]).catch(function (e) { lazy[name] = null; throw e; });
     return lazy[name];
   };
+  // ---------- the additions (order KIDS4): lessons, the Names, the deed of the day, the sources page ----------
+  // add.json is read when one of their screens is first opened (or a little after the home is drawn), never for the first screen.
+  // The doors and their cards are named here too, so the home knows what hangs on the tree before that file is read; a card
+  // whose lesson the file does not hold is not drawn.
+  var addP = null;
+  B.ADD = null;
+  B.add = function () { if (!addP) addP = getJSON(B.BASE + 'add.json?v=' + B.V).then(function (x) { B.ADD = x; return x; }).catch(function (e) { addP = null; throw e; }); return addP; };
+  B.DOORS = { salah: ['wudu', 'nawaqid', 'shurut', 'sifa', 'mubtilat'], durus: ['birr', 'ramadan', 'nima', 'libas'] };
+  B.DOOR_OF = {}; Object.keys(B.DOORS).forEach(function (d) { B.DOORS[d].forEach(function (k) { if (k !== 'sifa') B.DOOR_OF[k] = d; }); });
+  B.LESSON_KEYS = Object.keys(B.DOOR_OF);
+  // a lesson is shown unless the parents switched it off; the dress lesson is a girl's by default (the parents may switch it on for a boy)
+  B.lessonShown = function (k) {
+    if (!B.DOOR_OF[k]) return false;
+    var v = B.settings().hidden['l.' + k]; if (v === 0 || v === 1) return !v;
+    var c = B.child(); return !(k === 'libas' && !(c && c.gender === 'girl'));
+  };
+  // the cards a door shows now: the prayer walk is the prayer door's own card; a card of a lesson the build left out is not drawn
+  B.doorCards = function (d) { return (B.DOORS[d] || []).filter(function (k) { return k === 'sifa' ? true : (B.lessonShown(k) && (!B.ADD || !!(B.ADD.lessons || {})[k])); }); };
+  // the deed of the day: today's line is line ((the day of the year by the device's own date) mod 30) + 1; its two marks are
+  // kept for that day only, a new day starts with none
+  B.dayOfYear = function (d) { d = d || new Date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 86400000); };
+  B.yawmiState = function () { var P = B.P(), y = P.yawmi; if (!y || y.d !== B.today()) P.yawmi = y = { d: B.today() }; return y; };
+  B.yawmiDone = function () { var y = B.yawmiState(); return !!(y.deed && y.birr); };
   // A dhikr is shown only as the exact slice the content file gives, and only after the slice has been found, letter for
   // letter, at its place in the source file. A slice that does not match is not drawn (and is named in the console).
   // source: { file: 'adhkar.json' | 'adhkar-split-27.json', door, item }
@@ -558,10 +581,11 @@
   B.screens = {};
   // a section opens from its fruit and closes back into it: the home screen says where each fruit hangs (px inside #app)
   B.fruitAt = {};
-  var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1 };
+  var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1, salah: 1, durus: 1, asma: 1, lesson: 1 };
   function mount(name, params, inst) {
     if (!B.screens[name]) name = 'home';
-    var g = B.gate(name); if (g) { name = g; params = null; }
+    var g = B.gate(name, params); if (g) { name = g; params = null; }
+    if (NEEDS_ADD[name] && !B.ADD) { name = 'home'; params = null; }   // the additions' file did not arrive: the home, never a dead screen
     B.stopVoice(); B.sfx.stop(); B.lineStop(true);
     var old = live;
     if (old) { old.el.classList.remove('on'); old.el.classList.add('off'); if (inst) old.el.classList.add('inst'); if (old.leave) { try { old.leave(); } catch (e) {} } setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }, inst ? 30 : 460); }
@@ -590,16 +614,18 @@
   }
   // a section's code is fetched when the section is first opened (or a little after the home is drawn), never before the first screen
   B.FILES = { prayer: ['rig', 'prayer'], hafiz: ['quiz', 'hafiz'], juz: ['quiz', 'hafiz'], learn: ['quiz', 'hafiz'], test: ['quiz', 'hafiz'], adhkar: ['adhkar'], daily: ['adhkar'], chapter: ['adhkar'], door: ['adhkar'],
-    stories: ['story'], story: ['story'], games: ['games'], game: ['quiz', 'hafiz', 'color-pages', 'games'], garden: ['garden'], parents: ['parents'], timeup: ['parents'] };
+    stories: ['story'], story: ['story'], games: ['games'], game: ['quiz', 'hafiz', 'color-pages', 'games'], garden: ['garden'], parents: ['parents'], timeup: ['parents'],
+    salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'] };
+  var NEEDS_ADD = { salah: 1, durus: 1, lesson: 1, asma: 1, ism: 1, yawmi: 1, sources: 1 };
   var loaded = {};
   B.need = function (name) {
     return Promise.all((B.FILES[name] || []).map(function (f) {
       if (!loaded[f]) loaded[f] = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = B.BASE + f + '.js?v=' + B.V; s.onload = function () { res(); }; s.onerror = function () { loaded[f] = null; rej(new Error('script ' + f)); }; document.head.appendChild(s); });
       return loaded[f];
-    }));
+    }).concat(NEEDS_ADD[name] ? [B.add()] : []));
   };
   function show(name, params, fromPop, opt) {
-    var tok = ++showTok, at = null, open = true, ready = B.need(B.gate(name) || name).catch(function () {});
+    var tok = ++showTok, at = null, open = true, ready = B.need(B.gate(name, params) || name).catch(function () {});
     if (opt && opt.iris) at = opt.iris;
     else if (fromPop && name === 'home' && ROOTS[liveName] && B.fruitAt[liveName]) { at = B.fruitAt[liveName]; open = false; }
     if (at) irisRun(at, open, function (inst) { ready.then(function () { if (tok === showTok) mount(name, params, inst); }); });
@@ -800,9 +826,15 @@
       add: function (sec) { pend += sec; flush(); check(); } };   // add(): the hook of the checks; no control of the section calls it
   })();
   var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
-  B.gate = function (name) {
+  B.gate = function (name, params) {
     if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && B.child() && B.clock.over()) return 'timeup';
-    return (SEC_OF[name] && B.settings().hidden[SEC_OF[name]]) ? 'home' : null;   // a section the parents hid is never opened
+    var hid = B.settings().hidden;
+    if (name === 'salah') return hid.prayer ? 'home' : null;
+    if (name === 'durus') return B.doorCards('durus').length ? null : 'home';
+    if (name === 'lesson') { var k = params && params.k; return (B.DOOR_OF[k] && B.lessonShown(k) && !(B.DOOR_OF[k] === 'salah' && hid.prayer)) ? null : 'home'; }
+    if (name === 'asma' || name === 'ism') return hid.asma ? 'home' : null;
+    if (name === 'yawmi') return hid.yawmi ? 'home' : null;
+    return (SEC_OF[name] && hid[SEC_OF[name]]) ? 'home' : null;   // a section the parents hid is never opened
   };
 
   // ---------- start ----------

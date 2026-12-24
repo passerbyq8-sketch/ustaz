@@ -174,7 +174,8 @@
     function sources() {
       var list = h('div', { class: 'src-list' }), SRC = (B.content.stories || {}).sources || {};
       shownShelves.forEach(function (sh) { if (SRC[sh.key]) list.appendChild(h('div', null, h('b', { text: t(sh.titleKey) }), h('span', { text: SRC[sh.key] }))); });
-      B.sheet({ name: 'sources', icon: 'book', title: t('stories.sources.title'), body: list });
+      B.sheet({ name: 'sources', icon: 'book', title: t('stories.sources.title'), body: list,
+        actions: t('sources.open') ? [{ label: t('sources.open'), icon: 'book', cls: 'quiet s', act: 'sources-all', run: function () { B.go('sources'); } }] : [] });   // the whole section's sources page
     }
     var info = h('button', { class: 'ib', type: 'button', 'data-act': 'sources', 'aria-label': t('stories.sources.title'), onclick: sources }, icon('info'));
     var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('stories') }),

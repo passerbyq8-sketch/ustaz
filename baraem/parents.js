@@ -71,19 +71,35 @@
       });
       box.appendChild(row); el.setAttribute('data-limit', String(s.limit || 0));
     }
+    // The apples of the tree, each with its switch; under the prayer's apple the four lessons of its door, each by its card's
+    // title; the lessons' apple has no switch of its own (it hangs while one of its lessons is shown), its lessons stand under
+    // its name; the dress lesson is on for a girl and off for a boy until the parents say otherwise; last, the deed of the day.
     function sectionsCard() {
       var keys = (B.sectionKeys || []).filter(function (k) { return B.has(k); }); if (keys.length < 2) return;
-      var box = card(t('parents.sections.title'), 'pr-secs'), list = h('div', { class: 'pr-list' }), sw = {};
+      var box = card(t('parents.sections.title'), 'pr-secs'), list = h('div', { class: 'pr-list' }), sw = {}, lsw = {}, ysw = null;
       function paint() {
-        var hid = B.settings().hidden, shown = keys.filter(function (k) { return !hid[k]; });
-        keys.forEach(function (k) { var on = !hid[k]; sw[k].setAttribute('aria-checked', String(on)); sw[k].disabled = on && shown.length <= 1; });   // one section always stays
+        var hid = B.settings().hidden, shown = B.sections().map(function (f) { return f.k; });
+        Object.keys(sw).forEach(function (k) { var on = !hid[k]; sw[k].setAttribute('aria-checked', String(on)); sw[k].disabled = on && shown.length <= 1; });   // one apple always stays
+        Object.keys(lsw).forEach(function (k) { var on = B.lessonShown(k); lsw[k].setAttribute('aria-checked', String(on)); lsw[k].disabled = on && B.DOOR_OF[k] === 'durus' && shown.length <= 1 && B.doorCards('durus').length <= 1; });
+        if (ysw) ysw.setAttribute('aria-checked', String(!hid.yawmi));
         el.setAttribute('data-shown', shown.join(','));
+        el.setAttribute('data-lessons', (B.LESSON_KEYS || []).filter(function (k) { return B.lessonShown(k); }).join(','));
       }
+      function row(sec, label, flip, sub) { return h('button', { class: 'pr-line pr-swrow' + (sub ? ' sub' : ''), type: 'button', role: 'switch', 'data-sec': sec, onclick: function () { flip(); paint(); } }, h('span', { text: label }), h('span', { class: 'pr-sw', 'aria-hidden': 'true' }, h('i'))); }
+      function flipKey(k) { return function () { var x = B.settings(); if (x.hidden[k]) delete x.hidden[k]; else x.hidden[k] = 1; B.setSettings(x); }; }
+      function lessonRow(k) { lsw[k] = row('l.' + k, t(B.DOOR_OF[k] + '.' + k), function () { var x = B.settings(); x.hidden['l.' + k] = B.lessonShown(k) ? 1 : 0; B.setSettings(x); }, true); list.appendChild(lsw[k]); }
       keys.forEach(function (k) {
-        sw[k] = h('button', { class: 'pr-line pr-swrow', type: 'button', role: 'switch', 'data-sec': k, onclick: function () { var x = B.settings(); if (x.hidden[k]) delete x.hidden[k]; else x.hidden[k] = 1; B.setSettings(x); paint(); } }, h('span', { text: t('home.' + k) }), h('span', { class: 'pr-sw', 'aria-hidden': 'true' }, h('i')));
-        list.appendChild(sw[k]);
+        if (k === 'durus') { list.appendChild(h('div', { class: 'pr-line pr-subh', 'data-group': 'durus' }, h('span', { text: t('durus.title') }))); (B.DOORS.durus || []).forEach(lessonRow); return; }
+        sw[k] = row(k, t('home.' + k), flipKey(k)); list.appendChild(sw[k]);
+        if (k === 'prayer') (B.DOORS.salah || []).forEach(function (c) { if (c !== 'sifa') lessonRow(c); });
       });
+      if (B.has('yawmi')) { ysw = row('yawmi', t('home.yawmi'), flipKey('yawmi')); list.appendChild(ysw); }
       box.appendChild(list); paint();
+    }
+    // the way to the sources page (the page itself is built from the lead's sources file)
+    function sourcesCard() {
+      var box = card(t('sources.title'), 'pr-src');
+      box.appendChild(h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'sources', onclick: function () { keepOpen = true; B.go('sources'); } }, icon('book'), h('span', { text: t('sources.open') })));
     }
     function reportCard() {
       var box = card(t('parents.report.title'), 'pr-report'), days = B.days(), sum = { time: 0, surahs: 0, adhkar: 0, stories: 0, prayer: 0, games: 0 }, d = new Date(), i, key, r, any = false;
@@ -146,7 +162,7 @@
     var vbox = null;
     function open() {
       opened = true; el.setAttribute('data-open', '1'); body.textContent = '';
-      childCard(); timeCard(); sectionsCard(); reportCard(); vbox = voiceCard() || null; resetCard();
+      childCard(); timeCard(); sectionsCard(); reportCard(); vbox = voiceCard() || null; sourcesCard(); resetCard();
       body.appendChild(h('p', { class: 'src-line pr-privacy' }, icon('shield'), h('span', { text: t('parents.privacy') })));
     }
     if (opened) open(); else gate(el, body, open);
