@@ -500,6 +500,11 @@ const KEEP_FIELDS = [
   // CC32 P3. [bw2] -- emptyParts: a count, the parts of the turn no row the writer was given answers; partsShared: a count, the parts that are
   // not empty by a row another part's search brought first. Two numbers; no word of a question, a part or a row.
   'emptyParts', 'partsShared',
+  // CC34 C4. [bw2] -- partSeats: for each part of the turn in the reader's order, the count of the fatwas of that part's own searches the judge was
+  // shown, the counts joined by '+' (a string of digits and plus signs, built in lib/before-writing-v2.js bw2PartsUnseen and runBw2Turn); partsUnseen: a
+  // count, the parts whose own searches returned rows the judge was shown none of. Printed only on an adult's turn of two parts or more that gave the cut
+  // its sides. Numbers and plus signs; never a word of a question, of a part or of a row. Rows CC34-Cf to Ck (speed-bw2) hold them.
+  'partSeats', 'partsUnseen',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |

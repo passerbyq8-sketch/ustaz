@@ -188,8 +188,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const source = name === 'search_fatawa' ? 'fatwa' : name === 'search_library' ? 'library'
           : name === 'search_lessons' ? 'lessons' : name;
         if (hang[source]) return new Promise(() => {});
-        const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input) : fatwa) : source === 'library' ? (typeof library === 'function' ? library(input) : library) : source === 'lessons' ? lessons : []; // (CC30 L2: the library too may answer by what it was asked) // (CC26: a store that answers by what it was asked)
+        const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input, ctx) : fatwa) : source === 'library' ? (typeof library === 'function' ? library(input) : library) : source === 'lessons' ? lessons : []; // (CC30 L2: the library too may answer by what it was asked) // (CC26: a store that answers by what it was asked)
         if (rows === null) return new Promise(() => {}); // (CC28 P4: ...or does not answer it at all)
+        if (rows && typeof rows.then === 'function') return rows.then((list) => ({ text: '', added: (Array.isArray(list) ? list : []).map((row) => ctx.table.add({ ...row })), calls: 1 })); // (CC34 C3: ...or answers it after a wait)
         const added = rows.map((row) => ctx.table.add({ ...row }));
         return Promise.resolve({ text: '', added, calls: 1 });
       },
@@ -528,6 +529,58 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && valve.out.telemetry.stretchParts === 1 && valve.out.telemetry.parts === 2 && valve.out.telemetry.emptyParts === 1
         && JSON.stringify(headsOfR(valve)) === JSON.stringify([HV]) && valve.deltas.join('').split(lineW).length === 2 && valve.deltas.join('').includes(BODY_V),
         ascii(JSON.stringify([numberOf(probeV, R_W.title), BW2.partSentenceWanted(partNamed(QW_DONE), HV + '\n' + BODY_V + '.'), BW2.partSentenceWanted(partNamed(QW_DONE), BODY_V + '.'), valve.out.telemetry.stretchParts, valve.out.telemetry.parts, valve.out.telemetry.emptyParts, headsOfR(valve).length, valve.deltas.join('').split(lineW).length - 1])));
+      // ---- CC34 C (2026-12-24): A PART A STRETCH'S READING WROTE HAS ITS OWN SEATS TOO -- the shape of LIVE19 message 1: the turn's own question is a part
+      // by the stretch's part beside it, the whole message's lists are that question's, and the stretch's searches are the stretch's part's. (The store
+      // writes the gather's pool as the real tool does; the second question's subject is answered to ONE search, so its records stand in one list.)
+      {
+        const longS = (lead) => Array.from({ length: 14 }, () => lead).join(' ');
+        const fatS = (n, title, lead) => ({ ...fatR(n, title, longS(lead)) });
+        const WS = Array.from({ length: 25 }, (_, k) => fatS(3501 + k, 'حكم صلاة الوتر رقم ' + (k + 1) + ' من الباب', 'صلاة الوتر سنة مؤكدة لا ينبغي للمسلم تركها في الحضر ولا في السفر وهي من آكد السنن.'));
+        const FS = Array.from({ length: 5 }, (_, k) => fatS(3551 + k, 'زكاة الفطر على الصغير رقم ' + (k + 1) + ' من الباب', 'تجب زكاة الفطر على الصغير والكبير من المسلمين وقدرها صاع من قوت البلد تخرج قبل صلاة العيد.'));
+        const storeOf = (nth = 1) => { let fitr = 0; return (input, ctx) => { const rows = asked(input).includes(WITR) ? WS : (asked(input).includes(FITR) ? ((fitr += 1) === nth ? FS : []) : []);
+          if (ctx && ctx.fatwaPool && ctx.fatwaPool.seen instanceof Map && rows.length) { ctx.fatwaPool.lists += 1; rows.forEach((row, at) => { const key = String(row.recordId); const was = ctx.fatwaPool.seen.get(key) || []; was.push([ctx.fatwaPool.lists, at + 1]); ctx.fatwaPool.seen.set(key, was); }); }
+          return rows; }; };
+        const OFFC = { CC34_C_PART_SEATS: 'off' };
+        const WRS = 'صلاة الوتر سنة مؤكدة [[1]].';
+        const briefS = (r) => [...String(r.calls.askUser).matchAll(/^\[\d+\] fatwa: ([^\n]*)$/gmu)].map((m) => (m[1].includes(WITR) ? 'W' : (m[1].includes(FITR) ? 'F' : '?')) + Number((/رقم (\d+) /u.exec(m[1]) || [])[1] || 0));
+        const sOff = await run({ question: MSG, understood: [QA], fatwa: storeOf(), writerText: WRS, env: OFFC, stretchRunOf: runOf(MSG, [QA], PARTS_B, { env: OFFC }) });
+        const sOn = await run({ question: MSG, understood: [QA], fatwa: storeOf(), writerText: WRS, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+        const telS = (r) => { const t = r.out.telemetry; return [t.parts, t.stretchParts, t.emptyParts, t.partSeats, t.partsUnseen, t.fatwaPooled, t.fatwaCut]; };
+        ok('CC34-Cl A STRETCH\'S PART HAS ITS OWN SEATS (C1, the shape of LIVE19 message 1): the reading read the first of two questions and the second is a stretch whose own reading wrote it as a part; [control: the switch off] the first question\'s 25 records stand in the lists of the message whole and of its completed question, the stretch\'s 5 in one list, not one of them is shown and the stretch\'s part is counted empty with the server\'s line under the answer; with the row not set the two parts give by turns -- the whole message\'s lists are the own question\'s side, the stretch\'s searches the stretch\'s part\'s -- all five of the stretch\'s records are shown, no part is empty, no line is written, and the turn says the seats of both parts',
+          sOff.out.telemetry.stretchParts === 1 && sOff.out.telemetry.parts === 2 && briefS(sOff).length >= BW2.BW2_F3_FATWA_FLOOR && briefS(sOff).every((x) => x[0] === 'W') && sOff.out.telemetry.emptyParts === 1 && says(sOff, partNamed(QB_DONE)) && !('partSeats' in sOff.out.telemetry)
+          && sOn.out.telemetry.stretchParts === 1 && sOn.out.telemetry.parts === 2 && JSON.stringify(briefS(sOn).slice(0, 10)) === JSON.stringify(['W1', 'F1', 'W2', 'F2', 'W3', 'F3', 'W4', 'F4', 'W5', 'F5'])
+          && sOn.out.telemetry.partSeats === briefS(sOn).filter((x) => x[0] === 'W').length + '+5' && sOn.out.telemetry.partsUnseen === 0 && sOn.out.telemetry.emptyParts === 0 && !says(sOn, partNamed(QB_DONE)) && sOn.out.telemetry.fatwaPooled === sOff.out.telemetry.fatwaPooled,
+          ascii(JSON.stringify([telS(sOff), briefS(sOff).slice(0, 7), says(sOff, partNamed(QB_DONE)), telS(sOn), briefS(sOn).slice(0, 12), says(sOn, partNamed(QB_DONE))])));
+        // (the stretch's records brought by its SECOND search alone -- its own words, where the first is its reading's question -- are the stretch's part's the same; by neither: the part is empty)
+        const sSecond = await run({ question: MSG, understood: [QA], fatwa: storeOf(2), writerText: WRS, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+        const sNeither = await run({ question: MSG, understood: [QA], fatwa: storeOf(3), writerText: WRS, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+        ok('CC34-Co A STRETCH\'S LISTS ARE ITS PART\'S WHICHEVER OF ITS SEARCHES BROUGHT THEM (C1): the stretch\'s five records answered to the SECOND search of its subject alone (the stretch\'s own words; the first is its reading\'s question, row CC34-Cl) take the stretch\'s part\'s seats the same; answered to neither search, the part is empty as before',
+          JSON.stringify(briefS(sSecond).slice(0, 10)) === JSON.stringify(['W1', 'F1', 'W2', 'F2', 'W3', 'F3', 'W4', 'F4', 'W5', 'F5']) && /\+5$/u.test(String(sSecond.out.telemetry.partSeats)) && sSecond.out.telemetry.emptyParts === 0 && !says(sSecond, partNamed(QB_DONE))
+          && briefS(sNeither).every((x) => x[0] === 'W') && sNeither.out.telemetry.emptyParts === 1 && says(sNeither, partNamed(QB_DONE)),
+          ascii(JSON.stringify([telS(sSecond), briefS(sSecond).slice(0, 12), telS(sNeither), briefS(sNeither).slice(0, 4)])));
+        const briefS2 = (r) => [...String(r.calls.askUser).matchAll(/^\[\d+\] fatwa: ([^\n]*)$/gmu)].map((m) => (m[1].includes(WITR) ? 'W' : (m[1].includes(FITR) ? 'F' : 'A')));
+        // C3 THROUGH THE TURN: a part whose own searches answer AFTER their gather's time and before the judge is asked. Three questions; the reading
+        // read two, the third is a stretch whose reading is heard later than the turn's own gather ends (as in the handler: the gather beside the
+        // reading starts before the stretches are asked). The second question's searches answer between the two: their records are in no row the
+        // judge is shown. (The store answers the second question's subject after a wait, and writes the pool when it answers, as the real tool does.)
+        {
+          const ADHA = 'الأضحية'; const QC3 = 'وما حكم الأضحية؟'; const QC3_DONE = 'ما حكم الأضحية؟';
+          const MSG3 = QA + ' ' + QB + ' ' + QC3; const PARTS_C3 = { word: 'parts', parts: [QC3_DONE], phrases: null };
+          const AS = Array.from({ length: 4 }, (_, k) => fatS(3571 + k, 'حكم الأضحية رقم ' + (k + 1) + ' من الباب', 'الأضحية سنة مؤكدة على القادر عليها وتذبح بعد صلاة العيد إلى آخر أيام التشريق.'));
+          const pooledS = (ctx, rows) => { if (ctx && ctx.fatwaPool && ctx.fatwaPool.seen instanceof Map && rows.length) { ctx.fatwaPool.lists += 1; rows.forEach((row, at) => { const key = String(row.recordId); const was = ctx.fatwaPool.seen.get(key) || []; was.push([ctx.fatwaPool.lists, at + 1]); ctx.fatwaPool.seen.set(key, was); }); } return rows; };
+          const lateStore = (ms) => (input, ctx) => (asked(input).includes(WITR) ? pooledS(ctx, WS) : (asked(input).includes(FITR) ? new Promise((resolve) => { setTimeout(() => resolve(pooledS(ctx, FS)), ms); }) : (asked(input).includes(ADHA) ? pooledS(ctx, AS) : [])));
+          const lateRun = (env, ms = 520) => run({ question: MSG3, understood: [QA, QB_DONE], fatwa: lateStore(ms), writerText: WRS, ...(env ? { env } : {}),
+            stretchRunOf: runOf(MSG3, [QA, QB_DONE], () => new Promise((resolve) => { setTimeout(() => resolve(PARTS_C3), 680); }), { env: { BW2_RETRIEVAL_MS: '1500', ...(env || {}) } }) });
+          const lOn = await lateRun(); const lOff = await lateRun(OFFC); const lNever = await lateRun(null, 60000);
+          const telL = (r) => { const t = r.out.telemetry; return [t.parts, t.stretchParts, t.emptyParts, t.partSeats, t.partsUnseen]; };
+          const shownL = (r) => briefS2(r).filter((x) => x === 'F').length;
+          ok('CC34-Cn THE SERVER\'S LINE NEEDS THE JUDGE\'S EYES, THROUGH THE TURN (C3): three questions; the second question\'s own searches return five records AFTER their gather\'s time and before the judge is asked (the third question is a stretch heard later) -- not one row of that question is among the rows the judge is shown; [control: the switch off] the count calls it empty and the server writes that no text was found on it (and on the third question too, whose four records took no seat beside the first question\'s: the cause of this part); with the row not set it is a part UNSEEN -- not counted empty, no line of the count written for it, the turn says one part unseen and no seat for it, and the third question has its seats; and where its searches never answer at all it is empty as before, with its line',
+            lOff.out.telemetry.parts === 3 && lOff.out.telemetry.stretchParts === 1 && shownL(lOff) === 0 && lOff.out.telemetry.emptyParts === 2 && says(lOff, partNamed(QB_DONE)) && says(lOff, partNamed(QC3_DONE)) && !('partsUnseen' in lOff.out.telemetry)
+            && lOn.out.telemetry.parts === 3 && lOn.out.telemetry.stretchParts === 1 && shownL(lOn) === 0 && lOn.out.telemetry.emptyParts === 0 && !says(lOn, partNamed(QB_DONE)) && !says(lOn, partNamed(QC3_DONE)) && lOn.out.telemetry.partsUnseen === 1 && /^\d+\+0\+\d+$/u.test(String(lOn.out.telemetry.partSeats))
+            && lNever.out.telemetry.parts === 3 && lNever.out.telemetry.emptyParts === 1 && says(lNever, partNamed(QB_DONE)) && lNever.out.telemetry.partsUnseen === 0,
+            ascii(JSON.stringify([telL(lOff), shownL(lOff), says(lOff, partNamed(QB_DONE)), telL(lOn), shownL(lOn), says(lOn, partNamed(QB_DONE)), telL(lNever), says(lNever, partNamed(QB_DONE))])));
+        }
+      }
       runB.cancel();
     }
 
@@ -832,6 +885,105 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && Number.isInteger(pOn.out.telemetry.emptyParts) && Number.isInteger(pOn.out.telemetry.partsShared)
         && askSrcP.split('...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),').length === 2
         && askSrcP.split('partsShared').length === 4 && askSrcP.split('emptyParts').length === 3);
+    }
+
+    // ---------------------------------------------------------------- CC34 C (2026-12-24): EVERY PART OF THE TURN HAS ITS OWN SEATS BEFORE THE JUDGE
+    // MEASURED (LIVE19 message 1; CC34 C0 on 55b1adc4, the real index): two questions in one message. Every fatwa the turn's searches bring is ranked by
+    // ONE sum over every list (CC30 F3); the first question's records stood in up to five lists, the second question's in two; the other rows left
+    // room for the floor of six alone, all six were the first question's, the count called the second question empty and the server wrote that no
+    // text was found on it -- while its own searches had returned twelve records each. Now the turn hands the cut its lists with the part each served:
+    // the fatwas take the request by turns across the parts and each part has a floor of its own (bw2FatwaCut; the cut's own rows are CC34-Ca to Ce
+    // in guards/speed-pipes-guard.cjs), and a part the judge was shown nothing of is not counted empty (bw2PartsUnseen). The questions of these rows
+    // are invented (another subject than the look's). The store answers by what it is asked and writes the gather's pool as the real tool does.
+    {
+      const OFFC = { CC34_C_PART_SEATS: 'off' };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const WITR = 'الوتر'; const FITR = 'الفطر';
+      const longC = (lead) => Array.from({ length: 14 }, () => lead).join(' '); // (a text longer than the judge's window of a row)
+      const fatC = (n, title, lead) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text: longC(lead), passage: longC(lead) });
+      const WITRS = Array.from({ length: 25 }, (_, k) => fatC(3401 + k, 'حكم صلاة الوتر رقم ' + (k + 1) + ' من الباب', 'صلاة الوتر سنة مؤكدة لا ينبغي للمسلم تركها في الحضر ولا في السفر وهي من آكد السنن.'));
+      const FITRS = Array.from({ length: 5 }, (_, k) => fatC(3451 + k, 'حكم زكاة الفطر رقم ' + (k + 1) + ' من الباب', 'زكاة الفطر واجبة على كل مسلم وقدرها صاع من قوت البلد تخرج قبل صلاة العيد عن الصغير والكبير.'));
+      const asked = (input) => String((input && input.query) || '');
+      // (a search that names the first question's subject -- the whole message's own search among them -- brings its 25 records; one that names the second's alone brings its 5)
+      const storeC = (input) => (asked(input).includes(WITR) ? WITRS : (asked(input).includes(FITR) ? FITRS : []));
+      // (the pool of the gather, written as lib/free-brain/tools.js runFatawa writes it: one list a search, each record with its place)
+      const pooledC = (store) => (input, ctx) => { const rows = store(input); if (ctx && ctx.fatwaPool && ctx.fatwaPool.seen instanceof Map && rows.length) { ctx.fatwaPool.lists += 1; rows.forEach((row, at) => { const key = String(row.recordId); const was = ctx.fatwaPool.seen.get(key) || []; was.push([ctx.fatwaPool.lists, at + 1]); ctx.fatwaPool.seen.set(key, was); }); } return rows; };
+      const QC = 'ما حكم صلاة الوتر؟ وما حكم زكاة الفطر؟'; const DONEC = ['ما حكم صلاة الوتر؟', 'ما حكم زكاة الفطر؟'];
+      const partsC = partsAsNamed(QC, DONEC);
+      const WRC = 'صلاة الوتر سنة مؤكدة [[1]].';
+      const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, '');
+      const says = (r, part) => r.deltas.join('').includes(lineOf(part));
+      const shownC = (r) => [...String(r.calls.askUser).matchAll(/^\[\d+\] fatwa: ([^\n]*)$/gmu)].map((m) => m[1].trim());
+      const numC = (title) => Number((/رقم (\d+) /u.exec(title) || [])[1] || 0);
+      const brief = (r) => shownC(r).map((t) => (t.includes(WITR) ? 'W' : (t.includes(FITR) ? 'F' : '?')) + numC(t));
+      const judgeBy = (keep) => (count, user) => { const d = {}; for (const m of String(user).matchAll(/^\[(\d+)\] ([^\n]*)$/gmu)) d[m[1]] = keep(m[2]) ? 1 : 0; return JSON.stringify({ d }); };
+      const telC = (r) => { const t = r.out.telemetry; return [t.parts, t.emptyParts, t.partSeats, t.partsUnseen, t.fatwaPooled, t.fatwaCut]; };
+      const two = (more = {}) => run({ question: QC, understood: DONEC, fatwa: pooledC(storeC), writerText: WRC, ...more });
+      const off = await two({ env: OFFC });
+      const on = await two();
+      ok('CC34-Cf [control: the switch off, the turn of before] THE CAUSE THROUGH THE TURN: two parts; the first part\'s 25 records stand in three lists (the message whole, its own words, its completed question) and the second part\'s 5 in two; the judge\'s request is filled by the first part\'s records -- not one fatwa of the second part is shown -- the second part is counted empty and the server writes that no text was found on it; the turn prints no seat',
+        partsC.length === 2 && off.out.telemetry.parts === 2 && off.out.telemetry.fatwaPooled === 30 && brief(off).length >= BW2.BW2_F3_FATWA_FLOOR && brief(off).every((x) => x[0] === 'W') && same(brief(off), brief(off).map((_, k) => 'W' + (k + 1)))
+        && off.out.telemetry.emptyParts === 1 && says(off, partsC[1]) && !says(off, partsC[0]) && !('partSeats' in off.out.telemetry) && !('partsUnseen' in off.out.telemetry),
+        ascii(JSON.stringify([telC(off), brief(off).length, brief(off).slice(0, 7), says(off, partsC[1])])));
+      ok('CC34-Cg EVERY PART HAS ITS OWN SEATS (C1, C2, C4): the same turn with the row not set -- the judge is shown the fatwas by turns across the parts, the first part\'s best and then the second part\'s best, each part\'s ' + BW2.BW2_C34_PART_FLOOR + ' best whatever else the request holds, and after those floors the lists of the message whole take a turn of their own, last in each round (the message whole names the first part\'s subject, so its turn gives a record of the first part); all five of the second part\'s records are shown; as many fatwas are pooled as before; no part is empty, no line says that no text was found on the second part, and the turn says the seats of each part in the reader\'s order and that no part went unseen',
+        on.out.telemetry.parts === 2 && on.out.telemetry.fatwaPooled === 30 && same(brief(on).slice(0, 12), ['W1', 'F1', 'W2', 'F2', 'W3', 'F3', 'W4', 'F4', 'W5', 'W6', 'F5', 'W7']) && brief(on).filter((x) => x[0] === 'F').length === 5
+        && on.out.telemetry.partSeats === brief(on).filter((x) => x[0] === 'W').length + '+5' && on.out.telemetry.partsUnseen === 0 && on.out.telemetry.fatwaCut === 30 - brief(on).length
+        && on.out.telemetry.emptyParts === 0 && !says(on, partsC[1]) && !says(on, partsC[0]) && on.deltas.join('') !== '',
+        ascii(JSON.stringify([telC(on), brief(on).slice(0, 12), brief(on).length, says(on, partsC[1])])));
+      // the judge's word still decides: one fatwa of the second part kept -- no part is empty; none kept -- the part is empty and the server's line stands as today
+      const keptOne = await two({ judge: judgeBy((head) => head.includes(WITR) || head.includes(FITRS[0].title)) });
+      const keptNone = await two({ judge: judgeBy((head) => head.includes(WITR)) });
+      ok('CC34-Ch THE JUDGE\'S WORD STILL DECIDES (Done-when 1): shown the second part\'s fatwas, a judge that keeps ONE of them leaves no part empty and no line of the server; a judge that keeps NONE of them leaves the part empty, as today -- the server writes its line for it, once, and the reader\'s reply is the reply of the turn of before to the letter; the seats shown are the same on both, whatever the judge kept',
+        keptOne.out.telemetry.emptyParts === 0 && !says(keptOne, partsC[1]) && keptOne.out.telemetry.partSeats === on.out.telemetry.partSeats && keptOne.out.telemetry.partsUnseen === 0
+        && keptNone.out.telemetry.emptyParts === 1 && says(keptNone, partsC[1]) && keptNone.deltas.join('').split(lineOf(partsC[1])).length === 2 && keptNone.deltas.join('') === off.deltas.join('')
+        && keptNone.out.telemetry.partSeats === on.out.telemetry.partSeats && keptNone.out.telemetry.partsUnseen === 0,
+        ascii(JSON.stringify([telC(keptOne), says(keptOne, partsC[1]), telC(keptNone), says(keptNone, partsC[1]), keptNone.deltas.join('') === off.deltas.join('')])));
+      // whichever of a part's own searches brought its records -- its own words alone, or its completed question alone -- they are that part's
+      const nthC = (n) => { let k = 0; return pooledC((input) => (asked(input).includes(WITR) ? WITRS : (asked(input).includes(FITR) ? ((k += 1) === n ? FITRS : []) : []))); };
+      const byNth = [await two({ fatwa: nthC(1) }), await two({ fatwa: nthC(2) }), await two({ fatwa: nthC(3) })];
+      ok('CC34-Cm A PART\'S LISTS ARE ITS OWN WHICHEVER OF ITS SEARCHES BROUGHT THEM (C1): the store answers the second question\'s subject to ONE search of the two the turn makes for it (its own words; its completed question) -- to the first alone, then to the second alone: either way its five records are that part\'s, they take their seats by turns with the first part\'s, and the part is not empty; answered to neither, the part is empty as before',
+        byNth.slice(0, 2).every((r) => same(brief(r).slice(0, 6), ['W1', 'F1', 'W2', 'F2', 'W3', 'F3']) && brief(r).filter((x) => x[0] === 'F').length === 5 && /\+5$/u.test(String(r.out.telemetry.partSeats)) && r.out.telemetry.partsUnseen === 0 && r.out.telemetry.emptyParts === 0 && !says(r, partsC[1]))
+        && brief(byNth[2]).every((x) => x[0] === 'W') && /\+0$/u.test(String(byNth[2].out.telemetry.partSeats)) && byNth[2].out.telemetry.emptyParts === 1 && says(byNth[2], partsC[1]),
+        ascii(JSON.stringify(byNth.map((r) => [telC(r), brief(r).slice(0, 7)]))));
+      // a turn of one part, and a young or a teen reader's turn of two: the turn of before
+      const sameTurnC = (a, b) => String(a.calls.askUser) === String(b.calls.askUser) && String(a.calls.askUser).length > 0 && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.deltas.join('') === b.deltas.join('') && JSON.stringify(a.calls.queries) === JSON.stringify(b.calls.queries);
+      const oneOn = await run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC }); const oneOff = await run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, env: OFFC });
+      const minorsC = [];
+      for (const band of ['teen', 'young']) { const a = await two({ band }); const b = await two({ band, env: OFFC }); minorsC.push([band, sameTurnC(a, b), 'partSeats' in a.out.telemetry, 'partsUnseen' in a.out.telemetry]); }
+      ok('CC34-Ci A TURN OF ONE PART IS THE TURN OF BEFORE, AND SO IS A YOUNG OR A TEEN READER\'S (Done-when 3): one question over the same store -- the judge\'s request, the writer\'s request, the sources\' queries and the reply are those of the switch off, and the turn prints no seat; a teen and a young reader\'s turn of two parts is the turn of the switch off in all four, and prints no seat',
+        sameTurnC(oneOn, oneOff) && oneOn.out.telemetry.fatwaPooled === 25 && !('partSeats' in oneOn.out.telemetry) && !('partsUnseen' in oneOn.out.telemetry)
+        && minorsC.length === 2 && minorsC.every((x) => x[1] === true && x[2] === false && x[3] === false),
+        ascii(JSON.stringify([sameTurnC(oneOn, oneOff), oneOn.out.telemetry.fatwaPooled, 'partSeats' in oneOn.out.telemetry, minorsC])));
+      // C3, the rule itself: a part whose own searches returned rows none of which the judge is shown is unseen; a part whose searches returned nothing is empty as before
+      const rowU = (id, more = {}) => ({ kind: 'fatwa', recordId: id, ...more });
+      const pU = (rows) => ({ rows });
+      const sidesU = [{ part: 0, near: false, ids: ['a1', 'a2'] }, { part: 1, near: false, ids: ['b1', 'b2'] }, { part: -1, near: false, ids: ['w1'] }];
+      const unseenOf = (parts, sides, shown, shared) => { const r = BW2.bw2PartsUnseen(parts, sides, shown, shared); return [[...r.unseen], r.seats]; };
+      const sharedRow = rowU('s1'); const sharedMap = new Map([[sharedRow, new Set([1])]]);
+      ok('CC34-Cj THE SERVER\'S LINE NEEDS THE JUDGE\'S EYES (C3, bw2PartsUnseen): a part whose own fatwa lists returned records none of which is among the rows shown is UNSEEN, and so is a part with rows of its own gather none of which is shown; it is seen by a row that carries its tag, by a row it shares with another part, or by a fatwa of one of its own lists whatever tag that row carries; a part whose searches returned nothing at all is NOT unseen -- it is empty, as before; the seats of a part are the fatwas of its own lists among the rows shown, and the lists of the whole are no part\'s',
+        same(unseenOf([pU([]), pU([])], sidesU, [rowU('a1', { qpart: 0 }), rowU('w1')]), [[1], [1, 0]])
+        && same(unseenOf([pU([]), pU([rowU('x9', { qpart: 1 })])], [sidesU[0]], [rowU('a1', { qpart: 0 })]), [[1], [1, 0]])
+        && same(unseenOf([pU([]), pU([])], sidesU, [rowU('a1', { qpart: 0 }), rowU('b2', { qpart: 0 })]), [[], [1, 1]])
+        && same(unseenOf([pU([]), pU([rowU('x9')])], [sidesU[0]], [rowU('a1', { qpart: 0 }), { kind: 'lib_book', recordId: 'L1', qpart: 1 }]), [[], [1, 0]])
+        && same(unseenOf([pU([]), pU([rowU('s1')])], [sidesU[0]], [rowU('a2'), sharedRow], sharedMap), [[], [1, 0]])
+        && same(unseenOf([pU([]), pU([])], [sidesU[0], sidesU[2]], [rowU('a1'), rowU('w1')]), [[], [1, 0]])
+        && same(unseenOf([pU([]), pU([])], sidesU, []), [[0, 1], [0, 0]]) && same(unseenOf([pU([]), pU([])], null, [rowU('a1')]), [[], [0, 0]]) && same(unseenOf(null, sidesU, [rowU('a1')]), [[], []]),
+        ascii(JSON.stringify([unseenOf([pU([]), pU([])], sidesU, [rowU('a1', { qpart: 0 }), rowU('w1')]), unseenOf([pU([]), pU([])], sidesU, [])])));
+      // the switch and the seams
+      const CURES_C = await esm('lib/cures.js');
+      const turnSrcC = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const askSrcC = fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8');
+      ok('CC34-Ck THE SWITCH AND THE SEAMS: the row is CC34_C_PART_SEATS, on where it is not set and off by off, false and 0; the turn gives the cut its sides on an adult\'s turn of two parts or more that are no chapter\'s senses, where the fatwas are ranked, and on no other; the gather writes a search\'s own list beside its pool and the turn alone reads the row (one seat); the lists of a gather the turn reuses beside its own are the whole\'s but for the last gather\'s (its pieces are not this gather\'s parts -- no driven row holds a reused gather that searched pieces of its own: this line is held here alone); the count of empty parts leaves out a part unseen; the turn hands the helper the rows the judge is shown; and the handler prints the two fields only where the turn wrote them',
+        CURES_C.CURES.CS && CURES_C.CURES.CS.row === 'CC34_C_PART_SEATS' && CURES_C.cureOn('CS', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('CS', { CC34_C_PART_SEATS: v }) === false)
+        && turnSrcC.split("const seatsOn = band === 'adult' && cureOn('CS', env) && f3On && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);").length === 2
+        && turnSrcC.split("ctx.fatwaPool = ctx.poolFatwas ? { lists: 0, seen: new Map(), sides: [] } : null;").length === 2 && turnSrcC.split("cureOn('CS'").length === 2
+        && turnSrcC.split('const emptyParts = qparts.filter((p, i) => !ownRowOf(i) && !sharedRowOf(i) && !partsUnseen.has(i));').length === 2
+        && turnSrcC.split('const seen34 = bw2PartsUnseen(qparts, fatwaSides, candidates, partsOfRow);').length === 2
+        && turnSrcC.split("...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });").length === 2
+        && turnSrcC.split("const own = !last || g === list.length - 1; // (a gather the turn reuses: its pieces are not this gather's parts)").length === 2
+        && turnSrcC.split("for (const s of pool.sides) fatwaSides.push({ part: s.part === 'whole' ? wholeAt : (own && Number.isInteger(s.part) ? partAt(s.part - 1) : -1), near: s.near === true, ids: s.ids });").length === 2
+        && turnSrcC.split('add(gathered, (k) => (k < ownBefore ? nowOf(k) : -1), true);').length === 2
+        && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') > turnSrcC.indexOf('if (cutF3.ranked) { candidates = cutF3.rows;') && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') < turnSrcC.indexOf('// K2: judge exactly the flag-off candidates')
+        && askSrcC.split("...(typeof t.partSeats === 'string' ? { partSeats: t.partSeats, partsUnseen: Number.isInteger(t.partsUnseen) ? t.partsUnseen : 0 } : {}),").length === 2);
     }
 
     // ---------------------------------------------------------------- CC32 Q (2026-12-23): A QUOTATION IS ONE UNIT IN WHATEVER MARKS IT IS WRITTEN

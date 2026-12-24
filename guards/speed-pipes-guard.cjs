@@ -686,6 +686,88 @@ function libraryPlain(markup) {
         ascii(JSON.stringify({ on: shownT(tOn).length, off: shownT(tOff).length, pooled: tOn.out.telemetry.fatwaPooled, cut: tOn.out.telemetry.fatwaCut, rec: !!rec3, direct: tOn.out.telemetry.directFatwa, card: tOn.text.includes('https://' + host3 + '/fatwas/' + id3) })));
       FSV3.__fatwaTest.openRank();
 
+      // ---------------------------------------------------------------- CC34 C (2026-12-24): EVERY PART OF THE TURN HAS ITS OWN SEATS BEFORE THE JUDGE
+      // MEASURED (LIVE19 message 1; CC34 C0 on 55b1adc4, the real index): a message of two questions (three parts: the cut left the first question in two
+      // pieces). One sum over every list of the turn put the first question's records in up to five lists and the second question's in two; the turn's
+      // other rows left room for the floor of six alone, all six were the first question's, and the server wrote that no text was found on the second.
+      // These rows hold the CUT: handed the turn's lists with the part each served (`sides`) and a count of parts of two or more, the fatwas take the
+      // request by turns across the sides and each part has a floor of its own. The turn's side of it is in the speed-bw2 guard (rows CC34-Cf to Cl).
+      {
+        const fid = (id) => 'fatwa:t:' + id;
+        const same3 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const sidesOf = (spec) => spec.map(([part, ids, near]) => ({ part, near: near === true, ids: ids.map(fid) }));
+        const titles = (cut) => cut.rows.filter((r) => r.kind === 'fatwa').map((r) => r.title.slice(1));
+        const crowd34 = Array.from({ length: 40 }, (_, k) => ({ ...lib('k' + k), text: long(12), passage: long(12) })); // (the turn's other rows: they leave the fatwas no room but the floor)
+        const A = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8']; const B = ['B1', 'B2', 'B3', 'B4', 'B5'];
+        // (the first part's records stand in three lists -- the message whole, its own words, its completed question -- the second part's in two)
+        const causeRows = [...A.map((id) => fr(id)), ...B.map((id) => fr(id)), ...crowd34];
+        const causePool = [poolOf([A, A, A, B, B])];
+        const causeSides = sidesOf([[-1, A], [0, A], [0, A], [1, B], [1, B]]);
+        const before = BW2.bw2FatwaCut(causeRows, causePool, { question: q3 });
+        const after = BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2 });
+        ok('CC34-Ca [control: no side handed in -- the cut of before] THE CAUSE AT THE CUT, AND THE CURE: two parts, the first part\'s eight records in three lists and the second part\'s five in two, the turn\'s other rows leaving room for the floor alone -- the one sum keeps the six best of the FIRST part and none of the second; handed the lists with the part each served, the same six seats hold the three best of each part, by turns in the reader\'s order of the parts, and as many fatwas are pooled and cut as before',
+          same3(titles(before), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']) && same3(titles(after), ['A1', 'B1', 'A2', 'B2', 'A3', 'B3'])
+          && before.pooled === 13 && after.pooled === 13 && before.cut === 7 && after.cut === 7 && after.ranked === true
+          && same3(after.rows.filter((r) => r.kind !== 'fatwa').map((r) => r.title), before.rows.filter((r) => r.kind !== 'fatwa').map((r) => r.title)),
+          ascii(JSON.stringify([titles(before), titles(after), before.cut, after.cut])));
+        // by turns across the sides where the request holds them all: the parts in the reader's order, then the whole; a record of two sides at its
+        // earlier turn; a record the pool holds that stands in no side list after the sides, in the order of the one sum
+        const turnRows = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'W1', 'W2', 'X1', 'X2'].map((id) => fr(id));
+        const turnPool = [poolOf([['A1', 'A2', 'A3', 'A4'], ['B1', 'B2', 'B3', 'A2'], ['W1', 'A1', 'W2'], ['X2', 'X1'], ['X1']])];
+        const turnSides = sidesOf([[0, ['A1', 'A2', 'A3', 'A4']], [1, ['B1', 'B2', 'B3', 'A2']], [-1, ['W1', 'A1', 'W2']]]);
+        const turns = BW2.bw2FatwaCut(turnRows, turnPool, { question: q3, sides: turnSides, parts: 2 });
+        // (the same lists with the whole's side handed FIRST and the second part before the first: the order of the sides is the parts' own, not the order they are handed in)
+        const turnsShuffled = BW2.bw2FatwaCut(turnRows, turnPool, { question: q3, sides: [turnSides[2], turnSides[1], turnSides[0]], parts: 2 });
+        ok('CC34-Cb BY TURNS ACROSS THE SIDES (C1): each part is a side ranked by its own lists alone and the lists of the message whole are one more side; the parts give their best in the reader\'s order, the whole after the parts\' floors and last in every round; a record of two sides stands at its EARLIER turn and is given once; a record the pool holds that no side list holds stands after the sides in the order of the one sum, and none is lost; the order of the sides is the parts\' own whatever order the lists are handed in',
+          same3(titles(turns), ['A1', 'B1', 'A2', 'B2', 'A3', 'B3', 'A4', 'W1', 'W2', 'X1', 'X2']) && same3(titles(turnsShuffled), titles(turns)) && turns.pooled === 11 && turns.cut === 0,
+          ascii(JSON.stringify([titles(turns), titles(turnsShuffled), turns.cut])));
+        // the floor is a part's: three parts, four records each, the other rows leaving no room -- nine stand, three a part
+        const three = [['A1', 'A2', 'A3', 'A4'], ['B1', 'B2', 'B3', 'B4'], ['C1', 'C2', 'C3', 'C4']];
+        const threeRows = [...three.flat().map((id) => fr(id)), ...crowd34];
+        const threePool = [poolOf(three)]; const threeSides = sidesOf(three.map((ids, p) => [p, ids]));
+        const floor3 = BW2.bw2FatwaCut(threeRows, threePool, { question: q3, sides: threeSides, parts: 3 });
+        const floorOf = (floor) => titles(BW2.bw2FatwaCut(threeRows, threePool, { question: q3, sides: threeSides, parts: 3, floor }));
+        // (the cause's rows: eight records of the first part and five of the second -- a floor above the six of before is read as six; a value that is no number is the floor of the code)
+        const capOf = (floor) => titles(BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2, floor }));
+        // (the rows of the turns above, which hold a side of the whole: a floor of none is read as one -- the whole gives nothing before every part has given its first)
+        const wholeFloor = (floor) => titles(BW2.bw2FatwaCut(turnRows, turnPool, { question: q3, sides: turnSides, parts: 2, floor }));
+        // (two parts of one record each and a whole of eight: the floors give two, and the six of before stand all the same -- the rest by turns)
+        const W8 = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'];
+        const thin = BW2.bw2FatwaCut([fr('A1'), fr('B1'), ...W8.map((id) => fr(id)), ...crowd34], [poolOf([['A1'], ['B1'], W8])], { question: q3, sides: sidesOf([[0, ['A1']], [1, ['B1']], [-1, W8]]), parts: 2 });
+        // (two parts whose searches brought the same three records, and one more each: a record an earlier part's turn placed is in the later part's floor)
+        const shared = BW2.bw2FatwaCut([...['S1', 'S2', 'S3', 'A4', 'B4', 'W1'].map((id) => fr(id)), ...crowd34], [poolOf([['S1', 'S2', 'S3', 'A4'], ['S1', 'S2', 'S3', 'B4'], ['W1']])],
+          { question: q3, sides: sidesOf([[0, ['S1', 'S2', 'S3', 'A4']], [1, ['S1', 'S2', 'S3', 'B4']], [-1, ['W1']]]), parts: 2 });
+        ok('CC34-Cc THE FLOOR IS A PART\'S (C2): on a turn of three parts whose other rows leave no room, each part\'s ' + BW2.BW2_C34_PART_FLOOR + ' best stand in the request -- ' + (3 * BW2.BW2_C34_PART_FLOOR) + ' fatwas where the one floor of before kept ' + BW2.BW2_F3_FATWA_FLOOR + '; a floor handed in is read between 1 and ' + BW2.BW2_F3_FATWA_FLOOR + ' (a part with fewer records gives what it has; above it, it is read as that; none, as one -- the whole gives nothing before every part gave its first; a value that is no whole number is the floor of the code); the turn\'s floors together are never fewer than the ' + BW2.BW2_F3_FATWA_FLOOR + ' of before -- two parts of one record each still leave six seats, the rest by turns; and a record an earlier part\'s turn placed counts in the later part\'s floor',
+          BW2.BW2_C34_PART_FLOOR >= 3 && BW2.BW2_C34_PART_FLOOR <= BW2.BW2_F3_FATWA_FLOOR
+          && same3(titles(floor3), Array.from({ length: BW2.BW2_C34_PART_FLOOR }, (_, r) => three.map((ids) => ids[r])).flat()) && floor3.cut === 12 - 3 * BW2.BW2_C34_PART_FLOOR
+          && same3(floorOf(1), ['A1', 'B1', 'C1', 'A2', 'B2', 'C2']) && same3(floorOf(4), ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3', 'A4', 'B4', 'C4']) && same3(floorOf(99), floorOf(6)) && floorOf(6).length === 12
+          && same3(floorOf(2.5), titles(floor3)) && same3(floorOf(0), floorOf(1))
+          && same3(capOf(99), capOf(6)) && capOf(6).length === 11 && same3(capOf('x'), titles(after)) && same3(capOf(undefined), titles(after))
+          && same3(wholeFloor(0), wholeFloor(1)) && same3(wholeFloor(1), ['A1', 'B1', 'A2', 'B2', 'W1', 'A3', 'B3', 'W2', 'A4', 'X1', 'X2'])
+          && same3(titles(thin), ['A1', 'B1', 'W1', 'W2', 'W3', 'W4']) && same3(titles(shared), ['S1', 'S2', 'S3', 'A4', 'B4', 'W1']),
+          ascii(JSON.stringify([titles(floor3), floorOf(1), floorOf(4).length, floorOf(99).length, floorOf(2.5).length, titles(thin), titles(shared)])));
+        // inside a side: the words' lists summed among themselves, the meaning's among themselves, by turns -- as CC30 M ranks a turn of one question
+        const nearRows = ['A1', 'A2', 'A3', 'N1', 'N2', 'B1', 'B2'].map((id) => fr(id));
+        const nearSides = sidesOf([[0, ['A1', 'A2', 'A3']], [0, ['N1', 'A2', 'N2'], true], [1, ['B1', 'B2']]]);
+        const nearCut = BW2.bw2FatwaCut(nearRows, [poolOf([['A1', 'A2', 'A3'], ['N1', 'A2', 'N2'], ['B1', 'B2']])], { question: q3, sides: nearSides, parts: 2 });
+        // (two words' lists of one side: a record both put high stands above the first of one -- the sum of before, over the side's own lists)
+        const sumCut = BW2.bw2FatwaCut(['P', 'Q', 'R', 'B1'].map((id) => fr(id)), [poolOf([['P', 'Q', 'R'], ['Q', 'R'], ['B1']])], { question: q3, sides: sidesOf([[0, ['P', 'Q', 'R']], [0, ['Q', 'R']], [1, ['B1']]]), parts: 2 });
+        // (a list that holds one record three times counts it once, at its first place: the record a list put first stays above it)
+        const dupCut = BW2.bw2FatwaCut(['P', 'Q', 'B1'].map((id) => fr(id)), [poolOf([['Q', 'P'], ['B1']])], { question: q3, sides: sidesOf([[0, ['Q', 'P', 'P', 'P']], [1, ['B1']]]), parts: 2 });
+        // (a list whose part is no part of the turn -- a number beyond its parts, a negative one, a value that is no number -- is a list of the whole: its own order stands, after the parts' turn)
+        const rangeOf = (part) => titles(BW2.bw2FatwaCut(['A1', 'A2', 'B1', 'O1', 'O2'].map((id) => fr(id)), [poolOf([['A1', 'A2'], ['B1'], ['O1', 'O2'], ['O2']])], { question: q3, sides: sidesOf([[0, ['A1', 'A2']], [1, ['B1']], [part, ['O1', 'O2']]]), parts: 2, floor: 1 }));
+        ok('CC34-Cd INSIDE A SIDE THE ORDER IS THE ORDER OF BEFORE (C1): a part\'s records are ranked by the sum of before over THAT part\'s lists alone -- a record two of its lists both put high stands above the first of one -- and where one of its lists was asked by meaning, the words\' order and the meaning\'s order give by turns, the words\' first, a record of both once; a list counts a record once, at its first place; a list whose part is no part of the turn is a list of the whole',
+          same3(titles(nearCut), ['A1', 'B1', 'N1', 'B2', 'A2', 'A3', 'N2']) && same3(titles(sumCut), ['Q', 'B1', 'R', 'P']) && same3(titles(dupCut), ['Q', 'B1', 'P'])
+          && [7, 2, -3, 'x', 1.5, null].every((part) => same3(rangeOf(part), ['A1', 'B1', 'A2', 'O1', 'O2'])),
+          ascii(JSON.stringify([titles(nearCut), titles(sumCut)])));
+        // no side, one part, or no record of a side among the rows: the cut of before, byte for byte
+        const asBefore = (opts) => JSON.stringify(BW2.bw2FatwaCut(causeRows, causePool, { question: q3, ...opts })) === JSON.stringify(before);
+        ok('CC34-Ce A TURN OF ONE PART, AND A TURN THAT HANDS NO SIDE, IS THE CUT OF BEFORE BYTE FOR BYTE: the very lists handed with a count of one part, of none, or of no whole number; no list; a value that is no list; lists that hold no record; and lists none of whose records stands among the rows -- each gives the rows of before, in their order, and the same counts',
+          asBefore({ sides: causeSides, parts: 1 }) && asBefore({ sides: causeSides, parts: 0 }) && asBefore({ sides: causeSides }) && asBefore({ sides: causeSides, parts: 2.5 }) && asBefore({ sides: [], parts: 2 }) && asBefore({ sides: null, parts: 2 }) && asBefore({ sides: 'x', parts: 2 })
+          && asBefore({ sides: [{ part: 0, near: false, ids: [] }, null, { part: 1 }], parts: 2 }) && asBefore({ sides: sidesOf([[0, ['Z1', 'Z2']], [1, ['Z3']]]), parts: 2 }),
+          ascii(JSON.stringify([asBefore({ sides: causeSides, parts: 1 }), asBefore({ sides: [], parts: 2 }), asBefore({ sides: sidesOf([[0, ['Z1', 'Z2']], [1, ['Z3']]]), parts: 2 })])));
+      }
+
       // ---------------------------------------------------------------- CC30 M (2026-12-22): BY MEANING, BESIDE
       // MEASURED (CC29 E3): by the words of the question the very-case fatwa stands in the first 12 for 24 questions of 32, by its meaning for 27,
       // the two lists side by side for 28. A small service (fatwa-near) holds the model and the store's vectors and answers a question with the

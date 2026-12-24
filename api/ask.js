@@ -3541,6 +3541,9 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),
           ...(Number.isInteger(t.headsCleaned) ? { headsCleaned: t.headsCleaned } : {}), // CC33 O3: the heads the release cleaned (an adult's turn, the switch on)
           ...(Number.isInteger(t.stretchWaitMs) ? { stretchParts: t.stretchParts || 0, stretchWaitMs: t.stretchWaitMs } : {}), // CC33 R: the parts a stretch's own reading gave the turn, and how long the turn waited for them after its own gather
+          // CC34 C4: on a turn of two parts or more that gave the cut its sides -- for each part in the reader's order, the fatwas of its own searches the judge was shown
+          // (numbers joined by a plus sign), and the count of the parts whose own searches returned rows the judge was shown none of (with the switch off, neither)
+          ...(typeof t.partSeats === 'string' ? { partSeats: t.partSeats, partsUnseen: Number.isInteger(t.partsUnseen) ? t.partsUnseen : 0 } : {}),
           // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
           phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
           // CC30 S1: the lessons searches asked for the passage that matched, those the service answered as the service of before, and the lesson
