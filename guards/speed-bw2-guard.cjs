@@ -2410,6 +2410,44 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const cm = await run({ question: Q6, fatwa: [ROW_Q6], writerText: w, takhrijImpl: matched });
       ok('C1g the lookup still runs first and adds its parenthetical when it matches, inside the unit',
         (cm.deltas[0] || '').includes(Q6_MATN + '\u00bb' + PAREN_Q6) && cm.out.telemetry.takhrijMatched === 1, ascii(cm.deltas.join('|')));
+      // ---- CC34 T (order CC34, part T): the turn hands the seat that composes the Companion's opener ONE word -- on an adult's turn, with the
+      // switch on -- and no other turn does (lib/before-writing-v2.js, the per-unit call; lib/takhrij.js reads it). The seat's own rule is
+      // held by guards/takhrij-contract-guard.cjs (CC34-Ta to CC34-Th); here the word is followed THROUGH THE TURN.
+      {
+        const told = []; const spy = async (text, input) => { told.push(input ? input.leadWhole : 'no input'); return matched(text); };
+        const seen = async (more) => { told.length = 0; await run({ question: Q6, fatwa: [ROW_Q6], writerText: w, takhrijImpl: spy, ...more }); return told.slice(); };
+        const adult = await seen({});
+        ok('CC34-Ti THE TURN HANDS THE SEAT PART T\'S WORD ON AN ADULT\'S TURN (T1): every call of the seat that composes the opener is told leadWhole true',
+          adult.length > 0 && adult.every((v) => v === true), JSON.stringify(adult));
+        const teen = await seen({ band: 'teen' }); const young = await seen({ band: 'young' });
+        ok('CC34-Ti ...and NOT on a teen\'s or a young reader\'s turn: the seat is called and is told false',
+          teen.length > 0 && young.length > 0 && [...teen, ...young].every((v) => v === false), JSON.stringify([teen, young]));
+        const offs = []; for (const v of ['off', 'false', '0']) offs.push(await seen({ env: { CC34_T_LEAD_WHOLE: v } }));
+        ok('CC34-Ti ...and NOT with the switch off (off, false, 0): told false; any other value of the row is on',
+          offs.every((x) => x.length > 0 && x.every((v) => v === false)) && (await seen({ env: { CC34_T_LEAD_WHOLE: 'on' } })).every((v) => v === true), JSON.stringify(offs));
+        // THE REAL SEAT THROUGH THE TURN: the seat of lib/takhrij.js itself, its library a fixture that proves the unit's matn in the two Sahihs
+        // from ONE Companion. The writer's unit of question 6 leads its matn in with words BEFORE the Prophetic frame (a governed lead-in).
+        const TKM = await esm('lib/takhrij.js');
+        const AISHA = '\u0639\u0627\u0626\u0634\u0629 \u0631\u0636\u064a \u0627\u0644\u0644\u0647 \u0639\u0646\u0647\u0627';
+        const atomT = (matn) => '\u062d\u062f\u062b\u0646\u0627 \u0633\u0641\u064a\u0627\u0646 \u0639\u0646 ' + AISHA + ' \u0642\u0627\u0644\u062a: \u0642\u0627\u0644 \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645: \u00ab' + matn + '\u00bb';
+        const lookupT = async (matns) => (Array.isArray(matns) ? matns : []).map((matn) => ({ matn, subjectIds: ['FC-000645', 'FC-000648'], atoms: [atomT(matn), atomT(matn)] }));
+        const passes = []; const realSeat = async (text, input) => { const p = await TKM.applyTakhrij(text, { ...(input || {}), env: { ...((input && input.env) || {}), TAKHRIJ_V1: 'on' }, lookup: lookupT }); passes.push(p); return p; };
+        const OPEN_T = '\u0639\u0646 ' + AISHA + ': \u00ab'; const AGREED = '(\u0645\u062a\u0641\u0642 \u0639\u0644\u064a\u0647)';
+        const through = async (writerText, more = {}) => { passes.length = 0; const r = await run({ question: Q6, fatwa: [ROW_Q6], writerText, takhrijImpl: realSeat, ...more }); return { text: r.deltas.join(''), problems: passes.flatMap((p) => p.problems || []), declined: passes.flatMap((p) => p.entries || []).filter((e) => e.openerDeclined === 'lead_governed').length }; };
+        const leadOwn = Q6_LEAD.slice(Q6_LEAD.indexOf(' ') + 1); // (the lead-in's words after its first: the head seat may take that word's welded letter)
+        const gov = await through(w); const govOff = await through(w, { env: { CC34_T_LEAD_WHOLE: 'off' } });
+        ok('CC34-Tj THROUGH THE TURN, THE REAL SEAT (T1): a unit whose lead-in stands after words of its clause goes out with the writer\'s own lead-in, the matn and the parenthetical -- no opener; the decline is on the pass (lead_governed, once) and on the matn\'s record',
+          gov.text.includes(leadOwn + ' \u00ab' + Q6_MATN + '\u00bb ' + AGREED) && !gov.text.includes(OPEN_T) && gov.problems.filter((p) => p === 'lead_governed').length === 1 && gov.declined === 1,
+          ascii(JSON.stringify(gov)));
+        ok('CC34-Tj ...THE CAUSE, the switch off: the same unit goes out with the opener written over the lead-in, after the words that governed it, and nothing is counted',
+          govOff.text.includes(OPEN_T + Q6_MATN) && !govOff.text.includes(leadOwn) && govOff.problems.length === 0 && govOff.declined === 0, ascii(JSON.stringify(govOff)));
+        const linesT = [Q6_LEADIN, Q6_FRAMED, Q6_AFTER].join('\n'); const own = await through(linesT); const ownOff = await through(linesT, { env: { CC34_T_LEAD_WHOLE: 'off' } });
+        ok('CC34-Tj ...and a lead-in that opens its line is written with the opener AS BEFORE: the reader\'s text told the word is the text with the switch off, byte for byte, and nothing is counted',
+          own.text.includes(OPEN_T + Q6_MATN) && own.text === ownOff.text && own.problems.length === 0 && own.declined === 0, ascii(JSON.stringify([own, ownOff])));
+        const teenT = await through(w, { band: 'teen' }); const teenOff = await through(w, { band: 'teen', env: { CC34_T_LEAD_WHOLE: 'off' } });
+        ok('CC34-Tj ...and a teen\'s turn is not moved: with the seat wired by this guard the unit is the unit of the switch off, byte for byte',
+          teenT.text === teenOff.text && teenT.declined === 0 && !teenT.problems.includes('lead_governed'), ascii(JSON.stringify([teenT, teenOff])));
+      }
       const SHORT = '\u0627\u0644\u062d\u062c \u0639\u0631\u0641\u0629';
       const SHORT_ROW = '\u0627\u0644\u062d\u062c\u064f\u0651\u2026\u0639\u0631\u0641\u0629\u064f';
       ok('C1h the minimum: MIN_CARRIED_LETTERS is 12, and a shorter matn is never carried by the spacing-free test alone',

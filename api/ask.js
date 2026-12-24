@@ -4123,6 +4123,9 @@ export default async function handler(req, res) {
             question: questionText,
             // ITEM D4 (147) -- 2026-10-15 brain-line: one parenthetical per matn per day, in both modes.
             memo: (await import('../lib/takhrij-memo.js')).takhrijMemo,
+            // CC34 T1: the Companion's opener takes a lead-in that opens its clause, or is not written (the switch CC34_T_LEAD_WHOLE; this pass is
+            // reached on an adult's turn alone: `wired` above)
+            leadWhole: cureOn('TL'),
             lookup: runnerLookup(runTool, {
               table: createEvidenceTable(),
               degraded: runnerDegraded,
