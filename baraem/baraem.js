@@ -100,9 +100,10 @@
     mute: '<path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/><path d="M15.5 9.2l5 5.6M20.5 9.2l-5 5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     play: '<path d="M8 5.2v13.6a1 1 0 001.5.86l11-6.8a1 1 0 000-1.72l-11-6.8A1 1 0 008 5.2z" fill="currentColor" transform="translate(-1.5 0)"/>',
     pause: '<rect x="6" y="5" width="4.4" height="14" rx="1.6" fill="currentColor"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6" fill="currentColor"/>',
-    replay: '<path d="M18.4 8.2A7.6 7.6 0 104.6 13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" transform="rotate(200 12 12)"/><path d="M4.2 4.4v5h5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    // again (the games' "play again"): one plain round arrow with a solid head, unlike every symbol of the control rows.
+    // again: one plain round arrow with a solid head, for the games' "play again". replay (the control rows' "say again", and
+    // the reload control of the error screen) is the same arrow: the lead's decision in order KIDS4, A8.2.
     again: '<path d="M17.7 7.2A7.4 7.4 0 1 1 9.5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M14.2 3.4L9.9 8.6 8 1.9z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
+    replay: '<path d="M17.7 7.2A7.4 7.4 0 1 1 9.5 5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M14.2 3.4L9.9 8.6 8 1.9z" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
     // next and previous: one plain rounded arrow-head each, no bar beside it. Arabic order: forward points left, back points right.
     // restart: an arrow that turns back, a shape of its own beside the arrow-heads and the round arrow of "say again".
     next: '<path d="M14.8 5.2L8 12l6.8 6.8" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>',
