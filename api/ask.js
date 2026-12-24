@@ -2988,7 +2988,7 @@ export default async function handler(req, res) {
     const halfLine = halves ? halfNotAnswered(halves.worldly) : '';
     // (the worldly part's own text on the wire: only where it stands first and the streaming row is on -- the gather-then-write seat below)
     // (CC26 K: `kept` is the worldly part's own record of a struck sentence beside sound ones -- closed words and counts, or null)
-    const halfHead = { wire: null, live: false, sent: '', outcome: 'written', kept: null };
+    const halfHead = { wire: null, live: false, sent: '', outcome: 'written', kept: null, cards: [] }; // (CC36 C2: `cards` -- the worldly part's own cards, as they stand at its end)
     const halfTable = { out: null }; // (CC30 U3: the test of a unit, set by the half's run below)
     const pushHalf = ({ piece, text }) => {
       if (!halfHead.live || !halfHead.wire || text !== halfHead.sent + piece) return false;
@@ -3038,6 +3038,7 @@ export default async function handler(req, res) {
       halfHead.kept = keptHalf;
       const tags = halfLoop.pickReaderCards(done.cited, MAX_SOURCES, (row) => buildSourceTag({ url: row.url, title: row.title, kind: row.kind || row.sourceKind || 'card' })).map((card) => card && card.tag).filter(Boolean);
       const said = finalizeReaderText({ text, question: halves.worldly, headFa: band === 'adult' && cureOn('O'), fallbackText: halfLine, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
+      halfHead.cards = tags; // CC36 C2: what stands at the end of this part's text (the gather road's seats of a spoken turn hold them to the end of the reply)
       return withSuicideComfort(withPatientReferral(said.text, halves.worldly, audienceBand), halves.worldly) + (done.truncated === true ? TRUNCATED_MARK : '') + (tags.length ? '\n\n' + tags.join('') : '');
     })().catch(() => { halfHead.outcome = 'failed'; return halfLine; });
     let taskSettled = false;
@@ -3342,7 +3343,7 @@ export default async function handler(req, res) {
     // (W5) the [absence] line of a handed-on turn that ends before its reply stands: the closed word says why the check was not asked
     const absenceEnds = (why) => { if (bw2Absence) console.log('[absence]', { seat: 'handed', first: bw2Absence.word, asked: false, why: ABSENCE_FINDINGS.includes(bw2Absence.word) ? why : 'not_a_finding', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 }); };
     if (bw2Taken) {
-      const { runBw2Turn: bw2Road, createBw2Wire: bw2Wire } = await import('../lib/before-writing-v2.js');
+      const { runBw2Turn: bw2Road, createBw2Wire: bw2Wire, bw2SpokenTail, bw2SpokenHalf, bw2SpokenOrder } = await import('../lib/before-writing-v2.js');
       const runBw2Turn = besideRoad(bw2Road);
       let keptWire = null; // CC19 U5: the religious half is written first, and the stream stays open for the worldly half
       // CC24 C6: IN THE READER'S ORDER. Where the worldly part was asked FIRST the religious half is held behind it (secondHalfWire): with the
@@ -3352,6 +3353,22 @@ export default async function handler(req, res) {
       const worldlyFirst = !!halves && halves.first === 'worldly';
       const headStreams = worldlyFirst && streamDecision(process.env).enabled;
       let secondWire = null;
+      // CC36 C2 (2026-12-24): A SPOKEN TURN WHOSE STREAM GOES ON AFTER THE GATHER ROAD (two halves; an answer beside a reader's text). The silent tags wait
+      // for the end of the WHOLE reply, across both halves: the road hands the tags it held (`spokenTags`), the worldly part goes out without the cards
+      // that stand at its end (`spokenHalf`), and all of them go out under the last text in the order a written turn shows them (`spokenEnd`).
+      const spokenTags = [];
+      let halfCards = [];
+      const spokenHalf = (text) => {
+        if (!spoken || !halves) return text;
+        const out = bw2SpokenHalf(text, halfHead.cards);
+        halfCards = out.held;
+        return out.text;
+      };
+      const spokenEnd = () => {
+        if (!spoken || !keptWire || keptWire.dead) return;
+        const tags = bw2SpokenOrder(worldlyFirst, halfCards, spokenTags);
+        if (tags.length && String(keptWire.sent || '')) keptWire.delta(bw2SpokenTail(String(keptWire.sent || ''), tags));
+      };
       const createBw2Wire = (...args) => {
         const wire = bw2Wire(...args);
         // CC24 C9: the answer of a question beside a text is held behind the reader's text, as a religious half is behind a worldly part asked first
@@ -3368,7 +3385,7 @@ export default async function handler(req, res) {
       const turnWire = createBw2Wire(res, { onOpen: clearKeepAlive });
       let headOut = null; // the worldly part going out first, then the divider in front of the religious half
       const sendHead = async () => {
-        const worldly = workFirst ? await workHead(secondWire.wire.opened) : await halfRun;
+        const worldly = workFirst ? await workHead(secondWire.wire.opened) : spokenHalf(await halfRun); // (CC36 C2: on a spoken turn, without its cards)
         halfHead.live = false;
         if (readerGone.aborted || keptWire.dead) return false;
         if (!halfHead.sent) keptWire.delta(worldly);
@@ -3413,6 +3430,7 @@ export default async function handler(req, res) {
           mode: readRequestedDepth(body.depth) || 'brief',
           band,
           spoken, // CC36 C1: the turn is a spoken one (an adult's call turn; decided where the mode is read)
+          spokenTail: spoken && keptWire ? (tags) => { spokenTags.push(...tags); } : null, // CC36 C2: the stream goes on after this road: its held tags come here
           system,
           model,
           maxTokens,
@@ -3592,14 +3610,16 @@ export default async function handler(req, res) {
         if (readerGone.aborted) return;
         if (halves) console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
           religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: headSent === true, firstBy: halves.firstBy });
+        spokenEnd(); // CC36 C2
         return keptWire.finish();
       }
       if (keptWire && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
-        const worldly = await halfRun;
+        const worldly = spokenHalf(await halfRun); // (CC36 C2: on a spoken turn, without its cards)
         if (readerGone.aborted) return;
         console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
           religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: !!String(keptWire.sent || ''), firstBy: halves.firstBy });
         keptWire.delta((String(keptWire.sent || '') ? '\n\n' + TASK_ANSWER_RULE + '\n\n' : '') + worldly);
+        spokenEnd(); // CC36 C2
         return keptWire.finish();
       }
       if (!(bw2Out && bw2Out.continued === true) || readerGone.aborted) return;
