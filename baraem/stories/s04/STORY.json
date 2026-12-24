@@ -1,0 +1,100 @@
+{
+ "id": "s04",
+ "shelf": "prophets",
+ "n": 4,
+ "title": "قصة صالح عليه السلام",
+ "source": [
+  "القرآن الكريم: سورة هود (الآيات ٦١ إلى ٦٨)، وسورة الأعراف (٧٣ إلى ٧٩)، وسورة الشعراء (١٤١ إلى ١٥٩)، وسورة الحجر (٨٠ إلى ٨٤)، وسورة القمر (٢٣ إلى ٣١)، وسورة الشمس (١١ إلى ١٥)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قوم ثمود",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ صَالِحٍ عَلَيْهِ السَّلَامُ، مَعَ قَوْمِهِ ثَمُودَ.",
+   "scene": "Title scene. A wide valley between red sandstone mountains at golden hour; doorways and tall house fronts carved into the rock faces. The story title sits in live text. Slow drift of light. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "بيوت في الجبال",
+   "narration": "كَانَ قَوْمُ ثَمُودَ يَسْكُنُونَ فِي أَرْضٍ اسْمُهَا الْحِجْرُ. وَكَانُوا يَنْحِتُونَ بُيُوتَهُمْ فِي الْجِبَالِ، وَيَبْنُونَ الْقُصُورَ فِي السُّهُولِ.",
+   "scene": "Closer: houses carved in the mountain rock with squared doors and steps; below on the plain, large built palaces with flat roofs. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "النعم",
+   "narration": "وَأَعْطَاهُمُ اللهُ بَسَاتِينَ وَعُيُونًا، وَزُرُوعًا وَنَخْلًا. لَكِنَّهُمْ عَبَدُوا غَيْرَ اللهِ.",
+   "scene": "The valley floor: gardens, springs of clear water, fields of crops and palm groves heavy with dates. In a square, a few bare standing stones (the idols) with no face, no limbs and no features. No person drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الدعوة",
+   "narration": "فَأَرْسَلَ اللهُ إِلَيْهِمْ نَبِيَّهُ صَالِحًا عَلَيْهِ السَّلَامُ. دَعَاهُمْ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَأَنْ يَسْتَغْفِرُوهُ وَيَتُوبُوا إِلَيْهِ.",
+   "scene": "A calm morning: a path through the palms toward the carved mountain, soft light on the rock. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "الآية",
+   "narration": "فَطَلَبُوا مِنْهُ آيَةً تَدُلُّ عَلَى صِدْقِهِ. فَجَعَلَ اللهُ لَهُمُ النَّاقَةَ آيَةً.",
+   "scene": "Open pasture at the foot of the mountains. Far off, one she-camel as a small flat shape with no face, standing on the grass in clear light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "ناقة الله",
+   "narration": "وَأَمَرَهُمْ أَنْ يَتْرُكُوهَا تَأْكُلُ فِي أَرْضِ اللهِ، وَأَلَّا يَمَسُّوهَا بِسُوءٍ. وَكَانَ الْمَاءُ يَوْمًا لَهَا وَيَوْمًا لَهُمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A stone well and a long water trough in the valley; the same far, faceless camel shape near the water; day turns to the next day, when the place is empty. Nobody drawn. After the narration the verse card opens (quranMoments).",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "المعصية",
+   "narration": "لَكِنَّهُمْ عَصَوْا أَمْرَ رَبِّهِمْ، وَقَتَلُوا النَّاقَةَ.",
+   "scene": "The same well and trough under a grey sky: the pasture is empty, the wind moves the dry grass. The camel is not shown and no harm is shown. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "الصيحة",
+   "narration": "فَأَخْبَرَهُمْ صَالِحٌ عَلَيْهِ السَّلَامُ أَنَّ الْعَذَابَ سَيَأْتِيهِمْ بَعْدَ ثَلَاثَةِ أَيَّامٍ. وَبَعْدَهَا جَاءَتْهُمْ صَيْحَةٌ شَدِيدَةٌ، فَهَلَكُوا فِي دِيَارِهِمْ.",
+   "scene": "The carved valley through three days: three sunrises passing over the rock; then a heavy dark sky, the ground trembling; then stillness, the carved houses silent and empty, their doors dark. Nobody and no body drawn at any moment.",
+   "ambience": "storm"
+  },
+  {
+   "id": "9",
+   "label": "النجاة",
+   "narration": "وَنَجَّى اللهُ صَالِحًا عَلَيْهِ السَّلَامُ وَالَّذِينَ آمَنُوا مَعَهُ بِرَحْمَةٍ مِنْهُ.",
+   "scene": "Dawn in a quiet green place away from the mountains: a few simple houses, palms, a calm clear sky. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 11,
+   "ayahFrom": 64,
+   "ayahTo": 64,
+   "label": "سورة هود، الآية ٦٤"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُطِيعَ أَمْرَ اللهِ وَلَا نَعْصِيَهُ، وَأَنْ نَشْكُرَهُ عَلَى نِعَمِهِ، وَأَنَّ اللهَ يُنَجِّي عِبَادَهُ الْمُؤْمِنِينَ.",
+ "lessonScene": "Closing card on the calm green dawn of scene 9. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 11,
+  "ayahFrom": 66,
+  "ayahTo": 66,
+  "label": "سورة هود، الآية ٦٦"
+ },
+ "clips": {
+  "segments": "st.s04.<segment id>",
+  "lesson": "st.s04.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source'; the wording waits for the sharia reviewers and for a pass against the two books the owner chose.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "Nobody is drawn in any scene, and no body is shown after the punishment. The she-camel is only ever a far, flat shape with no face; her killing is not shown in any way. The idols of scene 3 are bare standing stones."
+ ]
+}

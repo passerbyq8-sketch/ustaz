@@ -1,0 +1,13 @@
+{
+ "about": "The pictures of story s45: one painted plate for each part, with the layers that move over it. The Prophet and Umar ibn Abi Salama are never drawn, in any form: no figure, no shadow and no hand. The food scenes show the dish only. The numbers one, two and three are the section's own badge in live text, and the words said before food in the fifth part are live text read from the content file (adhkar chapter 69), never painted into a picture.",
+ "scenes": {
+  "1": {"pic":"d1","cam":[0.1,0.4],"sec":9},
+  "2": {"pic":"d2","cam":[0.25,0.5],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":4,"w":60}]},
+  "3": {"pic":"d3","still":true,"cam":[0.4,0.58],"sec":13},
+  "4": {"pic":"d3","still":true,"cam":[0.58,0.45],"sec":10,"layers":[{"kind":"fx","cls":"tint","style":"--c:#FFE3B0;--o:.14;--o2:.14"}]},
+  "5": {"pic":"d3","still":true,"cam":[0.76,0.86],"sec":6,"layers":[{"kind":"live","num":1,"x":14,"y":70,"cls":"wait","at":0.06},{"kind":"live","dhikr":69,"line":0,"x":50,"y":84,"cls":"wait","at":0.3}]},
+  "6": {"pic":"d6","still":true,"cam":[0.58,0.72],"sec":5,"layers":[{"kind":"live","num":2,"x":14,"y":70,"cls":"wait","at":0.06}]},
+  "7": {"pic":"d3","still":true,"cam":[0.58,0.72],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":22,"y":58,"w":56},{"kind":"live","num":3,"x":14,"y":70,"cls":"wait","at":0.06}]},
+  "8": {"pic":"d8","cam":[0.2,0.5],"sec":8}
+ }
+}

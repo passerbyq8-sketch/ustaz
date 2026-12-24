@@ -1,0 +1,107 @@
+{
+ "id": "s10",
+ "shelf": "prophets",
+ "n": 10,
+ "title": "قصة أيوب عليه السلام",
+ "source": [
+  "القرآن الكريم: سورة الأنبياء (الآيتان ٨٣ و٨٤)، وسورة ص (الآيات ٤١ إلى ٤٤)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الصبر الجميل",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ أَيُّوبَ عَلَيْهِ السَّلَامُ، قِصَّةِ الصَّبْرِ الْجَمِيلِ.",
+   "scene": "Title scene. A green homestead at golden hour: a stone house, fields, trees and a well. The story title sits in live text. Slow drift of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "العبد الصالح",
+   "narration": "كَانَ أَيُّوبُ عَلَيْهِ السَّلَامُ عَبْدًا صَالِحًا، يَشْكُرُ اللهَ عَلَى نِعَمِهِ، وَكَانَ لَهُ أَهْلٌ يُحِبُّهُمْ.",
+   "scene": "The homestead by day, full and green: ripe fields, fruit trees, lit windows, a path to the door. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الابتلاء",
+   "narration": "ثُمَّ ابْتَلَاهُ اللهُ بِمَرَضٍ شَدِيدٍ، وَطَالَ مَرَضُهُ، وَتَغَيَّرَتْ أَحْوَالُهُ كُلُّهَا.",
+   "scene": "The same place in grey quiet light: the fields bare, the trees without fruit, the windows dark. Then the inside of a simple room at night: a mat, a clay lamp with a small flame, a jar of water. The room is empty: no figure, no bed with anyone in it.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "الصبر",
+   "narration": "لَكِنَّ أَيُّوبَ عَلَيْهِ السَّلَامُ لَمْ يَغْضَبْ وَلَمْ يَشْتَكِ إِلَى النَّاسِ. بَقِيَ صَابِرًا، يَذْكُرُ اللهَ وَيَرْضَى بِمَا قَدَّرَهُ.",
+   "scene": "Night over the quiet house: stars, the small steady light in one window, seasons passing slowly across the sky. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "الدعاء",
+   "narration": "ثُمَّ دَعَا رَبَّهُ دُعَاءً جَمِيلًا مُؤَدَّبًا، ذَكَرَ فِيهِ مَا أَصَابَهُ، وَأَثْنَى عَلَى رَبِّهِ بِأَنَّهُ أَرْحَمُ الرَّاحِمِينَ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The darkest hour before dawn, then one soft warm light grows on the horizon. Nobody drawn. After the narration the first verse card opens (quranMoments).",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "عين الماء",
+   "narration": "فَاسْتَجَابَ اللهُ دُعَاءَهُ. أَمَرَهُ أَنْ يَضْرِبَ الْأَرْضَ بِرِجْلِهِ، فَنَبَعَتْ عَيْنُ مَاءٍ بَارِدٍ.",
+   "scene": "Dawn on rocky ground near the house: a spring of clear cool water bursts from the earth and runs into a small pool. No figure and no foot is drawn: the scene opens on the ground and the water.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "7",
+   "label": "الشفاء",
+   "narration": "فَاغْتَسَلَ مِنْهَا وَشَرِبَ، فَشَفَاهُ اللهُ وَذَهَبَ عَنْهُ الْمَرَضُ كُلُّهُ.",
+   "scene": "The pool of clear water in morning light, ripples spreading, fresh green growing at its edge, a clay cup beside it. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "8",
+   "label": "رحمة الله",
+   "narration": "وَرَدَّ اللهُ عَلَيْهِ أَهْلَهُ، وَأَعْطَاهُ مِثْلَهُمْ مَعَهُمْ، رَحْمَةً مِنْهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The homestead again, greener and fuller than at first: more trees, wide ripe fields, every window lit, the spring running past the house. Nobody drawn. After the narration the second verse card opens (quranMoments).",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "نعم العبد",
+   "narration": "وَأَثْنَى اللهُ عَلَيْهِ فِي الْقُرْآنِ، فَوَصَفَهُ بِالصَّبْرِ، وَبِأَنَّهُ عَبْدٌ صَالِحٌ كَثِيرُ الرُّجُوعِ إِلَى رَبِّهِ.",
+   "scene": "Calm evening over the green homestead and the spring, first stars. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "5",
+   "surah": 21,
+   "ayahFrom": 83,
+   "ayahTo": 83,
+   "label": "سورة الأنبياء، الآية ٨٣"
+  },
+  {
+   "after": "8",
+   "surah": 21,
+   "ayahFrom": 84,
+   "ayahTo": 84,
+   "label": "سورة الأنبياء، الآية ٨٤"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَصْبِرَ إِذَا مَرِضْنَا أَوْ أَصَابَنَا مَا نَكْرَهُ، وَأَنْ نَدْعُوَ اللهَ وَنَحْنُ نَعْلَمُ أَنَّهُ أَرْحَمُ الرَّاحِمِينَ.",
+ "lessonScene": "Closing card on the calm evening of scene 9. Under the lesson line, the end verse (the supplication) from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 21,
+  "ayahFrom": 83,
+  "ayahTo": 83,
+  "label": "سورة الأنبياء، الآية ٨٣"
+ },
+ "clips": {
+  "segments": "st.s10.<segment id>",
+  "lesson": "st.s10.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source'; the wording waits for the sharia reviewers and for a pass against the two books the owner chose.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "Nobody is drawn in any scene: no sick person, no bed with anyone in it, no foot at the spring."
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "about": "The pictures of story s53, a story composed for children: one painted plate for each part. The boy and his mother are the section's paper figures with blank faces: no eyes, no mouth, no features; dress is modest. Fear is shown by posture only. The cat is one far flat shape with no face.",
+ "scenes": {
+  "1": {"pic":"k1","cam":[0.2,0.55],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":4,"w":60}]},
+  "2": {"pic":"k2","still":true,"cam":[0.3,0.55],"sec":12},
+  "3": {"pic":"k2","still":true,"cam":[0.45,1],"sec":7,"layers":[{"kind":"plate","pic":"k3","cls":"xfade","at":0.34,"dur":0.5},{"pic":"cat","cls":"","x":36,"y":47.5,"w":9}]},
+  "4": {"pic":"k4","still":true,"cam":[1,0.2],"sec":10,"layers":[{"pic":"cat","cls":"","x":36,"y":47.5,"w":9}]},
+  "5": {"pic":"k5","still":true,"cam":[0.2,0.45],"sec":8},
+  "6": {"pic":"k6","still":true,"cam":[0.2,0.5],"sec":13},
+  "7": {"pic":"k7","still":true,"cam":[0.5,0.25],"sec":9},
+  "end": {"pic":"k7","still":true,"cam":[0.25,0.25],"sec":3,"layers":[{"kind":"fx","cls":"tint","style":"--c:#FFE3B0;--o:.16;--o2:.16"}]}
+ }
+}

@@ -280,6 +280,32 @@ html[data-ez-worlds][data-ez-zad] .ezc-brand {flex:1;flex-direction:row;align-it
 html[data-ez-worlds][data-ez-zad] .ez-zad-mark img {display:block;width:34px;height:37px;}
 html[data-ez-worlds][data-ez-zad] .ez-zad-mark img.ez-zad-mark-dark, html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark img.ez-zad-mark-light {display:none;}
 html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-zad-mark img.ez-zad-mark-dark {display:block;}
+/* KIDS2 ADDENDUM-2 B1 -- the door of the children's section, where the mark stood (Arabic interface). One rounded badge: the
+   section's sprout and its name on the section's warm paper. Its touch box is the bar's 44 px; the paper is drawn 36 px high, the
+   reminder pill's own height. With that pill shown beside it on a narrow phone it folds to its emblem, so the pill and the next
+   prayer keep their places and their full form. */
+html[data-ez-worlds][data-ez-zad] .ezc-brand:has(.ez-kids-door) {min-width:44px;}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door {position:relative;isolation:isolate;flex:none;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-width:44px;height:44px;padding-inline:9px 13px;border-radius:18px;color:#2A2850;font:700 14px/1.4 var(--ezw-font);white-space:nowrap;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door::before {content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:18px;background:linear-gradient(120deg,#FFF6DD 0%,#FFE4BC 58%,#FFD3C2 100%);box-shadow:inset 0 0 0 1px rgba(214,150,70,.38),0 2px 0 rgba(214,150,70,.4);transition:transform .12s ease,box-shadow .12s ease;}
+html[data-ez-worlds][data-ez-zad][data-theme="dark"] .ez-kids-door::before {background:linear-gradient(120deg,#F7E9C8 0%,#F3D6A8 58%,#EFC4A8 100%);box-shadow:inset 0 0 0 1px rgba(255,240,210,.55),0 2px 0 rgba(0,0,0,.35);}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door:active::before {transform:translateY(1px);box-shadow:inset 0 0 0 1px rgba(214,150,70,.38),0 1px 0 rgba(214,150,70,.4);}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door:focus-visible {outline:2px solid var(--s1-blue);outline-offset:-2px;}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door-emblem {flex:none;display:grid;place-items:center;width:26px;height:26px;}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door-emblem svg {display:block;width:24px;height:24px;overflow:visible;}
+html[data-ez-worlds][data-ez-zad] .ez-kids-door-sprout {transform-box:fill-box;transform-origin:50% 100%;animation:ez-kids-door-sway 5.6s ease-in-out infinite alternate;}
+@keyframes ez-kids-door-sway {from {transform:rotate(-4deg);} to {transform:rotate(5deg);}}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ez-worlds][data-ez-zad] .ez-kids-door-sprout {animation:none;}
+  html[data-ez-worlds][data-ez-zad] .ez-kids-door::before {transition:none;}
+}
+@media (max-width: 419px) {
+  html[data-ez-worlds][data-ez-zad] .ezc-rail-inner:has(.ez-zad-ring.is-on) .ez-kids-door {gap:0;padding-inline:9px;}
+  html[data-ez-worlds][data-ez-zad] .ezc-rail-inner:has(.ez-zad-ring.is-on) .ez-kids-door-name {display:none;}
+}
+@media (max-width: 339px) {
+  html[data-ez-worlds][data-ez-zad] .ez-kids-door {gap:0;padding-inline:9px;}
+  html[data-ez-worlds][data-ez-zad] .ez-kids-door-name {display:none;}
+}
 html[data-ez-worlds][data-ez-zad] .ez-zad-nextlink {display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:0;background:none;color:var(--s1-muted);font:500 14px/1.4 var(--ezw-font);white-space:nowrap;cursor:pointer;}
 /* L: a long prayer name (Oromo at 360) wraps onto a second line; the clock and the time never shrink, nothing is cut */
 html[data-ez-worlds][data-ez-zad] .ezc-brand {flex:1 1 auto;min-width:34px;}

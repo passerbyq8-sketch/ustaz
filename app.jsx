@@ -16710,6 +16710,32 @@ function ezikClearLibrary() {
     if (idb && typeof idb.deleteDatabase === 'function') idb.deleteDatabase(EZLIB_NOTES_DB);
   } catch (e) {}
 }
+// ORDER KIDS2 (PART X) -- THE CHILDREN'S SECTION'S OWN STORE. The section is a page of this origin that keeps the
+// child's name, age, choice of boy or girl, progress, settings and colouring under localStorage keys that all begin
+// with BARAEM_STORE_PREFIX, and a parent's recorded message in the one database BARAEM_VOICE_DB. "Delete all my data"
+// sweeps both -- by prefix, because the names are the section's own (B.KEY and B.DB in its core file), not this
+// file's; tools/delete-truth-measure.cjs holds the two files to each other and presses the button on a seeded store.
+const BARAEM_STORE_PREFIX = 'baraem_';
+const BARAEM_VOICE_DB = 'baraem-voice-v1';
+function ezikClearBaraem() {
+  try {
+    const mine = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (typeof k === 'string' && k.indexOf(BARAEM_STORE_PREFIX) === 0) mine.push(k);
+    }
+    mine.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+  } catch (e) {}
+  try {
+    const ss = window.sessionStorage, tab = [];
+    for (let i = 0; i < ss.length; i++) { const k = ss.key(i); if (typeof k === 'string' && k.indexOf(BARAEM_STORE_PREFIX) === 0) tab.push(k); }
+    tab.forEach((k) => { try { ss.removeItem(k); } catch (e) {} });
+  } catch (e) {}
+  try {
+    const idb = typeof window !== 'undefined' ? window.indexedDB : null;
+    if (idb && typeof idb.deleteDatabase === 'function') idb.deleteDatabase(BARAEM_VOICE_DB);
+  } catch (e) {}
+}
 // The book's id is the library's own (FC- and six digits), carried by the server on the card and
 // never derived here; volume and page arrive only when the server already called the page citable.
 function ezikLibraryHref(bookId, vol, page) {
@@ -23505,6 +23531,18 @@ function EzZadHeader({thread}) {
 function EzZadMark() {
   return <span className="ez-zad-mark" role="img" aria-label={ezT('app.name')}><img src="/ezik-mark.png" alt="" width="34" height="37" className="ez-zad-mark-light"/><img src="/ezik-mark-white.png" alt="" width="34" height="37" className="ez-zad-mark-dark"/></span>;
 }
+// KIDS2 ADDENDUM-2 B1 (the owner's decision of 23 Dec 2026): THE DOOR OF THE CHILDREN'S SECTION STANDS WHERE THE APP'S MARK
+// STOOD IN THIS TOP LINE, in the Arabic interface (the section is Arabic only; every other language keeps the mark). It is one
+// link to the section's own page: its emblem is the section's sprout in the section's colours, its words are the section's
+// name, the same string the menu page's card carried (that card is gone: this is the one door). The chat is where the boot
+// lands when no record steers it, so the way back needs no note; a stale record is dropped so it cannot steer the return.
+// The mark itself carried no action. With the reminder pill shown beside it on a narrow phone the badge folds to its emblem
+// (71-zad.css), so the pill and the next prayer keep their places and their full form.
+function EzKidsDoor() {
+  return <a className="ez-kids-door" href="/baraem/" data-kids-door="" aria-label={'براعم عزك'} onClick={ezikClearResume}>
+    <span className="ez-kids-door-emblem" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M7.2 21.4h9.6" fill="none" stroke="#D9923F" strokeWidth="2.2" strokeLinecap="round"/><g className="ez-kids-door-sprout"><path d="M12 21v-9" fill="none" stroke="#2E7D5B" strokeWidth="2.4" strokeLinecap="round"/><path d="M12 13C12 9 9 6.5 4.5 6.5c0 4 3 6.5 7.5 6.5z" fill="#3F9E63"/><path d="M12 11c0-3.5 2.6-6 7-6 0 3.8-2.6 6-7 6z" fill="#63BD7E"/></g></svg></span>
+    <span className="ez-kids-door-name" data-kids-door-name="" aria-hidden="true">{'براعم عزك'}</span></a>;
+}
 function EzZadNextLink() {
   useEzLang(); useZadRefresh(); useEzwTick(30000);
   const P=ezwPrayerNow(new Date()), id=P.ok && ezZadNow() ? P.next : null; // the next prayer the old countdown named
@@ -23537,10 +23575,11 @@ function ezZadFitPill(end) {
   const rail = end.parentElement;
   if (!rail.clientWidth || typeof getComputedStyle !== 'function') return;
   const menu = rail.querySelector('[data-ezik-topbar=menu]');
-  const mark = rail.querySelector('.ez-zad-mark');
-  if (!menu || !mark) return;
+  const mark = rail.querySelector('.ez-zad-mark'), door = rail.querySelector('[data-kids-door]');
+  if (!menu || !(mark || door)) return;
   const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
-  const room = rail.clientWidth - menu.offsetWidth - mark.offsetWidth - 2 * gap;
+  // the section's badge counts as its folded width (its emblem's 44 px box): beside a pill it folds, it does not push
+  const room = rail.clientWidth - menu.offsetWidth - (mark ? mark.offsetWidth : 44) - 2 * gap;
   delete end.dataset.zadPillFit;
   if (end.getBoundingClientRect().width <= room + 0.5) return;
   end.dataset.zadPillFit = 'clock';
@@ -31908,6 +31947,9 @@ function App() {
       // ITEM 108 (ORDER-108C B4) -- AND THE LIBRARY'S OWN STORE: its notes database
       // (IndexedDB ezik-library-v1) and every localStorage key under its ezlib_ prefix.
       ezikClearLibrary();
+      // ORDER KIDS2 (PART X) -- AND THE CHILDREN'S SECTION'S OWN STORE: every key under BARAEM_STORE_PREFIX
+      // (the child's name, age, choice, progress, settings, colouring) and its one database (a parent's message).
+      ezikClearBaraem();
       localStorage.removeItem(WIRD_TARGET_KEY);
       localStorage.removeItem(WIRD_DAY_KEY);
       // ITEM 75 RIDER 1 (owner ruling, 2026-09-10) -- THE OTHER HALF OF THE TWO FEATURES THE
@@ -32679,7 +32721,7 @@ function App() {
           </button>
           <span className="ezc-brand">
             <span className="ezc-brand-arch" aria-hidden="true" />
-            {EZ_WORLDS ? (EZ_ZAD ? <EzZadMark /> : <EzwGreeting name={profile?.name} />) : null}
+            {EZ_WORLDS ? (EZ_ZAD ? (uiLang === 'ar' ? <EzKidsDoor /> : <EzZadMark />) : <EzwGreeting name={profile?.name} />) : null}
             {ezcTitle ? <span className="ezc-brand-text" dir="auto" style={{ unicodeBidi: 'isolate' }}>{ezcTitle}</span> : null}
           </span>
           {/* ITEM 05-B -- THE WAY BACK TO THE SHELF, AT THE VISUAL TOP-LEFT.
@@ -51693,6 +51735,13 @@ function MemorizeScreen({ profile, onExit, onPlayVerse, onPlaySurah, onStopAudio
     for (let k = 0; k < prefs.repA; k++) {
       if (runIdRef.current !== myRun) return; // stopped / mode switched / screen left / restarted
       setAdnanAyah(a);
+      // KIDS3 K7: a surah is opened with the basmala. Before the first hearing of verse 1 in a round (never on a repeat of
+      // the verse, never in the one-verse replay) the same folder's 001001 plays first; surah 1 (its verse 1 is the basmala)
+      // and surah 9 (it has none) stay as they were. It is not a verse: nothing is counted and no pause follows it.
+      if (a === 1 && k === 0 && selectedSurah !== 1 && selectedSurah !== 9) {
+        try { await onPlayVerse(1, 1, prefs.speed, prefs.kids ? MEM86_KIDS_RECITER : undefined); } catch (e) {}
+        if (runIdRef.current !== myRun) return;
+      }
       const t0 = performance.now();
       try { await onPlayVerse(selectedSurah, a, prefs.speed, prefs.kids ? MEM86_KIDS_RECITER : undefined); } catch (e) {} // resolves when the ayah audio ENDS
       if (runIdRef.current !== myRun) return;

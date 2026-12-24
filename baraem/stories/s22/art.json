@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s22: one painted plate for each part, with the layers that move over it. The youths are never drawn, awake or asleep, and no hand or shadow of theirs appears. The dog is one far flat shape of one colour with no face. The coins are plain worn discs with no face, figure or writing. The idols are bare standing stones. Nobody else is drawn.",
+ "scenes": {
+  "1": {"pic":"c1","cam":[0.05,0.4],"sec":7,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":4,"w":60}]},
+  "2": {"pic":"c2","cam":[0.2,0.5],"sec":13},
+  "3": {"pic":"c3","cam":[0,0.35],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":6,"w":70}]},
+  "4": {"pic":"c4","still":true,"cam":[0.1,0.45],"sec":10,"layers":[{"pic":"dog","cls":"","x":49,"y":38.3,"w":7}]},
+  "5": {"pic":"c5","cam":[0.2,0.5],"sec":10},
+  "6": {"pic":"c6","still":true,"cam":[0,0.3],"sec":12,"layers":[{"kind":"fx","cls":"cycle","style":"animation-duration:4.2s;animation-iteration-count:3"},{"kind":"fx","cls":"orb sun","x":8,"y":4,"w":12,"style":"animation-duration:4.2s;animation-iteration-count:3"},{"kind":"fx","cls":"orb moon","x":8,"y":4,"w":10,"style":"animation-duration:4.2s;animation-iteration-count:3"},{"kind":"fx","cls":"season","style":"animation-duration:6.3s"}]},
+  "7": {"pic":"c6","still":true,"cam":[0.4,0.62],"sec":14,"layers":[{"pic":"dogl","cls":"","x":39,"y":68.4,"w":22}]},
+  "8": {"pic":"c5","still":true,"cam":[0.4,0.15],"sec":13,"layers":[{"kind":"fx","cls":"tint","at":0.04,"dur":8,"style":"--c:#0B1020;--o:.46;--o2:0"}]},
+  "9": {"pic":"c9","cam":[0.3,0.55],"sec":13},
+  "10": {"pic":"c10","cam":[0.2,0.5],"sec":11},
+  "11": {"pic":"c11","cam":[0.1,0.4],"sec":9}
+ }
+}

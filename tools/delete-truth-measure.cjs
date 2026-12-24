@@ -889,6 +889,44 @@ run('the new mushaf store names on this roster are exactly the ones its reader w
   return used.size + ' names, each seeded and each on the roster';
 });
 
+// ---- 1c. ORDER KIDS2 (PART X): the children's section's own store goes with everything else. ----
+// The section is its own page of this origin. Its keys are named in ITS core file (B.KEY, B.OLD_KEYS, B.DB), so this
+// case reads them out of that file, holds each one to the prefix app.jsx sweeps, seeds them, presses, and counts.
+run("KIDS2: the press sweeps the children's section -- every key under its prefix, and its one database", () => {
+  const sec = fs.readFileSync(path.join(REPO, 'baraem', 'baraem.js'), 'utf8');
+  const prefix = keyOf('BARAEM_STORE_PREFIX');
+  const dbDecl = TOP.get('BARAEM_VOICE_DB');
+  is(!!dbDecl && !!dbDecl.node.init && dbDecl.node.init.type === 'StringLiteral', 'app.jsx no longer declares BARAEM_VOICE_DB as a plain string');
+  const db = dbDecl.node.init.value;
+  const keyLine = /B\.KEY = \{([^}]*)\};/.exec(sec);
+  is(!!keyLine, 'baraem/baraem.js no longer declares B.KEY on one line -- this case is measuring nothing');
+  const names = [];
+  const re = /'([A-Za-z0-9_.-]+)'/g;
+  let m;
+  while ((m = re.exec(keyLine[1]))) names.push(m[1]);
+  const oldLine = /B\.OLD_KEYS = \[([^\]]*)\];/.exec(sec);
+  if (oldLine) { while ((m = re.exec(oldLine[1]))) names.push(m[1]); }
+  is(names.length >= 7, 'only ' + names.length + ' section keys found -- this case is measuring nothing');
+  const stray = names.filter((n) => n.indexOf(prefix) !== 0);
+  is(stray.length === 0, 'the section keeps ' + stray.join(', ') + ' outside the prefix the button sweeps');
+  const dbLine = /B\.DB = '([^']+)';/.exec(sec);
+  is(!!dbLine && dbLine[1] === db, "the section's database is not the one the button deletes");
+  const s = scene();
+  for (const n of names) s.storage.setItem(n, 'SEED:' + n);
+  s.storage.setItem(prefix + 'a_key_of_a_later_build', 'SEED');
+  const tab = fakeStorage();
+  tab.setItem(prefix + 'tab', 'SEED'); tab.setItem('not_the_sections', 'SEED');
+  const dropped = [];
+  s.env.window.sessionStorage = tab;
+  s.env.window.indexedDB = { deleteDatabase: (n) => { dropped.push(n); return {}; } };
+  s.h.resetAll();
+  const left = s.storage.keys().filter((k) => k.indexOf(prefix) === 0);
+  eq(left, [], 'section keys still on the device after the press');
+  eq(tab.keys(), ['not_the_sections'], "what the press left in this tab's session store");
+  is(dropped.indexOf(db) !== -1, 'the press did not delete the database ' + db);
+  return names.length + ' named keys and 1 unnamed under ' + prefix + ' gone; database ' + db + ' deleted';
+});
+
 // ---- 2. The control: what was not promised is not touched. ----------------------------------
 run('ezik_hijri_offset_v1 is still there -- the page promises it in neither language', () => {
   const r = press();

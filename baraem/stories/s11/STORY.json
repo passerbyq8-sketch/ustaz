@@ -1,0 +1,100 @@
+{
+ "id": "s11",
+ "shelf": "prophets",
+ "n": 11,
+ "title": "قصة شعيب عليه السلام",
+ "source": [
+  "القرآن الكريم: سورة هود (الآيات ٨٤ إلى ٩٥)، وسورة الأعراف (٨٥ إلى ٩٣)، وسورة العنكبوت (الآيتان ٣٦ و٣٧)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أهل مدين",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ شُعَيْبٍ عَلَيْهِ السَّلَامُ، مَعَ أَهْلِ مَدْيَنَ.",
+   "scene": "Title scene. A town of stone and clay houses among trees at golden hour, a road of market stalls running through it. The story title sits in live text. Slow drift of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "الكيل والميزان",
+   "narration": "أَهْلُ مَدْيَنَ كَانُوا يَبِيعُونَ وَيَشْتَرُونَ، لَكِنَّهُمْ يَغُشُّونَ فِي الْكَيْلِ وَالْمِيزَانِ، فَيُعْطُونَ النَّاسَ أَقَلَّ مِنْ حَقِّهِمْ.",
+   "scene": "A market stall seen close: sacks of grain, wooden measuring bowls, and a hanging balance scale whose two pans do not sit level. Objects only. Nobody drawn, no hands.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الفساد",
+   "narration": "وَكَانُوا يَعْبُدُونَ غَيْرَ اللهِ، وَيُفْسِدُونَ فِي الْأَرْضِ.",
+   "scene": "The town under a dull sky. In a square, a few bare standing stones (the idols) with no face, no limbs and no features; around it the market road looks untidy and dim. No person drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "الدعوة",
+   "narration": "فَأَرْسَلَ اللهُ إِلَيْهِمْ نَبِيَّهُ شُعَيْبًا عَلَيْهِ السَّلَامُ. دَعَاهُمْ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَأَمَرَهُمْ أَنْ يُوفُوا الْكَيْلَ وَالْمِيزَانَ بِالْعَدْلِ، وَأَلَّا يَنْقُصُوا النَّاسَ أَشْيَاءَهُمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Morning light on a clean stall: the balance scale now hangs perfectly level, a full measuring bowl of grain beside it. Objects only. Nobody drawn. After the narration the verse card opens (quranMoments).",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "السخرية",
+   "narration": "لَكِنَّهُمْ سَخِرُوا مِنْهُ، وَقَالُوا: نَفْعَلُ فِي أَمْوَالِنَا مَا نَشَاءُ!",
+   "scene": "The market road at noon: stalls piled high with goods and heaps of coins on a table, hard light and short shadows. Objects only. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "الإصلاح",
+   "narration": "فَبَيَّنَ لَهُمْ شُعَيْبٌ عَلَيْهِ السَّلَامُ أَنَّهُ لَا يُرِيدُ إِلَّا الْإِصْلَاحَ مَا اسْتَطَاعَ، وَأَنَّ تَوْفِيقَهُ بِاللهِ وَحْدَهُ.",
+   "scene": "A quiet garden at the edge of the town: a small water channel running clear between young trees, soft light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "التهديد",
+   "narration": "فَهَدَّدُوهُ أَنْ يُخْرِجُوهُ مِنْ قَرْيَتِهِمْ هُوَ وَالَّذِينَ آمَنُوا مَعَهُ.",
+   "scene": "The town gate at dusk seen from inside: the heavy gate standing open on the dark road outside. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "الصيحة",
+   "narration": "فَلَمَّا أَصَرُّوا عَلَى ظُلْمِهِمْ، جَاءَتْهُمْ صَيْحَةٌ شَدِيدَةٌ، فَهَلَكُوا فِي دِيَارِهِمْ.",
+   "scene": "A heavy dark sky over the town, the ground trembling; then stillness, the houses and stalls silent and empty, the scale hanging still. Nobody and no body drawn at any moment.",
+   "ambience": "storm"
+  },
+  {
+   "id": "9",
+   "label": "النجاة",
+   "narration": "وَنَجَّى اللهُ شُعَيْبًا عَلَيْهِ السَّلَامُ وَالَّذِينَ آمَنُوا مَعَهُ بِرَحْمَةٍ مِنْهُ.",
+   "scene": "Dawn in a quiet green place: a few simple houses among trees, a clear calm sky. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "4",
+   "surah": 11,
+   "ayahFrom": 85,
+   "ayahTo": 85,
+   "label": "سورة هود، الآية ٨٥"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَكُونَ أُمَنَاءَ فِي الْبَيْعِ وَالشِّرَاءِ، وَأَلَّا نَأْخُذَ حَقَّ غَيْرِنَا، وَأَنْ نُصْلِحَ وَلَا نُفْسِدَ.",
+ "lessonScene": "Closing card on a level balance scale in morning light. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 11,
+  "ayahFrom": 94,
+  "ayahTo": 94,
+  "label": "سورة هود، الآية ٩٤"
+ },
+ "clips": {
+  "segments": "st.s11.<segment id>",
+  "lesson": "st.s11.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source'; the wording waits for the sharia reviewers and for a pass against the two books the owner chose.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "Nobody is drawn in any scene, no hands at the scale, and no body is shown after the punishment. The idols of scene 3 are bare standing stones."
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "id": "s53",
+ "shelf": "manners",
+ "n": 53,
+ "title": "خالد يقول الصدق",
+ "source": [
+  "قصة مؤلَّفة للأطفال عن خُلُق الصدق، وخاتمتها من القرآن الكريم: سورة التوبة (الآية ١١٩)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة عن الصدق",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ عَنِ الصِّدْقِ. بَطَلُهَا وَلَدٌ اسْمُهُ خَالِدٌ.",
+   "scene": "Title scene. The front of a simple house with a small yard and a tree in morning light; a ball rests by the door. The story title sits in live text. Nobody drawn yet.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "الكرة في البيت",
+   "narration": "كَانَ خَالِدٌ يَلْعَبُ بِالْكُرَةِ فِي غُرْفَةِ الْجُلُوسِ. وَكَانَتْ أُمُّهُ قَدْ قَالَتْ لَهُ: الْكُرَةُ نَلْعَبُ بِهَا فِي السَّاحَةِ.",
+   "scene": "A tidy living room: cushions, a low table with a vase of flowers, a window to the yard. A boy with a blank face bounces a ball. Through the window the empty yard waits.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الإناء المكسور",
+   "narration": "وَفَجْأَةً، أَصَابَتِ الْكُرَةُ إِنَاءَ الزُّهُورِ، فَسَقَطَ وَانْكَسَرَ.",
+   "scene": "The ball in the air beside the low table; then the vase on the floor in a few large pieces, flowers and a little water spilled. The boy stands still, hands at his sides. A cat sits far by the window as a flat shape with no face.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "خالد يفكر",
+   "narration": "خَافَ خَالِدٌ، وَفَكَّرَ: هَلْ أَقُولُ إِنَّ الْقِطَّةَ هِيَ الَّتِي كَسَرَتْهُ؟ لَا، هَذَا كَذِبٌ، وَاللهُ يَرَانِي.",
+   "scene": "The boy from behind, looking from the broken vase to the far cat shape, then up toward the bright window and the open sky beyond it.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "قول الصدق",
+   "narration": "فَذَهَبَ إِلَى أُمِّهِ وَقَالَ: يَا أُمِّي، أَنَا الَّذِي كَسَرْتُ الْإِنَاءَ. أَنَا آسِفٌ.",
+   "scene": "The kitchen doorway: the boy with a blank face stands before his mother, a blank-faced figure in modest home dress, seen partly from behind. Warm light.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "فرح الأم",
+   "narration": "فَرِحَتْ أُمُّهُ بِصِدْقِهِ وَقَالَتْ: أَحْسَنْتَ يَا خَالِدُ لِأَنَّكَ قُلْتَ الصِّدْقَ. وَفِي الْمَرَّةِ الْقَادِمَةِ نَلْعَبُ بِالْكُرَةِ فِي السَّاحَةِ.",
+   "scene": "The mother's hand rests gently on the boy's shoulder; both blank-faced, calm posture. Behind them the door to the yard stands open.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "قلب مطمئن",
+   "narration": "ثُمَّ سَاعَدَ خَالِدٌ أُمَّهُ فِي تَنْظِيفِ الْمَكَانِ، وَقَلْبُهُ مُطْمَئِنٌّ لِأَنَّهُ قَالَ الصِّدْقَ.",
+   "scene": "The living room again: the pieces gathered in a dustpan, the flowers in a new cup of water on the table; through the window the boy plays with his ball in the yard.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَكُونَ صَادِقِينَ دَائِمًا وَلَوْ أَخْطَأْنَا، وَأَنَّ اللهَ يَرَانَا، وَأَنَّهُ أَمَرَنَا أَنْ نَكُونَ مَعَ الصَّادِقِينَ.",
+ "lessonScene": "Closing card on the yard of scene 7 in soft light. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 9,
+  "ayahFrom": 119,
+  "ayahTo": 119,
+  "label": "سورة التوبة، الآية ١١٩"
+ },
+ "clips": {
+  "segments": "st.s53.<segment id>",
+  "lesson": "st.s53.lesson"
+ },
+ "notes": [
+  "This story is composed by the lead for children. It is not transmitted from a book or a report, and the section must say so where it shows the source. The wording waits for the sharia reviewers.",
+  "The people are the section's own paper-cut figures with blank faces: no eyes, no mouth, no features. Dress is modest. No music.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The cat is only a far flat shape with no face. Nothing in the pictures shows fear as a face; posture only."
+ ]
+}

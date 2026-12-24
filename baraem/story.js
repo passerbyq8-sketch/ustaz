@@ -1,0 +1,410 @@
+/* Baraem Ezik (KIDS2) - the stories: shelves of painted covers, and one player for every story pack.
+   A story is a pack (stories/<id>/STORY.json): segments with their narration, the Quran moments, the lesson. A story is
+   on a shelf only when its pack is in the build (stories/index.json); a shelf with no story is not drawn. A shelf the
+   content file marks as hidden is not in the section: it is not drawn and none of its stories can be opened.
+   Nobody is drawn in any scene: no prophet, no companion, no person, no face. The whale of the story of Yunus is a dark
+   shape with no eye and no mouth line. The narration's words come from the pack; a verse comes from the app's Quran
+   file and is heard only from the app's reciter. No Arabic literal in this file. */
+(function () {
+  'use strict';
+  var B = window.BRM, h = B.h, t = B.t, icon = B.icon;
+
+  function ob(name, x, y, w, cls, inner) {   // a picture layer: left/top/width in % of the scene's world
+    var img = B.img(name), d = h('div', { class: 'ob ' + (cls || ''), style: 'left:' + x + '%;top:' + y + '%;width:' + w + '%' }, inner ? h('div', { class: inner }, img) : img);
+    return d;
+  }
+  function box(cls, x, y, w, hh, extra) { return h('div', { class: cls, style: 'position:absolute;left:' + x + '%;top:' + y + '%;width:' + w + '%;' + (hh ? 'height:' + hh + '%;' : 'aspect-ratio:1;') + (extra || '') }); }
+  function wave(name, y, o) {
+    o = o || {};
+    return h('div', { class: 'wave', style: 'top:' + y + '%;--d:' + (o.d || 9) + 's;--dx:' + (o.dx || 5) + '%;--dl:' + (o.dl || 0) + 's;--dy:' + (o.dy || 4.5) + 's;--hv:' + (o.hv || 5) + '%' },
+      h('div', null, h('img', { src: B.BASE + 'img/' + name + '.webp?v=' + B.V, alt: '', draggable: 'false', style: o.flip ? 'transform:scaleX(-1)' : null })));
+  }
+  function pl(name, cls) { var d = h('div', { class: 'pl', style: 'background-image:' + B.url(name) }); return cls ? h('div', { class: 'pl ' + cls, style: 'background:none' }, d) : d; }
+
+  // A part that the content file names and this file has no scene for (a line the owner added): the calm night sea,
+  // nothing drawn on it. The words and the clip still come from the content file and the manifest.
+  var PLAIN = { pics: ['y1', 'wave-n1', 'wave-n3'], cam: 0.5, build: function (w) {
+    w.appendChild(pl('y1')); w.appendChild(box('glow moonglow', 10, 19, 84));
+    w.appendChild(wave('wave-n1', 49.2, { d: 11, dx: 4, hv: 3 })); w.appendChild(wave('wave-n3', 57, { d: 9, dx: 6, dl: -3, hv: 4, flip: true }));
+  }, start: function (S) { S.cam(0.5, 0); S.cam(0.6, 24); } };
+
+  // Each scene: pics to load, the camera's place (0 = top of the picture, 1 = bottom), layers, and what happens at cues.
+  var SCENES = {
+    y1: { pics: ['y1', 'ship', 'wave-n1', 'wave-n3'], cam: 0.5, build: function (w) {
+      w.appendChild(pl('y1')); w.appendChild(box('glow moonglow', 10, 19, 84));
+      w.appendChild(ob('ship', 60, 38.5, 25, '', 'bob'));
+      w.appendChild(wave('wave-n1', 49.2, { d: 11, dx: 4, hv: 3 })); w.appendChild(wave('wave-n3', 57, { d: 9, dx: 6, dl: -3, hv: 4, flip: true })); w.appendChild(wave('wave-n1', 65.5, { d: 7.5, dx: 8, dl: -5, hv: 5 }));
+    }, start: function (S) { S.cam(0.5, 0); S.cam(0.62, 24); } },
+    y2: { pics: ['y2', 'palm-1', 'palm-2'], cam: 0.18, build: function (w) {
+      w.appendChild(pl('y2', 'drift')); w.appendChild(box('glow sunrays', 30, -7, 64));
+      w.appendChild(ob('palm-1', -9, 50, 36, 'palm', null)); w.appendChild(ob('palm-2', 73, 47, 34, 'palm', null)).style.setProperty('--dl', '-2.5s');
+    }, start: function (S) { S.cam(0.18, 0); S.cam(0.46, 26); } },
+    y3: { pics: ['y3', 'ship', 'wave-n3'], cam: 0.42, build: function (w, R) {
+      w.appendChild(pl('y3')); w.appendChild(box('glow sunrays', 22, 12, 60));
+      R.ship = ob('ship', 36, 36.5, 68, 'sail', 'bob'); w.appendChild(R.ship);
+      var m = h('div', { style: 'position:absolute;inset:0;-webkit-mask-image:linear-gradient(to right,transparent 46%,#000 62%);mask-image:linear-gradient(to right,transparent 46%,#000 62%)' }, wave('wave-n3', 67.5, { d: 8, dx: 4, hv: 4 }));
+      m.firstChild.style.filter = 'hue-rotate(-12deg) saturate(.62) brightness(1.42)';
+      w.appendChild(m);
+    }, start: function (S) { S.cam(0.42, 0); S.cam(0.5, 22); }, cues: function (S, R, st, br) { return [{ at: br.length ? br[br.length - 1] : 0.6, run: function () { R.ship.classList.add('on'); } }]; } },
+    y4: { pics: ['y4', 'ship', 'wave-s1', 'wave-s2', 'wave-s3'], cam: 0.86, build: function (w, R) {
+      w.appendChild(pl('y4')); w.appendChild(box('glow lightning', -8, 6, 84, 30)); w.appendChild(h('div', { class: 'deepext' }));
+      w.appendChild(wave('wave-s1', 61.5, { d: 6.5, dx: 7, hv: 7, dy: 3.4 }));
+      w.appendChild(ob('ship', 25, 49.5, 48, '', 'pitch'));
+      w.appendChild(wave('wave-s2', 67.5, { d: 5.6, dx: 9, dl: -2, hv: 9, dy: 2.9, flip: true })); var w3 = wave('wave-s3', 74.5, { d: 4.8, dx: 11, dl: -3.5, hv: 10, dy: 2.6 }); w3.style.webkitMaskImage = w3.style.maskImage = 'linear-gradient(#000 62%, transparent 96%)'; w.appendChild(w3);
+      R.rain = h('div', null, h('div', { class: 'rain' }), h('div', { class: 'rain r2' })); R.rain.style.cssText = 'position:absolute;inset:0;transition:opacity 5s ease'; w.appendChild(R.rain);
+    }, start: function (S) { S.cam(0.86, 0); },
+      // the last sentence: the camera only goes down, from the ship to the dark water
+      cues: function (S, R, st, br) { var last = st[st.length - 1] || 0, inLast = br.filter(function (x) { return x > last + 0.01; }), at = inLast.length ? inLast[0] : last + (1 - last) * 0.45; return [{ at: at, run: function () { S.cam(2.15, 6.5); R.rain.style.opacity = '0'; } }]; } },
+    y5: { pics: ['y5', 'whale'], cam: 0, build: function (w, R) {
+      w.appendChild(pl('y5'));
+      w.appendChild(h('div', { class: 'ob glide', style: 'left:0;top:36%;width:112%;animation-delay:-13s' }, h('div', null, B.img('whale'))));
+      R.shade = h('div', { class: 'shade' }); w.appendChild(R.shade);
+    }, start: function (S) { S.cam(0, 0); S.cam(0.9, 22); },
+      cues: function (S, R, st, br) {
+        // each darkness is named as the voice names it: the last sentence's start, then its two commas
+        var a = st.length > 2 ? st[st.length - 1] : 0.55, span = 1 - a, darks = S.darks.children, o = [0.24, 0.42, 0.58], inLast = br.filter(function (x) { return x > a + 0.01; });
+        var at = inLast.length >= 2 ? [a, inLast[0], inLast[1]] : [a, a + span / 3.1, a + span * 2 / 3.1];
+        return [0, 1, 2].map(function (i) { return { at: at[i], run: function () { darks[i].classList.add('on'); R.shade.style.opacity = String(o[i]); } }; });
+      }, overlay: 'darks' },
+    y6: { pics: ['y6'], cam: 0.4, build: function (w, R) { w.appendChild(pl('y6')); R.warm = box('glow warm', 3, 17, 94); w.appendChild(R.warm); },
+      start: function (S, R) { S.cam(0.4, 0); requestAnimationFrame(function () { requestAnimationFrame(function () { R.warm.classList.add('on'); }); }); } },
+    y7: { pics: ['y7', 'whale-back', 'gourd-vine', 'gourd-leaf1', 'gourd-leaf2', 'gourd-leaf3', 'gourd-leaf4', 'gourd-leaf5', 'gourd-fruit1', 'gourd-fruit2'], cam: 0.46, build: function (w, R) {
+      w.appendChild(pl('y7')); w.appendChild(box('glow sunrays', 22, 12, 60));
+      R.back = ob('whale-back', 58, 38.6, 15, 'away', null); w.appendChild(R.back);
+      R.shadePatch = h('div', { class: 'shadepatch', style: 'left:22%;top:79.5%;width:66%;height:9%' }); w.appendChild(R.shadePatch);
+      R.grow = [];
+      function g(name, x, y, wd, ox, oy, delay, dur, sway) {
+        var d = h('div', { class: 'ob grow', style: 'left:' + x + '%;top:' + y + '%;width:' + wd + '%;transform-origin:' + ox + '% ' + oy + '%;--gl:' + delay + 's;--gd:' + dur + 's' },
+          h('div', { class: sway ? 'leafsway' : '', style: 'transform-origin:' + ox + '% ' + oy + '%;--dl:-' + (delay % 3) + 's' }, B.img(name)));
+        R.grow.push(d); w.appendChild(d);
+      }
+      g('gourd-vine', 47, 56.5, 17, 50, 100, 0, 2.7, false);
+      g('gourd-leaf5', 26, 70.5, 23, 82, 96, 1.21, 1.08, true);
+      g('gourd-leaf2', 55, 63, 28, 4, 22, 1.71, 1.14, true);
+      g('gourd-leaf1', 31, 55, 27, 56, 98, 2.2, 1.14, true);
+      g('gourd-leaf4', 58, 50.5, 23, 22, 96, 2.7, 1.08, true);
+      g('gourd-leaf3', 43, 47.5, 25, 22, 97, 3.14, 1.14, true);
+      g('gourd-fruit1', 57, 76.5, 12.5, 50, 100, 3.85, 1, false);
+      g('gourd-fruit2', 44, 80.5, 8.5, 50, 100, 4.29, 1, false);
+    }, start: function (S, R) { S.cam(0.46, 0); S.cam(0.62, 16); requestAnimationFrame(function () { requestAnimationFrame(function () { R.back.classList.add('on'); }); }); },
+      cues: function (S, R, st, br) { return [{ at: br.length ? br[br.length - 1] : 0.4, run: function () { R.grow.forEach(function (d) { d.classList.add('on'); }); R.shadePatch.classList.add('on'); } }]; } },
+    y8: { pics: ['y8', 'palm-1', 'palm-2'], cam: 0.22, build: function (w) {
+      w.appendChild(pl('y8', 'drift')); w.appendChild(box('glow sunrays', 24, -8, 68));
+      w.appendChild(ob('palm-1', -10, 51, 36, 'palm', null)); w.appendChild(ob('palm-2', 74, 48, 34, 'palm', null)).style.setProperty('--dl', '-2.5s');
+    }, start: function (S) { S.cam(0.22, 0); S.cam(0.48, 24); } },
+    y9: { pics: ['y1', 'ship', 'wave-n1', 'wave-n3'], cam: 0.56, build: function (w) {
+      w.appendChild(pl('y1')); w.appendChild(box('glow moonglow', 10, 19, 84));
+      w.appendChild(ob('ship', 16, 40.5, 20, '', 'bob'));
+      w.appendChild(wave('wave-n1', 49.2, { d: 12, dx: 3, hv: 2.5 })); w.appendChild(wave('wave-n3', 57, { d: 10, dx: 5, dl: -3, hv: 3.5, flip: true })); w.appendChild(wave('wave-n1', 65.5, { d: 8.5, dx: 7, dl: -5, hv: 4.5 }));
+    }, start: function (S) { S.cam(0.56, 0); S.cam(0.46, 26); } }
+  };
+
+  // A pack that brings its own pictures (stories/<id>/art.json): each segment is one painted plate that the camera
+  // travels over slowly, with the layers the file lists. Kinds of layer: glow (a breathing light), fx (a drawn effect
+  // named by its class), wave (a band of water), plate (a second painting over the first), live (words or a number in live
+  // text), and a cut-out picture.
+  // A picture named "img:<name>" is one of the section's own. A layer with "at" (a share of the part's narration,
+  // 0 to 1) takes the class "on" at that moment. "taps" (from, to) knocks wood at uneven moments between two shares.
+  // Live words over a picture, never painted into it: a large number in the section's own badge, or one shown line of an
+  // adhkar chapter read from the content file (the chapter by its number, the line by its place).
+  function liveLayer(l, style) {
+    var txt = '';
+    if (l.num != null) txt = B.num(l.num);
+    else if (l.dhikr != null) (((B.content.adhkar || {}).groups) || []).forEach(function (g) { (g.chapters || []).forEach(function (c) { var sl = c.chapter === l.dhikr && c.show && c.show[l.line || 0]; if (sl && sl.text) txt = sl.text; }); });
+    if (!txt) return null;
+    return h('div', { class: 'live ' + (l.num != null ? 'num ' : 'line ') + (l.cls || ''), style: 'left:' + l.x + '%;top:' + l.y + '%;' + style }, h('b', { text: txt }));
+  }
+  function packScene(id, a) {
+    a = a || {}; var cam = a.cam || [0.3, 0.6], pre = 'stories/' + id + '/', layers = a.layers || [];
+    function src(n) { return n.indexOf('img:') === 0 ? B.BASE + 'img/' + n.slice(4) + '.webp?v=' + B.V : B.BASE + pre + n + '.webp?v=' + B.V; }
+    function st(l) { return (l.style ? l.style + ';' : '') + (l.dur ? '--gd:' + l.dur + 's;' : '') + (l.dl ? '--dl:' + l.dl + 's;' : ''); }
+    return { urls: [src(a.pic)].concat(layers.filter(function (l) { return l.pic; }).map(function (l) { return src(l.pic); })), cam: cam[0], amb: a.amb || null,
+      build: function (w, R) {
+        R.timed = []; R.w = w;
+        var p = h('div', { class: 'pl', style: 'background-image:url(' + src(a.pic) + ')' }); w.appendChild(a.still ? p : h('div', { class: 'pl drift', style: 'background:none' }, p));
+        layers.forEach(function (l) {
+          var e;
+          if (l.kind === 'glow') e = box('glow ' + (l.cls || 'sunrays'), l.x, l.y, l.w, l.h, st(l));
+          else if (l.kind === 'fx') e = l.x == null ? h('div', { class: l.cls || '', style: st(l) || null }) : box(l.cls || '', l.x, l.y, l.w, l.h, st(l));
+          else if (l.kind === 'plate') e = h('div', { class: 'pl ' + (l.cls || ''), style: 'background-image:url(' + src(l.pic) + ');' + st(l) });
+          else if (l.kind === 'live') e = liveLayer(l, st(l));
+          else if (l.kind === 'wave') e = h('div', { class: 'wave ' + (l.cls || ''), style: 'top:' + l.y + '%;--d:' + (l.d || 9) + 's;--dx:' + (l.dx || 5) + '%;--dl:' + (l.dl || 0) + 's;--dy:' + (l.dy || 4.5) + 's;--hv:' + (l.hv || 5) + '%' }, h('div', null, h('img', { src: src(l.pic), alt: '', draggable: 'false', style: l.flip ? 'transform:scaleX(-1)' : null })));
+          else if (l.pic) e = h('div', { class: 'ob ' + (l.cls || ''), style: 'left:' + l.x + '%;top:' + l.y + '%;width:' + l.w + '%;' + st(l) }, h('div', { class: l.inner || '' }, h('img', { src: src(l.pic), alt: '', draggable: 'false', style: l.flip ? 'transform:scaleX(-1)' : null })));
+          if (!e) return; w.appendChild(e); if (typeof l.at === 'number') R.timed.push({ at: l.at, el: e });
+        });
+      },
+      start: function (S) { S.cam(cam[0], 0); S.cam(cam[1], a.sec || 24); },
+      cues: function (S, R) {
+        var list = (R.timed || []).map(function (x) { return { at: x.at, run: function () { x.el.classList.add('on'); } }; });
+        if (a.taps) {
+          var on = false, w = R.w;
+          var knock = function () {
+            if (!on || !w.isConnected) return;
+            if (!document.hidden && !(w.closest && w.closest('.paused'))) B.sfx.wood();
+            setTimeout(knock, Math.random() < 0.3 ? 240 : 620 + Math.random() * 1100);
+          };
+          list.push({ at: a.taps[0], run: function () { if (!on) { on = true; knock(); } } });
+          list.push({ at: a.taps[1], run: function () { on = false; } });
+        }
+        return list;
+      } };
+  }
+  function loadUrls(urls) { return Promise.all(urls.map(function (u) { return new Promise(function (res) { var i = new Image(); i.onload = i.onerror = function () { res(); }; i.src = u; }); })); }
+
+  var packCache = {};
+  function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  function loadPack(id) {
+    if (!packCache[id]) packCache[id] = getJSON(B.BASE + 'stories/' + id + '/STORY.json?v=' + B.V).then(function (pk) {
+      if (pk.scenes === 'yunus') return pk;
+      return getJSON(B.BASE + 'stories/' + id + '/art.json?v=' + B.V).then(function (art) { pk.art = art; return pk; });
+    }).catch(function (e) { packCache[id] = null; throw e; });
+    return packCache[id];
+  }
+  // The one switch of a shelf: "hidden": true on the shelf in the content file. A hidden shelf is not in the section at all: it is
+  // not drawn, it has no row in the sheet of sources, and none of its stories is listed or opened, whatever the index holds.
+  function shelves() { return ((B.content.stories || {}).shelves || []).filter(function (sh) { return sh && !sh.hidden; }); }
+  function shownPacks() {
+    var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { on[s.id] = 1; }); });
+    return (B.packs || []).filter(function (p) { return p && p.id && on[p.id]; });
+  }
+
+  // ---------- the shelves ----------
+  B.screens.stories = function () {
+    var body = h('div', { class: 'body' }), shownShelves = [];
+    function sources() {
+      var list = h('div', { class: 'src-list' }), SRC = (B.content.stories || {}).sources || {};
+      shownShelves.forEach(function (sh) { if (SRC[sh.key]) list.appendChild(h('div', null, h('b', { text: t(sh.titleKey) }), h('span', { text: SRC[sh.key] }))); });
+      B.sheet({ name: 'sources', icon: 'book', title: t('stories.sources.title'), body: list,
+        actions: t('sources.open') ? [{ label: t('sources.open'), icon: 'book', cls: 'quiet s', act: 'sources-all', run: function () { B.go('sources'); } }] : [] });   // the whole section's sources page
+    }
+    var info = h('button', { class: 'ib', type: 'button', 'data-act': 'sources', 'aria-label': t('stories.sources.title'), onclick: sources }, icon('info'));
+    var el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('stories') }),
+      B.bar(t('stories.title'), { end: info }), body);
+    // A sideways drag on the shelves must never become the browser's own step back. Two holds: (1) a sideways drag that the
+    // touched row cannot follow (the row is at that end, or it holds too few covers to move) is taken from the browser at its
+    // first move, so the browser has no drag to turn into anything; an up-and-down drag is left alone. (2) If the browser
+    // steps back all the same while a sideways drag is on, or just after it, the section steps forward again (B.holdPop).
+    // When the phone itself takes the touch away for a gesture of its own (touchcancel), the step that follows is a real one
+    // and is left alone.
+    var drag = { on: false, x: 0, y: 0, mode: '', row: null, far: 0, end: 0 };
+    function rowCan(row, dx) {
+      if (!row) return false; var max = row.scrollWidth - row.clientWidth; if (max < 2) return false;
+      var pos = Math.abs(row.scrollLeft), more = getComputedStyle(row).direction === 'rtl' ? dx > 0 : dx < 0;   // does this drag ask for more of the row?
+      return more ? pos < max - 1 : pos > 1;
+    }
+    function dragEnd() { if (drag.on) { drag.on = false; drag.end = Date.now(); } }
+    function dragLost() { drag.on = false; drag.end = 0; drag.mode = 'free'; el.setAttribute('data-drag', 'lost'); }
+    body.addEventListener('touchstart', function (e) { var c = e.touches[0]; drag.on = true; drag.x = c.clientX; drag.y = c.clientY; drag.mode = ''; drag.far = 0; drag.row = e.target && e.target.closest ? e.target.closest('.shelf-row') : null; }, { passive: true });
+    body.addEventListener('touchmove', function (e) {
+      if (!drag.on) return; var c = e.touches[0], dx = c.clientX - drag.x, dy = c.clientY - drag.y;
+      if (Math.abs(dx) > drag.far) drag.far = Math.abs(dx);
+      if (!drag.mode) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; drag.mode = Math.abs(dy) > Math.abs(dx) ? 'free' : (rowCan(drag.row, dx) ? 'row' : 'hold'); el.setAttribute('data-drag', drag.mode); }
+      if (drag.mode === 'hold' && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    body.addEventListener('touchend', dragEnd, { passive: true }); body.addEventListener('touchcancel', dragLost, { passive: true });
+    function notAsked() {
+      var since = drag.on ? 0 : Date.now() - drag.end;
+      return (drag.on || since < 500) && drag.mode && drag.mode !== 'free' && drag.far > 24 ? { scr: 'stories', mode: drag.mode, ms: since, far: Math.round(drag.far) } : null;
+    }
+    function draw() {
+      var have = {}, P = B.P(); shownPacks().forEach(function (p) { have[p.id] = p; });
+      body.textContent = ''; shownShelves = [];
+      shelves().forEach(function (sh) {
+        var row = h('div', { class: 'shelf-row' }), n = 0;
+        (sh.stories || []).forEach(function (s) {
+          if (!have[s.id]) return; n++;
+          var seen = P.story[s.id] && P.story[s.id].done;
+          row.appendChild(h('button', { class: 'cover', type: 'button', 'data-story': s.id, onclick: function () { B.sfx.paper(); B.go('story', { id: s.id }); } },
+            h('span', { class: 'pic', style: 'background-image:url(' + B.BASE + 'stories/' + s.id + '/cover.webp?v=' + B.V + ')' }), seen ? h('span', { class: 'seen' }, icon('check')) : null, h('b', { text: s.title })));
+        });
+        if (!n) return;   // a shelf with no story in the build is not drawn
+        shownShelves.push(sh);
+        body.appendChild(h('div', { class: 'shelf', 'data-shelf': sh.key }, h('h2', { class: 'label shelf-t', text: t(sh.titleKey) }), row));
+      });
+      el.setAttribute('data-shelves', String(shownShelves.length)); info.hidden = !shownShelves.length;
+    }
+    return { el: el, enter: function () { B.holdPop(notAsked); B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); }, leave: function () { B.holdPop(null); } };
+  };
+
+  // ---------- the player ----------
+  B.screens.story = function (p) {
+    var id = (p && p.id) || 's17', pack = null, segs = [], order = [], idx = 0, P = B.P();
+    var scene = h('div', { class: 'scene' }), darks = h('div', { class: 'darks' });
+    var lblB = h('b'), read = h('p', { class: 'read' }), pagerBox = h('div', { class: 'pager' }, read), pager = new B.Pager(pagerBox, read), more = h('div', { class: 'pg-more' });
+    var dots = h('div', { class: 'dots' });
+    function cb(act, ic, label, main) { return h('button', { class: 'cb' + (main ? ' main' : ''), type: 'button', 'data-act': act, 'aria-label': label, title: label }, icon(ic)); }
+    var bRestart = cb('restart', 'restart', t('player.restart')), bPrev = cb('prev', 'prev', t('player.prev')), bMain = cb('pause', 'pause', t('player.pause'), true), bNext = cb('next', 'next', t('player.next')), bReplay = cb('replay', 'replay', t('player.replay'));
+    var vcard = h('div', { class: 'vcard' }), bar = B.bar(''), top = h('div', { class: 'scene-top' }, bar);
+    var el = h('section', null, scene, top,
+      h('div', { class: 'story-text panel orn' }, h('div', { class: 'lbl' }, lblB), pagerBox, more),
+      h('div', { class: 'story-ctl' }, dots, h('div', { class: 'ctl-row' }, bRestart, bPrev, bMain, bNext, bReplay)), vcard);
+    el.setAttribute('data-story', id); scene.appendChild(darks);
+    var gone = false, ctl = null, timer = null, nar = null, paused = false, cues = [], sceneEl = null, token = 0, verses = {};
+
+    function clipOf(seg) { return (pack.clipIds && pack.clipIds[seg.id]) || ('st.' + id + '.' + seg.id); }
+    function sceneOf(sid) { if (pack.scenes === 'yunus') return SCENES[sid] || PLAIN; var a = pack.art && pack.art.scenes && pack.art.scenes[sid]; return a ? packScene(id, a) : PLAIN; }
+    function endScene() { return pack.scenes !== 'yunus' && !!(pack.art && pack.art.scenes && pack.art.scenes.end); }   // a pack may give the last card a picture of its own
+    function picsOf(def) { return def.urls ? loadUrls(def.urls) : B.preload(def.pics || []); }
+    function moment(k) { return (pack.quranMoments || [])[k]; }
+    function endVerse() { return pack.endVerse === null ? null : (pack.endVerse || moment(0) || null); }   // a pack may say plainly that it ends with no verse
+    // a hadith card: its words were cut by the build from one of the app's own files and checked there (stories/index.json)
+    function hadiths() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
+    function isCard(k) { return k.indexOf('verse:') === 0 || k.indexOf('hadith:') === 0; }
+    function cardOf(k) { return k.indexOf('verse:') === 0 ? moment(Number(k.slice(6))) : hadiths()[Number(k.slice(7))]; }
+    function versesOf(m) { var key = m.surah + ':' + m.ayahFrom + '-' + m.ayahTo; if (!verses[key]) verses[key] = B.verses([m]).catch(function () { return []; }); return verses[key]; }
+    function travel(sw) { return Math.max(0, sw.offsetHeight - scene.clientHeight); }
+    function setPaused(v) {
+      paused = v; scene.classList.toggle('paused', v); bMain.textContent = ''; bMain.appendChild(icon(v ? 'play' : 'pause')); bMain.setAttribute('data-act', v ? 'resume' : 'pause'); bMain.setAttribute('aria-label', t(v ? 'player.resume' : 'player.pause')); bMain.title = bMain.getAttribute('aria-label');
+      // freeze everything that moves in the scene, the camera's slow travel included, and let it go on from the same place
+      var held = false;
+      try { scene.getAnimations({ subtree: true }).forEach(function (an) { if (v) an.pause(); else if (an.playState === 'paused') an.play(); }); held = true; } catch (e) {}
+      if (!held) scene.querySelectorAll('*').forEach(function (n) { n.style.animationPlayState = v ? 'paused' : ''; });
+      B.sfx.hush(v);
+    }
+    function paintDots(i) {
+      var cur = order[i], at = cur === 'end' ? segs.length : segs.map(function (s) { return s.id; }).indexOf(isCard(cur) ? cardOf(cur).after : cur);
+      segs.forEach(function (s, n) { dots.children[n].className = n < at ? 'done' : (n === at ? 'now' : ''); });
+    }
+    function pages() { more.textContent = ''; if (pager.pages.length > 1) pager.pages.forEach(function (pg, k) { more.appendChild(h('i', { class: k === pager.cur ? 'on' : '' })); }); }
+    pager.onpage = function () { pages(); };
+    function clear() { token++; clearTimeout(timer); if (ctl) { ctl.stop(); ctl = null; } cues = []; }
+    function buildScene(sid) {
+      var def = sceneOf(sid), sc = h('div', { class: 'sc' }), sw = h('div', { class: 'sw' }), R = {};
+      sc.appendChild(sw); def.build(sw, R);
+      var api = { darks: darks, cam: function (f, sec) { var tr = travel(sw), y = f <= 1 ? f * tr : tr + (f - 1) * sw.offsetHeight * 0.6; sw.style.transition = sec ? 'transform ' + sec + 's cubic-bezier(.4,0,.3,1)' : 'none'; if (sec) void sw.offsetWidth; sw.style.transform = 'translateY(' + (-y).toFixed(1) + 'px)'; } };
+      return { el: sc, def: def, R: R, api: api };
+    }
+    function showScene(sid) {
+      var old = sceneEl, s = buildScene(sid);
+      scene.insertBefore(s.el, darks); sceneEl = s;
+      darks.querySelectorAll('b').forEach(function (b) { b.classList.remove('on'); });
+      s.def.start(s.api, s.R);
+      void s.el.offsetWidth; s.el.classList.add('on');
+      if (old) { old.el.classList.remove('on'); setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }, 950); }
+      return s;
+    }
+    function hideCard() { vcard.classList.remove('on'); }
+    function go(i) {
+      if (gone) return; clear(); hideCard(); B.lineStop();
+      idx = Math.max(0, Math.min(order.length - 1, i)); var cur = order[idx], my = token;
+      var st = P.story[id] || (P.story[id] = {}); st.at = cur === 'end' ? null : cur; B.save();
+      el.setAttribute('data-part', cur); paintDots(idx); bPrev.disabled = idx === 0; bNext.disabled = cur === 'end'; setPaused(false);
+      if (cur.indexOf('verse:') === 0) return verseMoment(my, moment(Number(cur.slice(6))));
+      if (cur.indexOf('hadith:') === 0) return hadithMoment(my, cardOf(cur));
+      if (cur === 'end') return endCard(my);
+      var seg = segs.filter(function (s) { return s.id === cur; })[0];
+      lblB.textContent = seg.label || '';
+      var s = showScene(cur); B.sfx.amb(B.sfx.knows(seg.ambience) ? seg.ambience : (s.def.amb || 'day-calm'));   // a name the section has no sound for: the closest plain one
+      var nx = order[idx + 1]; if (nx && nx !== 'end' && !isCard(nx)) picsOf(sceneOf(nx)); else { B.data('quran').catch(function () {}); if (nx === 'end' && endScene()) picsOf(sceneOf('end')); }
+      nar = new B.Narration(); nar.speak(nar.block(read, seg.narration)); nar.seal(); nar.none();
+      pager.cur = 0; pager.layout(); pages();
+      cues = (s.def.cues ? s.def.cues(s.api, s.R, nar.sentenceStarts(), nar.breaks()) : []).map(function (c) { return { at: c.at, run: c.run, done: false }; });
+      bReplay.hidden = !B.hasClip(clipOf(seg)); el.classList.toggle('silent', !B.hasClip(clipOf(seg)));
+      ctl = B.sayNar(clipOf(seg), nar, {
+        frac: function (f) { pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
+        end: function () { if (my !== token) return; nar.rest(); cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } }); timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1100); },
+        blocked: function () { setPaused(true); }
+      });
+    }
+    function verseEl(vs, m) {
+      var q = h('p', { class: 'quran', 'data-ayah': m.surah + ':' + m.ayahFrom + (m.ayahTo > m.ayahFrom ? '-' + m.ayahTo : '') });
+      vs.forEach(function (v) { q.appendChild(h('span', { class: 'ay', text: v.text })); if (vs.length > 1) q.appendChild(h('span', { class: 'n', text: B.num(v.a) })); q.appendChild(document.createTextNode(' ')); });
+      return q;
+    }
+    function recite(my, m, onEnd) {
+      var ays = vcard.querySelectorAll('.ay'), list = [], a; for (a = m.ayahFrom; a <= m.ayahTo; a++) list.push(a);
+      ctl = B.recite(m.surah, list, {
+        est: function () { return 12; },
+        ayah: function (i) { for (var k = 0; k < ays.length; k++) ays[k].classList.toggle('now', k === i); },
+        end: function () { for (var k = 0; k < ays.length; k++) ays[k].classList.remove('now'); if (my === token && onEnd) onEnd(); },
+        blocked: function () { setPaused(true); }
+      });
+    }
+    // the Quran moment: the verse on a quiet card, the app's reciter; the story waits for its end or for "next"
+    function verseMoment(my, m) {
+      B.sfx.amb('deep-quiet');
+      versesOf(m).then(function (vs) {
+        if (my !== token || gone) return;
+        vcard.textContent = '';
+        vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'verse' },
+          h('span', { class: 'label', text: m.label || '' }), verseEl(vs, m),
+          h('span', { class: 'src-line' }, icon('sound'), h('span', { text: t('prayer.reciter') })),
+          h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
+        void vcard.offsetWidth; vcard.classList.add('on');
+        timer = setTimeout(function () { if (my !== token) return; recite(my, m, function () { timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1500); }); }, 900);
+      });
+    }
+    // the hadith card: the words on a quiet card for the child to read, with no voice at all; it stays for a reading time
+    // that grows with its length, then the story goes on by itself (or at "next")
+    function hadithMoment(my, m) {
+      B.sfx.amb('deep-quiet');
+      vcard.textContent = '';
+      vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'hadith', 'data-sha': m.sha256 || '' },
+        h('span', { class: 'label', text: m.label || '' }), h('p', { class: 'hadith' + (Array.from(m.text).length > 240 ? ' long' : ''), text: m.text }),
+        h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'hadith-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
+      void vcard.offsetWidth; vcard.classList.add('on');
+      timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, Math.max(8000, Math.min(34000, 4000 + 75 * Array.from(m.text).length)));
+    }
+    // the last card: what we learned, the verse again with a button for the reciter, the sources, and the way back to the start
+    function endCard(my) {
+      B.sfx.amb(pack.scenes === 'yunus' ? 'sea-calm' : 'day-calm');
+      if (endScene()) showScene('end');
+      var m = endVerse(), st = P.story[id] || (P.story[id] = {}), first = !st.done;
+      st.done = (st.done || 0) + 1; st.at = null; B.save(); if (first) B.count('stories', 1);
+      (m ? versesOf(m) : Promise.resolve([])).then(function (vs) {
+        if (my !== token || gone) return;
+        var said = h('p', { class: 'keep read' }), lesson = pack.lesson || '';
+        vcard.textContent = '';
+        vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'end' },
+          h('span', { class: 'label honey', text: t('story.lesson') }), said,
+          m && vs.length ? h('span', { class: 'label', text: m.label || '' }) : null, m && vs.length ? verseEl(vs, m) : null,
+          h('div', { class: 'acts' },
+            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), t('story.ayah.listen')) : null,
+            h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
+          (pack.source || []).length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), (pack.source || []).map(function (s) { return h('span', { text: s }); })) : null));
+        void vcard.offsetWidth; vcard.classList.add('on');
+        var n2 = new B.Narration(); n2.speak(n2.block(said, lesson)); n2.seal(); n2.none();
+        var lc = 'st.' + id + '.lesson';
+        function reward() { B.earn('story', id, pack.title); }
+        if (B.hasClip(lc)) ctl = B.sayNar(lc, n2, { end: function () { n2.rest(); if (my === token && first) reward(); }, blocked: function (c) { c.stop(); n2.rest(); } });
+        else if (first) timer = setTimeout(function () { if (my === token) reward(); }, 5200);
+      });
+    }
+    bMain.addEventListener('click', function () {
+      if (order[idx] === 'end') return;
+      if (paused) { setPaused(false); if (ctl && !ctl.done) ctl.resume(); else go(idx + (ctl ? 1 : 0)); }
+      else { setPaused(true); if (ctl && !ctl.done) ctl.pause(); clearTimeout(timer); }
+    });
+    bNext.addEventListener('click', function () { go(idx + 1); });
+    bPrev.addEventListener('click', function () { go(idx - 1); });
+    bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
+    bRestart.addEventListener('click', function () { go(0); });
+    pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
+    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } };
+    window.addEventListener('resize', onResize);
+    function start() {
+      segs = pack.segments || []; order = [];
+      segs.forEach(function (s) { order.push(s.id); (pack.quranMoments || []).forEach(function (m, k) { if (m.after === s.id) order.push('verse:' + k); }); hadiths().forEach(function (m, k) { if (m.after === s.id) order.push('hadith:' + k); }); });
+      order.push('end');
+      bar.querySelector('.pill') ? (bar.querySelector('.pill').textContent = pack.title) : bar.insertBefore(h('h1', { class: 'pill', text: pack.title, style: 'margin:0' }), bar.children[2]);
+      ((pack.extra && pack.extra.darks) || []).forEach(function (d) { darks.appendChild(h('b', { text: d })); });
+      segs.forEach(function () { dots.appendChild(h('i')); });
+      var saved = P.story[id]; if (saved && saved.at && order.indexOf(saved.at) > 0) idx = order.indexOf(saved.at);
+      var first = order[idx], def = first === 'end' || isCard(first) ? sceneOf(segs[0].id) : sceneOf(first);
+      picsOf(def).then(function () { if (!gone) go(idx); });
+    }
+    return {
+      el: el,
+      // a story opens only when it stands on a shown shelf; any other way to it (a step of the phone's history, a call) lands on the shelves
+      enter: function () {
+        B.packsReady.then(function () {
+          if (gone) return;
+          if (!shownPacks().some(function (x) { return x.id === id; })) { B.go('stories', null, { replace: true }); return; }
+          return loadPack(id).then(function (pk) { if (gone) return; pack = pk; start(); });
+        }).catch(function () { if (!gone) B.back(); });
+      },
+      leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); },
+      hide: function () { if (!paused && order[idx] !== 'end') { setPaused(true); if (ctl && !ctl.done) ctl.pause(); clearTimeout(timer); } else B.stopVoice(); }
+    };
+  };
+})();

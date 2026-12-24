@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s04: one painted plate for each part, with the layers that move over it. Nobody is drawn. The she-camel is one far flat shape with no face; where the story tells of her end the pasture is only empty. The idols are bare standing stones. No body is shown after the punishment.",
+ "scenes": {
+  "1": {"pic":"t1","cam":[0.08,0.42],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":12,"w":60}]},
+  "2": {"pic":"t2","cam":[0.1,0.62],"sec":12},
+  "3": {"pic":"t3","cam":[0.2,0.56],"sec":10},
+  "4": {"pic":"t4","cam":[0.12,0.5],"sec":11,"layers":[{"kind":"glow","cls":"sunrays","x":-6,"y":14,"w":56}]},
+  "5": {"pic":"t5","still":true,"cam":[0.2,0.42],"sec":8,"layers":[{"pic":"camel","cls":"","x":52,"y":51.1,"w":12}]},
+  "6": {"pic":"t6","still":true,"cam":[0.4,0.48],"sec":12,"layers":[{"pic":"camel","cls":"gone","x":58,"y":57.2,"w":13,"at":0.62,"dur":1.2},{"kind":"fx","cls":"pass","at":0.45,"dur":4.6,"style":"--c:#0B1436;--o:.68;--o2:0"}]},
+  "7": {"pic":"t7","cam":[0.4,0.5],"sec":6},
+  "8": {"pic":"t2","still":true,"cam":[0.1,0.24],"sec":12,"layers":[{"kind":"plate","pic":"t2","cls":"quake","at":0.62},{"kind":"fx","cls":"orb sun","x":6,"y":6,"w":13,"style":"animation-duration:4s;animation-iteration-count:1;animation-fill-mode:both;animation-delay:0s"},{"kind":"fx","cls":"orb sun","x":6,"y":6,"w":13,"style":"animation-duration:4s;animation-iteration-count:1;animation-fill-mode:both;animation-delay:1.5s"},{"kind":"fx","cls":"orb sun","x":6,"y":6,"w":13,"style":"animation-duration:4s;animation-iteration-count:1;animation-fill-mode:both;animation-delay:3s"},{"kind":"fx","cls":"pass","at":0.5,"dur":5.5,"style":"--c:#141A2E;--o:.7;--o2:.34"}]},
+  "9": {"pic":"t9","cam":[0.1,0.44],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":26,"w":50}]}
+ }
+}

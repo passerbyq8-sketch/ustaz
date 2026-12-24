@@ -1,0 +1,13 @@
+{
+ "about": "The pictures of story s37: one painted plate for each part, with the layers that move over it. The man is never drawn and no hand appears anywhere: the road of the second part is empty, and the shoe stands by itself on the rim of the well and then on the ground. The dog and the birds are far flat shapes of one colour with every inner hole filled, so no eye can show. The Prophet and the companions are never drawn, in any form.",
+ "scenes": {
+  "1": {"pic":"w1","cam":[0.05,0.4],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":3,"w":50}]},
+  "2": {"pic":"w2","cam":[0.25,0.55],"sec":6,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "3": {"pic":"w3","cam":[0.2,0.6],"sec":6},
+  "4": {"pic":"w4","still":true,"cam":[0.25,0.5],"sec":7,"layers":[{"pic":"dog","cls":"","x":27,"y":50.3,"w":15,"flip":true}]},
+  "5": {"pic":"w4","still":true,"cam":[0.5,0.3],"sec":9,"layers":[{"pic":"dog","cls":"","x":27,"y":50.3,"w":15,"flip":true},{"kind":"fx","cls":"tint","style":"--c:#F2A65A;--o:.16;--o2:.16"}]},
+  "6": {"pic":"w6","still":true,"cam":[0.35,0.5],"sec":12,"layers":[{"kind":"plate","pic":"w6g","cls":"xfade","at":0.5,"dur":2.5},{"pic":"dog","cls":"xfade","x":31,"y":49.7,"w":15,"at":0.56,"dur":2.5}]},
+  "7": {"pic":"w7","cam":[0.1,0.4],"sec":8},
+  "8": {"pic":"w8","still":true,"cam":[0.5,0.8],"sec":16,"layers":[{"pic":"birds","cls":"","x":33,"y":68.7,"w":27},{"pic":"bird","cls":"","x":63,"y":48.3,"w":8},{"kind":"fx","cls":"ripple","x":40,"y":80,"w":12,"h":2.6},{"kind":"fx","cls":"ripple","x":52,"y":77,"w":9,"h":2.2,"dl":1.6}]}
+ }
+}

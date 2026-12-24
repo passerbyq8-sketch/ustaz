@@ -1,0 +1,13 @@
+{
+ "about": "The pictures of story s54, a story composed for children: one painted plate for each part. The girl, her father, the shopkeeper and the neighbour are the section's paper figures with blank faces: no eyes, no mouth, no features; dress is modest and the girl's headscarf covers her hair. The notes and coins in the wallet are plain: no face, figure or writing on them.",
+ "scenes": {
+  "1": {"pic":"r1","cam":[0.2,0.55],"sec":8},
+  "2": {"pic":"r2","still":true,"cam":[0.3,0.7],"sec":12},
+  "3": {"pic":"r3","still":true,"cam":[0.15,0.5],"sec":11},
+  "4": {"pic":"r4","still":true,"cam":[0.6,0.2],"sec":9},
+  "5": {"pic":"r5","still":true,"cam":[0.2,0.5],"sec":8},
+  "6": {"pic":"r6","still":true,"cam":[0.35,0.15],"sec":9},
+  "7": {"pic":"r7","still":true,"cam":[0.2,0.5],"sec":10},
+  "8": {"pic":"r8","still":true,"cam":[0.45,0.75],"sec":9}
+ }
+}

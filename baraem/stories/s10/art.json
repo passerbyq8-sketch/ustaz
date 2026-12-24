@@ -1,0 +1,32 @@
+{
+ "about": "The pictures of story s10: one painted plate for each part, with the layers that move over it. Nobody is drawn: no sick person, no bed, no foot at the spring.",
+ "scenes": {
+  "1": {"pic":"a2","cam":[0.08,0.36],"sec":8,"layers": [
+     {"kind":"fx","cls":"tint","style":"--c:#F2A040;--o:.2"},
+     {"kind":"glow","cls":"sunrays","x":40,"y":2,"w":64}]},
+  "2": {"pic":"a2","cam":[0.3,0.58],"sec":9},
+  "3": {"pic":"a3","still":true,"cam":[0.2,0.9],"sec":8,"layers": [
+     {"kind":"plate","pic":"a3r","cls":"xfade","at":0.48,"dur":2.4}]},
+  "4": {"pic":"a3","still":true,"cam":[0.1,0.2],"sec":10,"layers": [
+     {"kind":"fx","cls":"tint","style":"--c:#0B1436;--o:.66"},
+     {"kind":"fx","cls":"stars"},
+     {"kind":"fx","cls":"orb moon","x":10,"y":13,"w":12},
+     {"kind":"fx","cls":"winlight","x":30.5,"y":52.6,"w":9}]},
+  "5": {"pic":"a3","still":true,"cam":[0.12,0.06],"sec":12,"layers": [
+     {"kind":"glow","cls":"warm","x":20,"y":21,"w":60,"at":0.42},
+     {"kind":"fx","cls":"tint","at":0.42,"dur":7,"style":"--c:#070C24;--o:.8;--o2:.4"},
+     {"kind":"fx","cls":"stars"}]},
+  "6": {"pic":"a6","cam":[0.3,0.66],"sec":8,"layers": [
+     {"kind":"fx","cls":"ripple","x":40,"y":77,"w":36,"h":5.5},
+     {"kind":"fx","cls":"ripple","x":40,"y":77,"w":36,"h":5.5,"dl":1.6}]},
+  "7": {"pic":"a7","cam":[0.34,0.52],"sec":7,"layers": [
+     {"kind":"fx","cls":"ripple","x":30,"y":57,"w":40,"h":8},
+     {"kind":"fx","cls":"ripple","x":30,"y":57,"w":40,"h":8,"dl":1.6},
+     {"kind":"glow","cls":"sunrays","x":20,"y":10,"w":60}]},
+  "8": {"pic":"a8","cam":[0.14,0.52],"sec":9,"layers": [
+     {"kind":"glow","cls":"sunrays","x":36,"y":2,"w":62}]},
+  "9": {"pic":"a8","still":true,"cam":[0.34,0.1],"sec":10,"layers": [
+     {"kind":"fx","cls":"tint","at":0.03,"dur":7,"style":"--c:#232A66;--o:0;--o2:.44"},
+     {"kind":"fx","cls":"stars late","at":0.3,"dur":6}]}
+ }
+}

@@ -1,0 +1,111 @@
+{
+ "id": "s35",
+ "shelf": "sunnah",
+ "n": 35,
+ "title": "أصحاب الغار",
+ "source": [
+  "متفق عليه (البخاري ومسلم)، من حديث عبد الله بن عمر رضي الله عنهما"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة من السنة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ أَخْبَرَنَا بِهَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: قِصَّةِ ثَلَاثَةِ رِجَالٍ دَخَلُوا غَارًا.",
+   "scene": "Title scene. A mountain of grey rock under gathering clouds, the dark mouth of a cave in its side. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "المطر والغار",
+   "narration": "خَرَجَ ثَلَاثَةُ رِجَالٍ يَمْشُونَ، فَنَزَلَ عَلَيْهِمُ الْمَطَرُ، فَدَخَلُوا غَارًا فِي جَبَلٍ.",
+   "scene": "Heavy rain on a mountain path leading up to the cave mouth. At most three far small faceless figures seen from behind near the cave, or nobody at all.",
+   "ambience": "storm"
+  },
+  {
+   "id": "3",
+   "label": "الصخرة",
+   "narration": "فَسَقَطَتْ صَخْرَةٌ كَبِيرَةٌ، وَأَغْلَقَتْ عَلَيْهِمْ بَابَ الْغَارِ.",
+   "scene": "From outside: a great boulder resting against the cave mouth, rain running down it, loose stones around. Nobody drawn.",
+   "ambience": "storm"
+  },
+  {
+   "id": "4",
+   "label": "أفضل عمل",
+   "narration": "فَاتَّفَقُوا أَنْ يَدْعُوَ كُلُّ وَاحِدٍ مِنْهُمُ اللهَ بِأَفْضَلِ عَمَلٍ عَمِلَهُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "Inside the cave: darkness, the round back of the boulder with a thin line of pale light at its edge. Nobody drawn. After the narration the hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "بر الوالدين",
+   "narration": "ذَكَرَ الْأَوَّلُ فِي دُعَائِهِ أَنَّهُ كَانَ يَسْقِي وَالِدَيْهِ الْكَبِيرَيْنِ الْحَلِيبَ كُلَّ لَيْلَةٍ، قَبْلَ أَوْلَادِهِ.",
+   "scene": "A memory scene in warm colours: the inside of a simple clay room at night, a clay lamp, a wooden bowl of fresh milk on a mat, a small pen with goats as far flat shapes seen through the door. No person drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "حتى طلع الفجر",
+   "narration": "وَفِي لَيْلَةٍ تَأَخَّرَ، فَوَجَدَ وَالِدَيْهِ نَائِمَيْنِ. فَلَمْ يُوقِظْهُمَا، وَمَا سَقَى أَوْلَادَهُ قَبْلَهُمَا، وَبَقِيَ يَنْتَظِرُ حَتَّى طَلَعَ الْفَجْرُ.",
+   "scene": "The same room: the bowl of milk waiting on the mat, the lamp burning low, the window turning from night blue to the first light of dawn. No person and no bed with a sleeper drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "انفرجت قليلًا",
+   "narration": "فَانْفَرَجَتِ الصَّخْرَةُ قَلِيلًا، حَتَّى ظَهَرَتْ لَهُمُ السَّمَاءُ.",
+   "scene": "Inside the cave: the boulder has moved a little; a narrow gap shows a strip of sky, a beam of light falls on the cave floor. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "خوفًا من الله",
+   "narration": "وَذَكَرَ الثَّانِي أَنَّهُ تَرَكَ مَعْصِيَةً كَانَ يَقْدِرُ عَلَيْهَا، خَوْفًا مِنَ اللهِ. فَانْفَرَجَتِ الصَّخْرَةُ أَكْثَرَ.",
+   "scene": "Inside the cave only: the gap grows wider, more sky, more light on the floor. No memory scene for this part. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "9",
+   "label": "أجرة العامل",
+   "narration": "وَذَكَرَ الثَّالِثُ أَنَّ عَامِلًا عَمِلَ عِنْدَهُ، ثُمَّ ذَهَبَ وَتَرَكَ أُجْرَتَهُ. فَزَرَعَهَا لَهُ، حَتَّى اشْتَرَى مِنْهَا بَقَرًا.",
+   "scene": "A memory scene in warm colours: a small sack of grain by a field; the field green, then golden and wide; then cattle as far flat shapes of one colour grazing on a plain. No person drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "الحق كله",
+   "narration": "وَبَعْدَ زَمَنٍ رَجَعَ الْعَامِلُ يَطْلُبُ حَقَّهُ، فَأَعْطَاهُ الْبَقَرَ كُلَّهَا. فَانْفَتَحَ بَابُ الْغَارِ.",
+   "scene": "From outside: the boulder rolled aside, the cave mouth open, the rain over, the sun out and a clear sky over the mountain. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "4",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "10417",
+    "field": "ar"
+   },
+   "start": 64,
+   "end": 215,
+   "chars": 151,
+   "sliceSha256": "EA44ABE0B05E62F83D27CE82E23493C83BAC7D7DF10A61892928CD6B761436FC",
+   "label": "متفق عليه، من حديث عبد الله بن عمر رضي الله عنهما"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَعْمَلَ الْخَيْرَ لِوَجْهِ اللهِ، وَأَنْ نَدْعُوَ اللهَ فِي الشِّدَّةِ، وَأَنْ نُحْسِنَ إِلَى الْوَالِدَيْنِ، وَنُعْطِيَ كُلَّ صَاحِبِ حَقٍّ حَقَّهُ.",
+ "lessonScene": "Closing card on the open cave and the clear sky of scene 10. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s35.<segment id>",
+  "lesson": "st.s35.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from row 10417 of the app's own hadith file (HadeethEnc: agreed upon, from Ibn Umar), in that row's order: the parents, then the second man, then the worker. The second man's deed is told to children only as 'he left a sin he was able to do, out of fear of Allah': no more detail, in words or pictures. The row ends with the rock being lifted from them; part 10 says the cave's mouth opened. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The three men are never drawn close: at most three far faceless figures from behind in scene 2, nowhere else. The parents, the children and the worker are never drawn. Goats and cattle are far flat shapes of one colour with every inner hole filled. The Prophet is never drawn, in any form."
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "id": "s45",
+ "shelf": "heroes",
+ "n": 45,
+ "title": "عمر بن أبي سلمة وآداب الطعام",
+ "source": [
+  "صحيح البخاري، الحديث ٥٣٧٦ والحديث ٥٣٧٧"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: عُمَرَ بْنِ أَبِي سَلَمَةَ رَضِيَ اللهُ عَنْهُمَا.",
+   "scene": "Title scene. The inside of a simple clay room in warm light: a woven mat on the floor, a small window, a water jar. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "في بيت النبي",
+   "narration": "كَانَ عُمَرُ غُلَامًا صَغِيرًا، يَعِيشُ فِي بَيْتِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "The outside of a plain clay house with a palm-trunk roof and a curtain at the door, a palm tree beside it, morning light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "وقت الطعام",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، جَلَسَ يَأْكُلُ مَعَ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ. وَكَانَتْ يَدُهُ تَتَحَرَّكُ فِي كُلِّ جِهَاتِ الصَّحْنِ.",
+   "scene": "A wide wooden dish of food on the woven mat seen from above: bread, dates, a broth; small marks around all sides of the dish where food was taken. No person and no hand drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "ثلاثة آداب",
+   "narration": "فَعَلَّمَهُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ ثَلَاثَةَ آدَابٍ لِلطَّعَامِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The same dish in soft light, calm. Nobody drawn. After the narration the hadith card opens (hadithMoments): the text is shown for the child to read, with no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "بسم الله",
+   "narration": "الْأَدَبُ الْأَوَّلُ: أَنْ يَقُولَ بِسْمِ اللهِ قَبْلَ أَنْ يَأْكُلَ.",
+   "scene": "The dish with a large number one beside it in the section's own style, and the words of the basmala for food as live text from the content file. No person and no hand drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "باليمين",
+   "narration": "وَالْأَدَبُ الثَّانِي: أَنْ يَأْكُلَ بِيَدِهِ الْيُمْنَى.",
+   "scene": "The dish with a large number two; on the right side of the dish a piece of bread set ready, the left side empty. No person and no hand drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "مما يليه",
+   "narration": "وَالْأَدَبُ الثَّالِثُ: أَنْ يَأْكُلَ مِنَ الطَّعَامِ الَّذِي أَمَامَهُ، وَلَا يَمُدَّ يَدَهُ إِلَى مَا أَمَامَ غَيْرِهِ.",
+   "scene": "The dish from above with a large number three; the near edge of the dish softly lit, the far sides left untouched. No person and no hand drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "سمع وأطاع",
+   "narration": "فَسَمِعَ عُمَرُ وَأَطَاعَ، وَظَلَّ يَأْكُلُ بِهَذِهِ الْآدَابِ طُولَ حَيَاتِهِ.",
+   "scene": "The room at sunset: the clean empty dish on the mat, a cup of water, warm light through the window. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "4",
+   "source": {
+    "file": "sunan-day.json",
+    "row": "p5-01",
+    "field": "text"
+   },
+   "start": 2,
+   "end": 71,
+   "chars": 69,
+   "sliceSha256": "BB6B6D56A33A355ACDA6473EB3ED73567329C82D013333BB14F8D043AF478C1D",
+   "label": "صحيح البخاري، الحديث ٥٣٧٦"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَقُولَ بِسْمِ اللهِ قَبْلَ الطَّعَامِ، وَأَنْ نَأْكُلَ بِالْيَمِينِ، وَأَنْ نَأْكُلَ مِمَّا أَمَامَنَا.",
+ "lessonScene": "Closing card on the sunset room of scene 8. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s45.<segment id>",
+  "lesson": "st.s45.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments: a card like the verse card, but with text only and no voice. Cut the shown text by script from the app's own file: the 'text' of row p5-01 in sunan-day.json, characters start..end of the JSON-decoded string (Python slice; this drops the row's leading and trailing dots), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only tells what was taught.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "Written by the lead from the two rows of the app's daily-sunnah file (al-Bukhari 5376 and 5377). Two things come from the full text of al-Bukhari 5376 and are not in the app's short rows: that he was a boy living in the Prophet's house (part 2) and that he kept eating this way afterwards (part 8). They wait for the sharia reviewers together with the wording.",
+  "The Prophet and Umar ibn Abi Salama are never drawn, in any form: no figure, no shadow, no hand. The food scenes show the dish only. The basmala in scene 5 is live text from the content file, not typed in a picture. No music.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one."
+ ]
+}

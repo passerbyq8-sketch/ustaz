@@ -1,0 +1,107 @@
+{
+ "id": "s18",
+ "shelf": "prophets",
+ "n": 18,
+ "title": "قصة زكريا ويحيى عليهما السلام",
+ "source": [
+  "القرآن الكريم: سورة مريم (الآيات ٢ إلى ١٥)، وسورة آل عمران (٣٨ إلى ٤١)، وسورة الأنبياء (الآيتان ٨٩ و٩٠)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "زكريا ويحيى",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ زَكَرِيَّا، وَابْنِهِ يَحْيَى، عَلَيْهِمَا السَّلَامُ.",
+   "scene": "Title scene. An old stone house of worship on a hill at golden hour, olive trees around it, one arched doorway. The story title sits in live text. Slow drift of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "الشيخ الصالح",
+   "narration": "كَانَ زَكَرِيَّا عَلَيْهِ السَّلَامُ نَبِيًّا صَالِحًا، يُسَارِعُ فِي الْخَيْرَاتِ وَيَدْعُو رَبَّهُ. وَكَبِرَ فِي السِّنِّ، وَشَابَ شَعْرُ رَأْسِهِ، وَلَمْ يَكُنْ لَهُ وَلَدٌ.",
+   "scene": "Inside: a simple quiet room, a prayer niche (mihrab) in the stone wall, a clay lamp, a woven mat, a walking stick leaning by the door. The room is empty. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "3",
+   "label": "الدعاء الخفي",
+   "narration": "فَدَعَا رَبَّهُ دُعَاءً خَفِيًّا لَا يَسْمَعُهُ النَّاسُ، وَسَأَلَهُ أَنْ يَرْزُقَهُ وَلَدًا صَالِحًا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Night: the empty prayer niche lit only by the small lamp flame, stars through a narrow window. Nobody drawn. After the narration the first verse card opens (quranMoments).",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "البشرى",
+   "narration": "فَاسْتَجَابَ اللهُ دُعَاءَهُ. وَبَشَّرَتْهُ الْمَلَائِكَةُ وَهُوَ قَائِمٌ يُصَلِّي فِي الْمِحْرَابِ، بِغُلَامٍ اسْمُهُ يَحْيَى.",
+   "scene": "The same niche filling with soft warm morning light from the window. Light only: no angel, no wing, no figure of any kind is drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "هو على الله هيّن",
+   "narration": "فَتَعَجَّبَ زَكَرِيَّا عَلَيْهِ السَّلَامُ: كَيْفَ يَأْتِيهِ وَلَدٌ وَهُوَ شَيْخٌ كَبِيرٌ؟ فَجَاءَهُ الْجَوَابُ: أَنَّ ذَلِكَ عَلَى اللهِ هَيِّنٌ، فَهُوَ الَّذِي خَلَقَهُ مِنْ قَبْلُ وَلَمْ يَكُنْ شَيْئًا.",
+   "scene": "Outside the house of worship: an old dry tree beside the wall putting out fresh green leaves in spring light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "العلامة",
+   "narration": "وَطَلَبَ مِنْ رَبِّهِ عَلَامَةً، فَكَانَتْ عَلَامَتُهُ أَلَّا يُكَلِّمَ النَّاسَ ثَلَاثَ لَيَالٍ وَهُوَ سَلِيمٌ. فَخَرَجَ عَلَى قَوْمِهِ يُشِيرُ إِلَيْهِمْ أَنْ يُسَبِّحُوا اللهَ صَبَاحًا وَمَسَاءً.",
+   "scene": "The arched doorway seen from the courtyard, open, through three evenings and mornings: sunset, night, sunrise, three times. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "يحيى",
+   "narration": "ثُمَّ وُلِدَ يَحْيَى عَلَيْهِ السَّلَامُ. وَأَعْطَاهُ اللهُ الْفَهْمَ وَالْحِكْمَةَ وَهُوَ صَبِيٌّ صَغِيرٌ، وَأَمَرَهُ أَنْ يَأْخُذَ الْكِتَابَ بِقُوَّةٍ.",
+   "scene": "The house at dawn with a new lit window. Then a small study corner: a low wooden book stand holding one closed plain book with no writing on it, and a lamp. No child, no cradle, nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "البار بوالديه",
+   "narration": "وَكَانَ يَحْيَى عَلَيْهِ السَّلَامُ تَقِيًّا رَحِيمًا، بَارًّا بِوَالِدَيْهِ، وَلَمْ يَكُنْ مُتَكَبِّرًا وَلَا عَاصِيًا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The home's small courtyard in warm light: a jar of water and a tray of bread and olives set neatly by the door of the parents' room, a swept floor. Objects only. Nobody drawn. After the narration the second verse card opens (quranMoments).",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "يسارعون في الخيرات",
+   "narration": "وَأَثْنَى اللهُ عَلَى زَكَرِيَّا وَأَهْلِهِ، بِأَنَّهُمْ كَانُوا يُسَارِعُونَ فِي الْخَيْرَاتِ، وَيَدْعُونَ رَبَّهُمْ خَاشِعِينَ.",
+   "scene": "Calm evening over the house of worship and the olive trees, first stars, the lamp glowing in the window. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "3",
+   "surah": 3,
+   "ayahFrom": 38,
+   "ayahTo": 38,
+   "label": "سورة آل عمران، الآية ٣٨"
+  },
+  {
+   "after": "8",
+   "surah": 19,
+   "ayahFrom": 14,
+   "ayahTo": 14,
+   "label": "سورة مريم، الآية ١٤"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَدْعُوَ اللهَ وَلَا نَيْأَسَ، فَهُوَ سَمِيعُ الدُّعَاءِ، وَأَنْ نَكُونَ بَارِّينَ بِوَالِدَيْنَا.",
+ "lessonScene": "Closing card on the calm evening of scene 9. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 19,
+  "ayahFrom": 15,
+  "ayahTo": 15,
+  "label": "سورة مريم، الآية ١٥"
+ },
+ "clips": {
+  "segments": "st.s18.<segment id>",
+  "lesson": "st.s18.lesson"
+ },
+ "notes": [
+  "Written by the lead from the verses named in 'source'; the wording waits for the sharia reviewers and for a pass against the two books the owner chose.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "Nobody is drawn in any scene: no old man, no child, no cradle. Angels are never drawn in any form: scene 4 is light only. The book of scene 7 is a plain closed book with no writing."
+ ]
+}

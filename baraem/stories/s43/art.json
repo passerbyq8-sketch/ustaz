@@ -1,0 +1,13 @@
+{
+ "about": "The pictures of story s43: one painted plate for each part, with the layers that move over it. The Prophet and Ibn Abbas are never drawn, in any form: no figure, no shadow, no rider, no animal and no hand. The path through the palms is empty. The book of the last part is open on blank pages, with no writing.",
+ "scenes": {
+  "1": {"pic":"b1","cam":[0.1,0.45],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":10,"w":60}]},
+  "2": {"pic":"b2","still":true,"cam":[0.3,0.6],"sec":10,"layers":[{"kind":"fx","cls":"winlight","x":34,"y":56.5,"w":14}]},
+  "3": {"pic":"b3","cam":[0.15,0.5],"sec":8},
+  "4": {"pic":"b1","still":true,"cam":[0.35,0],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":2,"w":70}]},
+  "5": {"pic":"b5","still":true,"cam":[0.5,0.85],"sec":13,"layers":[{"kind":"fx","cls":"winlight","x":62.8,"y":73.1,"w":12}]},
+  "6": {"pic":"b6","still":true,"cam":[0,0.3],"sec":8,"layers":[{"kind":"fx","cls":"stars"},{"kind":"glow","cls":"moonglow","x":10,"y":24,"w":80}]},
+  "7": {"pic":"b7","cam":[0.2,0.55],"sec":11,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":26,"w":60}]},
+  "8": {"pic":"b8","cam":[0.25,0.5],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":22,"y":12,"w":60}]}
+ }
+}
