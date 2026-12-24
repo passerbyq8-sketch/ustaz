@@ -829,8 +829,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .ls-sq.dim::after { opacity: .64; }
 .ls-sq.dim .ls-pic { filter: saturate(.55); }
 .scr-lesson .pr-card { flex: 1 1 auto; min-height: 0; margin-top: calc(10 * var(--u)); }
-/* the parents' corner's cards share the name pr-card, and their rule took the prayer walk's card's shrinking away: on a long step the card ran past the screen with the controls under it. It shrinks again and its text goes by pages; a short step stands as it stood */
-.scr-prayer .pr-card { flex: 0 1 auto; min-height: 0; }
+/* the parents' corner's cards share the name pr-card, and their rule took the prayer walk's card's shrinking away: on a long step the card ran past the screen with the controls under it. As in a lesson, the card takes the room between the picture and the controls, so the control row stands at one place on every step; a long step's text goes by pages inside the card and a short step's text sits in the middle of it, as a lesson's short line does */
+.scr-prayer .pr-card { flex: 1 1 auto; min-height: 0; }
 .scr-lesson .pr-head { justify-content: space-between; }
 /* where a lit sentence wraps, its cloned edge can stand a few pixels past the line: the text keeps a margin inside the area that is cut, so no letter is lost */
 .scr-lesson .pager > .pg-in { box-sizing: border-box; padding: 0 calc(5 * var(--u)); }
