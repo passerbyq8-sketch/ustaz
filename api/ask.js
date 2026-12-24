@@ -30,7 +30,8 @@ import { withAnswerLog, heldFromTelemetry, hitsFromSpend } from '../lib/answer-l
 import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.js';
 import { visibleSourceCount } from '../lib/reader-sources.js';
 import { routeLogFields } from '../lib/route-log.js';
-import { anthropicFetch, providerKey, refusalWords } from '../lib/provider-key.js'; // (CC24 M1: a refused call is logged in closed words)
+import { anthropicFetch, providerKey } from '../lib/provider-key.js';
+import { refusalWords } from '../lib/provider-key.js'; // (CC24 M1: a refused call is logged in closed words)
 import { createContinuationRelay } from '../lib/continuation.js';
 import { installAnswerStatus } from '../lib/answer-status.js';
 // ORDER A2 item 8 (2026-11-11): a provider failure is told honestly (the apology, the closed flag, the failed calls' status and type)
