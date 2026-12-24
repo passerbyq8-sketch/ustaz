@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2k';
+  B.V = 'k2l';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
   // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
