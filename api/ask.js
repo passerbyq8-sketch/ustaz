@@ -1440,9 +1440,9 @@ export default async function handler(req, res) {
     if (quoteAsk && !graveHazard(currentQuestionText)
       && access({ topicClass: classifyTopic(currentQuestionText, currentPlan, effectiveRoute), audienceBand }).outcome !== 'REFER_ADULT') {
       const { runTool, createEvidenceTable } = await import('../lib/free-brain/tools.js');
-      const quoted = await libQuote.answerQuoteRequest(quoteAsk, { runTool, createEvidenceTable, libFlagValue, libToken, ...pageDeps });
+      const quoted = await libQuote.answerQuoteRequest(quoteAsk, { runTool, createEvidenceTable, libFlagValue, libToken, ...pageDeps, bookHeld: cureOn('BK') }); // (CC33 B: `bookHeld` -- the author's name read against the catalogue, and one work in two printings searched as one)
       if (quoted) {
-        console.log('[lib-quote]', { outcome: quoted.outcome });
+        console.log('[lib-quote]', { outcome: quoted.outcome, ...(cureOn('BK') ? { authorRead: quoted.authorRead === true, printings: Number.isInteger(quoted.printings) ? quoted.printings : 0 } : {}) }); // (CC33 B4: closed words and a count)
         answerLog.note({ path: 'canned', ...sourceNoteFields(readerSources('canned', LIB_QUOTE_READER_SOURCES), ['lib_quote']) });
         logRoute();
         return libQuote.writeQuoteReply(res, quoted.text);

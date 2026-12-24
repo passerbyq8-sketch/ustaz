@@ -89,7 +89,7 @@ const hit0 = (key) => FIX.atoms[key].response.hits[0];
     'LIB_MUJAZ_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV',
     'VERCEL_URL', 'SEARCH_BUDGET_GLOBAL_PRODUCTION', 'SEARCH_BUDGET_GLOBAL_PREVIEW', 'SEARCH_BUDGET_GLOBAL_DEVELOPMENT',
     'SEARCH_BUDGET_PER_CALLER', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
-    'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'ENCYC_V1', 'BEFORE_WRITING_V2'];
+    'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'ENCYC_V1', 'BEFORE_WRITING_V2', 'CC33_B_BOOK_HELD'];
   const savedEnv = {};
   for (const k of ENV_KEYS) savedEnv[k] = process.env[k];
   try {
@@ -324,15 +324,16 @@ const hit0 = (key) => FIX.atoms[key].response.hits[0];
       };
       const saved = { log: console.log, warn: console.warn, error: console.error, info: console.info };
       let outcome = null;
+      let line = null;   // CC33 B4: the door's whole line (the outcome, and under the switch the two fields of part B)
       let crashed = null;
-      console.log = (...a) => { if (a[0] === '[lib-quote]' && a[1]) outcome = a[1].outcome; };
+      console.log = (...a) => { if (a[0] === '[lib-quote]' && a[1]) { outcome = a[1].outcome; line = a[1]; } };
       console.warn = () => {}; console.error = () => {}; console.info = () => {};
       try { await handler(req, res); } catch (e) { crashed = e; } finally { Object.assign(console, saved); }
       globalThis.fetch = realFetch;
       const libCalls = calls.filter((c) => c.kind === 'lib');
       const firstModel = calls.findIndex((c) => c.kind === 'model');
       const firstLib = calls.findIndex((c) => c.kind === 'lib');
-      return { res, text: readerText(res), crashed, outcome, libCalls, modelCalls: calls.filter((c) => c.kind === 'model').length,
+      return { res, text: readerText(res), crashed, outcome, line, libCalls, modelCalls: calls.filter((c) => c.kind === 'model').length,
         libBeforeModel: firstLib !== -1 && (firstModel === -1 || firstLib < firstModel) };
     }
     const ON = { LIB_QUOTE_V1: 'on', SHAMELA_BRAIN: 'on', SEARCH_API_TOKEN: TOKEN };
@@ -516,6 +517,255 @@ const hit0 = (key) => FIX.atoms[key].response.hits[0];
       const plain = await drive('ما حكم صلاة الجماعة؟', { env: { ...ON, FREE_BRAIN_V1: 'on', BEFORE_WRITING_V2: 'off', LIB_MUJAZ_V1: 'off' }, lib: serve('fatwa_print') });
       ok('Dk3 ON and an ordinary question: not taken, the model answers, the library is not called before it',
         !plain.crashed && plain.outcome === null && plain.modelCalls >= 1 && !plain.libBeforeModel, pathDetail(plain));
+    }
+
+    // =====================================================================================
+    // CC33 B (2026-12-24): A BOOK THE CATALOGUE HOLDS IS NOT DENIED. One switch, CC33_B_BOOK_HELD (lib/cures.js key BK; unset: on).
+    // The cause (LIVE18 message 9): the reader names the author, THEN the topic, then the book; the shape reads the topic as part of the
+    // author; that string matches no record and the door says it holds no such book -- a book it holds twice.
+    console.log('\n--- F. CC33 B: a book the catalogue holds is not denied ---');
+    {
+      const OFFB = { ...ON, CC33_B_BOOK_HELD: 'off' };
+      const M9 = 'اذكر لي بالنص ماذا قال ابن تيمية عن كرامات الأولياء في كتابه العقيدة الواسطية.';   // LIVE18 message 9, the owner's own words
+      const ROW2 = 'اذكر لي بالنص ماذا قال ابن تيمية في كتابه العقيدة الواسطية عن كرامات الأولياء.';
+      const ROW4 = 'أبي نص كلام النووي عن الإخلاص في كتابه رياض الصالحين.';
+      const STAND = 'نص بديل للاختبار، وليس من الكتاب: هذه فقرة وضعها الاختبار مكان ما تعيده المكتبة.';
+      const rowOf = (id) => CAT.find((x) => x[0] === id);
+      // a stand-in passage stamped as one catalogue record's: the reply must name THAT record
+      const passage = (id, n = 1) => ({ ...hit0('turath_print'), atom_id: id + ':0001:00' + n, subject_id: id, book_title: rowOf(id)[1], author: rowOf(id)[2],
+        heading_path: ['باب بديل للاختبار'], volume: 1, page_start: 10 + n, page_end: 10 + n, page_citable: true, numbering: 'print', text: STAND, truncated: false });
+      const serveOf = (...idsServed) => () => ({ payload: { ...FIX.atoms.turath_print.response, refused: false, refused_reason: null, hits: idsServed.map((id, i) => passage(id, i + 1)) } });
+      const planB = (q, word) => { const d = LQ.detectQuoteRequest(q); return d ? LQ.planQuote(d, word ? { bookHeld: true } : undefined) : null; };
+      const idsOf = (p) => (p ? p.books.map((b) => b.id) : null);
+      const NO_BOOK_M9 = 'ليس عندي كتاب باسم «العقيدة الواسطية» لـابن تيمية عن كرامات الأولياء. إن كان للكتاب اسم آخر يعرف به فاذكره لي.';
+
+      // ---- CC33-Ba: the cause with the row off, and the cure -----------------------------------------------------------------------
+      {
+        const off = await drive(M9, { env: OFFB, lib: serveOf('FC-002539') });
+        ok('CC33-Ba  THE CAUSE (the row off): message 9 is told the shelf holds no such book -- the witness\'s sentence to the letter, and the library is never asked',
+          quotePath(off) && off.outcome === 'no_book' && off.libCalls.length === 0 && off.text === NO_BOOK_M9, ascii(off.text));
+        const on = await drive(M9, { env: ON, lib: serveOf('FC-002539') });
+        const b = libBody(on);
+        ok('CC33-Ba  THE CURE (the row not set): the topic is searched in the two records the catalogue holds -- ONE request, the reader\'s own topic, both ids',
+          quotePath(on) && on.outcome === 'quoted' && on.libCalls.length === 1 && b.q === 'كرامات الأولياء'
+          && same(b.filters && b.filters.book_ids, ['FC-002538', 'FC-002539']) && b.limit === 3, ascii({ outcome: on.outcome, b }));
+        ok('CC33-Ba  ...and the passage shown is named by ITS OWN record (the second of the two), byte-exact',
+          on.text === cardWithPage(passage('FC-002539')) + '\n\n' + quote(STAND) && !on.text.includes(rowOf('FC-002538')[1]), ascii(on.text.slice(0, 160)));
+        ok('CC33-Ba  ...and the door\'s line says both: the author read from the catalogue, two printings joined',
+          same(on.line, { outcome: 'quoted', authorRead: true, printings: 2 }), ascii(on.line));
+        const p = planB(M9, true);
+        ok('CC33-Ba  the plan: search, the two records, the topic the reader wrote, the author string spent (the name is the catalogue\'s, the rest is the topic)',
+          !!p && p.outcome === 'search' && same(idsOf(p), ['FC-002538', 'FC-002539']) && p.topic === 'كرامات الأولياء' && p.titleText === 'العقيدة الواسطية'
+          && p.authorText === '' && p.authorRead === true && p.printings === 2, ascii(p && { o: p.outcome, ids: idsOf(p), t: p.topic }));
+      }
+      // ---- CC33-Bb: row 4 and the siblings: the author, then the topic, then the book ----------------------------------------------
+      {
+        const SIB = [
+          ['row 4 of the witness (al-Nawawi)', ROW4, ['FC-004649', 'FC-004650'], 'الإخلاص', 0],
+          ['Ibn Rajab', 'أبي نص كلام ابن رجب عن النية في كتابه جامع العلوم والحكم.', ['FC-001812', 'FC-001813'], 'النية', 0],
+          ['al-Shatibi', 'اذكر لي بالنص ماذا قال الشاطبي عن البدعة في كتابه الاعتصام.', ['FC-002584', 'FC-002585'], 'البدعة', 0],
+          ['Ibn Hajar, a title two authors hold: the name picks the author', 'أبي نص كلام ابن حجر عن النية في كتابه فتح الباري.', ['FC-001824'], 'النية', 0],
+          ['the catalogue names the author otherwise and the title names him', 'أبي نص كلام ابن قدامة عن المسح على الخفين في كتابه المغني.', ['FC-003727'], 'المسح على الخفين', 0],
+          ['a name of three words, two of them common', 'أبي نص كلام محمد بن عبد الوهاب عن الشرك في كتابه التوحيد.', ['FC-002628'], 'الشرك', 0],
+          ['the name with its honorifics', 'أبي نص كلام الإمام النووي رحمه الله عن فضل الذكر في كتابه الأذكار.', ['FC-004645', 'FC-004646', 'FC-004647'], 'فضل الذكر', 0],
+        ];
+        for (const [who, q, want, topic, printings] of SIB) {
+          const before = planB(q, false); const after = planB(q, true);
+          ok('CC33-Bb  ' + who + ': denied before (no_book), resolved after -- the held records, the topic the reader wrote',
+            !!before && before.outcome === 'no_book' && !!after && after.outcome === 'search' && same(idsOf(after), want) && after.topic === topic
+            && after.authorRead === true && after.printings === printings, ascii({ before: before && before.outcome, after: after && [after.outcome, idsOf(after), after.topic, after.printings] }));
+        }
+        const r = await drive(SIB[1][1], { env: ON, lib: serveOf('FC-001813') });
+        ok('CC33-Bb  ...through the handler: one request with that topic and those ids, the passage named by its own record',
+          quotePath(r) && r.outcome === 'quoted' && r.libCalls.length === 1 && libBody(r).q === 'النية' && same(libBody(r).filters.book_ids, ['FC-001812', 'FC-001813'])
+          && r.text === cardWithPage(passage('FC-001813')) + '\n\n' + quote(STAND) && same(r.line, { outcome: 'quoted', authorRead: true, printings: 0 }), ascii(r.line));
+        // a topic the detection wrote itself (after the title) is joined after what is left of the author string
+        const both = planB('أبي نص كلام النووي عن الإخلاص في كتابه رياض الصالحين في باب النية.', true);
+        ok('CC33-Bb  a topic the detection wrote after the title is kept: what is left of the author string, then that topic',
+          !!both && both.outcome === 'search' && both.topic === 'الإخلاص النية' && same(idsOf(both), ['FC-004649', 'FC-004650']), ascii(both && [both.outcome, both.topic]));
+        // an exact title: before, the door asked for the topic the reader had already written
+        const gq = 'أبي نص كلام الغزالي عن التوبة في كتابه إحياء علوم الدين.';
+        ok('CC33-Bb  an exact title: before, the reader was asked for the topic he had written (need_topic); after, it is searched',
+          planB(gq, false).outcome === 'need_topic' && planB(gq, true).outcome === 'search' && planB(gq, true).topic === 'التوبة' && same(idsOf(planB(gq, true)), ['FC-004609']));
+      }
+      // ---- CC33-Bc: an author who does NOT hold the title is told as today; a head of common name words names no one ------------------
+      {
+        const notHis = 'أبي نص كلام ابن القيم عن التوبة في كتابه رياض الصالحين.';
+        const off = await drive(notHis, { env: OFFB, lib: serveOf('FC-004650') });
+        const on = await drive(notHis, { env: ON, lib: serveOf('FC-004650') });
+        ok('CC33-Bc  an author who does not hold that title: told as before, to the letter, and the library is not asked',
+          quotePath(on) && on.outcome === 'no_book' && on.libCalls.length === 0 && on.text === off.text && off.outcome === 'no_book'
+          && on.text === 'ليس عندي كتاب باسم «رياض الصالحين» لـابن القيم عن التوبة. إن كان للكتاب اسم آخر يعرف به فاذكره لي.'
+          && same(on.line, { outcome: 'no_book', authorRead: false, printings: 0 }), ascii(on.text));
+        // «ابن» is a word of the record that holds «المغني» (its title names its author with it) and of a sixth of the catalogue's names: alone it names no one
+        const generic = 'أبي نص كلام ابن عثيمين عن التوبة في كتابه المغني.';
+        ok('CC33-Bc  a head of the words many names share names no one: the request is read as before',
+          planB(generic, true).outcome === 'no_book' && planB(generic, true).authorRead === false
+          && same({ ...planB(generic, true), authorRead: undefined, printings: undefined }, { ...planB(generic, false), authorRead: undefined, printings: undefined }));
+        // ...and so where a record of the title DOES hold every word of the name the reader wrote: «الشيخ محمد» names no one (found by a deliberate fault
+        // that survived: with the name read whole, the row above no longer reached the test of a rare word -- its name holds a word no record of the title holds)
+        const common = 'أبي نص كلام الشيخ محمد عن الشرك في كتابه التوحيد.';
+        const namesAll = [...new Set(CAT.map((row) => LQ.foldArabic(row[2])).filter(Boolean))].map((a) => LQ.authorKey(a));
+        const shareOfLater = (w) => namesAll.filter((k) => k.includes(w)).length / namesAll.length;
+        ok('CC33-Bc  a name of one word many names share, which a record of the title holds: it names no one, and the request is read as before (the row\'s own control: the record and the count)',
+          LQ.authorKey(rowOf('FC-002628')[2]).includes('محمد') && LQ.resolveBook('التوحيد', '').books.some((x) => x.id === 'FC-002628') && shareOfLater('محمد') >= 0.01
+          && !!planB(common, true) && planB(common, true).authorRead === false
+          && same({ ...planB(common, true), authorRead: undefined, printings: undefined }, { ...planB(common, false), authorRead: undefined, printings: undefined }),
+          ascii([planB(common, false) && planB(common, false).outcome, planB(common, true) && planB(common, true).outcome]));
+        // a name WHOLE is a name though each of its words is one many names share (the catalogue's own record says whose it is)
+        const strings = new Map(); for (const row of CAT) { const a = LQ.foldArabic(row[2]); if (a && !strings.has(a)) strings.set(a, LQ.authorKey(row[2])); }
+        const al = (w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w); const bn = (w) => (w === 'ابن' ? 'بن' : w);
+        const shareOf = (w) => [...strings.values()].filter((k) => k.some((x) => bn(x) === bn(w) || al(x) === al(w))).length / strings.size;
+        const plain = rowOf('FC-000552');
+        const plainQ = 'أبي نص كلام ' + plain[2] + ' عن الصبر في كتابه ' + plain[1] + '.';
+        ok('CC33-Bc  a name whole is a name though every word of it is held by one in a hundred of the names or more (the row\'s own count: the control)',
+          LQ.authorKey(plain[2]).length >= 2 && LQ.authorKey(plain[2]).every((w) => shareOf(w) >= 0.01)
+          && planB(plainQ, true).outcome === 'search' && planB(plainQ, true).authorRead === true && planB(plainQ, true).topic === 'الصبر' && same(idsOf(planB(plainQ, true)), ['FC-000552'])
+          && planB(plainQ, false).outcome !== 'search', ascii([LQ.authorKey(plain[2]).map(shareOf), planB(plainQ, true).outcome, planB(plainQ, false).outcome]));
+        // the name ends at the first word that is no word of an author's name anywhere in the catalogue -- though the record's TITLE holds it
+        const iraqi = planB('أبي نص كلام العراقي عن حمل الأسفار الطويلة في كتابه المغني.', true);
+        ok('CC33-Bc  a word of the record\'s title that no author\'s name holds does not lengthen the name: the topic keeps every word the reader wrote',
+          !!iraqi && iraqi.outcome === 'search' && same(idsOf(iraqi), ['FC-002005']) && iraqi.topic === 'حمل الأسفار الطويلة' && iraqi.authorRead === true
+          && shareOf('عن') === 0 && rowOf('FC-002005')[1].includes('عن حمل الأسفار'), ascii(iraqi && [iraqi.outcome, idsOf(iraqi), iraqi.topic]));
+        // a string that is the author's name whole, with no topic after it, is not read (nothing is left to be a topic)
+        const whole = 'أبي نص كلام ابن تيمية في كتابه العقيدة الواسطية.';
+        ok('CC33-Bc  a string that is the name alone is read as before (two printings, no topic: asked which)',
+          planB(whole, true).outcome === 'ask_which' && planB(whole, true).authorRead === false && planB(whole, true).printings === 0);
+        // THE NAME IS EVERY WORD OF IT (found by a deliberate fault that survived the first form of the rule, where the first record that held a head of
+        // the name ended it). Two records of different authors begin with the asked words; the EARLIER one's author holds the first two words of the name
+        // the reader wrote and not its third; the later one's author is that name whole. One record is searched and the topic is the reader's.
+        const first = rowOf('FC-001915'); const second = rowOf('FC-001916');
+        const longQ = 'أبي نص كلام ' + second[2] + ' عن الصبر في كتابه شرح حديث.';
+        const nameWords = LQ.authorKey(second[2]); const long = planB(longQ, true);
+        ok('CC33-Bc  two records begin with the asked words and the earlier one\'s author holds the first words of the name: the record whose author holds EVERY word is searched (the row\'s own control: the two records)',
+          CAT.indexOf(first) >= 0 && CAT.indexOf(first) < CAT.indexOf(second) && nameWords.length === 3
+          && nameWords.slice(0, 2).every((w) => LQ.authorKey(first[2]).includes(w)) && !LQ.authorKey(first[2]).includes(nameWords[2])
+          && !!long && long.outcome === 'search' && same(idsOf(long), ['FC-001916']) && long.topic === 'الصبر' && long.authorRead === true && long.printings === 0,
+          ascii(long && [long.outcome, idsOf(long), long.topic]));
+        // A NAME THAT GOES ON AFTER THE WORDS A RECORD HOLDS IS NOT THAT RECORD'S (measured before the part's commit: 27,630 requests made of the
+        // catalogue's own names and titles were read as another man's, the rest of the asked name searched as the topic). The asked author holds no
+        // record of the title; his name begins with the first name of the author who does. The request is read as before, to the letter.
+        const other = rowOf('FC-000004');
+        const otherQ = 'أبي نص كلام سفيان بن عيينة عن الصبر في كتابه ' + other[1] + '.';
+        const oa = await drive(otherQ, { env: OFFB, lib: serveOf('FC-000004') }); const oz = await drive(otherQ, { env: ON, lib: serveOf('FC-000004') });
+        ok('CC33-Bc  an author who holds no record of the title, his name beginning with the first name of the one who does: read as before to the letter, the library not asked (the row\'s own control: the two names)',
+          LQ.authorKey(other[2]).includes('سفيان') && !LQ.authorKey(other[2]).includes('عيينه') && shareOf('عيينه') > 0 && shareOf('سفيان') < 0.01
+          && quotePath(oz) && oz.libCalls.length === 0 && oz.text === oa.text && oz.outcome === oa.outcome && oa.outcome === 'need_topic'
+          && same(oz.line, { outcome: 'need_topic', authorRead: false, printings: 0 }) && planB(otherQ, true).authorRead === false,
+          ascii([oa.outcome, oz.outcome, oz.line, LQ.authorKey(other[2])]));
+        // the name ends at the first word NO author's name holds, marker or not: what is left is the topic the reader wrote
+        const noMarker = planB('أبي نص كلام ابن رجب شرحا لحديث النية في كتابه جامع العلوم والحكم.', true);
+        ok('CC33-Bc  the name ends at the first word no author\'s name holds, with no marker after it: the rest is the topic (the row\'s own control: that word)',
+          shareOf('شرحا') === 0 && !!noMarker && noMarker.outcome === 'search' && same(idsOf(noMarker), ['FC-001812', 'FC-001813']) && noMarker.topic === 'شرحا لحديث النية'
+          && noMarker.authorRead === true, ascii(noMarker && [noMarker.outcome, idsOf(noMarker), noMarker.topic]));
+        // a marker ends the name though its first word is one a few author strings hold («من», of «من باب»: the catalogue writes «مجموعة من المؤلفين»)
+        const fi = planB('أبي نص كلام النووي من باب الإخلاص في كتابه رياض الصالحين.', true);
+        ok('CC33-Bc  a marker ends the name though a few author strings hold its first word (the row\'s own count): the topic is what stands after it',
+          shareOf('من') > 0 && !!fi && fi.outcome === 'search' && same(idsOf(fi), ['FC-004649', 'FC-004650']) && fi.topic === 'الإخلاص' && fi.authorRead === true,
+          ascii([shareOf('من'), fi && [fi.outcome, idsOf(fi), fi.topic]]));
+      }
+      // ---- CC33-Bd: one work in two printings is one work -- and what is still asked ---------------------------------------------------
+      {
+        const off = await drive(ROW2, { env: OFFB, lib: serveOf('FC-002538') });
+        ok('CC33-Bd  THE CAUSE (the row off): two printings of one author, a topic -- the reader is asked which is meant, and the library is not asked',
+          quotePath(off) && off.outcome === 'ask_which' && off.libCalls.length === 0
+          && off.text === 'عندي أكثر من كتاب بهذا الاسم، فأيها تقصد؟\n\n' + ['FC-002538', 'FC-002539'].map((id) => '- «' + rowOf(id)[1] + '» لـ' + rowOf(id)[2]).join('\n'), ascii(off.text.slice(0, 80)));
+        const on = await drive(ROW2, { env: ON, lib: serveOf('FC-002538') });
+        ok('CC33-Bd  THE CURE: the topic is searched in both, the passage named by its own record, and the line counts two',
+          quotePath(on) && on.outcome === 'quoted' && on.libCalls.length === 1 && libBody(on).q === 'كرامات الأولياء' && same(libBody(on).filters.book_ids, ['FC-002538', 'FC-002539'])
+          && on.text === cardWithPage(passage('FC-002538')) + '\n\n' + quote(STAND) && same(on.line, { outcome: 'quoted', authorRead: false, printings: 2 }), ascii(on.line));
+        // different authors: asked, as before
+        for (const [what, q, n] of [
+          ['a title thirteen records of different authors begin with, a topic', 'انقل لي من كتاب التوحيد ما جاء في الشرك', 13],
+          ['two printings, NO topic', 'انقل لي من كتاب العقيدة الواسطية', 2],
+          ['two printings, a request for a PAGE', 'اكتب لي نص صفحة 20 من كتاب العقيدة الواسطية', 2],
+        ]) {
+          const a = await drive(q, { env: OFFB, lib: serveOf('FC-002538') }); const z = await drive(q, { env: ON, lib: serveOf('FC-002538') });
+          ok('CC33-Bd  still asked which: ' + what + ' -- the reply of before to the letter, no library request',
+            quotePath(z) && z.outcome === 'ask_which' && z.libCalls.length === 0 && z.text === a.text && a.outcome === 'ask_which' && planB(q, true).books.length === n
+            && same(z.line, { outcome: 'ask_which', authorRead: false, printings: 0 }), ascii([z.outcome, planB(q, true).books.length]));
+        }
+        // the records must BEGIN with the asked title (the catalogue's exact or head match): records that only hold its words are not joined
+        const loose = LQ.planQuote({ kind: 'quote', shape: 'minKitab', explicitBook: true, candidates: [{ title: 'الصالحين رياض', titleText: 'الصالحين رياض', topic: 'الإخلاص', author: 'النووي', authorText: 'النووي', strong: true }] }, { bookHeld: true });
+        ok('CC33-Bd  three records of one author that hold the asked words but do not BEGIN with the asked title are not joined (asked which)',
+          !!loose && loose.outcome === 'ask_which' && loose.printings === 0 && same(idsOf(loose), ['FC-000778', 'FC-004649', 'FC-004650'])
+          && new Set(loose.books.map((x) => x.author)).size === 1, ascii(loose && [loose.outcome, idsOf(loose)]));
+      }
+      // ---- CC33-Be: where printings are joined, a reply that names the book names the title the reader asked for ---------------------
+      {
+        const none = await drive(M9, { env: ON, lib: () => ({ payload: { hits: [], refused: false } }) });
+        ok('CC33-Be  nothing found in the two printings: the sentence of before, naming the title the reader asked for (no one printing stands for both)',
+          quotePath(none) && none.outcome === 'no_hit'
+          && none.text === 'لم أجد في «العقيدة الواسطية» شيئا عن «كرامات الأولياء». جرب أن تذكر المسألة بلفظ آخر كما قد ترد في الكتاب.', ascii(none.text));
+        const down = await drive(M9, { env: ON, lib: () => ({ status: 401, payload: {} }) });
+        ok('CC33-Be  ...and so where the library cannot be reached', quotePath(down) && down.outcome === 'unavailable'
+          && down.text === 'تعذر علي الآن أن أنقل لك من «العقيدة الواسطية». أعد السؤال بعد قليل.', ascii(down.text));
+        // one record (no printing joined): the record's own title, as before
+        const one = await drive('أبي نص كلام ابن حجر عن النية في كتابه فتح الباري.', { env: ON, lib: () => ({ payload: { hits: [], refused: false } }) });
+        ok('CC33-Be  one record searched: the reply names the record\'s own title, as before',
+          quotePath(one) && one.outcome === 'no_hit' && one.text.startsWith('لم أجد في «' + rowOf('FC-001824')[1] + '» شيئا عن «النية».'), ascii(one.text.slice(0, 60)));
+      }
+      // ---- CC33-Bf: the door takes the requests it took and no other; a removed book; a young or a teen reader ---------------------------
+      {
+        const notTaken = ['انقل لي كلام ابن القيم عن الصبر من كتابه عدة الصابرين.', 'وش قال ابن عثيمين بالنص عن سجود السهو في كتابه الشرح الممتع؟',
+          'ماذا قال ابن كثير في تفسيره عن آية الكرسي؟', 'أبي نص من كتاب من كتب أهل العلم يتكلم عن مسألة سجود التلاوة بدون وضوء.'];
+        ok('CC33-Bf  rows 3, 5, 6 and 7 of the witness: not taken, with the word and without it',
+          notTaken.every((q) => planB(q, true) === null && planB(q, false) === null), ascii(notTaken.map((q) => [planB(q, false) && planB(q, false).outcome, planB(q, true) && planB(q, true).outcome])));
+        // a request with no word for a book, its topic welded to the author: not taken before, not taken now (the author is read AFTER the test of what the door takes)
+        const bare = 'ما نص كلام ابن تيمية عن كرامات الأولياء في العقيدة الواسطية';
+        ok('CC33-Bf  a request that names no book in so many words and welds its topic to the author: taken by the detection, declined by the plan -- with the word and without it',
+          LQ.detectQuoteRequest(bare) !== null && LQ.detectQuoteRequest(bare).explicitBook === false && planB(bare, false) === null && planB(bare, true) === null,
+          ascii([LQ.detectQuoteRequest(bare) && LQ.detectQuoteRequest(bare).explicitBook, planB(bare, true) && planB(bare, true).outcome]));
+        // a request for a PAGE whose title carries its author and more words: the plan of before (the author is never read from the catalogue for a page)
+        const pageQ = 'اكتب لي نص صفحة 20 من كتاب المغني لابن قدامة عن المسح';
+        ok('CC33-Bf  a request for a page: the plan of before, though the words after the author would read as a topic',
+          !!planB(pageQ, false) && planB(pageQ, false).outcome === 'no_book' && planB(pageQ, true).outcome === 'no_book' && planB(pageQ, true).authorRead === false
+          && LQ.detectQuoteRequest(pageQ).kind === 'page', ascii([planB(pageQ, false) && planB(pageQ, false).outcome, planB(pageQ, true) && planB(pageQ, true).outcome]));
+        // the guard's own 38 fixtures: the plan with the caller's word is the plan without it, but for the two fields the word adds
+        const strip = (p) => (p ? { outcome: p.outcome, ids: idsOf(p), topic: p.topic, titleText: p.titleText, authorText: p.authorText } : null);
+        const moved = FIX.detector.filter((fx) => !same(strip(planB(fx.q, true)), strip(planB(fx.q, false))));
+        ok('CC33-Bf  the ' + FIX.detector.length + ' fixtures of this guard: every plan is the plan of before', moved.length === 0, ascii(moved.map((fx) => fx.id)));
+        ok('CC33-Bf  a plan made with no word from the caller carries no new key (the plan of 45916fb8)',
+          FIX.detector.every((fx) => { const p = planB(fx.q, false); return !p || (!('authorRead' in p) && !('printings' in p)); }));
+        // a removed book, asked the way message 9 asks: the answer of before (never the author read from the catalogue)
+        const REM = JSON.parse(read('lib/data/removed-sources.json'));
+        const remQ = 'أبي نص كلام ' + REM.persons[0].canonical + ' عن الصبر في كتابه ' + Object.values(REM.bookTitles)[0] + '.';
+        const ra = await drive(remQ, { env: OFFB, lib: serveOf('FC-002538') }); const rz = await drive(remQ, { env: ON, lib: serveOf('FC-002538') });
+        ok('CC33-Bf  a removed book asked author-then-topic-then-book: the reply of before to the letter, no library request',
+          quotePath(rz) && rz.libCalls.length === 0 && rz.text === ra.text && rz.outcome === ra.outcome && rz.line.authorRead === false, ascii([ra.outcome, rz.outcome]));
+        // a young or a teen reader never reaches the door: the same turn with the row off and not set
+        for (const [band, age] of [['teen', 15], ['young', 9]]) {
+          const a = await drive(M9, { env: OFFB, lib: serveOf('FC-002539'), band, age }); const z = await drive(M9, { env: ON, lib: serveOf('FC-002539'), band, age });
+          ok('CC33-Bf  a ' + band + ' reader: the door is not taken and the library is not asked, the row off or not set (the same reply)',
+            !z.crashed && z.outcome === null && z.libCalls.length === 0 && a.outcome === null && a.libCalls.length === 0 && z.text === a.text && z.modelCalls === a.modelCalls, ascii([a.outcome, z.outcome]));
+        }
+      }
+      // ---- CC33-Bg: the line of the door; the switch; the seams -----------------------------------------------------------------------
+      {
+        const off = await drive(M9, { env: OFFB, lib: serveOf('FC-002539') });
+        ok('CC33-Bg  the row off: the door\'s line is the line of before (the outcome alone)', same(off.line, { outcome: 'no_book' }), ascii(off.line));
+        const curesSrc = read('lib/cures.js');
+        ok('CC33-Bg  the switch is read in lib/cures.js alone (key BK, row CC33_B_BOOK_HELD, on where unset), and nowhere else in api/ or lib/',
+          /BK: Object\.freeze\(\{ row: 'CC33_B_BOOK_HELD', on: true \}\)/.test(curesSrc) && !/CC33_B_BOOK_HELD/.test(askSrc) && !quoteSrc.includes('process.env')
+          && (askSrc.match(/cureOn\('BK'\)/g) || []).length === 2);
+        ok('CC33-Bg  the handler hands the door the word and prints the two fields under it; the plan is never told the band (the gate is the handler\'s)',
+          askSrc.includes("...pageDeps, bookHeld: cureOn('BK') });")
+          && askSrc.includes("console.log('[lib-quote]', { outcome: quoted.outcome, ...(cureOn('BK') ? { authorRead: quoted.authorRead === true, printings: Number.isInteger(quoted.printings) ? quoted.printings : 0 } : {}) });")
+          && quoteSrc.includes('const plan = planQuote(ask, { bookHeld: deps.bookHeld === true });'));
+        ok('CC33-Bg  the author is read AFTER the test of what the door takes, and never for a request for a page',
+          quoteSrc.indexOf('if (!ask.explicitBook && (r.tier < 2 || !c.topic) && !removedBookRequest(c.title, c.author)) return null;') < quoteSrc.indexOf("if (bookHeld === true && ask.kind !== 'page') {")
+          && quoteSrc.indexOf("if (bookHeld === true && ask.kind !== 'page') {") > 0
+          && quoteSrc.includes("if (works.length > 1 && bookHeld === true && c.topic && oneWorkInPrintings(open, c.title)) {"));
+        ok('CC33-Bg  no list of names or of words is written for it: the catalogue\'s author strings end the name (one number: a word fewer than one in a hundred hold)',
+          quoteSrc.includes('const RARE_AUTHOR_WORD = 0.01;') && quoteSrc.includes('while (best < said.length && !markerAt(best) && authorWordShare(said[best].w) > 0) best += 1;')
+          && quoteSrc.includes('if (!name.every((w) => authorMatches(entry, [w]))) return false;'));
+        // A SEAM, AND SAID: after the name is read the candidate's author string is the name's own words (what a reply would echo as the author). Over the
+        // catalogue of today NO request reads that string after a read -- the plans that echo an author string are no_book (which echoes the detection's own
+        // candidate) and the removed book (no record of the catalogue is a removed book: 4 removed ids, none held) -- so a deliberate fault that leaves the
+        // whole string there changes no plan (10,177 requests made of the catalogue's own names and titles: none differs). The line is held here, by its letter.
+        ok('CC33-Bg  [a seam] the candidate the read returns holds the name\'s own words as its author string, and the rest as its topic',
+          quoteSrc.includes("return { c: { ...c, author, authorText: span(src, said.slice(0, best)), topic: [topic, c.topic].filter(Boolean).join(' ') }, r: resolveBook(c.title, author) };"));
+      }
     }
 
     // =====================================================================================

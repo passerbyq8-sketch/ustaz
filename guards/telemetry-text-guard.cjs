@@ -513,6 +513,10 @@ const KEEP_FIELDS = [
   // [finalize/head] the one head the finalizer's seat took a welded letter off (the literal 1). A number; never a word of the reply. Rows CC33-Oa to
   // Op (speed-bw2) and CC33-Ok to Oo (request-plan guard) hold it.
   'headsCleaned',
+  // CC33 B4. [lib-quote] -- authorRead: a boolean, the author's name was read against the catalogue (lib/lib-quote.js planQuote); printings: a count,
+  // the records of one work that were searched as one (0 where none were joined). Printed only where the row CC33_B_BOOK_HELD is not off. A boolean and
+  // a number; never a word of a request, of a title or of a name. Rows CC33-Ba to Bg (guards/lib-quote-guard.cjs) hold them.
+  'authorRead', 'printings',
   // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
   // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
   // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).
