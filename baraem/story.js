@@ -287,7 +287,8 @@
     }
     function hideCard() { vcard.classList.remove('on'); }
     function go(i) {
-      if (gone) return; clear(); hideCard(); B.lineStop();
+      if (gone || !order.length) return;   // a tap on a control before the story's pack has come does nothing (it threw: there was no part yet to go to)
+      clear(); hideCard(); B.lineStop();
       idx = Math.max(0, Math.min(order.length - 1, i)); var cur = order[idx], my = token;
       var st = P.story[id] || (P.story[id] = {}); st.at = cur === 'end' ? null : cur; B.save();
       el.setAttribute('data-part', cur); paintDots(idx); bPrev.disabled = idx === 0; bNext.disabled = cur === 'end'; setPaused(false);
