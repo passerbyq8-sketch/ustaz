@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s15: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. No king, no soldier and no giant is drawn: the armies are tents, plain banners and dust seen from far. No fight is shown, no body and no weapon. The hall has no seat and no throne. The coat of iron rings of part 9 is the thing the verses name, lying alone and empty on the bench. The birds of part 9 are far flat dark shapes with no faces.",
+ "scenes": {
+  "1": {"pic":"d1","cam":[0.15,0.5],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":6,"y":25.9,"w":50}]},
+  "2": {"pic":"d2","cam":[0.2,0.6],"sec":14},
+  "3": {"pic":"d3","cam":[0.2,0.55],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":18.9,"w":50}]},
+  "4": {"pic":"d4","amb":"harbour","cam":[0.1,0.75],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":28,"y":0.6,"w":44}]},
+  "5": {"pic":"d5","cam":[0.2,0.7],"sec":14,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "6": {"pic":"d6","cam":[0.2,0.8],"sec":8},
+  "7": {"pic":"d7","cam":[0.25,0.7],"sec":11,"layers":[{"kind":"fx","cls":"tint","at":0.1,"dur":10,"style":"--c:#E8D9B0;--o:.34;--o2:0"}]},
+  "8": {"pic":"d8","cam":[0.2,0.6],"sec":9},
+  "9": {"pic":"d9","still":true,"cam":[0,0.7],"sec":16,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":20.9,"w":50},{"pic":"birds","cls":"walk","x":6,"y":19,"w":50,"at":0.05,"dur":16,"style":"--to:70%"}]},
+  "10": {"pic":"d10","amb":"deep-quiet","still":true,"cam":[0.3,0.7],"sec":8,"layers":[{"kind":"fx","cls":"winlight","x":55,"y":66.7,"w":10}]},
+  "end": {"pic":"d9","still":true,"cam":[0.2,0.2],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":20.9,"w":50}]}
+ }
+}

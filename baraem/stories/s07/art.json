@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s07: one painted plate for each part, with the layers that move over it. Every scene is a place, light or sky. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. Nothing of what the people did is shown: the town is walls, closed doors and a blocked road. No angel is drawn in any form. The end of the town is seen only from far, as a cloud of dust and a dark sky, with nothing close.",
+ "scenes": {
+  "1": {"pic":"l1","cam":[0.35,0.75],"sec":9},
+  "2": {"pic":"l2","cam":[0.1,0.5],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":3,"y":21.9,"w":50}]},
+  "3": {"pic":"l3","cam":[0.35,0.8],"sec":12,"layers":[{"kind":"fx","cls":"gather","at":0.2,"dur":12},{"kind":"fx","cls":"sandwind s2"}]},
+  "4": {"pic":"l4","still":true,"cam":[0.3,0.6],"sec":8,"layers":[{"kind":"fx","cls":"winlight","x":36,"y":55,"w":9}]},
+  "5": {"pic":"l5","cam":[0.2,0.55],"sec":12},
+  "6": {"pic":"l6","amb":"deep-quiet","still":true,"cam":[0.1,0.5],"sec":8,"layers":[{"kind":"fx","cls":"winlight","x":53.5,"y":53.1,"w":9}]},
+  "7": {"pic":"l7","amb":"deep-quiet","still":true,"cam":[0,0.6],"sec":12,"layers":[{"kind":"glow","cls":"moonglow","x":52,"y":11.6,"w":30}]},
+  "8": {"pic":"l8","amb":"deep-quiet","cam":[0.15,0.5],"sec":10},
+  "9": {"pic":"l9","cam":[0.15,0.45],"sec":10},
+  "10": {"pic":"l10","cam":[0.2,0.6],"sec":8},
+  "end": {"pic":"l10","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}

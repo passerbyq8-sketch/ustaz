@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s16: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. No queen, no soldier and no jinn is drawn in any form. The ants are small plain dark dots the page draws; the hoopoe and the other birds are far flat shapes with no faces; the camels are far flat shapes. The letter is rolled and closed with a plain seal, and no writing is shown. The throne is the queen's, and it is empty in both places.",
+ "scenes": {
+  "1": {"pic":"s1","still":true,"cam":[0.15,0.5],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":43,"y":32.9,"w":50},{"pic":"cross","cls":"walk","x":-30,"y":31,"w":40,"at":0.05,"dur":11,"style":"--to:340%"}]},
+  "2": {"pic":"s2","still":true,"cam":[0.2,0.45],"sec":12,"layers":[{"pic":"perch","cls":"","x":13,"y":49.6,"w":74}]},
+  "3": {"pic":"s3","still":true,"cam":[0.6,1],"sec":15,"layers":[{"kind":"fx","cls":"xfade","x":0,"y":34,"w":100,"h":10,"at":0.35,"dur":9,"style":"border-radius:50%;background:radial-gradient(ellipse at 50% 60%, rgba(236, 218, 180, .8) 0%, rgba(236, 218, 180, .44) 40%, rgba(236, 218, 180, 0) 70%)"},{"kind":"fx","cls":"leave","x":44,"y":72.4,"w":22,"h":0.7,"at":0.5,"dur":9,"style":"--tx:-34%;--ty:-60%;background:radial-gradient(circle, #33261F 0, #33261F 34%, rgba(51, 38, 31, 0) 44%) 0 50% / 9% 100% repeat-x"},{"kind":"fx","cls":"leave","x":45,"y":80.6,"w":21,"h":0.7,"at":0.5,"dur":9,"style":"--tx:38%;--ty:-60%;background:radial-gradient(circle, #33261F 0, #33261F 34%, rgba(51, 38, 31, 0) 44%) 0 50% / 9% 100% repeat-x"}]},
+  "4": {"pic":"s3","cam":[1,0.6],"sec":15},
+  "5": {"pic":"s5","still":true,"cam":[0.45,0.85],"sec":11,"layers":[{"pic":"rowl","cls":"","x":8,"y":68.9,"w":33},{"pic":"rowr","cls":"","x":54,"y":68.9,"w":24.3},{"pic":"crest","cls":"walk","flip":true,"x":84,"y":46,"w":9,"at":0.15,"dur":7,"style":"--to:-400%"}]},
+  "6": {"pic":"s6","cam":[0.2,0.6],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":56,"y":25.6,"w":30}]},
+  "7": {"pic":"s7","still":true,"cam":[0.2,0.9],"sec":13,"layers":[{"pic":"crest","cls":"leave","x":42,"y":28,"w":10,"at":0.15,"dur":9,"style":"--tx:150%;--ty:-90%"}]},
+  "8": {"pic":"s8","still":true,"cam":[0.3,0.7],"sec":13,"layers":[{"pic":"camels","cls":"walk","x":44,"y":55.6,"w":26,"at":0.05,"dur":40,"style":"--to:-70%"},{"kind":"fx","cls":"sandwind s2"}]},
+  "9": {"pic":"s9","cam":[0.2,0.6],"sec":18},
+  "10": {"pic":"s10","amb":"sea-calm","cam":[0.25,0.75],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":43,"y":36.6,"w":30}]},
+  "end": {"pic":"s10","still":true,"cam":[0.35,0.35],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":43,"y":36.6,"w":30}]}
+ }
+}

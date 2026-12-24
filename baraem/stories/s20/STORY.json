@@ -1,0 +1,121 @@
+{
+ "id": "s20",
+ "shelf": "prophets",
+ "n": 20,
+ "title": "قصة أنبياء ذكرهم القرآن باختصار",
+ "source": [
+  "القرآن الكريم: سورة مريم (الآيات ٤٩ إلى ٥٧)، وسورة الأنبياء (٢٥ و٧٢ و٨٥ و٨٦)، وسورة الصافات (١١٢ و١٢٣ إلى ١٣٢)، وسورة ص (٤٥ إلى ٤٨)، وسورة الأنعام (٨٣ إلى ٨٦)، وسورة البقرة (١٣٢ و١٣٣)، وسورة القصص (الآية ٣٤)، وسورة النساء (الآية ١٦٤)",
+  "ومن كتب أهل العلم: «قصص الأنبياء» لابن كثير"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أنبياء كرام",
+   "narration": "هَيَّا نَتَعَرَّفْ عَلَى أَنْبِيَاءَ كِرَامٍ ذَكَرَهُمُ اللهُ فِي الْقُرْآنِ الْكَرِيمِ بِاخْتِصَارٍ.",
+   "scene": "Title scene. A wide land at dawn with many roads going out to far hills, the sky full of fading stars. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "إدريس",
+   "narration": "مِنْهُمْ نَبِيُّ اللهِ إِدْرِيسُ عَلَيْهِ السَّلَامُ. كَانَ صَادِقًا فِي إِيمَانِهِ، صَابِرًا، وَرَفَعَ اللهُ مَنْزِلَتَهُ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "A high mountain top above the clouds in clear light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "إسحاق",
+   "narration": "وَمِنْهُمْ إِسْحَاقُ عَلَيْهِ السَّلَامُ، ابْنُ نَبِيِّ اللهِ إِبْرَاهِيمَ. بَشَّرَ اللهُ بِهِ أَبَاهُ وَأُمَّهُ وَهُمَا كَبِيرَانِ فِي السِّنِّ، وَجَعَلَهُ نَبِيًّا مِنَ الصَّالِحِينَ.",
+   "scene": "A tent among old trees at evening, a lamp inside it, the first stars. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "4",
+   "label": "يعقوب",
+   "narration": "وَمِنْهُمْ يَعْقُوبُ عَلَيْهِ السَّلَامُ، ابْنُ إِسْحَاقَ، وَهُوَ أَبُو نَبِيِّ اللهِ يُوسُفَ. وَكَانَ صَابِرًا، يُوصِي أَبْنَاءَهُ بِعِبَادَةِ اللهِ وَحْدَهُ.",
+   "scene": "Tents of a shepherd family on a hillside by day, a well and a flock of sheep as far plain shapes with no faces. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "هارون",
+   "narration": "وَمِنْهُمْ هَارُونُ عَلَيْهِ السَّلَامُ، أَخُو نَبِيِّ اللهِ مُوسَى. جَعَلَهُ اللهُ نَبِيًّا يُعِينُ أَخَاهُ فِي دَعْوَتِهِ، وَكَانَ فَصِيحَ اللِّسَانِ.",
+   "scene": "The great river with reeds and the far palace on its bank in morning light. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "6",
+   "label": "إلياس",
+   "narration": "وَمِنْهُمْ إِلْيَاسُ عَلَيْهِ السَّلَامُ. دَعَا قَوْمَهُ إِلَى عِبَادَةِ اللهِ، وَنَهَاهُمْ عَنْ عِبَادَةِ صَنَمٍ لَهُمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَاتِ.",
+   "scene": "A town among cedar mountains; on a rise outside it one tall blank standing stone with no face, limbs or features. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "اليسع",
+   "narration": "وَمِنْهُمُ الْيَسَعُ عَلَيْهِ السَّلَامُ، ذَكَرَهُ اللهُ مَعَ الْأَنْبِيَاءِ الْأَخْيَارِ.",
+   "scene": "A quiet valley with a stream and fig trees in afternoon light. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "8",
+   "label": "ذو الكفل",
+   "narration": "وَمِنْهُمْ ذُو الْكِفْلِ عَلَيْهِ السَّلَامُ، ذَكَرَهُ اللهُ مَعَ الصَّابِرِينَ وَالْأَخْيَارِ.",
+   "scene": "A desert plain at sunset with one green oasis of palms. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "دعوة واحدة",
+   "narration": "وَهَؤُلَاءِ الْأَنْبِيَاءُ كُلُّهُمْ دَعَوْا إِلَى شَيْءٍ وَاحِدٍ: أَنْ نَعْبُدَ اللهَ وَحْدَهُ وَلَا نُشْرِكَ بِهِ شَيْئًا.",
+   "scene": "The many roads of the title scene, now all meeting at one point under a rising sun. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "رسل آخرون",
+   "narration": "وَلِلهِ أَنْبِيَاءُ وَرُسُلٌ آخَرُونَ، مِنْهُمْ مَنْ أَخْبَرَنَا اللهُ بِقِصَّتِهِ، وَمِنْهُمْ مَنْ لَمْ يُخْبِرْنَا بِهَا.",
+   "scene": "A night sky crowded with stars over the land, some bright and near, many small and far. Nobody drawn.",
+   "ambience": "night-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "2",
+   "surah": 19,
+   "ayahFrom": 56,
+   "ayahTo": 57,
+   "label": "سورة مريم، الآيتان ٥٦ و٥٧"
+  },
+  {
+   "after": "6",
+   "surah": 37,
+   "ayahFrom": 123,
+   "ayahTo": 126,
+   "label": "سورة الصافات، الآيات ١٢٣ إلى ١٢٦"
+  }
+ ],
+ "lesson": "وَمِنْ هَذَا نَتَعَلَّمُ: أَنْ نُؤْمِنَ بِجَمِيعِ الْأَنْبِيَاءِ وَنُحِبَّهُمْ، وَلَا نُفَرِّقَ بَيْنَ أَحَدٍ مِنْهُمْ، وَأَنْ نَقْتَدِيَ بِهِمْ فِي الصَّبْرِ وَالطَّاعَةِ.",
+ "lessonScene": "Closing card on the night sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 4,
+  "ayahFrom": 164,
+  "ayahTo": 164,
+  "label": "سورة النساء، الآية ١٦٤"
+ },
+ "clips": {
+  "segments": "st.s20.<segment id>",
+  "lesson": "st.s20.lesson"
+ },
+ "books": [
+  "FC-005990"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. The idol of segment 6 is one blank standing stone with no face, limbs or features.",
+  "Each line about a prophet is the meaning of the verses named in the source line; nothing is added from stories outside the Quran.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

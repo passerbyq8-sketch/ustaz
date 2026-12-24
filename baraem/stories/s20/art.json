@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s20: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. The idol of part 6 is one blank standing stone with no face, no limbs and no features. The sheep of part 4 are far flat pale shapes with no faces. The river of part 5 is the picture of the river in the story of Musa.",
+ "scenes": {
+  "1": {"pic":"z1","cam":[0.1,0.5],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":23,"y":31.9,"w":50}]},
+  "2": {"pic":"z2","cam":[0.1,0.5],"sec":13},
+  "3": {"pic":"z3","amb":"deep-quiet","still":true,"cam":[0.3,0.75],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":27,"y":60.7,"w":26}]},
+  "4": {"pic":"z4","still":true,"cam":[0.2,0.75],"sec":11,"layers":[{"pic":"flock","cls":"","x":14,"y":61,"w":62}]},
+  "5": {"pic":"z5","amb":"shore-dawn","cam":[0.1,0.5],"sec":10},
+  "6": {"pic":"z6","cam":[0.3,0.75],"sec":10},
+  "7": {"pic":"z7","amb":"harbour","cam":[0.2,0.6],"sec":8},
+  "8": {"pic":"z8","cam":[0.2,0.55],"sec":8},
+  "9": {"pic":"z9","cam":[0.15,0.5],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":32.9,"w":50}]},
+  "10": {"pic":"z10","amb":"deep-quiet","cam":[0.5,0],"sec":8},
+  "end": {"pic":"z10","still":true,"cam":[0.2,0.2],"sec":3}
+ }
+}
