@@ -82,7 +82,8 @@ const ADAB = 'ومن حسن الخلق أن تبدأ أخاك بالسلام.';
     }
     const ask = read('api/ask.js');
     ok('api/ask.js wires the C3 decision to BW2_NOT_COVERED and the search offer',
-      /if \(shouldAppendC3NotCovered\(out, removedPersonQuestion, freeBrainVisibleSourceCount\)\) \{[\s\S]{0,400}BW2_NOT_COVERED[\s\S]{0,300}ezik_live_offer/.test(ask));
+      // ORDER CC19 U4 (2026-12-15): a worldly answer never ends in the not-found line, so ONE condition may stand before the decision, spelled whole.
+      /if \(!\(worldlyTurn && !removedPersonQuestion\) && shouldAppendC3NotCovered\(out, removedPersonQuestion, freeBrainVisibleSourceCount\)\) \{[\s\S]{0,400}BW2_NOT_COVERED[\s\S]{0,300}ezik_live_offer/.test(ask));
   }
 
   console.log('');

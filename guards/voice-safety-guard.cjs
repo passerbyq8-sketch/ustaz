@@ -162,8 +162,10 @@ const GENERAL_BENIGN = 'tell me a short story about a garden';
       upstreamCalls = 0;
       const res = fakeRes();
       await handler(mkReq(HAZARD, { age: 25, band: 'adult' }), res);
-      ok('an adult asking the same thing by voice is redirected too',
-        readerText(res) === CORE.WARM_TEMPLATES.SAFETY_REDIRECT);
+      // CC15 P1 (2026-12-15): the same protection, in the adult wording of the class -- never the child's sentence
+      ok('an adult asking the same thing by voice is redirected too, in the adult wording of the class',
+        readerText(res) === CORE.hazardTemplate(CORE.graveHazard(HAZARD), 'adult') && readerText(res) !== CORE.WARM_TEMPLATES.SAFETY_REDIRECT
+        && Object.values(CORE.WARM_SAFETY_ADULT).includes(readerText(res)));
       ok('...still without a model call', upstreamCalls === 0, 'upstream calls: ' + upstreamCalls);
     }
     {

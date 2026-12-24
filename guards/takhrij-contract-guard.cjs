@@ -4338,6 +4338,162 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
 
   }
 
+  // ─────────────────────────────────────────────────────────────────────────────────────
+  // CC34 T — THE COMPANION'S OPENER TAKES A LEAD-IN THAT OPENS ITS CLAUSE, OR IS NOT WRITTEN. MEASURED on 55b1adc4 (CC34-evidence/T0-MEASURE-55b1adc4.txt):
+  // the lead-in the opener replaces begins at the verb or the frame straight before the matn; a word of the writer's that governs that lead-in stands
+  // before it and stays, and after the write it governs the Companion's opener. THE RULE (T1): the opener replaces the lead-in only where nothing but
+  // whitespace stands between the start of the lead-in's clause and the lead-in; otherwise the opener is declined, the writer's own lead-in and the
+  // matn stay and the parenthetical is written after the matn. THE COUNT (T2): the closed word lead_governed. Only where the caller hands the word.
+  // The sentences are stand-ins of this guard's own making. Every name and detail printed here is ASCII.
+  // ─────────────────────────────────────────────────────────────────────────────────────
+  console.log('\n--- CC34 T. THE OPENER AND THE WORDS THAT STAND BEFORE THE LEAD-IN IN ITS CLAUSE ---');
+  {
+    const TT = await esm('lib/takhrij.js');
+    const asc = (v) => JSON.stringify(v === undefined ? null : v).replace(/[^\x20-\x7e]/gu, (c) => '\\u' + c.codePointAt(0).toString(16).padStart(4, '0'));
+    const NLT = String.fromCharCode(10);
+    const MT = 'فإن غم عليكم فاقدروا له';
+    const MT2 = 'صوموا لرؤيته وأفطروا لرؤيته';
+    // The library stand-in: the two Sahihs carry whatever matn is asked, from one Companion (so the books agree and the opener is in hand).
+    const rowsT = async (_name, args) => ({ text: '', calls: 1, added: ['FC-000645', 'FC-000648'].map((subjectId) => ({ subjectId, text: atomFor(String((args && args.query) || MT), 'ابن عمر') })) });
+    // ...and one book alone: no Companion is agreed, so no opener is in hand.
+    const rowsOne = async (_name, args) => ({ text: '', calls: 1, added: [{ subjectId: 'FC-000645', text: atomFor(String((args && args.query) || MT), 'ابن عمر') }] });
+    const ctxT = { libFlagValue: 'on', libToken: 'fixture', table: null };
+    const passT = (text, word, rows = rowsT, mod = TT) => mod.applyTakhrij(text, { env: ON, lookup: mod.runnerLookup(rows, ctxT), ...(word === undefined ? {} : { leadWhole: word }) });
+    const NAME = 'عن ابن عمر رضي الله عنه: ';
+    const PAREN = ' (متفق عليه)';
+    const QUOTED = '«' + MT + '»';
+    const HEAD = 'صيام يوم الشك منهي عنه';
+    const SAID = 'قال النبي صلى الله عليه وسلم: ';
+    // The writer's text with ONE thing added: the parenthetical after the matn. That is what a declined opener leaves.
+    const kept = (text) => text.split(QUOTED).join(QUOTED + PAREN);
+    const GOVERNED = [
+      ['a particle before the verb of saying', HEAD + '. وقد ' + SAID + QUOTED + '.', 'وقد ' + NAME],
+      ['a noun of saying welded to a preposition, the frame one word', HEAD + '؛ لقول النبي: ' + QUOTED + '.', 'لقول ' + NAME],
+      ['the same noun with a pronoun and the salutation', HEAD + '؛ لقوله صلى الله عليه وسلم: ' + QUOTED + '.', 'لقوله ' + NAME],
+      ['a word of comparison before the verb, after a comma', HEAD + '، كما ' + SAID + QUOTED + '.', 'كما ' + NAME],
+      ['the frame inside a clause of its own verb', HEAD + '. وقد ثبت أن النبي صلى الله عليه وسلم قال: ' + QUOTED + '.', 'وقد ثبت أن النبي ' + NAME],
+      ['words of the writer before the verb on the matn\'s own line', HEAD + '.' + NLT + 'ثم بعد ذلك ' + SAID + QUOTED + '.', 'ثم بعد ذلك ' + NAME],
+    ];
+    let causeShown = 0; let cured = 0; let counted = 0; let recorded = 0; const badG = [];
+    for (const [label, text, broken] of GOVERNED) {
+      const was = await passT(text);
+      const now = await passT(text, true);
+      const e = (now.entries || [])[0] || {};
+      const c1 = was.text.includes(broken + QUOTED + PAREN) && !(was.problems || []).includes('lead_governed');
+      const c2 = now.text === kept(text) && !now.text.includes(NAME);
+      const c3 = (now.problems || []).filter((p) => p === 'lead_governed').length === 1 && TT.TAKHRIJ_LEAD_GOVERNED === 'lead_governed';
+      const c4 = e.openerDeclined === 'lead_governed' && !e.declined && e.companion === '' && e.parenthetical === PAREN.trim().slice(1, -1) && e.sourced === true && e.rewritten === true;
+      if (c1) causeShown += 1; if (c2) cured += 1; if (c3) counted += 1; if (c4) recorded += 1;
+      if (!(c1 && c2 && c3 && c4)) badG.push([label, c1, c2, c3, c4, was.text, now.text, now.problems, e]);
+    }
+    ok('CC34-Ta THE CAUSE, the word not handed: in each of the six shapes the opener is written after the writer\'s own governing words (the sentence of before, and no count)',
+      causeShown === GOVERNED.length, asc(badG));
+    ok('CC34-Ta ...THE CURE, the word handed: the reader gets the writer\'s own lead-in, the matn and the parenthetical -- the writer\'s text with the parenthetical and NOTHING else, and no opener',
+      cured === GOVERNED.length, asc(badG));
+    ok('CC34-Tb THE COUNT (T2): the decline is one closed word among the pass\'s problems, lead_governed, once a declined opener',
+      counted === GOVERNED.length, asc(badG));
+    ok('CC34-Tb ...and on the matn\'s own record: openerDeclined says the word, the record is NOT `declined` (its parenthetical was written), no Companion, sourced',
+      recorded === GOVERNED.length, asc(badG));
+
+    // A LEAD-IN THAT OPENS ITS CLAUSE: after each mark of the order's list (the Arabic and the Latin form), at the start of a line, at the start of the text.
+    const OPENS = [
+      ['an Arabic comma', HEAD + '، ' + SAID + QUOTED + '.'],
+      ['a Latin comma', HEAD + ', ' + SAID + QUOTED + '.'],
+      ['an Arabic semicolon', HEAD + '؛ ' + SAID + QUOTED + '.'],
+      ['a Latin semicolon', HEAD + '; ' + SAID + QUOTED + '.'],
+      ['a colon', 'والدليل: ' + SAID + QUOTED + '.'],
+      ['a full stop', HEAD + '. ' + SAID + QUOTED + '.'],
+      ['an Arabic question mark', 'ما حكم صيام يوم الشك؟ ' + SAID + QUOTED + '.'],
+      ['a Latin question mark', 'ما حكم صيام يوم الشك? ' + SAID + QUOTED + '.'],
+      ['an exclamation mark', HEAD + '! ' + SAID + QUOTED + '.'],
+      ['a line break', HEAD + NLT + SAID + QUOTED + '.'],
+      ['the start of the text', SAID + QUOTED + '.'],
+      ['a mark and more than one space, a tab among them', HEAD + '،  \t ' + SAID + QUOTED + '.'],
+      ['the lead-in with its welded waw after a full stop', HEAD + '. و' + SAID + QUOTED + '.'],
+    ];
+    let same = 0; let written = 0; const badO = [];
+    for (const [label, text] of OPENS) {
+      const was = await passT(text);
+      const now = await passT(text, true);
+      const a = asc([now.text, now.problems, now.entries]) === asc([was.text, was.problems, was.entries]);
+      const b = now.text.includes(NAME + QUOTED + PAREN) && !(now.problems || []).includes('lead_governed') && !((now.entries || [])[0] || {}).openerDeclined;
+      if (a) same += 1; if (b) written += 1;
+      if (!(a && b)) badO.push([label, a, b, was.text, now.text, now.problems]);
+    }
+    ok('CC34-Tc A LEAD-IN THAT OPENS ITS CLAUSE (after a comma, a semicolon, a colon, a full stop, a question mark, an exclamation mark, a line break, at the start of the text; whitespace alone between): the pass told the word is the pass not told it -- text, problems and records',
+      same === OPENS.length, asc(badO));
+    ok('CC34-Tc ...and the opener is written there as today, with no decline counted',
+      written === OPENS.length, asc(badO));
+
+    // WHERE NO OPENER IS IN HAND, NOTHING IS DECLINED AND NOTHING IS COUNTED.
+    const G0 = GOVERNED[0][1];
+    const oneWas = await passT(G0, undefined, rowsOne); const oneNow = await passT(G0, true, rowsOne);
+    ok('CC34-Td one book alone names the Companion (no opener in hand): the pass told the word is the pass not told it, and lead_governed is not counted',
+      asc([oneNow.text, oneNow.problems, oneNow.entries]) === asc([oneWas.text, oneWas.problems, oneWas.entries]) && !oneNow.text.includes(NAME) && !(oneNow.problems || []).includes('lead_governed'),
+      asc([oneWas.text, oneNow.text, oneNow.problems]));
+    const namedText = 'والثاني أن ابن عمر هو راوي حديث ' + QUOTED + '، والراوي أعلم بما روى.';
+    const nmWas = await passT(namedText); const nmNow = await passT(namedText, true);
+    ok('CC34-Td the sentence already names the Companion (order 51 item 8 declines the opener): the same with and without the word, and lead_governed is not counted',
+      asc([nmNow.text, nmNow.problems, nmNow.entries]) === asc([nmWas.text, nmWas.problems, nmWas.entries]) && !(nmNow.problems || []).includes('lead_governed'),
+      asc([nmWas.text, nmNow.text, nmNow.problems]));
+    const noSlot = HEAD + '. وسبب ذلك ما ورد عن النبي صلى الله عليه وسلم أن ' + QUOTED + ' أصل';
+    const nsWas = await passT(noSlot); const nsNow = await passT(noSlot, true);
+    ok('CC34-Td no safe place for the parenthetical (nothing is written): the text is the writer\'s, the decline is no_safe_slot as before, and lead_governed is not counted',
+      nsNow.text === noSlot && nsWas.text === noSlot && (nsNow.problems || []).includes(TT.TAKHRIJ_NO_SLOT) && !(nsNow.problems || []).includes('lead_governed')
+      && asc([nsNow.problems, nsNow.entries]) === asc([nsWas.problems, nsWas.entries]), asc([nsWas.text, nsNow.text, nsNow.problems, nsNow.entries]));
+    const cardText = 'ودليل ذلك ' + '<hadith narrator="ابن عمر">' + QUOTED + '</hadith>';
+    const cdWas = await passT(cardText); const cdNow = await passT(cardText, true);
+    ok('CC34-Td a card is a block of its own and is not read by the rule: the same with and without the word',
+      asc([cdNow.text, cdNow.problems, cdNow.entries]) === asc([cdWas.text, cdWas.problems, cdWas.entries]) && !(cdNow.problems || []).includes('lead_governed') && cdWas.text !== cardText,
+      asc([cdWas.text, cdNow.text, cdNow.problems]));
+    let notTheWord = 0;
+    for (const word of ['true', 1, 'on', {}, null, false]) { const r = await passT(G0, word); if (r.text.includes(GOVERNED[0][2] + QUOTED) && !(r.problems || []).includes('lead_governed')) notTheWord += 1; }
+    ok('CC34-Te the word is `true` and nothing else: a string, a number, an object, null and false are the pass of before (6 of 6)', notTheWord === 6, String(notTheWord));
+
+    // TWO MATNS UNDER ONE LEAD-IN: the second's opener would begin at the END of the matn before it, and that place does not open its clause.
+    const pair = HEAD + '. ' + SAID + QUOTED + '، «' + MT2 + '».';
+    const prWas = await passT(pair); const prNow = await passT(pair, true);
+    const names = (s) => s.split(NAME).length - 1;
+    ok('CC34-Tf two matns under one lead-in: the first, whose lead-in opens its clause, keeps its opener; the second, whose opener would begin where the first matn ends, is read at THAT place',
+      names(prWas.text) >= 1 && prNow.text.includes(HEAD + '. ' + NAME + QUOTED) && names(prNow.text) === (TT.leadOpensItsClause(pair, pair.indexOf(QUOTED) + QUOTED.length) ? names(prWas.text) : 1)
+      && (names(prWas.text) < 2 || ((prNow.problems || []).includes('lead_governed') && prNow.text.includes('«' + MT2 + '»'))),
+      asc([prWas.text, prNow.text, prNow.problems]));
+
+    // THE ONE TEST OF THE RULE, BY ITSELF.
+    const opensAt = (before) => TT.leadOpensItsClause(before + 'X', before.length);
+    const startMarks = ['.', '!', '\u061f', '?', NLT, '\u060c', ',', '\u061b', ';', ':', '\uff1a'];
+    ok('CC34-Tg leadOpensItsClause: the start of the text and each of the eleven marks is a start, with whitespace alone after it',
+      opensAt('') && opensAt('   ') && startMarks.every((m) => opensAt('ab' + m) && opensAt('ab' + m + ' ') && opensAt('ab' + m + ' \t '))
+      && startMarks.every((m) => opensAt('a' + m + 'b' + m + '  ')), asc(startMarks.filter((m) => !(opensAt('ab' + m) && opensAt('ab' + m + ' ')))));
+    ok('CC34-Tg ...a word after the mark is not whitespace, nor is a mark that is no start (a bracket, a dash, a quotation mark, a closing guillemet), nor a word with no mark at all',
+      startMarks.every((m) => !opensAt('ab' + m + ' cd ') && !opensAt('ab' + m + 'c'))
+      && ['(', '-', '"', '\u00bb', '\u2026', '*'].every((m) => !opensAt('ab. ' + m + ' ') && !opensAt(m)) && !opensAt('ab ') && !opensAt('ab'),
+      asc(startMarks.filter((m) => opensAt('ab' + m + ' cd '))));
+    ok('CC34-Tg ...the place is read as a number inside the text: nothing, a place before the start and a place past the end are read without a throw',
+      TT.leadOpensItsClause(null, 0) === true && TT.leadOpensItsClause('ab cd', -3) === true && TT.leadOpensItsClause('ab cd', 99) === false && TT.leadOpensItsClause('ab. ', 99) === true
+      && TT.leadOpensItsClause('ab cd', undefined) === true);
+
+    // THE SEAMS: where the word is read and who hands it.
+    const fsT = require('fs');
+    const srcOf = (rel) => fsT.readFileSync(path.join(REPO, rel), 'utf8').split(String.fromCharCode(13, 10)).join(NLT);
+    const srcTk = srcOf('lib/takhrij.js'); const srcAsk = srcOf('api/ask.js'); const srcBw = srcOf('lib/before-writing-v2.js'); const srcCu = srcOf('lib/cures.js');
+    const once = (src, s) => src.split(s).length === 2;
+    ok('CC34-Th the seat: the rule is read once, only on the word `true`, only where an opener is in hand and the target is no card, at the place the write would begin',
+      once(srcTk, 'const leadGoverned = input.leadWhole === true && !denied && !namedBefore && agreed.name !== \'\' && !isCard' + NLT + '      && !leadOpensItsClause(original, Math.max(target.leadStart, floor));')
+      && once(srcTk, 'const named = denied || namedBefore ? { name: \'\', prayer: \'\', books: 0 } : leadGoverned ? { name: \'\', prayer: \'\', books: 0 } : agreed;')
+      && once(srcTk, 'if (leadGoverned) problems.push(TAKHRIJ_LEAD_GOVERNED);') && once(srcTk, '...(leadGoverned ? { openerDeclined: TAKHRIJ_LEAD_GOVERNED } : {}),')
+      && srcTk.split('leadWhole').length === 2 && once(srcTk, 'const CLAUSE_START_RE = /[.!\\u061F?\\n\\u060C,\\u061B;:\\uFF1A]/gu;'));
+    ok('CC34-Th the two callers hand the word: the gather road on an adult\'s turn with the switch; the older road with the switch, inside the block an adult\'s turn alone reaches',
+      once(srcBw, 'leadWhole: band === \'adult\' && cureOn(\'TL\', env),') && srcBw.split('leadWhole').length === 2
+      && once(srcAsk, 'leadWhole: cureOn(\'TL\'),') && srcAsk.split('leadWhole').length === 2
+      && once(srcAsk, 'const wired = band === \'adult\' && libFlagValue === \'on\' && libToken !== \'\';')
+      && srcAsk.indexOf('const wired = band === \'adult\'') < srcAsk.indexOf('leadWhole: cureOn(\'TL\'),')
+      && srcAsk.split('takhrijWired: takhrijDecision().enabled && band === \'adult\' &&').length === 3);
+    ok('CC34-Th the switch: one row, CC34_T_LEAD_WHOLE, on where it is not set; no other file reads the row',
+      once(srcCu, 'TL: Object.freeze({ row: \'CC34_T_LEAD_WHOLE\', on: true }),') && [srcTk, srcAsk, srcBw].every((src) => !/[.\['"`]CC34_T_LEAD_WHOLE/u.test(src))
+      && !srcTk.includes('cureOn'));
+  }
+
 
   console.log(`\n=== ${checks - failures}/${checks} — ${failures ? 'FAIL' : 'PASS'} ===`);
   process.exit(failures ? 1 : 0);

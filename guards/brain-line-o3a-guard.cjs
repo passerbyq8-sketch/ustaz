@@ -99,7 +99,9 @@ const text = (t) => 'data: ' + JSON.stringify({ type: 'content_block_delta', ind
   ok('...and its continuation announces itself', /onStart: \(\) => wire\.status\('continue'\)/.test(bwSrc));
   const ask = fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
   ok('api/ask.js installs the status on the answer\'s response, first thing', /return withAnswerLog\(req, res, async \(\) => \{\n {2}\/\/ ITEM O3a[^\n]*\n(?: {2}\/\/[^\n]*\n)* {2}const answerStatus = installAnswerStatus\(res\);/.test(ask));
-  ok('the free brain is handed it', /onStage: \(stage\) => answerStatus\.status\(stage\)/.test(ask));
+  // ORDER CC19 U3 (2026-12-15): the stage goes through one wrapper, which keeps «searching the sources» off the wire until the turn is known to be
+  // religious and hands every other stage to the same status as before.
+  ok('the free brain is handed it', /onStage: \(stage\) => tellStage\(stage\)/.test(ask) && /const tellStage = \(stage\) => \{[\s\S]{0,600}answerStatus\.status\(stage\)/.test(ask));
   ok('the legacy DEEN route: retrieve before its search, write before round 2', /answerStatus\.status\('retrieve'\);\n\s+\/\/ ── ROUND 1 \(DEEN\)/.test(ask) && /answerStatus\.status\('write'\);\n\s+\/\/ ── ROUND 2: streamed/.test(ask));
   ok('the legacy GEN route: write before its stream', /answerStatus\.status\('write'\);\n\s+const genRequest = \{/.test(ask));
   ok('both legacy relays announce a continuation', (ask.match(/onStart: \(\) => answerStatus\.status\('continue'\)/g) || []).length === 2);

@@ -77,6 +77,14 @@ const DENIED_SOURCES = [
 // Every field name a delivery path may print. Opaque identifiers, counts, flags, and fixed
 // vocabularies only. A name arriving here without a reason is the failure this list exists for.
 const ALLOWED_FIELDS = [
+  // CC21 F3 -- [turn], the turn's one decision line. `said` and `parts` are the reading's own closed words for the turn (TURN_KINDS,
+  // PLAN_KINDS, 'mixed', 'none'); `witness` is the second witness's closed word or that it was silent or failed; `witnessMs` is a
+  // number. None of the four can hold a word of the reader's.
+  'said', 'parts', 'witness', 'witnessMs',
+  // CC22 W3 -- the same line. `asked` is a COUNT, how many times the witness was asked. `replies` is one closed word for each: the shape of
+  // the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one (the provider's status and closed type, 'timeout',
+  // 'failed', 'cancelled'). The reply itself can quote the reader and is never printed: guards/request-plan-guard.cjs CC22-e drives it.
+  'asked', 'replies',
   // Numeric counts, milliseconds, billed tokens, and a closed numeric fallback code.
   'rerank_used', 'rerank_ms', 'rerank_units', 'rerank_fallback_code', 'rerank_timeouts', 'rerank_errors',
   // ع-٤٩ — 'books' is a COUNT: `bookCards.length` on [free-brain/cited-delivery], the number of
@@ -244,6 +252,10 @@ const BW2_FIELDS = [
   // the judge: duration, rows it kept, whether its decision set covered every candidate, rows kept
   // by the lexical fallback, and the closed enum none|complete|incomplete|failed.
   'judgeMs', 'judgeKept', 'judgeComplete', 'unjudgedKept', 'judgeOutcome',
+  // (CC24 C4) boolean -- the judge gave the kept rows an order and the writer was shown them in it (a turn of one question). A flag.
+  'judgeOrdered',
+  // (CC24 C13) integer -- how many completed questions of a plan the server did not apply were asked of the sources (0 to 5). A count.
+  'understoodParts',
   // an array drawn only from the closed enum hanafi|maliki|shafii|hanbali (lib/before-writing-v2.js
   // BW2_SCHOOLS): which schools' books kept rows. Source metadata, never text.
   'schools',
@@ -317,8 +329,206 @@ const SORTER_FIELDS = [
 // One closed word on the [route] line: none | porn_blocked (lib/policy/porn-request.js IMPERMISSIBLE_STATES).
 // Never the question, never a fingerprint, never the matched word.
 const IMPERMISSIBLE_FIELDS = ['impermissible'];
+// -- RULE B, CONTINUED: WORK ON A TEXT THE READER GAVE (order CC17 TASKS2, 2026-12-15) --
+//
+// The [task] line of api/ask.js: what the reading's checked task was, in closed words the server holds itself
+// (lib/request-plan.js TASK_OPS, TASK_PLACES). NEVER the reader's request, never a word of his text, never the
+// language he named (the code the model wrote is not printed), never a fingerprint of any of them.
+const TASK_FIELDS = [
+  // closed words joined by '+' -- rewrite | summarise | arrange | headings | correct | translate | file | other (readTask folds anything
+  // else to `other`): every operation asked, in the order asked (CC18).
+  'op',
+  // closed words of the same list, joined by '+' -- the operations a first version was measured to lack, and those the version
+  // sent still lacks (lib/request-plan.js taskShortfall: shape only).
+  'again', 'missing',
+  // closed enum -- latest | earlier | answer: where the given text stands.
+  'place',
+  // boolean -- the message also asks a question.
+  'mixed',
+  // closed enum -- '' | document: a file was asked of the work.
+  'deliver',
+];
+// CC24 C6 (2026-12-18): the one line of a turn of two halves, api/ask.js `[halves]`. Closed words and a count; nothing of the reader's.
+const HALVES_FIELDS = [
+  // closed enum -- worldly | religious: which part the reader asked first (lib/turn-kind.js halvesOfTurn).
+  'first',
+  // closed enum -- whole | streamed: how the worldly part went out when it stood first.
+  'head',
+  // closed enum -- written | empty | refused | failed: what became of the worldly part.
+  'worldly',
+  // (`asked`, a count of completed questions, and `path`, bw2 | loop, are names already reviewed above)
+];
+// CC25 L (2026-12-19): THE LOG SAYS WHY. Every name below is a number, a record id, a boolean or a closed word; section N holds each one.
+const WHY_FIELDS = [
+  // [bw2/why] -- integer: how many candidates the judge was shown (`rows` lists them, at most BW2_WHY_MAX).
+  'shown',
+  // [bw2/why] -- an array of strings, one a search, each built by lib/before-writing-v2.js bw2WhyOf of closed words and counts alone:
+  // `<source> part=<whole|n> form=<own_words|completed|pointed|phrase|meaning> words=<n> hits=<n|late>`. The count of words asked, never the words. (CC28 P5: `phrase`.)
+  // (`rows`, the candidates -- `<kind> <record id> seen=<n> given=<n> d=<0|1|2|none> o=<n|none>` -- and `searched`, their count, are names
+  // reviewed above; the record id is the store's own where it is an id -- letters, digits and id punctuation, no space, at most 64 -- and `other` where it is not: row N1b.)
+  'searches',
+  // [reading] -- closed enum: the provider's stop reason of an unparsable reply (lib/request-plan.js READING_STOPS, or other | none).
+  'stop',
+  // [reading] -- closed enum: how an unparsable reply began -- object | fenced | prose | empty (READING_BEGAN). Never the reply.
+  // (`outTokens`, the provider's count, and `again`, a boolean here -- this line is the reading's second asking -- are names reviewed above.)
+  'began',
+  // [halves] -- closed enum each: what the religious half's writer, the judge and the worldly half's writer were given as the reader's
+  // message -- own_question | own_words (lib/turn-kind.js HALF_GIVEN), and `none` for the judge on the seat that has none.
+  'religiousGiven', 'judgeGiven', 'worldlyGiven',
+  // [halves] -- boolean: the divider between the two parts was sent.
+  'divider',
+  // [halves] -- closed enum: the rule that set `first` (lib/turn-kind.js FIRST_RULES).
+  'firstBy',
+  // [bw2], [free-brain/turn] -- closed enum or null: the seat that ended the turn on the not-found line or on the apology alone
+  // (lib/before-writing-v2.js BW2_END_SEATS; lib/empty-answer.js EMPTY_SEATS).
+  'endSeat',
+  // [free-brain/empty], [free-brain/end] -- the same closed word, on the line the seat itself writes; and what the turn ended on:
+  // apology | not_found.
+  'seat', 'ends',
+];
+// CC26 K (2026-12-20): A GENERAL ANSWER THAT KEPT ITS SOUND SENTENCES SAYS SO. On [free-brain/turn], under `kept` (a name reviewed above), an
+// object of four names, or null. Section O holds each one.
+const KEEP_FIELDS = [
+  // an object: the reviewer's action name -> how many sentences it struck. The names are the three of lib/free-brain/loop.js
+  // REJECTABLE_ACTIONS and no other (keptWithStruck copies a name only from that list); the values are integers.
+  'actions',
+  // integer: how many sentences the reviewer struck in the delivered answer.   integer: how many it left as the writer wrote them.
+  'struck', 'sound',
+  // closed enum: asked | not_asked -- whether the turn's rewriting call was spent at the reject door.
+  'rewrite',
+  // [halves] -- the same object of four names, or null: what the worldly part of a turn of two parts kept (that part writes no turn line).
+  'worldlyKept',
+  // CC26 H, [bw2] -- a string: which rule of the opening held each unit held under dependent_opening, closed words of lib/bw2-units.js
+  // BW2_OPENING_RULES joined by commas in the order held, '' when none was (row O5).
+  'heldOpeningRules',
+  // CC26 H, [bw2] -- closed enum: where the asked hadith was read -- none | question | completed | given_text
+  // (lib/before-writing-v2.js BW2_ASKED_HADITH_FROM). Never the hadith (row O5).
+  'askedHadith',
+  // CC27 B2, [bw2] -- an integer: how many pieces the cut made of the reader's words were none of the reading's questions and so were no
+  // part of the turn (lib/before-writing-v2.js bw2CutKept). A count; never a piece's words.
+  'partsDropped',
+  // CC27 B2, [bw2] -- closed words: the form the reader asked the answer in, as the reading named it -- words of lib/request-plan.js PLAN_FORMS
+  // (evidence | brief | detailed | numbered | list | table | bare | examples) joined by commas, or `none`. Never the reader's words for it.
+  'formAsked',
+  // CC28 P5, [bw2] -- four integers: the phrases the reading filed the turn's religious parts under (given), those the custody check dropped,
+  // those asked of the fatwa store, and those whose search had not answered inside the gather's budget (lib/before-writing-v2.js bw2PhrasesKept,
+  // gatherBw2). Counts; never a phrase.
+  'phrasesGiven',
+  'phrasesDropped',
+  'phrasesAsked',
+  'phrasesLate',
+  // CC30 P3, [bw2] -- a closed word: how the call that writes the phrases ended -- one of lib/before-writing-v2.js BW2_PHRASE_CALL_WORDS (none |
+  // phrases | nothing | unreadable | timeout | error | pending); an integer or null: how long it took (ms); two integers or null: the provider's
+  // own counts of what it read and wrote (lib/request-plan.js startPhraseCall). CC30 L2: two integers -- the phrases asked of the library, and
+  // those whose library search had not answered inside the gather's budget. Closed words and counts; never a phrase.
+  'phraseCall',
+  'phraseCallMs',
+  'phraseInTokens',
+  'phraseOutTokens',
+  'phrasesLibAsked',
+  'phrasesLibLate',
+  // CC30 F2, [bw2] -- four integers: the searches of the fatwa store asked any word, best first (the rank service), those that could not be asked and
+  // were followed by today's request, those asked today's way at once because the rank service had failed in the last five minutes, and the
+  // longest time a ranked search took (ms) -- lib/before-writing-v2.js bw2RankSum, lib/free-brain/tools.js countRank. Counts; never a word.
+  'fatwaRankAsked',
+  'fatwaRankFellBack',
+  'fatwaRankClosed',
+  'fatwaRankMs',
+  // CC30 F3, [bw2] -- two integers: the fatwa rows the turn's searches brought, ranked once, and those the cut to the judge's measure left out
+  // (lib/before-writing-v2.js bw2FatwaCut; 0 and 0 where the switch is off). Counts; never a word.
+  'fatwaPooled',
+  'fatwaCut',
+  // CC30 L1, [bw2] -- four integers: the library's searches asked for every passage they weighed (the pool), those asked today's way after
+  // it, the pool's further passages ranked (beyond what each search keeps today) and those the cut left out (lib/free-brain/tools.js runLibrary,
+  // lib/before-writing-v2.js bw2FatwaCut). Counts.
+  'libPoolAsked',
+  'libPoolFellBack',
+  'libPoolClosed', // CC31 B: the library searches that did not send the pool key (a number)
+  'libPooled',
+  'libCut',
+  'phraseLibRanked',
+  'phraseLibCut',
+  'lessonsTextAsked',
+  'lessonsTextFellBack',
+  'lessonsUnderstood',
+  'lessonRowsRanked',
+  'lessonRowsKept',
+  'pagesAsked',
+  'pagesRead',
+  'pagesGiven',
+  'fatwaNearAsked',
+  'fatwaNearFellBack',
+  'fatwaNearClosed',
+  'fatwaNearMs',
+  'tafsirAsked',
+  'takhrijAsked',
+  'takhrijCut',
+  'shelvesBy',
+  'encycIndex',
+  // CC27 C, [bw2] -- a closed word: why a stored fatwa's block opened the reply or did not -- one of lib/before-writing-v2.js BW2_BLOCK_WHY
+  // (not_reached | band | unjudged | parts | understood_parts | no_direct | floor | not_first | no_text | shown | shown_no_order). Never a title.
+  'blockWhy',
+  // CC27 B1, [bw2] -- two counts: the tables the page draws from what the release sent, and the tables that stand inside a box the page draws as raw
+  // lines (a code fence, a board tag) -- lib/before-writing-v2.js bw2TablesOf, the page's own test. Counts; never a cell's words.
+  'tablesSent',
+  'tablesBoxed',
+  // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
+  // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
+  'secondReading',
+  // CC27 A3. [reading] -- an integer or null: the provider's own count of the tokens that reading's call read from its cache (beside inTokens and
+  // outTokens, reviewed above, which the line now carries on every asking). Taken through readingSpent (lib/request-plan.js), which gives a whole
+  // number or null whatever it is handed. Row N2a2.
+  'cacheReadTokens',
+  // CC31 S. [free-brain] -- one closed word, plan_lifted, there only on a turn whose checked plan (read, and not applied for how an answer of parts
+  // is composed) lifted the canonical-store rule: a literal of api/ask.js, never a word of the plan or of the reader. Row CC31-Sb (request-plan guard).
+  'storeRule',
+  // CC31 D5. [turn] and [halves] -- piecesOut: a count, the pieces of the reader's words that hold none of the reading's questions; piecesTo: one closed
+  // word for what became of them (half | half_left | left | part -- CC32 K4; before it: half | part | half_part | left); placedBy, on [halves] alone: one closed word for what placed the worldly half
+  // (quoted | plan_parts | stretch). Literals of api/ask.js; never a word of a piece. Rows CC31-Dc to Dh (request-plan guard).
+  'piecesOut', 'piecesTo', 'placedBy',
+  // CC32 K4. [turn] and [halves], beside piecesOut -- stretchesAsked: a count (0 to 3), how many stretches of such pieces the witness was asked of,
+  // each alone. A number of api/ask.js; never a word of a piece. Rows CC32-Kb to Kd (request-plan guard).
+  'stretchesAsked',
+  // CC33 R4. [turn] -- stretchesRead: a count (1 to 3), the stretches of such pieces that were read by a reading of their own; stretches: one closed word a
+  // stretch, joined by '+' (parts | worldly | none | other | refused | late | failed: lib/before-writing-v2.js BW2_STRETCH_WORDS); piecesTo gains the word
+  // `read` (read | read_left | half_read | half_read_left: pieces that became parts by their own reading). [reading] -- stretch: true on the line of a
+  // stretch's own call, a literal. [bw2] -- stretchParts: a count, the parts a stretch's own reading gave the turn; stretchWaitMs: milliseconds, how long
+  // the turn waited for them after its own gather. Numbers and literals of api/ask.js; never a word of a stretch, of its question or of a reader. The two
+  // [turn] names are written in an object built outside the console call (this entry is the file's written review of them); rows CC33-Ra to Rh
+  // (request-plan guard) hold the closed words.
+  'stretchesRead', 'stretches', 'stretch', 'stretchParts', 'stretchWaitMs',
+  // CC32 P3. [bw2] -- emptyParts: a count, the parts of the turn no row the writer was given answers; partsShared: a count, the parts that are
+  // not empty by a row another part's search brought first. Two numbers; no word of a question, a part or a row.
+  'emptyParts', 'partsShared',
+  // CC34 C4. [bw2] -- partSeats: for each part of the turn in the reader's order, the count of the fatwas of that part's own searches the judge was
+  // shown, the counts joined by '+' (a string of digits and plus signs, built in lib/before-writing-v2.js bw2PartsUnseen and runBw2Turn); partsUnseen: a
+  // count, the parts whose own searches returned rows the judge was shown none of. Printed only on an adult's turn of two parts or more that gave the cut
+  // its sides. Numbers and plus signs; never a word of a question, of a part or of a row. Rows CC34-Cf to Ck (speed-bw2) hold them.
+  'partSeats', 'partsUnseen',
+  // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
+  // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
+  // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
+  // unreadable | late | failed), words (the check's closed words, one a question, joined by '+', or none), ms, inTokens and outTokens (numbers), line
+  // (before | after | none), lines (a count). [free-brain/redactions] -- removedRulings and removedStatements: counts of what the older road's two holds
+  // removed, summed from the loop's own counts; never their text. Literals, counts and closed words of the code; never a word of a question, of a reply
+  // or of a reader. Rows CC33-Wa to Wi (request-plan guard) and CC33-Wq to Wy (speed-bw2) hold the closed words.
+  'state', 'words', 'ms', 'line', 'lines', 'removedRulings', 'removedStatements',
+  // CC33 O3. headsCleaned -- a count: on [bw2] the heads the release cleaned (the first prose under a part's heading after a unit held under it, and
+  // the reply's own head), on [free-brain/redactions] the heads the older road's reply had cleaned after one of its removers took a line away, and on
+  // [finalize/head] the one head the finalizer's seat took a welded letter off (the literal 1). A number; never a word of the reply. Rows CC33-Oa to
+  // Op (speed-bw2) and CC33-Ok to Oo (request-plan guard) hold it.
+  'headsCleaned',
+  // CC33 B4. [lib-quote] -- authorRead: a boolean, the author's name was read against the catalogue (lib/lib-quote.js planQuote); printings: a count,
+  // the records of one work that were searched as one (0 where none were joined). Printed only where the row CC33_B_BOOK_HELD is not off. A boolean and
+  // a number; never a word of a request, of a title or of a name. Rows CC33-Ba to Bg (guards/lib-quote-guard.cjs) hold them.
+  'authorRead', 'printings',
+  // CC31 H. [bw2] -- only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: phraseAgain, one
+  // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
+  // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).
+  'phraseAgain', 'phraseAgainMs', 'phraseAgainInTokens', 'phraseAgainOutTokens',
+];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
-  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS]);
+  ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
 const NEWLINE = String.fromCharCode(10);
 
 // -- RULE B FOR THE ANSWER LOG (ITEM O1 / 91, 2026-10-15 brain-line) --
@@ -547,6 +757,217 @@ const sweep = (source, file) => {
     const benign = askSource.replace(anchor, anchor + "\n        pages: 0,");
     ok('control: the sweep is not simply failing everything',
       benign !== askSource && sweep(benign, 'api/ask.js').length === 0);
+
+    // ── M. CC24 M1 (2026-12-18): A REFUSED PROVIDER CALL IS LOGGED IN CLOSED WORDS ────────────────────────────────────────────
+    // The twelve lines that tell of a provider's refusal wrote the first 200 to 300 characters of the refused reply. The lead's ruling: the
+    // provider's message text is no longer written; each line writes the status, the provider's error type from a closed list, and one closed
+    // word that tells a spent credit (or a reached spending limit) from every other refusal (lib/provider-key.js refusalWords).
+    {
+      const PK = await import(require('url').pathToFileURL(path.join(REPO, 'lib/provider-key.js')).href);
+      const upstreamLines = (source) => source.split(/\r?\n/).filter((line) => /console\.(?:error|warn|log)\(\s*'\[[a-z-]+\][^']*upstream/.test(line));
+      const closedLine = (line) => /console\.error\('\[[a-z-]+\] [a-z0-9 ]*upstream ?'(?:, | \+ )refusalWords\(\w+\.status, \w+\)\);\s*$/.test(line) || /console\.error\('\[[a-z-]+\] upstream', \w+\.status\);\s*$/.test(line);
+      const perFile = DELIVERY_FILES.map((file) => [file, upstreamLines(fs.readFileSync(path.join(API_DIR, file), 'utf8'))]);
+      const PROVIDER_FILES = ['ask.js', 'tashkeel.js']; // the two delivery files that hold the twelve lines of the handoff
+      const lines = perFile.filter(([file]) => PROVIDER_FILES.includes(file)).flatMap(([, list]) => list);
+      // a log line handed the text of a refused reply anywhere but inside refusalWords, in ANY delivery file
+      const handsText = (source) => source.split(/\r?\n/).filter((line) => /console\.(?:error|warn|log)\(/.test(line) && /\b(?:errText|errorText)\b/.test(line.replace(/refusalWords\(\w+\.status, \w+\)/g, '')));
+      const withWords = lines.filter((line) => line.includes('refusalWords('));
+      ok('M1a every line of a delivery path that tells of a refused provider call writes closed words only -- the twelve of the handoff (eleven in api/ask.js, one in api/tashkeel.js) through refusalWords, and none hands the log a slice of the refused reply',
+        lines.length >= 12 && lines.every(closedLine) && withWords.length === 12
+        && perFile.find(([file]) => file === 'ask.js')[1].filter((line) => line.includes('refusalWords(')).length === 11
+        && perFile.find(([file]) => file === 'tashkeel.js')[1].filter((line) => line.includes('refusalWords(')).length === 1
+        && PROVIDER_FILES.every((file) => DELIVERY_FILES.includes(file))
+        && !DELIVERY_FILES.some((file) => handsText(fs.readFileSync(path.join(API_DIR, file), 'utf8')).length > 0),
+        JSON.stringify([lines.length, withWords.length, lines.filter((line) => !closedLine(line)).map((line) => line.trim().slice(0, 90))]));
+      const REFUSED_TEXT = 'MESSAGE-TEXT-OF-THE-PROVIDER req_011CXYZ org-4411';
+      const body = (type, message) => JSON.stringify({ type: 'error', error: { type, message }, request_id: 'req_011CXYZ' });
+      const CLOSED = /^status=\d{1,3} type=(?:invalid_request_error|authentication_error|billing_error|permission_error|not_found_error|request_too_large|rate_limit_error|api_error|timeout_error|overloaded_error|other|none) credit=(?:spent|not_spent)$/;
+      const samples = [
+        [400, body('invalid_request_error', REFUSED_TEXT), 'status=400 type=invalid_request_error credit=not_spent'],
+        [400, body('invalid_request_error', 'Your credit balance is too low to access the Anthropic API. ' + REFUSED_TEXT), 'status=400 type=invalid_request_error credit=spent'],
+        [400, body('invalid_request_error', 'You have reached your specified workspace API usage limits. ' + REFUSED_TEXT), 'status=400 type=invalid_request_error credit=spent'],
+        [402, body('billing_error', REFUSED_TEXT), 'status=402 type=billing_error credit=spent'],
+        [429, body('rate_limit_error', REFUSED_TEXT), 'status=429 type=rate_limit_error credit=not_spent'],
+        [529, body('overloaded_error', REFUSED_TEXT), 'status=529 type=overloaded_error credit=not_spent'],
+        [401, body(REFUSED_TEXT, REFUSED_TEXT), 'status=401 type=other credit=not_spent'],
+        [500, '<html>' + REFUSED_TEXT + '</html>', 'status=500 type=none credit=not_spent'],
+        [403, '', 'status=403 type=none credit=not_spent'],
+        ['x', null, 'status=0 type=none credit=not_spent'],
+      ];
+      ok('M1b the words are closed: the status, the provider\'s error type from a closed list (a type not on it is `other`, none at all is `none`), and the one word that tells a spent credit or a reached spending limit from every other refusal -- and not one character of the provider\'s message, whatever the body is',
+        typeof PK.refusalWords === 'function' && samples.every(([status, text, want]) => { const got = PK.refusalWords(status, text); return got === want && CLOSED.test(got) && !got.includes('MESSAGE') && !got.includes('req_') && !got.includes('org-'); }),
+        typeof PK.refusalWords === 'function' ? JSON.stringify(samples.map(([status, text]) => PK.refusalWords(status, text))) : 'no function');
+      // mutants of the sweep: the old line put back in the handler, and in tashkeel
+      const askNow = fs.readFileSync(path.join(API_DIR, 'ask.js'), 'utf8');
+      const oldAsk = askNow.replace("console.error('[ask] gen upstream', refusalWords(g.status, errText));", "console.error('[ask] gen upstream', g.status, errText.slice(0, 300));");
+      const tashNow = fs.readFileSync(path.join(API_DIR, 'tashkeel.js'), 'utf8');
+      const oldTash = tashNow.replace("console.error('[tashkeel] upstream ' + refusalWords(response.status, errorText));", "console.error('[tashkeel] upstream ' + response.status + ': ' + errorText.slice(0, 200));");
+      ok('M1c MUTANTS KILLED: with the old line back in the handler, or in tashkeel, the sweep of M1a finds it',
+        oldAsk !== askNow && oldTash !== tashNow && !upstreamLines(oldAsk).every(closedLine) && !upstreamLines(oldTash).every(closedLine) && upstreamLines(askNow).every(closedLine) && upstreamLines(tashNow).every(closedLine)
+        && handsText(oldAsk).length === 1 && handsText(oldTash).length === 1 && handsText(askNow).length === 0 && handsText(tashNow).length === 0);
+    }
+    // ── N. CC25 L (2026-12-19): THE LOG SAYS WHY ───────────────────────────────────────────────────────────────────────────────────
+    // MEASURED (LIVE10): the judge kept 0 of 12 candidates and no line said which; a reading came back unparsable and the line said that
+    // word alone; a worldly answer of 1,248 characters ended on the apology behind seven codes. Four additions, each a field or a line of
+    // numbers, record ids and closed words. One row a field; the builders are driven with a marker in every place a text could ride.
+    {
+      const url = (rel) => require('url').pathToFileURL(path.join(REPO, rel)).href;
+      const BW = await import(url('lib/before-writing-v2.js'));
+      const RP = await import(url('lib/request-plan.js'));
+      const TK = await import(url('lib/turn-kind.js'));
+      const EA = await import(url('lib/empty-answer.js'));
+      const askNow = fs.readFileSync(path.join(API_DIR, 'ask.js'), 'utf8');
+      const callsOf = (source, tag) => scan.consoleCalls(source).filter((c) => c.text.includes("'" + tag + "'"));
+      const keysOf = (source, tag) => callsOf(source, tag).map((c) => [...new Set(scan.objectKeys(c.text))].sort().join(','));
+      const TEXT = 'READER-TEXT-MARKER-7C1D \u0645\u0627 \u062d\u0643\u0645';
+
+      // L1 -- [bw2/why]
+      const whyCalls = callsOf(askNow, '[bw2/why]');
+      ok('N1a [L1] the line that says why is printed once, in the path\'s own callback, and prints four names straight from what bw2WhyOf built: shown, rows, searched, searches',
+        whyCalls.length === 1 && askNow.includes("onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),")
+        && keysOf(askNow, '[bw2/why]')[0] === 'rows,searched,searches,shown', JSON.stringify(keysOf(askNow, '[bw2/why]')));
+      const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|meaning|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`; CC30 M: `meaning`)
+      const dirty = [
+        { kind: 'fatwa', recordId: 'binbaz:1234', title: TEXT, text: TEXT, passage: TEXT, publisher: TEXT, url: 'https://x.invalid/' + TEXT },
+        { kind: TEXT, recordId: TEXT, title: TEXT },
+        { kind: 'lib_book', recordId: 'lib:77/p.3' },
+        { kind: 'lesson' },
+      ];
+      const why = BW.bw2WhyOf({ candidates: dirty, judged: { seen: [900, TEXT, 12, -4], decisions: [2, TEXT, 0, null], places: [1, TEXT, null, 0] },
+        given: (row) => (row === dirty[0] ? 3500 : TEXT),
+        searches: [{ source: 'fatwa', part: 'whole', form: 'own_words', words: 7, hits: 3 }, { source: TEXT, part: TEXT, form: TEXT, words: TEXT, hits: null },
+          { source: 'library', part: 2, form: 'completed', words: 5, hits: 0 }] });
+      ok('N1b [L1] a candidate is "kind id seen given d o" and nothing else: a kind off the closed list is "other", an id is printed only where it is one (a text that stood in for an id is "other", no id is "none"), a count that is not a number is 0, a decision off 0/1/2 is "none"',
+        why.shown === 4 && why.rows.length === 4 && why.rows.every((line) => CAND.test(line))
+        && why.rows[0] === 'fatwa binbaz:1234 seen=900 given=3500 d=2 o=1' && why.rows[1] === 'other other seen=0 given=0 d=none o=none'
+        && why.rows[2] === 'lib_book lib:77/p.3 seen=12 given=0 d=0 o=none' && why.rows[3] === 'lesson none seen=0 given=0 d=none o=none', JSON.stringify(why.rows));
+      ok('N1c [L1] a search is "source part form words hits" and nothing else: the count of words asked and never a word, a source or a form off its closed list is "other", a search that had not answered is "late"',
+        why.searched === 3 && why.searches.every((line) => SEARCH.test(line)) && why.searches[0] === 'fatwa part=whole form=own_words words=7 hits=3'
+        && why.searches[1] === 'other part=whole form=other words=0 hits=late' && why.searches[2] === 'library part=2 form=completed words=5 hits=0', JSON.stringify(why.searches));
+      ok('N1d [L1] THE RUNTIME TOOTH: with a marker and Arabic letters in every field of every candidate and search, the whole line is ASCII and holds no word of the marker',
+        /^[\x20-\x7e]*$/.test(JSON.stringify(why)) && !/READER|TEXT-MARKER/.test(JSON.stringify(why)) && !/[\u0600-\u06ff]/.test(JSON.stringify(why))
+        && Object.isFrozen(BW.BW2_WHY_KINDS) && Object.isFrozen(BW.BW2_SEARCH_FORMS) && BW.BW2_WHY_MAX === 40, JSON.stringify(why).slice(0, 300));
+      const many = BW.bw2WhyOf({ candidates: Array.from({ length: 55 }, (_, i) => ({ kind: 'fatwa', recordId: 'r' + i })), searches: Array.from({ length: 50 }, () => ({ source: 'fatwa', part: 'whole', form: 'own_words', words: 1, hits: 1 })) });
+      ok('N1e [L1] the line is bounded: at most BW2_WHY_MAX candidates and searches are listed, and the two counts still say how many there were', many.shown === 55 && many.rows.length === 40 && many.searched === 50 && many.searches.length === 40);
+
+      // L2 -- [reading]
+      const readingKeys = keysOf(askNow, '[reading]');
+      ok('N2a [L2] (CC33 R4: three lines now -- a stretch\'s own reading writes the third, marked "stretch") an unparsable reading says three things more, each from the outcome\'s own closed record: stop, outTokens, began -- on the first asking\'s line and on the second\'s, which is marked "again" and says "cancelled" where it was not waited for',
+        readingKeys.length === 3 && readingKeys.filter((keys) => keys.split(',').includes('stretch')).length === 1
+        && askNow.split('{ stop: heard.reply.stop, outTokens: heard.reply.outTokens, began: heard.reply.began }').length === 2 && askNow.includes("outcome: left ? 'cancelled' : heard.state") && readingKeys.every((keys) => ['began', 'outTokens', 'stop'].every((k) => keys.split(',').includes(k)))
+        && readingKeys.filter((keys) => keys.split(',').includes('again')).length === 1
+        && askNow.split('{ stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began }').length === 2
+        && askNow.split('{ stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began }').length === 2
+        && askNow.includes("outcome: unheard ? 'cancelled' : read.state"), JSON.stringify(readingKeys));
+      // CC27 A3 (2026-12-20): what a reading spent, on both [reading] lines, under three literal names (so the review of names above reads them)
+      ok('N2a2 [CC27 A3] (CC33 R4: and the third, of a stretch\'s own reading) each of the two [reading] lines carries the three counts of what that reading spent under literal names -- inTokens, outTokens, cacheReadTokens -- each taken from the outcome through readingSpent, which gives a whole number or null whatever it is handed',
+        readingKeys.length === 3 && readingKeys.every((keys) => ['inTokens', 'outTokens', 'cacheReadTokens'].every((k) => keys.split(',').includes(k)))
+        && askNow.split('inTokens: spentStretch.inTokens, outTokens: spentStretch.outTokens, cacheReadTokens: spentStretch.cacheReadTokens,').length === 2 && askNow.split('const spentStretch = readingSpent(heard);').length === 2
+        && askNow.split('inTokens: spentFirst.inTokens, outTokens: spentFirst.outTokens, cacheReadTokens: spentFirst.cacheReadTokens,').length === 2 && askNow.split('const spentFirst = readingSpent(readingOutcome);').length === 2
+        && askNow.split('inTokens: spentAgain.inTokens, outTokens: spentAgain.outTokens, cacheReadTokens: spentAgain.cacheReadTokens,').length === 2 && askNow.split('const spentAgain = readingSpent(read);').length === 2
+        && JSON.stringify(RP.readingSpent({ spent: { inTokens: TEXT, outTokens: { text: TEXT }, cacheReadTokens: [TEXT] } })) === '{"inTokens":null,"outTokens":null,"cacheReadTokens":null}'
+        && JSON.stringify(RP.readingSpent({ spent: { inTokens: 1500.7, outTokens: 44, cacheReadTokens: 0 } })) === '{"inTokens":1500,"outTokens":44,"cacheReadTokens":0}' && JSON.stringify(RP.readingSpent({ spent: TEXT })) === '{"inTokens":null,"outTokens":null,"cacheReadTokens":null}', JSON.stringify(readingKeys));
+      const began = (raw) => RP.replyBegan(raw);
+      ok('N2b [L2] how a reply began is one of four words whatever it holds: object, fenced, prose, empty',
+        began('{"parts":[') === 'object' && began('  \n{') === 'object' && began('```json\n{') === 'fenced' && began(TEXT) === 'prose' && began('') === 'empty' && began('  \n ') === 'empty' && began(null) === 'empty'
+        && JSON.stringify(RP.READING_BEGAN) === '["object","fenced","prose","empty"]' && Object.isFrozen(RP.READING_BEGAN));
+      const rec = (raw, meta) => JSON.stringify(RP.replyRecord(raw, meta));
+      ok('N2c [L2] the record of an unreadable reply is closed: the provider\'s stop reason from its list (another is "other", none is "none"), its output tokens as a whole number or null, the opening word -- and no character of the reply',
+        rec(TEXT, { stop: 'max_tokens', outTokens: 700 }) === '{"stop":"max_tokens","outTokens":700,"began":"prose"}'
+        && rec('{' + TEXT, { stop: TEXT, outTokens: TEXT }) === '{"stop":"other","outTokens":null,"began":"object"}'
+        && rec('', { stop: '', outTokens: null }) === '{"stop":"none","outTokens":null,"began":"empty"}' && rec(TEXT, null) === '{"stop":"none","outTokens":null,"began":"prose"}'
+        && rec('{', { stop: 'end_turn', outTokens: 41.9 }) === '{"stop":"end_turn","outTokens":41,"began":"object"}' && Object.isFrozen(RP.READING_STOPS));
+
+      // L3 -- [halves]
+      // (CC26 K: an eleventh name, `worldlyKept`, on each of the three seats: section O)
+      const TEN = 'asked,divider,first,firstBy,head,judgeGiven,path,religiousGiven,worldly,worldlyGiven,worldlyKept';
+      const halvesKeys = keysOf(askNow, '[halves]');
+      ok('N3a [L3] each of the three seats that write the [halves] line says what the two writers and the judge were given, whether the divider was sent, and which rule set "first"',
+        halvesKeys.length === 3 && halvesKeys.every((keys) => keys === TEN), JSON.stringify(halvesKeys));
+      const givenAt = askNow.indexOf('const halvesGiven = ');
+      // (CC25 S1/S2: the words are no longer literals of the handler: they come from lib/turn-kind.js halfGiven, which returns one of the two)
+      const givenLine = askNow.slice(givenAt, askNow.indexOf(';\n', givenAt));
+      const givenWords = [TK.halfGiven({ worldly: 'a b', religious: 'c d', asked: { worldly: ['q one'], religious: [] } }, 'worldly').given, TK.halfGiven({ worldly: 'a b', religious: 'c d', asked: { worldly: ['q one'], religious: [] } }, 'religious').given, TK.halfGiven(null, 'religious').given];
+      ok('N3b [L3] the words are closed: what a half is given is one of HALF_GIVEN (and "none" for the judge on the seat that has none), the rule is one of FIRST_RULES and comes from halvesOfTurn itself',
+        givenAt > 0 && givenLine === 'const halvesGiven = halves ? { religious: religiousAsked.given, judge: religiousAsked.given, worldly: worldlyAsked.given } : null' && JSON.stringify(givenWords) === '["own_question","own_words","own_words"]'
+        && givenWords.every((w) => TK.HALF_GIVEN.includes(w)) && JSON.stringify(TK.HALF_GIVEN) === '["own_question","own_words"]' && Object.isFrozen(TK.HALF_GIVEN)
+        && askNow.split("judgeGiven: 'none'").length === 2 && askNow.split('firstBy: halves.firstBy').length === 4
+        && Object.isFrozen(TK.FIRST_RULES) && TK.FIRST_RULES.every((w) => /^[a-z_]+$/.test(w))
+        && /firstBy: /.test(fs.readFileSync(path.join(REPO, 'lib', 'turn-kind.js'), 'utf8')), JSON.stringify(givenWords));
+
+      // L4 -- the seat that ended a turn
+      const bw2At = askNow.indexOf("console.log('[bw2]', {");
+      const bw2Block = askNow.slice(bw2At, askNow.indexOf('});', bw2At));
+      const libNow = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+      ok('N4a [L4] the [bw2] line prints endSeat straight from the telemetry object, and every seat of the path that writes it writes a word of BW2_END_SEATS through bw2EndSeat',
+        bw2Block.includes('endSeat: t.endSeat,') && (libNow.match(/telemetry\.endSeat = /g) || []).length === 5 && (libNow.match(/telemetry\.endSeat = bw2EndSeat\(/g) || []).length === 5
+        && libNow.includes('endSeat: null, // CC25 L4') && BW.bw2EndSeat('judge_none') === 'judge_none' && BW.bw2EndSeat(TEXT) === 'other' && BW.bw2EndSeat(undefined) === 'other'
+        && Object.isFrozen(BW.BW2_END_SEATS) && BW.BW2_END_SEATS.every((w) => /^[a-z_]+$/.test(w)));
+      const seat = (degraded, stop, providerFailed) => EA.emptySeatOf({ degraded, stop, providerFailed });
+      const B5 = ['reject_withheld:0', 'reject_retry:still_cut:1', 'reject_retry_ms:6124', 'empty_answer:no_prose:0', 'empty_retry:budget_spent:reject_retry', 'empty_answer_withheld:0', 'delivery_short:reject_unrepaired:not_told_because_nothing_was_delivered'];
+      ok('N4b [L4] the seat that emptied a reply is one closed word read from the loop\'s own record: LIVE10 B5\'s seven codes say reviewer_reject; a hollow answer withheld, a deadline, a refusal and a lost call each say their own; anything else is no_text',
+        seat(B5, 'end_turn', false) === 'reviewer_reject' && seat(['empty_answer:no_prose:14', 'empty_answer_withheld:14'], 'end_turn', false) === 'hollow_withheld'
+        && seat(['deadline_turn_no_write'], null, false) === 'deadline' && seat(B5, 'refusal', false) === 'refusal' && seat(B5, 'end_turn', true) === 'provider'
+        && seat([], 'end_turn', false) === 'no_text' && seat([TEXT, 'reject_withheld:01'], TEXT, 'yes') === 'no_text' && seat(null, null, null) === 'no_text'
+        && Object.isFrozen(EA.EMPTY_SEATS) && [B5, [], [TEXT]].every((codes) => EA.EMPTY_SEATS.includes(seat(codes, null, false))));
+      ok('N4c [L4] the word stands on the two lines the loop\'s seat already writes: endSeat on [free-brain/turn], seat on [free-brain/empty], both the one word computed outside the print',
+        askNow.split('endSeat: emptySeat,').length === 2 && askNow.split('seat: emptySeat,').length === 2
+        && askNow.split('const emptySeat = !out.text ? emptySeatOf({ degraded: out.degraded, stop: out.deliveredStop, providerFailed: isProviderFailureWord(out.failure) }) : null;').length === 2);
+      const endCalls = callsOf(askNow, '[free-brain/end]');
+      const END_SEATS = ['provider_lost', 'worldly_refusal', 'worldly_empty', 'worldly_last_resort', 'refusal', 'unsourced', 'unsourced_ruling', 'document_withheld'];
+      const endWords = endCalls.flatMap((c) => [...c.text.matchAll(/(?:seat|\?|:) '([a-z_]+)'/g)].map((m) => m[1]));
+      ok('N4d [L4] the six exits below the turn line that end a turn on the apology or on the not-found line alone each write one line of two closed words: the seat, and what the turn ended on',
+        endCalls.length === 6 && keysOf(askNow, '[free-brain/end]').every((keys) => keys === 'ends,seat')
+        && endWords.every((w) => END_SEATS.includes(w) || w === 'apology' || w === 'not_found') && END_SEATS.every((w) => endWords.includes(w))
+        && endCalls.every((c) => /ends: '(?:apology|not_found)'/.test(c.text)), JSON.stringify(endWords));
+
+      // mutants of this section (in memory)
+      const leak = askNow.replace('{ shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }', '{ shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches, asked: questionText }');
+      const dropped = askNow.replace(' divider: true, firstBy: halves.firstBy });', ' firstBy: halves.firstBy });');
+      const endText = askNow.replace("console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' });", "console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found', replyText: readerText });");
+      ok('N5 MUTANTS KILLED: the reader\'s question put on the [bw2/why] line is a denied source; a [halves] seat that loses its divider field no longer has the ten names; a [free-brain/end] line handed the reply prints an unreviewed name',
+        leak !== askNow && sweep(leak, 'api/ask.js').some((x) => x.rule === 'A')
+        && dropped !== askNow && !keysOf(dropped, '[halves]').every((keys) => keys === TEN)
+        && endText !== askNow && sweep(endText, 'api/ask.js').some((x) => x.rule === 'B'));
+
+      // ── O. CC26 K (2026-12-20): A GENERAL ANSWER THAT KEPT ITS SOUND SENTENCES SAYS SO, IN CLOSED WORDS AND NUMBERS ──
+      const turnCall = callsOf(askNow, '[free-brain/turn]');
+      ok('O1 [K] the [free-brain/turn] line carries `kept` once, built from the loop\'s own record alone: the actions, how many sentences were struck, how many stand, and one of two words for the rewrite',
+        turnCall.length === 1 && askNow.split("kept: out.reviewKept ? { actions: out.reviewKept.actions, struck: out.reviewKept.sentences, sound: out.reviewKept.sound, rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null,").length === 2
+        && turnCall[0].text.includes('kept: out.reviewKept ?') && ['actions', 'struck', 'sound', 'rewrite'].every((k) => scan.objectKeys(turnCall[0].text).includes(k)));
+      const row = (action, more = {}) => ({ sentence: 1, domain: 'general', action, evidenceId: null, ...more });
+      const dirtyVerdict = { domain: 'general', sentences: [row('replaced-unsupported-dynamic-claim', { before: TEXT, after: TEXT }), row('removed-unsupported-attribution', { before: TEXT }),
+        row(TEXT), row('tagged-stable-general-knowledge', { before: TEXT })], counts: { [TEXT]: 3 } };
+      const keptRecord = loop.keptWithStruck(dirtyVerdict);
+      ok('O2 [K] THE RUNTIME TOOTH: with a marker and Arabic letters in every row of the verdict, the record holds the names of the door\'s own list and integers, and no word of the marker',
+        keptRecord && JSON.stringify(Object.keys(keptRecord).sort()) === '["actions","sentences","sound"]'
+        && JSON.stringify(keptRecord.actions) === '{"replaced-unsupported-dynamic-claim":1,"removed-unsupported-attribution":1}' && keptRecord.sentences === 2 && keptRecord.sound === 2
+        && /^[\x20-\x7e]*$/.test(JSON.stringify(keptRecord)) && !/READER|TEXT-MARKER/.test(JSON.stringify(keptRecord)), JSON.stringify(keptRecord));
+      const keptText = askNow.replace("rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null,", "rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked', struckText: out.text } : null,");
+      ok('O1b [K] the worldly part of a turn of two parts writes no turn line, so the same four names stand on each of the three [halves] seats under `worldlyKept`, read from that part\'s own record and null where the live-number rule emptied it',
+        askNow.split('worldly: halfHead.outcome, worldlyKept: halfHead.kept,').length === 4 && askNow.split('halfHead.kept = keptHalf;').length === 2 && askNow.split('if (printed.emptied) keptHalf = null;').length === 2
+        && askNow.split("let keptHalf = text && done.reviewKept ? { actions: done.reviewKept.actions, struck: done.reviewKept.sentences, sound: done.reviewKept.sound, rewrite: (done.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null;").length === 2);
+      const turnLine = callsOf(askNow, '[turn]');
+      ok('O4 [T] the [turn] line says which case decided after a lost reading and a worldly witness: one of four closed words, set in one place from the second reading\'s closed outcome and printed only where it was set',
+        turnLine.length === 1 && askNow.split("...(turnTold.second ? { secondReading: turnTold.second } : {}) });").length === 2 && askNow.split('turnTold.second = ').length === 2
+        && askNow.split("if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));").length === 2
+        && askNow.split("askings: [], second: '' };").length === 2);
+      // CC26 H: the two names of the [bw2] line
+      const UN_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/bw2-units.js')).href); const BW_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/before-writing-v2.js')).href); const bwSrcO5 = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+      const openText = askNow.replace('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n', '          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith, askedHadithText: t.askedHadithText,\n');
+      ok('O5 [H] the [bw2] line says which rule of the opening held a unit and where the asked hadith was read: two names, each printed once and straight from the telemetry, each a closed word or closed words joined by commas -- the list of ten rules and the list of four seats are frozen, and the telemetry is written from them in one place each',
+        askNow.split('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n').length === 2 && askNow.split('heldOpeningRules').length === 3 && askNow.split('askedHadith').length === 3
+        && Object.isFrozen(UN_O5.BW2_OPENING_RULES) && UN_O5.BW2_OPENING_RULES.length === 10 && UN_O5.BW2_OPENING_RULES.every((word) => /^[a-z_]+$/.test(word))
+        && Object.isFrozen(BW_O5.BW2_ASKED_HADITH_FROM) && BW_O5.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+        && bwSrcO5.split('telemetry.heldOpeningRules = ').length === 2 && bwSrcO5.split('telemetry.askedHadith = pointed.from;').length === 2
+        && bwSrcO5.includes("telemetry.heldOpeningRules = (Array.isArray(summary.openings) ? summary.openings : []).filter((word) => BW2_OPENING_RULES.includes(word)).join(',');")
+        && BW_O5.pointedHadithOf({ question: TEXT, besideText: true, completed: [TEXT], givenText: TEXT }).from === 'none');
+      ok('O5b [H] MUTANT KILLED: a [bw2] line handed the asked hadith itself prints an unreviewed name',
+        openText !== askNow && sweep(openText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
+      ok('O3 [K] MUTANT KILLED: a `kept` handed the answer\'s text prints an unreviewed name',
+        keptText !== askNow && sweep(keptText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
+    }
   } catch (error) {
     ok('guard completed without exception', false, error?.stack || String(error));
   }

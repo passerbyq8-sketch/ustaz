@@ -15,6 +15,75 @@ const { ok, finish } = harness('domain-contract');
 // a new set of false positives in exchange for the old ones.
 const PRE_REPAIR_MARKERS = /(?:اليوم|الآن|حالي[ًاا]?|أحدث|آخر\s+(?:خبر|الأخبار|سعر|نتيجة)|طقس|درجة\s+الحرارة|سعر|أسعار|نتيجة|أخبار|خبر\s+عاجل|بورصة|سهم|سعر\s+الصرف|عدد\s+الإصابات|هذا\s+(?:الأسبوع|الشهر|العام))/u;
 
+// ── THE RULE AS IT STOOD BEFORE THE WORDS WERE READ (order CC25 W, 2026-12-19) ──
+// Whole again, for the same reason: part W is a second narrowing, and the property proved below is the same CONTAINMENT. These are the two
+// lists and the calculation test of lib/output-reviewer.js letter for letter; the rule of before fired where both lists matched as runs of
+// letters and the sentence was no calculation. The rule of now may fire only where this one fired.
+const PRE_W_WHEN = /(?:اليوم|الآن|حالي[ًاا]?|أحدث|آخر\s+(?:خبر|الأخبار|سعر|نتيجة)|هذا\s+(?:الأسبوع|الشهر|العام))/u;
+const PRE_W_WHAT = /(?:طقس|درجة\s+الحرارة|سعر|أسعار|نتيجة|أخبار|خبر\s+عاجل|بورصة|سهم|سعر\s+الصرف|عدد\s+الإصابات)/u;
+const PRE_W_CALCULATION = /=|[0-9٠-٩]\s*[×÷]|[×÷]\s*[0-9٠-٩]|[0-9٠-٩]\s*\+\s*[0-9٠-٩]|[0-9٠-٩]\s+[-−–*/]\s+[0-9٠-٩]|(?<![\p{Script=Arabic}\p{M}])(?:[وف])?[سص]\s*[+\-−–×÷*/]/u;
+const firedBeforeW = (sentence) => !PRE_W_CALCULATION.test(sentence) && PRE_W_WHEN.test(sentence) && PRE_W_WHAT.test(sentence);
+// A marker's letters INSIDE ANOTHER WORD: each of these fired before part W and names no price, no weather, no result and no present moment.
+// (My own sentences, of the shape of the one LIVE10 B5 lost: none is a reader's or a model's.)
+const LETTERS_INSIDE_ANOTHER_WORD = [
+  ['calories-in-a-day', 'الصيام المتقطع يقلل السعرات التي تدخل الجسم في اليوم، فينزل الوزن مع الوقت.'],
+  ['this-factor', 'هذا العامل يؤثر في نتيجة التحليل تأثيرا واضحا.'],
+  ['analyses', 'تحاليل الدم تظهر نتيجة واضحة بعد أسبوع من الصيام.'],
+  ['contributes', 'العسل يسهم اليوم وغدا في تقوية المناعة عند الصغار.'],
+  ['daily', 'المصروفات اليومية ترفع سعر الخدمة على صاحب المحل.'],
+  ['themselves', 'الناس اليوم أحوج إلى أن يراجعوا أنفسهم في ذلك.'],
+  ['the-two-days', 'في اليومين الأولين تظهر نتيجة الدواء على المريض.'],
+  // (CC25 FAULTS: a word that carries the article takes no pronoun -- «اليومي» is the adjective "daily", not «اليوم» with a pronoun)
+  ['daily-with-the-article', 'المشي اليومي يحسن نتيجة التحليل عند المريض.'],
+];
+// THE SAME WORD with what may be attached to it -- a particle, the article, a possessive pronoun, its plural, the feminine of an adjective:
+// each of these fired before and still fires.
+const THE_SAME_WORD = [
+  ['the-temperature-today-in-kuwait', 'درجة الحرارة اليوم في الكويت 38 مئوية.'],
+  ['the-price-of-gold-today', 'سعر الذهب اليوم ثلاثون دينارا للجرام.'],
+  ['preposition-and-possessive', 'بلغ الذهب بسعره اليوم ثلاثين دينارا للجرام.'],
+  ['article-and-feminine-adjective', 'الأسعار الحالية للنفط تسعون دولارا للبرميل.'],
+  ['plural-with-the-article', 'ارتفعت الأسهم اليوم في السوق ارتفاعا كبيرا.'],
+  ['lam-and-the-article', 'للطقس اليوم في الرياض حرارة مرتفعة جدا.'],
+  ['conjunction', 'ونتيجة المباراة حاليا هدفان مقابل هدف.'],
+  ['possessive-on-the-plural', 'وأخبارها الآن أن المباراة انتهت بالتعادل.'],
+  // (CC25 FAULTS: a conjunction, and a preposition, before a marker that itself begins with the article)
+  ['conjunction-before-the-article', 'والآن سعر النفط تسعون دولارا للبرميل.'],
+  ['preposition-before-the-article', 'يتغير سعر الصرف باليوم الواحد أكثر من مرة.'],
+  // (CC25 Wb: the longest forms that may stand attached -- five letters before, three after -- are inside the bound of the reading)
+  ['the-longest-particles-before', 'وبالأسهم اليوم ارتفعت السوق ارتفاعا كبيرا.'],
+  ['the-longest-pronoun-after', 'عرض التاجران الذهب بسعرهما اليوم في السوق.'],
+];
+// ── A SUPPOSED CASE IS NOT A CLAIM ABOUT THE PRESENT (order CC27 D, 2026-12-20) ──
+// A third narrowing, proved as the two before it: the rule of before is run beside the rule of now (this file with the one line of part D
+// taken out) and the containment is asserted. The first sentence is the one LIVE12 lost (message 3, sentence 7, whole in the
+// [free-brain/redactions] line of its log); the others are mine, in other subjects: none is a reader's or a model's.
+const SUPPOSED_NOT_A_CLAIM = [
+  ['live12-message3-sentence7', 'فمثالٌ يوضّحُ الفرق: لو أنّ كيلو التفّاحِ غلا هذا الأسبوعَ بسببِ عطلٍ في الشاحناتِ الناقلة، فهذا ارتفاعُ سعرٍ محدود، يزولُ بزوالِ سببه.'],
+  ['sibling-weather', 'لو أنّ الطقس اليوم ماطرٌ في مدينتك، فهذه حالةٌ عارضة لا تغيّر مناخ البلد.'],
+  ['sibling-match-result', 'ولو خسر فريقك مباراته هذا الأسبوع، فهذه نتيجةٌ لا تدل وحدها على مستواه.'],
+  ['sibling-share', 'فلو هبط سهمُ شركةٍ الآن بسبب إشاعة، فذلك هبوطٌ مؤقت يزول بزوالها.'],
+  ['sibling-no-comma', 'لو تعطّل الموقع الآن لتأخرت أخبار المباراة عن الناس.'],
+];
+// EVERYTHING ELSE FIRES AS BEFORE: a claim with no supposition, a supposition that states a figure, and a claim that stands outside what
+// the sentence supposes -- before it, after a particle that opens a statement, after the answer of the supposition, after another mark.
+const SUPPOSED_STILL_FIRES = [
+  ['the-weather-today-is-rainy', 'الطقس اليوم ماطر في الكويت.'],
+  ['the-price-of-gold-today-with-its-figure', 'سعر الذهب اليوم ثلاثون دينارا للجرام.'],
+  ['supposed-with-a-figure-in-digits', 'لو بلغ سعر الذهب اليوم 30 دينارا للجرام، فهذا ارتفاع كبير.'],
+  ['supposed-with-a-figure-in-words', 'لو أنّ سعر الذهب اليوم ثلاثون دينارا للجرام، فهذا سعر مرتفع.'],
+  ['supposed-with-a-fraction', 'لو زاد سعر الخبز اليوم نصف دينار، فهذه زيادة ظاهرة.'],
+  ['supposed-with-a-percentage', 'لو ارتفع سعر النفط هذا الشهر بنسبة 5%، فهذا ارتفاع محدود.'],
+  ['the-claim-stands-before-the-supposition', 'الطقس اليوم ماطر، ولو خرجت فخذ مظلتك.'],
+  ['the-present-marker-stands-outside-the-supposed-clause', 'لو ارتفع سعر الخبز، فلا تشتر منه اليوم.'],
+  ['the-claim-stands-after-a-statement-particle', 'لو سألتني لقلت لك إن سعر الذهب اليوم مرتفع جدا.'],
+  ['the-claim-stands-in-a-reason-after-the-supposition', 'لو خرجت الآن لأخذت مظلتي، لأن الطقس ماطر جدا.'],
+  ['the-claim-stands-after-the-answer', 'لو تأخرت الآن فلا بأس، فهذا يسير، والطقس ماطر جدا.'],
+  ['the-claim-stands-after-but', 'لو خرجت الآن فلا بأس عليك لكن الطقس ماطر جدا.'],
+  ['another-sentence-mark-ends-the-supposition', 'لو سألتني الآن لقلت: الطقس ماطر جدا.'],
+  ['no-supposition-at-all', 'ارتفعت الأسهم اليوم في السوق ارتفاعا كبيرا.'],
+];
+
 const stableInput = {
   text: 'ناتج ضرب سبعة في ثمانية هو ستة وخمسون.', evidence: [], domain: 'general', mode: 'موجز',
 };
@@ -133,13 +202,128 @@ const keepsStableGeneral = (module) => {
           || PRE_REPAIR_MARKERS.test(entry.text);
       }));
 
+    // ── CC25 W: THE TWO LISTS ARE READ AS WORDS ──────────────────────────────
+    // MEASURED (LIVE10 B5): a worldly answer lost its first sentence, and then the whole reply, to this rule: the sentence held the word for
+    // calories, inside which the letters of the price marker stand, and the word for the day.
+    const firesNow = (mod, text) => mod.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).annotations[0]?.action === 'replaced-unsupported-dynamic-claim';
+    const reviewerSource = fs.readFileSync(REVIEWER, 'utf8');
+    ok('[CC25 W] NOT ONE MARKER IS ADDED AND NONE IS REMOVED: the two lists and the calculation test stand in the reviewer letter for letter as this guard holds them',
+      reviewerSource.split('const DYNAMIC_WHEN = ' + String(PRE_W_WHEN) + ';').length === 2 && reviewerSource.split('const DYNAMIC_WHAT = ' + String(PRE_W_WHAT) + ';').length === 2
+        && reviewerSource.split('const CALCULATION_RE = ' + String(PRE_W_CALCULATION) + ';').length === 2);
+    for (const [id, text] of LETTERS_INSIDE_ANOTHER_WORD) {
+      const out = module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' });
+      ok('[CC25 W] the letters of a marker inside another word are not a match: ' + id + ' fired before, does not fire now, and reaches the reader in its own words',
+        firedBeforeW(text) && !firesNow(module, text) && out.text.includes(text), out.text.slice(0, 140));
+    }
+    for (const [id, text] of THE_SAME_WORD) {
+      ok('[CC25 W] a word with its particles, its plural or its possessive form is the same word: ' + id + ' still fires',
+        firedBeforeW(text) && firesNow(module, text), module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).text.slice(0, 140));
+    }
+    const everySentence = [...corpus.cases.map((entry) => entry.text), ...LETTERS_INSIDE_ANOTHER_WORD.map(([, text]) => text), ...THE_SAME_WORD.map(([, text]) => text)];
+    ok('[CC25 W] THE NARROWING IS A NARROWING: every sentence the rule fires on now, the rule of before fired on too -- over the measured corpus and every sentence of this section',
+      everySentence.length === corpus.cases.length + LETTERS_INSIDE_ANOTHER_WORD.length + THE_SAME_WORD.length && everySentence.every((text) => !firesNow(module, text) || firedBeforeW(text))
+        && everySentence.filter((text) => firesNow(module, text)).length >= THE_SAME_WORD.length);
+    const readsWordsRight = (mod) => LETTERS_INSIDE_ANOTHER_WORD.every(([, text]) => !firesNow(mod, text)) && THE_SAME_WORD.every(([, text]) => firesNow(mod, text));
+    ok('[CC25 W] the two sets are read right together', readsWordsRight(module));
+    // CC25 Wb: THE READING OF A WORD IS BOUNDED. One run of letters with no space was walked whole once for every match in it -- the square
+    // of its length, on a text a model wrote (measured: 12,000 letters 1.4 s; 30,000 about nine). Nothing that may stand attached is longer
+    // than a few letters, so the walk stops there and the match is refused: the same answers, in a time that grows with the length alone.
+    const longRun = 'سهم'.repeat(10000) + ' اليوم';
+    const runStarted = Date.now();
+    const runFired = firesNow(module, longRun);
+    const runMs = Date.now() - runStarted;
+    ok('[CC25 Wb] THE READING OF A WORD IS BOUNDED: one run of 30,000 letters with no space is no match, and is read in under three seconds',
+      firedBeforeW(longRun) && runFired === false && runMs < 3000, 'ms ' + runMs);
+    const lettersMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'letters-inside-another-word-match-again',
+      transform: (source) => source.replace(
+        '    if (markerStandsAsWord(sentence, match.index, match.index + match[0].length)) return true;',
+        '    return true; // mutant: any run of letters is a match again'),
+      survives: readsWordsRight,
+    });
+    ok('[CC25 W] letters mutant seam applied', lettersMutant.changed, lettersMutant.error);
+    ok('[CC25 W] letters mutant module loaded successfully', lettersMutant.loaded, lettersMutant.error);
+    ok('[CC25 W] MUTANT KILLED: the letters of a marker inside another word cannot condemn a sentence again',
+      lettersMutant.loaded && lettersMutant.survived === false, JSON.stringify(lettersMutant));
+    const particlesMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'a-word-with-its-particles-is-another-word',
+      transform: (source) => source.replace(
+        "const MARKER_PROCLITICS = /^[وف]?(?:لل|[بكل]?(?:ال)?)$/u;",
+        'const MARKER_PROCLITICS = /^$/u; // mutant: nothing may stand attached before a marker'),
+      survives: readsWordsRight,
+    });
+    ok('[CC25 W] particles mutant seam applied', particlesMutant.changed, particlesMutant.error);
+    ok('[CC25 W] particles mutant module loaded successfully', particlesMutant.loaded, particlesMutant.error);
+    ok('[CC25 W] MUTANT KILLED: a word with its attached particles stays the same word',
+      particlesMutant.loaded && particlesMutant.survived === false, JSON.stringify(particlesMutant));
+    const endingsMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'nothing-may-follow-a-marker',
+      transform: (source) => source.replace(
+        "  if (!after) return true;\n  if (last.endsWith('ي') && MARKER_NISBA_ENDING.test(after)) return true;",
+        '  return !after; // mutant: a possessive form and the feminine of an adjective are other words'),
+      survives: readsWordsRight,
+    });
+    ok('[CC25 W] endings mutant seam applied', endingsMutant.changed, endingsMutant.error);
+    ok('[CC25 W] endings mutant module loaded successfully', endingsMutant.loaded, endingsMutant.error);
+    ok('[CC25 W] MUTANT KILLED: a possessive form, and the feminine of an adjective, stay the same word',
+      endingsMutant.loaded && endingsMutant.survived === false, JSON.stringify(endingsMutant));
+
+    // ── CC27 D: A SUPPOSED CASE IS NOT A CLAIM ABOUT THE PRESENT ─────────────
+    // MEASURED (LIVE12 message 3): the reader asked for a difference with a clear example, and the example's sentence -- «لو أنّ ...», a
+    // case its own writer only supposed -- was replaced by the line about a dated source.
+    for (const [id, text] of SUPPOSED_NOT_A_CLAIM) {
+      const out = module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' });
+      ok('[CC27 D] a sentence that only supposes -- its present moment inside what it supposes, no figure in it -- is no claim: ' + id + ' does not fire and reaches the reader in its own words',
+        !firesNow(module, text) && out.text.includes(text), out.text.slice(0, 140));
+    }
+    for (const [id, text] of SUPPOSED_STILL_FIRES) {
+      ok('[CC27 D] everything else fires as before: ' + id + ' still fires', firesNow(module, text), module.reviewAnswer({ text, evidence: [], domain: 'general', mode: 'عادي' }).text.slice(0, 140));
+    }
+    const readsSupposedRight = (mod) => SUPPOSED_NOT_A_CLAIM.every(([, text]) => !firesNow(mod, text)) && SUPPOSED_STILL_FIRES.every(([, text]) => firesNow(mod, text));
+    ok('[CC27 D] the two sets are read right together', readsSupposedRight(module));
+    // THE RULE OF BEFORE is this file with the one line of part D taken out: it is run beside the rule of now, and it is the first mutant.
+    const everyD = [...everySentence, ...SUPPOSED_NOT_A_CLAIM.map(([, text]) => text), ...SUPPOSED_STILL_FIRES.map(([, text]) => text)];
+    let firedBeforeD = null;
+    const supposedMutant = await runMutant({
+      sourceFile: REVIEWER,
+      name: 'a-supposed-case-is-a-claim-again',
+      transform: (source) => source.replace('  if (onlySupposes(sentence)) return false; // (CC27 D)\n', ''),
+      survives: (mod) => { firedBeforeD = everyD.map((text) => firesNow(mod, text)); return readsSupposedRight(mod); },
+    });
+    ok('[CC27 D] supposed-case mutant seam applied', supposedMutant.changed, supposedMutant.error);
+    ok('[CC27 D] supposed-case mutant module loaded successfully', supposedMutant.loaded, supposedMutant.error);
+    ok('[CC27 D] MUTANT KILLED: a supposed case cannot be taken from the reader as a claim again',
+      supposedMutant.loaded && supposedMutant.survived === false, JSON.stringify(supposedMutant));
+    ok('[CC27 D] THE NARROWING IS A NARROWING: every sentence the rule fires on now, the rule of before fired on too -- over the measured corpus and every sentence of the three sections -- and each supposed sentence fired before',
+      Array.isArray(firedBeforeD) && firedBeforeD.length === everyD.length && everyD.every((text, i) => !firesNow(module, text) || firedBeforeD[i] === true)
+        && SUPPOSED_NOT_A_CLAIM.every(([, text]) => firedBeforeD[everyD.indexOf(text)] === true) && SUPPOSED_STILL_FIRES.every(([, text]) => firedBeforeD[everyD.indexOf(text)] === true),
+      JSON.stringify(firedBeforeD && firedBeforeD.filter(Boolean).length));
+    ok('[CC27 D] nothing else of the rule moved: its test is the calculation, then the supposition, then the two lists read as words -- and the supposition test holds no word of the two lists',
+      reviewerSource.includes('function isVariableClaim(sentence) {\n  if (CALCULATION_RE.test(sentence)) return false;\n  if (onlySupposes(sentence)) return false; // (CC27 D)\n  return hasMarkerWord(DYNAMIC_WHEN, sentence) && hasMarkerWord(DYNAMIC_WHAT, sentence);\n}')
+        && reviewerSource.split('onlySupposes(').length === 3);
+    for (const [name, from, to, kills] of [
+      ['a-supposed-figure-is-no-figure', '  if (FIGURE_SIGN.test(sentence) || NUMBER_WORD.test(bareLetters(sentence))) return false;\n', '', 'a supposition that states a figure still fires'],
+      ['the-present-marker-may-stand-anywhere', 'when.every(([a, b]) => a >= from && b <= supposedEnd)', 'when.every(() => true)', 'the present moment must stand inside what the sentence supposes'],
+      ['the-changing-thing-may-stand-anywhere', ' && what.every(([a, b]) => a >= from && b <= answerEnd);', ';', 'a claim that stands outside the supposition and its answer still fires'],
+      ['a-statement-particle-ends-nothing', '    end = match.index;\n    break;\n', '', 'a claim that stands after a particle that opens a statement still fires'],
+      ['another-mark-ends-nothing', '  if (left) end = from + left.index;\n', '', 'a claim that stands after another sentence mark still fires'],
+    ]) {
+      const mutant = await runMutant({ sourceFile: REVIEWER, name, transform: (source) => source.replace(from, to), survives: readsSupposedRight });
+      ok('[CC27 D] ' + name + ' mutant seam applied', mutant.changed, mutant.error);
+      ok('[CC27 D] ' + name + ' mutant module loaded successfully', mutant.loaded, mutant.error);
+      ok('[CC27 D] MUTANT KILLED: ' + kills, mutant.loaded && mutant.survived === false, JSON.stringify(mutant));
+    }
+
     // ── §١ MUTANT ١: PUT THE FLAT ALTERNATION BACK ───────────────────────────
     const flatMutant = await runMutant({
       sourceFile: REVIEWER,
       name: 'any-one-marker-is-enough-again',
       transform: (source) => source.replace(
-        '  return DYNAMIC_WHEN.test(sentence) && DYNAMIC_WHAT.test(sentence);',
-        '  return DYNAMIC_WHEN.test(sentence) || DYNAMIC_WHAT.test(sentence); // mutant: the old flat list'),
+        '  return hasMarkerWord(DYNAMIC_WHEN, sentence) && hasMarkerWord(DYNAMIC_WHAT, sentence);',
+        '  return hasMarkerWord(DYNAMIC_WHEN, sentence) || hasMarkerWord(DYNAMIC_WHAT, sentence); // mutant: the old flat list'),
       survives: readsCorpusRight,
     });
     ok('flat-alternation mutant seam applied', flatMutant.changed, flatMutant.error);

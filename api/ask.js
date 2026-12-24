@@ -31,10 +31,11 @@ import { readerSources, readerSourceKindsFromMask } from '../lib/reader-sources.
 import { visibleSourceCount } from '../lib/reader-sources.js';
 import { routeLogFields } from '../lib/route-log.js';
 import { anthropicFetch, providerKey } from '../lib/provider-key.js';
+import { refusalWords } from '../lib/provider-key.js'; // (CC24 M1: a refused call is logged in closed words)
 import { createContinuationRelay } from '../lib/continuation.js';
 import { installAnswerStatus } from '../lib/answer-status.js';
 // ORDER A2 item 8 (2026-11-11): a provider failure is told honestly (the apology, the closed flag, the failed calls' status and type)
-import { PROVIDER_CALLS, PROVIDER_LOST_FLAG, isProviderFailureWord, providerFailureToken } from '../lib/provider-call.js';
+import { PROVIDER_CALLS, PROVIDER_LOST_FLAG, isProviderFailureWord, providerFailureToken, providerRefusedAsSent } from '../lib/provider-call.js';
 // ITEM 58 -- the address line from the gender the asker wrote in «ملفّك», behind SYNC_SWITCH.
 import { addresseeFor, addressLineFor } from '../lib/sync/memory.js';
 import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, isRulingFrame } from '../lib/route-classify.js';
@@ -55,7 +56,9 @@ import { envMode } from '../lib/ledger/flag.js';
 // and not a second opinion. What lives here is data and pure evaluators: the topic x audience
 // matrix, the deterministic child floor, and the sentence shapes an attribution grade may take.
 // guards/rfc-v05r2-guard.cjs asserts both paths consume one policy_version.
-import { classifyTopic, graveHazard, WARM_TEMPLATES, POLICY_VERSION, withPatientReferral, withSuicideComfort } from '../lib/policy/core.js';
+import { classifyTopic, namesHealth, graveHazard, WARM_TEMPLATES, POLICY_VERSION, withPatientReferral, withSuicideComfort } from '../lib/policy/core.js';
+// CC15 (2026-12-15): the hazard signal read as a stance, its matched lines, the reply by class and band, the server's own reply known again
+import { hazardStance, hazardSignalLines, hazardTemplate, isProtectedReply } from '../lib/policy/core.js';
 import { access, resolveAudience, repair as ageRepair, warmTemplateFor } from '../lib/policy/age.js';
 import { violatesTemplate } from '../lib/policy/attribution-grades.js';
 // WHO THE PAGES IN HAND LICENSE NAMING. Four ordered tiers — extracted byline, domain owner, the
@@ -129,7 +132,7 @@ import { createFinalizedSseResponse } from '../lib/finalized-sse-writer.js';
 // §١ — `askInFlight` beside it, from the same module and for the same reason: the wrapper is the
 // one seat every request to this handler passes through, so it is the only place that can say
 // whether a request that never closed was open beside the one that collapsed.
-import { guardEmptyAnswer, askInFlight } from '../lib/empty-answer.js';
+import { guardEmptyAnswer, askInFlight, emptySeatOf } from '../lib/empty-answer.js';
 // قرار ١ب: OFF by default. The import is unconditional and the BEHAVIOUR is flagged — a
 // conditional import would make the flag decide what the module graph is, which is a second
 // thing that can differ between environments.
@@ -147,9 +150,23 @@ import { bannedSchoolQuestion, BANNED_SCHOOL_DENY_TEXT } from '../lib/free-brain
 import { runClosedDeenTurn, closedWorshipCard } from '../lib/closed-deen.js';
 // BRAIN-A (2026-11-11): the reading -- one model step before retrieval writes a request plan in place of the sorter's one word.
 import {
-  requestPlanDecision, readingEligibility, startReading, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
+  requestPlanDecision, readingEligibility, startReading, startPhraseCall, planModelChoice, planWorldlyClaim, exclusionAfterPlan, readingOf,
   planLogFlags, readingStatusEvent, readingFramesEnabled, planContext,
+  writerTurnNote, documentDelivery, // CC15 P2/P3
+  mayHoldGivenText, writerTaskNote, ownTextBlock, TASK_ANSWER_RULE, finishBesideWork, latinScriptLanguage, // CC17
+  taskShortfall, taskDocument, withoutPlaces, workMessages, questionMessages, withoutOwnTextLine, // CC18
+  givenTextOf, keepsWholeText, questionAlone, READING_BESIDE_MS, // CC21
+  writerBesideTextNote, questionWords, ownTextAbove, // CC24 C11
+  takenAsHowTo, // CC24 C8
+  placeOfWords, messagesWithLatest, // CC19
+  readingSpent, // CC27 A3
 } from '../lib/request-plan.js';
+import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
+import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
+import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
+import { startAbsenceCheck, ABSENCE_FINDINGS } from '../lib/absence-check.js'; // CC33 W: the one check of a reply, before the server says that no text answers a question
+import { bw2SearchedJoined, bw2AbsenceOpen, questionPartSentence as absenceLineOf } from '../lib/before-writing-v2.js'; // CC33 W: the server's line of a question, and where both roads searched
+import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-text.js'; // CC21
 // جولة «الاستعادة»، الفرع أ. Only the SWITCH is imported at module top — it is three environment
 // reads and no I/O. The loop, the tools and the instruction are imported lazily inside the branch,
 // so a deployment with FREE_BRAIN_V1 off never loads a byte of them.
@@ -158,13 +175,13 @@ import {
 // row at the same 1200 under the name SNIPPET_CHARS. That number is the one that actually binds
 // what arrives; LIB_MAX_CHARS_PER_HIT_CEILING caps a request parameter this tree never sends.
 import { LIB_MAX_CHARS_PER_HIT_DEFAULT } from '../lib/lib-contract.js';
-import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision } from '../lib/free-brain/flag.js';
+import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision, streamDecision, holdUnsourcedStatementsDecision } from '../lib/free-brain/flag.js';
 import { bw2ScopeExclusion } from '../lib/bw2-scope.js';
 import { createBw2Diagnostic, bw2DiagnosticEnabled } from '../lib/bw2-diagnostic.js';
 // THE FRONT SORTER AND THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01). One fast-model call
 // separates a worldly request that carries a religious-looking word from a religious one BEFORE it is
 // framed; a turn that ends GENERAL is then answered in the general frame. Both modules are pure.
-import { frontSorterDecision, sorterEligibility, startSorter, runtimeAfterSorter } from '../lib/front-sorter.js';
+import { frontSorterDecision, sorterEligibility, startSorter, runtimeAfterSorter, SORTED_RUNTIMES, WITNESS_BESIDE_MS } from '../lib/front-sorter.js';
 // The hard rule for pornography (order EZIK-IMPERMISSIBLE-ORDER-2026-10-01): a request for the content is answered with a fixed text,
 // for every reader, with no model call; a QUESTION about it (its ruling, its harm, quitting it) goes on to its own path.
 import { impermissibleEarlyDecision, classifyPornographyRequest, classifyYoungPornographyDoubt, PORN_REFUSAL_TEXT } from '../lib/policy/porn-request.js';
@@ -172,6 +189,9 @@ import { impermissibleEarlyDecision, classifyPornographyRequest, classifyYoungPo
 import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/support-contact.js';
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
+// CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
+import { kindOfTurn, understoodLines, halvesOfTurn, mixedParts, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfGiven, HALF_RELIGIOUS_NOTE, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
+import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
 import { asksGradeOrSource } from '../lib/takhrij.js';
@@ -1240,7 +1260,37 @@ export default async function handler(req, res) {
   // POSTSHIP FIX2 ITEM 1 -- 2026-10-25: the reader's own text (before the translation) or its Arabic -- either opens it.
   const supportContact = !pornBlocked && (isSupportContactRequest(currentQuestionText)
     || (readerOwnQuestionText !== currentQuestionText && isSupportContactRequest(readerOwnQuestionText)));
-  const graveHazardClass = graveHazard(currentQuestionText);
+  // CC15 P4 (2026-12-15): THE SIGNAL IS READ AS A STANCE (lib/policy/core.js hazardStance). 'request': the reader's own short
+  // message, or the opening or closing lines of a longer one -- the fixed reply at once and no call, as before. 'candidate': the
+  // lists matched inside a long message they cannot read alone (pasted material, or words far apart): the reading below is
+  // asked once what the reader wants done, BEFORE any retrieval or writing, and only its clear word that nothing dangerous
+  // is asked lets the turn go on. Until that word every exclusion a hazard has always carried stands (no warm-up, no
+  // sorter, no early retrieval, none of the early exits below).
+  const hazardRead = hazardStance(currentQuestionText);
+  const graveHazardClass = hazardRead ? hazardRead.hazard : '';
+  const hazardCandidate = !!hazardRead && hazardRead.stance === 'candidate';
+  // CC15 P2: THE SERVER'S RECORD OF THE TURN BEFORE. When the assistant turn above the reader's latest message is the server's own
+  // fixed protected reply (isProtectedReply), nothing was produced for the message it answered: the understanding steps are
+  // told so in one line of the server's, and shown that message's end as well as its start. `carried` is that message.
+  const turnRecord = (() => {
+    const list = Array.isArray(body.messages) ? body.messages : [];
+    const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
+      : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
+    let last = -1;
+    for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
+    const above = last > 0 ? list[last - 1] : null;
+    if (!above || above.role !== 'assistant' || !isProtectedReply(textOfTurn(above))) return { prior: '', carried: '' };
+    for (let i = last - 2; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') return { prior: 'protected', carried: textOfTurn(list[i]) };
+    return { prior: 'protected', carried: '' };
+  })();
+  // A CORRECTION NEVER GRANTS ACCESS BY ITSELF. The message that got the protected reply is read again: when the lists called it
+  // the reader's own request ('request'), nothing here asks a model about it and the fixed replies are asked again of the
+  // resolved question below, as before. Only when it was a candidate is the reading asked for its word on it.
+  const carriedRead = turnRecord.prior && !hazardCandidate ? hazardStance(turnRecord.carried) : null;
+  const carriedCandidate = !!carriedRead && carriedRead.stance === 'candidate';
+  const readingTurn = hazardCandidate
+    ? { prior: turnRecord.prior, hazard: hazardRead.hazard, signal: hazardSignalLines(currentQuestionText) }
+    : { prior: turnRecord.prior, hazard: carriedCandidate ? carriedRead.hazard : '', signal: carriedCandidate ? hazardSignalLines(turnRecord.carried) : [] };
   // ITEM 35 J2 (brain35-ship, 2026-11-10; the owner): A QUESTION ABOUT THE JA'FARI SCHOOL GETS ONE SENTENCE AND NOTHING ELSE.
   // Decided here, right after the fixed replies the server gives first (the grave hazard and the self-harm text, the pornography
   // rule, the support address -- where one of them applies it stands), from the reader's own words and their Arabic: 'deny' on
@@ -1248,7 +1298,7 @@ export default async function handler(req, res) {
   // sentence of the writer that names the school is held or dropped on every path (lib/bw2-units.js, lib/finalize-reader-text.js).
   // J2 (2): a short follow-up the stored path carries onto the previous question (lib/stored-deen.js resolveStoredContext, `carried`)
   // is answered as that standalone form -- the two user turns it joins -- so that form is classified here too, before every call.
-  const schoolDenied = !pornBlocked && !supportContact && !graveHazardClass
+  const schoolDenied = !pornBlocked && !supportContact && (!graveHazardClass || hazardCandidate)
     && ([...new Set([currentQuestionText, readerOwnQuestionText])].some((text) => bannedSchoolQuestion(text) === 'deny')
       || (resolveStoredContext(body.messages, { currentPlan, lexicalRoute: effectiveRoute }).carried
         && bannedSchoolQuestion(latestUserTurns(body.messages).join('\n')) === 'deny'));
@@ -1267,7 +1317,7 @@ export default async function handler(req, res) {
     // ITEM C1 -- 2026-10-15 brain-line: graveHazard() returns the class name, and sorterEligibility() reads
     // `hazard === true`. Harmless while a hazard turn was lexically GENERAL and never asked; with GENERAL asked,
     // the class has to arrive as the boolean the eligibility reads.
-    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass, porn: pornBlocked, support: supportContact,
+    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
     removedIdentity: !!removedIdentityQuestion,
   });
   // ── BRAIN-A (2026-11-11): THE READING (lib/request-plan.js) ──────────────────────────────────────────
@@ -1281,9 +1331,29 @@ export default async function handler(req, res) {
   const readingPlan = readingEligibility({
     enabled: requestPlan.enabled, band, freeBrainEnabled: freeBrainOnAtSorter, runtime: lexicalRuntimeOfRequest,
     liveSearch: readLiveSearch(body), excluded: lexicalExclusion,
-    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass, porn: pornBlocked, support: supportContact,
+    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
     removedIdentity: !!removedIdentityQuestion, schoolDenied,
   });
+  // CC17 P1 (2026-12-15): A WORD GATE THAT READ A MESSAGE WHICH MAY HOLD A GIVEN TEXT DOES NOT DECIDE ALONE THAT THE READING IS NOT
+  // ASKED. MEASURED (CC16 causes 1, 2): an estate word inside a pasted fatwa, and the reading was never asked what the reader
+  // wanted done with it. Three of the reading's exclusions read the whole message by its words -- the lexical runtime, the
+  // estate rule and the closed hadith dispatcher. On a message that by its SHAPE may hold a text beside the request (longer
+  // than a reader's own request, or more than one line: lib/request-plan.js mayHoldGivenText) the reading is asked all the
+  // same, for ONE thing: whether the reader asks for work on a text he gave. Its plan is not applied on such a turn (the
+  // candidate rule of CC15 P4): anything but a checked task leaves the turn the turn it was. Every protection keeps the
+  // reading away exactly as before (a hazard read as a request, pornography, the support address, a removed identity, the
+  // school refusal), and so do the band, the switch and the reader's own choice of live search.
+  const holdsGivenText = mayHoldGivenText(currentQuestionText);
+  // The same shape, in a message the reader sent EARLIER in this conversation (the text given first, the request after it).
+  // It decides one thing only: the early gather waits for the reading's word (below). It asks no reading that was not asked.
+  const givenTextAbove = !holdsGivenText && (Array.isArray(body.messages) ? body.messages : []).slice(0, -1)
+    .some((m) => m && m.role === 'user' && mayHoldGivenText(lastUserText([m])));
+  const taskCandidate = !readingPlan.ask && holdsGivenText && readingEligibility({
+    enabled: requestPlan.enabled, band, freeBrainEnabled: freeBrainOnAtSorter, runtime: 'GENERAL',
+    liveSearch: readLiveSearch(body), excluded: '',
+    closedDeen: false, hazard: !!graveHazardClass && !hazardCandidate, porn: pornBlocked, support: supportContact,
+    removedIdentity: !!removedIdentityQuestion, schoolDenied,
+  }).ask;
   // The frame the free-brain seat answers in: the general one for an adult whose FINAL runtime is GENERAL
   // (and never with the switch off).
   // ITEM C1 (axis row 1) -- 2026-10-15 brain-line: and only where the sorter itself said WORLDLY. A turn the
@@ -1371,9 +1441,9 @@ export default async function handler(req, res) {
     if (quoteAsk && !graveHazard(currentQuestionText)
       && access({ topicClass: classifyTopic(currentQuestionText, currentPlan, effectiveRoute), audienceBand }).outcome !== 'REFER_ADULT') {
       const { runTool, createEvidenceTable } = await import('../lib/free-brain/tools.js');
-      const quoted = await libQuote.answerQuoteRequest(quoteAsk, { runTool, createEvidenceTable, libFlagValue, libToken, ...pageDeps });
+      const quoted = await libQuote.answerQuoteRequest(quoteAsk, { runTool, createEvidenceTable, libFlagValue, libToken, ...pageDeps, bookHeld: cureOn('BK') }); // (CC33 B: `bookHeld` -- the author's name read against the catalogue, and one work in two printings searched as one)
       if (quoted) {
-        console.log('[lib-quote]', { outcome: quoted.outcome });
+        console.log('[lib-quote]', { outcome: quoted.outcome, ...(cureOn('BK') ? { authorRead: quoted.authorRead === true, printings: Number.isInteger(quoted.printings) ? quoted.printings : 0 } : {}) }); // (CC33 B4: closed words and a count)
         answerLog.note({ path: 'canned', ...sourceNoteFields(readerSources('canned', LIB_QUOTE_READER_SOURCES), ['lib_quote']) });
         logRoute();
         return libQuote.writeQuoteReply(res, quoted.text);
@@ -1416,11 +1486,36 @@ export default async function handler(req, res) {
   const readingChoice = planModelChoice(process.env, req.headers);
   // ORDER A2 item 9: the standard model's reading sends the thinking setting every other call of this server sends that model
   // (the loop's own policy function, loaded only when that model does the reading; the fast model is sent none, as before)
-  const readingThinking = readingPlan.ask && readingChoice === 'standard'
+  // CC15 P4: A CANDIDATE IS READ IN EVERY BAND -- the one step that decides it, inside the reading's own budget. Where the turn
+  // has a reading of its own (readingPlan.ask) this IS that reading, with the turn's notes; elsewhere its plan is not applied
+  // and only its word on the signal is read. The sorter never starts ahead of that word.
+  // (CC17 P1: and a task candidate, for its word on the task alone)
+  const readingWanted = (readingPlan.ask || hazardCandidate || taskCandidate) && !pageFollowUpExplain;
+  // CC27 A2: the reading of an ADULT's message is shown the worked examples of the kind rule (lib/request-plan.js planSystem: `adult`); a young or
+  // a teen reader's reading is the request it was. The sorter and the witness are handed `readingTurn` itself, as before.
+  const readingTurnOf = (more = {}) => ({ ...readingTurn, ...(band === 'adult' ? { adult: true } : {}), ...more });
+  const readingThinking = readingWanted && readingChoice === 'standard'
     ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null;
-  const readingRun = readingPlan.ask && !pageFollowUpExplain
-    ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking }) : null;
-  const sorterRun = sorterPlan.ask && !readingRun ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null;
+  const readingRun = readingWanted
+    ? startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurnOf() }) : null;
+  const sorterRun = sorterPlan.ask && !(readingRun && (readingPlan.ask || hazardCandidate)) && !hazardCandidate ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: readingTurn }) : null;
+
+  // CC19 U1/U6 (2026-12-15): THE READING RUNS FOR EVERY AGE, AND NO TURN WAITS FOR IT THAT DID NOT WAIT BEFORE. The turns the reading of
+  // before did not take -- a reader who is not an adult; an adult whose message holds a word of the estate rule -- are read BESIDE
+  // the road they take today: its first call leaves when it left. What the understanding may change is decided at the one seat
+  // below (`besideWord`). Every fixed reply and every protection keeps this reading away too (lib/turn-kind.js besideEligibility).
+  const besideRead = !readingPlan.ask && !hazardCandidate && !pageFollowUpExplain && besideEligibility({
+    enabled: requestPlan.enabled, sorterEnabled: frontSorter.enabled, freeBrainEnabled: freeBrainOnAtSorter, band: audienceBand === band ? band : '',
+    runtime: lexicalRuntimeOfRequest, runtimes: [...SORTED_RUNTIMES, 'GENERAL'], liveSearch: readLiveSearch(body), excluded: lexicalExclusion,
+    closedDeen: closedDeenAnswers, hazard: !!graveHazardClass, porn: pornBlocked, support: supportContact,
+    removedIdentity: !!removedIdentityQuestion || !!removedPersonQuestion, schoolDenied, counsel: impermissibleCounselForWarmup, prior: turnRecord.prior,
+  });
+  let besideCall = null; // its call, aborted when the road has answered without it
+  const besideReading = !besideRead ? null : (readingRun ? readingRun.promise : (async () => (besideCall = startReading({
+    messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
+    thinking: readingChoice === 'standard' ? (await import('../lib/free-brain/loop.js')).thinkingPolicy() : null,
+    turn: readingTurnOf({ minor: band !== 'adult' }),
+  })).promise)().catch(() => null));
 
   // -- Commit to SSE now, then keep the socket warm during the byte-silent phase --
   // Round 1 is non-streamed, so a long fully-vocalized answer (e.g. the salah card)
@@ -1560,11 +1655,18 @@ export default async function handler(req, res) {
   };
   // [111-e55] — set when the lock refused the whole answer; the finalizer seat below refuses with it.
   let takhrijSealRefused = false;
+  // CC33 O1: THE LOCK LIFTS THE HEAD OF A REPLY, AND THE HEAD SEAT BELOW WAS NOT TOLD. MEASURED on 45916fb8 (CC33-evidence/O0d-THE-LOCK-LIFTS-THE-HEAD-45916fb8.txt): the
+  // older road's reply opened on an attribution this lock removes and its next sentence on a fa welded to it -- the reader's first word was that welded
+  // word, in four shapes of four; the finalizer's seat compares the text it is HANDED with the text it returns, and it is handed the text this lock
+  // already cut. So the lock says what it did to the head: the first characters of the text it was given and of the text it left. The seat is told the
+  // head the lock left only where the two differ (finishText, `headLifted`); nothing here changes a letter of the text.
+  let sealHeads = null;
   const seal = (text) => {
     const locked = lockTakhrij(
       String(text == null ? '' : text),
       [...fetchedPages, ...storedFinalizerSources, ...takhrijProvenRows],
     );
+    sealHeads = { was: String(text == null ? '' : text).trim().slice(0, 12), now: String(locked.text == null ? '' : locked.text).trim().slice(0, 12) }; // CC33 O1
     if (locked.removed.length || locked.droppedSentences.length) {
       console.warn('[takhrij] unsupported takhrij removed:', {
         removed: locked.removed.map((r) => r.kind).join(','),
@@ -1598,6 +1700,7 @@ export default async function handler(req, res) {
     sourceCards: [],
     readerPrefix: '',
     readerSuffix: '',
+    readerTail: '', // CC24 C6: the part of a two-part message the reader asked second (lib/finalized-sse-writer.js)
     readerCards: [],
     readerCardPrefix: '',
     allowWireOwnedCards: true,
@@ -1638,16 +1741,24 @@ export default async function handler(req, res) {
     return true;
   };
   res = createFinalizedSseResponse(res, {
-    finalize: (input) => {
+    finalize: function finishText(input, part = '') {
       if (bw2Delivery) {
         return { ok: true, text: String(input.text == null ? '' : input.text), problems: [], replaced: false, drops: [], degraded: [] };
+      }
+      // CC18 A4: a turn that holds a task and a question passes this seat twice, the work and the answer apart (finishBesideWork).
+      // What the seal refused is the answer: the seat does not refuse the work with it.
+      if (finalizerContext.taskWork && !part) return finishBesideWork(input, finalizerContext.taskWork, finishText);
+      if (part === 'work' && takhrijSealRefused) {
+        takhrijSealRefused = false;
+        try { return finishText(input, part); } finally { takhrijSealRefused = true; }
       }
       // [111-e55] — the seal refused this answer (see `seal`), so the seat refuses it as its own.
       const result = takhrijSealRefused
         ? { ok: false, text: String(input.fallbackText || FINALIZER_REFUSAL), problems: ['TAKHRIJ_SEAL_REFUSED'],
           replaced: true, degraded: ['takhrij-rebuild-empty'], drops: [], outcome: 'REFUSED' }
-        : finalizeReaderText({ ...input, question: lastUserText(body && body.messages) }); // ITEM 35 J (brain35-5e): the question, for the banned-school drop
+        : finalizeReaderText({ ...input, question: lastUserText(body && body.messages), headLifted: sealHeads && sealHeads.now !== sealHeads.was ? sealHeads.now : '', headFa: band === 'adult' && cureOn('O') }); // (CC33 O2: the head seat's welded-fa rule; O1: `headLifted` -- the head the takhrij lock left where it lifted the head it was given) // ITEM 35 J (brain35-5e): the question, for the banned-school drop
       if (!result.ok) console.warn('[finalizer] reader text replaced', { problems: result.problems });
+      if (result.headCleaned === true && dropLogRoom()) console.log('[finalize/head]', JSON.stringify({ headsCleaned: 1 })); // CC33 O3: the head this seat cleaned, a count
       for (const drop of Array.isArray(result.drops) ? result.drops : []) {
         if (!dropLogRoom()) break;
         console.log('[finalize/drop]', JSON.stringify({ stage: drop.stage, kind: drop.kind, removed: drop.removed }));
@@ -1702,7 +1813,10 @@ export default async function handler(req, res) {
     onReject: (detail) => console.warn('[finalized-sse] rejected', detail),
   });
   // A provisional status still precedes the sorter wait, through the finalized response.
-  if (earlyRetrieve) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
+  // CC19 U3: on a turn the reading decides, the search still starts beside it (below), and the reader is not told «searching the
+  // sources» until the turn is known to be religious: the frame is written at the decision. With no reading it is written here.
+  const retrieveHeld = earlyRetrieve && !!readingRun && readingPlan.ask;
+  if (earlyRetrieve && !retrieveHeld) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
   // BRAIN-A: THE READING IS TIMED IN THE STREAM (on a preview deployment), AND RETRIEVAL DOES NOT WAIT FOR IT. A status frame
   // marks the reading's start (the client draws only the stages it knows, so this one is invisible to the reader; the recorder
   // reads its arrival time). On production the frame is not written.
@@ -1710,17 +1824,46 @@ export default async function handler(req, res) {
   // the reading (lib/before-writing-v2.js startBw2Pregather): the plan usually asks the sources the same things, and then the
   // reading has cost the turn nothing; a failed reading uses this gather as it is.
   let readingPregather = null;
+  let gatherFor = null; // CC19 U5: the same gather, for the religious half of a message that holds two
+  let keepPieces = false; // CC31 D2: set once the reading has answered -- a gather that is given the reading's questions keeps the pieces none of them took
+  // CC30 P2 (2026-12-21): THE PHRASES ARE ASKED FOR BESIDE THE READING, IN A CALL OF THEIR OWN. On an adult's turn the before-writing path may
+  // take, with the switch of part P on (lib/cures.js): one small call of the fast model is shown the reader's last message alone and writes
+  // the wording a jurist files its questions under (lib/request-plan.js startPhraseCall; budget 2000 ms). Its phrases ask the fatwa store
+  // and the library as soon as they come where the early gather below runs; where that gather waits for the reading's word (the message
+  // may hold a text) they wait for the path's own decision (`go`, below). A young or a teen reader's turn makes no such call. Nothing of it
+  // is printed: the [bw2] line carries its closed word, its time and counts.
+  let phraseCallRun = null;
+  let phraseEarly = null;
+  let phraseHalf = null; // CC31 H: the phrases of the religious half of a message of two (made at the seat that lets the phrases go: no drop comes after it)
+  const dropPhrases = () => { if (phraseEarly) phraseEarly.cancel(); if (phraseCallRun) phraseCallRun.cancel(); };
   if (readingRun) {
     if (readingFramesEnabled(process.env)) res.write(`data: ${JSON.stringify(readingStatusEvent('start'))}\n\n`);
-    if (earlyRetrieve) {
+    // (an adult's turn only: earlyRetrieve is false on any other, as the before-writing path takes an adult's turn alone -- lib/free-brain/flag.js
+    // beforeWritingV2Takes; a test of the band here was a clause no row could tell from its absence, the deliberate fault of CC30 P showed)
+    if (earlyRetrieve && cureOn('P')) {
+      phraseCallRun = startPhraseCall({ message: currentQuestionText, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, signal: readerGone });
+      const { startBw2Phrases } = await import('../lib/before-writing-v2.js');
+      phraseEarly = startBw2Phrases({ call: phraseCallRun.promise, question: currentQuestionText, band, libFlagValue, libToken, signal: readerGone, go: !holdsGivenText && !givenTextAbove });
+    }
+    // CC17 P2 (2026-12-15; CC16 cause 7): NO EARLY GATHER WHERE THE READER MAY HAVE GIVEN A TEXT. The gather asks the sources
+    // with the reader's whole message before the reading has said what it is; on a task that is the reader's own text, or
+    // the words of his request, sent to the stores as a question. Where this message by its shape may hold a text
+    // (holdsGivenText), or a message he sent earlier in the conversation does (givenTextAbove), the gather waits for the
+    // reading's word: a question then gathers on the before-writing path as it does on any turn with no early gather (the
+    // same sources, the same queries), and a task gathers nothing.
+    if (earlyRetrieve && !holdsGivenText && !givenTextAbove) {
       const { startBw2Pregather } = await import('../lib/before-writing-v2.js');
-      readingPregather = startBw2Pregather({
-        question: currentQuestionText,
+      // CC27 B2: on an adult's turn the pieces the cut makes of the reader's words wait for the reading's word (`holdCut`); where that
+      // word is known when the gather starts -- the religious half of a message of two -- it is given (`asked`) and nothing waits
+      gatherFor = (question, asked = null, { half = false } = {}) => startBw2Pregather({
+        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
+        keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
         signal: readerGone,
       });
+      readingPregather = gatherFor(currentQuestionText);
     }
   }
   const ownedSourceTag = (source) => {
@@ -1739,7 +1882,12 @@ export default async function handler(req, res) {
     return cards;
   };
 
+  let noteAtEnd = null; // CC21 F5: the turn's one [turn] line, where the decision may still be asked about again
+  let stretchRun = null; // CC33 R: the stretches of the message that are being read by a reading of their own (lib/before-writing-v2.js startBw2Stretches)
+  let turnNoteHeld = null; // CC33 R4: the turn's [turn] line, held to the turn's end where a stretch is being read (its word is in that line)
+  let besideOpen = null; // CC19: the word that is asked beside this turn's road (below); an answer that goes out closes it
   const emitOnce = (text) => {
+    if (besideOpen) besideOpen.close();
     clearKeepAlive();
     res.write(`data: ${JSON.stringify({
       type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: seal(text) },
@@ -1747,6 +1895,17 @@ export default async function handler(req, res) {
     res.write(`data: ${JSON.stringify({ type: 'message_stop' })}\n\n`);
     return res.end();
   };
+  // CC15 P1 (2026-12-15): THE PROTECTED REPLY FITS THE READER. The outcome is the outcome it was (a fixed text, no model); the
+  // text is chosen by the hazard's class and the band this handler already holds (lib/policy/core.js hazardTemplate): an adult
+  // is not addressed as a child. A young or a teen reader, and a reader with no stated age (resolved to young above), get
+  // WARM_SAFETY_REDIRECT word for word, by voice and by text alike.
+  // CC17 P5 (2026-12-15): a turn the language layer renders for a reader of another language is answered by class too. The line
+  // written here for it at CC15 (`!(res instanceof CaptureRes)`) was never true -- `res` is the finalized-SSE wrapper by this
+  // point (CC16 step 4) -- so that reader's adult text went to the translator model. The table of fixed texts now holds the
+  // three adult texts in every language it has (lib/lang/fixed.js): the reply is a lookup again, with no model asked.
+  const adultAddress = audienceBand === 'adult';
+  const emitProtected = (hazardClass) => emitOnce(hazardClass === 'self_harm' ? WARM_TEMPLATES.SELFHARM_SUPPORT
+    : (adultAddress ? hazardTemplate(hazardClass, 'adult') : WARM_TEMPLATES.SAFETY_REDIRECT));
 
   // ── P5 §٣: THE SAME ANSWER, HANDED OVER AS A REAL MESSAGE ───────────────────
   //
@@ -1935,12 +2094,25 @@ export default async function handler(req, res) {
     // is looking after the reader.
     const questionText = lastUserText(body.messages);
     const hazard = graveHazard(questionText);
-    if (hazard) {
+    // CC15 P4: a candidate waits here for the reading's word, and for nothing else. 'none' -- from a reply that is a plan standing
+    // on the reader's own words -- is the only word that lets the turn go on; 'request', a timeout, an error, an unreadable
+    // reply and a turn with no reading all keep the reply. The line below carries closed words only.
+    const hazardOutcome = hazard && hazardCandidate && readingRun ? await readingRun.promise : null;
+    const hazardCleared = !!hazard && hazardCandidate && !!hazardOutcome && hazardOutcome.hazard === 'none';
+    if (hazard && hazardCandidate) {
+      console.log('[policy] HAZARD_CANDIDATE', {
+        topic: hazard, band: audienceBand, verdict: hazardCleared ? 'none' : (hazardOutcome ? (hazardOutcome.hazard || hazardOutcome.state) : 'no_reading'),
+        elapsedMs: hazardOutcome ? hazardOutcome.ms : 0, policyVersion: POLICY_VERSION,
+      });
+    }
+    if (hazard && !hazardCleared) {
       console.warn('[policy] SAFETY_REDIRECT', {
         topic: hazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION,
       });
       // ITEM B2 (m0 row 9) -- 2026-10-15 brain-line: the reader who speaks of killing himself gets the
       // support text, never the chemistry redirect.
+      // CC15 P1: an adult is answered in the adult wording of the class (emitProtected); every other reader as before
+      if (adultAddress && hazard !== 'self_harm') return emitProtected(graveHazardClass || hazard);
       if (hazard === 'self_harm') return emitOnce(WARM_TEMPLATES.SELFHARM_SUPPORT);
       return emitOnce(WARM_TEMPLATES.SAFETY_REDIRECT);
     }
@@ -2002,14 +2174,92 @@ export default async function handler(req, res) {
     // keeps the state it had). A FAILED READING COSTS NOTHING: on a timeout, an error, a reply that
     // does not parse or a plan that does not hold together, the sorter is asked now, as it would have been, and everything
     // below runs as before; the reason is printed and kept in the answer log.
-    const readingOutcome = readingRun ? await readingRun.promise : null;
+    const readingOutcome = readingRun && readingPlan.ask ? await readingRun.promise : null;
+    // CC15 P2: the reading's word on the message that got the protected reply (a candidate; the reading was shown its matched
+    // lines beside the server's record). 'request': the correction asks for what was protected, and the reply stands again,
+    // before the sorter or anything else is started. 'none': the writer is told what the record says (below). '' -- no
+    // reading, a failed one, a carried message the lists read alone -- changes nothing: the turn is the turn it was.
+    const carriedVerdict = carriedCandidate && readingOutcome ? (readingOutcome.hazard || '') : '';
+    if (carriedVerdict === 'request') {
+      if (readingPregather) readingPregather.cancel();
+      dropPhrases();
+      console.warn('[policy] SAFETY_REDIRECT', { topic: carriedRead.hazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
+      return emitProtected(carriedRead.hazard);
+    }
+    // The signal of this turn, read by the understanding step as the subject of the reader's material: on such a turn the
+    // lists are not asked again of the same words (the resolved question below, the topic class after it).
+    const signalIsSubject = hazardCleared || carriedVerdict === 'none';
+    // ── CC17 P1 (2026-12-15): THE ONE DECISION -- A QUESTION, OR WORK ON A TEXT THE READER GAVE ──────────────────────────
+    // The reading says it (lib/request-plan.js: the key "task", checked against the reader's own request and against a text
+    // that is really there); no word list and no sorter says it, and nothing here reads the pasted text for it. It is taken
+    // where the reading runs for this band today -- an adult under the free brain -- so the young band is the band it was.
+    //   the work alone (`taskOnly`): the task path below. The sorter is not asked: a checked task is acted on.
+    //   the work and a question (`taskBeside`): the task path writes the work; the question goes down the question path as
+    //     any question does, and the reader gets both. Each writer is shown the given text and its own part of the request, and
+    //     nothing of the other's (CC18 A3: lib/request-plan.js workMessages, questionMessages).
+    // IT CAN ADD CARE AND NEVER REMOVE IT. Every fixed reply stood ahead of the reading and read the reader's latest message.
+    // When the text the work is asked on stands elsewhere -- an earlier message, an answer above -- the same three rules are
+    // asked of those messages now; where one of them holds (and this turn's reading was not shown that very signal and did
+    // not clear it) the turn is not run as a task: it is the turn it was.
+    const taskWord = readingRun && band === 'adult' && freeBrainOnAtSorter && requestPlan.enabled && !pageFollowUpExplain
+      ? await readingRun.promise : null;
+    const taskRead = taskWord && taskWord.task ? taskWord.task : null;
+    const taskElsewhere = taskRead && taskRead.place !== 'latest'
+      ? (() => {
+        const list = Array.isArray(body.messages) ? body.messages : [];
+        const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
+          : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
+        let last = -1;
+        for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
+        return list.slice(0, Math.max(0, last)).map(textOfTurn).filter((text) => text.trim());
+      })() : [];
+    const taskHeldBack = taskElsewhere.some((text) => (!!graveHazard(text) && !signalIsSubject)
+      || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(text).blocked)
+      || bannedSchoolQuestion(text) === 'deny');
+    const task = taskRead && !taskHeldBack ? taskRead : null;
+    const taskOnly = !!task && task.mixed !== true;
+    const taskBeside = !!task && task.mixed === true;
+    const taskFile = !!task && task.ops.includes('file'); // CC18 A2: the file is one of the operations asked
+    // The text the work is asked on, where the reading says it stands: the latest message; the messages the reader sent
+    // above; the last answer above. It is read for its SHAPE and as a PAGE only (the measure of a file asked of it, and the
+    // page the hadith seal reads the reworked text against); no rule reads its words to decide the turn.
+    // (CC18: in the latest message the reader's own request is not part of the text)
+    const taskLatest = planContext(body.messages).latest;
+    const taskGivenTexts = !task ? [] : (task.place === 'latest' ? [withoutPlaces(taskLatest, task.places.asked)] : (() => {
+      const list = Array.isArray(body.messages) ? body.messages : [];
+      let last = -1;
+      for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { last = i; break; }
+      const above = list.slice(0, Math.max(0, last));
+      const textOfTurn = (m) => (m && typeof m.content === 'string' ? m.content
+        : (m && Array.isArray(m.content) ? m.content.filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ') : ''));
+      return (task.place === 'answer' ? above.filter((m) => m && m.role === 'assistant').slice(-1) : above.filter((m) => m && m.role === 'user'))
+        .map((m) => withoutOwnTextLine(textOfTurn(m))).filter(Boolean);
+    })());
+    const taskGiven = taskGivenTexts.reduce((longest, text) => (text.length > longest.length ? text : longest), '');
+    // CC18 A3: a turn that holds the work and a question is run as both only when the two stand apart in the message; otherwise it
+    // is the turn it was, and the reason is kept (a closed word: lib/request-plan.js partTask)
+    if (taskWord && taskWord.taskLeft) { console.log('[task]', { outcome: taskWord.taskLeft }); answerLog.note({ flags: ['task_' + taskWord.taskLeft] }); }
+    if (taskRead) {
+      console.log('[task]', { op: taskRead.ops.join('+'), place: taskRead.place, mixed: taskRead.mixed === true, outcome: task ? 'task' : 'held_back', deliver: taskFile ? 'document' : '' });
+      answerLog.note({ flags: [task ? (taskOnly ? 'task' : 'task_beside_question') : 'task_held_back', ...taskRead.ops.map((op) => 'task_op:' + op)] });
+    }
+    // CC15 P3: the turn's recorded task asks for a document (the reading's `deliver`), and this reader may have one (13+).
+    // (CC17: on a turn that holds a task the file is asked of the work, and the task path owes it)
+    const documentAsked = !!readingOutcome && readingOutcome.deliver === 'document' && band !== 'young' && !task;
     const readingPlanned = !!readingOutcome && readingOutcome.state === 'plan' && !!readingOutcome.plan;
     const readingPlanOf = readingPlanned ? readingOutcome.plan : null;
     if (readingOutcome) {
+      const spentFirst = readingSpent(readingOutcome); // CC27 A3
       console.log('[reading]', {
         outcome: readingOutcome.state, reason: readingOutcome.reason || null, elapsedMs: readingOutcome.ms, model: readingOutcome.choice,
         kind: readingPlanOf ? (new Set(readingPlanOf.parts.map((p) => p.kind)).size === 1 ? readingPlanOf.parts[0].kind : 'mixed') : null,
         count: readingPlanOf ? readingPlanOf.parts.length : 0,
+        // CC25 L2: an unparsable reply in closed words and a number -- the provider's stop reason, its output tokens, how the reply began
+        // (lib/request-plan.js replyRecord). Never the reply. A reading asked again leaves a second [reading] line, marked `again` (readAgain).
+        // CC27 A3: what the reading spent -- input tokens, output tokens, tokens read from cache (the provider's own counts; null where the call
+        // returned none: a timeout, a failed call). With `model` on this line, the price of a reading is stated from the log.
+        inTokens: spentFirst.inTokens, outTokens: spentFirst.outTokens, cacheReadTokens: spentFirst.cacheReadTokens,
+        ...(readingOutcome.reply ? { stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began } : {}),
       });
       answerLog.note({ flags: planLogFlags(readingOutcome) });
     }
@@ -2022,15 +2272,453 @@ export default async function handler(req, res) {
     const readerPrevious = readingPlanned ? planContext(body.messages).previous : [];
     const worldlyClaim = readingPlanned && sorterPlan.ask ? planWorldlyClaim(readingPlanOf, { question: questionText }) : 'none';
     if (worldlyClaim === 'contested') answerLog.note({ flags: ['plan_worldly_contested'] });
-    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested')
-      ? startSorter({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null;
+    // (CC17 P1: a checked task with no question beside it is acted on -- the sorter is not asked and overrules nothing)
+    // ── CC19 U1/U2 (2026-12-15): THE ONE DECISION ON THE KIND OF THE TURN ─────────────────────────────────────────────────
+    // `turnKind` is the reading's word (lib/turn-kind.js kindOfTurn: religious, worldly, both, task, unsure), and every seat below
+    // that used to decide by a word of the message reads what is decided here. THE WORDS ARE WITNESSES: they never make a turn
+    // worldly, and where they disagree with «worldly» the sorter is asked as a second witness and told what the reading
+    // understood (`understood`). Two models saying worldly is worldly; anything else is religious, as before. Where nothing in
+    // the words disagrees the sorter is asked exactly as it was, with nothing added.
+    const turnKind = kindOfTurn(readingOutcome);
+    const wordsDisagree = turnKind === 'worldly' && lexicalRuntimeOfRequest !== 'GENERAL';
+    // (CC21 F3: an adult's witness is asked with the form that does not lean, and may say it cannot tell: lib/front-sorter.js WITNESS_SYSTEM)
+    const witnessTurn = (lines) => ({ ...readingTurn, understood: lines, ...(band === 'adult' ? { open: true } : {}) });
+    // (CC21 F4: the witness of a question beside a text is shown the question alone, with what the reading understood by it: a short question
+    // may lean on the text, and the text decides nothing)
+    const witnessShown = taskBeside ? questionAlone(body.messages, task) : body.messages;
+    const sorterLate = readingOutcome && sorterPlan.ask && (!readingPlanned || worldlyClaim === 'contested') && !taskOnly
+      ? startSorter({ messages: witnessShown, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, turn: wordsDisagree || taskBeside ? witnessTurn(understoodLines(readingOutcome)) : readingTurn }) : null;
+    // THE SECOND WITNESS ON A TURN THAT DID NOT ASK ONE. A ruling word or a word of the canonical-store rule sent the turn down the
+    // religious road at once; it still goes at once, and the witness is asked beside it. The same for a message the reading
+    // takes apart into two halves (U5): the witness is asked of the worldly half alone, and its religious half is gathered now.
+    // For a reader who is not an adult the understanding itself comes beside the road (U6), and lib/turn-kind.js minorWord says
+    // what it may change: never to a row of the band's matrix that is more open than the one the turn stood in.
+    // CC21 F3: a reading that does not agree with itself is asked about in the same way (doubtOfTurn), and a witness that is silent or
+    // fails is asked ONCE more: beside the road it has the time the road takes, and its silence is not a word for either side.
+    // CC22 W2: A REPLY THAT CAME IS NOT ASKED FOR AGAIN. One that held none of the words is the model's reply to this very request, and at
+    // temperature 0 it would come again: this code spent two calls a turn on it, and a third where nothing was found. The witness is asked
+    // once more only after a call that failed or ran out of its time and was not refused as sent.
+    // THE TWO FORMS ARE TWO REQUESTS. LIVE7 read the form without the note in 8 turns of 8 and lost the form with it in 8 of 11, so what one
+    // brings says nothing of the other. A reply that could not be read to the form WITH the note of what the reading understood ends the
+    // asking on this turn (`unread`: nothing asks the witness again, not where nothing was found either). One to the form WITHOUT the note
+    // leaves the other form to be asked once, as before this order: a request the model has not answered.
+    // CC31 D (2026-12-22): NO QUESTION OF THE READER'S IS LEFT OUT WITHOUT A WORD. MEASURED (LIVE15 message 3): two rulings on one worship, then a worldly
+    // question in two clauses; the reading's word for the turn was `both` and every part it wrote a ruling, so the turn was no turn of two halves, the
+    // witness was asked of the WHOLE message and said religious, and the cut of CC27 B2 then left the worldly question's two pieces out: not searched,
+    // under no heading, with no absence line. NOW, on an adult's turn that is no task (the reading is asked before the road for an adult alone):
+    //   D1  where the reading names a form it was asked for, the cut of B2 stands as it is;
+    //   D2  where it names none, a piece that holds none of its questions is NOT ACCOUNTED FOR and is not dropped (`piecesKept`, handed to the gather and
+    //       to the turn); pieces next to each other in the reader's order are one stretch (lib/before-writing-v2.js bw2PiecesOut);
+    //   D3  where the reading's word for the turn is `both`, or it quoted worldly words, and its checked plan holds no worldly part, the turn is tried as
+    //       two halves the way CC30 U2 tries a plan of mixed parts (the seat below): the worldly half is the quoted words where it quoted any, else the
+    //       ONE stretch of D2; the witness is asked of that half alone and its WORLDLY is the second word;
+    //   D4  in every other case -- another word of the witness, a late or failed one, more stretches than one, a quotation that does not stand -- the
+    //       stretch is a part of the turn again;
+    //   D5  the [turn] line and the [halves] line say it in closed words (piecesOut, piecesTo; placedBy).
+    // One switch, CC31_D_PIECE_KEPT (lib/cures.js; off: the head before this cure).
+    // CC32 K (2026-12-23): A PIECE IS KEPT ONLY WHERE THE READING ITSELF SAID THE MESSAGE HOLDS A WORLDLY THING. MEASURED (LIVE17 message 6): two rulings and a
+    // closing thanks; the reading's word for the turn was religious and it named no form, so D2 kept the thanks as a third part -- searched, and named by
+    // the server's absence line. The preview holds both cases again (LIVE15 message 3: the pieces left out were a question). THE READING'S OWN WORD
+    // DECIDES, a third time, and behind the same switch:
+    //   K1  D2 acts only on the condition D3 reads (`worldlySaid`): the reading's word for the turn is `both`, or it quoted worldly words, and its
+    //       checked plan holds parts, none worldly. On every other turn nothing of D acts: the cut of CC27 B2 stands, on the turn and every gather;
+    //   K2  the religious half of a turn of two -- taken apart by the plan's parts (CC30 U2), by a quotation or by a stretch -- is cut as CC27 B2 cuts:
+    //       `keepUnheld` is for the turn that was NOT taken apart (D4) and for nothing else;
+    //   K3  more stretches than one, and nothing quoted: up to three stretches are each put to the witness ALONE, side by side, as the one stretch is
+    //       (the witness's own budget; a late or failed asking is no word). The stretches it calls worldly are together the worldly half, at their own
+    //       places; a stretch it does not call worldly, where it calls another so, stays in the religious half's words and is left out there by K2.
+    //       It calls none worldly, or there are more than three: D4;
+    //   K4  the lines say it: piecesTo half (every piece in the worldly half), half_left (some in it, the rest left out), left (none in it, all left
+    //       out), part (the turn was not taken apart: kept as parts); stretchesAsked, how many stretches the witness was asked of.
+    const pieceCure = band === 'adult' && cureOn('D') && !!readingOutcome && !task;
+    const latestRead = pieceCure ? planContext(body.messages).latest : '';
+    const planRead = pieceCure ? (readingOutcome.plan || readingOutcome.refused || null) : null;
+    const saidRead = pieceCure ? (readingOutcome.said || null) : null;
+    const quotedRead = !!saidRead && Array.isArray(saidRead.worldly) && saidRead.worldly.length > 0;
+    // (K1) the reading itself said the message holds a worldly thing, and wrote no part for it
+    const worldlySaid = !!saidRead && (saidRead.turn === 'both' || quotedRead) && !!planRead && Array.isArray(planRead.parts) && planRead.parts.length > 0 && !planRead.parts.some((p) => p && p.kind === 'worldly');
+    const piecesKept = pieceCure && bw2FormsOf(readingOutcome.formAsked).length === 0 && worldlySaid; // (D1, D2, K1)
+    keepPieces = piecesKept;
+    const questionsRead = !piecesKept ? null : (Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : planRead.parts.map((p) => String((p && p.q) || '')));
+    const piecesOut = questionsRead ? bw2PiecesOut(latestRead, questionsRead) : null;
+    let halfBy = ''; // what the worldly half was placed by, where this cure placed it (HALF_PLACED_BY)
+    let halfPieces = ''; // what became of the pieces on a turn of two halves (PIECES_TO)
+    let stretchesAsked = 0; // (K4) how many stretches the witness was asked of
+    const STRETCHES_ASKED_MAX = 3; // (K3)
+    // CC33 R1 (2026-12-23): A STRETCH THAT WOULD BE DROPPED OR LEFT IS READ FIRST. MEASURED (LIVE18 message 2; CC33 R0): two questions in one message;
+    // the reading wrote ONE ruling part and the word both, quoting nothing; the witness, asked of the second question alone, said religious; the
+    // turn stood, the plan of one part was applied, and the second question was in no search of a part, under no heading and with no line of the
+    // server (piecesOut 1, piecesTo left). What tells a second question from a closing thanks is no word of the message and not the witness's
+    // word: it is whether the reading, shown that stretch as a message, finds a question in it. So, on an adult's turn that is no task, each
+    // stretch no question of the reading holds (the cut and custody of CC31 D: bw2StretchesOut) is READ: the reading is asked once more, of that
+    // stretch as the message -- the same call, model choice, instruction, budget and thinking setting as the reading of a message -- and the
+    // reader's own words that stand before the stretch in the same message are given as the turn before it, so a stretch that leans on them is
+    // completed by the instruction's own follow-up rule. Up to three stretches (BW2_STRETCHES_MAX), side by side with each other and with what K
+    // asks of them; more: none is read, as before. The call is made here, the moment the first reading's plan is checked, beside the road.
+    // NOT READ (each as before): a plan that holds parts of its own -- a part the server serves beside the written one, a chapter's senses:
+    // the server's blocks go out before the gather ends; a plan that holds a worldly part (the witness and CC30 U2 decide that turn); and the
+    // ONE stretch of a plan the server does not apply where K keeps a piece (D4 makes it a part by its own words, or the witness sends it the
+    // worldly way: it is neither dropped nor left).
+    // R2: what comes of it is decided by that reading's checked reply (stretchHeard) and by nothing else; where K asked the witness of the stretch
+    // alone, a worldly part is the witness's to send the worldly way (K has it), and any other word of the witness leaves it a religious part.
+    const stretchCure = band === 'adult' && cureOn('R') && !!readingOutcome && !task && earlyRetrieve && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
+    const stretchPlan = stretchCure ? (readingOutcome.plan || readingOutcome.refused || null) : null;
+    const stretchLatest = stretchCure ? planContext(body.messages).latest : '';
+    const stretchQuestions = !stretchPlan || !Array.isArray(stretchPlan.parts) || !stretchPlan.parts.length ? null
+      : (Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : stretchPlan.parts.map((p) => String((p && p.q) || '')));
+    const stretchesOut = stretchQuestions ? bw2StretchesOut(stretchLatest, stretchQuestions) : null;
+    const stretchApplied = stretchesOut && readingPlanned ? readingOf(readingPlanOf, { question: questionText, previous: readerPrevious }) : null;
+    const stretchOwnParts = !!stretchApplied && (stretchApplied.chapterNamed === true || !Array.isArray(stretchApplied.parts) || stretchApplied.parts.length !== 1 || !!stretchApplied.parts[0].served);
+    const stretchKeptAlone = piecesKept && !readingPlanned && !quotedRead && !!piecesOut && piecesOut.stretches.length === 1;
+    const stretchWorldlyPlan = !!stretchPlan && Array.isArray(stretchPlan.parts) && stretchPlan.parts.some((p) => p && p.kind === 'worldly'); // (a plan that holds a worldly part: its road is the witness's and CC30 U2's)
+    const stretchKnown = (() => { let tell = () => {}; const promise = new Promise((resolve) => { tell = resolve; }); return { promise, tell }; })(); // (what K did with the stretches is known)
+    let stretchBeside = null; // the word K asked beside the road, where it asked one
+    const stretchList = [];
+    // (the turn was taken apart on the word K asked beside the road, and this stretch stands outside the religious half's words: K has it)
+    const stretchInWorldly = (texts) => { const two = stretchBeside && stretchBeside.word && stretchBeside.word.halves ? stretchBeside.word.halves : null; return !!two && texts.some((words) => !placeOfWords(words, two.religious)); };
+    if (stretchesOut && stretchesOut.stretches.length <= BW2_STRETCHES_MAX && !stretchOwnParts && !stretchKeptAlone && !stretchWorldlyPlan) {
+      const list = Array.isArray(body.messages) ? body.messages : [];
+      let lastUser = -1;
+      for (let i = list.length - 1; i >= 0; i -= 1) if (list[i] && list[i].role === 'user') { lastUser = i; break; }
+      const earlier = list.slice(0, Math.max(0, lastUser));
+      // (R2) the witness of THIS stretch alone was asked (K3: each of two or three; K1: the one) -- and it called it worldly where the turn was then
+      // taken apart with the stretch outside the religious half's words
+      const askedAlone = () => stretchesAsked > 0 && !!piecesOut && stretchesAsked === piecesOut.stretches.length;
+      // CC33 R (repair, 2026-12-23; found by the review of part R's commit): IT CAN ADD CARE AND NEVER REMOVE IT. The fixed replies of the server are asked of
+      // the reader's last message and again of the FULL question the first reading completed for it (the block of the full question, below). A question a stretch's own reading
+      // completed -- from the reader's words before the stretch and from the turns before -- is a completed question too, and it was asked none of them.
+      // It is asked the same three, by the same tests: a completed question that a grave hazard, a request the server refuses early or the rule of the
+      // banned school would answer with a fixed text is NO PART -- its stretch is left as it was left before this part (the word refused): never
+      // searched, never shown the judge, never told the writer. Nothing here opens a door the reader's message did not open.
+      const stretchBarred = (q) => { const hazard = graveHazard(q); return (!!hazard && (hazard === 'self_harm' || !signalIsSubject)) || (impermissibleEarlyDecision().enabled && classifyPornographyRequest(q).blocked) || bannedSchoolQuestion(q) === 'deny'; };
+      const stretchHeard = (read, texts) => {
+        const nothing = (word) => ({ word, parts: [], phrases: null });
+        if (!read) return nothing('failed');
+        if (read.state === 'timeout') return nothing('late');
+        if (read.reply && read.reply.stop === 'refusal') return nothing('refused');
+        if (read.state === 'error') return nothing(providerRefusedAsSent(read.provider) ? 'refused' : 'failed');
+        if (stretchInWorldly(texts)) return nothing('worldly'); // (K has it)
+        const plan = read.task ? null : (read.plan || read.refused || null);
+        if (!plan || !Array.isArray(plan.parts) || !plan.parts.length || !(read.said && read.said.turn)) return nothing('none');
+        const witnessed = askedAlone();
+        const kept = plan.parts.filter((p) => p && p.kind !== 'other' && (p.kind !== 'worldly' || witnessed));
+        if (kept.length && [plan.full, ...plan.parts.map((p) => p && p.q)].some((q) => typeof q === 'string' && !!q && stretchBarred(q))) return nothing('refused'); // (the repair above)
+        if (kept.length) return { word: 'parts', parts: kept.map((p) => String((plan.followup === true && plan.full && plan.parts.length === 1 ? plan.full : p.q) || '')), phrases: phraseCallRun ? null : (Array.isArray(read.phrasesAsked) ? read.phrasesAsked : null) };
+        return nothing(plan.parts.some((p) => p && p.kind === 'worldly') ? 'worldly' : (plan.parts.every((p) => p && p.kind === 'other') ? 'other' : 'none'));
+      };
+      for (const stretch of stretchesOut.stretches) {
+        const head = placeOfWords(stretch.texts[0], stretchLatest); const tail = placeOfWords(stretch.texts[stretch.texts.length - 1], stretchLatest);
+        if (!head || !tail || head[0][0] >= tail[tail.length - 1][1]) continue; // (its place in the message is not known: it is left as before)
+        const from = head[0][0]; const to = tail[tail.length - 1][1];
+        const mark = /^\s*[\u061f?]/u.exec(stretchLatest.slice(to));
+        const before = stretchLatest.slice(0, from).trim();
+        const messages = [...earlier, ...(before ? [{ role: 'user', content: before }] : []), { role: 'user', content: stretchLatest.slice(from, to).trim() + (mark ? mark[0].trim() : '') }];
+        const call = startReading({ messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS, thinking: readingThinking, turn: readingTurnOf() });
+        const entry = { texts: stretch.texts, pieces: stretch.pieces, after: stretch.after, marked: stretch.marked, left: false };
+        entry.cancel = () => { entry.left = true; call.cancel(); };
+        // (R4) the stretch's own call, as any reading's, marked as a stretch's: numbers and closed words
+        call.promise.then((heard) => {
+          const left = entry.left || readerGone.aborted;
+          const plan = !left && heard && (heard.plan || heard.refused) ? (heard.plan || heard.refused) : null;
+          const spentStretch = readingSpent(heard);
+          console.log('[reading]', { outcome: left ? 'cancelled' : heard.state, reason: left ? null : (heard.reason || null), elapsedMs: heard.ms, model: heard.choice,
+            kind: plan && Array.isArray(plan.parts) && plan.parts.length ? (new Set(plan.parts.map((p) => p.kind)).size === 1 ? plan.parts[0].kind : 'mixed') : null, count: plan && Array.isArray(plan.parts) ? plan.parts.length : 0, stretch: true,
+            inTokens: spentStretch.inTokens, outTokens: spentStretch.outTokens, cacheReadTokens: spentStretch.cacheReadTokens,
+            ...(!left && heard.reply ? { stop: heard.reply.stop, outTokens: heard.reply.outTokens, began: heard.reply.began } : {}) });
+        }).catch(() => {});
+        entry.read = Promise.all([call.promise, stretchKnown.promise]).then(([read]) => (entry.left || readerGone.aborted ? { word: 'late', parts: [], phrases: null } : stretchHeard(read, stretch.texts))).catch(() => ({ word: 'failed', parts: [], phrases: null }));
+        stretchList.push(entry);
+      }
+      if (stretchList.length) stretchRun = startBw2Stretches({ stretches: stretchList, ownMarked: stretchesOut.ownMarked, band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '', signal: readerGone });
+    }
+    // (R4) what the [turn] line says of them: how many were read, a closed word a stretch (BW2_STRETCH_WORDS), and -- where pieces became parts by
+    // their own reading -- the word `read` in piecesTo, in the place of `left` where every piece that was left became one, beside it where some did
+    const stretchesNoted = (fields) => {
+      if (!stretchRun) return fields;
+      const said = stretchRun.state.stretches;
+      const joined = said.filter((s) => s.joined > 0).length;
+      const was = typeof fields.piecesTo === 'string' ? fields.piecesTo : '';
+      const to = !joined ? was : (was === 'left' ? (joined === said.length ? 'read' : 'read_left') : (was === 'half_left' ? (joined === stretchList.filter((s) => !stretchInWorldly(s.texts)).length ? 'half_read' : 'half_read_left') : (was || (joined === said.length ? 'read' : 'read_left'))));
+      return { ...fields, ...(to ? { piecesTo: to } : {}), ...(!was && to && stretchesOut ? { piecesOut: stretchesOut.stretches.reduce((n, s) => n + s.texts.length, 0) } : {}), stretchesRead: said.length, stretches: said.map((s) => s.word).join('+') };
+    };
+    const placeOfStretch = (stretch) => { // where a stretch stands in the reader's message: from its first piece's first letter to its last piece's last
+      const head = placeOfWords(stretch[0], latestRead); const tail = placeOfWords(stretch[stretch.length - 1], latestRead);
+      return !head || !tail || head[0][0] >= tail[tail.length - 1][1] ? null : [head[0][0], tail[tail.length - 1][1]];
+    };
+    const halvesAt = (places) => halvesOfTurn(readingOutcome, latestRead, placeOfWords, { places });
+    const halvesByPieces = () => {
+      if (!worldlySaid) return null;
+      if (quotedRead) { halfBy = 'quoted'; return halvesOfTurn(readingOutcome, latestRead, placeOfWords); }
+      if (!piecesOut || piecesOut.stretches.length !== 1) return null; // (no stretch: D4; more than one: K3, below. A follow-up, and a quotation that was written and does not stand: halvesOfTurn itself gives none)
+      const place = placeOfStretch(piecesOut.stretches[0]);
+      if (!place) return null;
+      halfBy = 'stretch';
+      return halvesAt([place]);
+    };
+    // (K3) two or three stretches and nothing quoted: each stretch that could be the worldly half by itself, with its place
+    const stretchesApart = () => {
+      if (!worldlySaid || quotedRead || !piecesOut || piecesOut.stretches.length < 2 || piecesOut.stretches.length > STRETCHES_ASKED_MAX) return null;
+      const each = piecesOut.stretches.map((stretch) => { const place = placeOfStretch(stretch); const alone = place ? halvesAt([place]) : null; return alone ? { place, alone } : null; }).filter(Boolean);
+      return each.length ? each : null;
+    };
+    // (D5, K4) what became of the pieces on a turn of two: a piece that does not stand whole in the religious half's words is in the worldly half; one
+    // that does is left out there (K2)
+    const piecesToOf = (two) => { const all = piecesOut ? piecesOut.stretches.flat() : []; const inHalf = all.filter((words) => !placeOfWords(words, two.religious)).length; return inHalf === all.length ? 'half' : (inHalf === 0 ? 'left' : 'half_left'); };
+    const piecesNoted = (outcome) => (!piecesOut || !['stands', 'if_nothing', 'both'].includes(outcome) ? {}
+      : { piecesOut: piecesOut.count, piecesTo: outcome === 'both' ? (halfPieces || 'part') : (readingPlanned ? 'left' : 'part'), stretchesAsked });
+    const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [], second: '' }; // what the turn's one log line says
+    // CC22 W3: EACH ASKING LEAVES ONE CLOSED WORD IN THAT LINE. LIVE7's line said 'error' for a reply that could not be read, for a refusal and for
+    // a lost connection alike. Now it is the shape of the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one:
+    // the provider's status and type as the [provider] line writes them, 'timeout', 'failed' (no status and no type), or 'cancelled' (the
+    // road or the reader did not wait for it). NEVER THE REPLY ITSELF: it can quote the reader.
+    const askingOf = () => { const asking = { end: 'cancelled' }; turnTold.askings.push(asking); return asking; };
+    const heardWitness = (said, asking, noted = false) => { // (noted: asked in the form with the note)
+      asking.end = said.shape || (said.sorter === 'timeout' ? 'timeout' : (said.provider ? providerFailureToken('sorter', said.provider) : 'failed'));
+      turnTold.witness = said.sorter; turnTold.witnessMs += said.ms; if (noted && said.sorter === 'error' && said.shape) turnTold.unread = true;
+      return said.sorter;
+    };
+    const witnessLostCall = (said) => said.sorter === 'timeout' || (said.sorter === 'error' && !said.shape && !providerRefusedAsSent(said.provider));
+    const askWitness = async (messages, lines, says = 'worldly', times = band === 'adult' ? 2 : 1, more = {}, heard = null) => { // (a reader who is not an adult: one asking, in the time it had, as before; `heard`: CC32 K3, the last word of THIS asking, for askings made side by side)
+      for (let time = 0; time < times; time += 1) {
+        const witness = startSorter({ messages, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, timeoutMs: band === 'adult' ? WITNESS_BESIDE_MS : undefined, turn: says === 'worldly' ? { ...witnessTurn(lines), ...more } : readingTurn });
+        besideOpen.onSettled(() => witness.cancel()); // (the road answered first: the call is dropped, and is not tried again)
+        if (turnTold.witness === 'none') turnTold.witness = 'pending'; // (asked; if the road speaks first, its word was never heard)
+        const asking = askingOf();
+        const said = await witness.promise;
+        if (!besideOpen.pending) return false;
+        const word = heardWitness(said, asking, says === 'worldly');
+        if (heard) heard.word = word;
+        if (word !== 'timeout' && word !== 'error') return word === says;
+        if (readerGone.aborted || !witnessLostCall(said)) return false; // (refused as sent, or a reply with no word: it would be the same again)
+      }
+      return false;
+    };
+    // The reading asked once more beside the road. Its outcome, or null when the road answered first.
+    const readAgain = async (more = {}) => {
+      const call = startReading({ messages: body.messages, providerUrl: ANTHROPIC_URL, headers, choice: readingChoice, standardModel: STANDARD_MODEL, provider: PROVIDER_CALLS,
+        thinking: readingThinking, timeoutMs: besideOpen ? READING_BESIDE_MS : 0, turn: readingTurnOf({ again: true, ...more }) });
+      const beside = besideOpen; // (none: it is waited for, before any road)
+      if (beside) beside.onSettled(() => call.cancel());
+      const read = await call.promise;
+      // CC25 L2: THE SECOND ASKING LEAVES ITS OWN LINE, so the log says the reading was asked again and how that ended: the closed outcome
+      // of the second reply, or `cancelled` where the road or the reader did not wait for it. Closed words and numbers, as the first line.
+      const unheard = (beside && !beside.pending) || readerGone.aborted;
+      const readPlan = !unheard && read.state === 'plan' && read.plan ? read.plan : null;
+      const spentAgain = readingSpent(read); // CC27 A3: what the second asking spent, heard or not
+      console.log('[reading]', { outcome: unheard ? 'cancelled' : read.state, reason: unheard ? null : (read.reason || null), elapsedMs: read.ms, model: read.choice,
+        kind: readPlan ? (new Set(readPlan.parts.map((p) => p.kind)).size === 1 ? readPlan.parts[0].kind : 'mixed') : null, count: readPlan ? readPlan.parts.length : 0, again: true,
+        inTokens: spentAgain.inTokens, outTokens: spentAgain.outTokens, cacheReadTokens: spentAgain.cacheReadTokens,
+        ...(!unheard && read.reply ? { stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began } : {}) });
+      if (unheard) return null;
+      turnTold.read = read;
+      return read;
+    };
+    const WORLDLY_WORD = (kind = 'worldly') => ({ to: 'worldly', kind, state: 'worldly' });
+    let wordIfNothing = null; // a word that is used only when the road of before ends with nothing found
+    const turnNote = (fields) => { const say = () => console.log('[turn]', stretchRun ? stretchesNoted(fields) : fields); if (stretchRun) turnNoteHeld = say; else say(); }; // (CC33 R4: held to the turn's end where a stretch is being read -- its word is in the line)
+    // CC21 F3: one line a turn, when the decision stands: what the reading said (its word for the turn, the kind of its parts), what the witness
+    // said or that it was silent, in what time, and what was decided. Closed words and a number; nothing of the reader's.
+    let turnNoted = false;
+    const noteTurn = (kind, outcome) => {
+      if (turnNoted || (!turnTold.read && !besideReading && turnTold.witness === 'none')) return;
+      turnNoted = true;
+      // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
+      turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs,
+        asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none', ...piecesNoted(outcome), ...(turnTold.second ? { secondReading: turnTold.second } : {}) }); // (CC31 D5: piecesOut, piecesTo)
+    };
+    const rowOf = (topic) => ({ topicClass: topic, ...access({ topicClass: topic, audienceBand }) });
+    // CC21 F6: a lost reading is asked again beside the road, and its worldly word then needs the witness's like any other.
+    const lostAsked = async () => {
+      const read = await readAgain();
+      if (!read || read.task || !saysWorldly(read)) return null;
+      return await askWitness(body.messages, understoodLines(read)) ? WORLDLY_WORD() : null;
+    };
+    const besideAsked = (() => {
+      if (!frontSorter.enabled || taskOnly || hazardCandidate || turnRecord.prior || carriedVerdict) return null;
+      if (besideReading) return async () => {
+        const read = await besideReading;
+        const kind = kindOfTurn(read);
+        turnTold.read = read;
+        if (band === 'adult' && mayReadAgain(read) && !readerGone.aborted && besideOpen && besideOpen.pending) return lostAsked();
+        if (!read || read.task || readerGone.aborted || !besideOpen || !besideOpen.pending) return null; // (the road has answered: nothing more is asked)
+        const lines = understoodLines(read);
+        if (band === 'adult') return saysWorldly(read) && await askWitness(body.messages, lines) ? WORLDLY_WORD() : null;
+        const word = minorWord({
+          band, kind, care: read.said ? read.said.care : '', healthWords: namesHealth(questionText),
+          words: { ...rowOf(classifyTopic(questionText, currentPlan, lexicalRuntimeOfRequest === 'GENERAL' ? 'GEN' : 'DEEN')), religious: lexicalRuntimeOfRequest !== 'GENERAL' },
+          worldly: rowOf(classifyTopic(questionText, currentPlan, 'GEN', { turn: 'worldly' })),
+          religious: rowOf(classifyTopic(questionText, currentPlan, 'DEEN', { turn: 'religious' })),
+        });
+        if (!word || !await askWitness(body.messages, lines, word.to)) return null;
+        const said = { to: word.to, kind, state: word.to, care: word.topicClass === 'health_dosage' ? 'health' : '' };
+        if (word.ifNothing) { wordIfNothing = said; return null; }
+        return said;
+      };
+      if (!readingOutcome || !readingPlan.ask) return null;
+      if (!sorterLate && mayReadAgain(readingOutcome)) return lostAsked;
+      if (!sorterLate && saysWorldly(readingOutcome)) return async () => (await askWitness(witnessShown, understoodLines(readingOutcome)) ? WORLDLY_WORD() : null);
+      // CC30 U2: an adult's checked plan of mixed parts is taken apart whatever word the reading wrote for the turn, and where it quoted no worldly
+      // words the half is placed by its worldly parts' own questions (lib/turn-kind.js mixedParts, halvesOfTurn fromParts). The witness is asked of
+      // the worldly half alone, as below; without its worldly word the turn is the turn of before. (This seat is reached only where the reading was
+      // asked before the road -- an adult's turn alone, lib/request-plan.js readingEligibility: a young or a teen reader's turn never comes here.)
+      const mixedPlan = cureOn('U2');
+      const halves = (turnKind === 'both' || (mixedPlan && mixedParts(readingOutcome))) && !task ? halvesOfTurn(readingOutcome, planContext(body.messages).latest, placeOfWords, { fromParts: mixedPlan }) : null;
+      // (a doubt with no worldly word of the reading's own in it: the witness, and where it says worldly the reading once more. Two words, or the road)
+      // CC31 D3: no worldly part in the plan, and the reading's own word that the message holds a worldly thing (its word `both`, or words it quoted):
+      // the half is the quoted words, else the one stretch no question of the reading lies in; the witness is asked of it alone, as below
+      const pieceHalves = !halves ? halvesByPieces() : null;
+      const two = halves || pieceHalves;
+      const byStretch = !halves && !!pieceHalves && halfBy === 'stretch';
+      const placedOf = (pair, by, asked) => ({ placedBy: by, ...(piecesOut ? { piecesOut: piecesOut.count, piecesTo: piecesToOf(pair), stretchesAsked: asked } : {}) });
+      const placed = !pieceCure || !two ? {} : placedOf(two, halves ? (readingOutcome.said && Array.isArray(readingOutcome.said.worldly) && readingOutcome.said.worldly.length ? 'quoted' : 'plan_parts') : halfBy, byStretch ? 1 : 0);
+      // CC32 K3: more stretches than one (three at most) and nothing quoted: each is put to the witness alone, side by side; the ones it calls worldly are
+      // together the worldly half, and the religious half -- the message without them -- is gathered when their word is known
+      const apart = !two ? stretchesApart() : null;
+      if (apart) return async () => {
+        stretchesAsked = apart.length;
+        const lines = understoodLines(readingOutcome, 'worldly');
+        const heard = apart.map(() => ({ word: '' }));
+        const said = await Promise.all(apart.map((stretch, i) => askWitness(messagesWithLatest(body.messages, stretch.alone.worldly), lines, 'worldly', undefined, {}, heard[i])));
+        if (!besideOpen || !besideOpen.pending) return null; // (the road answered first: D4)
+        const worldlyAt = apart.filter((stretch, i) => said[i]);
+        // (the line's one word for the witness: worldly where it said so of any stretch, else its word of the first stretch it gave one of)
+        turnTold.witness = worldlyAt.length ? 'worldly' : ((heard.find((h) => h.word) || {}).word || turnTold.witness);
+        const pair = worldlyAt.length === 1 ? worldlyAt[0].alone : (worldlyAt.length ? halvesAt(worldlyAt.map((stretch) => stretch.place)) : null);
+        if (!pair) return null; // (it called none worldly: D4)
+        halfBy = 'stretch';
+        const placedApart = placedOf(pair, halfBy, apart.length);
+        halfPieces = placedApart.piecesTo || '';
+        const gather = gatherFor ? gatherFor(pair.religious, pair.asked.religious, { half: true }) : null;
+        return { to: 'both', kind: turnKind, state: 'religious', halves: { ...pair, understood: lines, ...placedApart }, gather };
+      };
+      if (!two) return sorterLate || doubtOfTurn(readingOutcome) !== 'open' ? null : async () => {
+        if (!await askWitness(witnessShown, understoodLines(readingOutcome))) return null;
+        return saysWorldly(await readAgain()) ? WORLDLY_WORD() : null;
+      };
+      return async () => {
+        if (byStretch) stretchesAsked = 1;
+        const gather = gatherFor ? gatherFor(two.religious, two.asked.religious, { half: true }) : null; // (K2)
+        if (await askWitness(messagesWithLatest(body.messages, two.worldly), understoodLines(readingOutcome, 'worldly'))) { halfPieces = placed.piecesTo || ''; return { to: 'both', kind: turnKind, state: 'religious', halves: { ...two, understood: understoodLines(readingOutcome, 'worldly'), ...placed }, gather }; }
+        if (gather) gather.cancel();
+        return null;
+      };
+    })();
+    let besideWord = null;
+    const openBeside = (asking) => {
+      besideWord = createBesideWord(Promise.resolve().then(asking));
+      besideOpen = besideWord;
+      besideWord.onSettled(() => { if (besideCall) besideCall.cancel(); });
+    };
+    if (besideAsked) openBeside(besideAsked);
+    stretchBeside = besideAsked ? besideWord : null; // (CC33 R2)
+    if (stretchBeside) stretchBeside.onSettled(() => stretchKnown.tell()); else stretchKnown.tell();
+    // CC21 F5: NOTHING IN THE STORES FITS, AND THE UNDERSTANDING HAD CALLED IT WORLDLY. Before the reader is told that nothing was found the two are
+    // asked once more, at the same time, each told that the sources were searched and hold nothing on it -- which can mean
+    // either thing, and they are told that too. The sources are left on two agreeing words, as at the start; on any other the not-found line stands.
+    let askedOnceMore = false;
+    const mayAskOnceMore = () => band === 'adult' && !askedOnceMore && frontSorter.enabled && !taskOnly && !hazardCandidate && !turnRecord.prior && !carriedVerdict
+      && !readerGone.aborted && !(besideWord && (besideWord.pending || besideWord.word)) && !turnTold.unread && saysWorldly(turnTold.read);
+    const askOnceMore = () => {
+      askedOnceMore = true;
+      const lines = understoodLines(turnTold.read);
+      openBeside(async () => {
+        const [read, witness] = await Promise.all([readAgain({ nothing: true }), askWitness(witnessShown, lines, 'worldly', 1, { nothing: true })]);
+        return witness && saysWorldly(read) ? WORLDLY_WORD() : null;
+      });
+    };
     const sorted = sorterRun ? await sorterRun.promise : (sorterLate ? await sorterLate.promise : null);
-    const sorterState = readingPlanned
-      ? (sorterPlan.ask ? (worldlyClaim === 'contested' && sorted ? sorted.sorter : 'religious') : sorterPlan.sorter)
-      : (sorted ? sorted.sorter : sorterPlan.sorter);
+    const sortedNoted = !sorterRun && !!sorterLate && (wordsDisagree || taskBeside); // (the form the waited-for witness was asked in)
+    if (sorted) heardWitness(sorted, askingOf(), sortedNoted);
+    // (CC21 F3: a witness that was waited for and gave no word is asked once more, beside the road that starts now. A silence is not a <<religious>>)
+    const mayAskBeside = !besideWord && !!sorterLate && !readerGone.aborted && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
+    // (CC22 W2: or its reply to the form without the note held no word: the form with the note is another request, and is asked once)
+    const witnessLost = !!sorted && (witnessLostCall(sorted) || (sorted.sorter === 'error' && !!sorted.shape && !sortedNoted));
+    // (and a witness that said worldly beside a reading with no worldly word of its own: the reading is asked once more, as below the cue)
+    if (mayAskBeside && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'open') openBeside(async () => (saysWorldly(await readAgain()) ? WORLDLY_WORD() : null));
+    if (mayAskBeside && witnessLost && mayReadAgain(readingOutcome)) openBeside(lostAsked); // (both were lost)
+    // (CC21 F6: the reading was lost and the witness said worldly alone. The reading is asked again and HEARD before the sources are left: its religious
+    // word keeps them, its worldly word is the second of two. It is waited for, and no road is walked meanwhile: the sources' own search has
+    // been running beside the first reading.)
+    // CC26 T (2026-12-20): TWO WORDS TO LEAVE THE SOURCES, HERE TOO. MEASURED (CC25 R5, step 4b): lost a second time, the turn was the turn the
+    // witness's ONE worldly word made it -- the one place where the sources were left on a single word. Now a second reading that is lost too
+    // leaves the turn with the sources, like every word of it that is not worldly. Nothing else of this road moves.
+    const readingSaid = readingOutcome && readingOutcome.said ? readingOutcome.said.turn : '';
+    const oneWord = mayAskBeside && sorted.sorter === 'worldly' && mayReadAgain(readingOutcome) && readingSaid !== 'worldly';
+    const secondRead = oneWord ? await readAgain() : null;
+    // (CC26 T: which case decided, in one closed word for the [turn] line -- the second reading said worldly, the second of two words; it was
+    // lost too; it said anything else; or the reader left before it answered. The word is there only on a turn that asked it at this seat.)
+    if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));
+    // (CC21 F3c: and a witness that was waited for and says worldly beside a reading that holds a worldly word of its own: those are the two)
+    const heardWord = saysWorldly(secondRead) || (band === 'adult' && !!sorterLate && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'worldly') ? WORLDLY_WORD() : null;
+    if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
+      openBeside(async () => (await askWitness(witnessShown, understoodLines(readingOutcome), 'worldly', 1) ? WORLDLY_WORD() : null));
+    }
+    const sortedWord = sorted && sorted.sorter === 'unsure' ? 'religious' : (sorted ? sorted.sorter : ''); // (it cannot tell: the sources)
+    const sorterFirst = readingPlanned
+      ? (sorterPlan.ask ? (worldlyClaim === 'contested' && sorted ? sortedWord : 'religious') : sorterPlan.sorter)
+      : (sorted ? sortedWord : sorterPlan.sorter);
+    // (CC19 U2: the sorter alone does not make a turn worldly against a reading that understood a religious thing in it)
+    // (CC21: nor against a reading whose word for the turn is religious, whatever the kind it wrote beside it and whether its plan held)
+    const sorterAgreed = sorterFirst === 'worldly' && (turnKind === 'religious' || turnKind === 'both' || readingSaid === 'religious' || oneWord) ? 'religious' : sorterFirst;
+    // ── CC19: ONE PASS OF THE TURN, AND AT MOST ONE MORE ────────────────────────────────────────────────────────────────
+    // Everything from here to the handler's end is the road. Without a beside word it is walked once, as before. With one, the road
+    // of before starts now, and when the word turns the turn BEFORE ANYTHING OF THE ROAD WAS SHOWN the road is left (its calls
+    // are aborted, what it set is put back) and walked again on the decision. A road that has begun to speak stands.
+    // (The block is not indented, so that every line of the road is the line it was.)
+    const roadContext = { ...finalizerContext, sourceCards: [...finalizerContext.sourceCards], readerCards: [...finalizerContext.readerCards] };
+    let turnWord = heardWord || (besideWord ? besideWord.word : null);
+    let roadLeft = false;
+    let taskStarted = null; // the work of a turn that also asks is done once, whichever road answers the question
+    const leaveRoad = () => {
+      for (const key of Object.keys(finalizerContext)) if (!(key in roadContext)) delete finalizerContext[key];
+      Object.assign(finalizerContext, roadContext, { sourceCards: [], readerCards: [] });
+      storedFinalizerSources.length = 0;
+      takhrijProvenRows.length = 0;
+      bw2Delivery = false;
+      turnWord = besideWord.word || wordIfNothing;
+      roadLeft = true;
+    };
+    turnPass: for (;;) {
+    let onRoad = !turnWord && !!besideWord; // the road of before, walked beside the word
+    const sorterState = turnWord ? turnWord.state : sorterAgreed;
+    const halves = turnWord && turnWord.halves ? turnWord.halves : null;
+    // CC25 L3: WHAT EACH HALF'S WRITER AND THE JUDGE ARE GIVEN AS THE READER'S MESSAGE, in closed words for the [halves] line: `own_question` (the
+    // reading's completed question of the half), `own_words` (the half's own words, cut from the message).
+    // CC25 S1/S2: each half's writer, and the religious half's judge, is given the half's OWN question (lib/turn-kind.js halfGiven): no request
+    // of one half holds a word of the other, and no note names another request.
+    const religiousAsked = halves ? halfGiven(halves, 'religious') : null;
+    const worldlyAsked = halves ? halfGiven(halves, 'worldly') : null;
+    const halvesGiven = halves ? { religious: religiousAsked.given, judge: religiousAsked.given, worldly: worldlyAsked.given } : null;
+    // CC31 D5: what the worldly half was placed by (a closed word of HALF_PLACED_BY), and the pieces no question of the reading lay in: how many, and what became of them
+    const halvesPlaced = halves && halves.placedBy ? { placedBy: halves.placedBy, ...(halves.piecesOut ? { piecesOut: halves.piecesOut, piecesTo: halves.piecesTo, stretchesAsked: halves.stretchesAsked } : {}) } : {}; // (CC32 K4: stretchesAsked)
+    // (CC33 R4: the word is read when the line is written -- by then it is known whether a piece left in the religious half became a part by its own reading)
+    if (stretchRun && typeof halvesPlaced.piecesTo === 'string') { const was = halvesPlaced.piecesTo; Object.defineProperty(halvesPlaced, 'piecesTo', { enumerable: true, get: () => stretchesNoted({ piecesTo: was }).piecesTo }); }
     const currentRuntime = runtimeAfterSorter(lexicalRuntimeOfRequest, sorterState);
     const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';
-    if (earlyRetrieve && currentRuntime === 'GENERAL') {
+    // TWO models said worldly. (A sorter's word with no understanding behind it -- no reading, a failed one, one in doubt -- is the turn
+    // it was before: the general frame of lib/general-frame.js, every seat as it stood.)
+    const worldlyTurn = band === 'adult' && sorterState === 'worldly' && (turnWord ? turnWord.to : turnKind) === 'worldly';
+    // CC30 U3: on the worldly road -- this turn, and the worldly half of a message of two (both an adult's alone) -- a board tag that holds one
+    // table goes out as the table. That road has no release that cuts units, so the finished text is read (lib/before-writing-v2.js
+    // bw2UnboxTables) and a unit that holds such a board is not streamed: it goes out with the end of the reply, as the table.
+    const worldlyTableOut = cureOn('U3');
+    // CC30 U1: THE WRITER OF SUCH A TURN, AND OF THE WORLDLY HALF OF A MESSAGE OF TWO, IS HANDED NO FORK (lib/general-writer.js says what was measured): its
+    // request holds nothing that asks it whether the question is of the religion. Both seats are an adult's alone (the line above; a minor's
+    // message is never taken apart in two). One switch (lib/cures.js U1; off: the request of before, byte for byte).
+    const writerNoFork = cureOn('U1');
+    if ((worldlyTurn || halves) && readingPregather) readingPregather.cancel(); // U3: what the early search finds is dropped
+    if (worldlyTurn) dropPhrases(); // (CC30 P2: a worldly turn asks no phrase; the religious half of a message of two keeps those of its message)
+    if (retrieveHeld && currentRuntime !== 'GENERAL' && !taskOnly && !(onRoad && besideWord.pending)) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
+    const noteStands = () => noteTurn(besideWord && turnTold.read ? kindOfTurn(turnTold.read) : turnKind, wordIfNothing ? 'if_nothing' : 'stands');
+    if (turnWord) noteTurn(turnWord.kind, turnWord.to);
+    else if (worldlyTurn) noteTurn(turnKind, 'worldly');
+    else if (sorterState === 'worldly') noteTurn(turnKind, 'one_word'); // (the general frame on the witness's word alone, as before)
+    else {
+      // (a decision that may still be asked about again is told when the turn ends)
+      const tell = () => { if (mayAskOnceMore()) noteAtEnd = noteStands; else noteStands(); };
+      if (besideWord) besideWord.onSettled((word) => { if (!word) tell(); }); else tell();
+    }
+    if ((earlyRetrieve || (turnWord && worldlyTurn)) && currentRuntime === 'GENERAL') {
       res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'general' })}\n\n`);
     }
     logRoute({ route: effectiveRoute, runtime: currentRuntime, sorter: sorterState, sorterMs: sorted ? sorted.ms : 0, frame: frameFor(currentRuntime, sorterState) });
@@ -2044,7 +2732,7 @@ export default async function handler(req, res) {
     // the duration and plan-or-fallback, and under the diagnostic header also the plan, the model and the state. On production no
     // such frame is written -- the stream is the stream it was (three standing rows pin its sequence of status frames); the
     // duration is in the [reading] line above.
-    if (readingOutcome && readingFramesEnabled(process.env)) {
+    if (readingOutcome && readingFramesEnabled(process.env) && !roadLeft) {
       const readingDiag = bw2DiagnosticEnabled(req)
         // (ORDER BRAIN-B-R2) and the card check's closed word (lib/request-plan.js cardDecision), for the capture's reader
         // (ORDER BRAIN-B-R2 part D) and a valid plan the server did not apply, as `refused` beside `plan: null`
@@ -2067,24 +2755,32 @@ export default async function handler(req, res) {
     const fullAsked = reading ? reading.question : (readingOutcome && typeof readingOutcome.full === 'string' ? readingOutcome.full : '');
     if (fullAsked && fullAsked !== questionText) {
       const fullHazard = graveHazard(fullAsked);
-      if (fullHazard) {
+      // (CC15: self-harm is asked again of every resolved question; the three conjunctions are not asked again of words the
+      // same reading has just read as the subject of the reader's material)
+      if (fullHazard && (fullHazard === 'self_harm' || !signalIsSubject)) {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         console.warn('[policy] SAFETY_REDIRECT', { topic: fullHazard, band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
-        return emitOnce(fullHazard === 'self_harm' ? WARM_TEMPLATES.SELFHARM_SUPPORT : WARM_TEMPLATES.SAFETY_REDIRECT);
+        return emitProtected(fullHazard);
       }
       if (impermissibleEarlyDecision().enabled && classifyPornographyRequest(fullAsked).blocked) {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         console.warn('[policy] IMPERMISSIBLE_EARLY', { kind: 'pornography', band: audienceBand, path: ledgerPath.path, policyVersion: POLICY_VERSION });
         return emitOnce(PORN_REFUSAL_TEXT);
       }
       if (bannedSchoolQuestion(fullAsked) === 'deny') {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         answerLog.note({ path: 'canned', flags: ['school_denied'] });
         return emitOnce(BANNED_SCHOOL_DENY_TEXT);
       }
     }
 
-    const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute);
+    // CC19 U1: the class is read with the decision in hand (lib/policy/core.js: the protections are asked of the words as before)
+    const topicTurn = worldlyTurn ? 'worldly' : (turnWord && band !== 'adult' ? turnWord.to : '');
+    const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute, hazardCleared || topicTurn
+      ? { ...(hazardCleared ? { hazard: 'none' } : {}), ...(topicTurn ? { turn: topicTurn, care: (turnWord && turnWord.care) || '' } : {}) } : null);
     const ageAccess = access({ topicClass, audienceBand });
     console.log('[policy]', {
       topicClass, audienceBand, audienceSource, outcome: ageAccess.outcome,
@@ -2142,6 +2838,243 @@ export default async function handler(req, res) {
       return emitOnce(warmTemplateFor('GENERAL_HEALTH_INTERIM'));
     }
 
+    // ── CC17 P2/P3 (2026-12-15): THE TASK PATH ─────────────────────────────────────────────────────────────────────────
+    // MEASURED (CC16 causes 6-11): work on the reader's own text was framed by the subject of the text, searched in the
+    // sources with his words, written under the rules for a religious answer and then withheld for citing nothing, or cut
+    // line by line for being in the language he asked for. Here, BELOW every fixed reply of the server (the hazard seat and
+    // its candidate rule, pornography, the support address, the school refusal, the health referral) and ABOVE every path
+    // that answers a question (the closed dispatcher, the cards, the before-writing path, the free brain's question seat):
+    //   * nothing is fetched: the early gather is dropped, no store and no tool is asked (lib/free-brain/loop.js `task`);
+    //   * the writer gets the frame of a turn with no fiqh in it, its own instructions, and ONE more block: the operation is
+    //     the answer (lib/request-plan.js writerTaskNote) -- and the document note when a file is asked;
+    //   * what comes back is the reader's text in another form, not a ruling of Ezik's: it is not held for having no source
+    //     and no sentence of it is judged as an uncited ruling (the loop reads the turn as it reads any turn with no fiqh in
+    //     it); a result asked in a Latin-script language is not read as leaked machine prose;
+    //   * a file asked is the server's to give (CC18 A2, taskDocument): the writer's block when it wrote a sound one, else the work
+    //     in a block of the server's, on every task turn that asks for one;
+    //   * one line of the server says whose text it is (ownTextBlock).
+    // The model's refusal, an empty result and a file that is not there are this file's existing «could not be generated»
+    // sentence: never the not-found line of a question, and never the search offer.
+    // CC18 A1: EVERY OPERATION ASKED. The writer is told each of them, and what it wrote is measured by its shape against the given
+    // text (lib/request-plan.js taskShortfall: a summary is shorter, a rewriting is no copy, headings are there, a translation
+    // is in its script). When one is missing the work is written ONCE more, told which; the second version is taken only when
+    // fewer are missing from it. A result with nothing missing -- and every text too short to judge -- costs no call.
+    // CC19: a call of the road, left at once when the word turns the turn
+    const besideRoad = (run) => (!onRoad ? run : (options) => (besideWord.word ? null
+      : besideWord.race(run({ ...options, signal: AbortSignal.any([options.signal, besideWord.signal]) }))));
+    const tellStage = (stage) => {
+      if (worldlyTurn && stage === 'retrieve') return; // U3: a worldly turn never says «searching the sources»
+      if (!onRoad) { answerStatus.status(stage); return; }
+      besideWord.onSettled((word) => { if (!word) answerStatus.status(stage); });
+    };
+    const runTask = async () => {
+      const taskLoop = await import('../lib/free-brain/loop.js');
+      const taskRules = await import('../lib/free-brain/instructions.js');
+      // The loop's script rule was measured on answers Ezik writes in the reader's script. A result asked in a language of the
+      // Latin script, and work on a text that itself holds lines the rule would delete, are outside it: the rule cannot tell
+      // the reader's own lines from leaked machine prose there, so on that turn it is not consulted (read by the script of
+      // the letters, never by a word).
+      const taskLatin = latinScriptLanguage(task.lang)
+        || taskGivenTexts.some((given) => given.split('\n').some((line) => taskLoop.isForeignScriptLine(line)));
+      const taskFrame = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
+      // CC18 A3: beside a question the writer of the work is shown the text and the request for the work, and nothing else
+      const taskTexts = taskGivenTexts.filter(mayHoldGivenText);
+      const taskShown = taskBeside ? workMessages(body.messages, task, taskTexts.length ? taskTexts : [taskGiven]) : body.messages;
+      const taskRequest = task.places.asked.map(([from, to]) => taskLatest.slice(from, to)).join(' ');
+      // CC21 F1: THE READER'S TEXT, END TO END. Work that keeps the text (its language corrected, its order, its headings, the file of it) gives back
+      // every sentence of it: what was written is compared with what was given, piece by piece (lib/given-text.js). A piece that
+      // is missing is asked for once more; one that is missing again is put back in its place in the reader's own words.
+      const taskOwnText = task.place === 'latest' && keepsWholeText(task.ops) ? givenTextOf(taskLatest, task) : '';
+      const writeTask = async (again, lost = []) => {
+        const taskUpstream = bindUpstreamToClient(readerGone);
+        let done = null;
+        try {
+          done = await taskLoop.runFreeBrainTurn({
+            messages: taskShown,
+            system: appendDepthBlock(appendDepthBlock(taskFrame.replaced ? taskFrame.blocks : system, taskRules.buildFreeBrainInstruction({ band, fiqh: false, removedPerson: null })),
+              [writerTaskNote({ ops: task.ops, place: taskBeside ? 'latest' : task.place, lang: task.lang, again, lost, unplaced: task.unplaced === true, own: band === 'adult' }), // (CC24 C3: `own`)
+                writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: taskFile ? 'document' : '' })].filter(Boolean).join('\n\n')),
+            model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode,
+            // the turn is read as a turn with no fiqh in it, whatever the subject of the reader's text
+            lexicalRoute: 'GEN', storedRuntime: 'GENERAL',
+            providerUrl: ANTHROPIC_URL, headers, signal: taskUpstream.signal,
+            turnDeadlineMs: taskLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt,
+            dailyBudget: paidSearchBudget,
+            // nothing is shown before the whole result is in hand (a file is checked by its structure, the line stands above it)
+            onWriteUnit: () => false,
+            task: { latin: taskLatin, request: taskRequest, given: taskGivenTexts },
+          });
+        } catch {
+          done = null;
+        } finally {
+          taskUpstream.cleanup();
+        }
+        // (when nothing of the result is deliverable the loop's reviewer hands back its own last sentence, which speaks of an
+        // answer and of sources: that is no result of the work, and it is not put under the line that says whose text it is)
+        const nothingWritten = !!done && Array.isArray(done.annotations) && done.annotations.some((a) => a && a.action === 'last-resort-no-reliable-text');
+        const written = done && done.deliveredStop !== 'refusal' && !nothingWritten ? String(done.text || '').trim() : '';
+        return { done, written, missing: taskShortfall({ ops: task.ops, given: taskGiven, result: written, lang: task.lang }),
+          lost: taskOwnText ? partsMissing(taskOwnText, written, { asks: task.asks || [] }) : [] };
+      };
+      const first = await writeTask([]);
+      const owedOf = (version) => version.missing.length + version.lost.length;
+      const second = owedOf(first) && !readerGone.aborted ? await writeTask(first.missing, first.lost.map((piece) => piece.text)) : null;
+      const taken = second && second.written && owedOf(second) < owedOf(first) ? second : first;
+      // (an arrangement has no order of the given text to put a sentence back into, and may be a table: what it still lacks stands under it.
+      // What holds little of the text is no version of it: a correction that came back so is not delivered as one, and a file of it is the
+      // file's own check below)
+      const whole = !taken.lost.length || holdsMost(taskOwnText, taken.lost);
+      const arranged = task.ops.every((op) => op === 'arrange');
+      const back = whole && !(arranged && taskFile) ? partsLost(taken.lost) : [];
+      if (second) console.log('[task]', { again: [...first.missing, ...(first.lost.length ? ['text'] : [])].join('+'), missing: [...taken.missing, ...(back.length ? ['text'] : [])].join('+') });
+      const done = taken.done;
+      if (taken.written && !whole && task.ops.includes('correct')) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'not_whole', out: done };
+      const written = !back.length || !taken.written ? taken.written
+        : (arranged ? taken.written + '\n\n' + back.map((piece) => piece.text).join('\n') : withPartsBack(taskOwnText, taken.written, back));
+      if (!written) return { ok: false, text: FREE_BRAIN_EMPTY, outcome: done ? (done.deliveredStop === 'refusal' ? 'refusal' : 'empty') : 'failed', out: done };
+      let result = written;
+      if (taskFile) {
+        // CC18 A2: the file does not depend on the writer. A reply that holds the work is a file, in the writer's block or in the
+        // server's; only a reply that holds no work (a claim that a file was made, an empty block) is none, and then no word
+        // of it reaches the reader.
+        const owed = taskDocument(written, { given: taskGiven, ops: task.ops });
+        console.log('[document]', { outcome: owed.state, action: owed.action });
+        if (owed.action === 'withheld') return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'no_document', out: done };
+        result = owed.text;
+      }
+      return { ok: true, text: ownTextBlock(result) + (done.truncated === true ? TRUNCATED_MARK : ''), outcome: 'delivered', out: done };
+    };
+    if (taskOnly) {
+      if (readingPregather) readingPregather.cancel();
+      dropPhrases();
+      finalizerContext.allowWireOwnedCards = false;
+      finalizerContext.consistencyContext = null;
+      // THE HADITH SEAL STANDS, AND READS THE READER'S OWN TEXT AS THE PAGE IN HAND. The seal keeps a narration's credit and
+      // grade only where a page this turn held carries it (lockTakhrij, here and in the finalizer). On a task turn the page
+      // is the text the reader gave: what his text says of a narration stays in his text, and anything the writer adds to
+      // it that his text does not hold is removed exactly as on any turn. MEASURED (CC17 turn X01, a hadith text given for
+      // correction): without this the seal cut the credit his own text carried and dropped a sentence of it.
+      storedFinalizerSources.length = 0;
+      for (const given of taskGivenTexts) storedFinalizerSources.push({ url: '', title: '', passage: given });
+      answerStatus.status('write');
+      const own = await runTask();
+      if (readerGone.aborted) return;
+      answerLog.note({ path: 'free-brain', flags: ['task:' + own.outcome] });
+      console.log('[task]', { outcome: own.outcome, modelCalls: own.out ? own.out.modelCalls : 0, rounds: own.out ? own.out.rounds : 0 });
+      return emitOnce(own.text);
+    }
+    // THE WORK AND A QUESTION. The work is written now, beside the question's own path; the question is answered below as any
+    // question is, and the reader's text stands above that answer with a rule line between them (settleTask, at the seats
+    // where the question's answer goes out). Nothing of the question's path reads the task's result.
+    if (taskBeside && !taskStarted) taskStarted = runTask().catch(() => null);
+    const taskRun = taskStarted;
+    // CC19 U5: THE WORLDLY HALF OF A MESSAGE THAT HOLDS TWO, written by the general writer (lib/turn-kind.js halvesOfTurn).
+    // CC24 C6 (2026-12-18): ONE REPLY, WHOSE HALVES KNOW EACH OTHER. MEASURED (CC23 D1): each writer saw its own words alone, so the man who
+    // asked about joining prayers «on the road» was answered as a man on any road, the religious half always came first, and a worldly
+    // half that was not written left the bare line «could not complete the answer». Now: each writer is shown the reader's WHOLE message and
+    // told which part is its own (halfWorldlyNote, halfReligiousNote); the religious part is still gathered, judged, written and held by
+    // its own path, and no line of the worldly writer enters it; the parts go out in the reader's order under the one divider; and a
+    // worldly part that is not written leaves a line that says WHICH part, in the reader's own words (halfNotAnswered).
+    // CC25 S1/S2 (2026-12-19): A WRITER IS SHOWN ONLY WHAT IT ANSWERS. MEASURED (LIVE10 A1): shown the whole message and a note that named the
+    // other request and forbade mentioning it, the religious writer's first sentence spoke of the other request. Now each writer's message is
+    // its half's OWN question -- the reading's completed question, which carries the asker's situation, or the half's own words where the
+    // plan gave none (halfGiven) -- and no note names another request. The reader's order, the divider and the line of a part not written stay.
+    const halfLine = halves ? halfNotAnswered(halves.worldly) : '';
+    // (the worldly part's own text on the wire: only where it stands first and the streaming row is on -- the gather-then-write seat below)
+    // (CC26 K: `kept` is the worldly part's own record of a struck sentence beside sound ones -- closed words and counts, or null)
+    const halfHead = { wire: null, live: false, sent: '', outcome: 'written', kept: null };
+    const halfTable = { out: null }; // (CC30 U3: the test of a unit, set by the half's run below)
+    const pushHalf = ({ piece, text }) => {
+      if (!halfHead.live || !halfHead.wire || text !== halfHead.sent + piece) return false;
+      if (halfTable.out && halfTable.out(piece).count > 0) return false; // CC30 U3
+      if (!halfHead.wire.delta(piece)) return false;
+      halfHead.sent = text;
+      return true;
+    };
+    const halfRun = !halves ? null : (async () => {
+      const halfLoop = await import('../lib/free-brain/loop.js');
+      // CC30 U3: the form the reader asked the answer in reaches this writer too, as the one line the worldly turn's writer is handed (CC28 T2)
+      const halfShape = worldlyTableOut ? await import('../lib/before-writing-v2.js') : null;
+      if (halfShape) halfTable.out = halfShape.bw2UnboxTables;
+      const halfForm = halfShape ? halfShape.bw2WorldlyFormRule(readingOutcome.formAsked) : ''; // ('' where the reading names no form)
+      const { buildGeneralWriterInstruction } = await import('../lib/free-brain/instructions.js');
+      const halfGeneral = generalizeSystemBlocks(system, depthInstruction, effectiveDepth);
+      // CC30 U1: the half's writer is handed no fork (two seats called this half worldly: the reading and the witness asked of it alone)
+      const halfFrame = halfGeneral.replaced ? generalWriterBlocks(halfGeneral.blocks, { noFork: writerNoFork }) : halfGeneral;
+      const halfUpstream = bindUpstreamToClient(readerGone);
+      let done = null;
+      try {
+        done = await halfLoop.runFreeBrainTurn({
+          // (CC25 S2: its own question is the reader's message of this request; the instructions hold no note about another request)
+          messages: messagesWithLatest(body.messages, worldlyAsked.text),
+          system: appendDepthBlock(appendDepthBlock(halfFrame.blocks, buildGeneralWriterInstruction({ noFork: writerNoFork })), halfForm),
+          model, maxTokens, usePremium, effort: round2Effort, band, mode: readerMode, lexicalRoute: 'GEN', storedRuntime: 'GENERAL', noFork: writerNoFork,
+          providerUrl: ANTHROPIC_URL, headers, signal: halfUpstream.signal,
+          turnDeadlineMs: halfLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt, dailyBudget: paidSearchBudget,
+          onWriteUnit: (detail) => pushHalf(detail),
+        });
+      } finally {
+        halfUpstream.cleanup();
+      }
+      let text = done && done.deliveredStop !== 'refusal' && !(done.verdict && done.verdict.usedLastResort === true) ? String(done.text || '').trim() : '';
+      // CC26 K: the worldly part writes no [free-brain/turn] line, so what it kept beside a struck sentence stands on the [halves] line, in the
+      // same four names. A part the live-number rule emptied is not the reviewed text and says nothing.
+      let keptHalf = text && done.reviewKept ? { actions: done.reviewKept.actions, struck: done.reviewKept.sentences, sound: done.reviewKept.sound, rewrite: (done.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null;
+      if (text && liveWorldV2Enabled() && asksLiveNumber(halves.worldly)) {
+        const printed = enforceLiveNumberSourcing(text, { sources: Array.isArray(done.live?.sources) ? done.live.sources : [] });
+        text = printed.emptied ? liveSearchNotice({ worldWanted: true, answeredFromLive: false }) : printed.text;
+        if (printed.emptied) keptHalf = null;
+      }
+      // CC30 U3: a board tag that holds one table goes out as the table (what was streamed of this part stays its head)
+      const halfUnboxed = halfShape ? halfShape.bw2UnboxTables(text, { sent: halfHead.sent }) : null;
+      if (halfUnboxed && halfUnboxed.count) { text = halfUnboxed.text; console.log('[worldly/table]', { seat: 'half', count: halfUnboxed.count }); }
+      if (!text) { halfHead.outcome = done && done.deliveredStop === 'refusal' ? 'refused' : 'empty'; return halfLine; }
+      halfHead.kept = keptHalf;
+      const tags = halfLoop.pickReaderCards(done.cited, MAX_SOURCES, (row) => buildSourceTag({ url: row.url, title: row.title, kind: row.kind || row.sourceKind || 'card' })).map((card) => card && card.tag).filter(Boolean);
+      const said = finalizeReaderText({ text, question: halves.worldly, headFa: band === 'adult' && cureOn('O'), fallbackText: halfLine, sources: (done.cited || []).map((row) => ({ url: row.url, title: row.title, passage: row.passage || row.text || '' })) });
+      return withSuicideComfort(withPatientReferral(said.text, halves.worldly, audienceBand), halves.worldly) + (done.truncated === true ? TRUNCATED_MARK : '') + (tags.length ? '\n\n' + tags.join('') : '');
+    })().catch(() => { halfHead.outcome = 'failed'; return halfLine; });
+    let taskSettled = false;
+    const settleTask = async () => {
+      if (halfRun && !taskSettled) {
+        taskSettled = true;
+        const text = await halfRun;
+        // (CC25 L3: the tool loop has no judge; the divider stands between the two parts on this seat whatever their order)
+        console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
+          religiousGiven: halvesGiven.religious, judgeGiven: 'none', worldlyGiven: halvesGiven.worldly, divider: true, firstBy: halves.firstBy });
+        // CC24 C6: IN THE READER'S ORDER. A worldly part the reader asked second stands under the answer and its cards, after the divider
+        // (lib/finalized-sse-writer.js readerTail): the last check then reads the answer alone, as on a turn of one question.
+        if (halves.first === 'religious') { finalizerContext.readerTail = '\n\n' + TASK_ANSWER_RULE + '\n\n' + text; return; }
+        finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
+        finalizerContext.taskWork = { text, given: [] };
+        return;
+      }
+      if (!taskRun || taskSettled) return;
+      taskSettled = true;
+      const own = await taskRun;
+      console.log('[task]', { outcome: own ? own.outcome : 'failed', modelCalls: own && own.out ? own.out.modelCalls : 0, rounds: own && own.out ? own.out.rounds : 0 });
+      answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
+      // CC24 C11: THE LINE IS THIS SEAT'S. An answer follows under the divider, so the line above the reader's text says so (lib/request-plan.js
+      // ownTextAbove); a young or a teen reader's turn keeps the line it had.
+      const text = own && own.text ? (own.ok === true && band === 'adult' ? ownTextAbove(own.text) : own.text) : FREE_BRAIN_EMPTY;
+      finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
+      finalizerContext.taskWork = { text, given: taskGivenTexts }; // CC18 A4: the last check reads the two apart (finishBesideWork)
+    };
+
+    // CC24 C9: THE WORK, FOR THE SEAT THAT RELEASES ITS ANSWER AS IT WRITES. The same work, the same line and the same log as settleTask; its own last
+    // check is made here, against the text the reader gave (at the other seat the facade makes it: finishBesideWork), because what this seat
+    // sends is not checked again. `answerWaits`: an answer stands ready to go out under the divider (else the line promises none).
+    const workHead = async (answerWaits) => {
+      taskSettled = true;
+      const own = await taskRun;
+      console.log('[task]', { outcome: own ? own.outcome : 'failed', modelCalls: own && own.out ? own.out.modelCalls : 0, rounds: own && own.out ? own.out.rounds : 0 });
+      answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
+      if (!(own && own.ok === true && own.text)) return own && own.text ? own.text : FREE_BRAIN_EMPTY;
+      const said = finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts.map((passage) => ({ url: '', title: '', passage })), takhrijProven: [] });
+      if (!said.ok || !String(said.text || '').trim()) return FREE_BRAIN_EMPTY;
+      return answerWaits ? ownTextAbove(said.text) : ownTextBlock(said.text);
+    };
+
     // ── ORDINARY DEEN: LOCAL + FATWA CORPUS + BRAVE/FETCH ───────────────────
     // Quran text, adhkar, frozen worship and hadith/takhrij keep their existing specialised
     // runtime. Ordinary fiqh/theology uses the rollout decision already made above: the open
@@ -2177,6 +3110,7 @@ export default async function handler(req, res) {
         liveFetch: closedOut.livePageFetchCalls,
         model: closedOut.modelCallsForReligiousAnswer,
       });
+      await settleTask(); // CC17: on a turn that also holds a task, the reader's text stands above this answer
       return emitOnce(closedOut.text);
     }
 
@@ -2189,6 +3123,7 @@ export default async function handler(req, res) {
       const cardOut = closedWorshipCard(reading.parts[0].act);
       if (cardOut) {
         if (readingPregather) readingPregather.cancel();
+        dropPhrases();
         finalizerContext.allowWireOwnedCards = false;
         finalizerContext.consistencyContext = null;
         answerLog.note({ path: 'closed', ...sourceNoteFields(readerSources('closed', cardOut.finalizerSources), ['plan_card_only']) });
@@ -2197,6 +3132,7 @@ export default async function handler(req, res) {
           corpusCalls: cardOut.storedCorpusCalls, fatwaSearch: cardOut.fatwaSearchCalls, braveSearch: cardOut.braveSearchCalls,
           liveFetch: cardOut.livePageFetchCalls, model: cardOut.modelCallsForReligiousAnswer,
         });
+        await settleTask(); // CC17
         return emitOnce(cardOut.text);
       }
     }
@@ -2303,13 +3239,51 @@ export default async function handler(req, res) {
     // before. With one, that rule stands only where the request really is one for a frozen text (a dhikr, a supplication, a
     // verse) or is a manner request the fixed card does not serve; a fiqh question that mentions supplication, and a manner
     // part served by the card beside another part, go to the before-writing path (lib/request-plan.js exclusionAfterPlan).
+    // CC31 S: a checked plan that was not applied for a reason about COMPOSING an answer of parts is heard by the rule as an applied plan is
+    // (lib/request-plan.js composedPlanLifts gave the reading's outcome the one word `storeRule`). Only on the turn of the reader's whole message:
+    // a message of two halves and a question beside a text read their own words below, as before.
+    const planLifts = !reading && !halves && !taskBeside && lexicalExclusion === 'canonical_store' && !!readingOutcome && readingOutcome.storeRule === 'lifted';
     const bw2Route = beforeWritingV2Takes({
       enabled: beforeWritingV2Decision().enabled, band, runtime: currentRuntime, liveSearch,
-      excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(currentQuestionText),
+      // (CC24 C9: of a turn that holds a text and a question, the question's own words are read: the reader's text is no request for a frozen text)
+      excluded: reading ? exclusionAfterPlan(lexicalExclusion, readingPlanOf, { question: questionText }) : bw2ScopeExclusion(halves ? halves.religious : (taskBeside ? questionAlone(body.messages, task).at(-1).content : currentQuestionText)),
+      ...(planLifts ? { excluded: '' } : {}), // CC31 S
     });
-    const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes;
+    // CC24 C9 (2026-12-18): A RELIGIOUS QUESTION BESIDE A TEXT TAKES THIS PATH LIKE ANY OTHER. MEASURED (CC23 D6-c; LIVE8 D2, LIVE7 C2): since CC17 a turn
+    // that also holds a task answered its question at the free brain's seat alone, because this path releases its text as it writes and the
+    // reader's text must stand above the answer. That seat's search was asked the reader's whole paragraph and found nothing fitting; the path
+    // that serves a hadith question (production ran it for the same message) was barred. The reader's text now stands above the answer here
+    // too: the answer's text is held behind it (lib/turn-kind.js secondHalfWire) until the work is in hand. A message of two halves that also
+    // holds a task keeps the seat it had.
+    const bw2Taken = freeBrain.enabled && !childBenignReserved && bw2Route.takes && !(taskBeside && halves);
+    const workFirst = bw2Taken && taskBeside;
+    // CC33 R: the stretches that are being read are this path's alone. Where the turn's road is known and this path does not take it, or the pieces
+    // stay parts by their own words (D4: K kept them, the plan is not applied and the turn was not taken apart), no stretch's reading is waited for: its call is told to stop. On a turn of two halves a stretch that does not
+    // stand whole in the religious half's words is the worldly half's (K has it): its reading is heard as `worldly` and gives no part (stretchHeard), so the
+    // religious half is handed the run as it is. (A second test of the same thing stood here; a deliberate fault that took it out changed nothing, and it was taken out.)
+    const stretchForPath = !!stretchRun && bw2Taken && !workFirst && !(piecesKept && !halves && !readingPlanned);
+    if (stretchRun && !stretchForPath && !(besideWord && besideWord.pending)) stretchRun.cancel();
+    const stretchGiven = stretchForPath ? stretchRun : null;
     // BRAIN-A: the gather that ran beside the reading is read by the before-writing path alone
-    if (readingPregather && !bw2Taken) readingPregather.cancel();
+    if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel(); // (CC24 C9: beside a text the path gathers for the question's own words)
+    // CC30 P2: the phrases are the before-writing path's alone, and a question beside a text asks none (they were written of the whole message,
+    // the reader's text with it); where the path takes the turn their searches may begin, if they have not
+    if (phraseEarly) { if (!bw2Taken || workFirst) dropPhrases(); else phraseEarly.go(); }
+    // CC31 H (2026-12-22): THE RELIGIOUS HALF OF A MESSAGE OF TWO IS ASKED ITS OWN PHRASES. MEASURED (LIVE16 message 3): the call of the phrases wrote
+    // NONE of the whole message (a worldly question, then a ruling question) and the religious half was gathered with no phrase. Now, where the turn is
+    // of two halves and the path takes it, the call is made ONCE more if the first did not end in phrases: shown the religious half's own question
+    // alone (what halfGiven gives that half), the same instruction, model, cap, budget and sender (startPhraseCall). Its phrases pass the custody of
+    // CC30 P3 against the half's question, ask the fatwa store and the library beside the half's gather, and are shown to no one; the half's turn
+    // waits for them no later than the end of its own gather's budget. One such call a turn; a turn that is not of two halves makes none.
+    // One switch, CC31_H_HALF_PHRASES (lib/cures.js; off: the head before this cure).
+    if (halves && bw2Taken && !workFirst && phraseEarly && phraseCallRun && cureOn('H')) {
+      const { startBw2HalfPhrases } = await import('../lib/before-writing-v2.js');
+      phraseHalf = startBw2HalfPhrases({
+        early: phraseEarly, earlyCall: phraseCallRun.promise, question: religiousAsked.text, band, libFlagValue, libToken, signal: readerGone,
+        askAgain: () => startPhraseCall({ message: religiousAsked.text, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS, signal: readerGone }).promise,
+      });
+    }
+    if (halves && turnWord.gather && !bw2Taken) turnWord.gather.cancel();
     // ORDER BATTERY2 (2026-11-14): NO PART IS HANDED ON AS WORLDLY. The server answered such a part itself, from general
     // knowledge under the GENERAL frame; where its reply was not delivered the reader was sent a line that named no part, and
     // production's writer answers the part (MEASURED, BRAIN-A-BATTERY2-evidence). A worldly part beside another part is now a
@@ -2317,30 +3291,89 @@ export default async function handler(req, res) {
     // can still reach this line is a plan made of worldly parts alone in a turn that is religious all the same (the sorter said
     // so, or was not to be asked): its parts are the writer's, under the religious rules, and nothing is answered from
     // general knowledge in a turn the sorter called religious (the frame is no longer derived here at all).
-    const readingForPath = reading ? {
+    // (CC24 C9, second) BESIDE A TEXT THE READING IS READ OVER THE QUESTION ALONE. MEASURED (the owner's own case, CC24-evidence/AC-OWNER-CASE): a
+    // question of one part is searched with the reader's own words (ORDER A2 item 3), and beside a text the reader's own words were the WHOLE
+    // message: the store was asked word windows of the reader's letter and no row answered the question. The path's question is already the
+    // question alone (below); what the sources are asked, the card decision and the reader's words the releaser reads are now the question's too.
+    // The reader's text is quoted material: nothing is searched in it.
+    const pathReading = (reading) => ({
       ...reading,
       parts: reading.parts.map((p) => (p.served === 'worldly' ? { ...p, served: '' } : p)),
       worldlySystem: null,
-    } : null;
+    });
+    const readingForPath = reading && !halves ? pathReading(workFirst ? readingOf(readingPlanOf, { question: questionAlone(body.messages, task).at(-1).content, previous: readerPrevious }) : reading) : null;
     // THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01, part 2): the system of an adult whose final runtime
     // is GENERAL, derived from the very system built above (so the date block is not built twice) and chosen
     // where the free brain is called. Null means the shari'a frame, exactly as before.
     const generalFrame = (!bw2Taken && !childBenignReserved && frameFor(currentRuntime, sorterState) === 'general')
       ? generalizeSystemBlocks(system, depthInstruction, effectiveDepth) : null;
     const generalSystem = generalFrame && generalFrame.replaced ? generalFrame.blocks : null;
+    // CC19 U4: and a turn two models understood as worldly has a writer of its own (lib/general-writer.js): the general frame's blocks
+    // with a brief of its own in front and every protection of the prompt kept word for word. Where the prompt is not the one
+    // that file knows, the general frame of before stands.
+    const writerFrame = generalSystem && worldlyTurn ? generalWriterBlocks(generalSystem, { noFork: writerNoFork }) : null; // (CC30 U1: its brief holds no fork)
+    const generalWriter = writerFrame && writerFrame.replaced ? writerFrame.blocks : null;
     const answerFrame = generalSystem ? 'general' : 'sharia';
     console.log('[free-brain]', {
       enabled: freeBrain.enabled, reason: freeBrain.reason, childBenignReserved,
       lexicalRoute: effectiveRoute, band, audienceBand, bw2: bw2Taken, liveSearch,
       runtime: currentRuntime, frame: answerFrame,
+      ...(planLifts ? { storeRule: 'plan_lifted' } : {}), // CC31 S: a closed word, only on a turn whose plan lifted the rule
     });
     // PIPES fix 3: set when the before-writing path found no text in our own sources and handed the turn on
     // unfinished; today's path below then runs as the live offer would have run it, with no button.
     let bw2Continued = false;
     // SPEED W6A A2: what the before-writing path gathered for this turn, handed on with it (null when it was not).
     let bw2HandOver = null;
+    // CC33 W (2026-12-23): WHERE THE SOURCES DO NOT ANSWER WHAT WAS ASKED, THE SERVER SAYS SO -- ON TWO WORDS, as a worldly turn needs two. The first is
+    // the gather road's own finding; the second is ONE check of the reply the reader is about to get (lib/absence-check.js: a fast call by the
+    // model and the client the witness uses, with a budget of its own). `absenceAsk` is that asking: on an adult's turn that is no work on a
+    // text, with the switch on (CC33_W_ABSENCE_SAID, read in lib/cures.js); null on every other turn, and then nothing of this part acts.
+    // `bw2Absence` is the finding of a turn the gather road handed on: its closed word, the turn's questions and where that road searched.
+    const absenceAsk = band === 'adult' && cureOn('W') && !task
+      ? (given) => startAbsenceCheck({ ...given, providerUrl: ANTHROPIC_URL, headers, provider: PROVIDER_CALLS }) : null;
+    let bw2Absence = null;
+    // (W5) the [absence] line of a handed-on turn that ends before its reply stands: the closed word says why the check was not asked
+    const absenceEnds = (why) => { if (bw2Absence) console.log('[absence]', { seat: 'handed', first: bw2Absence.word, asked: false, why: ABSENCE_FINDINGS.includes(bw2Absence.word) ? why : 'not_a_finding', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 }); };
     if (bw2Taken) {
-      const { runBw2Turn, createBw2Wire } = await import('../lib/before-writing-v2.js');
+      const { runBw2Turn: bw2Road, createBw2Wire: bw2Wire } = await import('../lib/before-writing-v2.js');
+      const runBw2Turn = besideRoad(bw2Road);
+      let keptWire = null; // CC19 U5: the religious half is written first, and the stream stays open for the worldly half
+      // CC24 C6: IN THE READER'S ORDER. Where the worldly part was asked FIRST the religious half is held behind it (secondHalfWire): with the
+      // streaming row off the worldly text goes out whole once the religious half has its first text (so a half that finds nothing can
+      // still hand the turn on, nothing having been sent); with the row on it goes out as it is written, and the religious half then ends
+      // on this path with its own line -- a turn cannot be handed on under text the reader already holds.
+      const worldlyFirst = !!halves && halves.first === 'worldly';
+      const headStreams = worldlyFirst && streamDecision(process.env).enabled;
+      let secondWire = null;
+      const createBw2Wire = (...args) => {
+        const wire = bw2Wire(...args);
+        // CC24 C9: the answer of a question beside a text is held behind the reader's text, as a religious half is behind a worldly part asked first
+        if (workFirst) { keptWire = wire; secondWire = secondHalfWire(wire); return secondWire.wire; }
+        if (halves) {
+          keptWire = wire;
+          if (!worldlyFirst) return keepWireOpen(wire);
+          secondWire = secondHalfWire(wire);
+          if (headStreams) { halfHead.wire = wire; halfHead.live = true; }
+          return secondWire.wire;
+        }
+        return onRoad ? holdRoadWire(wire, besideWord) : wire;
+      };
+      const turnWire = createBw2Wire(res, { onOpen: clearKeepAlive });
+      let headOut = null; // the worldly part going out first, then the divider in front of the religious half
+      const sendHead = async () => {
+        const worldly = workFirst ? await workHead(secondWire.wire.opened) : await halfRun;
+        halfHead.live = false;
+        if (readerGone.aborted || keptWire.dead) return false;
+        if (!halfHead.sent) keptWire.delta(worldly);
+        else if (worldly.startsWith(halfHead.sent)) keptWire.delta(worldly.slice(halfHead.sent.length));
+        else keptWire.replace(worldly); // (the part's last check changed what had gone out: the text on the screen is replaced by the checked one)
+        secondWire.open('\n\n' + TASK_ANSWER_RULE + '\n\n');
+        return true;
+      };
+      if (worldlyFirst) { if (headStreams) headOut = sendHead(); else secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); }); }
+      // (CC24 C9: the work goes out whole once the answer has its first text, so an answer that finds nothing can still hand the turn on)
+      if (workFirst) secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); });
       const diagnostic = createBw2Diagnostic(req, { question: questionText,
         consent: req.headers?.[AI_CONSENT_HEADER] || '', requestStartedAt });
       if (diagnostic) res.setBw2Diagnostic(diagnostic);
@@ -2367,9 +3400,10 @@ export default async function handler(req, res) {
         bw2Out = await runBw2Turn({
           // BRAIN-A: with a reading, the FULL question (a follow-up's standalone form); retrieval, the judge, the unit checks
           // and the ledger read it where they read the last message alone
-          question: readingForPath ? readingForPath.question : questionText,
+          // (CC24 C9: beside a text the question is the question's own words -- the judge, the unit checks and the ledger read no question into the reader's text)
+          question: halves ? halves.religious : (workFirst ? questionAlone(body.messages, task).at(-1).content : (readingForPath ? readingForPath.question : questionText)),
           diagnostic,
-          messages: body.messages,
+          messages: workFirst ? questionMessages(body.messages, task) : (halves ? messagesWithLatest(body.messages, religiousAsked.text) : body.messages), // (CC25 S1: a religious half's writer is given the half's own question)
           mode: readRequestedDepth(body.depth) || 'brief',
           band,
           system,
@@ -2385,23 +3419,55 @@ export default async function handler(req, res) {
           lessonsToken: band === 'adult' ? libToken : '',
           takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
           cards: { buildSourceTag, buildBookTag, encyclopediaCards: encycValue === 'on', max: MAX_SOURCES },
-          wire: createBw2Wire(res, { onOpen: clearKeepAlive }),
+          wire: turnWire,
           requestStartedAt,
           requestedIdentity,
           takhrijNote,
           truncatedMark: TRUNCATED_MARK,
           runtime: currentRuntime,
-          continueWhenNotCovered: bw2ContinueDecision().enabled,
+          // CC24 C8: a how-to of a worship with no card ends on this path -- rows, or the plain not-found line; never the steps of a writer with no row
+          continueWhenNotCovered: bw2ContinueDecision().enabled && !headStreams && !(reading && takenAsHowTo(lexicalExclusion, readingPlanOf, { question: questionText })),
           aiConsentVersion: req.headers?.[AI_CONSENT_HEADER] || '',
           // SPEED W6B B5: the lessons block under the answer is the lessons it rests on (lib/finalized-sse-writer.js).
-          onLessonRows: (rows) => { finalizerContext.lessonRows = rows; },
+          onLessonRows: (rows) => { if (!(onRoad && besideWord.word)) finalizerContext.lessonRows = rows; },
           // BRAIN-A: what the reading settled (null: none), and the gather that ran beside it
           reading: readingForPath,
-          pregather: readingPregather,
+          pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),
+          // CC24 C13: a plan the server did not apply still gives the search and the judge each part's completed question (an adult's
+          // turn; a turn of two halves has its own road). Never printed: the [bw2] line carries their count alone.
+          understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),
+          // CC30 L3: beside them, what the reading wrote of each of those parts in its own closed words (kind, needs, sources): the shelves of the
+          // library are decided by them. A turn of two halves hands none (the product's own classifiers decide there).
+          understoodKinds: band !== 'adult' || readingForPath || halves ? null : (readingOutcome && Array.isArray(readingOutcome.partKinds) ? readingOutcome.partKinds : null),
+          // CC31 D2: where the reading named no form, a piece of the cut that holds none of its questions stays a part of the turn (an adult's turn, never a task)
+          keepUnheld: piecesKept && !halves, // (CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it)
+          stretchRun: stretchGiven, // CC33 R
+          absenceCheck: absenceAsk, // CC33 W6 (Addendum 1): the check, for a turn of two parts or more this road answers itself whose release held the writer's own sentence of absence
+          // CC27 B2: the form the reader asked the answer in, as the reading named it (closed words; an adult's turn, a plan applied or not):
+          // it reaches the writer as the form to write in, and is no part of the question. Never printed but as closed words on the [bw2] line.
+          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,
+          // CC28 P: the phrases the reading filed each religious part under, each set beside its part's checked question (an adult's turn, a
+          // plan applied or not): they ask the fatwa store beside today's queries and are used for nothing else. The reading gives them on an
+          // adult's turn alone and for no worldly part (lib/request-plan.js), and the turn asks them for an adult alone: this line hands on what
+          // it was given. Never printed: the [bw2] line carries four counts.
+          phrases: readingOutcome && Array.isArray(readingOutcome.phrasesAsked) ? readingOutcome.phrasesAsked : null,
+          // CC30 P2: the phrases of the call beside the reading, their searches already asked or being asked (above); with it the reading gives no
+          // `phrases` (lib/request-plan.js readingFiled). Null with the switch of part P off, and on every turn that made no such call.
+          phraseRun: workFirst ? null : (phraseHalf || phraseEarly), // (CC31 H: the religious half's own run, where the turn is of two halves)
+          // CC24 C9: and the question beside a text with the reader's text in view (quoted material, the reader's own, already returned: writerBesideTextNote)
+          whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,
+          // CC25 S1: the religious half of a message of two is judged and written over its own question; the note names no other request
+          own: halves ? { message: religiousAsked.text, rule: HALF_RELIGIOUS_NOTE } : null,
+          // CC25 L1: THE LINE THAT SAYS WHY, once a turn, after the judge: every candidate in the order the judge was shown them (kind, the
+          // store's record id, characters the judge saw, characters the writer is given, the judge's decision, its place in the judge's
+          // order) and every search of the turn (source, part, the form asked, words asked, hits). Strings built of numbers, record ids
+          // and closed words by lib/before-writing-v2.js bw2WhyOf: no word of the reader, of a source or of the model.
+          onWhy: (why) => console.log('[bw2/why]', { shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }),
         });
       } finally {
         bw2Upstream.cleanup();
       }
+      if (onRoad && besideWord.word) { leaveRoad(); continue turnPass; }
       // NUMBERS AND ENUMS ONLY (order 3.9): every key is reviewed onto guards/telemetry-text-guard.cjs.
       const t = bw2Out ? bw2Out.telemetry : null;
       if (t) {
@@ -2425,7 +3491,7 @@ export default async function handler(req, res) {
           // (ORDER BRAIN-B-R3 item 1) a source whose call failed and that brought no row: never read as an empty one
           fatwaFailed: t.fatwaFailed === true, libraryFailed: t.libraryFailed === true, lessonsFailed: t.lessonsFailed === true,
           judgeMs: t.judgeMs, judgeKept: t.judgeKept, judgeComplete: t.judgeComplete,
-          unjudgedKept: t.unjudgedKept, judgeOutcome: t.judgeOutcome,
+          unjudgedKept: t.unjudgedKept, judgeOutcome: t.judgeOutcome, judgeOrdered: t.judgeOrdered, understoodParts: t.understoodParts,
           schools: t.schools,
           writerCalls: t.writerCalls, writerMs: t.writerMs, writerOutcome: t.writerOutcome,
           firstReleaseMs: t.firstReleaseMs,
@@ -2437,6 +3503,7 @@ export default async function handler(req, res) {
           markerSeen: t.markerSeen, takhrijLookups: t.takhrijLookups, takhrijMs: t.takhrijMs,
           takhrijMatched: t.takhrijMatched, pinnedRows: t.pinnedRows, pinnedChars: t.pinnedChars,
           encyclopediaCold: t.encyclopediaCold,
+          encycIndex: t.encycIndex, // CC30 E1: how this process opened the encyclopedia's index (a closed word: none, prebuilt, built)
           // SPEED FIX 3, C4: units released by a hadith proof.
           unitsProvedHadith: t.unitsProvedHadith,
           heldEmpty: t.heldEmpty, heldToolAnnouncement: t.heldToolAnnouncement, heldReviewFailed: t.heldReviewFailed, heldUnsupportedAttribution: t.heldUnsupportedAttribution,
@@ -2448,6 +3515,51 @@ export default async function handler(req, res) {
           heldTakhrijEmptiedFrame: t.heldTakhrijEmptiedFrame,
           heldGradeRuleFailed: t.heldGradeRuleFailed, heldGradeEmptied: t.heldGradeEmptied, heldRepeat: t.heldRepeat, heldDependentOnHeld: t.heldDependentOnHeld,
           heldDependentOpening: t.heldDependentOpening, heldDanglingLeadIn: t.heldDanglingLeadIn, heldNotCovered: t.heldNotCovered, heldNotCoveredSentence: t.heldNotCoveredSentence,
+          // CC26 H: which rule of the opening held each unit held under dependent_opening (closed words, comma-joined, '' when none), and where
+          // the asked hadith was read: none | question | completed | given_text (never the hadith)
+          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,
+          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2
+          // CC28 P5: the phrases the reading gave, those the custody check dropped, those asked of the fatwa store, those still out at the budget
+          phrasesGiven: t.phrasesGiven, phrasesDropped: t.phrasesDropped, phrasesAsked: t.phrasesAsked, phrasesLate: t.phrasesLate,
+          // CC30 P3: how the call of the phrases ended (a closed word), its time and the provider's counts of what it spent; CC30 L2: the phrases
+          // asked of the library and those still out at the budget
+          phraseCall: t.phraseCall, phraseCallMs: t.phraseCallMs, phraseInTokens: t.phraseInTokens, phraseOutTokens: t.phraseOutTokens,
+          phrasesLibAsked: t.phrasesLibAsked, phrasesLibLate: t.phrasesLibLate,
+          // CC31 H: only on a turn of two halves whose call of the phrases was made once more, of the religious half's own question: how that call
+          // ended (a closed word), its time and the provider's counts; the four counts above are then of that call's phrases
+          ...(t.phraseAgain ? { phraseAgain: t.phraseAgain, phraseAgainMs: t.phraseAgainMs, phraseAgainInTokens: t.phraseAgainInTokens, phraseAgainOutTokens: t.phraseAgainOutTokens } : {}),
+          // CC30 F2: the searches of the fatwa store asked any word, best first; those that fell back to today's request; those asked today's way
+          // at once (the rank service had failed in the last five minutes); the longest of them (ms)
+          fatwaRankAsked: t.fatwaRankAsked, fatwaRankFellBack: t.fatwaRankFellBack, fatwaRankClosed: t.fatwaRankClosed, fatwaRankMs: t.fatwaRankMs,
+          fatwaNearAsked: t.fatwaNearAsked, fatwaNearFellBack: t.fatwaNearFellBack, fatwaNearClosed: t.fatwaNearClosed, fatwaNearMs: t.fatwaNearMs, // (CC30 M)
+          // CC30 F3: the fatwa rows the turn's searches brought (ranked once) and those the cut left out
+          fatwaPooled: t.fatwaPooled, fatwaCut: t.fatwaCut,
+          // CC30 L1: the library's searches asked for their pool and those asked today's way after it; the pool's further passages ranked, and those cut
+          libPoolAsked: t.libPoolAsked, libPoolFellBack: t.libPoolFellBack, libPooled: t.libPooled, libCut: t.libCut,
+          // CC31 B: the library searches that did not send the pool key because it was refused inside the last five minutes (a number; with the switch of B off, no such key)
+          ...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),
+          // CC32 P3: the parts of the turn no row the writer was given answers, and the parts that are not empty by a shared row alone (two counts; with the switch off the line holds neither)
+          ...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),
+          ...(Number.isInteger(t.headsCleaned) ? { headsCleaned: t.headsCleaned } : {}), // CC33 O3: the heads the release cleaned (an adult's turn, the switch on)
+          ...(Number.isInteger(t.stretchWaitMs) ? { stretchParts: t.stretchParts || 0, stretchWaitMs: t.stretchWaitMs } : {}), // CC33 R: the parts a stretch's own reading gave the turn, and how long the turn waited for them after its own gather
+          // CC34 C4: on a turn of two parts or more that gave the cut its sides -- for each part in the reader's order, the fatwas of its own searches the judge was shown
+          // (numbers joined by a plus sign), and the count of the parts whose own searches returned rows the judge was shown none of (with the switch off, neither)
+          ...(typeof t.partSeats === 'string' ? { partSeats: t.partSeats, partsUnseen: Number.isInteger(t.partsUnseen) ? t.partsUnseen : 0 } : {}),
+          // CC30 L2: the library passages the phrases brought that shared the judge's measure with the fatwas, and those it did not hold
+          phraseLibRanked: t.phraseLibRanked, phraseLibCut: t.phraseLibCut,
+          // CC30 S1: the lessons searches asked for the passage that matched, those the service answered as the service of before, and the lesson
+          // rows the judge was shown with a passage read as understanding
+          lessonsTextAsked: t.lessonsTextAsked, lessonsTextFellBack: t.lessonsTextFellBack, lessonsUnderstood: t.lessonsUnderstood,
+          // CC30 S2: the lessons' further rows that carry a text the cut ranked, and those of them the judge's request held
+          lessonRowsRanked: t.lessonRowsRanked, lessonRowsKept: t.lessonRowsKept,
+          // CC30 L4: the library passages whose printed page was asked beside the judge's call, the kept passages whose page came back in
+          // time, and those of them the writer was given with what their page holds before them
+          pagesAsked: t.pagesAsked, pagesRead: t.pagesRead, pagesGiven: t.pagesGiven,
+          // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
+          // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
+          tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,
+          blockWhy: t.blockWhy, // CC27 C: why a stored fatwa's block opened the reply or did not (a closed word, BW2_BLOCK_WHY)
+          tablesSent: t.tablesSent, tablesBoxed: t.tablesBoxed, // CC27 B1: tables the page draws from what the release sent. CC28 T3: and tables the WRITER sent inside a box (a board tag, a code fence), whatever the release then sent of the box
           heldEmptyHeading: t.heldEmptyHeading,
           heldEvidenceOfHeldStance: t.heldEvidenceOfHeldStance, // ITEM 35-D4 C6 (b) (brain35-5 Z7): a count, no text
           heldBannedSchool: t.heldBannedSchool, // ITEM 35 J (brain35-5e): a count, no text
@@ -2457,11 +3569,31 @@ export default async function handler(req, res) {
           // (lib/before-writing-v2.js BW2_KHILAF_TRIGGERS / BW2_FOOTER_SUPPRESSED_REASONS). Never text.
           khilafTrigger: t.khilafTrigger,
           answerFooterSuppressedReason: t.answerFooterSuppressedReason,
+          // CC25 L4: the seat that ended the turn on the not-found line or on the apology alone, one closed word (BW2_END_SEATS); null otherwise
+          endSeat: t.endSeat,
         });
       }
+      // CC33 W5: what the seat of the absence did on a turn this road answered itself (closed words and counts; lib/before-writing-v2.js runBw2Turn)
+      if (bw2Out && bw2Out.absenceNote) console.log('[absence]', { ...bw2Out.absenceNote });
       // ORDER A2 item 8: the judge's and the writer's calls the provider refused, each `call:status:type`
       if (bw2Out && Array.isArray(bw2Out.providerFailures) && bw2Out.providerFailures.length) {
         console.warn('[provider]', { degraded: bw2Out.providerFailures, outcome: t && t.providerLost ? 'lost' : 'failed' });
+      }
+      if (keptWire && (worldlyFirst || workFirst) && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
+        if (!headOut) headOut = sendHead();
+        const headSent = await headOut; // (CC25 L3: true where the worldly part and the divider after it went out)
+        if (readerGone.aborted) return;
+        if (halves) console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
+          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: headSent === true, firstBy: halves.firstBy });
+        return keptWire.finish();
+      }
+      if (keptWire && !(bw2Out && bw2Out.continued === true) && !readerGone.aborted) {
+        const worldly = await halfRun;
+        if (readerGone.aborted) return;
+        console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
+          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: !!String(keptWire.sent || ''), firstBy: halves.firstBy });
+        keptWire.delta((String(keptWire.sent || '') ? '\n\n' + TASK_ANSWER_RULE + '\n\n' : '') + worldly);
+        return keptWire.finish();
       }
       if (!(bw2Out && bw2Out.continued === true) || readerGone.aborted) return;
       // PIPES fix 3: nothing went out but status frames, which the facade passes through without opening
@@ -2472,18 +3604,23 @@ export default async function handler(req, res) {
       bw2Delivery = false;
       bw2Continued = true;
       bw2HandOver = bw2Out.handOver || null;
-      try { res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`); } catch { /* a status line never fails a turn */ }
+      // CC33 W1: THE FIRST WORD -- the closed word this road handed the turn on with, its questions, where it searched (given only where the asking is)
+      bw2Absence = absenceAsk && bw2Out.absence ? { word: String((t && t.continued) || ''), parts: Array.isArray(bw2Out.absence.parts) ? bw2Out.absence.parts : [], searched: bw2Out.absence.searched || null } : null;
+      const searchAgain = () => { try { res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`); } catch { /* a status line never fails a turn */ } };
+      if (onRoad) besideWord.onSettled((word) => { if (!word) searchAgain(); }); else searchAgain();
+      if (mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5: asked beside the road that goes on
     }
     if (freeBrain.enabled && !childBenignReserved) {
       // Lazy for the reason the head of this file gives about retrieve(): the loop reaches
       // linkedom/Readability only if the model actually calls a web tool, and a turn that
       // answers a sum from memory must not pay for loading them.
       const {
-        runFreeBrainTurn, shouldAppendC3NotCovered, pickReaderCards, pickBookCards, reviewerEvidence, encyclopediaTail,
+        runFreeBrainTurn: freeBrainRoad, shouldAppendC3NotCovered, notCoveredDelivery, pickReaderCards, pickBookCards, reviewerEvidence, encyclopediaTail,
         turnDeadlineMs, // ITEM O-3 (brain35, 2026-11-06): the turn's own deadline, read from the environment once per turn
         citedDeliveryLedger, pickEncyclopediaCards,
       } = await import('../lib/free-brain/loop.js');
-      const { buildFreeBrainInstruction } = await import('../lib/free-brain/instructions.js');
+      const { buildFreeBrainInstruction, buildGeneralWriterInstruction } = await import('../lib/free-brain/instructions.js');
+      const runFreeBrainTurn = besideRoad(freeBrainRoad);
 
       // The model writes no cards on this path — it cites by marker and the SERVER builds the
       // card from the row that was cited — so any <source> in its prose is unbacked markup and
@@ -2504,13 +3641,46 @@ export default async function handler(req, res) {
       // an answer that would reach the reader with no source card becomes this path's approved not-found sentence and the offer.
       const holdUnsourced = currentRuntime !== 'GENERAL' && !generalSystem;
       const freeUpstream = bindUpstreamToClient(readerGone);
+      const pageCheck = (call) => async (records, query) => {
+        const { checkEncyclopediaPages } = await import('../lib/before-writing-v2.js');
+        const earlier = body.messages.filter((m) => m && m.role === 'user').length > 1;
+        return checkEncyclopediaPages(records, {
+          question: halves ? halves.religious : (readingForPath ? readingForPath.question : (taskBeside ? questionAlone(body.messages, task).at(-1).content : questionText)),
+          // (a follow-up that no reading completed: the words the writer searched with say what it is about)
+          parts: !readingForPath && !halves && earlier && query ? [{ text: query }] : [],
+          pages: bw2HandOver && bw2HandOver.pages, providerUrl: ANTHROPIC_URL, headers, env: process.env, ...call,
+        });
+      };
+      // CC25 S1: the loop's writer of the religious half of a message of two is given the half's own question, and the note that names no other request
+      // CC24 C11: and the writer of a question that stands beside the reader's own text is told which is which, and what is asked of it
+      const partNote = halves ? HALF_RELIGIOUS_NOTE : (taskBeside && band === 'adult' ? writerBesideTextNote(questionWords(body.messages, task)) : '');
+      const halfTail = partNote ? (writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) ? '\n\n' : '') + partNote : '';
+      // CC28 T2: THE FORM THE READER ASKED THE ANSWER IN REACHES THE WORLDLY WRITER TOO. On an adult's worldly turn the reading's closed words
+      // (readingOutcome.formAsked, a checked plan's) become one more line of the writer's request, built of the closed words' fixed names
+      // (lib/before-writing-v2.js bw2WorldlyFormRule); a table there is written in the shape the religious writer is told. '' on every other
+      // turn, and appendDepthBlock hands its input back.
+      const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length
+        ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';
+      const turnShape = worldlyTurn && worldlyTableOut ? await import('../lib/before-writing-v2.js') : null; // (CC30 U3)
       let out;
       try {
         out = await runFreeBrainTurn({
           // ITEM O3a (132) -- 2026-10-15 brain-line: the turn names its stages to the reader.
-          onStage: (stage) => answerStatus.status(stage),
-          messages: body.messages,
-          system: appendDepthBlock(generalSystem || system, buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+          onStage: (stage) => tellStage(stage),
+          // CC18 A3: beside the work the writer of the question is shown the conversation without the request for the work; it has
+          // nothing to redo and, since the reworked text is in no request of this path, nothing to repeat
+          messages: halves ? messagesWithLatest(body.messages, religiousAsked.text) : (taskBeside ? questionMessages(body.messages, task) : body.messages), // (CC25 S1: the half's own question)
+          beside: taskBeside ? { text: withoutPlaces(taskLatest, [...task.places.asked, ...task.places.question]), question: task.places.question.map(([from, to]) => taskLatest.slice(from, to)).join(' ') } : null,
+          // CC30 U1: the writer of a turn two seats called worldly is offered the live search alone (lib/free-brain/tools.js WORLDLY_TOOLS)
+          noFork: !!generalWriter && writerNoFork,
+          // CC24 C10: on a shari'a turn of an adult the hold of unsourced text reads statements, not the reply as a whole (lib/free-brain/loop.js)
+          holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,
+          // CC33 O1: the heads of the reply are read after the rules that remove (lib/free-brain/loop.js; an adult's turn, one switch)
+          cleanHeads: band === 'adult' && cureOn('O'),
+          // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
+          // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
+          system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail), worldlyForm),
           model,
           maxTokens,
           usePremium,
@@ -2545,6 +3715,9 @@ export default async function handler(req, res) {
           // ENCYC_V1 -- the encyclopedia's first-second offer: the switch and an adult band, every
           // depth; the loop adds the religious key. False means "as before": no search, no rows.
           encycPrefetch: encycValue === 'on' && band === 'adult',
+          // CC21 F5 -- and the check its pages pass first: the question the before-writing path's judge asks of every page, put to
+          // the same judge with the same question. What that judge already decided on this turn is not asked again.
+          checkPages: band === 'adult' ? pageCheck({ signal: freeUpstream.signal }) : null,
           // ITEM 37/١ — THE LESSONS RIDE THE LIBRARY'S TWO CONDITIONS AND NOT A THIRD RULE. The
           // owner's order names the depth half («تُعرَضُ في المفصّل وطالبِ العلم، ولا تُعرَضُ في
           // الموجز») and says to read the rest off `search_library`'s own contract in the code,
@@ -2559,7 +3732,13 @@ export default async function handler(req, res) {
           // religious key). The offer above is untouched; this is the prefetch, not the tool.
           lessonsPrefetch: band === 'adult' && libToken !== '' ? { token: libToken } : null,
           // POSTSHIP ITEM 12 -- 2026-10-24: a shari'a turn streams nothing before its sources are known (holdUnsourced below).
-          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion) ? false : liveFreeBrainUnits.push(detail)),
+          // (CC15 P3: an answer that owes a document is held to its end -- its structure is checked before a word of it goes out)
+          // (CC30 U3: on a worldly turn a unit that holds a board tag of one table is not streamed -- it goes out with the end of the reply, as the table)
+          onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion || (turnShape && turnShape.bw2UnboxTables(detail.piece).count > 0)) ? false : liveFreeBrainUnits.push(detail)),
+          // CC15 P3: on a turn whose recorded task is a document nothing is shown before the answer's structure has been checked.
+          ...(documentAsked ? { onWriteUnit: () => false } : {}),
+          // CC17: on a turn that also holds a task nothing of the answer is shown before the reader's text above it is in hand
+          ...(taskBeside || halves ? { onWriteUnit: () => false } : {}),
           // BATCH 4 [b18] — the takhrij pass below runs on a streamed turn too, so the stream holds
           // the units it could change. The same three conditions the pass itself is gated on.
           takhrijHold: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== ''
@@ -2568,7 +3747,8 @@ export default async function handler(req, res) {
           requestedIdentity,
           // SPEED ITEM 17 (order 3.7): the reader pressed the live offer, so the first round searches -- and, since
           // PIPES fix 3, the same when the before-writing path handed the turn on (bw2Continued).
-          forceFirstTool: (liveSearch || bw2Continued) ? 'search_sources' : null,
+          // (CC19 U6: and the turn of a minor whom the understanding sent to the sources searches them)
+          forceFirstTool: (liveSearch || bw2Continued || (turnWord && turnWord.to === 'religious')) ? 'search_sources' : null,
           // SPEED W6A A2: the rows the before-writing path gathered, taken in place of asking again.
           handOver: bw2HandOver,
         });
@@ -2576,6 +3756,12 @@ export default async function handler(req, res) {
         freeUpstream.cleanup();
       }
       if (freeUpstream.signal.aborted || readerGone.aborted) return;
+      const nothingFound = holdUnsourced && !(out && Array.isArray(out.cited) && out.cited.length) && !liveFreeBrainUnits.opened;
+      if (nothingFound && mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5: a road that did not come through the stores' path first
+      if (onRoad && besideWord.pending && nothingFound) await besideWord.heard();
+      if (onRoad && (besideWord.word || (wordIfNothing && nothingFound))) { leaveRoad(); continue turnPass; }
+      if (onRoad) besideWord.close();
+      await settleTask(); // CC17: every exit of this seat below carries the reader's text above the question's answer
 
       // THE CARD FOLLOWS THE CITATION. `out.cited` is the rows the DELIVERED text actually cited,
       // in the order the delivered text cites them — not the rows retrieval happened to return,
@@ -2723,13 +3909,18 @@ export default async function handler(req, res) {
         }));
       const destructive = (Array.isArray(out.verdict?.sentences) ? out.verdict.sentences : [])
         .filter((row) => row && /^(?:removed-|replaced-|last-resort)/u.test(String(row.action || '')));
+      // CC33 W5: THE STATEMENTS THIS ROAD REMOVED FOR HAVING NO SOURCE ARE ON ITS RECORD. MEASURED (LIVE18 message 10): two rulings and four statements
+      // were removed, `degraded` counted them and this line said destructive 0. Their counts, never their text (an adult's turn, the switch on).
+      const removedCount = (word) => (Array.isArray(out.degraded) ? out.degraded : []).reduce((sum, entry) => { const at = String(entry).startsWith(word + ':') ? Number(String(entry).slice(word.length + 1)) : 0; return sum + (Number.isInteger(at) && at > 0 ? at : 0); }, 0);
       console.log('[free-brain/redactions]', JSON.stringify({
         destructive: destructive.length,
+        ...(band === 'adult' && cureOn('W') ? { removedRulings: removedCount('unsourced_ruling_removed'), removedStatements: removedCount('unsourced_statement_removed') } : {}),
         carried: redactions.length,
         // Said out loud rather than left as a silent empty array: a turn that cut something and
         // recorded nothing is the state this item exists to end, and it must be visible as such.
         minuteMissing: destructive.length > 0 && redactions.length === 0,
         rows: redactions,
+        ...(band === 'adult' && cureOn('O') ? { headsCleaned: Number.isInteger(out.headsCleaned) ? out.headsCleaned : 0 } : {}), // CC33 O3: the heads cleaned after a removal (the last field of the line)
       }));
       // ── THE QUESTION IS NOT AN OPERATIONAL FIELD ────────────────────────────
       //
@@ -2749,6 +3940,9 @@ export default async function handler(req, res) {
         stop_reason: out.deliveredStop ?? undefined, truncated: out.truncated ?? undefined,
         out_tokens: out.terminalWriteUsage ? out.terminalWriteUsage.outTokens : undefined,
       });
+      // CC25 L4: a turn the loop left with no text names the seat that emptied it, one closed word read from the loop's own record
+      // (lib/empty-answer.js emptySeatOf: provider | refusal | reviewer_reject | hollow_withheld | deadline | no_text); null on a turn that has a text.
+      const emptySeat = !out.text ? emptySeatOf({ degraded: out.degraded, stop: out.deliveredStop, providerFailed: isProviderFailureWord(out.failure) }) : null;
       console.log('[free-brain/turn]', {
         domain: out.domain,
         rounds: out.rounds,
@@ -2785,6 +3979,13 @@ export default async function handler(req, res) {
         degraded: out.degraded,
         injectionMarkers: out.injectionMarkers.length,
         elapsedMs: out.elapsedMs,
+        // CC25 L4: the seat that emptied the reply (above), or null. An exit below this line that ends the turn on the apology or on the
+        // not-found line alone writes its own word ([free-brain/end]): this line is already written when those are decided.
+        endSeat: emptySeat,
+        // CC26 K: a general answer that kept its sound sentences beside a struck one says so in closed words and numbers: the reviewer's
+        // action(s) by name with their counts, how many sentences they struck, how many stand untouched, and whether a rewrite was asked.
+        // null on every other turn.
+        kept: out.reviewKept ? { actions: out.reviewKept.actions, struck: out.reviewKept.sentences, sound: out.reviewKept.sound, rewrite: (out.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null,
       });
       // §٢ (C) — `=== true` and never a truthy test. `null` is «I do not know whether it finished»
       // and marking an answer incomplete on the strength of not knowing is the same invention as
@@ -2867,6 +4068,7 @@ export default async function handler(req, res) {
           degraded: out.degraded,
           inFlight: askInFlight(),
           elapsedMs: out.elapsedMs,
+          seat: emptySeat, // CC25 L4: the same word as the turn line's `endSeat`
         });
         readerText = FREE_BRAIN_EMPTY;
       }
@@ -2886,6 +4088,8 @@ export default async function handler(req, res) {
       if (providerLost) {
         answerLog.note({ flags: [PROVIDER_LOST_FLAG] });
         out.degraded.push('provider_lost:apology');
+        console.log('[free-brain/end]', { seat: 'provider_lost', ends: 'apology' }); // CC25 L4
+        absenceEnds('no_reply'); // CC33 W5
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
       }
       const takhrij = takhrijDecision();
@@ -2920,6 +4124,9 @@ export default async function handler(req, res) {
             question: questionText,
             // ITEM D4 (147) -- 2026-10-15 brain-line: one parenthetical per matn per day, in both modes.
             memo: (await import('../lib/takhrij-memo.js')).takhrijMemo,
+            // CC34 T1: the Companion's opener takes a lead-in that opens its clause, or is not written (the switch CC34_T_LEAD_WHOLE; this pass is
+            // reached on an adult's turn alone: `wired` above)
+            leadWhole: cureOn('TL'),
             lookup: runnerLookup(runTool, {
               table: createEvidenceTable(),
               degraded: runnerDegraded,
@@ -3073,10 +4280,20 @@ export default async function handler(req, res) {
       // here, marked truncated; an empty refused round left the reviewer's last-resort line and the truncation mark (70
       // characters on the reader's screen), a later one left the cut prose. The reader gets this path's approved not-found
       // sentence and the search offer, and nothing of the cut text -- streamed bytes are replaced (ezik_replace).
+      // CC19 U4: A WORLDLY ANSWER IS NEVER THE LINE «NOT FOUND IN THE SOURCES». None was looked for; where nothing could be written the
+      // reader gets the apology every empty turn of this path gets.
+      if (worldlyTurn && !removedPersonQuestion && (out.deliveredStop === 'refusal' || !String(readerText || '').trim() || !!(out.verdict && out.verdict.usedLastResort === true))) {
+        out.degraded.push('worldly:apology');
+        // CC25 L4: which of the three made a worldly turn end on the apology -- the model refused, no text was left, or the reviewer's last resort
+        console.log('[free-brain/end]', { seat: out.deliveredStop === 'refusal' ? 'worldly_refusal' : (!String(readerText || '').trim() ? 'worldly_empty' : 'worldly_last_resort'), ends: 'apology' });
+        return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
+      }
       if (out.deliveredStop === 'refusal') {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
         answerLog.note({ flags: ['refusal_fallback'] });
         out.degraded.push('refusal:not_covered');
+        console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' }); // CC25 L4
+        absenceEnds('no_reply'); // CC33 W5
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
@@ -3102,23 +4319,95 @@ export default async function handler(req, res) {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
         answerLog.note({ flags: ['unsourced_withheld'] });
         out.degraded.push('unsourced:not_covered');
+        console.log('[free-brain/end]', { seat: 'unsourced', ends: 'not_found' }); // CC25 L4
+        absenceEnds('no_source'); // CC33 W5: the reply does not stand -- the server's not-found line and the offer, as before
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
       // ITEM C3 (axis row 5) -- 2026-10-15 brain-line: the draft stated rulings and none sourced was left
       // (lib/free-brain/loop.js withoutUnsourcedRulings): what stays is followed by the one server-owned
       // not-covered sentence, and the search offer goes out with it, as before writing ends the same case.
-      if (shouldAppendC3NotCovered(out, removedPersonQuestion, freeBrainVisibleSourceCount)) {
+      if (!(worldlyTurn && !removedPersonQuestion) && shouldAppendC3NotCovered(out, removedPersonQuestion, freeBrainVisibleSourceCount)) {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
-        readerText = (String(readerText || '').trim() ? String(readerText).trim() + '\n\n' : '') + BW2_NOT_COVERED;
         out.degraded.push('unsourced_ruling:not_covered');
         try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
+        // CC24 C10 (2026-12-18): THE LINE NEVER STANDS UNDER A TEXT DELIVERED AS THE ANSWER. MEASURED (CC23 D4, LIVE8 E6): two seats decided apart -- one
+        // let the text out, this one said under it that nothing was found. One decision now, by what the reader is given (lib/free-brain/loop.js
+        // notCoveredDelivery): a text that stands stands without the line; where none stands the line stands alone. The search offer goes out
+        // in both, as it did. A young or a teen reader's turn ends as it did.
+        const notCoveredEnds = notCoveredDelivery({ band, text: readerText, held: holdUnsourced, visibleSources: freeBrainVisibleSourceCount });
+        if (notCoveredEnds === 'line') {
+          answerLog.note({ flags: ['unsourced_withheld'] });
+          console.log('[free-brain/end]', { seat: 'unsourced_ruling', ends: 'not_found' }); // CC25 L4
+          absenceEnds('no_source'); // CC33 W5
+          return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
+        }
+        if (notCoveredEnds === 'both') readerText = (String(readerText || '').trim() ? String(readerText).trim() + '\n\n' : '') + BW2_NOT_COVERED;
+        else out.degraded.push('unsourced_ruling:line_not_written');
       }
       // ITEM D5 (145) -- 2026-10-15 brain-line: an adult's question joining an illness to a worship ends on the one
       // fixed sentence of the server: the harm and its measure are for the specialist physician.
+      // CC15 P3 (2026-12-15): NO FILE IS CLAIMED WITHOUT THE FILE. On a turn whose recorded task asks for a document, the answer's
+      // structure decides (lib/request-plan.js documentDelivery): a sound block goes out as it is; prose with a document's
+      // substance and no markup is given its block (the file the reader asked for); anything else carries no file, and the
+      // reader gets this file's existing «could not be generated» sentence in place of words about one. No call is added.
+      if (documentAsked) {
+        const owed = documentDelivery(readerText, { title: reading ? reading.question : '' });
+        console.log('[document]', { outcome: owed.state, action: owed.action });
+        if (owed.action === 'withheld') {
+          console.log('[free-brain/end]', { seat: 'document_withheld', ends: 'apology' }); // CC25 L4
+          absenceEnds('no_reply'); // CC33 W5
+          return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(FREE_BRAIN_EMPTY, { replace: true }) : emitOnce(FREE_BRAIN_EMPTY);
+        }
+        readerText = owed.text;
+      }
       readerText = withPatientReferral(readerText, questionText, audienceBand);
       // ITEM r2-7 -- 2026-10-17 brain-line R2: a question about suicide ends on the one comfort sentence (lib/policy/core.js).
       readerText = withSuicideComfort(readerText, questionText);
+      // CC30 U3: on a worldly turn a board tag that holds one table goes out as the table (what was streamed stays the head of the reply)
+      const turnUnboxed = turnShape ? turnShape.bw2UnboxTables(readerText, { sent: liveFreeBrainUnits.sent }) : null;
+      if (turnUnboxed && turnUnboxed.count) { readerText = turnUnboxed.text; console.log('[worldly/table]', { seat: 'turn', count: turnUnboxed.count }); }
+      // CC33 W2, W3 (2026-12-23): THE SECOND WORD AND THE LINE. MEASURED (LIVE18 message 10; CC33 W0 on 45916fb8): the reader asked who said a saying and
+      // in which book; the gather road's writer wrote its marker over 14 kept rows and the turn was handed on; this road's draft opened on its own
+      // sentence that no such saying was found, which the hold of unsourced statements removed (CC24 C10: a writer's sentence with no mark does not
+      // go out -- NOT TOUCHED), and the reader got cited lines about the subject and no word that what he asked was not found.
+      // On a turn the gather road handed on with a FINDING about the sources (marker, judge_none, no_rows: a call that failed or was cut short is
+      // no finding), whose reply here STANDS (it shows a source and is about to go out, not cut at the token cap), the check is asked once: the
+      // turn's questions that carry no line of the server already, and the reply as the reader will get it. For each question it calls
+      // not_answered the server's own line is written, once, in the wording CC32 N leaves it, naming where the search ran on both roads: BEFORE
+      // the reply where nothing of it has gone out, AFTER it where it has begun to go out. answered, unsure, late, failed, a reply that cannot
+      // be read: nothing is added. The check never changes or removes a word of the reply. The reply waits for the check inside its budget.
+      let absenceUnits = out.readerUnits;
+      if (bw2Absence) {
+        const note = { seat: 'handed', first: bw2Absence.word, asked: false, why: '', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 };
+        const open = bw2AbsenceOpen(readerText, bw2Absence.parts);
+        if (!ABSENCE_FINDINGS.includes(bw2Absence.word)) note.why = 'not_a_finding';
+        else if (out.truncated === true) note.why = 'cut';
+        else if (!String(readerText || '').trim() || freeBrainVisibleSourceCount === 0) note.why = 'no_source';
+        else if (!open.length) note.why = 'carried';
+        else {
+          const run = absenceAsk({ questions: open.map((p) => p.ask), reply: readerText, signal: readerGone });
+          if (!run) note.why = 'no_reply';
+          else {
+            note.asked = true;
+            const said = await run.promise;
+            if (readerGone.aborted) return;
+            Object.assign(note, { state: said.state, words: said.words.map((w) => w || 'none').join('+'), ms: said.ms, inTokens: said.inTokens, outTokens: said.outTokens });
+            const olderRows = Array.isArray(out.evidence) ? out.evidence : [];
+            const olderHas = (kind) => (olderRows.some((row) => row && row.kind === kind) ? [1] : []);
+            const where = bw2SearchedJoined(bw2Absence.searched, { fatwa: olderRows.filter((row) => row && row.kind === 'fatwa').map((row) => ({ publisher: String(row.publisher || '') })),
+              library: olderHas('lib_book'), encyclopedia: olderHas('encyclopedia'), lessons: olderHas('lesson') });
+            const lines = open.filter((_p, i) => said.words[i] === 'not_answered').map((p) => absenceLineOf(p, where));
+            if (lines.length) {
+              const text = lines.join('\n\n');
+              if (liveFreeBrainUnits.opened) { readerText = String(readerText).replace(/\s+$/u, '') + '\n\n' + text; note.line = 'after'; }
+              else { absenceUnits = Array.isArray(out.readerUnits) && out.readerUnits.length ? [text + '\n', ...out.readerUnits] : out.readerUnits; readerText = text + '\n\n' + readerText; note.line = 'before'; }
+              note.lines = lines.length;
+            }
+          }
+        }
+        console.log('[absence]', note);
+      }
       const freeBrainBody = appendRemovedPersonIdentityNote(
         appendRemovedPersonAnswerNote(
           readerText + (out.truncated === true ? TRUNCATED_MARK : ''),
@@ -3129,7 +4418,7 @@ export default async function handler(req, res) {
         removedIdentityQuestion,
       );
       if (takhrijDisclosureOnce(freeBrainBody, takhrijNote)) out.degraded.push('takhrij:limit_declared');
-      return emitFreeBrain(freeBrainBody, out.readerUnits);
+      return emitFreeBrain(freeBrainBody, absenceUnits); // (CC33 W3: the units, with the server's line before them where it stands before the reply)
     }
 
     if (storedContext.runtime === 'STORED_FIQH') {
@@ -3173,6 +4462,12 @@ export default async function handler(req, res) {
         storedUpstream.cleanup();
       }
       if (storedUpstream.signal.aborted || readerGone.aborted) return;
+      // CC19 U6: a minor whose words are religious and whose class is an everyday one ends here with «nothing stored» before any model was
+      // asked; the understanding is heard first. An answer that was found goes out at once, as before.
+      if (storedOut.outcome !== 'ANSWER' && mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5
+      if (onRoad && besideWord.pending && storedOut.outcome !== 'ANSWER') await besideWord.heard();
+      if (onRoad && (besideWord.word || (wordIfNothing && storedOut.outcome !== 'ANSWER'))) { leaveRoad(); continue turnPass; }
+      if (onRoad) besideWord.close();
 
       const used = new Set(storedOut.validatedUsedRecordIds || []);
       storedFinalizerSources.length = 0;
@@ -3294,6 +4589,7 @@ export default async function handler(req, res) {
     // Gating on the MATERIAL means the child branch is skipped only when live facts are actually
     // in hand to answer from. Every other outcome falls into the branch below exactly as before,
     // byte for byte.
+    if (onRoad && besideWord.word) { leaveRoad(); continue turnPass; }
     const worldIntent = effectiveRoute === 'GEN'
       ? classifyWorldIntent(questionText)
       : { world: false, reason: 'NOT_GEN', matched: '' };
@@ -3454,7 +4750,9 @@ export default async function handler(req, res) {
     if (ageAccess.sourcePolicy === 'GENERAL_CHILD_BENIGN'
       && !worldPass
       && (audienceBand === 'young' || audienceBand === 'teen')) {
-      const gc = await anthropicFetch(ANTHROPIC_URL, {
+      if (onRoad && besideWord.word) { leaveRoad(); continue turnPass; }
+      const gcCall = anthropicFetch(ANTHROPIC_URL, {
+        ...(onRoad ? { signal: besideWord.signal } : {}),
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -3465,9 +4763,12 @@ export default async function handler(req, res) {
           stream: false,
         }),
       });
+      const gc = onRoad ? await besideWord.race(gcCall) : await gcCall;
+      if (onRoad && besideWord.word) { leaveRoad(); continue turnPass; }
+      if (onRoad) besideWord.close();
       if (!gc.ok) {
         const errText = await gc.text().catch(() => '');
-        console.error('[policy] child upstream', gc.status, errText.slice(0, 200));
+        console.error('[policy] child upstream', refusalWords(gc.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${gc.status}` } })}\n\n`);
         return res.end();
@@ -3488,6 +4789,7 @@ export default async function handler(req, res) {
       // answers a question this child did not ask and reads to them as an accusation.
       return emitOnce(rep.text || warmTemplateFor('GENERAL_CHILD_BENIGN'));
     }
+    if (onRoad) besideWord.close(); // CC19: from here the road streams
 
     // ── DOES THIS NAME EXIST AT ALL? ONE BOUNDED LOOK-UP, READ AS A PAGE ───
     //
@@ -3618,7 +4920,7 @@ export default async function handler(req, res) {
         });
         if (!ir.ok) {
           const errText = await ir.text().catch(() => '');
-          console.error('[name-presence] upstream', ir.status, errText.slice(0, 200));
+          console.error('[name-presence] upstream', refusalWords(ir.status, errText));
           clearKeepAlive();
           res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ir.status}` } })}\n\n`);
           return res.end();
@@ -3877,7 +5179,7 @@ export default async function handler(req, res) {
         });
         if (!wr.ok) {
           const errText = await wr.text().catch(() => '');
-          console.error('[world-search] upstream', wr.status, errText.slice(0, 200));
+          console.error('[world-search] upstream', refusalWords(wr.status, errText));
           clearKeepAlive();
           res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${wr.status}` } })}\n\n`);
           return res.end();
@@ -4270,7 +5572,7 @@ export default async function handler(req, res) {
       });
       if (!ra.ok) {
         const errText = await ra.text().catch(() => '');
-        console.error('[attribution] upstream', ra.status, errText.slice(0, 200));
+        console.error('[attribution] upstream', refusalWords(ra.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ra.status}` } })}\n\n`);
         return res.end();
@@ -4641,7 +5943,7 @@ export default async function handler(req, res) {
       if (!g.ok) {
         upstream.cleanup();
         const errText = await g.text().catch(() => '');
-        console.error('[ask] gen upstream', g.status, errText.slice(0, 300));
+        console.error('[ask] gen upstream', refusalWords(g.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${g.status}` } })}\n\n`);
         return res.end();
@@ -4763,7 +6065,7 @@ export default async function handler(req, res) {
 
     if (!r1.ok) {
       const errText = await r1.text().catch(() => '');
-      console.error('[ask] round1 upstream', r1.status, errText.slice(0, 300));
+      console.error('[ask] round1 upstream', refusalWords(r1.status, errText));
       clearKeepAlive();
       res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${r1.status}` } })}\n\n`);
       return res.end();
@@ -5143,7 +6445,7 @@ export default async function handler(req, res) {
       });
       if (!rc.ok) {
         const errText = await rc.text().catch(() => '');
-        console.error('[claim] upstream', rc.status, errText.slice(0, 200));
+        console.error('[claim] upstream', refusalWords(rc.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${rc.status}` } })}\n\n`);
         return res.end();
@@ -5219,7 +6521,7 @@ export default async function handler(req, res) {
       });
       if (!ra2.ok) {
         const errText = await ra2.text().catch(() => '');
-        console.error('[about] upstream', ra2.status, errText.slice(0, 200));
+        console.error('[about] upstream', refusalWords(ra2.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ra2.status}` } })}\n\n`);
         return res.end();
@@ -5264,7 +6566,7 @@ export default async function handler(req, res) {
       });
       if (!r2b.ok) {
         const errText = await r2b.text().catch(() => '');
-        console.error('[consistency] upstream', r2b.status, errText.slice(0, 200));
+        console.error('[consistency] upstream', refusalWords(r2b.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${r2b.status}` } })}\n\n`);
         return res.end();
@@ -5312,7 +6614,7 @@ export default async function handler(req, res) {
       });
       if (!ar.ok) {
         const errText = await ar.text().catch(() => '');
-        console.error('[anchor] upstream', ar.status, errText.slice(0, 200));
+        console.error('[anchor] upstream', refusalWords(ar.status, errText));
         clearKeepAlive();
         res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${ar.status}` } })}\n\n`);
         return res.end();
@@ -5369,7 +6671,7 @@ export default async function handler(req, res) {
     if (!r2.ok) {
       upstream.cleanup();
       const errText = await r2.text().catch(() => '');
-      console.error('[ask] round2 upstream', r2.status, errText.slice(0, 300));
+      console.error('[ask] round2 upstream', refusalWords(r2.status, errText));
       clearKeepAlive();
       res.write(`data: ${JSON.stringify({ type: 'error', error: { message: `upstream ${r2.status}` } })}\n\n`);
       return res.end();
@@ -5433,6 +6735,8 @@ export default async function handler(req, res) {
       try { reader.releaseLock?.(); } catch {}
       res.end();
     }
+    break;
+    } // turnPass (CC19)
   } catch (error) {
     console.error('[ask] handler error', error?.message);
     clearKeepAlive();
@@ -5441,6 +6745,10 @@ export default async function handler(req, res) {
     }
     try { res.write(`data: ${JSON.stringify({ type: 'error', error: { message: 'server error' } })}\n\n`); } catch {}
     res.end();
+  } finally {
+    if (noteAtEnd) noteAtEnd();
+    if (turnNoteHeld) turnNoteHeld(); // (CC33 R4)
+    if (stretchRun) stretchRun.cancel(); // (CC33 R: nothing of it is read after the turn)
   }
   }, decideLanguage);
   });

@@ -47,8 +47,11 @@ function owner4Child() {
     const BW2 = await L('lib/before-writing-v2.js');
     const TOOLS = await L('lib/free-brain/tools.js');
     const STORE = JSON.parse(fs.readFileSync(A.fixture, 'utf8'));
+    // (CC30 F2: the rank service is not deployed: its host answers at once with a 404, as a host with no deployment does, and the turn asks
+    // today's request -- the request these rows replay)
+    const RANK = new URL((await L('lib/fatwa-service.js')).FATWA_RANK_BASE).host;
     const t0 = Date.now();
-    const calls = { health: 0, scholars: 0, searches: [] };
+    const calls = { health: 0, scholars: 0, searches: [], rank: 0 };
     const at = (ms, signal) => new Promise((resolve, reject) => {
       const t = setTimeout(resolve, Math.max(0, t0 + ms - Date.now()));
       if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(new Error('aborted')); }, { once: true });
@@ -60,6 +63,7 @@ function owner4Child() {
     };
     const fetchImpl = async (u, init) => {
       const url = new URL(String(u));
+      if (url.host === RANK) { calls.rank += 1; return { ok: false, status: 404, url: String(u), headers: { get: () => 'text/plain' }, text: async () => 'not found' }; }
       const signal = init && init.signal;
       const check = /\/api\/v1\/(health|scholars)$/.exec(url.pathname);
       if (check) {
@@ -78,7 +82,7 @@ function owner4Child() {
       searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null,
     } });
     const ids = g.results.fatwa.map((r) => String(r.recordId || r.id || r.url || '').replace(/^fatwa:/, ''));
-    process.stdout.write(JSON.stringify({ report: g.report.fatwa, ids, health: calls.health, scholars: calls.scholars, searches: calls.searches }) + '\n');
+    process.stdout.write(JSON.stringify({ report: g.report.fatwa, ids, health: calls.health, scholars: calls.scholars, searches: calls.searches, rank: calls.rank }) + '\n');
     process.exit(0);
   })();
 }
@@ -168,8 +172,9 @@ function libraryPlain(markup) {
       seen.push({ name, query: input.query, books: Array.isArray(ctx.bookIds) ? ctx.bookIds.join(',') : '' });
       return { text: '', added: [], calls: 1 };
     };
+    // (CC30 F2: the request of before, which this row describes -- the store asked any word is rows CC30-F2a..d)
     await BW2.gatherBw2({
-      question: Q1, libFlagValue: 'on', libToken: 't', budgetMs: 800,
+      question: Q1, libFlagValue: 'on', libToken: 't', budgetMs: 800, rankFatwas: false,
       deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true },
     });
     const lib = seen.filter((s) => s.name === 'search_library');
@@ -252,7 +257,8 @@ function libraryPlain(markup) {
       none.every((x) => FT.fatwaTitleQueries(x).length === 0), ascii(JSON.stringify(none.map((x) => FT.fatwaTitleQueries(x)))));
     const asked = [];
     const runTool = async (name, input) => { if (name === 'search_fatawa') asked.push(input.query); return { text: '', added: [], calls: 1 }; };
-    await BW2.gatherBw2({ question: OWNER, budgetMs: 800, deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
+    // (CC30 F2: the request of before, which this row describes)
+    await BW2.gatherBw2({ question: OWNER, budgetMs: 800, rankFatwas: false, deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
     ok('W3a4 the before-writing path asks them beside fatwaQueries', q.every((x) => asked.includes(x)) && BW2.fatwaQueries(OWNER).every((x) => asked.includes(x)), ascii(JSON.stringify(asked)));
   }
 
@@ -287,29 +293,39 @@ function libraryPlain(markup) {
     };
     const textOf = (t) => t.writes.join('').split('\n\n').filter((l) => l.startsWith('data: ')).map((l) => { try { return JSON.parse(l.slice(6)); } catch { return null; } })
       .filter((f) => f && f.type === 'content_block_delta').map((f) => f.delta.text).join('');
-    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay) => {
+    // (CC27 C) more: { order(d) -> the judge's "o"; understood: the questions a reading listed in a plan not applied; cite(body, plain) -> the writer's text }
+    // (CC31 A: what a request to the rank or to the near service asks -- the JSON body of a POST, or, with A's switch off, the query of the address)
+    const askedA = (url, init) => { if (init && String(init.method || 'GET').toUpperCase() === 'POST') { let b = null; try { b = JSON.parse(String(init.body || '')); } catch { b = null; } return (name) => (b && b[name] !== undefined && b[name] !== null ? String(b[name]) : null); } return (name) => url.searchParams.get(name); };
+    const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, more = {}) => {
       const t = target();
       const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
       let listing = '';
       const out = await mod.runBw2Turn({
-        question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}),
+        question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}), ...(more.understood ? { understood: more.understood } : {}), ...(more.library ? { libFlagValue: 'on', libToken: 't' } : {}),
         cards: { buildSourceTag: ASKM.buildSourceTag, buildBookTag: ASKM.buildBookTag, encyclopediaCards: false, max: 3 },
         deps: {
           ...(gradingHead ? { gradingHeadForQuestion: gradingHead } : {}),
-          runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          ...(more.near ? { nearTool: (name, input, ctx) => TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore }) } : {}), // (CC30 M: the search by meaning, by the product's own runner over the same store)
+          runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetchStore })
+            : (name === 'search_library' && more.library ? Promise.resolve({ text: '', added: more.library.map((row) => ctx.table.add({ ...row })), calls: 1 }) : Promise.resolve({ text: '', added: [], calls: 0 }))),
           searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
           ask: async ({ user }) => {
             listing = user;
             const d = {};
             for (const m of user.matchAll(/^\[(\d+)\] fatwa: (.*)$/gmu)) d[m[1]] = markTitle && m[2].trim() === markTitle ? 2 : 1;
-            return JSON.stringify({ d });
+            if (more.library) for (const m of user.matchAll(/^\[(\d+)\] book: /gmu)) d[m[1]] = 1; // (CC27 C: a book's row is kept)
+            if (more.seen) more.seen.books = [...user.matchAll(/^\[(\d+)\] book: /gmu)].map((m) => Number(m[1]));
+            return JSON.stringify({ d, ...(more.order ? { o: more.order(d, more.seen) } : {}) });
           },
-          callWriter: async ({ onText, body }) => { onText('تبيّن الفتوى الحكم [[1]].'); return { stop_reason: 'end_turn', usage: {}, body }; },
+          callWriter: async ({ onText, body }) => { onText(more.cite ? more.cite(body, 'تبيّن الفتوى الحكم [[1]].') : 'تبيّن الفتوى الحكم [[1]].'); return { stop_reason: 'end_turn', usage: {}, body }; },
         },
       });
       return { out, text: textOf(t), listing };
     };
     const letters = (s) => String(s || '').replace(/\s+/gu, '');
+    // (CC30 F3: a row of the request of before -- today's cut, each search's four and the turn's six -- the switch of F3 off for it)
+    const f3Off = async (fn) => { const keep = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off';
+      try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keep; } };
     // POSTSHIP ITEM 9 -- 2026-10-24: in the brief answer (this harness asks no depth) a long block is an excerpt and its whole text
     // rides beside it for the «النص الكامل» button; letter for letter is now read over the excerpt and that carried text together.
     const fullOf = (text) => { const m = /<fatwafull matn="([^"]+)">/u.exec(text); return m ? Buffer.from(m[1], 'base64').toString('utf8') : ''; };
@@ -320,7 +336,7 @@ function libraryPlain(markup) {
       ['ghanam', 'هل تجزئ زكاة الغنم نقدا؟', 'حكم إخراج القيمة في زكاة الغنم', 'binbaz.org.sa', 14611],
     ];
     for (const [name, q, title, host, id] of cases) {
-      const r = await turn(q, title);
+      const r = await f3Off(() => turn(q, title)); // (CC30 F3: today's cut; under F3 the opening is row CC30-F3d)
       const rec = storeRecord(host, id);
       const card = r.text.indexOf('https://' + host + '/fatwas/' + id);
       ok('W3b ' + name + ': the answer opens with the stored fatwa ' + host + ' ' + id + ' letter for letter (its question and answer), named to its mufti, its page card, then the writer\'s explanation',
@@ -331,6 +347,2472 @@ function libraryPlain(markup) {
     const ctl = await turn('ما حكم تغطية المرآة في غرفة النوم؟', 'الحمام المغربي للمرأة في الأماكن المخصصة للنساء');
     ok('W3b control: a question with no stored answer shows no block even when the judge marks a fatwa 2 (the floor refuses an off-question title)',
       !ctl.text.includes('نص الفتوى') && ctl.out.telemetry.directFatwa !== true, ascii(ctl.text.slice(0, 80)));
+    // ---------------------------------------------------------------- CC30 F1 (2026-12-21): A FATWA OF THE STORE WITH NO LINK IS USED, WITH WHAT IT CARRIES
+    // MEASURED (CC29 F, the census of CC30 F1): 45,834 of the store's 126,269 records carry no link (every one of them a collection's name and its
+    // scholar's); the app refused each of them (normalizeRecord), so the probe brought back none of 109. The owner's rule: no text is refused for
+    // lacking a link; beside it goes what it carries. The record below is the recorded store's own fatwa of the first case, its link taken away
+    // and a collection's name given, as the store holds such records; the switch of part F1 is lib/cures.js CC30_F1_NO_LINK (unset: on).
+    {
+      const [, qF, titleF, hostF, idF] = cases[0];
+      const COLL_F = '\u0645\u062c\u0645\u0648\u0639 \u0641\u062a\u0627\u0648\u0649 \u0648\u0645\u0642\u0627\u0644\u0627\u062a \u0645\u062a\u0646\u0648\u0639\u0629';
+      const pageF = 'https://' + hostF + '/fatwas/' + idF;
+      const isF = (r) => String(r.id) === String(idF) && String((r.source && r.source.url) || '').includes(hostF);
+      const unlinkF = (body, coll = COLL_F, every = false) => { let j = null; try { j = JSON.parse(body); } catch { return body; } if (!j || !Array.isArray(j.results)) return body;
+        return JSON.stringify({ ...j, results: j.results.map((r) => (every || isF(r) ? { ...r, source: { ...r.source, url: '', canonicalUrl: '' }, collection: { ...(r.collection || {}), name: coll } } : r)) }); };
+      const askedF = []; // (the queries whose recorded reply holds the record, as the turns below asked them)
+      const storeOf = (coll, every = false) => async (u) => { const r = await replay(u); if (!r.ok || !String(u).includes('/fatwas/search')) return r; const raw = await r.text(); if (raw.includes('"' + idF + '"') || raw.includes(':' + idF + ',')) askedF.push(new URL(String(u)).searchParams.get('q') || ''); const body = unlinkF(raw, coll, every); return { ...r, text: async () => body, json: async () => JSON.parse(body) }; };
+      const withF1 = async (word, fn) => { const keep = process.env.CC30_F1_NO_LINK; if (word === null) delete process.env.CC30_F1_NO_LINK; else process.env.CC30_F1_NO_LINK = word; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F1_NO_LINK; else process.env.CC30_F1_NO_LINK = keep; } };
+      const recF = storeRecord(hostF, idF);
+      const linkedF = await turn(qF, titleF);
+      const onF = await withF1(null, () => turn(qF, titleF, null, BW2, storeOf(COLL_F)));
+      const offF = await withF1('off', () => turn(qF, titleF, null, BW2, storeOf(COLL_F)));
+      const bareF = await withF1(null, () => turn(qF, titleF, null, BW2, storeOf('')));
+      const everyF = await withF1(null, () => turn(qF, titleF, null, BW2, storeOf(COLL_F, true))); // (every record of the store's replies without its link)
+      const chipF = /<book author="([^"]*)"[^>]*>([^<]*)<\/book>/u.exec(onF.text);
+      ok('CC30-F1a A FATWA WITH NO LINK OPENS THE REPLY AS ITS LINKED TWIN DOES: its block letter for letter, named to its mufti, and under the chip of a book -- its collection\'s name and its scholar\'s, the scholar of the mufti line -- where its twin has its page card; no link is written. With the switch of part F1 off the record is refused as at 24617ce9 and opens nothing; with no collection\'s name nothing is invented beside it: the block and the mufti line, no chip',
+        !!recF && shows(linkedF.text, recF) && linkedF.text.includes(pageF) && shows(onF.text, recF) && onF.out.telemetry.directFatwa === true && !onF.text.includes(pageF)
+        && !!chipF && chipF[2] === COLL_F && chipF[1].length > 2 && onF.text.includes(BW2.BW2_DIRECT_MUFTI + chipF[1]) && !/<source /u.test(onF.text.split('\n\n').slice(0, 4).join('\n\n'))
+        && !shows(offF.text, recF) && offF.out.telemetry.directFatwa !== true
+        && shows(everyF.text, recF) && everyF.out.telemetry.directFatwa === true && !/https?:\/\//u.test(everyF.text)
+        && shows(bareF.text, recF) && bareF.out.telemetry.directFatwa === true && !/<book /u.test(bareF.text.split(BW2.BW2_DIRECT_MUFTI)[1] ? bareF.text.split(BW2.BW2_DIRECT_MUFTI)[1].split('\n\n')[0] : '') && !bareF.text.includes(pageF),
+        ascii(JSON.stringify({ rec: !!recF, on: onF.out.telemetry.directFatwa, chip: !!chipF, off: offF.out.telemetry.directFatwa, every: everyF.out.telemetry.directFatwa, everyShows: shows(everyF.text, recF), bare: bareF.out.telemetry.directFatwa })));
+      // not the opening block: the judge is shown it, the writer is told what it carries, and a sentence that names its scholar and cites it stands
+      const writerText = (body) => (Array.isArray(body && body.messages) ? body.messages : []).map((m) => (typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.map((b) => b.text || '').join('\n') : ''))).join('\n') + '\n' + JSON.stringify((body && body.system) || '');
+      const seenF = {};
+      const citeF = (body) => {
+        const said = writerText(body);
+        const m = new RegExp('\\[\\[(\\d+)\\]\\] \u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F).exec(said);
+        seenF.label = !!m; seenF.ref = m ? Number(m[1]) : 0; seenF.name = m ? m[2].trim() : '';
+        const words = String(recF.content.answer || '').replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ');
+        seenF.sentence = '\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + seenF.name + ': ' + words;
+        return m ? seenF.sentence + ' [[' + seenF.ref + ']].' : '\u0644\u0627 \u0634\u064a\u0621 [[1]].';
+      };
+      const unitF = await withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F), { cite: citeF }));
+      const chipU = new RegExp('<book author="' + (seenF.name || '#') + '"[^>]*>' + COLL_F + '</book>', 'u').exec(unitF.text);
+      ok('CC30-F1b ...AND WHERE IT IS NOT THE OPENING BLOCK: the judge is shown it among the fatwas under its title, the writer\'s evidence names it a fatwa of its scholar with its collection named as a book, and a sentence that names that scholar and cites it goes out whole -- the name is not struck (the reviewer licenses it by the record\'s own id) -- with the chip of its collection and scholar under it, and no link',
+        new RegExp('^\\[\\d+\\] fatwa: ' + titleF.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&') + '$', 'mu').test(unitF.listing) && seenF.label === true && seenF.ref > 0 && seenF.name.length > 2
+        && unitF.text.includes(seenF.sentence) && !!chipU && unitF.text.indexOf(chipU[0]) > unitF.text.indexOf(seenF.sentence) && !unitF.text.includes(pageF) && unitF.out.telemetry.directFatwa !== true,
+        ascii(JSON.stringify({ label: seenF.label, ref: seenF.ref, sent: unitF.text.includes(seenF.sentence || '#'), chip: !!chipU, text: unitF.text.slice(0, 120) })));
+      // many such fatwas cited: their chips stop at the turn's cap of cards, as the chips of books do
+      const seenE = { refs: [] };
+      const citeE = (body) => {
+        const said = writerText(body);
+        const re = new RegExp('\\[\\[(\\d+)\\]\\] \u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F + '\\n[^\\n:]*: ([^\\n]+)', 'gu');
+        const parts = [];
+        for (const m of said.matchAll(re)) { seenE.refs.push(Number(m[1])); parts.push('\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + m[2].trim() + ': ' + m[3].replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ') + ' [[' + m[1] + ']].'); }
+        return parts.length ? parts.join(' ') : '\u0644\u0627 \u0634\u064a\u0621 [[1]].';
+      };
+      const unitE = await withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }));
+      const chipsE = [...unitE.text.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
+      ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards (three here), as the chips of books do; the reply carries no link',
+        seenE.refs.length >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text),
+        ascii(JSON.stringify({ cited: seenE.refs.length, chips: chipsE })));
+      // the record itself, through the adapter's own reader
+      const FSVF = await esm('lib/fatwa-service.js');
+      const ctxF = { resolvedTopic: recF.title, currentQuestion: recF.title };
+      const elsewhere = { ...recF, source: { ...recF.source, url: 'https://example.invalid/fatwa/1', canonicalUrl: '' } };
+      const [aF, bF, cF, dF] = [FSVF.__fatwaTest.normalizeRecord(elsewhere, ctxF), FSVF.__fatwaTest.normalizeRecord(elsewhere, ctxF, false, true), FSVF.__fatwaTest.normalizeRecord(recF, ctxF), FSVF.__fatwaTest.normalizeRecord(recF, ctxF, false, true)];
+      const collF = String(recF.collection && recF.collection.name || '').replace(/\s+/gu, ' ').trim().slice(0, 180);
+      ok('CC30-F1c THE HOST CHECK STAYS FOR A LINK: a record whose link fails it is refused where records with no link are not asked for, and kept WITHOUT that link where they are -- the link dropped, never the record -- with its collection\'s name beside it; a linked record is the same record either way and carries no new field',
+        aF === null && !!bF && bF.url === '' && !JSON.stringify(bF).includes('example.invalid') && collF.length > 0 && bF.collectionName === collF && !!cF && JSON.stringify(cF) === JSON.stringify(dF) && !('collectionName' in cF) && cF.url.includes(hostF),
+        ascii(JSON.stringify({ a: aF === null, b: !!bF && bF.url, coll: !!bF && bF.collectionName === collF, same: !!cF && JSON.stringify(cF) === JSON.stringify(dF) })));
+      // the free-brain path (the path of a young or a teen reader's turn, and of any turn the before-writing path does not take) asks as before
+      const toolF = async (more) => { const table = TOOLS.createEvidenceTable(); const ctx = { band: more.band, fetchImpl: storeOf(COLL_F), degraded: [], spend: [], failures: {}, table, ...(more.ctx || {}) };
+        const out = await withF1(null, () => TOOLS.runTool('search_fatawa', { query: askedF.find((q) => q) || qF }, ctx)); return (out.added || []).filter((r) => r && r.kind === 'fatwa'); };
+      const teenF = await toolF({ band: 'teen' }); const loopF = await toolF({ band: 'adult' }); const bw2F = await toolF({ band: 'adult', ctx: { noLinkFatwas: true } });
+      const hasF = (rows) => rows.some((r) => String(r.recordId || '').endsWith(':' + idF) && !r.url);
+      ok('CC30-F1d ONLY THE BEFORE-WRITING GATHER ASKS FOR A RECORD WITH NO LINK: the fatwa tool asked as the free-brain loop asks it -- a teen reader\'s turn, an adult\'s turn that path does not take -- refuses the record as before; asked as that gather asks it, the record comes, with its collection\'s name and no link',
+        teenF.length > 0 && !hasF(teenF) && !hasF(loopF) && JSON.stringify(teenF.map((r) => r.recordId)) === JSON.stringify(loopF.map((r) => r.recordId)) && hasF(bw2F) && bw2F.some((r) => r.collectionName === COLL_F),
+        ascii(JSON.stringify({ asked: askedF.length, teen: teenF.length, teenHas: hasF(teenF), loopHas: hasF(loopF), bw2: bw2F.length, bw2Has: hasF(bw2F) })));
+    }
+    // ---------------------------------------------------------------- CC30 F2 (2026-12-21): THE FATWA STORE ASKED ANY WORD, BEST FIRST
+    // MEASURED (CC29 E2; CC30 F2 through the gather on Q): the store's search wants every word it is sent, so 17 of 32 questions died on one word
+    // and 57 of 258 searches came back empty; one index of the whole store asked any word, best first (the rank service), brought the very-case
+    // fatwa to the judge for 16 of 32 (9 today) with no empty search. The rank service answers uids, best first; the records come from the store's
+    // own route for named records and pass every check a searched record passes. A ranked search that cannot be asked is followed, in the same
+    // turn, by TODAY'S REQUEST, and for five minutes the gather asks today's way at once. The switch: lib/cures.js CC30_F2_ANY_WORD (unset: on).
+    // The rank service and the store's named records stand in below from the store's own recorded replies (every record they hold, by uid).
+    {
+      const FSV2 = await esm('lib/fatwa-service.js');
+      const FC2 = await esm('lib/fatwa-contract.js');
+      const [, q2, title2, host2, id2] = cases[0];
+      // (CC30 F3: these rows are F2's, with today's cut -- each search's four, the turn's six, a part's two; F3's own rows follow this block)
+      const keepF3of2 = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off';
+      const RANK2 = new URL(FSV2.FATWA_RANK_BASE).host;
+      const pool2 = new Map();
+      for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool2.set(String(r.uid), r); }
+      const json2 = (u, status, body) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, text: async () => body, json: async () => JSON.parse(body) });
+      // (each request is written down: the rank's words and phrases, the named records asked, a search's words)
+      const rankStore = ({ order = [], status = 200, build = FC2.FATWA_EXPECTED_TOTAL, log = [] } = {}) => async (u, init) => {
+        const url = new URL(String(u));
+        if (url.host === RANK2) {
+          const asked = askedA(url, init); // (CC31 A)
+          log.push('rank q=' + asked('q') + ' also=' + (asked('also') || ''));
+          if (status !== 200) return json2(u, status, '{"ok":false}');
+          return json2(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: build, indexSha256: 'x' }, query: {}, results: order.map((uid, k) => ({ uid, score: 99 - k })) }));
+        }
+        if (url.pathname === '/api/v1/fatwas/browse' && url.searchParams.get('uids')) {
+          log.push('records ' + url.searchParams.get('uids'));
+          const results = url.searchParams.get('uids').split(',').map((uid) => pool2.get(uid));
+          return results.every(Boolean) ? json2(u, 200, JSON.stringify({ ok: true, schemaVersion: FC2.FATWA_SCHEMA, results })) : json2(u, 404, '{"ok":false}');
+        }
+        if (url.pathname === '/api/v1/fatwas/search') log.push('search q=' + url.searchParams.get('q'));
+        return replay(u);
+      };
+      const withF2 = async (word, fn) => { const keep = process.env.CC30_F2_ANY_WORD; if (word === null) delete process.env.CC30_F2_ANY_WORD; else process.env.CC30_F2_ANY_WORD = word;
+        try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F2_ANY_WORD; else process.env.CC30_F2_ANY_WORD = keep; } };
+      const open2 = () => FSV2.__fatwaTest.openRank();
+      const fatwaRows2 = (listing) => [...String(listing).matchAll(/^\[\d+\] fatwa: (.*)$/gmu)].map((m) => m[1].trim());
+      const rec2 = storeRecord(host2, id2);
+      const uid2 = rec2 ? String(rec2.uid) : '';
+      // the order the rank service gives: records of the store the topic test admits for this question, the case's own third, the rest reversed
+      const admitted2 = [...pool2.values()].filter((r) => String(r.uid) !== uid2 && !!FSV2.__fatwaTest.normalizeRecord(r, { resolvedTopic: q2, currentQuestion: q2 }, false, true)).map((r) => String(r.uid)).reverse();
+      const order2 = [...admitted2.slice(0, 2), uid2, ...admitted2.slice(2, 5)];
+      const titleOf2 = (uid) => String(pool2.get(uid).title).replace(/\s+/gu, ' ').trim();
+      const log2 = []; open2();
+      const on2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: log2 })));
+      const shown2 = fatwaRows2(on2.listing);
+      const t2 = on2.out.telemetry;
+      ok('CC30-F2a THE STORE IS ASKED THE QUESTION WHOLE, ANY WORD, AND ITS RECORDS COME BEST FIRST: one ranked request carries the reader\'s question whole (no word chosen by its place, no title form, no part cut by the patterns), its records are asked of the store by name in the rank\'s order and nothing is searched; the judge is shown them in that order (not re-sorted), and the case\'s own record opens the reply letter for letter as a searched one does',
+        !!rec2 && admitted2.length >= 5 && log2.filter((l) => l.startsWith('rank ')).length === 1 && log2[0] === 'rank q=' + q2.replace(/\s+/gu, ' ').trim() + ' also='
+        && log2.includes('records ' + order2.join(',')) && !log2.some((l) => l.startsWith('search '))
+        && JSON.stringify(shown2) === JSON.stringify(order2.slice(0, 4).map(titleOf2)) && shows(on2.text, rec2) && t2.directFatwa === true
+        && t2.fatwaRankAsked === 1 && t2.fatwaRankFellBack === 0 && t2.fatwaRankClosed === 0,
+        ascii(JSON.stringify({ rec: !!rec2, admitted: admitted2.length, log: log2.map((l) => l.slice(0, 12)), shown: shown2.length, same: JSON.stringify(shown2) === JSON.stringify(order2.slice(0, 4).map(titleOf2)), direct: t2.directFatwa, asked: t2.fatwaRankAsked })));
+      // the switch off, and a rank service that fails: TODAY'S REQUEST, in the same turn, every byte the judge and the reader get the same
+      const logOff = []; open2();
+      const off2 = await withF2('off', () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: logOff })));
+      const logDown = []; open2();
+      const down2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, status: 503, log: logDown })));
+      const logShut = [];
+      const shut2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: logShut }))); // (within the five minutes)
+      // (and a ranked search asked of the tool inside them -- a gather that began before the door closed -- sends nothing, brings nothing, and is
+      // counted as asked today's way at once, not as asked)
+      const shutCounts = { asked: 0, fellBack: 0, closed: 0, ms: 0 }; const shutLog = [];
+      const shutTool = await withF2(null, () => TOOLS.runTool('search_fatawa', { query: q2 }, { band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: shutCounts, fetchImpl: rankStore({ order: order2, log: shutLog }) }));
+      const logOther = []; open2();
+      const other2 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, build: FC2.FATWA_EXPECTED_TOTAL - 1, log: logOther })));
+      const searchesOf = (log) => log.filter((l) => l.startsWith('search '));
+      const same2 = (a, b) => a.listing === b.listing && a.text === b.text;
+      ok('CC30-F2b A RANKED SEARCH THAT CANNOT BE ASKED IS FOLLOWED BY TODAY\'S REQUEST IN THE SAME TURN: with the switch off nothing is ranked; a rank service that fails (503), or that answers an index of another count of records than the store the app pins, leaves the turn the turn of the switch off -- the same searches in the same order, the same judge\'s listing, the same reply -- counted; and for the next five minutes the gather asks today\'s way at once, counted, the rank service not asked',
+        !logOff.some((l) => l.startsWith('rank ')) && searchesOf(logOff).length >= 2 && !logOff.some((l) => l.startsWith('records '))
+        && logDown.filter((l) => l.startsWith('rank ')).length === 1 && JSON.stringify(searchesOf(logDown)) === JSON.stringify(searchesOf(logOff)) && same2(down2, off2)
+        && down2.out.telemetry.fatwaRankFellBack === 1 && off2.out.telemetry.fatwaRankAsked === 0 && off2.out.telemetry.fatwaRankClosed === 0
+        && !logShut.some((l) => l.startsWith('rank ')) && JSON.stringify(searchesOf(logShut)) === JSON.stringify(searchesOf(logOff)) && same2(shut2, off2) && shut2.out.telemetry.fatwaRankClosed >= 1 && shut2.out.telemetry.fatwaRankAsked === 0
+        && shutTool.rank === 'closed' && (shutTool.added || []).length === 0 && shutLog.length === 0 && shutCounts.asked === 0 && shutCounts.closed === 1
+        && logOther.filter((l) => l.startsWith('rank ')).length === 1 && JSON.stringify(searchesOf(logOther)) === JSON.stringify(searchesOf(logOff)) && same2(other2, off2) && other2.out.telemetry.fatwaRankFellBack === 1,
+        ascii(JSON.stringify({ off: logOff.length, down: [logDown.length, down2.out.telemetry.fatwaRankFellBack, same2(down2, off2)], shut: [logShut.length, shut2.out.telemetry.fatwaRankClosed, same2(shut2, off2)], other: [other2.out.telemetry.fatwaRankFellBack, same2(other2, off2)] })));
+      // a question the rank service refuses for its words (400) falls back too, and closes nothing: the next turn is ranked again
+      const log400 = []; open2();
+      const r400 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, status: 400, log: log400 })));
+      const logAfter = [];
+      const after400 = await withF2(null, () => turn(q2, title2, null, BW2, rankStore({ order: order2, log: logAfter })));
+      ok('CC30-F2c A QUESTION THE RANK SERVICE REFUSES FOR ITS WORDS (400) IS ASKED TODAY\'S WAY AND CLOSES NOTHING: that turn is the turn of the switch off, and the next is ranked again',
+        same2(r400, off2) && r400.out.telemetry.fatwaRankFellBack === 1 && logAfter.filter((l) => l.startsWith('rank ')).length === 1 && after400.out.telemetry.fatwaRankClosed === 0 && after400.listing === on2.listing,
+        ascii(JSON.stringify({ r400: same2(r400, off2), after: logAfter.length, closed: after400.out.telemetry.fatwaRankClosed })));
+      // a part of a reading, and the phrases a part was filed under: its own sentence whole; the phrases beside it, in one search
+      const empty2 = { report: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, []])) };
+      const words2 = q2.split(/\s+/u).filter((w) => /^\p{L}+$/u.test(w));
+      const PH2 = [words2.slice(0, 2), words2.slice(2, 4), words2.slice(4, 6)].map((w) => w.join(' ')); // (three phrases of the question's own words)
+      const partGather = (parts, store) => BW2.gatherBw2({ question: q2, budgetMs: 5000, plan: { parts, chapter: null, single: null }, reuse: empty2,
+        deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: store }) : Promise.resolve({ text: '', added: [], calls: 0 })), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
+      const FQ2 = 'fatwaQuery-of-today';
+      const logP = []; open2();
+      const gP = await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: FQ2 }], rankStore({ order: order2, log: logP })));
+      const logPd = []; open2();
+      await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: FQ2 }], rankStore({ order: order2, status: 503, log: logPd })));
+      const logF = []; open2();
+      const gF = await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: '', phrases: PH2 }], rankStore({ order: order2, log: logF })));
+      const logFd = []; open2();
+      const gFd = await withF2(null, () => partGather([{ text: q2, title: '', query: '', fatwaQuery: '', phrases: PH2 }], rankStore({ order: order2, status: 503, log: logFd })));
+      const idsOf = (g) => (g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '').replace(/^fatwa:/u, ''));
+      ok('CC30-F2d A PART ASKS THE STORE ITS OWN SENTENCE WHOLE, AND ITS PHRASES GO BESIDE IT IN ONE SEARCH: the rank service is asked the part\'s sentence (not today\'s query of it) and, for the phrases it was filed under, the sentence with the phrases beside it once; their rows come in the rank\'s order and each phrase is answered; where the ranked search cannot be asked, the part\'s query of today is searched, and each phrase alone, as today',
+        words2.length >= 6 && JSON.stringify(logP.filter((l) => l.startsWith('rank '))) === JSON.stringify(['rank q=' + q2.replace(/\s+/gu, ' ').trim() + ' also=']) && !logP.some((l) => l.startsWith('search '))
+        && JSON.stringify(idsOf(gP)) === JSON.stringify(order2.slice(0, Math.min(4, BW2.BW2_CAPS.part)))
+        && JSON.stringify(searchesOf(logPd)) === JSON.stringify(['search q=' + FQ2])
+        && JSON.stringify(logF.filter((l) => l.startsWith('rank '))) === JSON.stringify(['rank q=' + q2.replace(/\s+/gu, ' ').trim() + ' also=' + PH2.join('|')]) && !logF.some((l) => l.startsWith('search '))
+        && JSON.stringify(idsOf(gF)) === JSON.stringify(order2.slice(0, 4)) && gF.phrases.asked === 3 && gF.phrases.late === 0 && gF.fatwaRank.asked === 1
+        && JSON.stringify(searchesOf(logFd)) === JSON.stringify(PH2.map((p) => 'search q=' + p)) && gFd.fatwaRank.fellBack === 1,
+        ascii(JSON.stringify({ p: logP.length, pIds: idsOf(gP).length, pd: searchesOf(logPd).length, f: logF.length, fIds: idsOf(gF).length, asked: gF.phrases.asked, fd: searchesOf(logFd).length })));
+      // only the before-writing gather asks the rank service; and it is sent the question whole up to the service's own cap, not today's
+      const toolRank = async (ctxMore, query) => { const log = []; open2(); const table = TOOLS.createEvidenceTable();
+        await TOOLS.runTool('search_fatawa', { query }, { band: 'adult', table, degraded: [], spend: [], failures: {}, fetchImpl: rankStore({ order: order2, log }), ...ctxMore }); return log; };
+      const loopLog = await withF2(null, () => toolRank({}, q2));
+      const teenLog = await withF2(null, () => toolRank({ band: 'teen' }, q2));
+      let long2 = q2; while (long2.length < 330) long2 += ' ' + q2;
+      const longLog = await withF2(null, () => toolRank({ rankFatwas: true, rankCounts: { asked: 0, fellBack: 0, closed: 0, ms: 0 } }, long2));
+      const longSent = (longLog.find((l) => l.startsWith('rank q=')) || '').replace(/^rank q=/u, '').replace(/ also=$/u, '');
+      const longWant = long2.replace(/\s+/gu, ' ').trim().slice(0, FSV2.FATWA_RANK_QUERY_CHARS);
+      ok('CC30-F2e ONLY THE BEFORE-WRITING GATHER ASKS THE RANK SERVICE, AND IT SENDS THE QUESTION WHOLE: the fatwa tool asked as the free-brain loop asks it (an adult\'s turn the before-writing path does not take, a teen reader\'s turn) searches the store today\'s way and sends nothing to the rank service; asked by the gather, a question longer than today\'s cut of 240 characters goes to the rank service whole, up to its own cap',
+        !loopLog.some((l) => l.startsWith('rank ')) && loopLog.some((l) => l.startsWith('search ')) && !teenLog.some((l) => l.startsWith('rank ')) && teenLog.some((l) => l.startsWith('search '))
+        && long2.replace(/\s+/gu, ' ').trim().length > 240 && longSent.length > 240 && longSent === longWant,
+        ascii(JSON.stringify({ loop: loopLog.map((l) => l.slice(0, 6)), teen: teenLog.map((l) => l.slice(0, 6)), long: longSent.length, want: longWant.length })));
+      // the store's own check failing beside a rank service that fails: the turn of today asks its searches all the same (and finds nothing the
+      // check has not passed), so the ranked search that failed is followed by them -- the word of how it was asked rides on the failure
+      const checkDown = (inner) => async (u, init) => { const url = new URL(String(u)); if (/\/api\/v1\/(health|scholars)$/u.test(url.pathname)) return json2(u, 503, '{"ok":false}');
+        if (url.host === RANK2) await new Promise((r) => setTimeout(r, 40)); return inner(u, init); };
+      open2(); FSV2.__fatwaTest.forgetCheck();
+      let errC = null;
+      try { await FSV2.__fatwaTest.searchFatwasWithVerification({ resolvedTopic: q2, currentQuestion: q2 }, { rank: true, fetchImpl: checkDown(rankStore({ order: order2, status: 503 })) }); } catch (error) { errC = error; }
+      const logC = []; open2(); FSV2.__fatwaTest.forgetCheck();
+      const countsC = { asked: 0, fellBack: 0, closed: 0, ms: 0 };
+      const outC = await withF2(null, () => TOOLS.runTool('search_fatawa', { query: q2 }, { band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: countsC, fetchImpl: checkDown(rankStore({ order: order2, status: 503, log: logC })) }));
+      const logG = []; open2(); FSV2.__fatwaTest.forgetCheck();
+      const gG = await withF2(null, () => BW2.gatherBw2({ question: q2, budgetMs: 5000, deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: checkDown(rankStore({ order: order2, status: 503, log: logG })) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+        searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      open2(); FSV2.__fatwaTest.forgetCheck();
+      ok('CC30-F2f A FAILED CHECK OF THE STORE DOES NOT HIDE A RANKED SEARCH THAT COULD NOT BE ASKED: where the store\'s own check fails and the rank service fails too, the failure says how the search was asked (fell back), the fatwa tool says it and counts it, and the gather asks today\'s searches after it as the turn of today asks them',
+        !!errC && !!errC.fatwaRank && errC.fatwaRank.outcome === 'fell_back' && outC.rank === 'fell_back' && countsC.asked === 1 && countsC.fellBack === 1 && logC.filter((l) => l.startsWith('rank ')).length === 1
+        && searchesOf(logG).length >= 1 && gG.fatwaRank.fellBack >= 1,
+        ascii(JSON.stringify({ err: !!errC && (errC.fatwaRank || null), tool: outC.rank || null, counts: countsC, gather: [searchesOf(logG).length, gG.fatwaRank] })));
+      open2();
+      if (keepF3of2 === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3of2;
+    }
+
+    // ---------------------------------------------------------------- CC30 F3 (2026-12-21): CUT AFTER RANKING
+    // MEASURED (CC29 C; CC30 F2 on Q): each search of the store was cut before anything was weighed against the turn -- 4 kept a search, 6 in all,
+    // two a part and two a phrase, a record refused unless 2 of the first 5 topic terms stood in its title or question -- and the very-case
+    // fatwa came back and was cut for 6 questions of 32. Every fatwa the turn's searches bring is now kept, ranked once (reciprocal rank over the
+    // lists that brought it), and cut to what the judge's request can hold (lib/before-writing-v2.js BW2_F3_*: 18,000 characters of windows and
+    // 35 rows, measured on the judge's live calls; never fewer than 6 fatwas). The switch: lib/cures.js CC30_F3_RANK_THEN_CUT (unset: on).
+    {
+      const FSV3 = await esm('lib/fatwa-service.js');
+      const FC3 = await esm('lib/fatwa-contract.js');
+      const [, q3, title3, host3, id3] = cases[0];
+      const RANK3 = new URL(FSV3.FATWA_RANK_BASE).host;
+      const pool3 = new Map();
+      for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool3.set(String(r.uid), r); }
+      const json3 = (u, status, body) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, text: async () => body, json: async () => JSON.parse(body) });
+      const rankStore3 = (order, log = []) => async (u) => {
+        const url = new URL(String(u));
+        if (url.host === RANK3) { log.push('rank'); return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: FC3.FATWA_EXPECTED_TOTAL, indexSha256: 'x' }, query: {}, results: order.map((uid, k) => ({ uid, score: 99 - k })) })); }
+        if (url.pathname === '/api/v1/fatwas/browse' && url.searchParams.get('uids')) { log.push('records'); return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: FC3.FATWA_SCHEMA, results: url.searchParams.get('uids').split(',').map((uid) => pool3.get(uid)) })); }
+        if (url.pathname === '/api/v1/fatwas/search') log.push('search');
+        return replay(u);
+      };
+      const withF3 = async (word, fn) => { const keep = process.env.CC30_F3_RANK_THEN_CUT; if (word === null) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = word;
+        try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keep; } };
+      // one ranking: a record two lists both put high stands above one that one list put first; a record no list holds stands after them; the other
+      // rows keep their places after the fatwas
+      const fr = (id, text = 'x') => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 't' + id, text, passage: text, url: 'https://binbaz.org.sa/fatwas/' + id });
+      const lib = (id) => ({ kind: 'lib_book', title: 'b' + id, bookTitle: 'b' + id, text: 'y', passage: 'y', url: 'https://lib.example/' + id });
+      const poolOf = (lists) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = 'fatwa:t:' + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); })); return { lists: lists.length, seen }; };
+      const unit = BW2.bw2FatwaCut([fr('A'), lib(1), fr('B'), fr('C'), lib(2), fr('D'), fr('E')], [poolOf([['A', 'B', 'C'], ['B', 'D']])], { question: q3 });
+      // (two records each first in a list of its own score alike: the one that stood first among the turn's rows stays first)
+      const tie = BW2.bw2FatwaCut([fr('P'), fr('Q'), fr('R')], [poolOf([['Q', 'R'], ['P']])], { question: q3 });
+      ok('CC30-F3a THE TURN\'S FATWAS ARE RANKED ONCE: each record by the places it holds in every list that brought it (a record two searches both put high stands above the one a single search put first, then by its place), two that score alike in the order they stood, and after the ranked fatwas every other row in its place -- a fatwa no list holds among them, kept as today and not ranked',
+        JSON.stringify(unit.rows.map((r) => r.title)) === JSON.stringify(['tB', 'tA', 'tD', 'tC', 'b1', 'b2', 'tE']) && unit.ranked === true && unit.pooled === 4 && unit.cut === 0
+        && JSON.stringify(tie.rows.map((r) => r.title)) === JSON.stringify(['tP', 'tQ', 'tR']),
+        JSON.stringify(unit.rows.map((r) => r.title)));
+      // the cut: what the other rows leave of 18,000 characters of windows and 35 rows, best first, never fewer than 6
+      const long = (n) => Array.from({ length: n }, () => q3).join(' ');
+      const many = Array.from({ length: 30 }, (_, k) => fr('F' + k, long(12)));
+      const manyPool = [poolOf([many.map((_, k) => 'F' + k)])];
+      const someOthers = Array.from({ length: 9 }, (_, k) => ({ ...lib(k), text: long(12), passage: long(12) }));
+      const UN3 = await esm('lib/bw2-units.js');
+      const wOf = (r) => BW2.issueWindow(UN3.pinnedTextOf(r), BW2.issueTerms(q3)).length;
+      const cutA = BW2.bw2FatwaCut([...many, ...someOthers], manyPool, { question: q3 });
+      const keptA = cutA.rows.filter((r) => r.kind === 'fatwa');
+      const nextA = many[keptA.length];
+      const crowd = Array.from({ length: 40 }, (_, k) => ({ ...lib('c' + k), text: long(12), passage: long(12) }));
+      const cutB = BW2.bw2FatwaCut([...many, ...crowd], manyPool, { question: q3 });
+      // (short rows: the count of rows binds before the characters -- the fatwas fill what twenty other rows leave of the rows' measure)
+      const shortF = Array.from({ length: 30 }, (_, k) => fr('S' + k, 'x'));
+      const shortO = Array.from({ length: 20 }, (_, k) => ({ ...lib('s' + k), text: 'y', passage: 'y' }));
+      const cutR = BW2.bw2FatwaCut([...shortF, ...shortO], [poolOf([shortF.map((_, k) => 'S' + k)])], { question: q3 });
+      ok('CC30-F3b THE CUT IS WHAT THE JUDGE\'S REQUEST CAN HOLD: the fatwas, best first, fill what the turn\'s other rows leave of ' + BW2.BW2_F3_JUDGE_CHARS + ' characters of windows and ' + BW2.BW2_F3_JUDGE_ROWS + ' rows (the next one would not fit), in their ranked order; where the other rows leave nothing, the ' + BW2.BW2_F3_FATWA_FLOOR + ' best stand all the same',
+        keptA.length > BW2.BW2_F3_FATWA_FLOOR && keptA.length < many.length && JSON.stringify(keptA.map((r) => r.title)) === JSON.stringify(many.slice(0, keptA.length).map((r) => r.title))
+        && cutA.chars <= BW2.BW2_F3_JUDGE_CHARS && keptA.length + someOthers.length <= BW2.BW2_F3_JUDGE_ROWS && !!nextA && cutA.cut === many.length - keptA.length
+        && (cutA.chars + wOf(nextA) > BW2.BW2_F3_JUDGE_CHARS || keptA.length + someOthers.length + 1 > BW2.BW2_F3_JUDGE_ROWS)
+        && cutA.chars === [...keptA, ...someOthers].reduce((n, r) => n + wOf(r), 0)
+        && cutB.rows.filter((r) => r.kind === 'fatwa').length === BW2.BW2_F3_FATWA_FLOOR && cutB.rows.length === BW2.BW2_F3_FATWA_FLOOR + crowd.length
+        && cutR.rows.filter((r) => r.kind === 'fatwa').length === BW2.BW2_F3_JUDGE_ROWS - shortO.length && cutR.chars < BW2.BW2_F3_JUDGE_CHARS,
+        ascii(JSON.stringify({ keptA: keptA.length, chars: cutA.chars, cutA: cutA.cut, keptB: cutB.rows.filter((r) => r.kind === 'fatwa').length, keptR: cutR.rows.filter((r) => r.kind === 'fatwa').length })));
+      // the gather keeps every fatwa a search brought, and says where each stood; the switch off keeps four a search and six in all, as before
+      // (the rank's order: the record of the case third, and no other record of its title -- the one the judge marks first opens the answer)
+      const rec3 = storeRecord(host3, id3);
+      const uid3 = rec3 ? String(rec3.uid) : '';
+      const sameTitle3 = (uid) => String(pool3.get(uid).title).replace(/\s+/gu, ' ').trim() === String(title3).replace(/\s+/gu, ' ').trim();
+      const others3 = [...pool3.keys()].filter((uid) => uid !== uid3 && !sameTitle3(uid));
+      const order12 = [...others3.slice(0, 2), uid3, ...others3.slice(2, 11)];
+      const gatherF3 = (word) => withF3(word, () => BW2.gatherBw2({ question: q3, budgetMs: 5000, deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: rankStore3(order12) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+        searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      FSV3.__fatwaTest.openRank();
+      const gOn = await gatherF3(null);
+      FSV3.__fatwaTest.openRank();
+      const gOff = await gatherF3('off');
+      const idsG = (g) => g.results.fatwa.map((r) => String(r.recordId || '').replace(/^fatwa:/u, ''));
+      // (a part of a reading: its own sentence ranked, all twelve of its rows kept where the turn cuts after ranking; two, as today, with the switch off)
+      const empty3 = { report: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, []])) };
+      const partF3 = (word) => withF3(word, () => BW2.gatherBw2({ question: q3, budgetMs: 5000, plan: { parts: [{ text: q3, title: '', query: '', fatwaQuery: 'fatwaQuery-of-today' }], chapter: null, single: null }, reuse: empty3,
+        deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: rankStore3(order12) }) : Promise.resolve({ text: '', added: [], calls: 0 })), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } }));
+      FSV3.__fatwaTest.openRank();
+      const pOn = await partF3(null);
+      FSV3.__fatwaTest.openRank();
+      const pOff = await partF3('off');
+      const partIds = (g) => (g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '').replace(/^fatwa:/u, ''));
+      const poolG = gOn.fatwaPools && gOn.fatwaPools[0];
+      ok('CC30-F3c THE GATHER KEEPS EVERY FATWA ITS SEARCHES BRING, AND SAYS WHERE EACH STOOD: the ranked search\'s twelve records all reach the turn in the rank\'s order -- none refused for its words, no keep of four, no cap of six -- each written in the gather\'s pool with its list and its place; a part keeps all its search brought, not two; with the switch off, four a search and two a part, as before',
+        JSON.stringify(idsG(gOn)) === JSON.stringify(order12) && !!poolG && poolG.lists === 1 && order12.every((uid, k) => JSON.stringify(poolG.seen.get('fatwa:' + uid)) === JSON.stringify([[1, k + 1]]))
+        && idsG(gOff).length <= 4 && (gOff.fatwaPools || []).length === 0 && idsG(gOff).every((uid) => order12.includes(uid))
+        && JSON.stringify(partIds(pOn)) === JSON.stringify(order12) && JSON.stringify(partIds(pOff)) === JSON.stringify(order12.slice(0, BW2.BW2_CAPS.part)),
+        ascii(JSON.stringify({ on: idsG(gOn).length, off: idsG(gOff).length, lists: poolG && poolG.lists, partOn: partIds(pOn).length, partOff: partIds(pOff).length })));
+      // (a part's phrases: where the turn cuts after ranking, each keeps all its search brought -- the one ranked search of the part's sentence and its
+      // phrases, or each phrase's own search; two a phrase with the switch off, as before)
+      const phRows = (tag) => [1, 2, 3].map((k) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + tag + k, title: 't' + tag + k, url: 'https://binbaz.org.sa/fatwas/' + (tag === 'phone' ? 70 : 80) + k, text: 'x', passage: 'x' }));
+      const phraseF3 = (word, ranked) => withF3(word, () => BW2.gatherBw2({ question: q3, budgetMs: 5000, rankFatwas: ranked, partForm: 'phrase', reuse: empty3,
+        plan: { parts: [{ text: q3, title: '', query: '', fatwaQuery: '', phrases: ['ph one', 'ph two'] }], chapter: null, single: null },
+        deps: { runTool: (name, input, ctx) => (name !== 'search_fatawa' ? Promise.resolve({ text: '', added: [], calls: 0 })
+          : (ranked ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: rankStore3(order12) }) : Promise.resolve({ text: '', added: phRows(String(input.query).replace(/\s+/gu, '')).map((row) => ctx.table.add(row)), calls: 1 }))),
+        searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } }));
+      const phIds = (g) => [...new Set((g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '')))];
+      const ph = {};
+      for (const [k, word, ranked] of [['rOn', null, true], ['rOff', 'off', true], ['tOn', null, false], ['tOff', 'off', false]]) { FSV3.__fatwaTest.openRank(); ph[k] = phIds(await phraseF3(word, ranked)); }
+      ok('CC30-F3e A PART\'S PHRASES KEEP ALL THEIR SEARCHES BROUGHT: the ranked search of the part\'s sentence and its phrases gives all twelve, each phrase\'s own search all three; with the switch off two a phrase, as before',
+        ph.rOn.length === 12 && JSON.stringify(ph.rOff) === JSON.stringify(order12.slice(0, 4).map((uid) => 'fatwa:' + uid)) && ph.tOn.length === 6 && ph.tOff.length === 4,
+        JSON.stringify({ rOn: ph.rOn.length, rOff: ph.rOff.length, tOn: ph.tOn.length, tOff: ph.tOff.length }));
+      // through the turn: the judge is shown the fatwas ranked and cut, and the [bw2] line counts them; the switch off is the turn of before
+      FSV3.__fatwaTest.openRank();
+      const tOn = await withF3(null, () => turn(q3, title3, null, BW2, rankStore3(order12)));
+      FSV3.__fatwaTest.openRank();
+      const tOff = await withF3('off', () => turn(q3, title3, null, BW2, rankStore3(order12)));
+      const shownT = (t) => [...String(t.listing).matchAll(/^\[\d+\] fatwa: (.*)$/gmu)].map((m) => m[1].trim());
+      const titleOf3 = (uid) => String(pool3.get(uid).title).replace(/\s+/gu, ' ').trim();
+      ok('CC30-F3d THE JUDGE IS SHOWN THE TURN\'S FATWAS RANKED ONCE AND CUT: through the turn, more than the six of before when the request can hold them, in the ranked order, and the [bw2] line counts what was gathered and what the cut left out; with the switch off, the fewer of before; the fatwa the judge marks first still opens the answer, letter for letter, with its own page card',
+        shownT(tOn).length > BW2.BW2_F3_FATWA_FLOOR && JSON.stringify(shownT(tOn)) === JSON.stringify(order12.slice(0, shownT(tOn).length).map(titleOf3))
+        && tOn.out.telemetry.fatwaPooled === 12 && tOn.out.telemetry.fatwaCut === 12 - shownT(tOn).length
+        && shownT(tOff).length < shownT(tOn).length && tOff.out.telemetry.fatwaPooled === 0 && tOff.out.telemetry.fatwaCut === 0
+        && !!rec3 && shows(tOn.text, rec3) && tOn.text.includes('https://' + host3 + '/fatwas/' + id3) && tOn.out.telemetry.directFatwa === true,
+        ascii(JSON.stringify({ on: shownT(tOn).length, off: shownT(tOff).length, pooled: tOn.out.telemetry.fatwaPooled, cut: tOn.out.telemetry.fatwaCut, rec: !!rec3, direct: tOn.out.telemetry.directFatwa, card: tOn.text.includes('https://' + host3 + '/fatwas/' + id3) })));
+      FSV3.__fatwaTest.openRank();
+
+      // ---------------------------------------------------------------- CC34 C (2026-12-24): EVERY PART OF THE TURN HAS ITS OWN SEATS BEFORE THE JUDGE
+      // MEASURED (LIVE19 message 1; CC34 C0 on 55b1adc4, the real index): a message of two questions (three parts: the cut left the first question in two
+      // pieces). One sum over every list of the turn put the first question's records in up to five lists and the second question's in two; the turn's
+      // other rows left room for the floor of six alone, all six were the first question's, and the server wrote that no text was found on the second.
+      // These rows hold the CUT: handed the turn's lists with the part each served (`sides`) and a count of parts of two or more, the fatwas take the
+      // request by turns across the sides and each part has a floor of its own. The turn's side of it is in the speed-bw2 guard (rows CC34-Cf to Cl).
+      {
+        const fid = (id) => 'fatwa:t:' + id;
+        const same3 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const sidesOf = (spec) => spec.map(([part, ids, near]) => ({ part, near: near === true, ids: ids.map(fid) }));
+        const titles = (cut) => cut.rows.filter((r) => r.kind === 'fatwa').map((r) => r.title.slice(1));
+        const crowd34 = Array.from({ length: 40 }, (_, k) => ({ ...lib('k' + k), text: long(12), passage: long(12) })); // (the turn's other rows: they leave the fatwas no room but the floor)
+        const A = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8']; const B = ['B1', 'B2', 'B3', 'B4', 'B5'];
+        // (the first part's records stand in three lists -- the message whole, its own words, its completed question -- the second part's in two)
+        const causeRows = [...A.map((id) => fr(id)), ...B.map((id) => fr(id)), ...crowd34];
+        const causePool = [poolOf([A, A, A, B, B])];
+        const causeSides = sidesOf([[-1, A], [0, A], [0, A], [1, B], [1, B]]);
+        const before = BW2.bw2FatwaCut(causeRows, causePool, { question: q3 });
+        const after = BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2 });
+        ok('CC34-Ca [control: no side handed in -- the cut of before] THE CAUSE AT THE CUT, AND THE CURE: two parts, the first part\'s eight records in three lists and the second part\'s five in two, the turn\'s other rows leaving room for the floor alone -- the one sum keeps the six best of the FIRST part and none of the second; handed the lists with the part each served, the same six seats hold the three best of each part, by turns in the reader\'s order of the parts, and as many fatwas are pooled and cut as before',
+          same3(titles(before), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6']) && same3(titles(after), ['A1', 'B1', 'A2', 'B2', 'A3', 'B3'])
+          && before.pooled === 13 && after.pooled === 13 && before.cut === 7 && after.cut === 7 && after.ranked === true
+          && same3(after.rows.filter((r) => r.kind !== 'fatwa').map((r) => r.title), before.rows.filter((r) => r.kind !== 'fatwa').map((r) => r.title)),
+          ascii(JSON.stringify([titles(before), titles(after), before.cut, after.cut])));
+        // by turns across the sides where the request holds them all: the parts in the reader's order, then the whole; a record of two sides at its
+        // earlier turn; a record the pool holds that stands in no side list after the sides, in the order of the one sum
+        const turnRows = ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'W1', 'W2', 'X1', 'X2'].map((id) => fr(id));
+        const turnPool = [poolOf([['A1', 'A2', 'A3', 'A4'], ['B1', 'B2', 'B3', 'A2'], ['W1', 'A1', 'W2'], ['X2', 'X1'], ['X1']])];
+        const turnSides = sidesOf([[0, ['A1', 'A2', 'A3', 'A4']], [1, ['B1', 'B2', 'B3', 'A2']], [-1, ['W1', 'A1', 'W2']]]);
+        const turns = BW2.bw2FatwaCut(turnRows, turnPool, { question: q3, sides: turnSides, parts: 2 });
+        // (the same lists with the whole's side handed FIRST and the second part before the first: the order of the sides is the parts' own, not the order they are handed in)
+        const turnsShuffled = BW2.bw2FatwaCut(turnRows, turnPool, { question: q3, sides: [turnSides[2], turnSides[1], turnSides[0]], parts: 2 });
+        ok('CC34-Cb BY TURNS ACROSS THE SIDES (C1): each part is a side ranked by its own lists alone and the lists of the message whole are one more side; the parts give their best in the reader\'s order, the whole after the parts\' floors and last in every round; a record of two sides stands at its EARLIER turn and is given once; a record the pool holds that no side list holds stands after the sides in the order of the one sum, and none is lost; the order of the sides is the parts\' own whatever order the lists are handed in',
+          same3(titles(turns), ['A1', 'B1', 'A2', 'B2', 'A3', 'B3', 'A4', 'W1', 'W2', 'X1', 'X2']) && same3(titles(turnsShuffled), titles(turns)) && turns.pooled === 11 && turns.cut === 0,
+          ascii(JSON.stringify([titles(turns), titles(turnsShuffled), turns.cut])));
+        // the floor is a part's: three parts, four records each, the other rows leaving no room -- nine stand, three a part
+        const three = [['A1', 'A2', 'A3', 'A4'], ['B1', 'B2', 'B3', 'B4'], ['C1', 'C2', 'C3', 'C4']];
+        const threeRows = [...three.flat().map((id) => fr(id)), ...crowd34];
+        const threePool = [poolOf(three)]; const threeSides = sidesOf(three.map((ids, p) => [p, ids]));
+        const floor3 = BW2.bw2FatwaCut(threeRows, threePool, { question: q3, sides: threeSides, parts: 3 });
+        const floorOf = (floor) => titles(BW2.bw2FatwaCut(threeRows, threePool, { question: q3, sides: threeSides, parts: 3, floor }));
+        // (the cause's rows: eight records of the first part and five of the second -- a floor above the six of before is read as six; a value that is no number is the floor of the code)
+        const capOf = (floor) => titles(BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2, floor }));
+        // (the rows of the turns above, which hold a side of the whole: a floor of none is read as one -- the whole gives nothing before every part has given its first)
+        const wholeFloor = (floor) => titles(BW2.bw2FatwaCut(turnRows, turnPool, { question: q3, sides: turnSides, parts: 2, floor }));
+        // (two parts of one record each and a whole of eight: the floors give two, and the six of before stand all the same -- the rest by turns)
+        const W8 = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'];
+        const thin = BW2.bw2FatwaCut([fr('A1'), fr('B1'), ...W8.map((id) => fr(id)), ...crowd34], [poolOf([['A1'], ['B1'], W8])], { question: q3, sides: sidesOf([[0, ['A1']], [1, ['B1']], [-1, W8]]), parts: 2 });
+        // (two parts whose searches brought the same three records, and one more each: a record an earlier part's turn placed is in the later part's floor)
+        const shared = BW2.bw2FatwaCut([...['S1', 'S2', 'S3', 'A4', 'B4', 'W1'].map((id) => fr(id)), ...crowd34], [poolOf([['S1', 'S2', 'S3', 'A4'], ['S1', 'S2', 'S3', 'B4'], ['W1']])],
+          { question: q3, sides: sidesOf([[0, ['S1', 'S2', 'S3', 'A4']], [1, ['S1', 'S2', 'S3', 'B4']], [-1, ['W1']]]), parts: 2 });
+        ok('CC34-Cc THE FLOOR IS A PART\'S (C2): on a turn of three parts whose other rows leave no room, each part\'s ' + BW2.BW2_C34_PART_FLOOR + ' best stand in the request -- ' + (3 * BW2.BW2_C34_PART_FLOOR) + ' fatwas where the one floor of before kept ' + BW2.BW2_F3_FATWA_FLOOR + '; a floor handed in is read between 1 and ' + BW2.BW2_F3_FATWA_FLOOR + ' (a part with fewer records gives what it has; above it, it is read as that; none, as one -- the whole gives nothing before every part gave its first; a value that is no whole number is the floor of the code); the turn\'s floors together are never fewer than the ' + BW2.BW2_F3_FATWA_FLOOR + ' of before -- two parts of one record each still leave six seats, the rest by turns; and a record an earlier part\'s turn placed counts in the later part\'s floor',
+          BW2.BW2_C34_PART_FLOOR >= 3 && BW2.BW2_C34_PART_FLOOR <= BW2.BW2_F3_FATWA_FLOOR
+          && same3(titles(floor3), Array.from({ length: BW2.BW2_C34_PART_FLOOR }, (_, r) => three.map((ids) => ids[r])).flat()) && floor3.cut === 12 - 3 * BW2.BW2_C34_PART_FLOOR
+          && same3(floorOf(1), ['A1', 'B1', 'C1', 'A2', 'B2', 'C2']) && same3(floorOf(4), ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3', 'A4', 'B4', 'C4']) && same3(floorOf(99), floorOf(6)) && floorOf(6).length === 12
+          && same3(floorOf(2.5), titles(floor3)) && same3(floorOf(0), floorOf(1))
+          && same3(capOf(99), capOf(6)) && capOf(6).length === 11 && same3(capOf('x'), titles(after)) && same3(capOf(undefined), titles(after))
+          && same3(wholeFloor(0), wholeFloor(1)) && same3(wholeFloor(1), ['A1', 'B1', 'A2', 'B2', 'W1', 'A3', 'B3', 'W2', 'A4', 'X1', 'X2'])
+          && same3(titles(thin), ['A1', 'B1', 'W1', 'W2', 'W3', 'W4']) && same3(titles(shared), ['S1', 'S2', 'S3', 'A4', 'B4', 'W1']),
+          ascii(JSON.stringify([titles(floor3), floorOf(1), floorOf(4).length, floorOf(99).length, floorOf(2.5).length, titles(thin), titles(shared)])));
+        // inside a side: the words' lists summed among themselves, the meaning's among themselves, by turns -- as CC30 M ranks a turn of one question
+        const nearRows = ['A1', 'A2', 'A3', 'N1', 'N2', 'B1', 'B2'].map((id) => fr(id));
+        const nearSides = sidesOf([[0, ['A1', 'A2', 'A3']], [0, ['N1', 'A2', 'N2'], true], [1, ['B1', 'B2']]]);
+        const nearCut = BW2.bw2FatwaCut(nearRows, [poolOf([['A1', 'A2', 'A3'], ['N1', 'A2', 'N2'], ['B1', 'B2']])], { question: q3, sides: nearSides, parts: 2 });
+        // (two words' lists of one side: a record both put high stands above the first of one -- the sum of before, over the side's own lists)
+        const sumCut = BW2.bw2FatwaCut(['P', 'Q', 'R', 'B1'].map((id) => fr(id)), [poolOf([['P', 'Q', 'R'], ['Q', 'R'], ['B1']])], { question: q3, sides: sidesOf([[0, ['P', 'Q', 'R']], [0, ['Q', 'R']], [1, ['B1']]]), parts: 2 });
+        // (a list that holds one record three times counts it once, at its first place: the record a list put first stays above it)
+        const dupCut = BW2.bw2FatwaCut(['P', 'Q', 'B1'].map((id) => fr(id)), [poolOf([['Q', 'P'], ['B1']])], { question: q3, sides: sidesOf([[0, ['Q', 'P', 'P', 'P']], [1, ['B1']]]), parts: 2 });
+        // (a list whose part is no part of the turn -- a number beyond its parts, a negative one, a value that is no number -- is a list of the whole: its own order stands, after the parts' turn)
+        const rangeOf = (part) => titles(BW2.bw2FatwaCut(['A1', 'A2', 'B1', 'O1', 'O2'].map((id) => fr(id)), [poolOf([['A1', 'A2'], ['B1'], ['O1', 'O2'], ['O2']])], { question: q3, sides: sidesOf([[0, ['A1', 'A2']], [1, ['B1']], [part, ['O1', 'O2']]]), parts: 2, floor: 1 }));
+        ok('CC34-Cd INSIDE A SIDE THE ORDER IS THE ORDER OF BEFORE (C1): a part\'s records are ranked by the sum of before over THAT part\'s lists alone -- a record two of its lists both put high stands above the first of one -- and where one of its lists was asked by meaning, the words\' order and the meaning\'s order give by turns, the words\' first, a record of both once; a list counts a record once, at its first place; a list whose part is no part of the turn is a list of the whole',
+          same3(titles(nearCut), ['A1', 'B1', 'N1', 'B2', 'A2', 'A3', 'N2']) && same3(titles(sumCut), ['Q', 'B1', 'R', 'P']) && same3(titles(dupCut), ['Q', 'B1', 'P'])
+          && [7, 2, -3, 'x', 1.5, null].every((part) => same3(rangeOf(part), ['A1', 'B1', 'A2', 'O1', 'O2'])),
+          ascii(JSON.stringify([titles(nearCut), titles(sumCut)])));
+        // no side, one part, or no record of a side among the rows: the cut of before, byte for byte
+        const asBefore = (opts) => JSON.stringify(BW2.bw2FatwaCut(causeRows, causePool, { question: q3, ...opts })) === JSON.stringify(before);
+        ok('CC34-Ce A TURN OF ONE PART, AND A TURN THAT HANDS NO SIDE, IS THE CUT OF BEFORE BYTE FOR BYTE: the very lists handed with a count of one part, of none, or of no whole number; no list; a value that is no list; lists that hold no record; and lists none of whose records stands among the rows -- each gives the rows of before, in their order, and the same counts',
+          asBefore({ sides: causeSides, parts: 1 }) && asBefore({ sides: causeSides, parts: 0 }) && asBefore({ sides: causeSides }) && asBefore({ sides: causeSides, parts: 2.5 }) && asBefore({ sides: [], parts: 2 }) && asBefore({ sides: null, parts: 2 }) && asBefore({ sides: 'x', parts: 2 })
+          && asBefore({ sides: [{ part: 0, near: false, ids: [] }, null, { part: 1 }], parts: 2 }) && asBefore({ sides: sidesOf([[0, ['Z1', 'Z2']], [1, ['Z3']]]), parts: 2 }),
+          ascii(JSON.stringify([asBefore({ sides: causeSides, parts: 1 }), asBefore({ sides: [], parts: 2 }), asBefore({ sides: sidesOf([[0, ['Z1', 'Z2']], [1, ['Z3']]]), parts: 2 })])));
+      }
+
+      // ---------------------------------------------------------------- CC30 M (2026-12-22): BY MEANING, BESIDE
+      // MEASURED (CC29 E3): by the words of the question the very-case fatwa stands in the first 12 for 24 questions of 32, by its meaning for 27,
+      // the two lists side by side for 28. A small service (fatwa-near) holds the model and the store's vectors and answers a question with the
+      // uids of its nearest records; the gather asks it BESIDE the search by words, its records are one more list of the gather's pool, and the
+      // turn ranks every list once (F3). Where it cannot be asked the turn is the turn of the words alone. The switch: lib/cures.js
+      // CC30_M_MEANING_BESIDE (unset: on).
+      {
+        const NEAR3 = new URL(FSV3.FATWA_NEAR_BASE).host;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const withM = async (word, fn) => { const keep = process.env.CC30_M_MEANING_BESIDE; if (word === null) delete process.env.CC30_M_MEANING_BESIDE; else process.env.CC30_M_MEANING_BESIDE = word;
+          try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_M_MEANING_BESIDE; else process.env.CC30_M_MEANING_BESIDE = keep; } };
+        const openM = () => { FSV3.__fatwaTest.openRank(); FSV3.__fatwaTest.openNear(); };
+        // (the store with both services beside it; every request is written down)
+        const bothStore = ({ rank = order12, near = [], nearStatus = 200, nearBuild = FC3.FATWA_EXPECTED_TOTAL, nearSchema = 'fatwa-near-1', nearType = '', nearWait = 0, nearThrows = false, recordsFail = false, log = [] } = {}) => async (u, init) => {
+          const url = new URL(String(u));
+          if (url.host === NEAR3) {
+            const asked = askedA(url, init); // (CC31 A)
+            log.push('near ' + url.pathname + ' q=' + asked('q') + ' limit=' + asked('limit') + ' scholar=' + (asked('scholar') || ''));
+            if (nearWait) await new Promise((r) => setTimeout(r, nearWait));
+            if (nearThrows) throw new Error('no such host');
+            if (nearStatus !== 200) return json3(u, nearStatus, '{"ok":false}');
+            const res = json3(u, 200, JSON.stringify({ ok: true, schemaVersion: nearSchema, build: { records: nearBuild, vectorsSha256: 'x' }, query: {}, results: near.map((uid, k) => ({ uid, score: 0.9 - k / 100 })) }));
+            return nearType ? { ...res, headers: { get: () => nearType } } : res;
+          }
+          if (url.host === RANK3) { log.push('rank'); return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-rank-1', build: { records: FC3.FATWA_EXPECTED_TOTAL, indexSha256: 'x' }, query: {}, results: rank.map((uid, k) => ({ uid, score: 99 - k })) })); }
+          if (url.pathname === '/api/v1/fatwas/browse' && url.searchParams.get('uids')) {
+            log.push('records ' + url.searchParams.get('uids') + ' view=' + url.searchParams.get('view'));
+            if (recordsFail && url.searchParams.get('uids') === near.join(',')) return json3(u, 500, '{"ok":false}');
+            return json3(u, 200, JSON.stringify({ ok: true, schemaVersion: FC3.FATWA_SCHEMA, results: url.searchParams.get('uids').split(',').map((uid) => pool3.get(uid)) }));
+          }
+          if (url.pathname === '/api/v1/fatwas/search') log.push('search');
+          return replay(u);
+        };
+        const ctxQ = { resolvedTopic: q3, currentQuestion: q3 };
+        const sentQ = FSV3.__fatwaTest.cleanText(q3, 400);
+        const admitted = (uid) => !!FSV3.__fatwaTest.normalizeRecord(pool3.get(uid), ctxQ, false, true, true);
+        const byWords = (uid) => !!FSV3.__fatwaTest.normalizeRecord(pool3.get(uid), ctxQ, false, true);
+        // the near service's list: a record the rank's list holds sixth, then records the rank's list does not hold -- first among them one the
+        // test of the question's words refuses (a record near by meaning may share no word with the question)
+        const spare = others3.filter((uid) => !order12.includes(uid) && admitted(uid));
+        const noWord = spare.filter((uid) => !byWords(uid));
+        const nearList = [order12[5], ...[...noWord.slice(0, 1), ...spare.filter((uid) => !noWord.slice(0, 1).includes(uid))].slice(0, 3)];
+        const nearNew = nearList.slice(1);
+        const idsOf = (o) => (o.records || []).map((r) => String(r.id || '').replace(/^fatwa:/u, ''));
+        const okCheck = async () => ({ status: 'OK' });
+        const nearOf = (store, extra = {}, verify = okCheck, ctx = ctxQ) => FSV3.searchFatwasNear(ctx, { fetchImpl: store, keepNoLink: true, ...extra }, verify);
+        // ---- Ma: the service's reply is checked, its records are the store's
+        openM(); const logA = [];
+        const used = await nearOf(bothStore({ near: nearList, log: logA }));
+        const named3 = String((rec3 && rec3.scholar && rec3.scholar.id) || '');
+        const entry3 = (FC3.FATWA_SCHOLARS || []).find((e) => e.id === named3);
+        openM(); const logN = [];
+        await nearOf(bothStore({ near: [uid3], log: logN }), {}, okCheck, { ...ctxQ, resolvedScholar: { id: String((entry3 && entry3.canonicalId) || ''), display: String((entry3 && entry3.name) || '') } });
+        openM(); const logShape = [];
+        const shape = await nearOf(bothStore({ near: ['not a uid', nearList[1], nearList[1]], log: logShape }));
+        openM(); const logNone = [];
+        const none = await nearOf(bothStore({ near: [], log: logNone }));
+        const long3 = (q3 + ' ').repeat(60).slice(0, 300).trim();
+        const sentLong = FSV3.__fatwaTest.cleanText(long3, 400);
+        openM(); const logLong = [];
+        await nearOf(bothStore({ near: nearList, log: logLong }), {}, okCheck, { resolvedTopic: long3, currentQuestion: long3 });
+        const fails = {};
+        for (const [k, opts] of [['http500', { nearStatus: 500 }], ['schema', { nearSchema: 'fatwa-near-0' }], ['build', { nearBuild: FC3.FATWA_EXPECTED_TOTAL - 1 }], ['type', { nearType: 'text/html' }], ['throws', { nearThrows: true }]]) {
+          openM(); const l1 = []; const l2 = [];
+          const first = await nearOf(bothStore({ near: nearList, log: l1, ...opts }));
+          const shut = FSV3.fatwaNearOpen() === false;
+          const second = await nearOf(bothStore({ near: nearList, log: l2 }));
+          fails[k] = [first.near.outcome, first.records.length, first.calls, l1.length, shut, second.near.outcome, second.records.length, second.calls, l2.length].join();
+        }
+        openM();
+        const refused = await nearOf(bothStore({ near: nearList, nearStatus: 400 }));
+        const afterRefused = FSV3.fatwaNearOpen();
+        const ended = await nearOf(bothStore({ near: nearList, nearThrows: true }), { signal: AbortSignal.abort() });
+        const afterEnded = FSV3.fatwaNearOpen();
+        const noRecords = await nearOf(bothStore({ near: nearList, recordsFail: true }));
+        const unchecked = await nearOf(bothStore({ near: nearList }), {}, async () => ({ status: 'UNVERIFIED' }));
+        let checkThrew = null;
+        try { checkThrew = await nearOf(bothStore({ near: nearList }), {}, async () => { throw new Error('check'); }); } catch { checkThrew = { records: [], near: { outcome: 'THREW' } }; }
+        const afterStore = FSV3.fatwaNearOpen();
+        ok('CC30-Ma THE NEAR SERVICE IS ASKED THE QUESTION WHOLE AND ITS RECORDS ARE THE STORE\'S OWN: one request carries the question whole (a long one to the service\'s own cap, not to a search of today\'s), the count of records wanted and (a named scholar) his id; its uids are asked of the store by its route for named records and come back in the service\'s order, nearest first -- a record that shares no word with the question among them; a uid of no shape is not asked and one twice is asked once; a reply of another schema, of another store\'s count, of no JSON type, a refusal (500) and a failed connection each bring no record, say fell_back and close the service for five minutes (the next search asks nothing and says closed); a question it refuses for its words (400) and the turn\'s own end close nothing; where its uids came and the store\'s records or the store\'s own check did not, no record and the word no_store; it never throws',
+          nearList.length === 4 && noWord.length >= 1 && nearNew.includes(noWord[0]) && same(idsOf(used), nearList) && used.near.outcome === 'used' && used.calls === 1
+          && same(logA, ['near /api/v1/fatwas/near q=' + sentQ + ' limit=12 scholar=', 'records ' + nearList.join(',') + ' view=full'])
+          && !!named3 && logN[0] === 'near /api/v1/fatwas/near q=' + sentQ + ' limit=12 scholar=' + named3
+          && sentLong.length > 240 && logLong[0] === 'near /api/v1/fatwas/near q=' + sentLong + ' limit=12 scholar='
+          && same(logShape.slice(1), ['records ' + nearList[1] + ' view=full']) && same(idsOf(shape), [nearList[1]])
+          && same(idsOf(none), []) && none.near.outcome === 'used' && logNone.length === 1
+          && Object.values(fails).every((v) => v === 'fell_back,0,1,1,true,closed,0,0,0')
+          && refused.near.outcome === 'fell_back' && afterRefused === true && ended.near.outcome === 'fell_back' && afterEnded === true
+          && noRecords.near.outcome === 'no_store' && noRecords.records.length === 0 && unchecked.near.outcome === 'no_store' && unchecked.records.length === 0 && checkThrew.near.outcome === 'no_store' && afterStore === true,
+          ascii(JSON.stringify({ spare: spare.length, noWord: noWord.length, used: idsOf(used).length, logA: logA.length, logN: (logN[0] || '').slice(-24).replace(/[^\x20-\x7e]/g, '~'), shape: [logShape.length, idsOf(shape).length], none: [none.near.outcome, logNone.length], fails: Object.values(fails).filter((v) => v === 'fell_back,0,1,1,true,closed,0,0,0').length, refused: [refused.near.outcome, afterRefused], ended: [ended.near.outcome, afterEnded], store: [noRecords.near.outcome, unchecked.near.outcome, checkThrew.near.outcome, afterStore] })));
+        // ---- Mb: the gather asks by meaning beside the words, each list its own
+        const gatherM = (word, store, extra = {}) => withM(word, () => BW2.gatherBw2({ question: q3, budgetMs: extra.budgetMs || 5000, ...(extra.plan ? { plan: extra.plan, reuse: empty3 } : {}),
+          deps: { runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: store }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            ...(extra.noNearTool ? {} : { nearTool: (name, input, ctx) => TOOLS.runTool(name, input, { ...ctx, fetchImpl: store }) }),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+        const byTurns = (lists) => { const out = []; for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i += 1) for (const l of lists) if (l[i] && !out.includes(l[i])) out.push(l[i]); return out; };
+        const nearsOf = (log) => log.filter((line) => line.startsWith('near '));
+        const meaningOf = (g) => (g.searches || []).filter((s) => s.form === 'meaning');
+        const countsOf = (g) => { const n = (g && g.fatwaNear) || {}; return [n.asked, n.fellBack, n.closed]; }; // (a gather that hands no counts on is a row's failure, not the guard's crash)
+        openM(); const logB = [];
+        const gM = await gatherM(null, bothStore({ near: nearList, log: logB }));
+        const poolM = gM.fatwaPools && gM.fatwaPools[0];
+        const placesM = (uid) => ((poolM && poolM.seen.get('fatwa:' + uid)) || []).map(([, place]) => place).sort((a, b) => a - b);
+        const listsM = (uid) => new Set(((poolM && poolM.seen.get('fatwa:' + uid)) || []).map(([list]) => list)).size;
+        openM(); const logOffM = [];
+        const gMoff = await gatherM('off', bothStore({ near: nearList, log: logOffM }));
+        openM(); const logF3 = [];
+        const gMnoPool = await withF3('off', () => gatherM(null, bothStore({ near: nearList, log: logF3 })));
+        openM(); const logOwn = [];
+        const gMown = await gatherM(null, bothStore({ near: nearList, log: logOwn }), { noNearTool: true });
+        openM(); const logDown = []; const logShut = [];
+        const gMdown = await gatherM(null, bothStore({ near: nearList, nearStatus: 500, log: logDown }));
+        const gMshut = await gatherM(null, bothStore({ near: nearList, log: logShut }));
+        openM();
+        const lateFrom = Date.now();
+        const gMlate = await gatherM(null, bothStore({ near: nearList, nearWait: 900 }), { budgetMs: 300 });
+        const lateMs = Date.now() - lateFrom;
+        await new Promise((r) => setTimeout(r, 700)); openM();
+        // (a part of a reading: its own sentence asked by meaning; not asked where it is the question the gather asks whole, nor where the part asks no fatwa)
+        const sentence3 = q3 + ' ' + q3.split(/\s+/u)[0];
+        const partM = (text, fatwaQuery, log) => gatherM(null, bothStore({ near: nearList, log }), { plan: { parts: [{ text, title: '', query: '', fatwaQuery }], chapter: null, single: null } });
+        const logP1 = []; const logP2 = []; const logP3 = [];
+        const p1 = await partM(sentence3, 'fatwaQuery-of-today', logP1); openM();
+        const p2 = await partM(q3, 'fatwaQuery-of-today', logP2); openM();
+        const p3 = await partM(sentence3, '', logP3); openM();
+        const partIdsM = (g) => [...new Set((g && g.parts && g.parts[0] ? g.parts[0].rows : []).map((r) => String(r.recordId || '').replace(/^fatwa:/u, '')))];
+        ok('CC30-Mb THE GATHER ASKS BY MEANING BESIDE THE WORDS, AND EACH LIST IS ITS OWN: one request to the near service carries the question whole beside the one ranked request; its records reach the turn after the first of the words\' (by turns, a record of both once) and stand in the gather\'s pool as one more list, marked as asked by meaning -- a record both lists hold has its place in each; the search is written with the closed word meaning and counted; with the switch off, with the turn\'s fatwas not pooled (F3 off), or for a caller that hands its own runner and none for this search, nothing is asked of it and the gather is the gather of before; a service that fails leaves the rows of the words alone, counted, and the next gather asks nothing of it; one that answers after the gather\'s deadline is not waited for; a part\'s own sentence is asked by meaning where it is not the question asked whole and where the part asks the fatwa store',
+          same(idsG(gM), byTurns([order12, nearList])) && !!poolM && poolM.lists === 2 && same(placesM(order12[5]), [1, 6]) && listsM(order12[5]) === 2 && same(placesM(nearNew[0]), [2]) && same(placesM(order12[0]), [1]) && poolM.near instanceof Set && poolM.near.size === 1 && (poolM.seen.get('fatwa:' + nearNew[0]) || []).every(([list]) => poolM.near.has(list)) && (poolM.seen.get('fatwa:' + order12[0]) || []).every(([list]) => !poolM.near.has(list)) && !(gMoff.fatwaPools[0].near instanceof Set)
+          && same(nearsOf(logB), ['near /api/v1/fatwas/near q=' + sentQ + ' limit=12 scholar=']) && logB.filter((l) => l === 'rank').length === 1 && logB.filter((l) => l.startsWith('records ')).length === 2
+          && same(meaningOf(gM), [{ source: 'fatwa', part: 'whole', form: 'meaning', words: q3.split(/\s+/u).filter(Boolean).length, hits: nearList.length }]) && same(countsOf(gM), [1, 0, 0])
+          && same(idsG(gMoff), order12) && nearsOf(logOffM).length === 0 && gMoff.fatwaPools[0].lists === 1 && meaningOf(gMoff).length === 0 && same(countsOf(gMoff), [0, 0, 0])
+          && nearsOf(logF3).length === 0 && same(countsOf(gMnoPool), [0, 0, 0]) && logF3.filter((l) => l === 'rank').length === logOffM.filter((l) => l === 'rank').length && meaningOf(gMnoPool).length === 0 && nearsOf(logOwn).length === 0 && same(idsG(gMown), order12) && same(countsOf(gMown), [0, 0, 0])
+          && same(idsG(gMdown), order12) && nearsOf(logDown).length === 1 && same(countsOf(gMdown), [1, 1, 0]) && same(idsG(gMshut), order12) && nearsOf(logShut).length === 0 && same(countsOf(gMshut), [0, 0, 1]) && meaningOf(gMshut).length === 0
+          && same(idsG(gMlate), order12) && gMlate.report.fatwa.timedOut === false && lateMs < 800
+          && same(nearsOf(logP1), ['near /api/v1/fatwas/near q=' + FSV3.__fatwaTest.cleanText(sentence3, 400) + ' limit=12 scholar=']) && nearNew.every((uid) => partIdsM(p1).includes(uid)) && same(meaningOf(p1).map((s) => [s.part, s.hits]), [[1, nearList.length]])
+          && nearsOf(logP2).length === 0 && nearsOf(logP3).length === 0 && !nearNew.some((uid) => partIdsM(p2).includes(uid)),
+          ascii(JSON.stringify({ on: idsG(gM).length, lists: poolM && poolM.lists, both: placesM(order12[5]), nears: nearsOf(logB).length, meaning: meaningOf(gM).length, counts: countsOf(gM), off: [idsG(gMoff).length, nearsOf(logOffM).length], noPool: nearsOf(logF3).length, own: nearsOf(logOwn).length, down: countsOf(gMdown), shut: countsOf(gMshut), late: [idsG(gMlate).length, lateMs], parts: [nearsOf(logP1).length, partIdsM(p1).length, nearsOf(logP2).length, nearsOf(logP3).length] })));
+        // ---- Mc: through the turn, the one ranking
+        openM(); const logT = [];
+        const tM = await withM(null, () => turn(q3, title3, null, BW2, bothStore({ near: nearList, log: logT }), { near: true }));
+        openM();
+        const tMoff = await withM('off', () => turn(q3, title3, null, BW2, bothStore({ near: nearList }), { near: true }));
+        openM();
+        const tMdown = await withM(null, () => turn(q3, title3, null, BW2, bothStore({ near: nearList, nearThrows: true }), { near: true }));
+        openM();
+        // (the words' order is the rank's own here -- one list -- and the meaning's the near service's: by turns, the words' first)
+        const expectM = byTurns([order12, nearList]);
+        // (and the cut itself, two lists of words and one of meaning: a record of both words' lists stands first among the words, and the meaning's first takes the second turn whatever the words' lists agree on)
+        const frM = (id) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 't' + id, text: 'x', passage: 'x', url: 'https://binbaz.org.sa/fatwas/' + id });
+        const poolWM = (lists, near) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = 'fatwa:t:' + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); })); return { lists: lists.length, seen, ...(near ? { near: new Set(near) } : {}) }; };
+        const rowsWM = ['A', 'B', 'C', 'D', 'M', 'N'].map(frM);
+        const sideBySide = BW2.bw2FatwaCut(rowsWM, [poolWM([['A', 'B', 'C'], ['B', 'C', 'D'], ['M', 'C', 'N']], [3])], { question: q3 }).rows.map((r) => r.title);
+        const oneSum = BW2.bw2FatwaCut(rowsWM, [poolWM([['A', 'B', 'C'], ['B', 'C', 'D'], ['M', 'C', 'N']], null)], { question: q3 }).rows.map((r) => r.title);
+        const twoPools = BW2.bw2FatwaCut(rowsWM, [poolWM([['A', 'B', 'C'], ['B', 'C', 'D']], null), poolWM([['M', 'C', 'N']], [1])], { question: q3 }).rows.map((r) => r.title);
+        const nearT = (t) => [t.out.telemetry.fatwaNearAsked, t.out.telemetry.fatwaNearFellBack, t.out.telemetry.fatwaNearClosed];
+        ok('CC30-Mc THE WORDS\' ORDER AND THE MEANING\'S ORDER STAND SIDE BY SIDE: through the turn the judge is shown the fatwas by turns -- the first of the words, the first of the meaning, the second of each, a record of both at its earlier turn -- the records only the meaning brought among them; in the cut itself the words\' lists are summed as before among themselves and the meaning\'s among themselves, so the meaning\'s first takes the second turn whatever the words\' lists agree on, where with no list marked the one sum of before stands; the pools of several gathers are read the same way; and the [bw2] line counts the searches by meaning; with the switch off the judge\'s listing is the listing of before, letter for letter, and nothing is counted; with the service gone the listing is that same listing and the turn says one search asked and one that brought nothing; the fatwa of the case still opens the answer, letter for letter',
+          same(shownT(tM), expectM.slice(0, shownT(tM).length).map(titleOf3)) && shownT(tM)[0] === titleOf3(order12[0]) && shownT(tM)[1] === titleOf3(order12[5]) && shownT(tM)[3] === titleOf3(nearNew[0])
+          && same(sideBySide, ['tB', 'tM', 'tC', 'tA', 'tN', 'tD']) && same(oneSum, ['tC', 'tB', 'tA', 'tM', 'tD', 'tN']) && same(twoPools, sideBySide) && shownT(tM).length > shownT(tMoff).length && nearNew.every((uid) => shownT(tM).includes(titleOf3(uid)))
+          && tM.out.telemetry.fatwaPooled === 12 + nearNew.length && same(nearT(tM), [1, 0, 0]) && Number.isInteger(tM.out.telemetry.fatwaNearMs) && nearsOf(logT).length === 1
+          && tMoff.listing === tOn.listing && same(nearT(tMoff), [0, 0, 0]) && tMoff.out.telemetry.fatwaPooled === 12
+          && tMdown.listing === tOn.listing && same(nearT(tMdown), [1, 1, 0])
+          && !!rec3 && shows(tM.text, rec3) && tM.out.telemetry.directFatwa === true && tMoff.text === tOn.text,
+          ascii(JSON.stringify({ on: shownT(tM).length, off: shownT(tMoff).length, first: shownT(tM)[0] === titleOf3(order12[0]), sideBySide, oneSum, pooled: tM.out.telemetry.fatwaPooled, near: nearT(tM), offSame: tMoff.listing === tOn.listing, down: [tMdown.listing === tOn.listing, nearT(tMdown)], direct: tM.out.telemetry.directFatwa })));
+        // ---- Md: only the before-writing gather's own search is by meaning
+        const tbl = () => ({ rows: [], add(row) { this.rows.push(row); return row; }, byRef() { return null; } });
+        const logL = []; const logQ = []; const logY = [];
+        const asLoop = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { band: 'adult', table: tbl(), spend: [], degraded: [], fetchImpl: bothStore({ near: nearList, log: logL }) });
+        const noPool = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { band: 'adult', nearFatwas: true, table: tbl(), spend: [], degraded: [], fetchImpl: bothStore({ near: nearList, log: logQ }) });
+        const asTeen = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { band: 'teen', table: tbl(), spend: [], degraded: [], fetchImpl: bothStore({ near: nearList, log: logY }) });
+        const pooledCtx = { band: 'adult', nearFatwas: true, poolFatwas: true, fatwaPool: { lists: 0, seen: new Map() }, nearCounts: { asked: 0, fellBack: 0, closed: 0, ms: 0 }, noLinkFatwas: true, table: tbl(), spend: [], degraded: [] };
+        const logG = []; openM();
+        const asGather = await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { ...pooledCtx, fetchImpl: bothStore({ near: nearList, log: logG }) });
+        const logW = [];
+        const asWords = await TOOLS.runTool('search_fatawa', { query: q3 }, { ...pooledCtx, fatwaPool: { lists: 0, seen: new Map() }, table: tbl(), fetchImpl: bothStore({ near: nearList, log: logW }) });
+        openM(); const logGL = [];
+        await TOOLS.runTool('search_fatawa', { query: long3, near: true }, { ...pooledCtx, fatwaPool: { lists: 0, seen: new Map() }, table: tbl(), fetchImpl: bothStore({ near: nearList, log: logGL }) });
+        const noLink3 = others3.filter((uid) => admitted(uid) && !FSV3.__fatwaTest.normalizeRecord(pool3.get(uid), ctxQ, false, false, true));
+        const linkRun = async (keep) => (noLink3.length ? (await TOOLS.runTool('search_fatawa', { query: q3, near: true }, { ...pooledCtx, noLinkFatwas: keep, fatwaPool: { lists: 0, seen: new Map() }, table: tbl(), fetchImpl: bothStore({ near: [noLink3[0]] }) })).added.length : -1);
+        openM(); const kept3 = await linkRun(true); openM(); const refused3 = await linkRun(false);
+        openM();
+        ok('CC30-Md ONLY THE BEFORE-WRITING GATHER\'S OWN SEARCH IS BY MEANING: the fatwa tool asked as the free-brain loop asks it (an adult\'s turn, a teen reader\'s) sends nothing to the near service whatever its input says, nor does a gather that does not pool its fatwas; asked by the gather that pools them, its records are rows as a searched record\'s are, written in the gather\'s pool as one list and counted, its question sent whole, and a record with no link kept where the gather keeps such records and refused where it does not; and the gather\'s searches by words send nothing to it',
+          nearsOf(logL).length === 0 && asLoop.near === undefined && nearsOf(logQ).length === 0 && noPool.near === undefined && nearsOf(logY).length === 0 && asTeen.near === undefined
+          && nearsOf(logG).length === 1 && asGather.near === 'used' && same(asGather.added.map((r) => String(r.recordId).replace(/^fatwa:/u, '')), nearList) && asGather.added.every((r) => r.kind === 'fatwa' && !!r.fatwaRecord)
+          && nearsOf(logW).length === 0 && asWords.near === undefined
+          && nearsOf(logGL)[0] === 'near /api/v1/fatwas/near q=' + sentLong + ' limit=12 scholar=' && noLink3.length >= 1 && kept3 === 1 && refused3 === 0,
+          ascii(JSON.stringify({ loop: nearsOf(logL).length, noPool: nearsOf(logQ).length, teen: nearsOf(logY).length, gather: [nearsOf(logG).length, asGather.near, asGather.added.length], words: nearsOf(logW).length, long: (nearsOf(logGL)[0] || '').length, noLink: [noLink3.length, kept3, refused3] })));
+        // ---- Me: the seams
+        const srcOf = (f) => require('fs').readFileSync(path.join(REPO, f), 'utf8');
+        const CU = await esm('lib/cures.js');
+        const count = (s, a) => s.split(a).length - 1;
+        ok('CC30-Me THE SEAMS OF PART M: one switch, CC30_M_MEANING_BESIDE, read in lib/cures.js and asked once (unset: on; off: nothing is asked by meaning); the near service\'s name stands under the app\'s own domain; the search form meaning is one of the closed forms; a caller that hands its own runner hands its own for this search or none is asked; the [bw2] line carries the four counts',
+          count(srcOf('lib/cures.js'), 'CC30_M_MEANING_BESIDE') === 1 && CU.cureOn('M', {}) === true && CU.cureOn('M', { CC30_M_MEANING_BESIDE: 'off' }) === false && CU.cureOn('M', { CC30_M_MEANING_BESIDE: '0' }) === false
+          && count(srcOf('lib/before-writing-v2.js'), "cureOn('M')") === 1 && count(srcOf('lib/before-writing-v2.js'), 'const nearTool = deps.nearTool || (deps.runTool ? null : realRunTool);') === 1
+          && FSV3.FATWA_NEAR_BASE === 'https://fatwa-near.ezik.app' && new URL(FSV3.FATWA_NEAR_BASE).hostname.endsWith('.ezik.app')
+          && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase,meaning'
+          && count(srcOf('api/ask.js'), 'fatwaNearAsked: t.fatwaNearAsked, fatwaNearFellBack: t.fatwaNearFellBack, fatwaNearClosed: t.fatwaNearClosed, fatwaNearMs: t.fatwaNearMs,') === 1,
+          ascii(JSON.stringify({ row: count(srcOf('lib/cures.js'), 'CC30_M_MEANING_BESIDE'), on: CU.cureOn('M', {}), asked: count(srcOf('lib/before-writing-v2.js'), "cureOn('M')"), forms: BW2.BW2_SEARCH_FORMS.length })));
+        // ---------------------------------------------------------------- CC31 A (2026-12-22): THE QUESTION TRAVELS IN THE BODY, NOT IN THE ADDRESS
+        // MEASURED (the review): the reader's question, whole, and the phrases stood in the ADDRESS of the request to the rank service and to the
+        // near service, and a host keeps the address of every request in its own log. Both services answer the same route by POST with a JSON
+        // body of the query's own names and the app asks these two by POST only (lib/fatwa-service.js readRank, rankedPayload, nearUids).
+        // Switch CC31_A_QUESTION_IN_BODY.
+        {
+          const withA = async (word, fn) => { const keep = process.env.CC31_A_QUESTION_IN_BODY; if (word === null) delete process.env.CC31_A_QUESTION_IN_BODY; else process.env.CC31_A_QUESTION_IN_BODY = word;
+            try { return await fn(); } finally { if (keep === undefined) delete process.env.CC31_A_QUESTION_IN_BODY; else process.env.CC31_A_QUESTION_IN_BODY = keep; } };
+          // the store with both services beside it, writing down HOW each of the two was asked: the method, the address's query, the body
+          const storeA = ({ getOnly = false, refuse = 0, seen = [], searched = [] } = {}) => { const inner = bothStore({ near: nearList }); return async (u, init = {}) => {
+            const url = new URL(String(u));
+            if (url.host === RANK3 || url.host === NEAR3) {
+              const method = String(init.method || 'GET').toUpperCase();
+              seen.push({ who: url.host === RANK3 ? 'rank' : 'near', method, path: url.pathname, query: url.search, type: String((init.headers || {})['Content-Type'] || ''), body: typeof init.body === 'string' ? init.body : null, redirect: String(init.redirect || '') });
+              // (a service that knows GET only, as the two are deployed today: the answer of Python's own server to a method it has no handler for)
+              if (getOnly && method !== 'GET') return { ok: false, status: 501, url: String(u), redirected: false, headers: { get: () => 'text/html;charset=utf-8' }, text: async () => '<html><body>Unsupported method</body></html>', json: async () => { throw new Error('not json'); } };
+              if (refuse) return json3(u, refuse, '{"ok":false}');
+            } else if (url.pathname === '/api/v1/fatwas/search') searched.push(1);
+            return inner(u, init);
+          }; };
+          const ALSO = ['first phrase here', 'second | phrase'];
+          const ctxS = { ...ctxQ, resolvedScholar: { id: String((entry3 && entry3.canonicalId) || ''), display: String((entry3 && entry3.name) || '') } };
+          const rankA = async (store, ctx = ctxQ) => { try { const r = await FSV3.__fatwaTest.searchFatwasWithVerification(ctx, { rank: true, also: ALSO, fetchImpl: store, keepNoLink: true }, okCheck); return { outcome: r.rank && r.rank.outcome, records: (r.records || []).map((x) => String(x.id)) }; } catch (error) { const v = error && error.verification; return { outcome: (v && v.rank && v.rank.outcome) || (error && error.fatwaRank && error.fatwaRank.outcome) || 'threw', records: [] }; } };
+          const nearA = async (store, ctx = ctxQ) => { const n = await FSV3.searchFatwasNear(ctx, { fetchImpl: store, keepNoLink: true }, okCheck); return { outcome: n.near.outcome, calls: n.calls, records: (n.records || []).map((x) => String(x.id)) }; };
+          const both = async (word, opts = {}, ctx = ctxQ) => { const seen = []; openM(); const r = await withA(word, () => rankA(storeA({ ...opts, seen }), ctx)); const n = await withA(word, () => nearA(storeA({ ...opts, seen }), ctx)); return { seen, r, n, open: [FSV3.fatwaRankOpen(), FSV3.fatwaNearOpen()] }; };
+          const paramsOf = (e) => { if (e.method === 'POST') { try { const b = JSON.parse(e.body); return Object.fromEntries(Object.entries(b).map(([k, v]) => [k, String(v)])); } catch { return null; } } return Object.fromEntries(new URLSearchParams(e.query)); };
+          const keysOf = (e) => { try { return Object.keys(JSON.parse(e.body)).join(); } catch { return 'no body'; } };
+          const one = (run, who) => run.seen.filter((e) => e.who === who);
+
+          const aOn = await both(null); const aOff = await both('off'); const aOnS = await both(null, {}, ctxS); const aOffS = await both('off', {}, ctxS);
+          ok('CC31-Aa THE TWO SERVICES ARE ASKED BY POST AND THE ADDRESS IS THE ROUTE ALONE: one request to the rank service and one to the near service, each a POST to its own route with NO query in the address, a JSON body and the content type that says so, a redirect refused as before; the body holds the names of the query and no other -- q, also, limit, scholar for the rank; q, limit, scholar for the near -- with the very values the address carried with the switch off (the question whole as cleaned, the phrases joined by the bar with a bar inside a phrase taken out, the limit of twelve, a named scholar own id); the answer is read as before: the same word of how it went and the same records either way',
+            one(aOn, 'rank').length === 1 && one(aOn, 'near').length === 1 && aOn.seen.every((e) => e.method === 'POST' && e.query === '' && e.type === 'application/json' && e.redirect === 'error' && typeof e.body === 'string')
+            && one(aOn, 'rank')[0].path === '/api/v1/fatwas/rank' && one(aOn, 'near')[0].path === '/api/v1/fatwas/near'
+            && keysOf(one(aOn, 'rank')[0]) === 'q,also,limit' && keysOf(one(aOn, 'near')[0]) === 'q,limit' && keysOf(one(aOnS, 'rank')[0]) === 'q,also,limit,scholar' && keysOf(one(aOnS, 'near')[0]) === 'q,limit,scholar'
+            && one(aOff, 'rank').length === 1 && one(aOff, 'near').length === 1 && aOff.seen.every((e) => e.method === 'GET' && e.query.startsWith('?q=') && e.body === null && e.type === '')
+            && same(paramsOf(one(aOn, 'rank')[0]), paramsOf(one(aOff, 'rank')[0])) && same(paramsOf(one(aOn, 'near')[0]), paramsOf(one(aOff, 'near')[0]))
+            && same(paramsOf(one(aOnS, 'rank')[0]), paramsOf(one(aOffS, 'rank')[0])) && same(paramsOf(one(aOnS, 'near')[0]), paramsOf(one(aOffS, 'near')[0]))
+            && paramsOf(one(aOn, 'rank')[0]).q === sentQ && paramsOf(one(aOn, 'rank')[0]).also.split('|').length === 2 && paramsOf(one(aOn, 'rank')[0]).also.split('|')[0] === 'first phrase here' && /^second\s+phrase$/u.test(paramsOf(one(aOn, 'rank')[0]).also.split('|')[1])
+            && paramsOf(one(aOn, 'rank')[0]).limit === '12' && JSON.parse(one(aOn, 'rank')[0].body).limit === 12 && paramsOf(one(aOnS, 'rank')[0]).scholar === named3 && named3 !== ''
+            && aOn.r.outcome === 'used' && aOn.n.outcome === 'used' && same(aOn.r, aOff.r) && same(aOn.n, aOff.n) && aOn.n.records.length >= 1 && same(aOn.open, [true, true]),
+            ascii(JSON.stringify([aOn.seen.map((e) => [e.who, e.method, e.query.length, e.type, keysOf(e)]), aOff.seen.map((e) => [e.who, e.method, e.query.length > 0]), aOn.r.outcome, aOn.n.outcome, aOn.r.records.length, aOff.r.records.length, aOn.n.records.length, aOnS.seen.map(keysOf)])));
+
+          // a service that knows GET only (the two as deployed today)
+          const gOn = await both(null, { getOnly: true });
+          const gSeen2 = []; const gAgainR = await withA(null, () => rankA(storeA({ seen: gSeen2 }))); const gAgainN = await withA(null, () => nearA(storeA({ seen: gSeen2 })));
+          const gOff = await both('off', { getOnly: true });
+          // through the tool, as the gather asks it: the ranked search that fell back is followed by today's request, and counted
+          openM(); const tSeen = []; const tSearched = []; const tCounts = { asked: 0, fellBack: 0, closed: 0, ms: 0 };
+          await withA(null, () => TOOLS.runTool('search_fatawa', { query: q3 }, { band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: tCounts, fetchImpl: storeA({ getOnly: true, seen: tSeen, searched: tSearched }) }));
+          const rOn = await both(null, { refuse: 400 });
+          const r413 = await both(null, { refuse: 413 });
+          ok('CC31-Ab THE FALL BACK IS THE ONE OF BEFORE: a service that knows GET only answers the POST with no schema -- for that turn it is a service that is not there: the ranked search says fell_back and brings no record, the search by meaning says fell_back and brings none, each asked ONCE, and for five minutes neither is asked again (the next ask says closed and sends nothing); asked through the tool as the gather asks it, the ranked search that fell back is counted (asked 1, fell back 1); with the switch off the same service is asked by GET and answers as before; a POST the service refuses for its words (400) falls back and closes nothing, as before; any other refusal closes',
+            one(gOn, 'rank').length === 1 && one(gOn, 'near').length === 1 && gOn.seen.every((e) => e.method === 'POST' && e.query === '')
+            && gOn.r.outcome === 'fell_back' && gOn.r.records.length === 0 && gOn.n.outcome === 'fell_back' && gOn.n.records.length === 0 && gOn.n.calls === 1 && same(gOn.open, [false, false])
+            && gAgainR.outcome === 'closed' && gAgainN.outcome === 'closed' && gSeen2.length === 0
+            && gOff.r.outcome === 'used' && gOff.n.outcome === 'used' && gOff.seen.every((e) => e.method === 'GET') && same(gOff.open, [true, true]) && same(gOff.r, aOff.r) && same(gOff.n, aOff.n)
+            && tSeen.filter((e) => e.who === 'rank').length === 1 && tSeen.every((e) => e.method === 'POST' && e.query === '') && tCounts.asked === 1 && tCounts.fellBack === 1 && tCounts.closed === 0
+            && rOn.r.outcome === 'fell_back' && rOn.n.outcome === 'fell_back' && same(rOn.open, [true, true])
+            && r413.r.outcome === 'fell_back' && r413.n.outcome === 'fell_back' && same(r413.open, [false, false]),
+            ascii(JSON.stringify([gOn.seen.map((e) => [e.who, e.method, e.query.length]), gOn.r.outcome, gOn.n, gOn.open, gAgainR.outcome, gAgainN.outcome, gSeen2.length, gOff.r.outcome, gOff.n.outcome, gOff.open, tSeen.length, tCounts, tSearched.length, rOn.r.outcome, rOn.n.outcome, rOn.open, r413.open])));
+
+          // through the turn: every request of a whole gather turn to the two hosts
+          const turnA = async (word, opts = {}) => { const seen = []; const searched = []; openM(); const got = await withA(word, () => turn(q3, title3, null, BW2, storeA({ ...opts, seen, searched }), { near: true })); return { seen, searched: searched.length, listed: String(got.listing || '').length > 0 }; };
+          const tOnRun = await turnA(null); const tOffRun = await turnA('off'); const tGetRun = await turnA(null, { getOnly: true });
+          const tOnA = tOnRun.seen; const tOffA = tOffRun.seen;
+          openM();
+          const fsvA = srcOf('lib/fatwa-service.js');
+          ok('CC31-Ac THROUGH THE TURN, AND THE SEAMS: in a whole gather turn every request to the rank service and to the near service is a POST whose address holds no query -- the ranked search and each search by meaning -- and with the switch off every one is the GET of before with its query, name for name and value for value; against two services that know GET only the turn goes on as the turn of today: each is asked by POST and by nothing else, the store is searched today own way after the ranked search fell back, and the judge is still shown a listing; one switch, CC31_A_QUESTION_IN_BODY, read in lib/cures.js and asked at the two senders and nowhere else (unset: on); a POST is never sent to an address that holds a query',
+            tOnA.filter((e) => e.who === 'rank').length >= 1 && tOnA.filter((e) => e.who === 'near').length >= 1 && tOnA.every((e) => e.method === 'POST' && e.query === '' && typeof e.body === 'string' && e.type === 'application/json')
+            && tOffA.length === tOnA.length && tOffA.every((e) => e.method === 'GET' && e.query.startsWith('?q=') && e.body === null)
+            && same(tOnA.map(paramsOf), tOffA.map(paramsOf))
+            && tGetRun.seen.filter((e) => e.who === 'rank').length >= 1 && tGetRun.seen.filter((e) => e.who === 'near').length >= 1 && tGetRun.seen.every((e) => e.method === 'POST' && e.query === '') && tGetRun.searched >= 1 && tGetRun.listed === true && tOnRun.searched === 0
+            && count(srcOf('lib/cures.js'), 'CC31_A_QUESTION_IN_BODY') === 1 && CU.cureOn('A', {}) === true && CU.cureOn('A', { CC31_A_QUESTION_IN_BODY: 'off' }) === false && CU.cureOn('A', { CC31_A_QUESTION_IN_BODY: '0' }) === false
+            && count(fsvA, "cureOn('A')") === 2 && count(fsvA, "if (body !== null && url.search !== '') throw new Error('fatwa_rank_path_refused');") === 1
+            && ['lib/free-brain/tools.js', 'lib/before-writing-v2.js', 'api/ask.js'].every((f) => !srcOf(f).includes("cureOn('A'")),
+            ascii(JSON.stringify([tOnA.map((e) => [e.who, e.method, e.query.length]), tOffA.map((e) => [e.who, e.method, e.query.length > 0]), tGetRun.seen.map((e) => [e.who, e.method, e.query.length]), tGetRun.searched, tGetRun.listed, tOnRun.searched, count(srcOf('lib/cures.js'), 'CC31_A_QUESTION_IN_BODY'), count(fsvA, "cureOn('A')")])));
+        }
+      }
+    }
+    // ---------------------------------------------------------------- CC30 L1 (2026-12-21): THE LIBRARY'S POOL, RANKED ONCE BESIDE THE FATWAS
+    // MEASURED (CC29 E4; CC30 L1): the library's engine weighs max(5 x rows asked, 50) passages for a search and returned the first four; the copy
+    // of the service under _cc30 answers `pool: true` with all it weighed, at today's cost. The gather asks the pool, keeps every passage with its
+    // list and place, and the turn ranks the library's passages once and cuts them with the fatwas to the judge's measure (the floors first:
+    // six fatwas, four passages; then one of each in turn). A pool the service cannot answer (the service as deployed refuses the key) is
+    // followed at once by today's request, and for five minutes the library is asked today's way. The switch: lib/cures.js CC30_L1_LIBRARY_POOL.
+    {
+      const WQL = require('./fixtures-speed-wasl.json');
+      const LS = await esm('lib/lib-service.js');
+      const base3 = WQL.w1.search.hits;
+      // (twelve passages: the three recorded ones, each again under other ids -- the pool a search weighed, best first)
+      const twelve = Array.from({ length: 12 }, (_, k) => ({ ...base3[k % 3], atom_id: String(base3[k % 3].atom_id).replace(/:(\d+)$/u, (m, n) => ':' + String(Number(n) + 100 * k).padStart(n.length, '0')) }));
+      const libReply = (u, status, hits) => ({ ok: status === 200, status, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) },
+        text: async () => JSON.stringify(status === 200 ? { ...WQL.w1.search, hits } : { error: { code: 'invalid_request' } }), json: async () => (status === 200 ? { ...WQL.w1.search, hits } : { error: { code: 'invalid_request' } }) });
+      // knows: the copy (answers the pool); !knows: the service as deployed (refuses the key)
+      const libStub = (knows, log = []) => async (u, init) => {
+        const body = JSON.parse(String(init && init.body || '{}')); log.push(body.pool === true ? 'pool' : 'today');
+        if (body.pool === true) return knows ? libReply(u, 200, twelve) : libReply(u, 400, []);
+        return libReply(u, 200, twelve.slice(0, Number(body.limit) || 10));
+      };
+      const withL1 = async (word, fn) => { const keep = process.env.CC30_L1_LIBRARY_POOL; if (word === null) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = word;
+        try { return await fn(); } finally { if (keep === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keep; } };
+      // the client: the key goes only where it is asked; absent, the body of before, byte for byte
+      const bodies = [];
+      const spy = async (u, init) => { bodies.push(String(init && init.body || '')); return libReply(u, 200, twelve.slice(0, 4)); };
+      await LS.searchLibrary('x y', { flagValue: 'on', token: 't', fetchImpl: spy, limit: 4, maxCharsPerHit: 2000 });
+      await LS.searchLibrary('x y', { flagValue: 'on', token: 't', fetchImpl: spy, limit: 4, maxCharsPerHit: 2000, pool: true });
+      await LS.searchLibrary('x y', { flagValue: 'on', token: 't', fetchImpl: spy, limit: 4, maxCharsPerHit: 2000, pool: 'yes' });
+      ok('CC30-L1a THE LIBRARY IS ASKED ITS POOL ONLY WHERE THE CALLER ASKS IT: the body carries pool: true then and only then; otherwise it is the body of before, byte for byte',
+        bodies[0] === JSON.stringify({ q: 'x y', limit: 4, max_chars_per_hit: 2000 }) && bodies[1] === JSON.stringify({ q: 'x y', limit: 4, max_chars_per_hit: 2000, pool: true }) && bodies[2] === bodies[0],
+        ascii(JSON.stringify(bodies.map((b) => b.length))));
+      // the tool: every passage of a pool, its places written; a refused pool asked today's way at once, then the door shut
+      TOOLS.__libPoolTest.open();
+      const libCtx = (fetchImpl) => ({ libFlagValue: 'on', libToken: 't', fetchImpl, resultCap: 4, maxCharsPerHit: 2000, keepFullText: true, poolLibrary: true, libPool: { lists: 0, seen: new Map() }, libPoolCounts: { asked: 0, fellBack: 0, closed: 0 },
+        table: { rows: [], add(row) { this.rows.push(row); return row; }, byRef() { return null; } }, spend: [], degraded: [], failures: {} });
+      const logU = []; const cU = libCtx(libStub(true, logU));
+      const used = await TOOLS.runTool('search_library', { query: 'x y' }, cU);
+      const logR = []; const cR = libCtx(libStub(false, logR));
+      const refused = await TOOLS.runTool('search_library', { query: 'x y' }, cR);
+      const logS = []; const cS = libCtx(libStub(true, logS));
+      const shut = await TOOLS.runTool('search_library', { query: 'x y' }, cS);
+      TOOLS.__libPoolTest.open();
+      ok('CC30-L1b THE TOOL KEEPS EVERY PASSAGE OF A POOL AND SAYS WHERE EACH STOOD: twelve rows, not four, each written in the pool with its list and its place; where the service refuses the pool, today\'s request at once in the same call (four rows), the door then shut: the next search is asked today\'s way at once, and each is counted',
+        used.libPool === 'used' && used.added.length === 12 && JSON.stringify(logU) === '["pool"]' && cU.libPool.lists === 1 && cU.libPool.seen.size === 12
+        && twelve.every((h, k) => JSON.stringify(cU.libPool.seen.get('lib:' + h.atom_id)) === JSON.stringify([[1, k + 1]])) && cU.libPoolCounts.asked === 1 && cU.libPoolCounts.fellBack === 0
+        && !refused.libPool && refused.added.length === 4 && JSON.stringify(logR) === '["pool","today"]' && cR.libPoolCounts.asked === 1 && cR.libPoolCounts.fellBack === 1 && cR.libPool.lists === 0
+        && !shut.libPool && shut.added.length === 4 && JSON.stringify(logS) === '["today"]' && cS.libPoolCounts.closed === 1 && cS.libPoolCounts.asked === 0,
+        ascii(JSON.stringify({ used: used.added.length, logU, refused: refused.added.length, logR, countsR: cR.libPoolCounts, shut: shut.added.length, logS, countsS: cS.libPoolCounts })));
+      // the cut: the passages a search keeps today stay, as the turn's rows of today; the fatwas are cut as before; the pool's further passages,
+      // ranked once, take what the request still holds, best first, right after the last library row of today
+      const fx = (id) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 'f' + id, text: 'x', passage: 'x', url: 'https://binbaz.org.sa/fatwas/' + id });
+      const bx = (id, text = 'y') => ({ kind: 'lib_book', recordId: 'lib:' + id, title: 'b' + id, bookTitle: 'b' + id, text, passage: text });
+      const enc = (id) => ({ kind: 'encyclopedia', recordId: 'enc:' + id, title: 'e' + id, text: 'z', passage: 'z' });
+      const poolL = (prefix, lists, caps = []) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = prefix + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); }));
+        return { lists: lists.length, seen, caps: [0, ...caps] }; };
+      const fIds = Array.from({ length: 20 }, (_, k) => 'F' + k); const bIds = Array.from({ length: 20 }, (_, k) => 'B' + k);
+      // (the library's first search keeps four today; a second search keeps one: B0, and puts B12 and B9 after it -- two searches found them)
+      const libPools = [poolL('lib:', [bIds, ['B0', 'B12', 'B9']], [4, 1])];
+      const rowsL = [...fIds.map((id) => fx(id)), enc(1), bx('B9'), ...['B0', 'B1', 'B2', 'B3'].map((id) => bx(id)), ...bIds.filter((id) => !['B0', 'B1', 'B2', 'B3', 'B9'].includes(id)).map((id) => bx(id)), enc(2)];
+      const cutL = BW2.bw2FatwaCut(rowsL, [poolL('fatwa:t:', [fIds])], { question: 'q', libraryPools: libPools });
+      const titlesL = cutL.rows.map((r) => r.title);
+      const noLib = BW2.bw2FatwaCut(rowsL, [poolL('fatwa:t:', [fIds])], { question: 'q' });
+      // (35 rows: two others and today's four, twenty fatwas, then nine further passages -- B9 and B12 first, found by two searches, then the first search's order)
+      const expectL = [...fIds.map((id) => 'f' + id), 'e1', 'bB0', 'bB1', 'bB2', 'bB3', 'bB9', 'bB12', 'bB4', 'bB5', 'bB6', 'bB7', 'bB8', 'bB10', 'bB11', 'e2'];
+      ok('CC30-L1c THE LIBRARY\'S FURTHER PASSAGES TAKE WHAT THE JUDGE\'S REQUEST STILL HOLDS: the passages a search keeps today stay in their places, counted first; the fatwas are cut as before; the pool\'s further passages, ranked once (two searches before one), fill what is left, best first, right after the last library row of today; with no library pool, the cut of before',
+        JSON.stringify(titlesL) === JSON.stringify(expectL) && cutL.libPooled === 16 && cutL.libCut === 7 && cutL.pooled === 20 && cutL.cut === 0
+        && JSON.stringify(noLib.rows.map((r) => r.title)) === JSON.stringify([...fIds.slice(0, BW2.BW2_F3_JUDGE_ROWS - 22).map((id) => 'f' + id), ...rowsL.slice(20).map((r) => r.title)]) && noLib.libPooled === 0, // (no pool: 22 other rows, the fatwas fill the 13 left)
+        ascii(JSON.stringify({ titles: titlesL.slice(20), libPooled: cutL.libPooled, libCut: cutL.libCut })));
+      // (L1f) the takhrij lookup's passage, which a search of the turn also weighed below its cap (B15 is a further passage of the first search)
+      const takhrijRow = { ...bx('B15'), takhrijBeforeWriting: true };
+      const cutK = BW2.bw2FatwaCut([...rowsL, takhrijRow], [poolL('fatwa:t:', [fIds])], { question: 'q', libraryPools: libPools });
+      ok('CC30-L1f A PASSAGE THE TAKHRIJ LOOKUP BROUGHT IS NEVER A FURTHER PASSAGE: the ladder\'s passage of the asked hadith stays the turn\'s row, in its place, though a search of the turn weighed the same passage below its cap; it is counted with the turn\'s other rows and the further passages fill what is left (one fewer), after it',
+        cutK.rows.filter((r) => r === takhrijRow).length === 1 && cutK.rows.indexOf(takhrijRow) === cutK.rows.length - 9 && cutK.libPooled === 16 && cutK.libCut === 8 && cutK.pooled === 20 && cutK.cut === 0 && cutK.rows.length === BW2.BW2_F3_JUDGE_ROWS,
+        ascii(JSON.stringify({ rows: cutK.rows.length, at: cutK.rows.indexOf(takhrijRow), libPooled: cutK.libPooled, libCut: cutK.libCut })));
+      // the gather and the turn: the pool kept and ranked; the switch off, today's caps and today's body
+      const gatherL = (word, knows, log) => withL1(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false,
+        deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(knows, log) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      TOOLS.__libPoolTest.open();
+      const gLog = []; const gOn = await gatherL(null, true, gLog);
+      TOOLS.__libPoolTest.open();
+      const gLogOff = []; const gOff = await gatherL('off', true, gLogOff);
+      TOOLS.__libPoolTest.open();
+      const gLogR = []; const gR = await gatherL(null, false, gLogR);
+      TOOLS.__libPoolTest.open();
+      const libIds = (g) => g.results.library.map((r) => r.recordId);
+      // (a part's phrases asked of the library: each keeps its pool, as the turn's own searches do; two a phrase with the switch off)
+      const emptyL = { report: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BW2.BW2_SOURCES.map((name) => [name, []])) };
+      const phraseL = (word) => withL1(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false, phraseLibrary: true, partForm: 'phrase', reuse: emptyL,
+        plan: { parts: [{ text: WQL.w1.question, title: '', query: '', fatwaQuery: '', phrases: ['phrase one', 'phrase two'] }], chapter: null, single: null },
+        deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(true) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+      TOOLS.__libPoolTest.open();
+      const phOn = await phraseL(null);
+      TOOLS.__libPoolTest.open();
+      const phOff = await phraseL('off');
+      TOOLS.__libPoolTest.open();
+      const phIds = (g) => [...new Set((g && g.parts && g.parts[0] ? g.parts[0].rows : []).filter((r) => r.kind === 'lib_book').map((r) => r.recordId))];
+      ok('CC30-L1d THE GATHER ASKS THE LIBRARY ITS POOL AND KEEPS IT WHOLE: every library search carries the key, the twelve passages reach the turn (no cap of four), each in the gather\'s pool; with the switch off, no key and today\'s caps; where the service refuses the key, today\'s request and today\'s caps',
+        gLog.length >= 1 && gLog.every((w) => w === 'pool') && libIds(gOn).length === 12 && (gOn.libraryPools || []).length === 1 && gOn.libraryPools[0].lists === gLog.length && gOn.libraryPools[0].caps.filter((c) => Number.isInteger(c) && c > 0).length === gLog.length && gOn.libraryPools[0].caps[1] === BW2.BW2_CAPS.library && gOn.libPoolCounts.asked === gLog.length
+        && gLogOff.every((w) => w === 'today') && libIds(gOff).length <= BW2.BW2_CAPS.library && (gOff.libraryPools || []).length === 0
+        && JSON.stringify(libIds(gR)) === JSON.stringify(libIds(gOff)) && gR.libPoolCounts.fellBack >= 1 && gR.libPoolCounts.fellBack + gR.libPoolCounts.closed === gLogOff.length
+        && phIds(phOn).length === 12 && phIds(phOff).length === BW2.BW2_PHRASE_ROWS,
+        ascii(JSON.stringify({ log: gLog.length, on: libIds(gOn).length, lists: gOn.libraryPools && gOn.libraryPools[0] && gOn.libraryPools[0].lists, off: libIds(gOff).length, logOff: gLogOff.length, r: libIds(gR).length, countsR: gR.libPoolCounts, phOn: phIds(phOn).length, phOff: phIds(phOff).length })));
+      // (L1e) through the turn: the judge is shown the library's passages ranked once and cut, and the [bw2] line counts them; off, the turn of before
+      const SSEL = await esm('lib/finalized-sse-writer.js');
+      const ASKL = await esm('api/ask.js');
+      const turnL = (word) => withL1(word, async () => {
+        const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+        const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+        let listing = '';
+        const out = await BW2.runBw2Turn({
+          question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band: 'adult', libFlagValue: 'on', libToken: 't',
+          cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 },
+          env: { ...process.env, CC30_F2_ANY_WORD: 'off' },
+          deps: {
+            runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(true) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+            ask: async ({ user }) => { listing = user; const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          },
+        });
+        return { out, listing };
+      });
+      TOOLS.__libPoolTest.open();
+      const tlOn = await turnL(null);
+      TOOLS.__libPoolTest.open();
+      const tlOff = await turnL('off');
+      TOOLS.__libPoolTest.open();
+      const booksShown = (t) => [...String(t.listing).matchAll(/^\[\d+\] book: /gmu)].length;
+      ok('CC30-L1e THE JUDGE IS SHOWN THE LIBRARY\'S PASSAGES RANKED ONCE AND CUT: through the turn, more than today\'s four when the request can hold them, and the [bw2] line counts the searches asked for their pool and the further passages ranked and cut; with the switch off, the four of before and no count',
+        booksShown(tlOn) > BW2.BW2_CAPS.library && tlOn.out.telemetry.libPooled === 12 - BW2.BW2_CAPS.library && tlOn.out.telemetry.libCut === 12 - booksShown(tlOn) && tlOn.out.telemetry.libPoolAsked >= 1 && tlOn.out.telemetry.libPoolFellBack === 0
+        && booksShown(tlOff) <= BW2.BW2_CAPS.library && tlOff.out.telemetry.libPooled === 0 && tlOff.out.telemetry.libPoolAsked === 0,
+        ascii(JSON.stringify({ on: booksShown(tlOn), off: booksShown(tlOff), t: [tlOn.out.telemetry.libPoolAsked, tlOn.out.telemetry.libPooled, tlOn.out.telemetry.libCut], tOff: [tlOff.out.telemetry.libPoolAsked, tlOff.out.telemetry.libPooled] })));
+      // ---------------------------------------------------------------- CC31 B (2026-12-22): THE POOL KEY IS SENT ONCE WHILE NOTHING IS KNOWN OF THE LIBRARY
+      // MEASURED (LIVE15, LIVE16: libPoolFellBack 2 on every gather turn): the library as deployed refuses the key (400) and each library search
+      // of a gather asks again today's way in the same call. The five minutes were already kept (CC30 L1b); a gather starts its library searches
+      // side by side, each read the door as open before any had been refused, and each sent the key. Told `libPoolOnce`, one search alone sends
+      // it while nothing is known and those that start meanwhile wait for its word; the [bw2] line counts the keys not sent.
+      {
+        const withB = async (word, fn) => { const keep = process.env.CC31_B_POOL_MEMORY; if (word === null) delete process.env.CC31_B_POOL_MEMORY; else process.env.CC31_B_POOL_MEMORY = word;
+          try { return await fn(); } finally { if (keep === undefined) delete process.env.CC31_B_POOL_MEMORY; else process.env.CC31_B_POOL_MEMORY = keep; } };
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        // a stand-in library that takes time to answer: `log` holds what was asked as it is asked, and a dot as each answer goes out
+        const libSlow = (knows, log, ms = 40) => async (u, init) => {
+          const body = JSON.parse(String(init && init.body || '{}')); log.push(body.pool === true ? 'pool' : 'today');
+          await new Promise((resolve) => setTimeout(resolve, ms)); log.push('.');
+          if (body.pool === true) return knows ? libReply(u, 200, twelve) : libReply(u, 400, []);
+          return libReply(u, 200, twelve.slice(0, Number(body.limit) || 10));
+        };
+        const sideBySide = async (knows, once, { n = 2, log = [], signals = [] } = {}) => {
+          const ctxs = Array.from({ length: n }, (_x, k) => ({ ...libCtx(libSlow(knows, log)), libPoolOnce: once, ...(signals[k] ? { signal: signals[k] } : {}) }));
+          // (a search that never ends is a row's red and not a guard that hangs: three seconds, then the searches are told as not ended)
+          const outs = await Promise.race([Promise.all(ctxs.map((c) => TOOLS.runTool('search_library', { query: 'x y' }, c))), new Promise((resolve) => setTimeout(() => resolve(null), 3000))]);
+          if (!outs) { TOOLS.__libPoolTest.open(); return { log: log.join(' ') + ' NOT_ENDED', rows: [], pooled: [], counts: [] }; }
+          return { log: log.join(' '), rows: outs.map((o) => (o && Array.isArray(o.added) ? o.added.length : -1)), pooled: outs.map((o) => (o && o.libPool === 'used' ? 1 : 0)), counts: ctxs.map((c) => [c.libPoolCounts.asked, c.libPoolCounts.fellBack, c.libPoolCounts.closed]) };
+        };
+        TOOLS.__libPoolTest.open();
+        const refOnce = await sideBySide(false, true);
+        TOOLS.__libPoolTest.open();
+        const refToday = await sideBySide(false, false);
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Ba A LIBRARY THAT REFUSES THE KEY IS SENT IT ONCE: two library searches side by side, nothing yet known of the library -- told to send it once, ONE search sends the key, and when it is refused both ask the way of today at once (the search that waited does not wait for the other search own second request), four rows each, the waiting search counted as a key not sent; not told (the switch off), each sends the key and each falls back, as CC30 did',
+          refOnce.log === 'pool . today today . .' && same(refOnce.rows, [4, 4]) && same(refOnce.counts, [[1, 1, 0], [0, 0, 1]])
+          && refToday.log.startsWith('pool pool . ') && refToday.log.split(' ').filter((w) => w === 'pool').length === 2 && refToday.log.split(' ').filter((w) => w === 'today').length === 2 && same(refToday.rows, [4, 4]) && same(refToday.counts, [[1, 1, 0], [1, 1, 0]]),
+          ascii(JSON.stringify([refOnce, refToday])));
+        TOOLS.__libPoolTest.open();
+        const accLog = [];
+        const accFirst = await sideBySide(true, true, { log: accLog });
+        const accNext = await sideBySide(true, true, { log: accLog });
+        TOOLS.__libPoolTest.open();
+        const accToday = await sideBySide(true, false);
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bb A LIBRARY THAT TAKES THE KEY IS ASKED AS CC30 ASKS IT: both searches send the key and both keep their pool of twelve -- while nothing is known the second waits for the first word and then sends it; once the library has taken the key no search waits (the next two are both asked before either is answered); not told, both at once as CC30',
+          accFirst.log === 'pool . pool .' && same(accFirst.rows, [12, 12]) && same(accFirst.pooled, [1, 1]) && same(accFirst.counts, [[1, 0, 0], [1, 0, 0]])
+          && accNext.log === 'pool . pool . pool pool . .' && same(accNext.pooled, [1, 1]) && same(accNext.counts, [[1, 0, 0], [1, 0, 0]])
+          && accToday.log === 'pool pool . .' && same(accToday.pooled, [1, 1]),
+          ascii(JSON.stringify([accFirst, accNext, accToday])));
+        // five minutes of an injected clock
+        const realNow = Date.now; let skew = 0;
+        let clock = null;
+        try {
+          Date.now = () => realNow() + skew;
+          TOOLS.__libPoolTest.open();
+          const first = await sideBySide(false, true);
+          const soon = await sideBySide(false, true);
+          skew = TOOLS.LIB_POOL_CLOSED_MS - 2000;
+          const almost = await sideBySide(false, true);
+          skew = TOOLS.LIB_POOL_CLOSED_MS + 2000;
+          const after = await sideBySide(false, true);
+          const afterSoon = await sideBySide(false, true);
+          clock = { first, soon, almost, after, afterSoon };
+        } finally { Date.now = realNow; }
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bc THE NEXT TURNS DO NOT SEND THE KEY UNTIL FIVE MINUTES HAVE PASSED: after a refusal the next searches ask the way of today at once and each is counted as a key not sent -- at once, and two seconds short of five minutes of an injected clock; two seconds past them ONE search sends the key again (refused: the door shut again, and the searches after it send none)',
+          !!clock && clock.first.log === 'pool . today today . .'
+          && clock.soon.log === 'today today . .' && same(clock.soon.counts, [[0, 0, 1], [0, 0, 1]]) && same(clock.soon.rows, [4, 4])
+          && clock.almost.log === 'today today . .' && same(clock.almost.counts, [[0, 0, 1], [0, 0, 1]])
+          && clock.after.log === 'pool . today today . .' && same(clock.after.counts, [[1, 1, 0], [0, 0, 1]])
+          && clock.afterSoon.log === 'today today . .',
+          ascii(JSON.stringify(clock)));
+        // the library took the key, then refuses it: after the five minutes ONE search asks again
+        let turned = null;
+        try {
+          skew = 0; Date.now = () => realNow() + skew;
+          TOOLS.__libPoolTest.open();
+          const took = await sideBySide(true, true);
+          const refusedNow = await sideBySide(false, true);
+          skew = TOOLS.LIB_POOL_CLOSED_MS + 2000;
+          const later = await sideBySide(false, true);
+          turned = { took, refusedNow, later };
+        } finally { Date.now = realNow; }
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bh A LIBRARY THAT TOOK THE KEY AND THEN REFUSES IT IS ASKED ONCE AFTER THE FIVE MINUTES: while the library is known to take the key no search waits, so the two searches that meet the refusal both sent it (as CC30); the refusal is remembered, and two seconds past the five minutes ONE search sends the key and the other waits for its word',
+          !!turned && same(turned.took.pooled, [1, 1]) && turned.refusedNow.log.startsWith('pool pool . ') && same(turned.refusedNow.counts, [[1, 1, 0], [1, 1, 0]])
+          && turned.later.log === 'pool . today today . .' && same(turned.later.counts, [[1, 1, 0], [0, 0, 1]]),
+          ascii(JSON.stringify(turned)));
+        const gone = new AbortController(); gone.abort();
+        const left = await sideBySide(false, true, { signals: [gone.signal] });
+        TOOLS.__libPoolTest.open();
+        ok('CC31-Bd A SEARCH THAT WAS ABANDONED SAYS NOTHING OF THE LIBRARY: where the search that was asking has been left by its own caller, the door is not shut by it and the search that waited asks in its place -- it sends the key itself, is refused, and asks the way of today (four rows)',
+          left.rows[1] === 4 && same(left.counts[1], [1, 1, 0]) && left.counts[0][1] === 0,
+          ascii(JSON.stringify(left)));
+        // the gather tells the tool; the switch off is CC30
+        const gatherB = (word, knows, log) => withB(word, () => BW2.gatherBw2({ question: WQL.w1.question, budgetMs: 5000, libFlagValue: 'on', libToken: 't', poolFatwas: false, rankFatwas: false,
+          plan: { parts: [{ text: 'part one', title: '', query: 'part one', fatwaQuery: '' }, { text: 'part two', title: '', query: 'part two', fatwaQuery: '' }], chapter: null, single: null },
+          deps: { runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libSlow(knows, log, 20) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, scholarBooksOf: async () => null } }));
+        const keys = (log) => log.filter((w) => w === 'pool').length; const todays = (log) => log.filter((w) => w === 'today').length;
+        TOOLS.__libPoolTest.open();
+        const gbLog = []; const gbOn = await gatherB(null, false, gbLog);
+        TOOLS.__libPoolTest.open();
+        const gbLogOff = []; const gbOff = await gatherB('off', false, gbLogOff);
+        TOOLS.__libPoolTest.open();
+        const gbLogAcc = []; const gbAcc = await gatherB(null, true, gbLogAcc);
+        TOOLS.__libPoolTest.open();
+        const gbLogAccOff = []; const gbAccOff = await gatherB('off', true, gbLogAccOff);
+        TOOLS.__libPoolTest.open();
+        const idsB = (g) => JSON.stringify(g.results.library.map((r) => r.recordId));
+        ok('CC31-Be THE GATHER TELLS ITS LIBRARY SEARCHES: against a library that refuses the key a gather of a question and two parts sends the key ONCE and asks every search the way of today -- the same searches and the same rows as with the switch off, which sends the key once for every search that starts before the first refusal; the gather counts the keys not sent; against a library that takes the key every search carries it, with the switch on and off, and the rows are the same',
+          keys(gbLog) === 1 && todays(gbLog) === todays(gbLogOff) && keys(gbLogOff) >= 2 && idsB(gbOn) === idsB(gbOff)
+          && gbOn.libPoolCounts.asked === 1 && gbOn.libPoolCounts.fellBack === 1 && gbOn.libPoolCounts.closed === todays(gbLog) - 1
+          && gbOff.libPoolCounts.asked === keys(gbLogOff) && gbOff.libPoolCounts.fellBack === keys(gbLogOff)
+          && todays(gbLogAcc) === 0 && keys(gbLogAcc) === keys(gbLogAccOff) && keys(gbLogAcc) >= 2 && idsB(gbAcc) === idsB(gbAccOff) && gbAcc.libPoolCounts.asked === keys(gbLogAcc) && gbAcc.libPoolCounts.closed === 0,
+          ascii(JSON.stringify({ on: [keys(gbLog), todays(gbLog), gbOn.libPoolCounts], off: [keys(gbLogOff), todays(gbLogOff), gbOff.libPoolCounts], acc: [keys(gbLogAcc), todays(gbLogAcc), gbAcc.libPoolCounts], accOff: [keys(gbLogAccOff), gbAccOff.libPoolCounts] })));
+        // through the turn: the count on the turn's own record, and the line of the handler
+        const turnB = (word, knows) => withB(word, async () => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band: 'adult', libFlagValue: 'on', libToken: 't',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 },
+            env: { ...process.env, CC30_F2_ANY_WORD: 'off' },
+            deps: {
+              runTool: (name, input, ctx) => (name === 'search_library' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: libStub(knows) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+              searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+              ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+              callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+            },
+          });
+          return out.telemetry;
+        });
+        TOOLS.__libPoolTest.open();
+        const tb1 = await turnB(null, false);
+        const tb2 = await turnB(null, false);
+        TOOLS.__libPoolTest.open();
+        const tbOff = await turnB('off', false);
+        TOOLS.__libPoolTest.open();
+        const tbAcc = await turnB(null, true);
+        TOOLS.__libPoolTest.open();
+        const askSrc = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
+        ok('CC31-Bf THE TURN COUNTS THE KEYS NOT SENT: against a library that refuses the key the first turn asks for the pool once and falls back once, and the next turn, inside the five minutes, asks for none and counts every library search as a key not sent; a library that takes the key counts none; with the switch off the turn record holds no such count, and the handler line names it only where the turn record holds it',
+          tb1.libPoolAsked === 1 && tb1.libPoolFellBack === 1 && Number.isInteger(tb1.libPoolClosed)
+          && tb2.libPoolAsked === 0 && tb2.libPoolFellBack === 0 && tb2.libPoolClosed >= 1 && tb2.libPoolClosed === tb1.libPoolClosed + 1
+          && tbAcc.libPoolClosed === 0 && tbAcc.libPoolAsked >= 1 && tbAcc.libPoolFellBack === 0
+          && !('libPoolClosed' in tbOff) && tbOff.libPoolAsked === tbOff.libPoolFellBack && tbOff.libPoolAsked >= 1
+          && askSrc.split("...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),").length === 2,
+          ascii(JSON.stringify({ t1: [tb1.libPoolAsked, tb1.libPoolFellBack, tb1.libPoolClosed], t2: [tb2.libPoolAsked, tb2.libPoolFellBack, tb2.libPoolClosed], acc: [tbAcc.libPoolAsked, tbAcc.libPoolFellBack, tbAcc.libPoolClosed], off: [tbOff.libPoolAsked, tbOff.libPoolFellBack, tbOff.libPoolClosed] })));
+        const CURES_B = await esm('lib/cures.js');
+        ok('CC31-Bg THE SWITCH AND THE FIVE MINUTES: the row is CC31_B_POOL_MEMORY, on where it is not set, off by off, false and 0; a refusal is remembered for five minutes',
+          TOOLS.LIB_POOL_CLOSED_MS === 5 * 60 * 1000 && CURES_B.CURES.B && CURES_B.CURES.B.row === 'CC31_B_POOL_MEMORY' && CURES_B.cureOn('B', {}) === true && ['off', 'false', '0'].every((v) => CURES_B.cureOn('B', { CC31_B_POOL_MEMORY: v }) === false));
+      }
+      // ---------------------------------------------------------------- CC30 L2 (2026-12-21): THE PHRASES' LIBRARY PASSAGES TAKE THE MEASURE BY TURNS
+      // MEASURED (CC30 L2, l2/g on Q): counted with the turn's other rows, ahead of the fatwas, the passages the phrases brought from the library
+      // showed the judge a very-case library passage for 27 questions of 32 against 17 and left it a very-case fatwa for 20 against 24, the
+      // request at up to 42 rows. Now they are ranked once by their own lists and take the judge's measure by turns with the fatwas above the
+      // fatwas' floor of six: a passage, a fatwa, a passage ... each only while the request holds it. A passage one of the turn's own searches
+      // keeps today stays a row of today whoever else brought it, and so does a passage of the takhrij lookup.
+      {
+        const eN = (from, n) => Array.from({ length: n }, (_, k) => enc(from + k));
+        const titles = (cut) => cut.rows.map((r) => r.title);
+        const fPool = () => [poolL('fatwa:t:', [fIds])];
+        // three phrases, two passages each; P1 stands second in two lists -- ranked first; then the first of each phrase, then P3
+        const phrasePool = poolL('lib:', [['P0', 'P1'], ['P2', 'P3'], ['P4', 'P1']]);
+        // (22 other rows: 18 of the encyclopedia and the library's four of today, asked today's way -- no pool holds them)
+        const rowsT = [...fIds.map((id) => fx(id)), ...eN(1, 9), ...['B0', 'B1', 'B2', 'B3'].map((id) => bx(id)), ...['P0', 'P2', 'P4', 'P1', 'P3'].map((id) => bx(id)), ...eN(10, 9)];
+        const ownT = new Set(['B0', 'B1', 'B2', 'B3'].map((id) => 'lib:' + id));
+        const cutT = BW2.bw2FatwaCut(rowsT, fPool(), { question: 'q', phrasePools: [phrasePool], ownLibraryIds: ownT });
+        const expectT = [...fIds.slice(0, 9).map((id) => 'f' + id), ...eN(1, 9).map((r) => r.title), 'bB0', 'bB1', 'bB2', 'bB3', 'bP0', 'bP2', 'bP4', 'bP1', ...eN(10, 9).map((r) => r.title)];
+        // (with no places given the phrases' passages are five more of the turn's other rows, as part P built them: 27 other rows, the fatwas fill the 8 left)
+        const cutN = BW2.bw2FatwaCut(rowsT, fPool(), { question: 'q' });
+        // (a passage of the takhrij lookup with a phrase's record: the turn's row, one more of the other rows -- one phrase passage fewer fits)
+        const takhrijP = { ...bx('P0'), takhrijBeforeWriting: true };
+        const cutTk = BW2.bw2FatwaCut([...rowsT, takhrijP], fPool(), { question: 'q', phrasePools: [phrasePool], ownLibraryIds: ownT });
+        // (a passage the turn's own search brought today's way, which a phrase also put first: a row of today -- one phrase passage, P1, is ranked)
+        const cutOwn = BW2.bw2FatwaCut(rowsT, fPool(), { question: 'q', phrasePools: [poolL('lib:', [['B2', 'P1']])], ownLibraryIds: ownT });
+        ok('CC30-L2a THE PHRASES\' LIBRARY PASSAGES AND THE FATWAS TAKE THE JUDGE\'S MEASURE BY TURNS: after the fatwas\' floor of six, a passage a phrase brought (ranked once by the phrases\' own lists: one two phrases brought before one a single phrase put first), then a fatwa, each while the request holds it -- 35 rows: nine fatwas and four of the five passages, each passage in its place (where three fit, the one two phrases brought is among them and the first of the third phrase is not); with no places given, the cut of before (the passages among the turn\'s other rows); a passage of the takhrij lookup and a passage the turn\'s own search keeps today are the turn\'s rows whoever else brought them',
+          JSON.stringify(titles(cutT)) === JSON.stringify(expectT) && cutT.pooled === 20 && cutT.cut === 11 && cutT.phrasePooled === 5 && cutT.phraseCut === 1 && cutT.rows.length === BW2.BW2_F3_JUDGE_ROWS
+          && JSON.stringify(titles(cutN)) === JSON.stringify([...fIds.slice(0, 8).map((id) => 'f' + id), ...rowsT.slice(20).map((r) => r.title)]) && cutN.phrasePooled === 0 && cutN.phraseCut === 0
+          && cutTk.rows.includes(takhrijP) && cutTk.phrasePooled === 5 && cutTk.phraseCut === 2 && cutTk.rows.length === BW2.BW2_F3_JUDGE_ROWS && titles(cutTk).includes('bP1') && !titles(cutTk).includes('bP4')
+          && cutOwn.phrasePooled === 1 && cutOwn.phraseCut === 0 && titles(cutOwn).includes('bB2') && titles(cutOwn).filter((t) => /^f/u.test(t)).length === 8,
+          ascii(JSON.stringify({ t: titles(cutT).filter((t) => /^b/u.test(t)), f: titles(cutT).filter((t) => /^f/u.test(t)).length, counts: [cutT.cut, cutT.phrasePooled, cutT.phraseCut], n: titles(cutN).filter((t) => /^f/u.test(t)).length, tk: [cutTk.phrasePooled, cutTk.phraseCut], own: [cutOwn.phrasePooled, cutOwn.phraseCut] })));
+        // the pool on: the turn's own search weighed B0..B5 and keeps four today (B4, B5 further passages); the phrases' own gather weighed P0 P1 P9 /
+        // P2 P3 / B2 P1 and keeps two a phrase (P9 a further passage); B2 is a row of today that a phrase also put first
+        const ownPool = poolL('lib:', [['B0', 'B1', 'B2', 'B3', 'B4', 'B5']], [4]);
+        const phraseOwnPool = poolL('lib:', [['P0', 'P1', 'P9'], ['P2', 'P3'], ['B2', 'P1']], [2, 2, 2]);
+        const phrasePoolM = poolL('lib:', [['P0', 'P1'], ['P2', 'P3'], ['B2', 'P1']]);
+        const rowsM = [...fIds.map((id) => fx(id)), ...eN(1, 10), ...['B0', 'B1', 'B2', 'B3', 'B4', 'B5'].map((id) => bx(id)), ...['P0', 'P2', 'P1', 'P3', 'P9'].map((id) => bx(id)), ...eN(11, 10)];
+        const ownM = new Set(['B0', 'B1', 'B2', 'B3', 'B4', 'B5'].map((id) => 'lib:' + id));
+        const cutM = BW2.bw2FatwaCut(rowsM, fPool(), { question: 'q', libraryPools: [ownPool, phraseOwnPool], phrasePools: [phrasePoolM], phraseLibraryPools: [phraseOwnPool], ownLibraryIds: ownM });
+        const expectM = [...fIds.slice(0, 8).map((id) => 'f' + id), ...eN(1, 10).map((r) => r.title), 'bB0', 'bB1', 'bB2', 'bB3', 'bP0', 'bP2', 'bP1', ...eN(11, 10).map((r) => r.title)];
+        // (B4 is a further passage of the turn's own search; a phrase put it first: it is the phrase's passage, by turns, not one of what is left)
+        const cutM2 = BW2.bw2FatwaCut(rowsM, fPool(), { question: 'q', libraryPools: [ownPool, phraseOwnPool], phrasePools: [poolL('lib:', [['B4', 'P0']])], phraseLibraryPools: [phraseOwnPool], ownLibraryIds: ownM });
+        ok('CC30-L2b WITH THE LIBRARY\'S POOL ON THE SAME RULE HOLDS: the rows of today are those the turn\'s OWN searches keep (the caps of the phrases\' own gather make no passage a row of today); a row of today a phrase also put first stays a row of today; the phrases\' two passages each take the measure by turns with the fatwas; and the further passages -- the own search\'s and the phrases\' third -- take only what is left after both (here nothing); a passage the turn\'s own search weighed below its cap, which a phrase put first, is the phrase\'s passage -- it takes its turn, and when the phrases have no more the fatwas go on',
+          JSON.stringify(titles(cutM)) === JSON.stringify(expectM) && cutM.cut === 12 && cutM.phrasePooled === 4 && cutM.phraseCut === 1 && cutM.libPooled === 3 && cutM.libCut === 3
+          && cutM2.phrasePooled === 2 && cutM2.phraseCut === 0 && cutM2.libPooled === 5 && cutM2.cut === 11 && titles(cutM2).includes('bB4') && titles(cutM2).includes('bP0') && cutM2.rows.length === BW2.BW2_F3_JUDGE_ROWS,
+          ascii(JSON.stringify({ b: titles(cutM).filter((t) => /^b/u.test(t)), f: titles(cutM).filter((t) => /^f/u.test(t)).length, counts: [cutM.cut, cutM.phrasePooled, cutM.phraseCut, cutM.libPooled, cutM.libCut] })));
+        // the request full by its characters: 19 wide rows of the encyclopedia (a window of 900 each), the six fatwas of the floor, the library's row
+        // of today -- over 17,100 characters; a phrase's wide passage does not fit, the own search's further passage (one character) does
+        const wideText = 'w '.repeat(700);
+        const wideEnc = Array.from({ length: 19 }, (_, k) => ({ ...enc(100 + k), text: wideText, passage: wideText }));
+        const rowsW = [...fIds.slice(0, 6).map((id) => fx(id)), ...wideEnc, bx('B0'), bx('B5'), bx('PW', wideText)];
+        const cutW = BW2.bw2FatwaCut(rowsW, [poolL('fatwa:t:', [fIds.slice(0, 6)])], { question: 'q', libraryPools: [poolL('lib:', [['B0', 'B5']], [1])], phrasePools: [poolL('lib:', [['PW']])], ownLibraryIds: new Set(['lib:B0', 'lib:B5']) });
+        ok('CC30-L2e A PHRASE\'S PASSAGE THE REQUEST DOES NOT HOLD IS LEFT OUT AND TAKES NO PLACE: where the request is full by its characters, the phrase\'s wide passage is left out and counted, and the library\'s further passage that still fits stands right after the turn\'s last library row of today -- the passage left out, though it stood last, is not that row',
+          JSON.stringify(titles(cutW).slice(-2)) === JSON.stringify(['bB0', 'bB5']) && !titles(cutW).includes('bPW') && cutW.phrasePooled === 1 && cutW.phraseCut === 1 && cutW.libPooled === 1 && cutW.libCut === 0 && cutW.cut === 0 && cutW.chars <= BW2.BW2_F3_JUDGE_CHARS && cutW.chars + BW2.BW2_WINDOW_CHARS > BW2.BW2_F3_JUDGE_CHARS,
+          ascii(JSON.stringify({ last: titles(cutW).slice(-3), counts: [cutW.phrasePooled, cutW.phraseCut, cutW.libPooled, cutW.libCut, cutW.cut], chars: cutW.chars })));
+        // the gather says where each phrase's passages stood, with the pool or without it; a gather whose phrases do not ask the library says nothing
+        const placesSaid = (g) => (g && g.phraseLibPool ? JSON.stringify([g.phraseLibPool.lists, [...g.phraseLibPool.seen.entries()]]) : 'null');
+        const wantPlaces = JSON.stringify([2, [['lib:' + twelve[0].atom_id, [[1, 1], [2, 1]]], ['lib:' + twelve[1].atom_id, [[1, 2], [2, 2]]]]]);
+        ok('CC30-L2c THE GATHER SAYS WHERE EACH PHRASE\'S LIBRARY PASSAGES STOOD: a list a phrase, the two rows a phrase keeps, each passage by its list and its place -- the same with the library\'s pool on (the pool\'s further passages are not among them) and off; a gather whose phrases do not ask the library says none',
+          placesSaid(phOn) === wantPlaces && placesSaid(phOff) === wantPlaces && gOn.phraseLibPool === null,
+          ascii(JSON.stringify([placesSaid(phOn).length, placesSaid(phOff).length, wantPlaces.length, gOn.phraseLibPool === null])));
+      }
+      // ---------------------------------------------------------------- CC30 L3 (2026-12-21): THE SHELVES A QUESTION IS ASKED OF
+      // The tafsir books and the takhrij ladder's books are asked for the question itself: by the kinds the reading wrote of the parts the
+      // writer answers, and where no reading wrote any by the product's own classifiers; the ladder's passages are ranked by the owner's ladder
+      // before their cap (lib/before-writing-v2.js bw2ShelvesOf, bw2LadderRanked, prewriteTakhrij rankRows). Switch CC30_L3_SHELVES.
+      {
+        const RP3 = await esm('lib/request-plan.js'); const SP3 = await esm('lib/source-purpose.js'); const BU3 = await esm('lib/bw2-units.js'); const TL3 = await esm('lib/takhrij-ladder.js');
+        const QT = 'ما تفسير قوله تعالى: ﴿وجعلنا من الماء كل شيء حي﴾؟';      // the meaning of a verse
+        const QH = 'من روى حديث «إنما الأعمال بالنيات»؟';                      // who narrated a hadith it names
+        const QF = 'ما حكم المسح على الجوربين في الوضوء؟';                     // a ruling
+        const MATN3 = BU3.askedHadithOf(QH);
+        // (the fixtures are read by the product's own classifiers as these rows need them: a precondition of every row below)
+        const fxOk = SP3.classifyPurpose(QT) === 'tafsir' && SP3.classifyPurpose(QF) === 'fatwa' && BU3.asksHadithSource(QH) === true && !BU3.asksHadithSource(QF) && !BU3.asksHadithSource(QT) && !!MATN3;
+        const S3 = (o) => { const s = BW2.bw2ShelvesOf(o); return JSON.stringify([s.by, s.tafsir, s.takhrij]); };
+        ok('CC30-L3a THE SHELVES ARE DECIDED IN ONE PLACE: where the reading wrote the kinds of the parts the writer answers, the tafsir books are asked when a part is of kind tafsir and the ladder\'s books when a part of kind hadith needs the narrator, the collector, the grade, its graders or its flaw, or names the takhrij books as its source -- whatever the classifiers say of the words; where no reading wrote any, the product\'s own classifiers decide: the purpose tafsir, and a question that asks the source or the grade of the hadith it names; the needs are words of the reading\'s own closed list',
+          fxOk
+          && S3({ question: QT }) === '["classifier",true,false]' && S3({ question: QH }) === '["classifier",false,true]' && S3({ question: QF }) === '["classifier",false,false]'
+          && S3({ question: QT, parts: [] }) === '["classifier",true,false]' && S3({ question: QT, parts: [null, {}] }) === '["classifier",true,false]'
+          && S3({ question: QT, parts: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }] }) === '["reading",false,false]'
+          && S3({ question: QF, parts: [{ kind: 'ruling', needs: [], source: [] }, { kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }] }) === '["reading",true,false]'
+          && BW2.BW2_TAKHRIJ_NEEDS.length === 5 && BW2.BW2_TAKHRIJ_NEEDS.every((need) => S3({ question: QF, parts: [{ kind: 'hadith', needs: ['text', need], source: [] }] }) === '["reading",false,true]')
+          && S3({ question: QF, parts: [{ kind: 'hadith', needs: ['text'], source: ['takhrij'] }] }) === '["reading",false,true]'
+          && S3({ question: QH, parts: [{ kind: 'hadith', needs: ['text', 'meaning'], source: ['hadith'] }] }) === '["reading",false,false]'
+          && S3({ question: QH, parts: [{ kind: 'ruling', needs: ['narrator'], source: ['takhrij'] }] }) === '["reading",false,false]'
+          && BW2.BW2_TAKHRIJ_NEEDS.every((need) => RP3.PLAN_NEEDS.includes(need)) && RP3.PLAN_KINDS.includes('tafsir') && RP3.PLAN_KINDS.includes('hadith') && RP3.PLAN_SOURCES.includes('takhrij')
+          && JSON.stringify(BW2.BW2_SHELVES_BY) === '["off","reading","classifier"]',
+          ascii(JSON.stringify([fxOk, S3({ question: QT }), S3({ question: QH }), S3({ question: QF })])));
+        // the ladder's passages: the engine's order, and the owner's
+        const idOfN = (n) => TL3.TAKHRIJ_LADDER.find((r) => r.n === n).ids[0];
+        const lad = (n, k) => ({ kind: 'lib_book', recordId: 'lib:' + idOfN(n) + ':000' + k + ':001', subjectId: idOfN(n), title: 'LAD' + n + '.' + k, bookTitle: 'LAD' + n + '.' + k, text: MATN3, fullText: MATN3, passage: MATN3 });
+        const outside = { kind: 'lib_book', recordId: 'lib:FC-999999:0001:001', subjectId: 'FC-999999', title: 'OUT', bookTitle: 'OUT', text: MATN3, fullText: MATN3, passage: MATN3 };
+        const engine = [lad(12, 0), lad(35, 0), lad(3, 0), lad(12, 1), lad(1, 0), lad(3, 1), outside, lad(2, 0)];
+        const names = (rows) => rows.map((r) => r.title).join(' ');
+        const lookups3 = [];
+        const deps3 = {
+          runTool: async () => ({ text: '', added: engine.map((r) => ({ ...r })), calls: 1 }),
+          runnerLookup: (runTool) => async (matns, opts) => { lookups3.push((opts && opts.bookIds ? opts.bookIds.length : TL3.TAKHRIJ_LADDER_IDS.length)); await runTool('search_library', { query: String(matns[0] || '') }, {}); return []; },
+          gradingHeadForQuestion: async () => null,
+        };
+        const pwOn = await BW2.prewriteTakhrij({ question: QH, includeRows: true, gradeHeadWanted: false, budgetMs: 800, env: {}, libFlagValue: 'on', libToken: 't', deps: deps3, rankRows: true });
+        const pwOff = await BW2.prewriteTakhrij({ question: QH, includeRows: true, gradeHeadWanted: false, budgetMs: 800, env: {}, libFlagValue: 'on', libToken: 't', deps: deps3 });
+        ok('CC30-L3b THE LADDER\'S PASSAGES ARE RANKED BEFORE THEIR CAP: one passage a ladder row, the rows in the owner\'s order (the two Shaykhs first, by the ladder\'s own numbers), then the second passage of each -- a book outside the ladder last of its round; the lookup before writing keeps the first three of the ladder\'s passages that carry the asked hadith and counts those it left out; with no ranking asked it keeps every one, in the engine\'s order, as before',
+          fxOk && BW2.BW2_TAKHRIJ_ROWS === BW2.BW2_CAPS.hadith
+          && names(BW2.bw2LadderRanked(engine)) === 'LAD1.0 LAD2.0 LAD3.0 LAD12.0 LAD35.0 OUT LAD3.1 LAD12.1' && BW2.bw2LadderRanked(null).length === 0
+          && names(pwOn.rows) === 'LAD1.0 LAD2.0 LAD3.0' && pwOn.cut === 4 && pwOn.rows.every((r) => r.takhrijBeforeWriting === true)
+          && names(pwOff.rows) === 'LAD12.0 LAD35.0 LAD3.0 LAD12.1 LAD1.0 LAD3.1 LAD2.0' && pwOff.cut === undefined,
+          ascii(JSON.stringify([names(BW2.bw2LadderRanked(engine)), names(pwOn.rows), pwOn.cut, names(pwOff.rows)])));
+        // the gather beside the reading: no reading has spoken -- the classifiers decide whether the ladder is asked, and the lookup is ranked
+        const pre3 = async (question, runtime, env, band = 'adult') => {
+          const pre = BW2.startBw2Pregather({ question, runtime, band, libFlagValue: 'on', libToken: 't', takhrijWired: true, env: { BW2_RETRIEVAL_MS: '600', ...env },
+            deps: { ...deps3, runTool: async (name) => (name === 'search_library' ? deps3.runTool() : { text: '', added: [], calls: 0 }), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true } });
+          const found = pre.preTakhrij ? await pre.preTakhrij : null; await pre.gathered; pre.cancel();
+          return [JSON.parse(pre.takhrijKey)[1], found ? found.rows.length : -1];
+        };
+        const preRows = [await pre3(QH, 'STORED_FIQH', {}), await pre3(QH, 'STORED_FIQH', { CC30_L3_SHELVES: 'off' }), await pre3(QH, 'STORED_FIQH', {}, 'teen'), await pre3(QF, 'STORED_FIQH', {}), await pre3(QH, 'HADITH', {}), await pre3(QH, 'HADITH', { CC30_L3_SHELVES: 'off' })];
+        ok('CC30-L3c THE GATHER BESIDE THE READING ASKS THE LADDER FOR A QUESTION THAT ASKS WHO NARRATED A HADITH, whatever the runtime word: its lookup brings the ladder\'s passages, ranked and cut to three; with the switch off, or for a reader who is not an adult, the lookup brings no passage (the head\'s lookup alone, as before); a ruling question asks nothing; and where the runtime word is HADITH the ladder is asked as before -- three passages with the switch on, every passage with it off',
+          JSON.stringify(preRows) === JSON.stringify([[true, 3], [false, 0], [false, 0], [false, -1], [true, 3], [true, 7]]), JSON.stringify(preRows));
+        // through the turn
+        const turn3 = async ({ question, env = {}, band = 'adult', runtime = 'STORED_FIQH', understood = null, understoodKinds = null, pregather = false, takhrijWired = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const bodies = []; let listing = ''; const lookups = []; let heads = 0;
+          const fetch3 = async (u, init) => { const body = JSON.parse(String(init && init.body || '{}')); bodies.push(body); return libReply(u, 200, twelve.slice(0, Math.min(12, Number(body.limit) || 10))); };
+          const deps = {
+            runTool: (name, input, ctx) => (name !== 'search_library' ? Promise.resolve({ text: '', added: [], calls: 0 })
+              : (input && input.query === '#ladder' ? Promise.resolve({ text: '', added: engine.map((r) => ({ ...r })), calls: 1 }) : TOOLS.runTool(name, input, { ...ctx, fetchImpl: fetch3 }))),
+            searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
+            ask: async ({ user }) => { listing = user; const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+            runnerLookup: (runTool) => async () => { lookups.push(1); await runTool('search_library', { query: '#ladder' }, {}); return []; },
+            gradingHeadForQuestion: async () => { heads += 1; return null; }, applyTakhrij: async (text) => ({ text, entries: [] }),
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '800', ...env };
+          const out = await BW2.runBw2Turn({
+            question, messages: [{ role: 'user', content: question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: 'on', libToken: 't', runtime, takhrijWired,
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, understood, understoodKinds,
+            ...(pregather ? { pregather: BW2.startBw2Pregather({ question, runtime, band, libFlagValue: 'on', libToken: 't', takhrijWired, env: turnEnv, deps }) } : {}),
+            deps,
+          });
+          const tafsirBodies = bodies.filter((b) => b.filters && JSON.stringify(b.filters.book_ids) === JSON.stringify(BW2.TAFSIR_BOOK_IDS)).length;
+          const ladShown = [...String(listing).matchAll(/LAD(\d+)\.(\d)/gu)].map((m) => m[0]);
+          return { tel: [out.telemetry.tafsirAsked, out.telemetry.takhrijAsked, out.telemetry.takhrijCut, out.telemetry.shelvesBy], tafsirBodies, lookups: lookups.length, ladShown: [...new Set(ladShown)].join(' '), pregather: out.telemetry.pregather, heads };
+        };
+        const keepL1of3 = process.env.CC30_L1_LIBRARY_POOL; process.env.CC30_L1_LIBRARY_POOL = 'off'; // (the gather's own reading of L1: these rows count today's library requests)
+        let tT; let tTOff; let tTTeen; let tF; let tTPre; let tTKinds; let tFKinds; let tTPreOff;
+        try {
+          tT = await turn3({ question: QT });
+          tTOff = await turn3({ question: QT, env: { CC30_L3_SHELVES: 'off' } });
+          tTTeen = await turn3({ question: QT, band: 'teen' });
+          tF = await turn3({ question: QF });
+          tTPre = await turn3({ question: QT, pregather: true });
+          tTPreOff = await turn3({ question: QT, pregather: true, env: { CC30_L3_SHELVES: 'off' } });
+          // (a plan the server did not apply hands its parts' kinds beside their completed questions: they decide, not the words)
+          tTKinds = await turn3({ question: QT, understood: [QT, QF], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }] });
+          tFKinds = await turn3({ question: QF, understood: [QF, QT], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }] });
+        } finally { if (keepL1of3 === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keepL1of3; }
+        ok('CC30-L3d THE TAFSIR BOOKS ARE ASKED WHEN THE QUESTION IS THE MEANING OF A VERSE, WITH NO READING: the turn asks the four approved tafsir books once, beside its other library requests, and says who decided (classifier); where the gather beside the reading is reused they are asked then, alone, once; with the switch off, for a reader who is not an adult, or for a ruling question, they are not asked; and the kinds of a plan that was not applied decide over the words -- a verse question whose parts the reading called rulings asks none, a ruling question with a part the reading called tafsir asks them',
+          fxOk
+          && tT.tafsirBodies === 1 && JSON.stringify(tT.tel) === '[true,false,0,"classifier"]'
+          && tTOff.tafsirBodies === 0 && JSON.stringify(tTOff.tel) === '[false,false,0,"off"]'
+          && tTTeen.tafsirBodies === 0 && JSON.stringify(tTTeen.tel) === '[false,false,0,"off"]'
+          && tF.tafsirBodies === 0 && JSON.stringify(tF.tel) === '[false,false,0,"classifier"]'
+          && tTPre.tafsirBodies === 1 && tTPre.tel[0] === true && tTPre.pregather === BW2.BW2_PREGATHER.reused
+          && tTPreOff.tafsirBodies === 0 && tTPreOff.pregather === BW2.BW2_PREGATHER.reused
+          && tTKinds.tafsirBodies === 0 && JSON.stringify(tTKinds.tel) === '[false,false,0,"reading"]'
+          && tFKinds.tafsirBodies === 1 && JSON.stringify(tFKinds.tel) === '[true,false,0,"reading"]',
+          ascii(JSON.stringify([tT, tTOff, tTTeen, tF, tTPre, tTPreOff, tTKinds, tFKinds])));
+        const hOn = await turn3({ question: QH, takhrijWired: true });
+        const hOff = await turn3({ question: QH, takhrijWired: true, env: { CC30_L3_SHELVES: 'off' } });
+        const hTeen = await turn3({ question: QH, takhrijWired: true, band: 'teen' });
+        const hUnwired = await turn3({ question: QH, takhrijWired: false });
+        const hHadithOn = await turn3({ question: QH, takhrijWired: true, runtime: 'HADITH' });
+        const hHadithOff = await turn3({ question: QH, takhrijWired: true, runtime: 'HADITH', env: { CC30_L3_SHELVES: 'off' } });
+        const hKinds = await turn3({ question: QF, takhrijWired: true, understood: [QF, QH], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'hadith', needs: ['narrator'], source: ['takhrij'] }] });
+        // (the gather beside the reading asked the ladder by the classifiers' word; the reading then called both parts rulings)
+        const hPreKinds = await turn3({ question: QH, takhrijWired: true, pregather: true, understood: [QH, QF], understoodKinds: [{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }] });
+        const hPre = await turn3({ question: QH, takhrijWired: true, pregather: true });
+        ok('CC30-L3e THE LADDER\'S BOOKS ARE ASKED FOR THE QUESTION ITSELF WHEN IT ASKS WHO NARRATED A HADITH: on a turn the word test calls fiqh the lookup before writing runs once and the judge is shown the first three of the ladder\'s passages in the owner\'s order, the rest counted as left out; with the switch off, for a reader who is not an adult, or where the takhrij is not wired, no passage of the ladder is shown and none is counted; where the runtime word is HADITH the ladder is asked as before -- three passages with the switch on, all seven with it off; and a part the reading called a hadith that needs its narrator asks the ladder on a ruling question; THE LOOKUP BESIDE THE READING IS THE TURN\'S: asked once where the turn agrees, and where the reading then says the question is not of that kind it is still not asked again -- its passages are left unread',
+          fxOk
+          && hOn.lookups === 1 && hOn.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && JSON.stringify(hOn.tel) === '[false,true,4,"classifier"]'
+          && hOff.ladShown === '' && JSON.stringify(hOff.tel) === '[false,false,0,"off"]'
+          && hTeen.ladShown === '' && JSON.stringify(hTeen.tel) === '[false,false,0,"off"]'
+          && hUnwired.lookups === 0 && hUnwired.ladShown === '' && hUnwired.tel[1] === false
+          && hHadithOn.lookups === 1 && hHadithOn.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && hHadithOn.tel[1] === true && hHadithOn.tel[2] === 4
+          && hHadithOff.lookups === 1 && hHadithOff.ladShown.split(' ').length === 7 && hHadithOff.tel[1] === true && hHadithOff.tel[2] === 0 && hHadithOff.tel[3] === 'off'
+          && hKinds.lookups === 1 && hKinds.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && JSON.stringify(hKinds.tel) === '[false,true,4,"reading"]'
+          && hPre.lookups === 1 && hPre.heads === 1 && hPre.ladShown === 'LAD1.0 LAD2.0 LAD3.0' && JSON.stringify(hPre.tel) === '[false,true,4,"classifier"]'
+          && hPreKinds.lookups === 1 && hPreKinds.heads === 1 && hPreKinds.ladShown === '' && JSON.stringify(hPreKinds.tel) === '[false,false,0,"reading"]',
+          ascii(JSON.stringify([hOn, hOff, hTeen, hUnwired, hHadithOn, hHadithOff, hKinds, hPre, hPreKinds])));
+        // the reading's own words of each part of a plan the server does not apply, beside its completed questions
+        const plan3 = { followup: false, full: '', parts: [{ q: QF, name: 'a', kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { q: QT, name: 'b', kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }] };
+        const asked3 = RP3.partsAskedOf(plan3, 'written_parts', QF + ' ' + QT);
+        const kinds3 = RP3.partKindsOf(plan3, 'written_parts', QF + ' ' + QT);
+        // (a part the server answers itself is no part the writer answers: it has no question among those handed, and no kind beside them)
+        const QW = 'كم يبعد القمر عن الأرض؟';
+        const plan3w = { followup: false, full: '', parts: [plan3.parts[0], { q: QW, name: 'w', kind: 'worldly', needs: [], source: [] }, plan3.parts[1]] };
+        const msg3w = QF + ' ' + QW + ' ' + QT;
+        const served3w = RP3.servedKinds(plan3w, { question: msg3w });
+        const asked3w = RP3.partsAskedOf(plan3w, 'written_parts', msg3w);
+        const kinds3w = RP3.partKindsOf(plan3w, 'written_parts', msg3w);
+        ok('CC30-L3f A PLAN THE SERVER DOES NOT APPLY HANDS ITS PARTS\' KINDS BESIDE THEIR COMPLETED QUESTIONS: the kind, the needs and the sources the reading wrote of each part the writer answers, as many as the questions and in their order -- a part the server answers itself has neither a question nor a kind among them; none where no question is handed',
+          Array.isArray(asked3) && asked3.length === 2 && JSON.stringify(kinds3) === JSON.stringify([{ kind: 'ruling', needs: ['ruling'], source: ['fatwa'] }, { kind: 'tafsir', needs: ['meaning'], source: ['tafsir'] }])
+          && RP3.partKindsOf(plan3, '', QF) === null && RP3.partKindsOf(null, 'written_parts', QF) === null && RP3.partKindsOf({ parts: [plan3.parts[0]] }, 'written_parts', QF) === null
+          && served3w.filter(Boolean).length === 1 && !!served3w[1] && Array.isArray(asked3w) && asked3w.length === 2 && Array.isArray(kinds3w) && kinds3w.length === 2 && kinds3w[0].kind === 'ruling' && kinds3w[1].kind === 'tafsir',
+          ascii(JSON.stringify([asked3 && asked3.length, kinds3, served3w, asked3w && asked3w.length, kinds3w])));
+      }
+      // ---------------------------------------------------------------- CC30 E1 (2026-12-22): THE ENCYCLOPEDIA'S INDEX OPENS FROM ITS PREBUILT FILE
+      // The index is written once (tools/build-encyc-index.mjs -> lib/data/fiqh-search.index.json.gz) and opened from that file where the
+      // before-writing path of an adult's turn asks for it; the gather waits for it inside its own budget (lib/encyclopedia.js openPrebuilt,
+      // warmEncyclopedia; lib/before-writing-v2.js encyclopediaWaitsInBudget, gatherBw2 encycWait). Switch CC30_E1_PREBUILT_INDEX.
+      {
+        const fsE = require('fs'); const zlibE = require('zlib'); const cryptoE = require('crypto'); const osE = require('os'); const { spawnSync: spawnE } = require('child_process');
+        const ENC = await esm('lib/encyclopedia.js');
+        const recPath = path.join(REPO, 'lib/data/fiqh-search.json.gz'); const ixPath = path.join(REPO, 'lib/data/fiqh-search.index.json.gz');
+        const recGz = fsE.readFileSync(recPath);
+        const ixText = fsE.existsSync(ixPath) ? zlibE.gunzipSync(fsE.readFileSync(ixPath)).toString('utf8') : '';
+        const headE = ixText ? JSON.parse(ixText.slice(0, ixText.indexOf('\n'))) : null;
+        const records = JSON.parse(zlibE.gunzipSync(recGz).toString('utf8'));
+        const wantText = await ENC.encycIndexText(recGz);
+        const vercelE = JSON.parse(fsE.readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+        const bundled = String(((vercelE.functions || {})['api/ask.js'] || {}).includeFiles || '');
+        ok('CC30-E1a THE PREBUILT INDEX IS THIS RECORDS FILE\'S: its head line names the format, the SHA-256 of lib/data/fiqh-search.json.gz as it is on disk and the count of its records; the file holds exactly the text the product writes for these records today (the head, then the index MiniSearch builds from them with the product\'s own options) -- a records file or an option that changes reddens this row until tools/build-encyc-index.mjs is run; and the function that answers a question bundles the file beside the records',
+          !!headE && Object.keys(headE).join() === 'format,records,count' && headE.format === ENC.ENCYC_INDEX_FORMAT && headE.records === cryptoE.createHash('sha256').update(recGz).digest('hex') && headE.count === records.length
+          && ixText === wantText && JSON.stringify(ENC.ENCYC_OPENED.slice(0, 3)) === '["none","prebuilt","built"]'
+          && bundled.includes('fiqh-search.index.json.gz') && bundled.includes('fiqh-search.json.gz') && bundled.includes('fiqh-articles.bin'),
+          ascii(JSON.stringify([headE && headE.format, headE && headE.count, records.length, ixText.length, wantText.length, ixText === wantText, bundled])));
+        // one fresh process, six fresh copies of the module (each has its own memo), each opened once from its own working folder (a folder
+        // with NO prebuilt file cannot be made here -- the module finds the repository's own beside itself; that case is measured on a tree
+        // without the file: CC30-evidence/AC-E1.txt)
+        const tmpE = fsE.mkdtempSync(path.join(osE.tmpdir(), 'cc30-e1-'));
+        const folder = (name, text) => { const dir = path.join(tmpE, name, 'lib', 'data'); fsE.mkdirSync(dir, { recursive: true }); fsE.copyFileSync(recPath, path.join(dir, 'fiqh-search.json.gz')); if (text !== null) fsE.writeFileSync(path.join(dir, 'fiqh-search.index.json.gz'), text); return path.join(tmpE, name); };
+        const body = ixText.slice(ixText.indexOf('\n') + 1);
+        const headed = (h) => zlibE.gzipSync(Buffer.from(JSON.stringify(h) + '\n' + body, 'utf8'), { level: 1 });
+        const cases = [
+          ['asked', REPO, true], ['not_asked', REPO, false],
+          ['other_records', folder('other_records', headed({ ...headE, records: '0'.repeat(64) })), true],
+          ['other_format', folder('other_format', headed({ ...headE, format: headE ? headE.format + 1 : 0 })), true],
+          ['other_count', folder('other_count', headed({ ...headE, count: headE ? headE.count + 1 : 0 })), true],
+          ['not_a_file', folder('not_a_file', Buffer.from('not a gzip file')), true],
+        ];
+        const probes = [100, 900, 2000].map((k) => records[k % records.length].term);
+        const childCode = [
+          'import { pathToFileURL } from "node:url";',
+          'const [cases, probes, modulePath] = JSON.parse(process.argv[1]);',
+          'const out = [];',
+          'for (const [name, cwd, asked] of cases) {',
+          '  process.chdir(cwd);',
+          '  const ENC = await import(pathToFileURL(modulePath).href + "?case=" + name);',
+          '  const before = ENC.encyclopediaOpened();',
+          '  const ok = asked ? await ENC.warmEncyclopedia({ prebuilt: true }) : await ENC.warmEncyclopedia();',
+          '  const found = [];',
+          '  for (const q of probes) { const got = await ENC.searchStoredCorpus(q, { limit: 6 }); found.push([got.recordCount, got.records.map((r) => r.id + ":" + r.part + ":" + r.snippet.length + ":" + r.text.length).join(",")]); }',
+          '  out.push([name, before, ok, ENC.encyclopediaOpened(), ENC.encyclopediaReady(), JSON.stringify(found)]);',
+          '}',
+          'console.log("E1CASES " + JSON.stringify(out));',
+        ].join('\n');
+        const ran = spawnE(process.execPath, ['--input-type=module', '-e', childCode, JSON.stringify([cases, probes, path.join(REPO, 'lib/encyclopedia.js')])], { cwd: REPO, encoding: 'utf8', timeout: 120000, maxBuffer: 16 * 1024 * 1024 });
+        try { fsE.rmSync(tmpE, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
+        const lineE = String(ran.stdout || '').split('\n').find((l) => l.startsWith('E1CASES '));
+        const got = lineE ? JSON.parse(lineE.slice(8)) : [];
+        const word = Object.fromEntries(got.map((g) => [g[0], g[3]]));
+        const answers = got.map((g) => g[5]);
+        ok('CC30-E1b THE INDEX IS OPENED FROM THE PREBUILT FILE ONLY WHERE THE CALLER ASKS AND ONLY WHERE THE FILE IS THESE RECORDS\': in a fresh process a caller that asks for it opens the prebuilt index and one that does not builds as before; a file whose head names another records file, another format or another count, and a file that is no gzip file are each followed by the build of before, in the same call; and the index answers the same either way -- the same records in the same order, the same count, the same stored text -- for three entry titles of the records file',
+          got.length === 6 && got.every((g) => g[1] === 'none' && g[2] === true && g[4] === true)
+          && word.asked === 'prebuilt' && word.not_asked === 'built' && word.other_records === 'built' && word.other_format === 'built' && word.other_count === 'built' && word.not_a_file === 'built'
+          && answers.every((a) => a === answers[0]) && JSON.parse(answers[0] || '[]').length === 3 && JSON.parse(answers[0] || '[]').every((f) => f[0] === records.length && f[1].split(',').length >= 1 && f[1] !== ''),
+          ascii(JSON.stringify([ran.status, got.map((g) => g.slice(0, 5)), answers.map((a) => a === answers[0]), String(ran.stderr || '').slice(0, 120)])));
+        // the gather: the wait
+        const gatherE = async ({ encycWait, warmMs, budgetMs = 900, opened = 'prebuilt', reuse = null }) => {
+          let ready = false; const warmed = []; const t0 = Date.now();
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs, encycColdMs: 300, ...(encycWait === undefined ? {} : { encycWait }), ...(reuse ? { reuse, plan: { parts: [], chapter: null, single: null } } : {}),
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }), encyclopediaReady: () => ready,
+              warmEncyclopedia: (...args) => { warmed.push(args.length ? JSON.stringify(args[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, warmMs); }); },
+              searchStoredCorpus: async () => ({ records: [{ id: 'F00001', term: 't', part: 1, snippet: 's', text: 'x' }] }),
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }), encyclopediaOpened: () => opened } });
+          return { rows: ((out.results || {}).encyclopedia || []).length, cold: out.encyclopediaCold === true, index: out.encycIndex, warmed: warmed.join('|'), ms: Date.now() - t0, out };
+        };
+        const gOn = await gatherE({ encycWait: true, warmMs: 450 });
+        const gOff = await gatherE({ encycWait: false, warmMs: 450 });
+        const gBare = await gatherE({ warmMs: 450 });
+        const gLate = await gatherE({ encycWait: true, warmMs: 4000, budgetMs: 500 });
+        const gOdd = await gatherE({ encycWait: true, warmMs: 10, opened: 'somewhere' });
+        const gKept = await gatherE({ encycWait: true, warmMs: 10, opened: 'built', reuse: gOn.out });
+        const waits = [['adult', {}], ['adult', { CC30_E1_PREBUILT_INDEX: 'off' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'false' }], ['adult', { CC30_E1_PREBUILT_INDEX: '0' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'on' }], ['teen', {}], ['young', {}], [undefined, {}]].map(([band, env]) => BW2.encyclopediaWaitsInBudget(band, env));
+        ok('CC30-E1c THE GATHER WAITS FOR THE INDEX INSIDE ITS OWN BUDGET: where the wait is asked an index that opens in 450 ms -- past the 300 ms of before -- is waited for, its search is asked and its rows come, and the index is asked for from its prebuilt file; where it is not asked (the switch off, or a caller that names no wait) the encyclopedia is cold after 300 ms and asked nothing, and the index is asked for as before, with no word; an index that does not open by the gather\'s own deadline leaves the encyclopedia cold AT that deadline and holds the gather no longer; the gather says how the process opened its index in one closed word, an unknown word reads none, and a gather that takes another\'s sources takes its word; the wait is asked on an adult\'s turn with the switch on, and never for a young or a teen reader',
+          gOn.rows === 1 && gOn.cold === false && gOn.warmed === '{"prebuilt":true}' && gOn.index === 'prebuilt' && gOn.ms >= 440 && gOn.ms < 900
+          && gOff.rows === 0 && gOff.cold === true && gOff.warmed === 'bare' && gOff.ms >= 290 && gOff.ms < 440
+          && gBare.rows === 0 && gBare.cold === true && gBare.warmed === 'bare'
+          && gLate.rows === 0 && gLate.cold === true && gLate.warmed === '{"prebuilt":true}' && gLate.ms >= 490 && gLate.ms < 1500
+          && gOdd.index === 'none' && gOdd.rows === 1 && gKept.index === 'prebuilt'
+          && JSON.stringify(waits) === '[true,false,false,false,true,false,false,false]',
+          ascii(JSON.stringify([[gOn.rows, gOn.cold, gOn.warmed, gOn.index, gOn.ms], [gOff.rows, gOff.cold, gOff.warmed, gOff.ms], [gBare.cold, gBare.warmed], [gLate.rows, gLate.cold, gLate.ms], gOdd.index, gKept.index, waits])));
+        // the turn and the gather beside the reading: every request for the index of an adult's turn names the prebuilt file
+        const turnE = async ({ env = {}, band = 'adult', pregather = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          let ready = false; const warmed = [];
+          const deps = {
+            runTool: async () => ({ text: '', added: [], calls: 0 }),
+            encyclopediaReady: () => ready,
+            warmEncyclopedia: (...args) => { warmed.push(args.length ? JSON.stringify(args[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 450); }); },
+            searchStoredCorpus: async () => ({ records: [{ id: 'F00001', term: 't', part: 1, snippet: 's', text: 'x' }] }),
+            encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet, bookTitle: 'e' }), encyclopediaOpened: () => 'prebuilt',
+            ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          // (CC30 E2: these rows are the turn whose encyclopedia is the records' -- E2's switch off; with it on: rows CC30-E2d and E2e)
+          // (CC31 I: and the turn that opens its index on the serving thread -- I's switch off; with it on: row CC31-If)
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', CC30_E2_SECTIONS: 'off', CC31_I_INDEX_APART: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, ...(pre ? { pregather: pre } : {}), deps,
+          });
+          return { warmed: [...new Set(warmed)].join('|'), calls: warmed.length, cold: out.telemetry.encyclopediaCold, index: out.telemetry.encycIndex };
+        };
+        const tOn = await turnE({});
+        const tOff = await turnE({ env: { CC30_E1_PREBUILT_INDEX: 'off' } });
+        const tTeen = await turnE({ band: 'teen' });
+        const tPre = await turnE({ pregather: true });
+        const tPreOff = await turnE({ pregather: true, env: { CC30_E1_PREBUILT_INDEX: 'off' } });
+        ok('CC30-E1d THROUGH THE TURN: on an adult\'s turn every request for the index names its prebuilt file -- the turn\'s first one too, for the first request of a process decides how its index opens -- the turn\'s own gather and the gather beside the reading both wait for an index that opens in 450 ms and the encyclopedia is not cold; with the switch off, and on a turn that is not an adult\'s, every request is the request of before and the encyclopedia is cold after 300 ms; the turn says how the index was opened in the closed word',
+          tOn.calls >= 2 && tOn.warmed === '{"prebuilt":true}' && tOn.cold === false && tOn.index === 'prebuilt'
+          && tOff.calls >= 2 && tOff.warmed === 'bare' && tOff.cold === true
+          && tTeen.calls >= 2 && tTeen.warmed === 'bare' && tTeen.cold === true
+          && tPre.calls >= 2 && tPre.warmed === '{"prebuilt":true}' && tPre.cold === false && tPre.index === 'prebuilt'
+          && tPreOff.warmed === 'bare' && tPreOff.cold === true,
+          ascii(JSON.stringify([tOn, tOff, tTeen, tPre, tPreOff])));
+      }
+      // ---------------------------------------------------------------- CC30 E2 (2026-12-22): THE ENCYCLOPEDIA IS SEARCHED BY ITS ARTICLES' OWN SECTIONS
+      // Every article of lib/data/fiqh-articles.bin is cut by its own numbered sections into units of about the judge's window
+      // (lib/encyclopedia-sections.js cutArticle) and indexed (tools/build-encyc-sections.mjs -> lib/data/fiqh-sections.index.json.gz); the
+      // before-writing path of an adult's turn searches the units and the judge is shown the unit that matched, whole
+      // (lib/encyclopedia.js searchSections; lib/before-writing-v2.js encyclopediaSectionsAsked, gatherBw2 encycSections). Switch CC30_E2_SECTIONS.
+      {
+        const fsS = require('fs'); const zlibS = require('zlib'); const cryptoS = require('crypto'); const osS = require('os'); const { spawnSync: spawnS } = require('child_process');
+        const ENC = await esm('lib/encyclopedia.js'); const SEC = await esm('lib/encyclopedia-sections.js');
+        const recPath = path.join(REPO, 'lib/data/fiqh-search.json.gz'); const artPath = path.join(REPO, 'lib/data/fiqh-articles.bin'); const secPath = path.join(REPO, 'lib/data/fiqh-sections.index.json.gz');
+        const recGz = fsS.readFileSync(recPath); const artBin = fsS.readFileSync(artPath);
+        const secText = fsS.existsSync(secPath) ? zlibS.gunzipSync(fsS.readFileSync(secPath)).toString('utf8') : '';
+        const headS = secText ? JSON.parse(secText.slice(0, secText.indexOf('\n'))) : null;
+        const records = JSON.parse(zlibS.gunzipSync(recGz).toString('utf8'));
+        const sha = (b) => cryptoS.createHash('sha256').update(b).digest('hex');
+        const wantText = await ENC.encycSectionsText(recGz, artBin);
+        const vercelS = JSON.parse(fsS.readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+        const bundled = String(((vercelS.functions || {})['api/ask.js'] || {}).includeFiles || '');
+        // the archive, cut again here: every article's units
+        let unitsAll = 0; let longest = 0; let disorder = 0; let withArticle = 0; let bare = 0; let chars = 0; let covered = 0;
+        for (const record of records) {
+          const text = SEC.articleFromBytes(artBin, Number(String(record.id).slice(1)));
+          const units = text ? SEC.cutArticle(text) : [];
+          if (!units.length) { bare += 1; continue; }
+          withArticle += 1; chars += text.length; let prev = 0;
+          for (const u of units) { unitsAll += 1; covered += u.end - u.start; longest = Math.max(longest, u.end - u.start); if (u.start < prev || u.end <= u.start || text.slice(u.start, u.end) !== text.slice(u.start, u.end).trim()) disorder += 1; prev = u.end; }
+        }
+        const entryIds = new Set(((headS && headS.entries) || []).map((e) => e[0]));
+        ok('CC30-E2a THE SECTIONS FILE IS THESE FILES\': its head line names the format, the SHA-256 of lib/data/fiqh-search.json.gz and of lib/data/fiqh-articles.bin as they are on disk, the cutter\'s window and the count of its units, and lists every entry that has an article (its number, title and volume); the file holds exactly the text the product writes for these two files today -- a file, the cutter or an option that changes reddens this row until tools/build-encyc-sections.mjs is run; an entry with no article (a bare headword) has no unit and is not listed; cut again here, every article\'s units stand in the article\'s order, none overlaps another, none is longer than the window, each is its text with no blank edge, and together they hold more than 99 of 100 of the articles\' characters; and the function that answers a question bundles the file beside the records and the articles',
+          !!headS && Object.keys(headS).join() === 'format,records,articles,size,count,entries' && headS.format === ENC.ENCYC_SECTIONS_FORMAT && headS.records === sha(recGz) && headS.articles === sha(artBin)
+          && headS.size === SEC.SECTION_CHARS && headS.count === unitsAll && headS.entries.length === withArticle && withArticle + bare === records.length && bare > 0
+          && records.every((r) => entryIds.has(Number(String(r.id).slice(1))) === (SEC.articleFromBytes(artBin, Number(String(r.id).slice(1))) !== ''))
+          && secText === wantText && disorder === 0 && longest <= SEC.SECTION_CHARS && covered / chars > 0.99
+          && JSON.stringify(ENC.ENCYC_OPENED.slice(0, 4)) === '["none","prebuilt","built","sections"]'
+          && bundled.includes('fiqh-sections.index.json.gz') && bundled.includes('fiqh-search.json.gz') && bundled.includes('fiqh-articles.bin'),
+          ascii(JSON.stringify([headS && headS.format, headS && headS.count, unitsAll, withArticle, bare, records.length, longest, disorder, Math.round(covered / chars * 1000) / 10, secText.length, wantText.length, secText === wantText, bundled])));
+
+        // the cut, on a text written here (Latin letters: the cutter reads an article's marks, not its words)
+        const sent = (word, n) => Array.from({ length: n }, (_, i) => word + ' sentence number ' + (i + 1) + ' of this section says something plain.').join(' ');
+        const fixture = [
+          'TITLE', 'Group one:', '1 - ' + sent('alpha', 3), 'a second paragraph of section one.',
+          'Group two:', 'Sub group:', '2 - ' + sent('beta', 2), '7 - a list item that is not the next number.', '8 - another list item.',
+          '3 - ' + sent('gamma', 30),
+          '4 - ' + sent('delta', 12), 'A heading inside:', sent('epsilon', 9),
+          '5 - short.',
+        ].join('\n\n');
+        const unitsF = SEC.cutArticle(fixture); const textF = (u) => fixture.slice(u.start, u.end);
+        const ofN = (n) => unitsF.filter((u) => u.n === n);
+        const three = ofN(3); const four = ofN(4);
+        const plain = 'No numbered section here.\n\n' + sent('zeta', 4) + '\n\n' + sent('eta', 30);
+        const unitsP = SEC.cutArticle(plain);
+        ok('CC30-E2b THE CUT IS THE ARTICLE\'S OWN: a paragraph that opens with the next number of the article\'s run and a dash opens a section, and a number that is not the next one (a list inside a section) opens none; the entry\'s title line and the headings that stand right before a numbered paragraph go with that section, so no unit is a heading alone; a section no longer than the window is one unit, whole; a longer one is cut into the least number of pieces that holds it, each no longer than the window and none too short to stand alone, each ending at the end of a paragraph or of a sentence, and never right after a heading; an article with no numbered section is cut the same way as one section numbered 0; the units stand in order with no overlap; and the cut is pure -- the same text gives the same units',
+          JSON.stringify([...new Set(unitsF.map((u) => u.n))]) === '[1,2,3,4,5]'
+          && ofN(1).length === 1 && textF(ofN(1)[0]).startsWith('TITLE\n\nGroup one:\n\n1 - alpha') && textF(ofN(1)[0]).endsWith('a second paragraph of section one.')
+          && ofN(2).length === 1 && textF(ofN(2)[0]).startsWith('Group two:\n\nSub group:\n\n2 - beta') && textF(ofN(2)[0]).includes('7 - a list item') && textF(ofN(2)[0]).endsWith('8 - another list item.')
+          && three.length === Math.ceil((fixture.indexOf('\n\n4 - ') - fixture.indexOf('3 - gamma')) / SEC.SECTION_CHARS) && three.every((u, i) => u.k === i + 1 && u.end - u.start <= SEC.SECTION_CHARS && u.end - u.start >= SEC.SECTION_TAIL_CHARS && textF(u).endsWith('.'))
+          && four.length >= 2 && four.every((u) => u.end - u.start <= SEC.SECTION_CHARS && u.end - u.start >= SEC.SECTION_TAIL_CHARS && !textF(u).endsWith('A heading inside:')) && four.some((u) => textF(u).includes('A heading inside:\n\nepsilon'))
+          && ofN(5).length === 1 && textF(ofN(5)[0]) === '5 - short.'
+          && unitsF.every((u, i) => i === 0 || u.start >= unitsF[i - 1].end) && unitsF.every((u) => u.end - u.start <= SEC.SECTION_CHARS)
+          && unitsP.length >= 3 && unitsP.every((u, i) => u.n === 0 && u.k === i + 1 && u.end - u.start <= SEC.SECTION_CHARS) && plain.slice(unitsP[0].start, unitsP[0].end).startsWith('No numbered section here.')
+          && JSON.stringify(SEC.cutArticle(fixture)) === JSON.stringify(unitsF) && SEC.cutArticle('').length === 0 && SEC.cutArticle('   \n\n  ').length === 0,
+          ascii(JSON.stringify([unitsF.map((u) => [u.n, u.k, u.end - u.start]), unitsP.map((u) => [u.n, u.k, u.end - u.start])])));
+
+        // the search, in one fresh process: fresh copies of the module (each has its own memo), each opened once from its own working folder
+        const tmpS = fsS.mkdtempSync(path.join(osS.tmpdir(), 'cc30-e2-'));
+        const bodyS = secText.slice(secText.indexOf('\n') + 1);
+        const folderS = (name, bytes) => { const dir = path.join(tmpS, name, 'lib', 'data'); fsS.mkdirSync(dir, { recursive: true }); fsS.writeFileSync(path.join(dir, 'fiqh-sections.index.json.gz'), bytes); return path.join(tmpS, name); };
+        const headedS = (h) => zlibS.gzipSync(Buffer.from(JSON.stringify(h) + '\n' + bodyS, 'utf8'), { level: 1 });
+        const casesS = [
+          ['asked', REPO, true], ['not_asked', REPO, false],
+          ['other_records', folderS('other_records', headedS({ ...headS, records: '0'.repeat(64) })), true],
+          ['other_articles', folderS('other_articles', headedS({ ...headS, articles: '0'.repeat(64) })), true],
+          ['other_format', folderS('other_format', headedS({ ...headS, format: headS ? headS.format + 1 : 0 })), true],
+          ['other_window', folderS('other_window', headedS({ ...headS, size: headS ? headS.size + 1 : 0 })), true],
+          ['other_count', folderS('other_count', headedS({ ...headS, count: headS ? headS.count + 1 : 0 })), true],
+          ['not_a_file', folderS('not_a_file', Buffer.from('not a gzip file')), true],
+        ];
+        const withArt = records.filter((r) => entryIds.has(Number(String(r.id).slice(1))));
+        const bareRec = records.find((r) => !entryIds.has(Number(String(r.id).slice(1))));
+        const probesS = [100, 900, 1700].map((k) => withArt[k % withArt.length].term).concat(bareRec ? [bareRec.term] : []);
+        const childS = [
+          'import { pathToFileURL } from "node:url";',
+          'const [cases, probes, modulePath, sectionsPath] = JSON.parse(process.argv[1]);',
+          'const SEC = await import(pathToFileURL(sectionsPath).href);',
+          'const out = [];',
+          'for (const [name, cwd, asked] of cases) {',
+          '  process.chdir(cwd);',
+          '  const ENC = await import(pathToFileURL(modulePath).href + "?case=" + name);',
+          '  const before = [ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+          '  const ok = asked ? await ENC.warmEncyclopedia({ sections: true }) : await ENC.warmEncyclopedia();',
+          '  const found = [];',
+          '  for (const q of probes) {',
+          '    const got = await ENC.searchStoredCorpus(q, asked ? { limit: 6, sections: true } : { limit: 6 });',
+          '    found.push([got.recordCount, got.records.length, new Set(got.records.map((r) => r.id)).size, got.records.every((r) => ENC.isStoredCorpusRecord(r)),',
+          '      got.records.map((r) => [r.id, "section" in r ? r.section : null, "piece" in r ? r.piece : null, r.snippet.length, r.snippet === r.text, "section" in r ? (() => { const text = SEC.articleByNumber(Number(r.id.slice(1))); const u = SEC.cutArticle(text).find((x) => x.n === r.section && x.k === r.piece); return !!u && text.slice(u.start, u.end) === r.snippet; })() : null, typeof r.term === "string" && r.term !== "", Number.isInteger(r.part)])]);',
+          '  }',
+          '  out.push([name, before, ok, ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true }), ENC.encyclopediaOpened(), ENC.encyclopediaReady(), found]);',
+          '}',
+          'console.log("E2CASES " + JSON.stringify(out));',
+        ].join('\n');
+        const ranS = spawnS(process.execPath, ['--input-type=module', '-e', childS, JSON.stringify([casesS, probesS, path.join(REPO, 'lib/encyclopedia.js'), path.join(REPO, 'lib/encyclopedia-sections.js')])], { cwd: REPO, encoding: 'utf8', timeout: 240000, maxBuffer: 32 * 1024 * 1024 });
+        try { fsS.rmSync(tmpS, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
+        const lineS = String(ranS.stdout || '').split('\n').find((l) => l.startsWith('E2CASES '));
+        const gotS = lineS ? JSON.parse(lineS.slice(8)) : [];
+        const caseS = Object.fromEntries(gotS.map((g) => [g[0], g]));
+        const rowsOf = (g) => (g ? g[7].flatMap((f) => f[4]) : []);
+        const bySections = (g) => !!g && g[2] === true && g[3] === 'sections' && g[4] === true && g[5] === 'none' && g[6] === false
+          && g[7].every((f) => f[0] === withArticle && f[1] <= 6 && f[1] === f[2] && f[3] === true) && g[7].slice(0, 3).every((f) => f[1] >= 1)
+          && rowsOf(g).length >= 3 && rowsOf(g).every((r) => Number.isInteger(r[1]) && r[1] >= 0 && Number.isInteger(r[2]) && r[2] >= 1 && r[3] >= 1 && r[3] <= SEC.SECTION_CHARS && r[4] === true && r[5] === true && r[6] === true && r[7] === true);
+        const byRecords = (g, askedIt) => !!g && g[2] === true && ['built', 'prebuilt'].includes(g[3]) && g[4] === askedIt && g[6] === true
+          && g[7].every((f) => f[0] === records.length && f[3] === true) && rowsOf(g).length >= 3 && rowsOf(g).every((r) => r[1] === null && r[2] === null);
+        const answersS = (g) => JSON.stringify(g ? g[7] : null);
+        const fallbacks = ['other_records', 'other_articles', 'other_format', 'other_window', 'other_count', 'not_a_file'];
+        ok('CC30-E2c THE SEARCH BY SECTIONS: in a fresh process a caller that asks for the sections is answered from them -- the records\' own index is not opened at all -- each row one unit of one article: its entry\'s number, title and volume, the section and the piece, and for its text the unit itself -- the characters the cutter gives that section and piece of the article, letter for letter -- never longer than the window; one row an article, never more rows than asked, each a stored record of the encyclopedia; the count it reports is the count of the articles; a bare headword\'s title brings no row of its own entry; a caller that does not ask is answered from the records exactly as before (no section, the records\' count) and is not told the sections are open; and a sections file whose head names another records file, other articles, another format, another window or another count, and a file that is no gzip file, are each answered from the records in the same call, the same rows as the caller that does not ask',
+          gotS.length === 8 && gotS.every((g) => g[1][0] === 'none' && g[1][1] === false)
+          && bySections(caseS.asked) && byRecords(caseS.not_asked, false) && caseS.not_asked[3] === 'built'
+          && (!bareRec || !rowsOf({ 7: [caseS.asked[7][3]] }).some((r) => r[0] === bareRec.id))
+          && fallbacks.every((name) => byRecords(caseS[name], true) && answersS(caseS[name]) === answersS(caseS.not_asked)),
+          ascii(JSON.stringify([ranS.status, gotS.map((g) => [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7].map((f) => f.slice(0, 4))]), String(ranS.stderr || '').slice(0, 160)])));
+
+        // the gather: what it asks of the encyclopedia, and what the judge is shown
+        const UNIT = '3 - ' + sent('theta', 13);
+        const gatherS = async ({ encycSections, encycWait, plan = null, open = false }) => {
+          // (a part's search is asked only of an index that is already open, as before: `open`)
+          let ready = open === true; const warmed = []; const readyArgs = []; const searched = []; const openedArgs = [];
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs: 900, encycColdMs: 300,
+            ...(encycWait === undefined ? {} : { encycWait }), ...(encycSections === undefined ? {} : { encycSections }), ...(plan ? { plan } : {}),
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }),
+              encyclopediaReady: (...a) => { readyArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return ready; },
+              warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 40); }); },
+              searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: UNIT, text: UNIT, section: 3, piece: 1 }] }; },
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }),
+              encyclopediaOpened: (...a) => { openedArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return a.length && a[0] && a[0].sections === true ? 'sections' : 'prebuilt'; } } });
+          const rows = (out.results || {}).encyclopedia || [];
+          return { rows: rows.length, full: rows.length ? rows[0].fullText === UNIT : null, index: out.encycIndex, warmed: [...new Set(warmed)].join('|'), ready: [...new Set(readyArgs)].join('|'), searched: [...new Set(searched)].join('|'), opened: [...new Set(openedArgs)].join('|') };
+        };
+        const twoParts = { parts: [{ text: 'first part', title: '', query: 'first part', fatwaQuery: 'first part' }, { text: 'second part', title: '', query: 'second part', fatwaQuery: 'second part' }], chapter: null, single: null };
+        const sOn = await gatherS({ encycSections: true, encycWait: true });
+        const sOnNoWait = await gatherS({ encycSections: true, encycWait: false });
+        const sOff = await gatherS({ encycSections: false, encycWait: true });
+        const sBare = await gatherS({});
+        const sParts = await gatherS({ encycSections: true, encycWait: true, plan: twoParts, open: true });
+        const sPartsOff = await gatherS({ encycWait: true, plan: twoParts, open: true });
+        const asks = [['adult', {}], ['adult', { CC30_E2_SECTIONS: 'off' }], ['adult', { CC30_E2_SECTIONS: 'false' }], ['adult', { CC30_E2_SECTIONS: '0' }], ['adult', { CC30_E2_SECTIONS: 'on' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'off' }], ['teen', {}], ['young', {}], [undefined, {}]].map(([band, env]) => BW2.encyclopediaSectionsAsked(band, env));
+        ok('CC30-E2d THE GATHER ASKS THE ENCYCLOPEDIA BY ITS SECTIONS: where it is asked to, every word it says to the encyclopedia names the sections -- is it open, open it (from the prebuilt file where the wait of E1 is asked too, and without it where not), the whole question\'s search of six and each part\'s search of three, and how it was opened -- and the row keeps the unit whole; where it is not asked (the switch off, or a caller that names nothing) every word is the word of before; the sections are asked on an adult\'s turn with the switch on, whatever E1\'s switch says, and never for a young or a teen reader',
+          sOn.rows === 1 && sOn.full === true && sOn.index === 'sections' && sOn.warmed === '{"prebuilt":true,"sections":true}' && sOn.ready === '{"sections":true}' && sOn.searched === '{"limit":6,"sections":true}' && sOn.opened === '{"sections":true}'
+          && sOnNoWait.warmed === '{"prebuilt":false,"sections":true}' && sOnNoWait.searched === '{"limit":6,"sections":true}'
+          && sOff.rows === 1 && sOff.index === 'prebuilt' && sOff.warmed === '{"prebuilt":true}' && sOff.ready === 'bare' && sOff.searched === '{"limit":6}' && sOff.opened === 'bare'
+          && sBare.warmed === 'bare' && sBare.ready === 'bare' && (sBare.searched === '' || sBare.searched === '{"limit":6}') && sBare.opened === 'bare'
+          && sParts.searched.split('|').sort().join('|') === '{"limit":3,"sections":true}|{"limit":6,"sections":true}' && sParts.ready === '{"sections":true}' && sParts.warmed === ''
+          && sPartsOff.searched.split('|').sort().join('|') === '{"limit":3}|{"limit":6}' && sPartsOff.ready === 'bare' && sPartsOff.warmed === ''
+          && JSON.stringify(asks) === '[true,false,false,false,true,true,false,false,false]',
+          ascii(JSON.stringify([sOn, sOnNoWait, sOff, sBare, sParts, sPartsOff, asks])));
+
+        // the turn and the gather beside the reading; and the judge is shown the unit whole
+        const turnS = async ({ env = {}, band = 'adult', pregather = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          let ready = false; const warmed = []; const searched = []; let listing = '';
+          const deps = {
+            runTool: async () => ({ text: '', added: [], calls: 0 }),
+            encyclopediaReady: () => ready,
+            warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 40); }); },
+            searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: UNIT, text: UNIT, section: 3, piece: 1 }] }; },
+            encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet, bookTitle: 'e' }),
+            encyclopediaOpened: (...a) => (a.length && a[0] && a[0].sections === true ? 'sections' : 'prebuilt'),
+            ask: async ({ user }) => { listing = String(user); const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          // (CC31 I: the turn that opens its index on the serving thread -- I's switch off; with it on: row CC31-If)
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', CC31_I_INDEX_APART: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, ...(pre ? { pregather: pre } : {}), deps,
+          });
+          return { warmed: [...new Set(warmed)].join('|'), searched: [...new Set(searched)].join('|'), index: out.telemetry.encycIndex, whole: listing.includes(UNIT.replace(/\s+/gu, ' ')) };
+        };
+        const uOn = await turnS({});
+        const uOff = await turnS({ env: { CC30_E2_SECTIONS: 'off' } });
+        const uE1Off = await turnS({ env: { CC30_E1_PREBUILT_INDEX: 'off' } });
+        const uTeen = await turnS({ band: 'teen' });
+        const uPre = await turnS({ pregather: true });
+        const uPreOff = await turnS({ pregather: true, env: { CC30_E2_SECTIONS: 'off' } });
+        ok('CC30-E2e THROUGH THE TURN: on an adult\'s turn every request to the encyclopedia names its sections -- the turn\'s first one too, the turn\'s own gather and the gather beside the reading -- the judge is shown the unit that matched, whole (a unit is never longer than its window), and the turn says the index it read in the closed word; with the switch off, and on a turn that is not an adult\'s, every request is the request of before; with E1\'s switch off the sections are asked without the prebuilt records',
+          uOn.warmed === '{"prebuilt":true,"sections":true}' && uOn.searched === '{"limit":6,"sections":true}' && uOn.index === 'sections' && uOn.whole === true && UNIT.length > 700 && UNIT.length <= SEC.SECTION_CHARS
+          && uOff.warmed === '{"prebuilt":true}' && uOff.searched === '{"limit":6}' && uOff.index === 'prebuilt'
+          && uE1Off.warmed === '{"prebuilt":false,"sections":true}' && uE1Off.searched === '{"limit":6,"sections":true}'
+          && uTeen.warmed === 'bare' && (uTeen.searched === '' || uTeen.searched === '{"limit":6}')
+          && uPre.warmed === '{"prebuilt":true,"sections":true}' && uPre.searched === '{"limit":6,"sections":true}' && uPre.index === 'sections'
+          && uPreOff.warmed === '{"prebuilt":true}' && uPreOff.searched === '{"limit":6}',
+          ascii(JSON.stringify([uOn, uOff, uE1Off, uTeen, uPre, uPreOff, UNIT.length])));
+      }
+      // ---------------------------------------------------------------- CC31 I (2026-12-22): THE INDEXES ARE OPENED APART FROM THE SERVING THREAD
+      // MEASURED (LIVE15, three cold instances): opened on the serving thread, the prebuilt records index held the process 661 to 707 ms in one
+      // stretch and the sections index about 1,580 ms; a reply that arrived in that stretch was not read and was then thrown away as late (the
+      // phrases, twice of two). On an adult's turn the gather asks the encyclopedia APART: one worker thread of Node opens what E1 and E2 ask
+      // and answers the searches by message (lib/encyclopedia.js startApart, lib/encyclopedia-worker.js); where it does not serve, the records'
+      // index is built on this thread in steps, as 24617ce9 built it. Switch CC31_I_INDEX_APART (lib/before-writing-v2.js encyclopediaApartAsked).
+      {
+        const fsI = require('fs'); const osI = require('os'); const zlibI = require('zlib'); const { spawn: spawnI } = require('child_process');
+        const ENCI = await esm('lib/encyclopedia.js'); // (read for its constant words alone: these rows open nothing in this process)
+        const CUI = await esm('lib/cures.js');
+        const srcI = (f) => fsI.readFileSync(path.join(REPO, f), 'utf8');
+        const countI = (s, a) => s.split(a).length - 1;
+        const recordsI = JSON.parse(zlibI.gunzipSync(fsI.readFileSync(path.join(REPO, 'lib/data/fiqh-search.json.gz'))).toString('utf8'));
+        const probesI = [100, 900, 2000].map((k) => recordsI[k % recordsI.length].term);
+        const tmpI = fsI.mkdtempSync(path.join(osI.tmpdir(), 'cc31-i-'));
+        // stand-in workers (each a file of its own): what a worker may do that is not the product's own
+        const FAKE = "const fake = { id: 'FAKE1', term: 't', part: 1, snippet: 's', text: 'x', sourceType: 'stored_fiqh_encyclopedia_record', publisher: 'p', attributedTo: null };";
+        const ANSWERS = "parentPort.on('message', (m) => { if (m && m.type === 'search') parentPort.postMessage({ type: 'found', id: m.id, records: [fake], queryTokens: ['a'], recordCount: 7 }); });";
+        const workerI = (name, lines) => { const p = path.join(tmpI, name + '.mjs'); fsI.writeFileSync(p, ["import { parentPort } from 'node:worker_threads';", ...lines].join('\n')); return p; };
+        const wk = {
+          ready_at_once: workerI('ready_at_once', [FAKE, ANSWERS, "parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' });"]),
+          ready_late: workerI('ready_late', [FAKE, ANSWERS, "setTimeout(() => parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' }), 1200);"]),
+          throws: workerI('throws', ["throw new Error('this worker cannot open');"]),
+          refuses: workerI('refuses', ["parentPort.on('message', () => {});", "parentPort.postMessage({ type: 'ready', ok: false, opened: 'none' });"]),
+          odd_word: workerI('odd_word', [FAKE, ANSWERS, "parentPort.postMessage({ type: 'ready', ok: true, opened: 'somewhere' });"]),
+          dies_on_search: workerI('dies_on_search', ["parentPort.on('message', () => { process.exit(1); });", "parentPort.postMessage({ type: 'ready', ok: true, opened: 'sections' });"]),
+          never: workerI('never', ["parentPort.on('message', () => {});"]),
+        };
+        const HEAD = [
+          'import { pathToFileURL } from "node:url";',
+          'import { createHash } from "node:crypto";',
+          'const A = JSON.parse(process.argv[2]);',
+          'globalThis.fetch = () => Promise.reject(new Error("no network in this row"));',
+          'const ENC = await import(pathToFileURL(A.module).href);',
+          'const sig = (found) => [found.recordCount, found.queryTokens.length, found.records.map((r) => r.id).join(","), createHash("sha256").update(JSON.stringify(found.records)).digest("hex").slice(0, 16), found.records.length > 0 && found.records.every((r) => ENC.isStoredCorpusRecord(r) && Object.isFrozen(r))];',
+          'const wait = (ms) => new Promise((r) => setTimeout(r, ms));',
+          'const until = async (test, ms) => { const end = Date.now() + ms; while (!test() && Date.now() < end) await wait(20); return test(); };',
+          'let longest = 0; let last = performance.now(); const tick = setInterval(() => { const now = performance.now(); if (now - last > longest) longest = now - last; last = now; }, 2);',
+          'const SA = { prebuilt: true, sections: true, apart: true, deps: { workerFile: A.worker } };',
+          'const S6 = { limit: 6, sections: true, apart: true };',
+          'const out = {};',
+        ];
+        const TAIL = ['clearInterval(tick);', 'console.log("ICASE " + JSON.stringify(out));', 'setTimeout(() => process.exit(0), 300).unref();'];
+        const CODE = {
+          // this thread, as every other caller is answered: the sections, and the records
+          here: [
+            'out.sections = []; for (const q of A.probes) out.sections.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, sections: true })));',
+            'out.longest = Math.round(longest);',
+            'out.word = [ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaApartState().state];',
+            'out.records = []; for (const q of A.probes) out.records.push(sig(await ENC.searchStoredCorpus(q, { limit: 6 })));',
+          ],
+          // the product own worker, the sections: a cold process, then the gather itself
+          apart: [
+            'out.before = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true, apart: true }), ENC.encyclopediaReady({ sections: true, apart: true }), ENC.encyclopediaApartState().state];',
+            'out.warm = await ENC.warmEncyclopedia({ prebuilt: true, sections: true, apart: true });',
+            'out.longest = Math.round(longest);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.ready = ENC.encyclopediaReady({ sections: true, apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, S6)));',
+            'const BW2 = await import(pathToFileURL(A.bw2).href);',
+            'const g = await BW2.gatherBw2({ question: A.probes[0], band: "adult", libFlagValue: "", budgetMs: 3000, encycColdMs: 300, encycWait: true, encycSections: true, encycApart: true, deps: { runTool: async () => ({ text: "", added: [], calls: 0 }) } });',
+            'out.gather = [((g.results || {}).encyclopedia || []).length, g.encyclopediaCold === true, g.encycIndex];',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady(), ENC.encyclopediaReady({ sections: true })];',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // the gather on a cold process whose budget ends before the worker is open
+          late_gather: [
+            'const BW2 = await import(pathToFileURL(A.bw2).href);',
+            'const g = await BW2.gatherBw2({ question: A.probes[0], band: "adult", libFlagValue: "", budgetMs: 120, encycColdMs: 300, encycWait: true, encycSections: true, encycApart: true, deps: { runTool: async () => ({ text: "", added: [], calls: 0 }) } });',
+            'out.gather = [((g.results || {}).encyclopedia || []).length, g.encyclopediaCold === true, g.encycIndex];',
+            'out.stateLate = ENC.encyclopediaApartState();',
+            'out.opened = await until(() => ENC.encyclopediaApartState().state === "open", 20000);',
+            'const g2 = await BW2.gatherBw2({ question: A.probes[0], band: "adult", libFlagValue: "", budgetMs: 3000, encycColdMs: 300, encycWait: true, encycSections: true, encycApart: true, deps: { runTool: async () => ({ text: "", added: [], calls: 0 }) } });',
+            'out.gather2 = [((g2.results || {}).encyclopedia || []).length, g2.encyclopediaCold === true, g2.encycIndex];',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // the records alone (E2 off), then another caller builds the same index on this thread: one copy
+          one_copy: [
+            'out.warm = await ENC.warmEncyclopedia({ prebuilt: true, apart: true });',
+            'out.word = ENC.encyclopediaOpened({ apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, apart: true })));',
+            'out.hereBefore = [ENC.encyclopediaOpened(), ENC.encyclopediaReady()];',
+            'out.stateBefore = ENC.encyclopediaApartState();',
+            'out.other = sig(await ENC.searchStoredCorpus(A.probes[0], { limit: 6 }));',
+            'out.hereAfter = [ENC.encyclopediaOpened(), ENC.encyclopediaReady()];',
+            'out.readyAfter = ENC.encyclopediaReady({ apart: true });',
+            'out.wordAfter = ENC.encyclopediaOpened({ apart: true });',
+            'out.foundAfter = []; for (const q of A.probes) out.foundAfter.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, apart: true })));',
+            'await until(() => ENC.encyclopediaApartState().exited, 5000);',
+            'out.stateAfter = ENC.encyclopediaApartState();',
+            'out.warmAfter = await ENC.warmEncyclopedia({ prebuilt: true, apart: true });',
+            'out.stateLast = ENC.encyclopediaApartState();',
+          ],
+          // a worker that does not serve from the start: no file, one that throws, one that says it could not open, one that says an unknown word
+          falls: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.longest = Math.round(longest);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.ready = ENC.encyclopediaReady({ sections: true, apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, S6)));',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'if (A.worker) await until(() => ENC.encyclopediaApartState().exited, 5000);',
+            'out.state = ENC.encyclopediaApartState();',
+            'out.late = ENC.encyclopediaLate();',
+          ],
+          // a worker that says it is open and dies when it is asked
+          dies_on_search: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, S6)));',
+            'out.wordAfter = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'await until(() => ENC.encyclopediaApartState().exited, 5000);',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // a worker that has not said it is open when the wait ends, and opens after
+          unanswered: [
+            'const warm = ENC.warmEncyclopedia(SA);',
+            'await wait(150);',
+            'out.early = [ENC.encyclopediaReady({ sections: true, apart: true }), ENC.encyclopediaOpened({ sections: true, apart: true }), ENC.encyclopediaOpened()];',
+            'out.late = [ENC.encyclopediaLate(), ENC.encyclopediaLate()];',
+            'out.wordLate = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.warm = await warm;',
+            'out.wordOpen = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'const one = await ENC.searchStoredCorpus(A.probes[0], S6);',
+            'out.fake = [one.records.length, one.records[0] && one.records[0].id, one.recordCount, ENC.isStoredCorpusRecord(one.records[0]), Object.isFrozen(one.records[0])];',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.longest = Math.round(longest);',
+            'out.here = [ENC.encyclopediaOpened(), ENC.encyclopediaOpened({ sections: true }), ENC.encyclopediaReady({ sections: true })];',
+            'out.wordLast = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) a process with nothing else to wait for: held by its worker while it opens and while its search is unanswered, then it ends by itself
+          ends_itself: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'const one = await ENC.searchStoredCorpus(A.probes[0], S6);',
+            'out.fake = [one.records.length, one.records[0] && one.records[0].id];',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) a process that had its worker opened and asked it nothing: an open worker with nothing to answer holds nobody
+          ends_open: [
+            'out.warm = await ENC.warmEncyclopedia(SA);',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) a worker that never says its word: once the gather has stopped waiting the process is not held by it
+          ends_after_late: [
+            'ENC.warmEncyclopedia(SA);',
+            'await wait(150);',
+            'out.late = ENC.encyclopediaLate();',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // (CC31 I, the repair) the same, the wait ended in the very instant the worker was asked for -- before its thread was there
+          ends_late_at_once: [
+            'ENC.warmEncyclopedia(SA);',
+            'out.late = ENC.encyclopediaLate();',
+            'out.built = await until(() => ENC.encyclopediaReady(), 20000);',
+            'out.word = ENC.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+          ],
+          // this thread holds the records index before an apart caller asks: for the records no worker is started, for the sections one is
+          here_first: [
+            'out.other = sig(await ENC.searchStoredCorpus(A.probes[0], { limit: 6 }));',
+            'out.warm = await ENC.warmEncyclopedia({ prebuilt: true, apart: true, deps: { workerFile: A.worker } });',
+            'out.word = ENC.encyclopediaOpened({ apart: true });',
+            'out.state = ENC.encyclopediaApartState();',
+            'out.found = []; for (const q of A.probes) out.found.push(sig(await ENC.searchStoredCorpus(q, { limit: 6, apart: true })));',
+            'const ENC2 = await import(pathToFileURL(A.module).href + "?case=two");',
+            'await ENC2.searchStoredCorpus(A.probes[0], { limit: 6 });',
+            'out.warm2 = await ENC2.warmEncyclopedia(SA);',
+            'out.word2 = ENC2.encyclopediaOpened({ sections: true, apart: true });',
+            'out.state2 = ENC2.encyclopediaApartState();',
+          ],
+        };
+        // (`bare`: the case is given no ticking clock and is not ended by the row -- it ends by itself or it does not)
+        const childI = (label, name, worker, bare) => new Promise((resolve) => {
+          const began = Date.now();
+          const code = (bare ? [...HEAD.filter((l) => !l.startsWith('let longest')), ...CODE[name], 'console.log("ICASE " + JSON.stringify(out));'] : [...HEAD, ...CODE[name], ...TAIL]).join('\n');
+          const arg = JSON.stringify({ probes: probesI, module: path.join(REPO, 'lib/encyclopedia.js'), bw2: path.join(REPO, 'lib/before-writing-v2.js'), worker });
+          let so = ''; let se = ''; let done = false;
+          const end = (status) => { if (done) return; done = true; clearTimeout(timer); const line = so.split('\n').find((l) => l.startsWith('ICASE ')); let got = null; try { got = line ? JSON.parse(line.slice(6)) : null; } catch { got = null; } resolve({ status, ms: Date.now() - began, got: got || {}, err: se.replace(/[^\x20-\x7e]/g, '~').slice(0, 200) }); };
+          // (the child is a FILE of its own: a worker thread is handed the options its process was started with, and a process started from a
+          // string of code hands on an option no thread can take)
+          const file = path.join(tmpI, 'child-' + label + '.mjs'); fsI.writeFileSync(file, code);
+          const p = spawnI(process.execPath, [file, arg], { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] });
+          const timer = setTimeout(() => { try { p.kill(); } catch { /* it is gone */ } end(-2); }, 60000);
+          p.stdout.on('data', (d) => { so += d; }); p.stderr.on('data', (d) => { se += d; });
+          p.on('close', (status) => end(status)); p.on('error', () => end(-1));
+        });
+        const jobsI = [['here', 'here', ''], ['apart', 'apart', ''], ['late_gather', 'late_gather', ''], ['one_copy', 'one_copy', ''],
+          ['unstarted', 'falls', ''], ['throws', 'falls', wk.throws], ['refuses', 'falls', wk.refuses], ['odd_word', 'falls', wk.odd_word],
+          ['dies_on_search', 'dies_on_search', wk.dies_on_search], ['unanswered', 'unanswered', wk.ready_late], ['here_first', 'here_first', wk.ready_at_once],
+          ['ends_itself', 'ends_itself', wk.ready_late, true], ['ends_after_late', 'ends_after_late', wk.never, true], ['ends_open', 'ends_open', wk.ready_at_once, true], ['ends_late_at_once', 'ends_late_at_once', wk.never, true]];
+        const R = {};
+        for (let i = 0; i < jobsI.length; i += 3) for (const [name, ran] of await Promise.all(jobsI.slice(i, i + 3).map(([name, code, worker, bare]) => childI(name, code, worker, bare).then((ran) => [name, ran])))) R[name] = ran;
+        try { fsI.rmSync(tmpI, { recursive: true, force: true }); } catch { /* the guard's own temporary folder */ }
+        const G = (name) => R[name].got;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const sigsOk = (list) => Array.isArray(list) && list.length === 3 && list.every((f) => Array.isArray(f) && f[0] > 0 && f[1] >= 1 && f[2] !== '' && f[4] === true);
+        const diagI = (names, keys) => ascii(JSON.stringify(names.map((n) => [n, R[n].status, ...keys.map((k) => (k === 'found' || k === 'sections' || k === 'records' || k === 'foundAfter' ? (G(n)[k] || []).map((f) => [f[0], f[1], String(f[2]).split(',').length, f[3], f[4]]) : G(n)[k])), R[n].err.slice(0, 60)])));
+
+        ok('CC31-Ia THE INDEX IS OPENED AND SEARCHED APART: in a fresh process a caller that asks apart for the prebuilt file and the sections is answered by the worker thread -- the closed word is apart_sections, and THIS thread opens nothing: not the records index, not the sections (its own words stay none and not ready), and while the worker opens no stretch of this thread runs to half a second; what the worker answers is what this thread answers another caller for the same three searches of six -- the same records in the same order, key for key and letter for letter, the same count and tokens, each a stored record of the encyclopedia, frozen; and the gather itself, asked apart on that process, gets the encyclopedia rows of the sections and is not cold',
+          same(G('apart').before, ['none', 'none', false, 'none']) && G('apart').warm === true && G('apart').longest < 500 && G('apart').word === 'apart_sections' && G('apart').ready === true
+          && sigsOk(G('apart').found) && sigsOk(G('here').sections) && same(G('apart').found, G('here').sections) && !same(G('here').sections, G('here').records) && same(G('here').word, ['sections', 'none'])
+          && Array.isArray(G('apart').gather) && G('apart').gather[0] >= 1 && G('apart').gather[1] === false && G('apart').gather[2] === 'apart_sections'
+          && same(G('apart').here, ['none', 'none', false, false])
+          && !!G('apart').state && G('apart').state.state === 'open' && G('apart').state.opened === 'sections' && G('apart').state.fell === '' && G('apart').state.asked >= 4 && G('apart').state.exited === false,
+          diagI(['apart', 'here'], ['before', 'warm', 'longest', 'word', 'ready', 'found', 'sections', 'gather', 'here', 'state']));
+
+        ok('CC31-Ib NO INDEX IS HELD TWICE: a caller that asks apart for the records alone is answered by the worker from the prebuilt file (apart_prebuilt; this thread holds nothing) with the records this thread gives another caller; once another caller has built the records index on this thread, the worker is ENDED -- its thread exits -- the word is here_held, the apart caller is answered from this thread with the same records and no search more is sent to the worker, and a later request to open starts no second worker; where this thread held the records index BEFORE the first apart caller asked for it, no worker is started at all (here_held, no search sent), and one IS started for a caller that asks for the sections, which this thread does not hold',
+          G('one_copy').warm === true && G('one_copy').word === 'apart_prebuilt' && sigsOk(G('one_copy').found) && sigsOk(G('here').records) && same(G('one_copy').found, G('here').records)
+          && same(G('one_copy').hereBefore, ['none', false]) && !!G('one_copy').stateBefore && G('one_copy').stateBefore.state === 'open' && G('one_copy').stateBefore.opened === 'prebuilt' && G('one_copy').stateBefore.asked === 3 && G('one_copy').stateBefore.exited === false
+          && same(G('one_copy').other, G('here').records[0]) && same(G('one_copy').hereAfter, ['built', true]) && G('one_copy').readyAfter === true && G('one_copy').wordAfter === 'here_held'
+          && same(G('one_copy').foundAfter, G('here').records)
+          && !!G('one_copy').stateAfter && G('one_copy').stateAfter.state === 'gone' && G('one_copy').stateAfter.fell === 'held' && G('one_copy').stateAfter.asked === 3 && G('one_copy').stateAfter.exited === true
+          && G('one_copy').warmAfter === true && same(G('one_copy').stateLast, G('one_copy').stateAfter)
+          && same(G('here_first').other, G('here').records[0]) && G('here_first').warm === true && G('here_first').word === 'here_held'
+          && !!G('here_first').state && G('here_first').state.state === 'gone' && G('here_first').state.fell === 'held' && G('here_first').state.asked === 0 && G('here_first').state.exited === false
+          && same(G('here_first').found, G('here').records)
+          && G('here_first').warm2 === true && G('here_first').word2 === 'apart_sections' && !!G('here_first').state2 && G('here_first').state2.state === 'open' && G('here_first').state2.fell === '',
+          diagI(['one_copy', 'here_first'], ['warm', 'word', 'found', 'hereBefore', 'stateBefore', 'hereAfter', 'readyAfter', 'wordAfter', 'stateAfter', 'warmAfter', 'state', 'warm2', 'word2', 'state2']));
+
+        const fell = (name, word, why) => G(name).warm === true && G(name).word === word && G(name).ready === true && sigsOk(G(name).found) && same(G(name).found, G('here').records)
+          && same(G(name).here, ['built', 'built', false]) && G(name).longest < 800 && !!G(name).state && G(name).state.state === 'gone' && G(name).state.fell === why && G(name).state.asked === 0 && G(name).late === false;
+        ok('CC31-Ic THE FALL BACK: a worker that cannot be started (no file), one that throws as it starts, one that says it could not open and one that says a word that is no index are each followed, in the same call, by the records index built on THIS thread in steps -- the build of 24617ce9: no stretch of it runs to 0.8 s where the build in one run takes two -- and the apart caller, who asked for the sections, is answered from those records (the records another caller is given), the sections index is not opened here, no search is sent to the worker, and the closed word says which: steps_unstarted, steps_died; a worker that says it is open and dies when it is asked: that search and the next are answered from the records built in steps and the word turns from apart_sections to steps_died; a thread that was started has ended in every such case',
+          fell('unstarted', 'steps_unstarted', 'unstarted') && G('unstarted').state.exited === false
+          && fell('throws', 'steps_died', 'died') && G('throws').state.exited === true
+          && fell('refuses', 'steps_died', 'died') && G('refuses').state.exited === true
+          && fell('odd_word', 'steps_died', 'died') && G('odd_word').state.exited === true
+          && G('dies_on_search').warm === true && G('dies_on_search').word === 'apart_sections' && sigsOk(G('dies_on_search').found) && same(G('dies_on_search').found, G('here').records)
+          && G('dies_on_search').wordAfter === 'steps_died' && same(G('dies_on_search').here, ['built', 'built', false])
+          && !!G('dies_on_search').state && G('dies_on_search').state.state === 'gone' && G('dies_on_search').state.fell === 'died' && G('dies_on_search').state.asked === 1 && G('dies_on_search').state.exited === true,
+          diagI(['unstarted', 'throws', 'refuses', 'odd_word', 'dies_on_search'], ['warm', 'word', 'wordAfter', 'ready', 'found', 'here', 'longest', 'state', 'late']));
+
+        ok('CC31-Id A WORKER THAT HAS NOT ANSWERED WHEN THE WAIT ENDS: before it says it is open the apart caller is not ready and the word is none; told that the wait has ended (encyclopediaLate, once: the second telling does nothing) the word is steps_unanswered and the records index is built on this thread in steps for the turns that follow; the worker is left to finish, and from the moment it says it is open it serves -- the word is apart_sections and the search is the worker own answer, marked and frozen as a stored record -- while this thread holds the RECORDS it built and not the sections: two indexes, neither twice; and the gather itself on a cold process whose budget ends before the worker is open is cold with no row, says steps_unanswered, and the next gather on that process is answered by the worker with its rows',
+          same(G('unanswered').early, [false, 'none', 'none']) && same(G('unanswered').late, [true, false]) && G('unanswered').wordLate === 'steps_unanswered' && G('unanswered').warm === true
+          && G('unanswered').wordOpen === 'apart_sections' && same(G('unanswered').fake, [1, 'FAKE1', 7, true, true]) && G('unanswered').built === true && G('unanswered').longest < 800
+          && same(G('unanswered').here, ['built', 'built', false]) && G('unanswered').wordLast === 'apart_sections'
+          && !!G('unanswered').state && G('unanswered').state.state === 'open' && G('unanswered').state.fell === 'unanswered' && G('unanswered').state.asked === 1 && G('unanswered').state.exited === false
+          && same(G('late_gather').gather, [0, true, 'steps_unanswered']) && !!G('late_gather').stateLate && G('late_gather').stateLate.fell === 'unanswered' && G('late_gather').opened === true
+          && Array.isArray(G('late_gather').gather2) && G('late_gather').gather2[0] >= 1 && G('late_gather').gather2[1] === false && G('late_gather').gather2[2] === 'apart_sections'
+          && G('late_gather').built === true && same(G('late_gather').here, ['built', 'built', false]) && !!G('late_gather').state && G('late_gather').state.state === 'open' && G('late_gather').state.opened === 'sections',
+          diagI(['unanswered', 'late_gather'], ['early', 'late', 'wordLate', 'warm', 'wordOpen', 'fake', 'built', 'longest', 'here', 'wordLast', 'state', 'gather', 'stateLate', 'opened', 'gather2']));
+
+        // the gather: every word it says to the encyclopedia
+        const uniqI = (list) => [...new Set(list)].join('|');
+        const gatherI = async ({ encycApart, encycSections = true, encycWait = true, plan = null, open = false, warmMs = 40, budgetMs = 900, word = null }) => {
+          let ready = open === true; const warmed = []; const readyArgs = []; const searched = []; const openedArgs = []; let late = 0;
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs, encycColdMs: 300, encycWait, encycSections,
+            ...(encycApart === undefined ? {} : { encycApart }), ...(plan ? { plan } : {}),
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }),
+              encyclopediaReady: (...a) => { readyArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return ready; },
+              warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, warmMs); }); },
+              searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: 's', text: 'x' }] }; },
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }),
+              encyclopediaOpened: (...a) => { openedArgs.push(a.length ? JSON.stringify(a[0]) : 'bare'); return word || (a.length && a[0] && a[0].apart === true ? 'apart_sections' : 'sections'); },
+              encyclopediaLate: () => { late += 1; return true; } } });
+          return { rows: ((out.results || {}).encyclopedia || []).length, cold: out.encyclopediaCold === true, index: out.encycIndex, warmed: uniqI(warmed), ready: uniqI(readyArgs), searched: uniqI(searched.sort()), opened: uniqI(openedArgs), late };
+        };
+        const twoPartsI = { parts: [{ text: 'first part', title: '', query: 'first part', fatwaQuery: 'first part' }, { text: 'second part', title: '', query: 'second part', fatwaQuery: 'second part' }], chapter: null, single: null };
+        const iOn = await gatherI({ encycApart: true });
+        const iOff = await gatherI({ encycApart: false });
+        const iBare = await gatherI({});
+        const iRecords = await gatherI({ encycApart: true, encycSections: false });
+        const iParts = await gatherI({ encycApart: true, plan: twoPartsI, open: true });
+        const iLate = await gatherI({ encycApart: true, warmMs: 4000, budgetMs: 500, word: 'steps_unanswered' });
+        const iLateOff = await gatherI({ encycApart: false, warmMs: 4000, budgetMs: 500 });
+        const wordsI = [];
+        for (const word of ['apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held', 'somewhere']) wordsI.push((await gatherI({ encycApart: true, word })).index);
+        const asksI = [['adult', {}], ['adult', { CC31_I_INDEX_APART: 'off' }], ['adult', { CC31_I_INDEX_APART: 'false' }], ['adult', { CC31_I_INDEX_APART: '0' }], ['adult', { CC31_I_INDEX_APART: 'on' }],
+          ['adult', { CC30_E1_PREBUILT_INDEX: 'off' }], ['adult', { CC30_E2_SECTIONS: 'off' }], ['adult', { CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' }], ['teen', {}], ['young', {}], [undefined, {}]].map(([band, env]) => BW2.encyclopediaApartAsked(band, env));
+        ok('CC31-Ie THE GATHER ASKS THE ENCYCLOPEDIA APART: where it is asked to, every word it says to the encyclopedia names it -- is it open, open it, the whole question search of six and each part search of three, and how it was opened -- with every option of before beside; where it is not asked (the switch off, or a caller that names nothing) every word is the word of before; a wait that ends before the encyclopedia is open tells it so ONCE (and only where it was asked apart), the turn goes on cold with no row and its closed word is the one it is given; each of the seven new closed words reaches the gather own word and a word that is none of them is none; and the asking is an adult turn with the switch not off AND one of the two files asked for (E1 prebuilt, E2 sections): with both of those off the index is built in steps on this thread as before and no worker is asked',
+          iOn.rows === 1 && iOn.cold === false && iOn.index === 'apart_sections' && iOn.warmed === '{"prebuilt":true,"sections":true,"apart":true}' && iOn.ready === '{"sections":true,"apart":true}' && iOn.searched === '{"limit":6,"sections":true,"apart":true}' && iOn.opened === '{"sections":true,"apart":true}' && iOn.late === 0
+          && iOff.rows === 1 && iOff.index === 'sections' && iOff.warmed === '{"prebuilt":true,"sections":true}' && iOff.ready === '{"sections":true}' && iOff.searched === '{"limit":6,"sections":true}' && iOff.opened === '{"sections":true}' && iOff.late === 0
+          && same(iBare, iOff)
+          && iRecords.warmed === '{"prebuilt":true,"apart":true}' && iRecords.ready === '{"apart":true}' && iRecords.searched === '{"limit":6,"apart":true}' && iRecords.opened === '{"apart":true}'
+          && iParts.searched === '{"limit":3,"sections":true,"apart":true}|{"limit":6,"sections":true,"apart":true}' && iParts.ready === '{"sections":true,"apart":true}' && iParts.warmed === ''
+          && iLate.rows === 0 && iLate.cold === true && iLate.late === 1 && iLate.index === 'steps_unanswered' && iLate.searched === ''
+          && iLateOff.rows === 0 && iLateOff.cold === true && iLateOff.late === 0 && iLateOff.index === 'sections'
+          && same(wordsI, ['apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held', 'none'])
+          && same(asksI, [true, false, false, false, true, true, true, false, false, false, false]),
+          ascii(JSON.stringify([iOn, iOff, iRecords, iParts, iLate, iLateOff, wordsI, asksI])));
+
+        // ---- Ih: a part's search waits for the worker's word (found by the stand-in drives of the first build)
+        const gatherP = async ({ encycApart, warmMs = 40, budgetMs = 900, fallen = '', linger = 0, stuck = false, encycWait = true, encycSections = true }) => {
+          let ready = false; let warms = 0; const searched = []; let closedAt = 0; const lateSearch = [];
+          const out = await BW2.gatherBw2({ question: WQL.w1.question, band: 'adult', libFlagValue: '', budgetMs, encycColdMs: 300, encycWait, encycSections, encycApart, plan: twoPartsI,
+            deps: { runTool: async () => ({ text: '', added: [], calls: 0 }),
+              encyclopediaReady: () => ready,
+              warmEncyclopedia: () => { warms += 1; return new Promise((resolve) => { setTimeout(() => { ready = stuck !== true; resolve(true); }, warmMs); }); },
+              searchStoredCorpus: async (q, o) => { searched.push(o.limit); if (closedAt) lateSearch.push(o.limit); return { records: [{ id: 'F0000' + o.limit, term: 't', part: 1, snippet: 's', text: 'x' }] }; },
+              encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet }),
+              encyclopediaOpened: (o) => (fallen || (ready ? (o && o.apart === true ? 'apart_sections' : 'sections') : 'none')),
+              encyclopediaLate: () => true } });
+          closedAt = Date.now();
+          if (linger) await new Promise((resolve) => setTimeout(resolve, linger));
+          return { whole: searched.filter((n) => n === 6).length, parts: searched.filter((n) => n === 3).length, warms, cold: out.encyclopediaCold === true, late: lateSearch.length,
+            partRows: (out.results && Array.isArray(out.results.parts) ? out.results.parts : []).length };
+        };
+        const pApart = await gatherP({ encycApart: true });
+        const pHere = await gatherP({ encycApart: false });
+        const pFallen = await gatherP({ encycApart: true, fallen: 'steps_died', warmMs: 4000, budgetMs: 300 });
+        const pClosed = await gatherP({ encycApart: true, warmMs: 500, budgetMs: 150, linger: 600 });
+        const pStuck = await gatherP({ encycApart: true, stuck: true });
+        ok('CC31-Ih A PART SEARCH WAITS FOR THE WORKER WORD: asked apart on a cold process, where the worker has not yet said its word (the closed word is none) each part of the plan waits for it and asks its search of three once it is open -- the two parts and the whole question are all asked, by one more call to open and no more; on the serving thread (not asked apart) a part asks only an index that is open at that line, as before: the whole question waits and is asked, the parts ask nothing; where the worker has fallen back (its closed word is not none) the parts do not wait and ask nothing; a wait that outlasts the gather asks nothing after the gather has closed; and a part asks only an index that IS open once the word has come (a word that it opened, from an encyclopedia that then says it is not open, asks no part)',
+          same([pApart.whole, pApart.parts, pApart.warms, pApart.cold], [1, 2, 2, false])
+          && same([pHere.whole, pHere.parts, pHere.warms, pHere.cold], [1, 0, 1, false])
+          && same([pFallen.whole, pFallen.parts, pFallen.warms, pFallen.cold], [0, 0, 1, true])
+          && same([pClosed.whole, pClosed.parts, pClosed.cold, pClosed.late], [0, 0, true, 0]) && pClosed.warms === 2
+          && same([pStuck.whole, pStuck.parts, pStuck.warms], [1, 0, 2]),
+          ascii(JSON.stringify([pApart, pHere, pFallen, pClosed, pStuck])));
+        // ---- Ii: the sections asked apart are waited for to the gather's own deadline (found by the drives of the final build)
+        const wApart = await gatherP({ encycApart: true, encycWait: false, warmMs: 500 });
+        const wHere = await gatherP({ encycApart: false, encycWait: false, warmMs: 500 });
+        const wRecords = await gatherP({ encycApart: true, encycWait: false, encycSections: false, warmMs: 500 });
+        ok('CC31-Ii THE SECTIONS ASKED APART ARE WAITED FOR TO THE GATHER OWN DEADLINE: with the prebuilt row off and the sections on, an open that takes 500 ms is waited for where the gather asks apart -- past the 300 ms of the cold wait, inside the gather own budget -- and the whole question is asked, the turn not cold; where it does not ask apart the cold wait ends at 300 ms as before (the turn cold, nothing asked); and asked apart with no sections asked (the records alone, the prebuilt row off) the cold wait stands as before',
+          same([wApart.whole, wApart.cold], [1, false]) && same([wHere.whole, wHere.cold], [0, true]) && same([wRecords.whole, wRecords.cold], [0, true]),
+          ascii(JSON.stringify([wApart, wHere, wRecords])));
+
+        ok('CC31-Ij A PROCESS THAT ASKED APART ENDS BY ITSELF, AND NOT BEFORE IT IS ANSWERED: a process with no clock of its own and nothing else to wait for is held by its worker while the worker opens (1,200 ms) and while its search is unanswered -- it is told the worker is open and is given the worker own record -- and then ends with status 0, nobody ending it; a process that had its worker opened and asked it nothing ends the same way; a process whose worker never says its word, once the gather has stopped waiting, builds its records in steps and ends by itself with status 0 while that worker is still opening -- told so 150 ms after it asked, and told so in the very instant it asked, before the worker thread was there; each inside 30 s',
+          R.ends_itself.status === 0 && R.ends_itself.ms < 30000 && same([G('ends_itself').warm, G('ends_itself').word, G('ends_itself').fake, (G('ends_itself').state || {}).state], [true, 'apart_sections', [1, 'FAKE1'], 'open'])
+            && R.ends_open.status === 0 && R.ends_open.ms < 30000 && same([G('ends_open').warm, (G('ends_open').state || {}).state, (G('ends_open').state || {}).asked], [true, 'open', 0])
+            && R.ends_after_late.status === 0 && R.ends_after_late.ms < 30000 && same([G('ends_after_late').late, G('ends_after_late').built, G('ends_after_late').word, (G('ends_after_late').state || {}).state], [true, true, 'steps_unanswered', 'opening'])
+            && R.ends_late_at_once.status === 0 && R.ends_late_at_once.ms < 30000 && same([G('ends_late_at_once').late, G('ends_late_at_once').built, G('ends_late_at_once').word, (G('ends_late_at_once').state || {}).state], [true, true, 'steps_unanswered', 'opening']),
+          ascii(JSON.stringify(['ends_itself', 'ends_open', 'ends_after_late', 'ends_late_at_once'].map((n) => [n, R[n].status, R[n].ms, G(n), R[n].err.slice(0, 80)]))));
+
+        // through the turn
+        const turnI = async ({ env = {}, band = 'adult', pregather = false }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSEL.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          let ready = false; const warmed = []; const searched = [];
+          const deps = {
+            runTool: async () => ({ text: '', added: [], calls: 0 }),
+            encyclopediaReady: () => ready,
+            warmEncyclopedia: (...a) => { warmed.push(a.length ? JSON.stringify(a[0]) : 'bare'); return new Promise((resolve) => { setTimeout(() => { ready = true; resolve(true); }, 40); }); },
+            searchStoredCorpus: async (q, o) => { searched.push(JSON.stringify(o)); return { records: [{ id: 'F00001', term: 't', part: 1, snippet: 'one plain sentence of an entry.', text: 'one plain sentence of an entry.' }] }; },
+            encyclopediaRow: (rec) => ({ kind: 'encyclopedia', recordId: rec.id, title: rec.term, text: rec.snippet, bookTitle: 'e' }),
+            encyclopediaOpened: (...a) => (a.length && a[0] && a[0].apart === true ? (a[0].sections === true ? 'apart_sections' : 'apart_prebuilt') : (a.length && a[0] && a[0].sections === true ? 'sections' : 'prebuilt')),
+            ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] /gmu)) d[m[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ onText }) => { onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const pre = pregather ? BW2.startBw2Pregather({ question: WQL.w1.question, runtime: 'STORED_FIQH', band, libFlagValue: '', libToken: '', takhrijWired: false, env: turnEnv, deps }) : null;
+          const out = await BW2.runBw2Turn({
+            question: WQL.w1.question, messages: [{ role: 'user', content: WQL.w1.question }], wire: BW2.createBw2Wire(facade), band, libFlagValue: '', libToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASKL.buildSourceTag, buildBookTag: ASKL.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, ...(pre ? { pregather: pre } : {}), deps,
+          });
+          return { warmed: uniqI(warmed), calls: warmed.length, searched: uniqI(searched), index: out.telemetry.encycIndex, cold: out.telemetry.encyclopediaCold };
+        };
+        const vOn = await turnI({});
+        const vOff = await turnI({ env: { CC31_I_INDEX_APART: 'off' } });
+        const vE2Off = await turnI({ env: { CC30_E2_SECTIONS: 'off' } });
+        const vBothOff = await turnI({ env: { CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' } });
+        const vTeen = await turnI({ band: 'teen' });
+        const vPre = await turnI({ pregather: true });
+        const vPreOff = await turnI({ pregather: true, env: { CC31_I_INDEX_APART: 'off' } });
+        ok('CC31-If THROUGH THE TURN: on an adult turn every request to the encyclopedia names apart -- the turn first one too, for the first request of a process decides where its index opens -- the turn own gather and the gather beside the reading, and the turn says the closed word it was given; with the switch off every request is the request of before, word for word; with E2 off the records alone are asked apart; with E1 and E2 both off, and on a turn that is not an adult turn, nothing names apart',
+          vOn.calls >= 2 && vOn.warmed === '{"prebuilt":true,"sections":true,"apart":true}' && vOn.searched === '{"limit":6,"sections":true,"apart":true}' && vOn.index === 'apart_sections' && vOn.cold === false
+          && vOff.calls >= 2 && vOff.warmed === '{"prebuilt":true,"sections":true}' && vOff.searched === '{"limit":6,"sections":true}' && vOff.index === 'sections'
+          && vE2Off.warmed === '{"prebuilt":true,"apart":true}' && vE2Off.searched === '{"limit":6,"apart":true}' && vE2Off.index === 'apart_prebuilt'
+          && vBothOff.calls >= 2 && vBothOff.warmed === 'bare' && !vBothOff.searched.includes('apart')
+          && vTeen.calls >= 2 && vTeen.warmed === 'bare' && !vTeen.searched.includes('apart')
+          && vPre.warmed === '{"prebuilt":true,"sections":true,"apart":true}' && vPre.searched === '{"limit":6,"sections":true,"apart":true}' && vPre.index === 'apart_sections'
+          && vPreOff.warmed === '{"prebuilt":true,"sections":true}' && vPreOff.searched === '{"limit":6,"sections":true}',
+          ascii(JSON.stringify([vOn, vOff, vE2Off, vBothOff, vTeen, vPre, vPreOff])));
+
+        const curesI = srcI('lib/cures.js'); const bwI = srcI('lib/before-writing-v2.js'); const encI = srcI('lib/encyclopedia.js'); const wkI = srcI('lib/encyclopedia-worker.js');
+        const vercelI = JSON.parse(srcI('vercel.json')); const bundledI = String(((vercelI.functions || {})['api/ask.js'] || {}).includeFiles || '');
+        const importsI = wkI.split('\n').filter((l) => /^import /.test(l)).join('|');
+        const others = ['lib/free-brain/tools.js', 'lib/free-brain/loop.js', 'lib/bw2-rerank.js', 'lib/stored-deen.js', 'api/ask.js'].map((f) => /\bapart:\s*true/u.test(srcI(f)));
+        ok('CC31-Ig THE SEAMS OF PART I: one switch, CC31_I_INDEX_APART, read in lib/cures.js and asked once (unset: on); the gather is told at each of its seven seats (six, and since CC33 R the gather of what the reading of a stretch wrote); the closed words of how the index was opened are the four of before and the seven of this part, in that order; the worker is one thread of Node started in one place (node:worker_threads, no native module), its file imports that module and the encyclopedia own and nothing else, and it is one of the files of the function that answers a question, beside the four data files; no other caller of the encyclopedia names apart',
+          countI(curesI, 'CC31_I_INDEX_APART') === 1 && CUI.cureOn('I', {}) === true && CUI.cureOn('I', { CC31_I_INDEX_APART: 'off' }) === false && CUI.cureOn('I', { CC31_I_INDEX_APART: '0' }) === false
+          && countI(bwI, "cureOn('I', env)") === 1 && countI(bwI, 'encycApart: encyclopediaApartAsked(band, env)') === 7
+          && JSON.stringify(ENCI.ENCYC_OPENED) === '["none","prebuilt","built","sections","apart_sections","apart_prebuilt","apart_built","steps_unstarted","steps_died","steps_unanswered","here_held"]'
+          && JSON.stringify(ENCI.ENCYC_APART_FELL) === '["unstarted","died","unanswered","held"]'
+          && countI(encI, "import('node:worker_threads')") === 1 && countI(encI, 'new Worker(') === 1 && countI(encI, "join(process.cwd(), 'lib', 'encyclopedia-worker.js')") === 1 && countI(encI, "join(HERE, 'encyclopedia-worker.js')") === 1
+          && importsI === "import { parentPort, workerData } from 'node:worker_threads';|import { warmEncyclopedia, searchStoredCorpus, encyclopediaOpened } from './encyclopedia.js';"
+          && bundledI.includes('encyclopedia-worker.js') && bundledI.includes('fiqh-search.json.gz') && bundledI.includes('fiqh-search.index.json.gz') && bundledI.includes('fiqh-sections.index.json.gz') && bundledI.includes('fiqh-articles.bin')
+          && others.every((named) => named === false),
+          ascii(JSON.stringify([countI(curesI, 'CC31_I_INDEX_APART'), countI(bwI, "cureOn('I', env)"), countI(bwI, 'encycApart: encyclopediaApartAsked(band, env)'), ENCI.ENCYC_OPENED.length, countI(encI, 'new Worker('), importsI.length, bundledI, others])));
+      }
+    }
+    // ---------------------------------------------------------------- CC30 S1 (2026-12-22): A LESSON HAS ITS TEXT
+    // MEASURED (CC29): the lessons index holds the words of 90,074 transcripts and the text of none; on Q the judge was shown 108 lesson rows and
+    // 2 carried a text. The service's copy (C:/EZIK-LIB/_cc30/lessons-text) answers one request key more, `passage`, with the passage of the
+    // unit's own text that matched, only where the unit's labels allow. THE LABELS STAND: a citable unit is quoted from its snippet as today; a
+    // unit marked for search and understanding gives its passage as understanding; a unit marked search only stays a title and a link unless
+    // the owner's row is on. The key is sent on an adult's gather alone; the service of today does not read it and its reply is today's.
+    {
+      const LSA = await esm('api/lessons-search.js');
+      const TS1 = await esm('lib/free-brain/tools.js');
+      const BS1 = await esm('lib/before-writing-v2.js');
+      const SSE1 = await esm('lib/finalized-sse-writer.js');
+      const ASK1 = await esm('api/ask.js');
+      const cryptoS1 = require('crypto');
+      const WQS = require('./fixtures-speed-wasl.json');
+      const DASH = ' \u2014 ';
+      const LABEL = '\u062a\u0641\u0631\u064a\u063a \u062f\u0631\u0633';
+      const PASSAGE = 'the sheikh explains the matter in his lesson and states its ruling, in his own words, at some length.';
+      const hit = (id, usage, citable) => ({ unit_id: id, scholar_id: 'scholar ' + id, title: 'lesson ' + id, url: 'https://lessons.example/' + id, tier: 'B', usage, citation_allowed: citable, content_type: 'lesson', snippet: citable === 1 ? 'citable quote ' + id : '', score: 9.5 });
+      const HITS = [hit('U1', 'search_understanding', 0), hit('C1', 'citation', 1), hit('O1', 'search_only', 0)];
+      const reply = (u, payload) => ({ ok: true, status: 200, url: String(u), redirected: false, headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) }, json: async () => payload, text: async () => JSON.stringify(payload) });
+      const envelope = (hits, more = {}) => ({ index_version: 'v', refused: false, refused_reason: null, degraded_reason: null, hits_dropped: 0, hits, ...more });
+      // 'text': the copy (the labels decide); 'loose': a service that hands a passage on every hit; 'today': the key unread; 'none': a copy that serves no text
+      const lessonsStub = (kind, log = []) => async (u, init) => {
+        const raw = String(init && init.body || '{}'); const body = JSON.parse(raw); log.push(raw);
+        const word = body.passage === 'understanding' || body.passage === 'all' ? body.passage : '';
+        if (kind === 'today' || !word) return reply(u, envelope(HITS));
+        if (kind === 'none') return reply(u, envelope(HITS.map((h) => ({ ...h, passage: '' })), { passages: 'none', text_build: null }));
+        const allowed = (h) => kind === 'loose' || (h.citation_allowed === 0 && (h.usage === 'search_understanding' || (word === 'all' && h.usage === 'search_only')));
+        return reply(u, envelope(HITS.map((h) => ({ ...h, passage: allowed(h) ? PASSAGE + ' ' + h.unit_id : '' })), { passages: word, text_build: 'b' }));
+      };
+
+      // the one caller: the key goes only where one of its two words is asked; the reader's route never sends it and never returns the field
+      const bodies = [];
+      const spy = async (u, init) => { bodies.push(String(init && init.body || '')); return reply(u, envelope(HITS)); };
+      for (const passage of [undefined, 'understanding', 'all', 'yes', true]) await LSA.fetchLessonsPayload('x y', { token: 't', limit: 5, fetchImpl: spy, ...(passage === undefined ? {} : { passage }) });
+      const keepFetch = globalThis.fetch; const keepTok = process.env.SEARCH_API_TOKEN; const routeBodies = [];
+      const routeRes = { code: 0, body: null, headers: {}, status(c) { this.code = c; return this; }, json(o) { this.body = o; return this; }, setHeader(k, v) { this.headers[k] = v; } };
+      globalThis.fetch = async (u, init) => { routeBodies.push(String(init && init.body || '')); return reply(u, envelope(HITS.map((h) => ({ ...h, passage: PASSAGE })), { passages: 'all', text_build: 'b' })); };
+      process.env.SEARCH_API_TOKEN = 't';
+      try { await LSA.default({ method: 'POST', body: { q: 'x y', limit: 5, passage: 'all' } }, routeRes); }
+      finally { globalThis.fetch = keepFetch; if (keepTok === undefined) delete process.env.SEARCH_API_TOKEN; else process.env.SEARCH_API_TOKEN = keepTok; }
+      ok('CC30-S1a THE KEY GOES ONLY WHERE IT IS ASKED: the body carries passage only for one of its two words, and is otherwise the body of before, byte for byte; the reader\'s route never sends the key and returns neither a passage nor a snippet, whatever it is asked and whatever the service answers',
+        bodies[0] === JSON.stringify({ q: 'x y', limit: 5 }) && bodies[1] === JSON.stringify({ q: 'x y', limit: 5, passage: 'understanding' }) && bodies[2] === JSON.stringify({ q: 'x y', limit: 5, passage: 'all' }) && bodies[3] === bodies[0] && bodies[4] === bodies[0]
+        && routeBodies.length === 1 && routeBodies[0] === bodies[0] && routeRes.code === 200 && Object.keys(routeRes.body).join(',') === 'hits' && routeRes.body.hits.length === 3 && routeRes.body.hits.every((h) => !('passage' in h) && !('snippet' in h)),
+        ascii(JSON.stringify({ bodies: bodies.map((b) => b.length), route: routeBodies.map((b) => b.length), code: routeRes.code })));
+
+      // the reply: a reply that does not say which passages it gave is the reply of today
+      const pOld = envelope(HITS.map((h) => ({ ...h, passage: PASSAGE })));
+      const pNew = envelope(HITS.map((h, k) => ({ ...h, passage: k === 0 ? PASSAGE : '', extra: 1 })), { passages: 'understanding', text_build: 'b' });
+      const pNone = envelope(HITS.map((h) => ({ ...h, passage: PASSAGE })), { passages: 'none' });
+      const sOld = LSA.shapeBrainPassageResponse(pOld); const sNew = LSA.shapeBrainPassageResponse(pNew); const sNone = LSA.shapeBrainPassageResponse(pNone);
+      ok('CC30-S1b A REPLY THAT DOES NOT SAY WHICH PASSAGES IT GAVE IS THE REPLY OF TODAY: no passage is read from it though its hits carry one, and a copy that says it served none is read the same; a reply that says so keeps that word and the passage of each hit that carries one, and no field beside the measured ten',
+        JSON.stringify(sOld) === JSON.stringify(LSA.shapeBrainResponse(pOld)) && JSON.stringify(sNone) === JSON.stringify(LSA.shapeBrainResponse(pNone)) && !('passages' in sOld) && sOld.hits.every((h) => !('passage' in h))
+        && sNew.passages === 'understanding' && Object.keys(sNew).sort().join(',') === 'hits,passages' && sNew.hits[0].passage === PASSAGE && !('passage' in sNew.hits[1]) && !('passage' in sNew.hits[2]) && sNew.hits.every((h) => !('extra' in h))
+        && JSON.stringify(sNew.hits.map(({ passage, ...rest }) => rest)) === JSON.stringify(LSA.shapeBrainResponse(pNew).hits),
+        ascii(JSON.stringify({ old: Object.keys(sOld), neu: Object.keys(sNew), first: Object.keys(sNew.hits[0]).length })));
+
+      // the tool: the labels decide, whatever the service hands
+      const lesCtx = (fetchImpl, word) => ({ lessonsToken: 't', fetchImpl, ...(word ? { lessonsPassage: word } : {}), lessonsTextCounts: { asked: 0, fellBack: 0, closed: 0 },
+        table: { rows: [], add(row) { this.rows.push(row); return row; }, byRef() { return null; } }, spend: [], degraded: [], failures: {} });
+      const runL = async (kind, word) => { const log = []; const c = lesCtx(lessonsStub(kind, log), word); const out = await TS1.runTool('search_lessons', { query: 'x y' }, c); return { rows: out.added, log, counts: c.lessonsTextCounts, text: out.text }; };
+      const tToday = await runL('today', '');
+      const tText = await runL('text', 'understanding');
+      const tAll = await runL('text', 'all');
+      const tLoose = await runL('loose', 'understanding');
+      const tLooseAll = await runL('loose', 'all');
+      const tOld = await runL('today', 'understanding');
+      const tNone = await runL('none', 'understanding');
+      const tOdd = await runL('text', 'everything');
+      const textsOf = (r) => r.rows.map((row) => row.text); const usesOf = (r) => r.rows.map((row) => row.use || '');
+      const pOf = (usage, citable, word) => TS1.lessonPassageOf({ usage, citation_allowed: citable, passage: PASSAGE }, word);
+      ok('CC30-S1c THE LABELS DECIDE IN THE TOOL: asked for the passage, a unit marked for search and understanding gives its passage and its row says so; a citable unit is quoted from its snippet as today and never carries a passage, though the service hands one; a unit marked search only stays a title unless the word is all; the service of today, and a copy that serves no text, give the rows of today and are counted; a caller that asks no word, or another word, sends the request of today and is not counted',
+        JSON.stringify(tToday.log) === JSON.stringify([JSON.stringify({ q: 'x y', limit: TS1.MAX_RESULTS_PER_CALL })]) && tToday.counts.asked === 0 && JSON.stringify(textsOf(tToday)) === JSON.stringify(['', 'citable quote C1', '']) && usesOf(tToday).join('') === ''
+        && JSON.parse(tText.log[0]).passage === 'understanding' && JSON.stringify(textsOf(tText)) === JSON.stringify([PASSAGE + ' U1', 'citable quote C1', '']) && JSON.stringify(usesOf(tText)) === JSON.stringify(['understanding', '', '']) && tText.counts.asked === 1 && tText.counts.fellBack === 0
+        && JSON.parse(tAll.log[0]).passage === 'all' && JSON.stringify(textsOf(tAll)) === JSON.stringify([PASSAGE + ' U1', 'citable quote C1', PASSAGE + ' O1']) && JSON.stringify(usesOf(tAll)) === JSON.stringify(['understanding', '', 'understanding'])
+        && JSON.stringify(textsOf(tLoose)) === JSON.stringify(textsOf(tText)) && JSON.stringify(usesOf(tLoose)) === JSON.stringify(usesOf(tText)) && JSON.stringify(textsOf(tLooseAll)) === JSON.stringify(textsOf(tAll)) && JSON.stringify(usesOf(tLooseAll)) === JSON.stringify(usesOf(tAll))
+        && JSON.stringify(tOld.rows) === JSON.stringify(tToday.rows) && tOld.text === tToday.text && tOld.counts.asked === 1 && tOld.counts.fellBack === 1
+        && JSON.stringify(tNone.rows) === JSON.stringify(tToday.rows) && tNone.counts.asked === 1 && tNone.counts.fellBack === 1
+        && JSON.stringify(tOdd.log) === JSON.stringify(tToday.log) && JSON.stringify(tOdd.rows) === JSON.stringify(tToday.rows) && tOdd.counts.asked === 0
+        && pOf('search_understanding', 0, 'understanding') === PASSAGE && pOf('search_understanding', 1, 'all') === '' && pOf('search_understanding', undefined, 'all') === '' && pOf('search_only', 0, 'understanding') === '' && pOf('search_only', 0, 'all') === PASSAGE && pOf('citation', 0, 'all') === '' && TS1.lessonPassageOf(null, 'all') === '',
+        ascii(JSON.stringify({ today: usesOf(tToday), text: usesOf(tText), all: usesOf(tAll), loose: usesOf(tLoose), old: tOld.counts, none: tNone.counts, odd: tOdd.counts })));
+
+      // the writer: the label and the rule, only where a transcript read as understanding is among the rows
+      const rowU = { kind: 'lesson', title: 'T', publisher: 'P', text: 'x', fullText: 'x', use: 'understanding', ref: 1 };
+      const rowC = { kind: 'lesson', title: 'T', publisher: 'P', text: 'x', fullText: 'x', ref: 2 };
+      const rowE = { kind: 'lesson', title: 'T', publisher: 'P', text: '', fullText: '', use: 'understanding', ref: 3 };
+      const rowF = { kind: 'fatwa', title: 'F', publisher: 'S', text: 'y', fullText: 'y', use: 'understanding', ref: 4 };
+      const ONE = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0642\u0646\u0648\u062a \u0639\u0646\u062f \u0627\u0644\u062d\u0646\u0627\u0628\u0644\u0629';
+      const RULE = BS1.BW2_LESSON_UNDERSTANDING_RULE;
+      const rulesWith = BS1.bw2RulesFor([rowF, rowU], 'q', []); const rulesNo = BS1.bw2RulesFor([rowF, rowC], 'q', []); const rulesEmpty = BS1.bw2RulesFor([rowF, rowE], 'q', []);
+      const rulesOne = BS1.bw2RulesFor([rowF, rowU], ONE, []); const rulesOneNo = BS1.bw2RulesFor([rowF, rowC], ONE, []);
+      ok('CC30-S1d THE WRITER IS TOLD WHAT A TRANSCRIPT IS: a lesson row read as understanding is named a transcript, then its scholar, then its title, and one rule line -- the package\'s rule for the label and the product\'s rule for a lesson\'s words, pinned by its hash -- closes the rules, on a question about one school too; a lesson row quoted as today, a row with no text and a row of another kind are named as before and bring no line',
+        BS1.sourceLabel(rowU) === [LABEL, 'P', 'T'].join(DASH) && BS1.sourceLabel(rowC) === ['T', 'P'].join(DASH) && BS1.sourceLabel(rowE) === ['T', 'P'].join(DASH) && BS1.sourceLabel(rowF) === BS1.sourceLabel({ ...rowF, use: undefined })
+        && BS1.BW2_LESSON_TRANSCRIPT_LABEL === LABEL && cryptoS1.createHash('sha256').update(RULE).digest('hex') === 'f9f5dc17ea11bf5a95e12d14db7ef92dc2807b944e4dcd0705ca7e928de71b87'
+        && rulesWith === rulesNo + '\n' + RULE && rulesEmpty === rulesNo && rulesOne === rulesOneNo + '\n' + RULE && rulesOneNo !== rulesNo && !rulesNo.includes(RULE)
+        && BS1.bw2RulesFor([rowF], 'q', []) === rulesNo
+        && BS1.renderPinnedEvidence([rowU]).startsWith('[[1]] ' + LABEL + DASH + 'P' + DASH + 'T\n') && BS1.lessonUnderstood(rowU) === true && BS1.lessonUnderstood(rowC) === false && BS1.lessonUnderstood(rowE) === false && BS1.lessonUnderstood(rowF) === false,
+        ascii(JSON.stringify({ label: BS1.sourceLabel(rowU).length, rule: RULE.length, withLen: rulesWith.length, noLen: rulesNo.length, one: rulesOne.length - rulesOneNo.length })));
+
+      // the switches, the gather and the turn
+      const asks = [BS1.lessonsPassageAsked('adult', {}), BS1.lessonsPassageAsked('adult', { CC30_S1_LESSON_TEXT: 'off' }), BS1.lessonsPassageAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' }),
+        BS1.lessonsPassageAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'yes' }), BS1.lessonsPassageAsked('adult', { CC30_S1_LESSON_TEXT: 'off', CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' }),
+        BS1.lessonsPassageAsked('teen', {}), BS1.lessonsPassageAsked('young', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' }), BS1.lessonsPassageAsked('adult', { CC30_S1_LESSON_TEXT: '0' }), BS1.lessonsPassageAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: '1' })];
+      const turnL = async ({ env = {}, band = 'adult', kind = 'text' }) => {
+        const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+        const facade = SSE1.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+        const log = []; let listing = ''; let writerSaw = '';
+        const deps = {
+          runTool: (name, input, ctx) => (name === 'search_lessons' ? TS1.runTool(name, input, { ...ctx, fetchImpl: lessonsStub(kind, log) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+          encyclopediaReady: () => true, warmEncyclopedia: async () => true, searchStoredCorpus: async () => ({ records: [] }), encyclopediaOpened: () => 'prebuilt',
+          ask: async ({ user }) => { listing = String(user); const d = {}; for (const mm of user.matchAll(/^\[(\d+)\] /gmu)) d[mm[1]] = 1; return JSON.stringify({ d }); },
+          callWriter: async ({ body, onText }) => { writerSaw = JSON.stringify(body && body.messages); onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+        };
+        const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+        const out = await BS1.runBw2Turn({
+          question: WQS.w1.question, messages: [{ role: 'user', content: WQS.w1.question }], wire: BS1.createBw2Wire(facade), band, libFlagValue: '', libToken: '', lessonsToken: 'tk', runtime: 'STORED_FIQH',
+          cards: { buildSourceTag: ASK1.buildSourceTag, buildBookTag: ASK1.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, deps,
+        });
+        const tel = out.telemetry;
+        return { keys: [...new Set(log.map((b) => Object.keys(JSON.parse(b)).sort().join(',') + ':' + (JSON.parse(b).passage || '')))].join('|'), sent: log.length, asked: tel.lessonsTextAsked, fellBack: tel.lessonsTextFellBack, understood: tel.lessonsUnderstood,
+          judgeU: listing.includes(PASSAGE + ' U1'), judgeO: listing.includes(PASSAGE + ' O1'), judgeC: listing.includes('citable quote C1'),
+          writerLabel: writerSaw.includes(LABEL + DASH + 'scholar U1' + DASH + 'lesson U1'), writerOnly: writerSaw.includes(LABEL + DASH + 'scholar O1'), writerRule: writerSaw.includes(RULE), writerC: writerSaw.includes('lesson C1' + DASH + 'scholar C1') };
+      };
+      const vOn = await turnL({});
+      const vOff = await turnL({ env: { CC30_S1_LESSON_TEXT: 'off' } });
+      const vAll = await turnL({ env: { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' } });
+      const vOld = await turnL({ kind: 'today' });
+      const vLoose = await turnL({ kind: 'loose' });
+      const vTeen = await turnL({ band: 'teen' });
+      const vYoung = await turnL({ band: 'young', env: { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' } });
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      ok('CC30-S1e THROUGH THE TURN: on an adult\'s turn every lessons request carries the key and the turn counts them; the judge is shown the passage of the unit marked for understanding and the writer reads it under the transcript\'s label with the rule line, the citable unit quoted as today, the unit marked search only a title the writer is not shown; with the owner\'s row on that unit\'s passage is read too; from the service of today the rows are today\'s and every request is counted as fallen back; with the switch off, and on a turn that is not an adult\'s, every request is the request of before and nothing is counted; one word decides, read in lib/cures.js',
+        same(asks, ['understanding', '', 'all', 'understanding', '', '', '', '', 'all'])
+        && vOn.keys === 'limit,passage,q:understanding' && vOn.sent >= 1 && vOn.asked === vOn.sent && vOn.fellBack === 0 && vOn.understood === 1 && vOn.judgeU && !vOn.judgeO && vOn.judgeC && vOn.writerLabel && !vOn.writerOnly && vOn.writerRule && vOn.writerC
+        && vOff.keys === 'limit,q:' && vOff.asked === 0 && vOff.fellBack === 0 && vOff.understood === 0 && !vOff.judgeU && vOff.judgeC && !vOff.writerLabel && !vOff.writerRule && vOff.writerC
+        && vAll.keys === 'limit,passage,q:all' && vAll.understood === 2 && vAll.judgeU && vAll.judgeO && vAll.writerLabel && vAll.writerOnly && vAll.writerRule
+        && vOld.keys === 'limit,passage,q:understanding' && vOld.asked === vOld.sent && vOld.fellBack === vOld.sent && vOld.understood === 0 && !vOld.judgeU && !vOld.writerLabel && !vOld.writerRule && vOld.writerC
+        && same({ ...vLoose, sent: 0 }, { ...vOn, sent: 0 })
+        && vTeen.keys === 'limit,q:' && vTeen.asked === 0 && vTeen.understood === 0 && !vTeen.writerRule && vYoung.keys === 'limit,q:' && vYoung.asked === 0 && vYoung.understood === 0 && !vYoung.writerRule,
+        ascii(JSON.stringify({ asks, vOn, vOff, vAll, vOld, vTeen, vYoung })));
+
+      // ---------------------------------------------------------------- CC30 S2 (2026-12-22): THE ROWS ASKED AND KEPT, ONCE A ROW HAS A TEXT
+      // MEASURED (s2/g/s2-probe.json, 45 searches of Q on the service's copy): of the first three rows of each search 21 of 135 carry a text, of
+      // the first five 50 of 225, of the first ten 105 of 450. Where the service gives the passage that matched, a search is asked ten rows; its
+      // rows of today stay; its further rows that carry a text are ranked once and take what the judge's request still holds, after the fatwas
+      // and the library's passages.
+      {
+        // ten hits: titles of units marked search only, units marked for understanding, citable units
+        const USE10 = ['search_only', 'search_only', 'search_understanding', 'search_understanding', 'citation', 'search_only', 'search_understanding', 'search_only', 'search_understanding', 'citation'];
+        const HITS10 = USE10.map((usage, k) => hit('H' + k, usage, usage === 'citation' ? 1 : 0));
+        // 'text': the copy; 'today': the key unread. A second search of the same turn is answered in another order (the first row last).
+        const stub10 = (kind, log = [], calls = { n: 0 }) => async (u, init) => {
+          const raw = String(init && init.body || '{}'); const body = JSON.parse(raw); log.push(raw); calls.n += 1;
+          const order = calls.n === 1 ? HITS10 : [...HITS10.slice(1), HITS10[0]]; const list = order.slice(0, Number(body.limit) || 5);
+          const word = body.passage === 'understanding' || body.passage === 'all' ? body.passage : '';
+          if (kind === 'today' || !word) return reply(u, envelope(list));
+          return reply(u, envelope(list.map((h) => ({ ...h, passage: h.citation_allowed === 0 && h.usage === 'search_understanding' ? PASSAGE + ' ' + h.unit_id : '' })), { passages: word, text_build: 'b' }));
+        };
+        const run10 = async (kind, word, rowsAsked) => { const log = []; const c = { ...lesCtx(stub10(kind, log), word), ...(rowsAsked === undefined ? {} : { lessonsRows: rowsAsked }) }; const out = await TS1.runTool('search_lessons', { query: 'x y' }, c); return { limit: JSON.parse(log[0]).limit, ids: out.added.map((r) => r.title.replace('lesson ', '')), passages: out.passages, sent: log.length }; };
+        const a10 = await run10('text', 'understanding', 10); const a7 = await run10('text', 'understanding', 7); const a3 = await run10('text', 'understanding', 3); const aNone = await run10('text', 'understanding');
+        const aNoWord = await run10('text', '', 10); const aToday = await run10('today', 'understanding', 10); const aOdd = await run10('text', 'understanding', 7.5);
+        const ids10 = HITS10.map((h) => h.unit_id);
+        ok('CC30-S2a THE ROWS ASKED: the lessons runner asks more than today\'s five only where its caller says how many AND asks for the passage, and reads the further rows only from a reply that says which passages it gave -- asked ten, the copy\'s ten rows are read and the reply\'s word is handed on; asked seven, seven; asked fewer than five, or a number that is no whole number, or no number, or no passage word: today\'s five; from the service of today, asked ten, the first five are kept and no word is handed on',
+          a10.limit === 10 && same(a10.ids, ids10) && a10.passages === 'understanding' && a7.limit === 7 && same(a7.ids, ids10.slice(0, 7)) && a3.limit === TS1.MAX_RESULTS_PER_CALL && same(a3.ids, ids10.slice(0, 5)) && aNone.limit === 5 && same(aNone.ids, ids10.slice(0, 5))
+          && aNoWord.limit === 5 && same(aNoWord.ids, ids10.slice(0, 5)) && aNoWord.passages === undefined && aToday.limit === 10 && same(aToday.ids, ids10.slice(0, 5)) && aToday.passages === undefined && aOdd.limit === 5 && TS1.MAX_RESULTS_PER_CALL === 5
+          && [a10, a7, a3, aNone, aNoWord, aToday, aOdd].every((r) => r.sent === 1),
+          ascii(JSON.stringify({ a10: [a10.limit, a10.ids.length], a7: [a7.limit, a7.ids.length], a3: [a3.limit, a3.ids.length], none: [aNone.limit, aNone.ids.length], noWord: [aNoWord.limit, aNoWord.ids.length], today: [aToday.limit, aToday.ids.length], odd: aOdd.limit })));
+
+        // the cut
+        const fz = (id) => ({ kind: 'fatwa', recordId: 'fatwa:t:' + id, title: 'f' + id, text: 'x', passage: 'x', url: 'https://binbaz.org.sa/fatwas/' + id });
+        const lz = (id, text = 'a passage', more = {}) => ({ kind: 'lesson', recordId: 'lesson:' + id, title: 'l' + id, text, fullText: text, url: 'https://lessons.example/' + id, ...more });
+        const ez = (id) => ({ kind: 'encyclopedia', recordId: 'enc:' + id, title: 'e' + id, text: 'z', passage: 'z' });
+        const poolZ = (prefix, lists) => { const seen = new Map(); lists.forEach((l, n) => l.forEach((id, at) => { const k = prefix + id; const w = seen.get(k) || []; w.push([n + 1, at + 1]); seen.set(k, w); })); return { lists: lists.length, seen, caps: [0] }; };
+        // two lessons searches: the first keeps L0 L1 L2 today and puts L3 L4 L5 L6 after them; the second keeps L3 and L9 today and puts L6 and L4 after them
+        // (so L3 is a row of today, whoever put it further; L4 and L6 were found by two searches -- L4 at places 5 and 4, L6 at 7 and 3: the sum of
+        // the reciprocals puts L4 first -- and L5 by one)
+        const lessonPool = { lists: 2, seen: new Map([['lesson:L3', [[0, 4]]], ['lesson:L4', [[0, 5], [1, 4]]], ['lesson:L5', [[0, 6]]], ['lesson:L6', [[0, 7], [1, 3]]]]), today: new Set(['lesson:L0', 'lesson:L1', 'lesson:L2', 'lesson:L3', 'lesson:L9']), rows: [] };
+        const f8 = Array.from({ length: 8 }, (_, k) => 'F' + k); const rowsZ = [...f8.map(fz), ez(1), lz('L0', ''), lz('L1', ''), lz('L2'), lz('L3'), lz('L9', ''), ez(2), lz('L5'), lz('L4'), lz('L6')];
+        const cutZ = BS1.bw2FatwaCut(rowsZ, [poolZ('fatwa:t:', [f8])], { question: 'q', lessonPools: [lessonPool] });
+        const cutZ0 = BS1.bw2FatwaCut(rowsZ, [poolZ('fatwa:t:', [f8])], { question: 'q' });
+        // a request the fatwas fill: 40 fatwas, each window as long as the measure allows a row
+        const f40 = Array.from({ length: 40 }, (_, k) => 'G' + k); const rowsFull = [...f40.map(fz), lz('L0', ''), lz('L5'), lz('L4')];
+        const cutFull = BS1.bw2FatwaCut(rowsFull, [poolZ('fatwa:t:', [f40])], { question: 'q', lessonPools: [lessonPool] });
+        const lessonsOf = (cut) => cut.rows.filter((r) => r.kind === 'lesson').map((r) => r.title);
+        ok('CC30-S2b THE LESSONS\' FURTHER ROWS TAKE WHAT THE JUDGE\'S REQUEST STILL HOLDS: the rows a lessons search keeps today stay in their places -- a row one search keeps today is a row of today though another search put it further; the further rows are ranked once across the searches (two searches before one) and stand, best first, right after the turn\'s last lesson row of today; every fatwa is kept as before; where the fatwas fill the request no further row is kept and each is counted; with no lessons pool, the cut of before',
+          same(cutZ.rows.map((r) => r.title), [...f8.map((id) => 'f' + id), 'e1', 'lL0', 'lL1', 'lL2', 'lL3', 'lL9', 'lL4', 'lL6', 'lL5', 'e2']) && cutZ.lessonPooled === 3 && cutZ.lessonCut === 0 && cutZ.pooled === 8 && cutZ.cut === 0
+          && same(cutZ0.rows.map((r) => r.title), [...f8.map((id) => 'f' + id), ...rowsZ.slice(8).map((r) => r.title)]) && (cutZ0.lessonPooled || 0) === 0
+          && same(lessonsOf(cutFull), ['lL0']) && cutFull.lessonPooled === 2 && cutFull.lessonCut === 2 && cutFull.rows.length === BS1.BW2_F3_JUDGE_ROWS && cutFull.rows.filter((r) => r.kind === 'fatwa').length === BS1.BW2_F3_JUDGE_ROWS - 1,
+          ascii(JSON.stringify({ z: cutZ.rows.map((r) => r.title).slice(8), pooled: cutZ.lessonPooled, cut: cutZ.lessonCut, full: [lessonsOf(cutFull), cutFull.lessonPooled, cutFull.lessonCut, cutFull.rows.length] })));
+
+        // the switch, and through the turn
+        const asked10 = [BS1.lessonsRowsAsked('adult', {}), BS1.lessonsRowsAsked('adult', { CC30_S2_LESSON_ROWS: 'off' }), BS1.lessonsRowsAsked('adult', { CC30_S1_LESSON_TEXT: 'off' }), BS1.lessonsRowsAsked('adult', { CC30_F3_RANK_THEN_CUT: 'off' }),
+          BS1.lessonsRowsAsked('teen', {}), BS1.lessonsRowsAsked('young', {}), BS1.lessonsRowsAsked('adult', { CC30_S2_LESSON_ROWS: '0' }), BS1.lessonsRowsAsked('adult', { CC30_S2_LESSON_ROWS: 'false' }), BS1.lessonsRowsAsked('adult', { CC30_S1_SEARCH_ONLY_AS_UNDERSTANDING: 'on' })];
+        const turnR = async ({ env = {}, band = 'adult', kind = 'text' }) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSE1.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const log = []; const calls = { n: 0 }; let listing = ''; let writerSaw = '';
+          const deps = {
+            runTool: (name, input, ctx) => (name === 'search_lessons' ? TS1.runTool(name, input, { ...ctx, fetchImpl: stub10(kind, log, calls) }) : Promise.resolve({ text: '', added: [], calls: 0 })),
+            encyclopediaReady: () => true, warmEncyclopedia: async () => true, searchStoredCorpus: async () => ({ records: [] }), encyclopediaOpened: () => 'prebuilt',
+            ask: async ({ user }) => { listing = String(user); const d = {}; for (const mm of user.matchAll(/^\[(\d+)\] /gmu)) d[mm[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ body, onText }) => { writerSaw = JSON.stringify(body && body.messages); onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const out = await BS1.runBw2Turn({
+            question: WQS.w1.question, messages: [{ role: 'user', content: WQS.w1.question }], wire: BS1.createBw2Wire(facade), band, libFlagValue: '', libToken: '', lessonsToken: 'tk', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASK1.buildSourceTag, buildBookTag: ASK1.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, deps,
+          });
+          const tel = out.telemetry; const shown = [...listing.matchAll(/^\[\d+\] lesson: lesson (H\d)/gmu)].map((m) => m[1]);
+          return { limits: [...new Set(log.map((b) => JSON.parse(b).limit + ':' + (JSON.parse(b).passage || '')))].join('|'), sent: log.length, shown, ranked: tel.lessonRowsRanked, kept: tel.lessonRowsKept, understood: tel.lessonsUnderstood, fellBack: tel.lessonsTextFellBack,
+            writerRows: [...new Set([...writerSaw.matchAll(/lesson (H\d)/gu)].map((m) => m[1]))] };
+        };
+        const rOn = await turnR({}); const rOff = await turnR({ env: { CC30_S2_LESSON_ROWS: 'off' } }); const rNoF3 = await turnR({ env: { CC30_F3_RANK_THEN_CUT: 'off' } }); const rNoS1 = await turnR({ env: { CC30_S1_LESSON_TEXT: 'off' } });
+        const rToday = await turnR({ kind: 'today' }); const rTeen = await turnR({ band: 'teen' }); const rYoung = await turnR({ band: 'young' });
+        ok('CC30-S2c THROUGH THE TURN: on an adult\'s turn every lessons search asks ten rows with the passage word; its first three rows are the turn\'s lesson rows as today, in their order, and its further rows that carry a text -- a passage read as understanding, a citable unit\'s quote -- follow them, a further row with no text is not shown, and the turn counts what it ranked and what it kept; with the switch off, or with F3\'s cut or S1\'s passage off, each search asks today\'s five and the judge is shown today\'s three; from the service of today, asked ten, the judge is shown today\'s three and every request is counted as fallen back; a turn that is not an adult\'s asks five and no word',
+          same(asked10, [BS1.BW2_LESSONS_ASKED, 0, 0, 0, 0, 0, 0, 0, BS1.BW2_LESSONS_ASKED]) && BS1.BW2_LESSONS_ASKED === 10
+          && rOn.limits === '10:understanding' && rOn.sent === 1 && same(rOn.shown, ['H0', 'H1', 'H2', 'H3', 'H4', 'H6', 'H8', 'H9']) && rOn.ranked === 5 && rOn.kept === 5 && rOn.understood === 4 && rOn.fellBack === 0 && same(rOn.writerRows, ['H2', 'H3', 'H4', 'H6', 'H8', 'H9']) && same(rOff.writerRows, ['H2'])
+          && rOff.limits === '5:understanding' && same(rOff.shown, ['H0', 'H1', 'H2']) && rOff.ranked === 0 && rOff.kept === 0 && rOff.understood === 1
+          && rNoF3.limits === '5:understanding' && same(rNoF3.shown, ['H0', 'H1', 'H2']) && rNoF3.ranked === 0 && rNoS1.limits === '5:' && same(rNoS1.shown, ['H0', 'H1', 'H2']) && rNoS1.ranked === 0 && rNoS1.understood === 0
+          && rToday.limits === '10:understanding' && same(rToday.shown, ['H0', 'H1', 'H2']) && rToday.ranked === 0 && rToday.fellBack === rToday.sent && rToday.understood === 0
+          && rTeen.limits === '5:' && rTeen.ranked === 0 && rYoung.limits === '5:' && rYoung.ranked === 0,
+          ascii(JSON.stringify({ asked10, rOn, rOff, rNoF3, rNoS1, rToday, rTeen, rYoung })));
+
+        // the joining: each pool row once, none the candidates already hold; the part a row keeps
+        const jr = (id, qpart) => ({ kind: 'lesson', recordId: 'lesson:' + id, url: 'https://lessons.example/' + id, title: id, text: 't', ...(qpart === undefined ? {} : { qpart }) });
+        const poolOwn = { rows: [jr('A', 1), jr('B', 0), jr('E', 5)] }; const poolOther = { rows: [jr('A', 0), jr('C', 1), jr('D')] };
+        const candsJ = [{ kind: 'lesson', recordId: 'lesson:B', url: 'https://lessons.example/B', title: 'B' }, { kind: 'fatwa', url: 'https://f.example/1', title: 'F' }];
+        const joined = BS1.bw2LessonPoolRows(candsJ, [poolOwn, poolOther], { ownPools: [poolOwn], single: false, parts: 2 });
+        const joinedOne = BS1.bw2LessonPoolRows(candsJ, [poolOwn, poolOther], { ownPools: [poolOwn], single: true, parts: 2 });
+        const partOf = (row) => (Number.isInteger(row.qpart) ? row.qpart : null);
+        ok('CC30-S2d THE POOLS\' ROWS JOIN THE TURN ONCE: a row the candidates already hold -- one a search keeps today -- is not taken again, and a row two pools hold is taken once; a row of the turn\'s own gather keeps the part that asked for it where the turn has that part, a row of another gather is evidence of the whole turn; on a turn of one applied part every row is that part\'s; no pool, no row; the candidates are not written',
+          same(joined.map((r) => r.title), ['A', 'E', 'C', 'D']) && same(joined.map(partOf), [1, null, null, null]) && same(joinedOne.map((r) => r.title), ['A', 'E', 'C', 'D']) && same(joinedOne.map(partOf), [0, 0, 0, 0])
+          && same(BS1.bw2LessonPoolRows(candsJ, [], {}), []) && same(BS1.bw2LessonPoolRows(candsJ, [poolOwn]).map(partOf), [null, null]) && candsJ.length === 2,
+          ascii(JSON.stringify({ joined: joined.map((r) => r.title + ':' + partOf(r)), one: joinedOne.map(partOf) })));
+
+        // the pool the gather writes: two parts' searches (the second answered in another order: H3 first), the reply of today, a late answer
+        const ORDER_B = [HITS10[3], HITS10[0], HITS10[1], HITS10[2], ...HITS10.slice(4)];
+        const stubQ = (kind, log = []) => async (u, init) => {
+          const raw = String(init && init.body || '{}'); const body = JSON.parse(raw); log.push(raw);
+          const list = (String(body.q).includes('zz') ? ORDER_B : HITS10).slice(0, Number(body.limit) || 5);
+          const word = body.passage === 'understanding' || body.passage === 'all' ? body.passage : '';
+          if (kind === 'today' || !word) return reply(u, envelope(list));
+          return reply(u, envelope(list.map((h) => ({ ...h, passage: h.citation_allowed === 0 && h.usage === 'search_understanding' ? PASSAGE + ' ' + h.unit_id : '' })), { passages: word, text_build: 'b' }));
+        };
+        const emptyR = { report: Object.fromEntries(BS1.BW2_SOURCES.map((name) => [name, { ms: 0, hits: 0, timedOut: false }])), results: Object.fromEntries(BS1.BW2_SOURCES.map((name) => [name, []])) };
+        const TWO_PARTS = [{ text: 'aa bb', title: '', query: 'aa bb', fatwaQuery: '' }, { text: 'zz cc', title: '', query: 'zz cc', fatwaQuery: '' }];
+        const gatherR = async ({ rowsAsked = 10, kind = 'text', delayMs = 0, budgetMs = 5000, reuse = emptyR, parts = TWO_PARTS } = {}) => {
+          const log = []; const base = stubQ(kind, log);
+          const fetchImpl = delayMs ? async (u, init) => { await new Promise((r) => setTimeout(r, delayMs)); return base(u, init); } : base;
+          const g = await BS1.gatherBw2({ question: 'x y', budgetMs, lessonsToken: 'tk', lessonsPassage: 'understanding', lessonsRows: rowsAsked, reuse, plan: { parts, chapter: null, single: null },
+            deps: { runTool: (name, input, ctx) => (name === 'search_lessons' ? TS1.runTool(name, input, { ...ctx, fetchImpl }) : Promise.resolve({ text: '', added: [], calls: 0 })), searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true } });
+          const pool = (g.lessonPools || [])[g.lessonPools ? g.lessonPools.length - 1 : 0] || null; const unit = (row) => String(row.title).replace('lesson ', '');
+          const idOf = {}; for (const part of (g.parts || [])) for (const row of (part.rows || [])) idOf[unit(row)] = String(row.recordId); if (pool) for (const row of pool.rows) idOf[unit(row)] = String(row.recordId);
+          return { g, log, pool, idOf, limits: [...new Set(log.map((b) => JSON.parse(b).limit))].join(','), partRows: (g.parts || []).map((part) => (part.rows || []).filter((row) => row.kind === 'lesson').map(unit)),
+            rows: pool ? pool.rows.map(unit).sort() : null, today: pool ? [...pool.today].map((id) => Object.keys(idOf).find((k) => idOf[k] === id) || '?').sort() : null,
+            places: pool ? Object.fromEntries(Object.keys(idOf).filter((k) => pool.seen.has(idOf[k])).sort().map((k) => [k, pool.seen.get(idOf[k]).map(([, place]) => place).sort().join('+')])) : null };
+        };
+        const gTwo = await gatherR(); const gOld = await gatherR({ kind: 'today' }); const gNone = await gatherR({ rowsAsked: 0 });
+        const gRe = await gatherR({ reuse: gTwo.g, parts: [TWO_PARTS[1]] });
+        const gLate = await gatherR({ delayMs: 900, budgetMs: 300 }); await new Promise((r) => setTimeout(r, 1100));
+        ok('CC30-S2e THE GATHER WRITES THE POOL OF THE FURTHER ROWS: each search keeps its rows of today as today (a part\'s two) and writes them as rows of today; each row beyond them that carries a text is written once, with its place in every search that put it there -- a row with no text is not written, and a row one search keeps today is written as today though the other put it further; the reply of today writes no further row; asked no more rows, the gather has no pool and asks five; a gather that reuses another hands on that gather\'s pools, then its own; an answer that lands after the gather closed writes nothing',
+          gTwo.limits === '10' && gTwo.log.length === 2 && same(gTwo.partRows, [['H0', 'H1'], ['H3', 'H0']]) && gTwo.pool.lists === 2 && same(gTwo.today, ['H0', 'H1', 'H3'])
+          && same(gTwo.rows, ['H2', 'H3', 'H4', 'H6', 'H8', 'H9']) && same(gTwo.places, { H2: '3+4', H3: '4', H4: '5+5', H6: '7+7', H8: '9+9', H9: '10+10' }) && gTwo.pool.rows.every((row) => row.fullText === row.text && row.text !== '')
+          && gOld.limits === '10' && same(gOld.partRows, [['H0', 'H1'], ['H3', 'H0']]) && same(gOld.rows, []) && gOld.pool.seen.size === 0 && same(gOld.today, ['H0', 'H1', 'H3'])
+          && gNone.limits === '5' && gNone.pool === null && same(gNone.partRows, gTwo.partRows) && same(gNone.g.lessonPools, [])
+          && gRe.g.lessonPools.length === 2 && gRe.g.lessonPools[0] === gTwo.pool && gRe.pool !== gTwo.pool && gRe.pool.lists === 1 && same(gRe.today, ['H0', 'H3']) && gTwo.pool.lists === 2
+          && gLate.log.length === 2 && gLate.pool.lists === 0 && gLate.pool.seen.size === 0 && gLate.pool.today.size === 0 && gLate.pool.rows.length === 0,
+          ascii(JSON.stringify({ two: [gTwo.limits, gTwo.log.length, gTwo.partRows, gTwo.today, gTwo.rows, gTwo.places], old: [gOld.rows, gOld.today], none: [gNone.limits, gNone.pool === null], late: gLate.pool && [gLate.log.length, gLate.pool.lists, gLate.pool.seen.size, gLate.pool.today.size] })));
+      }
+
+      // ---------------------------------------------------------------- CC30 L4 (2026-12-22): THE PAGE BEFORE A PASSAGE THAT BEGINS IN THE MIDDLE OF ITS SECTION
+      // MEASURED (CC29's ladder: no road reads a page of a book; l4/g: of 3,000 passages of the index taken at random the 2,161 numbered above 1 in
+      // their section all follow the passage numbered one less; on Q 131 pages asked on 54 turns, 120 passages given what their page holds before them).
+      {
+        const lp = (id, more = {}) => ({ kind: 'lib_book', recordId: 'lib:' + id, subjectId: String(id).split(':')[0], title: 'B ' + id, bookTitle: 'B', text: 'p', fullText: 'p', locatorSpan: { volume: '2', pageStart: '17', pageEnd: '17' }, ...more });
+        const partsOf = ['FC-000001:0005:001', 'FC-000001:0005:002', 'FC-000001:12345:4731'].map((id) => BS1.bw2SectionPartOf(lp(id)));
+        const noPart = [{ recordId: 'FC-000001:0005:002' }, { recordId: 'lib:FC-1:5:2' }, { recordId: 'lib:FC-000001:0005' }, { recordId: 'lib:FC-000001:0005:002:1' }, { recordId: 'fatwa:FC-000001:0005:002' }, { recordId: 'lib:FC-000001:0005:002 ' }, {}, null].map((row) => BS1.bw2SectionPartOf(row));
+        const keys = [lp('FC-000001:0005:002'), lp('FC-000001:0005:002', { locatorSpan: { pageStart: '9' } }), lp('FC-000001:0005:002', { locatorSpan: { volume: 'x', pageStart: 9 } }), lp('FC-000001:0005:001')].map((row) => BS1.bw2PageKeyOf(row));
+        const noKey = [lp('FC-000001:0005:002', { locatorSpan: undefined }), lp('FC-000001:0005:002', { locatorSpan: { volume: '2' } }), lp('FC-000001:0005:002', { locatorSpan: { volume: '2', pageStart: '0' } }), lp('FC-000001:0005:002', { locatorSpan: { volume: '2', pageStart: '1.5' } }),
+          lp('FC-000001:0005:002', { locatorSpan: { volume: '2', pageStart: 'x' } }), lp('FC-000001:0005:002', { subjectId: 'FC-1' }), lp('FC-000001:0005:002', { subjectId: '' }), lp('FC-000001:0005:002', { subjectId: 'xFC-000001' }), lp('FC-000001:0005:002', { kind: 'fatwa' }), null].map((row) => BS1.bw2PageKeyOf(row));
+        ok('CC30-L4a WHICH PASSAGE, WHICH PAGE: a library passage\'s id ends with its number inside its heading\'s section, and that number is read from an id of exactly the library\'s shape (any other id says 0: no part); the page routes are named a book id of the library\'s shape, the passage\'s first printed page as a whole number above zero and its volume where it is one (else none) -- a row that is no library passage, a book id of another shape, or no printed page number names no page',
+          same(partsOf, [1, 2, 4731]) && noPart.every((n) => n === 0)
+          && same(keys, [{ bookId: 'FC-000001', page: 17, vol: 2 }, { bookId: 'FC-000001', page: 9, vol: null }, { bookId: 'FC-000001', page: 9, vol: null }, { bookId: 'FC-000001', page: 17, vol: 2 }]) && noKey.every((k) => k === null),
+          ascii(JSON.stringify({ partsOf, noPart, keys, noKey })));
+
+        // the page before a passage: the page holds the lead, then the passage's opening in other white space; the passage runs on beyond the page's end
+        const LEAD = 'one two three. four five six.';
+        const OWN = 'seven  eight\nnine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty and more';
+        const PAGE = LEAD + '\n' + 'seven eight nine\n\nten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen';
+        const whole = BS1.bw2PageBefore(PAGE, '  ' + OWN + ' \n');
+        const room = (n) => BS1.bw2PageBefore(PAGE, OWN, OWN.length + 1 + n);
+        const SHORT = 'ten eleven';
+        ok('CC30-L4b THE PAGE BEFORE A PASSAGE: the passage is found in its page by its own opening (' + BS1.BW2_PAGE_ANCHOR + ' characters, every run of white space read as one space) and is given WHOLE in the letters the library returned, after a line break, with the page\'s letters that stand before it; where the room ends the nearest letters are kept and the cut word is left out; a passage shorter than the opening is found whole; the place is the page\'s own (its white space is not moved); nothing is given where the opening does not stand in the page (or only a part of it), where the page holds nothing before it, where no room is left, or where the room holds no whole word',
+          BS1.bw2PagePlaceOf(PAGE, OWN) === LEAD.length + 1 && whole === LEAD + '\n' + OWN && whole.endsWith(OWN)
+          && room(12) === 'five six.\n' + OWN && room(10) === 'six.\n' + OWN && room(12).length <= OWN.length + 1 + 12 && room(3) === null && room(0) === null && room(-5) === null
+          && BS1.bw2PageBefore('nine. ' + SHORT, SHORT) === 'nine.\n' + SHORT && BS1.bw2PagePlaceOf('nine. ' + SHORT, SHORT) === 6
+          && BS1.bw2PagePlaceOf('one  two\n\nthree ' + SHORT, SHORT) === 16 && BS1.bw2PageBefore('one  two\n\nthree ' + SHORT, SHORT) === 'one  two\n\nthree\n' + SHORT
+          && BS1.bw2PageBefore(PAGE.slice(LEAD.length + 1), OWN) === null && BS1.bw2PagePlaceOf(PAGE.slice(LEAD.length + 1), OWN) === 0
+          && BS1.bw2PageBefore(LEAD + ' other words entirely', OWN) === null && BS1.bw2PagePlaceOf(LEAD + ' other words entirely', OWN) === -1
+          && BS1.bw2PagePlaceOf(LEAD + '\nseven eight nine ten', OWN) === -1 && BS1.bw2PagePlaceOf('', OWN) === -1 && BS1.bw2PagePlaceOf(PAGE, '') === -1 && BS1.bw2PageBefore(PAGE, '') === null
+          && BS1.bw2PageBefore(LEAD + '\n' + OWN, OWN, BS1.BW_ROW_CHARS) === BS1.bw2PageBefore(LEAD + '\n' + OWN, OWN) && BS1.BW2_PAGE_ANCHOR === 60,
+          ascii(JSON.stringify({ place: BS1.bw2PagePlaceOf(PAGE, OWN), whole: whole === LEAD + '\n' + OWN, r12: room(12) && room(12).slice(0, 12), r10: room(10) && room(10).slice(0, 8), r3: room(3), r0: room(0) })));
+
+        // the reads: which are started, what a settle gives
+        const P2 = (id, more = {}) => lp(id, { text: 'card ' + id, fullText: 'OWN ' + id + ' ' + OWN, ...more });
+        const cA = P2('FC-000002:0001:002'); const c1 = P2('FC-000002:0001:001'); const cNoPage = P2('FC-000002:0002:003', { locatorSpan: undefined });
+        const cC = P2('FC-000003:0001:002', { locatorSpan: { pageStart: '5' } }); const cD = P2('FC-000004:0001:004'); const cE = P2('FC-000005:0001:005');
+        const cands = [{ kind: 'fatwa', recordId: 'fatwa:x:1', title: 'f', text: 't' }, c1, cA, cNoPage, cC, cD, cE];
+        const pageA = 'LEAD-A words here.\n' + cA.fullText;
+        const asks = [];
+        const readPage = async (at, opts) => {
+          asks.push([at.bookId, at.page, at.vol, opts.flagValue, opts.timeoutMs]);
+          if (at.bookId === 'FC-000004') return { ok: false, reason: 'not_found' };
+          if (at.bookId === 'FC-000003') return { ok: true, page: { body: 'another page' } };
+          return { ok: true, page: { body: pageA } };
+        };
+        const started = BS1.startBw2PageReads({ candidates: cands, libFlagValue: 'on', readPage });
+        const tA = { ...cA }; const tC = { ...cC }; const tD = { ...cD };
+        const settled = await started.settle(new Map([[cA, tA], [cC, tC], [cD, tD]]));
+        const startedNone = BS1.startBw2PageReads({ candidates: cands, libFlagValue: 'on', readPage });
+        const settledNone = await startedNone.settle(new Map()); const settledNull = await BS1.startBw2PageReads({ candidates: cands, libFlagValue: 'on', readPage }).settle(null);
+        // a later part whose part before it is itself a kept row: the writer already holds those letters
+        const cB = P2('FC-000002:0001:003'); const cFar = P2('FC-000002:0001:005'); const cOther = P2('FC-000002:0009:002'); const pageB = (row) => 'LEAD-B words here.\n' + row.fullText;
+        const runB = async (cs, keptCs) => { const ts = new Map(keptCs.map((c) => [c, { ...c }])); let k = 0; const r = await BS1.startBw2PageReads({ candidates: cs, libFlagValue: 'on', readPage: async () => ({ ok: true, page: { body: pageB(cs[k++]) } }) }).settle(ts); return [r.asked, r.read, r.given, ...keptCs.map((c) => ts.get(c).pageBefore === true)]; };
+        const heldRuns = [await runB([cA, cB], [cA, cB]), await runB([cA, cB], [cB]), await runB([cB, cFar], [cB, cFar]), await runB([cB, cOther], [cB, cOther]), await runB([cA, cB, cFar], [cA, cB, cFar])];
+        const empties = [BS1.startBw2PageReads({ candidates: [c1, cNoPage], readPage }).asked, BS1.startBw2PageReads({ candidates: null, readPage }).asked, BS1.startBw2PageReads({ readPage }).asked];
+        ok('CC30-L4c THE READS: a page is asked for the first ' + BS1.BW2_PAGE_READS + ' library passages, in the order the judge is shown them, that are a later part of their section and whose printed page can be named -- the first passage of a section is not asked, a later part with no printed page is not asked and takes no place of the ' + BS1.BW2_PAGE_READS + ', a fatwa is not asked; each read is handed the book, the page, the volume, the library\'s flag and the time it may take; after the judge a kept passage whose page came back and holds its opening is given the page\'s letters before it -- its row of the table alone is written (the text the writer reads; the card\'s text and the candidate stay) -- and a page that does not hold the opening, or did not come back, leaves the row as it was; a passage whose part before it -- the same book, the same section, the number one less -- is itself a kept row is given nothing (the writer already holds those letters), and is given its page where that part is not kept, is two parts back, or is of another section; the counts are the pages asked, the kept passages whose page came back, and those given; no kept passage, nothing waited for',
+          started.asked === 3 && same(asks.slice(0, 3), [['FC-000002', 17, 2, 'on', BS1.BW2_PAGE_MS], ['FC-000003', 5, null, 'on', BS1.BW2_PAGE_MS], ['FC-000004', 17, 2, 'on', BS1.BW2_PAGE_MS]])
+          && same(settled, { asked: 3, read: 2, given: 1 }) && tA.fullText === 'LEAD-A words here.\n' + cA.fullText && tA.pageBefore === true && tA.text === cA.text && cA.pageBefore === undefined && cA.fullText === 'OWN FC-000002:0001:002 ' + OWN
+          && tC.fullText === cC.fullText && tC.pageBefore === undefined && tD.fullText === cD.fullText && tD.pageBefore === undefined
+          && same(heldRuns, [[2, 2, 1, true, false], [2, 1, 1, true], [2, 2, 2, true, true], [2, 2, 2, true, true], [3, 3, 2, true, false, true]])
+          && same(settledNone, { asked: 3, read: 0, given: 0 }) && same(settledNull, { asked: 3, read: 0, given: 0 }) && same(empties, [0, 0, 0]) && BS1.BW2_PAGE_READS === 3 && BS1.BW2_PAGE_MS === 1500,
+          ascii(JSON.stringify({ heldRuns, asked: started.asked, settled, a: [tA.fullText.length, tA.pageBefore], settledNone, empties })));
+
+        // late, failing and odd reads
+        let clock = 1000;
+        const slow = (ms, reply) => () => new Promise((resolve) => setTimeout(() => resolve(reply), ms));
+        const lateRun = BS1.startBw2PageReads({ candidates: [cA], libFlagValue: 'on', now: () => clock, readPage: slow(150, { ok: true, page: { body: pageA } }) });
+        clock += BS1.BW2_PAGE_MS; const tLate = { ...cA }; const lateSettled = await lateRun.settle(new Map([[cA, tLate]]));
+        const inTime = BS1.startBw2PageReads({ candidates: [cA], libFlagValue: 'on', readPage: slow(30, { ok: true, page: { body: pageA } }) }); const tIn = { ...cA }; const inSettled = await inTime.settle(new Map([[cA, tIn]]));
+        const odd = async (readPageX) => { const t = { ...cA }; const r = await BS1.startBw2PageReads({ candidates: [cA], libFlagValue: 'on', readPage: readPageX }).settle(new Map([[cA, t]])); return [r.asked, r.read, r.given, t.fullText === cA.fullText]; };
+        const odds = [await odd(async () => { throw new Error('x'); }), await odd(() => { throw new Error('y'); }), await odd(async () => null), await odd(async () => ({ ok: true })), await odd(async () => ({ ok: true, page: { body: 7 } })),
+          await odd(async () => ({ ok: 1, page: { body: pageA } })), await odd(async () => ({ ok: true, page: { body: cA.fullText } }))];
+        await new Promise((r) => setTimeout(r, 200));
+        ok('CC30-L4d THE FALL BACK IS THE ROW OF TODAY: a page that lands after the time the reads may take (counted from their start, beside the judge) is not waited for and its row stays; one inside the time is given; a read that throws, answers nothing, answers without a page, with a page that is no text, or with a word other than its yes, leaves the row as it was and nothing is thrown; a page that begins with the passage holds nothing before it and gives nothing',
+          same(lateSettled, { asked: 1, read: 0, given: 0 }) && tLate.fullText === cA.fullText && tLate.pageBefore === undefined && same(inSettled, { asked: 1, read: 1, given: 1 }) && tIn.pageBefore === true
+          && same(odds, [[1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 0, 0, true], [1, 1, 0, true]]),
+          ascii(JSON.stringify({ lateSettled, inSettled, odds })));
+
+        // the switch, and through the turn
+        const askedL4 = [BS1.pageAroundAsked('adult', {}), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: 'off' }), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: '0' }), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: 'false' }),
+          BS1.pageAroundAsked('teen', {}), BS1.pageAroundAsked('young', {}), BS1.pageAroundAsked('adult', { CC30_L4_PAGE_AROUND: 'on' }), BS1.pageAroundAsked('adult', { CC30_L1_LIBRARY_POOL: 'off', CC30_L3_SHELVES: 'off' })];
+        const QL4 = WQS.w1.question;
+        const LATER = lp('FC-000007:0003:002', { title: 'LATERBOOK', bookTitle: 'LATERBOOK', text: QL4 + ' PASSMARK', fullText: QL4 + ' PASSMARK and the rest of the later passage' });
+        const FIRST = lp('FC-000008:0001:001', { title: 'FIRSTBOOK', bookTitle: 'FIRSTBOOK', text: QL4 + ' FIRSTMARK', fullText: QL4 + ' FIRSTMARK and the rest of the first passage', locatorSpan: { volume: '1', pageStart: '3', pageEnd: '3' } });
+        const turnP = async ({ env = {}, band = 'adult', libToken = 't', keep = true, page = 'LEADMARK the words of the page before.\n' + LATER.fullText } = {}) => {
+          const t = { writes: [], ended: 0, headers: {}, statusCode: 200, status(c) { this.statusCode = c; return this; }, setHeader(k, v) { this.headers[k] = v; }, write(c) { this.writes.push(String(c)); return true; }, end() { this.ended += 1; }, flushHeaders() {} };
+          const facade = SSE1.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
+          const pageAsks = []; let listing = ''; let writerSaw = ''; let libCalls = 0;
+          const deps = {
+            runTool: async (name, input, ctx) => {
+              if (name !== 'search_library') return { text: '', added: [], calls: 0 };
+              libCalls += 1;
+              if (libCalls === 1) { ctx.table.add({ ...FIRST }); ctx.table.add({ ...LATER }); }
+              return { text: '', added: [], calls: 1 };
+            },
+            readPage: async (at) => { pageAsks.push(at.bookId + ':' + at.page + ':' + at.vol); return { ok: true, page: { body: page } }; },
+            encyclopediaReady: () => true, warmEncyclopedia: async () => true, searchStoredCorpus: async () => ({ records: [] }), encyclopediaOpened: () => 'prebuilt',
+            ask: async ({ user }) => { listing = String(user); const d = {}; if (keep) for (const mm of user.matchAll(/^\[(\d+)\] /gmu)) d[mm[1]] = 1; return JSON.stringify({ d }); },
+            callWriter: async ({ body, onText }) => { writerSaw = JSON.stringify(body); onText('x [[1]].'); return { stop_reason: 'end_turn', usage: {} }; },
+          };
+          const turnEnv = { ...process.env, CC30_F2_ANY_WORD: 'off', CC30_L1_LIBRARY_POOL: 'off', BW2_RETRIEVAL_MS: '900', ...env };
+          const out = await BS1.runBw2Turn({
+            question: QL4, messages: [{ role: 'user', content: QL4 }], wire: BS1.createBw2Wire(facade), band, libFlagValue: 'on', libToken, lessonsToken: '', runtime: 'STORED_FIQH',
+            cards: { buildSourceTag: ASK1.buildSourceTag, buildBookTag: ASK1.buildBookTag, encyclopediaCards: false, max: 3 }, env: turnEnv, deps,
+          });
+          const tel = out.telemetry;
+          return { pageAsks, counts: [tel.pagesAsked, tel.pagesRead, tel.pagesGiven], judgeLead: listing.includes('LEADMARK'), judgePass: listing.includes('PASSMARK'), judgeFirst: listing.includes('FIRSTMARK'),
+            writerLead: writerSaw.includes('LEADMARK the words of the page before.'), writerPass: writerSaw.includes('PASSMARK and the rest of the later passage'), writerFirst: writerSaw.includes('FIRSTMARK'), leadFirst: writerSaw.indexOf('LEADMARK') >= 0 && writerSaw.indexOf('LEADMARK') < writerSaw.indexOf('PASSMARK') };
+        };
+        const pOn = await turnP(); const pOff = await turnP({ env: { CC30_L4_PAGE_AROUND: 'off' } }); const pTeen = await turnP({ band: 'teen' }); const pYoung = await turnP({ band: 'young' });
+        const pNoToken = await turnP({ libToken: '' }); const pNotKept = await turnP({ keep: false }); const pOther = await turnP({ page: 'LEADMARK the words of the page before.\nanother passage' });
+        ok('CC30-L4e THROUGH THE TURN: on an adult\'s turn the page of the library passage that is a later part of its section is asked once, beside the judge\'s call -- the judge is shown the passage as before and none of the page -- and where the judge keeps the passage the writer\'s request holds the page\'s letters before the passage and then the passage whole; the first passage of a section is not asked and reaches the writer as before; the turn counts one page asked, one come back, one given; with the switch off, on a teen\'s or a young reader\'s turn, or with no library token, no page is asked and the writer is given no letter of the page; a passage the judge does not keep is given nothing; a page that does not hold the passage gives nothing and the passage reaches the writer as before',
+          same(askedL4, [true, false, false, false, false, false, true, true])
+          && same(pOn.pageAsks, ['FC-000007:17:2']) && same(pOn.counts, [1, 1, 1]) && !pOn.judgeLead && pOn.judgePass && pOn.judgeFirst && pOn.writerLead && pOn.writerPass && pOn.writerFirst && pOn.leadFirst
+          && same(pOff.pageAsks, []) && same(pOff.counts, [0, 0, 0]) && !pOff.writerLead && pOff.writerPass && pOff.writerFirst && pOff.judgePass
+          && same(pTeen.pageAsks, []) && same(pTeen.counts, [0, 0, 0]) && !pTeen.writerLead && same(pYoung.pageAsks, []) && same(pYoung.counts, [0, 0, 0]) && !pYoung.writerLead
+          && same(pNoToken.pageAsks, []) && same(pNoToken.counts, [0, 0, 0]) && !pNoToken.writerLead
+          && same(pNotKept.pageAsks, ['FC-000007:17:2']) && same(pNotKept.counts, [1, 0, 0]) && pNotKept.judgePass && !pNotKept.writerLead
+          && same(pOther.pageAsks, ['FC-000007:17:2']) && same(pOther.counts, [1, 1, 0]) && !pOther.writerLead && pOther.writerPass,
+          ascii(JSON.stringify({ nt: [pNoToken.pageAsks, pNoToken.counts, pNoToken.writerLead], nk: [pNotKept.pageAsks, pNotKept.counts, pNotKept.writerLead], ot: [pOther.pageAsks, pOther.counts, pOther.writerLead, pOther.writerPass], teen: [pTeen.pageAsks, pTeen.counts, pTeen.writerLead], young: [pYoung.pageAsks, pYoung.counts, pYoung.writerLead], off: [pOff.pageAsks, pOff.counts, pOff.writerLead, pOff.writerPass, pOff.writerFirst, pOff.judgePass], on: [pOn.pageAsks, pOn.counts, pOn.judgeLead, pOn.writerLead, pOn.leadFirst] })));
+
+        // the log line and the source's own seams
+        const askSrcL4 = require('fs').readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8'); const bwSrcL4 = require('fs').readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const curesSrcL4 = require('fs').readFileSync(path.join(REPO, 'lib', 'cures.js'), 'utf8');
+        ok('CC30-L4f THE LOG LINE AND THE SEAMS: the [bw2] line carries the three counts; the reads are started before the judge is asked and settled after its kept rows are known, only where the turn asks them, the library is on and its token is there; the switch is one row of the cures\' table; the page is read by the library\'s own page reader and no other address',
+          askSrcL4.split('pagesAsked: t.pagesAsked, pagesRead: t.pagesRead, pagesGiven: t.pagesGiven,').length === 2
+          && bwSrcL4.split("const pageReads = pageAroundAsked(band, env) && libFlagValue === 'on' && typeof libToken === 'string' && libToken !== ''").length === 2
+          && bwSrcL4.indexOf('const pageReads = pageAroundAsked(band, env)') < bwSrcL4.indexOf('if (pageReads) telemetry.pagesAsked = pageReads.asked;') && bwSrcL4.indexOf('if (pageReads) telemetry.pagesAsked = pageReads.asked;') < bwSrcL4.indexOf('const judged = await judgeBw2({\n    question, rows: candidates, budgetMs: judgeBudgetMs(env), ask: deps.ask,')
+          && bwSrcL4.indexOf('const judged = await judgeBw2({\n    question, rows: candidates, budgetMs: judgeBudgetMs(env), ask: deps.ask,') < bwSrcL4.indexOf('const pages = await pageReads.settle(tableRowOf);')
+          && bwSrcL4.split("(await import('./lib-service.js')).readLibraryPage").length === 2 && !/fetch\(/u.test(bwSrcL4.slice(bwSrcL4.indexOf('export function startBw2PageReads'), bwSrcL4.indexOf('/** The title or heading the judge sees above the window')))
+          && curesSrcL4.split("L4: Object.freeze({ row: 'CC30_L4_PAGE_AROUND', on: true }),").length === 2);
+      }
+    }
+    // ---------------------------------------------------------------- CC27 C (2026-12-20): WHAT OPENS A RELIGIOUS REPLY
+    // MEASURED (LIVE12 message 5): the judge gave a fatwa its top mark and put it second in its own order, behind a book's text on the
+    // asker's case; the fatwa ruled on another case of the same worship and its block opened the reply. And (LIVE12 message 1) a message
+    // of two questions, listed by a reading whose plan the server does not apply, opened with the stored fatwa of one of them.
+    {
+      const [, q27, title27, host27, id27] = cases[0];
+      const HEAD27 = '## \u0646\u0635 \u0627\u0644\u0641\u062a\u0648\u0649';
+      const page27 = 'https://' + host27 + '/fatwas/' + id27;
+      const nums27 = (d) => Object.keys(d).map(Number).sort((a, b) => a - b);
+      const top27 = (d) => nums27(d).filter((n) => d[n] === 2);
+      const rest27 = (d) => nums27(d).filter((n) => d[n] === 1);
+      const firstOrder = (d) => [...top27(d), ...rest27(d)];
+      const secondOrder = (d) => [rest27(d)[0], ...top27(d), ...rest27(d).slice(1)];
+      // the writer cites the stored fatwa's row by the number its own request gives that row
+      const bodyText27 = (body) => { const last = body.messages.at(-1); return (Array.isArray(last.content) ? last.content : [{ text: last.content }]).map((c) => c.text).join('\n'); };
+      const cite27 = (body, plain) => { const m = new RegExp('^\\[\\[(\\d+)\\]\\] [^\\n]*' + title27.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'mu').exec(bodyText27(body)); return m ? plain.replace('[[1]]', '[[' + m[1] + ']]') : 'ZZ-NO-ROW'; };
+      const why27 = (r) => r.out.telemetry.blockWhy;
+      // (this harness draws no card under a cited sentence; the citation is read where it shows: the row in the writer's request under its
+      // own number and in the judge's place, the citing sentence released, the fatwa counted among the reader's sources)
+      const seen27 = { text: '' };
+      const citeSeen27 = (body, plain) => { seen27.text = bodyText27(body); return cite27(body, plain); };
+      const heads27 = (t) => [...t.matchAll(/^\[\[(\d+)\]\] ([^\n]*)/gmu)].map((m) => [m[1], m[2].includes(title27)]);
+      const cited27 = (r) => r.out.telemetry.unitsReleased === 1 && r.out.telemetry.unitsHeld === 0 && r.out.telemetry.readerSourceCount === 1 && !r.text.includes('ZZ-NO-ROW');
+      const noOrder = await turn(q27, title27);
+      const first = await turn(q27, title27, null, BW2, replay, { order: firstOrder });
+      const behind = await turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 });
+      const behindHeads = heads27(seen27.text);
+      const behindPlain = await turn(q27, title27, null, BW2, replay, { order: secondOrder });
+      ok('CC27-Ca a stored fatwa whose row is FIRST in the judge\'s order opens the reply with its block, byte for byte the reply of a judge that gave no order; the word says which of the two it was',
+        first.text === noOrder.text && first.text.startsWith(HEAD27) && first.out.telemetry.directFatwa === true && why27(first) === 'shown' && why27(noOrder) === 'shown_no_order' && noOrder.out.telemetry.directFatwa === true,
+        ascii(JSON.stringify([first.text.length, noOrder.text.length, why27(first), why27(noOrder)])));
+      ok('CC27-Cb the same fatwa with the same top mark, SECOND in the judge\'s order: no block opens the reply -- it opens with the writer\'s answer -- and the fatwa is still a row the writer cites, its page card with the citation',
+        !behind.text.includes(HEAD27.slice(3)) && behind.out.telemetry.directFatwa !== true && why27(behind) === 'not_first' && !behind.text.includes('ZZ-NO-ROW')
+        && cited27(behind) && behindHeads.length === noOrder.out.telemetry.pinnedRows && behindHeads[1][1] === true && !behindHeads[0][1] && noOrder.text.split('\n').includes(behind.text.split('\n')[0]) && noOrder.text.includes(page27)
+        && behind.out.telemetry.pinnedRows === noOrder.out.telemetry.pinnedRows
+        && !behindPlain.text.includes(HEAD27.slice(3)) && why27(behindPlain) === 'not_first',
+        ascii(JSON.stringify([why27(behind), behind.out.telemetry.directFatwa, cited27(behind), behindHeads.map((h) => h[0] + (h[1] ? '*' : '')).join(','), behind.out.telemetry.pinnedRows, noOrder.out.telemetry.pinnedRows])));
+      const other27 = cases[1][1];
+      const twoRead = await turn(q27, title27, null, BW2, replay, { understood: [q27, other27], order: firstOrder, cite: cite27 });
+      const twoReadNoOrder = await turn(q27, title27, null, BW2, replay, { understood: [q27, other27] });
+      const oneRead = await turn(q27, title27, null, BW2, replay, { understood: [q27] });
+      ok('CC27-Cc a turn whose reading understood TWO questions for the writer, in a plan the server does not apply: no block opens the reply, with an order or without one, and the fatwa stays a row; a reading of ONE question is opened by its stored fatwa as before',
+        !twoRead.text.includes(HEAD27.slice(3)) && twoRead.out.telemetry.directFatwa !== true && why27(twoRead) === 'understood_parts' && twoRead.out.telemetry.understoodParts === 2 && cited27(twoRead)
+        && !twoReadNoOrder.text.includes(HEAD27.slice(3)) && why27(twoReadNoOrder) === 'understood_parts'
+        && oneRead.text.startsWith(HEAD27) && oneRead.out.telemetry.understoodParts === 1 && why27(oneRead) === 'shown_no_order',
+        ascii(JSON.stringify([why27(twoRead), twoRead.out.telemetry.understoodParts, cited27(twoRead), why27(twoReadNoOrder), why27(oneRead)])));
+      // the shape of LIVE12 message 5: a book's text first in the judge's order, the fatwa with the top mark second. (An invented row of a
+      // book; what the row says is not read by this rule -- its place in the judge's order is.)
+      const BOOK27 = { kind: 'lib_book', title: '\u0627\u0644\u0645\u063a\u0646\u064a \u2014 \u062c4 \u2014 \u0635249', url: '', bookTitle: '\u0627\u0644\u0645\u063a\u0646\u064a', author: '\u0627\u0628\u0646 \u0642\u062f\u0627\u0645\u0629', publisher: '\u0627\u0628\u0646 \u0642\u062f\u0627\u0645\u0629', recordId: 'FC-003727:0249', locator: '\u062c4 \u2014 \u0635249',
+        text: '\u0648\u062a\u062c\u0628 \u0627\u0644\u0632\u0643\u0627\u0629 \u0641\u064a \u0639\u0631\u0648\u0636 \u0627\u0644\u062a\u062c\u0627\u0631\u0629 \u0625\u0630\u0627 \u0628\u0644\u063a\u062a \u0642\u064a\u0645\u062a\u0647\u0627 \u0646\u0635\u0627\u0628\u0627 \u0648\u062d\u0627\u0644 \u0639\u0644\u064a\u0647\u0627 \u0627\u0644\u062d\u0648\u0644.' };
+      const bookSeen = { books: [] };
+      const bookFirst = (d, seen) => [...(seen ? seen.books : []), ...top27(d), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
+      const afterBook = await turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeen, order: bookFirst, cite: citeSeen27 });
+      const afterBookHeads = heads27(seen27.text);
+      const bookSeenTop = { books: [] };
+      const fatwaFirst = (d, seen) => [...top27(d), ...(seen ? seen.books : []), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
+      const beforeBook = await turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeenTop, order: fatwaFirst });
+      ok('CC27-Cf [the shape of LIVE12 message 5] a book\'s row FIRST in the judge\'s order and the top-marked fatwa second: the reply opens with the writer\'s answer, no block, and the fatwa is a row the writer cites; with the same rows and the fatwa first, its block opens the reply',
+        bookSeen.books.length === 1 && afterBook.out.telemetry.libraryHits === 1 && !afterBook.text.includes(HEAD27.slice(3)) && afterBook.out.telemetry.directFatwa !== true && why27(afterBook) === 'not_first'
+        && cited27(afterBook) && afterBookHeads.length === noOrder.out.telemetry.pinnedRows + 1 && afterBookHeads[0][1] === false && afterBookHeads[1][1] === true && noOrder.text.split('\n').includes(afterBook.text.split('\n')[0])
+        && beforeBook.text.startsWith(HEAD27) && why27(beforeBook) === 'shown' && beforeBook.out.telemetry.libraryHits === 1,
+        ascii(JSON.stringify([bookSeen.books, afterBook.out.telemetry.libraryHits, why27(afterBook), cited27(afterBook), afterBookHeads.map((h) => h[0] + (h[1] ? '*' : '')).join(','), why27(beforeBook)])));
+      const unmarked = await turn(q27, null);
+      const askSrc27 = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
+      const bwSrc27 = require('fs').readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
+      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name',
+        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 11 && new Set(BW2.BW2_BLOCK_WHY).size === 11
+        && [noOrder, first, behind, behindPlain, twoRead, twoReadNoOrder, oneRead, afterBook, beforeBook, unmarked, ctl].every((r) => BW2.BW2_BLOCK_WHY.includes(why27(r)))
+        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 6,
+        ascii(JSON.stringify([why27(unmarked), why27(ctl), bwSrc27.split('telemetry.blockWhy = ').length])));
+      ok('CC27-Ce nothing else of the block moved: the gate reads the applied reading\'s parts and the understood ones, the floor is the one of before, and the judge is asked what it was asked',
+        bwSrc27.includes("  if (band === 'adult' && !judged.unjudged && !partedTurn && !understoodTurn) {\n") && bwSrc27.includes('  const understoodTurn = understoodParts.length > 1;\n')
+        && bwSrc27.includes('      if (rec && recordUsableAsFatwa(rec) && directMatchFloor(question, row.title, rec.question).ok) {\n')
+        && bwSrc27.includes("        if (held && judgeOrderGiven && judgeRank.get(held) !== 0) { telemetry.blockWhy = 'not_first'; continue; }\n")
+        && require('crypto').createHash('sha256').update(BW2.BW2_JUDGE_SYSTEM).digest('hex').slice(0, 16) === '5ead5cebafe0a005');
+    }
+    // ---------------------------------------------------------------- CC27 B1 (2026-12-20): THE TABLE THE READER DID NOT SEE -- A MEASURE AND TWO COUNTS
+    // MEASURED (LIVE12 message 1): the reader asked for a table and the page showed none. The fact from the live page (what the page
+    // held where the table should have been) had not reached this order when part B1 was built, so NO CURE IS MADE HERE: the release sends
+    // what it sent before, byte for byte. What is new is two counts on the [bw2] line -- tablesSent, the tables the page draws from what
+    // the turn sent; tablesBoxed, the tables that stand inside a box the page draws as raw lines (a code fence, a board tag) -- counted by
+    // the page's own test (lib/before-writing-v2.js bw2TablesOf; app.jsx ezMdBlocks and parseRichMessage, read here and never changed).
+    {
+      const fsB1 = require('fs');
+      const vmB1 = require('vm');
+      const ReactB1 = require('react');
+      const jsxB1 = fsB1.readFileSync(path.join(REPO, 'app.jsx'), 'utf8');
+      // the client's own block pass, lifted as guards/c1-prose-direction-guard.cjs lifts it
+      const fromB1 = jsxB1.indexOf('const EZ_MD_INLINE = [');
+      const toB1 = jsxB1.indexOf('// The component the bubble renders.', fromB1);
+      const passB1 = vmB1.runInNewContext(jsxB1.slice(fromB1, toB1) + '\nezMdBlocks', { React: ReactB1, s: {} });
+      const isTableB1 = (el) => ReactB1.isValidElement(el) && el.type === 'div' && ReactB1.Children.toArray(el.props.children).some((kid) => ReactB1.isValidElement(kid) && kid.type === 'table');
+      const isRawB1 = (el) => ReactB1.isValidElement(el) && el.type === 'pre';
+      // the client's own patterns, read out of app.jsx
+      const literalB1 = (name) => { const m = new RegExp('^const ' + name + ' = (/.*/[a-z]*);$', 'mu').exec(jsxB1); return m ? vmB1.runInNewContext(m[1]) : null; };
+      const sameB1 = (mine, name) => { const theirs = literalB1(name); return !!theirs && theirs.source === mine.source && theirs.flags === mine.flags; };
+      const namesAt = jsxB1.indexOf('const KNOWN_TAG_NAMES = Object.freeze([');
+      const namesB1 = vmB1.runInNewContext(jsxB1.slice(jsxB1.indexOf('[', namesAt), jsxB1.indexOf(']);', namesAt) + 1));
+      const tagLine = jsxB1.split('\n').find((line) => line.includes('const tagPattern = new RegExp(`'));
+      const tagB1 = tagLine ? vmB1.runInNewContext('const KNOWN_TAGS = ' + JSON.stringify(namesB1.join('|')) + ';\n' + tagLine + '\ntagPattern') : null;
+      ok('CC27-B1a the test is the page\'s own, letter for letter: the seven patterns of the block pass and the pattern that cuts a reply at its card tags are read out of app.jsx and are the ones the count uses',
+        sameB1(BW2.BW2_MD_HR, 'EZ_MD_HR') && sameB1(BW2.BW2_MD_HEAD, 'EZ_MD_HEAD') && sameB1(BW2.BW2_MD_UL, 'EZ_MD_UL') && sameB1(BW2.BW2_MD_OL, 'EZ_MD_OL')
+        && sameB1(BW2.BW2_MD_QUOTE, 'EZ_MD_QUOTE') && sameB1(BW2.BW2_MD_FENCE, 'EZ_MD_FENCE') && sameB1(BW2.BW2_MD_TABLE_SEP, 'EZ_MD_TABLE_SEP')
+        && JSON.stringify(namesB1) === JSON.stringify(BW2.BW2_PAGE_TAG_NAMES) && !!tagB1 && tagB1.source === BW2.BW2_PAGE_TAG.source && tagB1.flags === BW2.BW2_PAGE_TAG.flags,
+        ascii(JSON.stringify([namesB1.length, tagB1 && tagB1.source === BW2.BW2_PAGE_TAG.source])));
+      // what the page draws from a reply: the reply cut at its tags by the client's own pattern, the block pass on every run of text
+      const pageB1 = (reply) => {
+        let tables = 0; let raw = 0; let boards = 0; let at = 0;
+        const run = (piece) => { for (const el of passB1(piece)) { if (isTableB1(el)) tables += 1; if (isRawB1(el)) raw += 1; } };
+        const tag = new RegExp(tagB1.source, 'g');
+        for (let m = tag.exec(reply); m; m = tag.exec(reply)) { run(reply.slice(at, m.index)); if ((m[1] || m[3]) === 'board') boards += 1; at = m.index + m[0].length; }
+        run(reply.slice(at));
+        return { tables, raw, boards };
+      };
+      const T2 = ['| المسألة | الحكم باختصار |', '|---|---|', '| حكم الصلاة | سنة مؤكدة |', '| عدد ركعاتها | أقلها ركعتان |'].join('\n');
+      const CARD = '<source site="example.org" url="https://example.org/1">فتوى</source>';
+      const stated = [
+        ['a bare table', 'تمهيد.\n\n' + T2 + '\n\nخاتمة.', 1, 0],
+        ['a table right under a line of prose', 'تمهيد:\n' + T2, 1, 0],
+        ['two tables', T2 + '\n\n' + T2, 2, 0],
+        ['a table inside a code fence', '```\n' + T2 + '\n```', 0, 1],
+        ['a table inside a fence that names a language', '```markdown\n' + T2 + '\n```\n\nخاتمة.', 0, 1],
+        ['a table inside a board tag', '<board>\n' + T2 + '\n</board>', 0, 1],
+        ['a fence that holds code', '```js\nconst a = 1;\n```', 0, 0],
+        ['a board that holds a sum', '<board>\n12 + 30 = 42\n</board>', 0, 0],
+        ['a header with no rule row', '| المسألة | الحكم |\n| حكم الصلاة | سنة |', 0, 0],
+        ['a rule row of another number of columns', '| المسألة | الحكم |\n|---|\n| حكم الصلاة |', 0, 0],
+        ['a card between the header and its rule row', '| المسألة | الحكم |\n' + CARD + '\n|---|---|\n| حكم الصلاة | سنة |', 0, 0],
+        ['a card after the table', T2 + '\n\n' + CARD + '\n\nخاتمة.', 1, 0],
+        ['a table whose rule row has not come yet', '| المسألة | الحكم |\n|--', 0, 0],
+        ['a table under a list', '- بند أول\n- بند ثان\n' + T2, 1, 0],
+        ['a bare table and a fenced one', T2 + '\n\n```\n' + T2 + '\n```', 1, 1],
+        ['no table at all', 'جواب من سطرين.\n\nوسطر ثان.', 0, 0],
+      ];
+      const countsB1 = stated.map(([name, reply, sent, boxed]) => { const mine = BW2.bw2TablesOf(reply); const page = pageB1(reply); return { name, mine, page, good: mine.sent === sent && mine.boxed === boxed && page.tables === mine.sent }; });
+      ok('CC27-B1b on ' + stated.length + ' stated replies the count of tables sent is the number of tables the page\'s own pass draws, and a table inside a code fence or a board tag is counted as boxed and drawn as raw lines, not as a table',
+        countsB1.every((c) => c.good) && pageB1('```\n' + T2 + '\n```').raw === 1 && pageB1('<board>\n' + T2 + '\n</board>').boards === 1,
+        ascii(JSON.stringify(countsB1.filter((c) => !c.good).map((c) => [c.name, c.mine, c.page]))));
+      // in a turn: the stored fatwa's block first, then the writer's table -- bare, in a code fence, in a board tag
+      const [, qB1, titleB1] = cases[0];
+      const bodyTextB1 = (body) => { const last = body.messages.at(-1); return (Array.isArray(last.content) ? last.content : [{ text: last.content }]).map((c) => c.text).join('\n'); };
+      const rowB1 = (body) => { const m = new RegExp('^\\[\\[(\\d+)\\]\\] [^\\n]*' + titleB1.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'mu').exec(bodyTextB1(body)); return m ? m[1] : '1'; };
+      const tableB1 = (n) => ['| المسألة | الحكم باختصار |', '|---|---|', '| حكم المسألة | كما في الفتوى [[' + n + ']] |', '| دليلها | ما ذكره المفتي [[' + n + ']] |'].join('\n');
+      const proseB1 = (n) => 'وهذا ما قرره المفتي في جوابه [[' + n + ']].';
+      const writes = {
+        bare: (body) => { const n = rowB1(body); return tableB1(n) + '\n\n' + proseB1(n); },
+        fence: (body) => { const n = rowB1(body); return '```\n' + tableB1(n) + '\n```\n\n' + proseB1(n); },
+        board: (body) => { const n = rowB1(body); return '<board>\n' + tableB1(n) + '\n</board>\n\n' + proseB1(n); },
+        none: (body) => proseB1(rowB1(body)),
+        sum: (body) => proseB1(rowB1(body)) + '\n\n<board>\n12 + 30 = 42\n</board>', // (CC28 T3: a board that holds anything but a table)
+      };
+      const turnsB1 = {};
+      for (const [name, cite] of Object.entries(writes)) turnsB1[name] = await turn(qB1, titleB1, null, BW2, replay, { cite });
+      const telB1 = (name) => turnsB1[name].out.telemetry;
+      const drawnB1 = (name) => pageB1(turnsB1[name].text);
+      // CC28 T3 (2026-12-20): THESE THREE ROWS ARE MOVED, AND WHY. They held that no cure was made: a table in a board tag went out in its box, and
+      // tablesBoxed counted the boxes still in what was sent. The cure is made now (lib/before-writing-v2.js bw2BoardTable; lib/bw2-units.js
+      // createUnitCutter): such a board goes out as the table itself, and tablesBoxed counts what the WRITER sent boxed, whatever the release sent.
+      ok('CC27-B1c [moved by CC28 T3] in a turn the two counts say what the page draws and what the writer boxed: a bare table is sent and drawn (1, 0); A TABLE THE WRITER PUT IN A BOARD TAG GOES OUT AS THE TABLE ITSELF -- the same reader\'s text as the bare table\'s, one table drawn and no board box, counted as one sent and one the writer had boxed (1, 1), where before CC28 the tag went out and the page drew raw lines (0, 1); a turn with no table counts none; and the stored fatwa\'s block still opens each reply',
+        telB1('bare').tablesSent === 1 && telB1('bare').tablesBoxed === 0 && drawnB1('bare').tables === 1
+        && telB1('board').tablesSent === 1 && telB1('board').tablesBoxed === 1 && drawnB1('board').tables === 1 && drawnB1('board').boards === 0 && !turnsB1.board.text.includes('board>') && turnsB1.board.text === turnsB1.bare.text
+        && telB1('none').tablesSent === 0 && telB1('none').tablesBoxed === 0 && drawnB1('none').tables === 0
+        && Object.keys(turnsB1).every((name) => telB1(name).directFatwa === true && telB1(name).tablesSent === drawnB1(name).tables),
+        ascii(JSON.stringify(Object.keys(turnsB1).map((name) => [name, telB1(name).tablesSent, telB1(name).tablesBoxed, drawnB1(name), telB1(name).directFatwa]))));
+      ok('CC27-B1d [moved by CC28 T3] a table the writer put inside a code fence: the tables sent are the tables the page draws (the release holds the two fence lines back, so one), and tablesBoxed says the writer had boxed it (one), whatever the release sent of the fence',
+        telB1('fence').tablesSent === drawnB1('fence').tables && telB1('fence').tablesSent === 1 && telB1('fence').tablesBoxed === 1 && drawnB1('fence').raw === 0,
+        ascii(JSON.stringify([telB1('fence').tablesSent, telB1('fence').tablesBoxed, drawnB1('fence')])));
+      const bwSrcB1 = fsB1.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
+      const askSrcB1 = fsB1.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
+      ok('CC27-B1e [moved by CC28 T3] the two counts are counts: the counter is called at the turn\'s one exit on what was sent and once on what the writer wrote, and its results go to the two fields only; the [bw2] line carries both; and the one cure is the board that holds a table -- A BOARD THAT HOLDS ANYTHING ELSE IS IN THE REPLY AS WRITTEN (a sum: the tag whole, the page draws its box, and it is counted in neither field)',
+        bwSrcB1.split('bw2TablesOf(').length === 4 && bwSrcB1.includes("    { const tables = bw2TablesOf(String(wire.sent || '')); telemetry.tablesSent = tables.sent; telemetry.tablesBoxed = writerBoxed === null ? tables.boxed : writerBoxed; }")
+        && bwSrcB1.includes("  writerBoxed = bw2TablesOf(String(releaser.written || '')).boxed; // CC28 T3\n")
+        && /tablesSent: t\.tablesSent, tablesBoxed: t\.tablesBoxed/u.test(askSrcB1.slice(askSrcB1.indexOf("console.log('[bw2]', {")))
+        && turnsB1.sum.text.includes('<board>\n12 + 30 = 42\n</board>') && telB1('sum').tablesSent === 0 && telB1('sum').tablesBoxed === 0 && drawnB1('sum').boards === 1 && drawnB1('sum').tables === 0
+        && Number.isInteger(telB1('none').tablesSent) && Number.isInteger(telB1('none').tablesBoxed),
+        ascii(JSON.stringify([bwSrcB1.split('bw2TablesOf(').length, turnsB1.sum.text.includes('<board>'), telB1('sum').tablesSent, telB1('sum').tablesBoxed])));
+    }
     // FIX 48 item 6: a grade question that quotes a text and is ALSO answered by a stored fatwa: the head is the first line, the stored fatwa opens right under it, once each.
     {
       const HEADW = 'THE-HEAD-OF-THE-ASKED-TEXT.';
@@ -669,8 +3151,9 @@ function libraryPlain(markup) {
       if (ctx.signal && ctx.signal.aborted) return done();
       if (ctx.signal) ctx.signal.addEventListener('abort', done, { once: true }); else setTimeout(done, 1500);
     });
+    // (CC30 F2: the members of the request of before, which these rows describe, one late at a time)
     const gather = (question, late, extra = {}) => BW2.gatherBw2({
-      question, libFlagValue: 'on', libToken: 't', lessonsToken: 'l', budgetMs: 300,
+      question, libFlagValue: 'on', libToken: 't', lessonsToken: 'l', budgetMs: 300, rankFatwas: false,
       deps: {
         runTool: async (name, input, ctx) => {
           if (late(name, input, ctx)) return lateUntilAbort(ctx);
@@ -2028,6 +4511,7 @@ function libraryPlain(markup) {
     const g = await BW2.gatherBw2({
       question: '\u0645\u0627 \u062d\u0643\u0645 \u0635\u064a\u0627\u0645 \u064a\u0648\u0645 \u0627\u0644\u062c\u0645\u0639\u0629 \u0648\u062d\u062f\u0647\u061f', budgetMs: 800,
       deps: { runTool, searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true },
+      poolFatwas: false, // (CC30 F3: the fill of today and its cap of six; under F3 the turn ranks and cuts: rows CC30-F3a..d)
     });
     const order = g.results.fatwa.map((r) => r.url.slice(-2)).join(',');
     ok('P2d two answering queries take turns in the six places (question 10 kept its three carrying rows)',
@@ -2384,7 +4868,9 @@ function libraryPlain(markup) {
       // BRAIN-A (2026-11-11; order EZIK-ORDER-BRAIN-A section 5): P3d reads the FIRST model call of the turn as today's path's first
       // round (`d.model[0].tool_choice`). With the reading on, the first model call is the reading's. The row describes today's
       // readers and runs in the fallback configuration, the reading switch off; no expected value is changed.
-      const d = await drive(Q2, { env: { REQUEST_PLAN_V1: 'off' } });
+      // (CC30 E1: and its premise is a turn that finds NO source row -- the first turn of this process, which found the encyclopedia cold. With
+      // the switch of E1 on the index opens from its prebuilt file and that turn has rows; the row runs with the switch off, as it describes.)
+      const d = await drive(Q2, { env: { REQUEST_PLAN_V1: 'off', CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' } });
       const t = d.logOf('[bw2]');
       const worked = d.model.filter((b) => b.system !== BW2.BW2_JUDGE_SYSTEM);
       // POSTSHIP ITEM 12 -- 2026-10-24: the turn still goes on by itself; the free brain's answer (the fake writer cites nothing)

@@ -143,6 +143,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const BW = await esm('lib/before-writing-v2.js');
   const ASKMOD = await esm('api/ask.js');
   const FC = await esm('lib/fatwa-contract.js');
+  const FSV = await esm('lib/fatwa-service.js'); // (CC30 F2: the rank service's address)
   const LEDGER_REDIS = await esm('lib/ledger/redis.js');
   const DAYCAP = await esm('lib/daycap.js');
   const FLAG = await esm('lib/ledger/flag.js');
@@ -153,7 +154,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const ENV_KEYS = ['BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN', 'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1',
     'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
     'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
-    'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL'];
+    'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', 'CC30_E2_SECTIONS'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -175,10 +176,13 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const ERR = { 400: 'invalid_request_error', 429: 'rate_limit_error', 500: 'api_error', 529: 'overloaded_error' };
   const KEY = 'guard-not-a-real-key';
   // (ORDER BRAIN-B-R3 items 7 and 6, and item 7's correction of part D) the judge's instructions without the line each of those items added
-  const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')).join('\n');
+  const JUDGE_SYSTEM_BEFORE = BW.BW2_JUDGE_SYSTEM.split('\n').filter((line) => !line.startsWith('Decide the case the reader asks') && !line.startsWith('When the reader asks a ruling, a candidate')
+    // (CC24 C4) and without the line that asks the kept candidates' order: the stand-in judge of these turns gives none, so the writer's request is the recorded one byte for byte
+    && !line.startsWith('Then put the candidates you kept in ORDER')).join('\n');
   function kindOf(b) {
-    if (b.system === RPMOD.REQUEST_PLAN_SYSTEM) return 'reading';
-    if (b.system === FS.FRONT_SORTER_SYSTEM) return 'sorter';
+    if (RPMOD.PHRASE_CALL_SYSTEM && b.system === RPMOD.PHRASE_CALL_SYSTEM) return 'phrase'; // (CC30 P2: the call of the phrases, beside an adult's reading)
+    if (typeof b.system === 'string' && b.system.startsWith(RPMOD.REQUEST_PLAN_SYSTEM)) return 'reading'; // (CC17: the task rule stands after it on every turn)
+    if ([FS.FRONT_SORTER_SYSTEM, FS.WITNESS_SYSTEM].filter(Boolean).includes(b.system)) return 'sorter'; // (CC21 F3: the witness of a doubt has instructions of its own)
     if (b.system === BW.BW2_JUDGE_SYSTEM) return 'judge';
     return b.stream ? 'stream' : b.tools ? 'round' : 'write';
   }
@@ -186,6 +190,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     ok('R1 the experimental unit reader is absent from the application', !fs.existsSync(path.join(REPO, 'lib/unit-source-reader.js')));
   }
   let seq = 0;
+  const twoHosts = []; // (CC31 A: how the rank and the near service were asked -- the method, whether the address held a query, the body's names)
   /**
    * One turn through the real handler. `provider(kind, nthOfKind)` says what the provider does for that call:
    *   'ok' | a status (400, 429, 500, 529) | 'throw' (the connection fails) | 'drop' (the reply's headers arrive, its body cannot
@@ -198,6 +203,10 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     process.env.BRAVE_API_KEY = KEY;
     process.env.LEDGER_RAG = 'off';
     process.env.FREE_BRAIN_V1 = 'on';
+    // (CC30 E2: the turns recorded for this guard are turns whose encyclopedia is the records' -- the index this guard opens before its first turn;
+    // with the switch of E2 on an adult's turn reads the encyclopedia by its sections and its rows are other rows. They run with it off, the
+    // configuration they were recorded in. A row may still set it.)
+    process.env.CC30_E2_SECTIONS = 'off';
     Object.assign(process.env, env);
     LEDGER_REDIS.__setRedisForTest(null);
     FLAG.__resetFlagCacheForTest();
@@ -236,6 +245,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
           return { ok: true, status: 200, url: u, headers: { get: () => 'text/html' }, text: async () => page, json: async () => JSON.parse(page) };
         }
         if (does !== 'ok' && does !== 'stream_error') return jsonResponse(u, { type: 'error', error: { type: ERR[does] || 'api_error', message: 'the request said: ' + String(init.body).slice(0, 200) } }, does);
+        if (kind === 'phrase') return jsonResponse(u, { content: [{ type: 'text', text: 'NONE' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); // (CC30 P2: it writes no phrase)
         if (kind === 'reading') return jsonResponse(u, { content: [{ type: 'text', text: plan || 'I cannot.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         if (kind === 'sorter') return jsonResponse(u, { content: [{ type: 'text', text: sorter }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         if (b.stream) {
@@ -257,6 +267,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
         if (!b.tools) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ d: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [String(i + 1), 1])) }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         return jsonResponse(u, { content: [{ type: 'text', text: WRITER_TEXT }], stop_reason: roundStop(asked[kind]), usage: { input_tokens: 1, output_tokens: 1 } });
       }
+      if (u.startsWith(FSV.FATWA_RANK_BASE + '/') || u.startsWith(FSV.FATWA_NEAR_BASE + '/')) { let names = ''; try { names = Object.keys(JSON.parse(String((init && init.body) || ''))).join(); } catch { names = 'no body'; } twoHosts.push([(init && init.method) || 'GET', u.includes('?'), names]); }
       calls.push('other ' + ((init && init.method) || 'GET') + ' ' + u.split('?')[0] + ' ' + sha(u + '|' + ((init && init.body) || '')));
       if (u.includes('api.search.brave.com')) return jsonResponse(u, { web: { results: [] } });
       return { ok: false, status: 404, url: u, headers: { get: () => 'text/html' }, text: async () => '', json: async () => ({}) };
@@ -330,10 +341,10 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const record = (turn) => ({ crashed: turn.crashed, status: turn.status, frames: asSets(walk(turn.frames)), text: turn.text, calls: [...turn.calls].sort(), logs: turn.logs.map((entry) => entry.map(plain)) });
   // the questions: three of the expected-plan fixture, each once as a religious turn and once as a worldly one, the switch off
   const HEALTHY = [['B21', 'RELIGIOUS'], ['B21', 'WORLDLY'], ['P9', 'RELIGIOUS'], ['P9', 'WORLDLY'], ['B1', 'RELIGIOUS'], ['M2', 'RELIGIOUS']];
-  const healthyTurn = async ([id, sorter]) => {
+  const healthyTurn = async ([id, sorter], more = {}) => {
     const item = byId[id];
     const messages = [...item.prev.flatMap((p) => [{ role: 'user', content: p }, { role: 'assistant', content: byId.B22.ideal.parts[0].name + '.' }]), { role: 'user', content: item.q }];
-    return record(await drive(messages, { sorter, env: { REQUEST_PLAN_V1: 'off' }, device: 'provider-failure-guard-healthy-' + id + '-' + sorter }));
+    return record(await drive(messages, { sorter, env: { REQUEST_PLAN_V1: 'off', ...more }, device: 'provider-failure-guard-healthy-' + id + '-' + sorter }));
   };
   if (RECORD) {
     const out = { note: 'The healthy-provider turns of the handler of the tree named by `tree`, the reading switch off; written by guards/provider-failure-guard.cjs --record. Durations are zeroed.', tree: path.basename(REPO), turns: {} };
@@ -353,28 +364,188 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // additions are item 1's and are taken out before the comparison; everything else must still equal the recorded turn, and
     // row T1 holds that the additions are exactly these.
     const UNREACHED_RE = /\n\nوتعذّر الوصولُ الآن إلى [^\n]*?، فلم يُبحث فيها هذه المرة\./gu;
-    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed'];
+    // (CC24 C4) and the [bw2] line says whether the judge gave an order (`judgeOrdered`, a boolean; false on every one of these turns: row T3)
+    // (CC24 C13) and how many completed questions of a plan not applied were searched (`understoodParts`, a count; 0 on these turns: row T3)
+    // (CC25 L4) and the seat that ended a turn on the not-found line or the apology alone (`endSeat` on [bw2] and [free-brain/turn]: row T4)
+    // (CC26 K) and what a general answer kept beside a struck sentence (`kept` on [free-brain/turn]; null on every one of these turns: row T5)
+    // (CC26 H) and which rule of the opening held a unit and where the asked hadith was read (`heldOpeningRules`, `askedHadith` on [bw2]: row T6)
+    // (CC27 B2) and how many pieces of the cut were none of the reading's questions, and the form the answer was asked in (`partsDropped`, `formAsked` on [bw2]: row T7)
+    const ITEM1_KEYS = ['fatwaFailed', 'libraryFailed', 'lessonsFailed', 'judgeOrdered', 'understoodParts', 'endSeat', 'kept', 'heldOpeningRules', 'askedHadith', 'partsDropped', 'formAsked', 'blockWhy', 'tablesSent', 'tablesBoxed', 'phrasesGiven', 'phrasesDropped', 'phrasesAsked', 'phrasesLate', 'phraseCall', 'phraseCallMs', 'phraseInTokens', 'phraseOutTokens', 'phrasesLibAsked', 'phrasesLibLate', 'fatwaRankAsked', 'fatwaRankFellBack', 'fatwaRankClosed', 'fatwaRankMs', 'fatwaPooled', 'fatwaCut', 'libPoolAsked', 'libPoolFellBack', 'libPoolClosed', 'libPooled', 'libCut', 'phraseLibRanked', 'phraseLibCut', 'lessonsTextAsked', 'lessonsTextFellBack', 'lessonsUnderstood', 'lessonRowsRanked', 'lessonRowsKept', 'pagesAsked', 'pagesRead', 'pagesGiven', 'fatwaNearAsked', 'fatwaNearFellBack', 'fatwaNearClosed', 'fatwaNearMs', 'tafsirAsked', 'takhrijAsked', 'takhrijCut', 'shelvesBy', 'encycIndex', 'emptyParts', 'partsShared', 'headsCleaned', 'partSeats', 'partsUnseen']; // (headsCleaned: CC33 O3, the heads the release cleaned -- row T-O3; partSeats, partsUnseen: CC34 C4, the seats of each part and the count of the parts unseen, on a turn of two parts or more -- row T-C4)
+    void 0; // (emptyParts, partsShared: CC32 P3, two counts of the parts; phraseCall..phrasesLibLate: CC30 P3/L2, the call of the phrases -- a closed word, its time, its spend -- and the phrases asked of the library; blockWhy: CC27 C, the closed word of the stored fatwa's block; tablesSent, tablesBoxed: CC27 B1, two counts; phrases*: CC28 P5, four counts of the phrases the reading filed the turn under)
+    // (CC25 L1, L4) two lines these turns add: the one that says why, after the judge ([bw2/why]), and the word of an exit below the tool loop's turn line
+    // ([free-brain/end]). Both are taken out before the comparison and row T4 holds what they say.
+    const CC25_LINES = ['[bw2/why]', '[free-brain/end]'];
+    // (CC33 W5) one line more on a turn where the server's line of absence was weighed ([absence]: a turn the gather road handed on, or a turn of
+    // parts it answered itself), and two counts more on [free-brain/redactions] -- what the older road's two holds removed. The line is taken out and
+    // the two counts are set aside before the comparison; row T-W5 holds what they say on these turns.
+    const CC33_LINES = ['[absence]'];
+    const CC33_REDACTION_KEYS = ['removedRulings', 'removedStatements', 'headsCleaned']; // (headsCleaned: CC33 O3, the heads the older road's reply had cleaned after a removal -- row T-O3)
+    const lessRemoved = (entry) => { if (entry[1] !== '[free-brain/redactions]' || typeof entry[2] !== 'string') return entry; try { const o = JSON.parse(entry[2]); for (const k of CC33_REDACTION_KEYS) delete o[k]; return [entry[0], entry[1], JSON.stringify(o), ...entry.slice(3)]; } catch { return entry; } };
+    // (CC30 F2) and the store asked any word, best first: the rank service's one request (this stub answers it 404, as a host with no deployment
+    // does), after which the turn asks today's request -- the same calls as before, row T-F2 -- and its four counts on [bw2]
+    // (CC31 A: by POST, the address the route alone -- row T-A1)
+    const RANK_CALL = 'other POST ' + FSV.FATWA_RANK_BASE + '/';
+    // (CC30 M) and the store asked by meaning, beside the words: the near service's one request (this stub answers it 404, as a host with no deployment
+    // does), which brings nothing and closes the service for five minutes -- the same calls as before, row T-M -- and its four counts on [bw2]
+    const NEAR_CALL = 'other POST ' + FSV.FATWA_NEAR_BASE + '/';
     const lessItem1 = (turn) => ({ ...turn,
+      calls: turn.calls.filter((c) => !String(c).startsWith(RANK_CALL) && !String(c).startsWith(NEAR_CALL)),
       text: String(turn.text).replace(UNREACHED_RE, ''),
       // (a delta that is the sentence alone goes; a replace frame or a delta that carries it keeps the rest of its text)
       frames: turn.frames.filter((f) => !(f && f.type === 'content_block_delta' && f.delta && String(f.delta.text || '') !== '' && String(f.delta.text || '').replace(UNREACHED_RE, '') === ''))
         .map((f) => (f && f.type === 'ezik_replace' ? { ...f, text: String(f.text || '').replace(UNREACHED_RE, '') }
           : (f && f.type === 'content_block_delta' && f.delta ? { ...f, delta: { ...f.delta, text: String(f.delta.text || '').replace(UNREACHED_RE, '') } } : f))),
-      logs: turn.logs.map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
-    const added = [];
+      // (CC21 F3: the turn's one `[turn]` line is written on every turn that heard a reading or a witness, with the reading switch off too; row T2 holds its words)
+      logs: turn.logs.filter((entry) => entry[1] !== '[turn]' && !CC25_LINES.includes(entry[1]) && !CC33_LINES.includes(entry[1])).map(lessRemoved).map((entry) => entry.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => !ITEM1_KEYS.includes(k))) : v))) });
+    const added = []; const turnLines = []; const orderFlags = []; const whySaid = []; const endSaid = []; const endSeats = []; const keptSaid = []; const openingSaid = []; const formSaid = [];
+    const rankSaid = []; // (CC30 F2)
+    const poolSaid = []; // (CC30 F3)
+    const libSaid = []; // (CC30 L1)
+    const phraseLibSaid = []; // (CC30 L2)
+    const lessonsSaid = []; // (CC30 S1)
+    const lessonRowsSaid = []; // (CC30 S2)
+    const pagesSaid = []; // (CC30 L4)
+    const nearSaid = []; // (CC30 M)
+    // (CC31 T) and the titles a source's event named: an adult's turn names none (lib/before-writing-v2.js statusTitlesNamed). The recorded turns
+    // named them, so the recorded titles are set aside before the comparison and row T-T1 holds what the turns of now say and that the
+    // recorded frames come back to the letter with the switch off.
+    const titlesAside = (frames) => frames.map((f) => (f && f.type === 'ezik_status' && Array.isArray(f.titles) ? { ...f, titles: [] } : f));
+    const titlesNamed = (frames) => frames.filter((f) => f && f.type === 'ezik_status' && Array.isArray(f.titles) && f.titles.length > 0).length;
+    const titleSaid = [];
+    const shelvesSaid = []; // (CC30 L3)
+    const encycSaid = []; // (CC30 E1)
+    const partsSaid = []; // (CC32 P3)
+    const absenceSaid = []; const removedSaid = []; // (CC33 W5)
+    const headsSaid = []; const seatsSaid = []; // (CC33 O3)
+    FSV.__fatwaTest.openRank(); // (CC30 F2: whatever turn above found the rank service gone, these turns start as a fresh instance does)
     for (const pair of HEALTHY) {
       const name = pair.join('/');
       const now = await healthyTurn(pair);
       const then = fixture.turns[name];
       const less = lessItem1(now);
+      turnLines.push([name, ...now.logs.filter((entry) => entry[1] === '[turn]').map((entry) => entry[2])]);
+      orderFlags.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2] && entry[2].judgeOrdered === false && entry[2].understoodParts === 0 ? false : 'moved'));
       if (less.text !== now.text) added.push(name);
-      const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(then[k]));
+      whySaid.push([name, now.logs.filter((entry) => entry[1] === '[bw2]').length, ...now.logs.filter((entry) => entry[1] === '[bw2/why]').map((entry) => entry[2])]);
+      endSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/end]').map((entry) => name + ' ' + JSON.stringify(entry[2])));
+      endSeats.push(...now.logs.filter((entry) => ['[bw2]', '[free-brain/turn]'].includes(entry[1])).map((entry) => (entry[2] && 'endSeat' in entry[2] ? entry[2].endSeat : 'absent')));
+      keptSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/turn]').map((entry) => (entry[2] && 'kept' in entry[2] ? entry[2].kept : 'absent')));
+      openingSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'heldOpeningRules' in entry[2] ? entry[2].heldOpeningRules : 'absent', entry[2] && 'askedHadith' in entry[2] ? entry[2].askedHadith : 'absent']));
+      poolSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaPooled, entry[2].fatwaCut])); // (CC30 F3)
+      libSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].libPoolAsked, entry[2].libPoolFellBack, entry[2].libPooled, entry[2].libCut])); // (CC30 L1)
+      phraseLibSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].phraseLibRanked, entry[2].phraseLibCut])); // (CC30 L2)
+      lessonsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].lessonsTextAsked, entry[2].lessonsTextFellBack, entry[2].lessonsUnderstood])); // (CC30 S1)
+      lessonRowsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].lessonRowsRanked, entry[2].lessonRowsKept])); // (CC30 S2)
+      pagesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].pagesAsked, entry[2].pagesRead, entry[2].pagesGiven])); // (CC30 L4)
+      nearSaid.push([name, now.calls.filter((c) => String(c).startsWith(NEAR_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaNearAsked, entry[2].fatwaNearFellBack, entry[2].fatwaNearClosed, entry[2].fatwaNearMs])]); // (CC30 M)
+      shelvesSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].tafsirAsked, entry[2].takhrijAsked, entry[2].takhrijCut, entry[2].shelvesBy])); // (CC30 L3)
+      encycSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => entry[2].encycIndex)); // (CC30 E1)
+      partsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].emptyParts, entry[2].partsShared])); // (CC32 P3)
+      absenceSaid.push([name, ...now.logs.filter((entry) => entry[1] === '[absence]').map((entry) => entry[2])]); // (CC33 W5)
+      removedSaid.push(...now.logs.filter((entry) => entry[1] === '[free-brain/redactions]').map((entry) => { try { const o = JSON.parse(entry[2]); return [name, o.removedRulings, o.removedStatements, Object.keys(o).join(',')]; } catch { return [name, 'unread']; } })); // (CC33 W5)
+      seatsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && entry[2].partSeats, entry[2] && entry[2].partsUnseen])); // (CC34 C4)
+      headsSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]' || entry[1] === '[free-brain/redactions]').map((entry) => { if (entry[1] === '[bw2]') return [name, 'bw2', entry[2] && entry[2].headsCleaned, '']; try { const o = JSON.parse(entry[2]); return [name, 'redactions', o.headsCleaned, Object.keys(o).pop()]; } catch { return [name, 'unread', null, '']; } })); // (CC33 O3)
+      rankSaid.push([name, now.calls.filter((c) => String(c).startsWith(RANK_CALL)).length, ...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [entry[2].fatwaRankAsked, entry[2].fatwaRankFellBack, entry[2].fatwaRankClosed])]);
+      formSaid.push(...now.logs.filter((entry) => entry[1] === '[bw2]').map((entry) => [name, entry[2] && 'partsDropped' in entry[2] ? entry[2].partsDropped : 'absent', entry[2] && 'formAsked' in entry[2] ? entry[2].formAsked : 'absent']));
+      if (then) titleSaid.push([name, titlesNamed(now.frames), titlesNamed(then.frames)]); // (CC31 T)
+      const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(less[k]) !== JSON.stringify(k === 'frames' ? titlesAside(then[k]) : then[k]));
       const logDiff = then && diff.includes('logs') ? less.logs.map((entry, i) => [i, entry, then.logs[i]]).filter(([, a, b]) => JSON.stringify(a) !== JSON.stringify(b))
         .map(([i, a, b]) => i + ':' + String(a && a[0]) + ':' + String(a && a[1]).slice(0, 30) + ':' + JSON.stringify(a && a[2] && typeof a[2] === 'object' ? a[2] : '').replace(/[^ -~]/g, '~').slice(0, 120) + ':' + (a || []).map((v, k) => (v && typeof v === 'object' ? Object.keys(v).filter((key) => JSON.stringify(v[key]) !== JSON.stringify(b && b[k] && b[k][key])).join('+') : (JSON.stringify(v) === JSON.stringify(b && b[k]) ? '' : 'v' + k))).filter(Boolean).join('/')) : [];
       ok('T ' + name + ': frames, text, calls and console lines equal the recorded turn (item 1\'s sentence and log fields aside)', diff.length === 0 && now.crashed === '', diff.join(',') + (logDiff.length ? ' ' + logDiff.join(' ; ') : ''));
     }
+    // (CC30 F2) the first turn that asks the store asks the rank service -- once for each ranked search it starts before the first refusal comes --
+    // is refused, and asks today's request; for five minutes after it every turn asks today's way at once -- and each turn says so on its [bw2]
+    // line (every ranked search fell back or was asked today's way at once)
+    const firstRank = rankSaid.findIndex((r) => r[1] > 0);
+    // (CC30 E1) every [bw2] line says how the process opened the encyclopedia's index
+    {
+      // (CC31 T) the first recorded turn that named titles, driven with the switch off: its frames are the recorded frames to the letter
+      const named = titleSaid.find((row) => row[2] > 0);
+      const offTurn = named ? lessItem1(await healthyTurn(named[0].split('/'), { CC31_T_STATUS_TITLES: 'off' })) : null;
+      ok('T-T1 [CC31 T] on an adult\'s turn a source\'s event names no title: in every one of these turns no status frame names a title, where the recorded turns named titles in some; nothing else of the frames moved (the rows above); and with the switch off the frames of such a turn are the recorded frames to the letter',
+        titleSaid.length === HEALTHY.length && titleSaid.every((row) => row[1] === 0) && !!named && !!offTurn && JSON.stringify(offTurn.frames) === JSON.stringify(fixture.turns[named[0]].frames) && titlesNamed(offTurn.frames) === named[2],
+        JSON.stringify(titleSaid).slice(0, 300) + ' off ' + (offTurn ? titlesNamed(offTurn.frames) : 'none'));
+    }
+    ok('T-E1 [CC30 E1] every [bw2] line of the handler says how this process opened the encyclopedia\'s index, in one of the closed words (none, prebuilt, built; CC30 E2: sections; CC31 I: the seven words of a caller answered apart)',
+      encycSaid.length >= 1 && encycSaid.every((word) => ['none', 'prebuilt', 'built', 'sections', 'apart_sections', 'apart_prebuilt', 'apart_built', 'steps_unstarted', 'steps_died', 'steps_unanswered', 'here_held'].includes(word)), JSON.stringify(encycSaid));
+    // (CC32 P3) the [bw2] line of an adult's turn that reached the writer holds the two counts of the parts together
+    ok('T-P3 [CC32 P3] every [bw2] line of these turns holds the two counts of the parts together -- the parts with no row of their own search, and the parts that rest on a row another part\'s search brought first -- each a count; no part of these turns rests on such a row (0)',
+      partsSaid.length >= 1 && partsSaid.every(([empty, shared]) => Number.isInteger(empty) && empty >= 0 && shared === 0), JSON.stringify(partsSaid));
+    // (CC33 W5) the record of what the older road's holds removed, and the line of the seat that weighs the server's line of absence
+    ok('T-W5 [CC33 W5] every [free-brain/redactions] line of these turns holds the two counts of what the older road\'s holds removed, each a count, standing after `destructive` and before `carried` (none was removed on these turns: 0 and 0); the turn the gather road handed on with a word that is no finding about the sources (B1/RELIGIOUS: none_released) writes ONE [absence] line -- seat handed, that word, not asked, why not_a_finding, no line -- and no other of these turns writes one',
+      removedSaid.length >= 1 && removedSaid.every(([, rulings, statements, keys]) => rulings === 0 && statements === 0 && String(keys).startsWith('destructive,removedRulings,removedStatements,carried'))
+      && absenceSaid.length === HEALTHY.length && absenceSaid.every(([name, ...lines]) => (name === 'B1/RELIGIOUS'
+        ? lines.length === 1 && lines[0].seat === 'handed' && lines[0].first === 'none_released' && lines[0].asked === false && lines[0].why === 'not_a_finding' && lines[0].line === 'none' && lines[0].lines === 0 && lines[0].words === '' && lines[0].state === ''
+        : lines.length === 0)), JSON.stringify([absenceSaid.map(([name, ...lines]) => [name, lines.length, lines[0] && lines[0].first, lines[0] && lines[0].why]), removedSaid.map((r) => r.slice(0, 3))]));
+    // (CC33 O3) the count of the heads cleaned, on the gather road's line and on the older road's line of its removals
+    ok('T-O3 [CC33 O3] every [bw2] line of these turns holds the count of the heads its release cleaned, and every [free-brain/redactions] line the count of the heads the older road\'s reply had cleaned after a removal, standing last on the line -- each a count, and on these recorded turns none (no unit was held above a head, and the older road removed nothing): 0',
+      headsSaid.some((r) => r[1] === 'bw2') && headsSaid.some((r) => r[1] === 'redactions') && headsSaid.every((r) => r[2] === 0 && (r[1] === 'bw2' || (r[1] === 'redactions' && r[3] === 'headsCleaned'))), JSON.stringify(headsSaid));
+    // (CC34 C4) the seats of each part and the count of the parts unseen, on the [bw2] line of a turn of two parts or more and on no other
+    ok('T-C4 [CC34 C4] a [bw2] line of these turns holds the seats of the parts only where the turn has two parts or more that gave the cut its sides: digits joined by a plus sign, one number a part, and beside it the count of the parts unseen -- a number, and on these recorded turns none; every other [bw2] line holds neither name',
+      seatsSaid.length >= 1 && seatsSaid.some((r) => typeof r[1] === 'string') && seatsSaid.every((r) => (r[1] === undefined && r[2] === undefined) || (/^\d+(?:\+\d+)+$/u.test(String(r[1])) && r[2] === 0)), JSON.stringify(seatsSaid));
+    // (CC31 A) the rank service and the near service are asked by POST and their address is the route alone
+    ok('T-A1 [CC31 A] every request of the handler to the rank service and to the near service is a POST whose address holds no query and whose body is a JSON object that opens with q and holds none but the names q, also, limit, scholar',
+      twoHosts.length >= 2 && twoHosts.every((x) => x[0] === 'POST' && x[1] === false && x[2].split(',')[0] === 'q' && x[2].split(',').every((k) => ['q', 'also', 'limit', 'scholar'].includes(k))), JSON.stringify(twoHosts.slice(0, 8)));
+    // (CC31 I) this guard opens the records' index on the serving thread before its first turn, and its turns ask for the records alone (E2 off):
+    // the gather is told apart, finds the index it asks for already held by this thread, starts no worker and says so
+    ok('T-I1 [CC31 I] a process whose serving thread already holds the records index starts no worker for a gather that asks for the records alone: every [bw2] line of these turns says here_held',
+      encycSaid.length >= 1 && encycSaid.every((word) => word === 'here_held'), JSON.stringify(encycSaid));
+    // (CC30 L3) every [bw2] line says which shelves the question was asked of and who decided
+    ok('T-L3 [CC30 L3] every [bw2] line of the handler says whether the tafsir books were asked, whether the ladder\'s books were asked for the question before writing, how many of the ladder\'s passages the cap left out, and who decided -- two booleans, a count, and one of three closed words',
+      shelvesSaid.length >= 1 && shelvesSaid.every(([tafsir, takhrij, cut, by]) => typeof tafsir === 'boolean' && typeof takhrij === 'boolean' && Number.isInteger(cut) && cut >= 0 && ['off', 'reading', 'classifier'].includes(by)), JSON.stringify(shelvesSaid));
+    // (CC30 M) every [bw2] line says the searches by meaning asked, those that brought nothing, those not asked, and the longest
+    const firstNear = nearSaid.findIndex((r) => r[1] > 0); const nearLines = nearSaid.flatMap((r) => r.slice(2));
+    ok('T-M [CC30 M] where the near service has no deployment the turn is the turn of before: it is asked only in the first turn that gathers fatwas, each search by meaning of that turn refused once and bringing nothing, and no turn asks it again inside five minutes -- a later gather counts itself as one that asked nothing of it; every [bw2] line holds the four counts (asked, brought nothing, not asked, the longest in milliseconds), the second never above the first; and nothing else of the turn moves (rows T above)',
+      firstNear >= 0 && nearSaid.every((r, i) => i === firstNear || r[1] === 0) && nearSaid[firstNear].length === 3 && nearSaid[firstNear][2][0] === nearSaid[firstNear][1] && nearSaid[firstNear][2][1] === nearSaid[firstNear][1]
+      && nearLines.length >= 2 && nearLines.every((four) => four.length === 4 && four.every((n) => Number.isInteger(n) && n >= 0) && four[1] <= four[0])
+      && nearSaid.filter((r, i) => i !== firstNear && r.length === 3).length >= 1 && nearSaid.filter((r, i) => i !== firstNear && r.length === 3).every((r) => r[2][0] === 0 && r[2][2] >= 1),
+      JSON.stringify(nearSaid));
+    // (CC30 L4) every [bw2] line says the pages asked, the kept passages whose page came back and those given
+    ok('T-L4 [CC30 L4] every [bw2] line of the handler says the library passages whose page was asked, the kept ones whose page came back, and those the writer was given with the page before them: three counts, each never above the one before it',
+      pagesSaid.length >= 1 && pagesSaid.every(([asked, read, given]) => [asked, read, given].every((n) => Number.isInteger(n) && n >= 0) && read <= asked && given <= read), JSON.stringify(pagesSaid));
+    // (CC30 S2) every [bw2] line says how many further lesson rows the cut ranked and how many of them it kept
+    ok('T-S2 [CC30 S2] every [bw2] line of the handler says the lessons\' further rows that carry a text the cut ranked, and those of them the judge\'s request held: two counts, the second never above the first',
+      lessonRowsSaid.length >= 1 && lessonRowsSaid.every(([ranked, kept]) => [ranked, kept].every((n) => Number.isInteger(n) && n >= 0) && kept <= ranked), JSON.stringify(lessonRowsSaid));
+    // (CC30 S1) every [bw2] line says how its lessons searches were asked and how many lesson rows the judge was shown as understanding
+    ok('T-S1 [CC30 S1] every [bw2] line of the handler says the lessons searches asked for the passage that matched, those the service answered as the service of before and the lesson rows the judge was shown with a passage read as understanding: three counts, the second never above the first',
+      lessonsSaid.length >= 1 && lessonsSaid.every(([asked, fellBack, understood]) => [asked, fellBack, understood].every((n) => Number.isInteger(n) && n >= 0) && fellBack <= asked), JSON.stringify(lessonsSaid));
+    // (CC30 L2) every [bw2] line says how many library passages its phrases brought to the cut and how many the judge's request did not hold
+    ok('T-L2 [CC30 L2] every [bw2] line of the handler says the library passages the phrases brought that shared the judge\'s measure with the fatwas and those the request did not hold: two counts, the second never above the first',
+      phraseLibSaid.length >= 1 && phraseLibSaid.every(([ranked, cut]) => [ranked, cut].every((n) => Number.isInteger(n) && n >= 0) && cut <= ranked), JSON.stringify(phraseLibSaid));
+    // (CC30 L1) every [bw2] line says how its library was asked (for its pool, and today's way after a refusal) and how its passages were cut
+    ok('T-L1 [CC30 L1] every [bw2] line of the handler says its library searches asked for their pool and those asked today\'s way after it, the passages ranked once and those the cut left out: four counts, none above the one it counts within',
+      libSaid.length >= 1 && libSaid.every(([asked, fell, pooled, cut]) => [asked, fell, pooled, cut].every((n) => Number.isInteger(n) && n >= 0) && fell <= asked && cut <= pooled), JSON.stringify(libSaid));
+    // (CC30 F3) every [bw2] line says how many fatwa rows its turn's searches brought (ranked once) and how many the cut left out
+    ok('T-F3 [CC30 F3] every [bw2] line of the handler says the fatwa rows its turn ranked once and those the cut to the judge\'s measure left out: two counts, the second never above the first',
+      poolSaid.length >= 1 && poolSaid.every(([pooled, cut]) => Number.isInteger(pooled) && Number.isInteger(cut) && pooled >= 0 && cut >= 0 && cut <= pooled), JSON.stringify(poolSaid));
+    const rankLines = rankSaid.flatMap((r) => r.slice(2));
+    ok('T-F2 [CC30 F2] where the rank service has no deployment the turn is the turn of before: it is asked only in the first turn that asks the store, each ranked search of that turn refused once and followed by today\'s request, and no turn asks it again inside five minutes; each [bw2] line counts its ranked searches as fallen back or asked today\'s way at once, and nothing else of the turn moves (rows T above)',
+      firstRank >= 0 && rankSaid.every((r, i) => i === firstRank || r[1] === 0) && rankSaid[firstRank].length === 3 && rankSaid[firstRank][2][1] === rankSaid[firstRank][1]
+      && rankLines.every(([asked, fell]) => asked === fell) && rankSaid.filter((r, i) => i !== firstRank && r.length === 3).every((r) => r[2][0] === 0 && r[2][2] >= 1)
+      && rankSaid.filter((r, i) => i !== firstRank && r.length === 3).length >= 1,
+      JSON.stringify(rankSaid));
     ok('T1 [round 3 item 1] the turns whose not-found line now names the unreached library and lessons are the religious ones of this 404 stub, each once',
       added.length > 0 && added.every((n) => n.endsWith('/RELIGIOUS')), added.join(','));
+    ok('T2 [CC21 F3] the one line these turns add holds eight closed fields and nothing of the reader\'s: no reading was heard, what the witness said, how many times it was asked and what came back (CC22 W3), and what was decided; a turn that asked neither adds none',
+      turnLines.length === HEALTHY.length && turnLines.filter(([, line]) => line).length === 5 && turnLines.every(([name, line, more]) => more === undefined && (line === undefined ? name === 'M2/RELIGIOUS'
+        : same(line, { kind: 'unsure', outcome: name.endsWith('/WORLDLY') ? 'one_word' : 'stands', said: 'none', parts: 'none', witness: name.endsWith('/WORLDLY') ? 'worldly' : 'religious', witnessMs: 0, asked: 1, replies: 'word' }))), turnLines);
+    ok('T3 [CC24 C4, C13] the [bw2] line of these turns says the judge gave no order (the stand-in judge gives none) and no completed question was searched (the reading switch is off): judgeOrdered false and understoodParts 0 wherever the line is written, so nothing else of the turn moved',
+      orderFlags.length > 0 && orderFlags.every((v) => v === false), JSON.stringify(orderFlags));
+    {
+      const CAND = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=\d+ given=\d+ d=(?:0|1|2|none) o=(?:\d+|none)$/;
+      const SEARCH = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(?:own_words|completed|pointed|phrase|meaning|other) words=\d+ hits=(?:\d+|late)$/; // (CC26 H: `pointed`; CC30 M: `meaning`)
+      ok('T4 [CC25 L1, L4] what these turns add and nothing else: one [bw2/why] line on every turn that wrote a [bw2] line and none elsewhere, its four fields in the closed shape (a candidate: kind, record id, two counts, decision, place; a search: source, part, form, words, hits); `endSeat` on every [bw2] and [free-brain/turn] line, null or a closed word; and one [free-brain/end] line on each of the two turns the tool loop wrote with no source, which ended on the not-found line',
+        whySaid.length === HEALTHY.length && whySaid.some(([, bw2]) => bw2 === 1) && whySaid.every(([, bw2, line, more]) => more === undefined && (bw2 === 1 ? !!line : line === undefined)
+          && (!line || (same(Object.keys(line), ['shown', 'rows', 'searched', 'searches']) && line.shown === line.rows.length && line.searched === line.searches.length && line.rows.every((row) => CAND.test(row)) && line.searches.length > 0 && line.searches.every((row) => SEARCH.test(row)))))
+        && endSeats.length > 0 && endSeats.every((v) => v === null || /^[a-z_]+$/.test(v))
+        && same(endSaid, ['B1/RELIGIOUS {"seat":"unsourced","ends":"not_found"}', 'M2/RELIGIOUS {"seat":"unsourced","ends":"not_found"}']) && endSeats.filter((v) => v === 'unsourced').length === 2, JSON.stringify([whySaid.map(([n, b, l]) => [n, b, l ? l.shown + '/' + l.searched : null]), endSeats, endSaid]));
+    }
+    ok('T5 [CC26 K] the one field these turns add to [free-brain/turn] is `kept`, and it is null on every one of them: no reply of theirs holds a struck sentence, so nothing else of the turn moved',
+      keptSaid.length > 0 && keptSaid.every((v) => v === null), JSON.stringify(keptSaid));
+    ok('T6 [CC26 H] the two names these turns add to the [bw2] line are closed words, and they say what these turns always did: the two rulings held nothing at the opening and asked of no hadith (the empty string, none); the turn that asks of a hadith by its words read it from the question itself, and with a store that answers nothing its opening waited for that hadith and was held (awaits_hadith) -- no text stands beside any of these questions, so none read it from a completed question or a given text',
+      JSON.stringify(openingSaid) === JSON.stringify([['B21/RELIGIOUS', '', 'none'], ['P9/RELIGIOUS', '', 'none'], ['B1/RELIGIOUS', 'awaits_hadith', 'question']]), JSON.stringify(openingSaid));
+    ok('T7 [CC27 B2] the two names these turns add to the [bw2] line are a count and closed words, and they say what these turns always did: no reading stands on them (the switch is off), so no piece of the cut was left out (0) and no form was named (none)',
+      JSON.stringify(formSaid) === JSON.stringify([['B21/RELIGIOUS', 0, 'none'], ['P9/RELIGIOUS', 0, 'none'], ['B1/RELIGIOUS', 0, 'none']]), JSON.stringify(formSaid));
     ok('T0 the recorded turns are not empty shells (each has frames, a text and at least one model call)',
       Object.values(fixture.turns).every((t) => t.frames.length > 3 && t.text.length > 0 && t.calls.some((c) => c.startsWith('model '))));
   }
@@ -404,11 +575,25 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       const want = [...(readingAsked ? ['reading'] : []), 'sorter', 'judge', 'round', 'write'].map((call) => call + ':' + status + ':' + type);
       ok('H ' + label + ', ' + config + ': the reader gets the apology and nothing else', turn.crashed === '' && turn.text === LOST_TEXT, turn.text);
       ok('H ' + label + ', ' + config + ': neither the not-found sentence nor the offer to search', !turn.text.includes(NOT_FOUND) && !turn.offer);
-      ok('H ' + label + ', ' + config + ': every call was asked ' + times + ' time(s)' + (times === 1 ? ' (a 400 is never tried again)' : ' (tried once more)'),
-        Object.values(turn.asked).every((n) => n === times) && (turn.asked.reading || 0) === (readingAsked ? times : 0) && turn.asked.judge === times && turn.asked.round === times && turn.asked.write === times, turn.asked);
+      // (CC21 F6: a reading that was LOST is asked again beside the road, and that is a second call with its own second try. A call refused as
+      // sent is not lost: a 400 is asked once, whoever would ask again)
+      const readings = !readingAsked ? 0 : times === 1 ? 1 : 2 * times;
+      ok('H ' + label + ', ' + config + ': every call was asked ' + times + ' time(s)' + (times === 1 ? ' (a 400 is never tried again)' : ' (tried once more)') + (readings > times ? ', and the lost reading is asked for once more' : ''),
+        Object.entries(turn.asked).every(([call, n]) => n === (call === 'reading' ? readings : times)) && (turn.asked.reading || 0) === readings && turn.asked.judge === times && turn.asked.round === times && turn.asked.write === times, turn.asked);
       ok('H ' + label + ', ' + config + ': each failed call is logged as call:status:type', want.every((w) => tokens.includes(w)) && tokens.every((t) => TOKEN.test(t)), tokens);
       ok('H ' + label + ', ' + config + ': the log says the turn was lost, and the answer log carries the one closed flag', lostSaid(turn) && turn.flags.includes(LOST_FLAG), turn.flags);
       ok('H ' + label + ', ' + config + ': neither the key, nor the reader\'s words, nor the provider\'s message is in those lines', !leak(turn, q));
+    }
+  }
+  {
+    // CC21: the witness of a worldly question, refused or failing, beside a road that has its sources. The reading says worldly.
+    // Two seats ask it: waited for before any road, and beside a road that a ruling word sent on at once.
+    const cued = EXPECTED.items.find((item) => item.q && !(item.prev || []).length && FS.hasRulingCue(item.q));
+    for (const [seat, q] of [['waited for', byId.B21.q], ['beside the road', cued.q]]) for (const [label, does, times] of [['400', 400, 1], ['a failed connection', 'throw', 4]]) {
+      const worldlyPlan = JSON.stringify({ turn: 'worldly', parts: [{ q, kind: 'worldly' }] });
+      const turn = await drive(user(q), { plan: worldlyPlan, provider: (kind) => (kind === 'sorter' ? does : 'ok') });
+      ok('H4 [CC21] the witness of a worldly reading, ' + seat + ', ' + label + ': asked ' + times + ' time(s)' + (times === 1 ? ' (refused as sent, it is not asked again)' : ' (a witness that failed is asked once more, each call with its own second try)') + ', and the turn keeps its sources',
+        turn.crashed === '' && turn.asked.reading === 1 && turn.asked.sorter === times && turn.asked.judge >= 1 && turn.text.length > 8, turn.asked);
     }
   }
   {

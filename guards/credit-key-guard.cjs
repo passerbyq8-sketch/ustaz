@@ -500,7 +500,9 @@ function sweep(files) {
     };
     const unset = await lost(undefined);
     const now = await lost(CREDIT);
-    ok('C2 tashkeel, both keys refused: the original text goes back and its one log line is the line of the unset variable, word for word; no key in either', now.body === unset.body && now.own.length === 1 && same(now.own, unset.own) && now.body.includes('"text":"fine"') && !now.all.includes(MAIN) && !now.all.includes(CREDIT), [now.own, unset.own]);
+    // (CC24 M1: the line is closed words -- the status, the provider's error type, whether the credit is spent -- and holds none of the provider's message)
+    ok('C2 tashkeel, both keys refused: the original text goes back and its one log line is the line of the unset variable, word for word -- closed words, with not a word of the provider\'s message; no key in either', now.body === unset.body && now.own.length === 1 && same(now.own, unset.own) && now.body.includes('"text":"fine"') && !now.all.includes(MAIN) && !now.all.includes(CREDIT)
+      && /^\[tashkeel\] upstream status=400 type=[a-z_]+ credit=not_spent$/.test(now.own[0]) && !now.all.includes(SAID) && !unset.all.includes(SAID) && !now.all.includes(SAID_CREDIT), [now.own, unset.own]);
   }
 
   // -------------------------------------------------------------------------------------------------------------- H
@@ -521,7 +523,11 @@ function sweep(files) {
     'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', ENV_MAIN, ENV_CREDIT];
   const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   const jsonResponse = (url, o, status = 200) => ({ ok: status >= 200 && status < 300, status, url: String(url), headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) }, json: async () => o, text: async () => JSON.stringify(o) });
-  const kindOf = (b) => (b.system === PLAN.REQUEST_PLAN_SYSTEM ? 'reading' : b.system === SORTER.FRONT_SORTER_SYSTEM ? 'sorter' : b.system === BW.BW2_JUDGE_SYSTEM ? 'judge' : b.stream ? 'stream' : b.tools ? 'round' : 'write');
+  // (CC24 M0, 2026-12-18: on the branch of CC17 to CC22 the reading's instructions are REQUEST_PLAN_SYSTEM and the notes that stand after it
+  // (lib/request-plan.js, planSystem), so the reading is known by how its instructions BEGIN, as guards/provider-failure-guard.cjs knows it.
+  // Read by equality, the reading was taken for a writer's call: row H6 then refused the reading itself under the credit key, the credit key
+  // rested from the turn's first call, and the log could name one key only.)
+  const kindOf = (b) => (typeof b.system === 'string' && b.system.startsWith(PLAN.REQUEST_PLAN_SYSTEM) ? 'reading' : b.system === SORTER.FRONT_SORTER_SYSTEM ? 'sorter' : b.system === BW.BW2_JUDGE_SYSTEM ? 'judge' : b.stream ? 'stream' : b.tools ? 'round' : 'write');
   let seq = 0;
   /** One turn through the real handler. `does(kind, key, nthOfKind)`: 'ok', a status, or [status, message, word]. */
   async function drive(question, { credit = CREDIT /* null: not set */, does = () => 'ok', plan = '', sorter = 'RELIGIOUS', env = {}, streamError = false } = {}) {
@@ -623,7 +629,15 @@ function sweep(files) {
         lost.crashed === '' && lost.text === unsetLost.text && same(lost.kinds, unsetLost.kinds) && told(unsetLost).length > 0 && same(told(lost), told(unsetLost)) && same(lineHeads(lost), lineHeads(unsetLost)) && same([...lost.flags].sort(), [...unsetLost.flags].sort())
         && lost.calls.filter((c) => c.key === 'main').length === unsetLost.calls.length && clean(lost), [told(lost), told(unsetLost), lost.flags]);
     }
-    if (label === 'the older route') ok('H5b and the line api/ask.js itself writes there still carries the provider\'s own message, as it does today', told(unsetLost).some((l) => l.startsWith('[ask] ') && l.includes(SAID)), told(unsetLost));
+    // (CC24 M1: this row pinned that the line carried the provider's message; by the lead's ruling it writes closed words and the message is not written)
+    if (label === 'the older route') ok('H5b [moved by CC24 M1] and the line api/ask.js itself writes there says the status, the provider\'s error type and whether the credit is spent, in closed words -- and no line of the turn carries the provider\'s own message',
+      told(unsetLost).some((l) => l.startsWith('[ask] ') && / upstream status=400 type=[a-z_]+ credit=not_spent$/.test(l)) && !unsetLost.logs.some((l) => l.includes(SAID)), told(unsetLost));
+    if (label === 'the older route') {
+      fresh();
+      const spentMain = await drive(q, { credit: null, env, sorter, does: () => [400, EXHAUSTED] });
+      ok('H5c [CC24 M1] and where the refusal says the credit is spent, the line says so in its one closed word -- still without the provider\'s sentence',
+        told(spentMain).some((l) => l.startsWith('[ask] ') && / upstream status=400 type=[a-z_]+ credit=spent$/.test(l)) && !spentMain.logs.some((l) => l.includes('credit balance') || l.includes(SAID_CREDIT)), told(spentMain));
+    }
   }
   {
     // a card of the server's is on the reader's page before the judge and the writer are asked (guards/provider-failure-guard.cjs D5)
@@ -676,7 +690,8 @@ function sweep(files) {
   ok('S1 no file of api/ or lib/ reads an Anthropic key but ' + MODULE, found.reads.length === 0, found.reads);
   ok('S2 no file of api/ or lib/ sends to Anthropic but through it (or through providerFetch, which does)', found.sends.length === 0, found.sends);
   ok('S3 a file that speaks to Anthropic calls no platform fetch of its own', found.bare.length === 0, found.bare);
-  const SEATS = ['api/ask.js', 'api/tashkeel.js', 'lib/provider-call.js', 'lib/free-brain/loop.js', 'lib/before-writing-v2.js', 'lib/front-sorter.js', 'lib/request-plan.js', 'lib/lang/model.js', 'lib/ledger/model.js', 'lib/rerank/index.js', 'lib/stored-deen.js', 'lib/hybrid-deen.js'];
+  // (CC33 W: lib/absence-check.js -- the check of a reply that is about to go out -- is a seat that sends through the module, the thirteenth)
+  const SEATS = ['api/ask.js', 'api/tashkeel.js', 'lib/provider-call.js', 'lib/free-brain/loop.js', 'lib/before-writing-v2.js', 'lib/front-sorter.js', 'lib/request-plan.js', 'lib/lang/model.js', 'lib/ledger/model.js', 'lib/rerank/index.js', 'lib/stored-deen.js', 'lib/hybrid-deen.js', 'lib/absence-check.js'];
   ok('S4 the sweep sees the seats it is about (it is not green because it found nothing)', same(Object.keys(found.through).sort(), [...SEATS].sort()), found.through);
   ok('S5 the module prints nothing, and the one thing it keeps between calls is a time', !/console\s*[.[]|process\s*\.\s*std|throw\b/.test(code(files[MODULE])) && same(code(files[MODULE]).match(/^(?:let|var)\b.*$/gm), ['let parkedUntil = 0;'])
     && same(code(files[MODULE]).match(/^const \w+ = new \w+/gm), ['const servedLog = new AsyncLocalStorage']), code(files[MODULE]).match(/^(?:let|var|const \w+ = new)\b.*$/gm));

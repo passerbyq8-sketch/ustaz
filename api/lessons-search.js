@@ -80,6 +80,16 @@ export const RETURNED_HIT_FIELDS = Object.freeze(HIT_FIELDS.filter((f) => f !== 
 // same rule api/lib-search.js applies to its own eleven.
 export const RESPONSE_FIELDS = Object.freeze(['hits']);
 
+// CC30 S1 (additive) -- THE PASSAGE THAT MATCHED. One request key more, sent only where a caller asks for it (the gather before writing, on
+// an adult's turn): `passage`, one of two words. The service's copy under C:/EZIK-LIB/_cc30/lessons-text answers it with the fields of
+// today unchanged, one field more a hit (`passage`: the passage of the unit's own text that matched, only for a unit its labels allow) and
+// one top-level name (`passages`: the word it answered). THE SERVICE OF TODAY DOES NOT READ THE KEY: it answers the request of today, and
+// that reply -- no `passages` word in it -- is read as today's reply, in the same call. The reader's screen is not touched: the HTTP
+// handler below never sends the key and never returns the field.
+export const PASSAGE_WORDS = Object.freeze(['understanding', 'all']);
+export const PASSAGE_HIT_FIELD = 'passage';
+export const PASSAGE_REPLY_FIELD = 'passages';
+
 // Measured at the library service, server.mjs:365 and server.mjs:165-166, and unchanged for
 // this route: the header is `authorization` and the value is the token behind the exact prefix
 // `Bearer `. A raw token, or a header name invented from habit, is a silent 401 in production.
@@ -173,6 +183,25 @@ export function shapeBrainResponse(payload) {
   return out;
 }
 
+/**
+ * CC30 S1: the reply to a request that carried `passage`, shaped for the gather before writing.
+ *
+ * A reply that does not say which passages it gave (the service of today, which does not read the key; or a copy that serves no text) is
+ * shaped exactly as `shapeBrainResponse` shapes it: the reply of today. A reply that says so keeps that word and, on each hit that carries
+ * one, the passage. Pure.
+ */
+export function shapeBrainPassageResponse(payload) {
+  const out = shapeBrainResponse(payload);
+  const said = payload && typeof payload === 'object' ? payload[PASSAGE_REPLY_FIELD] : undefined;
+  if (!PASSAGE_WORDS.includes(said) || !Array.isArray(out.hits)) return out;
+  out[PASSAGE_REPLY_FIELD] = said;
+  out.hits = out.hits.map((hit, i) => {
+    const passage = payload.hits[i] && typeof payload.hits[i] === 'object' ? payload.hits[i][PASSAGE_HIT_FIELD] : undefined;
+    return typeof passage === 'string' && passage !== '' ? { ...hit, [PASSAGE_HIT_FIELD]: passage } : hit;
+  });
+  return out;
+}
+
 /** `limit`: an integer, ceiling 10, default 10. Anything unusable falls to default. */
 export function normalizeLimit(value) {
   if (value === undefined || value === null || value === '') return LIMIT_DEFAULT;
@@ -227,6 +256,8 @@ export async function fetchLessonsPayload(q, options = {}) {
   const token = typeof options.token === 'string' ? options.token : '';
   if (token.length === 0) return { ok: false, reason: 'search_api_token_missing' };
   const limit = normalizeLimit(options.limit);
+  // CC30 S1: the key is sent only where the caller asks one of its two words; any other caller's request is the request of today, byte for byte
+  const passage = PASSAGE_WORDS.includes(options.passage) ? options.passage : '';
   // Read at CALL time and never captured at module load: guards stub `globalThis.fetch` to drive
   // this function with no socket, and a captured reference would hold the real one.
   const call = typeof options.fetchImpl === 'function' ? options.fetchImpl : globalThis.fetch;
@@ -242,7 +273,7 @@ export async function fetchLessonsPayload(q, options = {}) {
         accept: 'application/json',
         [AUTH_HEADER_NAME]: AUTH_VALUE_PREFIX + token
       },
-      body: JSON.stringify({ q: query.slice(0, MAX_Q_CHARS), limit })
+      body: passage ? JSON.stringify({ q: query.slice(0, MAX_Q_CHARS), limit, passage }) : JSON.stringify({ q: query.slice(0, MAX_Q_CHARS), limit })
     });
   } catch (error) {
     return { ok: false, reason: 'upstream_unreachable', detail: String(error?.message || error) };

@@ -276,8 +276,12 @@ const EXPECTED_MOVES = {
     // enough» — it was that a call outside a `liveWorldV2Enabled()` test is a behaviour the
     // switch cannot take back. So the count moves with the owner's order and the CLAIM does not:
     // every seat is named, and every named seat is gated.
-    ok('...and enforceLiveNumberSourcing is called in exactly the TWO gated seats',
-      (ASK.match(/enforceLiveNumberSourcing\(/g) || []).length === 2);
+    // THREE since ORDER CC19 U5 (2026-12-15): the worldly half of a message of two halves has a writer of its own, so its live numbers have a seat of
+    // their own, gated like the other two and asked of that half's words. The claim is unchanged: every seat is named, every one is gated.
+    ok('...and enforceLiveNumberSourcing is called in exactly the THREE gated seats',
+      (ASK.match(/enforceLiveNumberSourcing\(/g) || []).length === 3);
+    ok('the seat of a worldly half is gated, on that half\'s own words, and reads the live rows its writer retrieved',
+      /if \(text && liveWorldV2Enabled\(\) && asksLiveNumber\(halves\.worldly\)\) \{\n\s+const printed = enforceLiveNumberSourcing\(text, \{ sources: Array\.isArray\(done\.live\?\.sources\) \? done\.live\.sources : \[\] \}\);/.test(ASK));
     ok('the free-brain seat is gated, and on the QUESTION rather than on the answer',
       /if \(liveWorldV2Enabled\(\) && asksLiveNumber\(questionText\)\) \{/.test(ASK));
     ok('...and it reads the live rows the turn actually retrieved',

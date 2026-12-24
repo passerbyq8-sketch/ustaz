@@ -53,6 +53,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCod
     .filter((f) => f && f.type === 'content_block_delta').map((f) => f.delta.text).join('');
   const turn = async (question, markTitle, writer) => {
     const t = target();
+    const seen = { body: null }; // (CC24 C5: what the writer was asked)
     const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
     const out = await BW2.runBw2Turn({
       question, messages: [{ role: 'user', content: question }], wire: BW2.createBw2Wire(facade), band: 'adult',
@@ -61,10 +62,10 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCod
         runTool: (name, input, ctx) => (name === 'search_fatawa' ? TOOLS.runTool(name, input, { ...ctx, fetchImpl: replay }) : Promise.resolve({ text: '', added: [], calls: 0 })),
         searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
         ask: async ({ user }) => { const d = {}; for (const m of user.matchAll(/^\[(\d+)\] fatwa: (.*)$/gmu)) d[m[1]] = m[2].trim() === markTitle ? 2 : 1; return JSON.stringify({ d }); },
-        callWriter: async ({ onText }) => { onText(writer); return { stop_reason: 'end_turn', usage: {} }; },
+        callWriter: async ({ onText, body }) => { seen.body = body; if (writer) onText(writer); return { stop_reason: 'end_turn', usage: {} }; },
       },
     });
-    return { out, text: textOf(t) };
+    return { out, text: textOf(t), body: seen.body };
   };
   // the W3 b case of guards/speed-pipes-guard.cjs («fitr»: binbaz 5348)
   const Q = 'هل يجوز دفع زكاة الفطر نقودا بدل الطعام؟';
@@ -72,6 +73,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCod
   const rec = storeRecord('binbaz.org.sa', 5348);
   ok('the stored record of the W3 b fixture is there', !!rec && !!rec.content && !!rec.content.question && !!rec.content.answer);
   if (rec) {
+    const keepF3 = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off'; // (CC30 F3: the stand-in judge marks every fatwa of the fixture's title; the one ranking of F3 puts another record of that title first -- guards/speed-pipes-guard.cjs CC30-F3d holds the block under it)
     const copied = 'وقد سئل الشيخ عن ذلك.\n\nالسؤال: ' + rec.content.question + '\n\nالجواب: ' + rec.content.answer + ' [[1]]';
     console.log('-- 1. the writer copies the fatwa shown above it');
     const r = await turn(Q, TITLE, copied);
@@ -83,6 +85,21 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCod
     console.log('-- 2. the writer explains in its own words');
     const own = await turn(Q, TITLE, 'يرى الشيخ أن زكاة الفطر لا تخرج نقودا، وإنما تخرج طعاما كما فرضها النبي صلى الله عليه وسلم [[1]].');
     ok('an explanation in the writer\'s own words is released as it was', own.text.includes('يرى الشيخ أن زكاة الفطر لا تخرج نقودا') && (own.text.match(/الجواب:/gu) || []).length === 0 && (own.text.match(/الجواب \(مختصرًا\):/gu) || []).length === 1 /* re-cut 2026-11-07, brain35-2 F8, owner decision R8 */, ascii(own.text.slice(-160)));
+    // CC24 C5 (2026-12-18): AFTER THE SERVER'S BLOCK THE WRITER ADDS WHAT THE BLOCK DOES NOT SAY, AND DOES NOT RESTATE ITS RULING. MEASURED (CC23 D5;
+    // LIVE8 E2, E3): the block gave the reader the ruling in the mufti's words and the writer, told to begin with that ruling and explain it,
+    // said it again. (Whether a model obeys the sentence is not measurable here: what is held is what it is asked, and what the path does with
+    // a writer that adds nothing.)
+    console.log('-- 2b. CC24 C5: what the writer is asked after the block, and a writer that adds nothing');
+    const strip5 = (x) => String(x).replace(/[\u064b-\u0652\u0670\u0640]/g, '');
+    const asked5 = strip5(JSON.stringify(own.body && own.body.messages || []).replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))));
+    ok('CC24-C5b [driven] the writer of a turn the stored fatwa opens is told that the ruling has reached the reader from the block, that neither its text nor its ruling is said again, and to write what it did not say -- and is not told to begin with the ruling and explain it',
+      !!own.body && asked5.includes('\u0648\u0642\u062f \u0628\u0644\u063a \u0627\u0644\u0633\u0627\u0626\u0644 \u062d\u0643\u0645\u0647\u0627 \u0645\u0646\u0647\u0627') && asked5.includes('\u0648\u0644\u0627 \u062d\u0643\u0645\u0647\u0627') && asked5.includes('\u0645\u0627 \u0644\u0645 \u062a\u0642\u0644\u0647') && !asked5.includes('\u0648\u0627\u0628\u062f\u0623 \u0628\u062d\u0643\u0645\u0647\u0627') && !asked5.includes('\u0648\u0627\u0634\u0631\u062d\u0647')
+      && asked5.includes(strip5(BW2.bw2DirectRule(1))), ascii(asked5.slice(Math.max(0, asked5.indexOf('\u0648\u0642\u062f \u0628\u0644\u063a \u0627\u0644\u0633\u0627\u0626\u0644 \u062d\u0643\u0645\u0647\u0627 \u0645\u0646\u0647\u0627') - 60), asked5.indexOf('\u0648\u0642\u062f \u0628\u0644\u063a \u0627\u0644\u0633\u0627\u0626\u0644 \u062d\u0643\u0645\u0647\u0627 \u0645\u0646\u0647\u0627') + 60)));
+    const silent = await turn(Q, TITLE, '');
+    ok('CC24-C5c [driven] a writer that finds nothing to add writes nothing, and the turn ends answered by the block: the block once, its page card, and no not-found line',
+      silent.out.telemetry.directFatwa === true && silent.text.startsWith('## ') && silent.text.includes('https://binbaz.org.sa/fatwas/5348') && !silent.text.includes(BW2.BW2_NOT_COVERED.trim())
+      && silent.text.split('## ').length === 2, ascii(silent.text.slice(0, 120)));
+    if (keepF3 === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3; // (CC30 F3)
   }
   console.log('-- 3. two records, one text (case b) / two fatwas');
   const HD = await esm('lib/hybrid-deen.js');

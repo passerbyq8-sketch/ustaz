@@ -184,10 +184,13 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     const deps = {
       runTool: (name, input, ctx) => {
         calls.tools.push(name);
+        (calls.queries = calls.queries || []).push(name + ':' + String((input && input.query) || '')); // (CC24 C13: what each source was asked)
         const source = name === 'search_fatawa' ? 'fatwa' : name === 'search_library' ? 'library'
           : name === 'search_lessons' ? 'lessons' : name;
         if (hang[source]) return new Promise(() => {});
-        const rows = source === 'fatwa' ? fatwa : source === 'library' ? library : source === 'lessons' ? lessons : [];
+        const rows = source === 'fatwa' ? (typeof fatwa === 'function' ? fatwa(input, ctx) : fatwa) : source === 'library' ? (typeof library === 'function' ? library(input) : library) : source === 'lessons' ? lessons : []; // (CC30 L2: the library too may answer by what it was asked) // (CC26: a store that answers by what it was asked)
+        if (rows === null) return new Promise(() => {}); // (CC28 P4: ...or does not answer it at all)
+        if (rows && typeof rows.then === 'function') return rows.then((list) => ({ text: '', added: (Array.isArray(list) ? list : []).map((row) => ctx.table.add({ ...row })), calls: 1 })); // (CC34 C3: ...or answers it after a wait)
         const added = rows.map((row) => ctx.table.add({ ...row }));
         return Promise.resolve({ text: '', added, calls: 1 });
       },
@@ -254,11 +257,33 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       // ITEM O-1 (brain35, 2026-11-06): telemetry.continued is written only on a turn that hands over, so a row about the
       // reason it handed over has to ask for that.
       continueWhenNotCovered: !!opts.continueWhenNotCovered,
+      understood: opts.understood || null, // (CC24 C13)
+      phrases: opts.phrases === undefined ? null : opts.phrases, ...(opts.band ? { band: opts.band } : {}), // (CC28 P)
+      formAsked: opts.formAsked || null, ...(opts.pregatherOf ? { pregather: opts.pregatherOf(deps) } : {}), // (CC27 B2)
+      ...(opts.keepUnheld === undefined ? {} : { keepUnheld: opts.keepUnheld }), // (CC31 D2)
+      ...(opts.phraseRunOf ? { phraseRun: opts.phraseRunOf(deps) } : {}), // (CC30 P2: the phrases of the call beside the reading)
+      ...(opts.stretchRunOf ? { stretchRun: opts.stretchRunOf(deps) } : {}), // (CC33 R: the stretches that are being read)
+      ...(opts.absenceCheck ? { absenceCheck: opts.absenceCheck } : {}), // (CC33 W6: the asking of the check of a reply)
+      whole: opts.whole || null, // (CC24 C6)
+      own: opts.own || null, // (CC25 S1)
+      ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
       deps,
     });
     const frames = framesOf(target);
     return { out, frames, deltas: deltasOf(frames), calls, target, pieces };
   }
+
+  // CC32 N (2026-12-23): THE PARTS OF A TURN AS THAT TURN NAMES THEM TO A READER. On an adult's turn whose reading understood the questions of a turn of two
+  // parts or more, a part is named by its question (lib/before-writing-v2.js bw2PartQuestions, runBw2Turn); on any other turn by the cut's short title.
+  // The rows that find the server's line of a part, or the rule that lists the parts, find them by the name the turn gives -- this is the turn's own rule,
+  // written here once (the cut the reading's questions leave, their places in it, the names).
+  const partsAsNamed = (question, understood = [], { keepUnheld = false } = {}) => {
+    const asked = (Array.isArray(understood) ? understood : []).map((q) => String(q || '').replace(/\s+/gu, ' ').trim()).filter(Boolean);
+    const kept = BW2.bw2CutKept(BW2.questionParts(question), asked, { keepUnheld });
+    if (!asked.length || kept.parts.length < 2) return kept.parts;
+    const named = BW2.bw2PartQuestions(question, kept.parts, asked.map((text) => ({ text })), Array.isArray(kept.places) ? kept.places : null);
+    return kept.parts.map((p, k) => ({ ...p, shortTitle: p.title, title: named[k].name, byQuestion: true, asked: named[k].asked }));
+  };
 
   const firstDeltaIndex = (frames) => frames.findIndex((f) => f.type === 'content_block_delta');
   const statusIdx = (frames) => frames.map((f, i) => (f.type === 'ezik_status' ? i : -1)).filter((i) => i >= 0);
@@ -289,6 +314,1321 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         wire.delta('x');
         return wire.status('judge') === false;
       })());
+    }
+
+    // ---------------------------------------------------------------- CC31 T (2026-12-22): THE STATUS LINE NAMES NO TITLE THAT IS NOT A ROW OF THE TURN
+    // MEASURED (LIVE15 message 3, LIVE16 messages 2 and 3): the status line named titles that have nothing to do with the question. A source's
+    // event carried the titles of its search's raw rows, and since CC30 F3 the ranking comes after every list is in. The rows that pass it are
+    // not known at a source event's moment, the page reads titles from a source's own event alone, and the events may not move: so on an
+    // adult's turn no title is sent -- the same events, in the same order, with the same counts, each with an empty list.
+    {
+      const WT = [U.s1, U.plain, U.s3].join(' ');
+      const OFFT = { CC31_T_STATUS_TITLES: 'off' };
+      const statusOf = (r) => r.frames.filter((f) => f.type === 'ezik_status');
+      const sourcesOf = (r) => statusOf(r).filter((f) => BW2.BW2_SOURCES.includes(f.stage));
+      const bare = (frames) => JSON.stringify(frames.map((f) => { const g = { ...f }; delete g.titles; return g; }));
+      const named = (frames) => frames.filter((f) => Array.isArray(f.titles) && f.titles.length > 0).length;
+      const tOn = await run({ writerText: WT });
+      const tOff = await run({ writerText: WT, env: OFFT });
+      ok('CC31-T1a AN ADULT TURN NAMES NO TITLE: every source event of an adult turn carries an empty list of titles, where with the switch off the same events carry the titles of the search raw rows; the events are the same events in the same order with the same counts, the frames after them and the reply the same',
+        sourcesOf(tOn).length === 4 && sourcesOf(tOn).every((f) => Array.isArray(f.titles) && f.titles.length === 0) && named(sourcesOf(tOff)) >= 1
+        && bare(statusOf(tOn)) === bare(statusOf(tOff)) && tOn.deltas.join('') === tOff.deltas.join('')
+        && JSON.stringify(tOn.frames.filter((f) => f.type !== 'ezik_status')) === JSON.stringify(tOff.frames.filter((f) => f.type !== 'ezik_status')),
+        ascii(JSON.stringify([sourcesOf(tOn).map((f) => [f.stage, f.hits, (f.titles || []).length]), sourcesOf(tOff).map((f) => [f.stage, f.hits, (f.titles || []).length])])));
+      const [teenOn, teenOff, youngOn, youngOff] = [await run({ writerText: WT, band: 'teen' }), await run({ writerText: WT, band: 'teen', env: OFFT }), await run({ writerText: WT, band: 'young' }), await run({ writerText: WT, band: 'young', env: OFFT })];
+      ok('CC31-T1b A YOUNG OR A TEEN READER TURN IS NOT MOVED: its status events are byte for byte those of the switch off, titles and all',
+        JSON.stringify(statusOf(teenOn)) === JSON.stringify(statusOf(teenOff)) && JSON.stringify(statusOf(youngOn)) === JSON.stringify(statusOf(youngOff))
+        && named(sourcesOf(teenOn)) >= 1 && named(sourcesOf(teenOn)) === named(sourcesOf(tOff)) && named(sourcesOf(youngOn)) === named(sourcesOf(tOff)),
+        ascii(JSON.stringify([named(sourcesOf(teenOn)), named(sourcesOf(youngOn)), named(sourcesOf(tOff))])));
+      const preEnvT = { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' };
+      const besideOn = await run({ writerText: WT, pregatherOf: (deps) => BW2.startBw2Pregather({ question: Q_MASAH, band: 'adult', env: preEnvT, deps }) });
+      const besideOff = await run({ writerText: WT, env: OFFT, pregatherOf: (deps) => BW2.startBw2Pregather({ question: Q_MASAH, band: 'adult', env: { ...preEnvT, ...OFFT }, deps }) });
+      ok('CC31-T1c THE EVENTS OF THE GATHER THAT RAN BESIDE THE READING NAME NO TITLE EITHER: where the turn takes that gather its events are given to the page as the turn takes it -- the same events with the same counts, each with an empty list; with the switch off they carry the raw rows titles as before',
+        besideOn.out.telemetry.pregather === BW2.BW2_PREGATHER.reused && besideOff.out.telemetry.pregather === BW2.BW2_PREGATHER.reused
+        && sourcesOf(besideOn).length === 4 && named(sourcesOf(besideOn)) === 0 && named(sourcesOf(besideOff)) >= 1 && bare(statusOf(besideOn)) === bare(statusOf(besideOff)),
+        ascii(JSON.stringify([besideOn.out.telemetry.pregather, sourcesOf(besideOn).map((f) => [f.stage, f.hits, (f.titles || []).length]), named(sourcesOf(besideOff))])));
+      const CURES_T = await esm('lib/cures.js');
+      ok('CC31-T1d THE SWITCH AND WHO IT IS FOR: the row is CC31_T_STATUS_TITLES, on where it is not set, off by off, false and 0; titles are named for a young and a teen reader whatever the row says, and for an adult only with the row off',
+        CURES_T.CURES.T && CURES_T.CURES.T.row === 'CC31_T_STATUS_TITLES' && BW2.statusTitlesNamed('adult', {}) === false && ['off', 'false', '0'].every((v) => BW2.statusTitlesNamed('adult', { CC31_T_STATUS_TITLES: v }) === true)
+        && BW2.statusTitlesNamed('teen', {}) === true && BW2.statusTitlesNamed('young', {}) === true && BW2.statusTitlesNamed('teen', OFFT) === true);
+    }
+
+    // ---------------------------------------------------------------- CC33 R (2026-12-23): A STRETCH THAT WOULD BE DROPPED OR LEFT IS READ FIRST
+    // MEASURED (LIVE18 message 2; CC33 R0 on 45916fb8): two questions in one message, the reading wrote one ruling part, and the second question
+    // was in no search of a part, under no heading and with no line of the server. The caller (api/ask.js) asks the reading once more of each such
+    // stretch; here: where the stretches stand (bw2StretchesOut), the run that searches what a stretch's reading wrote (startBw2Stretches), and
+    // the turn that takes those questions as its parts (runBw2Turn). The questions of these rows are invented (another subject than the look's);
+    // the store answers by what it is asked. The handler's side is in the request-plan guard (rows CC33-Ra to Rg).
+    {
+      const OFFR = { CC33_R_PIECE_READ: 'off' };
+      const WITR = 'الوتر'; const FITR = 'الفطر';
+      const fatR = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const R_W = fatR(3301, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة وليست واجبة.');
+      const R_F = fatR(3302, 'زكاة الفطر على الصغير', 'تجب زكاة الفطر على الصغير والكبير من المسلمين.');
+      const QA = 'ما حكم صلاة الوتر؟'; const QB = 'وهل تجب زكاة الفطر على الصغير؟'; const QB_DONE = 'هل تجب زكاة الفطر على الصغير؟';
+      const CLOSE = 'وجزاكم الله خيرا على هذا البيان';
+      const MSG = QA + ' ' + QB; const MSG_BA = QB_DONE + ' و' + QA;
+      const asked = (input) => String((input && input.query) || '');
+      // (a search that names the second question's subject alone brings its row; the whole message's own search, which names both, brings the first question's)
+      const store = (input) => (asked(input).includes(FITR) && !asked(input).includes(WITR) ? [R_F] : (asked(input).includes(WITR) ? [R_W] : []));
+      const witrOnly = (input) => (asked(input).includes(WITR) && !asked(input).includes(FITR) ? [R_W] : []);
+      const envR = { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' };
+      // a stretch as the caller hands it: where it stands (bw2StretchesOut) and the promise of what its own reading said
+      const outOf = (message, understood) => BW2.bw2StretchesOut(message, understood);
+      const runOf = (message, understood, heard, more = {}) => (deps) => {
+        const out = outOf(message, understood); const left = [];
+        const list = out.stretches.map((s, i) => ({ ...s, read: typeof heard === 'function' ? heard(i) : Promise.resolve(heard), cancel: () => { left.push(i); } }));
+        const made = BW2.startBw2Stretches({ stretches: list, ownMarked: out.ownMarked, band: more.band || 'adult', libFlagValue: '', libToken: '', lessonsToken: '', env: { ...envR, ...(more.env || {}) }, deps });
+        (more.keep || {}).run = made; (more.keep || {}).left = left;
+        return made;
+      };
+      const PARTS_B = { word: 'parts', parts: [QB_DONE], phrases: null };
+      const nameOf = (q) => BW2.bw2PartName(q);
+      const partNamed = (q) => ({ text: q, title: nameOf(q), shortTitle: BW2.shortPartTitle(q), byQuestion: true });
+      const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, '');
+      const says = (r, part) => r.deltas.join('').includes(lineOf(part));
+      const ruleIn = (r, rule) => JSON.stringify(r.calls.writerBody || {}).includes(JSON.stringify(rule).slice(1, -1));
+      const numberOf = (r, title) => { const m = new RegExp('\\[(\\d+)\\] fatwa: ' + title).exec(r.calls.askUser || ''); return m ? Number(m[1]) : 0; };
+      const headed = (r) => '### ' + nameOf(QA) + '\n' + R_W.text.replace(/\.$/u, '') + ' [[' + numberOf(r, R_W.title) + ']].\n\n### ' + nameOf(QB_DONE) + '\n' + R_F.text.replace(/\.$/u, '') + ' [[' + numberOf(r, R_F.title) + ']].';
+      const sameTurnR = (a, b) => a.deltas.join('') === b.deltas.join('') && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser;
+
+      // -- where the stretches stand
+      const so1 = outOf(MSG, [QA]); const so2 = outOf(QA + ' ' + QB + ' ' + CLOSE, [QA, QB_DONE]); const so3 = outOf(MSG_BA, [QA]); const soNone = outOf(MSG, [QA, QB_DONE]);
+      const po1 = BW2.bw2PiecesOut(MSG, [QA]); const po2 = BW2.bw2PiecesOut(QA + ' ' + QB + ' ' + CLOSE, [QA, QB_DONE]);
+      ok('CC33-Rh WHERE THE STRETCHES STAND (bw2StretchesOut): the same cut and the same custody as the pieces of CC31 D -- of two questions with the first one read, the second is one stretch, after ONE of the reading\'s questions, and the reader wrote a question mark after it and after the turn\'s own question; a closing after two questions that were read is one stretch after TWO, with no mark; a question that stands before the one that was read is a stretch after NONE; where every piece is held there is no stretch; each stretch\'s words are the pieces bw2PiecesOut counts',
+        !!so1 && so1.stretches.length === 1 && so1.stretches[0].after === 1 && so1.stretches[0].marked === true && so1.ownMarked === true && so1.stretches[0].texts.length === 1 && Array.isArray(so1.stretches[0].pieces) && so1.stretches[0].pieces.length === 1
+        && !!po1 && JSON.stringify(po1.stretches) === JSON.stringify(so1.stretches.map((s) => s.texts))
+        && !!so2 && so2.stretches.length === 1 && so2.stretches[0].after === 2 && so2.stretches[0].marked === false && !!po2 && JSON.stringify(po2.stretches) === JSON.stringify(so2.stretches.map((s) => s.texts))
+        && !!so3 && so3.stretches.length === 1 && so3.stretches[0].after === 0
+        && soNone === null && BW2.bw2StretchesOut(QA, [QA]) === null && BW2.bw2StretchesOut(MSG, []) === null,
+        ascii(JSON.stringify([so1 && so1.stretches.map((s) => [s.after, s.marked, s.texts.length]), so1 && so1.ownMarked, so2 && so2.stretches.map((s) => [s.after, s.marked]), so3 && so3.stretches.map((s) => s.after), soNone === null])));
+
+      // -- the turn: no stretch run, the row off, the row not set
+      const probe = await run({ question: MSG, understood: [QA], fatwa: store, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+      const WR2 = headed(probe);
+      const WR1 = R_W.text.replace(/\.$/u, '') + ' [[1]].';
+      const none = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1 });
+      const offRun = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, env: OFFR, stretchRunOf: runOf(MSG, [QA], PARTS_B, { env: OFFR }) });
+      const keepOn = {}; const on = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR2, stretchRunOf: runOf(MSG, [QA], PARTS_B, { keep: keepOn }) });
+      const RULE_BOTH = BW2.bw2PartsRule([partNamed(QA), partNamed(QB_DONE)], []);
+      ok('CC33-Ri [control: the switch off, the turn of before] the cause: the second question is no part -- the turn with the row off and a run of stretches handed to it is the turn with no run at all, to the letter: the reply, the writer\'s request and the judge\'s request; the cut drops the second piece (partsDropped 1), the judge is shown no part and the writer no heading',
+        sameTurnR(offRun, none) && none.out.telemetry.partsDropped === 1 && none.out.telemetry.stretchParts === undefined && offRun.out.telemetry.stretchParts === undefined && offRun.out.telemetry.stretchWaitMs === undefined
+        && !String(none.calls.askUser).includes('2. ' + QB_DONE) && !ruleIn(none, RULE_BOTH) && !none.deltas.join('').includes('###') && none.deltas.join('') !== '',
+        ascii(JSON.stringify([sameTurnR(offRun, none), none.out.telemetry.partsDropped, none.out.telemetry.stretchParts, offRun.out.telemetry.stretchWaitMs, none.deltas.join('').length])));
+      ok('CC33-Rj WHAT A STRETCH\'S OWN READING WROTE IS A PART OF THE TURN (R2): the same turn with the row not set -- the turn\'s own question and the stretch\'s completed question are two parts in the reader\'s order; the store is asked the completed question; the judge is shown both parts and the row the stretch\'s search brought; the writer is told both headings, each its question whole; no part is empty; the reader is sent both headings and both answers; the turn counts stretchParts 1 and the searches say the part and its form; it is a turn of parts to the seat that weighs one fatwa as the whole answer (blockWhy parts; with the row off it is not)',
+        on.out.telemetry.stretchParts === 1 && Number.isInteger(on.out.telemetry.stretchWaitMs) && on.out.telemetry.parts === 2 && on.out.telemetry.emptyParts === 0
+        && on.out.telemetry.blockWhy === 'parts' && none.out.telemetry.blockWhy !== 'parts' // (a turn a stretch's reading gave a part is a turn of parts: no fatwa is weighed as the whole answer above it)
+        && String(on.calls.askUser).includes('1. ' + QA) && String(on.calls.askUser).includes('2. ' + QB_DONE) && numberOf(on, R_F.title) > 0 && numberOf(on, R_W.title) > 0 && numberOf(none, R_F.title) === 0
+        && (on.calls.queries || []).some((q) => q.startsWith('search_fatawa:') && q.includes(FITR)) && !(none.calls.queries || []).some((q) => q.startsWith('search_fatawa:') && q.includes(FITR) && !q.includes(WITR))
+        && ruleIn(on, RULE_BOTH) && on.deltas.join('').includes('### ' + nameOf(QA)) && on.deltas.join('').includes('### ' + nameOf(QB_DONE)) && on.deltas.join('').includes(R_F.text.replace(/\.$/u, '')) && on.deltas.join('').includes(R_W.text.replace(/\.$/u, ''))
+        && !says(on, partNamed(QB_DONE)) && !says(on, partNamed(QA))
+        && keepOn.run.state.stretches[0].word === 'parts' && keepOn.run.state.stretches[0].joined === 1,
+        ascii(JSON.stringify([on.out.telemetry.stretchParts, on.out.telemetry.stretchWaitMs, on.out.telemetry.parts, on.out.telemetry.emptyParts, numberOf(on, R_F.title), numberOf(on, R_W.title), ruleIn(on, RULE_BOTH), on.deltas.join('').includes('### ' + nameOf(QB_DONE)), keepOn.run && keepOn.run.state.stretches[0], on.out.telemetry.unitsReleased, on.out.telemetry.unitsHeld])));
+
+      // -- an empty part: the stretch's searches bring nothing
+      const empty = await run({ question: MSG, understood: [QA], fatwa: witrOnly, writerText: '### ' + nameOf(QA) + '\n' + WR1, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+      const RULE_ONE = BW2.bw2PartsRule([partNamed(QA)], [partNamed(QB_DONE)]);
+      ok('CC33-Rk THE LINE WHERE THE STRETCH\'S PART HAS NO TEXT (R2, as CC32 P counts an empty part): the stretch\'s searches bring nothing -- its question is still a part: the turn counts one empty part, the writer is told one heading and that the other part has no text, and the server writes, once, that no text was found on that question, named whole; the first part\'s answer goes out under its heading',
+        empty.out.telemetry.stretchParts === 1 && empty.out.telemetry.parts === 2 && empty.out.telemetry.emptyParts === 1 && ruleIn(empty, RULE_ONE) && !ruleIn(empty, RULE_BOTH)
+        && says(empty, partNamed(QB_DONE)) && empty.deltas.join('').split(lineOf(partNamed(QB_DONE))).length === 2 && !says(empty, partNamed(QA)) && empty.deltas.join('').includes(R_W.text.replace(/\.$/u, '')),
+        ascii(JSON.stringify([empty.out.telemetry.stretchParts, empty.out.telemetry.parts, empty.out.telemetry.emptyParts, ruleIn(empty, RULE_ONE), says(empty, partNamed(QB_DONE)), empty.deltas.join('').length])));
+
+      // -- nothing of a stretch whose reading wrote no part; a reading that never comes; the reader's order; the bands; the name with CC32 N off
+      const words = ['none', 'other', 'worldly', 'refused', 'failed', 'late'];
+      const quiet = [];
+      for (const word of words) { const keep = {}; const r = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, stretchRunOf: runOf(MSG, [QA], { word, parts: [], phrases: null }, { keep }) }); quiet.push([word, sameTurnR(r, none) && !(r.out.telemetry.stretchParts > 0) && keep.run.state.stretches[0].word === word]); }
+      const keepNever = {}; const t0 = Date.now();
+      const never = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, stretchRunOf: runOf(MSG, [QA], () => new Promise(() => {}), { keep: keepNever }) });
+      const neverMs = Date.now() - t0;
+      const first = await run({ question: MSG_BA, understood: [QA], fatwa: store, stretchRunOf: runOf(MSG_BA, [QA], PARTS_B) });
+      const teen = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'teen', stretchRunOf: runOf(MSG, [QA], PARTS_B) }); const teenNone = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'teen' });
+      const young = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'young', stretchRunOf: runOf(MSG, [QA], PARTS_B) }); const youngNone = await run({ question: MSG, understood: [QA], fatwa: store, writerText: WR1, band: 'young' });
+      const OFFN_R = { CC32_N_PART_NAME: 'off' };
+      const shortOn = await run({ question: MSG, understood: [QA], fatwa: store, env: OFFN_R, stretchRunOf: runOf(MSG, [QA], PARTS_B, { env: OFFN_R }) });
+      const RULE_SHORT = BW2.bw2PartsRule([{ text: QA, title: BW2.shortPartTitle(QA) }, { text: QB_DONE, title: BW2.shortPartTitle(QB_DONE) }], []);
+      ok('CC33-Rl A STRETCH WHOSE READING WROTE NO PART CHANGES NOTHING, AND THE TURN WAITS NO LONGER THAN ITS BUDGET (R2, R3): a reading heard as none, other, worldly, refused, failed or late -- the turn is the turn with no run, to the letter, and the run\'s word is that word; a reading that never comes: the turn goes on when the run\'s budget ends (one retrieval budget from the moment the run was made), the reply is the turn\'s with no run, the word stays late and the stretch\'s call is told to stop; a stretch that stands BEFORE the turn\'s question is the first part; a young and a teen reader\'s turn reads no run handed to it; with the switch of CC32 N off the two parts are named by their short titles',
+        quiet.length === 6 && quiet.every((q) => q[1] === true)
+        && sameTurnR(never, none) && keepNever.run.state.stretches[0].word === 'late' && keepNever.left.includes(0) && neverMs < 5000 && Number.isInteger(never.out.telemetry.stretchWaitMs) && !(never.out.telemetry.stretchParts > 0)
+        && first.out.telemetry.stretchParts === 1 && String(first.calls.askUser).includes('1. ' + QB_DONE) && String(first.calls.askUser).includes('2. ' + QA)
+        && sameTurnR(teen, teenNone) && sameTurnR(young, youngNone) && teen.out.telemetry.stretchParts === undefined && young.out.telemetry.stretchWaitMs === undefined
+        && shortOn.out.telemetry.stretchParts === 1 && ruleIn(shortOn, RULE_SHORT) && !ruleIn(shortOn, RULE_BOTH),
+        ascii(JSON.stringify([quiet, sameTurnR(never, none), keepNever.run && keepNever.run.state.stretches[0], keepNever.left, neverMs, never.out.telemetry.stretchWaitMs, first.out.telemetry.stretchParts, sameTurnR(teen, teenNone), sameTurnR(young, youngNone), shortOn.out.telemetry.stretchParts, ruleIn(shortOn, RULE_SHORT)])));
+
+      // -- the part's rows: what its completed question brought, and what the stretch's own words brought
+      const QD = 'وهل يجوز أن أصليها بعد أذان الفجر إذا نمت عنها؟'; const QD_DONE = 'هل يجوز أن أصلي صلاة الوتر بعد أذان الفجر إذا نمت عنها؟'; const FAJR = 'الفجر'; const HUKM = 'حكم';
+      const R_D = fatR(3303, 'صلاة الوتر بعد أذان الفجر', 'من نام عن الوتر صلاه بعد أذان الفجر قبل صلاة الصبح.');
+      const MSG_D = QA + ' ' + QD;
+      // (the stretch leans on the question before it: its own words name no subject, its completed question does; the whole message's own search brings nothing)
+      const leanStore = (input) => (asked(input).includes(FAJR) && asked(input).includes(WITR) && !asked(input).includes(HUKM) ? [R_D] : (asked(input).includes(WITR) && !asked(input).includes(FAJR) ? [R_W] : []));
+      const lean = await run({ question: MSG_D, understood: [QA], fatwa: leanStore, stretchRunOf: runOf(MSG_D, [QA], { word: 'parts', parts: [QD_DONE], phrases: null }) });
+      const leanNone = await run({ question: MSG_D, understood: [QA], fatwa: leanStore });
+      // (the other way: the completed question holds a word the store's record does not answer to, and the reader's own words of the stretch bring it)
+      const MUSLIM = 'المسلم'; const QB_MORE = 'هل تجب زكاة الفطر على الصغير المسلم؟';
+      const wordsStore = (input) => (asked(input).includes(FITR) && !asked(input).includes(MUSLIM) && !asked(input).includes(WITR) ? [R_F] : (asked(input).includes(WITR) ? [R_W] : []));
+      const byWords = await run({ question: MSG, understood: [QA], fatwa: wordsStore, stretchRunOf: runOf(MSG, [QA], { word: 'parts', parts: [QB_MORE], phrases: null }) });
+      ok('CC33-Rn THE ROWS OF A STRETCH\'S PART ARE WHAT ITS COMPLETED QUESTION BROUGHT AND WHAT ITS OWN WORDS BROUGHT (R2): a stretch that leans on the question before it -- its own words bring nothing and its completed question brings the record: the part is not empty and the judge is shown that record, which the turn with no run never saw; and the other way -- a completed question that brings nothing and the reader\'s own words of the stretch that bring the record: the part is not empty either',
+        lean.out.telemetry.stretchParts === 1 && lean.out.telemetry.parts === 2 && lean.out.telemetry.emptyParts === 0 && numberOf(lean, R_D.title) > 0 && numberOf(leanNone, R_D.title) === 0 && String(lean.calls.askUser).includes('2. ' + QD_DONE)
+        && (lean.calls.queries || []).some((q) => q === 'search_fatawa:' + QD_DONE) && (lean.calls.queries || []).some((q) => q.startsWith('search_fatawa:') && q.includes(FAJR) && !q.includes(WITR))
+        && byWords.out.telemetry.stretchParts === 1 && byWords.out.telemetry.emptyParts === 0 && numberOf(byWords, R_F.title) > 0 && (byWords.calls.queries || []).some((q) => q === 'search_fatawa:' + QB_MORE),
+        ascii(JSON.stringify([lean.out.telemetry.stretchParts, lean.out.telemetry.parts, lean.out.telemetry.emptyParts, numberOf(lean, R_D.title), numberOf(leanNone, R_D.title), byWords.out.telemetry.stretchParts, byWords.out.telemetry.emptyParts, numberOf(byWords, R_F.title)])));
+
+      // -- the run itself
+      const depsOf = (fatwaBy) => { const calls = { queries: [] }; return { calls, deps: { runTool: (name, input, ctx) => { calls.queries.push(name + ':' + String((input && input.query) || '')); const rows = name === 'search_fatawa' ? fatwaBy(input) : []; if (rows === null) return new Promise(() => {}); return Promise.resolve({ text: '', added: rows.map((row) => ctx.table.add({ ...row })), calls: 1 }); }, searchStoredCorpus: () => Promise.resolve({ records: [] }), warmEncyclopedia: () => Promise.resolve(true), encyclopediaReady: () => true, encyclopediaRow: TOOLS.encyclopediaRow } }; };
+      const M2S = QB_DONE + ' و' + QA + ' ' + CLOSE; // (two stretches: a question before the one that was read, a closing after it)
+      const two = outOf(M2S, [QA]);
+      const a = depsOf(store); const leftA = [];
+      const runA = BW2.startBw2Stretches({ stretches: (two ? two.stretches : []).map((s, i) => ({ ...s, read: Promise.resolve(i === 0 ? PARTS_B : { word: 'none', parts: [], phrases: null }), cancel: () => leftA.push(i) })), ownMarked: true, band: 'adult', env: envR, deps: a.deps });
+      const foundA = await runA.found; runA.stop();
+      const b = depsOf(() => null); const leftB = [];
+      const runB = BW2.startBw2Stretches({ stretches: (two ? two.stretches : []).map((s, i) => ({ ...s, read: i === 0 ? Promise.resolve(PARTS_B) : new Promise(() => {}), cancel: () => leftB.push(i) })), ownMarked: true, band: 'adult', env: envR, deps: b.deps });
+      await new Promise((resolve) => setTimeout(resolve, 30)); const midB = JSON.stringify(runB.state.stretches.map((s) => [s.word, s.searching])); runB.stop();
+      const tB = Date.now(); const foundB = await runB.found; const stopMs = Date.now() - tB;
+      const c = depsOf(store); const runC = BW2.startBw2Stretches({ stretches: (two ? two.stretches : []).map((s) => ({ ...s, read: Promise.resolve(PARTS_B), cancel: () => {} })), ownMarked: true, band: 'teen', env: envR, deps: c.deps });
+      const foundC = await runC.found; runC.cancel();
+      const many = BW2.startBw2Stretches({ stretches: Array.from({ length: 5 }, () => ({ texts: ['x'], pieces: [], after: 0, marked: false, read: Promise.resolve({ word: 'none', parts: [], phrases: null }), cancel: () => {} })), band: 'adult', env: envR, deps: depsOf(store).deps });
+      const foundMany = await many.found; many.cancel();
+      ok('CC33-Rm THE RUN THAT SEARCHES WHAT A STRETCH\'S READING WROTE (startBw2Stretches; R1, R3): of two stretches, the one whose reading wrote a part is searched -- its completed question and its own words, each in a gather of its own -- and the one whose reading wrote none is not; the run says each stretch\'s word; a run told to wait no longer leaves a stretch whose reading has not come (its call is told to stop, its word stays late) and does not stop a stretch that is being searched; a young or a teen reader\'s run searches nothing; no more stretches are read than the bound; the closed words are seven and the bound is three',
+        !!two && two.stretches.length === 2 && foundA.length === 2 && !!foundA[0] && foundA[1] === null && foundA[0].at === 0 && JSON.stringify(foundA[0].asked) === JSON.stringify([QB_DONE]) && !!foundA[0].byQuestion && !!foundA[0].byWords && foundA[0].byPhrase === null
+        && runA.state.stretches[0].word === 'parts' && runA.state.stretches[0].parts === 1 && runA.state.stretches[1].word === 'none' && a.calls.queries.filter((q) => q.startsWith('search_fatawa:') && q.includes(FITR)).length >= 2 && !a.calls.queries.some((q) => q.includes(CLOSE.slice(1, 12)))
+        && Array.isArray(foundA[0].byQuestion.parts) && foundA[0].byQuestion.parts[0].rows.some((row) => row.recordId === R_F.recordId) && foundA[0].byQuestion.searches.some((x) => x.form === 'completed') && foundA[0].byWords.searches.some((x) => x.form === 'own_words')
+        && midB === JSON.stringify([['parts', true], ['late', false]]) && foundB.length === 2 && foundB[1] === null && leftB.includes(1) && !leftB.includes(0) && runB.state.stretches[1].word === 'late' && stopMs < 2000
+        && foundC.every((x) => x === null) && c.calls.queries.length === 0
+        && foundMany.length === BW2.BW2_STRETCHES_MAX && many.state.stretches.length === 3
+        && JSON.stringify([...BW2.BW2_STRETCH_WORDS]) === JSON.stringify(['parts', 'worldly', 'none', 'other', 'refused', 'late', 'failed']) && Object.isFrozen(BW2.BW2_STRETCH_WORDS) && BW2.BW2_STRETCHES_MAX === 3,
+        ascii(JSON.stringify([two && two.stretches.length, foundA.map((x) => !!x), runA.state.stretches, a.calls.queries.length, midB, foundB.map((x) => !!x), leftB, stopMs, foundC.map((x) => !!x), c.calls.queries.length, foundMany.length])));
+      // -- TWO ROWS FOR TWO DELIBERATE FAULTS THAT SURVIVED THE FIRST PASS (CC33-evidence/faults33-R.txt): the turn hands the release the parts' own questions as
+      // labels where a stretch's reading gave a part (as CC32 N does for its own turns), and sets them aside before the valve reads the answer.
+      // (a question that holds a word of a ruling: read as a sentence it is an uncited ruling, CC32-Ne)
+      const QJ = 'هل يجوز الجمع بين الصلاتين في السفر؟'; const QK = 'وكم يوما يقصر المسافر؟'; const QK_DONE = 'كم يوما يقصر المسافر الصلاة؟';
+      const JAM = 'الجمع'; const QASR = 'يقصر';
+      const R_J = fatR(3303, 'حكم الجمع بين الصلاتين في السفر', 'الجمع بين الصلاتين في السفر رخصة عند الحاجة.');
+      const R_K = fatR(3304, 'مدة قصر المسافر', 'يقصر المسافر ما لم ينو الإقامة أكثر من أربعة أيام.');
+      const storeJ = (input) => (asked(input).includes(QASR) && !asked(input).includes(JAM) ? [R_K] : (asked(input).includes(JAM) ? [R_J] : []));
+      const MSGJ = QJ + ' ' + QK; const PARTS_K = { word: 'parts', parts: [QK_DONE], phrases: null };
+      const HOLD_R = { runtime: 'STORED_FIQH', env: { BW2_HOLD_UNCITED_RULINGS: 'on' } }; // (the turn on which a ruling with no citation is held: the heading's own word of a ruling would hold it were it read as a sentence)
+      const probeJ = await run({ question: MSGJ, understood: [QJ], fatwa: storeJ, writerText: 'x', ...HOLD_R, stretchRunOf: runOf(MSGJ, [QJ], PARTS_K, { env: HOLD_R.env }) });
+      const HJ = '### ' + nameOf(QJ); const HK = '### ' + nameOf(QK_DONE);
+      const WRJ = HJ + '\n' + R_J.text.replace(/\.$/u, '') + ' [[' + numberOf(probeJ, R_J.title) + ']].\n\n' + HK + '\n' + R_K.text.replace(/\.$/u, '') + ' [[' + numberOf(probeJ, R_K.title) + ']].';
+      const label = await run({ question: MSGJ, understood: [QJ], fatwa: storeJ, writerText: WRJ, ...HOLD_R, stretchRunOf: runOf(MSGJ, [QJ], PARTS_K, { env: HOLD_R.env }) });
+      const headsOfR = (r) => r.deltas.join('').split('\n').filter((line) => /^###\s/u.test(line));
+      ok('CC33-Rp THE HEADINGS OF A TURN A STRETCH\'S READING GAVE A PART ARE LABELS OF THE RELEASE (R2, as CC32 N): the turn\'s own question holds a word of a ruling and the stretch\'s question is the second part -- a writer that writes each heading it is told and a cited sentence under it: the reader is sent the two headings, each its question whole on a line of its own, nothing is held and no heading is read as an uncited ruling, on a turn that holds a ruling with no citation (the control -- such a line where none was handed is held -- is row CC32-Ne, at the release itself)',
+        numberOf(probeJ, R_J.title) > 0 && numberOf(probeJ, R_K.title) > 0 && label.out.telemetry.stretchParts === 1 && label.out.telemetry.parts === 2 && label.out.telemetry.emptyParts === 0
+        && JSON.stringify(headsOfR(label)) === JSON.stringify([HJ, HK]) && label.out.telemetry.unitsHeld === 0 && !(label.out.telemetry.heldUncitedRuling > 0)
+        && label.deltas.join('').includes(R_J.text.replace(/\.$/u, '')) && label.deltas.join('').includes(R_K.text.replace(/\.$/u, '')),
+        ascii(JSON.stringify([numberOf(probeJ, R_J.title), numberOf(probeJ, R_K.title), label.out.telemetry.stretchParts, label.out.telemetry.parts, headsOfR(label).length, label.out.telemetry.unitsHeld, label.out.telemetry.heldUncitedRuling || 0])));
+      // (the first part's question holds two words of the empty second part's question: the reader's question printed as a heading is no answer to another part)
+      const QV = 'ما حكم صلاة الوتر في السفر؟'; const QW = 'وما حكم صلاة الضحى في السفر؟'; const QW_DONE = 'ما حكم صلاة الضحى في السفر؟'; const DUHA = 'الضحى';
+      const MSGV = QV + ' ' + QW; const PARTS_W = { word: 'parts', parts: [QW_DONE], phrases: null };
+      const witrNotDuha = (input) => (asked(input).includes(WITR) && !asked(input).includes(DUHA) ? [R_W] : []);
+      const probeV = await run({ question: MSGV, understood: [QV], fatwa: witrNotDuha, writerText: 'x', stretchRunOf: runOf(MSGV, [QV], PARTS_W) });
+      const HV = '### ' + nameOf(QV); const BODY_V = R_W.text.replace(/\.$/u, '');
+      const valve = await run({ question: MSGV, understood: [QV], fatwa: witrNotDuha, writerText: HV + '\n' + BODY_V + ' [[' + numberOf(probeV, R_W.title) + ']].', stretchRunOf: runOf(MSGV, [QV], PARTS_W) });
+      const lineW = lineOf(partNamed(QW_DONE));
+      ok('CC33-Rq THE VALVE READS THE ANSWER WITHOUT THE PARTS\' OWN QUESTIONS ON SUCH A TURN TOO (R2, as CC32 N): the stretch\'s part has no text and the first part\'s question, printed as its heading, holds two words of it -- the server\'s line for the stretch\'s question is still written, once, under the first part\'s heading and answer; [control: the valve itself] read with that heading it takes the second part for answered, read without it it does not',
+        numberOf(probeV, R_W.title) > 0 && BW2.partSentenceWanted(partNamed(QW_DONE), HV + '\n' + BODY_V + '.') === false && BW2.partSentenceWanted(partNamed(QW_DONE), BODY_V + '.') === true
+        && valve.out.telemetry.stretchParts === 1 && valve.out.telemetry.parts === 2 && valve.out.telemetry.emptyParts === 1
+        && JSON.stringify(headsOfR(valve)) === JSON.stringify([HV]) && valve.deltas.join('').split(lineW).length === 2 && valve.deltas.join('').includes(BODY_V),
+        ascii(JSON.stringify([numberOf(probeV, R_W.title), BW2.partSentenceWanted(partNamed(QW_DONE), HV + '\n' + BODY_V + '.'), BW2.partSentenceWanted(partNamed(QW_DONE), BODY_V + '.'), valve.out.telemetry.stretchParts, valve.out.telemetry.parts, valve.out.telemetry.emptyParts, headsOfR(valve).length, valve.deltas.join('').split(lineW).length - 1])));
+      // ---- CC34 C (2026-12-24): A PART A STRETCH'S READING WROTE HAS ITS OWN SEATS TOO -- the shape of LIVE19 message 1: the turn's own question is a part
+      // by the stretch's part beside it, the whole message's lists are that question's, and the stretch's searches are the stretch's part's. (The store
+      // writes the gather's pool as the real tool does; the second question's subject is answered to ONE search, so its records stand in one list.)
+      {
+        const longS = (lead) => Array.from({ length: 14 }, () => lead).join(' ');
+        const fatS = (n, title, lead) => ({ ...fatR(n, title, longS(lead)) });
+        const WS = Array.from({ length: 25 }, (_, k) => fatS(3501 + k, 'حكم صلاة الوتر رقم ' + (k + 1) + ' من الباب', 'صلاة الوتر سنة مؤكدة لا ينبغي للمسلم تركها في الحضر ولا في السفر وهي من آكد السنن.'));
+        const FS = Array.from({ length: 5 }, (_, k) => fatS(3551 + k, 'زكاة الفطر على الصغير رقم ' + (k + 1) + ' من الباب', 'تجب زكاة الفطر على الصغير والكبير من المسلمين وقدرها صاع من قوت البلد تخرج قبل صلاة العيد.'));
+        const storeOf = (nth = 1) => { let fitr = 0; return (input, ctx) => { const rows = asked(input).includes(WITR) ? WS : (asked(input).includes(FITR) ? ((fitr += 1) === nth ? FS : []) : []);
+          if (ctx && ctx.fatwaPool && ctx.fatwaPool.seen instanceof Map && rows.length) { ctx.fatwaPool.lists += 1; rows.forEach((row, at) => { const key = String(row.recordId); const was = ctx.fatwaPool.seen.get(key) || []; was.push([ctx.fatwaPool.lists, at + 1]); ctx.fatwaPool.seen.set(key, was); }); }
+          return rows; }; };
+        const OFFC = { CC34_C_PART_SEATS: 'off' };
+        const WRS = 'صلاة الوتر سنة مؤكدة [[1]].';
+        const briefS = (r) => [...String(r.calls.askUser).matchAll(/^\[\d+\] fatwa: ([^\n]*)$/gmu)].map((m) => (m[1].includes(WITR) ? 'W' : (m[1].includes(FITR) ? 'F' : '?')) + Number((/رقم (\d+) /u.exec(m[1]) || [])[1] || 0));
+        const sOff = await run({ question: MSG, understood: [QA], fatwa: storeOf(), writerText: WRS, env: OFFC, stretchRunOf: runOf(MSG, [QA], PARTS_B, { env: OFFC }) });
+        const sOn = await run({ question: MSG, understood: [QA], fatwa: storeOf(), writerText: WRS, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+        const telS = (r) => { const t = r.out.telemetry; return [t.parts, t.stretchParts, t.emptyParts, t.partSeats, t.partsUnseen, t.fatwaPooled, t.fatwaCut]; };
+        ok('CC34-Cl A STRETCH\'S PART HAS ITS OWN SEATS (C1, the shape of LIVE19 message 1): the reading read the first of two questions and the second is a stretch whose own reading wrote it as a part; [control: the switch off] the first question\'s 25 records stand in the lists of the message whole and of its completed question, the stretch\'s 5 in one list, not one of them is shown and the stretch\'s part is counted empty with the server\'s line under the answer; with the row not set the two parts give by turns -- the whole message\'s lists are the own question\'s side, the stretch\'s searches the stretch\'s part\'s -- all five of the stretch\'s records are shown, no part is empty, no line is written, and the turn says the seats of both parts',
+          sOff.out.telemetry.stretchParts === 1 && sOff.out.telemetry.parts === 2 && briefS(sOff).length >= BW2.BW2_F3_FATWA_FLOOR && briefS(sOff).every((x) => x[0] === 'W') && sOff.out.telemetry.emptyParts === 1 && says(sOff, partNamed(QB_DONE)) && !('partSeats' in sOff.out.telemetry)
+          && sOn.out.telemetry.stretchParts === 1 && sOn.out.telemetry.parts === 2 && JSON.stringify(briefS(sOn).slice(0, 10)) === JSON.stringify(['W1', 'F1', 'W2', 'F2', 'W3', 'F3', 'W4', 'F4', 'W5', 'F5'])
+          && sOn.out.telemetry.partSeats === briefS(sOn).filter((x) => x[0] === 'W').length + '+5' && sOn.out.telemetry.partsUnseen === 0 && sOn.out.telemetry.emptyParts === 0 && !says(sOn, partNamed(QB_DONE)) && sOn.out.telemetry.fatwaPooled === sOff.out.telemetry.fatwaPooled,
+          ascii(JSON.stringify([telS(sOff), briefS(sOff).slice(0, 7), says(sOff, partNamed(QB_DONE)), telS(sOn), briefS(sOn).slice(0, 12), says(sOn, partNamed(QB_DONE))])));
+        // (the stretch's records brought by its SECOND search alone -- its own words, where the first is its reading's question -- are the stretch's part's the same; by neither: the part is empty)
+        const sSecond = await run({ question: MSG, understood: [QA], fatwa: storeOf(2), writerText: WRS, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+        const sNeither = await run({ question: MSG, understood: [QA], fatwa: storeOf(3), writerText: WRS, stretchRunOf: runOf(MSG, [QA], PARTS_B) });
+        ok('CC34-Co A STRETCH\'S LISTS ARE ITS PART\'S WHICHEVER OF ITS SEARCHES BROUGHT THEM (C1): the stretch\'s five records answered to the SECOND search of its subject alone (the stretch\'s own words; the first is its reading\'s question, row CC34-Cl) take the stretch\'s part\'s seats the same; answered to neither search, the part is empty as before',
+          JSON.stringify(briefS(sSecond).slice(0, 10)) === JSON.stringify(['W1', 'F1', 'W2', 'F2', 'W3', 'F3', 'W4', 'F4', 'W5', 'F5']) && /\+5$/u.test(String(sSecond.out.telemetry.partSeats)) && sSecond.out.telemetry.emptyParts === 0 && !says(sSecond, partNamed(QB_DONE))
+          && briefS(sNeither).every((x) => x[0] === 'W') && sNeither.out.telemetry.emptyParts === 1 && says(sNeither, partNamed(QB_DONE)),
+          ascii(JSON.stringify([telS(sSecond), briefS(sSecond).slice(0, 12), telS(sNeither), briefS(sNeither).slice(0, 4)])));
+        const briefS2 = (r) => [...String(r.calls.askUser).matchAll(/^\[\d+\] fatwa: ([^\n]*)$/gmu)].map((m) => (m[1].includes(WITR) ? 'W' : (m[1].includes(FITR) ? 'F' : 'A')));
+        // C3 THROUGH THE TURN: a part whose own searches answer AFTER their gather's time and before the judge is asked. Three questions; the reading
+        // read two, the third is a stretch whose reading is heard later than the turn's own gather ends (as in the handler: the gather beside the
+        // reading starts before the stretches are asked). The second question's searches answer between the two: their records are in no row the
+        // judge is shown. (The store answers the second question's subject after a wait, and writes the pool when it answers, as the real tool does.)
+        {
+          const ADHA = 'الأضحية'; const QC3 = 'وما حكم الأضحية؟'; const QC3_DONE = 'ما حكم الأضحية؟';
+          const MSG3 = QA + ' ' + QB + ' ' + QC3; const PARTS_C3 = { word: 'parts', parts: [QC3_DONE], phrases: null };
+          const AS = Array.from({ length: 4 }, (_, k) => fatS(3571 + k, 'حكم الأضحية رقم ' + (k + 1) + ' من الباب', 'الأضحية سنة مؤكدة على القادر عليها وتذبح بعد صلاة العيد إلى آخر أيام التشريق.'));
+          const pooledS = (ctx, rows) => { if (ctx && ctx.fatwaPool && ctx.fatwaPool.seen instanceof Map && rows.length) { ctx.fatwaPool.lists += 1; rows.forEach((row, at) => { const key = String(row.recordId); const was = ctx.fatwaPool.seen.get(key) || []; was.push([ctx.fatwaPool.lists, at + 1]); ctx.fatwaPool.seen.set(key, was); }); } return rows; };
+          const lateStore = (ms) => (input, ctx) => (asked(input).includes(WITR) ? pooledS(ctx, WS) : (asked(input).includes(FITR) ? new Promise((resolve) => { setTimeout(() => resolve(pooledS(ctx, FS)), ms); }) : (asked(input).includes(ADHA) ? pooledS(ctx, AS) : [])));
+          const lateRun = (env, ms = 520) => run({ question: MSG3, understood: [QA, QB_DONE], fatwa: lateStore(ms), writerText: WRS, ...(env ? { env } : {}),
+            stretchRunOf: runOf(MSG3, [QA, QB_DONE], () => new Promise((resolve) => { setTimeout(() => resolve(PARTS_C3), 680); }), { env: { BW2_RETRIEVAL_MS: '1500', ...(env || {}) } }) });
+          const lOn = await lateRun(); const lOff = await lateRun(OFFC); const lNever = await lateRun(null, 60000);
+          const telL = (r) => { const t = r.out.telemetry; return [t.parts, t.stretchParts, t.emptyParts, t.partSeats, t.partsUnseen]; };
+          const shownL = (r) => briefS2(r).filter((x) => x === 'F').length;
+          ok('CC34-Cn THE SERVER\'S LINE NEEDS THE JUDGE\'S EYES, THROUGH THE TURN (C3): three questions; the second question\'s own searches return five records AFTER their gather\'s time and before the judge is asked (the third question is a stretch heard later) -- not one row of that question is among the rows the judge is shown; [control: the switch off] the count calls it empty and the server writes that no text was found on it (and on the third question too, whose four records took no seat beside the first question\'s: the cause of this part); with the row not set it is a part UNSEEN -- not counted empty, no line of the count written for it, the turn says one part unseen and no seat for it, and the third question has its seats; and where its searches never answer at all it is empty as before, with its line',
+            lOff.out.telemetry.parts === 3 && lOff.out.telemetry.stretchParts === 1 && shownL(lOff) === 0 && lOff.out.telemetry.emptyParts === 2 && says(lOff, partNamed(QB_DONE)) && says(lOff, partNamed(QC3_DONE)) && !('partsUnseen' in lOff.out.telemetry)
+            && lOn.out.telemetry.parts === 3 && lOn.out.telemetry.stretchParts === 1 && shownL(lOn) === 0 && lOn.out.telemetry.emptyParts === 0 && !says(lOn, partNamed(QB_DONE)) && !says(lOn, partNamed(QC3_DONE)) && lOn.out.telemetry.partsUnseen === 1 && /^\d+\+0\+\d+$/u.test(String(lOn.out.telemetry.partSeats))
+            && lNever.out.telemetry.parts === 3 && lNever.out.telemetry.emptyParts === 1 && says(lNever, partNamed(QB_DONE)) && lNever.out.telemetry.partsUnseen === 0,
+            ascii(JSON.stringify([telL(lOff), shownL(lOff), says(lOff, partNamed(QB_DONE)), telL(lOn), shownL(lOn), says(lOn, partNamed(QB_DONE)), telL(lNever), says(lNever, partNamed(QB_DONE))])));
+        }
+      }
+      runB.cancel();
+    }
+
+    // ---------------------------------------------------------------- CC33 W (2026-12-23; Addendum 1): THE SERVER SAYS THE ABSENCE ON TWO WORDS
+    // MEASURED (CC33 R5 on 45916fb8): on a turn of two parts the gather road answers itself, the writer's own sentence that no text answers the
+    // second part is held by the release, with its heading where it stood under one, and no line is written for that part: the reader is told
+    // nothing of the second question. W6: that holding is the first word; the second is one check of the reply (lib/absence-check.js), asked
+    // once when the reply is complete, of the parts that carry no line of the server; for each part it calls not_answered the server's line is
+    // appended, once. Here: the check itself, the helpers of the line, and the turn (runBw2Turn) with a stand-in for the model the check asks.
+    // The handler's side -- the turn the gather road handed on -- is in the request-plan guard (rows CC33-Wa to Wi; the rows here are CC33-Wq to Wy). The questions are invented.
+    {
+      const OFFW = { CC33_W_ABSENCE_SAID: 'off' };
+      const AC = await esm('lib/absence-check.js');
+      const FSW = await esm('lib/front-sorter.js'); const UNITS_W = await esm('lib/bw2-units.js');
+      const sameW = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const WITR = 'الوتر'; const FITR = 'الفطر';
+      const fatW = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const W_W = fatW(3401, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة وليست واجبة.');
+      const W_F = fatW(3402, 'زكاة الفطر على الصغير', 'تجب زكاة الفطر على الصغير والكبير من المسلمين.');
+      const QA = 'ما حكم صلاة الوتر؟'; const QB = 'وهل تجب زكاة الفطر على الصغير؟'; const QB_DONE = 'هل تجب زكاة الفطر على الصغير؟';
+      const MSG = QA + ' ' + QB; const UND = [QA, QB_DONE];
+      const asked = (input) => String((input && input.query) || '');
+      const store = (input) => (asked(input).includes(FITR) && !asked(input).includes(WITR) ? [W_F] : (asked(input).includes(WITR) ? [W_W] : []));
+      const witrOnly = (input) => (asked(input).includes(WITR) && !asked(input).includes(FITR) ? [W_W] : []);
+      const [PA, PB] = partsAsNamed(MSG, UND);
+      const headOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, ''); // (the line of a part up to where it names the sources)
+      const linesOf = (r, part) => r.deltas.join('').split(headOf(part)).length - 1;
+      const numberOf = (r, title) => { const m = new RegExp('\\[(\\d+)\\] fatwa: ' + title).exec(r.calls.askUser || ''); return m ? Number(m[1]) : 0; };
+      // the check as the caller hands it (api/ask.js): the real asking, with a stand-in for the model
+      const checkOf = (say, seen) => (given) => AC.startAbsenceCheck({ ...given, timeoutMs: 250, env: {}, ask: async (call) => {
+        seen.push({ given, call });
+        if (say === '@fail') throw new Error('stand-in');
+        if (say === '@never') return new Promise((resolve) => { if (call.signal) call.signal.addEventListener('abort', () => resolve(''), { once: true }); });
+        return { text: typeof say === 'function' ? say(call) : say, inTokens: 31, outTokens: 9 };
+      } });
+      const SAYS = (a, b) => JSON.stringify({ 1: a, 2: b });
+      const two = (more = {}) => run({ question: MSG, understood: UND, fatwa: store, ...more });
+
+      // -- the check itself
+      const sent = [];
+      const provider = { fetch: async (url, init) => { sent.push({ url, init, body: JSON.parse(init.body) }); return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'Here: {"1":"answered","2":"NOT_ANSWERED","3":"perhaps"} done' }], usage: { input_tokens: 44, output_tokens: 12 } }) }; }, error: (m) => new Error(m), failureOf: () => null };
+      const REPLY_W = 'صلاة الوتر سنة مؤكدة [[3]].\n\n<source site="binbaz.org.sa" url="https://binbaz.org.sa/fatwas/3401">حكم صلاة الوتر</source>';
+      const real = await AC.startAbsenceCheck({ questions: [QA, ' ', QB_DONE, 'ثالث؟'], reply: REPLY_W, providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: { h: '1' }, env: {}, provider }).promise;
+      const b0 = (sent[0] || {}).body || {};
+      const late = await AC.startAbsenceCheck({ questions: [QA], reply: 'x', timeoutMs: 40, env: {}, ask: () => new Promise(() => {}) }).promise;
+      const failed = await AC.startAbsenceCheck({ questions: [QA], reply: 'x', env: {}, ask: async () => { throw new Error('stand-in'); } }).promise;
+      const prose = await AC.startAbsenceCheck({ questions: [QA, QB_DONE], reply: 'x', env: {}, ask: async () => 'I cannot tell.' }).promise;
+      const SYSTEM_SHA = require('crypto').createHash('sha256').update(AC.ABSENCE_CHECK_SYSTEM).digest('hex');
+      ok('CC33-Wy THE CHECK OF A REPLY (lib/absence-check.js; W2): one call -- the witness\'s model, the check\'s own instruction and token cap, temperature 0, not streamed, no tool, one message that numbers the questions (each on one line, the empty ones out) and then gives the reply with its tags and its marks of rows taken out; its answer is read as the first JSON object, each key a closed word in any case, and a value that is none of the three is no word; it returns the state, the words, the time and the provider\'s token counts; a call that does not answer inside its budget is late, a call that throws is failed, prose with no object is unreadable -- and in each of those every word is empty; no question or no reply: nothing is asked; no more than five questions; the instruction is the one the annex of the report holds (its hash)',
+        sent.length === 1 && sent[0].url === 'https://api.anthropic.invalid/v1/messages' && sent[0].init.method === 'POST' && sameW(sent[0].init.headers, { h: '1' })
+        && b0.model === FSW.sorterModel({}) && b0.system === AC.ABSENCE_CHECK_SYSTEM && b0.max_tokens === AC.ABSENCE_CHECK_MAX_TOKENS && AC.ABSENCE_CHECK_MAX_TOKENS === 80 && b0.temperature === 0 && !('stream' in b0) && !('tools' in b0)
+        && sameW(Object.keys(b0).sort(), ['max_tokens', 'messages', 'model', 'system', 'temperature']) && b0.messages.length === 1 && b0.messages[0].role === 'user'
+        && b0.messages[0].content === 'QUESTIONS:\n1. ' + QA + '\n2. ' + QB_DONE + '\n3. ثالث؟\n\nREPLY:\nصلاة الوتر سنة مؤكدة.\n\nحكم صلاة الوتر'
+        && real.state === 'word' && sameW(real.words, ['answered', 'not_answered', '']) && real.inTokens === 44 && real.outTokens === 12 && Number.isInteger(real.ms)
+        && late.state === 'late' && sameW(late.words, ['']) && failed.state === 'failed' && sameW(failed.words, ['']) && prose.state === 'unreadable' && sameW(prose.words, ['', ''])
+        && AC.startAbsenceCheck({ questions: [], reply: 'x' }) === null && AC.startAbsenceCheck({ questions: [' '], reply: 'x' }) === null && AC.startAbsenceCheck({ questions: [QA], reply: ' <a> [[1]] ' }) === null
+        && AC.absenceCheckQuestions(['1', '2', '3', '4', '5', '6', '7']).length === 5 && AC.ABSENCE_CHECK_QUESTIONS_MAX === 5 && AC.ABSENCE_CHECK_MS === 4000
+        && sameW(AC.readAbsenceCheckReply('{"1":"unsure","2":"answered"}', 2), { words: ['unsure', 'answered'], read: true }) && sameW(AC.readAbsenceCheckReply('{"2":"answered"}', 2), { words: ['', 'answered'], read: true })
+        && AC.readAbsenceCheckReply('{"1":1}', 1).read === false && AC.readAbsenceCheckReply('["answered"]', 1).read === false && AC.readAbsenceCheckReply('{"1":"answered"', 1).read === false && AC.readAbsenceCheckReply(null, 1).read === false
+        && SYSTEM_SHA === '1a1aa5eeb9b09863bdb03a48a0a4cf172b5bfce7c98e3eeed31e731a521fa4d5',
+        ascii(JSON.stringify([sent.length, b0.model, b0.max_tokens, Object.keys(b0).sort(), real, late.state, failed.state, prose.state, SYSTEM_SHA])));
+
+      // -- the helpers of the line
+      const plain = BW2.bw2AbsencePart({ text: ' هل   تجب زكاة الفطر على الصغير؟ ' }); const named = BW2.bw2AbsencePart(PB);
+      const planOwn = BW2.bw2AbsencePart({ text: QB_DONE, title: 'زكاة الفطر' });
+      const LINE_IBN = BW2.questionPartSentence(PB, [IBN_BAZ]); const LINE_NONE = BW2.questionPartSentence(PB, []);
+      const OLD_SHORT = BW2.questionPartSentence({ ...PB, byQuestion: false, title: PB.shortTitle }, [IBN_BAZ]);
+      const rowsOf = (publisher) => [{ publisher }];
+      ok('CC33-Wx THE LINE\'S OWN HELPERS (W3): a part the turn names by its question keeps its name, and the question the check is asked of is that name; any other part -- a bare question, a plan\'s own part -- is named by its question whole, its old name kept as its short title; a text carries the line of a part whatever sources that line names, in the wording of now and in the older wording with the short title, and a text that carries the line of another part does not; of a turn\'s parts the open ones are those the text carries no line for, and none where the text already carries the server\'s own sentence that its sources hold no text; where the search ran is the scholars of the fatwa rows and the three other sources that answered, and two roads\' are joined with each name once',
+        named.byQuestion === true && named.title === PB.title && named.ask === PB.title && named.shortTitle === PB.shortTitle
+        && plain.byQuestion === true && plain.title === QB_DONE && plain.ask === QB_DONE && plain.asked === true && plain.shortTitle === BW2.shortPartTitle(QB_DONE)
+        && planOwn.title === QB_DONE && planOwn.shortTitle === 'زكاة الفطر' && BW2.questionPartSentence(planOwn, []) === BW2.questionPartSentence(plain, [])
+        && LINE_IBN !== LINE_NONE && BW2.carriesAbsenceLine('نص. ' + LINE_IBN, named) === true && BW2.carriesAbsenceLine(LINE_NONE, named) === true && BW2.carriesAbsenceLine(OLD_SHORT, named) === true
+        && BW2.carriesAbsenceLine(LINE_IBN, BW2.bw2AbsencePart(PA)) === false && BW2.carriesAbsenceLine('', named) === false
+        && sameW(BW2.bw2AbsenceOpen(LINE_IBN, [BW2.bw2AbsencePart(PA), named]).map((p) => p.ask), [PA.title]) && BW2.bw2AbsenceOpen('نص.', [BW2.bw2AbsencePart(PA), named]).length === 2
+        && BW2.bw2AbsenceOpen('نص. ' + NOT_COVERED, [BW2.bw2AbsencePart(PA), named]).length === 0 && BW2.bw2AbsenceOpen('نص.', [null, { ask: '' }]).length === 0
+        && sameW(BW2.bw2SearchedOf({ fatwa: [{ publisher: IBN_BAZ, text: 'x' }], library: [{ a: 1 }, { a: 2 }], encyclopedia: [], lessons: null }), { fatwa: [{ publisher: IBN_BAZ }], library: [1], encyclopedia: [], lessons: [] })
+        && sameW(BW2.bw2SearchedJoined({ fatwa: rowsOf(IBN_BAZ), library: [1], encyclopedia: [], lessons: [] }, { fatwa: rowsOf(IBN_BAZ), library: [], encyclopedia: [1], lessons: [] }),
+          BW2.searchedSourceNames({ fatwa: rowsOf(IBN_BAZ), library: [1], encyclopedia: [1], lessons: [] }))
+        && BW2.bw2SearchedJoined(null, null).length === 0,
+        ascii(JSON.stringify([named.ask === PB.title, plain.title === QB_DONE, plain.shortTitle, BW2.carriesAbsenceLine(LINE_NONE, named), BW2.carriesAbsenceLine(OLD_SHORT, named), BW2.bw2AbsenceOpen(LINE_IBN, [BW2.bw2AbsencePart(PA), named]).length, BW2.bw2SearchedJoined({ fatwa: rowsOf(IBN_BAZ), library: [1] }, { encyclopedia: [1] }).length])));
+
+      // -- the turn: the cause, the row off, the two words
+      const probe = await two();
+      const ANS_A = W_W.text.replace(/\.$/u, '') + ' [[' + numberOf(probe, W_W.title) + ']].'; const ANS_B = W_F.text.replace(/\.$/u, '') + ' [[' + numberOf(probe, W_F.title) + ']].';
+      const ABSENT = 'أما زكاة الفطر على الصغير فلم أقف في النصوص المعروضة على ما يبين حكمها.';
+      const WT_HELD = ANS_A + '\n\n' + ABSENT; const WT_HEAD = '### ' + PA.title + '\n' + ANS_A + '\n\n### ' + PB.title + '\n' + ABSENT;
+      const WT_BOTH = '### ' + PA.title + '\n' + ANS_A + '\n\n### ' + PB.title + '\n' + ANS_B;
+      const none = await two({ writerText: WT_HELD }); const noneHead = await two({ writerText: WT_HEAD });
+      const seenOff = []; const off = await two({ writerText: WT_HELD, env: OFFW, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenOff) });
+      ok('CC33-Wq [control: no asking handed in, and the switch off] THE CAUSE (Addendum 1): a turn of two parts, each with a row of its own; the writer answers the first and writes its own sentence that it found nothing on the second -- the release holds that sentence, no part is empty, the reader is sent the first answer and NO line and no word of the second question; under headings the second heading is held too; with the switch off and an asking handed in, the asking is never made and the reply is that reply to the letter',
+        none.out.telemetry.parts === 2 && none.out.telemetry.emptyParts === 0 && none.out.telemetry.heldNotCoveredSentence === 1 && !(none.out.telemetry.heldEmptyHeading > 0)
+        && none.deltas.join('').includes(W_W.text.replace(/\.$/u, '')) && linesOf(none, PB) === 0 && linesOf(none, PA) === 0 && !none.deltas.join('').includes(FITR) && !('absenceNote' in none.out)
+        && noneHead.out.telemetry.heldNotCoveredSentence === 1 && noneHead.out.telemetry.heldEmptyHeading === 1 && linesOf(noneHead, PB) === 0 && !noneHead.deltas.join('').includes(FITR)
+        && seenOff.length === 0 && off.deltas.join('') === none.deltas.join('') && !('absenceNote' in off.out) && sameW(off.calls.writerBody, none.calls.writerBody),
+        ascii(JSON.stringify([none.out.telemetry.parts, none.out.telemetry.emptyParts, none.out.telemetry.heldNotCoveredSentence, none.out.telemetry.heldEmptyHeading, linesOf(none, PB), none.deltas.join('').includes(FITR), noneHead.out.telemetry.heldNotCoveredSentence, noneHead.out.telemetry.heldEmptyHeading, seenOff.length, off.deltas.join('') === none.deltas.join('')])));
+
+      const seenOn = []; const on = await two({ writerText: WT_HELD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenOn) });
+      const seenHead = []; const onHead = await two({ writerText: WT_HEAD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenHead) });
+      const tail = on.deltas.join('').startsWith(none.deltas.join('')) ? on.deltas.join('').slice(none.deltas.join('').length) : '';
+      const givenOn = (seenOn[0] || {}).given || {}; const callOn = (seenOn[0] || {}).call || {};
+      ok('CC33-Wr THE SERVER SAYS IT WHERE TWO WORDS AGREE (W6): the same turn with the asking handed in -- the check is asked ONCE, after the writer\'s last unit, of both parts\' questions whole in the reader\'s order and of the reply as the reader got it (its card and its marks taken out, the held sentence not in it); it calls the second not_answered and the server\'s line of THAT part is appended after the reply, once, naming the question whole and where the search ran; what stands before the line is the reply of the turn with no asking, to the letter; the note says seat own, the first word held_sentence, the words, the time, the tokens, the line after; under headings the first word is held_both and the line is appended once',
+        seenOn.length === 1 && sameW(givenOn.questions, [PA.title, PB.title]) && givenOn.reply === none.deltas.join('') && String(callOn.user || '').startsWith('QUESTIONS:\n1. ' + PA.title + '\n2. ' + PB.title + '\n\nREPLY:\n')
+        && !String(callOn.user).includes('[[') && !String(callOn.user).includes('<') && !String(callOn.user).includes(ABSENT.slice(0, 20)) && callOn.system === AC.ABSENCE_CHECK_SYSTEM && callOn.maxTokens === AC.ABSENCE_CHECK_MAX_TOKENS
+        && tail.trim().startsWith(headOf(PB)) && tail.includes(IBN_BAZ) && linesOf(on, PB) === 1 && linesOf(on, PA) === 0 && on.deltas.join('').trim().endsWith(tail.trim())
+        && sameW({ ...on.out.absenceNote, ms: 0 }, { seat: 'own', first: 'held_sentence', asked: true, why: '', state: 'word', words: 'answered+not_answered', ms: 0, inTokens: 31, outTokens: 9, line: 'after', lines: 1 }) && Number.isInteger(on.out.absenceNote.ms)
+        && sameW(on.calls.writerBody, none.calls.writerBody) && on.calls.askUser === none.calls.askUser
+        && seenHead.length === 1 && onHead.out.absenceNote.first === 'held_both' && onHead.out.absenceNote.lines === 1 && linesOf(onHead, PB) === 1 && onHead.deltas.join('').startsWith(noneHead.deltas.join('')),
+        ascii(JSON.stringify([seenOn.length, sameW(givenOn.questions, [PA.title, PB.title]), givenOn.reply === none.deltas.join(''), tail.trim().startsWith(headOf(PB)), tail.includes(IBN_BAZ), linesOf(on, PB), on.out.absenceNote, seenHead.length, onHead.out.absenceNote && onHead.out.absenceNote.first, linesOf(onHead, PB)])));
+
+      // -- every other word of the check adds nothing
+      const others = [];
+      for (const [name, say, state, words] of [['answered twice', SAYS('answered', 'answered'), 'word', 'answered+answered'], ['unsure', SAYS('answered', 'unsure'), 'word', 'answered+unsure'], ['late', '@never', 'late', 'none+none'], ['failed', '@fail', 'failed', 'none+none'],
+        ['unreadable', 'I cannot tell.', 'unreadable', 'none+none'], ['a word that is none of the three', SAYS('answered', 'no'), 'word', 'answered+none'], ['one key of two', JSON.stringify({ 1: 'answered' }), 'word', 'answered+none']]) {
+        const seen = []; const r = await two({ writerText: WT_HELD, absenceCheck: checkOf(say, seen) }); const n = r.out.absenceNote || {};
+        others.push([name, seen.length === 1 && r.deltas.join('') === none.deltas.join('') && n.seat === 'own' && n.asked === true && n.state === state && n.words === words && n.line === 'none' && n.lines === 0, n.state, n.words, r.deltas.join('') === none.deltas.join('')]);
+      }
+      ok('CC33-Ws EVERY OTHER WORD OF THE CHECK ADDS NOTHING (W6): the check says answered of both parts, unsure of the second, comes late, fails, writes prose and no object, writes a word that is none of the three, or gives one key of two -- the reply is the reply of the turn with no asking, to the letter; the check was asked once and the note says its state and its words; no line is appended',
+        others.every((x) => x[1] === true), ascii(JSON.stringify(others)));
+
+      // -- nothing held: the check is not asked
+      const seenBoth = []; const both = await two({ writerText: WT_BOTH, absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenBoth) }); const bothNone = await two({ writerText: WT_BOTH });
+      const seenEmpty = []; const empty = await two({ fatwa: witrOnly, writerText: '### ' + PA.title + '\n' + ANS_A.replace(/\[\[\d+\]\]/u, '[[1]]'), absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenEmpty) });
+      const emptyNone = await two({ fatwa: witrOnly, writerText: '### ' + PA.title + '\n' + ANS_A.replace(/\[\[\d+\]\]/u, '[[1]]') });
+      ok('CC33-Wt WHERE NOTHING WAS HELD THE CHECK IS NOT ASKED (W6): the writer answers both parts under their headings and the release holds nothing -- the asking is never made though its stand-in would call both parts not_answered, no line is appended, the reply is the reply of the turn with no asking and the note says nothing_held; a part that is EMPTY by the count of rows gets the line today\'s rule writes, once, with no check asked',
+        seenBoth.length === 0 && both.deltas.join('') === bothNone.deltas.join('') && linesOf(both, PA) + linesOf(both, PB) === 0 && both.deltas.join('').includes(W_F.text.replace(/\.$/u, ''))
+        && sameW(both.out.absenceNote, { seat: 'own', first: 'none', asked: false, why: 'nothing_held', state: '', words: '', ms: 0, inTokens: 0, outTokens: 0, line: 'none', lines: 0 })
+        && seenEmpty.length === 0 && empty.out.telemetry.emptyParts === 1 && linesOf(empty, PB) === 1 && empty.deltas.join('') === emptyNone.deltas.join('') && empty.out.absenceNote.why === 'nothing_held',
+        ascii(JSON.stringify([seenBoth.length, both.deltas.join('') === bothNone.deltas.join(''), both.out.absenceNote, seenEmpty.length, empty.out.telemetry.emptyParts, linesOf(empty, PB), empty.deltas.join('') === emptyNone.deltas.join('')])));
+
+      // -- a line today's rules wrote stands, and no second line is written under it
+      const WT_EMPTY_HELD = '### ' + PA.title + '\n' + ANS_A.replace(/\[\[\d+\]\]/u, '[[1]]') + '\n\n' + ABSENT;
+      const seenUnder = []; const under = await two({ fatwa: witrOnly, writerText: WT_EMPTY_HELD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenUnder) });
+      const underNone = await two({ fatwa: witrOnly, writerText: WT_EMPTY_HELD });
+      const seenUnderNot = []; const underNot = await two({ fatwa: witrOnly, writerText: WT_EMPTY_HELD, absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenUnderNot) });
+      ok('CC33-Wu A LINE TODAY\'S RULES WROTE STANDS, THE CHECK IS NOT ASKED ABOUT THAT PART AND NO SECOND LINE IS WRITTEN UNDER IT (W6): the second part is empty by the count of rows and the writer writes its own sentence of absence too -- the release holds the sentence and today\'s rule writes the line of the second part; the check is asked of the FIRST part alone; where its stand-in calls a second question not_answered the reply still holds the second part\'s line ONCE and is the reply of the turn with no asking; where it calls the first not_answered the first part\'s line is appended, once, after the second\'s',
+        underNone.out.telemetry.emptyParts === 1 && underNone.out.telemetry.heldNotCoveredSentence === 1 && linesOf(underNone, PB) === 1
+        && seenUnder.length === 1 && sameW(seenUnder[0].given.questions, [PA.title]) && under.deltas.join('') === underNone.deltas.join('') && linesOf(under, PB) === 1 && under.out.absenceNote.words === 'answered' && under.out.absenceNote.lines === 0
+        && seenUnderNot.length === 1 && linesOf(underNot, PB) === 1 && linesOf(underNot, PA) === 1 && underNot.deltas.join('').indexOf(headOf(PB)) < underNot.deltas.join('').indexOf(headOf(PA)) && underNot.out.absenceNote.lines === 1,
+        ascii(JSON.stringify([underNone.out.telemetry.emptyParts, underNone.out.telemetry.heldNotCoveredSentence, linesOf(underNone, PB), seenUnder.length, seenUnder[0] && seenUnder[0].given.questions.length, under.deltas.join('') === underNone.deltas.join(''), linesOf(under, PB), seenUnderNot.length, linesOf(underNot, PA), underNot.out.absenceNote])));
+
+      // -- one question asked twice: two parts, one line (FOUND BY A FAULT THAT SURVIVED THE FIRST PASS: the seat's own second look at what has gone out, before it
+      // appends a line, was driven by no row -- the parts the check is asked of are those that carry no line when it is asked, and two of them can be one question)
+      const MSG3 = QA + ' ' + QB + ' ' + QB; const UND3 = [QA, QB_DONE, QB_DONE];
+      const SAYS3 = JSON.stringify({ 1: 'answered', 2: 'not_answered', 3: 'not_answered' });
+      const seenTwice = []; const twice = await run({ question: MSG3, understood: UND3, fatwa: store, writerText: WT_HELD, absenceCheck: checkOf(SAYS3, seenTwice) });
+      const twiceNone = await run({ question: MSG3, understood: UND3, fatwa: store, writerText: WT_HELD });
+      ok('CC33-Wz ONE QUESTION ASKED TWICE IS GIVEN ONE LINE (W6): the reader asks the second question twice -- three parts, two of them one question; the writer answers the first and writes its own sentence that it found nothing, which the release holds; the check is asked once, of the three, and calls the second and the third not_answered -- the server\'s line of that question is appended ONCE (the second look at what has gone out stops the line of the third), after the reply of the turn with no asking, and the note counts one line',
+        twiceNone.out.telemetry.parts === 3 && twiceNone.out.telemetry.heldNotCoveredSentence === 1 && linesOf(twiceNone, PB) === 0
+        && seenTwice.length === 1 && seenTwice[0].given.questions.length === 3 && seenTwice[0].given.questions[1] === seenTwice[0].given.questions[2]
+        && linesOf(twice, PB) === 1 && linesOf(twice, PA) === 0 && twice.deltas.join('').startsWith(twiceNone.deltas.join(''))
+        && twice.out.absenceNote.words === 'answered+not_answered+not_answered' && twice.out.absenceNote.lines === 1 && twice.out.absenceNote.line === 'after',
+        ascii(JSON.stringify([twiceNone.out.telemetry.parts, twiceNone.out.telemetry.heldNotCoveredSentence, seenTwice.length, seenTwice[0] && seenTwice[0].given.questions.length, linesOf(twice, PB), twice.out.absenceNote])));
+
+      // -- a turn of one part, and a young or a teen reader
+      const seenOne = []; const oneText = W_W.text.replace(/\.$/u, '') + ' [[1]].\n\n' + ABSENT;
+      const one = await run({ question: QA, understood: [QA], fatwa: store, writerText: oneText, absenceCheck: checkOf(SAYS('not_answered', 'not_answered'), seenOne) });
+      const oneNone = await run({ question: QA, understood: [QA], fatwa: store, writerText: oneText });
+      const minors = [];
+      for (const band of ['teen', 'young']) { const seen = []; const a = await two({ writerText: WT_HELD, band, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seen) }); const b = await two({ writerText: WT_HELD, band }); minors.push([band, seen.length === 0 && a.deltas.join('') === b.deltas.join('') && !('absenceNote' in a.out) && sameW(a.calls.writerBody, b.calls.writerBody)]); }
+      const turnSrc = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+      ok('CC33-Wv A TURN OF ONE PART IS NEVER TAKEN AT THIS SEAT, NOR A YOUNG OR A TEEN READER\'S TURN (W6): one question whose writer answers it and adds a sentence of absence -- the asking is never made and the reply is the reply of the turn with no asking; a teen and a young reader\'s turn of two parts with the asking handed in is the turn with none, in the reply and in the writer\'s request, and carries no note; the seat stands after the lines today\'s rules write and before the sentence of a source that failed, and it reads the switch of part W and the band',
+        seenOne.length === 0 && one.deltas.join('') === oneNone.deltas.join('') && !('absenceNote' in one.out) && minors.every((x) => x[1] === true)
+        && turnSrc.split("if (typeof absenceCheck === 'function' && absenceOn && qparts.length >= 2 && !(signal && signal.aborted)) {").length === 2
+        && turnSrc.split("const absenceOn = band === 'adult' && cureOn('W', env);").length === 2
+        && turnSrc.indexOf("if (typeof absenceCheck === 'function' && absenceOn && qparts.length >= 2") > turnSrc.indexOf('const sentence = questionPartSentence(p, searched);')
+        && turnSrc.indexOf("if (typeof absenceCheck === 'function' && absenceOn && qparts.length >= 2") < turnSrc.indexOf('if (absenceAppended && unreached() && !String(wire.sent || \'\').includes(unreached())) releaser.append(unreached());'),
+        ascii(JSON.stringify([seenOne.length, one.deltas.join('') === oneNone.deltas.join(''), 'absenceNote' in one.out, minors])));
+
+      // -- the hand-on carries the finding's questions and where this road searched
+      const handed = await two({ writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true }); const handedOff = await two({ writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true, env: OFFW });
+      const handedTeen = await two({ writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true, band: 'teen' });
+      const oneHanded = await run({ question: QA, understood: [QA], fatwa: store, writerText: UNITS_W.BW2_NOT_COVERED_MARKER, continueWhenNotCovered: true });
+      // (read so that a turn that hands on no sources fails this row by its name -- found by a fault the first pass caught by a crash of this guard and not by a row)
+      const searchedF = handed.out.absence && handed.out.absence.searched && Array.isArray(handed.out.absence.searched.fatwa) ? handed.out.absence.searched.fatwa : [];
+      ok('CC33-Ww A TURN THIS ROAD HANDS ON CARRIES ITS QUESTIONS AND WHERE IT SEARCHED (W1): handed on with the marker, the turn gives the caller its parts as the server\'s line names them -- each its question whole, in the reader\'s order -- and the sources its search ran in (the scholars of its fatwa rows, the other sources by a mark, no row); a turn of one question gives that question as the reading completed it; with the switch off, and for a teen reader, the hand-on is the object of before',
+        handed.out.continued === true && handed.out.telemetry.continued === 'marker' && !!handed.out.absence && sameW(handed.out.absence.parts.map((p) => p.ask), [PA.title, PB.title]) && handed.out.absence.parts.every((p) => p.byQuestion === true)
+        && sameW(searchedF.map((r) => Object.keys(r)), searchedF.map(() => ['publisher'])) && searchedF.length >= 1 && BW2.bw2SearchedJoined(handed.out.absence.searched, null).includes(IBN_BAZ)
+        && oneHanded.out.continued === true && sameW(oneHanded.out.absence.parts.map((p) => p.ask), [QA])
+        && handedOff.out.continued === true && !('absence' in handedOff.out) && handedTeen.out.continued === true && !('absence' in handedTeen.out),
+        ascii(JSON.stringify([handed.out.continued, handed.out.telemetry.continued, handed.out.absence && handed.out.absence.parts.length, searchedF.length, oneHanded.out.absence && oneHanded.out.absence.parts.length, 'absence' in handedOff.out, 'absence' in handedTeen.out])));
+    }
+
+    // ---------------------------------------------------------------- CC32 P (2026-12-23): A ROW TWO PARTS' SEARCHES BOTH BROUGHT IS A ROW OF BOTH
+    // MEASURED (LIVE17 message 3; CC32 P0 on b5ed95a0): a question of two parts whose second depends on the first. The completed second part's
+    // search returns the very records the first part's search returns; a row kept the tag of the FIRST part that brought it, so the second part
+    // had no row, the writer was told it has no text, and the server wrote that no text was found on it under an answer that answers it. The
+    // questions of these rows are invented (another subject than the look's). The store of each row answers by what it is asked.
+    {
+      const OFFP = { CC32_P_PART_ROWS: 'off' };
+      const WITR = 'الوتر'; const TAWARRUQ = 'التورق'; const FITR = 'الفطر'; const EID = 'العيد';
+      const fat = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const P_A = fat(3201, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة لا ينبغي تركها.');
+      const P_B = fat(3202, 'الدليل على سنية صلاة الوتر', 'ثبت في السنة المواظبة على صلاة الوتر في الحضر والسفر.');
+      const P_T = fat(3203, 'حكم بيع السلم', 'بيع السلم جائز بشروطه المعروفة عند أهل العلم.');
+      const P_F = fat(3204, 'حكم زكاة الفطر وقدرها', 'زكاة الفطر واجبة وقدرها صاع من قوت البلد عن كل فرد.');
+      const P_E = fat(3205, 'حكم صلاة العيد', 'صلاة العيد مشروعة مؤكدة.');
+      const asked = (input) => String((input && input.query) || '');
+      // TWO PARTS, THE SECOND DEPENDS ON THE FIRST: the second part's own words name no subject; its completed question names the first part's
+      const Q2 = 'ما حكم صلاة الوتر؟ وهل ثبت فيها حديث؟';
+      const DONE2 = ['ما حكم صلاة الوتر؟', 'هل ثبت في صلاة الوتر حديث؟'];
+      const cut2 = partsAsNamed(Q2, DONE2); // (CC32 N: read by the name the turn gives -- partsAsNamed)
+      const witrStore = (input) => (asked(input).includes(WITR) ? [P_A, P_B] : []);
+      const WRP = 'صلاة الوتر سنة مؤكدة [[1]].';
+      const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, ''); // (the server's line that no text was found on a part, up to its name)
+      const says = (r, part) => r.deltas.join('').includes(lineOf(part));
+      const ruleIn = (r, rule) => JSON.stringify(r.calls.writerBody || {}).includes(JSON.stringify(rule).slice(1, -1));
+      const without = (r, rule) => JSON.stringify(r.calls.writerBody || {}).split(JSON.stringify(rule).slice(1, -1)).join('<RULE>');
+      const tel = (r) => [r.out.telemetry.parts, r.out.telemetry.emptyParts, r.out.telemetry.partsShared, r.out.telemetry.judgeKept, r.out.telemetry.pinnedRows];
+      const pOn = await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP });
+      const pOff = await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, env: OFFP });
+      // (the same store, silent to the whole message's own search: the row is new to the list at the first part, and the second part is the first to be noted beside it)
+      const partsStore = (input) => (asked(input).includes(WITR) && asked(input) !== Q2 ? [P_A, P_B] : []);
+      const newOn = await run({ question: Q2, understood: DONE2, fatwa: partsStore, writerText: WRP });
+      const newOff = await run({ question: Q2, understood: DONE2, fatwa: partsStore, writerText: WRP, env: OFFP });
+      const RULE_BOTH = cut2.length === 2 ? BW2.bw2PartsRule([cut2[0], cut2[1]], []) : '';
+      const RULE_ONE = cut2.length === 2 ? BW2.bw2PartsRule([cut2[0]], [cut2[1]]) : '';
+      ok('CC32-Pa [control: the switch off, the turn of before] the cause: the second part\'s completed question brings the very rows the first part brought, and the second part is an empty part -- the writer is told it has no text, the server writes that no text was found on it under the answer, and the turn counts no shared part',
+        cut2.length === 2 && pOff.out.telemetry.parts === 2 && pOff.out.telemetry.emptyParts === 1 && pOff.out.telemetry.partsShared === undefined && says(pOff, cut2[1]) && !says(pOff, cut2[0])
+        && ruleIn(pOff, RULE_ONE) && !ruleIn(pOff, RULE_BOTH) && pOff.out.telemetry.judgeKept === 2, ascii(JSON.stringify([cut2.length, tel(pOff), says(pOff, cut2[1]), ruleIn(pOff, RULE_ONE)])));
+      ok('CC32-Pb A ROW TWO PARTS\' SEARCHES BOTH BROUGHT IS A ROW OF BOTH (P1): the same turn with the row not set -- no part is empty, one part is not empty by a shared row alone, the writer is told BOTH parts by name and no part "has no text", and no line of the reader\'s text says that no text was found on the second part; the same where the whole message\'s own search brings nothing and the row is new to the list at the first part',
+        pOn.out.telemetry.parts === 2 && pOn.out.telemetry.emptyParts === 0 && pOn.out.telemetry.partsShared === 1 && !says(pOn, cut2[1]) && !says(pOn, cut2[0])
+        && ruleIn(pOn, RULE_BOTH) && !ruleIn(pOn, RULE_ONE) && pOn.deltas.join('') !== '' && pOff.deltas.join('').startsWith(pOn.deltas.join('').trimEnd())
+        && newOn.calls.queries.includes('search_fatawa:' + Q2) && newOn.out.telemetry.emptyParts === 0 && newOn.out.telemetry.partsShared === 1 && !says(newOn, cut2[1]) && ruleIn(newOn, RULE_BOTH) && newOff.out.telemetry.emptyParts === 1 && says(newOff, cut2[1]),
+        ascii(JSON.stringify([tel(pOn), says(pOn, cut2[1]), ruleIn(pOn, RULE_BOTH), ruleIn(pOn, RULE_ONE), tel(newOn), tel(newOff), says(newOn, cut2[1])])));
+      ok('CC32-Pc NOTHING ELSE READS IT: the judge is asked the very request of the switch-off turn (the same rows in the same order), the writer is given the same rows once each (its request is the switch-off request but for the rule of the parts), the same sources are asked the same things, and as many rows are kept and pinned',
+        pOn.calls.askUser === pOff.calls.askUser && pOn.calls.askUser.length > 0 && without(pOn, RULE_BOTH) === without(pOff, RULE_ONE) && without(pOn, RULE_BOTH).includes('<RULE>')
+        && JSON.stringify(pOn.calls.queries) === JSON.stringify(pOff.calls.queries) && pOn.out.telemetry.judgeKept === pOff.out.telemetry.judgeKept && pOn.out.telemetry.pinnedRows === pOff.out.telemetry.pinnedRows && pOn.calls.writer === 1,
+        ascii(JSON.stringify([pOn.calls.askUser === pOff.calls.askUser, without(pOn, RULE_BOTH) === without(pOff, RULE_ONE), tel(pOn), tel(pOff)])));
+      const [teenOnP, teenOffP, youngOnP, youngOffP] = [await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'teen' }), await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'teen', env: OFFP }),
+        await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'young' }), await run({ question: Q2, understood: DONE2, fatwa: witrStore, writerText: WRP, band: 'young', env: OFFP })];
+      ok('CC32-Pd A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED: given the same rows, its text, its writer\'s request, its judge\'s request and its counts are those of the switch-off turn, and it counts no shared part',
+        [[teenOnP, teenOffP], [youngOnP, youngOffP]].every(([a, b]) => a.deltas.join('') === b.deltas.join('') && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser
+          && a.out.telemetry.emptyParts === b.out.telemetry.emptyParts && a.out.telemetry.partsShared === undefined && b.out.telemetry.partsShared === undefined),
+        ascii(JSON.stringify([tel(teenOnP), tel(teenOffP), tel(youngOnP), tel(youngOffP)])));
+      // THE LINE STAYS WHERE IT IS TRUE: a second part of another subject whose searches bring rows the judge keeps none of, or bring nothing
+      const Q3 = 'ما حكم صلاة الوتر؟ وما حكم بيع التورق؟';
+      const cut3 = BW2.questionParts(Q3); const named3 = partsAsNamed(Q3, cut3.map((p) => p.text)); // (CC32 N: read by the name the turn gives -- partsAsNamed)
+      const twoStore = (rowsOfSecond) => (input) => [...(asked(input).includes(WITR) ? [P_A] : []), ...(asked(input).includes(TAWARRUQ) ? rowsOfSecond : [])];
+      const keepsWitr = (count, user) => JSON.stringify({ d: Object.fromEntries([...String(user).matchAll(/(?:^|\n)\[(\d+)\] ([\s\S]*?)(?=\n\n\[\d+\] |$)/gu)].map((m) => [m[1], m[2].includes(WITR) ? 1 : 0])) });
+      const stays = [];
+      for (const rowsOfSecond of [[P_T], []]) {
+        const on = await run({ question: Q3, understood: [...cut3.map((p) => p.text)], fatwa: twoStore(rowsOfSecond), judge: keepsWitr, writerText: WRP });
+        const off = await run({ question: Q3, understood: [...cut3.map((p) => p.text)], fatwa: twoStore(rowsOfSecond), judge: keepsWitr, writerText: WRP, env: OFFP });
+        stays.push({ on, off, same: on.deltas.join('') === off.deltas.join('') && JSON.stringify(on.calls.writerBody) === JSON.stringify(off.calls.writerBody) && on.calls.askUser === off.calls.askUser });
+      }
+      ok('CC32-Pe THE LINE STAYS WHERE IT IS TRUE: a part whose own searches bring rows the judge keeps none of, and a part whose searches bring nothing, is an empty part with the row not set as with it off -- the same text to the letter with the server\'s line on that part once, the same writer\'s and judge\'s requests, one empty part, and no shared part',
+        cut3.length === 2 && stays.length === 2 && stays.every((s) => s.same && s.on.out.telemetry.emptyParts === 1 && s.off.out.telemetry.emptyParts === 1 && s.on.out.telemetry.partsShared === 0
+          && s.on.deltas.join('').split(lineOf(named3[1])).length === 2 && !says(s.on, named3[0]) && s.on.out.telemetry.judgeKept === 1),
+        ascii(JSON.stringify(stays.map((s) => [s.same, tel(s.on), tel(s.off), s.on.deltas.join('').split(lineOf(named3[1])).length - 1]))));
+      // THREE PARTS: the third depends on the first, and the second is of another subject
+      const Q4 = 'ما حكم زكاة الفطر؟ وما حكم صلاة العيد؟ وكم مقدارها عن كل فرد؟';
+      const DONE4 = ['ما حكم زكاة الفطر؟', 'ما حكم صلاة العيد؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
+      const cut4 = partsAsNamed(Q4, DONE4); // (CC32 N: read by the name the turn gives -- partsAsNamed)
+      const threeStore = (rowsOfSecond) => (input) => [...(asked(input).includes(FITR) ? [P_F] : []), ...(asked(input).includes(EID) ? rowsOfSecond : [])];
+      const WR4 = 'زكاة الفطر واجبة وقدرها صاع من قوت البلد [[1]].';
+      const t3On = await run({ question: Q4, understood: DONE4, fatwa: threeStore([P_E]), writerText: WR4 });
+      const t3Off = await run({ question: Q4, understood: DONE4, fatwa: threeStore([P_E]), writerText: WR4, env: OFFP });
+      ok('CC32-Pf THREE PARTS, THE THIRD DEPENDS ON THE FIRST: with the row off the third part is the empty one and the server\'s line names it; with the row not set no part is empty, one part is not empty by a shared row alone, and no line names the third part -- the second part\'s own row is its own on both',
+        cut4.length === 3 && t3Off.out.telemetry.emptyParts === 1 && says(t3Off, cut4[2]) && !says(t3Off, cut4[1]) && t3On.out.telemetry.emptyParts === 0 && t3On.out.telemetry.partsShared === 1
+        && !says(t3On, cut4[2]) && !says(t3On, cut4[1]) && !says(t3On, cut4[0]) && t3On.calls.askUser === t3Off.calls.askUser,
+        ascii(JSON.stringify([cut4.length, tel(t3On), tel(t3Off), says(t3Off, cut4[2]), says(t3On, cut4[2])])));
+      // ...and where the second part's searches bring nothing: a shared row of the first and the third part is no row of the second
+      const t3DryOn = await run({ question: Q4, understood: DONE4, fatwa: threeStore([]), writerText: WR4 });
+      const t3DryOff = await run({ question: Q4, understood: DONE4, fatwa: threeStore([]), writerText: WR4, env: OFFP });
+      // (the FIRST part's searches bring nothing, the second has the row, the third rests on the second: the part first noted beside the row is the second)
+      const Q6 = 'ما حكم صلاة العيد؟ وما حكم زكاة الفطر؟ وكم مقدارها عن كل فرد؟';
+      const DONE6 = ['ما حكم صلاة العيد؟', 'ما حكم زكاة الفطر؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
+      const cut6 = partsAsNamed(Q6, DONE6); // (CC32 N: read by the name the turn gives -- partsAsNamed)
+      const firstDryOn = await run({ question: Q6, understood: DONE6, fatwa: threeStore([]), writerText: WR4 });
+      ok('CC32-Pg A SHARED ROW IS A ROW OF THE PARTS THAT BROUGHT IT AND OF NO OTHER: the same three parts where the second part\'s searches bring nothing -- with the row not set the second part alone is empty and keeps its line, once, the third is not empty by the shared row and has no line; with the row off both are empty and both have their lines; and where it is the FIRST part whose searches bring nothing and the third rests on the second, the first part alone is empty and has its line, the third is not empty by the shared row',
+        t3DryOn.out.telemetry.emptyParts === 1 && t3DryOn.out.telemetry.partsShared === 1 && t3DryOn.deltas.join('').split(lineOf(cut4[1])).length === 2 && !says(t3DryOn, cut4[2]) && !says(t3DryOn, cut4[0])
+        && t3DryOff.out.telemetry.emptyParts === 2 && says(t3DryOff, cut4[1]) && says(t3DryOff, cut4[2])
+        && cut6.length === 3 && firstDryOn.out.telemetry.emptyParts === 1 && firstDryOn.out.telemetry.partsShared === 1 && says(firstDryOn, cut6[0]) && !says(firstDryOn, cut6[1]) && !says(firstDryOn, cut6[2]),
+        ascii(JSON.stringify([tel(t3DryOn), tel(t3DryOff), t3DryOn.deltas.join('').split(lineOf(cut4[1])).length - 1, says(t3DryOn, cut4[2]), cut6.length, tel(firstDryOn), says(firstDryOn, cut6[0]), says(firstDryOn, cut6[2])])));
+      // three parts that all rest on the first part's rows: the second and the third are each not empty by the shared row
+      const Q5 = 'ما حكم زكاة الفطر؟ وهل يجوز تعجيلها قبل العيد بيومين؟ وكم مقدارها عن كل فرد؟';
+      const DONE5 = ['ما حكم زكاة الفطر؟', 'هل يجوز تعجيل زكاة الفطر قبل يوم العيد بيومين؟', 'كم مقدار زكاة الفطر عن كل فرد؟'];
+      const cut5 = partsAsNamed(Q5, DONE5); // (CC32 N: read by the name the turn gives -- partsAsNamed)
+      const fitrOnly = (input) => (asked(input).includes(FITR) ? [P_F] : []);
+      const allOn = await run({ question: Q5, understood: DONE5, fatwa: fitrOnly, writerText: WR4 });
+      const allOff = await run({ question: Q5, understood: DONE5, fatwa: fitrOnly, writerText: WR4, env: OFFP });
+      ok('CC32-Ph A ROW THREE PARTS BROUGHT IS A ROW OF THE THREE: the second and the third part each rest on the first part\'s row -- with the row not set no part is empty and two are not empty by a shared row alone; with the row off two are empty',
+        cut5.length === 3 && allOn.out.telemetry.emptyParts === 0 && allOn.out.telemetry.partsShared === 2 && !says(allOn, cut5[1]) && !says(allOn, cut5[2]) && allOff.out.telemetry.emptyParts === 2,
+        ascii(JSON.stringify([cut5.length, tel(allOn), tel(allOff)])));
+      // A ROW ONLY ITS OWN PART BROUGHT, AND A ROW NO PART BROUGHT (the store is asked a part in its own words, and the whole message whole)
+      const ownOnly = (input) => (cut3.length === 2 && asked(input) === cut3[0].text ? [P_A] : []);
+      const ownOn = await run({ question: Q3, fatwa: ownOnly, writerText: WRP });
+      const ownOff = await run({ question: Q3, fatwa: ownOnly, writerText: WRP, env: OFFP });
+      const wholeOnly = (input) => (asked(input).includes(WITR) && asked(input).includes(TAWARRUQ) ? [P_A] : []);
+      const wholeOn = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP });
+      const wholeOff = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: OFFP });
+      ok('CC32-Pi THE TAG STANDS AND THE WHOLE QUESTION\'S SEARCH IS NO PART\'S SEARCH: a row that only its own part\'s search brought is that part\'s row as before (one empty part, the other; no shared part), and a row that only the search of the whole question brought is no part\'s row (both parts empty, no shared part) -- each the switch-off turn to the letter',
+        ownOn.calls.queries.some((q) => q === 'search_fatawa:' + cut3[0].text) && ownOn.out.telemetry.judgeKept === 1 && ownOn.out.telemetry.emptyParts === 1 && ownOn.out.telemetry.partsShared === 0 && says(ownOn, cut3[1]) && !says(ownOn, cut3[0])
+        && ownOn.deltas.join('') === ownOff.deltas.join('') && JSON.stringify(ownOn.calls.writerBody) === JSON.stringify(ownOff.calls.writerBody)
+        && wholeOn.out.telemetry.judgeKept === 1 && wholeOn.out.telemetry.emptyParts === 2 && wholeOn.out.telemetry.partsShared === 0 && wholeOn.deltas.join('') === wholeOff.deltas.join('') && JSON.stringify(wholeOn.calls.writerBody) === JSON.stringify(wholeOff.calls.writerBody),
+        ascii(JSON.stringify([tel(ownOn), tel(ownOff), tel(wholeOn), tel(wholeOff), ownOn.deltas.join('') === ownOff.deltas.join(''), wholeOn.deltas.join('') === wholeOff.deltas.join('')])));
+      const CURES_P = await esm('lib/cures.js');
+      const askSrcP = fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8');
+      ok('CC32-Pj THE SWITCH AND THE LOG (P3): the row is CC32_P_PART_ROWS under the key PR, on where it is not set, off by off, false and 0; the turn\'s two counts are numbers, and the [bw2] line of api/ask.js holds emptyParts and partsShared together, only where the turn counted the shared parts (with the switch off the line holds neither)',
+        CURES_P.CURES.PR && CURES_P.CURES.PR.row === 'CC32_P_PART_ROWS' && CURES_P.cureOn('PR', {}) === true && ['off', 'false', '0'].every((v) => CURES_P.cureOn('PR', { CC32_P_PART_ROWS: v }) === false)
+        && Number.isInteger(pOn.out.telemetry.emptyParts) && Number.isInteger(pOn.out.telemetry.partsShared)
+        && askSrcP.split('...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),').length === 2
+        && askSrcP.split('partsShared').length === 4 && askSrcP.split('emptyParts').length === 3);
+    }
+
+    // ---------------------------------------------------------------- CC34 C (2026-12-24): EVERY PART OF THE TURN HAS ITS OWN SEATS BEFORE THE JUDGE
+    // MEASURED (LIVE19 message 1; CC34 C0 on 55b1adc4, the real index): two questions in one message. Every fatwa the turn's searches bring is ranked by
+    // ONE sum over every list (CC30 F3); the first question's records stood in up to five lists, the second question's in two; the other rows left
+    // room for the floor of six alone, all six were the first question's, the count called the second question empty and the server wrote that no
+    // text was found on it -- while its own searches had returned twelve records each. Now the turn hands the cut its lists with the part each served:
+    // the fatwas take the request by turns across the parts and each part has a floor of its own (bw2FatwaCut; the cut's own rows are CC34-Ca to Ce
+    // in guards/speed-pipes-guard.cjs), and a part the judge was shown nothing of is not counted empty (bw2PartsUnseen). The questions of these rows
+    // are invented (another subject than the look's). The store answers by what it is asked and writes the gather's pool as the real tool does.
+    {
+      const OFFC = { CC34_C_PART_SEATS: 'off' };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const WITR = 'الوتر'; const FITR = 'الفطر';
+      const longC = (lead) => Array.from({ length: 14 }, () => lead).join(' '); // (a text longer than the judge's window of a row)
+      const fatC = (n, title, lead) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text: longC(lead), passage: longC(lead) });
+      const WITRS = Array.from({ length: 25 }, (_, k) => fatC(3401 + k, 'حكم صلاة الوتر رقم ' + (k + 1) + ' من الباب', 'صلاة الوتر سنة مؤكدة لا ينبغي للمسلم تركها في الحضر ولا في السفر وهي من آكد السنن.'));
+      const FITRS = Array.from({ length: 5 }, (_, k) => fatC(3451 + k, 'حكم زكاة الفطر رقم ' + (k + 1) + ' من الباب', 'زكاة الفطر واجبة على كل مسلم وقدرها صاع من قوت البلد تخرج قبل صلاة العيد عن الصغير والكبير.'));
+      const asked = (input) => String((input && input.query) || '');
+      // (a search that names the first question's subject -- the whole message's own search among them -- brings its 25 records; one that names the second's alone brings its 5)
+      const storeC = (input) => (asked(input).includes(WITR) ? WITRS : (asked(input).includes(FITR) ? FITRS : []));
+      // (the pool of the gather, written as lib/free-brain/tools.js runFatawa writes it: one list a search, each record with its place)
+      const pooledC = (store) => (input, ctx) => { const rows = store(input); if (ctx && ctx.fatwaPool && ctx.fatwaPool.seen instanceof Map && rows.length) { ctx.fatwaPool.lists += 1; rows.forEach((row, at) => { const key = String(row.recordId); const was = ctx.fatwaPool.seen.get(key) || []; was.push([ctx.fatwaPool.lists, at + 1]); ctx.fatwaPool.seen.set(key, was); }); } return rows; };
+      const QC = 'ما حكم صلاة الوتر؟ وما حكم زكاة الفطر؟'; const DONEC = ['ما حكم صلاة الوتر؟', 'ما حكم زكاة الفطر؟'];
+      const partsC = partsAsNamed(QC, DONEC);
+      const WRC = 'صلاة الوتر سنة مؤكدة [[1]].';
+      const lineOf = (part) => BW2.questionPartSentence(part, []).replace(/\.$/u, '');
+      const says = (r, part) => r.deltas.join('').includes(lineOf(part));
+      const shownC = (r) => [...String(r.calls.askUser).matchAll(/^\[\d+\] fatwa: ([^\n]*)$/gmu)].map((m) => m[1].trim());
+      const numC = (title) => Number((/رقم (\d+) /u.exec(title) || [])[1] || 0);
+      const brief = (r) => shownC(r).map((t) => (t.includes(WITR) ? 'W' : (t.includes(FITR) ? 'F' : '?')) + numC(t));
+      const judgeBy = (keep) => (count, user) => { const d = {}; for (const m of String(user).matchAll(/^\[(\d+)\] ([^\n]*)$/gmu)) d[m[1]] = keep(m[2]) ? 1 : 0; return JSON.stringify({ d }); };
+      const telC = (r) => { const t = r.out.telemetry; return [t.parts, t.emptyParts, t.partSeats, t.partsUnseen, t.fatwaPooled, t.fatwaCut]; };
+      const two = (more = {}) => run({ question: QC, understood: DONEC, fatwa: pooledC(storeC), writerText: WRC, ...more });
+      const off = await two({ env: OFFC });
+      const on = await two();
+      ok('CC34-Cf [control: the switch off, the turn of before] THE CAUSE THROUGH THE TURN: two parts; the first part\'s 25 records stand in three lists (the message whole, its own words, its completed question) and the second part\'s 5 in two; the judge\'s request is filled by the first part\'s records -- not one fatwa of the second part is shown -- the second part is counted empty and the server writes that no text was found on it; the turn prints no seat',
+        partsC.length === 2 && off.out.telemetry.parts === 2 && off.out.telemetry.fatwaPooled === 30 && brief(off).length >= BW2.BW2_F3_FATWA_FLOOR && brief(off).every((x) => x[0] === 'W') && same(brief(off), brief(off).map((_, k) => 'W' + (k + 1)))
+        && off.out.telemetry.emptyParts === 1 && says(off, partsC[1]) && !says(off, partsC[0]) && !('partSeats' in off.out.telemetry) && !('partsUnseen' in off.out.telemetry),
+        ascii(JSON.stringify([telC(off), brief(off).length, brief(off).slice(0, 7), says(off, partsC[1])])));
+      ok('CC34-Cg EVERY PART HAS ITS OWN SEATS (C1, C2, C4): the same turn with the row not set -- the judge is shown the fatwas by turns across the parts, the first part\'s best and then the second part\'s best, each part\'s ' + BW2.BW2_C34_PART_FLOOR + ' best whatever else the request holds, and after those floors the lists of the message whole take a turn of their own, last in each round (the message whole names the first part\'s subject, so its turn gives a record of the first part); all five of the second part\'s records are shown; as many fatwas are pooled as before; no part is empty, no line says that no text was found on the second part, and the turn says the seats of each part in the reader\'s order and that no part went unseen',
+        on.out.telemetry.parts === 2 && on.out.telemetry.fatwaPooled === 30 && same(brief(on).slice(0, 12), ['W1', 'F1', 'W2', 'F2', 'W3', 'F3', 'W4', 'F4', 'W5', 'W6', 'F5', 'W7']) && brief(on).filter((x) => x[0] === 'F').length === 5
+        && on.out.telemetry.partSeats === brief(on).filter((x) => x[0] === 'W').length + '+5' && on.out.telemetry.partsUnseen === 0 && on.out.telemetry.fatwaCut === 30 - brief(on).length
+        && on.out.telemetry.emptyParts === 0 && !says(on, partsC[1]) && !says(on, partsC[0]) && on.deltas.join('') !== '',
+        ascii(JSON.stringify([telC(on), brief(on).slice(0, 12), brief(on).length, says(on, partsC[1])])));
+      // the judge's word still decides: one fatwa of the second part kept -- no part is empty; none kept -- the part is empty and the server's line stands as today
+      const keptOne = await two({ judge: judgeBy((head) => head.includes(WITR) || head.includes(FITRS[0].title)) });
+      const keptNone = await two({ judge: judgeBy((head) => head.includes(WITR)) });
+      ok('CC34-Ch THE JUDGE\'S WORD STILL DECIDES (Done-when 1): shown the second part\'s fatwas, a judge that keeps ONE of them leaves no part empty and no line of the server; a judge that keeps NONE of them leaves the part empty, as today -- the server writes its line for it, once, and the reader\'s reply is the reply of the turn of before to the letter; the seats shown are the same on both, whatever the judge kept',
+        keptOne.out.telemetry.emptyParts === 0 && !says(keptOne, partsC[1]) && keptOne.out.telemetry.partSeats === on.out.telemetry.partSeats && keptOne.out.telemetry.partsUnseen === 0
+        && keptNone.out.telemetry.emptyParts === 1 && says(keptNone, partsC[1]) && keptNone.deltas.join('').split(lineOf(partsC[1])).length === 2 && keptNone.deltas.join('') === off.deltas.join('')
+        && keptNone.out.telemetry.partSeats === on.out.telemetry.partSeats && keptNone.out.telemetry.partsUnseen === 0,
+        ascii(JSON.stringify([telC(keptOne), says(keptOne, partsC[1]), telC(keptNone), says(keptNone, partsC[1]), keptNone.deltas.join('') === off.deltas.join('')])));
+      // whichever of a part's own searches brought its records -- its own words alone, or its completed question alone -- they are that part's
+      const nthC = (n) => { let k = 0; return pooledC((input) => (asked(input).includes(WITR) ? WITRS : (asked(input).includes(FITR) ? ((k += 1) === n ? FITRS : []) : []))); };
+      const byNth = [await two({ fatwa: nthC(1) }), await two({ fatwa: nthC(2) }), await two({ fatwa: nthC(3) })];
+      ok('CC34-Cm A PART\'S LISTS ARE ITS OWN WHICHEVER OF ITS SEARCHES BROUGHT THEM (C1): the store answers the second question\'s subject to ONE search of the two the turn makes for it (its own words; its completed question) -- to the first alone, then to the second alone: either way its five records are that part\'s, they take their seats by turns with the first part\'s, and the part is not empty; answered to neither, the part is empty as before',
+        byNth.slice(0, 2).every((r) => same(brief(r).slice(0, 6), ['W1', 'F1', 'W2', 'F2', 'W3', 'F3']) && brief(r).filter((x) => x[0] === 'F').length === 5 && /\+5$/u.test(String(r.out.telemetry.partSeats)) && r.out.telemetry.partsUnseen === 0 && r.out.telemetry.emptyParts === 0 && !says(r, partsC[1]))
+        && brief(byNth[2]).every((x) => x[0] === 'W') && /\+0$/u.test(String(byNth[2].out.telemetry.partSeats)) && byNth[2].out.telemetry.emptyParts === 1 && says(byNth[2], partsC[1]),
+        ascii(JSON.stringify(byNth.map((r) => [telC(r), brief(r).slice(0, 7)]))));
+      // a turn of one part, and a young or a teen reader's turn of two: the turn of before
+      const sameTurnC = (a, b) => String(a.calls.askUser) === String(b.calls.askUser) && String(a.calls.askUser).length > 0 && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.deltas.join('') === b.deltas.join('') && JSON.stringify(a.calls.queries) === JSON.stringify(b.calls.queries);
+      const oneOn = await run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC }); const oneOff = await run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, env: OFFC });
+      const minorsC = [];
+      for (const band of ['teen', 'young']) { const a = await two({ band }); const b = await two({ band, env: OFFC }); minorsC.push([band, sameTurnC(a, b), 'partSeats' in a.out.telemetry, 'partsUnseen' in a.out.telemetry]); }
+      ok('CC34-Ci A TURN OF ONE PART IS THE TURN OF BEFORE, AND SO IS A YOUNG OR A TEEN READER\'S (Done-when 3): one question over the same store -- the judge\'s request, the writer\'s request, the sources\' queries and the reply are those of the switch off, and the turn prints no seat; a teen and a young reader\'s turn of two parts is the turn of the switch off in all four, and prints no seat',
+        sameTurnC(oneOn, oneOff) && oneOn.out.telemetry.fatwaPooled === 25 && !('partSeats' in oneOn.out.telemetry) && !('partsUnseen' in oneOn.out.telemetry)
+        && minorsC.length === 2 && minorsC.every((x) => x[1] === true && x[2] === false && x[3] === false),
+        ascii(JSON.stringify([sameTurnC(oneOn, oneOff), oneOn.out.telemetry.fatwaPooled, 'partSeats' in oneOn.out.telemetry, minorsC])));
+      // C3, the rule itself: a part whose own searches returned rows none of which the judge is shown is unseen; a part whose searches returned nothing is empty as before
+      const rowU = (id, more = {}) => ({ kind: 'fatwa', recordId: id, ...more });
+      const pU = (rows) => ({ rows });
+      const sidesU = [{ part: 0, near: false, ids: ['a1', 'a2'] }, { part: 1, near: false, ids: ['b1', 'b2'] }, { part: -1, near: false, ids: ['w1'] }];
+      const unseenOf = (parts, sides, shown, shared) => { const r = BW2.bw2PartsUnseen(parts, sides, shown, shared); return [[...r.unseen], r.seats]; };
+      const sharedRow = rowU('s1'); const sharedMap = new Map([[sharedRow, new Set([1])]]);
+      ok('CC34-Cj THE SERVER\'S LINE NEEDS THE JUDGE\'S EYES (C3, bw2PartsUnseen): a part whose own fatwa lists returned records none of which is among the rows shown is UNSEEN, and so is a part with rows of its own gather none of which is shown; it is seen by a row that carries its tag, by a row it shares with another part, or by a fatwa of one of its own lists whatever tag that row carries; a part whose searches returned nothing at all is NOT unseen -- it is empty, as before; the seats of a part are the fatwas of its own lists among the rows shown, and the lists of the whole are no part\'s',
+        same(unseenOf([pU([]), pU([])], sidesU, [rowU('a1', { qpart: 0 }), rowU('w1')]), [[1], [1, 0]])
+        && same(unseenOf([pU([]), pU([rowU('x9', { qpart: 1 })])], [sidesU[0]], [rowU('a1', { qpart: 0 })]), [[1], [1, 0]])
+        && same(unseenOf([pU([]), pU([])], sidesU, [rowU('a1', { qpart: 0 }), rowU('b2', { qpart: 0 })]), [[], [1, 1]])
+        && same(unseenOf([pU([]), pU([rowU('x9')])], [sidesU[0]], [rowU('a1', { qpart: 0 }), { kind: 'lib_book', recordId: 'L1', qpart: 1 }]), [[], [1, 0]])
+        && same(unseenOf([pU([]), pU([rowU('s1')])], [sidesU[0]], [rowU('a2'), sharedRow], sharedMap), [[], [1, 0]])
+        && same(unseenOf([pU([]), pU([])], [sidesU[0], sidesU[2]], [rowU('a1'), rowU('w1')]), [[], [1, 0]])
+        && same(unseenOf([pU([]), pU([])], sidesU, []), [[0, 1], [0, 0]]) && same(unseenOf([pU([]), pU([])], null, [rowU('a1')]), [[], [0, 0]]) && same(unseenOf(null, sidesU, [rowU('a1')]), [[], []]),
+        ascii(JSON.stringify([unseenOf([pU([]), pU([])], sidesU, [rowU('a1', { qpart: 0 }), rowU('w1')]), unseenOf([pU([]), pU([])], sidesU, [])])));
+      // the switch and the seams
+      const CURES_C = await esm('lib/cures.js');
+      const turnSrcC = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const askSrcC = fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8');
+      ok('CC34-Ck THE SWITCH AND THE SEAMS: the row is CC34_C_PART_SEATS, on where it is not set and off by off, false and 0; the turn gives the cut its sides on an adult\'s turn of two parts or more that are no chapter\'s senses, where the fatwas are ranked, and on no other; the gather writes a search\'s own list beside its pool and the turn alone reads the row (one seat); the lists of a gather the turn reuses beside its own are the whole\'s but for the last gather\'s (its pieces are not this gather\'s parts -- no driven row holds a reused gather that searched pieces of its own: this line is held here alone); the count of empty parts leaves out a part unseen; the turn hands the helper the rows the judge is shown; and the handler prints the two fields only where the turn wrote them',
+        CURES_C.CURES.CS && CURES_C.CURES.CS.row === 'CC34_C_PART_SEATS' && CURES_C.cureOn('CS', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('CS', { CC34_C_PART_SEATS: v }) === false)
+        && turnSrcC.split("const seatsOn = band === 'adult' && cureOn('CS', env) && f3On && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);").length === 2
+        && turnSrcC.split("ctx.fatwaPool = ctx.poolFatwas ? { lists: 0, seen: new Map(), sides: [] } : null;").length === 2 && turnSrcC.split("cureOn('CS'").length === 2
+        && turnSrcC.split('const emptyParts = qparts.filter((p, i) => !ownRowOf(i) && !sharedRowOf(i) && !partsUnseen.has(i));').length === 2
+        && turnSrcC.split('const seen34 = bw2PartsUnseen(qparts, fatwaSides, candidates, partsOfRow);').length === 2
+        && turnSrcC.split("...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });").length === 2
+        && turnSrcC.split("const own = !last || g === list.length - 1; // (a gather the turn reuses: its pieces are not this gather's parts)").length === 2
+        && turnSrcC.split("for (const s of pool.sides) fatwaSides.push({ part: s.part === 'whole' ? wholeAt : (own && Number.isInteger(s.part) ? partAt(s.part - 1) : -1), near: s.near === true, ids: s.ids });").length === 2
+        && turnSrcC.split('add(gathered, (k) => (k < ownBefore ? nowOf(k) : -1), true);').length === 2
+        && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') > turnSrcC.indexOf('if (cutF3.ranked) { candidates = cutF3.rows;') && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') < turnSrcC.indexOf('// K2: judge exactly the flag-off candidates')
+        && askSrcC.split("...(typeof t.partSeats === 'string' ? { partSeats: t.partSeats, partsUnseen: Number.isInteger(t.partsUnseen) ? t.partsUnseen : 0 } : {}),").length === 2);
+    }
+
+    // ---------------------------------------------------------------- CC32 Q (2026-12-23): A QUOTATION IS ONE UNIT IN WHATEVER MARKS IT IS WRITTEN
+    // MEASURED (LIVE17 message 5; CC32 Q0 on b5ed95a0): a saying written in straight marks or in curly marks was cut at a stop inside it; its
+    // first half (the speaker and the opening of the saying) was held and its second half went out alone -- a closing mark with no opening and
+    // no speaker. The sayings of these rows are invented (their wording is this guard's, not a source's).
+    {
+      const OFFQ = { CC32_Q_QUOTE_WHOLE: 'off' };
+      const UQ = await esm('lib/bw2-units.js');
+      const cutQ = (text, quoteWhole, step = 0) => { const c = UQ.createUnitCutter(null, quoteWhole === undefined ? {} : { quoteWhole }); const got = []; if (step) { for (let i = 0; i < text.length; i += step) got.push(...c.push(text.slice(i, i + step))); } else got.push(...c.push(text)); got.push(...c.end()); return got.map((u) => u.body); };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const DQ = '"'; const CO = '\u201c'; const CC = '\u201d';
+      const SAID = 'وقال ' + IBN_BAZ + ': ';
+      const IN1 = 'المسح على الخفين جائز. لا حرج فيه'; // (the words of the saying: a stop stands inside them)
+      const TAIL = '، وذكر أن ذلك ثابت [[1]].';
+      const NEXT = 'وهذه جملة أخرى بعدها [[1]].';
+      const straight = SAID + DQ + IN1 + DQ + TAIL; const curly = SAID + CO + IN1 + CC + TAIL; const guil = SAID + '«' + IN1 + '»' + TAIL;
+      const asks = SAID + DQ + 'هل يجوز المسح؟ نعم يجوز' + DQ + TAIL; const dots = SAID + DQ + 'يجوز المسح على الخفين... إلى مدة معلومة' + DQ + TAIL;
+      ok('CC32-Qa A SAYING IN STRAIGHT OR CURLY MARKS IS ONE UNIT (Q1): told that a quotation is whole, the cutter ends no unit at a stop, a question mark or a run of dots inside the marks -- the saying with its speaker and its citation is one unit and the sentence after it is its own; told nothing it cuts each at the mark inside, as before',
+        [straight, curly, asks, dots].every((t) => same(cutQ(t + ' ' + NEXT, true), [t, NEXT]))
+        && [straight, curly, asks, dots].every((t) => cutQ(t + ' ' + NEXT, false).length === 3 && same(cutQ(t + ' ' + NEXT, false), cutQ(t + ' ' + NEXT, undefined)))
+        && same(cutQ(straight + ' ' + NEXT, false)[0], SAID + DQ + 'المسح على الخفين جائز.'),
+        ascii(JSON.stringify([straight, curly, asks, dots].map((t) => [cutQ(t + ' ' + NEXT, true).length, cutQ(t + ' ' + NEXT, false).length]))));
+      const two = SAID + DQ + IN1 + DQ + '، ثم قال: ' + DQ + 'وهذا ثابت. وهو المعتمد' + DQ + ' [[1]].';
+      const closedThenStop = SAID + DQ + IN1 + DQ + '.';
+      ok('CC32-Qb THE NEXT STRAIGHT MARK CLOSES (Q1): two sayings in straight marks in one sentence are one unit and the sentence after them is its own; a stop that stands after the closing mark ends the unit as any stop does',
+        same(cutQ(two + ' ' + NEXT, true), [two, NEXT]) && same(cutQ(closedThenStop + ' ' + NEXT, true), [closedThenStop, NEXT]),
+        ascii(JSON.stringify([cutQ(two + ' ' + NEXT, true).length, cutQ(closedThenStop + ' ' + NEXT, true).length])));
+      const guilOpenStraight = '«نص ' + DQ + 'أوله. ثم آخره» [[1]]. ' + NEXT;            // (one straight mark inside guillemets, never closed)
+      const guilPair = '«قال له ' + DQ + 'اذهب. ثم عد' + DQ + ' فذهب» [[1]]. ' + NEXT;      // (a pair of straight marks inside guillemets)
+      const quranOpenCurly = '\ufd3f نص ' + CO + ' أوله. ثم آخره \ufd3e [[1]]. ' + NEXT;      // (a curly opening mark inside the Quranic brackets, never closed)
+      const guilInside = SAID + DQ + 'قال «نعم. هو كذلك» ثم مضى. وانتهى' + DQ + TAIL;       // (guillemets inside a saying in straight marks)
+      ok('CC32-Qc INSIDE GUILLEMETS OR THE QURANIC BRACKETS NEITHER MARK IS READ (Q3): a straight or a curly mark that stands inside them opens nothing -- the units are the units of a cutter told nothing, to the letter; guillemets inside a saying in straight marks are held with it',
+        [guilOpenStraight, guilPair, quranOpenCurly, guil + ' ' + NEXT].every((t) => same(cutQ(t, true), cutQ(t, false)))
+        && cutQ(guilOpenStraight, true).length === 2 && cutQ(guilPair, true).length === 2 && cutQ(quranOpenCurly, true).length === 2
+        && same(cutQ(guil + ' ' + NEXT, true), [guil, NEXT]) && same(cutQ(guilInside + ' ' + NEXT, true), [guilInside, NEXT]),
+        ascii(JSON.stringify([guilOpenStraight, guilPair, quranOpenCurly, guilInside + ' ' + NEXT].map((t) => [cutQ(t, true).length, cutQ(t, false).length]))));
+      const afterLetter = 'وتمام النص السابق' + DQ + ' ثم جملة تنتهي هنا. ' + NEXT;            // (a closing mark whose opening is not in the unit)
+      const noSpace = 'قال:' + DQ + IN1 + DQ + ' [[1]]. ' + NEXT;
+      const bracket = 'ورد في الجواب (' + DQ + IN1 + DQ + ') [[1]]. ' + NEXT;
+      const head = DQ + IN1 + DQ + ' [[1]]. ' + NEXT;
+      ok('CC32-Qd WHERE A STRAIGHT MARK OPENS (Q2): at the head of a unit and after a space, an opening bracket or a colon; a straight mark that stands after a letter opens nothing -- the stop after it ends the unit as before',
+        same(cutQ(afterLetter, true), cutQ(afterLetter, false)) && cutQ(afterLetter, true).length === 2
+        && [noSpace, bracket, head].every((t) => cutQ(t, true).length === 2 && cutQ(t, true)[1] === NEXT && cutQ(t, false).length === 3),
+        ascii(JSON.stringify([afterLetter, noSpace, bracket, head].map((t) => [cutQ(t, true).length, cutQ(t, false).length]))));
+      const openLine = SAID + DQ + 'المسح على الخفين جائز. لا حرج فيه، وذلك ثابت [[1]].';     // (a straight mark that is never closed)
+      const waits = (text) => { const c = UQ.createUnitCutter(null, { quoteWhole: true }); return c.push(text).length; };
+      const atBreak = (text) => { const c = UQ.createUnitCutter(null, { quoteWhole: true }); return c.push(text + '\n').map((u) => u.body); };
+      ok('CC32-Qe A MARK THAT IS NEVER CLOSED HOLDS NOTHING PAST ITS LINE (Q1): the unit ends at its line break and the next line is cut as before; while the text is arriving a unit whose quotation is open gives nothing, as one with an open guillemet gives nothing, and its line break gives it at once -- no unit waits past its line break',
+        same(cutQ(openLine + '\n' + NEXT + ' ' + NEXT, true), [openLine, NEXT, NEXT])
+        && waits(openLine + ' ') === 0 && waits(SAID + '«' + IN1 + ' [[1]]. ') === 0 && waits(SAID + CO + IN1 + ' [[1]]. ') === 0
+        && same(atBreak(openLine), [openLine]) && same(atBreak(SAID + CO + IN1 + ' [[1]].'), [SAID + CO + IN1 + ' [[1]].']),
+        ascii(JSON.stringify([cutQ(openLine + '\n' + NEXT + ' ' + NEXT, true).length, waits(openLine + ' '), atBreak(openLine).length])));
+      const arriving = [straight + ' ' + NEXT, curly + ' ' + NEXT, two + ' ' + NEXT, guilInside + ' ' + NEXT, openLine + '\n' + NEXT, afterLetter, guilOpenStraight, dots + ' ' + NEXT, asks + '\n' + NEXT];
+      ok('CC32-Qf THE SAME UNITS HOWEVER THE TEXT ARRIVES (Q1): each text of these rows, arriving one character at a time and in pieces of 3, 7 and 14, gives the units it gives whole',
+        arriving.every((t) => [1, 3, 7, 14].every((step) => same(cutQ(t, true, step), cutQ(t, true)))),
+        ascii(JSON.stringify(arriving.map((t) => [1, 3, 7, 14].map((step) => cutQ(t, true, step).length)))));
+      // THE WHOLE TURN: one row, whose text holds the saying; it is the named speaker's own, or another scholar's
+      const rowOf = (publisher, scholarId, n) => ({ kind: 'fatwa', title: 'حكم المسح على الخفين', url: 'https://binbaz.org.sa/fatwas/' + n, publisher, scholarId, recordId: String(n), text: 'السؤال: ما حكم المسح على الخفين؟ الجواب: ' + IN1 + '، وذلك ثابت.', passage: 'السؤال: ما حكم المسح على الخفين؟ الجواب: ' + IN1 + '، وذلك ثابت.' });
+      const SPEAKERS = rowOf(IBN_BAZ, 'binbaz', 3301); const ANOTHERS = rowOf('ابن عثيمين', 'binothaimeen', 3302);
+      const sent = (r) => r.deltas.join('');
+      const tq = (r) => [r.out.telemetry.unitsReleased, r.out.telemetry.unitsHeld, r.out.telemetry.heldUnsupportedAttribution];
+      const HALF2 = 'لا حرج فيه' + DQ; // (the second half of the saying: its closing mark with no opening and no speaker)
+      const sOn = await run({ fatwa: [SPEAKERS], writerText: straight }); const sOff = await run({ fatwa: [SPEAKERS], writerText: straight, env: OFFQ });
+      const cOn = await run({ fatwa: [SPEAKERS], writerText: curly }); const cOff = await run({ fatwa: [SPEAKERS], writerText: curly, env: OFFQ });
+      const gOn = await run({ fatwa: [SPEAKERS], writerText: guil }); const gOff = await run({ fatwa: [SPEAKERS], writerText: guil, env: OFFQ });
+      ok('CC32-Qg THE SAYING IS JUDGED WITH ITS CITATION AND RELEASED (the whole turn, an adult): a named speaker, the saying in straight marks with a stop inside them, the citation after the closing mark, a row that is that speaker\'s and holds the words -- one unit, released, and the reader is sent the saying whole with its speaker; the same in curly marks; with the row off the first half is held and the second half goes out alone, as measured; a saying in guillemets is sent as it was, to the letter, either way',
+        same(tq(sOn), [1, 0, 0]) && sent(sOn).includes(SAID + DQ + IN1 + DQ) && same(tq(cOn), [1, 0, 0]) && sent(cOn).includes(SAID + CO + IN1 + CC)
+        && same(tq(sOff), [1, 1, 1]) && sent(sOff).includes(HALF2) && !sent(sOff).includes(SAID) && same(tq(cOff), [1, 1, 1]) && !sent(cOff).includes(SAID)
+        && same(tq(gOn), [1, 0, 0]) && sent(gOn) === sent(gOff) && same(tq(gOn), tq(gOff)),
+        ascii(JSON.stringify([tq(sOn), tq(sOff), tq(cOn), tq(cOff), tq(gOn), tq(gOff)])));
+      const nOn = await run({ fatwa: [ANOTHERS], writerText: straight }); const nOff = await run({ fatwa: [ANOTHERS], writerText: straight, env: OFFQ });
+      const nCurly = await run({ fatwa: [ANOTHERS], writerText: curly });
+      ok('CC32-Qh A SAYING NO ROW SUPPORTS IS HELD WHOLE (the whole turn, an adult): the row is another scholar\'s -- the unit is held with its reason and NO part of the saying reaches the reader, no closing mark and no tail; with the row off its second half reaches the reader, as measured',
+        same(tq(nOn), [0, 1, 1]) && !sent(nOn).includes('لا حرج فيه') && !sent(nOn).includes(DQ) && same(tq(nCurly), [0, 1, 1]) && !sent(nCurly).includes('لا حرج فيه') && !sent(nCurly).includes(CC)
+        && sent(nOff).includes(HALF2),
+        ascii(JSON.stringify([tq(nOn), tq(nOff), tq(nCurly)])));
+      const teenOn = await run({ fatwa: [SPEAKERS], writerText: straight, band: 'teen' }); const teenOff = await run({ fatwa: [SPEAKERS], writerText: straight, band: 'teen', env: OFFQ });
+      const CURES_Q = await esm('lib/cures.js');
+      const bwSrcQ = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const unitsSrcQ = fs.readFileSync(path.join(REPO, 'lib', 'bw2-units.js'), 'utf8');
+      ok('CC32-Qi AN ADULT\'S TURN ALONE, AND ONE SWITCH (Q3): a teen reader\'s turn is cut as before whatever the row says; the row is CC32_Q_QUOTE_WHOLE under the key Q, on where it is not set, off by off, false and 0; the turn hands its releaser the word for an adult and for no one else, the releaser hands it to its cutter, the cutter to the one function that finds a unit\'s end, and the release reads no row of the environment for it',
+        sent(teenOn) === sent(teenOff) && same(tq(teenOn), tq(teenOff)) && same(tq(teenOn), tq(sOff)) && sent(teenOn) === sent(sOff)
+        && CURES_Q.CURES.Q && CURES_Q.CURES.Q.row === 'CC32_Q_QUOTE_WHOLE' && CURES_Q.cureOn('Q', {}) === true && ['off', 'false', '0'].every((v) => CURES_Q.cureOn('Q', { CC32_Q_QUOTE_WHOLE: v }) === false)
+        && bwSrcQ.split("    quoteWhole: band === 'adult' && cureOn('Q', env),\n").length === 2 && bwSrcQ.split('quoteWhole').length === 2
+        && unitsSrcQ.split('  const cutter = createUnitCutter(byRef, { unbox, quoteWhole });\n').length === 2
+        && unitsSrcQ.split('      const end = pipeLine ? pipeLineEnd(rest, final) : findUnitEnd(rest, final, quoteWhole);\n').length === 2
+        && !unitsSrcQ.includes('CC32_Q_QUOTE_WHOLE') && !unitsSrcQ.includes("cureOn('Q'"),
+        ascii(JSON.stringify([tq(teenOn), tq(teenOff), tq(sOff), bwSrcQ.split('quoteWhole').length])));
+    }
+    // ---------------------------------------------------------------- CC32 N (2026-12-23): A PART IS NAMED BY ITS QUESTION, WHOLE
+    // MEASURED (LIVE17 messages 3 and 6; CC32 N0 on b5ed95a0): the short title takes the question word off a part's head and cuts it at five words, so
+    // a reader saw a heading that began in the middle of a question, and the server's line that no text was found named two words that say nothing
+    // of what was asked. The questions of these rows are invented (other subjects than the look's). The store of each row answers by what it is asked.
+    {
+      const OFFN = { CC32_N_PART_NAME: 'off' };
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const QMARK = '\u061f'; const DOTS = '\u2026'; const CM = '\u060c';
+      const len = (s) => [...s].length;
+      const fatN = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const N_A = fatN(3301, 'حكم صلاة الوتر', 'صلاة الوتر سنة مؤكدة لا ينبغي تركها.');
+      const N_B = fatN(3302, 'الدليل على سنية صلاة الوتر', 'ثبت في السنة المواظبة على صلاة الوتر في الحضر والسفر.');
+      const askedN = (input) => String((input && input.query) || '');
+      const WITRN = 'الوتر'; const TAWARRUQN = 'التورق';
+      const sentN = (r) => r.deltas.join('');
+      const headingsOf = (text) => String(text).split('\n').filter((line) => /^###\s/u.test(line));
+      const tn = (r) => [r.out.telemetry.parts, r.out.telemetry.emptyParts, r.out.telemetry.unitsReleased, r.out.telemetry.unitsHeld, r.out.telemetry.heldUncitedRuling || 0, r.out.telemetry.heldEmptyHeading || 0];
+      // ---- the name (bw2PartName), the reader's own words of a part (bw2OwnPartQuestions), the question a part is named by (bw2PartQuestions)
+      const SHORTQ = 'هل يجوز الجمع بين الصلاتين في السفر؟';
+      const C1 = 'ما حكم من سافر إلى بلد بعيد ثم نوى الإقامة فيه'; const C2 = 'وهل يقصر الصلاة في تلك المدة'; const C3 = 'وما الدليل على ذلك من السنة النبوية الصحيحة؟';
+      const LONG3 = C1 + CM + ' ' + C2 + CM + ' ' + C3;
+      const NOMARK = 'ما حكم من سافر إلى بلد بعيد ثم نوى الإقامة فيه مدة طويلة وهل يقصر الصلاة في تلك المدة أم يتم صلاته كلها؟';
+      const INNUM = 'ما حكم من ملك 2,500 دينار ومضى عليها عام كامل وأخرج عنها 2.5 بالمئة ثم زاد ماله في أثناء العام زيادة كبيرة؟';
+      const TWOQ = 'ما حكم من سافر إلى بلد بعيد ثم نوى الإقامة فيه مدة طويلة؟ فهل يقصر الصلاة في تلك المدة أم يتم صلاته كلها أم ماذا يفعل؟';
+      const firstWord = (s) => String(s).trim().split(' ')[0];
+      const Q2N = 'ما حكم صلاة الوتر؟ وهل ثبت فيها حديث؟';
+      const DONE2N = ['ما حكم صلاة الوتر؟', 'هل ثبت في صلاة الوتر حديث؟'];
+      const cut2N = BW2.questionParts(Q2N);
+      const done = (list) => list.map((text) => ({ text }));
+      const own2 = BW2.bw2OwnPartQuestions(Q2N, cut2N);
+      const pq = (understood, places) => BW2.bw2PartQuestions(Q2N, cut2N, done(understood), places).map((x) => x.whole);
+      ok('CC32-Na THE NAME IS THE QUESTION WHOLE (N1): a question no longer than a heading carries is its own name to the letter, question mark and first word kept; a longer one is cut at its END, before the last clause mark that leaves it no longer than that, and closed with the ellipsis mark -- never in the middle of a clause; one with no clause mark, or whose only marks stand inside a number, stays whole; one cut after an inner question mark keeps that mark; the length is 80',
+        BW2.BW2_PART_NAME_MAX === 80 && len(SHORTQ) <= 80 && BW2.bw2PartName(SHORTQ) === SHORTQ && BW2.bw2PartName('  ' + SHORTQ.replace(' ', '   ') + ' ') === SHORTQ
+        && len(LONG3) > 80 && len(C1 + CM + ' ' + C2) < 80 && BW2.bw2PartName(LONG3) === C1 + CM + ' ' + C2 + DOTS
+        && len(NOMARK) > 80 && BW2.bw2PartName(NOMARK) === NOMARK && len(INNUM) > 80 && BW2.bw2PartName(INNUM) === INNUM
+        && len(TWOQ) > 80 && BW2.bw2PartName(TWOQ) === TWOQ.slice(0, TWOQ.indexOf(QMARK) + 1) + DOTS
+        && [SHORTQ, LONG3, NOMARK, INNUM, TWOQ].every((q) => firstWord(BW2.bw2PartName(q)) === firstWord(q)),
+        ascii(JSON.stringify([len(SHORTQ), len(LONG3), len(C1 + CM + ' ' + C2), len(BW2.bw2PartName(LONG3)), len(NOMARK), len(INNUM), len(TWOQ), len(BW2.bw2PartName(TWOQ))])));
+      ok('CC32-Nb THE QUESTION A PART IS NAMED BY (N1): the cut takes the question marks off the parts and the reader\'s own words of each part are given back with the mark the reader wrote; a part takes the completed question that stands at it -- by the place the reading\'s questions took, in whatever order the reading lists them, else part by part where they are as many -- and a part no completed question stands at takes the reader\'s own words; a completed question with no question mark takes the reader\'s; a part the reader did not end on a question mark is not said to be asked',
+        cut2N.length === 2 && cut2N.every((p) => !/[\u061f?]/u.test(p.text)) && same(own2, ['ما حكم صلاة الوتر؟', 'هل ثبت فيها حديث؟'])
+        && same(pq(DONE2N, null), DONE2N) && same(pq([DONE2N[1], DONE2N[0]], [1, 0]), DONE2N) && same(pq([DONE2N[1], DONE2N[0]], null), [DONE2N[1], DONE2N[0]])
+        && same(pq(DONE2N, []), own2) && same(pq([DONE2N[0]], null), own2) && same(pq([DONE2N[1]], [1]), [own2[0], DONE2N[1]])
+        && same(pq(DONE2N.map((q) => q.replace(QMARK, '')), null), DONE2N)
+        && same(BW2.bw2PartQuestions(Q2N, cut2N, done(DONE2N), null).map((x) => x.asked), [true, true])
+        && same(BW2.bw2PartQuestions(Q2N.replace(/\u061f$/u, '.'), cut2N, [], null).map((x) => x.asked), [true, false])
+        && same(BW2.bw2PartQuestions(Q2N, cut2N, done(DONE2N), null).map((x) => x.name), DONE2N),
+        ascii(JSON.stringify([cut2N.length, own2.length, pq(DONE2N, null).length])));
+      // ---- the turn: the writer is told the parts by their questions, and nothing else of the turn's requests is moved
+      const witrN = (input) => (askedN(input).includes(WITRN) ? [N_A, N_B] : []);
+      const WRN = 'صلاة الوتر سنة مؤكدة [[1]].';
+      const named2 = partsAsNamed(Q2N, DONE2N);
+      const ruleInN = (r, rule) => JSON.stringify(r.calls.writerBody || {}).includes(JSON.stringify(rule).slice(1, -1));
+      const withoutN = (r, rule) => JSON.stringify(r.calls.writerBody || {}).split(JSON.stringify(rule).slice(1, -1)).join('<RULE>');
+      const RULE_NEW = BW2.bw2PartsRule(named2, []); const RULE_OLD = BW2.bw2PartsRule(cut2N, []);
+      const tOn = await run({ question: Q2N, understood: DONE2N, fatwa: witrN, writerText: WRN });
+      const tOff = await run({ question: Q2N, understood: DONE2N, fatwa: witrN, writerText: WRN, env: OFFN });
+      ok('CC32-Nc THE WRITER IS TOLD THE PARTS BY THEIR QUESTIONS, AND NOTHING ELSE IS MOVED (N1, N4): on an adult\'s turn whose reading understood two questions the rule of the parts lists each part\'s question whole as its heading -- the completed question, not the short title -- and the rule\'s other words are the words it had; the writer\'s request is the switch-off request but for those names, the judge is asked the very request, every source is asked the very things, and as many rows are kept',
+        named2.length === 2 && same(named2.map((p) => p.title), DONE2N) && cut2N.every((p, k) => p.title !== DONE2N[k]) && RULE_NEW.includes('### ' + DONE2N[0] + '\n### ' + DONE2N[1])
+        && RULE_NEW.split('### ' + DONE2N[0]).join('### ' + cut2N[0].title).split('### ' + DONE2N[1]).join('### ' + cut2N[1].title) === RULE_OLD
+        && ruleInN(tOn, RULE_NEW) && !ruleInN(tOn, RULE_OLD) && ruleInN(tOff, RULE_OLD) && !ruleInN(tOff, RULE_NEW) && withoutN(tOn, RULE_NEW) === withoutN(tOff, RULE_OLD) && withoutN(tOn, RULE_NEW).includes('<RULE>')
+        && tOn.calls.askUser === tOff.calls.askUser && tOn.calls.askUser.length > 0 && JSON.stringify(tOn.calls.queries) === JSON.stringify(tOff.calls.queries)
+        && tOn.out.telemetry.judgeKept === tOff.out.telemetry.judgeKept && tOn.calls.writer === 1 && sentN(tOn) === sentN(tOff),
+        ascii(JSON.stringify([named2.length, ruleInN(tOn, RULE_NEW), ruleInN(tOff, RULE_OLD), withoutN(tOn, RULE_NEW) === withoutN(tOff, RULE_OLD), tOn.calls.askUser === tOff.calls.askUser, tn(tOn), tn(tOff)])));
+      // ---- the release: the heading that is a part's own question is a LABEL
+      const BODY1 = 'صلاة الوتر سنة مؤكدة [[1]].'; const BODY2 = 'ثبتت المواظبة على صلاة الوتر في الحضر والسفر [[2]].';
+      const HEAD1 = '### ' + DONE2N[0]; const HEAD2 = '### ' + DONE2N[1];
+      const WR_HEADS = HEAD1 + '\n' + BODY1 + '\n\n' + HEAD2 + '\n' + BODY2;
+      const hOn = await run({ question: Q2N, understood: DONE2N, fatwa: witrN, writerText: WR_HEADS });
+      // a question that holds a word of a ruling
+      const Q7 = 'هل يجوز الجمع بين الصلاتين في السفر؟ وكم مدة قصر الصلاة؟';
+      const DONE7 = ['هل يجوز الجمع بين الصلاتين في السفر؟', 'كم مدة قصر الصلاة في السفر؟'];
+      const SAFAR = 'السفر';
+      const N_S1 = fatN(3311, 'حكم الجمع بين الصلاتين في السفر', 'الجمع بين الصلاتين في السفر مشروع عند الحاجة.');
+      const N_S2 = fatN(3312, 'مدة قصر الصلاة في السفر', 'المسافر له القصر مدة سفره ما لم ينو الإقامة.');
+      const safarN = (input) => (askedN(input).includes(SAFAR) || askedN(input).includes('القصر') || askedN(input).includes('الجمع') ? [N_S1, N_S2] : []);
+      const SB1 = 'الجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].'; const SB2 = 'للمسافر القصر مدة سفره [[2]].';
+      const H71 = '### ' + DONE7[0]; const H72 = '### ' + DONE7[1];
+      const WR7 = H71 + '\n' + SB1 + '\n\n' + H72 + '\n' + SB2;
+      const rOn = await run({ question: Q7, understood: DONE7, fatwa: safarN, writerText: WR7 });
+      ok('CC32-Nd THE HEADING THAT IS A PART\'S OWN QUESTION REACHES THE READER (N1; the whole turn, an adult): a writer that writes each heading its rule lists and a sentence with its citation under it -- the reader is sent two headings, each its part\'s question whole on a line of its own, and no third; a question that holds a word of a ruling is not read as a ruling (nothing held; the control -- such a line where none was handed -- is row CC32-Ne, at the release itself)',
+        same(headingsOf(sentN(hOn)), [HEAD1, HEAD2]) && sentN(hOn).includes(HEAD1 + '\n' + BODY1.replace(' [[1]]', '')) && hOn.out.telemetry.unitsHeld === 0
+        && same(headingsOf(sentN(rOn)), [H71, H72]) && rOn.out.telemetry.unitsHeld === 0 && !(rOn.out.telemetry.heldUncitedRuling > 0),
+        ascii(JSON.stringify([headingsOf(sentN(hOn)).length, tn(hOn), headingsOf(sentN(rOn)).length, tn(rOn)])));
+      // the label at the release itself
+      const UNN = await esm('lib/bw2-units.js');
+      const rowsN = [{ ...N_S1, ref: 1 }, { ...N_S2, ref: 2 }];
+      const playN = async (writer, more = {}) => { const out = []; const r = UNN.createBw2Releaser({ rows: rowsN, emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, partQuestions: [H71, H72], ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held }; };
+      const UNCITED = 'يجب على المسافر أن يقصر صلاته.'; // (a ruling with no citation: held)
+      const lone = await playN(H71 + '\n' + SB1 + '\n\n' + H72 + '\n' + UNCITED);
+      const spelled = await playN('###  ' + DONE7[0].replace(QMARK, '') + ' [[1]]\n' + SB1);
+      const plainLine = await playN(DONE7[0] + '\n' + SB1);
+      const notHanded = await playN(H71 + '\n' + SB1, { partQuestions: null });
+      const another = await playN('### هل يجوز الجمع بين الصلاتين في الحضر؟\n' + SB1);
+      const twoLabels = await playN(H71 + '\n' + H72 + '\n' + SB2);
+      ok('CC32-Ne THE LABEL WAITS, AND IT IS THE SERVER\'S OWN LINE (the release itself): a part\'s question in its heading waits for the first unit under it that goes out -- where the unit under it is held the heading is not sent and is counted an empty heading; the writer\'s spelling of the line (no question mark, a citation after it, two spaces) goes out as the line the server handed; a line that is the question with no heading mark is no label, and neither is a heading that is another question nor any heading where no line was handed -- each is read as a sentence and held as the uncited ruling it reads as; a part\'s question with nothing under it before the next part\'s question is not sent and is counted an empty heading',
+        twoLabels.text.split('\n')[0] === H72 && !twoLabels.text.includes(H71) && twoLabels.holds.empty_heading === 1 && twoLabels.held === 1
+        && lone.text.includes(H71 + '\n') && !lone.text.includes(H72) && !lone.text.includes(UNCITED.slice(0, 12)) && lone.holds.empty_heading === 1 && lone.holds.uncited_ruling === 1
+        && spelled.text.split('\n')[0] === H71 && !spelled.text.split('\n')[0].includes('[[') && spelled.held === 0
+        && !plainLine.text.includes(DONE7[0]) && plainLine.holds.uncited_ruling === 1
+        && !notHanded.text.includes(H71) && notHanded.holds.uncited_ruling === 1 && !another.text.includes('###') && another.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([lone.holds, lone.released, spelled.holds, spelled.released, plainLine.holds, notHanded.holds, another.holds, twoLabels.holds, twoLabels.released, twoLabels.held])));
+      // a question that holds a quotation and more words after it; a question that holds a word of a report, with a saying under it
+      const HQ = '### ما معنى قول «الدين النصيحة» عند أهل العلم؟';
+      const quoted = await playN(HQ + '\n' + SB1, { partQuestions: [HQ] });
+      const quotedOff = await playN(HQ + '\n' + SB1, { partQuestions: null });
+      const HR = '### هل ثبت حديث عن الجمع بين الصلاتين في السفر؟';
+      const SAYING = 'قال الشيخ ابن باز: الجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].';
+      const report = await playN(HR + '\n' + SAYING, { partQuestions: [HR] });
+      const reportOff = await playN(HR + '\n' + SAYING, { partQuestions: null });
+      ok('CC32-Nf THE LABEL IS ONE LINE AND NO PART OF THE WRITER\'S SENTENCES (the release itself): a part\'s question that holds a quotation with words after it is not taken apart as a heading welded to a paragraph -- the reader is sent the line whole; one that holds a word of a report and ends on its question mark opens no reported exchange with the saying under it -- the heading and the saying are two units, the saying judged alone; [control: no line handed] the first is taken apart at the closing mark and the second is joined to the saying under it',
+        quoted.text.split('\n')[0] === HQ && quoted.held === 0 && quotedOff.text.split('\n')[0] !== HQ
+        && report.text.split('\n')[0] === HR && report.released === 2 && report.held === 0 && reportOff.released !== 2,
+        ascii(JSON.stringify([quoted.released, quoted.held, quoted.holds, quotedOff.released, quotedOff.holds, report.released, report.held, report.holds, reportOff.released, reportOff.holds])));
+      // ---- the server's line that no text was found on a part (N3)
+      const Q3N = 'ما حكم صلاة الوتر؟ وما حكم بيع التورق؟';
+      const DONE3N = ['ما حكم صلاة الوتر؟', 'ما حكم بيع التورق؟'];
+      const cut3N = BW2.questionParts(Q3N); const named3 = partsAsNamed(Q3N, DONE3N);
+      const witrOnly = (input) => (askedN(input).includes(WITRN) && !askedN(input).includes(TAWARRUQN) ? [N_A] : []);
+      const LINE_NEW = 'لم أقف على نصٍّ يجيب عن: «' + DONE3N[1] + '»'; // (the wording of the order, up to the names of what was searched)
+      const LINE_OLD_SHORT = 'لم أقف على نصٍّ في ' + (cut3N[1] ? cut3N[1].title : ''); const LINE_OLD_NAMED = 'لم أقف على نصٍّ في ' + DONE3N[1];
+      const NOT_FOUND = 'لم أقف';
+      const count = (text, piece) => String(text).split(piece).length - 1;
+      const eOn = await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN });
+      const eOff = await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, env: OFFN });
+      const SRC = ['فتاوى', 'مكتبة'];
+      const forms = BW2.partSentenceForms(named3[1], SRC);
+      ok('CC32-Ng THE SERVER\'S LINE NAMES THE PART BY ITS QUESTION (N3): the line of a part named by its question is, to the letter, the wording of the order -- with the names of what was searched, and with none -- and the line of any other part is the line it was; an empty part of an adult\'s turn whose reading understood the questions gets that line once, and the older wording nowhere; [control: the row off] the older wording with the short title, once',
+        named3.length === 2 && named3[1].byQuestion === true && named3[1].title === DONE3N[1] && named3[1].shortTitle === cut3N[1].title
+        && BW2.questionPartSentence(named3[1], SRC) === LINE_NEW + ' فيما بُحث فيه (' + SRC.join('، ') + ').' && BW2.questionPartSentence(named3[1], []) === LINE_NEW + '.'
+        && BW2.questionPartSentence(cut3N[1], SRC) === LINE_OLD_SHORT + ' فيما بُحث فيه (' + SRC.join('، ') + ').' && BW2.questionPartSentence(cut3N[1], []) === LINE_OLD_SHORT + '.'
+        && eOn.out.telemetry.emptyParts === 1 && count(sentN(eOn), LINE_NEW) === 1 && count(sentN(eOn), NOT_FOUND) === 1 && !sentN(eOn).includes(LINE_OLD_SHORT)
+        && eOff.out.telemetry.emptyParts === 1 && count(sentN(eOff), LINE_OLD_SHORT) === 1 && count(sentN(eOff), NOT_FOUND) === 1 && !sentN(eOff).includes(LINE_NEW),
+        ascii(JSON.stringify([named3.length, tn(eOn), count(sentN(eOn), LINE_NEW), count(sentN(eOn), NOT_FOUND), tn(eOff), count(sentN(eOff), LINE_OLD_SHORT), count(sentN(eOff), NOT_FOUND)])));
+      const wrote = [];
+      for (const line of [LINE_NEW + '.', LINE_OLD_NAMED + '.', LINE_OLD_SHORT + '.', forms[0], forms[1], forms[2]]) wrote.push(await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN + '\n\n' + line }));
+      ok('CC32-Nh NO SECOND LINE UNDER THE FIRST (N3): what recognises the server\'s line recognises it in the wording of now and in the two older ones -- the older wording with the part\'s question and with its short title -- each with and without the names of what was searched, and no other part\'s line; a writer that itself writes any of them under its answer: the reader is sent ONE line that no text was found on that part, the server\'s, in the wording of now',
+        forms.length === 3 && forms[0] === BW2.questionPartSentence(named3[1], SRC) && forms[1] === LINE_OLD_NAMED + ' فيما بُحث فيه (' + SRC.join('، ') + ').' && forms[2] === LINE_OLD_SHORT + ' فيما بُحث فيه (' + SRC.join('، ') + ').'
+        && same(BW2.partSentenceForms(cut3N[1], SRC), [BW2.questionPartSentence(cut3N[1], SRC)])
+        && forms.every((f) => BW2.carriesPartSentence('نص الجواب.\n\n' + f, named3[1], SRC)) && !forms.some((f) => BW2.carriesPartSentence('نص الجواب.\n\n' + f, named3[0], SRC))
+        && !BW2.carriesPartSentence('نص الجواب.', named3[1], SRC)
+        && wrote.length === 6 && wrote.every((r) => count(sentN(r), NOT_FOUND) === 1 && count(sentN(r), LINE_NEW) === 1 && !sentN(r).includes(LINE_OLD_SHORT) && !sentN(r).includes(LINE_OLD_NAMED)),
+        ascii(JSON.stringify([forms.length, wrote.map((r) => [count(sentN(r), NOT_FOUND), count(sentN(r), LINE_NEW)])])));
+      // ---- the valve reads the answer without the parts' own questions (N1)
+      const Q8 = 'ما حكم صلاة الوتر في السفر؟ وما حكم صلاة الضحى في السفر؟';
+      const DONE8 = ['ما حكم صلاة الوتر في السفر؟', 'ما حكم صلاة الضحى في السفر؟'];
+      const DUHA = 'الضحى';
+      const named8 = partsAsNamed(Q8, DONE8);
+      const witrNotDuha = (input) => (askedN(input).includes(WITRN) && !askedN(input).includes(DUHA) ? [N_A] : []);
+      const H81 = '### ' + DONE8[0]; const WRN_PLAIN = WRN.replace(' [[1]]', '');
+      const LINE8 = 'لم أقف على نصٍّ يجيب عن: «' + DONE8[1] + '»';
+      const vOn = await run({ question: Q8, understood: DONE8, fatwa: witrNotDuha, writerText: H81 + '\n' + WRN });
+      ok('CC32-Nk THE VALVE READS THE ANSWER WITHOUT THE PARTS\' OWN QUESTIONS (N1): the heading of one part is the reader\'s question and no answer to another part -- where the first part\'s question holds two words of the empty second part\'s question, the server\'s line for the second part is still written, once, under the first part\'s heading and answer; [control: the valve itself] read with that heading it takes the second part for answered, read without it it does not',
+        named8.length === 2 && named8[1] && BW2.partSentenceWanted(named8[1], H81 + '\n' + WRN_PLAIN) === false && BW2.partSentenceWanted(named8[1], WRN_PLAIN) === true
+        && vOn.out.telemetry.emptyParts === 1 && same(headingsOf(sentN(vOn)), [H81]) && count(sentN(vOn), LINE8) === 1 && count(sentN(vOn), NOT_FOUND) === 1,
+        ascii(JSON.stringify([named8.length, named8[1] ? [BW2.partSentenceWanted(named8[1], H81 + '\n' + WRN_PLAIN), BW2.partSentenceWanted(named8[1], WRN_PLAIN)] : null, tn(vOn), headingsOf(sentN(vOn)).length, count(sentN(vOn), LINE8), count(sentN(vOn), NOT_FOUND)])));
+      // ---- the turns that are not named by their questions
+      const ONEQ = 'ما حكم صلاة الوتر؟';
+      const pairs = [
+        [await run({ question: ONEQ, understood: [ONEQ], fatwa: witrN, writerText: WRN }), await run({ question: ONEQ, understood: [ONEQ], fatwa: witrN, writerText: WRN, env: OFFN })], // one part (N2)
+        [await run({ question: Q3N, fatwa: witrOnly, writerText: WRN }), await run({ question: Q3N, fatwa: witrOnly, writerText: WRN, env: OFFN })], // no reading
+        [await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'teen' }), await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'teen', env: OFFN })],
+        [await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'young' }), await run({ question: Q3N, understood: DONE3N, fatwa: witrOnly, writerText: WRN, band: 'young', env: OFFN })],
+      ];
+      const CURES_N = await esm('lib/cures.js');
+      const bwSrcN = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8'); const unitsSrcN = fs.readFileSync(path.join(REPO, 'lib', 'bw2-units.js'), 'utf8');
+      ok('CC32-Ni A TURN OF ONE PART, A TURN WITH NO READING AND A YOUNG OR A TEEN READER\'S TURN ARE NAMED AS BEFORE, AND ONE SWITCH (N2): each is the switch-off turn -- the same text to the letter, the same writer\'s request, the same judge\'s request -- and a turn of one part is sent no heading made of its question; the row is CC32_N_PART_NAME under the key N, on where it is not set, off by off, false and 0; it is read once, in the turn, for an adult whose reading understood the questions of a turn of two parts or more that is no chapter and no plan of its own; the release is handed the lines and reads no switch',
+        pairs.every(([a, b]) => sentN(a) === sentN(b) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser) && !sentN(pairs[0][0]).includes('###')
+        && count(sentN(pairs[1][0]), LINE_OLD_SHORT) === 1 && !sentN(pairs[1][0]).includes(LINE_NEW)
+        && CURES_N.CURES.N && CURES_N.CURES.N.row === 'CC32_N_PART_NAME' && CURES_N.cureOn('N', {}) === true && ['off', 'false', '0'].every((v) => CURES_N.cureOn('N', { CC32_N_PART_NAME: v }) === false)
+        && bwSrcN.split("cureOn('N', env)").length === 3 // (CC33 R2: read once more, where a stretch's own reading gives the turn a part -- that part is named as this turn names its parts; rows CC33-Rb, Rc)
+        && bwSrcN.split("  const partNameOn = band === 'adult' && cureOn('N', env) && !reading && understoodParts.length > 0 && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);\n").length === 2
+        && bwSrcN.split("    partQuestions: partNameOn ? qparts.filter((p) => p && p.asked).map((p) => '### ' + p.title) : null,\n").length === 2
+        && !unitsSrcN.includes('CC32_N_PART_NAME') && !unitsSrcN.includes("cureOn('N'") && unitsSrcN.split('partQuestionOf(').length === 4,
+        ascii(JSON.stringify([pairs.map(([a, b]) => [sentN(a) === sentN(b), JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody)]), bwSrcN.split("cureOn('N', env)").length, unitsSrcN.split('partQuestionOf(').length])));
+      ok('CC32-Nj THE SEATS AFTER THE WRITER READ THE LINE BY ITS THREE WORDINGS, AND THE SHORT TITLE STAYS ON THE PART (N3; a row of seams, and said as one): through a turn a seat cannot be shown an older wording -- on a turn of parts the release holds every unit of the writer that holds the words of that line before the seat reads the text sent (row CC32-Nh: the writer\'s own line is held and the reply holds one line) -- so the two seats and the part are pinned in the code itself: each seat asks what recognises the three wordings, and the turn keeps the short title beside the name',
+        bwSrcN.split("      if (carriesPartSentence(String(wire.sent || ''), p, searched)) return;").length === 2
+        && bwSrcN.split("    if (!carriesPartSentence(String(wire.sent || ''), p, searched) && partSentenceWanted(p, answerText())) { releaser.append(sentence); absenceAppended = true; }\n").length === 2
+        && bwSrcN.split("({ ...p, shortTitle: p.title, title: named[k].name, byQuestion: true, asked: named[k].asked })").length === 2
+        // (CC33 W: the count is of the function's own line, the two seats and -- since part W -- the one helper that asks it of a line whatever sources it names, carriesAbsenceLine)
+        && bwSrcN.split('carriesPartSentence(').length === 5 && bwSrcN.split('  return carriesPartSentence(text, part, []);').length === 2,
+        ascii(JSON.stringify([bwSrcN.split('carriesPartSentence(').length, bwSrcN.split('shortTitle: p.title').length])));
+    }
+
+    // ---------------------------------------------------------------- CC33 O (2026-12-23): THE FIRST WORDS A READER SEES ARE NOT JOINED TO A SENTENCE HE NEVER SAW
+    // MEASURED (LIVE18 messages 3 and 10; CC33 O0 on 45916fb8): under a part's heading the first unit was held and the next went out with the fa that
+    // joined it to the held one -- the seat that takes a conjunction off acted only where nothing at all had gone out, and the heading had; on the older
+    // road a first line was removed and the next opened the reply on a welded word no list holds. O1: one rule at every head. O2: the welded fa of a
+    // word no list holds goes where the rest of the word stands as a word of its own in the reader's message or in the reply. O3: a count.
+    // The texts of these rows are invented (another subject than the look's). The handler's side is in the request-plan guard (rows CC33-Ok to Oo).
+    {
+      const O33 = 'CC33_O_OPENING'; const OFFO = { [O33]: 'off' };
+      const OC = await esm('lib/opening-conjunction.js'); const UO = await esm('lib/bw2-units.js'); const FRO = await esm('lib/finalize-reader-text.js');
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const fatO = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const O_R1 = fatO(3311, 'حكم الجمع بين الصلاتين في السفر', 'الجمع بين الصلاتين في السفر مشروع عند الحاجة.');
+      const O_R2 = fatO(3312, 'مدة قصر الصلاة في السفر', 'المسافر له القصر مدة سفره ما لم ينو الإقامة.');
+      const QO = 'هل يجوز الجمع بين الصلاتين في السفر؟ وكم مدة قصر الصلاة؟';
+      const DONEO = ['هل يجوز الجمع بين الصلاتين في السفر؟', 'كم مدة قصر الصلاة في السفر؟'];
+      const HO1 = '### ' + DONEO[0]; const HO2 = '### ' + DONEO[1];
+      const HELD = 'يجب على المسافر أن يقصر صلاته.'; // (a ruling with no citation: the release holds it)
+      const SO1 = 'الجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].'; const SO2 = 'للمسافر القصر مدة سفره [[2]].';
+      const WELD = 'فجمع الصلاتين في السفر مشروع عند الحاجة، وهو جمع ثابت [[1]].'; // (its first word: fa welded to a word that stands again in the unit, and in no list)
+      const WELD2 = 'فقصر المسافر ثابت مدة سفره، وهو قصر مشروع [[2]].';
+      const FA_AL = 'فالجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].'; const WAW_AL = 'والجمع بين الصلاتين في السفر مشروع عند الحاجة [[1]].';
+      const ROOT = 'فرض المسافر القصر مدة سفره [[2]].'; // (a word whose fa is of its root: the rest of it is no word of the message or the reply)
+      const bare = (s) => s.replace(/ \[\[\d\]\]/g, '');
+      const noFa = (s) => s.replace(/^[\u0641\u0648]/u, '');
+      const playO = async (writer, more = {}) => { const out = []; const r = UO.createBw2Releaser({ rows: [{ ...O_R1, ref: 1 }, { ...O_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, partQuestions: [HO1, HO2], question: QO, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const both = async (writer) => [await playO(writer), await playO(writer, { headRule: true })];
+      const under1 = (unit) => HO1 + '\n' + HELD + ' ' + unit + '\n\n' + HO2 + '\n' + SO2;
+      const sent1 = (unit) => HO1 + '\n' + bare(unit) + '\n\n' + HO2 + '\n' + bare(SO2);
+
+      // ---- O2: the function
+      const sw = (t, lex = [], after = true) => OC.stripWeldedFa(t, { afterRemoval: after, lexiconOf: lex });
+      const W_IN = 'فجمع الصلاتين مشروع، وهو جمع ثابت.'; const W_ALONE = 'فجمع الصلاتين مشروع.';
+      // (ten words whose fa is of the root, each at a head after a removal; the rest of none is a word of the message or of the other nine)
+      const ROOTS = ['فتاوى اللجنة في هذا الباب كثيرة.', 'فضيلة الصبر عظيمة.', 'فتح مكة كان في رمضان.', 'فقه الصلاة باب واسع.', 'فصل في أحكام السفر.', 'فقيه البلد أفتى بذلك.', 'فضل قراءة القرآن كبير.', 'فوائد الحديث كثيرة.', 'فهرس الكتاب في آخره.', 'فائدة الحديث ظاهرة.'];
+      ok('CC33-Oa THE WELDED FA OF A WORD NO LIST HOLDS (O2; lib/opening-conjunction.js stripWeldedFa): at a head after a removal a first word that begins with fa loses that letter where the rest of the word stands as a word of its own later in the same text, elsewhere in the reply, or in the reader\'s message -- the letter goes with the vowel mark it carried, the leading space and every other letter stay; it keeps the letter where nothing was removed, where the rest of the word stands nowhere, where the rest is one letter, where the word itself stands again with its fa (doubt is not a strip), and where the text opens on a tag, a heading or a quotation mark; ten words whose fa is of the root are returned byte for byte',
+        sw(W_IN).text === noFa(W_IN) && sw(W_IN).stripped === true && sw(W_ALONE, ['', 'وهذا جمع ثابت.']).text === noFa(W_ALONE) && sw(W_ALONE, ['ما حكم جمع الصلاتين؟']).text === noFa(W_ALONE)
+        && sw('  ' + W_IN).text === '  ' + noFa(W_IN) && sw('فَجَمْعُ الصلاتين مشروع، وهو جمع ثابت.').text === 'جَمْعُ الصلاتين مشروع، وهو جمع ثابت.'
+        && sw(W_IN, [], false).text === W_IN && sw(W_IN, [], false).stripped === false && OC.stripWeldedFa(W_IN).text === W_IN
+        && sw(W_ALONE).text === W_ALONE && sw(W_ALONE).stripped === false && sw(W_ALONE, ['ما حكم الجمع؟']).text === W_ALONE
+        && sw(W_IN, ['فجمع المسافر رخصة.']).text === W_IN && sw('في السفر رخص، وهذه ي من الحروف.').stripped === false
+        && sw('### ' + W_IN).stripped === false && sw('<source n="1"></source> ' + W_IN).stripped === false && sw('\u00ab' + W_IN).stripped === false && sw('').text === '' && sw(null).text === ''
+        && ROOTS.length === 10 && ROOTS.every((t) => sw(t, [QO, ROOTS.filter((x) => x !== t).join(' ')]).text === t),
+        ascii(JSON.stringify([sw(W_IN).stripped, sw(W_ALONE).stripped, sw(W_IN, [], false).stripped, sw(W_IN, ['فجمع المسافر رخصة.']).stripped, ROOTS.map((t) => sw(t, [QO, ROOTS.filter((x) => x !== t).join(' ')]).stripped)])));
+
+      // ---- O1: the older road's seat (the reply as written, the reply as the rules that remove left it)
+      const ch = (before, after, question = '') => OC.cleanHeadsAfterRemoval(before, after, { question });
+      const L_W = 'فجمع الصلاتين مشروع عند الحاجة، وهو جمع ثابت.'; const L_LIST = 'فمن سافر جاز له الجمع.'; const L_WAW = 'والجمع بين الصلاتين مشروع.'; const TAIL = 'والله أعلم.';
+      const L_W2 = 'فقصر المسافر ثابت، وهو قصر مشروع.'; const L_ROOT = 'فقه السفر باب واسع.'; const B1 = bare(SO1); const B2 = bare(SO2);
+      const J = (...lines) => lines.join('\n\n');
+      const hd = (h1, h2) => HO1 + '\n' + h1 + '\n\n' + HO2 + '\n' + h2;
+      ok('CC33-Ob THE HEADS OF WHAT IS LEFT (O1; lib/opening-conjunction.js cleanHeadsAfterRemoval): handed the reply as its writer wrote it and the reply as the rules that remove left it -- a first line that was not the writer\'s first line loses its welded letter: a word of the closed list, a waw, and a welded fa no list holds (by the reply\'s own words, or by the reader\'s message); the lines after the head are never read; the same under a heading, under the second heading alone, and under both (the count says how many); a head the writer wrote as the head is byte for byte though a line after it was removed; with nothing removed the text is returned as it is; a word of the root keeps its letter; a welded fa whose rest stands nowhere keeps it; under a heading the writer\'s text does not hold nothing is touched; a line that opens on a tag is passed over and the prose after it is the head',
+        same(ch(J(HELD, L_W, TAIL), J(L_W, TAIL)), { text: J(noFa(L_W), TAIL), cleaned: 1 }) && same(ch(J(HELD, L_LIST, TAIL), J(L_LIST, TAIL)), { text: J(noFa(L_LIST), TAIL), cleaned: 1 })
+        && same(ch(J(HELD, L_WAW), L_WAW), { text: noFa(L_WAW), cleaned: 1 }) && same(ch(J(HELD, W_ALONE), W_ALONE, 'ما حكم جمع الصلاتين؟'), { text: noFa(W_ALONE), cleaned: 1 })
+        && same(ch(J(HELD, W_ALONE), W_ALONE), { text: W_ALONE, cleaned: 0 }) && same(ch(J(HELD, L_ROOT, TAIL), J(L_ROOT, TAIL)), { text: J(L_ROOT, TAIL), cleaned: 0 })
+        && same(ch(J(L_W, HELD, TAIL), J(L_W, TAIL)), { text: J(L_W, TAIL), cleaned: 0 }) && same(ch(J(HELD, L_W), J(HELD, L_W)), { text: J(HELD, L_W), cleaned: 0 })
+        && same(ch(hd(HELD + '\n' + L_W, B2), hd(L_W, B2)), { text: hd(noFa(L_W), B2), cleaned: 1 })
+        && same(ch(hd(B1, HELD + '\n' + L_W2), hd(B1, L_W2)), { text: hd(B1, noFa(L_W2)), cleaned: 1 })
+        && same(ch(hd(HELD + '\n' + L_W, HELD + '\n' + L_W2), hd(L_W, L_W2)), { text: hd(noFa(L_W), noFa(L_W2)), cleaned: 2 })
+        && same(ch(hd(L_W + '\n' + HELD, L_W2), hd(L_W, L_W2)), { text: hd(L_W, L_W2), cleaned: 0 })
+        && same(ch(hd(HELD + '\n' + L_W, B2), '### عنوان آخر\n' + L_W), { text: '### عنوان آخر\n' + L_W, cleaned: 0 })
+        && same(ch(J(HELD, '<source n="1"></source>', L_W), J('<source n="1"></source>', L_W)), { text: J('<source n="1"></source>', noFa(L_W)), cleaned: 1 })
+        && same(ch('', ''), { text: '', cleaned: 0 }) && same(ch(J(HELD, L_W), ''), { text: '', cleaned: 0 }),
+        ascii(JSON.stringify([ch(J(HELD, L_W, TAIL), J(L_W, TAIL)).cleaned, ch(J(HELD, L_LIST, TAIL), J(L_LIST, TAIL)).cleaned, ch(J(HELD, L_WAW), L_WAW).cleaned, ch(J(L_W, HELD, TAIL), J(L_W, TAIL)).cleaned, ch(hd(HELD + '\n' + L_W, HELD + '\n' + L_W2), hd(L_W, L_W2)).cleaned, ch(hd(HELD + '\n' + L_W, B2), '### x\n' + L_W).cleaned])));
+
+      // ---- O1 at the release: the first prose under a heading, after a unit held under that heading
+      const [cOff, cOn] = await both(under1(WELD)); const [aOff, aOn] = await both(under1(FA_AL)); const [vOff, vOn] = await both(under1(WAW_AL));
+      const [kOff, kOn] = await both(HO1 + '\n' + HELD + ' ' + HELD.replace('يجب', 'يلزم') + ' ' + WELD + '\n\n' + HO2 + '\n' + SO2);
+      ok('CC33-Oc [control: the turn\'s word not handed] THE CAUSE, AND A HEAD UNDER A HEADING AFTER A HELD UNIT (O1, O2; the release itself): two parts under their headings, the first unit of the first part held as an uncited ruling, the next opening on a welded letter -- with the turn\'s word not handed the unit goes out under the heading WITH its letter (the cause: the seat acted only where nothing had gone out, and the heading had) in each of three shapes; with the word handed the letter goes in each: a fa before the article, a waw (as at the start of a reply whose head was removed), and a fa welded to a word no list holds whose rest stands again in the unit; every other letter of the reply is the same; the release counts one head cleaned; two units held under the heading: the same',
+        cOff.text === sent1(WELD) && cOff.cleaned === undefined && cOff.holds.uncited_ruling === 1 && cOn.text === sent1(noFa(WELD)) && cOn.cleaned === 1 && cOn.held === cOff.held && cOn.released === cOff.released
+        && aOff.text === sent1(FA_AL) && aOn.text === sent1(noFa(FA_AL)) && aOn.cleaned === 1 && vOff.text === sent1(WAW_AL) && vOn.text === sent1(noFa(WAW_AL)) && vOn.cleaned === 1
+        && kOff.text === sent1(WELD) && kOff.holds.uncited_ruling === 2 && kOn.text === sent1(noFa(WELD)) && kOn.cleaned === 1,
+        ascii(JSON.stringify([cOff.text === sent1(WELD), cOff.holds, cOn.text === sent1(noFa(WELD)), cOn.cleaned, aOff.text === sent1(FA_AL), aOn.cleaned, vOff.text === sent1(WAW_AL), vOn.cleaned, kOn.cleaned, kOff.holds])));
+      const second = HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + HELD + ' ' + WELD2; const secondSent = (unit) => HO1 + '\n' + bare(SO1) + '\n\n' + HO2 + '\n' + bare(unit);
+      const [sOff, sOn] = await both(second);
+      const heldAbove = HO1 + '\n' + SO1 + ' ' + HELD + '\n\n' + HO2 + '\n' + WELD2; const [hOff, hOn] = await both(heldAbove);
+      ok('CC33-Od THE SECOND HEADING: A UNIT HELD UNDER IT, NOT ONE HELD ABOVE IT (O1): the unit held is the first under the second part\'s heading -- the next unit goes out under that heading without its letter and one head is counted; the unit held stood under the FIRST heading, after a released one -- the first prose under the second heading is the unit its writer wrote there, byte for byte, and no head is counted',
+        sOff.text === secondSent(WELD2) && sOn.text === secondSent(noFa(WELD2)) && sOn.cleaned === 1 && sOn.holds.uncited_ruling === 1
+        && hOff.text === secondSent(WELD2) && hOn.text === hOff.text && hOn.cleaned === 0 && hOn.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([sOff.text === secondSent(WELD2), sOn.text === secondSent(noFa(WELD2)), sOn.cleaned, hOn.text === hOff.text, hOn.cleaned, hOn.holds])));
+      const FA_AL2 = 'فالقصر ثابت للمسافر مدة سفره [[2]].';
+      const [lOff, lOn] = await both(HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + HELD + ' ' + FA_AL2);
+      const [l0Off, l0On] = await both(HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + SO2 + ' ' + HELD + ' ' + FA_AL2);
+      ok('CC33-Op [control: the turn\'s word not handed] A FA-AND-ARTICLE UNIT AT THE HEAD OF A LATER PART IS A HEAD, NOT A UNIT THAT LEANS (O1): under the SECOND heading the first unit is held and the next, a cited unit, opens on fa and the article -- with the word not handed it is held as leaning on the held one and its heading is dropped as empty (under the first heading of a reply the same unit went out: nothing had gone out when the rule was read); with the word handed it goes out under its heading without the letter, as at the start of a reply, and one head is counted; the same unit after a unit that WENT OUT under that heading and a held one is no head: held as before, with the word handed or not',
+        lOff.holds.dependent_on_held === 1 && lOff.holds.empty_heading === 1 && !lOff.text.includes(HO2) && lOff.text === HO1 + '\n' + bare(SO1)
+        && lOn.text === secondSent(noFa(FA_AL2)) && lOn.cleaned === 1 && !lOn.holds.dependent_on_held && !lOn.holds.empty_heading && lOn.holds.uncited_ruling === 1
+        && l0On.text === l0Off.text && l0On.holds.dependent_on_held === 1 && l0Off.holds.dependent_on_held === 1 && l0On.cleaned === 0 && l0On.text.includes(HO2 + '\n' + bare(SO2)),
+        ascii(JSON.stringify([lOff.holds, lOff.text.includes(HO2), lOn.text === secondSent(noFa(FA_AL2)), lOn.cleaned, lOn.holds, l0On.text === l0Off.text, l0On.holds, l0On.cleaned])));
+      // ---- O1: the other two kinds of heading the release holds back -- a plan's own name of a part, and a heading of the writer's own
+      const PN1 = 'الجمع في السفر'; const PN2 = 'مدة القصر';
+      const PLAN_O = { parts: [{ title: PN1, text: DONEO[0], served: '', act: '', written: 0 }, { title: PN2, text: DONEO[1], served: '', act: '', written: 1 }], reader: [QO] };
+      const playPlan = async (writer, more = {}) => { const out = []; const r = UO.createBw2Releaser({ rows: [{ ...O_R1, ref: 1 }, { ...O_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, planParts: PLAN_O, question: QO, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const playOwn = async (writer, more = {}) => { const out = []; const r = UO.createBw2Releaser({ rows: [{ ...O_R1, ref: 1 }, { ...O_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, question: QO, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: out.join(''), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const kinds = [];
+      for (const [kind, play, h1, h2] of [['a plan\'s name of a part', playPlan, '### ' + PN1, '### ' + PN2], ['a heading of the writer\'s own', playOwn, '### أحكام الجمع', '### أحكام القصر']]) {
+        const above = h1 + '\n' + SO1 + ' ' + HELD + '\n\n' + h2 + '\n' + WELD2;   // the unit held stands ABOVE the second heading
+        const underIt = h1 + '\n' + SO1 + '\n\n' + h2 + '\n' + HELD + ' ' + WELD2; // the unit held stands UNDER it
+        const aOff = await play(above); const aOn = await play(above, { headRule: true }); const uOff = await play(underIt); const uOn = await play(underIt, { headRule: true });
+        const last = (t) => t.text.trim().split('\n').filter((l) => l.trim()).slice(-1)[0];
+        kinds.push([kind, aOn.text === aOff.text, aOn.cleaned, last(aOn) === bare(WELD2), aOff.held, uOn.text !== uOff.text, uOn.cleaned, last(uOn) === bare(noFa(WELD2)), last(uOff) === bare(WELD2), uOn.text.includes(h2), aOn.text.includes(h2)]);
+      }
+      ok('CC33-Oq EVERY KIND OF HEADING THE RELEASE HOLDS BACK, AND ONLY WHAT WAS HELD UNDER IT (O1): a plan\'s own name of a part, and a heading of the writer\'s own -- where the unit held stands ABOVE the second heading (under the first) the first unit under the second heading is byte for byte with the turn\'s word handed, and no head is counted; where the unit held stands UNDER the second heading that first unit loses its welded letter, one head is counted, and the heading stands over it',
+        kinds.length === 2 && kinds.every((k) => k[1] === true && k[2] === 0 && k[3] === true && k[4] === 1 && k[5] === true && k[6] === 1 && k[7] === true && k[8] === true && k[9] === true && k[10] === true), ascii(JSON.stringify(kinds)));
+      // ---- O2: where the rest of the word is looked for, at the release -- the reader's message, and what has gone out
+      const rLONE = 'فجمع الصلاتين في السفر مشروع عند الحاجة [[1]].'; // (the rest of its first word stands nowhere else in the unit)
+      const rQ_WITH = 'ما حكم جمع الصلاتين في السفر؟ وكم مدة قصر الصلاة؟'; // (a message that holds that rest as a word of its own; QO holds it with the article only)
+      const rmOff = await playO(under1(rLONE), { question: rQ_WITH }); const rmOn = await playO(under1(rLONE), { headRule: true, question: rQ_WITH }); const rmNo = await playO(under1(rLONE), { headRule: true });
+      const rLONE2 = 'فرخصة القصر ثابتة للمسافر مدة سفره [[2]].'; const rSAID1 = 'الجمع بين الصلاتين في السفر رخصة عند الحاجة [[1]].'; // (the first part's unit holds the rest of rLONE2's first word)
+      const routTxt = HO1 + '\n' + rSAID1 + '\n\n' + HO2 + '\n' + HELD + ' ' + rLONE2; const routNo = HO1 + '\n' + SO1 + '\n\n' + HO2 + '\n' + HELD + ' ' + rLONE2;
+      const rgOff = await playO(routTxt); const rgOn = await playO(routTxt, { headRule: true }); const rgNo = await playO(routNo, { headRule: true }); const rgNoOff = await playO(routNo);
+      ok('CC33-Or WHERE THE REST OF THE WORD IS LOOKED FOR AT THE RELEASE (O2): a head under a heading after a held unit, its first word a fa welded to a word that stands nowhere else in the unit -- where the READER\'S MESSAGE holds that word as a word of its own the letter goes, and where the message holds it with the article only the unit is byte for byte; where WHAT HAS GONE OUT of the reply holds it (a unit of the part before) the letter goes, and where nothing that went out holds it the unit is byte for byte',
+        rmOn.text === sent1(noFa(rLONE)) && rmOn.cleaned === 1 && rmOff.text === sent1(rLONE) && rmNo.text === sent1(rLONE) && rmNo.cleaned === 0
+        && rgOn.text === HO1 + '\n' + bare(rSAID1) + '\n\n' + HO2 + '\n' + bare(noFa(rLONE2)) && rgOn.cleaned === 1 && rgOff.text === HO1 + '\n' + bare(rSAID1) + '\n\n' + HO2 + '\n' + bare(rLONE2)
+        && rgNo.text === rgNoOff.text && rgNo.cleaned === 0 && rgNo.text.endsWith(bare(rLONE2)),
+        ascii(JSON.stringify([rmOn.text === sent1(noFa(rLONE)), rmOn.cleaned, rmOff.text === sent1(rLONE), rmNo.text === sent1(rLONE), rmNo.cleaned, rgOn.cleaned, rgOn.text.endsWith(bare(noFa(rLONE2))), rgOff.text.endsWith(bare(rLONE2)), rgNo.text === rgNoOff.text, rgNo.cleaned, rgOn.held, rmOn.held])));
+      // ---- O1: a fa-and-article unit under a heading with NOTHING held under it is read by the release's rules as before
+      const qPOINTS = 'فالقصر كما تقدم رخصة المسافر مدة سفره [[2]].'; // (it points back, and holds a word the held unit alone holds)
+      const qptAbove = HO1 + '\n' + SO1 + ' ' + HELD + '\n\n' + HO2 + '\n' + qPOINTS; const qsOff = await playO(qptAbove); const qsOn = await playO(qptAbove, { headRule: true });
+      ok('CC33-Os A FA-AND-ARTICLE UNIT UNDER A HEADING WITH NOTHING HELD UNDER IT IS READ AS BEFORE (O1): the unit held stands above the second heading; the first unit under that heading opens on a fa and the article, points back, and holds a word the held unit alone holds -- with the turn\'s word handed the reply is the reply without it to the letter, the unit goes out as written and no head is counted',
+        qsOn.text === qsOff.text && qsOn.cleaned === 0 && qsOn.released === qsOff.released && qsOn.held === qsOff.held && qsOn.text.endsWith(bare(qPOINTS)) && qsOn.text.includes(HO2),
+        ascii(JSON.stringify([qsOn.text === qsOff.text, qsOn.cleaned, qsOn.released, qsOff.released, qsOn.held, qsOff.held, qsOn.text.endsWith(bare(qPOINTS)), qsOn.text.includes(HO2), qsOn.holds, qsOff.holds])));
+      const [nOff, nOn] = await both(HO1 + '\n' + WELD + '\n\n' + HO2 + '\n' + SO2); const [qOff, qOn] = await both(HO1 + '\n' + 'فقد ثبت أن ' + SO1 + '\n\n' + HO2 + '\n' + SO2);
+      const mid = HO1 + '\n' + SO1 + ' ' + HELD + ' ' + WELD + '\n\n' + HO2 + '\n' + SO2; const [mOff, mOn] = await both(mid);
+      const [pOff, pOn] = await both(WELD);
+      ok('CC33-Oe NOTHING REMOVED BEFORE THE HEAD: BYTE FOR BYTE (O1): the first unit under a heading with nothing held under it keeps its welded letter -- a word no list holds, and the fa of the four shapes the start of a reply loses -- and so does the first unit of a reply with nothing held; a unit that follows a held one in the MIDDLE of a part, after a unit that went out, is no head and is the unit as written; in each the reply is the reply of the release that was handed no word, and no head is counted',
+        nOn.text === nOff.text && nOff.text === HO1 + '\n' + bare(WELD) + '\n\n' + HO2 + '\n' + bare(SO2) && nOn.cleaned === 0 && nOn.held === 0
+        && qOn.text === qOff.text && qOff.text.includes(HO1 + '\nفقد ثبت') && qOn.cleaned === 0
+        && mOn.text === mOff.text && mOff.text.includes(bare(SO1) + ' ' + bare(WELD)) && mOn.cleaned === 0 && mOn.holds.uncited_ruling === 1
+        && pOn.text === pOff.text && pOff.text === bare(WELD) && pOn.cleaned === 0,
+        ascii(JSON.stringify([nOn.text === nOff.text, nOn.cleaned, qOn.text === qOff.text, qOn.cleaned, mOn.text === mOff.text, mOn.cleaned, mOn.holds, pOn.text === pOff.text, pOn.cleaned])));
+      const [gOff, gOn] = await both(HELD + ' ' + WELD); const [g4Off, g4On] = await both(HELD + ' ' + FA_AL); const [gwOff, gwOn] = await both(HELD + ' ' + WAW_AL);
+      const [u4Off, u4On] = await both('فقد ثبت أن ' + SO1);
+      ok('CC33-Of THE START OF THE REPLY (O1, O2): what the seat did there it does to the letter -- after a held unit the fa before the article and the waw go, with the word handed or not, and with nothing held the fa of the four shapes goes as before; what is new there is the welded fa no list holds: after a held unit the reply opened on it and with the word handed it goes; a head cleaned at the start is counted',
+        g4Off.text === bare(noFa(FA_AL)) && g4On.text === g4Off.text && g4On.cleaned === 1 && gwOff.text === bare(noFa(WAW_AL)) && gwOn.text === gwOff.text && gwOn.cleaned === 1
+        && u4Off.text === 'قد ثبت أن ' + bare(SO1) && u4On.text === u4Off.text && u4On.cleaned === 1
+        && gOff.text === bare(WELD) && gOn.text === bare(noFa(WELD)) && gOn.cleaned === 1 && gOn.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([g4On.text === g4Off.text, g4On.cleaned, gwOn.text === gwOff.text, u4On.text === u4Off.text, gOff.text === bare(WELD), gOn.text === bare(noFa(WELD)), gOn.cleaned])));
+      const [rOff, rOn] = await both(under1(ROOT)); const DOUBT = 'فجمع الصلاتين في السفر مشروع عند الحاجة، وهو جمع ثابت، فجمع المسافر رخصة [[1]].'; const [dOff, dOn] = await both(under1(DOUBT));
+      const [r0Off, r0On] = await both(HELD + ' ' + ROOT);
+      ok('CC33-Og DOUBT IS NOT A STRIP (O2; the release): a word whose fa is of its root, first under a heading after a held unit, and at the start of a reply after a held unit, goes out byte for byte -- the rest of it is no word of the message or the reply; a welded word that stands again WITH its fa later in the unit keeps its letter; in each no head is counted',
+        rOff.text === sent1(ROOT) && rOn.text === rOff.text && rOn.cleaned === 0 && rOn.holds.uncited_ruling === 1 && r0Off.text === bare(ROOT) && r0On.text === r0Off.text && r0On.cleaned === 0
+        && dOff.text === sent1(DOUBT) && dOn.text === dOff.text && dOn.cleaned === 0,
+        ascii(JSON.stringify([rOn.text === rOff.text, rOn.cleaned, r0On.text === r0Off.text, dOn.text === dOff.text, dOn.cleaned])));
+
+      // ---- the whole turn: the turn hands the word for an adult alone, and counts
+      const safarO = (input) => { const q = String((input && input.query) || ''); return q.includes('السفر') || q.includes('القصر') || q.includes('الجمع') ? [O_R1, O_R2] : []; };
+      const sentO = (r) => r.deltas.join('');
+      const WR_O = under1(WELD);
+      // (the turn on which a ruling with no citation is held: the uncited ruling of these rows is the unit held under the heading)
+      const HOLD_O = { runtime: 'STORED_FIQH' }; const envO = (more = {}) => ({ BW2_HOLD_UNCITED_RULINGS: 'on', ...more });
+      const tOn = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, ...HOLD_O, env: envO() }); const tOff = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, ...HOLD_O, env: envO(OFFO) });
+      const tClean = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: HO1 + '\n' + WELD + '\n\n' + HO2 + '\n' + SO2, ...HOLD_O, env: envO() }); const tCleanOff = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: HO1 + '\n' + WELD + '\n\n' + HO2 + '\n' + SO2, ...HOLD_O, env: envO(OFFO) });
+      const minorsO = [];
+      for (const band of ['teen', 'young']) { const a = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, band, ...HOLD_O, env: envO() }); const b = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, band, ...HOLD_O, env: envO(OFFO) }); minorsO.push([band, sentO(a) === sentO(b) && !('headsCleaned' in a.out.telemetry) && !('headsCleaned' in b.out.telemetry) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody), sentO(a).length]); }
+      const wordsO = [];
+      for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await run({ question: QO, understood: DONEO, fatwa: safarO, writerText: WR_O, ...HOLD_O, env: envO({ [O33]: word }) }); wordsO.push([word, sentO(r).includes(HO1 + '\n' + bare(WELD)) ? 'kept' : (sentO(r).includes(HO1 + '\n' + bare(noFa(WELD))) ? 'cleaned' : 'other')]); }
+      const CURES_O = await esm('lib/cures.js');
+      ok('CC33-Oh THE WHOLE TURN, AN ADULT ALONE, ONE SWITCH, AND THE COUNT (O1, O3): a writer that writes two headings, an uncited ruling under the first and then a unit that opens on a welded word -- the reader of an adult\'s turn is sent that unit under its heading without the letter and the turn counts one head cleaned; with the row off the unit goes out with its letter, the turn holds no count, and the writer\'s request and the judge\'s are the same; a turn with nothing held under the heading is the switch-off turn to the letter and counts none; a young and a teen reader\'s turn is the switch-off turn and holds no count; the row is CC33_O_OPENING, on where it is not set, off by off, false and 0 in any case and with spaces around, and on by any other word',
+        sentO(tOff).includes(HO1 + '\n' + bare(WELD)) && !('headsCleaned' in tOff.out.telemetry) && sentO(tOn).includes(HO1 + '\n' + bare(noFa(WELD))) && tOn.out.telemetry.headsCleaned === 1
+        && sentO(tOn) === sentO(tOff).replace(HO1 + '\n' + bare(WELD), HO1 + '\n' + bare(noFa(WELD))) && tOn.out.telemetry.unitsHeld === tOff.out.telemetry.unitsHeld && tOn.out.telemetry.unitsHeld >= 1
+        && JSON.stringify(tOn.calls.writerBody) === JSON.stringify(tOff.calls.writerBody) && tOn.calls.askUser === tOff.calls.askUser
+        && sentO(tClean) === sentO(tCleanOff) && sentO(tClean).includes(HO1 + '\n' + bare(WELD)) && tClean.out.telemetry.headsCleaned === 0
+        && minorsO.every((x) => x[1] === true)
+        && CURES_O.CURES.O && CURES_O.CURES.O.row === O33 && CURES_O.CURES.O.on === true
+        && same(wordsO, [['off', 'kept'], ['false', 'kept'], ['0', 'kept'], [' OFF ', 'kept'], ['on', 'cleaned'], ['true', 'cleaned'], ['1', 'cleaned'], ['x', 'cleaned']]),
+        ascii(JSON.stringify([sentO(tOff).includes(HO1 + '\n' + bare(WELD)), sentO(tOn).includes(HO1 + '\n' + bare(noFa(WELD))), tOn.out.telemetry.headsCleaned, tOn.out.telemetry.unitsHeld, tOff.out.telemetry.unitsHeld, sentO(tClean) === sentO(tCleanOff), tClean.out.telemetry.headsCleaned, minorsO, wordsO])));
+
+      // ---- the finalizer's head seat (O2)
+      const LIFT = 'روى البخاري أن النبي ﷺ قال: «إنما الأعمال بالنيات». ';
+      const F_W = 'فمعناه أن صحة العمل مرتبطة بالنية، وهذا معناه عند أهل العلم.'; const F_ALONE = 'فمعناه أن صحة العمل مرتبطة بالنية.'; const F_ROOT = 'فقه هذا الحديث واسع عند أهل العلم.';
+      const fin = (text, more = {}) => FRO.finalizeReaderText({ text, kind: 'answer', sources: [], ...more });
+      const fOff = fin(LIFT + F_W); const fOn = fin(LIFT + F_W, { headFa: true }); const fKept = fin(F_W, { headFa: true }); const fRoot = fin(LIFT + F_ROOT, { headFa: true });
+      const fNone = fin(LIFT + F_ALONE, { headFa: true }); const fAsked = fin(LIFT + F_ALONE, { headFa: true, question: 'ما معناه عند العلماء؟' });
+      ok('CC33-Oi THE FINALIZER\'S HEAD SEAT (O2; lib/finalize-reader-text.js): the lock lifts the answer\'s first sentence and the next opens it on a welded fa -- with no word from the caller the answer opens on that letter (the seat takes a waw alone); with the caller\'s word the letter goes where the rest of the word stands again in the answer, or in the reader\'s question, and the seat says it cleaned a head; nothing lifted: the answer is byte for byte; a word of the root, and a welded word whose rest stands nowhere, keep their letter and nothing is said',
+        fOff.ok === true && fOff.text === F_W && !('headCleaned' in fOff) && fOn.text === noFa(F_W) && fOn.headCleaned === true && fOn.problems.includes('UNSUPPORTED_TAKHRIJ')
+        && fKept.text === F_W && fKept.replaced === false && !('headCleaned' in fKept) && fRoot.text === F_ROOT && !('headCleaned' in fRoot)
+        && fNone.text === F_ALONE && !('headCleaned' in fNone) && fAsked.text === noFa(F_ALONE) && fAsked.headCleaned === true,
+        ascii(JSON.stringify([fOff.text === F_W, fOn.text === noFa(F_W), fOn.headCleaned, fKept.text === F_W, fRoot.text === F_ROOT, fNone.text === F_ALONE, fAsked.text === noFa(F_ALONE)])));
+      // ---- the finalizer's head seat is told that the seat before it lifted the head (O1: the handler's takhrij lock, api/ask.js `seal`)
+      const zF_WAW = '\u0648' + F_W.slice(1); const zhead12 = (s) => String(s).trim().slice(0, 12);
+      const ztOn = fin(F_W, { headFa: true, headLifted: zhead12(F_W) }); const ztNoWord = fin(F_W, { headLifted: zhead12(F_W) }); const ztOther = fin(F_W, { headFa: true, headLifted: zhead12(LIFT) });
+      const ztEmpty = fin(F_W, { headFa: true, headLifted: '' }); const ztRoot = fin(F_ROOT, { headFa: true, headLifted: zhead12(F_ROOT) }); const ztAlone = fin(F_ALONE, { headFa: true, headLifted: zhead12(F_ALONE) });
+      const ztWaw = fin(zF_WAW, { headFa: true, headLifted: zhead12(zF_WAW) }); const ztWawNo = fin(zF_WAW, { headFa: true }); const ztWawNoWord = fin(zF_WAW, { headLifted: zhead12(zF_WAW) }); const ztOwnWaw = fin(LIFT + zF_WAW, { headFa: true, headLifted: zhead12(LIFT + zF_WAW) });
+      ok('CC33-Ot THE FINALIZER\'S HEAD SEAT IS TOLD THE SEAT BEFORE IT LIFTED THE HEAD (O1; lib/finalize-reader-text.js `headLifted`): this seat lifts nothing itself and is handed a text that opens on a welded fa -- told the first characters of that text as the head the lock left, with the caller\'s word of the turn, the letter goes where the rest of the word stands again and the seat says it cleaned a head; told the head with no word of the turn, told another head (a line put before the reply), or told none: byte for byte and nothing said; a word of the root and a welded word whose rest stands nowhere keep their letter; a welded waw at such a head goes by the seat\'s own rule of a head after a removal and is counted, and with no head told or no word of the turn it stays; a waw this seat takes off after a sentence it lifted ITSELF is the seat\'s rule of before and is not counted, told or not',
+        ztOn.text === noFa(F_W) && ztOn.headCleaned === true && ztNoWord.text === F_W && !('headCleaned' in ztNoWord) && ztOther.text === F_W && !('headCleaned' in ztOther) && ztEmpty.text === F_W && !('headCleaned' in ztEmpty)
+        && ztRoot.text === F_ROOT && !('headCleaned' in ztRoot) && ztAlone.text === F_ALONE && !('headCleaned' in ztAlone)
+        && ztWaw.text === noFa(F_W) && ztWaw.headCleaned === true && ztWawNo.text === zF_WAW && !('headCleaned' in ztWawNo) && ztWawNoWord.text === zF_WAW && !('headCleaned' in ztWawNoWord) && ztOwnWaw.text === noFa(F_W) && !('headCleaned' in ztOwnWaw),
+        ascii(JSON.stringify([ztOn.text === noFa(F_W), ztOn.headCleaned, ztNoWord.text === F_W, ztOther.text === F_W, ztEmpty.text === F_W, ztRoot.text === F_ROOT, ztAlone.text === F_ALONE, ztWaw.text === noFa(F_W), ztWaw.headCleaned, ztWawNo.text === zF_WAW, ztWawNoWord.text === zF_WAW, ztOwnWaw.text === noFa(F_W), 'headCleaned' in ztOwnWaw])));
+
+      // ---- the seams (a row of seams, and said as one: the older road's seat is driven through the handler in the request-plan guard, rows CC33-Ok to Oo)
+      const loopO = read('lib/free-brain/loop.js'); const askO = read('api/ask.js'); const bwO = read('lib/before-writing-v2.js'); const unitsO = read('lib/bw2-units.js'); const finO = read('lib/finalize-reader-text.js'); const openO = read('lib/opening-conjunction.js');
+      ok('CC33-Oj THE SEATS AND THE SWITCH (a row of seams): the switch is read in lib/cures.js alone and handed by the turn -- to the release for an adult (headRule), to the older road for an adult (cleanHeads), to the finalizer for an adult at its two seats that finish an answer (headFa) and never at the seat that finishes the reader\'s own text; the older road reads the heads once, after its rules that remove, never on a turn of work on a text and never on a turn that has put bytes on the wire; the release counts what is held under the heading that waits and forgets it where a heading is queued and where a unit goes out; the handler prints the three counts',
+        [loopO, askO, bwO, unitsO, finO, openO].every((src) => !src.includes(O33))
+        && bwO.split("    headRule: band === 'adult' && cureOn('O', env),\n").length === 2 && bwO.split('headRule').length === 2
+        && askO.split("          cleanHeads: band === 'adult' && cureOn('O'),\n").length === 2 && askO.split("headFa: band === 'adult' && cureOn('O')").length === 3 && askO.split('headFa').length === 3
+        && askO.split("finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts").length === 2
+        && loopO.split("  if (cleanHeads === true && !taskTurn && !streamedThisTurn && draftBeforeRemovals !== null && answer !== draftBeforeRemovals) {\n").length === 2 && loopO.split('cleanHeadsAfterRemoval(').length === 2
+        && loopO.split("    answer = cleanDanglingOpeningConnective(answer);\n    draftBeforeRemovals = answer;\n").length === 2
+        && askO.split("    sealHeads = { was: String(text == null ? '' : text).trim().slice(0, 12), now: String(locked.text == null ? '' : locked.text).trim().slice(0, 12) }; // CC33 O1\n").length === 2 && askO.split("headLifted: sealHeads && sealHeads.now !== sealHeads.was ? sealHeads.now : '', headFa: band === 'adult' && cureOn('O') });").length === 2 && askO.split('headLifted:').length === 2
+        && finO.split("  const liftedAbove = input.headFa === true && typeof input.headLifted === 'string' && input.headLifted !== '' && original.trim().slice(0, 12) === input.headLifted;\n").length === 2 && finO.split('  const headRemoved = ownRemoved || liftedAbove;\n').length === 2
+        && unitsO.split('heldUnderHead = 0;').length === 6 && unitsO.split("    if (reason !== 'empty' && reason !== 'empty_heading') heldUnderHead += 1;").length === 2
+        && unitsO.split("    const headUnder = headRule === true && !!text && (nameWaited || headingWaited) && heldUnderHead > 0;\n").length === 2
+        && unitsO.split("    if (leans === 'fa_noun' && headRule === true && (pendingHeading || pendingPart) && heldUnderHead > 0) leans = '';\n").length === 2
+        && askO.split("...(Number.isInteger(t.headsCleaned) ? { headsCleaned: t.headsCleaned } : {}),").length === 2
+        && askO.split("...(band === 'adult' && cureOn('O') ? { headsCleaned: Number.isInteger(out.headsCleaned) ? out.headsCleaned : 0 } : {}),").length === 2
+        && askO.split("if (result.headCleaned === true && dropLogRoom()) console.log('[finalize/head]', JSON.stringify({ headsCleaned: 1 }));").length === 2
+        && finO.split("input.headFa === true && headRemoved && !unjoined.stripped").length === 2,
+        ascii(JSON.stringify([bwO.split('headRule').length, askO.split('headFa').length, loopO.split('cleanHeadsAfterRemoval(').length, unitsO.split('heldUnderHead = 0;').length])));
+    }
+
+    // ---------------------------------------------------------------- CC34 H (2026-12-24): WHAT FOLLOWS A HELD UNIT STANDS AS A SENTENCE OR WAITS WITH IT
+    // MEASURED (LIVE19 message 8; CC34 H0 on 55b1adc4, CC34-evidence/H0-MEASURE-55b1adc4.txt): under the second heading of an answer of two parts the
+    // reader's first words were a clause that opens on the complementizer, with no verb before it -- the unit its writer wrote before it had been held.
+    // No rule of the release read such an opening; where a waw was welded to it CC33 O's seat took the waw and sent the rest. H1: after a held unit,
+    // with nothing gone out since under its heading, the particle before an article-led noun is taken where the rest is a whole sentence by the
+    // release's own tests, and a unit that opens on the particle bound to a pronoun or to ba waits with the held one. Doubt is neither. H2: the counts
+    // of before. The texts of these rows are invented (another subject than the look's).
+    {
+      const H34 = 'CC34_H_HEAD_WHOLE'; const O33 = 'CC33_O_OPENING'; const OFFH = { [H34]: 'off' };
+      const UH = await esm('lib/bw2-units.js'); const BWH = await esm('lib/before-writing-v2.js'); const CURES_H = await esm('lib/cures.js');
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      const fatH = (n, title, text) => ({ kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text });
+      const H_R1 = fatH(3311, '\u062d\u0643\u0645 \u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631', '\u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631 \u0645\u0634\u0631\u0648\u0639 \u0639\u0646\u062f \u0627\u0644\u062d\u0627\u062c\u0629.');
+      const H_R2 = fatH(3312, '\u0645\u062f\u0629 \u0642\u0635\u0631 \u0627\u0644\u0635\u0644\u0627\u0629 \u0641\u064a \u0627\u0644\u0633\u0641\u0631', '\u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629.');
+      const QH = '\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631\u061f \u0648\u0643\u0645 \u0645\u062f\u0629 \u0642\u0635\u0631 \u0627\u0644\u0635\u0644\u0627\u0629\u061f';
+      const DONEH = ['\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631\u061f', '\u0643\u0645 \u0645\u062f\u0629 \u0642\u0635\u0631 \u0627\u0644\u0635\u0644\u0627\u0629 \u0641\u064a \u0627\u0644\u0633\u0641\u0631\u061f'];
+      const HH1 = '### ' + DONEH[0]; const HH2 = '### ' + DONEH[1];
+      const HELDH = '\u064a\u062c\u0628 \u0639\u0644\u0649 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0623\u0646 \u064a\u0642\u0635\u0631 \u0635\u0644\u0627\u062a\u0647.'; // (a ruling with no citation: the release holds it)
+      const NCH = '\u0644\u0645 \u0623\u0642\u0641 \u0641\u064a \u0627\u0644\u0646\u0635\u0648\u0635 \u0627\u0644\u0645\u0639\u0631\u0648\u0636\u0629 \u0639\u0644\u0649 \u0646\u0635 \u0641\u064a \u0645\u062f\u0629 \u0627\u0644\u0642\u0635\u0631.'; // (the writer's own sentence that no text answers the part: held)
+      const ATTRH = '\u0648\u0627\u0644\u0630\u064a \u0639\u0644\u064a\u0647 \u062c\u0645\u0647\u0648\u0631 \u0623\u0647\u0644 \u0627\u0644\u0639\u0644\u0645.'; // (a group named with no citation: held)
+      const SH1 = '\u0627\u0644\u062c\u0645\u0639 \u0628\u064a\u0646 \u0627\u0644\u0635\u0644\u0627\u062a\u064a\u0646 \u0641\u064a \u0627\u0644\u0633\u0641\u0631 \u0645\u0634\u0631\u0648\u0639 \u0639\u0646\u062f \u0627\u0644\u062d\u0627\u062c\u0629 [[1]].'; const SH2 = '\u0644\u0644\u0645\u0633\u0627\u0641\u0631 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 [[2]].';
+      const AN = '\u0623\u0646'; // (the complementizer, hamza above)
+      // the clause of the witness's shape: the particle, an article-led noun and what is said of it, a second clause joined by the same particle
+      const TAILH = '\u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647\u060c \u0648\u0623\u0646 \u0627\u0644\u0642\u0635\u0631 \u062b\u0627\u0628\u062a \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 [[2]].';
+      const CLH = AN + ' ' + TAILH; const WCLH = '\u0648' + CLH; const FCLH = '\u0641' + CLH;
+      const BOUNDH = '\u0623\u0646\u0647 \u064a\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 [[2]].'; // (the particle with a pronoun welded to it)
+      const BIH = '\u0628' + CLH; // (ba before the particle)
+      const AN_ALONEH = AN + ' \u0627\u0644\u0645\u0633\u0627\u0641\u0631 [[2]].'; // (nothing after the noun)
+      const AN_VERBH = '\u0623\u0646 \u064a\u0642\u0635\u0631 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 \u062b\u0627\u0628\u062a \u0645\u0627 \u0644\u0645 \u064a\u0646\u0648 \u0627\u0644\u0625\u0642\u0627\u0645\u0629 [[2]].'; // (DOUBT: the bare particle before a verb)
+      const AN_BAREH = '\u0623\u0646 \u0642\u0635\u0631 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u062b\u0627\u0628\u062a \u0645\u062f\u0629 \u0633\u0641\u0631\u0647 [[2]].'; // (DOUBT: the bare particle before a word with no article)
+      const INNAH = '\u0625\u0646 ' + TAILH; // (the particle with hamza below opens a sentence)
+      const bare = (s) => s.replace(/ \[\[\d\]\]/g, ''); const cut = (t) => String(t).replace(/\n+$/u, '');
+      const playH = async (writer, more = {}) => { const out = []; const r = UH.createBw2Releaser({ rows: [{ ...H_R1, ref: 1 }, { ...H_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, partQuestions: [HH1, HH2], question: QH, notCoveredSentence: BWH.BW2_NOT_COVERED, headRule: true, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: cut(out.join('')), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const pairH = async (writer, more = {}) => [await playH(writer, more), await playH(writer, { headWhole: true, ...more })];
+      const under2 = (units) => HH1 + '\n' + SH1 + '\n\n' + HH2 + '\n' + units;
+      const sent2 = (units) => HH1 + '\n' + bare(SH1) + '\n\n' + HH2 + '\n' + bare(units);
+      const sent1 = HH1 + '\n' + bare(SH1);
+
+      // ---- the cause (the turn's word not handed) and the cure, after each kind of held unit
+      const causes = [];
+      for (const [name, heldUnit, reason, join] of [['ruling', HELDH, 'uncited_ruling', ' '], ['absence', NCH, 'not_covered_sentence', '\n'], ['group', ATTRH, 'uncited_attribution', ' ']]) {
+        const [off, on] = await pairH(under2(heldUnit + join + CLH));
+        causes.push([name, off.text === sent2(CLH), off.cleaned, off.holds[reason], on.text === sent2(TAILH), on.cleaned, on.holds[reason], on.released === off.released, on.held === off.held, same(on.holds, off.holds)]);
+      }
+      ok('CC34-Ha [control: the turn\'s word not handed] THE CAUSE, AND THE PARTICLE TAKEN AT A HEAD AFTER A HOLD (H1; the release itself): two parts under their headings; under the second the writer\'s first unit is held -- a ruling with no citation, the writer\'s own sentence that no text answers the part, a group named with no citation -- and the next unit opens on the complementizer before an article-led noun: with no word of the turn the reader\'s first words under the heading are that clause as it was written; with the word the particle is gone and nothing else of the unit changes (a later clause keeps its own particle), one head is counted, and what is held and what goes out are counted as before',
+        same(causes, [['ruling', true, 0, 1, true, 1, 1, true, true, true], ['absence', true, 0, 1, true, 1, 1, true, true, true], ['group', true, 0, 1, true, 1, 1, true, true, true]]),
+        ascii(JSON.stringify(causes)));
+
+      // ---- a letter welded to the particle is read as the release reads a letter welded to a noun
+      const [wOff, wOn] = await pairH(under2(HELDH + ' ' + WCLH)); const [fOff, fOn] = await pairH(under2(HELDH + ' ' + FCLH));
+      const [mwOff, mwOn] = await pairH(under2(SH2 + ' ' + HELDH + ' ' + WCLH)); const [mfOff, mfOn] = await pairH(under2(SH2 + ' ' + HELDH + ' ' + FCLH)); const [mOff, mOn] = await pairH(under2(SH2 + ' ' + HELDH + ' ' + CLH));
+      const [liOff, liOn] = await pairH(under2(HELDH + '\n- ' + WCLH));
+      const [noOOff, noOOn] = await pairH(under2(HELDH + ' ' + CLH), { headRule: false }); const [noOwOff, noOwOn] = await pairH(under2(HELDH + ' ' + WCLH), { headRule: false });
+      ok('CC34-Hb A LETTER WELDED TO THE PARTICLE (H1, H2): first under a heading after a held unit a waw before the particle was taken by CC33 O\'s seat and the clause went out -- now the particle goes too and the head is counted ONCE; a fa there goes the same way (the fa before an article-led noun, which that seat takes at a head); after a unit that went out and then a held one, in the middle of a paragraph, the waw stays before the noun, the plain clause loses its particle alone, and a fa before the noun is the leaning opening of before -- the unit waits with the held one; a list item keeps its mark and its waw; with CC33 O\'s word not handed the particle is still taken and still counted, and the waw stays',
+        wOff.text === sent2(CLH) && wOff.cleaned === 1 && wOn.text === sent2(TAILH) && wOn.cleaned === 1
+        && fOff.text === sent2(FCLH) && fOff.cleaned === 0 && fOn.text === sent2(TAILH) && fOn.cleaned === 1
+        && mwOff.text === sent2(SH2 + ' ' + WCLH) && mwOn.text === sent2(SH2 + ' \u0648' + TAILH) && mwOn.cleaned === 1
+        && mOff.text === sent2(SH2 + ' ' + CLH) && mOn.text === sent2(SH2 + ' ' + TAILH) && mOn.cleaned === 1
+        && mfOff.text === sent2(SH2 + ' ' + FCLH) && mfOn.text === sent2(SH2) && mfOn.holds.dependent_on_held === 1 && mfOn.cleaned === 0
+        && liOff.text === sent2('- ' + WCLH) && liOn.text === sent2('- \u0648' + TAILH) && liOn.cleaned === 1
+        && noOOff.text === sent2(CLH) && !('cleaned' in noOOff && noOOff.cleaned !== undefined) && noOOn.text === sent2(TAILH) && noOOn.cleaned === 1
+        && noOwOff.text === sent2(WCLH) && noOwOn.text === sent2('\u0648' + TAILH) && noOwOn.cleaned === 1,
+        ascii(JSON.stringify([wOff.cleaned, wOn.text === sent2(TAILH), wOn.cleaned, fOff.text === sent2(FCLH), fOn.text === sent2(TAILH), fOn.cleaned, mwOn.text === sent2(SH2 + ' \u0648' + TAILH), mOn.text === sent2(SH2 + ' ' + TAILH), mfOn.text === sent2(SH2), mfOn.holds, liOn.text === sent2('- \u0648' + TAILH), noOOff.cleaned, noOOn.cleaned, noOwOn.text === sent2('\u0648' + TAILH)])));
+
+      // ---- where nothing can be taken the unit waits with the held one
+      const waits = [];
+      for (const [name, unit] of [['bound', BOUNDH], ['ba', BIH], ['alone', AN_ALONEH]]) { const [off, on] = await pairH(under2(HELDH + ' ' + unit)); waits.push([name, off.text === sent2(unit), off.holds.dependent_on_held || 0, on.text === sent1, on.holds.dependent_on_held, on.holds.empty_heading, on.holds.uncited_ruling, on.cleaned]); }
+      const [bsOff, bsOn] = await pairH(under2(HELDH + ' ' + BOUNDH + ' ' + SH2));
+      ok('CC34-Hc WHERE NOTHING CAN BE TAKEN THE UNIT WAITS WITH THE HELD ONE (H1, H2): after a held unit a unit that opens on the particle with a pronoun welded to it, or with ba before it, or on the particle and a noun with nothing said of it, went out as it was written -- now it is held as leaning on the held unit (the count of before), no head is counted, and the heading left with nothing under it is the empty heading of today; a whole sentence after it goes out under the heading as before',
+        same(waits, [['bound', true, 0, true, 1, 1, 1, 0], ['ba', true, 0, true, 1, 1, 1, 0], ['alone', true, 0, true, 1, 1, 1, 0]])
+        && bsOff.text === sent2(BOUNDH + ' ' + SH2) && bsOn.text === sent2(SH2) && bsOn.holds.dependent_on_held === 1 && !bsOn.holds.empty_heading && bsOn.cleaned === 0,
+        ascii(JSON.stringify([waits, bsOn.text === sent2(SH2), bsOn.holds])));
+
+      // ---- doubt is neither a strip nor a hold; a whole sentence is byte for byte
+      const doubts = [];
+      for (const [name, unit] of [['verb', AN_VERBH], ['no-article', AN_BAREH], ['hamza-below', INNAH], ['whole', SH2]]) { const [off, on] = await pairH(under2(HELDH + ' ' + unit)); doubts.push([name, off.text === sent2(unit), on.text === off.text, on.cleaned, same(on.holds, off.holds), on.released === off.released]); }
+      ok('CC34-Hd DOUBT IS NEITHER A STRIP NOR A HOLD (H1): after a held unit, a unit that opens on the bare particle before a verb (a clause that can be the subject of a whole sentence), on the bare particle before a word with no article, on the particle with hamza below, and a whole sentence that opens on a noun: each goes out byte for byte, no head is counted, and nothing more is held',
+        same(doubts, [['verb', true, true, 0, true, true], ['no-article', true, true, 0, true, true], ['hamza-below', true, true, 0, true, true], ['whole', true, true, 0, true, true]]),
+        ascii(JSON.stringify(doubts)));
+
+      // ---- nothing held before the unit: byte for byte
+      const frees = [];
+      for (const [name, writer] of [['first under the heading', under2(CLH)], ['after a unit that went out', under2(SH2 + ' ' + CLH)], ['bound, first under the heading', under2(BOUNDH)], ['the start of a reply', CLH],
+        ['held under the heading ABOVE', HH1 + '\n' + HELDH + ' ' + SH1 + '\n\n' + HH2 + '\n' + CLH], ['the heading above held all it had', HH1 + '\n' + HELDH + '\n\n' + HH2 + '\n' + CLH], ['a table\'s row', under2(HELDH + '\n| ' + AN + ' \u0627\u0644\u0645\u0633\u0627\u0641\u0631 | \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 [[2]] |')]]) {
+        const [off, on] = await pairH(writer); frees.push([name, on.text === off.text, on.cleaned === off.cleaned, same(on.holds, off.holds), on.released === off.released]);
+      }
+      const [twoOff, twoOn] = await pairH(under2(HELDH + ' ' + CLH + ' ' + BOUNDH)); const [startOff, startOn] = await pairH(HELDH + ' ' + CLH);
+      ok('CC34-He NOTHING HELD BEFORE THE UNIT: BYTE FOR BYTE (H1): the clause first under a heading with nothing held under it, after a unit that went out, a bound clause first under a heading, the clause at the start of a reply, the clause under a heading where the held unit stood under the heading ABOVE (also where that heading lost all it had and was dropped), and a row of a table: each is the reply of before to the letter and counts what it counted; THE REACH, SAID: after a held unit the clause loses its particle and goes out, and a bound clause that follows IT stands after a unit that went out -- it is byte for byte; at the start of a reply of one part, after a held unit, the particle is taken and the head counted',
+        frees.length === 7 && frees.every((x) => x[1] === true && x[2] === true && x[3] === true && x[4] === true)
+        && twoOff.text === sent2(CLH + ' ' + BOUNDH) && twoOn.text === sent2(TAILH + ' ' + BOUNDH) && twoOn.cleaned === 1
+        && startOff.text === bare(CLH) && startOn.text === bare(TAILH) && startOn.cleaned === 1 && startOn.holds.uncited_ruling === 1,
+        ascii(JSON.stringify([frees, twoOn.text === sent2(TAILH + ' ' + BOUNDH), startOn.text === bare(TAILH), startOn.cleaned])));
+      // ---- H1: WHICH HELD UNIT COUNTS -- the release's own counter of what was held under the heading (CC33 O1), not the leaning rule's mark of the unit before.
+      // The two differ where a plan's own name of the OPEN part is written again: the line is dropped as a repeat (a held unit under the heading) and the leaning
+      // rule is told nothing leans on it. (Found by a deliberate fault that read the leaning rule's mark and was caught by the row of seams alone.)
+      const PNH1 = '\u0627\u0644\u062c\u0645\u0639 \u0641\u064a \u0627\u0644\u0633\u0641\u0631'; const PNH2 = '\u0645\u062f\u0629 \u0627\u0644\u0642\u0635\u0631';
+      const PLAN_H = { parts: [{ title: PNH1, text: DONEH[0], served: '', act: '', written: 0 }, { title: PNH2, text: DONEH[1], served: '', act: '', written: 1 }], reader: [QH] };
+      const playPlanH = async (writer, more = {}) => { const out = []; const r = UH.createBw2Releaser({ rows: [{ ...H_R1, ref: 1 }, { ...H_R2, ref: 2 }], emit: (p) => { out.push(p); return true; }, holdUncitedRulings: true, compoundParts: true, planParts: PLAN_H, question: QH, headRule: true, ...more }); r.push(writer + '\n'); const s = await r.end(); return { text: cut(out.join('')), holds: s.holds || {}, released: s.released, held: s.held, cleaned: s.headsCleaned }; };
+      const lastH = (t) => t.text.trim().split('\n').filter((l) => l.trim()).slice(-1)[0];
+      const AGAIN = '### ' + PNH1 + '\n' + SH1 + '\n\n### ' + PNH2 + '\n' + SH2 + '\n### ' + PNH2 + '\n' + CLH; // the open part's name written again, then the clause
+      const ONCE = '### ' + PNH1 + '\n' + SH1 + '\n\n### ' + PNH2 + '\n' + SH2 + '\n' + CLH;                      // the same with the name written once: nothing held
+      const agOff = await playPlanH(AGAIN); const agOn = await playPlanH(AGAIN, { headWhole: true }); const onceOff = await playPlanH(ONCE); const onceOn = await playPlanH(ONCE, { headWhole: true });
+      ok('CC34-Hi WHICH HELD UNIT COUNTS IS THE RELEASE\'S OWN COUNTER OF WHAT WAS HELD UNDER THE HEADING (H1; CC33 O1), NOT THE LEANING RULE\'S MARK: under a plan\'s own name of a part a unit goes out, the name of that open part is written again -- the line is dropped as a repeat, a held unit under the heading -- and the clause follows: with the word not handed it goes out as written; with the word handed it loses its particle and one head is counted, the same units held and released; with the name written once nothing was held and the clause is byte for byte',
+        agOff.holds.repeat === 1 && agOn.holds.repeat === 1 && lastH(agOff) === bare(CLH) && agOff.cleaned === 0 && lastH(agOn) === bare(TAILH) && agOn.cleaned === 1 && agOn.held === agOff.held && agOn.released === agOff.released
+        && !onceOff.holds.repeat && onceOn.text === onceOff.text && lastH(onceOn) === bare(CLH) && onceOn.cleaned === 0,
+        ascii(JSON.stringify([agOff.holds, agOn.holds, lastH(agOff) === bare(CLH), lastH(agOn) === bare(TAILH), agOn.cleaned, agOn.held, agOff.held, onceOn.text === onceOff.text, onceOn.cleaned])));
+
+      // ---- the functions
+      const go = UH.governedOpening; const take = UH.takeGovernedParticle; const whole = UH.wholeWithoutParticle;
+      const MARKED = '\u0648\u064e\u0623\u064e\u0646\u0651\u064e \u0627\u0644\u0652\u0645\u064f\u0633\u064e\u0627\u0641\u0650\u0631\u064e \u0644\u0647 \u0627\u0644\u0642\u0635\u0631.'; // (the same with its vowel marks)
+      const kinds = [CLH, WCLH, FCLH, '- ' + WCLH, MARKED, BOUNDH, '\u0623\u0646\u0647\u0627 \u062b\u0627\u0628\u062a\u0629.', '\u0623\u0646\u0647\u0645 \u064a\u0642\u0635\u0631\u0648\u0646.', BIH, '\u0628\u0623\u0646\u0647 \u064a\u0642\u0635\u0631.', '\u0648\u0628\u0623\u0646 \u0627\u0644\u0642\u0635\u0631 \u062b\u0627\u0628\u062a.',
+        AN_VERBH, AN_BAREH, INNAH, '\u0625\u0646\u0647 \u064a\u0642\u0635\u0631.', '\u0627\u0646 \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631.', SH2, '', '\u0623\u0646\u0633 \u0628\u0646 \u0645\u0627\u0644\u0643 \u0631\u0648\u0649 \u0627\u0644\u062d\u062f\u064a\u062b.', '\u0623\u0646\u062a \u0645\u0633\u0627\u0641\u0631.', AN + ' \u0627\u0644\u0649 \u0627\u0644\u0644\u0647 \u0627\u0644\u0645\u0635\u064a\u0631.', '| ' + CLH, AN + ' \u0627\u0644\u0644\u0647 \u063a\u0641\u0648\u0631 \u0631\u062d\u064a\u0645.'].map((t) => go(t));
+      // (remainders the release's own tests call not whole: one that points back at "this saying", one its no-subject rule reads, a report with no answer)
+      const REST_REFERRAL = AN + ' \u0627\u0644\u0645\u0633\u0627\u0641\u0631 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0642\u0648\u0644 \u0644\u0647 \u0627\u0644\u0642\u0635\u0631 \u0645\u062f\u0629 \u0633\u0641\u0631\u0647.';
+      const REST_NOSUBJECT = AN + ' \u0627\u0644\u062d\u062c \u0623\u0643\u062b\u0631 \u0627\u0644\u0639\u0628\u0627\u062f\u0627\u062a \u0645\u0634\u0642\u0629.';
+      const REST_REPORT = AN + ' \u0627\u0644\u0634\u064a\u062e \u0633\u0626\u0644 \u0631\u062d\u0645\u0647 \u0627\u0644\u0644\u0647 \u0639\u0646 \u0645\u062f\u0629 \u0627\u0644\u0642\u0635\u0631 \u0641\u064a \u0627\u0644\u0633\u0641\u0631.';
+      ok('CC34-Hf THE THREE FUNCTIONS (H1; lib/bw2-units.js governedOpening, takeGovernedParticle, wholeWithoutParticle): the opening is "noun" for the bare particle before an article-led word -- with a welded waw or fa, after a list mark, with its vowel marks; "bound" for the particle with a pronoun on it or ba before it; and nothing for the bare particle before a verb or a word with no article, the particle with hamza below, the particle written with a bare alif, a sentence that opens on another word, a name and a pronoun that begin with the particle\'s letters, the particle before a word of the article\'s two letters and one letter more, a row of a table and an empty text (the Name is an article-led noun as any other); the particle is taken with the space after it and a list mark and a welded letter stay, and a text of another opening is returned as it is; what is left is whole only where it holds more than the noun and the release\'s own tests say so -- its leaning rule, its no-subject rule, its integrity test each call one remainder not whole',
+        same(kinds, ['noun', 'noun', 'noun', 'noun', 'noun', 'bound', 'bound', 'bound', 'bound', 'bound', 'bound', '', '', '', '', '', '', '', '', '', '', '', 'noun'])
+        && take(CLH) === TAILH && take(WCLH) === '\u0648' + TAILH && take('- ' + WCLH) === '- \u0648' + TAILH && take(MARKED) === '\u0648\u064e\u0627\u0644\u0652\u0645\u064f\u0633\u064e\u0627\u0641\u0650\u0631\u064e \u0644\u0647 \u0627\u0644\u0642\u0635\u0631.'
+        && take(BOUNDH) === BOUNDH && take(AN_VERBH) === AN_VERBH && take(INNAH) === INNAH && take('') === '' && take(null) === ''
+        && whole(CLH) === true && whole(WCLH) === true && whole('- ' + WCLH) === true && whole(bare(AN_ALONEH)) === false && whole(BOUNDH) === false && whole(SH2) === false
+        && go(REST_REFERRAL) === 'noun' && whole(REST_REFERRAL) === false && go(REST_NOSUBJECT) === 'noun' && whole(REST_NOSUBJECT) === false && go(REST_REPORT) === 'noun' && whole(REST_REPORT) === false,
+        ascii(JSON.stringify([kinds, take(CLH) === TAILH, whole(CLH), whole(bare(AN_ALONEH)), whole(REST_REFERRAL), whole(REST_NOSUBJECT), whole(REST_REPORT)])));
+
+      // ---- the whole turn: the turn hands the word for an adult alone, and counts
+      const safarH = (input) => { const q = String((input && input.query) || ''); return q.includes('\u0627\u0644\u0633\u0641\u0631') || q.includes('\u0627\u0644\u0642\u0635\u0631') || q.includes('\u0627\u0644\u062c\u0645\u0639') ? [H_R1, H_R2] : []; };
+      const sentH = (r) => r.deltas.join('');
+      const WR_H = under2(HELDH + ' ' + CLH); const WR_FREE = under2(CLH); const WR_BOUND = under2(HELDH + ' ' + BOUNDH);
+      const HOLD_H = { runtime: 'STORED_FIQH' }; const envH = (more = {}) => ({ BW2_HOLD_UNCITED_RULINGS: 'on', ...more });
+      const turnH = (writerText, env, more = {}) => run({ question: QH, understood: DONEH, fatwa: safarH, writerText, ...HOLD_H, env: envH(env), ...more });
+      const tOnH = await turnH(WR_H, {}); const tOffH = await turnH(WR_H, OFFH); const tNoO = await turnH(WR_H, { [O33]: 'off' }); const tNone = await turnH(WR_H, { [O33]: 'off', ...OFFH });
+      const tFree = await turnH(WR_FREE, {}); const tFreeOff = await turnH(WR_FREE, OFFH);
+      const tBound = await turnH(WR_BOUND, {}); const tBoundOff = await turnH(WR_BOUND, OFFH);
+      const minorsH = [];
+      for (const band of ['teen', 'young']) { const a = await turnH(WR_H, {}, { band }); const b = await turnH(WR_H, OFFH, { band }); minorsH.push([band, sentH(a) === sentH(b) && sentH(a).includes(bare(CLH)) && !('headsCleaned' in a.out.telemetry) && !('headsCleaned' in b.out.telemetry) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody)]); }
+      const wordsH = [];
+      for (const word of ['off', 'false', '0', ' OFF ', 'on', 'true', '1', 'x']) { const r = await turnH(WR_H, { [H34]: word }); wordsH.push([word, sentH(r).includes(HH2 + '\n' + bare(CLH)) ? 'kept' : (sentH(r).includes(HH2 + '\n' + bare(TAILH)) ? 'taken' : 'other')]); }
+      ok('CC34-Hg THE WHOLE TURN, AN ADULT ALONE, ONE SWITCH, AND THE COUNTS (H1, H2): a writer that writes two headings and, under the second, a ruling with no citation and then a clause that opens on the complementizer -- the reader of an adult\'s turn is sent the clause under its heading without the particle and the turn counts one head cleaned; with the row off the clause goes out as it was written, no head is counted, and the writer\'s request and the judge\'s are the same; with CC33 O\'s row off and this row on the particle is taken and the head is counted, and with both off the turn holds no count; a bound clause there is held as leaning on the held unit and the turn counts it (heldDependentOnHeld); a turn with nothing held under the heading is the switch-off turn to the letter; a young and a teen reader\'s turn is the switch-off turn and holds no count; the row is CC34_H_HEAD_WHOLE, on where it is not set, off by off, false and 0 in any case and with spaces around, and on by any other word',
+        sentH(tOffH).includes(HH2 + '\n' + bare(CLH)) && tOffH.out.telemetry.headsCleaned === 0 && sentH(tOnH).includes(HH2 + '\n' + bare(TAILH)) && tOnH.out.telemetry.headsCleaned === 1
+        && sentH(tOnH) === sentH(tOffH).replace(HH2 + '\n' + bare(CLH), HH2 + '\n' + bare(TAILH)) && tOnH.out.telemetry.unitsHeld === tOffH.out.telemetry.unitsHeld && tOnH.out.telemetry.unitsHeld >= 1
+        && JSON.stringify(tOnH.calls.writerBody) === JSON.stringify(tOffH.calls.writerBody) && tOnH.calls.ask === tOffH.calls.ask
+        && sentH(tNoO) === sentH(tOnH) && tNoO.out.telemetry.headsCleaned === 1 && sentH(tNone) === sentH(tOffH) && !('headsCleaned' in tNone.out.telemetry)
+        && !sentH(tBound).includes(bare(BOUNDH)) && sentH(tBoundOff).includes(HH2 + '\n' + bare(BOUNDH)) && tBound.out.telemetry.heldDependentOnHeld === 1 && !tBoundOff.out.telemetry.heldDependentOnHeld && tBound.out.telemetry.headsCleaned === 0
+        && sentH(tFree) === sentH(tFreeOff) && sentH(tFree).includes(HH2 + '\n' + bare(CLH)) && tFree.out.telemetry.headsCleaned === 0
+        && minorsH.every((x) => x[1] === true)
+        && CURES_H.CURES.HW && CURES_H.CURES.HW.row === H34 && CURES_H.CURES.HW.on === true
+        && same(wordsH, [['off', 'kept'], ['false', 'kept'], ['0', 'kept'], [' OFF ', 'kept'], ['on', 'taken'], ['true', 'taken'], ['1', 'taken'], ['x', 'taken']]),
+        ascii(JSON.stringify([sentH(tOffH).includes(HH2 + '\n' + bare(CLH)), sentH(tOnH).includes(HH2 + '\n' + bare(TAILH)), tOnH.out.telemetry.headsCleaned, tOffH.out.telemetry.headsCleaned, tNoO.out.telemetry.headsCleaned, 'headsCleaned' in tNone.out.telemetry, tBound.out.telemetry.heldDependentOnHeld, sentH(tFree) === sentH(tFreeOff), minorsH, wordsH])));
+
+      // ---- the seams (a row of seams, and said as one)
+      const loopH = read('lib/free-brain/loop.js'); const askH = read('api/ask.js'); const bwH = read('lib/before-writing-v2.js'); const unitsH = read('lib/bw2-units.js'); const finH = read('lib/finalize-reader-text.js'); const openH = read('lib/opening-conjunction.js');
+      ok('CC34-Hh THE SEAT AND THE SWITCH (a row of seams): the switch is read in lib/cures.js alone and handed by the turn to the release for an adult (headWhole) and to no other seat -- the older road, the finalizer and the shared head functions hold no word of this part; the release reads the opening only where a unit was held before the unit with nothing gone out since under its heading, takes the particle before its leaning rule and its head seats read the unit, holds a unit whose particle cannot be taken before the rule of a unit that leans, and counts a head that lost its particle once with the heads CC33 O cleaned',
+        [loopH, askH, bwH, unitsH, finH, openH].every((src) => !src.includes(H34))
+        && bwH.split("    headWhole: band === 'adult' && cureOn('HW', env),\n").length === 2 && bwH.split('headWhole').length === 2
+        && [loopH, askH, finH, openH].every((src) => !src.includes('headWhole') && !src.includes('governedOpening') && !src.includes('takeGovernedParticle'))
+        && unitsH.split('    if (headWhole === true && heldUnderHead > 0) {\n').length === 2
+        && unitsH.split("      if (governed === 'noun' && wholeWithoutParticle(leanText)) { particleTaken = true; leanText = takeGovernedParticle(leanText); }\n      else if (governed) governedWaits = true;\n").length === 2
+        && unitsH.split("    let leans = suggestions || ownLine ? '' : dependentKind(leanText);").length === 2
+        && unitsH.split("    if (governedWaits) { diagnostic?.test('governed-after-held', true, 'dependent_on_held', null); hold('dependent_on_held', current); return; }\n    if (diagnostic ? diagnostic.test('previous-held',").length === 2
+        && unitsH.split('    const framedWas = framed;\n    if (particleTaken) framed = takeGovernedParticle(framed);\n    const headRemoved = text ? headUnder : held > 0;\n').length === 2
+        && unitsH.split('    if ((headRule === true && (!text || headUnder) && opened !== framed) || framed !== framedWas) headsCleaned += 1;\n').length === 2
+        && unitsH.split('        ...(headRule === true || (headWhole === true && headsCleaned > 0) ? { headsCleaned } : {}),').length === 2
+        && unitsH.split('  return !dependentKind(rest) && !subjectlessOpening(rest) && !sentenceIntegrity(rest).findings.length;\n').length === 2,
+        ascii(JSON.stringify([bwH.split('headWhole').length, unitsH.split('headWhole').length, unitsH.split('governedWaits').length, unitsH.split('particleTaken').length])));
     }
 
     // ---------------------------------------------------------------- T2
@@ -578,7 +1918,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const sha8 = (x) => require('crypto').createHash('sha256').update(String(x), 'utf8').digest('hex');
       const RULE9_SHA = '87234515e9481a28c033aa9f0b734cbb2a4d5a3f1c00d3b31f18da827ebf1415';
-      const DIRECT7_SHA = '03887cea7ba74d420a91364bed3d5743e4af62f9c1c066be8b9b0de61dd08eeb';
+      // CC24 C5 (2026-12-18): the sentence of FIX 48 item 8 told the writer to begin with the fatwa's ruling and explain it, under a block that had
+      // just given the reader that ruling: the ruling was said twice (CC23 D5; LIVE8 E2, E3). The pin moves to the sentence of C5.
+      const DIRECT7_BEFORE_C5 = '03887cea7ba74d420a91364bed3d5743e4af62f9c1c066be8b9b0de61dd08eeb';
+      const DIRECT7_SHA = '504d1e8e66ca4201feb9a903cdcb806c3f7fa37b0ed605d37c8bec2a6035a52e';
       const lines8 = BW2.BW2_WRITE_RULES.split(String.fromCharCode(10));
       const rule9 = lines8[4]; // ORDER 50 item 2: a tenth rule follows the ninth
       ok('FIX48-8a the writer\'s rules end with a ninth: the views of the scholars, from the rows, each with its own speaker, before the explanation (pinned by sha256)',
@@ -588,6 +1931,22 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         sha8(direct7) === DIRECT7_SHA && (direct7.match(/\[\[7\]\]/gu) || []).length === 2 && !/(?<!\[)\[\d+\](?!\])/u.test(direct7) && !direct7.includes('[[1]]'), sha8(direct7));
       // not one trace of the old phrase in the module, in the rules, or in the direct rule the writer receives: the comparison is on the letters (marks removed)
       const strip8 = (t) => String(t).replace(/[\u064b-\u0652\u0670\u0640]/g, '');
+      {
+        const letters7 = strip8(direct7);
+        const c5Holds = (text) => { const t = strip8(text); return !t.includes('\u0648\u0627\u0628\u062f\u0623 \u0628\u062d\u0643\u0645\u0647\u0627') && !t.includes('\u0648\u0627\u0634\u0631\u062d\u0647') && t.includes('\u0648\u0642\u062f \u0628\u0644\u063a \u0627\u0644\u0633\u0627\u0626\u0644 \u062d\u0643\u0645\u0647\u0627 \u0645\u0646\u0647\u0627') && t.includes('\u0648\u0644\u0627 \u062d\u0643\u0645\u0647\u0627') && t.includes('\u0645\u0627 \u0644\u0645 \u062a\u0642\u0644\u0647'); };
+        ok('CC24-C5a AFTER THE SERVER\'S FATWA BLOCK THE WRITER ADDS WHAT THE BLOCK DOES NOT SAY: the sentence tells the writer the ruling has reached the reader from the block, forbids saying the text or the ruling again, and asks for what the block did not say, each from its row with its mark -- and no longer orders it to begin with the ruling and explain it',
+          sha8(direct7) !== DIRECT7_BEFORE_C5 && c5Holds(direct7) && letters7.indexOf('\u0648\u0644\u0627 \u062d\u0643\u0645\u0647\u0627') < letters7.indexOf('\u0645\u0627 \u0644\u0645 \u062a\u0642\u0644\u0647'), sha8(direct7));
+        const srcC5 = fs.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8'); const tmpC5 = path.join(REPO, 'lib', '.mut-cc24-c5.mjs');
+        try {
+          const BT5 = String.fromCharCode(96); const NL5 = String.fromCharCode(10);
+          const at = srcC5.indexOf('export function bw2DirectRule'); const from = srcC5.indexOf('  return ' + BT5, at); const to = srcC5.indexOf(NL5, from);
+          const before = '\u0627\u0644\u0641\u062a\u0648\u0649 [[${ref}]] \u0645\u0639\u0631\u0648\u0636\u0629\u064c \u0628\u0646\u0635\u0650\u0651\u0647\u0627 \u0642\u0628\u0644\u064e \u0643\u0644\u0627\u0645\u0650\u0643: \u0641\u0644\u0627 \u062a\u064f\u0639\u0650\u062f\u0652 \u0646\u0635\u064e\u0651\u0647\u0627\u060c \u0648\u0644\u0627 \u062a\u064f\u0634\u0650\u0631\u0652 \u0625\u0644\u0649 \u0645\u0648\u0636\u0639\u0650\u0647\u0627\u060c \u0648\u0627\u0628\u062f\u0623\u0652 \u0628\u062d\u0643\u0645\u0650\u0647\u0627 \u0648\u0627\u0634\u0631\u062d\u0652\u0647 \u0628\u0645\u0639\u0627\u0646\u064a\u0643\u060c \u0648\u0627\u0633\u062a\u0634\u0647\u062f\u0652 \u0628\u0647\u0627 [[${ref}]].';
+          fs.writeFileSync(tmpC5, srcC5.slice(0, from) + '  return ' + BT5 + before + BT5 + ';' + srcC5.slice(to));
+          const M5 = await import(require('url').pathToFileURL(tmpC5).href + '?m=cc24-c5');
+          ok('CC24-C5 MUTANT KILLED: with the sentence of before back (begin with its ruling and explain it) the writer is ordered to restate, its sha is the old pin, and row C5a fails',
+            at > 0 && from > at && sha8(M5.bw2DirectRule(7)) === DIRECT7_BEFORE_C5 && !c5Holds(M5.bw2DirectRule(7)));
+        } finally { try { fs.rmSync(tmpC5, { force: true }); } catch { /* nothing to clean */ } }
+      }
       const OLD_PHRASE = /\u0641\u0648\u0642\s*\u062c\u0648\u0627\u0628/u;
       const srcM = fs.readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
       ok('FIX48-8c no trace of the old phrase ("above my answer") in the module, in the rules, or in the direct rule the writer receives',
@@ -1051,6 +2410,44 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const cm = await run({ question: Q6, fatwa: [ROW_Q6], writerText: w, takhrijImpl: matched });
       ok('C1g the lookup still runs first and adds its parenthetical when it matches, inside the unit',
         (cm.deltas[0] || '').includes(Q6_MATN + '\u00bb' + PAREN_Q6) && cm.out.telemetry.takhrijMatched === 1, ascii(cm.deltas.join('|')));
+      // ---- CC34 T (order CC34, part T): the turn hands the seat that composes the Companion's opener ONE word -- on an adult's turn, with the
+      // switch on -- and no other turn does (lib/before-writing-v2.js, the per-unit call; lib/takhrij.js reads it). The seat's own rule is
+      // held by guards/takhrij-contract-guard.cjs (CC34-Ta to CC34-Th); here the word is followed THROUGH THE TURN.
+      {
+        const told = []; const spy = async (text, input) => { told.push(input ? input.leadWhole : 'no input'); return matched(text); };
+        const seen = async (more) => { told.length = 0; await run({ question: Q6, fatwa: [ROW_Q6], writerText: w, takhrijImpl: spy, ...more }); return told.slice(); };
+        const adult = await seen({});
+        ok('CC34-Ti THE TURN HANDS THE SEAT PART T\'S WORD ON AN ADULT\'S TURN (T1): every call of the seat that composes the opener is told leadWhole true',
+          adult.length > 0 && adult.every((v) => v === true), JSON.stringify(adult));
+        const teen = await seen({ band: 'teen' }); const young = await seen({ band: 'young' });
+        ok('CC34-Ti ...and NOT on a teen\'s or a young reader\'s turn: the seat is called and is told false',
+          teen.length > 0 && young.length > 0 && [...teen, ...young].every((v) => v === false), JSON.stringify([teen, young]));
+        const offs = []; for (const v of ['off', 'false', '0']) offs.push(await seen({ env: { CC34_T_LEAD_WHOLE: v } }));
+        ok('CC34-Ti ...and NOT with the switch off (off, false, 0): told false; any other value of the row is on',
+          offs.every((x) => x.length > 0 && x.every((v) => v === false)) && (await seen({ env: { CC34_T_LEAD_WHOLE: 'on' } })).every((v) => v === true), JSON.stringify(offs));
+        // THE REAL SEAT THROUGH THE TURN: the seat of lib/takhrij.js itself, its library a fixture that proves the unit's matn in the two Sahihs
+        // from ONE Companion. The writer's unit of question 6 leads its matn in with words BEFORE the Prophetic frame (a governed lead-in).
+        const TKM = await esm('lib/takhrij.js');
+        const AISHA = '\u0639\u0627\u0626\u0634\u0629 \u0631\u0636\u064a \u0627\u0644\u0644\u0647 \u0639\u0646\u0647\u0627';
+        const atomT = (matn) => '\u062d\u062f\u062b\u0646\u0627 \u0633\u0641\u064a\u0627\u0646 \u0639\u0646 ' + AISHA + ' \u0642\u0627\u0644\u062a: \u0642\u0627\u0644 \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645: \u00ab' + matn + '\u00bb';
+        const lookupT = async (matns) => (Array.isArray(matns) ? matns : []).map((matn) => ({ matn, subjectIds: ['FC-000645', 'FC-000648'], atoms: [atomT(matn), atomT(matn)] }));
+        const passes = []; const realSeat = async (text, input) => { const p = await TKM.applyTakhrij(text, { ...(input || {}), env: { ...((input && input.env) || {}), TAKHRIJ_V1: 'on' }, lookup: lookupT }); passes.push(p); return p; };
+        const OPEN_T = '\u0639\u0646 ' + AISHA + ': \u00ab'; const AGREED = '(\u0645\u062a\u0641\u0642 \u0639\u0644\u064a\u0647)';
+        const through = async (writerText, more = {}) => { passes.length = 0; const r = await run({ question: Q6, fatwa: [ROW_Q6], writerText, takhrijImpl: realSeat, ...more }); return { text: r.deltas.join(''), problems: passes.flatMap((p) => p.problems || []), declined: passes.flatMap((p) => p.entries || []).filter((e) => e.openerDeclined === 'lead_governed').length }; };
+        const leadOwn = Q6_LEAD.slice(Q6_LEAD.indexOf(' ') + 1); // (the lead-in's words after its first: the head seat may take that word's welded letter)
+        const gov = await through(w); const govOff = await through(w, { env: { CC34_T_LEAD_WHOLE: 'off' } });
+        ok('CC34-Tj THROUGH THE TURN, THE REAL SEAT (T1): a unit whose lead-in stands after words of its clause goes out with the writer\'s own lead-in, the matn and the parenthetical -- no opener; the decline is on the pass (lead_governed, once) and on the matn\'s record',
+          gov.text.includes(leadOwn + ' \u00ab' + Q6_MATN + '\u00bb ' + AGREED) && !gov.text.includes(OPEN_T) && gov.problems.filter((p) => p === 'lead_governed').length === 1 && gov.declined === 1,
+          ascii(JSON.stringify(gov)));
+        ok('CC34-Tj ...THE CAUSE, the switch off: the same unit goes out with the opener written over the lead-in, after the words that governed it, and nothing is counted',
+          govOff.text.includes(OPEN_T + Q6_MATN) && !govOff.text.includes(leadOwn) && govOff.problems.length === 0 && govOff.declined === 0, ascii(JSON.stringify(govOff)));
+        const linesT = [Q6_LEADIN, Q6_FRAMED, Q6_AFTER].join('\n'); const own = await through(linesT); const ownOff = await through(linesT, { env: { CC34_T_LEAD_WHOLE: 'off' } });
+        ok('CC34-Tj ...and a lead-in that opens its line is written with the opener AS BEFORE: the reader\'s text told the word is the text with the switch off, byte for byte, and nothing is counted',
+          own.text.includes(OPEN_T + Q6_MATN) && own.text === ownOff.text && own.problems.length === 0 && own.declined === 0, ascii(JSON.stringify([own, ownOff])));
+        const teenT = await through(w, { band: 'teen' }); const teenOff = await through(w, { band: 'teen', env: { CC34_T_LEAD_WHOLE: 'off' } });
+        ok('CC34-Tj ...and a teen\'s turn is not moved: with the seat wired by this guard the unit is the unit of the switch off, byte for byte',
+          teenT.text === teenOff.text && teenT.declined === 0 && !teenT.problems.includes('lead_governed'), ascii(JSON.stringify([teenT, teenOff])));
+      }
       const SHORT = '\u0627\u0644\u062d\u062c \u0639\u0631\u0641\u0629';
       const SHORT_ROW = '\u0627\u0644\u062d\u062c\u064f\u0651\u2026\u0639\u0631\u0641\u0629\u064f';
       ok('C1h the minimum: MIN_CARRIED_LETTERS is 12, and a shorter matn is never carried by the spacing-free test alone',
@@ -1197,7 +2594,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     {
       const TOL = 250;
       const REC = { id: 'E1', term: '\u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628', part: 1, snippet: MASAH_RULING, text: MASAH_RULING + '\u060c ' + MASAH_TERM };
-      const cold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), hang: { encyclopedia: true }, budget: 1500, writerText: U.s1 });
+      // (CC30 E1: C2a, C2b and C2d pin the wait of before -- 300 ms, BW2_ENCYC_COLD_MS -- which is the turn with the switch of E1 off; with it on
+      // the wait is the gather's own deadline: guards/speed-pipes-guard.cjs rows CC30-E1c and E1d)
+      const cold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), hang: { encyclopedia: true }, budget: 1500, writerText: U.s1, env: { CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' } });
       const ct = cold.out.telemetry;
       ok('C2a a cold encyclopedia that never finishes building costs at most BW2_ENCYC_COLD_MS (300) + ' + TOL + ' ms, not the budget',
         cold.calls.writerAt !== null && cold.calls.writerAt <= 300 + TOL && ct.encyclopediaCold === true && ct.encyclopediaTimedOut === false
@@ -1208,7 +2607,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('C2c control: a WARM encyclopedia whose search hangs still waits the retrieval budget, as before',
         hung.calls.writerAt >= 1500 && hung.out.telemetry.encyclopediaTimedOut === true && hung.out.telemetry.encyclopediaCold === false,
         String(hung.calls.writerAt));
-      const envCold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), budget: 1500, writerText: U.s1, env: { BW2_ENCYC_COLD_MS: '60' } });
+      const envCold = await run({ encyclopediaReady: () => false, warm: () => new Promise(() => {}), budget: 1500, writerText: U.s1, env: { BW2_ENCYC_COLD_MS: '60', CC30_E1_PREBUILT_INDEX: 'off', CC30_E2_SECTIONS: 'off' } });
       ok('C2d BW2_ENCYC_COLD_MS sets the wait (default 300)', envCold.calls.writerAt <= 60 + TOL && BW2.encyclopediaColdMs({}) === 300
         && BW2.BW2_ENCYC_COLD_MS_DEFAULT === 300 && BW2.encyclopediaColdMs({ BW2_ENCYC_COLD_MS: '60' }) === 60, String(envCold.calls.writerAt));
       let built = false;
@@ -1690,12 +3089,14 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const late = await lateRun([SIDE_C, SIDE2, ANS_OWN, AFTER].join('\n'));
       ok('P3 two deferred units precede the opener and the later unit in exact writer order',
         exactProse(late, [noWaw(SIDE), SIDE2, ANS_OWN, AFTER]) && late.out.telemetry.unitsReleased === 4
-        && late.out.telemetry.unitsHeld === 0 && late.out.telemetry.unitsProvedHadith === 1 && late.out.telemetry.heldDependentOpening === 0,
+        && late.out.telemetry.unitsHeld === 0 && late.out.telemetry.unitsProvedHadith === 1 && late.out.telemetry.heldDependentOpening === 0
+        && late.out.telemetry.heldOpeningRules === '', // (CC26 H: the wait's closed word goes with its provisional hold)
         ascii(prose(late).join('|')) + ' ' + JSON.stringify(late.out.telemetry));
       const never = await lateRun([SIDE_C, SIDE2].join('\n'));
       ok('P4 without an opening proof both deferred units remain held through end of turn',
         never.deltas.join('') === NOT_COVERED && hasOffer(never) && never.out.telemetry.unitsReleased === 0
-        && never.out.telemetry.unitsProvedHadith === 0 && never.out.telemetry.unitsHeld === 2 && never.out.telemetry.heldDependentOpening === 2,
+        && never.out.telemetry.unitsProvedHadith === 0 && never.out.telemetry.unitsHeld === 2 && never.out.telemetry.heldDependentOpening === 2
+        && never.out.telemetry.heldOpeningRules === 'awaits_hadith,awaits_hadith', // (CC26 H: each hold with its closed word)
         JSON.stringify(never.out.telemetry));
 
       // Question 3: the question's own credit ("fi al-sahihayn") was read into the hadith, so the takhrij looked up a text
@@ -1737,11 +3138,25 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         // re-cut 2026-11-09 (brain35-5e F-D5, R2): the reviewer's khilaf trigger (lib/output-reviewer.js khilafTriggerFor: both,
         // source, opinions, prose) and its footer suppression reason (truncated), each plus 'none'
         khilafTrigger: ['none', 'both', 'source', 'opinions', 'prose'], answerFooterSuppressedReason: ['none', 'truncated'] };
+      const UNITS_T10 = await esm('lib/bw2-units.js');
       const bad = Object.entries(t).filter(([k, v]) => {
         if (typeof v === 'number') return !Number.isFinite(v);
         if (typeof v === 'boolean' || v === null) return false;
         if (k === 'schools') return !Array.isArray(v) || v.some((s) => !BW2.BW2_SCHOOLS.includes(s));
         if (ENUMS[k]) return !ENUMS[k].includes(v);
+        // (CC26 H) where the asked hadith was read: one closed word; the rules of the opening that held a unit: closed words joined by commas
+        if (k === 'askedHadith') return !BW2.BW2_ASKED_HADITH_FROM.includes(v);
+        if (k === 'heldOpeningRules') return typeof v !== 'string' || (v !== '' && v.split(',').some((word) => !UNITS_T10.BW2_OPENING_RULES.includes(word)));
+        // (CC27 B2) the form the answer was asked in: `none`, or closed words of the form names joined by commas
+        if (k === 'formAsked') return typeof v !== 'string' || (v !== 'none' && v.split(',').some((word) => !Object.keys(BW2.BW2_FORM_NAMES).includes(word)));
+        // (CC27 C) why the stored fatwa's block opened the reply or did not: one closed word
+        if (k === 'blockWhy') return !BW2.BW2_BLOCK_WHY.includes(v);
+        // (CC30 P3) how the call that writes the phrases ended: one closed word
+        if (k === 'phraseCall') return !BW2.BW2_PHRASE_CALL_WORDS.includes(v);
+        // (CC30 L3) who decided the shelves: one closed word
+        if (k === 'shelvesBy') return !BW2.BW2_SHELVES_BY.includes(v);
+        // (CC30 E1) how the process opened the encyclopedia's index: one closed word
+        if (k === 'encycIndex') return !['none', 'prebuilt', 'built', 'sections'].includes(v); // (CC30 E2: sections)
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
@@ -3396,6 +4811,919 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('F-D2i mutant loads', !!MI);
         const mm = MI ? await playD2I(MI, [ADAWI_D2I], [STEPS1_D2I]) : null;
         ok('F-D2i MUTANT KILLED: with the support filter removed variant M signs the steps block with the al-Adawi mark again', !!mm && afterSteps(mm.text).includes(MARK_ADAWI_D2I), mm ? ascii(afterSteps(mm.text)) : 'no module');
+      }
+    }
+    // ---------------------------------------------------------------- CC25 L1, L4 (2026-12-19): THE LOG SAYS WHY
+    // MEASURED (LIVE10 A2): the judge kept 0 of 12 candidates and the turn's lines could not say which candidates, what the judge saw of
+    // each, or what the stores had been asked. The path tells its caller once a turn, after the judge (`onWhy`, bw2WhyOf): every candidate
+    // in the order shown, every search. And a turn that ends on the not-found line or the apology alone names its seat (`endSeat`).
+    {
+      const three25 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
+      const CAND25 = /^(?:fatwa|encyclopedia|lib_book|lesson|other) (?:none|other|[A-Za-z0-9_.:\/|#=+~@,-]{1,64}) seen=(\d+) given=(\d+) d=(0|1|2|none) o=(\d+|none)$/;
+      const SEARCH25 = /^(?:fatwa|library|encyclopedia|lessons|other) part=(?:whole|\d+) form=(own_words|completed|pointed|phrase|meaning|other) words=(\d+) hits=(\d+|late)$/; // (CC30 M: `meaning`)
+      const withWhy = async (opts) => { const said = []; const seen = { deps: null }; const r = await run({ ...opts, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))) }); return { r, said, seen }; };
+      const fields = (line) => { const m = CAND25.exec(line); return m ? { seen: Number(m[1]), given: Number(m[2]), d: m[3], o: m[4] } : null; };
+
+      const kept = await withWhy({ fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
+      const kf = kept.said.length === 1 ? kept.said[0].rows.map(fields) : [];
+      ok('CC25-L1a one line a turn: three candidates in the order the judge was shown them, each with what the judge saw and what the writer is given in characters, the decision the judge wrote and its place in the judge\'s order; the one it dropped is given nothing and has no place',
+        kept.said.length === 1 && kept.said[0].shown === 3 && kf.length === 3 && kf.every(Boolean)
+        && kf[0].d === '1' && kf[0].o === '2' && kf[0].seen > 0 && kf[0].given > 0
+        && kf[1].d === '0' && kf[1].o === 'none' && kf[1].seen > 0 && kf[1].given === 0
+        && kf[2].d === '1' && kf[2].o === '1' && kf[2].seen > 0 && kf[2].given > 0 && / 42 seen=/.test(kept.said[0].rows[2]), JSON.stringify(kept.said));
+      const ks = kept.said.length === 1 ? kept.said[0].searches.map((line) => SEARCH25.exec(line)) : [];
+      ok('CC25-L1b ...and every search of the turn: its source, the part it served, the form asked (the reader\'s own words here), the count of words asked and the hits -- as many records as the stores were asked, and the fatwa store\'s say three hits',
+        ks.length >= 1 && ks.every(Boolean) && kept.said[0].searched === ks.length && ks.every((m) => m[1] === 'own_words' && Number(m[2]) > 0)
+        && kept.said[0].searches.some((line) => /^fatwa part=whole form=own_words words=\d+ hits=3$/.test(line))
+        && kept.said[0].searches.filter((line) => line.startsWith('fatwa ')).length === kept.r.calls.tools.filter((name) => name === 'search_fatawa').length, JSON.stringify(kept.said[0] && kept.said[0].searches));
+      const plain = await run({ fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC25-L1c THE LINE CHANGES NOTHING: with it and without it the judge\'s request, the writer\'s request, what the stores were asked and the text sent are the same, byte for byte',
+        JSON.stringify(plain.calls.writerBody) === JSON.stringify(kept.r.calls.writerBody) && plain.calls.askUser === kept.r.calls.askUser
+        && JSON.stringify(plain.calls.queries) === JSON.stringify(kept.r.calls.queries) && plain.deltas.join('') === kept.r.deltas.join('') && plain.deltas.join('').length > 0);
+      const words = (kept.said[0] ? kept.said[0].rows.concat(kept.said[0].searches) : []).join('\n');
+      ok('CC25-L1d the line holds no letter outside ASCII and no word of the question, of a row\'s title or of its text',
+        words.length > 0 && /^[\x20-\x7e\n]*$/.test(words) && !words.includes('ZZ-THIRD') && !/[\u0600-\u06ff]/.test(words));
+
+      const none = await withWhy({ fatwa: three25, judge: 'none', writerText: 'x', continueWhenNotCovered: true });
+      ok('CC25-L1e a turn the judge keeps nothing of, handed on to the next path, still says why -- once, every candidate decided 0 and given nothing -- and names no end seat (it did not end here)',
+        none.r.out.continued === true && none.said.length === 1 && none.said[0].shown === 3 && none.said[0].rows.map(fields).every((x) => x && x.d === '0' && x.given === 0 && x.o === 'none')
+        && none.r.out.telemetry.endSeat === null && none.r.calls.writer === 0, JSON.stringify(none.said));
+      const ended = await withWhy({ fatwa: three25, judge: 'none', writerText: 'x' });
+      ok('CC25-L4a the same turn with no path to hand on to ends on the not-found line, says why once, and its end seat is judge_none',
+        ended.said.length === 1 && ended.r.out.telemetry.endSeat === 'judge_none' && ended.r.deltas.join('').includes(NOT_COVERED) && ended.r.calls.writer === 0, String(ended.r.out.telemetry.endSeat));
+      const empty = await withWhy({ fatwa: [], writerText: 'x' });
+      ok('CC25-L4b no row at all: the line lists no candidate and every search with 0 hits, and the end seat is no_rows',
+        empty.said.length === 1 && empty.said[0].shown === 0 && empty.said[0].rows.length === 0 && empty.said[0].searches.length >= 1 && empty.said[0].searches.every((line) => / hits=0$/.test(line))
+        && empty.r.out.telemetry.endSeat === 'no_rows', JSON.stringify(empty.said));
+      const failed = await withWhy({ fatwa: three25, judge: () => 'no json at all', writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC25-L1f a judge whose reply cannot be read: every candidate\'s decision is "none" and the line still says what it was shown',
+        failed.said.length === 1 && failed.said[0].rows.map(fields).every((x) => x && x.d === 'none' && x.o === 'none' && x.seen > 0), JSON.stringify(failed.said));
+      const answered = await withWhy({ fatwa: three25, writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC25-L4c a turn that answers names no end seat', answered.r.out.telemetry.endSeat === null && answered.said.length === 1 && answered.r.deltas.join('').length > 0);
+      const marker = await withWhy({ fatwa: three25, writerText: NOT_COVERED });
+      ok('CC25-L4d a writer that wrote its own not-found mark and nothing else: the end seat is marker',
+        marker.r.out.telemetry.endSeat === 'marker' && marker.said.length === 1, String(marker.r.out.telemetry.endSeat));
+      const unsourced = await withWhy({ fatwa: three25, writerText: MASAH_RULING + '.' });
+      ok('CC25-L4e what the writer wrote carried no source and was withdrawn (or nothing of it was released): the end seat says which, a word of BW2_END_SEATS',
+        ['unsourced', 'none_released'].includes(unsourced.r.out.telemetry.endSeat) && BW2.BW2_END_SEATS.includes(unsourced.r.out.telemetry.endSeat), String(unsourced.r.out.telemetry.endSeat));
+
+      const done = await withWhy({ fatwa: three25, writerText: MASAH_RULING + ' [[1]].', questionForm: 'completed', understood: ['ZZ-UNDERSTOOD first part asked whole', 'ZZ-UNDERSTOOD second part asked whole'] });
+      const ds = done.said.length === 1 ? done.said[0].searches : [];
+      ok('CC25-L1g the form is the caller\'s word for the question and "completed" for each completed question of a plan not applied, which are listed under their part\'s number; a word off the closed list is the reader\'s own words',
+        ds.filter((line) => / part=whole form=completed /.test(line)).length >= 1 && !ds.some((line) => / part=whole form=own_words /.test(line))
+        && ds.some((line) => /^fatwa part=1 form=completed words=\d+ hits=\d+$/.test(line)) && ds.some((line) => /^fatwa part=2 form=completed words=\d+ hits=\d+$/.test(line))
+        && !ds.join('\n').includes('ZZ-UNDERSTOOD')
+        && (await withWhy({ fatwa: three25, writerText: MASAH_RULING + ' [[1]].', questionForm: 'ZZ-OTHER' })).said[0].searches.every((line) => / form=own_words /.test(line)), JSON.stringify(ds));
+      const askSrc25 = read('api/ask.js');
+      const bwSrc25 = read('lib/before-writing-v2.js');
+      ok('CC25-L1h the handler hands the path the callback and prints what it is told; the path says it before the writer is called, at a hand-over and at every end (finish)',
+        askSrc25.includes("onWhy: (why) => console.log('[bw2/why]', {") && (bwSrc25.match(/^\s*sayWhy\(\);/gmu) || []).length === 3
+        && bwSrc25.indexOf('  sayWhy();\n  diagnostic?.pinned(') > 0 && bwSrc25.indexOf('  sayWhy();\n  diagnostic?.pinned(') < bwSrc25.indexOf('payload = await callWriter('));
+      ok('CC25-L4f the [bw2] line carries endSeat name for name', /endSeat: t\.endSeat,/u.test(askSrc25.slice(askSrc25.indexOf("console.log('[bw2]', {"))));
+    }
+    // ---------------------------------------------------------------- CC24 C4 (2026-12-18): THE OPENING OF A RELIGIOUS ANSWER HAS AN OWNER
+    // MEASURED (CC23 D1 f, D5): the reply opened on another man's case (LIVE8 C1, E5), and a reply whose first sentence was held began with
+    // the sentence that leaned on it (LIVE7 A6, A7, D1, D9; the second grid's row 6). The judge gives the kept rows their order, the
+    // writer is shown them in it and told what opens the reply, and the release holds the sentence that leaned on a held first unit.
+    {
+      const three24 = [ROW_F1, ROW_F2, { ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/42', recordId: '42', title: 'ZZ-THIRD' }];
+      const P24 = (raw, keep) => JSON.stringify(BW2.parseJudgeOrder(raw, keep));
+      ok('CC24-C4a parseJudgeOrder: the kept candidates in the judge\'s order; one it does not name comes after, in the gathering\'s order; a dropped, unknown or repeated number is not read',
+        P24('{"d":{"1":1,"2":0,"3":2},"o":[3,1]}', [1, 3]) === '{"order":[3,1],"given":true}'
+        && P24('{"d":{"1":1,"2":1,"3":1},"o":[3]}', [1, 2, 3]) === '{"order":[3,1,2],"given":true}'
+        && P24('{"d":{"1":1,"2":0,"3":1},"o":[2,"3",3,9,1]}', [1, 3]) === '{"order":[3,1],"given":true}');
+      ok('CC24-C4b parseJudgeOrder: no order, an unreadable one, or one that names no kept candidate is the gathering\'s order and NOT given',
+        P24('{"d":{"1":1,"2":0,"3":1}}', [1, 3]) === '{"order":[1,3],"given":false}'
+        && P24('{"d":{"1":1,"3":1},"o":"3,1"}', [1, 3]) === '{"order":[1,3],"given":false}'
+        && P24('{"d":{"1":1,"3":1},"o":[2,7]}', [1, 3]) === '{"order":[1,3],"given":false}'
+        && P24('I think 3 then 1', [1, 3]) === '{"order":[1,3],"given":false}' && P24(null, []) === '{"order":[],"given":false}');
+      const jl24 = BW2.BW2_JUDGE_SYSTEM.split('\n');
+      const orderLine24 = jl24.find((l) => l.startsWith('Then put the candidates you kept in ORDER')) || '';
+      ok('CC24-C4c the judge is asked the order in words, after its decisions, inside the same JSON and with no example message; the decision line still asks for every candidate and the budget is the one of before',
+        jl24.indexOf(orderLine24) === jl24.length - 1 && /the most direct first/u.test(orderLine24) && orderLine24.includes('"o":[3,1]') && !/[\u0600-\u06ff]/u.test(orderLine24)
+        && jl24.some((l) => l.startsWith('Decide EVERY candidate')) && BW2.judgeMaxTokens(20) === 304, [jl24.indexOf(orderLine24), jl24.length]);
+      const lastText24 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      const all24 = '{"d":{"1":1,"2":1,"3":1}';
+      const plain24 = await run({ fatwa: three24, judge: () => all24 + '}', writerText: MASAH_RULING + ' [[1]].' });
+      const same24 = await run({ fatwa: three24, judge: () => all24 + ',"o":[1,2,3]}', writerText: MASAH_RULING + ' [[1]].' });
+      const turned24 = await run({ fatwa: three24, judge: () => all24 + ',"o":[3,1,2]}', writerText: MASAH_RULING + ' [[1]].' });
+      const rule24 = BW2.bw2OrderRule();
+      const [tp, ts, tt] = [plain24, same24, turned24].map(lastText24);
+      const heads24 = (t) => [...t.matchAll(/^\[\[(\d+)\]\] /gmu)].map((m) => m[1]).join('');
+      ok('CC24-C4d a judge that gives no order: the writer is told nothing of an order (its request is the request of before) and the log says so',
+        !tp.includes(BW2.BW2_ORDER_NOTE) && plain24.out.telemetry.judgeOrdered === false && heads24(tp) === '123', heads24(tp));
+      ok('CC24-C4e an order equal to the gathering\'s: the writer\'s request is the request of before plus the one rule, once, and nothing else moved',
+        ts.split(rule24).length === 2 && ts.split('\n' + rule24).join('') === tp && same24.out.telemetry.judgeOrdered === true, [ts.length, tp.length, rule24.length].join(','));
+      ok('CC24-C4f the judge\'s order [3,1,2] reaches the writer: the rows stand in that order, each under its own number, none dropped, and the reply is told to open from the first',
+        heads24(tt) === '312' && heads24(ts) === '123' && /^\[\[3\]\] [^\n]*ZZ-THIRD/mu.test(tt) && tt.includes('[[2]] ') && tt.includes(ROW_F2.title)
+        && tt.split(rule24).length === 2 && tt.includes(BW2.BW2_ORDER_OPENING) && turned24.out.telemetry.judgeOrdered === true && turned24.out.telemetry.pinnedRows === 3
+        && tt.length === ts.length, heads24(tt));
+      ok('CC24-C4g the rule: the order, then what opens the reply, then the neighbouring case; after the server\'s own block the order and the neighbouring case alone (the block opened the answer)',
+        rule24 === [BW2.BW2_ORDER_NOTE, BW2.BW2_ORDER_OPENING, BW2.BW2_ORDER_NEIGHBOUR].join(' ') && BW2.bw2OrderRule({ afterBlock: true }) === [BW2.BW2_ORDER_NOTE, BW2.BW2_ORDER_NEIGHBOUR].join(' ')
+        && !BW2.BW2_WRITE_RULES.includes(BW2.BW2_ORDER_NOTE) && !BW2.BW2_WRITE_RULES_BRAIN35.includes(BW2.BW2_ORDER_NOTE));
+      const rk24 = [{ ref: 1 }, { ref: 2 }, { ref: 3 }, { ref: 4 }];
+      ok('CC24-C4h rowsInJudgeOrder: the same row objects, placed ones first by their place, the others after in the gathering\'s order; no place at all returns the list itself',
+        BW2.rowsInJudgeOrder(rk24, new Map([[rk24[3], 0], [rk24[1], 1]])).map((r) => r.ref).join('') === '4213' && BW2.rowsInJudgeOrder(rk24, new Map()) === rk24
+        && BW2.rowsInJudgeOrder(rk24, new Map([[rk24[2], 0]])).every((r) => rk24.includes(r)));
+      const Q2P24 = 'ما حكم المسح على الجوارب؟ وما حكم من أكل ناسيا في رمضان؟';
+      const parted24 = await run({ question: Q2P24, fatwa: three24, judge: () => all24 + ',"o":[3,1,2]}', writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C4i a turn written in parts keeps its composition: the rows by the gathering, no order rule, the log says not ordered',
+        BW2.questionParts(Q2P24).length === 2 && !lastText24(parted24).includes(BW2.BW2_ORDER_NOTE) && parted24.out.telemetry.judgeOrdered === false, String(BW2.questionParts(Q2P24).length));
+      const askSrc24 = read('api/ask.js');
+      ok('CC24-C4j the turn\'s [bw2] line carries judgeOrdered, a boolean, name for name', /judgeOrdered: t\.judgeOrdered/u.test(askSrc24.slice(askSrc24.indexOf("console.log('[bw2]', {"))) && typeof turned24.out.telemetry.judgeOrdered === 'boolean');
+
+      // the release: a reply does not begin with a sentence that leaned on a held first unit
+      const UN24 = await esm('lib/bw2-units.js');
+      const play24 = async (rows, writer, question, extra = {}) => {
+        const out = [];
+        const r = UN24.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, question, holdUncitedRulings: true, ...extra });
+        r.push(writer + '\n');
+        const s = await r.end();
+        return { text: out.join(''), holds: s.holds };
+      };
+      const EYE_ROWS = [{ ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
+        fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم.' }];
+      const EYE_Q = 'هل قطرة العين تفطّر الصايم؟';
+      const EYE_S1 = 'يجوز للصائم استعمال قطرة العين ولا يفسد صومه بها.';
+      const EYE_S2 = 'وأما إذا وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم';
+      const row6 = await play24(EYE_ROWS, EYE_S1 + ' ' + EYE_S2, EYE_Q);
+      ok('CC24-C4k [the second grid\'s row 6] the first sentence, a ruling with no mark, is held, and the sentence joined to it that names nothing of the question is held WITH it: the reply does not begin in the middle',
+        row6.text === '' && row6.holds.uncited_ruling === 1 && row6.holds.dependent_on_held === 1, ascii(JSON.stringify(row6)));
+      const row7 = await play24(EYE_ROWS, EYE_S1.replace(/\.$/u, ' [[1]].') + ' ' + EYE_S2, EYE_Q);
+      ok('CC24-C4l [row 7, the control] the first sentence cited: both go out, nothing held', row7.text.includes('طعمها') && row7.text.startsWith('يجوز') && !row7.holds.dependent_on_held, ascii(JSON.stringify(row7.holds)));
+      const names24 = await play24(EYE_ROWS, EYE_S1 + ' وأما قطرة العين التي يجد الصائم طعمها فالأحوط له أن يقضي ذلك اليوم [[1]].', EYE_Q);
+      ok('CC24-C4m a joined sentence that itself names what the reader asked goes out with its letter trimmed, as before', names24.text.startsWith('أما قطرة العين') && !names24.holds.dependent_on_held, ascii(JSON.stringify(names24.holds)));
+      const bare24 = await play24(EYE_ROWS, EYE_S1 + ' إذا وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم [[1]].', EYE_Q);
+      ok('CC24-C4n a sentence the writer did not join by a letter is not read by this rule (as before)', bare24.text.startsWith('إذا وجد طعمها') && !bare24.holds.dependent_on_held, ascii(JSON.stringify(bare24.holds)));
+      const noq24 = await play24(EYE_ROWS, EYE_S1 + ' ' + EYE_S2, '');
+      ok('CC24-C4o with no question given the rule is silent (as before)', noq24.text.startsWith('أما إذا وجد') && !noq24.holds.dependent_on_held, ascii(JSON.stringify(noq24.holds)));
+      const above24 = await play24(EYE_ROWS, EYE_S1 + ' ' + EYE_S2, EYE_Q, { aboveText: 'نص الفتوى: قطرة العين لا تفطر الصائم.', answeredAbove: true });
+      ok('CC24-C4p under the server\'s own block the writer\'s sentence is not the reply\'s opening: not read by this rule', !above24.holds.dependent_on_held, ascii(JSON.stringify(above24.holds)));
+      const TRAVEL_ROWS = [{ ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'الجمع بين الصلاتين في السفر', url: 'https://binbaz.org.sa/fatwas/2402',
+        fullText: 'للمسافر أن يجمع بين الظهر والعصر وبين المغرب والعشاء. وإذا نوى الإقامة أربعة أيام فأكثر أتم ولم يجمع.' }];
+      const TRAVEL_Q = 'هل يجوز الجمع بين الصلاتين للمسافر؟';
+      const TRAVEL_S1 = 'يجوز للمسافر أن يجمع بين الظهر والعصر.';
+      const TRAVEL_S2 = 'فإن نوى الإقامة أربعة أيام فأكثر أتم';
+      const sib24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '.', TRAVEL_Q);
+      ok('CC24-C4q sibling (another subject, another joining letter): the joined sentence with no source of its own is held with the held first unit, nothing goes out', sib24.text === '' && sib24.holds.uncited_ruling === 1 && sib24.holds.dependent_on_held === 1, ascii(JSON.stringify(sib24)));
+      const sibCited24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + ' [[1]].', TRAVEL_Q);
+      ok('CC24-C4q2 the same sentence with a row of its own stands on that row: out with its letter trimmed, as the owner decided on 2 Oct (3.4h); no source is dropped by this rule', sibCited24.text.startsWith('إن نوى الإقامة') && !sibCited24.holds.dependent_on_held, ascii(JSON.stringify(sibCited24.holds)));
+      const sibNames24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' فإن أقام المسافر أربعة أيام فأكثر أتم.', TRAVEL_Q);
+      ok('CC24-C4r sibling: the same sentence naming the traveller the reader asked about goes out (a welded preposition does not hide the word)', sibNames24.text.includes('المسافر') && !sibNames24.holds.dependent_on_held, ascii(JSON.stringify(sibNames24.holds)));
+      const sibThen24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '. والمسافر يجمع بين المغرب والعشاء كذلك [[1]].', TRAVEL_Q);
+      ok('CC24-C4s the reply then begins at the first sentence that stands on the question or on a row', sibThen24.holds.dependent_on_held === 1 && sibThen24.text.startsWith('المسافر يجمع بين المغرب والعشاء'), ascii(JSON.stringify(sibThen24.holds)));
+      const sibTwo24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '. ولا شيء عليه في ذلك.', TRAVEL_Q);
+      ok('CC24-C4s2 two joined sentences with no source after a held first unit: both held, the reply is not opened by either', sibTwo24.text === '' && sibTwo24.holds.dependent_on_held === 2, ascii(JSON.stringify(sibTwo24.holds)));
+      const gate24 = await play24(TRAVEL_ROWS, TRAVEL_S1 + ' ' + TRAVEL_S2 + '.', TRAVEL_Q, { askedNarrator: 'أبو هريرة' });
+      ok('CC24-C4s3 a turn that waits for an asked narrator keeps its own opening rule: this rule is silent there', !gate24.holds.dependent_on_held, ascii(JSON.stringify(gate24.holds)));
+      ok('CC24-C4t the two readings: a joining letter is the one the release trims; a word of the question is found bare of what is welded before it',
+        UN24.joinedOpening('وأما إذا وجد') && UN24.joinedOpening('فإن نوى') && !UN24.joinedOpening('إذا وجد') && !UN24.joinedOpening('وجد طعمها') && !UN24.joinedOpening('')
+        && UN24.namesTheQuestion('أقام المسافر', UN24.questionWordKeys(TRAVEL_Q)) && !UN24.namesTheQuestion('نوى الإقامة أربعة أيام', UN24.questionWordKeys(TRAVEL_Q))
+        && UN24.namesTheQuestion('أي كلام', UN24.questionWordKeys('')) === true);
+    }
+    // ---------------------------------------------------------------- CC24 C13 (2026-12-18): A PLAN THE SERVER DOES NOT APPLY STILL GIVES THE SEARCH AND THE JUDGE EACH PART'S COMPLETED QUESTION
+    // MEASURED (CC23 D8 rows 1 and 2; the second grid's rows 8 and 10): the second part of «ما حكم صلاة الوتر؟ وكم ركعة هي؟» was searched with one
+    // word, and a follow-up's store was asked words that do not name the worship. How the answer is composed is not touched.
+    {
+      const WITR_Q = 'ما حكم صلاة الوتر؟ وكم ركعة هي؟';
+      const WITR_ASKED = ['ما حكم صلاة الوتر؟', 'كم ركعة صلاة الوتر؟'];
+      const plain13 = await run({ question: WITR_Q, writerText: MASAH_RULING + ' [[1]].' });
+      const told13 = await run({ question: WITR_Q, understood: WITR_ASKED, writerText: MASAH_RULING + ' [[1]].' });
+      const fat = (r) => (r.calls.queries || []).filter((q) => q.startsWith('search_fatawa:')).map((q) => q.slice('search_fatawa:'.length));
+      const beside13 = fat(told13).slice(); for (const q of fat(plain13)) { const i = beside13.indexOf(q); if (i >= 0) beside13.splice(i, 1); }
+      ok('CC24-C13c the completed question of each part is asked of the fatwa store beside the turn\'s own queries: every query of before is still made, and the ones beside them name the part\'s subject (the second part was «ركعة» alone)',
+        fat(plain13).every((q) => fat(told13).includes(q)) && beside13.length === 2 && beside13.every((q) => q.includes('الوتر')) && fat(plain13).some((q) => !q.includes('الوتر')), ascii(JSON.stringify([fat(plain13).length, beside13.length])));
+      const blockHead13 = 'The question as it was understood, each part with its subject (keep a candidate that answers any one of them):';
+      ok('CC24-C13d the judge is shown the completed questions under their own heading, after the turn\'s own parts and before the candidates; the turn of before shows none',
+        told13.calls.askUser.includes('\n\n' + blockHead13 + '\n1. ' + WITR_ASKED[0] + '\n2. ' + WITR_ASKED[1] + '\n\nCandidates (') && !plain13.calls.askUser.includes(blockHead13)
+        && told13.calls.askUser.indexOf('Parts of the question') > 0 && told13.calls.askUser.indexOf('Parts of the question') < told13.calls.askUser.indexOf(blockHead13)
+        && told13.calls.askUser.split(blockHead13).join('').replace('\n\n\n1. ' + WITR_ASKED[0] + '\n2. ' + WITR_ASKED[1], '') === plain13.calls.askUser, ascii(told13.calls.askUser.slice(0, 120)));
+      const statusOf = (r) => r.frames.filter((f) => f.type === 'ezik_status').map((f) => f.stage).join(',');
+      ok('CC24-C13e how the answer is composed is not touched: the reader\'s status frames, the parts told to the writer, the text and the count of parts are the turn of before; the [bw2] telemetry carries the count of completed questions, a number',
+        statusOf(told13) === statusOf(plain13) && told13.deltas.join('') === plain13.deltas.join('') && told13.out.telemetry.parts === plain13.out.telemetry.parts && plain13.out.telemetry.parts === 2
+        && told13.out.telemetry.understoodParts === 2 && plain13.out.telemetry.understoodParts === 0 && told13.calls.writer === 1 && told13.calls.ask === 1, JSON.stringify([told13.out.telemetry.parts, told13.out.telemetry.understoodParts]));
+      const one13 = await run({ understood: ['ما حكم المسح على الجوارب للمسافر؟', 'كم مدة المسح على الجوارب؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const base13 = await run({ writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C13f a turn whose own words make no parts (a follow-up\'s bare words): the completed questions are still asked and shown to the judge, their rows join the turn under no part, and the turn stays a turn of no parts',
+        one13.out.telemetry.parts === 0 && one13.out.telemetry.understoodParts === 2 && fat(one13).length === fat(base13).length + 2 && one13.calls.askUser.includes(blockHead13) && !one13.calls.askUser.includes('Parts of the question')
+        && one13.deltas.join('') === base13.deltas.join(''), JSON.stringify([one13.out.telemetry.parts, fat(one13).length, fat(base13).length]));
+      const none13 = await run({ understood: [], writerText: MASAH_RULING + ' [[1]].' });
+      const blank13 = await run({ understood: ['', '   '], writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C13g no completed question, or only empty ones: the turn of before -- the same queries, the same request to the judge and to the writer',
+        [none13, blank13].every((r) => JSON.stringify(r.calls.queries) === JSON.stringify(base13.calls.queries) && r.calls.askUser === base13.calls.askUser && JSON.stringify(r.calls.writerBody) === JSON.stringify(base13.calls.writerBody) && r.out.telemetry.understoodParts === 0));
+      const many13 = await run({ understood: ['س١ عن المسح', 'س٢ عن المسح', 'س٣ عن المسح', 'س٤ عن المسح', 'س٥ عن المسح', 'س٦ عن المسح', 'س٧ عن المسح'], writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C13h at most as many completed questions as a question has parts (QUESTION_PARTS_MAX) are asked and shown', many13.out.telemetry.understoodParts === BW2.QUESTION_PARTS_MAX && !many13.calls.askUser.includes('س٦ عن المسح'));
+      const askSrc13 = read('api/ask.js');
+      ok('CC24-C13i the handler hands them to the turn for an adult only and never beside a reading that is applied (CC24 C6: a turn of two halves hands the completed questions of its religious part the same way), and prints their count alone',
+        askSrc13.includes("understood: band !== 'adult' || readingForPath ? null : (halves ? halves.asked.religious : (readingOutcome && Array.isArray(readingOutcome.partsAsked) ? readingOutcome.partsAsked : null)),") && /understoodParts: t\.understoodParts/u.test(askSrc13)
+        && askSrc13.split('partsAsked').length === 7); // (CC33 R1: and once more, to find the stretches none of them took -- 2 more mentions, request-plan rows CC33-Ra to Rh. CC31 D: the handler reads the reading's questions once more, to count the pieces none of them took -- 2 more mentions, request-plan rows CC31-Dc, Dh)
+      // ---------------------------------------------------------------- CC28 P (2026-12-20): THE FATWA STORE IS ASKED IN THE JURIST'S PHRASE THE READING GIVES
+      // MEASURED (CC27 E, 26 real questions on the real store): the store matches every word asked, letter for letter; the reader's own words brought a
+      // fatwa on the asker's very case for 4 of 26, a jurist's bare phrase for 16. The message and the phrases of these rows are the example of the
+      // reading's note (invented: none of the 26, no witness's words). The rows the store holds under a phrase are copies of a stand-in row.
+      {
+        const keepL1ofP = process.env.CC30_L1_LIBRARY_POOL; process.env.CC30_L1_LIBRARY_POOL = 'off'; // (CC30 L1: these rows pin today's library caps too)
+        const keepF3ofP = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off'; // (CC30 F3: these rows pin today's caps -- each phrase search gives its first two rows; guards/speed-pipes-guard.cjs CC30-F3a..F3d hold the ranked cut)
+        const P_Q = '\u0630\u0628\u062d\u062a \u0623\u0636\u062d\u064a\u062a\u064a \u0642\u0628\u0644 \u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u064a\u062f\u060c \u062a\u062c\u0632\u064a \u0648\u0644\u0627 \u0644\u0627\u061f'; const P_Q2 = '\u0648\u0647\u0644 \u064a\u062c\u0648\u0632 \u0627\u0644\u0623\u0643\u0644 \u0645\u0646 \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629\u061f';
+        const P_FILED = ['\u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629', '\u0648\u0642\u062a \u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629', '\u0627\u0644\u0630\u0628\u062d \u0642\u0628\u0644 \u0627\u0644\u0635\u0644\u0627\u0629'];
+        const P_OTHER = '\u0632\u0643\u0627\u0629 \u0627\u0644\u0641\u0637\u0631'; const P_ONE = '\u0627\u0644\u0623\u0636\u062d\u064a\u0629'; const P_LONG = '\u0630\u0628\u062d \u0627\u0644\u0623\u0636\u062d\u064a\u0629 \u0642\u0628\u0644 \u0635\u0644\u0627\u0629 \u0627\u0644\u0639\u064a\u062f';
+        const [P_VERB, P_NOUN, P_PRAYV, P_PRAYN, P_ARMQ, P_ARMP] = ['\u0623\u0635\u0648\u0645 \u0643\u0644 \u0627\u062b\u0646\u064a\u0646 \u0648\u062e\u0645\u064a\u0633', '\u0635\u064a\u0627\u0645 \u0627\u0644\u062a\u0637\u0648\u0639', '\u0623\u0635\u0644\u064a \u0648\u0623\u0646\u0627 \u062a\u0639\u0628\u0627\u0646', '\u0635\u0644\u0627\u0629 \u0627\u0644\u0645\u0631\u064a\u0636', '\u0648\u0635\u0644 \u0627\u0644\u0634\u0639\u0631 \u0628\u0634\u0639\u0631 \u0645\u0633\u062a\u0639\u0627\u0631', '\u0635\u0644\u0627\u0629 \u0627\u0644\u062c\u0645\u0627\u0639\u0629'];
+        const PR = (n) => ({ ...ROW_F2, url: 'https://binbaz.org.sa/fatwas/9' + n, recordId: '9' + n, title: ROW_F2.title + ' ' + n });
+        // a store that answers today's words with its two rows and each phrase with three of its own: the first phrase's first row is a row today's
+        // words bring too, and the second phrase's second row is the first phrase's second
+        const byPhrase = { [P_FILED[0]]: [ROW_F1, PR(11), PR(12)], [P_FILED[1]]: [PR(21), PR(11), PR(23)], [P_FILED[2]]: [PR(31), PR(32), PR(33)] };
+        const storeP = (input) => byPhrase[String((input && input.query) || '')] || [ROW_F1, ROW_F2];
+        const WRP = MASAH_RULING + ' [[1]].';
+        const whyP = () => { const said = []; return { said, onWhy: (w) => said.push(w) }; };
+        const askedP = (r, tool) => (r.calls.queries || []).filter((q) => q.startsWith(tool + ':')).map((q) => q.slice(tool.length + 1));
+        const sortedP = (list) => JSON.stringify(list.slice().sort());
+        const idsP = (w) => (w.said[0] ? w.said[0].rows.map((line) => line.split(' ').slice(0, 2).join(' ')) : []);
+        const linesP = (w) => (w.said[0] ? w.said[0].searches.filter((line) => / form=phrase /u.test(line)) : []);
+        const countsP = (r) => [r.out.telemetry.phrasesGiven, r.out.telemetry.phrasesDropped, r.out.telemetry.phrasesAsked, r.out.telemetry.phrasesLate];
+        const SETS = [{ q: P_Q, filed: P_FILED }];
+        const BROUGHT = ['fatwa 921', 'fatwa 931', 'fatwa 911', 'fatwa 932']; // the first row of each phrase, then the second of each, a record once
+        const [w0, w1] = [whyP(), whyP()];
+        const plainP = await run({ question: P_Q, fatwa: storeP, library: [ROW_L1], libOn: true, writerText: WRP, onWhy: w0.onWhy });
+        const withP = await run({ question: P_Q, fatwa: storeP, library: [ROW_L1], libOn: true, writerText: WRP, onWhy: w1.onWhy, phrases: SETS });
+        ok('CC28-P3a THE GATHER ASKS THE PHRASES, a turn of one question: each phrase is asked once, of the fatwa store and of no other source, beside the queries of the same turn without phrases, which are all still asked; each phrase search gives its first two rows, the phrases in turns, A ROW TAKEN ONCE BY ITS RECORD (the row today\'s words brought stays where it stood, the row two phrases share is one candidate); they stand after today\'s fatwa rows and before the other sources; a phrase\'s third row is no candidate; the line that says why holds one search a phrase under the closed word phrase, with its count of words and hits; the turn counts three given, none dropped, three asked, none late -- and the turn without phrases counts none',
+          P_FILED.every((p) => askedP(withP, 'search_fatawa').filter((q) => q === p).length === 1) && (withP.calls.queries || []).filter((q) => P_FILED.some((p) => q.endsWith(':' + p))).every((q) => q.startsWith('search_fatawa:'))
+          && sortedP(askedP(withP, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plainP, 'search_fatawa')) && sortedP(askedP(withP, 'search_library')) === sortedP(askedP(plainP, 'search_library')) && askedP(plainP, 'search_library').length > 0
+          && JSON.stringify(idsP(w1)) === JSON.stringify([...idsP(w0).filter((id) => id.startsWith('fatwa ')), ...BROUGHT, ...idsP(w0).filter((id) => !id.startsWith('fatwa '))]) && idsP(w0).some((id) => !id.startsWith('fatwa ')) && ['fatwa 912', 'fatwa 923', 'fatwa 933'].every((id) => !idsP(w1).includes(id))
+          && JSON.stringify(linesP(w1)) === JSON.stringify(P_FILED.map((p) => 'fatwa part=1 form=phrase words=' + p.split(' ').length + ' hits=3')) && linesP(w0).length === 0
+          && JSON.stringify(countsP(withP)) === '[3,0,3,0]' && JSON.stringify(countsP(plainP)) === '[0,0,0,0]' && BW2.BW2_PHRASE_ROWS === 2,
+          ascii(JSON.stringify([idsP(w1), linesP(w1), countsP(withP), askedP(withP, 'search_fatawa').length, askedP(plainP, 'search_fatawa').length])));
+        const everywhereP = (r, w) => [String(r.calls.askUser || ''), JSON.stringify(r.calls.writerBody || {}), r.target.writes.join(''), JSON.stringify(w.said), JSON.stringify(r.out.telemetry)];
+        ok('CC28-P2b A PHRASE IS USED ONLY TO ASK THE FATWA STORE: not one of the three is in what the judge is shown, in the writer\'s request, in a frame sent to the reader, in the line that says why or in the turn\'s telemetry; what a phrase brought is a candidate like any other -- the judge is shown four candidates more, under the reader\'s own question -- and the reply the reader is sent is the reply of the turn without phrases',
+          P_FILED.every((p) => everywhereP(withP, w1).every((text) => !text.includes(p))) && String(withP.calls.askUser).includes('Candidates (' + idsP(w1).length + ')') && idsP(w1).length === idsP(w0).length + 4
+          && String(withP.calls.askUser).split('\n\nCandidates (')[0] === String(plainP.calls.askUser).split('\n\nCandidates (')[0] && withP.deltas.join('') === plainP.deltas.join('') && withP.deltas.join('').length > 0,
+          ascii(JSON.stringify([idsP(w1).length, idsP(w0).length, withP.deltas.join('').length])));
+        // today's words fill the turn's cap of fatwa rows
+        const SIX = [ROW_F1, ROW_F2, PR(41), PR(42), PR(43), PR(44), PR(45)];
+        const storeFull = (input) => byPhrase[String((input && input.query) || '')] || SIX;
+        const [w2, w3] = [whyP(), whyP()];
+        await run({ question: P_Q, fatwa: storeFull, writerText: WRP, onWhy: w2.onWhy });
+        await run({ question: P_Q, fatwa: storeFull, writerText: WRP, onWhy: w3.onWhy, phrases: SETS });
+        const fatwasP = (w) => idsP(w).filter((id) => id.startsWith('fatwa '));
+        ok('CC28-P3b THE CAPS DO NOT THROW THE GAIN AWAY: where today\'s words fill the turn\'s cap of fatwa rows, the rows of the phrases are candidates all the same -- the first two rows of each phrase, beside the capped rows and not in their place -- and today\'s rows are the rows they were',
+          fatwasP(w2).length === BW2.BW2_CAPS.fatwa && JSON.stringify(fatwasP(w3)) === JSON.stringify([...fatwasP(w2), ...BROUGHT]) && BW2.BW2_CAPS.fatwa === 6,
+          ascii(JSON.stringify([fatwasP(w2), fatwasP(w3)])));
+        // two questions, a plan the server did not apply: the phrases of one part, none for the other
+        const P_MSG = P_Q + ' ' + P_Q2; const [w4, w5, w6] = [whyP(), whyP(), whyP()];
+        const twoPlain = await run({ question: P_MSG, understood: [P_Q, P_Q2], fatwa: storeP, writerText: WRP, onWhy: w4.onWhy });
+        const twoWith = await run({ question: P_MSG, understood: [P_Q, P_Q2], fatwa: storeP, writerText: WRP, onWhy: w5.onWhy, phrases: SETS });
+        const twoSecond = await run({ question: P_MSG, understood: [P_Q, P_Q2], fatwa: storeP, writerText: WRP, onWhy: w6.onWhy, phrases: [{ q: P_Q2, filed: P_FILED }] });
+        ok('CC28-P3c A PART WITH PHRASES AND ONE WITHOUT, a message of two questions whose plan the server did not apply: the phrases filed under the first question are asked as searches of part 1 and no phrase search is made for the second; filed under the second, they are searches of part 2; the other queries of the turn are the queries of the same turn without phrases; the rows the phrases brought are candidates, a record once',
+          twoWith.out.telemetry.understoodParts === 2 && linesP(w5).length === 3 && linesP(w5).every((line) => line.startsWith('fatwa part=1 form=phrase ')) && linesP(w6).length === 3 && linesP(w6).every((line) => line.startsWith('fatwa part=2 form=phrase ')) && linesP(w4).length === 0
+          && sortedP(askedP(twoWith, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(twoPlain, 'search_fatawa')) && BROUGHT.every((id) => idsP(w5).includes(id) && idsP(w6).includes(id)) && idsP(w5).length === idsP(w4).length + 4
+          && new Set(idsP(w5)).size === idsP(w5).length && JSON.stringify(countsP(twoWith)) === '[3,0,3,0]' && JSON.stringify(countsP(twoSecond)) === '[3,0,3,0]' && JSON.stringify(countsP(twoPlain)) === '[0,0,0,0]',
+          ascii(JSON.stringify([linesP(w5), linesP(w6), idsP(w5).length, idsP(w4).length, twoWith.out.telemetry.understoodParts])));
+        // the custody
+        const w7 = whyP();
+        const custP = await run({ question: P_Q, fatwa: storeP, writerText: WRP, onWhy: w7.onWhy, phrases: [{ q: P_Q, filed: [P_OTHER, P_ONE, P_LONG, P_FILED[0]] }] });
+        const noneP = await run({ question: P_Q, fatwa: storeP, writerText: WRP, phrases: [{ q: P_Q, filed: [P_OTHER, P_ONE, P_LONG] }] });
+        const baseP = await run({ question: P_Q, fatwa: storeP, writerText: WRP });
+        const keptP = BW2.bw2PhrasesKept([{ q: P_Q, filed: [P_OTHER, P_ONE, P_LONG, ...P_FILED, P_FILED[0]] }]);
+        ok('CC28-P2a THE CUSTODY: a phrase is asked only when it is two or three words and shares a content word, by stem, with its part\'s checked question. A PHRASE ON ANOTHER SUBJECT IS DROPPED, COUNTED AND NOT ASKED -- no source is asked it -- and so is a phrase of one word, of more than three, and one given twice; a set with no question, a field that is no list and no sets at all give nothing; where every phrase is dropped no search is made and the turn is the turn without phrases: the same queries, the same request to the judge, the same reply',
+          BW2.bw2PhraseStands(P_OTHER, P_Q) === false && P_FILED.every((p) => BW2.bw2PhraseStands(p, P_Q)) && keptP.given === 7 && keptP.dropped === 4 && keptP.sets.length === 1 && JSON.stringify(keptP.sets[0].phrases) === JSON.stringify(P_FILED) && keptP.sets[0].q === P_Q
+          && BW2.bw2PhrasesKept([{ q: '', filed: P_FILED }]).sets.length === 0 && BW2.bw2PhrasesKept([{ q: '', filed: P_FILED }]).dropped === 3 && BW2.bw2PhrasesKept(null).given === 0 && BW2.bw2PhrasesKept([{ q: P_Q, filed: 'x' }]).given === 0 && BW2.bw2PhrasesKept([{ q: P_Q, filed: [7, null, ''] }]).given === 0
+          && JSON.stringify(countsP(custP)) === '[4,3,1,0]' && linesP(w7).length === 1 && [P_OTHER, P_ONE, P_LONG].every((p) => !(custP.calls.queries || []).some((q) => q.endsWith(':' + p))) && askedP(custP, 'search_fatawa').filter((q) => q === P_FILED[0]).length === 1
+          && JSON.stringify(countsP(noneP)) === '[3,3,0,0]' && sortedP(noneP.calls.queries || []) === sortedP(baseP.calls.queries || []) && String(noneP.calls.askUser) === String(baseP.calls.askUser) && noneP.deltas.join('') === baseP.deltas.join('')
+          && JSON.stringify(BW2.BW2_PHRASE_WORDS) === '{"min":2,"max":3}',
+          ascii(JSON.stringify([keptP.given, keptP.dropped, countsP(custP), countsP(noneP), linesP(w7)])));
+        // (CC28 measure: the deliberate fault that took the least count of words out left every row green -- the one-word phrase above shares no word
+        // with the question either, so the custody of the stem dropped it.) A WORD OF THE QUESTION ITSELF, ALONE, IS NO PHRASE:
+        const P_ONE_OWN = P_FILED.flatMap((p) => p.split(' ')).find((w) => BW2.bw2PhraseStands(w, P_Q)) || '';
+        const ownKept = BW2.bw2PhrasesKept([{ q: P_Q, filed: [P_ONE_OWN] }]);
+        ok('CC28-P2e a phrase of one word is dropped by its count of words and not by its subject: one word that shares its stem with the reader\'s question (the custody of the stem lets it stand) is given alone -- dropped, counted, and no set is kept',
+          P_ONE_OWN !== '' && P_ONE_OWN.split(' ').length === 1 && BW2.bw2PhraseStands(P_ONE_OWN, P_Q) === true && ownKept.given === 1 && ownKept.dropped === 1 && ownKept.sets.length === 0,
+          ascii(JSON.stringify([P_ONE_OWN.length, ownKept.given, ownKept.dropped, ownKept.sets.length])));
+        ok('CC28-P2c the stem of the custody joins a reader\'s verb to the jurist\'s noun of the same root (the letter of person off the verb, the weak letters out: I fast / the fast, I pray / the prayer) where no other word of the two is shared; and two words of the same letters whose first letter differs are not one stem (to join hair / the prayer)',
+          BW2.bw2PhraseStands(P_NOUN, P_VERB) === true && BW2.bw2PhraseStands(P_PRAYN, P_PRAYV) === true && BW2.bw2PhraseStands(P_ARMP, P_ARMQ) === false && BW2.bw2PhraseStands(P_NOUN, P_PRAYV) === false && BW2.bw2PhraseStands('', P_Q) === false && BW2.bw2PhraseStands(P_FILED[0], '') === false,
+          JSON.stringify([BW2.bw2PhraseStands(P_NOUN, P_VERB), BW2.bw2PhraseStands(P_PRAYN, P_PRAYV), BW2.bw2PhraseStands(P_ARMP, P_ARMQ)]));
+        // the time: a store that never answers a phrase
+        const lateStore = (input) => (P_FILED.includes(String((input && input.query) || '')) ? null : [ROW_F1, ROW_F2]);
+        const w8 = whyP(); const t8 = Date.now();
+        const lateP = await run({ question: P_Q, fatwa: lateStore, writerText: WRP, onWhy: w8.onWhy, phrases: SETS, budget: 300 });
+        const lateMs = Date.now() - t8; const t9 = Date.now();
+        const onTimeP = await run({ question: P_Q, fatwa: lateStore, writerText: WRP, budget: 300 });
+        const onTimeMs = Date.now() - t9;
+        // the same store, and a gather that began beside the reading 250 ms before the turn did (its start set back by that much: the reading's time)
+        const w9 = whyP(); const t10 = Date.now();
+        const lateBeside = await run({ question: P_Q, fatwa: lateStore, writerText: WRP, onWhy: w9.onWhy, phrases: SETS, budget: 300, pregatherOf: (deps) => { const pre = BW2.startBw2Pregather({ question: P_Q, band: 'adult', env: { BW2_RETRIEVAL_MS: '300', BW2_JUDGE_MS: '400' }, deps }); return { ...pre, startedAt: pre.startedAt - 250 }; } });
+        const besideMs = Date.now() - t10;
+        // ...and a store that answers the first phrase and never the other two: what answered is kept
+        const partStore = (input) => { const q = String((input && input.query) || ''); return q === P_FILED[0] ? [PR(51), PR(52)] : (P_FILED.includes(q) ? null : [ROW_F1, ROW_F2]); };
+        const w10 = whyP(); const partLate = await run({ question: P_Q, fatwa: partStore, writerText: WRP, onWhy: w10.onWhy, phrases: SETS, budget: 300 });
+        ok('CC28-P4b ...THE BUDGET IS THE GATHER\'S OWN, COUNTED FROM WHERE THE TURN\'S GATHER BEGAN: where the gather began beside the reading 250 ms before the turn, the turn waits for the phrases only what is left of the 300 -- it ends sooner than the turn whose gather began with it, three asked and three late all the same, the same request to the judge; AND WHAT ANSWERED IN TIME IS KEPT: of three phrases one answered -- its two rows are candidates, two searches are late',
+          JSON.stringify(countsP(lateBeside)) === '[3,0,3,3]' && lateBeside.out.telemetry.pregather === BW2.BW2_PREGATHER.reused && String(lateBeside.calls.askUser) === String(onTimeP.calls.askUser) && besideMs < lateMs - 100 && besideMs < 250
+          && JSON.stringify(countsP(partLate)) === '[3,0,3,2]' && idsP(w10).includes('fatwa 951') && idsP(w10).includes('fatwa 952') && linesP(w10).filter((line) => / hits=late$/u.test(line)).length === 2 && linesP(w10).filter((line) => / hits=2$/u.test(line)).length === 1,
+          ascii(JSON.stringify([countsP(lateBeside), lateBeside.out.telemetry.pregather, besideMs, lateMs, countsP(partLate), linesP(w10)])));
+        ok('CC28-P4 A PHRASE SEARCH THAT IS LATE IS LEFT, AND THE TURN IS THE TURN OF TODAY: with a store that never answers a phrase, the turn waits for the phrases no longer than the gather\'s own budget and goes on -- three asked, three late, each search written with the word late; the judge is shown what it is shown on the turn without phrases and the reader is sent the same reply',
+          JSON.stringify(countsP(lateP)) === '[3,0,3,3]' && linesP(w8).length === 3 && linesP(w8).every((line) => / form=phrase words=\d+ hits=late$/u.test(line)) && String(lateP.calls.askUser) === String(onTimeP.calls.askUser) && lateP.deltas.join('') === onTimeP.deltas.join('') && lateP.deltas.join('').length > 0
+          && lateMs >= 280 && lateMs < onTimeMs + 300 + 400,
+          ascii(JSON.stringify([countsP(lateP), linesP(w8), lateMs, onTimeMs])));
+        // no phrase, and a reader who is not an adult
+        const sameTurn = (a, b) => sortedP(a.calls.queries || []) === sortedP(b.calls.queries || []) && String(a.calls.askUser) === String(b.calls.askUser) && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.deltas.join('') === b.deltas.join('') && JSON.stringify(countsP(a)) === '[0,0,0,0]';
+        const emptiesP = [];
+        for (const phrases of [null, [], [{ q: P_Q, filed: [] }], 'x', [null, 7]]) emptiesP.push(sameTurn(await run({ question: P_Q, fatwa: storeP, library: [ROW_L1], libOn: true, writerText: WRP, phrases }), plainP));
+        const minorsP = [];
+        for (const band of ['young', 'teen']) { const off = await run({ question: P_Q, fatwa: storeP, writerText: WRP, band }); const on = await run({ question: P_Q, fatwa: storeP, writerText: WRP, band, phrases: SETS }); minorsP.push(sameTurn(on, off) && !P_FILED.some((p) => (on.calls.queries || []).some((q) => q.endsWith(':' + p)))); }
+        ok('CC28-P0 WITH NO PHRASE THE TURN IS THE TURN OF BEFORE: handed nothing, an empty list, a set with no phrase or a value that is no list of sets, the turn asks the same queries, shows the judge and sends the writer the same request and the reader the same reply, and counts none; AND A READER WHO IS NOT AN ADULT IS NOT MOVED: handed the same phrases under the young band and the teen band, the turn asks none of them and is the turn without them',
+          emptiesP.length === 5 && emptiesP.every(Boolean) && minorsP.length === 2 && minorsP.every(Boolean), JSON.stringify([emptiesP, minorsP]));
+        // ---------------------------------------------------------------- CC30 P (2026-12-21): THE PHRASES COME FROM A CALL OF THEIR OWN
+        // The reading no longer writes them (lib/request-plan.js startPhraseCall writes them beside it); api/ask.js hands the turn a run of their
+        // searches (startBw2Phrases). These rows hand the turn that run with the call's outcome as a stand-in, on the stores of the rows above. With
+        // the switch of part L2 on (unset) each phrase asks the library too (CC30 L2).
+        {
+          const LR30 = (n) => ({ ...ROW_L1, recordId: 'FC-0099' + n + ':0001', title: ROW_L1.title + ' ' + n });
+          const libByPhrase30 = { [P_FILED[0]]: [ROW_L1, LR30(11), LR30(12)], [P_FILED[1]]: [LR30(21), LR30(11), LR30(23)], [P_FILED[2]]: [LR30(31), LR30(32), LR30(33)] };
+          const libStore30 = (input) => libByPhrase30[String((input && input.query) || '')] || [ROW_L1];
+          const OUT30 = { state: 'phrases', sets: SETS, ms: 7, spent: { inTokens: 300, outTokens: 40, cacheReadTokens: null } };
+          const runOf30 = (outcome, env = {}) => (deps) => BW2.startBw2Phrases({ call: typeof outcome === 'function' ? outcome() : Promise.resolve(outcome), question: P_Q, band: 'adult', libFlagValue: 'on', libToken: 'guard-token', env, deps, go: true });
+          const tel30 = (r) => { const t = r.out.telemetry; return [t.phraseCall, t.phraseCallMs, t.phraseInTokens, t.phraseOutTokens, t.phrasesGiven, t.phrasesDropped, t.phrasesAsked, t.phrasesLate, t.phrasesLibAsked, t.phrasesLibLate]; };
+          const libLines30 = (w) => (w.said[0] ? w.said[0].searches.filter((line) => /^library part=1 form=phrase /u.test(line)) : []);
+          const [v0, v1, v2] = [whyP(), whyP(), whyP()];
+          const plain30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: v0.onWhy });
+          const with30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: v1.onWhy, phraseRunOf: runOf30(OUT30) });
+          const noLib30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: v2.onWhy, phraseRunOf: runOf30(OUT30, { CC30_L2_PHRASES_LIBRARY: 'off' }) });
+          const LIB_BROUGHT30 = ['lib_book FC-009921:0001', 'lib_book FC-009931:0001', 'lib_book FC-009911:0001', 'lib_book FC-009932:0001']; // the first of each phrase, then the second; a passage once
+          const libOf30 = (w) => idsP(w).filter((id) => id.startsWith('lib_book '));
+          ok('CC30-P3a THE PHRASES OF THE CALL ASK THE FATWA STORE AND THE LIBRARY: handed the run of a call that wrote three phrases, each phrase is asked once of the fatwa store and once of the library, beside every query of the turn without phrases; the fatwa rows they bring are the rows CC28 brought, in the same place; the library rows are the first two of each phrase, the phrases in turns, A PASSAGE TAKEN ONCE (the one the turn\'s own search brought stays where it stood), after the turn\'s own library rows; a phrase\'s third row is no candidate; the line that says why holds one library search a phrase under the closed word phrase; the [bw2] line says the call\'s word, its time and its spend, three given, none dropped, three asked of each source and none late',
+            P_FILED.every((p) => askedP(with30, 'search_fatawa').filter((q) => q === p).length === 1 && askedP(with30, 'search_library').filter((q) => q === p).length === 1)
+            && sortedP(askedP(with30, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plain30, 'search_fatawa')) && sortedP(askedP(with30, 'search_library').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plain30, 'search_library')) && askedP(plain30, 'search_library').length > 0
+            && JSON.stringify(idsP(v1).filter((id) => id.startsWith('fatwa '))) === JSON.stringify([...idsP(v0).filter((id) => id.startsWith('fatwa ')), ...BROUGHT])
+            && JSON.stringify(libOf30(v1)) === JSON.stringify([...libOf30(v0), ...LIB_BROUGHT30]) && libOf30(v0).length > 0 && ['lib_book FC-009912:0001', 'lib_book FC-009923:0001', 'lib_book FC-009933:0001'].every((id) => !idsP(v1).includes(id))
+            && JSON.stringify(libLines30(v1)) === JSON.stringify(P_FILED.map((p) => 'library part=1 form=phrase words=' + p.split(' ').length + ' hits=3'))
+            && JSON.stringify(tel30(with30)) === JSON.stringify(['phrases', 7, 300, 40, 3, 0, 3, 0, 3, 0]) && JSON.stringify(tel30(plain30)) === JSON.stringify(['none', null, null, null, 0, 0, 0, 0, 0, 0]),
+            ascii(JSON.stringify([idsP(v1), libLines30(v1), tel30(with30), tel30(plain30), askedP(with30, 'search_library').length])));
+          ok('CC30-P3b WITH THE SWITCH OF PART L2 OFF the phrases ask the fatwa store alone, as in CC28: no phrase is asked of the library, the library rows are the turn\'s own, the fatwa rows the phrases bring are the same, and the [bw2] line counts none asked of the library',
+            P_FILED.every((p) => !askedP(noLib30, 'search_library').includes(p)) && sortedP(askedP(noLib30, 'search_library')) === sortedP(askedP(plain30, 'search_library'))
+            && JSON.stringify(libOf30(v2)) === JSON.stringify(libOf30(v0)) && JSON.stringify(idsP(v2).filter((id) => id.startsWith('fatwa '))) === JSON.stringify(idsP(v1).filter((id) => id.startsWith('fatwa ')))
+            && JSON.stringify(tel30(noLib30)) === JSON.stringify(['phrases', 7, 300, 40, 3, 0, 3, 0, 0, 0]),
+            ascii(JSON.stringify([libOf30(v2), tel30(noLib30)])));
+          // (CC30 L2: the turn hands the phrases' library passages to the cut and counts them. These rows run with the gather's own ranking of the
+          // fatwas off -- see above -- so no fatwa is ranked here; the cut's rule is held by guards/speed-pipes-guard.cjs CC30-L2a and L2b.)
+          const f3off30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, phraseRunOf: runOf30(OUT30), env: { CC30_F3_RANK_THEN_CUT: 'off' } });
+          const lib30 = (r) => [r.out.telemetry.phraseLibRanked, r.out.telemetry.phraseLibCut];
+          ok('CC30-L2d THE TURN GIVES THE PHRASES\' LIBRARY PASSAGES TO THE CUT AND COUNTS THEM: the four passages the phrases brought are ranked (the passage the turn\'s own search brought, which a phrase put first too, is the turn\'s row and not one of them) and, the request holding them all, none is left out; with the switch of F3 off the cut is not asked and none is counted, the judge shown the same request; with the switch of L2 off, and with no phrase, none',
+            JSON.stringify(lib30(with30)) === '[4,0]' && JSON.stringify(lib30(f3off30)) === '[0,0]' && String(f3off30.calls.askUser) === String(with30.calls.askUser) && JSON.stringify(lib30(noLib30)) === '[0,0]' && JSON.stringify(lib30(plain30)) === '[0,0]',
+            ascii(JSON.stringify([lib30(with30), lib30(f3off30), lib30(noLib30), lib30(plain30), String(f3off30.calls.askUser) === String(with30.calls.askUser)])));
+          // a call that ended on its own budget, that failed, that wrote NONE, and one that never answers inside the turn's wait
+          const lost30 = [];
+          for (const [word, outcome] of [['timeout', { state: 'timeout', sets: [], ms: 2000 }], ['error', { state: 'error', sets: [], ms: 500 }], ['nothing', { state: 'nothing', sets: [], ms: 90 }], ['pending', () => new Promise(() => {})]]) {
+            const w = whyP(); const t0 = Date.now();
+            const r = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: w.onWhy, phraseRunOf: runOf30(outcome) });
+            lost30.push([word, r.out.telemetry.phraseCall === word, P_FILED.every((p) => !(r.calls.queries || []).some((q) => q.endsWith(':' + p))), JSON.stringify(idsP(w)) === JSON.stringify(idsP(v0)), r.deltas.join('') === plain30.deltas.join(''), Date.now() - t0 < 5000]);
+          }
+          ok('CC30-P2e A LOST PHRASE CALL LEAVES THE TURN OF TODAY: a call that ended on its own budget, that failed, that wrote NONE, or that had not answered when the turn stopped waiting (the end of its gather\'s budget) -- the [bw2] line says which in its closed word, no phrase is asked of any source, the judge is shown the candidates of the turn without phrases and the reader is sent its reply',
+            lost30.length === 4 && lost30.every((row) => row.slice(1).every(Boolean)), JSON.stringify(lost30));
+          // ---------------------------------------------------------------- CC31 H (2026-12-22): THE RELIGIOUS HALF IS ASKED ITS OWN PHRASES
+          // startBw2HalfPhrases: the run handed to the religious half of a message of two. Where the first call (the whole message's) did not end in
+          // phrases, the call is made once more (`askAgain`, the caller's) and ITS phrases are the run. These rows hand the turn that run on the stores
+          // of the rows above; what the handler shows the second call is held by the request-plan guard (rows CC31-Ha to He).
+          {
+            const NOTHING31 = { state: 'nothing', sets: [], ms: 5, spent: { inTokens: 280, outTokens: 5, cacheReadTokens: null } };
+            const halfOf31 = (first, second, more = {}) => { const box = { asked: 0, run: null }; box.of = (deps) => { const firstCall = typeof first === 'function' ? first() : Promise.resolve(first); const early = BW2.startBw2Phrases({ call: firstCall, question: P_Q, band: more.band || 'adult', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, go: true }); box.run = BW2.startBw2HalfPhrases({ early, earlyCall: firstCall, question: P_Q, band: more.band || 'adult', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, ...(more.noAsk ? {} : { askAgain: () => { box.asked += 1; return typeof second === 'function' ? second() : Promise.resolve(second); } }) }); return box.run; }; return box; };
+            const again31 = (r) => { const t = r.out.telemetry; return [t.phraseAgain, t.phraseAgainMs, t.phraseAgainInTokens, t.phraseAgainOutTokens]; };
+            const w31 = whyP(); const second31 = halfOf31(NOTHING31, OUT30);
+            const half31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: w31.onWhy, phraseRunOf: second31.of });
+            ok('CC31-H1a THE SECOND CALL\'S PHRASES ARE THE RUN: handed the run of a half whose first call wrote NONE and whose second call wrote three phrases, the call is asked for once, each phrase is asked once of the fatwa store and once of the library beside every query of the turn without phrases, the candidates the judge is shown are those of a turn whose FIRST call wrote those phrases (the rows they bring stand in the half\'s pool), and the [bw2] line says the first call\'s own word and numbers (nothing), the second call\'s (phrases, its time and the provider\'s counts), and three given, none dropped, three asked of each source',
+              second31.asked === 1 && P_FILED.every((p) => askedP(half31, 'search_fatawa').filter((q) => q === p).length === 1 && askedP(half31, 'search_library').filter((q) => q === p).length === 1)
+              && sortedP(askedP(half31, 'search_fatawa').filter((q) => !P_FILED.includes(q))) === sortedP(askedP(plain30, 'search_fatawa')) && JSON.stringify(idsP(w31)) === JSON.stringify(idsP(v1)) && idsP(v1).length > idsP(v0).length
+              && JSON.stringify(tel30(half31)) === JSON.stringify(['nothing', 5, 280, 5, 3, 0, 3, 0, 3, 0]) && JSON.stringify(again31(half31)) === JSON.stringify(['phrases', 7, 300, 40])
+              && second31.run.state.again.made === true && second31.run.state.again.call === OUT30 && half31.deltas.join('') === with30.deltas.join(''),
+              ascii(JSON.stringify([second31.asked, tel30(half31), again31(half31), idsP(w31).length, idsP(v1).length, idsP(v0).length])));
+            const first31 = halfOf31(OUT30, OUT30); const wF31 = whyP();
+            const firstGave31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: wF31.onWhy, phraseRunOf: first31.of });
+            const none31 = halfOf31(NOTHING31, OUT30, { noAsk: true }); const noAsk31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, phraseRunOf: none31.of });
+            ok('CC31-H1b ONE SUCH CALL, AND ONLY WHERE THE FIRST GAVE NO PHRASE: where the first call ended in phrases the second is never asked for -- the run is the first run (each phrase asked once, the same candidates, the same [bw2] numbers as the turn of CC30) and the turn holds no word of a second call; a run given no second call to make is the first run too',
+              first31.asked === 0 && first31.run.state.again.made === false && JSON.stringify(tel30(firstGave31)) === JSON.stringify(tel30(with30)) && !('phraseAgain' in firstGave31.out.telemetry)
+              && P_FILED.every((p) => askedP(firstGave31, 'search_fatawa').filter((q) => q === p).length === 1) && JSON.stringify(idsP(wF31)) === JSON.stringify(idsP(v1))
+              && none31.run.state.again.made === false && !('phraseAgain' in noAsk31.out.telemetry) && noAsk31.out.telemetry.phraseCall === 'nothing' && noAsk31.deltas.join('') === plain30.deltas.join(''),
+              ascii(JSON.stringify([first31.asked, tel30(firstGave31), 'phraseAgain' in firstGave31.out.telemetry, none31.run.state.again.made, noAsk31.out.telemetry.phraseCall])));
+            // a second call that ended on its own budget, that failed, that wrote NONE, that never answers inside the turn's wait; and a first call that never answers
+            const lost31 = [];
+            for (const [word, outcome] of [['timeout', { state: 'timeout', sets: [], ms: 2000 }], ['error', { state: 'error', sets: [], ms: 500 }], ['nothing', { state: 'nothing', sets: [], ms: 90 }], ['pending', () => new Promise(() => {})]]) {
+              const w = whyP(); const t0 = Date.now(); const box = halfOf31(NOTHING31, outcome);
+              const r = await Promise.race([run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, onWhy: w.onWhy, phraseRunOf: box.of }), new Promise((resolve) => setTimeout(() => resolve(null), 9000))]); // (a turn that waits on is a failed row, not a guard that hangs)
+              if (r === null) { lost31.push([word, false]); continue; }
+              lost31.push([word, box.asked === 1, r.out.telemetry.phraseCall === 'nothing', r.out.telemetry.phraseAgain === word, P_FILED.every((p) => !(r.calls.queries || []).some((q) => q.endsWith(':' + p))), JSON.stringify(idsP(w)) === JSON.stringify(idsP(v0)), r.deltas.join('') === plain30.deltas.join(''), Date.now() - t0 < 5000]);
+            }
+            const stuck31 = halfOf31(() => new Promise(() => {}), OUT30); const t31 = Date.now();
+            const firstStuck31 = await Promise.race([run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, phraseRunOf: stuck31.of }), new Promise((resolve) => setTimeout(() => resolve(null), 9000))]); // (as above: a failed row, not a guard that hangs)
+            ok('CC31-H1c A LOST SECOND CALL LEAVES THE TURN OF BEFORE, AND THE TURN WAITS NO LONGER: a second call that ended on its own budget, that failed, that wrote NONE, or that had not answered when the turn stopped waiting (the end of its gather\'s budget) -- asked for once, the [bw2] line says which in its closed word beside the first call\'s nothing, no phrase is asked of any source, the judge is shown the candidates of the turn without phrases and the reader is sent its reply; and where the FIRST call has not answered by then no second call is made (pending, no word of a second)',
+              lost31.length === 4 && lost31.every((row) => row.slice(1).every(Boolean))
+              && stuck31.asked === 0 && !!firstStuck31 && firstStuck31.out.telemetry.phraseCall === 'pending' && !('phraseAgain' in firstStuck31.out.telemetry) && firstStuck31.deltas.join('') === plain30.deltas.join('') && Date.now() - t31 < 5000,
+              JSON.stringify([lost31, stuck31.asked, firstStuck31 ? [firstStuck31.out.telemetry.phraseCall, 'phraseAgain' in firstStuck31.out.telemetry] : 'the turn waited on']));
+            // a reader who is not an adult; a run that is cancelled before the first call answers
+            const teen31 = halfOf31(NOTHING31, OUT30, { band: 'teen' }); const teenRun31 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, band: 'teen', phraseRunOf: teen31.of });
+            let release31 = () => {}; const held31 = new Promise((resolve) => { release31 = resolve; }); let asked31c = 0;
+            const cancelled31 = BW2.startBw2HalfPhrases({ early: null, earlyCall: held31, question: P_Q, band: 'adult', env: {}, deps: {}, askAgain: () => { asked31c += 1; return Promise.resolve(OUT30); } });
+            cancelled31.cancel(); release31(NOTHING31); const foundC31 = await cancelled31.found; await new Promise((resolve) => setTimeout(resolve, 20));
+            let release31s = () => {}; const held31s = new Promise((resolve) => { release31s = resolve; }); let asked31s = 0;
+            const stopped31 = BW2.startBw2HalfPhrases({ early: null, earlyCall: held31s, question: P_Q, band: 'adult', env: {}, deps: {}, askAgain: () => { asked31s += 1; return Promise.resolve(OUT30); } });
+            stopped31.stop(); const foundS31 = await stopped31.found; release31s(NOTHING31); await new Promise((resolve) => setTimeout(resolve, 20));
+            ok('CC31-H1d AN ADULT ALONE, AND A RUN THAT WAS STOPPED OR CANCELLED ASKS NOTHING: handed to a teen reader\'s turn the run makes no second call and asks no phrase of any source; a run cancelled before its first call answers makes no second call when that call does answer, and its found is nothing; a run the turn stopped waiting for before its first call answered gives nothing at once and makes no second call when that call answers later (no call is paid for a turn that has gone on)',
+              teen31.asked === 0 && P_FILED.every((p) => !(teenRun31.calls.queries || []).some((q) => q.endsWith(':' + p))) && !('phraseAgain' in teenRun31.out.telemetry)
+              && asked31c === 0 && foundC31 === null && cancelled31.state.again.made === false
+              && asked31s === 0 && foundS31 === null && stopped31.state.again.made === false,
+              ascii(JSON.stringify([teen31.asked, asked31c, foundC31 === null, cancelled31.state.again.made, asked31s, foundS31 === null, stopped31.state.again.made])));
+          }
+          const minor30 = await run({ question: P_Q, fatwa: storeP, library: libStore30, libOn: true, writerText: WRP, band: 'teen', phraseRunOf: (deps) => BW2.startBw2Phrases({ call: Promise.resolve(OUT30), question: P_Q, band: 'teen', libFlagValue: 'on', libToken: 'guard-token', env: {}, deps, go: true }) });
+          if (keepF3ofP === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3ofP; // (CC30 F3)
+          if (keepL1ofP === undefined) delete process.env.CC30_L1_LIBRARY_POOL; else process.env.CC30_L1_LIBRARY_POOL = keepL1ofP; // (CC30 L1)
+          ok('CC30-P0b a run handed to a teen reader\'s turn asks nothing: no phrase of any source', P_FILED.every((p) => !(minor30.calls.queries || []).some((q) => q.endsWith(':' + p))), ascii(JSON.stringify(minor30.calls.queries || [])));
+        }
+      }
+      // ---------------------------------------------------------------- CC27 B2 (2026-12-20): A REQUEST ABOUT THE FORM OF THE ANSWER IS NOT A QUESTION
+      // MEASURED (LIVE12 message 1): two questions and a request to set the two answers in a table; the reading listed two questions, its plan was
+      // not applied, and the cut made the request a third part -- searched, shown to the judge, and closed with the line that no text was found on it.
+      // The message below is invented for these rows (another subject, another form): no witness's words.
+      {
+        const F_Q1 = '\u0645\u0627 \u062d\u0643\u0645 \u0635\u064a\u0627\u0645 \u064a\u0648\u0645 \u0627\u0644\u0634\u0643\u061f'; const F_Q2 = '\u0647\u0644 \u064a\u062c\u0648\u0632 \u0625\u0641\u0631\u0627\u062f \u064a\u0648\u0645 \u0627\u0644\u062c\u0645\u0639\u0629 \u0628\u0627\u0644\u0635\u064a\u0627\u0645\u061f'; const F_FORM = '\u062b\u0645 \u0636\u0639 \u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u0641\u064a \u0642\u0627\u0626\u0645\u0629 \u0645\u0631\u0642\u0645\u0629 \u0645\u0646 \u0633\u0637\u0631\u064a\u0646';
+        const FORM_Q = F_Q1 + ' ' + '\u0648' + F_Q2 + ' ' + F_FORM + '.';
+        const F_ASKED = [F_Q1, F_Q2];
+        const FORM_WORDS = ["\u0642\u0627\u0626\u0645\u0629","\u0627\u0644\u062e\u0644\u0627\u0635\u0629","\u0645\u0631\u0642\u0645\u0629","\u0633\u0637\u0631\u064a\u0646"];
+        const cut27 = BW2.questionParts(FORM_Q);
+        const kept27 = BW2.bw2CutKept(cut27, F_ASKED);
+        ok('CC27-B2a the cut makes three pieces of two questions and a request about the form; each of the reading\'s two questions lies in the piece that says it, the request holds neither; with no reading\'s questions, or where every piece holds one, the cut stands as it is -- and the count of questions decides nothing: a question said twice still leaves the request out; A QUESTION WHOSE PIECE CANNOT BE TOLD leaves the whole cut standing, for then nothing is known of which piece is no question; the questions in the other order lie in the same pieces; one question for three pieces leaves no parts at all; and the cut handed in is not changed',
+          cut27.length === 3 && kept27.parts.length === 2 && kept27.dropped === 1 && kept27.parts[0] === cut27[0] && kept27.parts[1] === cut27[1] && JSON.stringify(kept27.places) === '[0,1]'
+          && BW2.bw2CutKept(cut27, []).parts === cut27 && BW2.bw2CutKept(cut27, []).dropped === 0 && BW2.bw2CutKept(cut27, null).places === null
+          && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_FORM]).parts === cut27 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_FORM]).dropped === 0 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_Q1]).dropped === 1 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, F_Q1]).parts.length === 2
+          && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, Q_MASAH]).parts === cut27 && BW2.bw2CutKept(cut27, [F_Q1, F_Q2, Q_MASAH]).dropped === 0
+          && JSON.stringify(BW2.bw2CutKept(cut27, [F_Q2, F_Q1]).places) === '[1,0]' && BW2.bw2CutKept(cut27, [F_Q2, F_Q1]).parts[0] === cut27[0]
+          && BW2.bw2CutKept(cut27, [F_Q1]).parts.length === 0 && BW2.bw2CutKept(cut27, [F_Q1]).dropped === 2 && cut27.length === 3 && BW2.BW2_CUT_SHARE === 0.5,
+          JSON.stringify([cut27.length, kept27.parts.length, kept27.dropped, kept27.places]));
+        // a store that answers each of the two questions and holds nothing on the request
+        const rowsOf = (input) => (FORM_WORDS.some((w) => String((input && input.query) || '').includes(w)) ? [] : [ROW_F1, ROW_F2]);
+        const WR = MASAH_RULING + ' [[1]].';
+        const fat27 = (r) => (r.calls.queries || []).filter((q) => q.startsWith('search_fatawa:')).map((q) => q.slice('search_fatawa:'.length));
+        const formAsked27 = (r) => (r.calls.queries || []).filter((q) => FORM_WORDS.some((w) => q.includes(w)));
+        const partsShown = (r) => { const m = /\n\nParts of the question \(keep a candidate that answers any one of them\):\n((?:\d+\. [^\n]*\n?)+)/u.exec(String(r.calls.askUser || '')); return m ? m[1].trim().split('\n').length : 0; };
+        const ABSENT27 = BW2.questionPartSentence(cut27[2], []).replace(/\.$/u, ''); // (the line that no text was found on the request, up to its name)
+        // (the whole message is still asked whole, in the reader's own words, and those hold the request's words: what is counted is the searches made FOR A PART)
+        const whyOf = () => { const said = []; return { said, onWhy: (w) => said.push(w) }; };
+        const part3 = (w) => (w.said[0] ? w.said[0].searches.filter((line) => / part=3 /u.test(line)).length : -1);
+        const [wB, wT, wH, wL] = [whyOf(), whyOf(), whyOf(), whyOf()];
+        const before27 = await run({ question: FORM_Q, fatwa: rowsOf, writerText: WR, onWhy: wB.onWhy });
+        const told27 = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['numbered'], fatwa: rowsOf, writerText: WR, onWhy: wT.onWhy });
+        ok('CC27-B2b [control: the turn of before, no reading] the request is the third part: the store is asked its words, the judge is shown three parts, and the reader\'s text ends on the line that no text was found on it',
+          before27.out.telemetry.parts === 3 && part3(wB) > 0 && formAsked27(before27).length > 1 && partsShown(before27) === 3 && before27.deltas.join('').includes(ABSENT27)
+          && before27.out.telemetry.partsDropped === 0 && before27.out.telemetry.formAsked === 'none', ascii(JSON.stringify([before27.out.telemetry.parts, formAsked27(before27).length, partsShown(before27), before27.out.telemetry.partsDropped])));
+        ok('CC27-B2c with the reading\'s two questions the request is no part: no search is made for it (the line that says why has no third part, and the only query left that holds a word of it is the whole message\'s own), the judge is shown two parts, no line of the reader\'s text says that nothing was found on it, the turn counts two parts and one piece left out; each of the two questions is still asked in the reader\'s own words and completed',
+          told27.out.telemetry.parts === 2 && told27.out.telemetry.partsDropped === 1 && part3(wT) === 0 && formAsked27(told27).length === formAsked27(before27).length - 1 && partsShown(told27) === 2
+          && !told27.deltas.join('').includes(ABSENT27) && !told27.deltas.join('').includes(cut27[2].title)
+          && fat27(told27).filter((q) => fat27(before27).includes(q)).length >= 2 && told27.out.telemetry.understoodParts === 2 && told27.calls.writer === 1,
+          ascii(JSON.stringify([told27.out.telemetry.parts, told27.out.telemetry.partsDropped, part3(wT), part3(wB), formAsked27(told27).length, formAsked27(before27).length, partsShown(told27)])));
+        // (CC27 measure: the deliberate fault that sent the rows of the reading's questions to the pieces BY THEIR NUMBER left every row green.)
+        // THE ROWS A QUESTION BROUGHT JOIN THE PIECE THAT QUESTION TOOK, in whatever order the reading lists its questions: the store holds a text
+        // on the SECOND question alone, and the reading lists the second question first.
+        const SECOND_WORD = '\u0627\u0644\u062c\u0645\u0639\u0629'; // (a word of the second question alone)
+        const onlySecond = (input) => { const q = String((input && input.query) || ''); return q.includes(SECOND_WORD) && !FORM_WORDS.some((w) => q.includes(w)) ? [ROW_F2] : []; };
+        const swapped27 = await run({ question: FORM_Q, understood: [F_Q2, F_Q1], formAsked: ['numbered'], fatwa: onlySecond, writerText: WR });
+        const inOrder27 = await run({ question: FORM_Q, understood: [F_Q1, F_Q2], formAsked: ['numbered'], fatwa: onlySecond, writerText: WR });
+        // (CC32 N, 2026-12-23: THE ROWS BELOW ARE READ AGAIN -- CC27-B2o, CC31-D2a, CC31-D2b, CC31-D2d. They found the server's line by the short title of
+        // the cut's piece. On a turn whose reading understood the questions the line names the part by its question (part N), so the line of a turn
+        // is found by the name THAT turn gives its parts: `understood` and `keep` are the turn's own. A piece that is no part of the turn is still
+        // looked for by its short title. What each row asserts is as it was.)
+        const absentOf27 = (i, understood = null, keep = false) => BW2.questionPartSentence((understood && partsAsNamed(FORM_Q, understood, { keepUnheld: keep })[i]) || cut27[i], []).replace(/\.$/u, '');
+        const says27 = (r, i, understood = null, keep = false) => r.deltas.join('').includes(absentOf27(i, understood, keep));
+        ok('CC27-B2o the rows a question brought join the piece that question took, in whatever order the reading lists its questions: with a text on the second question alone and the reading listing the second question first, the line that no text was found names the FIRST question and never the second or the request -- the same reader\'s text as when the reading lists them in the reader\'s order',
+          cut27[0].title !== cut27[1].title && swapped27.out.telemetry.parts === 2 && swapped27.out.telemetry.partsDropped === 1 && says27(swapped27, 0, [F_Q2, F_Q1]) && !says27(swapped27, 1, [F_Q2, F_Q1]) && !says27(swapped27, 2, [F_Q2, F_Q1])
+          && says27(inOrder27, 0, [F_Q1, F_Q2]) && !says27(inOrder27, 1, [F_Q1, F_Q2]) && !says27(inOrder27, 2, [F_Q1, F_Q2]) && swapped27.deltas.join('') === inOrder27.deltas.join(''),
+          ascii(JSON.stringify([swapped27.out.telemetry.parts, swapped27.out.telemetry.partsDropped, says27(swapped27, 0, [F_Q2, F_Q1]), says27(swapped27, 1, [F_Q2, F_Q1]), says27(swapped27, 2, [F_Q2, F_Q1]), says27(inOrder27, 0, [F_Q1, F_Q2]), says27(inOrder27, 1, [F_Q1, F_Q2]), swapped27.deltas.join('') === inOrder27.deltas.join('')])));
+        const ruleOf = (r) => JSON.stringify(r.calls.writerBody || {});
+        const LINE27 = BW2.bw2FormRule(['numbered']);
+        ok('CC27-B2d the form reaches the writer as the form to write in: its request holds one line built of the closed word\'s fixed name (and not one word of the reader\'s for it), after the rule of the parts; the [bw2] telemetry carries the closed word; the turn of before holds no such line; a form the vocabulary does not know adds none',
+          LINE27.length > 0 && LINE27.includes(BW2.BW2_FORM_NAMES.numbered) && ruleOf(told27).includes(JSON.stringify(LINE27).slice(1, -1)) && !ruleOf(before27).includes(JSON.stringify(LINE27).slice(1, 40))
+          && told27.out.telemetry.formAsked === 'numbered' && ruleOf(told27).indexOf('### ') < ruleOf(told27).indexOf(JSON.stringify(LINE27).slice(1, 40))
+          && BW2.bw2FormRule(['zzz']) === '' && BW2.bw2FormRule(null) === '' && BW2.bw2FormRule(['table', 'brief', 'table']).includes(BW2.BW2_FORM_NAMES.table + '\u060c ' + BW2.BW2_FORM_NAMES.brief)
+          && BW2.bw2FormsOf(['table', 'x', 'table']).join() === 'table' && Object.isFrozen(BW2.BW2_FORM_NAMES) && Object.keys(BW2.BW2_FORM_NAMES).join() === (await esm('lib/request-plan.js')).PLAN_FORMS.join(),
+          ascii(JSON.stringify([LINE27.length, told27.out.telemetry.formAsked])));
+        // two real questions and no request about the form: the cut has as many pieces as the reading has questions, and stands
+        const TWO_Q = F_Q1 + ' ' + '\u0648' + F_Q2;
+        const two27 = await run({ question: TWO_Q, understood: F_ASKED, fatwa: rowsOf, writerText: WR });
+        const twoForm27 = await run({ question: TWO_Q, understood: F_ASKED, formAsked: [], fatwa: rowsOf, writerText: WR });
+        ok('CC27-B2e TWO REAL QUESTIONS WITH NO REQUEST ABOUT THE FORM ARE THE TURN THEY WERE: the cut stands (two parts, none left out), no line about a form is in the writer\'s request, and an empty list of forms changes not one query, not the judge\'s request, not the writer\'s, not a byte of the text',
+          two27.out.telemetry.parts === 2 && two27.out.telemetry.partsDropped === 0 && two27.out.telemetry.formAsked === 'none' && !ruleOf(two27).includes(JSON.stringify(LINE27).slice(1, 40))
+          && JSON.stringify(two27.calls.queries) === JSON.stringify(twoForm27.calls.queries) && two27.calls.askUser === twoForm27.calls.askUser && ruleOf(two27) === ruleOf(twoForm27) && two27.deltas.join('') === twoForm27.deltas.join(''),
+          JSON.stringify([two27.out.telemetry.parts, two27.out.telemetry.partsDropped]));
+        // THE GATHER BESIDE THE READING HOLDS THE PIECES OF THE CUT (startBw2Pregather holdCut)
+        const preEnv = { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' };
+        const seenAtStart = [];
+        const held = (deps) => { const pre = BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true }); seenAtStart.push([pre.cutHeld, pre.key.parts]); return pre; };
+        const heldTold = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['numbered'], fatwa: rowsOf, writerText: WR, pregatherOf: held, onWhy: wH.onWhy });
+        const heldLost = await run({ question: FORM_Q, fatwa: rowsOf, writerText: WR, pregatherOf: held, onWhy: wL.onWhy });
+        const sorted = (list) => [...list].sort();
+        ok('CC27-B2f the gather that runs beside the reading holds the pieces of the cut: it is marked so and its key says it asked no part; once the reading has given its two questions the turn asks the two pieces that are questions, alone, and never the request -- the same queries as the turn with no early gather, the same request to the judge and to the writer, the same text',
+          seenAtStart.length === 2 && seenAtStart.every(([h, parts]) => h === true && parts === '[]') && part3(wH) === 0 && formAsked27(heldTold).length === formAsked27(told27).length
+          && JSON.stringify(sorted(heldTold.calls.queries)) === JSON.stringify(sorted(told27.calls.queries)) && heldTold.calls.askUser === told27.calls.askUser && ruleOf(heldTold) === ruleOf(told27)
+          && heldTold.deltas.join('') === told27.deltas.join('') && heldTold.out.telemetry.partsDropped === 1 && heldTold.out.telemetry.pregather === BW2.BW2_PREGATHER.reused,
+          ascii(JSON.stringify([seenAtStart, part3(wH), formAsked27(heldTold).length, heldTold.calls.queries.length, told27.calls.queries.length])));
+        ok('CC27-B2g WHERE NO READING STANDS THE TURN IS AS BEFORE: after a held gather and no reading\'s questions every piece is asked, the request too -- the same queries as the turn of before, the same request to the judge and to the writer, the same text, three parts',
+          part3(wL) === part3(wB) && formAsked27(heldLost).length === formAsked27(before27).length && JSON.stringify(sorted(heldLost.calls.queries)) === JSON.stringify(sorted(before27.calls.queries)) && heldLost.calls.askUser === before27.calls.askUser
+          && ruleOf(heldLost) === ruleOf(before27) && heldLost.deltas.join('') === before27.deltas.join('') && heldLost.out.telemetry.parts === 3 && heldLost.out.telemetry.partsDropped === 0,
+          ascii(JSON.stringify([formAsked27(heldLost).length, heldLost.calls.queries.length, before27.calls.queries.length, heldLost.out.telemetry.parts])));
+        // a gather that is told the reading's questions when it starts (the religious half of a message of two) holds nothing and asks the two pieces at once
+        const atStart = (() => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true, asked: F_ASKED }); return { pre, calls }; })();
+        const plainStart = (() => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps }); return { pre, calls }; })();
+        const [gA, gP] = [await atStart.pre.gathered, await plainStart.pre.gathered];
+        ok('CC27-B2h a gather that is given the reading\'s questions when it starts holds nothing: it asks the two pieces that are questions at once and never the request; a gather that is told nothing (a young or a teen reader\'s, and every caller of before) is the gather it was -- three pieces, the request among them, its key the question\'s own',
+          atStart.pre.cutHeld === false && Array.isArray(gA.parts) && gA.parts.length === 2 && !gA.searches.some((x) => x.part === 3) && gA.searches.some((x) => x.part === 2)
+          && plainStart.pre.cutHeld === false && gP.parts.length === 3 && gP.searches.some((x) => x.part === 3) && plainStart.pre.key.parts === BW2.bw2GatherKey(FORM_Q).parts,
+          ascii(JSON.stringify([atStart.pre.cutHeld, gA.parts.length, plainStart.pre.cutHeld, gP.parts.length])));
+        // ---------------------------------------------------------------- CC31 D2/D4 (2026-12-22): A PIECE THAT HOLDS NONE OF THE READING'S QUESTIONS IS KEPT WHERE THE TURN IS TOLD TO
+        // MEASURED (LIVE15 message 3): formAsked none, partsDropped 2 -- the two pieces the cut left out were a question. The handler tells the turn to keep
+        // such a piece where the reading names no form (api/ask.js piecesKept; request-plan rows CC31-Da to Dh hold the handler). Here, the turn itself,
+        // on the message of the rows above: told to keep, its third piece is a part again -- searched, shown to the judge, named by the absence line.
+        {
+          const [wK, wP] = [whyOf(), whyOf()];
+          const keptD = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, onWhy: wK.onWhy });
+          const plainD = await run({ question: FORM_Q, understood: F_ASKED, fatwa: rowsOf, writerText: WR, onWhy: wP.onWhy });
+          ok('CC31-D2a TOLD TO KEEP, THE PIECE NO QUESTION TOOK IS A PART AGAIN: it is searched (the line that says why has a third part), the judge is shown three parts, the reader\'s text names it by the line that no text was found on it, the turn counts three parts and none left out, and the reading\'s two questions are still asked completed (understoodParts 2); NOT TOLD, the turn is the turn of CC27 B2 -- two parts, one piece left out, no search for it, no line on it',
+            keptD.out.telemetry.parts === 3 && keptD.out.telemetry.partsDropped === 0 && keptD.out.telemetry.understoodParts === 2 && part3(wK) > 0 && partsShown(keptD) === 3 && says27(keptD, 2, F_ASKED, true)
+            && formAsked27(keptD).length === formAsked27(before27).length && fat27(told27).every((q) => fat27(keptD).includes(q)) && keptD.calls.writer === 1
+            && plainD.out.telemetry.parts === 2 && plainD.out.telemetry.partsDropped === 1 && part3(wP) === 0 && partsShown(plainD) === 2 && !plainD.deltas.join('').includes(ABSENT27) && !says27(plainD, 2, F_ASKED, true)
+            && JSON.stringify(sorted(plainD.calls.queries)) === JSON.stringify(sorted((await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: false, fatwa: rowsOf, writerText: WR })).calls.queries)),
+            ascii(JSON.stringify([keptD.out.telemetry.parts, keptD.out.telemetry.partsDropped, keptD.out.telemetry.understoodParts, part3(wK), partsShown(keptD), says27(keptD, 2, F_ASKED, true), plainD.out.telemetry.parts, plainD.out.telemetry.partsDropped, part3(wP), partsShown(plainD)])));
+          // each question's rows still join the piece it took: a text on the second question alone, the reading listing the second question first
+          const swappedD = await run({ question: FORM_Q, understood: [F_Q2, F_Q1], keepUnheld: true, fatwa: onlySecond, writerText: WR });
+          const inOrderD = await run({ question: FORM_Q, understood: [F_Q1, F_Q2], keepUnheld: true, fatwa: onlySecond, writerText: WR });
+          ok('CC31-D2b ...AND EACH QUESTION\'S ROWS STILL JOIN THE PIECE THAT QUESTION TOOK, in whatever order the reading lists its questions: with a text on the second question alone and the reading listing it first, the lines that no text was found name the first question and the kept piece and never the second -- the same reader\'s text as when the reading lists them in the reader\'s order',
+            swappedD.out.telemetry.parts === 3 && swappedD.out.telemetry.partsDropped === 0 && says27(swappedD, 0, [F_Q2, F_Q1], true) && !says27(swappedD, 1, [F_Q2, F_Q1], true) && says27(swappedD, 2, [F_Q2, F_Q1], true)
+            && says27(inOrderD, 0, [F_Q1, F_Q2], true) && !says27(inOrderD, 1, [F_Q1, F_Q2], true) && says27(inOrderD, 2, [F_Q1, F_Q2], true) && swappedD.deltas.join('') === inOrderD.deltas.join(''),
+            ascii(JSON.stringify([swappedD.out.telemetry.parts, swappedD.out.telemetry.partsDropped, says27(swappedD, 0, [F_Q2, F_Q1], true), says27(swappedD, 1, [F_Q2, F_Q1], true), says27(swappedD, 2, [F_Q2, F_Q1], true), says27(inOrderD, 0, [F_Q1, F_Q2], true), says27(inOrderD, 1, [F_Q1, F_Q2], true), says27(inOrderD, 2, [F_Q1, F_Q2], true), swappedD.deltas.join('') === inOrderD.deltas.join('')])));
+          // ...and where the store answers the reading's COMPLETED question alone (a word the reader did not write, which the reading added), the rows it brings
+          // stand under the piece that question took: no line says that nothing was found on the second question
+          const ADDED = '\u0631\u0645\u0636\u0627\u0646'; const COMPLETED = [F_Q1, F_Q2.replace('\u064a\u062c\u0648\u0632 ', '\u064a\u062c\u0648\u0632 \u0641\u064a ' + ADDED + ' ')]; // (the searches are asked by a question's first content words: the added word is written near its head)
+          const onlyCompleted = (input) => { const q = String((input && input.query) || ''); return q.includes(ADDED) ? [ROW_F2] : []; };
+          const completedD = await run({ question: FORM_Q, understood: COMPLETED, keepUnheld: true, fatwa: onlyCompleted, writerText: WR });
+          ok('CC31-D2d THE ROWS OF A COMPLETED QUESTION STAND UNDER THE PIECE IT TOOK, where pieces are kept: the store answers the second question in the reading\'s completed wording alone (a word the reader did not write) -- the turn still counts three parts and none left out, TWO of them with no text (the text stands under the second question\'s piece, not under no part), the lines that no text was found name the first question and the kept piece, and no line says so of the second',
+            !FORM_Q.includes(ADDED) && COMPLETED[1] !== F_Q2 && (completedD.calls.queries || []).some((q) => q.includes(ADDED)) && BW2.bw2CutKept(cut27, COMPLETED, { keepUnheld: true }).places.join() === '0,1' && completedD.out.telemetry.parts === 3 && completedD.out.telemetry.partsDropped === 0
+            && says27(completedD, 0, COMPLETED, true) && !says27(completedD, 1, COMPLETED, true) && says27(completedD, 2, COMPLETED, true) && completedD.out.telemetry.emptyParts === 2 && completedD.out.telemetry.judgeKept === 1,
+            ascii(JSON.stringify([completedD.out.telemetry.parts, completedD.out.telemetry.partsDropped, says27(completedD, 0, COMPLETED, true), says27(completedD, 1, COMPLETED, true), says27(completedD, 2, COMPLETED, true), (completedD.calls.queries || []).filter((q) => q.includes(ADDED)).length, completedD.out.telemetry.emptyParts, completedD.out.telemetry.judgeKept])));
+          // the gather is told the same word as the turn; a reader who is not an adult is never served
+          const startD = (more) => { const { deps, calls } = makeDeps({ fatwa: rowsOf }); const pre = BW2.startBw2Pregather({ question: FORM_Q, env: preEnv, deps, holdCut: true, asked: F_ASKED, ...more }); return { pre, calls }; };
+          const [sAdult, sTeen, sYoung] = [startD({ band: 'adult', keepUnheld: true }), startD({ band: 'teen', keepUnheld: true }), startD({ band: 'young', keepUnheld: true })];
+          const [gAdult, gTeen, gYoung] = [await sAdult.pre.gathered, await sTeen.pre.gathered, await sYoung.pre.gathered];
+          const heldD = (deps) => BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true });
+          const heldKept = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, pregatherOf: heldD });
+          const givenKept = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, fatwa: rowsOf, writerText: WR, pregatherOf: (deps) => BW2.startBw2Pregather({ question: FORM_Q, band: 'adult', env: preEnv, deps, holdCut: true, asked: F_ASKED, keepUnheld: true }) });
+          const teenKept = await run({ question: FORM_Q, understood: F_ASKED, keepUnheld: true, band: 'teen', fatwa: rowsOf, writerText: WR });
+          const teenPlain = await run({ question: FORM_Q, understood: F_ASKED, band: 'teen', fatwa: rowsOf, writerText: WR });
+          ok('CC31-D2c THE GATHER IS TOLD THE SAME WORD AS THE TURN, AND AN ADULT ALONE IS SERVED: a gather given the reading\'s questions and told to keep asks all three pieces at once (three parts, a search for the third), and the turn that takes it, and the turn that takes a gather which held the cut, send the reader the text of the turn with no early gather; the same gather for a teen and for a young reader is the gather of CC27 B2 (two parts, no search for the third), and a teen\'s turn told to keep is the teen\'s turn that was not told -- the same queries, the same text',
+            sAdult.pre.cutHeld === false && gAdult.parts.length === 3 && gAdult.searches.some((x) => x.part === 3) && [gTeen, gYoung].every((g) => g.parts.length === 2 && !g.searches.some((x) => x.part === 3))
+            && heldKept.deltas.join('') === keptD.deltas.join('') && heldKept.out.telemetry.parts === 3 && heldKept.out.telemetry.partsDropped === 0 && heldKept.out.telemetry.pregather === BW2.BW2_PREGATHER.reused
+            && givenKept.deltas.join('') === keptD.deltas.join('') && givenKept.out.telemetry.parts === 3 && givenKept.out.telemetry.pregather === BW2.BW2_PREGATHER.reused
+            && teenKept.deltas.join('') === teenPlain.deltas.join('') && JSON.stringify(sorted(teenKept.calls.queries)) === JSON.stringify(sorted(teenPlain.calls.queries)) && teenKept.out.telemetry.partsDropped === teenPlain.out.telemetry.partsDropped && teenKept.out.telemetry.parts === teenPlain.out.telemetry.parts,
+            ascii(JSON.stringify([sAdult.pre.cutHeld, gAdult.parts.length, gTeen.parts.length, gYoung.parts.length, heldKept.deltas.join('') === keptD.deltas.join(''), heldKept.out.telemetry.pregather, givenKept.deltas.join('') === keptD.deltas.join(''), givenKept.out.telemetry.pregather, teenKept.out.telemetry.parts, teenKept.out.telemetry.partsDropped, teenPlain.out.telemetry.partsDropped])));
+        }
+        const askSrc27 = read('api/ask.js'); const bwSrc27 = read('lib/before-writing-v2.js');
+        ok('CC27-B2i an adult\'s turn alone: the handler holds the cut and hands the reading\'s form for an adult and for no one else, the turn writes the form\'s line for an adult alone, and the handler prints the count and the closed words alone',
+          askSrc27.includes("        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,\n")
+          && askSrc27.includes("          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,\n")
+          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 12 // (CC31 D1: pieces are kept only where the reading names no form -- 1 more mentions, request-plan rows CC31-Df, Dh) (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b; CC30 U3: and the worldly half's, one more -- request-plan row CC30-U3e)
+          && bwSrc27.includes("  const formRule = band === 'adult' ? bw2FormRule(formAsked) : '';\n") && bwSrc27.includes("partsDropped: ownCut.dropped, formAsked: (band === 'adult' ? bw2FormsOf(formAsked) : []).join(',') || 'none',"));
+        // ---------------------------------------------------------------- CC28 T (2026-12-20): THE WRITER IS TAUGHT THE TABLE
+        // MEASURED (LIVE13 message 1): the form reached the writer by its name alone (formAsked table; tablesSent 0, tablesBoxed 0) and the writer put
+        // "the table" in a steps card; in LIVE12 it put the lines of pipes inside a board box. No line of the writer's request said how a table is
+        // written for this page. T1: the form line says the shape. T2: the same form reaches the worldly writer. T3: a table the writer still puts
+        // inside a board tag goes out as the table itself. The texts of these rows are invented for them: no witness's words.
+        {
+          const sha28 = (t) => require('crypto').createHash('sha256').update(String(t)).digest('hex').slice(0, 16);
+          const SEVEN28 = { evidence: '437451407a9cba86', brief: 'b386014964208bb8', detailed: '589c345d25e1ad10', numbered: 'd1487b41c0a18f1c', list: '3c5e3852dbc2ea50', bare: '4d1c86f8efca54b4', examples: '0ef3317611c2609b' };
+          const SHAPE = BW2.BW2_TABLE_SHAPE; const MARK = BW2.BW2_TABLE_MARK;
+          const tableLine = BW2.bw2FormRule(['table']);
+          const head28 = tableLine.slice(0, Math.max(0, tableLine.length - (' ' + SHAPE + ' ' + MARK).length));
+          ok('CC28-T1a where the reading names the form table, the line that tells the writer the form also says how a table is written for this page: the line of before (by its hash at the launch head), then the shape, then where a text\'s mark stands -- one line still; the other seven forms keep the line they had, byte for byte (their hashes at the launch head), alone and beside each other',
+            Object.entries(SEVEN28).every(([f, h]) => sha28(BW2.bw2FormRule([f])) === h) && sha28(head28) === '54e795e95c64ee49' && tableLine === head28 + ' ' + SHAPE + ' ' + MARK
+            && BW2.bw2FormRule(['brief', 'table']).endsWith(' ' + SHAPE + ' ' + MARK) && !BW2.bw2FormRule(['brief', 'numbered']).includes(SHAPE) && !BW2.bw2FormRule(['brief', 'numbered']).includes(MARK) && !tableLine.includes('\n'),
+            ascii(JSON.stringify([sha28(head28), tableLine.length])));
+          ok('CC28-T1b the shape is said in the page\'s own terms and no more: the pipe and the three dashes are shown once each, in quotes, and nothing else of a row -- no example row, no subject of a real matter, no digit, no tag; the two sentences are pinned by their hashes (the annex of the order lists them whole)',
+            sha28(SHAPE) === '07be77e1b0df9a6b' && sha28(MARK) === 'bd939ed63ff24020' && SHAPE.split('|').length === 2 && SHAPE.includes('\u00ab|\u00bb') && SHAPE.split('---').length === 2 && SHAPE.includes('\u00ab---\u00bb')
+            && !/[0-9\u0660-\u0669\[\]<>]/u.test(SHAPE + MARK) && !MARK.includes('|') && !MARK.includes('-'),
+            ascii(JSON.stringify([sha28(SHAPE), sha28(MARK)])));
+          const H1 = '\u0627\u0644\u0645\u0633\u0623\u0644\u0629'; const H2 = '\u0627\u0644\u062d\u0643\u0645';
+          const TABLE28 = ['| ' + H1 + ' | ' + H2 + ' |', '|---|---|', '| ' + H1 + ' | ' + MASAH_RULING + ' [[1]] |', '| ' + H2 + ' | ' + MASAH_RULING + ' [[1]] |'];
+          const sentOf = (r) => r.deltas.join('');
+          const pipeLines = (r) => sentOf(r).split('\n').filter((line) => line.startsWith('|'));
+          const shapeIn = (r) => ruleOf(r).includes(JSON.stringify(SHAPE).slice(1, 60));
+          const tableTurn = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['table'], fatwa: rowsOf, writerText: TABLE28.join('\n') });
+          ok('CC28-T1c in a turn: the writer\'s request holds the table line whole, after the rule of the parts; a writer that answers in that shape is sent as ONE TABLE -- the header, the rule row right under it, and both rows, each on its own line -- and the turn counts it (tablesSent 1, tablesBoxed 0); the turn told another form, and the turn told none, hold no word of the shape',
+            ruleOf(tableTurn).includes(JSON.stringify(tableLine).slice(1, -1)) && ruleOf(tableTurn).indexOf('### ') < ruleOf(tableTurn).indexOf(JSON.stringify(SHAPE).slice(1, 60))
+            && tableTurn.out.telemetry.formAsked === 'table' && tableTurn.out.telemetry.tablesSent === 1 && tableTurn.out.telemetry.tablesBoxed === 0
+            && sentOf(tableTurn).includes(TABLE28[0] + '\n' + TABLE28[1] + '\n| ' + H1 + ' | ') && pipeLines(tableTurn).length === 4 && !shapeIn(told27) && !shapeIn(before27) && told27.out.telemetry.tablesSent === 0,
+            ascii(JSON.stringify([tableTurn.out.telemetry.formAsked, tableTurn.out.telemetry.tablesSent, tableTurn.out.telemetry.tablesBoxed, pipeLines(tableTurn).length, shapeIn(told27), shapeIn(before27)])));
+          const wTable = BW2.bw2WorldlyFormRule(['table']); const wNum = BW2.bw2WorldlyFormRule(['numbered']);
+          ok('CC28-T2a the same form reaches the worldly writer as one line built of the same closed words: the form\'s fixed name between the line\'s two fixed halves; for a table the same shape sentence after it and no word of a mark (that writer holds no numbered texts); no form, or a word the vocabulary does not know, gives no line; and the line says what to do -- it holds none of the religious line\'s words about a text that is searched',
+            sha28(wNum) === 'cd9ba52a3bc2bf1e' && sha28(wTable) === '42de2e42d9d90e13' && wNum.includes('(' + BW2.BW2_FORM_NAMES.numbered + ')') && wTable.endsWith(' ' + SHAPE) && !wTable.includes(MARK) && !wNum.includes(SHAPE)
+            && wTable.startsWith(wNum.split('(')[0]) && BW2.bw2WorldlyFormRule([]) === '' && BW2.bw2WorldlyFormRule(null) === '' && BW2.bw2WorldlyFormRule(['zzz']) === '' && !wTable.includes('\n')
+            && BW2.bw2WorldlyFormRule(['table', 'brief']).includes(BW2.BW2_FORM_NAMES.table + '\u060c ' + BW2.BW2_FORM_NAMES.brief) && !wNum.includes(BW2.bw2FormRule(['numbered']).split('): ')[1].slice(0, 20)),
+            ascii(JSON.stringify([sha28(wNum), sha28(wTable)])));
+          ok('CC28-T2b the handler hands it on an adult\'s worldly turn alone: the line is built only where the worldly writer\'s own frame stands, for an adult, from a checked plan\'s closed words, and it is one more block of that writer\'s request and of no other',
+            askSrc27.includes("      const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length\n        ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';\n")
+            && askSrc27.includes(" + halfTail), worldlyForm),\n") && askSrc27.split('worldlyForm').length === 3 && askSrc27.split('bw2WorldlyFormRule').length === 4, // (CC30 U3: and once more, for the worldly half of a message of two)
+            JSON.stringify([askSrc27.split('worldlyForm').length, askSrc27.split('bw2WorldlyFormRule').length]));
+          // T3: the board tag that holds a table
+          const T28 = ['| a | b |', '|---|---|', '| 1 | 2 |', '| 3 | 4 |'];
+          const board = (inner) => '<board>\n' + inner + '\n</board>';
+          const ub = BW2.bw2BoardTable;
+          ok('CC28-T3a a board tag that holds ONE TABLE BY THE PAGE\'S OWN TEST AND NOTHING ELSE gives its lines; a board that holds anything else gives nothing -- a sum, a table and one more line, a line and then a table, an empty line between two rows, a rule row of another number of columns, a header the page reads as a heading, a board with text after it on its line, two boards; a table in no board gives nothing; AND A STEPS CARD IS NEVER READ AS A TABLE, whatever it holds',
+            JSON.stringify(ub(board(T28.join('\n')))) === JSON.stringify(T28) && JSON.stringify(ub(board(T28.slice(0, 2).join('\n')))) === JSON.stringify(T28.slice(0, 2))
+            && ub(board('12 + 30 = 42')) === null && ub(board(T28.join('\n') + '\nx = 2')) === null && ub(board('x\n' + T28.join('\n'))) === null
+            && ub(board(T28.slice(0, 3).join('\n') + '\n\n' + T28[3])) === null && ub(board('| a | b |\n|---|\n| 1 |')) === null && ub(board('# a | b\n|---|---|\n| 1 | 2 |')) === null
+            && ub(board(T28.join('\n')) + ' x.') === null && ub(board(T28.join('\n')) + '\n' + board(T28.join('\n'))) === null && ub(T28.join('\n')) === null && ub('') === null && ub(null) === null
+            && ub('<steps>\n' + T28.join('\n') + '\n</steps>') === null && ub('<steps title="t">\n1. a\n2. b\n</steps>') === null && ub('<document title="t">\n' + T28.join('\n') + '\n</document>') === null);
+          ok('CC28-T3b a line of that table which does not open with a pipe is given one (the release knows a row by it; the page reads the same cells either way), and nothing else of a line changes but the space around it',
+            JSON.stringify(ub(board('a | b\n---|---\n1 | 2'))) === JSON.stringify(['| a | b', '| ---|---', '| 1 | 2']) && JSON.stringify(ub(board('  | a | b |  \n|---|---|\n| 1 | 2 |'))) === JSON.stringify(['| a | b |', '|---|---|', '| 1 | 2 |']));
+          const UNITS28 = await esm('lib/bw2-units.js');
+          const cut28 = (text, unbox, step = 0) => { const c = UNITS28.createUnitCutter(null, { unbox }); const out = []; if (step) { for (let i = 0; i < text.length; i += step) out.push(...c.push(text.slice(i, i + step))); } else out.push(...c.push(text)); out.push(...c.end()); return JSON.stringify(out.map((u) => [u.sep, u.body, u.row === true])); };
+          const BOXED = 'Intro line.\n\n' + board(T28.join('\n')) + '\n\nAfter.';
+          const asRows = JSON.stringify([['', 'Intro line.', false], ['\n\n', T28[0], true], ['\n', T28[1], true], ['\n', T28[2], true], ['\n', T28[3], true], ['\n\n\n\n', 'After.', false]]);
+          ok('CC28-T3c the cutter, handed that test, puts such a board back as the table\'s lines -- each a row of a table, on lines of their own, an empty line after them -- whole or streamed a few characters at a time, at the head of the text and after a sentence on the same line; with no test handed (every caller of before), and for a board that holds a sum, it cuts what it cut before',
+            cut28(BOXED, ub) === asRows && cut28(BOXED, ub, 7) === asRows && cut28(BOXED, ub, 1) === asRows
+            && cut28(BOXED, null) === JSON.stringify([['', 'Intro line.', false], ['\n\n', board(T28.join('\n')), false], ['\n\n', 'After.', false]]) && cut28(BOXED, null) === JSON.stringify(JSON.parse(cut28(BOXED, undefined)))
+            && JSON.parse(cut28(board(T28.join('\n')) + '\nAfter.', ub))[0].join('|') === ['', T28[0], true].join('|') && JSON.parse(cut28('Intro line. ' + board(T28.join('\n')), ub))[1][0].includes('\n') && JSON.parse(cut28('Intro line. ' + board(T28.join('\n')), ub))[1][2] === true
+            && cut28('Intro.\n\n' + board('12 + 30 = 42') + '\n\nAfter.', ub) === cut28('Intro.\n\n' + board('12 + 30 = 42') + '\n\nAfter.', null),
+            ascii(cut28(BOXED, ub).slice(0, 200)));
+          const boardTurn = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['table'], fatwa: rowsOf, writerText: board(TABLE28.join('\n')) });
+          const sumTurn = await run({ question: FORM_Q, understood: F_ASKED, formAsked: ['table'], fatwa: rowsOf, writerText: WR + '\n\n' + board('12 + 30 = 42') });
+          ok('CC28-T3d in a turn: a table the writer put inside a board tag is sent as the table itself -- the same reader\'s text, byte for byte, as when the writer wrote the table bare; no board tag is sent; the turn counts one table sent and one the writer had boxed (tablesSent 1, tablesBoxed 1: tablesBoxed counts what the WRITER sent boxed); a board that holds a sum goes out as written and is counted in neither',
+            sentOf(boardTurn) === sentOf(tableTurn) && !sentOf(boardTurn).includes('board>') && boardTurn.out.telemetry.tablesSent === 1 && boardTurn.out.telemetry.tablesBoxed === 1
+            && sentOf(sumTurn).includes(board('12 + 30 = 42')) && sumTurn.out.telemetry.tablesSent === 0 && sumTurn.out.telemetry.tablesBoxed === 0,
+            ascii(JSON.stringify([sentOf(boardTurn) === sentOf(tableTurn), boardTurn.out.telemetry.tablesSent, boardTurn.out.telemetry.tablesBoxed, sentOf(sumTurn).includes('<board>'), sumTurn.out.telemetry.tablesSent, sumTurn.out.telemetry.tablesBoxed])));
+          const unitsSrc28 = read('lib/bw2-units.js');
+          ok('CC28-T3e an adult\'s turn alone, and the release alone: the turn hands the test to its releaser for an adult and for no one else, the releaser hands it to its cutter, the cutter asks it of a whole unit that is no row, and the count of what the writer boxed is read off what the writer wrote',
+            bwSrc27.includes("    unbox: band === 'adult' ? bw2BoardTable : null,\n") && bwSrc27.split('bw2BoardTable').length === 6 /* (CC30 U3: bw2UnboxTables asks the same test of a finished text, and its note names it -- request-plan row CC30-U3a) */ && unitsSrc28.includes('  const cutter = createUnitCutter(byRef, { unbox, quoteWhole });\n') /* (CC32 Q1: the releaser hands its cutter the turn's word of the quotations too) */
+            && unitsSrc28.includes("      const tableLines = !pipeLine && typeof unbox === 'function' ? unbox(body) : null;\n") && unitsSrc28.split('unbox(').length === 2
+            && bwSrc27.includes("  writerBoxed = bw2TablesOf(String(releaser.written || '')).boxed; // CC28 T3\n") && unitsSrc28.includes('    get written() { return raw; },\n'),
+            JSON.stringify([bwSrc27.split('bw2BoardTable').length, unitsSrc28.split('unbox(').length]));
+        }
+      }
+      // ---------------------------------------------------------------- CC24 C6 (2026-12-18): THE RELIGIOUS PART OF A MESSAGE OF TWO HALVES IS JUDGED AND WRITTEN WITH THE WHOLE MESSAGE IN VIEW
+      // (CC25 S1, 2026-12-19: a message of two halves no longer hands the whole message to this path -- rows CC25-S1a..d below. The whole-message
+      // mechanism of these three rows now serves a question that stands beside a reader's own text alone: CC24 C9.)
+      const WHOLE6 = 'كم تاخذ الطريق بالسيارة من الكويت إلى مكة تقريبًا؟ وهل يجوز أجمع الظهر والعصر بالطريق؟';
+      const RULE6 = 'RULE-OF-THE-PART «هل يجوز أجمع الظهر والعصر بالطريق؟»';
+      const part6 = await run({ whole: { message: WHOLE6, rule: RULE6 }, understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const none6 = await run({ understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const head6 = "The reader's whole message (the question above is ONE part of it; the rest of it is answered elsewhere and is not yours to judge). Read it for the asker's own situation -- who is asking, where, doing what, under what condition -- and compare the case each candidate rules on with that situation:";
+      ok('CC24-C6m the judge is shown the reader\'s whole message under a heading of its own, after the question of the part and what was understood by it and before the candidates; a turn that is no part of a message shows none',
+        part6.calls.askUser.includes('\n\n' + head6 + '\n' + WHOLE6 + '\n\nCandidates (') && part6.calls.askUser.startsWith('Reader question:\n' + Q_MASAH) && !none6.calls.askUser.includes('whole message')
+        && part6.calls.askUser.split('\n\n' + head6 + '\n' + WHOLE6).join('') === none6.calls.askUser && part6.calls.askUser.indexOf('The question as it was understood') < part6.calls.askUser.indexOf(head6), ascii(part6.calls.askUser.slice(0, 160)));
+      const last6 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      ok('CC24-C6n the writer is told which part of the message is its own: the rule the handler built stands once, after the writing rules, and without it the request is the request of before',
+        last6(part6).split(RULE6).length === 2 && !last6(none6).includes('RULE-OF-THE-PART') && last6(part6).split('\n' + RULE6).join('') === last6(none6) && last6(part6).indexOf(RULE6) > last6(part6).indexOf(BW2.BW2_WRITE_RULES.slice(0, 40)),
+        ascii(last6(part6).slice(-200)));
+      const empty6 = await run({ whole: { message: '   ', rule: RULE6 }, writerText: MASAH_RULING + ' [[1]].' });
+      ok('CC24-C6o an empty message is no message: nothing is shown to the judge and nothing is told to the writer',
+        !empty6.calls.askUser.includes('whole message') && !last6(empty6).includes('RULE-OF-THE-PART'));
+      // ---------------------------------------------------------------- CC25 S1 (2026-12-19): A HALF IS JUDGED AND WRITTEN OVER ITS OWN QUESTION
+      // MEASURED (LIVE10 A1): shown the reader's whole message and a note that named the other request, the religious writer spoke of the other
+      // request. Now the judge's reader question is the half's own question (the reading's completed question, which carries the asker's
+      // situation), one line has it compare each candidate's case with that situation, and nothing of the other request is in either request.
+      const OWN25 = 'هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟';
+      const NOTE25 = 'NOTE-OF-THE-HALF';
+      const own25 = await run({ own: { message: OWN25, rule: NOTE25 }, understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const plain25 = await run({ understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const line25 = "The question above states the asker's own situation wherever the reader gave one -- who is asking, where, doing what, under what condition. Compare the case each candidate rules on with that situation.";
+      const last25 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      ok('CC25-S1a the judge of a half is shown the half\'s own question as the reader\'s question, and one line -- after what was understood, before the candidates -- that has it compare the case each candidate rules on with the asker\'s situation as that question states it; no whole message is shown, and the line names no other request',
+        own25.calls.askUser.startsWith('Reader question:\n' + OWN25 + '\n') && own25.calls.askUser.split('\n\n' + line25 + '\n\nCandidates (').length === 2 && !own25.calls.askUser.includes('whole message')
+        && own25.calls.askUser.indexOf('The question as it was understood') < own25.calls.askUser.indexOf(line25) && !/other|elsewhere|part of/iu.test(line25), ascii(own25.calls.askUser.slice(0, 160)));
+      ok('CC25-S1b ...and nothing else of the judge\'s request moves: with the line taken out and the reader question put back, it is the request of a turn that is no half; the search asks what it asked',
+        own25.calls.askUser.split('\n\n' + line25).join('').replace('Reader question:\n' + OWN25, 'Reader question:\n' + Q_MASAH) === plain25.calls.askUser && JSON.stringify(own25.calls.queries) === JSON.stringify(plain25.calls.queries));
+      ok('CC25-S1c the writer of a half is given the note the handler built: it stands once, after the writing rules, and without it the request is the request of before',
+        last25(own25).split(NOTE25).length === 2 && !last25(plain25).includes(NOTE25) && last25(own25).split('\n' + NOTE25).join('') === last25(plain25) && last25(own25).indexOf(NOTE25) > last25(own25).indexOf(BW2.BW2_WRITE_RULES.slice(0, 40)),
+        ascii(last25(own25).slice(-120)));
+      const empty25 = await run({ own: { message: '   ', rule: NOTE25 }, understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const askSrc25 = read('api/ask.js');
+      ok('CC25-S1d an empty question is no question -- the judge\'s request and the writer\'s are those of before -- and the handler hands a half\'s own question to this path, never the whole message: the whole message is handed for a question beside a reader\'s text alone',
+        empty25.calls.askUser === plain25.calls.askUser && !last25(empty25).includes(NOTE25)
+        && askSrc25.includes("own: halves ? { message: religiousAsked.text, rule: HALF_RELIGIOUS_NOTE } : null,") && askSrc25.includes("          whole: workFirst ? { message: planContext(questionMessages(body.messages, task)).latest, rule: writerBesideTextNote(questionWords(body.messages, task)) } : null,")
+        && !askSrc25.includes('halves.whole') && askSrc25.split('messagesWithLatest(body.messages, religiousAsked.text)').length === 3 && askSrc25.split('messagesWithLatest(body.messages, worldlyAsked.text)').length === 2);
+
+      // ---------------------------------------------------------------- CC26 B (2026-12-20): A TABLE PASSES THE RELEASE WHOLE
+      // MEASURED (CC25 R2; LIVE10 G1): the header and the rows of a table went out, the line of pipes and dashes under the header was withheld
+      // as empty, a row was cut at a stop inside a cell, and the reader was sent rows of pipes no client draws. Now the lines of a table are one
+      // block: the rule goes out with its header and is never judged, a row is one unit to its line end, a withheld row is taken out whole, a
+      // withheld header withholds the block, and nothing is put between two rows.
+      {
+        const UN26 = await esm('lib/bw2-units.js');
+        const srcB = read('lib/bw2-units.js'); const appB = read('app.jsx');
+        const ROWS26 = [{ ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
+          fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم. وأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه.' }];
+        const Q26 = 'هل قطرة العين تفطّر الصايم؟ وقطرة الأنف؟ اعرضها في جدول';
+        const HEAD26 = '| النوع | الحكم |'; const RULE26 = '|---|---|';
+        const R1_26 = '| قطرة العين | لا تفطر الصائم. والأحوط القضاء إن وجد طعمها في حلقه [[1]] |';
+        const R2_26 = '| قطرة الأذن | يجوز للصائم استعمال قطرة الأذن ولا يفسد صومه بها |';
+        const R3_26 = '| قطرة الأنف | تفطر الصائم إذا وصلت إلى حلقه [[1]] |';
+        const LEAD26 = 'الصحيح أن قطرة العين لا تفطر الصائم [[1]].';
+        const bare26 = (row) => row.replace(/\s*\[\[\d+\]\]/gu, '');
+        const playB = async (mod, writer, { step = 0, extra = {} } = {}) => {
+          const out = [];
+          const r = mod.createBw2Releaser({ rows: ROWS26, emit: (p) => { out.push(p); return true; }, question: Q26, holdUncitedRulings: true, ...extra });
+          if (step) for (const piece of writer.match(new RegExp('[\\s\\S]{1,' + step + '}', 'gu'))) r.push(piece); else r.push(writer);
+          const s = await r.end();
+          return { text: out.join(''), pieces: out, holds: s.holds, released: s.released, held: s.held, cards: s.cardsSent };
+        };
+        // THE CLIENT'S OWN TEST, read from app.jsx (ezMdTableAt): a header line with a pipe, the very next line the rule, the same number of columns;
+        // the rows are the lines that follow with a pipe, up to an empty line.
+        const SEP_SRC = 'const EZ_MD_TABLE_SEP = /^\\s*\\|?\\s*:?-{1,}:?\\s*(\\|\\s*:?-{1,}:?\\s*)*\\|?\\s*$/;';
+        const CLIENT_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+        const splitRow = (row) => { let r = String(row).trim(); if (r.charAt(0) === '|') r = r.slice(1); if (r.charAt(r.length - 1) === '|') r = r.slice(0, -1); return r.split('|').map((c) => c.trim()); };
+        const clientTables = (text) => { const lines = String(text).replace(/\r\n?/g, '\n').split('\n'); const found = [];
+          for (let i = 0; i < lines.length; i += 1) {
+            if (!lines[i].trim() || i + 1 >= lines.length) continue;
+            const head = lines[i]; const sep = lines[i + 1];
+            if (head.indexOf('|') === -1 || sep.indexOf('-') === -1 || !CLIENT_SEP.test(sep) || splitRow(sep).length !== splitRow(head).length) continue;
+            const rows = []; let k = i + 2; while (k < lines.length && lines[k].trim() && lines[k].indexOf('|') !== -1) { rows.push(splitRow(lines[k])); k += 1; }
+            found.push({ head: splitRow(head), rows }); i = k - 1;
+          }
+          return found; };
+        ok('CC26-B0 what the client needs to draw a table is read from app.jsx, and this guard\'s test is that test: the line under the header must match the client\'s own pattern and hold the header\'s number of columns, and the rows are the lines with a pipe that follow with no empty line between',
+          appB.split(SEP_SRC).length === 2 && appB.includes('function ezMdTableAt(lines, i) {') && appB.includes('if (align.length !== cells.length) return null;')
+          && appB.includes("while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1 && !EZ_MD_HR.test(lines[i])) {")
+          && srcB.includes('const TABLE_RULE_RE = /^\\|?\\s*:?-{1,}:?\\s*(?:\\|\\s*:?-{1,}:?\\s*)*\\|?$/u;'));
+        // the cutter
+        const cutB = (text) => { const c = UN26.createUnitCutter(null); return [...c.push(text), ...c.end()]; };
+        const unitsB = cutB(LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n\nخاتمة قصيرة.');
+        const midB = cutB('الفرق بين أ | ب واضح. والثاني كذلك.');
+        const stopB = cutB(LEAD26 + ' | ' + LEAD26 + ' ' + LEAD26);
+        ok('CC26-B1 THE CUTTER: a line that begins with a pipe is one unit to its line end, marked as a row -- a full stop inside a cell does not cut it; the head of the writer\'s text is the start of a line; a pipe in the middle of a sentence makes no row, and the sentences around a table are cut as before',
+          unitsB.length === 6 && unitsB.filter((u) => u.row === true).map((u) => u.body).join('\n') === [HEAD26, RULE26, R1_26, R3_26].join('\n') && unitsB[0].row === undefined && unitsB[5].row === undefined
+          && cutB(HEAD26 + '\n' + RULE26)[0].row === true && midB.length === 2 && midB.every((u) => u.row === undefined)
+          // (CC26 measure: a pipe that opens a sentence in the MIDDLE of a line -- after a full stop, no line break before it -- is no row either)
+          && stopB.length === 3 && stopB.every((u) => u.row === undefined) && stopB[1].body.startsWith('| ')
+          && UN26.pipeLineEnd('| a. b |\nx') === 8 && UN26.pipeLineEnd('| a. b |') === -1 && UN26.pipeLineEnd('| a. b |', true) === 8,
+          ascii(JSON.stringify(unitsB.map((u) => [u.body.length, u.row === true]))));
+        const TABLE3 = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R2_26, R3_26].join('\n') + '\n';
+        const three = await playB(UN26, TABLE3);
+        const want3 = [HEAD26, RULE26, bare26(R1_26), bare26(R3_26)].join('\n');
+        const t3 = clientTables(three.text);
+        ok('CC26-B2 A TABLE OF THREE ROWS, ONE OF THEM AN UNCITED RULING: the reader\'s text is a table of two rows with its header and its rule -- the uncited row is taken out whole (held as an uncited ruling, as the writer\'s rules hold it), the row with a stop inside a cell is one row, no line is empty inside the table, and the client\'s own test reads one table of two columns and two rows',
+          three.text.endsWith(want3) && three.holds.uncited_ruling === 1 && Object.keys(three.holds).length === 1 && three.held === 1 && three.released === 4
+          && t3.length === 1 && t3[0].head.length === 2 && t3[0].rows.length === 2 && t3[0].rows.every((r) => r.length === 2) && !three.text.includes('قطرة الأذن'),
+          ascii(JSON.stringify({ holds: three.holds, released: three.released, tables: t3.map((t) => [t.head.length, t.rows.length]) })));
+        const TABLE2 = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n';
+        const whole = await playB(UN26, TABLE2); const stepped = await playB(UN26, TABLE2, { step: 5 }); const steppedThree = await playB(UN26, TABLE3, { step: 3 });
+        ok('CC26-B3 A TABLE WITH EVERY ROW CITED PASSES WHOLE: header, rule and both rows, nothing held; the rule goes out in the same send as its header and no check reads it (nothing is held as empty); and the text is the same text when the writer\'s reply arrives a few letters at a time',
+          whole.text.endsWith(want3) && whole.held === 0 && Object.keys(whole.holds).length === 0 && whole.released === 4 && clientTables(whole.text).length === 1 && clientTables(whole.text)[0].rows.length === 2
+          && whole.pieces.some((p) => p.endsWith(HEAD26 + '\n' + RULE26)) && stepped.text === whole.text && steppedThree.text === three.text,
+          ascii(JSON.stringify({ holds: whole.holds, released: whole.released, pieces: whole.pieces.length, stepped: stepped.text === whole.text })));
+        // a row whose cell holds two sentences, the mark after the second: cut at the stop, the first sentence was a ruling with no mark
+        const R1_STOP = '| قطرة العين | يجوز للصائم استعمال قطرة العين ولا يفسد صومه بها. والأحوط القضاء إن وجد طعمها في حلقه [[1]] |';
+        const TABLE_STOP = LEAD26 + '\n\n' + [HEAD26, RULE26, R1_STOP, R3_26].join('\n') + '\n';
+        const stopRow = await playB(UN26, TABLE_STOP);
+        ok('CC26-B3b A ROW IS JUDGED WHOLE: a cell of two sentences with its mark after the second is one cited row -- the first sentence is not read alone as a ruling with no mark -- and the row goes out whole',
+          stopRow.text.endsWith([HEAD26, RULE26, bare26(R1_STOP), bare26(R3_26)].join('\n')) && stopRow.held === 0 && clientTables(stopRow.text).length === 1 && clientTables(stopRow.text)[0].rows.length === 2,
+          ascii(JSON.stringify(stopRow.holds)));
+        const HELD_HEAD = '| يجوز للصائم استعمال قطرة الأذن ولا يفسد صومه بها | الحكم |';
+        const headless = await playB(UN26, LEAD26 + '\n\n' + [HELD_HEAD, RULE26, R1_26, R3_26].join('\n') + '\n\nوأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه [[1]].\n');
+        ok('CC26-B4 A HELD HEADER HOLDS THE BLOCK: a header the writer\'s rules withhold takes its rule and every row with it -- no line of pipes reaches the reader, the rows are held as leaning on a held line -- and the sentence after the table goes out as before',
+          !/\|/u.test(headless.text) && headless.holds.uncited_ruling === 1 && headless.holds.dependent_on_held === 2 && headless.text.startsWith(bare26(LEAD26)) && headless.text.includes('وأما قطرة الأنف') && clientTables(headless.text).length === 0,
+          ascii(JSON.stringify(headless.holds)));
+        const cardsB = { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 5 };
+        const noLead = await playB(UN26, [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n\nوأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه [[1]].\n', { extra: { cards: cardsB } });
+        const linesB = noLead.text.split('\n'); const cardAt = linesB.findIndex((l) => l.includes('<source'));
+        const MARK_IN_CELL = / \u2014 [^|\n]{2,40} \|$/u;
+        const tB5 = clientTables(noLead.text);
+        ok('CC26-B5 NOTHING STANDS BETWEEN TWO ROWS: on a turn that shows cards, the card of a row\'s source goes out when the table has ended, after an empty line; the row that cites that source again names it INSIDE its last cell, before the closing pipe -- no row grows a cell -- so the client still reads one table of two rows of two cells; a table that opens the reply opens it',
+          noLead.cards === 1 && cardAt > 4 && linesB[cardAt - 1] === '' && linesB.slice(0, 4).map((l) => l.replace(MARK_IN_CELL, ' |')).join('\n') === want3 && linesB.slice(0, 4).every((l) => l.trim().endsWith('|'))
+          && linesB.slice(2, 4).filter((l) => MARK_IN_CELL.test(l)).length === 1 && !MARK_IN_CELL.test(linesB[0])
+          && tB5.length === 1 && tB5[0].rows.length === 2 && tB5[0].rows.every((r) => r.length === 2), ascii(JSON.stringify({ cards: noLead.cards, cardAt, lines: linesB.length, cells: tB5.map((t) => t.rows.map((r) => r.length)) })));
+        const HEADED = LEAD26 + '\n\n### مقارنة\n\n' + [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n';
+        const headed = await playB(UN26, HEADED); const noRule = await playB(UN26, LEAD26 + '\n\n' + [HEAD26, R1_26].join('\n') + '\n');
+        const apart = await playB(UN26, LEAD26 + '\n\n' + HEAD26 + '\n\n' + [RULE26, R1_26].join('\n') + '\n');
+        // (CC26 measure: a rule that holds another number of columns than the line above it is no table's rule -- the client draws none of it)
+        const narrow = await playB(UN26, LEAD26 + '\n\n' + [HEAD26, '|---|', R1_26].join('\n') + '\n');
+        ok('CC26-B6 a heading above a table goes out above it (the header is no title that takes the heading\'s place); a line of pipes with no rule under it is the line it was -- it goes out as text, and no table is made of it; and a rule after an empty line makes no table',
+          headed.text.includes('### مقارنة\n\n' + want3) && Object.keys(headed.holds).length === 0 && clientTables(headed.text).length === 1
+          && noRule.text.endsWith(HEAD26 + '\n' + bare26(R1_26)) && clientTables(noRule.text).length === 0 && clientTables(apart.text).length === 0 && !apart.text.includes(RULE26)
+          && clientTables(narrow.text).length === 0 && !narrow.text.includes('|---|') && narrow.text.includes(HEAD26),
+          ascii(JSON.stringify({ headed: headed.holds, noRule: noRule.holds, apart: apart.holds, narrow: narrow.holds })));
+        // the negative witnesses: a twin of lib/bw2-units.js beside it, one clause of the table's handling taken out
+        const twinB = async (needle, replacement) => {
+          if (srcB.split(needle).length !== 2) return null;
+          const tmp = path.join(REPO, 'lib', '.mut-b26-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.mjs');
+          fs.writeFileSync(tmp, srcB.replace(needle, replacement));
+          try { return await import(pathToFileURL(tmp).href + '?m=' + Date.now()); } catch (e) { return null; } finally { fs.rmSync(tmp, { force: true }); }
+        };
+        const noCut = await twinB("const end = pipeLine ? pipeLineEnd(rest, final) : findUnitEnd(rest, final, quoteWhole);", "const end = findUnitEnd(rest, final, quoteWhole);") /* (CC32 Q1: the line as it stands now) */;
+        const noTail = await twinB("if (!send(sep + value + (current.row && current.tail ? current.tail : ''))) return;", "if (!send(sep + value)) return;");
+        const noBlock = await twinB("if (!table.out) { diagnostic?.enter(unit); hold('dependent_on_held', unit); return; }", "");
+        const cardsNow = await twinB("if (betweenRows) table.plans.push(cardPlan); else emitCards(cardPlan);", "emitCards(cardPlan);");
+        const titled = await twinB("if (!current.row && (isHeadingUnit(current.body) || isPlainTitleUnit(current.body))) {", "if (isHeadingUnit(current.body) || isPlainTitleUnit(current.body)) {");
+        const markOut = await twinB("const closing = current.row ? /\\s*\\|\\s*$/u.exec(value) : null;", "const closing = null;");
+        const wMark = markOut && await playB(markOut, [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n', { extra: { cards: cardsB } });
+        const wB = [noCut && await playB(noCut, TABLE_STOP), noTail && await playB(noTail, TABLE2), noBlock && await playB(noBlock, LEAD26 + '\n\n' + [HELD_HEAD, RULE26, R1_26, R3_26].join('\n') + '\n'),
+          cardsNow && await playB(cardsNow, [HEAD26, RULE26, R1_26, R3_26].join('\n') + '\n', { extra: { cards: cardsB } }), titled && await playB(titled, HEADED)];
+        const cardBetween = (t) => { const l = String(t).split('\n'); const c = l.findIndex((x) => x.includes('<source')); return c >= 0 && l.slice(c + 1).some((x) => x.trim().startsWith('|')); };
+        const witB = !wB.every(Boolean) ? [] : [!wB[0].text.includes(bare26(R1_STOP)) && wB[0].holds.uncited_ruling >= 1, clientTables(wB[1].text).length === 0, /\|/u.test(wB[2].text), cardBetween(wB[3].text) && !cardBetween(noLead.text), !wB[4].text.includes('### مقارنة\n\n' + want3),
+          !!wMark && clientTables(wMark.text).some((t) => t.rows.some((r) => r.length === 3))];
+        ok('CC26-BM NEGATIVE WITNESSES, each a twin with one clause out: the cutter\'s clause out -- the row of two sentences is cut at its stop and its first sentence is held as a ruling with no mark; the rule\'s send out -- the client reads no table; the held header\'s clause out -- rows go out under no header; the cards\' wait out -- a card stands between two rows; the title clause out -- the heading above the table is lost; the mark\'s clause out -- the mark stands after the closing pipe and the client reads a row of three cells',
+          wB.every(Boolean) && witB.length === 6 && witB.every(Boolean), ascii(JSON.stringify({ loaded: wB.map(Boolean), caught: witB })));
+      }
+
+      // ---------------------------------------------------------------- CC26 H (2026-12-20): A HADITH QUESTION BESIDE A TEXT
+      // MEASURED (LIVE10 D3; CC25 R4): the reader gave a text that holds a hadith and asked beside it who narrated "this hadith". Beside a
+      // text the path is given the question's own words, which name no hadith: the release knew no asked hadith and held the reply's
+      // opening, the log gave one count for the eight rules of the opening, and with a reading of one part no source was asked the hadith.
+      {
+        const UNH = await esm('lib/bw2-units.js');
+        const srcUH = read('lib/bw2-units.js'); const srcBH = read('lib/before-writing-v2.js'); const askH = read('api/ask.js');
+        const MATN_H = 'من حسن إسلام المرء تركه ما لا يعنيه';
+        const TEXT_H = 'قال رسول الله ﷺ: «' + MATN_H + '». وهذا الحديث أصل عظيم في الأدب، ومعناه أن المسلم يترك ما لا يهمه من أقوال الناس وأفعالهم، وينشغل بما ينفعه في دينه ودنياه.';
+        const Q_H = 'من روى هذا الحديث؟ وهل هو صحيح؟';
+        const WHOLE_H = { message: TEXT_H + '\n' + Q_H, rule: 'RULE-BESIDE-A-TEXT' };
+        const DONE_H = ['من روى حديث «' + MATN_H + '»؟', 'هل حديث «' + MATN_H + '» صحيح؟'];
+        const ROW_H = { kind: 'fatwa', title: 'من روى حديث من حسن إسلام المرء تركه ما لا يعنيه', url: 'https://binbaz.org.sa/fatwas/2600', publisher: IBN_BAZ, scholarId: 'binbaz', recordId: '2600',
+          text: 'السؤال: من روى حديث «' + MATN_H + '»؟ الجواب: هذا الحديث رواه الترمذي وابن ماجه من حديث أبي هريرة رضي الله عنه، وهو من الأحاديث التي عليها مدار الأدب في الإسلام.',
+          passage: 'السؤال: من روى حديث «' + MATN_H + '»؟\nالجواب: هذا الحديث رواه الترمذي وابن ماجه من حديث أبي هريرة رضي الله عنه، وهو من الأحاديث التي عليها مدار الأدب في الإسلام.' };
+        const OPEN_H = 'هذا الحديث رواه الترمذي وابن ماجه من حديث أبي هريرة رضي الله عنه';
+        const runH = async (extra) => { const said = []; const r = await run({ question: Q_H, fatwa: [ROW_H], writerText: OPEN_H + ' [[1]].', libOn: true, lessonsOn: true, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))), ...extra }); return { r, said, t: r.out.telemetry, text: r.deltas.join('') }; };
+        const beside = await runH({ whole: WHOLE_H, understood: DONE_H });
+        const alone = await runH({});
+        ok('CC26-H1 A HADITH QUESTION BESIDE A TEXT, THE REPLY OPENS ON THAT HADITH: the release is told the asked hadith from the reading\'s completed question, and the opening is released -- the [bw2] line says the asked hadith was read from the completed question and no unit was held by a rule of the opening',
+          beside.text.includes(OPEN_H) && beside.t.unitsReleased === 1 && beside.t.unitsHeld === 0 && beside.t.heldDependentOpening === 0 && beside.t.heldOpeningRules === '' && beside.t.askedHadith === 'completed',
+          ascii(JSON.stringify([beside.t.unitsReleased, beside.t.unitsHeld, beside.t.heldOpeningRules, beside.t.askedHadith])));
+        ok('CC26-H1b [negative witness] the same question and the same reply with no text beside them: the question names no hadith, so the opening is held as before -- and the line now says WHICH rule held it',
+          !alone.text.includes(OPEN_H) && alone.t.heldDependentOpening === 1 && alone.t.heldOpeningRules === 'this_hadith' && alone.t.askedHadith === 'none',
+          ascii(JSON.stringify([alone.t.unitsReleased, alone.t.unitsHeld, alone.t.heldOpeningRules, alone.t.askedHadith])));
+        const none = await runH({ whole: WHOLE_H, understood: ['من روى هذا الحديث؟', 'هل هو صحيح؟'] });
+        const noReading = await runH({ whole: WHOLE_H });
+        ok('CC26-H2 WHERE THE READING COMPLETED NONE, FROM THE GIVEN TEXT: parts written in the reader\'s own words name no hadith, and a turn with no completed question has none to read -- the asked hadith is the one in the given text, and the opening is released',
+          none.text.includes(OPEN_H) && none.t.askedHadith === 'given_text' && none.t.heldOpeningRules === '' && noReading.text.includes(OPEN_H) && noReading.t.askedHadith === 'given_text',
+          ascii(JSON.stringify([none.t.askedHadith, none.t.heldOpeningRules, noReading.t.askedHadith])));
+        const P = BW2.pointedHadithOf;
+        // a given text is prose: a quoted title and the bare word in a sentence are no hadith, though a QUESTION's two forms would read them as one
+        const PROSE_H = 'كان حديث المدير طويلا في الاجتماع عن «خطة السنة القادمة» وما فيها.';
+        ok('CC26-H3 the rule, as a function: the question\'s own hadith first, wherever it is asked; beside a text the completed question\'s, else the hadith the given text itself quotes (a quoted title or the bare word in running prose is none); with no text beside the question, none -- and no word of the question is read to decide that it points at the text (a question about another matter beside the same text is told the same hadith)',
+          JSON.stringify(P({ question: 'ما صحة حديث «اطلبوا العلم ولو في الصين»؟', besideText: true, completed: DONE_H, givenText: TEXT_H })) === JSON.stringify({ matn: 'اطلبوا العلم ولو في الصين', from: 'question' })
+          && P({ question: Q_H, besideText: true, completed: DONE_H, givenText: '' }).from === 'completed' && P({ question: Q_H, besideText: true, completed: DONE_H, givenText: '' }).matn === MATN_H
+          && P({ question: Q_H, besideText: true, completed: [], givenText: TEXT_H }).from === 'given_text' && P({ question: Q_H, besideText: true, completed: ['هل هو صحيح؟'], givenText: TEXT_H }).matn === MATN_H
+          && JSON.stringify(P({ question: Q_H, besideText: false, completed: DONE_H, givenText: TEXT_H })) === JSON.stringify({ matn: '', from: 'none' })
+          && JSON.stringify(P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H })) === JSON.stringify({ matn: '', from: 'none' }) && UNH.askedHadithOf(PROSE_H) !== '' && UNH.quotedHadithOf(PROSE_H) === '' && UNH.quotedHadithOf(TEXT_H) === MATN_H
+          && P({ question: 'هل يجوز الجمع بين المغرب والعشاء في السفر؟', besideText: true, completed: [], givenText: TEXT_H }).from === 'given_text'
+          && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+          && srcBH.includes("const pointed = pointedHadithOf({ question, besideText: !!wholeGiven && band === 'adult',") && srcBH.includes('    askedMatn: pointed.matn,\n') && srcBH.split('askedMatn: askedHadithOf(question)').length === 1,
+          ascii(JSON.stringify([P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H }), P({ question: Q_H, besideText: true, completed: [], givenText: TEXT_H }).from])));
+        // the searches
+        const SEARCH_H = /^(?:fatwa|library|encyclopedia|lessons) part=\d+ form=pointed words=\d+ hits=(?:\d+|late)$/;
+        const pointedOf = (x) => ((x.said[0] || {}).searches || []).filter((line) => / form=pointed /.test(line));
+        const sourcesOf = (lines) => [...new Set(lines.map((line) => line.split(' ')[0]))].sort().join(',');
+        const OWN_H = BW2.hadithOwnWords(MATN_H);
+        const askedOwn = (x) => (x.r.calls.queries || []).filter((q) => q.endsWith(':' + OWN_H)).map((q) => q.split(':')[0]).sort().join(',');
+        const named = await runH({ question: 'من روى حديث «' + MATN_H + '»؟' });
+        // (CC26 measure: the rows that search brought are evidence of the turn -- a store that holds the hadith's fatwa only under the hadith's own words)
+        const onlyOwn = await runH({ whole: WHOLE_H, understood: DONE_H, fatwa: (input) => (String((input && input.query) || '') === OWN_H ? [ROW_H] : []) });
+        const bare = await runH({ whole: WHOLE_H, understood: DONE_H, fatwa: () => [] });
+        ok('CC26-H4c THE ROWS THAT SEARCH BROUGHT REACH THE JUDGE AND THE WRITER: a store that answers nothing to the question\'s own words and holds the fatwa only under the hadith\'s own words -- the row is a candidate of the turn, the reply that cites it is released; with a store that answers nothing at all, nothing is',
+          (onlyOwn.said[0].rows || []).length === 1 && /^fatwa 2600 seen=\d+ given=\d+ d=1 /.test(onlyOwn.said[0].rows[0]) && onlyOwn.text.includes(OPEN_H) && onlyOwn.t.unitsReleased >= 1
+          && (bare.said[0] ? (bare.said[0].rows || []).length === 0 : true) && !bare.text.includes(OPEN_H),
+          ascii(JSON.stringify({ only: onlyOwn.said[0] && onlyOwn.said[0].rows, released: onlyOwn.t.unitsReleased, bare: bare.said[0] && bare.said[0].rows, bareOut: bare.text.length })));
+        ok('CC26-H4 EVERY SOURCE IS ASKED WHAT THE QUESTION POINTS AT: beside a text, one search of each source -- the fatwa store, the library, the encyclopedia, the lessons -- is asked the hadith in its own words (the form word "pointed" on the line that says why, with the count of words and never the words), whether the hadith was read from the completed question or from the given text',
+          sourcesOf(pointedOf(beside)) === 'encyclopedia,fatwa,lessons,library' && sourcesOf(pointedOf(none)) === 'encyclopedia,fatwa,lessons,library' && pointedOf(beside).every((line) => SEARCH_H.test(line) && line.includes(' part=1 ') && line.includes(' words=' + OWN_H.split(' ').length + ' '))
+          && askedOwn(beside) === 'search_fatawa,search_lessons,search_library' && OWN_H.split(' ').length === 8 && !JSON.stringify(beside.said).includes(MATN_H.split(' ')[2]),
+          ascii(JSON.stringify([sourcesOf(pointedOf(beside)), sourcesOf(pointedOf(none)), askedOwn(beside), pointedOf(beside)])));
+        // (CC28 P5: this row held the closed words of a search's form as three; `phrase` is the fourth -- a phrase the reading filed the part under)
+        ok('CC26-H4b [moved by CC28 P5] ...and nowhere else: with no text beside the question, and where the question names its own hadith, no search of that form is asked',
+          pointedOf(alone).length === 0 && askedOwn(alone) === '' && pointedOf(named).length === 0 && named.t.askedHadith === 'question'
+          && Object.isFrozen(BW2.BW2_SEARCH_FORMS) && BW2.BW2_SEARCH_FORMS.join() === 'own_words,completed,pointed,phrase,meaning', ascii(JSON.stringify([pointedOf(alone).length, pointedOf(named).length, named.t.askedHadith])));
+        // the closed words of the opening
+        const RH1 = { ref: 1, kind: 'fatwa', publisher: IBN_BAZ, title: 'حكم قطرة العين للصائم', url: 'https://binbaz.org.sa/fatwas/2401',
+          fullText: 'السؤال: هل قطرة العين تفطر الصائم؟ الجواب: الصحيح أن قطرة العين لا تفطر الصائم، وإن وجد طعمها في حلقه فالأحوط له أن يقضي ذلك اليوم. وأما قطرة الأنف فإنها تفطر الصائم إذا وصلت إلى حلقه.' };
+        const RH2 = { ref: 2, kind: 'fatwa', publisher: 'ابن عثيمين', title: 'قطرة الأنف للصائم', url: 'https://binothaimeen.net/content/1',
+          fullText: 'السؤال: ما حكم قطرة الأنف للصائم؟ الجواب: قطرة الأنف تفطر الصائم إذا وصلت إلى المعدة، فلا يجوز للصائم أن يقطر في أنفه.' };
+        const playH = async (mod, writer, extra = {}) => { const out = []; const r = mod.createBw2Releaser({ rows: [RH1, RH2], emit: (p) => { out.push(p); return true; }, question: 'هل قطرة العين تفطّر الصايم؟', holdUncitedRulings: true, ...extra }); r.push(writer + '\n'); const s = await r.end(); return { openings: s.openings, holds: s.holds, released: s.released }; };
+        const S1_H = 'الصحيح أن قطرة العين لا تفطر الصائم [[1]].';
+        const TEN = [
+          ['backref', 'ورجح أن قطرة العين لا تفطر الصائم [[1]].', {}],
+          ['implicit', 'وعللوا ذلك بأن قطرة العين لا تصل إلى الجوف [[1]].', {}],
+          ['this_hadith', 'هذا الحديث رواه الترمذي وابن ماجه [[1]].', {}],
+          ['held_hadith', 'قال رسول الله ﷺ: «من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه».\n\nوفي الحديث دلالة على فضل الصيام [[1]].', {}],
+          ['head', 'ولذلك فإن قطرة العين لا تفطر الصائم [[1]].', {}],
+          ['no_subject', 'خالفه الملا علي القاري فرد تصحيح المعنى [[1]].', {}],
+          ['implied_speaker', 'قال ابن باز إن قطرة العين لا تفطر الصائم [[1]]. وعللوا ذلك بأن قطرة الأنف تصل إلى المعدة [[2]].', {}],
+          ['speech', 'هل قطرة العين تفطر الصائم [[1]]؟ فأجاب: الصحيح أن قطرة العين لا تفطر الصائم [[1]].', {}],
+          ['awaits_hadith', S1_H, { askedMatn: MATN_H, sourceQuestion: true }],
+          ['awaits_narrator', S1_H, { askedNarrator: 'أبو هريرة' }],
+        ];
+        const tenGot = [];
+        for (const [word, writer, extra] of TEN) { const r = await playH(UNH, writer, extra); tenGot.push([word, r.openings.join(), r.holds.dependent_opening || 0]); }
+        ok('CC26-H5 EACH RULE OF THE OPENING HAS ITS CLOSED WORD: the eight rules and the two waits that hold under the same word are each driven through the release, and each hold leaves its own word and no other -- one closed word a hold',
+          tenGot.every(([word, got, n]) => got === word && n === 1) && Object.isFrozen(UNH.BW2_OPENING_RULES) && UNH.BW2_OPENING_RULES.join() === TEN.map((row) => row[0]).join()
+          && UNH.BW2_OPENING_RULES.every((word) => /^[a-z_]+$/.test(word)), JSON.stringify(tenGot));
+        const SEATS = [['backref-opening', 'backref'], ['implicit-opening', 'implicit'], ['hadith-opening', 'this_hadith'], ['held-matn-opening', 'held_hadith'], ['dependent-opening', 'head'], ['subjectless-opening', 'no_subject'], ['implicit-speaker', 'implied_speaker']];
+        ok('CC26-H5b in the source: every seat that holds under dependent_opening says its rule -- ten seats, no bare hold of that word left but the helper\'s own, each named rule beside its closed word, the wait\'s word undone with its provisional hold -- and the summary, the telemetry and the [bw2] line carry them name for name',
+          (srcUH.match(/holdOpening\('[a-z_]+'/g) || []).length === 10 && srcUH.split("hold('dependent_opening'").length === 2 && srcUH.includes("const holdOpening = (rule, unit, deferredAsked = false) => { openings.push(rule); return hold('dependent_opening', unit, deferredAsked); };")
+          && SEATS.every(([seat, word]) => new RegExp("diagnostic\\.test\\('" + seat + "',[^\\n]*\\{ holdOpening\\('" + word + "', current\\); return; \\}").test(srcUH))
+          && srcUH.includes("{ const at = openings.lastIndexOf('awaits_hadith'); if (at >= 0) openings.splice(at, 1); }") && srcUH.includes('        openings: [...openings],')
+          && srcBH.includes("telemetry.heldOpeningRules = (Array.isArray(summary.openings) ? summary.openings : []).filter((word) => BW2_OPENING_RULES.includes(word)).join(',');")
+          && askH.includes('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n'));
+        const two = await playH(UNH, 'ولذلك فإن قطرة العين لا تفطر الصائم [[1]].\n\n' + S1_H + '\n\nوهل قطرة الأنف تفطر الصائم [[2]]؟ فأجاب: تفطر الصائم إذا وصلت إلى المعدة [[2]].');
+        ok('CC26-H5c two holds in one reply leave two words, in the order held; a reply with no such hold leaves none',
+          two.openings.join() === 'head,speech' && two.holds.dependent_opening === 2 && (await playH(UNH, S1_H)).openings.length === 0, JSON.stringify(two));
       }
     }
   } catch (error) {

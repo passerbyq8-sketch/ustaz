@@ -2,7 +2,7 @@
   "version": 2,
   "name": "ustaz-app",
   "functions": {
-    "api/ask.js": { "maxDuration": 300, "includeFiles": "lib/data/{fiqh-search.json.gz,fiqh-articles.bin}" },
+    "api/ask.js": { "maxDuration": 300, "includeFiles": "lib/{data/fiqh-search.json.gz,data/fiqh-search.index.json.gz,data/fiqh-sections.index.json.gz,data/fiqh-articles.bin,encyclopedia-worker.js}" },
     "api/chat.js": { "maxDuration": 300 },
     "api/chat-fast.js": { "maxDuration": 300 },
     "api/fatwa-proxy.js": { "maxDuration": 30 },

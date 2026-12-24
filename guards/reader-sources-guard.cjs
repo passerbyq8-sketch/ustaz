@@ -178,7 +178,8 @@ async function main() {
   const zeroSourceHold = ask.indexOf('freeBrainVisibleSourceCount === 0');
   ok('non-general free-brain turns enable the zero-source hold before generation',
     shariaHold >= 0 && shariaTurn > shariaHold
-      && ask.includes('onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion) ? false : liveFreeBrainUnits.push(detail))'));
+      // (CC30 U3: the same line also declines a unit that is a board tag holding one table -- the table goes out with the end of the reply; the hold's three reasons stand first, as before)
+      && ask.includes('onWriteUnit: (detail) => ((holdUnsourced || !!removedPersonQuestion || !!removedIdentityQuestion || (turnShape && turnShape.bw2UnboxTables(detail.piece).count > 0)) ? false : liveFreeBrainUnits.push(detail))'));
   ok('zero accepted free-brain sources replace held output with the server-owned not-covered response',
     zeroSourceHold > shariaTurn && ask.includes('answerLog.note({ flags: [\'unsourced_withheld\'] });')
       && ask.includes('liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true })')

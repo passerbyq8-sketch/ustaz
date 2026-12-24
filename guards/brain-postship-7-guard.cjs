@@ -28,6 +28,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
 
 (async () => {
   const BW = await esm('lib/before-writing-v2.js');
+  const RP26 = await esm('lib/request-plan.js'); const READING_OTHER_WORDS = 'مسألة من أمور الدنيا بصياغة ليست من كلام السائل'; // (CC26 T: the stand-in's reading, below)
   const NOT_FOUND = BW.BW2_NOT_COVERED;
   // The harness of guards/impermissible-early-guard.cjs section E (drive(), the day-cap store, the fake model), copied.
   const ASKMOD = await esm('api/ask.js');
@@ -43,7 +44,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
     'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG',
     'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
-    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'IMPERMISSIBLE_EARLY_V1'];
+    'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'IMPERMISSIBLE_EARLY_V1', 'CC30_E1_PREBUILT_INDEX', 'CC30_E2_SECTIONS'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -87,6 +88,11 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
     process.env.BRAVE_API_KEY = 'guard-not-a-real-key';
     process.env.LEDGER_RAG = 'off';
     process.env.FREE_BRAIN_V1 = 'on';
+    // (CC30 E1: the turns of this guard are turns that find NO source row -- every source a stand-in but the encyclopedia, which the first turns
+    // of a process found cold. With the switch of E1 on its index opens from the prebuilt file and those turns have rows; they run with the
+    // switch off, the configuration they describe. A row may still set it.)
+    process.env.CC30_E1_PREBUILT_INDEX = 'off';
+    process.env.CC30_E2_SECTIONS = 'off'; // (CC30 E2: nor from its sections)
     Object.assign(process.env, extraEnv);
     // the answer log's record is read where it lands: an in-memory store behind lib/ledger/redis.js's own test seam
     const written = [];
@@ -120,6 +126,11 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e]/g, '.').slice(0, 160);
             } }), cancel: async () => {} } };
         }
         const system = typeof b.system === 'string' ? b.system : '';
+        // CC26 T (2026-12-20): THE STAND-IN'S READING SAYS WORLDLY WHERE THE ROW SCRIPTS A WORLDLY TURN. This stand-in gave the reading a reply that is no
+        // plan, so every reading was lost, and lost again when asked again; until CC26 T such a turn left the sources on the witness's ONE worldly word.
+        // Two words leave them now, so where the witness is scripted WORLDLY the reading says its own: worldly of the turn, in a wording that does not
+        // stand on the reader's words (no plan is applied; the turn is the general turn this row has always read). Every other call is answered as before.
+        if (FAKE.sorter === 'WORLDLY' && system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: READING_OTHER_WORDS, kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         if (system.startsWith('You are the routing step')) return jsonResponse(u, { content: [{ type: 'text', text: FAKE.sorter || 'RELIGIOUS' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         return jsonResponse(u, { content: [{ type: 'text', text: FAKE.text }], stop_reason: FAKE.stop, usage: { input_tokens: 1, output_tokens: 1 } });
       }

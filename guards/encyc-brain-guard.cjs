@@ -394,8 +394,8 @@ async function main() {
         JSON.stringify(m3.encRows.map((r) => r.recordId)));
 
       const capUrl = await mutantModule(temp, LOOP, 'ceiling-dropped', (s) => s.replace(
-        "    .slice(0, ENCYC_MAX_ROWS);\n  return records.map", ";\n  return records.map"),
-      "!== '')\n;\n  return records.map");
+        "    .slice(0, ENCYC_MAX_ROWS);\n  return (await checkedEncyclopedia(", ";\n  return (await checkedEncyclopedia("),
+      "!== '')\n;\n  return (await checkedEncyclopedia(");
       const m4 = await drive(await import(capUrl), QUERY_HIT, { encycPrefetch: true });
       ok('F4  MUTANT KILLED: without the ceiling the offer carries more than three rows', m4.encRows.length > 3,
         String(m4.encRows.length));

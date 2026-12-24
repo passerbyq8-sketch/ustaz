@@ -792,7 +792,9 @@ const everyExitReviewed = (results) => results.every((r) => !r.threw && r.review
       .exec(askSource)?.[1] || '';
     ok('...and imports it from the loop rather than keeping a second copy',
       ['runFreeBrainTurn', 'pickReaderCards', 'encyclopediaTail', 'citedDeliveryLedger']
-        .every((name) => new RegExp('(?:^|[\\s,])' + name + '(?:[\\s,]|$)', 'u').test(freeBrainImport)),
+        // ORDER CC19 U6 (2026-12-15): a name that is taken from the loop and given a local name (`runFreeBrainTurn: freeBrainRoad`) is still
+        // taken from the loop: a colon may follow it. A name that is not in this destructuring is still missing.
+        .every((name) => new RegExp('(?:^|[\\s,])' + name + '(?:[\\s,:]|$)', 'u').test(freeBrainImport)),
       freeBrainImport);
     ok('...and MAX_SOURCES is still the one constant, still three',
       /^const MAX_SOURCES = 3;$/mu.test(askSource));

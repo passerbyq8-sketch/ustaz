@@ -1131,7 +1131,9 @@ const HONEST = Object.freeze([REMOVED, MARKED]);
     ok('J-11 SYNTHETIC the same text when the QUESTION names the school («هل للجعفرية قول في صلاة المريض؟»): dropped, as J-10 (re-cut R12 2026-11-10: owner decision J2 (3), the legacy twin of J-5; was: kept, pinned)',
       fin(WITH, 'هل للجعفرية قول في صلاة المريض؟') === fin(WITHOUT, 'هل للجعفرية قول في صلاة المريض؟') && !fin(WITH, 'هل للجعفرية قول في صلاة المريض؟').includes(S20_J));
     ok('J-12 the wiring: api/ask.js hands the question to finalizeReaderText and lib/free-brain/loop.js declines a streamed unit that names the school',
-      fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8').includes('finalizeReaderText({ ...input, question: lastUserText(body && body.messages) })')
+      // (CC33 O, the row written again: it read the call to its closing bracket, and the call now also hands the head seat two words of its own after the
+      // question -- `headLifted`, `headFa`. What the row holds is what it names: the question is handed, as the reader's last message, in that one call.)
+      fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8').split('finalizeReaderText({ ...input, question: lastUserText(body && body.messages),').length === 2
       && fs.readFileSync(path.join(REPO, 'lib/free-brain/loop.js'), 'utf8').includes('if (!namesBannedSchool(ctx.question) && namesBannedSchool(detail.piece)) return false;'));
     // ---------------- brain35-ship J2 (2026-11-10): the legacy step reads a banned word through the shared matcher (STEP A) and no
     // longer skips a turn whose question names the school (R12 (a)). The rows are the J2 order's own (EZIK-ORDER-BRAIN35-J2-2026-11-10.md,

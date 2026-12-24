@@ -52,6 +52,7 @@ async function main() {
   const SP = await esm('lib/system-prompt.js');
   const SCOPE = await esm('lib/bw2-scope.js');
   const BW = await esm('lib/before-writing-v2.js');
+  const RP26 = await esm('lib/request-plan.js');
   const FB = await esm('lib/free-brain/instructions.js');
   const ASKMOD = await esm('api/ask.js');
   const askSource = fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
@@ -104,10 +105,25 @@ async function main() {
   ok('C5 the switch: on unless off/false/0', ['off', 'false', '0', ' OFF '].every((v) => FS.frontSorterDecision({ FRONT_SORTER_V1: v }).enabled === false)
     && ['', 'on', 'true', '1', 'junk'].every((v) => FS.frontSorterDecision({ FRONT_SORTER_V1: v }).enabled === true) && FS.frontSorterDecision({}).enabled === true);
   // the answer is read
-  const rd = FS.readSorterAnswer;
+  const rd = (raw, options) => FS.readSorterReply(raw, options).sorter;
   ok('C6 WORLDLY in any case with punctuation is worldly', ['WORLDLY', 'worldly', 'Worldly.', ' WORLDLY\n', '"WORLDLY"', 'WORLDLY!'].every((v) => rd(v) === 'worldly'));
   ok('C7 RELIGIOUS is religious', ['RELIGIOUS', 'religious.', 'Religious\n'].every((v) => rd(v) === 'religious'));
-  ok('C8 anything else is not worldly (error)', ['', 'maybe', 'WORLDLY RELIGIOUS', 'This is worldly', 'NOT WORLDLY', null, undefined, 5].every((v) => rd(v) === 'error'));
+  ok('C8 anything else is not worldly (error)', ['', 'maybe', 'This is worldly', 'NOT WORLDLY', null, undefined, 5].every((v) => rd(v) === 'error'));
+  // CC22 W1 (2026-12-17): the leading word decides, whatever follows it, and a word that stands later decides nothing
+  {
+    const open = { open: true }; const rs = FS.readSorterReply; const shapes = [];
+    const want = (raw, sorter, shape, options) => { const got = rs(raw, options); if (got.sorter !== sorter || got.shape !== shape || rd(raw, options) !== sorter) shapes.push([raw, options || null, got]); };
+    for (const word of ['WORLDLY', 'RELIGIOUS', 'UNSURE']) for (const options of [open, undefined]) {
+      const known = word !== 'UNSURE' || options === open; const is = known ? word.toLowerCase() : 'error';
+      for (const alone of [word, word.toLowerCase() + '.', ' ' + word + '\n', '"' + word + '"', '**' + word + '**', '\n\n- ' + word + ' !']) want(alone, is, known ? 'word' : 'no_word', options);
+      for (const more of [word + '\n\nThe user asks', word + ' - because it is', word + ': a question about', '**' + word + '** The note', word + ', not RELIGIOUS', word + ' or WORLDLY', word + '/RELIGIOUS']) want(more, is, known ? 'word_more' : 'no_word', options);
+      for (const later of ['The answer is ' + word, 'Classification: ' + word, 'This is not ' + word.toLowerCase(), 'Not ' + word, 'non-' + word.toLowerCase(), word + 'ness', word.slice(0, -1), 'I would say\n' + word]) want(later, 'error', 'no_word', options);
+    }
+    for (const nothing of ['', '   ', '\n', null, undefined, 5, {}]) want(nothing, 'error', 'empty', open);
+    for (const marks of ['...', '**', '7']) want(marks, 'error', 'no_word', open);
+    ok('CC22-a A REPLY IS READ BY ITS LEADING WORD: the word alone, in any case and between any marks, and the word with any text after it are that word, in both forms; a word of the three that stands later, is denied, is cut short or is part of another word decides nothing for either side; UNSURE is a word only where it was offered; and the shape of every reply is one of four closed words',
+      shapes.length === 0 && FS.REPLY_SHAPES.join() === 'word,word_more,no_word,empty', shapes.slice(0, 6));
+  }
   // the input
   const sIn = FS.sorterInput;
   ok('C9 a single message: its first 2000 characters', sIn(msgs('abc')) === 'abc' && sIn(msgs('x'.repeat(2500))).length === 2000);
@@ -231,7 +247,7 @@ async function main() {
     const iAwait = at('await sorterRun.promise');
     const iShadow = at('const currentRuntime = runtimeAfterSorter(');
     const iShadowRoute = at("const effectiveRoute = currentRuntime === 'GENERAL' ? 'GEN' : 'DEEN';", iShadow);
-    const iTopic = at('const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute);');
+    const iTopic = at('const topicClass = classifyTopic(questionText, currentPlan, effectiveRoute'); // (CC15 P4: a fourth argument follows the route)
     const iStored = at('const storedContextLexical = resolveStoredContext(');
     ok('F1 the two lexical lines are exactly as they were (several guards pin them) and the sorter\'s plan is made right after them, before the early exits',
       iLex > 0 && iRoute > iLex && iPlan > iRoute && iPlan < iQuote && askSource.split('const currentRuntime = classifyReligiousRuntime(currentQuestionText, currentPlan, route);').length === 2);
@@ -252,7 +268,12 @@ async function main() {
       /generalizeSystemBlocks\(system, depthInstruction, effectiveDepth\)/.test(askSource) && (askSource.match(/buildTodayBlock\(/g) || []).length === 1
       // POSTSHIP ITEM 8 (a) -- 2026-10-24: the instruction call also carries the schools rule on a fiqh runtime; the general
       // system is still the one handed to the free brain, exactly as this check asks.
-      && /system: appendDepthBlock\(generalSystem \|\| system, buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\)/.test(askSource)
+      // CC15 P2/P3/P4: the same call, inside one more appendDepthBlock that adds the turn's note (lib/request-plan.js writerTurnNote; '' on every other turn)
+      // CC28 T2: the same call, inside one more appendDepthBlock that adds the form the reader asked the answer in (bw2WorldlyFormRule; '' on every other turn)
+      // CC30 U1: the same call; the general writer's instruction is asked with the turn's no-fork word, and the loop is told that word only where the
+      // general writer's frame is the system (a frame that was not replaced keeps the free brain's instruction and every tool it names)
+      && askSource.includes('          noFork: !!generalWriter && writerNoFork,\n') && askSource.includes("    const writerNoFork = cureOn('U1');\n")
+      && /system: appendDepthBlock\(appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\{ noFork: writerNoFork \}\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource) && askSource.includes(' + halfTail), worldlyForm),\n')
       && /\n          system,\n          model,\n          maxTokens,\n          usePremium,\n          effort: round2Effort,\n          providerUrl: ANTHROPIC_URL,/.test(askSource));
     ok('F9 the classifyImpermissibleRequest site is untouched', /const impermissible = effectiveRoute === 'GEN'/.test(askSource));
     ok('F10 the route log keeps base fields and closed tags only in the final answer-log note',
@@ -317,6 +338,8 @@ async function main() {
   // scenario: { sorter: 'WORLDLY'|'RELIGIOUS'|'hang'|'http'|'junk' }, env, band, age, depth, messages
   // (`store`, row E2b alone -- the owner's named decision R16 of 11 November 2026: a function that answers the fatwa store's URLs
   // with recorded replies that hold rows; absent, the store is the empty one every other row has always had)
+  // (CC26 T: what the stand-in's reading asks, in words that are not the reader's)
+  const READING_OTHER_WORDS = 'مسألة من أمور الدنيا بصياغة ليست من كلام السائل';
   async function drive(messages, { sorter = 'RELIGIOUS', sorterDelayMs = 0, env = {}, band = 'adult', age = 35, body = {}, store = null } = {}) {
     for (const k of ENV_KEYS) delete process.env[k];
     process.env.ANTHROPIC_API_KEY = 'guard-not-a-real-key';
@@ -362,6 +385,14 @@ async function main() {
         }
         if (b.system === BW.BW2_JUDGE_SYSTEM) counts.judge += 1; else counts.other += 1;
         model.push(b);
+        // CC26 T (2026-12-20): THE STAND-IN'S READING SAYS WORLDLY WHERE THE ROW SCRIPTS A WORLDLY TURN. This stand-in answered the reading with the
+        // judge's reply, which is no plan: every reading was lost, and lost again when it was asked again. Until CC26 T a turn then left the sources
+        // on the witness's ONE worldly word, and the rows below that script a WORLDLY witness read that turn. Two words leave the sources now, so on
+        // those drives the reading says its own: worldly of the turn, in a wording that does not stand on the reader's words (no plan is applied, the
+        // turn is the general frame the witness's word gives, as these rows have always read it). Every other drive is answered as before.
+        if (sorter === 'WORLDLY' && typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
+          return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: READING_OTHER_WORDS, kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+        }
         if (b.stream) {
           let done = false;
           return { ok: true, status: 200, headers: { get: () => 'text/event-stream' }, text: async () => '',
@@ -406,13 +437,18 @@ async function main() {
   // QAF gap 4: drive the real handler with a deliberately slow sorter, measuring
   // actual socket writes from request entry, including the WORLDLY correction.
   for (const sorter of ['RELIGIOUS', 'WORLDLY']) {
-    const d = await drive(msgs(t1), { sorter, sorterDelayMs: 700 });
+    const asked19 = [];
+    const d = await drive(msgs(t1), { sorter, sorterDelayMs: 700, store: (u) => { if (u.includes('/fatwas/search')) asked19.push(performance.now()); return null; } });
     const frames = d.res.writes.flatMap((s, i) => s.split('\n\n').filter((line) => line.startsWith('data: '))
       .map((line) => ({ ...JSON.parse(line.slice(6)), ms: d.res.timestamps[i] })));
     const statuses = frames.filter((f) => f.type === 'ezik_status');
-    ok('QAF4 ' + sorter + ': first retrieve frame within 500 ms, before slow sorter',
-      !d.crashed && statuses[0]?.stage === 'retrieve' && statuses[0].ms <= 500);
-    if (sorter === 'WORLDLY') ok('QAF4 WORLDLY: later status corrects the provisional retrieval', statuses.some((f) => f.stage === 'general' && f.ms >= 650));
+    // ORDER CC19 U3 (2026-12-15): this row asked the first «searching the sources» within 500 ms, before the sorter had spoken, on both words. The
+    // order: the reader is shown no such frame until the turn is known to be religious. The SEARCH still starts at once (held here by the
+    // time of its first call), so a religious turn loses nothing but the early word for it.
+    ok('QAF4 ' + sorter + ': the search of the sources itself started before the sorter had spoken', d.sorterAnsweredAt !== null && asked19.some((at) => at < d.sorterAnsweredAt));
+    const searching = statuses.filter((f) => f.stage === 'retrieve');
+    if (sorter === 'RELIGIOUS') ok('QAF4 RELIGIOUS: the first retrieve frame comes with the decision, and not before it', !d.crashed && searching.length > 0 && searching[0].ms >= 650);
+    else ok('QAF4 WORLDLY: no retrieve frame at all; the general stage comes with the decision', !d.crashed && searching.length === 0 && statuses.some((f) => f.stage === 'general' && f.ms >= 650));
     console.log('QAF_GAP4_TIMING ' + JSON.stringify({ sorter, statuses }));
   }
   const deepBody = { depth: 'deep' };
@@ -693,8 +729,8 @@ async function main() {
     const m4 = await mutate('verdict', "return sorter === 'worldly' ? 'GENERAL' : lexicalRuntime;", "return sorter === 'religious' ? 'GENERAL' : lexicalRuntime;");
     ok('M4 KILLED: an inverted verdict makes RELIGIOUS general', m4.runtimeAfterSorter('STORED_FIQH', 'religious') === 'GENERAL' && FS.runtimeAfterSorter('STORED_FIQH', 'religious') === 'STORED_FIQH');
     // M5: a doubt reads as worldly
-    const m5 = await mutate('doubt', "  return 'error';\n}\n\n// The non-streaming", "  return 'worldly';\n}\n\n// The non-streaming");
-    ok('M5 KILLED: an unreadable answer read as worldly', m5.readSorterAnswer('maybe') === 'worldly' && FS.readSorterAnswer('maybe') === 'error');
+    const m5 = await mutate('doubt', "return { sorter: 'error', shape: 'no_word' };", "return { sorter: 'worldly', shape: 'no_word' };");
+    ok('M5 KILLED: an unreadable answer read as worldly', m5.readSorterReply('maybe').sorter === 'worldly' && rd('maybe') === 'error');
     // M6: the switch is off by default
     const m6 = await mutate('switch', "return { enabled: !(raw === 'off' || raw === 'false' || raw === '0') };", "return { enabled: raw === 'on' };");
     ok('M6 KILLED: a switch that is off unless named on', m6.frontSorterDecision({}).enabled === false && FS.frontSorterDecision({}).enabled === true);
