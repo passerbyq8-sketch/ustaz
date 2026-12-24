@@ -1112,6 +1112,11 @@ export default async function handler(req, res) {
   // inside it. That was latent while nothing referenced it early; the free branch does, so the
   // value is captured here where the name still means what it says.
   const readerMode = reader.mode;
+  // CC36 C1: ONE FACT, `spoken` -- an adult's turn whose mode is call, with the order's one switch on (lib/cures.js). It is decided HERE, where the
+  // mode is read, and handed on: to the gather road and its release (runBw2Turn), to the road of a turn of two halves and to the older road's end
+  // (the seats of this handler below). No other seat reads the mode for it. A written turn, and a young or a teen reader's turn whatever its
+  // mode, is never spoken.
+  const spoken = band === 'adult' && readerMode === 'call' && cureOn('SP');
   // BAND GATE (khilaf-policy §1/§2/§3). The depth instruction is ADULT-ONLY. 'scholar' orders the model
   // to present up to FOUR differing scholarly opinions with evidence; injecting that into a child's
   // system prompt is a direct policy breach. Mirrors usePremium (next line), which already checks
@@ -1701,6 +1706,7 @@ export default async function handler(req, res) {
     readerPrefix: '',
     readerSuffix: '',
     readerTail: '', // CC24 C6: the part of a two-part message the reader asked second (lib/finalized-sse-writer.js)
+    spoken, // CC36 C1: the older road's end is handed the turn's one fact (an adult's call turn; decided where the mode is read)
     readerCards: [],
     readerCardPrefix: '',
     allowWireOwnedCards: true,
@@ -3406,6 +3412,7 @@ export default async function handler(req, res) {
           messages: workFirst ? questionMessages(body.messages, task) : (halves ? messagesWithLatest(body.messages, religiousAsked.text) : body.messages), // (CC25 S1: a religious half's writer is given the half's own question)
           mode: readRequestedDepth(body.depth) || 'brief',
           band,
+          spoken, // CC36 C1: the turn is a spoken one (an adult's call turn; decided where the mode is read)
           system,
           model,
           maxTokens,

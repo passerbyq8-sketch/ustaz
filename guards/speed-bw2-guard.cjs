@@ -5726,6 +5726,30 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           two.openings.join() === 'head,speech' && two.holds.dependent_opening === 2 && (await playH(UNH, S1_H)).openings.length === 0, JSON.stringify(two));
       }
     }
+    // ==== ORDER CC36 (2026-12-24): THE VOICE CALL ON THE ONE ANSWER PATH ====
+    // ---- part C1: ONE FACT, `spoken`, decided where the mode is read and handed on
+    {
+      const CU36 = await esm('lib/cures.js'); const ask36 = read('api/ask.js'); const bw36 = read('lib/before-writing-v2.js'); const un36 = read('lib/bw2-units.js');
+      const ROW36 = 'CC36_CALL_SPOKEN';
+      const words36 = [['off', false], ['false', false], ['0', false], [' OFF ', false], ['on', true], ['true', true], ['1', true], ['x', true], ['', true]].map(([w, want]) => [w, CU36.cureOn('SP', { [ROW36]: w }) === want]);
+      ok('CC36-C1a THE SWITCH: one row, CC36_CALL_SPOKEN, on where it is not set and off by off, false and 0; it stands once in the table of switches and is the one row of this order',
+        !!CU36.CURES.SP && CU36.CURES.SP.row === ROW36 && CU36.CURES.SP.on === true && CU36.cureOn('SP', {}) === true && words36.every((x) => x[1] === true)
+        && CU36.cureRows().filter((r) => r.row === ROW36 && r.part === 'SP' && r.default === 'on').length === 1 && Object.values(CU36.CURES).filter((c) => /^CC36_/.test(c.row)).length === 1,
+        JSON.stringify(words36));
+      const others36 = ['lib/before-writing-v2.js', 'lib/bw2-units.js', 'lib/turn-kind.js', 'lib/request-plan.js', 'lib/finalized-sse-writer.js', 'lib/finalize-reader-text.js', 'lib/general-writer.js', 'lib/free-brain/loop.js'].map(read);
+      const SEAT36 = "  const spoken = band === 'adult' && readerMode === 'call' && cureOn('SP');\n";
+      ok('CC36-C1b THE ONE SEAT THAT READS THE MODE (a row of seams): api/ask.js decides the fact in one line under the line that reads the mode -- an adult, the mode call, the switch -- and no other line of it compares a mode to that word or reads the switch; the roads hold no such comparison, no reading of the switch and no name of its row; the handler hands the fact to the turn and to the older road\'s end (the context its last seat reads)',
+        ask36.split('  const readerMode = reader.mode;\n').length === 2 && ask36.split(SEAT36).length === 2
+        && ask36.indexOf(SEAT36) > ask36.indexOf('  const readerMode = reader.mode;\n')
+        && ask36.split("=== 'call'").length === 2 && ask36.split("cureOn('SP'").length === 2 && ask36.split('const spoken =').length === 2 && !ask36.includes(ROW36)
+        && others36.every((src) => !src.includes("=== 'call'") && !src.includes("cureOn('SP'") && !src.includes(ROW36))
+        && ask36.split('          band,\n          spoken, //').length === 2
+        && ask36.split("    readerTail: '', // CC24 C6: the part of a two-part message the reader asked second (lib/finalized-sse-writer.js)\n    spoken, //").length === 2);
+      ok('CC36-C1c THE TURN HANDS THE RELEASE THE WORD (a row of seams): runBw2Turn takes the fact, false where it is not handed, and hands the release that word and nothing computed of its own; the release takes it, false where it is not handed',
+        bw36.split('  spoken = false,\n} = {}) {\n  const now = deps.now || Date.now;').length === 2
+        && bw36.split('    spoken: spoken === true,\n').length === 2
+        && un36.split('  spoken = false, //').length === 2);
+    }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
   }
