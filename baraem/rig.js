@@ -178,10 +178,11 @@
       host.textContent = '';
       host.appendChild(S('path', { d: 'M-2.4 -1.8C-3.8 0 -3.9 3.2 -2.5 3.75L6.9 3.75C8.1 3.7 8.1 1.5 6.9 1L2.7 -1.9Z', fill: col }));
       var t = S('g'); t.appendChild(S('path', { d: 'M-0.4 -1.3C1.7 -1.5 3.6 -0.8 3.7 0.6C3.7 1.4 3.1 1.4 2.3 1.4L-0.4 1.4Z', fill: col }));
-      t.appendChild(S('path', { d: 'M1.35 -0.8v1.9M2.5 -0.4v1.6', stroke: shade, 'stroke-width': '.28', 'stroke-linecap': 'round' }));
+      if (shade) t.appendChild(S('path', { d: 'M1.35 -0.8v1.9M2.5 -0.4v1.6', stroke: shade, 'stroke-width': '.28', 'stroke-linecap': 'round' }));   // a sock has no toes to draw
       host.appendChild(t); host._toes = t;
     }
-    drawFoot(nearFoot, C.skin, C.skinShade); drawFoot(farFoot, C.skinShade, C.skinShade);
+    // the girl's feet are covered in every pose: plain socks of her garment's colour (and where she stands, the garment reaches the ground)
+    if (girl) { drawFoot(nearFoot, C.cloth, null); drawFoot(farFoot, C.fold, null); } else { drawFoot(nearFoot, C.skin, C.skinShade); drawFoot(farFoot, C.skinShade, C.skinShade); }
     var curHs = null, curFarHs = null;
     // the head, in its own frame (origin at its centre, up along the neck)
     var hFace, hEar, hEar2;
@@ -205,7 +206,8 @@
       farFoot.setAttribute('transform', 'translate(' + f1(J.ankle[0] + 2.4 - 3.4 * se) + ' ' + f1(J.ankle[1] - 0.3 + se * (-J.ankle[1] - 2.3)) + ') rotate(' + f1(V.foot + se * (176 - V.foot)) + ')');
       farFoot._toes.setAttribute('transform', 'translate(6.9 2.35) rotate(' + f1(V.toes * (1 - se)) + ')');
       // the garment: three cuts of one paper, the lowest with a straight hem
-      var hemC = lerp2(J.knee, J.ankle, girl ? 0.95 : 0.9), hw = girl ? 12 : 8.4, hemA = add(hemC, nS, hw), hemB = add(hemC, nS, -hw), rK = girl ? 8.8 : 6.7, rH = girl ? 8.7 : 7.1;
+      var lv = Math.max(0, Math.min(1, Math.abs(nS[0]) * 1.6 - 0.6));   // 1 where the shin stands upright, 0 where it lies on the ground
+      var hemC = lerp2(J.knee, J.ankle, girl ? 0.95 + lv * (0.05 + Math.max(0, -J.ankle[1] - 1.6) / L.shin) : 0.9), hw = girl ? 12 + 1.6 * lv : 8.4, hemA = add(hemC, nS, hw), hemB = add(hemC, nS, -hw), rK = girl ? 8.8 : 6.7, rH = girl ? 8.7 : 7.1;
       pLow.setAttribute('d', hull([c3(J.knee, rK), c3(hemA, 1.3), c3(hemB, 1.3)]));
       pUp.setAttribute('d', hull([c3(J.hip, rH), c3(J.knee, rK)]));
       if (!girl) pTor.setAttribute('d', hull([c3(add(J.sho, nT, 0.2), 5.8), c3(add(lerp2(J.sho, J.mid, 0.6), nT, 0.9), 6.4), c3(J.mid, 6.6), c3(J.hip, rH)]));
