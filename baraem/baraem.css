@@ -427,6 +427,12 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 /* the hadith card: words cut by the build from the app's own file, read by the child, never spoken */
 .vcard .hadith { margin: 0; font-size: calc(20 * var(--u)); font-weight: 600; line-height: 1.95; text-align: center; color: #1B3528; word-spacing: .06em; }
 .vcard .hadith.long { font-size: calc(17.5 * var(--u)); line-height: 1.9; }
+/* a story's last card taller than its room (story.js endFit): its spacing steps down first, then its text sizes */
+.vcard .panel.tight { gap: calc(7 * var(--u)); padding-top: calc(23 * var(--u)); padding-bottom: calc(16 * var(--u)); }
+.vcard .panel.tight .keep { line-height: 1.58; }
+.vcard .panel.tight .quran { line-height: 2.05; }
+.vcard .panel.tight2 .keep { font-size: calc(18.5 * var(--u)); }
+.vcard .panel.tight2 .quran { font-size: calc(24 * var(--u)); line-height: 2; }
 .keep { font-size: calc(21 * var(--u)); font-weight: 800; color: var(--apricot-deep); margin: 0; line-height: 1.7; text-align: center; }
 
 /* ---------- the stories: shelves of painted covers ---------- */

@@ -367,6 +367,15 @@
           sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
         void vcard.offsetWidth; vcard.classList.add('on');
         var n2 = new B.Narration(); n2.speak(n2.block(said, lesson)); n2.seal(); n2.none();
+        // a last card taller than its room (a long lesson with long closing verses) steps down: its spacing first, then its text
+        // sizes, so the source lines stand on the screen without a scroll; a card that fits is left as it is
+        var pn = vcard.firstChild;
+        endFit = function () {
+          if (my !== token || gone || !pn.parentNode) return;
+          pn.classList.remove('tight'); pn.classList.remove('tight2');
+          if (pn.scrollHeight > pn.clientHeight + 1) { pn.classList.add('tight'); if (pn.scrollHeight > pn.clientHeight + 1) pn.classList.add('tight2'); }
+        };
+        endFit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(endFit);
         var lc = 'st.' + id + '.lesson';
         function reward() { B.earn('story', id, pack.title); }
         if (B.hasClip(lc)) ctl = B.sayNar(lc, n2, { end: function () { n2.rest(); if (my === token && first) reward(); }, blocked: function (c) { c.stop(); n2.rest(); } });
@@ -383,7 +392,8 @@
     bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
     bRestart.addEventListener('click', function () { go(0); });
     pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
-    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } };
+    var endFit = null;
+    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); };
     window.addEventListener('resize', onResize);
     function start() {
       segs = pack.segments || []; order = [];
