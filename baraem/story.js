@@ -280,10 +280,34 @@
       var old = sceneEl, s = buildScene(sid);
       scene.insertBefore(s.el, darks); sceneEl = s;
       darks.querySelectorAll('b').forEach(function (b) { b.classList.remove('on'); });
-      s.def.start(s.api, s.R);
+      s.def.start(s.api, s.R); watch(s);
       void s.el.offsetWidth; s.el.classList.add('on');
       if (old) { old.el.classList.remove('on'); setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }, 950); }
       return s;
+    }
+    // A picture of the scene on screen whose asking failed. The stage asks for its pictures by itself when a scene is built, and a
+    // failed asking was never made again: on a line that dropped at that moment the part stood its whole time on an empty stage.
+    // Each picture of the scene on screen is now watched (the watch rides on the stage's own asking; on a whole line it sends
+    // nothing): when the asking fails, the picture is asked for again once, about 1.5 seconds later, and if that fails too once
+    // more, about 4 seconds after that; never more, and never once the scene has been left. When it comes the stage takes it at
+    // once. Nothing waits for a picture: the part and its voice go on as before.
+    function watch(s) {
+      var my = token, seen = {};
+      (s.def.urls || (s.def.pics || []).map(function (n) { return B.BASE + 'img/' + n + '.webp?v=' + B.V; })).forEach(function (u) {
+        if (seen[u]) return; seen[u] = 1; var again = 0;
+        (function ask() {
+          var im = new Image();
+          im.onload = function () { if (again && my === token && sceneEl === s) redraw(s.el, u); };
+          im.onerror = function () { if (again < 2 && my === token && sceneEl === s) setTimeout(function () { if (my === token && sceneEl === s && !gone) ask(); }, ++again === 1 ? 1500 : 4000); };
+          im.src = u;
+        })();
+      });
+    }
+    function whole(u) { var a = document.createElement('a'); a.href = u; return a.href; }
+    function redraw(root, u) {   // the picture has come: the plate or the cut-out that names it takes it now
+      var want = whole(u);
+      root.querySelectorAll('.pl').forEach(function (p) { var v = p.style.backgroundImage || '', m = /url\((['"]?)(.*?)\1\)/.exec(v); if (!m || whole(m[2]) !== want) return; p.style.backgroundImage = 'none'; void p.offsetWidth; p.style.backgroundImage = v; });
+      root.querySelectorAll('img').forEach(function (i) { if (i.src === want) i.src = u; });
     }
     function hideCard() { vcard.classList.remove('on'); }
     // Looking past the cards. A part asks for the pictures of the item after it only when that item is a part, and a card asked
@@ -308,13 +332,20 @@
       var seg = segs.filter(function (s) { return s.id === cur; })[0];
       lblB.textContent = seg.label || '';
       var s = showScene(cur); B.sfx.amb(B.sfx.knows(seg.ambience) ? seg.ambience : (s.def.amb || 'day-calm'));   // a name the section has no sound for: the closest plain one
-      var nx = order[idx + 1]; if (nx && nx !== 'end' && !isCard(nx)) picsOf(sceneOf(nx)); else { B.data('quran').catch(function () {}); if (nx === 'end' && endScene()) picsOf(sceneOf('end')); }
+      // The pictures of the item after this part (the next part's, or the last card's own picture). They were asked for here, in the
+      // same moment as the part's clip, and on a weak line the two shared the line: the voice began late. They are now asked for when
+      // the clip has begun to sound, or 4 seconds after the part began if it has not begun by then, or at once when the part has no
+      // clip. Nothing waits for them, and a card still looks past itself (ahead) as before.
+      var nx = order[idx + 1], nextIsPart = !!nx && nx !== 'end' && !isCard(nx), asked = false;
+      var askNext = function () { if (asked || gone || my !== token) return; asked = true; if (nextIsPart) picsOf(sceneOf(nx)); else if (nx === 'end' && endScene()) picsOf(sceneOf('end')); };
+      if (!nextIsPart) B.data('quran').catch(function () {});
       nar = new B.Narration(); nar.speak(nar.block(read, seg.narration)); nar.seal(); nar.none();
       pager.cur = 0; pager.layout(); pages();
       cues = (s.def.cues ? s.def.cues(s.api, s.R, nar.sentenceStarts(), nar.breaks()) : []).map(function (c) { return { at: c.at, run: c.run, done: false }; });
       bReplay.hidden = !B.hasClip(clipOf(seg)); el.classList.toggle('silent', !B.hasClip(clipOf(seg)));
+      if (!B.hasClip(clipOf(seg))) askNext(); else setTimeout(askNext, 4000);
       ctl = B.sayNar(clipOf(seg), nar, {
-        frac: function (f) { pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
+        frac: function (f, t) { if (t > 0) askNext(); pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
         end: function () { if (my !== token) return; nar.rest(); cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } }); timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1100); },
         blocked: function () { setPaused(true); }
       });

@@ -1,0 +1,121 @@
+{
+ "id": "s26",
+ "shelf": "quran",
+ "n": 26,
+ "title": "قصة أصحاب الجنة",
+ "source": [
+  "القرآن الكريم: سورة القلم (الآيات ١٧ إلى ٣٣)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أصحاب الجنة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ أَصْحَابِ الْجَنَّةِ مِنَ الْقُرْآنِ الْكَرِيمِ. وَالْجَنَّةُ هُنَا مَعْنَاهَا الْبُسْتَانُ.",
+   "scene": "Title scene. A large orchard of fruit trees behind a low stone wall in morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "بستان مثمر",
+   "narration": "كَانَ لِجَمَاعَةٍ مِنَ النَّاسِ بُسْتَانٌ كَبِيرٌ، كَثِيرُ الثِّمَارِ.",
+   "scene": "The orchard heavy with ripe fruit: every tree full, a wooden gate in the wall. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "القسم",
+   "narration": "فَلَمَّا نَضِجَتِ الثِّمَارُ، حَلَفُوا أَنْ يَقْطَعُوهَا كُلَّهَا فِي الصَّبَاحِ الْبَاكِرِ، وَلَمْ يَقُولُوا: إِنْ شَاءَ اللهُ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "The orchard gate at evening, empty baskets and sickles laid ready beside it for the morning. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "في الليل",
+   "narration": "وَفِي اللَّيْلِ، وَهُمْ نَائِمُونَ، نَزَلَ بِالْبُسْتَانِ عَذَابٌ مِنَ اللهِ، فَأَصْبَحَ أَسْوَدَ كَاللَّيْلِ، لَيْسَ فِيهِ ثَمَرَةٌ وَاحِدَةٌ.",
+   "scene": "The orchard at night under the stars, quiet and still; a village with dark windows far behind it. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "في الصباح",
+   "narration": "وَفِي الصَّبَاحِ نَادَى بَعْضُهُمْ بَعْضًا، وَهُمْ لَا يَعْلَمُونَ بِمَا حَدَثَ، وَخَرَجُوا إِلَى بُسْتَانِهِمْ مُبَكِّرِينَ.",
+   "scene": "A village street at first light: the doors of plain houses, a path leading out toward the fields. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "لا مسكين اليوم",
+   "narration": "وَكَانُوا يَتَهَامَسُونَ فِي الطَّرِيقِ أَلَّا يَدْخُلَ الْبُسْتَانَ الْيَوْمَ مِسْكِينٌ وَاحِدٌ، حَتَّى لَا يُعْطُوهُ شَيْئًا.",
+   "scene": "The path to the orchard in grey dawn between low hedges, empty, the orchard wall far ahead. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "المفاجأة",
+   "narration": "فَلَمَّا وَصَلُوا وَرَأَوْهُ ظَنُّوا أَنَّهُمْ أَخْطَؤُوا الطَّرِيقَ. ثُمَّ عَرَفُوا أَنَّهُ بُسْتَانُهُمْ، وَأَنَّهُمْ حُرِمُوا ثَمَرَهُ.",
+   "scene": "The orchard at dawn: every tree bare and dark with no fruit and no leaves, the same wall and the same gate. No fire, nothing frightening. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "التسبيح",
+   "narration": "فَذَكَّرَهُمْ خَيْرُهُمْ بِأَنَّهُ نَصَحَهُمْ مِنْ قَبْلُ أَنْ يُسَبِّحُوا اللهَ. فَسَبَّحُوا رَبَّهُمْ، وَاعْتَرَفُوا بِأَنَّهُمْ كَانُوا ظَالِمِينَ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "The gate of the bare orchard, the empty baskets on the ground before it, the sun rising behind the bare trees. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "الندم",
+   "narration": "وَأَخَذَ بَعْضُهُمْ يَلُومُ بَعْضًا، ثُمَّ نَدِمُوا جَمِيعًا عَلَى مَا فَعَلُوا.",
+   "scene": "The bare orchard seen from a hill, the village far behind it, soft morning light. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "10",
+   "label": "الرجاء",
+   "narration": "وَرَجَوْا أَنْ يُعْطِيَهُمُ اللهُ خَيْرًا مِنْ بُسْتَانِهِمْ، وَرَجَعُوا إِلَى رَبِّهِمْ رَاغِبِينَ فِي فَضْلِهِ.",
+   "scene": "A wide sky at sunrise over the land, light breaking through the clouds. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "3",
+   "surah": 68,
+   "ayahFrom": 17,
+   "ayahTo": 18,
+   "label": "سورة القلم، الآيتان ١٧ و١٨"
+  },
+  {
+   "after": "8",
+   "surah": 68,
+   "ayahFrom": 28,
+   "ayahTo": 29,
+   "label": "سورة القلم، الآيتان ٢٨ و٢٩"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُعْطِيَ الْمَسَاكِينَ مِمَّا رَزَقَنَا اللهُ، وَأَنْ نَقُولَ: إِنْ شَاءَ اللهُ، إِذَا أَرَدْنَا أَنْ نَفْعَلَ شَيْئًا، وَأَنْ نَتُوبَ إِلَى اللهِ إِذَا أَخْطَأْنَا.",
+ "lessonScene": "Closing card on the sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 68,
+  "ayahFrom": 32,
+  "ayahTo": 32,
+  "label": "سورة القلم، الآية ٣٢"
+ },
+ "clips": {
+  "segments": "st.s26.<segment id>",
+  "lesson": "st.s26.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. The bare orchard of scenes 7 to 9 is trees with no fruit and no leaves: no fire and nothing frightening.",
+  "The owners are not named or counted, as the verses leave them. Their words are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

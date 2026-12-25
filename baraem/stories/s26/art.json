@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s26: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no footprints. The owners of the garden and the poor are not drawn. The bare orchard of parts 7 to 9 is trees with no fruit and no leaves: no fire, nothing burning and nothing frightening.",
+ "scenes": {
+  "1": {"pic":"o1","cam":[0.3,0.75],"sec":8},
+  "2": {"pic":"o2","cam":[0.3,0.7],"sec":5},
+  "3": {"pic":"o3","cam":[0.35,0.8],"sec":10},
+  "4": {"pic":"o4","still":true,"cam":[0.05,0.55],"sec":9,"layers":[{"kind":"fx","cls":"stars"}]},
+  "5": {"pic":"o5","cam":[0.3,0.8],"sec":8},
+  "6": {"pic":"o6","cam":[0.4,0.8],"sec":8,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "7": {"pic":"o7","cam":[0.3,0.7],"sec":8},
+  "8": {"pic":"o8","cam":[0.2,0.8],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":29,"y":19.8,"w":40}]},
+  "9": {"pic":"o9","cam":[0.3,0.7],"sec":6},
+  "10": {"pic":"o10","cam":[0.8,0.15],"sec":7,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":39.5,"w":80}]},
+  "end": {"pic":"o10","still":true,"cam":[0.3,0.3],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":39.5,"w":80}]}
+ }
+}

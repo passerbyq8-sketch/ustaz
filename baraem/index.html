@@ -14,14 +14,14 @@
      Every word on a screen is live text read at run time from content.json, adhkar.json and the app's Quran file.
      The child's name, age, choice, progress and settings never leave this device. This page registers no service worker. -->
 <link rel="preload" href="/baraem/fonts/BalooBhaijaan2-arabic.woff2?v=1" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/baraem/img/entry.webp?v=k2m" as="image" type="image/webp">
-<link rel="preload" href="/baraem/content.json?v=k2m" as="fetch" crossorigin>
+<link rel="preload" href="/baraem/img/entry.webp?v=k2n" as="image" type="image/webp">
+<link rel="preload" href="/baraem/content.json?v=k2n" as="fetch" crossorigin>
 <script>
 /* the first screen's companion pictures start loading with the page: both for the entry, one for a child who returns */
 (function () { try { var c = JSON.parse(localStorage.getItem("baraem_child_v1") || "null"), n = c ? [c.gender === "girl" ? "hind" : "hamza"] : ["hamza", "hind"];
-  n.forEach(function (k) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.href = "/baraem/img/comp-" + k + ".webp?v=k2m"; document.head.appendChild(l); }); } catch (e) {} })();
+  n.forEach(function (k) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.type = "image/webp"; l.href = "/baraem/img/comp-" + k + ".webp?v=k2n"; document.head.appendChild(l); }); } catch (e) {} })();
 </script>
-<link rel="stylesheet" href="/baraem/baraem.css?v=k2m">
+<link rel="stylesheet" href="/baraem/baraem.css?v=k2n">
 <style>
   /* first paint: Ezik's own blue, so entering starts from where the child was */
   html, body { margin: 0; height: 100%; background: #2455E8; }
@@ -37,7 +37,7 @@
   <div id="veil" aria-hidden="true"><i></i><i></i></div>
 </div>
 <audio id="voice" preload="none" playsinline></audio>
-<script src="/baraem/baraem.js?v=k2m" defer></script>
-<script src="/baraem/screens.js?v=k2m" defer></script>
+<script src="/baraem/baraem.js?v=k2n" defer></script>
+<script src="/baraem/screens.js?v=k2n" defer></script>
 </body>
 </html>

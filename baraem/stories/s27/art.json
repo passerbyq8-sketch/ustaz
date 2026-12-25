@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s27: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no footprints. The boy, the monk, the king and the believers are never drawn. The seat of part 2 is empty and the books are shut, with no writing. The hut of part 3 has no cross and no symbol. The animal of part 4 is one very large flat dark shape with no face, far off across the road. The boy's death is not shown in any way: part 8 is an open square under a calm sky with nothing in it. The trench of part 9 is seen from far as a ditch with a glow; nothing inside it is shown and nobody is near it. Part 10 is a sky, not a picture of Paradise.",
+ "scenes": {
+  "1": {"pic":"t1","cam":[0.3,0.8],"sec":8},
+  "2": {"pic":"t2","still":true,"cam":[0.3,0.85],"sec":11},
+  "3": {"pic":"t3","still":true,"cam":[0.2,0.7],"sec":9,"layers":[{"kind":"fx","cls":"winlight","x":66,"y":56.4,"w":11}]},
+  "4": {"pic":"t4","still":true,"cam":[0.45,0.95],"sec":12,"layers":[{"pic":"beast","cls":"","x":37,"y":56.6,"w":26},{"kind":"fx","cls":"sandwind s2"}]},
+  "5": {"pic":"t5","cam":[0.3,0.7],"sec":13},
+  "6": {"pic":"t6","cam":[0.2,0.75],"sec":8},
+  "7": {"pic":"t7","cam":[0.05,1],"sec":12},
+  "8": {"pic":"t8","cam":[0.2,0.6],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":0,"y":19.5,"w":80}]},
+  "9": {"pic":"t9","still":true,"cam":[0.3,0.55],"sec":14},
+  "10": {"pic":"t10","cam":[0.9,0.2],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":51.5,"w":80}]},
+  "end": {"pic":"t10","still":true,"cam":[0.5,0.5],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":51.5,"w":80}]}
+ }
+}

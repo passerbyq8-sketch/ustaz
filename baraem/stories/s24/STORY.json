@@ -1,0 +1,129 @@
+{
+ "id": "s24",
+ "shelf": "quran",
+ "n": 24,
+ "title": "قصة موسى عليه السلام مع الخضر",
+ "source": [
+  "القرآن الكريم: سورة الكهف (الآيات ٦٠ إلى ٨٢)",
+  "ومن كتب أهل العلم: «تفسير البغوي»، وفيه حديث القصة من «صحيح البخاري»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "موسى والخضر",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ مُوسَى عَلَيْهِ السَّلَامُ مَعَ الْخَضِرِ، مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A seashore where two seas meet under a wide morning sky. The story title in live text. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "2",
+   "label": "من أعلم الناس",
+   "narration": "قَامَ مُوسَى عَلَيْهِ السَّلَامُ يَوْمًا خَطِيبًا فِي قَوْمِهِ، فَسُئِلَ: مَنْ أَعْلَمُ النَّاسِ؟ فَأَجَابَ أَنَّهُ هُوَ، وَلَمْ يَقُلْ: اللهُ أَعْلَمُ. فَأَخْبَرَهُ اللهُ أَنَّ لَهُ عَبْدًا عِنْدَ مَجْمَعِ الْبَحْرَيْنِ، عِنْدَهُ عِلْمٌ لَيْسَ عِنْدَ مُوسَى.",
+   "scene": "A gathering place under a great tree: a ring of woven mats on the ground, all empty. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الرحلة والحوت",
+   "narration": "فَأَرَادَ مُوسَى أَنْ يَلْقَاهُ لِيَتَعَلَّمَ مِنْهُ. فَسَافَرَ مَعَ فَتَاهُ سَفَرًا طَوِيلًا، وَحَمَلَا مَعَهُمَا حُوتًا، أَيْ سَمَكَةً. وَكَانَتِ الْعَلَامَةُ أَنَّهُ يَجِدُهُ فِي الْمَكَانِ الَّذِي يَفْقِدُ فِيهِ الْحُوتَ.",
+   "scene": "A long road along the coast going to the horizon, the sea beside it. Nobody drawn, no bags and no belongings.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "عند الصخرة",
+   "narration": "وَعِنْدَ صَخْرَةٍ عَلَى الْبَحْرِ نَامَا، فَخَرَجَ الْحُوتُ وَدَخَلَ الْبَحْرَ. وَنَسِيَ الْفَتَى أَنْ يُخْبِرَ مُوسَى، فَسَارَا حَتَّى تَعِبَا. ثُمَّ تَذَكَّرَ الْفَتَى، فَرَجَعَا إِلَى الصَّخْرَةِ.",
+   "scene": "A great rock at the edge of the sea; in the water beside it one small plain fish shape with no face swims away, its path left open in the water behind it. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "5",
+   "label": "العبد الصالح",
+   "narration": "وَهُنَاكَ وَجَدَا الْخَضِرَ، وَهُوَ عَبْدٌ صَالِحٌ آتَاهُ اللهُ رَحْمَةً وَعَلَّمَهُ عِلْمًا. فَطَلَبَ مِنْهُ مُوسَى بِأَدَبٍ أَنْ يَتْبَعَهُ لِيَتَعَلَّمَ مِنْهُ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "The same rock by the sea in soft light, green grass around it. Nobody drawn: no figure, no cloth, no outline.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "الشرط",
+   "narration": "فَأَخْبَرَهُ الْخَضِرُ أَنَّهُ لَنْ يَسْتَطِيعَ الصَّبْرَ عَلَى مَا يَرَاهُ، وَاشْتَرَطَ عَلَيْهِ أَلَّا يَسْأَلَهُ عَنْ شَيْءٍ حَتَّى يُخْبِرَهُ هُوَ بِهِ. فَوَعَدَهُ مُوسَى أَنْ يَصْبِرَ إِنْ شَاءَ اللهُ.",
+   "scene": "The shore stretching ahead beside calm water, a path along it. Nobody drawn, no footprints.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "7",
+   "label": "السفينة",
+   "narration": "فَرَكِبَا سَفِينَةً، فَخَرَقَهَا الْخَضِرُ. فَتَعَجَّبَ مُوسَى، وَسَأَلَهُ لِمَاذَا يَخْرِقُ سَفِينَةَ قَوْمٍ أَحْسَنُوا إِلَيْهِمَا. ثُمَّ تَذَكَّرَ وَعْدَهُ فَاعْتَذَرَ.",
+   "scene": "A wooden boat on the sea near the shore, one plank missing from its side above the water. Nobody drawn on it.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "8",
+   "label": "الغلام",
+   "narration": "ثُمَّ لَقِيَا غُلَامًا، فَقَتَلَهُ الْخَضِرُ. فَتَعَجَّبَ مُوسَى أَشَدَّ الْعَجَبِ، وَأَنْكَرَ عَلَيْهِ. ثُمَّ وَعَدَهُ أَلَّا يَسْأَلَهُ بَعْدَهَا عَنْ شَيْءٍ.",
+   "scene": "An empty path by the shore with a few trees under a plain sky. Nobody drawn; the boy is never drawn and nothing of what happened is shown.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "9",
+   "label": "الجدار",
+   "narration": "ثُمَّ دَخَلَا قَرْيَةً، فَطَلَبَا مِنْ أَهْلِهَا طَعَامًا فَلَمْ يُضَيِّفُوهُمَا. وَوَجَدَا فِيهَا جِدَارًا يَكَادُ يَسْقُطُ، فَأَقَامَهُ الْخَضِرُ بِلَا أَجْرٍ. فَسَأَلَهُ مُوسَى لِمَاذَا لَمْ يَأْخُذْ عَلَيْهِ أَجْرًا.",
+   "scene": "A village lane with shut doors; an old stone wall standing straight and mended, fresh mortar between its stones. Nobody drawn, no hands and no tools held.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "حكمة السفينة والغلام",
+   "narration": "عِنْدَهَا أَخْبَرَهُ الْخَضِرُ بِالْحِكْمَةِ. أَمَّا السَّفِينَةُ فَكَانَتْ لِمَسَاكِينَ، وَكَانَ هُنَاكَ مَلِكٌ ظَالِمٌ يَأْخُذُ كُلَّ سَفِينَةٍ سَلِيمَةٍ، فَعَابَهَا لِتَبْقَى لَهُمْ. وَأَمَّا الْغُلَامُ فَكَانَ أَبَوَاهُ مُؤْمِنَيْنِ، وَلَوْ كَبِرَ لَأَتْعَبَهُمَا بِطُغْيَانِهِ وَكُفْرِهِ، فَأَرَادَ اللهُ أَنْ يُعْطِيَهُمَا خَيْرًا مِنْهُ وَأَرْحَمَ بِهِمَا.",
+   "scene": "The small boat with its missing plank sailing on safely; far behind it a large ship with a dark banner passing it by. Nobody drawn on either.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "11",
+   "label": "حكمة الجدار",
+   "narration": "وَأَمَّا الْجِدَارُ فَكَانَ تَحْتَهُ كَنْزٌ لِغُلَامَيْنِ يَتِيمَيْنِ، وَكَانَ أَبُوهُمَا صَالِحًا، فَحَفِظَ اللهُ لَهُمَا كَنْزَهُمَا حَتَّى يَكْبَرَا. وَكُلُّ مَا فَعَلَهُ الْخَضِرُ كَانَ بِأَمْرِ اللهِ وَرَحْمَتِهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The mended wall at sunset, a small house with a lit window beside it. Nobody drawn; the treasure is not shown.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "5",
+   "surah": 18,
+   "ayahFrom": 65,
+   "ayahTo": 66,
+   "label": "سورة الكهف، الآيتان ٦٥ و٦٦"
+  },
+  {
+   "after": "11",
+   "surah": 18,
+   "ayahFrom": 82,
+   "ayahTo": 82,
+   "label": "سورة الكهف، الآية ٨٢"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَطْلُبَ الْعِلْمَ وَنَصْبِرَ عَلَيْهِ، وَأَنْ نَتَأَدَّبَ مَعَ مُعَلِّمِنَا، وَأَنْ نَقُولَ فِيمَا لَا نَعْلَمُ: اللهُ أَعْلَمُ، وَأَنَّ اللهَ حَكِيمٌ رَحِيمٌ فِي كُلِّ مَا يُقَدِّرُهُ.",
+ "lessonScene": "Closing card on the meeting of the two seas of scene 1. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 20,
+  "ayahFrom": 114,
+  "ayahTo": 114,
+  "label": "سورة طه، الآية ١١٤"
+ },
+ "clips": {
+  "segments": "st.s24.<segment id>",
+  "lesson": "st.s24.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: not Musa, not his servant, not al-Khidr (many scholars count him a prophet: he is never drawn, in any form), not the boy, not the king, not the villagers. The fish is one small plain shape with no face.",
+  "This story has 11 parts. Part 8 tells the second event in one calm sentence, as the verses do (18:74), and part 10 gives its wisdom (18:80 and 81); nothing of it is shown. The sharia reviewers decide whether small children hear it or the part is left out.",
+  "Beyond the verses the story takes from the hadith of Ubayy ibn Ka'b in Sahih al-Bukhari, as al-Baghawi brings it: the question that began the journey, the name al-Khidr, the fish as the sign, and that the boat's owners had been kind to them. The narration retells it; the words of Musa and of al-Khidr are told indirectly.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

@@ -1,0 +1,121 @@
+{
+ "id": "s23",
+ "shelf": "quran",
+ "n": 23,
+ "title": "قصة صاحب الجنتين",
+ "source": [
+  "القرآن الكريم: سورة الكهف (الآيات ٣٢ إلى ٤٤)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "صاحب الجنتين",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ صَاحِبِ الْجَنَّتَيْنِ مِنَ الْقُرْآنِ الْكَرِيمِ. وَالْجَنَّةُ هُنَا مَعْنَاهَا الْبُسْتَانُ.",
+   "scene": "Title scene. Two gardens of grape vines on trellises, ringed by palm trees, a field of green crops between them and a small river through them, morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "رجلان",
+   "narration": "كَانَ هُنَاكَ رَجُلَانِ صَاحِبَانِ. أَحَدُهُمَا مُؤْمِنٌ بِاللهِ، وَالْآخَرُ أَعْطَاهُ اللهُ بُسْتَانَيْنِ جَمِيلَيْنِ.",
+   "scene": "Two houses at the edge of farmland: one small and plain, one larger with a walled yard, the gardens beyond them. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "البستانان",
+   "narration": "كَانَ الْبُسْتَانَانِ مِنَ الْعِنَبِ، وَحَوْلَهُمَا النَّخْلُ، وَبَيْنَهُمَا الزَّرْعُ، وَيَجْرِي خِلَالَهُمَا نَهَرٌ. وَكَانَا يُعْطِيَانِ ثَمَرَهُمَا كَامِلًا.",
+   "scene": "The two gardens seen closer: heavy bunches of grapes on the trellises, palms around them, green crops between, the river running through. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "4",
+   "label": "الغرور",
+   "narration": "فَاغْتَرَّ صَاحِبُ الْبُسْتَانَيْنِ بِمَا عِنْدَهُ، وَقَالَ لِصَاحِبِهِ إِنَّهُ أَكْثَرُ مِنْهُ مَالًا، وَأَعَزُّ مِنْهُ أَهْلًا وَأَعْوَانًا.",
+   "scene": "The open gate in the garden wall with a path going in between the vines; baskets full of grapes beside the gate. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "ظن خاطئ",
+   "narration": "وَدَخَلَ بُسْتَانَهُ وَهُوَ ظَالِمٌ لِنَفْسِهِ، وَظَنَّ أَنَّ بُسْتَانَهُ لَنْ يَزُولَ أَبَدًا، وَأَنَّ يَوْمَ الْقِيَامَةِ لَنْ يَأْتِيَ.",
+   "scene": "Inside the garden at noon: long rows of vines to the horizon, everything full and green under a hot bright sky. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "نصيحة الصاحب",
+   "narration": "فَنَصَحَهُ صَاحِبُهُ الْمُؤْمِنُ، وَذَكَّرَهُ بِأَنَّ اللهَ هُوَ الَّذِي خَلَقَهُ، وَقَالَ لَهُ إِنَّهُ يَعْبُدُ اللهَ وَحْدَهُ وَلَا يُشْرِكُ بِهِ أَحَدًا.",
+   "scene": "The path between the two houses at the edge of the gardens under a wide sky with soft clouds. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "ما شاء الله",
+   "narration": "وَعَلَّمَهُ أَنْ يَقُولَ إِذَا دَخَلَ بُسْتَانَهُ: مَا شَاءَ اللهُ، لَا قُوَّةَ إِلَّا بِاللهِ. فَكُلُّ نِعْمَةٍ مِنَ اللهِ وَحْدَهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The garden gate again in soft golden light, the vines beyond it, a calm sky. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "ذهاب الثمر",
+   "narration": "ثُمَّ جَاءَ أَمْرُ اللهِ، فَهَلَكَ ثَمَرُ الْبُسْتَانَيْنِ كُلُّهُ، وَأَصْبَحَا خَرَابًا.",
+   "scene": "The same gardens at grey dawn: the trellises fallen flat, the vines bare, the river bed dry, a pale sky. No fire, nothing frightening. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "9",
+   "label": "الندم",
+   "narration": "فَأَصْبَحَ الرَّجُلُ يُقَلِّبُ كَفَّيْهِ نَدَمًا عَلَى مَا أَنْفَقَ فِي بُسْتَانِهِ، وَيَتَمَنَّى لَوْ أَنَّهُ لَمْ يُشْرِكْ بِرَبِّهِ أَحَدًا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The broken gate of the garden wall, empty baskets overturned on the ground before it. Nobody drawn, no hands.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "10",
+   "label": "لا ناصر إلا الله",
+   "narration": "وَلَمْ يَجِدْ أَحَدًا يَنْصُرُهُ مِنْ دُونِ اللهِ. فَالنَّصْرُ وَالْحِفْظُ مِنَ اللهِ وَحْدَهُ.",
+   "scene": "A wide sky over the bare land at sunrise, light breaking through the clouds. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "7",
+   "surah": 18,
+   "ayahFrom": 39,
+   "ayahTo": 39,
+   "label": "سورة الكهف، الآية ٣٩"
+  },
+  {
+   "after": "9",
+   "surah": 18,
+   "ayahFrom": 42,
+   "ayahTo": 42,
+   "label": "سورة الكهف، الآية ٤٢"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَشْكُرَ اللهَ عَلَى نِعَمِهِ، وَأَلَّا نَغْتَرَّ بِمَا عِنْدَنَا، وَأَنْ نَقُولَ إِذَا أَعْجَبَنَا شَيْءٌ: مَا شَاءَ اللهُ، لَا قُوَّةَ إِلَّا بِاللهِ.",
+ "lessonScene": "Closing card on the sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 18,
+  "ayahFrom": 46,
+  "ayahTo": 46,
+  "label": "سورة الكهف، الآية ٤٦"
+ },
+ "clips": {
+  "segments": "st.s23.<segment id>",
+  "lesson": "st.s23.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: neither of the two men, and no hand. The ruin of scenes 8 and 9 is fallen trellises, bare vines and empty baskets: no fire and nothing frightening.",
+  "The two men are not named, as the verses leave them. Their words are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

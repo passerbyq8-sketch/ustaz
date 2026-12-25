@@ -1,0 +1,122 @@
+{
+ "id": "s27",
+ "shelf": "quran",
+ "n": 27,
+ "title": "قصة أصحاب الأخدود",
+ "source": [
+  "القرآن الكريم: سورة البروج (الآيات ٤ إلى ١١)",
+  "ومن كتب أهل العلم: «تفسير البغوي»، وفيه حديث القصة من «صحيح مسلم»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أصحاب الأخدود",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ أَصْحَابِ الْأُخْدُودِ مِنَ الْقُرْآنِ الْكَرِيمِ. وَالْأُخْدُودُ هُوَ الْحُفْرَةُ الطَّوِيلَةُ فِي الْأَرْضِ.",
+   "scene": "Title scene. An old walled town on a plain under a wide evening sky. The story title in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "ملك وساحر",
+   "narration": "كَانَ فِي قَدِيمِ الزَّمَانِ مَلِكٌ ظَالِمٌ، يَزْعُمُ أَنَّهُ رَبُّ النَّاسِ. وَكَانَ لَهُ سَاحِرٌ كَبِيرٌ فِي السِّنِّ، فَطَلَبَ غُلَامًا يُعَلِّمُهُ السِّحْرَ.",
+   "scene": "A dim palace hall with a high empty seat and, beside it, a table of old jars and shut books with no writing shown. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "3",
+   "label": "الغلام والراهب",
+   "narration": "وَكَانَ فِي طَرِيقِ الْغُلَامِ رَاهِبٌ يَعْبُدُ اللهَ. فَجَلَسَ إِلَيْهِ الْغُلَامُ وَسَمِعَ كَلَامَهُ، فَأَعْجَبَهُ، وَآمَنَ بِاللهِ.",
+   "scene": "A road leaving the town; beside it among trees a small plain stone hut with one lit window. No cross and no symbol on it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الدابة",
+   "narration": "وَفِي يَوْمٍ وَجَدَ الْغُلَامُ دَابَّةً عَظِيمَةً قَدْ قَطَعَتِ الطَّرِيقَ عَلَى النَّاسِ. فَدَعَا اللهَ، وَرَمَاهَا بِحَجَرٍ، فَمَاتَتْ، وَمَضَى النَّاسُ فِي طَرِيقِهِمْ.",
+   "scene": "A road between rocks; far ahead a very large plain dark animal shape with no face lies across the road, empty carts stopped before it; one small stone on the ground in front. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "إنما يشفي الله",
+   "narration": "وَصَارَ الْغُلَامُ يَدْعُو اللهَ لِلْمَرْضَى فَيَشْفِيهِمُ اللهُ. وَكَانَ يَقُولُ لَهُمْ إِنَّهُ لَا يَشْفِي أَحَدًا، وَإِنَّمَا الَّذِي يَشْفِي هُوَ اللهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A small courtyard with a well and a tree in morning light; walking sticks left leaning against the wall, no longer needed. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "غضب الملك",
+   "narration": "فَسَمِعَ الْمَلِكُ بِخَبَرِهِ، وَغَضِبَ، وَأَرَادَ مِنْهُ أَنْ يَتْرُكَ دِينَهُ. لَكِنَّ الْغُلَامَ ثَبَتَ عَلَى إِيمَانِهِ.",
+   "scene": "The palace gate: tall shut doors, dark banners, spears standing in a rack beside it. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "الله يحفظه",
+   "narration": "فَحَاوَلَ الْمَلِكُ أَنْ يُهْلِكَهُ مَرَّةً فِي جَبَلٍ عَالٍ، وَمَرَّةً فِي الْبَحْرِ. وَفِي كُلِّ مَرَّةٍ كَانَ الْغُلَامُ يَدْعُو رَبَّهُ، فَيُنَجِّيهِ اللهُ، وَيَرْجِعُ سَالِمًا.",
+   "scene": "A high mountain beside the sea: its peak above the clouds, and below it calm water with one small empty boat. Nobody drawn, nothing falling.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "8",
+   "label": "إيمان الناس",
+   "narration": "ثُمَّ مَاتَ الْغُلَامُ ثَابِتًا عَلَى دِينِهِ، وَرَأَى النَّاسُ كُلُّهُمْ أَنَّ الْمَلِكَ لَمْ يَقْدِرْ عَلَيْهِ إِلَّا بِاسْمِ اللهِ رَبِّ الْغُلَامِ. فَعَرَفُوا الْحَقَّ، وَآمَنُوا بِاللهِ.",
+   "scene": "The wide open square of the town at dawn under a calm clear sky, light spreading over it. Nobody drawn, no weapon, and nothing of the death is shown.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "الأخدود",
+   "narration": "فَاشْتَدَّ غَضَبُ الْمَلِكِ، وَحَفَرَ الْأُخْدُودَ، وَأَوْقَدَ فِيهِ النَّارَ، وَعَذَّبَ بِهَا الْمُؤْمِنِينَ لِيَتْرُكُوا دِينَهُمْ. فَصَبَرُوا وَثَبَتُوا عَلَى إِيمَانِهِمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Seen from far under a dark evening sky: a long ditch across the ground outside the town walls, a red glow rising from inside it. Nothing inside it is shown, nobody is near it, nothing frightening. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "10",
+   "label": "الفوز الكبير",
+   "narration": "وَقَدْ وَعَدَ اللهُ الْمُؤْمِنِينَ الصَّابِرِينَ جَنَّاتٍ تَجْرِي مِنْ تَحْتِهَا الْأَنْهَارُ. وَذَلِكَ هُوَ الْفَوْزُ الْكَبِيرُ.",
+   "scene": "A clear bright sky at sunrise over the quiet land, the town walls small and far. Nobody drawn. This is a sky, not a picture of Paradise.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "5",
+   "surah": 26,
+   "ayahFrom": 80,
+   "ayahTo": 80,
+   "label": "سورة الشعراء، الآية ٨٠"
+  },
+  {
+   "after": "9",
+   "surah": 85,
+   "ayahFrom": 8,
+   "ayahTo": 8,
+   "label": "سورة البروج، الآية ٨"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَثْبُتَ عَلَى الْإِيمَانِ، وَأَنَّ الشِّفَاءَ وَالنَّفْعَ مِنَ اللهِ وَحْدَهُ، وَأَنَّ اللهَ أَعَدَّ لِلْمُؤْمِنِينَ الصَّابِرِينَ الْجَنَّةَ.",
+ "lessonScene": "Closing card on the sunrise sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 85,
+  "ayahFrom": 11,
+  "ayahTo": 11,
+  "label": "سورة البروج، الآية ١١"
+ },
+ "clips": {
+  "segments": "st.s27.<segment id>",
+  "lesson": "st.s27.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: not the boy, not the monk, not the king, not the believers. The trench (scene 9) is seen from far as a ditch with a glow: nothing inside it, nobody near it. The death of the boy is not shown in any way. Paradise is not drawn.",
+  "The story of the boy is the hadith of Suhayb in Sahih Muslim, as al-Baghawi brings it under these verses. The narration retells it gently for small children and leaves out on purpose: how the monk and the king's companion died, how the boy died, and the mother with her child. The words in it are told indirectly.",
+  "The first verse card (26:80) is from the words of Ibrahim in surah al-Shu'ara: it is shown for its meaning (healing is from Allah), not as part of this story.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}
