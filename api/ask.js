@@ -2530,7 +2530,8 @@ export default async function handler(req, res) {
       turnNoted = true;
       // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
       turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs,
-        asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none', ...piecesNoted(outcome), ...(turnTold.second ? { secondReading: turnTold.second } : {}) }); // (CC31 D5: piecesOut, piecesTo)
+        asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none', ...piecesNoted(outcome), ...(turnTold.second ? { secondReading: turnTold.second } : {}), // (CC31 D5: piecesOut, piecesTo)
+        ...(spoken ? { spoken: true } : {}) }); // (CC36 L: a spoken turn alone)
     };
     const rowOf = (topic) => ({ topicClass: topic, ...access({ topicClass: topic, audienceBand }) });
     // CC21 F6: a lost reading is asked again beside the road, and its worldly word then needs the witness's like any other.
@@ -3048,12 +3049,15 @@ export default async function handler(req, res) {
         const text = await halfRun;
         // (CC25 L3: the tool loop has no judge; the divider stands between the two parts on this seat whatever their order)
         console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'loop', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
-          religiousGiven: halvesGiven.religious, judgeGiven: 'none', worldlyGiven: halvesGiven.worldly, divider: true, firstBy: halves.firstBy });
+          religiousGiven: halvesGiven.religious, judgeGiven: 'none', worldlyGiven: halvesGiven.worldly, divider: !spoken, firstBy: halves.firstBy, ...(spoken ? { spoken: true, tagsHeld: 0, marksUnwritten: 0 } : {}) }); // (CC36 L: this road holds no tag to its end and has no mark seat)
         // CC24 C6: IN THE READER'S ORDER. A worldly part the reader asked second stands under the answer and its cards, after the divider
         // (lib/finalized-sse-writer.js readerTail): the last check then reads the answer alone, as on a turn of one question.
-        if (halves.first === 'religious') { finalizerContext.readerTail = '\n\n' + TASK_ANSWER_RULE + '\n\n' + text; return; }
-        finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
-        finalizerContext.taskWork = { text, given: [] };
+        // CC36 C3 c (2026-12-25): ON A SPOKEN TURN NO DIVIDER STANDS BETWEEN THE TWO HALVES. MEASURED (CC36 P0 and the older road's measure, a5bb2fcc): the
+        // divider line is handed to the voice in 4 turns of two halves of 4 on each road. The two halves then stand as two paragraphs; the last check
+        // reads them apart as before (lib/request-plan.js finishBesideWork is told the line between them is empty).
+        if (halves.first === 'religious') { finalizerContext.readerTail = spoken ? '\n\n' + text : '\n\n' + TASK_ANSWER_RULE + '\n\n' + text; return; }
+        finalizerContext.readerPrefix = spoken ? text : text + '\n\n' + TASK_ANSWER_RULE;
+        finalizerContext.taskWork = spoken ? { text, given: [], rule: '' } : { text, given: [] };
         return;
       }
       if (!taskRun || taskSettled) return;
@@ -3391,7 +3395,7 @@ export default async function handler(req, res) {
         if (!halfHead.sent) keptWire.delta(worldly);
         else if (worldly.startsWith(halfHead.sent)) keptWire.delta(worldly.slice(halfHead.sent.length));
         else keptWire.replace(worldly); // (the part's last check changed what had gone out: the text on the screen is replaced by the checked one)
-        secondWire.open('\n\n' + TASK_ANSWER_RULE + '\n\n');
+        secondWire.open(spoken && halves ? '\n\n' : '\n\n' + TASK_ANSWER_RULE + '\n\n'); // (CC36 C3 c: on a spoken turn the two halves are two paragraphs, no divider)
         return true;
       };
       if (worldlyFirst) { if (headStreams) headOut = sendHead(); else secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); }); }
@@ -3596,6 +3600,7 @@ export default async function handler(req, res) {
           answerFooterSuppressedReason: t.answerFooterSuppressedReason,
           // CC25 L4: the seat that ended the turn on the not-found line or on the apology alone, one closed word (BW2_END_SEATS); null otherwise
           endSeat: t.endSeat,
+          ...(t.spoken === true ? { spoken: true, tagsHeld: Number(t.tagsHeld) || 0, marksUnwritten: Number(t.marksUnwritten) || 0 } : {}), // CC36 L: a spoken turn alone (no such key on a written turn)
         });
       }
       // CC33 W5: what the seat of the absence did on a turn this road answered itself (closed words and counts; lib/before-writing-v2.js runBw2Turn)
@@ -3609,7 +3614,8 @@ export default async function handler(req, res) {
         const headSent = await headOut; // (CC25 L3: true where the worldly part and the divider after it went out)
         if (readerGone.aborted) return;
         if (halves) console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: headStreams && halfHead.sent ? 'streamed' : 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
-          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: headSent === true, firstBy: halves.firstBy });
+          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: headSent === true && !spoken, firstBy: halves.firstBy,
+          ...(spoken ? { spoken: true, tagsHeld: spokenTags.length + halfCards.length, marksUnwritten: Number(bw2Out && bw2Out.telemetry && bw2Out.telemetry.marksUnwritten) || 0 } : {}) }); // (CC36 L)
         spokenEnd(); // CC36 C2
         return keptWire.finish();
       }
@@ -3617,8 +3623,9 @@ export default async function handler(req, res) {
         const worldly = spokenHalf(await halfRun); // (CC36 C2: on a spoken turn, without its cards)
         if (readerGone.aborted) return;
         console.log('[halves]', { ...halvesPlaced, first: halves.first, asked: halves.asked.religious.length, path: 'bw2', head: 'whole', worldly: halfHead.outcome, worldlyKept: halfHead.kept,
-          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: !!String(keptWire.sent || ''), firstBy: halves.firstBy });
-        keptWire.delta((String(keptWire.sent || '') ? '\n\n' + TASK_ANSWER_RULE + '\n\n' : '') + worldly);
+          religiousGiven: halvesGiven.religious, judgeGiven: halvesGiven.judge, worldlyGiven: halvesGiven.worldly, divider: !!String(keptWire.sent || '') && !spoken, firstBy: halves.firstBy,
+          ...(spoken ? { spoken: true, tagsHeld: spokenTags.length + halfCards.length, marksUnwritten: Number(bw2Out && bw2Out.telemetry && bw2Out.telemetry.marksUnwritten) || 0 } : {}) }); // (CC36 L)
+        keptWire.delta((String(keptWire.sent || '') ? (spoken ? '\n\n' : '\n\n' + TASK_ANSWER_RULE + '\n\n') : '') + worldly); // (CC36 C3 c)
         spokenEnd(); // CC36 C2
         return keptWire.finish();
       }
@@ -4424,7 +4431,7 @@ export default async function handler(req, res) {
             const olderHas = (kind) => (olderRows.some((row) => row && row.kind === kind) ? [1] : []);
             const where = bw2SearchedJoined(bw2Absence.searched, { fatwa: olderRows.filter((row) => row && row.kind === 'fatwa').map((row) => ({ publisher: String(row.publisher || '') })),
               library: olderHas('lib_book'), encyclopedia: olderHas('encyclopedia'), lessons: olderHas('lesson') });
-            const lines = open.filter((_p, i) => said.words[i] === 'not_answered').map((p) => absenceLineOf(p, where));
+            const lines = open.filter((_p, i) => said.words[i] === 'not_answered').map((p) => absenceLineOf(p, spoken ? [] : where)); // (CC36 C3 b: a spoken turn's line names no list)
             if (lines.length) {
               const text = lines.join('\n\n');
               if (liveFreeBrainUnits.opened) { readerText = String(readerText).replace(/\s+$/u, '') + '\n\n' + text; note.line = 'after'; }
