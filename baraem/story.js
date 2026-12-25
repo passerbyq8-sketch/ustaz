@@ -280,10 +280,34 @@
       var old = sceneEl, s = buildScene(sid);
       scene.insertBefore(s.el, darks); sceneEl = s;
       darks.querySelectorAll('b').forEach(function (b) { b.classList.remove('on'); });
-      s.def.start(s.api, s.R);
+      s.def.start(s.api, s.R); watch(s);
       void s.el.offsetWidth; s.el.classList.add('on');
       if (old) { old.el.classList.remove('on'); setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }, 950); }
       return s;
+    }
+    // A picture of the scene on screen whose asking failed. The stage asks for its pictures by itself when a scene is built, and a
+    // failed asking was never made again: on a line that dropped at that moment the part stood its whole time on an empty stage.
+    // Each picture of the scene on screen is now watched (the watch rides on the stage's own asking; on a whole line it sends
+    // nothing): when the asking fails, the picture is asked for again once, about 1.5 seconds later, and if that fails too once
+    // more, about 4 seconds after that; never more, and never once the scene has been left. When it comes the stage takes it at
+    // once. Nothing waits for a picture: the part and its voice go on as before.
+    function watch(s) {
+      var my = token, seen = {};
+      (s.def.urls || (s.def.pics || []).map(function (n) { return B.BASE + 'img/' + n + '.webp?v=' + B.V; })).forEach(function (u) {
+        if (seen[u]) return; seen[u] = 1; var again = 0;
+        (function ask() {
+          var im = new Image();
+          im.onload = function () { if (again && my === token && sceneEl === s) redraw(s.el, u); };
+          im.onerror = function () { if (again < 2 && my === token && sceneEl === s) setTimeout(function () { if (my === token && sceneEl === s && !gone) ask(); }, ++again === 1 ? 1500 : 4000); };
+          im.src = u;
+        })();
+      });
+    }
+    function whole(u) { var a = document.createElement('a'); a.href = u; return a.href; }
+    function redraw(root, u) {   // the picture has come: the plate or the cut-out that names it takes it now
+      var want = whole(u);
+      root.querySelectorAll('.pl').forEach(function (p) { var v = p.style.backgroundImage || '', m = /url\((['"]?)(.*?)\1\)/.exec(v); if (!m || whole(m[2]) !== want) return; p.style.backgroundImage = 'none'; void p.offsetWidth; p.style.backgroundImage = v; });
+      root.querySelectorAll('img').forEach(function (i) { if (i.src === want) i.src = u; });
     }
     function hideCard() { vcard.classList.remove('on'); }
     // Looking past the cards. A part asks for the pictures of the item after it only when that item is a part, and a card asked
