@@ -1035,7 +1035,7 @@ export default async function handler(req, res) {
   // ninety days when its expiry catches up.
   const founderUnlocked = await hasUnrevokedFounderToken(req);
   // DEPTH_FREE_TRIAL (owner's decision, 19 Aug 2026). The two deep tiers become everyone's, as a
-  // free trial, until a subscription exists. The call stays locked and is not touched here.
+  // free trial, until a subscription exists. The call's lock was the app's: it left the app on 25 Dec 2026 by the owner's decision (CC39); the server never locked a call turn.
   //
   // THE LOCK LINE IS NOT DELETED, and that is the whole design. It reads
   //     const effectiveDepth = founderUnlocked ? body.depth : undefined;

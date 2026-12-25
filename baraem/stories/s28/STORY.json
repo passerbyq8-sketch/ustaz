@@ -1,0 +1,121 @@
+{
+ "id": "s28",
+ "shelf": "quran",
+ "n": 28,
+ "title": "قصة قارون",
+ "source": [
+  "القرآن الكريم: سورة القصص (الآيات ٧٦ إلى ٨٣)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قارون",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ قَارُونَ مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A town of clay houses at the edge of the desert in morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "كنوز كثيرة",
+   "narration": "كَانَ قَارُونُ مِنْ قَوْمِ مُوسَى عَلَيْهِ السَّلَامُ. وَأَعْطَاهُ اللهُ كُنُوزًا كَثِيرَةً جِدًّا، حَتَّى إِنَّ مَفَاتِيحَهَا يَثْقُلُ حَمْلُهَا عَلَى الْجَمَاعَةِ مِنَ الرِّجَالِ الْأَقْوِيَاءِ.",
+   "scene": "A storehouse with a great heavy door; before it a long beam hung with many large iron keys on rings, and heavy shut chests. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "ظلم وتكبر",
+   "narration": "لَكِنَّ قَارُونَ لَمْ يَشْكُرِ اللهَ، بَلْ تَكَبَّرَ عَلَى قَوْمِهِ وَظَلَمَهُمْ.",
+   "scene": "A very large rich house with high walls standing over the small plain houses around it. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "النصيحة",
+   "narration": "فَنَصَحَهُ قَوْمُهُ أَلَّا يَفْرَحَ بِمَالِهِ فَرَحَ الْمُتَكَبِّرِينَ، وَأَنْ يَطْلُبَ بِهِ الدَّارَ الْآخِرَةَ، وَأَنْ يُحْسِنَ إِلَى النَّاسِ كَمَا أَحْسَنَ اللهُ إِلَيْهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The town square in calm light: a well and a tree, the big house in the distance. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "جواب قارون",
+   "narration": "فَلَمْ يَقْبَلِ النَّصِيحَةَ، وَقَالَ إِنَّهُ أُعْطِيَ هَذَا الْمَالَ لِأَنَّهُ يَسْتَحِقُّهُ بِعِلْمِهِ وَفَضْلِهِ. وَلَمْ يَشْكُرِ اللهَ الَّذِي أَعْطَاهُ.",
+   "scene": "The storehouse door half open: chests of plain gold discs and jewels shining inside. The discs have no face, figure or writing. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "الزينة",
+   "narration": "وَفِي يَوْمٍ خَرَجَ قَارُونُ عَلَى قَوْمِهِ فِي زِينَتِهِ، يَتَفَاخَرُ بِمَا عِنْدَهُ.",
+   "scene": "The main street of the town laid with rich carpets and hung with bright banners, decorated empty carts with fine cloth standing along it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "من يحب الدنيا",
+   "narration": "فَتَمَنَّى الَّذِينَ يُحِبُّونَ الدُّنْيَا أَنْ يَكُونَ لَهُمْ مِثْلُ مَا عِنْدَ قَارُونَ.",
+   "scene": "Small plain houses with open windows and doors facing the decorated street. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "أهل العلم",
+   "narration": "لَكِنَّ أَهْلَ الْعِلْمِ قَالُوا لَهُمْ إِنَّ ثَوَابَ اللهِ خَيْرٌ لِمَنْ آمَنَ وَعَمِلَ صَالِحًا، وَلَا يَنَالُهُ إِلَّا الصَّابِرُونَ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A quiet small room with a clay lamp, a woven mat and a shelf of rolled scrolls with no writing shown. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "9",
+   "label": "الخسف",
+   "narration": "ثُمَّ عَاقَبَ اللهُ قَارُونَ، فَخَسَفَ بِهِ وَبِدَارِهِ الْأَرْضَ، فَغَابَا فِيهَا. فَلَمْ يَنْفَعْهُ مَالُهُ، وَلَمْ يَنْصُرْهُ أَحَدٌ.",
+   "scene": "The place where the big house stood: only flat bare smooth ground with a little dust settling over it; the small houses around it untouched. No crack, no ruin, no body, nothing frightening. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "10",
+   "label": "العبرة",
+   "narration": "فَعَرَفَ الَّذِينَ تَمَنَّوْا مَكَانَهُ أَنَّ اللهَ هُوَ الَّذِي يُوَسِّعُ الرِّزْقَ وَيُضَيِّقُهُ، وَحَمِدُوا اللهَ أَنَّهُ أَنْعَمَ عَلَيْهِمْ وَحَفِظَهُمْ.",
+   "scene": "The town at sunrise, calm, its small houses in warm light, the bare ground far behind them. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "4",
+   "surah": 28,
+   "ayahFrom": 77,
+   "ayahTo": 77,
+   "label": "سورة القصص، الآية ٧٧"
+  },
+  {
+   "after": "8",
+   "surah": 28,
+   "ayahFrom": 80,
+   "ayahTo": 80,
+   "label": "سورة القصص، الآية ٨٠"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ الْمَالَ نِعْمَةٌ مِنَ اللهِ، نَشْكُرُهُ عَلَيْهَا وَنُنْفِقُ مِنْهَا فِي الْخَيْرِ، وَأَلَّا نَتَكَبَّرَ عَلَى أَحَدٍ، وَأَنَّ ثَوَابَ اللهِ خَيْرٌ وَأَبْقَى.",
+ "lessonScene": "Closing card on the sunrise of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 28,
+  "ayahFrom": 83,
+  "ayahTo": 83,
+  "label": "سورة القصص، الآية ٨٣"
+ },
+ "clips": {
+  "segments": "st.s28.<segment id>",
+  "lesson": "st.s28.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: not Qarun, not his people, not Musa. The end of Qarun (scene 9) is bare smooth ground where the house stood: no crack with anything in it, no ruin, no body, nothing frightening.",
+  "The gold of scene 5 is plain discs with no face, figure or writing. The words of Qarun and of his people are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

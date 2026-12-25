@@ -1671,7 +1671,8 @@ const INDEX_INTERSTITIALS = {
   // their order and their handlers are frozen in group Q; only the card they draw on is new.
   SpendGate:        { shell: 'istana', note: 'disabled by its own kill switch, still reachable code' },
   ChildVoiceNotice: { shell: 'istana', note: 'stands in front of the call screen' },
-  UnlockSheet:      { shell: 'istana', note: 'stands in front of the call screen' },
+  // CC39 (25 Dec 2026, the owner's named decision): it stood in front of the call screen until the call was opened.
+  UnlockSheet:      { shell: 'istana', note: 'the PIN door of the chat: the dictation button pressed with no live token' },
 };
 
 // PARSED FROM THE SHIPPED FILE, not from the table above.
@@ -2837,9 +2838,15 @@ ok('N24: ...and speech still goes to the shipped endpoint',
 ok('N24: ...with the child voice barrier untouched',
   /const CHILD_VOICE_ENABLED = false;/.test(html)
   && /if \(screen === 'call' && childVoiceBlocked\(\)\) return <ChildVoiceNotice onBack=\{goEzikBack\} \/>;/.test(html));
+// CUT AGAIN BY THE OWNER'S NAMED DECISION of 25 Dec 2026 (order CC39: "the call opens to everyone: the secret number leaves the call").
+// Its second half read: the child barrier's line stands before the token's line (`if (screen === 'call' && !hasFounderToken())`).
+// That line left the chain. The child barrier is now compared with the call screen itself, and no token test on the
+// call may stand in the chain at all.
 ok('N25: the call entry still only sets the screen, so the guard ORDER decides the rest',
   /\{directConvoAllowed && \(\s*\r?\n\s*<button\s*\r?\n\s*onClick=\{\(\) => setScreen\('call'\)\}/.test(chatSrc)
-  && html.indexOf("if (screen === 'call' && childVoiceBlocked())") < html.indexOf("if (screen === 'call' && !hasFounderToken())"));
+  && html.indexOf("if (screen === 'call' && childVoiceBlocked())") !== -1
+  && html.indexOf("if (screen === 'call' && childVoiceBlocked())") < html.indexOf("if (screen === 'call') return <CallScreen")
+  && html.indexOf("screen === 'call' && !hasFounderToken()") === -1);
 ok('N26: the model chip cycles exactly the shipped three values',
   /const next = depthMode === 'brief' \? 'detailed' : depthMode === 'detailed' \? \(SCHOLAR_ENABLED \? 'scholar' : 'brief'\) : 'brief';/.test(chatSrc));
 ok('N26: ...and a non-adult still cannot cycle at all',
@@ -3378,24 +3385,30 @@ ok('O9: the screen is still entered by setting the screen, and by nothing else',
 {
   const spendAt = html.indexOf("if ((screen === 'chat' || screen === 'call') && !spendGateOpenState) return <SpendGate");
   const childAt = html.indexOf("if (screen === 'call' && childVoiceBlocked()) return <ChildVoiceNotice");
-  const tokenAt = html.indexOf("if (screen === 'call' && !hasFounderToken()) return <UnlockSheet");
+  // FOUR ROWS OF THIS BLOCK ARE CUT AGAIN BY THE OWNER'S NAMED DECISION of 25 Dec 2026 (order CC39: "the call opens to everyone: the secret number leaves the call").
+  // They named the token as the third gate of the call: its line in the render chain, and its test in the call's own
+  // code. Both left. The gates that stay are named instead -- the spend gate, the AI consent, the child barrier -- in
+  // their order, and the token must be ABSENT from the call's road.
+  const consentAt = html.indexOf("if ((screen === 'chat' || screen === 'call') && aiConsent !== EZ_AI_CONSENT_GRANTED) return (");
+  const tokenAt = html.indexOf("screen === 'call' && !hasFounderToken()");
   const renderAt = html.indexOf("if (screen === 'call') return <CallScreen");
-  ok('O10: all four call gates are present in the render chain',
-    spendAt !== -1 && childAt !== -1 && tokenAt !== -1 && renderAt !== -1);
-  ok('O10: ...and their ORDER is untouched: spend, then child voice, then the token, then the screen',
-    spendAt < childAt && childAt < tokenAt && tokenAt < renderAt,
-    [spendAt, childAt, tokenAt, renderAt].join(' < '));
+  ok('O10: the call gates that stay are present in the render chain -- spend, the AI consent, child voice -- and the token\'s line is gone',
+    spendAt !== -1 && consentAt !== -1 && childAt !== -1 && renderAt !== -1 && tokenAt === -1);
+  ok('O10: ...and their ORDER is untouched: spend, then the AI consent, then child voice, then the screen',
+    spendAt < consentAt && consentAt < childAt && childAt < renderAt,
+    [spendAt, consentAt, childAt, renderAt].join(' < '));
   okOn('O10: none of them moved INSIDE the component, where it could be drawn around', [["callView", callView]],
     !/childVoiceBlocked|hasFounderToken|spendGateOpenState/.test(callView));
-  ok('O10: the mic itself is held shut by the same two guards, in the same order',
+  okOn('O10: the mic itself is held shut by the two guards that stay, in the same order, and by no token test', [["callFx", callFx]],
     /if \(childVoiceBlocked\(\)\) return; \/\/ غ‑٣/.test(callFx)
-    && /if \(!hasFounderToken\(\)\) return; \/\/ directive 82/.test(callFx)
-    && callFx.indexOf('childVoiceBlocked()') < callFx.indexOf('hasFounderToken()'));
+    && /if \(!hasValidAIConsent\(\)\) return;/.test(callFx)
+    && callFx.indexOf('childVoiceBlocked()') < callFx.indexOf('hasValidAIConsent()')
+    && !/hasFounderToken\(\)/.test(callFx));
   // STRENGTHENED, not relaxed: the same two barriers in the same order, plus the AI-consent
   // barrier that Apple 5.1.1(i) requires between them. A call session must not be built -- no
   // engine, no recorder, no microphone -- for a reader who has not consented to voice sharing.
   ok('O10: ...and the call session is never even BUILT without them',
-    /if \(childVoiceBlocked\(\)\) return; \/\/ غ‑٣[\s\S]{0,400}?if \(!hasValidAIConsent\(\)\) return;[\s\S]{0,200}?if \(!hasFounderToken\(\)\) return; \/\/ directive 82[\s\S]{0,120}?callGenRef\.current\+\+;/.test(callFx));
+    /if \(childVoiceBlocked\(\)\) return; \/\/ غ‑٣[\s\S]{0,400}?if \(!hasValidAIConsent\(\)\) return;\s*callGenRef\.current\+\+;/.test(callFx));
   ok('O10: the child-voice barrier is still shut at the flag', /const CHILD_VOICE_ENABLED = false;/.test(html));
 }
 
@@ -4057,12 +4070,26 @@ ok('Q5: the old key is read as a migration seed and never written again',
 {
   const spendAt = html.indexOf("if ((screen === 'chat' || screen === 'call') && !spendGateOpenState) return <SpendGate");
   const childAt = html.indexOf("if (screen === 'call' && childVoiceBlocked()) return <ChildVoiceNotice");
-  const tokenAt = html.indexOf("if (screen === 'call' && !hasFounderToken()) return <UnlockSheet");
+  // TWO ROWS CUT AGAIN BY THE OWNER'S NAMED DECISION of 25 Dec 2026 (order CC39: "the call opens to everyone: the secret number leaves the call"):
+  // the token was the third of four gates in front of the call screen; it left, and three stand.
+  const tokenAt = html.indexOf("screen === 'call' && !hasFounderToken()");
   const callAt2 = html.indexOf("if (screen === 'call') return <CallScreen");
-  ok('Q6: the four gates are all still in the render chain',
-    spendAt !== -1 && childAt !== -1 && tokenAt !== -1 && callAt2 !== -1);
-  ok('Q6: ...in the shipped ORDER: spend, child voice, token, screen',
-    spendAt < childAt && childAt < tokenAt && tokenAt < callAt2);
+  ok('Q6: the three gates of the call are all still in the render chain, and no token stands among them',
+    spendAt !== -1 && childAt !== -1 && callAt2 !== -1 && tokenAt === -1);
+  ok('Q6: ...in the shipped ORDER: spend, child voice, screen',
+    spendAt < childAt && childAt < callAt2);
+  // NEW WITH CC39: the unlock sheet kept, and its one door. The PIN's door moved from the call button to the chat's
+  // dictation button, pressed with no live token; the sheet is a layer of the chat and closes as a layer closes.
+  const consentAt2 = html.indexOf("if ((screen === 'chat' || screen === 'call') && aiConsent !== EZ_AI_CONSENT_GRANTED) return (");
+  const doorAt = html.indexOf("if (screen === 'chat' && pinDoorOpen && !childVoiceBlocked() && !hasFounderToken()) return <UnlockSheet onUnlocked={() => { setFounderUnlocked(true); closePinDoor(); }} onBack={closePinDoor} />;");
+  ok('Q6: the unlock sheet has ONE door, the PIN door of the chat, behind the spend gate, the AI consent, the child barrier and the token test',
+    doorAt !== -1 && (html.match(/<UnlockSheet /g) || []).length === 1 && spendAt !== -1 && spendAt < consentAt2 && consentAt2 < doorAt && doorAt < callAt2);
+  ok('Q6: ...the dictation button opens that door only with no live token, no child barrier and nothing being heard, and nothing else opens it',
+    html.indexOf("            disabled={isLoading || !hasFounderToken()}\n            {...(hasFounderToken() || childVoiceBlocked() || isListening ? null : { onClick: () => setPinDoorOpen(true), disabled: isLoading })}\n") !== -1
+    && (html.match(/setPinDoorOpen\(true\)/g) || []).length === 1);
+  ok('Q6: ...and the device back, the sheet\'s own back, a successful PIN and a widget\'s press all close it',
+    html.indexOf('  useEzikBackLayer(pinDoorOpen, () => setPinDoorOpen(false));\n  const closePinDoor = () => { if (ezikHistBack()) return; setPinDoorOpen(false); };\n') !== -1
+    && /\n    setInboxOpen\(false\);\n    setPinDoorOpen\(false\);\n/.test(html));
   okOn('Q6: no barrier grew a way past itself', [["cvSrc", cvSrc], ["sgSrc", sgSrc], ["usSrc", usSrc]],
     !/onSkip|bypass|skipGate/i.test(sgSrc + cvSrc + usSrc));
   ok('Q6: the spend gate still compares a hash and never stores the code',

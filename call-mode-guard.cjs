@@ -2268,6 +2268,230 @@ async function checkExternalPause(html) {
   else fail('E11 muted: an external pause does not behave as a muted barge-in: ' + fmt(m) + ', state ' + m.state);
 }
 
+// E12 (order CC39, THE OWNER'S NAMED DECISION of 25 Dec 2026: "the call opens to everyone: the secret number leaves the
+// call"). Until that day three seats held the call shut without the owner's token -- a line of the screen chain that
+// drew UnlockSheet in place of CallScreen, a test in startCallListening and a test in the call's entry effect -- and the
+// PIN sheet had one door, the call button. The three seats are gone; the door moved to the chat's dictation button,
+// pressed with no live token; the dictation itself stays the owner's.
+// EXECUTED, with no token anywhere: the call's entry effect, startCallListening and startCloudListening run in one scope
+// against a counting microphone; the lines of the screen chain from the child barrier to CallScreen, and the dictation
+// button, are compiled from app.jsx and run against a fake React. The token handed to them is a function that answers
+// what the case says and counts its own calls -- no token is read from anywhere.
+async function simulateOpenCall(html, who) {
+  const callAt = html.indexOf("  useEffect(() => {\n    if (screen !== 'call') return;");
+  const callBody = callAt === -1 ? null : braceSlice(html, callAt + '  useEffect(() => '.length);
+  const decls = ['const startCallListening = (armIdleClock = true) => ', 'const startCloudListening = async () => ',
+    'const clearCaptureTap = () => ', 'const resumeCapture = (ctx) => ', 'const askTapForCapture = (ctx) => ',
+    'const ensureCaptureRunning = (ctx, myGen) => ', 'const stopCloudAll = () => '].map((h) => extractDecl(html, h));
+  if (!callBody || !decls[0] || !decls[1]) throw new Error('a piece of the call is missing');
+  const constLine = (n) => { const m = new RegExp('\\n\\s*(const ' + n + ' = [^\\n]*;)').exec(html); return m ? m[1] : ''; };
+  let now = 0, seqn = 0, tokenReads = 0, recorders = 0; const timers = [];
+  const at = (ms, fn) => { timers.push({ t: now + Math.max(0, ms || 0), n: seqn++, fn }); return seqn; };
+  const gum = [];
+  const ctx = { state: 'running', onstatechange: null, outputLatency: 0, resume: async () => {}, close() {},
+    createAnalyser: () => ({ fftSize: 0, getByteTimeDomainData(b) { b.fill(128); } }), createMediaStreamSource: () => ({ connect() {} }) };
+  function FakeRecorder() { recorders++; this.state = 'inactive'; }
+  FakeRecorder.prototype.start = function () { this.state = 'recording'; };
+  FakeRecorder.prototype.stop = function () { this.state = 'inactive'; };
+  const ov = {
+    screen: 'call', CALL_STT_CLOUD: true, DICTATE_CLOUD: false, isSpeaking: false, input: '',
+    childVoiceBlocked: () => !!who.child, hasValidAIConsent: () => !!who.consent,
+    hasFounderToken: () => { tokenReads++; return !!who.token; },
+    ezSpeechEngine: () => function () {}, ezNewRecognition: () => null,
+    ezStartRecognition: (r) => { if (!r) return false; r.start(); return true; }, ezKillRecognizer: () => {},
+    navigator: { mediaDevices: { getUserMedia: async () => { gum.push(now); return { getTracks: () => [] }; } } },
+    window: { AudioContext: function () { return ctx; }, addEventListener() {}, removeEventListener() {} },
+    MediaRecorder: FakeRecorder, setTimeout: (fn, ms) => at(ms, fn), clearTimeout: () => {},
+    Date: { now: () => now }, console: { error: () => {} },
+    CALL_RESTART_GRACE_MS: Number((/\n\s*const CALL_RESTART_GRACE_MS = (\d+);/.exec(html) || [])[1]),
+  };
+  const stubs = {};
+  const stub = () => { const f = function () {}; f.current = null; return f; };
+  const scope = new Proxy(ov, {
+    has: (t, k) => typeof k === 'string',
+    get: (t, k) => {
+      if (k === Symbol.unscopables) return undefined;
+      if (k in t) return t[k];
+      if (k in globalThis) return globalThis[k];
+      if (!(k in stubs)) stubs[k] = /Ref$/.test(k) ? { current: null } : stub();
+      return stubs[k];
+    },
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  for (const k of ['callGenRef', 'shouldListenRef', 'recognitionRef', 'callMutedRef', 'callActiveRef', 'dictationOpenRef']) ov[k] = { current: k === 'callGenRef' ? 0 : null };
+  ov.callMutedRef.current = false;
+  ov.dictationOpenRef.current = false;
+  // eslint-disable-next-line no-new-func
+  const run = new Function('scope', 'with (scope) {\n' + ['CAPTURE_TAP_LINE', 'CAPTURE_RESUME_WAIT_MS', 'VAD_RMS_ON', 'VAD_SILENCE_MS', 'CLOUD_MAX_TURN_MS'].map(constLine).join('\n')
+    + '\n' + decls.filter(Boolean).join(';\n') + ';\n'
+    + 'const callEffect = () => ' + callBody + ';\n'
+    + 'return { callEffect };\n}');
+  const fns = run(scope);
+  const drain = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+  fns.callEffect();                                          // the reader taps the call button
+  const atOnce = gum.length;
+  for (let guard = 0; guard < 100000; guard++) {
+    await drain();
+    if (!timers.length) break;
+    timers.sort((a, b) => a.t - b.t || a.n - b.n);
+    if (timers[0].t > 1000) break;
+    const x = timers.shift(); now = x.t; x.fn();
+  }
+  await drain();
+  return { session: ov.callGenRef.current, gum: gum.length, atOnce, recorders, tokenReads };
+}
+// A slice of app.jsx that holds JSX, compiled as the build compiles it and run in a scope of the case's own values.
+function runCompiledSlice(raw, values) {
+  const bb = require('./tools/babel-block.cjs');
+  const code = bb.transformBabelBlock({ raw, runtime: bb.PINNED_RUNTIME });
+  const ov = Object.assign({ React: { createElement: (type, p, ...children) => ({ type, props: p || {}, children: children.flat(Infinity) }) } }, values);
+  const stubs = {};
+  const scope = new Proxy(ov, {
+    has: (t, k) => typeof k === 'string',
+    get: (t, k) => {
+      if (k === Symbol.unscopables) return undefined;
+      if (k in t) return t[k];
+      if (k in globalThis) return globalThis[k];
+      if (!(k in stubs)) stubs[k] = function () {};
+      return stubs[k];
+    },
+  });
+  // eslint-disable-next-line no-new-func
+  return new Function('scope', 'with (scope) {\n' + code + ';\nreturn slice();\n}')(scope);
+}
+// The lines of the screen chain from the child barrier to CallScreen: what is drawn for this reader on this screen.
+function drawCallChain(html, who) {
+  // from the FIRST line of the chain that names the call alone (the child barrier's, as shipped) to the CallScreen line:
+  // a chain whose child barrier is gone or weakened still runs here, and the rows below then say what it draws.
+  const first = html.indexOf("\n  if (screen === 'call'");
+  const from = first === -1 ? -1 : first + 1;
+  const last = from === -1 ? -1 : html.indexOf("  if (screen === 'call') return <CallScreen", from);
+  const to = last === -1 ? -1 : html.indexOf('\n', last);
+  if (from === -1 || to === -1 || to - from > 3000) throw new Error('the call lines of the screen chain are not found');
+  const calls = [];
+  const el = runCompiledSlice('function slice() {\n' + html.slice(from, to) + '\n  return null;\n}', {
+    ChildVoiceNotice: 'ChildVoiceNotice', UnlockSheet: 'UnlockSheet', CallScreen: 'CallScreen',
+    screen: who.screen, pinDoorOpen: !!who.door, childVoiceBlocked: () => !!who.child, hasFounderToken: () => !!who.token,
+    setFounderUnlocked: (v) => calls.push('unlocked:' + v), closePinDoor: () => calls.push('closePinDoor'), goEzikBack: () => calls.push('goEzikBack'),
+  });
+  return { drawn: el ? el.type : 'the chat', props: el ? el.props : {}, calls };
+}
+// The dictation button as the chat draws it, and what one press of it does.
+function pressDictationButton(html, who) {
+  const at = html.indexOf('<button\n            onClick={isListening ? stopListening : startListening}');
+  const end = at === -1 ? -1 : html.indexOf('</button>', at);
+  if (at === -1 || end === -1 || end - at > 1500) throw new Error('the dictation button is not found');
+  const calls = [];
+  const el = runCompiledSlice('function slice() {\n  return (\n' + html.slice(at, end + '</button>'.length) + '\n  );\n}', {
+    isListening: !!who.listening, isLoading: !!who.loading, uiLang: 'ar', ezT: (k) => k,
+    hasFounderToken: () => !!who.token, childVoiceBlocked: () => !!who.child,
+    startListening: () => calls.push('startListening'), stopListening: () => calls.push('stopListening'),
+    setPinDoorOpen: (v) => calls.push('door:' + v), setScreen: (v) => calls.push('screen:' + v),
+    s: new Proxy({}, { get: () => ({}) }), MicIcon: 'MicIcon', MicOffIcon: 'MicOffIcon',
+  });
+  const disabled = !!el.props.disabled;
+  if (!disabled && typeof el.props.onClick === 'function') el.props.onClick();   // a disabled button takes no press
+  return { disabled, opacity: el.props.style ? el.props.style.opacity : undefined, calls };
+}
+// Every seat of the dictation and the number of times it asks for the token (comments are not counted).
+function dictationTokenSeats(html) {
+  const code = (src) => (src || '').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+  const n = (src) => (code(src).match(/hasFounderToken\(\)/g) || []).length;
+  const at = html.indexOf('<button\n            onClick={isListening ? stopListening : startListening}');
+  const end = at === -1 ? -1 : html.indexOf('</button>', at);
+  return [
+    n(extractDecl(html, 'const ezStartRecognition = (rec) => ')),
+    n(extractDecl(html, 'const startCloudDictation = async () => ')),
+    n(extractDecl(html, 'const stopCloudDictation = async () => ')),
+    n(extractDecl(html, 'const startListening = async () => ')),
+    at === -1 || end === -1 ? 0 : n(html.slice(at, end)),
+    (code(html).match(/recognition\.ezikFounderOnly = true;/g) || []).length,
+  ];
+}
+async function checkOpenCall(html) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let adult, child, childTok, noConsent, noConsentTok;
+  try {
+    adult = await simulateOpenCall(html, { token: false, child: false, consent: true });
+    child = await simulateOpenCall(html, { token: false, child: true, consent: true });
+    childTok = await simulateOpenCall(html, { token: true, child: true, consent: true });
+    noConsent = await simulateOpenCall(html, { token: false, child: false, consent: false });
+    noConsentTok = await simulateOpenCall(html, { token: true, child: false, consent: false });
+  } catch (e) { fail('E12 the call does not run without a token: ' + e.message); return; }
+  info('E12 no token, adult with the consent: session ' + adult.session + ', microphone asked ' + adult.gum + ' (in the entry tick: ' + adult.atOnce
+    + '), token asked ' + adult.tokenReads + ' | child: ' + child.session + '/' + child.gum + ' | no consent: ' + noConsent.session + '/' + noConsent.gum);
+  if (adult.session === 1 && adult.gum === 1 && adult.atOnce === 1) pass('E12 without a token an adult with the consent enters the call: the session is built and the microphone is asked for in the entry tick');
+  else fail('E12 without a token the call is not built for an adult with the consent: session ' + adult.session + ', microphone asked ' + adult.gum);
+  if (adult.tokenReads === 0) pass('E12 ...and nothing of the call asks for the token (the entry effect, startCallListening, the recorder: 0 reads)');
+  else fail('E12 the call still asks for the token (' + adult.tokenReads + ' read(s))');
+  const none = (r) => r.session === 0 && r.gum === 0 && r.recorders === 0;
+  if (none(child) && none(childTok)) pass('E12 for a child profile nothing of the call is built -- no session, no microphone, no recorder -- with a token or without');
+  else fail('E12 a child profile builds something of the call: ' + JSON.stringify([child, childTok]));
+  if (none(noConsent) && none(noConsentTok)) pass('E12 without the AI consent nothing of the call is built, with a token or without');
+  else fail('E12 without the AI consent something of the call is built: ' + JSON.stringify([noConsent, noConsentTok]));
+
+  let chain;
+  try {
+    chain = {
+      adult: drawCallChain(html, { screen: 'call', child: false, token: false }),
+      adultDoorLeftOpen: drawCallChain(html, { screen: 'call', child: false, token: false, door: true }),
+      child: drawCallChain(html, { screen: 'call', child: true, token: false }),
+      childTok: drawCallChain(html, { screen: 'call', child: true, token: true }),
+      door: drawCallChain(html, { screen: 'chat', child: false, token: false, door: true }),
+      doorShut: drawCallChain(html, { screen: 'chat', child: false, token: false, door: false }),
+      doorTok: drawCallChain(html, { screen: 'chat', child: false, token: true, door: true }),
+      doorChild: drawCallChain(html, { screen: 'chat', child: true, token: false, door: true }),
+    };
+  } catch (e) { fail('E12 the screen chain does not run: ' + e.message); return; }
+  info('E12 chain: call/adult/no token -> ' + chain.adult.drawn + ' | call/child -> ' + chain.child.drawn + ' | chat, door open, no token -> ' + chain.door.drawn
+    + ' | door shut -> ' + chain.doorShut.drawn + ' | door open, token -> ' + chain.doorTok.drawn + ' | door open, child -> ' + chain.doorChild.drawn);
+  if (chain.adult.drawn === 'CallScreen' && chain.adultDoorLeftOpen.drawn === 'CallScreen') pass('E12 the screen chain draws the call screen for a reader without a token, and not UnlockSheet');
+  else fail('E12 without a token the screen chain draws ' + chain.adult.drawn + ' on the call screen');
+  if (chain.child.drawn === 'ChildVoiceNotice' && chain.childTok.drawn === 'ChildVoiceNotice') pass('E12 ...and the child notice for a child profile, with a token or without');
+  else fail('E12 a child profile is drawn ' + chain.child.drawn + ' / ' + chain.childTok.drawn + ' on the call screen');
+  if (chain.door.drawn === 'UnlockSheet' && chain.doorShut.drawn === 'the chat' && chain.doorTok.drawn === 'the chat' && chain.doorChild.drawn === 'the chat')
+    pass('E12 the PIN door: UnlockSheet is drawn over the chat only while the door is open, no live token is held and no child barrier stands');
+  else fail('E12 the PIN door draws ' + JSON.stringify([chain.door.drawn, chain.doorShut.drawn, chain.doorTok.drawn, chain.doorChild.drawn]));
+  let closer = null;
+  try {
+    const decl = extractDecl(html, 'const closePinDoor = () => ');
+    const runCloser = (popped) => { const seen = []; new Function('ezikHistBack', 'setPinDoorOpen', decl + ';\nclosePinDoor();')(() => { seen.push('back'); return popped; }, (v) => seen.push('door:' + v)); return seen; };
+    closer = decl ? [runCloser(true), runCloser(false)] : null;
+  } catch (e) { closer = null; }
+  if (chain.door.drawn === 'UnlockSheet') { chain.door.props.onBack(); chain.door.props.onUnlocked(); }
+  if (same(chain.door.calls, ['closePinDoor', 'unlocked:true', 'closePinDoor']) && closer && same(closer, [['back'], ['back', 'door:false']])
+      && html.indexOf('useEzikBackLayer(pinDoorOpen, () => setPinDoorOpen(false));') !== -1)
+    pass('E12 ...its own back and a successful PIN close the door through the history entry it took, and the device back closes it too');
+  else fail('E12 the PIN door does not close as a layer closes: ' + JSON.stringify([chain.door.calls, closer]));
+
+  let btn;
+  try {
+    btn = {
+      none: pressDictationButton(html, { token: false, child: false }),
+      busy: pressDictationButton(html, { token: false, child: false, loading: true }),
+      tok: pressDictationButton(html, { token: true, child: false }),
+      tokHeard: pressDictationButton(html, { token: true, child: false, listening: true }),
+      child: pressDictationButton(html, { token: false, child: true }),
+      childTok: pressDictationButton(html, { token: true, child: true }),
+    };
+  } catch (e) { fail('E12 the dictation button does not run: ' + e.message); return; }
+  info('E12 dictation button: no token -> ' + JSON.stringify(btn.none) + ' | token -> ' + JSON.stringify(btn.tok) + ' | child, no token -> ' + JSON.stringify(btn.child));
+  if (!btn.none.disabled && btn.none.opacity === 0.4 && same(btn.none.calls, ['door:true']) && btn.busy.disabled && same(btn.busy.calls, []))
+    pass('E12 the dictation button without a token is dimmed and takes a press: the press opens the PIN door and starts no dictation');
+  else fail('E12 the dictation button without a token: ' + JSON.stringify([btn.none, btn.busy]));
+  if (!btn.tok.disabled && btn.tok.opacity === 1 && same(btn.tok.calls, ['startListening']) && same(btn.tokHeard.calls, ['stopListening'])
+      && same(btn.childTok.calls, ['startListening']))
+    pass('E12 ...with a live token it is the dictation button as it was: the press starts the dictation (or stops it) and the door stays shut');
+  else fail('E12 the dictation button with a token: ' + JSON.stringify([btn.tok, btn.tokHeard, btn.childTok]));
+  if (btn.child.disabled && btn.child.opacity === 0.4 && same(btn.child.calls, []))
+    pass('E12 ...and a child profile without a token keeps the dead button: a child is never offered the PIN sheet');
+  else fail('E12 the dictation button of a child profile without a token: ' + JSON.stringify(btn.child));
+  const seats = dictationTokenSeats(html);
+  info('E12 token tests of the dictation [recognizer, cloud start, cloud stop, startListening, button, the mark] = ' + JSON.stringify(seats) + ' (before CC39: [1,2,2,2,2,1])');
+  if (same(seats, [1, 2, 2, 2, 3, 1])) pass('E12 no seat of the dictation lost its token test: 1 + 2 + 2 + 2 in its four functions, the button\'s two and the one of the door, the recognizer\'s mark');
+  else fail('E12 the token tests of the dictation changed: ' + JSON.stringify(seats) + ', expected [1,2,2,2,3,1]');
+}
+
 // ===========================================================================
 (async () => {
   // ITEM 32: the call screen is in app.jsx now, so this reads the shipped client, not the shell.
@@ -2298,6 +2522,7 @@ async function checkExternalPause(html) {
   await checkDomainDot(html);
   await checkLevelGate(html);
   await checkHeardWords(html);
+  await checkOpenCall(html);
 
   console.log('  SUMMARY   PASS=' + P + '   FAIL=' + F);
   if (F > 0) {

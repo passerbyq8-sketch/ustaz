@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s25: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no footprints. Dhul-Qarnayn is never drawn, and nothing stands for him: no crown, no helmet, no personal object. The peoples he met are not drawn. Ya'juj and Ma'juj are never drawn: nothing at all is shown beyond the pass, no shape, no shadow and no eyes; behind the wall there is only sky. Part 9 is iron, fire and copper with nobody near.",
+ "scenes": {
+  "1": {"pic":"q1","cam":[0.25,0.6],"sec":5,"layers":[{"kind":"glow","cls":"sunrays","x":44,"y":25.6,"w":44}]},
+  "2": {"pic":"q2","cam":[0.3,0.9],"sec":12},
+  "3": {"pic":"q3","cam":[0.15,0.7],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":16.9,"w":50}]},
+  "4": {"pic":"q4","cam":[0.35,0.7],"sec":10},
+  "5": {"pic":"q5","cam":[0.3,0.7],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":8,"y":21.5,"w":80},{"kind":"fx","cls":"sandwind s2"}]},
+  "6": {"pic":"q6","cam":[0.1,0.8],"sec":9},
+  "7": {"pic":"q7","cam":[0.2,0.8],"sec":10},
+  "8": {"pic":"q8","cam":[0.3,0.95],"sec":11},
+  "9": {"pic":"q9","amb":"day-wind","still":true,"cam":[0.25,0.8],"sec":17,"layers":[{"kind":"fx","cls":"winlight","x":19,"y":73.3,"w":9},{"kind":"fx","cls":"winlight","x":30.5,"y":73.7,"w":9},{"kind":"fx","cls":"winlight","x":62,"y":73.7,"w":9},{"kind":"fx","cls":"winlight","x":72,"y":74.3,"w":9}]},
+  "10": {"pic":"q10","cam":[0.15,0.75],"sec":6},
+  "end": {"pic":"q10","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}
