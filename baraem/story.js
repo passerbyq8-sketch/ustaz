@@ -286,6 +286,16 @@
       return s;
     }
     function hideCard() { vcard.classList.remove('on'); }
+    // Looking past the cards. A part asks for the pictures of the item after it only when that item is a part, and a card asked
+    // for none; so the pictures of a part that follows a card were first asked for when it began, and on a weak line it began
+    // without them. A card now asks for them (the last card's own picture when the story ends there), once: a hadith card, which
+    // is silent, at once; a verse card when the reciter's sound has begun, so that they never share the line with the beginning
+    // of anything that plays. Nothing waits for these pictures.
+    var past = -1;   // the place of the card that has asked
+    function ahead() {
+      if (past === idx) return; past = idx;
+      for (var k = idx + 1; k < order.length; k++) { var x = order[k]; if (isCard(x)) continue; if (x !== 'end') picsOf(sceneOf(x)); else if (endScene()) picsOf(sceneOf('end')); return; }
+    }
     function go(i) {
       if (gone || !order.length) return;   // a tap on a control before the story's pack has come does nothing (it threw: there was no part yet to go to)
       clear(); hideCard(); B.lineStop();
@@ -318,6 +328,7 @@
       var ays = vcard.querySelectorAll('.ay'), list = [], a; for (a = m.ayahFrom; a <= m.ayahTo; a++) list.push(a);
       ctl = B.recite(m.surah, list, {
         est: function () { return 12; },
+        time: function (t) { if (t > 0 && my === token && isCard(order[idx])) ahead(); },   // the reciter is heard: now the pictures of the part after this card
         ayah: function (i) { for (var k = 0; k < ays.length; k++) ays[k].classList.toggle('now', k === i); },
         end: function () { for (var k = 0; k < ays.length; k++) ays[k].classList.remove('now'); if (my === token && onEnd) onEnd(); },
         blocked: function () { setPaused(true); }
@@ -345,7 +356,7 @@
       vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'hadith', 'data-sha': m.sha256 || '' },
         h('span', { class: 'label', text: m.label || '' }), h('p', { class: 'hadith' + (Array.from(m.text).length > 240 ? ' long' : ''), text: m.text }),
         h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'hadith-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
-      void vcard.offsetWidth; vcard.classList.add('on');
+      void vcard.offsetWidth; vcard.classList.add('on'); ahead();   // a silent card: the pictures of the part after it, at once
       timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, Math.max(8000, Math.min(34000, 4000 + 75 * Array.from(m.text).length)));
     }
     // the listen button's words follow the number of verses its card shows: one verse, two verses, three or more (the stories' index
