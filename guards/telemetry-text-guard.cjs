@@ -531,6 +531,12 @@ const KEEP_FIELDS = [
   // did not write (both 0 on the older road's [halves] line, which holds no tag and has no mark seat). A boolean and two numbers; never a word of a
   // question, of a reply or of a source. A written turn's lines carry none of the three. Rows CC36-La and CC36-C3l (speed-bw2) hold them.
   'spoken', 'tagsHeld', 'marksUnwritten',
+  // CC38 L1 (a measuring key; no reply changes). [reading], on the line of an `unparsable` outcome alone -- noPlan: one closed word, WHY the reply is no
+  // plan, a word of lib/request-plan.js NO_PLAN_WHY (no_object | parts_not_list | parts_empty | parts_many | part_not_object | part_short | parts_of_task |
+  // threw: the parser's returns of no plan in its own order, then the two ends outside it); hadTurn, hadTask, hadParts: booleans, whether the NAMES turn,
+  // task and parts stood as keys of the object the reply held. Each from noPlanRecord, which gives a word of the list and three booleans whatever it is
+  // handed. Never the reply, a key's value or any piece of either. Rows N2d and N2e.
+  'noPlan', 'hadTurn', 'hadTask', 'hadParts',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
@@ -883,6 +889,32 @@ const sweep = (source, file) => {
         && rec('{' + TEXT, { stop: TEXT, outTokens: TEXT }) === '{"stop":"other","outTokens":null,"began":"object"}'
         && rec('', { stop: '', outTokens: null }) === '{"stop":"none","outTokens":null,"began":"empty"}' && rec(TEXT, null) === '{"stop":"none","outTokens":null,"began":"prose"}'
         && rec('{', { stop: 'end_turn', outTokens: 41.9 }) === '{"stop":"end_turn","outTokens":41,"began":"object"}' && Object.isFrozen(RP.READING_STOPS));
+      // CC38 L1 (2026-12-25): why a reply is no plan. MEASURED (LIVE26): six readings of a voice call ended unparsable in nine tokens inside a fence and
+      // the line could not say which of the parser's returns refused the reply, nor whether the reply held the keys the instruction names.
+      const FOUR = ['noPlan', 'hadTurn', 'hadTask', 'hadParts'];
+      ok('N2d [CC38 L1] each of the three [reading] lines says, of an unparsable reply alone, why it is no plan and whether the object held the keys turn, task and parts -- four names, each from the outcome\'s own closed record (noPlan), which the reading gives on that outcome alone',
+        readingKeys.length === 3 && readingKeys.every((keys) => FOUR.every((k) => keys.split(',').includes(k)))
+        && askNow.split('...(readingOutcome.noPlan ? { noPlan: readingOutcome.noPlan.why, hadTurn: readingOutcome.noPlan.hadTurn, hadTask: readingOutcome.noPlan.hadTask, hadParts: readingOutcome.noPlan.hadParts } : {}),').length === 2
+        && askNow.split('...(!unheard && read.noPlan ? { noPlan: read.noPlan.why, hadTurn: read.noPlan.hadTurn, hadTask: read.noPlan.hadTask, hadParts: read.noPlan.hadParts } : {}) });').length === 2
+        && askNow.split('...(!left && heard.noPlan ? { noPlan: heard.noPlan.why, hadTurn: heard.noPlan.hadTurn, hadTask: heard.noPlan.hadTask, hadParts: heard.noPlan.hadParts } : {}) });').length === 2
+        && askNow.split('.noPlan').length === 16 && askNow.split('noPlan').length === 19
+        && fs.readFileSync(path.join(REPO, 'lib', 'request-plan.js'), 'utf8').split("...(state === 'unparsable' && noPlan ? { noPlan } : {}), ").length === 2, JSON.stringify(readingKeys));
+      const noPlanOf = (raw) => JSON.stringify(RP.noPlanRecord(raw));
+      const FENCE = String.fromCharCode(96).repeat(3);
+      ok('N2e [CC38 L1] the record of a reply that is no plan is closed: one word of a frozen list of eight (or none, where the parser reads a plan) and three booleans, whatever the reply holds -- and no character of the reply, of a key\'s value or of a part',
+        JSON.stringify(RP.NO_PLAN_WHY) === '["no_object","parts_not_list","parts_empty","parts_many","part_not_object","part_short","parts_of_task","threw"]' && Object.isFrozen(RP.NO_PLAN_WHY)
+        && noPlanOf(TEXT) === '{"why":"no_object","hadTurn":false,"hadTask":false,"hadParts":false}' && noPlanOf(null) === noPlanOf(TEXT) && noPlanOf('[' + JSON.stringify(TEXT) + ']') === noPlanOf(TEXT) && noPlanOf(FENCE + 'json\n' + FENCE) === noPlanOf(TEXT)
+        && noPlanOf(JSON.stringify({ turn: TEXT, task: { ops: [TEXT] }, src: TEXT })) === '{"why":"parts_not_list","hadTurn":true,"hadTask":true,"hadParts":false}'
+        && noPlanOf(JSON.stringify({ parts: TEXT })) === '{"why":"parts_not_list","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf('{"parts":[]}') === '{"why":"parts_empty","hadTurn":false,"hadTask":false,"hadParts":true}' && noPlanOf(FENCE + 'json\n{"parts":[]}\n' + FENCE) === noPlanOf('{"parts":[]}')
+        && noPlanOf(JSON.stringify({ turn: TEXT, parts: [] })) === '{"why":"parts_empty","hadTurn":true,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [1, 2, 3, 4, 5, 6].map(() => ({ q: TEXT })) })) === '{"why":"parts_many","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [TEXT] })) === '{"why":"part_not_object","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [{ q: 'MARKER7C1D' }] })) === '{"why":"part_short","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [{ q: TEXT, kind: 'ruling' }] })) === '{"why":"","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf({ toString() { throw new Error(TEXT); } }) === '{"why":"threw","hadTurn":false,"hadTask":false,"hadParts":false}'
+        // (the record agrees with the parser: a word where it reads no plan, none where it reads one)
+        && [TEXT, '{}', '{"parts":[]}', JSON.stringify({ parts: [{ q: 'MARKER7C1D' }] }), JSON.stringify({ parts: [{ q: TEXT, kind: 'ruling' }] })].every((raw) => (RP.parsePlan(raw) === null) === (RP.noPlanRecord(raw).why !== '')));
 
       // L3 -- [halves]
       // (CC26 K: an eleventh name, `worldlyKept`, on each of the three seats: section O)

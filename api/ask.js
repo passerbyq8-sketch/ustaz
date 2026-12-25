@@ -2266,6 +2266,8 @@ export default async function handler(req, res) {
         // returned none: a timeout, a failed call). With `model` on this line, the price of a reading is stated from the log.
         inTokens: spentFirst.inTokens, outTokens: spentFirst.outTokens, cacheReadTokens: spentFirst.cacheReadTokens,
         ...(readingOutcome.reply ? { stop: readingOutcome.reply.stop, outTokens: readingOutcome.reply.outTokens, began: readingOutcome.reply.began } : {}),
+        // CC38 L1: a reply that gave no plan -- one closed word for why (lib/request-plan.js NO_PLAN_WHY) and whether the object held the keys turn, task, parts. Never the reply.
+        ...(readingOutcome.noPlan ? { noPlan: readingOutcome.noPlan.why, hadTurn: readingOutcome.noPlan.hadTurn, hadTask: readingOutcome.noPlan.hadTask, hadParts: readingOutcome.noPlan.hadParts } : {}),
       });
       answerLog.note({ flags: planLogFlags(readingOutcome) });
     }
@@ -2430,7 +2432,8 @@ export default async function handler(req, res) {
           console.log('[reading]', { outcome: left ? 'cancelled' : heard.state, reason: left ? null : (heard.reason || null), elapsedMs: heard.ms, model: heard.choice,
             kind: plan && Array.isArray(plan.parts) && plan.parts.length ? (new Set(plan.parts.map((p) => p.kind)).size === 1 ? plan.parts[0].kind : 'mixed') : null, count: plan && Array.isArray(plan.parts) ? plan.parts.length : 0, stretch: true,
             inTokens: spentStretch.inTokens, outTokens: spentStretch.outTokens, cacheReadTokens: spentStretch.cacheReadTokens,
-            ...(!left && heard.reply ? { stop: heard.reply.stop, outTokens: heard.reply.outTokens, began: heard.reply.began } : {}) });
+            ...(!left && heard.reply ? { stop: heard.reply.stop, outTokens: heard.reply.outTokens, began: heard.reply.began } : {}),
+            ...(!left && heard.noPlan ? { noPlan: heard.noPlan.why, hadTurn: heard.noPlan.hadTurn, hadTask: heard.noPlan.hadTask, hadParts: heard.noPlan.hadParts } : {}) }); // (CC38 L1)
         }).catch(() => {});
         entry.read = Promise.all([call.promise, stretchKnown.promise]).then(([read]) => (entry.left || readerGone.aborted ? { word: 'late', parts: [], phrases: null } : stretchHeard(read, stretch.texts))).catch(() => ({ word: 'failed', parts: [], phrases: null }));
         stretchList.push(entry);
@@ -2514,7 +2517,8 @@ export default async function handler(req, res) {
       console.log('[reading]', { outcome: unheard ? 'cancelled' : read.state, reason: unheard ? null : (read.reason || null), elapsedMs: read.ms, model: read.choice,
         kind: readPlan ? (new Set(readPlan.parts.map((p) => p.kind)).size === 1 ? readPlan.parts[0].kind : 'mixed') : null, count: readPlan ? readPlan.parts.length : 0, again: true,
         inTokens: spentAgain.inTokens, outTokens: spentAgain.outTokens, cacheReadTokens: spentAgain.cacheReadTokens,
-        ...(!unheard && read.reply ? { stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began } : {}) });
+        ...(!unheard && read.reply ? { stop: read.reply.stop, outTokens: read.reply.outTokens, began: read.reply.began } : {}),
+        ...(!unheard && read.noPlan ? { noPlan: read.noPlan.why, hadTurn: read.noPlan.hadTurn, hadTask: read.noPlan.hadTask, hadParts: read.noPlan.hadParts } : {}) }); // (CC38 L1)
       if (unheard) return null;
       turnTold.read = read;
       return read;
