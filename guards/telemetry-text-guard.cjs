@@ -526,6 +526,11 @@ const KEEP_FIELDS = [
   // closed word of BW2_PHRASE_CALL_WORDS for how that call ended; phraseAgainMs, its time; phraseAgainInTokens and phraseAgainOutTokens, the provider's
   // own counts (whole numbers or null). Never a phrase. Rows CC31-Ha to He (request-plan guard), CC31-H1 (speed-bw2).
   'phraseAgain', 'phraseAgainMs', 'phraseAgainInTokens', 'phraseAgainOutTokens',
+  // CC36 L. On a SPOKEN turn alone (an adult's turn of mode call, the switch CC36_CALL_SPOKEN not off) -- [turn], [bw2] and [halves]: spoken, the literal
+  // true; [bw2] and [halves]: tagsHeld, the count of tags the turn held to the end of the reply, and marksUnwritten, the count of source marks the release
+  // did not write (both 0 on the older road's [halves] line, which holds no tag and has no mark seat). A boolean and two numbers; never a word of a
+  // question, of a reply or of a source. A written turn's lines carry none of the three. Rows CC36-La and CC36-C3l (speed-bw2) hold them.
+  'spoken', 'tagsHeld', 'marksUnwritten',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
@@ -881,7 +886,8 @@ const sweep = (source, file) => {
 
       // L3 -- [halves]
       // (CC26 K: an eleventh name, `worldlyKept`, on each of the three seats: section O)
-      const TEN = 'asked,divider,first,firstBy,head,judgeGiven,path,religiousGiven,worldly,worldlyGiven,worldlyKept';
+      // (CC36 L: three names more on each of the three seats, written on a spoken turn alone -- spoken, tagsHeld, marksUnwritten)
+      const TEN = 'asked,divider,first,firstBy,head,judgeGiven,marksUnwritten,path,religiousGiven,spoken,tagsHeld,worldly,worldlyGiven,worldlyKept';
       const halvesKeys = keysOf(askNow, '[halves]');
       ok('N3a [L3] each of the three seats that write the [halves] line says what the two writers and the judge were given, whether the divider was sent, and which rule set "first"',
         halvesKeys.length === 3 && halvesKeys.every((keys) => keys === TEN), JSON.stringify(halvesKeys));
@@ -924,7 +930,8 @@ const sweep = (source, file) => {
 
       // mutants of this section (in memory)
       const leak = askNow.replace('{ shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches }', '{ shown: why.shown, rows: why.rows, searched: why.searched, searches: why.searches, asked: questionText }');
-      const dropped = askNow.replace(' divider: true, firstBy: halves.firstBy });', ' firstBy: halves.firstBy });');
+      // (CC36 L: the older road's seat says the divider was written on a written turn and not on a spoken one -- `divider: !spoken`; the field is the one the mutant takes away)
+      const dropped = askNow.replace(' divider: !spoken, firstBy: halves.firstBy,', ' firstBy: halves.firstBy,');
       const endText = askNow.replace("console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' });", "console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found', replyText: readerText });");
       ok('N5 MUTANTS KILLED: the reader\'s question put on the [bw2/why] line is a denied source; a [halves] seat that loses its divider field no longer has the ten names; a [free-brain/end] line handed the reply prints an unreviewed name',
         leak !== askNow && sweep(leak, 'api/ask.js').some((x) => x.rule === 'A')
@@ -950,7 +957,8 @@ const sweep = (source, file) => {
         && askNow.split("let keptHalf = text && done.reviewKept ? { actions: done.reviewKept.actions, struck: done.reviewKept.sentences, sound: done.reviewKept.sound, rewrite: (done.rejectRetries || 0) > 0 ? 'asked' : 'not_asked' } : null;").length === 2);
       const turnLine = callsOf(askNow, '[turn]');
       ok('O4 [T] the [turn] line says which case decided after a lost reading and a worldly witness: one of four closed words, set in one place from the second reading\'s closed outcome and printed only where it was set',
-        turnLine.length === 1 && askNow.split("...(turnTold.second ? { secondReading: turnTold.second } : {}) });").length === 2 && askNow.split('turnTold.second = ').length === 2
+        // (CC36 L: the line now ends on the one field of a spoken turn, after the second reading's word)
+        turnLine.length === 1 && askNow.split("...(turnTold.second ? { secondReading: turnTold.second } : {}), // (CC31 D5: piecesOut, piecesTo)\n        ...(spoken ? { spoken: true } : {}) });").length === 2 && askNow.split('turnTold.second = ').length === 2
         && askNow.split("if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));").length === 2
         && askNow.split("askings: [], second: '' };").length === 2);
       // CC26 H: the two names of the [bw2] line

@@ -178,7 +178,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
 
   function makeDeps({ fatwa = [ROW_F1, ROW_F2], library = [], encyclopedia = [], lessons = [], hang = {},
     judge = 'all', writerText = '', seed = 1, takhrij = false, writerThrows = false,
-    takhrijImpl = null, encyclopediaReady = () => true, warm = null, gradingHead = undefined } = {}) {
+    takhrijImpl = null, encyclopediaReady = () => true, warm = null, gradingHead = undefined, writerStop = 'end_turn' } = {}) { // (CC36: writerStop -- the stop reason the fake writer ends on)
     const calls = { writer: 0, ask: 0, askUser: '', writerBody: null, writerAt: null, tools: [], search: 0, warm: 0 };
     const started = Date.now();
     const deps = {
@@ -217,7 +217,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         calls.writerBody = body;
         if (writerThrows) throw new Error('upstream 529');
         for (const piece of chunk(writerText, seed)) onText(piece);
-        return { usage: { input_tokens: 1200, output_tokens: 340 }, stop_reason: 'end_turn', content: [] };
+        return { usage: { input_tokens: 1200, output_tokens: 340 }, stop_reason: writerStop, content: [] };
       },
       applyTakhrij: takhrijImpl || (takhrij ? async (text) => {
         if (!text.includes(FASTING_MATN)) return { text, entries: [] };
@@ -267,6 +267,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
+      ...(opts.spoken === undefined ? {} : { spoken: opts.spoken }), ...(opts.spokenTail ? { spokenTail: opts.spokenTail } : {}), // (CC36 C1, C2)
       deps,
     });
     const frames = framesOf(target);
@@ -680,6 +681,21 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
 
       const seenOn = []; const on = await two({ writerText: WT_HELD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenOn) });
       const seenHead = []; const onHead = await two({ writerText: WT_HEAD, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenHead) });
+      // (CC36 C3: what the turn's check is handed on a SPOKEN turn. The first question's row holds two sentences and the writer cites both -- the second
+      //  takes a source mark on a written turn and none on a spoken one; the second question's own not-found sentence is held, so the check is asked)
+      const W_W36 = fatW(3401, W_W.title, W_W.text + ' ' + W_F.text); const store36w = (input) => (asked(input).includes(FITR) && !asked(input).includes(WITR) ? [W_F] : (asked(input).includes(WITR) ? [W_W36] : []));
+      const WT_MARK36 = '### ' + PA.title + '\n' + ANS_A + ' ' + W_F.text.replace(/\.$/u, '') + ' [[' + numberOf(probe, W_W.title) + ']].\n\n### ' + PB.title + '\n' + ABSENT;
+      const seenMarkW = []; const onMarkW = await two({ fatwa: store36w, writerText: WT_MARK36, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenMarkW) });
+      const seenMarkS = []; const onMarkS = await two({ fatwa: store36w, writerText: WT_MARK36, spoken: true, absenceCheck: checkOf(SAYS('answered', 'not_answered'), seenMarkS) });
+      const handed36 = (x) => JSON.stringify([((x || {}).given || {}).questions, ((x || {}).given || {}).reply, ((x || {}).call || {}).user, ((x || {}).call || {}).system, ((x || {}).call || {}).maxTokens]);
+      const replyOf36 = (x) => String((((x || {}).given || {}).reply) || ''); const sentW36 = onMarkW.deltas.join(''); const sentS36 = onMarkS.deltas.join('');
+      const mark36 = (/ \u2014 ([^\u2014\n.|]{2,40})\./u.exec(sentW36) || [])[0] || '';
+      ok('CC36-C3w WHAT THE TURN\'S CHECK IS HANDED ON A SPOKEN TURN IS THE REPLY AS A WRITTEN TURN HOLDS IT: two questions, two cited sentences of one row ON ONE LINE under the first (a written turn writes the row\'s card under the first and so breaks the line; the second takes the source mark on a written turn), the writer\'s own not-found sentence held -- the check is asked once on the written turn and once on the spoken one, and its questions, the reply it is handed and its whole request are the same on both; the reply handed holds the source mark, which the spoken turn did NOT write (marksUnwritten 1), and the card\'s line break, which the spoken turn did not send: the check reads the written reply, not what the voice was sent',
+        seenMarkW.length === 1 && seenMarkS.length === 1 && handed36(seenMarkS[0]) === handed36(seenMarkW[0]) && mark36 !== '' && sentW36.includes(mark36) && !sentS36.includes(mark36)
+        && replyOf36(seenMarkS[0]).includes(mark36) && sentW36.startsWith(replyOf36(seenMarkW[0])) && !sentS36.startsWith(replyOf36(seenMarkS[0]))
+        && onMarkS.out.telemetry.spoken === true && onMarkS.out.telemetry.marksUnwritten === 1 && !('spoken' in onMarkW.out.telemetry)
+        && onMarkS.out.telemetry.unitsReleased === onMarkW.out.telemetry.unitsReleased && onMarkS.out.telemetry.unitsHeld === onMarkW.out.telemetry.unitsHeld,
+        ascii(JSON.stringify([seenMarkW.length, seenMarkS.length, handed36(seenMarkS[0]) === handed36(seenMarkW[0]), mark36.length, sentS36.includes(mark36), replyOf36(seenMarkS[0]).includes(mark36), onMarkS.out.telemetry.marksUnwritten])));
       const tail = on.deltas.join('').startsWith(none.deltas.join('')) ? on.deltas.join('').slice(none.deltas.join('').length) : '';
       const givenOn = (seenOn[0] || {}).given || {}; const callOn = (seenOn[0] || {}).call || {};
       ok('CC33-Wr THE SERVER SAYS IT WHERE TWO WORDS AGREE (W6): the same turn with the asking handed in -- the check is asked ONCE, after the writer\'s last unit, of both parts\' questions whole in the reader\'s order and of the reply as the reader got it (its card and its marks taken out, the held sentence not in it); it calls the second not_answered and the server\'s line of THAT part is appended after the reply, once, naming the question whole and where the search ran; what stands before the line is the reply of the turn with no asking, to the letter; the note says seat own, the first word held_sentence, the words, the time, the tokens, the line after; under headings the first word is held_both and the line is appended once',
@@ -5725,6 +5741,240 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('CC26-H5c two holds in one reply leave two words, in the order held; a reply with no such hold leaves none',
           two.openings.join() === 'head,speech' && two.holds.dependent_opening === 2 && (await playH(UNH, S1_H)).openings.length === 0, JSON.stringify(two));
       }
+    }
+    // ==== ORDER CC36 (2026-12-24): THE VOICE CALL ON THE ONE ANSWER PATH ====
+    // ---- part C1: ONE FACT, `spoken`, decided where the mode is read and handed on
+    {
+      const CU36 = await esm('lib/cures.js'); const ask36 = read('api/ask.js'); const bw36 = read('lib/before-writing-v2.js'); const un36 = read('lib/bw2-units.js');
+      const ROW36 = 'CC36_CALL_SPOKEN';
+      const words36 = [['off', false], ['false', false], ['0', false], [' OFF ', false], ['on', true], ['true', true], ['1', true], ['x', true], ['', true]].map(([w, want]) => [w, CU36.cureOn('SP', { [ROW36]: w }) === want]);
+      ok('CC36-C1a THE SWITCH: one row, CC36_CALL_SPOKEN, on where it is not set and off by off, false and 0; it stands once in the table of switches and is the one row of this order',
+        !!CU36.CURES.SP && CU36.CURES.SP.row === ROW36 && CU36.CURES.SP.on === true && CU36.cureOn('SP', {}) === true && words36.every((x) => x[1] === true)
+        && CU36.cureRows().filter((r) => r.row === ROW36 && r.part === 'SP' && r.default === 'on').length === 1 && Object.values(CU36.CURES).filter((c) => /^CC36_/.test(c.row)).length === 1,
+        JSON.stringify(words36));
+      const others36 = ['lib/before-writing-v2.js', 'lib/bw2-units.js', 'lib/turn-kind.js', 'lib/request-plan.js', 'lib/finalized-sse-writer.js', 'lib/finalize-reader-text.js', 'lib/general-writer.js', 'lib/free-brain/loop.js'].map(read);
+      const SEAT36 = "  const spoken = band === 'adult' && readerMode === 'call' && cureOn('SP');\n";
+      ok('CC36-C1b THE ONE SEAT THAT READS THE MODE (a row of seams): api/ask.js decides the fact in one line under the line that reads the mode -- an adult, the mode call, the switch -- and no other line of it compares a mode to that word or reads the switch; the roads hold no such comparison, no reading of the switch and no name of its row; the handler hands the fact to the turn and to the older road\'s end (the context its last seat reads)',
+        ask36.split('  const readerMode = reader.mode;\n').length === 2 && ask36.split(SEAT36).length === 2
+        && ask36.indexOf(SEAT36) > ask36.indexOf('  const readerMode = reader.mode;\n')
+        && ask36.split("=== 'call'").length === 2 && ask36.split("cureOn('SP'").length === 2 && ask36.split('const spoken =').length === 2 && !ask36.includes(ROW36)
+        && others36.every((src) => !src.includes("=== 'call'") && !src.includes("cureOn('SP'") && !src.includes(ROW36))
+        && ask36.split('          band,\n          spoken, //').length === 2
+        && ask36.split("    readerTail: '', // CC24 C6: the part of a two-part message the reader asked second (lib/finalized-sse-writer.js)\n    spoken, //").length === 2);
+      ok('CC36-C1c THE TURN HANDS THE RELEASE THE WORD (a row of seams): runBw2Turn takes the fact, false where it is not handed, and hands the release that word and nothing computed of its own; the release takes it, false where it is not handed',
+        bw36.split('\n  spoken = false,\n').length === 2 && bw36.split('  spokenTail = null,\n} = {}) {\n  const now = deps.now || Date.now;').length === 2
+        && bw36.split('    spoken: spoken === true,\n').length === 2
+        && un36.split('  spoken = false, //').length === 2);
+    }
+    // ---- part C2: THE SILENT TAGS WAIT FOR THE END OF A SPOKEN REPLY
+    {
+      const U36 = await esm('lib/bw2-units.js'); const B36 = await esm('lib/before-writing-v2.js');
+      const ask36 = read('api/ask.js'); const bw36 = read('lib/before-writing-v2.js'); const un36 = read('lib/bw2-units.js');
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      // two fatwas; the writer's sentences are the records' own (a card is bound to a unit its row's text carries)
+      const A1 = 'نص اختبار أول في حكم الجمع بين الصلاتين في السفر كما ورد في الفتوى'; const A2 = 'نص اختبار ثان في حكم الجمع بين الصلاتين في السفر كما ورد في الفتوى'; const A3 = 'نص اختبار ثالث في حكم الجمع بين الصلاتين في السفر كما ورد في الفتوى';
+      const B1 = 'نص اختبار رابع في مدة قصر الصلاة للمسافر كما ورد في الفتوى'; const B2 = 'نص اختبار خامس في مدة قصر الصلاة للمسافر كما ورد في الفتوى';
+      const fat36 = (n, title, lines) => { const text = 'السؤال: ' + title + '؟ الجواب: ' + lines.join('. ') + '.'; return { kind: 'fatwa', title, url: 'https://binbaz.org.sa/fatwas/' + n, publisher: IBN_BAZ, scholarId: 'binbaz', recordId: String(n), text, passage: text }; };
+      const R36a = fat36(3611, 'حكم الجمع بين الصلاتين في السفر', [A1, A2, A3]); const R36b = fat36(3612, 'مدة قصر الصلاة للمسافر', [B1, B2]);
+      const Q36 = 'هل يجوز الجمع بين الصلاتين في السفر وكم مدة قصر الصلاة؟';
+      const WR36 = A1 + ' [[1]].\n\n' + A2 + ' [[1]].\n\n' + B1 + ' [[2]].\n\n' + A3 + ' [[1]].';
+      const cards36 = { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 5 };
+      const tagsOf = (t) => String(t).match(/<(source|book|fatwafull)\b[^>]*>[\s\S]*?<\/\1>/gu) || [];
+      const proseOf = (t) => String(t).replace(/<(source|book|fatwafull)\b[^>]*>[\s\S]*?<\/\1>/gu, '').replace(/\s+/gu, ' ').trim();
+      const play36 = async (writer, more = {}) => { const out = []; const seenOut = []; const held = []; const heldAs = []; const emitArgs = []; const r = U36.createBw2Releaser({ rows: [{ ...R36a, ref: 1 }, { ...R36b, ref: 2 }], emit: (...args) => { out.push(args[0]); seenOut.push(typeof args[1] === 'string' ? args[1] : args[0]); emitArgs.push(args.length); return true; }, question: Q36, cards: cards36,
+        ...(more.spoken === undefined ? {} : { spoken: more.spoken }), ...(more.hold === false ? {} : { holdTag: (tag, written) => { held.push(tag); heldAs.push(written); return true; } }), ...(more.extra || {}) }); r.push(writer + '\n'); const sum = await r.end();
+        // (CC36 C3: `seen` -- what a written turn reads of the pieces: the second word of emit where one is handed)
+        return { text: out.join(''), own: sum.text, pieces: out, seen: seenOut.join(''), held, heldAs, emitArgs, sent: sum.cardsSent, released: sum.released, heldUnits: sum.held, cards: (sum.readerCards || []).length, sourceMarks: sum.sourceMarks, markedRows: (sum.markedRows || []).length, marksUnwritten: sum.marksUnwritten, keys: Object.keys(sum) }; };
+      // (CC36 C3 a: a spoken turn writes no source mark; the written turn's text with its marks taken out is what the spoken turn's sentences are compared with)
+      const markOf = (t) => { const m = / \u2014 ([^\u2014\n.|]{2,40})\./u.exec(String(t)); return m ? ' \u2014 ' + m[1] : ''; };
+      const noMark = (t, mark) => (mark ? String(t).split(mark).join('') : String(t));
+      const wr = await play36(WR36, { spoken: false }); const sp = await play36(WR36, { spoken: true }); const noSeat = await play36(WR36, { spoken: true, hold: false }); const unsaid = await play36(WR36, {});
+      ok('CC36-C2a THE CAUSE, at the release with the word not handed (P0): a card is written under the first unit that cites its row, so a tag the speech is silent about stands BEFORE the sentences that follow -- two rows, four cited sentences: two cards, the first of them before the second sentence',
+        tagsOf(wr.text).length === 2 && wr.held.length === 0 && wr.text.indexOf('<source') > 0 && wr.text.indexOf('<source') < wr.text.indexOf(A2) && wr.sent === 2,
+        ascii(JSON.stringify([tagsOf(wr.text).length, wr.held.length, wr.text.indexOf('<source') < wr.text.indexOf(A2), wr.sent])));
+      ok('CC36-C2b THE CURE AT THE RELEASE: told the turn is spoken and handed the turn\'s seat, the release writes NO card under a unit -- the reader\'s text holds no tag -- and hands the seat the SAME cards in the SAME order; they are counted and recorded as sent, the same units are released and held, and every sentence is the written turn\'s',
+        tagsOf(sp.text).length === 0 && !/<(source|book)\b/u.test(sp.text) && same(sp.held, tagsOf(wr.text)) && sp.sent === wr.sent && sp.cards === wr.cards && sp.released === wr.released && sp.heldUnits === wr.heldUnits
+        && proseOf(sp.text) === proseOf(noMark(wr.text, markOf(wr.text))) && [A1, A2, B1, A3].every((x) => sp.text.includes(x)),
+        ascii(JSON.stringify([tagsOf(sp.text).length, same(sp.held, tagsOf(wr.text)), sp.sent, wr.sent, sp.cards, wr.cards, sp.released, wr.released, proseOf(sp.text) === proseOf(noMark(wr.text, markOf(wr.text)))])));
+      ok('CC36-C2c ...AND NOTHING ELSE MOVES IT: a seat handed with no word is the release of before, byte for byte, write by write, and the seat is handed nothing; the word with no seat handed writes every card under its unit where a written turn writes it -- what a written turn reads of its pieces is the written turn\'s text, byte for byte',
+        same(tagsOf(noSeat.text), tagsOf(wr.text)) && noSeat.seen === wr.text && noSeat.held.length === 0 && unsaid.text === wr.text && unsaid.held.length === 0 && same(unsaid.pieces, wr.pieces) && unsaid.emitArgs.every((n) => n === 1) && wr.emitArgs.every((n) => n === 1),
+        ascii(JSON.stringify([same(tagsOf(noSeat.text), tagsOf(wr.text)), noSeat.seen === wr.text, noSeat.held.length, unsaid.text === wr.text, unsaid.emitArgs.every((n) => n === 1)])));
+      // two cited sentences the writer wrote on ONE line: a card under the first puts the second on a new line; with the card held the line is the writer's own
+      const ONE36 = A1 + ' [[1]]. ' + B1 + ' [[2]].'; const oneW = await play36(ONE36, { spoken: false }); const oneS = await play36(ONE36, { spoken: true });
+      ok('CC36-C2m THE WRITER\'S OWN LINE STANDS: two cited sentences on one line -- the written turn breaks the line for the card under the first; the spoken turn, its cards held, sends the two sentences on the writer\'s one line with the writer\'s one space between them',
+        /\n<source[^\n]*\n/u.test(oneW.text) && oneW.text.indexOf(B1) > oneW.text.indexOf('<source') && oneS.text.replace(/\s+$/u, '') === A1 + '. ' + B1 + '.' && same(oneS.held, tagsOf(oneW.text)),
+        ascii(JSON.stringify([/\n<source[^\n]*\n/u.test(oneW.text), oneS.text.replace(/\s+$/u, '') === A1 + '. ' + B1 + '.', oneS.held.length])));
+      ok('CC36-C3r WHAT THE RELEASE READS AFTER A HELD CARD IS WHAT A WRITTEN TURN READS: the same two cited sentences on one line -- on the spoken turn the text the release itself holds is the written turn\'s, byte for byte: each card where a written turn writes it and the line break a card forces before the sentence after it; the stream holds neither (the writer\'s one line), and a written turn\'s own text is what it sent',
+        oneS.own === oneW.own && oneW.own === oneW.text && oneS.text !== oneS.own && tagsOf(oneS.own).length === 2 && tagsOf(oneS.text).length === 0 && /\n<source[^\n]*\n/u.test(oneS.own) && !/\n/u.test(oneS.text.replace(/\s+$/u, '')),
+        ascii(JSON.stringify([oneS.own === oneW.own, oneW.own === oneW.text, tagsOf(oneS.own).length, tagsOf(oneS.text).length])));
+      // ...and a third cited sentence in a paragraph of its own after them: the separator the release kept for the second sentence is that sentence's alone
+      const THREE36 = A1 + ' [[1]]. ' + B1 + ' [[2]].\n\n' + A2 + ' [[1]].'; const threeW = await play36(THREE36, { spoken: false }); const threeS = await play36(THREE36, { spoken: true });
+      ok('CC36-C3s THE WRITER\'S OWN SEPARATOR IS KEPT FOR THE ONE PIECE AFTER A HELD CARD AND FOR NO OTHER: two cited sentences on one line and a third in a paragraph of its own -- the spoken turn sends the first two on the writer\'s one line and the third after the writer\'s empty line, exactly; the text the release holds is the written turn\'s, byte for byte',
+        threeS.text.replace(/\s+$/u, '') === A1 + '. ' + B1 + '.\n\n' + A2 + '.' && threeS.own === threeW.own && threeW.own === threeW.text && same(threeS.held, tagsOf(threeW.text)) && threeS.released === threeW.released,
+        ascii(JSON.stringify([threeS.text.replace(/\s+$/u, '') === A1 + '. ' + B1 + '.\n\n' + A2 + '.', threeS.own === threeW.own, threeS.released, threeW.released])));
+      // a table: the cards of its rows wait for the table's end on a written turn, and for the reply's end on a spoken one
+      const TB36 = '| المسألة | الحكم |\n| --- | --- |\n| ' + A1 + ' [[1]] | ' + A2 + ' [[1]] |\n| ' + B1 + ' [[2]] | ' + B2 + ' [[2]] |\n\n' + A3 + ' [[1]].';
+      const tbW = await play36(TB36, { spoken: false, extra: { unbox: true } }); const tbS = await play36(TB36, { spoken: true, extra: { unbox: true } });
+      ok('CC36-C2d A TABLE\'S CARDS: on a written turn they stand under the table; on a spoken turn the table\'s lines are the same lines, no tag stands in the reader\'s text, and the seat is handed the same cards in the same order',
+        tagsOf(tbW.text).length >= 1 && tagsOf(tbS.text).length === 0 && same(tbS.held, tagsOf(tbW.text)) && tbS.sent === tbW.sent
+        && same(tbS.text.split('\n').filter((l) => l.startsWith('|')), tbW.text.split('\n').filter((l) => l.startsWith('|'))),
+        ascii(JSON.stringify([tagsOf(tbW.text).length, tagsOf(tbS.text).length, same(tbS.held, tagsOf(tbW.text)), tbS.sent, tbW.sent])));
+      // ---- the three functions
+      const T1 = '<source url="https://a.example/1">x</source>'; const T2 = '<book book="FC-1">y</book>';
+      const tail = B36.bw2SpokenTail; const half = B36.bw2SpokenHalf; const order = B36.bw2SpokenOrder; const blockOf = B36.bw2SpokenBlock;
+      const FULL = '<fatwafull matn="QUJD">z</fatwafull>';
+      ok('CC36-C2e THE TAGS AS THEY GO OUT UNDER A SPOKEN REPLY (lib/before-writing-v2.js bw2SpokenTail): after an empty line -- written once, whatever the text ends on -- one tag a line, in the order handed; nothing where no tag is handed',
+        tail('نص.', [T1, T2]) === '\n\n' + T1 + '\n' + T2 && tail('نص.\n', [T1]) === '\n' + T1 && tail('نص.\n\n', [T1, T2]) === T1 + '\n' + T2 && tail('', [T1]) === '\n\n' + T1
+        && tail('نص.', []) === '' && tail('نص.', null) === '' && tail('نص.', ['', null, T2]) === '\n\n' + T2 && tail(null, [T1]) === '\n\n' + T1);
+      ok('CC36-C2f A WORLDLY PART WITHOUT THE CARDS AT ITS END (bw2SpokenHalf), THE ORDER OF THE TWO HALVES\' TAGS (bw2SpokenOrder), A STORED BLOCK WITHOUT ITS FULL-TEXT TAG (bw2SpokenBlock): the part\'s text is cut exactly where its own cards begin and they are held; a text that does not end on them is as it is, nothing held; the tags of the half the reader asked first come first; a block is cut before its last line where that line is the full-text tag, and a block with no such line is as it is',
+        same(half('نص الجزء.\n\n' + T1 + T2, [T1, T2]), { text: 'نص الجزء.', held: [T1, T2] }) && same(half('نص الجزء.', [T1]), { text: 'نص الجزء.', held: [] })
+        && same(half('نص الجزء.\n\n' + T1, []), { text: 'نص الجزء.\n\n' + T1, held: [] }) && same(half('نص الجزء.\n' + T1, [T1]), { text: 'نص الجزء.\n' + T1, held: [] }) && same(half(null, [T1]), { text: '', held: [] }) && same(half('نص.\n\n' + T1 + '\nنص بعده', [T1]), { text: 'نص.\n\n' + T1 + '\nنص بعده', held: [] })
+        && same(order(true, [T1], [T2]), [T1, T2]) && same(order(false, [T1], [T2]), [T2, T1]) && same(order(true, null, [T2]), [T2]) && same(order(false, [T1], null), [T1])
+        && same(blockOf('## عنوان\n\nالجواب:\nنص الفتوى…\n' + FULL), { text: '## عنوان\n\nالجواب:\nنص الفتوى…', tag: FULL }) && same(blockOf('## عنوان\n\nنص'), { text: '## عنوان\n\nنص', tag: '' })
+        && same(blockOf('## عنوان\n' + FULL + '\nنص بعده'), { text: '## عنوان\n' + FULL + '\nنص بعده', tag: '' }) && same(blockOf(null), { text: '', tag: '' }));
+      // ---- through the turn
+      const store36 = () => [R36a, R36b]; const HOLD36 = { runtime: 'STORED_FIQH' };
+      const turn36 = (more = {}) => run({ question: Q36, fatwa: store36, writerText: WR36, ...HOLD36, ...more });
+      const sent36 = (r) => r.deltas.join('');
+      const tW = await turn36(); const tS = await turn36({ spoken: true }); const tF = await turn36({ spoken: false });
+      const handed = []; const tH = await turn36({ spoken: true, spokenTail: (tags) => { handed.push(tags); } });
+      const lastS = tS.deltas[tS.deltas.length - 1] || '';
+      ok('CC36-C2g THROUGH THE TURN, THE CAUSE AND THE CURE: a written turn sends its first card before its second sentence; a spoken turn sends every sentence first and the cards in its LAST write, after an empty line -- the same cards in the same order, the same count on the line, the same units',
+        tagsOf(sent36(tW)).length === 2 && sent36(tW).indexOf('<source') < sent36(tW).indexOf(A2)
+        && same(tagsOf(sent36(tS)), tagsOf(sent36(tW))) && tS.deltas.slice(0, -1).every((d) => !/<(source|book|fatwafull)\b/u.test(d)) && lastS === '\n\n' + tagsOf(sent36(tW)).join('\n')
+        && sent36(tS).indexOf(A3) < sent36(tS).indexOf('<source') && proseOf(sent36(tS)) === proseOf(noMark(sent36(tW), markOf(sent36(tW))))
+        && tS.out.telemetry.cardsSent === tW.out.telemetry.cardsSent && tS.out.telemetry.unitsReleased === tW.out.telemetry.unitsReleased && tS.out.telemetry.unitsHeld === tW.out.telemetry.unitsHeld,
+        ascii(JSON.stringify([tagsOf(sent36(tW)).length, tagsOf(sent36(tS)).length, lastS.length, tS.out.telemetry.cardsSent, tW.out.telemetry.cardsSent, tS.out.telemetry.unitsReleased, tW.out.telemetry.unitsReleased])));
+      ok('CC36-C2h ...A WRITTEN TURN IS THE TURN OF BEFORE: told it is not spoken, the turn\'s writes are the writes of a turn told nothing, one by one',
+        same(tF.deltas, tW.deltas) && sent36(tF) === sent36(tW));
+      ok('CC36-C2i ...WHERE THE STREAM GOES ON AFTER THE ROAD (two halves): the road writes no tag at all and hands the caller\'s seat its tags ONCE, the same cards in the same order',
+        tagsOf(sent36(tH)).length === 0 && handed.length === 1 && same(handed[0], tagsOf(sent36(tW))) && proseOf(sent36(tH)) === proseOf(noMark(sent36(tW), markOf(sent36(tW)))));
+      // the ends
+      const rW = await turn36({ writerStop: 'refusal' }); const rS = await turn36({ writerStop: 'refusal', spoken: true }); const rHanded = []; const rH = await turn36({ writerStop: 'refusal', spoken: true, spokenTail: (tags) => { rHanded.push(tags); } });
+      const finalOf = (r) => { let text = ''; for (const fr of r.frames) { if (fr.type === 'content_block_delta') text += fr.delta.text; else if (fr.type === 'ezik_replace') text = fr.text; } return text; };
+      ok('CC36-C2j NO CARD IS LOST AND NONE IS ADDED WHEN THE WRITER REFUSES: a written turn\'s text and its cards are replaced by the server\'s own line; a spoken turn ends on the same line, sends no tag after it, and hands a caller\'s seat none',
+        tagsOf(finalOf(rW)).length === 0 && finalOf(rS) === finalOf(rW) && finalOf(rW).length > 0 && tagsOf(sent36(rS)).length === 0 && rHanded.length === 0 && finalOf(rH) === finalOf(rW)
+        && rS.frames.filter((fr) => fr.type === 'ezik_replace').length === 1 && rS.frames.slice(rS.frames.findIndex((fr) => fr.type === 'ezik_replace') + 1).every((fr) => fr.type !== 'content_block_delta'),
+        ascii(JSON.stringify([tagsOf(finalOf(rW)).length, finalOf(rS) === finalOf(rW), tagsOf(sent36(rS)).length, rHanded.length])));
+      const cW = await turn36({ writerStop: 'max_tokens', env: { BW2_CONTINUE: 'off' } }); const cS = await turn36({ writerStop: 'max_tokens', spoken: true, env: { BW2_CONTINUE: 'off' } });
+      ok('CC36-C2k ...AND WHEN THE REPLY IS CUT: the written turn keeps its cards and ends on the mark of a cut reply; the spoken turn keeps the same cards in the same order, under the reply and its mark',
+        tagsOf(sent36(cW)).length === 2 && same(tagsOf(sent36(cS)), tagsOf(sent36(cW))) && /<incomplete\b/u.test(sent36(cW)) === /<incomplete\b/u.test(sent36(cS))
+        && sent36(cS).lastIndexOf('<source') > sent36(cS).indexOf(A3) && proseOf(sent36(cS).replace(/<incomplete\b[^>]*>/gu, '')) === proseOf(noMark(sent36(cW), markOf(sent36(cW))).replace(/<incomplete\b[^>]*>/gu, '')),
+        ascii(JSON.stringify([tagsOf(sent36(cW)).length, tagsOf(sent36(cS)).length, /<incomplete\b/u.test(sent36(cW)), /<incomplete\b/u.test(sent36(cS))])));
+      // ---- the seams (a row of seams, and said as one)
+      ok('CC36-C2l THE SEATS (a row of seams): the release holds a card only where it was told the turn is spoken AND handed the turn\'s seat; the turn makes that seat only on a spoken turn, empties it where a text replaces what the reader holds, and at its one end sends what it held or hands it to the caller\'s seat; the stored block\'s full-text tag and its card are held by the same seat; the handler gives the caller\'s seat only where the stream goes on after the road, takes the worldly part\'s cards from under its text at both of its seats, and sends the tags before each of its two ends of the stream',
+        un36.split("  const cardHeld = spoken === true && typeof holdTag === 'function';\n").length === 2 && un36.split("      if (cardHeld) { holdTag(piece.tag, cardLead + '\\n' + piece.tag); text += cardLead + '\\n' + piece.tag; } //").length === 2 && un36.split("      else if (!send(cardLead + '\\n' + piece.tag)) return;\n").length === 2 && un36.split("      forceNewline = cardHeld ? 'card' : true; //").length === 2 && un36.split("  let cardGap = null;\n").length === 2 && un36.split("    if (forceNewline === 'card' && !/\\n/u.test(sep)) cardGap = sep; //").length === 2 && un36.split("      if (piece.startsWith('\\n')) { if (typeof written !== 'string') written = piece; piece = own + piece.slice(1); }\n").length === 2 && un36.split("cardGap").length === 7
+        && bw36.split("  const holdTag = spoken === true ? (tag, written) => {\n    if (typeof tag !== 'string' || !tag) return true;\n    heldTags.push(tag);\n").length === 2
+        && bw36.split("  const replaceSent = (text) => {\n    if (!seen) { heldTags.length = 0; return stream.replace(text); }\n").length === 2 && bw36.split('wire.replace(').length === 1 && bw36.split('stream.replace(').length === 3 && bw36.split('replaceSent(').length === 7
+        && bw36.split("      if (typeof spokenTail === 'function') spokenTail(tags);\n      else if (String(wire.sent || '') && !wire.dead) emit(bw2SpokenTail(String(wire.sent || ''), tags));\n").length === 2
+        && bw36.split("      const blockOut = holdTag ? bw2SpokenBlock(block) : { text: block, tag: '' };\n      if (holdTag && blockOut.tag) holdTag(blockOut.tag);\n      if (holdTag && directTag) holdTag(directTag);\n      if (!holdTag) emit(").length === 2
+        && bw36.split('    holdTag, //').length === 2
+        && ask36.split('          spokenTail: spoken && keptWire ? (tags) => { spokenTags.push(...tags); } : null, //').length === 2
+        && ask36.split('spokenHalf(await halfRun)').length === 3 && ask36.split('        spokenEnd(); // CC36 C2\n        return keptWire.finish();').length === 3 && ask36.split('return keptWire.finish();').length === 3
+        && ask36.split("        if (!spoken || !halves) return text;\n        const out = bw2SpokenHalf(text, halfHead.cards);\n").length === 2
+        && ask36.split("        if (!spoken || !keptWire || keptWire.dead) return;\n        const tags = bw2SpokenOrder(worldlyFirst, halfCards, spokenTags);\n").length === 2
+        && ask36.split('      halfHead.cards = tags; //').length === 2);
+      // ---- parts C3 and L: WHAT THE VOICE IS NOT HANDED (the source mark, the absence line's list, the divider, a heading with no stop), what the turn
+      // reads of its own reply, and what its lines say
+      const MK36 = markOf(wr.text); const marksW = MK36 ? wr.text.split(MK36).length - 1 : 0;
+      ok('CC36-C3a THE SOURCE MARK IS NOT WRITTEN ON A SPOKEN TURN, AND NOTHING ELSE OF THE UNIT MOVES: the written turn names a source after a dash under a sentence whose row has its card above (the cause: the speech function says it as words of the sentence); told the turn is spoken the release sends that sentence as it stood before the mark -- no dash stands in the reader\'s text -- counts the mark as not written, names the same rows, counts the same marks, releases and holds the same units; a written turn\'s summary, and a turn told nothing, hold no such count',
+        MK36.length > 3 && marksW >= 1 && !sp.text.includes(' \u2014 ') && sp.marksUnwritten === marksW && sp.sourceMarks === wr.sourceMarks && sp.markedRows === wr.markedRows && sp.released === wr.released && sp.heldUnits === wr.heldUnits
+        && !wr.keys.includes('marksUnwritten') && !unsaid.keys.includes('marksUnwritten') && sp.keys.includes('marksUnwritten') && noSeat.marksUnwritten === marksW && !noSeat.text.includes(' \u2014 '),
+        ascii(JSON.stringify([MK36.length, marksW, sp.text.includes(' \u2014 '), sp.marksUnwritten, sp.sourceMarks, wr.sourceMarks, sp.markedRows, wr.markedRows, wr.keys.includes('marksUnwritten')])));
+      ok('CC36-C3f WHAT A WRITTEN TURN READS OF A SPOKEN TURN\'S PIECES (the second word of emit and of the seat): the pieces carry the mark where the written turn wrote it, each held card comes with the piece a written turn writes for it (a line break and the tag), and pieces and cards together are the written turn\'s sentences and tags; a piece that goes out as a written turn sends it is handed alone, as before',
+        sp.seen.split(MK36).length - 1 === marksW && proseOf(sp.seen) === proseOf(wr.text) && sp.heldAs.length === sp.held.length && sp.heldAs.every((w, i) => typeof w === 'string' && w.endsWith('\n' + sp.held[i]))
+        && sp.emitArgs.filter((n) => n === 2).length === marksW && sp.emitArgs.filter((n) => n === 1).length === sp.emitArgs.length - marksW,
+        ascii(JSON.stringify([sp.seen.split(MK36).length - 1, proseOf(sp.seen) === proseOf(wr.text), sp.heldAs.length, sp.emitArgs])));
+      // headings: one with the sign and no stop, one wholly bold, one that ends on a question mark
+      const H1 = 'عنوان أول'; const H2 = 'عنوان ثان'; const H3 = 'هل هذا سؤال؟';
+      const HD36 = '### ' + H1 + '\n\n' + A1 + ' [[1]].\n\n**' + H2 + '**\n\n' + B1 + ' [[2]].\n\n### ' + H3 + '\n\n' + A3 + ' [[1]].';
+      const hdW = await play36(HD36, { spoken: false }); const hdS = await play36(HD36, { spoken: true }); const hdU = await play36(HD36, {});
+      const STOP36 = U36.BW2_SPOKEN_HEAD_STOP; const head36 = U36.bw2SpokenHead;
+      ok('CC36-C3d A HEADING OF A SPOKEN TURN ENDS ON ONE STOP MARK WHERE IT ENDS ON NONE (lib/bw2-units.js bw2SpokenHead, BW2_SPOKEN_HEAD_STOP -- the one closed character): the written turn sends a heading with no stop (the cause: the voice runs it into the sentence after it); the spoken turn sends the same heading and the stop, a bold heading and the stop after its closing mark, and a heading that ends on a question mark as it is; what a written turn reads of the pieces holds no added stop; the same units are released and held; a turn told nothing is the written turn',
+        STOP36 === '.' && hdW.text.includes('### ' + H1 + '\n') && hdW.text.includes('**' + H2 + '**\n') && hdS.text.includes('### ' + H1 + STOP36 + '\n') && hdS.text.includes('**' + H2 + '**' + STOP36 + '\n') && hdS.text.includes('### ' + H3 + '\n') && !hdS.text.includes(H3 + STOP36)
+        && hdS.seen.includes('### ' + H1 + '\n') && !hdS.seen.includes(H1 + STOP36) && !hdS.seen.includes('**' + STOP36) && hdS.released === hdW.released && hdS.heldUnits === hdW.heldUnits && hdU.text === hdW.text && same(hdU.pieces, hdW.pieces)
+        && head36('### x') === '### x.' && head36('### x  ') === '### x.  ' && head36('**x**') === '**x**.' && head36('**x:**') === '**x:**' && head36('### x?') === '### x?' && head36('### x\u061f') === '### x\u061f' && head36('### x.') === '### x.' && head36('### x:') === '### x:'
+        && head36('### x\u060c') === '### x\u060c' && head36('### x\u061b') === '### x\u061b' && head36('### x!') === '### x!' && head36('### x\u2026') === '### x\u2026' && head36('### x\u06d4') === '### x\u06d4' && head36('') === '' && head36(null) === '' && head36('   ') === '   ',
+        ascii(JSON.stringify([STOP36, hdS.text.includes('### ' + H1 + STOP36 + '\n'), hdS.text.includes('**' + H2 + '**' + STOP36 + '\n'), hdS.text.includes(H3 + STOP36), hdS.released, hdW.released, hdU.text === hdW.text])));
+      // the name of a part of an APPLIED PLAN: the heading is the plan's own title, which the release itself writes in the place of the writer's line (here the writer's line opens on two hash signs: the line that goes out opens on three, the plan's title)
+      const PLAN36 = { parts: [{ title: H1, text: Q36, served: '', act: '', written: 0 }, { title: H3, text: Q36, served: '', act: '', written: 1 }], reader: [Q36] };
+      const PL36 = '## ' + H1 + '\n\n' + A1 + ' [[1]].\n\n### ' + H3 + '\n\n' + B1 + ' [[2]].';
+      const planX = { planParts: PLAN36, compoundParts: true }; const plW = await play36(PL36, { spoken: false, extra: planX }); const plS = await play36(PL36, { spoken: true, extra: planX }); const plU = await play36(PL36, { extra: planX });
+      ok('CC36-C3h THE NAME OF A PART OF AN APPLIED PLAN ENDS ON THE ONE STOP MARK ON A SPOKEN TURN (lib/bw2-units.js flushPartHeading -- the heading the release itself writes, the plan\'s own title): the written turn sends the plan\'s title on three hash signs where the writer\'s line opened on two, with no stop (the seat, and the cause); the spoken turn sends the same title and the stop; a title that ends on a question mark goes out as it is; what a written turn reads of the pieces and the text the release holds carry no added stop; the same units are released and held; a turn told nothing is the written turn',
+        plW.text.startsWith('### ' + H1 + '\n') && plS.text.startsWith('### ' + H1 + STOP36 + '\n') && plS.text.includes('### ' + H3 + '\n') && !plS.text.includes(H3 + STOP36) && !plW.text.includes(H1 + STOP36)
+        && plS.seen.startsWith('### ' + H1 + '\n') && !plS.seen.includes(H1 + STOP36) && plS.own === plW.own && plW.own === plW.text && plS.released === plW.released && plS.heldUnits === plW.heldUnits && plW.released === 4 && plU.text === plW.text && same(plU.pieces, plW.pieces),
+        ascii(JSON.stringify([plW.text.startsWith('### ' + H1 + '\n'), plS.text.startsWith('### ' + H1 + STOP36 + '\n'), plS.text.includes('### ' + H3 + '\n'), plS.seen.includes(H1 + STOP36), plS.own === plW.own, plW.own === plW.text, plS.released, plW.released, plS.heldUnits, plW.heldUnits, plU.text === plW.text])));
+      const heads36 = B36.bw2SpokenHeads;
+      ok('CC36-C3e THE STORED BLOCK\'S HEADINGS ON A SPOKEN TURN (lib/before-writing-v2.js bw2SpokenHeads): each line opened by the heading sign ends on the one stop where it ends on none; a heading that ends on a stop mark, a line that is no heading and a sign with no space after it are as they are',
+        heads36('## عنوان\n\nالجواب:\nنص الفتوى…') === '## عنوان.\n\nالجواب:\nنص الفتوى…' && heads36('## عنوان؟\n\nنص') === '## عنوان؟\n\nنص' && heads36('نص # ليس عنوانا\n#وسم\n### ثان') === 'نص # ليس عنوانا\n#وسم\n### ثان.' && heads36('') === '' && heads36(null) === '');
+      // the absence line: two questions, the store holds a text for the first alone
+      const QAB = 'هل يجوز الجمع بين الصلاتين في السفر؟ وما حكم زكاة الحلي؟';
+      const abStore = (input) => (String((input && input.query) || '').includes('الجمع') ? [R36a] : []);
+      const abOpts = { question: QAB, fatwa: abStore, writerText: A1 + ' [[1]].', ...HOLD36 };
+      const abW = await run(abOpts); const abS = await run({ ...abOpts, spoken: true }); const abF = await run({ ...abOpts, spoken: false });
+      const P2ab = partsAsNamed(QAB, [])[1]; const bare36 = BW2.questionPartSentence(P2ab, []); const headAb = bare36.replace(/\.$/u, '');
+      const afterHead = (r) => { const t = sent36(r); const at = t.indexOf(headAb); return at < 0 ? null : t.slice(at + headAb.length).split('\n')[0]; };
+      ok('CC36-C3b THE ABSENCE LINE OF A SPOKEN TURN NAMES NO LIST: two questions and a text for the first alone -- the written turn\'s line for the second names, in brackets, where the search ran (the cause: the list is handed to the voice); the spoken turn writes the same line with no list, once; the same units, the same cards; told it is not spoken the turn is the written turn, write by write',
+        afterHead(abW) !== null && /\(.+\)\.$/u.test(afterHead(abW)) && afterHead(abS) === '.' && sent36(abS).split(headAb).length === 2 && sent36(abW).split(headAb).length === 2 && !/[()]/u.test(sent36(abS).replace(/<[^>]*>/gu, ''))
+        && abS.out.telemetry.unitsReleased === abW.out.telemetry.unitsReleased && abS.out.telemetry.cardsSent === abW.out.telemetry.cardsSent && same(tagsOf(sent36(abS)), tagsOf(sent36(abW))) && same(abF.deltas, abW.deltas),
+        ascii(JSON.stringify([afterHead(abW) === null ? null : afterHead(abW).length, afterHead(abS), sent36(abS).split(headAb).length, abS.out.telemetry.unitsReleased, abW.out.telemetry.unitsReleased])));
+      // what the turn reads of its reply: a school asked by name, named by the card's title alone
+      const QH36 = 'ما حكم الجمع بين الصلاتين في السفر عند الحنابلة؟';
+      const RH36 = fat36(3613, 'حكم الجمع بين الصلاتين في السفر عند الحنابلة', [A1, A2]); const RP36 = fat36(3614, 'حكم الجمع بين الصلاتين في السفر', [A1, A2]);
+      const vOpts = (row) => ({ question: QH36, fatwa: () => [row], writerText: A1 + ' [[1]].', ...HOLD36 });
+      const vW = await run(vOpts(RH36)); const vP = await run(vOpts(RP36)); const vS = await run({ ...vOpts(RH36), spoken: true });
+      const linesOf36 = (r) => proseOf(sent36(r)).length;
+      ok('CC36-C3v WHAT THE TURN READS OF ITS REPLY ON A SPOKEN TURN IS THE REPLY A WRITTEN TURN HOLDS: a school asked by its name and named by the card\'s title alone -- on a written turn the card stands in the reply and the server adds no line that the school has no text (with a card that does not name it, the line is added: the control); on a spoken turn the card waits for the end, and the turn still reads it where a written turn wrote it: no line is added, the sentences are the written turn\'s, the card is the same card',
+        tagsOf(sent36(vW)).length === 1 && linesOf36(vP) > linesOf36(vW) && proseOf(sent36(vS)) === proseOf(sent36(vW)) && same(tagsOf(sent36(vS)), tagsOf(sent36(vW))) && sent36(vS).indexOf('<source') > sent36(vS).indexOf(A1),
+        ascii(JSON.stringify([tagsOf(sent36(vW)).length, linesOf36(vP), linesOf36(vW), linesOf36(vS), tagsOf(sent36(vS)).length])));
+      // a heading of the writer over its answer, through the turn
+      const P1ab = partsAsNamed(QAB, [])[0]; const partLine = (r) => (sent36(r).split('\n').find((l) => l.startsWith('### ')) || '');
+      const ptOpts = { ...abOpts, writerText: '### ' + P1ab.title + '\n' + A1 + ' [[1]].\n\n' + A2 + ' [[1]].' };
+      const ptW = await run(ptOpts); const ptS = await run({ ...ptOpts, spoken: true });
+      ok('CC36-C3q A HEADING OF THE WRITER THROUGH THE TURN ENDS ON THE ONE STOP ON A SPOKEN TURN: two questions, the writer puts a heading of its own over its answer -- the written turn sends the heading as written, with no stop at its end; the spoken turn sends it with the one stop, and nothing else of the line moves; the same units and the same cards',
+        partLine(ptW) !== '' && !/[.!?\u061f\u061b:\u060c\u2026\u06d4]$/u.test(partLine(ptW)) && partLine(ptS) === partLine(ptW) + U36.BW2_SPOKEN_HEAD_STOP && partLine(ptS) === U36.bw2SpokenHead(partLine(ptW))
+        && ptS.out.telemetry.unitsReleased === ptW.out.telemetry.unitsReleased && same(tagsOf(sent36(ptS)), tagsOf(sent36(ptW))),
+        ascii(JSON.stringify([partLine(ptW).length, partLine(ptS).length, partLine(ptS).slice(-1), ptS.out.telemetry.unitsReleased, ptW.out.telemetry.unitsReleased])));
+      // the last check of two halves on the older road, with and without the line between them
+      const RPL36 = await esm('lib/request-plan.js'); const seenBy = [];
+      const fin36 = (input, part) => { seenBy.push([part, String(input.text)]); return { ok: true, text: String(input.text), replaced: false, drops: [], degraded: [] }; };
+      const withRule = RPL36.finishBesideWork({ text: 'WORK\n\n' + RPL36.TASK_ANSWER_RULE + '\n\nANSWER' }, { text: 'WORK', given: [] }, fin36); const seenRule = seenBy.splice(0);
+      const noRule = RPL36.finishBesideWork({ text: 'WORK\n\nANSWER' }, { text: 'WORK', given: [], rule: '' }, fin36); const seenNoRule = seenBy.splice(0);
+      const noRuleAlone = RPL36.finishBesideWork({ text: 'WORK' }, { text: 'WORK', given: [], rule: '' }, fin36); seenBy.splice(0);
+      ok('CC36-C3c NO DIVIDER BETWEEN THE TWO HALVES OF A SPOKEN TURN (lib/request-plan.js finishBesideWork, the older road\'s last check): handed no line, the check reads the two halves apart exactly as it does around the divider -- the answer alone, then the first half alone -- and joins them by an empty line; with the divider (a written turn: no line handed) the text is the text of before',
+        RPL36.TASK_ANSWER_RULE === '---' && withRule.text === 'WORK\n\n---\n\nANSWER' && noRule.text === 'WORK\n\nANSWER' && same(seenRule, [['answer', 'ANSWER'], ['work', 'WORK']]) && same(seenNoRule, seenRule) && noRuleAlone.text === 'WORK' && !noRule.text.includes('---'),
+        ascii(JSON.stringify([withRule.text.length, noRule.text.length, seenRule.map((x) => x[0]), seenNoRule.map((x) => x[0]), noRuleAlone.text])));
+      // part L: what the turn's record says, on a spoken turn alone
+      const tel = (r) => r.out.telemetry; const marksT = markOf(sent36(tW)) ? sent36(tW).split(markOf(sent36(tW))).length - 1 : 0;
+      ok('CC36-La THE TURN\'S RECORD SAYS IT WAS SPOKEN, HOW MANY TAGS IT HELD TO ITS END AND HOW MANY MARKS IT DID NOT WRITE -- ON A SPOKEN TURN ALONE: three fields, numbers and one closed word; a written turn\'s record, and a turn told it is not spoken, hold none of the three keys; and the text a turn hands back is the text it sent, spoken or written',
+        tel(tS).spoken === true && tel(tS).tagsHeld === tagsOf(sent36(tW)).length && tel(tS).marksUnwritten === marksT && marksT >= 1 && tel(tH).spoken === true && tel(tH).tagsHeld === handed[0].length
+        && ['spoken', 'tagsHeld', 'marksUnwritten'].every((k) => !(k in tel(tW)) && !(k in tel(tF))) && tel(rS).spoken === true && tel(rS).tagsHeld === 0
+        && tS.out.text === sent36(tS) && tW.out.text === sent36(tW) && tH.out.text === sent36(tH), // (and the text the turn hands back is the text it SENT)
+        ascii(JSON.stringify([tel(tS).spoken, tel(tS).tagsHeld, tel(tS).marksUnwritten, marksT, 'spoken' in tel(tW), tel(rS).tagsHeld])));
+      // ---- the seams of C3 and L (a row of seams, and said as one)
+      const rp36 = read('lib/request-plan.js');
+      ok('CC36-C3l THE SEATS OF C3 AND L (a row of seams): the release writes no mark and stops a heading only where it was told the turn is spoken, and hands the written piece beside the piece that goes out; the turn keeps its reading of the reply on a spoken turn alone, reads the stream itself at its end, hands the absence line no list at its two seats, and says its three fields; the handler writes no divider between two halves on either road, hands the last check an empty line, hands the handed-on turn\'s absence line no list, and says spoken on the three lines',
+        un36.split("          if (spoken === true) { unmarked = value; marksUnwritten += 1; } // CC36 C3 a\n").length === 2 && un36.split("    if (typeof written === 'string' && written !== piece) return sendSpoken(piece, written); // (CC36 C3)\n").length === 2
+        && un36.split("    if (spokenOut !== null) { if (!send(spokenOut, sep + value + (current.row && current.tail ? current.tail : ''))) return; }\n").length === 2 && un36.split("        ...(spoken === true ? { marksUnwritten } : {}), //").length === 2
+        && un36.split("    const partSep = sepFor(partHeading.unit);\n    if (!(spoken === true ? send(partSep + bw2SpokenHead(partHeading.value), partSep + partHeading.value) : send(partSep + partHeading.value))) return false; // (CC36 C3 d").length === 2 && un36.split('bw2SpokenHead(').length === 4 // (the function, and its two seats in the release: a heading of the writer's own, the name of a part)
+        && un36.split("      if (!(spoken === true ? send(hsep + bw2SpokenHead(headOut), hsep + headOut) : send(hsep + headOut))) return; //").length === 2
+        && bw36.split("  const seen = spoken === true ? { text: String(stream.sent || ''), at: [[String(stream.sent || '').length, String(stream.sent || '').length, 0]] } : null;\n").length === 2
+        && bw36.split("  if (seen) telemetry.spoken = true; //").length === 2 && bw36.split("get sent() { return seen.text; } };\n").length === 2
+        && bw36.split("    if (ok && seen) { seen.text += typeof written === 'string' ? written : String(piece == null ? '' : piece);").length === 2
+        && bw36.split("    if (typeof written === 'string' && written) seen.text += written; //").length === 2
+        && bw36.split("    const kept = seen.text.startsWith(next) ? seen.at.find((point) => point[0] === next.length) : null;\n    const out = kept ? String(stream.sent || '').slice(0, kept[1]) : next;\n    heldTags.length = kept ? Math.min(kept[2], heldTags.length) : 0;\n").length === 2
+        && bw36.split("    if (seen) { wire = stream; telemetry.tagsHeld = heldTags.length; telemetry.marksUnwritten = marksUnwritten; } //").length === 2 && bw36.split("  if (seen) marksUnwritten = Number(summary.marksUnwritten) || 0; //").length === 2
+        && bw36.split("      else emit((gradeHeadLine ? gradeHeadLine + '\\n\\n' : '') + bw2SpokenHeads(blockOut.text) + '\\n\\n' + (mufti ? BW2_DIRECT_MUFTI + mufti + '\\n' : '') + '\\n',\n").length === 2
+        && bw36.split("    const searched = spoken === true ? [] : searchedSourceNames(gathered && gathered.results); //").length === 2 && bw36.split("  const searched = spoken === true ? [] : searchedSourceNames(gathered && gathered.results);\n").length === 2
+        && rp36.split("  const rule = typeof work.rule === 'string' ? work.rule : TASK_ANSWER_RULE;\n  const head = work.text + (rule ? '\\n\\n' + rule : '');\n").length === 2 && rp36.split("text: above.text + '\\n\\n' + (rule ? rule + '\\n\\n' : '') + below.text,").length === 2
+        && ask36.split("        secondWire.open(spoken && halves ? '\\n\\n' : '\\n\\n' + TASK_ANSWER_RULE + '\\n\\n'); //").length === 2
+        && ask36.split("        keptWire.delta((String(keptWire.sent || '') ? (spoken ? '\\n\\n' : '\\n\\n' + TASK_ANSWER_RULE + '\\n\\n') : '') + worldly); //").length === 2
+        && ask36.split("        if (halves.first === 'religious') { finalizerContext.readerTail = spoken ? '\\n\\n' + text : '\\n\\n' + TASK_ANSWER_RULE + '\\n\\n' + text; return; }\n        finalizerContext.readerPrefix = spoken ? text : text + '\\n\\n' + TASK_ANSWER_RULE;\n        finalizerContext.taskWork = spoken ? { text, given: [], rule: '' } : { text, given: [] };\n").length === 2
+        && ask36.split("absenceLineOf(p, spoken ? [] : where)); //").length === 2
+        && ask36.split("          ...(t.spoken === true ? { spoken: true, tagsHeld: Number(t.tagsHeld) || 0, marksUnwritten: Number(t.marksUnwritten) || 0 } : {}), //").length === 2
+        && ask36.split("        ...(spoken ? { spoken: true } : {}) }); // (CC36 L: a spoken turn alone)\n").length === 2 && ask36.split("          ...(spoken ? { spoken: true, tagsHeld: spokenTags.length + halfCards.length, marksUnwritten: Number(bw2Out && bw2Out.telemetry && bw2Out.telemetry.marksUnwritten) || 0 } : {}) }); // (CC36 L)\n").length === 3
+        && ask36.split("divider: !spoken, firstBy: halves.firstBy, ...(spoken ? { spoken: true, tagsHeld: 0, marksUnwritten: 0 } : {}) }); // (CC36 L: this road holds no tag to its end and has no mark seat)\n").length === 2
+        && ask36.split("divider: headSent === true && !spoken, firstBy: halves.firstBy,\n").length === 2 && ask36.split("divider: !!String(keptWire.sent || '') && !spoken, firstBy: halves.firstBy,\n").length === 2);
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
