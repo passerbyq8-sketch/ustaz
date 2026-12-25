@@ -1,7 +1,8 @@
 /* Baraem Ezik (KIDS2) - the stories: shelves of painted covers, and one player for every story pack.
    A story is a pack (stories/<id>/STORY.json): segments with their narration, the Quran moments, the lesson. A story is
    on a shelf only when its pack is in the build (stories/index.json); a shelf with no story is not drawn. A shelf the
-   content file marks as hidden is not in the section: it is not drawn and none of its stories can be opened.
+   content file marks as hidden is not in the section: it is not drawn and none of its stories can be opened. A story
+   whose own entry carries the same mark is not in the section either: no cover, no way to open it, nothing asked of it.
    Nobody is drawn in any scene: no prophet, no companion, no person, no face. The whale of the story of Yunus is a dark
    shape with no eye and no mouth line. The narration's words come from the pack; a verse comes from the app's Quran
    file and is heard only from the app's reciter. No Arabic literal in this file. */
@@ -162,9 +163,13 @@
   }
   // The one switch of a shelf: "hidden": true on the shelf in the content file. A hidden shelf is not in the section at all: it is
   // not drawn, it has no row in the sheet of sources, and none of its stories is listed or opened, whatever the index holds.
+  // The one switch of a story is the same key on the story's own entry of its shelf. A hidden story is not in the section at all,
+  // whatever the index holds and whatever the device kept of it: shownPacks() leaves it out, so its cover is not drawn and the
+  // row closes up, its route lands on the shelves, and its pack, pictures and clips are never asked for. Its files stay in the
+  // build, and what a child earned for it stays on the device. Taking the key away shows it again.
   function shelves() { return ((B.content.stories || {}).shelves || []).filter(function (sh) { return sh && !sh.hidden; }); }
   function shownPacks() {
-    var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { on[s.id] = 1; }); });
+    var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { if (s && !s.hidden) on[s.id] = 1; }); });
     return (B.packs || []).filter(function (p) { return p && p.id && on[p.id]; });
   }
 
