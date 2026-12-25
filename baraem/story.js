@@ -332,13 +332,20 @@
       var seg = segs.filter(function (s) { return s.id === cur; })[0];
       lblB.textContent = seg.label || '';
       var s = showScene(cur); B.sfx.amb(B.sfx.knows(seg.ambience) ? seg.ambience : (s.def.amb || 'day-calm'));   // a name the section has no sound for: the closest plain one
-      var nx = order[idx + 1]; if (nx && nx !== 'end' && !isCard(nx)) picsOf(sceneOf(nx)); else { B.data('quran').catch(function () {}); if (nx === 'end' && endScene()) picsOf(sceneOf('end')); }
+      // The pictures of the item after this part (the next part's, or the last card's own picture). They were asked for here, in the
+      // same moment as the part's clip, and on a weak line the two shared the line: the voice began late. They are now asked for when
+      // the clip has begun to sound, or 4 seconds after the part began if it has not begun by then, or at once when the part has no
+      // clip. Nothing waits for them, and a card still looks past itself (ahead) as before.
+      var nx = order[idx + 1], nextIsPart = !!nx && nx !== 'end' && !isCard(nx), asked = false;
+      var askNext = function () { if (asked || gone || my !== token) return; asked = true; if (nextIsPart) picsOf(sceneOf(nx)); else if (nx === 'end' && endScene()) picsOf(sceneOf('end')); };
+      if (!nextIsPart) B.data('quran').catch(function () {});
       nar = new B.Narration(); nar.speak(nar.block(read, seg.narration)); nar.seal(); nar.none();
       pager.cur = 0; pager.layout(); pages();
       cues = (s.def.cues ? s.def.cues(s.api, s.R, nar.sentenceStarts(), nar.breaks()) : []).map(function (c) { return { at: c.at, run: c.run, done: false }; });
       bReplay.hidden = !B.hasClip(clipOf(seg)); el.classList.toggle('silent', !B.hasClip(clipOf(seg)));
+      if (!B.hasClip(clipOf(seg))) askNext(); else setTimeout(askNext, 4000);
       ctl = B.sayNar(clipOf(seg), nar, {
-        frac: function (f) { pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
+        frac: function (f, t) { if (t > 0) askNext(); pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
         end: function () { if (my !== token) return; nar.rest(); cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } }); timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1100); },
         blocked: function () { setPaused(true); }
       });
