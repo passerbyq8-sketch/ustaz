@@ -2423,7 +2423,7 @@ async function checkOpenCall(html) {
   if (adult.session === 1 && adult.gum === 1 && adult.atOnce === 1) pass('E12 without a token an adult with the consent enters the call: the session is built and the microphone is asked for in the entry tick');
   else fail('E12 without a token the call is not built for an adult with the consent: session ' + adult.session + ', microphone asked ' + adult.gum);
   if (adult.tokenReads === 0) pass('E12 ...and nothing of the call asks for the token (the entry effect, startCallListening, the recorder: 0 reads)');
-  else fail('E12 the call still asks for the token: ' + adult.tokenReads + ' read(s)');
+  else fail('E12 the call still asks for the token (' + adult.tokenReads + ' read(s))');
   const none = (r) => r.session === 0 && r.gum === 0 && r.recorders === 0;
   if (none(child) && none(childTok)) pass('E12 for a child profile nothing of the call is built -- no session, no microphone, no recorder -- with a token or without');
   else fail('E12 a child profile builds something of the call: ' + JSON.stringify([child, childTok]));
