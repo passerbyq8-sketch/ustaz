@@ -1,0 +1,15 @@
+{
+ "about": "The pictures of story s12: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. No mother, no sister and no baby is drawn, and no shape of a baby anywhere: the cradle basket holds only a blanket lying flat. The chest is closed whenever it is on the water.",
+ "scenes": {
+  "1": {"pic":"n1","amb":"shore-dawn","cam":[0.15,0.5],"sec":10},
+  "2": {"pic":"n2","cam":[0.15,0.55],"sec":13},
+  "3": {"pic":"n3","amb":"deep-quiet","still":true,"cam":[0.3,0.6],"sec":16,"layers":[{"kind":"fx","cls":"winlight","x":35,"y":34.1,"w":12}]},
+  "4": {"pic":"n4","amb":"shore-dawn","still":true,"cam":[0.2,0.65],"sec":11,"layers":[{"kind":"fx","cls":"ripple","x":46,"y":71,"w":42,"h":5},{"kind":"fx","cls":"ripple","x":52,"y":73.5,"w":30,"h":3.6,"dl":1.6}]},
+  "5": {"pic":"n5","amb":"harbour","still":true,"cam":[0.4,0.9],"sec":12,"layers":[{"kind":"fx","cls":"ripple","x":18,"y":88,"w":30,"h":3},{"kind":"fx","cls":"ripple","x":58,"y":92,"w":26,"h":3,"dl":1.4}]},
+  "6": {"pic":"n6","cam":[0.2,0.6],"sec":13},
+  "7": {"pic":"n7","cam":[0.2,0.5],"sec":13},
+  "8": {"pic":"n8","amb":"deep-quiet","still":true,"cam":[0.3,0.65],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":61.5,"y":57.1,"w":12}]},
+  "9": {"pic":"n9","cam":[0.15,0.5],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":43,"y":30,"w":50}]},
+  "end": {"pic":"n9","still":true,"cam":[0.35,0.35],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":43,"y":30,"w":50}]}
+ }
+}

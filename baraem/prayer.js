@@ -128,7 +128,7 @@
         ctl = B.recite(F.surah, ay, {
           est: function (i) { return Math.max(4, vs[i].text.length * 0.11); },
           ayah: function (i) { spans.forEach(function (s, k) { s.classList.toggle('now', k === i); }); pager.follow(spans[i].querySelector('.pg')); },
-          end: function () { spans.forEach(function (s) { s.classList.remove('now'); }); done(my); },
+          end: function () { spans.forEach(function (s) { s.classList.remove('now'); }); pager.show(pager.pages.length - 1); done(my); },   // on a narrow screen the reciter's line stands alone on a last page that no verse leads to: it is shown when the reading ends
           blocked: function () { paused = true; setMain('resume'); }
         });
         if (paused && ctl) ctl.pause();

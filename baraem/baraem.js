@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2i';
+  B.V = 'k2m';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
   // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
@@ -854,8 +854,8 @@
   }
   B.packReady = Promise.resolve();
   // the story packs that are in the build (stories/index.json); a story is shown only when its pack is listed here
-  B.packs = []; B.packsReady = Promise.resolve();
-  function loadPacks() { return getJSON(B.BASE + 'stories/index.json?v=' + B.V).then(function (x) { B.packs = (x && x.packs) || []; }).catch(function () { B.packs = []; }); }
+  B.packs = []; B.packWords = {}; B.packsReady = Promise.resolve();
+  function loadPacks() { return getJSON(B.BASE + 'stories/index.json?v=' + B.V).then(function (x) { B.packs = (x && x.packs) || []; B.packWords = (x && x.words) || {}; }).catch(function () { B.packs = []; }); }   // words: strings the stories' build copied in (the listen button's three forms)
   function boot() {
     stage = document.getElementById('stage'); sheetEl = document.getElementById('sheet'); audio = document.getElementById('voice'); iris = document.getElementById('iris');
     var veil = document.getElementById('veil');

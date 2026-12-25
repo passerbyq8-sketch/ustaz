@@ -249,6 +249,8 @@
     function endVerse() { return pack.endVerse === null ? null : (pack.endVerse || moment(0) || null); }   // a pack may say plainly that it ends with no verse
     // a hadith card: its words were cut by the build from one of the app's own files and checked there (stories/index.json)
     function hadiths() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (p && p.hadith) || []; }
+    // the last card's source lines: the pack's own entries, then a books line the build copied into the story's row of the index
+    function sources() { var p = shownPacks().filter(function (x) { return x.id === id; })[0]; return (pack.source || []).concat((p && p.sourceMore) || []); }
     function isCard(k) { return k.indexOf('verse:') === 0 || k.indexOf('hadith:') === 0; }
     function cardOf(k) { return k.indexOf('verse:') === 0 ? moment(Number(k.slice(6))) : hadiths()[Number(k.slice(7))]; }
     function versesOf(m) { var key = m.surah + ':' + m.ayahFrom + '-' + m.ayahTo; if (!verses[key]) verses[key] = B.verses([m]).catch(function () { return []; }); return verses[key]; }
@@ -284,8 +286,19 @@
       return s;
     }
     function hideCard() { vcard.classList.remove('on'); }
+    // Looking past the cards. A part asks for the pictures of the item after it only when that item is a part, and a card asked
+    // for none; so the pictures of a part that follows a card were first asked for when it began, and on a weak line it began
+    // without them. A card now asks for them (the last card's own picture when the story ends there), once: a hadith card, which
+    // is silent, at once; a verse card when the reciter's sound has begun, so that they never share the line with the beginning
+    // of anything that plays. Nothing waits for these pictures.
+    var past = -1;   // the place of the card that has asked
+    function ahead() {
+      if (past === idx) return; past = idx;
+      for (var k = idx + 1; k < order.length; k++) { var x = order[k]; if (isCard(x)) continue; if (x !== 'end') picsOf(sceneOf(x)); else if (endScene()) picsOf(sceneOf('end')); return; }
+    }
     function go(i) {
-      if (gone) return; clear(); hideCard(); B.lineStop();
+      if (gone || !order.length) return;   // a tap on a control before the story's pack has come does nothing (it threw: there was no part yet to go to)
+      clear(); hideCard(); B.lineStop();
       idx = Math.max(0, Math.min(order.length - 1, i)); var cur = order[idx], my = token;
       var st = P.story[id] || (P.story[id] = {}); st.at = cur === 'end' ? null : cur; B.save();
       el.setAttribute('data-part', cur); paintDots(idx); bPrev.disabled = idx === 0; bNext.disabled = cur === 'end'; setPaused(false);
@@ -315,6 +328,7 @@
       var ays = vcard.querySelectorAll('.ay'), list = [], a; for (a = m.ayahFrom; a <= m.ayahTo; a++) list.push(a);
       ctl = B.recite(m.surah, list, {
         est: function () { return 12; },
+        time: function (t) { if (t > 0 && my === token && isCard(order[idx])) ahead(); },   // the reciter is heard: now the pictures of the part after this card
         ayah: function (i) { for (var k = 0; k < ays.length; k++) ays[k].classList.toggle('now', k === i); },
         end: function () { for (var k = 0; k < ays.length; k++) ays[k].classList.remove('now'); if (my === token && onEnd) onEnd(); },
         blocked: function () { setPaused(true); }
@@ -342,9 +356,12 @@
       vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'hadith', 'data-sha': m.sha256 || '' },
         h('span', { class: 'label', text: m.label || '' }), h('p', { class: 'hadith' + (Array.from(m.text).length > 240 ? ' long' : ''), text: m.text }),
         h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'hadith-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
-      void vcard.offsetWidth; vcard.classList.add('on');
+      void vcard.offsetWidth; vcard.classList.add('on'); ahead();   // a silent card: the pictures of the part after it, at once
       timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, Math.max(8000, Math.min(34000, 4000 + 75 * Array.from(m.text).length)));
     }
+    // the listen button's words follow the number of verses its card shows: one verse, two verses, three or more (the stories' index
+    // carries the three forms; without them the button keeps the one-verse words of the content file)
+    function listenWords(n) { var w = (B.packWords || {}).listen || {}; return (n === 1 ? w.one : n === 2 ? w.two : w.many) || t('story.ayah.listen'); }
     // the last card: what we learned, the verse again with a button for the reciter, the sources, and the way back to the start
     function endCard(my) {
       B.sfx.amb(pack.scenes === 'yunus' ? 'sea-calm' : 'day-calm');
@@ -359,11 +376,20 @@
           h('span', { class: 'label honey', text: t('story.lesson') }), said,
           m && vs.length ? h('span', { class: 'label', text: m.label || '' }) : null, m && vs.length ? verseEl(vs, m) : null,
           h('div', { class: 'acts' },
-            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), t('story.ayah.listen')) : null,
+            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
             h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
-          (pack.source || []).length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), (pack.source || []).map(function (s) { return h('span', { text: s }); })) : null));
+          sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
         void vcard.offsetWidth; vcard.classList.add('on');
         var n2 = new B.Narration(); n2.speak(n2.block(said, lesson)); n2.seal(); n2.none();
+        // a last card taller than its room (a long lesson with long closing verses) steps down: its spacing first, then its text
+        // sizes, so the source lines stand on the screen without a scroll; a card that fits is left as it is
+        var pn = vcard.firstChild;
+        endFit = function () {
+          if (my !== token || gone || !pn.parentNode) return;
+          pn.classList.remove('tight'); pn.classList.remove('tight2');
+          if (pn.scrollHeight > pn.clientHeight + 1) { pn.classList.add('tight'); if (pn.scrollHeight > pn.clientHeight + 1) pn.classList.add('tight2'); }
+        };
+        endFit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(endFit);
         var lc = 'st.' + id + '.lesson';
         function reward() { B.earn('story', id, pack.title); }
         if (B.hasClip(lc)) ctl = B.sayNar(lc, n2, { end: function () { n2.rest(); if (my === token && first) reward(); }, blocked: function (c) { c.stop(); n2.rest(); } });
@@ -380,7 +406,8 @@
     bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
     bRestart.addEventListener('click', function () { go(0); });
     pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
-    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } };
+    var endFit = null;
+    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); };
     window.addEventListener('resize', onResize);
     function start() {
       segs = pack.segments || []; order = [];

@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s19: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. Nobody is drawn at any age: no mother, no child, no baby and no shape of one, no cradle and no cloth laid like one. No angel is drawn in any form: the light of part 4 is plain and has no shape. No cross is drawn anywhere. The sky pictures of parts 5 and 10 hold nothing rising and nothing with a body. The doves of part 8 are far flat grey shapes with no faces.",
+ "scenes": {
+  "1": {"pic":"y1","cam":[0.1,0.5],"sec":9},
+  "2": {"pic":"y2","amb":"deep-quiet","still":true,"cam":[0.3,0.95],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":44,"y":79.2,"w":10}]},
+  "3": {"pic":"y3","still":true,"cam":[0.15,0.7],"sec":19,"layers":[{"kind":"fx","cls":"winlight","x":55.5,"y":33.9,"w":11}]},
+  "4": {"pic":"y4","still":true,"cam":[0.3,0.1],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":56.5,"y":32.9,"w":11}]},
+  "5": {"pic":"y5","cam":[0.6,0.1],"sec":12},
+  "6": {"pic":"y6","amb":"harbour","cam":[0.1,0.7],"sec":12},
+  "7": {"pic":"y7","cam":[0.25,0.55],"sec":12},
+  "8": {"pic":"y8","still":true,"cam":[0.2,0.5],"sec":12,"layers":[{"pic":"dovesl","cls":"","x":6,"y":36.4,"w":14.5},{"pic":"dovesr","cls":"","x":82,"y":36.3,"w":9.3}]},
+  "9": {"pic":"y9","cam":[0.15,0.7],"sec":17},
+  "10": {"pic":"y10","amb":"deep-quiet","cam":[0.5,0.1],"sec":11},
+  "end": {"pic":"y10","still":true,"cam":[0.3,0.3],"sec":3}
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "id": "s09",
+ "shelf": "prophets",
+ "n": 9,
+ "title": "قصة يوسف عليه السلام، الجزء الثاني: العزيز ولقاء الإخوة",
+ "source": [
+  "القرآن الكريم: سورة يوسف (الآيات ٢٢ إلى ١٠١)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الجزء الثاني",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى الْجُزْءِ الثَّانِي مِنْ قِصَّةِ نَبِيِّ اللهِ يُوسُفَ عَلَيْهِ السَّلَامُ.",
+   "scene": "Title scene. The ancient river city at sunrise: the wide river, palms, great stone buildings. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "السجن ظلما",
+   "narration": "كَبِرَ يُوسُفُ فِي مِصْرَ، وَكَانَ مُحْسِنًا أَمِينًا يَخَافُ اللهَ. ثُمَّ ابْتُلِيَ فَدَخَلَ السِّجْنَ ظُلْمًا، وَهُوَ بَرِيءٌ.",
+   "scene": "A stone building with small barred windows, seen from outside at dusk; one window glows with lamplight. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "3",
+   "label": "في السجن",
+   "narration": "وَفِي السِّجْنِ كَانَ يَدْعُو مَنْ مَعَهُ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَيُحْسِنُ إِلَيْهِمْ. وَعَلَّمَهُ اللهُ تَفْسِيرَ الرُّؤَى.",
+   "scene": "Inside a plain stone room: a mat, a water jar, a shaft of sunlight from the high window falling on the floor. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "رؤيا الملك",
+   "narration": "وَفِي يَوْمٍ رَأَى مَلِكُ مِصْرَ رُؤْيَا عَجِيبَةً: سَبْعَ بَقَرَاتٍ سِمَانٍ يَأْكُلُهُنَّ سَبْعٌ ضِعَافٌ، وَسَبْعَ سُنْبُلَاتٍ خُضْرٍ وَأُخَرَ يَابِسَاتٍ. فَلَمْ يَعْرِفْ أَحَدٌ تَفْسِيرَهَا.",
+   "scene": "A river bank drawn simply as in a dream: on one side seven green ears of grain and seven fat cows as far plain silhouettes with no faces, on the other seven dry ears and seven thin cows, also far plain silhouettes. Nothing eats anything. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "5",
+   "label": "التفسير",
+   "narration": "فَفَسَّرَهَا يُوسُفُ: سَتَأْتِي سَبْعُ سِنِينَ فِيهَا خَيْرٌ كَثِيرٌ، ثُمَّ سَبْعُ سِنِينَ شَدِيدَةٌ. وَنَصَحَهُمْ أَنْ يَحْفَظُوا مِنَ الزَّرْعِ لِلسِّنِينَ الصَّعْبَةِ.",
+   "scene": "Wide fields of ripe grain by the river under the sun, and beside them great storehouses with open doors, full of grain left in its ears. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "خزائن الأرض",
+   "narration": "فَأُعْجِبَ الْمَلِكُ بِعِلْمِهِ، وَظَهَرَتْ بَرَاءَتُهُ أَمَامَ النَّاسِ. فَجَعَلَهُ الْمَلِكُ أَمِينًا عَلَى خَزَائِنِ الْأَرْضِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The row of great storehouses in morning light, their doors closed and sealed, a set of scales and measuring bowls on a table in front. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "مجيء الإخوة",
+   "narration": "وَلَمَّا جَاءَتِ السِّنُونَ الشَّدِيدَةُ، جَاءَ إِخْوَةُ يُوسُفَ إِلَى مِصْرَ يَطْلُبُونَ الطَّعَامَ. فَعَرَفَهُمْ، وَهُمْ لَمْ يَعْرِفُوهُ. فَأَكْرَمَهُمْ وَأَعْطَاهُمْ.",
+   "scene": "Dry cracked land under a hot sky; a road on which ten laden camels wait by the storehouses as plain silhouettes with no faces, sacks of grain stacked beside them. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "أنا يوسف",
+   "narration": "ثُمَّ جَاؤُوا مَرَّةً أُخْرَى، فَأَخْبَرَهُمْ أَنَّهُ يُوسُفُ. فَاعْتَرَفُوا بِخَطَئِهِمْ.",
+   "scene": "A hall with tall columns and a high window; light pours through the window onto the empty floor. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "العفو",
+   "narration": "فَلَمْ يُعَاتِبْهُمْ، بَلْ سَامَحَهُمْ، وَدَعَا لَهُمْ بِالْمَغْفِرَةِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The same hall, brighter: the doors open onto a garden with a fountain. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "تحقق الرؤيا",
+   "narration": "وَكَانَ أَبُوهُ قَدْ ذَهَبَ بَصَرُهُ مِنْ شِدَّةِ الْحُزْنِ، فَأَرْسَلَ إِلَيْهِ قَمِيصَهُ، فَرَجَعَ إِلَيْهِ بَصَرُهُ بِإِذْنِ اللهِ. ثُمَّ جَاءَ أَبَوَاهُ وَإِخْوَتُهُ جَمِيعًا إِلَى مِصْرَ، وَتَحَقَّقَتِ الرُّؤْيَا الَّتِي رَآهَا وَهُوَ صَغِيرٌ.",
+   "scene": "The road into the river city at evening: a family caravan arriving as a far line of plain silhouettes with no faces; above, the first stars and the moon come out. Nobody drawn.",
+   "ambience": "night-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 12,
+   "ayahFrom": 56,
+   "ayahTo": 56,
+   "label": "سورة يوسف، الآية ٥٦"
+  },
+  {
+   "after": "9",
+   "surah": 12,
+   "ayahFrom": 92,
+   "ayahTo": 92,
+   "label": "سورة يوسف، الآية ٩٢"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَتَّقِيَ اللهَ وَنَصْبِرَ، فَاللهُ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ، وَأَنْ نُسَامِحَ مَنْ أَخْطَأَ فِي حَقِّنَا، وَأَلَّا نَحْسُدَ أَحَدًا.",
+ "lessonScene": "Closing card on the evening road of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 12,
+  "ayahFrom": 90,
+  "ayahTo": 90,
+  "label": "سورة يوسف، الآية ٩٠"
+ },
+ "clips": {
+  "segments": "st.s09.<segment id>",
+  "lesson": "st.s09.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "Nobody is drawn in any scene. The cows of scene 4 and the camels are far, plain silhouettes with no faces; nothing eats anything in the picture.",
+  "The reason for the prison is not told to children: the segment says only that he was wronged and innocent, as the surah shows (12:24 to 35, 51).",
+  "The prophets' words are told indirectly.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

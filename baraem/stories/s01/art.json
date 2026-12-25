@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s01: one painted plate for each part, with the layers that move over it. Every scene is a place, light or sky. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. Adam, his wife, the angels and Iblis are never drawn in any form: no shape of a body in the clay, no wings and no shapes in the light. The dark patch of part 5 and the wisp of part 7 are plain smoke drawn by the page as a soft blur with no outline, no face and no body; there is no snake. The tree has leaves only: no fruit is shown on it, picked or bitten.",
+ "scenes": {
+  "1": {"pic":"a1","cam":[0.1,0.5],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":43,"y":25,"w":50}]},
+  "2": {"pic":"a2","cam":[0.15,0.6],"sec":12,"layers":[{"kind":"fx","cls":"tint","at":0.08,"dur":12,"style":"--c:#DCE6F0;--o:.3;--o2:0"},{"kind":"glow","cls":"warm","x":10,"y":-4,"w":80,"at":0.12}]},
+  "3": {"pic":"a3","cam":[0.1,0.45],"sec":14,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":4,"w":60}]},
+  "4": {"pic":"a4","still":true,"cam":[0,0.3],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":-12,"w":60}]},
+  "5": {"pic":"a4","still":true,"cam":[0.3,0],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":-12,"w":60},{"kind":"fx","cls":"leave","x":3,"y":13,"w":40,"h":10,"at":0.3,"dur":14,"style":"--tx:-140%;--ty:-10%;border-radius:50%;background:radial-gradient(ellipse at 38% 55%, rgba(64, 60, 68, .82) 0%, rgba(64, 60, 68, .5) 34%, rgba(64, 60, 68, 0) 66%), radial-gradient(ellipse at 68% 42%, rgba(84, 78, 86, .7) 0%, rgba(84, 78, 86, .36) 30%, rgba(84, 78, 86, 0) 60%)"}]},
+  "6": {"pic":"a6","cam":[0.15,0.5],"sec":14,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":2,"w":60}]},
+  "7": {"pic":"a7","still":true,"cam":[0.3,0.6],"sec":13,"layers":[{"kind":"fx","cls":"leave","x":66,"y":55,"w":13,"h":14,"at":0.3,"dur":9,"style":"--tx:110%;--ty:-80%;border-radius:50%;background:radial-gradient(ellipse 34% 50% at 50% 55%, rgba(56, 52, 60, .72) 0%, rgba(56, 52, 60, .36) 46%, rgba(56, 52, 60, 0) 100%)"}]},
+  "8": {"pic":"a8","cam":[0.2,0.55],"sec":10,"layers":[{"kind":"fx","cls":"tint","at":0.3,"dur":10,"style":"--c:#2E3350;--o:0;--o2:.24"}]},
+  "9": {"pic":"a9","amb":"harbour","cam":[0.1,0.5],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":5,"w":50},{"kind":"fx","cls":"rain soft"}]},
+  "10": {"pic":"a10","cam":[0.15,0.6],"sec":13,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":31,"w":50}]},
+  "end": {"pic":"a10","still":true,"cam":[0.4,0.4],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":31,"w":50}]}
+ }
+}

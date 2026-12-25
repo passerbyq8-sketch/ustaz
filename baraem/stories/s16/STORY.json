@@ -1,0 +1,121 @@
+{
+ "id": "s16",
+ "shelf": "prophets",
+ "n": 16,
+ "title": "قصة سليمان عليه السلام والنملة والهدهد",
+ "source": [
+  "القرآن الكريم: سورة النمل (الآيات ١٥ إلى ٤٤)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "ملك عظيم",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ سُلَيْمَانَ عَلَيْهِ السَّلَامُ، مَعَ النَّمْلَةِ وَالْهُدْهُدِ.",
+   "scene": "Title scene. A great city of pale stone on a hill at sunrise, birds crossing the sky as far plain shapes. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "منطق الطير",
+   "narration": "وَرِثَ سُلَيْمَانُ أَبَاهُ دَاوُدَ عَلَيْهِمَا السَّلَامُ فِي النُّبُوَّةِ وَالْمُلْكِ. وَعَلَّمَهُ اللهُ لُغَةَ الطَّيْرِ، وَأَعْطَاهُ مُلْكًا عَظِيمًا.",
+   "scene": "A wide terrace of the stone city with tall columns; many birds of different kinds rest on the walls, far plain shapes with no faces. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "وادي النمل",
+   "narration": "وَفِي يَوْمٍ سَارَ سُلَيْمَانُ بِجُنُودِهِ حَتَّى وَصَلُوا إِلَى وَادِي النَّمْلِ. فَنَادَتْ نَمْلَةٌ فِي أَصْحَابِهَا أَنْ يَدْخُلُوا بُيُوتَهُمْ، حَتَّى لَا يَدُوسَهُمْ سُلَيْمَانُ وَجُنُودُهُ مِنْ غَيْرِ أَنْ يَنْتَبِهُوا.",
+   "scene": "A sandy valley floor seen close: small ant hills with tiny openings, a line of ants as small dark dots with no detail going into them; far behind, a long haze of dust on the horizon. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "شكر النعمة",
+   "narration": "فَسَمِعَهَا سُلَيْمَانُ وَفَهِمَ كَلَامَهَا، فَتَبَسَّمَ، وَشَكَرَ اللهَ عَلَى نِعَمِهِ، وَدَعَا رَبَّهُ أَنْ يُعِينَهُ عَلَى الشُّكْرِ وَالْعَمَلِ الصَّالِحِ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "The same valley: the ant hills whole and untouched, the dust haze stopped far away, calm light over the sand. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "أين الهدهد",
+   "narration": "وَفِي يَوْمٍ آخَرَ نَظَرَ سُلَيْمَانُ فِي الطَّيْرِ فَلَمْ يَجِدِ الْهُدْهُدَ. ثُمَّ جَاءَ الْهُدْهُدُ بِخَبَرٍ عَجِيبٍ مِنْ بَلَدٍ بَعِيدٍ اسْمُهُ سَبَأٌ.",
+   "scene": "The terrace wall with its row of birds and one empty place in the row; far in the sky a single small bird with a crest comes flying, a plain shape with no face. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "ملكة سبأ",
+   "narration": "أَخْبَرَهُ أَنَّ هُنَاكَ مَلِكَةً لَهَا عَرْشٌ عَظِيمٌ، وَأَنَّهَا وَقَوْمَهَا يَسْجُدُونَ لِلشَّمْسِ مِنْ دُونِ اللهِ.",
+   "scene": "A far green land with a great dam and gardens; a palace hall with a large empty throne of carved wood and gold; through the window the sun low over the hills. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "الكتاب",
+   "narration": "فَأَرْسَلَ سُلَيْمَانُ مَعَ الْهُدْهُدِ كِتَابًا بَدَأَهُ بِاسْمِ اللهِ، يَدْعُوهُمْ فِيهِ إِلَى عِبَادَةِ اللهِ وَحْدَهُ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "A rolled letter with a plain seal lying on the floor of the palace hall in a patch of light; the crested bird a small plain shape flying away through the window. No writing shown. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "الهدية",
+   "narration": "فَأَرْسَلَتِ الْمَلِكَةُ هَدِيَّةً ثَمِينَةً لِتَخْتَبِرَهُ. لَكِنَّ سُلَيْمَانَ رَدَّ الْهَدِيَّةَ، فَمَا أَعْطَاهُ اللهُ خَيْرٌ مِنْهَا، وَهُوَ يُرِيدُ إِيمَانَهُمْ لَا مَالَهُمْ.",
+   "scene": "The road to the stone city: chests of gold and cloth on laden camels, far plain silhouettes with no faces, turned back toward the way they came. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "9",
+   "label": "العرش",
+   "narration": "ثُمَّ جَاءَتِ الْمَلِكَةُ إِلَى سُلَيْمَانَ. وَقَبْلَ أَنْ تَصِلَ أَحْضَرَ اللهُ لَهُ عَرْشَهَا فِي لَمْحَةِ عَيْنٍ. فَلَمْ يَتَكَبَّرْ سُلَيْمَانُ، بَلْ عَرَفَ أَنَّ هَذَا مِنْ فَضْلِ اللهِ عَلَيْهِ، لِيَخْتَبِرَهُ: أَيَشْكُرُ أَمْ لَا.",
+   "scene": "The terrace of the stone city: the same carved throne now standing there, empty, in bright light. No jinn, no figure, nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "إيمان الملكة",
+   "narration": "وَلَمَّا رَأَتِ الْمَلِكَةُ مُلْكَ سُلَيْمَانَ وَمَا أَعْطَاهُ اللهُ، عَرَفَتِ الْحَقَّ، فَآمَنَتْ بِاللهِ رَبِّ الْعَالَمِينَ.",
+   "scene": "A hall with a floor of clear glass over water, light shining through it; beyond the doors the sun rises over the city. Nobody drawn.",
+   "ambience": "water"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "4",
+   "surah": 27,
+   "ayahFrom": 18,
+   "ayahTo": 19,
+   "label": "سورة النمل، الآيتان ١٨ و١٩"
+  },
+  {
+   "after": "7",
+   "surah": 27,
+   "ayahFrom": 30,
+   "ayahTo": 31,
+   "label": "سورة النمل، الآيتان ٣٠ و٣١"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَشْكُرَ اللهَ عَلَى نِعَمِهِ، وَأَنْ نَرْحَمَ الضَّعِيفَ حَتَّى النَّمْلَةَ الصَّغِيرَةَ، وَأَنَّ كُلَّ مَا عِنْدَنَا مِنْ فَضْلِ اللهِ.",
+ "lessonScene": "Closing card on the sunrise of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 27,
+  "ayahFrom": 15,
+  "ayahTo": 15,
+  "label": "سورة النمل، الآية ١٥"
+ },
+ "clips": {
+  "segments": "st.s16.<segment id>",
+  "lesson": "st.s16.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: no prophet, no queen, no soldier. The jinn are never drawn in any form. The ants are small dark dots; the hoopoe and the other birds are far plain shapes with no faces; the camels far plain silhouettes.",
+  "The words of the ant, of the hoopoe and of the prophet are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

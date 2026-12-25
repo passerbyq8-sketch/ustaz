@@ -1,0 +1,121 @@
+{
+ "id": "s07",
+ "shelf": "prophets",
+ "n": 7,
+ "title": "قصة لوط عليه السلام",
+ "source": [
+  "القرآن الكريم: سورة هود (الآيات ٧٧ إلى ٨٣)، وسورة الأعراف (٨٠ إلى ٨٤)، وسورة الشعراء (١٦٠ إلى ١٧٥)، وسورة العنكبوت (٢٦ إلى ٣٥)، وسورة القمر (٣٣ إلى ٣٩)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "نبي الله لوط",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ لُوطٍ عَلَيْهِ السَّلَامُ.",
+   "scene": "Title scene. A town in a low plain beside a still lake, hills around it, evening light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "الهجرة والرسالة",
+   "narration": "آمَنَ لُوطٌ بِدَعْوَةِ نَبِيِّ اللهِ إِبْرَاهِيمَ عَلَيْهِمَا السَّلَامُ، وَهَاجَرَ مَعَهُ. ثُمَّ أَرْسَلَهُ اللهُ نَبِيًّا إِلَى أَهْلِ قَرْيَةٍ.",
+   "scene": "A long road over hills toward the town in the plain, at sunrise. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "قوم سوء",
+   "narration": "وَكَانَ أَهْلُ تِلْكَ الْقَرْيَةِ يَعْمَلُونَ أَعْمَالًا قَبِيحَةً لَمْ يَعْمَلْهَا أَحَدٌ قَبْلَهُمْ، وَيَقْطَعُونَ الطَّرِيقَ عَلَى الْمُسَافِرِينَ، وَيَفْعَلُونَ الْمُنْكَرَ فِي مَجَالِسِهِمْ.",
+   "scene": "The town under a heavy grey sky: its walls and closed doors, the road into it blocked with stones and a fallen cart. Nothing of what the people did is shown. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "النصيحة",
+   "narration": "فَنَصَحَهُمْ لُوطٌ، وَدَعَاهُمْ إِلَى تَقْوَى اللهِ وَطَاعَتِهِ، وَأَخْبَرَهُمْ أَنَّهُ لَا يُرِيدُ مِنْهُمْ أَجْرًا.",
+   "scene": "A clean small house at the edge of the town with an open door and a lamp, a well beside it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "التهديد",
+   "narration": "لَكِنَّهُمْ لَمْ يَسْمَعُوا نَصِيحَتَهُ، وَهَدَّدُوهُ أَنْ يُخْرِجُوهُ مِنْ قَرْيَتِهِمْ هُوَ وَمَنْ آمَنَ مَعَهُ، وَسَخِرُوا مِنْهُمْ لِأَنَّهُمْ يَتَطَهَّرُونَ.",
+   "scene": "The town gate seen from inside, half shut, the road outside leading to the hills. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "الدعاء",
+   "narration": "فَدَعَا لُوطٌ رَبَّهُ أَنْ يَنْصُرَهُ عَلَى الْقَوْمِ الْمُفْسِدِينَ، وَأَنْ يُنَجِّيَهُ وَأَهْلَهُ.",
+   "scene": "The small house at night: the lamp in the window, the sky full of stars above. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "7",
+   "label": "اخرج بالليل",
+   "narration": "فَأَرْسَلَ اللهُ مَلَائِكَةً، وَأَمَرُوا لُوطًا أَنْ يَخْرُجَ بِأَهْلِهِ فِي اللَّيْلِ، وَأَلَّا يَلْتَفِتَ مِنْهُمْ أَحَدٌ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The road from the town to the hills deep in the night, lit by the moon. No angel in any form, nobody drawn, no footprints.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "8",
+   "label": "قبل الفجر",
+   "narration": "فَخَرَجَ لُوطٌ وَالْمُؤْمِنُونَ مِنْ أَهْلِهِ قَبْلَ الْفَجْرِ. أَمَّا امْرَأَتُهُ فَلَمْ تُؤْمِنْ، فَبَقِيَتْ مَعَ قَوْمِهَا.",
+   "scene": "The hills just before dawn, the town small and dark far behind in the plain. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "9",
+   "label": "العذاب",
+   "narration": "وَفِي الصَّبَاحِ نَزَلَ الْعَذَابُ عَلَى تِلْكَ الْقَرْيَةِ، فَانْقَلَبَتْ، وَأَمْطَرَ اللهُ عَلَيْهَا حِجَارَةً.",
+   "scene": "From the far hills at sunrise: where the town stood, only a great cloud of dust and a dark sky over the plain. Nothing shown close, no body, nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "10",
+   "label": "النجاة",
+   "narration": "وَنَجَّى اللهُ لُوطًا وَمَنْ آمَنَ مَعَهُ. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "A green valley beyond the hills in clear morning light, a spring and trees. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "7",
+   "surah": 11,
+   "ayahFrom": 81,
+   "ayahTo": 81,
+   "label": "سورة هود، الآية ٨١"
+  },
+  {
+   "after": "10",
+   "surah": 54,
+   "ayahFrom": 34,
+   "ayahTo": 35,
+   "label": "سورة القمر، الآيتان ٣٤ و٣٥"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَبْتَعِدَ عَنِ الْأَعْمَالِ الْقَبِيحَةِ وَعَنْ رُفَقَاءِ السُّوءِ، وَأَنْ نُحِبَّ الطَّهَارَةَ، وَأَنَّ اللهَ يُنَجِّي عِبَادَهُ الْمُؤْمِنِينَ.",
+ "lessonScene": "Closing card on the green valley of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 21,
+  "ayahFrom": 74,
+  "ayahTo": 75,
+  "label": "سورة الأنبياء، الآيتان ٧٤ و٧٥"
+ },
+ "clips": {
+  "segments": "st.s07.<segment id>",
+  "lesson": "st.s07.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. Nothing of what the people did is shown or told beyond the three general phrases of segment 3. The coming of the angels as guests (11:77 to 80) is left out for children. No angel in any form.",
+  "For the sharia reviewers: the deeds of the people are named only as ugly deeds that none did before them, cutting the road, and evil in their gatherings (7:80, 29:29).",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

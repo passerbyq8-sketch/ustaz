@@ -1,0 +1,121 @@
+{
+ "id": "s19",
+ "shelf": "prophets",
+ "n": 19,
+ "title": "قصة مريم وابنها عيسى عليه السلام",
+ "source": [
+  "القرآن الكريم: سورة آل عمران (الآيات ٣٥ إلى ٥٩)، وسورة مريم (١٦ إلى ٣٦)، وسورة المائدة (الآيتان ٧٥ و١١٠)، وسورة النساء (١٥٧ و١٥٨)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "مريم وعيسى",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ مَرْيَمَ الصِّدِّيقَةِ، وَابْنِهَا نَبِيِّ اللهِ عِيسَى عَلَيْهِ السَّلَامُ.",
+   "scene": "Title scene. An old town of stone on a hill with olive trees, a house of worship with a plain dome at its top, morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "النذر",
+   "narration": "نَذَرَتْ أُمُّ مَرْيَمَ مَا فِي بَطْنِهَا لِعِبَادَةِ اللهِ. فَلَمَّا وَلَدَتْ مَرْيَمَ سَأَلَتِ اللهَ أَنْ يَحْفَظَهَا وَذُرِّيَّتَهَا مِنَ الشَّيْطَانِ.",
+   "scene": "A small stone house at night with a lamp in its window, the house of worship on the hill above it under the stars. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "3",
+   "label": "رزق من الله",
+   "narration": "فَتَقَبَّلَهَا اللهُ، وَنَشَأَتْ مَرْيَمُ نَشْأَةً طَيِّبَةً، وَكَفَلَهَا نَبِيُّ اللهِ زَكَرِيَّا عَلَيْهِ السَّلَامُ. وَكَانَ كُلَّمَا دَخَلَ عَلَيْهَا مَكَانَ عِبَادَتِهَا وَجَدَ عِنْدَهَا رِزْقًا، فَتُخْبِرُهُ أَنَّهُ مِنْ عِنْدِ اللهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Inside a small prayer room of stone: a niche with a lamp, a woven mat, and a bowl of fresh fruit in a shaft of light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "البشرى",
+   "narration": "وَكَبِرَتْ مَرْيَمُ عَابِدَةً طَاهِرَةً. فَبَشَّرَتْهَا الْمَلَائِكَةُ بِأَنَّ اللهَ اصْطَفَاهَا، وَأَنَّهُ سَيَرْزُقُهَا وَلَدًا اسْمُهُ الْمَسِيحُ عِيسَى ابْنُ مَرْيَمَ.",
+   "scene": "The prayer room: the lamp, the mat, soft light through a high window. No angel in any form, no wings, no shapes in the light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "قدرة الله",
+   "narration": "فَتَعَجَّبَتْ: كَيْفَ يَكُونُ لَهَا وَلَدٌ وَلَيْسَ لَهَا زَوْجٌ؟ فَعَلِمَتْ أَنَّ اللهَ يَخْلُقُ مَا يَشَاءُ، وَلَا يُعْجِزُهُ شَيْءٌ.",
+   "scene": "Only sky over the hills at dawn: wide, clear, the first light spreading. Nothing with a face or a body.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "عند النخلة",
+   "narration": "وَلَمَّا جَاءَ وَقْتُ الْوِلَادَةِ ذَهَبَتْ مَرْيَمُ إِلَى مَكَانٍ بَعِيدٍ عِنْدَ نَخْلَةٍ. فَرَزَقَهَا اللهُ هُنَاكَ مَاءً تَشْرَبُ مِنْهُ، وَرُطَبًا تَأْكُلُهُ مِنَ النَّخْلَةِ.",
+   "scene": "A lone palm tree heavy with dates beside a small clear stream in a quiet valley; a few fresh dates on the grass. Nobody drawn, no baby and no cradle.",
+   "ambience": "water"
+  },
+  {
+   "id": "7",
+   "label": "إلى قومها",
+   "narration": "ثُمَّ جَاءَتْ قَوْمَهَا تَحْمِلُ وَلِيدَهَا، فَتَعَجَّبُوا وَأَنْكَرُوا عَلَيْهَا. فَأَشَارَتْ إِلَيْهِ، فَقَالُوا: كَيْفَ نُكَلِّمُ طِفْلًا فِي الْمَهْدِ؟",
+   "scene": "The road into the stone town by day, its gate open, the street beyond it empty. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "كلام في المهد",
+   "narration": "فَأَنْطَقَ اللهُ عِيسَى وَهُوَ فِي الْمَهْدِ، فَأَخْبَرَهُمْ أَنَّهُ عَبْدُ اللهِ، وَأَنَّ اللهَ جَعَلَهُ نَبِيًّا مُبَارَكًا. هَيَّا نَسْتَمِعْ إِلَى الْآيَاتِ.",
+   "scene": "The town square in bright calm light, a tree in its middle, doves on the roofs as far plain shapes. Nobody drawn, no baby and no cradle.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "الإنجيل والمعجزات",
+   "narration": "وَلَمَّا كَبِرَ عِيسَى عَلَيْهِ السَّلَامُ دَعَا بَنِي إِسْرَائِيلَ إِلَى عِبَادَةِ اللهِ وَحْدَهُ، وَأَنْزَلَ اللهُ عَلَيْهِ الْإِنْجِيلَ، وَأَيَّدَهُ بِمُعْجِزَاتٍ عَظِيمَةٍ: فَكَانَ يَشْفِي الْمَرِيضَ وَالْأَعْمَى بِإِذْنِ اللهِ.",
+   "scene": "A green hillside by a lake in morning light, a path winding through wild flowers. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "رفعه الله",
+   "narration": "وَأَرَادَ أَعْدَاؤُهُ أَنْ يَقْتُلُوهُ، فَنَجَّاهُ اللهُ مِنْهُمْ وَرَفَعَهُ إِلَيْهِ، فَلَمْ يَقْدِرُوا عَلَى قَتْلِهِ وَلَا صَلْبِهِ.",
+   "scene": "Only sky at evening over the hills: high clouds lit from above, the first stars. No cross, no figure, nothing rising, nobody drawn.",
+   "ambience": "night-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "3",
+   "surah": 3,
+   "ayahFrom": 37,
+   "ayahTo": 37,
+   "label": "سورة آل عمران، الآية ٣٧"
+  },
+  {
+   "after": "8",
+   "surah": 19,
+   "ayahFrom": 30,
+   "ayahTo": 33,
+   "label": "سورة مريم، الآيات ٣٠ إلى ٣٣"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ عِيسَى عَبْدُ اللهِ وَرَسُولُهُ، خَلَقَهُ اللهُ مِنْ أُمٍّ بِلَا أَبٍ، كَمَا خَلَقَ آدَمَ مِنْ غَيْرِ أَبٍ وَلَا أُمٍّ، وَأَنَّ اللهَ قَادِرٌ عَلَى كُلِّ شَيْءٍ.",
+ "lessonScene": "Closing card on the evening sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 3,
+  "ayahFrom": 59,
+  "ayahTo": 59,
+  "label": "سورة آل عمران، الآية ٥٩"
+ },
+ "clips": {
+  "segments": "st.s19.<segment id>",
+  "lesson": "st.s19.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: not Maryam, not her mother, not Zakariyya, not Isa at any age. No baby, no cradle, no angel in any form. No cross is drawn anywhere.",
+  "The words of the people in segment 7 are the verse's own meaning (19:29); the words of Isa are on the card, never in a voice.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s14: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. No Pharaoh, no sorcerer and no soldier is drawn. No snake is drawn: ropes, sticks and one staff only. The swarm of part 7 is a far plain grey cloud drawn by the page. The sea of part 9 is two walls of water and a dry road with nobody on it, and nothing is shown in the water at the end.",
+ "scenes": {
+  "1": {"pic":"q1","cam":[0.1,0.5],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":4,"w":44}]},
+  "2": {"pic":"g2","cam":[0.25,0.5],"sec":13},
+  "3": {"pic":"q3","cam":[0.2,0.65],"sec":13,"layers":[{"kind":"glow","cls":"sunrays","x":28,"y":52,"w":44}]},
+  "4": {"pic":"q4","cam":[0.3,0.6],"sec":12,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "5": {"pic":"q5","still":true,"cam":[0.35,0.5],"sec":14,"layers":[{"kind":"plate","pic":"q5b","cls":"xfade","at":0.6,"dur":3}]},
+  "6": {"pic":"q6","cam":[0.3,0.55],"sec":12,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":8,"w":60}]},
+  "7": {"pic":"q7","amb":"storm","still":true,"cam":[0.3,0.6],"sec":12,"layers":[{"kind":"fx","cls":"walk","x":54,"y":45.5,"w":40,"h":7.5,"at":0.05,"dur":40,"style":"--to:-45%;border-radius:50%;background:radial-gradient(ellipse at 40% 50%, rgba(72, 72, 76, .62) 0%, rgba(72, 72, 76, .3) 45%, rgba(72, 72, 76, 0) 70%), radial-gradient(ellipse at 72% 44%, rgba(84, 84, 88, .5) 0%, rgba(84, 84, 88, 0) 58%)"},{"kind":"fx","cls":"rain soft"}]},
+  "8": {"pic":"q8","amb":"shore-dawn","cam":[0.2,0.5],"sec":16},
+  "9": {"pic":"q9","amb":"sea-calm","still":true,"cam":[0.3,0.55],"sec":12},
+  "10": {"pic":"q10","amb":"sea-calm","cam":[0.3,0.55],"sec":11,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":33,"w":50}]},
+  "end": {"pic":"q10","still":true,"cam":[0.4,0.4],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":30,"y":33,"w":50}]}
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s13: one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints. The flocks are far flat shapes with no faces. The light of part 8 is plain light around a tree: no fire with a shape and no figure. The snake and the hand of part 9 are not drawn: a staff lies on the sand, and beside it a track.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.55],"sec":10,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "2": {"pic":"p2","amb":"deep-quiet","cam":[0.15,0.5],"sec":13},
+  "3": {"pic":"p3","still":true,"cam":[0.35,0.7],"sec":14,"layers":[{"pic":"crowd","cls":"","x":26,"y":67.5,"w":66},{"pic":"small","cls":"","x":70,"y":53.2,"w":22}]},
+  "4": {"pic":"p4","amb":"harbour","still":true,"cam":[0.2,0.55],"sec":14,"layers":[{"pic":"drink","cls":"","flip":true,"x":66,"y":37,"w":34},{"kind":"fx","cls":"ripple","x":38,"y":55,"w":36,"h":8}]},
+  "5": {"pic":"p5","cam":[0.2,0.5],"sec":8},
+  "6": {"pic":"p6","amb":"deep-quiet","still":true,"cam":[0.3,0.7],"sec":13,"layers":[{"kind":"fx","cls":"winlight","x":34,"y":56.5,"w":9},{"kind":"fx","cls":"winlight","x":39.5,"y":66.3,"w":6},{"pic":"fold","cls":"","x":55,"y":62.6,"w":22}]},
+  "7": {"pic":"p7","amb":"deep-quiet","still":true,"cam":[0.1,0.45],"sec":13,"layers":[{"kind":"fx","cls":"winlight","x":52.5,"y":49.2,"w":12}]},
+  "8": {"pic":"p8","amb":"deep-quiet","cam":[0.2,0.55],"sec":12,"layers":[{"kind":"glow","cls":"moonglow","x":0,"y":36,"w":100},{"kind":"glow","cls":"sunrays","x":22,"y":42,"w":56}]},
+  "9": {"pic":"p9","amb":"deep-quiet","still":true,"cam":[0.25,0.55],"sec":12},
+  "10": {"pic":"p10","cam":[0.15,0.5],"sec":14,"layers":[{"kind":"glow","cls":"sunrays","x":50,"y":22,"w":50}]},
+  "end": {"pic":"p10","still":true,"cam":[0.35,0.35],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":50,"y":22,"w":50}]}
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "id": "s15",
+ "shelf": "prophets",
+ "n": 15,
+ "title": "قصة داود عليه السلام وجالوت",
+ "source": [
+  "القرآن الكريم: سورة البقرة (الآيات ٢٤٦ إلى ٢٥١)، وسورة سبأ (الآيتان ١٠ و١١)، وسورة ص (١٧ إلى ٢٦)، وسورة الأنبياء (٧٩ و٨٠)، وسورة النساء (الآية ١٦٣)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "النصر من الله",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ نَبِيِّ اللهِ دَاوُدَ عَلَيْهِ السَّلَامُ، وَكَيْفَ نَصَرَ اللهُ الْمُؤْمِنِينَ عَلَى جَالُوتَ.",
+   "scene": "Title scene. A wide valley between hills at dawn, a river crossing it. The story title in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "طلب الملك",
+   "narration": "بَعْدَ زَمَنِ مُوسَى عَلَيْهِ السَّلَامُ، كَانَ بَنُو إِسْرَائِيلَ مَظْلُومِينَ، أَخْرَجَهُمْ أَعْدَاؤُهُمْ مِنْ دِيَارِهِمْ. فَطَلَبُوا مِنْ نَبِيٍّ لَهُمْ أَنْ يَجْعَلَ لَهُمْ مَلِكًا يُقَاتِلُونَ مَعَهُ فِي سَبِيلِ اللهِ.",
+   "scene": "A town of stone houses seen from a hill, its gates open and its streets empty; tents pitched far outside it. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "طالوت",
+   "narration": "فَاخْتَارَ اللهُ لَهُمْ طَالُوتَ مَلِكًا، وَزَادَهُ قُوَّةً فِي الْعِلْمِ وَالْجِسْمِ.",
+   "scene": "A camp at sunrise: rows of plain tents and one tall banner on a pole in the middle. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "اختبار النهر",
+   "narration": "وَسَارَ طَالُوتُ بِالْجَيْشِ، وَاخْتَبَرَهُمُ اللهُ بِنَهَرٍ فِي الطَّرِيقِ: أَلَّا يَشْرَبُوا مِنْهُ إِلَّا غَرْفَةً بِالْيَدِ. فَشَرِبَ أَكْثَرُهُمْ، وَصَبَرَ قَلِيلٌ مِنْهُمْ.",
+   "scene": "A clear river across a dry road under a hot sun; on the near bank many water skins lie thrown down, on the far bank a few banners go on. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "5",
+   "label": "الفئة القليلة",
+   "narration": "وَلَمَّا رَأَوْا جَيْشَ جَالُوتَ الْكَبِيرَ خَافَ بَعْضُهُمْ. لَكِنَّ الْمُؤْمِنِينَ الصَّابِرِينَ قَالُوا إِنَّ الْجَمَاعَةَ الْقَلِيلَةَ قَدْ تَغْلِبُ الْجَمَاعَةَ الْكَثِيرَةَ إِذَا أَرَادَ اللهُ، وَإِنَّ اللهَ مَعَ الصَّابِرِينَ.",
+   "scene": "The valley from a hilltop: on the far side a very large camp, many tents and banners and a haze of dust; on the near side a small camp with a few banners. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "الدعاء",
+   "narration": "ثُمَّ دَعَوُا اللهَ أَنْ يُصَبِّرَهُمْ وَيُثَبِّتَهُمْ وَيَنْصُرَهُمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The small camp at first light: its few banners still, a calm sky opening above it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "داود وجالوت",
+   "narration": "فَنَصَرَهُمُ اللهُ. وَكَانَ فِي جَيْشِ طَالُوتَ دَاوُدُ عَلَيْهِ السَّلَامُ، فَقَتَلَ جَالُوتَ الظَّالِمَ، وَانْهَزَمَ جَيْشُهُ.",
+   "scene": "The valley after the battle, seen from far: the large camp empty, its banners fallen, dust settling; the small banners standing on the hill. No body, no weapon in use, nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "الملك والحكمة",
+   "narration": "وَأَعْطَى اللهُ دَاوُدَ الْمُلْكَ وَالْحِكْمَةَ، وَجَعَلَهُ نَبِيًّا، وَأَنْزَلَ عَلَيْهِ كِتَابًا اسْمُهُ الزَّبُورُ.",
+   "scene": "A stone hall with tall windows in morning light, light falling on its empty floor. Nobody drawn, no seat and no throne, no book shown open with writing.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "الجبال والطير",
+   "narration": "وَكَانَ دَاوُدُ كَثِيرَ الذِّكْرِ وَالتَّسْبِيحِ، فَكَانَتِ الْجِبَالُ وَالطَّيْرُ تُسَبِّحُ مَعَهُ. وَأَلَانَ اللهُ لَهُ الْحَدِيدَ، فَكَانَ يَصْنَعُ مِنْهُ الدُّرُوعَ، وَيَأْكُلُ مِنْ عَمَلِ يَدِهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Mountains at sunrise with flocks of birds over them, far plain shapes with no faces; in front, a workbench with an anvil and a coat of small iron rings laid on it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "الحكم بالعدل",
+   "narration": "وَكَانَ دَاوُدُ يَحْكُمُ بَيْنَ النَّاسِ بِالْعَدْلِ، وَيَرْجِعُ إِلَى اللهِ بِالتَّوْبَةِ وَالدُّعَاءِ.",
+   "scene": "The stone hall at evening: a pair of plain scales on a table, a lamp, the stars showing through the window. Nobody drawn.",
+   "ambience": "night-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 2,
+   "ayahFrom": 250,
+   "ayahTo": 250,
+   "label": "سورة البقرة، الآية ٢٥٠"
+  },
+  {
+   "after": "9",
+   "surah": 34,
+   "ayahFrom": 10,
+   "ayahTo": 10,
+   "label": "سورة سبأ، الآية ١٠"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ النَّصْرَ مِنْ عِنْدِ اللهِ، وَلَيْسَ بِكَثْرَةِ الْعَدَدِ، وَأَنْ نَصْبِرَ وَنَدْعُوَ اللهَ، وَأَنْ نُكْثِرَ مِنْ ذِكْرِهِ وَشُكْرِهِ.",
+ "lessonScene": "Closing card on the mountains of scene 9. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 38,
+  "ayahFrom": 17,
+  "ayahTo": 17,
+  "label": "سورة ص، الآية ١٧"
+ },
+ "clips": {
+  "segments": "st.s15.<segment id>",
+  "lesson": "st.s15.lesson"
+ },
+ "books": [
+  "FC-000103"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: no prophet, no king, no soldier, no giant. Armies are tents, banners and dust seen from far. No fight is shown and no body.",
+  "That Dawud ate from the work of his hand is from a hadith in Sahih al-Bukhari; the narration only retells it.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}
