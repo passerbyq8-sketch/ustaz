@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s23: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no footprints. Neither of the two men is drawn. The ruin of parts 8 and 9 is fallen trellises, bare vines, a dry river bed and empty baskets: no fire, nothing burning and nothing frightening.",
+ "scenes": {
+  "1": {"pic":"g1","cam":[0.15,0.7],"sec":8},
+  "2": {"pic":"g2","cam":[0.3,0.75],"sec":9},
+  "3": {"pic":"g3","amb":"harbour","cam":[0.25,0.85],"sec":11},
+  "4": {"pic":"g4","cam":[0.4,0.85],"sec":10},
+  "5": {"pic":"g5","cam":[0.1,0.7],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":-11.7,"w":70}]},
+  "6": {"pic":"g6","cam":[0.15,0.7],"sec":11},
+  "7": {"pic":"g7","cam":[0.35,0.8],"sec":11,"layers":[{"kind":"glow","cls":"sunrays","x":28,"y":24.1,"w":60}]},
+  "8": {"pic":"g8","cam":[0.2,0.8],"sec":8,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "9": {"pic":"g9","cam":[0.45,0.9],"sec":12},
+  "10": {"pic":"g10","cam":[0.8,0.15],"sec":8,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":43.5,"w":80}]},
+  "end": {"pic":"g10","still":true,"cam":[0.3,0.3],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":43.5,"w":80}]}
+ }
+}

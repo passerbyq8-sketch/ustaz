@@ -1,0 +1,17 @@
+{
+ "about": "The pictures of story s24: one painted plate for each of the eleven parts, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no footprints. Musa, his servant and al-Khidr are never drawn in any form, nor the boy, the king or the villagers: no bags, no cloth, no outline, no tools held. The fish of part 4 is one small flat dark shape with no face that the page moves away along the open channel in the water. Part 8 is an empty path by the shore and nothing else: nothing of what that part tells is shown. The boats of parts 7 and 10 are empty, the banner of the far ship is plain, and the treasure of part 11 is not shown.",
+ "scenes": {
+  "1": {"pic":"k1","cam":[0.2,0.7],"sec":7,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":6.3,"w":70}]},
+  "2": {"pic":"k2","cam":[0.15,0.85],"sec":17},
+  "3": {"pic":"k3","cam":[0.3,0.8],"sec":15},
+  "4": {"pic":"k4","still":true,"cam":[0.55,1],"sec":13,"layers":[{"pic":"fish","cls":"leave","flip":true,"x":20.5,"y":65,"w":9,"at":0.2,"dur":10,"style":"rotate:55deg;--tx:640%;--ty:0%"}]},
+  "5": {"pic":"k5","cam":[0.3,0.8],"sec":14},
+  "6": {"pic":"k6","cam":[0.3,0.8],"sec":16},
+  "7": {"pic":"k7","cam":[0.3,0.65],"sec":13},
+  "8": {"pic":"k8","cam":[0.3,0.75],"sec":11},
+  "9": {"pic":"k9","cam":[0.2,0.7],"sec":16},
+  "10": {"pic":"k10","cam":[0.25,0.65],"sec":24},
+  "11": {"pic":"k11","still":true,"cam":[0.15,0.55],"sec":17,"layers":[{"kind":"glow","cls":"sunrays","x":37,"y":26.9,"w":50},{"kind":"fx","cls":"winlight","x":35.5,"y":33.7,"w":10}]},
+  "end": {"pic":"k1","still":true,"cam":[0.45,0.45],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":6.3,"w":70}]}
+ }
+}

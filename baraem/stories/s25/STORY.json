@@ -1,0 +1,122 @@
+{
+ "id": "s25",
+ "shelf": "quran",
+ "n": 25,
+ "title": "قصة ذي القرنين",
+ "source": [
+  "القرآن الكريم: سورة الكهف (الآيات ٨٣ إلى ٩٨)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "ذو القرنين",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ ذِي الْقَرْنَيْنِ مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A wide land at sunrise with a road going toward far mountains. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "تمكين من الله",
+   "narration": "كَانَ ذُو الْقَرْنَيْنِ مَلِكًا عَادِلًا صَالِحًا، مَكَّنَ اللهُ لَهُ فِي الْأَرْضِ، وَأَعْطَاهُ مِنْ كُلِّ شَيْءٍ سَبَبًا يَصِلُ بِهِ إِلَى مَا يُرِيدُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A great camp on a plain in morning light: many plain tents, banners, carts loaded with tools and timber. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "إلى المغرب",
+   "narration": "فَسَارَ حَتَّى وَصَلَ إِلَى أَقْصَى الْمَغْرِبِ، حَيْثُ تَغْرُبُ الشَّمْسُ، فَوَجَدَ هُنَاكَ قَوْمًا.",
+   "scene": "A far western shore at sunset: the sun going down over dark water, a small settlement of plain houses near the shore. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "4",
+   "label": "العدل",
+   "narration": "فَحَكَمَ فِيهِمْ بِالْعَدْلِ: مَنْ ظَلَمَ عَاقَبَهُ، وَمَنْ آمَنَ وَعَمِلَ صَالِحًا أَحْسَنَ إِلَيْهِ، وَقَالَ لَهُ قَوْلًا لَيِّنًا.",
+   "scene": "The settlement in calm morning light: plain houses round a square, a pair of plain scales on a stone table in the square. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "إلى المشرق",
+   "narration": "ثُمَّ سَارَ حَتَّى وَصَلَ إِلَى أَقْصَى الْمَشْرِقِ، حَيْثُ تَطْلُعُ الشَّمْسُ، فَوَجَدَ قَوْمًا لَيْسَ لَهُمْ مَا يَسْتُرُهُمْ مِنْ حَرِّهَا.",
+   "scene": "A far eastern plain at sunrise: bare open ground with no trees and no houses, a very large rising sun. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "بين الجبلين",
+   "narration": "ثُمَّ سَارَ حَتَّى وَصَلَ إِلَى مَكَانٍ بَيْنَ جَبَلَيْنِ عَالِيَيْنِ، فَوَجَدَ عِنْدَهُمَا قَوْمًا لَا يَكَادُونَ يَفْهَمُونَ كَلَامَ غَيْرِهِمْ.",
+   "scene": "A narrow pass between two high mountains, a small village of plain houses at its mouth, daylight. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "الشكوى",
+   "narration": "فَشَكَوْا إِلَيْهِ يَأْجُوجَ وَمَأْجُوجَ، وَهُمْ قَوْمٌ يُفْسِدُونَ فِي الْأَرْضِ. وَعَرَضُوا عَلَيْهِ مَالًا لِيَبْنِيَ لَهُمْ سَدًّا يَحْمِيهِمْ مِنْهُمْ.",
+   "scene": "The pass at dusk, dim beyond it; before it the village with its doors shut and its fields trampled. Nobody drawn, and nothing at all shown beyond the pass: no shape, no shadow, no eyes.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "ما أعطاني ربي خير",
+   "narration": "فَلَمْ يَأْخُذْ مِنْهُمْ مَالًا، وَقَالَ إِنَّ مَا أَعْطَاهُ اللهُ خَيْرٌ، وَطَلَبَ مِنْهُمْ أَنْ يُعِينُوهُ بِقُوَّتِهِمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Chests and sacks laid on the ground before the pass, left untouched; beside them hammers, tongs and carts of iron blocks. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "السد",
+   "narration": "فَجَمَعُوا قِطَعَ الْحَدِيدِ حَتَّى مَلَأَتْ مَا بَيْنَ الْجَبَلَيْنِ. ثُمَّ أَوْقَدُوا عَلَيْهَا النَّارَ، وَصَبَّ عَلَيْهَا النُّحَاسَ الْمُذَابَ، فَصَارَتْ سَدًّا قَوِيًّا، لَا يَسْتَطِيعُ يَأْجُوجُ وَمَأْجُوجُ أَنْ يَصْعَدُوهُ وَلَا أَنْ يَثْقُبُوهُ.",
+   "scene": "The pass filled from side to side with a wall of stacked iron blocks between the two mountains, glowing red at its foot where furnaces with bellows stand, bright molten copper along its top. Nobody drawn.",
+   "ambience": "fire"
+  },
+  {
+   "id": "10",
+   "label": "رحمة من ربي",
+   "narration": "وَلَمْ يَفْتَخِرْ ذُو الْقَرْنَيْنِ بِعَمَلِهِ، بَلْ قَالَ إِنَّ هَذَا رَحْمَةٌ مِنْ رَبِّهِ.",
+   "scene": "The finished barrier in clear morning light: a smooth dark wall of metal between the two mountains, the village at peace before it, its doors open. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "2",
+   "surah": 18,
+   "ayahFrom": 84,
+   "ayahTo": 84,
+   "label": "سورة الكهف، الآية ٨٤"
+  },
+  {
+   "after": "8",
+   "surah": 18,
+   "ayahFrom": 95,
+   "ayahTo": 95,
+   "label": "سورة الكهف، الآية ٩٥"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَسْتَعْمِلَ مَا أَعْطَانَا اللهُ فِي الْخَيْرِ وَنَفْعِ النَّاسِ، وَأَنْ نَعْدِلَ بَيْنَهُمْ، وَأَنَّ كُلَّ خَيْرٍ نَعْمَلُهُ هُوَ رَحْمَةٌ مِنَ اللهِ.",
+ "lessonScene": "Closing card on the barrier of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 18,
+  "ayahFrom": 98,
+  "ayahTo": 98,
+  "label": "سورة الكهف، الآية ٩٨"
+ },
+ "clips": {
+  "segments": "st.s25.<segment id>",
+  "lesson": "st.s25.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. Dhul-Qarnayn is never drawn, in any form: no figure, no shadow, no hand, no crown, helmet or other personal object standing for him. The peoples he met are not drawn.",
+  "Ya'juj and Ma'juj are never drawn in any form: nothing is shown beyond the pass, no shape, shadow or eyes. Scene 9 shows the work only: iron, fire and copper, with nobody near them.",
+  "His words are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}
