@@ -348,6 +348,9 @@
       void vcard.offsetWidth; vcard.classList.add('on');
       timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, Math.max(8000, Math.min(34000, 4000 + 75 * Array.from(m.text).length)));
     }
+    // the listen button's words follow the number of verses its card shows: one verse, two verses, three or more (the stories' index
+    // carries the three forms; without them the button keeps the one-verse words of the content file)
+    function listenWords(n) { var w = (B.packWords || {}).listen || {}; return (n === 1 ? w.one : n === 2 ? w.two : w.many) || t('story.ayah.listen'); }
     // the last card: what we learned, the verse again with a button for the reciter, the sources, and the way back to the start
     function endCard(my) {
       B.sfx.amb(pack.scenes === 'yunus' ? 'sea-calm' : 'day-calm');
@@ -362,7 +365,7 @@
           h('span', { class: 'label honey', text: t('story.lesson') }), said,
           m && vs.length ? h('span', { class: 'label', text: m.label || '' }) : null, m && vs.length ? verseEl(vs, m) : null,
           h('div', { class: 'acts' },
-            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), t('story.ayah.listen')) : null,
+            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
             h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
           sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
         void vcard.offsetWidth; vcard.classList.add('on');
