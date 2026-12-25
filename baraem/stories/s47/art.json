@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s47: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The companion the story is about is never drawn and nothing stands for him, nor for anyone else in it. Part 4 is a wide valley at sunset with many small far fires: no rider and no camel. Part 8 is an empty road with one small far banner at its head: no men, no horses. No weapon anywhere; the banner is plain.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.75],"sec":7},
+  "2": {"pic":"p2","cam":[0.3,0.7],"sec":6},
+  "3": {"pic":"p3","cam":[0.15,0.8],"sec":11},
+  "4": {"pic":"p4","cam":[0.15,0.85],"sec":14,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":20.3,"w":70}]},
+  "5": {"pic":"p5","cam":[0.2,0.7],"sec":10},
+  "6": {"pic":"p6","cam":[0.2,0.7],"sec":5},
+  "7": {"pic":"p7","cam":[0.2,0.65],"sec":10},
+  "8": {"pic":"p8","cam":[0.8,0.3],"sec":5},
+  "end": {"pic":"p8","still":true,"cam":[0.45,0.45],"sec":3}
+ }
+}

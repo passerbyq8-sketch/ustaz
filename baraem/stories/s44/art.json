@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s44: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The companion the story is about is never drawn and nothing stands for him, nor for anyone else in it. Part 5 is an empty sandy square with a ball of cloth strips and a few sticks left on the ground: no boys. The box of part 8 is a closed box on a shelf.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.7],"sec":6},
+  "2": {"pic":"p2","cam":[0.25,0.75],"sec":8},
+  "3": {"pic":"p3","cam":[0.2,0.7],"sec":9},
+  "4": {"pic":"p4","cam":[0.2,0.85],"sec":13},
+  "5": {"pic":"p5","cam":[0.3,0.75],"sec":13},
+  "6": {"pic":"p6","cam":[0.25,0.75],"sec":16},
+  "7": {"pic":"p7","cam":[0.25,0.7],"sec":10},
+  "8": {"pic":"p8","cam":[0.25,0.6],"sec":7},
+  "end": {"pic":"p8","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}

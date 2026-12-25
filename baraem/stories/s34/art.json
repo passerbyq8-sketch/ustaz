@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s34: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The man is never drawn, in any form: nothing lies under the tree but the basket and the jug. The donkey of parts 2 and 8 is one far flat shape of one colour with no face that the page sets under the tree. Part 7 is an old rope and a faded cloth in the grass: no bones and nothing frightening. Part 4 shows one tree through the years, its leaves green, yellow, gone and green again.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.8],"sec":6},
+  "2": {"pic":"p2","still":true,"cam":[0.25,0.7],"sec":12,"layers":[{"pic":"donkey","cls":"","x":47,"y":60.2,"w":11}]},
+  "3": {"pic":"p3","cam":[0.25,0.8],"sec":11},
+  "4": {"pic":"p4","cam":[0.35,0.65],"sec":5},
+  "5": {"pic":"p5","cam":[0.05,0.7],"sec":9},
+  "6": {"pic":"p6","cam":[0.3,0.75],"sec":9},
+  "7": {"pic":"p7","cam":[0.3,0.75],"sec":6},
+  "8": {"pic":"p8","still":true,"cam":[0.2,0.7],"sec":12,"layers":[{"pic":"donkey","cls":"","x":40,"y":62,"w":12}]},
+  "9": {"pic":"p9","cam":[0.65,0.2],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":15,"y":17.5,"w":80}]},
+  "10": {"pic":"p10","cam":[0.2,0.8],"sec":9},
+  "end": {"pic":"p10","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}

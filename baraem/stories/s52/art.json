@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s52: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The companion the story is about is never drawn and nothing stands for him, nor for anyone else in it. The camels of part 3 are far flat shapes of one colour with no riders that the page moves along the horizon. The mats of parts 5 and 6 are empty mats in their place, the one at the front as the pack's scene line asks. The shirt of parts 7 and 8 is a folded cloth on a mat, then a cloth hung over a line: never worn and never shaped like a body.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.25,0.8],"sec":7},
+  "2": {"pic":"p2","amb":"harbour","cam":[0.3,0.75],"sec":8},
+  "3": {"pic":"p3","still":true,"cam":[0.2,0.6],"sec":13,"layers":[{"pic":"camline","cls":"walk","flip":true,"x":58,"y":47.2,"w":30,"at":0.03,"dur":40,"style":"--to:-28%"}]},
+  "4": {"pic":"p4","cam":[0.2,0.75],"sec":9},
+  "5": {"pic":"p5","cam":[0.3,0.85],"sec":12},
+  "6": {"pic":"p6","cam":[0.3,0.8],"sec":13},
+  "7": {"pic":"p7","cam":[0.15,0.75],"sec":5},
+  "8": {"pic":"p8","cam":[0.2,0.7],"sec":5},
+  "end": {"pic":"p8","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}

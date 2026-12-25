@@ -1,0 +1,124 @@
+{
+ "id": "s36",
+ "shelf": "sunnah",
+ "n": 36,
+ "title": "الأبرص والأقرع والأعمى",
+ "source": [
+  "متفق عليه (البخاري ومسلم)، من حديث أبي هريرة رضي الله عنه"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة من السنة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ أَخْبَرَنَا بِهَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: قِصَّةِ الْأَبْرَصِ وَالْأَقْرَعِ وَالْأَعْمَى.",
+   "scene": "Title scene. A wide plain at morning with three small poor huts far apart from one another. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "ثلاثة رجال",
+   "narration": "كَانَ فِي بَنِي إِسْرَائِيلَ ثَلَاثَةُ رِجَالٍ: أَبْرَصُ فِي جِلْدِهِ مَرَضٌ، وَأَقْرَعُ لَيْسَ لَهُ شَعَرٌ، وَأَعْمَى لَا يَرَى. فَأَرَادَ اللهُ أَنْ يَخْتَبِرَهُمْ، فَأَرْسَلَ إِلَيْهِمْ مَلَكًا.",
+   "scene": "The three poor huts closer: plain clay walls, a worn mat at each door, an empty bowl. Nobody drawn: no man, no illness shown on anyone.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "3",
+   "label": "الأبرص",
+   "narration": "جَاءَ الْمَلَكُ إِلَى الْأَبْرَصِ، وَسَأَلَهُ عَنْ أَحَبِّ شَيْءٍ إِلَيْهِ. فَتَمَنَّى جِلْدًا حَسَنًا، فَمَسَحَهُ الْمَلَكُ فَشُفِيَ بِإِذْنِ اللهِ. ثُمَّ تَمَنَّى الْإِبِلَ، فَأُعْطِيَ نَاقَةً.",
+   "scene": "The first hut in soft morning light; beside it, far from us, one she-camel as a flat shape of one colour tied to a post. Nobody drawn; the angel is not drawn in any form.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الأقرع",
+   "narration": "ثُمَّ جَاءَ إِلَى الْأَقْرَعِ، فَتَمَنَّى شَعَرًا حَسَنًا، فَمَسَحَهُ فَصَارَ لَهُ شَعَرٌ حَسَنٌ. ثُمَّ تَمَنَّى الْبَقَرَ، فَأُعْطِيَ بَقَرَةً.",
+   "scene": "The second hut; beside it, far from us, one cow as a flat shape of one colour on a patch of grass. Nobody drawn; the angel is not drawn in any form.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "الأعمى",
+   "narration": "ثُمَّ جَاءَ إِلَى الْأَعْمَى، فَتَمَنَّى أَنْ يَرُدَّ اللهُ إِلَيْهِ بَصَرَهُ، فَمَسَحَهُ فَرَدَّ اللهُ إِلَيْهِ بَصَرَهُ. ثُمَّ تَمَنَّى الْغَنَمَ، فَأُعْطِيَ شَاةً.",
+   "scene": "The third hut, its door open to a bright clear day; beside it, far from us, one sheep as a flat shape of one colour. Nobody drawn; the angel is not drawn in any form.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "بركة",
+   "narration": "وَبَارَكَ اللهُ لَهُمْ فِي مَالِهِمْ. فَصَارَ لِلْأَوَّلِ وَادٍ مِنَ الْإِبِلِ، وَلِلثَّانِي وَادٍ مِنَ الْبَقَرِ، وَلِلثَّالِثِ وَادٍ مِنَ الْغَنَمِ.",
+   "scene": "Three green valleys side by side seen from a hill: the first dotted with far flat camel shapes, the second with far flat cow shapes, the third with far flat sheep shapes. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "الاختبار",
+   "narration": "وَبَعْدَ زَمَنٍ، رَجَعَ الْمَلَكُ إِلَى الْأَبْرَصِ فِي صُورَةِ رَجُلٍ مِسْكِينٍ مُسَافِرٍ. فَذَكَّرَهُ بِنِعْمَةِ اللهِ عَلَيْهِ، وَطَلَبَ مِنْهُ جَمَلًا يُكْمِلُ بِهِ سَفَرَهُ.",
+   "scene": "A large fine tent at the mouth of the valley of camels, a long dusty road coming up to its door. Nobody drawn: no traveller, no owner; the angel is not drawn in any form.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "البخل",
+   "narration": "لَكِنَّ الْأَبْرَصَ بَخِلَ، وَأَنْكَرَ نِعْمَةَ اللهِ، وَزَعَمَ أَنَّهُ وَرِثَ الْمَالَ عَنْ آبَائِهِ. فَدَعَا الْمَلَكُ أَنْ يُعِيدَهُ اللهُ كَمَا كَانَ إِنْ كَانَ كَاذِبًا. وَلَمَّا جَاءَ إِلَى الْأَقْرَعِ، بَخِلَ مِثْلَهُ.",
+   "scene": "The fine tent with its door flap shut tight, and beyond it a second fine tent by the valley of cows, also shut; grey clouds gathering over both, the road leading away empty. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "9",
+   "label": "الشكر",
+   "narration": "ثُمَّ جَاءَ الْمَلَكُ إِلَى الْأَعْمَى، وَطَلَبَ مِنْهُ شَاةً. فَتَذَكَّرَ الْأَعْمَى نِعْمَةَ اللهِ عَلَيْهِ، وَأَذِنَ لَهُ أَنْ يَأْخُذَ مَا يَشَاءُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A simple tent with its door flap wide open by the valley of sheep, a bowl of milk set out at the door, the far flat sheep shapes all around. Nobody drawn. After the narration the first hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "رضا الله",
+   "narration": "فَأَخْبَرَهُ الْمَلَكُ أَنَّ ذَلِكَ اخْتِبَارٌ مِنَ اللهِ، وَأَنَّ اللهَ رَضِيَ عَنْهُ، وَسَخِطَ عَلَى صَاحِبَيْهِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "Sunrise over the valley of sheep, a wide gentle sky, the open tent small below. Nobody drawn. After the narration the second hadith card opens: text only, no voice.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "9",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "5926",
+    "field": "ar"
+   },
+   "start": 1629,
+   "end": 1735,
+   "chars": 106,
+   "sliceSha256": "AACB07252A04754AE60F96DFE9D69519FD685C75BFB12214F342BAE11B6F984E",
+   "label": "متفق عليه، من حديث أبي هريرة رضي الله عنه"
+  },
+  {
+   "after": "10",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "5926",
+    "field": "ar"
+   },
+   "start": 1744,
+   "end": 1814,
+   "chars": 70,
+   "sliceSha256": "016ADDF633C4E235D332E99A0D4F2A89785863871A80DAA3956902026E7E3D99",
+   "label": "متفق عليه، من حديث أبي هريرة رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَشْكُرَ اللهَ عَلَى نِعَمِهِ، وَأَنْ نُعْطِيَ الْمُحْتَاجَ مِمَّا أَعْطَانَا اللهُ، وَأَلَّا نَبْخَلَ وَلَا نَكْذِبَ.",
+ "lessonScene": "Closing card on the sunrise valley of scene 10. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s36.<segment id>",
+  "lesson": "st.s36.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from row 5926 of the app's own hadith file (HadeethEnc: al-Bukhari and Muslim, from Abu Hurayra), in that row's order. The narration gives the first man the camels and the second the cows, as the row's own ending does (a she-camel, then a cow; a valley of camels, a valley of cows); the narrator's doubt between the two is left to the scholars' books. The row says the angel came back to each 'in his form and appearance' and spoke as a poor traveller: the narration says 'in the form of a poor traveller'. The angel's prayer against the first two is told as the row has it (may Allah return you to what you were, if you are lying); the narration does not add that they did return (Ibn Uthaymin: it appears that Allah answered it). The last part keeps the hadith's own two words for Allah's pleasure and displeasure (radiya, sakhita). Checked against Ibn Uthaymin's Sharh Riyad al-Salihin in Ezik's library (FC-001898, volume 1 pages 502 to 506). The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The angel is never drawn, in any form: no figure, no light shape, no wings, no hand. The three men are never drawn, and no illness is shown on anyone. Animals are far flat shapes of one colour with every inner hole filled, so no eye can show. The Prophet is never drawn, in any form."
+ ]
+}

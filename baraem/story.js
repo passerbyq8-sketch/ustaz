@@ -381,6 +381,16 @@
           h('span', { class: 'src-line' }, icon('sound'), h('span', { text: t('prayer.reciter') })),
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
         void vcard.offsetWidth; vcard.classList.add('on');
+        // A verse card taller than its room (one long verse) steps down as the last card does, by the same two steps: its
+        // spacing first, then its text size, so that the whole verse stands on the card with nothing clipped and nothing to
+        // scroll. A card that fits is left as it is.
+        var pn = vcard.firstChild;
+        cardFit = function () {
+          if (my !== token || gone || !pn.parentNode) return;
+          pn.classList.remove('tight'); pn.classList.remove('tight2');
+          if (pn.scrollHeight > pn.clientHeight + 1) { pn.classList.add('tight'); if (pn.scrollHeight > pn.clientHeight + 1) pn.classList.add('tight2'); }
+        };
+        cardFit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(cardFit);
         timer = setTimeout(function () { if (my !== token) return; recite(my, m, function () { timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1500); }); }, 900);
       });
     }
@@ -442,8 +452,8 @@
     bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
     bRestart.addEventListener('click', function () { go(0); });
     pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
-    var endFit = null;
-    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); };
+    var endFit = null, cardFit = null;
+    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); if (!gone && cardFit) cardFit(); };
     window.addEventListener('resize', onResize);
     function start() {
       segs = pack.segments || []; order = [];

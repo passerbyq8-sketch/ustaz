@@ -1,0 +1,116 @@
+{
+ "id": "s34",
+ "shelf": "quran",
+ "n": 34,
+ "title": "قصة الذي مر على قرية",
+ "source": [
+  "القرآن الكريم: سورة البقرة (الآية ٢٥٩)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الذي مر على قرية",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ الرَّجُلِ الَّذِي مَرَّ عَلَى قَرْيَةٍ، مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A road over a hill toward a far village under a wide morning sky. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "قرية خربة",
+   "narration": "مَرَّ رَجُلٌ عَلَى قَرْيَةٍ خَرِبَةٍ، سَقَطَتْ سُقُوفُهَا وَجُدْرَانُهَا، وَلَيْسَ فِيهَا أَحَدٌ. وَكَانَ مَعَهُ حِمَارُهُ وَطَعَامُهُ وَشَرَابُهُ.",
+   "scene": "A ruined village in grey light: fallen roofs, broken walls, dry trees. Beside the road one green tree; under it, far off, a plain donkey shape with no face, a covered basket and a clay jug. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "التعجب",
+   "narration": "فَنَظَرَ إِلَيْهَا، وَتَعَجَّبَ كَيْفَ يُحْيِي اللهُ هَذِهِ الْقَرْيَةَ بَعْدَ مَوْتِهَا. قَالَ ذَلِكَ تَعَجُّبًا، لَا شَكًّا فِي قُدْرَةِ اللهِ.",
+   "scene": "The ruined village seen wide from the road: empty lanes, a dry well, silence. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "مئة عام",
+   "narration": "فَأَمَاتَهُ اللهُ مِئَةَ عَامٍ، ثُمَّ أَحْيَاهُ.",
+   "scene": "The tree by the road as the years pass: across the picture from one side to the other its leaves green, then yellow, then bare, then green again. Nobody drawn: no figure lying, no cloth, no outline.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "كم لبثت",
+   "narration": "فَسُئِلَ كَمْ بَقِيَ، فَظَنَّ أَنَّهُ بَقِيَ يَوْمًا أَوْ بَعْضَ يَوْمٍ. فَأُخْبِرَ أَنَّهُ بَقِيَ مِئَةَ عَامٍ.",
+   "scene": "The same tree grown much taller and thicker, the road beside it overgrown with grass, soft morning light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "الطعام والشراب",
+   "narration": "وَأُمِرَ أَنْ يَنْظُرَ إِلَى طَعَامِهِ وَشَرَابِهِ، فَإِذَا هُمَا كَمَا تَرَكَهُمَا، لَمْ يَتَغَيَّرَا مَعَ مُرُورِ السِّنِينَ.",
+   "scene": "Under the tree the covered basket and the clay jug, clean and fresh as on the first day. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "الحمار",
+   "narration": "ثُمَّ أُمِرَ أَنْ يَنْظُرَ إِلَى حِمَارِهِ، فَإِذَا هُوَ قَدْ مَاتَ وَصَارَ عِظَامًا.",
+   "scene": "An old worn rope and a faded saddle cloth lying in tall grass under the tree. No bones, no skeleton, nothing frightening. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "إحياء الحمار",
+   "narration": "وَرَأَى بِعَيْنَيْهِ كَيْفَ يَجْمَعُ اللهُ الْعِظَامَ وَيُرَكِّبُ بَعْضَهَا عَلَى بَعْضٍ، ثُمَّ يَكْسُوهَا لَحْمًا، حَتَّى عَادَ الْحِمَارُ حَيًّا بِإِذْنِ اللهِ.",
+   "scene": "Under the tree, seen from far, one plain donkey shape with no face standing in fresh green grass in bright light. Nobody drawn, no bones.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "الله على كل شيء قدير",
+   "narration": "فَلَمَّا رَأَى ذَلِكَ كُلَّهُ وَتَبَيَّنَ لَهُ، قَالَ إِنَّهُ يَعْلَمُ أَنَّ اللهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A wide bright sky over the land, light through the clouds. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "آية للناس",
+   "narration": "وَجَعَلَهُ اللهُ آيَةً لِلنَّاسِ، لِيَعْلَمُوا أَنَّ اللهَ يُحْيِي الْمَوْتَى. وَكَانَتِ الْقَرْيَةُ قَدْ عَادَتْ عَامِرَةً بِأَهْلِهَا.",
+   "scene": "The village rebuilt: whole houses, green trees, smoke rising from ovens, open doors, morning light. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "9",
+   "surah": 2,
+   "ayahFrom": 259,
+   "ayahTo": 259,
+   "label": "سورة البقرة، الآية ٢٥٩"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ اللهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، وَأَنَّهُ يَبْعَثُ النَّاسَ بَعْدَ مَوْتِهِمْ يَوْمَ الْقِيَامَةِ، كَمَا يُحْيِي الْأَرْضَ بَعْدَ مَوْتِهَا.",
+ "lessonScene": "Closing card on the rebuilt village of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 30,
+  "ayahFrom": 50,
+  "ayahTo": 50,
+  "label": "سورة الروم، الآية ٥٠"
+ },
+ "clips": {
+  "segments": "st.s34.<segment id>",
+  "lesson": "st.s34.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. The man is never drawn, in any form (some of the scholars al-Baghawi quotes say he was a prophet): no figure lying or standing, no cloth, no outline, no trace. The donkey is a far plain shape with no face. No bones and no skeleton are drawn anywhere.",
+  "This story stands on one verse, so it has one verse card (after part 9) and its end verse is from another surah. The verse is long: its card must stand whole on the screen by the card's own way of fitting a long verse.",
+  "The man and the village are not named, as the verse leaves them (al-Baghawi brings the names said of each). That he said it in wonder and not in doubt, and that the village had been rebuilt when he rose (from the report of Wahb), are from al-Baghawi. His words are told indirectly; the verse itself is on the card.",
+  "A verse card or end verse from another surah is shown for its meaning; its label comes from this pack.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "id": "s44",
+ "shelf": "heroes",
+ "n": 44,
+ "title": "أنس بن مالك خادم النبي ﷺ",
+ "source": [
+  "صحيح البخاري، الحديث ٦٠٣٨ والحديث ٦٢٣٨",
+  "صحيح مسلم، الحديث ٢٤٨١ والحديث ٢٤٨٢"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: أَنَسِ بْنِ مَالِكٍ رَضِيَ اللهُ عَنْهُ.",
+   "scene": "Title scene. A lane of low clay houses and palms in the old town at morning, a small wooden door half open. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "ابن عشر سنين",
+   "narration": "لَمَّا جَاءَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ إِلَى الْمَدِينَةِ، كَانَ أَنَسٌ غُلَامًا عُمُرُهُ عَشْرُ سِنِينَ.",
+   "scene": "The old town from a low hill: palm groves, clay houses, a clear wide sky, a road coming in from the desert. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "أمه",
+   "narration": "فَأَخَذَتْهُ أُمُّهُ إِلَى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ لِيَخْدُمَهُ، وَطَلَبَتْ مِنْهُ أَنْ يَدْعُوَ لَهُ. فَدَعَا لَهُ بِكُلِّ خَيْرٍ.",
+   "scene": "A plain clay house with a palm-trunk roof and a curtain at the door, warm morning light on its wall. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "عشر سنين",
+   "narration": "وَخَدَمَ أَنَسٌ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ عَشْرَ سِنِينَ. فَلَمْ يَقُلْ لَهُ كَلِمَةً تُؤْذِيهِ، وَلَمْ يَلُمْهُ عَلَى شَيْءٍ فَعَلَهُ أَوْ تَرَكَهُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "Inside a simple clean room: a water jar, a clay cup, a folded mat, soft light from a small window. Nobody drawn. After the narration the first hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "يلعب",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، كَانَ أَنَسٌ يَلْعَبُ مَعَ الْغِلْمَانِ. فَمَرَّ بِهِمُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، فَأَلْقَى عَلَيْهِمُ السَّلَامَ، ثُمَّ أَرْسَلَ أَنَسًا فِي حَاجَةٍ.",
+   "scene": "An open sandy square between the houses: a ball of cloth and a few small sticks left on the sand. Nobody drawn: no boys, no passer-by, no footprints.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "تأخر",
+   "narration": "فَتَأَخَّرَ أَنَسٌ عَنْ أُمِّهِ. وَلَمَّا رَجَعَ سَأَلَتْهُ عَنْ سَبَبِ تَأَخُّرِهِ، فَأَخْبَرَهَا أَنَّ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَرْسَلَهُ فِي حَاجَةٍ. فَسَأَلَتْهُ عَنْ هَذِهِ الْحَاجَةِ، فَأَخْبَرَهَا أَنَّهَا سِرٌّ.",
+   "scene": "The door of a home at late afternoon, long shadows, a lamp not yet lit on a shelf inside the doorway. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "وصية الأم",
+   "narration": "فَأَوْصَتْهُ أُمُّهُ أَلَّا يُخْبِرَ أَحَدًا بِسِرِّ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The same doorway at dusk, the lamp now lit, warm light on the wall. Nobody drawn. After the narration the second hadith card opens: text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "حفظ السر",
+   "narration": "فَحَفِظَ أَنَسٌ السِّرَّ طُولَ حَيَاتِهِ، وَلَمْ يُخْبِرْ بِهِ أَحَدًا.",
+   "scene": "A small closed wooden box on a shelf in calm night light, stars through the window. Nobody drawn.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "4",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "6221",
+    "field": "ar"
+   },
+   "start": 215,
+   "end": 384,
+   "chars": 169,
+   "sliceSha256": "513462B29A9836EA28AFDA3E51F3B1D80B596177632BCC514F256F1959B481C4",
+   "label": "متفق عليه، من حديث أنس رضي الله عنه"
+  },
+  {
+   "after": "7",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "3502",
+    "field": "ar"
+   },
+   "start": 33,
+   "end": 336,
+   "chars": 303,
+   "sliceSha256": "26A8B06574C9F18972C8B2B70CDA6FC4A8AB3D5FD7E4D35260D4F41FE614BAE7",
+   "label": "متفق عليه، من حديث أنس رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَحْفَظَ السِّرَّ، وَأَنْ نَكُونَ أُمَنَاءَ، وَأَنْ نَتَكَلَّمَ مَعَ النَّاسِ بِرِفْقٍ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s44.<segment id>",
+  "lesson": "st.s44.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from rows 6221 and 3502 of the app's own hadith file (HadeethEnc: al-Bukhari and Muslim, from Anas), and from the texts read in Ezik's library on 2026-12-25: al-Bukhari 6038 (v8 p14: ten years, never 'uff', never 'why did you do'), al-Bukhari 6238 (v8 p53: he was ten when the Prophet came to Madinah), Muslim 2481 (v4 p1929: his mother asked the Prophet to pray for him, and he prayed for him with every good), Muslim 2482 (v4 p1929: the errand and the secret).",
+  "Part 4 says in plain words what the first card shows: he never said a word that hurts him and never blamed him for a thing done or left. Part 8 rests on the end of Muslim 2482 (he told no one). The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. His mother is not drawn either. The Prophet is never drawn, in any form."
+ ]
+}

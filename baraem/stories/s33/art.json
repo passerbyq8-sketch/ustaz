@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s33: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The flood of part 7 is seen from far: a gap in the dam and brown water running down the valley; no house is carried away and nothing is in the water. The town of part 10 is empty.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.15,0.7],"sec":6},
+  "2": {"pic":"p2","cam":[0.2,0.7],"sec":7},
+  "3": {"pic":"p3","amb":"harbour","cam":[0.2,0.75],"sec":6},
+  "4": {"pic":"p4","cam":[0.2,0.8],"sec":8},
+  "5": {"pic":"p5","cam":[0.15,0.9],"sec":8},
+  "6": {"pic":"p6","cam":[0.3,0.85],"sec":5},
+  "7": {"pic":"p7","amb":"harbour","cam":[0.15,0.75],"sec":8},
+  "8": {"pic":"p8","cam":[0.25,0.85],"sec":12,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "9": {"pic":"p9","cam":[0.2,0.85],"sec":18},
+  "10": {"pic":"p10","cam":[0.2,0.75],"sec":10,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "end": {"pic":"p1","still":true,"cam":[0.3,0.3],"sec":3}
+ }
+}

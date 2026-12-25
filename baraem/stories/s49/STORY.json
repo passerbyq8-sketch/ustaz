@@ -1,0 +1,99 @@
+{
+ "id": "s49",
+ "shelf": "heroes",
+ "n": 49,
+ "title": "عبد الله بن عمر",
+ "source": [
+  "صحيح البخاري، الحديث ٦١ والحديث ٤٦٩٨",
+  "متفق عليه (البخاري ١١٢١ و١١٢٢)، من حديث عبد الله بن عمر رضي الله عنهما"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: عَبْدِ اللهِ بْنِ عُمَرَ رَضِيَ اللهُ عَنْهُمَا.",
+   "scene": "Title scene. A tall date palm heavy with fruit against a clear morning sky, low clay houses behind. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "يحب العلم",
+   "narration": "كَانَ عَبْدُ اللهِ غُلَامًا صَغِيرًا، وَأَبُوهُ هُوَ عُمَرُ بْنُ الْخَطَّابِ رَضِيَ اللهُ عَنْهُ. وَكَانَ يَحْضُرُ مَجْلِسَ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ لِيَتَعَلَّمَ مِنْهُ.",
+   "scene": "The open court of a simple mosque: palm-trunk pillars, a roof of palm leaves, clean sand on the floor, light between the pillars. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "3",
+   "label": "السؤال",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، سَأَلَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَصْحَابَهُ عَنْ شَجَرَةٍ لَا يَسْقُطُ وَرَقُهَا، وَهِيَ تُشْبِهُ الْمُسْلِمَ.",
+   "scene": "A large question mark in the section's own style over a soft outline of a tree whose kind cannot be told, on a calm sky. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "عرف الجواب",
+   "narration": "فَفَكَّرَ الصَّحَابَةُ فِي أَشْجَارِ الصَّحْرَاءِ. أَمَّا عَبْدُ اللهِ فَعَرَفَ أَنَّهَا النَّخْلَةُ.",
+   "scene": "Desert trees of several kinds far across a plain: an acacia, a tamarisk, thorn bushes; and at one side, a little apart, one palm. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "أدب",
+   "narration": "لَكِنَّهُ رَأَى أَبَا بَكْرٍ وَعُمَرَ لَا يَتَكَلَّمَانِ، وَكَانَ هُوَ أَصْغَرَ الْحَاضِرِينَ، فَاسْتَحْيَا وَسَكَتَ.",
+   "scene": "The court of the mosque again, quiet: the row of palm-trunk pillars and their shadows on the sand. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "هي النخلة",
+   "narration": "ثُمَّ أَخْبَرَهُمُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَنَّهَا النَّخْلَةُ. وَلَمَّا خَرَجُوا، أَخْبَرَ عَبْدُ اللهِ أَبَاهُ أَنَّهُ عَرَفَ الْجَوَابَ، فَتَمَنَّى أَبُوهُ لَوْ أَنَّهُ قَالَهُ.",
+   "scene": "The tall date palm of the title scene close and bright, green leaves and clusters of dates. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "نعم الرجل",
+   "narration": "وَلَمَّا صَارَ شَابًّا، مَدَحَهُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَتَمَنَّى لَهُ أَنْ يُصَلِّيَ مِنَ اللَّيْلِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The mosque court at night, a small lamp on a pillar, stars above the palm-leaf roof. Nobody drawn. After the narration the hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "قيام الليل",
+   "narration": "فَصَارَ عَبْدُ اللهِ بَعْدَ ذَلِكَ يُصَلِّي فِي اللَّيْلِ، وَلَا يَنَامُ مِنْهُ إِلَّا قَلِيلًا.",
+   "scene": "A prayer mat laid under a window full of stars, a lamp burning low beside it. Nobody drawn.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "7",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "4223",
+    "field": "ar"
+   },
+   "start": 98,
+   "end": 213,
+   "chars": 115,
+   "sliceSha256": "2782B199B3CCF22400A4BC653ECF037075C5356AE465B50FD7D1D9C85546C4CD",
+   "label": "متفق عليه، من حديث عبد الله بن عمر رضي الله عنهما"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَحْتَرِمَ الْكِبَارَ، وَأَنْ نَقُولَ الْجَوَابَ الصَّحِيحَ بِأَدَبٍ إِذَا عَرَفْنَاهُ، وَأَنْ نُصَلِّيَ مِنَ اللَّيْلِ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s49.<segment id>",
+  "lesson": "st.s49.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from the texts read in Ezik's library on 2026-12-25: al-Bukhari 61 (v1 p22: a tree whose leaves do not fall and that is like the Muslim; people thought of the trees of the desert; it came to his mind that it is the palm and he was shy), al-Bukhari 72 (v1 p25: he was the youngest of those present, so he kept silent), al-Bukhari 4698 (v6 p79-80: he saw Abu Bakr and Umar not speaking and disliked to speak; he told his father after, who said that had he said it, it would have been dearer to him than such and such), al-Bukhari 1121 and 1122 (v2 p49: 'what a good man Abdullah is, if only he prayed at night', after which he slept only a little of the night), and from row 4223 of the app's own hadith file for the card.",
+  "The lesson's second line comes from Umar's wish in al-Bukhari 4698. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. The Prophet is never drawn, in any form."
+ ]
+}

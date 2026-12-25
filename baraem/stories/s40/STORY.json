@@ -1,0 +1,124 @@
+{
+ "id": "s40",
+ "shelf": "sunnah",
+ "n": 40,
+ "title": "صاحب الخشبة والألف دينار",
+ "source": [
+  "رواه البخاري، من حديث أبي هريرة رضي الله عنه"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة من السنة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ أَخْبَرَنَا بِهَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: قِصَّةِ رَجُلٍ أَمِينٍ وَخَشَبَةٍ فِي الْبَحْرِ.",
+   "scene": "Title scene. A calm sea at morning with one short thick log of wood floating on it, a far shore beyond. The story title sits in live text. Nobody drawn.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "2",
+   "label": "القرض",
+   "narration": "طَلَبَ رَجُلٌ مِنْ بَنِي إِسْرَائِيلَ مِنْ رَجُلٍ آخَرَ أَنْ يُقْرِضَهُ أَلْفَ دِينَارٍ.",
+   "scene": "A room of an old house: a low wooden table with a leather purse and a few plain gold discs with no face, figure or writing on them. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "3",
+   "label": "الله شهيد",
+   "narration": "فَطَلَبَ مِنْهُ صَاحِبُ الْمَالِ شُهُودًا، وَرَجُلًا يَضْمَنُهُ. فَأَجَابَهُ أَنَّ اللهَ يَكْفِي شَهِيدًا وَكَفِيلًا. فَرَضِيَ، وَأَعْطَاهُ الْمَالَ إِلَى وَقْتٍ مَعْلُومٍ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The same table by an open window with a wide sky outside; the purse now tied and full. Nobody drawn. After the narration the first hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "السفر",
+   "narration": "ثُمَّ سَافَرَ الرَّجُلُ فِي الْبَحْرِ، وَقَضَى حَاجَتَهُ.",
+   "scene": "A small sailing boat far out on a calm blue sea, seen from the shore. Nobody drawn on it.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "5",
+   "label": "لا سفينة",
+   "narration": "وَلَمَّا جَاءَ وَقْتُ رَدِّ الْمَالِ، بَحَثَ عَنْ سَفِينَةٍ يَرْجِعُ بِهَا، فَلَمْ يَجِدْ.",
+   "scene": "An empty harbour on the far shore: a stone quay, mooring posts with loose ropes, no boat at all, the sea wide and empty. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "الخشبة",
+   "narration": "فَأَخَذَ خَشَبَةً، وَحَفَرَ فِيهَا، وَوَضَعَ فِيهَا أَلْفَ دِينَارٍ وَرِسَالَةً إِلَى صَاحِبِهِ، ثُمَّ أَغْلَقَهَا.",
+   "scene": "Close on the quay stones: a short thick log with a hollow cut in it, the leather purse and a small rolled letter with no writing shown lying beside it, a wooden plug. Nobody drawn, no hand.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "الدعاء",
+   "narration": "وَجَاءَ بِهَا إِلَى الْبَحْرِ، وَدَعَا اللهَ الَّذِي جَعَلَهُ شَهِيدًا وَكَفِيلًا، وَاسْتَوْدَعَهُ الْخَشَبَةَ. ثُمَّ رَمَاهَا فِي الْبَحْرِ.",
+   "scene": "The log, now closed, floating away from the quay on gentle waves toward the open sea at sunset. Nobody drawn.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "8",
+   "label": "حطب",
+   "narration": "وَخَرَجَ صَاحِبُ الْمَالِ إِلَى الْبَحْرِ، يَنْتَظِرُ سَفِينَةً تَأْتِي بِمَالِهِ. فَوَجَدَ الْخَشَبَةَ، فَأَخَذَهَا حَطَبًا لِأَهْلِهِ. فَلَمَّا قَطَعَهَا وَجَدَ الْمَالَ وَالرِّسَالَةَ.",
+   "scene": "The home shore at dawn: the log washed up on the sand at the water's edge; then, in a yard by a pile of firewood, the log split open with the purse and the rolled letter inside it. Nobody drawn, no hand, no axe in a hand.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "9",
+   "label": "الوفاء",
+   "narration": "ثُمَّ وَجَدَ الرَّجُلُ سَفِينَةً، فَقَدِمَ وَمَعَهُ أَلْفُ دِينَارٍ، وَاعْتَذَرَ عَنْ تَأَخُّرِهِ.",
+   "scene": "A sailing boat tied at the home quay, its sail down; on the quay a second tied leather purse. Nobody drawn.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "10",
+   "label": "الله أدّى",
+   "narration": "فَأَخْبَرَهُ صَاحِبُهُ أَنَّ اللهَ قَدْ أَوْصَلَ إِلَيْهِ الْمَالَ الَّذِي بَعَثَهُ فِي الْخَشَبَةِ، وَرَدَّ عَلَيْهِ الْمَالَ الَّذِي جَاءَ بِهِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The low wooden table of scene 2 in warm light: the split log and the rolled letter on it, and the second purse set apart at the table's edge, ready to go back. Nobody drawn. After the narration the second hadith card opens: text only, no voice.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "3",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "8318",
+    "field": "ar"
+   },
+   "start": 138,
+   "end": 261,
+   "chars": 123,
+   "sliceSha256": "A95346799953E1D50F3CDA384FDFB73CB28EF914E5BFD37AFEC019BFF0DE326A",
+   "label": "رواه البخاري، من حديث أبي هريرة رضي الله عنه"
+  },
+  {
+   "after": "10",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "8318",
+    "field": "ar"
+   },
+   "start": 1297,
+   "end": 1372,
+   "chars": 75,
+   "sliceSha256": "F6A839BE5D1D8D4B4128953630FE060FF62723D9DDFA18FA75C2221EDF971862",
+   "label": "رواه البخاري، من حديث أبي هريرة رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَكُونَ أُمَنَاءَ، وَأَنْ نَرُدَّ الدَّيْنَ فِي وَقْتِهِ، وَأَنَّ مَنْ تَوَكَّلَ عَلَى اللهِ كَفَاهُ.",
+ "lessonScene": "Closing card on the calm sea of scene 1 at sunrise. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s40.<segment id>",
+  "lesson": "st.s40.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from row 8318 of the app's own hadith file (HadeethEnc: al-Bukhari, from Abu Hurayra), in that row's order. 'Kafil' is told to children as 'a man to stand surety for him'; the card shows the hadith's own word. The narration says he 'apologised for being late' for the row's 'by Allah I kept trying to find a boat'; 'he closed it' stands for the row's 'zajjaja mawdi'aha' (Ibn al-Jawzi, Kashf al-Mushkil, FC-001782 volume 3 page 523: he evened and mended the place of the hollow). The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The two men are never drawn, and no hand anywhere. Coins are plain discs with no face, figure or writing; the letter shows no writing. The Prophet is never drawn, in any form."
+ ]
+}

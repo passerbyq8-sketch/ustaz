@@ -1,0 +1,122 @@
+{
+ "id": "s33",
+ "shelf": "quran",
+ "n": 33,
+ "title": "قصة أهل سبأ وسيل العرم",
+ "source": [
+  "القرآن الكريم: سورة سبأ (الآيات ١٥ إلى ١٩)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أهل سبأ",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ أَهْلِ سَبَأٍ وَسَيْلِ الْعَرِمِ، مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A green valley between mountains with a great stone dam at its head, morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "بلدة طيبة",
+   "narration": "كَانَ أَهْلُ سَبَأٍ يَسْكُنُونَ فِي مَأْرِبَ مِنْ بِلَادِ الْيَمَنِ، فِي بَلْدَةٍ طَيِّبَةٍ كَثِيرَةِ الْخَيْرِ.",
+   "scene": "A town of tall mud-brick houses among palm trees in clear daylight. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "السد",
+   "narration": "وَكَانَ لَهُمْ سَدٌّ عَظِيمٌ بَيْنَ جَبَلَيْنِ، يَحْبِسُ الْمَاءَ، فَيَسْقُونَ مِنْهُ زَرْعَهُمْ.",
+   "scene": "The dam seen close: a high stone wall across the gorge between two mountains, blue water behind it, channels running out to the fields. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "4",
+   "label": "الجنتان",
+   "narration": "وَكَانَ لَهُمْ بُسْتَانَانِ عَظِيمَانِ، عَنْ يَمِينِ الْوَادِي وَعَنْ شِمَالِهِ، مَلِيئَانِ بِأَنْوَاعِ الثِّمَارِ.",
+   "scene": "Two great gardens of fruit trees, one on the right of the valley and one on the left, the stream between them. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "كلوا واشكروا",
+   "narration": "وَأَمَرَهُمُ اللهُ أَنْ يَأْكُلُوا مِنْ رِزْقِهِ، وَأَنْ يَشْكُرُوهُ عَلَى نِعَمِهِ وَيُطِيعُوهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Baskets full of fruit and clay jars at a garden gate under the trees. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "الإعراض",
+   "narration": "لَكِنَّهُمْ أَعْرَضُوا عَنْ أَمْرِ اللهِ، وَلَمْ يَشْكُرُوهُ.",
+   "scene": "The garden gates shut, ripe fruit fallen and left on the ground under the trees. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "سيل العرم",
+   "narration": "فَأَرْسَلَ اللهُ عَلَيْهِمْ سَيْلَ الْعَرِمِ. فَانْكَسَرَ السَّدُّ، وَجَرَى الْمَاءُ، فَأَغْرَقَ بَسَاتِينَهُمْ وَخَرَّبَ أَرْضَهُمْ.",
+   "scene": "The broken dam seen from far: a wide gap in the stone wall and brown water running down the valley over the garden walls. No house carried away, nobody and nothing in the water, nothing frightening. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "8",
+   "label": "تبدل الحال",
+   "narration": "وَتَبَدَّلَ الْبُسْتَانَانِ الْجَمِيلَانِ بِبُسْتَانَيْنِ لَيْسَ فِيهِمَا إِلَّا ثَمَرٌ مُرٌّ، وَشَجَرٌ لَا ثَمَرَ لَهُ، وَشَيْءٌ قَلِيلٌ مِنْ شَجَرِ السِّدْرِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The valley afterwards: dry cracked ground, thorny bushes, a few thin tamarisk trees and one small lote tree where the gardens stood. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "9",
+   "label": "أسفار آمنة",
+   "narration": "وَكَانَ اللهُ قَدْ أَنْعَمَ عَلَيْهِمْ أَيْضًا بِأَسْفَارٍ سَهْلَةٍ آمِنَةٍ، بَيْنَ قُرًى مُتَقَارِبَةٍ، يَسِيرُونَ فِيهَا لَيْلًا وَنَهَارًا لَا يَخَافُونَ. فَلَمْ يَشْكُرُوا هَذِهِ النِّعْمَةَ، وَطَلَبُوا أَنْ تَبْعُدَ أَسْفَارُهُمْ.",
+   "scene": "A road through small villages standing close to one another, wells and palms along it, evening with lit windows. Nobody drawn, no caravan.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "التفرق",
+   "narration": "فَتَفَرَّقُوا فِي الْبِلَادِ، وَصَارَتْ قِصَّتُهُمْ حَدِيثًا يَتَحَدَّثُ بِهِ النَّاسُ. وَفِي ذَلِكَ عِبْرَةٌ لِكُلِّ صَبَّارٍ شَكُورٍ.",
+   "scene": "The empty town at sunset, sand drifting against its walls, a road leading away over the hills. Nobody drawn.",
+   "ambience": "day-wind"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "5",
+   "surah": 34,
+   "ayahFrom": 15,
+   "ayahTo": 15,
+   "label": "سورة سبأ، الآية ١٥"
+  },
+  {
+   "after": "8",
+   "surah": 34,
+   "ayahFrom": 16,
+   "ayahTo": 16,
+   "label": "سورة سبأ، الآية ١٦"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَشْكُرَ اللهَ عَلَى نِعَمِهِ بِقُلُوبِنَا وَأَلْسِنَتِنَا وَأَعْمَالِنَا، وَأَنَّ شُكْرَ النِّعْمَةِ يَحْفَظُهَا وَيَزِيدُهَا.",
+ "lessonScene": "Closing card on the valley of scene 1. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 14,
+  "ayahFrom": 7,
+  "ayahTo": 7,
+  "label": "سورة إبراهيم، الآية ٧"
+ },
+ "clips": {
+  "segments": "st.s33.<segment id>",
+  "lesson": "st.s33.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. The flood (scene 7) is seen from far: a broken dam and running water, nobody and nothing in the water, nothing frightening.",
+  "That they lived in Ma'rib in Yemen, that the dam stood between two mountains and that the flood drowned their gardens are from al-Baghawi. Who built the dam and what broke it are left out on purpose. The words in it are told indirectly; the verses themselves are on the cards.",
+  "A verse card or end verse from another surah is shown for its meaning; its label comes from this pack.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}
