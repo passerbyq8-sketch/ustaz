@@ -150,7 +150,11 @@ eq('A: ...and nothing was added to the row that draws them',
 // ---------------------------------------------------------------------------------------------
 // D27 (2026-11-05): owner-only microphone adds the founder condition to disabled/opacity only.
 // The two bar actions remain outside this exact sealed row. Previous digest: 7ed94d523b8a8d7a6f860f93bb3c53ac30efe6e1a0ac821d168ded5a403009ab.
-const ROW_DIGEST = '42d987413f9f0a48fefeb8a69659f67b640a579c085c8b1de8c443cd502d3aa5';
+// CC39 (2026-12-25, the owner's named decision: the call opens to everyone, the PIN's door moves to the dictation button):
+// the microphone gains one spread line -- with no live token its press opens the PIN door instead of doing nothing -- and
+// the comment of the call button names the order of the chain as it now is. No control joined the row.
+// Previous digest: 42d987413f9f0a48fefeb8a69659f67b640a579c085c8b1de8c443cd502d3aa5.
+const ROW_DIGEST = '5f64caaadf165a81c8550daa95ffa32e82613381365e5902edfdea70ed0611e1';
 // SKY3 D2: each attachment dismissal spends the one open layer. Normalize only the four
 // attachment handlers back to their previous source for the control row's sealed comparison.
 const ATTACH_SKY3 = [
