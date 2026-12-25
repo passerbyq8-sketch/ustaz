@@ -2361,7 +2361,10 @@ function runCompiledSlice(raw, values) {
 }
 // The lines of the screen chain from the child barrier to CallScreen: what is drawn for this reader on this screen.
 function drawCallChain(html, who) {
-  const from = html.indexOf("  if (screen === 'call' && childVoiceBlocked()) return <ChildVoiceNotice");
+  // from the FIRST line of the chain that names the call alone (the child barrier's, as shipped) to the CallScreen line:
+  // a chain whose child barrier is gone or weakened still runs here, and the rows below then say what it draws.
+  const first = html.indexOf("\n  if (screen === 'call'");
+  const from = first === -1 ? -1 : first + 1;
   const last = from === -1 ? -1 : html.indexOf("  if (screen === 'call') return <CallScreen", from);
   const to = last === -1 ? -1 : html.indexOf('\n', last);
   if (from === -1 || to === -1 || to - from > 3000) throw new Error('the call lines of the screen chain are not found');
