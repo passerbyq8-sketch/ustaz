@@ -1,0 +1,123 @@
+{
+ "id": "s63",
+ "shelf": "prophets",
+ "n": 63,
+ "title": "قصة يوسف عليه السلام، الجزء الثالث: لقاء الإخوة وتحقق الرؤيا",
+ "source": [
+  "القرآن الكريم: سورة يوسف (الآيات ٥٨ إلى ١٠١)",
+  "ومن كتب أهل العلم: «تيسير اللطيف المنان في خلاصة تفسير القرآن» للسعدي، و«قصص الأنبياء» لابن كثير"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "الجزء الثالث",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى الْجُزْءِ الثَّالِثِ مِنْ قِصَّةِ نَبِيِّ اللهِ يُوسُفَ عَلَيْهِ السَّلَامُ.",
+   "scene": "Title scene. The road into the ancient river city by day: the wide river, palms, the great storehouses far off. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "مجيء الإخوة",
+   "narration": "جَاءَ إِخْوَةُ يُوسُفَ إِلَى مِصْرَ يَطْلُبُونَ الطَّعَامَ. فَعَرَفَهُمْ، وَهُمْ لَمْ يَعْرِفُوهُ. فَأَكْرَمَهُمْ وَأَعْطَاهُمْ، وَطَلَبَ مِنْهُمْ أَنْ يَأْتُوا فِي الْمَرَّةِ الْقَادِمَةِ بِأَخٍ لَهُمْ بَقِيَ عِنْدَ أَبِيهِمْ.",
+   "scene": "Dry cracked land under a hot sky; a road on which ten laden camels wait by the storehouses as plain silhouettes with no faces, sacks of grain stacked beside them. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "الثمن",
+   "narration": "وَلَمَّا رَجَعُوا إِلَى أَبِيهِمْ، وَجَدُوا ثَمَنَ الطَّعَامِ قَدْ رُدَّ إِلَيْهِمْ فِي أَمْتِعَتِهِمْ. فَطَلَبُوا مِنْ أَبِيهِمْ أَنْ يُرْسِلَ مَعَهُمْ أَخَاهُمْ.",
+   "scene": "A camp of tents at evening: grain sacks opened on a rug, and in the mouth of one sack a small tied pouch. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "وصية يعقوب",
+   "narration": "فَخَافَ يَعْقُوبُ عَلَيْهِ السَّلَامُ عَلَى أَخِيهِمْ، وَلَمْ يُرْسِلْهُ مَعَهُمْ حَتَّى عَاهَدُوهُ أَنْ يَحْفَظُوهُ. وَأَوْصَاهُمْ أَنْ يَدْخُلُوا مِنْ أَبْوَابٍ مُتَفَرِّقَةٍ، وَتَوَكَّلَ عَلَى اللهِ.",
+   "scene": "A walled city with several gates seen from a hill at morning, a road leading to each gate. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "الأخ عند يوسف",
+   "narration": "وَلَمَّا وَصَلُوا إِلَى مِصْرَ، أَخْبَرَ يُوسُفُ أَخَاهُ سِرًّا أَنَّهُ أَخُوهُ، وَطَمْأَنَهُ. ثُمَّ دَبَّرَ اللهُ لِيُوسُفَ أَمْرًا بَقِيَ بِهِ أَخُوهُ عِنْدَهُ، وَرَجَعَ الْإِخْوَةُ بِدُونِهِ.",
+   "scene": "A quiet inner room of a great house: a low table, a lamp, a curtain half drawn, light from a high window. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "لا يأس",
+   "narration": "فَحَزِنَ يَعْقُوبُ عَلَيْهِ السَّلَامُ حُزْنًا شَدِيدًا، حَتَّى ذَهَبَ بَصَرُهُ مِنْ كَثْرَةِ الْبُكَاءِ. لَكِنَّهُ لَمْ يَيْأَسْ مِنْ رَحْمَةِ اللهِ، وَأَمَرَ أَبْنَاءَهُ أَنْ يَرْجِعُوا وَيَبْحَثُوا عَنْ يُوسُفَ وَأَخِيهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The tent from outside late at night: the lamp still burning inside, the stars turning slowly above. Nobody drawn.",
+   "ambience": "night-calm"
+  },
+  {
+   "id": "7",
+   "label": "أنا يوسف",
+   "narration": "فَرَجَعُوا إِلَى مِصْرَ، وَشَكَوْا إِلَى يُوسُفَ حَاجَتَهُمْ. فَسَأَلَهُمْ عَمَّا فَعَلُوهُ بِيُوسُفَ وَأَخِيهِ، فَعَرَفُوهُ! فَأَخْبَرَهُمْ أَنَّهُ يُوسُفُ، وَأَنَّ اللهَ قَدْ أَنْعَمَ عَلَيْهِ.",
+   "scene": "A hall with tall columns and a high window; light pours through the window onto the empty floor. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "العفو",
+   "narration": "فَاعْتَرَفُوا بِخَطَئِهِمْ. فَلَمْ يُعَاتِبْهُمْ يُوسُفُ، بَلْ سَامَحَهُمْ، وَدَعَا لَهُمْ بِالْمَغْفِرَةِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The same hall, brighter: the doors open onto a garden with a fountain. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "القميص",
+   "narration": "ثُمَّ أَرْسَلَ قَمِيصَهُ إِلَى أَبِيهِ. وَقَبْلَ أَنْ يَصِلَ الْقَمِيصُ، وَجَدَ يَعْقُوبُ عَلَيْهِ السَّلَامُ رِيحَ يُوسُفَ. فَلَمَّا أُلْقِيَ الْقَمِيصُ عَلَى وَجْهِهِ، رَجَعَ إِلَيْهِ بَصَرُهُ بِإِذْنِ اللهِ.",
+   "scene": "The family's tents at sunrise, the entrance of one tent bright with new light; on a rug outside it a folded shirt lying alone. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "10",
+   "label": "تحقق الرؤيا",
+   "narration": "ثُمَّ جَاءَ أَبَوَاهُ وَإِخْوَتُهُ جَمِيعًا إِلَى مِصْرَ، فَاسْتَقْبَلَهُمْ يُوسُفُ وَأَكْرَمَهُمْ. وَتَحَقَّقَتِ الرُّؤْيَا الَّتِي رَآهَا وَهُوَ صَغِيرٌ. فَشَكَرَ يُوسُفُ رَبَّهُ، وَدَعَاهُ أَنْ يَتَوَفَّاهُ مُسْلِمًا وَأَنْ يُلْحِقَهُ بِالصَّالِحِينَ.",
+   "scene": "The road into the river city at evening: a family caravan arriving as a far line of plain silhouettes with no faces; above, the first stars and the moon come out. Nobody drawn.",
+   "ambience": "night-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 12,
+   "ayahFrom": 87,
+   "ayahTo": 87,
+   "label": "سورة يوسف، الآية ٨٧"
+  },
+  {
+   "after": "8",
+   "surah": 12,
+   "ayahFrom": 92,
+   "ayahTo": 92,
+   "label": "سورة يوسف، الآية ٩٢"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَتَّقِيَ اللهَ وَنَصْبِرَ، وَأَلَّا نَيْأَسَ مِنْ رَحْمَةِ اللهِ أَبَدًا، وَأَنْ نُسَامِحَ مَنْ أَخْطَأَ فِي حَقِّنَا.",
+ "lessonScene": "Closing card on the evening road of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 12,
+  "ayahFrom": 90,
+  "ayahTo": 90,
+  "label": "سورة يوسف، الآية ٩٠"
+ },
+ "clips": {
+  "segments": "st.s63.<segment id>",
+  "lesson": "st.s63.lesson"
+ },
+ "books": [
+  "FC-000103",
+  "FC-005990"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him. A staff is drawn only where the verses name it as the sign, lying or standing alone.",
+  "A NEW PACK WITH A NEW ID (order KIDS10): the third part of the story of Yusuf. On the shelf it stands right after s09, by the content file's order. The scene lines of parts 2, 7, 8 and 10 are word for word those of the live s09 parts 7, 8, 9 and 10: those four pictures are kept and move here. The scene line of part 6 is word for word that of s08 part 8: the same picture is used. Parts 1, 3, 4, 5 and 9 need pictures. Every clip is a new recording.",
+  "Nobody is drawn in any scene: not Yusuf, not Ya'qub, not the brothers. The camels are far, plain silhouettes with no faces. The pouch of scene 3 is a plain tied pouch: no coin with a face or writing. The shirt of scene 9 lies folded and alone, as the verses name it as the sign (12:93, 96): it is never worn, never held and never laid on anyone.",
+  "For the reviewers, what is left out for small children: (1) the king's cup and the call after the caravan (12:70 to 79): part 5 says only that Allah planned for Yusuf a matter by which his brother stayed with him, which is 12:76; (2) the eldest brother's staying behind (12:80); (3) the prostration of 12:100 (Ibn Kathir, FC-005990 volume 1 page 354: it was lawful for them and was forbidden in our law): part 10 says the dream came true and does not describe it. Taken from the books: that he lost his sight from much weeping (Ibn Kathir, page 346); 'his parents' is the verse's own word (12:99, 100). That he told his brother in private who he was is 12:69; the pledge and the gates are 12:66 and 67; the returned price is 12:62 and 65; the scent is 12:94; the supplication of part 10 is 12:101. The prophets' words are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s63 (the story of Yusuf, part three: the meeting of the brothers): one painted plate for each part, with the layers that move over it. Nobody is drawn in any scene, and no trace of a prophet: no figure, no shadow, no hand, no footprints, no personal object standing for him. None of the brothers is drawn, nor their father. The camels are far flat shapes with no faces. The pouch of part 3 is a plain tied pouch on the grain. The shirt of part 9 lies folded and alone on a rug before the tents: it is never worn, never held, never laid on anyone, and no face is near it.",
+ "scenes": {
+  "1": {"pic":"w1","cam":[0.25,0.75],"sec":6},
+  "2": {"pic":"v7","still":true,"cam":[0.35,0.6],"sec":15,"layers":[{"pic":"ten5a","cls":"","x":6,"y":53.6,"w":40},{"pic":"ten5b","cls":"","x":12,"y":59.4,"w":40},{"kind":"fx","cls":"sandwind s2"}]},
+  "3": {"pic":"w3","cam":[0.2,0.8],"sec":10},
+  "4": {"pic":"w4","cam":[0.2,0.7],"sec":12},
+  "5": {"pic":"w5","cam":[0.2,0.75],"sec":12,"layers":[{"kind":"fx","cls":"winlight","x":70.5,"y":47.6,"w":12}]},
+  "6": {"pic":"u8","amb":"deep-quiet","still":true,"cam":[0.2,0.75],"sec":17,"layers":[{"kind":"fx","cls":"winlight","x":24,"y":66.4,"w":20}]},
+  "7": {"pic":"v8","cam":[0.15,0.5],"sec":14,"layers":[{"kind":"glow","cls":"sunrays","x":26,"y":14,"w":50}]},
+  "8": {"pic":"v9","cam":[0.4,0.55],"sec":10,"layers":[{"kind":"glow","cls":"sunrays","x":26,"y":30,"w":50}]},
+  "9": {"pic":"w9","cam":[0.3,0.8],"sec":13,"layers":[{"kind":"glow","cls":"sunrays","x":37,"y":45.9,"w":50}]},
+  "10": {"pic":"v10","amb":"deep-quiet","still":true,"cam":[0.7,0.15],"sec":20,"layers":[{"pic":"caravan","cls":"walk","x":56,"y":72.2,"w":28,"at":0.03,"dur":40,"style":"--to:-28%"},{"kind":"fx","cls":"stars late","at":0.45}]},
+  "end": {"pic":"v10","still":true,"cam":[0.3,0.3],"sec":3,"layers":[{"kind":"fx","cls":"stars"}]}
+ }
+}

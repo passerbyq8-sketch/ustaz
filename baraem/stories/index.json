@@ -52,7 +52,7 @@
   {
    "id": "s09",
    "shelf": "prophets",
-   "bytes": 643030
+   "bytes": 661024
   },
   {
    "id": "s10",
@@ -418,6 +418,11 @@
      "sha256": "405786893AF596F2273DFE11B177A35F3F90DB899D329F3B0A37C91B9B8A8EA3"
     }
    ]
+  },
+  {
+   "id": "s63",
+   "shelf": "prophets",
+   "bytes": 527450
   }
  ],
  "words": {
