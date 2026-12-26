@@ -147,7 +147,7 @@
         vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'verse' },
           // where the verse stands, in the app's own names and numbers (the lead's file gives this card no words of its own)
           h('span', { class: 'label ls-ref' }, icon('book'), r[1] ? h('span', { text: r[1] }) : null, h('span', { class: 'ls-ayn', text: B.num(c.ayahFrom) + (c.ayahTo > c.ayahFrom ? ' - ' + B.num(c.ayahTo) : '') })),
-          q, h('span', { class: 'src-line' }, icon('sound'), h('span', { text: t('prayer.reciter') })),
+          q, B.reciterLine(),
           h('div', { class: 'acts' },
             h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'verse-listen', onclick: function () { clear(); paused = false; setMain('pause'); var k = token; recite(k, c, function () { timer = setTimeout(function () { if (k === token && !paused) go(idx + 1); }, 1500); }); } }, icon('sound'), t('story.ayah.listen')),
             h('button', { class: 'btn s', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));

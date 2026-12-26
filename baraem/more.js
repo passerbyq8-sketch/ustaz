@@ -102,6 +102,7 @@
         vs.forEach(function (v) { var s = h('span', { class: 'ay', text: v.text }); ays.push(s); q.appendChild(s); q.appendChild(document.createTextNode(' ')); });
         box.appendChild(q);
         box.appendChild(h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'verse-listen', onclick: function () {
+          if (B.netDown) { B.note(t('offline.verse.needNet')); return; }   // KIDS11: the recitation needs the network
           if (ctl) ctl.stop(); B.lineStop(); var list = [], a; for (a = c.ayahFrom; a <= c.ayahTo; a++) list.push(a);
           ctl = B.recite(c.surah, list, { est: function () { return 12; }, ayah: function (i) { ays.forEach(function (s, k) { s.classList.toggle('now', k === i); }); }, end: function () { ays.forEach(function (s) { s.classList.remove('now'); }); } });
         } }, icon('sound'), t('story.ayah.listen')));

@@ -220,15 +220,24 @@
           if (!have[s.id]) return; n++;
           var seen = P.story[s.id] && P.story[s.id].done;
           row.appendChild(h('button', { class: 'cover', type: 'button', 'data-story': s.id, onclick: function () { B.sfx.paper(); B.go('story', { id: s.id }); } },
-            h('span', { class: 'pic', style: 'background-image:url(' + B.BASE + 'stories/' + s.id + '/cover.webp?v=' + B.V + ')' }), seen ? h('span', { class: 'seen' }, icon('check')) : null, h('b', { text: s.title })));
+            h('span', { class: 'pic', style: 'background-image:url(' + B.BASE + 'stories/' + s.id + '/cover.webp?v=' + B.V + ')' }), seen ? h('span', { class: 'seen' }, icon('check')) : null, h('b', { text: s.title }),
+            B.kmark('st.' + s.id, 'span')));   // KIDS11: the child's mark, inside the picture's corner (a tap on it keeps the story and does not open it)
         });
         if (!n) return;   // a shelf with no story in the build is not drawn
         shownShelves.push(sh);
         body.appendChild(h('div', { class: 'shelf', 'data-shelf': sh.key }, h('h2', { class: 'label shelf-t', text: t(sh.titleKey) }), row));
       });
       el.setAttribute('data-shelves', String(shownShelves.length)); info.hidden = !shownShelves.length;
+      paintNet();
     }
-    return { el: el, enter: function () { B.holdPop(notAsked); B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); }, leave: function () { B.holdPop(null); } };
+    // KIDS11: while the network is down a cover whose story is not kept carries the sign
+    function paintNet() {
+      el.setAttribute('data-net', B.netDown ? 'down' : 'up');
+      var known = B.keepKnown();
+      [].forEach.call(body.querySelectorAll('.cover'), function (c) { var need = known && B.shut('story', { id: c.getAttribute('data-story') }), sg = c.querySelector('.kneed'); c.classList.toggle('need', need); if (need && !sg) c.appendChild(B.needSign()); if (!need && sg) c.removeChild(sg); });
+    }
+    var unKeep = null;
+    return { el: el, enter: function () { B.holdPop(notAsked); unKeep = B.onKeep(paintNet); B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); }, leave: function () { B.holdPop(null); if (unKeep) unKeep(); } };
   };
 
   // ---------- the player ----------
@@ -382,7 +391,7 @@
         vcard.textContent = '';
         vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'verse' },
           h('span', { class: 'label', text: m.label || '' }), verseEl(vs, m),
-          h('span', { class: 'src-line' }, icon('sound'), h('span', { text: t('prayer.reciter') })),
+          B.reciterLine(),   // KIDS11: the reciter's line, or the words placed while the recitation cannot be had
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
         void vcard.offsetWidth; vcard.classList.add('on');
         // A verse card taller than its room (one long verse) steps down as the last card does, by the same two steps: its
@@ -426,7 +435,7 @@
           h('span', { class: 'label honey', text: t('story.lesson') }), said,
           m && vs.length ? h('span', { class: 'label', text: m.label || '' }) : null, m && vs.length ? verseEl(vs, m) : null,
           h('div', { class: 'acts' },
-            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
+            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { if (B.netDown) { B.note(t('offline.verse.needNet')); return; } clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
             h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
           sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
         void vcard.offsetWidth; vcard.classList.add('on');

@@ -900,3 +900,59 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 /* the parents' corner: a lesson's switch under its apple's, the way to the sources page */
 .pr-swrow.sub { padding-inline-start: calc(18 * var(--u)); font-size: calc(16 * var(--u)); min-height: calc(44 * var(--u)); }
 .pr-subh { color: var(--ink-soft); font-size: calc(16 * var(--u)); }
+/* KIDS11: the parents' sheet of what is kept on the device (the screen "offline") */
+.of-body .of-card { text-align: start; margin-block-start: 0; }
+.of-wifi { color: var(--ink-soft); }
+.of-line { display: flex; align-items: flex-start; gap: calc(8 * var(--u)); margin: 0; line-height: 1.75; color: var(--ink); }
+.of-line + .of-line { margin-block-start: calc(6 * var(--u)); }
+.of-line svg { flex: 0 0 auto; inline-size: calc(18 * var(--u)); block-size: calc(18 * var(--u)); margin-block-start: calc(5 * var(--u)); color: var(--ink-soft); }
+.of-note, .of-rec { color: var(--ink-soft); margin-block-start: calc(6 * var(--u)); }
+.of-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: calc(10 * var(--u)); row-gap: calc(6 * var(--u)); padding-block: calc(10 * var(--u)); border-block-start: 1.5px solid var(--line); }
+.of-card > .of-row:first-child, .of-card > h2 + .of-row { border-block-start: 0; padding-block-start: 0; }
+.of-what { min-inline-size: 0; display: flex; flex-direction: column; gap: calc(2 * var(--u)); }
+.of-what b { display: flex; align-items: center; flex-wrap: wrap; gap: calc(8 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.of-what small { display: flex; flex-wrap: wrap; column-gap: calc(10 * var(--u)); font-size: var(--fs-help); font-weight: 700; line-height: 1.6; color: var(--ink-soft); }
+.of-row[data-state="done"] .of-state { color: var(--leaf-deep); }
+.of-row[data-state="stale"] .of-state, .of-row[data-state="part"] .of-state { color: var(--apricot-deep); }
+.of-count { display: inline-grid; place-items: center; min-inline-size: calc(26 * var(--u)); block-size: calc(24 * var(--u)); padding-inline: calc(6 * var(--u)); border-radius: 999px; background: var(--paper-2); box-shadow: 0 0 0 1.5px var(--line); font-size: calc(14 * var(--u)); font-weight: 800; color: var(--ink-soft); }
+.of-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(8 * var(--u)); }
+.of-acts .btn { min-block-size: 44px; min-inline-size: 44px; padding-inline: calc(14 * var(--u)); font-size: calc(16 * var(--u)); }
+.of-bar { grid-column: 1 / -1; display: block; block-size: calc(8 * var(--u)); border-radius: 999px; background: #D8CDB4; overflow: hidden; }
+.of-bar[hidden] { display: none; }
+.of-bar i { display: block; block-size: 100%; inline-size: 0; border-radius: 999px; background: var(--leaf); transition: inline-size .25s ease; }
+.of-msg { grid-column: 1 / -1; margin: 0; font-size: var(--fs-help); font-weight: 700; line-height: 1.6; color: var(--coral-deep, #B23A30); }
+.of-used .btn { margin-block: calc(10 * var(--u)) calc(4 * var(--u)); }
+.of-child .pr-swrow { border-block-start: 0; }
+.pr-off .btn svg, .of-used .btn svg { inline-size: calc(20 * var(--u)); block-size: calc(20 * var(--u)); }
+/* KIDS11: the child's mark (a 44 px touch area around a small round sign), the "needs internet" sign, the chip on the tree, the note */
+.kmark { position: relative; flex: 0 0 auto; inline-size: 44px; block-size: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kmark[hidden] { display: none; }
+.kmark svg { inline-size: calc(32 * var(--u)); block-size: calc(32 * var(--u)); border-radius: 50%; background: var(--paper) var(--grain); box-shadow: 0 2px 0 var(--line), -1px 4px 8px rgba(42, 40, 80, .22); }
+.kmark .km-track { fill: none; stroke: var(--line-deep); stroke-width: 2.2; }
+.kmark .km-arc { fill: none; stroke: var(--leaf); stroke-width: 2.6; stroke-linecap: round; transition: stroke-dashoffset .3s ease; }
+.kmark .km-get, .kmark .km-done { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.kmark .km-done { display: none; stroke: #fff; }
+.kmark[data-state="none"] .km-arc { display: none; }
+.kmark[data-state="busy"] .km-get { opacity: .45; }
+.kmark[data-state="done"] .km-get, .kmark[data-state="done"] .km-track { display: none; }
+.kmark[data-state="done"] .km-done { display: block; }
+.kmark[data-state="done"] svg { background: #3F9E5E; box-shadow: 0 2px 0 var(--leaf-deep), -1px 4px 8px rgba(42, 40, 80, .22); }
+.kmark[data-state="done"] .km-arc { stroke: #3F9E5E; }
+.kmark:active svg { transform: translateY(2px); }
+.cover .kmark { position: absolute; inset-block-start: calc(-7 * var(--u)); inset-inline-start: calc(-7 * var(--u)); z-index: 2; }
+.bar .kmark { margin-inline: -6px; }   /* its 44 px touch area reaches into the bar's own gaps, so the longest title keeps its one line at 360 wide */
+.kneed { position: absolute; z-index: 3; inline-size: calc(30 * var(--u)); block-size: calc(30 * var(--u)); border-radius: 50%; display: grid; place-items: center; background: var(--paper) var(--grain); color: var(--coral-deep); box-shadow: 0 2px 0 var(--line), -1px 4px 8px rgba(42, 40, 80, .28); }
+.kneed svg { inline-size: 62%; block-size: 62%; }
+.cover .kneed { inset-block-start: calc(-6 * var(--u)); inset-inline-start: calc(-6 * var(--u)); }
+.cover.need .pic { filter: grayscale(.75) brightness(.92); opacity: .8; }
+.fruit .kneed { top: 36%; left: 50%; transform: translate(-50%, -50%); inline-size: calc(34 * var(--u)); block-size: calc(34 * var(--u)); }
+.fruit.need img { filter: grayscale(.9) brightness(1.04) drop-shadow(-3px 6px 4px rgba(20, 50, 30, .3)); opacity: .86; animation-play-state: paused; }
+.home-yawmi .kneed { inset-block-start: calc(-12 * var(--u)); inset-inline-end: calc(-8 * var(--u)); }
+.home-yawmi.need { filter: grayscale(.7); }
+.home-net { position: absolute; z-index: 4; inset-inline-end: calc(12 * var(--u)); bottom: calc(var(--sab) + 22 * var(--u) + 44px); min-height: calc(34 * var(--u)); font-weight: 800; color: var(--coral-deep); }
+.home-net[hidden] { display: none; }
+.home-net svg { color: var(--coral-deep); inline-size: calc(17 * var(--u)); block-size: calc(17 * var(--u)); }
+.knote { position: absolute; z-index: 40; inset-inline: 0; bottom: calc(var(--sab) + 84 * var(--u)); margin-inline: auto; inline-size: fit-content; max-inline-size: calc(100% - 28 * var(--u)); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(10 * var(--u)) calc(18 * var(--u)); border-radius: 999px; background: var(--paper) var(--grain); color: var(--ink); font-size: calc(17 * var(--u)); font-weight: 800; line-height: 1.5; box-shadow: 0 3px 0 var(--line-deep), -2px 10px 18px rgba(42, 40, 80, .3); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+.knote.on { opacity: 1; transform: none; }
+.knote svg { flex: 0 0 auto; inline-size: calc(20 * var(--u)); block-size: calc(20 * var(--u)); color: var(--coral-deep); }
+.src-line.need { color: var(--coral-deep); }

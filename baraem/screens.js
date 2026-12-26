@@ -191,6 +191,15 @@
         B.img('fruit-' + f.img), h('b', { text: t('home.' + f.k) }));
       btns[f.k] = b; world.appendChild(b);
     });
+    // KIDS11: while the network is down a fruit whose section is not kept carries the sign, and a chip says so on the tree
+    var netChip = h('span', { class: 'label home-net', hidden: true }, icon('nonet'), h('span', { text: t('offline.chip') }));
+    function paintNet() {
+      netChip.hidden = !B.netDown; el.setAttribute('data-net', B.netDown ? 'down' : 'up');
+      var known = B.keepKnown();
+      shown.forEach(function (f) { var to = B.fruitTo(f.k), need = known && B.shut(to.n, to.p), b = btns[f.k], sg = b.querySelector('.kneed'); b.classList.toggle('need', need); if (need && !sg) b.appendChild(B.needSign()); if (!need && sg) b.removeChild(sg); });
+      if (yw) { var ny = known && B.shut('yawmi'), ys = yw.querySelector('.kneed'); yw.classList.toggle('need', ny); if (ny && !ys) yw.appendChild(B.needSign()); if (!ny && ys) yw.removeChild(ys); }
+    }
+    var unKeep = null;
     var fig = B.comp(B.companion()); world.appendChild(fig);
     var P = B.P(), stars = P.stars > 0 ? h('span', { class: 'label honey home-stars', 'data-stars': String(P.stars) }, icon('star'), h('span', { text: B.num(P.stars) })) : null;
     // the deed of the day: a chip; its small mark shows when both of today's cards are done, and goes at midnight (the
@@ -203,7 +212,7 @@
       paintYw();
     }
     var el = h('section', null, world,
-      B.muteButton('home-mute'), stars, yw,
+      B.muteButton('home-mute'), stars, yw, netChip,
       h('div', { class: 'home-top' },
         h('h1', { class: 'pill home-title', style: 'margin:0', text: t('kids.door.title') }),
         h('button', { class: 'home-who', type: 'button', 'data-act': 'change', 'aria-label': t('entry.change'), onclick: function () { B.go('entry', { change: true }); } }, h('span', { text: child.name }), icon('pencil'))),
@@ -216,10 +225,11 @@
       enter: function () {
         requestAnimationFrame(place); tm = setTimeout(function () { place(); fig.wave(); }, 700);
         paintYw(); if (yw) ywTm = setInterval(paintYw, 30000);
+        paintNet(); unKeep = B.onKeep(paintNet);
         // the sections' code is fetched now, behind the drawn home, so a fruit opens at once
         setTimeout(function () { shown.forEach(function (f) { B.need(B.fruitTo(f.k).n).catch(function () {}); if (f.k === 'prayer') B.need('prayer').catch(function () {}); }); if (yw) B.need('yawmi').catch(function () {}); if (B.has('parents')) B.need('parents').catch(function () {}); }, 1200);
       },
-      unhide: function () { paintYw(); },
-      leave: function () { clearTimeout(tm); clearInterval(ywTm); window.removeEventListener('resize', onResize); } };
+      unhide: function () { paintYw(); paintNet(); },
+      leave: function () { if (unKeep) unKeep(); clearTimeout(tm); clearInterval(ywTm); window.removeEventListener('resize', onResize); } };
   };
 })();

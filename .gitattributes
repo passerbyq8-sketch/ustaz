@@ -75,6 +75,9 @@ guards/asmaa-attribution-guard.cjs text eol=lf
 
 # recon-audit requires bare-LF = 0 inside index.html. Pure CRLF, on every machine.
 index.html               text eol=crlf
+# KIDS11 (2026-12-26): the children's stylesheet had no line here, so this machine checked it out with CRLF while the site
+# serves the blob (LF). The section's offline index names the bytes the site serves; with this line every checkout holds them.
+baraem/baraem.css        text eol=lf
 
 # Not measured by any guard. Pinned only so every machine agrees -- and so the local
 # bytes match what git stores and Vercel serves, which is LF for both today.
