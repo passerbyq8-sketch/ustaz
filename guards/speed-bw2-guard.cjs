@@ -1079,6 +1079,24 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           ok('CC40-Hd THE CREDIT IS SAID ONCE (H3, what a unit\'s pass wrote above it): a head that states the credit is not written -- the brackets after the hadith say it; the sentence that the library did not establish the takhrij is written only of a unit that names no collection, whose hadith the reply has not told, and only where the reply does not hold the sentence yet; a pass that wrote no head is its text',
             unitHead.every(Boolean) && UN40.collectionsNamed(CREDIT40, true).length === 1 && typeof NP40 === 'string' && NP40.length > 20 && NP40 !== LNP40,
             ascii(JSON.stringify(unitHead)));
+          const HH40 = BW2.bw2HeldHead; const CRED40 = BODY40 + ' ' + CREDIT40 + '.';
+          const heldHead40 = [
+            HH40(headed(NP40, CRED40), 'x', '') === NP40 && HH40(headed(LNP40, CRED40), 'x', '') === LNP40, // withheld for the unit's credit alone: the release is told the sentence
+            HH40(headed(NP40), 'x', '') === '',                                                             // the unit names no collection: bw2UnitHead wrote the sentence itself
+            HH40(headed(LADDER40, CRED40), 'x', '') === '',                                                 // a head that states a credit is never said again
+            HH40(headed(NP40, CRED40), 'x', 'a ' + NP40 + ' b') === '',                                     // the reply holds the sentence
+            HH40(headed(NP40, CRED40), 'x', 'z \u00ab' + M40 + '\u00bb z') === '',                          // the hadith was told already
+            HH40({ text: CRED40, gradingHead: '' }, 'x', '') === '' && HH40({ text: '', gradingHead: NP40 }, 'x', '') === '' && HH40(null, 'x', '') === '',
+            HH40({ text: CRED40 + '\n\n' + NP40, gradingHead: NP40 }, 'x', '') === '',                      // a head that does not open the text is no head of this rule
+            H40(headed(NP40, CRED40), 'x', '') === CRED40 && H40(headed(NP40), 'x', '') === NP40 + '\n\n' + BODY40, // never both: what bw2UnitHead wrote is not held back, what is held back it did not write
+          ];
+          ok('CC40-Hj THE SENTENCE WITHHELD FOR A CREDIT IS TOLD TO THE RELEASE (H3, what the turn hands on): the not-established sentence that bw2UnitHead did not write because the unit names a collection -- and for no other reason -- is said to the release, which reads the unit after the lock; [controls] a unit that names no collection (the head rule wrote it), a head that states a credit, a reply that holds the sentence, a hadith told already, a pass with no head: nothing is held back; the release says it after the lock and before the grade rule, where the unit names no collection and neither the unit nor the reply holds it',
+            heldHead40.every(Boolean)
+            && turnSrcC.split("        heldHead: hadithFormOn ? bw2HeldHead(pass, text, String(wire.sent || '')) : '',").length === 2 && turnSrcC.split('bw2HeldHead').length === 3
+            && unitsSrc40.split("    const heldHead = pass && typeof pass.heldHead === 'string' ? pass.heldHead : '';\n    if (heldHead && !collectionsNamed(value, true).length && !value.includes(heldHead) && !text.includes(heldHead)) value = heldHead + '\\n\\n' + value;\n").length === 2
+            && unitsSrc40.split('heldHead').length === 9
+            && unitsSrc40.indexOf('const locked = lockTakhrij(value') > 0 && unitsSrc40.indexOf('const locked = lockTakhrij(value') < unitsSrc40.indexOf('    const heldHead = pass &&') && unitsSrc40.indexOf('    const heldHead = pass &&') < unitsSrc40.indexOf('    const probe = GRADE_CARRIER + value;'),
+            ascii(JSON.stringify([heldHead40, turnSrcC.split('bw2HeldHead').length, unitsSrc40.split('heldHead').length])));
           const S40 = BW2.bw2ShelvesOf; const hp = [{ kind: 'hadith' }];
           const shelves = [
             S40({ question: 'q', parts: hp }).takhrij === false && S40({ question: 'q', parts: hp, hadithAsks: false }).takhrij === false && S40({ question: 'q', parts: hp, hadithAsks: 1 }).takhrij === false,
@@ -1099,13 +1117,14 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             && turnSrcC.split("  const askedSubject = hadithFormOn && pointed.from === 'question' && askedHadithFormOf(question) === 'named' && preTakhrijWanted && !!preTakhrijFound && preTakhrijFound.timedOut !== true\n    && !(Array.isArray(preTakhrijFound.rows) && preTakhrijFound.rows.length) && !(preTakhrijFound.cut > 0) && !pinnedRowsCarryAskedMatn(writerRows, pointed.matn);\n").length === 2
             && turnSrcC.split("  if (askedSubject) telemetry.askedHadith = 'subject';\n").length === 2 && turnSrcC.split('    askedMatn: pointed.matn,\n    askedSubject, //').length === 2,
             ascii(JSON.stringify([UN40.askedHadithFormOf(HADITH40 + ' \u00ab' + M40 + '\u00bb'), UN40.askedHadithFormOf(HADITH40 + ' ' + M40), unitsSrc40.split('askedRef').length, BW2.BW2_ASKED_HADITH_FROM.length])));
-          ok('CC40-Hg THE SWITCH AND THE SEAMS OF H: the row is CC40_H_HADITH_FORM, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; it is handed to the shelves, to the unit pass, to the unit\'s head and to the proof of the moved brackets, and the release is told of a subject',
+          ok('CC40-Hg THE SWITCH AND THE SEAMS OF H: the row is CC40_H_HADITH_FORM, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; it is handed to the shelves, to the unit pass, to the unit\'s head, to the sentence withheld for a credit and to the proof of the moved brackets, and the release is told of a subject',
             CURES_C.CURES.HF && CURES_C.CURES.HF.row === 'CC40_H_HADITH_FORM' && CURES_C.cureOn('HF', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('HF', { CC40_H_HADITH_FORM: v }) === false)
             && turnSrcC.split("const hadithFormOn = band === 'adult' && cureOn('HF', env);").length === 2 && turnSrcC.split("cureOn('HF'").length === 2
             && turnSrcC.split('bw2ShelvesOf({ question, parts: shelfParts, hadithAsks: hadithFormOn })').length === 2
             && turnSrcC.split("        text: hadithFormOn ? bw2UnitHead(pass, text, String(wire.sent || '')) : String(pass.text || text),").length === 2
             && turnSrcC.split("        if (hadithFormOn && typeof entry.through === 'string' && entry.through) {").length === 2 // (CC40-Hi: the proof of what the moved brackets are proved of -- one more seat reads the turn's word)
-            && turnSrcC.split('hadithFormOn').length === 7
+            && turnSrcC.split("        heldHead: hadithFormOn ? bw2HeldHead(pass, text, String(wire.sent || '')) : '',").length === 2 // (CC40-Hj: the sentence withheld for a credit -- one more seat reads the turn's word)
+            && turnSrcC.split('hadithFormOn').length === 8
             && ![unitsSrc40, read('lib/takhrij.js'), read('api/ask.js')].some((src) => /[.\['"`]CC40_H_HADITH_FORM/u.test(src)),
             ascii(JSON.stringify([turnSrcC.split('hadithFormOn').length, turnSrcC.split("cureOn('HF'").length])));
         }
@@ -3274,6 +3293,33 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && src40i.split("        if (hadithFormOn && typeof entry.through === 'string' && entry.through) {\n          for (const book of Array.isArray(entry.sealProof) ? entry.sealProof : []) proofs.push({ title: '', passage: '', proseProof: { book, matn: entry.through } });\n        }\n").length === 2
           && src40i.split('entry.through').length === 4,
           ascii(JSON.stringify([credited40(on40i), told40(on40i), on40i.out.telemetry.unitsReleased, on40i.out.telemetry.unitsHeld, credited40(bare40i), told40(bare40i), bare40i.out.telemetry.unitsReleased, credited40(off40i), off40i.out.telemetry.unitsReleased, src40i.split('entry.through').length])));
+      }
+
+      // CC40 H3 (2026-12-26, found by part Z reading order CC38's grid P2b on the commit c6667ae1), THE BEHAVIOUR: the writer credits the hadith to two
+      // collections that neither its cited page nor the ladder proves. The turn withheld the not-established sentence because the unit NAMED a collection,
+      // the unit's lock lifted the credit, and the hadith went out bare -- no credit and no sentence (before part H the sentence stood above it). The turn
+      // tells the release the sentence it withheld for that one reason; the release says it after the lock where the unit names no collection any more.
+      // The pass here is a stand-in that writes what the real one writes of a hadith the ladder does not carry: the sentence above the unit, no book.
+      {
+        const NP40j = (await esm('lib/takhrij.js')).GRADING_HEAD_NOT_PROVED;
+        const FULL40j = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a\u060c \u0648\u0625\u0646\u0645\u0627 \u0644\u0643\u0644 \u0627\u0645\u0631\u0626 \u0645\u0627 \u0646\u0648\u0649';
+        const TIR40j = '\u0627\u0644\u062a\u0631\u0645\u0630\u064a'; const NAS40j = '\u0627\u0644\u0646\u0633\u0627\u0626\u064a'; const CREDIT40j = '\u0631\u0648\u0627\u0647 ' + TIR40j + ' \u0648' + NAS40j;
+        const Q40j = '\u0645\u0627 \u0627\u0644\u062f\u0644\u064a\u0644 \u0639\u0644\u0649 \u0648\u062c\u0648\u0628 \u0627\u0644\u0646\u064a\u0629\u061f';
+        const LEAD40j = '\u0639\u0646 \u0639\u0645\u0631: \u0642\u0627\u0644 \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645: ';
+        const UNIT40j = LEAD40j + '\u00ab' + FULL40j + '\u00bb ' + CREDIT40j + ' [[1]].'; const BARE40j = LEAD40j + '\u00ab' + FULL40j + '\u00bb [[1]].';
+        const PAGE40j = '\u0639\u0646 \u0639\u0645\u0631 \u0628\u0646 \u0627\u0644\u062e\u0637\u0627\u0628 \u0631\u0636\u064a \u0627\u0644\u0644\u0647 \u0639\u0646\u0647 \u0642\u0627\u0644: \u0633\u0645\u0639\u062a \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645 \u064a\u0642\u0648\u0644: \u00ab' + FULL40j + '\u00bb';
+        const ROW40j = { ...R_IBN, text: PAGE40j + '.' }; const ROWC40j = { ...R_IBN, text: PAGE40j + ' ' + CREDIT40j + '.' };
+        const pass40j = async (text) => (String(text).includes(FULL40j) ? { text: NP40j + '\n\n' + text, gradingHead: NP40j, entries: [{ matn: FULL40j, sourced: false, parenthetical: '', companion: '' }] } : { text, entries: [] });
+        const drive40j = (writerText, row, env = {}) => run({ question: Q40j, fatwa: [], libOn: true, library: [row], writerText, takhrijImpl: pass40j, env });
+        const on40j = await drive40j(UNIT40j, ROW40j); const page40j = await drive40j(UNIT40j, ROWC40j); const off40j = await drive40j(UNIT40j, ROW40j, { CC40_H_HADITH_FORM: 'off' }); const bare40j = await drive40j(BARE40j, ROW40j);
+        const out40j = (r) => r.deltas.join(''); const n40j = (r, x) => out40j(r).split(x).length - 1; const named40j = (r) => out40j(r).includes(TIR40j) || out40j(r).includes(NAS40j);
+        const said40j = (r) => n40j(r, NP40j) === 1 && out40j(r).indexOf(NP40j) < out40j(r).indexOf(FULL40j);
+        ok('CC40-Hk THE NOT-ESTABLISHED SENTENCE IS SAID OF A HADITH WHOSE CREDIT THE LOCK LIFTED (H3, a turn): the writer credits the hadith to two collections that neither the cited page nor the ladder proves -- the lock lifts the credit, and the reader gets the sentence above the hadith, once, and no collector\'s name; [control: the cited page carries that credit] the credit stands and the sentence is not said; [control: the row off] the reply of before part H: the sentence above the hadith, no name; [control: the writer wrote no credit] the sentence once, by the head rule itself',
+          said40j(on40j) && !named40j(on40j) && n40j(on40j, FULL40j) === 1 && on40j.out.telemetry.unitsReleased >= 1
+          && n40j(page40j, NP40j) === 0 && named40j(page40j) && n40j(page40j, FULL40j) === 1
+          && said40j(off40j) && !named40j(off40j) && n40j(off40j, FULL40j) === 1
+          && said40j(bare40j) && !named40j(bare40j) && n40j(bare40j, FULL40j) === 1,
+          ascii(JSON.stringify([n40j(on40j, NP40j), named40j(on40j), n40j(on40j, FULL40j), on40j.out.telemetry.unitsReleased, on40j.out.telemetry.unitsHeld, n40j(page40j, NP40j), named40j(page40j), n40j(page40j, FULL40j), n40j(off40j, NP40j), named40j(off40j), n40j(bare40j, NP40j), named40j(bare40j)])));
       }
 
       // Question 3: the question's own credit ("fi al-sahihayn") was read into the hadith, so the takhrij looked up a text
