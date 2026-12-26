@@ -193,6 +193,11 @@
   // "not saved" is not shown while the network is down. tag: 'span' inside a story's cover (a button cannot hold a button).
   B.marksOn = function () { var r = B.LS.get(B.KEY.off, null); return !(r && r.marks === false); };
   B.canKeep = function () { try { return !!(window.caches && caches.open && window.crypto && crypto.subtle && window.fetch); } catch (e) { return false; } };
+  // every living mark and its way out. A mark's listener holds the mark, and the mark holds its whole screen: a mark whose screen
+  // was dropped must stop listening at once, or that screen and its pictures stay in memory until the keeper's next word - which
+  // never comes while nothing is kept. B.kmarkSweep is called when a screen is dropped.
+  var kmarks = [];
+  B.kmarkSweep = function () { kmarks = kmarks.filter(function (x) { if (x.m.isConnected) return true; x.un(); return false; }); };
   B.kmark = function (piece, tag) {
     if (!piece || !B.canKeep() || !B.marksOn()) return null;
     var R = 9.5, C = 2 * Math.PI * R, NS = 'http://www.w3.org/2000/svg', busy = false, un = null, was = false;
@@ -226,7 +231,7 @@
     m.addEventListener('click', tap);
     m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') tap(e); });
     m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    un = B.onKeep(paint); paint();
+    un = B.onKeep(paint); kmarks.push({ m: m, un: function () { if (un) { un(); un = null; } } }); paint();
     if (B.keptAny) B.offReady().then(paint, paint);
     return m;
   };
@@ -812,7 +817,7 @@
     if (NEEDS_ADD[name] && !B.ADD) { name = 'home'; params = null; }   // the additions' file did not arrive: the home, never a dead screen
     B.stopVoice(); B.sfx.stop(); B.lineStop(true);
     var old = live;
-    if (old) { old.el.classList.remove('on'); old.el.classList.add('off'); if (inst) old.el.classList.add('inst'); if (old.leave) { try { old.leave(); } catch (e) {} } setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }, inst ? 30 : 460); }
+    if (old) { old.el.classList.remove('on'); old.el.classList.add('off'); if (inst) old.el.classList.add('inst'); if (old.leave) { try { old.leave(); } catch (e) {} } setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); B.kmarkSweep(); }, inst ? 30 : 460); }
     var s = B.screens[name](params || {});
     if (OPENING[name]) { var ttl = s.el.querySelector('.bar .pill'), km = ttl && B.kmark(OPENING[name]); if (km) ttl.parentNode.insertBefore(km, ttl.nextSibling); }   // KIDS11: the child's mark beside the section's title
     s.el.classList.add('scr', 'scr-' + name); s.el.setAttribute('data-scr', name); if (inst) s.el.classList.add('inst');

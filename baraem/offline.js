@@ -340,7 +340,7 @@
     });
   }
   // ---------- the parents' sheet (order KIDS11, part O3): opened from a row of the parents' corner, behind its gate ----------
-  // Every word is a string the lead placed (content.copy parents.offline.*). A size is megabytes, rounded up to a whole one; a
+  // Every word is a string the lead placed (content.copy parents.offline.*). A size is megabytes, rounded to the nearest whole one and never less than 1; a
   // number or a percentage stands in a run of its own (bdi), never in the same run as the words around it.
   var h = B.h, t = B.t;
   function mb(n) { return B.num(Math.max(1, Math.round(n / 1048576))); }
