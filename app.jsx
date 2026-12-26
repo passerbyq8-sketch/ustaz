@@ -28443,11 +28443,12 @@ function App() {
   // a successful PIN could apply it, and it existed only for the lock this item lifted --
   // with the lock gone nothing can set it, so the sheet it fed could never open again. It is
   // removed rather than left as an unreachable branch that reads like a gate the chat still
-  // has. The chat therefore has no PIN surface at all now; the call screen keeps its own
+  // has. CC39 (25 Dec 2026) gives the chat ONE again, `pinDoorOpen`: the dictation button's door to
   // UnlockSheet on the same component, and الإعدادات keeps the change-PIN row for a founder.
-  // `founderUnlocked` STAYS: the call screen's sheet is its other caller. It exists ONLY to
+  // `founderUnlocked` STAYS: the door's sheet is its caller. It exists ONLY to
   // force a re-render after unlocking -- every real gate re-reads hasFounderToken(), never it.
   const [founderUnlocked, setFounderUnlocked] = useState(() => hasFounderToken());
+  const [pinDoorOpen, setPinDoorOpen] = useState(false);
   const [tashkeelOn, setTashkeelOn] = useState(() => { try { return localStorage.getItem('tashkeel_v1') === '1'; } catch (e) { return false; } });
   const toggleTashkeel = () => setTashkeelOn((v) => { const n = !v; try { localStorage.setItem('tashkeel_v1', n ? '1' : '0'); } catch (e) {} return n; });
   const CALL_RESTART_GRACE_MS = 3000; // deaf window BETWEEN SR sessions - must never count as user silence
@@ -29085,6 +29086,8 @@ function App() {
   // YAHIMMAK: the sixth, on the identical contract and in the same fixed order.
   useEzikBackLayer(yahimmakOpen, () => setYahimmakOpen(false));
   useEzikBackLayer(dimaOpen, () => setDimaOpen(false));
+  useEzikBackLayer(pinDoorOpen, () => setPinDoorOpen(false));
+  const closePinDoor = () => { if (ezikHistBack()) return; setPinDoorOpen(false); };
   // Home owns its own layers; the root covers screens and layers opened from any menu.
   useUsageSection(asmaaOpen ? 'asmaa' : sunanOpen ? 'sunan-day' : dimaOpen ? 'dima'
     : yahimmakOpen ? 'yahimmak' : aboutOpen || sourcesOpen || feedbackOpen || inboxOpen ? null
@@ -29228,6 +29231,7 @@ function App() {
     setDimaOpen(route === 'dima');
     setFeedbackOpen(false);
     setInboxOpen(false);
+    setPinDoorOpen(false);
     setShareOpen(false);
     setDrawerOpen(false);
     drawerNavRef.current = null;
@@ -31587,7 +31591,6 @@ function App() {
     if (callMutedRef.current) return; // muted = do not listen
     if (childVoiceBlocked()) return; // غ‑٣: مقفول ⇒ لا فتحَ ميكروفونٍ (صامت — التنبيهُ يظهر بدل الشاشة)
     if (!hasValidAIConsent()) return; // بلا موافقة: لا ميكروفون. شاشةُ المكالمةِ نفسُها مستبدَلةٌ بوضعِ المحلّيّ
-    if (!hasFounderToken()) return; // directive 82: no unlock token => the mic never opens
     if (CALL_STT_CLOUD) {
       callTranscriptRef.current = '';
       callBaseTextRef.current = '';
@@ -31735,7 +31738,6 @@ function App() {
     // so no microphone permission is requested. The screen itself is already the local-mode
     // notice by this point; this is the second, independent barrier behind it.
     if (!hasValidAIConsent()) return;
-    if (!hasFounderToken()) return; // directive 82: no token => the call session is never built
     callGenRef.current++; // ENTER: open a new call session (invalidates any stale continuation)
     const SR = ezSpeechEngine();
     // CLOUD STT DOES NOT USE SpeechRecognition AT ALL. It records with MediaRecorder and
@@ -32596,12 +32598,10 @@ function App() {
   // contract and genuinely the entry underneath it -- but the history entry the call pushed is
   // now spent on the way out instead of being left behind to absorb a later press.
   if (screen === 'call' && childVoiceBlocked()) return <ChildVoiceNotice onBack={goEzikBack} />;
-  // CALL UNLOCK (directive 82). Sits at the SCREEN transition, immediately AFTER the child
-  // barrier above, so a child profile always gets the notice and is never shown a PIN sheet.
-  // This decides only what is DISPLAYED; the mic itself is held shut by the guards inside
-  // startCallListening and the call useEffect, because that effect runs on [screen] whatever
-  // this chain renders -- a screen that mounts unlocked would otherwise be a mic that opens.
-  if (screen === 'call' && !hasFounderToken()) return <UnlockSheet onUnlocked={() => setFounderUnlocked(true)} onBack={goEzikBack} />;
+  // CC39 (owner's decision, 25 Dec 2026: the call opens to everyone, the secret number leaves the
+  // call): directive 82's token line and its two tests in the call's code are gone. THE PIN DOOR
+  // took this seat: the dictation button's sheet.
+  if (screen === 'chat' && pinDoorOpen && !childVoiceBlocked() && !hasFounderToken()) return <UnlockSheet onUnlocked={() => { setFounderUnlocked(true); closePinDoor(); }} onBack={closePinDoor} />;
   // `error` is what makes a failed call SAY something: voiceError was rendered on the chat screen
   // ONLY, so every banner a call raised was written to a view the user was not looking at.
   if (screen === 'call') return <CallScreen profileName={profile?.name} gender={profile?.gender} callState={callState} heard={callHeard} heardWords={callHeardWords} isMuted={isCallMuted} error={voiceError} onToggleMute={toggleCallMute} onTalk={onCallTalk} onExit={goEzikBack} />;
@@ -33009,9 +33009,11 @@ function App() {
           handler moved: the [+] drives the SAME two hidden file inputs and the SAME onPickImage,
           the pill is the SAME depthMode cycle, the mic is the SAME startListening/stopListening,
           send is the SAME sendMessage(input) with the SAME disabled test, and the call button
-          still only sets the screen -- the EXISTING screen chain applies the child barrier FIRST
-          and the founder token SECOND, so a child gets the notice and is never offered the PIN
-          sheet. The voice track was frozen on 4 September and this item does not reopen it.
+          still only sets the screen -- the EXISTING screen chain applies the child barrier, so a
+          child gets the notice. (CC39, 25 Dec 2026, by the owner's decision: no token stands
+          between an adult and the call any more; the mic, pressed with no live token, is now the
+          one door to the PIN sheet, and never a child's.) The voice track was frozen on 4
+          September and this item does not reopen it.
 
           WHICH END EACH CONTROL LANDS ON. The bar carries no `dir` of its own, so it inherits
           body{direction:rtl} and SOURCE ORDER decides the side: the first child of a flex row
@@ -33039,6 +33041,7 @@ function App() {
           <button
             onClick={isListening ? stopListening : startListening}
             disabled={isLoading || !hasFounderToken()}
+            {...(hasFounderToken() || childVoiceBlocked() || isListening ? null : { onClick: () => setPinDoorOpen(true), disabled: isLoading })}
             aria-label={'\u0625\u0645\u0644\u0627\u0621 \u0635\u0648\u062a\u064a'}
             {...(uiLang === 'ar' ? null : { 'aria-label': ezT('chat.dictate') })}
             className="ez-anim"
@@ -33053,7 +33056,8 @@ function App() {
           </button>
           {/* Live call -- the entry D85 removed, restored here. It sets the screen and NOTHING
               else, which is precisely how the guard ORDER is preserved: the screen chain runs
-              childVoiceBlocked() -> ChildVoiceNotice BEFORE hasFounderToken() -> UnlockSheet.
+              childVoiceBlocked() -> ChildVoiceNotice BEFORE CallScreen (CC39, 25 Dec 2026: the
+              token and its UnlockSheet left this road by the owner's decision).
               directConvoAllowed is the parental lock that wrapped this button before D85. */}
           {directConvoAllowed && (
           <button
@@ -37477,8 +37481,8 @@ function ChildVoiceNotice({ onBack }) {
   );
 }
 
-// ONE PIN sheet, reached from two places: selecting a locked depth tier, and entering the
-// call. The PIN is typed, POSTed once and discarded -- only the returned token is kept.
+// ONE PIN sheet, reached from one place since CC39 (25 Dec 2026): the chat's dictation button
+// with no live token. The PIN is typed, POSTed once and discarded -- only the returned token is kept.
 //
 // The child barrier (CHILD_VOICE_ENABLED / childVoiceBlocked) sits ABOVE this sheet in every
 // caller, so a child profile gets the "being prepared" notice and is never even offered the
