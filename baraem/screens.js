@@ -155,16 +155,18 @@
     { k: 'games', img: 2, c: '#F58A3C', d: 5.4, dl: -3 },
     { k: 'garden', img: 6, c: '#E77FA6', d: 4.4, dl: -1.8 }
   ];
-  // where the fruits hang, by how many are shown: a hidden fruit leaves no gap, the others take the crown between them
+  // where the fruits hang, by how many are shown: a hidden fruit leaves no gap, the others take the crown between them.
+  // ORDER KIDS12, F1: a fruit now carries its name on itself and is 23% of the world wide and 13.84% of it high (its picture's own
+  // shape), so the spots are a fruit's width and height apart or more: no two boxes meet, for any count of shown fruits.
   var SPOTS = {
-    8: [[31, 24.6], [68.5, 26.4], [77, 38.6], [50, 39.6], [23, 38.6], [24, 52.4], [50, 53.4], [76, 52.4]],
-    7: [[31, 24.6], [68.5, 26.4], [77, 38.6], [50, 39.6], [23, 38.6], [35, 52.6], [66, 52.8]],
-    6: [[31, 24.6], [68.5, 26.4], [26, 38.6], [61, 39.8], [37.5, 52.2], [72, 52.8]],
-    5: [[31, 25], [68.5, 26.5], [26.5, 40.5], [63, 40.5], [49, 52.5]],
-    4: [[32, 27.5], [67, 27.5], [33, 46], [67, 46]],
-    3: [[50, 25.5], [30.5, 43], [69, 43]],
-    2: [[33, 34], [67, 34]],
-    1: [[50, 35]]
+    8: [[35, 24.3], [65, 24.3], [75.5, 38.3], [50, 38.3], [24.5, 38.3], [26, 52.3], [50, 52.5], [74, 52.3]],
+    7: [[35, 24.3], [65, 24.3], [75.5, 38.3], [50, 38.3], [24.5, 38.3], [26, 52.3], [74, 52.3]],
+    6: [[24.5, 31], [50, 29.6], [75.5, 31], [24.5, 45.6], [50, 44.4], [75.5, 45.6]],
+    5: [[36.5, 30], [63.5, 30], [24.5, 44.6], [50, 44.6], [75.5, 44.6]],
+    4: [[36, 30.5], [64, 30.5], [36, 45.5], [64, 45.5]],
+    3: [[50, 28], [34, 43.5], [66, 43.5]],
+    2: [[35, 36], [65, 36]],
+    1: [[50, 36]]
   };
   // the lessons' apple has no switch of its own: it hangs while one of its lessons is shown
   B.sections = function () { var hid = B.settings().hidden; return FRUITS.filter(function (f) { return B.has(f.k) && (f.k === 'durus' ? B.doorCards('durus').length > 0 : !hid[f.k]); }); };
@@ -186,9 +188,13 @@
       shown.forEach(function (f) { var im = btns[f.k].querySelector('img'), r = im.getBoundingClientRect(); if (r.width) B.fruitAt[f.k] = B.fruitAt[B.fruitTo(f.k).n] = { x: r.left - app.left + r.width / 2, y: r.top - app.top + r.height / 2, color: f.c }; });
     }
     shown.forEach(function (f, i) {
-      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;z-index:' + (2 + shown.length - 1 - i) + ';--d:' + f.d + 's;--dl:' + f.dl + 's',
+      // KIDS12, F1: the name stands on the fruit itself, one word a line (the words are the content file's own, parted at their
+      // spaces); the picture and the name sway together inside .fr; the button's name for a reader is the section's name
+      var nm = t('home.' + f.k), nb = h('b');
+      nm.split(' ').forEach(function (wd) { if (!wd) return; if (nb.firstChild) nb.appendChild(document.createTextNode(' ')); nb.appendChild(h('span', { text: wd })); });
+      var b = h('button', { class: 'fruit', type: 'button', 'data-go': f.k, 'aria-label': nm, style: 'left:' + spots[i][0] + '%;top:' + spots[i][1] + '%;z-index:' + (2 + shown.length - 1 - i) + ';--d:' + f.d + 's;--dl:' + f.dl + 's',
         onclick: function () { place(); B.sfx.pop(); var to = B.fruitTo(f.k); B.go(to.n, to.p, { iris: B.fruitAt[f.k] }); } },
-        B.img('fruit-' + f.img), h('b', { text: t('home.' + f.k) }));
+        h('span', { class: 'fr' }, B.img('fruit-' + f.img), nb));
       btns[f.k] = b; world.appendChild(b);
     });
     // KIDS11: while the network is down a fruit whose section is not kept carries the sign, and a chip says so on the tree

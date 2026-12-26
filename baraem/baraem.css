@@ -253,12 +253,21 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 
 /* ---------- home: one tree, its fruits ---------- */
 .scr-home .world { z-index: 0; }
-.fruit { position: absolute; width: 22%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 2; }
-.fruit img { width: 84%; height: auto; filter: drop-shadow(-3px 6px 4px rgba(20, 50, 30, .38)); transform-origin: 50% 4%; animation: sway var(--d, 5s) ease-in-out var(--dl, 0s) infinite; transition: filter .16s; }
-.fruit:active img { animation-play-state: paused; filter: drop-shadow(-1px 2px 2px rgba(20, 50, 30, .38)) brightness(1.07); }
-@keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-.fruit b { margin-top: calc(-6 * var(--u)); padding: calc(1 * var(--u)) calc(12 * var(--u)); border-radius: 999px; background-color: var(--paper); background-image: var(--grain); box-shadow: 0 2px 0 var(--line), -2px 4px 8px rgba(20, 50, 30, .3);
-  font-size: var(--fs-name); font-weight: 700; line-height: 1.6; white-space: nowrap; color: var(--ink); }
+/* ORDER KIDS12, F1: a fruit carries its section's name on itself; the paper pill under it is gone. The fruit is 23% of the world wide
+   and keeps its picture's own shape; the picture and the name sway together (.fr), a little less than the picture alone did, so the
+   words can be read. The name stands on the middle of the fruit's body, one word a line, in the page's ink with a soft paper edge, at
+   one size for every fruit: the largest every name's fruit holds (16.7% of a fruit's own width, said in the stage's units, as the
+   world's width is), and never under 14 px on a stage 360 wide. No letter-spacing, no clipping box, a real 800 weight of the font. */
+.fruit { position: absolute; width: 23%; aspect-ratio: 200 / 214; transform: translate(-50%, -50%); display: block; z-index: 2; }
+.fruit .fr { position: absolute; inset: 0; display: block; transform-origin: 50% 4%; animation: fsway var(--d, 5s) ease-in-out var(--dl, 0s) infinite; }
+.fruit img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(-3px 6px 4px rgba(20, 50, 30, .38)); transition: filter .16s; }
+.fruit:active .fr { animation-play-state: paused; }
+.fruit:active img { filter: drop-shadow(-1px 2px 2px rgba(20, 50, 30, .38)) brightness(1.07); }
+@keyframes fsway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.fruit b { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); margin: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  font-size: calc(17.33 * var(--u)); font-size: max(calc(15.17 * var(--u)), 3.84cqw, 2.16cqh); font-weight: 800; line-height: 1.25; letter-spacing: 0; white-space: nowrap; color: var(--ink);
+  text-shadow: 0 0 1px var(--paper), 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 4px var(--paper), 0 0 5px var(--paper), 0 0 7px var(--paper), 0 0 10px rgba(255, 248, 234, .8); }
+.fruit b span { display: block; }
 .home-top { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); padding: calc(var(--sat) + 12 * var(--u)) calc(14 * var(--u)) 0; pointer-events: none; }
 .home-top > * { pointer-events: auto; }
 .home-title { font-size: var(--fs-title); padding-inline: calc(26 * var(--u)); color: var(--leaf-deep); }
@@ -816,7 +825,7 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
   .scr { transform: none !important; transition: opacity .25s ease !important; }
   .sheet-card { transition: opacity .25s ease !important; transform: none !important; opacity: 0; } #sheet.on .sheet-card { opacity: 1; }
   .sw, .away, .sail, .warm, .grow, .shade, .shadepatch { transition-duration: .01s !important; }
-  .fruit img, .cmp, .cmp > div { animation: none !important; }
+  .fruit .fr, .cmp, .cmp > div { animation: none !important; }
   .burst { display: none; }
 }
 
@@ -945,8 +954,10 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .kneed svg { inline-size: 62%; block-size: 62%; }
 .cover .kneed { inset-block-start: calc(-6 * var(--u)); inset-inline-start: calc(-6 * var(--u)); }
 .cover.need .pic { filter: grayscale(.75) brightness(.92); opacity: .8; }
-.fruit .kneed { top: 36%; left: 50%; transform: translate(-50%, -50%); inline-size: calc(34 * var(--u)); block-size: calc(34 * var(--u)); }
-.fruit.need img { filter: grayscale(.9) brightness(1.04) drop-shadow(-3px 6px 4px rgba(20, 50, 30, .3)); opacity: .86; animation-play-state: paused; }
+/* KIDS12, F1: the sign stands at the fruit's upper corner, on the empty part of its picture's box, clear of the name */
+.fruit .kneed { top: -2%; left: -6%; inline-size: calc(30 * var(--u)); block-size: calc(30 * var(--u)); }
+.fruit.need img { filter: grayscale(.9) brightness(1.04) drop-shadow(-3px 6px 4px rgba(20, 50, 30, .3)); opacity: .86; }
+.fruit.need .fr { animation-play-state: paused; }
 .home-yawmi .kneed { inset-block-start: calc(-12 * var(--u)); inset-inline-end: calc(-8 * var(--u)); }
 .home-yawmi.need { filter: grayscale(.7); }
 /* ORDER KIDS12, N1: the next-story button of a story's last card while the network is down and that story is not kept: the button is
