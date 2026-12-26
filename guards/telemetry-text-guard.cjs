@@ -1033,6 +1033,18 @@ const sweep = (source, file) => {
       const talkOther = askNow.replace("(talkFirst === 'again' ? talkWord(readingOutcome, witnessWord, talkRead) :", "(talkFirst === 'again' ? String(talkRead && talkRead.reason) :");
       ok('P3 MUTANTS KILLED: the reader\'s question printed under the key talkBy, the key set a fourth time from the reading\'s own turn word, and the rule\'s closed word replaced by a word of the second reading each break the pins of P2',
         talkLeak !== askNow && !talkPins(talkLeak) && talkFourth !== askNow && !talkPins(talkFourth) && talkOther !== askNow && !talkPins(talkOther));
+      // CC40 T: the form a talk turn's reading named, on the [turn] line (the same key the [bw2] line prints for a turn of the gather road)
+      const formPins = (src) => src.split('...(talkFormTold ? { formAsked: talkFormTold } : {}),').length === 2 && src.split('talkFormTold = ').length === 3 && src.split("let talkFormTold = '';").length === 2
+        && src.split("if (talkForm) talkFormTold = talkForm.join(',');").length === 2 && src.split('const formNamed = (read) => (read && Array.isArray(read.formAsked) && read.formAsked.length ? read.formAsked : null);').length === 2
+        && src.split("const talkForm = talkBy && band === 'adult' && cureOn('TF') ? (formNamed(readingOutcome) || formNamed(talkRead) || formNamed(secondRead)) : null;").length === 2;
+      const RP_T = await import(url('lib/request-plan.js'));
+      const formWords = ['{"c":{"form":["table"]}}', '{"c":{"form":["' + TEXT + '","table","numbered","table"]}}', '{"c":{"form":"' + TEXT + '"}}', TEXT, '{"turn":"' + TEXT + '","c":{"form":[{"x":"' + TEXT + '"}]}}'].map((raw) => RP_T.nothingForm(raw));
+      ok('P4 [CC40 T] the [turn] line of a talk turn says the form its reading named: the key formAsked is printed at one seat of that line, only where it was set, and it is set in one place -- the closed words of a reading\'s own outcome, joined by commas; the reader of a reply that holds no part keeps the words of the closed list alone (lib/request-plan.js nothingForm over PLAN_FORMS), each once in the order written, and no other text of the reply',
+        formPins(askNow) && formWords.every((list) => Array.isArray(list) && list.every((w) => RP_T.PLAN_FORMS.includes(w))) && JSON.stringify(formWords) === '[["table"],["table","numbered"],[],[],[]]', JSON.stringify(formWords).replace(/[^\x20-\x7e]/g, '?'));
+      const formLeak = askNow.replace('...(talkFormTold ? { formAsked: talkFormTold } : {}),', '...(talkFormTold ? { formAsked: questionText } : {}),');
+      const formOther = askNow.replace("if (talkForm) talkFormTold = talkForm.join(',');", "if (talkForm) talkFormTold = talkForm.join(','); else talkFormTold = readingSaid;");
+      ok('P5 MUTANTS KILLED: the reader\'s question printed under the key formAsked of the [turn] line, and the key set a second time from the reading\'s own turn word, each break the pins of P4',
+        formLeak !== askNow && !formPins(formLeak) && formOther !== askNow && !formPins(formOther));
       // CC26 H: the two names of the [bw2] line
       const UN_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/bw2-units.js')).href); const BW_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/before-writing-v2.js')).href); const bwSrcO5 = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
       const openText = askNow.replace('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n', '          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith, askedHadithText: t.askedHadithText,\n');

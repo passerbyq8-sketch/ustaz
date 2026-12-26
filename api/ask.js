@@ -2477,6 +2477,7 @@ export default async function handler(req, res) {
       : { piecesOut: piecesOut.count, piecesTo: outcome === 'both' ? (halfPieces || 'part') : (readingPlanned ? 'left' : 'part'), stretchesAsked });
     const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [], second: '' }; // what the turn's one log line says
     let talkTold = ''; // (CC40 U5: the second word of a talk turn, for that line: 'witness' | 'reading')
+    let talkFormTold = ''; // (CC40 T: the closed form words a talk turn's reading named, joined; '' on every other turn)
     // CC22 W3: EACH ASKING LEAVES ONE CLOSED WORD IN THAT LINE. LIVE7's line said 'error' for a reply that could not be read, for a refusal and for
     // a lost connection alike. Now it is the shape of the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one:
     // the provider's status and type as the [provider] line writes them, 'timeout', 'failed' (no status and no type), or 'cancelled' (the
@@ -2536,6 +2537,7 @@ export default async function handler(req, res) {
       // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
       turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs,
         ...(talkTold ? { talkBy: talkTold } : {}), // (CC40 U5: on a talk turn alone -- which second word made it: the witness, or the reading asked again)
+        ...(talkFormTold ? { formAsked: talkFormTold } : {}), // (CC40 T: on a talk turn whose reading named a form alone -- the closed words handed to the frame's writer)
         asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none', ...piecesNoted(outcome), ...(turnTold.second ? { secondReading: turnTold.second } : {}), // (CC31 D5: piecesOut, piecesTo)
         ...(spoken ? { spoken: true } : {}) }); // (CC36 L: a spoken turn alone)
     };
@@ -2693,6 +2695,14 @@ export default async function handler(req, res) {
     const talkRead = talkFirst === 'again' ? await readAgain() : undefined;
     const talkBy = !talkMay ? '' : (talkFirst === 'witness' ? 'witness' : (talkFirst === 'again' ? talkWord(readingOutcome, witnessWord, talkRead) : (oneWord ? talkWord(readingOutcome, witnessWord, secondRead) : '')));
     if (talkBy) talkTold = talkBy;
+    // CC40 T (2026-12-26): THE FORM THE READER ASKED FOR, ON A TALK TURN. MEASURED (LIVE27 message 13; P0.c of order CC40): the reading's reply held no part and
+    // the turn went rightly to the general frame, whose writer was told nothing of the form; it wrote paragraphs under a sentence that promised a table. Where a
+    // reading of the talk turn named the form in its own closed field (readingOutcome.formAsked: the first reading's, else the one asked again), the frame's
+    // writer is handed the line a worldly writer is handed today (below, at that writer's own seat). Where no reading named it nothing is handed: nothing is guessed
+    // from the message. The [turn] line says the closed words (formAsked) on such a turn alone. One switch (lib/cures.js TF).
+    const formNamed = (read) => (read && Array.isArray(read.formAsked) && read.formAsked.length ? read.formAsked : null);
+    const talkForm = talkBy && band === 'adult' && cureOn('TF') ? (formNamed(readingOutcome) || formNamed(talkRead) || formNamed(secondRead)) : null;
+    if (talkForm) talkFormTold = talkForm.join(',');
     // (a second reading that says worldly, after a `nothing`: the witness's worldly is the other word. It said another word: the sources. It gave
     // none, or was not asked: it is asked beside the road, once where it was lost and as for any worldly reading where it was never asked.)
     if (talkFirst === 'again' && !talkBy && talkRead && !talkRead.task && saysWorldly(talkRead) && !besideWord && !readerGone.aborted && (!sorterLate || witnessLost)) {
@@ -3747,6 +3757,8 @@ export default async function handler(req, res) {
       // turn, and appendDepthBlock hands its input back.
       const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length
         ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';
+      // CC40 T: and the general frame's writer on a talk turn whose reading named the form (talkForm, above): the same line, through the same seat
+      const talkFormLine = talkForm && !generalWriter && generalSystem ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(talkForm) : '';
       const turnShape = worldlyTurn && worldlyTableOut ? await import('../lib/before-writing-v2.js') : null; // (CC30 U3)
       let out;
       try {
@@ -3766,7 +3778,7 @@ export default async function handler(req, res) {
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
-            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail), worldlyForm),
+            writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail), worldlyForm || talkFormLine),
           model,
           maxTokens,
           usePremium,

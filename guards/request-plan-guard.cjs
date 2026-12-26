@@ -1277,7 +1277,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING', 'CC40_U_KIND_TALK', 'CC40_S_OWN_TEXT_OPENS']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js; CC40: the row of part U, so that a drive with it off leaves it not set for the next)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING', 'CC40_U_KIND_TALK', 'CC40_S_OWN_TEXT_OPENS', 'CC40_T_FORM_TALK']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js; CC40: the row of part U, so that a drive with it off leaves it not set for the next)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -4508,6 +4508,48 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           }
           ok('CC40-U4 A TEEN AND A YOUNG READER, AND THE BAND\'S OWN PROTECTION STEP: a message whose words are religious ones and whose reading says «nothing» with the care word none, beside the witness\'s worldly, gets the band\'s everyday branch with its floor -- the row a worldly word of the reading reaches, by the same step -- and its line says kind talk and the witness; a witness that doubts, a dangerous matter, a reply without the care word, a bare empty object and the switch off leave the turn the turn it was, text for text; no minor meets the adult\'s general frame or writer, and none is asked a second reading; on words the band keeps to its closed sources a child\'s turn is the turn of before, call for call, and a teen\'s walks that whole road first',
             minor40.length === 2 && minor40.every((row) => row.slice(1).every(Boolean)) && closed40.length === 2 && closed40.every((row) => row.slice(1).every(Boolean)), [minor40, closed40]);
+          // CC40 T (2026-12-26): THE FORM THE READER ASKED FOR REACHES THE GENERAL FRAME'S WRITER ON A TALK TURN. MEASURED (LIVE27 message 13; P0.c of order CC40): the
+          // reading's reply held no part, the turn went rightly to the general frame, and the form the reply named was dropped before any writer.
+          {
+            const T40 = 'CC40_T_FORM_TALK'; const BW40 = await esm('lib/before-writing-v2.js'); const CU40 = await esm('lib/cures.js');
+            const named40 = JSON.stringify({ turn: 'worldly', c: { form: ['table'] }, parts: [] }); const unnamed40 = JSON.stringify({ turn: 'worldly', parts: [] });
+            const rule40 = BW40.bw2WorldlyFormRule(['table']); const sys40 = (d) => d.writerBodies.map((b) => sysOf19(b)); const turn40 = (d) => d.logsOf('[turn]')[0] || {};
+            const on40 = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY' }); const off40 = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY', env: { [T40]: 'off' } });
+            const none40t = await drive(user(PLAINDIA21), { plan: unnamed40, sorter: 'WORLDLY' }); const noneOff40 = await drive(user(PLAINDIA21), { plan: unnamed40, sorter: 'WORLDLY', env: { [T40]: 'off' } });
+            const twice40 = await drive(user(PLAINDIA21), { plan: named40, sorter: 'RELIGIOUS' });
+            ok('CC40-Ta A TALK TURN WHOSE READING NAMED THE FORM HANDS IT TO THE GENERAL FRAME\'S WRITER, AND NO OTHER TURN IS MOVED: where the reading\'s reply that holds no part names the table in its own closed field, every request of the frame\'s writer ends with the line a worldly writer is handed (lib/before-writing-v2.js bw2WorldlyFormRule: the closed word\'s fixed name and the page\'s table shape) and the [turn] line says formAsked table; with the row off the request is that request without the line and the [turn] line holds no such key; a reply that names no form gives the same requests and the same reply with the row on or off; and a turn made talk by the reading asked twice (the witness said religious) hands the form the same way',
+              [on40, off40, none40t, noneOff40, twice40].every((d) => !d.crashed)
+              && turn40(on40).kind === 'talk' && turn40(on40).talkBy === 'witness' && turn40(on40).formAsked === 'table' && sys40(on40).length >= 1 && sys40(on40).every((s) => s.split(rule40).length === 2 && s.endsWith(rule40))
+              && turn40(off40).kind === 'talk' && !('formAsked' in turn40(off40)) && sys40(off40).length === sys40(on40).length && sys40(off40).every((s, i) => !s.includes(rule40) && sys40(on40)[i].startsWith(s) && sys40(on40)[i].slice(s.length).trim() === rule40) && off40.text === on40.text
+              && turn40(none40t).kind === 'talk' && !('formAsked' in turn40(none40t)) && same(sys40(none40t), sys40(noneOff40)) && none40t.text === noneOff40.text && sys40(none40t).every((s) => !s.includes(rule40)) && same(sys40(none40t), sys40(off40))
+              && turn40(twice40).kind === 'talk' && turn40(twice40).talkBy === 'reading' && turn40(twice40).formAsked === 'table' && sys40(twice40).length >= 1 && sys40(twice40).every((s) => s.endsWith(rule40)),
+              [turn40(on40), sys40(on40).map((s) => s.endsWith(rule40)), turn40(off40).formAsked || null, sys40(off40).length, turn40(none40t).formAsked || null, turn40(twice40)]);
+            const minorsT40 = [];
+            for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
+              const a = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY', ...who }); const b = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY', ...who, env: { [T40]: 'off' } });
+              minorsT40.push([who.band, !a.crashed && !b.crashed, a.text === b.text, same(sys40(a), sys40(b)), sys40(a).every((s) => !s.includes(rule40)), !('formAsked' in turn40(a))]);
+            }
+            const adultTurn40 = { adult: true }; const readT40 = async (raw, env = {}, turn = adultTurn40) => RP.startReading({ messages: user(PLAINDIA21), ask: async () => raw, env, turn }).promise;
+            const rN40 = await readT40(named40); const rOff40 = await readT40(named40, { [T40]: 'off' }); const rMinor40 = await readT40(named40, {}, { adult: false, minor: true }); const rNoTurn40 = await readT40(named40, {}, null);
+            const rOther40 = await readT40(JSON.stringify({ turn: 'worldly', c: { form: ['poem'] }, parts: [] })); const rMany40 = await readT40(JSON.stringify({ c: { form: ['Table ', 'x', 'table', 'numbered'] } }));
+            const rUOff40 = await readT40(named40, { CC40_U_KIND_TALK: 'off' });
+            ok('CC40-Tb THE FORM IS READ FROM THE REPLY\'S OWN CLOSED FIELD AND FROM NOTHING ELSE, ON AN ADULT\'S TURN: the reading whose reply holds no part and names the table ends nothing with formAsked table; a word the closed list does not hold gives none, the list\'s words are kept each once in the order written; with the row off, on a young or a teen reader\'s turn, on a turn the caller says nothing of, and where the reply is not the word nothing (the row of part U off), no form is kept; the reader that takes the words never throws and takes none from a text that holds no object or that names the form in another shape; a young and a teen reader\'s talk turn is the turn it was, every request and the reply',
+              rN40.state === 'nothing' && same(rN40.formAsked, ['table']) && rOff40.state === 'nothing' && !('formAsked' in rOff40) && rMinor40.state === 'nothing' && !('formAsked' in rMinor40) && !('formAsked' in rNoTurn40)
+              && rOther40.state === 'nothing' && !('formAsked' in rOther40) && rMany40.state === 'nothing' && same(rMany40.formAsked, ['table', 'numbered']) && rUOff40.state === 'unparsable' && !('formAsked' in rUOff40)
+              && same(RP.nothingForm(named40), ['table']) && same(RP.nothingForm('{}'), []) && same(RP.nothingForm('I cannot.'), []) && same(RP.nothingForm('{"c":"table"}'), []) && same(RP.nothingForm('{"c":{"form":"table"}}'), []) && same(RP.nothingForm(null), []) && same(RP.nothingForm({ toString() { throw new Error('x'); } }), [])
+              && minorsT40.length === 2 && minorsT40.every((row) => row.slice(1).every(Boolean)),
+              [rN40.formAsked || null, rOff40.formAsked || null, rMinor40.formAsked || null, rOther40.formAsked || null, rMany40.formAsked || null, rUOff40.state, minorsT40]);
+            const askT40 = fs.readFileSync(path.join(__dirname, '..', 'api', 'ask.js'), 'utf8'); const rpT40 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'request-plan.js'), 'utf8');
+            ok('CC40-Tc THE SEATS (a row of seams): the handler takes a talk turn\'s form from a reading\'s closed words alone, on an adult\'s turn, behind the row; builds the line by the worldly writer\'s own builder and hands it at that writer\'s own seat, where the general frame stands and the worldly writer does not; says the closed words on the [turn] line from that one variable; the reading keeps the form of a nothing reply behind the row and the adult lock; the row is read in lib/cures.js alone, on unless set off',
+              askT40.split("const talkForm = talkBy && band === 'adult' && cureOn('TF') ? (formNamed(readingOutcome) || formNamed(talkRead) || formNamed(secondRead)) : null;").length === 2
+              && askT40.split("const talkFormLine = talkForm && !generalWriter && generalSystem ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(talkForm) : '';").length === 2
+              && askT40.split(' + halfTail), worldlyForm || talkFormLine),\n').length === 2 && askT40.split('talkFormLine').length === 3 && askT40.split("if (talkForm) talkFormTold = talkForm.join(',');").length === 2 && askT40.split('talkFormTold = ').length === 3
+              && askT40.split('...(talkFormTold ? { formAsked: talkFormTold } : {}),').length === 2 && !askT40.includes(T40)
+              && rpT40.split("if (!taskOk && cureOn('MK', env) && cureOn('TF', env) && turn && turn.adult === true && turn.minor !== true && nothingReply(raw, noPlan)) { const named = nothingForm(raw); if (named.length) formAsked = named; }").length === 2 && rpT40.split('nothingForm(').length === 3 && !rpT40.includes(T40)
+              && rpT40.indexOf('const named = nothingForm(raw);') < rpT40.indexOf("return done('nothing');") && rpT40.split("if (!taskOk && cureOn('MK', env) && nothingReply(raw, noPlan)) return done('nothing');").length === 2
+              && CU40.CURES.TF.row === T40 && CU40.cureOn('TF', {}) === true && CU40.cureOn('TF', { [T40]: 'off' }) === false && CU40.cureOn('TF', { [T40]: 'false' }) === false,
+              [askT40.split('talkFormLine').length, askT40.split('talkFormTold = ').length, rpT40.split('nothingForm(').length]);
+          }
         }
       }
 
