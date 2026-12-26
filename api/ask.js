@@ -190,7 +190,7 @@ import { isSupportContactRequest, SUPPORT_CONTACT_TEXT } from '../lib/policy/sup
 import { removedPersonAttribution, removedPersonIdentity, removedPersonAnswerNote, appendRemovedPersonAnswerNote, appendRemovedPersonIdentityNote } from '../lib/removed-sources.js';
 import { generalizeSystemBlocks } from '../lib/general-frame.js';
 // CC19 (2026-12-15): the one decision on the kind of a turn, the road that does not wait for it, and the general writer
-import { kindOfTurn, understoodLines, halvesOfTurn, mixedParts, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfGiven, HALF_RELIGIOUS_NOTE, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain } from '../lib/turn-kind.js';
+import { kindOfTurn, understoodLines, halvesOfTurn, mixedParts, createBesideWord, holdRoadWire, keepWireOpen, secondHalfWire, halfGiven, HALF_RELIGIOUS_NOTE, halfNotAnswered, besideEligibility, minorWord, doubtOfTurn, saysWorldly, readingWords, lostReading, mayReadAgain, talkWord, nothingRead } from '../lib/turn-kind.js';
 import { generalWriterBlocks } from '../lib/general-writer.js';
 import { takhrijDecision, TAKHRIJ_SKIPPED_STREAMED } from '../lib/takhrij.js';
 // BATCH 4 [b18] — on its own line: guards/takhrij-contract-guard.cjs row 19 pins the line above.
@@ -2476,6 +2476,7 @@ export default async function handler(req, res) {
     const piecesNoted = (outcome) => (!piecesOut || !['stands', 'if_nothing', 'both'].includes(outcome) ? {}
       : { piecesOut: piecesOut.count, piecesTo: outcome === 'both' ? (halfPieces || 'part') : (readingPlanned ? 'left' : 'part'), stretchesAsked });
     const turnTold = { read: readingOutcome, witness: 'none', witnessMs: 0, unread: false, askings: [], second: '' }; // what the turn's one log line says
+    let talkTold = ''; // (CC40 U5: the second word of a talk turn, for that line: 'witness' | 'reading')
     // CC22 W3: EACH ASKING LEAVES ONE CLOSED WORD IN THAT LINE. LIVE7's line said 'error' for a reply that could not be read, for a refusal and for
     // a lost connection alike. Now it is the shape of the reply that came (lib/front-sorter.js REPLY_SHAPES), or how the call ended without one:
     // the provider's status and type as the [provider] line writes them, 'timeout', 'failed' (no status and no type), or 'cancelled' (the
@@ -2534,6 +2535,7 @@ export default async function handler(req, res) {
       turnNoted = true;
       // ('pending': the reading was asked beside the road and the road spoke first, as for the witness below)
       turnNote({ kind, outcome, ...readingWords(turnTold.read), ...(!turnTold.read && besideReading ? { said: 'pending' } : {}), witness: turnTold.witness, witnessMs: turnTold.witnessMs,
+        ...(talkTold ? { talkBy: talkTold } : {}), // (CC40 U5: on a talk turn alone -- which second word made it: the witness, or the reading asked again)
         asked: turnTold.askings.length, replies: turnTold.askings.map((asking) => asking.end).join('+') || 'none', ...piecesNoted(outcome), ...(turnTold.second ? { secondReading: turnTold.second } : {}), // (CC31 D5: piecesOut, piecesTo)
         ...(spoken ? { spoken: true } : {}) }); // (CC36 L: a spoken turn alone)
     };
@@ -2550,18 +2552,29 @@ export default async function handler(req, res) {
         const read = await besideReading;
         const kind = kindOfTurn(read);
         turnTold.read = read;
-        if (band === 'adult' && mayReadAgain(read) && !readerGone.aborted && besideOpen && besideOpen.pending) return lostAsked();
+        // (CC40 U: an adult's turn that is read BESIDE its road -- a word of the estate rule -- is not in the map of that order and keeps the turn it had:
+        // the reply that is now the word `nothing` is asked again here exactly where the same reply was asked again before)
+        const lostHere = mayReadAgain(read) || (nothingRead(read) && mayReadAgain({ ...read, state: 'unparsable' }));
+        if (band === 'adult' && lostHere && !readerGone.aborted && besideOpen && besideOpen.pending) return lostAsked();
         if (!read || read.task || readerGone.aborted || !besideOpen || !besideOpen.pending) return null; // (the road has answered: nothing more is asked)
         const lines = understoodLines(read);
         if (band === 'adult') return saysWorldly(read) && await askWitness(body.messages, lines) ? WORLDLY_WORD() : null;
+        // CC40 U4 (2026-12-26): THE KIND IS NAMED FOR EVERY READER. MEASURED (THE-MAP-BEFORE of order CC40, the rows of a teen and of a young reader): a
+        // message that asks nothing, where the word rules call it general, is answered by the band's own general road with no search -- nothing of that
+        // changes. Where the word rules call it religious (a farewell that names God; a thanks after a religious answer) the band's turn goes to its stored
+        // road and the reader gets the not-found reply. The reading's `nothing` is put to the SAME protection step a worldly word of the reading is put
+        // to today (minorWord: never to a row more open than the one the turn stood in; only where the reading wrote `care: none`), and the witness is
+        // asked as for that word: its WORLDLY is the second word. Nothing else of a young or a teen reader's turn moves.
+        const talkMinor = cureOn('MK') && nothingRead(read);
         const word = minorWord({
-          band, kind, care: read.said ? read.said.care : '', healthWords: namesHealth(questionText),
+          band, kind: talkMinor ? 'worldly' : kind, care: read.said ? read.said.care : '', healthWords: namesHealth(questionText),
           words: { ...rowOf(classifyTopic(questionText, currentPlan, lexicalRuntimeOfRequest === 'GENERAL' ? 'GEN' : 'DEEN')), religious: lexicalRuntimeOfRequest !== 'GENERAL' },
           worldly: rowOf(classifyTopic(questionText, currentPlan, 'GEN', { turn: 'worldly' })),
           religious: rowOf(classifyTopic(questionText, currentPlan, 'DEEN', { turn: 'religious' })),
         });
         if (!word || !await askWitness(body.messages, lines, word.to)) return null;
-        const said = { to: word.to, kind, state: word.to, care: word.topicClass === 'health_dosage' ? 'health' : '' };
+        if (talkMinor) talkTold = 'witness';
+        const said = { to: word.to, kind: talkMinor ? 'talk' : kind, state: word.to, care: word.topicClass === 'health_dosage' ? 'health' : '' };
         if (word.ifNothing) { wordIfNothing = said; return null; }
         return said;
       };
@@ -2659,6 +2672,32 @@ export default async function handler(req, res) {
     // (CC26 T: which case decided, in one closed word for the [turn] line -- the second reading said worldly, the second of two words; it was
     // lost too; it said anything else; or the reader left before it answered. The word is there only on a turn that asked it at this seat.)
     if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));
+    // CC40 U2 (2026-12-26): THE READING'S «NOTHING» AND ITS SECOND WORD. MEASURED (THE-MAP-BEFORE of order CC40): a reply of the reading that is a
+    // well-formed object with no part was a reading LOST at this seat -- asked again (above) where the witness said worldly, lost again, and the turn kept
+    // its sources; where the witness said religious or gave no word it kept them at once. Thirteen live messages that asked nothing were searched and
+    // answered from fatwas so. The reply is now the word `nothing` (lib/request-plan.js), no reading lost, and the rule is lib/turn-kind.js talkWord:
+    //   `nothing` + the witness's worldly ........ talk at once; the reading is not asked again;
+    //   `nothing` + any other word, no word, or no witness asked ........ the reading is asked ONCE more, by the function that asks it again today
+    //       (readAgain: today's request and note), and waited for before any road, as the second asking above is; `nothing` again: talk; a worldly
+    //       word: the turn of a reading that says worldly (the witness's worldly makes two; where it gave no word or was not asked it is asked beside
+    //       the road, as for any such reading); anything else -- a religious part, an unreadable reply, a late or failed call: the sources, as today;
+    //   a reading LOST + the witness's worldly ........ asked again above, as before: `nothing` is the second word, talk; lost again: the sources (CC26 T).
+    // The second asking leaves its own [reading] line (again: true, its closed outcome), as every second asking does; the [turn] line says `talkBy`.
+    // A talk turn is no worldly WORD (no `turnWord`): it is the turn the witness's worldly reaches today, by its state alone (`sorterState`, below).
+    // An adult's turn that asked the reading before the road; never a task, a hazard candidate, a turn after a fixed safety reply or one with a carried
+    // verdict; never where a word is already being asked beside the road. One switch, CC40_U_KIND_TALK (lib/cures.js MK): off, no reply is `nothing`.
+    const talkMay = band === 'adult' && cureOn('MK') && frontSorter.enabled && !!readingOutcome && readingPlan.ask && !besideWord && !taskOnly
+      && !readerGone.aborted && !hazardCandidate && !turnRecord.prior && !carriedVerdict;
+    const witnessWord = sorted ? sorted.sorter : '';
+    const talkFirst = talkMay ? talkWord(readingOutcome, witnessWord) : '';
+    const talkRead = talkFirst === 'again' ? await readAgain() : undefined;
+    const talkBy = !talkMay ? '' : (talkFirst === 'witness' ? 'witness' : (talkFirst === 'again' ? talkWord(readingOutcome, witnessWord, talkRead) : (oneWord ? talkWord(readingOutcome, witnessWord, secondRead) : '')));
+    if (talkBy) talkTold = talkBy;
+    // (a second reading that says worldly, after a `nothing`: the witness's worldly is the other word. It said another word: the sources. It gave
+    // none, or was not asked: it is asked beside the road, once where it was lost and as for any worldly reading where it was never asked.)
+    if (talkFirst === 'again' && !talkBy && talkRead && !talkRead.task && saysWorldly(talkRead) && !besideWord && !readerGone.aborted && (!sorterLate || witnessLost)) {
+      openBeside(async () => (await askWitness(witnessShown, understoodLines(talkRead), 'worldly', sorterLate ? 1 : undefined) ? WORLDLY_WORD() : null));
+    }
     // (CC21 F3c: and a witness that was waited for and says worldly beside a reading that holds a worldly word of its own: those are the two)
     const heardWord = saysWorldly(secondRead) || (band === 'adult' && !!sorterLate && sorted.sorter === 'worldly' && doubtOfTurn(readingOutcome) === 'worldly') ? WORLDLY_WORD() : null;
     if (mayAskBeside && witnessLost && saysWorldly(readingOutcome)) {
@@ -2691,7 +2730,9 @@ export default async function handler(req, res) {
     };
     turnPass: for (;;) {
     let onRoad = !turnWord && !!besideWord; // the road of before, walked beside the word
-    const sorterState = turnWord ? turnWord.state : sorterAgreed;
+    // CC40 U3: A TALK TURN TAKES THE ROAD THE WITNESS'S WORLDLY WORD REACHES TODAY -- the general frame of lib/general-frame.js, every seat as it stood (the
+    // road of LIVE27 message 8). Its state is that word whichever two words made it; no request to any model holds a new letter.
+    const sorterState = turnWord ? turnWord.state : (talkBy ? 'worldly' : sorterAgreed);
     const halves = turnWord && turnWord.halves ? turnWord.halves : null;
     // CC25 L3: WHAT EACH HALF'S WRITER AND THE JUDGE ARE GIVEN AS THE READER'S MESSAGE, in closed words for the [halves] line: `own_question` (the
     // reading's completed question of the half), `own_words` (the half's own words, cut from the message).
@@ -2720,9 +2761,11 @@ export default async function handler(req, res) {
     if ((worldlyTurn || halves) && readingPregather) readingPregather.cancel(); // U3: what the early search finds is dropped
     if (worldlyTurn) dropPhrases(); // (CC30 P2: a worldly turn asks no phrase; the religious half of a message of two keeps those of its message)
     if (retrieveHeld && currentRuntime !== 'GENERAL' && !taskOnly && !(onRoad && besideWord.pending)) res.write(`data: ${JSON.stringify({ type: 'ezik_status', stage: 'retrieve' })}\n\n`);
-    const noteStands = () => noteTurn(besideWord && turnTold.read ? kindOfTurn(turnTold.read) : turnKind, wordIfNothing ? 'if_nothing' : 'stands');
+    // (CC40 U2: a reading asked again after its `nothing` and heard, that holds a part: the line names the kind THAT reading makes the turn)
+    const noteStands = () => noteTurn(wordIfNothing && wordIfNothing.kind === 'talk' ? 'talk' : ((besideWord || talkRead) && turnTold.read ? kindOfTurn(turnTold.read) : turnKind), wordIfNothing ? 'if_nothing' : 'stands');
     if (turnWord) noteTurn(turnWord.kind, turnWord.to);
     else if (worldlyTurn) noteTurn(turnKind, 'worldly');
+    else if (talkBy && sorterState === 'worldly') noteTurn('talk', 'talk'); // (CC40 U2: the general frame on two words -- the reading's `nothing` and the one `talkBy` names)
     else if (sorterState === 'worldly') noteTurn(turnKind, 'one_word'); // (the general frame on the witness's word alone, as before)
     else {
       // (a decision that may still be asked about again is told when the turn ends)
