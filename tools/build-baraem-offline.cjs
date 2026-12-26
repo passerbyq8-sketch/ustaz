@@ -144,7 +144,7 @@ const SECTIONS = {
   durus: { title: 'home.durus', nodes: lessons('durus').map(k => add.lessons[k]), pics: [/^games$/].concat(DOORS.durus.map(k => new RegExp('^ls-cv-' + k + '$'))), clips: [] },
   games: { title: 'home.games', nodes: [content.games, content.adhkar], pics: [/^games$/, /^gm-/, /^g-wu/, /^m-/, /^c\d+$/], clips: [/^g\./] },
   garden: { title: 'home.garden', nodes: [content.garden], pics: [/^garden-bg$/, /^sapling$/], clips: [] },
-  yawmi: { title: 'home.yawmi', nodes: [add.daily], pics: [], clips: [] }
+  yawmi: { title: 'home.yawmi', nodes: [add.daily], pics: [/^garden-bg$/], clips: [] }   // its screen stands on the garden's background (more.js); found by the drift walk
 };
 const pieces = {}, order = FRUITS.filter(k => SECTIONS[k]).concat(Object.keys(SECTIONS).filter(k => FRUITS.indexOf(k) < 0));
 const piece = (key, list, extra) => { const own2 = uniq(list).filter(i => !coreSet.has(i)); pieces[key] = Object.assign({ files: own2, bytes: own2.reduce((a, i) => a + files[i][1], 0) }, extra || {}); };
