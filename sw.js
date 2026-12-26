@@ -766,6 +766,9 @@ function fromDownloads(req) {
 //   - activate never sweeps it (see the filter there); evictOld may, as it may the two stores above.
 //   - Every entry is keyed by the exact address the page asks for, query included, and is a whole
 //     200 answer the downloader built after checking the file's sha256.
+//   - One kind of entry is not this site's: the reciter's file of a verse that a kept story
+//     shows, under that host's own address, kept as the host's own answer after a check of its
+//     size. This worker never reads those (it leaves other hosts' requests alone); the page does.
 //   - This worker only READS it, in two places: the branch for /baraem/ in the fetch listener, and
 //     the fallback of a navigation under /baraem/ that finds no network.
 const BARAEM_CACHE = 'ezik-baraem-offline-v1';
