@@ -1054,6 +1054,60 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && spokenOn.out.telemetry.emptyParts === 0 && spokenOn.out.telemetry.partsSpokenOf === 1 && !says(spokenOn, partsC[1]) && !says(spokenOn, partsC[0]) && spokenOn.deltas.join('') !== ''
           && silentOn.out.telemetry.emptyParts === 1 && says(silentOn, partsC[1]) && !('partsSpokenOf' in silentOn.out.telemetry) && silentOn.deltas.join('') === silentOff.deltas.join('') && JSON.stringify(silentOn.calls.writerBody) === JSON.stringify(silentOff.calls.writerBody),
           ascii(JSON.stringify([telC(spokenOff), says(spokenOff, partsC[1]), telC(spokenOn), spokenOn.out.telemetry.partsSpokenOf || null, says(spokenOn, partsC[1]), telC(silentOn), silentOn.deltas.join('') === silentOff.deltas.join('')])));
+        // ---------------------------------------------------------------- CC40 H (2026-12-26): THE FORM OF A HADITH EZIK TELLS -- the turn's side
+        // MEASURED (LIVE23 message 3, LIVE27 messages 4, 9, 10; order CC38's grids P2d and P2e and order CC40's grid H, the merge commit): a reading's part of kind
+        // hadith with no needs asked no ladder (H1); the words after the word "hadith" in a request for a hadith ON A MATTER were asked of the library as that
+        // hadith's text for every sentence about "this hadith" (H2); the pass of every unit wrote a head line above it -- the credit apart from its hadith, or the
+        // not-established sentence once a unit, beside a hadith its own row credits, and a hadith's text told again went out behind that head (H3). The pass's own
+        // side (the brackets at the hadith's end) is the takhrij contract guard's (CC40-Ha to Hc); the drives are the order's evidence.
+        {
+          const TK40 = await esm('lib/takhrij.js'); const UN40 = await esm('lib/bw2-units.js'); const unitsSrc40 = read('lib/bw2-units.js');
+          const NP40 = TK40.GRADING_HEAD_NOT_PROVED; const LNP40 = TK40.GRADING_HEAD_LAFZ_NOT_PROVED;
+          const M40 = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a';
+          const BODY40 = '\u00ab' + M40 + '\u00bb.'; const CREDIT40 = '\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062e\u0627\u0631\u064a';
+          const headed = (head, body = BODY40) => ({ text: head + '\n\n' + body, gradingHead: head, entries: [{ matn: M40 }] });
+          const H40 = BW2.bw2UnitHead; const LADDER40 = 'L: X.';
+          const unitHead = [
+            H40(headed(LADDER40), 'x', '') === BODY40,                                                    // a head that says the credit: the brackets say it -- not written
+            H40(headed(NP40), 'x', '') === NP40 + '\n\n' + BODY40 && H40(headed(LNP40), 'x', '') === LNP40 + '\n\n' + BODY40, // the not-established sentence, of a hadith with no credit, not yet said: written
+            H40(headed(NP40), 'x', 'a ' + NP40 + ' b') === BODY40,                                          // said already: once
+            H40(headed(NP40, BODY40 + ' ' + CREDIT40 + '.'), 'x', '') === BODY40 + ' ' + CREDIT40 + '.',     // the unit names a collection: the hadith has its credit
+            H40(headed(NP40), 'x', 'z \u00ab' + M40 + '\u00bb z') === BODY40,                              // the hadith was told already: the unit goes bare to the repeat test
+            H40({ text: BODY40, gradingHead: '' }, 'x', '') === BODY40 && H40({ text: '', gradingHead: NP40 }, 'x', '') === 'x' && H40(null, 'x', '') === 'x',
+            H40({ text: BODY40 + '\n\n' + NP40, gradingHead: NP40 }, 'x', '') === BODY40 + '\n\n' + NP40,    // a head that does not open the text is no head of this rule
+          ];
+          ok('CC40-Hd THE CREDIT IS SAID ONCE (H3, what a unit\'s pass wrote above it): a head that states the credit is not written -- the brackets after the hadith say it; the sentence that the library did not establish the takhrij is written only of a unit that names no collection, whose hadith the reply has not told, and only where the reply does not hold the sentence yet; a pass that wrote no head is its text',
+            unitHead.every(Boolean) && UN40.collectionsNamed(CREDIT40, true).length === 1 && typeof NP40 === 'string' && NP40.length > 20 && NP40 !== LNP40,
+            ascii(JSON.stringify(unitHead)));
+          const S40 = BW2.bw2ShelvesOf; const hp = [{ kind: 'hadith' }];
+          const shelves = [
+            S40({ question: 'q', parts: hp }).takhrij === false && S40({ question: 'q', parts: hp, hadithAsks: false }).takhrij === false && S40({ question: 'q', parts: hp, hadithAsks: 1 }).takhrij === false,
+            S40({ question: 'q', parts: hp, hadithAsks: true }).takhrij === true && S40({ question: 'q', parts: hp, hadithAsks: true }).by === 'reading' && S40({ question: 'q', parts: [{ kind: 'fiqh' }, { kind: 'hadith' }], hadithAsks: true }).takhrij === true,
+            S40({ question: 'q', parts: [{ kind: 'fiqh' }, { kind: 'tafsir' }], hadithAsks: true }).takhrij === false && S40({ question: 'q', parts: [{ kind: 'fiqh' }, { kind: 'tafsir' }], hadithAsks: true }).tafsir === true,
+            S40({ question: 'q', parts: [{ kind: 'hadith', needs: ['grade'] }] }).takhrij === true && S40({ question: 'q', parts: [{ kind: 'hadith', source: ['takhrij'] }] }).takhrij === true,
+            JSON.stringify(S40({ question: 'q', hadithAsks: true })) === JSON.stringify(S40({ question: 'q' })),
+          ];
+          ok('CC40-He A PART OF KIND HADITH ASKS THE LADDER WHATEVER IT NEEDS (H1): [control: the word not handed, or not the word true] a hadith part with no needs asks no ladder, as before; with the word it asks; a part of another kind never asks by it; a part with a need, or the takhrij source, asks as before; a turn with no reading is read by the classifiers as before',
+            shelves.every(Boolean), ascii(JSON.stringify(shelves)));
+          const HADITH40 = '\u062d\u062f\u064a\u062b';
+          ok('CC40-Hf THE ASKED WORDS ARE A HADITH\'S ONLY WHERE A BOOK CARRIES THEM (H2): a text in guillemets is `quoted`, the words after the word hadith are `named`, a question with no hadith is neither; the release asks no lookup with words the turn found to be the reader\'s subject -- they stand for "this hadith" nowhere -- and every rule that waits for the asked hadith reads it as before; one closed word says it',
+            UN40.askedHadithFormOf(HADITH40 + ' \u00ab' + M40 + '\u00bb') === 'quoted' && UN40.askedHadithFormOf(HADITH40 + ' ' + M40) === 'named' && UN40.askedHadithOf(HADITH40 + ' ' + M40) !== '' && UN40.askedHadithFormOf(M40) === '' && UN40.askedHadithFormOf('') === ''
+            && unitsSrc40.split("const askedRef = askedSubject === true ? '' : askedMatn;").length === 2
+            && unitsSrc40.split('const referent = askedFirst && askedRef ? [askedRef] : (lastMatns.length ? lastMatns : (askedRef ? [askedRef] : []));').length === 2
+            && unitsSrc40.split('askedRef').length === 7 && unitsSrc40.split('  askedSubject = false,').length === 2
+            && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text,subject'
+            && turnSrcC.split("  const askedSubject = hadithFormOn && pointed.from === 'question' && askedHadithFormOf(question) === 'named' && preTakhrijWanted && !!preTakhrijFound && preTakhrijFound.timedOut !== true\n    && !(Array.isArray(preTakhrijFound.rows) && preTakhrijFound.rows.length) && !(preTakhrijFound.cut > 0) && !pinnedRowsCarryAskedMatn(writerRows, pointed.matn);\n").length === 2
+            && turnSrcC.split("  if (askedSubject) telemetry.askedHadith = 'subject';\n").length === 2 && turnSrcC.split('    askedMatn: pointed.matn,\n    askedSubject, //').length === 2,
+            ascii(JSON.stringify([UN40.askedHadithFormOf(HADITH40 + ' \u00ab' + M40 + '\u00bb'), UN40.askedHadithFormOf(HADITH40 + ' ' + M40), unitsSrc40.split('askedRef').length, BW2.BW2_ASKED_HADITH_FROM.length])));
+          ok('CC40-Hg THE SWITCH AND THE SEAMS OF H: the row is CC40_H_HADITH_FORM, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; it is handed to the shelves, to the unit pass and to the unit\'s head, and the release is told of a subject',
+            CURES_C.CURES.HF && CURES_C.CURES.HF.row === 'CC40_H_HADITH_FORM' && CURES_C.cureOn('HF', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('HF', { CC40_H_HADITH_FORM: v }) === false)
+            && turnSrcC.split("const hadithFormOn = band === 'adult' && cureOn('HF', env);").length === 2 && turnSrcC.split("cureOn('HF'").length === 2
+            && turnSrcC.split('bw2ShelvesOf({ question, parts: shelfParts, hadithAsks: hadithFormOn })').length === 2
+            && turnSrcC.split("        text: hadithFormOn ? bw2UnitHead(pass, text, String(wire.sent || '')) : String(pass.text || text),").length === 2
+            && turnSrcC.split('hadithFormOn').length === 6
+            && ![unitsSrc40, read('lib/takhrij.js'), read('api/ask.js')].some((src) => /[.\['"`]CC40_H_HADITH_FORM/u.test(src)),
+            ascii(JSON.stringify([turnSrcC.split('hadithFormOn').length, turnSrcC.split("cureOn('HF'").length])));
+        }
         ok('CC40-Ff THE SWITCH AND THE SEAMS: the row is CC40_F_FATWAS_JUDGED, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; the cut is asked for two lists there and the judge is handed them; the judge\'s two calls are started together and each is built as the one request is; the count of empty parts leaves out a part a given row speaks of, by the measure the turn trusts for a delivered text; the handler prints the two keys from the turn\'s own numbers',
           CURES_C.CURES.FJ && CURES_C.CURES.FJ.row === F40 && CURES_C.cureOn('FJ', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('FJ', { [F40]: v }) === false)
           && turnSrcC.split("const judgeTwoOn = band === 'adult' && cureOn('FJ', env);").length === 2 && turnSrcC.split("cureOn('FJ'").length === 2 && !turnSrcC.includes(F40) && !askSrcC.includes(F40)
@@ -3179,6 +3233,18 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && never.out.telemetry.unitsProvedHadith === 0 && never.out.telemetry.unitsHeld === 2 && never.out.telemetry.heldDependentOpening === 2
         && never.out.telemetry.heldOpeningRules === 'awaits_hadith,awaits_hadith', // (CC26 H: each hold with its closed word)
         JSON.stringify(never.out.telemetry));
+
+      // CC40 H2 (2026-12-26), THE BEHAVIOUR: the asked words of this section's question stand after the word "hadith" (the form `named`), the ladder was asked
+      // before the writer and no book carried them, and no row the writer is given carries them: they are the reader's subject. A sentence that says "this
+      // hadith" and quotes nothing is then no claim about them -- the takhrij is asked nothing with the reader's words (MEASURED, LIVE23 message 3: the release
+      // asked the library with the subject's words for such a sentence, once a sentence). With the row off the lookup of before goes out.
+      {
+        const drive40 = async (env) => { const seen = []; const r = await run({ question: Q4, fatwa: [], libOn: true, library: [R_IBN], writerText: [SIDE_C, THIS_HADITH].join('\n'), takhrijImpl: async (text) => { seen.push(String(text)); return byLibrary4(text); }, env }); return { r, asks: seen.filter((t) => t.includes(M4)).length }; };
+        const on40 = await drive40({}); const off40 = await drive40({ CC40_H_HADITH_FORM: 'off' });
+        ok('CC40-Hh THE READER\'S SUBJECT IS ASKED OF NO BOOK AS A HADITH (H2, a turn): the asked words stand after the word hadith, the ladder carried none of them and no given row does -- the turn says `subject`, and a sentence about "this hadith" that quotes nothing sends no lookup with those words; [control: the row off] the turn says `question` and the lookup goes out, as before',
+          on40.r.out.telemetry.askedHadith === 'subject' && on40.asks === 0 && off40.r.out.telemetry.askedHadith === 'question' && off40.asks >= 1,
+          ascii(JSON.stringify([on40.r.out.telemetry.askedHadith, on40.asks, off40.r.out.telemetry.askedHadith, off40.asks, on40.r.out.telemetry.unitsHeld, off40.r.out.telemetry.unitsHeld, on40.r.deltas.join('') === off40.r.deltas.join('')])));
+      }
 
       // Question 3: the question's own credit ("fi al-sahihayn") was read into the hadith, so the takhrij looked up a text
       // the library credits to al-Bukhari alone. The takhrij fake is the library's measured answer for each text looked up;
@@ -5755,7 +5821,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && JSON.stringify(P({ question: Q_H, besideText: false, completed: DONE_H, givenText: TEXT_H })) === JSON.stringify({ matn: '', from: 'none' })
           && JSON.stringify(P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H })) === JSON.stringify({ matn: '', from: 'none' }) && UNH.askedHadithOf(PROSE_H) !== '' && UNH.quotedHadithOf(PROSE_H) === '' && UNH.quotedHadithOf(TEXT_H) === MATN_H
           && P({ question: 'هل يجوز الجمع بين المغرب والعشاء في السفر؟', besideText: true, completed: [], givenText: TEXT_H }).from === 'given_text'
-          && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+          && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text,subject' // (CC40 H2: one more closed word -- row CC40-Hf)
           && srcBH.includes("const pointed = pointedHadithOf({ question, besideText: !!wholeGiven && band === 'adult',") && srcBH.includes('    askedMatn: pointed.matn,\n') && srcBH.split('askedMatn: askedHadithOf(question)').length === 1,
           ascii(JSON.stringify([P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H }), P({ question: Q_H, besideText: true, completed: [], givenText: TEXT_H }).from])));
         // the searches

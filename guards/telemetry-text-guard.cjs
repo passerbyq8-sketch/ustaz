@@ -1055,7 +1055,7 @@ const sweep = (source, file) => {
       ok('O5 [H] the [bw2] line says which rule of the opening held a unit and where the asked hadith was read: two names, each printed once and straight from the telemetry, each a closed word or closed words joined by commas -- the list of ten rules and the list of four seats are frozen, and the telemetry is written from them in one place each',
         askNow.split('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n').length === 2 && askNow.split('heldOpeningRules').length === 3 && askNow.split('askedHadith').length === 3
         && Object.isFrozen(UN_O5.BW2_OPENING_RULES) && UN_O5.BW2_OPENING_RULES.length === 10 && UN_O5.BW2_OPENING_RULES.every((word) => /^[a-z_]+$/.test(word))
-        && Object.isFrozen(BW_O5.BW2_ASKED_HADITH_FROM) && BW_O5.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+        && Object.isFrozen(BW_O5.BW2_ASKED_HADITH_FROM) && BW_O5.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text,subject' /* (CC40 H2: one more closed word) */
         && bwSrcO5.split('telemetry.heldOpeningRules = ').length === 2 && bwSrcO5.split('telemetry.askedHadith = pointed.from;').length === 2
         && bwSrcO5.includes("telemetry.heldOpeningRules = (Array.isArray(summary.openings) ? summary.openings : []).filter((word) => BW2_OPENING_RULES.includes(word)).join(',');")
         && BW_O5.pointedHadithOf({ question: TEXT, besideText: true, completed: [TEXT], givenText: TEXT }).from === 'none');
