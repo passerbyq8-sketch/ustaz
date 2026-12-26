@@ -264,12 +264,30 @@
   B.setMuted = function (m) { B.muted = !!m; LS.set(B.KEY.mute, B.muted); if (audio) audio.muted = B.muted; B.sfx.sync(); document.documentElement.classList.toggle('is-muted', B.muted); };
   B.stopVoice = function () { if (cur) { var c = cur; cur = null; c.done = true; cancelAnimationFrame(c.raf); } if (audio) { try { audio.pause(); } catch (e) {} audio.onended = audio.onerror = audio.onplaying = null; } };
 
-  // play(src) where src = { id, url, est } ; cb = { time(t,dur), end(ctl), missing(ctl), blocked(ctl) }
+  // play(src) where src = { id, url, est } ; cb = { time(t,dur), end(ctl), missing(ctl), blocked(ctl), again: [ms, ms] }
+  // cb.again (a story part gives it): a clip whose loading failed was never asked for again, and its part passed in silence. With
+  // this list the clip is asked for again after each wait, counted from the failure before it, while this run is still the one
+  // playing: never more askings than the list is long (two), and none once the run has ended or been stopped. Until the clip
+  // comes the run goes on as it always did after a failed load (its time estimated, its words shown, no sound), and if every
+  // asking fails it ends as it always did. When the clip comes it is played from its beginning and the run is the clip's again:
+  // it ends when the clip has ended. The asking is made on the one element, so two voices never sound at once; while the child
+  // holds the story nothing is asked for and nothing begins to sound: what was due is done when the story goes on.
   function play(src, cb) {
     B.stopVoice(); cb = cb || {};
+    var waits = src.url && cb.again ? cb.again.slice(0, 2) : [], againT = 0, flying = false, held = false, owed = false;
+    function quit() { clearTimeout(againT); againT = 0; owed = false; held = false; if (flying) { flying = false; try { audio.pause(); } catch (e) {} } }
+    function again() {
+      againT = 0; if (ctl.done || cur !== ctl || !ctl.sim) return;
+      if (ctl.paused) { owed = true; return; }
+      flying = true; alog('again', ctl.id, null, true);
+      audio.muted = B.muted; audio.src = src.url;
+      var p = audio.play(); if (p && p.catch) p.catch(function () {});
+    }
+    function failed() { flying = false; held = false; if (!ctl.sim) simulate('load-error'); if (!ctl.done && cur === ctl && waits.length) againT = setTimeout(again, waits.shift()); }
+    function came() { flying = false; ctl.sim = false; ctl.missing = false; ctl.t = 0; ctl.dur = src.seconds || src.est || 3; alog('came', ctl.id); }
     var ctl = { id: src.id, paused: false, done: false, sim: false, missing: false, blocked: false, t: 0, dur: src.seconds || src.est || 3, acc: 0, t0: 0 };
     cur = ctl;
-    function finish() { if (ctl.done) return; ctl.done = true; cancelAnimationFrame(ctl.raf); if (cur === ctl) cur = null; alog('ended', ctl.id, ctl.sim ? 'simulated' : null, ctl.sim); if (cb.time) cb.time(ctl.dur, ctl.dur); if (cb.end) cb.end(ctl); }
+    function finish() { if (ctl.done) return; ctl.done = true; cancelAnimationFrame(ctl.raf); quit(); if (cur === ctl) cur = null; alog('ended', ctl.id, ctl.sim ? 'simulated' : null, ctl.sim); if (cb.time) cb.time(ctl.dur, ctl.dur); if (cb.end) cb.end(ctl); }
     function simulate(why) { if (ctl.sim || ctl.done) return; ctl.sim = true; ctl.missing = true; ctl.dur = src.est || 3; ctl.acc = 0; ctl.t0 = now(); alog('missing', ctl.id, why, true); if (cb.missing) cb.missing(ctl); }
     function tick() {
       if (ctl.done || cur !== ctl) return;
@@ -280,19 +298,20 @@
       }
       ctl.raf = requestAnimationFrame(tick);
     }
-    ctl.pause = function () { if (ctl.done || ctl.paused) return; ctl.paused = true; if (ctl.sim) ctl.acc = ctl.t; else { try { audio.pause(); } catch (e) {} } alog('pause', ctl.id); };
+    ctl.pause = function () { if (ctl.done || ctl.paused) return; ctl.paused = true; if (ctl.sim) { ctl.acc = ctl.t; if (flying) { flying = false; held = true; try { audio.pause(); } catch (e) {} } } else { try { audio.pause(); } catch (e) {} } alog('pause', ctl.id); };
     ctl.resume = function () {
       if (ctl.done || !ctl.paused) return; ctl.paused = false; ctl.blocked = false;
-      if (ctl.sim) ctl.t0 = now(); else { var p = audio.play(); if (p && p.catch) p.catch(function () { simulate('play-rejected'); }); }
+      if (ctl.sim) { ctl.t0 = now(); if (held) { held = false; flying = true; var q = audio.play(); if (q && q.catch) q.catch(function () {}); } else if (owed) { owed = false; again(); } }
+      else { var p = audio.play(); if (p && p.catch) p.catch(function () { simulate('play-rejected'); }); }
       alog('resume', ctl.id);
     };
-    ctl.stop = function () { if (ctl.done) return; ctl.done = true; cancelAnimationFrame(ctl.raf); if (cur === ctl) { cur = null; if (!ctl.sim) { try { audio.pause(); } catch (e) {} } } alog('stop', ctl.id); };
+    ctl.stop = function () { if (ctl.done) return; ctl.done = true; cancelAnimationFrame(ctl.raf); quit(); if (cur === ctl) { cur = null; if (!ctl.sim) { try { audio.pause(); } catch (e) {} } } alog('stop', ctl.id); };
     if (!src.url) simulate('no-file');
     else {
       audio.muted = B.muted;
       audio.onended = function () { if (cur === ctl) finish(); };
-      audio.onerror = function () { if (cur === ctl) simulate('load-error'); };
-      audio.onplaying = function () { if (cur === ctl) alog('playing', ctl.id); };
+      audio.onerror = function () { if (cur === ctl) failed(); };
+      audio.onplaying = function () { if (cur === ctl) { if (ctl.sim && flying) came(); alog('playing', ctl.id); } };
       audio.src = src.url;
       var p = audio.play();
       if (p && p.catch) p.catch(function (e) {
@@ -311,7 +330,7 @@
     cb = cb || {}; nar.warp(B.clipMarks(clipId)); B.lastNar = nar;
     var ctl = B.say(clipId, nar.seconds(), {
       time: function (t, d) { var f = (nar.anch && ctl && !ctl.sim) ? (t >= d ? 1 : nar.fracAt(t)) : (d ? t / d : 0); nar.set(f); if (cb.frac) cb.frac(f, t, d); },
-      end: cb.end, missing: cb.missing, blocked: cb.blocked
+      end: cb.end, missing: cb.missing, blocked: cb.blocked, again: cb.again
     });
     return ctl;
   };

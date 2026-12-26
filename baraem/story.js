@@ -352,7 +352,11 @@
       ctl = B.sayNar(clipOf(seg), nar, {
         frac: function (f, t) { if (t > 0) askNext(); pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
         end: function () { if (my !== token) return; nar.rest(); cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } }); timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1100); },
-        blocked: function () { setPaused(true); }
+        blocked: function () { setPaused(true); },
+        // The part's clip, when its loading fails: asked for again once about 1.5 seconds after the failure and, if that fails too,
+        // once more about 4 seconds later; never more, and never once the part has been left (the player stops this run then).
+        // When it comes it is played from its beginning and the part lasts until it has ended, as on a whole line.
+        again: [1500, 4000]
       });
     }
     function verseEl(vs, m) {
