@@ -125,6 +125,9 @@
     var r = rec(), ms = members(id), all = ms.length > 0, stale = false, any = false;
     rowsOf(ms).forEach(function (row) { S.files++; S.bytes += row[1]; if (has(row)) { S.have++; S.kept += row[1]; } });
     ms.forEach(function (m) { var s = base(m, r); if (s !== 'done') all = false; if (s === 'stale') stale = true; if (s !== 'none') any = true; });
+    // ORDER KIDS12, C1: nothing reads kept while the core is not whole. A piece other than the core that is whole itself takes the core's
+    // lack as its own: in its job it stays busy until the core's last file (the document, kept last) is in; with no job it reads as the core does.
+    if (all && ms.indexOf('core') < 0 && base('core', r) !== 'done') { all = false; if (base('core', r) === 'stale') stale = true; }
     S.state = all ? 'done' : stale ? 'stale' : any ? 'part' : 'none';
     var j = inJob(id);
     if (j && S.state === 'done' && !(j === job && j.softOpen && rowsOf(ms).some(function (row) { return soft(row) && j.softOpen[keyOf(row[0])]; }))) j = null;   // whole, and none of its recitation is still on its way
