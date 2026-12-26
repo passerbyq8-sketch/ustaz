@@ -12,7 +12,10 @@
 <link rel="icon" type="image/png" href="/icon-192.png">
 <!-- Baraem Ezik: the children's section (KIDS2, the complete build, on a preview).
      Every word on a screen is live text read at run time from content.json, adhkar.json and the app's Quran file.
-     The child's name, age, choice, progress and settings never leave this device. This page registers no service worker. -->
+     The child's name, age, choice, progress and settings never leave this device.
+     This page registers no worker by itself. Once a parent has kept something on the device (KIDS11), baraem.js registers Ezik's
+     own root worker (/sw.js) with the app's own call, so that a child who opens the section directly has the worker that answers
+     the kept files; a visit with nothing kept registers nothing and is exactly what it was. -->
 <link rel="preload" href="/baraem/fonts/BalooBhaijaan2-arabic.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/baraem/img/entry.webp?v=k2o" as="image" type="image/webp">
 <link rel="preload" href="/baraem/content.json?v=k2o" as="fetch" crossorigin>

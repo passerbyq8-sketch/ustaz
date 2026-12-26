@@ -16,6 +16,29 @@
   // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
   // (app.jsx MEM86_KIDS_RECITER), on the same host and with the same file names. Only the little memorizer's learning asks for it.
   B.TEACHER = 'https://everyayah.com/data/Minshawy_Teacher_128kbps/';
+  // KIDS11: what a parent chose to keep on the device sits in a store of the section's own; the same name is declared in sw.js
+  // and in offline.js. keptAny turns true once that store exists (the start reads it once, the downloader sets it); until then
+  // the store is never asked for anything, and the section does exactly what it did before there was one.
+  B.STORE = 'ezik-baraem-offline-v1';
+  B.keptAny = false;
+  B.kept = function (url) {   // the stored answer's bytes, or null; reads only, and never makes the store
+    try { return caches.match(url, { cacheName: B.STORE }).then(function (r) { return r ? r.blob() : null; }).catch(function () { return null; }); }
+    catch (e) { return Promise.resolve(null); }
+  };
+  // Ezik's own root worker (/sw.js) is what answers a kept file and opens the section with no network. Ezik's page registers it
+  // for whoever came through Ezik; this registers it, with the app's own call (index.html: after the window's load, in an idle
+  // moment), for a child who opens the section directly - and only once something is kept here: the start calls it when the
+  // store exists, the downloader when a download begins (now: true). A visit with nothing kept registers nothing. A page the
+  // worker already answers asks for nothing more.
+  B.worker = function (now) {
+    try {
+      if (!('serviceWorker' in navigator) || navigator.serviceWorker.controller || B.workerAsked) return;
+      B.workerAsked = true;
+      var go = function () { try { navigator.serviceWorker.register('/sw.js').then(function () {}, function () { B.workerAsked = false; }); } catch (e) { B.workerAsked = false; } };
+      var idle = function () { if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 5000 }); else setTimeout(go, 2000); };
+      if (now) go(); else if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
+    } catch (e) {}
+  };
 
   // ---------- small helpers ----------
   B.h = function (tag, attrs) {
@@ -258,6 +281,8 @@
 
   // ---------- the voice: one element, one clip at a time ----------
   var audio = null, cur = null;
+  var keptUrl = null;   // KIDS11: the object address of a stored clip being played from its own bytes; one at a time, released by the next
+  function keptDrop() { if (keptUrl) { try { URL.revokeObjectURL(keptUrl); } catch (e) {} keptUrl = null; } }
   B.audioLog = [];
   function alog(ev, id, extra, sim) { var a = audio || {}; B.audioLog.push({ ev: ev, id: id, sim: !!sim, t: sim ? null : Math.round((a.currentTime || 0) * 100) / 100, dur: sim ? null : (isFinite(a.duration) ? Math.round(a.duration * 100) / 100 : null), muted: !!a.muted, at: Math.round(now()), x: extra || null }); if (B.audioLog.length > 600) B.audioLog.shift(); }
   B.muted = !!LS.get(B.KEY.mute, false);
@@ -284,6 +309,30 @@
       var p = audio.play(); if (p && p.catch) p.catch(function () {});
     }
     function failed() { flying = false; held = false; if (!ctl.sim) simulate('load-error'); if (!ctl.done && cur === ctl && waits.length) againT = setTimeout(again, waits.shift()); }
+    // KIDS11. A clip whose loading failed is looked for, once, among what a parent chose to keep (B.STORE). The worker answers a
+    // stored clip by itself in the engines whose audio element asks it; in an engine whose element fetches its file past the
+    // worker, and for the reciter's files (another host, which the worker leaves alone), the stored bytes are read here and
+    // played from an object address on the same element. Found: the clip plays from its beginning and no failure is ever
+    // shown. Not found: failed() runs as it always did. keeping: 0 not looked, 1 looking, 2 playing the stored bytes, 3 not there.
+    var keeping = 0;
+    function lost() {
+      if (keeping === 1) return;   // the second of the two signals of one failure (the error event and the refused play)
+      if (keeping !== 0 || !B.keptAny || !src.url) return failed();
+      keeping = 1;
+      B.kept(src.url).then(function (blob) {
+        if (ctl.done || cur !== ctl) return;
+        if (!blob) { keeping = 3; return failed(); }
+        keeping = 2; keptDrop(); keptUrl = URL.createObjectURL(blob); alog('kept', ctl.id);
+        audio.muted = B.muted; audio.src = keptUrl;
+        if (ctl.paused) return;   // the child holds the screen: resume() plays it
+        var p = audio.play();
+        if (p && p.catch) p.catch(function (e) {
+          if (ctl.done || cur !== ctl || ctl.sim) return;
+          if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
+          else if (!e || e.name !== 'AbortError') failed();
+        });
+      });
+    }
     function came() { flying = false; ctl.sim = false; ctl.missing = false; ctl.t = 0; ctl.dur = src.seconds || src.est || 3; alog('came', ctl.id); }
     var ctl = { id: src.id, paused: false, done: false, sim: false, missing: false, blocked: false, t: 0, dur: src.seconds || src.est || 3, acc: 0, t0: 0 };
     cur = ctl;
@@ -310,14 +359,14 @@
     else {
       audio.muted = B.muted;
       audio.onended = function () { if (cur === ctl) finish(); };
-      audio.onerror = function () { if (cur === ctl) failed(); };
+      audio.onerror = function () { if (cur === ctl) lost(); };
       audio.onplaying = function () { if (cur === ctl) { if (ctl.sim && flying) came(); alog('playing', ctl.id); } };
-      audio.src = src.url;
+      audio.src = src.url; keptDrop();
       var p = audio.play();
       if (p && p.catch) p.catch(function (e) {
         if (ctl.done || cur !== ctl || ctl.sim) return;
         if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
-        else if (!e || e.name !== 'AbortError') simulate('play-error');
+        else if (!e || e.name !== 'AbortError') { if (keeping === 1 || keeping === 2) return; if (keeping === 0 && B.keptAny) return lost(); simulate('play-error'); }
       });
     }
     ctl.raf = requestAnimationFrame(tick);
@@ -890,6 +939,7 @@
     var first = B.child() ? 'welcome' : 'entry';
     var pics = first === 'entry' ? ['entry', 'comp-hamza', 'comp-hind'] : ['entry', 'comp-' + B.companion()];
     var t0 = now();
+    try { if (window.caches && caches.has) caches.has(B.STORE).then(function (x) { if (x) { B.keptAny = true; B.worker(); } }).catch(function () {}); } catch (e) {}   // KIDS11: is anything kept on this device
     B.packReady = loadPack(); B.packsReady = loadPacks();
     loadContent().then(function () {
       // the words and the clip list are the owner's to replace: read them once more a little later, so a copy the app's

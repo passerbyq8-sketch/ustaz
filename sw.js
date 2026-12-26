@@ -1,4 +1,4 @@
-// Service worker for المربّي (step 6 / 6b). SIX policies, in strict order:
+// Service worker for المربّي (step 6 / 6b). SEVEN policies, in strict order:
 //   network-only: EVERY /api/* request -- never cached. A cached AI/fatwa reply is a stale
 //                 religious answer to a NEW question; a cached report is a report that never
 //                 arrives. Both are worse than no cache at all. (First condition in fetch.)
@@ -25,6 +25,12 @@
 //                 and the page reaches neither host at all. ITEM 42-B took the PDF bundle off
 //                 cdnjs as well -- the export is the browser's own print engine now and fetches
 //                 nothing -- so ONE bundle is named here where two used to be.
+//   the reader's own first: every same-origin file under /baraem/ that is not a navigation --
+//                 the children's section (ORDER KIDS11). What a parent chose to keep on the
+//                 device sits in a store of the section's OWN whose name carries no version; a
+//                 file found there is answered from it, a Range request with a true 206, and a
+//                 file NOT found there is handed on to the policies above exactly as before. It
+//                 is decided after network-only and network-first, and it reads no other store.
 //
 // OFFLINE BOOT IS POSSIBLE NOW, and this note is what it replaced. It used to read: "OFFLINE
 //    BOOT IS NOT POSSIBLE while React/Babel/html2pdf/mammoth load from unpkg + cdnjs
@@ -626,7 +632,11 @@ self.addEventListener('activate', (event) => {
       // ITEM 4 OF THE REGISTER (OFFLINE): DOWNLOADS_CACHE is exempt for the same reason and by the
       // same clause. Everything in it is there because the reader pressed a download button, and
       // a ship that threw it away would take back what they chose to keep.
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MUSHAF_CACHE && k !== DOWNLOADS_CACHE).map((k) => caches.delete(k))))
+      //
+      // ORDER KIDS11: BARAEM_CACHE is exempt for the same reason and by the same clause. It holds
+      // what a parent chose to keep of the children's section; evictOld() still may sweep it, as
+      // it may the two above.
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MUSHAF_CACHE && k !== DOWNLOADS_CACHE && k !== BARAEM_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
       // ITEM 91-A. The sweep above has just deleted the old stores -- which is precisely the
       // space install was short of. Without this, a quota-skipped install would leave the reader
@@ -747,6 +757,69 @@ const LAB_SHELL = '/mushaf-lab/index.html';
 // Read-only: the answer from DOWNLOADS_CACHE, or undefined. A store that cannot be opened is a miss.
 function fromDownloads(req) {
   return caches.open(DOWNLOADS_CACHE).then((dl) => dl.match(req)).catch(() => undefined);
+}
+
+// ORDER KIDS11. THE ONE STORE EVERY DOWNLOAD OF THE CHILDREN'S SECTION LANDS IN. The section's
+// downloader (baraem/offline.js) writes here and nothing else does; the same string is declared once
+// in this file and once in baraem/offline.js.
+//   - No version in the name, for MUSHAF_CACHE's reason: a ship does not change what was downloaded.
+//   - activate never sweeps it (see the filter there); evictOld may, as it may the two stores above.
+//   - Every entry is keyed by the exact address the page asks for, query included, and is a whole
+//     200 answer the downloader built after checking the file's sha256.
+//   - This worker only READS it, in two places: the branch for /baraem/ in the fetch listener, and
+//     the fallback of a navigation under /baraem/ that finds no network.
+const BARAEM_CACHE = 'ezik-baraem-offline-v1';
+const BARAEM_DIR = '/baraem/';
+// Read-only: the answer from BARAEM_CACHE, or undefined. Looked up by address, so no header of the
+// request can change the match; a store that does not exist is a miss and is NOT created by this.
+function fromBaraem(address) {
+  try { return caches.match(address, { cacheName: BARAEM_CACHE }).catch(() => undefined); }
+  catch (e) { return Promise.resolve(undefined); }
+}
+// The section's own document for a navigation that found no network: the stored one whatever the
+// query, else the copy the navigation branch itself left in a store, and never Ezik's shell.
+function baraemShell(req) {
+  return fromBaraem(BARAEM_DIR).then((own) => own || caches.match(req));
+}
+// A stored file as the answer to this request. With no Range it is the stored answer, whole, 200.
+// With a Range it is a true 206: the slice asked for, Content-Range, Content-Length, Accept-Ranges
+// and the stored type -- an audio element asks for its clip this way and one engine will not play
+// a 200 in its place. A range that cannot be met is 416; a Range that cannot be read is ignored,
+// as a server ignores it.
+function baraemAnswer(req, hit) {
+  let range = null;
+  try { range = req.headers.get('range'); } catch (e) { range = null; }
+  const m = range ? /^bytes=(\d*)-(\d*)$/.exec(String(range).trim()) : null;
+  if (!m || (m[1] === '' && m[2] === '')) return hit;
+  return hit.arrayBuffer().then((body) => {
+    const size = body.byteLength;
+    let start; let end;
+    if (m[1] === '') { start = Math.max(0, size - Number(m[2])); end = size - 1; if (Number(m[2]) === 0) start = size; }
+    else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+    if (start >= size || start > end) {
+      return new Response(null, { status: 416, statusText: 'Range Not Satisfiable', headers: { 'Content-Range': 'bytes */' + size } });
+    }
+    return new Response(body.slice(start, end + 1), {
+      status: 206,
+      statusText: 'Partial Content',
+      headers: {
+        'Content-Type': hit.headers.get('content-type') || 'application/octet-stream',
+        'Content-Range': 'bytes ' + start + '-' + end + '/' + size,
+        'Content-Length': String(end - start + 1),
+        'Accept-Ranges': 'bytes',
+      },
+    });
+  });
+}
+// Hand a request on to the listener's own code for a file the section's store does not hold. That
+// code calls respondWith exactly as it always did; its answer becomes the answer, and a write it
+// asks the event to wait for is still waited for.
+function baraemPass(event, req, below) {
+  return new Promise((resolve) => {
+    let took = false;
+    below({ request: req, respondWith: (p) => { took = true; resolve(p); }, waitUntil: (p) => { try { event.waitUntil(p); } catch (e) {} } });
+    if (!took) resolve(fetch(req));
+  });
 }
 // Matched on what the request IS, like every other branch in this worker: 'page-', three
 // digits, '.webp', under that one directory. No other asset can drift into this policy.
@@ -892,11 +965,31 @@ self.addEventListener('fetch', (event) => {
       // ITEM 4 OF THE REGISTER (OFFLINE). A navigation inside /mushaf-lab/ -- the iframe app.jsx
       // opens -- falls back to the reader's OWN document, which IDLE stores, and never to Ezik's
       // shell: Ezik's home screen drawn inside the mushaf frame is not an offline mushaf.
-      }).catch(() => caches.match(req).then((m) => m
+      // ORDER KIDS11. A navigation under /baraem/ falls back to the children's section's OWN
+      // document, the one stored with its files, and never to Ezik's shell either.
+      }).catch(() => (sameOrigin && url.pathname.startsWith(BARAEM_DIR)) ? baraemShell(req) : caches.match(req).then((m) => m
         || (url.pathname.startsWith(LAB_DIR) ? caches.match(LAB_SHELL) : caches.match('/'))))
     );
     return;
   }
+
+  // ORDER KIDS11. THE CHILDREN'S SECTION, FROM ITS OWN STORE FIRST. Every same-origin GET under
+  // /baraem/ that reaches this line -- /api/, /quest and navigations were decided above -- is
+  // looked up in BARAEM_CACHE. A hit is answered from it (baraemAnswer: a Range gets a true 206).
+  // A miss is handed to the rest of this listener, which is every line below, unchanged and only
+  // wrapped in a function so that it can be called for the miss after the lookup: the same
+  // branch then answers, writes to the same store and returns the same status as before.
+  //   - A request the section's downloader makes carries DOWNLOAD_HEADER and is left to the
+  //     network with no worker in the way: the downloader stores the answer itself, so the
+  //     branches below must not ALSO write it into CACHE -- one copy, not two.
+  //   - Every request that is NOT under /baraem/ runs the lines below at once, exactly as it did.
+  if (sameOrigin && url.pathname.startsWith(BARAEM_DIR)) {
+    if (isDownload(req)) return;
+    event.respondWith(fromBaraem(req.url).then((hit) => (hit ? baraemAnswer(req, hit) : baraemPass(event, req, below))));
+    return;
+  }
+  return below(event);
+  function below(event) {
 
   // STALE-WHILE-REVALIDATE for same-origin DATA files. Selected by what the request IS -- a
   // same-origin '.json' -- not by a list this branch would have to be kept in step with. The
@@ -1049,4 +1142,6 @@ self.addEventListener('fetch', (event) => {
       }).catch(() => caches.match(req).then((m) => m || (req.mode === 'navigate' ? caches.match('/') : undefined)));
     })
   );
+
+  }   // ORDER KIDS11: the end of below(), the rest of this listener
 });
