@@ -1,0 +1,97 @@
+{
+ "id": "s41",
+ "shelf": "sunnah",
+ "n": 41,
+ "title": "جرة الذهب",
+ "source": [
+  "متفق عليه (البخاري ومسلم)، من حديث أبي هريرة رضي الله عنه"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة من السنة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ أَخْبَرَنَا بِهَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: قِصَّةِ جَرَّةِ الذَّهَبِ.",
+   "scene": "Title scene. A piece of open land with an old tree and a low stone wall around it, soft morning light. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "الأرض",
+   "narration": "اشْتَرَى رَجُلٌ مِنْ رَجُلٍ آخَرَ أَرْضًا.",
+   "scene": "The land seen from its open gate: the old tree, the stone wall, a path of earth. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الجرة",
+   "narration": "فَوَجَدَ الْمُشْتَرِي فِي الْأَرْضِ جَرَّةً فِيهَا ذَهَبٌ.",
+   "scene": "Under the old tree: fresh turned earth and in it a clay jar half out of the ground, plain gold discs with no face, figure or writing showing at its mouth. Nobody drawn, no hand, no tool in a hand.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "أمانة المشتري",
+   "narration": "فَذَهَبَ إِلَى الْبَائِعِ، وَطَلَبَ مِنْهُ أَنْ يَأْخُذَ ذَهَبَهُ، لِأَنَّهُ اشْتَرَى الْأَرْضَ وَلَمْ يَشْتَرِ الذَّهَبَ.",
+   "scene": "The clay jar standing on the doorstep of a simple clay house, the door before it. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "أمانة البائع",
+   "narration": "لَكِنَّ الْبَائِعَ لَمْ يَأْخُذِ الذَّهَبَ، لِأَنَّهُ بَاعَهُ الْأَرْضَ وَمَا فِيهَا.",
+   "scene": "The same jar set down in the middle of the lane between two houses, belonging to neither side. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "الحَكَم",
+   "narration": "فَذَهَبَا إِلَى رَجُلٍ يَحْكُمُ بَيْنَهُمَا. فَسَأَلَهُمَا عَنْ أَوْلَادِهِمَا، فَكَانَ لِأَحَدِهِمَا وَلَدٌ، وَلِلْآخَرِ بِنْتٌ.",
+   "scene": "A shaded sitting place under a wide tree: a plain mat and a low seat, the jar set on the mat. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "الحل",
+   "narration": "فَحَكَمَ بِأَنْ يَتَزَوَّجَ الْوَلَدُ الْبِنْتَ، وَأَنْ يُنْفَقَ عَلَيْهِمَا مِنَ الذَّهَبِ، وَأَنْ يُتَصَدَّقَ مِنْهُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A new small clay house with an open door and a young tree planted beside it; by the door the jar, and a basket of bread set out on a low wall for the poor. Nobody drawn. After the narration the hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "الأمانة",
+   "narration": "هَكَذَا كَانَ كُلُّ وَاحِدٍ مِنْهُمَا أَمِينًا، لَا يَأْخُذُ شَيْئًا لَيْسَ لَهُ.",
+   "scene": "The piece of land of scene 1 at sunset, the old tree full and green, a wide gentle sky. Nobody drawn.",
+   "ambience": "deep-quiet"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "7",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "3119",
+    "field": "ar"
+   },
+   "start": 59,
+   "end": 428,
+   "chars": 369,
+   "sliceSha256": "DBFC9DBBECB9016CF33A2CBBEE0D7A0223AC4D1AA4CF01B3D834CF3AA75BBFC0",
+   "label": "متفق عليه، من حديث أبي هريرة رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَكُونَ أُمَنَاءَ، وَأَلَّا نَأْخُذَ شَيْئًا لَيْسَ لَنَا، وَأَنْ نَتَصَدَّقَ مِمَّا أَعْطَانَا اللهُ.",
+ "lessonScene": "Closing card on the land at sunset of scene 8. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s41.<segment id>",
+  "lesson": "st.s41.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from row 3119 of the app's own hadith file (HadeethEnc: al-Bukhari and Muslim, from Abu Hurayra), in that row's order. The narration says 'land' where the row says 'aqar'; the card shows the hadith's own word. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The two men, the judge, the boy and the girl are never drawn, and no hand anywhere. Gold is plain discs with no face, figure or writing. The Prophet is never drawn, in any form."
+ ]
+}

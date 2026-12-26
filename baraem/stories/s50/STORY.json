@@ -1,0 +1,99 @@
+{
+ "id": "s50",
+ "shelf": "heroes",
+ "n": 50,
+ "title": "زيد بن ثابت يتعلم ويكتب",
+ "source": [
+  "سنن الترمذي (الحديث ٢٧١٥)، وصحيح البخاري (حديث جمع القرآن)، ومسند أحمد",
+  "ومن كتب أهل العلم: «سير أعلام النبلاء» للذهبي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: زَيْدِ بْنِ ثَابِتٍ رَضِيَ اللهُ عَنْهُ.",
+   "scene": "Title scene. A reed pen, a small ink pot and a clean sheet of parchment on a low wooden desk in morning light. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "غلام يتيم",
+   "narration": "لَمَّا جَاءَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ إِلَى الْمَدِينَةِ، كَانَ زَيْدٌ غُلَامًا يَتِيمًا عُمُرُهُ إِحْدَى عَشْرَةَ سَنَةً.",
+   "scene": "The old town among its palm groves seen from a low hill, a road coming in from the desert, clear sky. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "يحفظ القرآن",
+   "narration": "فَجَاءَ بِهِ قَوْمُهُ إِلَى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَأَخْبَرُوهُ أَنَّهُ يَحْفَظُ أَكْثَرَ مِنْ عَشْرِ سُوَرٍ مِنَ الْقُرْآنِ. فَقَرَأَ زَيْدٌ، فَأَعْجَبَ ذَلِكَ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "A closed book on a low wooden stand in soft light, a small lamp beside it. Nobody drawn. No Quran text is shown in the picture.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "لغة أخرى",
+   "narration": "ثُمَّ أَمَرَهُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَنْ يَتَعَلَّمَ لُغَةً أُخْرَى وَكِتَابَتَهَا، لِيَكْتُبَ لَهُ الرَّسَائِلَ وَيَقْرَأَهَا.",
+   "scene": "The low desk with two rolled letters tied with thread, the reed pen and the ink pot. Nobody drawn. No readable writing of any language in the picture.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "نصف شهر",
+   "narration": "فَاجْتَهَدَ زَيْدٌ، وَتَعَلَّمَهَا فِي نِصْفِ شَهْرٍ فَقَطْ.",
+   "scene": "The night sky over the palms with a half moon, the desk lamp glowing in a small window below. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "كاتب",
+   "narration": "وَصَارَ زَيْدٌ يَكْتُبُ لِلنَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ رَسَائِلَهُ، وَيَكْتُبُ الْقُرْآنَ حِينَ يَنْزِلُ.",
+   "scene": "The desk in clear daylight: several sheets set in a neat pile, the pen laid across the ink pot. Nobody drawn. No readable writing in the picture.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "جمع القرآن",
+   "narration": "وَبَعْدَ وَفَاةِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، طَلَبَ مِنْهُ أَبُو بَكْرٍ الصِّدِّيقُ رَضِيَ اللهُ عَنْهُ أَنْ يَجْمَعَ الْقُرْآنَ كُلَّهُ، لِأَنَّهُ شَابٌّ عَاقِلٌ أَمِينٌ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "Many separate sheets, flat stones and pieces of palm stalk laid out with care on a wide mat in soft light. Nobody drawn. No readable writing in the picture. After the narration the hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "عمل عظيم",
+   "narration": "فَجَمَعَ زَيْدٌ الْقُرْآنَ بِعِنَايَةٍ كَبِيرَةٍ، حَتَّى وَصَلَ إِلَيْنَا مَحْفُوظًا كَمَا أَنْزَلَهُ اللهُ.",
+   "scene": "One closed book resting on the wooden stand in warm light, the palms seen through a window. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "7",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "10574",
+    "field": "ar"
+   },
+   "start": 581,
+   "end": 695,
+   "chars": 114,
+   "sliceSha256": "69895C59A626CAFD420165E531FFD2F63AED890216CA6C61831E01148853D0CB",
+   "label": "رواه البخاري، من حديث زيد بن ثابت رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَحْفَظَ الْقُرْآنَ وَنَحْنُ صِغَارٌ، وَأَنْ نَجْتَهِدَ فِي طَلَبِ الْعِلْمِ، وَأَنْ نَكُونَ أُمَنَاءَ فِي كُلِّ عَمَلٍ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s50.<segment id>",
+  "lesson": "st.s50.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from the texts read in Ezik's library on 2026-12-25: al-Dhahabi's Siyar (v2 p427-428: his father was killed before the Hijra and he was brought up an orphan; he accepted Islam at eleven when the Prophet came to Madinah; he was brought to him as a boy who had read seventeen surahs, he read and it pleased him), Musnad Ahmad (v35 p490: 'ten and some surahs'), al-Tirmidhi 2715 (v4 p365, hasan sahih: he was told to learn the writing of the Jews, learned it in half a month, then wrote the Prophet's letters to them and read theirs to him; in another route: to learn Syriac), and row 10574 of the app's own hadith file (al-Bukhari: Abu Bakr's asking him to gather the Quran) for the card.",
+  "For the reviewers: (1) part 3 says 'more than ten surahs', which both counts agree on. (2) Part 4 says 'another language and its writing' and names no people, for small children; the hadith's words are in the note above. (3) The card shows Abu Bakr's words to Zayd as text; the narration tells them indirectly. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. No readable writing and no Quran text is drawn in any picture. The Prophet is never drawn, in any form."
+ ]
+}

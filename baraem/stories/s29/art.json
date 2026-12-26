@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s29: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. Neither the wise man nor his son is drawn; the two mats of parts 3 and 10 are empty mats in their place. Part 4 is the house at night with one lit window: no mother, no child, no cradle. The seed of part 6 is one tiny round seed on a rock.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.1,0.55],"sec":6},
+  "2": {"pic":"p2","cam":[0.2,0.8],"sec":11},
+  "3": {"pic":"p3","cam":[0.2,0.75],"sec":12},
+  "4": {"pic":"p4","cam":[0.1,0.6],"sec":14},
+  "5": {"pic":"p5","cam":[0.2,0.8],"sec":10},
+  "6": {"pic":"p6","cam":[0.1,0.85],"sec":17,"layers":[{"kind":"fx","cls":"stars late","at":0.3,"dur":6}]},
+  "7": {"pic":"p7","cam":[0.2,0.8],"sec":11},
+  "8": {"pic":"p8","cam":[0.2,0.7],"sec":14},
+  "9": {"pic":"p9","cam":[0.8,0.3],"sec":10},
+  "10": {"pic":"p10","cam":[0.15,0.7],"sec":9},
+  "end": {"pic":"p10","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}

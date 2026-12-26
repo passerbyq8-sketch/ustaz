@@ -1,0 +1,99 @@
+{
+ "id": "s47",
+ "shelf": "heroes",
+ "n": 47,
+ "title": "أسامة بن زيد",
+ "source": [
+  "صحيح البخاري (الحديث ٣٧٣٥ والحديث ٤٤٦٩)، وصحيح مسلم (حديث جابر رضي الله عنه في الحج)",
+  "ومن كتب أهل العلم: «سير أعلام النبلاء» للذهبي"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: أُسَامَةَ بْنِ زَيْدٍ رَضِيَ اللهُ عَنْهُمَا.",
+   "scene": "Title scene. A palm grove beside low clay houses in warm morning light. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "أبوه",
+   "narration": "كَانَ أَبُوهُ زَيْدُ بْنُ حَارِثَةَ مِنْ أَحَبِّ النَّاسِ إِلَى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "Two plain clay houses side by side sharing one low wall, a palm between them, a calm sky. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "محبة",
+   "narration": "وَكَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يُحِبُّ أُسَامَةَ حُبًّا كَبِيرًا. فَكَانَ يَأْخُذُهُ هُوَ وَالْحَسَنَ، وَيَدْعُو اللهَ أَنْ يُحِبَّهُمَا.",
+   "scene": "A woven mat in the shade of a palm, soft light through the leaves. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "في الحج",
+   "narration": "وَفِي الْحَجِّ، رَكِبَ أُسَامَةُ خَلْفَ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ عَلَى نَاقَتِهِ. وَكَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يَأْمُرُ النَّاسَ بِالْهُدُوءِ وَالسَّكِينَةِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A wide valley between bare mountains at sunset, a long road of pilgrims' camp fires small and far, the sky orange. Nobody drawn: no rider, no camel. After the narration the hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "أمير",
+   "narration": "وَلَمَّا كَبِرَ أُسَامَةُ قَلِيلًا، جَعَلَهُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَمِيرًا عَلَى جَيْشٍ، وَعُمُرُهُ ثَمَانِيَ عَشْرَةَ سَنَةً.",
+   "scene": "A row of tents outside the town with one banner on a pole before the first tent, morning light. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "كلام الناس",
+   "narration": "فَتَكَلَّمَ بَعْضُ النَّاسِ فِي إِمَارَتِهِ.",
+   "scene": "The same tents under a grey passing cloud, the banner hanging still. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "كلمة النبي",
+   "narration": "فَقَامَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَأَخْبَرَهُمْ أَنَّ أَبَاهُ كَانَ يَسْتَحِقُّ الْإِمَارَةَ، وَأَنَّ أُسَامَةَ مِنْ أَحَبِّ النَّاسِ إِلَيْهِ.",
+   "scene": "The cloud gone, clear light over the tents, the banner opening in a light wind. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "قائد شاب",
+   "narration": "وَقَادَ أُسَامَةُ الْجَيْشَ وَهُوَ شَابٌّ صَغِيرٌ.",
+   "scene": "A long road over open land toward far hills, the banner small at the head of the road, dust lifted by the wind. Nobody drawn: no men, no horses.",
+   "ambience": "day-wind"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "4",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "10622",
+    "field": "ar"
+   },
+   "start": 4747,
+   "end": 4917,
+   "chars": 170,
+   "sliceSha256": "E30AC16F97A70B7AD78DF082BE34BE23D20BB0738F2822B39B1E7AB0ED96DFFF",
+   "label": "رواه مسلم، من حديث جابر رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنَّ قِيمَةَ الْإِنْسَانِ بِإِيمَانِهِ وَعَمَلِهِ، لَا بِعُمُرِهِ وَلَا بِشَكْلِهِ، وَأَنَّ الصَّغِيرَ يَسْتَطِيعُ أَنْ يَعْمَلَ أَعْمَالًا كَبِيرَةً.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s47.<segment id>",
+  "lesson": "st.s47.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from the texts read in Ezik's library on 2026-12-25: al-Bukhari 3735 (v5 p24: he used to take him and al-Hasan and ask Allah to love them), al-Bukhari 4469 (v6 p16: he sent an army and made Usama its leader, people spoke against his leadership, and he stood and said his father had been worthy of leadership and among the most beloved of people to him, and that this one is among the most beloved of people to him after him), al-Dhahabi's Siyar (v2 p500: he was eighteen when he was made leader of that army), and from row 10622 of the app's own hadith file (Muslim, Jabir's long hadith of the Hajj) for the ride behind the Prophet from Arafah.",
+  "For the reviewers: part 6 does not say why people spoke; the lesson (a person's worth is by faith and deeds, not by age or looks) is the lead's own summing up and is not a quoted hadith. Nothing of any fighting is told. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. The Prophet is never drawn, in any form."
+ ]
+}

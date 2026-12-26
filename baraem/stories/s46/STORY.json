@@ -1,0 +1,99 @@
+{
+ "id": "s46",
+ "shelf": "heroes",
+ "n": 46,
+ "title": "علي بن أبي طالب أول من أسلم من الصبيان",
+ "source": [
+  "سيرة ابن هشام (عن ابن إسحاق)، الجزء الأول",
+  "متفق عليه (البخاري ومسلم)، من حديث سهل بن سعد رضي الله عنه"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: عَلِيِّ بْنِ أَبِي طَالِبٍ رَضِيَ اللهُ عَنْهُ.",
+   "scene": "Title scene. The old town of Makkah among its mountains at dawn, low stone houses, a calm sky. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "في بيت النبي",
+   "narration": "كَانَ عَلِيٌّ ابْنَ عَمِّ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَقَدْ تَرَبَّى فِي بَيْتِهِ وَهُوَ صَغِيرٌ.",
+   "scene": "A plain stone-and-clay house with a wooden door and a small window, morning light on its wall, a water jar by the door. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "أول الصبيان",
+   "narration": "وَلَمَّا بَعَثَ اللهُ نَبِيَّهُ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، آمَنَ بِهِ عَلِيٌّ وَصَلَّى مَعَهُ، وَعُمُرُهُ عَشْرُ سِنِينَ. فَكَانَ أَوَّلَ مَنْ أَسْلَمَ مِنَ الصِّبْيَانِ.",
+   "scene": "A prayer mat laid on clean ground in a quiet corner of the house at dawn, soft light falling on it. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "4",
+   "label": "الأمانات",
+   "narration": "وَكَبِرَ عَلِيٌّ وَصَارَ شَابًّا شُجَاعًا أَمِينًا. وَلَمَّا هَاجَرَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ إِلَى الْمَدِينَةِ، أَمَرَهُ أَنْ يَبْقَى فِي مَكَّةَ، لِيَرُدَّ إِلَى النَّاسِ أَمَانَاتِهِمُ الَّتِي كَانَتْ عِنْدَهُ.",
+   "scene": "A low wooden table in a room: small tied cloth bundles, a little box and a clay jar set in a neat row, each kept apart. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "ثلاثة أيام",
+   "narration": "فَبَقِيَ عَلِيٌّ ثَلَاثَةَ أَيَّامٍ، حَتَّى رَدَّ الْأَمَانَاتِ كُلَّهَا إِلَى أَصْحَابِهَا. ثُمَّ لَحِقَ بِالنَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "The same table now empty and clean; through the open door a long road leaves the town toward far palms. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "الراية",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، أَخْبَرَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَصْحَابَهُ أَنَّهُ سَيُعْطِي الرَّايَةَ غَدًا رَجُلًا يُحِبُّ اللهَ وَرَسُولَهُ، وَيُحِبُّهُ اللهُ وَرَسُولُهُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A plain banner on its pole standing in the ground before a row of tents at evening, calm sky. Nobody drawn. After the narration the hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "من هو",
+   "narration": "فَتَمَنَّى كُلُّ وَاحِدٍ مِنَ الصَّحَابَةِ أَنْ يَكُونَ هُوَ ذَلِكَ الرَّجُلَ. وَفِي الصَّبَاحِ، سَأَلَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ عَنْ عَلِيٍّ، وَكَانَتْ عَيْنَاهُ تُؤْلِمَانِهِ.",
+   "scene": "The tents at first light, the banner still on its pole, dew on the ground, the sky turning gold. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "8",
+   "label": "فأعطاه الراية",
+   "narration": "فَدَعَا لَهُ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ فَشُفِيَ بِإِذْنِ اللهِ، ثُمَّ أَعْطَاهُ الرَّايَةَ.",
+   "scene": "The banner lifted high against a bright morning sky, moving in the wind, seen from below so that only the pole top and the cloth show. Nobody drawn: no hand, no bearer.",
+   "ambience": "day-wind"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "6",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "3409",
+    "field": "ar"
+   },
+   "start": 124,
+   "end": 262,
+   "chars": 138,
+   "sliceSha256": "64FE0B86779FAE0F898E6A5E9FB6FC70A636D31179A8D66C59BF05FA856210AF",
+   "label": "متفق عليه، من حديث سهل بن سعد رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُؤْمِنَ بِاللهِ وَنُصَلِّيَ وَنَحْنُ صِغَارٌ، وَأَنْ نَرُدَّ الْأَمَانَةَ إِلَى أَصْحَابِهَا، وَأَنْ نُحِبَّ اللهَ وَرَسُولَهُ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s46.<segment id>",
+  "lesson": "st.s46.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from Sirat Ibn Hisham as read in Ezik's library on 2026-12-25 (v1 p245: the first male to believe and pray with him, ten years old then, brought up in the Prophet's care before Islam; v1 p485 and p493: he was told to stay behind in Makkah to give back the deposits people had left with the Prophet, stayed three nights and their days until he had given them all back, then joined him), and from row 3409 of the app's own hadith file (HadeethEnc: agreed upon, from Sahl ibn Sa'd) for the day of Khaybar.",
+  "For the reviewers: (1) the title's words 'the first of the boys to accept Islam' are the app's own shelf title; Ibn Hisham's words are 'the first male'. (2) Ibn Ishaq gives the deposits report with 'as it reached me'. (3) Part 8 says he prayed for him and he was healed; the row also has that he put of his saliva in his eyes, which the narration leaves out for small children. (4) Nothing of the fighting of that day is told. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. The Prophet is never drawn, in any form."
+ ]
+}

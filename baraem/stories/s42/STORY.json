@@ -1,0 +1,110 @@
+{
+ "id": "s42",
+ "shelf": "sunnah",
+ "n": 42,
+ "title": "غصن الشوك في الطريق",
+ "source": [
+  "متفق عليه (البخاري ومسلم)، من حديث أبي هريرة رضي الله عنه"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "قصة من السنة",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةٍ أَخْبَرَنَا بِهَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: قِصَّةِ غُصْنِ الشَّوْكِ فِي الطَّرِيقِ.",
+   "scene": "Title scene. A footpath of earth running between low green fields in morning light. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "الطريق",
+   "narration": "كَانَ رَجُلٌ يَمْشِي فِي طَرِيقٍ.",
+   "scene": "The same footpath going on toward a far village, small stones at its sides. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "الغصن",
+   "narration": "فَوَجَدَ غُصْنَ شَوْكٍ عَلَى الطَّرِيقِ.",
+   "scene": "Close on the path: a dry branch with long thorns lying right across it. Nobody drawn, no foot.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "أذى",
+   "narration": "وَالشَّوْكُ يُؤْذِي النَّاسَ إِذَا مَشَوْا عَلَيْهِ.",
+   "scene": "The thorny branch from low down, its thorns sharp against the light, the path going on behind it. Nobody drawn, no foot and no wound.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "عمل صغير",
+   "narration": "فَأَخَذَ الرَّجُلُ الْغُصْنَ، وَأَبْعَدَهُ عَنِ الطَّرِيقِ.",
+   "scene": "The path now clear and smooth; the thorny branch lying far off the path at the foot of a rock in the field. Nobody drawn, no hand.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "شكر الله له",
+   "narration": "فَشَكَرَ اللهُ لَهُ هَذَا الْعَمَلَ، وَغَفَرَ لَهُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The clear path at sunset under a wide gentle sky, the village far ahead. Nobody drawn. After the narration the first hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "من الإيمان",
+   "narration": "وَأَخْبَرَنَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَنَّ إِبْعَادَ الْأَذَى عَنِ الطَّرِيقِ مِنَ الْإِيمَانِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A clean street of a quiet neighbourhood in morning light: swept ground, a tree, a full water jar by a wall. Nobody drawn. After the narration the second hadith card opens: text only, no voice.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "ونحن أيضًا",
+   "narration": "وَنَحْنُ إِذَا رَأَيْنَا فِي الطَّرِيقِ حَجَرًا أَوْ غُصْنًا يُؤْذِي النَّاسَ، أَبْعَدْنَاهُ عَنْ طَرِيقِهِمْ.",
+   "scene": "The same clean street: a stone and a small branch set neatly to the side by the wall, the way open and clear. Nobody drawn, no hand.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "6",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "6469",
+    "field": "ar"
+   },
+   "start": 101,
+   "end": 222,
+   "chars": 121,
+   "sliceSha256": "FABFAAFA274E49E5D5BB583B1B215010F42358B7621518837632B40755FE28DA",
+   "label": "متفق عليه، من حديث أبي هريرة رضي الله عنه"
+  },
+  {
+   "after": "7",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "6468",
+    "field": "ar"
+   },
+   "start": 66,
+   "end": 265,
+   "chars": 199,
+   "sliceSha256": "A6ABF325AEFA6A1E650A17E7B6237B65AF46975C676AFA82638B9FE12B1C914E",
+   "label": "متفق عليه، من حديث أبي هريرة رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُبْعِدَ الْأَذَى عَنْ طَرِيقِ النَّاسِ، وَأَنَّ الْعَمَلَ الصَّغِيرَ قَدْ يَكُونُ عِنْدَ اللهِ عَظِيمًا.",
+ "lessonScene": "Closing card on the clean street of scene 8. Under the lesson line, the story's source line. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s42.<segment id>",
+  "lesson": "st.s42.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from row 6469 of the app's own hadith file (HadeethEnc: agreed upon, from Abu Hurayra); the second card is row 6468 (agreed upon, from Abu Hurayra: the branches of faith), shown for its words on removing harm from the road. Part 4 and part 8 are general truths, not parts of the hadith; part 8 names a stone or a branch only, nothing sharp or dangerous for a child to pick up. Checked against Ibn Uthaymin's Sharh Riyad al-Salihin (FC-001898 volume 2 page 175: he removed it and put it aside). The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The man is never drawn, and no hand or foot anywhere. The Prophet is never drawn, in any form."
+ ]
+}

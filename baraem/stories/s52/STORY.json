@@ -1,0 +1,111 @@
+{
+ "id": "s52",
+ "shelf": "heroes",
+ "n": 52,
+ "title": "عمرو بن سلمة يؤم قومه وهو صغير",
+ "source": [
+  "صحيح البخاري، الحديث ٤٣٠٢"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطل صغير",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلٍ صَغِيرٍ: عَمْرِو بْنِ سَلِمَةَ رَضِيَ اللهُ عَنْهُ.",
+   "scene": "Title scene. A well with a stone rim beside a desert road, a few tents and palms near it, morning light. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "عند الماء",
+   "narration": "كَانَ عَمْرٌو غُلَامًا صَغِيرًا، يَعِيشُ مَعَ قَوْمِهِ فِي مَكَانٍ فِيهِ مَاءٌ، يَمُرُّ بِهِ الْمُسَافِرُونَ.",
+   "scene": "The well closer: a rope and a leather bucket on the rim, a trough of water, the road running past into the distance. Nobody drawn.",
+   "ambience": "water"
+  },
+  {
+   "id": "3",
+   "label": "يسمع ويحفظ",
+   "narration": "وَكَانَ الْمُسَافِرُونَ يَتَحَدَّثُونَ عَنِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَيَقْرَؤُونَ مِمَّا أَنْزَلَ اللهُ عَلَيْهِ. فَكَانَ عَمْرٌو يَسْمَعُ مِنْهُمْ وَيَحْفَظُ.",
+   "scene": "The desert road at late afternoon with a line of far flat camel shapes of one colour, every inner hole filled, moving along the horizon. Nobody drawn: no riders.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "4",
+   "label": "أسلم قومه",
+   "narration": "ثُمَّ أَسْلَمَ قَوْمُهُ، وَذَهَبَ أَبُوهُ إِلَى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، فَتَعَلَّمَ مِنْهُ الصَّلَاةَ وَرَجَعَ إِلَيْهِمْ.",
+   "scene": "The tents by the well at sunrise, a new clean patch of sand marked off with small stones as a place of prayer. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "5",
+   "label": "من الإمام",
+   "narration": "وَأَخْبَرَهُمْ أَنَّ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَمَرَ أَنْ يَكُونَ الْإِمَامُ فِي الصَّلَاةِ أَكْثَرَهُمْ حِفْظًا لِلْقُرْآنِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The place of prayer marked with small stones: rows of plain mats on the sand and one mat set alone at the front, all empty. Nobody drawn. After the narration the first hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "الإمام الصغير",
+   "narration": "فَبَحَثُوا بَيْنَهُمْ، فَلَمْ يَجِدُوا أَحَدًا يَحْفَظُ مِنَ الْقُرْآنِ أَكْثَرَ مِنْ عَمْرٍو، وَعُمُرُهُ سِتُّ سِنِينَ أَوْ سَبْعٌ. فَجَعَلُوهُ إِمَامَهُمْ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "The same rows of mats, the one at the front lit by soft morning light. Nobody drawn. After the narration the second hadith card opens: text only, no voice.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "قميص جديد",
+   "narration": "وَكَانَ ثَوْبُهُ قَصِيرًا، فَاشْتَرَى لَهُ قَوْمُهُ قَمِيصًا جَدِيدًا.",
+   "scene": "A small new shirt folded neatly on a mat inside a tent, light through the tent door. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "فرحة",
+   "narration": "فَفَرِحَ عَمْرٌو بِذَلِكَ الْقَمِيصِ فَرَحًا شَدِيدًا.",
+   "scene": "The tents and the well under a bright happy morning sky, the small shirt hung on a line and moving in the breeze. Nobody drawn.",
+   "ambience": "day-wind"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "5",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "11296",
+    "field": "ar"
+   },
+   "start": 633,
+   "end": 689,
+   "chars": 56,
+   "sliceSha256": "F4F6A7D94920814D2FC6199A7BF2FB990EA95C8C9D6ADA510FC41C72A56CEC7A",
+   "label": "رواه البخاري، من حديث عمرو بن سلمة رضي الله عنه"
+  },
+  {
+   "after": "6",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "11296",
+    "field": "ar"
+   },
+   "start": 692,
+   "end": 800,
+   "chars": 108,
+   "sliceSha256": "405786893AF596F2273DFE11B177A35F3F90DB899D329F3B0A37C91B9B8A8EA3",
+   "label": "رواه البخاري، من حديث عمرو بن سلمة رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَحْفَظَ الْقُرْآنَ وَنَحْنُ صِغَارٌ، وَأَنَّ اللهَ يَرْفَعُ أَهْلَ الْقُرْآنِ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s52.<segment id>",
+  "lesson": "st.s52.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from row 11296 of the app's own hadith file (al-Bukhari, from Amr ibn Salama), checked against al-Bukhari 4302 as read in Ezik's library on 2026-12-25 (v5 p150-151), in the hadith's own order.",
+  "For the reviewers: (1) the title and part 6 tell what the hadith tells, that his people put him before them at six or seven; the story draws no ruling from it. (2) Part 7 says only that his garment was short and that they bought him a shirt; the rest of that sentence of the hadith is left out, by the owner's word on such wording. (3) The lesson's second half (Allah raises the people of the Quran) is the lead's own summing up.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. The Prophet is never drawn, in any form. Animals are far flat shapes of one colour with every inner hole filled, so no eye can show."
+ ]
+}

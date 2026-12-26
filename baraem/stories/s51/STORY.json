@@ -1,0 +1,112 @@
+{
+ "id": "s51",
+ "shelf": "heroes",
+ "n": 51,
+ "title": "الحسن والحسين",
+ "source": [
+  "صحيح البخاري (الحديث ٣٧٤٩) وصحيح مسلم، من حديث أبي هريرة رضي الله عنه",
+  "سنن الترمذي (الحديث ٣٧٦٨ والحديث ٣٧٧٤)، وسنن النسائي (الحديث ١١٤١)"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطلان صغيران",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلَيْنِ صَغِيرَيْنِ: الْحَسَنِ وَالْحُسَيْنِ رَضِيَ اللهُ عَنْهُمَا.",
+   "scene": "Title scene. Two small plain clay houses side by side under one palm in warm morning light. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "أهل البيت",
+   "narration": "الْحَسَنُ وَالْحُسَيْنُ هُمَا ابْنَا فَاطِمَةَ بِنْتِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَأَبُوهُمَا عَلِيُّ بْنُ أَبِي طَالِبٍ رَضِيَ اللهُ عَنْهُمْ.",
+   "scene": "A simple clean room: a woven mat, a water jar, light from a window. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "محبة",
+   "narration": "وَكَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يُحِبُّهُمَا حُبًّا كَبِيرًا. وَكَانَ يَحْمِلُ الْحَسَنَ عَلَى كَتِفِهِ، وَيَدْعُو اللهَ أَنْ يُحِبَّهُ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A market lane of the old town at morning: closed wooden stalls, awnings of palm leaf, a clear sky. Nobody drawn. After the narration the first hadith card opens (hadithMoments): text only, no voice.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "على المنبر",
+   "narration": "وَفِي يَوْمٍ مِنَ الْأَيَّامِ، كَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يَخْطُبُ عَلَى الْمِنْبَرِ. فَجَاءَ الْحَسَنُ وَالْحُسَيْنُ يَمْشِيَانِ، وَهُمَا صَغِيرَانِ يَتَعَثَّرَانِ فِي مَشْيِهِمَا.",
+   "scene": "Inside the simple mosque: palm-trunk pillars, sand floor, and at the front a plain wooden pulpit of three steps, empty. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "رحمة",
+   "narration": "فَنَزَلَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ مِنَ الْمِنْبَرِ، وَحَمَلَهُمَا، وَوَضَعَهُمَا أَمَامَهُ.",
+   "scene": "The foot of the wooden pulpit in a pool of light on the sand, its steps empty. Nobody drawn, and no sandals or other thing standing for anyone.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "6",
+   "label": "في الصلاة",
+   "narration": "وَمَرَّةً كَانَ يُصَلِّي بِالنَّاسِ، فَرَكِبَ أَحَدُهُمَا عَلَى ظَهْرِهِ وَهُوَ سَاجِدٌ. فَأَطَالَ السُّجُودَ، وَلَمْ يَرْفَعْ رَأْسَهُ حَتَّى نَزَلَ الصَّغِيرُ.",
+   "scene": "The mosque at night: a lamp on a pillar, straight rows of prayer mats on the sand, all empty. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "7",
+   "label": "بشارة",
+   "narration": "وَأَخْبَرَنَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَنَّ الْحَسَنَ وَالْحُسَيْنَ سَيِّدَا شَبَابِ أَهْلِ الْجَنَّةِ. هَيَّا نَقْرَأِ الْحَدِيثَ.",
+   "scene": "A wide garden under a bright sky: rivers, green trees, soft light. Nobody drawn. After the narration the second hadith card opens: text only, no voice.",
+   "ambience": "water"
+  },
+  {
+   "id": "8",
+   "label": "نحبهما",
+   "narration": "فَنَحْنُ نُحِبُّ الْحَسَنَ وَالْحُسَيْنَ، كَمَا أَحَبَّهُمَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "The two small houses of the title scene at sunset, warm light in both windows, the palm between them. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [
+  {
+   "after": "3",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "11171",
+    "field": "ar"
+   },
+   "start": 277,
+   "end": 318,
+   "chars": 41,
+   "sliceSha256": "1AE4E9D9E624680C81233C7DF212E516FF695300B0BA03F031DAEE7F460B48E1",
+   "label": "متفق عليه، من حديث أبي هريرة رضي الله عنه"
+  },
+  {
+   "after": "7",
+   "source": {
+    "file": "lib/data/translations/hadith-en.json.gz",
+    "row": "11169",
+    "field": "ar"
+   },
+   "start": 72,
+   "end": 115,
+   "chars": 43,
+   "sliceSha256": "93C3B2ABF9F7E4DE0D2405B237CA25E761F28C72E6B96DE3B358966E6C51CB6B",
+   "label": "رواه الترمذي وأحمد، من حديث أبي سعيد الخدري رضي الله عنه"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُحِبَّ أَهْلَ بَيْتِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ، وَأَنْ نَرْحَمَ الصِّغَارَ وَنَرْفُقَ بِهِمْ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s51.<segment id>",
+  "lesson": "st.s51.lesson"
+ },
+ "notes": [
+  "NEW FIELD hadithMoments (as in s43 and s45): a card like the verse card, with text only and no voice. Cut the shown text by script from the app's own file: lib/data/translations/hadith-en.json.gz is gzip JSON {meta:{fields:[id, ar, text, attribution, grade]}, rows:[[...]]}; take the row whose first field is the row id, its second field ('ar'), characters start..end of the JSON-decoded string (Python slice), and check the slice's sha256 (UTF-8) against sliceSha256 before showing it. Never type or re-vowel it. The child voices never speak the Prophet's words; the narration only retells the story in indirect speech.",
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Written by the lead from rows 11171 and 11169 of the app's own hadith file, and from the texts read in Ezik's library on 2026-12-25: al-Bukhari 3749 (v5 p26: al-Hasan on his shoulder, 'O Allah, I love him, so love him'), al-Tirmidhi 3774 (v6 p122, hasan gharib: the two came walking and stumbling while he was giving the sermon; he came down, carried them and set them before him), al-Nasa'i 1141 (v2 p229: he lengthened a prostration because the child had climbed on his back and he disliked to hurry him), al-Tirmidhi 3768 (v6 p117, hasan sahih: the two are the masters of the youth of the people of Paradise).",
+  "For the reviewers: al-Tirmidhi 3774 is graded hasan gharib by al-Tirmidhi; al-Nasa'i 1141 says 'Hasan or Husayn', so part 6 says 'one of the two'. The red shirts of 3774 are left out since nobody is drawn. The hadith numbers in al-Bukhari and Muslim are not in the app's row: the sharia reviewers add them with their reading of the wording.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. Al-Hasan and al-Husayn, their mother and their father are never drawn. The Prophet is never drawn, in any form."
+ ]
+}

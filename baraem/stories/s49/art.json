@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s49: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The companion the story is about is never drawn and nothing stands for him, nor for anyone else in it. The mosque of parts 2, 5 and 7 is empty. Part 3 is a question mark over the plain outline of a tree: a drawn mark, not writing. The mat of part 8 is an empty mat in its place.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.8,0.2],"sec":7},
+  "2": {"pic":"p2","cam":[0.15,0.7],"sec":12},
+  "3": {"pic":"p3","cam":[0.1,0.7],"sec":10},
+  "4": {"pic":"p4","cam":[0.3,0.8],"sec":6},
+  "5": {"pic":"p5","cam":[0.2,0.7],"sec":8},
+  "6": {"pic":"p6","cam":[0.2,0.6],"sec":12},
+  "7": {"pic":"p7","cam":[0.15,0.7],"sec":10},
+  "8": {"pic":"p8","cam":[0.15,0.8],"sec":8,"layers":[{"kind":"fx","cls":"winlight","x":76,"y":67.1,"w":14}]},
+  "end": {"pic":"p8","still":true,"cam":[0.5,0.5],"sec":3,"layers":[{"kind":"fx","cls":"winlight","x":76,"y":67.1,"w":14}]}
+ }
+}

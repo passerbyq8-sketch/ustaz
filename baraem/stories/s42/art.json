@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s42: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The man is never drawn, and no hand or foot anywhere. The thorny branch lies across the path, then far off it at the foot of a rock: nothing shows who moved it, and no wound is shown.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.7],"sec":9},
+  "2": {"pic":"p2","cam":[0.6,0.35],"sec":5},
+  "3": {"pic":"p3","cam":[0.3,0.6],"sec":5},
+  "4": {"pic":"p4","cam":[0.4,0.6],"sec":5},
+  "5": {"pic":"p5","cam":[0.3,0.7],"sec":5},
+  "6": {"pic":"p6","cam":[0.6,0.25],"sec":6},
+  "7": {"pic":"p7","cam":[0.2,0.75],"sec":9},
+  "8": {"pic":"p8","cam":[0.3,0.8],"sec":7},
+  "end": {"pic":"p8","still":true,"cam":[0.4,0.4],"sec":3}
+ }
+}

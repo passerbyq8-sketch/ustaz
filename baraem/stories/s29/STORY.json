@@ -1,0 +1,121 @@
+{
+ "id": "s29",
+ "shelf": "quran",
+ "n": 29,
+ "title": "قصة لقمان يوصي ابنه",
+ "source": [
+  "القرآن الكريم: سورة لقمان (الآيات ١٢ إلى ١٩)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "لقمان يوصي ابنه",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ لُقْمَانَ وَهُوَ يُوصِي ابْنَهُ، مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. The courtyard of a plain clay house under one large shady tree in morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "لقمان الحكيم",
+   "narration": "كَانَ لُقْمَانُ رَجُلًا صَالِحًا حَكِيمًا. آتَاهُ اللهُ الْحِكْمَةَ، وَأَمَرَهُ أَنْ يَشْكُرَ اللهَ. وَمَنْ يَشْكُرِ اللهَ فَإِنَّمَا يَنْفَعُ نَفْسَهُ.",
+   "scene": "A quiet plain room: a clay lamp on a low shelf, a woven mat on the floor, soft light from a window. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "3",
+   "label": "لا تشرك بالله",
+   "narration": "وَجَلَسَ لُقْمَانُ يَعِظُ ابْنَهُ بِرِفْقٍ. فَأَوَّلُ مَا أَوْصَاهُ بِهِ: أَلَّا يُشْرِكَ بِاللهِ شَيْئًا، فَإِنَّ الشِّرْكَ ظُلْمٌ عَظِيمٌ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "Two woven mats laid facing each other under the tree in the courtyard, both empty. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الوالدان",
+   "narration": "وَأَوْصَى اللهُ الْإِنْسَانَ بِوَالِدَيْهِ. فَالْأُمُّ حَمَلَتْ وَلَدَهَا وَتَعِبَتْ تَعَبًا بَعْدَ تَعَبٍ، ثُمَّ أَرْضَعَتْهُ عَامَيْنِ. فَعَلَيْنَا أَنْ نَشْكُرَ اللهَ، ثُمَّ نَشْكُرَ وَالِدَيْنَا.",
+   "scene": "The small house at night with one warm lit window under the stars. Nobody drawn: no mother, no baby, no cradle and no shape of one.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "5",
+   "label": "صحبة بالمعروف",
+   "narration": "وَإِذَا أَمَرَ الْوَالِدَانِ وَلَدَهُمَا أَنْ يُشْرِكَ بِاللهِ فَلَا يُطِيعُهُمَا فِي ذَلِكَ، وَلَكِنْ يَبْقَى مَعَهُمَا فِي الدُّنْيَا بِالْبِرِّ وَالْإِحْسَانِ.",
+   "scene": "A low table in a plain room set with bread, dates and two clay cups, ready for a meal. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "حبة الخردل",
+   "narration": "ثُمَّ عَلَّمَ لُقْمَانُ ابْنَهُ أَنَّ اللهَ يَعْلَمُ كُلَّ شَيْءٍ. فَلَوْ كَانَ الْعَمَلُ صَغِيرًا مِثْلَ حَبَّةِ الْخَرْدَلِ، وَكَانَ فِي صَخْرَةٍ أَوْ فِي السَّمَاوَاتِ أَوْ فِي الْأَرْضِ، يَأْتِي بِهِ اللهُ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A great rock on a hillside under a wide evening sky with the first stars; on the rock, seen close, one tiny round seed. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "أقم الصلاة",
+   "narration": "وَأَوْصَاهُ أَنْ يُقِيمَ الصَّلَاةَ، وَأَنْ يَأْمُرَ بِالْمَعْرُوفِ، وَيَنْهَى عَنِ الْمُنْكَرِ، وَأَنْ يَصْبِرَ عَلَى مَا يُصِيبُهُ مِنَ الْأَذَى.",
+   "scene": "A plain woven prayer mat laid on the floor of the room before a window with dawn light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "8",
+   "label": "التواضع",
+   "narration": "وَأَوْصَاهُ أَلَّا يَتَكَبَّرَ عَلَى النَّاسِ، وَلَا يُعْرِضَ عَنْهُمْ بِوَجْهِهِ إِذَا كَلَّمُوهُ، وَلَا يَمْشِيَ فِي الْأَرْضِ مُتَفَاخِرًا، فَإِنَّ اللهَ لَا يُحِبُّ الْمُتَكَبِّرِينَ.",
+   "scene": "A village lane in bright daylight with open doors on both sides and a bench by a wall. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "المشي والصوت",
+   "narration": "وَأَوْصَاهُ أَنْ يَمْشِيَ بِوَقَارٍ وَسَكِينَةٍ، لَا مُتَكَبِّرًا فِي مَشْيِهِ وَلَا مُسْرِعًا، وَأَنْ يَخْفِضَ صَوْتَهُ إِذَا تَكَلَّمَ.",
+   "scene": "A straight quiet path through a green field toward the village in calm light. Nobody drawn, no animal.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "10",
+   "label": "وصايا لنا",
+   "narration": "هَذِهِ وَصَايَا لُقْمَانَ لِابْنِهِ. ذَكَرَهَا اللهُ فِي الْقُرْآنِ لِنَتَعَلَّمَهَا وَنَعْمَلَ بِهَا نَحْنُ أَيْضًا.",
+   "scene": "The courtyard and its tree at sunset, the two mats still under it, warm light. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "3",
+   "surah": 31,
+   "ayahFrom": 13,
+   "ayahTo": 13,
+   "label": "سورة لقمان، الآية ١٣"
+  },
+  {
+   "after": "6",
+   "surah": 31,
+   "ayahFrom": 16,
+   "ayahTo": 16,
+   "label": "سورة لقمان، الآية ١٦"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نَعْبُدَ اللهَ وَحْدَهُ، وَأَنْ نَبَرَّ وَالِدَيْنَا، وَأَنْ نُحَافِظَ عَلَى الصَّلَاةِ، وَأَنْ نَتَوَاضَعَ لِلنَّاسِ وَنَخْفِضَ أَصْوَاتَنَا.",
+ "lessonScene": "Closing card on the courtyard of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 31,
+  "ayahFrom": 17,
+  "ayahTo": 17,
+  "label": "سورة لقمان، الآية ١٧"
+ },
+ "clips": {
+  "segments": "st.s29.<segment id>",
+  "lesson": "st.s29.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json); the wording waits for the sharia reviewers.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: not Luqman, not his son, not a mother or a child. No cradle and no shape of a baby in scene 4.",
+  "Luqman is told as a wise righteous man, as al-Baghawi reports the scholars' agreement that he was wise and not a prophet. Parts 4 and 5 (the parents) are Allah's own words between Luqman's counsels (31:14 and 15) and are told as such. The words in it are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

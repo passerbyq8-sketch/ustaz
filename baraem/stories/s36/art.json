@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s36: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The angel is never drawn, in any form: no figure, no shape of light, no wings, no hand. The three men are never drawn and no illness is shown. The animals are far flat shapes of one colour that the page sets on the plates: one she-camel, one cow and one sheep beside the three huts, then the three herds in their valleys and the sheep around the open tent.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.3,0.75],"sec":9},
+  "2": {"pic":"p2","cam":[0.3,0.8],"sec":15},
+  "3": {"pic":"p3","still":true,"cam":[0.25,0.65],"sec":14,"layers":[{"pic":"camel","cls":"","x":46,"y":55.6,"w":21}]},
+  "4": {"pic":"p4","still":true,"cam":[0.25,0.7],"sec":10,"layers":[{"pic":"cow","cls":"","x":20,"y":59.4,"w":19}]},
+  "5": {"pic":"p5","still":true,"cam":[0.3,0.8],"sec":12,"layers":[{"pic":"sheep","cls":"","x":68,"y":75.2,"w":13}]},
+  "6": {"pic":"p6","still":true,"cam":[0.25,0.8],"sec":11,"layers":[{"pic":"camels","cls":"","x":3,"y":46,"w":17},{"pic":"cows","cls":"","x":42,"y":46,"w":17},{"pic":"flock","cls":"","x":81,"y":46,"w":17}]},
+  "7": {"pic":"p7","cam":[0.2,0.75],"sec":14},
+  "8": {"pic":"p8","cam":[0.15,0.7],"sec":18,"layers":[{"kind":"fx","cls":"gather","at":0.1,"dur":16}]},
+  "9": {"pic":"p9","still":true,"cam":[0.3,0.75],"sec":13,"layers":[{"pic":"flocka","cls":"","x":60,"y":44,"w":37},{"pic":"flockb","cls":"","x":2,"y":82,"w":50}]},
+  "10": {"pic":"p10","cam":[0.6,0.2],"sec":10},
+  "end": {"pic":"p10","still":true,"cam":[0.3,0.3],"sec":3}
+ }
+}

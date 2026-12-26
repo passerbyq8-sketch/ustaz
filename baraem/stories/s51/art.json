@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s51: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The two brothers the story is about are never drawn and nothing stands for them, nor for anyone else in it: nothing stands for the children or the parents at the pulpit or in the prayer rows. The pulpit of parts 4 and 5 is an empty plain pulpit of three steps. The garden of part 7 is a garden with rivers and trees under a bright sky, and claims to show nothing more.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.15,0.7],"sec":8},
+  "2": {"pic":"p2","cam":[0.25,0.8],"sec":10},
+  "3": {"pic":"p3","cam":[0.15,0.75],"sec":12},
+  "4": {"pic":"p4","cam":[0.1,0.7],"sec":12},
+  "5": {"pic":"p5","cam":[0.3,0.7],"sec":6},
+  "6": {"pic":"p6","cam":[0.15,0.7],"sec":11},
+  "7": {"pic":"p7","amb":"harbour","cam":[0.1,0.85],"sec":9},
+  "8": {"pic":"p8","cam":[0.15,0.65],"sec":7},
+  "end": {"pic":"p8","still":true,"cam":[0.3,0.3],"sec":3}
+ }
+}

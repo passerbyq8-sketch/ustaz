@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s40: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. Neither of the two men is drawn and no hand anywhere. The coins are plain discs with no face, figure or writing; the rolled letter shows no writing. In part 8 the log on the shore gives way to the same log split open in a yard, the purse and the rolled letter inside it: no axe.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.25,0.7],"sec":10},
+  "2": {"pic":"p2","cam":[0.2,0.7],"sec":6},
+  "3": {"pic":"p3","cam":[0.2,0.7],"sec":15},
+  "4": {"pic":"p4","cam":[0.3,0.6],"sec":5},
+  "5": {"pic":"p5","cam":[0.3,0.85],"sec":6},
+  "6": {"pic":"p6","cam":[0.3,0.65],"sec":9},
+  "7": {"pic":"p7","cam":[0.3,0.75],"sec":9},
+  "8": {"pic":"p8","cam":[0.3,0.8],"sec":13,"layers":[{"kind":"plate","pic":"p8b","cls":"xfade","at":0.55,"dur":2.5}]},
+  "9": {"pic":"p9","cam":[0.2,0.85],"sec":8},
+  "10": {"pic":"p10","cam":[0.25,0.7],"sec":12},
+  "end": {"pic":"p1","still":true,"cam":[0.3,0.3],"sec":3}
+ }
+}

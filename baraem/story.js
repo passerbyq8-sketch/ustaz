@@ -1,7 +1,8 @@
 /* Baraem Ezik (KIDS2) - the stories: shelves of painted covers, and one player for every story pack.
    A story is a pack (stories/<id>/STORY.json): segments with their narration, the Quran moments, the lesson. A story is
    on a shelf only when its pack is in the build (stories/index.json); a shelf with no story is not drawn. A shelf the
-   content file marks as hidden is not in the section: it is not drawn and none of its stories can be opened.
+   content file marks as hidden is not in the section: it is not drawn and none of its stories can be opened. A story
+   whose own entry carries the same mark is not in the section either: no cover, no way to open it, nothing asked of it.
    Nobody is drawn in any scene: no prophet, no companion, no person, no face. The whale of the story of Yunus is a dark
    shape with no eye and no mouth line. The narration's words come from the pack; a verse comes from the app's Quran
    file and is heard only from the app's reciter. No Arabic literal in this file. */
@@ -162,9 +163,13 @@
   }
   // The one switch of a shelf: "hidden": true on the shelf in the content file. A hidden shelf is not in the section at all: it is
   // not drawn, it has no row in the sheet of sources, and none of its stories is listed or opened, whatever the index holds.
+  // The one switch of a story is the same key on the story's own entry of its shelf. A hidden story is not in the section at all,
+  // whatever the index holds and whatever the device kept of it: shownPacks() leaves it out, so its cover is not drawn and the
+  // row closes up, its route lands on the shelves, and its pack, pictures and clips are never asked for. Its files stay in the
+  // build, and what a child earned for it stays on the device. Taking the key away shows it again.
   function shelves() { return ((B.content.stories || {}).shelves || []).filter(function (sh) { return sh && !sh.hidden; }); }
   function shownPacks() {
-    var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { on[s.id] = 1; }); });
+    var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { if (s && !s.hidden) on[s.id] = 1; }); });
     return (B.packs || []).filter(function (p) { return p && p.id && on[p.id]; });
   }
 
@@ -347,7 +352,11 @@
       ctl = B.sayNar(clipOf(seg), nar, {
         frac: function (f, t) { if (t > 0) askNext(); pager.follow(nar.currentEl()); cues.forEach(function (c) { if (!c.done && f >= c.at) { c.done = true; c.run(); } }); },
         end: function () { if (my !== token) return; nar.rest(); cues.forEach(function (c) { if (!c.done) { c.done = true; c.run(); } }); timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1100); },
-        blocked: function () { setPaused(true); }
+        blocked: function () { setPaused(true); },
+        // The part's clip, when its loading fails: asked for again once about 1.5 seconds after the failure and, if that fails too,
+        // once more about 4 seconds later; never more, and never once the part has been left (the player stops this run then).
+        // When it comes it is played from its beginning and the part lasts until it has ended, as on a whole line.
+        again: [1500, 4000]
       });
     }
     function verseEl(vs, m) {
@@ -376,6 +385,16 @@
           h('span', { class: 'src-line' }, icon('sound'), h('span', { text: t('prayer.reciter') })),
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
         void vcard.offsetWidth; vcard.classList.add('on');
+        // A verse card taller than its room (one long verse) steps down as the last card does, by the same two steps: its
+        // spacing first, then its text size, so that the whole verse stands on the card with nothing clipped and nothing to
+        // scroll. A card that fits is left as it is.
+        var pn = vcard.firstChild;
+        cardFit = function () {
+          if (my !== token || gone || !pn.parentNode) return;
+          pn.classList.remove('tight'); pn.classList.remove('tight2');
+          if (pn.scrollHeight > pn.clientHeight + 1) { pn.classList.add('tight'); if (pn.scrollHeight > pn.clientHeight + 1) pn.classList.add('tight2'); }
+        };
+        cardFit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(cardFit);
         timer = setTimeout(function () { if (my !== token) return; recite(my, m, function () { timer = setTimeout(function () { if (my === token && !paused) go(idx + 1); }, 1500); }); }, 900);
       });
     }
@@ -437,8 +456,8 @@
     bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
     bRestart.addEventListener('click', function () { go(0); });
     pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
-    var endFit = null;
-    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); };
+    var endFit = null, cardFit = null;
+    var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); if (!gone && cardFit) cardFit(); };
     window.addEventListener('resize', onResize);
     function start() {
       segs = pack.segments || []; order = [];

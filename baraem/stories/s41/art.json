@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s41: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The two men, the judge, the boy and the girl are never drawn, and no hand anywhere. The gold in the jar is plain discs with no face, figure or writing. The jar is a jar in its place: on the ground, on the doorstep, in the lane, on the mat.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.8],"sec":7},
+  "2": {"pic":"p2","cam":[0.3,0.7],"sec":5},
+  "3": {"pic":"p3","cam":[0.35,0.7],"sec":5},
+  "4": {"pic":"p4","cam":[0.25,0.7],"sec":7},
+  "5": {"pic":"p5","cam":[0.3,0.7],"sec":5},
+  "6": {"pic":"p6","cam":[0.15,0.8],"sec":9},
+  "7": {"pic":"p7","cam":[0.25,0.8],"sec":9},
+  "8": {"pic":"p8","cam":[0.6,0.2],"sec":5},
+  "end": {"pic":"p8","still":true,"cam":[0.3,0.3],"sec":3}
+ }
+}
