@@ -4528,6 +4528,29 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
       ['second', 'dash'].every((k) => got40[k].on.entries.length === 2 && got40[k].on.entries[1].parenthetical === '' && got40[k].on.entries[1].withheld === got40[k].on.entries[0].parenthetical
         && got40[k].on.entries[1].sourced === true && got40[k].on.entries[1].goesOn === true && String(got40[k].on.entries[0].parenthetical).length > 0 && brackets40(got40[k].off.text).length === 2),
       JSON.stringify(['second', 'dash'].map((k) => [got40[k].on.entries.length, brackets40(got40[k].on.text).length, brackets40(got40[k].off.text).length])));
+    // (found in part Z's measure, grid H2: the brackets moved behind a going-on span of ONE word were lifted by the unit's lock, which reads a both-Shaykhs
+    // credit beside the last quotation before it -- the hadith went out with no credit. The pass says what the brackets are proved of: `through`.)
+    {
+      const LOCK40 = await esm('lib/takhrij-lock.js');
+      const ONE40 = REST40.split(' ')[0];
+      const short40 = FRAME40 + '\u00ab' + MATN + '\u00bb\u061f ' + SAID40 + ': \u00ab' + ONE40 + '\u00bb \u2014 ' + OTHER + '.';
+      const toldAtom40 = atomFor(MATN + '\u060c ' + SAID40 + ' ' + REST40, UMAR40);
+      const lookTold40 = lookupOf({ [MATN]: { matn: MATN, subjectIds: BOTH40, atoms: BOTH40.map(() => toldAtom40) } });
+      const on40 = await T.applyTakhrij(short40, { env: ON, lookup: lookTold40, hadithEnd: true });
+      const off40 = await T.applyTakhrij(short40, { env: ON, lookup: lookTold40 });
+      const e40 = on40.entries[0] || {};
+      const proofs40 = (through) => { const out = []; for (const e of on40.entries) { for (const book of e.sealProof || []) out.push({ title: book, passage: book + ' ' + e.matn });
+        if (through && typeof e.through === 'string' && e.through) for (const book of e.sealProof || []) out.push({ title: '', passage: '', proseProof: { book, matn: e.through } }); } return out; };
+      const kept40 = LOCK40.lockTakhrij(on40.text, proofs40(true)); const lifted40 = LOCK40.lockTakhrij(on40.text, proofs40(false));
+      const throughs40 = Object.values(got40).map((r) => r.on.entries[0]);
+      ok('CC40-Hi THE BRACKETS MOVED TO THE HADITH\'S END SAY WHAT THEY ARE PROVED OF (H3, `through`): a going-on entry carries the hadith as the reply tells it from its first span to the brackets -- the output holds it and the brackets right after it, it opens the matn\'s quotation and holds the matn -- over the four shapes and over a going-on span of ONE word behind a question mark; the unit\'s lock, told of the two books by `through`, keeps the both-Shaykhs brackets behind that one word; [control: the books told of the matn alone, as before] the lock lifts them and the hadith stands with no credit; [control: not asked] no entry says `through`',
+        throughs40.every((e) => typeof e.through === 'string' && e.through.includes(MATN) && e.through.length > MATN.length + 2) && Object.values(got40).every((r) => r.on.text.includes(r.on.entries[0].through + ' (' + r.on.entries[0].parenthetical + ')'))
+        && e40.goesOn === true && e40.through === '\u00ab' + MATN + '\u00bb\u061f ' + SAID40 + ': \u00ab' + ONE40 + '\u00bb' && on40.text.includes('\u00ab' + ONE40 + '\u00bb (' + e40.parenthetical + ') \u2014 ') && brackets40(on40.text).length === 1
+        && Array.isArray(e40.sealProof) && e40.sealProof.length === 2
+        && kept40.text === on40.text && kept40.removed.length === 0 && brackets40(lifted40.text).length === 0 && lifted40.removed.length === 1
+        && Object.values(got40).every((r) => [...r.off.entries, ...r.no.entries].every((e) => !('through' in e))) && off40.entries.every((e) => !('through' in e)) && off40.text.includes(MATN + '\u00bb ('),
+        JSON.stringify([throughs40.map((e) => typeof e.through === 'string' ? e.through.length : -1), e40.goesOn === true, typeof e40.through === 'string' ? e40.through.length : -1, brackets40(on40.text).length, (e40.sealProof || []).length, brackets40(kept40.text).length, kept40.removed.length, brackets40(lifted40.text).length, lifted40.removed.length]));
+    }
     // the bounds of the walk
     const same40 = async (text) => { const on = await pass40(text, true); const off = await pass40(text); return on.text === off.text && on.entries.every((e) => !('goesOn' in e)) && brackets40(on.text).length === 1; };
     const ownFollow = await same40(FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + OTHER + '.');

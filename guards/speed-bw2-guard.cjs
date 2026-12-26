@@ -1099,12 +1099,13 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             && turnSrcC.split("  const askedSubject = hadithFormOn && pointed.from === 'question' && askedHadithFormOf(question) === 'named' && preTakhrijWanted && !!preTakhrijFound && preTakhrijFound.timedOut !== true\n    && !(Array.isArray(preTakhrijFound.rows) && preTakhrijFound.rows.length) && !(preTakhrijFound.cut > 0) && !pinnedRowsCarryAskedMatn(writerRows, pointed.matn);\n").length === 2
             && turnSrcC.split("  if (askedSubject) telemetry.askedHadith = 'subject';\n").length === 2 && turnSrcC.split('    askedMatn: pointed.matn,\n    askedSubject, //').length === 2,
             ascii(JSON.stringify([UN40.askedHadithFormOf(HADITH40 + ' \u00ab' + M40 + '\u00bb'), UN40.askedHadithFormOf(HADITH40 + ' ' + M40), unitsSrc40.split('askedRef').length, BW2.BW2_ASKED_HADITH_FROM.length])));
-          ok('CC40-Hg THE SWITCH AND THE SEAMS OF H: the row is CC40_H_HADITH_FORM, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; it is handed to the shelves, to the unit pass and to the unit\'s head, and the release is told of a subject',
+          ok('CC40-Hg THE SWITCH AND THE SEAMS OF H: the row is CC40_H_HADITH_FORM, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; it is handed to the shelves, to the unit pass, to the unit\'s head and to the proof of the moved brackets, and the release is told of a subject',
             CURES_C.CURES.HF && CURES_C.CURES.HF.row === 'CC40_H_HADITH_FORM' && CURES_C.cureOn('HF', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('HF', { CC40_H_HADITH_FORM: v }) === false)
             && turnSrcC.split("const hadithFormOn = band === 'adult' && cureOn('HF', env);").length === 2 && turnSrcC.split("cureOn('HF'").length === 2
             && turnSrcC.split('bw2ShelvesOf({ question, parts: shelfParts, hadithAsks: hadithFormOn })').length === 2
             && turnSrcC.split("        text: hadithFormOn ? bw2UnitHead(pass, text, String(wire.sent || '')) : String(pass.text || text),").length === 2
-            && turnSrcC.split('hadithFormOn').length === 6
+            && turnSrcC.split("        if (hadithFormOn && typeof entry.through === 'string' && entry.through) {").length === 2 // (CC40-Hi: the proof of what the moved brackets are proved of -- one more seat reads the turn's word)
+            && turnSrcC.split('hadithFormOn').length === 7
             && ![unitsSrc40, read('lib/takhrij.js'), read('api/ask.js')].some((src) => /[.\['"`]CC40_H_HADITH_FORM/u.test(src)),
             ascii(JSON.stringify([turnSrcC.split('hadithFormOn').length, turnSrcC.split("cureOn('HF'").length])));
         }
@@ -3244,6 +3245,35 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('CC40-Hh THE READER\'S SUBJECT IS ASKED OF NO BOOK AS A HADITH (H2, a turn): the asked words stand after the word hadith, the ladder carried none of them and no given row does -- the turn says `subject`, and a sentence about "this hadith" that quotes nothing sends no lookup with those words; [control: the row off] the turn says `question` and the lookup goes out, as before',
           on40.r.out.telemetry.askedHadith === 'subject' && on40.asks === 0 && off40.r.out.telemetry.askedHadith === 'question' && off40.asks >= 1,
           ascii(JSON.stringify([on40.r.out.telemetry.askedHadith, on40.asks, off40.r.out.telemetry.askedHadith, off40.asks, on40.r.out.telemetry.unitsHeld, off40.r.out.telemetry.unitsHeld, on40.r.deltas.join('') === off40.r.deltas.join('')])));
+      }
+
+      // CC40 H3 (2026-12-26, found in part Z's measure: grid H2's stand-in of LIVE27 message 10's second line), THE BEHAVIOUR: the hadith goes on over a
+      // question mark into a quoted span of ONE word, and the pass (asked for the hadith's end) writes the both-Shaykhs brackets behind that word. The
+      // unit's lock reads such a credit beside the last quotation before it, in its own sentence: one word of the hadith, no matn of the pass -- the credit
+      // was lifted and the hadith went out with no credit at all (before part H the brackets stood after the first span and were kept). The pass says what
+      // the brackets are proved of (`through`), and the turn tells the lock the seal's two books of it. The hadith is the first of al-Bukhari, which
+      // Muslim narrates too; the row is the page of Ibn Rajab's book that opens with it; the pass here is a stand-in that writes what the real one does.
+      {
+        const B40 = '\u0627\u0644\u0628\u062e\u0627\u0631\u064a'; const MU40 = '\u0645\u0633\u0644\u0645'; const AGREED40 = '\u0645\u062a\u0641\u0642 \u0639\u0644\u064a\u0647';
+        const MATN40 = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a'; const NEXT40 = '\u0648\u0625\u0646\u0645\u0627'; const SAID40 = '\u0642\u0627\u0644';
+        const REST40 = NEXT40 + ' \u0644\u0643\u0644 \u0627\u0645\u0631\u0626 \u0645\u0627 \u0646\u0648\u0649';
+        const QH40 = '\u0645\u0646 \u0631\u0648\u0649 \u062d\u062f\u064a\u062b: ' + MATN40 + '\u061f';
+        const LEAD40 = '\u0639\u0646 \u0639\u0645\u0631: \u0642\u0627\u0644 \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645: ';
+        const RUN40 = '\u00ab' + MATN40 + '\u00bb\u061f ' + SAID40 + ': \u00ab' + NEXT40 + '\u00bb';
+        const OWN40 = '\u0648\u0647\u0630\u0627 \u0623\u0635\u0644 \u0639\u0638\u064a\u0645';
+        const UNIT40 = LEAD40 + RUN40 + ' \u2014 ' + OWN40 + ' [[1]].';
+        const ROW40 = { ...R_IBN, text: '\u0639\u0646 \u0639\u0645\u0631 \u0628\u0646 \u0627\u0644\u062e\u0637\u0627\u0628 \u0631\u0636\u064a \u0627\u0644\u0644\u0647 \u0639\u0646\u0647 \u0642\u0627\u0644: \u0633\u0645\u0639\u062a \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645 \u064a\u0642\u0648\u0644: \u00ab' + MATN40 + '\u060c ' + REST40 + '\u00bb.' };
+        const pass40 = (through) => async (text) => { const at = String(text).indexOf(RUN40); if (at < 0) return { text, entries: [] }; const end = at + RUN40.length;
+          return { text: text.slice(0, end) + ' (' + AGREED40 + ')' + text.slice(end), entries: [{ matn: MATN40, sourced: true, parenthetical: AGREED40, companion: '', subjectIds: ['FC-000645', 'FC-000648'], sealProof: [B40, MU40], deferred: true, goesOn: true, ...(through ? { through: RUN40 } : {}) }] }; };
+        const drive40i = (through, env = {}) => run({ question: QH40, fatwa: [], libOn: true, library: [ROW40], writerText: UNIT40, takhrijImpl: pass40(through), env });
+        const src40i = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+        const on40i = await drive40i(true); const bare40i = await drive40i(false); const off40i = await drive40i(true, { CC40_H_HADITH_FORM: 'off' });
+        const credited40 = (r) => r.deltas.join('').includes('\u00ab' + NEXT40 + '\u00bb (' + AGREED40 + ')'); const told40 = (r) => r.deltas.join('').includes(MATN40) && r.deltas.join('').includes('\u00ab' + NEXT40 + '\u00bb');
+        ok('CC40-Hi THE BRACKETS MOVED TO THE HADITH\'S END KEEP THEIR PROOF (H3, a turn): the pass writes the both-Shaykhs brackets behind a going-on span of one word and says what they are proved of (`through`) -- the reader gets the hadith with the brackets at its end; [control: the pass says no `through`, as before this row] the unit\'s lock lifts the credit and the hadith goes out with none; [control: the row off] the turn tells the lock nothing of `through`; the seam stands once, behind the turn\'s own word',
+          credited40(on40i) && told40(on40i) && on40i.out.telemetry.unitsReleased >= 1 && !credited40(bare40i) && !bare40i.deltas.join('').includes(AGREED40) && told40(bare40i) && !credited40(off40i) && !off40i.deltas.join('').includes(AGREED40)
+          && src40i.split("        if (hadithFormOn && typeof entry.through === 'string' && entry.through) {\n          for (const book of Array.isArray(entry.sealProof) ? entry.sealProof : []) proofs.push({ title: '', passage: '', proseProof: { book, matn: entry.through } });\n        }\n").length === 2
+          && src40i.split('entry.through').length === 4,
+          ascii(JSON.stringify([credited40(on40i), told40(on40i), on40i.out.telemetry.unitsReleased, on40i.out.telemetry.unitsHeld, credited40(bare40i), told40(bare40i), bare40i.out.telemetry.unitsReleased, credited40(off40i), off40i.out.telemetry.unitsReleased, src40i.split('entry.through').length])));
       }
 
       // Question 3: the question's own credit ("fi al-sahihayn") was read into the hadith, so the takhrij looked up a text
