@@ -12,7 +12,12 @@
 //   - a section's pictures: the names its node gives, plus the names its code builds (the PICS rules below);
 //   - a story: its pack (STORY.json, art.json), the pictures the pack names, the clips of its parts and of its lesson in both
 //     voices. A story is shown when its shelf and its own entry are not hidden in content.json AND stories/index.json lists it;
-//     a hidden story, a held story and the hidden shelf are in no piece.
+//     a hidden story, a held story and the hidden shelf are in no piece;
+//   - a story's recitation (order KIDS11, V1): the reciter's files of its verse cards and of its end verse, on the reciter's own
+//     host. Their sha256 cannot be known here (the files are not this site's and are never fetched by a build), so such a row is
+//     [address, bytes, ''] with the bytes the host answered to a HEAD request (tools/baraem-recite-sizes.json, made by a session
+//     tool, never typed); the page checks the size when it downloads the file. A story that names a verse the data file lacks,
+//     or a reciter folder other than the one measured, fails the build.
 // The bytes and the sha256 are those the SITE serves, which is the checkout its host makes and not always this machine's working
 // copy: a text file is stored with LF line ends and is served so, and a file whose .gitattributes line says eol=crlf
 // (baraem/index.html) is served with CRLF. Measured on 2026-12-26 against the live files of 42619c86 (order KIDS11, O2).
@@ -60,8 +65,17 @@ const fruitsText = (/var FRUITS = \[([\s\S]*?)\];/.exec(screensJs) || fail('no F
 if (!FRUITS.length) fail('FRUITS is empty');
 const content = json(path.join(BR, 'content.json')), add = json(path.join(BR, 'add.json')), manifest = json(path.join(BR, 'audio', 'AUDIO-MANIFEST.json')), packsIndex = json(path.join(BR, 'stories', 'index.json'));
 
-// ---- the files table: one row for each address, [address, bytes, sha256]
+// ---- the files table: one row for each address, [address, bytes, sha256]; a reciter's file: [address, bytes, '']
 const files = [], at = {};
+const RECITER = (/B\.RECITER = '([^']+)'/.exec(baraemJs) || fail('no B.RECITER in baraem.js'))[1], reciteData = json(path.join(ROOT, 'tools', 'baraem-recite-sizes.json'));
+if (reciteData.base !== RECITER) fail('tools/baraem-recite-sizes.json was measured for ' + reciteData.base + ', and the page recites from ' + RECITER);
+const p3 = n => ('00' + n).slice(-3);
+function recite(surah, ayah) {   // the row of one verse's recitation file
+  const name = p3(surah) + p3(ayah), d = reciteData.files[name], url = RECITER + name + '.mp3';
+  if (!d || !(d[0] > 0)) fail('a shown story names verse ' + surah + ':' + ayah + ' and tools/baraem-recite-sizes.json has no size for ' + name + '.mp3');
+  if (at[url] == null) { at[url] = files.length; files.push([url, d[0], '']); }
+  return at[url];
+}
 function file(url, rel) {   // rel: the file's path under the repository root
   if (at[url] != null) return at[url];
   const f = abs(rel); if (!fs.existsSync(f)) fail('a file the section asks for is not in the tree: ' + rel);
@@ -101,6 +115,9 @@ function story(id) {
     (function w(o) { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') Object.keys(o).forEach(k => { if ((k === 'pic' || k === 'src' || k === 'img') && typeof o[k] === 'string') out.push(o[k].indexOf('img:') === 0 ? img(o[k].slice(4)) : own(dir + o[k] + '.webp')); else w(o[k]); }); })(art); }
   (pack.segments || []).forEach(seg => out.push(...clip((pack.clipIds && pack.clipIds[seg.id]) || ('st.' + id + '.' + seg.id))));
   if (clipIds.has('st.' + id + '.lesson')) out.push(...clip('st.' + id + '.lesson'));
+  // the recitation: the verses of its verse cards and of its end verse (a pack with no endVerse of its own ends with its first card's verses)
+  const verses = m => { if (m && typeof m.surah === 'number' && typeof m.ayahFrom === 'number') for (let a = m.ayahFrom; a <= (typeof m.ayahTo === 'number' ? m.ayahTo : m.ayahFrom); a++) out.push(recite(m.surah, a)); };
+  (pack.quranMoments || []).forEach(verses); if (pack.endVerse) verses(pack.endVerse);
   return uniq(out);
 }
 
@@ -139,30 +156,31 @@ order.forEach(k => { const S = SECTIONS[k], list = []; if (!content.copy[S.title
   piece('sec.' + k, list, { title: S.title }); });
 shown.forEach(id => piece('st.' + id, story(id)));
 const all = uniq(Object.keys(pieces).reduce((a, k) => a.concat(pieces[k].files), []));
-const index = { about: 'Baraem Ezik: what a reader can keep on the device, made by tools/build-baraem-offline.cjs from the tree. files: [address as the page asks for it, bytes, sha256]; a piece lists rows of files; every piece but the core is what it needs beyond the core.',
+const index = { about: 'Baraem Ezik: what a reader can keep on the device, made by tools/build-baraem-offline.cjs from the tree. files: [address as the page asks for it, bytes, sha256]; a row whose sha256 is empty is a file of the reciter\'s host (a story\'s recitation): its size is the check; a piece lists rows of files; every piece but the core is what it needs beyond the core.',
   v: 1, tag: TAG, doc: '/baraem/', files, pieces, sections: order, shelves, all: { files: all.length, bytes: all.reduce((a, i) => a + files[i][1], 0) } };
 const text = JSON.stringify(index) + '\n';
 
 // ---- what is in the tree and in no piece (said, never hidden)
 function left() {
-  const used = new Set(files.map(r => r[0].split('?')[0])), out = [];
+  const used = new Set(files.filter(r => r[2]).map(r => r[0].split('?')[0])), out = [];
   (function walk(d) { fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); if (e.isDirectory()) return walk(p); const u = '/' + path.relative(ROOT, p).replace(/\\/g, '/'); if (!used.has(u) && u !== '/baraem/index.html' && u !== '/baraem/offline-index.json') out.push(u); }); })(BR);
   return out;
 }
 if (argv.includes('--report')) {
   const mb = n => (n / 1048576).toFixed(2), L = left(), g = {};
   L.forEach(u => { const m = /^\/baraem\/stories\/(s\d+)\//.exec(u) || /^\/baraem\/audio\/[a-z]+\/st\.(s\d+)\./.exec(u); const k = m ? 'story ' + m[1] : u.replace(/^\/baraem\//, '').replace(/^audio\/[a-z]+\//, 'clip ').replace(/\.(m4a|webp)$/, ''); (g[k] = g[k] || []).push(u); });
+  console.log('the recitation: ' + files.filter(r => !r[2]).length + ' files of ' + RECITER + ', ' + mb(files.filter(r => !r[2]).reduce((a, r) => a + r[1], 0)) + ' MB (measured ' + reciteData.measured + ')');
   console.log('tag ' + TAG + ' | files ' + files.length + ' | everything ' + all.length + ' files, ' + mb(index.all.bytes) + ' MB | index ' + Buffer.byteLength(text) + ' bytes');
   Object.keys(pieces).filter(k => k.indexOf('st.') !== 0).forEach(k => console.log('  ' + k.padEnd(12) + String(pieces[k].files.length).padStart(5) + ' files ' + mb(pieces[k].bytes).padStart(8) + ' MB'));
   Object.keys(shelves).forEach(k => { const ids = shelves[k].stories, b = ids.reduce((a, id) => a + pieces['st.' + id].bytes, 0), n = ids.reduce((a, id) => a + pieces['st.' + id].files.length, 0); console.log('  shelf ' + k.padEnd(10) + String(ids.length).padStart(3) + ' stories ' + String(n).padStart(5) + ' files ' + mb(b).padStart(8) + ' MB'); });
   const st = shown.map(id => pieces['st.' + id]); console.log('  a story: ' + Math.min(...st.map(p => p.files.length)) + ' to ' + Math.max(...st.map(p => p.files.length)) + ' files, ' + mb(Math.min(...st.map(p => p.bytes))) + ' to ' + mb(Math.max(...st.map(p => p.bytes))) + ' MB');
   console.log('in the tree and in no piece: ' + L.length + ' files, ' + mb(L.reduce((a, u) => a + fs.statSync(path.join(ROOT, u)).size, 0)) + ' MB');
-  const diff = files.filter(r => { const f = path.join(ROOT, r[0].split('?')[0] === '/baraem/' ? 'baraem/index.html' : r[0].split('?')[0].slice(1)); return fs.statSync(f).size !== r[1]; });
+  const diff = files.filter(r => { if (!r[2]) return false; const f = path.join(ROOT, r[0].split('?')[0] === '/baraem/' ? 'baraem/index.html' : r[0].split('?')[0].slice(1)); return fs.statSync(f).size !== r[1]; });
   console.log('files whose served bytes differ from this working copy: ' + diff.length + (diff.length ? ' (' + diff.map(r => r[0].split('?')[0]).join(', ') + ')' : ''));
   Object.keys(g).sort().forEach(k => console.log('    ' + k + (g[k].length > 1 ? ' (' + g[k].length + ' files)' : '')));
 }
 if (argv.includes('--check')) {
   if (!fs.existsSync(OUT)) fail('baraem/offline-index.json is not in the tree; run node tools/build-baraem-offline.cjs');
   if (read(OUT) !== text) fail('baraem/offline-index.json does not match the tree; run node tools/build-baraem-offline.cjs');
-  console.log('offline index: matches the tree (' + files.length + ' files, ' + Object.keys(pieces).length + ' pieces, tag ' + TAG + ')');
+  console.log('offline index: matches the tree (' + files.length + ' files, ' + files.filter(r => !r[2]).length + ' of them the reciter\'s, ' + Object.keys(pieces).length + ' pieces, tag ' + TAG + ')');
 } else if (!argv.includes('--dry')) { fs.writeFileSync(OUT, text); console.log('offline index written: ' + files.length + ' files, ' + Object.keys(pieces).length + ' pieces, ' + Buffer.byteLength(text) + ' bytes, tag ' + TAG); }

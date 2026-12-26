@@ -438,7 +438,21 @@
     // worker, and for the reciter's files (another host, which the worker leaves alone), the stored bytes are read here and
     // played from an object address on the same element. Found: the clip plays from its beginning and no failure is ever
     // shown. Not found: failed() runs as it always did. keeping: 0 not looked, 1 looking, 2 playing the stored bytes, 3 not there.
+    // V1. A story's recitation (src.kept1st) is looked for in the store FIRST, before anything is asked: kept, it is played from its
+    // stored bytes and the reciter's host is asked nothing; not kept, it is asked of the host as it always was (and, while the
+    // network is down, the verse keeps its time in silence).
     var keeping = 0;
+    function fromKept(blob) {
+      keeping = 2; keptDrop(); keptUrl = URL.createObjectURL(blob); alog('kept', ctl.id);
+      audio.muted = B.muted; audio.src = keptUrl;
+      if (ctl.paused) return;   // the child holds the screen: resume() plays it
+      var p = audio.play();
+      if (p && p.catch) p.catch(function (e) {
+        if (ctl.done || cur !== ctl || ctl.sim) return;
+        if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
+        else if (!e || e.name !== 'AbortError') failed();
+      });
+    }
     function lost() {
       if (keeping === 1) return;   // the second of the two signals of one failure (the error event and the refused play)
       if (keeping !== 0 || !B.keptAny || !src.url) return failed();
@@ -446,15 +460,7 @@
       B.kept(src.url).then(function (blob) {
         if (ctl.done || cur !== ctl) return;
         if (!blob) { keeping = 3; return failed(); }
-        keeping = 2; keptDrop(); keptUrl = URL.createObjectURL(blob); alog('kept', ctl.id);
-        audio.muted = B.muted; audio.src = keptUrl;
-        if (ctl.paused) return;   // the child holds the screen: resume() plays it
-        var p = audio.play();
-        if (p && p.catch) p.catch(function (e) {
-          if (ctl.done || cur !== ctl || ctl.sim) return;
-          if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
-          else if (!e || e.name !== 'AbortError') failed();
-        });
+        fromKept(blob);
       });
     }
     function came() { flying = false; ctl.sim = false; ctl.missing = false; ctl.t = 0; ctl.dur = src.seconds || src.est || 3; alog('came', ctl.id); }
@@ -485,13 +491,24 @@
       audio.onended = function () { if (cur === ctl) finish(); };
       audio.onerror = function () { if (cur === ctl) lost(); };
       audio.onplaying = function () { if (cur === ctl) { if (ctl.sim && flying) came(); alog('playing', ctl.id); } };
-      audio.src = src.url; keptDrop();
-      var p = audio.play();
-      if (p && p.catch) p.catch(function (e) {
-        if (ctl.done || cur !== ctl || ctl.sim) return;
-        if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
-        else if (!e || e.name !== 'AbortError') { if (keeping === 1 || keeping === 2) return; if (keeping === 0 && B.keptAny) return lost(); simulate('play-error'); }
-      });
+      var ask = function () {
+        audio.src = src.url; keptDrop();
+        if (ctl.paused) return;   // held while the store was looked in: resume() plays it
+        var p = audio.play();
+        if (p && p.catch) p.catch(function (e) {
+          if (ctl.done || cur !== ctl || ctl.sim) return;
+          if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
+          else if (!e || e.name !== 'AbortError') { if (keeping === 1 || keeping === 2) return; if (keeping === 0 && B.keptAny) return lost(); simulate('play-error'); }
+        });
+      };
+      if (src.kept1st && B.keptAny) {
+        keeping = 1;
+        B.kept(src.url).then(function (blob) {
+          if (ctl.done || cur !== ctl) return;
+          if (blob) return fromKept(blob);
+          keeping = 3; if (B.netDown) simulate('no-file'); else ask();
+        });
+      } else ask();
     }
     ctl.raf = requestAnimationFrame(tick);
     return ctl;
@@ -512,10 +529,18 @@
   // cb.lead: { surah, ayah, on(), off() } one verse read once before the list (the basmala before a surah's first verse), from the
   // same folder with the same fallback; it is not one of the verses: cb.ayah is not called for it, and a lead that cannot be loaded is passed over
   // the line under a verse: the reciter's name, or the words placed while the network is down (the recitation needs it)
-  B.reciterLine = function (cls) { var down = B.netDown; return B.h('span', { class: 'src-line' + (cls ? ' ' + cls : '') + (down ? ' need' : ''), 'data-net': down ? 'down' : 'up' }, B.icon(down ? 'nonet' : 'sound'), B.h('span', { text: B.t(down ? 'offline.verse.needNet' : 'prayer.reciter') })); };
+  // held: this card's recitation is kept on the device (V1), so the card is as it is with the network on
+  B.reciterLine = function (cls, held) { var down = B.netDown && !held; return B.h('span', { class: 'src-line' + (cls ? ' ' + cls : '') + (down ? ' need' : ''), 'data-net': down ? 'down' : 'up' }, B.icon(down ? 'nonet' : 'sound'), B.h('span', { text: B.t(down ? 'offline.verse.needNet' : 'prayer.reciter') })); };
+  // cb.kept (V1, a story's verse card and end verse): a verse whose file is kept on the device is played from there
+  function p3(n) { return ('00' + n).slice(-3); }
+  // are the reciter's files of these verses all kept on this device (known once the keeper has read the store)
+  B.reciteHeld = function (surah, from, to) {
+    if (!B.keptAny || !B.off || !B.off.isReady()) return false;
+    for (var a = from; a <= to; a++) if (!B.off.holds(B.RECITER + p3(surah) + p3(a) + '.mp3')) return false;
+    return true;
+  };
   B.recite = function (surah, ayahs, cb) {
     cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false }, lead = cb.lead || null, led = false;
-    function p3(n) { return ('00' + n).slice(-3); }
     function leadOff() { if (ctl.lead) { ctl.lead = false; if (lead.off) lead.off(); } }
     function next() {
       if (ctl.done) return;
@@ -527,8 +552,10 @@
     }
     function one(base, L) {
       var su = L ? L.surah : surah, a = L ? L.ayah : ayahs[i];
-      // KIDS11: while the network is down the recitation (another host's, not kept) is not asked for: the verse keeps its time in silence
-      ctl.inner = play({ id: 'quran.' + su + '.' + a, url: B.netDown ? null : base + p3(su) + p3(a) + '.mp3', est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
+      // KIDS11: while the network is down a recitation that is not kept (another host's) is not asked for: the verse keeps its time in
+      // silence. V1: a story's recitation may be kept; the player looks in the store first (kept1st), with the network or without.
+      var K = !!cb.kept && B.keptAny && base === B.RECITER;
+      ctl.inner = play({ id: 'quran.' + su + '.' + a, url: (B.netDown && !K) ? null : base + p3(su) + p3(a) + '.mp3', kept1st: K, est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
         time: L ? null : cb.time, end: next,
         missing: function (c) {
           if (base !== B.RECITER && !ctl.done) { c.stop(); ctl.fell = (ctl.fell || 0) + 1; one(B.RECITER, L); return; }

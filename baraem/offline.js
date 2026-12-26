@@ -12,6 +12,14 @@
    by tools/build-baraem-offline.cjs) before it is kept; a body that does not match is not stored. What is kept, and the
    parents' switch, stay on this device (localStorage baraem_offline_v1): { want: {piece: 1}, done: {piece: tag}, persist, marks }.
 
+   A story's recitation (order KIDS11, part V1). A story's piece also lists the reciter's files of its verse cards and of its end
+   verse: rows with no sha256 (the files are another host's; the index gives their bytes). Such a file is asked of the reciter's
+   host as the page's own player asks it (a plain GET, no header added, nothing sent), its size is checked against the index
+   (the header's and the body's real length), and the host's own answer is stored whole under its own address; the page plays it
+   from there. These rows are an addition, never a condition: a piece is whole when its own files are, and a recitation file
+   that cannot be had, or whose size is not the index's, is left out quietly (its verse card then says, with no network, that
+   the recitation needs it) and is asked for again at a later start, at most once a day.
+
    Pieces: 'core'; 'sec.<key>' a section of the tree; 'st.<id>' a shown story; and three made of those: 'shelf.<key>' the
    stories of a shelf, 'stories' every shown story, 'all' everything. A piece other than the core takes the core with it.
    A piece's state: none, part, done, stale (it was whole and a landing or a changed file left it short), busy. */
@@ -40,7 +48,9 @@
 
   // ---------- addresses, sums ----------
   function isOwn(u) { return u.indexOf(B.BASE) === 0; }
-  function keyOf(u) { return isOwn(u) ? u : APP + u; }
+  function far(u) { return /^https?:/.test(u); }   // a file of another host (the reciter's): kept under its own whole address
+  function keyOf(u) { return far(u) || isOwn(u) ? u : APP + u; }
+  function soft(row) { return !row[2]; }   // a row with no sha256: a recitation file
   function versioned(k) { return k.indexOf('?v=') > 0; }   // an address that changes when its bytes do; the others are told apart by their kept sum
   function hex(buf) { return crypto.subtle.digest('SHA-256', buf).then(function (d) { var a = new Uint8Array(d), s = '', i; for (i = 0; i < a.length; i++) s += (a[i] < 16 ? '0' : '') + a[i].toString(16); return s; }); }
 
@@ -73,7 +83,7 @@
         return caches.open(STORE).then(function (c) {
           return c.keys().then(function (ks) {
             var hv = {}, plain = [];
-            ks.forEach(function (q) { var a = new URL(q.url), k = a.pathname + a.search; hv[k] = 1; if (!versioned(k)) plain.push(k); });
+            ks.forEach(function (q) { var a = new URL(q.url), k = a.origin === location.origin ? a.pathname + a.search : q.url; hv[k] = 1; if (!versioned(k) && !far(k)) plain.push(k); });
             return Promise.all(plain.map(function (k) { return c.match(k).then(function (r) { sums[k] = r ? r.headers.get(SUM) : null; }); })).then(function () { return hv; });
           });
         });
@@ -81,7 +91,7 @@
     }
     return haveP;
   }
-  function has(row) { var k = keyOf(row[0]); return !!have[k] && (versioned(k) || sums[k] === row[2]); }
+  function has(row) { var k = keyOf(row[0]); return !!have[k] && (soft(row) || versioned(k) || sums[k] === row[2]); }
   off.ready = function () { if (!off.can()) return Promise.reject(new Error('unsupported')); return Promise.all([off.index(), loadHave()]).then(function () { return off; }); };
   off.isReady = function () { return !!(idx && have); };
   off.anything = function () { return !!have && Object.keys(have).length > 0; };
@@ -95,7 +105,9 @@
     return idx.pieces[id] ? [id] : [];
   }
   function rowsOf(ms) { var seen = {}, out = []; ms.forEach(function (m) { idx.pieces[m].files.forEach(function (i) { if (!seen[i]) { seen[i] = 1; out.push(idx.files[i]); } }); }); return out; }
-  function whole(m) { var f = idx.pieces[m].files, i; for (i = 0; i < f.length; i++) if (!has(idx.files[f[i]])) return false; return true; }
+  // whole: every file of the piece's own is kept. Its recitation rows are not counted: they never hold a piece back.
+  function whole(m) { var f = idx.pieces[m].files, i; for (i = 0; i < f.length; i++) if (!soft(idx.files[f[i]]) && !has(idx.files[f[i]])) return false; return true; }
+  function softLack(m) { var f = idx.pieces[m].files, i; for (i = 0; i < f.length; i++) if (soft(idx.files[f[i]]) && !has(idx.files[f[i]])) return true; return false; }
   function base(m, r) { return whole(m) ? 'done' : (r.want[m] ? (r.done[m] ? 'stale' : 'part') : 'none'); }
   function inJob(id) {   // the running or waiting job that keeps this piece: the job asked for it, or the job covers every piece it is made of
     var all = (job ? [job] : []).concat(jobs), ms = members(id), i, k, cov;
@@ -114,7 +126,9 @@
     rowsOf(ms).forEach(function (row) { S.files++; S.bytes += row[1]; if (has(row)) { S.have++; S.kept += row[1]; } });
     ms.forEach(function (m) { var s = base(m, r); if (s !== 'done') all = false; if (s === 'stale') stale = true; if (s !== 'none') any = true; });
     S.state = all ? 'done' : stale ? 'stale' : any ? 'part' : 'none';
-    if (S.state !== 'done') { var j = inJob(id); if (j) { S.state = 'busy'; S.p = j.total ? Math.min(100, Math.floor(100 * j.done / j.total)) : 0; S.waiting = j !== job; } }
+    var j = inJob(id);
+    if (j && S.state === 'done' && !(j === job && j.softOpen && rowsOf(ms).some(function (row) { return soft(row) && j.softOpen[keyOf(row[0])]; }))) j = null;   // whole, and none of its recitation is still on its way
+    if (j) { S.state = 'busy'; S.p = j.total ? Math.min(100, Math.floor(100 * j.done / j.total)) : 0; S.waiting = j !== job; }
     return S;
   };
   off.used = function () { var n = 0; if (off.isReady()) idx.files.forEach(function (row) { if (has(row)) n += row[1]; }); return n; };   // bytes kept on this device
@@ -152,7 +166,23 @@
       return wait(tries ? 4000 : 1500).then(function () { if (gone(sig)) throw e; return fromNet(row, sig, again, (tries || 0) + 1); });
     });
   }
-  off.count = { asked: 0, taken: 0 };   // files asked of the network, and files taken from another store of this site with no request
+  // A recitation file: the reciter's host is asked as the page's player asks it (no header of ours: nothing to preflight, nothing
+  // sent), and the host's own answer is stored whole under its own address, once its size is the index's: the header's
+  // (when the page may read it) before the body is read, and the body's real length after. Resolves 'kept', or 'refused' (not the
+  // size the index names: never stored); a failure of the network rejects.
+  function keepSoft(c, row, sig) {
+    return fetch(row[0], { mode: 'cors', credentials: 'omit', signal: sig || undefined }).then(function (r) {
+      if (!r || r.status !== 200 || r.type !== 'cors') { var e = new Error('http ' + (r && r.status)); e.http = r ? r.status : 0; throw e; }
+      var len = r.headers.get('content-length');
+      if (len && Number(len) !== row[1]) { try { if (r.body && r.body.cancel) r.body.cancel(); } catch (e2) {} return 'refused'; }
+      var copy = r.clone();
+      return r.arrayBuffer().then(function (buf) {
+        if (buf.byteLength !== row[1]) { try { if (copy.body && copy.body.cancel) copy.body.cancel(); } catch (e3) {} return 'refused'; }
+        return c.put(row[0], copy).then(function () { have[row[0]] = 1; return 'kept'; });
+      });
+    });
+  }
+  off.count = { asked: 0, taken: 0, recited: 0, refused: 0, missed: 0 };   // files asked of the network; files taken from another store of this site with no request; recitation files kept, refused for their size, not had
   function keep(c, row, sig) {
     return fromOther(row).then(function (got) { if (got) { off.count.taken++; return got; } return fromNet(row, sig, false, 0).then(function (g) { off.count.asked++; return g; }); }).then(function (got) { return store(c, row, got); });
   }
@@ -181,13 +211,16 @@
 
   // ---------- downloading: one job at a time, a few requests at a time; the document is kept last (a kept document means a whole core) ----------
   function run(j) {
-    var rows = rowsOf(j.members), doc = idx.files[idx.at[idx.doc]], need = rows.filter(function (row) { return !has(row); }), last = null;
+    var rows = rowsOf(j.members), doc = idx.files[idx.at[idx.doc]], need = [], last = null;
+    // what is missing, piece by piece, a piece's recitation before its own files (so that a piece is whole only after its recitation was tried)
+    (function () { var seen = {}; j.softOpen = {}; j.members.forEach(function (m) { var f = idx.pieces[m].files.map(function (i) { return idx.files[i]; }).filter(function (row) { return !has(row); });
+      f.filter(soft).concat(f.filter(function (row) { return !soft(row); })).forEach(function (row) { if (seen[row[0]]) return; seen[row[0]] = 1; need.push(row); if (soft(row)) j.softOpen[keyOf(row[0])] = 1; }); }); })();
     if (need.indexOf(doc) >= 0) { need = need.filter(function (row) { return row !== doc; }); last = doc; }
     j.total = rows.reduce(function (a, row) { return a + row[1]; }, 0);
     j.done = j.total - need.reduce(function (a, row) { return a + row[1]; }, 0) - (last ? last[1] : 0);
     j.asked = need.length + (last ? 1 : 0); emit(true);
     if (!need.length && !last) { settleRecord(j.members); return Promise.resolve({ ok: true, asked: 0 }); }
-    if (!off.online()) { settleRecord(j.members); return Promise.resolve({ ok: false, why: 'needNet' }); }
+    if (!off.online()) { j.softOpen = {}; settleRecord(j.members); return Promise.resolve({ ok: false, why: 'needNet' }); }
     return room(j.total - j.done).then(function (ok) {
       if (!ok) return { ok: false, why: 'noSpace' };
       persistOnce(); halted = false;
@@ -199,6 +232,10 @@
         function one() {
           if (bad || gone(sig) || i >= need.length) return Promise.resolve();
           var row = need[i++];
+          if (soft(row)) return (j.gate ? j.gate() : Promise.resolve()).then(function () { if (gone(sig)) return null; return keepSoft(c, row, sig); })
+            .then(function (got) { if (got === 'kept') { off.count.recited++; j.done += row[1]; } else if (got === 'refused') { off.count.refused++; j.softLeft = (j.softLeft || 0) + 1; } },
+              function (e) { if (gone(sig)) return; if (why(e) === 'noSpace') { bad = bad || 'noSpace'; return; } off.count.missed++; j.softLeft = (j.softLeft || 0) + 1; })   // not had: the piece is not held back
+            .then(function () { delete j.softOpen[keyOf(row[0])]; emit(); return one(); });
           return (j.gate ? j.gate() : Promise.resolve()).then(function () { if (gone(sig)) return null; return keep(c, row, sig).then(function () { j.done += row[1]; emit(); }); })
             .then(one, function (e) { if (!gone(sig)) bad = bad || why(e); });
         }
@@ -208,12 +245,12 @@
           return (last ? keep(c, last, sig).then(function () { j.done += last[1]; }) : Promise.resolve()).then(function () { return { ok: true, asked: j.asked }; });
         });
       });
-    }).catch(function (e) { return { ok: false, why: gone(ctl && ctl.signal) ? 'stopped' : why(e) }; }).then(function (out) { settleRecord(j.members); return out; });
+    }).catch(function (e) { return { ok: false, why: gone(ctl && ctl.signal) ? 'stopped' : why(e) }; }).then(function (out) { j.softOpen = {}; if (j.softLeft) out.recitationLeft = j.softLeft; settleRecord(j.members); return out; });
   }
   function pump() {
     if (job || !jobs.length) return;
     job = jobs.shift();
-    run(job).then(function (out) { var j = job; job = null; ctl = null; off.last = { id: j.id, ok: out.ok, why: out.why || null, asked: j.asked || 0 }; j.res(out); emit(true); pump(); });
+    run(job).then(function (out) { var j = job; job = null; ctl = null; off.last = { id: j.id, ok: out.ok, why: out.why || null, asked: j.asked || 0, recitationLeft: out.recitationLeft || 0 }; j.res(out); emit(true); pump(); });
   }
   // get(id): keeps a piece (with the core). Resolves { ok } or { ok: false, why: needNet | noSpace | failed | stopped | unsupported }.
   off.get = function (id, opt) {
@@ -265,13 +302,13 @@
   function migrate(c, oldKey) {
     return c.match(oldKey).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }).then(function (old) {
       var r = rec(), bySum = {}, carry = [], fetchRows = [], copies = [], doc = idx.files[idx.at[idx.doc]], st = { copied: 0, asked: 0, removed: 0 };
-      if (old && old.files) old.files.forEach(function (row) { var k = keyOf(row[0]); if (have[k] && (versioned(k) || sums[k] === row[2])) bySum[row[2]] = k; });
+      if (old && old.files) old.files.forEach(function (row) { var k = keyOf(row[0]); if (row[2] && have[k] && (versioned(k) || sums[k] === row[2])) bySum[row[2]] = k; });
       idx.ids.forEach(function (m) {
-        var was = old && old.pieces && old.pieces[m], whole0 = !!was && was.files.every(function (i) { var row = old.files[i], k = keyOf(row[0]); return !!have[k]; });
+        var was = old && old.pieces && old.pieces[m], whole0 = !!was && was.files.every(function (i) { var row = old.files[i], k = keyOf(row[0]); return !row[2] || !!have[k]; });
         if (r.want[m] || whole0) carry.push(m);
       });
       if (carry.length && carry.indexOf('core') < 0) carry.unshift('core');
-      rowsOf(carry).forEach(function (row) { if (has(row) || row === doc) return; if (bySum[row[2]]) copies.push(row); else fetchRows.push(row); });
+      rowsOf(carry).forEach(function (row) { if (soft(row) || has(row) || row === doc) return; if (bySum[row[2]]) copies.push(row); else fetchRows.push(row); });   // a recitation file keeps its address across a landing: nothing to move; one that is missing is asked for below, quietly
       var needDoc = carry.length && !has(doc);
       function copyOne(i) {
         if (i >= copies.length) return Promise.resolve();
@@ -371,7 +408,7 @@
           actions: [{ label: t('parents.offline.deleteAll'), cls: 'coral', act: 'of-delete-all-do', run: function () { msgs = {}; off.delAll().then(function () { if (!gone) paint(); }); } }, { label: t('common.cancel'), cls: 'quiet', act: 'of-delete-all-cancel' }] });
       } }, B.icon('trash'), h('span', { text: t('parents.offline.deleteAll') }));
       b.appendChild(delAllBtn);
-      b.appendChild(line('parents.offline.recitation.all', 'of-rec'));
+      b.appendChild(line('parents.offline.recitation.hafiz', 'of-rec'));   // V1: a story's recitation is kept with it; the memorizer's is not
       b = card(null, 'of-child');
       sw = h('button', { class: 'pr-line pr-swrow', type: 'button', role: 'switch', 'data-act': 'of-marks', onclick: function () { off.marks(!off.marks()); paint(); } }, h('span', { text: t('parents.offline.child.title') }), h('span', { class: 'pr-sw', 'aria-hidden': 'true' }, h('i')));
       b.appendChild(sw); b.appendChild(line('parents.offline.child.body', 'of-note'));
@@ -398,8 +435,13 @@
           var r = rec(), short = idx.ids.filter(function (m) { return r.want[m] && r.done[m] && !whole(m); });
           off.settled = st || { copied: 0, asked: 0, removed: 0 };
           emit(true);
-          if (!short.length) return off.settled;
-          return short.reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { return off.settled; });
+          // a kept piece whose recitation is not all there (it could not be had, or its story is new to this device's index) is asked
+          // for again quietly, at most once a day on this device
+          var lack = idx.ids.filter(function (m) { return r.want[m] && short.indexOf(m) < 0 && whole(m) && softLack(m); });
+          if (lack.length && Date.now() - (r.softAt || 0) < 86400000) lack = [];
+          if (lack.length) { r.softAt = Date.now(); put(r); }
+          if (!short.length && !lack.length) return off.settled;
+          return short.concat(lack).reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { return off.settled; });
         });
       });
     }).catch(function () { return null; });

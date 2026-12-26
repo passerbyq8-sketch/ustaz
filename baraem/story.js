@@ -376,6 +376,7 @@
     function recite(my, m, onEnd) {
       var ays = vcard.querySelectorAll('.ay'), list = [], a; for (a = m.ayahFrom; a <= m.ayahTo; a++) list.push(a);
       ctl = B.recite(m.surah, list, {
+        kept: true,   // V1: a story's recitation is kept with the story; kept, it is played from the device
         est: function () { return 12; },
         time: function (t) { if (t > 0 && my === token && isCard(order[idx])) ahead(); },   // the reciter is heard: now the pictures of the part after this card
         ayah: function (i) { for (var k = 0; k < ays.length; k++) ays[k].classList.toggle('now', k === i); },
@@ -391,7 +392,7 @@
         vcard.textContent = '';
         vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'verse' },
           h('span', { class: 'label', text: m.label || '' }), verseEl(vs, m),
-          B.reciterLine(),   // KIDS11: the reciter's line, or the words placed while the recitation cannot be had
+          B.reciterLine(null, B.reciteHeld(m.surah, m.ayahFrom, m.ayahTo)),   // KIDS11: the reciter's line, or the words placed while the recitation cannot be had
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
         void vcard.offsetWidth; vcard.classList.add('on');
         // A verse card taller than its room (one long verse) steps down as the last card does, by the same two steps: its
@@ -435,7 +436,7 @@
           h('span', { class: 'label honey', text: t('story.lesson') }), said,
           m && vs.length ? h('span', { class: 'label', text: m.label || '' }) : null, m && vs.length ? verseEl(vs, m) : null,
           h('div', { class: 'acts' },
-            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { if (B.netDown) { B.note(t('offline.verse.needNet')); return; } clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
+            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { if (B.netDown && !B.reciteHeld(m.surah, m.ayahFrom, m.ayahTo)) { B.note(t('offline.verse.needNet')); return; } clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
             h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
           sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
         void vcard.offsetWidth; vcard.classList.add('on');
