@@ -402,11 +402,17 @@ function libraryPlain(markup) {
         for (const m of said.matchAll(re)) { seenE.refs.push(Number(m[1])); parts.push('\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + m[2].trim() + ': ' + m[3].replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ') + ' [[' + m[1] + ']].'); }
         return parts.length ? parts.join(' ') : '\u0644\u0627 \u0634\u064a\u0621 [[1]].';
       };
-      const unitE = await withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }));
-      const chipsE = [...unitE.text.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
-      ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards (three here), as the chips of books do; the reply carries no link',
-        seenE.refs.length >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text),
-        ascii(JSON.stringify({ cited: seenE.refs.length, chips: chipsE })));
+      // (CC43 K1: the cap of three is the cap of the turn with K's row off; with it not set the chips stop at the turn's one ceiling of cards)
+      const withK43 = async (word, fn) => { const keep = process.env.CC43_K_CARDS; if (word === null) delete process.env.CC43_K_CARDS; else process.env.CC43_K_CARDS = word; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC43_K_CARDS; else process.env.CC43_K_CARDS = keep; } };
+      const chipsOf = (t) => [...t.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
+      const unitE = await withK43('off', () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
+      const chipsE = chipsOf(unitE.text); const citedE = seenE.refs.length; seenE.refs = [];
+      const unitEK = await withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
+      const UNITS_K = await esm('lib/bw2-units.js');
+      ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards, as the chips of books do -- three with the row of CC43 K off (the cap of before), the turn\'s one ceiling (BW2_TURN_CARDS) with it not set, the rest counted left out; the reply carries no link',
+        citedE >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text)
+        && seenE.refs.length === citedE && citedE > UNITS_K.BW2_TURN_CARDS && chipsOf(unitEK.text) === UNITS_K.BW2_TURN_CARDS && unitEK.out.telemetry.cardsOverCeiling >= 1 && UNITS_K.BW2_TURN_CARDS + unitEK.out.telemetry.cardsOverCeiling + (unitEK.out.telemetry.cardsNeverSupported || 0) <= citedE && unitEK.out.telemetry.cardsSent === UNITS_K.BW2_TURN_CARDS && !/https?:\/\//u.test(unitEK.text) && !('cardsOverCeiling' in unitE.out.telemetry),
+        ascii(JSON.stringify({ cited: citedE, chips: chipsE, chipsK: chipsOf(unitEK.text), over: unitEK.out.telemetry.cardsOverCeiling, never: unitEK.out.telemetry.cardsNeverSupported })));
       // the record itself, through the adapter's own reader
       const FSVF = await esm('lib/fatwa-service.js');
       const ctxF = { resolvedTopic: recF.title, currentQuestion: recF.title };

@@ -519,6 +519,11 @@ const KEEP_FIELDS = [
   // each on a turn where that door fell back alone. A number and three words of frozen lists: never a host, a status's digits, a reason's own text, a
   // page, a passage or a word of the question. Rows Q1 to Q4.
   'pagesKept', 'pagesWhy', 'fatwaNearWhy', 'libPoolWhy',
+  // CC43 K. [bw2] -- cardsAtEnd: a count, the cards sent after the last paragraph (cards whose row's passage supports a sentence that cites it, held
+  // back by the one-card-a-paragraph rule and paid by no later paragraph); cardsNeverSupported: a count, the rows whose card was owed and whose passage
+  // supported no sentence that cites them (never shown); cardsOverCeiling: a count, the supported cards the turn's one ceiling left out. Printed on an
+  // adult's written turn of the before-writing road, beside cardsSent, and on no other. Three numbers: never a row, a title, a page or a word. Row R1.
+  'cardsAtEnd', 'cardsNeverSupported', 'cardsOverCeiling',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
@@ -1088,6 +1093,19 @@ const sweep = (source, file) => {
         && fsNowQ.split('why: nearWhyOf(error, options.signal) } };').length === 2 && fsNowQ.split("near: { outcome: 'no_store', ms, why: 'store' } };").length === 2
         && toolsNowQ.split('if (ctx.libPoolCounts && !ctx.libPoolCounts.why) ctx.libPoolCounts.why = libPoolWhyOf(out);').length === 2
         && toolsNowQ.split("if (typeof said.why === 'string' && said.why && !ctx.nearCounts.why) ctx.nearCounts.why = said.why;").length === 2);
+      // ---- R. CC43 K (2026-12-26): THREE COUNTS OF THE CARDS, BESIDE cardsSent
+      {
+        const LINE_R1 = "          unitsReleased: t.unitsReleased, unitsHeld: t.unitsHeld, cardsSent: t.cardsSent,\n          ...(Number.isInteger(t.cardsAtEnd) ? { cardsAtEnd: t.cardsAtEnd, cardsNeverSupported: t.cardsNeverSupported, cardsOverCeiling: t.cardsOverCeiling } : {}), //";
+        const unitsNowR = fs.readFileSync(path.join(REPO, 'lib', 'bw2-units.js'), 'utf8');
+        const wordedR = askNow.split('cardsOverCeiling: t.cardsOverCeiling').join('cardsOverCeiling: t.cardsOverCeiling, cardTitle: t.cardTitle');
+        ok('R1 [CC43 K] the [bw2] line prints the three counts once each, at one seat beside cardsSent, straight from the telemetry and only on the turn whose release counted them; the turn copies them in one place from the release\'s summary; the summary builds each from a count it already holds (a number, a list\'s length), never from a row\'s text; MUTANT KILLED: the same line handed a card\'s title beside them prints an unreviewed name',
+          bw2Block.includes(LINE_R1) && askNow.split(LINE_R1).length === 2 && askNow.split('cardsAtEnd').length === 4 && askNow.split('cardsNeverSupported').length === 3 && askNow.split('cardsOverCeiling').length === 3
+          && libNow.split('  if (Number.isInteger(summary.cardsAtEnd)) { telemetry.cardsAtEnd = summary.cardsAtEnd; telemetry.cardsNeverSupported = summary.cardsNeverSupported; telemetry.cardsOverCeiling = summary.cardsOverCeiling; }').length === 2
+          && libNow.split('telemetry.cardsAtEnd').length === 2 && libNow.split('telemetry.cardsNeverSupported').length === 2 && libNow.split('telemetry.cardsOverCeiling').length === 2
+          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling } : {}),').length === 2
+          && unitsNowR.split('    cardsAtEnd += cardsSent - before;').length === 2 && unitsNowR.split('cardsOverCeiling += 1;').length === 2
+          && wordedR !== askNow && sweep(wordedR, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
+      }
       const wordList = (list) => Array.isArray(list) && Object.isFrozen(list) && list.every((w) => /^[a-z_]+$/.test(w));
       const pageWords = [{ reason: 'lib_unreachable' }, { reason: 'lib_http_404' }, { reason: 'lib_http_429' }, { reason: 'lib_http_503' }, { reason: 'lib_page_not_found' }, { reason: 'lib_page_empty' }, { reason: TEXT }, null, { ok: true, page: { body: 7 } }].map((got) => BW.bw2PageWhyOf(got));
       const poolWords = [{ reason: 'lib_http_400' }, { reason: 'lib_http_404' }, { reason: 'lib_http_500' }, { reason: 'lib_unreachable' }, { reason: 'lib_invalid_json' }, { reason: TEXT }, null].map((out) => TOOLS_Q.libPoolWhyOf(out));

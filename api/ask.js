@@ -3587,6 +3587,7 @@ export default async function handler(req, res) {
           writerCalls: t.writerCalls, writerMs: t.writerMs, writerOutcome: t.writerOutcome,
           firstReleaseMs: t.firstReleaseMs,
           unitsReleased: t.unitsReleased, unitsHeld: t.unitsHeld, cardsSent: t.cardsSent,
+          ...(Number.isInteger(t.cardsAtEnd) ? { cardsAtEnd: t.cardsAtEnd, cardsNeverSupported: t.cardsNeverSupported, cardsOverCeiling: t.cardsOverCeiling } : {}), // (CC43 K: three counts, on an adult's written turn)
           liveOffer: t.liveOffer,
           inTokens: t.inTokens, outTokens: t.outTokens,
           // SPEED FIX 2, C3: the split of the time to the first release, and the holds by reason.
