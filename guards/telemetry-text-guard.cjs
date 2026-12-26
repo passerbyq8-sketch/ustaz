@@ -508,6 +508,10 @@ const KEEP_FIELDS = [
   // count, the parts whose own searches returned rows the judge was shown none of. Printed only on an adult's turn of two parts or more that gave the cut
   // its sides. Numbers and plus signs; never a word of a question, of a part or of a row. Rows CC34-Cf to Ck (speed-bw2) hold them.
   'partSeats', 'partsUnseen',
+  // CC40 F. [bw2] -- judgeRequests: the number 2, on a turn whose judge was asked in two requests side by side (the fatwas; the other rows) and on no
+  // other; partsSpokenOf: a count, the parts that are not counted empty because a row the writer was given speaks of them, on a turn that has such a
+  // part and on no other. Two numbers; no word of a question, a part or a row. Rows CC40-Fc to Ff (speed-bw2) hold them.
+  'judgeRequests', 'partsSpokenOf',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |

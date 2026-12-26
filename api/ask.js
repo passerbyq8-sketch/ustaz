@@ -3631,6 +3631,8 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.libPoolClosed) ? { libPoolClosed: t.libPoolClosed } : {}),
           // CC32 P3: the parts of the turn no row the writer was given answers, and the parts that are not empty by a shared row alone (two counts; with the switch off the line holds neither)
           ...(Number.isInteger(t.partsShared) ? { emptyParts: t.emptyParts, partsShared: t.partsShared } : {}),
+          // CC40 F: the judge asked in two requests side by side (the key on such a turn alone), and the parts that are not counted empty because a row the writer was given speaks of them (a count, on such a turn alone)
+          ...(t.judgeRequests === 2 ? { judgeRequests: 2 } : {}), ...(Number.isInteger(t.partsSpokenOf) ? { partsSpokenOf: t.partsSpokenOf } : {}),
           ...(Number.isInteger(t.headsCleaned) ? { headsCleaned: t.headsCleaned } : {}), // CC33 O3: the heads the release cleaned (an adult's turn, the switch on)
           ...(Number.isInteger(t.stretchWaitMs) ? { stretchParts: t.stretchParts || 0, stretchWaitMs: t.stretchWaitMs } : {}), // CC33 R: the parts a stretch's own reading gave the turn, and how long the turn waited for them after its own gather
           // CC34 C4: on a turn of two parts or more that gave the cut its sides -- for each part in the reader's order, the fatwas of its own searches the judge was shown

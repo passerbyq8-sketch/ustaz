@@ -766,6 +766,48 @@ function libraryPlain(markup) {
           asBefore({ sides: causeSides, parts: 1 }) && asBefore({ sides: causeSides, parts: 0 }) && asBefore({ sides: causeSides }) && asBefore({ sides: causeSides, parts: 2.5 }) && asBefore({ sides: [], parts: 2 }) && asBefore({ sides: null, parts: 2 }) && asBefore({ sides: 'x', parts: 2 })
           && asBefore({ sides: [{ part: 0, near: false, ids: [] }, null, { part: 1 }], parts: 2 }) && asBefore({ sides: sidesOf([[0, ['Z1', 'Z2']], [1, ['Z3']]]), parts: 2 }),
           ascii(JSON.stringify([asBefore({ sides: causeSides, parts: 1 }), asBefore({ sides: [], parts: 2 }), asBefore({ sides: sidesOf([[0, ['Z1', 'Z2']], [1, ['Z3']]]), parts: 2 })])));
+        // CC40 F1 (2026-12-26): WHERE THE ONE REQUEST LEAVES A POOLED FATWA OUT, THE FATWAS STAND IN A REQUEST OF THEIR OWN. MEASURED (LIVE23 message 1; P0.c of
+        // order CC40): the turn's other rows held four fifths of the judge's one request; of 24 fatwas pooled 18 were cut, each question left its floor of three.
+        // These rows hold the CUT (`apart`) and the reading of two replies as one (bw2JudgedTogether); the turn's side is in the speed-bw2 guard (CC40-Fc to Fe).
+        {
+          const others = (cut) => cut.rows.filter((r) => r.kind !== 'fatwa').map((r) => r.title);
+          const two = BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2, apart: true });
+          const twoPlain = BW2.bw2FatwaCut(causeRows, causePool, { question: q3, apart: true });
+          // (more fatwas than a request holds: the first request is filled to the request's own measure, and what it cannot hold is still cut)
+          const M = Array.from({ length: 60 }, (_, k) => 'M' + (k + 1));
+          const manyRows = [...M.map((id) => fr(id, long(12))), ...crowd34]; const manyPool = [poolOf([M])];
+          const manyOne = BW2.bw2FatwaCut(manyRows, manyPool, { question: q3 }); const many = BW2.bw2FatwaCut(manyRows, manyPool, { question: q3, apart: true });
+          // (no fatwa left out, or no other row beside the fatwas: one request -- the cut of before, byte for byte)
+          const roomy = [...A.map((id) => fr(id)), lib('r1')]; const roomyPool = [poolOf([A])]; const alone = M.map((id) => fr(id, long(12)));
+          const sameCut = (rows, pool, opts = {}) => JSON.stringify(BW2.bw2FatwaCut(rows, pool, { question: q3, ...opts, apart: true })) === JSON.stringify(BW2.bw2FatwaCut(rows, pool, { question: q3, ...opts }));
+          ok('CC40-Fa THE FATWAS IN A REQUEST OF THEIR OWN (F1, the cut): asked for two requests where the one request leaves a pooled fatwa out, the cut gives the fatwas alone as the first list -- opening with the very fatwas of the one request in their order (a part\'s floor first), then the next best, while THAT request holds them by the same two measures -- and the turn\'s other rows as the second list, as they stood; the rows are the first list followed by the second and the count of fatwas cut is what the first list did not hold (13 pooled: none; 60 long ones: some, never more rows than the measure); not asked, asked with no fatwa left out, or with no other row beside the fatwas, it is the cut of before byte for byte and gives no lists',
+            !('apart' in after) && !('apart' in before) && JSON.stringify(BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2, apart: false })) === JSON.stringify(after) && JSON.stringify(BW2.bw2FatwaCut(causeRows, causePool, { question: q3, sides: causeSides, parts: 2, apart: 1 })) === JSON.stringify(after)
+            && !!two.apart && two.apart.fatwas.length === 13 && two.apart.fatwas.every((r) => r.kind === 'fatwa') && same3(titles(two).slice(0, 6), titles(after)) && two.cut === 0 && two.pooled === 13 && after.cut === 7
+            && same3(two.apart.rest.map((r) => r.title), others(after)) && two.apart.rest.every((r) => r.kind !== 'fatwa') && two.rows.length === 13 + two.apart.rest.length && two.rows.every((r, i) => r === (i < 13 ? two.apart.fatwas[i] : two.apart.rest[i - 13]))
+            && !!twoPlain.apart && same3(titles(twoPlain).slice(0, 6), titles(before)) && twoPlain.cut === 0 && same3(others(twoPlain), others(before))
+            && !!many.apart && many.apart.fatwas.length > titles(manyOne).length && many.apart.fatwas.length < 60 && many.cut === 60 - many.apart.fatwas.length && many.apart.fatwas.length <= BW2.BW2_F3_JUDGE_ROWS && many.apart.chars[0] <= BW2.BW2_F3_JUDGE_CHARS
+            && same3(titles(many).slice(0, titles(manyOne).length), titles(manyOne)) && same3(others(many), others(manyOne)) && many.pooled === 60
+            && sameCut(roomy, roomyPool) && sameCut(alone, manyPool) && !('apart' in BW2.bw2FatwaCut(roomy, roomyPool, { question: q3, apart: true })) && !('apart' in BW2.bw2FatwaCut(alone, manyPool, { question: q3, apart: true })) && !sameCut(causeRows, causePool),
+            ascii(JSON.stringify([titles(two).length, two.cut, after.cut, titles(manyOne).length, many.apart ? many.apart.fatwas.length : null, many.cut, many.apart ? many.apart.chars : null])));
+          const rA = [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }]; const rB = [{ id: 'b1' }, { id: 'b2' }];
+          const jA = { seen: [10, 20, 30], decisions: [2, 0, 1], places: [1, null, 2], kept: [rA[0], rA[2]], direct: [rA[0]], ordered: [rA[0], rA[2]], orderGiven: true, complete: true, unjudged: false, ms: 5, outcome: 'complete' };
+          const jB = { seen: [40, 50], decisions: [1, 0], places: [1, null], kept: [rB[0]], direct: [], ordered: [rB[0]], orderGiven: true, complete: true, unjudged: false, ms: 9, outcome: 'complete' };
+          const failed = (list) => ({ kept: [list[0]], complete: false, unjudged: true, ms: 3, outcome: 'failed', seen: list.map(() => 7), decisions: [], places: [], provider: { status: 529, type: 'overloaded_error' } });
+          const t1 = BW2.bw2JudgedTogether([jA, jB], [rA, rB], 12); const t2 = BW2.bw2JudgedTogether([jA, failed(rB)], [rA, rB], 12); const t3 = BW2.bw2JudgedTogether([failed(rA), failed(rB)], [rA, rB], 12);
+          const t4 = BW2.bw2JudgedTogether([{ ...jA, orderGiven: false, ordered: [] }, jB], [rA, rB], 12);
+          const t5 = BW2.bw2JudgedTogether([jA, { ...jB, kept: [], direct: [], ordered: [], orderGiven: false, decisions: [0, 0], places: [null, null] }], [rA, rB], 12);
+          const t6 = BW2.bw2JudgedTogether([jA, { ...jB, complete: false, outcome: 'incomplete', decisions: [1, null] }], [rA, rB], 12);
+          const rows5 = (list) => list.map((r) => r.id);
+          ok('CC40-Fb TWO REPLIES OF THE JUDGE READ AS ONE (F1, bw2JudgedTogether): the result is over the first list\'s rows followed by the second\'s -- what each request kept and called direct, the first\'s first; each row\'s own decision and what the judge was shown of it; the judge\'s order is the two orders by turns, the first request\'s first, and is given only where every request that kept a row gave its order; complete where both are; a request that failed keeps what its fallback keeps and wrote no decision, and the whole is unjudged only where BOTH failed; it says the judge was asked twice and takes the time it is given (the pair\'s own, side by side)',
+            same3(rows5(t1.kept), ['a1', 'a3', 'b1']) && same3(rows5(t1.direct), ['a1']) && same3(rows5(t1.ordered), ['a1', 'b1', 'a3']) && t1.orderGiven === true && same3(t1.decisions, [2, 0, 1, 1, 0]) && same3(t1.seen, [10, 20, 30, 40, 50]) && same3(t1.places, [1, null, 3, 2, null])
+            && t1.complete === true && t1.unjudged === false && t1.outcome === 'complete' && t1.ms === 12 && t1.requests === 2 && !('provider' in t1) && t1.kept[0] === rA[0] && t1.kept[2] === rB[0]
+            && same3(rows5(t2.kept), ['a1', 'a3', 'b1']) && t2.unjudged === false && t2.complete === false && t2.outcome === 'incomplete' && same3(t2.decisions, [2, 0, 1, null, null]) && same3(t2.seen, [10, 20, 30, 7, 7]) && t2.orderGiven === false && same3(rows5(t2.ordered), rows5(t2.kept)) && t2.places.every((p) => p === null) && !!t2.provider && t2.provider.status === 529
+            && t3.unjudged === true && t3.outcome === 'failed' && t3.complete === false && same3(rows5(t3.kept), ['a1', 'b1']) && same3(t3.decisions, [null, null, null, null, null]) && t3.requests === 2
+            && t4.orderGiven === false && same3(rows5(t4.ordered), rows5(t4.kept)) && t4.places.every((p) => p === null)
+            && t5.orderGiven === true && same3(rows5(t5.ordered), ['a1', 'a3']) && same3(rows5(t5.kept), ['a1', 'a3']) && same3(t5.places, [1, null, 2, null, null])
+            && t6.complete === false && t6.outcome === 'incomplete' && t6.unjudged === false && same3(t6.decisions, [2, 0, 1, 1, null]),
+            ascii(JSON.stringify([rows5(t1.ordered), t1.places, t2.outcome, t2.decisions, t3.outcome, t4.orderGiven, t5.places, t6.outcome])));
+        }
       }
 
       // ---------------------------------------------------------------- CC30 M (2026-12-22): BY MEANING, BESIDE

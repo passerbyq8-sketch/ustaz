@@ -889,11 +889,17 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const wholeOnly = (input) => (asked(input).includes(WITR) && asked(input).includes(TAWARRUQ) ? [P_A] : []);
       const wholeOn = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP });
       const wholeOff = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: OFFP });
+      // CC40 F2: the kept row of the whole question's search SPEAKS OF one of the two parts. With that cure's row off both parts are counted empty, as this row has
+      // always said; with it not set the part the row speaks of is not counted empty (rows CC40-Fe, Ff) -- the tag is untouched: the row is still no part's row.
+      const F40OFF = { CC40_F_FATWAS_JUDGED: 'off' };
+      const wholeOnNoF = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: F40OFF });
+      const wholeOffNoF = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: { ...OFFP, ...F40OFF } });
       ok('CC32-Pi THE TAG STANDS AND THE WHOLE QUESTION\'S SEARCH IS NO PART\'S SEARCH: a row that only its own part\'s search brought is that part\'s row as before (one empty part, the other; no shared part), and a row that only the search of the whole question brought is no part\'s row (both parts empty, no shared part) -- each the switch-off turn to the letter',
         ownOn.calls.queries.some((q) => q === 'search_fatawa:' + cut3[0].text) && ownOn.out.telemetry.judgeKept === 1 && ownOn.out.telemetry.emptyParts === 1 && ownOn.out.telemetry.partsShared === 0 && says(ownOn, cut3[1]) && !says(ownOn, cut3[0])
         && ownOn.deltas.join('') === ownOff.deltas.join('') && JSON.stringify(ownOn.calls.writerBody) === JSON.stringify(ownOff.calls.writerBody)
-        && wholeOn.out.telemetry.judgeKept === 1 && wholeOn.out.telemetry.emptyParts === 2 && wholeOn.out.telemetry.partsShared === 0 && wholeOn.deltas.join('') === wholeOff.deltas.join('') && JSON.stringify(wholeOn.calls.writerBody) === JSON.stringify(wholeOff.calls.writerBody),
-        ascii(JSON.stringify([tel(ownOn), tel(ownOff), tel(wholeOn), tel(wholeOff), ownOn.deltas.join('') === ownOff.deltas.join(''), wholeOn.deltas.join('') === wholeOff.deltas.join('')])));
+        && wholeOnNoF.out.telemetry.judgeKept === 1 && wholeOnNoF.out.telemetry.emptyParts === 2 && wholeOnNoF.out.telemetry.partsShared === 0 && wholeOnNoF.deltas.join('') === wholeOffNoF.deltas.join('') && JSON.stringify(wholeOnNoF.calls.writerBody) === JSON.stringify(wholeOffNoF.calls.writerBody)
+        && wholeOn.out.telemetry.judgeKept === 1 && wholeOn.out.telemetry.emptyParts === 1 && wholeOn.out.telemetry.partsSpokenOf === 1 && wholeOn.out.telemetry.partsShared === 0 && wholeOn.deltas.join('') === wholeOff.deltas.join('') && JSON.stringify(wholeOn.calls.writerBody) === JSON.stringify(wholeOff.calls.writerBody),
+        ascii(JSON.stringify([tel(ownOn), tel(ownOff), tel(wholeOn), tel(wholeOff), tel(wholeOnNoF), tel(wholeOffNoF), wholeOn.out.telemetry.partsSpokenOf || 0, ownOn.deltas.join('') === ownOff.deltas.join(''), wholeOn.deltas.join('') === wholeOff.deltas.join('')])));
       const CURES_P = await esm('lib/cures.js');
       const askSrcP = fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8');
       ok('CC32-Pj THE SWITCH AND THE LOG (P3): the row is CC32_P_PART_ROWS under the key PR, on where it is not set, off by off, false and 0; the turn\'s two counts are numbers, and the [bw2] line of api/ask.js holds emptyParts and partsShared together, only where the turn counted the shared parts (with the switch off the line holds neither)',
@@ -992,7 +998,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         CURES_C.CURES.CS && CURES_C.CURES.CS.row === 'CC34_C_PART_SEATS' && CURES_C.cureOn('CS', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('CS', { CC34_C_PART_SEATS: v }) === false)
         && turnSrcC.split("const seatsOn = band === 'adult' && cureOn('CS', env) && f3On && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);").length === 2
         && turnSrcC.split("ctx.fatwaPool = ctx.poolFatwas ? { lists: 0, seen: new Map(), sides: [] } : null;").length === 2 && turnSrcC.split("cureOn('CS'").length === 2
-        && turnSrcC.split('const emptyParts = qparts.filter((p, i) => !ownRowOf(i) && !sharedRowOf(i) && !partsUnseen.has(i));').length === 2
+        && turnSrcC.split('const emptyParts = qparts.filter((p, i) => !ownRowOf(i) && !sharedRowOf(i) && !partsUnseen.has(i) && !spokenRowOf(i));').length === 2 // (CC40 F2: the count leaves out, too, a part a given row speaks of -- rows CC40-Fe, Ff below)
         && turnSrcC.split('const seen34 = bw2PartsUnseen(qparts, fatwaSides, candidates, partsOfRow);').length === 2
         && turnSrcC.split("...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });").length === 2
         && turnSrcC.split("const own = !last || g === list.length - 1; // (a gather the turn reuses: its pieces are not this gather's parts)").length === 2
@@ -1000,6 +1006,65 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && turnSrcC.split('add(gathered, (k) => (k < ownBefore ? nowOf(k) : -1), true);').length === 2
         && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') > turnSrcC.indexOf('if (cutF3.ranked) { candidates = cutF3.rows;') && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') < turnSrcC.indexOf('// K2: judge exactly the flag-off candidates')
         && askSrcC.split("...(typeof t.partSeats === 'string' ? { partSeats: t.partSeats, partsUnseen: Number.isInteger(t.partsUnseen) ? t.partsUnseen : 0 } : {}),").length === 2);
+      // CC40 F (2026-12-26): EVERY QUESTION'S FATWAS REACH THE JUDGE BEFORE THE BOOKS' ROWS TAKE THE ROOM, AND A PART A GIVEN ROW SPEAKS OF IS NOT EMPTY. MEASURED
+      // (LIVE23 message 1; P0.c of order CC40, a drive of its shape): the library's and the encyclopedia's rows held four fifths of the judge's one request; of 24
+      // fatwas pooled 18 were cut; the judge kept none of one question's three, and that question was counted empty while two kept library passages spoke of it.
+      // The same two questions as above, with rows of the library beside the fatwas (the turn's other rows). The cut's own rows: speed-pipes CC40-Fa, Fb.
+      {
+        const F40 = 'CC40_F_FATWAS_JUDGED'; const OFF40 = { [F40]: 'off' };
+        const LEAD40 = WITRS[0].text.split(' ').slice(0, 14).join(' ');
+        const LIB40 = Array.from({ length: 24 }, (_, k) => ({ kind: 'lib_book', title: 'B' + (k + 1), url: '', bookTitle: 'B' + (k + 1), author: 'A', publisher: 'A', recordId: 'FC-0040' + String(10 + k) + ':0001', locator: 'p' + (k + 1), text: longC(LEAD40) }));
+        const judgeAll = (count) => JSON.stringify({ d: Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i + 1), 1])) });
+        const heads = (user) => [...String(user).matchAll(/^\[\d+\] ([^\n]*)$/gmu)].map((m) => m[1].trim()); const isFatwa = (head) => head.startsWith('fatwa: ');
+        // (a judge that records each request it is sent and when it is answered: it answers after a wait, so two requests side by side overlap)
+        const recorder = (answer = judgeAll, waitMs = 40) => { const seen = []; const judge = (count, user) => { const row = { user, count, start: Date.now(), end: 0 }; seen.push(row); return new Promise((resolve) => setTimeout(() => { row.end = Date.now(); resolve(answer(count, user)); }, waitMs)); }; return { seen, judge }; };
+        const withBooks = (rec, more = {}) => two({ libOn: true, library: LIB40, judge: rec.judge, ...more });
+        const recOff = recorder(); const offF = await withBooks(recOff, { env: OFF40 });
+        const recOn = recorder(); const onF = await withBooks(recOn);
+        const fatwasOf = (row) => heads(row.user).filter(isFatwa); const booksOf = (row) => heads(row.user).filter((h) => !isFatwa(h));
+        ok('CC40-Fc THE JUDGE IS ASKED IN TWO REQUESTS SIDE BY SIDE (F1, through the turn): [control: the row off] one request holds the library\'s rows and what fatwas the room leaves -- fatwas are cut; with the row not set the judge is sent TWO requests, the second before the first is answered: one of fatwas alone, holding more of them than the one request did, each part\'s among them, and one of the other rows alone -- the very rows the one request showed, in their order; the count of fatwas cut is what the first request did not hold; the turn says judgeRequests 2; one writer, written to once',
+          recOff.seen.length === 1 && fatwasOf(recOff.seen[0]).length >= 1 && booksOf(recOff.seen[0]).length >= 1 && offF.out.telemetry.fatwaPooled === 30 && offF.out.telemetry.fatwaCut === 30 - fatwasOf(recOff.seen[0]).length && offF.out.telemetry.fatwaCut > 0 && !('judgeRequests' in offF.out.telemetry)
+          && recOn.seen.length === 2 && booksOf(recOn.seen[0]).length === 0 && fatwasOf(recOn.seen[1]).length === 0 && fatwasOf(recOn.seen[0]).length > fatwasOf(recOff.seen[0]).length
+          && same(fatwasOf(recOn.seen[0]).slice(0, fatwasOf(recOff.seen[0]).length), fatwasOf(recOff.seen[0])) && same(booksOf(recOn.seen[1]), booksOf(recOff.seen[0]))
+          && fatwasOf(recOn.seen[0]).some((h) => h.includes(FITR)) && fatwasOf(recOn.seen[0]).some((h) => h.includes(WITR))
+          && onF.out.telemetry.fatwaPooled === 30 && onF.out.telemetry.fatwaCut === 30 - fatwasOf(recOn.seen[0]).length && onF.out.telemetry.judgeRequests === 2
+          && recOn.seen[1].start <= recOn.seen[0].end && recOn.seen[0].start <= recOn.seen[1].end && onF.calls.writer === 1 && offF.calls.writer === 1
+          && recOn.seen.every((row) => row.user.startsWith('Reader question:\n') && row.user.includes('\n\nCandidates (' + row.count + '):\n[1] ')),
+          ascii(JSON.stringify([recOff.seen.length, recOff.seen[0] && [fatwasOf(recOff.seen[0]).length, booksOf(recOff.seen[0]).length], offF.out.telemetry.fatwaCut, recOn.seen.map((row) => [fatwasOf(row).length, booksOf(row).length]), onF.out.telemetry.fatwaCut, onF.out.telemetry.judgeRequests || null])));
+        // no fatwa left out (no other row beside them: the turn above), a young or a teen reader: one request, the turn of before
+        const recPlain = recorder(); const plainOn = await two({ judge: recPlain.judge }); const recPlainOff = recorder(); const plainOff = await two({ judge: recPlainOff.judge, env: OFF40 });
+        const minorsF = [];
+        // a turn of ONE question whose fatwas the room cuts: one request, as before -- the judge's one order between a fatwa and a book's row stays whole (speed-pipes CC27-Cf)
+        const oneQ = (rec, env) => run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: rec.judge, ...(env ? { env } : {}) });
+        const recOne = recorder(); const oneOn = await oneQ(recOne); const recOneOff = recorder(); const oneOff = await oneQ(recOneOff, OFF40);
+        for (const band of ['teen', 'young']) { const a = recorder(); const ra = await withBooks(a, { band }); const b = recorder(); const rb = await withBooks(b, { band, env: OFF40 }); minorsF.push([band, a.seen.length === 1 && b.seen.length === 1, a.seen[0] && b.seen[0] && a.seen[0].user === b.seen[0].user, JSON.stringify(ra.calls.writerBody) === JSON.stringify(rb.calls.writerBody), ra.deltas.join('') === rb.deltas.join(''), !('judgeRequests' in ra.out.telemetry) && !('partsSpokenOf' in ra.out.telemetry)]); }
+        ok('CC40-Fd WHERE THE ONE REQUEST HOLDS EVERY FATWA, AND ON A YOUNG OR A TEEN READER\'S TURN, THE JUDGE IS ASKED ONCE AS BEFORE: the turn of two questions with no other row beside the fatwas sends one request -- the request, the writer\'s request and the reply of the row off; a teen and a young reader\'s turn with the library\'s rows beside the fatwas sends one request, and its request, the writer\'s and the reply are those of the row off; a turn of ONE question whose fatwas the room cuts sends one request, the same request, with the row set or not',
+          recPlain.seen.length === 1 && recPlainOff.seen.length === 1 && recPlain.seen[0].user === recPlainOff.seen[0].user && JSON.stringify(plainOn.calls.writerBody) === JSON.stringify(plainOff.calls.writerBody) && plainOn.deltas.join('') === plainOff.deltas.join('') && !('judgeRequests' in plainOn.out.telemetry)
+          && minorsF.length === 2 && minorsF.every((row) => row.slice(1).every(Boolean))
+          && recOne.seen.length === 1 && recOneOff.seen.length === 1 && recOne.seen[0].user === recOneOff.seen[0].user && oneOn.out.telemetry.fatwaCut > 0 && oneOn.out.telemetry.fatwaCut === oneOff.out.telemetry.fatwaCut && JSON.stringify(oneOn.calls.writerBody) === JSON.stringify(oneOff.calls.writerBody) && oneOn.deltas.join('') === oneOff.deltas.join('') && !('judgeRequests' in oneOn.out.telemetry),
+          ascii(JSON.stringify([recPlain.seen.length, recPlainOff.seen.length, minorsF, recOne.seen.length, recOneOff.seen.length, oneOn.out.telemetry.fatwaCut, oneOff.out.telemetry.fatwaCut])));
+        // F2: the second question has no kept row of its own and none shared; one kept row of the first question's lists speaks of it
+        const SPEAK40 = fatC(3499, WITRS[0].title, DONEC[1] + '. ' + WITRS[0].text.split(' ').slice(0, 14).join(' '));
+        const storeS = (input) => (asked(input).includes(WITR) ? [SPEAK40, ...WITRS] : (asked(input).includes(FITR) ? FITRS : []));
+        const keepW = judgeBy((head) => head.includes(WITR));
+        const spokenOn = await two({ fatwa: pooledC(storeS), judge: keepW }); const spokenOff = await two({ fatwa: pooledC(storeS), judge: keepW, env: OFF40 });
+        const silentOn = await two({ judge: keepW }); const silentOff = await two({ judge: keepW, env: OFF40 });
+        ok('CC40-Fe A PART IS NOT COUNTED EMPTY WHILE A ROW THE WRITER IS GIVEN SPEAKS OF IT (F2): the judge keeps no fatwa of the second question; [control: the row off] the question is counted empty and the server writes that no text was found on it, though a kept row of the first question\'s lists holds the second question\'s own words in one sentence; with the row not set that question is not counted empty, the turn says partsSpokenOf 1 and the server writes no such line; where no kept row speaks of it the question is empty as before and the reply is the reply of the row off to the letter, and the turn prints no such key',
+          spokenOff.out.telemetry.emptyParts === 1 && says(spokenOff, partsC[1]) && !('partsSpokenOf' in spokenOff.out.telemetry)
+          && spokenOn.out.telemetry.emptyParts === 0 && spokenOn.out.telemetry.partsSpokenOf === 1 && !says(spokenOn, partsC[1]) && !says(spokenOn, partsC[0]) && spokenOn.deltas.join('') !== ''
+          && silentOn.out.telemetry.emptyParts === 1 && says(silentOn, partsC[1]) && !('partsSpokenOf' in silentOn.out.telemetry) && silentOn.deltas.join('') === silentOff.deltas.join('') && JSON.stringify(silentOn.calls.writerBody) === JSON.stringify(silentOff.calls.writerBody),
+          ascii(JSON.stringify([telC(spokenOff), says(spokenOff, partsC[1]), telC(spokenOn), spokenOn.out.telemetry.partsSpokenOf || null, says(spokenOn, partsC[1]), telC(silentOn), silentOn.deltas.join('') === silentOff.deltas.join('')])));
+        ok('CC40-Ff THE SWITCH AND THE SEAMS: the row is CC40_F_FATWAS_JUDGED, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; the cut is asked for two lists there and the judge is handed them; the judge\'s two calls are started together and each is built as the one request is; the count of empty parts leaves out a part a given row speaks of, by the measure the turn trusts for a delivered text; the handler prints the two keys from the turn\'s own numbers',
+          CURES_C.CURES.FJ && CURES_C.CURES.FJ.row === F40 && CURES_C.cureOn('FJ', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('FJ', { [F40]: v }) === false)
+          && turnSrcC.split("const judgeTwoOn = band === 'adult' && cureOn('FJ', env);").length === 2 && turnSrcC.split("cureOn('FJ'").length === 2 && !turnSrcC.includes(F40) && !askSrcC.includes(F40)
+          && turnSrcC.split('...(judgeTwoOn && qparts.length >= 2 ? { apart: true } : {}), ...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });').length === 2
+          && turnSrcC.split('if (cutF3.ranked && cutF3.apart) judgeApart = [cutF3.apart.fatwas, cutF3.apart.rest];').length === 2 && turnSrcC.split('    apart: judgeApart,').length === 2
+          && turnSrcC.split('const asked = await Promise.all(apart.map((list) => judgeBw2({ question, rows: list, budgetMs, ask, providerUrl, headers, env, signal, now, parts, diagnostic: null, retry, understood, whole, own })));').length === 2
+          && turnSrcC.split('if (apart !== true || kept.length >= fatwas.length || !rest.length) return one;').length === 2
+          && turnSrcC.split('const spokenRowOf = (i) => judgeTwoOn && writerRows.some((row) => row && !partSentenceWanted(qparts[i], pinnedTextOf(row)));').length === 2
+          && turnSrcC.split('if (judged.requests === 2) telemetry.judgeRequests = 2;').length === 2 && turnSrcC.split('if (partsSpokenOf > 0) telemetry.partsSpokenOf = partsSpokenOf;').length === 2
+          && askSrcC.split('...(t.judgeRequests === 2 ? { judgeRequests: 2 } : {}), ...(Number.isInteger(t.partsSpokenOf) ? { partsSpokenOf: t.partsSpokenOf } : {}),').length === 2);
+      }
     }
 
     // ---------------------------------------------------------------- CC32 Q (2026-12-23): A QUOTATION IS ONE UNIT IN WHATEVER MARKS IT IS WRITTEN
