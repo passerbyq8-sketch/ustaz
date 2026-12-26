@@ -2921,6 +2921,11 @@ export default async function handler(req, res) {
       if (!onRoad) { answerStatus.status(stage); return; }
       besideWord.onSettled((word) => { if (!word) answerStatus.status(stage); });
     };
+    // CC40 S (2026-12-26): THE OPENING SENTENCE OF A TASK ON THE READER'S OWN TEXT GOES (the owner's order of 25 Dec). MEASURED (CC38 P3; P0.c of order CC40):
+    // the server alone writes it, no seat finds the work by it, and in a call it is spoken. An adult's delivered work opens with the work itself -- alone,
+    // and above an answer (the scope sentence joined to it there pointed at the divider and leaned on the sentence by its first letter: it goes with it;
+    // the divider stands). One switch (lib/cures.js SO); a young or a teen reader's turn is the turn it was.
+    const ownOpening = !(band === 'adult' && cureOn('SO'));
     const runTask = async () => {
       const taskLoop = await import('../lib/free-brain/loop.js');
       const taskRules = await import('../lib/free-brain/instructions.js');
@@ -2996,7 +3001,7 @@ export default async function handler(req, res) {
         if (owed.action === 'withheld') return { ok: false, text: FREE_BRAIN_EMPTY, outcome: 'no_document', out: done };
         result = owed.text;
       }
-      return { ok: true, text: ownTextBlock(result) + (done.truncated === true ? TRUNCATED_MARK : ''), outcome: 'delivered', out: done };
+      return { ok: true, text: ownTextBlock(result, { opening: ownOpening }) + (done.truncated === true ? TRUNCATED_MARK : ''), outcome: 'delivered', out: done };
     };
     if (taskOnly) {
       if (readingPregather) readingPregather.cancel();
@@ -3114,7 +3119,7 @@ export default async function handler(req, res) {
       answerLog.note({ flags: ['task:' + (own ? own.outcome : 'failed')] });
       // CC24 C11: THE LINE IS THIS SEAT'S. An answer follows under the divider, so the line above the reader's text says so (lib/request-plan.js
       // ownTextAbove); a young or a teen reader's turn keeps the line it had.
-      const text = own && own.text ? (own.ok === true && band === 'adult' ? ownTextAbove(own.text) : own.text) : FREE_BRAIN_EMPTY;
+      const text = own && own.text ? (own.ok === true && band === 'adult' ? ownTextAbove(own.text, { opening: ownOpening }) : own.text) : FREE_BRAIN_EMPTY;
       finalizerContext.readerPrefix = text + '\n\n' + TASK_ANSWER_RULE;
       finalizerContext.taskWork = { text, given: taskGivenTexts }; // CC18 A4: the last check reads the two apart (finishBesideWork)
     };
@@ -3130,7 +3135,7 @@ export default async function handler(req, res) {
       if (!(own && own.ok === true && own.text)) return own && own.text ? own.text : FREE_BRAIN_EMPTY;
       const said = finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts.map((passage) => ({ url: '', title: '', passage })), takhrijProven: [] });
       if (!said.ok || !String(said.text || '').trim()) return FREE_BRAIN_EMPTY;
-      return answerWaits ? ownTextAbove(said.text) : ownTextBlock(said.text);
+      return answerWaits ? ownTextAbove(said.text, { opening: ownOpening }) : ownTextBlock(said.text, { opening: ownOpening });
     };
 
     // ── ORDINARY DEEN: LOCAL + FATWA CORPUS + BRAVE/FETCH ───────────────────

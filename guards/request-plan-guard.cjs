@@ -1277,7 +1277,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING', 'CC40_U_KIND_TALK']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js; CC40: the row of part U, so that a drive with it off leaves it not set for the next)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING', 'CC40_U_KIND_TALK', 'CC40_S_OWN_TEXT_OPENS']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js; CC40: the row of part U, so that a drive with it off leaves it not set for the next)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -1347,6 +1347,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       // the pieces kept by CC31 D, the halves of CC32 K) and their stand-in reading says one thing of every message it is shown; so its drives set the
       // cure's row off, and rows CC33-Ra to Rh drive the cure as it ships (the row null: not set), with a stand-in that reads a stretch as a stretch.
       process.env.CC33_R_PIECE_READ = 'off';
+      // CC40 S: THE ROWS OF THIS GUARD DESCRIBE THE TASK TURN WITH THE SERVER'S SENTENCE ABOVE THE READER'S OWN TEXT (CC17 to CC24: the line, its scope sentence, the
+      // builders that write them), so its drives set the cure's row off; rows CC40-Sa to Sd drive the cure as it ships (the row null: not set).
+      process.env.CC40_S_OWN_TEXT_OPENS = 'off';
       Object.assign(process.env, env);
       for (const k of Object.keys(env)) if (env[k] === null) delete process.env[k];
       LEDGER_REDIS.__setRedisForTest(null);
@@ -4906,11 +4909,54 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && asked9.every((u) => !text9.some((w) => u.includes(w)))
               && askSource15.includes('const readingForPath = reading && !halves ? pathReading(workFirst ? readingOf(readingPlanOf, { question: questionAlone(body.messages, task).at(-1).content, previous: readerPrevious }) : reading) : null;'),
               [(b1.logOf('[reading]') || {}).outcome, store9.length, text9.length, asked9.length, asked9.filter((u) => text9.some((w) => u.includes(w))).length]);
+            // CC40 S (2026-12-26): THE OPENING SENTENCE OF A TASK ON THE READER'S OWN TEXT GOES (the owner's order of 25 Dec). The rows of this guard describe the task
+            // turn as CC17 to CC24 built it -- the server's sentence above the work -- and its drives set the cure's row off (drive(), above). These rows drive the
+            // cure as it ships (the row null: not set), against the same drive with the row off.
+            {
+              const S40 = 'CC40_S_OWN_TEXT_OPENS'; const SHIP40 = { env: { [S40]: null } }; const CU40 = await esm('lib/cures.js');
+              const alonePlan40 = task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }); const bothPlan40 = task17({}, { parts: [{ q: question17, kind: 'ruling' }] });
+              const alone40 = await drive(user(MSG17), { plan: alonePlan40, sorter: 'RELIGIOUS', taskText: WORK17, ...SHIP40 });
+              const call40 = await drive(user(MSG17), { plan: alonePlan40, sorter: 'RELIGIOUS', taskText: WORK17, body: { mode: 'call' }, ...SHIP40 });
+              const callOff40 = await drive(user(MSG17), { plan: alonePlan40, sorter: 'RELIGIOUS', taskText: WORK17, body: { mode: 'call' } });
+              ok('CC40-Sa AN ADULT\'S DELIVERED WORK OPENS WITH THE WORK ITSELF, WRITTEN TURN AND CALL TURN: with the row not set the reply holds no sentence of the server above the work; it IS the reply of the row off with that sentence and the empty line under it taken away, every other byte kept; the turn is the task turn it was (one reading, one writer, the same [task] lines); and the call turn\'s reply is the written turn\'s',
+                !alone40.crashed && !b2.crashed && b2.text === RP.TASK_OWN_TEXT_LINE + '\n\n' + alone40.text && alone40.text.length > 20 && !alone40.text.includes(RP.TASK_OWN_TEXT_LINE) && same(alone40.order, TASK_ALONE17) && same(alone40.order, b2.order)
+                && same(taskLogs(alone40).map((l) => l.outcome), taskLogs(b2).map((l) => l.outcome))
+                && !call40.crashed && !callOff40.crashed && call40.text === alone40.text && callOff40.text === RP.TASK_OWN_TEXT_LINE + '\n\n' + call40.text,
+                [alone40.crashed, b2.text.length, alone40.text.length, alone40.order, call40.text.length, callOff40.text.length]);
+              const both40 = await drive(user(BOTH17), { plan: bothPlan40, sorter: 'RELIGIOUS', taskText: WORK17, ...SHIP40 });
+              const bothCall40 = await drive(user(BOTH17), { plan: bothPlan40, sorter: 'RELIGIOUS', taskText: WORK17, body: { mode: 'call' }, ...SHIP40 });
+              // (the other seat of a text above an answer: with no row kept the question goes on to the older road, and the reader's text is settled before that road's reply -- the drive of CC24-C9 above, `none9`, as it ships)
+              const noneShip40 = await drive(user(BOTH17), { plan: bothPlan40, sorter: 'RELIGIOUS', taskText: WORK17, judgeKeeps: 0, ...SHIP40 });
+              ok('CC40-Sb ABOVE AN ANSWER THE WORK STANDS ALONE TOO: on an adult\'s message of a text and a question the reply opens with the work -- no sentence of the server and no sentence that says where the answer is -- then the rule line once, then the answer; it IS the reply of the row off with its opening (the sentence, the scope sentence joined to it, the empty line) taken away and every other byte kept; a call turn of the same message opens with the work as well; and where the question\'s answer comes by the older road (no row kept) the reply is, the same way, that road\'s reply of the row off without its opening',
+                !both40.crashed && !b1.crashed && b1.text === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + both40.text && !both40.text.includes(RP.TASK_OWN_TEXT_LINE) && !both40.text.includes(RP.TASK_OWN_TEXT_SCOPE)
+                && both40.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2 && bare17(both40.text.slice(0, both40.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'))) === bare17(WORK17)
+                && !bothCall40.crashed && !bothCall40.text.includes(RP.TASK_OWN_TEXT_LINE) && !bothCall40.text.includes(RP.TASK_OWN_TEXT_SCOPE) && bare17(bothCall40.text).startsWith(bare17(WORK17))
+                && !noneShip40.crashed && !none9.crashed && none9.text === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + noneShip40.text && !noneShip40.text.includes(RP.TASK_OWN_TEXT_LINE) && !noneShip40.text.includes(RP.TASK_OWN_TEXT_SCOPE) && noneShip40.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2,
+                [both40.crashed, b1.text.length, both40.text.length, both40.text.split(RP.TASK_ANSWER_RULE).length, bothCall40.text.length, noneShip40.crashed, none9.text.length, noneShip40.text.length]);
+              const minors40 = [];
+              for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) for (const [msg, plan] of [[BOTH17, bothPlan40], [MSG17, alonePlan40]]) {
+                const ship = await drive(user(msg), { plan, sorter: 'RELIGIOUS', taskText: WORK17, ...who, ...SHIP40 }); const off = await drive(user(msg), { plan, sorter: 'RELIGIOUS', taskText: WORK17, ...who });
+                minors40.push([who.band, !ship.crashed && !off.crashed, ship.text === off.text, same(ship.order, off.order)]);
+              }
+              ok('CC40-Sc A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED BY THIS PART: the same two messages under either band give the same reply, by the same calls, with the row set or not',
+                minors40.length === 4 && minors40.every((row) => row.slice(1).every(Boolean)), minors40);
+              const X40 = WORK17;
+              ok('CC40-Sd THE SEATS (a row of seams): the handler decides once whether the turn writes the opening (an adult\'s turn with the row on writes none) and hands that to each of the three seats that wrote the sentence; the two builders of lib/request-plan.js write the text alone when told so -- an older copy of the sentence on its head taken off, as before -- and the sentence, letter for letter, when told nothing; the sentence itself and its hash are what they were (history still takes it off an older answer); the row is read in lib/cures.js alone, on unless set off',
+                askSource15.split("const ownOpening = !(band === 'adult' && cureOn('SO'));").length === 2 && askSource15.split('{ opening: ownOpening }').length === 5 && askSource15.split('ownTextBlock(').length === 3 && askSource15.split('ownTextAbove(').length === 3
+                && askSource15.includes('return { ok: true, text: ownTextBlock(result, { opening: ownOpening }) + (done.truncated === true ? TRUNCATED_MARK : \'\'), outcome: \'delivered\', out: done };')
+                && askSource15.includes("const text = own && own.text ? (own.ok === true && band === 'adult' ? ownTextAbove(own.text, { opening: ownOpening }) : own.text) : FREE_BRAIN_EMPTY;")
+                && !askSource15.includes('CC40_S_OWN_TEXT_OPENS')
+                && RP.ownTextBlock(X40, { opening: false }) === X40 && RP.ownTextAbove(X40, { opening: false }) === X40 && RP.ownTextBlock(RP.ownTextBlock(X40), { opening: false }) === X40 && RP.ownTextAbove(RP.ownTextAbove(X40), { opening: false }) === X40
+                && RP.ownTextBlock('', { opening: false }) === '' && RP.ownTextAbove('', { opening: false }) === '' && RP.ownTextBlock(X40) === RP.TASK_OWN_TEXT_LINE + '\n\n' + X40 && RP.ownTextAbove(X40) === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + X40 && RP.ownTextBlock(X40, {}) === RP.ownTextBlock(X40)
+                && crypto.createHash('sha256').update(RP.TASK_OWN_TEXT_LINE).digest('hex').slice(0, 16) === 'c0b93b5a08153b96' && RP.withoutOwnTextLine(RP.ownTextAbove(X40)) === X40
+                && CU40.CURES.SO.row === S40 && CU40.cureOn('SO', {}) === true && CU40.cureOn('SO', { [S40]: 'off' }) === false && CU40.cureOn('SO', { [S40]: '0' }) === false && CU40.cureOn('SO', { [S40]: 'on' }) === true,
+                [askSource15.split('{ opening: ownOpening }').length, askSource15.split('ownTextBlock(').length, askSource15.split('ownTextAbove(').length, RP.ownTextBlock(X40, { opening: false }) === X40, CU40.cureOn('SO', {})]);
+            }
             const bwSource9 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'before-writing-v2.js'), 'utf8');
             ok('CC24-C9c the seats, in the handler\'s own text: the answer of a question beside a text is held behind the reader\'s text and released when the work is in hand; the work has its own last check, against the text the reader gave, before it is sent; the gather started beside the reading for the whole message is not read; and the lookup of a quoted text\'s grade reads the message the question is a part of',
               askSource15.includes('if (workFirst) { keptWire = wire; secondWire = secondHalfWire(wire); return secondWire.wire; }') && askSource15.includes('if (workFirst) secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); });')
               && askSource15.includes("const said = finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts.map((passage) => ({ url: '', title: '', passage })), takhrijProven: [] });")
-              && askSource15.includes('return answerWaits ? ownTextAbove(said.text) : ownTextBlock(said.text);') && askSource15.includes('pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),')
+              && askSource15.includes('return answerWaits ? ownTextAbove(said.text, { opening: ownOpening }) : ownTextBlock(said.text, { opening: ownOpening });') /* (CC40 S: the seat hands the turn's word on the opening) */ && askSource15.includes('pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),')
               && askSource15.includes('if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel();')
               && bwSource9.includes(": (whole && typeof whole === 'object' && typeof whole.message === 'string' && whole.message.trim() ? whole.message : '');"),
               []);
