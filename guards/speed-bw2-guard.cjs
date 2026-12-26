@@ -4957,10 +4957,11 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         m3D2I.sum.cardsSent === 1 && m3D2I.text.includes(MARK_SAL_D2I + '.'), ascii(m3D2I.text.slice(-200)));
       {
         const srcI = read('lib/bw2-units.js');
-        const seamI = 'const mark = shortSourceMark(verdict.cited.find((row) => shortSourceMark(row) && !unsupportedHere.includes(row)));';
+        // (CC40 C2: the line was split -- the mark's row is found first, then its mark is read; the seam is the line that finds the row, the filter the same)
+        const seamI = 'const markRow = verdict.cited.find((row) => shortSourceMark(row) && !unsupportedHere.includes(row));';
         ok('F-D2i mutant seam present once', srcI.split(seamI).length === 2);
         const tmpI = path.join(REPO, 'lib', '.mut-fd2i-mark.mjs');
-        fs.writeFileSync(tmpI, srcI.split(seamI).join('const mark = shortSourceMark(verdict.cited.find((row) => shortSourceMark(row))); // mutant: the support filter removed').replace(/from\s+(['"])(\.[^'"]*)\1/gu,
+        fs.writeFileSync(tmpI, srcI.split(seamI).join('const markRow = verdict.cited.find((row) => shortSourceMark(row)); // mutant: the support filter removed').replace(/from\s+(['"])(\.[^'"]*)\1/gu,
           (_a, q, spec) => 'from ' + q + pathToFileURL(path.resolve(REPO, 'lib', spec)).href + q));
         let MI = null;
         try { MI = await import(pathToFileURL(tmpI).href + '?m=' + Date.now()); } catch (e) { MI = null; } finally { fs.rmSync(tmpI, { force: true }); }

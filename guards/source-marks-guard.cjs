@@ -572,6 +572,90 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     ok('C2 MUTANT KILLED: without the exception the seven books get no mark again', !!mC2.mod && !!C2_ROWS && idsM.every((id) => mC2.mod.shortSourceMark(C2_ROWS.catRow(id)) === ''), mC2.mod && C2_ROWS ? ascii(JSON.stringify(idsM.map((id) => mC2.mod.shortSourceMark(C2_ROWS.catRow(id))))) : mC2.error);
   }
 
+  // ---------------------------------------------------------------- CC40 C (2026-12-26): TWO SMALLER ONES OF THE RELEASE
+  // C2 A BOOK'S NAME IS NEVER CUT INSIDE A SENTENCE. MEASURED (LIVE22, the first answer; CC38 P4.D and order CC40's P0.c): a title of 42 characters went out
+  // as its first six words and the ellipsis sign, inside the paragraph, before the full stop. The cap stands for whoever asks the short mark as before; the
+  // release, where the turn asks (`titleWhole`), writes no mark that the cap would cut where the row's card is already on the reply, and the WHOLE name where
+  // no card of the row is.
+  // C1 A COLLECTOR BELOW THE TWO SHAYKHS IS NEVER ALONE in the writer's own telling. MEASURED (CC38 P4.C; P0.c): a report retold with no quotation marks,
+  // closed by a credit the cited page states in the same words, went out with the name and no word of grade. Where the turn asks (`loneCollectors`) the
+  // credit is held (lib/takhrij-lock.js holdLoneCollectors): never in a sentence that stands on its source letter for letter, never beside a grade, never
+  // a credit that names either Shaykh, never in a unit that quotes a hadith, never on a question about a hadith's source.
+  {
+    const LK40 = await esm('lib/takhrij-lock.js'); const fs40 = require('fs');
+    const src40 = (rel) => fs40.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\n/g, '\n');
+    const rel40 = async (rows, text, more = {}, cardsOpt = cards) => { const out = []; const rel = U.createBw2Releaser({ rows, emit: (p) => { out.push(p); return true; }, cards: cardsOpt, ...more }); rel.push(text + '\n'); const sum = await rel.end(); return { text: out.join(''), sum }; };
+    const DOTS = '\u2026'; const DASH = ' \u2014 ';
+    const LONG40 = [BOOK.bookTitle, BOOK.bookTitle, BOOK.bookTitle, BOOK.bookTitle].join(' ');
+    const LONGROW = { ref: 1, kind: 'lib_book', title: LONG40, bookTitle: LONG40, author: BOOK.author, recordId: 'FC-999940:0001', text: BOOK_TEXT, passage: BOOK_TEXT };
+    const cut40 = U.shortSourceMark(LONGROW);
+    ok('CC40-C2a THE SHORT MARK, WHOLE WHEN ASKED: a plain title over the cap is cut with the ellipsis sign for a caller that does not ask (as before), and comes back whole for one that asks; a name under the cap, a page row, an empty row are the same either way',
+      LONG40.length > 40 && cut40.endsWith(DOTS) && cut40.length <= 41 && U.shortSourceMark(LONGROW, { whole: true }) === LONG40 && U.shortSourceMark(LONGROW, {}) === cut40 && U.shortSourceMark(LONGROW, { whole: 1 }) === cut40
+      && U.shortSourceMark(BOOK, { whole: true }) === U.shortSourceMark(BOOK) && U.shortSourceMark(PAGE, { whole: true }) === IBN_BAZ && U.shortSourceMark(null, { whole: true }) === '',
+      ascii(JSON.stringify([LONG40.length, cut40.length, cut40.endsWith(DOTS), U.shortSourceMark(LONGROW, { whole: true }).length])));
+    const two40 = BOOK_TEXT.replace(/\.$/u, '') + ' [[1]].\n' + PAGE_TEXT.replace(/\.$/u, '') + ' [[1]].';
+    const cardOn = await rel40([LONGROW], two40, { titleWhole: true }); const cardOff = await rel40([LONGROW], two40); const cardNo = await rel40([LONGROW], two40, { titleWhole: false });
+    ok('CC40-C2b THE CARD CARRIES THE NAME: the second paragraph of a book whose card went out under the first, its title over the cap -- asked, no mark is written (no dash, no ellipsis sign; counted marksToCard 1) and both paragraphs go out; [control: not asked, or asked false] the cut mark with the ellipsis sign stands in the sentence, as before',
+      cardOn.sum.released === 2 && cardOn.sum.cardsSent === 1 && !cardOn.text.includes(DOTS) && !cardOn.text.includes(DASH) && cardOn.sum.marksToCard === 1 && cardOn.sum.sourceMarks === 0 && !('marksWhole' in cardOn.sum)
+      && cardOff.text.includes(DASH + cut40) && cardOff.sum.sourceMarks === 1 && !('marksToCard' in cardOff.sum) && cardNo.text === cardOff.text && cardOn.text === cardOff.text.replace(DASH + cut40, ''),
+      ascii(JSON.stringify([cardOn.sum.released, cardOn.sum.cardsSent, cardOn.sum.marksToCard, cardOn.sum.sourceMarks, cardOff.sum.sourceMarks, cardOn.text.includes(DOTS), cardOff.text.includes(DOTS)])));
+    const LONGROW2 = { ...LONGROW, ref: 2, recordId: 'FC-999941:0001', text: PAGE_TEXT, passage: PAGE_TEXT };
+    const capped = { ...cards, max: 1 };
+    const twoRows40 = BOOK_TEXT.replace(/\.$/u, '') + ' [[1]].\n' + PAGE_TEXT.replace(/\.$/u, '') + ' [[2]].';
+    const wholeOn = await rel40([{ ...BOOK, ref: 1 }, LONGROW2], twoRows40, { titleWhole: true }, capped); const wholeOff = await rel40([{ ...BOOK, ref: 1 }, LONGROW2], twoRows40, {}, capped);
+    ok('CC40-C2c NO CARD OF THE ROW, THE NAME WHOLE: a second book whose card the cap refused, its title over the cap -- asked, the mark is the whole title (counted marksWhole 1), no ellipsis sign; [control: not asked] the cut mark with the ellipsis sign, as before',
+      wholeOn.sum.released === 2 && wholeOn.sum.cardsSent === 1 && wholeOn.text.includes(DASH + LONG40) && !wholeOn.text.includes(DOTS) && wholeOn.sum.marksWhole === 1 && wholeOn.sum.sourceMarks === 1 && !('marksToCard' in wholeOn.sum)
+      && wholeOff.text.includes(DASH + cut40) && wholeOff.text.includes(DOTS) && !('marksWhole' in wholeOff.sum) && wholeOn.text === wholeOff.text.replace(DASH + cut40, DASH + LONG40),
+      ascii(JSON.stringify([wholeOn.sum.released, wholeOn.sum.cardsSent, wholeOn.sum.marksWhole, wholeOn.sum.sourceMarks, wholeOff.sum.sourceMarks, wholeOn.text.includes(DOTS), wholeOff.text.includes(DOTS)])));
+
+    // C1 -- the lock's side
+    const TAB40 = '\u0627\u0644\u0637\u0628\u0631\u0627\u0646\u064a'; const BUKH40 = '\u0627\u0644\u0628\u062e\u0627\u0631\u064a';
+    const AS40 = '\u060c \u0643\u0645\u0627 \u0631\u0648\u0649 '; // (", as ... narrated")
+    const HEAD40 = BOOK_TEXT.replace(/\.$/u, '');
+    const RETOLD40 = HEAD40 + AS40 + TAB40 + '.';
+    const BRACKET40 = HEAD40 + ' (\u0631\u0648\u0627\u0647 ' + TAB40 + ').';
+    const OTHERPAGE = [{ title: '', passage: PAGE_TEXT + ' \u0631\u0648\u0649 ' + TAB40 + '.' }];
+    const H40 = (text, pages = OTHERPAGE) => LK40.holdLoneCollectors(text, pages);
+    const lone = [H40(RETOLD40), H40(BRACKET40)];
+    ok('CC40-C1a THE NAME IS HELD (the lock\'s side): a retold report closed by a credit to a collection below the two Shaykhs, no grade beside it, not its source\'s own sentence -- the credit goes (the evidence tail it stands in, or the bracket it opens), the report stays with its full stop',
+      lone.every((r) => r.held === 1 && !r.text.includes(TAB40) && r.text.replace(/\s+/gu, ' ').startsWith(HEAD40) && r.text.endsWith('.')) && lone[0].text === HEAD40 + '.',
+      ascii(JSON.stringify(lone.map((r) => [r.held, r.text.includes(TAB40), r.text.length, HEAD40.length]))));
+    const same = (r, text) => r.held === 0 && r.text === text;
+    const GRADED40 = HEAD40 + AS40 + TAB40 + ' \u0628\u0625\u0633\u0646\u0627\u062f \u0635\u062d\u064a\u062d.';
+    const BUKHARI40 = HEAD40 + AS40 + BUKH40 + '.';
+    const BOTH40 = HEAD40 + ' (\u0631\u0648\u0627\u0647 ' + BUKH40 + ' \u0648' + TAB40 + ').';
+    const controls40 = [
+      same(H40(RETOLD40, [{ title: '', passage: RETOLD40 }]), RETOLD40),   // the source's own sentence, letter for letter
+      same(H40(GRADED40), GRADED40),                                       // a grade stands beside it
+      same(H40(BUKHARI40), BUKHARI40),                                     // a Shaykh's name
+      same(H40(BOTH40), BOTH40),                                           // a Shaykh and a collection below, in one credit
+      same(H40(HEAD40 + '.'), HEAD40 + '.'),                               // no credit at all
+      same(H40(''), '') && same(H40(null), ''),
+    ];
+    ok('CC40-C1b WHAT THE HOLD NEVER TOUCHES: a sentence that stands on its source letter for letter; a credit with a grade beside it; a credit that names a Shaykh, alone or with a collection below; a sentence with no credit; an empty text -- each the same bytes',
+      controls40.every(Boolean), ascii(JSON.stringify(controls40)));
+    // C1 -- the release's side: a unit that cites a page stating the credit in the same words
+    const ROW40 = { ref: 1, kind: 'fatwa', title: PAGE.title, url: 'https://binbaz.org.sa/fatwas/40', publisher: IBN_BAZ, scholarId: 'binbaz', recordId: '40', text: RETOLD40, passage: RETOLD40 };
+    const OWN40 = '\u0648\u0642\u062f \u062c\u0627\u0621 \u0623\u0646 ' + HEAD40 + AS40 + TAB40 + ' [[1]].';
+    const unitOn = await rel40([ROW40], OWN40, { loneCollectors: true }); const unitOff = await rel40([ROW40], OWN40); const unitSrc = await rel40([ROW40], OWN40, { loneCollectors: true, sourceQuestion: true });
+    ok('CC40-C1c THE RELEASE ASKS ONLY WHERE THE TURN DOES: a unit that retells a report and copies its page\'s credit to a collection below the two Shaykhs -- asked, the unit goes out without the name (counted collectorsHeld 1); [control: not asked] the name goes out, as before; [control: a question about a hadith\'s source] the name goes out',
+      unitOn.sum.released === 1 && !unitOn.text.includes(TAB40) && unitOn.sum.collectorsHeld === 1 && unitOn.text.includes(HEAD40)
+      && unitOff.sum.released === 1 && unitOff.text.includes(TAB40) && !('collectorsHeld' in unitOff.sum) && unitSrc.text.includes(TAB40) === unitOff.text.includes(TAB40) && !('collectorsHeld' in unitSrc.sum),
+      ascii(JSON.stringify([unitOn.sum.released, unitOn.text.includes(TAB40), unitOn.sum.collectorsHeld, unitOff.sum.released, unitOff.text.includes(TAB40), unitSrc.sum.released, unitSrc.text.includes(TAB40)])));
+    const unitsSrc = src40('lib/bw2-units.js'); const turnSrc40 = src40('lib/before-writing-v2.js'); const curesSrc = src40('lib/cures.js'); const lockSrc = src40('lib/takhrij-lock.js');
+    const CU40 = await esm('lib/cures.js');
+    ok('CC40-Cd THE SWITCHES AND THE SEAMS OF C: two rows, CC40_C_COLLECTOR_NOT_ALONE and CC40_C_TITLE_WHOLE, each on where it is not set and off by off, false and 0; the turn alone reads them, on an adult\'s turn, and hands two words to the release, whose defaults are false; the hold is asked after the grade rule, only of a unit that quotes no hadith, is no proved claim and answers no question of source',
+      CU40.CURES.CN.row === 'CC40_C_COLLECTOR_NOT_ALONE' && CU40.CURES.CB.row === 'CC40_C_TITLE_WHOLE' && ['CN', 'CB'].every((k) => CU40.cureOn(k, {}) === true && ['off', 'false', '0'].every((v) => CU40.cureOn(k, { [CU40.CURES[k].row]: v }) === false))
+      && turnSrc40.split("    loneCollectors: band === 'adult' && cureOn('CN', env), titleWhole: band === 'adult' && cureOn('CB', env),").length === 2 && turnSrc40.split("cureOn('CN'").length === 2 && turnSrc40.split("cureOn('CB'").length === 2
+      && unitsSrc.split('  loneCollectors = false, titleWhole = false,').length === 2
+      && unitsSrc.split("    if (loneCollectors === true && proof === null && !ownMatns.length && sourceQuestion !== true) {\n      const lone = holdLoneCollectors(value, citedPages);\n").length === 2
+      && unitsSrc.indexOf("    value = graded.slice(GRADE_CARRIER.length).trim();\n") < unitsSrc.indexOf('const lone = holdLoneCollectors(value, citedPages);') && unitsSrc.split('holdLoneCollectors(').length === 2
+      && unitsSrc.split("        if (titleWhole === true && mark.endsWith('\\u2026')) {\n          if (readerCards.includes(markRow)) { mark = ''; marksToCard += 1; } else { mark = shortSourceMark(markRow, { whole: true }); if (mark) marksWhole += 1; }\n").length === 2
+      && unitsSrc.split("  const cutRaw = whole !== true && mark.length > SOURCE_MARK_MAX ? mark.slice(0, SOURCE_MARK_MAX)").length === 2
+      && ![unitsSrc, lockSrc, src40('api/ask.js')].some((s) => /[.\['"`]CC40_C_(?:COLLECTOR_NOT_ALONE|TITLE_WHOLE)/u.test(s)) && !lockSrc.includes('cureOn') && curesSrc.split('CC40_C_').length === 3,
+      ascii(JSON.stringify([turnSrc40.split("cureOn('CN'").length, unitsSrc.split('holdLoneCollectors(').length, curesSrc.split('CC40_C_').length])));
+  }
+
   console.log('\n=== source-marks: ' + (checks - failures) + '/' + checks + (failures ? ' FAIL' : ' PASS') + ' ===');
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error('GUARD THREW: ' + (e && e.stack ? e.stack : String(e))); process.exit(1); });
