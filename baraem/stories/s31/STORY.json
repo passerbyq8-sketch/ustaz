@@ -1,0 +1,122 @@
+{
+ "id": "s31",
+ "shelf": "quran",
+ "n": 31,
+ "title": "قصة أصحاب السبت",
+ "source": [
+  "القرآن الكريم: سورة الأعراف (الآيات ١٦٣ إلى ١٦٦) وسورة البقرة (الآيتان ٦٥ و٦٦)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "أصحاب السبت",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ أَصْحَابِ السَّبْتِ مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A fishing village of plain houses on a seashore in morning light. The story title in live text. Nobody drawn.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "2",
+   "label": "قرية على البحر",
+   "narration": "كَانَتْ هُنَاكَ قَرْيَةٌ مِنْ بَنِي إِسْرَائِيلَ عَلَى شَاطِئِ الْبَحْرِ، وَكَانَ أَهْلُهَا يَصِيدُونَ السَّمَكَ.",
+   "scene": "Small wooden boats pulled up on the beach and fishing nets drying on poles. Nobody drawn.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "3",
+   "label": "يوم السبت",
+   "narration": "وَحَرَّمَ اللهُ عَلَيْهِمْ أَنْ يَصِيدُوا السَّمَكَ فِي يَوْمِ السَّبْتِ.",
+   "scene": "The beach on a quiet day: the boats turned over on the sand, the nets folded beside them, the sea empty and calm. Nobody drawn.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "4",
+   "label": "الاختبار",
+   "narration": "ثُمَّ اخْتَبَرَهُمُ اللهُ. فَكَانَتِ الْأَسْمَاكُ تَأْتِيهِمْ يَوْمَ السَّبْتِ كَثِيرَةً ظَاهِرَةً عَلَى وَجْهِ الْمَاءِ، وَفِي بَاقِي الْأَيَّامِ لَا تَأْتِيهِمْ هَكَذَا. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The calm sea close to the shore full of many small plain fish shapes with no faces at the surface; the boats left on the sand. Nobody drawn.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "5",
+   "label": "الحيلة",
+   "narration": "فَلَمْ يَصْبِرْ بَعْضُهُمْ، وَاحْتَالُوا بِحِيلَةٍ: حَفَرُوا أَحْوَاضًا عِنْدَ الْبَحْرِ، فَيَدْخُلُهَا السَّمَكُ يَوْمَ السَّبْتِ وَلَا يَسْتَطِيعُ الْخُرُوجَ، ثُمَّ يَأْخُذُونَهُ يَوْمَ الْأَحَدِ.",
+   "scene": "Pools dug in the sand beside the shore, joined to the sea by narrow channels, at dusk; small plain fish shapes in the pools. Nobody drawn, no tools held.",
+   "ambience": "shore-dawn"
+  },
+  {
+   "id": "6",
+   "label": "الناصحون",
+   "narration": "فَنَصَحَهُمْ جَمَاعَةٌ صَالِحُونَ مِنْ أَهْلِ الْقَرْيَةِ، وَنَهَوْهُمْ عَنْ هَذِهِ الْحِيلَةِ، لِأَنَّهَا مَعْصِيَةٌ لِلَّهِ.",
+   "scene": "The village square with a well and a tree in daylight. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "لماذا تنصحون",
+   "narration": "وَسَأَلَتْهُمْ جَمَاعَةٌ أُخْرَى لِمَاذَا يَنْصَحُونَ قَوْمًا لَا يَسْمَعُونَ. فَأَجَابُوا أَنَّهُمْ يَنْصَحُونَ لِيَكُونَ لَهُمْ عُذْرٌ عِنْدَ رَبِّهِمْ، وَلَعَلَّ الْعُصَاةَ يَتَّقُونَ اللهَ وَيَتْرُكُونَ الْمَعْصِيَةَ.",
+   "scene": "A lane between the houses, some doors open and some shut. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "النجاة والعقاب",
+   "narration": "فَلَمَّا تَرَكَ الْعُصَاةُ النَّصِيحَةَ وَأَصَرُّوا عَلَى ذَنْبِهِمْ، أَنْجَى اللهُ الَّذِينَ كَانُوا يَنْهَوْنَ عَنِ السُّوءِ، وَعَاقَبَ الظَّالِمِينَ عِقَابًا شَدِيدًا. هَيَّا نَسْتَمِعْ إِلَى كَلَامِ اللهِ.",
+   "scene": "The village at grey dawn seen from far: the houses by the shore shut and silent, a few houses on the hill with lit windows. Nothing of the punishment is shown: no animal of any kind, no shape, no shadow. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "9",
+   "label": "عبرة",
+   "narration": "وَجَعَلَ اللهُ مَا أَصَابَهُمْ عِبْرَةً لِمَنْ جَاءَ بَعْدَهُمْ، وَمَوْعِظَةً لِلْمُتَّقِينَ.",
+   "scene": "The empty beach with the pools filled in by sand and the old nets left lying, a calm sea. Nobody drawn, no animal.",
+   "ambience": "sea-calm"
+  },
+  {
+   "id": "10",
+   "label": "النجاة في الطاعة",
+   "narration": "فَمَنْ أَطَاعَ اللهَ وَلَمْ يَحْتَلْ عَلَى أَمْرِهِ نَجَا. وَمَنْ نَصَحَ النَّاسَ بِالْخَيْرِ فَلَهُ الْأَجْرُ عِنْدَ اللهِ.",
+   "scene": "Sunrise over the sea, light on the water. Nobody drawn.",
+   "ambience": "shore-dawn"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "4",
+   "surah": 7,
+   "ayahFrom": 163,
+   "ayahTo": 163,
+   "label": "سورة الأعراف، الآية ١٦٣"
+  },
+  {
+   "after": "8",
+   "surah": 7,
+   "ayahFrom": 165,
+   "ayahTo": 166,
+   "label": "سورة الأعراف، الآيتان ١٦٥ و١٦٦"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُطِيعَ أَمْرَ اللهِ وَلَا نَحْتَالَ عَلَيْهِ، وَأَنْ نَصْبِرَ عَلَى الطَّاعَةِ، وَأَنْ نَنْصَحَ غَيْرَنَا بِالْخَيْرِ بِرِفْقٍ.",
+ "lessonScene": "Closing card on the sunrise of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 2,
+  "ayahFrom": 66,
+  "ayahTo": 66,
+  "label": "سورة البقرة، الآية ٦٦"
+ },
+ "clips": {
+  "segments": "st.s31.<segment id>",
+  "lesson": "st.s31.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json). Approved by the owner on 2026-12-26 (16:48 and 16:55 Kuwait) to go live as written and recorded.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene. The punishment is never drawn and never hinted at: no ape or monkey, no animal of any kind on land, no shape and no shadow, in any scene. The fish are small plain shapes with no faces.",
+  "The narration says only that the wrongdoers were punished severely; what the punishment was is in the verse itself on the second card (7:166).",
+  "The trick (pools dug by the sea, the fish taken on Sunday) is from al-Baghawi under 2:65. The words in it are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

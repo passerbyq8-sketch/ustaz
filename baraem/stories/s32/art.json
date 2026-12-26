@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s32: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. Musa is never drawn, in any form: no figure on the hill of part 3, no staff and no trace. His people are not drawn, and neither is the killed man: no body, no cloth and no figure rising. The slaughter is not shown: no knife, no blood and no animal in the pen of part 8. The cows of parts 5, 6 and 7 are far flat shapes of one colour with no faces that the page sets on the pasture; the plough of part 7 is a plain wooden plough lying unused.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.15,0.65],"sec":6,"layers":[{"kind":"glow","cls":"sunrays","x":20,"y":9,"w":64}]},
+  "2": {"pic":"p2","cam":[0.35,0.8],"sec":11,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "3": {"pic":"p3","cam":[0.15,0.65],"sec":6},
+  "4": {"pic":"p4","cam":[0.25,0.75],"sec":12},
+  "5": {"pic":"p5","still":true,"cam":[0.2,0.6],"sec":15,"layers":[{"pic":"brown","cls":"","x":4,"y":49.4,"w":92},{"pic":"black","cls":"","x":4,"y":50.2,"w":92},{"pic":"white","cls":"","x":4,"y":49.8,"w":92}]},
+  "6": {"pic":"p6","still":true,"cam":[0.25,0.6],"sec":10,"layers":[{"pic":"dark","cls":"","x":4,"y":49.6,"w":92},{"pic":"darkb","cls":"","x":4,"y":50.6,"w":92},{"pic":"yellow","cls":"","x":43,"y":53.2,"w":13}]},
+  "7": {"pic":"p7","still":true,"cam":[0.9,0.35],"sec":13,"layers":[{"pic":"yellow","cls":"","x":60,"y":51.2,"w":8}]},
+  "8": {"pic":"p8","cam":[0.25,0.75],"sec":14},
+  "9": {"pic":"p9","cam":[0.35,0.8],"sec":9},
+  "10": {"pic":"p10","cam":[0.85,0.3],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":12,"y":45.5,"w":80}]},
+  "end": {"pic":"p10","still":true,"cam":[0.45,0.45],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":12,"y":45.5,"w":80}]}
+ }
+}

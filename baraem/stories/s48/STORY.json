@@ -1,0 +1,86 @@
+{
+ "id": "s48",
+ "shelf": "heroes",
+ "n": 48,
+ "title": "معاذ ومعوّذ يوم بدر",
+ "source": [
+  "صحيح البخاري، الحديث ٣١٤١",
+  "صحيح مسلم، الحديث ١٧٥٢"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بطلان صغيران",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَطَلَيْنِ صَغِيرَيْنِ مِنَ الْأَنْصَارِ يَوْمَ بَدْرٍ.",
+   "scene": "Title scene. A wide desert plain with low dunes and a well at early morning. The story title sits in live text. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "2",
+   "label": "يوم بدر",
+   "narration": "فِي يَوْمِ بَدْرٍ، وَقَفَ الْمُسْلِمُونَ صَفًّا يُدَافِعُونَ عَنْ دِينِهِمْ. وَكَانَ فِي الصَّفِّ عَبْدُ الرَّحْمَنِ بْنُ عَوْفٍ رَضِيَ اللهُ عَنْهُ.",
+   "scene": "The plain from far and high: a long straight line of small banners on poles set in the sand, the dunes behind. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "غلامان",
+   "narration": "فَنَظَرَ عَنْ يَمِينِهِ وَعَنْ شِمَالِهِ، فَرَأَى غُلَامَيْنِ صَغِيرَيْنِ مِنَ الْأَنْصَارِ.",
+   "scene": "The end of the line of small banners on the sand in morning light, two low dunes behind it. Nobody drawn, and nothing stands for anyone.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "سؤال",
+   "narration": "فَسَأَلَهُ أَحَدُهُمَا عَنْ أَبِي جَهْلٍ، وَأَخْبَرَهُ أَنَّهُ سَمِعَ أَنَّهُ يَسُبُّ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ.",
+   "scene": "The line of banners closer, the wind lifting sand, a far dark camp across the plain. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "والآخر",
+   "narration": "ثُمَّ سَأَلَهُ الْغُلَامُ الْآخَرُ السُّؤَالَ نَفْسَهُ. فَتَعَجَّبَ عَبْدُ الرَّحْمَنِ مِنْ شَجَاعَتِهِمَا.",
+   "scene": "The line of small banners seen from behind, the open plain before it and the far dark camp across it. Nobody drawn, and nothing stands for anyone.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "6",
+   "label": "ذاك هو",
+   "narration": "وَبَعْدَ قَلِيلٍ، رَأَى عَبْدُ الرَّحْمَنِ أَبَا جَهْلٍ بَيْنَ النَّاسِ، فَدَلَّهُمَا عَلَيْهِ.",
+   "scene": "The far camp across the plain under a cloud of dust, one large dark tent at its middle. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "7",
+   "label": "أسرعا",
+   "narration": "فَأَسْرَعَ الْغُلَامَانِ إِلَيْهِ بِسَيْفَيْهِمَا حَتَّى قَتَلَاهُ.",
+   "scene": "Only the plain and a great cloud of dust rising over it, the sky bright above. Nobody drawn; no weapon, no fight and no body is drawn.",
+   "ambience": "storm"
+  },
+  {
+   "id": "8",
+   "label": "إلى النبي",
+   "narration": "ثُمَّ رَجَعَا إِلَى النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ وَأَخْبَرَاهُ. وَكَانَ كُلُّ وَاحِدٍ مِنْهُمَا يَرَى أَنَّهُ هُوَ الَّذِي فَعَلَ ذَلِكَ، فَأَخْبَرَهُمَا النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَنَّهُمَا اشْتَرَكَا فِيهِ.",
+   "scene": "The dust settled, a calm clear sky over the plain, the line of small banners standing in the light. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [],
+ "hadithMoments": [],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُحِبَّ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَكْثَرَ مِنْ أَنْفُسِنَا، وَأَنْ نَكُونَ شُجْعَانًا فِي الْحَقِّ.",
+ "lessonScene": "Closing card on the picture of scene 8. Under the lesson line, every entry of 'source', one line each. No end verse.",
+ "endVerse": null,
+ "clips": {
+  "segments": "st.s48.<segment id>",
+  "lesson": "st.s48.lesson"
+ },
+ "notes": [
+  "endVerse is null in this story: the last card shows the lesson and the source line only.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one. No music.",
+  "Approved by the owner on 2026-12-26 (16:48 and 16:55 Kuwait) to go live as written and recorded.",
+  "Part 7 keeps the hadith's own word (they killed him). The narration names neither boy and says 'two young boys of the Ansar', as the hadith does (al-Bukhari 3141 names the two as Mu'adh ibn Afra and Mu'adh ibn Amr ibn al-Jamuh; the shelf title names Mu'adh and Mu'awwidh, the two sons of Afra, as in the narration of Anas in al-Bukhari). The reason the boys gave is kept as in the hadith.",
+  "Written by the lead from al-Bukhari 3141 as read in Ezik's library on 2026-12-25 (v4 p91-92); Muslim 1752 is at v3 p1370. No card: the app's own hadith file has no row of this hadith.",
+  "The companions are never drawn and never voiced, in any form: no figure, no shadow of a person, no hand, no footprints, no sandals, and no personal object standing for one of them. Their words are told by the narrator in indirect speech only. No weapon in a hand, no fight and no body is drawn. The Prophet is never drawn, in any form.",
+  "Nothing stands for the two boys or for anyone else: no shield, no weapon, no pair of things set side by side for them, no small seat, no garment. The banners are plain cloth on poles with no writing and no sign, and no bearer. No weapon, armour, horse or camel is drawn in any scene."
+ ]
+}

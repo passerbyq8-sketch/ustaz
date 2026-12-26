@@ -173,6 +173,21 @@
    "bytes": 389636
   },
   {
+   "id": "s30",
+   "shelf": "quran",
+   "bytes": 411666
+  },
+  {
+   "id": "s31",
+   "shelf": "quran",
+   "bytes": 393748
+  },
+  {
+   "id": "s32",
+   "shelf": "quran",
+   "bytes": 381122
+  },
+  {
    "id": "s33",
    "shelf": "quran",
    "bytes": 598188
@@ -354,6 +369,11 @@
      "sha256": "E30AC16F97A70B7AD78DF082BE34BE23D20BB0738F2822B39B1E7AB0ED96DFFF"
     }
    ]
+  },
+  {
+   "id": "s48",
+   "shelf": "heroes",
+   "bytes": 173778
   },
   {
    "id": "s49",

@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s30: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. Neither of the two sons is drawn, and Adam never. Nothing of the killing is shown in any way: no body, no weapon, no stone used as one, no blood, no mark on the ground, no grave and no mound. The two flat stones of parts 2 and 3 are bare: no fire, no light and no sign on either. The crow of part 8 is one small far flat black bird shape with no face that the page sets on the bare soil; nothing else is on the soil.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.1,0.6],"sec":6},
+  "2": {"pic":"p2","cam":[0.2,0.7],"sec":13},
+  "3": {"pic":"p3","cam":[0.15,0.6],"sec":5},
+  "4": {"pic":"p4","cam":[0.1,0.65],"sec":7},
+  "5": {"pic":"p5","cam":[0.15,0.6],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":25,"y":16.6,"w":44}]},
+  "6": {"pic":"p6","amb":"harbour","cam":[0.3,0.75],"sec":11},
+  "7": {"pic":"p7","cam":[0.2,0.75],"sec":9},
+  "8": {"pic":"p8","still":true,"cam":[0.45,0.9],"sec":8,"layers":[{"pic":"crow","cls":"","x":54,"y":76.6,"w":5.5}]},
+  "9": {"pic":"p9","cam":[0.6,0.15],"sec":10},
+  "10": {"pic":"p10","cam":[0.75,0.2],"sec":11,"layers":[{"kind":"glow","cls":"sunrays","x":0,"y":29.5,"w":80}]},
+  "end": {"pic":"p10","still":true,"cam":[0.3,0.3],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":0,"y":29.5,"w":80}]}
+ }
+}

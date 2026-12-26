@@ -1,0 +1,16 @@
+{
+ "about": "The pictures of story s31: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The punishment is never drawn and never hinted at: no ape or monkey, no animal of any kind on land, no shape and no shadow, in any scene. The fish of parts 4 and 5 are small flat shapes of one colour with no faces that the page sets on the water. Nobody fishes and no tool is held: the boats and the nets lie where they were left.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.15,0.6],"sec":5},
+  "2": {"pic":"p2","cam":[0.3,0.75],"sec":8},
+  "3": {"pic":"p3","cam":[0.25,0.7],"sec":5},
+  "4": {"pic":"p4","still":true,"cam":[0.15,0.6],"sec":14,"layers":[{"pic":"shoal","cls":"","x":4,"y":19,"w":92}]},
+  "5": {"pic":"p5","still":true,"cam":[0.45,0.95],"sec":13,"layers":[{"pic":"poola","cls":"","x":46,"y":52.8,"w":20},{"pic":"poolb","cls":"","x":16.5,"y":65.6,"w":22.5},{"pic":"poolc","cls":"","x":57,"y":76.6,"w":25}]},
+  "6": {"pic":"p6","cam":[0.25,0.7],"sec":8},
+  "7": {"pic":"p7","cam":[0.2,0.75],"sec":14,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "8": {"pic":"p8","cam":[0.15,0.6],"sec":14},
+  "9": {"pic":"p9","cam":[0.3,0.85],"sec":7},
+  "10": {"pic":"p10","cam":[0.7,0.2],"sec":9,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":14.5,"w":80}]},
+  "end": {"pic":"p10","still":true,"cam":[0.3,0.3],"sec":3,"layers":[{"kind":"glow","cls":"sunrays","x":10,"y":14.5,"w":80}]}
+ }
+}

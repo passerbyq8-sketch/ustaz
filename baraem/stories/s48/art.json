@@ -1,0 +1,14 @@
+{
+ "about": "The pictures of story s48: one painted plate for each part, with the layers that move over it. Every scene is a place, a thing, light or sky. Nobody at all is drawn in any scene, in any form: no figure, no shadow of a person, no hand, no foot, no footprints, and nothing stands for anyone. The two boys are never drawn and nothing stands for them: no shield, no weapon, no pair of things set side by side, no small seat and no garment. No companion is drawn, and the Prophet never, in any form. The banners are plain pieces of cloth on poles, all alike in size and evenly spaced, with no writing, no sign and no bearer. No weapon, armour, horse or camel is drawn in any scene. Parts 6 and 7 are a far camp and a cloud of dust and no more: no fight and no body.",
+ "scenes": {
+  "1": {"pic":"p1","cam":[0.2,0.8],"sec":6,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "2": {"pic":"p2","cam":[0.2,0.7],"sec":10,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "3": {"pic":"p3","cam":[0.15,0.55],"sec":7},
+  "4": {"pic":"p4","cam":[0.2,0.7],"sec":8,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "5": {"pic":"p5","cam":[0.75,0.25],"sec":7,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "6": {"pic":"p6","cam":[0.25,0.6],"sec":7,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "7": {"pic":"p7","cam":[0.7,0.3],"sec":5,"layers":[{"kind":"fx","cls":"sandwind s2"}]},
+  "8": {"pic":"p8","cam":[0.15,0.65],"sec":15},
+  "end": {"pic":"p8","still":true,"cam":[0.35,0.35],"sec":3}
+ }
+}
