@@ -512,6 +512,13 @@ const KEEP_FIELDS = [
   // other; partsSpokenOf: a count, the parts that are not counted empty because a row the writer was given speaks of them, on a turn that has such a
   // part and on no other. Two numbers; no word of a question, a part or a row. Rows CC40-Fc to Ff (speed-bw2) hold them.
   'judgeRequests', 'partsSpokenOf',
+  // CC42 L (measuring keys; no reply changes). [bw2] -- pagesKept: a count, of the library passages whose page was asked the ones the judge kept, on a
+  // turn that asked pages; pagesWhy: one closed word, why the first kept one that was not given with its page was not (lib/before-writing-v2.js
+  // BW2_PAGE_WHY), on such a turn alone; fatwaNearWhy: one closed word, why the turn's first search by meaning brought nothing (lib/fatwa-service.js
+  // FATWA_NEAR_WHY); libPoolWhy: one closed word, why its first request for the library's pool was not answered (lib/free-brain/tools.js LIB_POOL_WHY) --
+  // each on a turn where that door fell back alone. A number and three words of frozen lists: never a host, a status's digits, a reason's own text, a
+  // page, a passage or a word of the question. Rows Q1 to Q4.
+  'pagesKept', 'pagesWhy', 'fatwaNearWhy', 'libPoolWhy',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
@@ -1063,6 +1070,78 @@ const sweep = (source, file) => {
         openText !== askNow && sweep(openText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
       ok('O3 [K] MUTANT KILLED: a `kept` handed the answer\'s text prints an unreviewed name',
         keptText !== askNow && sweep(keptText, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
+      // ── Q. CC42 L (2026-12-26): WHY A PAGE WAS NOT GIVEN, WHY THE SEARCH BY MEANING BROUGHT NOTHING, WHY THE LIBRARY'S POOL WAS NOT ANSWERED ──
+      // MEASURED (LIVE29 to LIVE31, 15 turns of the preview): pagesAsked 32, pagesRead 13, pagesGiven 10; fatwaNearAsked 10, fatwaNearFellBack 10;
+      // libPoolAsked 10, libPoolFellBack 10 -- and the line held no word for why. Four names, each a number or one word of a frozen list.
+      const FS_Q = await import(url('lib/fatwa-service.js')); const TOOLS_Q = await import(url('lib/free-brain/tools.js'));
+      const fsNowQ = fs.readFileSync(path.join(REPO, 'lib', 'fatwa-service.js'), 'utf8'); const toolsNowQ = fs.readFileSync(path.join(REPO, 'lib', 'free-brain', 'tools.js'), 'utf8');
+      const LINE_Q1 = '          ...(Number.isInteger(t.pagesKept) ? { pagesKept: t.pagesKept } : {}), ...(typeof t.pagesWhy === \'string\' && t.pagesWhy !== \'\' ? { pagesWhy: t.pagesWhy } : {}),\n';
+      const LINE_Q2 = '          ...(typeof t.fatwaNearWhy === \'string\' && t.fatwaNearWhy !== \'\' ? { fatwaNearWhy: t.fatwaNearWhy } : {}), ...(typeof t.libPoolWhy === \'string\' && t.libPoolWhy !== \'\' ? { libPoolWhy: t.libPoolWhy } : {}),\n';
+      ok('Q1 [CC42 L] the [bw2] line prints the four names once each, at one seat, straight from the telemetry and only on the turn that has them; each is written to the telemetry in one place, from the count or the closed word the path already holds',
+        bw2Block.includes(LINE_Q1) && bw2Block.includes(LINE_Q2) && askNow.split(LINE_Q1).length === 2 && askNow.split(LINE_Q2).length === 2
+        && askNow.split('pagesKept').length === 4 && askNow.split('pagesWhy').length === 5 && askNow.split('fatwaNearWhy').length === 5 && askNow.split('libPoolWhy').length === 5
+        && libNow.split('telemetry.pagesKept = pages.kept; if (pages.why) telemetry.pagesWhy = pages.why;').length === 2 && libNow.split('telemetry.pagesKept').length === 2 && libNow.split('telemetry.pagesWhy').length === 2
+        && libNow.split('if (nearCounted.why) telemetry.fatwaNearWhy = nearCounted.why;').length === 2 && libNow.split('telemetry.fatwaNearWhy').length === 2
+        && libNow.split('if (libCounted.why) telemetry.libPoolWhy = libCounted.why;').length === 2 && libNow.split('telemetry.libPoolWhy').length === 2
+        && libNow.split("Object.defineProperty(said, 'kept', { value: kept.length, enumerable: false });").length === 2 && libNow.split("Object.defineProperty(said, 'why', { value: why, enumerable: false });").length === 2
+        && libNow.split('const said = { asked: reads.length, read: kept.filter((read) => !!read.page).length, given };').length === 2
+        && fsNowQ.split('why: nearWhyOf(error, options.signal) } };').length === 2 && fsNowQ.split("near: { outcome: 'no_store', ms, why: 'store' } };").length === 2
+        && toolsNowQ.split('if (ctx.libPoolCounts && !ctx.libPoolCounts.why) ctx.libPoolCounts.why = libPoolWhyOf(out);').length === 2
+        && toolsNowQ.split("if (typeof said.why === 'string' && said.why && !ctx.nearCounts.why) ctx.nearCounts.why = said.why;").length === 2);
+      const wordList = (list) => Array.isArray(list) && Object.isFrozen(list) && list.every((w) => /^[a-z_]+$/.test(w));
+      const pageWords = [{ reason: 'lib_unreachable' }, { reason: 'lib_http_404' }, { reason: 'lib_http_429' }, { reason: 'lib_http_503' }, { reason: 'lib_page_not_found' }, { reason: 'lib_page_empty' }, { reason: TEXT }, null, { ok: true, page: { body: 7 } }].map((got) => BW.bw2PageWhyOf(got));
+      const poolWords = [{ reason: 'lib_http_400' }, { reason: 'lib_http_404' }, { reason: 'lib_http_500' }, { reason: 'lib_unreachable' }, { reason: 'lib_invalid_json' }, { reason: TEXT }, null].map((out) => TOOLS_Q.libPoolWhyOf(out));
+      const sumQ = [BW.bw2RankSum([{ asked: 1, fellBack: 1, closed: 0, ms: 5 }, { asked: 2, fellBack: 1, closed: 3, ms: 9, why: 'late' }, { asked: 0, fellBack: 0, closed: 0, ms: 0, why: 'http' }]),
+        BW.bw2RankSum([{ asked: 1, fellBack: 0, closed: 0, ms: 5 }, null, { asked: 1, fellBack: 0, closed: 0, ms: 1, why: '' }, { asked: 0, fellBack: 0, closed: 0, ms: 0, why: 7 }])];
+      ok('Q2 [CC42 L] the words are closed: three frozen lists of lower-case words; a page read that gave no page and a pool request that was not answered are each one word of their list whatever the reason holds; the sum of a door\'s counts carries the first word and adds no key where no count holds one',
+        wordList(BW.BW2_PAGE_WHY) && JSON.stringify(BW.BW2_PAGE_WHY) === '["late","no_answer","no_route","rate","http","no_page","empty","held","no_opening","no_lead","other"]'
+        && wordList(FS_Q.FATWA_NEAR_WHY) && JSON.stringify(FS_Q.FATWA_NEAR_WHY) === '["late","turn_end","no_answer","no_route","http","contract","build","store","other"]'
+        && wordList(TOOLS_Q.LIB_POOL_WHY) && JSON.stringify(TOOLS_Q.LIB_POOL_WHY) === '["refused","no_route","http","no_answer","contract","other"]'
+        && JSON.stringify(pageWords) === '["no_answer","no_route","rate","http","no_page","empty","other","other","other"]' && pageWords.every((w) => BW.BW2_PAGE_WHY.includes(w))
+        && JSON.stringify(poolWords) === '["refused","no_route","http","no_answer","contract","other","other"]' && poolWords.every((w) => TOOLS_Q.LIB_POOL_WHY.includes(w))
+        && JSON.stringify(sumQ[0]) === '{"asked":3,"fellBack":2,"closed":3,"ms":9,"why":"late"}' && JSON.stringify(sumQ[1]) === '{"asked":2,"fellBack":0,"closed":0,"ms":5}',
+        JSON.stringify([pageWords, poolWords, sumQ]).replace(/[^\x20-\x7e]/g, '?'));
+      // THE RUNTIME TOOTH: the reads beside the judge and the search by meaning themselves, each with a marker and Arabic letters in what it is handed
+      const LEAD_Q = 'LEAD-OF-THE-PAGE-7C1D first words of the page before the passage. '; const PASS_Q = 'PASSAGE-OPENING-7C1D the passage as the library returned it, long enough to stand as its own opening in the page.';
+      const rowQ = (n) => ({ kind: 'lib_book', recordId: 'lib:FC-000001:0005:00' + n, subjectId: 'FC-000001', locatorSpan: { volume: '1', pageStart: '4' + n }, text: PASS_Q + ' ' + n });
+      const pagesQ = async (readPage, { kept = true, clock = null, tableRows = null } = {}) => {
+        const cand = [rowQ(2)]; const reads = BW.startBw2PageReads({ candidates: cand, libFlagValue: 'on', readPage, ...(clock ? { now: clock } : {}) });
+        const table = new Map(kept ? [[cand[0], { ...cand[0] }]] : []); if (tableRows) for (const r of tableRows) table.set(r, r);
+        const said = await reads.settle(table); return [said.asked, said.read, said.given, said.kept, said.why];
+      };
+      const okPage = (body) => async () => ({ ok: true, page: { body } });
+      let tickQ = 0; const jumpQ = () => { tickQ += 1; return tickQ === 1 ? 1000 : 9000; };
+      const pageRuns = [
+        await pagesQ(okPage(LEAD_Q + PASS_Q + ' 2')),                                  // given
+        await pagesQ(okPage(LEAD_Q + PASS_Q + ' 2'), { kept: false }),                 // not kept: nothing is said
+        await pagesQ(async () => ({ ok: false, reason: 'lib_http_429' })),             // the route refused for the rate
+        await pagesQ(async () => ({ ok: false, reason: TEXT })),                       // a reason off the list
+        await pagesQ(async () => { throw new Error(TEXT); }),                          // the reader threw
+        await pagesQ(() => new Promise(() => {}), { clock: jumpQ }),                   // not back by the mark
+        await pagesQ(okPage(LEAD_Q + TEXT)),                                           // the opening does not stand in the page
+        await pagesQ(okPage(PASS_Q + ' 2 ' + LEAD_Q)),                                 // the page holds nothing before it
+        await pagesQ(okPage(LEAD_Q + PASS_Q + ' 2'), { tableRows: [{ kind: 'lib_book', recordId: 'lib:FC-000001:0005:001', text: TEXT }] }), // the part before is a kept row
+      ];
+      const respQ = (status, body, type = 'application/json') => ({ ok: status >= 200 && status < 300, status, url: FS_Q.FATWA_NEAR_BASE + '/api/v1/fatwas/near', headers: { get: (k) => (String(k).toLowerCase() === 'content-type' ? type : null) }, text: async () => body });
+      const nearQ = async (fetchImpl, signal = null) => { FS_Q.__fatwaTest.openNear(); const out = await FS_Q.searchFatwasNear({ currentQuestion: TEXT }, { fetchImpl, ...(signal ? { signal } : {}) }, async () => ({ status: 'OK' })); FS_Q.__fatwaTest.openNear(); return [out.near.outcome, out.near.why, out.records.length]; };
+      const goneQ = new AbortController(); goneQ.abort();
+      const nearRuns = [
+        await nearQ(async () => respQ(404, TEXT)), await nearQ(async () => respQ(500, TEXT)), await nearQ(async () => { throw new TypeError(TEXT); }),
+        await nearQ(async () => { throw new DOMException(TEXT, 'TimeoutError'); }), await nearQ(async () => respQ(200, JSON.stringify({ ok: true, schemaVersion: TEXT }))),
+        await nearQ(async () => respQ(200, JSON.stringify({ ok: true, schemaVersion: 'fatwa-near-1', build: { records: 7 }, results: [] }))),
+        await nearQ(async () => { throw new Error(TEXT); }), await nearQ(async () => { throw new Error(TEXT); }, goneQ.signal),
+      ];
+      ok('Q3 [CC42 L] THE RUNTIME TOOTH: through the reads beside the judge and through the search by meaning, with a marker and Arabic letters in every reason, page and reply -- a page given says no word; a passage not kept is not counted and says none; each fall back says its own word of the list and never the reason\'s text, the page or the passage; each failure of the near service says its own word and brings no record',
+        JSON.stringify(pageRuns) === '[[1,1,1,1,""],[1,0,0,0,""],[1,0,0,1,"rate"],[1,0,0,1,"other"],[1,0,0,1,"other"],[1,0,0,1,"late"],[1,1,0,1,"no_opening"],[1,1,0,1,"no_lead"],[1,1,0,1,"held"]]'
+        && JSON.stringify(nearRuns) === '[["fell_back","no_route",0],["fell_back","http",0],["fell_back","no_answer",0],["fell_back","late",0],["fell_back","contract",0],["fell_back","build",0],["fell_back","other",0],["fell_back","turn_end",0]]'
+        && nearRuns.every((r) => FS_Q.FATWA_NEAR_WHY.includes(r[1])) && !/READER|TEXT-MARKER|7C1D|[\u0600-\u06ff]/u.test(JSON.stringify([pageRuns, nearRuns])),
+        JSON.stringify([pageRuns, nearRuns]).replace(/[^\x20-\x7e]/g, '?'));
+      // mutants of this section (in memory): the reason's own text printed under the page's key; the library's own reason handed on in place of the closed word
+      const pageLeak = askNow.replace("{ pagesWhy: t.pagesWhy } : {}),", "{ pagesWhy: t.pagesWhy, pagesWhyText: t.pagesWhyText } : {}),");
+      const poolRaw = toolsNowQ.replace('ctx.libPoolCounts.why = libPoolWhyOf(out);', 'ctx.libPoolCounts.why = String(out && out.reason);');
+      ok('Q4 MUTANTS KILLED: a [bw2] line handed a second name beside the page\'s word prints an unreviewed name; a pool counter handed the library\'s own reason in place of the closed word breaks the pin of Q1',
+        pageLeak !== askNow && sweep(pageLeak, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B')
+        && poolRaw !== toolsNowQ && poolRaw.split('if (ctx.libPoolCounts && !ctx.libPoolCounts.why) ctx.libPoolCounts.why = libPoolWhyOf(out);').length === 1);
     }
   } catch (error) {
     ok('guard completed without exception', false, error?.stack || String(error));

@@ -3380,6 +3380,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         if (k === 'shelvesBy') return !BW2.BW2_SHELVES_BY.includes(v);
         // (CC30 E1) how the process opened the encyclopedia's index: one closed word
         if (k === 'encycIndex') return !['none', 'prebuilt', 'built', 'sections'].includes(v); // (CC30 E2: sections)
+        // (CC42 L) three measuring keys: why a kept passage was not given with its page, why the search by meaning brought nothing, why the library's pool was not answered -- one closed word each
+        if (k === 'pagesWhy') return !BW2.BW2_PAGE_WHY.includes(v);
+        if (k === 'fatwaNearWhy') return !['late', 'turn_end', 'no_answer', 'no_route', 'http', 'contract', 'build', 'store', 'other'].includes(v);
+        if (k === 'libPoolWhy') return !['refused', 'no_route', 'http', 'no_answer', 'contract', 'other'].includes(v);
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
