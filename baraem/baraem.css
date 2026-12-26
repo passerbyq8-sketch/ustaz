@@ -949,6 +949,10 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .fruit.need img { filter: grayscale(.9) brightness(1.04) drop-shadow(-3px 6px 4px rgba(20, 50, 30, .3)); opacity: .86; animation-play-state: paused; }
 .home-yawmi .kneed { inset-block-start: calc(-12 * var(--u)); inset-inline-end: calc(-8 * var(--u)); }
 .home-yawmi.need { filter: grayscale(.7); }
+/* ORDER KIDS12, N1: the next-story button of a story's last card while the network is down and that story is not kept: the button is
+   greyed and carries the sign at its corner, as a cover does; the sign keeps its own colours */
+.btn.need { position: relative; background-color: #77736A; background-image: var(--grain); box-shadow: 0 5px 0 #57534B, -3px 12px 16px rgba(42, 40, 80, .2); text-shadow: 0 1px 0 rgba(40, 36, 30, .45); }
+.btn .kneed { inset-block-start: calc(-11 * var(--u)); inset-inline-start: calc(-9 * var(--u)); }
 .home-net { position: absolute; z-index: 4; inset-inline-end: calc(12 * var(--u)); bottom: calc(var(--sab) + 22 * var(--u) + 44px); min-height: calc(34 * var(--u)); font-weight: 800; color: var(--coral-deep); }
 .home-net[hidden] { display: none; }
 .home-net svg { color: var(--coral-deep); inline-size: calc(17 * var(--u)); block-size: calc(17 * var(--u)); }
