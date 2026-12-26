@@ -4493,6 +4493,90 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
       once(srcCu, 'TL: Object.freeze({ row: \'CC34_T_LEAD_WHOLE\', on: true }),') && [srcTk, srcAsk, srcBw].every((src) => !/[.\['"`]CC34_T_LEAD_WHOLE/u.test(src))
       && !srcTk.includes('cureOn'));
   }
+  // ---------------------------------------------------------------- CC40 H3 (2026-12-26): THE BRACKETS STAND AT THE END OF THE HADITH
+  // MEASURED (LIVE27 messages 9 and 10; order CC40's hprobe and grid H on the merge commit): a hadith went on after its first quoted span -- in a second span
+  // behind a verb of saying, or unquoted -- and the brackets stood after the first span; where the pass read the second span as a matn of its own the credit
+  // was written twice. What ends a hadith is its own text: the atom of the ladder book that carried the matn carries what follows it (hadithNextWords), and
+  // the reply's words after the span are walked beside those (hadithEndAfter). Asked for by the caller alone (`hadithEnd`): not asked, the pass is the pass of
+  // before, byte for byte. The hadith here is the first of al-Bukhari (the guard's own matn and the words that follow it in the book).
+  {
+    const NL40 = String.fromCharCode(10);
+    const REST40 = '\u0648\u0625\u0646\u0645\u0627 \u0644\u0643\u0644 \u0627\u0645\u0631\u0626 \u0645\u0627 \u0646\u0648\u0649';
+    const SAID40 = '\u0642\u0627\u0644'; const UMAR40 = '\u0639\u0645\u0631';
+    const WHOLE40 = MATN + '\u060c ' + REST40;
+    const FRAME40 = atomFor('X', 'Y').split(': ')[1] + ': ';
+    const BOTH40 = ['FC-000645', 'FC-000648'];
+    const answer40 = (matn) => ({ matn, subjectIds: BOTH40, atoms: BOTH40.map(() => atomFor(WHOLE40, UMAR40)) });
+    const look40 = lookupOf({ [MATN]: answer40(MATN), [REST40]: answer40(REST40) });
+    const pass40 = (text, end) => T.applyTakhrij(text, { env: ON, lookup: look40, ...(end === undefined ? {} : { hadithEnd: end }) });
+    const brackets40 = (text) => [...String(text).matchAll(/ \(([^()]*)\)/gu)];
+    const OWN40 = OTHER.split(' ');
+    const shapes40 = {
+      unquoted: FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + REST40 + '. ' + OTHER + '.',
+      second: FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + SAID40 + ': \u00ab' + REST40 + '\u00bb. ' + OTHER + '.',
+      dash: FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + SAID40 + ': \u00ab' + REST40 + '\u00bb \u2014 ' + OTHER + '.',
+      twoOwn: FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + OWN40.slice(0, 2).join(' ') + ' ' + REST40 + '. ' + OTHER + '.',
+    };
+    const got40 = {};
+    for (const [k, text] of Object.entries(shapes40)) got40[k] = { on: await pass40(text, true), off: await pass40(text), no: await pass40(text, false) };
+    const endOk = (r) => brackets40(r.on.text).length === 1 && (r.on.text.includes(REST40 + ' (') || r.on.text.includes(REST40 + '\u00bb (')) && !r.on.text.includes(MATN + '\u00bb (')
+      && r.on.entries[0].goesOn === true && r.on.entries[0].deferred === true && r.on.text.endsWith(OTHER + '.') && r.off.text === r.no.text && r.off.text.includes(MATN + '\u00bb (') && r.off.entries.every((e) => !('goesOn' in e));
+    ok('CC40-Ha THE BRACKETS STAND AT THE END OF THE HADITH (H3, the pass asked with hadithEnd): the hadith goes on unquoted in its sentence, or in a second quoted span behind a verb of saying, or so and then a dash, or after two words of the reply\'s own -- one pair of brackets, after the last of the book\'s words the reply carries and the mark that closes its quotation, the rest of the reply untouched; [control: not asked, or asked false] the brackets stand after the first span as before, and no entry says goesOn',
+      Object.values(got40).every(endOk),
+      JSON.stringify(Object.entries(got40).map(([k, r]) => [k, brackets40(r.on.text).length, brackets40(r.off.text).length, r.on.entries.map((e) => [e.goesOn === true, e.deferred === true, String(e.parenthetical || '').length])])));
+    ok('CC40-Ha a going-on span the pass reads as a matn of its own is the same hadith: with hadithEnd its entry writes no brackets (withheld: the very brackets the matn before carries at the end), is still sourced, and the credit stands once; [control] not asked, each span carries its own brackets -- the credit twice',
+      ['second', 'dash'].every((k) => got40[k].on.entries.length === 2 && got40[k].on.entries[1].parenthetical === '' && got40[k].on.entries[1].withheld === got40[k].on.entries[0].parenthetical
+        && got40[k].on.entries[1].sourced === true && got40[k].on.entries[1].goesOn === true && String(got40[k].on.entries[0].parenthetical).length > 0 && brackets40(got40[k].off.text).length === 2),
+      JSON.stringify(['second', 'dash'].map((k) => [got40[k].on.entries.length, brackets40(got40[k].on.text).length, brackets40(got40[k].off.text).length])));
+    // (found in part Z's measure, grid H2: the brackets moved behind a going-on span of ONE word were lifted by the unit's lock, which reads a both-Shaykhs
+    // credit beside the last quotation before it -- the hadith went out with no credit. The pass says what the brackets are proved of: `through`.)
+    {
+      const LOCK40 = await esm('lib/takhrij-lock.js');
+      const ONE40 = REST40.split(' ')[0];
+      const short40 = FRAME40 + '\u00ab' + MATN + '\u00bb\u061f ' + SAID40 + ': \u00ab' + ONE40 + '\u00bb \u2014 ' + OTHER + '.';
+      const toldAtom40 = atomFor(MATN + '\u060c ' + SAID40 + ' ' + REST40, UMAR40);
+      const lookTold40 = lookupOf({ [MATN]: { matn: MATN, subjectIds: BOTH40, atoms: BOTH40.map(() => toldAtom40) } });
+      const on40 = await T.applyTakhrij(short40, { env: ON, lookup: lookTold40, hadithEnd: true });
+      const off40 = await T.applyTakhrij(short40, { env: ON, lookup: lookTold40 });
+      const e40 = on40.entries[0] || {};
+      const proofs40 = (through) => { const out = []; for (const e of on40.entries) { for (const book of e.sealProof || []) out.push({ title: book, passage: book + ' ' + e.matn });
+        if (through && typeof e.through === 'string' && e.through) for (const book of e.sealProof || []) out.push({ title: '', passage: '', proseProof: { book, matn: e.through } }); } return out; };
+      const kept40 = LOCK40.lockTakhrij(on40.text, proofs40(true)); const lifted40 = LOCK40.lockTakhrij(on40.text, proofs40(false));
+      const throughs40 = Object.values(got40).map((r) => r.on.entries[0]);
+      ok('CC40-Hi THE BRACKETS MOVED TO THE HADITH\'S END SAY WHAT THEY ARE PROVED OF (H3, `through`): a going-on entry carries the hadith as the reply tells it from its first span to the brackets -- the output holds it and the brackets right after it, it opens the matn\'s quotation and holds the matn -- over the four shapes and over a going-on span of ONE word behind a question mark; the unit\'s lock, told of the two books by `through`, keeps the both-Shaykhs brackets behind that one word; [control: the books told of the matn alone, as before] the lock lifts them and the hadith stands with no credit; [control: not asked] no entry says `through`',
+        throughs40.every((e) => typeof e.through === 'string' && e.through.includes(MATN) && e.through.length > MATN.length + 2) && Object.values(got40).every((r) => r.on.text.includes(r.on.entries[0].through + ' (' + r.on.entries[0].parenthetical + ')'))
+        && e40.goesOn === true && e40.through === '\u00ab' + MATN + '\u00bb\u061f ' + SAID40 + ': \u00ab' + ONE40 + '\u00bb' && on40.text.includes('\u00ab' + ONE40 + '\u00bb (' + e40.parenthetical + ') \u2014 ') && brackets40(on40.text).length === 1
+        && Array.isArray(e40.sealProof) && e40.sealProof.length === 2
+        && kept40.text === on40.text && kept40.removed.length === 0 && brackets40(lifted40.text).length === 0 && lifted40.removed.length === 1
+        && Object.values(got40).every((r) => [...r.off.entries, ...r.no.entries].every((e) => !('through' in e))) && off40.entries.every((e) => !('through' in e)) && off40.text.includes(MATN + '\u00bb ('),
+        JSON.stringify([throughs40.map((e) => typeof e.through === 'string' ? e.through.length : -1), e40.goesOn === true, typeof e40.through === 'string' ? e40.through.length : -1, brackets40(on40.text).length, (e40.sealProof || []).length, brackets40(kept40.text).length, kept40.removed.length, brackets40(lifted40.text).length, lifted40.removed.length]));
+    }
+    // the bounds of the walk
+    const same40 = async (text) => { const on = await pass40(text, true); const off = await pass40(text); return on.text === off.text && on.entries.every((e) => !('goesOn' in e)) && brackets40(on.text).length === 1; };
+    const ownFollow = await same40(FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + OTHER + '.');
+    const nextLine = await same40(FRAME40 + '\u00ab' + MATN + '\u00bb.' + NL40 + REST40 + '.');
+    const oneWord = await same40(FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + REST40.split(' ')[0] + ' ' + OTHER + '.');
+    const threeOwn = await same40(FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + OWN40.slice(0, 3).join(' ') + ' ' + REST40 + '.');
+    const oneWordClosed = await same40(FRAME40 + '\u00ab' + MATN + '\u00bb\u060c ' + REST40.split(' ')[0] + '. ' + OTHER + '.'); // (one word of the book's and a full stop: no run)
+    const next40 = T.hadithNextWords(atomFor(WHOLE40, UMAR40), MATN);
+    const plain40 = '\u00ab' + MATN + '\u00bb\u060c ' + REST40 + '.'; const target40 = { start: 0, end: MATN.length + 2, matn: MATN };
+    const free40 = T.hadithEndAfter(plain40, target40, next40, -1); const fenced40 = T.hadithEndAfter(plain40, target40, next40, target40.end + 4);
+    ok('CC40-Hb THE WALK IS BOUNDED BY THE BOOK\'S OWN WORDS: the reply\'s own words after the span, the hadith\'s next words on the NEXT line, one word of the book\'s and then the reply\'s own, one word of the book\'s and a full stop, and three words of the reply\'s own before the book\'s -- each the pass of before, byte for byte; the book\'s next words are read only where the atom carries the matn; the fence (the next matn\'s lead-in) is not crossed; no words, no end',
+      ownFollow && nextLine && oneWord && oneWordClosed && threeOwn
+      && next40.join(' ') === T.foldArabic(REST40) && T.hadithNextWords(atomFor(WHOLE40, UMAR40), OTHER).length === 0 && T.hadithNextWords('', MATN).length === 0
+      && !!free40 && free40.at === plain40.length - 1 && free40.deferred === true && free40.goesOn === true && fenced40 === null
+      && T.hadithEndAfter(plain40, target40, [], -1) === null && T.hadithEndAfter(plain40, target40, null, -1) === null
+      && T.HADITH_RUN_GAP === 3 && T.HADITH_RUN_MISS === 2 && T.HADITH_NEXT_WORDS === 80,
+      JSON.stringify([ownFollow, nextLine, oneWord, oneWordClosed, threeOwn, next40.length, free40 && free40.at, plain40.length, fenced40]));
+    const fs40 = require('fs'); const src40 = (rel) => fs40.readFileSync(path.join(REPO, rel), 'utf8').split(String.fromCharCode(13, 10)).join(NL40);
+    const tk40 = src40('lib/takhrij.js'); const bw40 = src40('lib/before-writing-v2.js');
+    ok('CC40-Hc THE SEATS OF H3: the pass reads the caller\'s word alone (no switch is read in the takhrij module) -- at the state it keeps the book\'s next words in, at the exit of a going-on span, and at the slot, where the hadith\'s end comes first and the rules of before second; the turn hands the word once, at its unit pass',
+      tk40.split('const slot = (input.hadithEnd === true && !isCard ? hadithEndAfter(original, target, state.next, runFence) : null) || parentheticalSlot(original, target, ceiling);').length === 2
+      && tk40.split('if (state.wantNext === true) { const after = hadithNextWords(narrationOf(atom), matn); if (after.length > (Array.isArray(state.next) ? state.next.length : 0)) state.next = after; }').length === 2
+      && tk40.split('input.hadithEnd === true').length === 4 && tk40.split('if (through && through.at >= target.end) {').length === 2 && !tk40.includes('cureOn')
+      && bw40.split('        hadithEnd: hadithFormOn,' + NL40).length === 2 && bw40.split('hadithEnd:').length === 2,
+      JSON.stringify([tk40.split('input.hadithEnd === true').length, bw40.split('hadithEnd:').length]));
+  }
 
 
   console.log(`\n=== ${checks - failures}/${checks} — ${failures ? 'FAIL' : 'PASS'} ===`);

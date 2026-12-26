@@ -889,11 +889,17 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const wholeOnly = (input) => (asked(input).includes(WITR) && asked(input).includes(TAWARRUQ) ? [P_A] : []);
       const wholeOn = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP });
       const wholeOff = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: OFFP });
+      // CC40 F2: the kept row of the whole question's search SPEAKS OF one of the two parts. With that cure's row off both parts are counted empty, as this row has
+      // always said; with it not set the part the row speaks of is not counted empty (rows CC40-Fe, Ff) -- the tag is untouched: the row is still no part's row.
+      const F40OFF = { CC40_F_FATWAS_JUDGED: 'off' };
+      const wholeOnNoF = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: F40OFF });
+      const wholeOffNoF = await run({ question: Q3, fatwa: wholeOnly, writerText: WRP, env: { ...OFFP, ...F40OFF } });
       ok('CC32-Pi THE TAG STANDS AND THE WHOLE QUESTION\'S SEARCH IS NO PART\'S SEARCH: a row that only its own part\'s search brought is that part\'s row as before (one empty part, the other; no shared part), and a row that only the search of the whole question brought is no part\'s row (both parts empty, no shared part) -- each the switch-off turn to the letter',
         ownOn.calls.queries.some((q) => q === 'search_fatawa:' + cut3[0].text) && ownOn.out.telemetry.judgeKept === 1 && ownOn.out.telemetry.emptyParts === 1 && ownOn.out.telemetry.partsShared === 0 && says(ownOn, cut3[1]) && !says(ownOn, cut3[0])
         && ownOn.deltas.join('') === ownOff.deltas.join('') && JSON.stringify(ownOn.calls.writerBody) === JSON.stringify(ownOff.calls.writerBody)
-        && wholeOn.out.telemetry.judgeKept === 1 && wholeOn.out.telemetry.emptyParts === 2 && wholeOn.out.telemetry.partsShared === 0 && wholeOn.deltas.join('') === wholeOff.deltas.join('') && JSON.stringify(wholeOn.calls.writerBody) === JSON.stringify(wholeOff.calls.writerBody),
-        ascii(JSON.stringify([tel(ownOn), tel(ownOff), tel(wholeOn), tel(wholeOff), ownOn.deltas.join('') === ownOff.deltas.join(''), wholeOn.deltas.join('') === wholeOff.deltas.join('')])));
+        && wholeOnNoF.out.telemetry.judgeKept === 1 && wholeOnNoF.out.telemetry.emptyParts === 2 && wholeOnNoF.out.telemetry.partsShared === 0 && wholeOnNoF.deltas.join('') === wholeOffNoF.deltas.join('') && JSON.stringify(wholeOnNoF.calls.writerBody) === JSON.stringify(wholeOffNoF.calls.writerBody)
+        && wholeOn.out.telemetry.judgeKept === 1 && wholeOn.out.telemetry.emptyParts === 1 && wholeOn.out.telemetry.partsSpokenOf === 1 && wholeOn.out.telemetry.partsShared === 0 && wholeOn.deltas.join('') === wholeOff.deltas.join('') && JSON.stringify(wholeOn.calls.writerBody) === JSON.stringify(wholeOff.calls.writerBody),
+        ascii(JSON.stringify([tel(ownOn), tel(ownOff), tel(wholeOn), tel(wholeOff), tel(wholeOnNoF), tel(wholeOffNoF), wholeOn.out.telemetry.partsSpokenOf || 0, ownOn.deltas.join('') === ownOff.deltas.join(''), wholeOn.deltas.join('') === wholeOff.deltas.join('')])));
       const CURES_P = await esm('lib/cures.js');
       const askSrcP = fs.readFileSync(path.join(REPO, 'api', 'ask.js'), 'utf8');
       ok('CC32-Pj THE SWITCH AND THE LOG (P3): the row is CC32_P_PART_ROWS under the key PR, on where it is not set, off by off, false and 0; the turn\'s two counts are numbers, and the [bw2] line of api/ask.js holds emptyParts and partsShared together, only where the turn counted the shared parts (with the switch off the line holds neither)',
@@ -992,7 +998,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         CURES_C.CURES.CS && CURES_C.CURES.CS.row === 'CC34_C_PART_SEATS' && CURES_C.cureOn('CS', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('CS', { CC34_C_PART_SEATS: v }) === false)
         && turnSrcC.split("const seatsOn = band === 'adult' && cureOn('CS', env) && f3On && qparts.length >= 2 && !qparts.some((p) => p && p.chapter);").length === 2
         && turnSrcC.split("ctx.fatwaPool = ctx.poolFatwas ? { lists: 0, seen: new Map(), sides: [] } : null;").length === 2 && turnSrcC.split("cureOn('CS'").length === 2
-        && turnSrcC.split('const emptyParts = qparts.filter((p, i) => !ownRowOf(i) && !sharedRowOf(i) && !partsUnseen.has(i));').length === 2
+        && turnSrcC.split('const emptyParts = qparts.filter((p, i) => !ownRowOf(i) && !sharedRowOf(i) && !partsUnseen.has(i) && !spokenRowOf(i));').length === 2 // (CC40 F2: the count leaves out, too, a part a given row speaks of -- rows CC40-Fe, Ff below)
         && turnSrcC.split('const seen34 = bw2PartsUnseen(qparts, fatwaSides, candidates, partsOfRow);').length === 2
         && turnSrcC.split("...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });").length === 2
         && turnSrcC.split("const own = !last || g === list.length - 1; // (a gather the turn reuses: its pieces are not this gather's parts)").length === 2
@@ -1000,6 +1006,139 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && turnSrcC.split('add(gathered, (k) => (k < ownBefore ? nowOf(k) : -1), true);').length === 2
         && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') > turnSrcC.indexOf('if (cutF3.ranked) { candidates = cutF3.rows;') && turnSrcC.indexOf('const seen34 = bw2PartsUnseen(') < turnSrcC.indexOf('// K2: judge exactly the flag-off candidates')
         && askSrcC.split("...(typeof t.partSeats === 'string' ? { partSeats: t.partSeats, partsUnseen: Number.isInteger(t.partsUnseen) ? t.partsUnseen : 0 } : {}),").length === 2);
+      // CC40 F (2026-12-26): EVERY QUESTION'S FATWAS REACH THE JUDGE BEFORE THE BOOKS' ROWS TAKE THE ROOM, AND A PART A GIVEN ROW SPEAKS OF IS NOT EMPTY. MEASURED
+      // (LIVE23 message 1; P0.c of order CC40, a drive of its shape): the library's and the encyclopedia's rows held four fifths of the judge's one request; of 24
+      // fatwas pooled 18 were cut; the judge kept none of one question's three, and that question was counted empty while two kept library passages spoke of it.
+      // The same two questions as above, with rows of the library beside the fatwas (the turn's other rows). The cut's own rows: speed-pipes CC40-Fa, Fb.
+      {
+        const F40 = 'CC40_F_FATWAS_JUDGED'; const OFF40 = { [F40]: 'off' };
+        const LEAD40 = WITRS[0].text.split(' ').slice(0, 14).join(' ');
+        const LIB40 = Array.from({ length: 24 }, (_, k) => ({ kind: 'lib_book', title: 'B' + (k + 1), url: '', bookTitle: 'B' + (k + 1), author: 'A', publisher: 'A', recordId: 'FC-0040' + String(10 + k) + ':0001', locator: 'p' + (k + 1), text: longC(LEAD40) }));
+        const judgeAll = (count) => JSON.stringify({ d: Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i + 1), 1])) });
+        const heads = (user) => [...String(user).matchAll(/^\[\d+\] ([^\n]*)$/gmu)].map((m) => m[1].trim()); const isFatwa = (head) => head.startsWith('fatwa: ');
+        // (a judge that records each request it is sent and when it is answered: it answers after a wait, so two requests side by side overlap)
+        const recorder = (answer = judgeAll, waitMs = 40) => { const seen = []; const judge = (count, user) => { const row = { user, count, start: Date.now(), end: 0 }; seen.push(row); return new Promise((resolve) => setTimeout(() => { row.end = Date.now(); resolve(answer(count, user)); }, waitMs)); }; return { seen, judge }; };
+        const withBooks = (rec, more = {}) => two({ libOn: true, library: LIB40, judge: rec.judge, ...more });
+        const recOff = recorder(); const offF = await withBooks(recOff, { env: OFF40 });
+        const recOn = recorder(); const onF = await withBooks(recOn);
+        const fatwasOf = (row) => heads(row.user).filter(isFatwa); const booksOf = (row) => heads(row.user).filter((h) => !isFatwa(h));
+        ok('CC40-Fc THE JUDGE IS ASKED IN TWO REQUESTS SIDE BY SIDE (F1, through the turn): [control: the row off] one request holds the library\'s rows and what fatwas the room leaves -- fatwas are cut; with the row not set the judge is sent TWO requests, the second before the first is answered: one of fatwas alone, holding more of them than the one request did, each part\'s among them, and one of the other rows alone -- the very rows the one request showed, in their order; the count of fatwas cut is what the first request did not hold; the turn says judgeRequests 2; one writer, written to once',
+          recOff.seen.length === 1 && fatwasOf(recOff.seen[0]).length >= 1 && booksOf(recOff.seen[0]).length >= 1 && offF.out.telemetry.fatwaPooled === 30 && offF.out.telemetry.fatwaCut === 30 - fatwasOf(recOff.seen[0]).length && offF.out.telemetry.fatwaCut > 0 && !('judgeRequests' in offF.out.telemetry)
+          && recOn.seen.length === 2 && booksOf(recOn.seen[0]).length === 0 && fatwasOf(recOn.seen[1]).length === 0 && fatwasOf(recOn.seen[0]).length > fatwasOf(recOff.seen[0]).length
+          && same(fatwasOf(recOn.seen[0]).slice(0, fatwasOf(recOff.seen[0]).length), fatwasOf(recOff.seen[0])) && same(booksOf(recOn.seen[1]), booksOf(recOff.seen[0]))
+          && fatwasOf(recOn.seen[0]).some((h) => h.includes(FITR)) && fatwasOf(recOn.seen[0]).some((h) => h.includes(WITR))
+          && onF.out.telemetry.fatwaPooled === 30 && onF.out.telemetry.fatwaCut === 30 - fatwasOf(recOn.seen[0]).length && onF.out.telemetry.judgeRequests === 2
+          && recOn.seen[1].start <= recOn.seen[0].end && recOn.seen[0].start <= recOn.seen[1].end && onF.calls.writer === 1 && offF.calls.writer === 1
+          && recOn.seen.every((row) => row.user.startsWith('Reader question:\n') && row.user.includes('\n\nCandidates (' + row.count + '):\n[1] ')),
+          ascii(JSON.stringify([recOff.seen.length, recOff.seen[0] && [fatwasOf(recOff.seen[0]).length, booksOf(recOff.seen[0]).length], offF.out.telemetry.fatwaCut, recOn.seen.map((row) => [fatwasOf(row).length, booksOf(row).length]), onF.out.telemetry.fatwaCut, onF.out.telemetry.judgeRequests || null])));
+        // no fatwa left out (no other row beside them: the turn above), a young or a teen reader: one request, the turn of before
+        const recPlain = recorder(); const plainOn = await two({ judge: recPlain.judge }); const recPlainOff = recorder(); const plainOff = await two({ judge: recPlainOff.judge, env: OFF40 });
+        const minorsF = [];
+        // a turn of ONE question whose fatwas the room cuts: one request, as before -- the judge's one order between a fatwa and a book's row stays whole (speed-pipes CC27-Cf)
+        const oneQ = (rec, env) => run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: rec.judge, ...(env ? { env } : {}) });
+        const recOne = recorder(); const oneOn = await oneQ(recOne); const recOneOff = recorder(); const oneOff = await oneQ(recOneOff, OFF40);
+        for (const band of ['teen', 'young']) { const a = recorder(); const ra = await withBooks(a, { band }); const b = recorder(); const rb = await withBooks(b, { band, env: OFF40 }); minorsF.push([band, a.seen.length === 1 && b.seen.length === 1, a.seen[0] && b.seen[0] && a.seen[0].user === b.seen[0].user, JSON.stringify(ra.calls.writerBody) === JSON.stringify(rb.calls.writerBody), ra.deltas.join('') === rb.deltas.join(''), !('judgeRequests' in ra.out.telemetry) && !('partsSpokenOf' in ra.out.telemetry)]); }
+        ok('CC40-Fd WHERE THE ONE REQUEST HOLDS EVERY FATWA, AND ON A YOUNG OR A TEEN READER\'S TURN, THE JUDGE IS ASKED ONCE AS BEFORE: the turn of two questions with no other row beside the fatwas sends one request -- the request, the writer\'s request and the reply of the row off; a teen and a young reader\'s turn with the library\'s rows beside the fatwas sends one request, and its request, the writer\'s and the reply are those of the row off; a turn of ONE question whose fatwas the room cuts sends one request, the same request, with the row set or not',
+          recPlain.seen.length === 1 && recPlainOff.seen.length === 1 && recPlain.seen[0].user === recPlainOff.seen[0].user && JSON.stringify(plainOn.calls.writerBody) === JSON.stringify(plainOff.calls.writerBody) && plainOn.deltas.join('') === plainOff.deltas.join('') && !('judgeRequests' in plainOn.out.telemetry)
+          && minorsF.length === 2 && minorsF.every((row) => row.slice(1).every(Boolean))
+          && recOne.seen.length === 1 && recOneOff.seen.length === 1 && recOne.seen[0].user === recOneOff.seen[0].user && oneOn.out.telemetry.fatwaCut > 0 && oneOn.out.telemetry.fatwaCut === oneOff.out.telemetry.fatwaCut && JSON.stringify(oneOn.calls.writerBody) === JSON.stringify(oneOff.calls.writerBody) && oneOn.deltas.join('') === oneOff.deltas.join('') && !('judgeRequests' in oneOn.out.telemetry),
+          ascii(JSON.stringify([recPlain.seen.length, recPlainOff.seen.length, minorsF, recOne.seen.length, recOneOff.seen.length, oneOn.out.telemetry.fatwaCut, oneOff.out.telemetry.fatwaCut])));
+        // F2: the second question has no kept row of its own and none shared; one kept row of the first question's lists speaks of it
+        const SPEAK40 = fatC(3499, WITRS[0].title, DONEC[1] + '. ' + WITRS[0].text.split(' ').slice(0, 14).join(' '));
+        const storeS = (input) => (asked(input).includes(WITR) ? [SPEAK40, ...WITRS] : (asked(input).includes(FITR) ? FITRS : []));
+        const keepW = judgeBy((head) => head.includes(WITR));
+        const spokenOn = await two({ fatwa: pooledC(storeS), judge: keepW }); const spokenOff = await two({ fatwa: pooledC(storeS), judge: keepW, env: OFF40 });
+        const silentOn = await two({ judge: keepW }); const silentOff = await two({ judge: keepW, env: OFF40 });
+        ok('CC40-Fe A PART IS NOT COUNTED EMPTY WHILE A ROW THE WRITER IS GIVEN SPEAKS OF IT (F2): the judge keeps no fatwa of the second question; [control: the row off] the question is counted empty and the server writes that no text was found on it, though a kept row of the first question\'s lists holds the second question\'s own words in one sentence; with the row not set that question is not counted empty, the turn says partsSpokenOf 1 and the server writes no such line; where no kept row speaks of it the question is empty as before and the reply is the reply of the row off to the letter, and the turn prints no such key',
+          spokenOff.out.telemetry.emptyParts === 1 && says(spokenOff, partsC[1]) && !('partsSpokenOf' in spokenOff.out.telemetry)
+          && spokenOn.out.telemetry.emptyParts === 0 && spokenOn.out.telemetry.partsSpokenOf === 1 && !says(spokenOn, partsC[1]) && !says(spokenOn, partsC[0]) && spokenOn.deltas.join('') !== ''
+          && silentOn.out.telemetry.emptyParts === 1 && says(silentOn, partsC[1]) && !('partsSpokenOf' in silentOn.out.telemetry) && silentOn.deltas.join('') === silentOff.deltas.join('') && JSON.stringify(silentOn.calls.writerBody) === JSON.stringify(silentOff.calls.writerBody),
+          ascii(JSON.stringify([telC(spokenOff), says(spokenOff, partsC[1]), telC(spokenOn), spokenOn.out.telemetry.partsSpokenOf || null, says(spokenOn, partsC[1]), telC(silentOn), silentOn.deltas.join('') === silentOff.deltas.join('')])));
+        // ---------------------------------------------------------------- CC40 H (2026-12-26): THE FORM OF A HADITH EZIK TELLS -- the turn's side
+        // MEASURED (LIVE23 message 3, LIVE27 messages 4, 9, 10; order CC38's grids P2d and P2e and order CC40's grid H, the merge commit): a reading's part of kind
+        // hadith with no needs asked no ladder (H1); the words after the word "hadith" in a request for a hadith ON A MATTER were asked of the library as that
+        // hadith's text for every sentence about "this hadith" (H2); the pass of every unit wrote a head line above it -- the credit apart from its hadith, or the
+        // not-established sentence once a unit, beside a hadith its own row credits, and a hadith's text told again went out behind that head (H3). The pass's own
+        // side (the brackets at the hadith's end) is the takhrij contract guard's (CC40-Ha to Hc); the drives are the order's evidence.
+        {
+          const TK40 = await esm('lib/takhrij.js'); const UN40 = await esm('lib/bw2-units.js'); const unitsSrc40 = read('lib/bw2-units.js');
+          const NP40 = TK40.GRADING_HEAD_NOT_PROVED; const LNP40 = TK40.GRADING_HEAD_LAFZ_NOT_PROVED;
+          const M40 = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a';
+          const BODY40 = '\u00ab' + M40 + '\u00bb.'; const CREDIT40 = '\u0631\u0648\u0627\u0647 \u0627\u0644\u0628\u062e\u0627\u0631\u064a';
+          const headed = (head, body = BODY40) => ({ text: head + '\n\n' + body, gradingHead: head, entries: [{ matn: M40 }] });
+          const H40 = BW2.bw2UnitHead; const LADDER40 = 'L: X.';
+          const unitHead = [
+            H40(headed(LADDER40), 'x', '') === BODY40,                                                    // a head that says the credit: the brackets say it -- not written
+            H40(headed(NP40), 'x', '') === NP40 + '\n\n' + BODY40 && H40(headed(LNP40), 'x', '') === LNP40 + '\n\n' + BODY40, // the not-established sentence, of a hadith with no credit, not yet said: written
+            H40(headed(NP40), 'x', 'a ' + NP40 + ' b') === BODY40,                                          // said already: once
+            H40(headed(NP40, BODY40 + ' ' + CREDIT40 + '.'), 'x', '') === BODY40 + ' ' + CREDIT40 + '.',     // the unit names a collection: the hadith has its credit
+            H40(headed(NP40), 'x', 'z \u00ab' + M40 + '\u00bb z') === BODY40,                              // the hadith was told already: the unit goes bare to the repeat test
+            H40({ text: BODY40, gradingHead: '' }, 'x', '') === BODY40 && H40({ text: '', gradingHead: NP40 }, 'x', '') === 'x' && H40(null, 'x', '') === 'x',
+            H40({ text: BODY40 + '\n\n' + NP40, gradingHead: NP40 }, 'x', '') === BODY40 + '\n\n' + NP40,    // a head that does not open the text is no head of this rule
+          ];
+          ok('CC40-Hd THE CREDIT IS SAID ONCE (H3, what a unit\'s pass wrote above it): a head that states the credit is not written -- the brackets after the hadith say it; the sentence that the library did not establish the takhrij is written only of a unit that names no collection, whose hadith the reply has not told, and only where the reply does not hold the sentence yet; a pass that wrote no head is its text',
+            unitHead.every(Boolean) && UN40.collectionsNamed(CREDIT40, true).length === 1 && typeof NP40 === 'string' && NP40.length > 20 && NP40 !== LNP40,
+            ascii(JSON.stringify(unitHead)));
+          const HH40 = BW2.bw2HeldHead; const CRED40 = BODY40 + ' ' + CREDIT40 + '.';
+          const heldHead40 = [
+            HH40(headed(NP40, CRED40), 'x', '') === NP40 && HH40(headed(LNP40, CRED40), 'x', '') === LNP40, // withheld for the unit's credit alone: the release is told the sentence
+            HH40(headed(NP40), 'x', '') === '',                                                             // the unit names no collection: bw2UnitHead wrote the sentence itself
+            HH40(headed(LADDER40, CRED40), 'x', '') === '',                                                 // a head that states a credit is never said again
+            HH40(headed(NP40, CRED40), 'x', 'a ' + NP40 + ' b') === '',                                     // the reply holds the sentence
+            HH40(headed(NP40, CRED40), 'x', 'z \u00ab' + M40 + '\u00bb z') === '',                          // the hadith was told already
+            HH40({ text: CRED40, gradingHead: '' }, 'x', '') === '' && HH40({ text: '', gradingHead: NP40 }, 'x', '') === '' && HH40(null, 'x', '') === '',
+            HH40({ text: CRED40 + '\n\n' + NP40, gradingHead: NP40 }, 'x', '') === '',                      // a head that does not open the text is no head of this rule
+            H40(headed(NP40, CRED40), 'x', '') === CRED40 && H40(headed(NP40), 'x', '') === NP40 + '\n\n' + BODY40, // never both: what bw2UnitHead wrote is not held back, what is held back it did not write
+          ];
+          ok('CC40-Hj THE SENTENCE WITHHELD FOR A CREDIT IS TOLD TO THE RELEASE (H3, what the turn hands on): the not-established sentence that bw2UnitHead did not write because the unit names a collection -- and for no other reason -- is said to the release, which reads the unit after the lock; [controls] a unit that names no collection (the head rule wrote it), a head that states a credit, a reply that holds the sentence, a hadith told already, a pass with no head: nothing is held back; the release says it after the lock and before the grade rule, where the unit names no collection and neither the unit nor the reply holds it',
+            heldHead40.every(Boolean)
+            && turnSrcC.split("        heldHead: hadithFormOn ? bw2HeldHead(pass, text, String(wire.sent || '')) : '',").length === 2 && turnSrcC.split('bw2HeldHead').length === 3
+            && unitsSrc40.split("    const heldHead = pass && typeof pass.heldHead === 'string' ? pass.heldHead : '';\n    if (heldHead && !collectionsNamed(value, true).length && !value.includes(heldHead) && !text.includes(heldHead)) value = heldHead + '\\n\\n' + value;\n").length === 2
+            && unitsSrc40.split('heldHead').length === 9
+            && unitsSrc40.indexOf('const locked = lockTakhrij(value') > 0 && unitsSrc40.indexOf('const locked = lockTakhrij(value') < unitsSrc40.indexOf('    const heldHead = pass &&') && unitsSrc40.indexOf('    const heldHead = pass &&') < unitsSrc40.indexOf('    const probe = GRADE_CARRIER + value;'),
+            ascii(JSON.stringify([heldHead40, turnSrcC.split('bw2HeldHead').length, unitsSrc40.split('heldHead').length])));
+          const S40 = BW2.bw2ShelvesOf; const hp = [{ kind: 'hadith' }];
+          const shelves = [
+            S40({ question: 'q', parts: hp }).takhrij === false && S40({ question: 'q', parts: hp, hadithAsks: false }).takhrij === false && S40({ question: 'q', parts: hp, hadithAsks: 1 }).takhrij === false,
+            S40({ question: 'q', parts: hp, hadithAsks: true }).takhrij === true && S40({ question: 'q', parts: hp, hadithAsks: true }).by === 'reading' && S40({ question: 'q', parts: [{ kind: 'fiqh' }, { kind: 'hadith' }], hadithAsks: true }).takhrij === true,
+            S40({ question: 'q', parts: [{ kind: 'fiqh' }, { kind: 'tafsir' }], hadithAsks: true }).takhrij === false && S40({ question: 'q', parts: [{ kind: 'fiqh' }, { kind: 'tafsir' }], hadithAsks: true }).tafsir === true,
+            S40({ question: 'q', parts: [{ kind: 'hadith', needs: ['grade'] }] }).takhrij === true && S40({ question: 'q', parts: [{ kind: 'hadith', source: ['takhrij'] }] }).takhrij === true,
+            JSON.stringify(S40({ question: 'q', hadithAsks: true })) === JSON.stringify(S40({ question: 'q' })),
+          ];
+          ok('CC40-He A PART OF KIND HADITH ASKS THE LADDER WHATEVER IT NEEDS (H1): [control: the word not handed, or not the word true] a hadith part with no needs asks no ladder, as before; with the word it asks; a part of another kind never asks by it; a part with a need, or the takhrij source, asks as before; a turn with no reading is read by the classifiers as before',
+            shelves.every(Boolean), ascii(JSON.stringify(shelves)));
+          const HADITH40 = '\u062d\u062f\u064a\u062b';
+          ok('CC40-Hf THE ASKED WORDS ARE A HADITH\'S ONLY WHERE A BOOK CARRIES THEM (H2): a text in guillemets is `quoted`, the words after the word hadith are `named`, a question with no hadith is neither; the release asks no lookup with words the turn found to be the reader\'s subject -- they stand for "this hadith" nowhere -- and every rule that waits for the asked hadith reads it as before; one closed word says it',
+            UN40.askedHadithFormOf(HADITH40 + ' \u00ab' + M40 + '\u00bb') === 'quoted' && UN40.askedHadithFormOf(HADITH40 + ' ' + M40) === 'named' && UN40.askedHadithOf(HADITH40 + ' ' + M40) !== '' && UN40.askedHadithFormOf(M40) === '' && UN40.askedHadithFormOf('') === ''
+            && unitsSrc40.split("const askedRef = askedSubject === true ? '' : askedMatn;").length === 2
+            && unitsSrc40.split('const referent = askedFirst && askedRef ? [askedRef] : (lastMatns.length ? lastMatns : (askedRef ? [askedRef] : []));').length === 2
+            && unitsSrc40.split('askedRef').length === 7 && unitsSrc40.split('  askedSubject = false,').length === 2
+            && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text,subject'
+            && turnSrcC.split("  const askedSubject = hadithFormOn && pointed.from === 'question' && askedHadithFormOf(question) === 'named' && preTakhrijWanted && !!preTakhrijFound && preTakhrijFound.timedOut !== true\n    && !(Array.isArray(preTakhrijFound.rows) && preTakhrijFound.rows.length) && !(preTakhrijFound.cut > 0) && !pinnedRowsCarryAskedMatn(writerRows, pointed.matn);\n").length === 2
+            && turnSrcC.split("  if (askedSubject) telemetry.askedHadith = 'subject';\n").length === 2 && turnSrcC.split('    askedMatn: pointed.matn,\n    askedSubject, //').length === 2,
+            ascii(JSON.stringify([UN40.askedHadithFormOf(HADITH40 + ' \u00ab' + M40 + '\u00bb'), UN40.askedHadithFormOf(HADITH40 + ' ' + M40), unitsSrc40.split('askedRef').length, BW2.BW2_ASKED_HADITH_FROM.length])));
+          ok('CC40-Hg THE SWITCH AND THE SEAMS OF H: the row is CC40_H_HADITH_FORM, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; it is handed to the shelves, to the unit pass, to the unit\'s head, to the sentence withheld for a credit and to the proof of the moved brackets, and the release is told of a subject',
+            CURES_C.CURES.HF && CURES_C.CURES.HF.row === 'CC40_H_HADITH_FORM' && CURES_C.cureOn('HF', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('HF', { CC40_H_HADITH_FORM: v }) === false)
+            && turnSrcC.split("const hadithFormOn = band === 'adult' && cureOn('HF', env);").length === 2 && turnSrcC.split("cureOn('HF'").length === 2
+            && turnSrcC.split('bw2ShelvesOf({ question, parts: shelfParts, hadithAsks: hadithFormOn })').length === 2
+            && turnSrcC.split("        text: hadithFormOn ? bw2UnitHead(pass, text, String(wire.sent || '')) : String(pass.text || text),").length === 2
+            && turnSrcC.split("        if (hadithFormOn && typeof entry.through === 'string' && entry.through) {").length === 2 // (CC40-Hi: the proof of what the moved brackets are proved of -- one more seat reads the turn's word)
+            && turnSrcC.split("        heldHead: hadithFormOn ? bw2HeldHead(pass, text, String(wire.sent || '')) : '',").length === 2 // (CC40-Hj: the sentence withheld for a credit -- one more seat reads the turn's word)
+            && turnSrcC.split('hadithFormOn').length === 8
+            && ![unitsSrc40, read('lib/takhrij.js'), read('api/ask.js')].some((src) => /[.\['"`]CC40_H_HADITH_FORM/u.test(src)),
+            ascii(JSON.stringify([turnSrcC.split('hadithFormOn').length, turnSrcC.split("cureOn('HF'").length])));
+        }
+        ok('CC40-Ff THE SWITCH AND THE SEAMS: the row is CC40_F_FATWAS_JUDGED, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; the cut is asked for two lists there and the judge is handed them; the judge\'s two calls are started together and each is built as the one request is; the count of empty parts leaves out a part a given row speaks of, by the measure the turn trusts for a delivered text; the handler prints the two keys from the turn\'s own numbers',
+          CURES_C.CURES.FJ && CURES_C.CURES.FJ.row === F40 && CURES_C.cureOn('FJ', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('FJ', { [F40]: v }) === false)
+          && turnSrcC.split("const judgeTwoOn = band === 'adult' && cureOn('FJ', env);").length === 2 && turnSrcC.split("cureOn('FJ'").length === 2 && !turnSrcC.includes(F40) && !askSrcC.includes(F40)
+          && turnSrcC.split('...(judgeTwoOn && qparts.length >= 2 ? { apart: true } : {}), ...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });').length === 2
+          && turnSrcC.split('if (cutF3.ranked && cutF3.apart) judgeApart = [cutF3.apart.fatwas, cutF3.apart.rest];').length === 2 && turnSrcC.split('    apart: judgeApart,').length === 2
+          && turnSrcC.split('const asked = await Promise.all(apart.map((list) => judgeBw2({ question, rows: list, budgetMs, ask, providerUrl, headers, env, signal, now, parts, diagnostic: null, retry, understood, whole, own })));').length === 2
+          && turnSrcC.split('if (apart !== true || kept.length >= fatwas.length || !rest.length) return one;').length === 2
+          && turnSrcC.split('const spokenRowOf = (i) => judgeTwoOn && writerRows.some((row) => row && !partSentenceWanted(qparts[i], pinnedTextOf(row)));').length === 2
+          && turnSrcC.split('if (judged.requests === 2) telemetry.judgeRequests = 2;').length === 2 && turnSrcC.split('if (partsSpokenOf > 0) telemetry.partsSpokenOf = partsSpokenOf;').length === 2
+          && askSrcC.split('...(t.judgeRequests === 2 ? { judgeRequests: 2 } : {}), ...(Number.isInteger(t.partsSpokenOf) ? { partsSpokenOf: t.partsSpokenOf } : {}),').length === 2);
+      }
     }
 
     // ---------------------------------------------------------------- CC32 Q (2026-12-23): A QUOTATION IS ONE UNIT IN WHATEVER MARKS IT IS WRITTEN
@@ -3115,6 +3254,74 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && never.out.telemetry.heldOpeningRules === 'awaits_hadith,awaits_hadith', // (CC26 H: each hold with its closed word)
         JSON.stringify(never.out.telemetry));
 
+      // CC40 H2 (2026-12-26), THE BEHAVIOUR: the asked words of this section's question stand after the word "hadith" (the form `named`), the ladder was asked
+      // before the writer and no book carried them, and no row the writer is given carries them: they are the reader's subject. A sentence that says "this
+      // hadith" and quotes nothing is then no claim about them -- the takhrij is asked nothing with the reader's words (MEASURED, LIVE23 message 3: the release
+      // asked the library with the subject's words for such a sentence, once a sentence). With the row off the lookup of before goes out.
+      {
+        const drive40 = async (env) => { const seen = []; const r = await run({ question: Q4, fatwa: [], libOn: true, library: [R_IBN], writerText: [SIDE_C, THIS_HADITH].join('\n'), takhrijImpl: async (text) => { seen.push(String(text)); return byLibrary4(text); }, env }); return { r, asks: seen.filter((t) => t.includes(M4)).length }; };
+        const on40 = await drive40({}); const off40 = await drive40({ CC40_H_HADITH_FORM: 'off' });
+        ok('CC40-Hh THE READER\'S SUBJECT IS ASKED OF NO BOOK AS A HADITH (H2, a turn): the asked words stand after the word hadith, the ladder carried none of them and no given row does -- the turn says `subject`, and a sentence about "this hadith" that quotes nothing sends no lookup with those words; [control: the row off] the turn says `question` and the lookup goes out, as before',
+          on40.r.out.telemetry.askedHadith === 'subject' && on40.asks === 0 && off40.r.out.telemetry.askedHadith === 'question' && off40.asks >= 1,
+          ascii(JSON.stringify([on40.r.out.telemetry.askedHadith, on40.asks, off40.r.out.telemetry.askedHadith, off40.asks, on40.r.out.telemetry.unitsHeld, off40.r.out.telemetry.unitsHeld, on40.r.deltas.join('') === off40.r.deltas.join('')])));
+      }
+
+      // CC40 H3 (2026-12-26, found in part Z's measure: grid H2's stand-in of LIVE27 message 10's second line), THE BEHAVIOUR: the hadith goes on over a
+      // question mark into a quoted span of ONE word, and the pass (asked for the hadith's end) writes the both-Shaykhs brackets behind that word. The
+      // unit's lock reads such a credit beside the last quotation before it, in its own sentence: one word of the hadith, no matn of the pass -- the credit
+      // was lifted and the hadith went out with no credit at all (before part H the brackets stood after the first span and were kept). The pass says what
+      // the brackets are proved of (`through`), and the turn tells the lock the seal's two books of it. The hadith is the first of al-Bukhari, which
+      // Muslim narrates too; the row is the page of Ibn Rajab's book that opens with it; the pass here is a stand-in that writes what the real one does.
+      {
+        const B40 = '\u0627\u0644\u0628\u062e\u0627\u0631\u064a'; const MU40 = '\u0645\u0633\u0644\u0645'; const AGREED40 = '\u0645\u062a\u0641\u0642 \u0639\u0644\u064a\u0647';
+        const MATN40 = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a'; const NEXT40 = '\u0648\u0625\u0646\u0645\u0627'; const SAID40 = '\u0642\u0627\u0644';
+        const REST40 = NEXT40 + ' \u0644\u0643\u0644 \u0627\u0645\u0631\u0626 \u0645\u0627 \u0646\u0648\u0649';
+        const QH40 = '\u0645\u0646 \u0631\u0648\u0649 \u062d\u062f\u064a\u062b: ' + MATN40 + '\u061f';
+        const LEAD40 = '\u0639\u0646 \u0639\u0645\u0631: \u0642\u0627\u0644 \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645: ';
+        const RUN40 = '\u00ab' + MATN40 + '\u00bb\u061f ' + SAID40 + ': \u00ab' + NEXT40 + '\u00bb';
+        const OWN40 = '\u0648\u0647\u0630\u0627 \u0623\u0635\u0644 \u0639\u0638\u064a\u0645';
+        const UNIT40 = LEAD40 + RUN40 + ' \u2014 ' + OWN40 + ' [[1]].';
+        const ROW40 = { ...R_IBN, text: '\u0639\u0646 \u0639\u0645\u0631 \u0628\u0646 \u0627\u0644\u062e\u0637\u0627\u0628 \u0631\u0636\u064a \u0627\u0644\u0644\u0647 \u0639\u0646\u0647 \u0642\u0627\u0644: \u0633\u0645\u0639\u062a \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645 \u064a\u0642\u0648\u0644: \u00ab' + MATN40 + '\u060c ' + REST40 + '\u00bb.' };
+        const pass40 = (through) => async (text) => { const at = String(text).indexOf(RUN40); if (at < 0) return { text, entries: [] }; const end = at + RUN40.length;
+          return { text: text.slice(0, end) + ' (' + AGREED40 + ')' + text.slice(end), entries: [{ matn: MATN40, sourced: true, parenthetical: AGREED40, companion: '', subjectIds: ['FC-000645', 'FC-000648'], sealProof: [B40, MU40], deferred: true, goesOn: true, ...(through ? { through: RUN40 } : {}) }] }; };
+        const drive40i = (through, env = {}) => run({ question: QH40, fatwa: [], libOn: true, library: [ROW40], writerText: UNIT40, takhrijImpl: pass40(through), env });
+        const src40i = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
+        const on40i = await drive40i(true); const bare40i = await drive40i(false); const off40i = await drive40i(true, { CC40_H_HADITH_FORM: 'off' });
+        const credited40 = (r) => r.deltas.join('').includes('\u00ab' + NEXT40 + '\u00bb (' + AGREED40 + ')'); const told40 = (r) => r.deltas.join('').includes(MATN40) && r.deltas.join('').includes('\u00ab' + NEXT40 + '\u00bb');
+        ok('CC40-Hi THE BRACKETS MOVED TO THE HADITH\'S END KEEP THEIR PROOF (H3, a turn): the pass writes the both-Shaykhs brackets behind a going-on span of one word and says what they are proved of (`through`) -- the reader gets the hadith with the brackets at its end; [control: the pass says no `through`, as before this row] the unit\'s lock lifts the credit and the hadith goes out with none; [control: the row off] the turn tells the lock nothing of `through`; the seam stands once, behind the turn\'s own word',
+          credited40(on40i) && told40(on40i) && on40i.out.telemetry.unitsReleased >= 1 && !credited40(bare40i) && !bare40i.deltas.join('').includes(AGREED40) && told40(bare40i) && !credited40(off40i) && !off40i.deltas.join('').includes(AGREED40)
+          && src40i.split("        if (hadithFormOn && typeof entry.through === 'string' && entry.through) {\n          for (const book of Array.isArray(entry.sealProof) ? entry.sealProof : []) proofs.push({ title: '', passage: '', proseProof: { book, matn: entry.through } });\n        }\n").length === 2
+          && src40i.split('entry.through').length === 4,
+          ascii(JSON.stringify([credited40(on40i), told40(on40i), on40i.out.telemetry.unitsReleased, on40i.out.telemetry.unitsHeld, credited40(bare40i), told40(bare40i), bare40i.out.telemetry.unitsReleased, credited40(off40i), off40i.out.telemetry.unitsReleased, src40i.split('entry.through').length])));
+      }
+
+      // CC40 H3 (2026-12-26, found by part Z reading order CC38's grid P2b on the commit c6667ae1), THE BEHAVIOUR: the writer credits the hadith to two
+      // collections that neither its cited page nor the ladder proves. The turn withheld the not-established sentence because the unit NAMED a collection,
+      // the unit's lock lifted the credit, and the hadith went out bare -- no credit and no sentence (before part H the sentence stood above it). The turn
+      // tells the release the sentence it withheld for that one reason; the release says it after the lock where the unit names no collection any more.
+      // The pass here is a stand-in that writes what the real one writes of a hadith the ladder does not carry: the sentence above the unit, no book.
+      {
+        const NP40j = (await esm('lib/takhrij.js')).GRADING_HEAD_NOT_PROVED;
+        const FULL40j = '\u0625\u0646\u0645\u0627 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0628\u0627\u0644\u0646\u064a\u0627\u062a\u060c \u0648\u0625\u0646\u0645\u0627 \u0644\u0643\u0644 \u0627\u0645\u0631\u0626 \u0645\u0627 \u0646\u0648\u0649';
+        const TIR40j = '\u0627\u0644\u062a\u0631\u0645\u0630\u064a'; const NAS40j = '\u0627\u0644\u0646\u0633\u0627\u0626\u064a'; const CREDIT40j = '\u0631\u0648\u0627\u0647 ' + TIR40j + ' \u0648' + NAS40j;
+        const Q40j = '\u0645\u0627 \u0627\u0644\u062f\u0644\u064a\u0644 \u0639\u0644\u0649 \u0648\u062c\u0648\u0628 \u0627\u0644\u0646\u064a\u0629\u061f';
+        const LEAD40j = '\u0639\u0646 \u0639\u0645\u0631: \u0642\u0627\u0644 \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645: ';
+        const UNIT40j = LEAD40j + '\u00ab' + FULL40j + '\u00bb ' + CREDIT40j + ' [[1]].'; const BARE40j = LEAD40j + '\u00ab' + FULL40j + '\u00bb [[1]].';
+        const PAGE40j = '\u0639\u0646 \u0639\u0645\u0631 \u0628\u0646 \u0627\u0644\u062e\u0637\u0627\u0628 \u0631\u0636\u064a \u0627\u0644\u0644\u0647 \u0639\u0646\u0647 \u0642\u0627\u0644: \u0633\u0645\u0639\u062a \u0631\u0633\u0648\u0644 \u0627\u0644\u0644\u0647 \u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645 \u064a\u0642\u0648\u0644: \u00ab' + FULL40j + '\u00bb';
+        const ROW40j = { ...R_IBN, text: PAGE40j + '.' }; const ROWC40j = { ...R_IBN, text: PAGE40j + ' ' + CREDIT40j + '.' };
+        const pass40j = async (text) => (String(text).includes(FULL40j) ? { text: NP40j + '\n\n' + text, gradingHead: NP40j, entries: [{ matn: FULL40j, sourced: false, parenthetical: '', companion: '' }] } : { text, entries: [] });
+        const drive40j = (writerText, row, env = {}) => run({ question: Q40j, fatwa: [], libOn: true, library: [row], writerText, takhrijImpl: pass40j, env });
+        const on40j = await drive40j(UNIT40j, ROW40j); const page40j = await drive40j(UNIT40j, ROWC40j); const off40j = await drive40j(UNIT40j, ROW40j, { CC40_H_HADITH_FORM: 'off' }); const bare40j = await drive40j(BARE40j, ROW40j);
+        const out40j = (r) => r.deltas.join(''); const n40j = (r, x) => out40j(r).split(x).length - 1; const named40j = (r) => out40j(r).includes(TIR40j) || out40j(r).includes(NAS40j);
+        const said40j = (r) => n40j(r, NP40j) === 1 && out40j(r).indexOf(NP40j) < out40j(r).indexOf(FULL40j);
+        ok('CC40-Hk THE NOT-ESTABLISHED SENTENCE IS SAID OF A HADITH WHOSE CREDIT THE LOCK LIFTED (H3, a turn): the writer credits the hadith to two collections that neither the cited page nor the ladder proves -- the lock lifts the credit, and the reader gets the sentence above the hadith, once, and no collector\'s name; [control: the cited page carries that credit] the credit stands and the sentence is not said; [control: the row off] the reply of before part H: the sentence above the hadith, no name; [control: the writer wrote no credit] the sentence once, by the head rule itself',
+          said40j(on40j) && !named40j(on40j) && n40j(on40j, FULL40j) === 1 && on40j.out.telemetry.unitsReleased >= 1
+          && n40j(page40j, NP40j) === 0 && named40j(page40j) && n40j(page40j, FULL40j) === 1
+          && said40j(off40j) && !named40j(off40j) && n40j(off40j, FULL40j) === 1
+          && said40j(bare40j) && !named40j(bare40j) && n40j(bare40j, FULL40j) === 1,
+          ascii(JSON.stringify([n40j(on40j, NP40j), named40j(on40j), n40j(on40j, FULL40j), on40j.out.telemetry.unitsReleased, on40j.out.telemetry.unitsHeld, n40j(page40j, NP40j), named40j(page40j), n40j(page40j, FULL40j), n40j(off40j, NP40j), named40j(off40j), n40j(bare40j, NP40j), named40j(bare40j)])));
+      }
+
       // Question 3: the question's own credit ("fi al-sahihayn") was read into the hadith, so the takhrij looked up a text
       // the library credits to al-Bukhari alone. The takhrij fake is the library's measured answer for each text looked up;
       // the kept row is question 3's own (Mustafa al-Adawi's lesson: the text, no collection, no Companion).
@@ -3197,6 +3404,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const LEGACY = await esm('lib/legacy-policy-flag.js');
       const CONSENT = await esm('lib/ai-consent.js');
       const handler = ASK.default;
+      const RP40 = await esm('lib/request-plan.js'); // (CC40 U6: the stand-in's reading, below)
       const ENV_KEYS = ['BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN',
         'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG',
         'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
@@ -3271,6 +3479,14 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
                     + 'data: {"type":"message_stop"}\n\n';
                   return { done: false, value: new TextEncoder().encode(frames) };
                 } }), cancel: async () => {} } };
+            }
+            // CC40 U6 (2026-12-26): THE STAND-IN'S READING IS A READING THAT FAILED, AS THESE ROWS MEANT. This stand-in handed the reading the judge's reply -- a
+            // well-formed object that holds no part. Since CC40 U such a reply is the reading's word nothing (lib/request-plan.js nothingReply), and nothing said
+            // twice makes a talk turn; the rows that drive this stand-in read a turn whose reading was LOST and lost again when asked again (the sources). The
+            // reading is re-seated on a reply that cannot be read -- prose -- and every expectation stands as it was. The judge's request and every other
+            // request are answered as before.
+            if (typeof b.system === 'string' && b.system.startsWith(RP40.REQUEST_PLAN_SYSTEM)) {
+              return jsonResponse(u, { content: [{ type: 'text', text: 'stand-in: no plan was written.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
             }
             if (!b.tools) {
               const n = 40;
@@ -4817,10 +5033,11 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         m3D2I.sum.cardsSent === 1 && m3D2I.text.includes(MARK_SAL_D2I + '.'), ascii(m3D2I.text.slice(-200)));
       {
         const srcI = read('lib/bw2-units.js');
-        const seamI = 'const mark = shortSourceMark(verdict.cited.find((row) => shortSourceMark(row) && !unsupportedHere.includes(row)));';
+        // (CC40 C2: the line was split -- the mark's row is found first, then its mark is read; the seam is the line that finds the row, the filter the same)
+        const seamI = 'const markRow = verdict.cited.find((row) => shortSourceMark(row) && !unsupportedHere.includes(row));';
         ok('F-D2i mutant seam present once', srcI.split(seamI).length === 2);
         const tmpI = path.join(REPO, 'lib', '.mut-fd2i-mark.mjs');
-        fs.writeFileSync(tmpI, srcI.split(seamI).join('const mark = shortSourceMark(verdict.cited.find((row) => shortSourceMark(row))); // mutant: the support filter removed').replace(/from\s+(['"])(\.[^'"]*)\1/gu,
+        fs.writeFileSync(tmpI, srcI.split(seamI).join('const markRow = verdict.cited.find((row) => shortSourceMark(row)); // mutant: the support filter removed').replace(/from\s+(['"])(\.[^'"]*)\1/gu,
           (_a, q, spec) => 'from ' + q + pathToFileURL(path.resolve(REPO, 'lib', spec)).href + q));
         let MI = null;
         try { MI = await import(pathToFileURL(tmpI).href + '?m=' + Date.now()); } catch (e) { MI = null; } finally { fs.rmSync(tmpI, { force: true }); }
@@ -5398,7 +5615,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('CC27-B2i an adult\'s turn alone: the handler holds the cut and hands the reading\'s form for an adult and for no one else, the turn writes the form\'s line for an adult alone, and the handler prints the count and the closed words alone',
           askSrc27.includes("        question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,\n")
           && askSrc27.includes("          formAsked: band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) ? readingOutcome.formAsked : null,\n")
-          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 12 // (CC31 D1: pieces are kept only where the reading names no form -- 1 more mentions, request-plan rows CC31-Df, Dh) (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b; CC30 U3: and the worldly half's, one more -- request-plan row CC30-U3e)
+          && askSrc27.includes('          partsDropped: t.partsDropped, formAsked: t.formAsked, // CC27 B2\n') && askSrc27.split('formAsked').length === 18 // (CC40 T: a talk turn's form is read from a reading's closed words and said on the [turn] line -- six more mentions, request-plan rows CC40-Ta to Tc) (CC31 D1: pieces are kept only where the reading names no form -- 1 more mentions, request-plan rows CC31-Df, Dh) (CC28 T2: the worldly writer's line reads the same closed words -- four more mentions, rows CC28-T2a, T2b; CC30 U3: and the worldly half's, one more -- request-plan row CC30-U3e)
           && bwSrc27.includes("  const formRule = band === 'adult' ? bw2FormRule(formAsked) : '';\n") && bwSrc27.includes("partsDropped: ownCut.dropped, formAsked: (band === 'adult' ? bw2FormsOf(formAsked) : []).join(',') || 'none',"));
         // ---------------------------------------------------------------- CC28 T (2026-12-20): THE WRITER IS TAUGHT THE TABLE
         // MEASURED (LIVE13 message 1): the form reached the writer by its name alone (formAsked table; tablesSent 0, tablesBoxed 0) and the writer put
@@ -5438,7 +5655,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             ascii(JSON.stringify([sha28(wNum), sha28(wTable)])));
           ok('CC28-T2b the handler hands it on an adult\'s worldly turn alone: the line is built only where the worldly writer\'s own frame stands, for an adult, from a checked plan\'s closed words, and it is one more block of that writer\'s request and of no other',
             askSrc27.includes("      const worldlyForm = generalWriter && band === 'adult' && readingOutcome && Array.isArray(readingOutcome.formAsked) && readingOutcome.formAsked.length\n        ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(readingOutcome.formAsked) : '';\n")
-            && askSrc27.includes(" + halfTail), worldlyForm),\n") && askSrc27.split('worldlyForm').length === 3 && askSrc27.split('bw2WorldlyFormRule').length === 4, // (CC30 U3: and once more, for the worldly half of a message of two)
+            && askSrc27.includes(" + halfTail), worldlyForm || talkFormLine),\n") && askSrc27.split('worldlyForm').length === 3 && askSrc27.split('bw2WorldlyFormRule').length === 5, // (CC30 U3: and once more, for the worldly half of a message of two; CC40 T: and once more at the same seat, for the general frame's writer on a talk turn whose reading named the form -- guards/request-plan-guard.cjs CC40-Ta to Tc)
             JSON.stringify([askSrc27.split('worldlyForm').length, askSrc27.split('bw2WorldlyFormRule').length]));
           // T3: the board tag that holds a table
           const T28 = ['| a | b |', '|---|---|', '| 1 | 2 |', '| 3 | 4 |'];
@@ -5681,7 +5898,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && JSON.stringify(P({ question: Q_H, besideText: false, completed: DONE_H, givenText: TEXT_H })) === JSON.stringify({ matn: '', from: 'none' })
           && JSON.stringify(P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H })) === JSON.stringify({ matn: '', from: 'none' }) && UNH.askedHadithOf(PROSE_H) !== '' && UNH.quotedHadithOf(PROSE_H) === '' && UNH.quotedHadithOf(TEXT_H) === MATN_H
           && P({ question: 'هل يجوز الجمع بين المغرب والعشاء في السفر؟', besideText: true, completed: [], givenText: TEXT_H }).from === 'given_text'
-          && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+          && Object.isFrozen(BW2.BW2_ASKED_HADITH_FROM) && BW2.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text,subject' // (CC40 H2: one more closed word -- row CC40-Hf)
           && srcBH.includes("const pointed = pointedHadithOf({ question, besideText: !!wholeGiven && band === 'adult',") && srcBH.includes('    askedMatn: pointed.matn,\n') && srcBH.split('askedMatn: askedHadithOf(question)').length === 1,
           ascii(JSON.stringify([P({ question: Q_H, besideText: true, completed: [], givenText: PROSE_H }), P({ question: Q_H, besideText: true, completed: [], givenText: TEXT_H }).from])));
         // the searches

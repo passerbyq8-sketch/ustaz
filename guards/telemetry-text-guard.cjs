@@ -475,6 +475,9 @@ const KEEP_FIELDS = [
   // CC26 T. [turn] -- closed enum, there only on a turn that asked the reading a second time before leaving the sources (a lost reading and a
   // witness that said worldly): worldly | not_worldly | lost | unheard -- what that second reading said. Row O4.
   'secondReading',
+  // CC40 U5. [turn] -- closed enum (lib/turn-kind.js TALK_BY), there only on a talk turn: witness | reading -- which SECOND word made the turn talk
+  // beside the reading's «nothing»: the witness's worldly, or the reading asked again. Set from closed outcomes alone; never a word of a reply. Row P2.
+  'talkBy',
   // CC27 A3. [reading] -- an integer or null: the provider's own count of the tokens that reading's call read from its cache (beside inTokens and
   // outTokens, reviewed above, which the line now carries on every asking). Taken through readingSpent (lib/request-plan.js), which gives a whole
   // number or null whatever it is handed. Row N2a2.
@@ -505,6 +508,10 @@ const KEEP_FIELDS = [
   // count, the parts whose own searches returned rows the judge was shown none of. Printed only on an adult's turn of two parts or more that gave the cut
   // its sides. Numbers and plus signs; never a word of a question, of a part or of a row. Rows CC34-Cf to Ck (speed-bw2) hold them.
   'partSeats', 'partsUnseen',
+  // CC40 F. [bw2] -- judgeRequests: the number 2, on a turn whose judge was asked in two requests side by side (the fatwas; the other rows) and on no
+  // other; partsSpokenOf: a count, the parts that are not counted empty because a row the writer was given speaks of them, on a turn that has such a
+  // part and on no other. Two numbers; no word of a question, a part or a row. Rows CC40-Fc to Ff (speed-bw2) hold them.
+  'judgeRequests', 'partsSpokenOf',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
@@ -531,6 +538,12 @@ const KEEP_FIELDS = [
   // did not write (both 0 on the older road's [halves] line, which holds no tag and has no mark seat). A boolean and two numbers; never a word of a
   // question, of a reply or of a source. A written turn's lines carry none of the three. Rows CC36-La and CC36-C3l (speed-bw2) hold them.
   'spoken', 'tagsHeld', 'marksUnwritten',
+  // CC38 L1 (a measuring key; no reply changes). [reading], on the line of an `unparsable` outcome alone -- noPlan: one closed word, WHY the reply is no
+  // plan, a word of lib/request-plan.js NO_PLAN_WHY (no_object | parts_not_list | parts_empty | parts_many | part_not_object | part_short | parts_of_task |
+  // threw: the parser's returns of no plan in its own order, then the two ends outside it); hadTurn, hadTask, hadParts: booleans, whether the NAMES turn,
+  // task and parts stood as keys of the object the reply held. Each from noPlanRecord, which gives a word of the list and three booleans whatever it is
+  // handed. Never the reply, a key's value or any piece of either. Rows N2d and N2e.
+  'noPlan', 'hadTurn', 'hadTask', 'hadParts',
 ];
 const ALLOWED = new Set([...ALLOWED_FIELDS, ...STREAM_FIELDS, ...LIVE_WORLD_V2_FIELDS,
   ...COLLAPSE_FIELDS, ...CALL_FAIL_FIELDS, ...BW2_FIELDS, ...SORTER_FIELDS, ...IMPERMISSIBLE_FIELDS, ...TASK_FIELDS, ...HALVES_FIELDS, ...WHY_FIELDS, ...KEEP_FIELDS]);
@@ -883,6 +896,37 @@ const sweep = (source, file) => {
         && rec('{' + TEXT, { stop: TEXT, outTokens: TEXT }) === '{"stop":"other","outTokens":null,"began":"object"}'
         && rec('', { stop: '', outTokens: null }) === '{"stop":"none","outTokens":null,"began":"empty"}' && rec(TEXT, null) === '{"stop":"none","outTokens":null,"began":"prose"}'
         && rec('{', { stop: 'end_turn', outTokens: 41.9 }) === '{"stop":"end_turn","outTokens":41,"began":"object"}' && Object.isFrozen(RP.READING_STOPS));
+      // CC38 L1 (2026-12-25): why a reply is no plan. MEASURED (LIVE26): six readings of a voice call ended unparsable in nine tokens inside a fence and
+      // the line could not say which of the parser's returns refused the reply, nor whether the reply held the keys the instruction names.
+      const FOUR = ['noPlan', 'hadTurn', 'hadTask', 'hadParts'];
+      // CC40 U1 (2026-12-26): THIS ROW IS MOVED, AND WHY. It said the record stands on an unparsable outcome alone. The lead's order (EZIK-ORDER-CC40, part
+      // U1): a well-formed object with no part is the outcome `nothing`, no longer `unparsable` -- and it is the reply these four names were written for
+      // (which of its shapes it was). The reading gives the record on those TWO outcomes; the three lines print it as they did. Row P1 holds the new word.
+      ok('N2d [CC38 L1; moved by CC40 U1] each of the three [reading] lines says, of an unparsable reply and of a reply that says nothing, why it is no plan and whether the object held the keys turn, task and parts -- four names, each from the outcome\'s own closed record (noPlan), which the reading gives on those two outcomes alone',
+        readingKeys.length === 3 && readingKeys.every((keys) => FOUR.every((k) => keys.split(',').includes(k)))
+        && askNow.split('...(readingOutcome.noPlan ? { noPlan: readingOutcome.noPlan.why, hadTurn: readingOutcome.noPlan.hadTurn, hadTask: readingOutcome.noPlan.hadTask, hadParts: readingOutcome.noPlan.hadParts } : {}),').length === 2
+        && askNow.split('...(!unheard && read.noPlan ? { noPlan: read.noPlan.why, hadTurn: read.noPlan.hadTurn, hadTask: read.noPlan.hadTask, hadParts: read.noPlan.hadParts } : {}) });').length === 2
+        && askNow.split('...(!left && heard.noPlan ? { noPlan: heard.noPlan.why, hadTurn: heard.noPlan.hadTurn, hadTask: heard.noPlan.hadTask, hadParts: heard.noPlan.hadParts } : {}) });').length === 2
+        && askNow.split('.noPlan').length === 16 && askNow.split('noPlan').length === 19
+        && fs.readFileSync(path.join(REPO, 'lib', 'request-plan.js'), 'utf8').split("...(state === 'unparsable' && noPlan ? { noPlan } : {}), ").length === 2
+        && fs.readFileSync(path.join(REPO, 'lib', 'request-plan.js'), 'utf8').split("...(state === 'nothing' ? { reply: replyRecord(replySeen, replyMeta), ...(noPlan ? { noPlan } : {}) } : {}), ").length === 2
+        && fs.readFileSync(path.join(REPO, 'lib', 'request-plan.js'), 'utf8').split('{ noPlan }').length === 3, JSON.stringify(readingKeys));
+      const noPlanOf = (raw) => JSON.stringify(RP.noPlanRecord(raw));
+      const FENCE = String.fromCharCode(96).repeat(3);
+      ok('N2e [CC38 L1] the record of a reply that is no plan is closed: one word of a frozen list of eight (or none, where the parser reads a plan) and three booleans, whatever the reply holds -- and no character of the reply, of a key\'s value or of a part',
+        JSON.stringify(RP.NO_PLAN_WHY) === '["no_object","parts_not_list","parts_empty","parts_many","part_not_object","part_short","parts_of_task","threw"]' && Object.isFrozen(RP.NO_PLAN_WHY)
+        && noPlanOf(TEXT) === '{"why":"no_object","hadTurn":false,"hadTask":false,"hadParts":false}' && noPlanOf(null) === noPlanOf(TEXT) && noPlanOf('[' + JSON.stringify(TEXT) + ']') === noPlanOf(TEXT) && noPlanOf(FENCE + 'json\n' + FENCE) === noPlanOf(TEXT)
+        && noPlanOf(JSON.stringify({ turn: TEXT, task: { ops: [TEXT] }, src: TEXT })) === '{"why":"parts_not_list","hadTurn":true,"hadTask":true,"hadParts":false}'
+        && noPlanOf(JSON.stringify({ parts: TEXT })) === '{"why":"parts_not_list","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf('{"parts":[]}') === '{"why":"parts_empty","hadTurn":false,"hadTask":false,"hadParts":true}' && noPlanOf(FENCE + 'json\n{"parts":[]}\n' + FENCE) === noPlanOf('{"parts":[]}')
+        && noPlanOf(JSON.stringify({ turn: TEXT, parts: [] })) === '{"why":"parts_empty","hadTurn":true,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [1, 2, 3, 4, 5, 6].map(() => ({ q: TEXT })) })) === '{"why":"parts_many","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [TEXT] })) === '{"why":"part_not_object","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [{ q: 'MARKER7C1D' }] })) === '{"why":"part_short","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf(JSON.stringify({ parts: [{ q: TEXT, kind: 'ruling' }] })) === '{"why":"","hadTurn":false,"hadTask":false,"hadParts":true}'
+        && noPlanOf({ toString() { throw new Error(TEXT); } }) === '{"why":"threw","hadTurn":false,"hadTask":false,"hadParts":false}'
+        // (the record agrees with the parser: a word where it reads no plan, none where it reads one)
+        && [TEXT, '{}', '{"parts":[]}', JSON.stringify({ parts: [{ q: 'MARKER7C1D' }] }), JSON.stringify({ parts: [{ q: TEXT, kind: 'ruling' }] })].every((raw) => (RP.parsePlan(raw) === null) === (RP.noPlanRecord(raw).why !== '')));
 
       // L3 -- [halves]
       // (CC26 K: an eleventh name, `worldlyKept`, on each of the three seats: section O)
@@ -961,13 +1005,57 @@ const sweep = (source, file) => {
         turnLine.length === 1 && askNow.split("...(turnTold.second ? { secondReading: turnTold.second } : {}), // (CC31 D5: piecesOut, piecesTo)\n        ...(spoken ? { spoken: true } : {}) });").length === 2 && askNow.split('turnTold.second = ').length === 2
         && askNow.split("if (oneWord) turnTold.second = saysWorldly(secondRead) ? 'worldly' : (lostReading(secondRead) ? 'lost' : (secondRead ? 'not_worldly' : 'unheard'));").length === 2
         && askNow.split("askings: [], second: '' };").length === 2);
+      // ── P. CC40 U5 (2026-12-26): THE READING'S WORD «NOTHING» AND THE KIND «TALK», IN CLOSED WORDS ──
+      const rpNow = fs.readFileSync(path.join(REPO, 'lib', 'request-plan.js'), 'utf8'); const tkNow = fs.readFileSync(path.join(REPO, 'lib', 'turn-kind.js'), 'utf8');
+      const stateOf = async (raw, env = {}) => { const o = await RP.startReading({ messages: [{ role: 'user', content: TEXT + ' ' + TEXT }], ask: async () => raw, env }).promise; return JSON.stringify([o.state, o.reply || null, o.noPlan || null]); };
+      const P1 = [await stateOf('{}'), await stateOf(JSON.stringify({ turn: TEXT, src: TEXT })), await stateOf(JSON.stringify({ turn: TEXT, parts: [] })), await stateOf(TEXT), await stateOf(JSON.stringify({ parts: TEXT })), await stateOf('{}', { CC40_U_KIND_TALK: 'off' })];
+      ok('P1 [CC40 U1] the [reading] line\'s outcome is the reading\'s own closed state, and the list holds the word of a message that asks nothing apart from the word of a reply that cannot be read: the word nothing is given at one place, from the reply\'s shape alone, and its outcome carries the same closed records an unreadable one carries (stop, tokens, opening word; why it is no plan and three booleans) -- with a marker and Arabic letters in every value of the reply, no character of it',
+        JSON.stringify(RP.PLAN_STATES) === '["off","not_asked","plan","timeout","error","unparsable","invalid","task","nothing"]' && Object.isFrozen(RP.PLAN_STATES)
+        && rpNow.split("return done('nothing');").length === 2 && rpNow.split("if (!taskOk && cureOn('MK', env) && nothingReply(raw, noPlan)) return done('nothing');").length === 2
+        && P1[0] === '["nothing",{"stop":"none","outTokens":null,"began":"object"},{"why":"parts_not_list","hadTurn":false,"hadTask":false,"hadParts":false}]'
+        && P1[1] === '["nothing",{"stop":"none","outTokens":null,"began":"object"},{"why":"parts_not_list","hadTurn":true,"hadTask":false,"hadParts":false}]'
+        && P1[2] === '["nothing",{"stop":"none","outTokens":null,"began":"object"},{"why":"parts_empty","hadTurn":true,"hadTask":false,"hadParts":true}]'
+        && P1[3] === '["unparsable",{"stop":"none","outTokens":null,"began":"prose"},{"why":"no_object","hadTurn":false,"hadTask":false,"hadParts":false}]'
+        && P1[4] === '["unparsable",{"stop":"none","outTokens":null,"began":"object"},{"why":"parts_not_list","hadTurn":false,"hadTask":false,"hadParts":true}]'
+        && P1[5] === '["unparsable",{"stop":"none","outTokens":null,"began":"object"},{"why":"parts_not_list","hadTurn":false,"hadTask":false,"hadParts":false}]'
+        && P1.every((line) => !/READER|TEXT-MARKER|[\u0600-\u06ff]/u.test(line))
+        && askNow.includes('outcome: readingOutcome.state, reason: readingOutcome.reason || null,') && askNow.includes("outcome: unheard ? 'cancelled' : read.state") && askNow.includes("outcome: left ? 'cancelled' : heard.state"), JSON.stringify(P1));
+      // (the [turn] line's object is built in one function and printed by one console call that holds no key of it, so the sweep of names above does not
+      // read it: these pins are what holds the key, its one printing seat and its three assignments, each from a closed word)
+      const talkPins = (src) => src.split('...(talkTold ? { talkBy: talkTold } : {}),').length === 2 && src.split('talkBy:').length === 2 && src.split('talkTold = ').length === 4
+        && src.split("let talkTold = '';").length === 2 && src.split('if (talkBy) talkTold = talkBy;').length === 2 && src.split("if (talkMinor) talkTold = 'witness';").length === 2
+        && src.split("else if (talkBy && sorterState === 'worldly') noteTurn('talk', 'talk');").length === 2 && src.split("noteTurn('talk'").length === 2
+        && src.split('const talkBy = !talkMay ? \'\' : (talkFirst === \'witness\' ? \'witness\' : (talkFirst === \'again\' ? talkWord(readingOutcome, witnessWord, talkRead) : (oneWord ? talkWord(readingOutcome, witnessWord, secondRead) : \'\')));').length === 2;
+      ok('P2 [CC40 U5] the [turn] line says kind talk and, in one closed word, which second word made it: the key talkBy is printed in one place, only where it was set, and it is set in three places from closed outcomes alone -- the rule\'s own word for an adult (witness | reading, lib/turn-kind.js talkWord over TALK_BY) and the witness for a reader who is not an adult; the kind is the sixth of the closed list and the outcome word of an adult\'s talk turn is written at one seat',
+        turnLine.length === 1 && talkPins(askNow)
+        && JSON.stringify(TK.TALK_BY) === '["witness","reading"]' && Object.isFrozen(TK.TALK_BY) && JSON.stringify(TK.TURN_KINDS) === '["religious","worldly","both","task","unsure","talk"]' && Object.isFrozen(TK.TURN_KINDS)
+        && [[{ state: 'nothing' }, 'worldly'], [{ state: 'nothing' }, TEXT], [{ state: 'nothing' }, TEXT, { state: 'nothing' }], [{ state: 'unparsable' }, 'worldly', { state: 'nothing' }], [{ state: TEXT }, TEXT, { state: TEXT }]].every((args) => ['', 'witness', 'again', 'reading'].includes(TK.talkWord(...args)))
+        && tkNow.split('export function talkWord(').length === 2);
+      // mutants of this section (in memory): the reader's question printed under the key; the key set a fourth time, from the reading's own turn word; the rule's word replaced by a word of the reply
+      const talkLeak = askNow.replace('...(talkTold ? { talkBy: talkTold } : {}),', '...(talkTold ? { talkBy: questionText } : {}),');
+      const talkFourth = askNow.replace('if (talkBy) talkTold = talkBy;', 'if (talkBy) talkTold = talkBy; else talkTold = readingSaid;');
+      const talkOther = askNow.replace("(talkFirst === 'again' ? talkWord(readingOutcome, witnessWord, talkRead) :", "(talkFirst === 'again' ? String(talkRead && talkRead.reason) :");
+      ok('P3 MUTANTS KILLED: the reader\'s question printed under the key talkBy, the key set a fourth time from the reading\'s own turn word, and the rule\'s closed word replaced by a word of the second reading each break the pins of P2',
+        talkLeak !== askNow && !talkPins(talkLeak) && talkFourth !== askNow && !talkPins(talkFourth) && talkOther !== askNow && !talkPins(talkOther));
+      // CC40 T: the form a talk turn's reading named, on the [turn] line (the same key the [bw2] line prints for a turn of the gather road)
+      const formPins = (src) => src.split('...(talkFormTold ? { formAsked: talkFormTold } : {}),').length === 2 && src.split('talkFormTold = ').length === 3 && src.split("let talkFormTold = '';").length === 2
+        && src.split("if (talkForm) talkFormTold = talkForm.join(',');").length === 2 && src.split('const formNamed = (read) => (read && Array.isArray(read.formAsked) && read.formAsked.length ? read.formAsked : null);').length === 2
+        && src.split("const talkForm = talkBy && band === 'adult' && cureOn('TF') ? (formNamed(readingOutcome) || formNamed(talkRead) || formNamed(secondRead)) : null;").length === 2;
+      const RP_T = await import(url('lib/request-plan.js'));
+      const formWords = ['{"c":{"form":["table"]}}', '{"c":{"form":["' + TEXT + '","table","numbered","table"]}}', '{"c":{"form":"' + TEXT + '"}}', TEXT, '{"turn":"' + TEXT + '","c":{"form":[{"x":"' + TEXT + '"}]}}'].map((raw) => RP_T.nothingForm(raw));
+      ok('P4 [CC40 T] the [turn] line of a talk turn says the form its reading named: the key formAsked is printed at one seat of that line, only where it was set, and it is set in one place -- the closed words of a reading\'s own outcome, joined by commas; the reader of a reply that holds no part keeps the words of the closed list alone (lib/request-plan.js nothingForm over PLAN_FORMS), each once in the order written, and no other text of the reply',
+        formPins(askNow) && formWords.every((list) => Array.isArray(list) && list.every((w) => RP_T.PLAN_FORMS.includes(w))) && JSON.stringify(formWords) === '[["table"],["table","numbered"],[],[],[]]', JSON.stringify(formWords).replace(/[^\x20-\x7e]/g, '?'));
+      const formLeak = askNow.replace('...(talkFormTold ? { formAsked: talkFormTold } : {}),', '...(talkFormTold ? { formAsked: questionText } : {}),');
+      const formOther = askNow.replace("if (talkForm) talkFormTold = talkForm.join(',');", "if (talkForm) talkFormTold = talkForm.join(','); else talkFormTold = readingSaid;");
+      ok('P5 MUTANTS KILLED: the reader\'s question printed under the key formAsked of the [turn] line, and the key set a second time from the reading\'s own turn word, each break the pins of P4',
+        formLeak !== askNow && !formPins(formLeak) && formOther !== askNow && !formPins(formOther));
       // CC26 H: the two names of the [bw2] line
       const UN_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/bw2-units.js')).href); const BW_O5 = await import(require('url').pathToFileURL(path.join(REPO, 'lib/before-writing-v2.js')).href); const bwSrcO5 = fs.readFileSync(path.join(REPO, 'lib', 'before-writing-v2.js'), 'utf8');
       const openText = askNow.replace('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n', '          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith, askedHadithText: t.askedHadithText,\n');
       ok('O5 [H] the [bw2] line says which rule of the opening held a unit and where the asked hadith was read: two names, each printed once and straight from the telemetry, each a closed word or closed words joined by commas -- the list of ten rules and the list of four seats are frozen, and the telemetry is written from them in one place each',
         askNow.split('          heldOpeningRules: t.heldOpeningRules, askedHadith: t.askedHadith,\n').length === 2 && askNow.split('heldOpeningRules').length === 3 && askNow.split('askedHadith').length === 3
         && Object.isFrozen(UN_O5.BW2_OPENING_RULES) && UN_O5.BW2_OPENING_RULES.length === 10 && UN_O5.BW2_OPENING_RULES.every((word) => /^[a-z_]+$/.test(word))
-        && Object.isFrozen(BW_O5.BW2_ASKED_HADITH_FROM) && BW_O5.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text'
+        && Object.isFrozen(BW_O5.BW2_ASKED_HADITH_FROM) && BW_O5.BW2_ASKED_HADITH_FROM.join() === 'none,question,completed,given_text,subject' /* (CC40 H2: one more closed word) */
         && bwSrcO5.split('telemetry.heldOpeningRules = ').length === 2 && bwSrcO5.split('telemetry.askedHadith = pointed.from;').length === 2
         && bwSrcO5.includes("telemetry.heldOpeningRules = (Array.isArray(summary.openings) ? summary.openings : []).filter((word) => BW2_OPENING_RULES.includes(word)).join(',');")
         && BW_O5.pointedHadithOf({ question: TEXT, besideText: true, completed: [TEXT], givenText: TEXT }).from === 'none');

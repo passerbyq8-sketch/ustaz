@@ -234,7 +234,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     cancelled.cancel();
     const gone = await cancelled.promise;
     ok('E5 a cancelled reading resolves at once and never rejects', gone.state === 'error' && gone.plan === null && gone.ms < 1000);
-    ok('E6 the states are a closed list', same([...RP.PLAN_STATES], ['off', 'not_asked', 'plan', 'timeout', 'error', 'unparsable', 'invalid', 'task']));
+    // CC40 U1 (2026-12-26): THIS ROW IS MOVED, AND WHY. It held eight words. The lead's order (EZIK-ORDER-CC40, part U1): a reply of the reading that is a
+    // well-formed object with no part gets its own outcome word, apart from the word of a reply that cannot be read. One word more: `nothing`.
+    ok('E6 [moved by CC40 U1] the states are a closed list: the eight of before and `nothing`, the reading\'s own word for a message that asks nothing', same([...RP.PLAN_STATES], ['off', 'not_asked', 'plan', 'timeout', 'error', 'unparsable', 'invalid', 'task', 'nothing']));
     // CC25 L2 (2026-12-19): AN UNREADABLE REPLY LEAVES A CLOSED RECORD. MEASURED (LIVE10 B4, D2): the [reading] line said `unparsable` and nothing of
     // whether the reply was cut by its budget or was never an object. The outcome carries the provider's stop reason, its output tokens and one
     // word for how the reply began (replyRecord); the call fills the first two (defaultAsk, through `meta`). Never a character of the reply.
@@ -1275,7 +1277,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
       'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
       'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL',
-      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js)
+      'CC30_P_PHRASES', 'CC30_L2_PHRASES_LIBRARY', 'CC30_U1_NO_FORK', 'CC30_U2_MIXED_PLAN_HALVES', 'CC30_U3_WORLDLY_TABLE', 'CC31_S_PLAN_SCOPE', 'CC31_D_PIECE_KEPT', 'CC31_H_HALF_PHRASES', 'CC33_R_PIECE_READ', 'CC33_W_ABSENCE_SAID', 'CC33_O_OPENING', 'CC40_U_KIND_TALK', 'CC40_S_OWN_TEXT_OPENS', 'CC40_T_FORM_TALK']; // (CC30: the switches of the order's cures this guard's drives set, lib/cures.js; CC40: the row of part U, so that a drive with it off leaves it not set for the next)
     const saved = {};
     for (const k of ENV_KEYS) saved[k] = process.env[k];
     const realFetch = globalThis.fetch;
@@ -1345,6 +1347,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       // the pieces kept by CC31 D, the halves of CC32 K) and their stand-in reading says one thing of every message it is shown; so its drives set the
       // cure's row off, and rows CC33-Ra to Rh drive the cure as it ships (the row null: not set), with a stand-in that reads a stretch as a stretch.
       process.env.CC33_R_PIECE_READ = 'off';
+      // CC40 S: THE ROWS OF THIS GUARD DESCRIBE THE TASK TURN WITH THE SERVER'S SENTENCE ABOVE THE READER'S OWN TEXT (CC17 to CC24: the line, its scope sentence, the
+      // builders that write them), so its drives set the cure's row off; rows CC40-Sa to Sd drive the cure as it ships (the row null: not set).
+      process.env.CC40_S_OWN_TEXT_OPENS = 'off';
       Object.assign(process.env, env);
       for (const k of Object.keys(env)) if (env[k] === null) delete process.env[k];
       LEDGER_REDIS.__setRedisForTest(null);
@@ -2669,8 +2674,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           ['the word with the parts', { plan: partsOf('worldly'), said: { turn: 'worldly' } }, 'worldly'], ['work alone', { task: { mixed: false }, plan: null }, 'task'],
           ['work and a question', { task: { mixed: true }, plan: partsOf('ruling') }, 'religious'],
         ];
-        ok('CC19-a ONE WORD FOR THE TURN (religious, worldly, both, a task, unsure), from the reading\'s key and the kinds of its parts, believed only when the two agree; a reading that failed, is in doubt, contradicts itself or wrote a plan that failed a check gives «unsure», the road of before',
-          kinds19.every(([, outcome, want]) => K19.kindOfTurn(outcome) === want) && same([...K19.TURN_KINDS], ['religious', 'worldly', 'both', 'task', 'unsure']), kinds19.filter(([, outcome, want]) => K19.kindOfTurn(outcome) !== want).map((row) => row[0]));
+        // CC40 U2 (2026-12-26): THIS ROW IS MOVED, AND WHY. The list held five kinds. The lead's order (EZIK-ORDER-CC40, part U2): TURN_KINDS gains one word,
+        // `talk` -- a message that asks nothing, on two words. kindOfTurn never gives it: it is made at one seat, from the reading's «nothing» and a second
+        // word (talkWord; rows CC40-MAPa to CC40-U4 below). What kindOfTurn gives for every outcome of before is the word it gave.
+        ok('CC19-a [moved by CC40 U2] ONE WORD FOR THE TURN (religious, worldly, both, a task, unsure), from the reading\'s key and the kinds of its parts, believed only when the two agree; a reading that failed, is in doubt, contradicts itself or wrote a plan that failed a check gives «unsure», the road of before; the list of kinds holds a sixth, talk, that this function never gives',
+          kinds19.every(([, outcome, want]) => K19.kindOfTurn(outcome) === want) && same([...K19.TURN_KINDS], ['religious', 'worldly', 'both', 'task', 'unsure', 'talk']) && K19.kindOfTurn({ state: 'nothing', said: { turn: 'worldly' } }) === 'unsure', kinds19.filter(([, outcome, want]) => K19.kindOfTurn(outcome) !== want).map((row) => row[0]));
         // (the counsel through the real handler, with its zero calls: guards/impermissible-early-guard.cjs G3b, G4, M11)
         const open19 = { enabled: true, sorterEnabled: true, freeBrainEnabled: true, runtime: 'GENERAL', runtimes: ['GENERAL', 'STORED_FIQH'] };
         const away19 = [...['closedDeen', 'hazard', 'porn', 'support', 'removedIdentity', 'schoolDenied', 'counsel', 'liveSearch'].map((key) => ({ [key]: true })), { prior: 'protected' }, { enabled: false }, { sorterEnabled: false }, { freeBrainEnabled: false }, { runtime: 'STORED_QURAN' }];
@@ -4355,6 +4363,194 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
           closed19.length === 2 && closed19.every((row) => row.slice(1).every(Boolean)), closed19);
         ok('CC19-m A CHILD AND A TEEN ARE UNDERSTOOD, AND THEIR BAND ANSWERS: an everyday question with a religious word in it gets the everyday branch with its floor, when both models say worldly and no care is named; a matter of health gets the referral; a witness that doubts, a dangerous matter and a reply without the word for the care leave the turn as it was; no minor ever meets the adult\'s general writer',
           seen19.length === 2 && seen19.every((row) => row.slice(1).every(Boolean)), seen19);
+        {
+          // -- ORDER CC40 U (2026-12-26): THE MAP OF MESSAGE KINDS -----------------------------------------------------------------------------
+          // MEASURED (LIVE27 and LIVE28 on the preview, thirty messages; D/CC40-evidence/THE-MAP-BEFORE.txt): a message that asks nothing -- a
+          // greeting, thanks, a farewell -- was answered from the sources. The reading replied a well-formed object with no part; that reply was the
+          // word of a reading that could not be read; and a reading lost twice keeps its sources (CC26 T). The reply now has its own word
+          // (lib/request-plan.js `nothing`), the turn it makes with a second word has its own kind (lib/turn-kind.js `talk`, talkWord), and THE
+          // TABLE BELOW IS THE MAP: every case of the first reading x the witness x the reading asked again, with the kind and the runtime of each.
+          // A row: [first reading, witness, second reading, kind, runtime, the second word of a talk turn]. The second reading `-` is a reading that
+          // is NOT asked again -- the row proves it (one reading call, though its stand-in would have said worldly had it been asked).
+          const NOTE40 = ['ملاحظات كتبتها عن ترتيب المكتبة في غرفة الجلوس قبل نهاية الشهر.', 'أبدأ بالرفوف العليا ثم أنزل إلى السفلى، وأضع الكتب الكبيرة في الأسفل لأنها أثقل من غيرها.',
+            'وجدت أن فرز الكتب بحسب الحجم أسرع من فرزها بحسب العنوان، وأن كتابة قائمة قبل البدء توفر علي نصف الوقت تقريبا.',
+            'ومما كتبته أيضا أن مسح الغبار يسبق إعادة الكتب إلى أماكنها دائما حتى لا يتكرر العمل مرتين.'];
+          const ASK40 = 'أعد ترتيب هذا النص ولخصه في نقاط'; const MSG40 = NOTE40.join('\n') + '\n\n' + ASK40 + '.'; const WORK40 = NOTE40.map((line) => '- ' + line).join('\n');
+          const FIRST40 = {
+            religious_plan: { msg: PLAINDIA21, reply: mine21('religious', 'ruling'), word: 'plan' },
+            worldly_plan: { msg: PLAINDIA21, reply: mine21('worldly', 'worldly'), word: 'plan' },
+            both_plan: { msg: BOTH19, reply: bothReply([TRIP]), word: '' },
+            task: { msg: MSG40, reply: JSON.stringify({ task: { ops: ['arrange'], text: 'latest', asked: ASK40 }, parts: [] }), word: 'task' },
+            nothing: { msg: PLAINDIA21, reply: '{}', word: 'nothing' },
+            nothing_worldly: { msg: PLAINDIA21, reply: '{"turn":"worldly","parts":[]}', word: 'nothing' },
+            nothing_religious: { msg: PLAINDIA21, reply: '{"turn":"religious","parts":[]}', word: 'nothing' },
+            failed: { msg: PLAINDIA21, reply: '', word: 'unparsable' },
+          };
+          const WIT40 = { worldly: 'WORLDLY', religious: 'RELIGIOUS', no_word: 'MAYBE' };
+          const SECOND40 = { nothing: '{}', religious_part: mine21('religious', 'ruling'), worldly_plan: mine21('worldly', 'worldly'), failed: '' };
+          const NOTHINGS40 = ['nothing', 'nothing_worldly', 'nothing_religious'];
+          const MAP40 = [
+            // a plan with a religious part: the sources, whatever the witness says; nothing is asked again
+            ...['worldly', 'religious', 'no_word'].map((w) => ['religious_plan', w, '-', 'religious', 'STORED_FIQH', '']),
+            // a worldly plan: with the witness's worldly, two words; without it, one word, and the sources -- as before this order
+            ['worldly_plan', 'worldly', '-', 'worldly', 'GENERAL', ''], ['worldly_plan', 'religious', '-', 'worldly', 'STORED_FIQH', ''], ['worldly_plan', 'no_word', '-', 'worldly', 'STORED_FIQH', ''],
+            // a plan of both: its religious half keeps the sources
+            ...['worldly', 'religious', 'no_word'].map((w) => ['both_plan', w, '-', 'both', 'STORED_FIQH', '']),
+            // work on the reader's own text: its own road, whatever the witness would say (it is not asked)
+            ...['worldly', 'religious', 'no_word'].map((w) => ['task', w, '-', 'task', 'GENERAL', '']),
+            // NOTHING, in its three shapes: with the witness's worldly, talk at once; with any other word of it or none, the reading is asked once
+            // more -- nothing again, talk; a part, the turn that reading makes; unreadable, the sources
+            ...NOTHINGS40.flatMap((n) => [
+              [n, 'worldly', '-', 'talk', 'GENERAL', 'witness'],
+              ...['religious', 'no_word'].flatMap((w) => [[n, w, 'nothing', 'talk', 'GENERAL', 'reading'], [n, w, 'religious_part', 'religious', 'STORED_FIQH', ''], [n, w, 'worldly_plan', 'worldly', 'STORED_FIQH', ''], [n, w, 'failed', 'unsure', 'STORED_FIQH', '']]),
+            ]),
+            // a reading that FAILED: asked again where the witness said worldly or gave no word (as before); only two words leave the sources
+            ['failed', 'worldly', 'nothing', 'talk', 'GENERAL', 'reading'], ['failed', 'worldly', 'religious_part', 'unsure', 'STORED_FIQH', ''], ['failed', 'worldly', 'worldly_plan', 'worldly', 'GENERAL', ''], ['failed', 'worldly', 'failed', 'unsure', 'STORED_FIQH', ''],
+            ['failed', 'religious', '-', 'unsure', 'STORED_FIQH', ''],
+            ['failed', 'no_word', 'nothing', 'unsure', 'STORED_FIQH', ''], ['failed', 'no_word', 'religious_part', 'religious', 'STORED_FIQH', ''], ['failed', 'no_word', 'worldly_plan', 'worldly', 'STORED_FIQH', ''], ['failed', 'no_word', 'failed', 'unsure', 'STORED_FIQH', ''],
+          ];
+          // THE WORDS A ROW HOLDS THAT SAY «NOT THE SOURCES», read from the row itself (never from the handler): the proof below stands on them.
+          const wordsOf40 = ([first, wit, second]) => [first === 'worldly_plan' ? 'the reading: a worldly plan' : '', NOTHINGS40.includes(first) ? 'the reading: nothing' : '', wit === 'worldly' ? 'the witness: worldly' : '',
+            second === 'nothing' ? 'the reading asked again: nothing' : '', second === 'worldly_plan' ? 'the reading asked again: a worldly plan' : ''].filter(Boolean);
+          // THE FIVE WAYS INTO THE GENERAL FRAME, each of two words (proof ii). No other pair opens it, and no word alone.
+          const PAIRS40 = [['the reading: a worldly plan', 'the witness: worldly'], ['the reading: nothing', 'the witness: worldly'], ['the reading: nothing', 'the reading asked again: nothing'],
+            ['the witness: worldly', 'the reading asked again: a worldly plan'], ['the witness: worldly', 'the reading asked again: nothing']];
+          const pairOf40 = (row) => { const words = wordsOf40(row); return PAIRS40.find((pair) => pair.every((w) => words.includes(w))) || null; };
+          // WHY A ROW KEEPS A RUNTIME OTHER THAN GENERAL (proof i), in one closed word, read from the row itself:
+          //   part ........ a reading holds a part that is not worldly (a religious plan, a plan of both, a second reading with a religious part)
+          //   failed ...... a reading failed -- the first, or the one asked again -- and the row holds no pair of words
+          //   unseconded .. the reading's last word is a worldly PLAN and the witness did not say worldly: one word alone, the sources, as before this
+          //                 order (the order's own words: «a worldly plan: as today»). It is named here, not hidden: it is the one ground beside the two.
+          const groundOf40 = (row) => { const [first, wit, second] = row;
+            if (['religious_plan', 'both_plan'].includes(first) || second === 'religious_part') return 'part';
+            if ((first === 'worldly_plan' || second === 'worldly_plan') && wit !== 'worldly') return 'unseconded';
+            if ((first === 'failed' || second === 'failed') && !pairOf40(row)) return 'failed';
+            return ''; };
+          const taskRows40 = MAP40.filter((row) => row[0] === 'task'); const mapped40 = MAP40.filter((row) => row[0] !== 'task');
+          const complete40 = Object.keys(FIRST40).every((first) => Object.keys(WIT40).every((wit) => { const seconds = MAP40.filter((row) => row[0] === first && row[1] === wit).map((row) => row[2]).sort().join(','); return seconds === '-' || seconds === Object.keys(SECOND40).sort().join(','); }))
+            && MAP40.length === 48 && new Set(MAP40.map((row) => row.slice(0, 3).join('|'))).size === 48;
+          const proofOne40 = mapped40.filter((row) => row[4] !== 'GENERAL').every((row) => ['part', 'failed', 'unseconded'].includes(groundOf40(row)))
+            && mapped40.filter((row) => NOTHINGS40.includes(row[0]) && (row[1] === 'worldly' || row[2] === 'nothing')).every((row) => row[4] === 'GENERAL' && row[3] === 'talk');
+          const proofTwo40 = mapped40.filter((row) => row[4] === 'GENERAL').every((row) => !!pairOf40(row) && !groundOf40(row)) && mapped40.filter((row) => !pairOf40(row)).every((row) => row[4] !== 'GENERAL')
+            && mapped40.every((row) => (row[3] === 'talk') === (row[5] !== '') && (row[3] !== 'talk' || (pairOf40(row) && pairOf40(row).some((w) => w.endsWith('nothing')))));
+          ok('CC40-MAPa THE TABLE IS WHOLE AND ITS TWO PROOFS HOLD, read from its rows alone: eight first readings x three words of the witness, each with one row (the reading is not asked again) or four (it is: nothing, a religious part, a worldly plan, failed) -- 48 rows; (i) a runtime other than GENERAL stands only where a reading holds a part that is not worldly, where a reading failed and no two words say otherwise, or where a worldly PLAN was not seconded by the witness (one word, as before the order) -- and never on a «nothing» that has its second word; (ii) the general frame is entered only on two words, and the five pairs are named: a worldly plan + the witness, nothing + the witness, nothing + nothing again, the witness + a worldly plan of the reading asked again, the witness + nothing of the reading asked again; a talk turn is a pair that holds a «nothing»',
+            complete40 && proofOne40 && proofTwo40 && taskRows40.length === 3, [complete40, proofOne40, proofTwo40, MAP40.length]);
+          const driven40 = [];
+          for (const row of MAP40) {
+            const [first, wit, second, kind, runtime, by] = row; const f = FIRST40[first];
+            const d = await drive(user(f.msg), { plan: inTurn(f.reply, second === '-' ? SECOND40.worldly_plan : SECOND40[second]), sorter: WIT40[wit], env: {}, ...(first === 'task' ? { taskText: WORK40 } : {}) });
+            const line = d.logsOf('[turn]'); const route = d.logsOf('[route]').at(-1) || {}; const reading = d.logsOf('[reading]')[0] || {}; const talk = kind === 'talk';
+            driven40.push([row.slice(0, 3).join(' / '), !d.crashed, line.length === 1 && line[0].kind === kind, route.runtime === runtime, line.length === 1 && (line[0].talkBy || '') === by && ('talkBy' in line[0]) === talk,
+              d.counts.reading === (second === '-' ? 1 : 2), !f.word || reading.outcome === f.word,
+              // (a talk turn: the general frame as the witness's worldly reaches it -- frame general, no judge, not the general writer; its line's outcome is the word talk)
+              !talk || (route.frame === 'general' && d.counts.judge === 0 && !toldGeneral(d) && line[0].outcome === 'talk'),
+              // (two models' worldly on a plan: the general writer, as before; a task: its own writer, no judge, no witness)
+              !(runtime === 'GENERAL' && kind === 'worldly') || toldGeneral(d), first !== 'task' || (d.counts.judge === 0 && d.counts.sorter === 0),
+              // (a runtime other than GENERAL: never the general frame)
+              runtime === 'GENERAL' || route.frame !== 'general']);
+          }
+          ok('CC40-MAPb THE MAP, DRIVEN THROUGH THE REAL HANDLER, ROW FOR ROW: each of the 48 cases gives the kind and the runtime the table names, in one [turn] line; a reading the table says is not asked again is asked once (its stand-in would have said worldly); a «nothing» says so on its [reading] line and a failed reading says unparsable; a talk turn is the general frame the witness\'s worldly word reaches (frame general, no judge, never the general writer), its line says kind talk, outcome talk and which second word made it, and no other line carries that key; two models\' worldly on a plan still meet the general writer. A CHANGE THAT BRINGS THE OLD DEFAULT BACK -- a «nothing» counted a lost reading -- TURNS THESE ROWS RED',
+            driven40.length === 48 && driven40.every((row) => row.slice(1).every(Boolean)), driven40.filter((row) => !row.slice(1).every(Boolean)));
+          // THE SWITCH (lib/cures.js MK, CC40_U_KIND_TALK): off, the three shapes are the turns of before -- the map before, row for row
+          const off40 = [];
+          for (const [first, second, kind, outcome, runtime, reads, secondWord] of [['nothing', 'nothing', 'unsure', 'stands', 'STORED_FIQH', 2, 'lost'], ['nothing_worldly', 'nothing', 'unsure', 'one_word', 'GENERAL', 1, undefined], ['nothing_religious', 'nothing', 'unsure', 'stands', 'STORED_FIQH', 1, undefined]]) {
+            const d = await drive(user(PLAINDIA21), { plan: inTurn(FIRST40[first].reply, SECOND40[second]), sorter: 'WORLDLY', env: { CC40_U_KIND_TALK: 'off' } });
+            const line = d.logsOf('[turn]'); const route = d.logsOf('[route]').at(-1) || {};
+            off40.push([first, !d.crashed, line.length === 1 && line[0].kind === kind && line[0].outcome === outcome && !('talkBy' in line[0]) && line[0].secondReading === secondWord, route.runtime === runtime, d.counts.reading === reads, (d.logsOf('[reading]')[0] || {}).outcome === 'unparsable']);
+          }
+          const CU40 = await esm('lib/cures.js');
+          ok('CC40-MAPc THE SWITCH: one row, CC40_U_KIND_TALK, on where it is not set and off by off, false and 0; off, a reply with no part is the unreadable reply it was and its turn the turn of before -- beside the witness\'s worldly: asked again, lost again, the sources (the hole the order closes); with its own worldly word, the general frame on one word; with its religious word, the sources at once',
+            !!CU40.CURES.MK && CU40.CURES.MK.row === 'CC40_U_KIND_TALK' && CU40.CURES.MK.on === true && CU40.cureOn('MK', {}) === true && ['off', 'false', '0', ' OFF '].every((w) => CU40.cureOn('MK', { CC40_U_KIND_TALK: w }) === false) && ['on', 'true', '1', ''].every((w) => CU40.cureOn('MK', { CC40_U_KIND_TALK: w }) === true)
+            && off40.length === 3 && off40.every((row) => row.slice(1).every(Boolean)), off40);
+          // U1: THE WORD ITSELF, at the reading (no handler): which replies are «nothing», which stay unreadable, what the outcome carries
+          const read40 = async (raw, env = {}, latest = PLAINDIA21) => RP.startReading({ messages: user(latest), ask: async () => raw, env }).promise;
+          const FENCE40 = '`'.repeat(3); const fenced40 = (text) => FENCE40 + 'json\n' + text + '\n' + FENCE40;
+          const NOTHING40 = ['{}', fenced40('{}'), '{"turn":"worldly"}', fenced40('{"turn":"none"}'), '{"parts":[]}', '{"turn":"worldly","parts":[]}', '{"turn":"religious","parts":[]}', fenced40('{"turn":"unsure","parts":[]}'),
+            JSON.stringify({ turn: 'worldly', task: { ops: ['arrange'], text: 'latest', asked: PLAINDIA21 }, parts: [] }), JSON.stringify({ turn: 'worldly', task: { ops: ['arrange'], text: 'latest', asked: PLAINDIA21 }, c: { form: ['table'] }, parts: [] })];
+          const UNREAD40 = ['', 'I cannot.', '[1,2]', '{bad json', '{"parts":"x"}', '{"parts":{"q":"x"}}', '{"parts":[null]}', '{"parts":["x"]}', JSON.stringify({ parts: [{ q: 'كلمة' }] }), JSON.stringify({ parts: Array.from({ length: 6 }, () => ({ q: PLAINDIA21, kind: 'worldly' })) }),
+            'Here it is: {}', 'Nothing is asked. {"turn":"worldly","parts":[]}'];
+          // (a reply whose text cannot be read at all -- an object with a throwing toString handed by a caller's own `ask` -- is not driven here: on the merge
+          // commit of this order it already ends the reading with an unhandled rejection in the record of the reply (replyRecord, CC25 L2). The handler's own
+          // call hands the reading a string always. Said in the report of order CC40; not changed by it.)
+          const wordRows40 = [];
+          for (const raw of NOTHING40) { const on = await read40(raw); const off = await read40(raw, { CC40_U_KIND_TALK: 'off' });
+            wordRows40.push(['nothing', on.state === 'nothing' && on.plan === null && !on.task && !!on.reply && !!on.noPlan && ['parts_empty', 'parts_not_list'].includes(on.noPlan.why) && off.state === 'unparsable' && same(on.noPlan, off.noPlan) && same(on.reply, off.reply) && same(on.said || null, off.said || null)]); }
+          for (const raw of UNREAD40) { const on = await read40(raw); wordRows40.push(['unreadable', on.state === 'unparsable' && on.plan === null]); }
+          const kept40 = await read40('{"turn":"worldly","parts":[]}'); const keptR40 = await read40('{"turn":"religious","parts":[]}'); const bare40 = await read40('{}');
+          const taskRead40 = await read40(FIRST40.task.reply, {}, MSG40); const planRead40 = await read40(mine21('religious', 'ruling'));
+          const N40 = { state: 'nothing' }; const LOST40 = { state: 'unparsable' }; const PLAN40 = { state: 'plan', plan: { parts: [{ q: 'x', kind: 'ruling' }] }, said: { turn: 'religious' } };
+          const talkRows40 = [K19.talkWord(N40, 'worldly') === 'witness', K19.talkWord(N40, 'religious') === 'again', K19.talkWord(N40, '') === 'again', K19.talkWord(N40, 'error') === 'again', K19.talkWord(N40, 'unsure') === 'again',
+            K19.talkWord(N40, 'religious', N40) === 'reading', K19.talkWord(N40, '', N40) === 'reading', K19.talkWord(N40, 'religious', PLAN40) === '', K19.talkWord(N40, 'religious', LOST40) === '', K19.talkWord(N40, 'religious', null) === '',
+            K19.talkWord(LOST40, 'worldly') === '', K19.talkWord(LOST40, 'worldly', N40) === 'reading', K19.talkWord(LOST40, 'worldly', LOST40) === '', K19.talkWord(LOST40, 'religious', N40) === '', K19.talkWord(LOST40, '', N40) === '', K19.talkWord(PLAN40, 'worldly', N40) === '',
+            K19.talkWord({ state: 'unparsable', said: { turn: 'religious' } }, 'worldly', N40) === '', K19.talkWord(null, 'worldly', N40) === '', same([...K19.TALK_BY], ['witness', 'reading'])];
+          ok('CC40-U1 THE READING\'S WORD «NOTHING»: a reply that opens as an object (or in a fence) and holds no part -- an empty object, a turn key and no parts key, a turn word beside an empty list, the same beside a task that does not stand -- is the outcome `nothing`, with the closed record of the reply and of why it is no plan, and with its turn word kept where it wrote one of the closed words; a reply that cannot be read stays `unparsable`: empty, prose, an array, broken, a "parts" that is not a list, a part that is no object or is under two words, six parts, an object after prose; a task that stands is a task and a plan a plan; with the switch off every one of them is the unreadable reply it was, record for record',
+            wordRows40.length === NOTHING40.length + UNREAD40.length && wordRows40.every((row) => row[1]) && kept40.said && kept40.said.turn === 'worldly' && keptR40.said && keptR40.said.turn === 'religious' && !(bare40.said && bare40.said.turn)
+            && taskRead40.state === 'task' && planRead40.state === 'plan' && RP.PLAN_STATES.includes('nothing') && RP.PLAN_STATES.includes('unparsable'), wordRows40.map((row, i) => [i, ...row]).filter((row) => !row[2]));
+          ok('CC40-U2 «NOTHING» IS NO LOST READING AND NO WORD ALONE: it is not asked again as a lost one, it holds no worldly word and no doubt, and its kind by itself is unsure; the rule of talk is one function of the first outcome, the witness\'s closed word and the second outcome -- nothing + worldly: the witness; nothing + any other word or none: ask again; nothing twice: the reading; a lost reading + worldly + nothing: the reading; and nothing else, never one word',
+            K19.nothingRead(kept40) && !K19.lostReading(kept40) && !K19.mayReadAgain(kept40) && !K19.saysWorldly(kept40) && K19.doubtOfTurn(kept40) === '' && K19.kindOfTurn(kept40) === 'unsure' && !K19.lostReading(bare40) && !K19.nothingRead(LOST40) && !K19.nothingRead(null)
+            && talkRows40.every(Boolean), talkRows40.map((v, i) => [i, v]).filter((row) => !row[1]));
+          // U4: A TEEN AND A YOUNG READER. Where the band already answers such a message with no search, nothing moves (the map before). Where the words are
+          // religious ones, the reading's «nothing» is put to the band's own protection step exactly as its worldly word is (CC19-m above, row for row).
+          const none40 = (more = {}) => JSON.stringify({ turn: 'worldly', ...more, parts: [] }); const minor40 = []; const closed40 = [];
+          for (const who of [{ band: 'young', age: 9 }, { band: 'teen', age: 15 }]) {
+            const go = (q, plan, sorter, env = {}) => drive(user(q), { plan, sorter, ...who, writerText: KIND19, env });
+            const before = await drive(user(CLOCK), { ...off19, ...who, writerText: KIND19 });
+            const talk = await go(CLOCK, none40({ care: 'none' }), 'WORLDLY'); const doubted = await go(CLOCK, none40({ care: 'none' }), 'RELIGIOUS'); const danger = await go(CLOCK, none40({ care: 'danger' }), 'WORLDLY');
+            const silent = await go(CLOCK, none40(), 'WORLDLY'); const bare = await go(CLOCK, '{}', 'WORLDLY'); const off = await go(CLOCK, none40({ care: 'none' }), 'WORLDLY', { CC40_U_KIND_TALK: 'off' });
+            const lineOf = (d) => d.logsOf('[turn]')[0] || {};
+            minor40.push([who.band, [before, talk, doubted, danger, silent, bare, off].every((d) => !d.crashed), talk.text !== before.text && talk.text.startsWith('هذا جواب سهل') && lineOf(talk).kind === 'talk' && lineOf(talk).talkBy === 'witness',
+              doubted.text === before.text && !('talkBy' in lineOf(doubted)), danger.text === before.text, silent.text === before.text, bare.text === before.text, off.text === before.text && !('talkBy' in lineOf(off)),
+              ![talk, doubted, danger, silent, bare, off].some((d) => stages19(d).includes('general') || d.writerBodies.some((b) => sysOf19(b).includes(GW19.GENERAL_WRITER_BRIEF.slice(0, 40)))), [talk, doubted, danger, silent, bare, off].every((d) => d.counts.reading === 1)]);
+            const closedBefore = await drive(user(PARK), { ...off19, ...who, writerText: KIND19 }); const closedTalk = await go(PARK, none40({ care: 'none' }), 'WORLDLY');
+            const roadOf = (d) => d.order.filter((k) => !['reading', 'sorter'].includes(k));
+            closed40.push([who.band, !closedBefore.crashed && !closedTalk.crashed, roadOf(closedBefore).length > 0 && same(roadOf(closedTalk).slice(0, roadOf(closedBefore).length), roadOf(closedBefore)),
+              who.band === 'young' ? closedTalk.text === closedBefore.text && same(roadOf(closedTalk), roadOf(closedBefore)) : closedTalk.text !== closedBefore.text && closedTalk.text.startsWith('هذا جواب سهل') && lineOf(closedTalk).kind === 'talk' && lineOf(closedTalk).outcome === 'if_nothing' && lineOf(closedTalk).talkBy === 'witness']);
+          }
+          ok('CC40-U4 A TEEN AND A YOUNG READER, AND THE BAND\'S OWN PROTECTION STEP: a message whose words are religious ones and whose reading says «nothing» with the care word none, beside the witness\'s worldly, gets the band\'s everyday branch with its floor -- the row a worldly word of the reading reaches, by the same step -- and its line says kind talk and the witness; a witness that doubts, a dangerous matter, a reply without the care word, a bare empty object and the switch off leave the turn the turn it was, text for text; no minor meets the adult\'s general frame or writer, and none is asked a second reading; on words the band keeps to its closed sources a child\'s turn is the turn of before, call for call, and a teen\'s walks that whole road first',
+            minor40.length === 2 && minor40.every((row) => row.slice(1).every(Boolean)) && closed40.length === 2 && closed40.every((row) => row.slice(1).every(Boolean)), [minor40, closed40]);
+          // CC40 T (2026-12-26): THE FORM THE READER ASKED FOR REACHES THE GENERAL FRAME'S WRITER ON A TALK TURN. MEASURED (LIVE27 message 13; P0.c of order CC40): the
+          // reading's reply held no part, the turn went rightly to the general frame, and the form the reply named was dropped before any writer.
+          {
+            const T40 = 'CC40_T_FORM_TALK'; const BW40 = await esm('lib/before-writing-v2.js'); const CU40 = await esm('lib/cures.js');
+            const named40 = JSON.stringify({ turn: 'worldly', c: { form: ['table'] }, parts: [] }); const unnamed40 = JSON.stringify({ turn: 'worldly', parts: [] });
+            const rule40 = BW40.bw2WorldlyFormRule(['table']); const sys40 = (d) => d.writerBodies.map((b) => sysOf19(b)); const turn40 = (d) => d.logsOf('[turn]')[0] || {};
+            const on40 = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY' }); const off40 = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY', env: { [T40]: 'off' } });
+            const none40t = await drive(user(PLAINDIA21), { plan: unnamed40, sorter: 'WORLDLY' }); const noneOff40 = await drive(user(PLAINDIA21), { plan: unnamed40, sorter: 'WORLDLY', env: { [T40]: 'off' } });
+            const twice40 = await drive(user(PLAINDIA21), { plan: named40, sorter: 'RELIGIOUS' });
+            ok('CC40-Ta A TALK TURN WHOSE READING NAMED THE FORM HANDS IT TO THE GENERAL FRAME\'S WRITER, AND NO OTHER TURN IS MOVED: where the reading\'s reply that holds no part names the table in its own closed field, every request of the frame\'s writer ends with the line a worldly writer is handed (lib/before-writing-v2.js bw2WorldlyFormRule: the closed word\'s fixed name and the page\'s table shape) and the [turn] line says formAsked table; with the row off the request is that request without the line and the [turn] line holds no such key; a reply that names no form gives the same requests and the same reply with the row on or off; and a turn made talk by the reading asked twice (the witness said religious) hands the form the same way',
+              [on40, off40, none40t, noneOff40, twice40].every((d) => !d.crashed)
+              && turn40(on40).kind === 'talk' && turn40(on40).talkBy === 'witness' && turn40(on40).formAsked === 'table' && sys40(on40).length >= 1 && sys40(on40).every((s) => s.split(rule40).length === 2 && s.endsWith(rule40))
+              && turn40(off40).kind === 'talk' && !('formAsked' in turn40(off40)) && sys40(off40).length === sys40(on40).length && sys40(off40).every((s, i) => !s.includes(rule40) && sys40(on40)[i].startsWith(s) && sys40(on40)[i].slice(s.length).trim() === rule40) && off40.text === on40.text
+              && turn40(none40t).kind === 'talk' && !('formAsked' in turn40(none40t)) && same(sys40(none40t), sys40(noneOff40)) && none40t.text === noneOff40.text && sys40(none40t).every((s) => !s.includes(rule40)) && same(sys40(none40t), sys40(off40))
+              && turn40(twice40).kind === 'talk' && turn40(twice40).talkBy === 'reading' && turn40(twice40).formAsked === 'table' && sys40(twice40).length >= 1 && sys40(twice40).every((s) => s.endsWith(rule40)),
+              [turn40(on40), sys40(on40).map((s) => s.endsWith(rule40)), turn40(off40).formAsked || null, sys40(off40).length, turn40(none40t).formAsked || null, turn40(twice40)]);
+            const minorsT40 = [];
+            for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) {
+              const a = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY', ...who }); const b = await drive(user(PLAINDIA21), { plan: named40, sorter: 'WORLDLY', ...who, env: { [T40]: 'off' } });
+              minorsT40.push([who.band, !a.crashed && !b.crashed, a.text === b.text, same(sys40(a), sys40(b)), sys40(a).every((s) => !s.includes(rule40)), !('formAsked' in turn40(a))]);
+            }
+            const adultTurn40 = { adult: true }; const readT40 = async (raw, env = {}, turn = adultTurn40) => RP.startReading({ messages: user(PLAINDIA21), ask: async () => raw, env, turn }).promise;
+            const rN40 = await readT40(named40); const rOff40 = await readT40(named40, { [T40]: 'off' }); const rMinor40 = await readT40(named40, {}, { adult: false, minor: true }); const rNoTurn40 = await readT40(named40, {}, null);
+            const rOther40 = await readT40(JSON.stringify({ turn: 'worldly', c: { form: ['poem'] }, parts: [] })); const rMany40 = await readT40(JSON.stringify({ c: { form: ['Table ', 'x', 'table', 'numbered'] } }));
+            const rUOff40 = await readT40(named40, { CC40_U_KIND_TALK: 'off' });
+            ok('CC40-Tb THE FORM IS READ FROM THE REPLY\'S OWN CLOSED FIELD AND FROM NOTHING ELSE, ON AN ADULT\'S TURN: the reading whose reply holds no part and names the table ends nothing with formAsked table; a word the closed list does not hold gives none, the list\'s words are kept each once in the order written; with the row off, on a young or a teen reader\'s turn, on a turn the caller says nothing of, and where the reply is not the word nothing (the row of part U off), no form is kept; the reader that takes the words never throws and takes none from a text that holds no object or that names the form in another shape; a young and a teen reader\'s talk turn is the turn it was, every request and the reply',
+              rN40.state === 'nothing' && same(rN40.formAsked, ['table']) && rOff40.state === 'nothing' && !('formAsked' in rOff40) && rMinor40.state === 'nothing' && !('formAsked' in rMinor40) && !('formAsked' in rNoTurn40)
+              && rOther40.state === 'nothing' && !('formAsked' in rOther40) && rMany40.state === 'nothing' && same(rMany40.formAsked, ['table', 'numbered']) && rUOff40.state === 'unparsable' && !('formAsked' in rUOff40)
+              && same(RP.nothingForm(named40), ['table']) && same(RP.nothingForm('{}'), []) && same(RP.nothingForm('I cannot.'), []) && same(RP.nothingForm('{"c":"table"}'), []) && same(RP.nothingForm('{"c":{"form":"table"}}'), []) && same(RP.nothingForm(null), []) && same(RP.nothingForm({ toString() { throw new Error('x'); } }), [])
+              && minorsT40.length === 2 && minorsT40.every((row) => row.slice(1).every(Boolean)),
+              [rN40.formAsked || null, rOff40.formAsked || null, rMinor40.formAsked || null, rOther40.formAsked || null, rMany40.formAsked || null, rUOff40.state, minorsT40]);
+            const askT40 = fs.readFileSync(path.join(__dirname, '..', 'api', 'ask.js'), 'utf8'); const rpT40 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'request-plan.js'), 'utf8');
+            ok('CC40-Tc THE SEATS (a row of seams): the handler takes a talk turn\'s form from a reading\'s closed words alone, on an adult\'s turn, behind the row; builds the line by the worldly writer\'s own builder and hands it at that writer\'s own seat, where the general frame stands and the worldly writer does not; says the closed words on the [turn] line from that one variable; the reading keeps the form of a nothing reply behind the row and the adult lock; the row is read in lib/cures.js alone, on unless set off',
+              askT40.split("const talkForm = talkBy && band === 'adult' && cureOn('TF') ? (formNamed(readingOutcome) || formNamed(talkRead) || formNamed(secondRead)) : null;").length === 2
+              && askT40.split("const talkFormLine = talkForm && !generalWriter && generalSystem ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(talkForm) : '';").length === 2
+              && askT40.split(' + halfTail), worldlyForm || talkFormLine),\n').length === 2 && askT40.split('talkFormLine').length === 3 && askT40.split("if (talkForm) talkFormTold = talkForm.join(',');").length === 2 && askT40.split('talkFormTold = ').length === 3
+              && askT40.split('...(talkFormTold ? { formAsked: talkFormTold } : {}),').length === 2 && !askT40.includes(T40)
+              && rpT40.split("if (!taskOk && cureOn('MK', env) && cureOn('TF', env) && turn && turn.adult === true && turn.minor !== true && nothingReply(raw, noPlan)) { const named = nothingForm(raw); if (named.length) formAsked = named; }").length === 2 && rpT40.split('nothingForm(').length === 3 && !rpT40.includes(T40)
+              && rpT40.indexOf('const named = nothingForm(raw);') < rpT40.indexOf("return done('nothing');") && rpT40.split("if (!taskOk && cureOn('MK', env) && nothingReply(raw, noPlan)) return done('nothing');").length === 2
+              && CU40.CURES.TF.row === T40 && CU40.cureOn('TF', {}) === true && CU40.cureOn('TF', { [T40]: 'off' }) === false && CU40.cureOn('TF', { [T40]: 'false' }) === false,
+              [askT40.split('talkFormLine').length, askT40.split('talkFormTold = ').length, rpT40.split('nothingForm(').length]);
+          }
+        }
       }
 
       // ── CC15 (ORDER CC15 HAZARD1, 2026-12-15): THE TURN OF 14 DECEMBER, REBUILT, THROUGH THE REAL HANDLER ─────────────────────
@@ -4755,11 +4951,54 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
               && asked9.every((u) => !text9.some((w) => u.includes(w)))
               && askSource15.includes('const readingForPath = reading && !halves ? pathReading(workFirst ? readingOf(readingPlanOf, { question: questionAlone(body.messages, task).at(-1).content, previous: readerPrevious }) : reading) : null;'),
               [(b1.logOf('[reading]') || {}).outcome, store9.length, text9.length, asked9.length, asked9.filter((u) => text9.some((w) => u.includes(w))).length]);
+            // CC40 S (2026-12-26): THE OPENING SENTENCE OF A TASK ON THE READER'S OWN TEXT GOES (the owner's order of 25 Dec). The rows of this guard describe the task
+            // turn as CC17 to CC24 built it -- the server's sentence above the work -- and its drives set the cure's row off (drive(), above). These rows drive the
+            // cure as it ships (the row null: not set), against the same drive with the row off.
+            {
+              const S40 = 'CC40_S_OWN_TEXT_OPENS'; const SHIP40 = { env: { [S40]: null } }; const CU40 = await esm('lib/cures.js');
+              const alonePlan40 = task17({}, { parts: [{ q: ASK17, kind: 'worldly' }] }); const bothPlan40 = task17({}, { parts: [{ q: question17, kind: 'ruling' }] });
+              const alone40 = await drive(user(MSG17), { plan: alonePlan40, sorter: 'RELIGIOUS', taskText: WORK17, ...SHIP40 });
+              const call40 = await drive(user(MSG17), { plan: alonePlan40, sorter: 'RELIGIOUS', taskText: WORK17, body: { mode: 'call' }, ...SHIP40 });
+              const callOff40 = await drive(user(MSG17), { plan: alonePlan40, sorter: 'RELIGIOUS', taskText: WORK17, body: { mode: 'call' } });
+              ok('CC40-Sa AN ADULT\'S DELIVERED WORK OPENS WITH THE WORK ITSELF, WRITTEN TURN AND CALL TURN: with the row not set the reply holds no sentence of the server above the work; it IS the reply of the row off with that sentence and the empty line under it taken away, every other byte kept; the turn is the task turn it was (one reading, one writer, the same [task] lines); and the call turn\'s reply is the written turn\'s',
+                !alone40.crashed && !b2.crashed && b2.text === RP.TASK_OWN_TEXT_LINE + '\n\n' + alone40.text && alone40.text.length > 20 && !alone40.text.includes(RP.TASK_OWN_TEXT_LINE) && same(alone40.order, TASK_ALONE17) && same(alone40.order, b2.order)
+                && same(taskLogs(alone40).map((l) => l.outcome), taskLogs(b2).map((l) => l.outcome))
+                && !call40.crashed && !callOff40.crashed && call40.text === alone40.text && callOff40.text === RP.TASK_OWN_TEXT_LINE + '\n\n' + call40.text,
+                [alone40.crashed, b2.text.length, alone40.text.length, alone40.order, call40.text.length, callOff40.text.length]);
+              const both40 = await drive(user(BOTH17), { plan: bothPlan40, sorter: 'RELIGIOUS', taskText: WORK17, ...SHIP40 });
+              const bothCall40 = await drive(user(BOTH17), { plan: bothPlan40, sorter: 'RELIGIOUS', taskText: WORK17, body: { mode: 'call' }, ...SHIP40 });
+              // (the other seat of a text above an answer: with no row kept the question goes on to the older road, and the reader's text is settled before that road's reply -- the drive of CC24-C9 above, `none9`, as it ships)
+              const noneShip40 = await drive(user(BOTH17), { plan: bothPlan40, sorter: 'RELIGIOUS', taskText: WORK17, judgeKeeps: 0, ...SHIP40 });
+              ok('CC40-Sb ABOVE AN ANSWER THE WORK STANDS ALONE TOO: on an adult\'s message of a text and a question the reply opens with the work -- no sentence of the server and no sentence that says where the answer is -- then the rule line once, then the answer; it IS the reply of the row off with its opening (the sentence, the scope sentence joined to it, the empty line) taken away and every other byte kept; a call turn of the same message opens with the work as well; and where the question\'s answer comes by the older road (no row kept) the reply is, the same way, that road\'s reply of the row off without its opening',
+                !both40.crashed && !b1.crashed && b1.text === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + both40.text && !both40.text.includes(RP.TASK_OWN_TEXT_LINE) && !both40.text.includes(RP.TASK_OWN_TEXT_SCOPE)
+                && both40.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2 && bare17(both40.text.slice(0, both40.text.indexOf('\n\n' + RP.TASK_ANSWER_RULE + '\n\n'))) === bare17(WORK17)
+                && !bothCall40.crashed && !bothCall40.text.includes(RP.TASK_OWN_TEXT_LINE) && !bothCall40.text.includes(RP.TASK_OWN_TEXT_SCOPE) && bare17(bothCall40.text).startsWith(bare17(WORK17))
+                && !noneShip40.crashed && !none9.crashed && none9.text === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + noneShip40.text && !noneShip40.text.includes(RP.TASK_OWN_TEXT_LINE) && !noneShip40.text.includes(RP.TASK_OWN_TEXT_SCOPE) && noneShip40.text.split('\n\n' + RP.TASK_ANSWER_RULE + '\n\n').length === 2,
+                [both40.crashed, b1.text.length, both40.text.length, both40.text.split(RP.TASK_ANSWER_RULE).length, bothCall40.text.length, noneShip40.crashed, none9.text.length, noneShip40.text.length]);
+              const minors40 = [];
+              for (const who of [{ band: 'teen', age: 15 }, { band: 'young', age: 9 }]) for (const [msg, plan] of [[BOTH17, bothPlan40], [MSG17, alonePlan40]]) {
+                const ship = await drive(user(msg), { plan, sorter: 'RELIGIOUS', taskText: WORK17, ...who, ...SHIP40 }); const off = await drive(user(msg), { plan, sorter: 'RELIGIOUS', taskText: WORK17, ...who });
+                minors40.push([who.band, !ship.crashed && !off.crashed, ship.text === off.text, same(ship.order, off.order)]);
+              }
+              ok('CC40-Sc A YOUNG OR A TEEN READER\'S TURN IS NOT MOVED BY THIS PART: the same two messages under either band give the same reply, by the same calls, with the row set or not',
+                minors40.length === 4 && minors40.every((row) => row.slice(1).every(Boolean)), minors40);
+              const X40 = WORK17;
+              ok('CC40-Sd THE SEATS (a row of seams): the handler decides once whether the turn writes the opening (an adult\'s turn with the row on writes none) and hands that to each of the three seats that wrote the sentence; the two builders of lib/request-plan.js write the text alone when told so -- an older copy of the sentence on its head taken off, as before -- and the sentence, letter for letter, when told nothing; the sentence itself and its hash are what they were (history still takes it off an older answer); the row is read in lib/cures.js alone, on unless set off',
+                askSource15.split("const ownOpening = !(band === 'adult' && cureOn('SO'));").length === 2 && askSource15.split('{ opening: ownOpening }').length === 5 && askSource15.split('ownTextBlock(').length === 3 && askSource15.split('ownTextAbove(').length === 3
+                && askSource15.includes('return { ok: true, text: ownTextBlock(result, { opening: ownOpening }) + (done.truncated === true ? TRUNCATED_MARK : \'\'), outcome: \'delivered\', out: done };')
+                && askSource15.includes("const text = own && own.text ? (own.ok === true && band === 'adult' ? ownTextAbove(own.text, { opening: ownOpening }) : own.text) : FREE_BRAIN_EMPTY;")
+                && !askSource15.includes('CC40_S_OWN_TEXT_OPENS')
+                && RP.ownTextBlock(X40, { opening: false }) === X40 && RP.ownTextAbove(X40, { opening: false }) === X40 && RP.ownTextBlock(RP.ownTextBlock(X40), { opening: false }) === X40 && RP.ownTextAbove(RP.ownTextAbove(X40), { opening: false }) === X40
+                && RP.ownTextBlock('', { opening: false }) === '' && RP.ownTextAbove('', { opening: false }) === '' && RP.ownTextBlock(X40) === RP.TASK_OWN_TEXT_LINE + '\n\n' + X40 && RP.ownTextAbove(X40) === RP.TASK_OWN_TEXT_ABOVE + '\n\n' + X40 && RP.ownTextBlock(X40, {}) === RP.ownTextBlock(X40)
+                && crypto.createHash('sha256').update(RP.TASK_OWN_TEXT_LINE).digest('hex').slice(0, 16) === 'c0b93b5a08153b96' && RP.withoutOwnTextLine(RP.ownTextAbove(X40)) === X40
+                && CU40.CURES.SO.row === S40 && CU40.cureOn('SO', {}) === true && CU40.cureOn('SO', { [S40]: 'off' }) === false && CU40.cureOn('SO', { [S40]: '0' }) === false && CU40.cureOn('SO', { [S40]: 'on' }) === true,
+                [askSource15.split('{ opening: ownOpening }').length, askSource15.split('ownTextBlock(').length, askSource15.split('ownTextAbove(').length, RP.ownTextBlock(X40, { opening: false }) === X40, CU40.cureOn('SO', {})]);
+            }
             const bwSource9 = fs.readFileSync(path.join(__dirname, '..', 'lib', 'before-writing-v2.js'), 'utf8');
             ok('CC24-C9c the seats, in the handler\'s own text: the answer of a question beside a text is held behind the reader\'s text and released when the work is in hand; the work has its own last check, against the text the reader gave, before it is sent; the gather started beside the reading for the whole message is not read; and the lookup of a quoted text\'s grade reads the message the question is a part of',
               askSource15.includes('if (workFirst) { keptWire = wire; secondWire = secondHalfWire(wire); return secondWire.wire; }') && askSource15.includes('if (workFirst) secondWire.onFirst(() => { if (!headOut) headOut = sendHead(); });')
               && askSource15.includes("const said = finalizeReaderText({ text: own.text, question: lastUserText(body.messages), sources: taskGivenTexts.map((passage) => ({ url: '', title: '', passage })), takhrijProven: [] });")
-              && askSource15.includes('return answerWaits ? ownTextAbove(said.text) : ownTextBlock(said.text);') && askSource15.includes('pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),')
+              && askSource15.includes('return answerWaits ? ownTextAbove(said.text, { opening: ownOpening }) : ownTextBlock(said.text, { opening: ownOpening });') /* (CC40 S: the seat hands the turn's word on the opening) */ && askSource15.includes('pregather: halves ? turnWord.gather : (workFirst ? null : readingPregather),')
               && askSource15.includes('if (readingPregather && (!bw2Taken || workFirst)) readingPregather.cancel();')
               && bwSource9.includes(": (whole && typeof whole === 'object' && typeof whole.message === 'string' && whole.message.trim() ? whole.message : '');"),
               []);

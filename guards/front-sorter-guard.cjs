@@ -270,10 +270,11 @@ async function main() {
       // system is still the one handed to the free brain, exactly as this check asks.
       // CC15 P2/P3/P4: the same call, inside one more appendDepthBlock that adds the turn's note (lib/request-plan.js writerTurnNote; '' on every other turn)
       // CC28 T2: the same call, inside one more appendDepthBlock that adds the form the reader asked the answer in (bw2WorldlyFormRule; '' on every other turn)
+      // CC40 T: the same call; its last block is the worldly writer's form line or, on a talk turn whose reading named a form, the same line for the general frame's writer ('' on every other turn)
       // CC30 U1: the same call; the general writer's instruction is asked with the turn's no-fork word, and the loop is told that word only where the
       // general writer's frame is the system (a frame that was not replaced keeps the free brain's instruction and every tool it names)
       && askSource.includes('          noFork: !!generalWriter && writerNoFork,\n') && askSource.includes("    const writerNoFork = cureOn('U1');\n")
-      && /system: appendDepthBlock\(appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\{ noFork: writerNoFork \}\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource) && askSource.includes(' + halfTail), worldlyForm),\n')
+      && /system: appendDepthBlock\(appendDepthBlock\(appendDepthBlock\(generalWriter \|\| generalSystem \|\| system, generalWriter \? buildGeneralWriterInstruction\(\{ noFork: writerNoFork \}\) : buildFreeBrainInstruction\(\{ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion \}\)\),\s*writerTurnNote\(/.test(askSource) && askSource.includes(' + halfTail), worldlyForm || talkFormLine),\n')
       && /\n          system,\n          model,\n          maxTokens,\n          usePremium,\n          effort: round2Effort,\n          providerUrl: ANTHROPIC_URL,/.test(askSource));
     ok('F9 the classifyImpermissibleRequest site is untouched', /const impermissible = effectiveRoute === 'GEN'/.test(askSource));
     ok('F10 the route log keeps base fields and closed tags only in the final answer-log note',
@@ -392,6 +393,14 @@ async function main() {
         // turn is the general frame the witness's word gives, as these rows have always read it). Every other drive is answered as before.
         if (sorter === 'WORLDLY' && typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
           return jsonResponse(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: READING_OTHER_WORDS, kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+        }
+        // CC40 U6 (2026-12-26): THE STAND-IN'S READING IS A READING THAT FAILED, AS THESE ROWS MEANT. This stand-in handed the reading the judge's reply -- a
+        // well-formed object that holds no part. Since CC40 U such a reply is the reading's word nothing (lib/request-plan.js nothingReply), and nothing said
+        // twice makes a talk turn; the rows that drive this stand-in read a turn whose reading was LOST and lost again when asked again (the sources). The
+        // reading is re-seated on a reply that cannot be read -- prose -- and every expectation stands as it was. The judge's request and every other
+        // request are answered as before.
+        if (typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
+          return jsonResponse(u, { content: [{ type: 'text', text: 'stand-in: no plan was written.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }
         if (b.stream) {
           let done = false;

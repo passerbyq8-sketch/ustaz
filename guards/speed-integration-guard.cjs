@@ -175,6 +175,14 @@ async function makeServer(root) {
         if (scenario.sorter === 'WORLDLY' && typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
           return json(u, { content: [{ type: 'text', text: JSON.stringify({ turn: 'worldly', parts: [{ q: 'مسألة من أمور الدنيا بصياغة ليست من كلام السائل', kind: 'worldly' }] }) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }
+        // CC40 U6 (2026-12-26): THE STAND-IN'S READING IS A READING THAT FAILED, AS THESE ROWS MEANT. This stand-in handed the reading the judge's reply -- a
+        // well-formed object that holds no part. Since CC40 U such a reply is the reading's word nothing (lib/request-plan.js nothingReply), and nothing said
+        // twice makes a talk turn; the rows that drive this stand-in read a turn whose reading was LOST and lost again when asked again (the sources). The
+        // reading is re-seated on a reply that cannot be read -- prose -- and every expectation stands as it was. The judge's request and every other
+        // request are answered as before.
+        if (typeof b.system === 'string' && b.system.startsWith(RP26.REQUEST_PLAN_SYSTEM)) {
+          return json(u, { content: [{ type: 'text', text: 'stand-in: no plan was written.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
+        }
         if (b.system === FSORT.FRONT_SORTER_SYSTEM && scenario.sorter) {
           return json(u, { content: [{ type: 'text', text: scenario.sorter }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
         }
