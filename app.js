@@ -601,7 +601,7 @@ const QURAN_RECITER='Hudhaify_64kbps';// الحذيفي 64kbps
 // recitation. The only other folder the players accept; any other value falls back to QURAN_RECITER.
 const MEM86_KIDS_RECITER='Minshawy_Teacher_128kbps';// In that folder the files of these ayat do not hold that ayah alone (a neighbour's sound, or its own and then the next one's; 39:6: 41
 // minutes of it), so with the children's voice on QURAN_RECITER reads them. The children's section holds the same ayat (baraem/hafiz.js, READ_BY).
-const MEM86_KIDS_BY_RECITER={'2:18':1,'39:6':1,'41:3':1,'48:3':1,'51:22':1,'51:23':1,'89:29':1};// ============================================================
+const MEM86_KIDS_BY_RECITER={'2:18':1,'2:286':1,'5:117':1,'39:6':1,'41:3':1,'43:26':1,'43:27':1,'48:3':1,'48:4':1,'51:22':1,'51:23':1,'51:24':1,'56:86':1,'56:87':1,'89:29':1,'89:30':1};// ============================================================
 // خريطة أسماء السور → أرقامها (لبناء رابط تلاوة everyayah)
 // ============================================================
 // الاسم للعرض، والرقم لبناء رابط MP3 (everyayah.com / القارئ 64kbps).
