@@ -4571,13 +4571,98 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
     const fs40 = require('fs'); const src40 = (rel) => fs40.readFileSync(path.join(REPO, rel), 'utf8').split(String.fromCharCode(13, 10)).join(NL40);
     const tk40 = src40('lib/takhrij.js'); const bw40 = src40('lib/before-writing-v2.js');
     ok('CC40-Hc THE SEATS OF H3: the pass reads the caller\'s word alone (no switch is read in the takhrij module) -- at the state it keeps the book\'s next words in, at the exit of a going-on span, and at the slot, where the hadith\'s end comes first and the rules of before second; the turn hands the word once, at its unit pass',
-      tk40.split('const slot = (input.hadithEnd === true && !isCard ? hadithEndAfter(original, target, state.next, runFence) : null) || parentheticalSlot(original, target, ceiling);').length === 2
+      tk40.split('const slot = (input.hadithEnd === true && !isCard ? hadithEndAfter(original, target, state.next, runFence, { pastStop: input.pastStop === true }) : null) || parentheticalSlot(original, target, ceiling);').length === 2
       && tk40.split('if (state.wantNext === true) { const after = hadithNextWords(narrationOf(atom), matn); if (after.length > (Array.isArray(state.next) ? state.next.length : 0)) state.next = after; }').length === 2
       && tk40.split('input.hadithEnd === true').length === 4 && tk40.split('if (through && through.at >= target.end) {').length === 2 && !tk40.includes('cureOn')
       && bw40.split('        hadithEnd: hadithFormOn,' + NL40).length === 2 && bw40.split('hadithEnd:').length === 2,
       JSON.stringify([tk40.split('input.hadithEnd === true').length, bw40.split('hadithEnd:').length]));
   }
 
+
+  // ---------------------------------------------------------------- CC45 T (2026-12-27): THE BRACKET -- A GRADER'S OWN ENTRY, AND THE CLOSING MARK
+  // MEASURED (order CC45 T1; the twenty graders' books of the ladder, 85,068 passages): a grader writes his ruling on a star line after the names of the narrators, or
+  // after the matn at the end of his chain; the reader read neither, and the brackets said that no ruling was found. Two shapes were read by hand on sixty entries
+  // each and are read; the star line with a weak ruling and the ruling in round brackets missed, and are not. (CU-09-T1-RULE.txt, CU-09-T1-SAMPLE.txt.)
+  {
+    const NL45 = String.fromCharCode(10);
+    const SAHIH = '\u0635\u062d\u064a\u062d'; const HASAN = '\u062d\u0633\u0646'; const WEAK = '\u0636\u0639\u064a\u0641'; const HAD = '\u062d\u062f\u064a\u062b'; const THIS = '\u0647\u0630\u0627';
+    const NAMES = OTHER; const PART45 = MATN.split(' ').slice(0, 2).join(' ');
+    const star = (word, { quote = '\u00ab' + MATN + '\u00bb', between = ' ' + NAMES + ' .', after = '', no = 12, next = 13, tail = '' } = {}) => 'X' + NL45 + no + ' - ' + quote + between + NL45 + ' * ' + word + tail + ' .' + NL45 + NAMES + after + NL45 + next + ' - \u00ab' + NAMES + '\u00bb';
+    const said = (word, { closer = '\u00bb', opener = '\u00ab', head = THIS + ' ' + HAD + ' ', after = '', next = 13 } = {}) => 'X' + NL45 + '12 - ' + NAMES + ' ' + opener + MATN + closer + ' .' + NL45 + head + word + ' .' + NL45 + NAMES + after + NL45 + next + ' - ' + NAMES;
+    const read = (text, m = MATN) => T.rulingInEntry(text, m);
+    const good = [read(star(SAHIH)), read(star(HASAN)), read(star(SAHIH, { next: 12 })), read(said(SAHIH)), read(said(HASAN))];
+    ok('CC45-Ta A GRADER\'S OWN ENTRY IS READ WHERE ITS SOUND RULING DOES NOT STAND FIRST (T1, two shapes): the star line that holds the ruling alone after the names of the narrators; and, right after the directed closing mark, one word, the word for a hadith and the ruling closed by a stop -- the entry whole, up to the next number, which is its own plus one or its own again; [control] the reader of before reads none of them',
+      good.join() === [SAHIH, HASAN, SAHIH, SAHIH, HASAN].map((w) => T.foldArabic(w)).join() && [star(SAHIH), star(HASAN), said(SAHIH), said(HASAN)].every((t) => T.rulingWrittenFor(t, MATN) === ''),
+      JSON.stringify([good.map((g) => g.length), [star(SAHIH), said(SAHIH)].map((t) => T.rulingWrittenFor(t, MATN).length)]));
+    const silent = {
+      starWeak: star(WEAK), starMore: star(SAHIH, { tail: ' ' + NAMES }), starNoNames: star(SAHIH, { between: ' .' }), starTwoQuotes: star(SAHIH, { between: ' \u00ab' + NAMES + '\u00bb ' + NAMES + ' .' }),
+      notWhole: star(SAHIH).split(NL45 + '13 - ')[0], farNext: star(SAHIH, { next: 19 }), partApart: star(SAHIH, { after: ' \u00ab' + PART45 + '\u00bb ' + NAMES }), otherRuling: star(SAHIH, { after: '. ' + HAD + ' ' + WEAK + '.' }),
+      saidWeak: said(WEAK), saidStraight: said(SAHIH, { opener: '"', closer: '"' }), saidNoWord: said(SAHIH, { head: THIS + ' ' }), saidPart: said(SAHIH, { after: ' \u00ab' + PART45 + '\u00bb' }),
+      bracket: 'X' + NL45 + '12 - \u00ab' + MATN + '\u00bb . (' + SAHIH + ')' + NL45 + '13 - ' + NAMES, folded: star(SAHIH).split(NL45).join(' '),
+      twoDisagree: star(SAHIH) + NL45 + NAMES + star(HASAN, { no: 14, next: 15 }).slice(1), nothing: '', none: null };
+    const loud = Object.entries(silent).filter(([, t]) => read(t) !== '').map(([k]) => k);
+    ok('CC45-Ta ...AND SILENCE EVERYWHERE ELSE: a weak ruling (either shape), a line with more than the ruling, no narrators named, a second quotation before the line, an entry not seen whole, a next number that is not the next, a part of the hadith quoted apart later, the word for a hadith with another ruling later, straight marks or no word for a hadith (the second shape), a ruling in round brackets, two entries that disagree, a passage whose lines are gone, no passage; and another hadith than the entry\'s',
+      loud.length === 0 && read(star(SAHIH), NAMES + ' ' + MATN) === '', loud.join());
+
+    // through the pass: a collector of the ladder confirms, a grader's entry carries the ruling in its lines alone
+    const LADDER45 = await esm('lib/takhrij-ladder.js'); const book = { subjectId: ((LADDER45.TAKHRIJ_LADDER.find((r) => !r.grader && !r.shaykh) || {}).ids || [])[0] }; const grader = 'FC-002053'; const second = LADDER45.RULING_BOOK_IDS[0];
+    const seen45 = []; const foldedStar = star(SAHIH).split(NL45).join(' ');
+    const look45 = (lined) => async (matns, options) => { seen45.push(options || {}); return matns.map((m) => ({ matn: m, subjectIds: [book.subjectId, grader], atoms: [atomFor(MATN, '\u0639\u0645\u0631'), foldedStar], ...(options && options.lines === true && lined ? { lined: ['', star(SAHIH)] } : {}) })); };
+    const TEXT45 = atomFor('X', 'Y').split(': ')[1] + ': \u00ab' + MATN + '\u00bb.';
+    const memoG = new Map(); const tail45 = (r) => String((r.entries[0] || {}).parenthetical || '').split(' \u00b7 ').pop();
+    const off45 = await T.applyTakhrij(TEXT45, { env: ON, lookup: look45(true), memo: memoG }); const offAsked = seen45.splice(0);
+    const on45 = await T.applyTakhrij(TEXT45, { env: ON, lookup: look45(true), memo: memoG, graderEntries: true }); const onAsked = seen45.splice(0);
+    const bare45 = await T.applyTakhrij(TEXT45, { env: ON, lookup: look45(false), graderEntries: true }); const word45 = []; for (const v of ['true', 1, {}, null, false]) word45.push((await T.applyTakhrij(TEXT45, { env: ON, lookup: look45(true), graderEntries: v })).text === off45.text);
+    const hOff = await T.gradingHeadForQuestion({ question: '\u0645\u0627 \u062f\u0631\u062c\u0629 ' + HAD + ' \u00ab' + MATN + '\u00bb\u061f', env: ON, lookup: look45(true) });
+    const hOn = await T.gradingHeadForQuestion({ question: '\u0645\u0627 \u062f\u0631\u062c\u0629 ' + HAD + ' \u00ab' + MATN + '\u00bb\u061f', env: ON, lookup: look45(true), graderEntries: true });
+    const hBoth = await T.gradingHeadForQuestion({ question: '\u0645\u0627 \u062f\u0631\u062c\u0629 ' + HAD + ' \u00ab' + MATN + '\u00bb\u061f', env: ON, lookup: look45(true), bothReadings: true });
+    const hNone = await T.gradingHeadForQuestion({ question: 'x', env: ON, lookup: look45(true), bothReadings: true });
+    ok('CC45-Tb THE PASS READS IT ON THE CALLER\'S WORD ALONE (graderEntries, the word true and nothing else): the brackets carry the ruling where the pass of before says that none was found, and so does the head of the asked text -- asked for in both readings it is one call that answers the head of before and, beside it, that one (nothing at all where no head applies); the lookup is asked for the lines on that word only; a state kept in the turn\'s memo without the word is not taken with it; a lookup that gives no lines gives the brackets of before',
+      !!book.subjectId && off45.text.includes(' (') && tail45(off45) !== SAHIH && tail45(on45) === SAHIH && on45.text !== off45.text && word45.length === 5 && word45.every(Boolean) && bare45.text === off45.text
+      && offAsked.length > 0 && offAsked.every((o) => !('lines' in o)) && onAsked.length > 0 && onAsked.every((o) => o.lines === true)
+      && !!hOff && !!hOn && hOff.head !== hOn.head && hOn.head.includes(SAHIH) && !hOff.head.includes(SAHIH)
+      && !!hBoth && hBoth.head === hOff.head && !!hBoth.entries && hBoth.entries.head === hOn.head && !('entries' in hOff) && !('entries' in hOn) && hNone === null,
+      JSON.stringify([!!book.subjectId, tail45(off45).length, tail45(on45).length, word45, bare45.text === off45.text, offAsked.length, onAsked.length, !!hOff, !!hOn, hOff && hOn && hOff.head !== hOn.head]));
+    // the ruling books are asked where they were asked before the entry was read: a second grader is heard, and the graders' agreement judges both
+    const asked45 = []; const lookTwo = (word) => async (matns, options) => { asked45.push((options && options.bookIds || []).join() === LADDER45.RULING_BOOK_IDS.join()); return matns.map((m) => (asked45[asked45.length - 1] ? { matn: m, subjectIds: [second], atoms: ['X 5 - \u00ab' + MATN + '\u00bb. (' + word + ')'] }
+      : { matn: m, subjectIds: [book.subjectId, grader], atoms: [atomFor(MATN, '\u0639\u0645\u0631'), foldedStar], ...(options && options.lines === true ? { lined: ['', star(SAHIH)] } : {}) })); };
+    const two45 = async (word, o) => { asked45.length = 0; const r = await T.applyTakhrij(TEXT45, { env: ON, lookup: lookTwo(word), ...o }); return [tail45(r), asked45.filter(Boolean).length]; };
+    const agreeOn = await two45(SAHIH, { graderEntries: true }); const splitOn = await two45(HASAN, { graderEntries: true }); const splitOff = await two45(HASAN, {});
+    ok('CC45-Tb ...IT ADDS AND NEVER REPLACES: with an entry\'s ruling in hand the ruling books are still asked, once, as before; a second grader of the same ruling leaves it, one of another ruling makes the no-grade words (the agreement of the graders stays) and never one grade in the place of another; [control] without the word the second grader\'s ruling stands alone',
+      JSON.stringify(agreeOn) === JSON.stringify([SAHIH, 1]) && splitOn[0] === tail45(off45) && splitOn[1] === 1 && JSON.stringify(splitOff) === JSON.stringify([HASAN, 1]), JSON.stringify([agreeOn.map((x) => String(x).length), splitOn.map((x) => String(x).length), splitOff.map((x) => String(x).length)]));
+    // the runner: the lines ride beside the rows, for a grader's book alone, and no row gains a field
+    const TOOLS45 = await esm('lib/free-brain/tools.js'); const rows45 = []; const ctx45 = [];
+    const hit45 = (id, text) => ({ atom_id: id + ':0001', subject_id: id, book_title: 'B', author: 'A', text, page_citable: false, numbering: 'auto', truncated: false, score: 1 });
+    const fetch45 = async () => { const body = JSON.stringify({ hits: [hit45(book.subjectId, 'L1' + NL45 + 'L2 ' + MATN), hit45(grader, star(SAHIH))] }); return { ok: true, status: 200, headers: { get: (k) => (/content-type/iu.test(k) ? 'application/json' : null) }, text: async () => body, json: async () => JSON.parse(body) }; };
+    const base45 = T.runnerLookup(async (name, input, ctx) => { ctx45.push('linesOf' in ctx); const out = await TOOLS45.runTool(name, input, ctx); rows45.push(JSON.stringify(out.added.map((r) => ({ ...r, ref: 0 })))); return out; }, { table: TOOLS45.createEvidenceTable(), degraded: [], spend: [], libFlagValue: 'on', libToken: 'guard-token', fetchImpl: fetch45 });
+    const [plain45] = await base45([MATN]); const [lined45] = await base45([MATN], { lines: true });
+    ok('CC45-Tc THE LINES RIDE BESIDE THE ROWS: asked for them, the runner gives each grader\'s passage with its line breaks (another book\'s as nothing) and the same atoms, ids and rows as before, byte for byte -- no row carries the lines; not asked, the answer has no such field and the tool is not told',
+      plain45.atoms.length === 2 && !plain45.atoms.some((a) => a.includes(NL45)) && !('lined' in plain45) && JSON.stringify(plain45) === JSON.stringify({ ...lined45, lined: undefined })
+      && Array.isArray(lined45.lined) && lined45.lined.length === 2 && lined45.lined[0] === '' && lined45.lined[1] === star(SAHIH).trim() && rows45.length === 2 && rows45[0] === rows45[1] && ctx45.join() === 'false,true',
+      JSON.stringify([plain45.failure, plain45.atoms.length, lined45.lined && lined45.lined.map((x) => x.length), rows45.length === 2 && rows45[0] === rows45[1], ctx45]));
+
+    // T2: the closing mark. The four forms of CC44 D2 (LIVE33 Q5): a question mark or a stop inside the second span's marks, straight or directed; and none inside.
+    const REST45 = '\u0648\u0625\u0646\u0645\u0627 \u0644\u0643\u0644 \u0627\u0645\u0631\u0626 \u0645\u0627 \u0646\u0648\u0649';
+    const whole45 = (m) => ({ matn: m, subjectIds: ['FC-000645', 'FC-000648'], atoms: [0, 1].map(() => atomFor(MATN + '\u060c ' + REST45, '\u0639\u0645\u0631')) }); const lookE = async (matns) => matns.map(whole45);
+    const forms = { question: ['"', '\u061f"'], directed: ['\u00ab', '\u061f\u00bb'], stop: ['"', '."'], none: ['"', '"'] }; const gotF = {};
+    for (const [k, [open, close]] of Object.entries(forms)) { const text = atomFor('X', 'Y').split(': ')[1] + ': \u00ab' + MATN + '\u00bb\u060c ' + NAMES.split(' ')[0] + ': ' + open + REST45 + close + (k === 'none' ? '\u060c' : '') + ' ' + NAMES + '.'; const pass = (o) => T.applyTakhrij(text, { env: ON, lookup: lookE, hadithEnd: true, ...o }); gotF[k] = { close, on: (await pass({ pastStop: true })).text, off: (await pass({})).text, no: (await pass({ pastStop: 'true' })).text }; }
+    const BR45 = ' (\u0645\u062a\u0641\u0642 \u0639\u0644\u064a\u0647)'; const n45 = (t, s) => t.split(s).length - 1;
+    const walk45 = Object.entries(forms).map(([k, [open, close]]) => { const text = '\u00ab' + MATN + '\u00bb\u060c ' + NAMES.split(' ')[0] + ': ' + open + REST45 + close + (k === 'none' ? '\u060c' : '') + ' ' + NAMES + '.'; const target = { start: 0, end: MATN.length + 2, matn: MATN }; const next = T.hadithNextWords(atomFor(MATN + '\u060c ' + REST45, '\u0639\u0645\u0631'), MATN);
+      const at = (o) => (T.hadithEndAfter(text, target, next, -1, o) || { at: -1 }).at; const bare = text.indexOf(REST45) + REST45.length; return [k, at({ pastStop: true }) - bare, at({}) - bare, at(undefined) - bare, close.length]; });
+    ok('CC45-Td A STOP INSIDE THE QUOTATION MARKS IS PART OF THE QUOTATION (T2, pastStop; the witness\'s four forms): with a question mark or a full stop before the closing mark, straight or directed, the hadith\'s end is after the mark -- [control] not asked, it is before the stop, inside the marks, as before; with no stop inside it is after the mark either way',
+      walk45.every(([k, on, off, no, len]) => on === len && off === (k === 'none' ? len : 0) && no === off), JSON.stringify(walk45));
+    ok('CC45-Td ...AND THE PASS WRITES THEM THERE, ONCE: the brackets right after the closing mark in the four forms; asked with another value than true, the pass of before byte for byte; the form with no stop inside is the same with and without the word',
+      Object.values(gotF).every((g) => g.on.includes(REST45 + g.close + BR45) && n45(g.on, BR45) === 1 && g.no === g.off) && gotF.none.on === gotF.none.off && ['question', 'directed', 'stop'].every((k) => gotF[k].on !== gotF[k].off),
+      JSON.stringify(Object.entries(gotF).map(([k, g]) => [k, g.on.indexOf(BR45), g.off.indexOf(BR45), g.on === g.off])));
+    const fs45 = require('fs'); const src45 = (rel) => fs45.readFileSync(path.join(REPO, rel), 'utf8').split(String.fromCharCode(13, 10)).join(NL45);
+    const tk45 = src45('lib/takhrij.js'); const bw45 = src45('lib/before-writing-v2.js'); const ask45 = src45('api/ask.js'); const CU45 = await esm('lib/cures.js'); const ROWS45 = { TG: 'CC45_T_GRADE', TQ: 'CC45_T_QUOTE_END', TT: 'CC45_T_TAIL' };
+    ok('CC45-Te THE SWITCHES AND THE SEAMS OF T: three rows, on where not set and off by off, false and 0; the takhrij module reads no switch; the head and the units read the graders\' entries both or neither, on this order\'s turn alone; the older road hands none of the words',
+      Object.entries(ROWS45).every(([k, row]) => CU45.CURES[k] && CU45.CURES[k].row === row && CU45.cureOn(k, {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn(k, { [row]: v }) === false) && [tk45, bw45, ask45].every((s) => !s.includes(row)))
+      && !tk45.includes('cureOn') && bw45.split("  const graderEntriesOn = cc45Turn && cureOn('TG', env);").length === 2 && bw45.split('graderEntries: graderEntriesOn, pastStop: cc45Turn && cureOn(\'TQ\', env),').length === 2
+      && bw45.split("    graderEntries: band === 'adult' && cureOn('TG', env), // (CC45 T1)" + NL45).length === 3 && bw45.split("cureOn('TG'").length === 4 && bw45.split("cureOn('TQ'").length === 2
+      && bw45.split("takhrijDisclosureOnce(String(wire.sent || ''), takhrijNote, cc45Turn && cureOn('TT', env) ? summary.cited : null);").length === 2 && !/graderEntries|pastStop/u.test(ask45),
+      JSON.stringify([bw45.split("cureOn('TG'").length, bw45.split("cureOn('TQ'").length, bw45.split("cureOn('TT'").length]));
+  }
 
   console.log(`\n=== ${checks - failures}/${checks} — ${failures ? 'FAIL' : 'PASS'} ===`);
   process.exit(failures ? 1 : 0);
