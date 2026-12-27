@@ -299,7 +299,7 @@ function libraryPlain(markup) {
     const turn = async (question, markTitle, gradingHead = null, mod = BW2, fetchStore = replay, more = {}) => {
       const t = target();
       const facade = SSE.createFinalizedSseResponse(t, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [] }) });
-      let listing = '';
+      let listing = ''; let asks = 0; // (CC43 R: a turn of one part may ask the judge a second request for what the one request cut; this harness reads what the FIRST request showed -- the one request of before)
       const out = await mod.runBw2Turn({
         question, messages: [{ role: 'user', content: question }], wire: mod.createBw2Wire(facade), band: 'adult', ...(gradingHead ? { takhrijWired: true } : {}), ...(more.understood ? { understood: more.understood } : {}), ...(more.library ? { libFlagValue: 'on', libToken: 't' } : {}),
         cards: { buildSourceTag: ASKM.buildSourceTag, buildBookTag: ASKM.buildBookTag, encyclopediaCards: false, max: 3 },
@@ -310,11 +310,11 @@ function libraryPlain(markup) {
             : (name === 'search_library' && more.library ? Promise.resolve({ text: '', added: more.library.map((row) => ctx.table.add({ ...row })), calls: 1 }) : Promise.resolve({ text: '', added: [], calls: 0 }))),
           searchStoredCorpus: async () => ({ records: [] }), encyclopediaReady: () => true, warmEncyclopedia: () => true,
           ask: async ({ user }) => {
-            listing = user;
+            asks += 1; if (asks === 1) listing = user;
             const d = {};
             for (const m of user.matchAll(/^\[(\d+)\] fatwa: (.*)$/gmu)) d[m[1]] = markTitle && m[2].trim() === markTitle ? 2 : 1;
             if (more.library) for (const m of user.matchAll(/^\[(\d+)\] book: /gmu)) d[m[1]] = 1; // (CC27 C: a book's row is kept)
-            if (more.seen) more.seen.books = [...user.matchAll(/^\[(\d+)\] book: /gmu)].map((m) => Number(m[1]));
+            if (more.seen && asks === 1) more.seen.books = [...user.matchAll(/^\[(\d+)\] book: /gmu)].map((m) => Number(m[1]));
             return JSON.stringify({ d, ...(more.order ? { o: more.order(d, more.seen) } : {}) });
           },
           callWriter: async ({ onText, body }) => { onText(more.cite ? more.cite(body, 'تبيّن الفتوى الحكم [[1]].') : 'تبيّن الفتوى الحكم [[1]].'); return { stop_reason: 'end_turn', usage: {}, body }; },
@@ -402,11 +402,17 @@ function libraryPlain(markup) {
         for (const m of said.matchAll(re)) { seenE.refs.push(Number(m[1])); parts.push('\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + m[2].trim() + ': ' + m[3].replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ') + ' [[' + m[1] + ']].'); }
         return parts.length ? parts.join(' ') : '\u0644\u0627 \u0634\u064a\u0621 [[1]].';
       };
-      const unitE = await withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }));
-      const chipsE = [...unitE.text.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
-      ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards (three here), as the chips of books do; the reply carries no link',
-        seenE.refs.length >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text),
-        ascii(JSON.stringify({ cited: seenE.refs.length, chips: chipsE })));
+      // (CC43 K1: the cap of three is the cap of the turn with K's row off; with it not set the chips stop at the turn's one ceiling of cards)
+      const withK43 = async (word, fn) => { const keep = process.env.CC43_K_CARDS; if (word === null) delete process.env.CC43_K_CARDS; else process.env.CC43_K_CARDS = word; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC43_K_CARDS; else process.env.CC43_K_CARDS = keep; } };
+      const chipsOf = (t) => [...t.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
+      const unitE = await withK43('off', () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
+      const chipsE = chipsOf(unitE.text); const citedE = seenE.refs.length; seenE.refs = [];
+      const unitEK = await withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
+      const UNITS_K = await esm('lib/bw2-units.js');
+      ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards, as the chips of books do -- three with the row of CC43 K off (the cap of before), the turn\'s one ceiling (BW2_TURN_CARDS) with it not set, the rest counted left out; the reply carries no link',
+        citedE >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text)
+        && seenE.refs.length === citedE && citedE > UNITS_K.BW2_TURN_CARDS && chipsOf(unitEK.text) === UNITS_K.BW2_TURN_CARDS && unitEK.out.telemetry.cardsOverCeiling >= 1 && UNITS_K.BW2_TURN_CARDS + unitEK.out.telemetry.cardsOverCeiling + (unitEK.out.telemetry.cardsNeverSupported || 0) <= citedE && unitEK.out.telemetry.cardsSent === UNITS_K.BW2_TURN_CARDS && !/https?:\/\//u.test(unitEK.text) && !('cardsOverCeiling' in unitE.out.telemetry),
+        ascii(JSON.stringify({ cited: citedE, chips: chipsE, chipsK: chipsOf(unitEK.text), over: unitEK.out.telemetry.cardsOverCeiling, never: unitEK.out.telemetry.cardsNeverSupported })));
       // the record itself, through the adapter's own reader
       const FSVF = await esm('lib/fatwa-service.js');
       const ctxF = { resolvedTopic: recF.title, currentQuestion: recF.title };
@@ -1422,6 +1428,82 @@ function libraryPlain(markup) {
         ok('CC30-L2e A PHRASE\'S PASSAGE THE REQUEST DOES NOT HOLD IS LEFT OUT AND TAKES NO PLACE: where the request is full by its characters, the phrase\'s wide passage is left out and counted, and the library\'s further passage that still fits stands right after the turn\'s last library row of today -- the passage left out, though it stood last, is not that row',
           JSON.stringify(titles(cutW).slice(-2)) === JSON.stringify(['bB0', 'bB5']) && !titles(cutW).includes('bPW') && cutW.phrasePooled === 1 && cutW.phraseCut === 1 && cutW.libPooled === 1 && cutW.libCut === 0 && cutW.cut === 0 && cutW.chars <= BW2.BW2_F3_JUDGE_CHARS && cutW.chars + BW2.BW2_WINDOW_CHARS > BW2.BW2_F3_JUDGE_CHARS,
           ascii(JSON.stringify({ last: titles(cutW).slice(-3), counts: [cutW.phrasePooled, cutW.phraseCut, cutW.libPooled, cutW.libCut, cutW.cut], chars: cutW.chars })));
+        // CC43 R (2026-12-26): THE ROOM THE FATWAS LEFT IS TAKEN BY THE PASSAGES THE ONE REQUEST CUT FOR WANT OF ROOM. MEASURED (CC42 C1 and A; P0.c of order
+        // CC43): the judge's one request is full on every turn; once the fatwas stand in a request of their own (CC40 F1) the other rows' request held what the
+        // one request held of them and no more. The same rows as CC30-L2b: one request keeps 8 fatwas of 20, three of the phrases' four passages and none of the
+        // pool's three further passages. Rows CC43-Ra (a turn of two parts or more: the room), Rb (a turn of one part: a second request for what the one
+        // request cut) and Rc (the two replies read with the first request's order ruling). The turn's side is in the speed-bw2 guard (CC43-Rd to Rf).
+        {
+          const optsM = { question: 'q', libraryPools: [ownPool, phraseOwnPool], phrasePools: [phrasePoolM], phraseLibraryPools: [phraseOwnPool], ownLibraryIds: ownM };
+          const cut2 = BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, apart: true }); // (CC40 F1 as it stood: the second list is the one request's other rows)
+          const cutR = BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, apart: true, room: true });
+          const sameR = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+          const othersOf = (cut) => cut.rows.filter((r) => r.kind !== 'fatwa').map((r) => r.title);
+          const restR = cutR.apart ? cutR.apart.rest.map((r) => r.title) : []; const rest2 = cut2.apart ? cut2.apart.rest.map((r) => r.title) : [];
+          const inOrder = (small, big) => { let at = -1; return small.every((t) => { const next = big.indexOf(t, at + 1); if (next < 0) return false; at = next; return true; }); };
+          // (a second request with no room left: 33 rows of the encyclopedia beside the turn's two library rows of today -- 35 rows; the phrase's passage and the pool's stay cut)
+          const fullRows = [...fIds.map((id) => fx(id)), ...eN(1, 33), bx('B0'), bx('B1'), bx('P0'), bx('B4')];
+          const fullOpts = { question: 'q', libraryPools: [poolL('lib:', [['B0', 'B1', 'B4']], [2])], phrasePools: [poolL('lib:', [['P0']])], ownLibraryIds: new Set(['lib:B0', 'lib:B1', 'lib:B4']) };
+          const full2 = BW2.bw2FatwaCut(fullRows, fPool(), { ...fullOpts, apart: true }); const fullR = BW2.bw2FatwaCut(fullRows, fPool(), { ...fullOpts, apart: true, room: true });
+          // (a second request full by its characters: the wide rows of CC30-L2e beside more fatwas than the one request holds; the phrase's wide passage does not fit, the pool's short one does)
+          const wideRows = [...fIds.map((id) => fx(id)), ...wideEnc, bx('B0'), bx('B5'), bx('PW', wideText)];
+          const wideOpts = { question: 'q', libraryPools: [poolL('lib:', [['B0', 'B5']], [1])], phrasePools: [poolL('lib:', [['PW']])], ownLibraryIds: new Set(['lib:B0', 'lib:B5']) };
+          const wide1 = BW2.bw2FatwaCut(wideRows, fPool(), wideOpts); const wideR = BW2.bw2FatwaCut(wideRows, fPool(), { ...wideOpts, apart: true, room: true });
+          ok('CC43-Ra THE OTHER ROWS\' REQUEST TAKES THE PASSAGES THE ONE REQUEST CUT FOR WANT OF ROOM (R, the cut): [control: two requests as CC40 asked them] the second list is the one request\'s other rows and the counts of passages cut are the one request\'s (one of the phrases\', three of the pool\'s); asked for the room, the first list is the same fatwas, and the second holds every row it held, in the same order, and beside them the phrase\'s passage the one request cut and the pool\'s three further passages -- each a library row, the phrases\' among the phrases\', the pool\'s right after the turn\'s last library row -- and counts none of them cut; never more rows or letters than a request\'s measure; where the second request is full by its rows nothing is added and the result is CC40\'s to the letter; where it is full by its letters a wide passage stays cut and counted and a short one of the pool is taken; asked for the room with no two requests, or where the one request holds every fatwa, it is the cut of before to the letter',
+            !!cut2.apart && sameR(rest2, othersOf(cutM)) && cut2.phraseCut === 1 && cut2.libCut === 3 && cut2.cut === 0
+            && !!cutR.apart && sameR(cutR.apart.fatwas.map((r) => r.title), cut2.apart.fatwas.map((r) => r.title)) && cutR.cut === 0 && cutR.pooled === 20
+            && inOrder(rest2, restR) && restR.length === rest2.length + 4 && ['bP3', 'bP9', 'bB4', 'bB5'].every((t) => restR.includes(t) && !rest2.includes(t))
+            && restR.indexOf('bP3') === restR.indexOf('bP1') + 1 && sameR(restR.slice(restR.indexOf('bP3') + 1, restR.indexOf('bP3') + 4).sort(), ['bB4', 'bB5', 'bP9'])
+            && cutR.phraseCut === 0 && cutR.libCut === 0 && cutR.phrasePooled === 4 && cutR.libPooled === 3 && cutR.apart.rest.every((r) => r.kind !== 'fatwa')
+            && cutR.apart.rest.length <= BW2.BW2_F3_JUDGE_ROWS && cutR.apart.chars[1] <= BW2.BW2_F3_JUDGE_CHARS && cutR.apart.chars[0] === cut2.apart.chars[0] && cutR.apart.chars[1] > cut2.apart.chars[1]
+            && cutR.rows.length === cutR.apart.fatwas.length + cutR.apart.rest.length && cutR.rows.every((r, i) => r === (i < cutR.apart.fatwas.length ? cutR.apart.fatwas[i] : cutR.apart.rest[i - cutR.apart.fatwas.length]))
+            && !!full2.apart && full2.apart.rest.length === BW2.BW2_F3_JUDGE_ROWS && full2.phraseCut === 1 && full2.libCut === 1 && JSON.stringify(fullR) === JSON.stringify(full2)
+            && wide1.phraseCut === 1 && wide1.cut > 0 && !!wideR.apart && wideR.phraseCut === 1 && !wideR.apart.rest.some((r) => r.title === 'bPW') && wideR.apart.chars[1] <= BW2.BW2_F3_JUDGE_CHARS && wideR.apart.chars[1] + BW2.BW2_WINDOW_CHARS > BW2.BW2_F3_JUDGE_CHARS
+            && JSON.stringify(BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, room: true })) === JSON.stringify(cutM)
+            && JSON.stringify(BW2.bw2FatwaCut(rowsW, [poolL('fatwa:t:', [fIds.slice(0, 6)])], { question: 'q', libraryPools: [poolL('lib:', [['B0', 'B5']], [1])], phrasePools: [poolL('lib:', [['PW']])], ownLibraryIds: new Set(['lib:B0', 'lib:B5']), apart: true, room: true })) === JSON.stringify(cutW),
+            ascii(JSON.stringify({ rest2: rest2.length, restR: restR.filter((t) => /^b/u.test(t)), counts: [cutR.cut, cutR.phraseCut, cutR.libCut], chars: cutR.apart ? cutR.apart.chars : null, full: [full2.apart ? full2.apart.rest.length : null, full2.phraseCut, full2.libCut], wide: [wide1.cut, wide1.phraseCut, wideR.phraseCut, wideR.libCut, wideR.apart ? wideR.apart.chars : null] })));
+          // a turn of ONE part (no two lists of CC40): the one request stays as it stood and a second holds what it cut
+          const cutS = BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, spill: true });
+          const secondS = cutS.apart ? cutS.apart.rest.map((r) => r.title) : [];
+          const cutFatwasM = fIds.map((id) => 'f' + id).filter((t) => !titles(cutM).includes(t));
+          // (more fatwas than a second request holds: 60 wide ones -- 900 letters of each are shown; a request holds twenty of them by its letters)
+          const wideIds = Array.from({ length: 60 }, (_, k) => 'W' + k);
+          const manyRows = [...wideIds.map((id) => ({ ...fx(id), text: wideText, passage: wideText })), ...eN(1, 4), bx('P0')];
+          const manyOpts = { question: 'q', phrasePools: [poolL('lib:', [['P0']])] };
+          const manyPool = [poolL('fatwa:t:', [wideIds])];
+          const many1 = BW2.bw2FatwaCut(manyRows, manyPool, manyOpts); const manyS = BW2.bw2FatwaCut(manyRows, manyPool, { ...manyOpts, spill: true });
+          ok('CC43-Rb ON A TURN OF ONE PART THE ONE REQUEST STAYS AS IT STOOD AND A SECOND HOLDS WHAT IT CUT (R, the cut): asked for the second request where the one request leaves a pooled fatwa out, the first list is the one request\'s rows, row for row in their order, and the second holds the fatwas it cut, best first, then the phrase\'s passage it cut, then the pool\'s three further passages; the rows are the first list followed by the second; the counts cut are what neither holds (none here); it says the first list leads; where the fatwas are more than the second request\'s measure the rest are cut as before and counted -- the second request holds fatwas alone, to its measure of letters; never more rows or letters than a request\'s measure in either list; not asked, or where the one request holds every fatwa (though it cut a phrase\'s passage), it is the cut of before to the letter; asked together with CC40\'s two lists, CC40\'s lists stand',
+            !!cutS.apart && cutS.apart.lead === true && cutS.apart.fatwas.length === cutM.rows.length && cutS.apart.fatwas.every((r, i) => r === cutM.rows[i])
+            && sameR(secondS.slice(0, 12), cutFatwasM) && cutFatwasM.length === 12 && secondS[12] === 'bP3' && sameR(secondS.slice(13).sort(), ['bB4', 'bB5', 'bP9']) && secondS.length === 16
+            && cutS.rows.length === cutM.rows.length + 16 && cutS.rows.every((r, i) => r === (i < cutM.rows.length ? cutM.rows[i] : cutS.apart.rest[i - cutM.rows.length]))
+            && cutS.cut === 0 && cutS.phraseCut === 0 && cutS.libCut === 0 && cutS.pooled === 20 && cutS.phrasePooled === 4 && cutS.libPooled === 3 && cutS.apart.chars[0] === cutM.chars && cutS.apart.chars[1] <= BW2.BW2_F3_JUDGE_CHARS
+            && many1.cut > 0 && many1.phraseCut === 0 && !!manyS.apart && manyS.apart.fatwas.every((r, i) => r === many1.rows[i]) && manyS.apart.rest.every((r) => r.kind === 'fatwa') && manyS.apart.rest.length > 1
+            && manyS.apart.rest.length <= BW2.BW2_F3_JUDGE_ROWS && manyS.apart.chars[1] <= BW2.BW2_F3_JUDGE_CHARS && manyS.apart.chars[1] + BW2.BW2_WINDOW_CHARS > BW2.BW2_F3_JUDGE_CHARS
+            && manyS.cut === many1.cut - manyS.apart.rest.length && manyS.cut > 0 && manyS.phraseCut === 0
+            && JSON.stringify(BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, spill: false })) === JSON.stringify(cutM) && !('apart' in BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, spill: 1 }))
+            && JSON.stringify(BW2.bw2FatwaCut(rowsW, [poolL('fatwa:t:', [fIds.slice(0, 6)])], { question: 'q', libraryPools: [poolL('lib:', [['B0', 'B5']], [1])], phrasePools: [poolL('lib:', [['PW']])], ownLibraryIds: new Set(['lib:B0', 'lib:B5']), spill: true })) === JSON.stringify(cutW)
+            && JSON.stringify(BW2.bw2FatwaCut(rowsM, fPool(), { ...optsM, apart: true, spill: true })) === JSON.stringify(cut2),
+            ascii(JSON.stringify({ second: secondS, counts: [cutS.cut, cutS.phraseCut, cutS.libCut], chars: cutS.apart ? cutS.apart.chars : null, many: [many1.cut, manyS.apart ? manyS.apart.rest.length : null, manyS.cut, manyS.phraseCut, manyS.apart ? manyS.apart.chars : null] })));
+          // the two replies read with the first request's order ruling (bw2JudgedTogether, `lead`)
+          const lA = [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }]; const lB = [{ id: 'b1' }, { id: 'b2' }];
+          const qA = { seen: [10, 20, 30], decisions: [1, 0, 2], places: [1, null, 2], kept: [lA[0], lA[2]], direct: [lA[2]], ordered: [lA[0], lA[2]], orderGiven: true, complete: true, unjudged: false, ms: 5, outcome: 'complete' };
+          const qB = { seen: [40, 50], decisions: [2, 1], places: [1, 2], kept: [lB[0], lB[1]], direct: [lB[0]], ordered: [lB[0], lB[1]], orderGiven: true, complete: true, unjudged: false, ms: 9, outcome: 'complete' };
+          const qBnoOrder = { ...qB, orderGiven: false, ordered: [], places: [null, null] };
+          const qAnone = { seen: [10, 20, 30], decisions: [0, 0, 0], places: [null, null, null], kept: [], direct: [], ordered: [], orderGiven: false, complete: true, unjudged: false, ms: 5, outcome: 'complete' };
+          const qAfailed = { kept: [lA[0]], complete: false, unjudged: true, ms: 3, outcome: 'failed', seen: [7, 7, 7], decisions: [], places: [] };
+          const ids = (list) => list.map((r) => r.id);
+          const L1 = BW2.bw2JudgedTogether([qA, qB], [lA, lB], 12, true); const L2 = BW2.bw2JudgedTogether([qA, qBnoOrder], [lA, lB], 12, true); const L3 = BW2.bw2JudgedTogether([{ ...qA, orderGiven: false, ordered: [] }, qB], [lA, lB], 12, true);
+          const L4 = BW2.bw2JudgedTogether([qAnone, qB], [lA, lB], 12, true); const L5 = BW2.bw2JudgedTogether([qAfailed, qB], [lA, lB], 12, true);
+          const C2 = BW2.bw2JudgedTogether([qA, qBnoOrder], [lA, lB], 12);
+          ok('CC43-Rc THE PAIR READ WITH THE FIRST REQUEST\'S ORDER RULING (R, bw2JudgedTogether with the lead): the first request\'s rows stand in its own order and the second request\'s rows follow after them; where the second request gave no order the order is still given (the first\'s rules) and the second\'s rows follow as it kept them [control: CC40\'s reading of the same pair gives no order]; where the FIRST gave none while it kept rows, no order is given -- the turn of before; where the first kept nothing the second\'s order is the order; where the first failed, the second\'s top marks are not read (no block is opened by a request the one request of before never asked) and the whole is not unjudged; everything else is CC40\'s reading: kept, the decisions and what was shown of each row, two requests; without the lead the function is CC40\'s to the letter',
+            sameR(ids(L1.ordered), ['a1', 'a3', 'b1', 'b2']) && L1.orderGiven === true && sameR(ids(L1.kept), ['a1', 'a3', 'b1', 'b2']) && sameR(ids(L1.direct), ['a3', 'b1']) && sameR(L1.places, [1, null, 2, 3, 4]) && L1.requests === 2 && L1.ms === 12
+            && L2.orderGiven === true && sameR(ids(L2.ordered), ['a1', 'a3', 'b1', 'b2']) && C2.orderGiven === false && sameR(ids(BW2.bw2JudgedTogether([qA, qB], [lA, lB], 12).ordered), ['a1', 'b1', 'a3', 'b2'])
+            && L3.orderGiven === false && sameR(ids(L3.ordered), ids(L3.kept))
+            && L4.orderGiven === true && sameR(ids(L4.ordered), ['b1', 'b2']) && sameR(ids(L4.direct), ['b1'])
+            && L5.unjudged === false && L5.orderGiven === false && sameR(ids(L5.direct), []) && sameR(ids(L5.kept), ['a1', 'b1', 'b2']) && L5.outcome === 'incomplete'
+            && JSON.stringify(BW2.bw2JudgedTogether([qA, qB], [lA, lB], 12, false)) === JSON.stringify(BW2.bw2JudgedTogether([qA, qB], [lA, lB], 12)) && sameR(ids(BW2.bw2JudgedTogether([qAfailed, qB], [lA, lB], 12).direct), ['b1']),
+            ascii(JSON.stringify([ids(L1.ordered), L1.places, L2.orderGiven, C2.orderGiven, L3.orderGiven, ids(L4.ordered), ids(L5.direct), L5.outcome])));
+        }
         // the gather says where each phrase's passages stood, with the pool or without it; a gather whose phrases do not ask the library says nothing
         const placesSaid = (g) => (g && g.phraseLibPool ? JSON.stringify([g.phraseLibPool.lists, [...g.phraseLibPool.seen.entries()]]) : 'null');
         const wantPlaces = JSON.stringify([2, [['lib:' + twelve[0].atom_id, [[1, 1], [2, 1]]], ['lib:' + twelve[1].atom_id, [[1, 2], [2, 2]]]]]);

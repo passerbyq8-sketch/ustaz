@@ -3587,6 +3587,7 @@ export default async function handler(req, res) {
           writerCalls: t.writerCalls, writerMs: t.writerMs, writerOutcome: t.writerOutcome,
           firstReleaseMs: t.firstReleaseMs,
           unitsReleased: t.unitsReleased, unitsHeld: t.unitsHeld, cardsSent: t.cardsSent,
+          ...(Number.isInteger(t.cardsAtEnd) ? { cardsAtEnd: t.cardsAtEnd, cardsNeverSupported: t.cardsNeverSupported, cardsOverCeiling: t.cardsOverCeiling } : {}), // (CC43 K: three counts, on an adult's written turn)
           liveOffer: t.liveOffer,
           inTokens: t.inTokens, outTokens: t.outTokens,
           // SPEED FIX 2, C3: the split of the time to the first release, and the holds by reason.
@@ -3648,6 +3649,12 @@ export default async function handler(req, res) {
           // CC30 L4: the library passages whose printed page was asked beside the judge's call, the kept passages whose page came back in
           // time, and those of them the writer was given with what their page holds before them
           pagesAsked: t.pagesAsked, pagesRead: t.pagesRead, pagesGiven: t.pagesGiven,
+          // CC42 L (measuring keys; no reply changes): of the passages whose page was asked, those the judge kept (a number, on a turn that asked pages
+          // of the library), and why the first kept one that was not given with its page was not (one word of BW2_PAGE_WHY, on such a turn alone);
+          // why the turn's first search by meaning brought nothing and why its first request for the library's pool was not answered (one word each,
+          // of FATWA_NEAR_WHY and of LIB_POOL_WHY, on a turn where that door fell back alone)
+          ...(Number.isInteger(t.pagesKept) ? { pagesKept: t.pagesKept } : {}), ...(typeof t.pagesWhy === 'string' && t.pagesWhy !== '' ? { pagesWhy: t.pagesWhy } : {}),
+          ...(typeof t.fatwaNearWhy === 'string' && t.fatwaNearWhy !== '' ? { fatwaNearWhy: t.fatwaNearWhy } : {}), ...(typeof t.libPoolWhy === 'string' && t.libPoolWhy !== '' ? { libPoolWhy: t.libPoolWhy } : {}),
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
           // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
           tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,

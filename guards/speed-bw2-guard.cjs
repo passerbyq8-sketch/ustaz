@@ -1020,9 +1020,12 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const recorder = (answer = judgeAll, waitMs = 40) => { const seen = []; const judge = (count, user) => { const row = { user, count, start: Date.now(), end: 0 }; seen.push(row); return new Promise((resolve) => setTimeout(() => { row.end = Date.now(); resolve(answer(count, user)); }, waitMs)); }; return { seen, judge }; };
         const withBooks = (rec, more = {}) => two({ libOn: true, library: LIB40, judge: rec.judge, ...more });
         const recOff = recorder(); const offF = await withBooks(recOff, { env: OFF40 });
-        const recOn = recorder(); const onF = await withBooks(recOn);
+        // (CC43 R: the room's row -- with it not set the second request takes, too, the passages the one request cut for want of room, and a turn of one part is asked a second request: rows CC43-Rd to Rf below.
+        // Rows CC40-Fc and Fd pin CC40's two requests and its one request as they stood: the room's row is OFF in them.)
+        const R43 = 'CC43_R_ROOM'; const ROOM_OFF = { [R43]: 'off' };
+        const recOn = recorder(); const onF = await withBooks(recOn, { env: ROOM_OFF });
         const fatwasOf = (row) => heads(row.user).filter(isFatwa); const booksOf = (row) => heads(row.user).filter((h) => !isFatwa(h));
-        ok('CC40-Fc THE JUDGE IS ASKED IN TWO REQUESTS SIDE BY SIDE (F1, through the turn): [control: the row off] one request holds the library\'s rows and what fatwas the room leaves -- fatwas are cut; with the row not set the judge is sent TWO requests, the second before the first is answered: one of fatwas alone, holding more of them than the one request did, each part\'s among them, and one of the other rows alone -- the very rows the one request showed, in their order; the count of fatwas cut is what the first request did not hold; the turn says judgeRequests 2; one writer, written to once',
+        ok('CC40-Fc THE JUDGE IS ASKED IN TWO REQUESTS SIDE BY SIDE (F1, through the turn; the room\'s row of CC43 off): [control: the row off] one request holds the library\'s rows and what fatwas the room leaves -- fatwas are cut; with the row not set the judge is sent TWO requests, the second before the first is answered: one of fatwas alone, holding more of them than the one request did, each part\'s among them, and one of the other rows alone -- the very rows the one request showed, in their order; the count of fatwas cut is what the first request did not hold; the turn says judgeRequests 2; one writer, written to once',
           recOff.seen.length === 1 && fatwasOf(recOff.seen[0]).length >= 1 && booksOf(recOff.seen[0]).length >= 1 && offF.out.telemetry.fatwaPooled === 30 && offF.out.telemetry.fatwaCut === 30 - fatwasOf(recOff.seen[0]).length && offF.out.telemetry.fatwaCut > 0 && !('judgeRequests' in offF.out.telemetry)
           && recOn.seen.length === 2 && booksOf(recOn.seen[0]).length === 0 && fatwasOf(recOn.seen[1]).length === 0 && fatwasOf(recOn.seen[0]).length > fatwasOf(recOff.seen[0]).length
           && same(fatwasOf(recOn.seen[0]).slice(0, fatwasOf(recOff.seen[0]).length), fatwasOf(recOff.seen[0])) && same(booksOf(recOn.seen[1]), booksOf(recOff.seen[0]))
@@ -1036,13 +1039,62 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const minorsF = [];
         // a turn of ONE question whose fatwas the room cuts: one request, as before -- the judge's one order between a fatwa and a book's row stays whole (speed-pipes CC27-Cf)
         const oneQ = (rec, env) => run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: rec.judge, ...(env ? { env } : {}) });
-        const recOne = recorder(); const oneOn = await oneQ(recOne); const recOneOff = recorder(); const oneOff = await oneQ(recOneOff, OFF40);
+        const recOne = recorder(); const oneOn = await oneQ(recOne, ROOM_OFF); const recOneOff = recorder(); const oneOff = await oneQ(recOneOff, { ...OFF40, ...ROOM_OFF });
         for (const band of ['teen', 'young']) { const a = recorder(); const ra = await withBooks(a, { band }); const b = recorder(); const rb = await withBooks(b, { band, env: OFF40 }); minorsF.push([band, a.seen.length === 1 && b.seen.length === 1, a.seen[0] && b.seen[0] && a.seen[0].user === b.seen[0].user, JSON.stringify(ra.calls.writerBody) === JSON.stringify(rb.calls.writerBody), ra.deltas.join('') === rb.deltas.join(''), !('judgeRequests' in ra.out.telemetry) && !('partsSpokenOf' in ra.out.telemetry)]); }
-        ok('CC40-Fd WHERE THE ONE REQUEST HOLDS EVERY FATWA, AND ON A YOUNG OR A TEEN READER\'S TURN, THE JUDGE IS ASKED ONCE AS BEFORE: the turn of two questions with no other row beside the fatwas sends one request -- the request, the writer\'s request and the reply of the row off; a teen and a young reader\'s turn with the library\'s rows beside the fatwas sends one request, and its request, the writer\'s and the reply are those of the row off; a turn of ONE question whose fatwas the room cuts sends one request, the same request, with the row set or not',
+        ok('CC40-Fd WHERE THE ONE REQUEST HOLDS EVERY FATWA, AND ON A YOUNG OR A TEEN READER\'S TURN, THE JUDGE IS ASKED ONCE AS BEFORE: the turn of two questions with no other row beside the fatwas sends one request -- the request, the writer\'s request and the reply of the row off; a teen and a young reader\'s turn with the library\'s rows beside the fatwas sends one request, and its request, the writer\'s and the reply are those of the row off; a turn of ONE question whose fatwas the room cuts sends one request, the same request, with the row set or not -- WHERE THE ROOM\'S ROW (CC43_R_ROOM) IS OFF; with it not set such a turn is asked a second request for what the one request cut (row CC43-Rd)',
           recPlain.seen.length === 1 && recPlainOff.seen.length === 1 && recPlain.seen[0].user === recPlainOff.seen[0].user && JSON.stringify(plainOn.calls.writerBody) === JSON.stringify(plainOff.calls.writerBody) && plainOn.deltas.join('') === plainOff.deltas.join('') && !('judgeRequests' in plainOn.out.telemetry)
           && minorsF.length === 2 && minorsF.every((row) => row.slice(1).every(Boolean))
           && recOne.seen.length === 1 && recOneOff.seen.length === 1 && recOne.seen[0].user === recOneOff.seen[0].user && oneOn.out.telemetry.fatwaCut > 0 && oneOn.out.telemetry.fatwaCut === oneOff.out.telemetry.fatwaCut && JSON.stringify(oneOn.calls.writerBody) === JSON.stringify(oneOff.calls.writerBody) && oneOn.deltas.join('') === oneOff.deltas.join('') && !('judgeRequests' in oneOn.out.telemetry),
           ascii(JSON.stringify([recPlain.seen.length, recPlainOff.seen.length, minorsF, recOne.seen.length, recOneOff.seen.length, oneOn.out.telemetry.fatwaCut, oneOff.out.telemetry.fatwaCut])));
+        // ---------------------------------------------------------------- CC43 R (2026-12-26): THE ROOM OF THE JUDGE
+        // MEASURED (CC42 C1 and A; P0.c of order CC43 on Q): the judge's one request is full on every turn. CC40 F1 asked the judge in two requests only on a
+        // turn of two parts or more: on the 20 drives of one request 13 of 240 pooled fatwas were never shown to the judge without the phrases and 183 of 376
+        // with them; 66 of 136 passages the phrases brought from the library were cut. Now: on a turn of ONE part the one request stays as it stood, to the
+        // letter -- so the judge's one order between a fatwa and a book's row stays whole (the stored fatwa's block: speed-pipes CC27-Cf) -- and a SECOND
+        // request, side by side, holds what it cut; on a turn of two parts or more the other rows' request of CC40 takes the passages cut for want of room.
+        // The cut's and the reading's own rows: speed-pipes CC43-Ra, Rb, Rc.
+        {
+          const inOrder = (small, big) => { let at = -1; return small.every((t) => { const next = big.indexOf(t, at + 1); if (next < 0) return false; at = next; return true; }); };
+          const recRoom = recorder(); const roomOn = await oneQ(recRoom);
+          const tOne = oneOn.out.telemetry; const tRoom = roomOn.out.telemetry;
+          const secondHeads = recRoom.seen[1] ? heads(recRoom.seen[1].user) : [];
+          ok('CC43-Rd ON A TURN OF ONE QUESTION WHOSE FATWAS THE ONE REQUEST CUTS, THE JUDGE IS ASKED A SECOND REQUEST FOR WHAT IT CUT (R, through the turn): [control: the room\'s row off] one request, fatwas cut; with the row not set the judge is sent TWO requests, the second before the first is answered: the FIRST is the one request of the row off, to the letter; the second opens with fatwas the first did not show -- as many as the count of fatwas cut fell by -- followed by as many of the library\'s passages as the counts of passages cut fell by, and holds no row of the first; the turn says judgeRequests 2; one writer, written to once; each request is built as the one request is and holds no more rows than a request\'s measure',
+            recOne.seen.length === 1 && tOne.fatwaCut > 0 && !('judgeRequests' in tOne)
+            && recRoom.seen.length === 2 && recRoom.seen[0].user === recOne.seen[0].user
+            && fatwasOf(recRoom.seen[1]).length === tOne.fatwaCut - tRoom.fatwaCut && fatwasOf(recRoom.seen[1]).length > 0 && secondHeads.slice(0, fatwasOf(recRoom.seen[1]).length).every(isFatwa)
+            && booksOf(recRoom.seen[1]).length === ((tOne.libCut || 0) - (tRoom.libCut || 0)) + ((tOne.phraseLibCut || 0) - (tRoom.phraseLibCut || 0))
+            && !secondHeads.some((h) => heads(recRoom.seen[0].user).includes(h))
+            && tRoom.fatwaPooled === tOne.fatwaPooled && tRoom.fatwaCut < tOne.fatwaCut && tRoom.judgeRequests === 2
+            && recRoom.seen[1].start <= recRoom.seen[0].end && recRoom.seen[0].start <= recRoom.seen[1].end && roomOn.calls.writer === 1 && oneOn.calls.writer === 1
+            && recRoom.seen.every((row) => row.user.startsWith('Reader question:\n') && row.user.includes('\n\nCandidates (' + row.count + '):\n[1] ') && row.count <= BW2.BW2_F3_JUDGE_ROWS),
+            ascii(JSON.stringify([recOne.seen.map((row) => [fatwasOf(row).length, booksOf(row).length]), [tOne.fatwaPooled, tOne.fatwaCut, tOne.libPooled || 0, tOne.libCut || 0], recRoom.seen.map((row) => [fatwasOf(row).length, booksOf(row).length]), [tRoom.fatwaPooled, tRoom.fatwaCut, tRoom.libPooled || 0, tRoom.libCut || 0], tRoom.judgeRequests || null])));
+          // the turn of two questions: the second request of CC40 holds, with the room's row not set, the passages the one request cut beside its own rows
+          const recWide = recorder(); const wideF = await withBooks(recWide);
+          const tOn = onF.out.telemetry; const tWide = wideF.out.telemetry;
+          ok('CC43-Re ON A TURN OF TWO QUESTIONS THE OTHER ROWS\' REQUEST TAKES THE ROOM THE FATWAS LEFT (R): [control: the room\'s row off] the second request is the one request\'s other rows (CC40-Fc); with the row not set the first request is the same request to the letter, and the second holds those rows in their order and, beside them, as many more of the library\'s passages as the counts of passages cut fell by -- never more rows than a request\'s measure; the fatwas cut are the same count; two requests, one writer',
+            recWide.seen.length === 2 && recOn.seen.length === 2 && recWide.seen[0].user === recOn.seen[0].user && fatwasOf(recWide.seen[1]).length === 0
+            && inOrder(booksOf(recOn.seen[1]), booksOf(recWide.seen[1])) && booksOf(recWide.seen[1]).length === booksOf(recOn.seen[1]).length + ((tOn.libCut || 0) - (tWide.libCut || 0)) + ((tOn.phraseLibCut || 0) - (tWide.phraseLibCut || 0))
+            && recWide.seen[1].count <= BW2.BW2_F3_JUDGE_ROWS && tWide.fatwaCut === tOn.fatwaCut && tWide.fatwaPooled === tOn.fatwaPooled && tWide.judgeRequests === 2 && wideF.calls.writer === 1,
+            ascii(JSON.stringify([recOn.seen.map((row) => [fatwasOf(row).length, booksOf(row).length]), [tOn.libPooled || 0, tOn.libCut || 0], recWide.seen.map((row) => [fatwasOf(row).length, booksOf(row).length]), [tWide.libPooled || 0, tWide.libCut || 0]])));
+          // the turns R does not act on: a young and a teen reader's turn of one question; CC40's row off; a turn whose one request holds every fatwa
+          const minorsR = [];
+          for (const band of ['teen', 'young']) { const a2 = recorder(); const ra = await run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: a2.judge, band }); const b2 = recorder(); const rb = await run({ question: DONEC[0], understood: [DONEC[0]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: b2.judge, band, env: ROOM_OFF });
+            minorsR.push([band, a2.seen.length === 1 && b2.seen.length === 1, a2.seen[0] && b2.seen[0] && a2.seen[0].user === b2.seen[0].user, JSON.stringify(ra.calls.writerBody) === JSON.stringify(rb.calls.writerBody), ra.deltas.join('') === rb.deltas.join(''), !('judgeRequests' in ra.out.telemetry)]); }
+          const recFjOff = recorder(); const fjOff = await oneQ(recFjOff, OFF40); // (CC40's row off, the room's not set: no second request)
+          // (the second question's subject brings five fatwas: the one request holds them all beside the library's rows it holds)
+          const recFew = recorder(); const fewOn = await run({ question: DONEC[1], understood: [DONEC[1]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: recFew.judge }); const recFewOff = recorder(); const fewOff = await run({ question: DONEC[1], understood: [DONEC[1]], fatwa: pooledC(storeC), writerText: WRC, libOn: true, library: LIB40, judge: recFewOff.judge, env: ROOM_OFF });
+          ok('CC43-Rf THE SWITCH, THE SEAMS AND THE TURNS R DOES NOT ACT ON: the row is CC43_R_ROOM, on where it is not set and off by off, false and 0; the turn alone reads it, once, and only where CC40\'s two requests are on (an adult\'s turn); the cut is asked for the room on a turn of two parts or more and for the second request on a turn of one part, there alone, and the judge is told the first list leads; a young and a teen reader\'s turn of one question sends one request, and its request, the writer\'s and the reply are those of the row off; with CC40\'s row off the turn sends one request -- the request, the writer\'s request and the reply of both rows off; a turn whose one request holds every fatwa sends one request and is the turn of the row off to the letter',
+            CURES_C.CURES.RM && CURES_C.CURES.RM.row === R43 && CURES_C.cureOn('RM', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('RM', { [R43]: v }) === false)
+            && turnSrcC.split("const roomOn = judgeTwoOn && cureOn('RM', env);").length === 2 && turnSrcC.split("cureOn('RM'").length === 2 && !turnSrcC.includes(R43) && !askSrcC.includes(R43)
+            && turnSrcC.split('...(judgeTwoOn && qparts.length >= 2 ? { apart: true } : {}), ...(roomOn ? (qparts.length >= 2 ? { room: true } : { spill: true }) : {}), ...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });').length === 2
+            && turnSrcC.split('if (room === true) {').length === 2 && turnSrcC.split('if (spill === true && apart !== true && kept.length < fatwas.length) {').length === 2
+            && turnSrcC.split('if (cutF3.ranked && cutF3.apart && cutF3.apart.lead === true) judgeLead = true;').length === 2 && turnSrcC.split('    lead: judgeLead,').length === 2
+            && turnSrcC.split('const together = bw2JudgedTogether(asked, apart, now() - started, lead === true);').length === 2
+            && minorsR.length === 2 && minorsR.every((row) => row.slice(1).every(Boolean))
+            && recFjOff.seen.length === 1 && recFjOff.seen[0].user === recOneOff.seen[0].user && JSON.stringify(fjOff.calls.writerBody) === JSON.stringify(oneOff.calls.writerBody) && fjOff.deltas.join('') === oneOff.deltas.join('') && !('judgeRequests' in fjOff.out.telemetry)
+            && recFew.seen.length === 1 && recFewOff.seen.length === 1 && recFew.seen[0].user === recFewOff.seen[0].user && JSON.stringify(fewOn.calls.writerBody) === JSON.stringify(fewOff.calls.writerBody) && fewOn.deltas.join('') === fewOff.deltas.join('') && !('judgeRequests' in fewOn.out.telemetry) && !(fewOn.out.telemetry.fatwaCut > 0) && fewOn.out.telemetry.fatwaPooled === 5 && fatwasOf(recFew.seen[0]).length === 5,
+            ascii(JSON.stringify([minorsR, recFjOff.seen.length, recFew.seen.length, fewOn.out.telemetry.fatwaPooled || 0, fewOn.out.telemetry.fatwaCut || 0, fewOn.out.telemetry.libCut || 0])));
+        }
         // F2: the second question has no kept row of its own and none shared; one kept row of the first question's lists speaks of it
         const SPEAK40 = fatC(3499, WITRS[0].title, DONEC[1] + '. ' + WITRS[0].text.split(' ').slice(0, 14).join(' '));
         const storeS = (input) => (asked(input).includes(WITR) ? [SPEAK40, ...WITRS] : (asked(input).includes(FITR) ? FITRS : []));
@@ -1131,7 +1183,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ok('CC40-Ff THE SWITCH AND THE SEAMS: the row is CC40_F_FATWAS_JUDGED, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn; the cut is asked for two lists there and the judge is handed them; the judge\'s two calls are started together and each is built as the one request is; the count of empty parts leaves out a part a given row speaks of, by the measure the turn trusts for a delivered text; the handler prints the two keys from the turn\'s own numbers',
           CURES_C.CURES.FJ && CURES_C.CURES.FJ.row === F40 && CURES_C.cureOn('FJ', {}) === true && ['off', 'false', '0'].every((v) => CURES_C.cureOn('FJ', { [F40]: v }) === false)
           && turnSrcC.split("const judgeTwoOn = band === 'adult' && cureOn('FJ', env);").length === 2 && turnSrcC.split("cureOn('FJ'").length === 2 && !turnSrcC.includes(F40) && !askSrcC.includes(F40)
-          && turnSrcC.split('...(judgeTwoOn && qparts.length >= 2 ? { apart: true } : {}), ...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });').length === 2
+          && turnSrcC.split('...(judgeTwoOn && qparts.length >= 2 ? { apart: true } : {}), ...(roomOn ? (qparts.length >= 2 ? { room: true } : { spill: true }) : {}), ...(fatwaSides ? { sides: fatwaSides, parts: qparts.length } : {}) });').length === 2 // (CC43 R: the room's own word stands between CC40's two -- row CC43-Rf)
           && turnSrcC.split('if (cutF3.ranked && cutF3.apart) judgeApart = [cutF3.apart.fatwas, cutF3.apart.rest];').length === 2 && turnSrcC.split('    apart: judgeApart,').length === 2
           && turnSrcC.split('const asked = await Promise.all(apart.map((list) => judgeBw2({ question, rows: list, budgetMs, ask, providerUrl, headers, env, signal, now, parts, diagnostic: null, retry, understood, whole, own })));').length === 2
           && turnSrcC.split('if (apart !== true || kept.length >= fatwas.length || !rest.length) return one;').length === 2
@@ -1888,10 +1940,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const cap = BW2.BW2_CAPS.fatwa;
       const UNITS_E = await esm('lib/bw2-units.js');
       const many = Array.from({ length: 5 }, (_, i) => ({ ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/9' + i, recordId: '9' + i }));
-      const m = await run({ fatwa: many, writerText: MASAH_RULING + ' [[1, 2, 3, 4, 5]].' });
+      const m = await run({ fatwa: many, writerText: MASAH_RULING + ' [[1, 2, 3, 4, 5]].', env: { CC43_K_CARDS: 'off' } }); // (CC43 K2: with the row not set the four other cards go out after the last paragraph -- row CC43-Kg)
       // COMPREHENSIVE 3.4e: it read «at most 3 page cards» (MAX_SOURCES) for one sentence citing five rows; a sentence is now followed by at most
       // BW2_CARDS_PER_UNIT cards (the owner's note 8: every card follows a sentence that relies on it, or it is not shown), so one.
-      ok('T5e within the owner\'s rule of 2 Oct: one sentence citing five rows is followed by ONE card (the first row it cites), and cap >= 5 rows are still pinned',
+      ok('T5e within the owner\'s rule of 2 Oct: one sentence citing five rows is followed by ONE card (the first row it cites), and cap >= 5 rows are still pinned [the row of CC43 K off: with it not set the reply still puts ONE card under the sentence, and the other four after the last paragraph -- CC43-Kg]',
         m.deltas.filter((d) => d.includes('<source')).length === UNITS_E.BW2_CARDS_PER_UNIT && UNITS_E.BW2_CARDS_PER_UNIT === 1 && cap >= 5,
         String(m.deltas.filter((d) => d.includes('<source')).length));
       // ---- 3.4h the answer does not open on the «و» of a unit that was held before it
@@ -3380,6 +3432,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         if (k === 'shelvesBy') return !BW2.BW2_SHELVES_BY.includes(v);
         // (CC30 E1) how the process opened the encyclopedia's index: one closed word
         if (k === 'encycIndex') return !['none', 'prebuilt', 'built', 'sections'].includes(v); // (CC30 E2: sections)
+        // (CC42 L) three measuring keys: why a kept passage was not given with its page, why the search by meaning brought nothing, why the library's pool was not answered -- one closed word each
+        if (k === 'pagesWhy') return !BW2.BW2_PAGE_WHY.includes(v);
+        if (k === 'fatwaNearWhy') return !['late', 'turn_end', 'no_answer', 'no_route', 'http', 'contract', 'build', 'store', 'other'].includes(v);
+        if (k === 'libPoolWhy') return !['refused', 'no_route', 'http', 'no_answer', 'contract', 'other'].includes(v);
         return true;
       });
       ok('T10a every telemetry value is a number, a boolean, null or a closed enum', bad.length === 0, JSON.stringify(bad));
@@ -4794,7 +4850,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const W_H_D2II = "أما الوطء في الفرج فمحرم؛ لقوله تعالى: \"يسألونك عن المحيض قل هو أذى فاعتزلوا النساء في المحيض ولا تقربوهن حتى يطهرن\"، وإذا جامعها عالما بالحكم فهو آثم وعليه التوبة، ويستحب له التصدق بقيمة دينار أو نصفه من الذهب [[1]].\n\nكما أن للزوج إجبار زوجته على الغسل من الحيض؛ لأن ذلك يمنع الاستمتاع الذي هو حق له، فملك إجبارها على إزالة ما يمنع حقه [[4]] [[3]].\n\n<steps title=\"ما يباح وما يحرم\">\n- يباح الاستمتاع بها دون جماع، كالتقبيل والمباشرة.\n- يباح للزوج أن يرى منها كل شيء وإن كان الأفضل تجنب ما يستحيا منه.\n- يحرم الوطء في الفرج حتى تطهر وتغتسل.\n- إن وطئها عالماً بالتحريم فهو آثم وعليه التوبة ويستحب له التصدق بدينار أو نصفه.\n</steps> [[2]]";
       const W_K_D2II = "أما الوطء في الفرج فمحرم؛ لقوله تعالى: \"يسألونك عن المحيض قل هو أذى فاعتزلوا النساء في المحيض ولا تقربوهن حتى يطهرن\"، وإذا جامعها عالما بالحكم فهو آثم وعليه التوبة، ويستحب له التصدق بقيمة دينار أو نصفه من الذهب [[1]].\n\nكما أن للزوج إجبار زوجته على الغسل من الحيض؛ لأن ذلك يمنع الاستمتاع الذي هو حق له، فملك إجبارها على إزالة ما يمنع حقه [[4]].\n\n<steps title=\"ما يباح وما يحرم\">\n- يباح الاستمتاع بها دون جماع، كالتقبيل والمباشرة.\n- يباح للزوج أن يرى منها كل شيء وإن كان الأفضل تجنب ما يستحيا منه.\n- يحرم الوطء في الفرج حتى تطهر وتغتسل.\n- إن وطئها عالماً بالتحريم فهو آثم وعليه التوبة ويستحب له التصدق بدينار أو نصفه.\n</steps> [[2]]";
       const LINE_D2II = "المصدر: الموسوعة الفقهية الكويتية.";
-      const driveD2II = async (mod, writerText, library) => {
+      const driveD2II = async (mod, writerText, library, envMore = {}) => { // (CC43 K: envMore -- the row of K off, for the rows that pin the line beside a card K now shows)
         const { deps } = makeDeps({ fatwa: FATWA_D2II, library, encyclopedia: [ENC_D2II], writerText });
         const target = makeTarget();
         const facade = SSE.createFinalizedSseResponse(target, { finalize: (input) => ({ ok: true, text: String(input.text || ''), problems: [], replaced: false, drops: [], degraded: [] }),
@@ -4803,18 +4859,23 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         const out = await mod.runBw2Turn({ question: Q5_D2II, messages: [{ role: 'user', content: Q5_D2II }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
           providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: 'on', libToken: 'guard-token', lessonsToken: '', onLessonRows: null, takhrijWired: false,
           cards: { buildSourceTag: ASK.buildSourceTag, buildBookTag: ASK.buildBookTag, encyclopediaCards: true, max: 3 }, wire, requestStartedAt: Date.now(),
-          env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, runtime: 'STORED_FIQH', continueWhenNotCovered: true, deps });
+          env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', ...envMore }, runtime: 'STORED_FIQH', continueWhenNotCovered: true, deps });
         const text = deltasOf(framesOf(target)).join('');
-        return { out, text, line: text.includes(LINE_D2II), bookCard: text.includes('<book ') };
+        return { out, text, line: text.includes(LINE_D2II), bookCard: text.includes('<book '), books: text.split('<book ').length - 1 };
       };
       const h = await driveD2II(BW2, W_H_D2II, [MAWSUA_LIB_D2II]);
       ok('F-D2ii-1 H2b variant H (the Mawsu\'a paragraph cites its library row, card shown, and the store row, card refused): no global encyclopaedia line',
         h.bookCard && !h.line, JSON.stringify({ bookCard: h.bookCard, line: h.line, cards: h.out && h.out.telemetry && h.out.telemetry.cardsSent }));
       const k = await driveD2II(BW2, W_K_D2II, [MAWSUA_LIB_D2II]);
       ok('F-D2ii-2 H2b variant K (the store row cited nowhere): no line, as before', k.bookCard && !k.line, JSON.stringify({ bookCard: k.bookCard, line: k.line }));
-      const o = await driveD2II(BW2, W_H_D2II, [OTHER_LIB_D2II]);
-      ok('F-D2ii-3 the same paragraph with a library card of ANOTHER work (SYNTHETIC title) and the store row cited: no Mawsu\'a card of any kind -> the line',
-        o.bookCard && o.line, JSON.stringify({ bookCard: o.bookCard, line: o.line }));
+      const o = await driveD2II(BW2, W_H_D2II, [OTHER_LIB_D2II], { CC43_K_CARDS: 'off' });
+      ok('F-D2ii-3 the same paragraph with a library card of ANOTHER work (SYNTHETIC title) and the store row cited: no Mawsu\'a card of any kind -> the line [the row of CC43 K off: the store row\'s own card is held back by the one-card-a-paragraph rule and never shown]',
+        o.bookCard && o.line && o.books === 1, JSON.stringify({ bookCard: o.bookCard, line: o.line, books: o.books }));
+      // CC43 K2: with K's row not set the store row's own card -- its passage supports the paragraph -- goes out after the last paragraph, so the encyclopaedia HAS its card and the line is not drawn
+      const oK = await driveD2II(BW2, W_H_D2II, [OTHER_LIB_D2II]);
+      ok('CC43-Kh F-D2ii-3 WITH THE ROW OF K NOT SET: the library card of the other work stands under the paragraph, the store row\'s own card goes out after the last paragraph (two book cards on the reply, the second the encyclopaedia\'s), and the global line is not drawn -- the encyclopaedia has its card; the turn counts one card at the end',
+        oK.bookCard && oK.books === 2 && !oK.line && oK.out.telemetry.cardsAtEnd === 1 && oK.out.telemetry.cardsSent === o.out.telemetry.cardsSent + 1 && !('cardsAtEnd' in o.out.telemetry),
+        JSON.stringify({ books: oK.books, line: oK.line, atEnd: oK.out.telemetry.cardsAtEnd, sent: [o.out.telemetry.cardsSent, oK.out.telemetry.cardsSent] }));
       {
         const srcB = read('lib/before-writing-v2.js');
         const seamB = '.concat(encycBookCards);';
@@ -4825,7 +4886,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         let MB = null;
         try { MB = await import(pathToFileURL(tmpB).href + '?m=' + Date.now()); } catch (e) { MB = null; } finally { fs.rmSync(tmpB, { force: true }); }
         ok('F-D2ii mutant loads', !!MB);
-        const mh = MB ? await driveD2II(MB, W_H_D2II, [MAWSUA_LIB_D2II]) : null;
+        const mh = MB ? await driveD2II(MB, W_H_D2II, [MAWSUA_LIB_D2II], { CC43_K_CARDS: 'off' }) : null; // (CC43 K: with K the store row's own card is shown at the end and no line is owed whatever the lib_book test says)
         ok('F-D2ii MUTANT KILLED: with the lib_book test removed variant H draws the line beside the Mawsu\'a card again', !!mh && mh.line, mh ? JSON.stringify({ line: mh.line }) : 'no module');
       }
     }
@@ -6192,6 +6253,119 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && ask36.split("        ...(spoken ? { spoken: true } : {}) }); // (CC36 L: a spoken turn alone)\n").length === 2 && ask36.split("          ...(spoken ? { spoken: true, tagsHeld: spokenTags.length + halfCards.length, marksUnwritten: Number(bw2Out && bw2Out.telemetry && bw2Out.telemetry.marksUnwritten) || 0 } : {}) }); // (CC36 L)\n").length === 3
         && ask36.split("divider: !spoken, firstBy: halves.firstBy, ...(spoken ? { spoken: true, tagsHeld: 0, marksUnwritten: 0 } : {}) }); // (CC36 L: this road holds no tag to its end and has no mark seat)\n").length === 2
         && ask36.split("divider: headSent === true && !spoken, firstBy: halves.firstBy,\n").length === 2 && ask36.split("divider: !!String(keptWire.sent || '') && !spoken, firstBy: halves.firstBy,\n").length === 2);
+      // ---------------------------------------------------------------- CC43 K (2026-12-26): THE CARDS THE READER IS SHOWN
+      // MEASURED (P0.b of order CC43): live, 15 turns kept 265 rows and showed 41 cards. On Q, through the real release with a writer that cites every row
+      // it is given, of 1,311 cited rows 324 had their card: three ceilings of three a turn took 790 (page cards 376, library books 369, fatwas with no
+      // link 45); with two rows a sentence the one-card-a-paragraph rule held back 91 supported cards that no later paragraph paid. The owner (26 Dec):
+      // every source the answer rested on is shown as a card. K1: ONE ceiling of a turn's cards (BW2_TURN_CARDS), counted as the answer cites. K2: a
+      // supported card held back by the one-a-paragraph rule alone, paid by no later paragraph, goes out after the last paragraph. The truth rule stands:
+      // no card for a row whose passage supports no sentence; a held unit gives none. An adult's written turn alone.
+      {
+        const K43 = 'CC43_K_CARDS'; const K_OFF = { [K43]: 'off' };
+        const CURES_K = await esm('lib/cures.js');
+        const rowK = (n, lines) => fat36(4300 + n, 'k' + n, Array.isArray(lines) ? lines : [lines]);
+        const tagK = (n) => '<source url="https://binbaz.org.sa/fatwas/' + (4300 + n) + '">x</source>';
+        const cardsK = (more = {}) => ({ buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 3, ...more });
+        const playK = async (rows, writer, cardsMore = {}, more = {}) => { const out = []; const r = U36.createBw2Releaser({ rows: rows.map((row, i) => ({ ...row, ref: i + 1 })), emit: (piece) => { out.push(piece); return true; }, question: Q36, cards: cardsK(cardsMore), ...more });
+          r.push(writer + '\n'); const sum = await r.end(); const text = out.join(''); return { text, sum, ids: tagsOf(text).map((tag) => Number((/fatwas\/(\d+)"/u.exec(tag) || [0, 0])[1]) - 4300), keys: Object.keys(sum) }; };
+        const WIDE = { turnMax: U36.BW2_TURN_CARDS };
+        // K1 -- five rows, each cited by its own paragraph
+        const rows5 = [rowK(1, A1), rowK(2, A2), rowK(3, A3), rowK(4, B1), rowK(5, B2)];
+        const W5 = [A1 + ' [[1]].', A2 + ' [[2]].', A3 + ' [[3]].', B1 + ' [[4]].', B2 + ' [[5]].'].join('\n\n');
+        const old5 = await playK(rows5, W5); const wide5 = await playK(rows5, W5, WIDE); const four5 = await playK(rows5, W5, { turnMax: 4 });
+        const under5 = [A1, A2, A3, B1, B2].every((line, i, all) => { const at = wide5.text.indexOf(line); const tagAt = wide5.text.indexOf(tagK(i + 1)); const next = i + 1 < all.length ? wide5.text.indexOf(all[i + 1]) : wide5.text.length; return at >= 0 && tagAt > at && tagAt < next; });
+        const given = await playK(rows5, W5, { turnMax: 3 }, { deliveredTags: ['<source url="https://binbaz.org.sa/fatwas/1">x</source>'] });
+        ok('CC43-Ka K1, ONE CEILING OF A TURN\'S CARDS (at the release): five rows each cited by its own paragraph -- [control: no ceiling of the turn handed] the three page cards of before; handed the turn\'s ceiling, each of the five has its card under its own paragraph, in the order the answer cites; the number is one constant, twelve; a ceiling of four shows the first four cited and counts the fifth left out; a card the turn sent above the answer takes a place of the ceiling; the three counts are in the summary where the ceiling was handed and no such key where it was not',
+          same(old5.ids, [1, 2, 3]) && same(wide5.ids, [1, 2, 3, 4, 5]) && under5 && U36.BW2_TURN_CARDS === 12 && U36.BW2_CARDS_PER_UNIT === 1
+          && same(four5.ids, [1, 2, 3, 4]) && four5.sum.cardsOverCeiling === 1 && four5.sum.cardsAtEnd === 0 && four5.sum.cardsNeverSupported === 0
+          && same(given.ids, [1, 2]) && given.sum.cardsOverCeiling === 3
+          && wide5.sum.cardsAtEnd === 0 && wide5.sum.cardsOverCeiling === 0 && wide5.sum.cardsNeverSupported === 0 && wide5.sum.cardsSent === 5 && old5.sum.cardsSent === 3
+          && !old5.keys.some((k) => ['cardsAtEnd', 'cardsNeverSupported', 'cardsOverCeiling'].includes(k)),
+          ascii(JSON.stringify([old5.ids, wide5.ids, under5, four5.ids, four5.sum.cardsOverCeiling, given.ids, given.sum.cardsOverCeiling])));
+        // K2 -- one paragraph cites three rows that carry it; a second paragraph cites a fourth
+        const rowsE = [rowK(1, A1), rowK(2, A1), rowK(3, A1), rowK(4, B1)];
+        const WE = A1 + ' [[1, 2, 3]].\n\n' + B1 + ' [[4]].';
+        const oldE = await playK(rowsE, WE); const wideE = await playK(rowsE, WE, WIDE);
+        const roomyE = await playK(rowsE, WE, { max: 12 }); // (the release of before with a page ceiling of twelve: the second paragraph's card is not taken by the count of the two that wait)
+        // a later paragraph that cites the row again, and is on its passage, pays the card under itself (as before): nothing is left for the end
+        const rowsP = [rowK(1, [A1, A2]), rowK(2, [A1, A2]), rowK(3, B1)];
+        const WP = A1 + ' [[1, 2]].\n\n' + A2 + ' [[2]].\n\n' + B1 + ' [[3]].';
+        const oldP = await playK(rowsP, WP); const wideP = await playK(rowsP, WP, WIDE);
+        // the cards at the end keep their places of the ceiling: a ceiling of two shows the first paragraph's first row and the one that waited, not the second paragraph's
+        const tight = await playK(rowsE, WE, { turnMax: 2 });
+        ok('CC43-Kb K2, THE CARDS THAT WAITED GO OUT AFTER THE LAST PARAGRAPH (at the release): a paragraph that cites three rows carrying it, then a paragraph that cites a fourth -- [control: before] the first row\'s card under the first paragraph and no other: the two that were held back are never shown and their count of the three took the second paragraph\'s card too [control: before, with a page ceiling of twelve] the first row\'s card and the fourth\'s, each under its paragraph; handed the turn\'s ceiling, the reply is THAT REPLY to the letter with the two cards that waited after it, in the order the answer cited them, each on its own line and NOTHING written before them (no heading, no word); under each paragraph still one card; the summary counts two cards at the end; where a later paragraph cites the row again and is on its passage the card stands under that paragraph as before and nothing is left for the end (the reply of before to the letter); a card that waits keeps its place of the ceiling in the order the answer cites (a ceiling of two: the first paragraph\'s two first rows, the second at the end)',
+          same(oldE.ids, [1]) && same(roomyE.ids, [1, 4]) && same(wideE.ids, [1, 4, 2, 3]) && wideE.text === roomyE.text + '\n' + tagK(2) + '\n' + tagK(3) && wideE.sum.cardsAtEnd === 2 && wideE.sum.cardsSent === 4 && wideE.sum.cardsNeverSupported === 0
+          && same(oldP.ids, [1, 2, 3]) && wideP.text === oldP.text && wideP.sum.cardsAtEnd === 0
+          && same(tight.ids, [1, 2]) && tight.sum.cardsAtEnd === 1 && tight.sum.cardsOverCeiling === 2 && tight.text.endsWith('\n' + tagK(2)),
+          ascii(JSON.stringify([oldE.ids, roomyE.ids, wideE.ids, wideE.text === roomyE.text + '\n' + tagK(2) + '\n' + tagK(3), wideE.sum.cardsAtEnd, oldP.ids, wideP.text === oldP.text, tight.ids, tight.sum.cardsOverCeiling])));
+        // the truth rule
+        const rowsT = [rowK(1, A1), { ...ROW_F2 }]; // (the second row is a fatwa on another subject: its passage does not carry the paragraph)
+        const oldT = await playK(rowsT, A1 + ' [[1, 2]].'); const wideT = await playK(rowsT, A1 + ' [[1, 2]].', WIDE);
+        const rowsH = [rowK(1, A1), rowK(2, A2)];
+        const WH = A1 + ' [[1]].\n\n' + U.bad.replace(/\.$/u, ' [[2]].'); // (the second paragraph ascribes words to a man no row names: it is withheld)
+        const oldH = await playK(rowsH, WH); const wideH = await playK(rowsH, WH, WIDE);
+        ok('CC43-Kc THE TRUTH RULE DOES NOT MOVE (at the release): a row cited beside another by a paragraph its passage does not carry has NO card -- not under the paragraph, not at the end -- and is counted owed and never supported; a paragraph that is withheld gives no card (its row has none, under the ceiling as before); in both the reply is the reply of before to the letter',
+          same(wideT.ids, [1]) && wideT.text === oldT.text && wideT.sum.cardsNeverSupported === 1 && wideT.sum.cardsAtEnd === 0
+          && wideH.sum.held >= 1 && same(wideH.ids, [1]) && wideH.text === oldH.text && wideH.sum.cardsAtEnd === 0,
+          ascii(JSON.stringify([oldT.ids, wideT.ids, wideT.sum.cardsNeverSupported, wideH.sum.held, wideH.ids, wideH.text === oldH.text])));
+        // one card a work: two rows of ONE work (its title and author), the first on another subject, the second carrying the paragraph
+        const bookK = (n, text) => ({ kind: 'lib_book', title: 'w \u2014 ' + n, url: '', bookTitle: 'w', author: 'a', publisher: 'a', recordId: 'FC-0043' + n + ':0001', locator: String(n), text });
+        const bookTagK = { buildBookTag: (row) => ({ tag: '<book book="' + row.recordId + '">' + row.bookTitle + '</book>' }) };
+        const booksOfK = (t) => (String(t).match(/<book book="([^"]+)">/gu) || []).map((tag) => tag.slice(12, 21));
+        const rowsW = [bookK(11, ROW_F2.text), bookK(12, A1 + '. ' + A2 + '.')];
+        const oldW = await playK(rowsW, A1 + ' [[1, 2]].', bookTagK); const wideW = await playK(rowsW, A1 + ' [[1, 2]].', { ...bookTagK, ...WIDE });
+        // ...across two paragraphs: the first cites the row on another subject beside a fatwa that carries it; the second cites the second row of the work
+        const rowsX = [rowK(1, A1), bookK(11, ROW_F2.text), bookK(12, A2)];
+        const WX = A1 + ' [[1, 2]].\n\n' + A2 + ' [[3]].';
+        const oldX = await playK(rowsX, WX, bookTagK); const wideX = await playK(rowsX, WX, { ...bookTagK, ...WIDE });
+        // both rows of the work carry the paragraph: one card of the work, as before
+        const rowsY = [bookK(11, A1), bookK(12, A1)];
+        const oldY = await playK(rowsY, A1 + ' [[1, 2]].', bookTagK); const wideY = await playK(rowsY, A1 + ' [[1, 2]].', { ...bookTagK, ...WIDE });
+        ok('CC43-Kj ONE CARD A WORK, AND IT GOES TO A ROW THAT SUPPORTS ITS SENTENCE (at the release): a paragraph cites two rows of one work, the first on another subject and the second carrying it -- [control: before] NO card of the work at all (its card was picked for the first row, owed, never shown); handed the turn\'s ceiling, the work\'s card is the SECOND row\'s, under the paragraph, and the first row has none (the truth rule) and is owed nothing; the same across two paragraphs (the work\'s card stands under the paragraph its second row carries); where both rows carry the paragraph there is one card of the work, as before (one card a work stands)',
+          same(booksOfK(oldW.text), []) && same(booksOfK(wideW.text), ['FC-004312']) && wideW.sum.cardsNeverSupported === 0 && wideW.sum.cardsAtEnd === 0
+          && same(booksOfK(oldX.text), []) && same(booksOfK(wideX.text), ['FC-004312']) && wideX.text.indexOf('<book ') > wideX.text.indexOf(A2) && same(wideX.ids.filter((n) => n > 0), [1])
+          && same(booksOfK(oldY.text), ['FC-004311']) && same(booksOfK(wideY.text), ['FC-004311']) && wideY.text === oldY.text,
+          ascii(JSON.stringify([booksOfK(oldW.text), booksOfK(wideW.text), wideW.sum.cardsNeverSupported, booksOfK(oldX.text), booksOfK(wideX.text), booksOfK(oldY.text), booksOfK(wideY.text)])));
+        // a spoken turn; a block of suggestions after the answer
+        const spokenOld = await playK(rowsE, WE, {}, { spoken: true, holdTag: () => true }); const spokenWide = await playK(rowsE, WE, WIDE, { spoken: true, holdTag: () => true });
+        const SUGG = '<suggestions>\n- ' + 'x'.repeat(12) + '\n- ' + 'y'.repeat(12) + '\n</suggestions>';
+        const oldS = await playK(rowsE, WE + '\n\n' + SUGG, { max: 12 }); const wideS = await playK(rowsE, WE + '\n\n' + SUGG, WIDE); // (the control: the release of before with a page ceiling of twelve)
+        ok('CC43-Kd A SPOKEN TURN IS THE TURN OF BEFORE, AND THE CARDS STAND BEFORE THE READER\'S CHIPS (at the release): on a spoken turn the release reads no ceiling of the turn -- the same text, the same cards and the same keys of the summary whether one was handed or not; where the answer ends with a block of suggestions the cards that waited go out after the last paragraph and BEFORE the block, and the block is the block of before',
+          spokenWide.text === spokenOld.text && same(spokenWide.keys, spokenOld.keys) && spokenWide.sum.cardsSent === spokenOld.sum.cardsSent && !spokenWide.keys.includes('cardsAtEnd')
+          && oldS.text.includes('<suggestions>') && wideS.text.includes(SUGG) && same(wideS.ids, [1, 4, 2, 3]) && wideS.text.indexOf(tagK(3)) < wideS.text.indexOf('<suggestions>') && wideS.text.indexOf(tagK(2)) > wideS.text.indexOf(tagK(4))
+          && wideS.text.split(tagK(2))[0] === oldS.text.split('<suggestions>')[0].replace(/\s+$/u, '') + '\n' && wideS.sum.cardsAtEnd === 2,
+          ascii(JSON.stringify([spokenWide.text === spokenOld.text, same(spokenWide.keys, spokenOld.keys), wideS.ids, wideS.text.indexOf(tagK(3)) < wideS.text.indexOf('<suggestions>'), wideS.sum.cardsAtEnd, oldS.text.includes('<suggestions>')])));
+        // ---- through the turn
+        const manyK = Array.from({ length: 5 }, (_, i) => ({ ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/9' + i, recordId: '9' + i }));
+        const WK = MASAH_RULING + ' [[1, 2, 3, 4, 5]].';
+        const srcOf = (r) => r.deltas.filter((d) => d.includes('<source'));
+        const onK = await run({ fatwa: manyK, writerText: WK }); const offK = await run({ fatwa: manyK, writerText: WK, env: K_OFF });
+        const tOnK = onK.out.telemetry; const tOffK = offK.out.telemetry;
+        const firstSrc = onK.deltas.findIndex((d) => d.includes('<source'));
+        const minorsK = [];
+        for (const band of ['teen', 'young']) { const a = await run({ fatwa: manyK, writerText: WK, band }); const b = await run({ fatwa: manyK, writerText: WK, band, env: K_OFF }); minorsK.push([band, a.deltas.join('') === b.deltas.join(''), srcOf(a).length === srcOf(b).length, !('cardsAtEnd' in a.out.telemetry), a.out.telemetry.cardsSent === b.out.telemetry.cardsSent]); }
+        const spK = await run({ fatwa: manyK, writerText: WK, spoken: true }); const spKoff = await run({ fatwa: manyK, writerText: WK, spoken: true, env: K_OFF });
+        ok('CC43-Kg THROUGH THE TURN (K2): one sentence citing five rows that carry it -- [control: the row off] ONE card, under the sentence (T5e); with the row not set the same card stands under the sentence and the four others follow after the last paragraph: five page cards, each a delta of its own, nothing but cards after the sentence; the turn counts five cards sent, four at the end, none never supported, none over the ceiling; with the row off the turn carries none of the three counts; a young and a teen reader\'s turn and a spoken turn are the turn of the row off to the letter and carry none of the three counts',
+          srcOf(offK).length === 1 && srcOf(onK).length === 5 && firstSrc > 0 && onK.deltas[firstSrc - 1].includes(MASAH_RULING) && onK.deltas.slice(firstSrc).every((d) => /^\n<source site="[^"]+" url="[^"]+">[^<]+<\/source>$/u.test(d))
+          && srcOf(onK)[0] === srcOf(offK)[0] && onK.deltas.slice(0, firstSrc + 1).join('') === offK.deltas.join('')
+          && tOnK.cardsSent === 5 && tOnK.cardsAtEnd === 4 && tOnK.cardsNeverSupported === 0 && tOnK.cardsOverCeiling === 0 && tOffK.cardsSent === 1
+          && !['cardsAtEnd', 'cardsNeverSupported', 'cardsOverCeiling'].some((k) => k in tOffK)
+          && minorsK.length === 2 && minorsK.every((row) => row.slice(1).every(Boolean))
+          && spK.deltas.join('') === spKoff.deltas.join('') && !('cardsAtEnd' in spK.out.telemetry) && spK.out.telemetry.cardsSent === spKoff.out.telemetry.cardsSent,
+          ascii(JSON.stringify([srcOf(offK).length, srcOf(onK).length, firstSrc, [tOnK.cardsSent, tOnK.cardsAtEnd, tOnK.cardsNeverSupported, tOnK.cardsOverCeiling], minorsK, spK.deltas.join('') === spKoff.deltas.join('')])));
+        ok('CC43-Ki THE SWITCH AND THE SEAMS OF K: the row is CC43_K_CARDS, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn that is not spoken, and hands the release one number -- the constant; the release reads that number and nothing else of the switch, never on a spoken turn; the three old ceilings stand where it was not handed; the cards that waited go out at two seats (the end of the answer; before a block of suggestions); the turn copies the three counts where the summary holds them and the [bw2] line prints them there alone, beside cardsSent; MAX_SOURCES is three as it was (the older road)',
+          CURES_K.CURES.KC && CURES_K.CURES.KC.row === K43 && CURES_K.cureOn('KC', {}) === true && ['off', 'false', '0'].every((v) => CURES_K.cureOn('KC', { [K43]: v }) === false)
+          && bw36.split("  const cardsWideOn = band === 'adult' && spoken !== true && cureOn('KC', env);").length === 2 && bw36.split("cureOn('KC'").length === 2 && !bw36.includes(K43) && !un36.includes(K43) && !ask36.includes(K43)
+          && bw36.split("cards: cards ? { ...cards, isEligible: cardEligible, ...(cardsWideOn ? { turnMax: BW2_TURN_CARDS } : {}) } : null,").length === 2 && bw36.split('BW2_TURN_CARDS').length === 3
+          && un36.split('export const BW2_TURN_CARDS = 12;').length === 2 && un36.split('export const BW2_CARDS_PER_UNIT = 1;').length === 2
+          && un36.split("  const cardsWide = !!cards && Number.isInteger(cards.turnMax) && cards.turnMax > 0 && spoken !== true;").length === 2 && un36.split('cards.turnMax').length === 6
+          && un36.split('cardsWide ? orderNow.length : max').length === 2 && un36.split('(!cardsWide && bookCards >= max)').length === 3 && un36.split('(!cardsWide && encycCards >= max)').length === 2
+          && un36.split('      sendWaitingCards(); // CC43 K2: after the last paragraph\n      return this.summary();').length === 2
+          && un36.split("    if (cardsWide && waitingCards.size && SUGGESTIONS_UNIT_RE.test(String(verdict.text || '').trim())) sendWaitingCards();").length === 2 && un36.split('sendWaitingCards()').length === 3
+          && bw36.split('  if (Number.isInteger(summary.cardsAtEnd)) { telemetry.cardsAtEnd = summary.cardsAtEnd; telemetry.cardsNeverSupported = summary.cardsNeverSupported; telemetry.cardsOverCeiling = summary.cardsOverCeiling; }').length === 2
+          && ask36.split("          unitsReleased: t.unitsReleased, unitsHeld: t.unitsHeld, cardsSent: t.cardsSent,\n          ...(Number.isInteger(t.cardsAtEnd) ? { cardsAtEnd: t.cardsAtEnd, cardsNeverSupported: t.cardsNeverSupported, cardsOverCeiling: t.cardsOverCeiling } : {}),").length === 2
+          && ask36.split('const MAX_SOURCES = 3;').length === 2);
+      }
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));

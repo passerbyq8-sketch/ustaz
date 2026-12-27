@@ -278,7 +278,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     const framesOf = (target) => target.writes.join('').split('\n\n').filter((f) => f.startsWith('data: ')).map((f) => { try { return JSON.parse(f.slice(6)); } catch { return null; } }).filter(Boolean);
     const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delta').map((f) => f.delta.text);
     const chunk = (text) => { const o = []; let x = 7932; for (let i = 0; i < text.length;) { x = (x * 1103515245 + 12345) % 2147483648; const n = 1 + (x % 17); o.push(text.slice(i, i + n)); i += n; } return o; };
-    const driveTurn = async (mod, { writerText, encyclopedia, encyclopediaCards }) => {
+    const driveTurn = async (mod, { writerText, encyclopedia, encyclopediaCards, env = {} }) => { // (CC43 K: env -- the row of K off, for the rows that pin a card K now shows)
       const target = { writes: [], ended: 0, write(c) { this.writes.push(String(c)); return true; }, end(cb) { this.ended += 1; if (typeof cb === 'function') cb(); return this; }, status() { return this; }, setHeader() { return this; }, once() { return this; }, on() { return this; }, removeListener() { return this; } };
       const facade = SSEF9.createFinalizedSseResponse(target, { finalize: (i) => ({ ok: true, text: String(i.text || ''), problems: [], replaced: false, drops: [], degraded: [] }), context: () => ({ allowWireOwnedCards: true, sourceCards: [], readerCards: [], readerPrefix: '', readerSuffix: '' }), failureText: 'F9-FAILURE' });
       const wire = mod.createBw2Wire(facade);
@@ -289,7 +289,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
         callWriter: async ({ onText }) => { for (const piece of chunk(writerText)) onText(piece); return { usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn', content: [] }; },
         runnerLookup: () => async () => [],
       };
-      const out = await mod.runBw2Turn({ question: Q_F9, messages: [{ role: 'user', content: Q_F9 }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096, providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '', onLessonRows: null, takhrijWired: false, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400' }, runtime: '', continueWhenNotCovered: false, deps,
+      const out = await mod.runBw2Turn({ question: Q_F9, messages: [{ role: 'user', content: Q_F9 }], mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096, providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {}, libFlagValue: '', libToken: '', lessonsToken: '', onLessonRows: null, takhrijWired: false, wire, requestStartedAt: Date.now(), env: { BW2_RETRIEVAL_MS: '400', BW2_JUDGE_MS: '400', ...env }, runtime: '', continueWhenNotCovered: false, deps,
         cards: { buildSourceTag: () => ({ tag: '<source url="https://example.invalid/f9"></source>' }), buildBookTag: (row) => ({ tag: '<book book="' + row.recordId + '">' + row.bookTitle + '</book>' }), encyclopediaCards, max: 3 } });
       const text = deltasOf(framesOf(target)).join('');
       return { out, text, cards: (text.match(/<(?:book|source)\b[^>]*>/gu) || []).length, line: GLOBAL_LINE.test(text), mark: / — الموسوعة الفقهية الكويتية/u.test(text) };
@@ -381,11 +381,19 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 200);
     // unit citing two rows that both carry its sentence: the first card goes out, the second is owed and, cited no more, unnamed)
     const ROW_A2 = { id: 'F99904', part: 37, term: 'خف', snippet: MASAH };
     const TWO_SUPPORTING = 'يجوز المسح على الجوربين إذا لبسهما على طهارة [[1, 2]].';
-    const owedShape = await driveTurn(BW2F9, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true });
-    ok('4i a unit citing two supporting encyclopedia rows: one card (the cap), the other row owed and unnamed, no mark, NO line (a card names the encyclopedia)',
+    // (CC43 K2, 2026-12-26: with the row of K not set the second row's card -- its passage carries the sentence -- goes out after the last paragraph, so
+    // no row is owed and unnamed here; rows 4i and X5 pin the owed shape and stand with K's row off; row 4i-K holds the turn with it not set)
+    const K_OFF_F9 = { CC43_K_CARDS: 'off' };
+    const owedShape = await driveTurn(BW2F9, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true, env: K_OFF_F9 });
+    ok('4i a unit citing two supporting encyclopedia rows: one card (the cap), the other row owed and unnamed, no mark, NO line (a card names the encyclopedia) [the row of CC43 K off]',
       owedShape.cards === 1 && !owedShape.mark && !owedShape.line, ascii(owedShape.text));
-    ok('X5 MUTANT KILLED: without encycNamedSomewhere the owed second row draws the line beside the shown card again',
-      m7.ok && (await driveTurn(m7.mod, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true })).line === true, m7.reason);
+    ok('X5 MUTANT KILLED: without encycNamedSomewhere the owed second row draws the line beside the shown card again [the row of CC43 K off]',
+      m7.ok && (await driveTurn(m7.mod, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true, env: K_OFF_F9 })).line === true, m7.reason);
+    const paidShape = await driveTurn(BW2F9, { writerText: TWO_SUPPORTING, encyclopedia: [ROW_A, ROW_A2], encyclopediaCards: true });
+    ok('4i-K [CC43 K2] the same unit with the row of K not set: the first row\'s card under the sentence and the second row\'s after the last paragraph -- two cards, nothing but the two cards after the sentence, no mark, NO line; the turn counts one card at the end and none never supported',
+      paidShape.cards === 2 && !paidShape.mark && !paidShape.line && paidShape.out.telemetry.cardsAtEnd === 1 && paidShape.out.telemetry.cardsNeverSupported === 0 && paidShape.out.telemetry.cardsSent === 2
+      && paidShape.text.startsWith(owedShape.text) && /^\n<book\b[^>]*>[^<]*<\/book>$/u.test(paidShape.text.slice(owedShape.text.length)) && !('cardsAtEnd' in owedShape.out.telemetry),
+      ascii(JSON.stringify([paidShape.cards, paidShape.line, paidShape.out.telemetry.cardsAtEnd, paidShape.text.startsWith(owedShape.text), paidShape.text.slice(owedShape.text.length).length])));
 
     // ── brain35-3 X6 (2026-11-07; DIAG3 D4 companion; owner: yes) · THE MARK SITE PREDICTS WHAT THE EMITTER WILL DO ──────
     // MEASURED (DIAG3 H4b, preview Q3): the Hanbali paragraph cited a fresh encyclopedia row; the mark site skipped its mark
