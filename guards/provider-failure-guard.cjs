@@ -155,9 +155,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
     'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
     'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', 'CC30_E2_SECTIONS',
-    'CC45_M_SCHOOLS'];
+    'CC45_M_SCHOOLS', 'CC45_W_OPENING', 'CC45_W_AMOUNT', 'CC45_W_HADITH', 'CC45_W_BRIEF'];
   // ORDER CC45 (2026-12-27): the switches of that order's words to the writer. The turns recorded for this guard were recorded before them (row T-CC45).
-  const CC45_WRITER_ROWS = ['CC45_M_SCHOOLS'];
+  const CC45_WRITER_ROWS = ['CC45_M_SCHOOLS', 'CC45_W_OPENING', 'CC45_W_AMOUNT', 'CC45_W_HADITH', 'CC45_W_BRIEF'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;

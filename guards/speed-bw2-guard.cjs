@@ -78,7 +78,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
-const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off' });
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off' });
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -6466,6 +6466,86 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && tree45.filter(([, src]) => src.includes(M_ROW)).map(([rel]) => rel).join() === 'lib/cures.js'
         && viewsLine45 === 6 && newRules45.split('\n').indexOf(M845) === 6 && newRules45.split(M845).join(VIEWS45) === plainRules45 && BW2.bw2RulesFor([], 'x', [], {}) === plainRules45 && BW2.bw2RulesFor([], 'x', [], { schoolsNew: 1 }) === plainRules45,
         ascii(JSON.stringify([viewsLine45, newRules45.split('\n').indexOf(M845)])));
+      // ---------------------------------------------------------------- CC45 W: THE OWNER'S LINES TO THE WRITER (W1, W3, W4, W5, W6)
+      // MEASURED before (P0.b of the order): the writer's block is the same in the three settings; it says how a reply opens only where the judge gave an
+      // order, and holds no line on an amount, on a hadith's standing or on the short setting. The owner's lines, each under its number and on a line of
+      // its own, stand AFTER rule 14 and BEFORE the notes of the one turn (the box's rule, the parts', served and form rules).
+      const TD45 = await esm('lib/policy/takhrij-disclosure.js');
+      const W_ROWS = { WO: 'CC45_W_OPENING', WA: 'CC45_W_AMOUNT', WH: 'CC45_W_HADITH', WB: 'CC45_W_BRIEF' };
+      const W_OFF = Object.fromEntries(Object.values(W_ROWS).map((row) => [row, 'off']));
+      const R45 = (name) => L45.cc45Rule(name);
+      const shape45 = (r) => { const lines = last45(r).split('\n'); return ['W1', 'SLINE', 'W3', 'W4', 'W5', 'W6', 'N7'].filter((name) => lines.filter((line) => line === R45(name)).length === 1).join(','); };
+      const ORDERED45 = () => '{"d":{"1":1,"2":1},"o":[1,2]}';
+      const runW = (more = {}) => run({ writerText: WT45, judge: ORDERED45, ...more });
+      const RULE14 = BW2.bw2OrderRule();
+      const dfltW = await runW(); const normalW = await runW({ mode: 'normal' }); const deepW = await runW({ mode: 'deep' }); const schW = await runW({ mode: 'scholar' });
+      const dfltOff = await runW({ env: W_OFF }); const deepOff = await runW({ mode: 'deep', env: W_OFF }); const schOff = await runW({ mode: 'scholar', env: W_OFF });
+      const noOrderW = await run({ writerText: WT45 }); const noOrderOff = await run({ writerText: WT45, env: W_OFF });
+      const DEFAULT45 = [R45('W1'), R45('W3'), R45('W5'), R45('W6')].join('\n');
+      ok('CC45-Wa W, THE DEFAULT SETTING, ONE QUESTION, THE JUDGE GAVE AN ORDER, NO BOX: after rule 14 -- whose three sentences stand as they stood, its opening sentence among them -- the writer is told W1, W3, W5 and W6, in the order of their numbers (15, 17, 19, 20), each on its own line, and the block ends there; with those four lines taken out the request is, to the letter, the request with the four switches off; the setting named normal is the default setting too; where the judge gave no order the same four lines close the block and no rule 14 is written; the reply the reader is sent does not move',
+        last45(dfltW).endsWith('\n' + RULE14 + '\n' + DEFAULT45) && RULE14.includes(BW2.BW2_ORDER_OPENING) && shape45(dfltW) === 'W1,W3,W5,W6'
+        && last45(dfltW).split('\n' + DEFAULT45).join('') === last45(dfltOff) && last45(dfltOff).endsWith('\n' + RULE14) && shape45(dfltOff) === ''
+        && body45(dfltW).split(JSON.stringify('\n' + DEFAULT45).slice(1, -1)).join('') === body45(dfltOff)
+        && last45(normalW) === last45(dfltW)
+        && last45(noOrderW).endsWith('\n' + DEFAULT45) && !last45(noOrderW).includes(BW2.BW2_ORDER_NOTE) && last45(noOrderW).split('\n' + DEFAULT45).join('') === last45(noOrderOff)
+        && dfltW.deltas.join('') === dfltOff.deltas.join('') && dfltW.deltas.join('').includes(MASAH_RULING),
+        ascii(JSON.stringify([shape45(dfltW), shape45(dfltOff), shape45(noOrderW), last45(dfltW).length - last45(dfltOff).length])));
+      ok('CC45-Wb W, THE TWO OTHER SETTINGS: on "deep" the writer is told W3 and W6 and not W1 (its own instruction says how to begin) nor W5 (the short setting\'s line); on "scholar" W6 alone; with the lines taken out each is the request with the switches off; and with the switches off the three settings\' blocks are one block, as they were measured before',
+        shape45(deepW) === 'W3,W6' && last45(deepW).endsWith('\n' + RULE14 + '\n' + R45('W3') + '\n' + R45('W6')) && last45(deepW).split('\n' + R45('W3') + '\n' + R45('W6')).join('') === last45(deepOff)
+        && shape45(schW) === 'W6' && last45(schW).endsWith('\n' + RULE14 + '\n' + R45('W6')) && last45(schW).split('\n' + R45('W6')).join('') === last45(schOff)
+        && last45(deepOff) === last45(dfltOff) && last45(schOff) === last45(dfltOff),
+        ascii(JSON.stringify([shape45(deepW), shape45(schW)])));
+      const lone45 = {}; for (const [part, row] of Object.entries(W_ROWS)) { lone45[part] = []; for (const word of ['off', 'false', '0']) lone45[part].push(shape45(await runW({ env: { [row]: word } }))); }
+      ok('CC45-Wc EACH LINE HAS ITS OWN SWITCH, off by off, false and 0: CC45_W_OPENING takes W1 and W6 away and leaves W3 and W5; CC45_W_AMOUNT takes W3 alone; CC45_W_BRIEF takes W5 alone; CC45_W_HADITH takes nothing from a question that asks no verdict on a report',
+        lone45.WO.every((s) => s === 'W3,W5') && lone45.WA.every((s) => s === 'W1,W5,W6') && lone45.WB.every((s) => s === 'W1,W3,W6') && lone45.WH.every((s) => s === 'W1,W3,W5,W6'),
+        ascii(JSON.stringify(lone45)));
+      // W4: only where the seat that reads a request for a verdict on a report's standing says so
+      const Q_GRADE45 = '\u0645\u0627 \u0635\u062d\u0629 \u062d\u062f\u064a\u062b \u00ab' + FASTING_MATN + '\u00bb\u061f';
+      const Q_ISHADITH45 = '\u0647\u0644 \u00ab' + FASTING_MATN + '\u00bb \u062d\u062f\u064a\u062b\u061f';
+      const Q_MEANING45 = '\u0645\u0627 \u0645\u0639\u0646\u0649 \u062d\u062f\u064a\u062b \u00ab' + FASTING_MATN + '\u00bb\u061f';
+      const gradeW = await runW({ question: Q_GRADE45 }); const gradeDeep = await runW({ question: Q_GRADE45, mode: 'deep' }); const gradeSch = await runW({ question: Q_GRADE45, mode: 'scholar' });
+      const gradeNoH = await runW({ question: Q_GRADE45, env: { [W_ROWS.WH]: 'off' } }); const isHadithW = await runW({ question: Q_ISHADITH45 }); const meaningW = await runW({ question: Q_MEANING45 });
+      const ownGrade = await runW({ pregatherOf: undefined, question: Q_MASAH }); // (control: a plain ruling)
+      ok('CC45-Wd W4, A HADITH\'S STANDING: the one seat that reads a request for a verdict on a report\'s standing (the seat the takhrij tail is armed by) says yes to a grading asked of a quoted text and to "is «...» a hadith?", and no to a question about a hadith\'s meaning and to a plain ruling; where it says yes the writer is told W4 between W3 and W5 on the default setting and between W3 and W6 on "deep", and not on "scholar"; where it says no, no W4 (a question about a hadith\'s meaning: none); its switch alone takes it away',
+        TD45.asksForGrading(Q_GRADE45) === true && TD45.asksForGrading(Q_ISHADITH45) === true && TD45.asksForGrading(Q_MEANING45) === false && TD45.asksForGrading(Q_MASAH) === false
+        && shape45(gradeW) === 'W1,W3,W4,W5,W6' && shape45(gradeDeep) === 'W3,W4,W6' && shape45(gradeSch) === 'W6' && shape45(isHadithW) === 'W1,W3,W4,W5,W6'
+        && shape45(gradeNoH) === 'W1,W3,W5,W6' && shape45(meaningW) === 'W1,W3,W5,W6' && shape45(ownGrade) === 'W1,W3,W5,W6'
+        && last45(gradeW).includes('\n' + [R45('W1'), R45('W3'), R45('W4'), R45('W5'), R45('W6')].join('\n')),
+        ascii(JSON.stringify([shape45(gradeW), shape45(gradeDeep), shape45(gradeSch), shape45(isHadithW), shape45(gradeNoH), shape45(meaningW)])));
+      // W5: not where the reading named a form of length; the form's own line stays the last line of the block
+      const formShape = {}; const formLast = {};
+      for (const form of ['brief', 'detailed', 'numbered', 'evidence']) { const r = await runW({ formAsked: [form] }); formShape[form] = shape45(r); formLast[form] = last45(r).endsWith('\n' + BW2.bw2FormRule([form])) && last45(r).indexOf(R45('W6')) < last45(r).indexOf(BW2.bw2FormRule([form])); }
+      ok('CC45-We W5, THE SHORT SETTING\'S LINE: where the reading named a form of length for the answer (the closed words brief and detailed) W5 is not written; where it named another form (numbered, evidence) W5 stays; in each the form\'s own line is still the last line of the block, after the owner\'s lines',
+        formShape.brief === 'W1,W3,W6' && formShape.detailed === 'W1,W3,W6' && formShape.numbered === 'W1,W3,W5,W6' && formShape.evidence === 'W1,W3,W5,W6' && Object.values(formLast).every(Boolean),
+        ascii(JSON.stringify([formShape, formLast])));
+      const quietW = [];
+      for (const [label, opts] of [
+        ['a spoken turn', { spoken: true }], ['a teen reader\'s turn', { band: 'teen' }], ['a young reader\'s turn', { band: 'young' }],
+        ['a turn of two questions', { question: Q_MASAH + ' ' + Q2_45, understood: [Q_MASAH, Q2_45] }],
+        ['one half of a message of two', { own: { message: Q_MASAH, rule: 'NOTE-OF-THE-HALF' }, understood: [Q_MASAH] }],
+        ['a question beside a reader\'s text', { whole: { message: 'A READER TEXT. ' + Q_MASAH, rule: 'RULE-OF-THE-PART' } }],
+      ]) {
+        const on = await runW(opts); const off = await runW({ ...opts, env: CC45_OFF_ENV });
+        quietW.push([label, !!on.calls.writerBody && shape45(on) === '', body45(on) === body45(off), on.deltas.join('') === off.deltas.join('')]);
+      }
+      ok('CC45-Wf THE TURNS W DOES NOT ACT ON ARE THE TURNS OF BEFORE: a spoken turn, a teen and a young reader\'s turn, a turn of two questions, one half of a message of two and a question beside a reader\'s text are told none of the owner\'s lines, and the request to the writer and the reply are the same with every switch of the order on and with every one off',
+        quietW.length === 6 && quietW.every((row) => row.slice(1).every(Boolean)), ascii(JSON.stringify(quietW)));
+      const OL = (o) => BW2.bw2OwnerLines({ turn: true, env: {}, ...o }).map((line) => WRITER45.find((name) => R45(name) === line) || '?').join(',');
+      ok('CC45-Wg THE LINES AS THE TURN\'S ONE FUNCTION GIVES THEM: where the stored fatwa\'s box opens the reply no W1 is written on any setting (the box\'s own rule tells the writer the ruling has reached the reader) and the other lines stand; a turn the order does not act on is given none; the function reads the four switches and nothing else of the environment',
+        OL({ mode: 'brief', boxOpens: true }) === 'W3,W5,W6' && OL({ mode: 'brief' }) === 'W1,W3,W5,W6' && OL({ mode: '' }) === 'W1,W3,W5,W6' && OL({ mode: 'deep', boxOpens: true }) === 'W3,W6' && OL({ mode: 'scholar', boxOpens: true }) === 'W6'
+        && OL({ mode: 'brief', gradingAsked: true, lengthNamed: true }) === 'W1,W3,W4,W6' && OL({ mode: 'deep', gradingAsked: true }) === 'W3,W4,W6' && OL({ mode: 'scholar', gradingAsked: true }) === 'W6'
+        && BW2.bw2OwnerLines({ turn: false, mode: 'brief', env: {} }).length === 0 && BW2.bw2OwnerLines({ mode: 'brief', env: {} }).length === 0 && BW2.bw2OwnerLines({ turn: 1, mode: 'brief', env: {} }).length === 0
+        && BW2.bw2OwnerLines({ turn: true, mode: 'brief', gradingAsked: true, env: W_OFF }).length === 0,
+        ascii(JSON.stringify([OL({ mode: 'brief', boxOpens: true }), OL({ mode: 'deep', boxOpens: true })])));
+      ok('CC45-Wh THE SWITCHES AND THE SEAMS OF W: the rows are CC45_W_OPENING, CC45_W_AMOUNT, CC45_W_HADITH and CC45_W_BRIEF, each on where it is not set and off by off, false and 0; the lines\' one function reads them and no other seat does; the turn calls it once, at the one seat that composes the writer\'s rules, with the turn the order acts on, the setting, whether the box opens, what the grading seat says of the question (or of the reader\'s own words) and whether the reading named brief or detailed; the lines are joined after rule 14 and before the note of a question beside a text, the half\'s note, the box\'s rule and the parts\', served and form rules; no file but the switches\' own names a row',
+        Object.entries(W_ROWS).every(([part, row]) => CU45.CURES[part] && CU45.CURES[part].row === row && CU45.cureOn(part, {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn(part, { [row]: v }) === false)
+          && CU45.cureRows().filter((r) => r.row === row && r.part === part && r.default === 'on').length === 1 && bw45.split("cureOn('" + part + "', env)").length === (part === 'WO' ? 3 : 2)
+          && tree45.filter(([, src]) => src.includes(row)).map(([rel]) => rel).join() === 'lib/cures.js')
+        && bw45.split('bw2OwnerLines(').length === 3
+        && bw45.split("  const ownerLines = bw2OwnerLines({ turn: cc45Turn, mode, boxOpens: !!directRow, env,\n    gradingAsked: cc45Turn && (asksForGrading(question) || (!!readersOwn && readersOwn !== question && asksForGrading(readersOwn))),\n    lengthNamed: bw2FormsOf(formAsked).some((word) => word === 'brief' || word === 'detailed') });\n").length === 2
+        && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''));").length === 2
+        && bw45.split('asksForGrading(').length === 3,
+        ascii(JSON.stringify(Object.keys(W_ROWS).map((part) => bw45.split("cureOn('" + part + "', env)").length))));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
