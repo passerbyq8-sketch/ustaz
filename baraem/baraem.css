@@ -927,6 +927,12 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .of-bar[hidden] { display: none; }
 .of-bar i { display: block; block-size: 100%; inline-size: 0; border-radius: 999px; background: var(--leaf); transition: inline-size .25s ease; }
 .of-msg { grid-column: 1 / -1; margin: 0; font-size: var(--fs-help); font-weight: 700; line-height: 1.6; color: var(--coral-deep, #B23A30); }
+/* ORDER KIDS14, H3: the memorizer's parts in the parents' sheet */
+.of-hafiz > .of-line { margin-block: 0 calc(10 * var(--u)); }
+.of-hafiz > .of-hzrow { border-block-start: 1.5px solid var(--line); padding-block-start: calc(10 * var(--u)); }
+.of-hafiz .of-hzrow .of-acts .btn { min-inline-size: calc(84 * var(--u)); }
+.of-hzlist > .of-row:first-child { border-block-start: 1.5px solid var(--line); padding-block-start: calc(10 * var(--u)); }
+.of-hzlist > .of-row:first-child .of-what b { color: var(--leaf-deep); }
 .of-used .btn { margin-block: calc(10 * var(--u)) calc(4 * var(--u)); }
 .of-child .pr-swrow { border-block-start: 0; }
 .pr-off .btn svg, .of-used .btn svg { inline-size: calc(20 * var(--u)); block-size: calc(20 * var(--u)); }

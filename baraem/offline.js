@@ -46,12 +46,12 @@
   function put(r) { LS.set(REC, r); }
   off.marks = function (v) { var r = rec(); if (v === undefined) return r.marks !== false; r.marks = !!v; put(r); emit(true); return r.marks; };
   off.on = function (fn) { subs.push(fn); return function () { subs = subs.filter(function (x) { return x !== fn; }); }; };
-  var emitT = 0;
+  var emitT = 0, emitD = 160;   // ORDER KIDS14, H3: the wait before the next painting: eight times what the last one took, 160 ms at least
   function emit(now) {
     if (emitT && !now) return;
     if (emitT) { clearTimeout(emitT); emitT = 0; }
-    var go = function () { emitT = 0; subs.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); };
-    if (now) go(); else emitT = setTimeout(go, 160);
+    var go = function () { emitT = 0; var t0 = Date.now(); subs.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); emitD = Math.min(2000, Math.max(160, 8 * (Date.now() - t0))); };
+    if (now) go(); else emitT = setTimeout(go, emitD);
   }
 
   // ---------- addresses, sums ----------
@@ -498,6 +498,9 @@
   // number or a percentage stands in a run of its own (bdi), never in the same run as the words around it.
   var h = B.h, t = B.t;
   function mb(n) { return B.num(Math.max(1, Math.round(n / 1048576))); }
+  // ORDER KIDS14, H3: a size as the sheet writes it: megabytes, and from 1,024 megabytes gigabytes with one decimal (the Arabic decimal sign)
+  function gb(n) { return B.num((n / 1073741824).toFixed(1).replace('.', String.fromCharCode(0x066B))); }
+  off.size = function (n) { return n >= 1073741824 ? withNum(t('parents.offline.sizeGb'), 'n', gb(n)) : withNum(t('parents.offline.size'), 'n', mb(n)); };
   function withNum(str, key, val) {
     var parts = String(str == null ? '' : str).split('{' + key + '}'), s = h('span', { class: 'of-run' });
     parts.forEach(function (p, i) { if (i) s.appendChild(h('bdi', { class: 'of-n', text: val })); if (p) s.appendChild(document.createTextNode(p)); });
@@ -505,7 +508,7 @@
   }
   B.screens.offline = function () {
     var body = h('div', { class: 'body pr-body of-body' }), el = h('section', null, h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }), B.bar(t('parents.offline.title'), { end: h('span', { style: 'width:calc(46 * var(--u))' }) }), body);
-    var rows = {}, usedEl = null, delAllBtn = null, sw = null, unsub = null, gone = false, msgs = {};
+    var rows = {}, usedEl = null, delAllBtn = null, sw = null, unsub = null, gone = false, msgs = {}, hzEl = null, hzOpen = false, hzAt = 0;
     function card(title, cls) { var c = h('div', { class: 'panel pr-card of-card ' + (cls || '') }, title ? h('h2', { text: title }) : null); body.appendChild(c); return c; }
     function line(key, cls, ic) { return h('p', { class: 'read small of-line ' + (cls || '') }, ic ? B.icon(ic) : null, h('span', { text: t(key) })); }
     function act(id, what, cls, label, fn) { return h('button', { class: 'btn s ' + cls, type: 'button', 'data-act': 'of-' + what, 'data-piece': id, onclick: fn }, h('span', { text: label })); }
@@ -528,7 +531,7 @@
       r.el.setAttribute('data-state', S.state); r.el.setAttribute('data-bytes', String(S.bytes));
       r.state.textContent = '';
       if (S.state === 'busy') r.state.appendChild(withNum(t('parents.offline.state.busy'), 'p', B.pct(S.p))); else r.state.textContent = t('parents.offline.state.' + S.state);
-      r.size.textContent = ''; r.size.appendChild(withNum(t('parents.offline.size'), 'n', mb(S.bytes)));
+      r.size.textContent = ''; r.size.appendChild(off.size(S.bytes));
       r.bar.hidden = S.state !== 'busy'; r.bar.firstChild.style.inlineSize = S.p + '%';
       r.acts.textContent = '';
       if (S.state === 'busy') { if (mine || !off.busy()) r.acts.appendChild(act(r.id, 'stop', 'quiet', t('parents.offline.stop'), function () { off.stop(); paint(); })); }
@@ -539,13 +542,57 @@
         // ORDER KIDS14, C2: nor does a row whose files another kept piece holds, while that piece is kept
         if (S.state !== 'none' && !(r.id === 'core' && keptElse) && !(S.state === 'done' && off.held(r.id))) r.acts.appendChild(act(r.id, 'delete', 'quiet', t('parents.offline.delete'), function () { delete msgs[r.id]; off.del(r.id).then(function () { if (!gone) paint(); }); }));
       }
-      r.msg.hidden = !msgs[r.id]; r.msg.textContent = msgs[r.id] || '';
+      var said = msgs[r.id] || (S.left && !off.busy() ? t('parents.offline.hafiz.left') : '');   // ORDER KIDS14, H3: some of a part's files were refused or not had
+      r.msg.hidden = !said; r.msg.textContent = said;
+    }
+    // ORDER KIDS14, H3. The little memorizer's parts: one row with how many are kept, closed at first; open, all of them and then the
+    // thirty in the memorizer's own order, each named by the memorizer's own naming function. Closed it costs a count and nothing more:
+    // the thirty rows are made at the first opening and painted only while they are open.
+    function hzPaint() {
+      if (!hzEl) return;
+      var K = off.partsKept();
+      hzEl.count.textContent = ''; hzEl.count.appendChild(hzCount(K.n, K.total));
+      hzEl.size.textContent = ''; if (K.bytes) hzEl.size.appendChild(off.size(K.bytes));
+      hzEl.row.setAttribute('data-kept', String(K.n)); hzEl.row.setAttribute('data-bytes', String(K.bytes));
+      hzEl.btn.setAttribute('aria-expanded', String(hzOpen)); hzEl.btn.firstChild.textContent = t(hzOpen ? 'parents.offline.hafiz.hide' : 'parents.offline.hafiz.show');
+      hzEl.list.hidden = !hzOpen; hzEl.row.setAttribute('data-open', hzOpen ? '1' : '0');
+    }
+    function hzCount(n, total) {   // two numbers in one line, each in its own run
+      var s = h('span', { class: 'of-run' });
+      t('parents.offline.hafiz.count').split(/(\{n\}|\{total\})/).forEach(function (p) { if (p === '{n}' || p === '{total}') s.appendChild(h('bdi', { class: 'of-n', text: B.num(p === '{n}' ? n : total) })); else if (p) s.appendChild(document.createTextNode(p)); });
+      return s;
+    }
+    function hzToggle() {
+      if (hzOpen) { hzOpen = false; paint(); return; }
+      var my = ++hzAt; hzEl.btn.disabled = true;
+      B.need('hafiz').then(function () {
+        if (gone || my !== hzAt) return; hzEl.btn.disabled = false; hzOpen = true;
+        if (!rows.hafiz) {
+          row(hzEl.list, 'hafiz', t('parents.offline.hafiz.all'));
+          off.partsOrder().forEach(function (n) { var r = row(hzEl.list, 'hz.' + n, B.Hafiz.juzName(n)); r.el.setAttribute('data-juz', String(n)); });
+        }
+        paint();
+      }, function () { if (!gone) hzEl.btn.disabled = false; });
+    }
+    // the sentence of what is kept ends with the size's own words: from a gigabyte those are changed for the gigabytes' words
+    function usedLine(n) {
+      var s = t('parents.offline.used'), z = t('parents.offline.size'), i = s.indexOf(z), out;
+      if (n < 1073741824 || i < 0) return withNum(s, 'n', n ? mb(n) : B.num(0));
+      out = h('span', { class: 'of-run' }); out.appendChild(document.createTextNode(s.slice(0, i))); out.appendChild(off.size(n)); out.appendChild(document.createTextNode(s.slice(i + z.length))); return out;
+    }
+    function hzGroup() {
+      if (!idx.hafiz) return;
+      var b = card(t('parents.offline.hafiz.title'), 'of-hafiz'); b.appendChild(line('parents.offline.hafiz.body', 'of-note'));
+      hzEl = { count: h('b'), size: h('span', { class: 'of-size' }), list: h('div', { class: 'of-hzlist', id: 'of-hzlist', hidden: true }), btn: h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'of-parts', 'aria-controls': 'of-hzlist', 'aria-expanded': 'false', onclick: hzToggle }, h('span')) };
+      hzEl.row = h('div', { class: 'of-row of-hzrow' }, h('div', { class: 'of-what' }, hzEl.count, h('small', null, hzEl.size)), h('div', { class: 'of-acts' }, hzEl.btn));
+      b.appendChild(hzEl.row); b.appendChild(hzEl.list);
     }
     function paint() {
       if (gone || !off.isReady()) return;
-      Object.keys(rows).forEach(function (k) { paintRow(rows[k]); });
+      Object.keys(rows).forEach(function (k) { if (hzOpen || !isHz(k)) paintRow(rows[k]); });
+      hzPaint();
       var used = off.used();
-      if (usedEl) { usedEl.textContent = ''; usedEl.appendChild(withNum(t('parents.offline.used'), 'n', used ? mb(used) : B.num(0))); usedEl.setAttribute('data-bytes', String(used)); }
+      if (usedEl) { usedEl.textContent = ''; usedEl.appendChild(usedLine(used)); usedEl.setAttribute('data-bytes', String(used)); }
       if (delAllBtn) delAllBtn.hidden = !off.anything();
       if (sw) sw.setAttribute('aria-checked', String(off.marks()));
       el.setAttribute('data-busy', off.busy() || ''); el.setAttribute('data-used', String(used));
@@ -557,13 +604,13 @@
       b = card(t('parents.offline.sections'), 'of-secs'); off.sections().forEach(function (s) { row(b, s.id, t(s.title)); });
       b = card(t('parents.offline.shelves'), 'of-shelves'); ids = off.shelves();
       Object.keys(ids).forEach(function (k) { row(b, 'shelf.' + k, t(ids[k].title), h('bdi', { class: 'of-count', text: B.num(ids[k].stories.length) })); });
+      hzGroup();
       b = card(null, 'of-used'); usedEl = h('p', { class: 'read small of-line' }); b.appendChild(usedEl);
       delAllBtn = h('button', { class: 'btn s coral', type: 'button', 'data-act': 'of-delete-all', onclick: function () {
         B.sheet({ name: 'of-delete-all', icon: 'trash', title: t('parents.offline.deleteAll'), body: t('parents.offline.deleteAllBody'),
           actions: [{ label: t('parents.offline.deleteAll'), cls: 'coral', act: 'of-delete-all-do', run: function () { msgs = {}; off.delAll().then(function () { if (!gone) paint(); }); } }, { label: t('common.cancel'), cls: 'quiet', act: 'of-delete-all-cancel' }] });
       } }, B.icon('trash'), h('span', { text: t('parents.offline.deleteAll') }));
       b.appendChild(delAllBtn);
-      b.appendChild(line('parents.offline.recitation.hafiz', 'of-rec'));   // V1: a story's recitation is kept with it; the memorizer's is not
       b = card(null, 'of-child');
       sw = h('button', { class: 'pr-line pr-swrow', type: 'button', role: 'switch', 'data-act': 'of-marks', onclick: function () { off.marks(!off.marks()); paint(); } }, h('span', { text: t('parents.offline.child.title') }), h('span', { class: 'pr-sw', 'aria-hidden': 'true' }, h('i')));
       b.appendChild(sw); b.appendChild(line('parents.offline.child.body', 'of-note'));
