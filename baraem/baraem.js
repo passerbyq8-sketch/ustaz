@@ -152,6 +152,9 @@
     probing = p.then(function (v) { clearTimeout(tm); probing = null; if (v >= 0) netSet(!v); return v > 0; });
     return probing;
   };
+  // ORDER KIDS14, C1: a page that STARTS with the flag on never passes netSet(true) (the flag already says so), so the 15-second
+  // question was never started for it and the network's return went unnoticed. The same question as a turn-on starts, from the start.
+  if (B.netDown) downTm = setInterval(function () { if (document.visibilityState === 'visible') B.netProbe(); }, 15000);
   // a clip's loading failed: ask, at most once in five seconds, and only on a device that keeps something (with nothing kept the
   // page asks nothing it did not ask before; the browser's own offline event still tells it)
   B.netDoubt = function () { if (B.keptAny && Date.now() - probeAt > 5000) B.netProbe(); };
