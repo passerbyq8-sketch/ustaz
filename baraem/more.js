@@ -17,15 +17,16 @@
   var lastName = 0;   // the name the child looked at last, so the tiles open where the child was
   B.screens.asma = function () {
     var S = AS(); if (!S) return goneBack();
-    var P = B.P(), heard = P.asma.heard || (P.asma.heard = {}), total = S.lines.length;
+    var P = B.P(), heard = P.asma.heard || (P.asma.heard = {}), total = S.lines.length, ldone = P.asma.lessons || {};
     var said = h('p', { class: 'read as-said' }), bListen = h('button', { class: 'cb as-listen', type: 'button', 'data-act': 'asma-listen', 'aria-label': t('player.listen'), title: t('player.listen') }, icon('sound'));
     var count = h('span', { class: 'label honey as-count', 'data-done': String(heardCount(P)) }, icon('check'), h('span', { text: B.fill(t('asma.count'), { done: B.num(heardCount(P)), total: B.num(total) }) }));
     var grid = h('div', { class: 'as-grid' }), body = h('div', { class: 'body as-body' }, h('div', { class: 'panel as-intro' }, bListen, said), h('div', { class: 'as-bar' }, count), grid);
     var el = h('section', null, plate('adhkar'), B.bar(t('asma.title')), body), ctl = null, nar = null, gone = false;
     el.setAttribute('data-total', String(total)); el.setAttribute('data-heard', String(heardCount(P)));
     S.lines.forEach(function (l) {
-      grid.appendChild(h('button', { class: 'as-tile' + (heard[l.n] ? ' heard' : ''), type: 'button', 'data-n': String(l.n), 'aria-label': l.name + (heard[l.n] ? ' - ' + t('asma.heard') : ''), onclick: function () { B.sfx.pop(); lastName = l.n; B.go('ism', { n: l.n }); } },
-        h('b', { text: l.name }), heard[l.n] ? h('i', { class: 'as-tick' }, icon('check')) : null));
+      // KIDS13, D1: a Name whose lesson the child finished carries one more small mark, beside the heard mark and never instead of it
+      grid.appendChild(h('button', { class: 'as-tile' + (heard[l.n] ? ' heard' : '') + (ldone[l.n] ? ' ldone' : ''), type: 'button', 'data-n': String(l.n), 'aria-label': l.name + (heard[l.n] ? ' - ' + t('asma.heard') : '') + (ldone[l.n] ? ' - ' + t('asma.lesson.done') : ''), onclick: function () { B.sfx.pop(); lastName = l.n; B.go('ism', { n: l.n }); } },
+        h('b', { text: l.name }), heard[l.n] ? h('i', { class: 'as-tick' }, icon('check')) : null, ldone[l.n] ? h('i', { class: 'as-ldone' }, icon('star')) : null));
     });
     function intro() {
       if (gone) return; if (ctl) ctl.stop();
@@ -56,9 +57,11 @@
     // KIDS13: a Name whose lesson is whole has one more button on its card: the story and the game. It is made when the lessons' file has
     // come and names this Name; a Name with no lesson has no button.
     var bLesson = h('button', { class: 'btn leaf s is-lesson', type: 'button', 'data-act': 'ism-lesson', hidden: true, onclick: function () { B.go('alesson', { n: n, from: 'ism' }); } }, icon('book'), h('span', { text: t('asma.lesson.open') }));
-    var card = h('div', { class: 'panel orn is-card' }, num, h('h2', { class: 'is-name', text: l.name }), said, h('div', { class: 'is-row' }, bAgain, mark), bLesson);
+    // KIDS13, D1: the lesson-done mark, beside the heard mark (the row may then take two lines)
+    var isDone = !!(P.asma.lessons || {})[n], ldone = h('span', { class: 'label is-ldone', hidden: !isDone }, icon('star'), h('span', { text: t('asma.lesson.done') }));
+    var card = h('div', { class: 'panel orn is-card' }, num, h('h2', { class: 'is-name', text: l.name }), said, h('div', { class: 'is-row' + (isDone ? ' two' : '') }, bAgain, mark, ldone), bLesson);
     var el = h('section', null, plate('adhkar'), B.bar(t('asma.title')), h('div', { class: 'body is-body' }, card, h('div', { class: 'is-nav' }, bPrev, bNext)));
-    el.setAttribute('data-n', String(n)); el.setAttribute('data-heard', heard[n] ? '1' : '0');
+    el.setAttribute('data-n', String(n)); el.setAttribute('data-heard', heard[n] ? '1' : '0'); el.setAttribute('data-ldone', isDone ? '1' : '0');
     var ctl = null, nar = null, gone = false, tm = null;
     function done() {
       if (gone) return; if (nar) nar.rest();

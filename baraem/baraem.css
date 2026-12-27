@@ -1065,3 +1065,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .ag-said { margin: 0; min-height: 1.7em; font-size: calc(16.5 * var(--u)); font-weight: 700; line-height: 1.7; color: #fff; }
 .ag-said .s { border-radius: calc(8 * var(--u)); padding: 0 calc(2 * var(--u)); transition: background-color .2s ease; }
 .ag-said .s.now { background: rgba(255, 255, 255, .24); }
+/* KIDS13, D1: the lesson-done mark on a Name's tile and on its card: beside the heard mark, never instead of it */
+.as-ldone { position: absolute; top: calc(-6 * var(--u)); inset-inline-end: calc(22 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); border-radius: 50%; background: var(--leaf) var(--grain); color: #fff; display: grid; place-items: center; box-shadow: 0 2px 0 var(--leaf-deep); }
+.as-ldone svg { width: 62%; height: 62%; }
+.label.is-ldone { background-color: var(--leaf-deep); color: #fff; box-shadow: 0 2px 0 #1F5B41; }
+.is-row.two { flex-wrap: wrap; justify-content: center; row-gap: calc(6 * var(--u)); }
