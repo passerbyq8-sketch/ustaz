@@ -528,6 +528,8 @@ const KEEP_FIELDS = [
   // quotes their verse nor names it by sura and number. Printed on an adult's written turn of one question of the before-writing road where the row
   // CC45_V_VERSE is not off, and on no other. A number: never a verse, a sura's name or a word of the reply. Rows CC45-Va to Vd (speed-bw2).
   'versesDropped',
+  // CC47 N (order of 2026-12-27): the units that were given their man's name (a number)
+  'sayersWritten',
   // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
   // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
   // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with

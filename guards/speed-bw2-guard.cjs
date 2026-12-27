@@ -7349,6 +7349,48 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         CL47.CURES.LR && CL47.CURES.LR.row === 'CC47_L_LEANS' && CL47.cureOn('LR', {}) === true && ['off', 'false', '0'].every((v) => CL47.cureOn('LR', { CC47_L_LEANS: v }) === false) && bwL.split("cureOn('LR'").length === 2 && bwL.includes("reportWhole: cc45Turn && cureOn('LR', env),")
         && unL.split('reportWhole === true').length === 5 && unL.includes("toldQuestion = reportWhole === true ? questionTold(dialogue[0]) : '';") && unL.includes('const answersTheReport = (unit) => reportWhole === true && dialogue.length > 1') && unL.includes('const answersHeld = reportWhole === true && heldAsking && prevHeld'), unL.split('reportWhole === true').length);
     }
+    {
+      // ---------------------------------------------------------------- CC47 N: A VERB WITH NO NAME GETS ITS MAN'S NAME
+      const UN47 = await esm('lib/bw2-units.js'); const CN47 = await esm('lib/cures.js'); const bodyN = (r) => JSON.stringify(r.calls.writerBody);
+      const BAZN = 'ابن باز'; const UTHN = 'ابن عثيمين'; const JIBN = 'ابن جبرين'; const BARN = 'عبدالرحمن البراك'; const BODYN = 'فتاوى اللجنة الدائمة';
+      const S1N = 'تجب الزكاة في الحلي إذا بلغ النصاب'; const S2N = 'الذهب الملبوس لا زكاة فيه'; const S3N = 'يجوز أن يشتري البنك السيارة لنفسه ثم يبيعها على من طلبها'; const S4N = 'إذا اشترى البنك السيارة من أجل الطالب فهذا حرام ولا يجوز';
+      const WHON = { [BAZN]: ['binbaz', 'binbaz.org.sa/fatwas/'], [UTHN]: ['binothaimeen', 'binothaimeen.net/content/'], [JIBN]: ['ibnjebreen', 'fatwn.ibn-jebreen.com/'], [BARN]: ['albarrak', 'sh-albarrak.com/article/'], [BODYN]: ['lajna', 'alifta.example/'] };
+      const fatN = (ref, name, text) => ({ ref, kind: 'fatwa', publisher: name, scholar: name, scholarId: WHON[name][0], recordId: '90' + ref, title: 'حكم المسألة', text, passage: text, url: 'https://' + WHON[name][1] + '90' + ref });
+      const namelessN = { // an opening of a verb of saying: is nobody named up to its colon or its quotation?
+        true: ['وقال أيضا في فتوى أخرى: ' + S4N, 'وقال في موضع آخر: "' + S4N + '"', 'وقال عن ذلك: ' + S4N],
+        false: ['وقال القرطبي في تفسيره: ' + S4N, 'وقال مجاهد: ' + S4N, 'وقال ' + BAZN + ' في فتوى أخرى: ' + S4N, 'وقال في ذلك الشيخ ابن باز: ' + S4N, 'وقالوا في فتوى أخرى: ' + S4N, 'فقال في فتوى أخرى: ' + S4N, 'وقال في فتوى أخرى. ' + S4N, S4N, ''],
+      };
+      const wrongN = Object.entries(namelessN).flatMap(([want, list]) => list.filter((t) => String(UN47.namelessToItsWords(t)) !== want));
+      ok('CC47-Na NOBODY NAMED UP TO THE WORDS THEMSELVES (N, a): wa and one man\'s verb of saying, and no name before the colon or the quotation, is an opening with nobody named, whatever stands between; [left alone] a man named at once, a man after a preposition, a plural, a fa, an opening that never comes to its words, a sentence with no such verb',
+        wrongN.length === 0, ascii(JSON.stringify(wrongN)));
+      const driveN = async (rows, text, on = true) => { const sent = []; const r = UN47.createBw2Releaser({ rows, emit: (piece) => { sent.push(String(piece)); return true; }, question: 'ما الحكم؟', holdUncitedRulings: true, subjectChecked: true, ...(on ? { sayerWritten: true } : {}) }); for (let i = 0; i < text.length; i += 19) r.push(text.slice(i, i + 19)); r.push('\n'); const sum = await r.end(); return { out: sent.join(''), n: sum.sayersWritten || 0, keyed: 'sayersWritten' in sum, openings: sum.holds.dependent_opening || 0 }; };
+      const pairN = 'أجاز ' + UTHN + ' السيارة المشتراة بالتقسيط، وأجاز ' + JIBN + ' أن يشتري البنك السيارة لنفسه ثم يبيعها على من طلبها [[1]][[2]].\n\nوقال أيضا في فتوى أخرى: ' + S4N + ' [[1]].'; const pairRows = [fatN(1, UTHN, 'السيارة المشتراة بالتقسيط جائزة. ' + S4N + '.'), fatN(2, JIBN, S3N + '.')];
+      const afterBazN = (second) => 'قال ' + BAZN + ': ' + S1N + ' [[1]].\n\n' + second; const two = (row) => [fatN(1, BAZN, S1N + '.'), row];
+      const NAMESN = { 'of two men named the last is another': [pairRows, pairN, 'وقال ' + UTHN + ' أيضا في فتوى أخرى: '], 'a verb that part A reads': [two(fatN(2, BARN, S2N + '.')), afterBazN('وأفتى بأن ' + S2N + ' [[2]].'), 'وأفتى ' + BARN + ' بأن '], 'he said also': [two(fatN(2, BARN, S2N + '.')), afterBazN('وقال أيضا: ' + S2N + ' [[2]].'), 'وقال ' + BARN + ' أيضا: '] };
+      const LEFTN = { // [rows, text, is it still sent?] -- no name is written: sent as before, or held by part A
+        'the same man': [[fatN(1, BAZN, S1N + '. ' + S2N + '.')], afterBazN('وقال أيضا: ' + S2N + ' [[1]].'), true],
+        'pages of two men': [[...two(fatN(2, BARN, S2N + '.')), fatN(3, UTHN, S2N + '.')], afterBazN('وقال أيضا في فتوى أخرى: ' + S2N + ' [[2]][[3]].'), false],
+        'his page names the man before': [two(fatN(2, BARN, 'قال شيخنا ' + BAZN + ': ' + S1N + '. ' + S2N + '.')), afterBazN('وقال أيضا: ' + S2N + ' [[2]].'), false],
+        'no man\'s saying': [two(fatN(2, BARN, S2N + '.')), afterBazN('وثبت أن ' + S2N + ' [[2]].'), false],
+        'a body': [two(fatN(2, BODYN, S2N + '.')), afterBazN('وذكر أن ' + S2N + ' [[2]].'), false],
+        'a subject after the verb': [two(fatN(2, BARN, S2N + '.')), afterBazN('وقال القرافي في الفروق: ' + S2N + ' [[2]].'), true],
+        'he is named in it': [two(fatN(2, BARN, S2N + '.')), afterBazN('وقال ' + BARN + ' أيضا: ' + S2N + ' [[2]].'), true],
+        'under his name': [two(fatN(2, BARN, S2N + '.')), afterBazN('### رأي البراك\n\nوذكر أن ' + S2N + ' [[2]].'), true],
+      };
+      const badN = {}; for (const [k, [rows, text, name]] of Object.entries(NAMESN)) { const a = await driveN(rows, text, false); const b = await driveN(rows, text); if (!(b.out.includes(name) && b.n === 1 && b.keyed && !a.keyed && !a.out.includes(name))) badN[k] = [b.n, b.out]; }
+      ok('CC47-Nb HIS NAME IS WRITTEN (N, b; the release alone): where every page such a sentence cites is one man\'s and the last man named before it is another, his name stands after the verb and the sentence goes out on his page; counted, a name a unit; with the word not given it goes out nameless or is held, as before', Object.keys(badN).length === 0, ascii(JSON.stringify(badN)));
+      const badL = {}; for (const [k, [rows, text, goes]] of Object.entries(LEFTN)) { const a = await driveN(rows, text, false); const b = await driveN(rows, text); if (b.n !== 0 || b.keyed || b.out.includes(S2N) !== goes || (goes && a.out !== b.out)) badL[k] = [b.n, b.out]; }
+      ok('CC47-Nc ...AND WHERE THERE IS A DOUBT NO NAME IS WRITTEN: the same man, pages of two men, a page that names the man before, a verb that is no man\'s saying, a body, a subject after the verb, a sentence or a heading that names him -- each goes out to the letter as before or is held by part A', Object.keys(badL).length === 0, ascii(JSON.stringify(badL)));
+      const bookN = (author, subjectId, text) => ({ ...ROW_L1, author, authorRole: undefined, subjectId, recordId: subjectId + ':0001', text }); const libN = [bookN(BAZN, 'FC-900001', S1N + '. '), bookN(BARN, 'FC-900002', S2N + '. ')]; const textN = 'قال ' + BAZN + ': ' + S1N + ' [[3]].\n\nوأفتى بأن ' + S2N + ' [[4]].';
+      const runN = async (opts = {}) => { const r = await run({ question: Q_MASAH, library: libN, libOn: true, writerText: textN, ...opts }); return { text: r.deltas.join(''), r }; }; const N_OFF = { CC47_N_NAME: 'off' };
+      const nOn = await runN(); const nOff = await runN({ env: N_OFF }); const nTeen = await runN({ band: 'teen' }); const nTeenOff = await runN({ band: 'teen', env: N_OFF }); const nSpoken = await runN({ spoken: true }); const nSpokenOff = await runN({ spoken: true, env: N_OFF }); const nNoA = await runN({ env: { CC46_A_SUBJECT: 'off' } });
+      ok('CC47-Nd PART N ON THE TURN: the ruling part A held goes out with its man\'s name after the verb; [controls] with the row off it is held; a teen reader\'s turn and a spoken one are the turn of before; with part A off nothing is read before a unit and no name is written; no request to the writer moves',
+        nOn.text.includes('وأفتى ' + BARN + ' بأن ' + S2N) && !nOff.text.includes(S2N) && nTeen.text === nTeenOff.text && nSpoken.text === nSpokenOff.text && !nNoA.text.includes('وأفتى ' + BARN) && bodyN(nOn.r) === bodyN(nOff.r), ascii(JSON.stringify([nOn.text, nOff.text, nTeen.text === nTeenOff.text, nSpoken.text === nSpokenOff.text, nNoA.text])));
+      const unN = read('lib/bw2-units.js'); const bwN = read('lib/before-writing-v2.js');
+      ok('CC47-Ne THE SWITCH AND THE SEAMS OF N: the row is CC47_N_NAME, on where it is not set and off by off, false and 0; the turn hands the release its word at one seat, on the turn the order acts on; the release reads it where a name is written and where part A asks, and nowhere else',
+        CN47.CURES.NS && CN47.CURES.NS.row === 'CC47_N_NAME' && CN47.cureOn('NS', {}) === true && ['off', 'false', '0'].every((v) => CN47.cureOn('NS', { CC47_N_NAME: v }) === false) && bwN.split("cureOn('NS'").length === 2 && bwN.includes("sayerWritten: cc45Turn && cureOn('NS', env),")
+        && unN.split('sayerWritten === true').length === 3 && unN.split('sayerToWrite(').length === 3, [unN.split('sayerWritten === true').length, unN.split('sayerToWrite(').length].join());
+    }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
   }
