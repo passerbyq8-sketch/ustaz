@@ -21,6 +21,15 @@
 // The bytes and the sha256 are those the SITE serves, which is the checkout its host makes and not always this machine's working
 // copy: a text file is stored with LF line ends and is served so, and a file whose .gitattributes line says eol=crlf
 // (baraem/index.html) is served with CRLF. Measured on 2026-12-26 against the live files of 42619c86 (order KIDS11, O2).
+//   - the little memorizer (ORDER KIDS14, H2): its own screens' pictures and clips are the piece sec.hafiz (in "everything", not
+//     a row of the sheet's sections). Its thirty parts are pieces of their own, outside "everything": for each part every file
+//     of the reciter's host that the memorizer asks while a child learns it (the teacher's folder, B.TEACHER, and the lead-in read
+//     before a unit) and while he is tested on it (the app's reciter, B.RECITER: the test that opens part n asks part n+1, so a
+//     part's test files are that part's own verses). The verses of a part come from the app's tables by the memorizer's own rule
+//     (hafiz.js: units(n); this file fails when that rule's text changes), the bytes from tools/baraem-hafiz-sizes.json (HEAD
+//     answers, made by a session tool). The lists do not ride in the main index: they are written to baraem/offline-hafiz.json,
+//     read by the page only when a part is kept, asked for or deleted; the main index carries that file's own row and each
+//     part's count and bytes. A file the host does not have (size 0 in the data file) is in no list.
 // --check builds the index again and fails when the file in the tree differs (a gate: the index must match the tree); it runs
 // in npm run verify:build, and npm run build:app writes the index.
 'use strict';
@@ -28,7 +37,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
 // --section <dir>: another copy of the section (a played landing on a local server); the app's own files are still read under the root,
 // and that copy's bytes are taken as they lie (it is not the site's checkout).
-const ROOT = path.resolve(arg('--root') || path.join(__dirname, '..')), COPY = !!arg('--section'), BR = path.resolve(arg('--section') || path.join(ROOT, 'baraem')), OUT = arg('--out') || path.join(BR, 'offline-index.json');
+const ROOT = path.resolve(arg('--root') || path.join(__dirname, '..')), COPY = !!arg('--section'), BR = path.resolve(arg('--section') || path.join(ROOT, 'baraem')), OUT = arg('--out') || path.join(BR, 'offline-index.json'), HOUT = path.join(path.dirname(OUT), 'offline-hafiz.json');
 const abs = rel => rel.indexOf('baraem/') === 0 ? path.join(BR, rel.slice(7)) : path.join(ROOT, rel);
 const read = f => fs.readFileSync(f, 'utf8'), json = f => JSON.parse(read(f));
 const fail = m => { console.error('offline index: ' + m); process.exit(1); };
@@ -147,6 +156,9 @@ const asmaLessons = json(path.join(BR, 'asma-lessons.json'));
   scan(l.game, s => { if (/^(at|m)-[a-z-]+$/.test(s)) img(s); });
   if (!l.verse || typeof l.verse.surah !== 'number') fail('lesson ' + l.id + ' names no verse'); });
 const SECTIONS = {
+  // ORDER KIDS14, H2: the little memorizer's own screens (the sky, the nodes, the lock, its companion's lines). unlisted: it is no row
+  // of the sheet's sections; it is part of "everything" and is taken along with any part of the memorizer.
+  hafiz: { title: 'home.hafiz', nodes: [content.hafiz], pics: [/^hafiz$/, /^lock$/, /^node-(locked|open)$/], clips: [], unlisted: true },
   alessons: { title: 'asma.lesson.group', nodes: [add.asma, asmaLessons], pics: [/^adhkar$/], clips: [], verses: (asmaLessons.lessons || []).map(l => l.verse) },
   asma: { title: 'home.asma', nodes: [add.asma], pics: [/^adhkar$/], clips: [] },
   adhkar: { title: 'home.adhkar', nodes: [content.adhkar], pics: [/^adhkar$/, /^door-/, /^c\d+$/], clips: [/^a\./] },
@@ -168,14 +180,47 @@ order.forEach(k => { const S = SECTIONS[k], list = []; if (!content.copy[S.title
   piece('sec.' + k, list, { title: S.title }); });
 shown.forEach(id => piece('st.' + id, story(id)));
 const all = uniq(Object.keys(pieces).reduce((a, k) => a.concat(pieces[k].files), []));
+// ---- the little memorizer's parts (ORDER KIDS14, H2)
+const TEACHER = (/B\.TEACHER = '([^']+)'/.exec(baraemJs) || fail('no B.TEACHER in baraem.js'))[1], hafizJs = read(path.join(BR, 'hafiz.js')), hafizData = json(path.join(ROOT, 'tools', 'baraem-hafiz-sizes.json')), TBL = json(path.join(ROOT, 'mushaf-lab', 'data', 'tables.json'));
+// the rule copied below is the memorizer's own: when its text in hafiz.js changes, this build fails and the copy is looked at again
+["function juzStart(n) { return TB.quarters[(n - 1) * 8]; }",
+  "var a = juzStart(n), b = n < 30 ? juzStart(n + 1) : [115, 1], out = [], s, from, to;",
+  "from = s === a[0] ? a[1] : 1; to = s === b[0] ? b[1] - 1 : TB.nAyah[s - 1];",
+  "B.leadBefore = function (surah, ayah) { return Number(ayah) === 1 && Number(surah) !== 1 && Number(surah) !== 9 ? '001001' : 'none'; };",
+  "base: B.TEACHER,", "B.Quiz.attempt(juzVerses(n + 1), testSize())"].forEach(x => { if (hafizJs.indexOf(x) < 0) fail('hafiz.js no longer states the rule this builder copies: ' + x); });
+const HZT = (hafizData.reciters || {}).teacher, HZR = (hafizData.reciters || {}).reciter;
+if (!HZT || !HZR || HZT.base !== TEACHER || HZR.base !== RECITER) fail('tools/baraem-hafiz-sizes.json was not measured for the two folders the memorizer asks (' + TEACHER + ', ' + RECITER + ')');
+const hzSize = (who, su, a) => { const n = (who.sizes[su] || [])[a - 1]; if (typeof n !== 'number' || n < 0) fail('tools/baraem-hafiz-sizes.json has no size for ' + p3(su) + p3(a) + ' of ' + who.base); return n; };
+// a verse that both data files measured has one size: a difference is said, never smoothed
+Object.keys(reciteData.files).forEach(name => { const n = hzSize(HZR, Number(name.slice(0, 3)), Number(name.slice(3))); if (n !== reciteData.files[name][0]) fail('the reciter\'s ' + name + '.mp3 is ' + reciteData.files[name][0] + ' bytes in baraem-recite-sizes.json and ' + n + ' in baraem-hafiz-sizes.json: measure again'); });
+const juzStart = n => TBL.quarters[(n - 1) * 8];
+const juzUnits = n => { const a = juzStart(n), b = n < 30 ? juzStart(n + 1) : [115, 1], out = []; for (let su = a[0]; su <= Math.min(114, b[0]); su++) { const from = su === a[0] ? a[1] : 1, to = su === b[0] ? b[1] - 1 : TBL.nAyah[su - 1]; if (to >= from) out.push([su, from, to]); } return out; };
+// the lead-in read before a unit: verse 1:1 of the teacher's folder; the reciter's when the teacher's folder does not have it (the page's own fallback)
+const hzLead = hzSize(HZT, 1, 1) > 0 ? [0, '001001', hzSize(HZT, 1, 1)] : [1, '001001', hzSize(HZR, 1, 1)];
+const hzParts = {}, hzCount = {}, hzSeen = new Set(), hzAll = [0, 0], hzGone = [];
+for (let n = 30; n >= 1; n--) {   // the memorizer's own order: part 30 first; inside a part its units from the last surah to the first, as its screen lists them
+  const mine = new Set(); let files = 0, bytes = 0;
+  const take = (b, name, size) => { const k = b + name; if (!(size > 0)) { if (hzGone.indexOf(k) < 0) hzGone.push(k); return; } if (mine.has(k)) return; mine.add(k); files++; bytes += size; if (!hzSeen.has(k)) { hzSeen.add(k); hzAll[0]++; hzAll[1] += size; } };
+  const units = juzUnits(n).reverse().map(u => { const T = [], R = []; for (let a = u[1]; a <= u[2]; a++) { const t = hzSize(HZT, u[0], a), r = hzSize(HZR, u[0], a); T.push(t); R.push(r); take(0, p3(u[0]) + p3(a), t); take(1, p3(u[0]) + p3(a), r); } return [u[0], u[1], u[2], T, R]; });
+  const lead = units.some(u => u[1] === 1 && u[0] !== 1 && u[0] !== 9) ? 1 : 0; if (lead) take(hzLead[0], hzLead[1], hzLead[2]);
+  if (!files) fail('part ' + n + ' of the memorizer has no file');
+  hzParts[n] = { lead, units }; hzCount[n] = [files, bytes];
+}
+if (Object.keys(hzParts).reduce((a, n) => a + hzParts[n].units.reduce((x, u) => x + u[2] - u[1] + 1, 0), 0) !== 6236) fail('the thirty parts do not hold 6,236 verses');
+const hafizText = JSON.stringify({ about: 'Baraem Ezik, the little memorizer: the recitation files of its thirty parts, made by tools/build-baraem-offline.cjs from the app\'s tables and tools/baraem-hafiz-sizes.json. bases: [the teacher\'s folder of the learning, the app\'s reciter of the test]. lead: [base, name, bytes] the file read before a unit. parts[n].units: [surah, from, to, the teacher\'s bytes verse by verse, the reciter\'s bytes verse by verse], in the memorizer\'s own order; 0 = the host does not have the file. A file is <base><surah, 3 digits><verse, 3 digits>.mp3.',
+  v: 1, tag: TAG, measured: hafizData.measured, bases: [TEACHER, RECITER], lead: hzLead, parts: hzParts }).replace(/\],"(\d+)":\{/g, '],\n"$1":{').replace(/\]\},"(\d+)":\{/g, ']},\n"$1":{') + '\n';
+const hafizSha = crypto.createHash('sha256').update(hafizText).digest('hex');
 const index = { about: 'Baraem Ezik: what a reader can keep on the device, made by tools/build-baraem-offline.cjs from the tree. files: [address as the page asks for it, bytes, sha256]; a row whose sha256 is empty is a file of the reciter\'s host (a story\'s recitation): its size is the check; a piece lists rows of files; every piece but the core is what it needs beyond the core.',
-  v: 1, tag: TAG, doc: '/baraem/', files, pieces, sections: order, shelves, all: { files: all.length, bytes: all.reduce((a, i) => a + files[i][1], 0) } };
+  v: 1, tag: TAG, doc: '/baraem/', files, pieces, sections: order.filter(k => !SECTIONS[k].unlisted), shelves, all: { files: all.length, bytes: all.reduce((a, i) => a + files[i][1], 0) },
+  // ORDER KIDS14, H2: the memorizer. file: the row of the parts' lists (its own address, bytes, sha256); own: the piece of its screens, taken along with any part;
+  // parts[n]: [files, bytes] of part n; all: [files, bytes] of the thirty together (the lead-in counted once). The parts are in no made piece but their own.
+  hafiz: { file: ['/baraem/offline-hafiz.json' + v, Buffer.byteLength(hafizText), hafizSha], own: 'sec.hafiz', parts: hzCount, all: hzAll } };
 const text = JSON.stringify(index) + '\n';
 
 // ---- what is in the tree and in no piece (said, never hidden)
 function left() {
   const used = new Set(files.filter(r => r[2]).map(r => r[0].split('?')[0])), out = [];
-  (function walk(d) { fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); if (e.isDirectory()) return walk(p); const u = '/' + path.relative(ROOT, p).replace(/\\/g, '/'); if (!used.has(u) && u !== '/baraem/index.html' && u !== '/baraem/offline-index.json') out.push(u); }); })(BR);
+  (function walk(d) { fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const p = path.join(d, e.name); if (e.isDirectory()) return walk(p); const u = '/' + path.relative(ROOT, p).replace(/\\/g, '/'); if (!used.has(u) && u !== '/baraem/index.html' && u !== '/baraem/offline-index.json' && u !== '/baraem/offline-hafiz.json') out.push(u); }); })(BR);
   return out;
 }
 if (argv.includes('--report')) {
@@ -186,6 +231,8 @@ if (argv.includes('--report')) {
   Object.keys(pieces).filter(k => k.indexOf('st.') !== 0).forEach(k => console.log('  ' + k.padEnd(12) + String(pieces[k].files.length).padStart(5) + ' files ' + mb(pieces[k].bytes).padStart(8) + ' MB'));
   Object.keys(shelves).forEach(k => { const ids = shelves[k].stories, b = ids.reduce((a, id) => a + pieces['st.' + id].bytes, 0), n = ids.reduce((a, id) => a + pieces['st.' + id].files.length, 0); console.log('  shelf ' + k.padEnd(10) + String(ids.length).padStart(3) + ' stories ' + String(n).padStart(5) + ' files ' + mb(b).padStart(8) + ' MB'); });
   const st = shown.map(id => pieces['st.' + id]); console.log('  a story: ' + Math.min(...st.map(p => p.files.length)) + ' to ' + Math.max(...st.map(p => p.files.length)) + ' files, ' + mb(Math.min(...st.map(p => p.bytes))) + ' to ' + mb(Math.max(...st.map(p => p.bytes))) + ' MB');
+  console.log('the memorizer\'s parts (outside everything): ' + hzAll[0] + ' files, ' + mb(hzAll[1]) + ' MB = ' + (hzAll[1] / 1073741824).toFixed(2) + ' GB; the lists file ' + Buffer.byteLength(hafizText) + ' bytes; files the host does not have: ' + hzGone.length);
+  for (let n = 30; n >= 1; n--) console.log('  part ' + String(n).padStart(2) + String(hzCount[n][0]).padStart(6) + ' files ' + mb(hzCount[n][1]).padStart(8) + ' MB' + (hzParts[n].lead ? '' : '  (no lead-in)'));
   console.log('in the tree and in no piece: ' + L.length + ' files, ' + mb(L.reduce((a, u) => a + fs.statSync(path.join(ROOT, u)).size, 0)) + ' MB');
   const diff = files.filter(r => { if (!r[2]) return false; const f = path.join(ROOT, r[0].split('?')[0] === '/baraem/' ? 'baraem/index.html' : r[0].split('?')[0].slice(1)); return fs.statSync(f).size !== r[1]; });
   console.log('files whose served bytes differ from this working copy: ' + diff.length + (diff.length ? ' (' + diff.map(r => r[0].split('?')[0]).join(', ') + ')' : ''));
@@ -194,5 +241,6 @@ if (argv.includes('--report')) {
 if (argv.includes('--check')) {
   if (!fs.existsSync(OUT)) fail('baraem/offline-index.json is not in the tree; run node tools/build-baraem-offline.cjs');
   if (read(OUT) !== text) fail('baraem/offline-index.json does not match the tree; run node tools/build-baraem-offline.cjs');
-  console.log('offline index: matches the tree (' + files.length + ' files, ' + files.filter(r => !r[2]).length + ' of them the reciter\'s, ' + Object.keys(pieces).length + ' pieces, tag ' + TAG + ')');
-} else if (!argv.includes('--dry')) { fs.writeFileSync(OUT, text); console.log('offline index written: ' + files.length + ' files, ' + Object.keys(pieces).length + ' pieces, ' + Buffer.byteLength(text) + ' bytes, tag ' + TAG); }
+  if (!fs.existsSync(HOUT) || read(HOUT) !== hafizText) fail('baraem/offline-hafiz.json does not match the tree; run node tools/build-baraem-offline.cjs');
+  console.log('offline index: matches the tree (' + files.length + ' files, ' + files.filter(r => !r[2]).length + ' of them the reciter\'s, ' + Object.keys(pieces).length + ' pieces, tag ' + TAG + '; the memorizer: 30 parts, ' + hzAll[0] + ' files in offline-hafiz.json)');
+} else if (!argv.includes('--dry')) { fs.writeFileSync(OUT, text); fs.writeFileSync(HOUT, hafizText); console.log('offline index written: ' + files.length + ' files, ' + Object.keys(pieces).length + ' pieces, ' + Buffer.byteLength(text) + ' bytes, tag ' + TAG); }
