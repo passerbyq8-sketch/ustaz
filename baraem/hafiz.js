@@ -42,6 +42,9 @@
     var x = X(); if (!x.done[n]) { x.done[n] = 1; if (n > 1) x.open[n - 1] = 1; B.save(); }
     return 'done';
   }
+  // ORDER KIDS15, R: the verses that learning asks of the app's reciter, not of the teacher: the teacher's file at the host is not that verse alone
+  // (39:6: about 41 minutes of sound). Surah:verse to who reads it. The offline builder reads this table, so a part lists the file that is asked.
+  var READ_BY = { '39:6': 'reciter' };
   function passMark() { return ((HZ().test || {}).pass) || 8; }
   function testSize() { return ((HZ().test || {}).questions) || 10; }
 
@@ -234,7 +237,7 @@
       ctl = B.recite(s, list, {
         kept: true, missing: function () { if (my === token && B.netDown) need.hidden = false; },
         lead: lead,
-        base: B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
+        base: READ_BY[s + ':' + cur] === 'reciter' ? B.RECITER : B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
         est: function () { return Math.max(3, text.length * 0.1); },
         ayah: function (k) { if (my === token && k > 0) wake(); },   // the first reading has ended
         end: function () { if (my !== token) return; ay.classList.remove('now'); mainMode('listen'); wake(); },

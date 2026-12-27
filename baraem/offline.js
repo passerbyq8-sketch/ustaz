@@ -196,9 +196,10 @@
     if (!off.isReady()) return S;
     // ORDER KIDS14, H2: the parts' lists are not read (this device keeps nothing of a part): its files and bytes are the index's own figures
     if (!hz && idx.hafiz && isHz(id)) { var c0 = id === 'hafiz' ? idx.hafiz.all : idx.hafiz.parts[id.slice(3)]; if (c0) { S.files = c0[0]; S.bytes = c0[1]; } return S; }
-    var r = rec(), ms = members(id), all = ms.length > 0, stale = false, any = false;
+    var r = rec(), ms = members(id), all = ms.length > 0, stale = false, any = false, unkept = false;
     rowsOf(ms).forEach(function (row) { S.files++; S.bytes += row[1]; if (has(row)) { S.have++; S.kept += row[1]; } });
-    ms.forEach(function (m) { var s = base(m, r); if (s !== 'done') all = false; if (s === 'stale') stale = true; if (s !== 'none') any = true; });
+    ms.forEach(function (m) { var s = base(m, r); if (s !== 'done') all = false; if (s === 'stale') stale = true; if (s !== 'none') any = true; if (s === 'none' || s === 'part') unkept = true; });
+    if (unkept) stale = false;   // ORDER KIDS15, R: a row of many pieces (the thirty parts, everything, a shelf) says "update" only when every piece of it was kept; else its update would bring pieces nobody asked for: it reads "downloaded in part"
     // ORDER KIDS12, C1: nothing reads kept while the core is not whole. A piece other than the core that is whole itself takes the core's
     // lack as its own: in its job it stays busy until the core's last file (the document, kept last) is in; with no job it reads as the core does.
     // ORDER KIDS14, H2: the same for the memorizer's own piece under a part.
