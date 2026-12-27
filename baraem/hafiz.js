@@ -45,7 +45,7 @@
   // ORDER KIDS15, R: the verses that learning asks of the app's reciter, not of the teacher: at the host the teacher's file of these does not hold that verse
   // alone (it holds a neighbour's sound, or its own and then the next one's; 39:6: about 41 minutes of sound). Surah:verse to who reads it. The offline builder
   // reads this table, so a part lists the file that is asked. The app's own memorizer holds the same verses (app.jsx, MEM86_KIDS_BY_RECITER).
-  var READ_BY = { '2:18': 'reciter', '39:6': 'reciter', '41:3': 'reciter', '48:3': 'reciter', '51:22': 'reciter', '51:23': 'reciter', '89:29': 'reciter' };
+  var READ_BY = { '2:18': 'reciter', '2:286': 'reciter', '5:117': 'reciter', '39:6': 'reciter', '41:3': 'reciter', '43:26': 'reciter', '43:27': 'reciter', '48:3': 'reciter', '48:4': 'reciter', '51:22': 'reciter', '51:23': 'reciter', '51:24': 'reciter', '56:86': 'reciter', '56:87': 'reciter', '89:29': 'reciter', '89:30': 'reciter' };
   function passMark() { return ((HZ().test || {}).pass) || 8; }
   function testSize() { return ((HZ().test || {}).questions) || 10; }
 
