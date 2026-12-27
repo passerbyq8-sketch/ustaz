@@ -3817,8 +3817,7 @@ export default async function handler(req, res) {
         if (estateTurn && reasons) {
           freeUpstream.cleanup();
           answerLog.note({ path: 'free-brain', hits: hitsFromSpend([]), held: {}, continued: 0, truncated: false, ...sourceNoteFields(readerSources('free-brain', [])) });
-          console.log('[free-brain/turn]', { domain: null, rounds: 0, modelCalls: 0, tools: [], providerCalls: 0, retrieved: 0, cited: [], cards: 0, citationRetries: 0, truncated: false, deliveredStop: null });
-          return emitFreeBrain('', []);
+          return emitFreeBrain('', []); // (the [estate] line above is this turn's line: the [free-brain/turn] line is the loop's, and the loop was not run)
         }
       }
       let out;
