@@ -104,7 +104,7 @@
   // ---------- the map: thirty parts on the night sky, part 30 at the top ----------
   var mapTop = 0, mapFocus = 0;
   B.screens.hafiz = function () {
-    var body = h('div', { class: 'body hz-map' }), strip = keepStrip(), el = h('section', null, plate(), B.bar(t('hafiz.title')), strip.el, body), gone = false, nodes = {}, unKeep = null;
+    var body = h('div', { class: 'body hz-map' }), strip = keepStrip(), el = h('section', null, plate(), B.bar(t('hafiz.title')), strip.el, body), gone = false, nodes = {}, marks = [], unKeep = null;
     function focus(n) {
       var b = nodes[n]; if (!b) return;
       body.scrollTop = Math.max(0, b.offsetTop - body.clientHeight / 2);
@@ -121,9 +121,11 @@
     }
     // ORDER KIDS14, H5: with no network a part that is not kept opens nothing: its words, and its place on the map stays
     function tap(n) { B.lineStop(); if (state(n) !== 'locked' && B.keepKnown() && B.shut('juz', { n: n })) { B.note(B.shutWords('juz')); B.netProbe(); return; } if (state(n) === 'locked') { B.sfx.wood(); lockedSheet(n); } else { mapTop = body.scrollTop; B.sfx.pop(); B.go('juz', { n: n }); } }
+    function paintMarks() { marks.forEach(function (x) { x[0].setAttribute('aria-label', x[2].hidden || x[2].getAttribute('data-state') !== 'done' ? x[1] : x[1] + ' (' + t('hafiz.offline.juz.kept') + ')'); }); }
     // the "needs internet" sign on every part that is not kept, while the network is down
     function paintNet() {
       if (gone) return; var known = B.keepKnown(), n, b, need, sg;
+      paintMarks();
       for (n in nodes) { b = nodes[n]; need = known && B.shut('juz', { n: n }); sg = b.querySelector('.kneed'); b.classList.toggle('need', need);
         if (need && !sg) b.firstChild.appendChild(B.needSign()); else if (!need && sg) sg.parentNode.removeChild(sg); }
     }
@@ -143,6 +145,10 @@
             st === 'locked' ? B.img('lock', 'hz-lock') : null, st === 'done' ? B.img('star', 'hz-star') : null),
           (HZ().names || {})[n] ? h('span', { class: 'label hz-name', text: name }) : null);
         nodes[n] = b; sky.appendChild(b);
+        // ORDER KIDS14, H6: the kept mark, where neither the star nor the lock nor the name stands; a button's own name covers what is in
+        // it, so the part's name carries the mark's words while it is kept
+        if ((HZ().names || {})[n]) b.style.zIndex = String(Object.keys(HZ().names).filter(function (k) { return +k <= n; }).length);   // a part's name stands over the disc of the part below it
+        var mk = B.kmark('hz.' + n, 'span', 'hafiz.offline.juz.kept'); if (mk) { b.firstChild.appendChild(mk); marks.push([b, name, mk]); }
       });
       body.appendChild(sky); paintNet(); unKeep = B.onKeep(paintNet); el.setAttribute('data-ready', '1'); el.setAttribute('data-open', openParts().join(','));
       body.scrollTop = mapTop; if (mapFocus) { var f = mapFocus; mapFocus = 0; focus(f); }

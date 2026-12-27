@@ -207,11 +207,14 @@
   // never comes while nothing is kept. B.kmarkSweep is called when a screen is dropped.
   var kmarks = [];
   B.kmarkSweep = function () { kmarks = kmarks.filter(function (x) { if (x.m.isConnected) return true; x.un(); return false; }); };
-  B.kmark = function (piece, tag) {
+  // still (ORDER KIDS14, H6): a sign and not a button, on a part of the memorizer: the ring while it comes, the tick once it is kept,
+  // and nothing at all before; still: the name it carries when kept.
+  B.kmark = function (piece, tag, still) {
     if (!piece || !B.canKeep() || !B.marksOn()) return null;
     var R = 9.5, C = 2 * Math.PI * R, NS = 'http://www.w3.org/2000/svg', busy = false, un = null, was = false;
     var m = B.h(tag || 'button', { class: 'kmark', 'data-piece': piece, 'data-state': 'none' });
-    if (tag === 'span') { m.setAttribute('role', 'button'); m.setAttribute('tabindex', '0'); } else m.setAttribute('type', 'button');
+    if (still) { m.setAttribute('role', 'img'); m.classList.add('still'); }
+    else if (tag === 'span') { m.setAttribute('role', 'button'); m.setAttribute('tabindex', '0'); } else m.setAttribute('type', 'button');
     var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
     function el(n, at) { var e = document.createElementNS(NS, n), k; for (k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; }
     el('circle', { cx: 12, cy: 12, r: R, 'class': 'km-track' });
@@ -227,8 +230,8 @@
       // a mark that was on a screen and is gone from it stops listening; one not yet placed is painted all the same
       if (m.isConnected) was = true; else if (was) { if (un) { un(); un = null; } return; }
       var st = read();
-      m.hidden = !B.marksOn() || !!st.unknown || (st.s === 'none' && B.netDown);
-      m.setAttribute('data-state', st.s); m.setAttribute('aria-label', B.t('offline.mark.' + (st.s === 'none' ? 'get' : st.s)));
+      m.hidden = !B.marksOn() || !!st.unknown || (st.s === 'none' && (still || B.netDown));
+      m.setAttribute('data-state', st.s); m.setAttribute('aria-label', B.t(still && st.s === 'done' ? still : 'offline.mark.' + (st.s === 'none' ? 'get' : st.s)));
       arc.setAttribute('stroke-dashoffset', (C * (1 - (st.s === 'done' ? 1 : st.p / 100))).toFixed(2));
     }
     function tap(e) {
@@ -237,9 +240,9 @@
       busy = true; paint(); B.sfx.pop();
       B.offReady().then(function (o) { return o.get(piece); }).then(function () { busy = false; paint(); }, function () { busy = false; paint(); });
     }
-    m.addEventListener('click', tap);
-    m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') tap(e); });
-    m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    if (!still) m.addEventListener('click', tap);
+    if (!still) m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') tap(e); });
+    if (!still) m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     un = B.onKeep(paint); kmarks.push({ m: m, un: function () { if (un) { un(); un = null; } } }); paint();
     if (B.keptAny) B.offReady().then(paint, paint);
     return m;
