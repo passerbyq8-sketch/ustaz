@@ -528,6 +528,13 @@ const KEEP_FIELDS = [
   // quotes their verse nor names it by sura and number. Printed on an adult's written turn of one question of the before-writing road where the row
   // CC45_V_VERSE is not off, and on no other. A number: never a verse, a sura's name or a word of the reply. Rows CC45-Va to Vd (speed-bw2).
   'versesDropped',
+  // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
+  // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
+  // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with
+  // namedAsked 1 -- namedKept (the kept rows that are his), namedAbsence (0/1: the server's line that no text of his was found was said),
+  // namedHeld (the units held because they name him), namedNoHandover (0/1: a hand-over to the older road was stood down). Numbers: never his
+  // name, his id, a row or a word of the question or the reply. Rows CC45-Na to Ng (speed-bw2).
+  'namedAsked', 'namedTwoMen', 'namedKept', 'namedAbsence', 'namedHeld', 'namedNoHandover',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |

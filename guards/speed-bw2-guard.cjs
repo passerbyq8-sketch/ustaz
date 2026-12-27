@@ -78,7 +78,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
-const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off', CC45_X_BOX: 'off' });
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off', CC45_X_BOX: 'off', CC45_N_NAMED: 'off' });
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -218,7 +218,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         calls.writer += 1;
         calls.writerAt = Date.now() - started;
         calls.writerBody = body;
-        if (writerThrows) throw new Error('upstream 529');
+        if (writerThrows) throw (writerThrows instanceof Error ? writerThrows : new Error('upstream 529')); // (CC45 N: ...or the error a row hands it -- a provider's status)
         for (const piece of chunk(writerText, seed)) onText(piece);
         return { usage: { input_tokens: 1200, output_tokens: 340 }, stop_reason: writerStop, content: [] };
       },
@@ -269,6 +269,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ...(opts.absenceCheck ? { absenceCheck: opts.absenceCheck } : {}), // (CC33 W6: the asking of the check of a reply)
       whole: opts.whole || null, // (CC24 C6)
       own: opts.own || null, // (CC25 S1)
+      ...(opts.requestedIdentity ? { requestedIdentity: opts.requestedIdentity } : {}), // (CC45 N: who the route says the reader asked the saying of)
       ...(opts.onWhy ? { onWhy: opts.onWhy } : {}), ...(opts.questionForm ? { questionForm: opts.questionForm } : {}), // (CC25 L1)
       ...(opts.spoken === undefined ? {} : { spoken: opts.spoken }), ...(opts.spokenTail ? { spokenTail: opts.spokenTail } : {}), // (CC36 C1, C2)
       deps,
@@ -6542,8 +6543,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && CU45.cureRows().filter((r) => r.row === row && r.part === part && r.default === 'on').length === 1 && bw45.split("cureOn('" + part + "', env)").length === (part === 'WO' ? 3 : 2)
           && tree45.filter(([, src]) => src.includes(row)).map(([rel]) => rel).join() === 'lib/cures.js')
         && bw45.split('bw2OwnerLines(').length === 3
-        && bw45.split("  const ownerLines = bw2OwnerLines({ turn: cc45Turn, mode, boxOpens: !!directRow, env,\n    gradingAsked: cc45Turn && (asksForGrading(question) || (!!readersOwn && readersOwn !== question && asksForGrading(readersOwn))),\n    lengthNamed: bw2FormsOf(formAsked).some((word) => word === 'brief' || word === 'detailed') });\n").length === 2
-        && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''));").length === 2
+        && bw45.split("  const ownerLines = bw2OwnerLines({ turn: cc45Turn, mode, boxOpens: !!directRow, env, namedAbsent,\n    gradingAsked: cc45Turn && (asksForGrading(question) || (!!readersOwn && readersOwn !== question && asksForGrading(readersOwn))),\n    lengthNamed: bw2FormsOf(formAsked).some((word) => word === 'brief' || word === 'detailed') });\n").length === 2
+        && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow || namedAbsent }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''));").length === 2
         && bw45.split('asksForGrading(').length === 3,
         ascii(JSON.stringify(Object.keys(W_ROWS).map((part) => bw45.split("cureOn('" + part + "', env)").length))));
       // ---------------------------------------------------------------- CC45 E: THE END ORDER
@@ -6723,6 +6724,133 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && un45.split('      if (boxRows.some((box) => box === row || (box.kind === \'fatwa\' && !!box.recordId && box.recordId === row.recordId))) continue;\n').length === 2 && un45.split('boxRows').length === 3 && un45.split('deliveredRows').length === 5
         && BW2.BW2_BLOCK_WHY.includes('items_cut') && BW2.BW2_BLOCK_WHY.indexOf('items_cut') === 11,
         ascii(JSON.stringify([bw45.split('boxFixOn').length, ff45.split('options.pageMarks').length, un45.split('boxRows').length, un45.split('deliveredRows').length, BW2.BW2_BLOCK_WHY.length])));
+      // ---------------------------------------------------------------- CC45 N: A SCHOLAR ASKED FOR BY NAME WHO HAS NO TEXT ON THE MATTER
+      // MEASURED before (CC44 D10 c and P0.c of the order): a reply's opening that credits the asked scholar went out where the reviewer read no claimed
+      // authority in it; no sentence told the reader his text is absent; a turn that ended on the writer's marker was handed to the older road. The
+      // questions below are made of this file's own question and of the fatwa store's own alias data (no name is typed here).
+      const N_ROW = 'CC45_N_NAMED'; const N_OFF = { [N_ROW]: 'off' };
+      const FC45 = await esm('lib/fatwa-contract.js'); const SS45 = await esm('lib/senior-scholars.js');
+      const man45 = (id) => FC45.FATWA_SCHOLARS.find((e) => e.id === id);
+      const alias45 = (id) => man45(id).aliases.find((a) => a.split(' ').length === 2);
+      const UTH45 = alias45('binothaimeen'); const FAW45 = alias45('alfawzan');
+      const askN = (name) => Q_MASAH.replace('\u061f', '') + ' \u0639\u0646\u062f ' + name + '\u061f';
+      const idN = (name) => ({ id: '', name, status: 'resolved', candidates: [], officialDomain: '' });
+      const NLINE45 = L45.cc45NamedAbsence(man45('binothaimeen').name);
+      const WN45 = WT45 + '\n\n' + U.s3;
+      const runN = (more = {}) => run({ question: askN(UTH45), requestedIdentity: idN(UTH45), writerText: WN45, ...more });
+      const namedKeys = (r) => Object.keys(r.out.telemetry).filter((k) => /^named[A-Z]/.test(k)).sort().map((k) => k + '=' + r.out.telemetry[k]).join(' ');
+      const offerN = (r) => r.frames.some((f) => f.type === 'ezik_live_offer');
+      const onN = await runN(); const offN = await runN({ env: N_OFF });
+      const bareN = (t) => String(t).replace(/\n\n\u062a\u0646\u0628\u064a\u0647:[^\n]*$/u, ''); // (without the server's closing notice that the reply speaks of another man than the one asked: row CC45-Nf)
+      ok('CC45-Na N1, THE READER IS TOLD FIRST, BY THE SERVER: a question that names one scholar of the fatwa store and asks his saying, where no row kept for the writer is his -- the reply\'s first words are the owner\'s line with the store\'s own display name, once, before the writer\'s first unit; under it the reply is, to the letter, the reply with the row off (less that reply\'s closing notice: row CC45-Nf); the turn counts: his saying asked 1, kept rows of his 0, the line said 1, units held 0, no hand-over stood down; [control: the row off] no line and no key of the part',
+        !!NLINE45 && NLINE45.includes(man45('binothaimeen').name) && onN.deltas.join('') === NLINE45 + '\n\n' + bareN(offN.deltas.join('')) && onN.deltas.join('').split(NLINE45).length === 2
+        && onN.deltas[0].startsWith(NLINE45 + '\n\n') && offN.deltas.join('').includes(MASAH_RULING) && !offN.deltas.join('').includes(NLINE45)
+        && namedKeys(onN) === 'namedAbsence=1 namedAsked=1 namedHeld=0 namedKept=0 namedNoHandover=0' && namedKeys(offN) === '',
+        ascii(JSON.stringify([namedKeys(onN), namedKeys(offN), onN.deltas.join('').split(NLINE45).length])));
+      const ordN = await runN({ judge: ORDERED45 }); const ordOffN = await runN({ judge: ORDERED45, env: N_OFF });
+      const deepN = await runN({ judge: ORDERED45, mode: 'deep' }); const schN = await runN({ judge: ORDERED45, mode: 'scholar' });
+      const MARK2 = () => '{"d":{"1":2,"2":1},"o":[1,2]}';
+      const boxN = await runN({ judge: MARK2 }); const boxOffN = await runN({ judge: MARK2, env: N_OFF });
+      ok('CC45-Nb N2, THE WRITER ON THE TRIGGER: rule 21 (N7) is written, the last of the owner\'s lines; W1 is not written and rule 14 keeps its note and its neighbour sentence without its opening sentence -- the reply\'s opening is the server\'s; with the row off the request is the request of before (W1 and the opening, no rule 21), and the two differ in those three places alone; rule 21 stands on the settings deep and scholar too; a fatwa the judge gave its top mark is not tried as the reply\'s opening: the box\'s word is named_absent, and with the row off it is a word of before',
+        shape45(ordN) === 'W3,W5,W6,N7' && shape45(ordOffN) === 'W1,W3,W5,W6' && last45(ordN).endsWith('\n' + R45('N7')) && !last45(ordN).includes(BW2.BW2_ORDER_OPENING) && last45(ordN).includes(BW2.BW2_ORDER_NOTE + ' ' + BW2.BW2_ORDER_NEIGHBOUR)
+        && last45(ordOffN).includes(BW2.BW2_ORDER_OPENING) && last45(ordN) === last45(ordOffN).split(' ' + BW2.BW2_ORDER_OPENING).join('').split('\n' + R45('W1')).join('') + '\n' + R45('N7')
+        && shape45(deepN).split(',').includes('N7') && shape45(schN).split(',').includes('N7') && !last45(deepN).includes(BW2.BW2_ORDER_OPENING)
+        && boxN.out.telemetry.blockWhy === 'named_absent' && boxOffN.out.telemetry.blockWhy !== 'named_absent' && BW2.BW2_BLOCK_WHY.includes(boxOffN.out.telemetry.blockWhy) && onN.out.telemetry.blockWhy === 'no_direct',
+        ascii(JSON.stringify([shape45(ordN), shape45(ordOffN), shape45(deepN), shape45(schN), boxN.out.telemetry.blockWhy, boxOffN.out.telemetry.blockWhy])));
+      // N3: a unit that names him. The opening below is the shape CC44 D10 c measured (a noun of saying, his name, a colon), made of escapes and the alias.
+      const OPEN45 = '\u0642\u0648\u0644 \u0627\u0644\u0634\u064a\u062e ' + UTH45 + ' \u0641\u064a \u0627\u0644\u0645\u0633\u0623\u0644\u0629 \u0647\u0648 \u0627\u0644\u062c\u0648\u0627\u0632 [[1]].';
+      const WELD45 = MASAH_RULING + ' \u0648\u0647\u0648 \u0627\u0644\u0645\u0646\u0642\u0648\u0644 \u0644' + UTH45 + ' [[1]].';
+      const heldN = await runN({ writerText: [OPEN45, WT45, U.s3].join('\n\n') }); const heldOffN = await runN({ writerText: [OPEN45, WT45, U.s3].join('\n\n'), env: N_OFF });
+      const relN = async (unit, names) => { const sent = []; const r = U45.createBw2Releaser({ rows: [{ ...ROW_F1, ref: 1 }], emit: (piece) => { sent.push(String(piece)); return true; }, question: askN(UTH45), ...(names ? { absentNames: names } : {}) });
+        r.push(unit + '\n'); const sum = await r.end(); return { out: sent.join(''), sum }; };
+      const NAMES45 = BW2.bw2NamedAsk(askN(UTH45), idN(UTH45)).aliases;
+      const rOpen = await relN(OPEN45, NAMES45); const rOpenNo = await relN(OPEN45, null); const rWeld = await relN(WELD45, NAMES45); const rPlain = await relN(WT45, NAMES45);
+      const rOther = await relN(U.s2, NAMES45); const rOne = await relN(OPEN45, [UTH45.split(' ').pop()]);
+      ok('CC45-Nc N3, A CREDIT TO THE ASKED SCHOLAR ON THE TRIGGER: an opening that names him with a noun of saying and cites another holder\'s row -- [control: the row off] it goes out, as measured; with the row not set it is held as a credit no row supports, the turn counts one unit held by this rule, and the paragraphs that do not name him go out under the server\'s line; the release alone: handed his names it holds the unit, his name with a welded lam too, and counts each; handed none it sends it; a unit that names nobody, and a unit that names ANOTHER scholar and cites his row, go out; a name of one word is not read',
+        heldOffN.deltas.join('').includes(UTH45) && !heldN.deltas.join('').split(NLINE45).join('').includes(UTH45) && heldN.deltas.join('').startsWith(NLINE45 + '\n\n') && heldN.deltas.join('').includes(MASAH_RULING)
+        && heldN.out.telemetry.namedHeld === 1 && heldN.out.telemetry.heldUnsupportedAttribution >= 1 && heldN.out.telemetry.namedAbsence === 1
+        && rOpen.out === '' && rOpen.sum.namedHeld === 1 && rOpen.sum.holds.unsupported_attribution === 1 && rOpenNo.out.includes(UTH45) && !('namedHeld' in rOpenNo.sum)
+        && rWeld.out === '' && rWeld.sum.namedHeld === 1 && rPlain.out.includes(MASAH_RULING) && rPlain.sum.namedHeld === 0 && rOther.out.includes(IBN_BAZ) && rOther.sum.namedHeld === 0
+        && rOne.out.includes(UTH45) && !('namedHeld' in rOne.sum),
+        ascii(JSON.stringify([heldOffN.deltas.join('').includes(UTH45), heldN.out.telemetry.namedHeld, heldN.out.telemetry.heldUnsupportedAttribution, rOpen.sum.holds, !!rOpenNo.out, rWeld.sum.namedHeld, !!rPlain.out, !!rOther.out, !!rOne.out])));
+      // N4: the turn that ends with nothing released
+      const MARKER45 = U45.BW2_NOT_COVERED_MARKER;
+      const endN = async (more) => { const on = await runN({ continueWhenNotCovered: true, ...more }); const off = await runN({ continueWhenNotCovered: true, ...more, env: N_OFF }); return { on, off }; };
+      const markN = await endN({ writerText: MARKER45 }); const noneN = await endN({ judge: 'none' }); const emptyN = await endN({ fatwa: [] }); const allHeldN = await endN({ writerText: U.bad }); const onlyOpenN = await endN({ writerText: OPEN45 });
+      const closedN = (c) => c.on.out.continued !== true && c.on.deltas.join('') === NLINE45 && offerN(c.on) && !c.on.deltas.join('').includes(NOT_COVERED)
+        && c.on.out.telemetry.namedAbsence === 1 && c.on.out.telemetry.namedNoHandover === 1 && c.off.out.continued === true && c.off.deltas.join('') === '';
+      const hisN = async (more) => { const base = { question: askN(IBN_BAZ), requestedIdentity: idN(IBN_BAZ), writerText: MARKER45, continueWhenNotCovered: true, ...more }; return { on: await run(base), off: await run({ ...base, env: N_OFF }) }; };
+      const hisMark = await hisN({});
+      const lostN = await endN({ writerThrows: Object.assign(new Error('provider 529'), { status: 529 }) }); const brokeN = await endN({ writerThrows: true });
+      const shutN = await runN({ writerText: MARKER45 }); const shutOffN = await runN({ writerText: MARKER45, env: N_OFF });
+      ok('CC45-Nd N4, NO HAND-OVER TO THE OLDER ROAD ON SUCH A QUESTION: asked to hand over a turn that has nothing -- the writer wrote the marker; the judge kept no row; no row was gathered; every unit the writer wrote was held; the writer\'s call broke with no word of the provider -- [control: the row off] the turn is handed over with nothing sent; with the row not set it closes on this road: the owner\'s line is the reply\'s one sentence, this road\'s own not-covered sentence is not beside it, the offer follows, and the turn counts the hand-over stood down; where the one unit written was held because it names him, the same close and one unit counted (with the row off that unit went out); a caller that asked for no hand-over gets the same reply and counts none stood down; WHERE ROWS OF HIS WERE KEPT and the writer wrote the marker: this road\'s own sentence and the offer, no line of the part, no hand-over; a turn lost to the provider is handed over as before',
+        [markN, noneN, emptyN, allHeldN].every(closedN) && markN.on.out.telemetry.namedKept === 0 && allHeldN.on.out.telemetry.namedHeld === 0
+        && onlyOpenN.on.out.continued !== true && onlyOpenN.on.deltas.join('') === NLINE45 && offerN(onlyOpenN.on) && onlyOpenN.on.out.telemetry.namedHeld === 1 && onlyOpenN.on.out.telemetry.namedNoHandover === 1 && onlyOpenN.off.out.continued !== true && onlyOpenN.off.deltas.join('').includes(UTH45)
+        && hisMark.on.out.continued !== true && hisMark.on.deltas.join('') === NOT_COVERED && offerN(hisMark.on) && namedKeys(hisMark.on) === 'namedAbsence=0 namedAsked=1 namedHeld=0 namedKept=2 namedNoHandover=1' && hisMark.off.out.continued === true
+        && lostN.on.out.continued === true && lostN.off.out.continued === true && lostN.on.deltas.join('') === '' && lostN.on.out.telemetry.namedNoHandover === 0 && closedN(brokeN)
+        && shutN.deltas.join('') === NLINE45 && offerN(shutN) && shutN.out.telemetry.namedNoHandover === 0 && shutOffN.deltas.join('') === NOT_COVERED,
+        ascii(JSON.stringify([[markN, noneN, emptyN, allHeldN].map((c) => [c.on.out.continued === true, c.on.deltas.join('') === NLINE45, offerN(c.on), c.on.out.telemetry.namedNoHandover, c.off.out.continued === true]), namedKeys(hisMark.on), hisMark.on.deltas.join('') === NOT_COVERED, lostN.on.out.continued, shutN.deltas.join('') === NLINE45])));
+      // the controls: nothing of the part acts
+      const sameN = (a, b) => a.deltas.join('|') === b.deltas.join('|') && JSON.stringify(a.calls.writerBody) === JSON.stringify(b.calls.writerBody) && a.calls.askUser === b.calls.askUser && a.out.continued === b.out.continued;
+      const his = { question: askN(IBN_BAZ), requestedIdentity: idN(IBN_BAZ), writerText: WN45 };
+      const hisOn = await run(his); const hisOff = await run({ ...his, env: N_OFF });
+      const two = { question: askN(FAW45), requestedIdentity: idN(FAW45), writerText: WN45 };
+      const twoOn = await run(two); const twoOff = await run({ ...two, env: N_OFF });
+      const twoEnd = await run({ ...two, writerText: MARKER45, continueWhenNotCovered: true });
+      const mention = { question: askN(UTH45), writerText: WN45 }; const mentionOn = await run(mention); const mentionOff = await run({ ...mention, env: N_OFF });
+      const both = { question: askN(UTH45 + ' \u0648' + IBN_BAZ), requestedIdentity: idN(UTH45), writerText: WN45 }; const bothOn = await run(both); const bothOff = await run({ ...both, env: N_OFF });
+      const other = { question: askN(UTH45), requestedIdentity: idN(IBN_BAZ), writerText: WN45 }; const otherOn = await run(other); const otherOff = await run({ ...other, env: N_OFF });
+      const plainOn = await run({ writerText: WN45 }); const plainOff = await run({ writerText: WN45, env: N_OFF });
+      const quietN = [];
+      for (const [label, opts] of [
+        ['a spoken turn', { spoken: true }], ['a teen reader\'s turn', { band: 'teen' }], ['a young reader\'s turn', { band: 'young' }],
+        ['a turn of two questions', { question: askN(UTH45) + ' ' + Q2_45, understood: [askN(UTH45), Q2_45] }],
+        ['one half of a message of two', { own: { message: askN(UTH45), rule: 'NOTE-OF-THE-HALF' }, understood: [askN(UTH45)] }],
+        ['a question beside a reader\'s text', { whole: { message: 'A READER TEXT. ' + askN(UTH45), rule: 'RULE-OF-THE-PART' } }],
+      ]) {
+        const on = await runN({ ...opts }); const off = await runN({ ...opts, env: CC45_OFF_ENV });
+        quietN.push([label, on.deltas.join('|') === off.deltas.join('|'), namedKeys(on) === '', !on.deltas.join('').includes(NLINE45)]);
+      }
+      ok('CC45-Ne THE CONTROLS, NOTHING OF N ACTS: a question that names a scholar whose own rows are among the kept -- the reply, the writer\'s request and the judge\'s are byte for byte those with the row off, and the turn counts his kept rows and no line; a question that names one of two men of one family name the store holds -- byte for byte, the turn says two men and counts no asking, and its turn with nothing is handed over as before; a question that mentions him with no asking of his saying, one that names two store scholars, one whose route names another man, a question that names nobody -- byte for byte, and the turn counts no asking; a spoken turn, a teen and a young reader\'s turn, a turn of two questions, one half of a message of two and a question beside a reader\'s text carry no key of the part and no line',
+        sameN(hisOn, hisOff) && namedKeys(hisOn) === 'namedAbsence=0 namedAsked=1 namedHeld=0 namedKept=2 namedNoHandover=0' && !hisOn.deltas.join('').includes(L45.cc45NamedAbsence(man45('binbaz').name))
+        && sameN(twoOn, twoOff) && namedKeys(twoOn) === 'namedAsked=0 namedTwoMen=1' && twoEnd.out.continued === true && SS45.SENIOR_TWO_MEN.has('alfawzan') && SS45.SENIOR_TWO_MEN.has('abdullah-alfuzan') && SS45.SENIOR_TWO_MEN.has('salih-alalsheikh') && SS45.SENIOR_TWO_MEN.has('almufti') && SS45.SENIOR_TWO_MEN.size === 4
+        && [[mentionOn, mentionOff], [bothOn, bothOff], [otherOn, otherOff], [plainOn, plainOff]].every(([a, b]) => sameN(a, b) && namedKeys(a) === 'namedAsked=0' && namedKeys(b) === '')
+        && quietN.length === 6 && quietN.every((row) => row.slice(1).every(Boolean)),
+        ascii(JSON.stringify([sameN(hisOn, hisOff), namedKeys(hisOn), sameN(twoOn, twoOff), namedKeys(twoOn), twoEnd.out.continued, [[mentionOn, mentionOff], [bothOn, bothOff], [otherOn, otherOff], [plainOn, plainOff]].map(([a, b]) => [sameN(a, b), namedKeys(a)]), quietN])));
+      // the other seats that speak of an absence
+      const seenN = []; const checkN = () => { seenN.push(1); return null; };
+      const noticeN = { writerText: [U.s2, U.s3].join('\n\n') };
+      const noticeOn = await runN({ ...noticeN, absenceCheck: checkN }); const noticeOff = await runN({ ...noticeN, env: N_OFF });
+      const NOTICE45 = noticeOff.deltas.join('').split('\n\n').pop();
+      ok('CC45-Nf ONE SENTENCE OF ABSENCE, NEVER TWO: a reply that speaks of another scholar under a question that asks this one -- [control: the row off] the server\'s notice that the reply speaks of another man than the one asked closes it; with the row not set the owner\'s line opens the reply and that notice is not under it (the line has said it); this road\'s not-covered sentence is never beside the line (row CC45-Nd); the seat that weighs the absence of a part is not asked on a turn of one question',
+        noticeOff.deltas.join('').includes(IBN_BAZ) && /^\u062a\u0646\u0628\u064a\u0647/u.test(NOTICE45) && !noticeOn.deltas.join('').includes(NOTICE45) && noticeOn.deltas.join('').startsWith(NLINE45 + '\n\n')
+        && noticeOn.deltas.join('') === NLINE45 + '\n\n' + noticeOff.deltas.join('').slice(0, -('\n\n' + NOTICE45).length) && !noticeOn.deltas.join('').includes(NOT_COVERED) && seenN.length === 0,
+        ascii(JSON.stringify([/^\u062a\u0646\u0628\u064a\u0647/u.test(NOTICE45), noticeOn.deltas.join('').includes(NOTICE45), seenN.length])));
+      const cat45 = require(path.join(REPO, 'lib', 'data', 'senior-scholars.json'));
+      const mem45 = (n) => cat45.members.find((m) => m.n === n);
+      const libRow45 = (author, more = {}) => ({ kind: 'lib_book', author, publisher: author, recordId: 'FC-000001:0001', ...more });
+      ok('CC45-Ng THE TRIGGER\'S TWO READERS AND THE SWITCH: the asked scholar is read where the question names ONE store scholar by a name of two words and the route\'s name is the same man -- not with no route, not with another man\'s, not with two men named; a kept row is his by its scholar id (a fatwa), by its author where the roster\'s file joins that string to his id or the store\'s alias data reads him in it (a book; never a compiler\'s row), by its teacher (a lesson); an encyclopedia row and another man\'s rows are not; the row is CC45_N_NAMED, on where it is not set and off by off, false and 0; the turn reads it for the asking and the lines\' function for rule 21, and no other file names it; the release holds by the names it is handed and by nothing else; the box\'s closed list holds named_absent, its thirteenth word; the [bw2] line prints the part\'s six numbers where the turn has them',
+        BW2.bw2NamedAsk(askN(UTH45), idN(UTH45)).id === 'binothaimeen' && BW2.bw2NamedAsk(askN(UTH45), idN(UTH45)).twoMen === false && BW2.bw2NamedAsk(askN(UTH45), idN(UTH45)).name === man45('binothaimeen').name
+        && BW2.bw2NamedAsk(askN(UTH45), null) === null && BW2.bw2NamedAsk(askN(UTH45), idN(IBN_BAZ)) === null && BW2.bw2NamedAsk(askN(UTH45 + ' \u0648' + IBN_BAZ), idN(UTH45)) === null && BW2.bw2NamedAsk(Q_MASAH, idN(UTH45)) === null
+        && BW2.bw2NamedAsk(askN(FAW45), idN(FAW45)).twoMen === true && BW2.bw2NamedAsk(askN(UTH45), idN(UTH45)).aliases.every((a) => a.split(' ').length >= 2)
+        && BW2.bw2RowIsOf(ROW_F1, 'binbaz') === true && BW2.bw2RowIsOf(ROW_F1, 'binothaimeen') === false && BW2.bw2RowIsOf(ROW_L1, 'binbaz') === false
+        && BW2.bw2RowIsOf(libRow45(mem45('5').library[0]), 'binothaimeen') === true && BW2.bw2RowIsOf(libRow45(mem45('5').library[0]), 'binbaz') === false
+        && BW2.bw2RowIsOf(libRow45(mem45('5').library[0], { authorRole: 'compiler' }), 'binothaimeen') === false && BW2.bw2RowIsOf(libRow45(man45('binothaimeen').name), 'binothaimeen') === true
+        && BW2.bw2RowIsOf({ kind: 'lesson', publisher: mem45('5').lessons[0] }, 'binothaimeen') === true && BW2.bw2RowIsOf({ kind: 'lesson', publisher: mem45('3').lessons[0] }, 'binothaimeen') === false
+        && BW2.bw2RowIsOf({ kind: 'encyclopedia', publisher: mem45('5').library[0], author: mem45('5').library[0] }, 'binothaimeen') === false && BW2.bw2RowIsOf(null, 'binbaz') === false && BW2.bw2RowIsOf(ROW_F1, '') === false
+        && CU45.CURES.NN && CU45.CURES.NN.row === N_ROW && CU45.cureOn('NN', {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn('NN', { [N_ROW]: v }) === false)
+        && tree45.filter(([, src]) => src.includes(N_ROW)).map(([rel]) => rel).join() === 'lib/cures.js' && bw45.split("cureOn('NN'").length === 3
+        && bw45.split("  const namedAsk = namedTurn ? bw2NamedAsk(question, requestedIdentity) : null;\n").length === 2 && bw45.split('bw2NamedAsk(').length === 3
+        && bw45.split("  const namedTurn = band === 'adult' && spoken !== true && allParts.length < 2 && !stretchRemap && understoodParts.length < 2 && qparts.length < 2 && !wholeGiven && !ownGiven && cureOn('NN', env);\n").length === 2
+        && bw45.split("    namedAbsent = telemetry.namedKept === 0;\n").length === 2 && bw45.split("      if (namedAbsent) { telemetry.blockWhy = 'named_absent'; continue; }").length === 2
+        && bw45.split("    rows: writerRows, mode, emit: namedAbsent ? emitNamed : emit, takhrij, diagnostic, cards:").length === 2 && bw45.split("    absentNames: namedAbsent ? namedAsk.aliases : [],").length === 2
+        && bw45.split("    if (continueWhenNotCovered && !wire.opened && !String(wire.sent || '') && !namedCloses) {\n").length === 2
+        && bw45.split("    const notFoundLine = (namedLine() || BW2_NOT_COVERED) + (unreached() ? '\\n\\n' + unreached() : '');").length === 3
+        && un45.split('absentNames').length === 6 && un45.split('    if (absentForms.length && !partName && !partQuestion) {\n').length === 2 && un45.split('        ...(absentForms.length ? { namedHeld } : {}),').length === 2
+        && BW2.BW2_BLOCK_WHY.indexOf('named_absent') === 12
+        && ask45.split('          ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),\n').length === 2
+        && ask45.split('          ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),\n').length === 2,
+        ascii(JSON.stringify([bw45.split("cureOn('NN'").length, bw45.split('bw2NamedAsk(').length, un45.split('absentNames').length, BW2.BW2_BLOCK_WHY.indexOf('named_absent')])));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
