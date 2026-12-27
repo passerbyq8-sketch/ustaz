@@ -1987,7 +1987,7 @@ export default async function handler(req, res) {
     const said = replaced || estateTurn.lost ? { text: '', held: 0, tables: 0 } : estateTurn.keep(text);
     const alone = !said.text.split(TRUNCATED_MARK.trim()).join('').trim();
     if (alone) { finalizerContext.readerCards = []; finalizerContext.readerCardPrefix = ''; finalizerContext.readerSuffix = ''; }
-    console.log('[estate]', { seat: 'end', alone, held: said.held, tables: said.tables });
+    console.log('[estate]', { seat: 'end', alone, droppedSentences: said.held });
     return estateTurn.block + (alone ? '' : '\n\n' + said.text);
   };
   const liveFreeBrainUnits = (() => {
@@ -3809,7 +3809,7 @@ export default async function handler(req, res) {
           else why = 'no_stream';
           if (estateTurn && onRoad) besideWord.close(); // the road has begun to speak: a later word changes nothing (lib/turn-kind.js)
         }
-        console.log('[estate]', { seat: 'shares', worked: estateTurn ? 1 : 0, why, heirs: estateTurn ? work.rows.length : 0, none: estateTurn ? work.none.length : 0 });
+        console.log('[estate]', { seat: 'shares', used: estateTurn ? 1 : 0, why, persons: estateTurn ? work.rows.length : 0 });
       }
       let out;
       try {
