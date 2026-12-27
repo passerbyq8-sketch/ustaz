@@ -78,7 +78,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
-const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off' });
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off' });
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -6358,15 +6358,15 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && minorsK.length === 2 && minorsK.every((row) => row.slice(1).every(Boolean))
           && spK.deltas.join('') === spKoff.deltas.join('') && !('cardsAtEnd' in spK.out.telemetry) && spK.out.telemetry.cardsSent === spKoff.out.telemetry.cardsSent,
           ascii(JSON.stringify([srcOf(offK).length, srcOf(onK).length, firstSrc, [tOnK.cardsSent, tOnK.cardsAtEnd, tOnK.cardsNeverSupported, tOnK.cardsOverCeiling], minorsK, spK.deltas.join('') === spKoff.deltas.join('')])));
-        ok('CC43-Ki THE SWITCH AND THE SEAMS OF K: the row is CC43_K_CARDS, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn that is not spoken, and hands the release one number -- the constant; the release reads that number and nothing else of the switch, never on a spoken turn; the three old ceilings stand where it was not handed; the cards that waited go out at two seats (the end of the answer; before a block of suggestions); the turn copies the three counts where the summary holds them and the [bw2] line prints them there alone, beside cardsSent; MAX_SOURCES is three as it was (the older road)',
+        ok('CC43-Ki THE SWITCH AND THE SEAMS OF K: the row is CC43_K_CARDS, on where it is not set and off by off, false and 0; the turn alone reads it, once, on an adult\'s turn that is not spoken, and hands the release one number -- the constant; the release reads that number and nothing else of the switch, never on a spoken turn; the three old ceilings stand where it was not handed; the cards that waited go out at two seats (the end of the answer; before a block of suggestions) [CC45 E: and, where the turn asked the release to keep them for it, by the turn\'s own call instead of the first -- rows CC45-Ea to Ee]; the turn copies the three counts where the summary holds them and the [bw2] line prints them there alone, beside cardsSent; MAX_SOURCES is three as it was (the older road)',
           CURES_K.CURES.KC && CURES_K.CURES.KC.row === K43 && CURES_K.cureOn('KC', {}) === true && ['off', 'false', '0'].every((v) => CURES_K.cureOn('KC', { [K43]: v }) === false)
           && bw36.split("  const cardsWideOn = band === 'adult' && spoken !== true && cureOn('KC', env);").length === 2 && bw36.split("cureOn('KC'").length === 2 && !bw36.includes(K43) && !un36.includes(K43) && !ask36.includes(K43)
           && bw36.split("cards: cards ? { ...cards, isEligible: cardEligible, ...(cardsWideOn ? { turnMax: BW2_TURN_CARDS } : {}) } : null,").length === 2 && bw36.split('BW2_TURN_CARDS').length === 3
           && un36.split('export const BW2_TURN_CARDS = 12;').length === 2 && un36.split('export const BW2_CARDS_PER_UNIT = 1;').length === 2
           && un36.split("  const cardsWide = !!cards && Number.isInteger(cards.turnMax) && cards.turnMax > 0 && spoken !== true;").length === 2 && un36.split('cards.turnMax').length === 6
           && un36.split('cardsWide ? orderNow.length : max').length === 2 && un36.split('(!cardsWide && bookCards >= max)').length === 3 && un36.split('(!cardsWide && encycCards >= max)').length === 2
-          && un36.split('      sendWaitingCards(); // CC43 K2: after the last paragraph\n      return this.summary();').length === 2
-          && un36.split("    if (cardsWide && waitingCards.size && SUGGESTIONS_UNIT_RE.test(String(verdict.text || '').trim())) sendWaitingCards();").length === 2 && un36.split('sendWaitingCards()').length === 3
+          && un36.split("      if (!cardsLate) sendWaitingCards(); // CC43 K2: after the last paragraph (CC45 E: or by the turn's own call, after its last line of words -- sendWaiting)\n      return this.summary();").length === 2
+          && un36.split("    if (cardsWide && waitingCards.size && SUGGESTIONS_UNIT_RE.test(String(verdict.text || '').trim())) sendWaitingCards();").length === 2 && un36.split('sendWaitingCards()').length === 4
           && bw36.split('  if (Number.isInteger(summary.cardsAtEnd)) { telemetry.cardsAtEnd = summary.cardsAtEnd; telemetry.cardsNeverSupported = summary.cardsNeverSupported; telemetry.cardsOverCeiling = summary.cardsOverCeiling; }').length === 2
           && ask36.split("          unitsReleased: t.unitsReleased, unitsHeld: t.unitsHeld, cardsSent: t.cardsSent,\n          ...(Number.isInteger(t.cardsAtEnd) ? { cardsAtEnd: t.cardsAtEnd, cardsNeverSupported: t.cardsNeverSupported, cardsOverCeiling: t.cardsOverCeiling } : {}),").length === 2
           && ask36.split('const MAX_SOURCES = 3;').length === 2);
@@ -6546,6 +6546,86 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''));").length === 2
         && bw45.split('asksForGrading(').length === 3,
         ascii(JSON.stringify(Object.keys(W_ROWS).map((part) => bw45.split("cureOn('" + part + "', env)").length))));
+      // ---------------------------------------------------------------- CC45 E: THE END ORDER
+      // MEASURED before (P0.c of the order, the real release on a sealed reply): paragraphs and their cards, the verse card, THE CARDS THAT WAITED, then
+      // the turn's own line of words -- a card stood between the answer and the server's sentence. The release keeps those cards for a call of its own
+      // (sendWaiting) where the turn asks, and the turn makes it after its last line of words.
+      const U45 = await esm('lib/bw2-units.js'); const un45 = read('lib/bw2-units.js');
+      const E_ROW = 'CC45_E_END_ORDER'; const E_OFF = { [E_ROW]: 'off' };
+      const manyE = Array.from({ length: 5 }, (_, i) => ({ ...ROW_F1, url: 'https://binbaz.org.sa/fatwas/9' + i, recordId: '9' + i }));
+      const WE45 = MASAH_RULING + ' [[1, 2, 3, 4, 5]].';
+      const hasCard45 = (d) => String(d).includes('<source');
+      const urls45 = (list) => list.filter(hasCard45).map((d) => (/url="([^"]+)"/u.exec(d) || [0, ''])[1]);
+      const playE = async (more = {}, cardsMore = {}) => { const sent = []; const r = U45.createBw2Releaser({ rows: manyE.map((row, i) => ({ ...row, ref: i + 1 })), emit: (piece) => { sent.push(String(piece)); return true; }, question: Q_MASAH,
+        cards: { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 3, turnMax: U45.BW2_TURN_CARDS, ...cardsMore }, ...more });
+        r.push(WE45 + '\n'); const atEnd = await r.end(); r.append('SERVER LINE'); const lineAt = sent.length - 1; const late = r.sendWaiting(); const sentLate = sent.length; const again = r.sendWaiting();
+        return { sent, atEnd, lineAt, late, sentLate, again, before: sent.slice(0, lineAt).filter(hasCard45).length, after: sent.slice(lineAt + 1).filter(hasCard45).length }; };
+      const oldE = await playE(); const lateE = await playE({ cardsAfterWords: true });
+      const narrowOld = await playE({}, { turnMax: 0 }); const narrowLate = await playE({ cardsAfterWords: true }, { turnMax: 0 });
+      const spokenOld = await playE({ spoken: true }); const spokenLate = await playE({ spoken: true, cardsAfterWords: true });
+      const notLine45 = (d) => !d.includes('SERVER LINE');
+      ok('CC45-Ea E AT THE RELEASE, THE CALL OF ITS OWN: one sentence cites five rows that carry it and the turn then appends a line of words -- [control: the turn did not ask] one card under the sentence, the four that waited at the release\'s end, then the line, and the call sends nothing; where the turn asked, the release\'s end sends the one card and keeps the four, the line is written, and the call sends the four after it, in the order the answer cites, once (a second call sends nothing); the summary at the release\'s end already counts five cards sent, four after the last paragraph and names the five rows, and it is the same summary after the call; the pieces are the pieces of before, only the place of the four moved; where no ceiling of the turn was handed, or on a spoken turn, the word changes nothing',
+        oldE.before === 5 && oldE.after === 0 && oldE.sentLate === oldE.lineAt + 1 && oldE.atEnd.cardsSent === 5 && oldE.atEnd.cardsAtEnd === 4
+        && lateE.before === 1 && lateE.after === 4 && lateE.sent.length === lateE.sentLate && lateE.sent.slice(lateE.lineAt + 1).every(hasCard45)
+        && lateE.atEnd.cardsSent === 5 && lateE.atEnd.cardsAtEnd === 4 && lateE.atEnd.readerCards.length === 5 && lateE.atEnd.cardsNeverSupported === 0
+        && lateE.late.cardsSent === 5 && lateE.late.cardsAtEnd === 4 && lateE.late.readerCards.length === 5 && lateE.again.cardsSent === 5
+        && lateE.atEnd.readerCards.map((row) => row.url).join() === oldE.atEnd.readerCards.map((row) => row.url).join() && lateE.late.readerCards.map((row) => row.url).join() === oldE.atEnd.readerCards.map((row) => row.url).join()
+        && lateE.sent.filter(notLine45).join('|') === oldE.sent.filter(notLine45).join('|') && new Set(urls45(lateE.sent)).size === 5 && urls45(lateE.sent).join() === urls45(oldE.sent).join()
+        && narrowLate.sent.join('|') === narrowOld.sent.join('|') && !('cardsAtEnd' in narrowLate.atEnd) && spokenLate.sent.join('|') === spokenOld.sent.join('|'),
+        ascii(JSON.stringify([[oldE.before, oldE.after], [lateE.before, lateE.after], lateE.atEnd.cardsSent, lateE.atEnd.cardsAtEnd, lateE.late.cardsSent, narrowLate.before, spokenLate.before])));
+      // through the turn: a reply the writer was cut on -- the turn's cut mark is a line of its own, written after the release's end
+      const CUT45 = { BW2_CONTINUE: 'off' };
+      const shapeE = (r) => { const d = r.deltas; const cardAt = d.map((x, i) => (hasCard45(x) ? i : -1)).filter((i) => i >= 0); const markAt = d.findIndex((x) => x.includes('<incomplete/>')); return { cards: cardAt.length, markAt, cardAt, last: d.length - 1, distinct: new Set(urls45(d)).size }; };
+      const onCut = await run({ fatwa: manyE, writerText: WE45, writerStop: 'max_tokens', env: CUT45 }); const offCut = await run({ fatwa: manyE, writerText: WE45, writerStop: 'max_tokens', env: { ...CUT45, ...E_OFF } });
+      const sOn = shapeE(onCut); const sOff = shapeE(offCut); const tOnE = onCut.out.telemetry; const tOffE = offCut.out.telemetry;
+      ok('CC45-Eb E THROUGH THE TURN, THE CUT MARK: a reply the writer was cut on, one sentence citing five rows -- [control: the row off] the sentence, its card, the four that waited, then the turn\'s cut mark, last; with the row not set the sentence, its card, the cut mark, then the four cards, and nothing after them; five cards on the reply either way, each once; the turn counts the same either way (five cards sent, four after the last paragraph, the same sources, the same holds) and the deltas are the deltas of before in another order',
+        sOff.cards === 5 && sOff.markAt === sOff.last && sOff.cardAt[4] === sOff.markAt - 1
+        && sOn.cards === 5 && sOn.markAt === sOn.cardAt[0] + 1 && sOn.cardAt.slice(1).join() === [1, 2, 3, 4].map((k) => sOn.markAt + k).join() && sOn.cardAt[4] === sOn.last && sOn.distinct === 5
+        && [...onCut.deltas].sort().join('|') === [...offCut.deltas].sort().join('|') && urls45(onCut.deltas).join() === urls45(offCut.deltas).join()
+        && tOnE.cardsSent === 5 && tOnE.cardsAtEnd === 4 && tOffE.cardsSent === 5 && tOffE.cardsAtEnd === 4 && tOnE.readerSourceCount === tOffE.readerSourceCount && tOnE.readerSourceMask === tOffE.readerSourceMask
+        && tOnE.unitsReleased === tOffE.unitsReleased && tOnE.unitsHeld === tOffE.unitsHeld && tOnE.cardsNeverSupported === 0,
+        ascii(JSON.stringify([sOff, sOn, [tOnE.cardsSent, tOnE.cardsAtEnd], [tOffE.cardsSent, tOffE.cardsAtEnd]])));
+      // through the turn: the ledger's sentence for a school the reader asked and the answer does not carry
+      const onLed = await run({ question: Q_ONE45, fatwa: manyE, writerText: WE45 }); const offLed = await run({ question: Q_ONE45, fatwa: manyE, writerText: WE45, env: E_OFF });
+      const wordsAfter45 = (r) => { const d = r.deltas; const first = d.findIndex(hasCard45); return d.slice(first + 1).map((x) => (hasCard45(x) ? 'C' : 'w')).join(''); };
+      ok('CC45-Ec E THROUGH THE TURN, A LINE OF THE SERVER\'S WORDS: the reader asks one school and the answer does not carry it -- the server\'s own sentence is written under the answer; [control: the row off] the four cards that waited stand ABOVE that sentence; with the row not set they stand under it, last on the reply; the text without the cards is the same text and the cards are the same cards, in the same order',
+        wordsAfter45(offLed) === 'CCCCw' && wordsAfter45(onLed) === 'wCCCC' && urls45(onLed.deltas).join() === urls45(offLed.deltas).join() && new Set(urls45(onLed.deltas)).size === 5
+        && onLed.deltas.filter((x) => !hasCard45(x)).join('') === offLed.deltas.filter((x) => !hasCard45(x)).join('')
+        && onLed.out.telemetry.cardsAtEnd === 4 && offLed.out.telemetry.cardsAtEnd === 4,
+        ascii(JSON.stringify([wordsAfter45(offLed), wordsAfter45(onLed)])));
+      // the exits past the release's end that write no answered reply
+      const refOn = await run({ fatwa: manyE, writerText: WE45, writerStop: 'refusal' }); const refOff = await run({ fatwa: manyE, writerText: WE45, writerStop: 'refusal', env: E_OFF });
+      const noneOn = await run({ fatwa: manyE, writerText: BW2.BW2_NOT_COVERED_MARKER || 'x' }); const noneOff = await run({ fatwa: manyE, writerText: BW2.BW2_NOT_COVERED_MARKER || 'x', env: E_OFF });
+      const plainOnE = await run({ writerText: WT45 }); const plainOffE = await run({ writerText: WT45, env: E_OFF });
+      ok('CC45-Ed THE OTHER EXITS PAST THE RELEASE\'S END: a reply the writer refused is withdrawn and the reader is left the road\'s own sentence, with no card, the same page with the row off and on (the cards that waited are not sent under a sentence that says no text was found); a turn whose writer released nothing of substance ends as it ended (no card can wait there); a reply where no card waited is the reply of before to the letter',
+        refOn.out.text === refOff.out.text && !hasCard45(refOn.out.text) && refOn.out.text.includes(NOT_COVERED) && refOn.out.telemetry.refusalFallback === true
+        && noneOn.deltas.join('') === noneOff.deltas.join('') && noneOn.out.text === noneOff.out.text
+        && plainOnE.deltas.join('|') === plainOffE.deltas.join('|') && plainOnE.out.telemetry.cardsAtEnd === 0,
+        ascii(JSON.stringify([refOn.out.text === refOff.out.text, hasCard45(refOn.out.text), noneOn.deltas.length, plainOnE.deltas.length])));
+      const quietE = [];
+      for (const [label, opts] of [
+        ['a spoken turn', { spoken: true }], ['a teen reader\'s turn', { band: 'teen' }], ['a young reader\'s turn', { band: 'young' }],
+        ['a turn of two questions', { question: Q_MASAH + ' ' + Q2_45, understood: [Q_MASAH, Q2_45] }],
+        ['one half of a message of two', { own: { message: Q_MASAH, rule: 'NOTE-OF-THE-HALF' }, understood: [Q_MASAH] }],
+        ['a question beside a reader\'s text', { whole: { message: 'A READER TEXT. ' + Q_MASAH, rule: 'RULE-OF-THE-PART' } }],
+      ]) {
+        const on = await run({ fatwa: manyE, writerText: WE45, writerStop: 'max_tokens', ...opts, env: CUT45 }); const off = await run({ fatwa: manyE, writerText: WE45, writerStop: 'max_tokens', ...opts, env: { ...CUT45, ...CC45_OFF_ENV } });
+        quietE.push([label, on.deltas.length > 0, on.deltas.join('|') === off.deltas.join('|'), on.out.text === off.out.text]);
+      }
+      ok('CC45-Ee THE TURNS E DOES NOT ACT ON ARE THE TURNS OF BEFORE: a spoken turn, a teen and a young reader\'s turn, a turn of two questions, one half of a message of two and a question beside a reader\'s text -- a reply cut on a sentence that cites five rows goes out delta for delta as with every switch of the order off',
+        quietE.length === 6 && quietE.every((row) => row.slice(1).every(Boolean)), ascii(JSON.stringify(quietE)));
+      ok('CC45-Ef THE SWITCH AND THE SEAMS OF E: the row is CC45_E_END_ORDER, on where it is not set and off by off, false and 0; the turn alone reads it, once, on a turn the order acts on that has the turn\'s one ceiling of cards, and hands the release one word; the release keeps the cards that waited only on that word and where the ceiling was handed, sends them by the one call, once, and counts them in its summary while they wait; the turn makes the call where an answered reply ends, after the note it may write under the reply, and before the road\'s own sentence where nothing of substance was released; no file but the switches\' own names the row',
+        CU45.CURES.EO && CU45.CURES.EO.row === E_ROW && CU45.cureOn('EO', {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn('EO', { [E_ROW]: v }) === false)
+        && tree45.filter(([, src]) => src.includes(E_ROW)).map(([rel]) => rel).join() === 'lib/cures.js'
+        && bw45.split("  const cardsLateOn = cardsWideOn && cc45Turn && cureOn('EO', env);\n").length === 2 && bw45.split("cureOn('EO'").length === 2
+        && bw45.split('    cardsAfterWords: cardsLateOn, // CC45 E\n').length === 2
+        && bw45.split('  if (cardsLateOn) sendLateCards = () => { releaser.sendWaiting(); }; // CC45 E\n').length === 2 && bw45.split('releaser.sendWaiting()').length === 2
+        && bw45.split("    if (after !== before) emit(after.slice(before.length));\n    if (sendLateCards) sendLateCards(); // CC45 E: the cards that waited stand under the turn's last line of words\n    return finish();").length === 2
+        && bw45.split('if (sendLateCards) sendLateCards();').length === 3
+        && un45.split('  const cardsLate = cardsWide && cardsAfterWords === true;\n').length === 2
+        && un45.split('      if (cardsLate && !lateCalled) { lateCalled = true; sendWaitingCards(); }\n').length === 2
+        && un45.split("      const late = cardsLate && !lateCalled && !dead ? citedOrder.filter((row) => waitingCards.has(row) && owedCards.has(row)) : [];\n").length === 2
+        && un45.split('cardsAfterWords').length === 5);
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
