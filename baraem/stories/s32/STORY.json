@@ -1,0 +1,122 @@
+{
+ "id": "s32",
+ "shelf": "quran",
+ "n": 32,
+ "title": "قصة بقرة بني إسرائيل",
+ "source": [
+  "القرآن الكريم: سورة البقرة (الآيات ٦٧ إلى ٧٣)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "بقرة بني إسرائيل",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ بَقَرَةِ بَنِي إِسْرَائِيلَ مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. A camp of plain tents in a desert valley in morning light. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "خلاف",
+   "narration": "فِي زَمَنِ مُوسَى عَلَيْهِ السَّلَامُ قُتِلَ رَجُلٌ مِنْ بَنِي إِسْرَائِيلَ، وَلَمْ يَعْرِفُوا مَنْ قَتَلَهُ، فَاخْتَلَفُوا، وَكُلٌّ يَتَّهِمُ غَيْرَهُ.",
+   "scene": "A meeting place between the tents: a ring of flat stones round a cold fire pit, empty. Nothing of the killing is shown: no body, no cloth. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "أمر الله",
+   "narration": "فَأَخْبَرَهُمْ مُوسَى عَلَيْهِ السَّلَامُ أَنَّ اللهَ يَأْمُرُهُمْ أَنْ يَذْبَحُوا بَقَرَةً.",
+   "scene": "A hill above the camp under a wide sky. Nobody drawn: no figure on the hill, no staff, no trace.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "التعجب",
+   "narration": "فَتَعَجَّبُوا، وَظَنُّوا أَنَّهُ يَسْتَهْزِئُ بِهِمْ. فَاسْتَعَاذَ بِاللهِ أَنْ يَكُونَ مِنَ الْجَاهِلِينَ، فَعَرَفُوا أَنَّهُ أَمْرٌ مِنَ اللهِ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The paths of the camp with the tent doors open, daylight. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "5",
+   "label": "السؤال الأول",
+   "narration": "وَلَوْ ذَبَحُوا أَيَّ بَقَرَةٍ لَكَفَتْهُمْ، لَكِنَّهُمْ أَخَذُوا يَسْأَلُونَ. فَسَأَلُوا عَنْ صِفَتِهَا، فَجَاءَهُمُ الْجَوَابُ أَنَّهَا بَقَرَةٌ لَيْسَتْ كَبِيرَةً وَلَا صَغِيرَةً، بَلْ وَسَطٌ بَيْنَ ذَلِكَ.",
+   "scene": "A wide pasture with a herd of plain cow shapes with no faces grazing far off: brown, black and white ones, large and small. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "اللون",
+   "narration": "ثُمَّ سَأَلُوا عَنْ لَوْنِهَا، فَجَاءَهُمُ الْجَوَابُ أَنَّهَا بَقَرَةٌ صَفْرَاءُ، شَدِيدَةُ الصُّفْرَةِ، تَسُرُّ مَنْ يَنْظُرُ إِلَيْهَا.",
+   "scene": "Far off in the pasture one bright yellow cow shape with no face among the darker ones. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "7",
+   "label": "سؤال ثالث",
+   "narration": "ثُمَّ سَأَلُوا مَرَّةً ثَالِثَةً، فَجَاءَهُمُ الْجَوَابُ أَنَّهَا بَقَرَةٌ لَمْ تَعْمَلْ فِي حَرْثِ الْأَرْضِ وَلَا فِي سَقْيِ الزَّرْعِ، سَلِيمَةٌ مِنَ الْعُيُوبِ، لَيْسَ فِيهَا لَوْنٌ غَيْرُ لَوْنِهَا.",
+   "scene": "A wooden plough and a water wheel standing unused beside a field; the yellow cow shape with no face far off, away from them. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "8",
+   "label": "الذبح",
+   "narration": "فَبَحَثُوا عَنْهَا حَتَّى وَجَدُوهَا، ثُمَّ ذَبَحُوهَا، وَكَادُوا أَلَّا يَفْعَلُوا. فَقَدْ شَدَّدُوا عَلَى أَنْفُسِهِمْ بِكَثْرَةِ السُّؤَالِ، فَشَدَّدَ اللهُ عَلَيْهِمْ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "An empty pen with an open gate at the edge of the camp, a rope hanging on its post. The slaughter is not shown: no knife, no blood, no animal. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "9",
+   "label": "آية من الله",
+   "narration": "ثُمَّ أَمَرَهُمُ اللهُ أَنْ يَضْرِبُوا الْقَتِيلَ بِجُزْءٍ مِنَ الْبَقَرَةِ. فَأَحْيَاهُ اللهُ، فَأَخْبَرَ بِمَنْ قَتَلَهُ، ثُمَّ مَاتَ.",
+   "scene": "The meeting place of scene 2 in bright morning light, empty. Nothing of the man is shown: no body, no cloth, no figure rising. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "10",
+   "label": "الله يحيي الموتى",
+   "narration": "وَهَكَذَا أَرَاهُمُ اللهُ آيَةً مِنْ آيَاتِهِ، لِيَعْلَمُوا أَنَّ اللهَ يُحْيِي الْمَوْتَى، وَأَنَّهُ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.",
+   "scene": "A wide sky at sunrise over the camp and the valley. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "4",
+   "surah": 2,
+   "ayahFrom": 67,
+   "ayahTo": 67,
+   "label": "سورة البقرة، الآية ٦٧"
+  },
+  {
+   "after": "8",
+   "surah": 2,
+   "ayahFrom": 71,
+   "ayahTo": 71,
+   "label": "سورة البقرة، الآية ٧١"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَنْ نُطِيعَ أَمْرَ اللهِ مِنْ غَيْرِ تَرَدُّدٍ، وَأَلَّا نُشَدِّدَ عَلَى أَنْفُسِنَا بِأَسْئِلَةٍ لَا حَاجَةَ إِلَيْهَا، وَأَنَّ اللهَ يُحْيِي الْمَوْتَى.",
+ "lessonScene": "Closing card on the sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 2,
+  "ayahFrom": 73,
+  "ayahTo": 73,
+  "label": "سورة البقرة، الآية ٧٣"
+ },
+ "clips": {
+  "segments": "st.s32.<segment id>",
+  "lesson": "st.s32.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json). Approved by the owner on 2026-12-26 (16:48 and 16:55 Kuwait) to go live as written and recorded.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: not Musa (a prophet: never, in any form), not his people, not the killed man. Nothing of the killing, of the slaughter or of the man brought to life is shown. The cows are far plain shapes with no faces.",
+  "The story is told in the order it happened (the killing first), as al-Baghawi says verse 2:72 is the beginning of the story though it comes later in the recitation. That any cow would have been enough, and that the killed man rose, named his killer and died, are from al-Baghawi (parts 5 and 9). The killed man is told in two calm sentences.",
+  "The words of Musa and of his people are told indirectly; the verses themselves are on the cards.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

@@ -123,7 +123,7 @@
           v.text.split(' ').forEach(function (w, i) { if (i) s.appendChild(document.createTextNode(' ')); s.appendChild(h('span', { class: 'pg', text: w })); });   // the verse's own words, each in a span so a page breaks between lines
           q.appendChild(s); q.appendChild(h('span', { class: 'n pg', text: B.num(v.a) })); q.appendChild(document.createTextNode(' ')); spans.push(s);
         });
-        body.appendChild(q); body.appendChild(h('p', { class: 'src-line pgk' }, icon('sound'), h('span', { class: 'pg', text: t('prayer.reciter') })));
+        body.appendChild(q); body.appendChild(h('p', { class: 'src-line pgk' + (B.netDown ? ' need' : '') }, icon(B.netDown ? 'nonet' : 'sound'), h('span', { class: 'pg', text: t(B.netDown ? 'offline.verse.needNet' : 'prayer.reciter') })));   // KIDS11: the words placed while the recitation cannot be had
         pager.cur = 0; pager.layout(); pages();
         ctl = B.recite(F.surah, ay, {
           est: function (i) { return Math.max(4, vs[i].text.length * 0.11); },

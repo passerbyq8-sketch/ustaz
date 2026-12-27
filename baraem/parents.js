@@ -103,6 +103,11 @@
       var box = card(t('sources.title'), 'pr-src');
       box.appendChild(h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'sources', onclick: function () { keepOpen = 'sources'; B.go('sources'); } }, icon('book'), h('span', { text: t('sources.open') })));
     }
+    // KIDS11: the way to the sheet of what is kept on this device (the sheet itself is in offline.js, fetched when it is opened)
+    function offlineCard() {
+      var box = card(t('parents.offline.title'), 'pr-off');
+      box.appendChild(h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'offline', onclick: function () { keepOpen = 'offline'; B.offOpen = true; B.go('offline'); } }, icon('keep'), h('span', { text: t('parents.offline.title') })));
+    }
     function reportCard() {
       var box = card(t('parents.report.title'), 'pr-report'), days = B.days(), sum = { time: 0, surahs: 0, adhkar: 0, stories: 0, prayer: 0, games: 0 }, d = new Date(), i, key, r, any = false;
       B.clock.flush(); days = B.days();
@@ -164,7 +169,7 @@
     var vbox = null;
     function open() {
       opened = true; el.setAttribute('data-open', '1'); body.textContent = '';
-      childCard(); timeCard(); sectionsCard(); reportCard(); vbox = voiceCard() || null; sourcesCard(); resetCard();
+      childCard(); timeCard(); sectionsCard(); offlineCard(); reportCard(); vbox = voiceCard() || null; sourcesCard(); resetCard();
       body.appendChild(h('p', { class: 'src-line pr-privacy' }, icon('shield'), h('span', { text: t('parents.privacy') })));
     }
     if (opened) open(); else gate(el, body, open);

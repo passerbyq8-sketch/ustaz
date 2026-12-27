@@ -1,0 +1,123 @@
+{
+ "id": "s30",
+ "shelf": "quran",
+ "n": 30,
+ "title": "قصة ابني آدم",
+ "source": [
+  "القرآن الكريم: سورة المائدة (الآيات ٢٧ إلى ٣١)",
+  "ومن كتب أهل العلم: «تفسير البغوي»"
+ ],
+ "segments": [
+  {
+   "id": "1",
+   "label": "ابنا آدم",
+   "narration": "هَيَّا نَسْتَمِعْ إِلَى قِصَّةِ ابْنَيْ آدَمَ عَلَيْهِ السَّلَامُ، مِنَ الْقُرْآنِ الْكَرِيمِ.",
+   "scene": "Title scene. An early green land with a river and low hills in morning light, no houses. The story title in live text. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "2",
+   "label": "القربان",
+   "narration": "كَانَ لِآدَمَ عَلَيْهِ السَّلَامُ ابْنَانِ. وَفِي يَوْمٍ قَدَّمَ كُلُّ وَاحِدٍ مِنْهُمَا قُرْبَانًا لِلَّهِ. وَالْقُرْبَانُ شَيْءٌ يُقَدِّمُهُ الْإِنْسَانُ لِيَتَقَرَّبَ بِهِ إِلَى اللهِ.",
+   "scene": "Two flat stones standing apart on a hilltop under a wide sky, nothing on them. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "3",
+   "label": "القبول",
+   "narration": "فَتَقَبَّلَ اللهُ مِنْ أَحَدِهِمَا، وَلَمْ يَتَقَبَّلْ مِنَ الْآخَرِ.",
+   "scene": "The same hilltop seen from farther away under a wide calm sky. No sign is shown on either stone: no fire, no light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "4",
+   "label": "الحسد",
+   "narration": "فَغَضِبَ الَّذِي لَمْ يُتَقَبَّلْ مِنْهُ، وَحَسَدَ أَخَاهُ، وَهَدَّدَهُ بِأَنْ يَقْتُلَهُ.",
+   "scene": "Dark clouds gathering over the hills, wind bending the grass. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "5",
+   "label": "جواب الأخ الصالح",
+   "narration": "فَأَجَابَهُ أَخُوهُ الصَّالِحُ بِهُدُوءٍ أَنَّ اللهَ إِنَّمَا يَتَقَبَّلُ مِنَ الْمُتَّقِينَ، وَهُمُ الَّذِينَ يَخَافُونَ اللهَ وَيُطِيعُونَهُ.",
+   "scene": "A calm clearing with one tree in soft light. Nobody drawn.",
+   "ambience": "day-calm"
+  },
+  {
+   "id": "6",
+   "label": "لن أؤذيك",
+   "narration": "وَأَخْبَرَهُ أَنَّهُ لَنْ يَمُدَّ يَدَهُ إِلَيْهِ بِسُوءٍ، حَتَّى لَوْ مَدَّ أَخُوهُ يَدَهُ إِلَيْهِ، لِأَنَّهُ يَخَافُ اللهَ رَبَّ الْعَالَمِينَ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "A still pond reflecting the sky, reeds at its edge. Nobody drawn, no hands.",
+   "ambience": "water"
+  },
+  {
+   "id": "7",
+   "label": "الظلم",
+   "narration": "لَكِنَّ الْأَخَ الْحَاسِدَ لَمْ يَسْمَعِ النَّصِيحَةَ، وَزَيَّنَتْ لَهُ نَفْسُهُ الشَّرَّ، فَقَتَلَ أَخَاهُ، فَأَصْبَحَ مِنَ الْخَاسِرِينَ.",
+   "scene": "An empty field under a heavy grey sky, the grass bent by the wind. Nothing of what happened is shown: no body, no weapon, no stone, no mark on the ground. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "8",
+   "label": "الغراب",
+   "narration": "وَلَمْ يَعْرِفْ مَاذَا يَصْنَعُ بِأَخِيهِ. فَبَعَثَ اللهُ غُرَابًا يَحْفِرُ فِي الْأَرْضِ، لِيُعَلِّمَهُ كَيْفَ يَدْفِنُ أَخَاهُ.",
+   "scene": "A bare patch of soil at the edge of the field; far off one small plain black bird shape with no face pecks at the ground. No body, no mound, nothing else. Nobody drawn.",
+   "ambience": "day-wind"
+  },
+  {
+   "id": "9",
+   "label": "الندم",
+   "narration": "فَلَمَّا رَأَى الْغُرَابَ تَحَسَّرَ عَلَى نَفْسِهِ، وَدَفَنَ أَخَاهُ، وَأَصْبَحَ مِنَ النَّادِمِينَ. هَيَّا نَسْتَمِعْ إِلَى الْآيَةِ.",
+   "scene": "The field at dusk under a wide sky, long grass, empty. No grave is shown. Nobody drawn.",
+   "ambience": "deep-quiet"
+  },
+  {
+   "id": "10",
+   "label": "عاقبة الحسد",
+   "narration": "وَهَكَذَا جَرَّ الْحَسَدُ صَاحِبَهُ إِلَى ظُلْمٍ عَظِيمٍ وَنَدَمٍ طَوِيلٍ. فَالْحَسَدُ يُفْسِدُ الْقَلْبَ، وَتَقْوَى اللهِ تَحْفَظُهُ.",
+   "scene": "A wide sky at sunrise over the hills and the river, light breaking through the clouds. Nobody drawn.",
+   "ambience": "day-calm"
+  }
+ ],
+ "quranMoments": [
+  {
+   "after": "6",
+   "surah": 5,
+   "ayahFrom": 28,
+   "ayahTo": 28,
+   "label": "سورة المائدة، الآية ٢٨"
+  },
+  {
+   "after": "9",
+   "surah": 5,
+   "ayahFrom": 31,
+   "ayahTo": 31,
+   "label": "سورة المائدة، الآية ٣١"
+  }
+ ],
+ "lesson": "وَمِنْ هَذِهِ الْقِصَّةِ نَتَعَلَّمُ: أَلَّا نَحْسُدَ أَحَدًا عَلَى مَا أَعْطَاهُ اللهُ، وَأَنْ نُحِبَّ إِخْوَتَنَا وَلَا نُؤْذِيَهُمْ، وَأَنَّ اللهَ يَتَقَبَّلُ مِنَ الْمُتَّقِينَ.",
+ "lessonScene": "Closing card on the sky of scene 10. Under the lesson line, the end verse from the app's Quran source with a button to hear the reciter.",
+ "endVerse": {
+  "surah": 49,
+  "ayahFrom": 10,
+  "ayahTo": 10,
+  "label": "سورة الحجرات، الآية ١٠"
+ },
+ "clips": {
+  "segments": "st.s30.<segment id>",
+  "lesson": "st.s30.lesson"
+ },
+ "books": [
+  "FC-000037"
+ ],
+ "notes": [
+  "Written by the lead from the verses named in 'source' and checked against the library books named in 'books' (STORIES-SOURCES.json). Approved by the owner on 2026-12-26 (16:48 and 16:55 Kuwait) to go live as written and recorded.",
+  "No trace of a prophet is drawn either: no footprints, no sandals, no shadow, no hand, no outline under a cloth, no personal object standing for him.",
+  "Nobody is drawn in any scene: neither of the two sons, and Adam (a prophet) never, in any form. Nothing of the killing is shown in any way: no body, no weapon, no stone, no blood, no mark, no grave. The crow of scene 8 is the verses' own sign: one small far plain black bird shape with no face.",
+  "The killing is told in one calm sentence (part 7), as verse 5:30 tells it.",
+  "The two sons are not named, as the verses leave them (al-Baghawi names them Habil and Qabil). What each offered and how the acceptance was known are left out on purpose: the verses do not say. The words in it are told indirectly; the verses themselves are on the cards.",
+  "A verse card or end verse from another surah is shown for its meaning; its label comes from this pack.",
+  "An ambience name you do not have yet: use the closest plain effect you have, never a melodic one.",
+  "The books line is the second entry of 'source': show every entry of 'source' on the last card, one line each."
+ ]
+}

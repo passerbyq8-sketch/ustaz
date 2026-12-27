@@ -172,6 +172,17 @@
     var on = {}; shelves().forEach(function (sh) { (sh.stories || []).forEach(function (s) { if (s && !s.hidden) on[s.id] = 1; }); });
     return (B.packs || []).filter(function (p) { return p && p.id && on[p.id]; });
   }
+  // ORDER KIDS12, N1: the story that follows this one on its own shelf, in the content file's order (a hidden story and a story with
+  // no pack are passed over), and whether the two belong to one series (the ASCII key "series" on both entries of the content
+  // file, never shown). The last story of a shelf has none.
+  function nextOf(id) {
+    var have = {}, out = null; shownPacks().forEach(function (p) { have[p.id] = 1; });
+    shelves().forEach(function (sh) {
+      var list = (sh.stories || []).filter(function (s) { return s && !s.hidden && have[s.id]; }), i;
+      for (i = 0; i < list.length - 1; i++) if (list[i].id === id) out = { id: list[i + 1].id, part: !!(list[i].series && list[i].series === list[i + 1].series) };
+    });
+    return out;
+  }
 
   // ---------- the shelves ----------
   B.screens.stories = function () {
@@ -220,15 +231,24 @@
           if (!have[s.id]) return; n++;
           var seen = P.story[s.id] && P.story[s.id].done;
           row.appendChild(h('button', { class: 'cover', type: 'button', 'data-story': s.id, onclick: function () { B.sfx.paper(); B.go('story', { id: s.id }); } },
-            h('span', { class: 'pic', style: 'background-image:url(' + B.BASE + 'stories/' + s.id + '/cover.webp?v=' + B.V + ')' }), seen ? h('span', { class: 'seen' }, icon('check')) : null, h('b', { text: s.title })));
+            h('span', { class: 'pic', style: 'background-image:url(' + B.BASE + 'stories/' + s.id + '/cover.webp?v=' + B.V + ')' }), seen ? h('span', { class: 'seen' }, icon('check')) : null, h('b', { text: s.title }),
+            B.kmark('st.' + s.id, 'span')));   // KIDS11: the child's mark, inside the picture's corner (a tap on it keeps the story and does not open it)
         });
         if (!n) return;   // a shelf with no story in the build is not drawn
         shownShelves.push(sh);
         body.appendChild(h('div', { class: 'shelf', 'data-shelf': sh.key }, h('h2', { class: 'label shelf-t', text: t(sh.titleKey) }), row));
       });
       el.setAttribute('data-shelves', String(shownShelves.length)); info.hidden = !shownShelves.length;
+      paintNet();
     }
-    return { el: el, enter: function () { B.holdPop(notAsked); B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); }, leave: function () { B.holdPop(null); } };
+    // KIDS11: while the network is down a cover whose story is not kept carries the sign
+    function paintNet() {
+      el.setAttribute('data-net', B.netDown ? 'down' : 'up');
+      var known = B.keepKnown();
+      [].forEach.call(body.querySelectorAll('.cover'), function (c) { var need = known && B.shut('story', { id: c.getAttribute('data-story') }), sg = c.querySelector('.kneed'); c.classList.toggle('need', need); if (need && !sg) c.appendChild(B.needSign()); if (!need && sg) c.removeChild(sg); });
+    }
+    var unKeep = null;
+    return { el: el, enter: function () { B.holdPop(notAsked); unKeep = B.onKeep(paintNet); B.packsReady.then(function () { draw(); B.firstLine('sec.stories', 'sec.stories'); }); }, leave: function () { B.holdPop(null); if (unKeep) unKeep(); } };
   };
 
   // ---------- the player ----------
@@ -367,6 +387,7 @@
     function recite(my, m, onEnd) {
       var ays = vcard.querySelectorAll('.ay'), list = [], a; for (a = m.ayahFrom; a <= m.ayahTo; a++) list.push(a);
       ctl = B.recite(m.surah, list, {
+        kept: true,   // V1: a story's recitation is kept with the story; kept, it is played from the device
         est: function () { return 12; },
         time: function (t) { if (t > 0 && my === token && isCard(order[idx])) ahead(); },   // the reciter is heard: now the pictures of the part after this card
         ayah: function (i) { for (var k = 0; k < ays.length; k++) ays[k].classList.toggle('now', k === i); },
@@ -382,7 +403,7 @@
         vcard.textContent = '';
         vcard.appendChild(h('div', { class: 'panel orn', 'data-card': 'verse' },
           h('span', { class: 'label', text: m.label || '' }), verseEl(vs, m),
-          h('span', { class: 'src-line' }, icon('sound'), h('span', { text: t('prayer.reciter') })),
+          B.reciterLine(null, B.reciteHeld(m.surah, m.ayahFrom, m.ayahTo)),   // KIDS11: the reciter's line, or the words placed while the recitation cannot be had
           h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', 'data-act': 'verse-next', onclick: function () { go(idx + 1); } }, t('player.next'), icon('next')))));
         void vcard.offsetWidth; vcard.classList.add('on');
         // A verse card taller than its room (one long verse) steps down as the last card does, by the same two steps: its
@@ -417,6 +438,14 @@
       B.sfx.amb(pack.scenes === 'yunus' ? 'sea-calm' : 'day-calm');
       if (endScene()) showScene('end');
       var m = endVerse(), st = P.story[id] || (P.story[id] = {}), first = !st.done;
+      // ORDER KIDS12, N1: beside "again", the way on: the next story of this shelf, opened as a tap on its cover opens it (the same
+      // checks, the same kept place), in this story's own step of the phone's history, so a step back from it lands on the shelves.
+      // Its words say a part when the two stories are one series, else a story. With no words placed, or on the shelf's last story,
+      // the card is as it was. No sound of its own: the page's tap is the one every button has.
+      // A first finish earns its tree when the lesson has been heard to its end; a child who goes on before that would lose it for
+      // good (a second finish earns none), so the way on gives it without the sheet (the garden holds it); a tap that opens nothing gives none.
+      var nx = nextOf(id), nxWords = nx ? t(nx.part ? 'story.nextPart' : 'story.nextStory') : ''; if (!nxWords) nx = null;
+      nextBtn = null;
       st.done = (st.done || 0) + 1; st.at = null; B.save(); if (first) B.count('stories', 1);
       (m ? versesOf(m) : Promise.resolve([])).then(function (vs) {
         if (my !== token || gone) return;
@@ -426,10 +455,11 @@
           h('span', { class: 'label honey', text: t('story.lesson') }), said,
           m && vs.length ? h('span', { class: 'label', text: m.label || '' }) : null, m && vs.length ? verseEl(vs, m) : null,
           h('div', { class: 'acts' },
-            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
-            h('button', { class: 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again'))),
+            m && vs.length ? h('button', { class: 'btn leaf s', type: 'button', 'data-act': 'end-listen', onclick: function () { if (B.netDown && !B.reciteHeld(m.surah, m.ayahFrom, m.ayahTo)) { B.note(t('offline.verse.needNet')); return; } clear(); var k = token; recite(k, m, null); } }, icon('sound'), listenWords(vs.length)) : null,
+            h('button', { class: nx ? 'btn quiet s' : 'btn s', type: 'button', 'data-act': 'end-restart', onclick: function () { go(0); } }, icon('restart'), t('story.again')),
+            nx ? (nextBtn = h('button', { class: 'btn s', type: 'button', 'data-act': 'next-story', 'data-next': nx.id, 'data-words': nx.part ? 'nextPart' : 'nextStory', onclick: function () { if (first && !B.shut('story', { id: nx.id }) && !(B.netDown && !B.keepKnown())) B.earn('story', id, pack.title, { quiet: true }); B.go('story', { id: nx.id }, { replace: true }); } }, nxWords, icon('next'))) : null),
           sources().length ? h('p', { class: 'src-line', style: 'flex-direction:column;gap:0' }, h('b', { text: t('story.source') }), sources().map(function (s) { return h('span', { text: s }); })) : null));
-        void vcard.offsetWidth; vcard.classList.add('on');
+        paintNext(); void vcard.offsetWidth; vcard.classList.add('on');
         var n2 = new B.Narration(); n2.speak(n2.block(said, lesson)); n2.seal(); n2.none();
         // a last card taller than its room (a long lesson with long closing verses) steps down: its spacing first, then its text
         // sizes, so the source lines stand on the screen without a scroll; a card that fits is left as it is
@@ -456,7 +486,14 @@
     bReplay.addEventListener('click', function () { go(order[idx] === 'end' ? idx - 1 : idx); });
     bRestart.addEventListener('click', function () { go(0); });
     pagerBox.parentNode.addEventListener('click', function () { if (pager.pages.length > 1) { pager.show((pager.cur + 1) % pager.pages.length); pages(); } });
-    var endFit = null, cardFit = null;
+    var endFit = null, cardFit = null, nextBtn = null, unKeepNext = null;
+    // KIDS12, N1 with KIDS11's sign: while the network is down and the next story is not kept, its button carries the "needs internet"
+    // sign a cover carries; a tap then gives the line placed and opens nothing (B.go answers it). No download mark stands on it.
+    function paintNext() {
+      if (!nextBtn || !nextBtn.isConnected && !vcard.contains(nextBtn)) return;
+      var need = B.keepKnown() && B.shut('story', { id: nextBtn.getAttribute('data-next') }), sg = nextBtn.querySelector('.kneed');
+      nextBtn.classList.toggle('need', need); if (need && !sg) nextBtn.appendChild(B.needSign()); if (!need && sg) nextBtn.removeChild(sg);
+    }
     var onResize = function () { if (!gone && sceneEl) { pager.layout(); pages(); } if (!gone && endFit) endFit(); if (!gone && cardFit) cardFit(); };
     window.addEventListener('resize', onResize);
     function start() {
@@ -474,13 +511,14 @@
       el: el,
       // a story opens only when it stands on a shown shelf; any other way to it (a step of the phone's history, a call) lands on the shelves
       enter: function () {
+        unKeepNext = B.onKeep(paintNext);
         B.packsReady.then(function () {
           if (gone) return;
           if (!shownPacks().some(function (x) { return x.id === id; })) { B.go('stories', null, { replace: true }); return; }
           return loadPack(id).then(function (pk) { if (gone) return; pack = pk; start(); });
         }).catch(function () { if (!gone) B.back(); });
       },
-      leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); },
+      leave: function () { gone = true; clear(); window.removeEventListener('resize', onResize); if (unKeepNext) unKeepNext(); },
       hide: function () { if (!paused && order[idx] !== 'end') { setPaused(true); if (ctl && !ctl.done) ctl.pause(); clearTimeout(timer); } else B.stopVoice(); }
     };
   };

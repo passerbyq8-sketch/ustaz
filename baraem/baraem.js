@@ -10,12 +10,35 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2o';
+  B.V = 'k2r';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
   // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
   // (app.jsx MEM86_KIDS_RECITER), on the same host and with the same file names. Only the little memorizer's learning asks for it.
   B.TEACHER = 'https://everyayah.com/data/Minshawy_Teacher_128kbps/';
+  // KIDS11: what a parent chose to keep on the device sits in a store of the section's own; the same name is declared in sw.js
+  // and in offline.js. keptAny turns true once that store exists (the start reads it once, the downloader sets it); until then
+  // the store is never asked for anything, and the section does exactly what it did before there was one.
+  B.STORE = 'ezik-baraem-offline-v1';
+  B.keptAny = false;
+  B.kept = function (url) {   // the stored answer's bytes, or null; reads only, and never makes the store
+    try { return caches.match(url, { cacheName: B.STORE }).then(function (r) { return r ? r.blob() : null; }).catch(function () { return null; }); }
+    catch (e) { return Promise.resolve(null); }
+  };
+  // Ezik's own root worker (/sw.js) is what answers a kept file and opens the section with no network. Ezik's page registers it
+  // for whoever came through Ezik; this registers it, with the app's own call (index.html: after the window's load, in an idle
+  // moment), for a child who opens the section directly - and only once something is kept here: the start calls it when the
+  // store exists, the downloader when a download begins (now: true). A visit with nothing kept registers nothing. A page the
+  // worker already answers asks for nothing more.
+  B.worker = function (now) {
+    try {
+      if (!('serviceWorker' in navigator) || navigator.serviceWorker.controller || B.workerAsked) return;
+      B.workerAsked = true;
+      var go = function () { try { navigator.serviceWorker.register('/sw.js').then(function () {}, function () { B.workerAsked = false; }); } catch (e) { B.workerAsked = false; } };
+      var idle = function () { if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 5000 }); else setTimeout(go, 2000); };
+      if (now) go(); else if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle);
+    } catch (e) {}
+  };
 
   // ---------- small helpers ----------
   B.h = function (tag, attrs) {
@@ -38,6 +61,7 @@
   B.url = function (name) { return 'url(' + B.BASE + 'img/' + name + '.webp?v=' + B.V + ')'; };
   B.preload = function (names) { return Promise.all(names.map(function (n) { return new Promise(function (res) { var i = new Image(); i.onload = i.onerror = function () { res(); }; i.src = B.BASE + 'img/' + n + '.webp?v=' + B.V; }); })); };
   B.num = function (n) { return String(n).replace(/[0-9]/g, function (d) { return String.fromCharCode(0x0660 + Number(d)); }); };
+  B.pct = function (n) { return B.num(Math.round(n)) + String.fromCharCode(0x066A); };   // KIDS11: a percentage, in the same digits, with the Arabic percent sign
   B.t = function (key) { var c = B.content && B.content.copy; return (c && c[key] != null) ? c[key] : ''; };
   var now = function () { return performance.now(); };
   B.reduced = function () { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -49,7 +73,7 @@
   };
   // Everything the section keeps on the device. Every key starts with baraem_ ; the one database is B.DB. Erasing the
   // child's data (the parents' corner, and Ezik's own "delete all my data") removes every one of them.
-  B.KEY = { child: 'baraem_child_v1', seen: 'baraem_welcomed_v1', mute: 'baraem_mute_v1', prog: 'baraem_prog_v2', set: 'baraem_set_v2', days: 'baraem_days_v2', color: 'baraem_color_v2', voice: 'baraem_voice_v2' };
+  B.KEY = { child: 'baraem_child_v1', seen: 'baraem_welcomed_v1', mute: 'baraem_mute_v1', prog: 'baraem_prog_v2', set: 'baraem_set_v2', days: 'baraem_days_v2', color: 'baraem_color_v2', voice: 'baraem_voice_v2', off: 'baraem_offline_v1' };
   B.OLD_KEYS = ['baraem_story_yunus_v1'];
   B.DB = 'baraem-voice-v1';
   B.child = function () { var c = LS.get(B.KEY.child, null); return (c && typeof c.name === 'string' && c.name && (c.gender === 'boy' || c.gender === 'girl')) ? c : null; };
@@ -93,9 +117,132 @@
   B.fill = function (s, map) { return String(s == null ? '' : s).replace(/\{([a-zA-Z]+)\}/g, function (m, k) { return map[k] != null ? map[k] : m; }); };
 
   // ---------- icons (vector, drawn for this section) ----------
+  // ---------- KIDS11, O5: with no network ----------
+  // B.netDown: the page believes the network is gone. It starts from the browser's own word (navigator.onLine), and is then set by
+  // the browser's online/offline events and by one small question to the site (B.netProbe: a HEAD past the worker), asked only when
+  // something says the network may be gone or back: at the start when something is kept, when a clip's loading failed, when a
+  // shut door is tapped, when the page is seen again, and every 15 seconds while the network is down. A visit with nothing kept and
+  // the network up asks nothing of this.
+  B.netDown = navigator.onLine === false;
+  var keepSubs = [], probing = null, probeAt = 0, downTm = 0, offP = null;
+  B.onKeep = function (fn) { keepSubs.push(fn); return function () { keepSubs = keepSubs.filter(function (x) { return x !== fn; }); }; };
+  B.keepTick = function () { keepSubs.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); };
+  // the keeper (offline.js) and its index, fetched once when they are needed; its every change is told to B.onKeep
+  B.offReady = function () {
+    if (!offP) offP = B.need('offline').then(function () { return B.off.ready(); }).then(function (o) { o.on(B.keepTick); B.keepTick(); return o; }).catch(function (e) { offP = null; throw e; });
+    return offP;
+  };
+  function netSet(down) {
+    if (B.netDown === down) return;
+    B.netDown = down; try { document.documentElement.setAttribute('data-net', down ? 'down' : 'up'); } catch (e) {}
+    clearInterval(downTm); downTm = 0;
+    if (down) { downTm = setInterval(function () { if (document.visibilityState === 'visible') B.netProbe(); }, 15000); if (B.keptAny) B.offReady().catch(function () {}); }
+    B.keepTick();
+  }
+  // The question: a HEAD of one small file of the section, past the worker and past every cache. Any answer of the site = the
+  // network is there; a refusal = it is gone; no word within ten seconds = nothing is changed (a slow line is not a dead one).
+  B.netProbe = function () {
+    if (probing) return probing;
+    if (navigator.onLine === false) { netSet(true); return Promise.resolve(false); }   // the browser's own word: nothing to ask
+    var hd = {}, ac = null, late = false, tm = 0, p; hd['x-ezik-download'] = '1'; probeAt = Date.now();
+    try { ac = new AbortController(); } catch (e) {}
+    try { p = fetch(B.BASE + 'offline-index.json?v=' + B.V + '&t=' + probeAt, { method: 'HEAD', headers: hd, cache: 'no-store', signal: ac ? ac.signal : undefined }).then(function () { return 1; }, function () { return late ? -1 : 0; }); }
+    catch (e) { p = Promise.resolve(0); }
+    tm = setTimeout(function () { late = true; if (ac) ac.abort(); }, 10000);
+    probing = p.then(function (v) { clearTimeout(tm); probing = null; if (v >= 0) netSet(!v); return v > 0; });
+    return probing;
+  };
+  // a clip's loading failed: ask, at most once in five seconds, and only on a device that keeps something (with nothing kept the
+  // page asks nothing it did not ask before; the browser's own offline event still tells it)
+  B.netDoubt = function () { if (B.keptAny && Date.now() - probeAt > 5000) B.netProbe(); };
+  // what is kept is known: the start has read whether the store exists, and, when it does, the keeper has read it. Before that
+  // no sign is drawn (a kept piece must never wear the sign for a moment)
+  B.keepKnown = function () { return !!B.keptSettled && (!B.keptAny || !!(B.off && B.off.isReady())); };
+  try {
+    window.addEventListener('offline', function () { netSet(true); });
+    window.addEventListener('online', function () { B.netProbe(); });
+    document.addEventListener('visibilitychange', function () { if (B.netDown && document.visibilityState === 'visible') B.netProbe(); });
+  } catch (e) {}
+  // the piece a screen belongs to: null = the core (always there when the section opened), 'net' = only with the network (the
+  // little memorizer: its recitation is another host's and is not kept), else a piece of the offline index
+  var PIECE = { asma: 'sec.asma', ism: 'sec.asma', adhkar: 'sec.adhkar', daily: 'sec.adhkar', chapter: 'sec.adhkar', door: 'sec.adhkar', salah: 'sec.prayer', prayer: 'sec.prayer', durus: 'sec.durus',
+    games: 'sec.games', game: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi', hafiz: 'net', juz: 'net', learn: 'net', test: 'net' };
+  B.pieceOf = function (name, params) {
+    if (name === 'story') return 'st.' + (params && params.id);
+    if (name === 'lesson') { var d = B.DOOR_OF && B.DOOR_OF[params && params.k]; return d === 'salah' ? 'sec.prayer' : d === 'durus' ? 'sec.durus' : null; }
+    return PIECE[name] || null;
+  };
+  B.pieceKept = function (piece) { if (!piece) return true; if (piece === 'net') return false; return !!(B.off && B.off.isReady() && B.off.state(piece).state === 'done'); };
+  // a screen that cannot be finished now: the network is down and its piece is not kept whole
+  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)); };
+  // a short line shown for a moment at the foot of the screen (the answer to a tap on a shut door)
+  var noteEl = null, noteTm = 0;
+  B.note = function (text) {
+    var app = document.getElementById('app'); if (!app || !text) return;
+    if (!noteEl) { noteEl = B.h('div', { class: 'knote', role: 'status', 'aria-live': 'polite' }); app.appendChild(noteEl); }
+    noteEl.textContent = ''; noteEl.appendChild(B.icon('nonet')); noteEl.appendChild(B.h('span', { text: text }));
+    void noteEl.offsetWidth; noteEl.classList.add('on'); clearTimeout(noteTm); noteTm = setTimeout(function () { noteEl.classList.remove('on'); }, 2800);
+  };
+  // the "needs internet" sign a fruit or a cover carries while the network is down and its piece is not kept
+  B.needSign = function () { return B.h('span', { class: 'kneed', role: 'img', 'aria-label': B.t('offline.needNet') }, B.icon('nonet')); };
+
+  // ---------- KIDS11, O4: the child's mark ----------
+  // A small round mark with three states: not saved (an arrow), saving (a ring that fills), saved (a tick). No number and no
+  // sentence; its name for a reader is one of the words placed. A tap on "not saved" keeps the piece (and the core with it);
+  // a tap on the other two does nothing. It is not made at all when the parents turned it off or the browser cannot store, and
+  // "not saved" is not shown while the network is down. tag: 'span' inside a story's cover (a button cannot hold a button).
+  B.marksOn = function () { var r = B.LS.get(B.KEY.off, null); return !(r && r.marks === false); };
+  B.canKeep = function () { try { return !!(window.caches && caches.open && window.crypto && crypto.subtle && window.fetch); } catch (e) { return false; } };
+  // every living mark and its way out. A mark's listener holds the mark, and the mark holds its whole screen: a mark whose screen
+  // was dropped must stop listening at once, or that screen and its pictures stay in memory until the keeper's next word - which
+  // never comes while nothing is kept. B.kmarkSweep is called when a screen is dropped.
+  var kmarks = [];
+  B.kmarkSweep = function () { kmarks = kmarks.filter(function (x) { if (x.m.isConnected) return true; x.un(); return false; }); };
+  B.kmark = function (piece, tag) {
+    if (!piece || !B.canKeep() || !B.marksOn()) return null;
+    var R = 9.5, C = 2 * Math.PI * R, NS = 'http://www.w3.org/2000/svg', busy = false, un = null, was = false;
+    var m = B.h(tag || 'button', { class: 'kmark', 'data-piece': piece, 'data-state': 'none' });
+    if (tag === 'span') { m.setAttribute('role', 'button'); m.setAttribute('tabindex', '0'); } else m.setAttribute('type', 'button');
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    function el(n, at) { var e = document.createElementNS(NS, n), k; for (k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; }
+    el('circle', { cx: 12, cy: 12, r: R, 'class': 'km-track' });
+    var arc = el('circle', { cx: 12, cy: 12, r: R, 'class': 'km-arc', 'stroke-dasharray': C.toFixed(2), 'stroke-dashoffset': C.toFixed(2), transform: 'rotate(-90 12 12)' });
+    el('path', { d: 'M12 7.2v8M8.6 12.200l3.400 3.400 3.400-3.400', 'class': 'km-get' });
+    el('path', { d: 'M7.8 12.4l2.900 2.900 5.500-6', 'class': 'km-done' });
+    m.appendChild(svg);
+    function read() {
+      if (B.off && B.off.isReady()) { var S = B.off.state(piece); return S.state === 'done' ? { s: 'done', p: 100 } : S.state === 'busy' ? { s: 'busy', p: S.p } : { s: busy ? 'busy' : 'none', p: 0 }; }
+      return { s: busy ? 'busy' : 'none', p: 0, unknown: B.keptAny };   // something is kept and the keeper is not read yet: not known
+    }
+    function paint() {
+      // a mark that was on a screen and is gone from it stops listening; one not yet placed is painted all the same
+      if (m.isConnected) was = true; else if (was) { if (un) { un(); un = null; } return; }
+      var st = read();
+      m.hidden = !B.marksOn() || !!st.unknown || (st.s === 'none' && B.netDown);
+      m.setAttribute('data-state', st.s); m.setAttribute('aria-label', B.t('offline.mark.' + (st.s === 'none' ? 'get' : st.s)));
+      arc.setAttribute('stroke-dashoffset', (C * (1 - (st.s === 'done' ? 1 : st.p / 100))).toFixed(2));
+    }
+    function tap(e) {
+      e.stopPropagation(); e.preventDefault();
+      if (read().s !== 'none') return;
+      busy = true; paint(); B.sfx.pop();
+      B.offReady().then(function (o) { return o.get(piece); }).then(function () { busy = false; paint(); }, function () { busy = false; paint(); });
+    }
+    m.addEventListener('click', tap);
+    m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') tap(e); });
+    m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    un = B.onKeep(paint); kmarks.push({ m: m, un: function () { if (un) { un(); un = null; } } }); paint();
+    if (B.keptAny) B.offReady().then(paint, paint);
+    return m;
+  };
+
   var I = {
     back: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
     close: '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>',
+    // KIDS11: keep on the device, kept, and no network
+    keep: '<path d="M12 4.5v9.5M7.6 10.2L12 14.6l4.4-4.4M5.5 19.2h13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    kept: '<path d="M6.2 11.2l4 4 7.600-8.400M5.5 19.2h13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    nonet: '<path d="M3.6 9.6a12.4 12.4 0 0116.8 0M7 13.2a7.4 7.4 0 0110 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.7" fill="currentColor"/><path d="M5 4.4l14 15.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
     sound: '<path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/><path d="M15.2 8.6a4.8 4.8 0 010 6.8M17.9 6a8.4 8.4 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     mute: '<path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/><path d="M15.5 9.2l5 5.6M20.5 9.2l-5 5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     play: '<path d="M8 5.2v13.6a1 1 0 001.5.86l11-6.8a1 1 0 000-1.72l-11-6.8A1 1 0 008 5.2z" fill="currentColor" transform="translate(-1.5 0)"/>',
@@ -161,7 +308,12 @@
   var lazy = {};
   B.data = function (name) {
     var urls = { adhkar: '/adhkar.json', split: '/adhkar-split-27.json', quran: '/quran-uthmani.json', tables: '/mushaf-lab/data/tables.json' };
-    if (!lazy[name]) lazy[name] = getJSON(urls[name]).catch(function (e) { lazy[name] = null; throw e; });
+    // KIDS11: these are the app's own files. When one cannot be asked for (no network, and the app's own store no longer holds it),
+    // the copy a parent kept with the section's core is read instead (offline.js keeps it under /baraem/_app/<its path>).
+    // While the network is down the kept copy is read first, so nothing is asked of a network that is not there.
+    function keptCopy(e) { if (!B.keptAny) throw e; return B.kept(B.BASE + '_app' + urls[name]).then(function (b) { if (!b) throw e; return b.text().then(JSON.parse); }); }
+    if (!lazy[name]) lazy[name] = (B.netDown && B.keptAny ? keptCopy(new Error('no network')).catch(function () { return getJSON(urls[name]); }) : getJSON(urls[name]).catch(keptCopy))
+      .catch(function (e) { lazy[name] = null; throw e; });
     return lazy[name];
   };
   // ---------- the additions (order KIDS4): lessons, the Names, the deed of the day, the sources page ----------
@@ -258,6 +410,8 @@
 
   // ---------- the voice: one element, one clip at a time ----------
   var audio = null, cur = null;
+  var keptUrl = null;   // KIDS11: the object address of a stored clip being played from its own bytes; one at a time, released by the next
+  function keptDrop() { if (keptUrl) { try { URL.revokeObjectURL(keptUrl); } catch (e) {} keptUrl = null; } }
   B.audioLog = [];
   function alog(ev, id, extra, sim) { var a = audio || {}; B.audioLog.push({ ev: ev, id: id, sim: !!sim, t: sim ? null : Math.round((a.currentTime || 0) * 100) / 100, dur: sim ? null : (isFinite(a.duration) ? Math.round(a.duration * 100) / 100 : null), muted: !!a.muted, at: Math.round(now()), x: extra || null }); if (B.audioLog.length > 600) B.audioLog.shift(); }
   B.muted = !!LS.get(B.KEY.mute, false);
@@ -283,7 +437,37 @@
       audio.muted = B.muted; audio.src = src.url;
       var p = audio.play(); if (p && p.catch) p.catch(function () {});
     }
-    function failed() { flying = false; held = false; if (!ctl.sim) simulate('load-error'); if (!ctl.done && cur === ctl && waits.length) againT = setTimeout(again, waits.shift()); }
+    function failed() { flying = false; held = false; if (B.netDoubt) B.netDoubt(); if (!ctl.sim) simulate('load-error'); if (!ctl.done && cur === ctl && waits.length) againT = setTimeout(again, waits.shift()); }
+    // KIDS11. A clip whose loading failed is looked for, once, among what a parent chose to keep (B.STORE). The worker answers a
+    // stored clip by itself in the engines whose audio element asks it; in an engine whose element fetches its file past the
+    // worker, and for the reciter's files (another host, which the worker leaves alone), the stored bytes are read here and
+    // played from an object address on the same element. Found: the clip plays from its beginning and no failure is ever
+    // shown. Not found: failed() runs as it always did. keeping: 0 not looked, 1 looking, 2 playing the stored bytes, 3 not there.
+    // V1. A story's recitation (src.kept1st) is looked for in the store FIRST, before anything is asked: kept, it is played from its
+    // stored bytes and the reciter's host is asked nothing; not kept, it is asked of the host as it always was (and, while the
+    // network is down, the verse keeps its time in silence).
+    var keeping = 0;
+    function fromKept(blob) {
+      keeping = 2; keptDrop(); keptUrl = URL.createObjectURL(blob); alog('kept', ctl.id);
+      audio.muted = B.muted; audio.src = keptUrl;
+      if (ctl.paused) return;   // the child holds the screen: resume() plays it
+      var p = audio.play();
+      if (p && p.catch) p.catch(function (e) {
+        if (ctl.done || cur !== ctl || ctl.sim) return;
+        if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
+        else if (!e || e.name !== 'AbortError') failed();
+      });
+    }
+    function lost() {
+      if (keeping === 1) return;   // the second of the two signals of one failure (the error event and the refused play)
+      if (keeping !== 0 || !B.keptAny || !src.url) return failed();
+      keeping = 1;
+      B.kept(src.url).then(function (blob) {
+        if (ctl.done || cur !== ctl) return;
+        if (!blob) { keeping = 3; return failed(); }
+        fromKept(blob);
+      });
+    }
     function came() { flying = false; ctl.sim = false; ctl.missing = false; ctl.t = 0; ctl.dur = src.seconds || src.est || 3; alog('came', ctl.id); }
     var ctl = { id: src.id, paused: false, done: false, sim: false, missing: false, blocked: false, t: 0, dur: src.seconds || src.est || 3, acc: 0, t0: 0 };
     cur = ctl;
@@ -310,15 +494,26 @@
     else {
       audio.muted = B.muted;
       audio.onended = function () { if (cur === ctl) finish(); };
-      audio.onerror = function () { if (cur === ctl) failed(); };
+      audio.onerror = function () { if (cur === ctl) lost(); };
       audio.onplaying = function () { if (cur === ctl) { if (ctl.sim && flying) came(); alog('playing', ctl.id); } };
-      audio.src = src.url;
-      var p = audio.play();
-      if (p && p.catch) p.catch(function (e) {
-        if (ctl.done || cur !== ctl || ctl.sim) return;
-        if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
-        else if (!e || e.name !== 'AbortError') simulate('play-error');
-      });
+      var ask = function () {
+        audio.src = src.url; keptDrop();
+        if (ctl.paused) return;   // held while the store was looked in: resume() plays it
+        var p = audio.play();
+        if (p && p.catch) p.catch(function (e) {
+          if (ctl.done || cur !== ctl || ctl.sim) return;
+          if (e && e.name === 'NotAllowedError') { ctl.paused = true; ctl.blocked = true; alog('blocked', ctl.id); if (cb.blocked) cb.blocked(ctl); }
+          else if (!e || e.name !== 'AbortError') { if (keeping === 1 || keeping === 2) return; if (keeping === 0 && B.keptAny) return lost(); simulate('play-error'); }
+        });
+      };
+      if (src.kept1st && B.keptAny) {
+        keeping = 1;
+        B.kept(src.url).then(function (blob) {
+          if (ctl.done || cur !== ctl) return;
+          if (blob) return fromKept(blob);
+          keeping = 3; if (B.netDown) simulate('no-file'); else ask();
+        });
+      } else ask();
     }
     ctl.raf = requestAnimationFrame(tick);
     return ctl;
@@ -338,9 +533,19 @@
   // cb.base: another folder of the same host to try first; a verse whose file does not load there is read by the app's reciter instead
   // cb.lead: { surah, ayah, on(), off() } one verse read once before the list (the basmala before a surah's first verse), from the
   // same folder with the same fallback; it is not one of the verses: cb.ayah is not called for it, and a lead that cannot be loaded is passed over
+  // the line under a verse: the reciter's name, or the words placed while the network is down (the recitation needs it)
+  // held: this card's recitation is kept on the device (V1), so the card is as it is with the network on
+  B.reciterLine = function (cls, held) { var down = B.netDown && !held; return B.h('span', { class: 'src-line' + (cls ? ' ' + cls : '') + (down ? ' need' : ''), 'data-net': down ? 'down' : 'up' }, B.icon(down ? 'nonet' : 'sound'), B.h('span', { text: B.t(down ? 'offline.verse.needNet' : 'prayer.reciter') })); };
+  // cb.kept (V1, a story's verse card and end verse): a verse whose file is kept on the device is played from there
+  function p3(n) { return ('00' + n).slice(-3); }
+  // are the reciter's files of these verses all kept on this device (known once the keeper has read the store)
+  B.reciteHeld = function (surah, from, to) {
+    if (!B.keptAny || !B.off || !B.off.isReady()) return false;
+    for (var a = from; a <= to; a++) if (!B.off.holds(B.RECITER + p3(surah) + p3(a) + '.mp3')) return false;
+    return true;
+  };
   B.recite = function (surah, ayahs, cb) {
     cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false }, lead = cb.lead || null, led = false;
-    function p3(n) { return ('00' + n).slice(-3); }
     function leadOff() { if (ctl.lead) { ctl.lead = false; if (lead.off) lead.off(); } }
     function next() {
       if (ctl.done) return;
@@ -352,7 +557,10 @@
     }
     function one(base, L) {
       var su = L ? L.surah : surah, a = L ? L.ayah : ayahs[i];
-      ctl.inner = play({ id: 'quran.' + su + '.' + a, url: base + p3(su) + p3(a) + '.mp3', est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
+      // KIDS11: while the network is down a recitation that is not kept (another host's) is not asked for: the verse keeps its time in
+      // silence. V1: a story's recitation may be kept; the player looks in the store first (kept1st), with the network or without.
+      var K = !!cb.kept && B.keptAny && base === B.RECITER;
+      ctl.inner = play({ id: 'quran.' + su + '.' + a, url: (B.netDown && !K) ? null : base + p3(su) + p3(a) + '.mp3', kept1st: K, est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
         time: L ? null : cb.time, end: next,
         missing: function (c) {
           if (base !== B.RECITER && !ctl.done) { c.stop(); ctl.fell = (ctl.fell || 0) + 1; one(B.RECITER, L); return; }
@@ -602,14 +810,16 @@
   // a section opens from its fruit and closes back into it: the home screen says where each fruit hangs (px inside #app)
   B.fruitAt = {};
   var ROOTS = { hafiz: 1, adhkar: 1, prayer: 1, stories: 1, games: 1, garden: 1, salah: 1, durus: 1, asma: 1, lesson: 1 };
+  var OPENING = { asma: 'sec.asma', adhkar: 'sec.adhkar', salah: 'sec.prayer', durus: 'sec.durus', games: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi' };   // KIDS11: a section's opening screen, and its piece
   function mount(name, params, inst) {
     if (!B.screens[name]) name = 'home';
     var g = B.gate(name, params); if (g) { name = g; params = null; }
     if (NEEDS_ADD[name] && !B.ADD) { name = 'home'; params = null; }   // the additions' file did not arrive: the home, never a dead screen
     B.stopVoice(); B.sfx.stop(); B.lineStop(true);
     var old = live;
-    if (old) { old.el.classList.remove('on'); old.el.classList.add('off'); if (inst) old.el.classList.add('inst'); if (old.leave) { try { old.leave(); } catch (e) {} } setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }, inst ? 30 : 460); }
+    if (old) { old.el.classList.remove('on'); old.el.classList.add('off'); if (inst) old.el.classList.add('inst'); if (old.leave) { try { old.leave(); } catch (e) {} } setTimeout(function () { if (old.el.parentNode) old.el.parentNode.removeChild(old.el); B.kmarkSweep(); }, inst ? 30 : 460); }
     var s = B.screens[name](params || {});
+    if (OPENING[name]) { var ttl = s.el.querySelector('.bar .pill'), km = ttl && B.kmark(OPENING[name]); if (km) ttl.parentNode.insertBefore(km, ttl.nextSibling); }   // KIDS11: the child's mark beside the section's title
     s.el.classList.add('scr', 'scr-' + name); s.el.setAttribute('data-scr', name); if (inst) s.el.classList.add('inst');
     stage.appendChild(s.el); live = s; liveName = name;
     document.getElementById('app').setAttribute('data-screen', name);
@@ -635,7 +845,8 @@
   // a section's code is fetched when the section is first opened (or a little after the home is drawn), never before the first screen
   B.FILES = { prayer: ['rig', 'prayer'], hafiz: ['quiz', 'hafiz'], juz: ['quiz', 'hafiz'], learn: ['quiz', 'hafiz'], test: ['quiz', 'hafiz'], adhkar: ['adhkar'], daily: ['adhkar'], chapter: ['adhkar'], door: ['adhkar'],
     stories: ['story'], story: ['story'], games: ['games'], game: ['quiz', 'hafiz', 'color-pages', 'games'], garden: ['garden'], parents: ['parents'], timeup: ['parents'],
-    salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'] };
+    salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'],
+    offline: ['offline'] };   // KIDS11: the keeper of what is kept on the device; fetched only when it is needed
   var NEEDS_ADD = { salah: 1, durus: 1, lesson: 1, asma: 1, ism: 1, yawmi: 1, sources: 1 };
   var loaded = {};
   B.need = function (name) {
@@ -653,6 +864,9 @@
   }
   B.go = function (name, params, opt) {
     if (sheetOpen) { closeSheet(false, function () { B.go(name, params, opt); }); return; }
+    // KIDS11: no network and this screen's piece is not kept: the line placed, at once, and the screen stays where it is
+    if (B.netDown && !B.keepKnown()) { B.keptReady.then(function (x) { return x ? B.offReady() : null; }).then(function () { B.keptSettled = true; B.go(name, params, opt); }, function () { B.note(B.t('offline.needNet')); }); return; }
+    if (B.shut(name, params)) { B.note(B.t('offline.needNet')); B.netProbe(); return; }
     var st = { k: name, p: params || null };
     if (opt && opt.replace) history.replaceState(st, ''); else history.pushState(st, '');
     show(name, params, false, opt);
@@ -847,6 +1061,8 @@
   })();
   var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
   B.gate = function (name, params) {
+    if (name === 'offline') return B.offOpen ? null : 'parents';
+    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
     if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && name !== 'sources' && B.child() && B.clock.over()) return 'timeup';   // the sources page is the parents' reading: outside the limit
     var hid = B.settings().hidden;
     if (name === 'salah') return hid.prayer ? 'home' : null;
@@ -871,6 +1087,27 @@
       getText(B.BASE + 'audio/marks.json?v=' + B.V).then(function (x) { if (x !== rawWords.k) { readMarks(JSON.parse(x)); rawWords.k = x; } }).catch(function () {})
     ]);
   }
+  // KIDS11: two faces of the stylesheet come from the app's own font folder (/fonts/: the verses' face and the signs' face); a copy
+  // of each is kept with the core under /baraem/_app. When something is kept, each is given to the page from its kept bytes, with
+  // its rule's own descriptors, so the verses keep their face with no network even when the app's own store has lost the file.
+  // Once the kept face has loaded, the stylesheet's own rule for it is taken out, so the browser never asks the network for the
+  // same bytes again (with no network that asking would fail, though nothing would show it).
+  function keptFonts() {
+    if (!document.fonts || !window.FontFace) return;
+    try {
+      [].forEach.call(document.styleSheets, function (sh) {
+        var rs; try { rs = sh.cssRules; } catch (e) { return; }
+        [].forEach.call(rs || [], function (r) {
+          if (!r || r.type !== 5 || !r.style) return;
+          var m = /url\(\s*["']?(\/fonts\/[^"')\s]+)/.exec(r.style.getPropertyValue('src') || ''); if (!m) return;
+          var d = { style: r.style.getPropertyValue('font-style') || 'normal', weight: r.style.getPropertyValue('font-weight') || 'normal', display: 'swap' }, ur = r.style.getPropertyValue('unicode-range');
+          if (ur) d.unicodeRange = ur;
+          var fam = (r.style.getPropertyValue('font-family') || '').replace(/^\s*["']|["']\s*$/g, '');
+          B.kept(B.BASE + '_app' + m[1]).then(function (b) { if (!b) return null; return b.arrayBuffer().then(function (buf) { var f = new FontFace(fam, buf, d); document.fonts.add(f); return f.load(); }).then(function () { try { var i, cr = sh.cssRules; for (i = 0; i < cr.length; i++) if (cr[i] === r) { sh.deleteRule(i); break; } } catch (e) {} }); }).catch(function () {});
+        });
+      });
+    } catch (e) {}
+  }
   B.packReady = Promise.resolve();
   // the story packs that are in the build (stories/index.json); a story is shown only when its pack is listed here
   B.packs = []; B.packWords = {}; B.packsReady = Promise.resolve();
@@ -890,6 +1127,11 @@
     var first = B.child() ? 'welcome' : 'entry';
     var pics = first === 'entry' ? ['entry', 'comp-hamza', 'comp-hind'] : ['entry', 'comp-' + B.companion()];
     var t0 = now();
+    // KIDS11: is anything kept on this device? Then Ezik's worker is registered for it, and a little after the first screen the
+    // keeper is fetched to settle the store (after a landing, or a file replaced since). With nothing kept: none of this.
+    B.keptReady = Promise.resolve(false);
+    try { if (window.caches && caches.has) B.keptReady = caches.has(B.STORE).then(function (x) { if (x) { B.keptAny = true; B.worker(); keptFonts(); if (B.netDown) B.offReady().catch(function () {}); else B.netProbe(); } return !!x; }).catch(function () { return false; }); } catch (e) {}
+    B.keptReady.then(function () { B.keptSettled = true; B.keepTick(); });
     B.packReady = loadPack(); B.packsReady = loadPacks();
     loadContent().then(function () {
       // the words and the clip list are the owner's to replace: read them once more a little later, so a copy the app's
@@ -903,6 +1145,7 @@
       show(first, {});
       B.clock.start();
       B.bootMs = Math.round(now() - t0);
+      B.keptReady.then(function (x) { if (x) setTimeout(function () { B.offReady().then(function (o) { return o.settle(); }).catch(function () {}); }, 2500); });
       requestAnimationFrame(function () { veil.classList.add('open'); setTimeout(function () { veil.classList.add('gone'); }, 800); });
     }).catch(function (e) {
       try { console.error('baraem: the first screen could not open', e); } catch (x) {}

@@ -249,6 +249,7 @@
       el.setAttribute('data-idx', String(idx)); el.setAttribute('data-item', String(it.item)); el.setAttribute('data-kind', it.kind); el.setAttribute('data-count', String(it.count || 1)); el.removeAttribute('data-heard');
       place.textContent = B.fill(t('adhkar.count.of'), { done: B.num(idx + 1), total: B.num(items.length) });
       bar.style.width = ((idx + 1) / items.length * 100).toFixed(1) + '%'; bPrev.disabled = idx === 0; qline.hidden = it.kind !== 'quran';
+      if (it.kind === 'quran') { qline.classList.toggle('need', B.netDown); qline.replaceChild(icon(B.netDown ? 'nonet' : 'sound'), qline.firstChild); qline.lastChild.textContent = t(B.netDown ? 'offline.verse.needNet' : 'adhkar.quran'); }   // KIDS11
       card.classList.remove('silent'); counter = null; ended = false; mainMode(bMain, 'resume');
       body.textContent = ''; ays = []; more.textContent = ''; el.removeAttribute('data-drawn');   // never the last item's words under this item's number
       (it.kind === 'quran' ? buildQuran(it, my) : buildDhikr(it, my)).then(function (ok) {
@@ -260,7 +261,7 @@
         }
         el.setAttribute('data-drawn', '1'); pager.cur = 0; pager.layout(); pages();
         // the lines said only the first time: the door's own, the Quran hint, the counter's hint; then the item itself
-        var q = [[key, L[key]]]; if (it.kind === 'quran') q.push(['a.quran', L.quran]); else if (it.count > 1) q.push(['a.count', L.count]);
+        var q = [[key, L[key]]]; if (it.kind === 'quran') { if (!B.netDown) q.push(['a.quran', L.quran]); } else if (it.count > 1) q.push(['a.count', L.count]);   // KIDS11: no invitation to listen while the recitation cannot be had
         waiting = true;
         (function run() { if (my !== token || gone || !waiting) return; var x = q.shift(); if (!x) return setTimeout(function () { play(my); }, 350); if (!x[1] || !B.firstLine(x[0], x[1], { end: run })) run(); })();
       });
