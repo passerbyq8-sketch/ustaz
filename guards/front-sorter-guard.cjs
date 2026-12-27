@@ -207,6 +207,7 @@ async function main() {
     GF.buildGeneralDepthInstruction('deep') === GF.GENERAL_DEPTH_DEEP && GF.buildGeneralDepthInstruction('scholar') === GF.GENERAL_DEPTH_SCHOLAR
     && GF.buildGeneralDepthInstruction('brief') === '' && GF.buildGeneralDepthInstruction('normal') === '' && GF.buildGeneralDepthInstruction(undefined) === '');
   const fiqhDeep = ASKMOD.buildDepthInstruction('deep');
+  const fiqhDeepNew = (await esm('lib/cc45-depth.js')).cc45DeepText(fiqhDeep); // (CC45 G: the text an adult's written turn receives; the old one is a call's and the switch-off's)
   const fiqhScholar = ASKMOD.buildDepthInstruction('scholar');
   ok('D6 the shari\'a depth instructions are as they were and carry the fiqh the general ones leave out',
     /أدل/.test(fiqhDeep) && fiqhScholar.includes('\u0644\u0645 \u0623\u0642\u0641 \u0639\u0644\u064a\u0647 \u0641\u064a \u0627\u0644\u0645\u0631\u0627\u062c\u0639 \u0627\u0644\u0645\u062a\u0627\u062d\u0629')
@@ -223,6 +224,8 @@ async function main() {
     ok('D8b the blocks: first block swapped (cache mark kept), the fiqh depth block swapped for the general one, the date block kept as it was',
       gb.replaced === true && gb.blocks.length === 3 && gb.blocks[0].cache_control.type === 'ephemeral' && gb.blocks[0].text.includes(GF.GENERAL_SOURCE_LINE)
       && gb.blocks[1].text === GF.GENERAL_DEPTH_DEEP && gb.blocks[2].text === 'DATE-BLOCK' && blocks[0].text === sys && blocks[1].text === fiqhDeep);
+    const gbNew = GF.generalizeSystemBlocks([blocks[0], { type: 'text', text: fiqhDeepNew }, blocks[2]], fiqhDeepNew, 'deep');
+    ok('D8c (CC45 G) the new depth block is swapped for the general one as the old one was', fiqhDeepNew !== fiqhDeep && JSON.stringify(gbNew) === JSON.stringify(gb));
     const brief = GF.generalizeSystemBlocks([blocks[0], { type: 'text', text: 'DATE-BLOCK' }], '', 'brief');
     ok('D8c brief (no depth block): two blocks stay two', brief.replaced === true && brief.blocks.length === 2 && brief.blocks[1].text === 'DATE-BLOCK');
     ok('D8d a system without the line is returned as it was', GF.generalizeSystemBlocks([{ type: 'text', text: 'no line' }], '', 'deep').replaced === false && GF.generalizeSystemBlocks('x', '', 'deep').replaced === false);
@@ -293,7 +296,7 @@ async function main() {
   const LEGACY = await esm('lib/legacy-policy-flag.js');
   const CONSENT = await esm('lib/ai-consent.js');
   const handler = ASKMOD.default;
-  const ENV_KEYS = ['BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN',
+  const ENV_KEYS = ['CC45_G_DEEP', 'CC45_G_SCHOLAR', /* (CC45 G) */ 'BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN',
     'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1', 'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG',
     'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL',
     'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
@@ -533,7 +536,7 @@ async function main() {
       const text0 = free.length ? sysTextOf(free[0]) : '';
       ok('E2c the system the free brain got: the general line in place of the shari\'a one, the general deep instruction, not the fiqh one',
         free.length > 0 && free.every((b) => sysTextOf(b).includes(GF.GENERAL_SOURCE_LINE) && !sysTextOf(b).includes(GF.SHARIA_SOURCE_LINE)
-          && sysTextOf(b).includes(GF.GENERAL_DEPTH_DEEP) && !sysTextOf(b).includes(fiqhDeep)),
+          && sysTextOf(b).includes(GF.GENERAL_DEPTH_DEEP) && !sysTextOf(b).includes(fiqhDeep) && !sysTextOf(b).includes(fiqhDeepNew)),
         free.length + ' ' + text0.length);
       ok('E2d the free brain\'s own instructions are still there', free.length > 0 && free.every((b) => sysTextOf(b).includes(FB.buildFreeBrainInstruction({ band: 'adult' }))));
     }
@@ -541,9 +544,14 @@ async function main() {
     {
       const d = await drive(msgs(t1), { sorter: 'RELIGIOUS', body: deepBody, env: { DEPTH_FREE_TRIAL: 'on' } });
       const bw2Bodies = d.model.filter((b) => b.system !== FS.FRONT_SORTER_SYSTEM && b.system !== BW.BW2_JUDGE_SYSTEM && Array.isArray(b.system));
-      ok('E3 a religious turn keeps the shari\'a line and the fiqh deep instruction, and not the general ones',
+      ok('E3 a religious turn keeps the shari\'a line and the fiqh deep instruction -- an adult\'s written turn its new text (CC45 G) -- and not the general ones',
         bw2Bodies.length > 0 && bw2Bodies.every((b) => sysTextOf(b).includes(GF.SHARIA_SOURCE_LINE) && !sysTextOf(b).includes(GF.GENERAL_SOURCE_LINE)
-          && sysTextOf(b).includes(fiqhDeep) && !sysTextOf(b).includes(GF.GENERAL_DEPTH_DEEP)));
+          && sysTextOf(b).includes(fiqhDeepNew) && !sysTextOf(b).includes(fiqhDeep) && !sysTextOf(b).includes(GF.GENERAL_DEPTH_DEEP)));
+      // CC45 G, G3: who receives which text, on the same turn through the handler
+      const depthOf = async (more, env = {}, who45 = {}) => { const r = await drive(msgs(t1), { sorter: 'RELIGIOUS', body: { ...deepBody, ...more }, env: { DEPTH_FREE_TRIAL: 'on', ...env }, ...who45 });
+        const said = r.model.map(sysTextOf); const has = [said.some((t) => t.includes(fiqhDeep)) ? 'OLD' : '', said.some((t) => t.includes(fiqhDeepNew)) ? 'NEW' : ''].filter(Boolean).join('+'); return has || (said.length ? 'none' : 'no request'); };
+      const who = { call: await depthOf({ mode: 'call' }), teen: await depthOf({}, {}, { band: 'teen', age: 15 }), off: await depthOf({}, { CC45_G_DEEP: 'off' }), scholarOff: await depthOf({}, { CC45_G_SCHOLAR: 'off' }) };
+      ok('CC45-Gj the same turn in the call receives the old deep text, a teen reader\'s none, an adult\'s written turn with CC45_G_DEEP off the old one and with CC45_G_SCHOLAR off the new one', who.call === 'OLD' && who.teen === 'none' && who.off === 'OLD' && who.scholarOff === 'NEW', JSON.stringify(who));
     }
     // E4 timeout / error / unreadable -> as today
     for (const [mode, expect] of [['hang', 'timeout'], ['http', 'error'], ['junk', 'error']]) {

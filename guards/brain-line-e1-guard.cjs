@@ -38,11 +38,18 @@ function ok(name, cond, detail) {
   ok('...in the non-khilafi question above all', s.includes('وفي المسألةِ غيرِ الخلافيّةِ خاصّةً'));
   ok('«هل تريد أن أزيدك من الأقوال؟» stays', s.includes('هل تريد أن أزيدك من الأقوال؟'));
   ok('the cap of four stays', s.includes('حتّى أربعةَ أقوالٍ'));
+  // CC45 G: the scholar text an adult's written turn receives: every distinct view the sources hold, no question to the student about more, the elements above kept
+  const D45 = await esm('lib/cc45-depth.js'); const s45 = D45.cc45DepthText('scholar', s, { written: true, env: {} });
+  ok('CC45-G the new scholar text has no cap of four and does not ask the student about more views; it sets out every distinct view the sources hold', s45 !== s && s45.includes(D45.CC45_GSA_NEW) && !s45.includes(D45.CC45_GSA_OLD) && !s45.includes(D45.CC45_GSB) && !s45.includes(D45.CC45_GSC_OLD) && s45.includes(D45.CC45_GSC_NEW));
+  ok('CC45-G the bodies and the senior muftis stand first with no order among them, the encyclopedia after them', s45.includes(D45.CC45_GSD_NEW) && !s45.includes(D45.CC45_GSD_OLD));
+  ok('CC45-G every other line of the old scholar text stands in the new one', s.split('\n').filter((l) => ![D45.CC45_GSA_OLD, D45.CC45_GSB, D45.CC45_GSC_OLD, D45.CC45_GSD_OLD].some((w) => l.includes(w))).every((l) => s45.split('\n').includes(l)) && s45.split('\n').length === s.split('\n').length);
   console.log('-- 2. the instruction follows the chosen mode');
   const src = fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
   ok('instructionDepth is read from the request alone (the closed list), with no founder or trial condition',
     /const instructionDepth = readRequestedDepth\(body\.depth\);/.test(src));
-  ok('the instruction is built from it', /const depthInstruction = band === 'adult' \? buildDepthInstruction\(instructionDepth\) : '';/.test(src));
+  // (CC45 G, 2026-12-27: the built text passes through the owner's addendum -- an adult's WRITTEN turn receives the setting's new text, a turn in the call the old one)
+  ok('the instruction is built from it, and an adult\'s written turn alone is given the owner\'s new text of it', /const depthInstruction = band === 'adult' \? cc45DepthText\(instructionDepth, buildDepthInstruction\(instructionDepth\), \{ written: readerMode !== 'call' \}\) : '';/.test(src)
+    && src.split('buildDepthInstruction(instructionDepth)').length === 2 && src.split('cc45DepthText(').length === 2);
   ok('the premium model keeps its lock', /const usePremium = band === 'adult' && \(effectiveDepth === 'deep' \|\| effectiveDepth === 'scholar'\);/.test(src)
     && /const effectiveDepth = mayRequestDepth \? readRequestedDepth\(body\.depth\) : undefined;/.test(src));
   console.log('');

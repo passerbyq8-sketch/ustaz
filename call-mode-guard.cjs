@@ -875,7 +875,9 @@ async function checkModelRouting() {
       // the founder's token reaches the scholar instruction. IS: a request whose depth IS «scholar» reaches it (the
       // premium resolver stays locked, the row above); a request that did not choose it (deep, a forged tier) does not.
       const choseScholar = extra.depth === 'scholar';
-      const hasScholar = systemText(out.bodies[0]).includes(ASK.buildDepthInstruction('scholar'));
+      // (CC45 G, 2026-12-27: an adult's written turn receives the setting's new text; either text is the scholar capability this row looks for)
+      const scholarOld = ASK.buildDepthInstruction('scholar'); const scholarNew = (await import(pathToUrl('lib/cc45-depth.js'))).cc45ScholarText(scholarOld);
+      const hasScholar = systemText(out.bodies[0]).includes(scholarOld) || systemText(out.bodies[0]).includes(scholarNew);
       if (hasScholar === choseScholar) {
         pass('D3 forged ' + label + (choseScholar ? ' gets the scholar instruction it chose (no premium)' : ' gets no scholar capability'));
       } else fail('D3 forged ' + label + (choseScholar ? ' did not reach the scholar instruction it chose' : ' reached the scholar instruction'));

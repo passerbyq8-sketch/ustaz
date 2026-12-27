@@ -162,6 +162,7 @@ import {
   readingSpent, // CC27 A3
 } from '../lib/request-plan.js';
 import { cureOn } from '../lib/cures.js'; // CC30: the switches of the order's cures
+import { cc45DepthText } from '../lib/cc45-depth.js'; // CC45 G: the two longer settings' texts, as the owner's addendum of 27 Dec writes them
 import { bw2FormsOf, bw2PiecesOut } from '../lib/before-writing-v2.js'; // CC31 D: the pieces of the reader's words that hold none of the reading's questions
 import { bw2StretchesOut, startBw2Stretches, BW2_STRETCHES_MAX } from '../lib/before-writing-v2.js'; // CC33 R: a stretch no question of the reading holds is read before it is left out
 import { startAbsenceCheck, ABSENCE_FINDINGS } from '../lib/absence-check.js'; // CC33 W: the one check of a reply, before the server says that no text answers a question
@@ -1128,7 +1129,9 @@ export default async function handler(req, res) {
   // who picked طالب العلم or مفصّل got the brief answer's prompt. The instruction now reads the request alone through the
   // closed list (readRequestedDepth); what costs -- the premium model, the deep budgets -- keeps `effectiveDepth`'s lock.
   const instructionDepth = readRequestedDepth(body.depth);
-  const depthInstruction = band === 'adult' ? buildDepthInstruction(instructionDepth) : '';
+  // CC45 G (2026-12-27, the owner's word): an adult's WRITTEN turn receives the setting's new text, on whichever road sends it; a turn in the call receives the old one
+  // byte for byte (the mode is read, not `spoken`: with the call's own switch off the turn is still a call), and a young and a teen reader none. lib/cc45-depth.js.
+  const depthInstruction = band === 'adult' ? cc45DepthText(instructionDepth, buildDepthInstruction(instructionDepth), { written: readerMode !== 'call' }) : '';
   const usePremium = band === 'adult' && (effectiveDepth === 'deep' || effectiveDepth === 'scholar');
   const model = usePremium
     ? (process.env.MODEL_PREMIUM  || process.env.MODEL || 'claude-opus-5')
