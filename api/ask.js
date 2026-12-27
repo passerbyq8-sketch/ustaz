@@ -3655,6 +3655,9 @@ export default async function handler(req, res) {
           // of FATWA_NEAR_WHY and of LIB_POOL_WHY, on a turn where that door fell back alone)
           ...(Number.isInteger(t.pagesKept) ? { pagesKept: t.pagesKept } : {}), ...(typeof t.pagesWhy === 'string' && t.pagesWhy !== '' ? { pagesWhy: t.pagesWhy } : {}),
           ...(typeof t.fatwaNearWhy === 'string' && t.fatwaNearWhy !== '' ? { fatwaNearWhy: t.fatwaNearWhy } : {}), ...(typeof t.libPoolWhy === 'string' && t.libPoolWhy !== '' ? { libPoolWhy: t.libPoolWhy } : {}),
+          // CC45 (order of 2026-12-27; each a number, on a turn its part acts on and on no other). V: the verse cards dropped at the end of the reply
+          // because what was released neither quotes their verse nor names it by sura and number
+          ...(Number.isInteger(t.versesDropped) ? { versesDropped: t.versesDropped } : {}),
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
           // ladder's passages the cap left out, and who decided (a closed word: off, reading, classifier)
           tafsirAsked: t.tafsirAsked, takhrijAsked: t.takhrijAsked, takhrijCut: t.takhrijCut, shelvesBy: t.shelvesBy,

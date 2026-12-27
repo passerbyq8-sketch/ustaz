@@ -524,6 +524,10 @@ const KEEP_FIELDS = [
   // supported no sentence that cites them (never shown); cardsOverCeiling: a count, the supported cards the turn's one ceiling left out. Printed on an
   // adult's written turn of the before-writing road, beside cardsSent, and on no other. Three numbers: never a row, a title, a page or a word. Row R1.
   'cardsAtEnd', 'cardsNeverSupported', 'cardsOverCeiling',
+  // CC45 V (order of 2026-12-27). [bw2] -- versesDropped: a count, the verse cards dropped at the end of the reply because what was released neither
+  // quotes their verse nor names it by sura and number. Printed on an adult's written turn of one question of the before-writing road where the row
+  // CC45_V_VERSE is not off, and on no other. A number: never a verse, a sura's name or a word of the reply. Rows CC45-Va to Vd (speed-bw2).
+  'versesDropped',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |

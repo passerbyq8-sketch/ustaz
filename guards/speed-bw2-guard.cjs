@@ -78,7 +78,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
-const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off' });
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off' });
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -6626,6 +6626,63 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && un45.split('      if (cardsLate && !lateCalled) { lateCalled = true; sendWaitingCards(); }\n').length === 2
         && un45.split("      const late = cardsLate && !lateCalled && !dead ? citedOrder.filter((row) => waitingCards.has(row) && owedCards.has(row)) : [];\n").length === 2
         && un45.split('cardsAfterWords').length === 5);
+      // ---------------------------------------------------------------- CC45 V: THE VERSE CARD AT THE END
+      // MEASURED before (P0.c of the order, the real release): a verse card whose verse no released paragraph quotes went out at the end of the answer
+      // all the same -- also where the one paragraph that quoted it was withheld.
+      const V_ROW = 'CC45_V_VERSE'; const V_OFF = { [V_ROW]: 'off' };
+      const VERSE45 = '<verse surah_num="2" ayah="185"></verse>';
+      const QUOTE45 = '\ufd3f\u0634\u0647\u0631 \u0631\u0645\u0636\u0627\u0646 \u0627\u0644\u0630\u064a \u0623\u0646\u0632\u0644 \u0641\u064a\u0647 \u0627\u0644\u0642\u0631\u0622\u0646\ufd3e';
+      const SURA45 = '\u0633\u0648\u0631\u0629'; const BAQARA45 = '\u0627\u0644\u0628\u0642\u0631\u0629'; const AYA45 = '\u0627\u0644\u0622\u064a\u0629'; const IMRAN45 = '\u0622\u0644 \u0639\u0645\u0631\u0627\u0646';
+      const S1v = MASAH_RULING + ' [[1]].'; const SQv = MASAH_RULING + ' ' + QUOTE45 + ' [[1]].'; const HELDv = MASAH_RULING + ' ' + QUOTE45 + '.'; const SNv = MASAH_RULING + ' (' + BAQARA45 + ': 185) [[1]].';
+      const playV = async (units, more = {}) => { const sent = []; const r = U45.createBw2Releaser({ rows: [{ ...ROW_F1, ref: 1 }], emit: (piece) => { sent.push(String(piece)); return true; }, question: Q_MASAH, holdUncitedRulings: true,
+        cards: { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: () => null, max: 3, turnMax: U45.BW2_TURN_CARDS }, ...more });
+        r.push(units.join('\n\n') + '\n'); const sum = await r.end(); const text = sent.join(''); return { text, sum, verse: text.includes(VERSE45), verseLast: text.trimEnd().endsWith(VERSE45), empty: Number(sum.holds.empty) || 0 }; };
+      const casesV = {}; for (const [k, units] of Object.entries({ a: [S1v, VERSE45], b: [SQv, VERSE45], b2: [S1v, VERSE45, SQv], c: [S1v, HELDv, VERSE45], d: [VERSE45], e: [SNv, VERSE45] })) casesV[k] = { off: await playV(units), on: await playV(units, { verseStrict: true }) };
+      ok('CC45-Va V AT THE RELEASE, THE FOUR CASES OF THE DIAGNOSIS AND ONE MORE: (a) a verse card and no released paragraph that quotes its verse -- [control: the turn did not ask] the card goes out at the end; where the turn asked, it is dropped, counted once, and the reply is the reply of before without it; (b) a released paragraph quotes the verse, the card written after it or (b2) before it: the card goes out under that paragraph, as before, nothing dropped; (c) the one paragraph that quotes the verse is withheld -- [control] the card still goes out; where the turn asked, dropped and counted; (d) nothing of substance released: no card, as before, and nothing counted; (e) no paragraph quotes the verse and a released one NAMES it by sura and number: the card goes out at the end; the count is a key of the summary on the turn that asked alone',
+        casesV.a.off.verse && casesV.a.off.verseLast && !casesV.a.on.verse && casesV.a.on.sum.versesDropped === 1 && casesV.a.on.text === casesV.a.off.text.split(VERSE45)[0].trimEnd() && casesV.a.on.empty === 1 && casesV.a.off.empty === 0
+        && ['b', 'b2'].every((k) => casesV[k].on.text === casesV[k].off.text && casesV[k].on.verse && casesV[k].on.sum.versesDropped === 0) && casesV.b2.on.text.indexOf(VERSE45) > casesV.b2.on.text.indexOf(QUOTE45)
+        && casesV.c.off.verse && casesV.c.off.sum.holds.uncited_ruling === 1 && !casesV.c.on.verse && casesV.c.on.sum.versesDropped === 1 && casesV.c.on.sum.holds.uncited_ruling === 1
+        && !casesV.d.off.verse && casesV.d.on.text === casesV.d.off.text && casesV.d.on.sum.versesDropped === 0 && casesV.d.on.empty === 1 && casesV.d.off.empty === 1
+        && casesV.e.on.verse && casesV.e.on.verseLast && casesV.e.on.text === casesV.e.off.text && casesV.e.on.sum.versesDropped === 0
+        && Object.values(casesV).every((c) => !('versesDropped' in c.off.sum) && Number.isInteger(c.on.sum.versesDropped)),
+        ascii(JSON.stringify(Object.fromEntries(Object.entries(casesV).map(([k, c]) => [k, [c.off.verse, c.on.verse, c.on.sum.versesDropped]])))));
+      const NV = (text, ref) => U45.textNamesVerse(text, ref);
+      ok('CC45-Vb THE READER OF A VERSE NAMED BY SURA AND NUMBER (the tree\'s own reader of sura names, no word list of the release): the sura of X, verse N; verse N of the sura of X; [X: N] and (X:N); a name of two words; the number in either script -- read; another number, another sura, the sura\'s name standing as a common word with a number near it and no frame, a number more than four words away, the tag\'s own attributes, an empty reference -- not read',
+        NV(SURA45 + ' ' + BAQARA45 + ' ' + AYA45 + ' 185', '2:185') && NV(SURA45 + ' ' + BAQARA45 + '\u060c ' + AYA45 + ' \u0661\u0668\u0665', '2:185') && NV(AYA45 + ' 185 \u0645\u0646 ' + SURA45 + ' ' + BAQARA45, '2:185')
+        && NV('[' + BAQARA45 + ': 185]', '2:185') && NV('(' + BAQARA45 + ':185)', '2:185') && NV(SURA45 + ' ' + IMRAN45 + ' ' + AYA45 + ' 31', '3:31') && NV('[' + IMRAN45 + ': 31]', '3:31')
+        && !NV(SURA45 + ' ' + BAQARA45 + ' ' + AYA45 + ' 184', '2:185') && !NV(SURA45 + ' ' + IMRAN45 + ' ' + AYA45 + ' 185', '2:185') && !NV(BAQARA45 + ' 185', '2:185') && !NV('\u0645\u062d\u0645\u062f 12', '47:12')
+        && !NV(SURA45 + ' 185', '2:185') && !NV(SURA45 + ' ' + BAQARA45 + ' a b c d e 185', '2:185') && !NV(VERSE45, '2:185') && !NV(SURA45 + ' ' + BAQARA45 + ' 185', '') && !NV('', '2:185'));
+      const WV45 = S1v + '\n\n' + VERSE45;
+      const onV = await run({ writerText: WV45 }); const offV = await run({ writerText: WV45, env: V_OFF });
+      const namedV = await run({ writerText: SNv + '\n\n' + VERSE45 }); const quotedV = await run({ writerText: SQv + '\n\n' + VERSE45 }); const quotedOffV = await run({ writerText: SQv + '\n\n' + VERSE45, env: V_OFF });
+      const quietV = [];
+      for (const [label, opts] of [
+        ['a spoken turn', { spoken: true }], ['a teen reader\'s turn', { band: 'teen' }], ['a young reader\'s turn', { band: 'young' }],
+        ['a turn of two questions', { question: Q_MASAH + ' ' + Q2_45, understood: [Q_MASAH, Q2_45] }],
+        ['one half of a message of two', { own: { message: Q_MASAH, rule: 'NOTE-OF-THE-HALF' }, understood: [Q_MASAH] }],
+        ['a question beside a reader\'s text', { whole: { message: 'A READER TEXT. ' + Q_MASAH, rule: 'RULE-OF-THE-PART' } }],
+      ]) {
+        const on = await run({ writerText: WV45, ...opts }); const off = await run({ writerText: WV45, ...opts, env: CC45_OFF_ENV });
+        quietV.push([label, on.deltas.join('|') === off.deltas.join('|'), on.out.text === off.out.text, !('versesDropped' in on.out.telemetry)]);
+      }
+      ok('CC45-Vc V THROUGH THE TURN: a reply of one cited paragraph and a verse card whose verse it does not quote -- [control: the row off] the card goes out at the end and the turn carries no count; with the row not set the card is not on the reply, the turn counts one verse card dropped, and the rest of the reply is the reply of before; a reply whose paragraph quotes the verse, or names it by sura and number, keeps its card and counts none; a spoken turn, a teen and a young reader\'s turn, a turn of two questions, one half of a message of two and a question beside a reader\'s text are the turns of before, delta for delta, and carry no count',
+        offV.deltas.join('').includes(VERSE45) && !('versesDropped' in offV.out.telemetry) && !onV.deltas.join('').includes(VERSE45) && onV.out.telemetry.versesDropped === 1
+        && onV.deltas.join('') === offV.deltas.join('').split(VERSE45)[0].replace(/\s+$/u, '') && onV.deltas.join('').includes(MASAH_RULING)
+        && namedV.deltas.join('').includes(VERSE45) && namedV.out.telemetry.versesDropped === 0 && quotedV.deltas.join('|') === quotedOffV.deltas.join('|') && quotedV.out.telemetry.versesDropped === 0
+        && quietV.length === 6 && quietV.every((row) => row.slice(1).every(Boolean)),
+        ascii(JSON.stringify([offV.deltas.join('').includes(VERSE45), onV.out.telemetry.versesDropped, namedV.out.telemetry.versesDropped, quotedV.out.telemetry.versesDropped, quietV])));
+      const ask45 = read('api/ask.js');
+      ok('CC45-Vd THE SWITCH AND THE SEAMS OF V: the row is CC45_V_VERSE, on where it is not set and off by off, false and 0; the turn alone reads it, once, on a turn the order acts on, and hands the release one word; the release reads the word at its end alone -- the test under a paragraph is the test of before -- and counts what it dropped under the hold of a card with no sentence of its own; the turn copies the count where the summary holds it and the [bw2] line prints it there alone; no file but the switches\' own names the row',
+        CU45.CURES.VV && CU45.CURES.VV.row === V_ROW && CU45.cureOn('VV', {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn('VV', { [V_ROW]: v }) === false)
+        && tree45.filter(([, src]) => src.includes(V_ROW)).map(([rel]) => rel).join() === 'lib/cures.js'
+        && bw45.split("    verseStrict: cc45Turn && cureOn('VV', env),\n").length === 2 && bw45.split("cureOn('VV'").length === 2
+        && bw45.split('  if (Number.isInteger(summary.versesDropped)) telemetry.versesDropped = summary.versesDropped;').length === 2 && bw45.split('versesDropped').length === 4
+        && un45.split("      const verseGoes = !!pendingVerse && substantive > 0 && (verseStrict !== true || textQuotesVerse(text, pendingVerse.ref) || textNamesVerse(text, pendingVerse.ref));\n").length === 2
+        && un45.split("      } else if (pendingVerse) { if (substantive > 0) versesDropped += 1; /* CC45 V */ hold('empty', pendingVerse.unit); pendingVerse = null; }\n").length === 2
+        && un45.split('        ...(verseStrict === true ? { versesDropped } : {}),').length === 2 && un45.split('verseStrict').length === 6
+        && un45.split('    if (!betweenRows && pendingVerse && textQuotesVerse(value, pendingVerse.ref)) {').length === 2
+        && ask45.split('          ...(Number.isInteger(t.versesDropped) ? { versesDropped: t.versesDropped } : {}),\n').length === 2 && ask45.split('versesDropped').length === 4,
+        ascii(JSON.stringify([bw45.split('versesDropped').length, un45.split('verseStrict').length, ask45.split('versesDropped').length])));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
