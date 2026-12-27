@@ -7037,6 +7037,52 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && ask45.split('          ...(Number.isInteger(t.seniorRows) ? { seniorRows: t.seniorRows, seniorLine: t.seniorLine, seniorBoxDown: t.seniorBoxDown } : {}),\n').length === 2,
         ascii(JSON.stringify([bw45.split("cureOn('SS', env)").length, bw45.split('renderPinnedEvidence(').length, BW2.BW2_BLOCK_WHY.indexOf('senior_kept'), tree45.filter(([, src]) => src.includes('seniorSayerOf')).map(([rel]) => rel).sort().join()])));
     }
+    // ── ORDER CC46 (2026-12-27): THE SECOND ROUND ─────────────────────────────────────────────────────────────────────────────────────────
+    {
+      // ---------------------------------------------------------------- CC46 K: A MARK OF OURS NEVER REACHES THE READER
+      // MEASURED (LIVE35 Q1; CC46-evidence/P0b-K-MARKS.txt): one mark of 7,420 saved ones was closed round two numbers and two words; the seats that take our
+      // marks out read digits and separators alone, so it went to the page and counted as no citation.
+      const CU46 = await esm('lib/cures.js'); const OM46 = await esm('lib/own-marks.js'); const L46 = await esm('lib/free-brain/loop.js'); const K_ROW = 'CC46_K_MARKS';
+      const ascii46 = (x) => String(x).replace(/[^\x20-\x7e]/g, '~').slice(0, 400);
+      const two46 = '\u0643\u0645\u0627 \u062c\u0627\u0621'; const handed46 = (n) => [3, 5, 7, 23, 33].includes(n);
+      const bent46 = { words: '[[33 ' + two46 + ' 23]]', arabic: '[[\u0663\u0663]]', range: '[[3-5]]', word: '[[\u0627\u0644\u0646\u0635 7]]', stop: '[[\u0627\u0644\u0646\u0635 7. \u0635 3]]', none: '[[' + two46 + ' 99]]', sixty: '[[' + 'a'.repeat(58) + '33]]' };
+      const want46 = { words: '[[33]][[23]]', arabic: '[[33]]', range: '[[3]][[5]]', word: '[[7]]', stop: '[[7]][[3]]', none: '[[ ]]', sixty: '[[33]]' };
+      const straight46 = { asked: '[[33]]', list: '[[33\u060c 23]]', twoLines: '[[33 ' + two46 + '\n 23]]', noDigit: '[[' + two46 + ']]', sixtyOne: '[[' + 'a'.repeat(59) + '33]]', fence: '```\nx = df[["a1", "b"]]\n```', span: '`df[["a1"]]`', board: '<board>M = [[1; 2]] \n [[3 x]]</board>', single: '[33]' };
+      const around46 = (m) => U.s1.replace(/ ?\[\[\d+\]\]/gu, '') + ' ' + m + '\nx.';
+      ok('CC46-Ka ONE READER OF OUR MARK: a double bracket on one line, 60 characters at most, with a digit of either script in it is put back as the marks of the rows handed that it names (none handed: an empty mark), and a mark the end of the text cut the same way, the number at the cut not counted; [controls] a mark as it was asked for, one over two lines, with no digit or with 61 characters, a single bracket, and everything in a fence, a code span or a board are byte for byte',
+        Object.keys(bent46).every((k) => OM46.readOwnMarks(around46(bent46[k]), handed46) === around46(want46[k])) && Object.values(straight46).every((m) => OM46.readOwnMarks(around46(m), handed46) === around46(m))
+        && [['[[33', '[[ ]]'], ['[[33]', '[[33]]'], ['[[33 ' + two46, '[[33]]'], ['[[', '[[ ]]'], ['[[33\u060c 2', '[[33]]']].every(([a, b]) => OM46.readOwnMarks('x ' + a, handed46) === 'x ' + b),
+        ascii46(JSON.stringify(Object.keys(bent46).map((k) => [k, OM46.readOwnMarks(bent46[k], handed46)]))));
+      const pieces46 = (t, size) => { const r = OM46.createMarkReader(handed46); let out = ''; for (let i = 0; i < t.length; i += size) out += r.push(t.slice(i, i + size)); return out + r.end(); };
+      ok('CC46-Kb THE SAME IN ANY PIECES: fed by one, two, three, seven letters or whole, the reader gives one text',
+        [...Object.values(bent46), ...Object.values(straight46)].every((m) => [1, 2, 3, 7].every((n) => pieces46(around46(m), n) === OM46.readOwnMarks(around46(m), handed46))));
+      const page46 = (r) => r.deltas.join('');
+      const bareK = U.s1.replace(/\[\[\d+\]\]/gu, '').replace(/\s+\./gu, '.'); const refK = /\[\[(\d+)\]\]/u.exec(U.s1)[1]; const markK = (m) => U.s1.replace(/\[\[\d+\]\]/u, m);
+      const goodK = await run({ writerText: U.s1 }); const onK = await run({ writerText: markK('[[' + refK + ' ' + two46 + ' ' + refK + ']]') }); const offK = await run({ writerText: markK('[[' + refK + ' ' + two46 + ' ' + refK + ']]'), env: { [K_ROW]: 'off' } });
+      const cutK = await run({ writerText: U.s1 + '\n\n' + bareK + ' [[' + refK }); const teenK = await run({ writerText: markK('[[\u0627\u0644\u0646\u0635 ' + refK + ']]'), band: 'teen' });
+      ok('CC46-Kc ON THE BEFORE-WRITING ROAD, through the turn: a reply whose mark holds words between its numbers goes out as the reply with the mark as it was asked for, its card with it; with the row off the mark is on the page (known before); a teen reader\'s turn and a mark cut by the end of the stream leave none',
+        page46(onK) === page46(goodK) && page46(goodK).length > 0 && page46(offK).includes('[[') && !page46(cutK).includes('[[') && !page46(teenK).includes('[[') && page46(teenK).length > 0,
+        ascii46(JSON.stringify([page46(onK) === page46(goodK), page46(offK), page46(cutK), page46(teenK)])));
+      const hit46 = { atom_id: 'FC-999998:0001:001', subject_id: 'FC-999998', book_title: 'T46', author: 'A46', heading_path: ['H'], heading_kind: 'chapter', volume: 2, page_start: 17, page_end: 17, page_citable: true, numbering: 'print', hadith_no: null, matn_spans: [], matn_chars: 0, text: bareK, truncated: false, score: 12.5 };
+      const older46 = async (text, { ownMarks = true, rows = true } = {}) => {
+        const real = globalThis.fetch; const logs = console.log; const warns = console.warn; let n = 0; const bodies = []; console.log = () => {}; console.warn = () => {};
+        const json = (obj) => ({ ok: true, status: 200, url: '', headers: { get: (h) => (String(h).toLowerCase() === 'content-type' ? 'application/json' : null) }, json: async () => obj, text: async () => JSON.stringify(obj) });
+        globalThis.fetch = async (url, init) => { n += 1; bodies.push(init.body); return json(rows && n === 1 ? { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'search_library', input: { query: 'q' } }] } : { stop_reason: 'end_turn', content: [{ type: 'text', text }] }); };
+        try { return { out: await L46.runFreeBrainTurn({ messages: [{ role: 'user', content: 'x' }], system: 's', model: 'm', maxTokens: 512, band: 'adult', mode: 'chat', lexicalRoute: 'GEN', storedRuntime: 'GENERAL', providerUrl: 'https://provider.invalid/v1/messages', headers: {}, env: {}, libEligible: true, libFlagValue: 'on', libToken: 'guard-token', fetchImpl: async () => json({ hits: [hit46], took_ms: 1, refused: false }), ownMarks }), bodies }; }
+        finally { globalThis.fetch = real; console.log = logs; console.warn = warns; }
+      };
+      const o1 = await older46(bareK + ' [[1]]'); const o2 = await older46(bareK + ' [[1 ' + two46 + ' 9]]'); const o3 = await older46(bareK + ' [[1 ' + two46 + ' 9]]', { ownMarks: false }); const o4 = await older46(bareK + ' [[1 ' + two46 + ' 9]]', { rows: false }); const o5 = await older46(bareK + ' [[1 ' + two46 + ' 9]]', { rows: false, ownMarks: false });
+      ok('CC46-Kd ON THE OLDER ROAD, through the loop: the same -- the reply and its source are those of the mark as it was asked for, and the requests to the model are the same; not told to, the mark is on the page and counts as no source (known before); a turn that handed no rows is byte for byte',
+        !o2.out.text.includes('[[') && o2.out.text === o1.out.text && JSON.stringify(o2.out.cited) === JSON.stringify(o1.out.cited) && o1.out.cited.length === 1 && o3.out.cited.length === 0 && o3.out.text.includes('[[') && JSON.stringify(o2.bodies) === JSON.stringify(o1.bodies)
+        && o4.out.text === o5.out.text && o4.out.text.includes('[['), ascii46(JSON.stringify([o1.out.text, o2.out.text, o3.out.text, o4.out.text, o1.out.cited.length, o3.out.cited.length])));
+      const stream46 = (text, on) => { let sent = ''; const s = L46.createTerminalUnitStream({ domain: 'general', onUnit: ({ piece }) => { sent += piece; return true; }, ...(on ? { readMarks: (t) => OM46.readOwnMarks(t, handed46) } : {}) }); for (const p of text.match(/[\s\S]{1,3}/gu)) s.push(p); const r = s.end(); return [sent, r.readerText, r.transformOpen]; };
+      ok('CC46-Ke ...AND STREAMED: no shape leaves in a unit of the stream or in the reader\'s text, and the stream is never closed by it',
+        Object.values(bent46).every((m) => { const [sent, whole, open] = stream46(around46(m) + '\n\n' + bareK + '\n\n' + bareK + '\n', true); return open && !sent.includes('[[') && !whole.includes('[['); }) && stream46(around46(bent46.words) + '\n\n' + bareK + '\n\n' + bareK + '\n', false)[1].includes('[['));
+      const ask46 = read('api/ask.js'); const bw46 = read('lib/before-writing-v2.js');
+      ok('CC46-Kf THE SWITCH AND THE SEAMS OF K: the row is CC46_K_MARKS, on where it is not set and off by off, false and 0; the before-writing road reads it once for every band; the older road is told by its caller, on its own turn and on the worldly half',
+        CU46.CURES.KM && CU46.CURES.KM.row === K_ROW && CU46.cureOn('KM', {}) === true && ['off', 'false', '0'].every((v) => CU46.cureOn('KM', { [K_ROW]: v }) === false)
+        && bw46.split("    ownMarks: cureOn('KM', env),").length === 2 && ask46.split("ownMarks: cureOn('KM'),").length === 3);
+    }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
   }

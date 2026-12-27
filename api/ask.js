@@ -3084,6 +3084,7 @@ export default async function handler(req, res) {
           providerUrl: ANTHROPIC_URL, headers, signal: halfUpstream.signal,
           turnDeadlineMs: halfLoop.turnDeadlineMs(process.env), turnStartedAt: requestStartedAt, dailyBudget: paidSearchBudget,
           onWriteUnit: (detail) => pushHalf(detail),
+          ownMarks: cureOn('KM'), // CC46 K: the live rows of this half are numbered rows too
         });
       } finally {
         halfUpstream.cleanup();
@@ -3798,6 +3799,7 @@ export default async function handler(req, res) {
           holdStatements: holdUnsourced && band === 'adult' && holdUnsourcedStatementsDecision().enabled,
           // CC33 O1: the heads of the reply are read after the rules that remove (lib/free-brain/loop.js; an adult's turn, one switch)
           cleanHeads: band === 'adult' && cureOn('O'),
+          ownMarks: cureOn('KM'), // CC46 K: our marks, read by one reader on both roads (every band; lib/own-marks.js)
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
           system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
