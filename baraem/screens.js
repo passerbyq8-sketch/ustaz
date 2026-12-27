@@ -159,8 +159,10 @@
   // ORDER KIDS12, F1: a fruit now carries its name on itself and is 23% of the world wide and 13.84% of it high (its picture's own
   // shape), so the spots are a fruit's width and height apart or more: no two boxes meet, for any count of shown fruits.
   var SPOTS = {
-    8: [[35, 24.3], [65, 24.3], [75.5, 38.3], [50, 38.3], [24.5, 38.3], [26, 52.3], [50, 52.5], [74, 52.3]],
-    7: [[35, 24.3], [65, 24.3], [75.5, 38.3], [50, 38.3], [24.5, 38.3], [26, 52.3], [74, 52.3]],
+    // ORDER KIDS14, C3: eight fruits hang 3, 3 and 2 (the lowest row's middle stood on the trunk, off the crown's green), and with seven or
+    // eight the rows hang 1.5% lower, so that on a 320x568 stage the top row stands under the child's chip. Every centre is on the green.
+    8: [[26, 25.8], [74, 25.8], [75.5, 39.8], [50, 39.8], [24.5, 39.8], [27.5, 53.8], [50, 25.8], [76, 53.8]],
+    7: [[35, 25.8], [65, 25.8], [75.5, 39.8], [50, 39.8], [24.5, 39.8], [27.5, 53.8], [76, 53.8]],
     6: [[24.5, 31], [50, 29.6], [75.5, 31], [24.5, 45.6], [50, 44.4], [75.5, 45.6]],
     5: [[36.5, 30], [63.5, 30], [24.5, 44.6], [50, 44.6], [75.5, 44.6]],
     4: [[36, 30.5], [64, 30.5], [36, 45.5], [64, 45.5]],
