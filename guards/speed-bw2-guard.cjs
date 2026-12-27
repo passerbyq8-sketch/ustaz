@@ -78,7 +78,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
-const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off' });
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off', CC45_X_BOX: 'off' });
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -6683,6 +6683,46 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && un45.split('    if (!betweenRows && pendingVerse && textQuotesVerse(value, pendingVerse.ref)) {').length === 2
         && ask45.split('          ...(Number.isInteger(t.versesDropped) ? { versesDropped: t.versesDropped } : {}),\n').length === 2 && ask45.split('versesDropped').length === 4,
         ascii(JSON.stringify([bw45.split('versesDropped').length, un45.split('verseStrict').length, ask45.split('versesDropped').length])));
+      // ---------------------------------------------------------------- CC45 X: THE STORED FATWA'S BOX (the second card; the switch and the seams)
+      // MEASURED before (CC44 D3; P0.c of the order): the box's chip of a store fatwa with no link is built without its passage and the release's chip with
+      // it, so the release, told of the box's card by its string, sent a second card for the same record.
+      const X_ROW = 'CC45_X_BOX';
+      const bookTag45 = ({ bookTitle, author, text }) => ({ tag: '<book author="' + author + '"' + (text ? ' matn="m"' : '') + '>' + bookTitle + '</book>' }); // (the real builder's two shapes: with the passage and without)
+      const BOXED45 = { ...ROW_F1, url: '', recordId: '900011', collectionName: 'COLLECTION 024' };
+      const boxTag45 = bookTag45({ bookTitle: BOXED45.collectionName, author: BOXED45.publisher }).tag;
+      const playX = async (rows, unit, more = {}) => { const sent = []; const r = U45.createBw2Releaser({ rows: rows.map((row, i) => (row.ref ? row : Object.assign(row, { ref: i + 1 }))), emit: (piece) => { sent.push(String(piece)); return true; }, question: Q_MASAH,
+        cards: { buildSourceTag: (row) => ({ tag: '<source url="' + row.url + '">x</source>', url: row.url }), buildBookTag: bookTag45, max: 3, turnMax: U45.BW2_TURN_CARDS }, deliveredTags: [boxTag45], ...more });
+        r.push(unit + '\n'); const sum = await r.end(); return { sent, sum, books: sent.filter((d) => String(d).includes('<book')).length }; };
+      const boxRow45 = { ...BOXED45 };
+      const before45 = await playX([{ ...BOXED45 }], MASAH_RULING + ' [[1]].');
+      const told45 = await playX([boxRow45], MASAH_RULING + ' [[1]].', { deliveredRows: [boxRow45] });
+      const copy45 = await playX([{ ...BOXED45 }], MASAH_RULING + ' [[1]].', { deliveredRows: [{ ...BOXED45 }] });
+      const otherRow45 = { ...BOXED45, recordId: '900012' };
+      const other45 = await playX([{ ...BOXED45 }, otherRow45], MASAH_RULING + ' [[2]].', { deliveredRows: [{ ...BOXED45 }] });
+      const linked45 = await playX([{ ...ROW_F1 }], MASAH_RULING + ' [[1]].', { deliveredRows: [] });
+      const linkedTold45 = await playX([{ ...ROW_F1 }], MASAH_RULING + ' [[1]].', { deliveredTags: ['<source url="' + ROW_F1.url + '">x</source>'] }); // (the reply of before for a fatwa WITH a link whose card the box sent: no card, the source's mark in the sentence)
+      ok('CC45-Xa NO SECOND CARD FOR THE RECORD THE BOX STANDS FOR (the release): told of the box\'s card by its string alone, a store fatwa with no link is carded again under the paragraph that cites it (the reply of before: one book chip from the release); told of the box\'s ROW, the release sends none for that record -- the same row, or a fatwa row of the same record id -- and the paragraph is released as the paragraph of a fatwa WITH a link whose card the box sent is released today (the source\'s mark in the sentence, no card); ANOTHER record of the same title and collection keeps its card; a fatwa with a link is carded as before',
+        before45.books === 1 && before45.sum.released === 1
+        && told45.books === 0 && told45.sum.released === 1 && told45.sum.cardsSent === 0 && told45.sum.sourceMarks === 1 && linkedTold45.sum.sourceMarks === 1 && linkedTold45.sum.cardsSent === 0 && told45.sent.join('') === linkedTold45.sent.join('')
+        && before45.sum.cardsSent === 1 && before45.sum.sourceMarks === 0
+        && copy45.books === 0 && copy45.sum.released === 1
+        && other45.books === 1 && other45.sum.released === 1
+        && linked45.sent.some(hasCard45) && linked45.books === 0,
+        ascii(JSON.stringify([before45.books, told45.books, copy45.books, other45.books, linked45.sent.filter(hasCard45).length, told45.sum.released])));
+      const ff45 = read('lib/full-fatwa.js');
+      ok('CC45-Xf THE SWITCH AND THE SEAMS OF X: the row is CC45_X_BOX, on where it is not set and off by off, false and 0; the turn alone reads it, once, on a turn the order acts on -- known before the box\'s seat -- and gives its three words: the test of a run of items in the short setting alone, the page-mark word to the short box, the box\'s row to the release where the box sent a card; the box drops a page mark only on that word, in its brief branch; the release skips the box\'s record at the one seat that builds a store fatwa\'s book chip; no file but lib/cures.js names the row',
+        CU45.CURES.XB && CU45.CURES.XB.row === X_ROW && CU45.cureOn('XB', {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn('XB', { [X_ROW]: v }) === false)
+        && tree45.filter(([, src]) => src.includes(X_ROW)).map(([rel]) => rel).join() === 'lib/cures.js'
+        && bw45.split("  const boxFixOn = cc45Turn && cureOn('XB', env);").length === 2 && bw45.split("cureOn('XB'").length === 2 && bw45.split('boxFixOn').length === 5
+        && bw45.indexOf('  const cc45Turn = ') > 0 && bw45.indexOf('  const cc45Turn = ') < bw45.indexOf("  telemetry.blockWhy = band !== 'adult' ? 'band' :")
+        && bw45.split("        if (held && boxFixOn && mode !== 'deep' && mode !== 'scholar' && briefCutInsideItemRun(rec, { pageMarks: true })) { telemetry.blockWhy = 'items_cut'; continue; }\n").length === 2
+        && bw45.split("    const block = boxFixOn ? serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar', pageMarks: true })\n      : serverOwnedBlock(directRow.fatwaRecord, [], { band, brief: mode !== 'deep' && mode !== 'scholar' });\n").length === 2
+        && bw45.split("    deliveredRows: boxFixOn && directRow && directTag ? [directRow] : [],").length === 2
+        && ff45.split("      if (options.pageMarks === true) printed = { ...printed, answer: dropBarePageMarks(printed.answer) };").length === 2 && ff45.split('options.pageMarks').length === 3
+        && ff45.indexOf('      if (options.pageMarks === true) printed = ') > ff45.indexOf('    if (options.brief === true) {') && ff45.indexOf('      if (options.pageMarks === true) printed = ') < ff45.indexOf('    return whole;\n')
+        && un45.split('      if (boxRows.some((box) => box === row || (box.kind === \'fatwa\' && !!box.recordId && box.recordId === row.recordId))) continue;\n').length === 2 && un45.split('boxRows').length === 3 && un45.split('deliveredRows').length === 5
+        && BW2.BW2_BLOCK_WHY.includes('items_cut') && BW2.BW2_BLOCK_WHY.indexOf('items_cut') === 11,
+        ascii(JSON.stringify([bw45.split('boxFixOn').length, ff45.split('options.pageMarks').length, un45.split('boxRows').length, un45.split('deliveredRows').length, BW2.BW2_BLOCK_WHY.length])));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
