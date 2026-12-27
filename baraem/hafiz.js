@@ -104,7 +104,7 @@
   // ---------- the map: thirty parts on the night sky, part 30 at the top ----------
   var mapTop = 0, mapFocus = 0;
   B.screens.hafiz = function () {
-    var body = h('div', { class: 'body hz-map' }), strip = keepStrip(), el = h('section', null, plate(), B.bar(t('hafiz.title')), strip.el, body), gone = false, nodes = {};
+    var body = h('div', { class: 'body hz-map' }), strip = keepStrip(), el = h('section', null, plate(), B.bar(t('hafiz.title')), strip.el, body), gone = false, nodes = {}, unKeep = null;
     function focus(n) {
       var b = nodes[n]; if (!b) return;
       body.scrollTop = Math.max(0, b.offsetTop - body.clientHeight / 2);
@@ -119,7 +119,14 @@
       sh.card.setAttribute('data-juz', String(n));
       var line = (HZ().lines || {}).locked; if (line && B.hasClip(line)) B.say(line, 6, {});
     }
-    function tap(n) { B.lineStop(); if (state(n) === 'locked') { B.sfx.wood(); lockedSheet(n); } else { mapTop = body.scrollTop; B.sfx.pop(); B.go('juz', { n: n }); } }
+    // ORDER KIDS14, H5: with no network a part that is not kept opens nothing: its words, and its place on the map stays
+    function tap(n) { B.lineStop(); if (state(n) !== 'locked' && B.keepKnown() && B.shut('juz', { n: n })) { B.note(B.shutWords('juz')); B.netProbe(); return; } if (state(n) === 'locked') { B.sfx.wood(); lockedSheet(n); } else { mapTop = body.scrollTop; B.sfx.pop(); B.go('juz', { n: n }); } }
+    // the "needs internet" sign on every part that is not kept, while the network is down
+    function paintNet() {
+      if (gone) return; var known = B.keepKnown(), n, b, need, sg;
+      for (n in nodes) { b = nodes[n]; need = known && B.shut('juz', { n: n }); sg = b.querySelector('.kneed'); b.classList.toggle('need', need);
+        if (need && !sg) b.firstChild.appendChild(B.needSign()); else if (!need && sg) sg.parentNode.removeChild(sg); }
+    }
     function build() {
       var N = 30, STEP = 116, TOP = 62, HH = TOP + N * STEP + 30, NS = 'http://www.w3.org/2000/svg', pts = [], i, d = '';
       var sky = h('div', { class: 'hz-sky', style: 'height:calc(' + HH + ' * var(--u))' });
@@ -137,11 +144,11 @@
           (HZ().names || {})[n] ? h('span', { class: 'label hz-name', text: name }) : null);
         nodes[n] = b; sky.appendChild(b);
       });
-      body.appendChild(sky); el.setAttribute('data-ready', '1'); el.setAttribute('data-open', openParts().join(','));
+      body.appendChild(sky); paintNet(); unKeep = B.onKeep(paintNet); el.setAttribute('data-ready', '1'); el.setAttribute('data-open', openParts().join(','));
       body.scrollTop = mapTop; if (mapFocus) { var f = mapFocus; mapFocus = 0; focus(f); }
     }
     ready().then(function () { if (!gone) { build(); strip.begin(); } });   // the map's own data first
-    return { el: el, enter: function () { B.firstLine('sec.hafiz', 'sec.hafiz'); }, leave: function () { gone = true; strip.leave(); mapTop = body.scrollTop; } };
+    return { el: el, enter: function () { B.firstLine('sec.hafiz', 'sec.hafiz'); }, leave: function () { gone = true; if (unKeep) unKeep(); strip.leave(); mapTop = body.scrollTop; } };
   };
 
   // ---------- a part: its units, from the last surah to the first ----------
@@ -187,6 +194,8 @@
     var knowB = h('button', { class: 'btn leaf hz-know', type: 'button', 'data-act': 'know', disabled: true }, icon('check'), h('span', { text: t('hafiz.learn.know') }));
     var bPrev = cb('prev', 'prev', t('player.prev')), bMain = cb('listen', 'sound', t('hafiz.learn.listen'), true), bNext = cb('next', 'next', t('hafiz.learn.next'));
     var card = h('div', { class: 'panel orn hz-card' }, h('div', { class: 'hz-head' }, lab, h('span', { class: 'sp' }), place), prog, vwrap, h('div', { class: 'hz-tools' }, loopBox, hideB), knowB);
+    // ORDER KIDS14, H5: a verse whose file is not on the device while the network is down says so; its time passes and the unit goes on
+    var need = h('p', { class: 'src-line hz-need', role: 'status', hidden: true }, icon('nonet'), h('span', { text: t('offline.verse.needNet') })); card.insertBefore(need, vwrap.nextSibling);
     var titleEl = B.bar(' '), el = h('section', null, plate(), titleEl, card, h('div', { class: 'story-ctl' }, h('div', { class: 'ctl-row' }, bPrev, bMain, bNext)));
     el.setAttribute('data-juz', String(n)); el.setAttribute('data-s', String(s));
 
@@ -210,13 +219,14 @@
     // first: the reading that opens a verse (not "listen" again). Before verse 1 of a surah that opens with the basmala, the
     // basmala is read once from the same folder and its line is the lit line; it is not a verse and nothing counts it.
     function play(first) {
-      stop(); if (gone || closing) return; var my = token, list = [], i, text = Q[s + ':' + cur], lead = null;
+      stop(); need.hidden = true; if (gone || closing) return; var my = token, list = [], i, text = Q[s + ':' + cur], lead = null;
       for (i = 0; i < x.loop; i++) list.push(cur);
       if (first && B.leadBefore(s, cur) !== 'none') lead = { surah: 1, ayah: 1,
         on: function () { if (my === token) { ay.classList.remove('now'); bas.classList.add('now'); } },
         off: function () { bas.classList.remove('now'); if (my === token) ay.classList.add('now'); } };
       mainMode('pause'); if (!lead) ay.classList.add('now');
       ctl = B.recite(s, list, {
+        kept: true, missing: function () { if (my === token && B.netDown) need.hidden = false; },
         lead: lead,
         base: B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
         est: function () { return Math.max(3, text.length * 0.1); },
@@ -226,7 +236,7 @@
       });
     }
     function show(a, auto) {
-      stop(); B.lineStop(); cur = Math.max(u.from, Math.min(u.to, a)); x.at[key] = cur; B.save();
+      stop(); need.hidden = true; B.lineStop(); cur = Math.max(u.from, Math.min(u.to, a)); x.at[key] = cur; B.save();
       heard = false; hidden = false; paintHide();
       var text = Q[s + ':' + cur];
       el.setAttribute('data-ayah', s + ':' + cur);
@@ -324,7 +334,7 @@
       nextB.disabled = false; nextB.classList.remove('off'); scroll.scrollTop = 0;
       tm = setTimeout(function () {
         ay.classList.add('now');
-        ctl = B.recite(q.s, [q.a], { est: function () { return Math.max(3, q.text.length * 0.1); },
+        ctl = B.recite(q.s, [q.a], { kept: true, missing: function () { if (B.netDown) from.appendChild(h('span', { class: 'src-line hz-need' }, icon('nonet'), h('span', { text: t('offline.verse.needNet') }))); }, est: function () { return Math.max(3, q.text.length * 0.1); },
           end: function () { ay.classList.remove('now'); nextB.classList.add('wake'); },
           blocked: function (c) { ay.classList.remove('now'); if (ctl) ctl.stop(); nextB.classList.add('wake'); } });
       }, 520);

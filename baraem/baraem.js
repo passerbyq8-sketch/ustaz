@@ -167,16 +167,21 @@
     window.addEventListener('online', function () { B.netProbe(); });
     document.addEventListener('visibilitychange', function () { if (B.netDown && document.visibilityState === 'visible') B.netProbe(); });
   } catch (e) {}
-  // the piece a screen belongs to: null = the core (always there when the section opened), 'net' = only with the network (the
-  // little memorizer: its recitation is another host's and is not kept), else a piece of the offline index
+  // the piece a screen belongs to: null = the core (always there when the section opened), else a piece of the offline index
+  // ORDER KIDS14, H5: the memorizer's map is a piece of its own ('sec.hafiz'); a part's units, a unit and a test belong to the part
+  // whose recitation they play (the test that opens part n is on part n+1)
   var PIECE = { asma: 'sec.asma', ism: 'sec.asma', alesson: 'sec.alessons', adhkar: 'sec.adhkar', daily: 'sec.adhkar', chapter: 'sec.adhkar', door: 'sec.adhkar', salah: 'sec.prayer', prayer: 'sec.prayer', durus: 'sec.durus',
-    games: 'sec.games', game: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi', hafiz: 'net', juz: 'net', learn: 'net', test: 'net' };
+    games: 'sec.games', game: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi', hafiz: 'sec.hafiz' };
+  var OF_PART = { juz: function (p) { return Number(p.n); }, learn: function (p) { return Number(p.juz); }, test: function (p) { return Number(p.juz) + 1; } };
   B.pieceOf = function (name, params) {
     if (name === 'story') return 'st.' + (params && params.id);
     if (name === 'lesson') { var d = B.DOOR_OF && B.DOOR_OF[params && params.k]; return d === 'salah' ? 'sec.prayer' : d === 'durus' ? 'sec.durus' : null; }
+    if (OF_PART[name]) return 'hz.' + OF_PART[name](params || {});
     return PIECE[name] || null;
   };
-  B.pieceKept = function (piece) { if (!piece) return true; if (piece === 'net') return false; return !!(B.off && B.off.isReady() && B.off.state(piece).state === 'done'); };
+  B.pieceKept = function (piece) { if (!piece) return true; return !!(B.off && B.off.isReady() && B.off.state(piece).state === 'done'); };
+  // the line for a shut door: the memorizer's part has its own words
+  B.shutWords = function (name) { return B.t(OF_PART[name] ? 'hafiz.offline.juz.needNet' : 'offline.needNet'); };
   // a screen that cannot be finished now: the network is down and its piece is not kept whole
   B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)); };
   // a short line shown for a moment at the foot of the screen (the answer to a tap on a shut door)
@@ -625,7 +630,8 @@
       var su = L ? L.surah : surah, a = L ? L.ayah : ayahs[i];
       // KIDS11: while the network is down a recitation that is not kept (another host's) is not asked for: the verse keeps its time in
       // silence. V1: a story's recitation may be kept; the player looks in the store first (kept1st), with the network or without.
-      var K = !!cb.kept && B.keptAny && base === B.RECITER;
+      // ORDER KIDS14, H5: the memorizer's two folders the same way (a part keeps both; the teacher's file first, then the reciter's, as ever).
+      var K = !!cb.kept && B.keptAny;
       ctl.inner = play({ id: 'quran.' + su + '.' + a, url: (B.netDown && !K) ? null : base + p3(su) + p3(a) + '.mp3', kept1st: K, est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
         time: L ? null : cb.time, end: next,
         missing: function (c) {
@@ -933,7 +939,7 @@
     if (sheetOpen) { closeSheet(false, function () { B.go(name, params, opt); }); return; }
     // KIDS11: no network and this screen's piece is not kept: the line placed, at once, and the screen stays where it is
     if (B.netDown && !B.keepKnown()) { B.keptReady.then(function (x) { return x ? B.offReady() : null; }).then(function () { B.keptSettled = true; B.go(name, params, opt); }, function () { B.note(B.t('offline.needNet')); }); return; }
-    if (B.shut(name, params)) { B.note(B.t('offline.needNet')); B.netProbe(); return; }
+    if (B.shut(name, params)) { B.note(B.shutWords(name)); B.netProbe(); return; }
     var st = { k: name, p: params || null };
     if (opt && opt.replace) history.replaceState(st, ''); else history.pushState(st, '');
     show(name, params, false, opt);
@@ -1130,7 +1136,7 @@
   var SEC_OF = { hafiz: 'hafiz', juz: 'hafiz', learn: 'hafiz', test: 'hafiz', adhkar: 'adhkar', daily: 'adhkar', chapter: 'adhkar', door: 'adhkar', prayer: 'prayer', stories: 'stories', story: 'stories', games: 'games', game: 'games', garden: 'garden' };
   B.gate = function (name, params) {
     if (name === 'offline') return B.offOpen ? null : 'parents';
-    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
+    if (B.keepKnown() && B.shut(name, params)) return name === 'story' ? 'stories' : OF_PART[name] && !B.shut('hafiz') ? 'hafiz' : 'home';   // KIDS11: never a screen that cannot be finished (a step of the phone's history, a direct call)   // KIDS11: the sheet of what is kept opens only from the parents' corner, behind its gate
     if (name !== 'timeup' && name !== 'parents' && name !== 'entry' && name !== 'sources' && B.child() && B.clock.over()) return 'timeup';   // the sources page is the parents' reading: outside the limit
     var hid = B.settings().hidden;
     if (name === 'salah') return hid.prayer ? 'home' : null;

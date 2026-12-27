@@ -973,6 +973,11 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .cover .kneed { inset-block-start: calc(-6 * var(--u)); inset-inline-start: calc(-6 * var(--u)); }
 .cover.need .pic { filter: grayscale(.75) brightness(.92); opacity: .8; }
 /* KIDS12, F1: the sign stands at the fruit's upper corner, on the empty part of its picture's box, clear of the name */
+/* ORDER KIDS14, H5 */
+.hz-node .kneed { inset-inline: calc(-3 * var(--u)) auto; inset-block: auto calc(7 * var(--u)); inline-size: calc(32 * var(--u)); block-size: calc(32 * var(--u)); }
+.hz-need { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--u)); margin: calc(6 * var(--u)) 0 0; }
+.hz-need[hidden] { display: none; }
+.hz-from { flex-wrap: wrap; }
 .fruit .kneed { top: -2%; left: -6%; inline-size: calc(30 * var(--u)); block-size: calc(30 * var(--u)); }
 .fruit.need img { filter: grayscale(.9) brightness(1.04) drop-shadow(-3px 6px 4px rgba(20, 50, 30, .3)); opacity: .86; }
 .fruit.need .fr { animation-play-state: paused; }
