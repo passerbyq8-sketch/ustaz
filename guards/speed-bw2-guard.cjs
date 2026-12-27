@@ -78,7 +78,8 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
-const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off', CC45_X_BOX: 'off', CC45_N_NAMED: 'off' });
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off', CC45_X_BOX: 'off', CC45_N_NAMED: 'off', CC45_S_SENIOR: 'off' });
+const CC45_S_OFF = Object.freeze({ CC45_S_SENIOR: 'off' }); // (CC45 S: this file's fixtures are Ibn Baz's fatwas -- a roster scholar's -- so a row that pins a part of before on a turn that order acts on runs with part S off; rows CC45-Sa to Sh pin it on)
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -5202,9 +5203,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && jl24.some((l) => l.startsWith('Decide EVERY candidate')) && BW2.judgeMaxTokens(20) === 304, [jl24.indexOf(orderLine24), jl24.length]);
       const lastText24 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
       const all24 = '{"d":{"1":1,"2":1,"3":1}';
-      const plain24 = await run({ fatwa: three24, judge: () => all24 + '}', writerText: MASAH_RULING + ' [[1]].' });
-      const same24 = await run({ fatwa: three24, judge: () => all24 + ',"o":[1,2,3]}', writerText: MASAH_RULING + ' [[1]].' });
-      const turned24 = await run({ fatwa: three24, judge: () => all24 + ',"o":[3,1,2]}', writerText: MASAH_RULING + ' [[1]].' });
+      // (CC45 S: the three rows are Ibn Baz's -- with that part on they are tagged and rule 14 is written without its opening sentence: rows CC45-Sc, Sd. These rows pin rule 14 whole.)
+      const plain24 = await run({ env: CC45_S_OFF, fatwa: three24, judge: () => all24 + '}', writerText: MASAH_RULING + ' [[1]].' });
+      const same24 = await run({ env: CC45_S_OFF, fatwa: three24, judge: () => all24 + ',"o":[1,2,3]}', writerText: MASAH_RULING + ' [[1]].' });
+      const turned24 = await run({ env: CC45_S_OFF, fatwa: three24, judge: () => all24 + ',"o":[3,1,2]}', writerText: MASAH_RULING + ' [[1]].' });
       const rule24 = BW2.bw2OrderRule();
       const [tp, ts, tt] = [plain24, same24, turned24].map(lastText24);
       const heads24 = (t) => [...t.matchAll(/^\[\[(\d+)\]\] /gmu)].map((m) => m[1]).join('');
@@ -6477,11 +6479,11 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const R45 = (name) => L45.cc45Rule(name);
       const shape45 = (r) => { const lines = last45(r).split('\n'); return ['W1', 'SLINE', 'W3', 'W4', 'W5', 'W6', 'N7'].filter((name) => lines.filter((line) => line === R45(name)).length === 1).join(','); };
       const ORDERED45 = () => '{"d":{"1":1,"2":1},"o":[1,2]}';
-      const runW = (more = {}) => run({ writerText: WT45, judge: ORDERED45, ...more });
+      const runW = (more = {}) => run({ writerText: WT45, judge: ORDERED45, ...more, env: { ...CC45_S_OFF, ...(more.env || {}) } }); // (CC45 S off: W alone -- the fixture's rows are a roster scholar's; rows CC45-Sd pin W and S together)
       const RULE14 = BW2.bw2OrderRule();
       const dfltW = await runW(); const normalW = await runW({ mode: 'normal' }); const deepW = await runW({ mode: 'deep' }); const schW = await runW({ mode: 'scholar' });
       const dfltOff = await runW({ env: W_OFF }); const deepOff = await runW({ mode: 'deep', env: W_OFF }); const schOff = await runW({ mode: 'scholar', env: W_OFF });
-      const noOrderW = await run({ writerText: WT45 }); const noOrderOff = await run({ writerText: WT45, env: W_OFF });
+      const noOrderW = await run({ writerText: WT45, env: CC45_S_OFF }); const noOrderOff = await run({ writerText: WT45, env: { ...CC45_S_OFF, ...W_OFF } });
       const DEFAULT45 = [R45('W1'), R45('W3'), R45('W5'), R45('W6')].join('\n');
       ok('CC45-Wa W, THE DEFAULT SETTING, ONE QUESTION, THE JUDGE GAVE AN ORDER, NO BOX: after rule 14 -- whose three sentences stand as they stood, its opening sentence among them -- the writer is told W1, W3, W5 and W6, in the order of their numbers (15, 17, 19, 20), each on its own line, and the block ends there; with those four lines taken out the request is, to the letter, the request with the four switches off; the setting named normal is the default setting too; where the judge gave no order the same four lines close the block and no rule 14 is written; the reply the reader is sent does not move',
         last45(dfltW).endsWith('\n' + RULE14 + '\n' + DEFAULT45) && RULE14.includes(BW2.BW2_ORDER_OPENING) && shape45(dfltW) === 'W1,W3,W5,W6'
@@ -6543,8 +6545,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && CU45.cureRows().filter((r) => r.row === row && r.part === part && r.default === 'on').length === 1 && bw45.split("cureOn('" + part + "', env)").length === (part === 'WO' ? 3 : 2)
           && tree45.filter(([, src]) => src.includes(row)).map(([rel]) => rel).join() === 'lib/cures.js')
         && bw45.split('bw2OwnerLines(').length === 3
-        && bw45.split("  const ownerLines = bw2OwnerLines({ turn: cc45Turn, mode, boxOpens: !!directRow, env, namedAbsent,\n    gradingAsked: cc45Turn && (asksForGrading(question) || (!!readersOwn && readersOwn !== question && asksForGrading(readersOwn))),\n    lengthNamed: bw2FormsOf(formAsked).some((word) => word === 'brief' || word === 'detailed') });\n").length === 2
-        && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow || namedAbsent }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''));").length === 2
+        && bw45.split("  const ownerLines = bw2OwnerLines({ turn: cc45Turn, mode, boxOpens: !!directRow, env, namedAbsent, seniorShown: seniorLine,\n    gradingAsked: cc45Turn && (asksForGrading(question) || (!!readersOwn && readersOwn !== question && asksForGrading(readersOwn))),\n    lengthNamed: bw2FormsOf(formAsked).some((word) => word === 'brief' || word === 'detailed') });\n").length === 2
+        && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow || namedAbsent || seniorLine }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''), seniorRows);").length === 2
         && bw45.split('asksForGrading(').length === 3,
         ascii(JSON.stringify(Object.keys(W_ROWS).map((part) => bw45.split("cureOn('" + part + "', env)").length))));
       // ---------------------------------------------------------------- CC45 E: THE END ORDER
@@ -6737,7 +6739,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const idN = (name) => ({ id: '', name, status: 'resolved', candidates: [], officialDomain: '' });
       const NLINE45 = L45.cc45NamedAbsence(man45('binothaimeen').name);
       const WN45 = WT45 + '\n\n' + U.s3;
-      const runN = (more = {}) => run({ question: askN(UTH45), requestedIdentity: idN(UTH45), writerText: WN45, ...more });
+      const runN = (more = {}) => run({ question: askN(UTH45), requestedIdentity: idN(UTH45), writerText: WN45, ...more, env: { ...CC45_S_OFF, ...(more.env || {}) } }); // (CC45 S off: N alone; row CC45-Sg pins N and S on one turn)
       const namedKeys = (r) => Object.keys(r.out.telemetry).filter((k) => /^named[A-Z]/.test(k)).sort().map((k) => k + '=' + r.out.telemetry[k]).join(' ');
       const offerN = (r) => r.frames.some((f) => f.type === 'ezik_live_offer');
       const onN = await runN(); const offN = await runN({ env: N_OFF });
@@ -6851,6 +6853,131 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && ask45.split('          ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),\n').length === 2
         && ask45.split('          ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),\n').length === 2,
         ascii(JSON.stringify([bw45.split("cureOn('NN'").length, bw45.split('bw2NamedAsk(').length, un45.split('absentNames').length, BW2.BW2_BLOCK_WHY.indexOf('named_absent')])));
+      // ---------------------------------------------------------------- CC45 S: THE SENIOR SCHOLARS' RULINGS COME FIRST
+      // MEASURED before (P0.c of the order: Q's 54 drives and the 502 sealed drives, read by the roster's file): 709 of Q's 1,830 kept rows and 384 of
+      // the sealed 1,529 are a roster scholar's or body's by their own fields, and nothing told the writer so. This file's fixtures are Ibn Baz's fatwas
+      // (a member of the roster): the rows of parts W and N above run with this part's switch off and pin those parts alone; the rows below pin the
+      // same turns with it on.
+      const S_ROW = 'CC45_S_SENIOR'; const S_OFF = { [S_ROW]: 'off' }; const TAG45 = L45.CC45_STAG_LABEL;
+      const CAT45 = (await esm('lib/data/lib-catalog.js')).LIB_CATALOG;
+      const one45 = (v) => String(v == null ? '' : v).replace(/\s+/gu, ' ').trim();
+      const authors45 = new Set(CAT45.map((e) => one45(e[2]))); const storeIds45 = new Set(FC45.FATWA_SCHOLARS.map((e) => e.id));
+      const members45 = cat45.members; const keys45 = ['n', 'name', 'body', 'fatwa', 'library', 'lessons'];
+      const flat45 = (key) => members45.flatMap((m) => m[key]);
+      ok('CC45-Sa S1, THE ROSTER AS DATA: one file under lib/data holds the owner\'s seventeen names and three bodies, in the order of his file, each with the stores\' identities it is joined by and nothing else -- the fatwa store\'s id (an id the store holds), the catalogue\'s author string (letter for letter an author of the catalogue), the lessons\' teacher string; no identity is joined to two members; the members with NO join are 7, B2 and B3 (the report\'s first page lists them for the owner); no field ranks anyone',
+        members45.length === 20 && members45.filter((m) => m.body === true).length === 3 && members45.map((m) => String(m.n)).join() === [...Array.from({ length: 17 }, (_, i) => String(i + 1)), 'B1', 'B2', 'B3'].join()
+        && members45.every((m) => Object.keys(m).every((k) => keys45.includes(k)) && typeof m.name === 'string' && m.name.trim().length > 3 && [m.fatwa, m.library, m.lessons].every(Array.isArray))
+        && members45.every((m) => m.fatwa.every((id) => storeIds45.has(id)) && m.library.every((a) => a === one45(a) && authors45.has(a)) && m.lessons.every((t) => t === one45(t) && t.length > 3))
+        && ['fatwa', 'library', 'lessons'].every((key) => new Set(flat45(key)).size === flat45(key).length)
+        && members45.filter((m) => m.fatwa.length + m.library.length + m.lessons.length === 0).map((m) => String(m.n)).join() === '7,B2,B3'
+        && SS45.SENIOR_MEMBERS.length === 20 && Object.isFrozen(SS45.SENIOR_MEMBERS),
+        ascii(JSON.stringify([members45.length, flat45('fatwa').length, flat45('library').length, flat45('lessons').length, members45.filter((m) => m.fatwa.length + m.library.length + m.lessons.length === 0).map((m) => String(m.n)).join()])));
+      const say45 = (row) => { const m = SS45.seniorSayerOf(row); return m ? m.n : ''; };
+      const NON_A = { ...ROW_F1, url: 'https://salmajed.com/fatwa/902', scholarId: 'salmajed', publisher: man45('salmajed').name, recordId: '902' };
+      const NON_B = { ...ROW_F2, url: 'https://salmajed.com/fatwa/901', scholarId: 'salmajed', publisher: man45('salmajed').name, recordId: '901' };
+      const book45 = CAT45.find((e) => one45(e[2]) === mem45('5').library[0]);
+      ok('CC45-Sb S2, THE SAYER OF A ROW: a fatwa row by its scholar id; a library row by its author -- the row\'s own author field or the catalogue\'s author of its book -- and never a compiler\'s row; a lesson\'s row by its teacher, only where the row hands its passage for understanding; an encyclopedia row, a live row and a source row have none; a row of another man whose TITLE and TEXT name a roster scholar has none (no name is matched inside a row\'s text); the other man of a family name the store holds twice has none',
+        say45(ROW_F1) === '3' && say45(NON_A) === '' && say45({ ...NON_A, title: IBN_BAZ + ' ' + ROW_F1.title, text: IBN_BAZ + ': ' + ROW_F1.text, passage: IBN_BAZ + ': ' + ROW_F1.passage }) === ''
+        && say45(libRow45(mem45('5').library[0])) === '5' && say45(libRow45(mem45('5').library[0], { authorRole: 'compiler' })) === ''
+        && !!book45 && say45({ kind: 'lib_book', author: '', publisher: '', recordId: String(book45[0]) + ':0001' }) === '5'
+        && say45({ kind: 'lesson', publisher: mem45('5').lessons[0], use: 'understanding' }) === '5' && say45({ kind: 'lesson', publisher: mem45('5').lessons[0] }) === '' && SS45.seniorMemberOf({ kind: 'lesson', publisher: mem45('5').lessons[0] }).n === '5'
+        && say45({ kind: 'encyclopedia', author: mem45('5').library[0], publisher: mem45('5').library[0], scholarId: 'binbaz' }) === '' && say45({ kind: 'live', scholarId: 'binbaz', publisher: IBN_BAZ }) === ''
+        && say45({ kind: 'source', scholarId: 'binbaz' }) === '' && say45(null) === '' && say45({ kind: 'fatwa' }) === '' && say45({ kind: 'fatwa', scholarId: 'lajna' }) === 'B1'
+        && say45({ kind: 'fatwa', scholarId: 'alfawzan' }) === '9' && say45({ kind: 'fatwa', scholarId: 'abdullah-alfuzan' }) === '' && say45({ kind: 'fatwa', scholarId: 'almufti' }) === '',
+        ascii(JSON.stringify([say45(ROW_F1), say45(NON_A), say45(libRow45(mem45('5').library[0])), !!book45])));
+      // S3: the tag, in the writer's block alone
+      const AFTER14 = BW2.bw2OrderRule({ afterBlock: true });
+      const heads45s = (r) => last45(r).split('\n').filter((l) => /^\[\[\d+\]\] /u.test(l));
+      const restS = (r) => JSON.stringify({ ...r.calls.writerBody, messages: r.calls.writerBody.messages.slice(0, -1) });
+      const senKeys = (r) => Object.keys(r.out.telemetry).filter((k) => /^senior[A-Z]/.test(k)).sort().map((k) => k + '=' + r.out.telemetry[k]).join(' ');
+      const mixS = await run({ fatwa: [ROW_F1, NON_B], judge: ORDERED45, writerText: WT45 }); const mixOff = await run({ fatwa: [ROW_F1, NON_B], judge: ORDERED45, writerText: WT45, env: S_OFF });
+      const headsS = heads45s(mixS); const headsOff = heads45s(mixOff);
+      const tkRow = { ...ROW_F1, ref: 1, takhrijBeforeWriting: true }; const plainRow = { ...NON_B, ref: 2 };
+      ok('CC45-Sc S3, THE TAG: on an adult\'s written turn of one question a kept row whose sayer is on the roster is shown to the writer with the owner\'s tag in square brackets before its label -- before the takhrij tag where the row has one -- and the other rows are shown as before; the rows keep the judge\'s order and their numbers; with the tag and the owner\'s line taken out and rule 14\'s opening sentence put back, the request is the request with the row off, to the letter; the judge\'s request does not hold the tag and is the request of before; the reply, its cards and its frames do not hold it; the turn counts the tagged rows; [control: the row off] no tag and no count',
+        headsS.length === 2 && headsOff.length === 2 && headsS[0] === '[[1]] ' + TAG45 + headsOff[0].slice('[[1]] '.length) && headsS[1] === headsOff[1] && !headsS[1].includes(L45.CC45_STAG)
+        && last45(mixS).split(TAG45).length === 2 && !last45(mixOff).includes(TAG45)
+        && last45(mixS).split(TAG45).join('').split('\n' + R45('SLINE')).join('').replace('\n' + AFTER14 + '\n', '\n' + RULE14 + '\n') === last45(mixOff) && restS(mixS) === restS(mixOff)
+        && mixS.calls.askUser === mixOff.calls.askUser && !mixS.calls.askUser.includes(L45.CC45_STAG)
+        && mixS.deltas.join('') === mixOff.deltas.join('') && !mixS.deltas.join('').includes(L45.CC45_STAG) && !JSON.stringify(mixS.frames).includes(L45.CC45_STAG)
+        && senKeys(mixS) === 'seniorBoxDown=0 seniorLine=1 seniorRows=1' && senKeys(mixOff) === ''
+        && BW2.renderPinnedEvidence([tkRow, plainRow], new Set([tkRow])).startsWith('[[1]] ' + TAG45 + '[') && BW2.renderPinnedEvidence([tkRow, plainRow], new Set([tkRow])).split(TAG45).join('') === BW2.renderPinnedEvidence([tkRow, plainRow])
+        && BW2.renderPinnedEvidence([tkRow, plainRow], new Set([tkRow])).split(TAG45).length === 2
+        && BW2.renderPinnedEvidence([tkRow, plainRow], new Set()) === BW2.renderPinnedEvidence([tkRow, plainRow]) && BW2.renderPinnedEvidence([tkRow, plainRow], null) === BW2.renderPinnedEvidence([tkRow, plainRow]),
+        ascii(JSON.stringify([headsS.length, last45(mixS).split(TAG45).length, senKeys(mixS), senKeys(mixOff), mixS.calls.askUser === mixOff.calls.askUser])));
+      // S4: the line
+      const dfltS = await run({ judge: ORDERED45, writerText: WT45 }); const schS = await run({ judge: ORDERED45, writerText: WT45, mode: 'scholar' }); const deepS = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep' });
+      const dfltSoff = await run({ judge: ORDERED45, writerText: WT45, env: S_OFF }); const deepSoff = await run({ judge: ORDERED45, writerText: WT45, mode: 'deep', env: S_OFF });
+      const noOrdS = await run({ writerText: WT45 });
+      const noneS = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45 }); const noneSoff = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, env: S_OFF });
+      const noneSch = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'scholar' }); const noneSchOff = await run({ fatwa: [NON_A, NON_B], judge: ORDERED45, writerText: WT45, mode: 'scholar', env: S_OFF });
+      ok('CC45-Sd S4, THE LINE: on the default setting and on "scholar", where a tagged row is among the rows the writer is shown, the owner\'s line (rule 16) is written once, in the place of its number -- after W1 on the default setting, the first of the owner\'s lines on "scholar" -- and rule 14 is written without its opening sentence, its note and its neighbour sentence standing; W1 stays on the default setting; where the judge gave no order the line is written and no rule 14; on "deep" the tag is shown, the line is not written and rule 14 stands whole (the request is the request with the row off plus the tags); where no kept row is a roster scholar\'s the request is, byte for byte, the request with the row off, on the default setting and on "scholar"; the reply the reader is sent does not move',
+        shape45(dfltS) === 'W1,SLINE,W3,W5,W6' && last45(dfltS).endsWith('\n' + AFTER14 + '\n' + [R45('W1'), R45('SLINE'), R45('W3'), R45('W5'), R45('W6')].join('\n'))
+        && !last45(dfltS).includes(BW2.BW2_ORDER_OPENING) && last45(dfltS).includes(BW2.BW2_ORDER_NOTE) && last45(dfltS).includes(BW2.BW2_ORDER_NEIGHBOUR) && last45(dfltSoff).includes(RULE14) && RULE14.includes(BW2.BW2_ORDER_OPENING)
+        && shape45(schS) === 'SLINE,W6' && last45(schS).endsWith('\n' + AFTER14 + '\n' + R45('SLINE') + '\n' + R45('W6')) && !last45(schS).includes(BW2.BW2_ORDER_OPENING)
+        && shape45(deepS) === 'W3,W6' && last45(deepS).includes(RULE14) && last45(deepS).split(TAG45).length === 3 && last45(deepS).split(TAG45).join('') === last45(deepSoff)
+        && senKeys(deepS) === 'seniorBoxDown=0 seniorLine=0 seniorRows=2' && senKeys(dfltS) === 'seniorBoxDown=0 seniorLine=1 seniorRows=2' && senKeys(schS) === 'seniorBoxDown=0 seniorLine=1 seniorRows=2'
+        && shape45(noOrdS) === 'W1,SLINE,W3,W5,W6' && !last45(noOrdS).includes(BW2.BW2_ORDER_NOTE) && last45(noOrdS).split(TAG45).length === 3
+        && body45(noneS) === body45(noneSoff) && body45(noneSch) === body45(noneSchOff) && senKeys(noneS) === 'seniorBoxDown=0 seniorLine=0 seniorRows=0' && shape45(noneS) === 'W1,W3,W5,W6' && last45(noneS).includes(RULE14) && !last45(noneS).includes(L45.CC45_STAG)
+        && dfltS.deltas.join('') === dfltSoff.deltas.join('') && dfltS.deltas.join('').includes(MASAH_RULING)
+        && OL({ mode: 'brief', seniorShown: true }) === 'W1,SLINE,W3,W5,W6' && OL({ mode: 'scholar', seniorShown: true }) === 'SLINE,W6' && OL({ mode: 'brief', boxOpens: true, seniorShown: true }) === 'SLINE,W3,W5,W6' && OL({ mode: 'brief', seniorShown: 1 }) === 'W1,W3,W5,W6'
+        && BW2.bw2OwnerLines({ turn: true, mode: 'brief', seniorShown: true, env: S_OFF }).every((line) => line !== R45('SLINE')) && BW2.bw2OwnerLines({ turn: false, mode: 'brief', seniorShown: true, env: {} }).length === 0,
+        ascii(JSON.stringify([shape45(dfltS), shape45(schS), shape45(deepS), shape45(noOrdS), shape45(noneS), senKeys(deepS), body45(noneS) === body45(noneSoff)])));
+      // S5: the box. The stored fatwa of these rows is this file's own complete record of a scholar who is not on the roster (the fixture of rows F-D2i), read out
+      // of this file; its roster twin is the same record under Ibn Baz's id.
+      const lineS45 = read('guards/speed-bw2-guard.cjs').split('\n').find((l) => l.trimStart().startsWith('const ADAWI_D2I = ')) || '{}';
+      const { ref: refS45, ...ADAWI_S } = JSON.parse(lineS45.slice(lineS45.indexOf('{'), lineS45.lastIndexOf('}') + 1));
+      const QBOX45 = String(ADAWI_S.title) + '\u061f';
+      const SEN_S = { ...ADAWI_S, url: 'https://binbaz.org.sa/fatwas/7001', scholarId: 'binbaz', publisher: IBN_BAZ, recordId: '7001', fatwaRecord: { ...ADAWI_S.fatwaRecord, url: 'https://binbaz.org.sa/fatwas/7001', scholarId: 'binbaz', publisher: IBN_BAZ } };
+      const HEADS45 = '## \u0646\u0635 \u0627\u0644\u0641\u062a\u0648\u0649';
+      const boxS = (rows, more = {}) => run({ question: QBOX45, fatwa: rows, judge: MARK2, writerText: WT45.replace('[[1]]', '[[2]]'), ...more });
+      const whyS = (r) => r.out.telemetry.blockWhy; const openS = (r) => r.out.telemetry.directFatwa === true;
+      const downS = await boxS([ADAWI_S, ROW_F1]); const downOff = await boxS([ADAWI_S, ROW_F1], { env: S_OFF }); const downDeep = await boxS([ADAWI_S, ROW_F1], { mode: 'deep' });
+      const freeS = await boxS([ADAWI_S, NON_A]); const freeOff = await boxS([ADAWI_S, NON_A], { env: S_OFF });
+      const ownSen = await boxS([SEN_S, ROW_F1]); const ownSenOff = await boxS([SEN_S, ROW_F1], { env: S_OFF });
+      ok('CC45-Se S5, THE BOX: a stored fatwa the judge gave its top mark and put first, whose sayer is NOT on the roster, with a roster scholar\'s row among the kept -- [control: the row off] its box opens the reply; with the row not set no box opens, the word is senior_kept, the turn counts the stand-down, the fatwa is still a row of the writer\'s block and the writer is not told a box has given the ruling; on "deep" the same; the same fatwa with NO roster row among the kept opens the reply, the request and the reply byte for byte those of the row off; a stored fatwa whose sayer IS on the roster opens the reply with a tagged row beside it, the reply that of the row off, and the writer is told the owner\'s line and not W1',
+        say45(ADAWI_S) === '' && say45(SEN_S) === '3'
+        && openS(downOff) && ['shown', 'shown_no_order'].includes(whyS(downOff)) && senKeys(downOff) === '' && downOff.deltas.join('').startsWith(HEADS45) && last45(downOff).includes(BW2.bw2DirectRule(1))
+        && !openS(downS) && whyS(downS) === 'senior_kept' && senKeys(downS) === 'seniorBoxDown=1 seniorLine=1 seniorRows=1' && !downS.deltas.join('').includes(HEADS45.slice(3))
+        && heads45s(downS).length === 2 && heads45s(downS)[0].includes(ADAWI_S.title) && !heads45s(downS)[0].includes(TAG45) && heads45s(downS)[1].startsWith('[[2]] ' + TAG45) && !last45(downS).includes(BW2.bw2DirectRule(1))
+        && !openS(downDeep) && whyS(downDeep) === 'senior_kept' && senKeys(downDeep) === 'seniorBoxDown=1 seniorLine=0 seniorRows=1'
+        && openS(freeS) && whyS(freeS) === whyS(freeOff) && body45(freeS) === body45(freeOff) && freeS.deltas.join('') === freeOff.deltas.join('') && senKeys(freeS) === 'seniorBoxDown=0 seniorLine=0 seniorRows=0'
+        && openS(ownSen) && openS(ownSenOff) && whyS(ownSen) === whyS(ownSenOff) && senKeys(ownSen) === 'seniorBoxDown=0 seniorLine=1 seniorRows=2' && shape45(ownSen) === 'SLINE,W3,W5,W6' && last45(ownSen).includes(BW2.bw2DirectRule(1))
+        && last45(ownSen).split(TAG45).length === 3 && ownSen.deltas.join('') === ownSenOff.deltas.join('') && ownSen.deltas.join('').startsWith(HEADS45),
+        ascii(JSON.stringify([whyS(downOff), whyS(downS), senKeys(downS), whyS(downDeep), whyS(freeS), body45(freeS) === body45(freeOff), whyS(ownSen), shape45(ownSen), senKeys(ownSen)])));
+      const quietS = [];
+      for (const [label, opts] of [
+        ['a spoken turn', { spoken: true }], ['a teen reader\'s turn', { band: 'teen' }], ['a young reader\'s turn', { band: 'young' }],
+        ['a turn of two questions', { question: Q_MASAH + ' ' + Q2_45, understood: [Q_MASAH, Q2_45] }],
+        ['one half of a message of two', { own: { message: Q_MASAH, rule: 'NOTE-OF-THE-HALF' }, understood: [Q_MASAH] }],
+        ['a question beside a reader\'s text', { whole: { message: 'A READER TEXT. ' + Q_MASAH, rule: 'RULE-OF-THE-PART' } }],
+      ]) {
+        const on = await run({ writerText: WT45, judge: ORDERED45, ...opts }); const off = await run({ writerText: WT45, judge: ORDERED45, ...opts, env: CC45_OFF_ENV });
+        quietS.push([label, !!on.calls.writerBody && !body45(on).includes(L45.CC45_STAG), body45(on) === body45(off), on.deltas.join('') === off.deltas.join(''), senKeys(on) === '']);
+      }
+      ok('CC45-Sf THE TURNS S DOES NOT ACT ON ARE THE TURNS OF BEFORE: a spoken turn, a teen and a young reader\'s turn, a turn of two questions, one half of a message of two and a question beside a reader\'s text -- with Ibn Baz\'s rows kept -- show the writer no tag and no line, count nothing, and the request to the writer and the reply are the same with every switch of the order on and with every one off',
+        quietS.length === 6 && quietS.every((row) => row.slice(1).every(Boolean)), ascii(JSON.stringify(quietS)));
+      const bothSN = await run({ question: askN(UTH45), requestedIdentity: idN(UTH45), writerText: WN45, judge: ORDERED45 });
+      const bothSNoff = await run({ question: askN(UTH45), requestedIdentity: idN(UTH45), writerText: WN45, judge: ORDERED45, env: S_OFF });
+      ok('CC45-Sg S AND N ON ONE TURN: a question that asks a named scholar\'s saying where no kept row is his and the kept rows are another roster scholar\'s -- the server\'s line opens the reply as it does with this part off, the rows are tagged, and the writer is told the owner\'s line of the senior scholars and rule 21, each once, in the order of their numbers; W1 is not written and rule 14\'s opening sentence is not; the reply is the reply with this part off',
+        shape45(bothSN) === 'SLINE,W3,W5,W6,N7' && shape45(bothSNoff) === 'W3,W5,W6,N7' && !last45(bothSN).includes(BW2.BW2_ORDER_OPENING) && !last45(bothSNoff).includes(BW2.BW2_ORDER_OPENING) && last45(bothSN).split(TAG45).length === 3
+        && bothSN.deltas.join('') === bothSNoff.deltas.join('') && bothSN.deltas[0].startsWith(NLINE45 + '\n\n') && senKeys(bothSN) === 'seniorBoxDown=0 seniorLine=1 seniorRows=2',
+        ascii(JSON.stringify([shape45(bothSN), shape45(bothSNoff), senKeys(bothSN)])));
+      ok('CC45-Sh THE SWITCH AND THE SEAMS OF S: the row is CC45_S_SENIOR, on where it is not set and off by off, false and 0, and no file but the switches\' own names it; the turn reads it once, with the turn the order acts on, for the set of tagged rows, and the lines\' function reads it for rule 16; the set is made of the rows kept for the writer by the roster\'s reader of a row\'s own fields; the tag is drawn at ONE seat -- the block of the writer\'s request -- and the x-ray\'s copy of that block; the box\'s stand-down stands after the box\'s other tests and before the box is taken; the box\'s closed list holds senior_kept, its fourteenth word; the [bw2] line prints the part\'s three numbers where the turn wrote them',
+        CU45.CURES.SS && CU45.CURES.SS.row === S_ROW && CU45.cureOn('SS', {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn('SS', { [S_ROW]: v }) === false)
+        && CU45.cureRows().filter((r) => r.row === S_ROW && r.part === 'SS' && r.default === 'on').length === 1
+        && tree45.filter(([, src]) => src.includes(S_ROW)).map(([rel]) => rel).join() === 'lib/cures.js' && bw45.split("cureOn('SS', env)").length === 3
+        && bw45.split("  const seniorRows = cc45Turn && cureOn('SS', env) ? new Set(writerRows.filter((row) => !!seniorSayerOf(row))) : null;\n").length === 2
+        && bw45.split("        if (held && seniorRows && seniorRows.size > 0 && !seniorSayerOf(held)) { telemetry.blockWhy = 'senior_kept'; telemetry.seniorBoxDown = 1; continue; }\n").length === 2
+        && bw45.indexOf("{ telemetry.blockWhy = 'items_cut'; continue; }") > 0 && bw45.indexOf("{ telemetry.blockWhy = 'items_cut'; continue; }") < bw45.indexOf("{ telemetry.blockWhy = 'senior_kept'; telemetry.seniorBoxDown = 1; continue; }")
+        && bw45.indexOf("{ telemetry.blockWhy = 'senior_kept'; telemetry.seniorBoxDown = 1; continue; }") < bw45.indexOf('        directRow = held; break;')
+        && bw45.split("  const seniorLine = !!seniorRows && seniorRows.size > 0 && mode !== 'deep';").length === 2
+        && bw45.split('renderPinnedEvidence(').length === 4 && bw45.split('renderPinnedEvidence(rows, seniors)').length === 2 && bw45.split('renderPinnedEvidence(shownRows, seniorRows)').length === 2 && bw45.split(', seniorRows);\n').length === 2
+        && tree45.filter(([, src]) => src.includes('renderPinnedEvidence(')).map(([rel]) => rel).join() === 'lib/before-writing-v2.js'
+        && tree45.filter(([, src]) => src.includes('CC45_STAG_LABEL')).map(([rel]) => rel).sort().join() === 'lib/before-writing-v2.js,lib/cc45-lines.js'
+        && tree45.filter(([, src]) => src.includes('seniorSayerOf(')).map(([rel]) => rel).sort().join() === 'lib/before-writing-v2.js,lib/senior-scholars.js'
+        && BW2.BW2_BLOCK_WHY.indexOf('senior_kept') === 13 && BW2.BW2_BLOCK_WHY.length === 14
+        && ask45.split('          ...(Number.isInteger(t.seniorRows) ? { seniorRows: t.seniorRows, seniorLine: t.seniorLine, seniorBoxDown: t.seniorBoxDown } : {}),\n').length === 2,
+        ascii(JSON.stringify([bw45.split("cureOn('SS', env)").length, bw45.split('renderPinnedEvidence(').length, BW2.BW2_BLOCK_WHY.indexOf('senior_kept'), tree45.filter(([, src]) => src.includes('seniorSayerOf')).map(([rel]) => rel).sort().join()])));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));

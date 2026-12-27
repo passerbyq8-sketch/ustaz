@@ -381,7 +381,7 @@ function libraryPlain(markup) {
       const seenF = {};
       const citeF = (body) => {
         const said = writerText(body);
-        const m = new RegExp('\\[\\[(\\d+)\\]\\] \u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F).exec(said);
+        const m = new RegExp('\\[\\[(\\d+)\\]\\] (?:\\[[^\\]\\n]+\\] )?\u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F).exec(said); // (CC45 S3: the row is a roster scholar's -- the owner's tag in square brackets may stand before the label)
         seenF.label = !!m; seenF.ref = m ? Number(m[1]) : 0; seenF.name = m ? m[2].trim() : '';
         const words = String(recF.content.answer || '').replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ');
         seenF.sentence = '\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + seenF.name + ': ' + words;
@@ -2825,10 +2825,10 @@ function libraryPlain(markup) {
       const unmarked = await turn(q27, null);
       const askSrc27 = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
       const bwSrc27 = require('fs').readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
-      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name (CC45 X3: a twelfth word, items_cut, and its seat; CC45 N2: a thirteenth, named_absent, and its seat)',
-        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 13 && new Set(BW2.BW2_BLOCK_WHY).size === 13
+      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name (CC45 X3: a twelfth word, items_cut, and its seat; CC45 N2: a thirteenth, named_absent, and its seat; CC45 S5: a fourteenth, senior_kept, and its seat)',
+        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 14 && new Set(BW2.BW2_BLOCK_WHY).size === 14
         && [noOrder, first, behind, behindPlain, twoRead, twoReadNoOrder, oneRead, afterBook, beforeBook, unmarked, ctl].every((r) => BW2.BW2_BLOCK_WHY.includes(why27(r)))
-        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 8,
+        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 9,
         ascii(JSON.stringify([why27(unmarked), why27(ctl), bwSrc27.split('telemetry.blockWhy = ').length])));
       ok('CC27-Ce nothing else of the block moved: the gate reads the applied reading\'s parts and the understood ones, the floor is the one of before, and the judge is asked what it was asked',
         bwSrc27.includes("  if (band === 'adult' && !judged.unjudged && !partedTurn && !understoodTurn) {\n") && bwSrc27.includes('  const understoodTurn = understoodParts.length > 1;\n')

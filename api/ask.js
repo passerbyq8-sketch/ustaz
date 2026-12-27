@@ -3661,6 +3661,9 @@ export default async function handler(req, res) {
           // N: a scholar asked for by name -- his saying is asked (0/1); with 1: the kept rows that are his, the server's line that his text is absent
           // was said (0/1), the units held because they name him, a hand-over to the older road stood down (0/1); 1 where he is one of two men of
           // one family name and the part did not act
+          // S: the senior scholars' rows -- the kept rows shown to the writer under the owner's tag (a number), the owner's line written (0/1), a
+          // stored fatwa stood down because a tagged row is among the kept and its own sayer is not on the roster (0/1)
+          ...(Number.isInteger(t.seniorRows) ? { seniorRows: t.seniorRows, seniorLine: t.seniorLine, seniorBoxDown: t.seniorBoxDown } : {}),
           ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),
           ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the

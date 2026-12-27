@@ -535,6 +535,12 @@ const KEEP_FIELDS = [
   // namedHeld (the units held because they name him), namedNoHandover (0/1: a hand-over to the older road was stood down). Numbers: never his
   // name, his id, a row or a word of the question or the reply. Rows CC45-Na to Ng (speed-bw2).
   'namedAsked', 'namedTwoMen', 'namedKept', 'namedAbsence', 'namedHeld', 'namedNoHandover',
+  // CC45 S (order of 2026-12-27). [bw2] -- three numbers of the senior scholars' rows, printed on an adult's written turn of one question of the
+  // before-writing road where the row CC45_S_SENIOR is not off, and on no other: seniorRows (the rows kept for the writer whose sayer is on the
+  // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a
+  // stored fatwa was not let open the reply because its sayer is not on the roster and a tagged row is among the kept). Numbers: never a name, an id,
+  // a row or a word of the question or the reply. Rows CC45-Sa to Sh (speed-bw2).
+  'seniorRows', 'seniorLine', 'seniorBoxDown',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
