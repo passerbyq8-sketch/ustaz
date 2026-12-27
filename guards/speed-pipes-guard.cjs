@@ -2794,8 +2794,14 @@ function libraryPlain(markup) {
       const cited27 = (r) => r.out.telemetry.unitsReleased === 1 && r.out.telemetry.unitsHeld === 0 && r.out.telemetry.readerSourceCount === 1 && !r.text.includes('ZZ-NO-ROW');
       const noOrder = await turn(q27, title27);
       const first = await turn(q27, title27, null, BW2, replay, { order: firstOrder });
-      const behind = await turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 });
+      // (CC47 B2: in the brief setting the writer is handed twelve rows of these; CC27 C is about the place of the stored fatwa among all of them: that part off here, row CC47-Bj with it on)
+      const rows47Off = async (fn) => { const keep = process.env.CC47_B_ROWS; process.env.CC47_B_ROWS = 'off'; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC47_B_ROWS; else process.env.CC47_B_ROWS = keep; } };
+      const behind = await rows47Off(() => turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 }));
       const behindHeads = heads27(seen27.text);
+      const fewer47 = await turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 }); const fewerHeads47 = heads27(seen27.text);
+      ok('CC47-Bj B2 ON THE STORE\'S OWN ROWS (the turn of CC27-Cb): the same reply, word for word, from a writer handed fewer rows: at most twelve, each under its own number, the top-marked fatwa still the second of them, and the log counts what was left out',
+        fewer47.text === behind.text && fewerHeads47.length === fewer47.out.telemetry.pinnedRows && fewerHeads47.length <= 12 && fewerHeads47.length < behindHeads.length && fewer47.out.telemetry.rowsLeftOut === behindHeads.length - fewerHeads47.length && fewerHeads47[1][1] === true && fewerHeads47.every(([n]) => behindHeads.some(([m]) => m === n)),
+        ascii(JSON.stringify([behindHeads.length, fewerHeads47.length, fewer47.out.telemetry.rowsLeftOut])));
       const behindPlain = await turn(q27, title27, null, BW2, replay, { order: secondOrder });
       ok('CC27-Ca a stored fatwa whose row is FIRST in the judge\'s order opens the reply with its block, byte for byte the reply of a judge that gave no order; the word says which of the two it was',
         first.text === noOrder.text && first.text.startsWith(HEAD27) && first.out.telemetry.directFatwa === true && why27(first) === 'shown' && why27(noOrder) === 'shown_no_order' && noOrder.out.telemetry.directFatwa === true,
@@ -2821,7 +2827,7 @@ function libraryPlain(markup) {
         text: '\u0648\u062a\u062c\u0628 \u0627\u0644\u0632\u0643\u0627\u0629 \u0641\u064a \u0639\u0631\u0648\u0636 \u0627\u0644\u062a\u062c\u0627\u0631\u0629 \u0625\u0630\u0627 \u0628\u0644\u063a\u062a \u0642\u064a\u0645\u062a\u0647\u0627 \u0646\u0635\u0627\u0628\u0627 \u0648\u062d\u0627\u0644 \u0639\u0644\u064a\u0647\u0627 \u0627\u0644\u062d\u0648\u0644.' };
       const bookSeen = { books: [] };
       const bookFirst = (d, seen) => [...(seen ? seen.books : []), ...top27(d), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
-      const afterBook = await turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeen, order: bookFirst, cite: citeSeen27 });
+      const afterBook = await rows47Off(() => turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeen, order: bookFirst, cite: citeSeen27 })); // (CC47 B2: as above)
       const afterBookHeads = heads27(seen27.text);
       const bookSeenTop = { books: [] };
       const fatwaFirst = (d, seen) => [...top27(d), ...(seen ? seen.books : []), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];

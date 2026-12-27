@@ -530,6 +530,8 @@ const KEEP_FIELDS = [
   'versesDropped',
   // CC47 N (order of 2026-12-27): the units that were given their man's name (a number)
   'sayersWritten',
+  // CC47 B (the same order): the kept rows the writer was not handed, the paragraphs over the ceiling (two numbers)
+  'rowsLeftOut', 'parasUnsent',
   // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
   // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
   // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with
