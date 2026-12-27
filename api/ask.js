@@ -177,7 +177,7 @@ import { partsMissing, partsLost, holdsMost, withPartsBack } from '../lib/given-
 // what arrives; LIB_MAX_CHARS_PER_HIT_CEILING caps a request parameter this tree never sends.
 import { LIB_MAX_CHARS_PER_HIT_DEFAULT } from '../lib/lib-contract.js';
 import { freeBrainDecision, beforeWritingV2Decision, beforeWritingV2Takes, readLiveSearch, bw2ContinueDecision, streamDecision, holdUnsourcedStatementsDecision } from '../lib/free-brain/flag.js';
-import { bw2ScopeExclusion } from '../lib/bw2-scope.js';
+import { bw2ScopeExclusion, asksEstateDivision } from '../lib/bw2-scope.js';
 import { createBw2Diagnostic, bw2DiagnosticEnabled } from '../lib/bw2-diagnostic.js';
 // THE FRONT SORTER AND THE GENERAL FRAME (order EZIK-SORTER-ORDER-2026-10-01). One fast-model call
 // separates a worldly request that carries a religious-looking word from a religious one BEFORE it is
@@ -1979,6 +1979,17 @@ export default async function handler(req, res) {
   // P6: the same lifecycle as `emitUnits`, opened while the terminal provider call is still
   // arriving.  Only units already approved by `createTerminalUnitStream` are written here; the
   // held tail is appended after the loop returns and remains buffered until finalization.
+  // CC46 F (2026-12-27): on a turn whose shares the server worked out, the table it has already sent (`block`) and what may follow it. Every exit of the older
+  // road ends in `finish` below, and on this turn each of them leaves the table standing: what the writer said is read against the shares once more, and an
+  // exit that would have replaced the reply (an apology, a refusal, "not found") closes under the table with nothing of its own. null on every other turn.
+  let estateTurn = null; // { block, line, keep(text), lost }
+  const closeEstate = (text, replaced) => {
+    const said = replaced || estateTurn.lost ? { text: '', held: 0, tables: 0 } : estateTurn.keep(text);
+    const alone = !said.text.split(TRUNCATED_MARK.trim()).join('').trim();
+    if (alone) { finalizerContext.readerCards = []; finalizerContext.readerCardPrefix = ''; finalizerContext.readerSuffix = ''; }
+    console.log('[estate]', { seat: 'end', alone, held: said.held, tables: said.tables });
+    return estateTurn.block + (alone ? '' : '\n\n' + said.text);
+  };
   const liveFreeBrainUnits = (() => {
     let opened = false;
     let sent = '';
@@ -2011,6 +2022,7 @@ export default async function handler(req, res) {
 
     const finish = (text, options = {}) => {
       if (!opened) return null;
+      if (estateTurn) { text = closeEstate(text, options.replace === true); options = {}; } // CC46 F
       const sealed = seal(text);
       // POSTSHIP ITEM 7 -- 2026-10-24: a refusal after streamed prose -- the bytes already shown are replaced, not continued.
       if (options.replace === true) {
@@ -3784,6 +3796,21 @@ export default async function handler(req, res) {
       // CC40 T: and the general frame's writer on a talk turn whose reading named the form (talkForm, above): the same line, through the same seat
       const talkFormLine = talkForm && !generalWriter && generalSystem ? (await import('../lib/before-writing-v2.js')).bw2WorldlyFormRule(talkForm) : '';
       const turnShape = worldlyTurn && worldlyTableOut ? await import('../lib/before-writing-v2.js') : null; // (CC30 U3)
+      // CC46 F: THE SHARES FIRST, BY CODE. The question the older road was handed because it divides an estate (lib/bw2-scope.js) is read word by word; where
+      // every word is accounted for and the four schools agree, the reader gets the server's table at once, before any model is asked, and the writer is told
+      // it in the owner's one sentence. This road sends its writer's text unit by unit as it arrives, and a unit that has left cannot be held: so on this
+      // turn the text is held to its end and read against the table first. Everywhere else the closed word says why, and the turn is as before.
+      if (!estateTurn && band === 'adult' && !spoken && cureOn('SH') && !generalWriter && !halves && !taskBeside && !documentAsked && !(onRoad && besideWord.word) && asksEstateDivision(questionText)) {
+        const { readEstate, workEstate, estateBlock, estateLine, estateExplanation } = await import('../lib/estate-reply.js');
+        const work = workEstate(readEstate(questionText)); let why = work.why;
+        if (!why) {
+          const block = estateBlock(work);
+          if (liveFreeBrainUnits.push({ piece: block, text: block })) estateTurn = { block, line: estateLine(work), keep: (text) => estateExplanation(text, work), lost: false };
+          else why = 'no_stream';
+          if (estateTurn && onRoad) besideWord.close(); // the road has begun to speak: a later word changes nothing (lib/turn-kind.js)
+        }
+        console.log('[estate]', { seat: 'shares', worked: estateTurn ? 1 : 0, why, heirs: estateTurn ? work.rows.length : 0, none: estateTurn ? work.none.length : 0 });
+      }
       let out;
       try {
         out = await runFreeBrainTurn({
@@ -3802,8 +3829,9 @@ export default async function handler(req, res) {
           ownMarks: cureOn('KM'), // CC46 K: our marks, read by one reader on both roads (every band; lib/own-marks.js)
           // CC15 P2/P3/P4: one more block on a turn that has a record, a signal read as a subject, or a document asked
           // (lib/request-plan.js writerTurnNote); '' on every other turn, and appendDepthBlock hands its input back.
-          system: appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
+          system: appendDepthBlock(appendDepthBlock(appendDepthBlock(appendDepthBlock(generalWriter || generalSystem || system, generalWriter ? buildGeneralWriterInstruction({ noFork: writerNoFork }) : buildFreeBrainInstruction({ band, fiqh: !generalSystem && currentRuntime === 'STORED_FIQH', removedPerson: removedPersonQuestion })),
             writerTurnNote({ prior: turnRecord.prior, cleared: signalIsSubject, deliver: documentAsked ? 'document' : '' }) + halfTail), worldlyForm || talkFormLine),
+            estateTurn ? estateTurn.line : ''), // CC46 F4: the shares, said last to the writer; '' everywhere else
           model,
           maxTokens,
           usePremium,
@@ -3862,6 +3890,7 @@ export default async function handler(req, res) {
           ...(documentAsked ? { onWriteUnit: () => false } : {}),
           // CC17: on a turn that also holds a task nothing of the answer is shown before the reader's text above it is in hand
           ...(taskBeside || halves ? { onWriteUnit: () => false } : {}),
+          ...(estateTurn ? { onWriteUnit: () => false, besideShares: estateTurn.keep } : {}), // CC46 F4: its text held to its end and read against them
           // BATCH 4 [b18] — the takhrij pass below runs on a streamed turn too, so the stream holds
           // the units it could change. The same three conditions the pass itself is gated on.
           takhrijHold: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== ''
@@ -3879,6 +3908,7 @@ export default async function handler(req, res) {
         freeUpstream.cleanup();
       }
       if (freeUpstream.signal.aborted || readerGone.aborted) return;
+      if (estateTurn) estateTurn.lost = !!(out && out.verdict && out.verdict.usedLastResort === true); // CC46 F: the reviewer's last line stands for no answer; the table does
       const nothingFound = holdUnsourced && !(out && Array.isArray(out.cited) && out.cited.length) && !liveFreeBrainUnits.opened;
       if (nothingFound && mayAskOnceMore()) { askOnceMore(); onRoad = true; } // CC21 F5: a road that did not come through the stores' path first
       if (onRoad && besideWord.pending && nothingFound) await besideWord.heard();
@@ -4417,7 +4447,7 @@ export default async function handler(req, res) {
         out.degraded.push('refusal:not_covered');
         console.log('[free-brain/end]', { seat: 'refusal', ends: 'not_found' }); // CC25 L4
         absenceEnds('no_reply'); // CC33 W5
-        try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
+        if (!estateTurn) try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
       // POSTSHIP ITEM 12: a shari'a answer with no source card is not delivered; the reader gets the sentence and the offer.
@@ -4444,7 +4474,7 @@ export default async function handler(req, res) {
         out.degraded.push('unsourced:not_covered');
         console.log('[free-brain/end]', { seat: 'unsourced', ends: 'not_found' }); // CC25 L4
         absenceEnds('no_source'); // CC33 W5: the reply does not stand -- the server's not-found line and the offer, as before
-        try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
+        if (!estateTurn) try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         return liveFreeBrainUnits.opened ? liveFreeBrainUnits.finish(BW2_NOT_COVERED, { replace: true }) : emitOnce(BW2_NOT_COVERED);
       }
       // ITEM C3 (axis row 5) -- 2026-10-15 brain-line: the draft stated rulings and none sourced was left
@@ -4453,7 +4483,7 @@ export default async function handler(req, res) {
       if (!(worldlyTurn && !removedPersonQuestion) && shouldAppendC3NotCovered(out, removedPersonQuestion, freeBrainVisibleSourceCount)) {
         const { BW2_NOT_COVERED } = await import('../lib/before-writing-v2.js');
         out.degraded.push('unsourced_ruling:not_covered');
-        try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
+        if (!estateTurn) try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' }) + '\n\n'); } catch { /* the sentence still goes out */ }
         // CC24 C10 (2026-12-18): THE LINE NEVER STANDS UNDER A TEXT DELIVERED AS THE ANSWER. MEASURED (CC23 D4, LIVE8 E6): two seats decided apart -- one
         // let the text out, this one said under it that nothing was found. One decision now, by what the reader is given (lib/free-brain/loop.js
         // notCoveredDelivery): a text that stands stands without the line; where none stands the line stands alone. The search offer goes out
