@@ -477,9 +477,10 @@
     });
   };
   B.letGo = 0;   // how many files were let go of for a sound or a screen
-  // the connection the browser names: true = a download must be asked for first (a mobile connection, or its "save data" is on). A
-  // browser that names none (an iPhone's) is not asked. A change to such a connection stirs the page: what is on its way is let go of.
-  B.netAsks = function () { var c = navigator.connection; return !!(c && (c.saveData === true || c.type === 'cellular')); };
+  // the connection the browser names: true = a download must be asked for first (a mobile connection, or its "save data" is on). ORDER
+  // KIDS15, R: a browser that names none (an iPhone's) may be on a mobile connection too, so there a download is asked for first as well. A change to such a connection stirs the page: what is on its way is let go of.
+  B.netNamed = function () { return !!navigator.connection; };
+  B.netAsks = function () { var c = navigator.connection; return !c || c.saveData === true || c.type === 'cellular'; };
   try { if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', function () { if (B.netAsks()) B.stir(); B.keepTick(); }); } catch (e) {}
   // the keeper and its lists for a download that begins by itself: on a device that keeps nothing they are brought in the calm first
   // (the script, the index, the parts' lists), so that B.offReady then finds them in the browser's own cache

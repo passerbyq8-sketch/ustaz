@@ -50,7 +50,7 @@
 
   // ---------- ORDER KIDS14, H4: the open part (part 30) comes to the device by itself ----------
   // When the map opens on a browser that can store, with the network on, and the part is neither whole nor stopped or deleted before:
-  // on a mobile connection (or with "save data") one row offers it and nothing is asked for before the tap; on any other it begins by
+  // on a mobile connection (or with "save data", or on a browser that names no connection: ORDER KIDS15, R) one row offers it and nothing is asked for before the tap; on any other it begins by
   // itself. While it runs one small line stands under the title with its percentage and a stop button; at its end a line for a few
   // seconds. No voice, no sound, nothing over the map. The download is the keeper's (off.auto): in the slow lane, after every sound.
   var starting = false;
@@ -76,7 +76,7 @@
         if (s === 'done') box.appendChild(h('p', { class: 'hz-k-line', role: 'status' }, icon('check'), h('span', { text: words('hafiz.offline.auto.done') })));
         if (s === 'offer') { i = B.off.state(id);
           box.appendChild(h('p', { class: 'hz-k-line' }, h('span', { text: words('hafiz.offline.auto.offer') }), h('small', { class: 'hz-k-size' }, B.off.size(i.bytes - i.kept))));
-          box.appendChild(h('p', { class: 'hz-k-note', text: t('hafiz.offline.auto.offerNote') }));
+          box.appendChild(h('p', { class: 'hz-k-note', text: t(B.netNamed() ? 'hafiz.offline.auto.offerNote' : 'hafiz.offline.auto.offerNoteUnknown') }));
           box.appendChild(h('div', { class: 'hz-k-acts' }, h('button', { class: 'btn s leaf', type: 'button', 'data-act': 'auto-get', onclick: function () { run(true); } }, h('span', { text: t('parents.offline.get') })),
             h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'auto-later', onclick: function () { later = true; paint(); } }, h('span', { text: t('hafiz.offline.auto.later') })))); }
       }
