@@ -143,6 +143,9 @@ const PINNED = [
       const depthBlock = ASK.buildDepthInstruction(depth);
       return { ...profile, mode: 'chat', depth, text: base + (depthBlock ? '\n' + depthBlock : '') };
     }));
+    // (CC45 G: and the two texts an adult's written turn receives in the longer settings)
+    const DEPTH45 = await esm('lib/cc45-depth.js');
+    for (const depth of ['deep', 'scholar']) for (const profile of profiles.filter((p) => p.band === 'adult')) textCases.push({ ...profile, mode: 'chat', depth: depth + ' (CC45 G)', text: MOD.buildSystemPrompt(profile.name, profile.age, profile.gender, 'chat') + '\n' + DEPTH45.cc45DepthText(depth, ASK.buildDepthInstruction(depth), { written: true, env: {} }) });
     const callCases = profiles.map((profile) => ({
       ...profile,
       mode: 'call', depth: 'voice',

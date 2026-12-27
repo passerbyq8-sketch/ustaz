@@ -1,0 +1,251 @@
+{
+ "note": "ORDER CC45 S1 (2026-12-27): the owner's roster of senior scholars as data. Made by code (CC45-work/s/mk-roster.cjs) from the owner's file of 27 Dec and from section D of CC44-evidence/D6-SCHOLARS.tsv. name: as the owner wrote it. fatwa: the fatwa store's ids. library: the catalogue's author strings, letter for letter. lessons: the lessons' teacher strings, letter for letter. Only joins measured and confirmed in CC44; a spelling not sure of, another man of the same family name and a body with no row anywhere have none. twoMen: pairs of fatwa store ids -- a member and the other man of his family name the fatwa store also holds. The list keeps the order of the owner's file: n is its line there. NOTHING HERE RANKS ANYONE and no seat reads the order.",
+ "members": [
+  {
+   "n": "1",
+   "name": "محمد بن عبد الوهاب",
+   "body": false,
+   "fatwa": [],
+   "library": [
+    "محمد بن عبد الوهاب"
+   ],
+   "lessons": []
+  },
+  {
+   "n": "2",
+   "name": "عبد الرحمن بن ناصر السعدي",
+   "body": false,
+   "fatwa": [],
+   "library": [
+    "عبد الرحمن السعدي"
+   ],
+   "lessons": []
+  },
+  {
+   "n": "3",
+   "name": "عبد العزيز بن باز",
+   "body": false,
+   "fatwa": [
+    "binbaz"
+   ],
+   "library": [
+    "ابن باز"
+   ],
+   "lessons": [
+    "عبدالعزيز بن عبدالله بن باز"
+   ]
+  },
+  {
+   "n": "4",
+   "name": "محمد ناصر الدين الألباني",
+   "body": false,
+   "fatwa": [
+    "mohammad-alalbani"
+   ],
+   "library": [
+    "ناصر الدين الألباني"
+   ],
+   "lessons": [
+    "محمد ناصر الدين الألباني"
+   ]
+  },
+  {
+   "n": "5",
+   "name": "محمد بن صالح العثيمين",
+   "body": false,
+   "fatwa": [
+    "binothaimeen"
+   ],
+   "library": [
+    "ابن عثيمين"
+   ],
+   "lessons": [
+    "محمد بن صالح العثيمين"
+   ]
+  },
+  {
+   "n": "6",
+   "name": "عبد الله بن حميد",
+   "body": false,
+   "fatwa": [],
+   "library": [
+    "عبد الله بن حميد"
+   ],
+   "lessons": []
+  },
+  {
+   "n": "7",
+   "name": "عبد الله الغديان",
+   "body": false,
+   "fatwa": [],
+   "library": [],
+   "lessons": []
+  },
+  {
+   "n": "8",
+   "name": "صالح اللحيدان",
+   "body": false,
+   "fatwa": [],
+   "library": [
+    "صالح اللحيدان"
+   ],
+   "lessons": [
+    "صالح بن محمد اللحيدان"
+   ]
+  },
+  {
+   "n": "9",
+   "name": "صالح بن فوزان الفوزان",
+   "body": false,
+   "fatwa": [
+    "alfawzan"
+   ],
+   "library": [
+    "صالح الفوزان"
+   ],
+   "lessons": []
+  },
+  {
+   "n": "10",
+   "name": "عبد المحسن العباد",
+   "body": false,
+   "fatwa": [],
+   "library": [
+    "عبد المحسن العباد"
+   ],
+   "lessons": [
+    "عبدالمحسن بن حمد العباد"
+   ]
+  },
+  {
+   "n": "11",
+   "name": "عبد العزيز الراجحي",
+   "body": false,
+   "fatwa": [
+    "shrajhi"
+   ],
+   "library": [
+    "عبد العزيز الراجحي"
+   ],
+   "lessons": [
+    "عبدالعزيز بن عبدالله الراجحي"
+   ]
+  },
+  {
+   "n": "12",
+   "name": "صالح آل الشيخ",
+   "body": false,
+   "fatwa": [
+    "salih-alalsheikh"
+   ],
+   "library": [
+    "صالح آل الشيخ"
+   ],
+   "lessons": [
+    "صالح بن عبدالعزيز آل الشيخ"
+   ]
+  },
+  {
+   "n": "13",
+   "name": "عبد الرزاق البدر",
+   "body": false,
+   "fatwa": [],
+   "library": [
+    "عبد الرزاق بن عبد المحسن البدر"
+   ],
+   "lessons": [
+    "عبدالرزاق بن عبدالمحسن البدر"
+   ]
+  },
+  {
+   "n": "14",
+   "name": "سعد الخثلان",
+   "body": false,
+   "fatwa": [
+    "alkhathlan"
+   ],
+   "library": [],
+   "lessons": [
+    "سعد بن تركي الخثلان"
+   ]
+  },
+  {
+   "n": "15",
+   "name": "عثمان بن محمد الخميس",
+   "body": false,
+   "fatwa": [
+    "othmanalkhamees"
+   ],
+   "library": [
+    "عثمان الخميس"
+   ],
+   "lessons": [
+    "عثمان بن محمد الخميس"
+   ]
+  },
+  {
+   "n": "16",
+   "name": "مطلق الجاسر",
+   "body": false,
+   "fatwa": [
+    "aljasser"
+   ],
+   "library": [],
+   "lessons": [
+    "مطلق بن جاسر الجاسر"
+   ]
+  },
+  {
+   "n": "17",
+   "name": "عبدالسلام الشويعر",
+   "body": false,
+   "fatwa": [
+    "abdulsalam-al-shuwayer"
+   ],
+   "library": [
+    "عبد السلام الشويعر"
+   ],
+   "lessons": [
+    "عبدالسلام بن محمد الشويعر"
+   ]
+  },
+  {
+   "n": "B1",
+   "name": "اللجنة الدائمة",
+   "body": true,
+   "fatwa": [
+    "lajna"
+   ],
+   "library": [
+    "اللجنة الدائمة للبحوث العلمية والإفتاء"
+   ],
+   "lessons": []
+  },
+  {
+   "n": "B2",
+   "name": "هيئة كبار العلماء",
+   "body": true,
+   "fatwa": [],
+   "library": [],
+   "lessons": []
+  },
+  {
+   "n": "B3",
+   "name": "مجمع الفقه",
+   "body": true,
+   "fatwa": [],
+   "library": [],
+   "lessons": []
+  }
+ ],
+ "twoMen": [
+  [
+   "alfawzan",
+   "abdullah-alfuzan"
+  ],
+  [
+   "salih-alalsheikh",
+   "almufti"
+  ]
+ ]
+}

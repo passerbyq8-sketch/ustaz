@@ -519,6 +519,30 @@ function answerShapeViolations(reply) {
       const scholar = ASK.buildDepthInstruction('scholar');
       ok('scholar mode is still there', typeof scholar === 'string' && scholar.length > 200);
       eq('scholar mode asks for no preamble line', preambleMandates(scholar), []);
+      // ORDER CC45, ADDENDUM 1 (2026-12-27), PART G: THE TWO LONGER SETTINGS by the owner's word of 27 Dec. The old texts stay in api/ask.js byte for byte; the
+      // new ones are made out of them by the addendum's edits (lib/cc45-depth.js, its words taken from the addendum by code). The four values are the addendum's.
+      const DEPTH45 = await esm('lib/cc45-depth.js'); const h45 = (t) => require('crypto').createHash('sha256').update(String(t), 'utf8').digest('hex');
+      const OFF45 = { CC45_G_DEEP: 'off', CC45_G_SCHOLAR: 'off' }; const text45 = (depth, opts) => DEPTH45.cc45DepthText(depth, ASK.buildDepthInstruction(depth), opts);
+      const VALUES45 = { deep: ['362fbd399ae1e0a52c7ccf42828ec08c44fdf62cb3eba52e11a0af2c8329b04e', 1036, '2c5455ed684c03b598a0ecb47b28dc0f505f64038ae24cd883b36b9d7a49dbd5', 698],
+        scholar: ['d92f9e730ff6cb2f8bb8ff1af0ecba3206032f1b41e82eb193e9c289fd3bc8d1', 2019, 'e0ed0fffbc9d7a1368944d49fc4b937e15a64a104ad011d127ae3addde177534', 1912] };
+      for (const depth of ['deep', 'scholar']) {
+        const [oldSha, oldLen, newSha, newLen] = VALUES45[depth]; const own = 'CC45_G_' + depth.toUpperCase();
+        eq('CC45-Ga ' + depth + ': the old text is the approved one, letter for letter (its sha256 and its letters)', [h45(ASK.buildDepthInstruction(depth)), ASK.buildDepthInstruction(depth).length], [oldSha, oldLen]);
+        eq('CC45-Gb ' + depth + ': an adult\'s written turn receives the new text of the owner\'s addendum (its sha256 and its letters), with the switch not set and with it on',
+          [{}, { [own]: 'on' }].map((env) => [h45(text45(depth, { written: true, env })), text45(depth, { written: true, env }).length]), [[newSha, newLen], [newSha, newLen]]);
+        eq('CC45-Gc ' + depth + ': a turn that is not an adult\'s written one, a turn that does not say what it is, and the switch off (off, false, 0) receive the old text, letter for letter',
+          [{ written: false, env: {} }, { env: {} }, {}, ...['off', 'false', '0'].map((v) => ({ written: true, env: { [own]: v } })), { written: true, env: OFF45 }].map((o) => h45(text45(depth, o))), Array(7).fill(oldSha));
+      }
+      eq('CC45-Gd one setting\'s switch does not move the other\'s text', [h45(text45('deep', { written: true, env: { CC45_G_SCHOLAR: 'off' } })), h45(text45('scholar', { written: true, env: { CC45_G_DEEP: 'off' } }))], [VALUES45.deep[2], VALUES45.scholar[2]]);
+      eq('CC45-Ge the short setting still injects nothing', ['brief', 'normal', undefined].map((d) => text45(d, { written: true, env: {} })), ['', '', '']);
+      eq('CC45-Gf the new texts ask for no preamble line and no fixed heading', [preambleMandates(text45('deep', { written: true, env: {} })), preambleMandates(text45('scholar', { written: true, env: {} })), /\*\*تمهيد:?\*\*/u.test(text45('deep', { written: true, env: {} }))], [[], [], false]);
+      ok('CC45-Gg the new deep text still says positively that no fixed template is imposed', /ولا تفرِضْ على الجوابِ قالبَ عناوينَ ثابتًا/u.test(text45('deep', { written: true, env: {} })));
+      // an edit is made whole or not at all: old words that do not stand exactly once leave the text as it was handed
+      eq('CC45-Gh a text whose old words do not stand exactly once is returned whole', [DEPTH45.cc45DeepText('x' + DEPTH45.CC45_GDA + 'y'), DEPTH45.cc45DeepText(ASK.buildDepthInstruction('deep') + DEPTH45.CC45_GDA) === ASK.buildDepthInstruction('deep') + DEPTH45.CC45_GDA, DEPTH45.cc45ScholarText('z'), DEPTH45.cc45DeepText(''), DEPTH45.cc45ScholarText(null)],
+        ['x' + DEPTH45.CC45_GDA + 'y', true, 'z', '', '']);
+      const ADD45 = 'C:/Users/passe/projects/ustaz-archive/sessions/side-brain-d-2026-12-03/EZIK-ORDER-CC45-ADDENDUM-1-2026-12-27.md';
+      if (fs.existsSync(ADD45)) { const a45 = fs.readFileSync(ADD45, 'utf8').replace(/\r\n/g, '\n');
+        eq('CC45-Gi the words lost and gained are the addendum\'s own, read back out of it', ['GDA', 'GDB', 'GSA-OLD', 'GSA-NEW', 'GSB', 'GSC-OLD', 'GSC-NEW', 'GSD-OLD', 'GSD-NEW'].filter((n) => a45.split('\n==' + n + '==\n' + DEPTH45['CC45_' + n.replace('-', '_')] + '\n==/' + n + '==\n').length !== 2), []); }
     }
   }
 

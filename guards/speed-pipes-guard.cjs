@@ -381,7 +381,7 @@ function libraryPlain(markup) {
       const seenF = {};
       const citeF = (body) => {
         const said = writerText(body);
-        const m = new RegExp('\\[\\[(\\d+)\\]\\] \u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F).exec(said);
+        const m = new RegExp('\\[\\[(\\d+)\\]\\] (?:\\[[^\\]\\n]+\\] )?\u0641\u062a\u0648\u0649 \u2014 ([^\\n\u2014]+) \u2014 [^\\n]* \u2014 \u0627\u0644\u0643\u062a\u0627\u0628: ' + COLL_F).exec(said); // (CC45 S3: the row is a roster scholar's -- the owner's tag in square brackets may stand before the label)
         seenF.label = !!m; seenF.ref = m ? Number(m[1]) : 0; seenF.name = m ? m[2].trim() : '';
         const words = String(recF.content.answer || '').replace(/\s+/gu, ' ').trim().split(' ').slice(0, 14).join(' ');
         seenF.sentence = '\u0642\u0627\u0644 \u0627\u0644\u0634\u064a\u062e ' + seenF.name + ': ' + words;
@@ -2825,16 +2825,84 @@ function libraryPlain(markup) {
       const unmarked = await turn(q27, null);
       const askSrc27 = require('fs').readFileSync(path.join(REPO, 'api/ask.js'), 'utf8');
       const bwSrc27 = require('fs').readFileSync(path.join(REPO, 'lib/before-writing-v2.js'), 'utf8');
-      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name',
-        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 11 && new Set(BW2.BW2_BLOCK_WHY).size === 11
+      ok('CC27-Cd the word is closed and says why: the judge marked none (no_direct), the title floor refused the one it marked (floor); every word a turn gave is of the list, the list is frozen, and the [bw2] line carries it name for name (CC45 X3: a twelfth word, items_cut, and its seat; CC45 N2: a thirteenth, named_absent, and its seat; CC45 S5: a fourteenth, senior_kept, and its seat)',
+        why27(unmarked) === 'no_direct' && why27(ctl) === 'floor' && Object.isFrozen(BW2.BW2_BLOCK_WHY) && BW2.BW2_BLOCK_WHY.length === 14 && new Set(BW2.BW2_BLOCK_WHY).size === 14
         && [noOrder, first, behind, behindPlain, twoRead, twoReadNoOrder, oneRead, afterBook, beforeBook, unmarked, ctl].every((r) => BW2.BW2_BLOCK_WHY.includes(why27(r)))
-        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 6,
+        && /blockWhy: t\.blockWhy/u.test(askSrc27.slice(askSrc27.indexOf("console.log('[bw2]', {"))) && bwSrc27.split('telemetry.blockWhy = ').length === 9,
         ascii(JSON.stringify([why27(unmarked), why27(ctl), bwSrc27.split('telemetry.blockWhy = ').length])));
       ok('CC27-Ce nothing else of the block moved: the gate reads the applied reading\'s parts and the understood ones, the floor is the one of before, and the judge is asked what it was asked',
         bwSrc27.includes("  if (band === 'adult' && !judged.unjudged && !partedTurn && !understoodTurn) {\n") && bwSrc27.includes('  const understoodTurn = understoodParts.length > 1;\n')
         && bwSrc27.includes('      if (rec && recordUsableAsFatwa(rec) && directMatchFloor(question, row.title, rec.question).ok) {\n')
         && bwSrc27.includes("        if (held && judgeOrderGiven && judgeRank.get(held) !== 0) { telemetry.blockWhy = 'not_first'; continue; }\n")
         && require('crypto').createHash('sha256').update(BW2.BW2_JUDGE_SYSTEM).digest('hex').slice(0, 16) === '5ead5cebafe0a005');
+      // ---------------------------------------------------------------- CC45 X2, X3 (2026-12-27): THE SHORT BOX'S PAGE MARK AND THE ANSWER OF SEVERAL ITEMS
+      // MEASURED before (CC44 D3; the store's own files, CC45-evidence/P0c-X3-ITEM-RUNS-base.txt): the short box kept a page mark that stands as a sentence of
+      // its own, and a short answer cut inside a run of lettered or numbered items showed some of the items. The texts below are made of the store record's own
+      // words (no word of this file), with the marks and the heads set by code.
+      {
+        const FF45 = await esm('lib/full-fatwa.js');
+        const rec45 = storeRecord(host27, id27);
+        const W45 = String(rec45.content.answer).split(/\s+/u).map((w) => w.replace(/[^\u0621-\u064a]/gu, '')).filter((w) => w.length > 1);
+        const say45 = (i, n = 18) => Array.from({ length: n }, (_, k) => W45[(i * n + k) % W45.length]).join(' ');
+        const LET45 = ['\u0623', '\u0628', '\u062c', '\u062f', '\u0647', '\u0648'];
+        const SIX45 = LET45.map((l, i) => l + ' - ' + say45(i) + ' .').join(' ');
+        const NUM45 = say45(7, 6) + ' : ' + [1, 2, 3, 4, 5, 6].map((n, i) => n + '- ' + say45(i) + ' .').join(' ');
+        const MARK45 = '(19/354)';
+        const SHORT45 = say45(0, 30) + ' . ' + MARK45;
+        const record45 = (answer) => ({ contentMode: 'written_fatwa', fullTextComplete: true, truncated: false, omittedChars: 0, displayPolicy: 'full', question: String(rec45.content.question), answer });
+        const shown45 = (block) => String(block).replace(/<fatwafull[\s\S]*<\/fatwafull>/u, '');
+        const D45 = FF45.dropBarePageMarks;
+        const plain45 = say45(1) + ' . ' + say45(2) + ' .';
+        ok('CC45-Xb A PAGE MARK THAT STANDS AS A SENTENCE OF ITS OWN (the box\'s body): a pair of numbers in round brackets after a sentence\'s end, at the body\'s end or before a line break, goes with the spaces before it; one with a stop of its own before the line\'s end goes with that stop; in the other digits too; a pair after a word, after a quotation mark or a bracket, or with text after it stays -- the page of a book its sentence names; a body with no such mark is the same string',
+          D45(say45(0) + ' . ' + MARK45) === say45(0) + ' .' && D45(say45(0) + ' .\n' + MARK45 + '\n') === say45(0) + ' .'
+          && D45(say45(0) + ' . ' + MARK45 + ' .\n' + say45(1) + ' .') === say45(0) + ' .\n' + say45(1) + ' .'
+          && D45(say45(0) + ' . (\u0661\u0669/\u0663\u0665\u0664)') === say45(0) + ' .' && D45(say45(0) + ' \u061f ' + MARK45) === say45(0) + ' \u061f'
+          && [say45(0) + ' ' + MARK45, say45(0) + ' " ' + MARK45 + ' .', say45(0) + ' ) ' + MARK45, say45(0) + ' . ' + MARK45 + ' ' + say45(1), say45(0) + ' . ' + MARK45 + ' : ' + say45(1), say45(0) + ' . ' + MARK45 + ' . ' + say45(1) + ' .', say45(0) + ' . ' + MARK45 + ' \u060c ' + say45(1) + ' .', MARK45 + ' . ' + say45(1) + ' .', say45(0) + ' . (19) .', say45(0) + ' . (19/354/2) .', plain45, '']
+            .every((t) => D45(t) === t),
+          ascii(JSON.stringify([D45(say45(0) + ' . ' + MARK45).endsWith(' .'), D45(say45(0) + ' ' + MARK45).endsWith(MARK45)])));
+        const briefOn45 = FF45.serverOwnedBlock(record45(SHORT45), [], { band: 'adult', brief: true, pageMarks: true });
+        const briefOff45 = FF45.serverOwnedBlock(record45(SHORT45), [], { band: 'adult', brief: true });
+        const wholeOn45 = FF45.serverOwnedBlock(record45(SHORT45), [], { band: 'adult', brief: false, pageMarks: true });
+        ok('CC45-Xb2 the box drops it in its brief branch alone and on the turn\'s word alone: with the word the short box\'s shown text holds no page mark and ends on the answer\'s own stop, and the text behind the full-text button holds the mark, byte for byte the text of before; without the word the short box is the box of before, mark and all; the whole block of the other settings keeps the mark',
+          !shown45(briefOn45).includes(MARK45) && shown45(briefOn45).trimEnd().endsWith(' .') && shown45(briefOff45).includes(MARK45) && fullOf(briefOn45).includes(MARK45) && fullOf(briefOn45) === fullOf(briefOff45)
+          && shown45(briefOff45).replace(' ' + MARK45, '') === shown45(briefOn45) && wholeOn45.includes(MARK45) && wholeOn45 === FF45.serverOwnedBlock(record45(SHORT45), [], { band: 'adult', brief: false }),
+          ascii(JSON.stringify([shown45(briefOn45).includes(MARK45), shown45(briefOff45).includes(MARK45), fullOf(briefOn45).includes(MARK45)])));
+        const run45 = (t) => FF45.fatwaItemRun(t);
+        const labels45 = (t) => run45(t).map((h) => h.label).join('');
+        const inside45 = (answer) => FF45.briefCutInsideItemRun(record45(answer), { pageMarks: true });
+        const heads45 = (block) => LET45.filter((l) => shown45(block).includes(l + ' - ')).length;
+        const CALLS45 = say45(0, 6) + ' (1) ' + say45(1, 6) + ' (2) ' + say45(2, 6) + ' (3) ' + say45(3, 80) + ' .';
+        const NOTES45 = say45(0, 30) + ' .\n__________\n(1) ' + say45(1) + ' .\n(2) ' + say45(2) + ' .\n(3) ' + say45(3, 60) + ' .';
+        const LATE45 = Array.from({ length: 8 }, (_, i) => say45(i) + ' .').join(' ') + ' ' + SIX45;
+        const TWO45 = LET45.slice(0, 2).map((l, i) => l + ' - ' + say45(i, 12) + ' .').join(' ');
+        const LASTLONG45 = LET45.slice(0, 3).map((l, i) => l + ' - ' + say45(i, 12) + ' .').join(' ') + ' ' + Array.from({ length: 8 }, (_, i) => say45(i + 3) + ' .').join(' ');
+        ok('CC45-Xc AN ANSWER THAT IS A RUN OF LETTERED OR NUMBERED ITEMS, READ BY STRUCTURE: six lettered heads and six numbered ones after a colon are a run of six; marks that stand after a word (a footnote\'s call, a verse\'s number) are no heads; what stands under a ruled line is not read; a first letter with no second is no run; the short box\'s cut falls INSIDE the run of the six-item answers (the box of before shows some of the items and the cut mark) and not where the answer fits, where the run begins after the cut, or where the cut falls after the run\'s end; a record that is no usable fatwa is never such an answer',
+          labels45(SIX45) === LET45.join('') && run45(NUM45).length === 6 && run45(NUM45).map((h) => h.label).join('') === '123456' && run45(SIX45)[0].at === 0 && run45(SIX45).end > run45(SIX45)[5].at
+          && run45(CALLS45).length === 0 && run45(NOTES45).length === 0 && run45(plain45).length === 0 && run45(LET45[0] + ' - ' + say45(0) + ' . ' + LET45[2] + ' - ' + say45(1) + ' .').length === 0
+          && inside45(SIX45) === true && inside45(NUM45) === true && heads45(FF45.serverOwnedBlock(record45(SIX45), [], { band: 'adult', brief: true })) < 6 && shown45(FF45.serverOwnedBlock(record45(SIX45), [], { band: 'adult', brief: true })).trimEnd().endsWith('\u2026')
+          && inside45(TWO45) === false && inside45(LATE45) === false && inside45(LASTLONG45) === false && inside45(CALLS45) === false && inside45(plain45) === false
+          && FF45.briefCutInsideItemRun({ ...record45(SIX45), truncated: true }) === false && FF45.briefCutInsideItemRun(null) === false,
+          ascii(JSON.stringify([labels45(SIX45).length, run45(NUM45).length, run45(CALLS45).length, run45(NOTES45).length, inside45(SIX45), inside45(NUM45), inside45(TWO45), inside45(LATE45), inside45(LASTLONG45), SIX45.length])));
+        // through the turn: the store answers with the record of rows CC27-C, its answer replaced by the text named
+        const swap45 = (answer) => async (u) => { const r = await replay(u); if (!r.ok) return r; let j = null; try { j = JSON.parse(await r.text()); } catch { return r; } let hit = 0;
+          const walk = (o) => { if (!o || typeof o !== 'object') return; if (String(o.id) === String(id27) && o.content && typeof o.content.answer === 'string' && String(o.source && o.source.url || '').includes(host27)) { o.content.answer = answer; hit += 1; } for (const v of Object.values(o)) walk(v); };
+          walk(j); if (!hit) return r; const body = JSON.stringify(j); return { ...r, text: async () => body, json: async () => JSON.parse(body) }; };
+        const xOff45 = async (fn) => { const keep = process.env.CC45_X_BOX; process.env.CC45_X_BOX = 'off'; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC45_X_BOX; else process.env.CC45_X_BOX = keep; } };
+        const itemsOn = await turn(q27, title27, null, BW2, swap45(SIX45), { cite: cite27 });
+        const itemsOff = await xOff45(() => turn(q27, title27, null, BW2, swap45(SIX45), { cite: cite27 }));
+        const itemsTwo = await turn(q27, title27, null, BW2, swap45(SIX45), { cite: cite27, understood: ['ONE', 'TWO'] });
+        ok('CC45-Xd THE SHORT BOX DOES NOT OPEN WHERE ITS CUT WOULD FALL INSIDE A RUN OF ITEMS (the turn): the stored fatwa the judge marked, its answer six lettered items longer than the box -- no box opens the reply, the word says items_cut, and the fatwa is still a row the writer cites; with the row CC45_X_BOX off the box opens as before with some of the items and the cut mark; a turn of two understood questions is the turn of before (its own word)',
+          !itemsOn.text.includes(HEAD27.slice(3)) && itemsOn.out.telemetry.directFatwa !== true && why27(itemsOn) === 'items_cut' && cited27(itemsOn)
+          && itemsOff.text.startsWith(HEAD27) && itemsOff.out.telemetry.directFatwa === true && why27(itemsOff) === 'shown_no_order' && heads45(itemsOff.text) > 0 && heads45(itemsOff.text) < 6
+          && why27(itemsTwo) === 'understood_parts',
+          ascii(JSON.stringify([why27(itemsOn), itemsOn.out.telemetry.directFatwa, cited27(itemsOn), why27(itemsOff), heads45(itemsOff.text), why27(itemsTwo)])));
+        const markOn = await turn(q27, title27, null, BW2, swap45(SHORT45));
+        const markOff = await xOff45(() => turn(q27, title27, null, BW2, swap45(SHORT45)));
+        ok('CC45-Xe THE SHORT BOX DROPS THE PAGE MARK (the turn): the stored fatwa\'s answer ends on a page mark after its last stop -- the box opens, its shown text holds no mark, the text behind the full-text button holds it; with the row CC45_X_BOX off the reply is the reply of before, the mark in the box, and the two replies differ by the mark alone',
+          markOn.text.startsWith(HEAD27) && markOn.out.telemetry.directFatwa === true && !shown45(markOn.text).includes(MARK45) && fullOf(markOn.text).includes(MARK45)
+          && markOff.text.startsWith(HEAD27) && shown45(markOff.text).includes(MARK45) && markOff.text.replace(' ' + MARK45, '') === markOn.text,
+          ascii(JSON.stringify([markOn.text.startsWith(HEAD27), shown45(markOn.text).includes(MARK45), shown45(markOff.text).includes(MARK45), markOff.text.replace(' ' + MARK45, '') === markOn.text])));
+      }
     }
     // ---------------------------------------------------------------- CC27 B1 (2026-12-20): THE TABLE THE READER DID NOT SEE -- A MEASURE AND TWO COUNTS
     // MEASURED (LIVE12 message 1): the reader asked for a table and the page showed none. The fact from the live page (what the page

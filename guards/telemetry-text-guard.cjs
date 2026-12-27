@@ -524,6 +524,23 @@ const KEEP_FIELDS = [
   // supported no sentence that cites them (never shown); cardsOverCeiling: a count, the supported cards the turn's one ceiling left out. Printed on an
   // adult's written turn of the before-writing road, beside cardsSent, and on no other. Three numbers: never a row, a title, a page or a word. Row R1.
   'cardsAtEnd', 'cardsNeverSupported', 'cardsOverCeiling',
+  // CC45 V (order of 2026-12-27). [bw2] -- versesDropped: a count, the verse cards dropped at the end of the reply because what was released neither
+  // quotes their verse nor names it by sura and number. Printed on an adult's written turn of one question of the before-writing road where the row
+  // CC45_V_VERSE is not off, and on no other. A number: never a verse, a sura's name or a word of the reply. Rows CC45-Va to Vd (speed-bw2).
+  'versesDropped',
+  // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
+  // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
+  // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with
+  // namedAsked 1 -- namedKept (the kept rows that are his), namedAbsence (0/1: the server's line that no text of his was found was said),
+  // namedHeld (the units held because they name him), namedNoHandover (0/1: a hand-over to the older road was stood down). Numbers: never his
+  // name, his id, a row or a word of the question or the reply. Rows CC45-Na to Ng (speed-bw2).
+  'namedAsked', 'namedTwoMen', 'namedKept', 'namedAbsence', 'namedHeld', 'namedNoHandover',
+  // CC45 S (order of 2026-12-27). [bw2] -- three numbers of the senior scholars' rows, printed on an adult's written turn of one question of the
+  // before-writing road where the row CC45_S_SENIOR is not off, and on no other: seniorRows (the rows kept for the writer whose sayer is on the
+  // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a
+  // stored fatwa was not let open the reply because its sayer is not on the roster and a tagged row is among the kept). Numbers: never a name, an id,
+  // a row or a word of the question or the reply. Rows CC45-Sa to Sh (speed-bw2).
+  'seniorRows', 'seniorLine', 'seniorBoxDown',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
   // held_sentence | held_heading | held_both | none), asked (a boolean), why (the closed words of lib/absence-check.js ABSENCE_WHY), state (word |
@@ -1102,8 +1119,9 @@ const sweep = (source, file) => {
           bw2Block.includes(LINE_R1) && askNow.split(LINE_R1).length === 2 && askNow.split('cardsAtEnd').length === 4 && askNow.split('cardsNeverSupported').length === 3 && askNow.split('cardsOverCeiling').length === 3
           && libNow.split('  if (Number.isInteger(summary.cardsAtEnd)) { telemetry.cardsAtEnd = summary.cardsAtEnd; telemetry.cardsNeverSupported = summary.cardsNeverSupported; telemetry.cardsOverCeiling = summary.cardsOverCeiling; }').length === 2
           && libNow.split('telemetry.cardsAtEnd').length === 2 && libNow.split('telemetry.cardsNeverSupported').length === 2 && libNow.split('telemetry.cardsOverCeiling').length === 2
-          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling } : {}),').length === 2
-          && unitsNowR.split('    cardsAtEnd += cardsSent - before;').length === 2 && unitsNowR.split('cardsOverCeiling += 1;').length === 2
+          // CC46 C: a waiting card takes no place until the end, so the ceiling is counted at two seats, and a summary read before the turn sends them adds those that will get none (a difference of two lengths)
+          && unitsNowR.split('        ...(cardsWide ? { cardsAtEnd, cardsNeverSupported: [...owedCards.keys()].filter((row) => !waitingCards.has(row)).length, cardsOverCeiling: cardsOverCeiling + lateLeft } : {}),').length === 2 && unitsNowR.split('const lateLeft = lateAll - late.length;').length === 2
+          && unitsNowR.split('    cardsAtEnd += cardsSent - before;').length === 2 && unitsNowR.split('cardsOverCeiling += 1;').length === 3
           && wordedR !== askNow && sweep(wordedR, 'api/ask.js').some((x) => x.rule === 'B') && !sweep(askNow, 'api/ask.js').some((x) => x.rule === 'B'));
       }
       const wordList = (list) => Array.isArray(list) && Object.isFrozen(list) && list.every((w) => /^[a-z_]+$/.test(w));

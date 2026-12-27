@@ -541,6 +541,17 @@ const stripComments = (s) => String(s)
       once('حديث «من حج ولم يزرني فقد جفاني» حديث موضوع.') === TD.TAKHRIJ_DISCLOSURE);
     ok('R5 control: the words «تخريج الحديث» inside a sentence are not the head',
       once('وأما تخريج الحديث: فقد رواه ابن ماجه، وهو حديث ضعيف.') === TD.TAKHRIJ_DISCLOSURE);
+    // ORDER CC45, T4 (2026-12-27): MEASURED on LIVE33 Q5 -- the reply cited the takhrij books themselves and the note said its grade is not from the takhrij books. The list of
+    // primary takhrij sources is empty; the books are the ladder's. The caller hands the rows the reply cites; one of them of a ladder book stands the note down.
+    {
+      const LAD45 = await esm('lib/takhrij-ladder.js'); const GRADED = once(H01_BODY); const cite = (cited) => TD.takhrijDisclosureOnce(H01_BODY, TD.TAKHRIJ_DISCLOSURE, cited);
+      const ladder = { kind: 'lib_book', subjectId: LAD45.TAKHRIJ_LADDER_IDS[0] }; const other = { kind: 'lib_book', subjectId: 'FC-003727' }; const page = { kind: 'fatwa', url: 'https://binbaz.org.sa/fatwas/1' };
+      ok('CC45-Tf a cited row of a book of the ladder: the note is not written, first or last among the rows, whichever book of the ladder it is',
+        GRADED === TD.TAKHRIJ_DISCLOSURE && cite([ladder]) === '' && cite([page, other, ladder]) === '' && LAD45.TAKHRIJ_LADDER_IDS.every((id) => cite([{ subjectId: id }]) === ''));
+      ok('CC45-Tf [control] rows of other books and pages, no row, a row that names no book, and a caller that hands nothing: the note, letter for letter, as before',
+        [[other, page], [page], [], [null, {}], null, undefined].every((cited) => cite(cited) === TD.TAKHRIJ_DISCLOSURE) && !LAD45.TAKHRIJ_LADDER_IDS.includes(other.subjectId) && TD.citesLadderBook(null) === false && TD.citesLadderBook([other]) === false && TD.citesLadderBook([other, ladder]) === true);
+      ok('CC45-Tf the older road hands no rows: its two calls are the calls of before', fs.readFileSync(path.join(REPO, 'api/ask.js'), 'utf8').split(/takhrijDisclosureOnce\([^()]*, takhrijNote\)/u).length === 3);
+    }
     // AND THE COMPOSER USES THE SAME NAME, so the two cannot drift apart.
     const TK = fs.readFileSync(path.join(REPO, 'lib/takhrij.js'), 'utf8');
     const codeLines = TK.split('\n').filter((l) => !/^\s*(\/\/|\*)/u.test(l));
