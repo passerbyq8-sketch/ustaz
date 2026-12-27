@@ -291,13 +291,14 @@
   function persistOnce() { var r = rec(); if (r.persist) return; r.persist = 1; put(r); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function () {}, function () {}); } catch (e) {} }
   // after a job: a whole piece is marked done under this tag; a piece of which nothing at all is kept (a download that never began:
   // no network, no room) is not marked as wanted, so it reads 'not downloaded' and not 'partly downloaded'
-  function settleRecord(ms) {
+  function settleRecord(ms, byItself) {
     var r = rec();
     ms.forEach(function (m) {
       if (whole(m)) { r.done[m] = idx.tag; return; }
       var f = idx.pieces[m].files, i, any = false; for (i = 0; i < f.length && !any; i++) any = has(idx.files[f[i]]);
       if (!any) { delete r.want[m]; delete r.done[m]; }
     });
+    if (r.all !== 1 && !(byItself && r.all === 0) && members('all').every(whole)) r.all = 1;   // ORDER KIDS14, T1: everything is kept whole on this device (see off.topUp)
     put(r);
   }
 
@@ -326,7 +327,7 @@
     j.total = rows.reduce(function (a, row) { return a + row[1]; }, 0);
     j.done = j.total - need.concat(late).reduce(function (a, row) { return a + row[1]; }, 0) - (last ? last[1] : 0);
     j.asked = need.length + late.length + (last ? 1 : 0); emit(true);
-    if (!need.length && !late.length && !last) { settleRecord(j.members); return Promise.resolve({ ok: true, asked: 0 }); }
+    if (!need.length && !late.length && !last) { settleRecord(j.members, !!j.auto); return Promise.resolve({ ok: true, asked: 0 }); }
     if (!off.online()) { j.softOpen = {}; settleRecord(j.members); return Promise.resolve({ ok: false, why: 'needNet' }); }
     return room(j.total - j.done).then(function (ok) {
       if (!ok) return { ok: false, why: 'noSpace' };
@@ -361,7 +362,7 @@
           });
         });
       });
-    }).catch(function (e) { return { ok: false, why: gone(ctl && ctl.signal) ? 'stopped' : why(e) }; }).then(function (out) { j.softOpen = {}; if (j.softLeft) out.recitationLeft = j.softLeft; settleRecord(j.members); hzLeft(j.members, out.ok); return out; });
+    }).catch(function (e) { return { ok: false, why: gone(ctl && ctl.signal) ? 'stopped' : why(e) }; }).then(function (out) { j.softOpen = {}; if (j.softLeft) out.recitationLeft = j.softLeft; settleRecord(j.members, !!j.auto); hzLeft(j.members, out.ok); return out; });
   }
   function pump() {
     if (job || !jobs.length) return;
@@ -393,7 +394,8 @@
       var j = { auto: auto, id: id, members: ms, done: 0, total: 0, asked: 0, slow: !!(opt && opt.slow), gate: (opt && opt.gate) || null };
       j.promise = new Promise(function (res) { j.res = res; });
       // ORDER KIDS14, H4: a person's download goes before every one that began by itself: the running one gives way and goes on after it
-      if (auto) jobs.push(j);
+      if (auto && id !== 'all') { for (i = 0; i < jobs.length && jobs[i].id !== 'all'; i++); jobs.splice(i, 0, j); if (job && job.auto && job.id === 'all') { job.yielded = true; halted = true; cutNow(); } }   // T1: the part the child is about to learn goes before the top-up
+      else if (auto) jobs.push(j);
       else { for (i = 0; i < jobs.length && !jobs[i].auto; i++); jobs.splice(i, 0, j); if (job && job.auto) { job.yielded = true; halted = true; cutNow(); } }
       off.last = null; emit(true); pump();
       return j.promise;
@@ -403,7 +405,8 @@
     // ORDER KIDS14, H4: what a person stops is the download that runs, and those a person asked for behind it; one that would begin by
     // itself stays in its place, unless it is what was stopped
     var q = jobs, r = rec(); jobs = [];
-    if (job) { hold(r, job.id, job.members); put(r); }
+    if (job) hold(r, job.id, job.members);
+    q.forEach(function (j) { if (!j.auto) held0(r, j.id); }); put(r);
     q.forEach(function (j) { if (j.auto && !isHeld(j.auto.id, r)) jobs.push(j); else j.res({ ok: false, why: 'stopped' }); });
     halted = true; cutNow();
     emit(true);
@@ -416,10 +419,11 @@
   // on this device, until a person downloads it.
   var autos = {};
   off.autoPart = function () { return 'hz.' + (((B.content || {}).hafiz || {}).openAtStart || [30])[0]; };
-  function isHeld(id, r) { r = r || rec(); return !!(r.hold && r.hold[id]); }
+  function isHeld(id, r) { r = r || rec(); return id === 'all' ? r.all !== 1 : !!(r.hold && r.hold[id]); }
   off.isHeld = function (id) { return isHeld(id); };
-  function hold(r, id, ms) { var a = off.autoPart(); if (ms.indexOf(a) >= 0) { r.hold = r.hold || {}; r.hold[a] = 1; } }
-  function free(r, id, ms) { var a = off.autoPart(); if (r.hold && ms.indexOf(a) >= 0) delete r.hold[a]; }
+  function held0(r, id) { if (!isHz(id) && r.all) r.all = 0; }   // T1: a stop or a delete of anything of "everything" ends the top-up on this device
+  function hold(r, id, ms) { var a = off.autoPart(); held0(r, id); if (ms.indexOf(a) >= 0) { r.hold = r.hold || {}; r.hold[a] = 1; } }
+  function free(r, id, ms) { var a = off.autoPart(); if (id === 'all' && r.all === 0) r.all = 1; if (r.hold && ms.indexOf(a) >= 0) delete r.hold[a]; }
   off.autoOf = function (id) { return autos[id] || null; };
   // drop(id): the stop on the child's map. It ends that part's own download and no other: when a parent's download runs before it, that one goes on.
   off.drop = function (id) {
@@ -440,6 +444,14 @@
       emit(true); return out;
     });
     emit(true); return A.promise;
+  };
+
+  // ORDER KIDS14, T1: a device that had kept "everything" (the record's all: 1 once every piece of it was whole; 0 after a person's stop or
+  // delete, until everything is downloaded again) and that a landing left short: the new files come by themselves, under the same table as
+  // the memorizer's open part (never on mobile data or with "save data"), in the slow lane and the calm. Nothing of it is shown to the child.
+  off.topUp = function () {
+    if (!off.isReady() || rec().all !== 1 || B.netAsks() || members('all').every(whole)) return Promise.resolve(null);
+    return off.fits('all').then(function (ok) { return ok && !B.netAsks() ? off.auto('all') : null; });
   };
 
   // ---------- deleting ----------
@@ -508,12 +520,14 @@
   // Until all of that is done the old document and its old addresses are whole, so with no network the section still opens.
   function migrate(c, oldKey) {
     return c.match(oldKey).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }).then(function (old) {
-      var r = rec(), bySum = {}, carry = [], fetchRows = [], copies = [], doc = idx.files[idx.at[idx.doc]], st = { copied: 0, asked: 0, removed: 0 };
+      var r = rec(), bySum = {}, carry = [], fetchRows = [], copies = [], was0 = 0, whole1 = 0, doc = idx.files[idx.at[idx.doc]], st = { copied: 0, asked: 0, removed: 0 };
       if (old && old.files) old.files.forEach(function (row) { var k = keyOf(row[0]); if (row[2] && have[k] && (versioned(k) || sums[k] === row[2])) bySum[row[2]] = k; });
       idx.ids.forEach(function (m) {
         var was = old && old.pieces && old.pieces[m], whole0 = !!was && was.files.every(function (i) { var row = old.files[i], k = keyOf(row[0]); return !row[2] || !!have[k]; });
         if (r.want[m] || whole0) carry.push(m);
+        if (was && !was.strict) { was0++; if (whole0) whole1++; }
       });
+      if (r.all == null && was0 && whole1 === was0) r.all = 1;   // ORDER KIDS14, T1: kept whole before the record had a word for it
       if (carry.length && carry.indexOf('core') < 0) carry.unshift('core');
       rowsOf(carry).forEach(function (row) { if (soft(row) || has(row) || row === doc) return; if (bySum[row[2]]) copies.push(row); else fetchRows.push(row); });   // a recitation file keeps its address across a landing: nothing to move; one that is missing is asked for below, quietly
       var needDoc = carry.length && !has(doc);
@@ -532,7 +546,7 @@
           // ORDER KIDS14, H2: while the parts' lists are not read, a file of another host is never taken for a dead one
           var dead = Object.keys(have).filter(function (k) { return !live[k] && !(far(k) && !hz); });
           return Promise.all(dead.map(function (k) { return c.delete(k).then(function () { delete have[k]; delete sums[k]; st.removed++; }); }));
-        }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); put(r); settleRecord(carry); return st; });
+        }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); put(r); settleRecord(carry, true); return st; });
     });
   }
   // The same tag, another index: a file was replaced with no change of tag (the owner's words, or one of the app's own files).
@@ -699,8 +713,8 @@
           var lack = idx.ids.filter(function (m) { return r.want[m] && short.indexOf(m) < 0 && whole(m) && softLack(m); });
           if (lack.length && Date.now() - (r.softAt || 0) < 86400000) lack = [];
           if (lack.length) { r.softAt = Date.now(); put(r); }
-          if (!short.length && !lack.length) return off.settled;
-          return short.concat(lack).reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { return off.settled; });
+          if (!short.length && !lack.length) { off.topUp(); return off.settled; }   // ORDER KIDS14, T1
+          return short.concat(lack).reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { off.topUp(); return off.settled; });
         });
       });
     }).catch(function () { return null; });

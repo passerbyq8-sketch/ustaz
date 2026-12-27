@@ -223,7 +223,8 @@
     el('path', { d: 'M7.8 12.4l2.900 2.900 5.500-6', 'class': 'km-done' });
     m.appendChild(svg);
     function read() {
-      if (B.off && B.off.isReady()) { var S = B.off.state(piece); return S.state === 'done' ? { s: 'done', p: 100 } : S.state === 'busy' ? { s: 'busy', p: S.p } : { s: busy ? 'busy' : 'none', p: 0 }; }
+      if (B.off && B.off.isReady()) { var S = B.off.state(piece); if (S.auto === 'all') return { s: S.rest === 'done' ? 'done' : busy ? 'busy' : 'none', p: 0 };   // ORDER KIDS14, T1: the top-up of everything is not shown to the child
+        return S.state === 'done' ? { s: 'done', p: 100 } : S.state === 'busy' ? { s: 'busy', p: S.p } : { s: busy ? 'busy' : 'none', p: 0 }; }
       return { s: busy ? 'busy' : 'none', p: 0, unknown: B.keptAny };   // something is kept and the keeper is not read yet: not known
     }
     function paint() {
