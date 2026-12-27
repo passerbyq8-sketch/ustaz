@@ -3802,14 +3802,24 @@ export default async function handler(req, res) {
       // turn the text is held to its end and read against the table first. Everywhere else the closed word says why, and the turn is as before.
       if (!estateTurn && band === 'adult' && !spoken && cureOn('SH') && !generalWriter && !halves && !taskBeside && !documentAsked && !(onRoad && besideWord.word) && asksEstateDivision(questionText)) {
         const { readEstate, workEstate, estateBlock, estateLine, estateExplanation } = await import('../lib/estate-reply.js');
-        const work = workEstate(readEstate(questionText)); let why = work.why;
+        // CC47 R: THE ROWS CARRY THEIR REASONS AND NO MODEL IS ASKED. MEASURED (LIVE36 Q2): the table left at once and then the reader waited 20 to 30 seconds for a writer whose words
+        // could only repeat it or contradict it. Each row now says why, in the owner's sentence for the rule that gave the share, and the turn closes under the
+        // block: no writer, no search, no reviewer, by this road's own closing below. Off: the block and the writer of before.
+        const reasons = cureOn('RR');
+        const work = workEstate(readEstate(questionText, { more: reasons })); let why = work.why;
         if (!why) {
-          const block = estateBlock(work);
+          const block = estateBlock(work, { reasons });
           if (liveFreeBrainUnits.push({ piece: block, text: block })) estateTurn = { block, line: estateLine(work), keep: (text) => estateExplanation(text, work), lost: false };
           else why = 'no_stream';
           if (estateTurn && onRoad) besideWord.close(); // the road has begun to speak: a later word changes nothing (lib/turn-kind.js)
         }
         console.log('[estate]', { seat: 'shares', used: estateTurn ? 1 : 0, why, persons: estateTurn ? work.rows.length : 0 });
+        if (estateTurn && reasons) {
+          freeUpstream.cleanup();
+          answerLog.note({ path: 'free-brain', hits: hitsFromSpend([]), held: {}, continued: 0, truncated: false, ...sourceNoteFields(readerSources('free-brain', [])) });
+          console.log('[free-brain/turn]', { domain: null, rounds: 0, modelCalls: 0, tools: [], providerCalls: 0, retrieved: 0, cited: [], cards: 0, citationRetries: 0, truncated: false, deliveredStop: null });
+          return emitFreeBrain('', []);
+        }
       }
       let out;
       try {

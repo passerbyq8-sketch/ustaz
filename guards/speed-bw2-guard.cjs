@@ -3473,7 +3473,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS',
         'BW_FAST_MODEL', 'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE',
         // BRAIN-A: cleared before every drive, so the reading switch a tied row sets (REQUEST_PLAN_V1=off) does not stay for the next row
-        'REQUEST_PLAN_V1'];
+        'REQUEST_PLAN_V1',
+        // CC47 R (2026-12-27): cleared before every drive for the same reason: rows R2a and R2b set it
+        'CC47_R_REASONS'];
       const saved = {};
       for (const k of ENV_KEYS) saved[k] = process.env[k];
       const realFetch = globalThis.fetch;
@@ -3633,12 +3635,12 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
 
         // SPEED FIX 1, R1/R2: through the real handler, each question is a DEEN turn on the free-brain
         // seat that BW2 leaves alone -- today's tool loop answers it (its first round carries tools).
-        const today = async (q) => {
+        const today = async (q, more = {}) => {
           // BRAIN-A (2026-11-11; order EZIK-ORDER-BRAIN-A section 5): R1a, R1b, R2a, R2b find today's tool loop as the FIRST model
           // call of the turn (`r.model[0].tools`). With the reading on, the first model call is the reading's. These rows describe
           // today's readers and run in the fallback configuration, the reading switch off; no expected value is changed. That a
           // real text request keeps this route WITH the reading on is guards/request-plan-guard.cjs row I7f.
-          const r = await drive(q, { env: { REQUEST_PLAN_V1: 'off' } });
+          const r = await drive(q, { env: { REQUEST_PLAN_V1: 'off', ...more } });
           const seat = r.logOf('[free-brain]');
           const route = r.logOf('[route]');
           return !r.crashed && !!seat && seat.bw2 === false && !!route && route.route === 'DEEN' && !r.logOf('[bw2]')
@@ -3651,10 +3653,19 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         for (const q of [F.q16, ...F.sibR1]) r1.push(await today(q));
         ok('R1a q16 (the adhkar after the obligatory prayer) takes today\'s path through the real handler', r1[0] === true);
         ok('R1b ...and so do three sibling phrasings', r1.length === 4 && r1.slice(1).every((v) => v === true), JSON.stringify(r1));
+        // CC47 R (2026-12-27; order CC47 section 2 part R): RE-TARGETED. WAS: the loop's first model call is found on every estate
+        // question. IS: that is the turn with the row CC47_R_REASONS off (the turn of before, which these two rows go on pinning),
+        // and row R2g pins the turn with it on: where the table of shares went out, the same seat and route, and no model asked.
         const r2 = [];
-        for (const q of [F.q9, ...F.sibR2]) r2.push(await today(q));
+        for (const q of [F.q9, ...F.sibR2]) r2.push(await today(q, { CC47_R_REASONS: 'off' }));
         ok('R2a q9 (an estate division) takes today\'s path through the real handler', r2[0] === true);
         ok('R2b ...and so do three sibling phrasings', r2.length === 4 && r2.slice(1).every((v) => v === true), JSON.stringify(r2));
+        const r2g = [];
+        for (const q of [F.q9, ...F.sibR2]) { const r = await drive(q, { env: { REQUEST_PLAN_V1: 'off' } }); const seat = r.logOf('[free-brain]'); const table = r.logOf('[estate]'); const said = r.deltas.join('');
+          r2g.push(!r.crashed && !!seat && seat.bw2 === false && (r.logOf('[route]') || {}).route === 'DEEN' && !r.logOf('[bw2]') && !!table && (table.why === 'shares' || table.served === true || /^## /.test(said))
+            ? (r.model.length === 0 && /^## [^\n]+\n\n- /.test(said) && r.frames.some((x) => x && x.type === 'message_stop') ? 'table, no model' : 'table, ' + r.model.length + ' models') : r.model.length >= 1 && Array.isArray(r.model[0].tools) ? 'the loop' : 'lost'); }
+        ok('R2g CC47 R: the same four questions with the reasons on: where the code gave the table of shares the reader gets it and the turn closes with no model asked, on the same seat and route; where it could not read the case the loop answers as before',
+          r2g.length === 4 && r2g.every((v) => v === 'table, no model' || v === 'the loop') && r2g.filter((v) => v === 'table, no model').length === 2, JSON.stringify(r2g));
         const stays = await drive(F.q4);
         ok('R2c a ruling question the fix does not name (q4) still takes BW2', (stays.logOf('[free-brain]') || {}).bw2 === true
           && !!stays.logOf('[bw2]'));
@@ -7229,6 +7240,81 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && ask46f.indexOf('estateTurn = { block, line: estateLine(work)') < ask46f.indexOf('out = await runFreeBrainTurn({') && ask46f.includes("halfTail), worldlyForm || talkFormLine),\n            estateTurn ? estateTurn.line : ''),")
         && ask46f.includes('...(estateTurn ? { onWriteUnit: () => false, besideShares: estateTurn.keep } : {}),') && ask46f.includes('if (estateTurn) { text = closeEstate(text, options.replace === true); options = {}; }')
         && ask46f.split("if (!estateTurn) try { res.write('data: ' + JSON.stringify({ type: 'ezik_live_offer' })").length === 4);
+    }
+    {
+      // ---------------------------------------------------------------- CC47: THE OWNER'S SENTENCES OF THE THIRD ORDER'S SECTION 3
+      const L47 = await esm('lib/cc47-lines.js'); const src47 = read('lib/cc47-lines.js'); const sha47 = (x) => require('crypto').createHash('sha256').update(String(x), 'utf8').digest('hex');
+      const PINS47 = {
+        W5C: 'daef87e53b3285c778ffa0e9959193f63df0e6784b89b775e2397cd043df0344', CHILD: '175e7102bbcf8e22a13ef1a2d1beb7a03a459ed3611bff56de23c83721d7ba3b',
+        SONS_CHILD: 'f08e5cc02a9e2f9042f3faa21b548b79980856d0e645753acc7b92ba5798911f', NO_CHILD: '44404d68d92bbd0129d6b1c27c290f918fcd321386af59e84f4b9fb804c8a05c',
+        SIBLINGS: '868ec0ab8836efbf8ed48c42aa908ebb5d029b7f18add14435095e7f2b4211c0', MOTHER_THIRD: 'f8965cffc96a14d84b790b435fbbac43a0e5f1c0d25f936f0c2fd3c09efa3fdd',
+        REST_HUSBAND: 'a29fa3dc8645470e6167dfc8e45660f7ce029e41b0c2bc02769436f329f28f6c', REST_WIFE: 'e0faa04ace51d9732689560253e75a8ca1ee8e3b7fe100f7dea1c08bbe17f41e',
+        NO_MOTHER: '6b5ce65a2862d320bfb169f945cd81fb453c6dcb3dbaa21b9d3068e8e140b30e', TWO_GRANDMOTHERS: '692d7930d27911c155389854aa04f640cf1cee5b9bedbb16c629725fdbcd3cdf',
+        FATHER_SON: '8ff85ceb6431f268cd82e82239e1e25895eb71cab5d2d18df10b8fd55bfddbf7', FATHER_SONS_SON: '74a669150ad8ac69be09a4907f6243f684c864bfaadbfebebf365d1a4943d0ee',
+        FATHER_BOTH: '1600237057fe38431eddbd7fedbc9f0e6ab1c78dbbfb1fcef3961324d9a53b90', FATHER_BOTH_SONS_CHILD: '5651af1746dd367adbd9c6587ca5cfc8266fd3ce8e6dea9495cd725e79bc72bd',
+        FATHER_REST: 'b5b262778b7a6d1c50ad16e544bb6fda3f132024fc8924c6b85af7eb6318b7d8', GRANDFATHER: 'd0ad217450a25c45cdff6f68bea68be09a57a954b6acef468d2de8dafb28cd89',
+        SONS: '5094634f8ba6124d262223e901a5fa93daf7d6ad16d441ead31d9a717d237be8', SONS_AND_DAUGHTERS: '83dffb6e80a34c3700c7309ee63933d936cb65dfeb2a02f3fd1cec36e104c066',
+        DAUGHTERS: '0a2bc0522ca1a9f458850d719732c29bc01e868c90753f82ad7c2a7003bd11b3', SONS_SONS: 'dc2cb129b75104d51a52f03706307aa6975dfefd22f957f55e7417b28444b7d7',
+        SONS_SONS_AND_DAUGHTERS: '9fe6c79c45acdb78704bd2e5eae28d800002e44d1de254c07df7330a43230c30', SONS_DAUGHTERS: 'a0cd1f4870aa66f96b457bc3c34a19cb3a6d8356f0af4d6e8f45d00ec384a8d1',
+        SONS_DAUGHTERS_SIXTH: 'd9afe8a12df7ea03163b50a813be1a1f072d555644dfd9bb31b9f9a37f866648', FULL_SISTERS: 'ba823c12ae0a654713478770397e439a43863c102cb25931306ee30b8e13085b',
+        PATERNAL_SISTERS: '627b7e873a17c16ce839badafc226813e668738c5387a2277a10c00970b7821c', PATERNAL_SISTERS_SIXTH: '41366e889d503ea95efd89ef07a283589af148a07c2dc2108244dd2ea220f3f2',
+        SISTERS_REST: '2666833c9a2af60d45c4fa60f7c8a86d4d42a95a0de69768adab7be2035794f1', NEAREST_MAN: 'dc09cb9b086cc0f54ea04dcec6a97715b4fdca5db3603a060087cd979d661290',
+        BROTHERS_AND_SISTERS: 'd4972c3ea9c75f936decbb4ca0b50f4e82dbcaa03c7b366ba78ce2ec48461e09', MATERNAL_BROTHER: '349be0fb9d9d43bb725760a24376362986718409184dae5b3e8cac76f09e8ffe',
+        MATERNAL_SISTER: 'f2883fbb93cc47769ffca697f4ac358854e16dea513d89687d4103dbd9894a36', MATERNAL_MANY: '7caba020a9a59e6fba4cf99e7c5317cdffcf39d65a2d0d24e49f7b992e29d0c3',
+        SHUT: 'd362568dd310408cde06155cdd1c2133756e0185c5beb029a3da85118c1d2790', NOTHING_LEFT: '2cf14ec3a20f5594ef0fe9096c85ba364245cb593aae6879efcfefeabc0a4af1',
+        LAHU_HE: '6393be8b8a89ef07f84fa055ed3b6f4df11d99c63bb0878f774885c7f825dcbc', LAHU_SHE: '33b951f819c07340b4b294f00d46490febe2e7fe4c8f413ddac1c62f63b7e6a7',
+        LAYSA_HE: 'de0d6eed11510e686394dfcbe1c295aaed3375df9266e0ea6faef03101d652b7', LAYSA_SHE: 'f39722e70c07a47e6487f4e25095f854aec92d296cff471c38d816c8f0e49cb7',
+      };
+      const ORDER47 = 'C:/Users/passe/projects/ustaz-archive/sessions/side-brain-d-2026-12-03/EZIK-ORDER-CC47-THIRD-ROUND-2026-12-27.md';
+      const order47 = fs.existsSync(ORDER47) ? fs.readFileSync(ORDER47, 'utf8').replace(/\r\n/g, '\n') : null; const reasons47 = order47 === null ? '' : order47.split('\n==REASONS==')[1].split('==/REASONS==\n')[0];
+      const code47 = (() => { const out = []; const walk = (dir) => { for (const e of fs.readdirSync(path.join(REPO, dir), { withFileTypes: true })) { const rel = dir + '/' + e.name;
+        if (e.isDirectory()) { if (rel !== 'lib/data') walk(rel); } else if (/\.(?:js|mjs|cjs)$/.test(e.name)) out.push([rel, fs.readFileSync(path.join(REPO, rel), 'utf8')]); } }; walk('lib'); walk('api'); return out; })();
+      for (const name of Object.keys(PINS47)) {
+        const text = L47['CC47_' + name]; const written = src47.split('export const CC47_' + name + " = '" + text + "';\n").length - 1; const fill = /^(?:LAHU|LAYSA)_/.test(name); // (a fill is a word of the language: it is pinned in its file, and may stand elsewhere)
+        const where = fill ? 'lib/cc47-lines.js' : code47.filter(([, s]) => s.includes(text)).map(([rel]) => rel).join();
+        const inOrder = order47 === null || (name === 'W5C' ? order47.includes('\n==W5C==\n' + text + '\n==/W5C==\n') : fill ? order47.includes(name.startsWith('LAHU') ? '<LAHU> is ' + L47.CC47_LAHU_HE + ', or ' + L47.CC47_LAHU_SHE + ' where' : '<LAYSA> is ' + L47.CC47_LAYSA_HE + ', or ' + L47.CC47_LAYSA_SHE + '.') : reasons47.split('\n').some((line) => line.endsWith(': ' + text)));
+        ok('CC47-LINE-' + name + ' the owner\'s sentence ' + name + ' is the order\'s own, byte for byte: pinned by sha256; it stands in the code of lib and api in lib/cc47-lines.js alone, written once; and where the order file is on the machine it is what stands there after its label',
+          typeof text === 'string' && text.length > 0 && sha47(text) === PINS47[name] && written === 1 && where === 'lib/cc47-lines.js' && inOrder, sha47(text) + ' ' + written + ' ' + where + ' ' + inOrder);
+      }
+      ok('CC47-LINE the file holds no other sentence: its constants are the ' + Object.keys(PINS47).length + ' pinned ones, and every line of the order\'s reasons is one of them',
+        Object.keys(L47).filter((k) => typeof L47[k] === 'string').map((k) => k.slice(5)).sort().join() === Object.keys(PINS47).sort().join() && (order47 === null || reasons47.trim().split('\n').every((line) => Object.values(L47.CC47_REASONS).some((text) => line.endsWith(': ' + text)))));
+      // ---------------------------------------------------------------- CC47 R: THE REASON OF EACH SHARE, BY CODE, AND NO MODEL ON THAT TURN
+      const EC47 = await esm('lib/estate-shares.js'); const ER47 = await esm('lib/estate-reply.js'); const CU47 = await esm('lib/cures.js'); const L46r = await esm('lib/cc46-lines.js');
+      const KINDS47 = Object.keys(EC47.ESTATE_KINDS); let seed47 = 11; let worked47 = 0; let rows47 = 0; const bare47 = []; const bad47 = []; const used47 = new Set();
+      for (let i = 0; i < 20000; i += 1) {
+        const pick = {}; for (const k of KINDS47) { seed47 = (seed47 * 48271) % 2147483647; if (seed47 % 5 === 0) pick[k] = 1 + (Math.floor(seed47 / 5) % (EC47.ESTATE_KINDS[k].max || 3)); } if (pick.husband && pick.wife) delete pick.wife;
+        const n = (k) => pick[k] || 0; const r = EC47.estateShares({ died: '', heirs: Object.entries(pick).map(([kind, count]) => ({ kind, count })) }); if (!r.ok) continue; worked47 += 1;
+        for (const x of r.rows) { rows47 += 1; const k = x.heirs[0].kind; if (!/^r(?:[1-9]|1[0-5])$/.test(x.rule)) bad47.push('rule ' + k); if (!x.reason) { bare47.push(k + ' ' + x.share + ' ' + (n('son') + n('sonOfSon')) + ' ' + (n('daughter') + n('daughterOfSon') > 0)); continue; } if (!L47.CC47_REASONS[x.reason]) bad47.push('no such reason ' + x.reason); used47.add(x.reason); }
+        if (r.nothing.map((x) => x.kind).join() !== r.none.join() || r.nothing.some((x) => (x.by.length === 0 && x.left !== true) || x.by.some((b) => !n(b) || b === x.kind))) bad47.push('nothing ' + JSON.stringify(r.nothing));
+      }
+      ok('CC47-Ra THE RULE LEAVES WITH THE SHARE: over twenty thousand sets of heirs every row carries the rule that gave it and the name of the owner\'s sentence for it, and everyone who takes nothing carries who shuts him or that nothing was left; the one row with no sentence is the father\'s (or the grandfather\'s) bare sixth beside daughters and no son, which the owner\'s sentences do not cover',
+        worked47 > 1000 && bad47.length === 0 && bare47.length > 0 && bare47.every((x) => /^(?:father|grandfather) sixth 0 true$/.test(x)) && used47.size === 30, worked47 + ' ' + rows47 + ' ' + used47.size + ' ' + bad47.slice(0, 3).join(' | ') + ' ' + [...new Set(bare47)].join(' | '));
+      const block47 = (q) => { const w = ER47.workEstate(ER47.readEstate(q, { more: true })); return w.why || ER47.estateBlock(w, { reasons: true }); }; const lines47 = (q) => block47(q).split('\n').filter((l) => /^- |^لا يرث/u.test(l));
+      const Q47 = 'توفيت امرأة عن زوج وبنت وأب، كيف تقسم التركة؟';
+      ok('CC47-Rb WHAT THE READER SEES: the witness, whole -- each row as it stood, then the owner\'s reason and a full stop, in the feminine where a woman died, and its two verses once each; [known before] the block with no reasons asked is the block of before, byte for byte',
+        block47(Q47) === '## ' + L46r.CC46_FTITLE + '\n\n- الزوج: الربع (3 من 12)، لأن للمتوفاة ولدًا.\n- البنت: النصف (6 من 12)، لأنها واحدة وليس معها ابن.\n- الأب: السدس والباقي (3 من 12)، السدس لوجود الولد، والباقي لأنه أقرب رجل.\n\nأصل المسألة 12.\n\n<verse surah_num="4" ayah="11"></verse>\n\n<verse surah_num="4" ayah="12"></verse>'
+        && ER47.estateBlock(ER47.workEstate(ER47.readEstate(Q47))) === '## ' + L46r.CC46_FTITLE + '\n\n- الزوج: الربع (3 من 12)\n- البنت: النصف (6 من 12)\n- الأب: السدس والباقي (3 من 12)\n\nأصل المسألة 12.\n\n<verse surah_num="4" ayah="11"></verse>\n\n<verse surah_num="4" ayah="12"></verse>', block47(Q47).length);
+      const SAY47 = [ // question, the line of it that starts so, and what that line must be
+        ['توفي رجل عن زوجة وابنين وبنت، ومبلغ 80 ألف دينار، كيف تقسم التركة؟', '- الابنان', '- الابنان: الباقي (28 من 40) = 56000، نصيب الفرد 14 = 28000، لأن الأبناء والبنات يأخذون ما بقي، للذكر مثل حظ الأنثيين.'],
+        ['مات رجل عن أربع زوجات وثلاثة أبناء، كيف يقسم المال شرعا؟', '- الأبناء', '- الأبناء (3): الباقي (84 من 96)، نصيب الفرد 28، لأنهم يأخذون ما بقي بالتساوي.'],
+        ['توفي رجل عن جد لأب وبنت وأخ لأم، كيف تقسم التركة؟', '- الجد', '- الجد لأب: السدس والباقي (3 من 6)، السدس لوجود الولد، والباقي لأنه أقرب رجل، والجد يقوم مقام الأب إذا لم يوجد.'],
+        ['توفي رجل عن بنتين وبنت ابن وعم، كيف تقسم التركة؟', 'لا يرث', 'لا يرث في هذه المسألة: بنت الابن (لوجود البنتين).'], ['توفي رجل عن ابنين وأخوين شقيقين وابن أخ، كيف تقسم التركة؟', 'لا يرث', 'لا يرث في هذه المسألة: الأخوان الشقيقان (لوجود الابنين)، ابن الأخ (لوجود الابنين).'],
+        ['توفي رجل عن ثلاثة أبناء وأب وأخ، كيف تقسم التركة؟', 'لا يرث', 'لا يرث في هذه المسألة: الأخ (لوجود الأبناء).'], ['توفي رجل وترك جدا وأبا وابنا، كيف تقسم التركة؟', 'لا يرث', 'لا يرث في هذه المسألة: الجد (لوجود الأب).'],
+        ['مات رجل عن جدتين وأم وابن، كيف يقسم المال شرعا؟', 'لا يرث', 'لا يرث في هذه المسألة: الجدتان (لوجود الأم).'], ['توفيت امرأة عن زوج وأخت شقيقة وعم شقيق، كيف تقسم التركة؟', 'لا يرث', 'لا يرث في هذه المسألة: العم الشقيق (لم يبقَ من التركة شيء).'],
+        ['توفي رجل عن زوجة وبنتين وأب وأم، كيف تقسم التركة؟', '- الأب', '- الأب: السدس (4 من 27)'],
+      ];
+      const said47 = SAY47.filter(([q, start, want]) => (lines47(q).find((l) => l.startsWith(start)) || '') !== want);
+      ok('CC47-Rc THE FORMS AND THE NAMES: one, two and many of an heir; a sum of money stays where it stood; the grandfather\'s reason is the father\'s and that he stands in his place; one who takes nothing names the nearest who shuts him by the reader\'s own name for him, in the case the word before it asks, without his number; two grandmothers who take nothing are named; and a row the owner\'s sentences do not cover stands as it stood', said47.length === 0, said47.map(([q]) => SAY47.findIndex((x) => x[0] === q)).join() + ' ' + JSON.stringify(said47.map(([q, start]) => (lines47(q).find((l) => l.startsWith(start)) || block47(q)).length)));
+      const MORE47 = [['توفي رجل وترك زوجة وابنين ومبلغا قدره 120 ألف دينار، كيف تقسم التركة؟', '2 14'], ['توفي رجل وترك زوجة وابنين ومبلغا وقدره 120 ألف دينار، كيف تقسم التركة؟', '2 14'], ['توفي رجل عن زوجة وابن فقط، كيف تقسم التركة؟', '1 7'], ['توفي رجل عن زوجة وابنين فقط ومبلغ 120 ألف دينار، كيف تقسم التركة؟', '2 14']];
+      const LESS47 = ['توفي رجل عن زوجة فقط وابنين، كيف تقسم التركة؟', 'توفي رجل فقط عن زوجة وابنين، كيف تقسم التركة؟', 'توفي والدي عن زوجة وابنين فقط، كيف تقسم التركة؟', 'توفي رجل عن زوجة وابنين ومبلغ دين 5000 دينار، كيف تقسم التركة؟', 'توفي رجل عن زوجة وابنين ومبلغ 5000 دينار لأخيه، كيف تقسم التركة؟', 'توفي رجل ومبلغ 5000 دينار عن زوجة وابنين، كيف تقسم التركة؟', 'توفي رجل عن زوجة وابنين ومبلغ، كيف تقسم التركة؟', 'توفي رجل عن زوجة وابنين ومبلغ 5000 دينار ومبلغ 300 دولار، كيف تقسم التركة؟'];
+      const read47 = (q, more) => { const w = ER47.workEstate(ER47.readEstate(q, { more })); return w.why || w.rows.map((r) => r.parts).join(' '); };
+      ok('CC47-Rd THE READER OF THE QUESTION TAKES TWO THINGS MORE, AND THEY ARE STRICT: a sum after the heirs behind its joining letter, and "only" right after the last heir; the same words elsewhere, a debt, a sum for somebody, two sums or a speaker\'s own father are still not read; [known before] not told to, it reads neither',
+        MORE47.every(([q, want]) => read47(q, true) === want && read47(q, false) === 'not_read') && LESS47.every((q) => read47(q, true) === 'not_read'), JSON.stringify([MORE47.map(([q]) => read47(q, true)), LESS47.map((q) => read47(q, true))]));
+      const ask47 = read('api/ask.js'); const R_ROW = 'CC47_R_REASONS'; const seat47 = ask47.indexOf('        if (estateTurn && reasons) {\n          freeUpstream.cleanup();');
+      ok('CC47-Re THE SWITCH AND THE SEAMS OF R: the row is CC47_R_REASONS, on where it is not set and off by off, false and 0, read at one seat; where the table went out with its reasons the turn ends there, before the road\'s loop is asked, by the road\'s own closing, with its record and its log line; with the row off the table and the writer beside it are those of before',
+        CU47.CURES.RR && CU47.CURES.RR.row === R_ROW && CU47.cureOn('RR', {}) === true && ['off', 'false', '0'].every((v) => CU47.cureOn('RR', { [R_ROW]: v }) === false) && ask47.split("cureOn('RR')").length === 2 && code47.filter(([, s]) => s.includes(R_ROW)).map(([rel]) => rel).join() === 'lib/cures.js'
+        && ask47.includes('const work = workEstate(readEstate(questionText, { more: reasons })); let why = work.why;') && ask47.includes('const block = estateBlock(work, { reasons });') && seat47 > ask47.indexOf("console.log('[estate]', { seat: 'shares'") && seat47 < ask47.indexOf('out = await runFreeBrainTurn({')
+        && /^        if \(estateTurn && reasons\) \{\n          freeUpstream\.cleanup\(\);\n          answerLog\.note\(\{ path: 'free-brain'[^\n]*\n          console\.log\('\[free-brain\/turn\]', \{ domain: null, rounds: 0, modelCalls: 0,[^\n]*\n          return emitFreeBrain\('', \[\]\);\n        \}/.test(ask47.slice(seat47)));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
