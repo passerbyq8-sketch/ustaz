@@ -93,7 +93,7 @@
   // today's line: line number ((the day of the year by the device's own date) mod 30) + 1 (B.dayOfYear and the day's two marks live in the core)
   B.screens.yawmi = function () {
     var D = A().daily; if (!D) return goneBack();
-    var at = B.dayOfYear() % 30, P = B.P(), gone = false, ctl = null, nar = {}, tm = null;
+    var at = B.dayOfYear() % 30, gone = false, ctl = null, nar = {}, tm = null;
     var lists = { deed: D.deed, birr: D.birr }, boxes = {};
     var body = h('div', { class: 'body yw-body' }), el = h('section', null, plate('garden-bg'), B.bar(t('yawmi.title')), body);
     el.setAttribute('data-day', String(at + 1)); el.setAttribute('data-date', B.today());
@@ -126,8 +126,7 @@
       var l = lists[k].lines[at], said = h('p', { class: 'read yw-said', text: l.text });
       var listen = h('button', { class: 'cb yw-listen', type: 'button', 'data-act': 'yawmi-listen', 'aria-label': t('player.listen'), title: t('player.listen'), onclick: function () { say(k); } }, icon('sound'));
       var done = h('button', { class: 'btn leaf s yw-done', type: 'button', 'data-act': 'yawmi-done', onclick: function () {
-        var y = B.yawmiState(); if (y[k]) return;
-        y[k] = 1; var a = B.ach('yawmi'); if (a) P.stars += a.stars; B.save();   // one star, once for this card today; no tree
+        if (!B.yawmiMark(k)) return;   // one star, once for this card today; no tree (ORDER KIDS14, Y: the record the home's sign shares)
         if (ctl) ctl.stop(); paint(k); B.sfx.leaves(); B.burst(boxes[k].card, 'stars', 7); B.fb('right');
       } }, icon('check'), h('span', { text: t('yawmi.done') }));
       var mark = h('span', { class: 'label honey yw-mark', hidden: true }, icon('star'), h('span', { text: t('yawmi.done.mark') }));

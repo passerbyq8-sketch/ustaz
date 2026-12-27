@@ -78,7 +78,8 @@
   B.DB = 'baraem-voice-v1';
   B.child = function () { var c = LS.get(B.KEY.child, null); return (c && typeof c.name === 'string' && c.name && (c.gender === 'boy' || c.gender === 'girl')) ? c : null; };
   B.companion = function () { var c = B.child(); return (c && c.gender === 'girl') ? 'hind' : 'hamza'; };
-  B.today = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  B.dayKey = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  B.today = function () { return B.dayKey(new Date()); };
   // the child's progress: one object, read once, written on every change
   var prog = null;
   B.P = function () {
@@ -349,6 +350,24 @@
   B.dayOfYear = function (d) { d = d || new Date(); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 86400000); };
   B.yawmiState = function () { var P = B.P(), y = P.yawmi; if (!y || y.d !== B.today()) P.yawmi = y = { d: B.today() }; return y; };
   B.yawmiDone = function () { var y = B.yawmiState(); return !!(y.deed && y.birr); };
+  // ORDER KIDS14, Y: the deed of the day made visible. Beside today's two marks the progress keeps, on this device only: yw.done, the
+  // dates on which the deed was marked done (the last 14 at most: the week's flowers), and three dates that say what this day has already
+  // seen: yw.in (its first entry), yw.rose (the sign's rise), yw.bloom (the opening of its flower). A mark made today before this record
+  // was kept counts.
+  B.yawmiRec = function () {
+    var P = B.P(), r = P.yw, y = B.yawmiState(); if (!r || typeof r !== 'object') r = P.yw = {}; if (!Array.isArray(r.done)) r.done = [];
+    if (y.deed && r.done.indexOf(y.d) < 0) { r.done.push(y.d); r.done.sort(); while (r.done.length > 14) r.done.shift(); B.save(); }
+    return r;
+  };
+  B.yawmiLine = function (k) { var D = B.ADD && B.ADD.daily, L = D && D[k]; return L ? L.lines[B.dayOfYear() % 30] : null; };
+  // marks a card of today ('deed' | 'birr'): the star, once for that card today; no tree. False when it was marked already.
+  B.yawmiMark = function (k) { var y = B.yawmiState(), a = B.ach('yawmi'); if (y[k]) return false; y[k] = 1; if (a) B.P().stars += a.stars; B.yawmiRec(); B.save(); return true; };
+  // the week the device's date stands in, Saturday to Friday: { at: today's place, on: [seven times: was the deed marked done] }; a day ahead is never one
+  B.yawmiWeek = function () {
+    var d = new Date(), at = (d.getDay() + 1) % 7, r = B.yawmiRec(), on = [], i;
+    for (i = 0; i < 7; i++) on.push(i <= at && r.done.indexOf(B.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - at + i))) >= 0);
+    return { at: at, on: on };
+  };
   // A dhikr is shown only as the exact slice the content file gives, and only after the slice has been found, letter for
   // letter, at its place in the source file. A slice that does not match is not drawn (and is named in the console).
   // source: { file: 'adhkar.json' | 'adhkar-split-27.json', door, item }
