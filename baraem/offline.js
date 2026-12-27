@@ -278,13 +278,28 @@
 
   // ---------- deleting ----------
   // A piece's files go, except those another kept piece (or the core) needs. The core goes only with everything.
+  // goes(): the rows of these pieces that neither the core nor another kept piece (asked for, or whole) lists.
+  function goes(ms, r) {
+    var stay = {}, out = [];
+    idx.ids.forEach(function (m) { if (ms.indexOf(m) >= 0) return; if (m === 'core' || r.want[m] || whole(m)) idx.pieces[m].files.forEach(function (i) { stay[i] = 1; }); });
+    ms.forEach(function (m) { idx.pieces[m].files.forEach(function (i) { if (!stay[i]) { stay[i] = 1; out.push(idx.files[i]); } }); });
+    return out;
+  }
+  // ORDER KIDS14, C2: a kept row whose files are all held by another kept piece (today: the Names while the lessons are kept). Its
+  // delete would take nothing from the device and leave the row reading as before, so the sheet offers none while that piece is kept.
+  off.held = function (id) {
+    if (!off.isReady() || id === 'all' || id === 'core') return false;
+    var ms = members(id).filter(function (m) { return m !== 'core'; }), r = rec();
+    if (!ms.length || !ms.every(function (m) { return whole(m); })) return false;
+    return !goes(ms, r).some(function (row) { return has(row); });
+  };
   off.del = function (id) {
     return off.ready().then(function () {
       if (id === 'all' || id === 'core') return off.delAll();
-      var ms = members(id).filter(function (m) { return m !== 'core'; }), r = rec(), stay = {}, out = [];
+      var ms = members(id).filter(function (m) { return m !== 'core'; }), r = rec(), out;
       if (inJob(id)) off.stop();
-      idx.ids.forEach(function (m) { if (ms.indexOf(m) >= 0) return; if (m === 'core' || r.want[m] || whole(m)) idx.pieces[m].files.forEach(function (i) { stay[i] = 1; }); });
-      ms.forEach(function (m) { idx.pieces[m].files.forEach(function (i) { if (!stay[i]) { stay[i] = 1; out.push(idx.files[i]); } }); delete r.want[m]; delete r.done[m]; });
+      out = goes(ms, r);
+      ms.forEach(function (m) { delete r.want[m]; delete r.done[m]; });
       put(r);
       if (!off.anything()) { emit(true); return; }
       return caches.open(STORE).then(function (c) { return Promise.all(out.map(function (row) { var k = keyOf(row[0]); return c.delete(k).then(function () { delete have[k]; delete sums[k]; }); })); }).then(function () { emit(true); });
@@ -385,7 +400,8 @@
         if (S.state !== 'done') r.acts.appendChild(act(r.id, S.state === 'stale' ? 'update' : 'get', 'leaf', t('parents.offline.' + (S.state === 'stale' ? 'update' : 'get')), function () { get(r.id); }));
         // the core goes only with everything: its own delete button stands only while nothing else is kept
         if (r.id === 'core') idx.ids.forEach(function (m) { if (m !== 'core' && off.state(m).have > 0 && off.state(m).state !== 'none') keptElse = true; });
-        if (S.state !== 'none' && !(r.id === 'core' && keptElse)) r.acts.appendChild(act(r.id, 'delete', 'quiet', t('parents.offline.delete'), function () { delete msgs[r.id]; off.del(r.id).then(function () { if (!gone) paint(); }); }));
+        // ORDER KIDS14, C2: nor does a row whose files another kept piece holds, while that piece is kept
+        if (S.state !== 'none' && !(r.id === 'core' && keptElse) && !(S.state === 'done' && off.held(r.id))) r.acts.appendChild(act(r.id, 'delete', 'quiet', t('parents.offline.delete'), function () { delete msgs[r.id]; off.del(r.id).then(function () { if (!gone) paint(); }); }));
       }
       r.msg.hidden = !msgs[r.id]; r.msg.textContent = msgs[r.id] || '';
     }
