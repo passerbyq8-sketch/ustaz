@@ -42,9 +42,10 @@
     var x = X(); if (!x.done[n]) { x.done[n] = 1; if (n > 1) x.open[n - 1] = 1; B.save(); }
     return 'done';
   }
-  // ORDER KIDS15, R: the verses that learning asks of the app's reciter, not of the teacher: the teacher's file at the host is not that verse alone
-  // (39:6: about 41 minutes of sound). Surah:verse to who reads it. The offline builder reads this table, so a part lists the file that is asked.
-  var READ_BY = { '39:6': 'reciter' };
+  // ORDER KIDS15, R: the verses that learning asks of the app's reciter, not of the teacher: at the host the teacher's file of these does not hold that verse
+  // alone (it holds a neighbour's sound, or its own and then the next one's; 39:6: about 41 minutes of sound). Surah:verse to who reads it. The offline builder
+  // reads this table, so a part lists the file that is asked. The app's own memorizer holds the same verses (app.jsx, MEM86_KIDS_BY_RECITER).
+  var READ_BY = { '2:18': 'reciter', '39:6': 'reciter', '41:3': 'reciter', '48:3': 'reciter', '51:22': 'reciter', '51:23': 'reciter', '89:29': 'reciter' };
   function passMark() { return ((HZ().test || {}).pass) || 8; }
   function testSize() { return ((HZ().test || {}).questions) || 10; }
 
