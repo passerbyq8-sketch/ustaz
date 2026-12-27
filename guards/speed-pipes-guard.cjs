@@ -407,12 +407,21 @@ function libraryPlain(markup) {
       const chipsOf = (t) => [...t.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
       const unitE = await withK43('off', () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
       const chipsE = chipsOf(unitE.text); const citedE = seenE.refs.length; seenE.refs = [];
-      const unitEK = await withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
+      // (CC47 L: this writer cuts each fatwa's text at fourteen words, and in two of them the cut falls just after a question mark: the opening was held and "knowing that." went out on
+      // its mark, with a card. With the row of CC47 L on those two ends are held with their openings, and the cards fall under the ceiling: so the ceiling is pinned with that row off)
+      const withL47 = async (word, fn) => { const keep = process.env.CC47_L_LEANS; if (word === null) delete process.env.CC47_L_LEANS; else process.env.CC47_L_LEANS = word; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC47_L_LEANS; else process.env.CC47_L_LEANS = keep; } };
+      const unitEK = await withL47('off', () => withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }))));
       const UNITS_K = await esm('lib/bw2-units.js');
       ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards, as the chips of books do -- three with the row of CC43 K off (the cap of before), the turn\'s one ceiling (BW2_TURN_CARDS) with it not set, the rest counted left out; the reply carries no link',
         citedE >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text)
         && seenE.refs.length === citedE && citedE > UNITS_K.BW2_TURN_CARDS && chipsOf(unitEK.text) === UNITS_K.BW2_TURN_CARDS && unitEK.out.telemetry.cardsOverCeiling >= 1 && UNITS_K.BW2_TURN_CARDS + unitEK.out.telemetry.cardsOverCeiling + (unitEK.out.telemetry.cardsNeverSupported || 0) <= citedE && unitEK.out.telemetry.cardsSent === UNITS_K.BW2_TURN_CARDS && !/https?:\/\//u.test(unitEK.text) && !('cardsOverCeiling' in unitE.out.telemetry),
         ascii(JSON.stringify({ cited: citedE, chips: chipsE, chipsK: chipsOf(unitEK.text), over: unitEK.out.telemetry.cardsOverCeiling, never: unitEK.out.telemetry.cardsNeverSupported })));
+      const refsL = seenE.refs.length; seenE.refs = []; const unitEL = await withL47(null, () => withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })))); seenE.refs = [];
+      const proseL = (t) => t.replace(/<book[\s\S]*?<\/book>/gu, '').split(/\n+/u).map((x) => x.trim()).filter(Boolean); const goneL = proseL(unitEK.text).filter((x) => !proseL(unitEL.text).includes(x));
+      ok('CC47-Le THE END OF A QUOTED QUESTION WHOSE OPENING WAS HELD: on the same reply, with the row of CC47 L not set, two sentences alone go out no more -- each the few words left after a question mark, held with the opening that names their shaykh -- and no card of theirs is sent; every other sentence is the same, in its order',
+        refsL === citedE && goneL.length === 2 && goneL.every((x) => x.split(/\s+/u).length <= 3) && proseL(unitEL.text).every((x, i, all) => proseL(unitEK.text).includes(x) && (i === 0 || proseL(unitEK.text).indexOf(all[i - 1]) <= proseL(unitEK.text).indexOf(x)))
+        && unitEL.out.telemetry.heldDependentOnHeld === (unitEK.out.telemetry.heldDependentOnHeld || 0) + 2 && unitEL.out.telemetry.unitsReleased === unitEK.out.telemetry.unitsReleased - 2 && chipsOf(unitEL.text) === unitEL.out.telemetry.unitsReleased,
+        ascii(JSON.stringify({ gone: goneL, held: [unitEK.out.telemetry.heldDependentOnHeld, unitEL.out.telemetry.heldDependentOnHeld], released: [unitEK.out.telemetry.unitsReleased, unitEL.out.telemetry.unitsReleased], chips: chipsOf(unitEL.text) })));
       // the record itself, through the adapter's own reader
       const FSVF = await esm('lib/fatwa-service.js');
       const ctxF = { resolvedTopic: recF.title, currentQuestion: recF.title };
