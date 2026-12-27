@@ -207,6 +207,7 @@
     if (r.left && S.state === 'part') S.left = ms.some(function (m) { return !!r.left[m]; });   // ORDER KIDS14, H2: its last download ended, and the host refused or did not have some of its files
     var j = inJob(id);
     if (j && S.state === 'done' && !(j === job && j.softOpen && rowsOf(ms).some(function (row) { return soft(row) && j.softOpen[keyOf(row[0])]; }))) j = null;   // whole, and none of its recitation is still on its way
+    if (j && j.auto) { S.auto = j.auto.id; S.rest = S.state; }   // ORDER KIDS14, H4: busy with a download that began by itself; rest: what it reads without it
     if (j) { S.state = 'busy'; S.p = j.total ? Math.min(100, Math.floor(100 * j.done / j.total)) : 0; S.waiting = j !== job; }
     return S;
   };
@@ -308,6 +309,13 @@
     if (ch) { r.left = l; put(r); }
   }
 
+  // ORDER KIDS14, H4. A file of a download that began by itself (j.auto) is asked for only while the page is calm and the connection
+  // allows it, and is let go of when a sound begins; every other download asks at once.
+  function askFor(j, sig, ask) {
+    if (!j.auto) return (j.gate ? j.gate() : Promise.resolve()).then(function () { return gone(sig) ? null : ask(sig); });
+    return B.inCalm(ask, { sig: sig, gone: function () { return gone(sig); }, landing: function () { return landing > 0; }, may: function () { return j.auto.consent || !B.netAsks(); } });
+  }
+
   // ---------- downloading: one job at a time, a few requests at a time; the document is kept last (a kept document means a whole core) ----------
   function run(j) {
     var rows = rowsOf(j.members), doc = idx.files[idx.at[idx.doc]], need = [], last = null, late = [];   // late (ORDER KIDS14, H2): the files of the memorizer's parts, asked after the document (see below)
@@ -325,26 +333,27 @@
       persistOnce(); halted = false;
       ctl = window.AbortController ? new AbortController() : null;
       var sig = ctl ? ctl.signal : null;
-      B.keptAny = true; if (B.worker) B.worker(true);
+      B.keptAny = true; if (B.worker && !j.auto) B.worker(true);   // ORDER KIDS14, H4: for a download that began by itself, when it is whole (off.auto)
       return caches.open(STORE).then(function (c) {
         var list = need, i = 0, bad = null, pool = [], n = j.slow ? 1 : PAR, k;
         function one() {
           if (bad || gone(sig) || i >= list.length) return Promise.resolve();
           var row = list[i++];
-          if (soft(row)) return (j.gate ? j.gate() : Promise.resolve()).then(function () { if (gone(sig)) return null; return j.sure[keyOf(row[0])] ? keepSure(c, row, sig, 0) : keepSoft(c, row, sig); })
+          if (soft(row)) return askFor(j, sig, function (s) { return j.sure[keyOf(row[0])] ? keepSure(c, row, s, 0) : keepSoft(c, row, s); })
             .then(function (got) { if (got === 'kept') { off.count.recited++; j.done += row[1]; } else if (got === 'refused') { off.count.refused++; j.softLeft = (j.softLeft || 0) + 1; } },
               function (e) { if (gone(sig)) return; if (why(e) === 'noSpace') { bad = bad || 'noSpace'; return; }
                 if (j.sure[keyOf(row[0])] && !(e && e.http)) { bad = bad || (off.online() ? 'failed' : 'needNet'); return; }   // a part's file and the network failed after its tries: the job ends and says so
                 off.count.missed++; j.softLeft = (j.softLeft || 0) + 1; })   // not had: a story is not held back; a part stays partly downloaded
             .then(function () { delete j.softOpen[keyOf(row[0])]; emit(); return one(); });
-          return (j.gate ? j.gate() : Promise.resolve()).then(function () { if (gone(sig)) return null; return keep(c, row, sig).then(function () { j.done += row[1]; emit(); }); })
+          return askFor(j, sig, function (s) { return keep(c, row, s); }).then(function (x) { if (x === null) return; j.done += row[1]; emit(); })
             .then(one, function (e) { if (!gone(sig)) bad = bad || why(e); });
         }
         function lanes(rows) { list = rows; i = 0; pool = []; for (k = 0; k < n; k++) pool.push(one()); return Promise.all(pool); }
         function cut() { return gone(sig) ? { ok: false, why: 'stopped' } : bad ? { ok: false, why: bad } : null; }
         return keepIndex(c).then(function () { return keepParts(c); }).then(function () { return lanes(need); }).then(function () {
           var out = cut(); if (out) return out;
-          return (last ? keep(c, last, sig).then(function () { j.done += last[1]; }) : Promise.resolve()).then(function () {
+          return (last ? askFor(j, sig, function (s) { return keep(c, last, s); }).then(function (x) { if (x !== null) j.done += last[1]; }) : Promise.resolve()).then(function () {
+            if (gone(sig)) return cut();
             // ORDER KIDS14, H2: a part of the memorizer is a hundred megabytes and more, all thirty some gigabytes: the core is made whole
             // (its document in) before they are asked for, so that each part reads downloaded, and works, as soon as its own last file is in
             if (!late.length) return { ok: true, asked: j.asked };
@@ -357,7 +366,7 @@
   function pump() {
     if (job || !jobs.length) return;
     job = jobs.shift();
-    run(job).then(function (out) { var j = job; job = null; ctl = null; off.last = { id: j.id, ok: out.ok, why: out.why || null, asked: j.asked || 0, recitationLeft: out.recitationLeft || 0 }; j.res(out); emit(true); pump(); });
+    run(job).then(function (out) { var j = job; job = null; ctl = null; if (j.yielded && !out.ok) out = { ok: false, why: 'yield' }; off.last = { id: j.id, ok: out.ok, why: out.why || null, asked: j.asked || 0, recitationLeft: out.recitationLeft || 0 }; j.res(out); emit(true); pump(); });
   }
   var wiping = null;   // ORDER KIDS14, H2: a delete still at work (a part is a thousand files): a download asked for meanwhile begins after it
   // get(id): keeps a piece (with the core). Resolves { ok } or { ok: false, why: needNet | noSpace | failed | stopped | unsupported }.
@@ -371,24 +380,67 @@
       if (no === 'noSpace') return { ok: false, why: 'noSpace' };
       var ms = members(id), all = (job ? [job] : []).concat(jobs), i;
       if (!ms.length) return { ok: false, why: 'failed' };
-      for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i].promise;
+      var auto = (opt && opt.auto) || null, person = !(opt && opt.slow);
+      if (auto && isHeld(id)) return { ok: false, why: 'stopped' };   // stopped between two turns
+      for (i = 0; i < all.length; i++) if (all[i].id === id && (auto || !all[i].auto)) return all[i].promise;
       rides(ms).reverse().forEach(function (p) { if (ms.indexOf(p) < 0) ms = [p].concat(ms); });   // the core first; with a part, the memorizer's own piece after it
       var r = rec();
       // ORDER KIDS14, H2: the memorizer's own piece that came along with a part (and was not kept for itself) goes with the last part
       if (idx.hafiz) { if (isHz(id)) { if (!r.want[idx.hafiz.own] && !whole(idx.hafiz.own)) r.ride = 1; } else if (ms.indexOf(idx.hafiz.own) >= 0) delete r.ride; }
+      if (auto) { if (!Object.keys(r.want).length) r.lone = 1; } else delete r.lone;
+      if (person) free(r, id, ms);   // ORDER KIDS14, H4: asked for by a person: what was stopped or deleted before is at rest again
       ms.forEach(function (m) { r.want[m] = 1; }); put(r);
-      var j = { id: id, members: ms, done: 0, total: 0, asked: 0, slow: !!(opt && opt.slow), gate: (opt && opt.gate) || null };
+      var j = { auto: auto, id: id, members: ms, done: 0, total: 0, asked: 0, slow: !!(opt && opt.slow), gate: (opt && opt.gate) || null };
       j.promise = new Promise(function (res) { j.res = res; });
-      jobs.push(j); off.last = null; emit(true); pump();
+      // ORDER KIDS14, H4: a person's download goes before every one that began by itself: the running one gives way and goes on after it
+      if (auto) jobs.push(j);
+      else { for (i = 0; i < jobs.length && !jobs[i].auto; i++); jobs.splice(i, 0, j); if (job && job.auto) { job.yielded = true; halted = true; cutNow(); } }
+      off.last = null; emit(true); pump();
       return j.promise;
     }, function () { return { ok: false, why: off.can() ? (off.online() ? 'failed' : 'needNet') : 'unsupported' }; });
   };
   off.stop = function () {
-    var q = jobs; jobs = []; q.forEach(function (j) { j.res({ ok: false, why: 'stopped' }); });
+    // ORDER KIDS14, H4: what a person stops is the download that runs, and those a person asked for behind it; one that would begin by
+    // itself stays in its place, unless it is what was stopped
+    var q = jobs, r = rec(); jobs = [];
+    if (job) { hold(r, job.id, job.members); put(r); }
+    q.forEach(function (j) { if (j.auto && !isHeld(j.auto.id, r)) jobs.push(j); else j.res({ ok: false, why: 'stopped' }); });
     halted = true; cutNow();
     emit(true);
   };
   off.busy = function () { return job ? job.id : null; };
+
+  // ---------- ORDER KIDS14, H4: a download that begins by itself ----------
+  // Today: the memorizer's open part (part 30) when its map opens. It runs in the slow lane (one file at a time), in the calm only
+  // (askFor), and gives way to a person's download. The record's hold says what a person stopped or deleted: that never begins by itself again
+  // on this device, until a person downloads it.
+  var autos = {};
+  off.autoPart = function () { return 'hz.' + (((B.content || {}).hafiz || {}).openAtStart || [30])[0]; };
+  function isHeld(id, r) { r = r || rec(); return !!(r.hold && r.hold[id]); }
+  off.isHeld = function (id) { return isHeld(id); };
+  function hold(r, id, ms) { var a = off.autoPart(); if (ms.indexOf(a) >= 0) { r.hold = r.hold || {}; r.hold[a] = 1; } }
+  function free(r, id, ms) { var a = off.autoPart(); if (r.hold && ms.indexOf(a) >= 0) delete r.hold[a]; }
+  off.autoOf = function (id) { return autos[id] || null; };
+  // drop(id): the stop on the child's map. It ends that part's own download and no other: when a parent's download runs before it, that one goes on.
+  off.drop = function (id) {
+    if (job && job.id === id) { off.stop(); return; }
+    var r = rec(), q = jobs; hold(r, id, members(id)); put(r); jobs = [];
+    q.forEach(function (j) { if (j.id === id) j.res({ ok: false, why: 'stopped' }); else jobs.push(j); });
+    emit(true);
+  };
+  off.fits = function (id) { var S = off.state(id); return room(S.bytes - S.kept); };
+  off.auto = function (id, opt) {
+    var A = autos[id];
+    if (A) { if (opt && opt.consent && !A.consent) { A.consent = true; emit(true); } return A.promise; }
+    A = autos[id] = { id: id, consent: !!(opt && opt.consent) };
+    function turn() { return isHeld(id) ? { ok: false, why: 'stopped' } : off.get(id, { slow: true, auto: A }).then(function (out) { return out.why === 'yield' ? turn() : out; }); }
+    A.promise = Promise.resolve().then(turn).catch(function () { return { ok: false, why: 'failed' }; }).then(function (out) {
+      delete autos[id];
+      if (out.ok) { var r = rec(); if (r.lone) { delete r.lone; put(r); } B.inCalm(function () { B.worker(true); return Promise.resolve(); }).catch(function () {}); }
+      emit(true); return out;
+    });
+    emit(true); return A.promise;
+  };
 
   // ---------- deleting ----------
   // A piece's files go, except those another kept piece (or the core) needs. The core goes only with everything.
@@ -414,6 +466,7 @@
   };
   function del1(id) {
     return off.ready().then(function () { return isHz(id) ? off.parts().catch(function () { return null; }) : null; }).then(function () {
+      if (!isHz(id) || hz) { var r0 = rec(); hold(r0, id, members(id)); put(r0); }   // ORDER KIDS14, H4: what a person deletes does not come back by itself
       // a file on its way when the delete is asked for is let land (or is cut) first, so that nothing of the piece is written after it
       var run0 = inJob(id) && job ? job.promise : null; if (inJob(id)) off.stop();
       return run0 ? run0.then(function () {}, function () {}) : null;
@@ -442,9 +495,10 @@
   // Everything kept goes: the section's store is deleted whole. The child's own data and every other store are not touched.
   off.delAll = function () { return wiping ? wiping.then(off.delAll) : wipe(delAll1()); };
   function delAll1() {
-    var run0 = job ? job.promise : Promise.resolve();   // ORDER KIDS14, H2: what is being written lands (or is cut) first
+    var run0 = job ? job.promise : Promise.resolve(), rh = rec();   // ORDER KIDS14, H2: what is being written lands (or is cut) first
+    hold(rh, 'all', [off.autoPart()]); put(rh);   // ORDER KIDS14, H4: and nothing of it comes back by itself
     off.stop();
-    return run0.then(function () {}, function () {}).then(function () { var r = rec(); r.want = {}; r.done = {}; delete r.ride; delete r.left; put(r); hzKept = false; return caches.delete(STORE); }).catch(function () {}).then(function () { have = {}; sums = {}; B.keptAny = false; off.last = null; emit(true); });
+    return run0.then(function () {}, function () {}).then(function () { var r = rec(); r.want = {}; r.done = {}; delete r.lone; delete r.ride; delete r.left; put(r); hzKept = false; return caches.delete(STORE); }).catch(function () {}).then(function () { have = {}; sums = {}; B.keptAny = false; off.last = null; emit(true); });
   }
 
   // ---------- after a landing ----------
@@ -569,7 +623,10 @@
         if (gone || my !== hzAt) return; hzEl.btn.disabled = false; hzOpen = true;
         if (!rows.hafiz) {
           row(hzEl.list, 'hafiz', t('parents.offline.hafiz.all'));
-          off.partsOrder().forEach(function (n) { var r = row(hzEl.list, 'hz.' + n, B.Hafiz.juzName(n)); r.el.setAttribute('data-juz', String(n)); });
+          off.partsOrder().forEach(function (n) {
+            var r = row(hzEl.list, 'hz.' + n, B.Hafiz.juzName(n)); r.el.setAttribute('data-juz', String(n));
+            if ('hz.' + n === off.autoPart()) r.el.appendChild(h('p', { class: 'read small of-auto', text: B.fill(t('parents.offline.hafiz.autoNote'), { juz: B.Hafiz.juzName(n) }) }));   // ORDER KIDS14, H4
+          });
         }
         paint();
       }, function () { if (!gone) hzEl.btn.disabled = false; });

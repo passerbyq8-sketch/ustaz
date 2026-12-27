@@ -445,7 +445,44 @@
   function alog(ev, id, extra, sim) { var a = audio || {}; B.audioLog.push({ ev: ev, id: id, sim: !!sim, t: sim ? null : Math.round((a.currentTime || 0) * 100) / 100, dur: sim ? null : (isFinite(a.duration) ? Math.round(a.duration * 100) / 100 : null), muted: !!a.muted, at: Math.round(now()), x: extra || null }); if (B.audioLog.length > 600) B.audioLog.shift(); }
   B.muted = !!LS.get(B.KEY.mute, false);
   B.setMuted = function (m) { B.muted = !!m; LS.set(B.KEY.mute, B.muted); if (audio) audio.muted = B.muted; B.sfx.sync(); document.documentElement.classList.toggle('is-muted', B.muted); };
-  B.stopVoice = function () { if (cur) { var c = cur; cur = null; c.done = true; cancelAnimationFrame(c.raf); } if (audio) { try { audio.pause(); } catch (e) {} audio.onended = audio.onerror = audio.onplaying = null; } };
+  // ORDER KIDS14, H4: the sound comes first. The page is calm when no voice is being loaded or played and a moment has passed since the
+  // last one; the opening of a screen stirs it for longer (its pictures and its first clip are on their way). A download that began by
+  // itself asks for a file only in the calm, and lets go of the file on its way the moment the page stirs: it is asked for again in the
+  // next calm. A download a person asked for does not wait here.
+  var calmAt = 0, stirSubs = [], CALM = 1500, OPENS = 3000;
+  function voiced() { calmAt = Math.max(calmAt, now() + CALM); }
+  B.stir = function (ms) { calmAt = Math.max(calmAt, now() + (ms || CALM)); stirSubs.slice().forEach(function (fn) { try { fn(); } catch (e) {} }); };
+  B.onStir = function (fn) { stirSubs.push(fn); return function () { stirSubs = stirSubs.filter(function (x) { return x !== fn; }); }; };
+  B.calm = function () { if (cur && !cur.done && !cur.paused) { voiced(); return false; } return now() >= calmAt; };
+  // one asking in the calm. ask(signal) makes it; o: { may(): is it allowed now, gone(): given up, landing(): what was asked for has
+  // come and is being written (never let go of), sig: the job's own signal }. Resolves null when it was given up.
+  B.inCalm = function (ask, o) {
+    o = o || {};
+    var lost = function () { return !!(o.gone && o.gone()); };
+    return new Promise(function (res) { (function look() { if (lost() || (B.calm() && (!o.may || o.may()))) res(); else setTimeout(look, 200); })(); }).then(function () {
+      if (lost()) return null;
+      var ac = new AbortController(), cut = function () { ac.abort(); }, un = B.onStir(function () { if (!(o.landing && o.landing())) cut(); });
+      function end() { un(); if (o.sig) o.sig.removeEventListener('abort', cut); }
+      if (o.sig) o.sig.addEventListener('abort', cut);
+      return ask(ac.signal).then(function (x) { end(); return x; }, function (e) { end(); if (ac.signal.aborted && !lost()) { B.letGo++; return B.inCalm(ask, o); } throw e; });
+    });
+  };
+  B.letGo = 0;   // how many files were let go of for a sound or a screen
+  // the connection the browser names: true = a download must be asked for first (a mobile connection, or its "save data" is on). A
+  // browser that names none (an iPhone's) is not asked. A change to such a connection stirs the page: what is on its way is let go of.
+  B.netAsks = function () { var c = navigator.connection; return !!(c && (c.saveData === true || c.type === 'cellular')); };
+  try { if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', function () { if (B.netAsks()) B.stir(); B.keepTick(); }); } catch (e) {}
+  // the keeper and its lists for a download that begins by itself: on a device that keeps nothing they are brought in the calm first
+  // (the script, the index, the parts' lists), so that B.offReady then finds them in the browser's own cache
+  B.offCalm = function () {
+    if (B.keptAny || (B.off && B.off.isReady())) return B.offReady();
+    var hd = {}; hd['x-ezik-download'] = '1';
+    return ['offline.js', 'offline-index.json', 'offline-hafiz.json'].reduce(function (p, f) { return p.then(function () { return B.inCalm(function (sig) { return fetch(B.BASE + f + '?v=' + B.V, { headers: hd, signal: sig }).then(function (r) { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); }); }); }); }, Promise.resolve()).then(B.offReady);
+  };
+  // everything kept here came by itself and is not whole yet (a part on its way): Ezik's worker is registered when it is whole, never
+  // before - its first install takes the line for its own files, and a child is listening
+  B.lone = function () { var r = LS.get(B.KEY.off, null); return !!(r && r.lone); };
+  B.stopVoice = function () { if (cur) { var c = cur; cur = null; c.done = true; voiced(); cancelAnimationFrame(c.raf); } if (audio) { try { audio.pause(); } catch (e) {} audio.onended = audio.onerror = audio.onplaying = null; } };
 
   // play(src) where src = { id, url, est } ; cb = { time(t,dur), end(ctl), missing(ctl), blocked(ctl), again: [ms, ms] }
   // cb.again (a story part gives it): a clip whose loading failed was never asked for again, and its part passed in silence. With
@@ -499,8 +536,8 @@
     }
     function came() { flying = false; ctl.sim = false; ctl.missing = false; ctl.t = 0; ctl.dur = src.seconds || src.est || 3; alog('came', ctl.id); }
     var ctl = { id: src.id, paused: false, done: false, sim: false, missing: false, blocked: false, t: 0, dur: src.seconds || src.est || 3, acc: 0, t0: 0 };
-    cur = ctl;
-    function finish() { if (ctl.done) return; ctl.done = true; cancelAnimationFrame(ctl.raf); quit(); if (cur === ctl) cur = null; alog('ended', ctl.id, ctl.sim ? 'simulated' : null, ctl.sim); if (cb.time) cb.time(ctl.dur, ctl.dur); if (cb.end) cb.end(ctl); }
+    cur = ctl; B.stir();
+    function finish() { if (ctl.done) return; ctl.done = true; voiced(); cancelAnimationFrame(ctl.raf); quit(); if (cur === ctl) cur = null; alog('ended', ctl.id, ctl.sim ? 'simulated' : null, ctl.sim); if (cb.time) cb.time(ctl.dur, ctl.dur); if (cb.end) cb.end(ctl); }
     function simulate(why) { if (ctl.sim || ctl.done) return; ctl.sim = true; ctl.missing = true; ctl.dur = src.est || 3; ctl.acc = 0; ctl.t0 = now(); alog('missing', ctl.id, why, true); if (cb.missing) cb.missing(ctl); }
     function tick() {
       if (ctl.done || cur !== ctl) return;
@@ -513,7 +550,7 @@
     }
     ctl.pause = function () { if (ctl.done || ctl.paused) return; ctl.paused = true; if (ctl.sim) { ctl.acc = ctl.t; if (flying) { flying = false; held = true; try { audio.pause(); } catch (e) {} } } else { try { audio.pause(); } catch (e) {} } alog('pause', ctl.id); };
     ctl.resume = function () {
-      if (ctl.done || !ctl.paused) return; ctl.paused = false; ctl.blocked = false;
+      if (ctl.done || !ctl.paused) return; ctl.paused = false; ctl.blocked = false; B.stir();
       if (ctl.sim) { ctl.t0 = now(); if (held) { held = false; flying = true; var q = audio.play(); if (q && q.catch) q.catch(function () {}); } else if (owed) { owed = false; again(); } }
       else { var p = audio.play(); if (p && p.catch) p.catch(function () { simulate('play-rejected'); }); }
       alog('resume', ctl.id);
@@ -885,6 +922,7 @@
     }).concat(NEEDS_ADD[name] ? [B.add()] : []).concat(name === 'alesson' ? [B.alessons().catch(function () { return null; })] : []));   // KIDS13: a Name's lesson needs the lessons' file; without it the screen steps back
   };
   function show(name, params, fromPop, opt) {
+    B.stir(OPENS);   // ORDER KIDS14, H4
     var tok = ++showTok, at = null, open = true, ready = B.need(B.gate(name, params) || name).catch(function () {});
     if (opt && opt.iris) at = opt.iris;
     else if (fromPop && name === 'home' && ROOTS[liveName] && B.fruitAt[liveName]) { at = B.fruitAt[liveName]; open = false; }
@@ -1160,7 +1198,7 @@
     // KIDS11: is anything kept on this device? Then Ezik's worker is registered for it, and a little after the first screen the
     // keeper is fetched to settle the store (after a landing, or a file replaced since). With nothing kept: none of this.
     B.keptReady = Promise.resolve(false);
-    try { if (window.caches && caches.has) B.keptReady = caches.has(B.STORE).then(function (x) { if (x) { B.keptAny = true; B.worker(); keptFonts(); if (B.netDown) B.offReady().catch(function () {}); else B.netProbe(); } return !!x; }).catch(function () { return false; }); } catch (e) {}
+    try { if (window.caches && caches.has) B.keptReady = caches.has(B.STORE).then(function (x) { if (x) { B.keptAny = true; if (!B.lone()) B.worker(); keptFonts(); if (B.netDown) B.offReady().catch(function () {}); else B.netProbe(); } return !!x; }).catch(function () { return false; }); } catch (e) {}
     B.keptReady.then(function () { B.keptSettled = true; B.keepTick(); });
     B.packReady = loadPack(); B.packsReady = loadPacks();
     loadContent().then(function () {

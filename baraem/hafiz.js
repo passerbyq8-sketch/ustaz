@@ -45,10 +45,66 @@
   function passMark() { return ((HZ().test || {}).pass) || 8; }
   function testSize() { return ((HZ().test || {}).questions) || 10; }
 
+  // ---------- ORDER KIDS14, H4: the open part (part 30) comes to the device by itself ----------
+  // When the map opens on a browser that can store, with the network on, and the part is neither whole nor stopped or deleted before:
+  // on a mobile connection (or with "save data") one row offers it and nothing is asked for before the tap; on any other it begins by
+  // itself. While it runs one small line stands under the title with its percentage and a stop button; at its end a line for a few
+  // seconds. No voice, no sound, nothing over the map. The download is the keeper's (off.auto): in the slow lane, after every sound.
+  var starting = false;
+  function keepStrip() {
+    var n = (HZ().openAtStart || [30])[0], id = 'hz.' + n, name = juzName(n), box = h('div', { class: 'hz-keep', 'data-state': 'none', hidden: true }), later = false, may = false, gone = false, over = 0, un = null, pct = null;
+    function held() { var r = B.LS.get(B.KEY.off, null) || {}; return !!(r.hold && r.hold[id]); }
+    function now() {
+      if (over) return 'done';
+      var A = B.off && B.off.autoOf ? B.off.autoOf(id) : null, s;
+      if (A && (A.consent || !B.netAsks())) return 'busy';
+      if (!may || later || B.netDown || held() || !B.netAsks() || !B.marksOn()) return 'none';
+      s = B.off.state(id); return s.state === 'done' || (s.state === 'busy' && !s.auto) ? 'none' : 'offer';
+    }
+    function words(key) { return B.fill(t(key), { juz: name }); }
+    function paint() {
+      if (gone) return;
+      var s = now(), i;
+      if (box.getAttribute('data-state') !== s) {
+        box.setAttribute('data-state', s); box.hidden = s === 'none'; box.textContent = ''; pct = null;
+        if (s === 'busy') { pct = h('bdi', { class: 'hz-k-p' });
+          box.appendChild(h('p', { class: 'hz-k-line' }, h('span', { text: words('hafiz.offline.auto.busy') }), pct));
+          box.appendChild(h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'auto-stop', onclick: function () { B.off.drop(id); paint(); } }, h('span', { text: t('parents.offline.stop') }))); }
+        if (s === 'done') box.appendChild(h('p', { class: 'hz-k-line', role: 'status' }, icon('check'), h('span', { text: words('hafiz.offline.auto.done') })));
+        if (s === 'offer') { i = B.off.state(id);
+          box.appendChild(h('p', { class: 'hz-k-line' }, h('span', { text: words('hafiz.offline.auto.offer') }), h('small', { class: 'hz-k-size' }, B.off.size(i.bytes - i.kept))));
+          box.appendChild(h('p', { class: 'hz-k-note', text: t('hafiz.offline.auto.offerNote') }));
+          box.appendChild(h('div', { class: 'hz-k-acts' }, h('button', { class: 'btn s leaf', type: 'button', 'data-act': 'auto-get', onclick: function () { run(true); } }, h('span', { text: t('parents.offline.get') })),
+            h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'auto-later', onclick: function () { later = true; paint(); } }, h('span', { text: t('hafiz.offline.auto.later') })))); }
+      }
+      if (pct) pct.textContent = B.pct(B.off.state(id).p);
+    }
+    function run(consent) {
+      B.off.auto(id, { consent: consent }).then(function (out) {
+        if (gone) return;
+        if (out.ok) { clearTimeout(over); over = setTimeout(function () { over = 0; paint(); }, 5000); }
+        paint();
+      });
+      paint();
+    }
+    function begin() {
+      if (starting || !B.canKeep() || !window.AbortController || B.netDown || held()) return;
+      if (B.off && B.off.autoOf && B.off.autoOf(id)) { may = true; run(false); return; }   // it is on its way since an earlier entry
+      starting = true;
+      B.keptReady.then(B.offCalm).then(function (off) {
+        var s = off.state(id);
+        if (B.netDown || held() || s.state === 'done' || (s.state === 'busy' && !s.auto)) return null;
+        return off.fits(id).then(function (ok) { if (!ok) return; may = true; if (!B.netAsks()) run(false); paint(); });
+      }).catch(function () {}).then(function () { starting = false; });
+    }
+    un = B.onKeep(paint);
+    return { el: box, begin: begin, leave: function () { gone = true; clearTimeout(over); if (un) un(); } };
+  }
+
   // ---------- the map: thirty parts on the night sky, part 30 at the top ----------
   var mapTop = 0, mapFocus = 0;
   B.screens.hafiz = function () {
-    var body = h('div', { class: 'body hz-map' }), el = h('section', null, plate(), B.bar(t('hafiz.title')), body), gone = false, nodes = {};
+    var body = h('div', { class: 'body hz-map' }), strip = keepStrip(), el = h('section', null, plate(), B.bar(t('hafiz.title')), strip.el, body), gone = false, nodes = {};
     function focus(n) {
       var b = nodes[n]; if (!b) return;
       body.scrollTop = Math.max(0, b.offsetTop - body.clientHeight / 2);
@@ -84,8 +140,8 @@
       body.appendChild(sky); el.setAttribute('data-ready', '1'); el.setAttribute('data-open', openParts().join(','));
       body.scrollTop = mapTop; if (mapFocus) { var f = mapFocus; mapFocus = 0; focus(f); }
     }
-    ready().then(function () { if (!gone) build(); });
-    return { el: el, enter: function () { B.firstLine('sec.hafiz', 'sec.hafiz'); }, leave: function () { gone = true; mapTop = body.scrollTop; } };
+    ready().then(function () { if (!gone) { build(); strip.begin(); } });   // the map's own data first
+    return { el: el, enter: function () { B.firstLine('sec.hafiz', 'sec.hafiz'); }, leave: function () { gone = true; strip.leave(); mapTop = body.scrollTop; } };
   };
 
   // ---------- a part: its units, from the last surah to the first ----------
