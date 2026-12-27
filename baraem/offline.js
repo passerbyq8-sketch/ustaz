@@ -190,6 +190,16 @@
     }
     return null;
   }
+  // ORDER KIDS15, O1: a group that names its members one by one (P.items: the Names' lessons). Is this member kept, although the group is not whole: its own
+  // files, those the group's members share, and the core. A recitation file is not counted, as everywhere.
+  off.itemKept = function (m, k) {
+    if (!off.isReady()) return false;
+    var P = idx.pieces[m], I = P && P.items, mine = I && I[k], of = {};
+    if (!mine || !whole('core')) return false;
+    Object.keys(I).forEach(function (n) { I[n].forEach(function (i) { of[i] = 1; }); });
+    function in1(i) { return soft(idx.files[i]) || has(idx.files[i]); }
+    return mine.every(in1) && P.files.every(function (i) { return of[i] || in1(i); });
+  };
   // state: the piece's state now. files and bytes: what it is made of (a piece other than the core: what it needs beyond the core).
   off.state = function (id) {
     var S = { id: id, state: 'none', files: 0, have: 0, bytes: 0, kept: 0, p: 0 };
@@ -530,7 +540,17 @@
       });
       if (r.all == null && was0 && whole1 === was0) r.all = 1;   // ORDER KIDS14, T1: kept whole before the record had a word for it
       if (carry.length && carry.indexOf('core') < 0) carry.unshift('core');
-      rowsOf(carry).forEach(function (row) { if (soft(row) || has(row) || row === doc) return; if (bySum[row[2]]) copies.push(row); else fetchRows.push(row); });   // a recitation file keeps its address across a landing: nothing to move; one that is missing is asked for below, quietly
+      // ORDER KIDS15, O1: a group that names its members (the Names' lessons) and grew. The files of a member this device never had are not asked for by this move,
+      // whatever the connection: the top-up of "everything" brings them (never on mobile data, off.topUp), or one tap. The group reads "downloaded in part" until
+      // then; the members it had are moved as before, and open with no network (off.itemKept). A file it had whose bytes changed is asked for as before.
+      var held = {}, sure = {}, later = {}, grown = [];
+      function plain(u) { return u.split('?')[0]; }
+      if (old && old.files) {
+        old.files.forEach(function (row) { if (have[keyOf(row[0])]) held[plain(row[0])] = 1; });
+        rowsOf(carry.filter(function (m) { return !idx.pieces[m].items; })).forEach(function (row) { sure[row[0]] = 1; });
+        carry.forEach(function (m) { var I = idx.pieces[m].items, n = 0; if (!I) return; Object.keys(I).forEach(function (k) { I[k].forEach(function (i) { var row = idx.files[i]; if (soft(row) || has(row) || bySum[row[2]] || held[plain(row[0])] || sure[row[0]]) return; later[row[0]] = 1; n++; }); }); if (n) grown.push(m); });
+      }
+      rowsOf(carry).forEach(function (row) { if (soft(row) || has(row) || row === doc || later[row[0]]) return; if (bySum[row[2]]) copies.push(row); else fetchRows.push(row); });   // a recitation file keeps its address across a landing: nothing to move; one that is missing is asked for below, quietly
       var needDoc = carry.length && !has(doc);
       function copyOne(i) {
         if (i >= copies.length) return Promise.resolve();
@@ -547,7 +567,7 @@
           // ORDER KIDS14, H2: while the parts' lists are not read, a file of another host is never taken for a dead one
           var dead = Object.keys(have).filter(function (k) { return !live[k] && !(far(k) && !hz); });
           return Promise.all(dead.map(function (k) { return c.delete(k).then(function () { delete have[k]; delete sums[k]; st.removed++; }); }));
-        }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); put(r); settleRecord(carry, true); return st; });
+        }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); grown.forEach(function (m) { delete r.done[m]; }); put(r); settleRecord(carry, true); return st; });
     });
   }
   // The same tag, another index: a file was replaced with no change of tag (the owner's words, or one of the app's own files).

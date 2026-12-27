@@ -155,6 +155,9 @@ const asmaLessons = json(path.join(BR, 'asma-lessons.json'));
   need(l.id); need(asmaLessons.bridge.id); (l.clips || []).forEach(c => need(c.id)); if (!(l.pics || []).length || l.pics.length !== 2) fail('lesson ' + l.id + ' has not two pictures'); l.pics.forEach(img);
   scan(l.game, s => { if (/^(at|m)-[a-z-]+$/.test(s)) img(s); });
   if (!l.verse || typeof l.verse.surah !== 'number') fail('lesson ' + l.id + ' names no verse'); });
+// ORDER KIDS15, O1: the group's lessons one by one, each with the rows it needs beyond the core: what the page reads to know that one lesson is kept although the
+// group is not whole, and which files are of a lesson this device never had (a landing's move does not ask for those)
+const LESSON_ITEMS = () => { const out = {}; (asmaLessons.lessons || []).forEach(l => { const rows = fromNode(l); for (let a = l.verse.ayahFrom; a <= (typeof l.verse.ayahTo === 'number' ? l.verse.ayahTo : l.verse.ayahFrom); a++) rows.push(recite(l.verse.surah, a)); out[l.n] = uniq(rows).filter(i => !coreSet.has(i)); }); return out; };
 const SECTIONS = {
   // ORDER KIDS14, H2: the little memorizer's own screens (the sky, the nodes, the lock, its companion's lines). unlisted: it is no row
   // of the sheet's sections; it is part of "everything" and is taken along with any part of the memorizer.
@@ -178,6 +181,7 @@ order.forEach(k => { const S = SECTIONS[k], list = []; if (!content.copy[S.title
   S.clips.forEach(re => { const got = clips(re); if (!got.length) fail('a clip rule of ' + k + ' matches nothing: ' + re); list.push(...got); });
   (S.verses || []).forEach(m => { for (let a = m.ayahFrom; a <= (typeof m.ayahTo === 'number' ? m.ayahTo : m.ayahFrom); a++) list.push(recite(m.surah, a)); });   // the reciter's files of a group's verses, as a story's
   piece('sec.' + k, list, { title: S.title }); });
+if (pieces['sec.alessons']) { const P = pieces['sec.alessons'], mine = new Set(P.files); P.items = LESSON_ITEMS(); Object.keys(P.items).forEach(n => { if (!P.items[n].length || !P.items[n].every(i => mine.has(i))) fail('lesson ' + n + ' names a file its group does not list'); }); }
 shown.forEach(id => piece('st.' + id, story(id)));
 const all = uniq(Object.keys(pieces).reduce((a, k) => a.concat(pieces[k].files), []));
 // ---- the little memorizer's parts (ORDER KIDS14, H2)

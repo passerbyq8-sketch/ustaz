@@ -183,7 +183,8 @@
   // the line for a shut door: the memorizer's part has its own words
   B.shutWords = function (name) { return B.t(OF_PART[name] ? 'hafiz.offline.juz.needNet' : 'offline.needNet'); };
   // a screen that cannot be finished now: the network is down and its piece is not kept whole
-  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)); };
+  // ORDER KIDS15, O1: a Name's lesson is judged by its own files when its group is not whole (a landing brought lessons this device has not taken yet)
+  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)) && !(name === 'alesson' && B.off && B.off.itemKept('sec.alessons', params && params.n)); };
   // a short line shown for a moment at the foot of the screen (the answer to a tap on a shut door)
   var noteEl = null, noteTm = 0;
   B.note = function (text) {
