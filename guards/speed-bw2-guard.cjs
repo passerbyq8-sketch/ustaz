@@ -6477,7 +6477,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const TD45 = await esm('lib/policy/takhrij-disclosure.js');
       const W_ROWS = { WO: 'CC45_W_OPENING', WA: 'CC45_W_AMOUNT', WH: 'CC45_W_HADITH', WB: 'CC45_W_BRIEF' };
       const W_OFF = Object.fromEntries(Object.values(W_ROWS).map((row) => [row, 'off']));
-      const R45 = (name) => L45.cc45Rule(name);
+      // (CC46 W: the places of W1 and W5, numbers 15 and 19, hold the owner's W1B and W5B since 27 Dec 17:54 Kuwait; the rows below read the place)
+      const L46r = await esm('lib/cc46-lines.js'); const R45 = (name) => (name === 'W1' ? L46r.cc46Rule('W1B') : name === 'W5' ? L46r.cc46Rule('W5B') : L45.cc45Rule(name));
       const shape45 = (r) => { const lines = last45(r).split('\n'); return ['W1', 'SLINE', 'W3', 'W4', 'W5', 'W6', 'N7'].filter((name) => lines.filter((line) => line === R45(name)).length === 1).join(','); };
       const ORDERED45 = () => '{"d":{"1":1,"2":1},"o":[1,2]}';
       const runW = (more = {}) => run({ writerText: WT45, judge: ORDERED45, ...more, env: { ...CC45_S_OFF, ...(more.env || {}) } }); // (CC45 S off: W alone -- the fixture's rows are a roster scholar's; rows CC45-Sd pin W and S together)
@@ -7082,6 +7083,43 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('CC46-Kf THE SWITCH AND THE SEAMS OF K: the row is CC46_K_MARKS, on where it is not set and off by off, false and 0; the before-writing road reads it once for every band; the older road is told by its caller, on its own turn and on the worldly half',
         CU46.CURES.KM && CU46.CURES.KM.row === K_ROW && CU46.cureOn('KM', {}) === true && ['off', 'false', '0'].every((v) => CU46.cureOn('KM', { [K_ROW]: v }) === false)
         && bw46.split("    ownMarks: cureOn('KM', env),").length === 2 && ask46.split("ownMarks: cureOn('KM'),").length === 3);
+    }
+    {
+      // ---------------------------------------------------------------- CC46: THE OWNER'S SENTENCES OF THE ORDER'S SECTION 3, AND W: THE TWO THAT TAKE THE PLACE OF TWO
+      const L46s = await esm('lib/cc46-lines.js'); const L45s = await esm('lib/cc45-lines.js'); const CU46w = await esm('lib/cures.js'); const src46 = read('lib/cc46-lines.js');
+      const sha46 = (x) => require('crypto').createHash('sha256').update(String(x), 'utf8').digest('hex');
+      const PINS46 = {
+        W1B: '719a4f3ff5ab4d55691e3a14192829fb07b9f055a8115e307161fac84b90a6ad', W5B: '8ad4fd435ae99f1fbe6e7a540e204b4de46e7c7fa38dfe0eca6792059686b47a',
+        GTWO: '0606dfa27cc7f65f1ee163cf87f8e51cf26a80986c23c4bd4ba1da53a5dc5f73', GNAMES: '8a4d6683e28baccbc71bab58e2f69e3bad2c3927471eebaef6ad8531a1235ed0',
+        FLINE: '66c4ed5b9119e179fed861e239c621fbff750e0f6b373319b320cbc3d7293129', FTITLE: 'a5db387ea8f9d2f98dd0e02ee33c48b71450b8ca16ef5fdd3e53eb157b37eb0d',
+        FROW: '6edf7657631c99ee14d25af991b8d9ece51c7988117fa7fb3328122f6734ec3a', FEACH: '77db91590c16e4084c5bd3b9ac901679c13fa44d595d51f36b9fee565a09876e',
+        FSUM: 'c37bd03e5c38c8e6685214df6d27ce6db32d6f5baed3640c0fdcd5b6c858741c', FBASE: 'd67ba71a5f5baea81b4bfb411df503bc99771e921775aaa1011c143c5e39ae65',
+        FAWL: '6a65b004125f738f9d48a545e9fe63f53de75081d228811f972d14a373aab533', FTASHIH: 'adb4e604806b04413b14d7b9358536039e435a12c589e862f85178a63a6b8481',
+        FNONE: 'a9b7265c80f796cc9fb4bc3a08d7099aa9bb9f5d72381ddb5047979860188406',
+      };
+      const ORDER46 = 'C:/Users/passe/projects/ustaz-archive/sessions/side-brain-d-2026-12-03/EZIK-ORDER-CC46-SECOND-ROUND-2026-12-27.md';
+      const order46 = fs.existsSync(ORDER46) ? fs.readFileSync(ORDER46, 'utf8').replace(/\r\n/g, '\n') : null;
+      const code46 = (() => { const out = []; const walk = (dir) => { for (const e of fs.readdirSync(path.join(REPO, dir), { withFileTypes: true })) { const rel = dir + '/' + e.name;
+        if (e.isDirectory()) { if (rel !== 'lib/data') walk(rel); } else if (/\.(?:js|mjs|cjs)$/.test(e.name)) out.push([rel, fs.readFileSync(path.join(REPO, rel), 'utf8')]); } }; walk('lib'); walk('api'); return out; })();
+      for (const name of Object.keys(PINS46)) {
+        const text = L46s['CC46_' + name]; const where = code46.filter(([, s]) => s.includes(text)).map(([rel]) => rel); const written = src46.split('export const CC46_' + name + " = '" + text + "';\n").length - 1;
+        ok('CC46-LINE-' + name + ' the owner\'s sentence ' + name + ' is the order\'s own, byte for byte: pinned by sha256; it stands in the code of lib and api in lib/cc46-lines.js alone, written once; and where the order file is on the machine it is the one line between its two markers there',
+          typeof text === 'string' && sha46(text) === PINS46[name] && written === 1 && where.join() === 'lib/cc46-lines.js' && (order46 === null || order46.includes('\n==' + name + '==\n' + text + '\n==/' + name + '==\n')), sha46(text) + ' ' + written + ' ' + where.join(','));
+      }
+      const W46 = { OB: 'CC46_W_OPENING', BB: 'CC46_W_BRIEF' }; const bw46w = read('lib/before-writing-v2.js');
+      const lines46 = (env, more = {}) => BW2.bw2OwnerLines({ turn: true, mode: 'brief', env, ...more });
+      const every46 = []; for (const mode of ['brief', '', 'deep', 'scholar']) for (const boxOpens of [false, true]) for (const gradingAsked of [false, true]) for (const lengthNamed of [false, true]) for (const namedAbsent of [false, true]) for (const seniorShown of [false, true]) every46.push({ mode, boxOpens, gradingAsked, lengthNamed, namedAbsent, seniorShown });
+      const old46 = { [W46.OB]: 'off', [W46.BB]: 'off' }; const swap46 = (line) => (line === L45s.cc45Rule('W1') ? L46s.cc46Rule('W1B') : line === L45s.cc45Rule('W5') ? L46s.cc46Rule('W5B') : line);
+      ok('CC46-Wa W, TWO SENTENCES IN THE PLACE OF TWO: over all 128 states of the turn the lines handed to the writer are the lines of before with W1B where W1 stood and W5B where W5 stood, under the same numbers 15 and 19, and nothing else moved; the two are never beside the two they replace; [known before] with the two rows off the old two are written byte for byte',
+        every46.length === 128 && every46.every((state) => JSON.stringify(lines46({}, state)) === JSON.stringify(lines46(old46, state).map(swap46)) && lines46(old46, state).every((line) => !line.includes(L46s.CC46_W1B) && !line.includes(L46s.CC46_W5B)) && lines46({}, state).every((line) => !line.includes(L45s.CC45_W1) && !line.includes(L45s.CC45_W5)))
+        && lines46(old46).includes(L45s.cc45Rule('W1')) && lines46(old46).includes(L45s.cc45Rule('W5')) && L46s.cc46Rule('W1B').slice(0, 4) === L45s.cc45Rule('W1').slice(0, 4) && L46s.cc46Rule('W5B').slice(0, 4) === L45s.cc45Rule('W5').slice(0, 4) && L46s.cc46Rule('FLINE') === '' && L46s.cc46Rule('x') === '');
+      const lastW46 = (r) => { const m = r.calls.writerBody.messages; const c = m[m.length - 1].content; return Array.isArray(c) ? c[c.length - 1].text : c; };
+      const turnOn = await run({ writerText: U.s1 }); const turnO = await run({ writerText: U.s1, env: { [W46.OB]: 'off' } }); const turnB = await run({ writerText: U.s1, env: { [W46.BB]: 'off' } }); const turnOff = await run({ writerText: U.s1, env: old46 });
+      ok('CC46-Wb THROUGH THE TURN, ONE SWITCH EACH: the request to the writer holds W1B and W5B; with CC46_W_OPENING off W1 stands in the place of W1B and W5B stays, with CC46_W_BRIEF off W5 in the place of W5B and W1B stays; the reply is the same in all four',
+        lastW46(turnOn).includes(L46s.cc46Rule('W1B')) && lastW46(turnOn).includes(L46s.cc46Rule('W5B')) && lastW46(turnO) === lastW46(turnOn).replace(L46s.cc46Rule('W1B'), L45s.cc45Rule('W1')) && lastW46(turnB) === lastW46(turnOn).replace(L46s.cc46Rule('W5B'), L45s.cc45Rule('W5'))
+        && lastW46(turnOff) === lastW46(turnO).replace(L46s.cc46Rule('W5B'), L45s.cc45Rule('W5')) && lastW46(turnOff).includes(L45s.cc45Rule('W1')) && [turnO, turnB, turnOff].every((r) => r.deltas.join('') === turnOn.deltas.join('')));
+      ok('CC46-Wc THE SWITCHES OF W: the two rows, each on where it is not set and off by off, false and 0, read at one seat each, in the lines\' one function',
+        Object.entries(W46).every(([part, row]) => CU46w.CURES[part] && CU46w.CURES[part].row === row && CU46w.cureOn(part, {}) === true && ['off', 'false', '0'].every((v) => CU46w.cureOn(part, { [row]: v }) === false) && bw46w.split("cureOn('" + part + "', env)").length === 2 && code46.filter(([, s]) => s.includes(row)).map(([rel]) => rel).join() === 'lib/cures.js'));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
