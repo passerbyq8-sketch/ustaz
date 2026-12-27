@@ -76,6 +76,9 @@ const REPO = path.resolve(__dirname, '..');
 const esm = (rel) => import(pathToFileURL(path.join(REPO, rel)).href);
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8').replace(/\r\n/g, '\n');
 const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
+// ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
+// of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
+const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off' });
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
 const Q_MASAH = '\u0645\u0627 \u062d\u0643\u0645 \u0627\u0644\u0645\u0633\u062d \u0639\u0644\u0649 \u0627\u0644\u062c\u0648\u0627\u0631\u0628\u061f';
@@ -248,7 +251,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
     const out = await BW2.runBw2Turn({
       question: opts.question || Q_MASAH,
       messages: [{ role: 'user', content: opts.question || Q_MASAH }],
-      mode: 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096,
+      mode: opts.mode || 'brief', band: 'adult', system: 'SYSTEM', model: 'writer-model', maxTokens: 4096, // (CC45: `mode` -- the setting of the reply, for the rows of that order)
       providerUrl: 'https://api.anthropic.invalid/v1/messages', headers: {},
       libFlagValue: opts.libOn ? 'on' : '', libToken: opts.libOn ? 'guard-token' : '', lessonsToken: opts.lessonsOn ? 'guard-token' : '', onLessonRows: opts.onLessonRows || null,
       takhrijWired: !!opts.takhrij || !!opts.takhrijImpl, cards, wire, requestStartedAt: Date.now(),
@@ -5760,7 +5763,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const WHOLE6 = 'كم تاخذ الطريق بالسيارة من الكويت إلى مكة تقريبًا؟ وهل يجوز أجمع الظهر والعصر بالطريق؟';
       const RULE6 = 'RULE-OF-THE-PART «هل يجوز أجمع الظهر والعصر بالطريق؟»';
       const part6 = await run({ whole: { message: WHOLE6, rule: RULE6 }, understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
-      const none6 = await run({ understood: ['هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
+      const none6 = await run({ env: CC45_OFF_ENV, understood: [ // (CC45: the turn of before -- that order's words are written on a turn of one question and never beside a reader's text)
+        'هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟'], writerText: MASAH_RULING + ' [[1]].' });
       const head6 = "The reader's whole message (the question above is ONE part of it; the rest of it is answered elsewhere and is not yours to judge). Read it for the asker's own situation -- who is asking, where, doing what, under what condition -- and compare the case each candidate rules on with that situation:";
       ok('CC24-C6m the judge is shown the reader\'s whole message under a heading of its own, after the question of the part and what was understood by it and before the candidates; a turn that is no part of a message shows none',
         part6.calls.askUser.includes('\n\n' + head6 + '\n' + WHOLE6 + '\n\nCandidates (') && part6.calls.askUser.startsWith('Reader question:\n' + Q_MASAH) && !none6.calls.askUser.includes('whole message')
@@ -5779,7 +5783,8 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const OWN25 = 'هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟';
       const NOTE25 = 'NOTE-OF-THE-HALF';
       const own25 = await run({ own: { message: OWN25, rule: NOTE25 }, understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
-      const plain25 = await run({ understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
+      const plain25 = await run({ env: CC45_OFF_ENV, understood: [OWN25], // (CC45: the turn of before -- that order's words are never written on a half)
+        writerText: MASAH_RULING + ' [[1]].' });
       const line25 = "The question above states the asker's own situation wherever the reader gave one -- who is asking, where, doing what, under what condition. Compare the case each candidate rules on with that situation.";
       const last25 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
       ok('CC25-S1a the judge of a half is shown the half\'s own question as the reader\'s question, and one line -- after what was understood, before the candidates -- that has it compare the case each candidate rules on with the asker\'s situation as that question states it; no whole message is shown, and the line names no other request',
@@ -6366,6 +6371,101 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
           && ask36.split("          unitsReleased: t.unitsReleased, unitsHeld: t.unitsHeld, cardsSent: t.cardsSent,\n          ...(Number.isInteger(t.cardsAtEnd) ? { cardsAtEnd: t.cardsAtEnd, cardsNeverSupported: t.cardsNeverSupported, cardsOverCeiling: t.cardsOverCeiling } : {}),").length === 2
           && ask36.split('const MAX_SOURCES = 3;').length === 2);
       }
+    }
+    // ================================================================ ORDER CC45-WRITER (2026-12-27): THE ONE REPAIR RUN AFTER THE DIAGNOSIS OF CC44
+    // The owner's sentences (the order's section 3) are lib/cc45-lines.js: taken from the order file by code, never retyped, each pinned here by sha256
+    // (the pattern of FIX48-8a and ORDER50-2a). Every part acts on an adult's WRITTEN turn of this road that is ONE question, behind a switch of its own
+    // (lib/cures.js); a spoken turn, a young and a teen reader's turn, a turn written in parts, a half and a question beside a reader's text are the turns
+    // of before, byte for byte, with the switches on and off.
+    {
+      const sha45 = (x) => require('crypto').createHash('sha256').update(String(x), 'utf8').digest('hex');
+      const L45 = await esm('lib/cc45-lines.js'); const CU45 = await esm('lib/cures.js'); const bw45 = read('lib/before-writing-v2.js'); const lines45src = read('lib/cc45-lines.js');
+      const PINS45 = {
+        W1: '916620096705400cb697b2eec3e51927cfcb1e15015b07028c1f74231474646f', SLINE: '0714b521824b5a9040f440cde6a75f612f04c78b2b391555cd7f0fd34bcb496d',
+        W3: '0822dea3e4366a0a7295a133d7dbcd110ea46ba19201f361a156feb81a7622e9', W4: 'f5a3604f8d5d812a1309da427f674be63d8962817d57828cd7ed2e26e8217a1f',
+        W5: '7be75d96cac43e19020d1076b2f59857300103ae196057d75641354cdaab07a2', W6: 'e6d07f97ba259f1574c0fef4d433bfe66ed5bbbfa1d1f08f02c60cdb492d5de2',
+        N7: '731bee31e756d6ee9a13806d092cefdc83d45bf04c164ae416a1111f9f145a39', M8: '1cbff43b81783c849482e106cc7409e468cf004c529157c7ea9a840e810f75f1',
+        STAG: 'e5940b297df3e8915525292f98035dd753d1a2f98817cd6301dbd1c068d81689', NLINE: '13f3d83ef5457f7ac64afbe7b6497141d806b3695f64fe2f00d492a888c37777',
+      };
+      const ORDER45 = 'C:/Users/passe/projects/ustaz-archive/sessions/side-brain-d-2026-12-03/EZIK-ORDER-CC45-WRITER-2026-12-27.md';
+      const order45 = fs.existsSync(ORDER45) ? fs.readFileSync(ORDER45, 'utf8').replace(/\r\n/g, '\n') : null;
+      // every code file under lib and api (the stores' data apart): where a sentence stands
+      const tree45 = (() => { const out = []; const walk = (dir) => { for (const e of fs.readdirSync(path.join(REPO, dir), { withFileTypes: true })) { const rel = dir + '/' + e.name;
+        if (e.isDirectory()) { if (rel !== 'lib/data') walk(rel); } else if (/\.(?:js|mjs|cjs)$/.test(e.name)) out.push([rel, fs.readFileSync(path.join(REPO, rel), 'utf8')]); } }; walk('lib'); walk('api'); return out; })();
+      for (const name of Object.keys(PINS45)) {
+        const text = L45['CC45_' + name]; const where = tree45.filter(([, src]) => src.includes(text)).map(([rel]) => rel);
+        const times = tree45.reduce((n, [, src]) => n + src.split(text).length - 1, 0);
+        // (the tag's words stand a second time INSIDE the sentence SLINE, which quotes them: the owner's own wording)
+        // and twice in lib/policy/consistency-gate.js, which held those three common words before this order and is not touched by it)
+        const own = lines45src.split(text).length - 1; const elsewhere = where.filter((rel) => rel !== 'lib/cc45-lines.js');
+        const once = name === 'STAG' ? (own === 2 && L45.CC45_SLINE.split(text).length === 2 && times === 4 && elsewhere.join() === 'lib/policy/consistency-gate.js') : (times === 1 && elsewhere.length === 0);
+        ok('CC45-LINE-' + name + ' the owner\'s sentence ' + name + ' is the order\'s own, byte for byte: pinned by sha256; it stands once in the code of lib and api, in lib/cc45-lines.js (the tag\'s words a second time inside SLINE, which quotes them); and where the order file is on the machine it is the one line between its two markers there (the file lives outside the repository: a clone without it passes that one clause)',
+          typeof text === 'string' && sha45(text) === PINS45[name] && once && where.includes('lib/cc45-lines.js')
+          && (order45 === null || order45.includes('\n==' + name + '==\n' + text + '\n==/' + name + '==\n')), sha45(text) + ' x' + times + ' ' + where.join(','));
+      }
+      const AR45 = (n) => String(n).split('').map((d) => String.fromCharCode(0x0660 + Number(d))).join('');
+      const WRITER45 = ['W1', 'SLINE', 'W3', 'W4', 'W5', 'W6', 'N7', 'M8'];
+      const plainRules45 = BW2.bw2RulesFor([], 'x', []);
+      ok('CC45-LABELS each of the eight sentences said to the writer is written under a number of its own, a label OUTSIDE the pinned sentence: 15 to 22 in the order of the owner\'s table (W1, SLINE, W3, W4, W5, W6, N7, M8) -- the numbers after 14, the last the rules held; no rule of before carries one of them; the tag and the reader\'s line have no number; a name that is none of the eight gives nothing',
+        WRITER45.every((name, i) => L45.CC45_NUMBERS[name] === 15 + i && L45.cc45Rule(name) === AR45(15 + i) + '. ' + L45['CC45_' + name]) && Object.keys(L45.CC45_NUMBERS).join() === WRITER45.join()
+        && WRITER45.every((name, i) => !plainRules45.includes(AR45(15 + i) + '. ')) && plainRules45.includes(AR45(13) + '. ') && BW2.BW2_ORDER_NOTE.startsWith(AR45(14) + '. ')
+        && L45.cc45Rule('STAG') === '' && L45.cc45Rule('NLINE') === '' && L45.cc45Rule('nothing') === '' && L45.CC45_STAG_LABEL === '[' + L45.CC45_STAG + '] '
+        && L45.cc45NamedAbsence('X Y') === L45.CC45_NLINE.replace('<NAME>', 'X Y') && L45.CC45_NLINE.split('<NAME>').length === 2 && L45.cc45NamedAbsence('  ') === '' && L45.cc45NamedAbsence(null) === '',
+        JSON.stringify(L45.CC45_NUMBERS));
+      // ---------------------------------------------------------------- CC45 M: THE SENTENCE OF THE FOUR SCHOOLS
+      // MEASURED (P0.b of order CC45, 62 kinds of turn through the real handler on d151d78b): the sentence that has the writer name the four schools and say
+      // of each one with no text here "I found no text for the school of ..." (BW_MADHHAB_VIEWS_RULE, 293 letters) is written on EVERY turn of this road whose
+      // question names no school -- 325 of the 325 writer requests of the sealed scenarios. The owner (27 Dec): the schools that have a text here, by name,
+      // and no word of the absent text of a school the asker did not ask about. M8 stands in the old sentence's place; the old sentence is not edited.
+      const M_ROW = 'CC45_M_SCHOOLS'; const M_OFF = { [M_ROW]: 'off' };
+      const last45 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      const body45 = (r) => JSON.stringify(r.calls.writerBody);
+      const WT45 = MASAH_RULING + ' [[1]].';
+      const VIEWS45 = BW2.BW_MADHHAB_VIEWS_RULE; const M845 = L45.cc45Rule('M8');
+      const Q2_45 = '\u0645\u0627 ' + ROW_F2.title + '\u061f';
+      const Q_ONE45 = Q_MASAH.replace('\u061f', ' \u0639\u0646\u062f ' + HANABILA + '\u061f');
+      const Q_FOUR45 = Q_MASAH.replace('\u061f', ' \u0639\u0646\u062f \u0627\u0644\u0645\u0630\u0627\u0647\u0628 \u0627\u0644\u0623\u0631\u0628\u0639\u0629\u061f');
+      const onM = await run({ writerText: WT45 }); const offM = await run({ writerText: WT45, env: M_OFF });
+      const offWords = []; for (const word of ['false', '0', 'OFF']) offWords.push(body45(await run({ writerText: WT45, env: { [M_ROW]: word } })) === body45(offM));
+      const lineOf45 = (r, rule) => last45(r).split('\n').indexOf(rule);
+      ok('CC45-Ma M, AN ADULT\'S WRITTEN TURN OF ONE QUESTION THAT NAMES NO SCHOOL: with the row not set the writer is told the owner\'s sentence M8 under its label, once, and not the old sentence of the four schools; M8 stands on the very line the old sentence stood on (after the four first rules, before the fifth) and nothing else of the request moves -- with M8 put back to the old sentence the request is, to the letter, the request with the row off; [control: the row off, by off, false and 0] the old sentence, once, and no M8; the reply the reader is sent is the same',
+        last45(onM).split(M845).length === 2 && !last45(onM).includes(VIEWS45) && last45(offM).split(VIEWS45).length === 2 && !last45(offM).includes(L45.CC45_M8)
+        && last45(onM).split(M845).join(VIEWS45) === last45(offM) && lineOf45(onM, M845) > 0 && lineOf45(onM, M845) === lineOf45(offM, VIEWS45)
+        && last45(onM).indexOf(M845) > last45(onM).indexOf(BW2.BW_WRITE_RULES) && last45(onM).indexOf(M845) < last45(onM).indexOf(BW2.BW2_WRITE_RULES)
+        && body45(onM).split(JSON.stringify(M845).slice(1, -1)).join(JSON.stringify(VIEWS45).slice(1, -1)) === body45(offM) && offWords.every(Boolean)
+        && onM.deltas.join('') === offM.deltas.join('') && onM.deltas.join('').includes(MASAH_RULING),
+        ascii(JSON.stringify([lineOf45(onM, M845), lineOf45(offM, VIEWS45), offWords, last45(onM).length - last45(offM).length])));
+      // the turns M does not act on: each is told the old sentence, and its request is the same request with the row on and off
+      const quiet45 = [];
+      for (const [label, opts] of [
+        ['a spoken turn', { spoken: true }], ['a teen reader\'s turn', { band: 'teen' }], ['a young reader\'s turn', { band: 'young' }],
+        ['a turn of two questions', { question: Q_MASAH + ' ' + Q2_45, understood: [Q_MASAH, Q2_45] }],
+        ['one half of a message of two', { own: { message: Q_MASAH, rule: 'NOTE-OF-THE-HALF' }, understood: [Q_MASAH] }],
+        ['a question beside a reader\'s text', { whole: { message: 'A READER TEXT. ' + Q_MASAH, rule: 'RULE-OF-THE-PART' } }],
+      ]) {
+        const on = await run({ writerText: WT45, ...opts }); const off = await run({ writerText: WT45, ...opts, env: M_OFF });
+        quiet45.push([label, !!on.calls.writerBody && last45(on).split(VIEWS45).length === 2, !last45(on).includes(L45.CC45_M8), body45(on) === body45(off), on.deltas.join('') === off.deltas.join('')]);
+      }
+      ok('CC45-Mb THE TURNS M DOES NOT ACT ON ARE THE TURNS OF BEFORE: a spoken turn, a teen and a young reader\'s turn, a turn of two questions, one half of a message of two and a question beside a reader\'s text are each told the old sentence of the four schools, once, and never M8; the request to the writer and the reply are the same with the row on and with it off',
+        quiet45.length === 6 && quiet45.every((row) => row.slice(1).every(Boolean)), ascii(JSON.stringify(quiet45)));
+      const oneOn = await run({ question: Q_ONE45, writerText: WT45 }); const oneOff = await run({ question: Q_ONE45, writerText: WT45, env: M_OFF });
+      const fourOn = await run({ question: Q_FOUR45, writerText: WT45 }); const fourOff = await run({ question: Q_FOUR45, writerText: WT45, env: M_OFF });
+      ok('CC45-Mc A QUESTION THAT NAMES A SCHOOL IS NOT TOUCHED: a question about one school is told that school\'s own rule and a question about the four schools the rule of the four, as before -- neither the old sentence nor M8 is written, and the request is the same with the row on and off; the three old sentences are not edited (each pinned by sha256)',
+        last45(oneOn).includes(BW2.bwMadhhabOneRule(HANABILA, false)) && !last45(oneOn).includes(VIEWS45) && !last45(oneOn).includes(L45.CC45_M8) && body45(oneOn) === body45(oneOff)
+        && last45(fourOn).includes(BW2.BW_MADHHAB_RULE) && !last45(fourOn).includes(VIEWS45) && !last45(fourOn).includes(L45.CC45_M8) && body45(fourOn) === body45(fourOff)
+        && sha45(VIEWS45) === '89b719f9fcb0a66fa396b6378e552fbe12640af3e6a7daf04806b0e9228c178b' && sha45(BW2.BW_MADHHAB_RULE) === 'c8a4009ebfdd6b79b19c1e1693405083f53f6feb8d3b27ccbc42dc9a4a79da7c'
+        && sha45(BW2.bwMadhhabOneRule('X', true)) === '64fb0829ea7222ae8967992721fe2122d7a00be0b15d5fc8844175a3a7b6eb5c' && sha45(BW2.bwMadhhabOneRule('X', false)) === '2910bc8b98d8d85844dca5cb447c4a14ad378a48198f1b87c2543a38e00c0b97',
+        ascii(JSON.stringify([body45(oneOn) === body45(oneOff), body45(fourOn) === body45(fourOff), sha45(VIEWS45).slice(0, 8)])));
+      const viewsLine45 = plainRules45.split('\n').indexOf(VIEWS45); const newRules45 = BW2.bw2RulesFor([], 'x', [], { schoolsNew: true });
+      ok('CC45-Md THE SWITCH AND THE SEAMS OF M: the row is CC45_M_SCHOOLS, on where it is not set and off by off, false and 0; the turn alone reads it, once, at the one seat that composes the writer\'s rules, and only on the turn the order acts on (an adult\'s written turn of one question: not spoken, not in parts, not two understood questions, not a half, not beside a reader\'s text); the rules\' own function writes the old sentence unless it is handed the word, and then M8 on the same line and nothing else changed; no file but the switches\' own names the row',
+        CU45.CURES.MS && CU45.CURES.MS.row === M_ROW && CU45.cureOn('MS', {}) === true && ['off', 'false', '0'].every((v) => CU45.cureOn('MS', { [M_ROW]: v }) === false)
+        && CU45.cureRows().filter((r) => r.row === M_ROW && r.part === 'MS' && r.default === 'on').length === 1
+        && bw45.split("  const cc45Turn = band === 'adult' && spoken !== true && !partedTurn && !understoodTurn && qparts.length < 2 && !wholeGiven && !ownGiven;\n").length === 2
+        && bw45.split("bw2RulesFor(writerRows, question, schools, { schoolsNew: cc45Turn && cureOn('MS', env) })").length === 2 && bw45.split("cureOn('MS'").length === 2 && bw45.split('bw2RulesFor(').length === 3
+        && bw45.split("asked.length ? '' : (schoolsNew === true ? cc45Rule('M8') : BW_MADHHAB_VIEWS_RULE)").length === 2 && bw45.split("cc45Rule('M8')").length === 2
+        && tree45.filter(([, src]) => src.includes(M_ROW)).map(([rel]) => rel).join() === 'lib/cures.js'
+        && viewsLine45 === 6 && newRules45.split('\n').indexOf(M845) === 6 && newRules45.split(M845).join(VIEWS45) === plainRules45 && BW2.bw2RulesFor([], 'x', [], {}) === plainRules45 && BW2.bw2RulesFor([], 'x', [], { schoolsNew: 1 }) === plainRules45,
+        ascii(JSON.stringify([viewsLine45, newRules45.split('\n').indexOf(M845)])));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));

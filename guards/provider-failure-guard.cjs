@@ -154,7 +154,10 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
   const ENV_KEYS = ['BEFORE_WRITING_V2', 'FREE_BRAIN_V1', 'STREAM_V1', 'TAKHRIJ_V1', 'SHAMELA_BRAIN', 'SEARCH_API_TOKEN', 'LIB_QUOTE_V1', 'LIB_MUJAZ_V1', 'ENCYC_V1',
     'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
     'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
-    'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', 'CC30_E2_SECTIONS'];
+    'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', 'CC30_E2_SECTIONS',
+    'CC45_M_SCHOOLS'];
+  // ORDER CC45 (2026-12-27): the switches of that order's words to the writer. The turns recorded for this guard were recorded before them (row T-CC45).
+  const CC45_WRITER_ROWS = ['CC45_M_SCHOOLS'];
   const saved = {};
   for (const k of ENV_KEYS) saved[k] = process.env[k];
   const realFetch = globalThis.fetch;
@@ -207,6 +210,9 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // with the switch of E2 on an adult's turn reads the encyclopedia by its sections and its rows are other rows. They run with it off, the
     // configuration they were recorded in. A row may still set it.)
     process.env.CC30_E2_SECTIONS = 'off';
+    // (ORDER CC45: the turns recorded for this guard are turns the owner's lines of that order were not written on -- an adult's written turn of one
+    // question is told them now. They run with those switches off, the configuration they were recorded in; row T-CC45 sets them on and holds what moves.)
+    for (const k of CC45_WRITER_ROWS) process.env[k] = 'off';
     Object.assign(process.env, env);
     LEDGER_REDIS.__setRedisForTest(null);
     FLAG.__resetFlagCacheForTest();
@@ -524,6 +530,23 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
       && rankLines.every(([asked, fell]) => asked === fell) && rankSaid.filter((r, i) => i !== firstRank && r.length === 3).every((r) => r[2][0] === 0 && r[2][2] >= 1)
       && rankSaid.filter((r, i) => i !== firstRank && r.length === 3).length >= 1,
       JSON.stringify(rankSaid));
+    // ORDER CC45: with that order's writer switches ON (as production has them where they are not set) the recorded turns move in ONE thing: the request to
+    // the before-writing road's writer, on the turns that are an adult's written turn of one question (the owner's sentences stand in it). The reader's
+    // frames and text, every other call and every console line are the recorded ones.
+    {
+      const moved45 = [];
+      for (const pair of HEALTHY) {
+        const name = pair.join('/'); const then = fixture.turns[name];
+        const on = lessItem1(await healthyTurn(pair, Object.fromEntries(CC45_WRITER_ROWS.map((k) => [k, 'on']))));
+        const diff = !then ? ['no recorded turn'] : ['crashed', 'status', 'frames', 'text', 'calls', 'logs'].filter((k) => JSON.stringify(k === 'frames' ? titlesAside(on[k]) : on[k]) !== JSON.stringify(k === 'frames' ? titlesAside(then[k]) : then[k])); // (the titles of a source's event are row T-T1's and are set aside on both sides)
+        const gone = then ? then.calls.filter((c) => !on.calls.includes(c)) : []; const come = then ? on.calls.filter((c) => !then.calls.includes(c)) : [];
+        moved45.push([name, diff.join(','), gone.map((c) => String(c).split(' ').slice(0, 2).join(' ')).join('+'), come.map((c) => String(c).split(' ').slice(0, 2).join(' ')).join('+'), on.calls.length === (then ? then.calls.length : -1)]);
+      }
+      ok('T-CC45 [CC45 M, W] with the switches of that order\'s words to the writer ON, a recorded turn moves in nothing but the request to the before-writing road\'s writer: on the two turns that are an adult\'s written turn of one question (P9 and B1 as religious turns) the one streamed call of the writer is another and every other call, the frames, the text and the console lines are the recorded ones; the four other turns are the recorded turns to the letter; with the switches off (every row above) all six are',
+        moved45.length === HEALTHY.length && moved45.every(([name, diff, gone, come, sameCount]) => (['P9/RELIGIOUS', 'B1/RELIGIOUS'].includes(name)
+          ? diff === 'calls' && gone === 'model stream' && come === 'model stream' && sameCount : diff === '' && gone === '' && come === '')),
+        JSON.stringify(moved45));
+    }
     ok('T1 [round 3 item 1] the turns whose not-found line now names the unreached library and lessons are the religious ones of this 404 stub, each once',
       added.length > 0 && added.every((n) => n.endsWith('/RELIGIOUS')), added.join(','));
     ok('T2 [CC21 F3] the one line these turns add holds eight closed fields and nothing of the reader\'s: no reading was heard, what the witness said, how many times it was asked and what came back (CC22 W3), and what was decided; a turn that asked neither adds none',
