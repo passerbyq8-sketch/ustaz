@@ -997,6 +997,20 @@ lift(['MEM86_TABS', 'MEM86_KIDS_RECITER']);
   ok(on === true && junk === false, 'the switch is stored as a true or false and nothing else is read back');
   ok(src3.includes('const folder = reciter === MEM86_KIDS_RECITER ? MEM86_KIDS_RECITER : QURAN_RECITER;') && src3.includes('const url = `https://everyayah.com/data/${folder}/${pad3(sNum)}${pad3(aNum)}.mp3`;'),
     'the player takes the children\'s folder or the default one, and nothing else, from everyayah.com alone');
+  // the ayat whose file in the children's folder is not that ayah alone: read by the default reciter, in this memorizer and in the children's section (baraem/)
+  {
+    const table = (src, re) => { const m = re.exec(src); return m ? (m[1].match(/'\d+:\d+'/g) || []).map((x) => x.slice(1, -1)).sort() : null; };
+    const here = table(src3, /\nconst MEM86_KIDS_BY_RECITER = \{([^}]*)\};/), there = table(fs.readFileSync(path.join(REPO, 'baraem', 'hafiz.js'), 'utf8'), /\n  var READ_BY = \{([^}]*)\};/);
+    ok(!!here && !!there && here.length > 0 && new Set(here).size === here.length && here.join(' ') === there.join(' '),
+      'the two memorizers hold the same ayat read by the default reciter: ' + (here || []).length + ' here, ' + (there || []).length + ' in the children\'s section');
+    const from = src3.indexOf('  const playRecitation = (sNum, aNum, myId, rate, reciter) => {'), body = src3.slice(from, src3.indexOf('\n  };\n', from) + 5), asked = [];
+    const play = vm.runInContext('(() => { const QURAN_RECITER = "default"; const MEM86_KIDS_RECITER = "teacher"; const MEM86_KIDS_BY_RECITER = {' + (here || []).map((x) => '"' + x + '": 1').join(',') + '};\n' + body + '\nreturn playRecitation; })()',
+      vm.createContext({ sequenceIdRef: { current: 1 }, playRecitationUrl: (url, id, rate) => { asked.push([url.split('/data/')[1], rate]); return Promise.resolve({ failed: false }); } }));
+    const ask = (id, who) => { asked.length = 0; const [su, ay] = id.split(':').map(Number); play(su, ay, 1, 0.75, who); return asked.length === 1 && asked[0][1] === 0.75 ? asked[0][0].split('/')[0] : 'none'; };
+    const next = (id) => id.replace(/\d+$/, (n) => String(Number(n) + 1)), beside = (here || []).map(next).filter((x) => here.indexOf(x) < 0);
+    ok(from > 0 && (here || []).every((x) => ask(x, 'teacher') === 'default') && beside.length > 0 && beside.every((x) => ask(x, 'teacher') === 'teacher'), 'with the children\'s voice those ayat ask the default reciter and the ayah after each asks the teacher, at the speed chosen');
+    ok((here || []).concat(beside).every((x) => ask(x, undefined) === 'default'), 'without the children\'s voice every ayah asks the default reciter, as before');
+  }
   ok(scr3.includes('const pause = prefs.kids ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));'),
     'with the children repeating in the audio only the short pause follows each ayah; without them the pause is as before');
   ok(src3.includes("<Mem86Switch on={prefs.kids} onFlip={(v) => !disabled && onPref({ kids: v })} label={ezT('mem86.opt.kids')} />"), 'the switch sits in the listening options, locked while the loop runs');

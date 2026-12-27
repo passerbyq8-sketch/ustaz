@@ -1,5 +1,5 @@
 {
- "about": "Baraem Ezik voice clips in the build (KIDS2, the additions of KIDS4, the story zips of KIDS6, KIDS7, KIDS9, KIDS10 and KIDS12, and the first Names zip of KIDS13). Taken from the lead's packs by their manifests; every sha256 checked.",
+ "about": "Baraem Ezik voice clips in the build (KIDS2, the additions of KIDS4, the story zips of KIDS6, KIDS7, KIDS9, KIDS10 and KIDS12, the first Names zip of KIDS13, and the Names zips 2 and 3 of KIDS15). Taken from the lead's packs by their manifests; every sha256 checked.",
  "pack": "audio2",
  "clips": [
   {
@@ -345,6 +345,14 @@
    "seconds": 5.59,
    "sha256": "742814CA118996160E5FCE3FE9A3E4833EB7E02E92A9ADE48DC926A4EC897277",
    "text": "إِذَا قَالَ لَنَا أَحَدٌ: بَارَكَ اللهُ فِيكَ، قُلْنَا لَهُ: وَفِيكَ بَارَكَ اللَّهُ."
+  },
+  {
+   "id": "a.c95",
+   "voice": "hamza",
+   "file": "hamza/a.c95.m4a",
+   "seconds": 25.75,
+   "sha256": "E033C72B75963C4676C693218BA8724C339697E9BA408D6D9CD3BA7F9ED5E052",
+   "text": "إِذَا رَكِبْنَا السَّيَّارَةَ قُلْنَا: بِسْمِ اللَّهِ، وَالْحَمْدُ للَّهِ، سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنقَلِبُونَ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَكَ اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي؛ فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلاَّ أَنْتَ."
   },
   {
    "id": "a.c98",
@@ -2657,6 +2665,14 @@
    "seconds": 6.86,
    "sha256": "B20F7F74051FA1B72B6DED059C37234CB57B2FB2DDDE5D884D25B0F5CD35473A",
    "text": "إِذَا قَالَ لَنَا أَحَدٌ: بَارَكَ اللهُ فِيكَ، قُلْنَا لَهُ: وَفِيكَ بَارَكَ اللَّهُ."
+  },
+  {
+   "id": "a.c95",
+   "voice": "hind",
+   "file": "hind/a.c95.m4a",
+   "seconds": 30.7,
+   "sha256": "D7E04494F01682587621E60F911CCEE7E9F2ECB1B50BC5C08A09EB72DBDAD537",
+   "text": "إِذَا رَكِبْنَا السَّيَّارَةَ قُلْنَا: بِسْمِ اللَّهِ، وَالْحَمْدُ للَّهِ، سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنقَلِبُونَ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، الْحَمْدُ لِلَّهِ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، سُبْحَانَكَ اللَّهُمَّ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي؛ فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلاَّ أَنْتَ."
   },
   {
    "id": "a.c98",
@@ -16455,6 +16471,4934 @@
    "file": "hind/as.004.e.m4a",
    "seconds": 3.73,
    "sha256": "5631795B5BE897C5564E5AB73706D21272C97D185B7D671E3439A40F20F8065E"
+  },
+  {
+   "id": "as.069.s1",
+   "voice": "hamza",
+   "file": "hamza/as.069.s1.m4a",
+   "seconds": 5.74,
+   "sha256": "CFBEDE268E6D61521348A90A1BE9164BC732341F817A6B6EBD0F0A11C1BAFF9B"
+  },
+  {
+   "id": "as.069.s2",
+   "voice": "hamza",
+   "file": "hamza/as.069.s2.m4a",
+   "seconds": 5.11,
+   "sha256": "DF5FE6C832085AD8A9F28A01C0C69D78CDA0AFC2EF5A53C44AB790EF24935885"
+  },
+  {
+   "id": "as.069.s3",
+   "voice": "hamza",
+   "file": "hamza/as.069.s3.m4a",
+   "seconds": 4.43,
+   "sha256": "4206241552DB6BD835FADEA21FFA6FA7F2A50FB63AB9DEAC1A5CAF62020F5A30"
+  },
+  {
+   "id": "as.069.s4",
+   "voice": "hamza",
+   "file": "hamza/as.069.s4.m4a",
+   "seconds": 5.17,
+   "sha256": "CF339AA209F1CDC32140337F70D6D66E044B97B77E2CAF486756F0F51970CCEE"
+  },
+  {
+   "id": "as.069.s5",
+   "voice": "hamza",
+   "file": "hamza/as.069.s5.m4a",
+   "seconds": 5.36,
+   "sha256": "60E7EE75F08BE8188C255C4F253D1C8D88627485699C0F18A7ECBC5E17D55253"
+  },
+  {
+   "id": "as.069.s6",
+   "voice": "hamza",
+   "file": "hamza/as.069.s6.m4a",
+   "seconds": 5.79,
+   "sha256": "F5D7B21430EE94B1A1B69A4CE20A126CB0FC0BD4A27E9D3350DF4A867545086F"
+  },
+  {
+   "id": "as.069.s7",
+   "voice": "hamza",
+   "file": "hamza/as.069.s7.m4a",
+   "seconds": 10.31,
+   "sha256": "66A38428A71D8644B2E1BBD269A91BD0FB3E375F0A025E4CD1E313A8571576F0"
+  },
+  {
+   "id": "as.069.g",
+   "voice": "hamza",
+   "file": "hamza/as.069.g.m4a",
+   "seconds": 4.17,
+   "sha256": "8724E274691EFD3A50C937AAB14E899A0A8DC0EF18E0A6E5595DA8C03B6B32CA"
+  },
+  {
+   "id": "as.069.w",
+   "voice": "hamza",
+   "file": "hamza/as.069.w.m4a",
+   "seconds": 4.57,
+   "sha256": "94789F9C9CC171A3E84A507F2A0D76A3F3940485DCE176C22C092413A77AB230"
+  },
+  {
+   "id": "as.069.e",
+   "voice": "hamza",
+   "file": "hamza/as.069.e.m4a",
+   "seconds": 3.36,
+   "sha256": "F637D659CC36A75F1CC47B332D082A7F642EC951716676520CEDCB53C27437CE"
+  },
+  {
+   "id": "as.032.s1",
+   "voice": "hamza",
+   "file": "hamza/as.032.s1.m4a",
+   "seconds": 6.5,
+   "sha256": "A3AE9C5B5FB4BB7FADF87F985C3967F50EEA0570D91F9CEE7C8A1A2B6F4E37D5"
+  },
+  {
+   "id": "as.032.s2",
+   "voice": "hamza",
+   "file": "hamza/as.032.s2.m4a",
+   "seconds": 6.22,
+   "sha256": "9E5E7040D67C33B40F7895F610D81AB1E93BE5136F6767B26BE89FECA9C341F2"
+  },
+  {
+   "id": "as.032.s3",
+   "voice": "hamza",
+   "file": "hamza/as.032.s3.m4a",
+   "seconds": 8.08,
+   "sha256": "05FF16395FB0DD9C8E99DEDABF60BFEDBBC0F53362BAAB0A93964797DEBD1AB0"
+  },
+  {
+   "id": "as.032.s4",
+   "voice": "hamza",
+   "file": "hamza/as.032.s4.m4a",
+   "seconds": 10.9,
+   "sha256": "E3BDAC8C169F3B39CFA30B325FD63E0ADEC3544240911C2C1F55360CE697C472"
+  },
+  {
+   "id": "as.032.s5",
+   "voice": "hamza",
+   "file": "hamza/as.032.s5.m4a",
+   "seconds": 6.39,
+   "sha256": "966F756600F04836A04E0E730F23979B556B0082DEDD4B72854E6C6405DFBBDD"
+  },
+  {
+   "id": "as.032.g",
+   "voice": "hamza",
+   "file": "hamza/as.032.g.m4a",
+   "seconds": 3.8,
+   "sha256": "64B341776B00CB49870BBF995372B55EF85ADD6E11AC9DD989D75B46EF9A4FFE"
+  },
+  {
+   "id": "as.032.w",
+   "voice": "hamza",
+   "file": "hamza/as.032.w.m4a",
+   "seconds": 4.65,
+   "sha256": "83540E8E5163A6EB4E32192EDF46FF12B2231F0EC41090B44343F96455D83E2E"
+  },
+  {
+   "id": "as.032.e",
+   "voice": "hamza",
+   "file": "hamza/as.032.e.m4a",
+   "seconds": 5.62,
+   "sha256": "39814C339D7178329189C6327AF5B557781AB38A7D989901CEA851BA27D67338"
+  },
+  {
+   "id": "as.067.s1",
+   "voice": "hamza",
+   "file": "hamza/as.067.s1.m4a",
+   "seconds": 6.14,
+   "sha256": "938E958565F24B63C953AF30F6EBB062678AA2D5F4CD0AC7031BC583311213CE"
+  },
+  {
+   "id": "as.067.s2",
+   "voice": "hamza",
+   "file": "hamza/as.067.s2.m4a",
+   "seconds": 6.1,
+   "sha256": "50B3327E0A046DFCF9E0981F10DFDD71568F455CF15D2B6A121FE6D20104CC24"
+  },
+  {
+   "id": "as.067.s3",
+   "voice": "hamza",
+   "file": "hamza/as.067.s3.m4a",
+   "seconds": 5.49,
+   "sha256": "36D51596C1E9901F0202C57457F36695B3864B5E255E225BCEE865CC83FBF8B8"
+  },
+  {
+   "id": "as.067.s4",
+   "voice": "hamza",
+   "file": "hamza/as.067.s4.m4a",
+   "seconds": 5.03,
+   "sha256": "4A1B7C5C163463FA3650A6B46AF5DAA95439947C5F8FD95B602500F382D62161"
+  },
+  {
+   "id": "as.067.s5",
+   "voice": "hamza",
+   "file": "hamza/as.067.s5.m4a",
+   "seconds": 8.22,
+   "sha256": "D982CF10C9EF842574ACE8EE033A3E7E465EDAC3AF5BDAD8E28F081FC0F40470"
+  },
+  {
+   "id": "as.067.s6",
+   "voice": "hamza",
+   "file": "hamza/as.067.s6.m4a",
+   "seconds": 1.81,
+   "sha256": "999D2FA0DED00D518A20B097F05FB85A22365BF7FFCA5502F912E0B63A90F6BC"
+  },
+  {
+   "id": "as.067.g",
+   "voice": "hamza",
+   "file": "hamza/as.067.g.m4a",
+   "seconds": 3.77,
+   "sha256": "6434DE065F26B8C80D91877A75031EF0D304AC0290451A0A8F5669265184731B"
+  },
+  {
+   "id": "as.067.w",
+   "voice": "hamza",
+   "file": "hamza/as.067.w.m4a",
+   "seconds": 7.56,
+   "sha256": "13EB42E8322F8ECE3B260CB8CB8C5776296EBAF4EEC367A473600D6AEA1D7199"
+  },
+  {
+   "id": "as.035.s1",
+   "voice": "hamza",
+   "file": "hamza/as.035.s1.m4a",
+   "seconds": 5.09,
+   "sha256": "67D15524CE5BC6D758EAD8E6F3E1EB050ECFB9D0989D828453ECA0A4DEF42848"
+  },
+  {
+   "id": "as.035.s2",
+   "voice": "hamza",
+   "file": "hamza/as.035.s2.m4a",
+   "seconds": 3.2,
+   "sha256": "C9CBCDABA8202CFC7BAF835C60458757AAD837D009E170D1CD379F79205DE448"
+  },
+  {
+   "id": "as.035.s3",
+   "voice": "hamza",
+   "file": "hamza/as.035.s3.m4a",
+   "seconds": 6.91,
+   "sha256": "FEA0AB89B134B27408CF46FC0A85FE9D5EFE68D199844B712949850FE4A96216"
+  },
+  {
+   "id": "as.035.s4",
+   "voice": "hamza",
+   "file": "hamza/as.035.s4.m4a",
+   "seconds": 5.84,
+   "sha256": "CF1E278CD62DA6E5ACF8CEC36FE6CA229433C2B28FD2DA54726CF13D93B0C969"
+  },
+  {
+   "id": "as.035.s5",
+   "voice": "hamza",
+   "file": "hamza/as.035.s5.m4a",
+   "seconds": 7.7,
+   "sha256": "D51006EC6817F60C5A79632E06EDE6247BAC97792EEA130981D502AFD90B4E85"
+  },
+  {
+   "id": "as.035.s6",
+   "voice": "hamza",
+   "file": "hamza/as.035.s6.m4a",
+   "seconds": 5.48,
+   "sha256": "FC5075894080FB8FC049D9965E66B8E77BD5A30F4C1E3020A942635CE2AE3716"
+  },
+  {
+   "id": "as.035.g",
+   "voice": "hamza",
+   "file": "hamza/as.035.g.m4a",
+   "seconds": 3.97,
+   "sha256": "75DD43D6FBF33DA22A674D70DF58ADD3418F1549C01000BC81F5F2DA1089E608"
+  },
+  {
+   "id": "as.035.w",
+   "voice": "hamza",
+   "file": "hamza/as.035.w.m4a",
+   "seconds": 4.1,
+   "sha256": "429E4DD7FC1FF19CAAB373832D83D8BF38D7A60C9F5371F7B1C0C4340FBC6BEB"
+  },
+  {
+   "id": "as.035.e",
+   "voice": "hamza",
+   "file": "hamza/as.035.e.m4a",
+   "seconds": 3.89,
+   "sha256": "A9C6976AF1334861380DC4033F520F5688970EF3FCD9B20F967F6DD847E2D340"
+  },
+  {
+   "id": "as.047.s1",
+   "voice": "hamza",
+   "file": "hamza/as.047.s1.m4a",
+   "seconds": 4.3,
+   "sha256": "27BDC3C4005AB77BEB9286FE33B9D80D504ECC73B9DE46C4C56A78DEE7CBD1F7"
+  },
+  {
+   "id": "as.047.s2",
+   "voice": "hamza",
+   "file": "hamza/as.047.s2.m4a",
+   "seconds": 4.58,
+   "sha256": "595B47FBE2029D68F8DBFA1225CB6A1E983B848DBC6CE3943472E896CC4B1B08"
+  },
+  {
+   "id": "as.047.s3",
+   "voice": "hamza",
+   "file": "hamza/as.047.s3.m4a",
+   "seconds": 6.63,
+   "sha256": "B9AF88AA4657BCEDE84D08581342D7B64EF343FC8198A63B189B7451151EBCE1"
+  },
+  {
+   "id": "as.047.s4",
+   "voice": "hamza",
+   "file": "hamza/as.047.s4.m4a",
+   "seconds": 5.94,
+   "sha256": "6E5F88EC28723328ED297C7F2C1EDD3E1E5030723CA86AEF6A586791AEDD01FE"
+  },
+  {
+   "id": "as.047.s5",
+   "voice": "hamza",
+   "file": "hamza/as.047.s5.m4a",
+   "seconds": 4.48,
+   "sha256": "09AC0CC3C235DB692ACD7EF74B2F1C28EBCD02A0C2E2B7B1F08511BC222A8C8A"
+  },
+  {
+   "id": "as.047.g",
+   "voice": "hamza",
+   "file": "hamza/as.047.g.m4a",
+   "seconds": 3.63,
+   "sha256": "53F81B3C793B623CDA184CF0902251AD00133938C67744706758227B712CA91B"
+  },
+  {
+   "id": "as.047.w",
+   "voice": "hamza",
+   "file": "hamza/as.047.w.m4a",
+   "seconds": 7.65,
+   "sha256": "BBF086691BB6356BBA4A1219A718EFE686F9380231B8498FA16ECA3B694163D7"
+  },
+  {
+   "id": "as.013.s1",
+   "voice": "hamza",
+   "file": "hamza/as.013.s1.m4a",
+   "seconds": 11.57,
+   "sha256": "00F99B16EF73EEBA30AB7893767DD09D9C76F9E6635FEA424BA0828E6FA25CC5"
+  },
+  {
+   "id": "as.013.s2",
+   "voice": "hamza",
+   "file": "hamza/as.013.s2.m4a",
+   "seconds": 3.76,
+   "sha256": "65E375AFF0FF9D4DDB353CCF8ED75F4634394E7356A19697F12FB1D636954BA0"
+  },
+  {
+   "id": "as.013.s3",
+   "voice": "hamza",
+   "file": "hamza/as.013.s3.m4a",
+   "seconds": 6.39,
+   "sha256": "C90E24BFFD581E248DFC68F6B89B2E828E23AAB6F6A74A32F38132EEA9611D0F"
+  },
+  {
+   "id": "as.013.s4",
+   "voice": "hamza",
+   "file": "hamza/as.013.s4.m4a",
+   "seconds": 4.06,
+   "sha256": "927ED0CFC9CC19A5BA892397303A401CD7BBA3BD8273F0A0282855C745607989"
+  },
+  {
+   "id": "as.013.s5",
+   "voice": "hamza",
+   "file": "hamza/as.013.s5.m4a",
+   "seconds": 5.87,
+   "sha256": "CE0159C62C28DE5D0EE2122F8F1BC35ECFA8E73FDAEA158FE2ED49E9432FE355"
+  },
+  {
+   "id": "as.013.a1",
+   "voice": "hamza",
+   "file": "hamza/as.013.a1.m4a",
+   "seconds": 7.08,
+   "sha256": "007ED2B4B34B5EA777608AFF46693BD99E70D8406428761A5EC13DFFF4BBC548"
+  },
+  {
+   "id": "as.013.g",
+   "voice": "hamza",
+   "file": "hamza/as.013.g.m4a",
+   "seconds": 3.75,
+   "sha256": "6E8CDED55BFCEE35263BCD42FD050621B9EF0E027411BAEF465C949DDA1E54C3"
+  },
+  {
+   "id": "as.013.w",
+   "voice": "hamza",
+   "file": "hamza/as.013.w.m4a",
+   "seconds": 8.16,
+   "sha256": "1B06C9E67DB69AF30E2644C78E3A8129A74459BC444E854EE2431BD485B56469"
+  },
+  {
+   "id": "as.064.s1",
+   "voice": "hamza",
+   "file": "hamza/as.064.s1.m4a",
+   "seconds": 7.88,
+   "sha256": "EC3EF876A7FF7673E1B547AE7CBC6E6FB443811822FF3D5FE090755A69AC7CA5"
+  },
+  {
+   "id": "as.064.s2",
+   "voice": "hamza",
+   "file": "hamza/as.064.s2.m4a",
+   "seconds": 4.64,
+   "sha256": "F1F8A4F4C2788927470E9E92E48236EB6D856E01F16D1084F35EA0B5B9B4CC67"
+  },
+  {
+   "id": "as.064.s3",
+   "voice": "hamza",
+   "file": "hamza/as.064.s3.m4a",
+   "seconds": 7.74,
+   "sha256": "4515B9D7E651937631F18D1C849CB2E7C0EBF765D07386EAA8D89192B2367C29"
+  },
+  {
+   "id": "as.064.s4",
+   "voice": "hamza",
+   "file": "hamza/as.064.s4.m4a",
+   "seconds": 4.13,
+   "sha256": "1FC13AAFA1424A06255826D0A731A1807AB358E842F7F2EA2B0CFB8426246205"
+  },
+  {
+   "id": "as.064.s5",
+   "voice": "hamza",
+   "file": "hamza/as.064.s5.m4a",
+   "seconds": 4.63,
+   "sha256": "65936D59C2A0BE376FF37EEBBCA55BCE7DC39770F065DB14077E1F2993B03F79"
+  },
+  {
+   "id": "as.064.a1",
+   "voice": "hamza",
+   "file": "hamza/as.064.a1.m4a",
+   "seconds": 6.3,
+   "sha256": "5D633DA98E573ED541D2A2A1B7BB7C28DDF708FADE12412C7D3AF4C31365281F"
+  },
+  {
+   "id": "as.064.g",
+   "voice": "hamza",
+   "file": "hamza/as.064.g.m4a",
+   "seconds": 4.53,
+   "sha256": "344626D98051A055C4A327EDB2B26F90D01DC60CB04CE8A2E7CE72E0022FA0E1"
+  },
+  {
+   "id": "as.064.w",
+   "voice": "hamza",
+   "file": "hamza/as.064.w.m4a",
+   "seconds": 5.94,
+   "sha256": "FF21F7EA539C27F57D8C74BF3CCC828AE9C5C2F37CB88DEA38900B8E2B1A0432"
+  },
+  {
+   "id": "as.059.s1",
+   "voice": "hamza",
+   "file": "hamza/as.059.s1.m4a",
+   "seconds": 4.72,
+   "sha256": "699AAE3F0CA08837195775D94ACAE4E73945974FAA3F5E71C48100BE79BE83D2"
+  },
+  {
+   "id": "as.059.s2",
+   "voice": "hamza",
+   "file": "hamza/as.059.s2.m4a",
+   "seconds": 6.47,
+   "sha256": "372B94DFDB2D4AD4B2848A2B98831F05C65AC6A2FAC8C2830CE4B79344286D3F"
+  },
+  {
+   "id": "as.059.s3",
+   "voice": "hamza",
+   "file": "hamza/as.059.s3.m4a",
+   "seconds": 4.33,
+   "sha256": "984535B850D994D2832098A8DD4F4AD757D705122FAE20CA8FC36D444FF76060"
+  },
+  {
+   "id": "as.059.s4",
+   "voice": "hamza",
+   "file": "hamza/as.059.s4.m4a",
+   "seconds": 7.3,
+   "sha256": "DC3ACF332C461AF696F19855B6688F82BAD4DB92379087032702DAC625F27BCB"
+  },
+  {
+   "id": "as.059.s5",
+   "voice": "hamza",
+   "file": "hamza/as.059.s5.m4a",
+   "seconds": 4.65,
+   "sha256": "B565D6C03D18961FD2025F326D653F7647586FDDAD36B553C0B568133C81CD0E"
+  },
+  {
+   "id": "as.059.a1",
+   "voice": "hamza",
+   "file": "hamza/as.059.a1.m4a",
+   "seconds": 6.16,
+   "sha256": "C69A2A25F4D3E0C23CA8B17A27754175AB9853666D4A7B6D198FA26E1C564A5D"
+  },
+  {
+   "id": "as.059.g",
+   "voice": "hamza",
+   "file": "hamza/as.059.g.m4a",
+   "seconds": 5.18,
+   "sha256": "24CE10B4A640C7EB9F1197FBA42F1CE7D5C3F216052AFC1EC929DEE38A953333"
+  },
+  {
+   "id": "as.059.w",
+   "voice": "hamza",
+   "file": "hamza/as.059.w.m4a",
+   "seconds": 7.33,
+   "sha256": "67B5D58DF74FA1B2EAFFB045266890AF07F069995137B85A11EF0873B3FC2E3C"
+  },
+  {
+   "id": "as.058.s1",
+   "voice": "hamza",
+   "file": "hamza/as.058.s1.m4a",
+   "seconds": 5.63,
+   "sha256": "A9B462AA392897CD67DD10391C73671640FE0E4D42EDF3E09388FB14E05AA260"
+  },
+  {
+   "id": "as.058.s2",
+   "voice": "hamza",
+   "file": "hamza/as.058.s2.m4a",
+   "seconds": 8.96,
+   "sha256": "BADCC65B75A7753D47EA6DEE5E6141D07A94140BC7CC51B44A00DF7DFDCF58E5"
+  },
+  {
+   "id": "as.058.s3",
+   "voice": "hamza",
+   "file": "hamza/as.058.s3.m4a",
+   "seconds": 7.84,
+   "sha256": "E8C90E63CCFB9BF98CE3AEFC97DF7A1F8727FA6EFE6C70D5FCB570207B0F92D0"
+  },
+  {
+   "id": "as.058.s4",
+   "voice": "hamza",
+   "file": "hamza/as.058.s4.m4a",
+   "seconds": 5.06,
+   "sha256": "C5D984015744ED9502F95D7070F6F4A197735D5CA1287490C2D0AF249D4F676C"
+  },
+  {
+   "id": "as.058.s5",
+   "voice": "hamza",
+   "file": "hamza/as.058.s5.m4a",
+   "seconds": 5.42,
+   "sha256": "D2E59B573534B8E8DDC3E50DE34CC5B9DE5D8E2E78F1A152C6B58A5CECDA7CCA"
+  },
+  {
+   "id": "as.058.g",
+   "voice": "hamza",
+   "file": "hamza/as.058.g.m4a",
+   "seconds": 3.05,
+   "sha256": "3001E063976A653688AD7AC1D902094337611B4445E36DABBBAE6105B0D4D4C4"
+  },
+  {
+   "id": "as.058.w",
+   "voice": "hamza",
+   "file": "hamza/as.058.w.m4a",
+   "seconds": 7.01,
+   "sha256": "F400FF708857ED8A766C615ABCA95AACBC8B5FD854234CAD9A154EDAB62690B0"
+  },
+  {
+   "id": "as.058.e",
+   "voice": "hamza",
+   "file": "hamza/as.058.e.m4a",
+   "seconds": 4.55,
+   "sha256": "2038F7581D11EEE392BF904569C22BCF49F68EEF304EE165D0973B37D16AFBD7"
+  },
+  {
+   "id": "as.049.s1",
+   "voice": "hamza",
+   "file": "hamza/as.049.s1.m4a",
+   "seconds": 7.5,
+   "sha256": "7FA8208D6D1CF4C755ECE7DE903845D141136AE71BAA17969080F64B0CE6BFEB"
+  },
+  {
+   "id": "as.049.s2",
+   "voice": "hamza",
+   "file": "hamza/as.049.s2.m4a",
+   "seconds": 6.29,
+   "sha256": "EB1973377B35E05CEDD55875F57360F983B7089ADE4B340696B349B10A6756A9"
+  },
+  {
+   "id": "as.049.s3",
+   "voice": "hamza",
+   "file": "hamza/as.049.s3.m4a",
+   "seconds": 6.95,
+   "sha256": "7629B08B334DBB8C2C3E7D7D11D982AB55BA9DABF946E32FAC19189741885634"
+  },
+  {
+   "id": "as.049.s4",
+   "voice": "hamza",
+   "file": "hamza/as.049.s4.m4a",
+   "seconds": 8.79,
+   "sha256": "0A687182FA7F13843566CE92165E4EB98535D30BFA4BF9F3F18474DFDCCB791E"
+  },
+  {
+   "id": "as.049.s5",
+   "voice": "hamza",
+   "file": "hamza/as.049.s5.m4a",
+   "seconds": 6.54,
+   "sha256": "9DF17C4C91DCCB0422969F87CC028A23FED67144FC33BBA1B6C6E23925B685A5"
+  },
+  {
+   "id": "as.049.g",
+   "voice": "hamza",
+   "file": "hamza/as.049.g.m4a",
+   "seconds": 5.18,
+   "sha256": "7EA630C47E9C526C5576B73A269232BC798E297287435405B8405136A0F1B423"
+  },
+  {
+   "id": "as.049.w",
+   "voice": "hamza",
+   "file": "hamza/as.049.w.m4a",
+   "seconds": 5.16,
+   "sha256": "A425BBBAAC2D72A823B5D647EB1D1F5684266845A13276CD04208C28E27566F0"
+  },
+  {
+   "id": "as.049.e",
+   "voice": "hamza",
+   "file": "hamza/as.049.e.m4a",
+   "seconds": 4.67,
+   "sha256": "4E47A5967D8A85D446ED2F6B4AA5D239AFE1F208AD4F062F5B41691CC2F02232"
+  },
+  {
+   "id": "as.021.s1",
+   "voice": "hamza",
+   "file": "hamza/as.021.s1.m4a",
+   "seconds": 9.98,
+   "sha256": "9E85CC086D89FD34187F036F0880C83A4563AFBAC4A802BE3C2CBD7E27F54E93"
+  },
+  {
+   "id": "as.021.s2",
+   "voice": "hamza",
+   "file": "hamza/as.021.s2.m4a",
+   "seconds": 8.41,
+   "sha256": "274DCE9FD25FEF27483116B3B2B4F696344AAC345C1B58DAED1A87AF7CAD1733"
+  },
+  {
+   "id": "as.021.s3",
+   "voice": "hamza",
+   "file": "hamza/as.021.s3.m4a",
+   "seconds": 6.03,
+   "sha256": "91266303CC9B6F6C9668ED46F3ACD232D69D08BFCFCE36645CE5C7A6CBDCABC4"
+  },
+  {
+   "id": "as.021.s4",
+   "voice": "hamza",
+   "file": "hamza/as.021.s4.m4a",
+   "seconds": 5.72,
+   "sha256": "0646D6EF9659F39810DED165CDA50024441C0B73B0A05D6B38A568E93E4E58BA"
+  },
+  {
+   "id": "as.021.s5",
+   "voice": "hamza",
+   "file": "hamza/as.021.s5.m4a",
+   "seconds": 7.26,
+   "sha256": "B66E6C86F728AD379242D7DE2238D7419EB8FA0FE290D99669FB6F4224322525"
+  },
+  {
+   "id": "as.021.g",
+   "voice": "hamza",
+   "file": "hamza/as.021.g.m4a",
+   "seconds": 5.54,
+   "sha256": "63D596F9F1FCA326166FB314E9191E3534ADA23E82011A9BBB04D1B314A10669"
+  },
+  {
+   "id": "as.021.w",
+   "voice": "hamza",
+   "file": "hamza/as.021.w.m4a",
+   "seconds": 5.31,
+   "sha256": "4C9098FC4731502A8B20118610F3CE95DD9EDF81CF7067A8494CED5C58BD7B2C"
+  },
+  {
+   "id": "as.031.s1",
+   "voice": "hamza",
+   "file": "hamza/as.031.s1.m4a",
+   "seconds": 4.4,
+   "sha256": "029A3ABE3A511F52A857760845DE3F62E200711D46CB127218C104738954310B"
+  },
+  {
+   "id": "as.031.s2",
+   "voice": "hamza",
+   "file": "hamza/as.031.s2.m4a",
+   "seconds": 4.62,
+   "sha256": "60095BE36B1EF5158A5971004D500D18510B473D2AAE17AC538C4C26BCAF5A2B"
+  },
+  {
+   "id": "as.031.s3",
+   "voice": "hamza",
+   "file": "hamza/as.031.s3.m4a",
+   "seconds": 6.18,
+   "sha256": "3B52256A67CE2B7B3F3F67EA5B65FFDDB082F7B3341808FED303E9E3EDC2899A"
+  },
+  {
+   "id": "as.031.s4",
+   "voice": "hamza",
+   "file": "hamza/as.031.s4.m4a",
+   "seconds": 5.51,
+   "sha256": "C3FFE9B66F6273ABFCDF5A889861AC3BCB8B9CFC19431BC1EB6FCACEEA52CE9A"
+  },
+  {
+   "id": "as.031.s5",
+   "voice": "hamza",
+   "file": "hamza/as.031.s5.m4a",
+   "seconds": 5.67,
+   "sha256": "1AF8062048FC912A01C4AE9BEFC828292C8DE7871687EDF567D93C76D12B62C1"
+  },
+  {
+   "id": "as.031.g",
+   "voice": "hamza",
+   "file": "hamza/as.031.g.m4a",
+   "seconds": 4.01,
+   "sha256": "7A9CF1D9F9C8BCBDF86B6DA40BB7FD9C22C66F419E0D6B1EA8D0C32510EF7C02"
+  },
+  {
+   "id": "as.031.w",
+   "voice": "hamza",
+   "file": "hamza/as.031.w.m4a",
+   "seconds": 6.54,
+   "sha256": "22659A7C5C7F88C194BAF994627A4988B0DA646B9B8CF07E4B5085CD6A679534"
+  },
+  {
+   "id": "as.031.e",
+   "voice": "hamza",
+   "file": "hamza/as.031.e.m4a",
+   "seconds": 3.34,
+   "sha256": "6115BFB94102CAD98ADAC1713CE0E518AC01BB28C68384276B6BECD0297DA68D"
+  },
+  {
+   "id": "as.070.s1",
+   "voice": "hamza",
+   "file": "hamza/as.070.s1.m4a",
+   "seconds": 6.31,
+   "sha256": "CF5CF2E35851C56F077794CF547102984B6F407F63EC0E9C1E99CC0AC6698AE4"
+  },
+  {
+   "id": "as.070.s2",
+   "voice": "hamza",
+   "file": "hamza/as.070.s2.m4a",
+   "seconds": 4.75,
+   "sha256": "B1F0DEC68C666AE2C968436F598DB6DA283FED0ED1313E2034EC454EEDB4D052"
+  },
+  {
+   "id": "as.070.s3",
+   "voice": "hamza",
+   "file": "hamza/as.070.s3.m4a",
+   "seconds": 3.89,
+   "sha256": "656E17546EFDB491BF48EF1E69B09C23DA4577889ED8F181767944DF5E324588"
+  },
+  {
+   "id": "as.070.s4",
+   "voice": "hamza",
+   "file": "hamza/as.070.s4.m4a",
+   "seconds": 7.92,
+   "sha256": "8E4C48CA42EEDC010A0BE3CAD52DE3489FD84C3AE99328FEE64B9A5174D15386"
+  },
+  {
+   "id": "as.070.s5",
+   "voice": "hamza",
+   "file": "hamza/as.070.s5.m4a",
+   "seconds": 5.39,
+   "sha256": "3066F03F4F86B1E2F7898B3295108CC4C21B5A597973C6D526DB1B6F55D18BF2"
+  },
+  {
+   "id": "as.070.g",
+   "voice": "hamza",
+   "file": "hamza/as.070.g.m4a",
+   "seconds": 3.02,
+   "sha256": "059CA794D4B0D3B5820E287A8803FC9F6185F64B4B3CF5E5B7170B0D849EC7DA"
+  },
+  {
+   "id": "as.070.w",
+   "voice": "hamza",
+   "file": "hamza/as.070.w.m4a",
+   "seconds": 5.9,
+   "sha256": "4D169104269F6764BE8F07C3B7D86B471402AF7C8A5E3C6039831A6A26CA7706"
+  },
+  {
+   "id": "as.023.s1",
+   "voice": "hamza",
+   "file": "hamza/as.023.s1.m4a",
+   "seconds": 5.11,
+   "sha256": "7A9F93DBBC486778619DC0A3247FCC141ADB6979F882E2230C2687D9C3974912"
+  },
+  {
+   "id": "as.023.s2",
+   "voice": "hamza",
+   "file": "hamza/as.023.s2.m4a",
+   "seconds": 7.24,
+   "sha256": "E7533E2B36F0B90400FB1B08B9D62289555F0840403CF6A458B10E76879B09A9"
+  },
+  {
+   "id": "as.023.s3",
+   "voice": "hamza",
+   "file": "hamza/as.023.s3.m4a",
+   "seconds": 6.39,
+   "sha256": "CCF05EF80AAD47ABF735106527732BB4B471F3D52E376ADFC9031E018395B02C"
+  },
+  {
+   "id": "as.023.s4",
+   "voice": "hamza",
+   "file": "hamza/as.023.s4.m4a",
+   "seconds": 2.91,
+   "sha256": "9ABC6E042E0682EF6CF97731754F5A7E3DE4240398C80373E69AAA0A4BE5029D"
+  },
+  {
+   "id": "as.023.s5",
+   "voice": "hamza",
+   "file": "hamza/as.023.s5.m4a",
+   "seconds": 4.79,
+   "sha256": "3596A9A24A9B594EC1DDA1812DA8F30F487EEF6D64E95A5B069EA8F4A52BBA3D"
+  },
+  {
+   "id": "as.023.g",
+   "voice": "hamza",
+   "file": "hamza/as.023.g.m4a",
+   "seconds": 3.18,
+   "sha256": "88B40E9F81E976697B6DD75287D15B40956D5756829EBD87A9A251F5A1B662B7"
+  },
+  {
+   "id": "as.023.w",
+   "voice": "hamza",
+   "file": "hamza/as.023.w.m4a",
+   "seconds": 4.61,
+   "sha256": "F622C3C9D2E6BF9166D1FBDF44E6E226C94CF0A7D380E944F0BE5E924C7AA541"
+  },
+  {
+   "id": "as.055.s1",
+   "voice": "hamza",
+   "file": "hamza/as.055.s1.m4a",
+   "seconds": 5.48,
+   "sha256": "40ED1AAD3352BBE060D373F6ECDFFF4982895AA85BD3C7AC7B25083E20EE75AD"
+  },
+  {
+   "id": "as.055.s2",
+   "voice": "hamza",
+   "file": "hamza/as.055.s2.m4a",
+   "seconds": 5.7,
+   "sha256": "DFC14374524653B482D395AF1F2D36EFC84E9DAC21C728F351B23BDA16308B46"
+  },
+  {
+   "id": "as.055.s3",
+   "voice": "hamza",
+   "file": "hamza/as.055.s3.m4a",
+   "seconds": 4.24,
+   "sha256": "AD25B11BF7990C6E6F817676FCBCFC6B3BEB095794F795FB70F82AF97D0C64A6"
+  },
+  {
+   "id": "as.055.s4",
+   "voice": "hamza",
+   "file": "hamza/as.055.s4.m4a",
+   "seconds": 6.32,
+   "sha256": "008D2E90EBD66CAA5239A1E4BF93BE02E566EADBEFA8E9288AC46F5584EF901B"
+  },
+  {
+   "id": "as.055.s5",
+   "voice": "hamza",
+   "file": "hamza/as.055.s5.m4a",
+   "seconds": 6.25,
+   "sha256": "EB81FA05D36DAEEADCBC74221004A332FB1DCB5561EBC9346C2A60B57FB073FD"
+  },
+  {
+   "id": "as.055.a1",
+   "voice": "hamza",
+   "file": "hamza/as.055.a1.m4a",
+   "seconds": 7.62,
+   "sha256": "D927FA46FA07A66E2B59E7DAE39D16AB8869F3C11DBF1D1AE2D0BA979B061D5E"
+  },
+  {
+   "id": "as.055.g",
+   "voice": "hamza",
+   "file": "hamza/as.055.g.m4a",
+   "seconds": 4.9,
+   "sha256": "F6B41BFDB2A5BF8B7CEEFB2A9A679BCD1C56D7C53D7A5F3F514058E97C4DEBDF"
+  },
+  {
+   "id": "as.055.w",
+   "voice": "hamza",
+   "file": "hamza/as.055.w.m4a",
+   "seconds": 5.74,
+   "sha256": "AFEE09AEC469D7907732CD41BF601DFED51EC13A3EBF275B375A54DC90E3D3DE"
+  },
+  {
+   "id": "as.074.s1",
+   "voice": "hamza",
+   "file": "hamza/as.074.s1.m4a",
+   "seconds": 5.64,
+   "sha256": "E635C019E61ABA4761DF03AEF981DE59CB4D8FDF5DA537FA3BD0730C96803643"
+  },
+  {
+   "id": "as.074.s2",
+   "voice": "hamza",
+   "file": "hamza/as.074.s2.m4a",
+   "seconds": 5.07,
+   "sha256": "7B006B4B05317BD9B8F387FF83AEBA2EFB8B3C8DA1588FD4F8B5DD66E0239756"
+  },
+  {
+   "id": "as.074.s3",
+   "voice": "hamza",
+   "file": "hamza/as.074.s3.m4a",
+   "seconds": 7.81,
+   "sha256": "55657607BCAB5AF2C80DAC5E2BAE4A49713E2E8A15A54A7B0399F9156185E75B"
+  },
+  {
+   "id": "as.074.s4",
+   "voice": "hamza",
+   "file": "hamza/as.074.s4.m4a",
+   "seconds": 6.4,
+   "sha256": "EB58E626B53D41849242E3C104540884FFFE04C6CE887551E6932E1CC617F3D8"
+  },
+  {
+   "id": "as.074.s5",
+   "voice": "hamza",
+   "file": "hamza/as.074.s5.m4a",
+   "seconds": 5.07,
+   "sha256": "6420D5AD16C48D0E48573ACE8C53EBE37DAAE494C69EE8490E5B9336CD92A997"
+  },
+  {
+   "id": "as.074.g",
+   "voice": "hamza",
+   "file": "hamza/as.074.g.m4a",
+   "seconds": 3.01,
+   "sha256": "82EB398C849DAB15207CD95A567263722663FCF91CF2E43AB7C4C56BA0D80FBD"
+  },
+  {
+   "id": "as.074.w",
+   "voice": "hamza",
+   "file": "hamza/as.074.w.m4a",
+   "seconds": 7.84,
+   "sha256": "8DEC2AB20074D0C47820505200A01564A42B8C899A036FCCDE35100985C368D0"
+  },
+  {
+   "id": "as.039.s1",
+   "voice": "hamza",
+   "file": "hamza/as.039.s1.m4a",
+   "seconds": 2.32,
+   "sha256": "27F10D0154CEE168AC1F25BBEFE02D7F16AD1BD04509C739D3085CDD47661F93"
+  },
+  {
+   "id": "as.039.s2",
+   "voice": "hamza",
+   "file": "hamza/as.039.s2.m4a",
+   "seconds": 4.48,
+   "sha256": "92CB0E7C9C6C73F6D13FF5D45A206E0EAB2837FAD7A02D7DFA07647FE0C77402"
+  },
+  {
+   "id": "as.039.s3",
+   "voice": "hamza",
+   "file": "hamza/as.039.s3.m4a",
+   "seconds": 6.68,
+   "sha256": "466CE39EE24C89633C984B2B14A2E20D048A9651EACAEACE67B276DB0A69FD8E"
+  },
+  {
+   "id": "as.039.s4",
+   "voice": "hamza",
+   "file": "hamza/as.039.s4.m4a",
+   "seconds": 4.9,
+   "sha256": "D1410BBB3BD3738906209A54E90E7B8FD0C17470153007C42BB5D6B462CE1EFD"
+  },
+  {
+   "id": "as.039.s5",
+   "voice": "hamza",
+   "file": "hamza/as.039.s5.m4a",
+   "seconds": 5.49,
+   "sha256": "37B941B49F2E29112486ABED4A6DB16ADC9E901AA1724F9F65D813E07FFC7253"
+  },
+  {
+   "id": "as.039.g",
+   "voice": "hamza",
+   "file": "hamza/as.039.g.m4a",
+   "seconds": 4.34,
+   "sha256": "0133C419070760C533311BB447060BE7F41113279C6799ADD0B5E6E748DD603B"
+  },
+  {
+   "id": "as.039.w",
+   "voice": "hamza",
+   "file": "hamza/as.039.w.m4a",
+   "seconds": 5.12,
+   "sha256": "3733E199635161D4B0DC6A5441CB78C5EC04D36C08EA1EAEF783A75E5A3704DD"
+  },
+  {
+   "id": "as.022.s1",
+   "voice": "hamza",
+   "file": "hamza/as.022.s1.m4a",
+   "seconds": 5.9,
+   "sha256": "6E97494C2C5C43569C5D73436C1BA18A55467977F69AE67EE215CDA574C36559"
+  },
+  {
+   "id": "as.022.s2",
+   "voice": "hamza",
+   "file": "hamza/as.022.s2.m4a",
+   "seconds": 6.42,
+   "sha256": "9896B62403CE5BFA617DA485C5F3DBA6EC73A3DF6CB4F98DC0F64A82CCD68A37"
+  },
+  {
+   "id": "as.022.s3",
+   "voice": "hamza",
+   "file": "hamza/as.022.s3.m4a",
+   "seconds": 8.27,
+   "sha256": "07689E96AFFBE0C4A48F4666BF2FCB73C6BF82788D0988177F6C525303D1DC6B"
+  },
+  {
+   "id": "as.022.s4",
+   "voice": "hamza",
+   "file": "hamza/as.022.s4.m4a",
+   "seconds": 5.31,
+   "sha256": "2A67BAA1452BC0EB7DD61CD76361D44BE324ADF41CAEF86D30537D0542ADD587"
+  },
+  {
+   "id": "as.022.s5",
+   "voice": "hamza",
+   "file": "hamza/as.022.s5.m4a",
+   "seconds": 6.48,
+   "sha256": "362311A24F1B5B5414950E3542BE5FA975258F340ABED66B21F48389BC2C18CF"
+  },
+  {
+   "id": "as.022.a1",
+   "voice": "hamza",
+   "file": "hamza/as.022.a1.m4a",
+   "seconds": 6.58,
+   "sha256": "D3BC116D0A7F6FA68AE3FA3108C0CEB0EFC295F1EC7A5C8778CE26210AED6A27"
+  },
+  {
+   "id": "as.022.g",
+   "voice": "hamza",
+   "file": "hamza/as.022.g.m4a",
+   "seconds": 3.63,
+   "sha256": "19149E035C44129161E5213BC5D8BB7B819A15B380B13D1D4A794C6CFD2C2D69"
+  },
+  {
+   "id": "as.022.w",
+   "voice": "hamza",
+   "file": "hamza/as.022.w.m4a",
+   "seconds": 6.24,
+   "sha256": "6298277C8B6C23EB15115ED5C1F228C34B0DF053CFBE6C1514CCFF18310FA227"
+  },
+  {
+   "id": "as.003.s1",
+   "voice": "hamza",
+   "file": "hamza/as.003.s1.m4a",
+   "seconds": 3.95,
+   "sha256": "BF7C98E2072ED410A4FF980159F4908A1351E392A7FCE0D4E10DFF4E152D4578"
+  },
+  {
+   "id": "as.003.s2",
+   "voice": "hamza",
+   "file": "hamza/as.003.s2.m4a",
+   "seconds": 3.87,
+   "sha256": "A5BA303C891A9D288EE905CE76883E19DE6AD654816AA3AC765F41F1F17620AE"
+  },
+  {
+   "id": "as.003.s3",
+   "voice": "hamza",
+   "file": "hamza/as.003.s3.m4a",
+   "seconds": 3.38,
+   "sha256": "046079E633C1DA1553C8F1159F14CAA1DACBA7556C8509F70C0FA459063AE678"
+  },
+  {
+   "id": "as.003.s4",
+   "voice": "hamza",
+   "file": "hamza/as.003.s4.m4a",
+   "seconds": 5.04,
+   "sha256": "D753C14410D818C53C873E83D657FA0E2A3680BBD499F445C2D5F8DBBE32A221"
+  },
+  {
+   "id": "as.003.s5",
+   "voice": "hamza",
+   "file": "hamza/as.003.s5.m4a",
+   "seconds": 1.6,
+   "sha256": "C5E1369F80F3E452C9F0FFF9A66B48DFC79891C97F44E79E9EA65B5CF424E91B"
+  },
+  {
+   "id": "as.003.a1",
+   "voice": "hamza",
+   "file": "hamza/as.003.a1.m4a",
+   "seconds": 5.27,
+   "sha256": "B5A4F6BC22089BC28E745608D6AC0A89DA0DA671FC52649E3E40541B2209AABB"
+  },
+  {
+   "id": "as.003.g",
+   "voice": "hamza",
+   "file": "hamza/as.003.g.m4a",
+   "seconds": 4.32,
+   "sha256": "554178E9DB42DE1286F150F85C771431A12F47B48AF02CFD73A785EF962D6B8E"
+  },
+  {
+   "id": "as.003.w",
+   "voice": "hamza",
+   "file": "hamza/as.003.w.m4a",
+   "seconds": 7.45,
+   "sha256": "ED00B692265D5F9D84F16F12DA60AAFCAE7F6AF7F093D8DA0B536480BD7A33E4"
+  },
+  {
+   "id": "as.080.s1",
+   "voice": "hamza",
+   "file": "hamza/as.080.s1.m4a",
+   "seconds": 6.67,
+   "sha256": "102BAA56A8D9D3E705EE905E3CCF458AE9FA40568EDA155A6A353F13F16823E0"
+  },
+  {
+   "id": "as.080.s2",
+   "voice": "hamza",
+   "file": "hamza/as.080.s2.m4a",
+   "seconds": 3.14,
+   "sha256": "B69FE59551425B4962E9E736E8E413CA91BF43FC6BB160BDF41339EBFAB64C55"
+  },
+  {
+   "id": "as.080.s3",
+   "voice": "hamza",
+   "file": "hamza/as.080.s3.m4a",
+   "seconds": 6.87,
+   "sha256": "D9158159C0D06A0C259F72F33E6357C9A39554909B28FBD9FB10DED4A7A98824"
+  },
+  {
+   "id": "as.080.s4",
+   "voice": "hamza",
+   "file": "hamza/as.080.s4.m4a",
+   "seconds": 5.21,
+   "sha256": "C1FD70CF6C3C6147985167315C5BF92B0A43E050697C6DF87792F7DA0DBC38DB"
+  },
+  {
+   "id": "as.080.s5",
+   "voice": "hamza",
+   "file": "hamza/as.080.s5.m4a",
+   "seconds": 6.46,
+   "sha256": "FE022A01EE0E3DEDBF4C0FF1D0C5C42489FCD8684A9ADB5693DFB5C8ACE2DB1F"
+  },
+  {
+   "id": "as.080.g",
+   "voice": "hamza",
+   "file": "hamza/as.080.g.m4a",
+   "seconds": 4.39,
+   "sha256": "C731E05A3ABC10E0DBC1F8DCE2143E17689B6318C8D21AB77876E27959C54188"
+  },
+  {
+   "id": "as.080.w",
+   "voice": "hamza",
+   "file": "hamza/as.080.w.m4a",
+   "seconds": 6.21,
+   "sha256": "36271612E8FA51B29F41B5104A70E0F2A391D06A36D3B80B9779258F462D040E"
+  },
+  {
+   "id": "as.017.s1",
+   "voice": "hamza",
+   "file": "hamza/as.017.s1.m4a",
+   "seconds": 6.29,
+   "sha256": "8F39427E108980F9321768EAFB429CB4644B2326DDD52D0EBC972311AC6D7DC2"
+  },
+  {
+   "id": "as.017.s2",
+   "voice": "hamza",
+   "file": "hamza/as.017.s2.m4a",
+   "seconds": 4.28,
+   "sha256": "043E0C059B88B15F587696B1ED2979D9FC58977315B2BF095CD01A8BB2310CDE"
+  },
+  {
+   "id": "as.017.s3",
+   "voice": "hamza",
+   "file": "hamza/as.017.s3.m4a",
+   "seconds": 8.53,
+   "sha256": "DCC2B6E4CFAD15E7E9FEF1E397C3926C719B4AE20664394CD7D753F88218D09A"
+  },
+  {
+   "id": "as.017.s4",
+   "voice": "hamza",
+   "file": "hamza/as.017.s4.m4a",
+   "seconds": 5.13,
+   "sha256": "E58281A80AFC7302573BCCC3BDB68FFA50085BB84879B41FBF47F68F63E088E0"
+  },
+  {
+   "id": "as.017.s5",
+   "voice": "hamza",
+   "file": "hamza/as.017.s5.m4a",
+   "seconds": 7.23,
+   "sha256": "72FFBAA148035C4E2BD9906EDF4219533304810FB19A7923F8F5D1EAC6227962"
+  },
+  {
+   "id": "as.017.g",
+   "voice": "hamza",
+   "file": "hamza/as.017.g.m4a",
+   "seconds": 4.51,
+   "sha256": "FEA3BF8F274E264D277AE18FD073287DEFC33D87A60817C9661A7C3AC7A24239"
+  },
+  {
+   "id": "as.017.w",
+   "voice": "hamza",
+   "file": "hamza/as.017.w.m4a",
+   "seconds": 9.93,
+   "sha256": "9258E2AB8F3197B85C12801D6060C66E5129F8406D0931D397C565B11D88BAE1"
+  },
+  {
+   "id": "as.034.s1",
+   "voice": "hamza",
+   "file": "hamza/as.034.s1.m4a",
+   "seconds": 5.62,
+   "sha256": "728347CE9640A0A4E2D8EB790E79CFF844E3A1B1C66FDC260BF758E4B87D5B03"
+  },
+  {
+   "id": "as.034.s2",
+   "voice": "hamza",
+   "file": "hamza/as.034.s2.m4a",
+   "seconds": 3.67,
+   "sha256": "F3822B0BBAEDD5189746862C17655E646F36E1D8EC39EA257C84C57C16750FCF"
+  },
+  {
+   "id": "as.034.s3",
+   "voice": "hamza",
+   "file": "hamza/as.034.s3.m4a",
+   "seconds": 4.87,
+   "sha256": "2478DCB11775038316A85C9E8039EC458798AD9A5C10E326C119AEE746BA7938"
+  },
+  {
+   "id": "as.034.s4",
+   "voice": "hamza",
+   "file": "hamza/as.034.s4.m4a",
+   "seconds": 6.01,
+   "sha256": "E4260163BC23789519464955CC1071657AF5E4576F692A03DDB135C9F7FDEB71"
+  },
+  {
+   "id": "as.034.s5",
+   "voice": "hamza",
+   "file": "hamza/as.034.s5.m4a",
+   "seconds": 6.31,
+   "sha256": "9B85742B051A77BE396184DC516A8307126C39035349DF6515F39D603629A9BE"
+  },
+  {
+   "id": "as.034.s6",
+   "voice": "hamza",
+   "file": "hamza/as.034.s6.m4a",
+   "seconds": 2.15,
+   "sha256": "72B0B4841E8E42AE04D9D6933E8BD1FD7732410CE072CFE5054F5295ADCE0F0F"
+  },
+  {
+   "id": "as.034.g",
+   "voice": "hamza",
+   "file": "hamza/as.034.g.m4a",
+   "seconds": 2.73,
+   "sha256": "BED6DD238120AD27020369B09817913DD0EE7ECDA72B9F5915A3D359A388D8E1"
+  },
+  {
+   "id": "as.034.w",
+   "voice": "hamza",
+   "file": "hamza/as.034.w.m4a",
+   "seconds": 5.75,
+   "sha256": "05816D80ABD9AD61063388392854179622DC4CEDFA7F348B680739D025152D0F"
+  },
+  {
+   "id": "as.034.e",
+   "voice": "hamza",
+   "file": "hamza/as.034.e.m4a",
+   "seconds": 4.65,
+   "sha256": "630E2EF143516EB5B0B773C4DF9942824E21686912975349F9CA39B5294B5F37"
+  },
+  {
+   "id": "as.052.s1",
+   "voice": "hamza",
+   "file": "hamza/as.052.s1.m4a",
+   "seconds": 7.62,
+   "sha256": "B7008833DB696D5234929269B034DDB1BC5C665E970BF322F679B19B201B6615"
+  },
+  {
+   "id": "as.052.s2",
+   "voice": "hamza",
+   "file": "hamza/as.052.s2.m4a",
+   "seconds": 3.32,
+   "sha256": "C2F6A61BBA2FF8B7973860FB87C1A26D06623A9C856154DD592E26C98E9E44CE"
+  },
+  {
+   "id": "as.052.s3",
+   "voice": "hamza",
+   "file": "hamza/as.052.s3.m4a",
+   "seconds": 2.66,
+   "sha256": "C98ACEE54383A614B903CCDDB01E4DDFE82716659ADC2FDDB5E7250BAA3AAE37"
+  },
+  {
+   "id": "as.052.s4",
+   "voice": "hamza",
+   "file": "hamza/as.052.s4.m4a",
+   "seconds": 8.45,
+   "sha256": "048AF2409BF9DAD1BF0DEFC75B3DE7560646639404B30A03DCD73926924B2CF5"
+  },
+  {
+   "id": "as.052.s5",
+   "voice": "hamza",
+   "file": "hamza/as.052.s5.m4a",
+   "seconds": 1.95,
+   "sha256": "2BA45F3BE06004271960C7E229D4183672C233EFD2BA46FE1F8081CBA664AF26"
+  },
+  {
+   "id": "as.052.a1",
+   "voice": "hamza",
+   "file": "hamza/as.052.a1.m4a",
+   "seconds": 4.63,
+   "sha256": "F1D2429C9905BFEE2A1B6FA02A2D96F9FBE17FC6545254F5FDCEB5416396CFEA"
+  },
+  {
+   "id": "as.052.g",
+   "voice": "hamza",
+   "file": "hamza/as.052.g.m4a",
+   "seconds": 4.47,
+   "sha256": "08C97158D7465F8920E564CE5DAD3B436BB15530C6E4EABB75F166DEB56D1E4A"
+  },
+  {
+   "id": "as.052.w",
+   "voice": "hamza",
+   "file": "hamza/as.052.w.m4a",
+   "seconds": 6.84,
+   "sha256": "2B8A8F273A14F7F77880FDC1D478E9BA8F81A31F9ED63F539EA0FAA5BCB7541E"
+  },
+  {
+   "id": "as.069.s1",
+   "voice": "hind",
+   "file": "hind/as.069.s1.m4a",
+   "seconds": 6.61,
+   "sha256": "4B6470CF7FD7EB2F52D84899E534FAC84432BBD6A5BDABF2CC0D83AA21D2CDE0"
+  },
+  {
+   "id": "as.069.s2",
+   "voice": "hind",
+   "file": "hind/as.069.s2.m4a",
+   "seconds": 4.83,
+   "sha256": "5E1E22A1866536EC068808DAEB81FCE74460FE3C34434410CAC47D06C53AE1EA"
+  },
+  {
+   "id": "as.069.s3",
+   "voice": "hind",
+   "file": "hind/as.069.s3.m4a",
+   "seconds": 4.92,
+   "sha256": "B92D69C9FA7F516ECEC6C00F8252726CB5655B75B5AE017C43EC916BAC4D262F"
+  },
+  {
+   "id": "as.069.s4",
+   "voice": "hind",
+   "file": "hind/as.069.s4.m4a",
+   "seconds": 5.05,
+   "sha256": "BE062AC60CCAA16BD97EDCF6C06493CA991F2220557969E5E355074E912B513A"
+  },
+  {
+   "id": "as.069.s5",
+   "voice": "hind",
+   "file": "hind/as.069.s5.m4a",
+   "seconds": 5.83,
+   "sha256": "1B14304A08747AAC4024BC9862AACC375C9C6155CA557C2D40F6FE77E4722D2B"
+  },
+  {
+   "id": "as.069.s6",
+   "voice": "hind",
+   "file": "hind/as.069.s6.m4a",
+   "seconds": 6.65,
+   "sha256": "D50D431EA571FC91D7A7387AAE7078109A17558A58268EAD61BB6404B0F1B0E2"
+  },
+  {
+   "id": "as.069.s7",
+   "voice": "hind",
+   "file": "hind/as.069.s7.m4a",
+   "seconds": 11.66,
+   "sha256": "F2D82777BC3D93EB87D8BE120D4A5EFCA52F38BB83723171EB84FECAFB23463D"
+  },
+  {
+   "id": "as.069.g",
+   "voice": "hind",
+   "file": "hind/as.069.g.m4a",
+   "seconds": 4.95,
+   "sha256": "6691A6F699599A927B632F83F244C779A6FFFA95CC0BFCC2B5C2CC31493B3F8B"
+  },
+  {
+   "id": "as.069.w",
+   "voice": "hind",
+   "file": "hind/as.069.w.m4a",
+   "seconds": 4.91,
+   "sha256": "C5314DA678EB44C72651EE3CF3211EFD1B5AC88D0C8D63F64E30D285F056DBEC"
+  },
+  {
+   "id": "as.069.e",
+   "voice": "hind",
+   "file": "hind/as.069.e.m4a",
+   "seconds": 2.99,
+   "sha256": "FE6A8D61639BE40FC53A02B17F8A2F0B329D89F11E2F9C7F3457A5902597BF71"
+  },
+  {
+   "id": "as.032.s1",
+   "voice": "hind",
+   "file": "hind/as.032.s1.m4a",
+   "seconds": 7.12,
+   "sha256": "79AC9DC7434D607FAACC5BF8C44D1E3AEBB404948198811F637D22727CEC5DA7"
+  },
+  {
+   "id": "as.032.s2",
+   "voice": "hind",
+   "file": "hind/as.032.s2.m4a",
+   "seconds": 6.83,
+   "sha256": "8199312E766A7A90FDBAB922859EE391427DBC297D8456E8098765D9FFD0A9ED"
+  },
+  {
+   "id": "as.032.s3",
+   "voice": "hind",
+   "file": "hind/as.032.s3.m4a",
+   "seconds": 8.85,
+   "sha256": "E2E11175A57C7353F85CF3CB3A52F5D16EF3CF345010B32852A539BBD54619BF"
+  },
+  {
+   "id": "as.032.s4",
+   "voice": "hind",
+   "file": "hind/as.032.s4.m4a",
+   "seconds": 10.84,
+   "sha256": "3E4955A3E03DD1E96800AE099921B1440C82CBD22833019862C057CB357E5815"
+  },
+  {
+   "id": "as.032.s5",
+   "voice": "hind",
+   "file": "hind/as.032.s5.m4a",
+   "seconds": 6.12,
+   "sha256": "61B369AE1E2E829116019DB9E33248331254FC04EBCE6DC7EE2014E4033D98BE"
+  },
+  {
+   "id": "as.032.g",
+   "voice": "hind",
+   "file": "hind/as.032.g.m4a",
+   "seconds": 3.91,
+   "sha256": "EA3895FB6B317157A17BEC1CA5351499391FDAB429C75B19FA70D222C9A269F7"
+  },
+  {
+   "id": "as.032.w",
+   "voice": "hind",
+   "file": "hind/as.032.w.m4a",
+   "seconds": 5.19,
+   "sha256": "5951609A6F70B21B1D74CDD79AFE7ADA3CDF524218D34CDF3E9274543CE024B8"
+  },
+  {
+   "id": "as.032.e",
+   "voice": "hind",
+   "file": "hind/as.032.e.m4a",
+   "seconds": 5.67,
+   "sha256": "F26002E2F39C1934BD9AEA47C310FA214EB38A035CF6B2E05508EC301C577992"
+  },
+  {
+   "id": "as.067.s1",
+   "voice": "hind",
+   "file": "hind/as.067.s1.m4a",
+   "seconds": 6.17,
+   "sha256": "84A9808C126AB453DCCEC8E58E39E50B7AC4FF8E7C4A4FC62BFB8E618C5BE333"
+  },
+  {
+   "id": "as.067.s2",
+   "voice": "hind",
+   "file": "hind/as.067.s2.m4a",
+   "seconds": 5.71,
+   "sha256": "F8063D582DD0F34BFDD002F0CC50D4BC830CA093CB364D39B634A28927A8F25C"
+  },
+  {
+   "id": "as.067.s3",
+   "voice": "hind",
+   "file": "hind/as.067.s3.m4a",
+   "seconds": 5.73,
+   "sha256": "6B183F3D16E0399169B2A1105F5948CBB6105169C6FD9239BD7E3ED1D9906F98"
+  },
+  {
+   "id": "as.067.s4",
+   "voice": "hind",
+   "file": "hind/as.067.s4.m4a",
+   "seconds": 3.76,
+   "sha256": "CD40CC8B4D9AACF4ED6CA87072D2211008A35D5BE8D3D45B9D5CE896C63E4D63"
+  },
+  {
+   "id": "as.067.s5",
+   "voice": "hind",
+   "file": "hind/as.067.s5.m4a",
+   "seconds": 7.81,
+   "sha256": "67EC65FDB1951A3AC532BAB3F5A0B2B9161E670830FB1B54895E2926EE4291D5"
+  },
+  {
+   "id": "as.067.s6",
+   "voice": "hind",
+   "file": "hind/as.067.s6.m4a",
+   "seconds": 1.8,
+   "sha256": "AC60328FE3588663F8B822AB0385BC70481592B27EC549B350E8D794140E7BEB"
+  },
+  {
+   "id": "as.067.g",
+   "voice": "hind",
+   "file": "hind/as.067.g.m4a",
+   "seconds": 4.05,
+   "sha256": "42F6CD616CB4CB594315AB809903BA7EABAE263DBF77782C1C6E92DA1446AFE4"
+  },
+  {
+   "id": "as.067.w",
+   "voice": "hind",
+   "file": "hind/as.067.w.m4a",
+   "seconds": 7.77,
+   "sha256": "C07EE2F6C02B7E0AFBF035550CA42D616C883EAF6F25391272BB24C8684521B8"
+  },
+  {
+   "id": "as.035.s1",
+   "voice": "hind",
+   "file": "hind/as.035.s1.m4a",
+   "seconds": 5.76,
+   "sha256": "532A6BA957BCFA24AAF76F00E2306AFFAD3DEE446132D77EBA2E92722F2935DB"
+  },
+  {
+   "id": "as.035.s2",
+   "voice": "hind",
+   "file": "hind/as.035.s2.m4a",
+   "seconds": 3.07,
+   "sha256": "759C09074A9ED90DA25FA313FD68CF15CCCAE8446C556131ABD3E486D177C181"
+  },
+  {
+   "id": "as.035.s3",
+   "voice": "hind",
+   "file": "hind/as.035.s3.m4a",
+   "seconds": 6.37,
+   "sha256": "930F3392390C1895BC987BF749F6FBB15AA0F26992D91D1EABF3CEA79C65ACAC"
+  },
+  {
+   "id": "as.035.s4",
+   "voice": "hind",
+   "file": "hind/as.035.s4.m4a",
+   "seconds": 6.24,
+   "sha256": "733FC88FD0212743D12DE7869D898690A51FDADEC9CA2A54530B85F5951EC471"
+  },
+  {
+   "id": "as.035.s5",
+   "voice": "hind",
+   "file": "hind/as.035.s5.m4a",
+   "seconds": 7.71,
+   "sha256": "DABEFB5E9B2A2A5CB2C9344DAD09F1B9A5BBCA55BC5F9373C908DE4424C6D709"
+  },
+  {
+   "id": "as.035.s6",
+   "voice": "hind",
+   "file": "hind/as.035.s6.m4a",
+   "seconds": 5.9,
+   "sha256": "43279D838C1F804F4420DA3B7FF30A1A9EC501CDFBBAC65CF709BE94F987B17F"
+  },
+  {
+   "id": "as.035.g",
+   "voice": "hind",
+   "file": "hind/as.035.g.m4a",
+   "seconds": 4.06,
+   "sha256": "4D3756999A837C671F10E223673CCC7711F7E38EE18C5FEA2C23D71DA2DDE660"
+  },
+  {
+   "id": "as.035.w",
+   "voice": "hind",
+   "file": "hind/as.035.w.m4a",
+   "seconds": 3.97,
+   "sha256": "72288D4A3B2FB1D7F44040D07B50E72BB5277C3F036DF906525641E71BAA2FB4"
+  },
+  {
+   "id": "as.035.e",
+   "voice": "hind",
+   "file": "hind/as.035.e.m4a",
+   "seconds": 4.42,
+   "sha256": "67A4045567D8DFA22C1CB01D140A0732CE1D33E7098A3F892E797E58D8F500E0"
+  },
+  {
+   "id": "as.047.s1",
+   "voice": "hind",
+   "file": "hind/as.047.s1.m4a",
+   "seconds": 5.62,
+   "sha256": "4F4B41300120EAF4E20A4F68521E6679CCE6A7338966B2149BCAB7FB429F4ECD"
+  },
+  {
+   "id": "as.047.s2",
+   "voice": "hind",
+   "file": "hind/as.047.s2.m4a",
+   "seconds": 5.49,
+   "sha256": "4CA1327EBB7E366EC439D7DD69E2734E19DBE63E1FE4E077E6782EA620FA766A"
+  },
+  {
+   "id": "as.047.s3",
+   "voice": "hind",
+   "file": "hind/as.047.s3.m4a",
+   "seconds": 8.11,
+   "sha256": "12A36AC4FD5C3F75B1A0F78D3ABC3A36B8CA6C1F69EB985384A41A40BC6EA520"
+  },
+  {
+   "id": "as.047.s4",
+   "voice": "hind",
+   "file": "hind/as.047.s4.m4a",
+   "seconds": 7.25,
+   "sha256": "3B2E131D1EF03AEEC88D260555CA9C37C68D429A8E43C61953F0F1345C97F55E"
+  },
+  {
+   "id": "as.047.s5",
+   "voice": "hind",
+   "file": "hind/as.047.s5.m4a",
+   "seconds": 4.91,
+   "sha256": "84C2BE77E8C88807D1ADA7FD2ED08F54613C48F54FA4DF0341A48AB7343A163D"
+  },
+  {
+   "id": "as.047.g",
+   "voice": "hind",
+   "file": "hind/as.047.g.m4a",
+   "seconds": 4.29,
+   "sha256": "30DA4B3EA4C7C3EB3751FCF7EAF12F3AC0D16D9EA3A7A0BA35345ED9C9DA0CD2"
+  },
+  {
+   "id": "as.047.w",
+   "voice": "hind",
+   "file": "hind/as.047.w.m4a",
+   "seconds": 9.01,
+   "sha256": "1249D319CDBD9766C9D1C16107743FB02B7F663629F89C08BAD0A02B994236D2"
+  },
+  {
+   "id": "as.013.s1",
+   "voice": "hind",
+   "file": "hind/as.013.s1.m4a",
+   "seconds": 13.98,
+   "sha256": "3CF528602041B45C8192FEB597A032541F91E865978099139E3B0D06394556C0"
+  },
+  {
+   "id": "as.013.s2",
+   "voice": "hind",
+   "file": "hind/as.013.s2.m4a",
+   "seconds": 4.73,
+   "sha256": "8D1A1BD88400AA4365198E5241C7D848507F4D7D5B4B0CF4481F522FFC25853E"
+  },
+  {
+   "id": "as.013.s3",
+   "voice": "hind",
+   "file": "hind/as.013.s3.m4a",
+   "seconds": 7.59,
+   "sha256": "0142080E6FF4F19F956ABB1431C2CD164B4A71CD104D9C3754F4536F3CA6BE01"
+  },
+  {
+   "id": "as.013.s4",
+   "voice": "hind",
+   "file": "hind/as.013.s4.m4a",
+   "seconds": 5.02,
+   "sha256": "E81F87FFF3DDA2892CF47B521FF4BCA3FB0E94B70DFB15ED67CC313155588C42"
+  },
+  {
+   "id": "as.013.s5",
+   "voice": "hind",
+   "file": "hind/as.013.s5.m4a",
+   "seconds": 6.37,
+   "sha256": "609011A3E694FBA1BF75132134D640D9B2F94EAF2D8E16B52FC54BE0000099A6"
+  },
+  {
+   "id": "as.013.a1",
+   "voice": "hind",
+   "file": "hind/as.013.a1.m4a",
+   "seconds": 7.95,
+   "sha256": "5FA6CC3A66AF615E05F7468F4DF0C23C74573A3B80DDED2060995CB749A1B6EE"
+  },
+  {
+   "id": "as.013.g",
+   "voice": "hind",
+   "file": "hind/as.013.g.m4a",
+   "seconds": 4.78,
+   "sha256": "22AA278D6EB1B564B9E7ED970B16C33ABC5E29EDC331D5C93331D217C351F848"
+  },
+  {
+   "id": "as.013.w",
+   "voice": "hind",
+   "file": "hind/as.013.w.m4a",
+   "seconds": 9.29,
+   "sha256": "F4DDE87C0382D8038051BF31C4050F6B48AD16FF9531E58F74ABB023788AE22C"
+  },
+  {
+   "id": "as.064.s1",
+   "voice": "hind",
+   "file": "hind/as.064.s1.m4a",
+   "seconds": 9.23,
+   "sha256": "E93419C36105BB0E3655C98E65052F834DE94CE35C547F0FE4C280BCEF3F5D61"
+  },
+  {
+   "id": "as.064.s2",
+   "voice": "hind",
+   "file": "hind/as.064.s2.m4a",
+   "seconds": 4.67,
+   "sha256": "8DB5994E23DB5DDADBB73F07F639C445B33A8FD5A2D5555E561DE1B2F6641749"
+  },
+  {
+   "id": "as.064.s3",
+   "voice": "hind",
+   "file": "hind/as.064.s3.m4a",
+   "seconds": 8.32,
+   "sha256": "CC25A7E0D76436164CA77D9BE4BE68FE32CE659258AC8964D7989F508C1595A8"
+  },
+  {
+   "id": "as.064.s4",
+   "voice": "hind",
+   "file": "hind/as.064.s4.m4a",
+   "seconds": 4.54,
+   "sha256": "E156C350EA9E27B6C1CA5DFA3403558C0BE20488989331599EE5B4EA2ED62556"
+  },
+  {
+   "id": "as.064.s5",
+   "voice": "hind",
+   "file": "hind/as.064.s5.m4a",
+   "seconds": 5.01,
+   "sha256": "430EEB8B7CB2E38E1D1099AF72B5D3018CD70DAB9C30F6863510491E6E0BEE24"
+  },
+  {
+   "id": "as.064.a1",
+   "voice": "hind",
+   "file": "hind/as.064.a1.m4a",
+   "seconds": 7.08,
+   "sha256": "9B986EFB94EB7CF8CE20103CD38D6B4FD2EB1313BCDB85F3D92D659B2DB263DB"
+  },
+  {
+   "id": "as.064.g",
+   "voice": "hind",
+   "file": "hind/as.064.g.m4a",
+   "seconds": 3.93,
+   "sha256": "AC49DD323ED36EBAA3AC9C9A393DC21F268F0FDAFD8DCE0607089260E63103C0"
+  },
+  {
+   "id": "as.064.w",
+   "voice": "hind",
+   "file": "hind/as.064.w.m4a",
+   "seconds": 6.62,
+   "sha256": "8D62625106D9F9B500074238B0FF6563C136C5B6C7EC3E9DD96A18235D450AC3"
+  },
+  {
+   "id": "as.059.s1",
+   "voice": "hind",
+   "file": "hind/as.059.s1.m4a",
+   "seconds": 4.82,
+   "sha256": "758469F7969A275A683EA6DFDB0E8784F34CEDFC142173D424A85405CF96226F"
+  },
+  {
+   "id": "as.059.s2",
+   "voice": "hind",
+   "file": "hind/as.059.s2.m4a",
+   "seconds": 6.04,
+   "sha256": "87F7836A28E41C0FFC96E25A09B4637BC179215D1938EB6CBD430615BE172156"
+  },
+  {
+   "id": "as.059.s3",
+   "voice": "hind",
+   "file": "hind/as.059.s3.m4a",
+   "seconds": 4.68,
+   "sha256": "BE582045C36E087D30F83DD0A418622A8F958A11DFD7A773683271375AA8CE7D"
+  },
+  {
+   "id": "as.059.s4",
+   "voice": "hind",
+   "file": "hind/as.059.s4.m4a",
+   "seconds": 6.99,
+   "sha256": "EFE7465661B0F7C2EA0853E6FF8C4A2331484C37D5953F53D5FAFBCA25422333"
+  },
+  {
+   "id": "as.059.s5",
+   "voice": "hind",
+   "file": "hind/as.059.s5.m4a",
+   "seconds": 4.74,
+   "sha256": "015170891B41B531C63FD7E9B4D949FE16753ACDC6E55051701A3F0F56B5E142"
+  },
+  {
+   "id": "as.059.a1",
+   "voice": "hind",
+   "file": "hind/as.059.a1.m4a",
+   "seconds": 6.27,
+   "sha256": "CBABA5F3E64826074729A99387185BC28B9AC619728070913F167A39CEAE8FF2"
+  },
+  {
+   "id": "as.059.g",
+   "voice": "hind",
+   "file": "hind/as.059.g.m4a",
+   "seconds": 5.77,
+   "sha256": "93ACE55976629978C79C11ABC2FF83F251F497DB39B39D35A8295B920C401524"
+  },
+  {
+   "id": "as.059.w",
+   "voice": "hind",
+   "file": "hind/as.059.w.m4a",
+   "seconds": 8.79,
+   "sha256": "10E18AC73697A8682E0A5F902D5F6D837897BA9C9A85137B734B2326A978C4E7"
+  },
+  {
+   "id": "as.058.s1",
+   "voice": "hind",
+   "file": "hind/as.058.s1.m4a",
+   "seconds": 6.14,
+   "sha256": "88B937E8B24214A4C6568ACA4580B48063F8FF40CECBC517A279BA639E02C307"
+  },
+  {
+   "id": "as.058.s2",
+   "voice": "hind",
+   "file": "hind/as.058.s2.m4a",
+   "seconds": 10.61,
+   "sha256": "E812B9D7CDCA511562462D26134B4D513A38F7D25DEF1570BC378BAB35B91BF5"
+  },
+  {
+   "id": "as.058.s3",
+   "voice": "hind",
+   "file": "hind/as.058.s3.m4a",
+   "seconds": 7.95,
+   "sha256": "75C55C9E55EDED14B2FFED58E9494F96B970B76D62AE5249E91E4B217F1D24D5"
+  },
+  {
+   "id": "as.058.s4",
+   "voice": "hind",
+   "file": "hind/as.058.s4.m4a",
+   "seconds": 5.36,
+   "sha256": "9BCD54A3146214B23CF14BFED74203846241A0314018BF9B328BF715044B344E"
+  },
+  {
+   "id": "as.058.s5",
+   "voice": "hind",
+   "file": "hind/as.058.s5.m4a",
+   "seconds": 5.21,
+   "sha256": "ECDBC1D5A8B5E363A7C5A95D2CE8D1D28DCF9B9FA19737CDFEFBE321A66AFEA4"
+  },
+  {
+   "id": "as.058.g",
+   "voice": "hind",
+   "file": "hind/as.058.g.m4a",
+   "seconds": 4.25,
+   "sha256": "773FD3B7DE1B9415583C391F31BA79AD3727FECB6B0AF61FF8AA3F815AA3FD8E"
+  },
+  {
+   "id": "as.058.w",
+   "voice": "hind",
+   "file": "hind/as.058.w.m4a",
+   "seconds": 7.44,
+   "sha256": "7CA9D57679898D4CFA44E5A00ECA2AEE3E861297655D2278C211F3D985B18429"
+  },
+  {
+   "id": "as.058.e",
+   "voice": "hind",
+   "file": "hind/as.058.e.m4a",
+   "seconds": 4.93,
+   "sha256": "6FC6000A36FA051DE5884C7C5FC3188DA67CED345BC4DDF5D615EA71AF2902AF"
+  },
+  {
+   "id": "as.049.s1",
+   "voice": "hind",
+   "file": "hind/as.049.s1.m4a",
+   "seconds": 8.25,
+   "sha256": "059A99942C8DC51078858A53F1AC37FD0AFB9FA83301072DF1971DFF1BCD766A"
+  },
+  {
+   "id": "as.049.s2",
+   "voice": "hind",
+   "file": "hind/as.049.s2.m4a",
+   "seconds": 5.84,
+   "sha256": "464326530B49B3E66226A09004BC9E3B03E2AF5E23AA6AC9FB93AF9F3DEB0F43"
+  },
+  {
+   "id": "as.049.s3",
+   "voice": "hind",
+   "file": "hind/as.049.s3.m4a",
+   "seconds": 6.31,
+   "sha256": "EA6F77E103D7CCBA171E5D19AD36A103C11B430A2EC6247E96657E2861BE2A42"
+  },
+  {
+   "id": "as.049.s4",
+   "voice": "hind",
+   "file": "hind/as.049.s4.m4a",
+   "seconds": 8.5,
+   "sha256": "4D00D125DF5E8098A60948442E149C1C61F841177E9F728A4B49E9758796781F"
+  },
+  {
+   "id": "as.049.s5",
+   "voice": "hind",
+   "file": "hind/as.049.s5.m4a",
+   "seconds": 7.02,
+   "sha256": "EE7C57952E86CABA874356BC724151501172F7E67188884065C05A3606FBD8F3"
+  },
+  {
+   "id": "as.049.g",
+   "voice": "hind",
+   "file": "hind/as.049.g.m4a",
+   "seconds": 5.28,
+   "sha256": "36D27D541C476646ACCC373FF6D1ADCEE18B1BF3C6055C77CD5A09279032EC5C"
+  },
+  {
+   "id": "as.049.w",
+   "voice": "hind",
+   "file": "hind/as.049.w.m4a",
+   "seconds": 4.91,
+   "sha256": "F0950D221FABEED1324ED02AF209661F8F7057E1CBB6E3E05D0ACAC0C4E28B70"
+  },
+  {
+   "id": "as.049.e",
+   "voice": "hind",
+   "file": "hind/as.049.e.m4a",
+   "seconds": 4.96,
+   "sha256": "8835DDD00216694913BA05E079BF786A56EE3EA759B3B7498E44652D63FA9E50"
+  },
+  {
+   "id": "as.021.s1",
+   "voice": "hind",
+   "file": "hind/as.021.s1.m4a",
+   "seconds": 9.89,
+   "sha256": "40F95ABF010E3805208F6B5B5EB979F8B1EDE417F0708522E0E6686451FFC737"
+  },
+  {
+   "id": "as.021.s2",
+   "voice": "hind",
+   "file": "hind/as.021.s2.m4a",
+   "seconds": 8.43,
+   "sha256": "3BADBDC5BD76CA9234AF8D356F2A5BF7B61FC23F2E852DA03D8464287F8B2BA9"
+  },
+  {
+   "id": "as.021.s3",
+   "voice": "hind",
+   "file": "hind/as.021.s3.m4a",
+   "seconds": 5.72,
+   "sha256": "3BCCC6DDEEA32EAD625A2DA7C3E280B06B12175B1EF7F8D89E58AEB948855058"
+  },
+  {
+   "id": "as.021.s4",
+   "voice": "hind",
+   "file": "hind/as.021.s4.m4a",
+   "seconds": 5.26,
+   "sha256": "F6EDF195DE98D235ED89D2FDFA209403EDC3BAB996DB2C373C49DBCA3D6E46FF"
+  },
+  {
+   "id": "as.021.s5",
+   "voice": "hind",
+   "file": "hind/as.021.s5.m4a",
+   "seconds": 6.56,
+   "sha256": "F02607DD87C9496889D35DFC210D23AB6A3A81420FB9488C000C0B82E27E6285"
+  },
+  {
+   "id": "as.021.g",
+   "voice": "hind",
+   "file": "hind/as.021.g.m4a",
+   "seconds": 5.47,
+   "sha256": "622AF49CDCA90B85CAE27435ED385C57C52FA2B97859EB17BD758B460635C2EC"
+  },
+  {
+   "id": "as.021.w",
+   "voice": "hind",
+   "file": "hind/as.021.w.m4a",
+   "seconds": 5.88,
+   "sha256": "9FEF1BDE45018A7AAB32A706051A0DFE05B5B19785E40C1144B100084F3ED5E3"
+  },
+  {
+   "id": "as.031.s1",
+   "voice": "hind",
+   "file": "hind/as.031.s1.m4a",
+   "seconds": 5.15,
+   "sha256": "68426853BE70A6A638FFBB15618EDCA8F14F5B6A51094509017988D088DE9B58"
+  },
+  {
+   "id": "as.031.s2",
+   "voice": "hind",
+   "file": "hind/as.031.s2.m4a",
+   "seconds": 5.13,
+   "sha256": "619311B04B2D5CB8024A7FC0B9F82C6BCA0409357C072089D680D25B9E1E7EB3"
+  },
+  {
+   "id": "as.031.s3",
+   "voice": "hind",
+   "file": "hind/as.031.s3.m4a",
+   "seconds": 6.48,
+   "sha256": "CD1827DF07CA9FB3BD8BC302B716A8186B5C631F8CBC62173DE6B1F7F6BBBB0E"
+  },
+  {
+   "id": "as.031.s4",
+   "voice": "hind",
+   "file": "hind/as.031.s4.m4a",
+   "seconds": 5.84,
+   "sha256": "59D36362A988030B14E5E8160E709BB70C2555733A0C5BF90AD035C0ADB022B1"
+  },
+  {
+   "id": "as.031.s5",
+   "voice": "hind",
+   "file": "hind/as.031.s5.m4a",
+   "seconds": 5.97,
+   "sha256": "B6AC6FA7A985CFF6C72AA2760299107331BB62270D728A97776E61189C056873"
+  },
+  {
+   "id": "as.031.g",
+   "voice": "hind",
+   "file": "hind/as.031.g.m4a",
+   "seconds": 4.01,
+   "sha256": "28888E856786AF06AB1E934F815AD23BFA15F0CE2CD5BC959CEBCA5B8DE46A88"
+  },
+  {
+   "id": "as.031.w",
+   "voice": "hind",
+   "file": "hind/as.031.w.m4a",
+   "seconds": 6.14,
+   "sha256": "C036D914805894E3E0CE3267E3475C22D49BF8F8700559C524B118CBB150D713"
+  },
+  {
+   "id": "as.031.e",
+   "voice": "hind",
+   "file": "hind/as.031.e.m4a",
+   "seconds": 3.55,
+   "sha256": "9C9C910080CF02BE4310571116C637F4C39C2277BED6E2BC9B2F2BD67501F5F6"
+  },
+  {
+   "id": "as.070.s1",
+   "voice": "hind",
+   "file": "hind/as.070.s1.m4a",
+   "seconds": 8.23,
+   "sha256": "84E375BA2B4F33ACE6811495A74640856A0C66B194CA7E147C0051260E4ADFBC"
+  },
+  {
+   "id": "as.070.s2",
+   "voice": "hind",
+   "file": "hind/as.070.s2.m4a",
+   "seconds": 6.14,
+   "sha256": "BCD149DEE57BA83D5F40D0FF3578D6A47AA801B45A8A10B7DE449ACAD9FE88D3"
+  },
+  {
+   "id": "as.070.s3",
+   "voice": "hind",
+   "file": "hind/as.070.s3.m4a",
+   "seconds": 4.33,
+   "sha256": "E10D62DAD54FC631B647CC53E870994750C718FBC23B8A750987DAF17D8ED9BC"
+  },
+  {
+   "id": "as.070.s4",
+   "voice": "hind",
+   "file": "hind/as.070.s4.m4a",
+   "seconds": 10.34,
+   "sha256": "0B950780272AE5C139341954645BCAA223F0374E831059A7A6034D675DDBCDE7"
+  },
+  {
+   "id": "as.070.s5",
+   "voice": "hind",
+   "file": "hind/as.070.s5.m4a",
+   "seconds": 7.05,
+   "sha256": "E870FC8CDA02140495C1026219F1F470B752AAD117A2DA545CC6D8B73A6333D9"
+  },
+  {
+   "id": "as.070.g",
+   "voice": "hind",
+   "file": "hind/as.070.g.m4a",
+   "seconds": 3.19,
+   "sha256": "49E5DCCBA172F1967FAB1855E7580599CA2FB1E51E217B5E632541982CDB43DD"
+  },
+  {
+   "id": "as.070.w",
+   "voice": "hind",
+   "file": "hind/as.070.w.m4a",
+   "seconds": 7.37,
+   "sha256": "7F48B3012071DAA21DE1292FF3417609986FF710B02FC8D3F7D2E4CF2CA86DD6"
+  },
+  {
+   "id": "as.023.s1",
+   "voice": "hind",
+   "file": "hind/as.023.s1.m4a",
+   "seconds": 6.06,
+   "sha256": "F03F0215FAC2BA42BA154F3CCC8FA420C68BD3E271471F5CEEC5DF848FF11B3E"
+  },
+  {
+   "id": "as.023.s2",
+   "voice": "hind",
+   "file": "hind/as.023.s2.m4a",
+   "seconds": 8.01,
+   "sha256": "C798E68FE4C21F37C348A6F11426C00791E793B3BDA0DDA5FC900A919FBC7389"
+  },
+  {
+   "id": "as.023.s3",
+   "voice": "hind",
+   "file": "hind/as.023.s3.m4a",
+   "seconds": 7.24,
+   "sha256": "2DFEA723F47056B1E1B7DE8F79A8796B4BF2608C40D606DC65998EC142F15AB0"
+  },
+  {
+   "id": "as.023.s4",
+   "voice": "hind",
+   "file": "hind/as.023.s4.m4a",
+   "seconds": 4.24,
+   "sha256": "D466266F2E0643E714E2916EDE8957281AF8246FAECDC5E33DF9ED3C451E69CC"
+  },
+  {
+   "id": "as.023.s5",
+   "voice": "hind",
+   "file": "hind/as.023.s5.m4a",
+   "seconds": 5.4,
+   "sha256": "64ABE323BE5DF6D25C9273899CC7C4210EB9D07015B031170C38BC89C1DFA93E"
+  },
+  {
+   "id": "as.023.g",
+   "voice": "hind",
+   "file": "hind/as.023.g.m4a",
+   "seconds": 4.22,
+   "sha256": "AC4E2D983203B41A675E6C538E9BE8B7311251D30BDD9274C6FAA406BDEAA9E7"
+  },
+  {
+   "id": "as.023.w",
+   "voice": "hind",
+   "file": "hind/as.023.w.m4a",
+   "seconds": 5.6,
+   "sha256": "91B7B5D59EFBE88FCC51FED5665F5E44302E99FD77E9F9C5740BF09774131EB2"
+  },
+  {
+   "id": "as.055.s1",
+   "voice": "hind",
+   "file": "hind/as.055.s1.m4a",
+   "seconds": 5.86,
+   "sha256": "E3B92EE457FDA7764E4D46EECE7BC68A4FDE6DC9C1B666B7AA1560ED51364CE2"
+  },
+  {
+   "id": "as.055.s2",
+   "voice": "hind",
+   "file": "hind/as.055.s2.m4a",
+   "seconds": 6.47,
+   "sha256": "7D3FC83BA310B17D6DEA7DD7739E330D7E7CFDE804EF329F16A626DC0D13FE6E"
+  },
+  {
+   "id": "as.055.s3",
+   "voice": "hind",
+   "file": "hind/as.055.s3.m4a",
+   "seconds": 4.06,
+   "sha256": "CA8F7EBF13298BF5A6ECF9DEE9D707B99F1F40DD5EA15B992CC5CE6D06F5CC52"
+  },
+  {
+   "id": "as.055.s4",
+   "voice": "hind",
+   "file": "hind/as.055.s4.m4a",
+   "seconds": 6.34,
+   "sha256": "FAB679B4784FCFFABA347A81C2647ABD7FC1FB413A2B6F880F007451ED4C19DD"
+  },
+  {
+   "id": "as.055.s5",
+   "voice": "hind",
+   "file": "hind/as.055.s5.m4a",
+   "seconds": 6.41,
+   "sha256": "526BEAC6589403B181065AA261FB029BC07AEDBEF832BCBD07840699261EA353"
+  },
+  {
+   "id": "as.055.a1",
+   "voice": "hind",
+   "file": "hind/as.055.a1.m4a",
+   "seconds": 8.43,
+   "sha256": "1404D9836240642B189B4F908B2F764BB2FE498856477CEBC117B0A3E793DF72"
+  },
+  {
+   "id": "as.055.g",
+   "voice": "hind",
+   "file": "hind/as.055.g.m4a",
+   "seconds": 5.14,
+   "sha256": "2FB4ADF510EBAA0803849DD80531BF7FE27521FCC07E58FFAA5975C13FA6C509"
+  },
+  {
+   "id": "as.055.w",
+   "voice": "hind",
+   "file": "hind/as.055.w.m4a",
+   "seconds": 6.39,
+   "sha256": "53FC8F948F3703A0217462938E0150FFE131937FAF789E700504785F5B6D71AB"
+  },
+  {
+   "id": "as.074.s1",
+   "voice": "hind",
+   "file": "hind/as.074.s1.m4a",
+   "seconds": 6.49,
+   "sha256": "3689D68A48CC4E8FFD95A44E29278BCA87383F7EF04F5128DCBCC60725FF57BD"
+  },
+  {
+   "id": "as.074.s2",
+   "voice": "hind",
+   "file": "hind/as.074.s2.m4a",
+   "seconds": 5.38,
+   "sha256": "AA246745FA53C90E5F6DA86053ECB8CC437BC38E5EFA119103E7D5BA151514AA"
+  },
+  {
+   "id": "as.074.s3",
+   "voice": "hind",
+   "file": "hind/as.074.s3.m4a",
+   "seconds": 8.25,
+   "sha256": "3F21DC9E53D0D6A10C5963DA66398A79969A7864F1C0493971E944A4C05E3AB7"
+  },
+  {
+   "id": "as.074.s4",
+   "voice": "hind",
+   "file": "hind/as.074.s4.m4a",
+   "seconds": 6.67,
+   "sha256": "21653372BFE65FA27059E783FBFA14A6C11AD703BA81691FA9874273568A0732"
+  },
+  {
+   "id": "as.074.s5",
+   "voice": "hind",
+   "file": "hind/as.074.s5.m4a",
+   "seconds": 6.23,
+   "sha256": "5D757B310C4A519FAD00E90018AF6A0F1E2EBE80CB8E4B0CCF0B0F6AFF1CF0C7"
+  },
+  {
+   "id": "as.074.g",
+   "voice": "hind",
+   "file": "hind/as.074.g.m4a",
+   "seconds": 4.36,
+   "sha256": "694C594C7767D536B6136AC345C9DE325662CAE0CC832B1CB22A41DCE383FC95"
+  },
+  {
+   "id": "as.074.w",
+   "voice": "hind",
+   "file": "hind/as.074.w.m4a",
+   "seconds": 10.07,
+   "sha256": "8C411A170FA6DFC5EBF194CFD75255931D00BBD60BC8E78DCDF07FE5D2FB4834"
+  },
+  {
+   "id": "as.039.s1",
+   "voice": "hind",
+   "file": "hind/as.039.s1.m4a",
+   "seconds": 3.03,
+   "sha256": "0DCB754F789244EF1CD18B2F8182EF3A1E84C90430A5BDE1A03F580CBA41CE64"
+  },
+  {
+   "id": "as.039.s2",
+   "voice": "hind",
+   "file": "hind/as.039.s2.m4a",
+   "seconds": 5.09,
+   "sha256": "4BC768DD95D1AC66E3102294502C1071402922D535D64614728F1B1C051A9102"
+  },
+  {
+   "id": "as.039.s3",
+   "voice": "hind",
+   "file": "hind/as.039.s3.m4a",
+   "seconds": 7.92,
+   "sha256": "C14385FF6F94B121515623699A305CB78D2DF701D73765F9C0981DF4F97FE36C"
+  },
+  {
+   "id": "as.039.s4",
+   "voice": "hind",
+   "file": "hind/as.039.s4.m4a",
+   "seconds": 5.5,
+   "sha256": "8ED545B79FD0974D8B75E878CCC78100BFED4FB34DF0564A3C286EBCC4616870"
+  },
+  {
+   "id": "as.039.s5",
+   "voice": "hind",
+   "file": "hind/as.039.s5.m4a",
+   "seconds": 6.25,
+   "sha256": "4D01BE4C564218B685A75DDB07785AF08AEAB3C4BFFA0A729BBF0ED95E0B4C4F"
+  },
+  {
+   "id": "as.039.g",
+   "voice": "hind",
+   "file": "hind/as.039.g.m4a",
+   "seconds": 4.92,
+   "sha256": "94871DFAC75C862143A1527D7E881D5E4A6D0A0AF8412F61CE16131B9D913D18"
+  },
+  {
+   "id": "as.039.w",
+   "voice": "hind",
+   "file": "hind/as.039.w.m4a",
+   "seconds": 5.47,
+   "sha256": "FAF140E2A902D2C3D43B55C67514283EC31ED56853B7854A929B12D1FC2E3503"
+  },
+  {
+   "id": "as.022.s1",
+   "voice": "hind",
+   "file": "hind/as.022.s1.m4a",
+   "seconds": 5.79,
+   "sha256": "A4C3FB1D52506356FED387485164F976D8AAB75A53C77FBE92001AF388594E4B"
+  },
+  {
+   "id": "as.022.s2",
+   "voice": "hind",
+   "file": "hind/as.022.s2.m4a",
+   "seconds": 6.61,
+   "sha256": "49814FC62C512ECE9127DACD8EDC85D1BB95DF43B6013C6123E4ADCEB6F6672C"
+  },
+  {
+   "id": "as.022.s3",
+   "voice": "hind",
+   "file": "hind/as.022.s3.m4a",
+   "seconds": 8.06,
+   "sha256": "F62969F393A29EF0274783EEE5375003E90BBE6FBE94F8C8A53456D63F3341B1"
+  },
+  {
+   "id": "as.022.s4",
+   "voice": "hind",
+   "file": "hind/as.022.s4.m4a",
+   "seconds": 5.06,
+   "sha256": "F132E8321CDD83BF5E1ACD248649BBA2B4F91F9888AB201B56CBE57E2C199BC9"
+  },
+  {
+   "id": "as.022.s5",
+   "voice": "hind",
+   "file": "hind/as.022.s5.m4a",
+   "seconds": 6.56,
+   "sha256": "DB2C97B4C91ADC377FE3FF644B9718BE52EF4A2521A41FC8D3762700F4DFF453"
+  },
+  {
+   "id": "as.022.a1",
+   "voice": "hind",
+   "file": "hind/as.022.a1.m4a",
+   "seconds": 6.48,
+   "sha256": "8B682559E298C82C9BC6CA44144315BFD9BF1DDE8CCD16186C677DF05725C389"
+  },
+  {
+   "id": "as.022.g",
+   "voice": "hind",
+   "file": "hind/as.022.g.m4a",
+   "seconds": 3.16,
+   "sha256": "B8D791ABFA4EBA88B819A84ED3E7D74DA72A7A7BBEEDEC28673412164F5A4A9C"
+  },
+  {
+   "id": "as.022.w",
+   "voice": "hind",
+   "file": "hind/as.022.w.m4a",
+   "seconds": 6.62,
+   "sha256": "0DD1D40773C1DD3943F9C8335AE19250A8530114923109E5FF74B7C4A103B9C9"
+  },
+  {
+   "id": "as.003.s1",
+   "voice": "hind",
+   "file": "hind/as.003.s1.m4a",
+   "seconds": 5.4,
+   "sha256": "4D35195D0141544E405CFC359A7E3A1D202BFD7D95083F47B5973D076D73560E"
+  },
+  {
+   "id": "as.003.s2",
+   "voice": "hind",
+   "file": "hind/as.003.s2.m4a",
+   "seconds": 4.94,
+   "sha256": "4F311B677AC1A2A232B918BF93FDE9BE6EF3879540A048877CA2B3869073D494"
+  },
+  {
+   "id": "as.003.s3",
+   "voice": "hind",
+   "file": "hind/as.003.s3.m4a",
+   "seconds": 4.19,
+   "sha256": "36AB25999D0971EACFA3FA2600273A5040F7B5F4221CAD1FCC84419A957AC79C"
+  },
+  {
+   "id": "as.003.s4",
+   "voice": "hind",
+   "file": "hind/as.003.s4.m4a",
+   "seconds": 6.82,
+   "sha256": "1593A910B364E8C10908F38AC496A1B901445FE7CAEEEB2A26877D618C2ED326"
+  },
+  {
+   "id": "as.003.s5",
+   "voice": "hind",
+   "file": "hind/as.003.s5.m4a",
+   "seconds": 1.86,
+   "sha256": "CA4DC8B85DE147B65EBA5D391F5B6E10CC8D64DBFB08DF3784E4C0785C8DFB17"
+  },
+  {
+   "id": "as.003.a1",
+   "voice": "hind",
+   "file": "hind/as.003.a1.m4a",
+   "seconds": 6.93,
+   "sha256": "0C29465FC2D55711E52EC0B26934926B5ACE29B3AAE96CFBAFAC85C848BB10F9"
+  },
+  {
+   "id": "as.003.g",
+   "voice": "hind",
+   "file": "hind/as.003.g.m4a",
+   "seconds": 4.85,
+   "sha256": "2288E6CFDC6040F6C8E6DB4E47F700CFECD8836579650B08716F27068180FF43"
+  },
+  {
+   "id": "as.003.w",
+   "voice": "hind",
+   "file": "hind/as.003.w.m4a",
+   "seconds": 9.05,
+   "sha256": "B9CF0A96BE34521B3B26FE4CC5F862E947ACF3525A8E9FBE73058D454E557030"
+  },
+  {
+   "id": "as.080.s1",
+   "voice": "hind",
+   "file": "hind/as.080.s1.m4a",
+   "seconds": 7.48,
+   "sha256": "2EB7DADFDFB6A8B526289E3F8C5498DA83DE87945A84271766242EAD864ED1AC"
+  },
+  {
+   "id": "as.080.s2",
+   "voice": "hind",
+   "file": "hind/as.080.s2.m4a",
+   "seconds": 3.29,
+   "sha256": "2C0128DFA1FB00D79405357E4B5EBFD63A153A0838EBE9ED122F297E0E369C8E"
+  },
+  {
+   "id": "as.080.s3",
+   "voice": "hind",
+   "file": "hind/as.080.s3.m4a",
+   "seconds": 6.99,
+   "sha256": "5DC9919808ED86FEAA50966BE8CDDC120EF88BE6BBB6E565C610B8A08B03C838"
+  },
+  {
+   "id": "as.080.s4",
+   "voice": "hind",
+   "file": "hind/as.080.s4.m4a",
+   "seconds": 6.02,
+   "sha256": "9BA5D941E4F369F7B83E5733F9E4BBF3B5049F196638233ED05F337E430AD97F"
+  },
+  {
+   "id": "as.080.s5",
+   "voice": "hind",
+   "file": "hind/as.080.s5.m4a",
+   "seconds": 6.85,
+   "sha256": "F0AEA4B564A6EA34C353BEAE379657D7161692357145EE968403D42ACDAA20F5"
+  },
+  {
+   "id": "as.080.g",
+   "voice": "hind",
+   "file": "hind/as.080.g.m4a",
+   "seconds": 5.36,
+   "sha256": "CCD0638C43E547A98147E0A586F37F669E16780D42AFCE88940C6CE8C736AF05"
+  },
+  {
+   "id": "as.080.w",
+   "voice": "hind",
+   "file": "hind/as.080.w.m4a",
+   "seconds": 6.45,
+   "sha256": "F3717134DA54A8BE64A4052F0183ED426CC824E55477E87D4733843A6C735783"
+  },
+  {
+   "id": "as.017.s1",
+   "voice": "hind",
+   "file": "hind/as.017.s1.m4a",
+   "seconds": 6.6,
+   "sha256": "69278A1155C09A66792A0C8EE9156F3DECB0BC090FEBD19B9047100A12AF983B"
+  },
+  {
+   "id": "as.017.s2",
+   "voice": "hind",
+   "file": "hind/as.017.s2.m4a",
+   "seconds": 4.51,
+   "sha256": "A5977A0C4A5CD06B24F73759F006651731AB8C9917220E033909E5325E40C128"
+  },
+  {
+   "id": "as.017.s3",
+   "voice": "hind",
+   "file": "hind/as.017.s3.m4a",
+   "seconds": 7.67,
+   "sha256": "AD8EB5F2040E51EABDFE5C6298FF19604BEE20F8E08607459FCFA0979DA146EE"
+  },
+  {
+   "id": "as.017.s4",
+   "voice": "hind",
+   "file": "hind/as.017.s4.m4a",
+   "seconds": 5.31,
+   "sha256": "D8F46CA7840AB1AA5F0375646163871F4825BF5265836B128291A25FBC1C4A83"
+  },
+  {
+   "id": "as.017.s5",
+   "voice": "hind",
+   "file": "hind/as.017.s5.m4a",
+   "seconds": 6.81,
+   "sha256": "77875BB88EB334A1474174A3BF8EEC5CA536485B7A2D43738C24985B38B5A71B"
+  },
+  {
+   "id": "as.017.g",
+   "voice": "hind",
+   "file": "hind/as.017.g.m4a",
+   "seconds": 4.93,
+   "sha256": "20BD524C1E0B26C42D7093D244645DD065D6681EEDD5F105AB1ADC9EC5161CFA"
+  },
+  {
+   "id": "as.017.w",
+   "voice": "hind",
+   "file": "hind/as.017.w.m4a",
+   "seconds": 9.89,
+   "sha256": "CAF7E5357BA918B5A28B91FD3F51B0A97BAD2F780AB60567675D1B4A13909C9E"
+  },
+  {
+   "id": "as.034.s1",
+   "voice": "hind",
+   "file": "hind/as.034.s1.m4a",
+   "seconds": 6.75,
+   "sha256": "E78142F8D5827437096E67D9CB3A601159B11E549978090C298A44FC8ECB171E"
+  },
+  {
+   "id": "as.034.s2",
+   "voice": "hind",
+   "file": "hind/as.034.s2.m4a",
+   "seconds": 3.99,
+   "sha256": "B4817E50583DC0F34B93C4D4E4A41D4077AA73750FAD89752F0980A75E066854"
+  },
+  {
+   "id": "as.034.s3",
+   "voice": "hind",
+   "file": "hind/as.034.s3.m4a",
+   "seconds": 5.11,
+   "sha256": "BDD91141721214D9237916E6D97396BAF55814593C05AF70AEFE7D25D2053B64"
+  },
+  {
+   "id": "as.034.s4",
+   "voice": "hind",
+   "file": "hind/as.034.s4.m4a",
+   "seconds": 7.18,
+   "sha256": "10D0B7A5C0F0A2A1BA6631101BB3D1876F51596F2C74E7C8AF09F88EA8E1DD39"
+  },
+  {
+   "id": "as.034.s5",
+   "voice": "hind",
+   "file": "hind/as.034.s5.m4a",
+   "seconds": 5.94,
+   "sha256": "AC907574742AF080E234854F9226D911750883401F993D610D531A492AD02F0B"
+  },
+  {
+   "id": "as.034.s6",
+   "voice": "hind",
+   "file": "hind/as.034.s6.m4a",
+   "seconds": 1.67,
+   "sha256": "0810AB1D4006786655CF77B7044E5E95269BD68AB4C3F3011816DE81E80ED584"
+  },
+  {
+   "id": "as.034.g",
+   "voice": "hind",
+   "file": "hind/as.034.g.m4a",
+   "seconds": 3.17,
+   "sha256": "4AD28AECE4C7E93001A348E615F482E18B627D35FE881CF81AA01CEE93469716"
+  },
+  {
+   "id": "as.034.w",
+   "voice": "hind",
+   "file": "hind/as.034.w.m4a",
+   "seconds": 6.39,
+   "sha256": "3F34C618CD278A71AF39FA026ECB5373D73032E79F92B4E6A57EC8314E7FC801"
+  },
+  {
+   "id": "as.034.e",
+   "voice": "hind",
+   "file": "hind/as.034.e.m4a",
+   "seconds": 5.19,
+   "sha256": "7BD4295A6E0C5472A8A63A303EC6FE5BDB28FFACEE52C95844757E4EE5F5255A"
+  },
+  {
+   "id": "as.052.s1",
+   "voice": "hind",
+   "file": "hind/as.052.s1.m4a",
+   "seconds": 9.23,
+   "sha256": "904B7A39B54BAAA5FA212470139330153750B8095BE7A893D3C1796A8F42BA85"
+  },
+  {
+   "id": "as.052.s2",
+   "voice": "hind",
+   "file": "hind/as.052.s2.m4a",
+   "seconds": 4.13,
+   "sha256": "C77E613FEE6C79D0D0BC6F55CC341B6F9BE10849F2F3E6F192ED684A1F931B90"
+  },
+  {
+   "id": "as.052.s3",
+   "voice": "hind",
+   "file": "hind/as.052.s3.m4a",
+   "seconds": 3.21,
+   "sha256": "1503FBAFB0F2B3553C54FC89CD1168504DB5278D04E5C0E0826C87016B5A4D6E"
+  },
+  {
+   "id": "as.052.s4",
+   "voice": "hind",
+   "file": "hind/as.052.s4.m4a",
+   "seconds": 8.66,
+   "sha256": "D5F884E73538165F3B0B7DABC7B0BB98CADB28EB6C15C8D295C99125A1645E1A"
+  },
+  {
+   "id": "as.052.s5",
+   "voice": "hind",
+   "file": "hind/as.052.s5.m4a",
+   "seconds": 2.46,
+   "sha256": "2592DFA9725951A4882B123E80AC7CF42FF84D442D4AF3BD1C02D62D105E5D3F"
+  },
+  {
+   "id": "as.052.a1",
+   "voice": "hind",
+   "file": "hind/as.052.a1.m4a",
+   "seconds": 4.46,
+   "sha256": "74520949702CBABAAA68F7E8085034FA198CC1E2D55227BEB4A4F4642FF6B9D7"
+  },
+  {
+   "id": "as.052.g",
+   "voice": "hind",
+   "file": "hind/as.052.g.m4a",
+   "seconds": 5.8,
+   "sha256": "BC56183FD750A46C62C2363B78A4E46A333539B490AFB180BD741FAF39696A21"
+  },
+  {
+   "id": "as.052.w",
+   "voice": "hind",
+   "file": "hind/as.052.w.m4a",
+   "seconds": 7.03,
+   "sha256": "EF158386DEE65ECE8817FC0E766CC0C8F8D4DCD5263BA87D78EEDFB1DB172100"
+  },
+  {
+   "id": "as.060.s1",
+   "voice": "hamza",
+   "file": "hamza/as.060.s1.m4a",
+   "seconds": 5.55,
+   "sha256": "0EE221F26CD592B60D168359BE473E8CBB8DE58D1D9C52C4FAE4F992DA7BBDC0"
+  },
+  {
+   "id": "as.060.s2",
+   "voice": "hamza",
+   "file": "hamza/as.060.s2.m4a",
+   "seconds": 4.89,
+   "sha256": "614AA013845855F7B0A8917E328071B8D93E2467B529EDCE1AE7019E6F545919"
+  },
+  {
+   "id": "as.060.s3",
+   "voice": "hamza",
+   "file": "hamza/as.060.s3.m4a",
+   "seconds": 6.76,
+   "sha256": "B11CEF268CAF2385313D7B9554256C33621E5F07DDF0A952A9A0AFCF0D3364F1"
+  },
+  {
+   "id": "as.060.s4",
+   "voice": "hamza",
+   "file": "hamza/as.060.s4.m4a",
+   "seconds": 6.73,
+   "sha256": "AC6483B893773E6A16050862E06BA68500D12F5A1D6E3587D1BE5E0BA2B4962E"
+  },
+  {
+   "id": "as.060.s5",
+   "voice": "hamza",
+   "file": "hamza/as.060.s5.m4a",
+   "seconds": 1.96,
+   "sha256": "73BD07A6DE5BA7CD61BC01DC3284A0DFB0598883E9767992CE08A9CACBF3C372"
+  },
+  {
+   "id": "as.060.g",
+   "voice": "hamza",
+   "file": "hamza/as.060.g.m4a",
+   "seconds": 4.75,
+   "sha256": "E58559C03AD95B996D4496DF247F676C7B9B4513FE8CF159EDFEB0844AE4107D"
+  },
+  {
+   "id": "as.060.w",
+   "voice": "hamza",
+   "file": "hamza/as.060.w.m4a",
+   "seconds": 9.69,
+   "sha256": "6D7E7E8C4E4D66A604A92A953C6BC04417D115E6A1F1499CFE1936A57C0742EE"
+  },
+  {
+   "id": "as.060.e",
+   "voice": "hamza",
+   "file": "hamza/as.060.e.m4a",
+   "seconds": 3.82,
+   "sha256": "F1345D514DCDBA979164BB8FC73D942C5E9F058213D6408B3B8D96AA9695FBD0"
+  },
+  {
+   "id": "as.041.s1",
+   "voice": "hamza",
+   "file": "hamza/as.041.s1.m4a",
+   "seconds": 5.6,
+   "sha256": "DF33539EAC452AC796C9CFF99C47596F3ECF10003167068241D17F525ED1375F"
+  },
+  {
+   "id": "as.041.s2",
+   "voice": "hamza",
+   "file": "hamza/as.041.s2.m4a",
+   "seconds": 3.65,
+   "sha256": "CB7D9BAC4E3B29BF5F321DBC1B25B731EACCFCF7F0B47145FE4E645EEB6ABDE8"
+  },
+  {
+   "id": "as.041.s3",
+   "voice": "hamza",
+   "file": "hamza/as.041.s3.m4a",
+   "seconds": 4.44,
+   "sha256": "DB517CBB3A5DBE4775631583C28F7BD9B4D5DA17BDC06379CD498DE81E62F867"
+  },
+  {
+   "id": "as.041.s4",
+   "voice": "hamza",
+   "file": "hamza/as.041.s4.m4a",
+   "seconds": 4.98,
+   "sha256": "6F7790CB1FFC29057E07D8BD99116B40A508050D2B6EE6EC5F04E830C91FD38E"
+  },
+  {
+   "id": "as.041.s5",
+   "voice": "hamza",
+   "file": "hamza/as.041.s5.m4a",
+   "seconds": 3.42,
+   "sha256": "3A6E637FE2E411FF5DB4B9CEBED3A0019839ED103E90D36A6D5AA547BDEAEE1F"
+  },
+  {
+   "id": "as.041.a1",
+   "voice": "hamza",
+   "file": "hamza/as.041.a1.m4a",
+   "seconds": 5.14,
+   "sha256": "206390A19CE3FF99B0DEDFD6E2959477326E8B22B3B78259825826ECE9E7D715"
+  },
+  {
+   "id": "as.041.g",
+   "voice": "hamza",
+   "file": "hamza/as.041.g.m4a",
+   "seconds": 3.07,
+   "sha256": "BFCC73B84369CB51B3A50FD7E83EA39AD2803CFEAF006E1575F4088C59561E4E"
+  },
+  {
+   "id": "as.041.w",
+   "voice": "hamza",
+   "file": "hamza/as.041.w.m4a",
+   "seconds": 8.59,
+   "sha256": "BAFBEB336145366F98EE00000D0EF7443E8543788165D88EE4B0A41CE0DFD574"
+  },
+  {
+   "id": "as.014.s1",
+   "voice": "hamza",
+   "file": "hamza/as.014.s1.m4a",
+   "seconds": 4.51,
+   "sha256": "4ADB936FEAE0933A95386EB0963B988668CF312EEAFD07A6511AFDD9DA78C848"
+  },
+  {
+   "id": "as.014.s2",
+   "voice": "hamza",
+   "file": "hamza/as.014.s2.m4a",
+   "seconds": 5.19,
+   "sha256": "621DBC7A13891F3371EFF0D259B54582DD889017E15A5679A67D947B9BB5C743"
+  },
+  {
+   "id": "as.014.s3",
+   "voice": "hamza",
+   "file": "hamza/as.014.s3.m4a",
+   "seconds": 6.19,
+   "sha256": "D9BC314C56F19F2179047DC89606E3EDD6926BBBD6DC82F9D75901C62403FCBE"
+  },
+  {
+   "id": "as.014.s4",
+   "voice": "hamza",
+   "file": "hamza/as.014.s4.m4a",
+   "seconds": 6.93,
+   "sha256": "940BC95A128949D6D9E6F760EADAF29750B4D95D1F75AE13C3F6B62060DBDCE8"
+  },
+  {
+   "id": "as.014.s5",
+   "voice": "hamza",
+   "file": "hamza/as.014.s5.m4a",
+   "seconds": 5,
+   "sha256": "9AD9B9B7A3DF6D66D4DAD1C18C110AED4BE071D5E201C8C52C6EA5DFF6B01F7E"
+  },
+  {
+   "id": "as.014.a1",
+   "voice": "hamza",
+   "file": "hamza/as.014.a1.m4a",
+   "seconds": 4.32,
+   "sha256": "A4E987D5B71CA523B2EC03DB0F1BD28177C6A66F7B7FA533CE602520CCF8AB13"
+  },
+  {
+   "id": "as.014.g",
+   "voice": "hamza",
+   "file": "hamza/as.014.g.m4a",
+   "seconds": 3.57,
+   "sha256": "00F90E1468D41123BFD7C73E81A053A1A90A9A0D2C7E1E33CDBF21C9382B62A8"
+  },
+  {
+   "id": "as.014.w",
+   "voice": "hamza",
+   "file": "hamza/as.014.w.m4a",
+   "seconds": 6.03,
+   "sha256": "D60A1403A005931BB33152156EE58D188F897DFE7E01AD79ACADFB19D05D3A89"
+  },
+  {
+   "id": "as.005.s1",
+   "voice": "hamza",
+   "file": "hamza/as.005.s1.m4a",
+   "seconds": 4.8,
+   "sha256": "50BF072B40745839924BDC4C06C1102248721F7EAC13666FCF8BDA7B8A4AAAFE"
+  },
+  {
+   "id": "as.005.s2",
+   "voice": "hamza",
+   "file": "hamza/as.005.s2.m4a",
+   "seconds": 7.21,
+   "sha256": "79093DB61B148BF4DD80627CB584208371AA986A5E960A8A29D74150D7AE2226"
+  },
+  {
+   "id": "as.005.s3",
+   "voice": "hamza",
+   "file": "hamza/as.005.s3.m4a",
+   "seconds": 4.06,
+   "sha256": "1BB4C61BE51E20C8AE72413ED85E298D2F813E5332D9AF2594060A0286C2119A"
+  },
+  {
+   "id": "as.005.s4",
+   "voice": "hamza",
+   "file": "hamza/as.005.s4.m4a",
+   "seconds": 3.28,
+   "sha256": "5DBB368FA1AA6CF1F3C275425A2ACFD87FC375D281C3E97F41D99BCD1F9692A0"
+  },
+  {
+   "id": "as.005.s5",
+   "voice": "hamza",
+   "file": "hamza/as.005.s5.m4a",
+   "seconds": 6.69,
+   "sha256": "6E935D35C359CCC7361ECF43169C1B198A4C5F504C2D44F0BCFF9EEDE49A2B81"
+  },
+  {
+   "id": "as.005.g",
+   "voice": "hamza",
+   "file": "hamza/as.005.g.m4a",
+   "seconds": 4.57,
+   "sha256": "F50E3578BC647F10DD8CC26B843EFAB94F8B8B5D0A2701D37665F55C5EE4299E"
+  },
+  {
+   "id": "as.005.w",
+   "voice": "hamza",
+   "file": "hamza/as.005.w.m4a",
+   "seconds": 4.76,
+   "sha256": "1E4D8A466D071BF09F5013ACE851488FEA5DD87E5867609C37779931FCDBD465"
+  },
+  {
+   "id": "as.006.s1",
+   "voice": "hamza",
+   "file": "hamza/as.006.s1.m4a",
+   "seconds": 4.07,
+   "sha256": "8F16778F7E60E867430144A9D7E18FC43D7C48239EDCDB6BB0315DF022D29D7C"
+  },
+  {
+   "id": "as.006.s2",
+   "voice": "hamza",
+   "file": "hamza/as.006.s2.m4a",
+   "seconds": 4.18,
+   "sha256": "744B7156271BF6B2AFD69DF23A66EE50B997C70B942EC4DE103A549E54B17E3B"
+  },
+  {
+   "id": "as.006.s3",
+   "voice": "hamza",
+   "file": "hamza/as.006.s3.m4a",
+   "seconds": 5.8,
+   "sha256": "8B0ED863DFA2CBC6BA7A482402AE3BA3C7599B354AAC6FCB2C764ACF8E935285"
+  },
+  {
+   "id": "as.006.s4",
+   "voice": "hamza",
+   "file": "hamza/as.006.s4.m4a",
+   "seconds": 7.75,
+   "sha256": "43641AED6219D4840EF0AD5746C71A8BEEB5696477713200B94E1A3F58034A06"
+  },
+  {
+   "id": "as.006.s5",
+   "voice": "hamza",
+   "file": "hamza/as.006.s5.m4a",
+   "seconds": 1.84,
+   "sha256": "8AB07988015AC4BFE86F0D341F13CC9B1B036DA9AC6598E7FC4E09EE077F51DC"
+  },
+  {
+   "id": "as.006.g",
+   "voice": "hamza",
+   "file": "hamza/as.006.g.m4a",
+   "seconds": 5.21,
+   "sha256": "CC06996FD25B3CB16EB69D6AE49AFB47CC593D47F75F64271F80D6D7422B3F94"
+  },
+  {
+   "id": "as.006.w",
+   "voice": "hamza",
+   "file": "hamza/as.006.w.m4a",
+   "seconds": 7.51,
+   "sha256": "6E33AD01CEB10C61B2CC956DB47390E3B74A359E33E7F2F0205B01118097B1FB"
+  },
+  {
+   "id": "as.007.s1",
+   "voice": "hamza",
+   "file": "hamza/as.007.s1.m4a",
+   "seconds": 5.58,
+   "sha256": "05EF98431AB89BAD5E7F63D364D3CCD6AE33EE9EB931B6D16A0CC97A46F234A0"
+  },
+  {
+   "id": "as.007.s2",
+   "voice": "hamza",
+   "file": "hamza/as.007.s2.m4a",
+   "seconds": 4.97,
+   "sha256": "35FACE4AAB3DE4BFD68CED967C2C06AA1E9152FAEE804D8F98791263410E385C"
+  },
+  {
+   "id": "as.007.s3",
+   "voice": "hamza",
+   "file": "hamza/as.007.s3.m4a",
+   "seconds": 2.34,
+   "sha256": "3B2219DBD0E1865D8CEB472FEFADF9130F07C5968DF79B4559EC86D6F6CA07B6"
+  },
+  {
+   "id": "as.007.s4",
+   "voice": "hamza",
+   "file": "hamza/as.007.s4.m4a",
+   "seconds": 4.58,
+   "sha256": "969B01EAB49FA6B6E81D4C62B3B5EB8AFCC52AC470E40C54349E6CE82B54156D"
+  },
+  {
+   "id": "as.007.s5",
+   "voice": "hamza",
+   "file": "hamza/as.007.s5.m4a",
+   "seconds": 1.56,
+   "sha256": "0B925C70700CCB2AB5DE13C220F4D7C0195DC05DB17A5138BDB07BB1AAF230FE"
+  },
+  {
+   "id": "as.007.a1",
+   "voice": "hamza",
+   "file": "hamza/as.007.a1.m4a",
+   "seconds": 3.66,
+   "sha256": "B7404A3864499F6AA68901525162A80AF3258499B683BC884EB22E9C274B2E32"
+  },
+  {
+   "id": "as.007.g",
+   "voice": "hamza",
+   "file": "hamza/as.007.g.m4a",
+   "seconds": 3.43,
+   "sha256": "952E2702A52E0553C66CC4D7C7154828D15F335638632FED0362CC0A4C8E59FF"
+  },
+  {
+   "id": "as.007.w",
+   "voice": "hamza",
+   "file": "hamza/as.007.w.m4a",
+   "seconds": 7.63,
+   "sha256": "1F9748494A2CD7F898C8A562E39F09BDB97B7EC25A77E7E5222DDB5B9EF878A7"
+  },
+  {
+   "id": "as.010.s1",
+   "voice": "hamza",
+   "file": "hamza/as.010.s1.m4a",
+   "seconds": 3.24,
+   "sha256": "7F788F03AF77CA4200EB988D2D2B34633DCD4B0DCED3D816F0488649EBB863A7"
+  },
+  {
+   "id": "as.010.s2",
+   "voice": "hamza",
+   "file": "hamza/as.010.s2.m4a",
+   "seconds": 4.84,
+   "sha256": "7603B43E5FEE983CFBF9487A9B12954C3908BA6D84FD2AF23E90C8E676FFCD55"
+  },
+  {
+   "id": "as.010.s3",
+   "voice": "hamza",
+   "file": "hamza/as.010.s3.m4a",
+   "seconds": 4.95,
+   "sha256": "828CF70CD1921FD16049F8654756087642AE31602830690D57E60DB6D0F9C6E7"
+  },
+  {
+   "id": "as.010.s4",
+   "voice": "hamza",
+   "file": "hamza/as.010.s4.m4a",
+   "seconds": 4.63,
+   "sha256": "26F48B2111BE44965F6E21FA8358A3891B436D377A5EC676C25D6DD0914CA9FC"
+  },
+  {
+   "id": "as.010.s5",
+   "voice": "hamza",
+   "file": "hamza/as.010.s5.m4a",
+   "seconds": 5.57,
+   "sha256": "BEEB683452DD0FF1D309CFB044FBFB814CDFEF3B5FFB9B6D756B101080F0F1EA"
+  },
+  {
+   "id": "as.010.g",
+   "voice": "hamza",
+   "file": "hamza/as.010.g.m4a",
+   "seconds": 5.05,
+   "sha256": "0D2180B0EF438B79A4C7B900AB470DEA3A0C21C00D55533CC232093B8B159878"
+  },
+  {
+   "id": "as.010.w",
+   "voice": "hamza",
+   "file": "hamza/as.010.w.m4a",
+   "seconds": 7.49,
+   "sha256": "8D6DC64D20675D1462F445D869F27D1F0D7AD6E6AEBF79CB6EF1EABA0A59B9D6"
+  },
+  {
+   "id": "as.028.s1",
+   "voice": "hamza",
+   "file": "hamza/as.028.s1.m4a",
+   "seconds": 7.88,
+   "sha256": "5007655EDC081197B37C2C9065A96CFAFAD8F6C04775A2308F32B85075934F70"
+  },
+  {
+   "id": "as.028.s2",
+   "voice": "hamza",
+   "file": "hamza/as.028.s2.m4a",
+   "seconds": 6.65,
+   "sha256": "C869E5FBC8CE3BC6D0275746E460AE43365827ABF3084F49AA8D8A0317A2AF91"
+  },
+  {
+   "id": "as.028.s3",
+   "voice": "hamza",
+   "file": "hamza/as.028.s3.m4a",
+   "seconds": 4.52,
+   "sha256": "113E7C0380661F1F3F32A7AF19BE770E4841F2373C517432905CC4954D2E9C38"
+  },
+  {
+   "id": "as.028.s4",
+   "voice": "hamza",
+   "file": "hamza/as.028.s4.m4a",
+   "seconds": 5.64,
+   "sha256": "DE39A1775EEE9AD8B5F4491816A259FECF359A74DD9787D91E53D3D985F560FE"
+  },
+  {
+   "id": "as.028.s5",
+   "voice": "hamza",
+   "file": "hamza/as.028.s5.m4a",
+   "seconds": 6.76,
+   "sha256": "D6DAC6E4AD3C59FD788E155C545F51A3947C03066B1E4B5E949DD50BAC377A71"
+  },
+  {
+   "id": "as.028.g",
+   "voice": "hamza",
+   "file": "hamza/as.028.g.m4a",
+   "seconds": 3.66,
+   "sha256": "EC3A570CB53019B4EE0EE30DFF2A47AC5EBE22234BF30C68D8A391DF8C740B9A"
+  },
+  {
+   "id": "as.028.w",
+   "voice": "hamza",
+   "file": "hamza/as.028.w.m4a",
+   "seconds": 6.76,
+   "sha256": "7AE0CD879EAE3BC1B1A80A686D61191965C24FC4F50EA08F6BE242C25670E847"
+  },
+  {
+   "id": "as.029.s1",
+   "voice": "hamza",
+   "file": "hamza/as.029.s1.m4a",
+   "seconds": 6.38,
+   "sha256": "810C38B2845DD5F1DEC0A4C175C3C460AAF954900688EB577F59BDE3EA1870F8"
+  },
+  {
+   "id": "as.029.s2",
+   "voice": "hamza",
+   "file": "hamza/as.029.s2.m4a",
+   "seconds": 3.86,
+   "sha256": "573FA9A13BE7304AD2AB9190DF270D98539289AB1B74869DF2721CB9D3775246"
+  },
+  {
+   "id": "as.029.s3",
+   "voice": "hamza",
+   "file": "hamza/as.029.s3.m4a",
+   "seconds": 6.08,
+   "sha256": "A60BA7A8085813286945668FB7BF01C75D217E56A5BB4CDF9C7412DCC160713C"
+  },
+  {
+   "id": "as.029.s4",
+   "voice": "hamza",
+   "file": "hamza/as.029.s4.m4a",
+   "seconds": 4.87,
+   "sha256": "3D192092D2B65A7F8D3E6CF2872C7D1308C0C770B82E4A210DEC392D9760A2CD"
+  },
+  {
+   "id": "as.029.s5",
+   "voice": "hamza",
+   "file": "hamza/as.029.s5.m4a",
+   "seconds": 4.17,
+   "sha256": "4E5D97196613B76AD47D27152AD3B69013D15C24D4FFC5F1E35E7926F1F9E5A7"
+  },
+  {
+   "id": "as.029.a1",
+   "voice": "hamza",
+   "file": "hamza/as.029.a1.m4a",
+   "seconds": 7.69,
+   "sha256": "0C8AE397CBD8815286417E4CB011CA7605786BBBEE434B8A9FFCE00C7D125662"
+  },
+  {
+   "id": "as.029.g",
+   "voice": "hamza",
+   "file": "hamza/as.029.g.m4a",
+   "seconds": 3.53,
+   "sha256": "5E04F85A7965130277A7D7F19FA7F08EA333AB18B7A875413D5EFC3BFAA8E69A"
+  },
+  {
+   "id": "as.029.w",
+   "voice": "hamza",
+   "file": "hamza/as.029.w.m4a",
+   "seconds": 6.94,
+   "sha256": "8D5157CF3DBCC6773AF5DC1CBB5F150E6D9DAE28D0CA4598F03D90E31002F45B"
+  },
+  {
+   "id": "as.033.s1",
+   "voice": "hamza",
+   "file": "hamza/as.033.s1.m4a",
+   "seconds": 5.26,
+   "sha256": "0107180F6C212B354BC33E4B1991640BDBEED983981DA8F776F37890A0A9CC15"
+  },
+  {
+   "id": "as.033.s2",
+   "voice": "hamza",
+   "file": "hamza/as.033.s2.m4a",
+   "seconds": 5.74,
+   "sha256": "1D4B1AD3427042B71EC98F5A2050FB402539F1FE9FDE1C74248239647B01AA53"
+  },
+  {
+   "id": "as.033.s3",
+   "voice": "hamza",
+   "file": "hamza/as.033.s3.m4a",
+   "seconds": 2.85,
+   "sha256": "08F237175F1794CD5FCADF5FCAB651E95C192F663BF1DECF092EAC33873A9CFB"
+  },
+  {
+   "id": "as.033.s4",
+   "voice": "hamza",
+   "file": "hamza/as.033.s4.m4a",
+   "seconds": 5.1,
+   "sha256": "17C87A98B635A65AD6FEC9940B3775CF8897109AE0F7DB12702DED19749EBB79"
+  },
+  {
+   "id": "as.033.s5",
+   "voice": "hamza",
+   "file": "hamza/as.033.s5.m4a",
+   "seconds": 4.97,
+   "sha256": "A873F2B2E5F91BF51AF221DED20A8F399B6EC7DDD86882FC353A0CD9EA1AE51F"
+  },
+  {
+   "id": "as.033.g",
+   "voice": "hamza",
+   "file": "hamza/as.033.g.m4a",
+   "seconds": 3.14,
+   "sha256": "84978F2E13FF283B24886E44CEE40EC89A31388445FDFA1F879C85828B620AF3"
+  },
+  {
+   "id": "as.033.w",
+   "voice": "hamza",
+   "file": "hamza/as.033.w.m4a",
+   "seconds": 9.8,
+   "sha256": "33882F6345108D4735F8E509A589CCB0DB48B1F39ADEC98E259A1C135E963A3E"
+  },
+  {
+   "id": "as.036.s1",
+   "voice": "hamza",
+   "file": "hamza/as.036.s1.m4a",
+   "seconds": 3.93,
+   "sha256": "4EDF318529DD58DA229DA850219378EB37E3F8483084D4BD2D2F8CA9D084B933"
+  },
+  {
+   "id": "as.036.s2",
+   "voice": "hamza",
+   "file": "hamza/as.036.s2.m4a",
+   "seconds": 3.27,
+   "sha256": "FFE4D0AF11E0B58F994CD1D3CCAD6C16743704EADF406CC22D14CE5D9410A0CE"
+  },
+  {
+   "id": "as.036.s3",
+   "voice": "hamza",
+   "file": "hamza/as.036.s3.m4a",
+   "seconds": 7.36,
+   "sha256": "EAAB35D064A60422483B8C6AA30558370F0FC407D1C025F5A649C2B09A67FBE0"
+  },
+  {
+   "id": "as.036.s4",
+   "voice": "hamza",
+   "file": "hamza/as.036.s4.m4a",
+   "seconds": 4.87,
+   "sha256": "111AE1A19AD9E3C9527AD1C5EA0077C15D25156460E735BA7C45ECAD95768C8F"
+  },
+  {
+   "id": "as.036.s5",
+   "voice": "hamza",
+   "file": "hamza/as.036.s5.m4a",
+   "seconds": 3.26,
+   "sha256": "4C7D2522A73D1CADC1137C5652972792A8366A285E6401559FC16578459826E7"
+  },
+  {
+   "id": "as.036.s6",
+   "voice": "hamza",
+   "file": "hamza/as.036.s6.m4a",
+   "seconds": 6.06,
+   "sha256": "5A207A9F220081F47A525998902778D102F042C244A6792C1B17EDD874303D1D"
+  },
+  {
+   "id": "as.036.a1",
+   "voice": "hamza",
+   "file": "hamza/as.036.a1.m4a",
+   "seconds": 3.92,
+   "sha256": "AFCE3735B448B17686C7DDFCC010E9430A73BC77E84F043B6633FE499B43E72D"
+  },
+  {
+   "id": "as.036.g",
+   "voice": "hamza",
+   "file": "hamza/as.036.g.m4a",
+   "seconds": 3.36,
+   "sha256": "3C6A04430F7B7ADD10D9B141743263019F4997E365C8FE74181D7C9DDED48EBB"
+  },
+  {
+   "id": "as.036.w",
+   "voice": "hamza",
+   "file": "hamza/as.036.w.m4a",
+   "seconds": 9.24,
+   "sha256": "274724D9B9F5DFCC9DE01CBC7131417E28C168C15A3A78A059D7D7194A34F339"
+  },
+  {
+   "id": "as.019.s1",
+   "voice": "hamza",
+   "file": "hamza/as.019.s1.m4a",
+   "seconds": 3.65,
+   "sha256": "BF2EE5F49ED483C2542BF524C9A4DCC3A3F11C5543817991A06C070D1FF40408"
+  },
+  {
+   "id": "as.019.s2",
+   "voice": "hamza",
+   "file": "hamza/as.019.s2.m4a",
+   "seconds": 3.99,
+   "sha256": "1F4C52BCB44684D88B6C2A018B5F1A3C358F7D4D6DE1AF1491EE527D1FA545E6"
+  },
+  {
+   "id": "as.019.s3",
+   "voice": "hamza",
+   "file": "hamza/as.019.s3.m4a",
+   "seconds": 7.29,
+   "sha256": "4CB34DE9E4B0A4F556625C2769C93CDB42329850D6D2A2651324712A0333B54A"
+  },
+  {
+   "id": "as.019.s4",
+   "voice": "hamza",
+   "file": "hamza/as.019.s4.m4a",
+   "seconds": 4.56,
+   "sha256": "3A30570358F6FF5BA4369A4152C1DDFD42827C9E6547FCCA956EDC0AF6D4A001"
+  },
+  {
+   "id": "as.019.s5",
+   "voice": "hamza",
+   "file": "hamza/as.019.s5.m4a",
+   "seconds": 2.82,
+   "sha256": "B69B11C3007DFFB0146A5F581661BF4BD901DD3CBB2BBA9FB8F76189DBF17E00"
+  },
+  {
+   "id": "as.019.g",
+   "voice": "hamza",
+   "file": "hamza/as.019.g.m4a",
+   "seconds": 3.89,
+   "sha256": "2A92015B3CBE10B63278ECB574B837497310783767C9654DFCB8266AB3B669BE"
+  },
+  {
+   "id": "as.019.w",
+   "voice": "hamza",
+   "file": "hamza/as.019.w.m4a",
+   "seconds": 6.06,
+   "sha256": "71F80BB3E957B9A3939E2FDC03F16422025A49D4F6439BD5276DB719B4B2A61F"
+  },
+  {
+   "id": "as.050.s1",
+   "voice": "hamza",
+   "file": "hamza/as.050.s1.m4a",
+   "seconds": 4.95,
+   "sha256": "AE7BDC8F0FE0E71BD41D7F781936E260C3C55B66ED503CC8726A19C9D08830C6"
+  },
+  {
+   "id": "as.050.s2",
+   "voice": "hamza",
+   "file": "hamza/as.050.s2.m4a",
+   "seconds": 4.79,
+   "sha256": "8C14FE1B1AFB059ACFCBD77CF72F6C07456DB84965AE68B0DE8B01D628E8A694"
+  },
+  {
+   "id": "as.050.s3",
+   "voice": "hamza",
+   "file": "hamza/as.050.s3.m4a",
+   "seconds": 3.56,
+   "sha256": "E0B8E704BF6361917E2DA64CD56CC149568B8EB05937CBDFFD196DA85DA45BEA"
+  },
+  {
+   "id": "as.050.s4",
+   "voice": "hamza",
+   "file": "hamza/as.050.s4.m4a",
+   "seconds": 5.01,
+   "sha256": "A76562F75EF1725B24860BF9997B6876EB974E679AD064A238A5526F15909050"
+  },
+  {
+   "id": "as.050.s5",
+   "voice": "hamza",
+   "file": "hamza/as.050.s5.m4a",
+   "seconds": 6.3,
+   "sha256": "8D3B755616D348B60CA3DE5615B43B84B579AC7E39FBBCE34185638E44739663"
+  },
+  {
+   "id": "as.050.a1",
+   "voice": "hamza",
+   "file": "hamza/as.050.a1.m4a",
+   "seconds": 4.95,
+   "sha256": "21B60765CB427E2FBE9D2A9DB5570CCA6FF16F4C124A0F23F609663576E67726"
+  },
+  {
+   "id": "as.050.g",
+   "voice": "hamza",
+   "file": "hamza/as.050.g.m4a",
+   "seconds": 5.49,
+   "sha256": "E784A8A34692743DAEEE0D92D031C505AE46988C1ABA47C5CFFCF82F813B51C8"
+  },
+  {
+   "id": "as.050.w",
+   "voice": "hamza",
+   "file": "hamza/as.050.w.m4a",
+   "seconds": 7.23,
+   "sha256": "B177A639E942A492C566DAFC64C73D983F10AA1BF6B22A213824C4B21B9061D9"
+  },
+  {
+   "id": "as.063.s1",
+   "voice": "hamza",
+   "file": "hamza/as.063.s1.m4a",
+   "seconds": 6.75,
+   "sha256": "B386A1E3245167E7355D99D707165007058FF7420C4502EA122A0D8ABC6F2B20"
+  },
+  {
+   "id": "as.063.s2",
+   "voice": "hamza",
+   "file": "hamza/as.063.s2.m4a",
+   "seconds": 4.78,
+   "sha256": "71CC513E38B4E8A49DAC00E0B1C3EDB8244255FA6461BEC7E73025DD288B11BA"
+  },
+  {
+   "id": "as.063.s3",
+   "voice": "hamza",
+   "file": "hamza/as.063.s3.m4a",
+   "seconds": 4.02,
+   "sha256": "0FE4457C11DB07B3EF6078087EA4B956F8C36C0C61B396CD474FAB8B50804712"
+  },
+  {
+   "id": "as.063.s4",
+   "voice": "hamza",
+   "file": "hamza/as.063.s4.m4a",
+   "seconds": 4.52,
+   "sha256": "5D1B4859BCAFA71542A2DBE33A4387AD6B8F43C82A65B130BBAFE7E00A19AA84"
+  },
+  {
+   "id": "as.063.s5",
+   "voice": "hamza",
+   "file": "hamza/as.063.s5.m4a",
+   "seconds": 5.58,
+   "sha256": "6999C4961FB52CE6614A149403613DA078C114C6E910E886B50FADBBBE2A0912"
+  },
+  {
+   "id": "as.063.g",
+   "voice": "hamza",
+   "file": "hamza/as.063.g.m4a",
+   "seconds": 2.73,
+   "sha256": "B438DCF029F4BA13683BDF0F80F9663DBDC44ABDAE2D9F8F45F4B9E0E39A7184"
+  },
+  {
+   "id": "as.063.w",
+   "voice": "hamza",
+   "file": "hamza/as.063.w.m4a",
+   "seconds": 5.86,
+   "sha256": "F660D6B1FD9129C9DCE86C32CA2CA2C2E2C752B18AC50151AFEE39FFD106634A"
+  },
+  {
+   "id": "as.077.s1",
+   "voice": "hamza",
+   "file": "hamza/as.077.s1.m4a",
+   "seconds": 5.42,
+   "sha256": "131439D1245DDC5B985BB52393EAADCCDA90C533A922C03DB3B443DE00B9B171"
+  },
+  {
+   "id": "as.077.s2",
+   "voice": "hamza",
+   "file": "hamza/as.077.s2.m4a",
+   "seconds": 3.02,
+   "sha256": "30AE68F12F99028DF5FA7A0D99668DEFEA578AB68FE33439B13EEE73E334C4B6"
+  },
+  {
+   "id": "as.077.s3",
+   "voice": "hamza",
+   "file": "hamza/as.077.s3.m4a",
+   "seconds": 5.47,
+   "sha256": "69D50E49C6D615472E2F4244C914C0AA2753372EFD8C19FBDC22058F39DAF89F"
+  },
+  {
+   "id": "as.077.s4",
+   "voice": "hamza",
+   "file": "hamza/as.077.s4.m4a",
+   "seconds": 6.18,
+   "sha256": "75FBA3CBFF8542378985E061EC1EA15B01DCE46C447FAE4553BA065BE1B66E32"
+  },
+  {
+   "id": "as.077.s5",
+   "voice": "hamza",
+   "file": "hamza/as.077.s5.m4a",
+   "seconds": 1.38,
+   "sha256": "76230DC485CDD5FBE6A06BC81AA835E1C4EC83586314CED4D9F363C057425772"
+  },
+  {
+   "id": "as.077.a1",
+   "voice": "hamza",
+   "file": "hamza/as.077.a1.m4a",
+   "seconds": 4.43,
+   "sha256": "00C8F05962F5184BC265E4AB378BAF72FA03405D5206F17269DAF05E1464B5AD"
+  },
+  {
+   "id": "as.077.g",
+   "voice": "hamza",
+   "file": "hamza/as.077.g.m4a",
+   "seconds": 4.6,
+   "sha256": "A3A64C70BC9342F742E263DAC6DD26B299CAFA4BEADD423A40A89A9D573A5505"
+  },
+  {
+   "id": "as.077.w",
+   "voice": "hamza",
+   "file": "hamza/as.077.w.m4a",
+   "seconds": 7.38,
+   "sha256": "A3EF593A2C67687A2A15E48CFAA9096F88E8085A66150896ED72636CE8988984"
+  },
+  {
+   "id": "as.040.s1",
+   "voice": "hamza",
+   "file": "hamza/as.040.s1.m4a",
+   "seconds": 6.02,
+   "sha256": "F7444FB047FAA8AE67CFDB3C087DDBEBBC5770B4263161EF45C541FB77997975"
+  },
+  {
+   "id": "as.040.s2",
+   "voice": "hamza",
+   "file": "hamza/as.040.s2.m4a",
+   "seconds": 6.26,
+   "sha256": "065D11BDF256311336413F9E1E29951D27ADEF9094A08C5CC795DC3DE0E5EB1C"
+  },
+  {
+   "id": "as.040.s3",
+   "voice": "hamza",
+   "file": "hamza/as.040.s3.m4a",
+   "seconds": 4.5,
+   "sha256": "A9850F2805735FBC6090663F1BD3561EAFB99D79B3403B0FC898673ECF8DC669"
+  },
+  {
+   "id": "as.040.s4",
+   "voice": "hamza",
+   "file": "hamza/as.040.s4.m4a",
+   "seconds": 10.01,
+   "sha256": "A9BE2C0848921A0D653D5855D44B73DF87F4E285122B38E233F2C58AAB6821F4"
+  },
+  {
+   "id": "as.040.s5",
+   "voice": "hamza",
+   "file": "hamza/as.040.s5.m4a",
+   "seconds": 4.91,
+   "sha256": "7F4861A0E380AEA79DAC5D13D1833091557EEB75A2098BD7C6806070ABE3BF2D"
+  },
+  {
+   "id": "as.040.g",
+   "voice": "hamza",
+   "file": "hamza/as.040.g.m4a",
+   "seconds": 5.45,
+   "sha256": "770F43C3C6D1419C2CA0227C462A8FD496A1FB8C1C52177BA44FF1B3CF5F95ED"
+  },
+  {
+   "id": "as.040.w",
+   "voice": "hamza",
+   "file": "hamza/as.040.w.m4a",
+   "seconds": 8.55,
+   "sha256": "4FC9AC68436478A3A8782D63D0DE74CCB70C2D7222BD0FEC0744542DB4C29A1C"
+  },
+  {
+   "id": "as.066.s1",
+   "voice": "hamza",
+   "file": "hamza/as.066.s1.m4a",
+   "seconds": 5.39,
+   "sha256": "46D19391C07B611A6C457D80B03F8C8B285412DCA477720B2060E761383A27BD"
+  },
+  {
+   "id": "as.066.s2",
+   "voice": "hamza",
+   "file": "hamza/as.066.s2.m4a",
+   "seconds": 5.19,
+   "sha256": "D72A70D9DED9BB9E8DDE3ABBEE7734269BF2AEBF1BAB07673FA4B47BAB16F242"
+  },
+  {
+   "id": "as.066.s3",
+   "voice": "hamza",
+   "file": "hamza/as.066.s3.m4a",
+   "seconds": 4.93,
+   "sha256": "28B81A7FD82C6EA0833779309D957BBDFEF0576F01478C69D2AC3E660C41711F"
+  },
+  {
+   "id": "as.066.s4",
+   "voice": "hamza",
+   "file": "hamza/as.066.s4.m4a",
+   "seconds": 5.31,
+   "sha256": "F48BBC1B27DB8DE18DD86CB0BA90D680672E450710E8B6AE87619A28B66211A3"
+  },
+  {
+   "id": "as.066.s5",
+   "voice": "hamza",
+   "file": "hamza/as.066.s5.m4a",
+   "seconds": 2.15,
+   "sha256": "98779A1B824F87C0DAAB7D9B36E94C71BAC2527FD4CB4F47AE577C5F47667F5B"
+  },
+  {
+   "id": "as.066.g",
+   "voice": "hamza",
+   "file": "hamza/as.066.g.m4a",
+   "seconds": 3.24,
+   "sha256": "A207841FEEE008E36AF3BC9C2CB9985D73F13DE9FEDAB1616D72B31794F7E059"
+  },
+  {
+   "id": "as.066.w",
+   "voice": "hamza",
+   "file": "hamza/as.066.w.m4a",
+   "seconds": 11.06,
+   "sha256": "24B8D68385CC1575AD3DAAA7AFC8DB2D30C54E81EA7F40550748DDDFBCC2AB15"
+  },
+  {
+   "id": "as.056.s1",
+   "voice": "hamza",
+   "file": "hamza/as.056.s1.m4a",
+   "seconds": 7.48,
+   "sha256": "80359B4B3276800BB2B97357C9EC7F81F5460F0246300A9BE600727C03DE568F"
+  },
+  {
+   "id": "as.056.s2",
+   "voice": "hamza",
+   "file": "hamza/as.056.s2.m4a",
+   "seconds": 6.68,
+   "sha256": "31655DF120810F563E59495A1C8B1C8AD3AE6479C046B66F69B0B1ED42565A1A"
+  },
+  {
+   "id": "as.056.s3",
+   "voice": "hamza",
+   "file": "hamza/as.056.s3.m4a",
+   "seconds": 6.21,
+   "sha256": "8ED5F98C02E9BD19FA9544973E8B8CC6489C571E65550FB4ACEC53A0F23EFB1A"
+  },
+  {
+   "id": "as.056.s4",
+   "voice": "hamza",
+   "file": "hamza/as.056.s4.m4a",
+   "seconds": 3.86,
+   "sha256": "819960479D6B3E3EA033B2AAC88CD9F771E8FB73D0B7EFB2C0EA70527754BCD3"
+  },
+  {
+   "id": "as.056.s5",
+   "voice": "hamza",
+   "file": "hamza/as.056.s5.m4a",
+   "seconds": 4.83,
+   "sha256": "76408E8280F9CD4D9A02FACDC7170F51CFBF13B4C25584C00525E5CB609A6D2E"
+  },
+  {
+   "id": "as.056.g",
+   "voice": "hamza",
+   "file": "hamza/as.056.g.m4a",
+   "seconds": 5.02,
+   "sha256": "3F0E185473B39AA1E3CE9C0959AA24F1D0877647B216A89E43AA34C2945B9CD0"
+  },
+  {
+   "id": "as.056.w",
+   "voice": "hamza",
+   "file": "hamza/as.056.w.m4a",
+   "seconds": 7.52,
+   "sha256": "E2EB53E4B953E962F08A14DF98BE3C762F439DD6EC9681AECD6B70ED6899D73E"
+  },
+  {
+   "id": "as.062.s1",
+   "voice": "hamza",
+   "file": "hamza/as.062.s1.m4a",
+   "seconds": 5.58,
+   "sha256": "AD4B61C5CD78A0EF6AFCBC47F0F8F7DEC182B71CA58805BA95902D52C47505D9"
+  },
+  {
+   "id": "as.062.s2",
+   "voice": "hamza",
+   "file": "hamza/as.062.s2.m4a",
+   "seconds": 7.27,
+   "sha256": "AB36EE58C97D13D6DC14ABC419909B1F0DE81F66939B7A7EA783D20CE2BB3517"
+  },
+  {
+   "id": "as.062.s3",
+   "voice": "hamza",
+   "file": "hamza/as.062.s3.m4a",
+   "seconds": 2.04,
+   "sha256": "9B5E96A2660E584BBAAB27B8A89A9446FDBED35561F843E460A1F8F8BD1F7965"
+  },
+  {
+   "id": "as.062.s4",
+   "voice": "hamza",
+   "file": "hamza/as.062.s4.m4a",
+   "seconds": 7.01,
+   "sha256": "3C0839243E8A80B5AC8E3682EC4D4F914A9D55942E324C4DBEC92A4683432EFE"
+  },
+  {
+   "id": "as.062.s5",
+   "voice": "hamza",
+   "file": "hamza/as.062.s5.m4a",
+   "seconds": 5.13,
+   "sha256": "EC79D61CB292BEE1395376BF6B75B88289A7F5542A593A295CDCD10D55B226B4"
+  },
+  {
+   "id": "as.062.g",
+   "voice": "hamza",
+   "file": "hamza/as.062.g.m4a",
+   "seconds": 3.43,
+   "sha256": "E732B88593C729CE6D3CEDE1A5B68F10D19DA667FF1969AD98512CE1218DB715"
+  },
+  {
+   "id": "as.062.w",
+   "voice": "hamza",
+   "file": "hamza/as.062.w.m4a",
+   "seconds": 6.57,
+   "sha256": "D02338A3ECA0689EE53CA631416C1AAF4BAB3D8D2D5E8C12BB72817260E36AE2"
+  },
+  {
+   "id": "as.072.s1",
+   "voice": "hamza",
+   "file": "hamza/as.072.s1.m4a",
+   "seconds": 5.95,
+   "sha256": "CD26C9F61D5910A07C1615E74B750F6575B2EB5695E69CB187EA918B1D21DCCE"
+  },
+  {
+   "id": "as.072.s2",
+   "voice": "hamza",
+   "file": "hamza/as.072.s2.m4a",
+   "seconds": 4.64,
+   "sha256": "79836B3EA0F2B1B7600EBE6D0AD31766544A86D264759341775FA254288C56AF"
+  },
+  {
+   "id": "as.072.s3",
+   "voice": "hamza",
+   "file": "hamza/as.072.s3.m4a",
+   "seconds": 4.81,
+   "sha256": "8F5C9201379F224F640AA98CEA51458FE2DC0D79F1DDE8BC5EBF49900AFDC1B0"
+  },
+  {
+   "id": "as.072.s4",
+   "voice": "hamza",
+   "file": "hamza/as.072.s4.m4a",
+   "seconds": 5.34,
+   "sha256": "46B8FA886CC4090435490005AA50D8475F46CA2179A4433756492D2A6BBC8F17"
+  },
+  {
+   "id": "as.072.s5",
+   "voice": "hamza",
+   "file": "hamza/as.072.s5.m4a",
+   "seconds": 4.38,
+   "sha256": "CF27517A41A102122BA174FA4183C87A5155213F2E35F503FE1ED7BEA61BBCEA"
+  },
+  {
+   "id": "as.072.s6",
+   "voice": "hamza",
+   "file": "hamza/as.072.s6.m4a",
+   "seconds": 4.89,
+   "sha256": "19BD3BA2FD7876A4A044F313640C7693579578483ED42C402945CAD323B11AEE"
+  },
+  {
+   "id": "as.072.g",
+   "voice": "hamza",
+   "file": "hamza/as.072.g.m4a",
+   "seconds": 3.35,
+   "sha256": "3024E68719C34928BB203CC0A1926ED2BA7E9414E80D755D573512F28E02D70C"
+  },
+  {
+   "id": "as.072.w",
+   "voice": "hamza",
+   "file": "hamza/as.072.w.m4a",
+   "seconds": 8.37,
+   "sha256": "FAA712BD6371F5F3497F2AA9399FFA8924A8B89627EBFDD62259FF93CB22DF9A"
+  },
+  {
+   "id": "as.076.s1",
+   "voice": "hamza",
+   "file": "hamza/as.076.s1.m4a",
+   "seconds": 5.99,
+   "sha256": "667247576D47D21DE7AF8B7564F29DD6C267203885F84D24B9A083AE75C79D71"
+  },
+  {
+   "id": "as.076.s2",
+   "voice": "hamza",
+   "file": "hamza/as.076.s2.m4a",
+   "seconds": 4.51,
+   "sha256": "EF3BC5E41CA0995B8E9EB22A6F21D10678F8A91FD64DC4E78D82EC945DC39218"
+  },
+  {
+   "id": "as.076.s3",
+   "voice": "hamza",
+   "file": "hamza/as.076.s3.m4a",
+   "seconds": 7.87,
+   "sha256": "E25527172655790A50EAAD13EE7F5C5FA6BADAA4A25AB4B62C4BE1EFB1F7D6CE"
+  },
+  {
+   "id": "as.076.s4",
+   "voice": "hamza",
+   "file": "hamza/as.076.s4.m4a",
+   "seconds": 4.67,
+   "sha256": "21BD964CAB669E7F36E677EE2DDB3BF754B61BF1C614C42A1328247BFF3EE1CC"
+  },
+  {
+   "id": "as.076.a1",
+   "voice": "hamza",
+   "file": "hamza/as.076.a1.m4a",
+   "seconds": 3.56,
+   "sha256": "E3FF3B28B2240FD7987729C0CDFBD362C2324D1E6D53D69E7EF3BF1E3F966202"
+  },
+  {
+   "id": "as.076.g",
+   "voice": "hamza",
+   "file": "hamza/as.076.g.m4a",
+   "seconds": 3.97,
+   "sha256": "60A0E6936BA88155761DB9AB3E78AD7B27E26F000830329EEBBB06E9D779BAF6"
+  },
+  {
+   "id": "as.076.w",
+   "voice": "hamza",
+   "file": "hamza/as.076.w.m4a",
+   "seconds": 9.4,
+   "sha256": "B0A7DDBDAC9812323CCC64062E913B27CEDB3F55968752A749F02A145DE1DF9A"
+  },
+  {
+   "id": "as.009.s1",
+   "voice": "hamza",
+   "file": "hamza/as.009.s1.m4a",
+   "seconds": 5.72,
+   "sha256": "B00D4B5E9D3FB4C905FD418D618138911958F9AABFC89E6DC0349644A822481C"
+  },
+  {
+   "id": "as.009.s2",
+   "voice": "hamza",
+   "file": "hamza/as.009.s2.m4a",
+   "seconds": 4.49,
+   "sha256": "DC4CD1E8B6ED5924F4D069914E197084A2EFF79E8B5EDFC4D7AAB23B5ECA4E61"
+  },
+  {
+   "id": "as.009.s3",
+   "voice": "hamza",
+   "file": "hamza/as.009.s3.m4a",
+   "seconds": 2.36,
+   "sha256": "5147A4A603D2F3ED3B8CE8BC1A51BDF446A2E37141EE7E78C3BAA067DA261217"
+  },
+  {
+   "id": "as.009.s4",
+   "voice": "hamza",
+   "file": "hamza/as.009.s4.m4a",
+   "seconds": 6.55,
+   "sha256": "41D9C2981014000762A47917DD3D6FB1EE96B6E59C3B4B5881FCC57B91029FE9"
+  },
+  {
+   "id": "as.009.s5",
+   "voice": "hamza",
+   "file": "hamza/as.009.s5.m4a",
+   "seconds": 3.93,
+   "sha256": "0C0EB7CEBA00D329F866EC05D6B6B931CCB56792BD36CBD7357080DF9D261530"
+  },
+  {
+   "id": "as.009.g",
+   "voice": "hamza",
+   "file": "hamza/as.009.g.m4a",
+   "seconds": 3.67,
+   "sha256": "6F11362DE7FF515BB56ABBF9BE1AF52F7BE1A5D60DF861F8CBB833BB220AAA5F"
+  },
+  {
+   "id": "as.009.w",
+   "voice": "hamza",
+   "file": "hamza/as.009.w.m4a",
+   "seconds": 9.25,
+   "sha256": "BEAA66A3B238D34C4B6C2CF36890FFCDE4B4BC173520184D71B4B52D9355294D"
+  },
+  {
+   "id": "as.084.s1",
+   "voice": "hamza",
+   "file": "hamza/as.084.s1.m4a",
+   "seconds": 4.96,
+   "sha256": "A7A31AEE046670A0C0CC16205886210272278A3CB405D776A0C9247777E233CF"
+  },
+  {
+   "id": "as.084.s2",
+   "voice": "hamza",
+   "file": "hamza/as.084.s2.m4a",
+   "seconds": 5.03,
+   "sha256": "14C7DD55692E269D6D325A2275C714F4C9042C29C38CCDFC8B4856E388FD6D4D"
+  },
+  {
+   "id": "as.084.s3",
+   "voice": "hamza",
+   "file": "hamza/as.084.s3.m4a",
+   "seconds": 4.9,
+   "sha256": "1D419747310A3EF30960AE1FF48922390849F6D31DD4CE8AB72257E1CDBE14B0"
+  },
+  {
+   "id": "as.084.s4",
+   "voice": "hamza",
+   "file": "hamza/as.084.s4.m4a",
+   "seconds": 8.77,
+   "sha256": "9CAF0FACED7B7892EA49F860FA38DDDEF66CA7AC316909AACC373A54635F0635"
+  },
+  {
+   "id": "as.084.s5",
+   "voice": "hamza",
+   "file": "hamza/as.084.s5.m4a",
+   "seconds": 3.48,
+   "sha256": "62541ADEC1EA125083F4B32E1C1E7240F4FF7A2C9AF5D0FC3F5C23ABCA737309"
+  },
+  {
+   "id": "as.084.a1",
+   "voice": "hamza",
+   "file": "hamza/as.084.a1.m4a",
+   "seconds": 4.64,
+   "sha256": "509A78B1EE861E3161766DD0A9312CC15458A30824D79BC3AF8FE84A50780221"
+  },
+  {
+   "id": "as.084.g",
+   "voice": "hamza",
+   "file": "hamza/as.084.g.m4a",
+   "seconds": 3.93,
+   "sha256": "589C98F49AC02079CF025D015E52215320F7B1D1E1DC31A7B40889833095277F"
+  },
+  {
+   "id": "as.084.w",
+   "voice": "hamza",
+   "file": "hamza/as.084.w.m4a",
+   "seconds": 6.62,
+   "sha256": "49537C04F45D93527435C2E812232515E358CBBF1693E7838679A62536DED41B"
+  },
+  {
+   "id": "as.060.s1",
+   "voice": "hind",
+   "file": "hind/as.060.s1.m4a",
+   "seconds": 6,
+   "sha256": "A7357BF2E99B944E2A9E1E2124A39E460EB31622662BEE9C377F9BA8AF877CAB"
+  },
+  {
+   "id": "as.060.s2",
+   "voice": "hind",
+   "file": "hind/as.060.s2.m4a",
+   "seconds": 5.88,
+   "sha256": "1A54933BFE7529319755675EC7C7D1A6E11EAE87B7AE8671B85C28F2888BB506"
+  },
+  {
+   "id": "as.060.s3",
+   "voice": "hind",
+   "file": "hind/as.060.s3.m4a",
+   "seconds": 7.48,
+   "sha256": "3F599FBF03664BA8CEF8784B1D6D35D3F67092294AE6060F8E6A105E312C057E"
+  },
+  {
+   "id": "as.060.s4",
+   "voice": "hind",
+   "file": "hind/as.060.s4.m4a",
+   "seconds": 6.39,
+   "sha256": "73E791137C164A45B92C83BD80AEAB294199673E70B194A4768CCBC19D50B7E1"
+  },
+  {
+   "id": "as.060.s5",
+   "voice": "hind",
+   "file": "hind/as.060.s5.m4a",
+   "seconds": 2.71,
+   "sha256": "4A34F739718C7D665866156EF5327BFDD4AF35B39AB760D37A7E058995545722"
+  },
+  {
+   "id": "as.060.g",
+   "voice": "hind",
+   "file": "hind/as.060.g.m4a",
+   "seconds": 4.63,
+   "sha256": "ABFCBF43CDDEF736FEAD3391A00F8DE553F95CF84A283E5402093017661A94F5"
+  },
+  {
+   "id": "as.060.w",
+   "voice": "hind",
+   "file": "hind/as.060.w.m4a",
+   "seconds": 10.48,
+   "sha256": "60FC052867F30DC3EBE6F3AFAB7896A95C15077613541CBD3062D2FD5707A38E"
+  },
+  {
+   "id": "as.060.e",
+   "voice": "hind",
+   "file": "hind/as.060.e.m4a",
+   "seconds": 4.04,
+   "sha256": "AD1B85E589E7792D938A02DA651BD86B2C6FC0D113B28EE7FF6B70F452D49C6D"
+  },
+  {
+   "id": "as.041.s1",
+   "voice": "hind",
+   "file": "hind/as.041.s1.m4a",
+   "seconds": 6.71,
+   "sha256": "88CBF471AE0E0A8F8AD90859D6864A24DD3D9F22F5FCAC08A78BBA5A03C4A181"
+  },
+  {
+   "id": "as.041.s2",
+   "voice": "hind",
+   "file": "hind/as.041.s2.m4a",
+   "seconds": 3.91,
+   "sha256": "B13D69FE4F987F814F05EA0DD10A4C8157F9B69D6FDF1E0065BF50EEB0E49B0F"
+  },
+  {
+   "id": "as.041.s3",
+   "voice": "hind",
+   "file": "hind/as.041.s3.m4a",
+   "seconds": 4.6,
+   "sha256": "0DA42E8FE5E214404994EECB099E9A185CB2F5AC77FA31445A99234ED474670D"
+  },
+  {
+   "id": "as.041.s4",
+   "voice": "hind",
+   "file": "hind/as.041.s4.m4a",
+   "seconds": 5.67,
+   "sha256": "298E3CB404617FE3E40CAD5AABDFB50CA181F88937F14FE079A78D0A02419216"
+  },
+  {
+   "id": "as.041.s5",
+   "voice": "hind",
+   "file": "hind/as.041.s5.m4a",
+   "seconds": 3.92,
+   "sha256": "6FEE8F3FED0DE3860D476671D2E2D654B79A691A54CF51053E789F6B614C1D4F"
+  },
+  {
+   "id": "as.041.a1",
+   "voice": "hind",
+   "file": "hind/as.041.a1.m4a",
+   "seconds": 5.82,
+   "sha256": "395A65269839CB7B0557C2A68D2488DF29A9AB66EBF438A8384BEB4F9B65BE33"
+  },
+  {
+   "id": "as.041.g",
+   "voice": "hind",
+   "file": "hind/as.041.g.m4a",
+   "seconds": 4.11,
+   "sha256": "69432DFD5E64278E30AC1D2C42BB03D6C572488E4B97620041B3F63EE3F0E160"
+  },
+  {
+   "id": "as.041.w",
+   "voice": "hind",
+   "file": "hind/as.041.w.m4a",
+   "seconds": 9.13,
+   "sha256": "A0BBB0803B974AF8F5FD844F3B7065267E9D35E7A1519038314630A3987306EE"
+  },
+  {
+   "id": "as.014.s1",
+   "voice": "hind",
+   "file": "hind/as.014.s1.m4a",
+   "seconds": 4.53,
+   "sha256": "20A4019EBBE139B4007F42EF29205D0E838D41AB27BC6B92F3953B6FF67AC87A"
+  },
+  {
+   "id": "as.014.s2",
+   "voice": "hind",
+   "file": "hind/as.014.s2.m4a",
+   "seconds": 5.58,
+   "sha256": "B74AB173939A079B7B06C82127DEAD17EF4DFEB7F593048B0713B2FDA7F8AA27"
+  },
+  {
+   "id": "as.014.s3",
+   "voice": "hind",
+   "file": "hind/as.014.s3.m4a",
+   "seconds": 6.24,
+   "sha256": "7F20857569E4E158968FD6A2984BD984D2990C36DB9B74343BEBAC51600A592A"
+  },
+  {
+   "id": "as.014.s4",
+   "voice": "hind",
+   "file": "hind/as.014.s4.m4a",
+   "seconds": 6.27,
+   "sha256": "753AFCE20C8938B2E3D3641076CF2BE4DCE422D0155056DA1B240BB8B1576045"
+  },
+  {
+   "id": "as.014.s5",
+   "voice": "hind",
+   "file": "hind/as.014.s5.m4a",
+   "seconds": 4.47,
+   "sha256": "DE17AF34635D430090C1417B8BBE29B6A2C678474BC220C1199D9C872F7FEEBC"
+  },
+  {
+   "id": "as.014.a1",
+   "voice": "hind",
+   "file": "hind/as.014.a1.m4a",
+   "seconds": 4.71,
+   "sha256": "84256A73CB14DEE0935AD39DEA63FFC011E82C05EF4FE490713D0D8883822C9E"
+  },
+  {
+   "id": "as.014.g",
+   "voice": "hind",
+   "file": "hind/as.014.g.m4a",
+   "seconds": 3.06,
+   "sha256": "87C4C7B81CF3FCA77CD46EAB2C9FBB64F1818E696ADA8C79842C8DEED3D64543"
+  },
+  {
+   "id": "as.014.w",
+   "voice": "hind",
+   "file": "hind/as.014.w.m4a",
+   "seconds": 6.13,
+   "sha256": "90DFB103180E03A364081D06B0A9DB35C15D11B054580571C265D6B6BCD4370C"
+  },
+  {
+   "id": "as.005.s1",
+   "voice": "hind",
+   "file": "hind/as.005.s1.m4a",
+   "seconds": 5.81,
+   "sha256": "6C224EC03EE97706E51CFE5C8145844875444C20FA803D5182097F24DCEC6170"
+  },
+  {
+   "id": "as.005.s2",
+   "voice": "hind",
+   "file": "hind/as.005.s2.m4a",
+   "seconds": 8.45,
+   "sha256": "E68308F215E925DCF731DA46FDE7047450B5905A57BA74C059C7CD39EA951882"
+  },
+  {
+   "id": "as.005.s3",
+   "voice": "hind",
+   "file": "hind/as.005.s3.m4a",
+   "seconds": 4.69,
+   "sha256": "8C1331ADF12F448B0986E9206EA021DA1F6F50A19BA4A807F9C80440009729A3"
+  },
+  {
+   "id": "as.005.s4",
+   "voice": "hind",
+   "file": "hind/as.005.s4.m4a",
+   "seconds": 3.64,
+   "sha256": "86B1F415A0DEED24BC398225E9B1DDCCC905F6E18E8603DC3A8B191EA24DD9B5"
+  },
+  {
+   "id": "as.005.s5",
+   "voice": "hind",
+   "file": "hind/as.005.s5.m4a",
+   "seconds": 7.91,
+   "sha256": "6B7AC871308BFCEEB5D63C078DF9A3C39428DCCF4401F44CFC2786393A097126"
+  },
+  {
+   "id": "as.005.g",
+   "voice": "hind",
+   "file": "hind/as.005.g.m4a",
+   "seconds": 5.63,
+   "sha256": "8702665B135674156F9757E6F1A94948ABF19291A2AFBB8BE142945303A5B136"
+  },
+  {
+   "id": "as.005.w",
+   "voice": "hind",
+   "file": "hind/as.005.w.m4a",
+   "seconds": 5.84,
+   "sha256": "DC1085CD3B21DBDE304D06A49DBEC05FF0D21E8D712A47FC1578983AEDB09038"
+  },
+  {
+   "id": "as.006.s1",
+   "voice": "hind",
+   "file": "hind/as.006.s1.m4a",
+   "seconds": 4.9,
+   "sha256": "93F377D40B61A6D9C105B77A2EEA32886C0281981FE71DE50B3B9AEDD36BA39A"
+  },
+  {
+   "id": "as.006.s2",
+   "voice": "hind",
+   "file": "hind/as.006.s2.m4a",
+   "seconds": 4.99,
+   "sha256": "6A97E47AA04DF6C838638ABC3D57E787440DA2ABEFFFE73649CE469917B6855A"
+  },
+  {
+   "id": "as.006.s3",
+   "voice": "hind",
+   "file": "hind/as.006.s3.m4a",
+   "seconds": 6.26,
+   "sha256": "41C2B3E4BBCC3804E62841A2AA60AB69CC72B59FAB31B86EE71D0B061D98A7A6"
+  },
+  {
+   "id": "as.006.s4",
+   "voice": "hind",
+   "file": "hind/as.006.s4.m4a",
+   "seconds": 8.76,
+   "sha256": "77E7A801986FAF49CDDF349A14B7BE5A7F7F9C1F1D1E1F561D0B3060B96A3059"
+  },
+  {
+   "id": "as.006.s5",
+   "voice": "hind",
+   "file": "hind/as.006.s5.m4a",
+   "seconds": 2.37,
+   "sha256": "9341FEC1A235B361EAFC47B4D744E7D064A965190ACDE2982B6FF7CA0D703F54"
+  },
+  {
+   "id": "as.006.g",
+   "voice": "hind",
+   "file": "hind/as.006.g.m4a",
+   "seconds": 5.78,
+   "sha256": "81AE168B6D7E15821D4BFACAAEC93C6F36FD8FC338873A119EE4A452E11F8B75"
+  },
+  {
+   "id": "as.006.w",
+   "voice": "hind",
+   "file": "hind/as.006.w.m4a",
+   "seconds": 9.24,
+   "sha256": "DE776CFDF9635C6097C6B18F9F8D0168EAA2CD5FD5FCFE670BFCBFB3B7A1D9A4"
+  },
+  {
+   "id": "as.007.s1",
+   "voice": "hind",
+   "file": "hind/as.007.s1.m4a",
+   "seconds": 6.87,
+   "sha256": "3DAAE5524CF5BA341C02E71CE630C4EA07E3A23871DDBD6CA8F6FB6B403F5B45"
+  },
+  {
+   "id": "as.007.s2",
+   "voice": "hind",
+   "file": "hind/as.007.s2.m4a",
+   "seconds": 6.21,
+   "sha256": "99FEBE4508B05815B8F692164D6B34E7413F5822A32C71A6FB90ABC2411C9CC6"
+  },
+  {
+   "id": "as.007.s3",
+   "voice": "hind",
+   "file": "hind/as.007.s3.m4a",
+   "seconds": 3.37,
+   "sha256": "5E9769EC4C8872EC7C58F256BEE3B562B6D82811F0E780CD8EFE986B1A3F3585"
+  },
+  {
+   "id": "as.007.s4",
+   "voice": "hind",
+   "file": "hind/as.007.s4.m4a",
+   "seconds": 6.07,
+   "sha256": "2976B195F14C7E4D7DC150D626ED34B38A304A6F1247D37DA14677D2F6EA5931"
+  },
+  {
+   "id": "as.007.s5",
+   "voice": "hind",
+   "file": "hind/as.007.s5.m4a",
+   "seconds": 1.84,
+   "sha256": "E3BA2CA77442584AB2D72C65855F7E30F26137C2DD4CDEA8208AF0C8B125B533"
+  },
+  {
+   "id": "as.007.a1",
+   "voice": "hind",
+   "file": "hind/as.007.a1.m4a",
+   "seconds": 4.66,
+   "sha256": "BBF0120FF69D49A129473083CE47F77B934CA6D19046DA0938BE0E7D9D8CA000"
+  },
+  {
+   "id": "as.007.g",
+   "voice": "hind",
+   "file": "hind/as.007.g.m4a",
+   "seconds": 3.93,
+   "sha256": "0665F5659EA4DF4AAAF18848A5126E812F60875D488EA9A6BED2CBE4F183CF45"
+  },
+  {
+   "id": "as.007.w",
+   "voice": "hind",
+   "file": "hind/as.007.w.m4a",
+   "seconds": 9.65,
+   "sha256": "07DE27F210ADA1239E752DC8B3BE3737EB8853E3CB5EB86C3752C9C514A0AC15"
+  },
+  {
+   "id": "as.010.s1",
+   "voice": "hind",
+   "file": "hind/as.010.s1.m4a",
+   "seconds": 3.73,
+   "sha256": "5D314A300BE05E8BA6C4DAD059FB8350BFEB976B2AD0B7F2767DD36C574150C5"
+  },
+  {
+   "id": "as.010.s2",
+   "voice": "hind",
+   "file": "hind/as.010.s2.m4a",
+   "seconds": 5.66,
+   "sha256": "2EF6D9AF29395030F4F72DDBF0C107FA3E1923CFF971D9F6C7CAE4EF7C848516"
+  },
+  {
+   "id": "as.010.s3",
+   "voice": "hind",
+   "file": "hind/as.010.s3.m4a",
+   "seconds": 5.28,
+   "sha256": "F88311D38DB81A0B1AEF4EB196935D64371193213265C5198DA3B329196D0636"
+  },
+  {
+   "id": "as.010.s4",
+   "voice": "hind",
+   "file": "hind/as.010.s4.m4a",
+   "seconds": 5.03,
+   "sha256": "646EDD09C303BD5EFB84E1D710F777599B4975369FE965A229C449CD4C34393E"
+  },
+  {
+   "id": "as.010.s5",
+   "voice": "hind",
+   "file": "hind/as.010.s5.m4a",
+   "seconds": 5.62,
+   "sha256": "68A3ED40E772538A0C833CAB94FE34696A5C1EA8561D90DD7CBE6C9DBC056BAE"
+  },
+  {
+   "id": "as.010.g",
+   "voice": "hind",
+   "file": "hind/as.010.g.m4a",
+   "seconds": 5.33,
+   "sha256": "DFD824D7714CC4ADA7CCC4E768E3A6DBBCFA4918DE2665A2AA3EFD58B9B11DFB"
+  },
+  {
+   "id": "as.010.w",
+   "voice": "hind",
+   "file": "hind/as.010.w.m4a",
+   "seconds": 7.71,
+   "sha256": "31C7E01DC0BE92B39E2CBDA124CE4BDD429EF6B2FDC6ED6F7D6068E0FFE40408"
+  },
+  {
+   "id": "as.028.s1",
+   "voice": "hind",
+   "file": "hind/as.028.s1.m4a",
+   "seconds": 9.52,
+   "sha256": "8AC06973EA4843257002AAE4A8AB4C027F9CA6851A7E0DF199F39D8244295E36"
+  },
+  {
+   "id": "as.028.s2",
+   "voice": "hind",
+   "file": "hind/as.028.s2.m4a",
+   "seconds": 6.67,
+   "sha256": "60F66A45FE8C7679283281B7E1F25CF8E5D202A314AFEA33EF9D16493E8E7DFA"
+  },
+  {
+   "id": "as.028.s3",
+   "voice": "hind",
+   "file": "hind/as.028.s3.m4a",
+   "seconds": 4.78,
+   "sha256": "1D81CC77A92CA9687A12ECF288A7E61A47DCE3BEE6A46EBC82BADE3F142A53C3"
+  },
+  {
+   "id": "as.028.s4",
+   "voice": "hind",
+   "file": "hind/as.028.s4.m4a",
+   "seconds": 5.65,
+   "sha256": "E2C1AD81942A43EC9C6D73F14B8AE91849C105FF7CA289D319351BE409BA6D5E"
+  },
+  {
+   "id": "as.028.s5",
+   "voice": "hind",
+   "file": "hind/as.028.s5.m4a",
+   "seconds": 7.65,
+   "sha256": "3FC8206081F1AAA2384DDA479608B53B2FE71898E3E9CD1AD28200D33E900844"
+  },
+  {
+   "id": "as.028.g",
+   "voice": "hind",
+   "file": "hind/as.028.g.m4a",
+   "seconds": 3.96,
+   "sha256": "0A73E6C86235CF5943B1B6DFABFAD48BA0F82133BACC3AAFB92AC7414548880C"
+  },
+  {
+   "id": "as.028.w",
+   "voice": "hind",
+   "file": "hind/as.028.w.m4a",
+   "seconds": 8.43,
+   "sha256": "0B8883477CCD07987E5D919C8E75F9FFD65DB590AB857F03BD5D73B2F8C1063D"
+  },
+  {
+   "id": "as.029.s1",
+   "voice": "hind",
+   "file": "hind/as.029.s1.m4a",
+   "seconds": 6.99,
+   "sha256": "F43EB30AA50C45A8A55338B935701733375E1ACA3BD5DB812375937587D91BA3"
+  },
+  {
+   "id": "as.029.s2",
+   "voice": "hind",
+   "file": "hind/as.029.s2.m4a",
+   "seconds": 4.49,
+   "sha256": "E9255B020D3D30EF7339232FA337578C64C1D5B0FA3B97EA98900BD98D79248C"
+  },
+  {
+   "id": "as.029.s3",
+   "voice": "hind",
+   "file": "hind/as.029.s3.m4a",
+   "seconds": 6.64,
+   "sha256": "6E3166770CB258EA16094956CFD88308A638218705936CFC9B53D05A9D0229EF"
+  },
+  {
+   "id": "as.029.s4",
+   "voice": "hind",
+   "file": "hind/as.029.s4.m4a",
+   "seconds": 5.35,
+   "sha256": "C8BD17F90F1BFC33B1A3E5F55DCEDA60CD775E12FED5E1654D938E33B96EEAC8"
+  },
+  {
+   "id": "as.029.s5",
+   "voice": "hind",
+   "file": "hind/as.029.s5.m4a",
+   "seconds": 4.69,
+   "sha256": "0C52723FC3B1E90EFE19CF270FBFCAB99AC6594A81B2CDB5E43C582ED88C9A28"
+  },
+  {
+   "id": "as.029.a1",
+   "voice": "hind",
+   "file": "hind/as.029.a1.m4a",
+   "seconds": 8.74,
+   "sha256": "9C828D8D5F0938F205FD80E240DE167F6277BFA6CC10C774B3DC7CF4CC01E9AF"
+  },
+  {
+   "id": "as.029.g",
+   "voice": "hind",
+   "file": "hind/as.029.g.m4a",
+   "seconds": 3.48,
+   "sha256": "3152C74BBDE2AC02F0BBA8EB1274108BC970742B1392F107C60CA7FFE4225093"
+  },
+  {
+   "id": "as.029.w",
+   "voice": "hind",
+   "file": "hind/as.029.w.m4a",
+   "seconds": 7.9,
+   "sha256": "67054D1E6B31B8212D1C0C538A43982C2A8519E0D675261C0599B5AFFA1EDCAB"
+  },
+  {
+   "id": "as.033.s1",
+   "voice": "hind",
+   "file": "hind/as.033.s1.m4a",
+   "seconds": 5.88,
+   "sha256": "2D7E3940BFA99571FE6D0BC83898E6E600405929BCE20D96BAFE6C599D644FFD"
+  },
+  {
+   "id": "as.033.s2",
+   "voice": "hind",
+   "file": "hind/as.033.s2.m4a",
+   "seconds": 6.04,
+   "sha256": "E8E8578B17AFDBDD0C37F5E751B14C37E50ABAAA893CEFE5FE4CD2DC59535936"
+  },
+  {
+   "id": "as.033.s3",
+   "voice": "hind",
+   "file": "hind/as.033.s3.m4a",
+   "seconds": 3.39,
+   "sha256": "E77B7AB9F226089122D278820A37EC93D91D870D1C9AD121105A0DC38986EF09"
+  },
+  {
+   "id": "as.033.s4",
+   "voice": "hind",
+   "file": "hind/as.033.s4.m4a",
+   "seconds": 5.08,
+   "sha256": "B31627743344D327C84708471063B8EE500162F8DFF680127F851CC0247F785F"
+  },
+  {
+   "id": "as.033.s5",
+   "voice": "hind",
+   "file": "hind/as.033.s5.m4a",
+   "seconds": 4.67,
+   "sha256": "8F582E311C3AAACF7542D333C78501BF43A26189B09B8DACD2DC55F853B64311"
+  },
+  {
+   "id": "as.033.g",
+   "voice": "hind",
+   "file": "hind/as.033.g.m4a",
+   "seconds": 3.98,
+   "sha256": "283A8A1AA73F354D3372A8F9208DCD54ABD10CD64DF4A89703CA7F94BD9F2247"
+  },
+  {
+   "id": "as.033.w",
+   "voice": "hind",
+   "file": "hind/as.033.w.m4a",
+   "seconds": 9.99,
+   "sha256": "DB54295A0027522260ACE2AC2033D78E6DE4FA2C4F9B1ECEFE954EC82EDB9651"
+  },
+  {
+   "id": "as.036.s1",
+   "voice": "hind",
+   "file": "hind/as.036.s1.m4a",
+   "seconds": 5.56,
+   "sha256": "727E6F09987641AE7943E62E83DED80BCAECCC2B4B71A1F3E9A9D73B64C4B76E"
+  },
+  {
+   "id": "as.036.s2",
+   "voice": "hind",
+   "file": "hind/as.036.s2.m4a",
+   "seconds": 4.59,
+   "sha256": "595542150280BBF5731C4760AA61D9175FE8F36EFF2713498A070DEA231679B3"
+  },
+  {
+   "id": "as.036.s3",
+   "voice": "hind",
+   "file": "hind/as.036.s3.m4a",
+   "seconds": 9.43,
+   "sha256": "F33F50411F57C2ACFDA17BDA9AC75D41D92F6940922B1A9F8265CF091C32DDBA"
+  },
+  {
+   "id": "as.036.s4",
+   "voice": "hind",
+   "file": "hind/as.036.s4.m4a",
+   "seconds": 6.56,
+   "sha256": "294AD1600F5AA31BEF8F9C92E95765BDAC22301BDAA43AF558080DDAAA6062C9"
+  },
+  {
+   "id": "as.036.s5",
+   "voice": "hind",
+   "file": "hind/as.036.s5.m4a",
+   "seconds": 4.06,
+   "sha256": "DC4D0C7A54785E2B9DA90A3D4CA46857B58330DF926D080C15475B25A29582C3"
+  },
+  {
+   "id": "as.036.s6",
+   "voice": "hind",
+   "file": "hind/as.036.s6.m4a",
+   "seconds": 8.07,
+   "sha256": "8F362EDEC3FBB095B9EAEBFDB42BD7AC224C07BA9CD0AA5236D0DFC8C7A5488E"
+  },
+  {
+   "id": "as.036.a1",
+   "voice": "hind",
+   "file": "hind/as.036.a1.m4a",
+   "seconds": 5.26,
+   "sha256": "2577288BDFDAFFB19E09C27B35BC7CC07E1DF17E6F313034F0722B4A1028F0AC"
+  },
+  {
+   "id": "as.036.g",
+   "voice": "hind",
+   "file": "hind/as.036.g.m4a",
+   "seconds": 4.65,
+   "sha256": "B2B1F979CA9A25FAEFBF76E1D19BC35A0FC20E72AFB66AF69B145C01CB956473"
+  },
+  {
+   "id": "as.036.w",
+   "voice": "hind",
+   "file": "hind/as.036.w.m4a",
+   "seconds": 12.09,
+   "sha256": "8B264C7010CEBA2531756F058547B17E55D0524F5A32A1F018B733D774C5DC3C"
+  },
+  {
+   "id": "as.019.s1",
+   "voice": "hind",
+   "file": "hind/as.019.s1.m4a",
+   "seconds": 4.93,
+   "sha256": "9D886E0D138C9891F8CCDF1111BDEFF86D9C0E7CC0CC3FAAF1966C6D7987ED6D"
+  },
+  {
+   "id": "as.019.s2",
+   "voice": "hind",
+   "file": "hind/as.019.s2.m4a",
+   "seconds": 4.62,
+   "sha256": "ED78D9D8F23EE7E1BBB1BBAD2D282E0CEA489278964FAA15A0C7C71A32688845"
+  },
+  {
+   "id": "as.019.s3",
+   "voice": "hind",
+   "file": "hind/as.019.s3.m4a",
+   "seconds": 8.96,
+   "sha256": "34E248808B7BA6A0252BE0D11BE3E0F35995172805092BA73D46FBDFDBF7235F"
+  },
+  {
+   "id": "as.019.s4",
+   "voice": "hind",
+   "file": "hind/as.019.s4.m4a",
+   "seconds": 5.06,
+   "sha256": "0B84DFA0AB4DB27F5732BD950B4C0DDAF612F7B65CE5C3C973FDCFB65AF0F964"
+  },
+  {
+   "id": "as.019.s5",
+   "voice": "hind",
+   "file": "hind/as.019.s5.m4a",
+   "seconds": 3.75,
+   "sha256": "309A5BCAA66568DE49E6E2DE4E52A3926370AD7A44A41ED0EB50C62EFE3019BE"
+  },
+  {
+   "id": "as.019.g",
+   "voice": "hind",
+   "file": "hind/as.019.g.m4a",
+   "seconds": 4.49,
+   "sha256": "6329B976C0E2F290DBFB45EF4C82CC1247F1FA4E73207EB27CEEF7CE16C825AD"
+  },
+  {
+   "id": "as.019.w",
+   "voice": "hind",
+   "file": "hind/as.019.w.m4a",
+   "seconds": 7.54,
+   "sha256": "D521D1805132CB92ED22F3E136B37969365C59722C242CEB2C057C92E80CE22F"
+  },
+  {
+   "id": "as.050.s1",
+   "voice": "hind",
+   "file": "hind/as.050.s1.m4a",
+   "seconds": 6.42,
+   "sha256": "0146E3DDDADB4FAAF0D399B22A2AECBFEE4D526E8CE1779423EE7AB2EED5A18B"
+  },
+  {
+   "id": "as.050.s2",
+   "voice": "hind",
+   "file": "hind/as.050.s2.m4a",
+   "seconds": 6.38,
+   "sha256": "35B47A410748D24847B079EE387887907B09AB1C661FC38802B0CD382ACF004D"
+  },
+  {
+   "id": "as.050.s3",
+   "voice": "hind",
+   "file": "hind/as.050.s3.m4a",
+   "seconds": 3.76,
+   "sha256": "C499E1F163491A6E16B51405629935B40ECB2B6C04D84C59677A704A95226670"
+  },
+  {
+   "id": "as.050.s4",
+   "voice": "hind",
+   "file": "hind/as.050.s4.m4a",
+   "seconds": 4.95,
+   "sha256": "233D66E8FFD9F3D0BEEAF0B5FFF7236AFAD26DC18E051825821296870EB2DA29"
+  },
+  {
+   "id": "as.050.s5",
+   "voice": "hind",
+   "file": "hind/as.050.s5.m4a",
+   "seconds": 7.13,
+   "sha256": "DE617481F04B136C1BABD28E0B34B714AB04BC94A591ED3A85B9E6F81B5B65D6"
+  },
+  {
+   "id": "as.050.a1",
+   "voice": "hind",
+   "file": "hind/as.050.a1.m4a",
+   "seconds": 5.38,
+   "sha256": "CEEC624FA59C4FF976D7A5BC850FCD8519E5A73AEAC57C28352AE06854A1E7B3"
+  },
+  {
+   "id": "as.050.g",
+   "voice": "hind",
+   "file": "hind/as.050.g.m4a",
+   "seconds": 6.04,
+   "sha256": "7FEE7A94199389C9B4B3B0880C3CFBE0A09A197B8710CCC96B37A541803128E0"
+  },
+  {
+   "id": "as.050.w",
+   "voice": "hind",
+   "file": "hind/as.050.w.m4a",
+   "seconds": 7.15,
+   "sha256": "08300C22885EE0257AF1C46793A5EF69764B5ADD9CD399A9843C09EE43E9E709"
+  },
+  {
+   "id": "as.063.s1",
+   "voice": "hind",
+   "file": "hind/as.063.s1.m4a",
+   "seconds": 7.31,
+   "sha256": "9DA0477F5ECCDE13EC86D8E84403B18CDB9F22094A7AD70D37534D0A4A7DD968"
+  },
+  {
+   "id": "as.063.s2",
+   "voice": "hind",
+   "file": "hind/as.063.s2.m4a",
+   "seconds": 4.95,
+   "sha256": "02CC40EE19B43A1B5A275BD158B579A8205DB6BBF7980678FD7BCDF04AF5CDBD"
+  },
+  {
+   "id": "as.063.s3",
+   "voice": "hind",
+   "file": "hind/as.063.s3.m4a",
+   "seconds": 4.66,
+   "sha256": "D5FFA08FF86CAD0FB34D4BA7927D44A4DF293FE38D5A71D7504AD015E618C427"
+  },
+  {
+   "id": "as.063.s4",
+   "voice": "hind",
+   "file": "hind/as.063.s4.m4a",
+   "seconds": 5.26,
+   "sha256": "69CD0E08BFDB81459DF3034C2C34F48817480BCD1EDB1B4DED8253E05591D97B"
+  },
+  {
+   "id": "as.063.s5",
+   "voice": "hind",
+   "file": "hind/as.063.s5.m4a",
+   "seconds": 6.38,
+   "sha256": "9EC3E25DFC37A9EC728F2651E36DC749C32E4D2A11A4E65369AE283B5FB16A00"
+  },
+  {
+   "id": "as.063.g",
+   "voice": "hind",
+   "file": "hind/as.063.g.m4a",
+   "seconds": 3.41,
+   "sha256": "19D67101AF06531D7F075493F9F91D22EDCFA008E4C89C6C2429AB49F4464D6B"
+  },
+  {
+   "id": "as.063.w",
+   "voice": "hind",
+   "file": "hind/as.063.w.m4a",
+   "seconds": 6.92,
+   "sha256": "048D485730F121049995F72C7DD6B200EC4FFC9029EEBEAB2C37B62E277A3CAB"
+  },
+  {
+   "id": "as.077.s1",
+   "voice": "hind",
+   "file": "hind/as.077.s1.m4a",
+   "seconds": 5.95,
+   "sha256": "74ECC2F55850CB1509D14F8076E1AF6678958CD3A6FCC0F8648C8C7B07B26195"
+  },
+  {
+   "id": "as.077.s2",
+   "voice": "hind",
+   "file": "hind/as.077.s2.m4a",
+   "seconds": 3.22,
+   "sha256": "3BF1333BB39D73EF380B03DCC7FDCF5987A7C137B77FF234C6DE4BB4EEF7B946"
+  },
+  {
+   "id": "as.077.s3",
+   "voice": "hind",
+   "file": "hind/as.077.s3.m4a",
+   "seconds": 6.14,
+   "sha256": "9E09410A4CF74926BADDB1558C1339AF5A709A51661ADDAAD17FAFE331594249"
+  },
+  {
+   "id": "as.077.s4",
+   "voice": "hind",
+   "file": "hind/as.077.s4.m4a",
+   "seconds": 6.39,
+   "sha256": "DB8B081F6880DE9E1AA4F6257D7A6AD47B5E79EC0EB1A2D1EA6339ED16B2DF2A"
+  },
+  {
+   "id": "as.077.s5",
+   "voice": "hind",
+   "file": "hind/as.077.s5.m4a",
+   "seconds": 1.72,
+   "sha256": "8EF24131B42A4449C2CE83287C5BAFDE1B8A0AF53E09930DC571DD150B18F542"
+  },
+  {
+   "id": "as.077.a1",
+   "voice": "hind",
+   "file": "hind/as.077.a1.m4a",
+   "seconds": 4.84,
+   "sha256": "36F93F9E7C9CDEEA214F15AE5A34CCF39A7D615DCCAC08EFD4A81C680795D887"
+  },
+  {
+   "id": "as.077.g",
+   "voice": "hind",
+   "file": "hind/as.077.g.m4a",
+   "seconds": 4.99,
+   "sha256": "09ACB1CDD8B0C145CD4E7AF785D420105CCCCC47DBFCD2FDFE5806B6C9FA47BA"
+  },
+  {
+   "id": "as.077.w",
+   "voice": "hind",
+   "file": "hind/as.077.w.m4a",
+   "seconds": 8.53,
+   "sha256": "2EBC307BCB651CDCC88D477DA99D4426D7F40C125F1D7BEAA0182839E0EA5E5F"
+  },
+  {
+   "id": "as.040.s1",
+   "voice": "hind",
+   "file": "hind/as.040.s1.m4a",
+   "seconds": 7.04,
+   "sha256": "D6CA22D67F5C690897510DFE8E2C478913F2E400925FABDF5186B8A0B7C7D9EA"
+  },
+  {
+   "id": "as.040.s2",
+   "voice": "hind",
+   "file": "hind/as.040.s2.m4a",
+   "seconds": 6.44,
+   "sha256": "691234469C6E3D17AB788D2760DE8E20352F2C8B19C3BAB5B3FAEDC332B0DDB0"
+  },
+  {
+   "id": "as.040.s3",
+   "voice": "hind",
+   "file": "hind/as.040.s3.m4a",
+   "seconds": 4.99,
+   "sha256": "1F32F0831FC7EF499009A062BE20A853AAB44B7B5B37990382ECFDE12BCB3B20"
+  },
+  {
+   "id": "as.040.s4",
+   "voice": "hind",
+   "file": "hind/as.040.s4.m4a",
+   "seconds": 11.06,
+   "sha256": "8AC4F9A08ED745A8241818A8AE55D36FF799D84AA25FDABF1EE08D90035C86FC"
+  },
+  {
+   "id": "as.040.s5",
+   "voice": "hind",
+   "file": "hind/as.040.s5.m4a",
+   "seconds": 5.25,
+   "sha256": "28D07F0DC6CA978E0CC27CDCC955ED5FE3D1E1B504492DFA0BFC15E92958D0C6"
+  },
+  {
+   "id": "as.040.g",
+   "voice": "hind",
+   "file": "hind/as.040.g.m4a",
+   "seconds": 5.71,
+   "sha256": "0FFE0A71CED977A996E99C14A4E392CE70CE8AF1A741C3B50DD9529224E41B74"
+  },
+  {
+   "id": "as.040.w",
+   "voice": "hind",
+   "file": "hind/as.040.w.m4a",
+   "seconds": 9.87,
+   "sha256": "D380763248223236FCD9C87B8FD28DF9E3859C37CDFA914126D76868D0A404C0"
+  },
+  {
+   "id": "as.066.s1",
+   "voice": "hind",
+   "file": "hind/as.066.s1.m4a",
+   "seconds": 6.21,
+   "sha256": "401BCB9914E75D81CC13DED5231BF139B05DB95E7DABA6EC40706C2AD35E0009"
+  },
+  {
+   "id": "as.066.s2",
+   "voice": "hind",
+   "file": "hind/as.066.s2.m4a",
+   "seconds": 6.09,
+   "sha256": "0EEF78FDA0EC96B5D8BD43F62535A4CF5CAEB579A8653E1A6555BD7BF680794C"
+  },
+  {
+   "id": "as.066.s3",
+   "voice": "hind",
+   "file": "hind/as.066.s3.m4a",
+   "seconds": 5.06,
+   "sha256": "DE3DBF0C1CD9E223136563E40D40F36B265ED4F9B2B77F1E951DE10A2A9379C3"
+  },
+  {
+   "id": "as.066.s4",
+   "voice": "hind",
+   "file": "hind/as.066.s4.m4a",
+   "seconds": 6.18,
+   "sha256": "735F402FF11CD1026F7E76C0B59AB41FC6ACB32B419162172DB017474327E2E8"
+  },
+  {
+   "id": "as.066.s5",
+   "voice": "hind",
+   "file": "hind/as.066.s5.m4a",
+   "seconds": 1.8,
+   "sha256": "767E1ED73533E4EB35E6A88DCA042C8D3574AFEA1E279744050ABF4214F3C2D9"
+  },
+  {
+   "id": "as.066.g",
+   "voice": "hind",
+   "file": "hind/as.066.g.m4a",
+   "seconds": 3.96,
+   "sha256": "887CBB26B79A44F9E29E2DEFE0472B6D19402A272D04541B062B5710DB5C7622"
+  },
+  {
+   "id": "as.066.w",
+   "voice": "hind",
+   "file": "hind/as.066.w.m4a",
+   "seconds": 10.86,
+   "sha256": "D4122783173BC05A58A7A2E2B8F0B60FF3EED45A1EB114264022E81A75033F50"
+  },
+  {
+   "id": "as.056.s1",
+   "voice": "hind",
+   "file": "hind/as.056.s1.m4a",
+   "seconds": 8.7,
+   "sha256": "DBBA477D4C320E7EB477736224455CBBD528A25444F2DDD661478CB4F0398BDC"
+  },
+  {
+   "id": "as.056.s2",
+   "voice": "hind",
+   "file": "hind/as.056.s2.m4a",
+   "seconds": 6.15,
+   "sha256": "C5254997BDEE7ADD0CEA6DD5E23FC1EDAB137214D8913C604BE1D99FAA1798AC"
+  },
+  {
+   "id": "as.056.s3",
+   "voice": "hind",
+   "file": "hind/as.056.s3.m4a",
+   "seconds": 6.66,
+   "sha256": "A607FC1A08E1ADA036B361EA6F675E09D0E4957A09C936D0E25FA471D26387BB"
+  },
+  {
+   "id": "as.056.s4",
+   "voice": "hind",
+   "file": "hind/as.056.s4.m4a",
+   "seconds": 3.76,
+   "sha256": "F54AD59D99FDA94517DB13DC9AF931EAA024D0644D3AAECCB1F6FA061A4FDABA"
+  },
+  {
+   "id": "as.056.s5",
+   "voice": "hind",
+   "file": "hind/as.056.s5.m4a",
+   "seconds": 4.97,
+   "sha256": "D19D814C583FB7B4395F094FDFDE890196909983AC7E4B38BE5353E93964E379"
+  },
+  {
+   "id": "as.056.g",
+   "voice": "hind",
+   "file": "hind/as.056.g.m4a",
+   "seconds": 5.45,
+   "sha256": "A9B4CD9AE87B818355C3AC0CF292BFA8B12BA2AA506FE4F6E4548BBE1A3FAFC3"
+  },
+  {
+   "id": "as.056.w",
+   "voice": "hind",
+   "file": "hind/as.056.w.m4a",
+   "seconds": 7.92,
+   "sha256": "67227B7CA3D59FC7351791EE0F29E890E0E526D107282EAF6DF2FA9B638672B7"
+  },
+  {
+   "id": "as.062.s1",
+   "voice": "hind",
+   "file": "hind/as.062.s1.m4a",
+   "seconds": 7.24,
+   "sha256": "15DFC9A19FA56E1A2BE9AEE98E86AD01504B1E2556D19A925B2D0C65441434D8"
+  },
+  {
+   "id": "as.062.s2",
+   "voice": "hind",
+   "file": "hind/as.062.s2.m4a",
+   "seconds": 9.35,
+   "sha256": "F7391966408E5D5393CEBBAFEB027CF828792D1E076CB89DEA9F62A045F90645"
+  },
+  {
+   "id": "as.062.s3",
+   "voice": "hind",
+   "file": "hind/as.062.s3.m4a",
+   "seconds": 1.92,
+   "sha256": "B45A07958794EA6849CC6280A974F9DB2E22642C86B5A7B31F67BE2278A2077C"
+  },
+  {
+   "id": "as.062.s4",
+   "voice": "hind",
+   "file": "hind/as.062.s4.m4a",
+   "seconds": 8.13,
+   "sha256": "4BC68EE0DFC6C1A47FBEEA7A88A356F9FC33A49670D72BBCA8C21E5A0548B9AE"
+  },
+  {
+   "id": "as.062.s5",
+   "voice": "hind",
+   "file": "hind/as.062.s5.m4a",
+   "seconds": 5.8,
+   "sha256": "18FAF3B419143337440A7DD854C7730D899DE90D65E195EA6F6FDCC6ACB3FFD6"
+  },
+  {
+   "id": "as.062.g",
+   "voice": "hind",
+   "file": "hind/as.062.g.m4a",
+   "seconds": 4.41,
+   "sha256": "FD38CE914C4C1751783E27607A14108D145006E9F10C42A0AF25A5E00B20C6F6"
+  },
+  {
+   "id": "as.062.w",
+   "voice": "hind",
+   "file": "hind/as.062.w.m4a",
+   "seconds": 7.79,
+   "sha256": "2351C433DEDEC582CDE7D66E6AD7CB616A6D3C268BB528BB7522609570C4BD27"
+  },
+  {
+   "id": "as.072.s1",
+   "voice": "hind",
+   "file": "hind/as.072.s1.m4a",
+   "seconds": 7.6,
+   "sha256": "FEE1289C341F3A2DDD3F6B6363371D912A80FF6831CAD05977D5DC97094DB626"
+  },
+  {
+   "id": "as.072.s2",
+   "voice": "hind",
+   "file": "hind/as.072.s2.m4a",
+   "seconds": 5.94,
+   "sha256": "A0DE16F0E599B5D7F8B6A9FD78ECF631A89E64D91289133263B80BD155470CFE"
+  },
+  {
+   "id": "as.072.s3",
+   "voice": "hind",
+   "file": "hind/as.072.s3.m4a",
+   "seconds": 5.18,
+   "sha256": "0852DFAD518D1F5CE6F2C3F86AEB6ABC51F7DE342764A20ADC7FB48B542C75E2"
+  },
+  {
+   "id": "as.072.s4",
+   "voice": "hind",
+   "file": "hind/as.072.s4.m4a",
+   "seconds": 6.43,
+   "sha256": "88F5A0B9829A4868DBA98C88F8FC19D62682D3B50924B7EC270968115C3EAFBF"
+  },
+  {
+   "id": "as.072.s5",
+   "voice": "hind",
+   "file": "hind/as.072.s5.m4a",
+   "seconds": 5.06,
+   "sha256": "1C6736640CBB80A366EC80F79E9B78A52D5B3AF0D83191C94BDA942747034636"
+  },
+  {
+   "id": "as.072.s6",
+   "voice": "hind",
+   "file": "hind/as.072.s6.m4a",
+   "seconds": 5.35,
+   "sha256": "349008A6853B54BFC9057B8E6AE5ACDDB6811D669219C483EF3AB247167A5352"
+  },
+  {
+   "id": "as.072.g",
+   "voice": "hind",
+   "file": "hind/as.072.g.m4a",
+   "seconds": 3.77,
+   "sha256": "3234C23ED5C34B925B74DBDEB9C47D3BC9AE32BE3E0BE48340DC2B2FD8465690"
+  },
+  {
+   "id": "as.072.w",
+   "voice": "hind",
+   "file": "hind/as.072.w.m4a",
+   "seconds": 9.9,
+   "sha256": "E79C5B0C96070E88DE64A4C76AD31065FE710A3B3601286235030640E6A1B5F1"
+  },
+  {
+   "id": "as.076.s1",
+   "voice": "hind",
+   "file": "hind/as.076.s1.m4a",
+   "seconds": 7.34,
+   "sha256": "59C4C50A110635C4BBF53B0DECF61057B189DACB261E73660267E3E1CB49A219"
+  },
+  {
+   "id": "as.076.s2",
+   "voice": "hind",
+   "file": "hind/as.076.s2.m4a",
+   "seconds": 5.35,
+   "sha256": "B7AA7AB87EC308B414D13B3D3CABE961C7F77A7973952B3F59198FC1F49B346F"
+  },
+  {
+   "id": "as.076.s3",
+   "voice": "hind",
+   "file": "hind/as.076.s3.m4a",
+   "seconds": 9.19,
+   "sha256": "634C591D8882F59052855A9299ED86A2657A50451EC2823FD1FF8D1D7569B490"
+  },
+  {
+   "id": "as.076.s4",
+   "voice": "hind",
+   "file": "hind/as.076.s4.m4a",
+   "seconds": 5.04,
+   "sha256": "9EEFD2E7058B855113B15CBBC18FF825C6B4FEEE5DFE99A8682263EF6EBC42E5"
+  },
+  {
+   "id": "as.076.a1",
+   "voice": "hind",
+   "file": "hind/as.076.a1.m4a",
+   "seconds": 4.89,
+   "sha256": "1FDD2467FAA468F7214227ED84A4A1C9D03581D41FB959857428107AD8412C49"
+  },
+  {
+   "id": "as.076.g",
+   "voice": "hind",
+   "file": "hind/as.076.g.m4a",
+   "seconds": 4.21,
+   "sha256": "5D5EAB3DFEEF17D1044F34FCD7F8C9EF290BC20EFBFEBD71E60B9C1ADCC894A9"
+  },
+  {
+   "id": "as.076.w",
+   "voice": "hind",
+   "file": "hind/as.076.w.m4a",
+   "seconds": 10.11,
+   "sha256": "ECEFD3A70AD8F129AFB2CF598BA7B10E572CB9CAD822EE09DB50B390726E2E12"
+  },
+  {
+   "id": "as.009.s1",
+   "voice": "hind",
+   "file": "hind/as.009.s1.m4a",
+   "seconds": 5.45,
+   "sha256": "15E41509A3322E0A603552C34BABE7F3F554B48D648B83EFFC610D1ED580464C"
+  },
+  {
+   "id": "as.009.s2",
+   "voice": "hind",
+   "file": "hind/as.009.s2.m4a",
+   "seconds": 4.65,
+   "sha256": "03C230ED87B6DCE5302489D28A9FA9C67B40F9A7924837AAFDE93E1E0636BADE"
+  },
+  {
+   "id": "as.009.s3",
+   "voice": "hind",
+   "file": "hind/as.009.s3.m4a",
+   "seconds": 2.49,
+   "sha256": "D9218BD21E9B685677ABC6F60F329EC31AD9443B617069E616F94079BFFC31F7"
+  },
+  {
+   "id": "as.009.s4",
+   "voice": "hind",
+   "file": "hind/as.009.s4.m4a",
+   "seconds": 6.5,
+   "sha256": "BA6E8A324E91CC36DF500C06F68C259F630247B7ACDAEA146D72D8BCB0B565E6"
+  },
+  {
+   "id": "as.009.s5",
+   "voice": "hind",
+   "file": "hind/as.009.s5.m4a",
+   "seconds": 3.65,
+   "sha256": "A255055C9312202CAB5BBF350D18AE5C0B0E3E515FC97F71F92F75E57E34299D"
+  },
+  {
+   "id": "as.009.g",
+   "voice": "hind",
+   "file": "hind/as.009.g.m4a",
+   "seconds": 3.77,
+   "sha256": "2F999DBCE488287257CB9422D00EC287E45473D8BEB5BBB321825D65957853F0"
+  },
+  {
+   "id": "as.009.w",
+   "voice": "hind",
+   "file": "hind/as.009.w.m4a",
+   "seconds": 9.21,
+   "sha256": "868DEAA7D1AD8F29E4A4FAD84ABD4DE5085C1F069FEF16C6C4F052DAFF7B8AB1"
+  },
+  {
+   "id": "as.084.s1",
+   "voice": "hind",
+   "file": "hind/as.084.s1.m4a",
+   "seconds": 5.7,
+   "sha256": "6C70151B03DDAED984CFCAFB9D77EAFE88D6F18DC055DFCC6F56D128FFC5A724"
+  },
+  {
+   "id": "as.084.s2",
+   "voice": "hind",
+   "file": "hind/as.084.s2.m4a",
+   "seconds": 5.31,
+   "sha256": "D1C2B36A708A060F3BB5B0A4B9D0DADC18D99D47F32F07C19293D8807A4AE17C"
+  },
+  {
+   "id": "as.084.s3",
+   "voice": "hind",
+   "file": "hind/as.084.s3.m4a",
+   "seconds": 4.81,
+   "sha256": "1D12C25D4C33EB4C05CC1FD18DB7A9BC0787CB7C52A2E87DF3A864F54CC7BA50"
+  },
+  {
+   "id": "as.084.s4",
+   "voice": "hind",
+   "file": "hind/as.084.s4.m4a",
+   "seconds": 9.42,
+   "sha256": "AF738C5C8601851DCE93A122FC51B449A2B7CEF696DBD799A0B988713031C968"
+  },
+  {
+   "id": "as.084.s5",
+   "voice": "hind",
+   "file": "hind/as.084.s5.m4a",
+   "seconds": 3.52,
+   "sha256": "B7A2F6AB83459F8D2634F7EA35FD3CB6EAE7CBFAD5C651595FDF5371959C208B"
+  },
+  {
+   "id": "as.084.a1",
+   "voice": "hind",
+   "file": "hind/as.084.a1.m4a",
+   "seconds": 4.69,
+   "sha256": "24DB5781254D2FA229B200607C6C9219CAAFDC0E4DA2CBC94F8B7E4D7CC80BE9"
+  },
+  {
+   "id": "as.084.g",
+   "voice": "hind",
+   "file": "hind/as.084.g.m4a",
+   "seconds": 4.33,
+   "sha256": "5BCFF648057AA36ED73B7CAE40A0D5DC906EA9EDD308221BD4E3B1E652F6DAD9"
+  },
+  {
+   "id": "as.084.w",
+   "voice": "hind",
+   "file": "hind/as.084.w.m4a",
+   "seconds": 7.28,
+   "sha256": "F4060C2F4EA8410625A833EF4D55988CA5411F2CB61792B60D5DD092E65A7538"
   }
  ]
 }

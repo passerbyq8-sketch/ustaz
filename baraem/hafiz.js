@@ -42,12 +42,16 @@
     var x = X(); if (!x.done[n]) { x.done[n] = 1; if (n > 1) x.open[n - 1] = 1; B.save(); }
     return 'done';
   }
+  // ORDER KIDS15, R: the verses that learning asks of the app's reciter, not of the teacher: at the host the teacher's file of these does not hold that verse
+  // alone (it holds a neighbour's sound, or its own and then the next one's; 39:6: about 41 minutes of sound). Surah:verse to who reads it. The offline builder
+  // reads this table, so a part lists the file that is asked. The app's own memorizer holds the same verses (app.jsx, MEM86_KIDS_BY_RECITER).
+  var READ_BY = { '2:18': 'reciter', '2:286': 'reciter', '5:117': 'reciter', '39:6': 'reciter', '41:3': 'reciter', '43:26': 'reciter', '43:27': 'reciter', '48:3': 'reciter', '48:4': 'reciter', '51:22': 'reciter', '51:23': 'reciter', '51:24': 'reciter', '56:86': 'reciter', '56:87': 'reciter', '89:29': 'reciter', '89:30': 'reciter' };
   function passMark() { return ((HZ().test || {}).pass) || 8; }
   function testSize() { return ((HZ().test || {}).questions) || 10; }
 
   // ---------- ORDER KIDS14, H4: the open part (part 30) comes to the device by itself ----------
   // When the map opens on a browser that can store, with the network on, and the part is neither whole nor stopped or deleted before:
-  // on a mobile connection (or with "save data") one row offers it and nothing is asked for before the tap; on any other it begins by
+  // on a mobile connection (or with "save data", or on a browser that names no connection: ORDER KIDS15, R) one row offers it and nothing is asked for before the tap; on any other it begins by
   // itself. While it runs one small line stands under the title with its percentage and a stop button; at its end a line for a few
   // seconds. No voice, no sound, nothing over the map. The download is the keeper's (off.auto): in the slow lane, after every sound.
   var starting = false;
@@ -73,7 +77,7 @@
         if (s === 'done') box.appendChild(h('p', { class: 'hz-k-line', role: 'status' }, icon('check'), h('span', { text: words('hafiz.offline.auto.done') })));
         if (s === 'offer') { i = B.off.state(id);
           box.appendChild(h('p', { class: 'hz-k-line' }, h('span', { text: words('hafiz.offline.auto.offer') }), h('small', { class: 'hz-k-size' }, B.off.size(i.bytes - i.kept))));
-          box.appendChild(h('p', { class: 'hz-k-note', text: t('hafiz.offline.auto.offerNote') }));
+          box.appendChild(h('p', { class: 'hz-k-note', text: t(B.netNamed() ? 'hafiz.offline.auto.offerNote' : 'hafiz.offline.auto.offerNoteUnknown') }));
           box.appendChild(h('div', { class: 'hz-k-acts' }, h('button', { class: 'btn s leaf', type: 'button', 'data-act': 'auto-get', onclick: function () { run(true); } }, h('span', { text: t('parents.offline.get') })),
             h('button', { class: 'btn s quiet', type: 'button', 'data-act': 'auto-later', onclick: function () { later = true; paint(); } }, h('span', { text: t('hafiz.offline.auto.later') })))); }
       }
@@ -234,7 +238,7 @@
       ctl = B.recite(s, list, {
         kept: true, missing: function () { if (my === token && B.netDown) need.hidden = false; },
         lead: lead,
-        base: B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
+        base: READ_BY[s + ':' + cur] === 'reciter' ? B.RECITER : B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
         est: function () { return Math.max(3, text.length * 0.1); },
         ayah: function (k) { if (my === token && k > 0) wake(); },   // the first reading has ended
         end: function () { if (my !== token) return; ay.classList.remove('now'); mainMode('listen'); wake(); },

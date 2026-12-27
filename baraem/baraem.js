@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var B = window.BRM = {};
-  B.V = 'k2u';
+  B.V = 'k2v';
   B.BASE = '/baraem/';
   B.RECITER = 'https://everyayah.com/data/Hudhaify_64kbps/';
   // the sheikh with children repeating after him: the folder the app's memorizer plays for its listening mode mem86.opt.kids
@@ -183,7 +183,8 @@
   // the line for a shut door: the memorizer's part has its own words
   B.shutWords = function (name) { return B.t(OF_PART[name] ? 'hafiz.offline.juz.needNet' : 'offline.needNet'); };
   // a screen that cannot be finished now: the network is down and its piece is not kept whole
-  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)); };
+  // ORDER KIDS15, O1: a Name's lesson is judged by its own files when its group is not whole (a landing brought lessons this device has not taken yet)
+  B.shut = function (name, params) { return B.netDown && !B.pieceKept(B.pieceOf(name, params)) && !(name === 'alesson' && B.off && B.off.itemKept('sec.alessons', params && params.n)); };
   // a short line shown for a moment at the foot of the screen (the answer to a tap on a shut door)
   var noteEl = null, noteTm = 0;
   B.note = function (text) {
@@ -477,9 +478,10 @@
     });
   };
   B.letGo = 0;   // how many files were let go of for a sound or a screen
-  // the connection the browser names: true = a download must be asked for first (a mobile connection, or its "save data" is on). A
-  // browser that names none (an iPhone's) is not asked. A change to such a connection stirs the page: what is on its way is let go of.
-  B.netAsks = function () { var c = navigator.connection; return !!(c && (c.saveData === true || c.type === 'cellular')); };
+  // the connection the browser names: true = a download must be asked for first (a mobile connection, or its "save data" is on). ORDER
+  // KIDS15, R: a browser that names none (an iPhone's) may be on a mobile connection too, so there a download is asked for first as well. A change to such a connection stirs the page: what is on its way is let go of.
+  B.netNamed = function () { return !!navigator.connection; };
+  B.netAsks = function () { var c = navigator.connection; return !c || c.saveData === true || c.type === 'cellular'; };
   try { if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', function () { if (B.netAsks()) B.stir(); B.keepTick(); }); } catch (e) {}
   // the keeper and its lists for a download that begins by itself: on a device that keeps nothing they are brought in the calm first
   // (the script, the index, the parts' lists), so that B.offReady then finds them in the browser's own cache

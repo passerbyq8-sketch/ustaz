@@ -5861,6 +5861,9 @@ const QURAN_RECITER = 'Hudhaify_64kbps';   // الحذيفي 64kbps
 // 2026). Measured on everyayah.com: all 6236 ayat present, each file a continuous voice about twice the plain
 // recitation. The only other folder the players accept; any other value falls back to QURAN_RECITER.
 const MEM86_KIDS_RECITER = 'Minshawy_Teacher_128kbps';
+// In that folder the files of these ayat do not hold that ayah alone (a neighbour's sound, or its own and then the next one's; 39:6: 41
+// minutes of it), so with the children's voice on QURAN_RECITER reads them. The children's section holds the same ayat (baraem/hafiz.js, READ_BY).
+const MEM86_KIDS_BY_RECITER = { '2:18': 1, '2:286': 1, '5:117': 1, '39:6': 1, '41:3': 1, '43:26': 1, '43:27': 1, '48:3': 1, '48:4': 1, '51:22': 1, '51:23': 1, '51:24': 1, '56:86': 1, '56:87': 1, '89:29': 1, '89:30': 1 };
 
 // ============================================================
 // خريطة أسماء السور → أرقامها (لبناء رابط تلاوة everyayah)
@@ -30285,6 +30288,7 @@ function App() {
   const playRecitation = (sNum, aNum, myId, rate, reciter) => {
     if (myId !== undefined && myId !== sequenceIdRef.current) return Promise.resolve({ failed: false });
     const pad3 = (x) => String(x).padStart(3, '0');
+    if (reciter === MEM86_KIDS_RECITER && MEM86_KIDS_BY_RECITER[`${sNum}:${aNum}`]) reciter = QURAN_RECITER;
     const folder = reciter === MEM86_KIDS_RECITER ? MEM86_KIDS_RECITER : QURAN_RECITER;
     const url = `https://everyayah.com/data/${folder}/${pad3(sNum)}${pad3(aNum)}.mp3`;
     return playRecitationUrl(url, myId, rate);

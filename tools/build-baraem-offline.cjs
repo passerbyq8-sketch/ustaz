@@ -155,6 +155,9 @@ const asmaLessons = json(path.join(BR, 'asma-lessons.json'));
   need(l.id); need(asmaLessons.bridge.id); (l.clips || []).forEach(c => need(c.id)); if (!(l.pics || []).length || l.pics.length !== 2) fail('lesson ' + l.id + ' has not two pictures'); l.pics.forEach(img);
   scan(l.game, s => { if (/^(at|m)-[a-z-]+$/.test(s)) img(s); });
   if (!l.verse || typeof l.verse.surah !== 'number') fail('lesson ' + l.id + ' names no verse'); });
+// ORDER KIDS15, O1: the group's lessons one by one, each with the rows it needs beyond the core: what the page reads to know that one lesson is kept although the
+// group is not whole, and which files are of a lesson this device never had (a landing's move does not ask for those)
+const LESSON_ITEMS = () => { const out = {}; (asmaLessons.lessons || []).forEach(l => { const rows = fromNode(l); for (let a = l.verse.ayahFrom; a <= (typeof l.verse.ayahTo === 'number' ? l.verse.ayahTo : l.verse.ayahFrom); a++) rows.push(recite(l.verse.surah, a)); out[l.n] = uniq(rows).filter(i => !coreSet.has(i)); }); return out; };
 const SECTIONS = {
   // ORDER KIDS14, H2: the little memorizer's own screens (the sky, the nodes, the lock, its companion's lines). unlisted: it is no row
   // of the sheet's sections; it is part of "everything" and is taken along with any part of the memorizer.
@@ -178,6 +181,7 @@ order.forEach(k => { const S = SECTIONS[k], list = []; if (!content.copy[S.title
   S.clips.forEach(re => { const got = clips(re); if (!got.length) fail('a clip rule of ' + k + ' matches nothing: ' + re); list.push(...got); });
   (S.verses || []).forEach(m => { for (let a = m.ayahFrom; a <= (typeof m.ayahTo === 'number' ? m.ayahTo : m.ayahFrom); a++) list.push(recite(m.surah, a)); });   // the reciter's files of a group's verses, as a story's
   piece('sec.' + k, list, { title: S.title }); });
+if (pieces['sec.alessons']) { const P = pieces['sec.alessons'], mine = new Set(P.files); P.items = LESSON_ITEMS(); Object.keys(P.items).forEach(n => { if (!P.items[n].length || !P.items[n].every(i => mine.has(i))) fail('lesson ' + n + ' names a file its group does not list'); }); }
 shown.forEach(id => piece('st.' + id, story(id)));
 const all = uniq(Object.keys(pieces).reduce((a, k) => a.concat(pieces[k].files), []));
 // ---- the little memorizer's parts (ORDER KIDS14, H2)
@@ -187,7 +191,9 @@ const TEACHER = (/B\.TEACHER = '([^']+)'/.exec(baraemJs) || fail('no B.TEACHER i
   "var a = juzStart(n), b = n < 30 ? juzStart(n + 1) : [115, 1], out = [], s, from, to;",
   "from = s === a[0] ? a[1] : 1; to = s === b[0] ? b[1] - 1 : TB.nAyah[s - 1];",
   "B.leadBefore = function (surah, ayah) { return Number(ayah) === 1 && Number(surah) !== 1 && Number(surah) !== 9 ? '001001' : 'none'; };",
-  "base: B.TEACHER,", "B.Quiz.attempt(juzVerses(n + 1), testSize())"].forEach(x => { if (hafizJs.indexOf(x) < 0) fail('hafiz.js no longer states the rule this builder copies: ' + x); });
+  "base: READ_BY[s + ':' + cur] === 'reciter' ? B.RECITER : B.TEACHER,", "B.Quiz.attempt(juzVerses(n + 1), testSize())"].forEach(x => { if (hafizJs.indexOf(x) < 0) fail('hafiz.js no longer states the rule this builder copies: ' + x); });
+// ORDER KIDS15, R: the memorizer's own table of the verses that learning asks of the app's reciter: a part does not list the teacher's file of these
+const READ_BY = {}; ((/var READ_BY = \{([^}]*)\};/.exec(hafizJs) || fail('hafiz.js has no READ_BY table'))[1].match(/'\d+:\d+': '[a-z]+'/g) || []).forEach(x => { const m = /'(\d+):(\d+)': '([a-z]+)'/.exec(x); if (m[3] !== 'reciter') fail('READ_BY names a reader this builder does not know: ' + x); if (Number(m[2]) === 1) fail('READ_BY names the first verse of a surah (' + x + '): the lead-in before it would be asked of the reciter too, and no part lists that file'); READ_BY[m[1] + ':' + m[2]] = 1; });
 const HZT = (hafizData.reciters || {}).teacher, HZR = (hafizData.reciters || {}).reciter;
 if (!HZT || !HZR || HZT.base !== TEACHER || HZR.base !== RECITER) fail('tools/baraem-hafiz-sizes.json was not measured for the two folders the memorizer asks (' + TEACHER + ', ' + RECITER + ')');
 const hzSize = (who, su, a) => { const n = (who.sizes[su] || [])[a - 1]; if (typeof n !== 'number' || n < 0) fail('tools/baraem-hafiz-sizes.json has no size for ' + p3(su) + p3(a) + ' of ' + who.base); return n; };
@@ -201,13 +207,13 @@ const hzParts = {}, hzCount = {}, hzSeen = new Set(), hzAll = [0, 0], hzGone = [
 for (let n = 30; n >= 1; n--) {   // the memorizer's own order: part 30 first; inside a part its units from the last surah to the first, as its screen lists them
   const mine = new Set(); let files = 0, bytes = 0;
   const take = (b, name, size) => { const k = b + name; if (!(size > 0)) { if (hzGone.indexOf(k) < 0) hzGone.push(k); return; } if (mine.has(k)) return; mine.add(k); files++; bytes += size; if (!hzSeen.has(k)) { hzSeen.add(k); hzAll[0]++; hzAll[1] += size; } };
-  const units = juzUnits(n).reverse().map(u => { const T = [], R = []; for (let a = u[1]; a <= u[2]; a++) { const t = hzSize(HZT, u[0], a), r = hzSize(HZR, u[0], a); T.push(t); R.push(r); take(0, p3(u[0]) + p3(a), t); take(1, p3(u[0]) + p3(a), r); } return [u[0], u[1], u[2], T, R]; });
+  const units = juzUnits(n).reverse().map(u => { const T = [], R = []; for (let a = u[1]; a <= u[2]; a++) { const t = READ_BY[u[0] + ':' + a] ? 0 : hzSize(HZT, u[0], a), r = hzSize(HZR, u[0], a); if (READ_BY[u[0] + ':' + a]) { if (!(r > 0)) fail('READ_BY names ' + u[0] + ':' + a + ' and the reciter\'s folder has no file of it'); T.push(0); R.push(r); take(1, p3(u[0]) + p3(a), r); continue; } T.push(t); R.push(r); take(0, p3(u[0]) + p3(a), t); take(1, p3(u[0]) + p3(a), r); } return [u[0], u[1], u[2], T, R]; });
   const lead = units.some(u => u[1] === 1 && u[0] !== 1 && u[0] !== 9) ? 1 : 0; if (lead) take(hzLead[0], hzLead[1], hzLead[2]);
   if (!files) fail('part ' + n + ' of the memorizer has no file');
   hzParts[n] = { lead, units }; hzCount[n] = [files, bytes];
 }
 if (Object.keys(hzParts).reduce((a, n) => a + hzParts[n].units.reduce((x, u) => x + u[2] - u[1] + 1, 0), 0) !== 6236) fail('the thirty parts do not hold 6,236 verses');
-const hafizText = JSON.stringify({ about: 'Baraem Ezik, the little memorizer: the recitation files of its thirty parts, made by tools/build-baraem-offline.cjs from the app\'s tables and tools/baraem-hafiz-sizes.json. bases: [the teacher\'s folder of the learning, the app\'s reciter of the test]. lead: [base, name, bytes] the file read before a unit. parts[n].units: [surah, from, to, the teacher\'s bytes verse by verse, the reciter\'s bytes verse by verse], in the memorizer\'s own order; 0 = the host does not have the file. A file is <base><surah, 3 digits><verse, 3 digits>.mp3.',
+const hafizText = JSON.stringify({ about: 'Baraem Ezik, the little memorizer: the recitation files of its thirty parts, made by tools/build-baraem-offline.cjs from the app\'s tables and tools/baraem-hafiz-sizes.json. bases: [the teacher\'s folder of the learning, the app\'s reciter of the test]. lead: [base, name, bytes] the file read before a unit. parts[n].units: [surah, from, to, the teacher\'s bytes verse by verse, the reciter\'s bytes verse by verse], in the memorizer\'s own order; 0 = the host does not have the file, or the memorizer does not ask it (its table READ_BY). A file is <base><surah, 3 digits><verse, 3 digits>.mp3.',
   v: 1, tag: TAG, measured: hafizData.measured, bases: [TEACHER, RECITER], lead: hzLead, parts: hzParts }).replace(/\],"(\d+)":\{/g, '],\n"$1":{').replace(/\]\},"(\d+)":\{/g, ']},\n"$1":{') + '\n';
 const hafizSha = crypto.createHash('sha256').update(hafizText).digest('hex');
 const index = { about: 'Baraem Ezik: what a reader can keep on the device, made by tools/build-baraem-offline.cjs from the tree. files: [address as the page asks for it, bytes, sha256]; a row whose sha256 is empty is a file of the reciter\'s host (a story\'s recitation): its size is the check; a piece lists rows of files; every piece but the core is what it needs beyond the core.',
