@@ -971,3 +971,97 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .knote.on { opacity: 1; transform: none; }
 .knote svg { flex: 0 0 auto; inline-size: calc(20 * var(--u)); block-size: calc(20 * var(--u)); color: var(--coral-deep); }
 .src-line.need { color: var(--coral-deep); }
+
+/* ===== KIDS13: a lesson for a Name of Allah (alesson.js) and its four small games (agames.js) ===== */
+.is-lesson { flex: 0 0 auto; margin-block-start: calc(2 * var(--u)); }
+.scr-alesson { background: var(--paper-2) var(--grain); }
+.scr-alesson > .bar { z-index: 22; }   /* the way back and the sound control stay in reach over a card */
+.an-main { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.an-stage { flex: 0 0 auto; display: grid; place-items: center; padding: calc(4 * var(--u)) 0 calc(6 * var(--u)); }
+.an-sq { position: relative; width: min(calc(100cqw - 34 * var(--u)), 37cqh); aspect-ratio: 1; border-radius: calc(28 * var(--u)); overflow: hidden; background: var(--paper-2); box-shadow: 0 0 0 calc(5 * var(--u)) var(--paper), 0 4px 0 calc(5 * var(--u)) var(--line), -4px 12px 16px rgba(20, 10, 40, .2); transition: border-radius .45s ease; }
+.an-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
+.an-pic.on { opacity: 1; }
+/* the Name on its fruit (the first card) */
+.an-fruit { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .45s ease; pointer-events: none; background-color: var(--apricot); background-image: var(--grain), radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 60%); }
+.an-sq.nm { border-radius: 50%; }
+.an-sq.nm .an-fruit { opacity: 1; }
+.an-fruit b { max-width: 88%; font-size: calc(62 * var(--u)); font-weight: 800; line-height: 1.5; color: #fff; text-shadow: 0 2px 0 var(--apricot-deep), 0 6px 14px rgba(120, 50, 0, .3); text-align: center; }
+/* the Name again, large, over the second picture on the story's last line */
+.an-over { position: absolute; inset-inline: 0; bottom: calc(14 * var(--u)); display: grid; place-items: center; opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .5s var(--in); pointer-events: none; }
+.an-sq.named .an-over { opacity: 1; transform: none; }
+.an-over b { max-width: 92%; padding: 0 calc(24 * var(--u)); border-radius: 999px; background-color: var(--paper); background-image: var(--grain); box-shadow: 0 3px 0 var(--line), -2px 8px 12px rgba(20, 10, 40, .26); font-size: calc(40 * var(--u)); font-weight: 800; line-height: 1.6; color: var(--leaf-deep); text-align: center; }
+.scr-alesson .pr-card { flex: 1 1 auto; min-height: 0; margin-top: calc(10 * var(--u)); padding-top: calc(20 * var(--u)); }
+.scr-alesson .pager > .pg-in { box-sizing: border-box; padding: 0 calc(5 * var(--u)); }
+.an-mean { color: var(--leaf-deep); }
+/* the cards over the screen: the verse, and the last card */
+.an-vcard { padding-top: calc(var(--sat) + 68 * var(--u)); }
+.an-vcard .panel.tight3 { gap: calc(5 * var(--u)); padding-top: calc(20 * var(--u)); padding-bottom: calc(12 * var(--u)); }
+.an-vcard .panel.tight3 .quran { font-size: calc(21 * var(--u)); line-height: 1.95; }
+.an-vcard .panel.an-end { align-items: stretch; text-align: start; }
+.an-h { margin: 0; font-size: calc(19 * var(--u)); font-weight: 800; line-height: 1.6; color: var(--apricot-deep); }
+.an-h2 { margin-block-start: calc(4 * var(--u)); font-size: calc(16 * var(--u)); color: var(--leaf-deep); }
+.an-home { margin: 0; font-size: calc(18.5 * var(--u)); font-weight: 600; line-height: 1.85; color: var(--ink); }
+.an-srcs { display: flex; flex-direction: column; }
+.an-src { margin: 0; font-size: calc(14.5 * var(--u)); font-weight: 700; line-height: 1.7; color: var(--ink-soft); }
+.an-end .acts { margin-block-start: calc(6 * var(--u)); }
+.an-end .acts .btn { padding: 0 calc(14 * var(--u)); }
+.an-end.tight .an-home { line-height: 1.65; }
+.an-end.tight2 .an-home { font-size: calc(17 * var(--u)); }
+.an-end.tight3 .an-src { font-size: calc(13.5 * var(--u)); line-height: 1.6; }
+/* the game's room: it takes the place of the picture and the card, above the same controls */
+.an-game { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; padding: calc(2 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)); }
+.an-main.game .an-game { display: flex; }
+.an-main.game .an-stage, .an-main.game .an-card { visibility: hidden; }
+.ag { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.ag-t { margin: 0; flex: 0 0 auto; font-size: calc(21 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--apricot-deep); text-align: center; }
+.ag-board { position: relative; flex: 1 1 auto; min-height: 0; display: grid; gap: calc(9 * var(--u)); }
+.ag-tap, .ag-order { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.ag-tile { position: relative; min-width: 0; min-height: 56px; padding: calc(6 * var(--u)); border: 2px solid transparent; border-radius: calc(20 * var(--u)); background-color: var(--paper); background-image: var(--grain); box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .16); display: flex; align-items: center; color: var(--ink); text-align: start; transition: transform .16s var(--in), border-color .2s ease, background-color .2s ease; }
+.ag-row { flex-direction: row; gap: calc(12 * var(--u)); width: 100%; }
+.ag-pic { flex: 0 0 auto; align-self: stretch; aspect-ratio: 1; max-height: calc(104 * var(--u)); border-radius: calc(15 * var(--u)); overflow: hidden; background: var(--paper-2); }
+.ag-row > .ag-pic { align-self: center; height: 100%; }
+.ag-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ag-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(3 * var(--u)); }
+.ag-w { font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--ink); }
+.ag-rv { visibility: hidden; display: inline-block; padding: 0 calc(12 * var(--u)); border-radius: 999px; background: #3F9E5E; color: #fff; font-size: calc(17 * var(--u)); font-weight: 800; line-height: 1.75; }
+.ag-rv.on { visibility: visible; animation: say-in .35s var(--in); }
+.ag-tile.sel { border-color: var(--apricot); transform: scale(1.03); }
+.ag-tile.ok { border-color: #3F9E5E; background-color: #EDF6E2; }
+.ag-tile.no, .ag-opt.no { animation: nope .5s ease; }
+.ag-tile.drag { z-index: 4; transition: none; box-shadow: 0 8px 0 var(--line), -4px 16px 22px rgba(42, 40, 80, .28); }
+/* order: three numbered places */
+.ag-slot { display: flex; align-items: stretch; gap: calc(8 * var(--u)); min-height: 0; }
+.ag-num { flex: 0 0 auto; align-self: center; width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: 50%; display: grid; place-items: center; background: var(--honey) var(--grain); color: #4A3200; font-size: calc(18 * var(--u)); font-weight: 800; line-height: 1; box-shadow: 0 2px 0 var(--honey-deep); }
+.ag-slot .ag-tile { flex: 1 1 auto; width: auto; touch-action: none; }
+/* match: two columns, a line for each joined pair */
+.ag-match { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(48 * var(--u)); }
+.ag-col { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(9 * var(--u)); min-height: 0; }
+.ag-match .ag-tile { flex-direction: column; justify-content: center; gap: calc(1 * var(--u)); padding: calc(6 * var(--u)) calc(4 * var(--u)) calc(3 * var(--u)); text-align: center; touch-action: none; }
+.ag-match .ag-pic { flex: 1 1 0; min-height: 0; align-self: center; max-width: 100%; }
+.ag-match .ag-w { flex: 0 0 auto; font-size: calc(18 * var(--u)); line-height: 1.45; }
+.ag-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ag-link { fill: none; stroke: #3F9E5E; stroke-width: 5; stroke-linecap: round; }
+.ag-link.live { stroke: var(--apricot); stroke-dasharray: 2 10; }
+/* choose: one case at a time, two answers */
+.ag-choose { grid-template-rows: auto minmax(0, 1fr) auto; }
+.ag-dots { display: flex; gap: calc(6 * var(--u)); justify-content: center; align-items: center; min-height: calc(12 * var(--u)); direction: rtl; }
+.ag-dots i { width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: 50%; background: var(--line-deep); transition: background-color .3s, transform .3s; }
+.ag-dots i.done { background: #3F9E5E; } .ag-dots i.now { background: var(--apricot); transform: scale(1.4); }
+.ag-case { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u)); padding: calc(10 * var(--u)); border-radius: calc(22 * var(--u)); background-color: var(--paper); background-image: var(--grain); box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .16); }
+.ag-case .ag-pic { flex: 1 1 0; min-height: 0; max-height: calc(170 * var(--u)); align-self: center; max-width: 100%; }
+.ag-case .ag-w { flex: 0 0 auto; font-size: calc(21 * var(--u)); text-align: center; }
+.ag-ans { display: grid; gap: calc(9 * var(--u)); min-height: 0; }
+.ag-opt { min-height: max(56px, calc(62 * var(--u))); padding: calc(4 * var(--u)) calc(16 * var(--u)); border: 2px solid transparent; border-radius: calc(20 * var(--u)); background-color: var(--paper); background-image: var(--grain); box-shadow: 0 3px 0 var(--line), -2px 6px 10px rgba(42, 40, 80, .16); display: grid; place-items: center; font-size: calc(19 * var(--u)); font-weight: 800; line-height: 1.5; color: var(--ink); text-align: center; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+.ag-opt:active { transform: translateY(2px); }
+.ag-opt.ok { background-color: #3F9E5E; border-color: var(--leaf-deep); color: #fff; }
+.ag-choose.sum { grid-template-rows: auto minmax(0, 1fr); }
+.ag-choose.sum .ag-case { display: none; }
+.ag-choose.sum .ag-ans { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.ag-choose.sum .ag-w { font-size: calc(17 * var(--u)); line-height: 1.45; }
+/* the win words (the room is kept from the start, so nothing moves when they come) */
+.ag-win { flex: 0 0 auto; visibility: hidden; display: flex; flex-direction: column; align-items: center; padding: calc(5 * var(--u)) calc(14 * var(--u)) calc(7 * var(--u)); border-radius: calc(22 * var(--u)); background-color: var(--leaf-deep); background-image: var(--grain); box-shadow: 0 4px 0 rgba(20, 70, 40, .55), -2px 8px 12px rgba(20, 70, 40, .22); color: #fff; text-align: center; }
+.ag.won .ag-win { visibility: visible; animation: say-in .4s var(--in); }
+.ag-winw { font-size: calc(24 * var(--u)); font-weight: 800; line-height: 1.6; }
+.ag-said { margin: 0; min-height: 1.7em; font-size: calc(16.5 * var(--u)); font-weight: 700; line-height: 1.7; color: #fff; }
+.ag-said .s { border-radius: calc(8 * var(--u)); padding: 0 calc(2 * var(--u)); transition: background-color .2s ease; }
+.ag-said .s.now { background: rgba(255, 255, 255, .24); }

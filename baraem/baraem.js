@@ -165,7 +165,7 @@
   } catch (e) {}
   // the piece a screen belongs to: null = the core (always there when the section opened), 'net' = only with the network (the
   // little memorizer: its recitation is another host's and is not kept), else a piece of the offline index
-  var PIECE = { asma: 'sec.asma', ism: 'sec.asma', adhkar: 'sec.adhkar', daily: 'sec.adhkar', chapter: 'sec.adhkar', door: 'sec.adhkar', salah: 'sec.prayer', prayer: 'sec.prayer', durus: 'sec.durus',
+  var PIECE = { asma: 'sec.asma', ism: 'sec.asma', alesson: 'sec.alessons', adhkar: 'sec.adhkar', daily: 'sec.adhkar', chapter: 'sec.adhkar', door: 'sec.adhkar', salah: 'sec.prayer', prayer: 'sec.prayer', durus: 'sec.durus',
     games: 'sec.games', game: 'sec.games', garden: 'sec.garden', yawmi: 'sec.yawmi', hafiz: 'net', juz: 'net', learn: 'net', test: 'net' };
   B.pieceOf = function (name, params) {
     if (name === 'story') return 'st.' + (params && params.id);
@@ -323,6 +323,13 @@
   var addP = null;
   B.ADD = null;
   B.add = function () { if (!addP) addP = getJSON(B.BASE + 'add.json?v=' + B.V).then(function (x) { B.ADD = x; return x; }).catch(function (e) { addP = null; throw e; }); return addP; };
+  // ---------- the Names' lessons (order KIDS13) ----------
+  // asma-lessons.json holds the lessons that are whole (the build leaves out a lesson that lacks a clip, a picture or its verse).
+  // It is read when a Name's card or a lesson is first opened, never for the first screen. B.alessonOf(n): the lesson of Name n, or null.
+  var alP = null;
+  B.AL = null;
+  B.alessons = function () { if (!alP) alP = getJSON(B.BASE + 'asma-lessons.json?v=' + B.V).then(function (x) { var by = {}, ns = []; (x.lessons || []).forEach(function (l) { by[l.n] = l; ns.push(l.n); }); x.by = by; x.ns = ns.sort(function (a, b) { return a - b; }); B.AL = x; return x; }).catch(function (e) { alP = null; throw e; }); return alP; };
+  B.alessonOf = function (n) { return (B.AL && B.AL.by[n]) || null; };
   B.DOORS = { salah: ['wudu', 'nawaqid', 'shurut', 'sifa', 'mubtilat'], durus: ['birr', 'ramadan', 'nima', 'libas'] };
   B.DOOR_OF = {}; Object.keys(B.DOORS).forEach(function (d) { B.DOORS[d].forEach(function (k) { if (k !== 'sifa') B.DOOR_OF[k] = d; }); });
   B.LESSON_KEYS = Object.keys(B.DOOR_OF);
@@ -845,15 +852,15 @@
   // a section's code is fetched when the section is first opened (or a little after the home is drawn), never before the first screen
   B.FILES = { prayer: ['rig', 'prayer'], hafiz: ['quiz', 'hafiz'], juz: ['quiz', 'hafiz'], learn: ['quiz', 'hafiz'], test: ['quiz', 'hafiz'], adhkar: ['adhkar'], daily: ['adhkar'], chapter: ['adhkar'], door: ['adhkar'],
     stories: ['story'], story: ['story'], games: ['games'], game: ['quiz', 'hafiz', 'color-pages', 'games'], garden: ['garden'], parents: ['parents'], timeup: ['parents'],
-    salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'],
+    salah: ['lessons'], durus: ['lessons'], lesson: ['lessons'], asma: ['more'], ism: ['more'], yawmi: ['more'], sources: ['more'], alesson: ['agames', 'alesson'],
     offline: ['offline'] };   // KIDS11: the keeper of what is kept on the device; fetched only when it is needed
-  var NEEDS_ADD = { salah: 1, durus: 1, lesson: 1, asma: 1, ism: 1, yawmi: 1, sources: 1 };
+  var NEEDS_ADD = { salah: 1, durus: 1, lesson: 1, asma: 1, ism: 1, yawmi: 1, sources: 1, alesson: 1 };
   var loaded = {};
   B.need = function (name) {
     return Promise.all((B.FILES[name] || []).map(function (f) {
       if (!loaded[f]) loaded[f] = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = B.BASE + f + '.js?v=' + B.V; s.onload = function () { res(); }; s.onerror = function () { loaded[f] = null; rej(new Error('script ' + f)); }; document.head.appendChild(s); });
       return loaded[f];
-    }).concat(NEEDS_ADD[name] ? [B.add()] : []));
+    }).concat(NEEDS_ADD[name] ? [B.add()] : []).concat(name === 'alesson' ? [B.alessons().catch(function () { return null; })] : []));   // KIDS13: a Name's lesson needs the lessons' file; without it the screen steps back
   };
   function show(name, params, fromPop, opt) {
     var tok = ++showTok, at = null, open = true, ready = B.need(B.gate(name, params) || name).catch(function () {});
@@ -878,6 +885,7 @@
   B.heldPops = [];
   B.holdPop = function (fn) { popHold = fn || null; };
   B.back = function () { askedPop = true; history.back(); };
+  B.backBy = function (n) { askedPop = true; history.go(-Math.max(1, n | 0)); };   // KIDS13: a Name's lesson steps back over the Name's card to the Names
   // go back one step, then show another screen in that step's place (changing the child from the home)
   var afterPop = null;
   B.backThen = function (name, params) { afterPop = { k: name, p: params || null }; history.back(); };

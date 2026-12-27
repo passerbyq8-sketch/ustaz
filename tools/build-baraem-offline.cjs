@@ -125,7 +125,7 @@ function story(id) {
 // app's own files the section reads (kept so that the page can read them when the app's own store has lost them)
 const core = [file('/baraem/', 'baraem/index.html'), own('baraem.css')];
 fs.readdirSync(BR).filter(f => /\.js$/.test(f)).sort().forEach(f => core.push(own(f)));
-['content.json', 'add.json', 'audio/AUDIO-MANIFEST.json', 'audio/marks.json', 'stories/index.json'].forEach(f => core.push(own(f)));
+['content.json', 'add.json', 'asma-lessons.json', 'audio/AUDIO-MANIFEST.json', 'audio/marks.json', 'stories/index.json'].forEach(f => core.push(own(f)));   // asma-lessons.json (order KIDS13): which Names have a lesson, so a Name's card knows it with no network
 (css.match(/url\('(\/[^')]+)'\)/g) || []).forEach(m => { const u = /'([^']+)'/.exec(m)[1]; core.push(file(u, u.replace(/^\//, '').replace(/\?.*$/, ''))); });
 (html.match(/href="(\/[^"]+\.(?:png|woff2)[^"]*)"/g) || []).forEach(m => { const u = /"([^"]+)"/.exec(m)[1]; core.push(file(u, u.replace(/^\//, '').replace(/\?.*$/, ''))); });
 ['/adhkar.json', '/adhkar-split-27.json', '/quran-uthmani.json', '/mushaf-lab/data/tables.json'].forEach(u => core.push(file(u, u.slice(1))));
@@ -137,7 +137,17 @@ const coreSet = new Set(core);
 
 // ---- the sections of the tree (the memorizer is not one: its recitation is another host's, see the report of order KIDS11)
 const lessons = d => (DOORS[d] || []).filter(k => (add.lessons || {})[k]);
+// the Names' lessons (order KIDS13): a group of its own. It holds every lesson of asma-lessons.json (that file lists only lessons that are whole)
+// with its clips in both voices, its two pictures, its game's pictures and its verse's recitation, and the Names' own files too, so that keeping
+// the group alone is enough to reach a lesson (the Names screen, the Name's card) and to play it with no network.
+const asmaLessons = json(path.join(BR, 'asma-lessons.json'));
+(asmaLessons.lessons || []).forEach(l => {   // a lesson that is not whole fails the build: it belongs in no piece and so not in that file
+  const need = id => { if (clip(id).length < 2) fail('lesson ' + l.id + ': clip ' + id + ' is not there in both voices'); };
+  need(l.id); need(asmaLessons.bridge.id); (l.clips || []).forEach(c => need(c.id)); if (!(l.pics || []).length || l.pics.length !== 2) fail('lesson ' + l.id + ' has not two pictures'); l.pics.forEach(img);
+  scan(l.game, s => { if (/^(at|m)-[a-z-]+$/.test(s)) img(s); });
+  if (!l.verse || typeof l.verse.surah !== 'number') fail('lesson ' + l.id + ' names no verse'); });
 const SECTIONS = {
+  alessons: { title: 'asma.lesson.group', nodes: [add.asma, asmaLessons], pics: [/^adhkar$/], clips: [], verses: (asmaLessons.lessons || []).map(l => l.verse) },
   asma: { title: 'home.asma', nodes: [add.asma], pics: [/^adhkar$/], clips: [] },
   adhkar: { title: 'home.adhkar', nodes: [content.adhkar], pics: [/^adhkar$/, /^door-/, /^c\d+$/], clips: [/^a\./] },
   prayer: { title: 'home.prayer', nodes: [content.prayer].concat(lessons('salah').map(k => add.lessons[k])), pics: [/^games$/, /^stage$/, /^mat$/].concat(DOORS.salah.map(k => new RegExp('^ls-cv-' + k + '$'))), clips: [] },
@@ -147,12 +157,14 @@ const SECTIONS = {
   yawmi: { title: 'home.yawmi', nodes: [add.daily], pics: [/^garden-bg$/], clips: [] }   // its screen stands on the garden's background (more.js); found by the drift walk
 };
 const pieces = {}, order = FRUITS.filter(k => SECTIONS[k]).concat(Object.keys(SECTIONS).filter(k => FRUITS.indexOf(k) < 0));
+{ const i = order.indexOf('alessons'); if (i >= 0 && order.indexOf('asma') >= 0) { order.splice(i, 1); order.splice(order.indexOf('asma') + 1, 0, 'alessons'); } }   // in the parents' sheet the lessons' row stands under the Names' row
 const piece = (key, list, extra) => { const own2 = uniq(list).filter(i => !coreSet.has(i)); pieces[key] = Object.assign({ files: own2, bytes: own2.reduce((a, i) => a + files[i][1], 0) }, extra || {}); };
 pieces.core = { files: uniq(core), bytes: uniq(core).reduce((a, i) => a + files[i][1], 0) };
 order.forEach(k => { const S = SECTIONS[k], list = []; if (!content.copy[S.title]) fail('no title ' + S.title + ' for section ' + k);
   S.nodes.forEach(n => { if (!n) fail('section ' + k + ' names a data node that is not there'); list.push(...fromNode(n)); });
   S.pics.forEach(re => { const got = imgs(re); if (!got.length) fail('a picture rule of ' + k + ' matches nothing: ' + re); list.push(...got); });
   S.clips.forEach(re => { const got = clips(re); if (!got.length) fail('a clip rule of ' + k + ' matches nothing: ' + re); list.push(...got); });
+  (S.verses || []).forEach(m => { for (let a = m.ayahFrom; a <= (typeof m.ayahTo === 'number' ? m.ayahTo : m.ayahFrom); a++) list.push(recite(m.surah, a)); });   // the reciter's files of a group's verses, as a story's
   piece('sec.' + k, list, { title: S.title }); });
 shown.forEach(id => piece('st.' + id, story(id)));
 const all = uniq(Object.keys(pieces).reduce((a, k) => a.concat(pieces[k].files), []));

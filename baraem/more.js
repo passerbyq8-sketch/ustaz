@@ -53,7 +53,10 @@
     var bPrev = h('button', { class: 'btn quiet s is-prev', type: 'button', 'data-act': 'ism-prev', disabled: n <= 1, onclick: function () { B.go('ism', { n: n - 1 }, { replace: true }); } }, icon('prev'), h('span', { text: t('asma.prev') }));
     var bNext = h('button', { class: 'btn s is-next', type: 'button', 'data-act': 'ism-next', disabled: n >= total, onclick: function () { B.go('ism', { n: n + 1 }, { replace: true }); } }, h('span', { text: t('asma.next') }), icon('next'));
     var bAgain = h('button', { class: 'cb is-again', type: 'button', 'data-act': 'ism-listen', 'aria-label': t('player.listen'), title: t('player.listen') }, icon('sound'));
-    var card = h('div', { class: 'panel orn is-card' }, num, h('h2', { class: 'is-name', text: l.name }), said, h('div', { class: 'is-row' }, bAgain, mark));
+    // KIDS13: a Name whose lesson is whole has one more button on its card: the story and the game. It is made when the lessons' file has
+    // come and names this Name; a Name with no lesson has no button.
+    var bLesson = h('button', { class: 'btn leaf s is-lesson', type: 'button', 'data-act': 'ism-lesson', hidden: true, onclick: function () { B.go('alesson', { n: n, from: 'ism' }); } }, icon('book'), h('span', { text: t('asma.lesson.open') }));
+    var card = h('div', { class: 'panel orn is-card' }, num, h('h2', { class: 'is-name', text: l.name }), said, h('div', { class: 'is-row' }, bAgain, mark), bLesson);
     var el = h('section', null, plate('adhkar'), B.bar(t('asma.title')), h('div', { class: 'body is-body' }, card, h('div', { class: 'is-nav' }, bPrev, bNext)));
     el.setAttribute('data-n', String(n)); el.setAttribute('data-heard', heard[n] ? '1' : '0');
     var ctl = null, nar = null, gone = false, tm = null;
@@ -70,9 +73,16 @@
     }
     said.textContent = l.text;
     bAgain.addEventListener('click', say);
+    // KIDS13, O1 with KIDS11's sign: while the network is down and the lessons are not kept, the lesson's button carries the sign a cover
+    // carries; a tap then gives the line placed and opens nothing (B.go answers it).
+    var unKeep = null;
+    function paintLesson() { if (gone || bLesson.hidden) return; var need = B.keepKnown() && B.shut('alesson', { n: n }), sg = bLesson.querySelector('.kneed'); bLesson.classList.toggle('need', need); if (need && !sg) bLesson.appendChild(B.needSign()); if (!need && sg) bLesson.removeChild(sg); }
     return { el: el,
-      enter: function () { B.packReady.then(function () { tm = setTimeout(say, 450); }); },
-      leave: function () { gone = true; clearTimeout(tm); if (ctl) ctl.stop(); },
+      enter: function () {
+        B.packReady.then(function () { tm = setTimeout(say, 450); });
+        B.alessons().then(function () { if (gone || !B.alessonOf(n)) return; bLesson.hidden = false; el.setAttribute('data-lesson', '1'); paintLesson(); unKeep = B.onKeep(paintLesson); }).catch(function () {});
+      },
+      leave: function () { gone = true; clearTimeout(tm); if (ctl) ctl.stop(); if (unKeep) unKeep(); },
       hide: function () { if (ctl && !ctl.done) { ctl.stop(); if (nar) nar.rest(); } } };
   };
 
