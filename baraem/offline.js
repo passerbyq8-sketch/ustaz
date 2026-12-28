@@ -562,11 +562,12 @@
   // Until all of that is done the old document and its old addresses are whole, so with no network the section still opens.
   function migrate(c, oldKey) {
     return c.match(oldKey).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }).then(function (old) {
-      var r = rec(), bySum = {}, carry = [], fetchRows = [], copies = [], was0 = 0, whole1 = 0, doc = idx.files[idx.at[idx.doc]], st = { copied: 0, asked: 0, removed: 0 };
+      var r = rec(), bySum = {}, carry = [], halves = [], fetchRows = [], copies = [], was0 = 0, whole1 = 0, doc = idx.files[idx.at[idx.doc]], st = { copied: 0, asked: 0, removed: 0 };
       if (old && old.files) old.files.forEach(function (row) { var k = keyOf(row[0]); if (row[2] && have[k] && (versioned(k) || sums[k] === row[2])) bySum[row[2]] = k; });
       idx.ids.forEach(function (m) {
         var was = old && old.pieces && old.pieces[m], whole0 = !!was && was.files.every(function (i) { var row = old.files[i], k = keyOf(row[0]); return !row[2] || !!have[k]; });
         if (r.want[m] || whole0) carry.push(m);
+        if (r.want[m] && !r.done[m] && !whole0) halves.push(m);
         if (was && !was.strict) { was0++; if (whole0) whole1++; }
       });
       if (r.all == null && was0 && whole1 === was0) r.all = 1;   // ORDER KIDS14, T1: kept whole before the record had a word for it
@@ -578,11 +579,19 @@
       function plain(u) { return u.split('?')[0]; }
       if (old && old.files) {
         old.files.forEach(function (row) { if (have[keyOf(row[0])]) held[plain(row[0])] = 1; });
-        rowsOf(carry.filter(function (m) { return !idx.pieces[m].items; })).forEach(function (row) { sure[row[0]] = 1; });
-        carry.forEach(function (m) { var I = idx.pieces[m].items, n = 0; if (!I) return; Object.keys(I).forEach(function (k) { I[k].forEach(function (i) { var row = idx.files[i]; if (soft(row) || has(row) || bySum[row[2]] || held[plain(row[0])] || sure[row[0]]) return; later[row[0]] = 1; n++; }); }); if (n) grown.push(m); });
+        rowsOf(carry.filter(function (m) { return !idx.pieces[m].items && halves.indexOf(m) < 0; })).forEach(function (row) { sure[row[0]] = 1; });
+        carry.forEach(function (m) { var I = idx.pieces[m].items, n = 0; if (!I || halves.indexOf(m) >= 0) return; Object.keys(I).forEach(function (k) { I[k].forEach(function (i) { var row = idx.files[i]; if (soft(row) || has(row) || bySum[row[2]] || held[plain(row[0])] || sure[row[0]]) return; later[row[0]] = 1; n++; }); }); if (n) grown.push(m); });
+      }
+      // ORDER KIDS16, C1: a piece that was asked for and never whole (a person stopped its download, or the page was closed in the middle of it). What it has is moved to the
+      // new addresses; what it lacks is not asked for by this move, whatever the connection, unless a piece that was whole needs it: one tap brings it, or, on
+      // wifi, the slow lane (off.settle below). It reads "downloaded in part" until then.
+      if (halves.length) {
+        rowsOf(carry.filter(function (m) { return halves.indexOf(m) < 0; })).forEach(function (row) { if (!later[row[0]]) sure[row[0]] = 1; });
+        rowsOf(halves).forEach(function (row) { if (!soft(row) && !has(row) && !bySum[row[2]] && !sure[row[0]]) later[row[0]] = 1; });
       }
       rowsOf(carry).forEach(function (row) { if (soft(row) || has(row) || row === doc || later[row[0]]) return; if (bySum[row[2]]) copies.push(row); else fetchRows.push(row); });   // a recitation file keeps its address across a landing: nothing to move; one that is missing is asked for below, quietly
-      var needDoc = carry.length && !has(doc);
+      // a half of the core never brings the document: a kept document means a whole core
+      var needDoc = carry.length && !has(doc) && !idx.pieces.core.files.some(function (i) { return later[idx.files[i][0]]; });
       function copyOne(i) {
         if (i >= copies.length) return Promise.resolve();
         var row = copies[i], from = bySum[row[2]];
@@ -598,7 +607,7 @@
           // ORDER KIDS14, H2: while the parts' lists are not read, a file of another host is never taken for a dead one
           var dead = Object.keys(have).filter(function (k) { return !live[k] && !(far(k) && !hz && hzUsed()); });   // ORDER KIDS16, V1: on a device that keeps no part, a recitation no lesson and no story names any more goes too
           return Promise.all(dead.map(function (k) { return c.delete(k).then(function () { delete have[k]; delete sums[k]; st.removed++; }); }));
-        }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); grown.forEach(function (m) { delete r.done[m]; }); put(r); settleRecord(carry, true); return st; });
+        }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); grown.forEach(function (m) { delete r.done[m]; }); put(r); settleRecord(carry, true); st.halves = halves.filter(function (m) { return !idx.pieces[m].strict; }); return st; });
     });
   }
   // The same tag, another index: a file was replaced with no change of tag (the owner's words, or one of the app's own files).
@@ -748,6 +757,14 @@
     return { el: el, leave: function () { gone = true; B.offOpen = false; if (unsub) unsub(); } };
   };
 
+  // ORDER KIDS16, C1: after a landing, on a connection where a download may begin by itself (the table of the memorizer's open part: never on mobile data, with
+  // "save data", or in a browser that names no connection), what stood half downloaded is completed in the slow lane, file by file and in the calm; a change
+  // of the connection holds it (askFor). The top-up of "everything" covers it when that was kept whole.
+  function goOn(ms) {
+    if (!ms || B.netAsks() || rec().all === 1) return;
+    ms.forEach(function (m) { if (!whole(m) && rec().want[m]) off.fits(m).then(function (ok) { if (ok && !B.netAsks()) off.auto(m); }).catch(function () {}); });
+  }
+
   // settle(): called once at the start when something is kept and the network is on. Resolves what it did.
   off.settle = function () {
     if (!off.can() || !off.online()) return Promise.resolve(null);
@@ -766,8 +783,8 @@
           if (lack.length && Date.now() - (r.softAt || 0) < 86400000) lack = [];
           if (lack.length) { r.softAt = Date.now(); put(r); }
           off.keepBlock();   // ORDER KIDS16, N1
-          if (!short.length && !lack.length) { off.topUp(); return off.settled; }   // ORDER KIDS14, T1
-          return short.concat(lack).reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { off.topUp(); return off.settled; });
+          if (!short.length && !lack.length) { off.topUp(); goOn(st && st.halves); return off.settled; }   // ORDER KIDS14, T1
+          return short.concat(lack).reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { off.topUp(); goOn(st && st.halves); return off.settled; });
         });
       });
     }).catch(function () { return null; });
