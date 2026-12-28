@@ -1867,6 +1867,7 @@ export default async function handler(req, res) {
       gatherFor = (question, asked = null, { half = false } = {}) => startBw2Pregather({
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
+        seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -3686,6 +3687,9 @@ export default async function handler(req, res) {
           // S: the senior scholars' rows -- the kept rows shown to the writer under the owner's tag (a number), the owner's line written (0/1), a
           // stored fatwa stood down because a tagged row is among the kept and its own sayer is not on the roster (0/1)
           ...(Number.isInteger(t.seniorRows) ? { seniorRows: t.seniorRows, seniorLine: t.seniorLine, seniorBoxDown: t.seniorBoxDown } : {}),
+          // CC49 A: the searches asked of one senior scholar each, those late and failed, the longest wait (ms), the pages they handed back, those the judge was shown in a request of their own, and
+          // those it kept (-1: that request failed) -- numbers, on a turn that waited for them
+          ...(Number.isInteger(t.seniorsAsked) ? { seniorsAsked: t.seniorsAsked, seniorsLate: t.seniorsLate, seniorsFailed: t.seniorsFailed, seniorsMs: t.seniorsMs, seniorsFound: t.seniorsFound, seniorsShown: t.seniorsShown, seniorsKept: t.seniorsKept } : {}),
           ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),
           ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the

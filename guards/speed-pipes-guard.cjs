@@ -457,6 +457,8 @@ function libraryPlain(markup) {
       const [, q2, title2, host2, id2] = cases[0];
       // (CC30 F3: these rows are F2's, with today's cut -- each search's four, the turn's six, a part's two; F3's own rows follow this block)
       const keepF3of2 = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off';
+      // (CC49 A: and they count the requests of the general search: the eleven searches of the senior scholars beside it are off here -- rows CC49-Aa to Ag, speed-bw2)
+      const keepA49 = process.env.CC49_A_EACH; process.env.CC49_A_EACH = 'off';
       const RANK2 = new URL(FSV2.FATWA_RANK_BASE).host;
       const pool2 = new Map();
       for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool2.set(String(r.uid), r); }
@@ -586,6 +588,7 @@ function libraryPlain(markup) {
         ascii(JSON.stringify({ err: !!errC && (errC.fatwaRank || null), tool: outC.rank || null, counts: countsC, gather: [searchesOf(logG).length, gG.fatwaRank] })));
       open2();
       if (keepF3of2 === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3of2;
+      if (keepA49 === undefined) delete process.env.CC49_A_EACH; else process.env.CC49_A_EACH = keepA49;
     }
 
     // ---------------------------------------------------------------- CC30 F3 (2026-12-21): CUT AFTER RANKING

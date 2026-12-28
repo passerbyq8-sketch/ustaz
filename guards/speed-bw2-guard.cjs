@@ -79,6 +79,7 @@ const ascii = (s) => String(s).replace(/[^\x20-\x7e\n]/g, '~').slice(0, 300);
 // ORDER CC45 (2026-12-27): every switch of that order's words to the writer OFF -- the request of d151d78b. The rows that compare a turn's request with "the request
 // of before" hand it to the turn they compare with: the order acts on a turn of one question and never on a half or on a question beside a reader's text.
 const CC45_OFF_ENV = Object.freeze({ CC45_M_SCHOOLS: 'off', CC45_W_OPENING: 'off', CC45_W_AMOUNT: 'off', CC45_W_HADITH: 'off', CC45_W_BRIEF: 'off', CC45_E_END_ORDER: 'off', CC45_V_VERSE: 'off', CC45_X_BOX: 'off', CC45_N_NAMED: 'off', CC45_S_SENIOR: 'off', CC45_G_DEEP: 'off', CC45_G_SCHOLAR: 'off', CC45_T_GRADE: 'off', CC45_T_QUOTE_END: 'off', CC45_T_TAIL: 'off' });
+const CC49_A_OFF = Object.freeze({ CC49_A_EACH: 'off' }); // (CC49 A: the eleven searches beside the general one -- a row that counts what the stores were asked, or compares it with a turn that asks no senior scholar, runs without them; rows CC49-Aa to Ag pin them)
 const CC45_S_OFF = Object.freeze({ CC45_S_SENIOR: 'off' }); // (CC45 S: this file's fixtures are Ibn Baz's fatwas -- a roster scholar's -- so a row that pins a part of before on a turn that order acts on runs with part S off; rows CC45-Sa to Sh pin it on)
 
 // -- fixtures (Arabic written as escapes: this file stays ASCII) -------------------------------
@@ -5143,7 +5144,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const withWhy = async (opts) => { const said = []; const seen = { deps: null }; const r = await run({ ...opts, onWhy: (why) => said.push(JSON.parse(JSON.stringify(why))) }); return { r, said, seen }; };
       const fields = (line) => { const m = CAND25.exec(line); return m ? { seen: Number(m[1]), given: Number(m[2]), d: m[3], o: m[4] } : null; };
 
-      const kept = await withWhy({ fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
+      const kept = await withWhy({ env: CC49_A_OFF, fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
       const kf = kept.said.length === 1 ? kept.said[0].rows.map(fields) : [];
       ok('CC25-L1a one line a turn: three candidates in the order the judge was shown them, each with what the judge saw and what the writer is given in characters, the decision the judge wrote and its place in the judge\'s order; the one it dropped is given nothing and has no place',
         kept.said.length === 1 && kept.said[0].shown === 3 && kf.length === 3 && kf.every(Boolean)
@@ -5155,7 +5156,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         ks.length >= 1 && ks.every(Boolean) && kept.said[0].searched === ks.length && ks.every((m) => m[1] === 'own_words' && Number(m[2]) > 0)
         && kept.said[0].searches.some((line) => /^fatwa part=whole form=own_words words=\d+ hits=3$/.test(line))
         && kept.said[0].searches.filter((line) => line.startsWith('fatwa ')).length === kept.r.calls.tools.filter((name) => name === 'search_fatawa').length, JSON.stringify(kept.said[0] && kept.said[0].searches));
-      const plain = await run({ fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
+      const plain = await run({ env: CC49_A_OFF, fatwa: three25, judge: () => '{"d":{"1":1,"2":0,"3":1},"o":[3,1]}', writerText: MASAH_RULING + ' [[1]].' });
       ok('CC25-L1c THE LINE CHANGES NOTHING: with it and without it the judge\'s request, the writer\'s request, what the stores were asked and the text sent are the same, byte for byte',
         JSON.stringify(plain.calls.writerBody) === JSON.stringify(kept.r.calls.writerBody) && plain.calls.askUser === kept.r.calls.askUser
         && JSON.stringify(plain.calls.queries) === JSON.stringify(kept.r.calls.queries) && plain.deltas.join('') === kept.r.deltas.join('') && plain.deltas.join('').length > 0);
@@ -5326,9 +5327,10 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && told13.out.telemetry.understoodParts === 2 && plain13.out.telemetry.understoodParts === 0 && told13.calls.writer === 1 && told13.calls.ask === 1, JSON.stringify([told13.out.telemetry.parts, told13.out.telemetry.understoodParts]));
       const one13 = await run({ understood: ['ما حكم المسح على الجوارب للمسافر؟', 'كم مدة المسح على الجوارب؟'], writerText: MASAH_RULING + ' [[1]].' });
       const base13 = await run({ writerText: MASAH_RULING + ' [[1]].' });
+      const base13A = await run({ env: CC49_A_OFF, writerText: MASAH_RULING + ' [[1]].' }); // (CC49 A: a turn of two completed questions asks no senior scholar; its base is the turn that asks none)
       ok('CC24-C13f a turn whose own words make no parts (a follow-up\'s bare words): the completed questions are still asked and shown to the judge, their rows join the turn under no part, and the turn stays a turn of no parts',
-        one13.out.telemetry.parts === 0 && one13.out.telemetry.understoodParts === 2 && fat(one13).length === fat(base13).length + 2 && one13.calls.askUser.includes(blockHead13) && !one13.calls.askUser.includes('Parts of the question')
-        && one13.deltas.join('') === base13.deltas.join(''), JSON.stringify([one13.out.telemetry.parts, fat(one13).length, fat(base13).length]));
+        one13.out.telemetry.parts === 0 && one13.out.telemetry.understoodParts === 2 && fat(one13).length === fat(base13A).length + 2 && one13.calls.askUser.includes(blockHead13) && !one13.calls.askUser.includes('Parts of the question')
+        && one13.deltas.join('') === base13.deltas.join(''), JSON.stringify([one13.out.telemetry.parts, fat(one13).length, fat(base13A).length]));
       const none13 = await run({ understood: [], writerText: MASAH_RULING + ' [[1]].' });
       const blank13 = await run({ understood: ['', '   '], writerText: MASAH_RULING + ' [[1]].' });
       ok('CC24-C13g no completed question, or only empty ones: the turn of before -- the same queries, the same request to the judge and to the writer',
@@ -5808,7 +5810,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const OWN25 = 'هل يجوز أجمع الظهر والعصر بالطريق وأنا مسافر بالسيارة من الكويت إلى مكة؟';
       const NOTE25 = 'NOTE-OF-THE-HALF';
       const own25 = await run({ own: { message: OWN25, rule: NOTE25 }, understood: [OWN25], writerText: MASAH_RULING + ' [[1]].' });
-      const plain25 = await run({ env: CC45_OFF_ENV, understood: [OWN25], // (CC45: the turn of before -- that order's words are never written on a half)
+      const plain25 = await run({ env: { ...CC45_OFF_ENV, ...CC49_A_OFF }, understood: [OWN25], // (CC45: the turn of before -- that order's words are never written on a half)
         writerText: MASAH_RULING + ' [[1]].' });
       const line25 = "The question above states the asker's own situation wherever the reader gave one -- who is asking, where, doing what, under what condition. Compare the case each candidate rules on with that situation.";
       const last25 = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
@@ -6590,7 +6592,7 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         && bw45.split('bw2OwnerLines(').length === 3
         && bw45.split("  const ownerLines = bw2OwnerLines({ turn: cc45Turn, mode, boxOpens: !!directRow, env, namedAbsent, seniorShown: seniorLine,\n    gradingAsked: cc45Turn && (asksForGrading(question) || (!!readersOwn && readersOwn !== question && asksForGrading(readersOwn))),\n    lengthNamed: bw2FormsOf(formAsked).some((word) => word === 'brief' || word === 'detailed') });\n").length === 2
         && bw45.split("+ (orderOwned ? '\\n' + bw2OrderRule({ afterBlock: !!directRow || namedAbsent || seniorLine }) : '') + (ownerLines.length ? '\\n' + ownerLines.join('\\n') : '') + (wholeGiven && wholeGiven.rule ? '\\n' + wholeGiven.rule : '') + (ownGiven && ownGiven.rule ? '\\n' + ownGiven.rule : '') + (directRow ? '\\n' + bw2DirectRule(directRow.ref) : '') + (partsRule ? '\\n' + partsRule : '') + (servedRule ? '\\n' + servedRule : '') + (formRule ? '\\n' + formRule : ''), seniorRows);").length === 2
-        && bw45.split('asksForGrading(').length === 5, // (CC47 B2: and once more, for the rows a grading needs)
+        && bw45.split('asksForGrading(').length === 6, // (CC47 B2: and once more, for the rows a grading needs; CC49 A: and once more, a question of a hadith's standing asks no senior scholar)
         ascii(JSON.stringify(Object.keys(W_ROWS).map((part) => bw45.split("cureOn('" + part + "', env)").length))));
       // ---------------------------------------------------------------- CC45 E: THE END ORDER
       // MEASURED before (P0.c of the order, the real release on a sealed reply): paragraphs and their cards, the verse card, THE CARDS THAT WAITED, then
@@ -7682,6 +7684,52 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('CC48-R2b THE SWITCH AND THE SEAMS OF R2: the row is CC48_R2_SHOWN and ships OFF: on by on, true and 1 alone; it is read at one seat, before the block is made; the sentences stay in their files, and that a model is asked hangs on CC47\'s row and not on this one',
         C2.CURES.RS && C2.CURES.RS.row === 'CC48_R2_SHOWN' && C2.CURES.RS.on === false && C2.cureOn('RS', {}) === false && ['off', 'false', '0', 'yes'].every((v) => C2.cureOn('RS', { CC48_R2_SHOWN: v }) === false) && ['on', 'true', '1'].every((v) => C2.cureOn('RS', { CC48_R2_SHOWN: v }) === true)
         && askR.split("cureOn('RS')").length === 2 && askR.includes("          work.unsaid = !cureOn('RS'); // CC48 R2") && askR.indexOf("work.unsaid = !cureOn('RS')") < askR.indexOf('const block = estateBlock(work, { reasons });') && askR.includes('        if (estateTurn && reasons) {\n'), String(askR.split("cureOn('RS')").length));
+    }
+    {
+      // ---------------------------------------------------------------- CC49 A: EACH SENIOR SCHOLAR IS ASKED FOR HIS WORD, BESIDE THE GENERAL SEARCH
+      const RA = await esm('lib/senior-scholars.js'); const CA = await esm('lib/cures.js'); const FA = await esm('lib/fatwa-service.js'); const FCA = await esm('lib/fatwa-contract.js'); const bwA = read('lib/before-writing-v2.js');
+      const IDS_A = RA.SENIOR_MEMBERS.flatMap((m) => m.fatwa); const nameA = (id) => FCA.FATWA_SCHOLARS.find((s) => s.id === id).name; const idA = (name) => IDS_A.find((id) => nameA(id) === name) || '';
+      const pageA = (id, n, more = {}) => ({ ...ROW_F1, publisher: nameA(id), scholarId: id, recordId: id + '-' + n, title: 'T-' + id + '-' + n, url: 'https://x.invalid/' + id + '/' + n, ...more });
+      const GENERAL_A = [{ ...ROW_F1, scholarId: 'salmajed', publisher: 'G1', recordId: 'g1', title: 'G1', url: 'https://x.invalid/g/1' }, pageA('binbaz', 1)];
+      const storeA = ({ of = (id) => [1, 2, 3].map((n) => pageA(id, n)), seen = [] } = {}) => (input, ctx) => { const id = idA(String((input && input.scholar) || '')); seen.push({ id, q: input.query, aside: ctx.rankAside === true, pool: ctx.poolFatwas === true, own: ctx.fatwaPool || null, at: seen.tick || 0 }); return id ? of(id) : GENERAL_A; };
+      const judgesA = (say = () => null) => { const asked = []; const fn = (count, user) => { asked.push(user); const said = say(user, count); return said === null ? JSON.stringify({ d: Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i + 1), 1])), o: Array.from({ length: count }, (_, i) => i + 1) }) : said; }; fn.asked = asked; return fn; };
+      const titlesA = (user) => [...String(user).matchAll(/^\[\d+\] fatwa: (.*)$/gmu)].map((m) => m[1].trim()); const writerA = (r) => { const m = r.calls.writerBody.messages.at(-1); return (Array.isArray(m.content) ? m.content : [{ text: m.content }]).map((c) => c.text).join('\n\n'); };
+      const goA = async (more = {}, storeMore = {}, say) => { const seen = []; const judge = judgesA(say); const r = await run({ fatwa: storeA({ ...storeMore, seen }), judge, writerText: MASAH_RULING + ' [[1]].', ...more, ...(more.judge ? { judge: more.judge } : {}) }); return { r, seen, judge, t: r.out.telemetry, men: seen.filter((s) => s.id) }; };
+      const [onA, offA] = [await goA(), await goA({ env: CC49_A_OFF })];
+      ok('CC49-Aa ELEVEN SEARCHES BESIDE THE GENERAL ONE: an adult\'s written question asks the store once for each of the roster\'s eleven store ids, by the name the store knows him by, with the words the general search itself is asked with; each stands outside the general search\'s counts, its pool and the rank service\'s door; the general searches are those of the turn without them',
+        onA.men.length === 11 && JSON.stringify(onA.men.map((s) => s.id).sort()) === JSON.stringify([...IDS_A].sort()) && onA.men.every((s) => s.q === onA.seen.find((x) => !x.id).q && s.aside && !s.pool && s.own === null) && offA.men.length === 0
+        && JSON.stringify(onA.seen.filter((s) => !s.id)) === JSON.stringify(offA.seen) && offA.seen.length >= 1 && onA.t.seniorsAsked === 11 && onA.t.seniorsLate === 0 && onA.t.seniorsFailed === 0 && onA.t.seniorsFound === 22 && !('seniorsAsked' in offA.t), ascii(JSON.stringify([onA.men.length, onA.seen.length, offA.seen.length, onA.t.seniorsAsked, onA.t.seniorsFound])));
+      const shownA = titlesA(onA.judge.asked.find((u) => u !== offA.judge.asked[0]) || '');
+      ok('CC49-Ab THE JUDGE IS ASKED OF THEM BESIDE TODAY\'S REQUEST: two requests, one of them today\'s byte for byte; the other holds two of each at the most, the first of every man before any second, none the general search had brought already (Ibn Baz\'s first), and nothing else of it differs but its rows',
+        onA.judge.asked.length === 2 && offA.judge.asked.length === 1 && onA.judge.asked.includes(offA.judge.asked[0]) && shownA.length === 21 && !shownA.includes('T-binbaz-1') && shownA.includes('T-binbaz-2') && !shownA.some((t) => t.endsWith('-3'))
+        && shownA.slice(0, 10).every((t) => t.endsWith('-1')) && shownA.slice(10).every((t) => t.endsWith('-2')) && onA.t.seniorsShown === 21
+        && onA.judge.asked.find((u) => u !== offA.judge.asked[0]).split(/\n\nCandidates \(/u)[0] === offA.judge.asked[0].split(/\n\nCandidates \(/u)[0], ascii(JSON.stringify([onA.judge.asked.length, shownA])));
+      // the judge alone keeps a row: two men kept, the rest dropped; every one dropped; the second request broken, or read in part
+      const theirsA = (user) => titlesA(user).some((t) => t.startsWith('T-')) && !titlesA(user).includes('G1'); const onlyA = (names) => (user, count) => (theirsA(user) ? JSON.stringify({ d: Object.fromEntries(titlesA(user).map((t, i) => [String(i + 1), names.includes(t) ? 1 : 0])) }) : null);
+      const twoA = await goA({}, {}, onlyA(['T-alfawzan-1', 'T-mohammad-alalbani-2'])); const noneA = await goA({}, {}, onlyA([])); const brokenA = await goA({}, {}, (user) => (theirsA(user) ? 'not json' : null)); const partA = await goA({}, {}, (user) => (theirsA(user) ? '{"d":{"1":1}}' : null));
+      const inA = (g) => [...writerA(g.r).matchAll(/T-[a-z-]+-\d|\bG1\b/gu)].map((m) => m[0]).filter((t, i, l) => l.indexOf(t) === i);
+      ok('CC49-Ac NO ROW IS KEPT FOR BEING A SENIOR\'S: the two pages the judge said yes to are handed to the writer after today\'s own, and no other; where it said no to every one, the writer\'s request is today\'s byte for byte; a request of theirs that failed leaves the turn as today and is counted (-1); a row the judge left undecided is not taken',
+        JSON.stringify(inA(twoA)) === JSON.stringify(['G1', 'T-binbaz-1', 'T-alfawzan-1', 'T-mohammad-alalbani-2'].sort((x, y) => inA(twoA).indexOf(x) - inA(twoA).indexOf(y))) && inA(twoA).length === 4 && inA(twoA).slice(0, 2).join() === 'G1,T-binbaz-1' && twoA.t.seniorsKept === 2 && writerA(noneA.r) === writerA(offA.r) && noneA.t.seniorsKept === 0
+        && writerA(brokenA.r) === writerA(offA.r) && brokenA.t.seniorsKept === -1 && brokenA.t.judgeOutcome === offA.t.judgeOutcome && brokenA.r.deltas.join('') === offA.r.deltas.join('') && inA(partA).length <= 3, ascii(JSON.stringify([inA(twoA), twoA.t.seniorsKept, noneA.t.seniorsKept, brokenA.t.seniorsKept, inA(partA), partA.t.seniorsKept, inA(offA)])));
+      // one late, one that fails, one that answers with another man's page
+      const lateA = await goA({ budget: 250 }, { of: (id) => (id === 'shrajhi' ? null : id === 'aljasser' ? Promise.reject(new Error('down')) : id === 'lajna' ? [pageA('alfawzan', 9)] : [pageA(id, 1)]) });
+      ok('CC49-Ad NONE WAITS FOR ANOTHER: with one that never answers, one that fails and one that answers with another man\'s page, the turn goes on at the gather\'s own deadline with the pages of the rest; the late and the failed are counted and bring nothing, and a page that is not his by its own scholar id is not taken',
+        lateA.t.seniorsAsked === 11 && lateA.t.seniorsLate === 1 && lateA.t.seniorsFailed === 1 && lateA.t.seniorsFound === 8 && lateA.t.seniorsMs < 1200 && lateA.judge.asked.length === 2 && !lateA.judge.asked.some((u) => titlesA(u).includes('T-alfawzan-9')) && lateA.r.calls.writer === 1, ascii(JSON.stringify([lateA.t.seniorsLate, lateA.t.seniorsFailed, lateA.t.seniorsFound, lateA.t.seniorsMs])));
+      // the questions it does not act on
+      const BAD_A = [['ما قول الشيخ ابن باز في المسح على الجوارب؟', {}, 'names a man of the store'], ['ما صحة حديث المسح على الجوارب؟', {}, 'a hadith\'s standing'], ['ما تفسير قوله تعالى فامسحوا برؤوسكم؟', {}, 'tafsir'], ['ما حكم المسح على الجوارب؟ وما حكم الجمع بين الصلاتين في السفر؟', {}, 'two questions'], [Q_MASAH, { band: 'teen' }, 'a teen'], [Q_MASAH, { band: 'child' }, 'a child'], [Q_MASAH, { spoken: true }, 'spoken'], [Q_MASAH, { env: CC49_A_OFF }, 'the switch'], ['   ', {}, 'nothing']];
+      const actA = BAD_A.filter(([question, more]) => BW2.bw2SeniorsAsked({ question, band: 'adult', env: {}, ...more })).map(([, , word]) => word); const runBadA = []; for (const [question] of BAD_A.slice(0, 4)) runBadA.push((await goA({ question })).t); const heardA = await goA({ spoken: true });
+      ok('CC49-Ae THE TURNS IT DOES NOT ACT ON: a question that names a scholar of the store, asks a hadith\'s standing, asks tafsir, or is two questions; a teen\'s, a child\'s, a spoken turn: the eleven are not asked for or not taken, the judge is shown no page of theirs, and the log says nothing of them',
+        BW2.bw2SeniorsAsked({ question: Q_MASAH, band: 'adult', env: {} }) === true && actA.length === 0 && runBadA.every((t) => !('seniorsAsked' in t)) && !('seniorsAsked' in heardA.t) && heardA.men.length === 0, ascii(JSON.stringify([actA, runBadA.map((t) => t.seniorsAsked === undefined)])));
+      // a senior's ranked search that fails closes the rank service's door on nobody; the general one's still closes it
+      const rankedA = async (aside) => { FA.__fatwaTest.openRank(); let ranks = 0; const down = async (u) => { if (new URL(String(u)).host === new URL(FA.FATWA_RANK_BASE).host) ranks += 1; return { ok: false, status: 503, url: String(u), redirected: false, headers: { get: () => 'application/json; charset=utf-8' }, text: async () => '{"ok":false}', json: async () => ({ ok: false }) }; };
+        const ctxA = (more) => ({ band: 'adult', table: TOOLS.createEvidenceTable(), degraded: [], spend: [], failures: {}, rankFatwas: true, rankCounts: { asked: 0, fellBack: 0, closed: 0, ms: 0 }, fetchImpl: down, ...more });
+        await TOOLS.runTool('search_fatawa', { query: Q_MASAH, scholar: nameA('alfawzan') }, ctxA(aside ? { rankAside: true } : {})); const first = ranks; await TOOLS.runTool('search_fatawa', { query: Q_MASAH }, ctxA({})); FA.__fatwaTest.openRank(); return [first, ranks]; };
+      const [asideA, plainA] = [await rankedA(true), await rankedA(false)];
+      ok('CC49-Af A SENIOR\'S SEARCH THAT FAILS CLOSES THE RANK SERVICE\'S DOOR ON NOBODY: after it the general search is still ranked; [control] a search that is not one of theirs closes it for five minutes, as before', asideA[0] >= 1 && asideA[1] > asideA[0] && plainA[0] >= 1 && plainA[1] === plainA[0], JSON.stringify([asideA, plainA]));
+      const askA = read('api/ask.js');
+      ok('CC49-Ag THE SWITCH AND THE SEAMS OF A: the row is CC49_A_EACH, on where it is not set and off by off, false and 0; it is read at one seat; the ids asked are the roster\'s own, each a man the store knows; two of each; the handler\'s early gather asks them on a turn that is no half and is not spoken; the [bw2] line carries their seven numbers on such a turn alone',
+        CA.CURES.EA && CA.CURES.EA.row === 'CC49_A_EACH' && CA.cureOn('EA', {}) === true && ['off', 'false', '0'].every((v) => CA.cureOn('EA', { CC49_A_EACH: v }) === false) && bwA.split("cureOn('EA'").length === 2 && BW2.BW2_SENIOR_KEEP === 2 && JSON.stringify(BW2.BW2_SENIOR_IDS) === JSON.stringify(IDS_A) && IDS_A.length === 11 && IDS_A.every((id) => nameA(id))
+        && askA.split('seniors: !half && !spoken').length === 2 && askA.split('...(Number.isInteger(t.seniorsAsked) ? { seniorsAsked: t.seniorsAsked, seniorsLate: t.seniorsLate, seniorsFailed: t.seniorsFailed, seniorsMs: t.seniorsMs, seniorsFound: t.seniorsFound, seniorsShown: t.seniorsShown, seniorsKept: t.seniorsKept } : {}),').length === 2, String(FCA.FATWA_EXPECTED_TOTAL > 0));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));

@@ -543,6 +543,11 @@ const KEEP_FIELDS = [
   // namedHeld (the units held because they name him), namedNoHandover (0/1: a hand-over to the older road was stood down). Numbers: never his
   // name, his id, a row or a word of the question or the reply. Rows CC45-Na to Ng (speed-bw2).
   'namedAsked', 'namedTwoMen', 'namedKept', 'namedAbsence', 'namedHeld', 'namedNoHandover',
+  // CC49 A (order of 2026-12-28). [bw2] -- seven numbers of the searches of the fatwa store made for each senior scholar beside the general one, printed on an
+  // adult's written turn of one question of the before-writing road that made them, and on no other: seniorsAsked (the searches), seniorsLate (those that had
+  // not answered at the gather's deadline), seniorsFailed, seniorsMs (their time together), seniorsFound (the pages they brought), seniorsShown (those shown
+  // to the judge beside today's rows), seniorsKept (those it kept; -1: its request of them failed). Numbers: never a name, an id, a row or a word. Rows CC49-Aa to Ag.
+  'seniorsAsked', 'seniorsLate', 'seniorsFailed', 'seniorsMs', 'seniorsFound', 'seniorsShown', 'seniorsKept',
   // CC45 S (order of 2026-12-27). [bw2] -- three numbers of the senior scholars' rows, printed on an adult's written turn of one question of the
   // before-writing road where the row CC45_S_SENIOR is not off, and on no other: seniorRows (the rows kept for the writer whose sayer is on the
   // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a
