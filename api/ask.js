@@ -41,7 +41,8 @@ import { addresseeFor, addressLineFor } from '../lib/sync/memory.js';
 import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, isRulingFrame } from '../lib/route-classify.js';
 import { verifyAttributedReply } from '../lib/attribution.js';
 import { planAsk, unattributedNote, REASON, ambiguousScholarPrompt, NEEDS_MATERIAL } from '../lib/ask-plan.js';
-import { namedScholarsIn, wakeEncyclopedia } from '../lib/before-writing-v2.js'; // ITEM 35-D4 C4 (a) (brain35-5 Z4): the roster reader, for the identity builder
+import { namedScholarsIn } from '../lib/before-writing-v2.js'; // ITEM 35-D4 C4 (a) (brain35-5 Z4): the roster reader, for the identity builder
+import { wakeEncyclopedia } from '../lib/before-writing-v2.js'; // CC51 C: the encyclopedia's worker, opened as soon as an adult's request is read
 import { consistencyProblems, screenDraft, NO_ATTRIBUTION_AVAILABLE } from '../lib/policy/consistency-gate.js';
 import { sourcesAddressingSubject, phraseVariants, buildClaimInstruction, verifyClaims, CLAIM_REFUSAL } from '../lib/claim-gate.js';
 // THE PARALLEL PATH'S SWITCH, AND ONLY THE SWITCH. lib/ledger/flag.js is a few env reads and,
