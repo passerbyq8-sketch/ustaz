@@ -8,7 +8,7 @@ import { checkUsageLimit } from '../lib/ratelimit.js';
 import { __setRedisForTest, __resetRedis } from '../lib/ledger/redis.js';
 import { USAGE_SECTIONS, USAGE_TTL_SECONDS, USAGE_ACTIVE_TTL_SECONDS, WRITE_USAGE_SCRIPT, READ_USAGE_SCRIPT,
   READ_UNIONS_SCRIPT, READ_HASHES_SCRIPT, READ_RETURN_SCRIPT, writeUsage, readUsage, readUsageBoard, readUsageChat,
-  usageAnswerOutcome, usageWindow, usageKeys, usageStatsKey, usageActiveKey, usageIntakeKey, usageFields, usageStay, validUsageEvent } from '../lib/usage.js';
+  READ_ANSWER_TOTALS_SCRIPT, USAGE_SECTION_SINCE, USAGE_TAP_SINCE, USAGE_IOS_GAP, usageAnswerOutcome, usageWindow, usageKeys, usageStatsKey, usageActiveKey, usageIntakeKey, usageFields, usageStay, validUsageEvent } from '../lib/usage.js';
 
 const require = createRequire(import.meta.url);
 const anon = 'a'.repeat(32);
@@ -66,6 +66,18 @@ test('Beacon text body is parsed; other methods and foreign origins cannot write
   }
   await handleUsage({ method: 'POST', body: event, headers: { origin: 'https://unrelated.example' } }, response(), deps);
   assert.equal(writes, 1);
+});
+
+test('an iPhone page that names itself null is counted; a null page of another site is not', async () => {
+  // Referrer-Policy: no-referrer makes WebKit send `Origin: null` on a Beacon. Losing these lost every iPhone open from
+  // 6 November to 28 December.
+  let writes = 0;
+  const deps = { limit: async () => ({ ok: true }), write: async () => writes++ };
+  const send = async (headers) => { const before = writes; await handleUsage({ method: 'POST', body: event, headers }, response(), deps); return writes - before; };
+  assert.equal(await send({ origin: 'null' }), 1);
+  assert.equal(await send({ origin: 'null', 'sec-fetch-site': 'same-origin' }), 1);
+  for (const site of ['cross-site', 'same-site', 'none', '']) assert.equal(await send({ origin: 'null', 'sec-fetch-site': site }), 0);
+  assert.equal(await send({ origin: 'https://unrelated.example', 'sec-fetch-site': 'same-origin' }), 0);
 });
 
 test('over the usage limit and throttle/store outages return 204 and never log request content', async () => {
@@ -134,7 +146,7 @@ test('daily counters and HLL membership get 400-day TTLs; ranges count returning
     for (const days of [7, 30]) {
       const range = await readUsage({ day: '20261030', days });
       assert.deepEqual([range.items[0].opens, range.items[0].devices], [3, 2]);
-      assert.equal(range.items.length, 29);
+      assert.equal(range.items.length, 32);
       assert.ok(!JSON.stringify(range).includes(anon));
     }
     assert.match(WRITE_USAGE_SCRIPT, /PFADD/);
@@ -187,7 +199,7 @@ test('the board returns counts only, compares with the prior window and says nul
   try {
     const board = await readUsageBoard({ day: '20261110', days: 1 }, when);
     assert.equal(sizes.length, 32);
-    assert.equal(sizes[0], 29);
+    assert.equal(sizes[0], 32);
     assert.deepEqual([board.active, board.activeBefore], [31, 32]);
     assert.deepEqual([board.opens, board.opensBefore], [3, 2]);
     assert.deepEqual(board.d1, { cohort: 10, returned: 4 });
@@ -219,6 +231,55 @@ test('a window ending today measures return on the last settled day', async () =
     assert.equal(seen[1], usageActiveKey('20261109'));
     assert.equal(seen[0], usageActiveKey('20261108'));
   } finally { __resetRedis(); }
+});
+
+test('every section carries the period before it and the day its log began; the overview week skips the board', async () => {
+  const asked = [];
+  __setRedisForTest({ async eval(script, keys, args) {
+    if (script !== READ_USAGE_SCRIPT) throw Error('board');
+    asked.push([keys[0], args[0]]);
+    return Array.from({ length: Object.keys(USAGE_SECTIONS).length * 2 }, () => asked.length === 1 ? 5 : 2);
+  } });
+  try {
+    const week = await readUsage({ day: '20261110', days: 7 }, { board: false });
+    assert.deepEqual(asked.map(([, days]) => days), [7, 7]);
+    assert.ok(asked[0][0].includes('20261110') && asked[1][0].includes('20261103'));
+    assert.ok(week.items.every((r) => r.opens === 5 && r.opensBefore === 2));
+    assert.equal(week.items.find((r) => r.section === 'path').since, USAGE_SECTION_SINCE.path);
+    assert.equal(week.items.find((r) => r.section === 'chat').since, null);
+    assert.equal('board' in week, false);
+  } finally { __resetRedis(); }
+});
+
+test('the board says which day is still running, what was tapped, and where the iPhone counts are short', async () => {
+  const at = (day) => { __setRedisForTest({ async eval(script, keys, args) {
+    if (script === READ_UNIONS_SCRIPT) return args.map(() => 0);
+    if (script === READ_HASHES_SCRIPT) return keys.map((k) => (k === usageStatsKey(day) ? ['t', '4'] : []));
+    return keys.map(() => 0);
+  } }); return readUsageBoard({ day, days: 7 }, new Date('2027-01-20T09:00:00Z')); };
+  try {
+    const inside = await at('20261230');
+    assert.equal(inside.today, '20270120');
+    assert.deepEqual(inside.taps, { n: 4, since: USAGE_TAP_SINCE });
+    assert.deepEqual(inside.iosGap, USAGE_IOS_GAP);
+    assert.equal((await at('20270120')).iosGap, null);
+    assert.equal((await at('20261105')).iosGap, null);
+  } finally { __resetRedis(); }
+  assert.deepEqual(usageFields({ ...event, tap: 1 }, new Date('2026-12-28T09:00:00Z')), ['h:12', 't']);
+  assert.equal(validUsageEvent({ ...event, tap: 2 }), false);
+  assert.equal(validUsageEvent({ ...event, side: 1, tap: 1 }), false);
+});
+
+test('the number of questions is the day list, not the sample; an unread total is null and never zero', async () => {
+  let keys;
+  __setRedisForTest({ async eval(script, k) { assert.equal(script, READ_ANSWER_TOTALS_SCRIPT); keys = k; return 431; } });
+  try {
+    const out = await readUsageChat({ day: '20261110', days: 7 }, { read: async () => [] });
+    assert.deepEqual([out.read, out.total], [0, 431]);
+    assert.equal(keys.length, 7);
+    assert.ok(keys.every((k) => /^al:v1:d:\d{8}$/.test(k)));
+  } finally { __resetRedis(); }
+  assert.equal((await readUsageChat({ days: 1 }, { read: async () => [], total: async () => { throw Error('offline'); } })).total, null);
 });
 
 test('chat quality reads the answer log as counts: no fingerprint, no text', async () => {
@@ -276,7 +337,7 @@ test('client whitelist, 5-second consecutive deduplication and cross-page dedupl
   assert.equal(h.events[1].gap, 5000);
   assert.equal(h.events[2].from, 'mushaf');
   for (const section of Object.keys(USAGE_SECTIONS)) h.window.logSection(section);
-  assert.equal(new Set(h.events.map((e) => e.section)).size, 29);
+  assert.equal(new Set(h.events.map((e) => e.section)).size, 32);
 });
 
 test('a move carries the gap, a long silence is a new app open, and a side event moves nothing', () => {
@@ -357,12 +418,12 @@ test('the panel overview is one owner-only read, and each part fails alone', asy
   const source = fs.readFileSync(new URL('../api/inbox.js', import.meta.url), 'utf8')
     .replace(/^import .*;\r?\n/gm, '').replace(/export default /g, '').replace(/export /g, '');
   let actor = null, usageReads = 0;
-  const chatDays = [];
+  const chatDays = [], usageAsked = [];
   const context = vm.createContext({
     process: { env: {} }, TEXT_CAP: 5000, console: { error() {} },
     Redis: class {}, applyCorsOrigin() {}, checkAuthLimit: async () => ({ ok: true }), clientAddress: () => 'test',
     resolveActorState: async () => ({ state: actor ? 'live' : 'absent', actor }), ROLE_OWNER: 'owner', DEVICE_HEADER: 'x-device', usageWindow,
-    readUsage: async () => { usageReads++; throw Error('offline'); },
+    readUsage: async (b, o) => { usageReads++; usageAsked.push([b, o]); throw Error('offline'); },
     readUsageChat: async (b) => { chatDays.push(b.day); return { ok: true, read: 1 }; },
   });
   vm.runInContext(source + '\nglobalThis.runInbox = handler;', context);
@@ -374,9 +435,29 @@ test('the panel overview is one owner-only read, and each part fails alone', asy
   actor = { role: 'owner' };
   const res = response(); await context.runInbox(req, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(usageReads, 1);
+  assert.equal(usageReads, 2);
+  // The second read is the week behind the day, and it carries no board.
+  assert.deepEqual(usageAsked.map(([b, o]) => [b.days, o && o.board]), [[1, undefined], [7, false]]);
   assert.equal(chatDays.length, 2);
   assert.notEqual(chatDays[0], chatDays[1]);
+});
+
+test('a trial deployment keeps its answers off the owner\'s day list; the live site and a local run do not change', async () => {
+  const { writeAnswerLog } = await import('../lib/answer-log.js');
+  const lists = [];
+  const store = { setex: async () => true, lpushCapped: async (k) => { lists.push(k); return 1; } };
+  const record = { trace: 'trace-panel-1', day: '20261228', status: 'ended' };
+  for (const env of [{ VERCEL_ENV: 'preview' }, { VERCEL_ENV: 'production' }, {}]) assert.equal(await writeAnswerLog(record, { store, env }), true);
+  assert.deepEqual(lists, ['al:v1:d:preview-20261228', 'al:v1:d:20261228', 'al:v1:d:20261228']);
+});
+
+test('a report excerpt shows the words of a stored answer and none of its markup', () => {
+  const source = fs.readFileSync(new URL('../api/inbox.js', import.meta.url), 'utf8');
+  const cut = source.slice(source.indexOf('const untagged ='), source.indexOf('const textOf ='));
+  const heads = vm.runInNewContext("const USER_HEAD_CAP = 80;\n" + cut + '\n({ userHeadOf, aiHeadOf })');
+  const item = { obj: { user: 'TEST 3 < 5 and 7 > 6', ai: 'TEST answer <source site="x.example" url="https://x.example/1">TEST title</source> end' } };
+  assert.equal(heads.aiHeadOf(item), 'TEST answer TEST title end');
+  assert.equal(heads.userHeadOf(item), item.obj.user);
 });
 
 test('one answer has one outcome, and a refusal outranks an answer that ended', () => {

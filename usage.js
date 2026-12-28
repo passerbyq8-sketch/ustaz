@@ -6,7 +6,7 @@
   if (root) root.EzikPanelPolicy = policy;
 })(typeof window === 'object' ? window : null, function () {
   'use strict';
-  const ids = Object.freeze(['asmaa','articles','memorize','adhkar','sunan-day','arbaeen','mushaf','treasure','yahimmak','dima','fatwa','lessons','library','prayer','women']);
+  const ids = Object.freeze(['asmaa','articles','memorize','adhkar','sunan-day','arbaeen','mushaf','treasure','yahimmak','dima','path','baraem','fatwa','lessons','library','prayer','women']);
   const plain = x => x && typeof x === 'object' && !Array.isArray(x);
   const defaults = () => ({ schema: 1, revision: 0, sections: {}, campaign: null });
   function validate(raw) {
@@ -134,7 +134,7 @@
   refresh();
 })(typeof window === 'object' ? window : null);
 
-var EZIK_USAGE_SECTIONS = Object.freeze({"home":"الرئيسية","chat":"المحادثة","call":"المكالمة","memorize":"المحفّظ","adhkar":"الأذكار","arbaeen":"الأربعون","mushaf":"المصحف","ayah-tafsir":"تفسير الآية","fatwa":"الفتاوى","lessons":"الدروس","library":"المكتبة","asmaa":"الأسماء الحسنى","articles":"المقالات","women":"ركن النساء","sunan-day":"من الاستيقاظ إلى النوم","yahimmak":"يهمّك","dima":"ديمة","prayer":"الصلاة","qibla":"القبلة","compass":"البوصلة","wirdi":"وردي","tasbih":"التسبيح","calc":"الحاسبة","treasure":"الكنوز","ghaws":"الغوص","harb":"حرب الجزر","test":"اختبر معلوماتك","board":"تحدّي الفئات","hanna":"حنّا لها"});
+var EZIK_USAGE_SECTIONS = Object.freeze({"home":"القائمة","chat":"المحادثة","path":"الطريق","zad":"زاد اليوم","baraem":"براعم عزك","call":"المكالمة","memorize":"المحفّظ","adhkar":"الأذكار","arbaeen":"الأربعون","mushaf":"المصحف","ayah-tafsir":"تفسير الآية","fatwa":"الفتاوى","lessons":"الدروس","library":"المكتبة","asmaa":"الأسماء الحسنى","articles":"المقالات","women":"ركن النساء","sunan-day":"من الاستيقاظ إلى النوم","yahimmak":"يهمّك","dima":"ديمة","prayer":"الصلاة","qibla":"القبلة","compass":"البوصلة","wirdi":"وردي","tasbih":"التسبيح","calc":"الحاسبة","treasure":"الكنوز","ghaws":"الغوص","harb":"حرب الجزر","test":"اختبر معلوماتك","board":"تحدّي الفئات","hanna":"حنّا لها"});
 // The build supplies EZIK_USAGE_SECTIONS from config/usage-sections.json before this file.
 (function (root) {
   'use strict';
@@ -147,12 +147,23 @@ var EZIK_USAGE_SECTIONS = Object.freeze({"home":"الرئيسية","chat":"ال�
   var pathAt = 0;
   var pathCap = 30 * 60 * 1000;
   var notifKey = 'ezik_usage_notif_v1';
+  var tapKey = 'ezik_usage_tap_v1';
   try {
     var previous = JSON.parse(root.sessionStorage.getItem(repeatKey) || 'null');
     if (previous && Object.prototype.hasOwnProperty.call(EZIK_USAGE_SECTIONS, previous.section)
       && Number.isFinite(previous.at)) { lastSection = previous.section; lastAt = previous.at; }
     if (previous && Object.prototype.hasOwnProperty.call(EZIK_USAGE_SECTIONS, previous.path)
       && Number.isFinite(previous.pathAt)) { pathSection = previous.path; pathAt = previous.pathAt; }
+  } catch (_) {}
+
+  // The shell hands over a press on a notification or a widget; the next section logged carries it as one count.
+  // It waits in this tab's storage because a game or library page sends the reader home before anything is logged.
+  try {
+    root.addEventListener('ezik-scheduler', function (ev) {
+      var d = ev && ev.detail;
+      if (!d || d.channel !== 'ezik-scheduler' || d.v !== 1 || d.op !== 'open') return;
+      try { root.sessionStorage.setItem(tapKey, '1'); } catch (_) {}
+    });
   } catch (_) {}
 
   // side: a companion of the open just logged (the qibla panel inside prayer), not a move.
@@ -175,10 +186,14 @@ var EZIK_USAGE_SECTIONS = Object.freeze({"home":"الرئيسية","chat":"ال�
           event.boot = 1;
           var shell = !!(root.ReactNativeWebView && root.ReactNativeWebView.postMessage);
           var agent = String(root.navigator && root.navigator.userAgent || '');
-          event.plat = !shell ? 'w' : /iPhone|iPad|iPod/.test(agent) ? 'i' : 'a';
+          // An iPad asks for desktop pages, so inside the shell its agent says Macintosh.
+          event.plat = !shell ? 'w' : /iPhone|iPad|iPod|Macintosh/.test(agent) ? 'i' : 'a';
           if (typeof EZIK_APP_VERSION === 'string') event.appv = EZIK_APP_VERSION;
           try { if (root.localStorage.getItem(notifKey) === '1') event.notif = 1; } catch (_) {}
         }
+        try {
+          if (root.sessionStorage.getItem(tapKey) === '1') { root.sessionStorage.removeItem(tapKey); event.tap = 1; }
+        } catch (_) {}
         pathSection = name;
         pathAt = now;
       }

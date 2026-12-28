@@ -165,7 +165,7 @@ SCENES.section = async () => {
   t('the manual-city record was not invented', c.store.getItem('ezik_prayer_place_v1'), null);
   const sections = require('../config/usage-sections.json');
   ok('usage contains no position or account: only its closed field list', c.usageEvents.length > 0
-    && c.usageEvents.every((e) => e && Object.keys(e).every((k) => ['section', 'anon', 'from', 'gap', 'boot', 'side', 'plat', 'appv', 'notif'].includes(k))
+    && c.usageEvents.every((e) => e && Object.keys(e).every((k) => ['section', 'anon', 'from', 'gap', 'boot', 'side', 'plat', 'appv', 'notif', 'tap'].includes(k))
       && typeof e.section === 'string' && Object.hasOwn(sections, e.section)
       && typeof e.anon === 'string' && /^[a-f0-9]{32}$/.test(e.anon)));
   t('only static corpora, home feeds and anonymous usage were requested', c.requests.filter(unexpectedRequest), []);

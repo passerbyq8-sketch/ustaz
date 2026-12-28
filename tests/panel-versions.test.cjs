@@ -14,11 +14,17 @@ test('34.5 latest version per active device, seven days, no five-version truncat
  const {summarizeVersions}=await import('../lib/panel-versions.js');
  const a='a'.repeat(32),b='b'.repeat(32),c='c'.repeat(32);
  const out=summarizeVersions([[a,b],[a,c]],[[a,'v:ezik-v137',b,'v:ezik-v136'],[a,'v:ezik-v136',c,'v:ezik-v136']], 'ezik-v137');
- assert.deepEqual(out,{active:3,known:3,unknown:0,current:1,old:2,other:0,versions:[{v:'ezik-v136',n:2},{v:'ezik-v137',n:1}]});
+ assert.deepEqual(out,{active:3,known:3,unknown:0,current:1,old:2,other:0,stuck:null,baseline:null,versions:[{v:'ezik-v136',n:2},{v:'ezik-v137',n:1}]});
  const ids=Array.from({length:8},(_,i)=>i.toString(16).padStart(32,'0'));
  assert.equal(summarizeVersions([ids],[ids.flatMap((id,i)=>[id,'v:'+i])],'7').versions.length,8);
  assert(!JSON.stringify(out).includes(a));
  assert.equal(summarizeVersions([[a]],[],'ezik-v137').unknown,1);
+ // PANEL 2026-12-28: stuck = still on a build older than the newest one seen a week ago, and never guessed from fewer days.
+ const week=[[a,'v:ezik-v190',b,'v:ezik-v150'],[],[],[],[],[],[b,'v:ezik-v149',c,'v:ezik-v160'],[c,'v:ezik-v158']];
+ const lag=summarizeVersions([[a,b,c]],week,'ezik-v190');
+ assert.deepEqual([lag.old,lag.stuck,lag.baseline],[2,1,'ezik-v158']);
+ assert.equal(summarizeVersions([[a,b,c]],week.slice(0,7),'ezik-v190').baseline,'ezik-v160');
+ assert.equal(summarizeVersions([[a,b,c]],week.slice(0,6),'ezik-v190').stuck,null);
  const s=fs.readFileSync('lib/panel-versions.js','utf8');
  const mutant=s.replace('if (!latest.has(id)) latest.set(id, v.slice(2));','latest.set(id, v.slice(2));');
  const fn=vm.runInNewContext(mutant.slice(mutant.indexOf('export function summarizeVersions')).replace('export function','function')+';summarizeVersions');

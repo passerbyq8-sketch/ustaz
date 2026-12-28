@@ -89,17 +89,19 @@ function EzPanelHealth() {
   const refresh=()=>call({action:'read'}).then(r=>{if(!alive.current)return;setFailed(!r?.ok);setData(r?.ok?r:null);if(r?.ok)setLimit(String(r.limitUsd));});
   useEffect(()=>{alive.current=true;refresh();const timer=setInterval(refresh,60000);return()=>{alive.current=false;clearInterval(timer);};},[]);
   const act=async payload=>{const r=await call(payload);if(!alive.current)return;if(!r?.ok){setFailed(true);return;}refresh();};
-  return <section className="ezub-card" data-panel-health="1"><h3>{ezT('panel.navOverview')} · UTC</h3>
-    {failed?<p role="alert">{ezT('panel.settingsError')}</p>:null}
-    <label>{ezT('panel.dailyLimit')}<input type="number" min="0.01" max="10000" step="0.01" value={limit} onChange={e=>setLimit(e.target.value)} /></label>
-    <p>{ezT('panel.dailyLimitHelp')}</p>
-    <button type="button" className="ezcp-act" onClick={()=>act({action:'limit',usd:Number(limit)})}>{ezT('common.save')}</button>
-    <p>{ezT('panel.costMissing')}</p><p>{ezT('panel.sampleCoverage')}</p>
-    {data?<><p>{data.day} · {ezT('usage.noFind')}: {ezUbNum(data.sample.noFind)} / {ezUbNum(data.sample.read)} · {ezT('usage.faults')}: {ezUbNum(data.sample.faults)}</p>
-      {data.alerts.map(a=><div key={a.id} data-panel-private-notification={a.id} role={a.acknowledged?undefined:'alert'}>
+  return <section className="ezcp-card ezcp-ctl" data-panel-health="1"><h2>{ezCp('alertsTitle')}</h2>
+    {failed?<p role="alert" className="ezcp-soft">{ezCp('alertsFailed')}</p>:null}
+    {data?<>{data.alerts.map(a=><div key={a.id} className="ezcp-ctl-row" data-panel-private-notification={a.id} role={a.acknowledged?undefined:'alert'}>
         <strong>↑ {ezT(a.kind==='noFind'?'usage.noFind':a.kind==='faults'?'usage.faults':'panel.spendAlert')}</strong>
         {!a.acknowledged?<button type="button" className="ezcp-act" onClick={()=>act({action:'ack',id:a.id})}>{ezT('common.close')}</button>:null}
-      </div>)}</>:null}
+      </div>)}
+      <p className="ezcp-soft">{data.alerts.length?ezCp('alertsSome'):ezCp('alertsNone')}</p></>:null}
+    <details className="ezcp-ans-more"><summary>{ezCp('spendTitle')}</summary>
+      <p>{ezT('panel.costMissing')}</p>
+      <label>{ezT('panel.dailyLimit')}<input type="number" min="0.01" max="10000" step="0.01" value={limit} onChange={e=>setLimit(e.target.value)} /></label>
+      <p>{ezT('panel.dailyLimitHelp')}</p>
+      <button type="button" className="ezcp-act" onClick={()=>act({action:'limit',usd:Number(limit)})}>{ezT('common.save')}</button>
+    </details>
   </section>;
 }
 function EzPanelControls() {
@@ -113,22 +115,29 @@ function EzPanelControls() {
     } finally { clearTimeout(timer); }
   };
   const load = async () => { setOpened(true); setBusy(true); setError(''); setNotice(''); try { setDoc(await request('read')); setUnsaved(false); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
-  const save = async () => { setBusy(true); setError(''); setNotice(''); try { const next = await request('save', doc); setDoc(next); setUnsaved(false); if (window.EzikPanel) window.EzikPanel.accept(next);
-    if (next && next.campaign && String(next.campaign.text || '').trim() && next.campaign.enabled === false) setNotice(ezT('panel.campaignSavedOff')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
-  const labels = { asmaa: EZH_ASMAA, articles: EZH_ARTICLES, memorize: EZH_MEMORIZE, adhkar: EZH_ADHKAR, 'sunan-day': EZH_SUNAN, arbaeen: EZH_ARBAEEN, mushaf: EZH_MUSHAF, treasure: EZH_TREASURE, yahimmak: EZH_YAHIMMAK, dima: EZH_DIMA, fatwa: EZH_FATWA, lessons: EZH_LESSONS, library: EZH_LIBRARY, prayer: EZH_PRAYER, women: EZH_WOMEN };
+  // A lock tells the reader why, so the server refuses one without a reason; say which section is missing it.
+  const mute = () => Object.keys(labels).find(id => { const row = ezPanelAvailability(doc, id); return row.state === 'locked' && !row.reason.trim(); });
+  const save = async () => { if (mute()) { setNotice(''); setError(ezCp('ctlReasonMissing', { n: labels[mute()] })); return; } setBusy(true); setError(''); setNotice(''); try { const next = await request('save', doc); setDoc(next); setUnsaved(false); if (window.EzikPanel) window.EzikPanel.accept(next);
+    if (next && next.campaign && String(next.campaign.text || '').trim() && next.campaign.enabled === false) setNotice(ezT('panel.campaignSavedOff')); else setNotice(ezCp('ctlSaved')); } catch (_) { setError(ezT('panel.settingsError')); } finally { setBusy(false); } };
+  const labels = { asmaa: EZH_ASMAA, articles: EZH_ARTICLES, memorize: EZH_MEMORIZE, adhkar: EZH_ADHKAR, 'sunan-day': EZH_SUNAN, arbaeen: EZH_ARBAEEN, mushaf: EZH_MUSHAF, treasure: EZH_TREASURE, yahimmak: EZH_YAHIMMAK, dima: EZH_DIMA, fatwa: EZH_FATWA, lessons: EZH_LESSONS, library: EZH_LIBRARY, prayer: EZH_PRAYER, women: EZH_WOMEN, path: ezT('ezw.w.path'), baraem: 'براعم عزك' };
   const [unsaved, setUnsaved] = useState(false);
   useEzikUnsavedForm(unsaved);   // UI-LIB 44-5
-  const changeDoc = next => { setNotice(''); setUnsaved(true); setDoc(next); };
+  const changeDoc = next => { setNotice(''); setError(''); setUnsaved(true); setDoc(next); };
   const edit = (id, field, value) => changeDoc(prev => ({ ...prev, sections: { ...prev.sections, [id]: { ...ezPanelAvailability(prev, id), [field]: value } } }));
-  return <section className="ezcp-card" data-panel-settings="1">
-    <button type="button" className="ezcp-act" onClick={opened ? () => setOpened(false) : load}>{ezT('settings.title')}</button>
+  return <section className="ezcp-card ezcp-ctl" data-panel-settings="1">
+    <div className="ezcp-line"><h2>{ezCp('ctlTitle')}</h2>
+      <button type="button" className="ezcp-act" aria-expanded={opened} onClick={opened ? () => setOpened(false) : load}>{ezCp(opened ? 'shut' : 'open')}</button></div>
+    <p className="ezcp-soft">{ezCp('ctlHelp')}</p>
     {error ? <p role="alert">{error}</p> : null}
     {notice ? <p role="status">{notice}</p> : null}
-    {opened && doc ? <div>{Object.keys(labels).map(id => <fieldset key={id} data-panel-section={id} disabled={busy}>
-      <legend>{labels[id]}</legend><label>{ezT('settings.title')}<select value={ezPanelAvailability(doc,id).state} onChange={e => edit(id,'state',e.target.value)}>
-        {[['visible', ezT('panel.state.visible')], ['hidden', ezT('panel.state.hidden')], ['locked', ezT('panel.state.locked')]].map(([state, label]) => <option key={state} value={state}>{label}</option>)}
-      </select></label><label>{ezT('inbox.reportNote')}<input maxLength={160} value={ezPanelAvailability(doc,id).reason} onChange={e => edit(id,'reason',e.target.value)} /></label>
-    </fieldset>)}<EzPanelCampaignEditor document={doc} onChange={changeDoc} busy={busy} /><button type="button" className="ezcp-act" disabled={busy} onClick={save}>{ezT('common.save')}</button><button type="button" className="ezcp-act" disabled={busy} onClick={load}>{ezT('panel.refresh')}</button></div> : null}
+    {opened && doc ? <div>{Object.keys(labels).map(id => { const row = ezPanelAvailability(doc, id); return <div key={id} role="group" aria-label={labels[id]} data-panel-section={id} className={'ezcp-ctl-row' + (row.state === 'visible' ? '' : ' is-off')}>
+      <span className="ezcp-ctl-name">{labels[id]}</span>
+      <select disabled={busy} aria-label={labels[id]} value={row.state} onChange={e => edit(id,'state',e.target.value)}>
+        {[['visible', ezT('panel.state.visible')], ['hidden', ezT('panel.state.hidden')], ['locked', ezT('panel.state.locked')]].filter(([state]) => id !== 'baraem' || state !== 'locked').map(([state, label]) => <option key={state} value={state}>{label}</option>)}
+      </select>
+      {row.state === 'locked' ? <label className="ezcp-ctl-why">{ezCp('ctlReason')}<input disabled={busy} maxLength={160} value={row.reason} onChange={e => edit(id,'reason',e.target.value)} /></label> : null}
+      {id === 'baraem' && row.state !== 'visible' ? <p className="ezcp-soft ezcp-ctl-why">{ezCp('ctlBaraem')}</p> : null}
+    </div>; })}<EzPanelCampaignEditor document={doc} onChange={changeDoc} busy={busy} /><div className="ezcp-line"><button type="button" className="ezcp-gold" disabled={busy} onClick={save}>{ezT('common.save')}</button><button type="button" className="ezcp-act" disabled={busy} onClick={load}>{ezCp('ctlUndo')}</button></div></div> : null}
   </section>;
 }
 
@@ -15671,8 +15680,11 @@ function Home({ profile, onOpenMenu, onOpenMemorize, onOpenAdhkar, onOpenSunan, 
   // one real history entry while it is open, so the device back button closes IT.
   const [calcOpen, setCalcOpen] = useState(() => ezikReadResume() === 'calc');
   useEzikBackLayer(calcOpen, () => setCalcOpen(false));
+  // PANEL 2026-12-28: the Path is a world of this screen, and its opens were counted as the main page's. The
+  // switch is fixed for the life of the page, so the hook below is called on every draw or on none.
+  const usageWorld = EZ_WORLDS ? useEzwWorld() : 'day';
   useUsageSection(compassOpen ? 'compass' : prayerOpen ? 'prayer' : wirdOpen ? 'wirdi'
-    : tasbihOpen || tasbihLogOpen ? 'tasbih' : calcOpen ? 'calc' : artSection || 'home');
+    : tasbihOpen || tasbihLogOpen ? 'tasbih' : calcOpen ? 'calc' : artSection || (usageWorld === 'path' ? 'path' : 'home'));
   useTr4Section(compassOpen ? 'compass qibla' : prayerOpen ? 'prayer qibla' : wirdOpen ? 'wirdi'
     : tasbihOpen ? 'tasbih' : calcOpen || tasbihLogOpen || artSection ? null : 'home');
   // DEFECT 14 (item 88) -- WHERE THE RECORD DIES, and it is one place.
@@ -23542,7 +23554,11 @@ function EzZadMark() {
 // The mark itself carried no action. With the reminder pill shown beside it on a narrow phone the badge folds to its emblem
 // (71-zad.css), so the pill and the next prayer keep their places and their full form.
 function EzKidsDoor() {
-  return <a className="ez-kids-door" href="/baraem/" data-kids-door="" aria-label={'براعم عزك'} onClick={ezikClearResume}>
+  // PANEL 2026-12-28: the owner can take this door down from his panel; the app's mark then stands where it stood before.
+  const panel = useEzikPanelSettings();
+  if (ezPanelAvailability(panel, 'baraem').state !== 'visible') return <EzZadMark />;
+  return <a className="ez-kids-door" href="/baraem/" data-kids-door="" aria-label={'براعم عزك'} onClick={ezikClearResume}
+    onClickCapture={() => { try { if (window.logSection) window.logSection('baraem'); } catch (_) {} }}>
     <span className="ez-kids-door-emblem" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M7.2 21.4h9.6" fill="none" stroke="#D9923F" strokeWidth="2.2" strokeLinecap="round"/><g className="ez-kids-door-sprout"><path d="M12 21v-9" fill="none" stroke="#2E7D5B" strokeWidth="2.4" strokeLinecap="round"/><path d="M12 13C12 9 9 6.5 4.5 6.5c0 4 3 6.5 7.5 6.5z" fill="#3F9E63"/><path d="M12 11c0-3.5 2.6-6 7-6 0 3.8-2.6 6-7 6z" fill="#63BD7E"/></g></svg></span>
     <span className="ez-kids-door-name" data-kids-door-name="" aria-hidden="true">{'براعم عزك'}</span></a>;
 }
@@ -23567,7 +23583,8 @@ function ezZadLineCount(n, prayer) {
 }
 // the Zad line's door: the Day page with that period's provision open and in view (EzZadDay reads it once)
 let EZ_ZAD_DAY_FOCUS = '';
-function ezZadOpenDay(period) { EZ_ZAD_MENU_SCROLL = null; EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
+// PANEL 2026-12-28: a press on the chat's Zad line is counted beside the page it opens (`side`), never as a move of its own.
+function ezZadOpenDay(period) { try { if (window.logSection) window.logSection('zad', true); } catch (_) {} EZ_ZAD_MENU_SCROLL = null; EZ_ZAD_DAY_FOCUS = period; ezwSetWorld('day'); ezZadGo('home'); }
 const EZ_S1_FWD = <svg className="ez-s1-fwd" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 6l-6 6 6 6"/></svg>;
 function ezZadLineWords(m) {
   const left=m.rows.filter(r=>!r.complete).length;
@@ -25788,7 +25805,7 @@ function EzwBar({ active, onWorld, typing, onMushaf }) {
   useEzLang();
   const typingHeld = useEzwTypingHold(typing);
   const panel = useEzikPanelSettings();
-  const kunuz = ezPanelAvailability(panel, 'treasure').state;
+  const kunuz = ezPanelAvailability(panel, 'treasure').state, road = ezPanelAvailability(panel, 'path').state;
   const navRef = useRef(null); useEzZadFit(navRef, EZ_ZAD ? ezZadFitTabs : null, el => el.textContent); // SIMPLE1 Z: labels whole
   const go = (k) => {
     if (k === active) return;
@@ -25823,7 +25840,8 @@ function EzwBar({ active, onWorld, typing, onMushaf }) {
             );
           }
           if (t.k === 'kunuz' && kunuz === 'hidden') return <span key={t.k} className="ezw-tab is-void" aria-hidden="true" />;
-          const locked = t.k === 'kunuz' && kunuz === 'locked';
+          if (t.k === 'path' && road === 'hidden') return <span key={t.k} className="ezw-tab is-void" aria-hidden="true" />;
+          const locked = (t.k === 'kunuz' && kunuz === 'locked') || (t.k === 'path' && road === 'locked');
           return (
             <button key={t.k} type="button" className={'ezw-tab' + (on ? ' is-on' : '')} data-ezik-tour-entry={EZW_TOUR_ENTRY[t.k]}
               aria-current={on ? 'page' : undefined} onClick={() => go(t.k)}>
@@ -26583,6 +26601,7 @@ function EzwSheet({ title, onClose, children, wide }) {
 let EZ_ZAD_MENU_SCROLL = null;
 function EzwHome(v) {
   const world = useEzwWorld();
+  const road = ezPanelAvailability(v.panel, 'path');
   // SIMPLE1 N: back from the Mushaf the bar's tab opened lands on the world it was pressed in, before the first paint
   React.useLayoutEffect(() => { const w = ezwTakeMushafWorld(); if (w) ezwSetWorld(w); }, []);
   const scrollRef = useRef(null);
@@ -26622,7 +26641,8 @@ function EzwHome(v) {
   return (
     <div className="ezhome ezw-root" data-ezw-world={world}>
       <div className="ezw-scroll" ref={scrollRef}>
-        {world === 'path' ? (EZ_ZAD ? <EzZadSkyPath v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
+        {world === 'path' && road.state !== 'visible' ? <section data-panel-unavailable="1" role="status" style={{ margin: '30vh 24px 0', padding: 24, borderRadius: 20, background: '#FFFFFF', color: '#0B2A5B', textAlign: 'center', fontSize: 18, lineHeight: 1.7 }}><p dir="auto" style={{ margin: 0 }}>{road.reason || ezT('panel.unavailable')}</p></section>
+          : world === 'path' ? (EZ_ZAD ? <EzZadSkyPath v={v}/> : <EzwPath v={v} onWakt={() => setWakt(true)} onCert={(ready) => setCert({ ready: !!ready })} />)
           : world === 'lib' ? <EzwLib v={v} /> : EZ_ZAD ? <EzZadDay v={v} rememberMenuScroll={rememberMenuScroll}/> : <EzwDay v={v} />}
       </div>
       <EzwBar active={world} onMushaf={v.onOpenMushaf} />
@@ -36206,6 +36226,8 @@ const ezCpRpGroup = (src) => (src === 'chat' ? 'chat' : src ? 'kunuz' : '');
 const ezCpTypeK = (t) => ((EZIK_FB_TYPES.find((x) => x.id === t) || EZIK_FB_TYPES[0]).k);
 const EZ_CP_REASON_K = { wrong_info: 'panel.reasonWrongInfo', wrong_ruling: 'panel.reasonWrongRuling', inappropriate: 'panel.reasonInappropriate', other: 'panel.reasonOther' };
 const ezCpReasonK = (r) => EZ_CP_REASON_K[r] || 'panel.reasonOther';
+// The stored answer keeps the reply's markup; a source is shown by its title in brackets and every other tag is dropped.
+const ezCpUntag = (v) => String(v || '').replace(/<source[^<>]*>([\s\S]*?)<\/source>/g, ' [$1] ').replace(/<\/?[a-zA-Z][^<>]*>/g, ' ');
 const ezCpBandK = (b) => ({ young: 'panel.bandYoung', teen: 'panel.bandTeen', adult: 'panel.bandAdult' }[b] || '');
 const ezCpModeK = (m) => ({ chat: 'panel.modeChat', call: 'panel.modeCall' }[m] || '');
 const ezikInboxSourceK = (v) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(EZIK_INBOX_SOURCE_K, v) ? EZIK_INBOX_SOURCE_K[v] : '');
@@ -36235,7 +36257,13 @@ const EZ_UB_CSS = `
 .ezub-kpi{display:flex;flex-direction:column;gap:6px}
 .ezub-kpi span:first-child{font-size:13px;color:var(--a3-muted)}
 .ezub-big{font-size:32px;line-height:1.1;font-weight:800;color:var(--a3-ink);font-variant-numeric:tabular-nums}
-.ezub-delta{font-size:12px;font-weight:700}
+.ezub-delta{font-size:12px;font-weight:700;white-space:nowrap}
+.ezub-end{display:inline-flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.ezub-card table{font-size:14px;color:var(--a3-ink)}
+.ezub-card th{text-align:start;font-weight:500}
+.ezub-card thead th{font-size:12px;color:var(--a3-muted)}
+.ezub-card tbody tr{border-top:1px solid var(--a3-line)}
+.ezub-card>.ezub-soft{margin:0 0 10px}
 .ezub-delta.up{color:var(--ub-up)}
 .ezub-delta.down{color:var(--ub-down)}
 .ezub-soft{font-size:13px;line-height:1.6;color:var(--a3-muted)}
@@ -36254,6 +36282,72 @@ const EZ_UB_CSS = `
 @keyframes ezub-pulse{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.ezub-card,.ezub-skel{animation:none}.ezub-fill{transition:none}}
 `;
+// PANEL 2026-12-28: THE OWNER'S OWN SENTENCES. The panel is drawn for one reader, in Arabic; these are named in
+// guards/fixtures-lang-uncovered.json rather than given a row in every dictionary, as the children's door was.
+const EZ_CP_AR = Object.freeze({
+  open: 'فتح', shut: 'إغلاق',
+  controls: 'التحكم والإعدادات',
+  ctlTitle: 'الأقسام والرسالة العامة',
+  ctlHelp: 'أخفِ قسمًا عن الناس أو اقفله بسبب يقرؤونه، أو اكتب رسالة تظهر لهم. لا يتغيّر شيء قبل «حفظ».',
+  ctlReason: 'السبب الذي يقرؤه الناس',
+  ctlReasonMissing: 'اكتب سبب قفل «{n}» ثم احفظ.',
+  ctlBaraem: 'يختفي باب «براعم عزك» من شاشة المحادثة. من عنده رابط القسم يبقى قادرًا على فتحه.',
+  ctlSaved: 'حُفظ التغيير.',
+  ctlUndo: 'تراجع عن غير المحفوظ',
+  alertsTitle: 'مراقبة الجودة',
+  alertsNone: 'لا ارتفاع اليوم. يظهر هنا سطر إذا ارتفعت «لم أجد» أو الأعطال عن معدل الأسبوع.',
+  alertsSome: 'المقارنة بمعدل الأسبوع الذي قبله.',
+  alertsFailed: 'تعذّر تحميل هذه البطاقة. تُعاد المحاولة كل دقيقة.',
+  spendTitle: 'حدّ الصرف اليومي',
+  dayStart: 'اليوم هنا يبدأ 3 الفجر بتوقيت الكويت',
+  soFar: 'حتى الآن',
+  yesterday: 'أمس كاملًا: {n}',
+  average: 'متوسط اليوم في آخر 7 أيام: {n}',
+  topDay: 'الأعلى {n} يوم {d}',
+  trend: 'الأجهزة كل يوم، الأيام الكاملة فقط',
+  askedToday: 'أسئلة اليوم',
+  asked: 'عدد الأسئلة',
+  noFindToday: '«لم أجد» اليوم',
+  ofAnswers: 'من {n} جوابًا',
+  attSlow: 'عُشر أجوبة اليوم تأخر أول حرف فيها أكثر من {n} ثانية',
+  attNoIos: 'لم تصل اليوم أي فتحة من الآيفون. تأكّد أن التطبيق يعمل عليه',
+  attNoAndroid: 'لم تصل اليوم أي فتحة من الأندرويد. تأكّد أن التطبيق يعمل عليه',
+  weekTitle: 'الأقسام في آخر 7 أيام',
+  weekHelp: 'عدد الفتحات · عدد الأجهزة، والسهم مقارنة بالأسبوع الذي قبله',
+  freshTitle: 'الأقسام الجديدة',
+  freshHelp: 'لم تكن تُحسب من قبل. العدّ بدأ {d}',
+  freshFlag: 'جديد',
+  zadHelp: 'ضغطات سطر الزاد في المحادثة',
+  appOpens: 'مرات فتح التطبيق',
+  back: 'العودة بعد يوم',
+  backWeek: 'وبعد 7 أيام: {p}% ({n} من {m})',
+  backOf: '{n} من {m}',
+  backShort: 'محسوبة من آخر أسبوع فقط، لأن قوائم الأجهزة تُمحى بعد 8 أيام',
+  iosGap: 'من 6 نوفمبر إلى 28 ديسمبر لم تكن فتحات الآيفون تُسجَّل، فأرقام هذه الفترة أقل من الواقع، والارتفاع بعدها ليس كله نموًّا.',
+  sectionsHelp: 'الفتحة دخول واحد للقسم، والجهاز يُحسب مرة واحدة مهما دخل. القبلة محسوبة داخل الصلاة والبوصلة.',
+  change: 'التغيّر',
+  unopened: 'لم يفتحها أحد في هذه الفترة: {n}',
+  pathsHelp: 'من أين يخرج القارئ وإلى أين يذهب بعده',
+  chatHelp: '«بلا مصدر» جواب لم يظهر تحته مصدر. «زمن أول حرف» كم ينتظر القارئ قبل أن يبدأ الجواب.',
+  slowest: 'أبطأ عُشر الأجوبة ينتظر أكثر من',
+  sampleOf: 'محسوبة على {n} جوابًا من {m}',
+  dwellHelp: 'كم يبقى القارئ في القسم قبل أن ينتقل. نصف الزيارات أقصر من الوسيط.',
+  platformHelp: 'نصيب كل جهاز من مرات فتح التطبيق',
+  stuck: 'أجهزة لم تتحدّث منذ أسبوع أو أكثر',
+  stuckOf: '{n} من {m}',
+  stuckHelp: 'ما زالت على إصدار أقدم من {v}، وهو الذي كان على الموقع قبل أسبوع.',
+  allVersions: 'كل الإصدارات ({n})',
+  taps: 'فتح من إشعار أو ودجت',
+  since: 'يُحسب من {d}',
+  games: 'ألعاب الكنوز',
+  answersOf: 'أجوبة هذا اليوم',
+  lastRead: 'القائمة تحت لآخر الأجوبة، وعددها {n}',
+  kwTime: 'الوقت بتوقيت الكويت',
+  deen: 'سؤال شرعي', gen: 'سؤال عام', oldDeen: 'شرعي، المسار القديم',
+  fNofind: 'لم أجد', fNosource: 'بلا مصدر', fSlow: 'بطيء', fFault: 'لم يكتمل',
+  fEmpty: 'لا جواب من هذا النوع في القائمة.',
+});
+const ezCp = (k, p) => String(EZ_CP_AR[k] || '').replace(/\{(\w)\}/g, (all, x) => (p && p[x] !== undefined ? String(p[x]) : all));
 const ezUbNum = (n) => Number(n || 0).toLocaleString('en-US');
 const ezUbDate = (day) => day.slice(6, 8) + '/' + day.slice(4, 6);
 const ezUbRate = (r) => (r && r.cohort ? Math.round((r.returned / r.cohort) * 100) : null);
@@ -36299,16 +36393,17 @@ function EzUbDelta({ now, before, points }) {
   );
 }
 
-function EzUbKpi({ k, value, before, percent, since, note }) {
+function EzUbKpi({ label, value, before, percent, since, note, was, children }) {
   const shown = useEzUbTween(value === null ? 0 : value);
   return (
     <section className="ezub-card ezub-kpi">
-      <span>{ezT(k)}</span>
+      <span>{label}</span>
       {value === null ? <EzUbCollecting since={since} /> : (
         <>
           <span className="ezub-big">{percent ? shown + '%' : ezUbNum(shown)}</span>
-          {note ? <span className="ezub-soft" dir="ltr">{note}</span> : null}
-          <EzUbDelta now={value} before={before} points={percent} />
+          {note ? <span className="ezub-soft">{note}</span> : null}
+          {was ? <span className="ezub-soft">{was}</span> : <EzUbDelta now={value} before={before} points={percent} />}
+          {children}
         </>
       )}
     </section>
@@ -36322,6 +36417,7 @@ function EzUbTrend({ points, since }) {
   const W = 320;
   const H = 96;
   const top = Math.max(...used.map((p) => p.devices), 1);
+  const peak = used.find((p) => p.devices === top) || used[0];
   const at = used.map((p, i) => [(i / (used.length - 1)) * W, H - 6 - (p.devices / top) * (H - 16)]);
   // Midpoints make the line soft without inventing a value at any day.
   let line = 'M' + at[0][0] + ' ' + at[0][1];
@@ -36339,18 +36435,25 @@ function EzUbTrend({ points, since }) {
       </svg>
       <div className="ezub-pair" dir="ltr" style={{ borderTop: 0 }}>
         <span className="ezub-soft">{ezUbDate(used[0].day)}</span>
-        <span className="ezub-soft">{ezUbNum(top)}</span>
+        <bdi className="ezub-soft" dir="rtl">{ezCp('topDay', { n: ezUbNum(top), d: ezUbDate(peak.day) })}</bdi>
         <span className="ezub-soft">{ezUbDate(used[used.length - 1].day)}</span>
       </div>
     </>
   );
 }
 
+// How a section moved against the period before it. A section the log did not know then is new, not risen from zero.
+function EzUbChange({ r }) {
+  if (r.opensBefore === null || r.opensBefore === undefined) return null;
+  if (r.since && r.opensBefore === 0) return <span className="ezub-delta up">{ezCp('freshFlag')}</span>;
+  return <EzUbDelta now={r.opens} before={r.opensBefore} />;
+}
+
 function EzUbBars({ rows }) {
   const top = Math.max(...rows.map((r) => r.n), 1);
   return rows.map((r) => (
     <div className="ezub-row" key={r.k}>
-      <span>{r.k}</span><span>{r.text || ezUbNum(r.n)}</span>
+      <span>{r.k}</span><span className="ezub-end">{r.tail || null}{r.text || ezUbNum(r.n)}</span>
       <span className="ezub-track"><span className="ezub-fill" style={{ width: Math.round((r.n / top) * 100) + '%' }} /></span>
     </div>
   ));
@@ -36395,7 +36498,8 @@ function EzCpQuality({ chat, before }) {
         <EzCpMini label={ezT('usage.firstChar')} value={first === null ? '\u2014' : ezT('usage.seconds', { n: (first / 1000).toFixed(1) })} note={pace} />
       </div>
       <div className="ezub-pair" style={{ borderTop: 0 }}><span>{ezT('usage.faults')}</span><span>{ezUbNum(chat.faults)}</span></div>
-      <p className="ezub-soft">{ezT('usage.sample', { n: chat.read })}</p>
+      {Number.isFinite(chat.slowMs) ? <div className="ezub-pair"><span>{ezCp('slowest')}</span><span>{ezT('usage.seconds', { n: (chat.slowMs / 1000).toFixed(0) })}</span></div> : null}
+      <p className="ezub-soft">{chat.total > chat.read ? ezCp('sampleOf', { n: ezUbNum(chat.read), m: ezUbNum(chat.total) }) : ezT('usage.sample', { n: chat.read })}</p>
     </>
   );
 }
@@ -36439,12 +36543,18 @@ function EzPanelVersionDevices() {
     if (held) ezikInbox({ session: held.session, action: 'list', kind: 'version-devices' }).then(r => { if (live) setData(r.ok ? r.data : null); });
     return () => { live = false; };
   }, []);
+  const line = (v) => <div className="ezub-pair" key={v.v}><bdi dir="ltr">{v.v}</bdi>{v.v === data.currentVersion ? <span>{ezT('panel.versionCurrent')}</span> : null}<span>{ezUbNum(v.n)}</span></div>;
   return <div data-panel-version-devices="1"><h4>{ezT('panel.versionHeading')}</h4>
-    {data ? <><p>{ezT('panel.oldDevices')}: <strong>{ezUbNum(data.old)}</strong></p>
-      <p>{ezT('panel.versionUnknown')}: {ezUbNum(data.unknown)}</p>
-      <p>{ezT('panel.versionOther')}: {ezUbNum(data.other)}</p>
-      {data.versions.map(v => <div className="ezub-pair" key={v.v}><bdi dir="ltr">{v.v}</bdi>{v.v === data.currentVersion ? <span>{ezT('panel.versionCurrent')}</span> : null}<span>{ezUbNum(v.n)}</span></div>)}
-      <small>{ezT('panel.versionFooter')}</small></> : <p>{ezT('usage.pending')}</p>}
+    {data ? <>
+      {Number.isInteger(data.stuck) ? <><div className="ezub-pair"><span>{ezCp('stuck')}</span><strong>{ezCp('stuckOf', { n: ezUbNum(data.stuck), m: ezUbNum(data.active) })}</strong></div>
+        <p className="ezub-soft">{ezCp('stuckHelp', { v: data.baseline })}</p></>
+        : <div className="ezub-pair"><span>{ezT('panel.oldDevices')}</span><strong>{ezUbNum(data.old)}</strong></div>}
+      {data.versions.slice(0, 4).map(line)}
+      <details className="ezcp-ans-more"><summary>{ezCp('allVersions', { n: data.versions.length })}</summary>
+        {data.versions.slice(4).map(line)}
+        <div className="ezub-pair"><span>{ezT('panel.versionUnknown')}</span><span>{ezUbNum(data.unknown)}</span></div>
+        <div className="ezub-pair"><span>{ezT('panel.versionOther')}</span><span>{ezUbNum(data.other)}</span></div>
+        <small className="ezub-soft">{ezT('panel.versionFooter')}</small></details></> : <p>{ezT('usage.pending')}</p>}
   </div>;
 }
 function EzikUsageBoard({ store }) {
@@ -36510,6 +36620,14 @@ function EzikUsageBoard({ store }) {
   const paths = b ? b.paths.filter((p) => hidden.indexOf(p.from) === -1 && hidden.indexOf(p.to) === -1).slice(0, 5) : [];
   const stays = b ? b.stays.filter((r) => hidden.indexOf(r.label) === -1) : [];
   const arrow = EZ_LANG_DIR[EZ_LANG] === 'ltr' ? ' \u2192 ' : ' \u2190 ';
+  // A day still running is not measured against a whole one: at noon every such arrow points down.
+  const running = !!(b && b.today && b.today === day.replace(/-/g, ''));
+  const partial = running && days === 1;
+  const was = (n) => (partial && Number.isFinite(n) ? ezCp('yesterday', { n: ezUbNum(n) }) : '');
+  const asked = chat && Number.isInteger(chat.total) ? chat.total : null;
+  // The answer log lives thirty days, so the month before this one is not in it and no change is drawn from it.
+  const askedBefore = days < 30 && chatBefore && Number.isInteger(chatBefore.total) ? chatBefore.total : null;
+  const quiet = listed.filter((r) => r.opens === 0).map((r) => r.label);
   return (
     <div className="ezub">
       <style>{EZ_UB_CSS}</style>
@@ -36522,7 +36640,7 @@ function EzikUsageBoard({ store }) {
           min={new Date(Date.now() - 399 * 86400000).toISOString().slice(0, 10)}
           onChange={(e) => { if (e.target.value) setDay(e.target.value); }}
           aria-label={ezT('usage.day')} className="ezhome-focus" style={{ font: 'inherit', fontSize: 14, minHeight: 44, padding: '6px 10px', borderRadius: 12, border: '1px solid var(--a3-line)', color: 'inherit', background: 'transparent' }} />
-        <span className="ezub-soft">{ezT('usage.hint')}</span>
+        <span className="ezub-soft">{ezCp('dayStart')}</span>
       </div>
       {failed ? <p role="alert" className="ezub-soft">{ezT('usage.failed')}</p> : null}
       {!data && !failed ? <div className="ezub-kpis" role="status" aria-label={ezT('common.loading')}>
@@ -36531,34 +36649,39 @@ function EzikUsageBoard({ store }) {
       {data ? (
         <>
           <div className="ezub-kpis">
-            <EzUbKpi k="usage.kpiActive" value={b ? b.active : null} before={b ? b.activeBefore : null} since={since} />
-            <EzUbKpi k="usage.kpiOpens" value={b && (b.opens || b.opensBefore) ? b.opens : null} before={b ? b.opensBefore : null} since={since} />
-            <EzUbKpi k="usage.kpiD1" value={b ? ezUbRate(b.d1) : null} before={b ? ezUbRate(b.d1Before) : null} percent since={since}
-              note={b && b.d1 ? b.d1.returned + ' / ' + b.d1.cohort : ''} />
-            <EzUbKpi k="usage.kpiD7" value={b ? ezUbRate(b.d7) : null} before={b ? ezUbRate(b.d7Before) : null} percent since={since}
-              note={b && b.d7 ? b.d7.returned + ' / ' + b.d7.cohort : ''} />
+            <EzUbKpi label={ezT('usage.kpiActive')} value={b ? b.active : null} before={b ? b.activeBefore : null} was={was(b && b.activeBefore)} since={since} />
+            <EzUbKpi label={ezCp('asked')} value={asked} before={askedBefore} was={was(askedBefore)} since={since} />
+            <EzUbKpi label={ezCp('appOpens')} value={b && (b.opens || b.opensBefore) ? b.opens : null} before={b ? b.opensBefore : null} was={was(b && b.opensBefore)} since={since} />
+            <EzUbKpi label={ezCp('back')} value={b ? ezUbRate(b.d1) : null} before={b && days === 1 ? ezUbRate(b.d1Before) : null} percent since={since}
+              note={b && b.d1 ? ezCp('backOf', { n: b.d1.returned, m: b.d1.cohort }) : ''}>
+              {b && b.d7 ? <span className="ezub-soft">{ezCp('backWeek', { p: ezUbRate(b.d7), n: b.d7.returned, m: b.d7.cohort })}</span> : null}
+              {days > 1 ? <span className="ezub-soft">{ezCp('backShort')}</span> : null}
+            </EzUbKpi>
           </div>
+          {b && b.iosGap ? <p className="ezcp-note ezub-soft" data-ios-gap="1">{ezCp('iosGap')}</p> : null}
           <section className="ezub-card">
-            <h3>{ezT('usage.trend')}</h3>
-            {b ? <EzUbTrend points={b.trend} since={since} /> : <EzUbCollecting since={since} />}
+            <h3>{ezCp('trend')}</h3>
+            {b ? <EzUbTrend points={running ? b.trend.slice(0, -1) : b.trend} since={since} /> : <EzUbCollecting since={since} />}
           </section>
           <section className="ezub-card">
             <div className="ezcp-line"><h3>{ezT('usage.topSections')}</h3><span className="ezub-soft">{ezT('usage.opens') + ' \u00B7 ' + ezT('usage.devices')}</span></div>
-            {used.length ? <EzUbBars rows={used.slice(0, 8).map((r) => ({ k: r.label, n: r.opens, text: ezUbNum(r.opens) + ' \u00B7 ' + ezUbNum(r.devices) }))} />
+            {used.length ? <EzUbBars rows={used.slice(0, 8).map((r) => ({ k: r.label, n: r.opens, tail: partial ? null : <EzUbChange r={r} />, text: ezUbNum(r.opens) + ' \u00B7 ' + ezUbNum(r.devices) }))} />
               : <p className="ezub-soft">{ezT('usage.none')}</p>}
           </section>
           <details className="ezub-card">
             <summary>{ezT('usage.allSections') + ' (' + listed.length + ')'}</summary>
-            <p style={s.artNote}>{ezT('usage.note')}</p>
+            <p style={s.artNote}>{ezCp('sectionsHelp')}</p>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'start' }}>
-              <thead><tr>{['usage.section', 'usage.opens', 'usage.devices'].map((k) => <th key={k} scope="col" style={{ padding: 8 }}>{ezT(k)}</th>)}</tr></thead>
-              <tbody>{listed.map((r) => <tr key={r.section}>
-                <th scope="row" style={{ padding: 8 }}>{r.label}</th><td style={{ padding: 8 }}>{r.opens}</td><td style={{ padding: 8 }}>{r.devices}</td>
+              <thead><tr>{[ezT('usage.section'), ezT('usage.opens'), ezT('usage.devices')].concat(partial ? [] : [ezCp('change')]).map((k) => <th key={k} scope="col" style={{ padding: 8 }}>{k}</th>)}</tr></thead>
+              <tbody>{listed.filter((r) => r.opens > 0).map((r) => <tr key={r.section}>
+                <th scope="row" style={{ padding: 8 }}>{r.label}</th><td style={{ padding: 8 }}>{ezUbNum(r.opens)}</td><td style={{ padding: 8 }}>{ezUbNum(r.devices)}</td>
+                {partial ? null : <td style={{ padding: 8 }}><EzUbChange r={r} /></td>}
               </tr>)}</tbody>
             </table>
+            {quiet.length ? <p style={s.artNote}>{ezCp('unopened', { n: quiet.join('، ') })}</p> : null}
           </details>
           <section className="ezub-card">
-            <div className="ezcp-line"><h3>{ezT('usage.paths')}</h3><span className="ezub-soft">{ezT('panel.fromTo')}</span></div>
+            <div className="ezcp-line"><h3>{ezT('usage.paths')}</h3><span className="ezub-soft">{ezCp('pathsHelp')}</span></div>
             {paths.length ? paths.map((p) => (
               <div className="ezub-pair" key={p.from + p.to}>
                 <span>{p.from + arrow + p.to}</span><span>{ezUbNum(p.n)}</span>
@@ -36567,6 +36690,7 @@ function EzikUsageBoard({ store }) {
           </section>
           <section className="ezub-card">
             <h3>{ezT('usage.chat')}</h3>
+            <p className="ezub-soft">{ezCp('chatHelp')}</p>
             <EzCpQuality chat={chat} before={chatBefore} />
           </section>
           <section className="ezub-card">
@@ -36575,6 +36699,7 @@ function EzikUsageBoard({ store }) {
           </section>
           <section className="ezub-card">
             <h3>{ezT('usage.dwell')}</h3>
+            <p className="ezub-soft">{ezCp('dwellHelp')}</p>
             {stays.length ? (
               <>
                 <div className="ezub-pair"><span /><span className="ezub-soft">{ezT('usage.mean') + ' \u00B7 ' + ezT('usage.median')}</span></div>
@@ -36588,6 +36713,7 @@ function EzikUsageBoard({ store }) {
           </section>
           <section className="ezub-card">
             <h3>{ezT('usage.platform')}</h3>
+            <p className="ezub-soft">{ezCp('platformHelp')}</p>
             {b && (b.platforms.a || b.platforms.i || b.platforms.w) ? (
               <>
                 <EzCpPlatform p={b.platforms} />
@@ -36600,14 +36726,14 @@ function EzikUsageBoard({ store }) {
             <div className="ezub-pair"><span>{ezT('usage.notifOn')}</span>
               {b && b.notif.of ? <span>{Math.round((b.notif.on / b.notif.of) * 100) + '%'}</span>
                 : <span className="ezub-soft">{ezT('usage.collecting', { date: ezUbDate(since) })}</span>}</div>
-            <div className="ezub-pair"><span>{ezT('usage.notifOpen')}</span><span className="ezub-soft">{ezT('usage.needsStore')}</span></div>
+            {b && b.taps ? <div className="ezub-pair"><span>{ezCp('taps')}</span><span>{ezUbNum(b.taps.n)}</span></div> : null}
+            {b && b.taps ? <p className="ezub-soft">{ezCp('since', { d: ezUbDate(b.taps.since) })}</p> : null}
           </section>
           <section className="ezub-card">
-            <h3>{ezT('usage.games')}</h3>
+            <div className="ezcp-line"><h3>{ezCp('games')}</h3><span className="ezub-soft">{ezT('usage.opens') + ' \u00B7 ' + ezT('usage.devices')}</span></div>
             {(data.games || []).map((g) => (
-              <div className="ezub-pair" key={g.section}><span>{g.label}</span><span>{ezUbNum(g.opens)}</span></div>
+              <div className="ezub-pair" key={g.section}><span>{g.label}</span><span>{ezUbNum(g.opens) + ' \u00B7 ' + ezUbNum(g.devices)}</span></div>
             ))}
-            <div className="ezub-pair"><span>{ezT('usage.bought')}</span><span className="ezub-soft">{ezT('usage.pending')}</span></div>
           </section>
         </>
       ) : null}
@@ -36710,6 +36836,20 @@ position:relative;display:flex;flex-direction:column;height:100dvh;overflow:hidd
 .ezcp-ans-facts span{color:#9FB1AE}
 .ezcp-ans-facts b{font-weight:700;color:#F4EDE0;overflow-wrap:anywhere;text-align:end}
 .ezcp-ans-more summary{display:flex;align-items:center;min-height:44px;font-size:13px;font-weight:700;color:#D6B25E;cursor:pointer}
+.ezcp-ctl{display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.7}
+.ezcp-ctl p{margin:0}
+.ezcp-ctl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid #234047}
+.ezcp-ctl-row.is-off .ezcp-ctl-name{color:#F0A35E}
+.ezcp-ctl-why{grid-column:1/-1}
+.ezcp-ctl label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#B7C6C3}
+.ezcp-ctl label:has(input[type="checkbox"]){flex-direction:row;align-items:center;min-height:44px}
+.ezcp-ctl fieldset{display:flex;flex-direction:column;gap:12px;margin:14px 0;padding:14px;border:1px solid #234047;border-radius:18px;min-width:0}
+.ezcp-ctl legend{padding:0 8px;font-weight:700}
+.ezcp-ctl fieldset>div{display:flex;flex-direction:column;gap:12px}
+.ezcp-ctl select,.ezcp-ctl input:not([type="checkbox"]),.ezcp-ctl textarea{box-sizing:border-box;min-height:44px;max-width:100%;padding:8px 12px;border-radius:12px;border:1px solid #234047;background:#0C181B;color:#F4EDE0;font:inherit;color-scheme:dark}
+.ezcp-ctl input[type="checkbox"]{width:22px;height:22px;accent-color:#D6B25E}
+.ezcp-ctl .ezcp-gold{flex:1;width:auto}
+.ezcp-ctl h2,.ezcp h4{margin:0;font-size:15px;font-weight:700;color:#F4EDE0}
 .ezcp-skel{height:112px;border-radius:22px;background:#172C31;animation:ezub-pulse 1.4s ease-in-out infinite}
 .ezcp-skel.is-tall{height:210px}
 .ezcp .ezhome-focus:focus-visible,.ezcp button:focus-visible{outline:2px solid #D6B25E;outline-offset:2px}
@@ -36729,6 +36869,9 @@ const EZ_CP_REFRESH = 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6';
 const EZ_CP_TRASH = 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14';
 
 function EzCpShell({ kind, title, onNav, onBack, badges, actions, children }) {
+  // A page of the panel opens at its top, wherever the page before it was left.
+  const scroll = useRef(null);
+  React.useLayoutEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [kind]);
   return (
     <div className="ezcp">
       <style>{EZ_UB_CSS + EZ_CP_CSS}</style>
@@ -36738,7 +36881,7 @@ function EzCpShell({ kind, title, onNav, onBack, badges, actions, children }) {
         <div className="ezcp-title"><span>{ezT('panel.brand')}</span><h1>{title}</h1></div>
         {actions || null}
       </header>
-      <div className="ezcp-scroll"><div className="ezcp-wrap">{children}</div></div>
+      <div className="ezcp-scroll" ref={scroll}><div className="ezcp-wrap">{children}</div></div>
       <nav className="ezcp-nav" aria-label={ezT('menu.inbox')}>
         {EZIK_INBOX_TABS.map((t) => (
           <button key={t.id} type="button" className="ezhome-focus" aria-current={kind === t.id ? 'page' : undefined} onClick={() => onNav(t.id)}>
@@ -36766,7 +36909,13 @@ function EzCpMini({ label, value, soft, note }) {
 const ezCpNoFind = (chat) => (chat && chat.read ? Math.round((chat.noFind / chat.read) * 100) : null);
 const ezCpNoFindRose = (now, before) => !!now && !!before && now.read >= 20 && before.read >= 20
   && ezCpNoFind(now) - ezCpNoFind(before) >= 2;
-const EZ_CP_HIDDEN = ['ayah-tafsir'];
+// The qibla is logged beside every prayer and compass open, so on its own it is no section: 408 opens in thirty days
+// against 311 of the prayer and 98 of the compass.
+const EZ_CP_HIDDEN = ['ayah-tafsir', 'qibla'];
+// A section is shown as new for its first six weeks in the log.
+const ezCpFresh = (items, day) => (items || []).filter((r) => r.since && dayGap(r.since, day) <= 42);
+const dayGap = (a, b) => (Date.parse(b.slice(0, 4) + '-' + b.slice(4, 6) + '-' + b.slice(6, 8)) - Date.parse(a.slice(0, 4) + '-' + a.slice(4, 6) + '-' + a.slice(6, 8))) / 86400000;
+const EZ_CP_SLOW_MS = 25000;
 const ezCpSections = (items) => (items || []).filter((r) => EZ_CP_HIDDEN.indexOf(r.section) === -1);
 const ezCpDayLabel = (day) => {
   try {
@@ -36795,19 +36944,28 @@ function EzCpOverview({ data, failed, onGo, onRetry }) {
   }
   const u = data.usage;
   const b = u && u.board;
+  const c = data.chat;
   const since = (b && b.since) || '20261031';
   const unread = data.unread || {};
-  const opens = u ? u.items.reduce((a, r) => a + (r.opens || 0), 0) : null;
   const d1 = b ? ezUbRate(b.d1) : null;
-  const top = ezCpSections(u && u.items).filter((r) => r.opens > 0 && r.section !== 'home').slice(0, 3);
+  const noFind = ezCpNoFind(c);
+  // The last point is the day still running; it is told in words and never drawn as a fall.
+  const whole = b ? b.trend.slice(0, -1) : [];
+  const week = whole.slice(-7);
+  const sections = ezCpSections(data.week && data.week.items).filter((r) => r.opens > 0).slice(0, 6);
+  const fresh = ezCpFresh(data.week && data.week.items, data.day || '');
+  const top = ezCpSections(u && u.items).filter((r) => r.opens > 0).slice(0, 5);
   const collecting = ezT('usage.collecting', { date: ezUbDate(since) });
   const attention = [];
   if (unread.feedback > 0) attention.push({ to: 'feedback', text: ezT('panel.attMessages', { n: unread.feedback }) });
   if (unread.reports > 0) attention.push({ to: 'reports', text: ezT('panel.attReports', { n: unread.reports }) });
-  if (ezCpNoFindRose(data.chat, data.chatBefore)) {
-    attention.push({ to: 'answers', text: ezT('panel.attNoFind', { now: ezCpNoFind(data.chat), before: ezCpNoFind(data.chatBefore) }) });
+  if (ezCpNoFindRose(c, data.chatBefore)) {
+    attention.push({ to: 'answers', text: ezT('panel.attNoFind', { now: noFind, before: ezCpNoFind(data.chatBefore) }) });
   }
-  const count = (n) => (n === null || n === undefined ? '—' : ezUbNum(n));
+  if (c && c.read >= 20 && c.slowMs >= EZ_CP_SLOW_MS) attention.push({ to: 'answers', text: ezCp('attSlow', { n: Math.round(c.slowMs / 1000) }) });
+  // One store's readers gone quiet while the other's are here is a fault to look at, not a slow day.
+  if (b && b.platforms.a >= 20 && b.platforms.i === 0) attention.push({ to: 'usage', text: ezCp('attNoIos') });
+  if (b && b.platforms.i >= 20 && b.platforms.a === 0) attention.push({ to: 'usage', text: ezCp('attNoAndroid') });
   return (
     <>
       <section className="ezcp-card ezcp-hero">
@@ -36817,43 +36975,57 @@ function EzCpOverview({ data, failed, onGo, onRetry }) {
         </div>
         {b ? (
           <>
-            <div className="ezcp-line">
-              <div><span className="ezcp-num">{ezUbNum(b.active)}</span><span className="ezcp-unit">{ezT('panel.devices')}</span></div>
-              {b.activeBefore > 0 ? <span className="ezcp-pill ezub"><EzUbDelta now={b.active} before={b.activeBefore} /></span> : null}
-            </div>
-            <EzUbTrend points={b.trend} since={since} />
+            <div><span className="ezcp-num">{ezUbNum(b.active)}</span><span className="ezcp-unit">{ezT('panel.devices') + ' ' + ezCp('soFar')}</span></div>
+            {whole.length ? <p className="ezcp-soft">{ezCp('yesterday', { n: ezUbNum(whole[whole.length - 1].devices) }) + ' \u00B7 '
+              + ezCp('average', { n: ezUbNum(Math.round(week.reduce((a, p) => a + p.devices, 0) / week.length)) })}</p> : null}
+            <EzUbTrend points={whole} since={since} />
+            <p className="ezcp-soft">{ezCp('trend') + '. ' + ezCp('dayStart') + '.'}</p>
           </>
         ) : <p className="ezcp-soft">{collecting}</p>}
       </section>
       <div className="ezcp-grid3">
-        <EzCpMini label={ezT('panel.sectionOpens')} value={opens === null ? collecting : ezUbNum(opens)} soft={opens === null} />
-        <EzCpMini label={ezT('panel.returnD1')} value={d1 === null ? collecting : d1 + '%'} soft={d1 === null} />
-        <EzCpMini label={ezT('panel.newMessages')} value={count(unread.feedback)} />
+        <EzCpMini label={ezCp('askedToday')} value={c ? ezUbNum(Number.isInteger(c.total) ? c.total : c.read) : '\u2014'} />
+        <EzCpMini label={ezCp('noFindToday')} value={noFind === null ? '\u2014' : noFind + '%'} note={c && c.read ? ezCp('ofAnswers', { n: c.read }) : ''} />
+        <EzCpMini label={ezT('panel.returnD1')} value={d1 === null ? collecting : d1 + '%'} soft={d1 === null} note={b && b.d1 ? ezCp('backOf', { n: b.d1.returned, m: b.d1.cohort }) : ''} />
       </div>
       <section className="ezcp-card">
         <div className="ezcp-line"><h2>{ezT('panel.attention')}</h2>
           {attention.length ? <span className="ezcp-soft">{ezT('panel.attCount', { n: attention.length })}</span> : null}</div>
         {attention.length ? attention.map((a) => (
-          <button key={a.to} type="button" className="ezcp-row ezhome-focus" onClick={() => onGo(a.to)}>
+          <button key={a.text} type="button" className="ezcp-row ezhome-focus" onClick={() => onGo(a.to)}>
             <span>{a.text}</span><small aria-hidden="true">‹</small>
           </button>
         )) : <p className="ezcp-soft">{ezT('panel.attNone')}</p>}
       </section>
-      <div className="ezcp-grid2">
-        <button type="button" className="ezcp-door ezhome-focus" onClick={() => onGo('feedback')}><b>{ezT('inbox.tabFeedback')}</b><span>{ezT('panel.newN', { n: count(unread.feedback) })}</span></button>
-        <button type="button" className="ezcp-door ezhome-focus" onClick={() => onGo('reports')}><b>{ezT('panel.navReports')}</b><span>{ezT('panel.newN', { n: count(unread.reports) })}</span></button>
-        <button type="button" className="ezcp-door ezhome-focus" onClick={() => onGo('usage')}><b>{ezT('panel.navUsage')}</b><span>{b ? ezT('panel.devicesToday', { n: ezUbNum(b.active) }) : collecting}</span></button>
-        <button type="button" className="ezcp-door ezhome-focus" onClick={() => onGo('answers')}><b>{ezT('inbox.tabAnswers')}</b><span>{data.chat ? ezT('panel.lastAnswers', { n: data.chat.read }) : '—'}</span></button>
-      </div>
       <section className="ezcp-card">
-        <div className="ezcp-line"><h2>{ezT('panel.topToday')}</h2>
+        <div className="ezcp-line"><h2>{sections.length ? ezCp('weekTitle') : ezT('panel.topToday')}</h2>
           <button type="button" className="ezcp-link ezhome-focus" onClick={() => onGo('usage')}>{ezT('panel.allSections')}</button></div>
-        <div className="ezub">{top.length ? <EzUbBars rows={top.map((r) => ({ k: r.label, n: r.opens }))} /> : <p className="ezcp-soft">{collecting}</p>}</div>
+        <div className="ezub">{sections.length ? <><p className="ezub-soft">{ezCp('weekHelp')}</p>
+          <EzUbBars rows={sections.map((r) => ({ k: r.label, n: r.opens, tail: <EzUbChange r={r} />, text: ezUbNum(r.opens) + ' \u00B7 ' + ezUbNum(r.devices) }))} /></>
+          : top.length ? <EzUbBars rows={top.map((r) => ({ k: r.label, n: r.opens }))} /> : <p className="ezcp-soft">{collecting}</p>}</div>
       </section>
+      {fresh.length ? (
+        <section className="ezcp-card" data-panel-fresh="1">
+          <h2>{ezCp('freshTitle')}</h2>
+          <p className="ezcp-soft">{ezCp('freshHelp', { d: ezUbDate(fresh[0].since) })}</p>
+          {fresh.map((r) => <div className="ezcp-field" key={r.section}><span>{r.label}{r.section === 'zad' ? <small className="ezcp-soft">{' (' + ezCp('zadHelp') + ')'}</small> : null}</span><b>{ezUbNum(r.opens) + ' \u00B7 ' + ezUbNum(r.devices)}</b></div>)}
+        </section>
+      ) : null}
     </>
   );
 }
 
+const ezCpRoute = (r) => ({ DEEN: ezCp('deen'), GEN: ezCp('gen'), 'legacy-deen': ezCp('oldDeen') }[r] || r);
+const ezCpDepth = (d) => ({ normal: ezT('chat.depthBrief'), brief: ezT('chat.depthBrief'), deep: ezT('chat.depthDetailed'), scholar: ezT('chat.depthScholar') }[d] || d || '\u2014');
+const ezCpKwTime = (at) => (Number.isFinite(at) ? new Date(at + 3 * 3600000).toISOString().slice(11, 16) : '');
+// What the owner looks for in a day of answers. The list holds the newest 200, and each count is of that list.
+const EZ_CP_ANS_FILTERS = [
+  { id: 'all', name: () => ezT('panel.filterAll'), on: () => true },
+  { id: 'nofind', name: () => ezCp('fNofind'), on: (r) => r.outcome === 'nofind' },
+  { id: 'nosource', name: () => ezCp('fNosource'), on: (r) => !(Number(r.cited) > 0) },
+  { id: 'slow', name: () => ezCp('fSlow'), on: (r) => Number(r.first_byte_ms) >= 20000 },
+  { id: 'fault', name: () => ezCp('fFault'), on: (r) => r.outcome === 'fault' },
+];
 const EZ_CP_OUTCOME = { done: ['panel.ansDone', ' is-done'], nofind: ['usage.noFind', ' t-complaint'], fault: ['panel.ansFault', ' t-bug'] };
 
 // One answer as a fingerprint: closed words and counts the log already holds, never the question.
@@ -36863,14 +37035,14 @@ function EzCpAnswerCard({ r }) {
     ['panel.ansLength', ezT('panel.ansWords', { n: r.q_words || 0 })],
     ['panel.ansSources', ezUbNum(r.cited)],
     ['usage.firstChar', Number.isFinite(r.first_byte_ms) ? ezT('usage.seconds', { n: (r.first_byte_ms / 1000).toFixed(1) }) : '\u2014'],
-    ['panel.ansDepth', r.depth || '\u2014'],
+    ['panel.ansDepth', ezCpDepth(r.depth)],
   ];
   return (
     <section className="ezcp-card ezcp-ans">
       <div className="ezcp-msg-meta">
-        <span className="ezcp-tag"><bdi dir="ltr">{r.route || r.path || '\u2014'}</bdi></span>
+        <span className="ezcp-tag"><bdi>{ezCpRoute(r.route || r.path || '\u2014')}</bdi></span>
         <span className={'ezcp-tag' + outcome[1]}>{ezT(outcome[0])}</span>
-        <span dir="ltr">{Number.isFinite(r.at) ? new Date(r.at).toISOString().slice(11, 16) : ''}</span>
+        <span dir="ltr">{ezCpKwTime(r.at)}</span>
       </div>
       <div className="ezcp-ans-facts">
         {facts.map(([k, v]) => <div key={k}><span>{ezT(k)}</span><b>{v}</b></div>)}
@@ -36886,6 +37058,7 @@ function EzCpAnswerCard({ r }) {
 function EzCpAnswers({ rows, day, memo }) {
   const [chat, setChat] = useState(undefined);
   const [more, setMore] = useState(EZ_CP_PAGE);
+  const [pick, setPick] = useState('all');
   useEffect(() => {
     const held = readAuthSession();
     if (!held) { setChat(null); return undefined; }
@@ -36908,26 +37081,35 @@ function EzCpAnswers({ rows, day, memo }) {
   const top = chat && chat.read ? chat.top : [];
   const rest = chat ? chat.read - top.reduce((a, r) => a + r.n, 0) : 0;
   const share = (n) => Math.round((n / chat.read) * 100) + '%';
+  const total = chat && Number.isInteger(chat.total) ? chat.total : null;
+  const shown = rows.filter((EZ_CP_ANS_FILTERS.find((f) => f.id === pick) || EZ_CP_ANS_FILTERS[0]).on);
   return (
     <>
       <section className="ezcp-card ezcp-hero">
         <div className="ezcp-line">
-          <span className="ezcp-sub">{ezT('panel.answersToday')}</span>
+          <span className="ezcp-sub">{ezCp('answersOf')}</span>
           <span className="ezcp-soft">{ezCpDayLabel(day)}</span>
         </div>
-        <div><span className="ezcp-num">{rows.length >= 200 ? '200+' : ezUbNum(rows.length)}</span><span className="ezcp-unit">{ezT('panel.answerUnit')}</span></div>
-        <p className="ezcp-soft">{ezT('panel.readLast', { n: 200 })}</p>
+        <div><span className="ezcp-num">{total !== null ? ezUbNum(total) : rows.length >= 200 ? '200+' : ezUbNum(rows.length)}</span><span className="ezcp-unit">{ezT('panel.answerUnit')}</span></div>
+        <p className="ezcp-soft">{ezCp('lastRead', { n: rows.length }) + '. ' + ezCp('dayStart') + '.'}</p>
       </section>
       <EzCpQuality chat={chat} />
       {top.length ? (
         <section className="ezcp-card ezub">
           <h2>{ezT('usage.topKinds')}</h2>
-          <EzUbBars rows={[...top.map((r) => ({ k: r.k, n: r.n, text: share(r.n) })), ...(rest > 0 ? [{ k: ezT('panel.others'), n: rest, text: share(rest) }] : [])]} />
+          <EzUbBars rows={[...top.map((r) => ({ k: ezCpRoute(r.k), n: r.n, text: share(r.n) })), ...(rest > 0 ? [{ k: ezT('panel.others'), n: rest, text: share(rest) }] : [])]} />
         </section>
       ) : null}
-      <div className="ezcp-line"><h2 className="ezcp-h">{ezT('panel.latestAnswers')}</h2><span className="ezcp-soft">{ezT('panel.fingerprint')}</span></div>
-      {rows.slice(0, more).map((r) => <EzCpAnswerCard key={r.trace} r={r} />)}
-      {rows.length > more ? <button type="button" className="ezcp-more ezhome-focus" onClick={() => setMore(more + EZ_CP_PAGE)}>{ezT('panel.moreAnswers')}</button> : null}
+      <div className="ezcp-line"><h2 className="ezcp-h">{ezT('panel.latestAnswers')}</h2><span className="ezcp-soft">{ezT('panel.fingerprint') + ' \u00B7 ' + ezCp('kwTime')}</span></div>
+      <div className="ezcp-chips">
+        {EZ_CP_ANS_FILTERS.map((f) => (
+          <button key={f.id} type="button" className="ezcp-chip-btn ezhome-focus" aria-pressed={pick === f.id}
+            onClick={() => { setPick(f.id); setMore(EZ_CP_PAGE); }}>{f.name() + ' \u00B7 ' + rows.filter(f.on).length}</button>
+        ))}
+      </div>
+      {shown.length ? null : <p className="ezcp-soft">{ezCp('fEmpty')}</p>}
+      {shown.slice(0, more).map((r) => <EzCpAnswerCard key={r.trace} r={r} />)}
+      {shown.length > more ? <button type="button" className="ezcp-more ezhome-focus" onClick={() => setMore(more + EZ_CP_PAGE)}>{ezT('panel.moreAnswers')}</button> : null}
     </>
   );
 }
@@ -37213,7 +37395,7 @@ function EzikInboxSheet({ onBack, onRead, onCount }) {
           {kind === 'reports' ? (
             <>
               {typeof it.user === 'string' && it.user ? <div><h3>{ezT('inbox.reportQuestion')}</h3><p dir="auto">{it.user}</p></div> : null}
-              {typeof it.ai === 'string' && it.ai ? <div><h3>{ezT('inbox.reportAnswer')}</h3><p dir="auto">{it.ai}</p></div> : null}
+              {typeof it.ai === 'string' && it.ai ? <div><h3>{ezT('inbox.reportAnswer')}</h3><p dir="auto">{ezCpUntag(it.ai)}</p></div> : null}
               {it.text ? <div className="ezcp-note"><h3>{ezT('inbox.reportNote')}</h3><p dir="auto">{it.text}</p></div> : null}
             </>
           ) : <p className="ezcp-big" dir="auto">{it.text}</p>}
@@ -37224,7 +37406,7 @@ function EzikInboxSheet({ onBack, onRead, onCount }) {
           {it.contact ? <div className="ezcp-field"><span>{ezT('inbox.contact')}</span><span dir="auto">{it.contact}</span></div> : null}
           {kind === 'reports'
             ? <div className="ezcp-field"><span>{ezT('panel.source')}</span><span>{ezikInboxSourceK(it.source) ? ezT(ezikInboxSourceK(it.source)) : '—'}</span></div>
-            : <div className="ezcp-field"><span>{ezT('panel.device')}</span><span className="ezcp-soft">{ezT('usage.pending')}</span></div>}
+            : null}
           <div className="ezcp-field"><span>{ezT('panel.version')}</span><span dir="ltr">{ezikInboxAppv(it.appv)}</span></div>
         </section>
         {open.reply && open.reply.text ? (
@@ -37295,9 +37477,10 @@ function EzikInboxSheet({ onBack, onRead, onCount }) {
   const tabTitle = (EZIK_INBOX_TABS.find((t) => t.id === kind) || EZIK_INBOX_TABS[0]).k;
   return (
     <EzCpShell kind={kind} title={ezT(tabTitle)} onNav={switchKind} onBack={back} badges={badges} actions={headActions}>
+      {kind === 'overview' ? <EzCpOverview data={over} failed={overFailed} onGo={switchKind} onRetry={refresh} /> : null}
+      {kind === 'overview' ? <h2 className="ezcp-h">{ezCp('controls')}</h2> : null}
       {kind === 'overview' ? <EzPanelControls /> : null}
       {kind === 'overview' ? <EzPanelHealth /> : null}
-      {kind === 'overview' ? <EzCpOverview data={over} failed={overFailed} onGo={switchKind} onRetry={refresh} /> : null}
       {/* «المحدَّد» -- the bar that names how many are ticked and is the only way to erase them. */}
       {picking ? (
         <div style={s.inboxBar}>
@@ -37342,10 +37525,9 @@ function EzikInboxSheet({ onBack, onRead, onCount }) {
             <EzCpMini label={ezT('panel.answered')} value={ezUbNum(tally('answered'))} />
           </div>
         ) : (
-          <div className="ezcp-grid3">
+          <div className="ezcp-grid2">
             <EzCpMini label={ezT('inbox.stateNew')} value={ezUbNum(tally('new'))} />
-            <EzCpMini label={ezT('panel.inReview')} value={ezT('usage.pending')} soft />
-            <EzCpMini label={ezT('panel.closed')} value={ezUbNum(tally('read'))} />
+            <EzCpMini label={ezT('panel.closedOne')} value={ezUbNum(tally('read'))} />
           </div>
         )
       ) : null}
@@ -37361,10 +37543,10 @@ function EzikInboxSheet({ onBack, onRead, onCount }) {
       ) : null}
       {kind === 'answers' ? (
         <div style={{ margin: '8px 0' }}>
-          <select value={ansDay} onChange={(e) => setAnsDay(e.target.value)} dir="ltr"
+          <select value={ansDay} onChange={(e) => setAnsDay(e.target.value)}
             aria-label={ezT('inbox.tabAnswers')} className="ezhome-focus"
             style={{ font: 'inherit', minHeight: 44, padding: '6px 10px', borderRadius: 12, border: '1px solid var(--a3-line, #ccc)', background: 'transparent', color: 'inherit' }}>
-            {ezikAnswerLogDays().map((d) => <option key={d} value={d}>{d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8)}</option>)}
+            {ezikAnswerLogDays().map((d) => <option key={d} value={d}>{ezCpDayLabel(d)}</option>)}
           </select>
         </div>
       ) : null}
@@ -51755,7 +51937,7 @@ function MemorizeScreen({ profile, onExit, onPlayVerse, onPlaySurah, onStopAudio
       if (runIdRef.current !== myRun) return;
       const elapsed = performance.now() - t0;
       // Item 86: with the children's recording the repetition is already in the audio, so only the short pause follows.
-      const pause = prefs.kids ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));
+      const pause = prefs.kids && !MEM86_KIDS_BY_RECITER[`${selectedSurah}:${a}`] ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));
       await new Promise((r) => { adnanTimeoutRef.current = setTimeout(r, pause); });
       if (runIdRef.current !== myRun) return;
     }
