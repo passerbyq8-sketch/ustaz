@@ -3677,6 +3677,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.versesDropped) ? { versesDropped: t.versesDropped } : {}),
           // CC47 N: the sentences with nobody named that were given the name of the man their page is of (a number, on a turn that had one)
           ...(Number.isInteger(t.schoolsUntold) ? { schoolsUntold: t.schoolsUntold } : {}), // CC48 X
+          ...(Number.isInteger(t.schoolsGiven) ? { schoolsGiven: t.schoolsGiven } : {}), // CC50 U
           ...(Number.isInteger(t.marksLent) ? { marksLent: t.marksLent } : {}), ...(Number.isInteger(t.nobodysHeld) ? { nobodysHeld: t.nobodysHeld } : {}), // CC48 M
           ...(Number.isInteger(t.sayersWritten) ? { sayersWritten: t.sayersWritten } : {}),
           // CC47 B (the brief setting; each a number, on a turn that had one): the kept rows the writer was not handed, and the paragraphs over the ceiling that were not sent
