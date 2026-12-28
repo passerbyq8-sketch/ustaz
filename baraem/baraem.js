@@ -468,18 +468,36 @@
   B.askBlock = function (rows, sig, head) {
     return Promise.all(rows.map(function (r) { return fetch(r.url, { signal: sig || undefined, headers: head || undefined }).then(function (x) { if (!x || x.status !== 200) throw new Error('http'); return x.blob(); }); }));
   };
+  function blockKey(rows) { return rows.map(function (r) { return r.url; }).join(' '); }
+  function keptBlock(rows) { return (B.keptReady || Promise.resolve(false)).then(function (x) { return x ? Promise.all(rows.map(function (r) { return B.kept(r.url); })) : null; }); }
+  // ORDER KIDS17, C1: the parent has left the name box and is still choosing the age: the block of the name just written is asked for now, so that
+  // the first opening greets the child by name on a slow line too. The whole block, as ever. A name that stands in both lists is left for the
+  // welcome, which knows the companion: asking for both its blocks would show the one name they share.
+  var early = null;   // { key, ac, p }: that asking, while it is under way
+  B.nameEarly = function (name) {
+    B.packReady.then(function () {
+      var gs = ['boy', 'girl'].filter(function (g) { return nameRow(name, g); }), rows = gs.length === 1 && !B.netDown ? B.nameBlock({ name: name, gender: gs[0] }) : [], key = blockKey(rows), me;
+      if (!rows.length || (blockIn && blockIn.key === key) || (early && early.key === key)) return;
+      if (early && early.ac) early.ac.abort();   // another name was written before
+      me = early = { key: key, ac: window.AbortController ? new AbortController() : null };
+      function over() { if (early === me) early = null; }
+      me.p = keptBlock(rows).then(function (kept) { return kept && kept.every(Boolean) ? kept : B.askBlock(rows, me.ac && me.ac.signal); }).then(function (b) { if (early === me) blockIn = { key: key, bytes: b }; over(); return b; }, function (e) { over(); throw e; });
+      me.p.catch(function () {});
+    });
+  };
   // the child's clip as bytes, or null when it is not in within ms: then what is still on its way is let go of (the general greeting goes
   // first on a slow line), and the whole block is asked for once more in the calm, so that the browser has it for the next time.
   B.nameVoice = function (child, ms) {
-    var rows = B.nameBlock(child), at = rows.map(function (r) { return r.mine; }).indexOf(true), key = rows.map(function (r) { return r.url; }).join(' ');
+    var rows = B.nameBlock(child), at = rows.map(function (r) { return r.mine; }).indexOf(true), key = blockKey(rows);
     if (at < 0) return Promise.resolve(null);
     if (blockIn && blockIn.key === key) return Promise.resolve(blockIn.bytes[at]);
     function got(b) { blockIn = { key: key, bytes: b }; return b; }
     return new Promise(function (res) {
-      var ac = window.AbortController ? new AbortController() : null, late = false, done = false, tm = setTimeout(function () { late = true; if (ac) ac.abort(); end(null); later(); }, ms);
+      var was = early && early.key === key ? early : null, ac = was ? was.ac : window.AbortController ? new AbortController() : null, late = false, done = false, tm = setTimeout(function () { late = true; if (ac) ac.abort(); end(null); later(); }, ms);
       function end(x) { if (done) return; done = true; clearTimeout(tm); res(x); }
       function later() { if (B.netDown) return; var p = blockLate = B.inCalm(function (sig) { return B.askBlock(rows, sig).then(got); }).catch(function () {}).then(function () { if (blockLate === p) blockLate = null; }); }
-      (B.keptReady || Promise.resolve(false)).then(function (x) { return x ? Promise.all(rows.map(function (r) { return B.kept(r.url); })) : null; }).then(function (kept) {
+      if (was) { blockLate = was.p.then(function (b) { end(b[at]); }, function () { end(null); }); return; }   // asked for while the entry was being filled in: the same asking, not a second one
+      keptBlock(rows).then(function (kept) {
         if (late) return;
         if (kept && kept.every(Boolean)) return end(got(kept)[at]);   // kept on this device: nothing is asked
         var p = B.askBlock(rows, ac && ac.signal).then(function (b) { end(got(b)[at]); });
@@ -491,7 +509,7 @@
   // anew and when the network is back
   B.nameKeep = function () { if (B.keptAny && !B.netDown) B.offReady().then(function (o) { return o.keepBlock(); }).catch(function () {}); };
   B.blockWait = function () { return blockLate || Promise.resolve(); };
-  B.blockHeld = function (rows) { return blockIn && blockIn.key === rows.map(function (r) { return r.url; }).join(' ') ? blockIn.bytes : null; };
+  B.blockHeld = function (rows) { return blockIn && blockIn.key === blockKey(rows) ? blockIn.bytes : null; };
 
   // ---------- the voice: one element, one clip at a time ----------
   var audio = null, cur = null;
