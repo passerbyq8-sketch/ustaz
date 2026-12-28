@@ -155,7 +155,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     'DEPTH_FREE_TRIAL', 'RFC_V05_MODE', 'RFC_V05_LEGACY_POLICY', 'LEDGER_RAG', 'VERCEL_ENV', 'VERCEL_URL', 'FOUNDER_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
     'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'ANTHROPIC_API_KEY', 'BRAVE_API_KEY', 'LIVE_WORLD_V2', 'BW2_RETRIEVAL_MS', 'BW2_JUDGE_MS', 'BW_FAST_MODEL',
     'PROPHET_ASCRIPTION_BLOCK', 'BW2_CONTINUE', 'FRONT_SORTER_V1', 'REQUEST_PLAN_V1', 'REQUEST_PLAN_MODEL', 'MODEL_STANDARD', 'MODEL', 'CC30_E2_SECTIONS',
-    'CC45_M_SCHOOLS', 'CC45_W_OPENING', 'CC45_W_AMOUNT', 'CC45_W_HADITH', 'CC45_W_BRIEF', 'CC45_N_NAMED', 'CC45_S_SENIOR', 'CC49_A_EACH'];
+    'CC45_M_SCHOOLS', 'CC45_W_OPENING', 'CC45_W_AMOUNT', 'CC45_W_HADITH', 'CC45_W_BRIEF', 'CC45_N_NAMED', 'CC45_S_SENIOR', 'CC49_A_EACH', 'CC49_C_PASSAGE'];
   // ORDER CC45 (2026-12-27): the switches of that order's words to the writer. The turns recorded for this guard were recorded before them (row T-CC45).
   const CC45_WRITER_ROWS = ['CC45_M_SCHOOLS', 'CC45_W_OPENING', 'CC45_W_AMOUNT', 'CC45_W_HADITH', 'CC45_W_BRIEF', 'CC45_N_NAMED', 'CC45_S_SENIOR']; // (N: rule 21 on a turn that asks a named scholar's saying where no kept row is his; none of the recorded turns is one)
   const saved = {};
@@ -214,6 +214,7 @@ const sha = (text) => crypto.createHash('sha256').update(String(text || '')).dig
     // question is told them now. They run with those switches off, the configuration they were recorded in; row T-CC45 sets them on and holds what moves.)
     for (const k of CC45_WRITER_ROWS) process.env[k] = 'off';
     process.env.CC49_A_EACH = 'off'; // (ORDER CC49 A: nor were the eleven searches of the senior scholars made on them, beside the general one; rows CC49-Aa to Ag, speed-bw2)
+    process.env.CC49_C_PASSAGE = 'off'; // (ORDER CC49 C: and an encyclopedia row was handed to their writer without the passage the judge kept it on; rows CC49-Ca to Ce, speed-bw2)
     Object.assign(process.env, env);
     LEDGER_REDIS.__setRedisForTest(null);
     FLAG.__resetFlagCacheForTest();
