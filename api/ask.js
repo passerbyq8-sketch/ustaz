@@ -41,7 +41,7 @@ import { addresseeFor, addressLineFor } from '../lib/sync/memory.js';
 import { classifyRoute, createSourceFilter, isReligiousText, normalizeArabic, isRulingFrame } from '../lib/route-classify.js';
 import { verifyAttributedReply } from '../lib/attribution.js';
 import { planAsk, unattributedNote, REASON, ambiguousScholarPrompt, NEEDS_MATERIAL } from '../lib/ask-plan.js';
-import { namedScholarsIn } from '../lib/before-writing-v2.js'; // ITEM 35-D4 C4 (a) (brain35-5 Z4): the roster reader, for the identity builder
+import { namedScholarsIn, wakeEncyclopedia } from '../lib/before-writing-v2.js'; // ITEM 35-D4 C4 (a) (brain35-5 Z4): the roster reader, for the identity builder
 import { consistencyProblems, screenDraft, NO_ATTRIBUTION_AVAILABLE } from '../lib/policy/consistency-gate.js';
 import { sourcesAddressingSubject, phraseVariants, buildClaimInstruction, verifyClaims, CLAIM_REFUSAL } from '../lib/claim-gate.js';
 // THE PARALLEL PATH'S SWITCH, AND ONLY THE SWITCH. lib/ledger/flag.js is a few env reads and,
@@ -955,6 +955,7 @@ export default async function handler(req, res) {
   const messages = providerMessages(body.messages);
   if (!messages) { res.setHeader('X-Murabbi-Refused', 'shape'); return res.status(400).json({ error: 'invalid messages' }); }
   body.messages = messages;
+  if (beforeWritingV2Decision().enabled) wakeEncyclopedia(reader.band); // CC51 C: the encyclopedia's worker opens while the request waits for its caps and its reading (an adult's; nothing waits for it here)
 
   // Per-IP ask throttle (fail-open): the minute and day windows of THIS address, and nothing
   // global (lib/ratelimit.js checkAskLimit). It sits after the body was validated, so a
@@ -3612,6 +3613,7 @@ export default async function handler(req, res) {
           markerSeen: t.markerSeen, takhrijLookups: t.takhrijLookups, takhrijMs: t.takhrijMs,
           takhrijMatched: t.takhrijMatched, pinnedRows: t.pinnedRows, pinnedChars: t.pinnedChars,
           encyclopediaCold: t.encyclopediaCold,
+          ...(t.encycWithout ? { encycWithout: t.encycWithout } : {}), ...(t.encycMore === true ? { encycMore: true } : {}), // CC51 C: the turn went on without it, and why (a closed word); it was waited for past the gather's limit
           encycIndex: t.encycIndex, // CC30 E1: how this process opened the encyclopedia's index (a closed word: none, prebuilt, built)
           // SPEED FIX 3, C4: units released by a hadith proof.
           unitsProvedHadith: t.unitsProvedHadith,
