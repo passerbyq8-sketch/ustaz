@@ -528,6 +528,14 @@ const KEEP_FIELDS = [
   // quotes their verse nor names it by sura and number. Printed on an adult's written turn of one question of the before-writing road where the row
   // CC45_V_VERSE is not off, and on no other. A number: never a verse, a sura's name or a word of the reply. Rows CC45-Va to Vd (speed-bw2).
   'versesDropped',
+  // CC47 N (order of 2026-12-27): the units that were given their man's name (a number)
+  'sayersWritten',
+  // CC48 M (order of 2026-12-28): the sentences a later mark of their paragraph carried, and those held because the held one before them named their holder (two numbers)
+  'marksLent', 'nobodysHeld',
+  // CC48 X (the same order): the schools whose view stands in the turn's rows and did not reach the reader, for which nothing was said (a number)
+  'schoolsUntold',
+  // CC47 B (the same order): the kept rows the writer was not handed, the paragraphs over the ceiling (two numbers)
+  'rowsLeftOut', 'parasUnsent',
   // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
   // of the before-writing road where the row CC45_N_NAMED is not off, and on no other: namedAsked (0/1: the question names one scholar of the fatwa
   // store and the route says his saying is asked); namedTwoMen (1: he is one of two men of one family name and the part did not act); with
@@ -535,6 +543,11 @@ const KEEP_FIELDS = [
   // namedHeld (the units held because they name him), namedNoHandover (0/1: a hand-over to the older road was stood down). Numbers: never his
   // name, his id, a row or a word of the question or the reply. Rows CC45-Na to Ng (speed-bw2).
   'namedAsked', 'namedTwoMen', 'namedKept', 'namedAbsence', 'namedHeld', 'namedNoHandover',
+  // CC49 A (order of 2026-12-28). [bw2] -- seven numbers of the searches of the fatwa store made for each senior scholar beside the general one, printed on an
+  // adult's written turn of one question of the before-writing road that made them, and on no other: seniorsAsked (the searches), seniorsLate (those that had
+  // not answered at the gather's deadline), seniorsFailed, seniorsMs (their time together), seniorsFound (the pages they brought), seniorsShown (those shown
+  // to the judge beside today's rows), seniorsKept (those it kept; -1: its request of them failed). Numbers: never a name, an id, a row or a word. Rows CC49-Aa to Ag.
+  'seniorsAsked', 'seniorsLate', 'seniorsFailed', 'seniorsMs', 'seniorsFound', 'seniorsShown', 'seniorsKept',
   // CC45 S (order of 2026-12-27). [bw2] -- three numbers of the senior scholars' rows, printed on an adult's written turn of one question of the
   // before-writing road where the row CC45_S_SENIOR is not off, and on no other: seniorRows (the rows kept for the writer whose sayer is on the
   // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a

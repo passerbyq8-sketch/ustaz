@@ -841,7 +841,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await turn({ question: b5.q, reading: readingFor('B5'), deps: plain.deps });
     const once = count(plain.calls);
     const beside = makeDeps({ rows: iddaRows, writerText: IDDA.replace(/\.$/u, '') + ' [[1]].' });
-    const pre = BW.startBw2Pregather({ question: b5.q, runtime: 'STORED_FIQH', env: { BW2_RETRIEVAL_MS: '400' }, deps: beside.deps });
+    const pre = BW.startBw2Pregather({ question: b5.q, runtime: 'STORED_FIQH', env: { BW2_RETRIEVAL_MS: '400' }, deps: beside.deps, seniors: true }); // (CC49 A: as the handler starts it on an adult's written turn -- the senior scholars are asked here and not again)
     const b5Turn = await turn({ question: b5.q, reading: readingFor('B5'), pregather: pre, deps: beside.deps });
     ok('H5a a plain question (the plan asks the sources what the patterns asked): the gather that ran beside the reading is the turn\'s, nothing is asked twice',
       once > 0 && count(beside.calls) === once && b5Turn.out.telemetry.pregather === BW.BW2_PREGATHER.reused && b5Turn.text.includes('ثلاثة قروء'), [once, count(beside.calls)]);

@@ -1867,6 +1867,7 @@ export default async function handler(req, res) {
       gatherFor = (question, asked = null, { half = false } = {}) => startBw2Pregather({
         question, holdCut: band === 'adult', asked: band === 'adult' && Array.isArray(asked) ? asked : null,
         keepUnheld: keepPieces && !half, // CC31 D2; CC32 K2: the religious half of a turn of two is cut as CC27 B2 cuts it
+        seniors: !half && !spoken, // CC49 A: a written turn that is no half of a message of two may ask each senior scholar beside the general search
         runtime: lexicalRuntimeOfRequest === 'GENERAL' ? 'STORED_FIQH' : lexicalRuntimeOfRequest,
         band, libFlagValue, libToken, lessonsToken: band === 'adult' ? libToken : '',
         takhrijWired: takhrijDecision().enabled && band === 'adult' && libFlagValue === 'on' && libToken !== '',
@@ -3674,12 +3675,21 @@ export default async function handler(req, res) {
           // CC45 (order of 2026-12-27; each a number, on a turn its part acts on and on no other). V: the verse cards dropped at the end of the reply
           // because what was released neither quotes their verse nor names it by sura and number
           ...(Number.isInteger(t.versesDropped) ? { versesDropped: t.versesDropped } : {}),
+          // CC47 N: the sentences with nobody named that were given the name of the man their page is of (a number, on a turn that had one)
+          ...(Number.isInteger(t.schoolsUntold) ? { schoolsUntold: t.schoolsUntold } : {}), // CC48 X
+          ...(Number.isInteger(t.marksLent) ? { marksLent: t.marksLent } : {}), ...(Number.isInteger(t.nobodysHeld) ? { nobodysHeld: t.nobodysHeld } : {}), // CC48 M
+          ...(Number.isInteger(t.sayersWritten) ? { sayersWritten: t.sayersWritten } : {}),
+          // CC47 B (the brief setting; each a number, on a turn that had one): the kept rows the writer was not handed, and the paragraphs over the ceiling that were not sent
+          ...(Number.isInteger(t.rowsLeftOut) ? { rowsLeftOut: t.rowsLeftOut } : {}), ...(Number.isInteger(t.parasUnsent) ? { parasUnsent: t.parasUnsent } : {}),
           // N: a scholar asked for by name -- his saying is asked (0/1); with 1: the kept rows that are his, the server's line that his text is absent
           // was said (0/1), the units held because they name him, a hand-over to the older road stood down (0/1); 1 where he is one of two men of
           // one family name and the part did not act
           // S: the senior scholars' rows -- the kept rows shown to the writer under the owner's tag (a number), the owner's line written (0/1), a
           // stored fatwa stood down because a tagged row is among the kept and its own sayer is not on the roster (0/1)
           ...(Number.isInteger(t.seniorRows) ? { seniorRows: t.seniorRows, seniorLine: t.seniorLine, seniorBoxDown: t.seniorBoxDown } : {}),
+          // CC49 A: the searches asked of one senior scholar each, those late and failed, the longest wait (ms), the pages they handed back, those the judge was shown in a request of their own, and
+          // those it kept (-1: that request failed) -- numbers, on a turn that waited for them
+          ...(Number.isInteger(t.seniorsAsked) ? { seniorsAsked: t.seniorsAsked, seniorsLate: t.seniorsLate, seniorsFailed: t.seniorsFailed, seniorsMs: t.seniorsMs, seniorsFound: t.seniorsFound, seniorsShown: t.seniorsShown, seniorsKept: t.seniorsKept } : {}),
           ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),
           ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the
@@ -3802,14 +3812,25 @@ export default async function handler(req, res) {
       // turn the text is held to its end and read against the table first. Everywhere else the closed word says why, and the turn is as before.
       if (!estateTurn && band === 'adult' && !spoken && cureOn('SH') && !generalWriter && !halves && !taskBeside && !documentAsked && !(onRoad && besideWord.word) && asksEstateDivision(questionText)) {
         const { readEstate, workEstate, estateBlock, estateLine, estateExplanation } = await import('../lib/estate-reply.js');
-        const work = workEstate(readEstate(questionText)); let why = work.why;
+        // CC47 R: THE ROWS CARRY THEIR REASONS AND NO MODEL IS ASKED. MEASURED (LIVE36 Q2): the table left at once and then the reader waited 20 to 30 seconds for a writer whose words
+        // could only repeat it or contradict it. Each row now says why, in the owner's sentence for the rule that gave the share, and the turn closes under the
+        // block: no writer, no search, no reviewer, by this road's own closing below. Off: the block and the writer of before.
+        const reasons = cureOn('RR');
+        const work = workEstate(readEstate(questionText, { more: reasons })); let why = work.why;
         if (!why) {
-          const block = estateBlock(work);
+          work.closer = cureOn('RL'); // CC48 L: a row whose reason was missing or not quite its case has the owner's nearer sentence (lib/cc48-lines.js)
+          work.unsaid = !cureOn('RS'); // CC48 R2: no reason is shown to a reader until the owner's sitting on the books of inheritance
+          const block = estateBlock(work, { reasons });
           if (liveFreeBrainUnits.push({ piece: block, text: block })) estateTurn = { block, line: estateLine(work), keep: (text) => estateExplanation(text, work), lost: false };
           else why = 'no_stream';
           if (estateTurn && onRoad) besideWord.close(); // the road has begun to speak: a later word changes nothing (lib/turn-kind.js)
         }
         console.log('[estate]', { seat: 'shares', used: estateTurn ? 1 : 0, why, persons: estateTurn ? work.rows.length : 0 });
+        if (estateTurn && reasons) {
+          freeUpstream.cleanup();
+          answerLog.note({ path: 'free-brain', hits: hitsFromSpend([]), held: {}, continued: 0, truncated: false, ...sourceNoteFields(readerSources('free-brain', [])) });
+          return emitFreeBrain('', []); // (the [estate] line above is this turn's line: the [free-brain/turn] line is the loop's, and the loop was not run)
+        }
       }
       let out;
       try {

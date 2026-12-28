@@ -407,12 +407,25 @@ function libraryPlain(markup) {
       const chipsOf = (t) => [...t.matchAll(new RegExp('<book author="[^"]+"[^>]*>' + COLL_F + '</book>', 'gu'))].length;
       const unitE = await withK43('off', () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
       const chipsE = chipsOf(unitE.text); const citedE = seenE.refs.length; seenE.refs = [];
-      const unitEK = await withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })));
+      // (CC47 L: this writer cuts each fatwa's text at fourteen words, and in two of them the cut falls just after a question mark: the opening was held and "knowing that." went out on
+      // its mark, with a card. With the row of CC47 L on those two ends are held with their openings, and the cards fall under the ceiling: so the ceiling is pinned with that row off)
+      // (CC48 M: what follows a held sentence that named its holder is held with it, these two ends among them: the arm of before is with the row of CC48 M off too)
+      const withL47 = async (word, fn) => { const names = ['CC47_L_LEANS', 'CC48_M_MARK', 'CC48_C_SIX']; const keep = names.map((n) => process.env[n]); for (const n of names) { if (n === 'CC48_C_SIX') process.env[n] = 'off'; /* (CC48 C: these two rows measure the ceiling of cards, not the six paragraphs) */ else if (word === null) delete process.env[n]; else process.env[n] = word; } try { return await fn(); } finally { names.forEach((n, i) => { if (keep[i] === undefined) delete process.env[n]; else process.env[n] = keep[i]; }); } };
+      const unitEK = await withL47('off', () => withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }))));
       const UNITS_K = await esm('lib/bw2-units.js');
       ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards, as the chips of books do -- three with the row of CC43 K off (the cap of before), the turn\'s one ceiling (BW2_TURN_CARDS) with it not set, the rest counted left out; the reply carries no link',
         citedE >= 4 && chipsE === 3 && !/https?:\/\//u.test(unitE.text)
         && seenE.refs.length === citedE && citedE > UNITS_K.BW2_TURN_CARDS && chipsOf(unitEK.text) === UNITS_K.BW2_TURN_CARDS && unitEK.out.telemetry.cardsOverCeiling >= 1 && UNITS_K.BW2_TURN_CARDS + unitEK.out.telemetry.cardsOverCeiling + (unitEK.out.telemetry.cardsNeverSupported || 0) <= citedE && unitEK.out.telemetry.cardsSent === UNITS_K.BW2_TURN_CARDS && !/https?:\/\//u.test(unitEK.text) && !('cardsOverCeiling' in unitE.out.telemetry),
         ascii(JSON.stringify({ cited: citedE, chips: chipsE, chipsK: chipsOf(unitEK.text), over: unitEK.out.telemetry.cardsOverCeiling, never: unitEK.out.telemetry.cardsNeverSupported })));
+      const refsL = seenE.refs.length; seenE.refs = []; const unitEL = await withL47(null, () => withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE })))); seenE.refs = [];
+      const unitC48 = await withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }))); seenE.refs = [];
+      ok('CC48-Ce AS IT SHIPS, IN THE BRIEF SETTING: the same reply, thirteen fatwas each cited in a sentence of one paragraph, each sentence on a line of its own for the card under it -- six go out, each with its card, and the rest is counted as not sent',
+        chipsOf(unitC48.text) === 6 && unitC48.out.telemetry.unitsReleased === 6 && unitC48.out.telemetry.parasUnsent >= 1, ascii(JSON.stringify({ chips: chipsOf(unitC48.text), released: unitC48.out.telemetry.unitsReleased, unsent: unitC48.out.telemetry.parasUnsent })));
+      const proseL = (t) => t.replace(/<book[\s\S]*?<\/book>/gu, '').split(/\n+/u).map((x) => x.trim()).filter(Boolean); const goneL = proseL(unitEK.text).filter((x) => !proseL(unitEL.text).includes(x));
+      ok('CC47-Le THE END OF A QUOTED QUESTION WHOSE OPENING WAS HELD: on the same reply, with the row of CC47 L not set, two sentences alone go out no more -- each the few words left after a question mark, held with the opening that names their shaykh -- and no card of theirs is sent; every other sentence is the same, in its order',
+        refsL === citedE && goneL.length === 2 && goneL.every((x) => x.split(/\s+/u).length <= 3) && proseL(unitEL.text).every((x, i, all) => proseL(unitEK.text).includes(x) && (i === 0 || proseL(unitEK.text).indexOf(all[i - 1]) <= proseL(unitEK.text).indexOf(x)))
+        && unitEL.out.telemetry.heldDependentOnHeld === (unitEK.out.telemetry.heldDependentOnHeld || 0) + 2 && unitEL.out.telemetry.unitsReleased === unitEK.out.telemetry.unitsReleased - 2 && chipsOf(unitEL.text) === unitEL.out.telemetry.unitsReleased,
+        ascii(JSON.stringify({ gone: goneL, held: [unitEK.out.telemetry.heldDependentOnHeld, unitEL.out.telemetry.heldDependentOnHeld], released: [unitEK.out.telemetry.unitsReleased, unitEL.out.telemetry.unitsReleased], chips: chipsOf(unitEL.text) })));
       // the record itself, through the adapter's own reader
       const FSVF = await esm('lib/fatwa-service.js');
       const ctxF = { resolvedTopic: recF.title, currentQuestion: recF.title };
@@ -444,6 +457,8 @@ function libraryPlain(markup) {
       const [, q2, title2, host2, id2] = cases[0];
       // (CC30 F3: these rows are F2's, with today's cut -- each search's four, the turn's six, a part's two; F3's own rows follow this block)
       const keepF3of2 = process.env.CC30_F3_RANK_THEN_CUT; process.env.CC30_F3_RANK_THEN_CUT = 'off';
+      // (CC49 A: and they count the requests of the general search: the eleven searches of the senior scholars beside it are off here -- rows CC49-Aa to Ag, speed-bw2)
+      const keepA49 = process.env.CC49_A_EACH; process.env.CC49_A_EACH = 'off';
       const RANK2 = new URL(FSV2.FATWA_RANK_BASE).host;
       const pool2 = new Map();
       for (const e of Object.values(STORE)) { let j = null; try { j = JSON.parse(e.body); } catch { continue; } for (const r of (j && j.results) || []) if (r && r.uid) pool2.set(String(r.uid), r); }
@@ -573,6 +588,7 @@ function libraryPlain(markup) {
         ascii(JSON.stringify({ err: !!errC && (errC.fatwaRank || null), tool: outC.rank || null, counts: countsC, gather: [searchesOf(logG).length, gG.fatwaRank] })));
       open2();
       if (keepF3of2 === undefined) delete process.env.CC30_F3_RANK_THEN_CUT; else process.env.CC30_F3_RANK_THEN_CUT = keepF3of2;
+      if (keepA49 === undefined) delete process.env.CC49_A_EACH; else process.env.CC49_A_EACH = keepA49;
     }
 
     // ---------------------------------------------------------------- CC30 F3 (2026-12-21): CUT AFTER RANKING
@@ -2785,8 +2801,14 @@ function libraryPlain(markup) {
       const cited27 = (r) => r.out.telemetry.unitsReleased === 1 && r.out.telemetry.unitsHeld === 0 && r.out.telemetry.readerSourceCount === 1 && !r.text.includes('ZZ-NO-ROW');
       const noOrder = await turn(q27, title27);
       const first = await turn(q27, title27, null, BW2, replay, { order: firstOrder });
-      const behind = await turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 });
+      // (CC47 B2: in the brief setting the writer is handed twelve rows of these; CC27 C is about the place of the stored fatwa among all of them: that part off here, row CC47-Bj with it on)
+      const rows47Off = async (fn) => { const keep = process.env.CC47_B_ROWS; process.env.CC47_B_ROWS = 'off'; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC47_B_ROWS; else process.env.CC47_B_ROWS = keep; } };
+      const behind = await rows47Off(() => turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 }));
       const behindHeads = heads27(seen27.text);
+      const fewer47 = await turn(q27, title27, null, BW2, replay, { order: secondOrder, cite: citeSeen27 }); const fewerHeads47 = heads27(seen27.text);
+      ok('CC47-Bj B2 ON THE STORE\'S OWN ROWS (the turn of CC27-Cb): the same reply, word for word, from a writer handed fewer rows: at most twelve, each under its own number, the top-marked fatwa still the second of them, and the log counts what was left out',
+        fewer47.text === behind.text && fewerHeads47.length === fewer47.out.telemetry.pinnedRows && fewerHeads47.length <= 12 && fewerHeads47.length < behindHeads.length && fewer47.out.telemetry.rowsLeftOut === behindHeads.length - fewerHeads47.length && fewerHeads47[1][1] === true && fewerHeads47.every(([n]) => behindHeads.some(([m]) => m === n)),
+        ascii(JSON.stringify([behindHeads.length, fewerHeads47.length, fewer47.out.telemetry.rowsLeftOut])));
       const behindPlain = await turn(q27, title27, null, BW2, replay, { order: secondOrder });
       ok('CC27-Ca a stored fatwa whose row is FIRST in the judge\'s order opens the reply with its block, byte for byte the reply of a judge that gave no order; the word says which of the two it was',
         first.text === noOrder.text && first.text.startsWith(HEAD27) && first.out.telemetry.directFatwa === true && why27(first) === 'shown' && why27(noOrder) === 'shown_no_order' && noOrder.out.telemetry.directFatwa === true,
@@ -2812,7 +2834,7 @@ function libraryPlain(markup) {
         text: '\u0648\u062a\u062c\u0628 \u0627\u0644\u0632\u0643\u0627\u0629 \u0641\u064a \u0639\u0631\u0648\u0636 \u0627\u0644\u062a\u062c\u0627\u0631\u0629 \u0625\u0630\u0627 \u0628\u0644\u063a\u062a \u0642\u064a\u0645\u062a\u0647\u0627 \u0646\u0635\u0627\u0628\u0627 \u0648\u062d\u0627\u0644 \u0639\u0644\u064a\u0647\u0627 \u0627\u0644\u062d\u0648\u0644.' };
       const bookSeen = { books: [] };
       const bookFirst = (d, seen) => [...(seen ? seen.books : []), ...top27(d), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
-      const afterBook = await turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeen, order: bookFirst, cite: citeSeen27 });
+      const afterBook = await rows47Off(() => turn(q27, title27, null, BW2, replay, { library: [BOOK27], seen: bookSeen, order: bookFirst, cite: citeSeen27 })); // (CC47 B2: as above)
       const afterBookHeads = heads27(seen27.text);
       const bookSeenTop = { books: [] };
       const fatwaFirst = (d, seen) => [...top27(d), ...(seen ? seen.books : []), ...rest27(d).filter((n) => !(seen ? seen.books : []).includes(n))];
