@@ -557,6 +557,7 @@ const KEEP_FIELDS = [
   // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a
   // stored fatwa was not let open the reply because its sayer is not on the roster and a tagged row is among the kept). Numbers: never a name, an id,
   // a row or a word of the question or the reply. Rows CC45-Sa to Sh (speed-bw2).
+  // (CC50 D: the same three on an adult's written turn of two or three questions; rows CC50-Da to Df)
   'seniorRows', 'seniorLine', 'seniorBoxDown',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or
