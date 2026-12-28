@@ -2252,10 +2252,6 @@
    "cat": "owner-panel-arabic"
   },
   {
-   "text": "القائمة تحت لآخر {n} جواب",
-   "cat": "owner-panel-arabic"
-  },
-  {
    "text": "الوقت بتوقيت الكويت",
    "cat": "owner-panel-arabic"
   },
@@ -2289,6 +2285,10 @@
   },
   {
    "text": "تعذّر تحميل هذه البطاقة. تُعاد المحاولة كل دقيقة.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "القائمة تحت لآخر الأجوبة، وعددها {n}",
    "cat": "owner-panel-arabic"
   }
  ]

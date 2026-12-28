@@ -2128,7 +2128,8 @@ const SEALED = {
   // 2026-12-27 ORDER KIDS15 ADDENDUM-1 C (side/kids-20261222: in the memorizer, with the children's voice on, the ayat whose file in that folder is not that ayah alone are read by the default reciter; app.jsx, one table and one line of playRecitation): app.js 3157982 -> 3158548; CORE_BYTES 4748334 -> 4748900; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-27 ORDER KIDS15 ADDENDUM-1 C (side/kids-20261222: in the memorizer, with the children's voice on, the ayat whose file in that folder is not that ayah alone are read by the default reciter; app.jsx, one table and one line of playRecitation): app.js 3158548 -> 3158597; CORE_BYTES 4748900 -> 4748949; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
   // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158597 -> 3174575; CORE_BYTES 4748949 -> 4764927; CACHE and app_version ezik-v189 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': '7d20fd7ad5e19ede1625a85355c7084ff5a4d623abd6dee1ef49bde593c80182',
+  // 2026-12-28 PANEL 2 (side/panel-20261228: a page of the owner's panel opens at its top): app.js 3174575 -> 3174794; CORE_BYTES 4764927 -> 4765146; CACHE and app_version ezik-v190 -> ezik-v191; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
+  'sw.js': '10014ef340683b47214b258a769355f4e9aa344729c755b7df3457282379598d',
 };
 
 // ---------------------------------------------------------------------------
@@ -3341,7 +3342,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3174575, of: 'app.js' },
+      { n: 3174794, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
