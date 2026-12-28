@@ -1011,8 +1011,8 @@ lift(['MEM86_TABS', 'MEM86_KIDS_RECITER']);
     ok(from > 0 && (here || []).every((x) => ask(x, 'teacher') === 'default') && beside.length > 0 && beside.every((x) => ask(x, 'teacher') === 'teacher'), 'with the children\'s voice those ayat ask the default reciter and the ayah after each asks the teacher, at the speed chosen');
     ok((here || []).concat(beside).every((x) => ask(x, undefined) === 'default'), 'without the children\'s voice every ayah asks the default reciter, as before');
   }
-  ok(scr3.includes('const pause = prefs.kids ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));'),
-    'with the children repeating in the audio only the short pause follows each ayah; without them the pause is as before');
+  ok(scr3.includes('const pause = prefs.kids && !MEM86_KIDS_BY_RECITER[`${selectedSurah}:${a}`] ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));'),
+    'with the children repeating in the audio only the short pause follows each ayah; without them, and after an ayah the default reciter reads in their place, the pause is as before');
   ok(src3.includes("<Mem86Switch on={prefs.kids} onFlip={(v) => !disabled && onPref({ kids: v })} label={ezT('mem86.opt.kids')} />"), 'the switch sits in the listening options, locked while the loop runs');
 }
 
