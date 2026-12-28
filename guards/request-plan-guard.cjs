@@ -23,6 +23,8 @@
 //
 // Usage: node guards/request-plan-guard.cjs
 'use strict';
+let reachedEnd = false; // (CC52 Z: a turn that never ends leaves node nothing to wait for, and it leaves with 0: a guard cut short is red)
+process.on('exit', (code) => { if (!reachedEnd && !code) { console.log('  FAIL  THE GUARD ENDED BEFORE ITS LAST ROW: a turn it was waiting for never ended'); process.exitCode = 1; } });
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -6498,5 +6500,5 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   }
 
   console.log('\n=== request-plan: ' + (checks - failures) + '/' + checks + (failures ? ' FAIL' : ' PASS') + ' ===');
-  process.exit(failures ? 1 : 0);
+  reachedEnd = true; process.exit(failures ? 1 : 0);
 })().catch((error) => { console.error('GUARD THREW: ' + (error && error.stack ? error.stack : String(error))); process.exit(1); });
