@@ -3812,6 +3812,7 @@ export default async function handler(req, res) {
         const reasons = cureOn('RR');
         const work = workEstate(readEstate(questionText, { more: reasons })); let why = work.why;
         if (!why) {
+          work.closer = cureOn('RL'); // CC48 L: a row whose reason was missing or not quite its case has the owner's nearer sentence (lib/cc48-lines.js)
           const block = estateBlock(work, { reasons });
           if (liveFreeBrainUnits.push({ piece: block, text: block })) estateTurn = { block, line: estateLine(work), keep: (text) => estateExplanation(text, work), lost: false };
           else why = 'no_stream';
