@@ -36625,7 +36625,8 @@ function EzikUsageBoard({ store }) {
   const partial = running && days === 1;
   const was = (n) => (partial && Number.isFinite(n) ? ezCp('yesterday', { n: ezUbNum(n) }) : '');
   const asked = chat && Number.isInteger(chat.total) ? chat.total : null;
-  const askedBefore = chatBefore && Number.isInteger(chatBefore.total) ? chatBefore.total : null;
+  // The answer log lives thirty days, so the month before this one is not in it and no change is drawn from it.
+  const askedBefore = days < 30 && chatBefore && Number.isInteger(chatBefore.total) ? chatBefore.total : null;
   const quiet = listed.filter((r) => r.opens === 0).map((r) => r.label);
   return (
     <div className="ezub">
