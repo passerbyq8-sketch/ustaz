@@ -548,6 +548,10 @@ const KEEP_FIELDS = [
   // not answered at the gather's deadline), seniorsFailed, seniorsMs (their time together), seniorsFound (the pages they brought), seniorsShown (those shown
   // to the judge beside today's rows), seniorsKept (those it kept; -1: its request of them failed). Numbers: never a name, an id, a row or a word. Rows CC49-Aa to Ag.
   'seniorsAsked', 'seniorsLate', 'seniorsFailed', 'seniorsMs', 'seniorsFound', 'seniorsShown', 'seniorsKept',
+  // CC50 A (order of 2026-12-28). [bw2] -- two numbers of the encyclopedia's rows, printed on an adult's written turn of one question of the before-writing road that searched for
+  // the position of one or more, and on no other: encycMoved (the passages of another article that left the row they came under), encycOwn (the rows made for such passages' own
+  // articles). Numbers: never an article's name, a passage or a word. Rows CC50-Aa to Af.
+  'encycMoved', 'encycOwn',
   // CC45 S (order of 2026-12-27). [bw2] -- three numbers of the senior scholars' rows, printed on an adult's written turn of one question of the
   // before-writing road where the row CC45_S_SENIOR is not off, and on no other: seniorRows (the rows kept for the writer whose sayer is on the
   // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a
