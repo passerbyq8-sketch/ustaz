@@ -4114,10 +4114,11 @@ const PAGE_WITH = PAGE_WITHOUT + ' رواه البخاري ومسلم في صح�
       try { fs.rmSync(tmp16, { recursive: true, force: true }); } catch { /* temp only */ }
     }
   }
-  // ── BATCH 4 [b24] · NO CHAIN OF NARRATORS IN THE PROSE ────────────────────────────────
+  // ── BATCH 4 [b24] · A CHAIN OF NARRATORS NO CITED PAGE HAS, IN THE PROSE ──────────────
   // MEASURED at 92d3c7d: «هذا الحديث من رواية يحيى بن أبي كثير، عن زيد بن سلام، عن جده أبي سلام، عن
-  // أبي مالك الأشعري رضي الله عنه.» reached the reader. «لا عنعنة ولا سند».
-  console.log('\n=== BATCH 4 [b24] · NO CHAIN OF NARRATORS IN THE PROSE ===');
+  // أبي مالك الأشعري رضي الله عنه.» reached the reader, and no page was asked for it. Every row here hands the lock NO page: the owner's rule since 28 Dec 2026 is that a chain the cited page
+  // has word for word goes out whole (CC48 H; its rows stand in speed-bw2-guard.cjs), and only one no page has is taken out.
+  console.log('\n=== BATCH 4 [b24] · A CHAIN OF NARRATORS NO CITED PAGE HAS ===');
   {
     const L24 = await esm('lib/takhrij-lock.js');
     const M24 = 'قال رسول الله صلى الله عليه وسلم: «الطهور شطر الإيمان».';

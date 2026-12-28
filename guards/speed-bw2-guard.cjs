@@ -8171,6 +8171,19 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         CUM.CURES.MQ && CUM.CURES.MQ.row === 'CC51_M_MARK' && CUM.cureOn('MQ', {}) === true && ['off', 'false', '0'].every((v) => CUM.cureOn('MQ', { CC51_M_MARK: v }) === false) && bwM.split("cureOn('MQ'").length === 2 && WM(true, {}).markAfterTelling === true && WM(false, {}).markAfterTelling === false && WM(true, { CC51_M_MARK: 'off' }).markAfterTelling === false
         && unM.includes('if (markOwed) piece = payMark() + piece;') && unM.includes('if (markOwed) { const last = payMark(); send(last); }'));
     }
+    // ── ORDER CC51 (2026-12-28), PART G · NO SWITCH IS WRITTEN TWICE. MEASURED (part X of this order): a key written a second time in the table silently took the place of an older cure's, whose switch then read another
+    // row; no gate saw it, and JavaScript says nothing. Read off the file's own words, for the object itself keeps only the last of the two.
+    {
+      const tableG = (text) => { const body = text.slice(text.indexOf('export const CURES'), text.indexOf('const OFF_WORDS')).split(/\r?\n/u).filter((l) => !/^\s*\/\//u.test(l)).join('\n');
+        const keys = [...body.matchAll(/(?:^|[{,])\s*['"]?([\p{L}\p{N}_$]+)['"]?\s*:\s*Object\.freeze\(\{\s*row:\s*['"]([^'"]+)['"]/gmu)]; const twice = (list) => [...new Set(list.filter((v, i) => list.indexOf(v) !== i))];
+        return { n: keys.length, rows: (body.match(/\brow:/gu) || []).length, keys: twice(keys.map((k) => k[1])), names: twice(keys.map((k) => k[2])) }; };
+      const srcG = read('lib/cures.js'); const nowG = tableG(srcG); const CUG = await esm('lib/cures.js'); const oneG = "  RL: Object.freeze({ row: 'CC48_L_LINES', on: true }),";
+      ok('CC51-Ga NO KEY AND NO ROW NAME STANDS TWICE in the table of cures (lib/cures.js): every entry of the file is read, each key once, each environment row once, and the table the code holds is as long as the one that is written',
+        nowG.n > 100 && nowG.rows === nowG.n && nowG.keys.length === 0 && nowG.names.length === 0 && CUG.cureRows().length === nowG.n && new Set(CUG.cureRows().map((r) => r.row)).size === nowG.n, JSON.stringify([nowG, CUG.cureRows().length]));
+      const keyG = tableG(srcG.replace(oneG, oneG + "\n  RL: Object.freeze({ row: 'CC51_OTHER', on: true }),")); const nameG = tableG(srcG.replace(oneG, oneG + "\n  ZZ9: Object.freeze({ row: 'CC48_L_LINES', on: true }),"));
+      ok('CC51-Gb THE ROW SEES BOTH: a key written twice under another row, and a row name written twice under another key, are each named',
+        srcG.includes(oneG) && keyG.keys.join() === 'RL' && keyG.names.length === 0 && nameG.names.join() === 'CC48_L_LINES' && nameG.keys.length === 0, JSON.stringify([keyG, nameG]));
+    }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
   }

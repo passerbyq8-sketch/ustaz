@@ -233,8 +233,10 @@ const lookupOf = (table) => async (matns) => matns.map((matn) => table[matn]
       L.composeParenthetical(['FC-001824']).grade === null);
   }
 
-  // ── ٤ · NO CHAIN AND NO عنعنة LEAVES THIS PASS ───────────────────────────
-  console.log('\n--- 4. NO ISNAD, NO عنعنة ---');
+  // ── ٤ · THIS PASS WRITES NO CHAIN OF ITS OWN ─────────────────────────────
+  // (It takes a Companion's name out of an atom and writes a bracket: the atom's chain does not come with the name. It rules nothing on a chain the WRITER tells: since 28 Dec 2026 that goes out whole
+  // where the source has it word for word -- the owner's rule; lib/takhrij-lock.js, CC48 H.)
+  console.log('\n--- 4. THE PASS WRITES NO ISNAD OF ITS OWN ---');
   {
     const text = answerWith(MATN);
     // Two books, both handing back the full chain, so the row still asks the question it was
