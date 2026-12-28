@@ -8184,6 +8184,17 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       ok('CC51-Gb THE ROW SEES BOTH: a key written twice under another row, and a row name written twice under another key, are each named',
         srcG.includes(oneG) && keyG.keys.join() === 'RL' && keyG.names.length === 0 && nameG.names.join() === 'CC48_L_LINES' && nameG.keys.length === 0, JSON.stringify([keyG, nameG]));
     }
+    // ORDER CC51, Z (2026-12-28): two of the thirty-five ways the cures were broken on purpose turned no row red. These two do.
+    {
+      const RZ = await esm('lib/cc51-ruled.js'); const BZ = await esm('lib/cc51-book.js');
+      const LONG_Z = 'لا يجوز للمسلم أن يبيع السلعة وهي عند غيره قبل أن يقبضها ويحوزها إلى رحله. وقد نهى النبي صلى الله عليه وسلم حكيم بن حزام عن بيع ما ليس عنده. فإذا اشترى التاجر سيارة أو بيتا أو طعاما من أحد فلينقله من مكان البائع إلى مكانه ثم يبيعه بعد ذلك على من شاء بنقد أو بأجل معلوم وبأقساط معلومة عند أهل السوق.';
+      const rowZ = { ref: 1, kind: 'fatwa', publisher: 'ابن باز', text: 'السؤال المنشور: ما حكم بيع السلعة قبل قبضها؟ النص المنشور: ' + LONG_Z };
+      ok('CC51-Si THE OTHER WAY, ON THE SAME MATTER ONLY: an answer of more than forty words that forbids a sale refuses a saying that he allows that sale, and leaves a saying that he allows another thing (the fast of a traveller) to the tests of before',
+        LONG_Z.split(/\s+/u).length > 40 && RZ.ruledOf(rowZ).sides.size === 1 && RZ.answerRefuses(rowZ, 'ذكر ابن باز أنه يجوز بيع السلعة قبل أن يقبضها التاجر') === true && RZ.answerRefuses(rowZ, 'ذكر ابن باز أن الفطر جائز للمسافر في رمضان') === false, JSON.stringify([LONG_Z.split(/\s+/u).length, RZ.ruledOf(rowZ).sides.size]));
+      const pageZ = 'وقال النووي في المجموع: مذهبنا أنه لا يجوز لعادم الماء التيمم إلا بعد طلبه، وهذا هو مذهب العراقيين وبعض الخراسانيين.'; const asB = (said) => BZ.rowCarriesBook({ kind: 'lib_book', bookTitle: 'كتاب آخر' }, 'المجموع', said, pageZ, () => true);
+      ok('CC51-Bf OTHER WORDS THAN THE ROW GIVES THE BOOK are not carried by its name, and that is asked before the review\'s own test of support is: with a reader of support that says yes to all, the page\'s own words are carried and other words of the same man in the same book are not',
+        asB('وقال النووي في المجموع: مذهبنا أنه لا يجوز لعادم الماء التيمم إلا بعد طلبه') === true && asB('وقال النووي في المجموع: يستحب للصائم تعجيل الفطور وتأخير السحور على كل حال') === false);
+    }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
   }
