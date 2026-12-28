@@ -21399,6 +21399,4622 @@
    "file": "hind/as.084.w.m4a",
    "seconds": 7.28,
    "sha256": "F4060C2F4EA8410625A833EF4D55988CA5411F2CB61792B60D5DD092E65A7538"
+  },
+  {
+   "id": "w.greet.b001",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b001.m4a",
+   "seconds": 1.93,
+   "sha256": "B4B15433890D2ACA7E0655E2B563DFD2497CDE578A6CD28713FEFD6BC2FB8598",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِبْرَاهِيمْ!"
+  },
+  {
+   "id": "w.greet.b003",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b003.m4a",
+   "seconds": 1.88,
+   "sha256": "3E03B7963459380A81DB0472EE730A592788A9868EC05A346A61FA3E0B60DED3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِدْرِيسْ!"
+  },
+  {
+   "id": "w.greet.b004",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b004.m4a",
+   "seconds": 1.8,
+   "sha256": "CCBDDB064038B6A82FA652D9F69F59FCE741F0980572A8F51D2700C7C723E95D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا آدَمْ!"
+  },
+  {
+   "id": "w.greet.b005",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b005.m4a",
+   "seconds": 1.66,
+   "sha256": "5DF68E03EA746FBC427627B86B6E5DB07FB20C2FFA6B871FFF9E414FF3753C87",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَدْهَمْ!"
+  },
+  {
+   "id": "w.greet.b006",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b006.m4a",
+   "seconds": 1.71,
+   "sha256": "0B079914463C569926D8E4970D0F96B267358F7B35FD2891CC02DD127EE422B2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَدِيبْ!"
+  },
+  {
+   "id": "w.greet.b007",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b007.m4a",
+   "seconds": 1.76,
+   "sha256": "DA9660CBEAF4F128C1550D58A8A96E6E08CE4D570CAC3DE54E6748679D55B605",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أُسَامَةْ!"
+  },
+  {
+   "id": "w.greet.b008",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b008.m4a",
+   "seconds": 1.79,
+   "sha256": "4AAFD4B56DC459906449CC73BD4740D8228659DFC9A390ABBEFBC54D3AED42F9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِسْحَاقْ!"
+  },
+  {
+   "id": "w.greet.b009",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b009.m4a",
+   "seconds": 1.75,
+   "sha256": "9B31FD37CF0F8511D00C6669466F8810EAD35E32146788D96FA7B760527BB4AD",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَسْعَدْ!"
+  },
+  {
+   "id": "w.greet.b010",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b010.m4a",
+   "seconds": 1.79,
+   "sha256": "9D79A5E06F69F8FC193F055328BD796E0524ED786F043C1A2B9AD2ACDE673560",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِسْلَامْ!"
+  },
+  {
+   "id": "w.greet.b011",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b011.m4a",
+   "seconds": 1.9,
+   "sha256": "CC22E30202896E10C6970C3AA3C0D91E779BD85EB82DC0A51DEDCB421BA7AEE7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِسْمَاعِيلْ!"
+  },
+  {
+   "id": "w.greet.b012",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b012.m4a",
+   "seconds": 1.8,
+   "sha256": "9742FB2C0A6BDB4FEFB384D4B133B9B7374321C1E2683B746D1F16F450BEA877",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَشْرَفْ!"
+  },
+  {
+   "id": "w.greet.b013",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b013.m4a",
+   "seconds": 1.78,
+   "sha256": "55D6F6BF074568D447FBA93FF3D26C768ED2957BB57BCA8354FCFF70F467C06E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَصِيلْ!"
+  },
+  {
+   "id": "w.greet.b014",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b014.m4a",
+   "seconds": 1.72,
+   "sha256": "54A3F8CD5CEBAE9FCC54F7DBEF1FB463F0D85ABECE59D59C0867F577AD9026E7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَكْرَمْ!"
+  },
+  {
+   "id": "w.greet.b015",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b015.m4a",
+   "seconds": 1.86,
+   "sha256": "4D7EFC706DF72A81A8442639E53BFE0C9613ECFBD2BFDDFFE1028EFBF6F370C9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِلْيَاسْ!"
+  },
+  {
+   "id": "w.greet.b016",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b016.m4a",
+   "seconds": 1.72,
+   "sha256": "B51EB57C1BA8C93F84A2216BFEC3CFB32B2051269E512FDCA9B20800DB72AA52",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمْجَدْ!"
+  },
+  {
+   "id": "w.greet.b017",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b017.m4a",
+   "seconds": 1.69,
+   "sha256": "85EB89AEEAB5A1418A0EAA17599AC1A45E4EB831823CFA6917113A67B326F0F3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمِيرْ!"
+  },
+  {
+   "id": "w.greet.b018",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b018.m4a",
+   "seconds": 1.68,
+   "sha256": "287A258C6F588A84BE72C8E4AB9E01CC05923A77E54AC23C0A4B1BEA286D6F23",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمِينْ!"
+  },
+  {
+   "id": "w.greet.b019",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b019.m4a",
+   "seconds": 1.75,
+   "sha256": "2DCC0898B346F7988D1F6C3ADB2CF2C3597D2FB9A59B7FD51B711D7B0ED9AEDE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَنَسْ!"
+  },
+  {
+   "id": "w.greet.b020",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b020.m4a",
+   "seconds": 1.74,
+   "sha256": "7428F1E9B2A16315E9B3CF87B0A3A93D12897281F115734ED2E2ECC99E9B9454",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَنْوَرْ!"
+  },
+  {
+   "id": "w.greet.b021",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b021.m4a",
+   "seconds": 1.82,
+   "sha256": "E68E8146DBCA3D6533862F664B3476098D53F0430D7ED7796E96BAC665449171",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَنِيسْ!"
+  },
+  {
+   "id": "w.greet.b022",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b022.m4a",
+   "seconds": 1.67,
+   "sha256": "84B06FE70DAFEF3D708E9C30C9B105EE19AF235D8ECD40BF7DB7A2AF747591C2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَوْسْ!"
+  },
+  {
+   "id": "w.greet.b023",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b023.m4a",
+   "seconds": 1.67,
+   "sha256": "ACA4A7838916F618A10ED96591B97B741302E7A59876C695C1655DF82DE21B9B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أُوَيْسْ!"
+  },
+  {
+   "id": "w.greet.b024",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b024.m4a",
+   "seconds": 1.68,
+   "sha256": "F709FE5DC8AD71D758652C449F1B3DC8208BA0EF8F39A16F259841DD36867FE7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِيَادْ!"
+  },
+  {
+   "id": "w.greet.b025",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b025.m4a",
+   "seconds": 1.73,
+   "sha256": "4E4868184AB47CF4C042D7A0DA46C34CF3903B054F22B8EA2DC64626A2C5DFC5",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِيَاسْ!"
+  },
+  {
+   "id": "w.greet.b026",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b026.m4a",
+   "seconds": 1.74,
+   "sha256": "63F6FD3A8284423D5E31809F0E9EB1033A1148D47EE1A4AE476E53A7B19A650E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَيْمَنْ!"
+  },
+  {
+   "id": "w.greet.b027",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b027.m4a",
+   "seconds": 1.64,
+   "sha256": "AE3F1C16FFDD9FE753AAC1FF0B86120327DB2520785013241508B0B95E7CE3D1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَيْهَمْ!"
+  },
+  {
+   "id": "w.greet.b028",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b028.m4a",
+   "seconds": 1.79,
+   "sha256": "E527B3C3CEC97BC36FBBFFF14B1BFEBB7CB434BD765F6FCB45ABE793CAE2E8A0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَيُّوبْ!"
+  },
+  {
+   "id": "w.greet.b029",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b029.m4a",
+   "seconds": 1.71,
+   "sha256": "C8289768A79FAE6D2E4FEC05618597C8BDCBFB176F9EB87AE69A7D1EF60F5A62",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَاسِلْ!"
+  },
+  {
+   "id": "w.greet.b030",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b030.m4a",
+   "seconds": 1.73,
+   "sha256": "B1843E44CB3ECC8A4133C31B7B0BF79056609CB8F0AA05281B297DF23F25731C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَاسِمْ!"
+  },
+  {
+   "id": "w.greet.b031",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b031.m4a",
+   "seconds": 1.75,
+   "sha256": "F7037EDEFEB2FE190596E91661CC798E2D89E86D0A131898705CF8A2FA08BF4A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَاقِرْ!"
+  },
+  {
+   "id": "w.greet.b032",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b032.m4a",
+   "seconds": 1.66,
+   "sha256": "8F5CA1220D5914116EBB7B269EC489F063FEC3A6F28712DFAD4F3FDEC70D755D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَدْرْ!"
+  },
+  {
+   "id": "w.greet.b033",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b033.m4a",
+   "seconds": 1.95,
+   "sha256": "C5DA7B05A024343A11EC6C19F522E2F740619B52A02F379E67E3627E932C45E2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَدْرَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b034",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b034.m4a",
+   "seconds": 1.75,
+   "sha256": "8DE51FC5AFFCD021DE61B74EC4ABD800A058BC478D533DEFED985D9E33B1CBFC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَرَاءْ!"
+  },
+  {
+   "id": "w.greet.b035",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b035.m4a",
+   "seconds": 1.78,
+   "sha256": "7D9411A85A533C4141E0262BFC5795E9380785F059D17B1BF61F6F0A97F656CE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَرَّاكْ!"
+  },
+  {
+   "id": "w.greet.b036",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b036.m4a",
+   "seconds": 1.83,
+   "sha256": "75AC3C42E440096BBAF6D7F178C5B3C893C64714D5D4FAE5CC0CA707FC94EF73",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَسَّامْ!"
+  },
+  {
+   "id": "w.greet.b037",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b037.m4a",
+   "seconds": 1.84,
+   "sha256": "9AAC49C805362D65451BAE7E9790E295CA355E69499A6439B85A0A24251A5F3C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَشَّارْ!"
+  },
+  {
+   "id": "w.greet.b038",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b038.m4a",
+   "seconds": 1.73,
+   "sha256": "9320FF1BC39F41987E0735EE33DC76734CD65A2D6BB0CCB579E979A144A5A6BB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَشِيرْ!"
+  },
+  {
+   "id": "w.greet.b039",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b039.m4a",
+   "seconds": 1.86,
+   "sha256": "9334A33D8B835ED2037999D061E794FE4CAD7B06E2E571CC443825463F7F0F25",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بِلَالْ!"
+  },
+  {
+   "id": "w.greet.b040",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b040.m4a",
+   "seconds": 1.77,
+   "sha256": "C290EBE78B69BBF21DE24D111415433A2CCDB4EC40F479321803F4DBE75CEA1F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَنْدَرْ!"
+  },
+  {
+   "id": "w.greet.b041",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b041.m4a",
+   "seconds": 1.75,
+   "sha256": "C9EBC55A0713E5F16EC89C5646384B49FCAF3075B3113080598CFA8189A6FF05",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تَامِرْ!"
+  },
+  {
+   "id": "w.greet.b042",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b042.m4a",
+   "seconds": 1.82,
+   "sha256": "17485B2186664B90F87FE50763632E7F9720C22D3CA8A7B30227A171C1BC979C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تُرْكِي!"
+  },
+  {
+   "id": "w.greet.b043",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b043.m4a",
+   "seconds": 2.11,
+   "sha256": "FD25EBB495F6299509284D548F0347CEBEFAED7402CDBCD7997A45FAA631D8EC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تَقِيَّ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b044",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b044.m4a",
+   "seconds": 1.77,
+   "sha256": "5BCCCC0AE650031A3A5943E42C0B9BE867CA7FC63377086AEFEADEC671651444",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تَمِيمْ!"
+  },
+  {
+   "id": "w.greet.b045",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b045.m4a",
+   "seconds": 1.83,
+   "sha256": "A1E9166D30EA13835B20E6ECA7349E8773EAB0B245CEB94305346F6CCAECD4BB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تَوْفِيقْ!"
+  },
+  {
+   "id": "w.greet.b046",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b046.m4a",
+   "seconds": 1.76,
+   "sha256": "A2C443CA599F324E8F49E872A470A61E2FBA2AA7F23B3E65C9EAF85B6EF4184A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تَيْمْ!"
+  },
+  {
+   "id": "w.greet.b047",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b047.m4a",
+   "seconds": 1.74,
+   "sha256": "BE6FA8E3B3672242D35F9535CB72198EFD27F7FC01E4DB76DD496EE981BD40E9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ثَامِرْ!"
+  },
+  {
+   "id": "w.greet.b048",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b048.m4a",
+   "seconds": 1.85,
+   "sha256": "D0F7C00E5FA40C6D937FB137EEE1822487CD45952E39EB1B34FCCF8C6B39AD88",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ثْنَيَّانْ!"
+  },
+  {
+   "id": "w.greet.b049",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b049.m4a",
+   "seconds": 1.7,
+   "sha256": "4A7ECEEB0C6F538650931C6F75AFA6C630AC9A8C416B0936E6BD9AF4AB4DB219",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَابِرْ!"
+  },
+  {
+   "id": "w.greet.b050",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b050.m4a",
+   "seconds": 1.71,
+   "sha256": "A3BF2D2C30C1E9F3FD49C153C01449C89EE7069F70D2CFDD1B9CD89016E9C41E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَادْ!"
+  },
+  {
+   "id": "w.greet.b051",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b051.m4a",
+   "seconds": 1.78,
+   "sha256": "8EA00136833D9947F58D7D2502476E03A8FFC46777DA9CCB726E79D0685141AE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَاسِرْ!"
+  },
+  {
+   "id": "w.greet.b052",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b052.m4a",
+   "seconds": 1.85,
+   "sha256": "FA46DE4F5E89EC63B1E619F9E6AA7AD735A0667F594726CC56FDDC63C6A47FD7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَاسِمْ!"
+  },
+  {
+   "id": "w.greet.b053",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b053.m4a",
+   "seconds": 1.59,
+   "sha256": "31E5BF883E436D6596B6B2389AB0CDAFE0F71FA67B4635DE42CFDE00884873F9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَبْرْ!"
+  },
+  {
+   "id": "w.greet.b054",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b054.m4a",
+   "seconds": 1.87,
+   "sha256": "73AB0053A1AE6C8F69A9ED32F1606EB889CFF0C362FF6F52D9948C0EF3F90CE4",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَرَّاحْ!"
+  },
+  {
+   "id": "w.greet.b055",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b055.m4a",
+   "seconds": 1.69,
+   "sha256": "E441268204A10AC88028D778B728D76B68427126315CA86384EC093FE7612F8E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَعْفَرْ!"
+  },
+  {
+   "id": "w.greet.b056",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b056.m4a",
+   "seconds": 1.8,
+   "sha256": "68022EE141BE9E4454597600E8AFB237DAA4744B38A7110B064627D12F240A18",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَلَالْ!"
+  },
+  {
+   "id": "w.greet.b057",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b057.m4a",
+   "seconds": 1.75,
+   "sha256": "BE414AC1BA542C3EE41DF1CD1294E8FC2D113A10632415EB61809DAD5C64D6D6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَمَالْ!"
+  },
+  {
+   "id": "w.greet.b058",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b058.m4a",
+   "seconds": 2.19,
+   "sha256": "59427AA7BBB347300A7975D532356FCD8FC225776B1DFAA4E8B1AFBA73A7227E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَمَالَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b059",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b059.m4a",
+   "seconds": 1.91,
+   "sha256": "852281C56DB9B1238653BEE27817D833D94F4F1404F2E43624892D4B0428BF87",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَمِيلْ!"
+  },
+  {
+   "id": "w.greet.b060",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b060.m4a",
+   "seconds": 1.87,
+   "sha256": "823ACB06A510026B982FAB5E8F1B915D5BEC86A8BCFE24F4D13D81E56C6672A1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جِهَادْ!"
+  },
+  {
+   "id": "w.greet.b061",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b061.m4a",
+   "seconds": 1.84,
+   "sha256": "E12020A0D6A43D96AF0EBC8CC88F83538EEE691C6002E64ABCE5571445D956C7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَوَادْ!"
+  },
+  {
+   "id": "w.greet.b062",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b062.m4a",
+   "seconds": 1.88,
+   "sha256": "AD72D1776B014CE4F0D2D4ADFF68CCF3FAAA388FCCE5DA886A05C0A9ADB82329",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَاتِمْ!"
+  },
+  {
+   "id": "w.greet.b063",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b063.m4a",
+   "seconds": 1.79,
+   "sha256": "5D9B4FD298C685AD3BC84D876FE5B05733BB6947B3E5230D0549CC50C6B96A49",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَارِثْ!"
+  },
+  {
+   "id": "w.greet.b064",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b064.m4a",
+   "seconds": 1.65,
+   "sha256": "69D1140B0B35DB88EEAB44D9CAAE28CF6E9AAB514F9AF7C70BC525BEF1993867",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَازِمْ!"
+  },
+  {
+   "id": "w.greet.b065",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b065.m4a",
+   "seconds": 1.71,
+   "sha256": "D0892747364E8BEF86DF8D16E54372A43B89521363B4FF292131A9A66F9ECCC0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَامِدْ!"
+  },
+  {
+   "id": "w.greet.b066",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b066.m4a",
+   "seconds": 1.83,
+   "sha256": "E7E3B96EF66B885FE9651483DF537C79865E68F087099B86083B0D4D07F155CE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَبِيبْ!"
+  },
+  {
+   "id": "w.greet.b067",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b067.m4a",
+   "seconds": 1.78,
+   "sha256": "AFE189B4F859D95C91803A71A857CB411D375DEF224F13D3A123E2DD82DD9A1A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حُذَيْفَةْ!"
+  },
+  {
+   "id": "w.greet.b068",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b068.m4a",
+   "seconds": 1.72,
+   "sha256": "E01E17278D0579D9C06FCF862CEE2E6B7ED845C50C97AF9137BD3A10704133F2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حُسَامْ!"
+  },
+  {
+   "id": "w.greet.b069",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b069.m4a",
+   "seconds": 1.8,
+   "sha256": "2EC9F6701D46378D3F48E86F9F4B82436FED0B530762A61B6DB2304CB9CF66DB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَسَّانْ!"
+  },
+  {
+   "id": "w.greet.b070",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b070.m4a",
+   "seconds": 1.74,
+   "sha256": "4E0782A4CDC0760225F563A31BD3181522A21FEDA8962F8F56D74B22B703E699",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَسَنْ!"
+  },
+  {
+   "id": "w.greet.b071",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b071.m4a",
+   "seconds": 1.68,
+   "sha256": "5D1DE9CD9D2DDCC3516252386365DD2D1F6517CE60FBBC930DBE85096F73EADE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حُسْنِي!"
+  },
+  {
+   "id": "w.greet.b072",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b072.m4a",
+   "seconds": 1.81,
+   "sha256": "0469C7B3E91C5818656127218C0F23FB38CB4CB92A651EB0093CC5621E71D78C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حُسَيْنْ!"
+  },
+  {
+   "id": "w.greet.b073",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b073.m4a",
+   "seconds": 1.69,
+   "sha256": "7F50B17175F372C5DE6E16C7D61CAEF18500D4DC7A7D8F7D47E99DE681896351",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَكِيمْ!"
+  },
+  {
+   "id": "w.greet.b074",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b074.m4a",
+   "seconds": 1.8,
+   "sha256": "3C01ACAB2587F1F9BCE92257C6D2C25FBA30A25FA451880F386E92BC7BD82735",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَمَّادْ!"
+  },
+  {
+   "id": "w.greet.b075",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b075.m4a",
+   "seconds": 1.67,
+   "sha256": "FDD97FC6C5BEE4CEB5EEAF94016758A1419256C345C23C123AC4C5F28519F4B6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَمَدْ!"
+  },
+  {
+   "id": "w.greet.b076",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b076.m4a",
+   "seconds": 1.76,
+   "sha256": "0FBE485779466DCCE8AAA7CC2184625BC211301C346E7EFAFD3DBE67D334663A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَمْدَانْ!"
+  },
+  {
+   "id": "w.greet.b078",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b078.m4a",
+   "seconds": 1.83,
+   "sha256": "C3E7F8E165620C3A4338BC734E7F5F7730913BBE493E44C6DF6029EDD2CBE847",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حُمُودْ!"
+  },
+  {
+   "id": "w.greet.b079",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b079.m4a",
+   "seconds": 1.74,
+   "sha256": "31965BE1660DF642EB8179D736AFAC01E2455DE061A18C91D19263CAE974CD0F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَمِيدْ!"
+  },
+  {
+   "id": "w.greet.b080",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b080.m4a",
+   "seconds": 1.83,
+   "sha256": "170C3A068437F446D2BA6C7C36F59ABB85EF5416B63072F0E958FF2FFBA28575",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَنِيفْ!"
+  },
+  {
+   "id": "w.greet.b081",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b081.m4a",
+   "seconds": 1.72,
+   "sha256": "E0CD70564C7B916778A36E56C3B08A619FD52FE9EBB39209C24A4658DCBD3B69",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَيْدَرْ!"
+  },
+  {
+   "id": "w.greet.b083",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b083.m4a",
+   "seconds": 1.76,
+   "sha256": "8F171826A5E72689A6AAD2CBB9D63AFC8C38DC31F6E9E87B864B27DBE7A73E08",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خَلَفْ!"
+  },
+  {
+   "id": "w.greet.b084",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b084.m4a",
+   "seconds": 1.67,
+   "sha256": "97F9880FC15D941EE150A9B4F2B8A233172D7BFB0FED36886B41EF61AF0428C3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خَلِيلْ!"
+  },
+  {
+   "id": "w.greet.b085",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b085.m4a",
+   "seconds": 1.79,
+   "sha256": "73757E19300DF9FF1DD0D0342447D30839D8632DF5E6360438178F0BD13B0E9B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دَاوُودْ!"
+  },
+  {
+   "id": "w.greet.b086",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b086.m4a",
+   "seconds": 1.77,
+   "sha256": "A63084145A40F1F367568E886FA315D3DABEDD2788E51EB27A7703D359DEE478",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دْعَيِجْ!"
+  },
+  {
+   "id": "w.greet.b087",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b087.m4a",
+   "seconds": 1.72,
+   "sha256": "BD70DD96E7E56E1BA9F5055D1B0E6E4CBA9EE6DAEA8C5E60C026D9BEC52EF898",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ذِيَابْ!"
+  },
+  {
+   "id": "w.greet.b088",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b088.m4a",
+   "seconds": 1.71,
+   "sha256": "CB9E24CCFC5E793E2D5E89BA13E308F0D2D2492A70D8A284751049F42492EF03",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَائِدْ!"
+  },
+  {
+   "id": "w.greet.b089",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b089.m4a",
+   "seconds": 1.75,
+   "sha256": "BFA7222973FF613412F90FD14B319CDF242AECDCBD6BE0A00BAD3102D59F9082",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَاشِدْ!"
+  },
+  {
+   "id": "w.greet.b090",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b090.m4a",
+   "seconds": 1.76,
+   "sha256": "11606C7F411856C8636421B9DA5E45B829AE781B61788F60C46032C80A26677B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَأْفَتْ!"
+  },
+  {
+   "id": "w.greet.b091",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b091.m4a",
+   "seconds": 1.92,
+   "sha256": "D283D3A04CDC5AA8D87EA70699356EB05DDA074FEC10BD143E3E9B3961E2ECAB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَاكَانْ!"
+  },
+  {
+   "id": "w.greet.b092",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b092.m4a",
+   "seconds": 1.72,
+   "sha256": "E061B369AEC4B11A4F64654DE61B44B73ADAA1B95528C89D80C744B8CB940592",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَامِي!"
+  },
+  {
+   "id": "w.greet.b093",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b093.m4a",
+   "seconds": 1.82,
+   "sha256": "D6732F5027D1B0FEF74C359C0E66CE0E3CBC2110F3DA185B3D22B76E338C1DF7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَشَادْ!"
+  },
+  {
+   "id": "w.greet.b094",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b094.m4a",
+   "seconds": 1.68,
+   "sha256": "5959CDB00DC6F9B9D93542F7B29F1ED7181DC215388B9A89FCFBBF16A14A4BE6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رُشْدِي!"
+  },
+  {
+   "id": "w.greet.b095",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b095.m4a",
+   "seconds": 1.78,
+   "sha256": "00A21898A5923B6FF4B79D42EC783B9397D755C2172213571164146836575B60",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَشِيدْ!"
+  },
+  {
+   "id": "w.greet.b096",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b096.m4a",
+   "seconds": 1.63,
+   "sha256": "0605660C7CDDD479C11DCB4DD66709CBE63C8B71F419EDE8C1464FEAE9B2FC10",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رِضَا!"
+  },
+  {
+   "id": "w.greet.b097",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b097.m4a",
+   "seconds": 1.86,
+   "sha256": "6EBD4D9A325215D35A2D11EFE75E25E467037E724FB3BC5E05A1679811D30A24",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رِضْوَانْ!"
+  },
+  {
+   "id": "w.greet.b098",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b098.m4a",
+   "seconds": 1.78,
+   "sha256": "9D437A279FD16641C3CC117ABB7A271D80449B13BCEE5CD8717162EBA0B43FDC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَفِيقْ!"
+  },
+  {
+   "id": "w.greet.b099",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b099.m4a",
+   "seconds": 1.64,
+   "sha256": "62801C2F18D73DCA45BA2C1B4F8A45823DC7F90B9C689F3AD505EF7C1D1E64CF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَمْزِي!"
+  },
+  {
+   "id": "w.greet.b100",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b100.m4a",
+   "seconds": 1.8,
+   "sha256": "9F7BA030B9A9D03D18921B6D8676A1799B2E667149B988C37E1889BD8CB26E64",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَيَّانْ!"
+  },
+  {
+   "id": "w.greet.b101",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b101.m4a",
+   "seconds": 1.74,
+   "sha256": "71DA0DE1972C854E3349D6E1EBD4A04E16B7685C94A8672B0200F4444ED721FB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَاهِرْ!"
+  },
+  {
+   "id": "w.greet.b102",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b102.m4a",
+   "seconds": 1.77,
+   "sha256": "7539C1F5778A9482A8FFE17768F102E3F483F7F4E2BAE407CF700B1FBF19BF35",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَايِدْ!"
+  },
+  {
+   "id": "w.greet.b103",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b103.m4a",
+   "seconds": 1.75,
+   "sha256": "46993E4C96CCBE9F6BFFDE4693383F9C52DFEF552F627116B4AD4BB26E6E2EB8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زُبَيْرْ!"
+  },
+  {
+   "id": "w.greet.b104",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b104.m4a",
+   "seconds": 1.9,
+   "sha256": "4D0D16263EE11EA70993A5A2180B13675DA37753BC009932BC22E95E3A064F35",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَكَرِيَّا!"
+  },
+  {
+   "id": "w.greet.b105",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b105.m4a",
+   "seconds": 1.8,
+   "sha256": "1940940E2F9588405A5065AABB736399B68C0D4620D04A4BBBD54B66B5CAF7E3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زِيَادْ!"
+  },
+  {
+   "id": "w.greet.b106",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b106.m4a",
+   "seconds": 1.68,
+   "sha256": "D829C9E3A8DDDD2B3A61D8B1AFA2FD9F3DC49C98BB0E2E6AF7CEC74101E53A2D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَيْدْ!"
+  },
+  {
+   "id": "w.greet.b107",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b107.m4a",
+   "seconds": 1.62,
+   "sha256": "01413A5DC19362354C78DD60A86164F22DAAFC1B979694EB5C82733C74D49D44",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَيْنْ!"
+  },
+  {
+   "id": "w.greet.b108",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b108.m4a",
+   "seconds": 1.67,
+   "sha256": "F776DB2895D79F4BE1DD771E6295A21E3F208F5B0B198E5D3572DEDEB058055C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَالِمْ!"
+  },
+  {
+   "id": "w.greet.b109",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b109.m4a",
+   "seconds": 1.74,
+   "sha256": "2D53946E857D89456E62BF5E2E0954A8C63E687FACEA3E5161B4ADF76BCC1EFA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَامِرْ!"
+  },
+  {
+   "id": "w.greet.b110",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b110.m4a",
+   "seconds": 1.96,
+   "sha256": "EC6D6E0EBF2F3468BE3A3A3987436D89C0069001BA89D040D3D57350AA4A5089",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَامِي!"
+  },
+  {
+   "id": "w.greet.b111",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b111.m4a",
+   "seconds": 1.92,
+   "sha256": "77B1F29531AD6F5D5C4331FB0E4A405023F5EC7704F4ECC8368A65D48F769D23",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَجَّادْ!"
+  },
+  {
+   "id": "w.greet.b112",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b112.m4a",
+   "seconds": 1.94,
+   "sha256": "00E0B82473694DED48283AF65698FD4FC2229422F3D76632F6AA3D72A6220842",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سِرَاجْ!"
+  },
+  {
+   "id": "w.greet.b113",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b113.m4a",
+   "seconds": 2.03,
+   "sha256": "DD6F610F9BB78D81E76AC8D6167C4457F8D013782DEC66AECFF5292B9D6EEB00",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَطَّامْ!"
+  },
+  {
+   "id": "w.greet.b114",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b114.m4a",
+   "seconds": 1.8,
+   "sha256": "7B2AB13CE69EA66AE40AD3ECF4FD8B3BF931E25FBA1F06EB000008FD85970448",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَعْدْ!"
+  },
+  {
+   "id": "w.greet.b115",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b115.m4a",
+   "seconds": 2.14,
+   "sha256": "8C394C39CDF6F1B61E9F69F932B58BED943F8D01DB5B49CD9EE38592265A70EF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَعْدُونْ!"
+  },
+  {
+   "id": "w.greet.b116",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b116.m4a",
+   "seconds": 1.93,
+   "sha256": "EAE280C73AFAFDEC1F7EEC864F8F618BC68F826B6D40472AA9BFDAA24B0AD5E7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُعُودْ!"
+  },
+  {
+   "id": "w.greet.b117",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b117.m4a",
+   "seconds": 2.06,
+   "sha256": "0F8F9C9E5922838ACB24137E422AF9686DE688553B25BF11A0FC0372611F39B6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَعِيدْ!"
+  },
+  {
+   "id": "w.greet.b118",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b118.m4a",
+   "seconds": 2.17,
+   "sha256": "E0BA1A0726A5CCA01664E2E469317AF7CE655C929E7947E5DBBC4C4396BBA075",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُفْيَانْ!"
+  },
+  {
+   "id": "w.greet.b119",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b119.m4a",
+   "seconds": 2.05,
+   "sha256": "0A66A91D5B6F4AD02B831F2FB3B2BEFFC3648250740CE64B8A88C963658B1994",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَلَامَةْ!"
+  },
+  {
+   "id": "w.greet.b120",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b120.m4a",
+   "seconds": 2.07,
+   "sha256": "B486C0ED684745097CD0B9D4AB8DB5F50E64C524B01EF9145474E0E7807EF749",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُلْطَانْ!"
+  },
+  {
+   "id": "w.greet.b122",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b122.m4a",
+   "seconds": 1.95,
+   "sha256": "C719E320BD06AA5BBEFBD44E4D3FF08F23F81A965B82E87325B91EC013A2FFDC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَلِيمْ!"
+  },
+  {
+   "id": "w.greet.b123",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b123.m4a",
+   "seconds": 1.93,
+   "sha256": "B048F9D3B1D809C3B7B6494D9603AD62796B531BF9623FCFB8015F626116E8F0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُلَيْمَانْ!"
+  },
+  {
+   "id": "w.greet.b124",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b124.m4a",
+   "seconds": 2.42,
+   "sha256": "5404CC79792FFBF4F3CD20454147A702EE421F1BB382938645681C70EC887D74",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سِنَانْ!"
+  },
+  {
+   "id": "w.greet.b125",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b125.m4a",
+   "seconds": 2.0,
+   "sha256": "BDD8D534E3EDDB1B6520F95ADB8D1BFABF0CF90360D30C9354CA3C8E570203CF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُهَيْلْ!"
+  },
+  {
+   "id": "w.greet.b126",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b126.m4a",
+   "seconds": 2.37,
+   "sha256": "D5E10F4A2F16FA7E0680D72ACCFEC8411D5D9DAC1B66EC5C1539F35BAA76D165",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَيْفَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b127",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b127.m4a",
+   "seconds": 1.88,
+   "sha256": "70FB3E22F3D8280FA96512ADD42FFDE4B3A54650D219B08B9A53CB86031BF3B1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَادِي!"
+  },
+  {
+   "id": "w.greet.b128",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b128.m4a",
+   "seconds": 2.02,
+   "sha256": "9BCCDB2A9D89DADA7A90DF9F69F4E6EC8FC20E367115BDDDA1E6843D8B9F9D8F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَاكِرْ!"
+  },
+  {
+   "id": "w.greet.b129",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b129.m4a",
+   "seconds": 1.99,
+   "sha256": "5DFC954EDB8FD76E677B094378958784BC5C973E7D205FC65B4C46E3418CFA87",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَرِيفْ!"
+  },
+  {
+   "id": "w.greet.b130",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b130.m4a",
+   "seconds": 2.01,
+   "sha256": "D575D55EB7E6FEDC56C56CA9E1E8BD254567E4E9863ED56EB0F34BC89CCEF0B0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شُعَيْبْ!"
+  },
+  {
+   "id": "w.greet.b131",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b131.m4a",
+   "seconds": 1.76,
+   "sha256": "A43B9EB967B71D9E31CA84D90D81909153E59FD6CDEAB9DA8DE853C9C65BA719",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَفِيقْ!"
+  },
+  {
+   "id": "w.greet.b132",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b132.m4a",
+   "seconds": 2.1,
+   "sha256": "847A7F21E5115298686BA744A50E58776E748F8E72FE56D9BA33AB9385198632",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَمْسَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b133",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b133.m4a",
+   "seconds": 1.84,
+   "sha256": "3E658F89C48AAE2D5F0A5E1DC4E2992FF20EF1F5DB3D5D411200FD2724971631",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شِهَابْ!"
+  },
+  {
+   "id": "w.greet.b134",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b134.m4a",
+   "seconds": 1.83,
+   "sha256": "7CFB664E7346612E0F2249E43C8A915FF3FBDC9E3FE6819E4E20FEDE955400DB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَابِرْ!"
+  },
+  {
+   "id": "w.greet.b135",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b135.m4a",
+   "seconds": 1.89,
+   "sha256": "936D7390BA74A5870676ECAAFA2B624574BB485496A54278A135748B648338E8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَادِقْ!"
+  },
+  {
+   "id": "w.greet.b136",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b136.m4a",
+   "seconds": 1.93,
+   "sha256": "EAAFE474C8D66EF5143CBFE5E25B1855782407C4C080E6EAFF1C43A8FBFAA5AB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَالِحْ!"
+  },
+  {
+   "id": "w.greet.b137",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b137.m4a",
+   "seconds": 1.8,
+   "sha256": "DE12D9E9F4A1F7F772E1F5CED4616520768FD4B16F30BFC08FA2D6B42F51461D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صُبْحِي!"
+  },
+  {
+   "id": "w.greet.b138",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b138.m4a",
+   "seconds": 1.91,
+   "sha256": "30DC09A69FCD166EB63B3AEF6A301F54C5ACEFD27821779F8818F4782BDCA7A7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صِدِّيقْ!"
+  },
+  {
+   "id": "w.greet.b139",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b139.m4a",
+   "seconds": 1.81,
+   "sha256": "01E4948F2FB2A5A11BF557B73EC04AB16AF4A62E1910BF0ED6F107E869437488",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَقْرْ!"
+  },
+  {
+   "id": "w.greet.b140",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b140.m4a",
+   "seconds": 1.88,
+   "sha256": "30786B966F2EB2C56D0B07701D050A9084D3D68E9B568BD1015993CF7915239E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَلَاحْ!"
+  },
+  {
+   "id": "w.greet.b141",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b141.m4a",
+   "seconds": 2.15,
+   "sha256": "CE120A7F645A95A2C31F496A89DB531EECCD9535B6D802E38EFC2D4FD8D8C901",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَلَاحَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b142",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b142.m4a",
+   "seconds": 1.9,
+   "sha256": "7364FD9CEE8F3701B735EBED9ED2140FD199FD12B142157A8D3C9DF27C307415",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صُهَيْبْ!"
+  },
+  {
+   "id": "w.greet.b143",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b143.m4a",
+   "seconds": 1.74,
+   "sha256": "87D1B06CBD025E75C24CC188FE7AD7F84542022E0D96C0FC0C0B3F86DF1EC93C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ضَارِي!"
+  },
+  {
+   "id": "w.greet.b144",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b144.m4a",
+   "seconds": 1.85,
+   "sha256": "BCA13DFD4070E88324F40BB010CF5B866B728FEA382E151847258ADE1D77079D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ضِيَاءْ!"
+  },
+  {
+   "id": "w.greet.b145",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b145.m4a",
+   "seconds": 1.88,
+   "sha256": "2CE26A81099A3D2AB0D7E3986FB440B6484F964AC17E4741D93949C9CF57F8E7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا طَارِقْ!"
+  },
+  {
+   "id": "w.greet.b146",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b146.m4a",
+   "seconds": 1.83,
+   "sha256": "11A3A7881C98CA14076FC92C9AB6FDD392F7F4D0DB31BA8A6653715A00C1283F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا طَاهِرْ!"
+  },
+  {
+   "id": "w.greet.b147",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b147.m4a",
+   "seconds": 1.86,
+   "sha256": "70A56C30A7BC9B701AA734695CA9ECA0F9F0EC10FAC4F001CE7B5A3B3A5A7E2F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا طَلَالْ!"
+  },
+  {
+   "id": "w.greet.b148",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b148.m4a",
+   "seconds": 1.8,
+   "sha256": "F0D93C1B7E53A82C8941F9BF1CE2AAC0342D041FC08B24BB33DA7FA40701B672",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا طَلْحَةْ!"
+  },
+  {
+   "id": "w.greet.b149",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b149.m4a",
+   "seconds": 1.83,
+   "sha256": "E92208463B325D799C993C340BC83CC7B642F2D4784FCAE74C00EC0975C7C172",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا طَاهَا!"
+  },
+  {
+   "id": "w.greet.b150",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b150.m4a",
+   "seconds": 1.82,
+   "sha256": "6D2386167B0FDC62BBE07DAF4EDB4FC102AE2A37A589AFB62D35F302E3F12CC5",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ظَافِرْ!"
+  },
+  {
+   "id": "w.greet.b151",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b151.m4a",
+   "seconds": 1.77,
+   "sha256": "C204B484D7BE445C36752A40ADF1E771619C43A32EB49CE7706B3D76364CE00F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَاصِمْ!"
+  },
+  {
+   "id": "w.greet.b152",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b152.m4a",
+   "seconds": 1.64,
+   "sha256": "101E1F2744134620894709125B3771043EDE3E08B6EBF8BA526CEF75432D3970",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَاطِفْ!"
+  },
+  {
+   "id": "w.greet.b153",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b153.m4a",
+   "seconds": 1.54,
+   "sha256": "8E1A4DCB5BEC23CAD8951E7AF330D4B587BFF9DE894706AF2E0B3553B216F634",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَامِرْ!"
+  },
+  {
+   "id": "w.greet.b154",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b154.m4a",
+   "seconds": 1.56,
+   "sha256": "CC61C39BB197A06758D374CDD4B28CC65464DDD2CE3966F50C0E75D6681B01A3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَايِضْ!"
+  },
+  {
+   "id": "w.greet.b155",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b155.m4a",
+   "seconds": 1.57,
+   "sha256": "DC05BF405ED954F932C8EFA51BEC1EF7F7FFE24CFC7E26D70579E2DEB8FCFE9E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبَّاسْ!"
+  },
+  {
+   "id": "w.greet.b156",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b156.m4a",
+   "seconds": 1.76,
+   "sha256": "37F46E00C009FABF85990CC9302B2243C37E9852A8CB4A81D18F8E51E2690922",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْإِلَهْ!"
+  },
+  {
+   "id": "w.greet.b157",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b157.m4a",
+   "seconds": 1.8,
+   "sha256": "800ACCB394F640DE8A59F37EEA52D2206917AE0F76CF4AC34609EC7D01E079F8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْجَلِيلْ!"
+  },
+  {
+   "id": "w.greet.b158",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b158.m4a",
+   "seconds": 1.77,
+   "sha256": "5F5B2DA3D1A67CD5F45EABA7AF08174F47BFE0BF577B1F972D2FA029B4DFC318",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْحَفِيظْ!"
+  },
+  {
+   "id": "w.greet.b159",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b159.m4a",
+   "seconds": 1.81,
+   "sha256": "B7F6F7208C59BC171B5700156B9E69490D3965CE934AF1FC0BAD01BE2484665E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْحَكِيمْ!"
+  },
+  {
+   "id": "w.greet.b160",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b160.m4a",
+   "seconds": 1.79,
+   "sha256": "76DBF595023315C87DCE3F085F23959A4E868DA48A682C9662B2834F53A6C859",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْحَلِيمْ!"
+  },
+  {
+   "id": "w.greet.b161",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b161.m4a",
+   "seconds": 1.85,
+   "sha256": "755BB8AA3BB86E0671D93A54F181EF042421509EE9AA858A4A95AB3FDAC199B0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْحَمِيدْ!"
+  },
+  {
+   "id": "w.greet.b162",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b162.m4a",
+   "seconds": 1.77,
+   "sha256": "952DDEEBEAD6202CD1BC002D16A94FF3E5472335231C6D197CE76FEBFD6DC050",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الرَّؤُوفْ!"
+  },
+  {
+   "id": "w.greet.b163",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b163.m4a",
+   "seconds": 1.85,
+   "sha256": "02BC9F0BC7D57E9709C1A62D5E2FAD6FE7627EE2F480AEF615D65DE7D5F050A8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الرَّحْمَنْ!"
+  },
+  {
+   "id": "w.greet.b164",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b164.m4a",
+   "seconds": 1.77,
+   "sha256": "57B21DAC52A0A849F3E4DCDFDE1B7511AD1C59AB5CC7346904BB4142131D16CD",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الرَّحِيمْ!"
+  },
+  {
+   "id": "w.greet.b165",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b165.m4a",
+   "seconds": 1.87,
+   "sha256": "C42ADEBB1A25E45D265C95D35B909880B04C60FA9E24DA0517AD4D0C59890F81",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الرَّزَّاقْ!"
+  },
+  {
+   "id": "w.greet.b166",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b166.m4a",
+   "seconds": 1.85,
+   "sha256": "E81F9AC411589633591C719CDCF5E956468C3FA358F56C5D40BB36074032BE9B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ السَّلَامْ!"
+  },
+  {
+   "id": "w.greet.b167",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b167.m4a",
+   "seconds": 1.88,
+   "sha256": "A81EA12AF3A83A1710F05817B3F375E21F03509874678553ED9A7EFB8366BE4B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْعَزِيزْ!"
+  },
+  {
+   "id": "w.greet.b168",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b168.m4a",
+   "seconds": 1.67,
+   "sha256": "2D3C93B511FE2AB3CD626A686E4A9BB3ED0A394205A6B91AB0E05834A063C430",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْغَنِيّْ!"
+  },
+  {
+   "id": "w.greet.b169",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b169.m4a",
+   "seconds": 1.83,
+   "sha256": "6D8A79099D004D41E97433A3EFFD2937169F45FEF3E5088B2D331DAB698FE548",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْفَتَّاحْ!"
+  },
+  {
+   "id": "w.greet.b170",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b170.m4a",
+   "seconds": 1.78,
+   "sha256": "BC1889A6B6C938C6C03F5BD41A524139526D81C1B161A6035F1C49C4632E43E8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْقَادِرْ!"
+  },
+  {
+   "id": "w.greet.b171",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b171.m4a",
+   "seconds": 1.79,
+   "sha256": "57A6E737DB16EDD37C19A3AC77E3A0FA76C5303E4793435967885DFA59E29C92",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْكَرِيمْ!"
+  },
+  {
+   "id": "w.greet.b172",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b172.m4a",
+   "seconds": 1.64,
+   "sha256": "2535A2BC6AAAD570752DAC71434DDC27D5B095E094C344DF6974C6B3BCA11299",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ اللَّطِيفْ!"
+  },
+  {
+   "id": "w.greet.b174",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b174.m4a",
+   "seconds": 2.16,
+   "sha256": "050C4D1E0C21CE37E073691A352A1C0670A2736BAA370CB60C88FC6EA39F8621",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْمَجِيدْ!"
+  },
+  {
+   "id": "w.greet.b175",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b175.m4a",
+   "seconds": 1.98,
+   "sha256": "11C85927D35892696174F325E946641BDFE3CCD6CE99AEFC6F21035FF4875988",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْمُحْسِنْ!"
+  },
+  {
+   "id": "w.greet.b176",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b176.m4a",
+   "seconds": 2.11,
+   "sha256": "7F432BF087239EE725F26333CABEDF3027D9DB7E9544C00C0414EFABAE57C8F0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْمَلِكْ!"
+  },
+  {
+   "id": "w.greet.b177",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b177.m4a",
+   "seconds": 2.03,
+   "sha256": "40E393A2C9A6916FA37DF5F4E052FC51FBDF4605FA13ADBDD0995C72CD43949C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْمُنْعِمْ!"
+  },
+  {
+   "id": "w.greet.b178",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b178.m4a",
+   "seconds": 2.06,
+   "sha256": "528E78E7D4DAF3C4E6710D5EEA95117F430711EC5F5E6709505E9F45EB4627CA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ النَّاصِرْ!"
+  },
+  {
+   "id": "w.greet.b179",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b179.m4a",
+   "seconds": 2.13,
+   "sha256": "58BEF56A4A5EFC1EA73DAE149516EE3DE60B7A9B2DB03E3CC747EA2BD0B4A9BD",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْهَادِي!"
+  },
+  {
+   "id": "w.greet.b180",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b180.m4a",
+   "seconds": 2.38,
+   "sha256": "AF86C7F48051AC95203C2C4B6F781A74F4E00AFED3F4399662A8353482DF33BE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبْدَ الْوَهَّابْ!"
+  },
+  {
+   "id": "w.greet.b181",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b181.m4a",
+   "seconds": 1.8,
+   "sha256": "E265A7956898453137E42AEE2AF51EB744448E9B7771F59488B08D0FDA3A6573",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عُثْمَانْ!"
+  },
+  {
+   "id": "w.greet.b182",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b182.m4a",
+   "seconds": 2.11,
+   "sha256": "B5655A1D327E1AEEB61A38863242998EC699BF6F15CE623326239824ACCCB239",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَدْنَانْ!"
+  },
+  {
+   "id": "w.greet.b183",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b183.m4a",
+   "seconds": 1.85,
+   "sha256": "21CD07C8118A0BF7868081E9520F575E9174F9CC11ABDC75A8CE392DBE14385F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَدِيّْ!"
+  },
+  {
+   "id": "w.greet.b184",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b184.m4a",
+   "seconds": 2.18,
+   "sha256": "619F0E27E9E5986B68EE3E87DD9AE8FC34562F0EC4CE430A7331524C4735DA96",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عِزَّ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b185",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b185.m4a",
+   "seconds": 1.9,
+   "sha256": "B0D1D2C4D51BB7552822BC599298256464CB5DE017AE1F6198291AABF7A6DE78",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَزَّامْ!"
+  },
+  {
+   "id": "w.greet.b186",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b186.m4a",
+   "seconds": 1.84,
+   "sha256": "7A22037F4FF2668F1AD2E5349D75966CF96E97E46094890759E34F6C220BC282",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَزِيزْ!"
+  },
+  {
+   "id": "w.greet.b187",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b187.m4a",
+   "seconds": 1.83,
+   "sha256": "D636F34747A8567CCA36BA4BC630FE9017FF5B3DAE5763038DB77000FA88B247",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عِصَامْ!"
+  },
+  {
+   "id": "w.greet.b188",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b188.m4a",
+   "seconds": 1.82,
+   "sha256": "F46D36C53F35308EDD1334C6833C18B77F2F98A3C6FC723E12E83AE7FC81714B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَفِيفْ!"
+  },
+  {
+   "id": "w.greet.b189",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b189.m4a",
+   "seconds": 1.93,
+   "sha256": "6A917B89E10C9CC98C0F3F837CAD1DF84683C97527C0CF781C03C432085A5281",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَقِيلْ!"
+  },
+  {
+   "id": "w.greet.b190",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b190.m4a",
+   "seconds": 2.13,
+   "sha256": "40DA42C077C97FE5DAADB76C5677454FCECD64986C73E169BB410CE8FFFA2E05",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَلَاءَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b192",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b192.m4a",
+   "seconds": 1.74,
+   "sha256": "97604768185FBA059D503797F258422D4845258CEF3B0B165AB78654AD56894A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عِمَادْ!"
+  },
+  {
+   "id": "w.greet.b193",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b193.m4a",
+   "seconds": 1.84,
+   "sha256": "62559BC48072A93FA800095B776D435373969447E30BB3F4DC70323B65B0D68E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَمَّارْ!"
+  },
+  {
+   "id": "w.greet.b195",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b195.m4a",
+   "seconds": 1.86,
+   "sha256": "E9993196EDAD7418F83E5F48AAD208305FCC18C0E1D1A50ABD7AC8D3289200B1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عِمْرَانْ!"
+  },
+  {
+   "id": "w.greet.b196",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b196.m4a",
+   "seconds": 1.57,
+   "sha256": "60942584E13E1E1502755B5472543FCCD47FD7AF8383E2DC994144DCD25DDE25",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَمْرُو!"
+  },
+  {
+   "id": "w.greet.b197",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b197.m4a",
+   "seconds": 1.71,
+   "sha256": "3841C5224158CBCFA270FF794E7E0F46A12174D6B385A263EC67CFAAE4E0CD7F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عُمَيْرْ!"
+  },
+  {
+   "id": "w.greet.b198",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b198.m4a",
+   "seconds": 1.69,
+   "sha256": "539407386FA0B2E84B03160AE52C56B46B56C9E2C48B751333278FE86EACA497",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَوَضْ!"
+  },
+  {
+   "id": "w.greet.b199",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b199.m4a",
+   "seconds": 1.62,
+   "sha256": "C9E640777088184323999576B4F1D07F671162D7032E757FFC0FD1772203B39C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عِيدْ!"
+  },
+  {
+   "id": "w.greet.b200",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b200.m4a",
+   "seconds": 1.67,
+   "sha256": "F5F77319115F36D8651273B0A022F09968DD3B92E99054898E2FA0A1EBA238EA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عِيسَى!"
+  },
+  {
+   "id": "w.greet.b201",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b201.m4a",
+   "seconds": 1.75,
+   "sha256": "D80EC51A9624E8606B567DE97D691650AAEA4A214C9028784895946130BEE565",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَازِي!"
+  },
+  {
+   "id": "w.greet.b202",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b202.m4a",
+   "seconds": 1.85,
+   "sha256": "701EFA2035E6C5703BF27C09C5502FC91598A1EE1A0DEB8D5A83ED512D9242D9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَانِمْ!"
+  },
+  {
+   "id": "w.greet.b203",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b203.m4a",
+   "seconds": 2.15,
+   "sha256": "D18F2CFE6A8F329F3101E47C42A7043ED109B7AEEFE4BE8CC3F279A3F8ED3984",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَسَّانْ!"
+  },
+  {
+   "id": "w.greet.b204",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b204.m4a",
+   "seconds": 1.78,
+   "sha256": "4A71B525C5BBCBC9D31D426B6FF911A3353A627292E5E69C56506ABF97C53F59",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غُنَيْمْ!"
+  },
+  {
+   "id": "w.greet.b205",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b205.m4a",
+   "seconds": 1.77,
+   "sha256": "F3660A15213AE903CC24812B578813A5386680A4635FA38B3EBEAE1F86750A05",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَيْثْ!"
+  },
+  {
+   "id": "w.greet.b206",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b206.m4a",
+   "seconds": 1.84,
+   "sha256": "21ADBD622B984839C6C7A3B66A2DD997ED95D763D24E37B7754B93A42A854101",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فُؤَادْ!"
+  },
+  {
+   "id": "w.greet.b207",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b207.m4a",
+   "seconds": 1.74,
+   "sha256": "B152422B9FD606572BB2F11F3106783DFD7C05053E7903AA2BCFBA438B8AAD01",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَادِي!"
+  },
+  {
+   "id": "w.greet.b208",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b208.m4a",
+   "seconds": 1.9,
+   "sha256": "14C5994694B9ACBD1A3C4497CA137E71114482F17AF14862EDFB58279191BE04",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَارِسْ!"
+  },
+  {
+   "id": "w.greet.b209",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b209.m4a",
+   "seconds": 1.95,
+   "sha256": "64D658CD5264F2CF92098D41932324962AF2917BD93203284ECB2B3B97CA2EAF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَارُوقْ!"
+  },
+  {
+   "id": "w.greet.b210",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b210.m4a",
+   "seconds": 1.97,
+   "sha256": "A330FC0E52C8BD738C1CB1F32F01012E2F28B5151890C3A7624D9B00A0F23314",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَاضِلْ!"
+  },
+  {
+   "id": "w.greet.b211",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b211.m4a",
+   "seconds": 1.89,
+   "sha256": "05A511AF75B30568D8BDDF813DC1C2E3C13BD90AB08BB26844ECDE44E45D6324",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَالِحْ!"
+  },
+  {
+   "id": "w.greet.b212",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b212.m4a",
+   "seconds": 1.87,
+   "sha256": "C27F43D69182AAB365CCAB799E6990AF78DAC4540086EC1CED4FCFF5A0C6E500",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَايِزْ!"
+  },
+  {
+   "id": "w.greet.b213",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b213.m4a",
+   "seconds": 1.8,
+   "sha256": "3F28C8B6C0072950E565AE23081C93B9B720521899BB12127456AE41534A4F29",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَتْحِي!"
+  },
+  {
+   "id": "w.greet.b214",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b214.m4a",
+   "seconds": 1.89,
+   "sha256": "917E8F7DA04DCE014D70CC3AA45906DA9A9D2932D7E7BEEC8E10C061DBE7377A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فِرَاسْ!"
+  },
+  {
+   "id": "w.greet.b215",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b215.m4a",
+   "seconds": 1.81,
+   "sha256": "0DB46E7320C3CCFB47D65EAF238483B5AADB44C37884332EA8A07942C2FD6F18",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَرَجْ!"
+  },
+  {
+   "id": "w.greet.b216",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b216.m4a",
+   "seconds": 1.9,
+   "sha256": "8E4BBAA05E8F178535E655B367AC759A295C71A49BCBB4A6C8790B8139061F16",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَرْحَانْ!"
+  },
+  {
+   "id": "w.greet.b217",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b217.m4a",
+   "seconds": 1.71,
+   "sha256": "F698B455A409554ADA7B9D456C11ED457346FAAC55866F9F82190F032A58DF1A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فُضَيْلْ!"
+  },
+  {
+   "id": "w.greet.b218",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b218.m4a",
+   "seconds": 1.74,
+   "sha256": "40D6AD749D95FA0C9C81E0543B7DEF86CA67B1C14B965EEE4F95C7CA3E2D22C2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فِكْرِي!"
+  },
+  {
+   "id": "w.greet.b219",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b219.m4a",
+   "seconds": 1.8,
+   "sha256": "8C28483848AAB3E02FA87043603F15F2E93FF4D7E3D6E43BB53758A0B3EB6864",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَلَاحْ!"
+  },
+  {
+   "id": "w.greet.b220",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b220.m4a",
+   "seconds": 1.79,
+   "sha256": "C77A35959132D741F5B52DBA575E618AEDE73F61194311AB8D47403C9A45A35F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَهَّادْ!"
+  },
+  {
+   "id": "w.greet.b222",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b222.m4a",
+   "seconds": 1.7,
+   "sha256": "17BF4BE0E2FB6574DD8BDF8095B9612D7C0BEFF330C5B9DE542E01A905770E11",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَهْمِي!"
+  },
+  {
+   "id": "w.greet.b223",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b223.m4a",
+   "seconds": 1.85,
+   "sha256": "6028D2C1C3FA498A8DC944139BC3E4520FB8D8E4A8F6BF43C354B4AAFD2FE2FB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَوَّازْ!"
+  },
+  {
+   "id": "w.greet.b224",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b224.m4a",
+   "seconds": 1.75,
+   "sha256": "FF503BC7F252738C4C43E1214351275869B9A925A79FA7764B3EDBC29E14B26E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَوْزِي!"
+  },
+  {
+   "id": "w.greet.b225",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b225.m4a",
+   "seconds": 1.82,
+   "sha256": "11A8957002F60AEAD7B88579FC1815EF7FE063DA3E643A4B1D5F157A7F647533",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَيَّاضْ!"
+  },
+  {
+   "id": "w.greet.b226",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b226.m4a",
+   "seconds": 1.8,
+   "sha256": "2E2E1A0EC67B638D20E7E5130118613B19D892876989C0477C891BB31B97D5FE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَيْصَلْ!"
+  },
+  {
+   "id": "w.greet.b227",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b227.m4a",
+   "seconds": 1.86,
+   "sha256": "FAEACDC561561C3A7B289B863432091F91E419F723BC727E9A8E6209BACC984D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا قَاسِمْ!"
+  },
+  {
+   "id": "w.greet.b228",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b228.m4a",
+   "seconds": 1.73,
+   "sha256": "E9B7E53B4B82FC4153826BFEE0EF120AB4C03F2A08C7868BDE6E8835217337C8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا قُصَيّْ!"
+  },
+  {
+   "id": "w.greet.b229",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b229.m4a",
+   "seconds": 1.77,
+   "sha256": "80B831BC1DA68D1DB4CFD4626E2D9F96BF544DD88A4FB90FCD71F02BCE759D80",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا قَيْسْ!"
+  },
+  {
+   "id": "w.greet.b230",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b230.m4a",
+   "seconds": 1.77,
+   "sha256": "B357B04219C537E47FEA845B98E47DB3C2299160A33EED628B0AE966E61FB860",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَاظِمْ!"
+  },
+  {
+   "id": "w.greet.b231",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b231.m4a",
+   "seconds": 1.7,
+   "sha256": "56F40FED8E8C4D8769449C305A16C6D7A77B2F61E51EF9CAEEE6894CBB0A3C79",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَرِيمْ!"
+  },
+  {
+   "id": "w.greet.b232",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b232.m4a",
+   "seconds": 1.75,
+   "sha256": "5280D52960F70543C31745B6A09519091051DD79F41102A0F0923A2DE51A41FF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَمَالْ!"
+  },
+  {
+   "id": "w.greet.b233",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b233.m4a",
+   "seconds": 1.76,
+   "sha256": "AE00E548A5A1FB3687B2FEAAC72BBA5A5132B0296821726E68BA589361757F10",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كِنَانْ!"
+  },
+  {
+   "id": "w.greet.b234",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b234.m4a",
+   "seconds": 1.69,
+   "sha256": "3074792EEF3E40F65856B0CDCD639FAA8A8EA3A487256E1C9DBE87D4C1A72BEA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لُؤَيّْ!"
+  },
+  {
+   "id": "w.greet.b235",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b235.m4a",
+   "seconds": 1.72,
+   "sha256": "BF3BD9839A13F3698269AAE025886844F01782ADD69EB33A0227DCDAAC81E138",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَبِيبْ!"
+  },
+  {
+   "id": "w.greet.b236",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b236.m4a",
+   "seconds": 1.75,
+   "sha256": "3ED5416E90F40269C60BFC0743563C8F8801D31B343D5AFC6F26ACBDD1590967",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لُطْفِي!"
+  },
+  {
+   "id": "w.greet.b237",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b237.m4a",
+   "seconds": 1.78,
+   "sha256": "CC90033C48C157BA1791E8CF48077630B8D542FAD8B75D18BB30222F9EA43A02",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَطِيفْ!"
+  },
+  {
+   "id": "w.greet.b238",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b238.m4a",
+   "seconds": 1.94,
+   "sha256": "CB09098893682E86FFD1DD116AE69C587DFC0332CCA0B6582DB20E49F7C5FCDA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لُقْمَانْ!"
+  },
+  {
+   "id": "w.greet.b239",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b239.m4a",
+   "seconds": 1.6,
+   "sha256": "E5E43D4573CE834AFAE669FD6D09E659662CFAB3257279F98103AF267EFCC242",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَيْثْ!"
+  },
+  {
+   "id": "w.greet.b240",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b240.m4a",
+   "seconds": 1.81,
+   "sha256": "5842EEF138E75290C793DBD3140754A4E6C96F95404E86802F3A252541DEF723",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُؤْمِنْ!"
+  },
+  {
+   "id": "w.greet.b241",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b241.m4a",
+   "seconds": 2.17,
+   "sha256": "05560633477318BA526D654B3166C104FDB0406B4F8E755159C50122281D4054",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُؤَيَّدْ!"
+  },
+  {
+   "id": "w.greet.b242",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b242.m4a",
+   "seconds": 1.86,
+   "sha256": "C728090756AC3CE80A699F545AE898A9E9951023F4AEA6FB0FDB4B925E0C5183",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَاجِدْ!"
+  },
+  {
+   "id": "w.greet.b243",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b243.m4a",
+   "seconds": 1.66,
+   "sha256": "D6E2186C60CE0BB3F916C54DB75336921C694AEDB31FDFCCE2305BEB4D93A0D0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَازِنْ!"
+  },
+  {
+   "id": "w.greet.b244",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b244.m4a",
+   "seconds": 1.87,
+   "sha256": "612D1F88E1E59C4778598FA954F467215ED1CB02FADCA221188FB3609D1FE720",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَأْمُونْ!"
+  },
+  {
+   "id": "w.greet.b245",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b245.m4a",
+   "seconds": 1.9,
+   "sha256": "07F07A78C9115526AD9A401D927975DDA50AA69199BB76A8C941B5BCD0517CE2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَاهِرْ!"
+  },
+  {
+   "id": "w.greet.b246",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b246.m4a",
+   "seconds": 2.02,
+   "sha256": "2DBAC6CD6269BB949628A21B522E599DE03065A3BE055BF4A3193628C9FD1C93",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُبَارَكْ!"
+  },
+  {
+   "id": "w.greet.b247",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b247.m4a",
+   "seconds": 1.82,
+   "sha256": "7E39FC64CB828EB1C68567E486E9E0295794F6F10E8CD4177D71549778503C2B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِتْعِبْ!"
+  },
+  {
+   "id": "w.greet.b248",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b248.m4a",
+   "seconds": 1.81,
+   "sha256": "FCDA56006C35701E725A2790FB11EB515E668F0EB4B0EC20F15231AFF4DF2D6F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُثَنَّى!"
+  },
+  {
+   "id": "w.greet.b249",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b249.m4a",
+   "seconds": 2.08,
+   "sha256": "0EAD68909404B9C70CDEFBFA9C81D732BD4F9BC1F3BB4F38DBFB0813E484F049",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُجَاهِدْ!"
+  },
+  {
+   "id": "w.greet.b250",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b250.m4a",
+   "seconds": 1.75,
+   "sha256": "063CA8FE14E459B0FAF706C9F5C5CC10B0280B4601C3CA7F6D883AA528D6367E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَجْدْ!"
+  },
+  {
+   "id": "w.greet.b251",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b251.m4a",
+   "seconds": 1.74,
+   "sha256": "AD57A764175CB743402183789D968E98A87BB03D7C947FFECDAA34BA2B659B4F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَجْدِي!"
+  },
+  {
+   "id": "w.greet.b252",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b252.m4a",
+   "seconds": 1.75,
+   "sha256": "50342DB5BDA46901CCC3A016238386B193595B92F1AE06C9380D986DB040DB9A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَجِيدْ!"
+  },
+  {
+   "id": "w.greet.b253",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b253.m4a",
+   "seconds": 1.8,
+   "sha256": "96FD501B5AB5FB1E138FDE05AAD0B922B169838FECE293B3793276273BCF3940",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُحْسِنْ!"
+  },
+  {
+   "id": "w.greet.b255",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b255.m4a",
+   "seconds": 1.76,
+   "sha256": "F1B0C85679C5A3AAA928CC26CECAAD4BA10D0188942BC74B38BEE92641607B6E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَحْمُودْ!"
+  },
+  {
+   "id": "w.greet.b256",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b256.m4a",
+   "seconds": 2.07,
+   "sha256": "8A4E4E8E7A364A6C30EA0F4B146CE4A4ECE6B6C555E2CC5E21699EBADEBA97FA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُحْيِي الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b257",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b257.m4a",
+   "seconds": 1.85,
+   "sha256": "10213D33AE6EF4C0D3E956BA12024A04F34D09526D0DA86F1C3CAC877F6CF386",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُخْتَارْ!"
+  },
+  {
+   "id": "w.greet.b258",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b258.m4a",
+   "seconds": 1.96,
+   "sha256": "327F5C95C2C0C500F34E65704F7F277DF11E061A57AB246510CD99AC4768812C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُرَادْ!"
+  },
+  {
+   "id": "w.greet.b259",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b259.m4a",
+   "seconds": 1.86,
+   "sha256": "01F255251FD513DE892CC1136DF716A93C7119D4CE8346DB8AAEFE04BBC55FB8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُرْتَضَى!"
+  },
+  {
+   "id": "w.greet.b260",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b260.m4a",
+   "seconds": 2.03,
+   "sha256": "0B7A81018F9ED340290DB9392705B3C4A1633ABACA5BFA010B1FA5884341462E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَرْزُوقْ!"
+  },
+  {
+   "id": "w.greet.b261",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b261.m4a",
+   "seconds": 1.62,
+   "sha256": "909EB00B00D506FBF19567F3ABA9C34EC33F18A20184331AA62C4F8AB3D47E98",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَرْوَانْ!"
+  },
+  {
+   "id": "w.greet.b263",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b263.m4a",
+   "seconds": 1.89,
+   "sha256": "1D13C38986043B25A741B1B3369EDD902D0BAEE1958C68D0005DF1B62DFFC3C9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَسْعُودْ!"
+  },
+  {
+   "id": "w.greet.b264",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b264.m4a",
+   "seconds": 1.89,
+   "sha256": "257C265358123E462BD4237352B0074524824AE82DB9E14F70A0200D8045F1F4",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِشَارِي!"
+  },
+  {
+   "id": "w.greet.b265",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b265.m4a",
+   "seconds": 1.87,
+   "sha256": "C1E96F056D730948E1CD0EB03E70F15FB3130746BE870A9F311D4B06801AE4CE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِشْعَانْ!"
+  },
+  {
+   "id": "w.greet.b266",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b266.m4a",
+   "seconds": 1.85,
+   "sha256": "1020E604AEF78BFC6AD6BDC5B382020E247A155C5224A44C9DA63B28D173E19D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِشْعَلْ!"
+  },
+  {
+   "id": "w.greet.b267",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b267.m4a",
+   "seconds": 2.02,
+   "sha256": "AF2797568B2FA1F11E2DEFB644805EBECF1C9980FBDA9FC4AD80FC55192B9DD6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُصْطَفَى!"
+  },
+  {
+   "id": "w.greet.b268",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b268.m4a",
+   "seconds": 1.81,
+   "sha256": "675D9B392C17511B6E6C5FBBDE8848756BA8D203B97EABF99333F099F99A6367",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُصْعَبْ!"
+  },
+  {
+   "id": "w.greet.b269",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b269.m4a",
+   "seconds": 1.81,
+   "sha256": "3090E11E3D32094B666BAF23437626D3626CB9C58983687D56D7490190D4180D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِطْلِقْ!"
+  },
+  {
+   "id": "w.greet.b270",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b270.m4a",
+   "seconds": 1.86,
+   "sha256": "5EED749DAD3213CC987B92DFDBEA1CC8BB95657C1436864D46C1D1E25BA19AEB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُعَاذْ!"
+  },
+  {
+   "id": "w.greet.b271",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b271.m4a",
+   "seconds": 1.98,
+   "sha256": "A191776B425E49E1155CC5D45A88EE0CD82A23FE3D196F69D5149C0F912E4498",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُعَاوِيَةْ!"
+  },
+  {
+   "id": "w.greet.b272",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b272.m4a",
+   "seconds": 2.02,
+   "sha256": "3989E414EF85999801B0D9B31D2C53A6B1FDDAB80F494994914E40BEB203B8E9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُعْتَزّْ!"
+  },
+  {
+   "id": "w.greet.b273",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b273.m4a",
+   "seconds": 1.93,
+   "sha256": "5C4E36180797B753D3DCE6583895E3DA77F8F16DBB6AA0380932FF19ADD3008E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُعْتَصِمْ!"
+  },
+  {
+   "id": "w.greet.b274",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b274.m4a",
+   "seconds": 1.73,
+   "sha256": "9DAF90369A781DE1E12A09269BD334A04CEAC097CEC1FE31DDCF1149BA1CF954",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَعْنْ!"
+  },
+  {
+   "id": "w.greet.b275",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b275.m4a",
+   "seconds": 1.86,
+   "sha256": "EAAE5027A4C0696AAC5CD5E7D62D66B5DADED5C09E653C457616F7DB766182A6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُفْلِحْ!"
+  },
+  {
+   "id": "w.greet.b276",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b276.m4a",
+   "seconds": 1.88,
+   "sha256": "C1694F6082B8C487BDEF42FFEB86522ED0F6EC7305DB8BBB6B140541CF09A209",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُنْتَصِرْ!"
+  },
+  {
+   "id": "w.greet.b277",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b277.m4a",
+   "seconds": 1.8,
+   "sha256": "C0D66D805F0B28A67D12FAFCD68444F17CC5C091F8938243D1D0C9C62ADB68AA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُنْذِرْ!"
+  },
+  {
+   "id": "w.greet.b278",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b278.m4a",
+   "seconds": 1.89,
+   "sha256": "D3FD0FDF7C385235EF03CD66DFA1EF3E566AB2F1F8FCAC286621F261CEB9A1DA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَنْصُورْ!"
+  },
+  {
+   "id": "w.greet.b279",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b279.m4a",
+   "seconds": 1.82,
+   "sha256": "1E89EE951EF81EAF8A73257E03CC76659B0276D316E302399FB5B781D65AF927",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُنِيرْ!"
+  },
+  {
+   "id": "w.greet.b280",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b280.m4a",
+   "seconds": 1.86,
+   "sha256": "F0B868358FF720C206E4C72C1B270BB58BB5A2D64D74C5DFCAA195102EF11989",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُنِيفْ!"
+  },
+  {
+   "id": "w.greet.b281",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b281.m4a",
+   "seconds": 1.81,
+   "sha256": "7A27FF1C465624C9F6C41D695D47FC74F84B6BDD7677A2324F30FDAA34D11F66",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَهْدِي!"
+  },
+  {
+   "id": "w.greet.b282",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b282.m4a",
+   "seconds": 1.88,
+   "sha256": "F775E2C79AF7B885D15B54B9134708E3C3B8B4C8038EF4E50C30D4227A1CB87A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُهَنَّدْ!"
+  },
+  {
+   "id": "w.greet.b283",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b283.m4a",
+   "seconds": 1.71,
+   "sha256": "AB6431C3EF8E50EB9A13E08105B62D2998504AD60642B63344191BAF4ECE684E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُهِيبْ!"
+  },
+  {
+   "id": "w.greet.b284",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b284.m4a",
+   "seconds": 1.8,
+   "sha256": "D617974738CBBAE01F545EB96F366C3FF696F275E81DFBEA8EF35AB32CE1A9A7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُوسَى!"
+  },
+  {
+   "id": "w.greet.b285",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b285.m4a",
+   "seconds": 1.94,
+   "sha256": "30AFDD08EF328383008DF2CAD12D39E27EFC157376219B43640B5F05E0B17E23",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُوَفَّقْ!"
+  },
+  {
+   "id": "w.greet.b286",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b286.m4a",
+   "seconds": 1.84,
+   "sha256": "CCD2DEC3A0B7C0904351087DC099589BC55DAD48DD11D39C655D20620ACDB53E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَائِلْ!"
+  },
+  {
+   "id": "w.greet.b287",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b287.m4a",
+   "seconds": 1.84,
+   "sha256": "E1F1B0AA15FD30B31566059A30ED77C307B0D0A303FDD47E90546F0E7D9C4AF9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَاجِي!"
+  },
+  {
+   "id": "w.greet.b288",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b288.m4a",
+   "seconds": 1.87,
+   "sha256": "9310E16B6E48F998B3E43AB8F14618B9B71AEDC2BBD5AEB7CCB2829F112C787C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَادِرْ!"
+  },
+  {
+   "id": "w.greet.b290",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b290.m4a",
+   "seconds": 1.83,
+   "sha256": "DE4DD6B1CFD57B1DC4C7E8C3D005FAF4FE7A17CB7DAB9478BD569CF860A6FDCC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَايِفْ!"
+  },
+  {
+   "id": "w.greet.b291",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b291.m4a",
+   "seconds": 1.89,
+   "sha256": "31D9377C69A787262C02749D334A19424B3C77B1DE7028F54399C22C73C08498",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَبِيلْ!"
+  },
+  {
+   "id": "w.greet.b292",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b292.m4a",
+   "seconds": 1.83,
+   "sha256": "3D9133D22F615C741B0C7887C53FC25CF02890A7ABE190E99AE334ABE2FF2C28",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَجْمْ!"
+  },
+  {
+   "id": "w.greet.b293",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b293.m4a",
+   "seconds": 1.94,
+   "sha256": "A714FD200CD5E3C8A533009C105AA30EC51AB6ACAEDF347A77F12CFED94FCDDF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَجِيبْ!"
+  },
+  {
+   "id": "w.greet.b294",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b294.m4a",
+   "seconds": 1.95,
+   "sha256": "A1789B193922FEA531F76D2C605B09FD01319EBD1061FE9670A58E8E6792C127",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَدِيمْ!"
+  },
+  {
+   "id": "w.greet.b295",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b295.m4a",
+   "seconds": 1.8,
+   "sha256": "D9F9032CEDA49B238837D82D5FBEAF020135662C3FD20DE118549E095F81686F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَذِيرْ!"
+  },
+  {
+   "id": "w.greet.b296",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b296.m4a",
+   "seconds": 1.86,
+   "sha256": "16F99D0C051C3B4818C24F57F93B9849E7F9C01D4A485EE9EAE121BF6C5A5B29",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نِزَارْ!"
+  },
+  {
+   "id": "w.greet.b297",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b297.m4a",
+   "seconds": 1.79,
+   "sha256": "FC791C8BDFFEEB17EA5F7B285A1A3F3F644A257CDB6054AB62548D56C2CFA5EC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَشْمِي!"
+  },
+  {
+   "id": "w.greet.b298",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b298.m4a",
+   "seconds": 1.93,
+   "sha256": "FFF01E07735DB265B4C20E4447DF4159A88DD2BE51076C90B4E0334262018D47",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَصَّارْ!"
+  },
+  {
+   "id": "w.greet.b299",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b299.m4a",
+   "seconds": 1.86,
+   "sha256": "5AFEAE70287F86200E7A360ADDE2875D1C8DBD65ECD39C4C2B541A5FC1B10EDB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَصْرْ!"
+  },
+  {
+   "id": "w.greet.b300",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b300.m4a",
+   "seconds": 1.94,
+   "sha256": "1F0E46CB85E2E9A665AAAF398EF227DC7453C24536FFAF9A82B9E366B8AFCD25",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نِضَالْ!"
+  },
+  {
+   "id": "w.greet.b301",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b301.m4a",
+   "seconds": 1.93,
+   "sha256": "BD009838EC7BFE5AA510BA84E89A6104F785E35310FA9684CB2F5827A08D5D2F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُعْمَانْ!"
+  },
+  {
+   "id": "w.greet.b302",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b302.m4a",
+   "seconds": 1.91,
+   "sha256": "E0BE77E7835EEB0CE7651FC3B5485B87D463CBEB8ED2760E06AE05394477715D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَعِيمْ!"
+  },
+  {
+   "id": "w.greet.b303",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b303.m4a",
+   "seconds": 1.86,
+   "sha256": "FA00547F2850D9A62F3FD14814D2F767EEDFD9DE29DC1B1C92BC43BE64D9DF8B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَهَارْ!"
+  },
+  {
+   "id": "w.greet.b304",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b304.m4a",
+   "seconds": 2.04,
+   "sha256": "89AC677E469B123E9B88DA669126EE62EC78604785E7FD936088C3D00A606494",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَوَّافْ!"
+  },
+  {
+   "id": "w.greet.b305",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b305.m4a",
+   "seconds": 1.9,
+   "sha256": "68B14CBFB3062734C200D0B788DAD8325BD9D9C7FC8404979327A130E02BA62C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُوحْ!"
+  },
+  {
+   "id": "w.greet.b306",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b306.m4a",
+   "seconds": 1.59,
+   "sha256": "AE69F7B62E90B251FB07F873A3D3FA1E6C31FA655657997E41EC4E4B2811921A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُورْ!"
+  },
+  {
+   "id": "w.greet.b307",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b307.m4a",
+   "seconds": 2.05,
+   "sha256": "13C44AD647CD7C2ABCE4056D93E6903032A299BA778C219F4B3CADAE54E69222",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُورَ الدِّينْ!"
+  },
+  {
+   "id": "w.greet.b308",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b308.m4a",
+   "seconds": 1.77,
+   "sha256": "6CBEBAAAB259877F49D2BE9DEF39D6FB4A53E52B05C897317B33A640E9545AEB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَوْفَلْ!"
+  },
+  {
+   "id": "w.greet.b309",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b309.m4a",
+   "seconds": 1.86,
+   "sha256": "6388CE0E72241CB7C74A8757C64D80423D8BE0F52085D3B2BF8CA27D7E7AB774",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَادِي!"
+  },
+  {
+   "id": "w.greet.b310",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b310.m4a",
+   "seconds": 2.01,
+   "sha256": "994FE5937FB2DB8E1722FFC04C1A6DDA7821948BBD6CFAC40407B3203F917E05",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَارُونْ!"
+  },
+  {
+   "id": "w.greet.b311",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b311.m4a",
+   "seconds": 1.87,
+   "sha256": "8626A35D7C78EA792F7C70FF5EB73D0DA97E4B0BEAA13A057CB8FB7E1ED57747",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَاشِمْ!"
+  },
+  {
+   "id": "w.greet.b312",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b312.m4a",
+   "seconds": 1.79,
+   "sha256": "9021F6BFB5717C29E85649B8DB0214160A564EFB246436B101A276F8450311BE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَانِي!"
+  },
+  {
+   "id": "w.greet.b313",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b313.m4a",
+   "seconds": 1.94,
+   "sha256": "3CDB2CC60C5593B779F750E4427A987982F2E5DF7FF3F03805F9023797FAECB5",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَزَّاعْ!"
+  },
+  {
+   "id": "w.greet.b314",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b314.m4a",
+   "seconds": 1.8,
+   "sha256": "8916F6F9850D33C7A97169DFB5646FC3230613BF65AA8CEA9C1994D022F20E33",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هِشَامْ!"
+  },
+  {
+   "id": "w.greet.b315",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b315.m4a",
+   "seconds": 1.94,
+   "sha256": "5CF8BAB989EFC84E058BFA7B4D06AA7C3A910A96BC67C3B189833237D520E49E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هِلَالْ!"
+  },
+  {
+   "id": "w.greet.b316",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b316.m4a",
+   "seconds": 1.72,
+   "sha256": "3FCC51E16693C9B5F9EB0D6969778C608E12F876FA9CD8F387B4F501CD1D1B43",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَيْثَمْ!"
+  },
+  {
+   "id": "w.greet.b317",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b317.m4a",
+   "seconds": 1.9,
+   "sha256": "5459F591F1EFBF6F96CB5867DFDC1CF5812EC2125139EB8FEB40C743A809870B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَائِلْ!"
+  },
+  {
+   "id": "w.greet.b318",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b318.m4a",
+   "seconds": 2.05,
+   "sha256": "D1184CA784D03CE8393082FE6B816323A86079673AD9F4849E53BF0968FF4523",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وِسَامْ!"
+  },
+  {
+   "id": "w.greet.b319",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b319.m4a",
+   "seconds": 1.96,
+   "sha256": "B66972409543072D86F9C118C830D8631F4F66F842F0C04B4C4B16EAC849E794",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَسِيمْ!"
+  },
+  {
+   "id": "w.greet.b320",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b320.m4a",
+   "seconds": 2.07,
+   "sha256": "7585CC94988303C2378734F598506FF8AD56F3228983C7B0D9C23009974FDF0F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَضَّاحْ!"
+  },
+  {
+   "id": "w.greet.b321",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b321.m4a",
+   "seconds": 1.82,
+   "sha256": "D3C0C9ED49CE3D86EBA934CB48EC10E51862A7DC2BA9809E4254BDFD4DC7658B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَلِيدْ!"
+  },
+  {
+   "id": "w.greet.b322",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b322.m4a",
+   "seconds": 2.15,
+   "sha256": "D8FCE7497B53A05BD2CB51983135E14B60BA0C7B0B1C40B05FD69AC3B9F644B1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَاسِرْ!"
+  },
+  {
+   "id": "w.greet.b323",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b323.m4a",
+   "seconds": 1.97,
+   "sha256": "493FA3E93C8B4879BEEA999581A1E7DD2DCB5179AC43A2E12F5C335E35E31A8F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَاسِينْ!"
+  },
+  {
+   "id": "w.greet.b324",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b324.m4a",
+   "seconds": 2.03,
+   "sha256": "EC14FFFB05CE6CE3F4E4205CD84495B4633E8ADC943C27EE9C3BB85ED97841D9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَامِنْ!"
+  },
+  {
+   "id": "w.greet.b325",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b325.m4a",
+   "seconds": 1.82,
+   "sha256": "3DFA0EF63706F39AF466A3F46C3B837F53D6815C9102F2701F2F71636DF631C8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَحْيَى!"
+  },
+  {
+   "id": "w.greet.b326",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b326.m4a",
+   "seconds": 1.65,
+   "sha256": "29EB9092DF2CBAA80D5580B2A86BEA47BFE4C0A1E20F2AD563DC4B0D65CB05BD",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَزَنْ!"
+  },
+  {
+   "id": "w.greet.b327",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b327.m4a",
+   "seconds": 1.99,
+   "sha256": "1C3A6DA5DCFE34A63ADFAA51799AB814021E100407F6766EEB3787ACD40C439C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَزِيدْ!"
+  },
+  {
+   "id": "w.greet.b328",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b328.m4a",
+   "seconds": 2.06,
+   "sha256": "7962DB04DD688C3F181C01840F5E9D315E092BCE185AF6EBC32BF8941ACCE574",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَعْقُوبْ!"
+  },
+  {
+   "id": "w.greet.b329",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b329.m4a",
+   "seconds": 2.04,
+   "sha256": "6D77D769AF55416E317CA2D778DC41F62B1D83D347341DBE5677A40CCF5E514D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَمَانْ!"
+  },
+  {
+   "id": "w.greet.b331",
+   "voice": "hamza",
+   "file": "hamza/w.greet.b331.m4a",
+   "seconds": 1.91,
+   "sha256": "8D61356FEE2D5033E2B38DA2BEC36D8EDE096CE4E6B7172486B3E6E62AA00C20",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يُونُسْ!"
+  },
+  {
+   "id": "w.greet.g001",
+   "voice": "hind",
+   "file": "hind/w.greet.g001.m4a",
+   "seconds": 2.36,
+   "sha256": "AD2EE45D8FD3466E2583E3FB44D8BC911CAA588DE0400C2415A043F7861FEC8A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا اِبْتِسَامْ!"
+  },
+  {
+   "id": "w.greet.g002",
+   "voice": "hind",
+   "file": "hind/w.greet.g002.m4a",
+   "seconds": 2.23,
+   "sha256": "E9B2A149A492ABABEF63066300C3C8DE9C8E812461D94B18C710AB67D9F56C0F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَحْلَامْ!"
+  },
+  {
+   "id": "w.greet.g003",
+   "voice": "hind",
+   "file": "hind/w.greet.g003.m4a",
+   "seconds": 2.02,
+   "sha256": "E6EB4EDB61F3B540ABF85F35B50A38EAAFF8FE04D9C966E2DFB815CF313A3CFF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَرْوَى!"
+  },
+  {
+   "id": "w.greet.g004",
+   "voice": "hind",
+   "file": "hind/w.greet.g004.m4a",
+   "seconds": 2.15,
+   "sha256": "1B3D9CA811B340D728B1006BE2467781C02074B5F03E850C7BFECADAC7D7A3BF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَرِيجْ!"
+  },
+  {
+   "id": "w.greet.g005",
+   "voice": "hind",
+   "file": "hind/w.greet.g005.m4a",
+   "seconds": 2.09,
+   "sha256": "F6A2FD72312E2F7CD952D64A3C8FE9A30284896C5F21C68CD64CB5C456E55532",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِسْرَاءْ!"
+  },
+  {
+   "id": "w.greet.g006",
+   "voice": "hind",
+   "file": "hind/w.greet.g006.m4a",
+   "seconds": 2.14,
+   "sha256": "A573F428BA6B259F24E71EE28A2EA64CCCD058E320802B2F049CB3573E2AB288",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَسْمَاءْ!"
+  },
+  {
+   "id": "w.greet.g007",
+   "voice": "hind",
+   "file": "hind/w.greet.g007.m4a",
+   "seconds": 2.08,
+   "sha256": "576223FE274603ECA96F03C87943DF6CB40E2B63F4E600A95E3D16B9313AF90A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَسِيلْ!"
+  },
+  {
+   "id": "w.greet.g008",
+   "voice": "hind",
+   "file": "hind/w.greet.g008.m4a",
+   "seconds": 2.02,
+   "sha256": "E0480949DB42DDBDA7793F8235AAC1666C7B252E574FDE8C152030E37A0620F0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَفْنَانْ!"
+  },
+  {
+   "id": "w.greet.g009",
+   "voice": "hind",
+   "file": "hind/w.greet.g009.m4a",
+   "seconds": 2.18,
+   "sha256": "E5E1D54FF370B9D2DFB7494935FF4B5D6EE487910B0FF4CCED9893D9FBCC1984",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا آلَاءْ!"
+  },
+  {
+   "id": "w.greet.g010",
+   "voice": "hind",
+   "file": "hind/w.greet.g010.m4a",
+   "seconds": 2.08,
+   "sha256": "8F862BF9F6860F8272D31C63C6F63AAB4C070908C90D713ACACC5D980B0C8767",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا آمَالْ!"
+  },
+  {
+   "id": "w.greet.g011",
+   "voice": "hind",
+   "file": "hind/w.greet.g011.m4a",
+   "seconds": 2.05,
+   "sha256": "E5E470E42322A30F65C445972DA1274CE89C65A9DB2E6D3C1AAE0367BCF5953B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمَانِي!"
+  },
+  {
+   "id": "w.greet.g012",
+   "voice": "hind",
+   "file": "hind/w.greet.g012.m4a",
+   "seconds": 1.97,
+   "sha256": "381C8261B8C5D696B4366A2BBA5D2C07DD5267A86092EE969C03407E8C16692D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمَلْ!"
+  },
+  {
+   "id": "w.greet.g013",
+   "voice": "hind",
+   "file": "hind/w.greet.g013.m4a",
+   "seconds": 2.07,
+   "sha256": "3C565630BE616CB6D9C8ACDC636D64194826BD3BE9749E914F2A34324A5939B3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا آمِنَةْ!"
+  },
+  {
+   "id": "w.greet.g014",
+   "voice": "hind",
+   "file": "hind/w.greet.g014.m4a",
+   "seconds": 2.06,
+   "sha256": "538BDAD6ADAAA84BD27A1B60BDE643D8DCAA8D363C75F8E9295DDB7CB488959D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمِيرَةْ!"
+  },
+  {
+   "id": "w.greet.g015",
+   "voice": "hind",
+   "file": "hind/w.greet.g015.m4a",
+   "seconds": 2.73,
+   "sha256": "988B0DAABE91924BFB2D55FB82840C7E059CB89042E5FF448687BCB1838C34A1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَمِينَةْ!"
+  },
+  {
+   "id": "w.greet.g016",
+   "voice": "hind",
+   "file": "hind/w.greet.g016.m4a",
+   "seconds": 2.06,
+   "sha256": "E3A889582028D6D0C0C0F7586004ECB47DCBEC6A79BAC4ECB105C170ECC40DDD",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَنْفَالْ!"
+  },
+  {
+   "id": "w.greet.g017",
+   "voice": "hind",
+   "file": "hind/w.greet.g017.m4a",
+   "seconds": 2.07,
+   "sha256": "C704052E3092B208C46ACABB78F114AEB339D2C25C0896485ED9CEDA1E4AA89E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا أَنْوَارْ!"
+  },
+  {
+   "id": "w.greet.g018",
+   "voice": "hind",
+   "file": "hind/w.greet.g018.m4a",
+   "seconds": 2.14,
+   "sha256": "121D66F9FC1FA187527C058A78E6C90BD74907E1D7C42CF9B9B67827931526BC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِيمَانْ!"
+  },
+  {
+   "id": "w.greet.g019",
+   "voice": "hind",
+   "file": "hind/w.greet.g019.m4a",
+   "seconds": 2.22,
+   "sha256": "A4DD5AB1A6984435A6B68E5AB74C094DBC7BC7A0D1085EF8BE8A920AB9E72E31",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا إِينَاسْ!"
+  },
+  {
+   "id": "w.greet.g020",
+   "voice": "hind",
+   "file": "hind/w.greet.g020.m4a",
+   "seconds": 2.04,
+   "sha256": "B71AE3E9922A2EB96222599CA863207F7564942EDE9939C883ACD2D840B64CBC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا آيَةْ!"
+  },
+  {
+   "id": "w.greet.g021",
+   "voice": "hind",
+   "file": "hind/w.greet.g021.m4a",
+   "seconds": 1.82,
+   "sha256": "035D7171A6043AC3D4B3A9FB69EC4237C81218209151765946EEA572405BD9AF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَانَةْ!"
+  },
+  {
+   "id": "w.greet.g022",
+   "voice": "hind",
+   "file": "hind/w.greet.g022.m4a",
+   "seconds": 2.36,
+   "sha256": "76E8FBB109FB13A0C16C2A4137D068740155A227885267E140B84D92E69D4409",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَتُولْ!"
+  },
+  {
+   "id": "w.greet.g023",
+   "voice": "hind",
+   "file": "hind/w.greet.g023.m4a",
+   "seconds": 2.41,
+   "sha256": "E6EB11DA73823C43E01429DB9475CE66C81B8A977EA9019976F02F2F339198B6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بُثَيْنَةْ!"
+  },
+  {
+   "id": "w.greet.g024",
+   "voice": "hind",
+   "file": "hind/w.greet.g024.m4a",
+   "seconds": 2.25,
+   "sha256": "3B36649C39464B4C5A6BF3104D128D474563A526AC7B0C2CA2DAB4176727067D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَدْرِيَّةْ!"
+  },
+  {
+   "id": "w.greet.g025",
+   "voice": "hind",
+   "file": "hind/w.greet.g025.m4a",
+   "seconds": 2.18,
+   "sha256": "3A60E78EF1AD7B31AEBF0705F1ED8D2D7C43E67034E8FDC67BD9E1DA94DA2440",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بُدُورْ!"
+  },
+  {
+   "id": "w.greet.g026",
+   "voice": "hind",
+   "file": "hind/w.greet.g026.m4a",
+   "seconds": 2.13,
+   "sha256": "7C0DA1376F4A592CBC56C1E38C03FCF55A77AD5788F1E047DC4EF5B60B50E74B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَرَاءَةْ!"
+  },
+  {
+   "id": "w.greet.g027",
+   "voice": "hind",
+   "file": "hind/w.greet.g027.m4a",
+   "seconds": 2.14,
+   "sha256": "C458D78C4A736F4345FDA298FF670CB7291551CE4A1A39A59E34E62F672E0AC8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَسْمَلَةْ!"
+  },
+  {
+   "id": "w.greet.g028",
+   "voice": "hind",
+   "file": "hind/w.greet.g028.m4a",
+   "seconds": 2.12,
+   "sha256": "B49774C8D8A1D3026F221458DA083628A6E66326BFCC12537F39DD3A9A44DD54",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَسْمَةْ!"
+  },
+  {
+   "id": "w.greet.g029",
+   "voice": "hind",
+   "file": "hind/w.greet.g029.m4a",
+   "seconds": 2.23,
+   "sha256": "E4A35F9EF1087E96E2A1FDDD5AD998A88E8C2DB5A236EAA7A4A11FDF700A1F54",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بُشْرَى!"
+  },
+  {
+   "id": "w.greet.g030",
+   "voice": "hind",
+   "file": "hind/w.greet.g030.m4a",
+   "seconds": 2.37,
+   "sha256": "07C49A3695BBF1C90AAC5357DD16E97308421689CB20503238C97472511B55EC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَلْقِيسْ!"
+  },
+  {
+   "id": "w.greet.g031",
+   "voice": "hind",
+   "file": "hind/w.greet.g031.m4a",
+   "seconds": 2.22,
+   "sha256": "73089C64669B8C9F2D4AB679E5BAB21EB10EC0C6051F8C2D8E533A3D7549EB3D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَنَانْ!"
+  },
+  {
+   "id": "w.greet.g032",
+   "voice": "hind",
+   "file": "hind/w.greet.g032.m4a",
+   "seconds": 2.24,
+   "sha256": "38E2515C504A8F0F8475BCB1CF84771FF09F704FC050E6F5144E65198CFF9980",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَيَانْ!"
+  },
+  {
+   "id": "w.greet.g033",
+   "voice": "hind",
+   "file": "hind/w.greet.g033.m4a",
+   "seconds": 2.27,
+   "sha256": "7A68E12603DCDE0C43BC04664C8BFC10BF56C587DBF50605BEF3A2B2E1EE9DB3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بِيسَانْ!"
+  },
+  {
+   "id": "w.greet.g034",
+   "voice": "hind",
+   "file": "hind/w.greet.g034.m4a",
+   "seconds": 2.46,
+   "sha256": "23C8D4B5BEBB73E37EE18DC41168F80AF4A4B5A0C8B1D9E987C3E0FF43442B54",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا بَيْلَسَانْ!"
+  },
+  {
+   "id": "w.greet.g035",
+   "voice": "hind",
+   "file": "hind/w.greet.g035.m4a",
+   "seconds": 2.17,
+   "sha256": "EF67A528A9B461DD10E58D61C58115FCED396F2D920EF6D71AE087CF36EC8C6F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تَالَا!"
+  },
+  {
+   "id": "w.greet.g036",
+   "voice": "hind",
+   "file": "hind/w.greet.g036.m4a",
+   "seconds": 2.32,
+   "sha256": "B5323EC8C131772B918D5B897E35C69330060B1BF1ABB2703EAC6C85E1CBA496",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا تُولِينْ!"
+  },
+  {
+   "id": "w.greet.g037",
+   "voice": "hind",
+   "file": "hind/w.greet.g037.m4a",
+   "seconds": 2.21,
+   "sha256": "ACABB01FAFE1771E4F784ECD0D24AAD7CF87FEB01589E6ECB10CD4E8024DCA68",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَازِي!"
+  },
+  {
+   "id": "w.greet.g038",
+   "voice": "hind",
+   "file": "hind/w.greet.g038.m4a",
+   "seconds": 2.38,
+   "sha256": "C7FCD59B52C7EABD7C8F26E00B5308E2632C977026FE4DAA8AE4B513BA4B71F6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُلَّنَارْ!"
+  },
+  {
+   "id": "w.greet.g039",
+   "voice": "hind",
+   "file": "hind/w.greet.g039.m4a",
+   "seconds": 2.24,
+   "sha256": "16F7CD83AB119A6DC4441D670BA18AAF9DED13CAF936931E79C82EC2F621FD16",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَلِيلَةْ!"
+  },
+  {
+   "id": "w.greet.g040",
+   "voice": "hind",
+   "file": "hind/w.greet.g040.m4a",
+   "seconds": 2.22,
+   "sha256": "747D2FF986D3682172BA66B2F14FD623B92309D46D58DE70E0A7934E5B0FD033",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُمَانَةْ!"
+  },
+  {
+   "id": "w.greet.g041",
+   "voice": "hind",
+   "file": "hind/w.greet.g041.m4a",
+   "seconds": 2.25,
+   "sha256": "2D05B7CAEDE7BE998145D19568CC076D390F68E55531FC8C487CED7207E0791C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَمِيلَةْ!"
+  },
+  {
+   "id": "w.greet.g042",
+   "voice": "hind",
+   "file": "hind/w.greet.g042.m4a",
+   "seconds": 2.11,
+   "sha256": "5B3D7005209B797A365E3CD0FFE1EC66094F9CF683788E580800534484925FC5",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جِنَانْ!"
+  },
+  {
+   "id": "w.greet.g044",
+   "voice": "hind",
+   "file": "hind/w.greet.g044.m4a",
+   "seconds": 2.13,
+   "sha256": "AA864BE6582F103A1B610D5CF9E94765D991F74756BBDAB7C09CB87CF533D08A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُوَانَا!"
+  },
+  {
+   "id": "w.greet.g045",
+   "voice": "hind",
+   "file": "hind/w.greet.g045.m4a",
+   "seconds": 2.33,
+   "sha256": "1729945FD06C26C8A1D0B3AE73AED523800902537896730A6E18CDE9D4CD04CC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَوَاهِرْ!"
+  },
+  {
+   "id": "w.greet.g046",
+   "voice": "hind",
+   "file": "hind/w.greet.g046.m4a",
+   "seconds": 1.93,
+   "sha256": "DE9455776205C404EF730675320E0DECE15F49CDCB0475E7A856595CC4301608",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُودْ!"
+  },
+  {
+   "id": "w.greet.g047",
+   "voice": "hind",
+   "file": "hind/w.greet.g047.m4a",
+   "seconds": 2.07,
+   "sha256": "02695C5506BA53DC106EFE74938B8C5E1933B852B410B8153D54FAC5591D6076",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُودِي!"
+  },
+  {
+   "id": "w.greet.g048",
+   "voice": "hind",
+   "file": "hind/w.greet.g048.m4a",
+   "seconds": 1.95,
+   "sha256": "2AC12EB50D2645A6F77A9D0B7DF6A9D66950BE9C7B01A99F9B8738FF04C5EC60",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُورِي!"
+  },
+  {
+   "id": "w.greet.g049",
+   "voice": "hind",
+   "file": "hind/w.greet.g049.m4a",
+   "seconds": 2.18,
+   "sha256": "E2DD687E98B46644D8CC3FD4305944C0F573DEBD29F969C0BC31F21EEA605BC6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جَوْهَرَةْ!"
+  },
+  {
+   "id": "w.greet.g050",
+   "voice": "hind",
+   "file": "hind/w.greet.g050.m4a",
+   "seconds": 2.39,
+   "sha256": "790F58C6EFE80FE5E980C3CF44A514234E10A5F4B9CF62D3B906D3EB000B63B1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جُوَيْرِيَةْ!"
+  },
+  {
+   "id": "w.greet.g051",
+   "voice": "hind",
+   "file": "hind/w.greet.g051.m4a",
+   "seconds": 2.1,
+   "sha256": "E5989101AD4B282759A80A808023531F518F28088DB4E7C4D4F745EDD8740CE9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا جِيهَانْ!"
+  },
+  {
+   "id": "w.greet.g052",
+   "voice": "hind",
+   "file": "hind/w.greet.g052.m4a",
+   "seconds": 2.0,
+   "sha256": "EB9A08C6FC8E4B83790FD13E9546EBEE0C810D8FC1220DBBC023917FA1A1BACB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَبِيبَةْ!"
+  },
+  {
+   "id": "w.greet.g053",
+   "voice": "hind",
+   "file": "hind/w.greet.g053.m4a",
+   "seconds": 2.09,
+   "sha256": "3348A9FCBD643E3E3E962F3A24668CD7AEB9F72997623723BBB65621993C2933",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَسْنَاءْ!"
+  },
+  {
+   "id": "w.greet.g055",
+   "voice": "hind",
+   "file": "hind/w.greet.g055.m4a",
+   "seconds": 1.93,
+   "sha256": "3E9541B3AE8D61A29DD2DA280DC930BF8E9FF337A8D9E32F65AEA40F63E8DF9F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَفْصَةْ!"
+  },
+  {
+   "id": "w.greet.g056",
+   "voice": "hind",
+   "file": "hind/w.greet.g056.m4a",
+   "seconds": 1.87,
+   "sha256": "6E1F277EF1D61C16257C6920E8A62BF2B53CCE910E82DD4F2952F0A8B342F643",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَلَا!"
+  },
+  {
+   "id": "w.greet.g057",
+   "voice": "hind",
+   "file": "hind/w.greet.g057.m4a",
+   "seconds": 2.08,
+   "sha256": "EA0ED9E679717C33968A829218345089C49054E0A88F4201D0ADC0282CA6AE12",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَلِيمَةْ!"
+  },
+  {
+   "id": "w.greet.g058",
+   "voice": "hind",
+   "file": "hind/w.greet.g058.m4a",
+   "seconds": 1.89,
+   "sha256": "8FE8A2CB4AB4A99F2845D6087904D279BE01DA16D6FFF402D097335B7C0BF33A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَمْدَةْ!"
+  },
+  {
+   "id": "w.greet.g059",
+   "voice": "hind",
+   "file": "hind/w.greet.g059.m4a",
+   "seconds": 2.05,
+   "sha256": "8925B8F8F49BCFCCB3AB9CF5D2454600E8B095842E93E91CA609CBEE8B37024A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَمِيدَةْ!"
+  },
+  {
+   "id": "w.greet.g060",
+   "voice": "hind",
+   "file": "hind/w.greet.g060.m4a",
+   "seconds": 2.02,
+   "sha256": "5CC5F050694E8C4E549C29FE6ED32C7923D1053B8C5F88D3D0A0F3316ABF584D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَنَانْ!"
+  },
+  {
+   "id": "w.greet.g061",
+   "voice": "hind",
+   "file": "hind/w.greet.g061.m4a",
+   "seconds": 1.99,
+   "sha256": "3E15D9A7C6D9802A9DA9F84A43D5476843985BAB051FD2825B0F3B19048806AB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَنِينْ!"
+  },
+  {
+   "id": "w.greet.g062",
+   "voice": "hind",
+   "file": "hind/w.greet.g062.m4a",
+   "seconds": 2.04,
+   "sha256": "73866F8DF79FA8D201D7B9F24799678B23704E44CF764A77688713A1E91C1D4D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حُورْ!"
+  },
+  {
+   "id": "w.greet.g063",
+   "voice": "hind",
+   "file": "hind/w.greet.g063.m4a",
+   "seconds": 2.15,
+   "sha256": "935080FAA6E91B031E3E533E56C75E29BF0B46E8A130FC9F43CE5A0233DB9F8C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَوْرَاءْ!"
+  },
+  {
+   "id": "w.greet.g064",
+   "voice": "hind",
+   "file": "hind/w.greet.g064.m4a",
+   "seconds": 2.14,
+   "sha256": "61B6CDDDCDCED65B33D1CAFA128C04DFA03160F7005D5FC86F5E807B3AB92C58",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا حَيَاةْ!"
+  },
+  {
+   "id": "w.greet.g065",
+   "voice": "hind",
+   "file": "hind/w.greet.g065.m4a",
+   "seconds": 1.93,
+   "sha256": "2E0A9C021821DABF550760B52E141F812586F0FC0FBFDD769F3E983B3099DEF7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خَدِيجَةْ!"
+  },
+  {
+   "id": "w.greet.g066",
+   "voice": "hind",
+   "file": "hind/w.greet.g066.m4a",
+   "seconds": 2.41,
+   "sha256": "FDB48245BD8BA8AEAE2E15FFC9CA4BB98CEE77B2EA49F4200DA05ED4545DC54A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خُزَامَى!"
+  },
+  {
+   "id": "w.greet.g067",
+   "voice": "hind",
+   "file": "hind/w.greet.g067.m4a",
+   "seconds": 2.18,
+   "sha256": "30E1B61B1AAA4C464565A347486B757C719949843827945C58285DA2F941AE3E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خُلُودْ!"
+  },
+  {
+   "id": "w.greet.g068",
+   "voice": "hind",
+   "file": "hind/w.greet.g068.m4a",
+   "seconds": 2.28,
+   "sha256": "63E3D254E5415815EB61F41011DCF79FCFEB19A221D1EF161EE106D5C3680902",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خَنْسَاءْ!"
+  },
+  {
+   "id": "w.greet.g069",
+   "voice": "hind",
+   "file": "hind/w.greet.g069.m4a",
+   "seconds": 2.39,
+   "sha256": "A6808940EB1670F08D6BB14D8172299EF849330824389C00948C5A3EE8052790",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خَوْلَةْ!"
+  },
+  {
+   "id": "w.greet.g070",
+   "voice": "hind",
+   "file": "hind/w.greet.g070.m4a",
+   "seconds": 2.35,
+   "sha256": "289790372817EDE8E73ADFA0CED70DD07E15AFB8CDC5BD1F0A7B7D5C82EA9FA1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا خَيْرِيَّةْ!"
+  },
+  {
+   "id": "w.greet.g071",
+   "voice": "hind",
+   "file": "hind/w.greet.g071.m4a",
+   "seconds": 2.22,
+   "sha256": "1F71CDD91A922C958675F05F650BAF741E199AE21A0314FA2939B5D6F76587BF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دَارِينْ!"
+  },
+  {
+   "id": "w.greet.g072",
+   "voice": "hind",
+   "file": "hind/w.greet.g072.m4a",
+   "seconds": 2.27,
+   "sha256": "7678F643866210D46C4F8FEF606986E371D11DD1368147D4B5DA86685D8D4401",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دَالْيَا!"
+  },
+  {
+   "id": "w.greet.g073",
+   "voice": "hind",
+   "file": "hind/w.greet.g073.m4a",
+   "seconds": 1.95,
+   "sha256": "0DFC36C098EFE6232645DAE4A56BDBCF0250D09501B8F106076614B70DEF3BC6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دَانَا!"
+  },
+  {
+   "id": "w.greet.g075",
+   "voice": "hind",
+   "file": "hind/w.greet.g075.m4a",
+   "seconds": 2.15,
+   "sha256": "46509AA793F0A1471EFCB4CE345F1B67C02EDD4FA93398BB4910E3B5D6ADD1B6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دَانِيَةْ!"
+  },
+  {
+   "id": "w.greet.g076",
+   "voice": "hind",
+   "file": "hind/w.greet.g076.m4a",
+   "seconds": 2.1,
+   "sha256": "437D76C34582FAF69974B313803C61A4FFC1661C7991CFF0A53C152E63947D6A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دُرَّةْ!"
+  },
+  {
+   "id": "w.greet.g077",
+   "voice": "hind",
+   "file": "hind/w.greet.g077.m4a",
+   "seconds": 2.05,
+   "sha256": "BE230631E70A9F0A7E62400D1C344AB07AAA6D640D187BA7F9D7AE0AAE1D9305",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دُعَاءْ!"
+  },
+  {
+   "id": "w.greet.g078",
+   "voice": "hind",
+   "file": "hind/w.greet.g078.m4a",
+   "seconds": 2.12,
+   "sha256": "CE327E17BC2C57D15DCDEAC17DE4A5E9947564DD10A4D332D67D74FCD713C0CB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دَلَالْ!"
+  },
+  {
+   "id": "w.greet.g079",
+   "voice": "hind",
+   "file": "hind/w.greet.g079.m4a",
+   "seconds": 2.3,
+   "sha256": "8BEC3AAA55A52FDC43B02007568479888163A5F3E4B1514DC3A214C53EBE1434",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دُنْيَا!"
+  },
+  {
+   "id": "w.greet.g080",
+   "voice": "hind",
+   "file": "hind/w.greet.g080.m4a",
+   "seconds": 1.98,
+   "sha256": "CD13BD3AFDEFCE68C03CC9AF0F23167BD3C34DC2576CAD5D818B8C4449199733",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دِيمَةْ!"
+  },
+  {
+   "id": "w.greet.g081",
+   "voice": "hind",
+   "file": "hind/w.greet.g081.m4a",
+   "seconds": 2.16,
+   "sha256": "97DCFF25507816F9495C0D9130DFF151E25A066D5928B30192DBAD5823AA98AF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا دِينَا!"
+  },
+  {
+   "id": "w.greet.g082",
+   "voice": "hind",
+   "file": "hind/w.greet.g082.m4a",
+   "seconds": 2.3,
+   "sha256": "2855E8F74B599432D40E497FF49F62B5946F6B61EF5BF89138305229DFD8AF22",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رُؤَى!"
+  },
+  {
+   "id": "w.greet.g083",
+   "voice": "hind",
+   "file": "hind/w.greet.g083.m4a",
+   "seconds": 2.25,
+   "sha256": "77B3D3D5CC1AC0E335FA5806FCBE2B0A2D079EC14801CFE852E1E77C97B081E1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَانْيَا!"
+  },
+  {
+   "id": "w.greet.g084",
+   "voice": "hind",
+   "file": "hind/w.greet.g084.m4a",
+   "seconds": 2.06,
+   "sha256": "3596FEADDE0DFBB3A5AD66CA850F6FF567A00DF69D1781A59DDC0431EF2663E8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَبَابْ!"
+  },
+  {
+   "id": "w.greet.g085",
+   "voice": "hind",
+   "file": "hind/w.greet.g085.m4a",
+   "seconds": 2.0,
+   "sha256": "2D55F39F835ADC34B40FE980C306C46002C4EACE9E4AC94C321BFF42A569683C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رُبَى!"
+  },
+  {
+   "id": "w.greet.g086",
+   "voice": "hind",
+   "file": "hind/w.greet.g086.m4a",
+   "seconds": 2.04,
+   "sha256": "D160FD7689F14519C64904B18D1BE77A8A2E259A7114256FD61BEDEAFE6CB5FC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رِحَابْ!"
+  },
+  {
+   "id": "w.greet.g087",
+   "voice": "hind",
+   "file": "hind/w.greet.g087.m4a",
+   "seconds": 2.0,
+   "sha256": "168A9C704A1902A1C6EA24FF33E1B0018B9D03CDF62F49E4913145E0EAC2F964",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَحْمَةْ!"
+  },
+  {
+   "id": "w.greet.g088",
+   "voice": "hind",
+   "file": "hind/w.greet.g088.m4a",
+   "seconds": 2.5,
+   "sha256": "F8D4785140924DFF053F5BA28FD52687BBFDF6D00762F97CB379456C3F4126EB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَزَانْ!"
+  },
+  {
+   "id": "w.greet.g089",
+   "voice": "hind",
+   "file": "hind/w.greet.g089.m4a",
+   "seconds": 2.11,
+   "sha256": "82CFD2F123A2686D63D14B024DE242D1B7891EF1664C0635A5820E0E939E54CF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَشَا!"
+  },
+  {
+   "id": "w.greet.g090",
+   "voice": "hind",
+   "file": "hind/w.greet.g090.m4a",
+   "seconds": 2.11,
+   "sha256": "54688E5DFEB154F13610FF80FEA31F985DBA897C2D840377954F1E242688E45B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَغَدْ!"
+  },
+  {
+   "id": "w.greet.g091",
+   "voice": "hind",
+   "file": "hind/w.greet.g091.m4a",
+   "seconds": 2.17,
+   "sha256": "D785CF25E431B1886F079947777A0785BC93A56114CA346538EBA0C2C1950F64",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَفِيفْ!"
+  },
+  {
+   "id": "w.greet.g092",
+   "voice": "hind",
+   "file": "hind/w.greet.g092.m4a",
+   "seconds": 2.36,
+   "sha256": "5F91D40CC906DE742613377370973EDDFF8471727E6259C44DBC726A6341CD0C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رُقَيَّةْ!"
+  },
+  {
+   "id": "w.greet.g093",
+   "voice": "hind",
+   "file": "hind/w.greet.g093.m4a",
+   "seconds": 1.89,
+   "sha256": "69B001E154CDB3880ED3521199A6E248C0FD0912AAD6720C862A75240E62E978",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَنَا!"
+  },
+  {
+   "id": "w.greet.g094",
+   "voice": "hind",
+   "file": "hind/w.greet.g094.m4a",
+   "seconds": 2.03,
+   "sha256": "AA325C917EF93A8BAF2963D3FB4E6F2B7FC83749F93C6D5F3003E0392DC754F8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَنِيمْ!"
+  },
+  {
+   "id": "w.greet.g095",
+   "voice": "hind",
+   "file": "hind/w.greet.g095.m4a",
+   "seconds": 1.82,
+   "sha256": "29EB9A2B438366143823095A4CB84D630A2D66A364EF6236B6FB2494F69B21DB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَهَفْ!"
+  },
+  {
+   "id": "w.greet.g096",
+   "voice": "hind",
+   "file": "hind/w.greet.g096.m4a",
+   "seconds": 2.3,
+   "sha256": "AC99DE5927A9E4AE993D7E39079C6113938A24B7BE32A94952EE13C9741742F7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رَوَانْ!"
+  },
+  {
+   "id": "w.greet.g098",
+   "voice": "hind",
+   "file": "hind/w.greet.g098.m4a",
+   "seconds": 2.28,
+   "sha256": "6102800DE73B6FAF16419D701039F49D0A524AEB14DD9E1D0E3A17491B421DB5",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رِيمَاسْ!"
+  },
+  {
+   "id": "w.greet.g099",
+   "voice": "hind",
+   "file": "hind/w.greet.g099.m4a",
+   "seconds": 2.12,
+   "sha256": "BE80ED8B55281F27C8E13DEA6FD85CEA29DC7B2F1A4A7F9B854B991B73DBD78E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رِينَادْ!"
+  },
+  {
+   "id": "w.greet.g100",
+   "voice": "hind",
+   "file": "hind/w.greet.g100.m4a",
+   "seconds": 2.42,
+   "sha256": "A701D825F7DD60C5B614C0E379BBA6CAB0B3964FDB577C068DC2054559F6AB74",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا رِيهَامْ!"
+  },
+  {
+   "id": "w.greet.g101",
+   "voice": "hind",
+   "file": "hind/w.greet.g101.m4a",
+   "seconds": 2.21,
+   "sha256": "2EF191AFB7F1416CD9E8F7F80C76AD94E654192613B5B1AD4F8E031D63B53569",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زُبَيْدَةْ!"
+  },
+  {
+   "id": "w.greet.g102",
+   "voice": "hind",
+   "file": "hind/w.greet.g102.m4a",
+   "seconds": 2.11,
+   "sha256": "0F7BBC2A206D0C6B8058CF5EA075358493449EB62F9193E0F14D13243D81BC82",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَكِيَّةْ!"
+  },
+  {
+   "id": "w.greet.g103",
+   "voice": "hind",
+   "file": "hind/w.greet.g103.m4a",
+   "seconds": 2.32,
+   "sha256": "DD134564721C7CF235854CDDFA2A21E1EAC8035B8E892183D50E3031951D2270",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَمْزَمْ!"
+  },
+  {
+   "id": "w.greet.g104",
+   "voice": "hind",
+   "file": "hind/w.greet.g104.m4a",
+   "seconds": 2.15,
+   "sha256": "4101F7D22303F9B592135A9193E3707E67EF0DCC6C04F1537C081BEBDAA08E93",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَهْرَاءْ!"
+  },
+  {
+   "id": "w.greet.g105",
+   "voice": "hind",
+   "file": "hind/w.greet.g105.m4a",
+   "seconds": 1.97,
+   "sha256": "78AA8B818DABAF92FD4D9152325FE29D3A4A5973BEB3485CB832320B4E21A62B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَهْرَةْ!"
+  },
+  {
+   "id": "w.greet.g106",
+   "voice": "hind",
+   "file": "hind/w.greet.g106.m4a",
+   "seconds": 2.11,
+   "sha256": "D7D8F1F6FA52658E7A7D90CB22878639AF3BE17BB12CB2B5CC04E01CBD8D86A7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زُهُورْ!"
+  },
+  {
+   "id": "w.greet.g107",
+   "voice": "hind",
+   "file": "hind/w.greet.g107.m4a",
+   "seconds": 2.04,
+   "sha256": "116D6D4B48B31737CCBCD107EEA8FAE3A02FA335D197F5469571486EC7387563",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زَيْنَبْ!"
+  },
+  {
+   "id": "w.greet.g108",
+   "voice": "hind",
+   "file": "hind/w.greet.g108.m4a",
+   "seconds": 2.06,
+   "sha256": "625990CC78220C373460DD71043443EF191E80DD914BFC1C823EEE19A368C4A2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا زِينَةْ!"
+  },
+  {
+   "id": "w.greet.g110",
+   "voice": "hind",
+   "file": "hind/w.greet.g110.m4a",
+   "seconds": 1.91,
+   "sha256": "AAF27CC413FEF191C5AD0AEB9BF9CAECE468A67088FBD44BD87B2A76DC3A4B65",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَجَى!"
+  },
+  {
+   "id": "w.greet.g111",
+   "voice": "hind",
+   "file": "hind/w.greet.g111.m4a",
+   "seconds": 2.3,
+   "sha256": "ABEDD4C3871AAF23F136BF0D733B0E96D5917B97D57556646AAF70F166C2C1BA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَحَرْ!"
+  },
+  {
+   "id": "w.greet.g112",
+   "voice": "hind",
+   "file": "hind/w.greet.g112.m4a",
+   "seconds": 2.37,
+   "sha256": "95DD55B217051D387C45698F04B6DE420F02E3C543F587BA4AE0369569CBF904",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُعَادْ!"
+  },
+  {
+   "id": "w.greet.g113",
+   "voice": "hind",
+   "file": "hind/w.greet.g113.m4a",
+   "seconds": 2.19,
+   "sha256": "60383DD07A3F2DF1F9981BFC60F4F59DC2B70094D16C245250B9E3D6F4AFCB4F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَلْمَى!"
+  },
+  {
+   "id": "w.greet.g114",
+   "voice": "hind",
+   "file": "hind/w.greet.g114.m4a",
+   "seconds": 2.17,
+   "sha256": "6CDAA4CCD692BFE353B0C4F07879FCD29A64C7E00025880D3D2B87D8DBBEB2D3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَلْوَى!"
+  },
+  {
+   "id": "w.greet.g115",
+   "voice": "hind",
+   "file": "hind/w.greet.g115.m4a",
+   "seconds": 2.25,
+   "sha256": "5720EC4D0EA57D7D3D90C00F0E28F926368103C37AA9E675021D501ED3C1B7EB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَمَاحْ!"
+  },
+  {
+   "id": "w.greet.g116",
+   "voice": "hind",
+   "file": "hind/w.greet.g116.m4a",
+   "seconds": 2.12,
+   "sha256": "D6CD9DC4BA08F10F98286596756E727C224A15E202124F82139BFA6609A24598",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَمَرْ!"
+  },
+  {
+   "id": "w.greet.g117",
+   "voice": "hind",
+   "file": "hind/w.greet.g117.m4a",
+   "seconds": 2.29,
+   "sha256": "C0753B33460F4D49F3F9D3C249387A3CE6B4068B47006F2C96F59FE94AC55864",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَمِيرَةْ!"
+  },
+  {
+   "id": "w.greet.g118",
+   "voice": "hind",
+   "file": "hind/w.greet.g118.m4a",
+   "seconds": 2.22,
+   "sha256": "81691FD57008B56C349FCD789BC4B2A2617473D7A8CC2284F120D04894007F51",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُمَيَّةْ!"
+  },
+  {
+   "id": "w.greet.g119",
+   "voice": "hind",
+   "file": "hind/w.greet.g119.m4a",
+   "seconds": 2.22,
+   "sha256": "4E8EF90EFE1CB3C0C8E2A420B77D2379FB4C4327F5F52CA2A92CF1BB29618306",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَنَاءْ!"
+  },
+  {
+   "id": "w.greet.g120",
+   "voice": "hind",
+   "file": "hind/w.greet.g120.m4a",
+   "seconds": 2.2,
+   "sha256": "5EAF86CD841B65B72C22A6A939AE8726C1E6633D794F9B74E231264088EAC8A2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُنْدُسْ!"
+  },
+  {
+   "id": "w.greet.g121",
+   "voice": "hind",
+   "file": "hind/w.greet.g121.m4a",
+   "seconds": 2.19,
+   "sha256": "E381399B42960DFA2F738292C8DBC846AE1B435BA371D38A3E50C67450044576",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سِهَامْ!"
+  },
+  {
+   "id": "w.greet.g122",
+   "voice": "hind",
+   "file": "hind/w.greet.g122.m4a",
+   "seconds": 2.1,
+   "sha256": "EB2C8FBCA29DAE0D8CD27EE379A8037552E89F26E933EE283A3EE9266B58A1CA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُهَى!"
+  },
+  {
+   "id": "w.greet.g123",
+   "voice": "hind",
+   "file": "hind/w.greet.g123.m4a",
+   "seconds": 2.18,
+   "sha256": "52239B8661C8EA40E89FE40A01DD0E63624D6A6C1AF5897F332FBD86B1BF5878",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سُهَيْرْ!"
+  },
+  {
+   "id": "w.greet.g124",
+   "voice": "hind",
+   "file": "hind/w.greet.g124.m4a",
+   "seconds": 2.27,
+   "sha256": "AD10006EC4F57066E061AA5342E095A42BCCBF07717617CD63948D8765B49D05",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سَوْسَنْ!"
+  },
+  {
+   "id": "w.greet.g125",
+   "voice": "hind",
+   "file": "hind/w.greet.g125.m4a",
+   "seconds": 2.23,
+   "sha256": "936FA5966B52AC92D4E49DA5984698883475F91CEF8301E01814792F9F9C1DB7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سِيرِينْ!"
+  },
+  {
+   "id": "w.greet.g126",
+   "voice": "hind",
+   "file": "hind/w.greet.g126.m4a",
+   "seconds": 2.24,
+   "sha256": "E5EBF10E5BEBBAC245839F1CD9791B888C62E5BC25331B58B04F82510FAE18F2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا سِيلِينْ!"
+  },
+  {
+   "id": "w.greet.g127",
+   "voice": "hind",
+   "file": "hind/w.greet.g127.m4a",
+   "seconds": 2.15,
+   "sha256": "A9450B09929A041EA2B18383DC2566DDBADB5D37C8851DB29DDD0BA643F7F091",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَامْ!"
+  },
+  {
+   "id": "w.greet.g128",
+   "voice": "hind",
+   "file": "hind/w.greet.g128.m4a",
+   "seconds": 2.09,
+   "sha256": "5E8545B1DA9D1B4F316A17ABD58E688D334B5F653841C890CE8898D057FA266E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَذَى!"
+  },
+  {
+   "id": "w.greet.g129",
+   "voice": "hind",
+   "file": "hind/w.greet.g129.m4a",
+   "seconds": 2.22,
+   "sha256": "A008D3434C16B59F4A39F9045DE6077F616A15153C3FBDFEE4AD29FE1A07A107",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شُرُوقْ!"
+  },
+  {
+   "id": "w.greet.g130",
+   "voice": "hind",
+   "file": "hind/w.greet.g130.m4a",
+   "seconds": 2.33,
+   "sha256": "12F795E4DD76BBB8C99B87A09F93F04795F6A59C54ED2D3858B8C9A60239D1A7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَرِيفَةْ!"
+  },
+  {
+   "id": "w.greet.g131",
+   "voice": "hind",
+   "file": "hind/w.greet.g131.m4a",
+   "seconds": 2.19,
+   "sha256": "5EFAD8F28DCF15FFD203BD144D1C2A5B1117A6BF2DB36F1F0D71E84C73FB085C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شِفَاءْ!"
+  },
+  {
+   "id": "w.greet.g132",
+   "voice": "hind",
+   "file": "hind/w.greet.g132.m4a",
+   "seconds": 2.15,
+   "sha256": "9EE9411BB92882AAA44AD91531ED1682ACDD034976D6FC0DA24E5D4EF6249149",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَمَّا!"
+  },
+  {
+   "id": "w.greet.g133",
+   "voice": "hind",
+   "file": "hind/w.greet.g133.m4a",
+   "seconds": 2.07,
+   "sha256": "974670B74463A38C0A4288433F8DFDA7BB90776CC2897298B4861000F364A63A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَهْدْ!"
+  },
+  {
+   "id": "w.greet.g135",
+   "voice": "hind",
+   "file": "hind/w.greet.g135.m4a",
+   "seconds": 2.06,
+   "sha256": "C6982DF2EC4EEF0268E0C5CC15E6247871D3ACF2BC851DD9A5DBD1CA48CE09F2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شِيرِينْ!"
+  },
+  {
+   "id": "w.greet.g136",
+   "voice": "hind",
+   "file": "hind/w.greet.g136.m4a",
+   "seconds": 2.17,
+   "sha256": "E896AE14E1EBA74681C83FE9669C73E14AAA0F90738D149FDD3A164EC97B01BB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا شَيْمَاءْ!"
+  },
+  {
+   "id": "w.greet.g137",
+   "voice": "hind",
+   "file": "hind/w.greet.g137.m4a",
+   "seconds": 2.13,
+   "sha256": "881AB6738D27D906B2693A36D512B3DF9246E16918D4229FE24D3E05E6BC4195",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَابْرِينْ!"
+  },
+  {
+   "id": "w.greet.g138",
+   "voice": "hind",
+   "file": "hind/w.greet.g138.m4a",
+   "seconds": 2.05,
+   "sha256": "C91690BCD760366989778FE480BA4A82D84BAF9C4BE693F4D475BD9E46AB98A1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَالِحَةْ!"
+  },
+  {
+   "id": "w.greet.g139",
+   "voice": "hind",
+   "file": "hind/w.greet.g139.m4a",
+   "seconds": 2.0,
+   "sha256": "1D597A2F11FC807FBF7DD7E14F8EEE14DAD6A7DB1BBD37418D0749F749E830C5",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَبَا!"
+  },
+  {
+   "id": "w.greet.g140",
+   "voice": "hind",
+   "file": "hind/w.greet.g140.m4a",
+   "seconds": 2.14,
+   "sha256": "3AD14E7764CA81AD913D5DD4D80414DB21C9413A28F283C016E878267B480A76",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَبَاحْ!"
+  },
+  {
+   "id": "w.greet.g141",
+   "voice": "hind",
+   "file": "hind/w.greet.g141.m4a",
+   "seconds": 2.17,
+   "sha256": "AEF63B67F40E291638A8ACB12D44081214B5F3E857770875BA55E2572B6E11B0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَفَاءْ!"
+  },
+  {
+   "id": "w.greet.g142",
+   "voice": "hind",
+   "file": "hind/w.greet.g142.m4a",
+   "seconds": 2.04,
+   "sha256": "91017687BEB3A246256E2CD981877CE5F621865836805DC4C79C33A5C181963D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا صَفِيَّةْ!"
+  },
+  {
+   "id": "w.greet.g143",
+   "voice": "hind",
+   "file": "hind/w.greet.g143.m4a",
+   "seconds": 2.02,
+   "sha256": "5C2CAD55FF343E4F020D3C571D5268990DB381DABB49ADA2D7739C7BAEF4886E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا ضُحَى!"
+  },
+  {
+   "id": "w.greet.g144",
+   "voice": "hind",
+   "file": "hind/w.greet.g144.m4a",
+   "seconds": 1.98,
+   "sha256": "B34C7FB339AFF3DD5941F34C07E048E1558C033371A5385B8C479A1416682FAC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا طَيْفْ!"
+  },
+  {
+   "id": "w.greet.g146",
+   "voice": "hind",
+   "file": "hind/w.greet.g146.m4a",
+   "seconds": 2.12,
+   "sha256": "7ACB4EF05A1B782532DAF8744579F5F7E947B4D6CDE1A0560F0FDB478B8D749E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَالِيَةْ!"
+  },
+  {
+   "id": "w.greet.g147",
+   "voice": "hind",
+   "file": "hind/w.greet.g147.m4a",
+   "seconds": 2.15,
+   "sha256": "27549A1326E15AE13B24696A8A5B38CF3709AE5BFDCA56356A058FD0B1CCEB05",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَايِدَةْ!"
+  },
+  {
+   "id": "w.greet.g148",
+   "voice": "hind",
+   "file": "hind/w.greet.g148.m4a",
+   "seconds": 2.05,
+   "sha256": "BA848AA0FB7C6377AD231F4F6C3C2EC97E5305C3E21E4B420FD969E3C7CDE043",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَبِيرْ!"
+  },
+  {
+   "id": "w.greet.g149",
+   "voice": "hind",
+   "file": "hind/w.greet.g149.m4a",
+   "seconds": 2.17,
+   "sha256": "CA05249B930665B1AE5F59062E399D29C3293BD8F6BFCEDECCAE925273099822",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَذَارِي!"
+  },
+  {
+   "id": "w.greet.g150",
+   "voice": "hind",
+   "file": "hind/w.greet.g150.m4a",
+   "seconds": 2.02,
+   "sha256": "5F453DD78FF8D6AEFA4F47173186F91D4ADA4DBB9AA464D7F30F6EC84F540408",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَرُوبْ!"
+  },
+  {
+   "id": "w.greet.g151",
+   "voice": "hind",
+   "file": "hind/w.greet.g151.m4a",
+   "seconds": 2.12,
+   "sha256": "14751910B0010BAF73B8952021F063183B7A17A03AA746AE752FE2914E927008",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَزَّةْ!"
+  },
+  {
+   "id": "w.greet.g152",
+   "voice": "hind",
+   "file": "hind/w.greet.g152.m4a",
+   "seconds": 2.19,
+   "sha256": "487609CB07B5FF688CB4B9D99B1C9461FB20DB76330CA60E73AB10E8BF667699",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَزِيزَةْ!"
+  },
+  {
+   "id": "w.greet.g153",
+   "voice": "hind",
+   "file": "hind/w.greet.g153.m4a",
+   "seconds": 2.12,
+   "sha256": "5B6DE37343D5DA1C139CA71F6DC9F633D7492DF82261D0AF80E4D27C61D9BEAC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَفَافْ!"
+  },
+  {
+   "id": "w.greet.g154",
+   "voice": "hind",
+   "file": "hind/w.greet.g154.m4a",
+   "seconds": 2.0,
+   "sha256": "76B77AA81B05B26F005058A82E9CCD899FB9B1228B5945EBA65893889B02104D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَفْرَاءْ!"
+  },
+  {
+   "id": "w.greet.g155",
+   "voice": "hind",
+   "file": "hind/w.greet.g155.m4a",
+   "seconds": 2.29,
+   "sha256": "C1FE5F1A8018C250F7AD9490BA6C628FE0E5E185A46661E06374264B3345C918",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَلْيَاءْ!"
+  },
+  {
+   "id": "w.greet.g156",
+   "voice": "hind",
+   "file": "hind/w.greet.g156.m4a",
+   "seconds": 2.29,
+   "sha256": "271E7EF25623F6B596E4A0680F12DDC9132C95A1F54D621D00FBDFDB00F6DDE6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَنُودْ!"
+  },
+  {
+   "id": "w.greet.g157",
+   "voice": "hind",
+   "file": "hind/w.greet.g157.m4a",
+   "seconds": 2.01,
+   "sha256": "E00897C4DDE30E4216E0AA6B94A4A78024D9DD36897E814AD451A90ECF352A9C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عَهْدْ!"
+  },
+  {
+   "id": "w.greet.g158",
+   "voice": "hind",
+   "file": "hind/w.greet.g158.m4a",
+   "seconds": 2.26,
+   "sha256": "01C526F40E04392A7E59AC3D1F88AD643ABC564DE92C89FD7C3D88DA0B512335",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا عُهُودْ!"
+  },
+  {
+   "id": "w.greet.g159",
+   "voice": "hind",
+   "file": "hind/w.greet.g159.m4a",
+   "seconds": 2.06,
+   "sha256": "21B68DBCCD2B321DACD6E31650ABF3425CFC69A7D5A82163F1F0A7D59CCD3FC1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَادَةْ!"
+  },
+  {
+   "id": "w.greet.g160",
+   "voice": "hind",
+   "file": "hind/w.greet.g160.m4a",
+   "seconds": 2.26,
+   "sha256": "AD86D255A8122ADF52DBFDE14D70F80679EAE02C3E5711D9BE2266670BA0ABCC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَالِيَةْ!"
+  },
+  {
+   "id": "w.greet.g161",
+   "voice": "hind",
+   "file": "hind/w.greet.g161.m4a",
+   "seconds": 2.1,
+   "sha256": "61F598E1B1A8F11448251DD4FD5DFD38A13DD6ACF99527C775593EFA33E1408C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَدِيرْ!"
+  },
+  {
+   "id": "w.greet.g162",
+   "voice": "hind",
+   "file": "hind/w.greet.g162.m4a",
+   "seconds": 2.25,
+   "sha256": "F7420023AB1E654CBAAB69EA9D1D75DA0EBB434D0C9490442CCC0C418519C140",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غِزْلَانْ!"
+  },
+  {
+   "id": "w.greet.g163",
+   "voice": "hind",
+   "file": "hind/w.greet.g163.m4a",
+   "seconds": 2.32,
+   "sha256": "4814BF16DE5FACB1D1F152C11A9E0DEAECFCE14A76D403D9FDEC82890CAE3C69",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غُصُونْ!"
+  },
+  {
+   "id": "w.greet.g164",
+   "voice": "hind",
+   "file": "hind/w.greet.g164.m4a",
+   "seconds": 2.26,
+   "sha256": "35E4874866D77F2C704D0181D393AF4721B5C235D877C1F3AC6A38CBE350E65C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غُفْرَانْ!"
+  },
+  {
+   "id": "w.greet.g165",
+   "voice": "hind",
+   "file": "hind/w.greet.g165.m4a",
+   "seconds": 1.95,
+   "sha256": "A3AF3226E37C35702DD5EC0F9F09090BF7C0D5D75B8E615A7ABC651819340E5F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَلَا!"
+  },
+  {
+   "id": "w.greet.g166",
+   "voice": "hind",
+   "file": "hind/w.greet.g166.m4a",
+   "seconds": 2.04,
+   "sha256": "2F52F78F49A47368088C7D61A62B792180C24DD9FAECEF2F5D2E8181BDE0B9B4",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غِنَى!"
+  },
+  {
+   "id": "w.greet.g167",
+   "voice": "hind",
+   "file": "hind/w.greet.g167.m4a",
+   "seconds": 2.34,
+   "sha256": "45E1D0C19A5006FD570ED7918B1AF6A04BE74FEA24254C1945958409FF7D5797",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا غَيْدَاءْ!"
+  },
+  {
+   "id": "w.greet.g168",
+   "voice": "hind",
+   "file": "hind/w.greet.g168.m4a",
+   "seconds": 2.29,
+   "sha256": "FEB97359F97D3FDAB440834DDDB0D9BF78283D4624A4DB882654710B5E360404",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَاتِنْ!"
+  },
+  {
+   "id": "w.greet.g170",
+   "voice": "hind",
+   "file": "hind/w.greet.g170.m4a",
+   "seconds": 2.21,
+   "sha256": "C9B3F5EFDD05D68FF4698ECAFBFE613E9CFD77FB15C753CFF5573D039FAF6401",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَايِزَةْ!"
+  },
+  {
+   "id": "w.greet.g171",
+   "voice": "hind",
+   "file": "hind/w.greet.g171.m4a",
+   "seconds": 2.05,
+   "sha256": "C66FED2B6F04D22AC14981B9B093D2D69AA8CAA0BABB3624B4318A317AAF6051",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَجْرْ!"
+  },
+  {
+   "id": "w.greet.g172",
+   "voice": "hind",
+   "file": "hind/w.greet.g172.m4a",
+   "seconds": 2.13,
+   "sha256": "34BA71D553579C088522EF519F5656D14D39BBC40E4CB7A9D7EB9A7390971269",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَدَكْ!"
+  },
+  {
+   "id": "w.greet.g173",
+   "voice": "hind",
+   "file": "hind/w.greet.g173.m4a",
+   "seconds": 2.17,
+   "sha256": "55E486F4312DAC1917EDE40CFEEB91DD65C401DB6AA8DDDF137B771E9752F0CE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَدْوَى!"
+  },
+  {
+   "id": "w.greet.g174",
+   "voice": "hind",
+   "file": "hind/w.greet.g174.m4a",
+   "seconds": 2.16,
+   "sha256": "9C9118B5E04F94B195023E8EE0D1E1EEBA099B616FBA973B5CCCCD424AEA6021",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَرَحْ!"
+  },
+  {
+   "id": "w.greet.g175",
+   "voice": "hind",
+   "file": "hind/w.greet.g175.m4a",
+   "seconds": 2.29,
+   "sha256": "612EC3ADA4529762F696FCB546CC2D9D4D9D7CFD280A577499A13B70A76178D1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فِرْيَالْ!"
+  },
+  {
+   "id": "w.greet.g176",
+   "voice": "hind",
+   "file": "hind/w.greet.g176.m4a",
+   "seconds": 2.31,
+   "sha256": "D53026C90536A36FD4A6C73585CCDE1513C0DCFFCC425052A5EEA0501EA3DDE4",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَرِيدَةْ!"
+  },
+  {
+   "id": "w.greet.g177",
+   "voice": "hind",
+   "file": "hind/w.greet.g177.m4a",
+   "seconds": 1.9,
+   "sha256": "672A98D468F9A634841F84E306175C32324F4868F463ABF2ABBC8144A41B6E15",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَلْوَةْ!"
+  },
+  {
+   "id": "w.greet.g178",
+   "voice": "hind",
+   "file": "hind/w.greet.g178.m4a",
+   "seconds": 1.9,
+   "sha256": "E81B3713CFCAE0C61EE17E59A43191E6CD183E41EA1B03C63DF2AA859EC4D6E8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَهْدَةْ!"
+  },
+  {
+   "id": "w.greet.g179",
+   "voice": "hind",
+   "file": "hind/w.greet.g179.m4a",
+   "seconds": 2.22,
+   "sha256": "A23B1CE8361842FCBD0882BC50A17D971E9E838BB91E6B6D29120311F13D32B6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَوْزِيَّةْ!"
+  },
+  {
+   "id": "w.greet.g180",
+   "voice": "hind",
+   "file": "hind/w.greet.g180.m4a",
+   "seconds": 2.18,
+   "sha256": "A86361506EA16F6266FCA8983FBB4A1567F6830DC4064B780222A8D1C4941A5D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا فَيْرُوزْ!"
+  },
+  {
+   "id": "w.greet.g181",
+   "voice": "hind",
+   "file": "hind/w.greet.g181.m4a",
+   "seconds": 1.96,
+   "sha256": "5FDB07260038DC4E6C79ED917B7F1C32A144C1CF0B8825A47F4660ABB227FA0C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَادِي!"
+  },
+  {
+   "id": "w.greet.g182",
+   "voice": "hind",
+   "file": "hind/w.greet.g182.m4a",
+   "seconds": 2.11,
+   "sha256": "D6D7C8203CDBE5E379B8A7BE9CE9328280F19CBC6ACD662F14C1B848429EF297",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَرِيمَةْ!"
+  },
+  {
+   "id": "w.greet.g183",
+   "voice": "hind",
+   "file": "hind/w.greet.g183.m4a",
+   "seconds": 1.98,
+   "sha256": "40139D5902E66AB9C61A5FA3DD87A5B01AF758CC4957D7D0E4F7FFAFEFFDD48C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كِنْدَةْ!"
+  },
+  {
+   "id": "w.greet.g184",
+   "voice": "hind",
+   "file": "hind/w.greet.g184.m4a",
+   "seconds": 2.01,
+   "sha256": "3893F65CBD1F236103F562469D22B681BEBBC84AFC16BD0FEACA6956F9676A59",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كِنْزِي!"
+  },
+  {
+   "id": "w.greet.g185",
+   "voice": "hind",
+   "file": "hind/w.greet.g185.m4a",
+   "seconds": 2.01,
+   "sha256": "1D7E67E463E3E43FC75D93E8DCC93DF5410C581F78C951FC9B8DE1F14FB2DDFE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَوْثَرْ!"
+  },
+  {
+   "id": "w.greet.g186",
+   "voice": "hind",
+   "file": "hind/w.greet.g186.m4a",
+   "seconds": 2.05,
+   "sha256": "5ACDD388FE5CC0EA272C7E6B9A207DFA8009AC22FDF7D289721CF4CBB3995571",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا كَيَانْ!"
+  },
+  {
+   "id": "w.greet.g187",
+   "voice": "hind",
+   "file": "hind/w.greet.g187.m4a",
+   "seconds": 2.02,
+   "sha256": "471BE3E6C62FAB3A602550A30BE4663778AB10727F74DB3278E2D7B12527EE90",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَارَا!"
+  },
+  {
+   "id": "w.greet.g188",
+   "voice": "hind",
+   "file": "hind/w.greet.g188.m4a",
+   "seconds": 2.01,
+   "sha256": "37600AC36AA172CEAD5569FAAADAAFB39D3231FCF60A714A4DF10AE01141698A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَانَا!"
+  },
+  {
+   "id": "w.greet.g189",
+   "voice": "hind",
+   "file": "hind/w.greet.g189.m4a",
+   "seconds": 2.0,
+   "sha256": "C8E556D8705AE695A92B1A9DDFD6853432D6B1AD8A71C661E7CF6E6D2E9841A1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لُبْنَى!"
+  },
+  {
+   "id": "w.greet.g190",
+   "voice": "hind",
+   "file": "hind/w.greet.g190.m4a",
+   "seconds": 2.1,
+   "sha256": "8F1D1CD5581EDF5D0B81D8412BE264B4CC160BEE35ED666174B072F60B542D12",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لُجَيْنْ!"
+  },
+  {
+   "id": "w.greet.g191",
+   "voice": "hind",
+   "file": "hind/w.greet.g191.m4a",
+   "seconds": 2.09,
+   "sha256": "165369BCA85194848261EFC82B79310FCB1B561E804A97F248EE59CF17628C51",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَطِيفَةْ!"
+  },
+  {
+   "id": "w.greet.g192",
+   "voice": "hind",
+   "file": "hind/w.greet.g192.m4a",
+   "seconds": 1.84,
+   "sha256": "D5CAAA32C5BE89C718D5B4BFDF5B3235FB276CD8AD4400E6C038C923847C8260",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَمَى!"
+  },
+  {
+   "id": "w.greet.g193",
+   "voice": "hind",
+   "file": "hind/w.greet.g193.m4a",
+   "seconds": 2.12,
+   "sha256": "EAB9E6B6B39440B0F0EBD935715975DB83D39445B78F0C04E44E27D9F65427CC",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَمْيَاءْ!"
+  },
+  {
+   "id": "w.greet.g194",
+   "voice": "hind",
+   "file": "hind/w.greet.g194.m4a",
+   "seconds": 2.06,
+   "sha256": "E3BFC9A4B9394D9EFA823D7D1CDDC4F06CE9DA1804EF660C896D8CB3C1E8DF37",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَمِيسْ!"
+  },
+  {
+   "id": "w.greet.g196",
+   "voice": "hind",
+   "file": "hind/w.greet.g196.m4a",
+   "seconds": 2.05,
+   "sha256": "0A0B4EB8A89F9FEBAAC340E449DF5A1F2CA67FE63BA1C76179BEA39D6F4EB02A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَيَانْ!"
+  },
+  {
+   "id": "w.greet.g197",
+   "voice": "hind",
+   "file": "hind/w.greet.g197.m4a",
+   "seconds": 2.06,
+   "sha256": "4F6E96FDA230B740FC7BA32CCBD0899DD0DA19D4E0F92C91546DC0BF70E4875B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لَيْلَى!"
+  },
+  {
+   "id": "w.greet.g198",
+   "voice": "hind",
+   "file": "hind/w.greet.g198.m4a",
+   "seconds": 2.1,
+   "sha256": "EBD8192D3E362A1331B1607B3346AA96AFD65E6CF2C7E6494DDD686B1F93B521",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لِينْ!"
+  },
+  {
+   "id": "w.greet.g199",
+   "voice": "hind",
+   "file": "hind/w.greet.g199.m4a",
+   "seconds": 2.11,
+   "sha256": "7A10E197220D13E76B67A591B84ECA25BE0017C80E6C4B541B6CD119DFB06442",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا لِينَا!"
+  },
+  {
+   "id": "w.greet.g200",
+   "voice": "hind",
+   "file": "hind/w.greet.g200.m4a",
+   "seconds": 2.0,
+   "sha256": "B6A9D56664FB834B7E516AB82AF29EF7D628823FDE9BE6C91695CF2CEE52752A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَرَامْ!"
+  },
+  {
+   "id": "w.greet.g201",
+   "voice": "hind",
+   "file": "hind/w.greet.g201.m4a",
+   "seconds": 1.98,
+   "sha256": "683F0E268FF638E00B508099058F6AA4E712267514AAE53CC120623532BB9B10",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَرْوَةْ!"
+  },
+  {
+   "id": "w.greet.g203",
+   "voice": "hind",
+   "file": "hind/w.greet.g203.m4a",
+   "seconds": 2.04,
+   "sha256": "55F3EE00C3707C11B6EE266E8299A2B7D11D582C0DAD146C0F9C707EB25F6D93",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُزْنَةْ!"
+  },
+  {
+   "id": "w.greet.g204",
+   "voice": "hind",
+   "file": "hind/w.greet.g204.m4a",
+   "seconds": 2.21,
+   "sha256": "1088EBE148A1E5410A17DB314E2D2AFC538C9E4D2AE0E63ED329DE5E84117381",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُزُونْ!"
+  },
+  {
+   "id": "w.greet.g205",
+   "voice": "hind",
+   "file": "hind/w.greet.g205.m4a",
+   "seconds": 2.36,
+   "sha256": "DC8662E554AE355654AB49EBDC501B9D9FBE67E7AFDFA0E9C4CBA86DE6F04A15",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَشَاعِلْ!"
+  },
+  {
+   "id": "w.greet.g206",
+   "voice": "hind",
+   "file": "hind/w.greet.g206.m4a",
+   "seconds": 2.25,
+   "sha256": "69092A4A3967F197CC79B24391EA1FA28BDC2F3E09CC08B4B805DF28E68D0593",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَضَاوِي!"
+  },
+  {
+   "id": "w.greet.g207",
+   "voice": "hind",
+   "file": "hind/w.greet.g207.m4a",
+   "seconds": 2.14,
+   "sha256": "45BC8CC02301DAF492F8C3615BAECD22B8D872E9295D4D8DD1BC5D9C4734634B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَعَالِي!"
+  },
+  {
+   "id": "w.greet.g208",
+   "voice": "hind",
+   "file": "hind/w.greet.g208.m4a",
+   "seconds": 2.12,
+   "sha256": "532772C37D3F06E26069221447DD1742E57942AD68CB95E282DE55CFB5673AE0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَلَاكْ!"
+  },
+  {
+   "id": "w.greet.g209",
+   "voice": "hind",
+   "file": "hind/w.greet.g209.m4a",
+   "seconds": 2.06,
+   "sha256": "B636EE30510338734BE0A6606C298CE35547411F529BFB86CF15E7DE7FB5585A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَلَكْ!"
+  },
+  {
+   "id": "w.greet.g210",
+   "voice": "hind",
+   "file": "hind/w.greet.g210.m4a",
+   "seconds": 2.1,
+   "sha256": "4517D3B96A4599C8FF7DC6515F50ED96B0318CD779B3E4C31E7CEC1679A4C03B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَنَارْ!"
+  },
+  {
+   "id": "w.greet.g211",
+   "voice": "hind",
+   "file": "hind/w.greet.g211.m4a",
+   "seconds": 2.08,
+   "sha256": "6E6FD1B9D2DDE674FD948C3DB1D7538AE14387AED30C389280EE42A28359E9D9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَنَالْ!"
+  },
+  {
+   "id": "w.greet.g212",
+   "voice": "hind",
+   "file": "hind/w.greet.g212.m4a",
+   "seconds": 1.99,
+   "sha256": "4B2D50EAE8127E1C44784889CC12CFC5E835A510C576338F58C5B698D69ACBFF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُنَى!"
+  },
+  {
+   "id": "w.greet.g213",
+   "voice": "hind",
+   "file": "hind/w.greet.g213.m4a",
+   "seconds": 2.11,
+   "sha256": "BA2BBE374071D9CF422E35094B6B02E99E762E6AD272D551D51E372CC0BB953E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُنِيرَةْ!"
+  },
+  {
+   "id": "w.greet.g214",
+   "voice": "hind",
+   "file": "hind/w.greet.g214.m4a",
+   "seconds": 2.09,
+   "sha256": "70A4870353973D16AD8FA8B36F9DFA966E396CE6504056080329C243F5E4924B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَهَا!"
+  },
+  {
+   "id": "w.greet.g215",
+   "voice": "hind",
+   "file": "hind/w.greet.g215.m4a",
+   "seconds": 2.31,
+   "sha256": "AD85147C09B65F379973158483D4077A9EC46DD902E8538B165B845293D1CA1A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَوَدَّةْ!"
+  },
+  {
+   "id": "w.greet.g216",
+   "voice": "hind",
+   "file": "hind/w.greet.g216.m4a",
+   "seconds": 2.12,
+   "sha256": "74C9C35361EB7135C5B76D1EC523A388DAAD58B53A148E8DDA85FD9678E7BDAE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مُوضِي!"
+  },
+  {
+   "id": "w.greet.g217",
+   "voice": "hind",
+   "file": "hind/w.greet.g217.m4a",
+   "seconds": 2.0,
+   "sha256": "060FE795D11CE0D6FD26010F3CEBF7C40E1EEC90293AF76352041B126D3444B0",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَيّْ!"
+  },
+  {
+   "id": "w.greet.g218",
+   "voice": "hind",
+   "file": "hind/w.greet.g218.m4a",
+   "seconds": 2.25,
+   "sha256": "727EEA0B816EF5BB7653409F6D33657FC4B06A7D49496DA74E0895C48C06FD99",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَيَارْ!"
+  },
+  {
+   "id": "w.greet.g219",
+   "voice": "hind",
+   "file": "hind/w.greet.g219.m4a",
+   "seconds": 2.07,
+   "sha256": "2466D7D24D8A5BA451362F499A18951E879134BFB359510456AE7791EF7BB88C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِيرَا!"
+  },
+  {
+   "id": "w.greet.g220",
+   "voice": "hind",
+   "file": "hind/w.greet.g220.m4a",
+   "seconds": 2.24,
+   "sha256": "F8BB4B4E92D7D1A422D6B7700E433690F39E24F848D76FDF2CDFB299AD025898",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مِيرَالْ!"
+  },
+  {
+   "id": "w.greet.g221",
+   "voice": "hind",
+   "file": "hind/w.greet.g221.m4a",
+   "seconds": 2.12,
+   "sha256": "DFC1E897EF0917FF3508076C01329AB233F4893FF1D24BCB390D034582246ADB",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَيْسْ!"
+  },
+  {
+   "id": "w.greet.g222",
+   "voice": "hind",
+   "file": "hind/w.greet.g222.m4a",
+   "seconds": 2.17,
+   "sha256": "D302E15EAFFA6D15D5FDC02532FADC9B6F1C911C31D87307FF81A6E08074605F",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَيْسَاءْ!"
+  },
+  {
+   "id": "w.greet.g223",
+   "voice": "hind",
+   "file": "hind/w.greet.g223.m4a",
+   "seconds": 2.29,
+   "sha256": "149768B12AC1113AC34E3C0ED8E139373E8BA674886C566DCE44AE53B5A9BD66",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا مَيْمُونَةْ!"
+  },
+  {
+   "id": "w.greet.g224",
+   "voice": "hind",
+   "file": "hind/w.greet.g224.m4a",
+   "seconds": 2.43,
+   "sha256": "8E53713E634133A7FDFD2166A0714B67CF2B54BA8C8F16D23CF50D4F69456C88",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَادِينْ!"
+  },
+  {
+   "id": "w.greet.g225",
+   "voice": "hind",
+   "file": "hind/w.greet.g225.m4a",
+   "seconds": 2.39,
+   "sha256": "BD9BBE71B43B90C25D03C44D1F24D2F3B2192CFE06958766B32ED4FBF0A0544A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَادِيَةْ!"
+  },
+  {
+   "id": "w.greet.g226",
+   "voice": "hind",
+   "file": "hind/w.greet.g226.m4a",
+   "seconds": 2.24,
+   "sha256": "71C6E5AF723AA06402444BFAC7001BA99E2E7701473BD49E6CBA3F9F6D0041E4",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَبِيلَةْ!"
+  },
+  {
+   "id": "w.greet.g227",
+   "voice": "hind",
+   "file": "hind/w.greet.g227.m4a",
+   "seconds": 2.18,
+   "sha256": "3D0F5CEBBB8A967E0EAE2914AC802D94908E468A02BDA1AFB0721746532BFCC7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَجَاةْ!"
+  },
+  {
+   "id": "w.greet.g228",
+   "voice": "hind",
+   "file": "hind/w.greet.g228.m4a",
+   "seconds": 2.09,
+   "sha256": "F440A5871F940447761EA69344C4066AA262B11D3E504B0D459D368D69A49D2C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَجْلَاءْ!"
+  },
+  {
+   "id": "w.greet.g229",
+   "voice": "hind",
+   "file": "hind/w.greet.g229.m4a",
+   "seconds": 2.0,
+   "sha256": "9F5EF8540B7E89DAF2CFBA97D09FF28C77DFC5EE0534FEA183874FFABD9912FE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَجْوَى!"
+  },
+  {
+   "id": "w.greet.g230",
+   "voice": "hind",
+   "file": "hind/w.greet.g230.m4a",
+   "seconds": 2.14,
+   "sha256": "0B8225230BFDC374A07D9E7D43EF0591A7D34CE2F3413A6458C98BE703C446C4",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نِدَاءْ!"
+  },
+  {
+   "id": "w.greet.g231",
+   "voice": "hind",
+   "file": "hind/w.greet.g231.m4a",
+   "seconds": 2.06,
+   "sha256": "9F722B069658DCC547AA7E00CBB5F36349F8191B3DF1A50A5DCA31130F61BE11",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَدَى!"
+  },
+  {
+   "id": "w.greet.g232",
+   "voice": "hind",
+   "file": "hind/w.greet.g232.m4a",
+   "seconds": 2.39,
+   "sha256": "9DC513AC87C6976FC0D0F0E40D0F26F841D5814C8B9E410A2EE87936DA1D6910",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَرْجِسْ!"
+  },
+  {
+   "id": "w.greet.g233",
+   "voice": "hind",
+   "file": "hind/w.greet.g233.m4a",
+   "seconds": 2.33,
+   "sha256": "E03CDC2F004BF1D0BA0435BA161EF5980CFC1EE25567BA62448D46AD9AC448A2",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نِسْرِينْ!"
+  },
+  {
+   "id": "w.greet.g234",
+   "voice": "hind",
+   "file": "hind/w.greet.g234.m4a",
+   "seconds": 2.27,
+   "sha256": "94946A5BCC0E3222A56862961DB352545EECA153AC7C9B25C26374C9ACD019EF",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُسَيْبَةْ!"
+  },
+  {
+   "id": "w.greet.g235",
+   "voice": "hind",
+   "file": "hind/w.greet.g235.m4a",
+   "seconds": 2.54,
+   "sha256": "59EEABC8C41729CB5DD7B07ECF504A2FA7AFEB358BD281D747147BD7B94ED89D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَعِيمَةْ!"
+  },
+  {
+   "id": "w.greet.g236",
+   "voice": "hind",
+   "file": "hind/w.greet.g236.m4a",
+   "seconds": 2.38,
+   "sha256": "E10E7EA2E3B214FDADE747019FDF927F689D5627B4647CFA03D1B3D1C68475E7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَهْلَةْ!"
+  },
+  {
+   "id": "w.greet.g237",
+   "voice": "hind",
+   "file": "hind/w.greet.g237.m4a",
+   "seconds": 2.34,
+   "sha256": "69004C09AED2F7A93BCEA1BD86C919C63ADDBBF814D77C10B6C41A18D4462EA7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُهَى!"
+  },
+  {
+   "id": "w.greet.g238",
+   "voice": "hind",
+   "file": "hind/w.greet.g238.m4a",
+   "seconds": 2.6,
+   "sha256": "FCDEAB5C150EF7CC63B6EE6CD9AA1C223E54CAF1C9A839D05118F2C1CE515B0E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نَوَالْ!"
+  },
+  {
+   "id": "w.greet.g239",
+   "voice": "hind",
+   "file": "hind/w.greet.g239.m4a",
+   "seconds": 2.35,
+   "sha256": "FF20326F546FFBA2BF0671870576F217367C954EA1751FCB26BB220C14D7C646",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُورْ!"
+  },
+  {
+   "id": "w.greet.g240",
+   "voice": "hind",
+   "file": "hind/w.greet.g240.m4a",
+   "seconds": 2.5,
+   "sha256": "7B7E7E35844E9353C9D7F6EB2EF591539A1F8B84EE9AD9EE7AF57D12270F2472",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُورَا!"
+  },
+  {
+   "id": "w.greet.g241",
+   "voice": "hind",
+   "file": "hind/w.greet.g241.m4a",
+   "seconds": 2.42,
+   "sha256": "7D873FE5A21C4638DA07D45A6D18E76CF57AB5A5965CC25B376D331F8D6EBBB1",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُورَانْ!"
+  },
+  {
+   "id": "w.greet.g243",
+   "voice": "hind",
+   "file": "hind/w.greet.g243.m4a",
+   "seconds": 2.42,
+   "sha256": "8E99F284BD431E347375EE7098CA4FE19B4E8F03DA9AE82B387B45E6C36C01E9",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُورْهَانْ!"
+  },
+  {
+   "id": "w.greet.g244",
+   "voice": "hind",
+   "file": "hind/w.greet.g244.m4a",
+   "seconds": 2.14,
+   "sha256": "B02E3BDBE8287C4294EEDBDDFFECA50FCC10797CFCD15564F9B0D037E3584A14",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا نُوفْ!"
+  },
+  {
+   "id": "w.greet.g245",
+   "voice": "hind",
+   "file": "hind/w.greet.g245.m4a",
+   "seconds": 2.3,
+   "sha256": "7A0524303D698F6A69D186A59472E548D39ADADEDEBE205817D36F344C61DC56",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَاجَرْ!"
+  },
+  {
+   "id": "w.greet.g246",
+   "voice": "hind",
+   "file": "hind/w.greet.g246.m4a",
+   "seconds": 2.24,
+   "sha256": "994FD1AA14DA127FCFC77B5D11C67097B30B56473A74ED8BC46D9E403A8246F8",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَالَةْ!"
+  },
+  {
+   "id": "w.greet.g247",
+   "voice": "hind",
+   "file": "hind/w.greet.g247.m4a",
+   "seconds": 2.03,
+   "sha256": "D7C7003C08F268967F4F3C0A8DB5D468087D2ED5A0BCA781A0EF6F0BC5B346FA",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هِبَةْ!"
+  },
+  {
+   "id": "w.greet.g248",
+   "voice": "hind",
+   "file": "hind/w.greet.g248.m4a",
+   "seconds": 2.12,
+   "sha256": "C12B7CACDEC7D401D4910DBB8BDF1479777DA5A5735AB4C6778AB0A05801DE46",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هُدَى!"
+  },
+  {
+   "id": "w.greet.g249",
+   "voice": "hind",
+   "file": "hind/w.greet.g249.m4a",
+   "seconds": 2.35,
+   "sha256": "E1737105070924C3718F23AF2CD8AE4B8CACE45DAE7597E1A6242ED7D4A776E7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَدِيرْ!"
+  },
+  {
+   "id": "w.greet.g250",
+   "voice": "hind",
+   "file": "hind/w.greet.g250.m4a",
+   "seconds": 2.32,
+   "sha256": "53E9BF66736F9776689DA6FFE27668BF19A5B83E3C66365E040CD446A841A99E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَدِيلْ!"
+  },
+  {
+   "id": "w.greet.g251",
+   "voice": "hind",
+   "file": "hind/w.greet.g251.m4a",
+   "seconds": 2.07,
+   "sha256": "DC80A166A61D92C99B14BB07F387BE46EEF0E0025FE1C78083FF367BCE75A602",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَلَا!"
+  },
+  {
+   "id": "w.greet.g252",
+   "voice": "hind",
+   "file": "hind/w.greet.g252.m4a",
+   "seconds": 2.24,
+   "sha256": "3D8BB40C36BE8A485989B7B9D6368E49D562011CF2E4BD61E88E8FC942C0E50E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَنَاءْ!"
+  },
+  {
+   "id": "w.greet.g253",
+   "voice": "hind",
+   "file": "hind/w.greet.g253.m4a",
+   "seconds": 2.29,
+   "sha256": "E911D8DBAAA723F9CF22A0D5DCF60BF9DB243297DAF91F442B662D47530F4137",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَنَادِي!"
+  },
+  {
+   "id": "w.greet.g255",
+   "voice": "hind",
+   "file": "hind/w.greet.g255.m4a",
+   "seconds": 2.2,
+   "sha256": "696846578A12C44BB9BA2A2D804352F0ADBF78C222ADF557155D8661B3F67E2C",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَنُوفْ!"
+  },
+  {
+   "id": "w.greet.g256",
+   "voice": "hind",
+   "file": "hind/w.greet.g256.m4a",
+   "seconds": 2.03,
+   "sha256": "BD89A664A53B5DC52D366BB62124E66D6FA421F97CA4A32BA3A1FE5437EE1DA6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَيَا!"
+  },
+  {
+   "id": "w.greet.g257",
+   "voice": "hind",
+   "file": "hind/w.greet.g257.m4a",
+   "seconds": 2.17,
+   "sha256": "641E077BF2AA75E8509859139BD37A4F28CD26385F3E6E275078D3D80690172D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا هَيْفَاءْ!"
+  },
+  {
+   "id": "w.greet.g258",
+   "voice": "hind",
+   "file": "hind/w.greet.g258.m4a",
+   "seconds": 2.14,
+   "sha256": "6E2A3BD92FAF3D56D26600A89E7403BCDD5AAE9EC6ABCF9B8A674AB0EA9AE37D",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وِئَامْ!"
+  },
+  {
+   "id": "w.greet.g259",
+   "voice": "hind",
+   "file": "hind/w.greet.g259.m4a",
+   "seconds": 2.26,
+   "sha256": "B62FA83F9696D48E9D08B372742D062D25F09590F7848E241F99F5E542732689",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وِجْدَانْ!"
+  },
+  {
+   "id": "w.greet.g260",
+   "voice": "hind",
+   "file": "hind/w.greet.g260.m4a",
+   "seconds": 2.08,
+   "sha256": "A69F68012D019F88525D127E0744670104B947A7BDAEC97608B9437B1B5598D3",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَرْدَةْ!"
+  },
+  {
+   "id": "w.greet.g261",
+   "voice": "hind",
+   "file": "hind/w.greet.g261.m4a",
+   "seconds": 2.1,
+   "sha256": "3F649807F29D10631FA68684AD3DEECACBD501C356627119670E49402C591FFE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَسَنْ!"
+  },
+  {
+   "id": "w.greet.g262",
+   "voice": "hind",
+   "file": "hind/w.greet.g262.m4a",
+   "seconds": 2.16,
+   "sha256": "962280A5E785448097449C976F2B55AAAC2598A7ABB31EB1A604648C2989F94A",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَضْحَى!"
+  },
+  {
+   "id": "w.greet.g263",
+   "voice": "hind",
+   "file": "hind/w.greet.g263.m4a",
+   "seconds": 2.19,
+   "sha256": "E24EA05B0EC70347532DB8354BC26379D1DF3B521D60CD9649BF5A43F9A5490B",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَعْدْ!"
+  },
+  {
+   "id": "w.greet.g264",
+   "voice": "hind",
+   "file": "hind/w.greet.g264.m4a",
+   "seconds": 2.25,
+   "sha256": "E716AD7718F11424ECF8ABB7327CF718C77282802AFC27B61176D05F66B2B947",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَفَاءْ!"
+  },
+  {
+   "id": "w.greet.g265",
+   "voice": "hind",
+   "file": "hind/w.greet.g265.m4a",
+   "seconds": 2.13,
+   "sha256": "90E225922898C730DDC32BA903C4A34B560BD2252A689BE193529E931F4FC3F6",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا وَلَاءْ!"
+  },
+  {
+   "id": "w.greet.g266",
+   "voice": "hind",
+   "file": "hind/w.greet.g266.m4a",
+   "seconds": 2.2,
+   "sha256": "B280333FC811B93BD402D3976204B72A6DBAB03C5FCC37ED1E6BFCC0B1E92992",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَارَا!"
+  },
+  {
+   "id": "w.greet.g267",
+   "voice": "hind",
+   "file": "hind/w.greet.g267.m4a",
+   "seconds": 2.31,
+   "sha256": "B6968305493F5F98C964E05E47CDF8D5D4AB13433A1260CAE61CF879487D06BD",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَاسَمِينْ!"
+  },
+  {
+   "id": "w.greet.g268",
+   "voice": "hind",
+   "file": "hind/w.greet.g268.m4a",
+   "seconds": 2.11,
+   "sha256": "F813EB22756B572C14A5DBF754D3B4A3D8D90A9826528B8549A91D8D5B5DD24E",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يُسْرَى!"
+  },
+  {
+   "id": "w.greet.g269",
+   "voice": "hind",
+   "file": "hind/w.greet.g269.m4a",
+   "seconds": 2.13,
+   "sha256": "7625A452D134050DF3DB732519AA8D6FE64DD8E412F497F80F14814F6FF1ADBE",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يَقِينْ!"
+  },
+  {
+   "id": "w.greet.g270",
+   "voice": "hind",
+   "file": "hind/w.greet.g270.m4a",
+   "seconds": 1.96,
+   "sha256": "DC1895154CB827BE223F5E05F7BC92D41A0847ED7723C72415A294AC822340C7",
+   "text": "السَّلَامُ عَلَيْكُمْ يَا يُمْنَى!"
   }
  ]
 }

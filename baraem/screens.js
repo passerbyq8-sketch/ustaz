@@ -78,6 +78,7 @@
       if (!gender) { [boy, girl].forEach(function (b) { b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }); ok = false; }
       if (!ok) return;
       B.LS.set(B.KEY.child, { name: n, age: age, gender: gender });   // this device only
+      if (changing && p.to && p.to !== 'welcome') B.nameKeep();   // ORDER KIDS16, N1: else the welcome tells the keeper, once its own asking is over
       if (changing) B.backThen(p.to || 'welcome', { first: false }); else B.go('welcome', { first: true }, { replace: true });
     }
     var el = h('section', null,
@@ -104,13 +105,13 @@
     var child = B.child(); if (!child) return B.screens.entry({});
     var first = !!(p && p.first) || !B.LS.get(B.KEY.seen, false);
     var comp = B.companion(), w = B.content.welcome[comp], slug = B.nameSlug(child.name, child.gender);
-    var lines = [];
-    // the lines are chosen when the clip list has been read: a listed name whose clip is not in the pack gets the general greeting
-    function choose() {
-      if (slug && !B.clip('w.greet.' + slug)) slug = null;
-      lines = [{ id: slug ? 'w.greet.' + slug : 'w.greet.generic', text: slug ? w.greetNamed.replace('{name}', child.name) : w.greetGeneric }];
+    var lines = [], WAIT = 1500;
+    // the lines are chosen when the clip list has been read. ORDER KIDS16, N1: the greeting by name is said when the clip is in hand within a
+    // second and a half (B.nameVoice); a name with no clip, or a clip that is not in by then, gets the general greeting
+    function choose(voice) {
+      lines = [voice ? { id: 'w.greet.' + slug, text: w.greetNamed.replace('{name}', child.name), blob: voice } : { id: 'w.greet.generic', text: w.greetGeneric }];
       if (first) lines.push({ id: 'w.intro', text: w.intro });
-      el.setAttribute('data-greet', lines[0].id);
+      el.removeAttribute('data-wait'); el.setAttribute('data-greet', lines[0].id);
     }
     var said = h('p', { class: 'read said', 'aria-live': 'polite' });
     var foot = h('div', { class: 'welcome-foot' }), fig = B.comp(comp);
@@ -118,6 +119,7 @@
       h('div', { class: 'plate', style: 'background-image:' + B.url('entry') }),
       h('div', { class: 'body' }, h('div', { class: 'panel orn bubble' }, said, h('i', { class: 'tail' }))),
       fig, foot);
+    el.setAttribute('data-wait', '1');   // the paper bubble comes with its words
     var i = -1, ctl = null, timer = null, gone = false, nar = null;
     // ORDER KIDS14, Y3: the day's first entry (the date is kept on the device) says today's deed after the greeting. Never at the child's
     // first entry ever, nor when the deed is marked done, the parents' switch is off, or its clips cannot be played.
@@ -153,8 +155,9 @@
       nar = new B.Narration(); var b = nar.block(said, lines[i].text); nar.speak(b); nar.seal(); nar.none();
       if (i === 0) fig.wave();
       ctl = B.sayNar(lines[i].id, nar, {
+        blob: lines[i].blob,
         end: function () { nar.rest(); timer = setTimeout(function () { afterGreeting(next); }, 550); },
-        missing: function () { nar.rest(); },
+        missing: function (c) { nar.rest(); if (lines[i].blob && !gone) { c.stop(); choose(null); i = -1; next(); } },   // its bytes could not be played here: the general greeting
         blocked: function (c) {
           // the browser wants a tap before any sound: the words are there, and a tap on "listen" starts the voice
           nar.rest(); foot.textContent = '';
@@ -164,7 +167,7 @@
       });
     }
     el.addEventListener('click', function () { leave(); });
-    return { el: el, enter: function () { B.packReady.then(function () { if (!gone) { choose(); next(); } }); if (B.has('parents')) B.need('parents').catch(function () {}); }, leave: function () { gone = true; clearTimeout(timer); clearTimeout(addTm); }, hide: function () { if (ctl && !ctl.done) ctl.pause(); }, unhide: function () { if (ctl && !ctl.done && !ctl.blocked) ctl.resume(); } };
+    return { el: el, enter: function () { B.packReady.then(function () { return gone ? null : B.nameVoice(child, WAIT); }).then(function (voice) { if (!gone) { choose(voice); next(); } B.nameKeep(); }); if (B.has('parents')) B.need('parents').catch(function () {}); }, leave: function () { gone = true; clearTimeout(timer); clearTimeout(addTm); }, hide: function () { if (ctl && !ctl.done) ctl.pause(); }, unhide: function () { if (ctl && !ctl.done && !ctl.blocked) ctl.resume(); } };
   };
 
   // ---------- the home: one tree, its fruits ----------

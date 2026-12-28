@@ -328,6 +328,36 @@
     return B.inCalm(ask, { sig: sig, gone: function () { return gone(sig); }, landing: function () { return landing > 0; }, may: function () { return j.auto.consent || !B.netAsks(); } });
   }
 
+  // ---------- ORDER KIDS16, N1: the greeting by name, with no network ----------
+  // A device that keeps something of the section keeps the clips of its child's block too (B.nameBlock), beside the pieces: they are in no
+  // piece and in no row of the index (which every device reads, whatever its child's name), and no row of the sheet counts them. A block is
+  // taken whole: from what this site's stores on the device hold, when they hold all of it, else every clip of it is asked for, in the list's
+  // order. The block of a name that is no longer the child's goes when the new one is in.
+  function isName(k) { return /\/audio\/[a-z]+\/w\.greet\.(?!generic\.)/.test(k); }
+  var blockQ = Promise.resolve();   // one at a time: the second finds what the first brought
+  function keepNames(c, sig) { var p = blockQ.then(function () { return blockIn(c, sig); }); blockQ = p.catch(function () {}); return p; }
+  function blockIn(c, sig) {
+    var rows = B.nameBlock(B.child()), mine = {}, hd = {}; hd[HDR] = '1';
+    rows.forEach(function (r) { mine[r.url] = 1; });
+    function sweep() { return Promise.all(Object.keys(have).filter(function (k) { return isName(k) && !mine[k]; }).map(function (k) { return c.delete(k).then(function () { delete have[k]; }); })); }
+    function good(r, blob) { return blob.arrayBuffer().then(function (buf) { return hex(buf).then(function (s) { return r.sha && s.indexOf(r.sha) === 0 ? { buf: buf, type: blob.type || 'audio/mp4', sum: s } : null; }); }); }
+    function mineOf(r) { return caches.match(r.url).then(function (x) { return x && x.status === 200 ? x.blob().then(function (b) { return good(r, b); }) : null; }).catch(function () { return null; }); }
+    if (rows.every(function (r) { return have[r.url]; })) return sweep();
+    var inHand = B.blockHeld(rows);   // the page asked for it a moment ago, for the greeting itself
+    return Promise.all(rows.map(function (r, i) { return inHand ? good(r, inHand[i]) : mineOf(r); })).then(function (got) {
+      if (got.every(Boolean)) return got;
+      return B.askBlock(rows, sig, hd).then(function (bs) { return Promise.all(bs.map(function (b, i) { return good(rows[i], b); })); });
+    }).then(function (got) {
+      if (!got.every(Boolean)) return null;
+      return Promise.all(rows.map(function (r, i) { return store(c, [r.url, got[i].buf.byteLength, got[i].sum], got[i]); })).then(sweep);
+    });
+  }
+  // told at the start (settle), when the child is named anew and when the network is back
+  off.keepBlock = function () {
+    if (!off.isReady() || !whole('core') || !off.online() || job) return Promise.resolve(null);
+    return B.blockWait().then(function () { return caches.open(STORE); }).then(function (c) { return B.inCalm(function (sig) { return keepNames(c, sig); }); }).catch(function () { return null; });   // in the calm: no sound of the page waits for it
+  };
+
   // ---------- downloading: one job at a time, a few requests at a time; the document is kept last (a kept document means a whole core) ----------
   function run(j) {
     var rows = rowsOf(j.members), doc = idx.files[idx.at[idx.doc]], need = [], last = null, late = [];   // late (ORDER KIDS14, H2): the files of the memorizer's parts, asked after the document (see below)
@@ -364,7 +394,8 @@
         function cut() { return gone(sig) ? { ok: false, why: 'stopped' } : bad ? { ok: false, why: bad } : null; }
         return keepIndex(c).then(function () { return keepParts(c); }).then(function () { return lanes(need); }).then(function () {
           var out = cut(); if (out) return out;
-          return (last ? askFor(j, sig, function (s) { return keep(c, last, s); }).then(function (x) { if (x !== null) j.done += last[1]; }) : Promise.resolve()).then(function () {
+          // ORDER KIDS16, N1: the child's greeting is in before the document (a device that opens with no network greets its child); it never holds a download back
+          return (off.online() ? keepNames(c, sig).catch(function () { return null; }) : Promise.resolve()).then(function () { return gone(sig) ? null : last ? askFor(j, sig, function (s) { return keep(c, last, s); }).then(function (x) { if (x !== null) j.done += last[1]; }) : null; }).then(function () {
             if (gone(sig)) return cut();
             // ORDER KIDS14, H2: a part of the memorizer is a hundred megabytes and more, all thirty some gigabytes: the core is made whole
             // (its document in) before they are asked for, so that each part reads downloaded, and works, as soon as its own last file is in
@@ -563,7 +594,7 @@
       return copyOne(0).then(function () { return fetchOne(0); }).then(function () { return keepIndex(c); }).then(function () { hzKept = false; return keepParts(c); })
         .then(function () { return needDoc ? keep(c, doc, null).then(function () { st.asked++; }) : null; })
         .then(function () {
-          var live = {}; idx.files.forEach(function (row) { live[keyOf(row[0])] = 1; }); live[IDX + '?v=' + B.V] = 1; if (hz) live[idx.hafiz.file[0]] = 1;
+          var live = {}; idx.files.forEach(function (row) { live[keyOf(row[0])] = 1; }); live[IDX + '?v=' + B.V] = 1; if (hz) live[idx.hafiz.file[0]] = 1; B.nameBlock(B.child()).forEach(function (r) { live[r.url] = 1; });
           // ORDER KIDS14, H2: while the parts' lists are not read, a file of another host is never taken for a dead one
           var dead = Object.keys(have).filter(function (k) { return !live[k] && !(far(k) && !hz); });
           return Promise.all(dead.map(function (k) { return c.delete(k).then(function () { delete have[k]; delete sums[k]; st.removed++; }); }));
@@ -734,6 +765,7 @@
           var lack = idx.ids.filter(function (m) { return r.want[m] && short.indexOf(m) < 0 && whole(m) && softLack(m); });
           if (lack.length && Date.now() - (r.softAt || 0) < 86400000) lack = [];
           if (lack.length) { r.softAt = Date.now(); put(r); }
+          off.keepBlock();   // ORDER KIDS16, N1
           if (!short.length && !lack.length) { off.topUp(); return off.settled; }   // ORDER KIDS14, T1
           return short.concat(lack).reduce(function (p, m) { return p.then(function () { return off.get(m, { slow: true }); }); }, Promise.resolve()).then(function () { off.topUp(); return off.settled; });
         });

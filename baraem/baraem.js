@@ -138,6 +138,7 @@
     B.netDown = down; try { document.documentElement.setAttribute('data-net', down ? 'down' : 'up'); } catch (e) {}
     clearInterval(downTm); downTm = 0;
     if (down) { downTm = setInterval(function () { if (document.visibilityState === 'visible') B.netProbe(); }, 15000); if (B.keptAny) B.offReady().catch(function () {}); }
+    else if (B.nameKeep) B.nameKeep();   // ORDER KIDS16, N1
     B.keepTick();
   }
   // The question: a HEAD of one small file of the section, past the worker and past every cache. Any answer of the site = the
@@ -414,11 +415,15 @@
     return String(s || '').normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640\u200C-\u200F\s]/g, '')
       .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A');
   };
-  B.nameSlug = function (name, gender) {
+  // ORDER KIDS16, N1: first every 'written' of the list, then every 'also' (other spellings of the same spoken name), with the same folding.
+  // A name that is in neither is not guessed at: it gets the general greeting.
+  function nameRow(name, gender) {
     var list = (B.content.names && B.content.names[gender]) || [], f = B.foldName(name), i;
-    for (i = 0; i < list.length; i++) if (B.foldName(list[i].written) === f) return list[i].slug;
+    for (i = 0; i < list.length; i++) if (B.foldName(list[i].written) === f) return list[i];
+    for (i = 0; i < list.length; i++) if ((list[i].also || []).some(function (w) { return B.foldName(w) === f; })) return list[i];
     return null;
-  };
+  }
+  B.nameSlug = function (name, gender) { var r = nameRow(name, gender); return r ? r.slug : null; };
 
   // ---------- the audio pack ----------
   B.clips = {};       // voice -> id -> { url, seconds }
@@ -446,6 +451,47 @@
   };
 
   B.hasClip = function (id) { return !!B.clip(id); };
+
+  // ---------- the greeting by name (ORDER KIDS16, N1) ----------
+  // The child's name stays on the device. The address of a name's clip says the name, so such a clip is never asked for alone: the clips of
+  // its block (ten names or eleven that stand together in the list, fixed in content.json and never made around a child) are asked for
+  // together, all of them, in the list's order, by one kind of request, and the child's is then played from the bytes that came. Whatever
+  // is asked again is the whole block again. No name, slug or block is written anywhere that leaves the device.
+  // B.nameBlock(child): the clips of the child's block, [{ url, sha, mine }] in the list's order; [] for a name with no clip.
+  B.nameBlock = function (child) {
+    var row = child && nameRow(child.name, child.gender), v = child && (child.gender === 'girl' ? 'hind' : 'hamza'), mine = B.clips[v] || {}, id = 'w.greet.';
+    if (!row || !mine[id + row.slug]) return [];
+    return B.content.names[child.gender].filter(function (r) { return r.block === row.block && mine[id + r.slug]; }).map(function (r) { var c = mine[id + r.slug]; return { url: c.url, sha: c.sha, mine: r === row }; });
+  };
+  var blockIn = null, blockLate = null;   // { key, bytes }: the block whose bytes are in this page's hands; the asking under way (for a greeting, or behind a general one)
+  // all of a block, or nothing: resolves the blobs in the block's order, or null. head: { headers } of the downloader's own asking.
+  B.askBlock = function (rows, sig, head) {
+    return Promise.all(rows.map(function (r) { return fetch(r.url, { signal: sig || undefined, headers: head || undefined }).then(function (x) { if (!x || x.status !== 200) throw new Error('http'); return x.blob(); }); }));
+  };
+  // the child's clip as bytes, or null when it is not in within ms: then what is still on its way is let go of (the general greeting goes
+  // first on a slow line), and the whole block is asked for once more in the calm, so that the browser has it for the next time.
+  B.nameVoice = function (child, ms) {
+    var rows = B.nameBlock(child), at = rows.map(function (r) { return r.mine; }).indexOf(true), key = rows.map(function (r) { return r.url; }).join(' ');
+    if (at < 0) return Promise.resolve(null);
+    if (blockIn && blockIn.key === key) return Promise.resolve(blockIn.bytes[at]);
+    function got(b) { blockIn = { key: key, bytes: b }; return b; }
+    return new Promise(function (res) {
+      var ac = window.AbortController ? new AbortController() : null, late = false, done = false, tm = setTimeout(function () { late = true; if (ac) ac.abort(); end(null); later(); }, ms);
+      function end(x) { if (done) return; done = true; clearTimeout(tm); res(x); }
+      function later() { if (B.netDown) return; var p = blockLate = B.inCalm(function (sig) { return B.askBlock(rows, sig).then(got); }).catch(function () {}).then(function () { if (blockLate === p) blockLate = null; }); }
+      (B.keptReady || Promise.resolve(false)).then(function (x) { return x ? Promise.all(rows.map(function (r) { return B.kept(r.url); })) : null; }).then(function (kept) {
+        if (late) return;
+        if (kept && kept.every(Boolean)) return end(got(kept)[at]);   // kept on this device: nothing is asked
+        var p = B.askBlock(rows, ac && ac.signal).then(function (b) { end(got(b)[at]); });
+        blockLate = p.catch(function () {}); return p;
+      }).catch(function () { end(null); });
+    });
+  };
+  // on a device that keeps something of the section: its child's block is kept too, and no other (offline.js); told when the child is named
+  // anew and when the network is back
+  B.nameKeep = function () { if (B.keptAny && !B.netDown) B.offReady().then(function (o) { return o.keepBlock(); }).catch(function () {}); };
+  B.blockWait = function () { return blockLate || Promise.resolve(); };
+  B.blockHeld = function (rows) { return blockIn && blockIn.key === rows.map(function (r) { return r.url; }).join(' ') ? blockIn.bytes : null; };
 
   // ---------- the voice: one element, one clip at a time ----------
   var audio = null, cur = null;
@@ -567,7 +613,7 @@
       alog('resume', ctl.id);
     };
     ctl.stop = function () { if (ctl.done) return; ctl.done = true; cancelAnimationFrame(ctl.raf); quit(); if (cur === ctl) { cur = null; if (!ctl.sim) { try { audio.pause(); } catch (e) {} } } alog('stop', ctl.id); };
-    if (!src.url) simulate('no-file');
+    if (!src.url && !src.blob) simulate('no-file');
     else {
       audio.muted = B.muted;
       audio.onended = function () { if (cur === ctl) finish(); };
@@ -583,7 +629,8 @@
           else if (!e || e.name !== 'AbortError') { if (keeping === 1 || keeping === 2) return; if (keeping === 0 && B.keptAny) return lost(); simulate('play-error'); }
         });
       };
-      if (src.kept1st && B.keptAny) {
+      if (src.blob) fromKept(src.blob);   // ORDER KIDS16, N1: the bytes are in hand; nothing is asked, and a sound that cannot be played is told as missing
+      else if (src.kept1st && B.keptAny) {
         keeping = 1;
         B.kept(src.url).then(function (blob) {
           if (ctl.done || cur !== ctl) return;
@@ -595,14 +642,14 @@
     ctl.raf = requestAnimationFrame(tick);
     return ctl;
   }
-  B.say = function (clipId, est, cb) { var c = B.clip(clipId); return play({ id: clipId, url: c && c.url, seconds: c && c.seconds, est: est }, cb); };
+  B.say = function (clipId, est, cb) { var c = B.clip(clipId), b = (cb && cb.blob) || null; return play({ id: clipId, url: b ? null : c && c.url, blob: b, seconds: c && c.seconds, est: est }, cb); };
   // a clip read against its words: the marker follows the clip's real pauses when they are known
   // cb = { frac(f, t, dur), end, missing, blocked }
   B.sayNar = function (clipId, nar, cb) {
     cb = cb || {}; nar.warp(B.clipMarks(clipId)); B.lastNar = nar;
     var ctl = B.say(clipId, nar.seconds(), {
       time: function (t, d) { var f = (nar.anch && ctl && !ctl.sim) ? (t >= d ? 1 : nar.fracAt(t)) : (d ? t / d : 0); nar.set(f); if (cb.frac) cb.frac(f, t, d); },
-      end: cb.end, missing: cb.missing, blocked: cb.blocked, again: cb.again
+      end: cb.end, missing: cb.missing, blocked: cb.blocked, again: cb.again, blob: cb.blob
     });
     return ctl;
   };
