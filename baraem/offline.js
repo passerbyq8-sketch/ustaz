@@ -596,7 +596,7 @@
         .then(function () {
           var live = {}; idx.files.forEach(function (row) { live[keyOf(row[0])] = 1; }); live[IDX + '?v=' + B.V] = 1; if (hz) live[idx.hafiz.file[0]] = 1; B.nameBlock(B.child()).forEach(function (r) { live[r.url] = 1; });
           // ORDER KIDS14, H2: while the parts' lists are not read, a file of another host is never taken for a dead one
-          var dead = Object.keys(have).filter(function (k) { return !live[k] && !(far(k) && !hz); });
+          var dead = Object.keys(have).filter(function (k) { return !live[k] && !(far(k) && !hz && hzUsed()); });   // ORDER KIDS16, V1: on a device that keeps no part, a recitation no lesson and no story names any more goes too
           return Promise.all(dead.map(function (k) { return c.delete(k).then(function () { delete have[k]; delete sums[k]; st.removed++; }); }));
         }).then(function () { carry.forEach(function (m) { r.want[m] = 1; }); grown.forEach(function (m) { delete r.done[m]; }); put(r); settleRecord(carry, true); return st; });
     });
