@@ -239,6 +239,9 @@
         kept: true, missing: function () { if (my === token && B.netDown) need.hidden = false; },
         lead: lead,
         base: READ_BY[s + ':' + cur] === 'reciter' ? B.RECITER : B.TEACHER,   // learning: the sheikh with children repeating; a verse whose file does not come is read by the app's reciter
+        // ORDER KIDS16, C2: the sheikh's file has the children's repetition inside it; the reciter's has none, so between two readings of such a verse the child
+        // is given the time to repeat it: the pause of the app's memorizer (app.jsx ADNAN_PAUSE_*: the reading's own time by 1.15, from 1.5 to 9 seconds)
+        gap: READ_BY[s + ':' + cur] === 'reciter' ? function (ms) { if (my === token) wake(); return Math.min(9000, Math.max(1500, ms * 1.15)); } : null,
         est: function () { return Math.max(3, text.length * 0.1); },
         ayah: function (k) { if (my === token && k > 0) wake(); },   // the first reading has ended
         end: function () { if (my !== token) return; ay.classList.remove('now'); mainMode('listen'); wake(); },

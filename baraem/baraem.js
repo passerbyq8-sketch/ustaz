@@ -668,8 +668,16 @@
     for (var a = from; a <= to; a++) if (!B.off.holds(B.RECITER + p3(surah) + p3(a) + '.mp3')) return false;
     return true;
   };
+  // ORDER KIDS16, C2: cb.gap(ms), when it is given, is told how long a reading took and answers the silence that stands before the next one. That silence
+  // is part of the reading: a pause holds it, a resume goes on with what was left of it, a stop ends it. After the last reading there is none.
   B.recite = function (surah, ayahs, cb) {
-    cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false }, lead = cb.lead || null, led = false;
+    cb = cb || {}; var i = -1, ctl = { done: false, inner: null, paused: false }, lead = cb.lead || null, led = false, gap = null;
+    function gapGo() { gap.at = now(); gap.tm = setTimeout(function () { gap = null; next(); }, gap.left); }
+    function after(c) {   // a reading has ended
+      if (ctl.done || !cb.gap || i >= ayahs.length - 1) return next();
+      var own = c && !c.sim && audio && isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (cb.est ? cb.est(i) : 8);
+      gap = { left: cb.gap(own * 1000), at: 0, tm: 0 }; ctl.gaps = (ctl.gaps || []).concat(Math.round(gap.left)); if (!ctl.paused) gapGo();
+    }
     function leadOff() { if (ctl.lead) { ctl.lead = false; if (lead.off) lead.off(); } }
     function next() {
       if (ctl.done) return;
@@ -686,7 +694,7 @@
       // ORDER KIDS14, H5: the memorizer's two folders the same way (a part keeps both; the teacher's file first, then the reciter's, as ever).
       var K = !!cb.kept && B.keptAny;
       ctl.inner = play({ id: 'quran.' + su + '.' + a, url: (B.netDown && !K) ? null : base + p3(su) + p3(a) + '.mp3', kept1st: K, est: L ? 6 : (cb.est ? cb.est(i) : 8) }, {
-        time: L ? null : cb.time, end: next,
+        time: L ? null : cb.time, end: L ? next : after,
         missing: function (c) {
           if (base !== B.RECITER && !ctl.done) { c.stop(); ctl.fell = (ctl.fell || 0) + 1; one(B.RECITER, L); return; }
           if (L) { c.stop(); if (!ctl.done) next(); return; }
@@ -696,9 +704,9 @@
       });
       if (ctl.paused && !ctl.inner.blocked) ctl.inner.pause();
     }
-    ctl.pause = function () { ctl.paused = true; if (ctl.inner) ctl.inner.pause(); };
-    ctl.resume = function () { ctl.paused = false; if (ctl.inner) ctl.inner.resume(); };
-    ctl.stop = function () { if (ctl.done) return; ctl.done = true; leadOff(); if (ctl.inner) ctl.inner.stop(); };
+    ctl.pause = function () { if (gap) { if (!ctl.paused) { clearTimeout(gap.tm); gap.left = Math.max(0, gap.left - (now() - gap.at)); } ctl.paused = true; return; } ctl.paused = true; if (ctl.inner) ctl.inner.pause(); };
+    ctl.resume = function () { if (gap) { if (ctl.paused) { ctl.paused = false; gapGo(); } return; } ctl.paused = false; if (ctl.inner) ctl.inner.resume(); };
+    ctl.stop = function () { if (ctl.done) return; ctl.done = true; if (gap) { clearTimeout(gap.tm); gap = null; } leadOff(); if (ctl.inner) ctl.inner.stop(); };
     next(); return ctl;
   };
 
