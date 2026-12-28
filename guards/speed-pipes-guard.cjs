@@ -409,7 +409,8 @@ function libraryPlain(markup) {
       const chipsE = chipsOf(unitE.text); const citedE = seenE.refs.length; seenE.refs = [];
       // (CC47 L: this writer cuts each fatwa's text at fourteen words, and in two of them the cut falls just after a question mark: the opening was held and "knowing that." went out on
       // its mark, with a card. With the row of CC47 L on those two ends are held with their openings, and the cards fall under the ceiling: so the ceiling is pinned with that row off)
-      const withL47 = async (word, fn) => { const keep = process.env.CC47_L_LEANS; if (word === null) delete process.env.CC47_L_LEANS; else process.env.CC47_L_LEANS = word; try { return await fn(); } finally { if (keep === undefined) delete process.env.CC47_L_LEANS; else process.env.CC47_L_LEANS = keep; } };
+      // (CC48 M: what follows a held sentence that named its holder is held with it, these two ends among them: the arm of before is with the row of CC48 M off too)
+      const withL47 = async (word, fn) => { const names = ['CC47_L_LEANS', 'CC48_M_MARK']; const keep = names.map((n) => process.env[n]); for (const n of names) { if (word === null) delete process.env[n]; else process.env[n] = word; } try { return await fn(); } finally { names.forEach((n, i) => { if (keep[i] === undefined) delete process.env[n]; else process.env[n] = keep[i]; }); } };
       const unitEK = await withL47('off', () => withK43(null, () => withF1(null, () => turn(qF, null, null, BW2, storeOf(COLL_F, true), { cite: citeE }))));
       const UNITS_K = await esm('lib/bw2-units.js');
       ok('CC30-F1e ...AND MANY OF THEM CITED: their chips stop at the turn\'s cap of cards, as the chips of books do -- three with the row of CC43 K off (the cap of before), the turn\'s one ceiling (BW2_TURN_CARDS) with it not set, the rest counted left out; the reply carries no link',
