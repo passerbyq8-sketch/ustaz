@@ -1020,6 +1020,15 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .scr-alesson .pr-card { flex: 1 1 auto; min-height: 0; margin-top: calc(10 * var(--u)); padding-top: calc(20 * var(--u)); }
 .scr-alesson .pager > .pg-in { box-sizing: border-box; padding: 0 calc(5 * var(--u)); }
 .an-mean { color: var(--leaf-deep); }
+/* KIDS17: a new story. Its first card is the Name alone, large, on its fruit; a line's short title stands over its words; the hadith card */
+.an-main.solo .an-stage { flex: 1 1 auto; }
+.an-main.solo .an-sq { width: min(calc(100cqw - 70 * var(--u)), 52cqh); }
+.an-main.solo .an-card { display: none; }
+.an-lt { flex: 0 0 auto; margin: 0; font-size: calc(18 * var(--u)); font-weight: 800; line-height: 1.6; color: var(--apricot-deep); text-align: center; }
+.an-lt[hidden] { display: none; }
+.read.an-hop { font-size: calc(17 * var(--u)); font-weight: 700; line-height: 1.8; color: var(--leaf-deep); }
+.vcard .read.an-had { font-size: calc(22 * var(--u)); font-weight: 700; line-height: 1.95; }
+.an-src.an-hsrc { text-align: center; }
 /* the cards over the screen: the verse, and the last card */
 .an-vcard { padding-top: calc(var(--sat) + 68 * var(--u)); }
 .an-vcard .panel.tight3 { gap: calc(5 * var(--u)); padding-top: calc(20 * var(--u)); padding-bottom: calc(12 * var(--u)); }
