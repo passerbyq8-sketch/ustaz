@@ -3476,7 +3476,9 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
         // BRAIN-A: cleared before every drive, so the reading switch a tied row sets (REQUEST_PLAN_V1=off) does not stay for the next row
         'REQUEST_PLAN_V1',
         // CC47 R (2026-12-27): cleared before every drive for the same reason: rows R2a and R2b set it
-        'CC47_R_REASONS'];
+        'CC47_R_REASONS',
+        // CC48 R2 (2026-12-28): and for the same reason, row R2h sets it
+        'CC48_R2_SHOWN'];
       const saved = {};
       for (const k of ENV_KEYS) saved[k] = process.env[k];
       const realFetch = globalThis.fetch;
@@ -3667,6 +3669,11 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
             ? (r.model.length === 0 && /^## [^\n]+\n\n- /.test(said) && r.frames.some((x) => x && x.type === 'message_stop') ? 'table, no model' : 'table, ' + r.model.length + ' models') : r.model.length >= 1 && Array.isArray(r.model[0].tools) ? 'the loop' : 'lost'); }
         ok('R2g CC47 R: the same four questions with the reasons on: where the code gave the table of shares the reader gets it and the turn closes with no model asked, on the same seat and route; where it could not read the case the loop answers as before',
           r2g.length === 4 && r2g.every((v) => v === 'table, no model' || v === 'the loop') && r2g.filter((v) => v === 'table, no model').length === 2, JSON.stringify(r2g));
+        // CC48 R2 (2026-12-28; the owner's word of 28 Dec, the addendum): no reason of a share is shown to a reader until his sitting; the switch ships OFF. Both states are pinned on the whole turn.
+        const r2h = [];
+        for (const q of [F.q9, ...F.sibR2]) { const [ships, shown] = [await drive(q, { env: { REQUEST_PLAN_V1: 'off' } }), await drive(q, { env: { REQUEST_PLAN_V1: 'off', CC48_R2_SHOWN: 'on' } })]; if (ships.model.length || shown.model.length) continue; const rowsOf = (t) => t.deltas.join('').split('\n').filter((l) => l.startsWith('- ')); const [a, b] = [rowsOf(ships), rowsOf(shown)];
+          r2h.push(a.length > 0 && a.length === b.length && a.every((l, k) => l.endsWith(').') || /[\u0660-\u06690-9]\.$/.test(l) ? b[k].startsWith(l.slice(0, -1)) : false) && a.some((l, k) => b[k].length > l.length + 8) && !/\u060c \u0644\u0623\u0646/.test(ships.deltas.join('')) && /\u060c \u0644\u0623\u0646/.test(shown.deltas.join('')) && ships.deltas.join('').split('<verse').length === shown.deltas.join('').split('<verse').length); }
+        ok('R2h CC48 R2: the table of shares as it ships carries no reason -- each row ends at its own full stop, the same shares to the letter, the same verses, and still no model asked; with CC48_R2_SHOWN on the rows say why, as before', r2h.length === 2 && r2h.every((v) => v === true), JSON.stringify(r2h));
         const stays = await drive(F.q4);
         ok('R2c a ruling question the fix does not name (q4) still takes BW2', (stays.logOf('[free-brain]') || {}).bw2 === true
           && !!stays.logOf('[bw2]'));
@@ -7660,6 +7667,21 @@ const deltasOf = (frames) => frames.filter((f) => f.type === 'content_block_delt
       const callersH = fs.readdirSync(path.join(REPO, 'lib')).filter((name) => /\.js$/.test(name) && read('lib/' + name).includes('pageChains')).sort().join(); const bwH = read('lib/before-writing-v2.js');
       ok('CC48-Hc THE SWITCH AND THE SEAMS OF H: the row is CC48_H_CHAIN, on where it is not set and off by off, false and 0; the turn reads it once, on the turn the order acts on; the release alone asks it of the lock, and no other caller of the lock does',
         CH.CURES.HI && CH.CURES.HI.row === 'CC48_H_CHAIN' && CH.cureOn('HI', {}) === true && ['off', 'false', '0'].every((v) => CH.cureOn('HI', { CC48_H_CHAIN: v }) === false) && bwH.split("cureOn('HI'").length === 2 && bwH.includes("    pageChains: cc45Turn && cureOn('HI', env), // CC48 H\n") && callersH === 'before-writing-v2.js,bw2-units.js,takhrij-lock.js' && !read('api/ask.js').includes('pageChains'), callersH);
+    }
+    {
+      // ---------------------------------------------------------------- CC48 R2: NO REASON OF A SHARE IS SHOWN TO A READER UNTIL THE OWNER'S SITTING (the switch ships OFF)
+      const E2 = await esm('lib/estate-reply.js'); const C2 = await esm('lib/cures.js'); const L2a = await esm('lib/cc47-lines.js'); const L2b = await esm('lib/cc48-lines.js'); const asciiR = (x) => String(x).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+      const flatR = (o) => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(flatR) : []); const saidR = [...new Set([L2a, L2b].flatMap((m) => Object.values(m).flatMap(flatR)).flatMap((t) => t.split(/<[A-Z_]+>| \| /)).map((t) => t.trim()).filter((t) => t.length > 5))];
+      const Q2R = ['توفيت امرأة عن زوج وبنت وأب، كيف تقسم التركة؟', 'توفي رجل عن زوجة وابنين وبنت فقط ومبلغ 80 ألف دينار، كيف تقسم التركة؟', 'توفيت امرأة عن زوج وأم وجد لأب وجدة لأم، كيف تقسم التركة؟', 'توفي رجل عن زوجة وبنتين وأب وأم، كيف تقسم التركة؟', 'توفي رجل عن زوجتين وأب وأم، كيف تقسم التركة؟', 'توفي رجل عن بنت ابن وأخت شقيقة، كيف تقسم التركة؟'];
+      const blockR = (q, more) => { const w = Object.assign(E2.workEstate(E2.readEstate(q, { more: true })), more); return w.why || E2.estateBlock(w, { reasons: more !== null }); }; const badR = [];
+      for (const [k, q] of Q2R.entries()) { const [ships, shown, bare] = [blockR(q, { closer: true, unsaid: true }), blockR(q, { closer: true, unsaid: false }), blockR(q, null)].map((t) => t.split('\n')); const rowsR = (l) => l.filter((x) => x.startsWith('- ')); if (!(rowsR(ships).length > 1 && rowsR(ships).every((l, i) => l === rowsR(bare)[i] + '.' && rowsR(shown)[i].startsWith(rowsR(bare)[i])) && !saidR.some((t) => ships.join('\n').includes(t)) && saidR.some((t) => shown.join('\n').includes(t)) && ships.filter((l) => !l.startsWith('- ') && !l.startsWith('لا يرث')).join() === shown.filter((l) => !l.startsWith('- ') && !l.startsWith('لا يرث')).join())) badR.push(k); }
+      const noneR = blockR(Q2R[2], { closer: true, unsaid: true }).split('\n').filter((l) => l.startsWith('لا يرث')).join();
+      ok('CC48-R2a THE TABLE WITHOUT ITS REASONS: six cases -- each row is the row of CC46 and its full stop, nothing after; one who takes nothing is named and no more ("the mother\'s mother"); no sentence of CC47 or of CC48 is on the page, and with the word given each case has one; the base, the verses and every share are the same to the letter',
+        badR.length === 0 && saidR.length > 20 && noneR === 'لا يرث في هذه المسألة: الجدة لأم.', asciiR(JSON.stringify([badR, saidR.length, noneR])));
+      const askR = read('api/ask.js');
+      ok('CC48-R2b THE SWITCH AND THE SEAMS OF R2: the row is CC48_R2_SHOWN and ships OFF: on by on, true and 1 alone; it is read at one seat, before the block is made; the sentences stay in their files, and that a model is asked hangs on CC47\'s row and not on this one',
+        C2.CURES.RS && C2.CURES.RS.row === 'CC48_R2_SHOWN' && C2.CURES.RS.on === false && C2.cureOn('RS', {}) === false && ['off', 'false', '0', 'yes'].every((v) => C2.cureOn('RS', { CC48_R2_SHOWN: v }) === false) && ['on', 'true', '1'].every((v) => C2.cureOn('RS', { CC48_R2_SHOWN: v }) === true)
+        && askR.split("cureOn('RS')").length === 2 && askR.includes("          work.unsaid = !cureOn('RS'); // CC48 R2") && askR.indexOf("work.unsaid = !cureOn('RS')") < askR.indexOf('const block = estateBlock(work, { reasons });') && askR.includes('        if (estateTurn && reasons) {\n'), String(askR.split("cureOn('RS')").length));
     }
   } catch (error) {
     ok('guard completed without exception', false, error && error.stack ? error.stack : String(error));
