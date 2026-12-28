@@ -148,22 +148,34 @@ const coreSet = new Set(core);
 // ---- the sections of the tree (the memorizer is not one: its recitation is another host's, see the report of order KIDS11)
 const lessons = d => (DOORS[d] || []).filter(k => (add.lessons || {})[k]);
 // the Names' lessons (order KIDS13): a group of its own. It holds every lesson of asma-lessons.json (that file lists only lessons that are whole)
-// with its clips in both voices, its two pictures, its game's pictures and its verse's recitation, and the Names' own files too, so that keeping
+// with its clips in both voices, its pictures, its game's pictures and its verse's recitation, and the Names' own files too, so that keeping
 // the group alone is enough to reach a lesson (the Names screen, the Name's card) and to play it with no network.
 const asmaLessons = json(path.join(BR, 'asma-lessons.json'));
+// ORDER KIDS17, O2: a Name's new story: every line with its clip and its picture, the card in its middle, the hadith's clip, the game's clips. A verse or a hadith
+// that stands twice in one story is one file. A story has a verse, a hadith or both.
+function wholeStory(l, need) {
+  if (!l.segs.length || !(l.pics || []).length) fail('story ' + l.id + ' has no line or no picture');
+  const pics = new Set(l.pics); l.pics.forEach(img);
+  l.segs.forEach(s => { need(s.id); if (!s.text || !s.title || !pics.has(s.pic)) fail('story ' + l.id + ': the line ' + s.id + ' lacks its words, its title or its picture'); });
+  if (l.hadith) { need(l.hadith.id); if (!l.hadith.opening || !l.hadith.text || !l.hadith.source) fail('story ' + l.id + ': its hadith lacks its opening, its words or its source'); }
+  if (!l.mid || !(l.mid.after >= 1 && l.mid.after <= l.segs.length) || !(l.mid.card === 'verse' ? l.verse : l.mid.card === 'hadith' && l.hadith)) fail('story ' + l.id + ' names no card for its middle');
+  [l.g, l.w].concat(l.e ? [l.e] : []).forEach(c => { if (!c || !c.text) fail('story ' + l.id + ' lacks a line of its game'); need(c.id); });
+}
+const versesOf = l => { const out = []; if (l.verse) for (let a = l.verse.ayahFrom; a <= (typeof l.verse.ayahTo === 'number' ? l.verse.ayahTo : l.verse.ayahFrom); a++) out.push(recite(l.verse.surah, a)); return out; };
 (asmaLessons.lessons || []).forEach(l => {   // a lesson that is not whole fails the build: it belongs in no piece and so not in that file
   const need = id => { if (clip(id).length < 2) fail('lesson ' + l.id + ': clip ' + id + ' is not there in both voices'); };
-  need(l.id); need(asmaLessons.bridge.id); (l.clips || []).forEach(c => need(c.id)); if (!(l.pics || []).length || l.pics.length !== 2) fail('lesson ' + l.id + ' has not two pictures'); l.pics.forEach(img);
+  need(l.id); if (l.segs) wholeStory(l, need);
+  else { need(asmaLessons.bridge.id); (l.clips || []).forEach(c => need(c.id)); if (!(l.pics || []).length || l.pics.length !== 2) fail('lesson ' + l.id + ' has not two pictures'); l.pics.forEach(img); }
   scan(l.game, s => { if (/^(at|m)-[a-z-]+$/.test(s)) img(s); });
-  if (!l.verse || typeof l.verse.surah !== 'number') fail('lesson ' + l.id + ' names no verse'); });
+  if (!l.verse ? !l.segs : typeof l.verse.surah !== 'number') fail('lesson ' + l.id + ' names no verse'); });
 // ORDER KIDS15, O1: the group's lessons one by one, each with the rows it needs beyond the core: what the page reads to know that one lesson is kept although the
 // group is not whole, and which files are of a lesson this device never had (a landing's move does not ask for those)
-const LESSON_ITEMS = () => { const out = {}; (asmaLessons.lessons || []).forEach(l => { const rows = fromNode(l); for (let a = l.verse.ayahFrom; a <= (typeof l.verse.ayahTo === 'number' ? l.verse.ayahTo : l.verse.ayahFrom); a++) rows.push(recite(l.verse.surah, a)); out[l.n] = uniq(rows).filter(i => !coreSet.has(i)); }); return out; };
+const LESSON_ITEMS = () => { const out = {}; (asmaLessons.lessons || []).forEach(l => { const rows = fromNode(l).concat(versesOf(l)); out[l.n] = uniq(rows).filter(i => !coreSet.has(i)); }); return out; };
 const SECTIONS = {
   // ORDER KIDS14, H2: the little memorizer's own screens (the sky, the nodes, the lock, its companion's lines). unlisted: it is no row
   // of the sheet's sections; it is part of "everything" and is taken along with any part of the memorizer.
   hafiz: { title: 'home.hafiz', nodes: [content.hafiz], pics: [/^hafiz$/, /^lock$/, /^node-(locked|open)$/], clips: [], unlisted: true },
-  alessons: { title: 'asma.lesson.group', nodes: [add.asma, asmaLessons], pics: [/^adhkar$/], clips: [], verses: (asmaLessons.lessons || []).map(l => l.verse) },
+  alessons: { title: 'asma.lesson.group', nodes: [add.asma, asmaLessons], pics: [/^adhkar$/], clips: [], verses: (asmaLessons.lessons || []).map(l => l.verse).filter(Boolean) },
   asma: { title: 'home.asma', nodes: [add.asma], pics: [/^adhkar$/], clips: [] },
   adhkar: { title: 'home.adhkar', nodes: [content.adhkar], pics: [/^adhkar$/, /^door-/, /^c\d+$/], clips: [/^a\./] },
   prayer: { title: 'home.prayer', nodes: [content.prayer].concat(lessons('salah').map(k => add.lessons[k])), pics: [/^games$/, /^stage$/, /^mat$/].concat(DOORS.salah.map(k => new RegExp('^ls-cv-' + k + '$'))), clips: [] },
