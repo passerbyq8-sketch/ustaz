@@ -141,7 +141,8 @@ fs.readdirSync(BR).filter(f => /\.js$/.test(f)).sort().forEach(f => core.push(ow
 const CORE_PICS = [/^entry$/, /^home$/, /^comp-/, /^face-/, /^fruit-\d+$/, /^timeup$/, /^stories$/, /^tree-\d+$/, /^star(-pale)?$/];
 CORE_PICS.forEach(re => { const got = imgs(re); if (!got.length) fail('a core picture rule matches nothing: ' + re); core.push(...got); });
 shown.forEach(id => core.push(own('stories/' + id + '/cover.webp')));
-[/^w\./, /^sec\./, /^fb\./, /^t\./].forEach(re => { const got = clips(re); if (!got.length) fail('a core clip rule matches nothing: ' + re); core.push(...got); });
+const NAME_CLIP = /^w\.greet\.(?!generic$)/;   // ORDER KIDS16, N1: a greeting that says a name. It is in no piece (the page keeps the block of its own child beside the pieces, offline.js keepBlock)
+[/^w\.(?!greet\.)/, /^w\.greet\.generic$/, /^sec\./, /^fb\./, /^t\./].forEach(re => { const got = clips(re); if (!got.length) fail('a core clip rule matches nothing: ' + re); core.push(...got); });
 const coreSet = new Set(core);
 
 // ---- the sections of the tree (the memorizer is not one: its recitation is another host's, see the report of order KIDS11)
@@ -184,6 +185,21 @@ order.forEach(k => { const S = SECTIONS[k], list = []; if (!content.copy[S.title
 if (pieces['sec.alessons']) { const P = pieces['sec.alessons'], mine = new Set(P.files); P.items = LESSON_ITEMS(); Object.keys(P.items).forEach(n => { if (!P.items[n].length || !P.items[n].every(i => mine.has(i))) fail('lesson ' + n + ' names a file its group does not list'); }); }
 shown.forEach(id => piece('st.' + id, story(id)));
 const all = uniq(Object.keys(pieces).reduce((a, k) => a.concat(pieces[k].files), []));
+// ---- ORDER KIDS16, N1: the gate of the names. Every name of content.json has its clip in the voice of its companion; no two names of one list are the same letters
+// once folded as the page folds them ('written' and 'also' together); every block has ten names or more, standing together in the list; and no name's clip is in
+// the core, in "everything" or in any other piece (its address says the name: it is asked for with its whole block or not at all).
+{ const foldText = (/B\.foldName = function \(s\) \{\s*(return [\s\S]*?;)\s*\};/.exec(baraemJs) || fail('no B.foldName in baraem.js'))[1], fold = new Function('s', foldText);
+  ['boy', 'girl'].forEach(g => { const voice = g === 'boy' ? 'hamza' : 'hind', list = (content.names || {})[g] || fail('no names of a ' + g), seen = {}, blocks = {}, slugs = new Set();
+    list.forEach((r, i) => {
+      if (!/^[a-z0-9]+$/.test(r.slug) || slugs.has(r.slug)) fail('names, ' + g + ' ' + i + ': its slug is not plain, or is there twice'); slugs.add(r.slug);
+      if (!(clipRows['w.greet.' + r.slug] || []).some(c => c.voice === voice)) fail('the name ' + g + ' ' + r.slug + ' has no clip in the voice of ' + voice);
+      clipRows['w.greet.' + r.slug].forEach(c => { const f = abs('baraem/audio/' + c.file); if (!fs.existsSync(f) || sha(f).toUpperCase() !== String(c.sha256).toUpperCase()) fail('the clip of the name ' + g + ' ' + r.slug + ' is not in the tree as the manifest names it'); });
+      [r.written].concat(r.also || []).forEach(w => { const f = fold(w); if (!f) fail('the name ' + g + ' ' + r.slug + ' has an empty spelling'); if (seen[f]) fail('two spellings of the ' + g + 's\' names fold to the same letters: ' + seen[f] + ' and ' + r.slug); seen[f] = r.slug; });
+      if (typeof r.block !== 'number') fail('the name ' + g + ' ' + r.slug + ' has no block'); (blocks[r.block] = blocks[r.block] || []).push(i); });
+    Object.keys(blocks).forEach(b => { const at2 = blocks[b]; if (at2.length < 10) fail('block ' + b + ' of the ' + g + 's\' names has ' + at2.length + ' names'); if (at2[at2.length - 1] - at2[0] !== at2.length - 1) fail('block ' + b + ' of the ' + g + 's\' names does not stand together'); }); });
+  clipIds.forEach(id => { if (NAME_CLIP.test(id) && !['boy', 'girl'].some(g => content.names[g].some(r => 'w.greet.' + r.slug === id))) fail('a greeting that says a name has no row in the names: ' + id); });
+  Object.keys(pieces).forEach(k => pieces[k].files.forEach(i => { if (/\/w\.greet\.(?!generic\.)/.test(files[i][0])) fail('a greeting that says a name is in the piece ' + k); }));
+}
 // ---- the little memorizer's parts (ORDER KIDS14, H2)
 const TEACHER = (/B\.TEACHER = '([^']+)'/.exec(baraemJs) || fail('no B.TEACHER in baraem.js'))[1], hafizJs = read(path.join(BR, 'hafiz.js')), hafizData = json(path.join(ROOT, 'tools', 'baraem-hafiz-sizes.json')), TBL = json(path.join(ROOT, 'mushaf-lab', 'data', 'tables.json'));
 // the rule copied below is the memorizer's own: when its text in hafiz.js changes, this build fails and the copy is looked at again

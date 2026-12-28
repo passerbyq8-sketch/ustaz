@@ -247,6 +247,8 @@ img { display: block; -webkit-user-drag: none; user-select: none; }
 .bubble { position: relative; width: 100%; padding: calc(24 * var(--u)) calc(22 * var(--u)) calc(20 * var(--u)); min-height: calc(120 * var(--u)); }
 .bubble .tail { position: absolute; bottom: calc(-13 * var(--u)); left: 50%; width: calc(28 * var(--u)); height: calc(28 * var(--u)); background-color: var(--paper); background-image: var(--grain); transform: translateX(-50%) rotate(45deg);
   border-radius: 0 0 calc(7 * var(--u)) 0; box-shadow: 4px 4px 0 var(--line); }
+.scr-welcome .bubble { transition: opacity .18s ease-out; }
+.scr-welcome[data-wait] .bubble { opacity: 0; }
 .bubble .said { position: relative; z-index: 1; margin: 0; font-size: calc(23 * var(--u)); font-weight: 700; line-height: 2; text-align: center; }
 .scr-welcome .cmp { position: absolute; left: 50%; bottom: calc(var(--sab) + 5%); width: 44%; margin-left: -22%; z-index: 2; }
 .welcome-foot { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 12 * var(--u)); z-index: 3; display: flex; justify-content: center; gap: calc(10 * var(--u)); padding: 0 calc(16 * var(--u)); }

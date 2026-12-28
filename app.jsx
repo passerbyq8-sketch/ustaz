@@ -51934,7 +51934,7 @@ function MemorizeScreen({ profile, onExit, onPlayVerse, onPlaySurah, onStopAudio
       if (runIdRef.current !== myRun) return;
       const elapsed = performance.now() - t0;
       // Item 86: with the children's recording the repetition is already in the audio, so only the short pause follows.
-      const pause = prefs.kids ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));
+      const pause = prefs.kids && !MEM86_KIDS_BY_RECITER[`${selectedSurah}:${a}`] ? ADNAN_PAUSE_FLOOR : Math.min(ADNAN_PAUSE_CEIL, Math.max(ADNAN_PAUSE_FLOOR, elapsed * ADNAN_PAUSE_FACTOR));
       await new Promise((r) => { adnanTimeoutRef.current = setTimeout(r, pause); });
       if (runIdRef.current !== myRun) return;
     }

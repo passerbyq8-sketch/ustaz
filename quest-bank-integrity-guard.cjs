@@ -2126,8 +2126,9 @@ const SEALED = {
   // 2026-12-23 ORDER KIDS2 ADDENDUM-2 B1 (side/kids-20261222: the door of the children's section stands in the chat's top line where the app's mark stood, Arabic interface; the menu page's card is gone; the badge's rules are in ez110.css): app.js 3156375 -> 3157452; ez110/ez110.css 309929 -> 312801; index.html 193566 -> 193566; icon-192.png 9275 -> 9275; icon-512.png 39886 -> 39886; icon-maskable-512.png 21789 -> 21789; node tools/core-bytes.cjs --write: CORE_BYTES 4743855 -> 4747804; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. The digest below is re-cut last.
   // 2026-12-23 ORDER KIDS3 K7 (side/kids-20261222: in the memorizer's listen-and-repeat loop the basmala of the same folder plays before the first hearing of verse 1, except in surah 1 and surah 9; app.jsx, startAdnan only): app.js 3157452 -> 3157982; node tools/core-bytes.cjs --write: CORE_BYTES 4747804 -> 4748334; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE; CACHE stays ezik-v172 (the landing order owns the bump). THIS digest is re-cut LAST, at CR = 0 (sw.js 66146 bytes).
   // 2026-12-27 ORDER KIDS15 ADDENDUM-1 C (side/kids-20261222: in the memorizer, with the children's voice on, the ayat whose file in that folder is not that ayah alone are read by the default reciter; app.jsx, one table and one line of playRecitation): app.js 3157982 -> 3158548; CORE_BYTES 4748334 -> 4748900; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158548 -> 3174406; CORE_BYTES 4748900 -> 4764758; CACHE and app_version ezik-v188 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
-  'sw.js': 'efa71c0feffbc60c272bdc8eca7e0ed40c37d465f04aa51f79f63af73bd8c720',
+  // 2026-12-27 ORDER KIDS15 ADDENDUM-1 C (side/kids-20261222: in the memorizer, with the children's voice on, the ayat whose file in that folder is not that ayah alone are read by the default reciter; app.jsx, one table and one line of playRecitation): app.js 3158548 -> 3158597; CORE_BYTES 4748900 -> 4748949; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
+  // 2026-12-28 PANEL (side/panel-20261228: the owner's panel, the counts of the Path, Zad and the children's door, and the two new doors it can shut): app.js 3158597 -> 3174575; CORE_BYTES 4748949 -> 4764927; CACHE and app_version ezik-v189 -> ezik-v190; the byte table and the SW_PROSE mirror follow. NO FILE JOINED OR LEFT CORE. THIS digest is re-cut LAST.
+  'sw.js': '7d20fd7ad5e19ede1625a85355c7084ff5a4d623abd6dee1ef49bde593c80182',
 };
 
 // ---------------------------------------------------------------------------
@@ -3340,7 +3341,7 @@ async function compare(bankPath) {
       { n: 1845, of: 'ez110/ez110-fix.css' },
       // ITEM 32. The three CORE entries the CDN removal added, each stated in the worker's own
       // byte table and each re-derived here from the file it names.
-      { n: 3174406, of: 'app.js' },
+      { n: 3174575, of: 'app.js' },
       { n: 131835, of: 'vendor/react-dom.umd.js' },
       { n: 10751, of: 'vendor/react.umd.js' },
       { n: 368386, of: 'icon-watermark.png' },
