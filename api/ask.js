@@ -3677,6 +3677,7 @@ export default async function handler(req, res) {
           ...(Number.isInteger(t.versesDropped) ? { versesDropped: t.versesDropped } : {}),
           // CC47 N: the sentences with nobody named that were given the name of the man their page is of (a number, on a turn that had one)
           ...(Number.isInteger(t.schoolsUntold) ? { schoolsUntold: t.schoolsUntold } : {}), // CC48 X
+          ...(Number.isInteger(t.schoolsGiven) ? { schoolsGiven: t.schoolsGiven } : {}), // CC50 U
           ...(Number.isInteger(t.marksLent) ? { marksLent: t.marksLent } : {}), ...(Number.isInteger(t.nobodysHeld) ? { nobodysHeld: t.nobodysHeld } : {}), // CC48 M
           ...(Number.isInteger(t.sayersWritten) ? { sayersWritten: t.sayersWritten } : {}),
           // CC47 B (the brief setting; each a number, on a turn that had one): the kept rows the writer was not handed, and the paragraphs over the ceiling that were not sent
@@ -3690,6 +3691,8 @@ export default async function handler(req, res) {
           // CC49 A: the searches asked of one senior scholar each, those late and failed, the longest wait (ms), the pages they handed back, those the judge was shown in a request of their own, and
           // those it kept (-1: that request failed) -- numbers, on a turn that waited for them
           ...(Number.isInteger(t.seniorsAsked) ? { seniorsAsked: t.seniorsAsked, seniorsLate: t.seniorsLate, seniorsFailed: t.seniorsFailed, seniorsMs: t.seniorsMs, seniorsFound: t.seniorsFound, seniorsShown: t.seniorsShown, seniorsKept: t.seniorsKept } : {}),
+          // CC50 A: the passages of another article that left the encyclopedia rows they came under, and the rows given to their own articles -- numbers, on a turn whose rows were searched so
+          ...(Number.isInteger(t.encycMoved) ? { encycMoved: t.encycMoved, encycOwn: t.encycOwn } : {}),
           ...(Number.isInteger(t.namedAsked) ? { namedAsked: t.namedAsked } : {}), ...(Number.isInteger(t.namedTwoMen) ? { namedTwoMen: t.namedTwoMen } : {}),
           ...(Number.isInteger(t.namedKept) ? { namedKept: t.namedKept, namedAbsence: t.namedAbsence, namedHeld: t.namedHeld, namedNoHandover: t.namedNoHandover } : {}),
           // CC30 L3: the shelves -- were the tafsir books asked, were the ladder's books asked for the question before writing, how many of the

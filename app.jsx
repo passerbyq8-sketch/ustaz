@@ -36341,7 +36341,7 @@ const EZ_CP_AR = Object.freeze({
   since: 'يُحسب من {d}',
   games: 'ألعاب الكنوز',
   answersOf: 'أجوبة هذا اليوم',
-  lastRead: 'القائمة تحت لآخر {n} جواب',
+  lastRead: 'القائمة تحت لآخر الأجوبة، وعددها {n}',
   kwTime: 'الوقت بتوقيت الكويت',
   deen: 'سؤال شرعي', gen: 'سؤال عام', oldDeen: 'شرعي، المسار القديم',
   fNofind: 'لم أجد', fNosource: 'بلا مصدر', fSlow: 'بطيء', fFault: 'لم يكتمل',
@@ -36869,6 +36869,9 @@ const EZ_CP_REFRESH = 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6';
 const EZ_CP_TRASH = 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14';
 
 function EzCpShell({ kind, title, onNav, onBack, badges, actions, children }) {
+  // A page of the panel opens at its top, wherever the page before it was left.
+  const scroll = useRef(null);
+  React.useLayoutEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [kind]);
   return (
     <div className="ezcp">
       <style>{EZ_UB_CSS + EZ_CP_CSS}</style>
@@ -36878,7 +36881,7 @@ function EzCpShell({ kind, title, onNav, onBack, badges, actions, children }) {
         <div className="ezcp-title"><span>{ezT('panel.brand')}</span><h1>{title}</h1></div>
         {actions || null}
       </header>
-      <div className="ezcp-scroll"><div className="ezcp-wrap">{children}</div></div>
+      <div className="ezcp-scroll" ref={scroll}><div className="ezcp-wrap">{children}</div></div>
       <nav className="ezcp-nav" aria-label={ezT('menu.inbox')}>
         {EZIK_INBOX_TABS.map((t) => (
           <button key={t.id} type="button" className="ezhome-focus" aria-current={kind === t.id ? 'page' : undefined} onClick={() => onNav(t.id)}>

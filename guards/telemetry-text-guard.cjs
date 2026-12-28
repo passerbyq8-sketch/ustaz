@@ -533,7 +533,7 @@ const KEEP_FIELDS = [
   // CC48 M (order of 2026-12-28): the sentences a later mark of their paragraph carried, and those held because the held one before them named their holder (two numbers)
   'marksLent', 'nobodysHeld',
   // CC48 X (the same order): the schools whose view stands in the turn's rows and did not reach the reader, for which nothing was said (a number)
-  'schoolsUntold',
+  'schoolsUntold', 'schoolsGiven',
   // CC47 B (the same order): the kept rows the writer was not handed, the paragraphs over the ceiling (two numbers)
   'rowsLeftOut', 'parasUnsent',
   // CC45 N (order of 2026-12-27). [bw2] -- six numbers of a turn that asks a named scholar's saying, printed on an adult's written turn of one question
@@ -548,11 +548,16 @@ const KEEP_FIELDS = [
   // not answered at the gather's deadline), seniorsFailed, seniorsMs (their time together), seniorsFound (the pages they brought), seniorsShown (those shown
   // to the judge beside today's rows), seniorsKept (those it kept; -1: its request of them failed). Numbers: never a name, an id, a row or a word. Rows CC49-Aa to Ag.
   'seniorsAsked', 'seniorsLate', 'seniorsFailed', 'seniorsMs', 'seniorsFound', 'seniorsShown', 'seniorsKept',
+  // CC50 A (order of 2026-12-28). [bw2] -- two numbers of the encyclopedia's rows, printed on an adult's written turn of one question of the before-writing road that searched for
+  // the position of one or more, and on no other: encycMoved (the passages of another article that left the row they came under), encycOwn (the rows made for such passages' own
+  // articles). Numbers: never an article's name, a passage or a word. Rows CC50-Aa to Af.
+  'encycMoved', 'encycOwn',
   // CC45 S (order of 2026-12-27). [bw2] -- three numbers of the senior scholars' rows, printed on an adult's written turn of one question of the
   // before-writing road where the row CC45_S_SENIOR is not off, and on no other: seniorRows (the rows kept for the writer whose sayer is on the
   // owner's roster: the rows shown under his tag), seniorLine (0/1: the owner's line, rule 16, was written to the writer), seniorBoxDown (0/1: a
   // stored fatwa was not let open the reply because its sayer is not on the roster and a tagged row is among the kept). Numbers: never a name, an id,
   // a row or a word of the question or the reply. Rows CC45-Sa to Sh (speed-bw2).
+  // (CC50 D: the same three on an adult's written turn of two or three questions; rows CC50-Da to Df)
   'seniorRows', 'seniorLine', 'seniorBoxDown',
   // CC33 W5. [absence] -- one line of a turn on which the server's line of absence was weighed (api/ask.js; the note of a turn the gather road answered
   // itself is built in lib/before-writing-v2.js and printed by api/ask.js): seat (handed | own), first (the closed word the turn was handed on with, or

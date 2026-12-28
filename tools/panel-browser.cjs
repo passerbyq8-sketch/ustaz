@@ -280,6 +280,11 @@ const server = http.createServer((req, res) => {
     await nav(0).click();
     await page.locator('.ezcp-hero .ezcp-num').waitFor();
     assert.equal(reads.filter(r => r.kind === 'overview').length, 1, 'coming back does not read again');
+    // A page opens at its top, wherever the one before it was left.
+    await page.evaluate(() => { document.querySelector('.ezcp-scroll').scrollTop = 700; });
+    await page.locator('.ezcp-link').first().click();
+    await page.locator('.ezub-big').first().waitFor();
+    assert.equal(await page.evaluate(() => document.querySelector('.ezcp-scroll').scrollTop), 0);
     assert.deepEqual(errors, []);
     console.log('PASS: answers, and the five tabs walked with no page error');
     await context.close();
