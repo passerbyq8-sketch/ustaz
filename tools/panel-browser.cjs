@@ -22,17 +22,27 @@ const reports = Array.from({ length: 4 }, (_, i) => ({ id: 'r' + i, state: i < 2
   source: i === 2 ? 'ghaws-question' : 'chat', userHead: 'TEST question ' + i, aiHead: i === 2 ? '' : 'TEST answer '.repeat(30), band: 'adult', mode: 'chat' }));
 const answers = Array.from({ length: 30 }, (_, i) => ({ trace: 't' + i, at: Date.UTC(2026, 10, 2, 20, 60 - i), route: i % 3 ? 'DEEN' : 'GEN', path: ['bw2', 'free-brain', 'stored'][i % 3],
   depth: i % 2 ? 'deep' : 'brief', status: i === 4 ? 'open' : 'ended', flags: i % 7 === 0 ? ['refusal_fallback'] : [], cited: i % 4, first_byte_ms: 900 + i * 40, q_words: 5 + i, out_chars: 300, outcome: i % 7 === 0 ? 'nofind' : i === 4 ? 'fault' : 'done' }));
-const sections = [['home', 'TEST home', 90, 40], ['chat', 'TEST chat', 70, 33], ['treasure', 'TEST treasure', 40, 20], ['dima', 'TEST dima', 22, 11], ['ayah-tafsir', 'TEST hidden tafsir', 19, 9],
-  ...Array.from({ length: 10 }, (_, i) => ['s' + i, 'TEST section ' + i, 15 - i, 8])];
-const board = { since: '20261101', active: 142, activeBefore: 120, opens: 300, opensBefore: 280, d1: { cohort: 80, returned: 30 }, d1Before: { cohort: 70, returned: 25 }, d7: null, d7Before: null,
-  trend: Array.from({ length: 30 }, (_, i) => ({ day: '202610' + String(i + 1).padStart(2, '0'), devices: 40 + ((i * 37) % 60) })),
-  paths: Array.from({ length: 7 }, (_, i) => ({ from: 'TEST from ' + i, to: 'TEST to ' + i, n: 50 - i })),
-  hours: Array.from({ length: 24 }, (_, h) => (h * 7) % 20), stays: [{ label: 'TEST chat', n: 20, mean: 200, median: 120 }],
-  platforms: { a: 62, i: 31, w: 7 }, versions: [{ v: 'ezik-v132', n: 80 }], notif: { on: 58, of: 100 } };
-const usage = { ok: true, kind: 'usage', approximate: true, board, games: [{ section: 'ghaws', label: 'TEST game', opens: 4 }],
-  items: sections.map(([section, label, opens, devices]) => ({ section, label, opens, devices })) };
-const chat = { ok: true, kind: 'usage-chat', read: 100, noFind: 9, noSource: 11, faults: 2, firstMs: 1200, slowMs: 3000, top: [{ k: 'DEEN', n: 60 }] };
-const reads = [];
+// The real section names, so the pictures show the words the owner reads; the figures are invented.
+const labels = require('../config/usage-sections.json');
+const ago = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10).replace(/-/g, '');
+const SINCE = { path: ago(4), zad: ago(4), baraem: ago(4) };
+const sections = Object.keys(labels).map((section, i) => [section, labels[section], Math.max(3, 260 - i * i), Math.max(2, 90 - i * 3)])
+  .map((r) => (r[0] === 'calc' ? [r[0], r[1], 0, 0] : r));
+const row = ([section, label, opens, devices], i) => ({ section, label, opens, devices,
+  opensBefore: SINCE[section] ? 0 : Math.round(opens * (i % 3 ? 0.8 : 1.3)), since: SINCE[section] || null });
+const board = { since: '20261101', today: ago(0), iosGap: null, active: 142, activeBefore: 220, opens: 300, opensBefore: 480, d1: { cohort: 80, returned: 30 }, d1Before: { cohort: 70, returned: 25 }, d7: { cohort: 36, returned: 18 }, d7Before: null,
+  trend: Array.from({ length: 30 }, (_, i) => ({ day: ago(29 - i), devices: i === 29 ? 142 : 140 + ((i * 37) % 90) })),
+  paths: Array.from({ length: 7 }, (_, i) => ({ from: Object.values(labels)[i], to: Object.values(labels)[i + 3], n: 50 - i })),
+  hours: Array.from({ length: 24 }, (_, h) => (h * 7) % 20), stays: [{ label: labels.chat, n: 20, mean: 200, median: 120 }],
+  platforms: { a: 62, i: 31, w: 7 }, versions: [{ v: 'ezik-v132', n: 80 }], notif: { on: 58, of: 100 }, taps: { n: 12, since: ago(4) } };
+const items = sections.map(row);
+const usage = { ok: true, kind: 'usage', approximate: true, board, games: items.filter(r => ['ghaws', 'harb', 'test', 'board', 'hanna'].includes(r.section)), items };
+const week = { ok: true, kind: 'usage', items };
+const chat = { ok: true, kind: 'usage-chat', read: 100, total: 184, noFind: 9, noSource: 11, faults: 2, firstMs: 7900, slowMs: 21000, top: [{ k: 'DEEN', n: 60 }, { k: 'GEN', n: 31 }] };
+const versions = { ok: true, kind: 'version-devices', active: 286, known: 270, unknown: 16, current: 40, old: 230, other: 0, stuck: 21, baseline: 'ezik-v158', currentVersion: 'ezik-v190',
+  versions: Array.from({ length: 12 }, (_, i) => ({ v: 'ezik-v' + (190 - i), n: 40 - i * 3 })) };
+const reads = [], saves = [];
+let settings = { schema: 1, revision: 0, sections: {}, campaign: null };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/inbox') {
@@ -56,12 +66,27 @@ const server = http.createServer((req, res) => {
         if (d.all) list.length = 0; else d.ids.forEach(id => list.splice(list.findIndex(r => r.id === id), 1));
         return send({ kind: d.kind, deleted: n, unread: 0 });
       }
-      if (d.kind === 'overview') return send({ kind: 'overview', day: '20261102', usage, chat, chatBefore: { ...chat, noFind: 5 }, unread: { feedback: 3, reports: 2 } });
+      if (d.kind === 'overview') return send({ kind: 'overview', day: ago(0), usage, week, chat, chatBefore: { ...chat, noFind: 5 }, unread: { feedback: 3, reports: 2 } });
       if (d.kind === 'usage') return send(usage);
       if (d.kind === 'usage-chat') return send(chat);
+      if (d.kind === 'version-devices') return send(versions);
       if (d.kind === 'answers') return send({ kind: 'answers', window: 200, total: answers.length, items: answers });
       const list = d.kind === 'reports' ? reports : feedback;
       return send({ kind: d.kind, window: 200, unread: list.filter(r => r.state === 'new').length, total: list.length, stored: list.length, items: list.slice(0, d.limit === undefined ? 200 : d.limit) });
+    });
+    return;
+  }
+  if (url.pathname === '/api/panel-health' || url.pathname === '/api/panel-settings') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      const d = JSON.parse(body || '{}');
+      res.setHeader('Content-Type', 'application/json');
+      if (req.method === 'GET') { res.end(JSON.stringify(settings)); return; }
+      if (url.pathname === '/api/panel-health') { res.end(JSON.stringify({ ok: true, limitUsd: 10, alerts: [] })); return; }
+      if (d.action === 'save' && d.document) settings = d.document;
+      saves.push(d);
+      res.end(JSON.stringify({ ok: true, document: settings }));
     });
     return;
   }
@@ -87,6 +112,7 @@ const server = http.createServer((req, res) => {
       localStorage.setItem('child_profile', JSON.stringify({ name: 'TEST', age: 30, birthYear: 1996, pid: 'panel-test', gender: 'female' }));
       localStorage.setItem('ezik_ai_consent_v1', JSON.stringify({ status: 'granted', version: '2026-11-02-1', pid: 'panel-test' }));
       localStorage.setItem('ezik_auth_session_v1', JSON.stringify({ session: 'OWNER_TEST_ONLY', email: 'test@example.invalid' }));
+      localStorage.setItem('ezik.tour.v1.seen', '1');
       if (location.pathname === '/') sessionStorage.setItem('ezik_resume_section_v1', 'home');
     });
     const page = await context.newPage();
@@ -119,20 +145,42 @@ const server = http.createServer((req, res) => {
     };
     const nav = (n) => page.locator('.ezcp-nav button').nth(n);
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => !!document.querySelector('[data-ez110-tile], [data-ezik-home-module]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-ez110-tile], [data-ezik-home-module], .ezw-tab'));
     await page.evaluate(() => window.dispatchEvent(new CustomEvent(SHELL_SCHED_CHANNEL, {
       detail: { channel: SHELL_SCHED_CHANNEL, v: SHELL_SCHED_VERSION, op: 'open', route: 'chat' } })));
     await page.locator('.ezc-rail button.ezc-icon').first().click();
-    await page.locator('button[aria-label^="لوحة التحكم"]').click();
+    // The drawer keeps the old row in the page, hidden, beside the one a finger meets.
+    const door = page.locator('.ezc-drawer button:visible', { hasText: 'لوحة التحكم' });
+    await door.click();
 
     await page.locator('.ezcp-hero .ezcp-num').waitFor();
     assert.equal(await page.locator('.ezcp-hero .ezcp-num').textContent(), '142');
     assert.equal(reads.filter(r => r.kind === 'overview').length, 1);
-    assert.equal(await page.getByText('TEST hidden tafsir').count(), 0);
+    assert.equal(await page.locator('.ezcp').getByText(labels['ayah-tafsir'], { exact: true }).count(), 0);
     assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('.ezcp')).backgroundColor === 'rgb(12, 24, 27)'));
     assert.equal(await page.locator('.ezcp-row').count(), 3, 'three rows need attention');
     await fit('overview'); await longShot('1-overview');
     console.log('PASS: overview opens on one read, with real rows only');
+
+    // The controls come after the figures. A lock without a reason is stopped here, by name, and not by the server.
+    const controls = page.locator('[data-panel-settings]');
+    await controls.locator('.ezcp-act').first().click();
+    await controls.locator('[data-panel-section]').first().waitFor();
+    assert.equal(await controls.locator('[data-panel-section]').count(), 17);
+    await controls.locator('[data-panel-section="path"] select').selectOption('locked');
+    await controls.locator('.ezcp-gold').click();
+    assert.match(await controls.locator('[role="alert"]').textContent(), new RegExp(labels.path));
+    assert.equal(saves.filter(d => d.action === 'save').length, 0);
+    await controls.locator('[data-panel-section="path"] input').fill('TEST reason');
+    assert.equal(await controls.locator('[data-panel-section="baraem"] option').count(), 2, 'the children door is shown or hidden, never locked');
+    await controls.locator('[data-panel-section="baraem"] select').selectOption('hidden');
+    await fit('controls'); await longShot('1b-controls');
+    await controls.locator('.ezcp-gold').click();
+    await controls.locator('[role="status"]').waitFor();
+    assert.equal(settings.sections.path.state, 'locked');
+    assert.equal(settings.sections.baraem.state, 'hidden');
+    await controls.locator('.ezcp-act').first().click();
+    console.log('PASS: controls: a lock asks for its reason, the new sections are in the list, saved once');
 
     await nav(1).click();
     await page.locator('.ezcp-msg').first().waitFor();
@@ -194,7 +242,7 @@ const server = http.createServer((req, res) => {
 
     await page.locator('.ezub-big').first().waitFor();
     assert.equal(reads.filter(r => r.kind === 'usage').length, 0, 'today comes from the overview read');
-    assert.equal(await page.getByText('TEST hidden tafsir', { exact: true }).count(), 0, 'hidden from the section lists');
+    assert.equal(await page.locator('.ezcp').getByText(labels['ayah-tafsir'], { exact: true }).count(), 0, 'hidden from the section lists');
     await fit('usage'); await longShot('5-usage');
     const period = async (n, days) => {
       await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/inbox') && r.request().postDataJSON().days === days),
@@ -205,8 +253,11 @@ const server = http.createServer((req, res) => {
     await period(1, 7);
     await period(2, 30);
     await page.locator('details.ezub-card summary').click();
-    await page.getByRole('rowheader', { name: 'TEST section 9', exact: true }).waitFor();
-    assert.equal(await page.getByRole('rowheader', { name: 'TEST hidden tafsir', exact: true }).count(), 0);
+    await page.getByRole('rowheader', { name: labels.wirdi, exact: true }).waitFor();
+    assert.equal(await page.getByRole('columnheader').count(), 4);
+    assert.ok((await page.locator('details.ezub-card').textContent()).includes(labels.calc), 'a section nobody opened is named');
+    await fit('usage month'); await longShot('5b-usage-30');
+    assert.equal(await page.getByRole('rowheader', { name: labels.qibla, exact: true }).count(), 0);
     await page.locator('details.ezub-card summary').click();
     console.log('PASS: usage: period key, collapsed table, tafsir hidden');
 
@@ -222,6 +273,10 @@ const server = http.createServer((req, res) => {
     await page.locator('.ezcp .ezcp-more').click();
     assert.equal(await page.locator('.ezcp-ans').count(), 30, 'show more reaches the rest');
     await fit('answers'); await longShot('6-answers');
+    await page.locator('.ezcp-chip-btn').nth(1).click();
+    assert.equal(await page.locator('.ezcp-ans').count(), 5, 'not-found answers only');
+    await page.locator('.ezcp-chip-btn').nth(4).click();
+    assert.equal(await page.locator('.ezcp-ans').count(), 1, 'the answer that did not finish');
     await nav(0).click();
     await page.locator('.ezcp-hero .ezcp-num').waitFor();
     assert.equal(reads.filter(r => r.kind === 'overview').length, 1, 'coming back does not read again');

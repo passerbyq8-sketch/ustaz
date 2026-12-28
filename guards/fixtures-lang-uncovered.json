@@ -2122,6 +2122,178 @@
   {
    "text": "براعم عزك",
    "cat": "other"
+  },
+  {
+   "text": "إذا رفضت، تستمر الخدمة كما كانت بدون Cohere.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "التحكم والإعدادات",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الأقسام والرسالة العامة",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "أخفِ قسمًا عن الناس أو اقفله بسبب يقرؤونه، أو اكتب رسالة تظهر لهم. لا يتغيّر شيء قبل «حفظ».",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "السبب الذي يقرؤه الناس",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "اكتب سبب قفل «{n}» ثم احفظ.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "حُفظ التغيير.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "تراجع عن غير المحفوظ",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "حدّ الصرف اليومي",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "اليوم هنا يبدأ 3 الفجر بتوقيت الكويت",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "حتى الآن",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "أمس كاملًا: {n}",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "متوسط اليوم في آخر 7 أيام: {n}",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الأعلى {n} يوم {d}",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الأجهزة كل يوم، الأيام الكاملة فقط",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "أسئلة اليوم",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "«لم أجد» اليوم",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "من {n} جوابًا",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الأقسام في آخر 7 أيام",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "عدد الفتحات · عدد الأجهزة، والسهم مقارنة بالأسبوع الذي قبله",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الأقسام الجديدة",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "ضغطات سطر الزاد في المحادثة",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "مرات فتح التطبيق",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الفتحة دخول واحد للقسم، والجهاز يُحسب مرة واحدة مهما دخل. القبلة محسوبة داخل الصلاة والبوصلة.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "التغيّر",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "لم يفتحها أحد في هذه الفترة: {n}",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "من أين يخرج القارئ وإلى أين يذهب بعده",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "«بلا مصدر» جواب لم يظهر تحته مصدر. «زمن أول حرف» كم ينتظر القارئ قبل أن يبدأ الجواب.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "أبطأ عُشر الأجوبة ينتظر أكثر من",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "أجهزة لم تتحدّث منذ أسبوع أو أكثر",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "كل الإصدارات ({n})",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "ألعاب الكنوز",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "أجوبة هذا اليوم",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "القائمة تحت لآخر {n} جواب",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "الوقت بتوقيت الكويت",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "سؤال شرعي",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "سؤال عام",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "شرعي، المسار القديم",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "بطيء",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "مراقبة الجودة",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "لا ارتفاع اليوم. يظهر هنا سطر إذا ارتفعت «لم أجد» أو الأعطال عن معدل الأسبوع.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "المقارنة بمعدل الأسبوع الذي قبله.",
+   "cat": "owner-panel-arabic"
+  },
+  {
+   "text": "تعذّر تحميل هذه البطاقة. تُعاد المحاولة كل دقيقة.",
+   "cat": "owner-panel-arabic"
   }
  ]
 }

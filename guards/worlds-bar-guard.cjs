@@ -156,7 +156,8 @@ const SAFE = ['ezwTakeFatwaScholar', 'ezwLessonsLevel', 'ezwLessonsScholar', 'ez
 // library world's six (3.5, frames 35-38): the fatwa and lessons sections park their search for the hub's one field,
 // the fatwa rows (two lines) and cards (one) name their mufti, and the lessons ladder's head climbs one rung
 // SKY3 D: four guarded seams hold the stylesheet and dismiss the attachment menu.
-const SEAMS = 35;
+// PANEL 2026-12-28: one more, the owner's usage count, which tells the Path from the menu page (Home, usageWorld).
+const SEAMS = 36;
 // The original B6 counts external worlds call sites. The fifteen additional places
 // exist only when the outer worlds switch and the inner Zad switch both select them.
 const ZAD_SEAMS = [

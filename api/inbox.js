@@ -311,10 +311,13 @@ function listRow(item, marks) {
  * back the question as stored, and the answer never rides on the row.
  */
 const USER_HEAD_CAP = 80;
+// PANEL 2026-12-28: a stored answer keeps the reply's own markup (<source site=...>), and an excerpt showed it raw. The
+// excerpt drops the tags and keeps the words between them; `read` still hands the answer back as it was stored.
+const untagged = (v) => v.replace(/<\/?[a-zA-Z][^<>]*>/g, ' ');
 function userHeadOf(item) {
   const v = item.obj && item.obj.user;
   if (typeof v !== 'string') return '';
-  const flat = v.replace(/\s+/g, ' ').trim();
+  const flat = untagged(v).replace(/\s+/g, ' ').trim();
   const points = Array.from(flat);
   return points.length > USER_HEAD_CAP ? points.slice(0, USER_HEAD_CAP).join('') + '\u2026' : flat;
 }
@@ -325,7 +328,7 @@ const AI_HEAD_CAP = 320;
 function aiHeadOf(item) {
   const v = item.obj && item.obj.ai;
   if (typeof v !== 'string') return '';
-  const points = Array.from(v.replace(/\s+/g, ' ').trim());
+  const points = Array.from(untagged(v).replace(/\s+/g, ' ').trim());
   return points.length > AI_HEAD_CAP ? points.slice(0, AI_HEAD_CAP).join('') + '\u2026' : points.join('');
 }
 const textOf = (item, field) => (typeof item.obj[field] === 'string' ? item.obj[field] : '');
@@ -639,14 +642,15 @@ async function unreadAfter(kind) {
 async function panelOverview() {
   const { dates } = usageWindow({ days: 7 });
   const part = (run) => run.catch(() => null);
-  const [usage, chat, chatBefore, feedback, reports] = await Promise.all([
+  const [usage, week, chat, chatBefore, feedback, reports] = await Promise.all([
     part(readUsage({ day: dates[0], days: 1 })),
+    part(readUsage({ day: dates[0], days: 7 }, { board: false })),
     part(readUsageChat({ day: dates[0], days: 1 })),
     part(readUsageChat({ day: dates[1], days: 1 })),
     unreadAfter('feedback'),
     unreadAfter('reports'),
   ]);
-  return { ok: true, kind: 'overview', day: dates[0], usage, chat, chatBefore, unread: { feedback, reports } };
+  return { ok: true, kind: 'overview', day: dates[0], usage, week, chat, chatBefore, unread: { feedback, reports } };
 }
 
 /**
