@@ -1,5 +1,6 @@
 {
  "v": 1,
+ "base": "https://lib.ezik.app/audio/path/juz-amma/v1/",
  "books": [
   {
    "n": 1,

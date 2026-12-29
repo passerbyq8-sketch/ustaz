@@ -1709,6 +1709,8 @@ function checkPathHome(home = top.get('EzZadPathHome'), done = top.get('ezPathTe
 // byte; with JUZ1_DATA=<folder> the same checks run over every lesson file in that folder.
 const JUZ_LESSON_KEYS = ['audio','dur','key','n','record','section','text','untold','untoldAt','v'], JUZ_TEXT_KEYS = ['e','gaps','k','notes','para','parts','point','s','verses','w'];
 function checkLadder(data = JSON.parse(fs.readFileSync(path.join(root, 'path-data/ladder.json'), 'utf8')), road = top.get('EzZadSkyLadder'), put = lift(['EZ_ZAD_SKY_TRACKS', 'ezZadSkyTrack', 'ezZadNewPage', 'ezZadChainPut'])) {
+  assert.equal(data.base, 'https://lib.ezik.app/audio/path/juz-amma/v1/', 'the lessons\' address stands in this file');
+  assert(!/lib\.ezik\.app/.test(source), 'and never in app.jsx');
   assert.deepEqual(data.books.map(b => b.n), Array.from({ length: 23 }, (_, i) => i + 1), 'twenty-three books, in order');
   assert.equal(createHash('sha256').update(JSON.stringify(data.books.map(b => [b.n, b.stage, b.title, b.author ?? null]))).digest('hex'), 'c67f1a57be2a60d81f5de0be22b6625f10ac2f7c39129929fc2c6bfd96e43424', 'the deck\'s titles, authors and stages, letter by letter');
   assert.deepEqual(data.books.filter(b => b.open).map(b => b.n), [1], 'one book is open');
@@ -1762,7 +1764,7 @@ function checkJuzWords(code = lift(['ezJuzWord', 'ezJuzNumber', 'ezJuzFlow']), l
   return words;
 }
 function checkJuzPage(lesson = top.get('EzZadJuzLesson'), text = top.get('EzJuzText'), detail = top.get('EzZadDetail'), all = source) {
-  assert(/fetch\(EZ_JUZ_BASE\+String\(n\)\.padStart\(3,'0'\)\+'\.lesson\.json'/.test(lesson), 'the lesson\'s file is asked for by the lesson');
+  assert(/fetch\(base\+String\(n\)\.padStart\(3,'0'\)\+'\.lesson\.json'/.test(lesson), 'the lesson\'s file is asked for by the lesson');
   assert.equal(all.split('.lesson.json').length - 1, 1, 'and by nothing else');
   assert(!/\bdoubts?\b|\.heard_text|\bsecond\b|\bwhisper\b/i.test(lesson + text), 'the page reads nothing a machine heard');
   assert(!fs.readdirSync(path.join(root, 'path-data')).some(f => /doubt|sweep|juz/i.test(f)), 'and no such file is in the app');
@@ -2269,6 +2271,7 @@ async function main() {
   await test('JUZ1 C: the lesson page reads its own file only, names the source, and shows nothing a machine heard', () => checkJuzPage());
   await test('mutant killed: a second open book, a book out of order, a soon book that opens, an old view kept', () => {
     const data = JSON.parse(fs.readFileSync(path.join(root, 'path-data/ladder.json'), 'utf8')), road = top.get('EzZadSkyLadder'), books = data.books;
+    assert.throws(() => checkLadder({ ...data, base: 'https://lib.ezik.app/audio/path/juz-amma/' }), { name: 'AssertionError' });
     assert.throws(() => checkLadder({ ...data, books: books.map(b => b.n === 2 ? { ...b, open: true } : b) }), { name: 'AssertionError' });
     assert.throws(() => checkLadder({ ...data, books: [books[1], books[0]].concat(books.slice(2)) }), { name: 'AssertionError' });
     assert.throws(() => checkLadder(data, change(road, /if \(book\.open\) ezZadPush\('juzBook', \{\}\); else tell\(/, "if (book) ezZadPush('juzBook', {}); else tell(")), { name: 'AssertionError' });
