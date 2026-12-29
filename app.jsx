@@ -5407,7 +5407,7 @@ const EZ_I18N = {
     'zad.simpleSub': "Essentials every Muslim should know",
     'zad.method': "Structured study",
     'zad.elective': "Elective study",
-    'zad.methodSub': "Three stages · 23 books with the scholars’ explanations",
+    'zad.methodSub': "Three stages · 23 explained books",
     'zad.electiveSub': "Choose one foundational text",
     'zad.gate': "Complete Yahimmak first, or take a short placement test",
     'zad.test': "Placement test",
